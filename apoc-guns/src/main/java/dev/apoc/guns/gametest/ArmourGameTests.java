@@ -448,7 +448,10 @@ public final class ArmourGameTests {
                 EquipmentSlot.HEAD, EquipmentSlot.HEAD, EquipmentSlot.HEAD, EquipmentSlot.HEAD, EquipmentSlot.HEAD,
                 EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET,
                 EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET,
-                EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+                EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET,
+                EquipmentSlot.LEGS, EquipmentSlot.LEGS, EquipmentSlot.LEGS, EquipmentSlot.LEGS,
+                EquipmentSlot.LEGS, EquipmentSlot.LEGS, EquipmentSlot.LEGS,
+                EquipmentSlot.FEET, EquipmentSlot.FEET, EquipmentSlot.FEET, EquipmentSlot.FEET, EquipmentSlot.FEET
         };
         h.assertTrue(ApocGuns.ARMOUR.size() == classes.length + cosmeticSlots.length, "unexpected armour count " + ApocGuns.ARMOUR.size());
         for (int i = 0; i < cosmeticSlots.length; i++) {
@@ -458,10 +461,24 @@ public final class ArmourGameTests {
             h.assertTrue(Armours.of(stack).isEmpty() && Armours.worn(stack, slot).isEmpty(), stack + " unexpectedly stops bullets");
             h.assertTrue(stack.getMaxStackSize() == 1, stack + " stacks");
         }
+        for (String id : new String[] {
+                "combat_pants_black", "combat_pants_tan", "combat_pants_emr", "police_pants_navy",
+                "gorka_pants", "tactical_jeans", "combat_boots_black", "combat_boots_tan", "jungle_boots"}) {
+            h.assertTrue(((net.minecraft.world.item.ArmorItem) piece(id).getItem()).getDefense() > 0, id + " has no vanilla defense");
+        }
+        for (String id : new String[] {"tracksuit_pants", "work_boots", "tactical_sneakers"}) {
+            h.assertTrue(((net.minecraft.world.item.ArmorItem) piece(id).getItem()).getDefense() == 0, id + " has unexpected vanilla defense");
+        }
         Hit bare = shoot(h, NINE, CHEST, 0, BARE);
         Hit ghillie = shoot(h, NINE, CHEST, 0, wearing(EquipmentSlot.CHEST, piece("ghillie_woodland_jacket")));
         h.assertTrue(ghillie.bullet(), "ghillie jacket stopped a bullet: " + ghillie.kinds());
         near(h, "ghillie jacket lost", ghillie.lost(), bare.lost());
+        Hit bareLeg = shoot(h, NINE, 0.2, 0.1, BARE);
+        Map<EquipmentSlot, ItemStack> lowerWorn = wearing(EquipmentSlot.LEGS, piece("combat_pants_black"));
+        lowerWorn.put(EquipmentSlot.FEET, piece("combat_boots_black"));
+        Hit combatLeg = shoot(h, NINE, 0.2, 0.1, lowerWorn);
+        h.assertTrue(combatLeg.bullet(), "tactical pants/boots stopped a bullet: " + combatLeg.kinds());
+        near(h, "tactical pants leg lost", combatLeg.lost(), bareLeg.lost());
         h.assertTrue(piece("steel_helmet").getItem() instanceof net.minecraft.world.item.ArmorItem, "not armour");
         h.succeed();
     }

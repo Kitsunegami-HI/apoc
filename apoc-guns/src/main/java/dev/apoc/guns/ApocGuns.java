@@ -160,7 +160,19 @@ public final class ApocGuns {
             armour("ghillie_desert_hood", ArmorItem.Type.HELMET, 0),
             armour("ghillie_desert_jacket", ArmorItem.Type.CHESTPLATE, 0),
             armour("ghillie_desert_pants", ArmorItem.Type.LEGGINGS, 0),
-            armour("ghillie_desert_boots", ArmorItem.Type.BOOTS, 0));
+            armour("ghillie_desert_boots", ArmorItem.Type.BOOTS, 0),
+            armour("combat_pants_black", ArmorItem.Type.LEGGINGS, 2),
+            armour("combat_pants_tan", ArmorItem.Type.LEGGINGS, 2),
+            armour("combat_pants_emr", ArmorItem.Type.LEGGINGS, 2),
+            armour("police_pants_navy", ArmorItem.Type.LEGGINGS, 2),
+            armour("gorka_pants", ArmorItem.Type.LEGGINGS, 2),
+            armour("tactical_jeans", ArmorItem.Type.LEGGINGS, 1),
+            armour("tracksuit_pants", ArmorItem.Type.LEGGINGS, 0),
+            armour("combat_boots_black", ArmorItem.Type.BOOTS, 2),
+            armour("combat_boots_tan", ArmorItem.Type.BOOTS, 2),
+            armour("jungle_boots", ArmorItem.Type.BOOTS, 1),
+            armour("work_boots", ArmorItem.Type.BOOTS, 0),
+            armour("tactical_sneakers", ArmorItem.Type.BOOTS, 0));
 
     /** Mends the armour worn while held in use ({@link ArmourKitItem}). */
     public static final DeferredItem<ArmourKitItem> ARMOUR_KIT = ITEMS.registerItem("armor_repair_kit", ArmourKitItem::new);

@@ -30,9 +30,20 @@ class ArmourModelsTest {
             "ushanka_hat", "tactical_cap", "backwards_cap", "blue_beret", "red_beret",
             "ghillie_woodland_hood", "ghillie_snow_hood", "ghillie_desert_hood");
     private static final Set<String> PANTS = Set.of(
-            "ghillie_woodland_pants", "ghillie_snow_pants", "ghillie_desert_pants");
+            "ghillie_woodland_pants", "ghillie_snow_pants", "ghillie_desert_pants",
+            "combat_pants_black", "combat_pants_tan", "combat_pants_emr", "police_pants_navy",
+            "gorka_pants", "tactical_jeans", "tracksuit_pants");
+    private static final Set<String> NEW_PANTS = Set.of(
+            "combat_pants_black", "combat_pants_tan", "combat_pants_emr", "police_pants_navy",
+            "gorka_pants", "tactical_jeans", "tracksuit_pants");
     private static final Set<String> BOOTS = Set.of(
-            "ghillie_woodland_boots", "ghillie_snow_boots", "ghillie_desert_boots");
+            "ghillie_woodland_boots", "ghillie_snow_boots", "ghillie_desert_boots",
+            "combat_boots_black", "combat_boots_tan", "jungle_boots", "work_boots", "tactical_sneakers");
+    private static final Set<String> CHESTS = Set.of(
+            "soft_vest", "module_3m", "6b2_vest", "police_vest", "press_vest",
+            "6b23_armor", "jpc_carrier", "plate_carrier", "6b45_armor", "slick_carrier",
+            "iotv_armor", "heavy_armor",
+            "ghillie_woodland_jacket", "ghillie_snow_jacket", "ghillie_desert_jacket");
     private static final Set<String> WITH_ARMS = Set.of(
             "iotv_armor", "heavy_armor",
             "ghillie_woodland_jacket", "ghillie_snow_jacket", "ghillie_desert_jacket");
@@ -41,7 +52,7 @@ class ArmourModelsTest {
 
     @Test
     void everyModelBakesAndHasAssets() {
-        assertEquals(42, ArmourModels.THREE_D.size());
+        assertEquals(54, ArmourModels.THREE_D.size());
         for (String name : ArmourModels.THREE_D) {
             ModelPart root = ArmourModels.createLayer(name).bakeRoot();
             ArmourModels.WornModel model = new ArmourModels.WornModel(root);
@@ -152,6 +163,77 @@ class ArmourModelsTest {
             checkCoplanar("ghillie_" + biome + "_full", combined, failures);
         }
         assertTrue(failures.isEmpty(), () -> "Full ghillie cross-piece coplanar quads:\n" + String.join("\n", failures));
+    }
+
+    @Test
+    void everyVestPantsAndBootsCombinationHasNoCoplanarOverlap() {
+        List<String> failures = new ArrayList<>();
+        for (String pants : PANTS) {
+            for (String boots : BOOTS) {
+                List<Quad> combined = new ArrayList<>();
+                for (String piece : List.of(pants, boots)) {
+                    ArmourModels.WornModel model = new ArmourModels.WornModel(ArmourModels.createLayer(piece).bakeRoot());
+                    model.young = false;
+                    model.setAllVisible(true);
+                    QuadCollector collector = new QuadCollector();
+                    model.renderToBuffer(new PoseStack(), collector, 0, 0, -1);
+                    combined.addAll(collector.finish());
+                }
+                checkCoplanar(pants + "+" + boots, combined, failures);
+            }
+        }
+        for (String chest : CHESTS) {
+            for (String pants : NEW_PANTS) {
+                List<Quad> combined = new ArrayList<>();
+                for (String piece : List.of(chest, pants)) {
+                    ArmourModels.WornModel model = new ArmourModels.WornModel(ArmourModels.createLayer(piece).bakeRoot());
+                    model.young = false;
+                    model.setAllVisible(true);
+                    QuadCollector collector = new QuadCollector();
+                    model.renderToBuffer(new PoseStack(), collector, 0, 0, -1);
+                    combined.addAll(collector.finish());
+                }
+                checkCoplanar(chest + "+" + pants, combined, failures);
+            }
+        }
+        List<Quad> outerLowerSkin = List.of(
+                // jacket (body)
+                axisQuad(-4.25F, -0.25F, -2.25F, -4.25F, 12.25F, 2.25F, -1, 0, 0),
+                axisQuad(4.25F, -0.25F, -2.25F, 4.25F, 12.25F, 2.25F, 1, 0, 0),
+                axisQuad(-4.25F, -0.25F, -2.25F, 4.25F, 12.25F, -2.25F, 0, 0, -1),
+                axisQuad(-4.25F, -0.25F, 2.25F, 4.25F, 12.25F, 2.25F, 0, 0, 1),
+                axisQuad(-4.25F, 12.25F, -2.25F, 4.25F, 12.25F, 2.25F, 0, 1, 0),
+                // left_pants outer/front/back/bottom & right_pants outer/front/back/bottom
+                axisQuad(4.15F, 11.75F, -2.25F, 4.15F, 24.25F, 2.25F, 1, 0, 0),
+                axisQuad(-0.35F, 11.75F, -2.25F, 4.15F, 24.25F, -2.25F, 0, 0, -1),
+                axisQuad(-0.35F, 11.75F, 2.25F, 4.15F, 24.25F, 2.25F, 0, 0, 1),
+                axisQuad(-0.35F, 24.25F, -2.25F, 4.15F, 24.25F, 2.25F, 0, 1, 0),
+                axisQuad(-4.15F, 11.75F, -2.25F, -4.15F, 24.25F, 2.25F, -1, 0, 0),
+                axisQuad(-4.15F, 11.75F, -2.25F, 0.35F, 24.25F, -2.25F, 0, 0, -1),
+                axisQuad(-4.15F, 11.75F, 2.25F, 0.35F, 24.25F, 2.25F, 0, 0, 1),
+                axisQuad(-4.15F, 24.25F, -2.25F, 0.35F, 24.25F, 2.25F, 0, 1, 0));
+        for (String lower : List.of(
+                "combat_pants_black", "combat_pants_tan", "combat_pants_emr", "police_pants_navy",
+                "gorka_pants", "tactical_jeans", "tracksuit_pants",
+                "combat_boots_black", "combat_boots_tan", "jungle_boots", "work_boots", "tactical_sneakers")) {
+            ArmourModels.WornModel model = new ArmourModels.WornModel(ArmourModels.createLayer(lower).bakeRoot());
+            model.young = false;
+            model.setAllVisible(true);
+            QuadCollector collector = new QuadCollector();
+            model.renderToBuffer(new PoseStack(), collector, 0, 0, -1);
+            List<Quad> quads = collector.finish();
+            for (int i = 0; i < quads.size(); i++) {
+                Quad q = quads.get(i);
+                for (Quad skin : outerLowerSkin) {
+                    if (Math.abs(q.normal.dot(skin.normal)) <= 0.9995F) continue;
+                    float dist = Math.abs(skin.normal.dot(new Vector3f(q.v[0]).sub(skin.v[0])));
+                    if (dist < 0.01F && coplanarOverlapArea(q, skin) >= 1e-5F) {
+                        failures.add(lower + " quad #" + i + " coplanar with player outer skin: " + q.summary());
+                    }
+                }
+            }
+        }
+        assertTrue(failures.isEmpty(), () -> "Lower-body cross-piece coplanar quads:\n" + String.join("\n", failures));
     }
 
     private static void checkCoplanar(String name, List<Quad> quads, List<String> failures) {

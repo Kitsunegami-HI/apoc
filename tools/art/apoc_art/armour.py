@@ -37,6 +37,8 @@ GH_SNOW_C = ramp('gh_snow_c', '#74818e', '#8c99a6', '#a4b1bd', '#bcc8d2', '#d2dc
 GH_DES_A = ramp('gh_des_a', '#473c26', '#635437', '#806d49', '#9c865d', '#b7a074', '#ceb98f', '#e2d1ae')
 GH_DES_B = ramp('gh_des_b', '#362819', '#4f3b25', '#694f33', '#846442', '#9e7b54', '#b8946b', '#cfad85')
 GH_DES_C = ramp('gh_des_c', '#333626', '#484d36', '#606648', '#78805c', '#919a72', '#abb48b', '#c4cca6')
+DENIM = ramp('denim', '#131d2e', '#1c2b42', '#273c59', '#355073', '#486890', '#6083ad', '#80a2c9')
+WORK_TAN = ramp('work_tan', '#382210', '#543419', '#734822', '#94602e', '#b37940', '#cc9458', '#e0af78')
 STRAP = P.CHARCOAL
 WHITE = P.CALCITE
 
@@ -775,6 +777,159 @@ def _armor_repair_kit() -> Canvas:
 """, {'a': c[0], 'b': c[2], 'c': c[4], 'P': BLACK[3], 'Q': BLACK[5], 'R': RED[3], 'W': w[6], 'k': k[2], 'l': k[5]})
 
 
+def _tactical_pants_icon(body: Ramp, belt: Ramp, pad: Ramp, pocket: Ramp):
+    def draw() -> Canvas:
+        return art("""
+................
+...kkkkkkkkkk...
+...kddddddddk...
+...cddceecddc...
+...cddbccbddc...
+..BcddddddddcB..
+..Bccdd..ddccB..
+..Bccdd..ddccB..
+...cdPp..pPdc...
+...cPPP..PPPc...
+...cddd..dddc...
+...cddd..dddc...
+...cbbb..bbbc...
+...abbb..bbba...
+................
+................
+""", legend(body, k=belt[2], B=pocket[4], P=pad[3], p=pad[5]))
+    return draw
+
+
+def _gorka_pants_icon() -> Canvas:
+    return art("""
+................
+...bbbbbbbbbb...
+...bddddddddb...
+...cddddddddc...
+...cddbccbddc...
+..Pccdd..ddcPP..
+..Pccdd..ddccP..
+...ccdd..ddcc...
+...PPPP..PPPP...
+...PQQP..PQQP...
+...PPPP..PPPP...
+...cddd..dddc...
+...PPPP..PPPP...
+...aaaa..aaaa...
+................
+................
+""", legend(KHAKI, P=P.OLIVE[2], Q=P.OLIVE[4]))
+
+
+def _tactical_jeans_icon() -> Canvas:
+    return art("""
+................
+...kkkkkkkkkk...
+...kdddMMdddk...
+...cddceecddc...
+...cdddccdddc...
+...cddd..dddc...
+...cddd..dddc...
+...cddd..dddc...
+...kkkk..kkkk...
+...kPPk..kPPk...
+...cddd..dddc...
+...cddd..dddc...
+...cbbb..bbbc...
+...abbb..bbba...
+................
+................
+""", legend(DENIM, k=BLACK[2], M=BRASS[4], P=BLACK[4]))
+
+
+def _tracksuit_pants_icon() -> Canvas:
+    return art("""
+................
+...bbbbwWbbbb...
+...bddddddddb...
+...WddbccbddW...
+...WddbccbddW...
+...Wddd..dddW...
+...wddd..dddw...
+...Wddd..dddW...
+...Wddd..dddW...
+...wddd..dddw...
+...Wddd..dddW...
+...Wbbb..bbbW...
+...wbbb..bbbw...
+...abbb..bbba...
+................
+................
+""", legend(BLACK, w=OFFWHITE[4], W=OFFWHITE[6]))
+
+
+def _tall_boot_icon(upper: Ramp, vamp: Ramp, sole: Ramp):
+    def draw() -> Canvas:
+        return art("""
+................
+....bccc........
+....bllcc.......
+....bccc........
+....bllcc.......
+....bcccc.......
+....bllcc.......
+....bccdd.......
+....bcddddc.....
+....bdddddddc...
+...bVVVVVVVVVc..
+...bVVVVVVVVVc..
+...ssssssssss...
+...skkskkskks...
+................
+................
+""", legend(upper, l=P.IRON[4], V=vamp[3], s=sole[1], k=sole[0]))
+    return draw
+
+
+def _mid_boot_icon(upper: Ramp, rib: Ramp, sole: Ramp):
+    def draw() -> Canvas:
+        return art("""
+................
+................
+................
+....bcccc.......
+....bllcc.......
+....bRcRc.......
+....bllcdc......
+....bRRdddc.....
+....bcdddddddc..
+...bddVVVVVVVc..
+...bddddVVVVVc..
+...ssssssssss...
+...skkskkskks...
+................
+................
+................
+""", legend(upper, l=upper[5], R=rib[2], V=upper[4], s=sole[1], k=sole[0]))
+    return draw
+
+
+def _sneaker_icon() -> Canvas:
+    return art("""
+................
+................
+................
+................
+................
+....bb..........
+...bccbb..c.....
+...bddllbcdc....
+...bdwddldddcc..
+...bddwdddddddc.
+...bdddwddddddW.
+...WWWWWWWWWWWw.
+...wkkwkkwkkwkk.
+................
+................
+................
+""", legend(BLACK, l=OFFWHITE[5], w=OFFWHITE[4], W=OFFWHITE[6], k=BLACK[2]))
+
+
 def _make_icon(fn, name: str):
     fn.__name__ = name
     return fn
@@ -824,6 +979,18 @@ ICONS = (
     _make_icon(_ghillie_pants_icon(GH_DES_A, GH_DES_B, GH_DES_C), 'ghillie_desert_pants'),
     _make_icon(_ghillie_boots_icon(GH_DES_A, GH_DES_B, GH_DES_C), 'ghillie_desert_boots'),
     _make_icon(_armor_repair_kit, 'armor_repair_kit'),
+    _make_icon(_tactical_pants_icon(BLACK, BLACK, BLACK, BLACK), 'combat_pants_black'),
+    _make_icon(_tactical_pants_icon(MC_TAN, COYOTE, COYOTE, MC_TAN), 'combat_pants_tan'),
+    _make_icon(_tactical_pants_icon(EMR, BLACK, FORTRESS, EMR), 'combat_pants_emr'),
+    _make_icon(_tactical_pants_icon(P.NAVY, BLACK, BLACK, P.NAVY), 'police_pants_navy'),
+    _make_icon(_gorka_pants_icon, 'gorka_pants'),
+    _make_icon(_tactical_jeans_icon, 'tactical_jeans'),
+    _make_icon(_tracksuit_pants_icon, 'tracksuit_pants'),
+    _make_icon(_tall_boot_icon(BLACK, BLACK, BLACK), 'combat_boots_black'),
+    _make_icon(_mid_boot_icon(COYOTE, DESERT, BLACK), 'combat_boots_tan'),
+    _make_icon(_tall_boot_icon(P.OLIVE, BLACK, BLACK), 'jungle_boots'),
+    _make_icon(_mid_boot_icon(WORK_TAN, P.LEATHER, P.LEATHER), 'work_boots'),
+    _make_icon(_sneaker_icon, 'tactical_sneakers'),
 )
 
 
@@ -1797,6 +1964,147 @@ def _ghillie_boots(a: Ramp, b: Ramp, c: Ramp, seed: str) -> Model:
     return m
 
 
+# --- Tactical & Civilian Pants / Boots (12 models, no ballistic protection) ------------------------------------------
+
+def _pants(main_r: Ramp, seed: str, belt_r: Ramp, *, base: int = 3,
+           buckle_c: Colour | None = P.IRON[4], pad_r: Ramp | None = None,
+           pad_outer_r: Ramp | None = None, camo: Ramp | None = None,
+           reinf_r: Ramp | None = None, pocket: bool = True,
+           strapped_knee: bool = False, stripes: bool = False,
+           stitch_c: Colour | None = None) -> Model:
+    """3D trousers with waistband belt/drawstring, cargo thigh pockets, knee pads, or triple athletic stripes."""
+    m = Model()
+    body = m.group('body_shell')
+    main_p = fabric(main_r, seed + '_m', base, camo=camo)
+    belt_p = fabric(belt_r, seed + '_blt', 2)
+    reinf_p = fabric(reinf_r, seed + '_rf', 3) if reinf_r is not None else None
+
+    def waist_paint(tx: Texel) -> Colour:
+        if tx.up >= -22.9 and tx.face in ('NORTH', 'SOUTH', 'WEST', 'EAST'):
+            if not stripes and tx.face in ('NORTH', 'SOUTH') and tx.i % 4 == 2:
+                return belt_r[min(len(belt_r.hexes) - 1, 4)]
+            return belt_p(tx)
+        if stripes and tx.face in ('WEST', 'EAST'):
+            mid = tx.w // 2
+            if tx.i in (mid - 2, mid, mid + 2):
+                return OFFWHITE[6]
+        if stripes and tx.face == 'NORTH' and tx.up < -22.9:
+            mid = tx.w // 2
+            if tx.i in (mid - 1, mid + 1):
+                return OFFWHITE[5]
+        if reinf_p is not None and tx.face == 'SOUTH':
+            return reinf_p(tx)
+        return main_p(tx)
+
+    def leg_paint(tx: Texel) -> Colour:
+        if stripes and tx.face == 'EAST':
+            mid = tx.w // 2
+            if tx.i in (mid - 2, mid, mid + 2):
+                return OFFWHITE[6]
+        if reinf_p is not None:
+            if tx.up <= -17.0 or (tx.face == 'SOUTH' and (tx.up >= -5.0 or tx.up <= -12.0)):
+                return reinf_p(tx)
+        if stitch_c is not None:
+            if tx.face == 'EAST' and tx.i == tx.w // 2:
+                return stitch_c
+            if tx.face == 'NORTH' and 2 <= tx.i <= tx.w - 3 and -16.0 <= tx.up <= -3.0:
+                return main_r[min(len(main_r.hexes) - 1, base + 1)]
+        return main_p(tx)
+
+    def pocket_paint(tx: Texel) -> Colour:
+        if tx.face in ('NORTH', 'EAST', 'SOUTH') and tx.j == 2:
+            return (reinf_r or main_r)[1]
+        return (reinf_p or main_p)(tx)
+
+    def pad_paint(tx: Texel) -> Colour:
+        assert pad_r is not None
+        outer = pad_outer_r or pad_r
+        if tx.face == 'NORTH' and pad_outer_r is not None:
+            if 1 <= tx.i <= tx.w - 2 and 1 <= tx.j <= tx.h - 2:
+                return pad_r[4 if (tx.j > 1) else 5]
+            return outer[2]
+        return pad_r[3 if tx.face == 'DOWN' else 2 if tx.face in ('WEST', 'EAST') else 4](tx) if callable(pad_r) else pad_r[
+            min(len(pad_r.hexes) - 1, 3 + (tx.face == 'DOWN') - (tx.face in ('UP', 'WEST', 'EAST')))]
+
+    # Pelvis / waistband sitting inside chestplate hems and clear of player outer jacket
+    _box(m, body, (-8.5, 8.5), (-24.60, -21.60), (-4.5, 4.5), waist_paint, grow=(0.28, 0.04, 0.28))
+    if buckle_c is not None:
+        m.box(body, (-1.5, 1.5), (-24.2, -22.2), (-5.78, -4.78),
+              lambda tx: buckle_c if (tx.face == 'NORTH' and 1 <= tx.i <= tx.w - 2) else belt_p(tx),
+              faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
+
+    ll = m.group('left_leg_shell')
+    _box(m, ll, (-3.5, 4.5), (-22.2, 0.2), (-4.5, 4.5), leg_paint, grow=(0.12, 0.0, 0.12))
+    if pocket:
+        m.box(ll, (4.62, 5.62), (-10.0, -3.0), (-3.0, 3.0), pocket_paint,
+              faces=('DOWN', 'UP', 'NORTH', 'EAST', 'SOUTH'))
+    if pad_r is not None:
+        if strapped_knee:
+            _box(m, ll, (-3.5, 4.5), (-13.2, -9.0), (-4.5, 4.5), fabric(BLACK, seed + '_kst', 1), grow=(0.28, 0.0, 0.24))
+            m.box(ll, (-2.5, 3.5), (-13.6, -8.6), (-5.74, -4.74), pad_paint,
+                  faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
+        else:
+            m.box(ll, (-2.5, 3.5), (-13.6, -8.6), (-5.62, -4.62), pad_paint,
+                  faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
+
+    m.mirrored(ll, lambda _: 'right_leg_shell')
+    return m
+
+
+def _footwear(upper_r: Ramp, seed: str, top_up: float, *, base: int = 3,
+              toe_r: Ramp | None = None, sole_r: Ramp = BLACK,
+              rib_r: Ramp | None = None, lace_c: Colour | None = P.IRON[4],
+              sneaker: bool = False) -> Model:
+    """3D footwear with upper shaft, proud toe box, and lugged outsole clearing pant cuffs."""
+    m = Model()
+    ll = m.group('left_leg_shell')
+    upper_p = fabric(upper_r, seed + '_u', base)
+    toe_p = fabric(toe_r or upper_r, seed + '_t', base + (0 if toe_r is None else 0))
+    sole_p = fabric(sole_r, seed + '_s', 1)
+
+    def shaft_paint(tx: Texel) -> Colour:
+        if tx.face == 'NORTH':
+            mid = tx.w // 2
+            if abs(tx.i - mid) <= 1 and tx.j >= 1:
+                if lace_c is not None and tx.j % 2 == 1:
+                    return lace_c
+                return upper_r[max(0, base - 2)]
+        if sneaker and tx.face in ('EAST', 'WEST'):
+            # Diagonal athletic side stripe across black sneaker upper
+            if tx.j >= 2 and abs((tx.w - 1 - tx.i if tx.face == 'WEST' else tx.i) - (tx.j + 1)) <= 1:
+                return OFFWHITE[6]
+            if tx.j == 1 and tx.face == 'SOUTH':
+                return OFFWHITE[4]
+        if rib_r is not None and tx.face in ('EAST', 'WEST'):
+            if tx.j >= tx.h - 2 or (tx.face == 'EAST' and tx.i >= tx.w - 3) or (tx.face == 'WEST' and tx.i <= 2):
+                return fabric(rib_r, seed + '_rib', 2)(tx)
+        if rib_r is not None and tx.face == 'SOUTH' and tx.j >= tx.h - 3:
+            return fabric(rib_r, seed + '_heel', 2)(tx)
+        return upper_p(tx)
+
+    def toe_paint(tx: Texel) -> Colour:
+        if sneaker and tx.j == tx.h - 1:
+            return OFFWHITE[5]
+        return toe_p(tx)
+
+    def outsole_paint(tx: Texel) -> Colour:
+        if sneaker:
+            if tx.face == 'UP' or tx.j == tx.h - 1:
+                return sole_p(tx)
+            return OFFWHITE[6 if tx.face in ('NORTH', 'EAST', 'WEST') else 5]
+        return sole_p(tx)
+
+    # Upper shaft + protruding toe box + wraparound outsole (non-coplanar with pants and opposite boot)
+    m.box(ll, (-3.64, 5.36), (-23.4, top_up), (-4.90, 5.10), shaft_paint,
+          faces=('DOWN', 'WEST', 'NORTH', 'EAST', 'SOUTH'))
+    m.box(ll, (-3.64, 5.36), (-23.4, -20.2 if sneaker else -19.8), (-5.90, -4.90), toe_paint,
+          faces=('DOWN', 'WEST', 'NORTH', 'EAST'))
+    _box(m, ll, (-3.64, 5.36), (-24.68, -23.4), (-5.90, 5.10), outsole_paint, grow=(0.14, 0.0, 0.14))
+
+    m.mirrored(ll, lambda _: 'right_leg_shell')
+    return m
+
+
 MODELS_3D: dict[str, callable] = {
     'bump_helmet': model_bump_helmet,
     'riot_helmet': model_riot_helmet,
@@ -1840,6 +2148,18 @@ MODELS_3D: dict[str, callable] = {
     'ghillie_desert_jacket': lambda: _ghillie_jacket(GH_DES_A, GH_DES_B, GH_DES_C, 'ghd'),
     'ghillie_desert_pants': lambda: _ghillie_pants(GH_DES_A, GH_DES_B, GH_DES_C, 'ghd'),
     'ghillie_desert_boots': lambda: _ghillie_boots(GH_DES_A, GH_DES_B, GH_DES_C, 'ghd'),
+    'combat_pants_black': lambda: _pants(BLACK, 'cpb', BLACK, pad_r=BLACK, pad_outer_r=STRAP),
+    'combat_pants_tan': lambda: _pants(MC_TAN, 'cpt', COYOTE, camo=DESERT, pad_r=COYOTE, pad_outer_r=DESERT),
+    'combat_pants_emr': lambda: _pants(EMR, 'cpe', BLACK, camo=FORTRESS, pad_r=FORTRESS),
+    'police_pants_navy': lambda: _pants(P.NAVY, 'ppn', BLACK, pad_r=BLACK, strapped_knee=True),
+    'gorka_pants': lambda: _pants(KHAKI, 'grk', KHAKI, buckle_c=None, pad_r=P.OLIVE, reinf_r=P.OLIVE),
+    'tactical_jeans': lambda: _pants(DENIM, 'tjn', P.LEATHER, buckle_c=BRASS[4], pad_r=BLACK, pocket=False, strapped_knee=True, stitch_c=WORK_TAN[4]),
+    'tracksuit_pants': lambda: _pants(BLACK, 'trk', BLACK, base=2, buckle_c=None, pocket=False, stripes=True),
+    'combat_boots_black': lambda: _footwear(BLACK, 'cbb', -14.6, base=2, lace_c=BLACK[4]),
+    'combat_boots_tan': lambda: _footwear(COYOTE, 'cbt', -16.2, base=3, rib_r=MC_TAN, sole_r=BLACK, lace_c=DESERT[5]),
+    'jungle_boots': lambda: _footwear(P.OLIVE, 'jnb', -14.6, base=3, toe_r=BLACK, rib_r=BLACK, sole_r=BLACK, lace_c=P.CHARCOAL[3]),
+    'work_boots': lambda: _footwear(WORK_TAN, 'wkb', -16.2, base=3, sole_r=P.LEATHER, lace_c=BRASS[5]),
+    'tactical_sneakers': lambda: _footwear(BLACK, 'snk', -19.0, base=2, sole_r=BLACK, lace_c=OFFWHITE[5], sneaker=True),
 }
 
 
