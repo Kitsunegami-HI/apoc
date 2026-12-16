@@ -1,0 +1,4 @@
+{
+  "ammo": "tacz:9mm",
+  "same": ["apoc_guns:gametest/12g", "apoc_guns:gametest/twice_only"]
+}

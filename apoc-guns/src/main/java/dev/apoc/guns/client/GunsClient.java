@@ -58,7 +58,7 @@ public final class GunsClient {
         }));
         modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(GunsClient::looks));
         modBus.addListener((RegisterMenuScreensEvent event) -> event.register(ApocGuns.BENCH_MENU.get(), BenchScreen::new));
-        modBus.addListener((RegisterClientReloadListenersEvent event) -> event.registerReloadListener(Calibres.LISTENER));
+        modBus.addListener((RegisterClientReloadListenersEvent event) -> event.registerReloadListener(CalibreColours.LISTENER));
         modBus.addListener((RegisterColorHandlersEvent.Item event) -> event.register(GunsClient::band, ApocGuns.MAGAZINE.get()));
         NeoForge.EVENT_BUS.addListener(GunsClient::tooltip);
         Tacz.listen(EventPriority.HIGHEST, false, GunFireEvent.class, Recoil::kick);
@@ -156,7 +156,7 @@ public final class GunsClient {
     /** The band on a magazine is its calibre's colour. */
     private static int band(ItemStack stack, int layer) {
         Magazine which = MagazineItem.which(stack);
-        return layer == 1 && which != null ? Calibres.color(which.family().ammo()) : -1;
+        return layer == 1 && which != null ? CalibreColours.color(which.family().ammo()) : -1;
     }
 
     private static boolean mark(GuiGraphics graphics, Font font, ItemStack stack, int x, int y) {

@@ -1,6 +1,8 @@
 package dev.apoc.guns.magazine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.apoc.guns.magazine.Capacities.Gun;
 import dev.apoc.guns.magazine.Magazine.Family;
@@ -93,5 +95,14 @@ class CapacitiesTest {
         Capacities one = new Capacities(List.of(gun("b", 10, 10, 10, 10)), List.of(new FeedData.Guns(List.of(id("b")), true, Optional.empty())), List.of());
         assertEquals(Size.STANDARD, one.sizeFor(RIFLE, Size.EXTENDED, 0), "a size there is not");
         assertEquals(Size.STANDARD, one.sizeFor(RIFLE, Size.DRUM, 20));
+    }
+
+    /** Which families there are magazines of: none of a kind no gun takes, nor of any before there are guns. */
+    @Test
+    void whichThereAre() {
+        Capacities capacities = of(gun("a", 30, 40, 50, 60));
+        assertTrue(capacities.has(RIFLE));
+        assertFalse(capacities.has(new Family(id("5mm"), "pistol")));
+        assertFalse(Capacities.NONE.has(RIFLE));
     }
 }

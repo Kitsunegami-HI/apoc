@@ -8,10 +8,12 @@ import com.google.gson.JsonPrimitive;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
+import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.item.IAmmo;
 import com.tacz.guns.api.item.IAmmoBox;
 import com.tacz.guns.resource.network.DataType;
 import dev.apoc.guns.ApocGuns;
+import dev.apoc.guns.magazine.Capacities;
 import dev.apoc.guns.magazine.Magazine;
 import dev.apoc.guns.magazine.MagazineItem;
 import dev.apoc.guns.round.Round;
@@ -162,12 +164,22 @@ public final class Calibres {
     }
 
     /**
+     * What {@code ammo} becomes; null if it is not folded, or TaCZ has not the calibre's. While it reads its data again
+     * ({@code /reload}) it has none at all: what became the calibre's then would be named, and made a stack of, as ammunition
+     * there is not, and stay so. It waits instead till it is read or copied again.
+     */
+    private static Fold listed(ResourceLocation ammo) {
+        Fold fold = table.fold(ammo);
+        return fold != null && TimelessAPI.getCommonAmmoIndex(fold.ammo()).isPresent() ? fold : null;
+    }
+
+    /**
      * Ammunition that is folded into a calibre becomes the calibre's. It stays the special round it is, if it is one; else
      * it becomes the one the calibre says, if that is one of this calibre; else it is ordinary. Who made it and how many there
      * are stay: there may be more than make a stack of it now, which is no matter until they are fewer.
      */
     public static void ammunition(ItemStack stack) {
-        Fold fold = stack.getItem() instanceof IAmmo type ? table.fold(type.getAmmoId(stack)) : null;
+        Fold fold = stack.getItem() instanceof IAmmo type ? listed(type.getAmmoId(stack)) : null;
         if (fold == null) return;
         Round was = Round.of(stack);
         Optional<ResourceLocation> round = was.special().or(() -> fold.round().filter(id -> RoundTypes.get(id).filter(made -> made.madeIn(fold.ammo())).isPresent()));
@@ -177,20 +189,22 @@ public final class Calibres {
 
     /** An ammo box of folded ammunition is one of the calibre's; what is in it and how big it is stay. What is in one is ordinary. */
     public static void box(ItemStack box) {
-        Fold fold = box.getItem() instanceof IAmmoBox type ? table.fold(type.getAmmoId(box)) : null;
+        Fold fold = box.getItem() instanceof IAmmoBox type ? listed(type.getAmmoId(box)) : null;
         if (fold != null) ((IAmmoBox) box.getItem()).setAmmoId(box, fold.ammo());
     }
 
     /**
      * A magazine of folded ammunition is one of the calibre's, for guns of its kind, with what is in it. It is as big as it
-     * was if that size of the calibre's holds what is in it; else the smallest that does, or the biggest there is.
+     * was if that size of the calibre's holds what is in it; else the smallest that does, or the biggest there is. If the
+     * calibre has no magazines of its kind, as none has while TaCZ reads its data again, it waits as {@link #listed} does.
      */
     public static void magazine(ItemStack stack) {
         Magazine which = MagazineItem.which(stack);
         Fold fold = which == null ? null : table.fold(which.family().ammo());
         if (fold == null) return;
         Magazine.Family family = new Magazine.Family(fold.ammo(), which.family().kind());
-        stack.set(ApocGuns.WHICH, new Magazine(family, Magazines.capacities().sizeFor(family, which.size(), MagazineItem.in(stack).size())));
+        Capacities capacities = Magazines.capacities();
+        if (capacities.has(family)) stack.set(ApocGuns.WHICH, new Magazine(family, capacities.sizeFor(family, which.size(), MagazineItem.in(stack).size())));
     }
 
     /** A world closes: the next may have other calibres, or be another's server, which has its own. */

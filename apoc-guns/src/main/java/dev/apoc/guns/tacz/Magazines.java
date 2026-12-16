@@ -34,8 +34,11 @@ import net.neoforged.neoforge.items.IItemHandler;
 
 /**
  * Guns that take magazines ({@link Capacities}). A gun remembers the size of the one in it ({@link ApocGuns#INSERTED}), or
- * that it has none; one that says nothing of it, as TaCZ made it, has one that holds what is in it. Reloading, it is
- * changed for the fullest in the inventory, if that has more in it.
+ * that it has none; one that says nothing of it, as TaCZ made it, has one that holds what is in it. So has one that says a
+ * size which does not hold what is in it, or which its family has not (as a gun may say that takes its calibre's
+ * ammunition now), as a magazine of another family becomes one of this
+ * ({@link Capacities#sizeFor(Magazine.Family, Magazine.Size, int)}). Reloading, it is changed for the fullest in the
+ * inventory, if that has more in it.
  */
 public final class Magazines {
     /** Worked out of the guns that were there then: TaCZ makes new ones of them all each time it loads them. */
@@ -85,7 +88,7 @@ public final class Magazines {
     private static Optional<Magazine> inserted(ItemStack gun, Magazine.Family family) {
         int count = ((IGun) gun.getItem()).getCurrentAmmoCount(gun);
         Optional<Magazine.Size> said = gun.get(ApocGuns.INSERTED);
-        if (said != null && said.isPresent()) return said.map(size -> new Magazine(family, size));
+        if (said != null && said.isPresent()) return said.map(size -> new Magazine(family, capacities().sizeFor(family, size, count)));
         if (said != null && count <= 0) return Optional.empty();
         return Optional.of(new Magazine(family, capacities().sizeFor(family, count)));
     }

@@ -3,6 +3,7 @@ package dev.apoc.guns.magazine;
 import dev.apoc.guns.magazine.Magazine.Family;
 import dev.apoc.guns.magazine.Magazine.Size;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -81,6 +82,12 @@ public final class Capacities {
     public int holds(Magazine magazine) {
         int[] holds = families.get(magazine.family());
         return holds == null ? 0 : holds[magazine.size().ordinal()];
+    }
+
+    /** Whether there are magazines of {@code family}: any size of it that holds anything. */
+    public boolean has(Family family) {
+        int[] holds = families.get(family);
+        return holds != null && Arrays.stream(holds).anyMatch(n -> n > 0);
     }
 
     /** The magazines there are. */

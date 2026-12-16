@@ -10,9 +10,10 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * An ammo box keeps a count of rounds and no more, so only ordinary ones go into it: those put in by hand are kept out
- * ({@link GunEvents}), and TaCZ's ammo storage block, which fills one held against it out of what it stores, fills it with
- * its ordinary rounds of the box's calibre alone.
+ * An ammo box keeps a count of rounds and no more, so only ordinary ones go into it ({@link Round#ORDINARY}: no special
+ * round, and pressed by nobody, as in a box they would be). Others put in by hand are kept out ({@link GunEvents}), and
+ * TaCZ's ammo storage block, which fills one held against it out of what it stores, fills it with its ordinary rounds of
+ * the box's calibre alone.
  */
 public final class Boxes {
     /** Whether an ammo storage block on this thread is filling a box. */

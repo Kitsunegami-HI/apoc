@@ -21,6 +21,7 @@ import com.tacz.guns.resource.manager.GunDataManager;
 import com.tacz.guns.resource.network.DataType;
 import com.tacz.guns.util.AmmoStorageHelper;
 import dev.apoc.guns.ApocGuns;
+import dev.apoc.guns.calibre.Calibre;
 import dev.apoc.guns.calibre.Calibres;
 import dev.apoc.guns.magazine.Magazine;
 import dev.apoc.guns.magazine.Magazine.Family;
@@ -38,6 +39,7 @@ import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -73,10 +75,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(ApocGuns.MODID)
 @PrefixGameTestTemplate(false)
 public final class CalibreGameTests {
-    private static final ResourceLocation AP = ApocGuns.id("armor_piercing"), HP = ApocGuns.id("hollow_point");
-    /** Folded: into 9 mm, ordinary; armour-piercing; a slug, which there is none of in 9 mm. Into 12 gauge, ordinary. */
+    private static final ResourceLocation AP = ApocGuns.id("armor_piercing"), HP = ApocGuns.id("hollow_point"), SLUG = ApocGuns.id("slug");
+    /** Folded: into 9 mm, ordinary; armour-piercing; a slug, which there is none of in 9 mm. Into 12 gauge, ordinary; a slug. */
     private static final ResourceLocation NINE = ApocGuns.id("gametest/9mm"), NINE_AP = ApocGuns.id("gametest/9mm_ap"), NINE_SLUG = ApocGuns.id("gametest/9mm_slug"),
-            TWELVE = ApocGuns.id("gametest/12g");
+            TWELVE = ApocGuns.id("gametest/12g"), TWELVE_SLUG = ApocGuns.id("gametest/12g_slug");
     private static final ResourceLocation TACZ_NINE = tacz("9mm"), TACZ_TWELVE = tacz("12g");
     /** Guns whose data give them folded ammunition: the pistol takes magazines, the shotgun loose rounds. */
     private static final ResourceLocation PISTOL = ApocGuns.id("gametest/pistol"), SHOTGUN = ApocGuns.id("gametest/shotgun");
@@ -92,11 +94,20 @@ public final class CalibreGameTests {
         h.succeed();
     }
 
-    /** No gun takes folded ammunition, and TaCZ lists none of it; it lists each calibre's own; the rounds said are rounds there are. */
+    /**
+     * No gun takes folded ammunition, and TaCZ lists none of it; it lists each calibre's own; the rounds said are rounds there
+     * are. Of the GameTests' calibres, those that may not be are left out, all of each, and the rest read: one that folds a
+     * calibre's own ({@code chain}), one that folds what another file before it does ({@code zz_twice}), one whose rounds are
+     * of ammunition it does not fold ({@code not_same}), and one that is not JSON ({@code broken}).
+     */
     @GameTest(template = "gametest/empty", batch = "calibres")
     public static void theCalibresAreSound(GameTestHelper h) {
         Map<ResourceLocation, Calibres.Fold> folds = Calibres.now().folds();
-        h.assertTrue(folds.keySet().containsAll(Set.of(NINE, NINE_AP, NINE_SLUG, TWELVE)), "the GameTests' calibres were not read: " + folds.keySet());
+        h.assertTrue(folds.keySet().containsAll(Set.of(NINE, NINE_AP, NINE_SLUG, TWELVE, TWELVE_SLUG)), "the GameTests' calibres were not read: " + folds.keySet());
+        h.assertTrue(folds.get(TWELVE).equals(new Calibres.Fold(TACZ_TWELVE, Optional.empty())) && !folds.containsKey(TACZ_TWELVE), "12 gauge folds as " + folds.get(TWELVE) + ", " + folds.get(TACZ_TWELVE));
+        for (String only : List.of("chain_only", "twice_only", "not_same_only", "broken_only")) {
+            h.assertTrue(!folds.containsKey(ApocGuns.id("gametest/" + only)), "a calibre that may not be was read: " + only);
+        }
         folds.forEach((ammo, fold) -> {
             h.assertTrue(!folds.containsKey(fold.ammo()), ammo + " is folded into " + fold.ammo() + ", which is folded too");
             h.assertTrue(TimelessAPI.getCommonAmmoIndex(fold.ammo()).isPresent(), ammo + " is folded into " + fold.ammo() + ", which TaCZ does not have");
@@ -155,7 +166,10 @@ public final class CalibreGameTests {
         h.succeed();
     }
 
-    /** With TaCZ not known, nothing is left out, no gun takes other ammunition, and none becomes another: calibres are all or nothing. */
+    /**
+     * With TaCZ not known, nothing is left out, no gun takes other ammunition, and none becomes another, nor an ammo box of
+     * it or a magazine; the ammo storage block fills a box as TaCZ has it, with the first it has. Calibres are all or nothing.
+     */
     @GameTest(template = "gametest/empty", batch = "calibres")
     public static void withoutTaczNothingChanges(GameTestHelper h) {
         ResourceManager data = h.getLevel().getServer().getResourceManager();
@@ -164,15 +178,31 @@ public final class CalibreGameTests {
         ResourceLocation gunId = ApocGuns.id("gametest/moved");
         Ammo ammo = new Ammo();
         Guns guns = new Guns();
-        ItemStack[] read = new ItemStack[1];
+        Magazine magazine = new Magazine(new Family(NINE, "pistol"), Size.STANDARD);
+        AmmoBoxItem type = (AmmoBoxItem) ModItems.AMMO_BOX.get();
+        FakePlayer player = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "filler"));
+        player.setGameMode(GameType.SURVIVAL);
+        ItemStack[] read = new ItemStack[3];
+        Map<String, Long> left = new TreeMap<>();
         unknown(() -> {
             ammo.load(new HashMap<>(Map.<ResourceLocation, JsonElement>of(NINE, nine)), data);
             guns.load(new HashMap<>(Map.<ResourceLocation, JsonElement>of(gunId, gun)), data);
             read[0] = saved(h, AmmoItemBuilder.create().setId(NINE).setCount(5).build());
+            read[1] = saved(h, box(NINE, 10));
+            read[2] = saved(h, MagazineItem.of(magazine, rounds(null, 18)));
+            AmmoStorageBlockEntity storage = storage(h, new BlockPos(1, 1, 1), Map.entry(Loads.ammunition(TACZ_NINE, Round.of(AP), 1), 1000L),
+                    Map.entry(AmmoItemBuilder.create().setId(TACZ_NINE).build(), 1000L));
+            player.setItemInHand(InteractionHand.MAIN_HAND, box(TACZ_NINE, 0));
+            use(h, player, new BlockPos(1, 1, 1));
+            left.putAll(contents(storage));
         });
         h.assertTrue(ammo.getAllData().containsKey(NINE) && ammo.getNetworkCache().containsKey(NINE), "it was left out");
         h.assertTrue(guns.getData(gunId).getAmmoId().equals(NINE), "the gun takes " + guns.getData(gunId).getAmmoId());
         h.assertTrue(ammo(read[0]).equals(NINE), "it became " + ammo(read[0]));
+        h.assertTrue(type.getAmmoId(read[1]).equals(NINE), "the box became " + type.getAmmoId(read[1]));
+        h.assertTrue(magazine.equals(MagazineItem.which(read[2])), "the magazine became " + MagazineItem.which(read[2]));
+        int in = type.getAmmoCount(player.getMainHandItem());
+        h.assertTrue(in > 0 && left.equals(Map.of("tacz:9mm armor_piercing", 1000L - in, "tacz:9mm", 1000L)), "the box has " + in + ", and the block " + left);
         h.succeed();
     }
 
@@ -202,16 +232,40 @@ public final class CalibreGameTests {
         h.succeed();
     }
 
-    /** A gun loaded before is as it was: as many rounds, in that order; they are the calibre's, as they come out. */
+    /** A gun loaded before is as it was out of a save: as many rounds, in that order; they are the calibre's, as they come out. */
     @GameTest(template = "gametest/empty", batch = "calibres")
     public static void aLoadedGunKeepsItsRounds(GameTestHelper h) {
         Shooter s = new Shooter(h, SHOTGUN, 5, false);
         s.gun.set(ApocGuns.LOADED, rounds(AP, 2, null, 3));
         ItemStack read = saved(h, s.gun);
-        h.assertTrue(((IGun) read.getItem()).getCurrentAmmoCount(read) == 5 && rounds(AP, 2, null, 3).equals(read.get(ApocGuns.LOADED)), "out of a save it has " + read.get(ApocGuns.LOADED));
-        int out = s.item.unloadAmmo(s.gun, s.player, false, 3);
+        IGun item = (IGun) read.getItem();
+        h.assertTrue(item.getCurrentAmmoCount(read) == 5 && rounds(AP, 2, null, 3).equals(read.get(ApocGuns.LOADED)), "out of a save it has " + read.get(ApocGuns.LOADED));
+        s.player.setItemInHand(InteractionHand.MAIN_HAND, read);
+        int out = s.item.unloadAmmo(read, s.player, false, 3);
         h.assertTrue(out == 3 && s.carried().equals(Map.of("armor_piercing", 2, "", 1)), "three came out as " + out + ": " + s.carried());
-        h.assertTrue(s.loaded().equals(Rounds.NONE) && s.count() == 2, "left: " + s.loaded() + ", and " + s.count());
+        h.assertTrue(!read.has(ApocGuns.LOADED) && item.getCurrentAmmoCount(read) == 2, "left: " + read.get(ApocGuns.LOADED) + ", and " + item.getCurrentAmmoCount(read));
+        s.leave();
+    }
+
+    /**
+     * A gun with a magazine in it of a size that does not hold what is in it, as one may whose family is its calibre's now: it
+     * is as big as a magazine of the calibre's with those rounds would be, in the gun and out of it. One of a size that holds
+     * them stays that size.
+     */
+    @GameTest(template = "gametest/empty", batch = "calibres")
+    public static void aMagazineInAGunHoldsWhatIsInIt(GameTestHelper h) {
+        Shooter s = new Shooter(h, PISTOL, 25, false);
+        s.gun.set(ApocGuns.INSERTED, Optional.of(Size.STANDARD));
+        h.assertTrue(s.count() == 25 && Loads.holds(s.gun) == 30, "with 25 in a standard magazine it has " + s.count() + " and holds " + Loads.holds(s.gun));
+        s.player.getInventory().clearContent();
+        s.player.getInventory().setItem(0, s.gun);
+        s.item.unloadAmmo(s.gun, s.player, false, -1);
+        ItemStack magazine = s.player.getInventory().items.stream().filter(stack -> MagazineItem.which(stack) != null).findFirst().orElse(ItemStack.EMPTY);
+        h.assertTrue(new Magazine(new Family(TACZ_NINE, "pistol"), Size.DRUM).equals(MagazineItem.which(magazine)) && MagazineItem.in(magazine).equals(rounds(null, 25)),
+                "out came " + MagazineItem.which(magazine) + " with " + MagazineItem.in(magazine));
+        Shooter t = new Shooter(h, PISTOL, 10, false);
+        t.gun.set(ApocGuns.INSERTED, Optional.of(Size.EXTENDED));
+        h.assertTrue(Loads.holds(t.gun) == 20, "with 10 in an extended magazine it holds " + Loads.holds(t.gun));
         s.leave();
     }
 
@@ -234,7 +288,8 @@ public final class CalibreGameTests {
 
     /**
      * A load the calibre says is a special round becomes that round of the calibre, named and made as the bench makes it, so
-     * the two stack; who made it stays. One of a round the calibre has none of is ordinary.
+     * the two stack; who made it stays. So does one of a round made in some calibres alone, of one of them (a 12 gauge slug).
+     * One of a round the calibre has none of is ordinary.
      */
     @GameTest(template = "gametest/empty", batch = "calibres")
     public static void aLoadBecomesASpecialRound(GameTestHelper h) {
@@ -245,6 +300,8 @@ public final class CalibreGameTests {
         made.set(ApocGuns.MADE_BY, "Somebody");
         ItemStack theirs = saved(h, made);
         h.assertTrue(ItemStack.isSameItemSameComponents(theirs, Loads.ammunition(TACZ_NINE, new Round(Optional.of(AP), Optional.of("Somebody")), 1)), "theirs is " + theirs.getComponentsPatch());
+        ItemStack slugs = saved(h, AmmoItemBuilder.create().setId(TWELVE_SLUG).setCount(4).build());
+        h.assertTrue(ItemStack.isSameItemSameComponents(slugs, Loads.ammunition(TACZ_TWELVE, Round.of(SLUG), 1)), "a 12 gauge slug is " + slugs.getComponentsPatch());
         ItemStack slug = saved(h, AmmoItemBuilder.create().setId(NINE_SLUG).setCount(3).build());
         h.assertTrue(ammo(slug).equals(TACZ_NINE) && Round.of(slug).equals(Round.ORDINARY) && !slug.has(DataComponents.ITEM_NAME), "a 9 mm slug is " + slug.getComponentsPatch());
         h.succeed();
@@ -302,19 +359,22 @@ public final class CalibreGameTests {
         h.succeed();
     }
 
-    /** An ammo box of folded ammunition is one of the calibre's, as full and as big as it was, and feeds the calibre's guns. */
+    /** An ammo box of folded ammunition is one of the calibre's, as full and as big as it was, creative or not, and feeds the calibre's guns. */
     @GameTest(template = "gametest/empty", batch = "calibres")
     public static void anAmmoBoxBecomesTheCalibre(GameTestHelper h) {
         AmmoBoxItem type = (AmmoBoxItem) ModItems.AMMO_BOX.get();
-        ItemStack box = new ItemStack(type);
-        type.setAmmoId(box, TWELVE);
-        type.setAmmoCount(box, 30);
+        ItemStack box = box(TWELVE, 30);
         type.setAmmoLevel(box, 1);
         ItemStack read = saved(h, box);
-        h.assertTrue(type.getAmmoId(read).equals(TACZ_TWELVE) && type.getAmmoCount(read) == 30 && type.getAmmoLevel(read) == 1,
-                "it is of " + type.getAmmoId(read) + ", with " + type.getAmmoCount(read) + ", of level " + type.getAmmoLevel(read));
+        h.assertTrue(type.getAmmoId(read).equals(TACZ_TWELVE) && type.getAmmoCount(read) == 30 && type.getAmmoLevel(read) == 1 && !type.isCreative(read),
+                "it is of " + type.getAmmoId(read) + ", with " + type.getAmmoCount(read) + ", of level " + type.getAmmoLevel(read) + ", creative " + type.isCreative(read));
         Shooter s = new Shooter(h, SHOTGUN, 0, false);
         h.assertTrue(type.isAmmoBoxOfGun(s.gun, read), "it does not feed the shotgun");
+        ItemStack creative = box(TWELVE, 30);
+        type.setCreative(creative, false);
+        ItemStack readCreative = saved(h, creative);
+        h.assertTrue(type.getAmmoId(readCreative).equals(TACZ_TWELVE) && type.isCreative(readCreative) && type.isAllTypeCreative(readCreative) == type.isAllTypeCreative(creative),
+                "a creative one is of " + type.getAmmoId(readCreative) + ", creative " + type.isCreative(readCreative) + ", of all " + type.isAllTypeCreative(readCreative));
         ItemStack empty = saved(h, new ItemStack(type));
         h.assertTrue(type.getAmmoId(empty).equals(DefaultAssets.EMPTY_AMMO_ID), "an empty one is of " + type.getAmmoId(empty));
         h.succeed();
@@ -330,29 +390,56 @@ public final class CalibreGameTests {
         h.succeed();
     }
 
-    /** The ammo storage block fills an ammo box held against it with ordinary rounds alone: the box would make ordinary ones of special ones. */
+    /**
+     * The ammo storage block fills an ammo box held against it with ordinary rounds of the box's calibre alone, pressed by
+     * nobody: the box would make ordinary ones, and nobody's, of the others. Taken out otherwise (with a gun) it gives the
+     * first it has, as TaCZ has it, special or not.
+     */
     @GameTest(template = "gametest/empty", batch = "calibres")
     public static void theStorageFillsABoxWithOrdinaryOnes(GameTestHelper h) {
-        BlockPos both = new BlockPos(1, 1, 1), special = new BlockPos(3, 1, 1);
-        // The special ones first: TaCZ fills a box with the first it has of its calibre.
-        AmmoStorageBlockEntity storage = storage(h, both, Map.entry(Loads.ammunition(TACZ_NINE, Round.of(AP), 1), 100L), Map.entry(AmmoItemBuilder.create().setId(TACZ_NINE).build(), 100L));
+        BlockPos all = new BlockPos(1, 1, 1), special = new BlockPos(3, 1, 1);
+        // The others first: TaCZ fills a box with the first it has of its calibre.
+        AmmoStorageBlockEntity storage = storage(h, all, Map.entry(Loads.ammunition(TACZ_NINE, Round.of(AP), 1), 1000L),
+                Map.entry(Loads.ammunition(TACZ_NINE, new Round(Optional.empty(), Optional.of("Bob")), 1), 1000L),
+                Map.entry(AmmoItemBuilder.create().setId(TACZ_TWELVE).build(), 1000L), Map.entry(AmmoItemBuilder.create().setId(TACZ_NINE).build(), 1000L));
         AmmoStorageBlockEntity specials = storage(h, special, Map.entry(Loads.ammunition(TACZ_NINE, Round.of(AP), 1), 50L));
         AmmoBoxItem type = (AmmoBoxItem) ModItems.AMMO_BOX.get();
         FakePlayer player = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "filler"));
         player.setGameMode(GameType.SURVIVAL);
-        ItemStack box = new ItemStack(type);
-        type.setAmmoId(box, TACZ_NINE);
-        player.setItemInHand(InteractionHand.MAIN_HAND, box);
-        use(h, player, both);
+        player.setItemInHand(InteractionHand.MAIN_HAND, box(TACZ_NINE, 0));
+        use(h, player, all);
         int in = type.getAmmoCount(player.getMainHandItem());
         Map<String, Long> left = contents(storage);
-        h.assertTrue(in > 0 && left.get("tacz:9mm armor_piercing") == 100 && left.getOrDefault("tacz:9mm", 0L) == 100 - in, "the box has " + in + ", and the block " + left);
-        ItemStack another = new ItemStack(type);
-        type.setAmmoId(another, TACZ_NINE);
-        player.setItemInHand(InteractionHand.MAIN_HAND, another);
+        h.assertTrue(in > 0 && left.equals(Map.of("tacz:9mm armor_piercing", 1000L, "tacz:9mm by Bob", 1000L, "tacz:12g", 1000L, "tacz:9mm", 1000L - in)), "the box has " + in + ", and the block " + left);
+        ItemStack taken = storage.extractAmmo(TACZ_NINE, 10, false);
+        h.assertTrue(taken.getCount() == 10 && Round.of(taken).equals(Round.of(AP)), "taken out with a gun: " + taken + ", " + taken.getComponentsPatch());
+        player.setItemInHand(InteractionHand.MAIN_HAND, box(TACZ_NINE, 0));
         use(h, player, special);
         h.assertTrue(type.getAmmoCount(player.getMainHandItem()) == 0 && contents(specials).equals(Map.of("tacz:9mm armor_piercing", 50L)),
                 "out of special ones alone the box has " + type.getAmmoCount(player.getMainHandItem()) + ", and the block " + contents(specials));
+        h.succeed();
+    }
+
+    /**
+     * What there is of ammunition folded into a calibre TaCZ has not (as it has none while it reads its data again) is as it
+     * was, and so is an ammo box of it: they become the calibre's once TaCZ has it, as they are read or copied again. So is a
+     * magazine of a kind the calibre has no magazines of.
+     */
+    @GameTest(template = "gametest/empty", batch = "calibres")
+    public static void whatTaczHasNotWaits(GameTestHelper h) {
+        ResourceLocation odd = ApocGuns.id("gametest/odd"), unlisted = ApocGuns.id("gametest/unlisted");
+        Calibres.Table table = Calibres.Table.of(Map.of(unlisted, new Calibre(unlisted, List.of(odd), Map.of(odd, AP))));
+        AmmoBoxItem type = (AmmoBoxItem) ModItems.AMMO_BOX.get();
+        ItemStack[] read = new ItemStack[2];
+        folding(table, () -> {
+            read[0] = saved(h, AmmoItemBuilder.create().setId(odd).setCount(5).build());
+            read[1] = saved(h, box(odd, 10));
+        });
+        h.assertTrue(ammo(read[0]).equals(odd) && read[0].getCount() == 5 && Round.of(read[0]).equals(Round.ORDINARY), "it became " + ammo(read[0]) + ", " + read[0].getComponentsPatch());
+        h.assertTrue(type.getAmmoId(read[1]).equals(odd) && type.getAmmoCount(read[1]) == 10, "the box became " + type.getAmmoId(read[1]));
+        Magazine nowhere = new Magazine(new Family(NINE, "gametest"), Size.EXTENDED);
+        ItemStack magazine = saved(h, MagazineItem.of(nowhere, rounds(null, 5)));
+        h.assertTrue(!Magazines.capacities().has(new Family(TACZ_NINE, "gametest")) && nowhere.equals(MagazineItem.which(magazine)), "the magazine became " + MagazineItem.which(magazine));
         h.succeed();
     }
 
@@ -391,19 +478,38 @@ public final class CalibreGameTests {
 
     /** {@code run}, with this TaCZ taken not to be known. */
     private static void unknown(Runnable run) {
+        with(Tacz.class, "known", false, run);
+    }
+
+    /** {@code run}, with {@code table} the calibres there are. */
+    private static void folding(Calibres.Table table, Runnable run) {
+        with(Calibres.class, "table", table, run);
+    }
+
+    /** {@code run}, with {@code owner}'s static field {@code name} {@code value} meanwhile. */
+    private static void with(Class<?> owner, String name, Object value, Runnable run) {
         try {
-            Field known = Tacz.class.getDeclaredField("known");
-            known.setAccessible(true);
-            boolean was = known.getBoolean(null);
-            known.setBoolean(null, false);
+            Field field = owner.getDeclaredField(name);
+            field.setAccessible(true);
+            Object was = field.get(null);
+            field.set(null, value);
             try {
                 run.run();
             } finally {
-                known.setBoolean(null, was);
+                field.set(null, was);
             }
         } catch (ReflectiveOperationException e) {
             throw new AssertionError(e);
         }
+    }
+
+    /** An ammo box of {@code ammo}, with {@code count} in it. */
+    private static ItemStack box(ResourceLocation ammo, int count) {
+        AmmoBoxItem type = (AmmoBoxItem) ModItems.AMMO_BOX.get();
+        ItemStack box = new ItemStack(type);
+        type.setAmmoId(box, ammo);
+        if (count > 0) type.setAmmoCount(box, count);
+        return box;
     }
 
     /** An ammo storage block at {@code at}, as it is read out of a save that had {@code stored} in it, in that order: so many of each. */
@@ -426,11 +532,14 @@ public final class CalibreGameTests {
         return storage;
     }
 
-    /** What {@code storage} has: so many of each ammunition and round. */
+    /** What {@code storage} has: so many of each ammunition, round and who pressed it. */
     private static Map<String, Long> contents(AmmoStorageBlockEntity storage) {
         Map<String, Long> contents = new TreeMap<>();
-        storage.getContents().forEach(content -> contents.merge(AmmoStorageHelper.getAmmoId(content.sample())
-                + Round.of(content.sample()).special().map(round -> " " + round.getPath()).orElse(""), content.count(), Long::sum));
+        storage.getContents().forEach(content -> {
+            Round round = Round.of(content.sample());
+            contents.merge(AmmoStorageHelper.getAmmoId(content.sample()) + round.special().map(special -> " " + special.getPath()).orElse("")
+                    + round.madeBy().map(who -> " by " + who).orElse(""), content.count(), Long::sum);
+        });
         return contents;
     }
 
