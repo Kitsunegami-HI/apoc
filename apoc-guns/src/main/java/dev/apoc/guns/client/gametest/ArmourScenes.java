@@ -71,7 +71,7 @@ public final class ArmourScenes {
 
     private enum Stage {
         TITLE, LANGUAGE, LOADING,
-        TIER23_FRONT, TIER45_FRONT, STANDS_CLOSE, STANDS_HEAVY_CLOSE, HEADWEAR_FRONT, HEADWEAR_SIDE, GHILLIE_FRONT, GHILLIE_BACK, CLOSE_CARRIERS, CLOSE_HEAVY, TIER23_BACK, CLOSE_PLACARDS_BACK, TIER45_BACK, ICONS,
+        TIER23_FRONT, TIER45_FRONT, STANDS_CLOSE, STANDS_HEAVY_CLOSE, HEADWEAR_FRONT, HEADWEAR_SIDE, GHILLIE_FRONT, GHILLIE_BACK, PANTS_FRONT, PANTS_CLOSE_LEFT, PANTS_CLOSE_RIGHT, PANTS_BACK, CLOSE_CARRIERS, CLOSE_HEAVY, TIER23_BACK, CLOSE_PLACARDS_BACK, TIER45_BACK, ICONS, PANTS_ICONS,
         DONE
     }
 
@@ -162,6 +162,30 @@ public final class ArmourScenes {
             case GHILLIE_BACK -> {
                 if (ticks < 40) return;
                 grab("ghillie_back");
+                onServer(p -> standAt(p, 0.0, GROUND + 0.3, 15.8, 0, 8));
+                next(Stage.PANTS_FRONT);
+            }
+            case PANTS_FRONT -> {
+                if (ticks < 40) return;
+                grab("pants_front");
+                onServer(p -> standAt(p, -2.5, GROUND - 0.1, 17.6, -24, 9));
+                next(Stage.PANTS_CLOSE_LEFT);
+            }
+            case PANTS_CLOSE_LEFT -> {
+                if (ticks < 40) return;
+                grab("pants_close_left");
+                onServer(p -> standAt(p, 2.5, GROUND - 0.1, 17.6, 24, 9));
+                next(Stage.PANTS_CLOSE_RIGHT);
+            }
+            case PANTS_CLOSE_RIGHT -> {
+                if (ticks < 40) return;
+                grab("pants_close_right");
+                onServer(p -> standAt(p, 0.0, GROUND + 0.3, 25.5, 180, 9));
+                next(Stage.PANTS_BACK);
+            }
+            case PANTS_BACK -> {
+                if (ticks < 40) return;
+                grab("pants_back");
                 onServer(p -> stand(p, -2.1, 6.7, -22, 10));
                 next(Stage.CLOSE_CARRIERS);
             }
@@ -199,6 +223,12 @@ public final class ArmourScenes {
             case ICONS -> {
                 if (ticks < 20) return;
                 grab("icons");
+                openPantsIcons();
+                next(Stage.PANTS_ICONS);
+            }
+            case PANTS_ICONS -> {
+                if (ticks < 20) return;
+                grab("pants_icons");
                 next(Stage.DONE);
                 onServer(p -> MC.execute(() -> {
                     LOG.info("apoc-guns armour scenes done: pictures in {}", MC.gameDirectory.toPath().resolve("screenshots"));
@@ -276,6 +306,30 @@ public final class ArmourScenes {
             viewer.connection.send(new ClientboundSetEquipmentPacket(mannequin.getId(), eq));
         }
 
+        // Row 4 (z = 21.0): 7 mannequins wearing full outfits showcasing all 7 pants (42..48) + all 5 boots (49..53).
+        int[][] lowerOutfits = {
+                {6, 22, 42, 49},   // combat_helmet + slick_carrier + combat_pants_black + combat_boots_black
+                {7, 20, 43, 50},   // exfil_helmet + plate_carrier + combat_pants_tan + combat_boots_tan
+                {5, 21, 44, 49},   // 6b47_helmet + 6b45_armor + combat_pants_emr + combat_boots_black
+                {1, 16, 45, 49},   // riot_helmet + police_vest + police_pants_navy + combat_boots_black
+                {2, 15, 46, 51},   // steel_helmet + 6b2_vest + gorka_pants + jungle_boots
+                {26, 19, 47, 52},  // tactical_cap + jpc_carrier + tactical_jeans + work_boots
+                {25, 14, 48, 53},  // ushanka_hat + module_3m + tracksuit_pants + tactical_sneakers
+        };
+        EquipmentSlot[] allSlots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+        for (int i = 0; i < lowerOutfits.length; i++) {
+            double x = -4.5 + i * 1.5;
+            ServerPlayer mannequin = spawnMannequin(level, 21 + i, x, 21.0, 180);
+            sb.addPlayerToTeam(mannequin.getScoreboardName(), team);
+            List<Pair<EquipmentSlot, ItemStack>> eq = new java.util.ArrayList<>();
+            for (int s = 0; s < 4; s++) {
+                ItemStack piece = new ItemStack(ApocGuns.ARMOUR.get(lowerOutfits[i][s]).get());
+                mannequin.setItemSlot(allSlots[s], piece);
+                eq.add(Pair.of(allSlots[s], piece.copy()));
+            }
+            viewer.connection.send(new ClientboundSetEquipmentPacket(mannequin.getId(), eq));
+        }
+
         // Row of 7 armor stands in paired helmets + vests at 3/4 oblique angle to inspect visors, collars, and z-fighting.
         int[][] stands = {{1, 14}, {3, 16}, {4, 17}, {7, 19}, {10, 23}, {11, 24}, {12, 24}};
         for (int i = 0; i < stands.length; i++) {
@@ -323,6 +377,15 @@ public final class ArmourScenes {
         for (int i = 0; i < 12; i++) box.setItem(42 + i, new ItemStack(ApocGuns.ARMOUR.get(30 + i).get()));
         ChestMenu menu = ChestMenu.sixRows(1010, MC.player.getInventory(), box);
         MC.setScreen(new ContainerScreen(menu, MC.player.getInventory(), Component.literal("护甲、头饰与吉利服图标")));
+        GLFW.glfwSetCursorPos(MC.getWindow().getWindow(), 4, 4);
+    }
+
+    private static void openPantsIcons() {
+        SimpleContainer box = new SimpleContainer(27);
+        for (int i = 0; i < 7; i++) box.setItem(1 + i, new ItemStack(ApocGuns.ARMOUR.get(42 + i).get()));
+        for (int i = 0; i < 5; i++) box.setItem(11 + i, new ItemStack(ApocGuns.ARMOUR.get(49 + i).get()));
+        ChestMenu menu = ChestMenu.threeRows(1011, MC.player.getInventory(), box);
+        MC.setScreen(new ContainerScreen(menu, MC.player.getInventory(), Component.literal("战术裤与战靴图标")));
         GLFW.glfwSetCursorPos(MC.getWindow().getWindow(), 4, 4);
     }
 

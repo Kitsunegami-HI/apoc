@@ -136,7 +136,7 @@ public final class Armours {
     public static Optional<Protection> worn(ItemStack stack, EquipmentSlot slot) {
         Optional<Protection> own = of(stack);
         if (own.isPresent()) return own;
-        return armours(stack, slot) ? Optional.of(plain(slot)) : Optional.empty();
+        return !(stack.getItem() instanceof ArmourItem) && armours(stack, slot) ? Optional.of(plain(slot)) : Optional.empty();
     }
 
     private static Protection plain(EquipmentSlot slot) {

@@ -1,0 +1,40 @@
+{
+  "values": {
+    "apoc_guns:combat_pants_black": {
+      "celsius": 2
+    },
+    "apoc_guns:combat_pants_tan": {
+      "celsius": 2
+    },
+    "apoc_guns:combat_pants_emr": {
+      "celsius": 2
+    },
+    "apoc_guns:police_pants_navy": {
+      "celsius": 2
+    },
+    "apoc_guns:gorka_pants": {
+      "celsius": 3
+    },
+    "apoc_guns:tactical_jeans": {
+      "celsius": 2
+    },
+    "apoc_guns:tracksuit_pants": {
+      "celsius": 1
+    },
+    "apoc_guns:combat_boots_black": {
+      "celsius": 2
+    },
+    "apoc_guns:combat_boots_tan": {
+      "celsius": 2
+    },
+    "apoc_guns:jungle_boots": {
+      "celsius": 1
+    },
+    "apoc_guns:work_boots": {
+      "celsius": 2
+    },
+    "apoc_guns:tactical_sneakers": {
+      "celsius": 1
+    }
+  }
+}
