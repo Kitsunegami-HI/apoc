@@ -60,6 +60,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.validation.DirectoryValidator;
@@ -402,19 +403,39 @@ public final class RoundGameTests {
 
     /**
      * TaCZ has other players hear a subsonic round's gunshot half as far (rounded down), as the trigger is pulled; an ordinary
-     * one's as far as ever.
+     * one's as far as ever. A gun fed out of the inventory has not taken its round by then: it goes by the one it will take,
+     * the first of its ammunition there (out of an ammo box, an ordinary one; an empty box is passed over), and in creative
+     * mode, where it takes none, by none.
      */
     @GameTest(template = "gametest/empty", batch = "rounds")
     public static void aSubsonicShotIsHeardHalfAsFarByOthers(GameTestHelper h) {
         Shooter s = new Shooter(h, REVOLVER, 0, false);
-        Pair<Integer, Boolean> silence = IGunOperator.fromLivingEntity(s.player).getCacheProperty().getCache(GunProperties.SILENCE);
-        int far = silence.left();
+        int far = heard(s);
         s.carry(s.ammo(null, 1), s.ammo(SUBSONIC, 1));
         s.load(2);
         h.assertTrue(far > 1 && s.whole("sound_distance", far) == far / 2, "a subsonic round is heard " + s.whole("sound_distance", far) + " blocks off, of " + far);
         s.fire(1);
         h.assertTrue(s.whole("sound_distance", far) == far, "an ordinary one is heard " + s.whole("sound_distance", far) + " blocks off, of " + far);
-        s.leave();
+        s.bullets.forEach(EntityKineticBullet::discard);
+        Shooter minigun = new Shooter(h, "minigun", 0, false);
+        int loud = heard(minigun);
+        AmmoBoxItem type = (AmmoBoxItem) ModItems.AMMO_BOX.get();
+        ItemStack box = new ItemStack(type);
+        type.setAmmoId(box, minigun.data.getAmmoId());
+        type.setAmmoCount(box, 0);
+        minigun.carry(box, minigun.ammo(SUBSONIC, 1), minigun.ammo(null, 1));
+        h.assertTrue(loud > 1 && minigun.whole("sound_distance", loud) == loud / 2, "out of the inventory, a subsonic round is heard " + minigun.whole("sound_distance", loud) + " blocks off, of " + loud);
+        minigun.player.setGameMode(GameType.CREATIVE);
+        h.assertTrue(minigun.whole("sound_distance", loud) == loud, "in creative mode, a subsonic round is heard " + minigun.whole("sound_distance", loud) + " blocks off, of " + loud);
+        minigun.player.setGameMode(GameType.SURVIVAL);
+        h.assertTrue(minigun.fire(1).equals(List.of("subsonic")), "the minigun fired something else");
+        h.assertTrue(minigun.whole("sound_distance", loud) == loud, "the ordinary one after it is heard " + minigun.whole("sound_distance", loud) + " blocks off, of " + loud);
+        // TaCZ made an empty box of it as it looked in it.
+        type.setAmmoId(box, minigun.data.getAmmoId());
+        type.setAmmoCount(box, 2);
+        minigun.carry(box, minigun.ammo(SUBSONIC, 1));
+        h.assertTrue(minigun.whole("sound_distance", loud) == loud, "out of an ammo box, a round is heard " + minigun.whole("sound_distance", loud) + " blocks off, of " + loud);
+        minigun.leave();
     }
 
     /**
@@ -612,6 +633,12 @@ public final class RoundGameTests {
     /** How fast {@code bullet} flies, as a share of an ordinary one out of {@code s}'s gun; {@code s} stands still. */
     private static float speed(Shooter s, EntityKineticBullet bullet) {
         return (float) (bullet.getDeltaMovement().length() / ordinarySpeed(s));
+    }
+
+    /** How far other players hear {@code s}'s gun, in blocks, as TaCZ keeps it for its sounds. */
+    private static int heard(Shooter s) {
+        Pair<Integer, Boolean> silence = IGunOperator.fromLivingEntity(s.player).getCacheProperty().getCache(GunProperties.SILENCE);
+        return silence.left();
     }
 
     /** {@code bullet} flies by {@code should} a tick, give or take how little off its line an aimed revolver throws it. */

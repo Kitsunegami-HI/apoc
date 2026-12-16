@@ -42,6 +42,8 @@ public final class GunEvents {
     private static final ResourceKey<DamageType> CORE_THROUGH_ARMOR = ResourceKey.create(Registries.DAMAGE_TYPE, ApocGuns.id("core_breaker_ignore_armor"));
     /** How fast a gun shoots, among its values. */
     private static final String SPEED = GunProperties.AMMO_SPEED.name();
+    /** How far other players hear a shot, among them: TaCZ asks for it once each time the trigger is pulled. */
+    private static final String HEARD = GunProperties.RuntimeOnly.SOUND_DISTANCE;
 
     private GunEvents() {}
 
@@ -83,7 +85,9 @@ public final class GunEvents {
     }
 
     private static <T> T byRound(T value, ItemStack gun, LivingEntity shooter, String what) {
-        RoundType round = Loads.next(gun).flatMap(RoundTypes::get).orElse(null);
+        // How far the shot is heard is asked as the trigger is pulled, before a gun fed out of the inventory has taken the round it fires.
+        Optional<ResourceLocation> next = what.equals(HEARD) ? Loads.nextShot(shooter, gun) : Loads.next(gun);
+        RoundType round = next.flatMap(RoundTypes::get).orElse(null);
         GunData data = round == null ? null : Loads.data(gun);
         if (data == null) return value;
         if (what.equals("inaccuracy") && InaccuracyType.getInaccuracyType(shooter).isAim()) what = "aim_inaccuracy";
