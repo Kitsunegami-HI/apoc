@@ -1,6 +1,7 @@
 package dev.apoc.facility.client;
 
 import dev.apoc.facility.ApocFacility;
+import dev.apoc.facility.commercial.CommercialBlocks;
 import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.military.PowerState;
@@ -27,6 +28,11 @@ public final class LampLights {
             lamp(MedicalBlocks.CLEANROOM_LIGHT_PANEL.get(), 0xE8FAFF, 0.18f, 0.15f);
             lamp(MedicalBlocks.BIO_SPECIMEN_TANK.get(), 0x20F0D8, 0.78f, 0.55f);
             lamp(MedicalBlocks.XRAY_LIGHTBOX.get(), 0xB8ECFF, 0.45f, 0.25f);
+            lamp(CommercialBlocks.MALL_CEILING_LIGHT.get(), 0xFFF4DC, 0.14f, 0.14f);
+            lamp(CommercialBlocks.DISPLAY_COOLER.get(), 0xD4F4FF, 0.30f, 0.22f);
+            lamp(CommercialBlocks.VENDING_MACHINE.get(), 0xFFE0B8, 0.38f, 0.25f);
+            lamp(CommercialBlocks.MALL_NEON_SIGN.get(), 0xFF70A8, 0.72f, 0.50f);
+            lamp(CommercialBlocks.ATM_KIOSK.get(), 0x60E8B8, 0.42f, 0.28f);
         });
     }
 

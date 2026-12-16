@@ -95,6 +95,14 @@
     {
       "structure": "apoc_facility:bio_lab_desert",
       "weight": 4
+    },
+    {
+      "structure": "apoc_facility:mega_mall",
+      "weight": 4
+    },
+    {
+      "structure": "apoc_facility:mega_mall_desert",
+      "weight": 4
     }
   ],
   "placement": {

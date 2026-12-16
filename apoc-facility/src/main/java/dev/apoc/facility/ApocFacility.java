@@ -1,5 +1,6 @@
 package dev.apoc.facility;
 
+import dev.apoc.facility.commercial.CommercialBlocks;
 import dev.apoc.facility.light.FacilityLights;
 import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.military.MilitaryBlocks;
@@ -40,6 +41,7 @@ public final class ApocFacility {
         FacilityBlocks.register(modBus);
         MilitaryBlocks.register(modBus);
         MedicalBlocks.register(modBus);
+        CommercialBlocks.register(modBus);
         FacilityLights.register(modBus);
         FixedWeapons.register(modBus);
         FacilityCreativeTabs.register(modBus);

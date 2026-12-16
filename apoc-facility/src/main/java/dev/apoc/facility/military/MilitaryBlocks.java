@@ -1,6 +1,7 @@
 package dev.apoc.facility.military;
 
 import dev.apoc.facility.ApocFacility;
+import dev.apoc.facility.commercial.CommercialBlocks;
 import dev.apoc.facility.light.LampBlock;
 import dev.apoc.facility.light.LampKind;
 import dev.apoc.facility.medical.MedicalBlocks;
@@ -404,7 +405,12 @@ public final class MilitaryBlocks {
                     FIRST_AID_KIT.get(), STEEL_FOOTLOCKER.get(), AMMO_SHELF.get(), MEDICINE_CABINET.get(), STEEL_WARDROBE.get(),
                     INDUSTRIAL_SHELF.get(),
                     MedicalBlocks.PHARMACY_GLASS_CABINET.get(), MedicalBlocks.MEDICAL_REFRIGERATOR.get(),
-                    MedicalBlocks.CRASH_CART.get(), MedicalBlocks.MEDICAL_FILE_CABINET.get()).build(null));
+                    MedicalBlocks.CRASH_CART.get(), MedicalBlocks.MEDICAL_FILE_CABINET.get(),
+                    CommercialBlocks.SUPERMARKET_SHELF.get(), CommercialBlocks.HARDWARE_SHELF.get(),
+                    CommercialBlocks.ELECTRONICS_SHELF.get(), CommercialBlocks.DISPLAY_COOLER.get(),
+                    CommercialBlocks.VENDING_MACHINE.get(), CommercialBlocks.CHEST_FREEZER.get(),
+                    CommercialBlocks.CASH_REGISTER_COUNTER.get(), CommercialBlocks.COMMERCIAL_SAFE.get(),
+                    CommercialBlocks.PALLET_CARGO.get()).build(null));
 
     private MilitaryBlocks() {}
 

@@ -1,0 +1,24 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "apoc_facility:block/box_truck_wreck_particle",
+    "a": "apoc_facility:block/box_truck_wreck"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 14, 16],
+      "faces": {
+        "west": {
+          "texture": "#a",
+          "uv": [3.0, 0.125, 4.0, 1.0]
+        },
+        "up": {
+          "texture": "#a",
+          "uv": [0.0, 6.125, 1.0, 7.125]
+        }
+      }
+    }
+  ]
+}

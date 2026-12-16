@@ -4,6 +4,8 @@
     "apoc_facility:weathered_concrete_stairs",
     "apoc_facility:bunker_dado_concrete_stairs",
     "apoc_facility:hospital_dado_tile_stairs",
-    "apoc_facility:clinical_tile_stairs"
+    "apoc_facility:clinical_tile_stairs",
+    "apoc_facility:mall_terrazzo_stairs",
+    "apoc_facility:escalator_stairs"
   ]
 }

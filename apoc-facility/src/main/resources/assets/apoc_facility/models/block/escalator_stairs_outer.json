@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "apoc_facility:block/brushed_aluminum",
+    "top": "apoc_facility:block/escalator_step",
+    "side": "apoc_facility:block/escalator_side"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "apoc_facility:block/sedan_wreck_particle",
+    "a": "apoc_facility:block/sedan_wreck"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [15, 10, 16],
+      "faces": {
+        "south": {
+          "texture": "#a",
+          "uv": [11.375, 0.375, 12.3125, 1.0]
+        },
+        "east": {
+          "texture": "#a",
+          "uv": [5.125, 0.375, 6.125, 1.0]
+        },
+        "up": {
+          "texture": "#a",
+          "uv": [13.5, 2.0, 14.4375, 3.0]
+        }
+      }
+    }
+  ]
+}

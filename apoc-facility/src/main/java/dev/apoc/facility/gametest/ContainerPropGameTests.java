@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.apoc.facility.ApocFacility;
+import dev.apoc.facility.commercial.CommercialBlocks;
 import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.military.ContainerShellBlockEntity;
 import dev.apoc.facility.military.IndustrialShelfBlock;
@@ -59,7 +60,10 @@ public final class ContainerPropGameTests {
                 MilitaryBlocks.RATION_BOX, MilitaryBlocks.FIRST_AID_KIT, MilitaryBlocks.STEEL_FOOTLOCKER, MilitaryBlocks.AMMO_SHELF,
                 MilitaryBlocks.MEDICINE_CABINET, MilitaryBlocks.STEEL_WARDROBE, MilitaryBlocks.INDUSTRIAL_SHELF,
                 MedicalBlocks.PHARMACY_GLASS_CABINET, MedicalBlocks.MEDICAL_REFRIGERATOR, MedicalBlocks.CRASH_CART,
-                MedicalBlocks.MEDICAL_FILE_CABINET).stream().map(Supplier::get).map(b -> (Block) b).toList();
+                MedicalBlocks.MEDICAL_FILE_CABINET, CommercialBlocks.SUPERMARKET_SHELF, CommercialBlocks.HARDWARE_SHELF,
+                CommercialBlocks.ELECTRONICS_SHELF, CommercialBlocks.DISPLAY_COOLER, CommercialBlocks.VENDING_MACHINE,
+                CommercialBlocks.CHEST_FREEZER, CommercialBlocks.CASH_REGISTER_COUNTER, CommercialBlocks.COMMERCIAL_SAFE,
+                CommercialBlocks.PALLET_CARGO).stream().map(Supplier::get).map(b -> (Block) b).toList();
     }
 
     /** Every container, its parts and the shelf have a shell block entity, which keeps what is put on it through saving and to the client. */

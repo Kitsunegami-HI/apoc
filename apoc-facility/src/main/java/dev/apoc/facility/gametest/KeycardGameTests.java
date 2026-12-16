@@ -2,6 +2,7 @@ package dev.apoc.facility.gametest;
 
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.FacilityItems;
+import dev.apoc.facility.commercial.CommercialBlocks;
 import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.military.IndustrialShelfBlock;
 import dev.apoc.facility.military.MilitaryBlocks;
@@ -215,14 +216,20 @@ public final class KeycardGameTests {
 
     /** What raid lets players search. */
     static boolean isContainer(BlockState state) {
-        if (state.is(MilitaryBlocks.INDUSTRIAL_SHELF.get()) || state.is(MedicalBlocks.PHARMACY_GLASS_CABINET.get())) {
+        if (state.is(MilitaryBlocks.INDUSTRIAL_SHELF.get())
+                || state.is(MedicalBlocks.PHARMACY_GLASS_CABINET.get())
+                || state.is(CommercialBlocks.SUPERMARKET_SHELF.get())
+                || state.is(CommercialBlocks.HARDWARE_SHELF.get())
+                || state.is(CommercialBlocks.ELECTRONICS_SHELF.get())) {
             return state.getValue(IndustrialShelfBlock.CONDITION) == IndustrialShelfBlock.Condition.STOCKED;
         }
         return List.<Supplier<? extends Block>>of(MilitaryBlocks.EQUIPMENT_CRATE, MilitaryBlocks.AMMO_CRATE, MilitaryBlocks.WEAPON_CASE_LEFT,
                 MilitaryBlocks.TRANSIT_CASE, MilitaryBlocks.TALL_LOCKER_BOTTOM, MilitaryBlocks.STEEL_FOOTLOCKER, MilitaryBlocks.FIRST_AID_KIT,
                 MilitaryBlocks.RATION_BOX, MilitaryBlocks.AMMO_SHELF, MilitaryBlocks.MEDICINE_CABINET,
                 MilitaryBlocks.STEEL_WARDROBE, MedicalBlocks.MEDICAL_REFRIGERATOR, MedicalBlocks.CRASH_CART,
-                MedicalBlocks.MEDICAL_FILE_CABINET).stream().anyMatch(block -> state.is(block.get()));
+                MedicalBlocks.MEDICAL_FILE_CABINET, CommercialBlocks.DISPLAY_COOLER, CommercialBlocks.VENDING_MACHINE,
+                CommercialBlocks.CHEST_FREEZER, CommercialBlocks.CASH_REGISTER_COUNTER, CommercialBlocks.COMMERCIAL_SAFE,
+                CommercialBlocks.PALLET_CARGO).stream().anyMatch(block -> state.is(block.get()));
     }
 
     /** Builds a {@code kind} of building, high enough to dig down from, with the chunks remembering it, and says where it is. */

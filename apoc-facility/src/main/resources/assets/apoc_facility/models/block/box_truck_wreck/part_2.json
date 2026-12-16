@@ -1,0 +1,68 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "apoc_facility:block/box_truck_wreck_particle",
+    "a": "apoc_facility:block/box_truck_wreck"
+  },
+  "elements": [
+    {
+      "from": [1, 0, 0],
+      "to": [16, 4, 14],
+      "faces": {
+        "north": {
+          "texture": "#a",
+          "uv": [11.25, 1.75, 12.1875, 2.0]
+        },
+        "west": {
+          "texture": "#a",
+          "uv": [0.0, 1.75, 0.875, 2.0]
+        },
+        "up": {
+          "texture": "#a",
+          "uv": [0.0625, 3.125, 1.0, 4.0]
+        }
+      }
+    },
+    {
+      "from": [1, 0, 14],
+      "to": [16, 16, 16],
+      "faces": {
+        "north": {
+          "texture": "#a",
+          "uv": [11.25, 1.0, 12.1875, 2.0]
+        },
+        "west": {
+          "texture": "#a",
+          "uv": [0.875, 1.0, 1.0, 2.0]
+        }
+      }
+    },
+    {
+      "from": [-3, 6, 15],
+      "to": [1, 13, 16],
+      "faces": {
+        "north": {
+          "texture": "#a",
+          "uv": [4.1562, 3.1562, 4.3438, 3.3438]
+        },
+        "east": {
+          "texture": "#a",
+          "uv": [4.1562, 3.1562, 4.3438, 3.3438]
+        },
+        "west": {
+          "texture": "#a",
+          "uv": [4.1562, 3.1562, 4.3438, 3.3438]
+        },
+        "up": {
+          "texture": "#a",
+          "uv": [4.1562, 3.1562, 4.3438, 3.3438]
+        },
+        "down": {
+          "texture": "#a",
+          "uv": [4.1562, 3.1562, 4.3438, 3.3438]
+        }
+      }
+    }
+  ]
+}

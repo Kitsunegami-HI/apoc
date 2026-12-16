@@ -1,0 +1,58 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "apoc_facility:block/sedan_wreck_particle",
+    "a": "apoc_facility:block/sedan_wreck"
+  },
+  "elements": [
+    {
+      "from": [1, 0, 2],
+      "to": [16, 10, 16],
+      "faces": {
+        "north": {
+          "texture": "#a",
+          "uv": [9.25, 0.375, 10.1875, 1.0]
+        },
+        "west": {
+          "texture": "#a",
+          "uv": [1.125, 0.375, 2.0, 1.0]
+        },
+        "up": {
+          "texture": "#a",
+          "uv": [12.5625, 1.125, 13.5, 2.0]
+        }
+      }
+    },
+    {
+      "from": [-2, 0, 3],
+      "to": [1, 3, 5],
+      "faces": {
+        "north": {
+          "texture": "#a",
+          "uv": [0.7812, 4.1562, 0.9688, 4.3438]
+        },
+        "south": {
+          "texture": "#a",
+          "uv": [0.7812, 4.1562, 0.9688, 4.3438]
+        },
+        "east": {
+          "texture": "#a",
+          "uv": [0.7812, 4.1562, 0.9688, 4.3438]
+        },
+        "west": {
+          "texture": "#a",
+          "uv": [0.7812, 4.1562, 0.9688, 4.3438]
+        },
+        "up": {
+          "texture": "#a",
+          "uv": [0.7812, 4.1562, 0.9688, 4.3438]
+        },
+        "down": {
+          "texture": "#a",
+          "uv": [0.7812, 4.1562, 0.9688, 4.3438]
+        }
+      }
+    }
+  ]
+}

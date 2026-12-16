@@ -68,6 +68,7 @@ NON_COLLIDING_PASSABLE = {
     "apoc_facility:decon_shower_frame",
     "apoc_facility:quarantine_strip_curtain",
     "apoc_facility:blood_decal",
+    "apoc_facility:security_eas_gate",
 }
 
 OPEN_DELTA = {
@@ -85,7 +86,13 @@ CCW = {"north": "west", "west": "south", "south": "east", "east": "north"}
 MODEL_X0_DIR = {"north": (-1, 0, 0), "east": (0, 0, -1), "south": (1, 0, 0), "west": (0, 0, 1)}
 
 AIR_LIKE = {"minecraft:air", "minecraft:cave_air", "minecraft:void_air", "minecraft:structure_void"}
-PANE_BLOCKS = {"apoc_facility:wire_mesh_fence", "apoc_facility:rusted_iron_grate", "minecraft:iron_bars", "minecraft:glass_pane"}
+PANE_BLOCKS = {
+    "apoc_facility:wire_mesh_fence",
+    "apoc_facility:rusted_iron_grate",
+    "apoc_facility:mall_storefront_glass",
+    "minecraft:iron_bars",
+    "minecraft:glass_pane",
+}
 FENCE_BLOCKS = {"minecraft:spruce_fence", "minecraft:birch_fence", "minecraft:oak_fence"}
 WALL_BLOCKS = {"apoc_facility:weathered_concrete_wall", "minecraft:sandstone_wall"}
 
@@ -117,6 +124,16 @@ FULL_CUBE_BLOCKS = {
     "apoc_facility:cleanroom_wall_panel",
     "apoc_facility:cleanroom_dado_panel",
     "apoc_facility:cleanroom_floor_tile",
+    "apoc_facility:mall_terrazzo_tile",
+    "apoc_facility:asphalt_road",
+    "apoc_facility:asphalt_yellow_line",
+    "apoc_facility:parking_bumper_column",
+    "apoc_facility:mall_cladding_ivory",
+    "apoc_facility:mall_cladding_blue",
+    "apoc_facility:mall_cladding_yellow",
+    "apoc_facility:mall_cladding_red",
+    "apoc_facility:mall_cladding_green",
+    "apoc_facility:pallet_cargo",
     "minecraft:gray_concrete",
     "minecraft:black_concrete",
     "minecraft:light_gray_concrete",
@@ -168,6 +185,8 @@ WALL_MOUNTED_BLOCKS = {
     "apoc_facility:xray_lightbox",
     "apoc_facility:hospital_wayfinding_sign",
     "apoc_facility:quarantine_notice_board",
+    "apoc_facility:mall_wayfinding_sign",
+    "apoc_facility:mall_neon_sign",
 }
 
 FRONT_FACING_FURNITURE = {
@@ -201,6 +220,14 @@ TABLE_BLOCKS = {
     "apoc_facility:rugged_terminal",
     "apoc_facility:gun_workbench",
     "apoc_facility:reception_counter",
+    "apoc_facility:food_court_table",
+    "apoc_facility:cash_register_counter",
+}
+
+VEHICLE_SPECS = {
+    "apoc_facility:ambulance": (2, 3, 5),
+    "apoc_facility:sedan_wreck": (2, 2, 4),
+    "apoc_facility:box_truck_wreck": (2, 3, 5),
 }
 
 
@@ -208,7 +235,13 @@ def is_sturdy_face(name: str, props: dict[str, str], side_towards_target: str) -
     """Whether the face of ``name`` pointing toward ``side_towards_target`` is a full sturdy square."""
     if name in FULL_CUBE_BLOCKS:
         return True
-    if name in ("apoc_facility:industrial_shelf", "apoc_facility:pharmacy_glass_cabinet"):
+    if name in (
+        "apoc_facility:industrial_shelf",
+        "apoc_facility:pharmacy_glass_cabinet",
+        "apoc_facility:supermarket_shelf",
+        "apoc_facility:hardware_shelf",
+        "apoc_facility:electronics_shelf",
+    ):
         return props.get("condition", "stocked") != "collapsed"
     if name.endswith("_slab"):
         return props.get("type") == "double"
@@ -348,32 +381,33 @@ def audit_blockstates(cells: dict, in_bounds_fn) -> None:
             if hn != "apoc_facility:hospital_ward_bed_head" or hp.get("facing") != f:
                 errors.append(f"Ward bed foot@{pos} facing={f} missing matching head at {(x+dx, y, z+dz)} (got {hn} {hp})")
 
-        # 1b. 30-cell wrecked ambulance (2x3x5, WreckVehicleBlock)
-        elif name == "apoc_facility:ambulance":
+        # 1b. Multi-cell wrecked vehicles (WreckVehicleBlock)
+        elif name in VEHICLE_SPECS:
+            vw, vh, vl = VEHICLE_SPECS[name]
             cw_dx, _, cw_dz = DIR_VEC[CW[f]]
             opp_dx, _, opp_dz = DIR_VEC[OPP[f]]
             part = int(props.get("part", "0"))
             if part == 0:
-                for vz in range(5):
-                    for vy in range(3):
-                        for vx in range(2):
-                            ep = vx + 2 * (vy + 3 * vz)
+                for vz in range(vl):
+                    for vy in range(vh):
+                        for vx in range(vw):
+                            ep = vx + vw * (vy + vh * vz)
                             px = x + cw_dx * vx + opp_dx * vz
                             py = y + vy
                             pz = z + cw_dz * vx + opp_dz * vz
                             cn, cp = nb_cell(px, py, pz)
                             if cn != name or cp.get("facing") != f or cp.get("part") != str(ep):
-                                errors.append(f"Ambulance@{pos} f={f} cell {ep} mismatch at {(px, py, pz)}: got {cn} {cp}")
+                                errors.append(f"{name}@{pos} f={f} cell {ep} mismatch at {(px, py, pz)}: got {cn} {cp}")
             else:
-                vx = part % 2
-                vy = (part // 2) % 3
-                vz = part // 6
+                vx = part % vw
+                vy = (part // vw) % vh
+                vz = part // (vw * vh)
                 ox = x - cw_dx * vx - opp_dx * vz
                 oy = y - vy
                 oz = z - cw_dz * vx - opp_dz * vz
                 on, op = nb_cell(ox, oy, oz)
                 if on != name or op.get("facing") != f or op.get("part") != "0":
-                    errors.append(f"Orphan ambulance cell@{pos} part={part} f={f}: missing origin at {(ox, oy, oz)} (got {on} {op})")
+                    errors.append(f"Orphan {name} cell@{pos} part={part} f={f}: missing origin at {(ox, oy, oz)} (got {on} {op})")
 
         # 2. Two-part weapon cases
         elif name == "apoc_facility:weapon_case_left":
@@ -786,18 +820,29 @@ class StructureBuilder:
                     "facing": facing, "open": "false", "hinge": hinge, "row": rname,
                 })
 
-    def place_ambulance(self, ox: int, oy: int, oz: int, facing: str) -> None:
-        """Place all 30 cells (2x3x5) of apoc_facility:ambulance anchored at its nose-left-bottom origin."""
+    def _place_vehicle(self, name: str, vw: int, vh: int, vl: int, ox: int, oy: int, oz: int, facing: str) -> None:
         cw_dx, _, cw_dz = DIR_VEC[CW[facing]]
         opp_dx, _, opp_dz = DIR_VEC[OPP[facing]]
-        for vz in range(5):
-            for vy in range(3):
-                for vx in range(2):
-                    part = vx + 2 * (vy + 3 * vz)
+        for vz in range(vl):
+            for vy in range(vh):
+                for vx in range(vw):
+                    part = vx + vw * (vy + vh * vz)
                     px = ox + cw_dx * vx + opp_dx * vz
                     py = oy + vy
                     pz = oz + cw_dz * vx + opp_dz * vz
-                    self.set(px, py, pz, "apoc_facility:ambulance", {"facing": facing, "part": str(part)})
+                    self.set(px, py, pz, name, {"facing": facing, "part": str(part)})
+
+    def place_ambulance(self, ox: int, oy: int, oz: int, facing: str) -> None:
+        """Place all 30 cells (2x3x5) of apoc_facility:ambulance anchored at its nose-left-bottom origin."""
+        self._place_vehicle("apoc_facility:ambulance", 2, 3, 5, ox, oy, oz, facing)
+
+    def place_sedan_wreck(self, ox: int, oy: int, oz: int, facing: str) -> None:
+        """Place all 16 cells (2x2x4) of apoc_facility:sedan_wreck anchored at its nose-left-bottom origin."""
+        self._place_vehicle("apoc_facility:sedan_wreck", 2, 2, 4, ox, oy, oz, facing)
+
+    def place_box_truck_wreck(self, ox: int, oy: int, oz: int, facing: str) -> None:
+        """Place all 30 cells (2x3x5) of apoc_facility:box_truck_wreck anchored at its nose-left-bottom origin."""
+        self._place_vehicle("apoc_facility:box_truck_wreck", 2, 3, 5, ox, oy, oz, facing)
 
     def place_reader(self, x: int, y: int, z: int, facing: str, lock_categories: list[str]) -> None:
         nbt = {

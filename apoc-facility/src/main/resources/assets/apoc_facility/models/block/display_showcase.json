@@ -1,0 +1,72 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/brushed_aluminum",
+    "b": "apoc_facility:block/brushed_aluminum",
+    "g": "apoc_facility:block/mall_glass_pane",
+    "w": "apoc_facility:block/mall_terrazzo_tile"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 8, 16],
+      "faces": {
+        "north": {
+          "uv": [0, 8, 16, 16],
+          "texture": "#w"
+        },
+        "south": {
+          "uv": [0, 8, 16, 16],
+          "texture": "#w"
+        },
+        "east": {
+          "uv": [0, 8, 16, 16],
+          "texture": "#w"
+        },
+        "west": {
+          "uv": [0, 8, 16, 16],
+          "texture": "#w"
+        },
+        "up": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#b"
+        },
+        "down": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#w"
+        }
+      }
+    },
+    {
+      "from": [0.5, 8, 0.5],
+      "to": [15.5, 14, 15.5],
+      "faces": {
+        "north": {
+          "uv": [0.5, 2, 15.5, 8],
+          "texture": "#g"
+        },
+        "south": {
+          "uv": [0.5, 2, 15.5, 8],
+          "texture": "#g"
+        },
+        "east": {
+          "uv": [0.5, 2, 15.5, 8],
+          "texture": "#g"
+        },
+        "west": {
+          "uv": [0.5, 2, 15.5, 8],
+          "texture": "#g"
+        },
+        "up": {
+          "uv": [0.5, 0.5, 15.5, 15.5],
+          "texture": "#g"
+        },
+        "down": {
+          "uv": [0.5, 0.5, 15.5, 15.5],
+          "texture": "#b"
+        }
+      }
+    }
+  ],
+  "render_type": "minecraft:translucent"
+}

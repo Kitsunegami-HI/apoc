@@ -1,0 +1,40 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/mall_ceiling_light_broken",
+    "l": "apoc_facility:block/mall_ceiling_light_broken",
+    "m": "apoc_facility:block/brushed_aluminum"
+  },
+  "elements": [
+    {
+      "from": [1, 14, 1],
+      "to": [15, 16, 15],
+      "faces": {
+        "north": {
+          "uv": [1, 0, 15, 2],
+          "texture": "#m"
+        },
+        "south": {
+          "uv": [1, 0, 15, 2],
+          "texture": "#m"
+        },
+        "east": {
+          "uv": [1, 0, 15, 2],
+          "texture": "#m"
+        },
+        "west": {
+          "uv": [1, 0, 15, 2],
+          "texture": "#m"
+        },
+        "up": {
+          "uv": [1, 1, 15, 15],
+          "texture": "#m"
+        },
+        "down": {
+          "uv": [1, 1, 15, 15],
+          "texture": "#l"
+        }
+      }
+    }
+  ]
+}
