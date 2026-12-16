@@ -60,11 +60,14 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.validation.DirectoryValidator;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.BusBuilder;
 import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.LogicalSide;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -367,6 +370,25 @@ public final class RoundGameTests {
             h.assertTrue(GunshotLoudness.get().of(s.player) == 1, "the tick after, its shooter is told " + GunshotLoudness.get().of(s.player));
             s.leave();
         });
+    }
+
+    /**
+     * What was fired in a world is forgotten when its server stops: in the next one the ticks count from 0 again, and one who
+     * has fired nothing there is told 1 whatever tick it is. (Stopped on a bus of its own: on the game's, TaCZ would forget its
+     * gun packs, which the other tests need.)
+     */
+    @GameTest(template = "gametest/empty", batch = "rounds")
+    public static void aShotIsForgottenWithItsWorld(GameTestHelper h) {
+        Shooter s = new Shooter(h, REVOLVER, 0, false);
+        s.carry(s.ammo(SUBSONIC, 1));
+        s.load(1);
+        s.fire(1);
+        h.assertTrue(GunshotLoudness.get().of(s.player) == 0.5, "the shot was told as " + GunshotLoudness.get().of(s.player));
+        IEventBus bus = BusBuilder.builder().build();
+        bus.register(Loudness.class);
+        bus.post(new ServerStoppedEvent(h.getLevel().getServer()));
+        h.assertTrue(GunshotLoudness.get().of(s.player) == 1, "the server stopped, at the same tick its shooter is told " + GunshotLoudness.get().of(s.player));
+        s.leave();
     }
 
     /**
