@@ -2,10 +2,12 @@ package dev.apoc.guns.magazine;
 
 import com.tacz.guns.api.item.IAmmo;
 import dev.apoc.guns.ApocGuns;
+import dev.apoc.guns.calibre.Calibres;
 import dev.apoc.guns.round.Round;
 import dev.apoc.guns.round.Rounds;
 import dev.apoc.guns.tacz.Loads;
 import dev.apoc.guns.tacz.Magazines;
+import dev.apoc.guns.tacz.Tacz;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.SlotAccess;
@@ -119,6 +121,12 @@ public final class MagazineItem extends Item {
 
     private static void sound(Player player, boolean in) {
         player.playSound(in ? SoundEvents.BUNDLE_INSERT : SoundEvents.BUNDLE_REMOVE_ONE, 0.8F, 0.8F + player.level().getRandom().nextFloat() * 0.4F);
+    }
+
+    /** One of ammunition that is folded into a calibre is the calibre's ({@link Calibres#magazine}), as it is read or copied. */
+    @Override
+    public void verifyComponentsAfterLoad(ItemStack stack) {
+        if (Tacz.known()) Calibres.magazine(stack);
     }
 
     @Override

@@ -1,0 +1,5 @@
+{
+  "ammo": "tacz:9mm",
+  "same": ["apoc_guns:gametest/not_same_only"],
+  "rounds": {"apoc_guns:gametest/elsewhere": "apoc_guns:armor_piercing"}
+}

@@ -3,6 +3,7 @@ package dev.apoc.guns.magazine;
 import dev.apoc.guns.magazine.Magazine.Family;
 import dev.apoc.guns.magazine.Magazine.Size;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -83,6 +84,12 @@ public final class Capacities {
         return holds == null ? 0 : holds[magazine.size().ordinal()];
     }
 
+    /** Whether there are magazines of {@code family}: any size of it that holds anything. */
+    public boolean has(Family family) {
+        int[] holds = families.get(family);
+        return holds != null && Arrays.stream(holds).anyMatch(n -> n > 0);
+    }
+
     /** The magazines there are. */
     public List<Magazine> all() {
         List<Magazine> all = new ArrayList<>();
@@ -90,6 +97,12 @@ public final class Capacities {
             for (Size size : Size.values()) if (holds[size.ordinal()] > 0) all.add(new Magazine(family, size));
         });
         return all;
+    }
+
+    /** The size a magazine that was {@code was} is, of {@code family}, with {@code rounds} in it: the same if that holds them, else as {@link #sizeFor(Family, int)}. */
+    public Size sizeFor(Family family, Size was, int rounds) {
+        int holds = holds(new Magazine(family, was));
+        return holds > 0 && holds >= rounds ? was : sizeFor(family, rounds);
     }
 
     /** The smallest of a family that holds {@code rounds}, or the biggest there is. */

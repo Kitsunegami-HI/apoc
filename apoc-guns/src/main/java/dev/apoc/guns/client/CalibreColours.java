@@ -20,14 +20,14 @@ import org.slf4j.Logger;
  * The colour of each calibre's magazines. Resource packs say, in {@code assets/<namespace>/apoc_guns/calibres.json}:
  * {@code {"tacz:9mm": "#E6EAEC"}}. Any other has one that is always the same.
  */
-final class Calibres {
+final class CalibreColours {
     private static final Logger LOG = LogUtils.getLogger();
     private static final Codec<Map<ResourceLocation, TextColor>> CODEC = Codec.unboundedMap(ResourceLocation.CODEC, TextColor.CODEC);
     private static volatile Map<ResourceLocation, Integer> colors = Map.of();
 
-    static final ResourceManagerReloadListener LISTENER = Calibres::load;
+    static final ResourceManagerReloadListener LISTENER = CalibreColours::load;
 
-    private Calibres() {}
+    private CalibreColours() {}
 
     static int color(ResourceLocation ammo) {
         Integer color = colors.get(ammo);

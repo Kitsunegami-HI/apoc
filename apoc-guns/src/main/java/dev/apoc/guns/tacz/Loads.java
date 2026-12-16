@@ -52,12 +52,17 @@ public final class Loads {
     /** Ammunition of {@code round}. */
     public static ItemStack ammunition(ResourceLocation ammo, Round round, int count) {
         ItemStack stack = AmmoItemBuilder.create().setId(ammo).setCount(count).build();
+        mark(stack, ammo, round);
+        return stack;
+    }
+
+    /** Makes {@code stack}, ammunition of {@code ammo}, {@code round}, as {@link #ammunition} makes it: so that the two stack. */
+    public static void mark(ItemStack stack, ResourceLocation ammo, Round round) {
         round.special().ifPresent(special -> {
             stack.set(ApocGuns.ROUND, special);
             stack.set(DataComponents.ITEM_NAME, Component.translatable("item.apoc_guns.round", RoundTypes.name(round.special()), name(ammo)));
         });
         round.madeBy().ifPresent(who -> stack.set(ApocGuns.MADE_BY, who));
-        return stack;
     }
 
     /** What a kind of ammunition is called. */
@@ -127,8 +132,12 @@ public final class Loads {
         return data == null ? 0 : AttachmentDataUtils.getAmmoCountWithAttachment(gun, data);
     }
 
-    /** Makes what is known of the rounds in {@code gun} agree with how many TaCZ says there are. */
+    /**
+     * Makes what is known of the rounds in {@code gun} agree with how many TaCZ says there are; and the magazine it says it
+     * has, with the one it is taken to have ({@link Magazines#settle}).
+     */
     public static void settle(ItemStack gun) {
+        Magazines.settle(gun);
         Rounds known = gun.get(ApocGuns.LOADED);
         Loading loading = LOADING.get(gun);
         GunData data = known == null && loading == null ? null : data(gun);
