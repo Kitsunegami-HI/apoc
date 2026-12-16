@@ -66,6 +66,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.LogicalSide;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -392,8 +393,9 @@ public final class RoundGameTests {
     }
 
     /**
-     * Every pellet of a shell is the round it is; a gun fed out of the inventory is told what it took for each shot. (No
-     * shotgun shell is pressed subsonic: the m870's is here only for its pellets.)
+     * Every pellet of a shell is the round it is, and the shot is told as that from the first pellet on, as each comes into
+     * the world, and as TaCZ says it went off; a gun fed out of the inventory is told what it took for each shot. (No shotgun
+     * shell is pressed subsonic: the m870's is here only for its pellets.)
      */
     @GameTest(template = "gametest/empty", batch = "rounds")
     public static void pelletsAndRoundsOutOfTheInventoryAreToldToo(GameTestHelper h) {
@@ -401,8 +403,25 @@ public final class RoundGameTests {
         shotgun.carry(shotgun.ammo(SUBSONIC, 1));
         shotgun.load(1);
         shotgun.bolt();
-        List<Double> told = loudness(shotgun, 1);
-        h.assertTrue(shotgun.bullets.size() > 1 && told.equals(List.of(0.5)), shotgun.bullets.size() + " pellets were told as " + told);
+        // Each pellet as it comes into the world, after apoc-guns has had it (at NORMAL): its round, and how loud its shot is told.
+        List<String> rounds = new ArrayList<>();
+        List<Double> each = new ArrayList<>();
+        Consumer<EntityJoinLevelEvent> pellet = event -> {
+            if (!(event.getEntity() instanceof EntityKineticBullet bullet) || bullet.getOwner() != shotgun.player) return;
+            rounds.add(bullet.getPersistentData().getString("apoc_guns:round"));
+            each.add(GunshotLoudness.get().of(shotgun.player));
+        };
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOW, false, EntityJoinLevelEvent.class, pellet);
+        List<Double> told;
+        try {
+            told = loudness(shotgun, 1);
+        } finally {
+            NeoForge.EVENT_BUS.unregister(pellet);
+        }
+        int pellets = shotgun.bullets.size();
+        h.assertTrue(pellets > 1 && rounds.size() == pellets && Set.copyOf(rounds).equals(Set.of(SUBSONIC.toString())), pellets + " pellets came as " + rounds);
+        h.assertTrue(each.size() == pellets && Set.copyOf(each).equals(Set.of(0.5)), "as each came, the shot was told as " + each);
+        h.assertTrue(told.equals(List.of(0.5)), "as TaCZ said it went off, it was told as " + told);
         shotgun.bullets.forEach(EntityKineticBullet::discard);
         Shooter minigun = new Shooter(h, "minigun", 0, false);
         minigun.carry(minigun.ammo(SUBSONIC, 1), minigun.ammo(null, 1));
