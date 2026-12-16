@@ -32,11 +32,24 @@ public final class FixedWeaponGameTests {
 
     private FixedWeaponGameTests() {}
 
+    /**
+     * A drill bandit at {@code at}, its gun taken up, standing still unless {@code ai}. Taking up the gun takes a tick of its
+     * own, before the test has told it of anyone. A bandit thinks every {@link Brain#EVERY} ticks, on which ones by its id,
+     * so now and then it thinks on that tick: with nobody to fight, it stands guard on a weapon near its home that is a
+     * post, and which weapons are posts goes by where they stand, so by where the test was put. It would keep that weapon
+     * from the one the test meant it for (one standing still, for good). So on that tick no weapon is a post; the tests
+     * that want posts say which.
+     */
     private static Bandit bandit(GameTestHelper h, Vec3 at, boolean ai) {
         Bandit b = BanditGameTests.bandit(h, at, DRILL);
         b.setPersistenceRequired();
         SensesGameTests.Recorder.give(b);
-        b.tick();
+        Predicate<BlockPos> posts = Gunnery.setPostsForTests(pos -> false);
+        try {
+            b.tick();
+        } finally {
+            Gunnery.setPostsForTests(posts);
+        }
         b.setNoAi(!ai);
         return b;
     }

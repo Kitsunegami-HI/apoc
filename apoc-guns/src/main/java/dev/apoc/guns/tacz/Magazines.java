@@ -34,8 +34,11 @@ import net.neoforged.neoforge.items.IItemHandler;
 
 /**
  * Guns that take magazines ({@link Capacities}). A gun remembers the size of the one in it ({@link ApocGuns#INSERTED}), or
- * that it has none; one that says nothing of it, as TaCZ made it, has one that holds what is in it. Reloading, it is
- * changed for the fullest in the inventory, if that has more in it.
+ * that it has none; one that says nothing of it, as TaCZ made it, has one that holds what is in it. So has one that says a
+ * size which does not hold what is in it, or which its family has not (as a gun may say that takes its calibre's
+ * ammunition now), as a magazine of another family becomes one of this
+ * ({@link Capacities#sizeFor(Magazine.Family, Magazine.Size, int)}). Either says that size from then on ({@link #settle}).
+ * Reloading, it is changed for the fullest in the inventory, if that has more in it.
  */
 public final class Magazines {
     /** Worked out of the guns that were there then: TaCZ makes new ones of them all each time it loads them. */
@@ -85,9 +88,22 @@ public final class Magazines {
     private static Optional<Magazine> inserted(ItemStack gun, Magazine.Family family) {
         int count = ((IGun) gun.getItem()).getCurrentAmmoCount(gun);
         Optional<Magazine.Size> said = gun.get(ApocGuns.INSERTED);
-        if (said != null && said.isPresent()) return said.map(size -> new Magazine(family, size));
+        if (said != null && said.isPresent()) return said.map(size -> new Magazine(family, capacities().sizeFor(family, size, count)));
         if (said != null && count <= 0) return Optional.empty();
         return Optional.of(new Magazine(family, capacities().sizeFor(family, count)));
+    }
+
+    /**
+     * A gun that says nothing of its magazine, or a size of it which does not hold what is in it or which its family has not,
+     * says the one it is taken to have ({@link #inserted}) from now on. Else, as it is fired, it would be taken to have
+     * smaller and smaller ones, by what is left in it, and the smallest would come out of it.
+     */
+    static void settle(ItemStack gun) {
+        Optional<Magazine.Size> said = gun.get(ApocGuns.INSERTED);
+        Magazine.Family family = said != null && said.isEmpty() ? null : family(gun);
+        if (family == null) return;
+        Magazine.Size size = inserted(gun, family).orElseThrow().size();
+        if (said == null || size != said.get()) gun.set(ApocGuns.INSERTED, Optional.of(size));
     }
 
     /** The player wants the empty magazine out of the gun in their hand, which TaCZ thinks there is nothing in. */

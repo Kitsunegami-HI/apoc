@@ -1,0 +1,7 @@
+{
+  "name": "apoc_guns.gametest.shotgun",
+  "display": "tacz:m870_display",
+  "data": "apoc_guns:gametest/shotgun_data",
+  "type": "shotgun",
+  "sort": 1
+}

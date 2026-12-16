@@ -245,6 +245,9 @@ public final class SquadGameTests {
         ServerPlayer[] leads = {null};
         long time = h.getLevel().getDayTime();
         h.getLevel().setDayTime(NOON);
+        // It sees all round, at once: which it goes for is the point. By its own eyes it sees a third of the way round, and
+        // with nobody to go for it looks about: looking away before it noticed the nearer one, it could turn away for good.
+        h.onEachTick(() -> other.awareness().update(SHARP, other::isFoe, 24));
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(other.getTarget() == nearer, "on its own it does not go for the nearest"))
                 .thenExecute(() -> {

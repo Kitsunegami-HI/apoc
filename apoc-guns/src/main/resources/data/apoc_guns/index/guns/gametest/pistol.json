@@ -1,0 +1,7 @@
+{
+  "name": "apoc_guns.gametest.pistol",
+  "display": "tacz:glock_17_display",
+  "data": "apoc_guns:gametest/pistol_data",
+  "type": "pistol",
+  "sort": 1
+}

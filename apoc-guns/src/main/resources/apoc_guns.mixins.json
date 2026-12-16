@@ -5,7 +5,12 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "AbstractGunItemMixin",
+    "AmmoBoxItemMixin",
+    "AmmoItemMixin",
+    "AmmoStorageBlockEntityMixin",
+    "AmmoStorageBlockMixin",
     "AttachmentDataUtilsMixin",
+    "CommonDataManagerMixin",
     "GunAmmoUnloadHelperMixin",
     "ModernKineticGunItemMixin"
   ],

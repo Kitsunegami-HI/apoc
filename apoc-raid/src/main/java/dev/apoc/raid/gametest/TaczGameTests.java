@@ -88,6 +88,26 @@ public final class TaczGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * A TaCZ shot is as loud as its round, which TaCZ's compat asks ({@code Gunshots.ofRound}): the stand-in for apoc-guns says
+     * half, and it is heard at half a gunshot. With apoc-guns installed there is no stand-in, and the glock's ordinary round is
+     * heard whole, as it would be were it not asked: that it is asked is told only without apoc-guns.
+     */
+    @GameTest(templateNamespace = GunModTests.NAMESPACE, template = "gametest/empty", timeoutTicks = TestWaits.TIMEOUT)
+    public static void aTaczShotIsAsLoudAsItsRound(GameTestHelper h) {
+        Husk gunner = GunModTests.gunner(h);
+        float share = ModList.get().isLoaded("apoc_guns") ? 1 : 0.5F;
+        StandInLoudness.set(gunner, 0.5);
+        draw(gunner, glock());
+        h.startSequence()
+                .thenWaitUntil(TestWaits.resting(() -> fire(h, gunner)))
+                .thenExecute(() -> {
+                    StandInLoudness.clear(gunner);
+                    h.assertTrue(GunModTests.heard(gunner).equals(List.of((float) RaidConfig.noise().gunshot() * share)), "fired, heard " + GunModTests.heard(gunner));
+                })
+                .thenSucceed();
+    }
+
     /** Everything of TaCZ's in the pools, its own and that of any gun packs there are besides, is something a gun pack has; and a gun found can be fired as it is, with some of its magazine gone. */
     @GameTest(templateNamespace = GunModTests.NAMESPACE, template = "gametest/empty")
     public static void thePoolsHaveTaczsThings(GameTestHelper h) {

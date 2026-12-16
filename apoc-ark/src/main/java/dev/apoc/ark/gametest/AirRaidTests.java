@@ -188,6 +188,11 @@ public final class AirRaidTests {
                     CompoundTag saved = raids.save(new CompoundTag(), server.registryAccess());
                     ArkRaids loaded = ArkRaids.load(saved, server.registryAccess());
                     h.assertTrue(loaded.phase() == ArkRaids.Phase.RAID && loaded.number() == raids.number() && loaded.raidersLeft() == 3, "not kept: " + saved);
+                })
+                // The raid comes a second or so (in real time) after the player came aboard, before the chunks round them
+                // have loaded; raiders put there are in the world but not yet to be found until those chunks come in.
+                .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(raiders(server).size() == 3, "the raiders are not to be found: " + raiders(server).size())))
+                .thenExecute(() -> {
                     raiders(server).getFirst().kill();
                     h.assertTrue(raids.raidersLeft() == 2, "a raider killed still counts: " + raids.raidersLeft());
                     raiders(server).forEach(r -> r.kill());

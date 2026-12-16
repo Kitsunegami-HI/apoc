@@ -1,0 +1,5 @@
+{
+  "ammo": "tacz:12g",
+  "same": ["apoc_guns:gametest/12g", "apoc_guns:gametest/12g_slug"],
+  "rounds": {"apoc_guns:gametest/12g_slug": "apoc_guns:slug"}
+}

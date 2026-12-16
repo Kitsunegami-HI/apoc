@@ -15,6 +15,7 @@ import dev.apoc.mobs.bandit.gun.Firearms;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
 import dev.apoc.mobs.npc.Marksmanship;
+import dev.apoc.mobs.npc.Senses;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.UncheckedIOException;
@@ -64,6 +65,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class BanditGameTests {
     private static final List<ResourceLocation> TIERS = List.of(BanditTier.THUG, ApocMobs.id("gunman"), ApocMobs.id("veteran"));
+    private static final Senses SHARP = new Senses(48, 360, new Senses.Notice(0.05F, 0), 1, 10, Senses.Modifiers.DEFAULT);
 
     private BanditGameTests() {}
 
@@ -261,8 +263,11 @@ public final class BanditGameTests {
         Bandit b = rooted(h, new Vec3(8.5, 0, 8.5));
         b.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STICK));
         ServerPlayer down = TestPlayers.fighter(h, new Vec3(8.5, 0, 5.5));
-        // Both before it: behind it, out of its sight, it would not know of them.
         ServerPlayer up = TestPlayers.fighter(h, new Vec3(8.5, 0, 1.5));
+        // It sees all round, at once: whom it goes for is the point. By its own eyes it sees a third of the way round, and
+        // with nobody to go for it looks about: looking away before it noticed them (slower in the dark, and the time of
+        // day carries on from run to run in the kept GameTest world), it could turn away for good.
+        h.onEachTick(() -> b.awareness().update(SHARP, b::isFoe, 24));
         List<Predicate<LivingEntity>> was = new ArrayList<>();
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(b.getTarget() == down, "it did not take the nearer first: " + b.getTarget()))

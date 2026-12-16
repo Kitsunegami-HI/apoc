@@ -1,0 +1,15 @@
+{
+  "ammo": "apoc_guns:gametest/12g",
+  "ammo_amount": 6,
+  "allow_ammo_unload": true,
+  "rpm": 60,
+  "bolt": "closed_bolt",
+  "reload": {"type": "magazine", "feed": {"empty": 1.5, "tactical": 1}, "cooldown": {"empty": 2, "tactical": 1.5}},
+  "fire_mode": ["semi"],
+  "bullet": {"life": 1, "bullet_amount": 1, "damage": 5, "speed": 120, "gravity": 0.1, "friction": 0.02, "pierce": 1},
+  "recoil": {
+    "pitch": [{"time": 0, "value": [0.5, 0.5]}, {"time": 0.2, "value": [0, 0]}],
+    "yaw": [{"time": 0, "value": [0, 0]}, {"time": 0.2, "value": [0, 0]}]
+  },
+  "inaccuracy": {"stand": 2, "move": 2, "sneak": 2, "lie": 2, "aim": 0.2}
+}

@@ -9,6 +9,7 @@ import dev.apoc.facility.military.PowerState;
 import dev.apoc.facility.military.PowerStateBlock;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.locks.LockSupport;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -34,6 +35,8 @@ public final class LampGameTests {
     private static final String YARD = "gametest/empty_48";
     /** By when a lamp has looked: a few ticks after it loads. */
     private static final int LOOKED = 15;
+    /** How long a test may wait for the light: with a rest of 5 ms a tick, two seconds at least. */
+    private static final int LIT = 400;
     /** On a floor of its own, facing along +x: its beam runs the length of the yard. */
     private static final BlockPos LAMP = new BlockPos(4, 10, 24);
 
@@ -66,7 +69,7 @@ public final class LampGameTests {
         h.assertTrue(left.isEmpty(), why + ", but there are points of light at " + left);
     }
 
-    @GameTest(template = YARD, batch = "lamps")
+    @GameTest(template = YARD, batch = "lamps", timeoutTicks = LIT)
     public static void aSearchlightLightsTheWallItShinesOn(GameTestHelper h) {
         wall(h, 30, Blocks.STONE.defaultBlockState());
         searchlight(h, PowerState.ON);
@@ -75,12 +78,17 @@ public final class LampGameTests {
             h.assertTrue(!points.isEmpty() && points.size() <= 3, "one to three points of light, not " + points);
             for (BlockPos p : points) h.assertTrue(p.getX() >= 27 && p.getX() < 30, "in front of the wall at x 30, not at " + p);
         });
-        // The light itself is worked out on another thread.
-        h.runAfterDelay(LOOKED + 20, () -> {
-            int light = h.getLevel().getBrightness(LightLayer.BLOCK, h.absolutePos(new BlockPos(29, 10, 24)));
-            h.assertTrue(light >= 10, "the wall is lit, not " + light);
-            h.succeed();
-        });
+        // The light itself is worked out on the light engine's own thread, after the wall's: each test of this batch builds
+        // walls, and they all start at once. This server does not wait between ticks, so twenty of them could be over before
+        // that thread got to the points (it read 0 once). The test waits for the light, resting each tick it is not there.
+        h.startSequence()
+                .thenIdle(LOOKED)
+                .thenWaitUntil(() -> {
+                    int light = h.getLevel().getBrightness(LightLayer.BLOCK, h.absolutePos(new BlockPos(29, 10, 24)));
+                    if (light < 10) rest();
+                    h.assertTrue(light >= 10, "the wall is lit, not " + light);
+                })
+                .thenSucceed();
     }
 
     @GameTest(template = YARD, batch = "lamps")
@@ -115,6 +123,12 @@ public final class LampGameTests {
             assertDark(h, "there is stone right in front of it");
             h.succeed();
         });
+    }
+
+    /** 5 ms of real time: parked once, the server thread may be woken at once by work handed to it (chunks, light). */
+    private static void rest() {
+        long until = System.nanoTime() + 5_000_000L;
+        for (long left = 5_000_000L; left > 0; left = until - System.nanoTime()) LockSupport.parkNanos(left);
     }
 
     private static void toggle(GameTestHelper h) {
