@@ -33,7 +33,7 @@
   "eft:9x21_sp12": {
     "calibre": "9x21mm Gyurza",
     "same": ["eft:9x21_7n42", "eft:9x21_7u4", "eft:9x21_sp10", "eft:9x21_sp11", "eft:9x21_sp13"],
-    "rounds": {"eft:9x21_7n42": "apoc_guns:armor_piercing", "eft:9x21_sp10": "apoc_guns:armor_piercing", "eft:9x21_sp13": "apoc_guns:armor_piercing"}
+    "rounds": {"eft:9x21_7n42": "apoc_guns:armor_piercing", "eft:9x21_7u4": "apoc_guns:subsonic", "eft:9x21_sp10": "apoc_guns:armor_piercing", "eft:9x21_sp13": "apoc_guns:armor_piercing"}
   },
   "eft:9x39_fmj": {
     "calibre": "9x39mm",
@@ -104,7 +104,7 @@
   "tacz:545x39": {
     "calibre": "5.45x39mm",
     "same": ["eft:545x39_7n39", "eft:545x39_7n40", "eft:545x39_bp", "eft:545x39_bs", "eft:545x39_bt", "eft:545x39_fmj", "eft:545x39_hp", "eft:545x39_pp", "eft:545x39_prs", "eft:545x39_ps", "eft:545x39_sp", "eft:545x39_t", "eft:545x39_us", "lradd:545x39"],
-    "rounds": {"eft:545x39_7n39": "apoc_guns:armor_piercing", "eft:545x39_bp": "apoc_guns:armor_piercing", "eft:545x39_bs": "apoc_guns:armor_piercing", "eft:545x39_bt": "apoc_guns:armor_piercing", "eft:545x39_sp": "apoc_guns:hollow_point"}
+    "rounds": {"eft:545x39_7n39": "apoc_guns:armor_piercing", "eft:545x39_bp": "apoc_guns:armor_piercing", "eft:545x39_bs": "apoc_guns:armor_piercing", "eft:545x39_bt": "apoc_guns:armor_piercing", "eft:545x39_sp": "apoc_guns:hollow_point", "eft:545x39_us": "apoc_guns:subsonic"}
   },
   "tacz:556x45": {
     "calibre": "5.56x45mm NATO",
@@ -132,7 +132,7 @@
   "tacz:762x39": {
     "calibre": "7.62x39mm",
     "same": ["eft:762x39_bp", "eft:762x39_fmj", "eft:762x39_hp", "eft:762x39_maiap", "eft:762x39_pp", "eft:762x39_ps", "eft:762x39_sp", "eft:762x39_t45m", "eft:762x39_us"],
-    "rounds": {"eft:762x39_bp": "apoc_guns:armor_piercing", "eft:762x39_maiap": "apoc_guns:armor_piercing", "eft:762x39_sp": "apoc_guns:hollow_point"}
+    "rounds": {"eft:762x39_bp": "apoc_guns:armor_piercing", "eft:762x39_maiap": "apoc_guns:armor_piercing", "eft:762x39_sp": "apoc_guns:hollow_point", "eft:762x39_us": "apoc_guns:subsonic"}
   },
   "tacz:762x54": {
     "calibre": "7.62x54mmR",

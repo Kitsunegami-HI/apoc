@@ -22,7 +22,7 @@
       "bluearchivejp:mikasmg", "bluearchivejp:rb31_miyako", "bluearchivejp:ayane_229", "bluearchivejp:iroha_38", "bluearchivejp:nagisa_ppk", "bluearchivejp:wf465_mod_s"
     ],
     "loose": ["rainforest:56", "ww2:c96", "ww2:kar98k", "ww2:mosin*", "ww2:m1garand", "ww2:auto5", "eft:mp133", "eft:mp153", "eft:rsh12", "eft:m9130*", "lrl:db_long_super"],
-    "kind": {"dmr": ["rainforest:frf2", "bluearchivejp:makoto2000", "bluearchivejp:aru_psg", "bluearchivejp:midori_g3"]}
+    "kind": {"dmr": ["rainforest:frf2", "bluearchivejp:makoto2000", "bluearchivejp:aru_psg", "bluearchivejp:midori_g3", "eft:vpo101"]}
   },
   "like": {
     "lrl:ai_awp*": "tacz:ai_awp", "lrl:m700*": "tacz:m700", "lrl:ak12*": "tacz:ak12", "lrl:ak200*": "tacz:ak12", "lrl:ak47*": "tacz:ak47", "lrl:ash12*": "lradd:ash12", "lrl:aug*": "tacz:aug", "lrl:hk416d*": "tacz:hk416d", "lrl:m16a4*": "tacz:m16a4",
