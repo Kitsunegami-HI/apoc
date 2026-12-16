@@ -1,0 +1,9 @@
+{
+  "color": "#7F8FA6",
+  "changes": {
+    "damage": {"multiply": 0.9},
+    "penetration": {"multiply": 0.75},
+    "ammo_speed": {"multiply": 0.65},
+    "loudness": {"multiply": 0.5}
+  }
+}

@@ -84,7 +84,9 @@ public final class GunEvents {
 
     private static void fired(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide() || !(event.getEntity() instanceof EntityKineticBullet bullet) || !(bullet.getOwner() instanceof LivingEntity shooter)) return;
-        Loads.next(shooter.getMainHandItem()).ifPresent(round -> bullet.getPersistentData().putString(ROUND, round.toString()));
+        Optional<ResourceLocation> round = Loads.next(shooter.getMainHandItem());
+        round.ifPresent(id -> bullet.getPersistentData().putString(ROUND, id.toString()));
+        Loudness.fired(shooter, round.flatMap(RoundTypes::get), bullet.getAmmoId());
         double damage = Wears.damage(shooter.getMainHandItem(), shooter);
         if (damage < 1) bullet.getPersistentData().putDouble(WORN, damage);
     }

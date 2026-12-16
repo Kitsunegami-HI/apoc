@@ -4,16 +4,21 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.tacz.guns.api.GunProperties;
 import com.tacz.guns.api.TimelessAPI;
+import com.tacz.guns.api.event.common.GunFirePostEvent;
 import com.tacz.guns.api.event.common.GunReloadEvent;
 import com.tacz.guns.entity.EntityKineticBullet;
 import com.tacz.guns.entity.sync.ModSyncedEntityData;
 import com.tacz.guns.init.ModItems;
 import com.tacz.guns.item.AmmoBoxItem;
 import dev.apoc.guns.ApocGuns;
+import dev.apoc.guns.armour.Penetrations;
 import dev.apoc.guns.round.Round;
 import dev.apoc.guns.round.RoundTypes;
 import dev.apoc.guns.round.Rounds;
+import dev.apoc.guns.tacz.GunEvents;
 import dev.apoc.guns.tacz.Loads;
+import dev.apoc.guns.tacz.Loudness;
+import dev.apoc.lib.service.GunshotLoudness;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.UncheckedIOException;
@@ -22,6 +27,7 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -52,6 +58,7 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.validation.DirectoryValidator;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.LogicalSide;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.NeoForge;
@@ -66,9 +73,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(ApocGuns.MODID)
 @PrefixGameTestTemplate(false)
 public final class RoundGameTests {
-    private static final ResourceLocation AP = ApocGuns.id("armor_piercing"), HP = ApocGuns.id("hollow_point");
+    private static final ResourceLocation AP = ApocGuns.id("armor_piercing"), HP = ApocGuns.id("hollow_point"), SUBSONIC = ApocGuns.id("subsonic");
     /** What TaCZ asks for that has no property of its own, and what this mod does. */
-    private static final Set<String> OURS = Set.of("aim_inaccuracy", "recoil", "damage", dev.apoc.guns.armour.Penetrations.KEY);
+    private static final Set<String> OURS = Set.of("aim_inaccuracy", "recoil", "damage", Penetrations.KEY, Loudness.KEY);
 
     private RoundGameTests() {}
 
@@ -288,6 +295,71 @@ public final class RoundGameTests {
         s.leave();
     }
 
+    /** A subsonic round hits less hard, gets through armour less well and flies slower. */
+    @GameTest(template = "gametest/empty", batch = "rounds")
+    public static void aSubsonicRoundIsSlowerAndWeaker(GameTestHelper h) {
+        EntityKineticBullet plain = bullet(h, "taurus500", null), quiet = bullet(h, "taurus500", "subsonic");
+        near(h, "penetration", (float) Penetrations.of(quiet.getAmmoId(), GunEvents.round(quiet)), (float) Penetrations.of(plain.getAmmoId(), Optional.empty()) * 0.75F);
+        near(h, "damage", hurt(h, quiet), hurt(h, plain) * 0.9F);
+        double ordinary = aimed(h, null), subsonic = aimed(h, SUBSONIC);
+        h.assertTrue(Math.abs(subsonic / ordinary - 0.65) < 0.02, "a subsonic bullet flies at " + subsonic + ", an ordinary one at " + ordinary);
+        Shooter s = new Shooter(h, "taurus500", 0, false);
+        s.carry(s.ammo(SUBSONIC, 1));
+        s.load(1);
+        near(h, "speed", s.value("ammo_speed", 100F), 65);
+        s.leave();
+    }
+
+    /** How fast a bullet of {@code round} leaves a taurus500 held steady and aimed, which throws it hardly off its line. */
+    private static double aimed(GameTestHelper h, ResourceLocation round) {
+        Shooter s = new Shooter(h, "taurus500", 0, false);
+        s.carry(s.ammo(round, 1));
+        s.load(1);
+        s.player.setOnGround(true);
+        ModSyncedEntityData.AIMING_PROGRESS_KEY.setValue(s.player, 1F);
+        s.fire(1);
+        EntityKineticBullet bullet = s.bullets.removeFirst();
+        bullet.discard();
+        return bullet.getDeltaMovement().length();
+    }
+
+    /**
+     * A subsonic shot is told to be half as loud as an ordinary one (lib's {@link GunshotLoudness}), as TaCZ says it went off,
+     * which is when apoc-raid hears it: each shot its own, three in one tick too. One who has fired nothing in a tick is
+     * told 1, and so is the one who fired, the tick after.
+     */
+    @GameTest(template = "gametest/empty", batch = "rounds")
+    public static void aSubsonicShotIsHalfAsLoud(GameTestHelper h) {
+        Shooter s = new Shooter(h, "taurus500", 0, false), idle = new Shooter(h, "taurus500", 0, false);
+        s.carry(s.ammo(SUBSONIC, 1), s.ammo(null, 1), s.ammo(SUBSONIC, 1));
+        s.load(3);
+        List<Double> told = loudness(s, 3);
+        h.assertTrue(told.equals(List.of(0.5, 1.0, 0.5)), "the shots were told as " + told);
+        h.assertTrue(GunshotLoudness.get().of(s.player) == 0.5, "after the last, its shooter is told " + GunshotLoudness.get().of(s.player));
+        h.assertTrue(GunshotLoudness.get().of(idle.player) == 1, "one who fired nothing is told " + GunshotLoudness.get().of(idle.player));
+        h.runAfterDelay(1, () -> {
+            h.assertTrue(GunshotLoudness.get().of(s.player) == 1, "the tick after, its shooter is told " + GunshotLoudness.get().of(s.player));
+            s.leave();
+        });
+    }
+
+    /** Every pellet of a shell is the round it is; a gun fed out of the inventory is told what it took for each shot. */
+    @GameTest(template = "gametest/empty", batch = "rounds")
+    public static void pelletsAndRoundsOutOfTheInventoryAreToldToo(GameTestHelper h) {
+        Shooter shotgun = new Shooter(h, "m870", 0, false);
+        shotgun.carry(shotgun.ammo(SUBSONIC, 1));
+        shotgun.load(1);
+        shotgun.bolt();
+        List<Double> told = loudness(shotgun, 1);
+        h.assertTrue(shotgun.bullets.size() > 1 && told.equals(List.of(0.5)), shotgun.bullets.size() + " pellets were told as " + told);
+        shotgun.bullets.forEach(EntityKineticBullet::discard);
+        Shooter minigun = new Shooter(h, "minigun", 0, false);
+        minigun.carry(minigun.ammo(SUBSONIC, 1), minigun.ammo(null, 1));
+        told = loudness(minigun, 2);
+        h.assertTrue(told.equals(List.of(0.5, 1.0)), "out of the inventory, the shots were told as " + told);
+        minigun.leave();
+    }
+
     /** A slug is one ball of all the shot. */
     @GameTest(template = "gametest/empty", batch = "rounds")
     public static void aSlugIsOneBall(GameTestHelper h) {
@@ -328,7 +400,7 @@ public final class RoundGameTests {
                 throw new AssertionError(e);
             }
         }
-        h.assertTrue(RoundTypes.all().size() == 7, "there are " + RoundTypes.all().keySet());
+        h.assertTrue(RoundTypes.all().size() == 8, "there are " + RoundTypes.all().keySet());
         RoundTypes.all().forEach((id, type) -> {
             Set<String> changed = new TreeSet<>(type.changes().keySet());
             type.perAmmo().values().forEach(changes -> changed.addAll(changes.keySet()));
@@ -401,6 +473,21 @@ public final class RoundGameTests {
         EntityKineticBullet bullet = s.bullets.getFirst();
         s.bullets.clear();
         return bullet;
+    }
+
+    /** Fires {@code shots}, one by one, and returns how loud each was told to be as TaCZ said it went off, as apoc-raid asks. */
+    private static List<Double> loudness(Shooter s, int shots) {
+        List<Double> told = new ArrayList<>();
+        Consumer<GunFirePostEvent> hear = event -> {
+            if (event.getLogicalSide().isServer() && event.getShooter() == s.player) told.add(GunshotLoudness.get().of(event.getShooter()));
+        };
+        NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, GunFirePostEvent.class, hear);
+        try {
+            for (int i = 0; i < shots; i++) s.fire(1);
+        } finally {
+            NeoForge.EVENT_BUS.unregister(hear);
+        }
+        return told;
     }
 
     /** How much {@code bullet} hurts it, in all. */
