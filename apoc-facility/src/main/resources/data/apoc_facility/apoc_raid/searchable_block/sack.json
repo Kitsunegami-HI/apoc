@@ -1,0 +1,8 @@
+{
+  "blocks": [
+    "apoc_facility:display_cooler",
+    "apoc_facility:chest_freezer",
+    "apoc_facility:vending_machine"
+  ],
+  "type": "apoc_raid:sack"
+}

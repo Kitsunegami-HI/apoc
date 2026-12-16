@@ -1,0 +1,40 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/vending_machine_off",
+    "f": "apoc_facility:block/vending_machine_off",
+    "s": "apoc_facility:block/mall_cladding_red"
+  },
+  "elements": [
+    {
+      "from": [1, 0, 1],
+      "to": [15, 16, 16],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#f"
+        },
+        "south": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#f"
+        },
+        "east": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#s"
+        },
+        "west": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#s"
+        },
+        "up": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#s"
+        },
+        "down": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#s"
+        }
+      }
+    }
+  ]
+}

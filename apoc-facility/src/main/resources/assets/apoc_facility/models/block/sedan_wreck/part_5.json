@@ -1,0 +1,82 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "apoc_facility:block/sedan_wreck_particle",
+    "a": "apoc_facility:block/sedan_wreck"
+  },
+  "elements": [
+    {
+      "from": [0, 5, 0],
+      "to": [15, 15, 2],
+      "faces": {
+        "east": {
+          "texture": "#a",
+          "uv": [7.0, 1.0625, 7.125, 1.6875]
+        },
+        "up": {
+          "texture": "#a",
+          "uv": [13.5, 1.0, 14.4375, 1.125]
+        },
+        "down": {
+          "texture": "#a",
+          "uv": [15.5312, 0.0312, 15.7188, 0.2188]
+        }
+      }
+    },
+    {
+      "from": [0, 5, 2],
+      "to": [15, 16, 16],
+      "faces": {
+        "north": {
+          "texture": "#a",
+          "uv": [8.3125, 1.0, 9.25, 1.6875]
+        },
+        "east": {
+          "texture": "#a",
+          "uv": [6.125, 1.0, 7.0, 1.6875]
+        },
+        "down": {
+          "texture": "#a",
+          "uv": [15.5312, 0.0312, 15.7188, 0.2188]
+        }
+      }
+    },
+    {
+      "from": [0, 3, 0],
+      "to": [13, 5, 16],
+      "faces": {
+        "east": {
+          "texture": "#a",
+          "uv": [15.5312, 0.0312, 15.7188, 0.2188]
+        },
+        "down": {
+          "texture": "#a",
+          "uv": [15.5312, 0.0312, 15.7188, 0.2188]
+        }
+      }
+    },
+    {
+      "from": [12.5, 0, 0],
+      "to": [16.5, 11, 1],
+      "faces": {
+        "south": {
+          "texture": "#a",
+          "uv": [0.0312, 4.1562, 0.2188, 4.3438]
+        },
+        "east": {
+          "texture": "#a",
+          "uv": [14.625, 0.0, 14.6875, 0.6875]
+        },
+        "west": {
+          "texture": "#a",
+          "uv": [15.25, 0.0, 15.3125, 0.6875]
+        },
+        "down": {
+          "texture": "#a",
+          "uv": [0.0312, 4.1562, 0.2188, 4.3438]
+        }
+      }
+    }
+  ]
+}

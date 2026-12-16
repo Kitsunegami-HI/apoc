@@ -4,6 +4,8 @@
     "apoc_facility:boarded_window",
     "apoc_facility:supply_pallet",
     "apoc_facility:briefing_board",
-    "apoc_facility:ration_box"
+    "apoc_facility:ration_box",
+    "apoc_facility:pallet_cargo",
+    "apoc_facility:food_court_table"
   ]
 }

@@ -34,6 +34,16 @@
     "apoc_facility:retractable_belt_post",
     "apoc_facility:caution_a_frame",
     "apoc_facility:cleanroom_light_panel",
-    "apoc_facility:xray_lightbox"
+    "apoc_facility:xray_lightbox",
+    "apoc_facility:mall_glass_railing",
+    "apoc_facility:mall_storefront_glass",
+    "apoc_facility:mall_ceiling_light",
+    "apoc_facility:mall_neon_sign",
+    "apoc_facility:mall_wayfinding_sign",
+    "apoc_facility:security_eas_gate",
+    "apoc_facility:display_showcase",
+    "apoc_facility:clothing_rack",
+    "apoc_facility:food_court_table",
+    "apoc_facility:mall_trash_bin"
   ]
 }

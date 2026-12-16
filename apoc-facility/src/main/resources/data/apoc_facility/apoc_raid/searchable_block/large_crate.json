@@ -1,0 +1,6 @@
+{
+  "blocks": [
+    "apoc_facility:pallet_cargo"
+  ],
+  "type": "apoc_raid:large_crate"
+}

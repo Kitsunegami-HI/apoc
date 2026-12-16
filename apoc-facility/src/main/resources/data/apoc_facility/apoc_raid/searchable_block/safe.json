@@ -1,0 +1,6 @@
+{
+  "blocks": [
+    "apoc_facility:commercial_safe"
+  ],
+  "type": "apoc_raid:safe"
+}

@@ -1,0 +1,132 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/shopping_cart",
+    "g": "apoc_facility:block/shopping_cart",
+    "r": "apoc_facility:block/mall_cladding_red",
+    "d": "apoc_facility:block/dark_iron"
+  },
+  "elements": [
+    {
+      "from": [3, 5, 2],
+      "to": [13, 13, 14],
+      "faces": {
+        "north": {
+          "uv": [3, 3, 13, 11],
+          "texture": "#g"
+        },
+        "south": {
+          "uv": [3, 3, 13, 11],
+          "texture": "#g"
+        },
+        "east": {
+          "uv": [2, 3, 14, 11],
+          "texture": "#g"
+        },
+        "west": {
+          "uv": [2, 3, 14, 11],
+          "texture": "#g"
+        },
+        "up": {
+          "uv": [3, 2, 13, 14],
+          "texture": "#g"
+        },
+        "down": {
+          "uv": [3, 2, 13, 14],
+          "texture": "#g"
+        }
+      }
+    },
+    {
+      "from": [3, 12, 13],
+      "to": [13, 14, 15],
+      "faces": {
+        "north": {
+          "uv": [3, 2, 13, 4],
+          "texture": "#r"
+        },
+        "south": {
+          "uv": [3, 2, 13, 4],
+          "texture": "#r"
+        },
+        "east": {
+          "uv": [1, 2, 3, 4],
+          "texture": "#r"
+        },
+        "west": {
+          "uv": [13, 2, 15, 4],
+          "texture": "#r"
+        },
+        "up": {
+          "uv": [3, 13, 13, 15],
+          "texture": "#r"
+        },
+        "down": {
+          "uv": [3, 1, 13, 3],
+          "texture": "#r"
+        }
+      }
+    },
+    {
+      "from": [4, 0, 3],
+      "to": [6, 5, 5],
+      "faces": {
+        "north": {
+          "uv": [10, 11, 12, 16],
+          "texture": "#d"
+        },
+        "south": {
+          "uv": [4, 11, 6, 16],
+          "texture": "#d"
+        },
+        "east": {
+          "uv": [11, 11, 13, 16],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [3, 11, 5, 16],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [4, 3, 6, 5],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [4, 11, 6, 13],
+          "texture": "#d"
+        }
+      }
+    },
+    {
+      "from": [10, 0, 11],
+      "to": [12, 5, 13],
+      "faces": {
+        "north": {
+          "uv": [4, 11, 6, 16],
+          "texture": "#d"
+        },
+        "south": {
+          "uv": [10, 11, 12, 16],
+          "texture": "#d"
+        },
+        "east": {
+          "uv": [3, 11, 5, 16],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [11, 11, 13, 16],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [10, 11, 12, 13],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [10, 3, 12, 5],
+          "texture": "#d"
+        }
+      }
+    }
+  ],
+  "render_type": "minecraft:cutout"
+}

@@ -15,6 +15,9 @@
     "apoc_facility:xray_lightbox",
     "apoc_facility:hospital_wayfinding_sign",
     "apoc_facility:quarantine_notice_board",
-    "apoc_facility:cleanroom_light_panel"
+    "apoc_facility:cleanroom_light_panel",
+    "apoc_facility:mall_ceiling_light",
+    "apoc_facility:mall_wayfinding_sign",
+    "apoc_facility:mall_neon_sign"
   ]
 }

@@ -16,6 +16,7 @@ from nbt_writer import (
     NON_COLLIDING_PASSABLE,
     OPEN_DELTA,
     OPP,
+    VEHICLE_SPECS,
     audit_blockstates,
     auto_connect_cells,
     encode_root_compound,
@@ -61,13 +62,28 @@ SEARCHABLE_CONTAINERS = {
     "apoc_facility:medical_refrigerator",
     "apoc_facility:crash_cart",
     "apoc_facility:medical_file_cabinet",
+    "apoc_facility:supermarket_shelf",
+    "apoc_facility:hardware_shelf",
+    "apoc_facility:electronics_shelf",
+    "apoc_facility:display_cooler",
+    "apoc_facility:vending_machine",
+    "apoc_facility:chest_freezer",
+    "apoc_facility:cash_register_counter",
+    "apoc_facility:commercial_safe",
+    "apoc_facility:pallet_cargo",
 }
 
 
 def is_searchable_container(name: str, props: dict[str, str]) -> bool:
     if name not in SEARCHABLE_CONTAINERS:
         return False
-    if name in ("apoc_facility:industrial_shelf", "apoc_facility:pharmacy_glass_cabinet"):
+    if name in (
+        "apoc_facility:industrial_shelf",
+        "apoc_facility:pharmacy_glass_cabinet",
+        "apoc_facility:supermarket_shelf",
+        "apoc_facility:hardware_shelf",
+        "apoc_facility:electronics_shelf",
+    ):
         return props.get("condition", "stocked") == "stocked"
     return True
 
@@ -153,17 +169,26 @@ class VoxelWorld:
         self.set(x, y, z, "apoc_facility:bio_specimen_tank", {"facing": facing, "half": "lower", "state": state})
         self.set(x, y + 1, z, "apoc_facility:bio_specimen_tank", {"facing": facing, "half": "upper", "state": state})
 
-    def place_ambulance(self, ox: int, oy: int, oz: int, facing: str) -> None:
+    def _place_vehicle(self, name: str, vw: int, vh: int, vl: int, ox: int, oy: int, oz: int, facing: str) -> None:
         cw_dx, _, cw_dz = DIR_VEC[CW[facing]]
         opp_dx, _, opp_dz = DIR_VEC[OPP[facing]]
-        for vz in range(5):
-            for vy in range(3):
-                for vx in range(2):
-                    part = vx + 2 * (vy + 3 * vz)
+        for vz in range(vl):
+            for vy in range(vh):
+                for vx in range(vw):
+                    part = vx + vw * (vy + vh * vz)
                     px = ox + cw_dx * vx + opp_dx * vz
                     py = oy + vy
                     pz = oz + cw_dz * vx + opp_dz * vz
-                    self.set(px, py, pz, "apoc_facility:ambulance", {"facing": facing, "part": str(part)})
+                    self.set(px, py, pz, name, {"facing": facing, "part": str(part)})
+
+    def place_ambulance(self, ox: int, oy: int, oz: int, facing: str) -> None:
+        self._place_vehicle("apoc_facility:ambulance", 2, 3, 5, ox, oy, oz, facing)
+
+    def place_sedan_wreck(self, ox: int, oy: int, oz: int, facing: str) -> None:
+        self._place_vehicle("apoc_facility:sedan_wreck", 2, 2, 4, ox, oy, oz, facing)
+
+    def place_box_truck_wreck(self, ox: int, oy: int, oz: int, facing: str) -> None:
+        self._place_vehicle("apoc_facility:box_truck_wreck", 2, 3, 5, ox, oy, oz, facing)
 
     def place_reader(self, x: int, y: int, z: int, facing: str, lock_categories: list[str]) -> None:
         nbt = {
@@ -405,6 +430,7 @@ def export_jigsaw_tiles(
     surgery_beds: list[tuple[int, int, int, str, str]],
     ruin_breaches: int,
     write_pools_and_processors: bool = True,
+    include_ruined: bool = True,
 ) -> list[dict]:
     """Slice global VoxelWorld into <=48^3 Jigsaw tiles, stitch seams, and optionally emit pools & processor_lists."""
     raw: dict[tuple[int, int, int], tuple[dict, dict, tuple[int, int, int]]] = {}
@@ -480,6 +506,8 @@ def export_jigsaw_tiles(
                 if pname == "minecraft:structure_void" or cname == "minecraft:structure_void":
                     continue
                 if "stairs" in pname or "stairs" in cname or pname in INDESTRUCTIBLE_BLOCKS or cname in INDESTRUCTIBLE_BLOCKS:
+                    continue
+                if pname in VEHICLE_SPECS or cname in VEHICLE_SPECS or pname == "minecraft:jigsaw" or cname == "minecraft:jigsaw":
                     continue
                 if prefer_air and (pname != "minecraft:air" or cname != "minecraft:air"):
                     continue
@@ -559,6 +587,10 @@ def export_jigsaw_tiles(
             if d.exists():
                 for f in d.glob("*.json"):
                     f.unlink()
+        if not include_ruined and (pool_dir / "ruined").exists():
+            (pool_dir / "ruined").rmdir()
+
+        ruined_modes = (False, True) if include_ruined else (False,)
 
         def proc_id(tname: str, ruined: bool) -> str:
             if tname not in swaps_by_tile:
@@ -588,9 +620,9 @@ def export_jigsaw_tiles(
             path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
 
         for m in meta:
-            for ruined in (False, True):
+            for ruined in ruined_modes:
                 write_pool_file(m["tile"], m["tile"], ruined)
-        for ruined in (False, True):
+        for ruined in ruined_modes:
             write_pool_file("start", start_tname, ruined)
 
         if processor_dir is not None:
@@ -601,7 +633,7 @@ def export_jigsaw_tiles(
             for tname, swaps in sorted(swaps_by_tile.items()):
                 swaps_text = ",\n".join("      " + line(s) for s in swaps)
                 other_mods = '    {"processor_type": "apoc_facility:other_mods", "blocks": [\n' + swaps_text + "\n    ]}"
-                for ruined in (False, True):
+                for ruined in ruined_modes:
                     ruin = "    " + line({"processor_type": "apoc_facility:ruin", "breaches": ruin_breaches}) + ",\n" if ruined else ""
                     pname = tname + ("_ruined" if ruined else "")
                     text = '{\n  "processors": [\n' + ruin + other_mods + "\n  ]\n}\n"
