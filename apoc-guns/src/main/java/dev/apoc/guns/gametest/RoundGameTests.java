@@ -69,6 +69,7 @@ import net.neoforged.bus.api.BusBuilder;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.LogicalSide;
+import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -441,10 +442,14 @@ public final class RoundGameTests {
     /**
      * What was fired in a world is forgotten when its server stops: in the next one the ticks count from 0 again, and one who
      * has fired nothing there is told 1 whatever tick it is. (Stopped on a bus of its own: on the game's, TaCZ would forget its
-     * gun packs, which the other tests need.)
+     * gun packs, which the other tests need. That Loudness is put on the game's bus, where the server's stopping is told, as
+     * apoc-guns loads is checked by what it says of itself.)
      */
+    @SuppressWarnings("removal") // Bus.GAME: which bus a subscriber is put on
     @GameTest(template = "gametest/empty", batch = "rounds")
     public static void aShotIsForgottenWithItsWorld(GameTestHelper h) {
+        EventBusSubscriber on = Loudness.class.getAnnotation(EventBusSubscriber.class);
+        h.assertTrue(on != null && on.modid().equals(ApocGuns.MODID) && on.bus() == EventBusSubscriber.Bus.GAME, "Loudness is not on the game's bus as apoc-guns loads: " + on);
         Shooter s = new Shooter(h, REVOLVER, 0, false);
         s.carry(s.ammo(SUBSONIC, 1));
         s.load(1);
