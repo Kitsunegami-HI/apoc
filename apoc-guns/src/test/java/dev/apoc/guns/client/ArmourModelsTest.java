@@ -28,31 +28,37 @@ class ArmourModelsTest {
             "combat_helmet", "exfil_helmet", "mich_helmet", "zsh_helmet",
             "bastion_helmet", "altyn_helmet", "maska_helmet",
             "ushanka_hat", "tactical_cap", "backwards_cap", "blue_beret", "red_beret",
-            "ghillie_woodland_hood", "ghillie_snow_hood", "ghillie_desert_hood");
+            "ghillie_woodland_hood", "ghillie_snow_hood", "ghillie_desert_hood",
+            "black_fox_helmet", "kirara_helmet", "juggernaut_plate_helmet", "highland_sniper_hood");
     private static final Set<String> PANTS = Set.of(
             "ghillie_woodland_pants", "ghillie_snow_pants", "ghillie_desert_pants",
             "combat_pants_black", "combat_pants_tan", "combat_pants_emr", "police_pants_navy",
-            "gorka_pants", "tactical_jeans", "tracksuit_pants");
+            "gorka_pants", "tactical_jeans", "tracksuit_pants",
+            "juggernaut_plate_pants", "highland_hunter_pants");
     private static final Set<String> NEW_PANTS = Set.of(
             "combat_pants_black", "combat_pants_tan", "combat_pants_emr", "police_pants_navy",
-            "gorka_pants", "tactical_jeans", "tracksuit_pants");
+            "gorka_pants", "tactical_jeans", "tracksuit_pants",
+            "juggernaut_plate_pants", "highland_hunter_pants");
     private static final Set<String> BOOTS = Set.of(
             "ghillie_woodland_boots", "ghillie_snow_boots", "ghillie_desert_boots",
-            "combat_boots_black", "combat_boots_tan", "jungle_boots", "work_boots", "tactical_sneakers");
+            "combat_boots_black", "combat_boots_tan", "jungle_boots", "work_boots", "tactical_sneakers",
+            "juggernaut_plate_boots");
     private static final Set<String> CHESTS = Set.of(
             "soft_vest", "module_3m", "6b2_vest", "police_vest", "press_vest",
             "6b23_armor", "jpc_carrier", "plate_carrier", "6b45_armor", "slick_carrier",
             "iotv_armor", "heavy_armor",
-            "ghillie_woodland_jacket", "ghillie_snow_jacket", "ghillie_desert_jacket");
+            "ghillie_woodland_jacket", "ghillie_snow_jacket", "ghillie_desert_jacket",
+            "black_fox_armor", "kirara_armor", "red_phosphorus_6b23", "juggernaut_plate_armor", "highland_sniper_cloak");
     private static final Set<String> WITH_ARMS = Set.of(
             "iotv_armor", "heavy_armor",
-            "ghillie_woodland_jacket", "ghillie_snow_jacket", "ghillie_desert_jacket");
-    private static final Set<String> WITH_HEAD_PLACARD = Set.of("press_helmet");
-    private static final Set<String> WITH_BODY_PLACARD = Set.of("police_vest", "press_vest");
+            "ghillie_woodland_jacket", "ghillie_snow_jacket", "ghillie_desert_jacket",
+            "black_fox_armor", "juggernaut_plate_armor", "highland_sniper_cloak");
+    private static final Set<String> WITH_HEAD_PLACARD = Set.of("press_helmet", "kirara_helmet");
+    private static final Set<String> WITH_BODY_PLACARD = Set.of("police_vest", "press_vest", "kirara_armor");
 
     @Test
     void everyModelBakesAndHasAssets() {
-        assertEquals(54, ArmourModels.THREE_D.size());
+        assertEquals(66, ArmourModels.THREE_D.size());
         for (String name : ArmourModels.THREE_D) {
             ModelPart root = ArmourModels.createLayer(name).bakeRoot();
             ArmourModels.WornModel model = new ArmourModels.WornModel(root);
@@ -215,7 +221,8 @@ class ArmourModelsTest {
         for (String lower : List.of(
                 "combat_pants_black", "combat_pants_tan", "combat_pants_emr", "police_pants_navy",
                 "gorka_pants", "tactical_jeans", "tracksuit_pants",
-                "combat_boots_black", "combat_boots_tan", "jungle_boots", "work_boots", "tactical_sneakers")) {
+                "combat_boots_black", "combat_boots_tan", "jungle_boots", "work_boots", "tactical_sneakers",
+                "juggernaut_plate_pants", "juggernaut_plate_boots", "highland_hunter_pants")) {
             ArmourModels.WornModel model = new ArmourModels.WornModel(ArmourModels.createLayer(lower).bakeRoot());
             model.young = false;
             model.setAllVisible(true);

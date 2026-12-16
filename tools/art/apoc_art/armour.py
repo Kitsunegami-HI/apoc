@@ -39,6 +39,19 @@ GH_DES_B = ramp('gh_des_b', '#362819', '#4f3b25', '#694f33', '#846442', '#9e7b54
 GH_DES_C = ramp('gh_des_c', '#333626', '#484d36', '#606648', '#78805c', '#919a72', '#abb48b', '#c4cca6')
 DENIM = ramp('denim', '#131d2e', '#1c2b42', '#273c59', '#355073', '#486890', '#6083ad', '#80a2c9')
 WORK_TAN = ramp('work_tan', '#382210', '#543419', '#734822', '#94602e', '#b37940', '#cc9458', '#e0af78')
+CARBON_BLACK = ramp('carbon_black', '#07080a', '#0f1217', '#191e26', '#252c38', '#343e4e', '#465366', '#5c6b82')
+SUKUSUI_NAVY = ramp('sukusui_navy', '#090e1c', '#101830', '#182447', '#223361', '#2f457d', '#425d9e', '#5e7cc2')
+KITSUNE_WHITE = ramp('kitsune_white', '#7d7870', '#99938a', '#b5afa6', '#cfc9c0', '#e3ded6', '#f2eee6', '#faf7f2')
+KITSUNE_RED = ramp('kitsune_red', '#420c0c', '#691313', '#941b19', '#bf2622', '#e03830', '#f25749', '#ff8070')
+SCORCH_CAMO = ramp('scorch_camo', '#1a1410', '#292019', '#3b2e24', '#503e30', '#68513f', '#826751', '#9e8068')
+SCORCH_LEAF = ramp('scorch_leaf', '#241812', '#38241b', '#4f3225', '#694231', '#85553f', '#a16a50', '#bd8266')
+AI2_ORANGE = ramp('ai2_orange', '#5c2206', '#85330a', '#b3470e', '#db5d14', '#f2781d', '#ff9638', '#ffb86b')
+BOILER_STEEL = ramp('boiler_steel', '#16181c', '#24272e', '#353a42', '#494f59', '#606773', '#7a828f', '#98a0ad')
+RUST_IRON = ramp('rust_iron', '#26140c', '#3d2013', '#572e1b', '#733e24', '#8f5030', '#ab6541', '#c47e58')
+HL_MOSS = ramp('hl_moss', '#1a2418', '#283624', '#394b33', '#4d6345', '#647d5a', '#7e9973', '#9bb590')
+HL_PEAT = ramp('hl_peat', '#241e18', '#362d24', '#4a3e32', '#615243', '#7a6856', '#94816d', '#afa08c')
+HL_FROST = ramp('hl_frost', '#5a6168', '#707880', '#879099', '#9ea8b2', '#b6c0ca', '#ced7e0', '#e5ecf2')
+WOLF_FUR = ramp('wolf_fur', '#1f2226', '#31353b', '#464b54', '#5f6570', '#7b828f', '#9ba3b0', '#c2c8d1')
 STRAP = P.CHARCOAL
 WHITE = P.CALCITE
 
@@ -930,6 +943,258 @@ def _sneaker_icon() -> Canvas:
 """, legend(BLACK, l=OFFWHITE[5], w=OFFWHITE[4], W=OFFWHITE[6], k=BLACK[2]))
 
 
+def _black_fox_helmet_icon() -> Canvas:
+    return art("""
+................
+................
+.....cccccc.....
+...cddGGGGddc...
+..cdGGGGGGGGdc..
+..cGGGGGGGGGGc..
+.Rcbbbbbbbbbbdc.
+.bcbbbbkkbbdddc.
+.bcbbbbbbccddcb.
+..bcddddddccdb..
+...kb......bk...
+....k......k....
+.....kkkkkk.....
+................
+................
+................
+""", legend(BLACK, G=CARBON_BLACK[4], R=KITSUNE_RED[4], k=CARBON_BLACK[2]))
+
+
+def _black_fox_armor_icon() -> Canvas:
+    return art("""
+................
+..bbb......bbb..
+.bbGGb....bGGbb.
+.bGGGGbbbbGGGGb.
+bbGGGccccccGGGbb
+bGGGcdddddddcGGb
+bGGbcddMMdddcGGb
+.bbbcdddddddcbb.
+...bcdddddddc...
+...bcddccdddc...
+...bcdddddddc...
+....bcccccccb...
+.....bbbbbbb....
+......bbbbb.....
+.......bbb......
+................
+""", legend(BLACK, G=CARBON_BLACK[4], M=P.IRON[4]))
+
+
+def _kirara_helmet_icon() -> Canvas:
+    return art("""
+................
+.....cccccc.....
+...cddddddddc...
+..cdeeeeeeeedc..
+..cdccccccccdc..
+.ccddddddddddcc.
+.bbddccccccddbb.
+.bbdcGGGGGGcdbb.
+.bbWWddWWddWWbb.
+.bbcdddWWdddcbb.
+..bWWdWddWdWWb..
+...bccccccccb...
+....bbbbbbbb....
+................
+................
+................
+""", legend(BLACK, G=BLACK[0], W=OFFWHITE[6]))
+
+
+def _kirara_armor_icon() -> Canvas:
+    return art("""
+................
+...bb......bb...
+...bcc....ccb...
+..bbccbbbbccbb..
+..bcddddddddcb..
+..bcddWWWWddcb..
+..bcddWkkWddcb..
+..bcddddddddcb..
+...bcddddddcb...
+...bcddccddcb...
+...bcddddddcb...
+....bccccccb....
+.....bbbbbb.....
+................
+................
+................
+""", legend(DESERT, c=COYOTE[3], W=OFFWHITE[5], k=BLACK[1]))
+
+
+def _red_phosphorus_6b23_icon() -> Canvas:
+    return art("""
+................
+...bb......bb...
+..bcbb....bbcb..
+..bcccbbbbcccb..
+..bcdddRRAAdcb..
+..bddRRdRAAdcb..
+..bdRRddddddcb..
+..bRRdddddddcb..
+..bccddddddccb..
+...bcddddddcb...
+...bcddddddcb...
+....bccccccb....
+.....bbbbbb.....
+................
+................
+................
+""", legend(SCORCH_CAMO, R=KITSUNE_RED[4], A=AI2_ORANGE[5]))
+
+
+def _juggernaut_plate_helmet_icon() -> Canvas:
+    return art("""
+.......rr.......
+......rMMr......
+....cccccccc....
+...cGGGGGGGGc...
+...cGkkkkkkGc...
+..bcGGffffGGcb..
+..bcGGGGGGGGcb..
+..bckkkkckkkkb..
+..bckkkkckkkkb..
+..bcddddddddcb..
+..bccccccccccb..
+...bbbbbbbbbb...
+................
+................
+................
+................
+""", legend(BOILER_STEEL, G=FORTRESS[3], r=RUST_IRON[4], M=BOILER_STEEL[5], k=BLACK[0]))
+
+
+def _juggernaut_plate_armor_icon() -> Canvas:
+    return art("""
+......rMMr......
+..bbb.r..r.bbb..
+.brrbbccccbbrrb.
+.bGGbcAAAAcbGGb.
+bbGGbcGGGGcbGGbb
+bGGbbcGGGGcbbGGb
+bMMbbcAAAAcbbMMb
+.bbbcMMMMMMcbbb.
+...bcMMMMMMcb...
+...bcAAAAbbcb...
+...bcrrrrrrcb...
+....bbbbbbbb....
+.....brrrrb.....
+......bbbb......
+................
+................
+""", legend(BOILER_STEEL, G=FORTRESS[3], A=AI2_ORANGE[4], r=RUST_IRON[3], M=COYOTE[4]))
+
+
+def _juggernaut_plate_pants_icon() -> Canvas:
+    return art("""
+................
+...bbbbbbbbbb...
+...bAAAAAAAAb...
+...bccbccbccb...
+...bcdd..ddcb...
+..Mbcdd..ddcbM..
+..MbcGG..GGcbM..
+...bcGG..GGcb...
+...bcAA..AAcb...
+...bccc..cccb...
+...bccc..cccb...
+...brrr..rrrb...
+...abbb..bbba...
+................
+................
+................
+""", legend(BOILER_STEEL, A=AI2_ORANGE[4], G=FORTRESS[3], M=BOILER_STEEL[5], r=RUST_IRON[3]))
+
+
+def _juggernaut_plate_boots_icon() -> Canvas:
+    return art("""
+................
+....bccc........
+....bAAcc.......
+....bccc........
+....bAAcc.......
+....bcccc.......
+....bcccc.......
+....bccdd.......
+....bcrrrrdc....
+....bccccccdc...
+...brrrrrrrrc...
+...brrrrrrrrc...
+...kkkkkkkkkk...
+...kbbkbbkbbk...
+................
+................
+""", legend(BOILER_STEEL, A=AI2_ORANGE[4], r=RUST_IRON[3], k=BLACK[1]))
+
+
+def _highland_sniper_hood_icon() -> Canvas:
+    return art("""
+................
+.....cWWdcc.....
+...cdWddddWWc...
+..cdWdddddWddc..
+..cdddddddddddc.
+.WcdWAAAAAAWddc.
+.bcddAAkkAAddcb.
+.bcddddddddddcb.
+..bcdd....ddcb..
+...bc......cb...
+...bW......Wb...
+................
+................
+................
+................
+................
+""", legend(HL_MOSS, W=HL_FROST[5], A=AI2_ORANGE[5], k=BLACK[1]))
+
+
+def _highland_sniper_cloak_icon() -> Canvas:
+    return art("""
+................
+..FFF......ccc..
+.FFFFb....bccWc.
+.FFFbbccccbWcWc.
+bFFWbdRddRdcWWcb
+bFFWbdddRdddcWcb
+.FFbcdRddRddcbb.
+.bWbcdddddddcWb.
+...bcdddddddc...
+...Wcdddddddc...
+...Wcddccdddc...
+....WccccccW....
+.....bbbbbb.....
+................
+................
+................
+""", legend(HL_PEAT, F=WOLF_FUR[4], W=HL_FROST[5], R=KITSUNE_RED[4]))
+
+
+def _highland_hunter_pants_icon() -> Canvas:
+    return art("""
+................
+...llllllllll...
+...lWddMMddWl...
+...cddceecddc...
+...cdddccdddc...
+..Wcddd..dddcW..
+..Wcddd..dddcW..
+...cddd..dddc...
+...llll..llll...
+...lMll..llMl...
+...llll..llll...
+...llll..llll...
+...kllk..kllk...
+...akkk..kkka...
+................
+................
+""", legend(HL_MOSS, W=HL_FROST[5], l=P.LEATHER[3], k=P.LEATHER[1], M=BRASS[4]))
+
+
 def _make_icon(fn, name: str):
     fn.__name__ = name
     return fn
@@ -991,6 +1256,18 @@ ICONS = (
     _make_icon(_tall_boot_icon(P.OLIVE, BLACK, BLACK), 'jungle_boots'),
     _make_icon(_mid_boot_icon(WORK_TAN, P.LEATHER, P.LEATHER), 'work_boots'),
     _make_icon(_sneaker_icon, 'tactical_sneakers'),
+    _make_icon(_black_fox_helmet_icon, 'black_fox_helmet'),
+    _make_icon(_black_fox_armor_icon, 'black_fox_armor'),
+    _make_icon(_kirara_helmet_icon, 'kirara_helmet'),
+    _make_icon(_kirara_armor_icon, 'kirara_armor'),
+    _make_icon(_red_phosphorus_6b23_icon, 'red_phosphorus_6b23'),
+    _make_icon(_juggernaut_plate_helmet_icon, 'juggernaut_plate_helmet'),
+    _make_icon(_juggernaut_plate_armor_icon, 'juggernaut_plate_armor'),
+    _make_icon(_highland_sniper_hood_icon, 'highland_sniper_hood'),
+    _make_icon(_highland_sniper_cloak_icon, 'highland_sniper_cloak'),
+    _make_icon(_juggernaut_plate_pants_icon, 'juggernaut_plate_pants'),
+    _make_icon(_juggernaut_plate_boots_icon, 'juggernaut_plate_boots'),
+    _make_icon(_highland_hunter_pants_icon, 'highland_hunter_pants'),
 )
 
 
@@ -1158,6 +1435,17 @@ PRESS_ROWS = (
     '.....................',
 )
 
+KIRARA_ROWS = (
+    '.................',
+    '..####....#####..',
+    '...#.............',
+    '.######..#######.',
+    '....#.........#..',
+    '....#........#...',
+    '.....#.....##....',
+    '.................',
+)
+
 
 def _box(m: Model, part: Part, x: tuple, h: tuple, z: tuple, painter, *, faces=FACES, share: str | None = None,
          both: bool = False, grow: float | tuple[float, float, float] | None = None) -> None:
@@ -1171,16 +1459,18 @@ def _box(m: Model, part: Part, x: tuple, h: tuple, z: tuple, painter, *, faces=F
 
 
 def _placard(m: Model, body: Part, bg: Colour, ink: Colour, rows: tuple[str, ...], *,
-             front_up: float = -11.5, back_up: float = -10.5, z_plate: float = 6.0) -> None:
-    """Adds a crisp 4x-resolution placard slightly proud of both front and back ballistic plates."""
+             front_up: float = -11.5, back_up: float = -10.5, z_plate: float = 6.0,
+             back: bool = True) -> None:
+    """Adds a crisp 4x-resolution placard slightly proud of front (and optionally back) ballistic plates."""
     placard = m.group('placard', parent=body)
     w, h = len(rows[0]), len(rows)
     half_w = w / 2.0
     painter = placard_face(bg, ink, rows)
     m.box(placard, (-half_w, half_w), (2 * front_up, 2 * front_up + h), (-2 * z_plate - 0.12, -2 * z_plate + 0.88),
           painter, faces=('NORTH',), share='placard')
-    m.box(placard, (-half_w, half_w), (2 * back_up, 2 * back_up + h), (2 * z_plate - 0.88, 2 * z_plate + 0.12),
-          painter, faces=('SOUTH',), share='placard')
+    if back:
+        m.box(placard, (-half_w, half_w), (2 * back_up, 2 * back_up + h), (2 * z_plate - 0.88, 2 * z_plate + 0.12),
+              painter, faces=('SOUTH',), share='placard')
 
 
 # --- Shared 3D Body Armour Building Blocks (2x fine space) -----------------------------------------------------------
@@ -2105,6 +2395,376 @@ def _footwear(upper_r: Ramp, seed: str, top_up: float, *, base: int = 3,
     return m
 
 
+# --- Boss & Elite Unique Armors (12 models) ---------------------------------------------------------------------------
+
+def model_black_fox_helmet() -> Model:
+    """Black Fox shadow-ops high-cut helmet: carbon shell, SLAAP brow slab, blackout comms headset & crimson IFF strobe."""
+    m = Model()
+    head = m.group('head_shell')
+
+    def carbon(tx: Texel) -> Colour:
+        idx = 2 + (tx.face == 'DOWN') - (tx.face in ('UP', 'SOUTH'))
+        if (tx.i + tx.j) % 2 == 0:
+            idx += 1
+        return CARBON_BLACK[max(0, min(6, idx))]
+
+    sh = fabric(BLACK, 'bfox_h', 2)
+    _helmet_shell(m, head, sh, up_brow=12.0, up_nape=4.5, up_ear=8.5, ear_d=7, crown_paint=carbon)
+    # Gloss carbon SLAAP forehead & crown plates
+    m.box(head, (-9, 9), (11.94, 17.8), (-11.12, -10.12), carbon)
+    m.box(head, (-8, 8), (18.56, 19.36), (-9, 1), carbon, faces=('DOWN', 'WEST', 'NORTH', 'EAST', 'SOUTH'))
+    _shroud(m, head, metal_trim(CARBON_BLACK, 3), up_lo=12.6, up_hi=15.6, z_back=-11.12)
+    _arc_rails(m, head, metal_trim(CARBON_BLACK, 3))
+
+    def strobe(tx: Texel) -> Colour:
+        if tx.face in ('NORTH', 'EAST') and tx.i == 1 and tx.j == 0:
+            return KITSUNE_RED[5]
+        return CARBON_BLACK[2]
+
+    m.box(head, (11.06, 12.06), (12.4, 14.0), (-6.5, -1.5), strobe, faces=('DOWN', 'UP', 'NORTH', 'EAST', 'SOUTH'))
+
+    def battery(tx: Texel) -> Colour:
+        if tx.face == 'SOUTH' and tx.j == 1 and tx.i == tx.w - 2:
+            return KITSUNE_RED[5]
+        return fabric(BLACK, 'bfox_cw', 2)(tx)
+
+    m.box(head, (-4, 4), (6.5, 10.5), (10.06, 11.06), battery, faces=('DOWN', 'UP', 'WEST', 'EAST', 'SOUTH'))
+    _ear_cups(m, head, fabric(CARBON_BLACK, 'bfox_ec', 2), fabric(BLACK, 'bfox_m', 1))
+    return m
+
+
+def model_black_fox_armor() -> Model:
+    """Black Fox shadow-ops heavy modular carrier: matte/carbon contrast plates, crimson PTT & angular deltoid pauldrons."""
+    m = Model()
+    body = m.group('body_shell')
+    base_p = fabric(BLACK, 'bfox_b', 2, molle=True)
+    m.box(body, (-9, 9), (-24, 0), (-5, 5), base_p)
+    _shoulders(m, body, CARBON_BLACK, 'bfox_s', x_in=4, x_out=8, up_lo=0, up_hi=1.6, padded=True, buckle=P.IRON[4])
+
+    def carbon_top(tx: Texel) -> Colour:
+        if tx.face == 'NORTH' and tx.i in (1, 2) and tx.j == tx.h - 2:
+            return KITSUNE_RED[4]
+        return plate_face(CARBON_BLACK, 'bfox_pt', 3, trim=CARBON_BLACK[5], molle=True, edge_bot=False)(tx)
+
+    main_p = plate_face(CARBON_BLACK, 'bfox_pm', 3, trim=CARBON_BLACK[5], molle=True, step_shoulders=2)
+    _sapi_plates(m, body, carbon_top, main_p, up_top=-1.5, up_split=-6, up_bot=-22, top_hw=5, main_hw=7, z_in=5, z_out=7)
+    m.box(body, (9, 10), (-22.5, -13), (-4, 4), fabric(CARBON_BLACK, 'bfox_sd', 2, molle=True),
+          faces=('DOWN', 'UP', 'NORTH', 'EAST', 'SOUTH'), both=True)
+    _collar(m, body, fabric(CARBON_BLACK, 'bfox_c', 2), back_hi=3.2, side_hi=2.2)
+    _groin(m, body, [(5, -27.5, -23)], fabric(BLACK, 'bfox_g', 3, molle=True), z_front=-7, z_back=-5)
+
+    la = m.group('left_arm_shell')
+    _box(m, la, (-3, 7), (-6, 5), (-5, 5), fabric(BLACK, 'bfox_ac', 2), grow=0.02)
+    _box(m, la, (6, 8), (-0.5, 4.6), (-5, 5), fabric(CARBON_BLACK, 'bfox_cap', 3), grow=0.06)
+
+    def pauldron(tx: Texel) -> Colour:
+        if tx.face == 'EAST' and tx.j == 1 and 1 <= tx.i <= tx.w - 2:
+            return KITSUNE_RED[4]
+        return plate_face(CARBON_BLACK, 'bfox_pdr', 3, trim=CARBON_BLACK[5])(tx)
+
+    m.box(la, (7.08, 9.08), (-7.5, -0.5), (-4, 4), pauldron)
+    m.mirrored(la, lambda _: 'right_arm_shell')
+    return m
+
+
+def model_kirara_helmet() -> Model:
+    """Kirara Maska heavy helmet: matte-black ballistic steel shell & visor with painted white cat mouth & whiskers."""
+    m = Model()
+    head = m.group('head_shell')
+    sh = fabric(BLACK, 'kir_h', 2)
+    fs = fabric(BLACK, 'kir_fs', 2)
+    cw = fabric(BLACK, 'kir_cw', 2)
+
+    whisker_pixels = frozenset({
+        # Left cheek: three fanned cat whiskers
+        (2, 0), (3, 0), (4, 0), (5, 1), (6, 1),
+        (2, 3), (3, 3), (4, 3), (5, 3), (6, 3),
+        (2, 5), (3, 5), (4, 5), (5, 4), (6, 4),
+        # Right cheek: mirror (19 - i)
+        (17, 0), (16, 0), (15, 0), (14, 1), (13, 1),
+        (17, 3), (16, 3), (15, 3), (14, 3), (13, 3),
+        (17, 5), (16, 5), (15, 5), (14, 4), (13, 4),
+    })
+
+    def shield_paint(tx: Texel) -> Colour:
+        if tx.face == 'NORTH' and tx.up < 6.7 and (tx.i, tx.j) in whisker_pixels:
+            return OFFWHITE[6]
+        return fs(tx)
+
+    def wing_paint(tx: Texel) -> Colour:
+        if tx.face in ('WEST', 'EAST') and tx.z <= -8.8 and (
+                4.8 <= tx.up <= 5.7 or 2.9 <= tx.up <= 3.8 or 1.0 <= tx.up <= 1.9):
+            return OFFWHITE[6]
+        return cw(tx)
+
+    _armored_visor_helmet(m, head, sh, shield_paint, wing_paint, metal_trim(BLACK, 2),
+                          slit_lo=6.8, slit_hi=8.0, bezel=BLACK[0])
+
+    cat_mouth_rows = (
+        '...####...',
+        '....##....',
+        '....##....',
+        '....##....',
+        '...####...',
+        '..##..##..',
+        '.##....##.',
+        '##......##',
+    )
+
+    def cat_mouth_paint(tx: Texel) -> Colour | None:
+        return OFFWHITE[6] if cat_mouth_rows[tx.j][tx.i] == '#' else None
+
+    placard = m.group('placard', parent=head)
+    m.box(placard, (-5, 5), (2.6, 10.6), (-22.72, -21.72),
+          cat_mouth_paint, faces=('NORTH',), share='placard')
+    return m
+
+
+def model_kirara_armor() -> Model:
+    """Kirara Custom 6B13 M: sand-tan assault body armor with stitched white 'キラ' chest name tag."""
+    m = Model()
+    body = m.group('body_shell')
+    sand = fabric(DESERT, 'kir_b', 3)
+    m.box(body, (-9, 9), (-24, 0), (-5, 5), sand)
+    _box(m, body, (4, 8), (0, 1.4), (-5, 5), fabric(COYOTE, 'kir_str', 3), both=True, grow=0.04)
+    top_p, main_p = sapi_painters(DESERT, 'kir_pl', 4, trim=COYOTE[2], top_hw=5, main_hw=7)
+    _sapi_plates(m, body, top_p, main_p, up_top=-2, up_split=-6.5, up_bot=-22, top_hw=5, main_hw=7, z_in=5, z_out=7)
+    _placard(m, body, OFFWHITE[5], BLACK[1], KIRARA_ROWS, front_up=-9.5, z_plate=7.0, back=False)
+    _box(m, body, (-10, 10), (-23, -14), (-5, 5), fabric(COYOTE, 'kir_cb', 3, molle=True), grow=0.04)
+    _collar(m, body, fabric(DESERT, 'kir_col', 3), back_hi=3.5, side_hi=2.5, front_hi=0.5)
+    _groin(m, body, [(5, -27.0, -23)], fabric(DESERT, 'kir_g', 3), z_front=-7, z_back=-5)
+    return m
+
+
+def model_red_phosphorus_6b23() -> Model:
+    """Red Phosphorus Custom 6B23-2: scorched camo plates slashed crimson, orange AI-2 medkit & twin M84 flashbangs."""
+    m = Model()
+    body = m.group('body_shell')
+    sc = fabric(SCORCH_CAMO, 'rp_b', 3, camo=SCORCH_LEAF)
+    m.box(body, (-9, 9), (-24, 0), (-5, 5), sc)
+    _shoulders(m, body, SCORCH_CAMO, 'rp', x_in=4, x_out=8, up_lo=0, up_hi=1.5, padded=True)
+
+    def slash_plate(seed: str, *, edge_bot: bool, step_shoulders: int = 0):
+        base_pf = plate_face(SCORCH_CAMO, seed, 4, trim=BLACK[1], camo=SCORCH_LEAF,
+                             edge_top=True, edge_bot=edge_bot, step_shoulders=step_shoulders)
+
+        def paint(tx: Texel) -> Colour:
+            if tx.face in ('NORTH', 'SOUTH') and 1 <= tx.i <= tx.w - 2 and tx.j >= 1:
+                if (tx.i + tx.j) % 7 in (2, 3):
+                    return KITSUNE_RED[4 if tx.face == 'NORTH' else 3]
+            return base_pf(tx)
+        return paint
+
+    _sapi_plates(m, body, slash_plate('rp_pt', edge_bot=False), slash_plate('rp_pm', edge_bot=True, step_shoulders=2),
+                 up_top=-2, up_split=-7, up_bot=-22, top_hw=5, main_hw=7, z_in=5, z_out=6)
+    _box(m, body, (-10, 10), (-23, -15), (-5, 5), fabric(SCORCH_CAMO, 'rp_cb', 2, molle=True, camo=SCORCH_LEAF), grow=0.04)
+    _collar(m, body, fabric(SCORCH_CAMO, 'rp_col', 3, camo=SCORCH_LEAF), back_hi=3.5, side_hi=2.5, front_hi=0.5)
+    _groin(m, body, [(5, -26.5, -23)], fabric(SCORCH_CAMO, 'rp_g', 3, camo=SCORCH_LEAF))
+
+    # Bright orange AI-2 "cheese" medkit on upper-left chest
+    def ai2(tx: Texel) -> Colour:
+        if tx.face == 'NORTH' and tx.j == 1:
+            return BLACK[2]
+        return fabric(AI2_ORANGE, 'rp_ai2', 4)(tx)
+
+    m.box(body, (2, 5), (-6.5, -3.0), (-7, -6), ai2, faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
+
+    # Twin silver M84 flashbangs clipped on upper-right chest
+    def flashbang(tx: Texel) -> Colour:
+        if tx.j == 0:
+            return BLACK[2]
+        if tx.j == 2:
+            return VDV_BLUE[5]
+        return metal_trim(P.IRON, 4)(tx)
+
+    for x0, x1 in ((-6, -5), (-4, -3)):
+        m.box(body, (x0, x1), (-7.5, -3.5), (-7, -6), flashbang, faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
+
+    # Brown leather SVT/AVT magazine pouch on right hip
+    m.box(body, (-11.04, -10.04), (-22.0, -15.5), (-3, 3), fabric(P.LEATHER, 'rp_svt', 3),
+          faces=('DOWN', 'UP', 'WEST', 'NORTH', 'SOUTH'))
+    return m
+
+
+def model_juggernaut_plate_helmet() -> Model:
+    """Bunker Juggernaut welded boiler-steel drum helmet with bolted forehead armor plate, cross slit & lifting lug."""
+    m = Model()
+    head = m.group('head_shell')
+
+    def riveted(r: Ramp, seed: str):
+        base_f = fabric(r, seed, 3)
+
+        def paint(tx: Texel) -> Colour:
+            if tx.face in ('NORTH', 'SOUTH', 'WEST', 'EAST') and tx.i in (0, tx.w - 1) and tx.j in (0, tx.h - 1):
+                return BOILER_STEEL[6]
+            if tx.face == 'SOUTH' and tx.j == 0:
+                return RUST_IRON[3]
+            return base_f(tx)
+        return paint
+
+    steel = riveted(BOILER_STEEL, 'jug_h')
+    _armored_visor_helmet(m, head, steel, steel, steel, fabric(RUST_IRON, 'jug_hg', 3),
+                          slit_lo=6.8, slit_hi=7.9, bezel=RUST_IRON[2])
+    # Center welded vertical bar splitting the viewing slot into twin narrow slits
+    m.box(head, (-1, 1), (6.8, 7.9), (-11.3, -10.3), steel, faces=('WEST', 'NORTH', 'EAST', 'SOUTH'))
+
+    # Crookedly bolted olive ballistic plate over upper forehead
+    def brow_plate(tx: Texel) -> Colour:
+        if tx.face == 'NORTH':
+            if tx.i in (1, tx.w - 2) and tx.j in (1, tx.h - 2):
+                return BOILER_STEEL[6]
+            if tx.j == 0:
+                return AI2_ORANGE[4]
+        return plate_face(FORTRESS, 'jug_bp', 3, trim=RUST_IRON[2])(tx)
+
+    brow = m.child(head, (0, -13.0, -11.9), (0, 0, 0.11))
+    m.box(brow, (-7, 7), (9.5, 15.5), (-12.6, -11.6), brow_plate)
+    # Welded top iron crane lifting lug
+    m.box(head, (-1, 1), (18.56, 21.0), (-2, 2), fabric(RUST_IRON, 'jug_lug', 3),
+          faces=('DOWN', 'WEST', 'NORTH', 'EAST', 'SOUTH'))
+    return m
+
+
+def model_juggernaut_plate_armor() -> Model:
+    """Bunker Juggernaut rail-hung bolted plate armor: layered scavenged plates, orange ratchet straps & ceiling hoist gantry."""
+    m = Model()
+    body = m.group('body_shell')
+
+    def strapped_base(tx: Texel) -> Colour:
+        if tx.face in ('NORTH', 'SOUTH', 'WEST', 'EAST') and tx.j in (5, 12, 18):
+            return AI2_ORANGE[4]
+        return fabric(BOILER_STEEL, 'jug_b', 2)(tx)
+
+    m.box(body, (-9, 9), (-24, 0), (-5, 5), strapped_base)
+    _shoulders(m, body, RUST_IRON, 'jug_s', x_in=4, x_out=9, up_lo=0, up_hi=2.2, padded=True, buckle=AI2_ORANGE[4])
+    main_steel = plate_face(BOILER_STEEL, 'jug_m', 3, trim=RUST_IRON[2])
+    m.box(body, (-8, 8), (-22.5, -1.5), (-7, -5), main_steel, faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
+    m.box(body, (-8, 8), (-22.5, -1.5), (5, 7), main_steel, faces=('DOWN', 'UP', 'WEST', 'EAST', 'SOUTH'))
+
+    def bolted(r: Ramp, seed: str):
+        pf = plate_face(r, seed, 3, trim=RUST_IRON[2])
+
+        def paint(tx: Texel) -> Colour:
+            if tx.face == 'NORTH':
+                if tx.i in (1, tx.w - 2) and tx.j in (1, tx.h - 2):
+                    return BOILER_STEEL[6]
+                if tx.j == tx.h // 2:
+                    return AI2_ORANGE[4]
+            return pf(tx)
+        return paint
+
+    # Overlapping scavenged green & coyote ballistic plates bolted front & sides
+    m.box(body, (-7, 2), (-12.5, -2.5), (-8, -7), bolted(FORTRESS, 'jug_p1'), faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
+    m.box(body, (-2, 7), (-22.0, -13.5), (-8, -7), bolted(COYOTE, 'jug_p2'), faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
+    m.box(body, (9, 11), (-23, -11), (-4, 4), fabric(BOILER_STEEL, 'jug_fl', 3),
+          faces=('DOWN', 'UP', 'NORTH', 'EAST', 'SOUTH'), both=True)
+    _collar(m, body, fabric(RUST_IRON, 'jug_col', 3), back_hi=4.2, side_hi=3.2, front_hi=1.2, wide=True)
+    _groin(m, body, [(7, -28, -23), (5, -32, -28)], fabric(BOILER_STEEL, 'jug_g', 3), z_front=-7, z_back=-5, tilt=-0.18)
+
+    # Welded rear gantry boom + overhead ceiling-rail trolley & steel hook clearing helmet nape
+    rust_beam = fabric(RUST_IRON, 'jug_rm', 3)
+    m.box(body, (4, 6), (-14.0, 2.0), (7.0, 9.0), rust_beam, faces=('DOWN', 'UP', 'WEST', 'EAST', 'SOUTH'), both=True)
+    m.box(body, (-6, 6), (-4.0, -2.0), (9.0, 13.0), rust_beam, faces=('DOWN', 'UP', 'WEST', 'EAST', 'SOUTH'))
+    m.box(body, (3, 5), (-2.0, 17.5), (10.2, 12.2), rust_beam, faces=('DOWN', 'WEST', 'NORTH', 'EAST', 'SOUTH'), both=True)
+    m.box(body, (-3, 3), (15.5, 17.5), (10.2, 12.2), rust_beam, faces=('DOWN', 'UP', 'NORTH', 'SOUTH'))
+
+    def hook_paint(tx: Texel) -> Colour:
+        if tx.face in ('WEST', 'EAST') and tx.j <= 2:
+            return BOILER_STEEL[5]
+        return metal_trim(BOILER_STEEL, 4)(tx)
+
+    m.box(body, (-1, 1), (17.5, 23.0), (10.2, 13.2), hook_paint, faces=('DOWN', 'WEST', 'NORTH', 'EAST', 'SOUTH'))
+
+    # Heavy cylindrical welded iron arm armor
+    la = m.group('left_arm_shell')
+    _box(m, la, (-3, 7), (-11, 5), (-5, 5), strapped_base, grow=0.02)
+    _box(m, la, (6, 8), (-1, 4.8), (-5, 5), fabric(BOILER_STEEL, 'jug_ac', 4), grow=0.06)
+    m.box(la, (7.08, 9.08), (-11.5, -0.5), (-4, 4), bolted(FORTRESS, 'jug_ap'))
+    m.mirrored(la, lambda _: 'right_arm_shell')
+    return m
+
+
+def model_juggernaut_plate_pants() -> Model:
+    """Heavy canvas trousers bolted with steel shin/thigh plates, angle-iron knee guards and orange ratchet straps."""
+    m = _pants(STRAP, 'jgp', RUST_IRON, base=2, buckle_c=BOILER_STEEL[5], pad_r=None, pocket=False)
+    m.root.children = [c for c in m.root.children if c.name != 'right_leg_shell']
+    ll = next(c for c in m.root.children if c.name == 'left_leg_shell')
+
+    def leg_plate(tx: Texel) -> Colour:
+        if tx.face == 'NORTH':
+            if tx.up >= -8.0:
+                return plate_face(FORTRESS, 'jgp_t', 3, trim=RUST_IRON[2])(tx)
+            if -9.2 <= tx.up <= -8.0:
+                return AI2_ORANGE[4]
+        return plate_face(BOILER_STEEL, 'jgp_k', 4, trim=RUST_IRON[2])(tx)
+
+    m.box(ll, (4.62, 5.62), (-11.0, -2.0), (-3.0, 3.0), plate_face(BOILER_STEEL, 'jgp_s', 3, trim=RUST_IRON[2]),
+          faces=('DOWN', 'UP', 'NORTH', 'EAST', 'SOUTH'))
+    m.box(ll, (-2.5, 3.5), (-13.6, -3.0), (-5.62, -4.62), leg_plate,
+          faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
+    m.mirrored(ll, lambda _: 'right_leg_shell')
+    return m
+
+
+def model_highland_sniper_hood() -> Model:
+    """Highland Hunter frost-moss dual-biome ghillie hood fitted with a dark-amber laser rangefinder monocular."""
+    m = _ghillie_hood(HL_MOSS, HL_PEAT, HL_FROST, 'hls')
+    head = next(c for c in m.root.children if c.name == 'head_shell')
+
+    def optic(tx: Texel) -> Colour:
+        if tx.face == 'NORTH' and tx.i == 1 and tx.j == 1:
+            return AI2_ORANGE[5]
+        return metal_trim(BLACK, 2)(tx)
+
+    m.box(head, (-6.5, -3.5), (5.6, 8.2), (-11.4, -9.4), optic)
+    return m
+
+
+def model_highland_sniper_cloak() -> Model:
+    """Highland Hunter chest carrier with red 12g shotgun shells, frosted ghillie back mantle & wolf-fur left shoulder."""
+    m = Model()
+    body = m.group('body_shell')
+    peat = fabric(HL_PEAT, 'hlc_b', 3, molle=True)
+    m.box(body, (-9, 9), (-23, 0), (-5, 5), peat)
+    _shoulders(m, body, P.LEATHER, 'hlc_str', x_in=4, x_out=8, up_lo=0, up_hi=1.5, padded=True)
+
+    def carrier_front(tx: Texel) -> Colour:
+        if tx.face == 'NORTH' and tx.j in (3, 4) and 2 <= tx.i <= tx.w - 3 and tx.i % 3 in (0, 1):
+            return BRASS[5] if tx.j == 3 else KITSUNE_RED[4]
+        return plate_face(HL_MOSS, 'hlc_pf', 3, trim=P.LEATHER[2], molle=True)(tx)
+
+    m.box(body, (-6, 6), (-21.5, -2.5), (-6, -5), carrier_front, faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
+    # Highland frosted moss ghillie cape over shoulders & back
+    solid = ghillie_paint(HL_MOSS, HL_PEAT, HL_FROST, 'hlc_sb')
+    fringe2 = ghillie_paint(HL_MOSS, HL_PEAT, HL_FROST, 'hlc_f2', fringe_bottom=2)
+    fringe3 = ghillie_paint(HL_MOSS, HL_PEAT, HL_FROST, 'hlc_f3', fringe_bottom=3)
+    _box(m, body, (-9, 9), (-4.0, 2.2), (-6, 6), solid, grow=0.14)
+    m.box(body, (-9, 9), (-15.0, 2.0), (6.20, 9.20), fringe2)
+    m.box(body, (-8, 8), (-23.5, -11.5), (5.20, 7.20), fringe3)
+
+    # Asymmetric shoulders: frost-wolf fur pelt on left arm, ragged ghillie brush sleeve on right arm
+    la = m.group('left_arm_shell')
+    wolf = fur_paint(WOLF_FUR, 'hlc_wf', 4)
+
+    def wolf_pad(tx: Texel) -> Colour:
+        if tx.face in ('EAST', 'NORTH', 'SOUTH') and tx.j == tx.h - 2:
+            return P.LEATHER[2]
+        return wolf(tx)
+
+    _box(m, la, (-3, 7), (-7.0, 5.2), (-5, 5), wolf, grow=0.08)
+    m.box(la, (7.12, 9.12), (-6.0, 4.5), (-4, 4), wolf_pad)
+
+    ra = m.group('right_arm_shell')
+    _box(m, ra, (-7, 3), (-15.0, 4.8), (-5, 5), fringe2, grow=0.06)
+    m.box(ra, (-9.12, -7.12), (-11.0, 1.5), (-4, 4), fringe3)
+    return m
+
+
+def model_highland_hunter_pants() -> Model:
+    """Highland hunting trousers with frosted moss camo thigh pockets and thick leather shin gaiters."""
+    return _pants(HL_PEAT, 'hlp', P.LEATHER, buckle_c=BRASS[4], camo=HL_MOSS, pad_r=P.LEATHER, reinf_r=P.LEATHER)
+
+
 MODELS_3D: dict[str, callable] = {
     'bump_helmet': model_bump_helmet,
     'riot_helmet': model_riot_helmet,
@@ -2160,6 +2820,18 @@ MODELS_3D: dict[str, callable] = {
     'jungle_boots': lambda: _footwear(P.OLIVE, 'jnb', -14.6, base=3, toe_r=BLACK, rib_r=BLACK, sole_r=BLACK, lace_c=P.CHARCOAL[3]),
     'work_boots': lambda: _footwear(WORK_TAN, 'wkb', -16.2, base=3, sole_r=P.LEATHER, lace_c=BRASS[5]),
     'tactical_sneakers': lambda: _footwear(BLACK, 'snk', -19.0, base=2, sole_r=BLACK, lace_c=OFFWHITE[5], sneaker=True),
+    'black_fox_helmet': model_black_fox_helmet,
+    'black_fox_armor': model_black_fox_armor,
+    'kirara_helmet': model_kirara_helmet,
+    'kirara_armor': model_kirara_armor,
+    'red_phosphorus_6b23': model_red_phosphorus_6b23,
+    'juggernaut_plate_helmet': model_juggernaut_plate_helmet,
+    'juggernaut_plate_armor': model_juggernaut_plate_armor,
+    'highland_sniper_hood': model_highland_sniper_hood,
+    'highland_sniper_cloak': model_highland_sniper_cloak,
+    'juggernaut_plate_pants': model_juggernaut_plate_pants,
+    'juggernaut_plate_boots': lambda: _footwear(BOILER_STEEL, 'jpb', -14.6, base=3, toe_r=RUST_IRON, rib_r=RUST_IRON, sole_r=BLACK, lace_c=AI2_ORANGE[5]),
+    'highland_hunter_pants': model_highland_hunter_pants,
 }
 
 

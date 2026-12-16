@@ -35,6 +35,42 @@
     },
     "apoc_guns:tactical_sneakers": {
       "celsius": 1
+    },
+    "apoc_guns:black_fox_helmet": {
+      "celsius": 1
+    },
+    "apoc_guns:black_fox_armor": {
+      "celsius": 3
+    },
+    "apoc_guns:kirara_helmet": {
+      "celsius": 2
+    },
+    "apoc_guns:kirara_armor": {
+      "celsius": 3
+    },
+    "apoc_guns:red_phosphorus_6b23": {
+      "celsius": 3
+    },
+    "apoc_guns:juggernaut_plate_helmet": {
+      "celsius": 2
+    },
+    "apoc_guns:juggernaut_plate_armor": {
+      "celsius": 4
+    },
+    "apoc_guns:highland_sniper_hood": {
+      "celsius": 3
+    },
+    "apoc_guns:highland_sniper_cloak": {
+      "celsius": 4
+    },
+    "apoc_guns:juggernaut_plate_pants": {
+      "celsius": 2
+    },
+    "apoc_guns:juggernaut_plate_boots": {
+      "celsius": 2
+    },
+    "apoc_guns:highland_hunter_pants": {
+      "celsius": 3
     }
   }
 }

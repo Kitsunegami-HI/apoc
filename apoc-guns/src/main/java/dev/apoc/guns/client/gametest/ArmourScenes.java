@@ -71,7 +71,7 @@ public final class ArmourScenes {
 
     private enum Stage {
         TITLE, LANGUAGE, LOADING,
-        TIER23_FRONT, TIER45_FRONT, STANDS_CLOSE, STANDS_HEAVY_CLOSE, HEADWEAR_FRONT, HEADWEAR_SIDE, GHILLIE_FRONT, GHILLIE_BACK, PANTS_FRONT, PANTS_CLOSE_LEFT, PANTS_CLOSE_RIGHT, PANTS_BACK, CLOSE_CARRIERS, CLOSE_HEAVY, TIER23_BACK, CLOSE_PLACARDS_BACK, TIER45_BACK, ICONS, PANTS_ICONS,
+        TIER23_FRONT, TIER45_FRONT, STANDS_CLOSE, STANDS_HEAVY_CLOSE, HEADWEAR_FRONT, HEADWEAR_SIDE, GHILLIE_FRONT, GHILLIE_BACK, PANTS_FRONT, PANTS_CLOSE_LEFT, PANTS_CLOSE_RIGHT, PANTS_BACK, BOSS_FRONT, BOSS_CLOSE_LEFT, BOSS_CLOSE_RIGHT, BOSS_BACK, CLOSE_CARRIERS, CLOSE_HEAVY, TIER23_BACK, CLOSE_PLACARDS_BACK, TIER45_BACK, ICONS, PANTS_ICONS, BOSS_ICONS,
         DONE
     }
 
@@ -186,6 +186,30 @@ public final class ArmourScenes {
             case PANTS_BACK -> {
                 if (ticks < 40) return;
                 grab("pants_back");
+                onServer(p -> standAt(p, 0.0, GROUND + 0.5, 22.8, 0, 7));
+                next(Stage.BOSS_FRONT);
+            }
+            case BOSS_FRONT -> {
+                if (ticks < 40) return;
+                grab("boss_front");
+                onServer(p -> standAt(p, -2.0, GROUND + 0.6, 24.4, -22, 8));
+                next(Stage.BOSS_CLOSE_LEFT);
+            }
+            case BOSS_CLOSE_LEFT -> {
+                if (ticks < 40) return;
+                grab("boss_close_left");
+                onServer(p -> standAt(p, 2.0, GROUND + 0.6, 24.4, 22, 8));
+                next(Stage.BOSS_CLOSE_RIGHT);
+            }
+            case BOSS_CLOSE_RIGHT -> {
+                if (ticks < 40) return;
+                grab("boss_close_right");
+                onServer(p -> standAt(p, 0.0, GROUND + 0.6, 32.0, 180, 9));
+                next(Stage.BOSS_BACK);
+            }
+            case BOSS_BACK -> {
+                if (ticks < 40) return;
+                grab("boss_back");
                 onServer(p -> stand(p, -2.1, 6.7, -22, 10));
                 next(Stage.CLOSE_CARRIERS);
             }
@@ -229,6 +253,12 @@ public final class ArmourScenes {
             case PANTS_ICONS -> {
                 if (ticks < 20) return;
                 grab("pants_icons");
+                openBossIcons();
+                next(Stage.BOSS_ICONS);
+            }
+            case BOSS_ICONS -> {
+                if (ticks < 20) return;
+                grab("boss_icons");
                 next(Stage.DONE);
                 onServer(p -> MC.execute(() -> {
                     LOG.info("apoc-guns armour scenes done: pictures in {}", MC.gameDirectory.toPath().resolve("screenshots"));
@@ -330,6 +360,28 @@ public final class ArmourScenes {
             viewer.connection.send(new ClientboundSetEquipmentPacket(mannequin.getId(), eq));
         }
 
+        // Row 5 (z = 27.5): 5 Boss & Elite full-loadout mannequins (indices 54..65).
+        int[][] bossOutfits = {
+                {54, 55, 42, 49},   // Black Fox / Bio-Lab Elite
+                {56, 57, 48, 53},   // Kirara (6B13 M + Kitsune Maska + track pants + sneakers)
+                {-1, 58, 46, 49},   // Red Phosphorus Andrei (bare head + Red Phosphorus 6B23 + Gorka pants)
+                {59, 60, 63, 64},   // Bunker Rail Juggernaut (full bolted plate set)
+                {61, 62, 65, 52},   // Highland Hound Sniper (rangefinder hood + wolf-pelt cloak + gaiter pants + work boots)
+        };
+        for (int i = 0; i < bossOutfits.length; i++) {
+            double x = -3.0 + i * 1.5;
+            ServerPlayer mannequin = spawnMannequin(level, 28 + i, x, 27.5, 180);
+            sb.addPlayerToTeam(mannequin.getScoreboardName(), team);
+            List<Pair<EquipmentSlot, ItemStack>> eq = new java.util.ArrayList<>();
+            for (int s = 0; s < 4; s++) {
+                int idx = bossOutfits[i][s];
+                ItemStack piece = idx >= 0 ? new ItemStack(ApocGuns.ARMOUR.get(idx).get()) : ItemStack.EMPTY;
+                mannequin.setItemSlot(allSlots[s], piece);
+                eq.add(Pair.of(allSlots[s], piece.copy()));
+            }
+            viewer.connection.send(new ClientboundSetEquipmentPacket(mannequin.getId(), eq));
+        }
+
         // Row of 7 armor stands in paired helmets + vests at 3/4 oblique angle to inspect visors, collars, and z-fighting.
         int[][] stands = {{1, 14}, {3, 16}, {4, 17}, {7, 19}, {10, 23}, {11, 24}, {12, 24}};
         for (int i = 0; i < stands.length; i++) {
@@ -386,6 +438,15 @@ public final class ArmourScenes {
         for (int i = 0; i < 5; i++) box.setItem(11 + i, new ItemStack(ApocGuns.ARMOUR.get(49 + i).get()));
         ChestMenu menu = ChestMenu.threeRows(1011, MC.player.getInventory(), box);
         MC.setScreen(new ContainerScreen(menu, MC.player.getInventory(), Component.literal("战术裤与战靴图标")));
+        GLFW.glfwSetCursorPos(MC.getWindow().getWindow(), 4, 4);
+    }
+
+    private static void openBossIcons() {
+        SimpleContainer box = new SimpleContainer(27);
+        for (int i = 0; i < 9; i++) box.setItem(i, new ItemStack(ApocGuns.ARMOUR.get(54 + i).get()));
+        for (int i = 0; i < 3; i++) box.setItem(12 + i, new ItemStack(ApocGuns.ARMOUR.get(63 + i).get()));
+        ChestMenu menu = ChestMenu.threeRows(1012, MC.player.getInventory(), box);
+        MC.setScreen(new ContainerScreen(menu, MC.player.getInventory(), Component.literal("Boss 与精英专属护甲图标")));
         GLFW.glfwSetCursorPos(MC.getWindow().getWindow(), 4, 4);
     }
 
