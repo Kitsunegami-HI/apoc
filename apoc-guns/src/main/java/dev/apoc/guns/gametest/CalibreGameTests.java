@@ -72,23 +72,18 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.InactiveProfiler;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.SlotAccess;
-import net.minecraft.world.entity.animal.allay.Allay;
-import net.minecraft.world.entity.animal.horse.Donkey;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.vehicle.MinecartHopper;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
-import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.CommonHooks;
@@ -439,19 +434,18 @@ public final class CalibreGameTests {
 
     /**
      * Folded ammunition of which there were more than make a stack of the calibre's (50 of a pack's 12 gauge, of which 64
-     * made a stack; 36 of TaCZ's do) stays as many, and makes a stack of as many as TaCZ makes, as all of its ammunition
-     * does: out of a save, saved again, and as a copy, which is the same as it, so a menu that has it does not send it again.
-     * The server's pass over what a player has open leaves it as it is; shift-clicked into an empty chest, all of it goes,
-     * 36 to a slot and the rest to the next.
+     * made a stack; 36 of TaCZ's do) is a stack of the calibre's, and the rest is gone; it stacks with new ones, a copy and
+     * one saved again are the same as it, and the server's pass over what a player has open leaves it as it is. Fewer than
+     * a stack stay as many.
      */
     @GameTest(template = "gametest/empty", batch = "calibres")
-    public static void anOverfullStackKeepsItsRounds(GameTestHelper h) {
+    public static void anOverfullStackIsCutToAStack(GameTestHelper h) {
         int most = TimelessAPI.getCommonAmmoIndex(TACZ_TWELVE).orElseThrow().getStackSize();
         ItemStack read = oversized(h, 50), fresh = AmmoItemBuilder.create().setId(TACZ_TWELVE).build();
-        h.assertTrue(most < 50 && ammo(read).equals(TACZ_TWELVE) && read.getCount() == 50 && read.getMaxStackSize() == most && ItemStack.isSameItemSameComponents(read, fresh),
+        h.assertTrue(most < 50 && ammo(read).equals(TACZ_TWELVE) && read.getCount() == most && read.getMaxStackSize() == most && ItemStack.isSameItemSameComponents(read, fresh),
                 "it is " + read + " of " + read.getMaxStackSize() + ", " + read.getComponentsPatch());
         ItemStack copy = read.copy(), again = saved(h, read);
-        h.assertTrue(ItemStack.matches(read, copy) && ItemStack.matches(read, again), "a copy is " + copy + " of " + copy.getMaxStackSize() + ", and saved again it is " + again + " of " + again.getMaxStackSize());
+        h.assertTrue(ItemStack.matches(read, copy) && ItemStack.matches(read, again), "a copy is " + copy + ", and saved again it is " + again);
         FakePlayer player = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "holder"));
         BlockPos at = new BlockPos(1, 1, 1);
         h.setBlock(at, Blocks.CHEST);
@@ -459,64 +453,39 @@ public final class CalibreGameTests {
         player.getInventory().items.set(9, read);
         player.containerMenu = ChestMenu.threeRows(1, player.getInventory(), chest);
         NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
-        h.assertTrue(player.getInventory().getItem(9) == read && ItemStack.matches(read, copy), "after a tick it is " + read + " of " + read.getMaxStackSize() + ", " + read.getComponentsPatch());
-        player.containerMenu.clicked(27, 0, ClickType.QUICK_MOVE, player);
-        ItemStack first = chest.getItem(0), second = chest.getItem(1);
-        h.assertTrue(player.getInventory().getItem(9).isEmpty() && first.getCount() == most && second.getCount() == 50 - most && chest.getItem(2).isEmpty()
-                && ItemStack.isSameItemSameComponents(first, fresh) && ItemStack.isSameItemSameComponents(second, fresh),
-                "shift-clicked, the chest has " + first + " and " + second + ", and there is left " + player.getInventory().getItem(9));
+        h.assertTrue(player.getInventory().getItem(9) == read && ItemStack.matches(read, copy), "after a tick it is " + read + ", " + read.getComponentsPatch());
+        ItemStack fewer = oversized(h, 30);
+        h.assertTrue(ammo(fewer).equals(TACZ_TWELVE) && fewer.getCount() == 30, "30 of them are " + fewer);
         h.succeed();
     }
 
     /**
-     * Such a stack (50 of a pack's 12 gauge, of which 64 made a stack; 36 of TaCZ's do) is cut to a stack where vanilla puts
-     * it into a container of its own ({@link SimpleContainer}): out of a save, into a player's ender chest, a donkey's chest
-     * and what an allay carries; and off the ground, into a hopper and a hopper minecart. The rest is gone. Out of the same
-     * save, the player's inventory and a chest keep all of it.
+     * An ammo box whose ammunition is no id at all (TaCZ's own reading of it throws) is left as it is when it is read, and so
+     * is the chest it is in, with all else in it; held by a player, the server's pass over what they have open passes it by.
      */
     @GameTest(template = "gametest/empty", batch = "calibres")
-    public static void someContainersKeepAStacksWorth(GameTestHelper h) {
-        int most = TimelessAPI.getCommonAmmoIndex(TACZ_TWELVE).orElseThrow().getStackSize();
+    public static void aBoxOfNoAmmunitionIsLeftAsItIs(GameTestHelper h) {
+        ItemStack bad = new ItemStack(ModItems.AMMO_BOX.get());
+        CustomData.update(DataComponents.CUSTOM_DATA, bad, tag -> tag.putString("AmmoId", "tacz:No Such"));
         HolderLookup.Provider registries = h.getLevel().registryAccess();
         ListTag save = new ListTag();
-        save.add(pack(50).save(registries, new CompoundTag()));
+        save.add(bad.save(registries, new CompoundTag()));
+        save.add(AmmoItemBuilder.create().setId(NINE).setCount(5).build().save(registries, new CompoundTag()));
         save.getCompound(0).putByte("Slot", (byte) 0);
+        save.getCompound(1).putByte("Slot", (byte) 1);
         CompoundTag items = new CompoundTag();
         items.put("Items", save);
-
-        FakePlayer player = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "keeper"));
-        player.getInventory().load(save);
-        player.getEnderChestInventory().fromTag(save, registries);
         BlockPos at = new BlockPos(1, 1, 1);
         h.setBlock(at, Blocks.CHEST);
         ChestBlockEntity chest = h.getBlockEntity(at);
         chest.loadWithComponents(items, registries);
-        Donkey donkey = Objects.requireNonNull(EntityType.DONKEY.create(h.getLevel()));
-        CompoundTag chested = items.copy();
-        chested.putBoolean("ChestedHorse", true);
-        donkey.readAdditionalSaveData(chested);
-        Allay allay = Objects.requireNonNull(EntityType.ALLAY.create(h.getLevel()));
-        CompoundTag carried = new CompoundTag();
-        carried.put("Inventory", save);
-        allay.readAdditionalSaveData(carried);
-        kept(h, "the inventory", player.getInventory().getItem(0), 50);
-        kept(h, "the chest", chest.getItem(0), 50);
-        kept(h, "the ender chest", player.getEnderChestInventory().getItem(0), most);
-        kept(h, "the donkey's chest", donkey.getSlot(500).get(), most);
-        kept(h, "the allay", allay.getInventory().getItem(0), most);
-
-        BlockPos under = new BlockPos(3, 1, 1);
-        h.setBlock(under, Blocks.HOPPER);
-        HopperBlockEntity hopper = h.getBlockEntity(under);
-        Vec3 above = h.absoluteVec(Vec3.atCenterOf(under.above()));
-        ItemEntity dropped = new ItemEntity(h.getLevel(), above.x, above.y, above.z, oversized(h, 50));
-        HopperBlockEntity.addItem(hopper, dropped);
-        MinecartHopper cart = new MinecartHopper(h.getLevel(), above.x, above.y, above.z);
-        ItemEntity alsoDropped = new ItemEntity(h.getLevel(), above.x, above.y, above.z, oversized(h, 50));
-        HopperBlockEntity.addItem(cart, alsoDropped);
-        kept(h, "the hopper", hopper.getItem(0), most);
-        kept(h, "the hopper minecart", cart.getItem(0), most);
-        h.assertTrue(dropped.isRemoved() && alsoDropped.isRemoved(), "on the ground there is left " + dropped.getItem() + " and " + alsoDropped.getItem());
+        ItemStack box = chest.getItem(0), ammunition = chest.getItem(1);
+        h.assertTrue(box.getItem() instanceof AmmoBoxItem && box.get(DataComponents.CUSTOM_DATA).copyTag().getString("AmmoId").equals("tacz:No Such"), "the box is " + box + ", " + box.getComponentsPatch());
+        h.assertTrue(ammo(ammunition).equals(TACZ_NINE) && ammunition.getCount() == 5, "the rest of the chest is " + ammunition);
+        FakePlayer player = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "holder"));
+        player.getInventory().items.set(0, box);
+        NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
+        h.assertTrue(player.getInventory().getItem(0) == box, "after a tick the box is " + player.getInventory().getItem(0));
         h.succeed();
     }
 
@@ -814,11 +783,6 @@ public final class CalibreGameTests {
         ItemStack old = AmmoItemBuilder.create().setId(TWELVE).setCount(count).build();
         old.set(DataComponents.MAX_STACK_SIZE, 64);
         return old;
-    }
-
-    /** {@code stack}, which is in {@code where}, is {@code count} of TaCZ's 12 gauge. */
-    private static void kept(GameTestHelper h, String where, ItemStack stack, int count) {
-        h.assertTrue(stack.getItem() instanceof IAmmo && ammo(stack).equals(TACZ_TWELVE) && stack.getCount() == count, where + " has " + stack + ", " + stack.getComponentsPatch() + ", not " + count);
     }
 
     private static ResourceLocation tacz(String path) {

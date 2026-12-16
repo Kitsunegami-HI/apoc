@@ -11,6 +11,7 @@ import com.mojang.serialization.JsonOps;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.item.IAmmo;
 import com.tacz.guns.api.item.IAmmoBox;
+import com.tacz.guns.resource.index.CommonAmmoIndex;
 import com.tacz.guns.resource.network.DataType;
 import dev.apoc.guns.ApocGuns;
 import dev.apoc.guns.magazine.Capacities;
@@ -30,6 +31,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import net.minecraft.ResourceLocationException;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -203,9 +205,10 @@ public final class Calibres {
 
     /**
      * Ammunition that is folded into a calibre becomes the calibre's. It stays the special round it is, if it is one; else
-     * it becomes the one the calibre says, if that is one of this calibre; else it is ordinary. Who made it and how many there
-     * are stay, though there may be more than make a stack of the calibre's: TaCZ says how many do, as of any of its
-     * ammunition, and nothing here changes that.
+     * it becomes the one the calibre says, if that is one of this calibre; else it is ordinary. Who made it stays, and how
+     * many there are, but for more than make a stack of the calibre's: then there is a stack of it, and the rest is gone.
+     * Some packs' ammunition made bigger stacks than the calibre's (64 of Blue Archive's 12 gauge, of TaCZ's 36), and
+     * Minecraft does not keep a stack of more than make one through all it does with it.
      */
     public static void ammunition(ItemStack stack) {
         Fold fold = stack.getItem() instanceof IAmmo type ? listed(type.getAmmoId(stack)) : null;
@@ -214,12 +217,27 @@ public final class Calibres {
         Optional<ResourceLocation> round = was.special().or(() -> fold.round().filter(id -> RoundTypes.get(id).filter(made -> made.madeIn(fold.ammo())).isPresent()));
         ((IAmmo) stack.getItem()).setAmmoId(stack, fold.ammo());
         Loads.mark(stack, fold.ammo(), new Round(round, was.madeBy()));
+        int most = TimelessAPI.getCommonAmmoIndex(fold.ammo()).map(CommonAmmoIndex::getStackSize).orElse(stack.getCount());
+        if (stack.getCount() > most) stack.setCount(most);
     }
 
     /** An ammo box of folded ammunition is one of the calibre's; what is in it and how big it is stay. What is in one is ordinary. */
     public static void box(ItemStack box) {
-        Fold fold = box.getItem() instanceof IAmmoBox type ? listed(type.getAmmoId(box)) : null;
-        if (fold != null) ((IAmmoBox) box.getItem()).setAmmoId(box, fold.ammo());
+        if (!(box.getItem() instanceof IAmmoBox type) || folding().folds().isEmpty()) return;
+        Fold fold = listed(ammo(type, box));
+        if (fold != null) type.setAmmoId(box, fold.ammo());
+    }
+
+    /**
+     * The ammunition {@code box} is of; null if what it says is no id at all, of which TaCZ's own reading throws. Thrown as
+     * the box is read, it would leave out the whole chest it is in.
+     */
+    private static ResourceLocation ammo(IAmmoBox type, ItemStack box) {
+        try {
+            return type.getAmmoId(box);
+        } catch (ResourceLocationException e) {
+            return null;
+        }
     }
 
     /**
@@ -259,7 +277,7 @@ public final class Calibres {
     /** The ammunition {@code stack} is, or is of, if it is ammunition, an ammo box or a magazine; else null. */
     private static ResourceLocation ammo(ItemStack stack) {
         if (stack.getItem() instanceof IAmmo type) return type.getAmmoId(stack);
-        if (stack.getItem() instanceof IAmmoBox type) return type.getAmmoId(stack);
+        if (stack.getItem() instanceof IAmmoBox type) return ammo(type, stack);
         Magazine which = MagazineItem.which(stack);
         return which == null ? null : which.family().ammo();
     }
