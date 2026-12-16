@@ -16,6 +16,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -62,7 +63,7 @@ public final class Radiation {
     }
 
     /** Whether {@code drug} can only be given to someone lying on a surgery bed, and {@code patient} is not. */
-    public static boolean needsBed(ServerPlayer patient, Drug drug) {
+    public static boolean needsBed(LivingEntity patient, Drug drug) {
         return drug.has(Drug.EffectTypes.DRIP) && !Lying.is(patient);
     }
 

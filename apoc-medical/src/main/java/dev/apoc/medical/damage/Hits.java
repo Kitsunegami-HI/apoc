@@ -7,7 +7,8 @@ import dev.apoc.medical.body.Part;
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
-import net.minecraft.server.level.ServerPlayer;
+import dev.apoc.medical.body.Bodies;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.neoforged.bus.api.EventPriority;
@@ -17,7 +18,7 @@ import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 /**
- * Where each hit on a player lands, decided once as it comes in ({@code LivingIncomingDamageEvent}, design doc, medical,
+ * Where each hit on a player, or a non-player with a body, lands, decided once as it comes in ({@code LivingIncomingDamageEvent}, design doc, medical,
  * principle 2) and kept with the hit's {@link DamageContainer} until the damage pipeline books it. In between, the armour
  * step reduces each share by the armour on its part ({@link PartArmor}) and moves the shares to where the damage that
  * gets through lands.
@@ -50,7 +51,8 @@ public final class Hits {
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     static void incoming(LivingIncomingDamageEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        LivingEntity player = event.getEntity();
+        if (player.level().isClientSide || !Bodies.has(player)) return;
         DamageSource source = event.getSource();
         if (source.is(MedicalTags.PASSTHROUGH)) return;
         DamageContainer container = event.getContainer();
@@ -66,7 +68,7 @@ public final class Hits {
     }
 
     /** Where the hit lands: as decided when it came in, after armour; worked out now if it never came in that way. */
-    public static Hit of(ServerPlayer player, DamageContainer container) {
+    public static Hit of(LivingEntity player, DamageContainer container) {
         Hit hit = HITS.remove(container);
         return hit != null ? hit : new Hit(Gunfire.where(player, container.getSource()), 1);
     }

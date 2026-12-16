@@ -28,6 +28,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -141,7 +142,7 @@ public final class Limbs {
      * Puts the limp, the tremor and the ban on jumping on the player as the body now stands, and works out whether they
      * can stand (sent to clients when it changes). Called with the other debuffs ({@link Conditions#applyDebuffs}).
      */
-    static void apply(ServerPlayer player, Body body) {
+    static void apply(LivingEntity player, Body body) {
         boolean cannotStand = cannotStand(body);
         if (cannotStand != body.cannotStand()) {
             body.setCannotStand(cannotStand);
@@ -156,7 +157,7 @@ public final class Limbs {
         hold(player, Attributes.JUMP_STRENGTH, NO_JUMP, noLegs ? -1 : 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     }
 
-    private static void hold(ServerPlayer player, Holder<Attribute> attribute, ResourceLocation id, double amount, AttributeModifier.Operation op) {
+    private static void hold(LivingEntity player, Holder<Attribute> attribute, ResourceLocation id, double amount, AttributeModifier.Operation op) {
         AttributeInstance instance = player.getAttribute(attribute);
         if (instance == null) return;
         AttributeModifier current = instance.getModifier(id);

@@ -34,6 +34,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -242,7 +244,7 @@ public final class Drugs {
      * {@code user} uses the drug {@code id} on {@code patient}'s {@code part}, as chosen on the medical screen (#135), a
      * plain use, if it can go there now ({@link #chooseOn}, as off a bed); a drug taken off goes back to the user.
      */
-    public static Result administer(ServerPlayer user, ServerPlayer patient, ResourceLocation id, Part part) {
+    public static Result administer(ServerPlayer user, LivingEntity patient, ResourceLocation id, Part part) {
         Drug drug = byId.get(id);
         if (drug == null) return Result.NOTHING;
         Body body = Reconciler.settle(patient);
@@ -254,7 +256,7 @@ public final class Drugs {
      * if the patient still lies on a surgery bed and the part still needs it (someone else may have done it meanwhile).
      * Otherwise nothing is done and nothing spent ({@link Result#NOTHING}).
      */
-    public static Result operate(ServerPlayer user, ServerPlayer patient, ResourceLocation id, Part part) {
+    public static Result operate(ServerPlayer user, LivingEntity patient, ResourceLocation id, Part part) {
         Drug drug = byId.get(id);
         if (drug == null || !Lying.is(patient)) return Result.NOTHING;
         Body body = Reconciler.settle(patient);
@@ -266,7 +268,7 @@ public final class Drugs {
      * aftermath left, if that), the new dose replaces the old one and works afresh, what it does at full strength too. A
      * surgery operates on the part as well ({@link Surgery#operate}).
      */
-    private static Result administer(ServerPlayer user, ServerPlayer patient, Body body, ResourceLocation id, Drug drug, Choice choice) {
+    private static Result administer(ServerPlayer user, LivingEntity patient, Body body, ResourceLocation id, Drug drug, Choice choice) {
         if (!(choice instanceof On on) || Radiation.needsBed(patient, drug)) return Result.NOTHING;
         if (on.takeOff()) {
             body.drugs().removeIf(d -> d.same(id, on.part()));
@@ -293,10 +295,10 @@ public final class Drugs {
         return Result.USED;
     }
 
-    /** Every player, every server tick: doses work and age, the load metabolises, an overdose shows. */
+    /** Every player and non-player with a body, every server tick: doses work and age, the load metabolises, an overdose shows. */
     @SubscribeEvent
     static void tick(ServerTickEvent.Post event) {
-        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+        for (LivingEntity player : Bodies.all(event.getServer())) {
             Body body = Bodies.peek(player);
             if (body == null || player.isDeadOrDying()) continue;
             if (!body.drugs().isEmpty()) {
@@ -315,7 +317,7 @@ public final class Drugs {
      * Each dose at its strength now: wounds treated once it reaches full strength (at once for an instant drug); healing
      * and draining for this tick; doses whose curve has ended taken off.
      */
-    static void work(ServerPlayer player, Body body) {
+    static void work(LivingEntity player, Body body) {
         boolean changed = false;
         java.util.List<Drain> drains = new java.util.ArrayList<>();
         for (Iterator<Dose> it = body.drugs().iterator(); it.hasNext(); ) {
@@ -328,7 +330,7 @@ public final class Drugs {
             if (!dose.treated() && dose.age() >= drug.curve().full()) {
                 dose.setTreated(true);
                 changed |= treat(player, body, drug, dose.part());
-                if (!drug.cures().isEmpty()) Milestones.grant(player, Firsts.SURGERY);
+                if (!drug.cures().isEmpty() && player instanceof ServerPlayer p) Milestones.grant(p, Firsts.SURGERY);
                 boolean infected = body.infected();
                 boolean chest = dose.part() == null || dose.part() == Part.CHEST;
                 if (drug.has(Drug.EffectTypes.STABILIZE) && body.lethal() && chest) body.setStabilized(true);
@@ -342,7 +344,7 @@ public final class Drugs {
                 float faint = drug.level(Drug.EffectTypes.FAINT);
                 if (faint > 0) Downed.faint(player, body, Math.round(faint));
                 drug.illnesses().forEach((illness, stage) -> Illnesses.cure(body, illness, stage));
-                if (infected && !body.infected() && !body.carrier()) Milestones.grant(player, Firsts.CURE);
+                if (infected && !body.infected() && !body.carrier() && player instanceof ServerPlayer p) Milestones.grant(p, Firsts.CURE);
             }
             int curveEnd = drug.curve().length();
             if (!drug.curve().indefinite() && dose.age() >= curveEnd + drug.aftermathTicks()) {
@@ -372,7 +374,7 @@ public final class Drugs {
             float strength = drug.curve().strength(dose.age());
             if (drug.curve().indefinite() && dose.part() != null && !needed(body, drug, dose.part())) {
                 // A drug that stays on until taken off (a tourniquet) comes off once the wound it is there for is
-                // treated, and goes back to the player.
+                // treated, and goes back to the player (a non-player drops it).
                 it.remove();
                 giveBack(player, drug);
                 continue;
@@ -410,14 +412,15 @@ public final class Drugs {
         return false;
     }
 
-    /** Hands a drug that came off back to the player (dropped at their feet if there is no room). */
-    private static void giveBack(ServerPlayer player, Drug drug) {
+    /** Hands a drug that came off back to the player (dropped at their feet if there is no room; a non-player drops it). */
+    private static void giveBack(LivingEntity player, Drug drug) {
         ItemStack back = new ItemStack(drug.item());
-        if (!player.getInventory().add(back)) player.drop(back, false);
+        if (!(player instanceof Player p)) player.spawnAtLocation(back);
+        else if (!p.getInventory().add(back)) p.drop(back, false);
     }
 
     /** Takes off the wounds the drug cures and treats those it treats, on the part (or everywhere, for a body drug); whether any changed. */
-    private static boolean treat(ServerPlayer patient, Body body, Drug drug, @Nullable Part part) {
+    private static boolean treat(LivingEntity patient, Body body, Drug drug, @Nullable Part part) {
         boolean changed = false;
         for (Part p : Part.ALL) {
             if (part != null && p != part) continue;
@@ -513,7 +516,7 @@ public final class Drugs {
         return downed ? Math.round(ticks * (float) (double) MedicalConfig.value(MedicalConfig.DOWNED_USE_FACTOR)) : ticks;
     }
 
-    static DamageSource source(ServerPlayer player, ResourceKey<DamageType> type) {
+    static DamageSource source(LivingEntity player, ResourceKey<DamageType> type) {
         return new DamageSource(player.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(type));
     }
 

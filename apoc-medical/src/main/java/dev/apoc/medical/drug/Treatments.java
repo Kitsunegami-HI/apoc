@@ -4,6 +4,7 @@ import dev.apoc.lib.event.DownedEvent;
 import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.MedicalConfig;
+import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.damage.Reconciler;
@@ -25,6 +26,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -42,7 +44,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * Using a drug from an inventory slot on a part the player picks, on themselves or anyone near (#135; design: medical,
- * M2 plan). The medical screen asks ({@link #request}), and the server checks that the slot holds a drug, that the
+ * M2 plan): another player, or a non-player with a body ({@link Bodies#has}). The medical screen asks ({@link #request}), and the server checks that the slot holds a drug, that the
  * patient is in reach, and that the drug can go on that part ({@link Drugs#chooseOn}). The use then runs on the server's
  * own clock (the drug need not be in hand), for as long as using it in hand would take the user, with the motion's beats;
  * doing anything else, going down or out, parting from the patient or moving the drug stops it. When it is done the part
@@ -74,7 +76,7 @@ public final class Treatments {
         final boolean surgery;
         int done;
 
-        Treatment(ServerPlayer user, ServerPlayer patient, int slot, Item item, ResourceLocation drug, Part part, int length, boolean surgery) {
+        Treatment(ServerPlayer user, LivingEntity patient, int slot, Item item, ResourceLocation drug, Part part, int length, boolean surgery) {
             this.userId = user.getId();
             this.patient = patient.getUUID();
             this.slot = slot;
@@ -86,7 +88,7 @@ public final class Treatments {
         }
 
         /** Whether what it takes is still there: the drug in its slot, and for surgery the patient on a bed. */
-        boolean holds(ServerPlayer user, ServerPlayer patient) {
+        boolean holds(ServerPlayer user, LivingEntity patient) {
             return slot(user, slot).is(item) && (!surgery || Lying.is(patient));
         }
 
@@ -101,8 +103,8 @@ public final class Treatments {
     private Treatments() {}
 
     /**
-     * {@code user} uses the drug in their inventory {@code slot} on {@code part} of the player with entity id
-     * {@code patientId} (their own for themselves). A new use replaces one under way.
+     * {@code user} uses the drug in their inventory {@code slot} on {@code part} of the player (or non-player with a body)
+     * with entity id {@code patientId} (their own for themselves). A new use replaces one under way.
      *
      * @return why it did not start, also shown in the user's action bar; null if it did
      */
@@ -115,7 +117,7 @@ public final class Treatments {
         ResourceLocation id = stack.isEmpty() ? null : Drugs.idOf(stack.getItem());
         Drug drug = id == null ? null : Drugs.get(id);
         if (drug == null) return refuse(user, Component.translatable("apoc_medical.treat.not_a_drug"));
-        ServerPlayer patient = inReach(user, patientId);
+        LivingEntity patient = inReach(user, patientId);
         if (patient == null) return refuse(user, Component.translatable("apoc_medical.treat.out_of_reach"));
         if (part == null) return refuse(user, Component.translatable("apoc_medical.drug.wrong_part"));
         return start(user, patient, slot, stack, id, drug, part);
@@ -133,7 +135,7 @@ public final class Treatments {
         if (action.isCanceled()) {
             return refuse(user, action.reason() != null ? action.reason() : Component.translatable("apoc_medical.treat.refused"));
         }
-        ServerPlayer patient = inReach(user, patientId);
+        LivingEntity patient = inReach(user, patientId);
         if (patient == null) return refuse(user, Component.translatable("apoc_medical.treat.out_of_reach"));
         if (!Lying.is(patient)) return refuse(user, Component.translatable("apoc_medical.surgery.no_bed"));
         if (part == null || !operable(patient, part)) return refuse(user, Component.translatable("apoc_medical.surgery.nothing_here"));
@@ -145,7 +147,7 @@ public final class Treatments {
     }
 
     /** Checks that the drug can go on the part now, and begins its use; why it did not, or null. */
-    private static @Nullable Component start(ServerPlayer user, ServerPlayer patient, int slot, ItemStack stack, ResourceLocation id, Drug drug, Part part) {
+    private static @Nullable Component start(ServerPlayer user, LivingEntity patient, int slot, ItemStack stack, ResourceLocation id, Drug drug, Part part) {
         Drugs.Choice choice = Drugs.chooseOn(Reconciler.settle(patient), id, drug, part, Lying.is(patient));
         if (choice instanceof Drugs.Nothing nothing) return refuse(user, nothing.reason());
         if (Radiation.needsBed(patient, drug)) return refuse(user, Component.translatable("apoc_medical.drug.needs_bed"));
@@ -167,14 +169,23 @@ public final class Treatments {
         return id != null && Drugs.get(id) != null;
     }
 
-    /** The player with entity id {@code patientId} ({@code user} themselves, perhaps), if near and in sight; otherwise null. */
-    private static @Nullable ServerPlayer inReach(ServerPlayer user, int patientId) {
-        ServerPlayer patient = user.getId() == patientId ? user
-                : user.serverLevel().getEntity(patientId) instanceof ServerPlayer p ? p : null;
+    /**
+     * The player or non-player with a body with entity id {@code patientId} ({@code user} themselves, perhaps), if near and
+     * in sight; otherwise null.
+     */
+    private static @Nullable LivingEntity inReach(ServerPlayer user, int patientId) {
+        LivingEntity patient = user.getId() == patientId ? user
+                : user.serverLevel().getEntity(patientId) instanceof LivingEntity p && Bodies.has(p) ? p : null;
         return patient != null && near(user, patient) && (patient == user || user.hasLineOfSight(patient)) ? patient : null;
     }
 
-    private static boolean operable(ServerPlayer patient, Part part) {
+    /** The patient of {@code user}'s use {@code t}, if they are still in the user's level; null if not. */
+    private static @Nullable LivingEntity patient(ServerPlayer user, Treatment t) {
+        if (user.getUUID().equals(t.patient)) return user;
+        return user.serverLevel().getEntity(t.patient) instanceof LivingEntity p ? p : null;
+    }
+
+    private static boolean operable(LivingEntity patient, Part part) {
         Body body = Reconciler.settle(patient);
         return Surgery.needed(part, BodySync.part(body, part), body.lethal());
     }
@@ -203,7 +214,7 @@ public final class Treatments {
     }
 
     /** Whether {@code user} can treat {@code patient} where they are: both alive and no spectators, within {@code treatRange}. */
-    public static boolean near(ServerPlayer user, ServerPlayer patient) {
+    public static boolean near(ServerPlayer user, LivingEntity patient) {
         if (!user.isAlive() || user.isSpectator() || !patient.isAlive() || patient.isSpectator()) return false;
         return patient.level() == user.level() && user.distanceTo(patient) <= MedicalConfig.value(MedicalConfig.TREAT_RANGE);
     }
@@ -213,12 +224,16 @@ public final class Treatments {
         return reason;
     }
 
-    /** Tells the user and the patient, whichever are still here, that a use began ({@code length} ticks) or ended (0). */
+    /**
+     * Tells the user and the patient, whichever are still here, that a use began ({@code length} ticks) or ended (0). A
+     * non-player patient is told nothing, but the user is told who it is.
+     */
     private static void tell(MinecraftServer server, @Nullable ServerPlayer user, Treatment t, int length) {
-        ServerPlayer patient = server.getPlayerList().getPlayer(t.patient);
+        LivingEntity patient = server.getPlayerList().getPlayer(t.patient);
+        if (patient == null && user != null) patient = patient(user, t);
         TreatPackets.Under under = new TreatPackets.Under(t.userId, patient == null ? -1 : patient.getId(), t.item, t.part.id(), length);
         if (user != null) BodySync.sendTo(user, under);
-        if (patient != null && patient != user) BodySync.sendTo(patient, under);
+        if (patient instanceof ServerPlayer player && player != user) BodySync.sendTo(player, under);
     }
 
     /** Every server tick: each use goes on, stops, or is done. */
@@ -230,7 +245,7 @@ public final class Treatments {
             Treatment t = UNDER_WAY.get(id);
             if (t == null) continue;
             ServerPlayer user = server.getPlayerList().getPlayer(id);
-            ServerPlayer patient = server.getPlayerList().getPlayer(t.patient);
+            LivingEntity patient = user == null ? null : patient(user, t);
             boolean goes = user != null && patient != null && near(user, patient) && !user.isSprinting() && t.holds(user, patient);
             if (goes) {
                 t.done++;
@@ -259,7 +274,7 @@ public final class Treatments {
      * operates; if not, nothing is done or spent. A plain use: the part checked once more as off a bed, the drug goes on.
      * Either way the item is spent once used (not a tourniquet taken off).
      */
-    private static void finish(ServerPlayer user, ServerPlayer patient, Treatment t) {
+    private static void finish(ServerPlayer user, LivingEntity patient, Treatment t) {
         Drug drug = t.drug();
         if (drug == null) return;
         Drugs.Result result;

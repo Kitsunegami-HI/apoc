@@ -12,7 +12,9 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
+import dev.apoc.medical.body.Bodies;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -29,7 +31,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * connection) and they are within reach and can see the downed player. Rescuers add up (two get them up twice as fast);
  * while anyone is at it the downed clock stands still; once nobody is, the progress wears off a tick a tick rather than
  * all at once. By default anyone who is up can help; with {@code rescueSquadOnly} only squad mates (the lib's
- * {@link SquadView}: apoc-raid's squads, else scoreboard teams). Fake players (a machine clicking) never can.
+ * {@link SquadView}: apoc-raid's squads, else scoreboard teams). Fake players (a machine clicking) never can. A downed
+ * non-player with a body (a companion) is got up the same way, by anyone: squads are of players.
  *
  * <p>The interaction is the rescue and nothing else: it is cancelled before the held item acts on the downed player.
  */
@@ -40,34 +43,40 @@ public final class Rescue {
     /** How far a rescuer may be from the downed player, in blocks (vanilla's entity reach, plus a little). */
     static final double REACH = 4.5;
 
-    /** Per downed player: who is helping and the server tick of their last interaction, and the ticks done so far. */
+    /** Per downed one: who is helping and the server tick of their last interaction, and the ticks done so far. */
     private static final class Effort {
         final Map<ServerPlayer, Integer> rescuers = new LinkedHashMap<>();
         int progress;
     }
 
-    private static final Map<ServerPlayer, Effort> EFFORTS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<LivingEntity, Effort> EFFORTS = Collections.synchronizedMap(new WeakHashMap<>());
 
     private Rescue() {}
 
-    /** A rescuer's use key on a downed or fainted player. Both sides, so the client does not also act with the held item. */
+    /**
+     * A rescuer's use key on a downed or fainted player, or non-player with a body. Both sides, so the client does not
+     * also act with the held item (nor open a mob's own screen).
+     */
     @SubscribeEvent(priority = EventPriority.HIGH)
     static void interact(PlayerInteractEvent.EntityInteract event) {
-        if (!(event.getTarget() instanceof Player target) || !(Downed.is(target) || Downed.fainted(target))) return;
+        if (!(event.getTarget() instanceof LivingEntity target) || !Bodies.has(target) || !(Downed.is(target) || Downed.fainted(target))) return;
         Player rescuer = event.getEntity();
         if (!canRescue(rescuer, target)) return;
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
-        if (rescuer instanceof ServerPlayer r && target instanceof ServerPlayer d) {
-            EFFORTS.computeIfAbsent(d, p -> new Effort()).rescuers.put(r, r.server.getTickCount());
+        if (rescuer instanceof ServerPlayer r && !target.level().isClientSide) {
+            EFFORTS.computeIfAbsent(target, p -> new Effort()).rescuers.put(r, r.server.getTickCount());
         }
     }
 
-    /** Whether {@code rescuer} may help {@code downed} up: up themselves, not a spectator, a squad mate if that is the rule. */
-    public static boolean canRescue(Player rescuer, Player downed) {
+    /**
+     * Whether {@code rescuer} may help {@code downed} up: up themselves, not a spectator, a squad mate if that is the rule
+     * (for a downed player; anyone may help a non-player up).
+     */
+    public static boolean canRescue(Player rescuer, LivingEntity downed) {
         if (rescuer == downed || rescuer instanceof FakePlayer || rescuer.isSpectator() || !rescuer.isAlive()
                 || Downed.is(rescuer) || Downed.out(rescuer)) return false;
-        return !MedicalConfig.value(MedicalConfig.RESCUE_SQUAD_ONLY) || SquadView.get().sameSquad(rescuer, downed);
+        return !(downed instanceof Player player) || !MedicalConfig.value(MedicalConfig.RESCUE_SQUAD_ONLY) || SquadView.get().sameSquad(rescuer, player);
     }
 
     /**
@@ -75,10 +84,10 @@ public final class Rescue {
      * tick of progress for each who is still at it, and gets the player up once it is done; with nobody at it, a tick of
      * progress wears off. Whether anyone is at it (the clock then stands still).
      */
-    static boolean tick(ServerPlayer downed) {
+    static boolean tick(LivingEntity downed) {
         Effort effort = EFFORTS.get(downed);
         if (effort == null) return false;
-        int now = downed.server.getTickCount();
+        int now = downed.getServer().getTickCount();
         effort.rescuers.entrySet().removeIf(e -> !active(e.getKey(), e.getValue(), downed, now));
         if (effort.rescuers.isEmpty()) {
             if (--effort.progress <= 0) EFFORTS.remove(downed);
@@ -95,10 +104,10 @@ public final class Rescue {
     }
 
     /** Waking a temporarily fainted player takes half as long as a full rescue and grants no lethal wound or milestone. */
-    static boolean tickFainted(ServerPlayer fainted) {
+    static boolean tickFainted(LivingEntity fainted) {
         Effort effort = EFFORTS.get(fainted);
         if (effort == null) return false;
-        int now = fainted.server.getTickCount();
+        int now = fainted.getServer().getTickCount();
         effort.rescuers.entrySet().removeIf(e -> !active(e.getKey(), e.getValue(), fainted, now));
         if (effort.rescuers.isEmpty()) {
             if (--effort.progress <= 0) EFFORTS.remove(fainted);
@@ -116,15 +125,15 @@ public final class Rescue {
     }
 
     /** Whether a rescuer last seen at {@code seen} is still at it. */
-    private static boolean active(ServerPlayer rescuer, int seen, ServerPlayer downed, int now) {
+    private static boolean active(ServerPlayer rescuer, int seen, LivingEntity downed, int now) {
         return now - seen <= GRACE && canRescue(rescuer, downed) && !rescuer.isRemoved() && rescuer.level() == downed.level()
                 && rescuer.distanceTo(downed) <= REACH && rescuer.hasLineOfSight(downed);
     }
 
-    /** A downed player who dies or leaves takes their rescue with them, and a rescuer who leaves lets go. */
+    /** A downed one who dies or leaves takes their rescue with them, and a rescuer who leaves lets go. */
     @SubscribeEvent
     static void died(LivingDeathEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) forgetAll(player);
+        if (!event.getEntity().level().isClientSide && Bodies.has(event.getEntity())) forgetAll(event.getEntity());
     }
 
     @SubscribeEvent
@@ -132,7 +141,7 @@ public final class Rescue {
         if (event.getEntity() instanceof ServerPlayer player) forgetAll(player);
     }
 
-    private static void forgetAll(ServerPlayer player) {
+    private static void forgetAll(LivingEntity player) {
         synchronized (EFFORTS) {
             EFFORTS.remove(player);
             for (Effort e : EFFORTS.values()) e.rescuers.remove(player);
@@ -140,18 +149,18 @@ public final class Rescue {
     }
 
     /** How far along getting {@code downed} up (or waking a fainted player) is, 0–1 (wearing off once nobody is at it). */
-    public static float progress(ServerPlayer downed) {
+    public static float progress(LivingEntity downed) {
         Effort effort = EFFORTS.get(downed);
         int needed = Downed.fainted(downed) ? wakeTicks() : MedicalConfig.rescueTicks();
         return effort == null ? 0 : Math.min(1, effort.progress / (float) needed);
     }
 
-    /** The downed or fainted player {@code rescuer} is helping up right now, if any. */
-    public static @Nullable ServerPlayer helping(ServerPlayer rescuer) {
+    /** The downed or fainted one {@code rescuer} is helping up right now, if any. */
+    public static @Nullable LivingEntity helping(ServerPlayer rescuer) {
         int now = rescuer.server.getTickCount();
         synchronized (EFFORTS) {
-            for (Map.Entry<ServerPlayer, Effort> e : EFFORTS.entrySet()) {
-                ServerPlayer downed = e.getKey();
+            for (Map.Entry<LivingEntity, Effort> e : EFFORTS.entrySet()) {
+                LivingEntity downed = e.getKey();
                 Integer seen = e.getValue().rescuers.get(rescuer);
                 if (seen == null || now - seen > GRACE || downed.isRemoved() || downed.isDeadOrDying()
                         || !(Downed.is(downed) || Downed.fainted(downed))) continue;
@@ -162,7 +171,7 @@ public final class Rescue {
     }
 
     /** Forgets any rescue of {@code player} (they are up). */
-    static void forget(ServerPlayer player) {
+    static void forget(LivingEntity player) {
         EFFORTS.remove(player);
     }
 }

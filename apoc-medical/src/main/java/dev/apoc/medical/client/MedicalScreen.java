@@ -37,10 +37,10 @@ import javax.annotation.Nullable;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -49,7 +49,8 @@ import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * The medical screen (#135): the player's own body or that of another near, part by part, with the wounds one can see; a
+ * The medical screen (#135): the player's own body or that of another near (a player, or a non-player with a body), part
+ * by part, with the wounds one can see; a
  * drug dragged from the inventory onto a part is used there. It asks the server and shows what the server says
  * ({@code Treatments}, {@link BodyWatch}); shutting it stops the use. While the patient lies on a surgery bed a surgery kit
  * operates on the part as well, dragged there or by the surgery button, which uses one from the viewer's inventory
@@ -81,7 +82,7 @@ public final class MedicalScreen extends UiScreen {
     private static final int MONITOR = 21;
 
     private final LocalPlayer player;
-    private final AbstractClientPlayer patient;
+    private final LivingEntity patient;
     private final @Nullable Scan scan;
     /**
      * Whether the patient lies on a surgery bed, so can be operated on; whether the viewer is downed and looking at
@@ -98,7 +99,7 @@ public final class MedicalScreen extends UiScreen {
     private Rect chart, part, list, pack, rest, strip;
 
     /** @param scan what a health scanner found, to show while it is open; null without one */
-    MedicalScreen(LocalPlayer player, AbstractClientPlayer patient, @Nullable Scan scan) {
+    MedicalScreen(LocalPlayer player, LivingEntity patient, @Nullable Scan scan) {
         super(patient == player ? Component.translatable("apoc_medical.screen.title")
                 : Component.translatable("apoc_medical.screen.title.other", patient.getDisplayName()));
         this.player = player;

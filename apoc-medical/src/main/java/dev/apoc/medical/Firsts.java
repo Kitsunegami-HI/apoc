@@ -6,6 +6,7 @@ import dev.apoc.medical.injury.Injuries;
 import dev.apoc.medical.injury.Injury;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
@@ -35,7 +36,8 @@ public final class Firsts {
     }
 
     /** {@code patient}'s {@code injury} was treated, or taken off by treatment. */
-    public static void treated(ServerPlayer patient, ResourceLocation injury) {
+    public static void treated(LivingEntity treated, ResourceLocation injury) {
+        if (!(treated instanceof ServerPlayer patient)) return;
         Injury def = Injuries.get(injury);
         if (def != null && def.effects().bleed() > 0) Milestones.grant(patient, STOP_BLEEDING);
         if (injury.equals(Injuries.FRACTURE)) Milestones.grant(patient, SET_BONE);

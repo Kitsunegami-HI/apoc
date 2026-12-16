@@ -7,7 +7,7 @@ import dev.apoc.medical.body.Body;
 import dev.apoc.medical.damage.DamagePipeline;
 import dev.apoc.medical.damage.Reconciler;
 import dev.apoc.medical.downed.Downed;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 
 /**
  * Too much drug load (design: 医疗 药品与用药, drug load): mild, moderate, severe (sometimes the player goes down) and
@@ -31,7 +31,7 @@ public final class Overdose {
     }
 
     /** One tick of a player carrying a load: what it does besides its symptoms. */
-    static void tick(ServerPlayer player, Body body) {
+    static void tick(LivingEntity player, Body body) {
         int stage = stage(body.drugLoad());
         if (stage == LETHAL && MedicalConfig.value(MedicalConfig.OVERDOSE_KILLS)) {
             DamagePipeline.kill(player, Drugs.source(player, Drugs.OVERDOSE));

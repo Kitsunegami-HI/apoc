@@ -39,7 +39,7 @@ public final class SurgeryBedSeat extends Entity {
     }
 
     /** The one {@code player} lies on, if any. Either side. */
-    public static @Nullable SurgeryBedSeat of(Player player) {
+    public static @Nullable SurgeryBedSeat of(Entity player) {
         return player.getVehicle() instanceof SurgeryBedSeat seat ? seat : null;
     }
 

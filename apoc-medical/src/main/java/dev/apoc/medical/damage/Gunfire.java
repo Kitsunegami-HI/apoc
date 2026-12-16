@@ -19,6 +19,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.Vec3;
@@ -87,7 +88,7 @@ public final class Gunfire {
     }
 
     /** Where a hit from {@code source} lands: where the same shot already has this tick, or else {@link HitLocation#of}. */
-    static float[] where(ServerPlayer player, DamageSource source) {
+    static float[] where(LivingEntity player, DamageSource source) {
         Shot shot = shot(player, source);
         return shot != null ? shot.where : HitLocation.of(player, source);
     }
@@ -96,7 +97,7 @@ public final class Gunfire {
      * What the shot behind {@code source} has already dealt {@code player} this tick, by part, and notes that it deals
      * {@code perPart} now. Nothing for anything but a shot.
      */
-    static float[] already(ServerPlayer player, DamageSource source, float[] perPart) {
+    static float[] already(LivingEntity player, DamageSource source, float[] perPart) {
         Shot shot = shot(player, source);
         if (shot == null) return new float[Part.COUNT];
         float[] before = shot.dealt.clone();
@@ -104,9 +105,9 @@ public final class Gunfire {
         return before;
     }
 
-    private static @Nullable Shot shot(ServerPlayer player, DamageSource source) {
+    private static @Nullable Shot shot(LivingEntity player, DamageSource source) {
         if (!(source.getDirectEntity() instanceof Projectile projectile) || !source.is(MedicalTags.HITS_WHERE_STRUCK)) return null;
-        int tick = player.server.getTickCount();
+        int tick = player.getServer().getTickCount();
         Shot shot = SHOTS.get(projectile);
         if (shot == null || shot.player != player.getId() || shot.tick != tick) {
             shot = new Shot(player.getId(), tick, HitLocation.of(player, source), new float[Part.COUNT]);

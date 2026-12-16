@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.apoc.lib.event.InventoryButtonsEvent;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.MedicalConfig;
+import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.drug.Lying;
 import dev.apoc.medical.drug.MedicalItems;
@@ -18,6 +19,7 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -53,13 +55,16 @@ public final class MedicalKeys {
         lying = lies;
     }
 
-    /** The player in the crosshairs, if near enough to treat; oneself otherwise, and always while downed. */
-    private static AbstractClientPlayer lookedAt(Minecraft mc, LocalPlayer player) {
-        return mc.crosshairPickEntity instanceof AbstractClientPlayer other && !Downed.is(player)
+    /**
+     * The player, or non-player with a body (a companion), in the crosshairs, if near enough to treat; oneself otherwise,
+     * and always while downed.
+     */
+    private static LivingEntity lookedAt(Minecraft mc, LocalPlayer player) {
+        return mc.crosshairPickEntity instanceof LivingEntity other && Bodies.has(other) && !Downed.is(player)
                 && player.distanceTo(other) <= MedicalConfig.value(MedicalConfig.TREAT_RANGE) ? other : player;
     }
 
-    private static void open(Minecraft mc, AbstractClientPlayer patient) {
+    private static void open(Minecraft mc, LivingEntity patient) {
         if (mc.getConnection() != null && mc.getConnection().hasChannel(TreatPackets.UseOnPart.TYPE)) mc.setScreen(new MedicalScreen(mc.player, patient, null));
     }
 

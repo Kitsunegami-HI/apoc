@@ -24,6 +24,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -36,7 +37,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * What a hurt body does to its player, tick by tick, on the server (design doc, medical: parts and injuries, three
- * stages of injury). In order, for each player every server tick:
+ * stages of injury). In order, for each player (and each non-player with a body, without what needs a player: breath
+ * and sprinting, food) every server tick:
  *
  * <ul>
  *   <li>Wounds age; those that last only so long go.</li>
@@ -45,7 +47,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *       the downed clock is the bleeding.</li>
  *   <li><b>Natural recovery</b> (replacing vanilla's for players): on vanilla's clock and food cost, while fed. Lightly
  *       hurt parts fill up; heavily hurt ones recover at {@code heavyRegenRate} and only to half; disabled ones not. Faster
- *       on a surgery bed.</li>
+ *       on a surgery bed. A non-player has no food: it recovers as a player fed to 18 does (a point every four seconds),
+ *       at no cost.</li>
  *   <li><b>Breath</b>: with the chest heavily hurt, sprinting too long leaves the player out of breath for a while.</li>
  *   <li><b>Debuffs</b>: hurt arms slow attacks, hurt legs slow walking; disabled ones also tremble and limp
  *       ({@link Limbs}). Both legs disabled or being out of breath stops sprinting (the client is told, and holds the
@@ -71,17 +74,20 @@ public final class Conditions {
         float saturationBefore;
     }
 
-    private static final Map<ServerPlayer, State> STATES = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<LivingEntity, State> STATES = Collections.synchronizedMap(new WeakHashMap<>());
 
     private Conditions() {}
 
-    /** Every player, once per server tick (from the server tick rather than the player's, which GameTest players lack). */
+    /**
+     * Every player and non-player with a body, once per server tick (from the server tick rather than the player's,
+     * which GameTest players lack).
+     */
     @SubscribeEvent
     static void tick(ServerTickEvent.Post event) {
-        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) tick(player, event.getServer().getTickCount());
+        for (LivingEntity entity : Bodies.all(event.getServer())) tick(entity, event.getServer().getTickCount());
     }
 
-    private static void tick(ServerPlayer player, int now) {
+    private static void tick(LivingEntity player, int now) {
         if (player.isDeadOrDying()) return;
         Body body = Bodies.peek(player);
         if (body == null) return;
@@ -90,22 +96,31 @@ public final class Conditions {
         Injuries.age(body);
         if (now % BLEED_INTERVAL == 0) bleed(player);
         if (player.isDeadOrDying()) return;
-        regen(player, state);
-        breath(player, body, state);
-        Limbs.sprint(player, body);
+        if (player instanceof ServerPlayer p) {
+            regen(p, state);
+            breath(p, body, state);
+            Limbs.sprint(p, body);
+        } else {
+            recover(player, state);
+        }
         if (player.isDeadOrDying()) return;
         applyDebuffs(player);
         if (!body.downed() && !body.fainted() && body.shockCooldown() <= 0 && dev.apoc.medical.Subsystem.DOWNED.on()
-                && !player.getAbilities().invulnerable && pain(body) >= MedicalConfig.value(MedicalConfig.PAIN_SHOCK_THRESHOLD)) {
+                && !invulnerable(player) && pain(body) >= MedicalConfig.value(MedicalConfig.PAIN_SHOCK_THRESHOLD)) {
             Downed.faint(player, body, 20 * MedicalConfig.value(MedicalConfig.PAIN_SHOCK_SECONDS));
         }
-        if (now % BodySync.INTERVAL == 0) BodySync.send(player, false);
+        if (now % BodySync.INTERVAL == 0 && player instanceof ServerPlayer p) BodySync.send(p, false);
+    }
+
+    /** Whether nothing hurts {@code entity}: a player in creative, an entity marked invulnerable. */
+    private static boolean invulnerable(LivingEntity entity) {
+        return entity instanceof Player player ? player.getAbilities().invulnerable : entity.isInvulnerable();
     }
 
     /** Books one interval of bleeding. Public for GameTests, which bleed on their own clock. */
-    public static void bleed(ServerPlayer player) {
+    public static void bleed(LivingEntity player) {
         Body body = Bodies.peek(player);
-        if (body == null || body.downed() || player.getAbilities().invulnerable) return;
+        if (body == null || body.downed() || invulnerable(player)) return;
         float[] shares = new float[Part.COUNT];
         float total = 0;
         for (Part p : Part.ALL) {
@@ -140,6 +155,24 @@ public final class Conditions {
         player.causeFoodExhaustion(exhaustion * Math.min(1, gained / points));
     }
 
+    /**
+     * Natural recovery for a non-player with a body, which has no food: as a player's when fed to 18 (vanilla's slow
+     * clock, a point of health every 80 ticks), at no cost.
+     */
+    private static void recover(LivingEntity entity, State state) {
+        Body body = Bodies.peek(entity);
+        if (!MedicalConfig.naturalRegeneration() || body == null || body.downed() || !body.canRegen()) {
+            state.regenTimer = 0;
+            return;
+        }
+        if (++state.regenTimer < 80) return;
+        state.regenTimer = 0;
+        body = Reconciler.settle(entity);
+        float points = body.totalMax() / body.maxHealth();
+        if (Lying.is(entity)) points *= (float) (double) MedicalConfig.value(MedicalConfig.BED_REGEN);
+        if (body.regen(points, MedicalConfig.heavyRegenRate()) > 0) Bodies.apply(entity, body);
+    }
+
     private static void breath(ServerPlayer player, Body body, State state) {
         if (state.breathless > 0) {
             state.breathless--;
@@ -163,7 +196,7 @@ public final class Conditions {
      * Whether the player may sprint as far as the body goes: not both legs disabled, not out of breath, not badly
      * weakened by an illness. On one disabled leg they may, at a cost ({@link Limbs}).
      */
-    public static boolean canSprint(ServerPlayer player) {
+    public static boolean canSprint(LivingEntity player) {
         Body body = Bodies.peek(player);
         if (body == null) return true;
         if (body.disabled(Part.LEFT_LEG) && body.disabled(Part.RIGHT_LEG) || Illnesses.level(body, Symptom.WEAKNESS) >= Symptom.BAD) return false;
@@ -172,13 +205,13 @@ public final class Conditions {
     }
 
     /** Whether the player is out of breath now. */
-    public static boolean breathless(ServerPlayer player) {
+    public static boolean breathless(LivingEntity player) {
         State state = STATES.get(player);
         return state != null && state.breathless > 0;
     }
 
     /** Puts the arm and leg debuffs on the player as the body now stands, the limp and the tremor too ({@link Limbs}). */
-    public static void applyDebuffs(ServerPlayer player) {
+    public static void applyDebuffs(LivingEntity player) {
         Body body = Bodies.peek(player);
         if (body == null) return;
         float arms = penalty(body, Part.LEFT_ARM, MedicalConfig.ARM_HEAVY) + penalty(body, Part.RIGHT_ARM, MedicalConfig.ARM_HEAVY);
@@ -248,11 +281,11 @@ public final class Conditions {
         if (saturationGained > 0) food.setSaturation(state.saturationBefore + saturationGained * share);
     }
 
-    private static State state(ServerPlayer player) {
+    private static State state(LivingEntity player) {
         return STATES.computeIfAbsent(player, p -> new State());
     }
 
-    static DamageSource source(ServerPlayer player, ResourceKey<DamageType> type) {
+    static DamageSource source(LivingEntity player, ResourceKey<DamageType> type) {
         return new DamageSource(player.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(type));
     }
 }

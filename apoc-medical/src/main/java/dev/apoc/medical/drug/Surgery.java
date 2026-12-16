@@ -12,6 +12,7 @@ import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.net.BodyState;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
@@ -44,11 +45,11 @@ public final class Surgery {
     }
 
     /** The part is an ordinary heavily hurt one again, with at least a tenth back. */
-    static void operate(ServerPlayer patient, Part part) {
+    static void operate(LivingEntity patient, Part part) {
         if (part == Part.CHEST) Downed.operate(patient);
         Body body = Reconciler.settle(patient);
         body.set(part, Math.max(body.hp(part), body.max(part) * Downed.REVIVED_CHEST));
         Bodies.apply(patient, body);
-        Milestones.grant(patient, Firsts.SURGERY);
+        if (patient instanceof ServerPlayer player) Milestones.grant(player, Firsts.SURGERY);
     }
 }

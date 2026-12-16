@@ -23,6 +23,7 @@ import javax.annotation.Nullable;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
@@ -66,15 +67,18 @@ public final class BodySync {
         return state;
     }
 
-    /** The state of {@code player}'s body as their client would see it. Numbers rounded to a hundredth. */
-    public static BodyState state(ServerPlayer player, Body body) {
+    /**
+     * The state of {@code player}'s body as their client would see it (or a viewer's, for anyone else with a body).
+     * Numbers rounded to a hundredth.
+     */
+    public static BodyState state(LivingEntity player, Body body) {
         List<BodyState.PartState> parts = new ArrayList<>(Part.COUNT);
         for (Part p : Part.ALL) parts.add(part(body, p));
         BodyState.DownState down = new BodyState.DownState(body.downed(), body.unconscious(),
                 seconds(body.downed() ? body.downedTicks() : 0), seconds(body.fainted() ? body.faintTicks() : 0),
                 body.lethal(), seconds(body.lethal() && !body.downed() ? body.lethalTicks() : 0),
                 body.stabilized(), round(Rescue.progress(player)));
-        ServerPlayer helping = Rescue.helping(player);
+        LivingEntity helping = player instanceof ServerPlayer rescuer ? Rescue.helping(rescuer) : null;
         BodyState.Feel feel = new BodyState.Feel(round(Conditions.pain(body)), !body.downed() && !body.fainted() && Conditions.canSprint(player),
                 Conditions.breathless(player), helping == null ? 0 : round(Rescue.progress(helping)),
                 new BodyState.Symptoms(felt(body), round(Drugs.level(body, Drug.EffectTypes.DROWSY, null))));

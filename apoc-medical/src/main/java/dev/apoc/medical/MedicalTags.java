@@ -51,6 +51,12 @@ public final class MedicalTags {
     /** What guns fire ({@link dev.apoc.medical.damage.Gunfire}). */
     public static final TagKey<EntityType<?>> GUNFIRE = entities("gunfire");
 
+    /**
+     * Non-players with a body as a player has ({@link dev.apoc.medical.body.Bodies#has}): parts, wounds, drugs, downed
+     * instead of dying, the medical screen. Empty by default; a mod adds its own entity (a companion) by data.
+     */
+    public static final TagKey<EntityType<?>> HAS_BODY = entities("has_body");
+
     /** Food that may give typhoid ({@link dev.apoc.medical.illness.Catching}). */
     public static final TagKey<Item> DIRTY_FOOD = TagKey.create(Registries.ITEM, ApocMedical.id("dirty_food"));
 

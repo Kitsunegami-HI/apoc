@@ -5,6 +5,7 @@ import dev.apoc.medical.downed.Downed;
 import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
@@ -31,7 +32,7 @@ public final class Lying {
     private Lying() {}
 
     /** Whether {@code player} is. Either side. */
-    public static boolean is(Player player) {
+    public static boolean is(Entity player) {
         return SurgeryBedSeat.of(player) != null;
     }
 
