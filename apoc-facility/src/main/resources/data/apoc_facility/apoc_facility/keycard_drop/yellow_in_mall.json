@@ -1,0 +1,9 @@
+{
+  "card": "apoc_facility:hospital_yellow_keycard",
+  "structures": [
+    "apoc_facility:mega_mall",
+    "apoc_facility:mega_mall_desert"
+  ],
+  "behind": [],
+  "chance": 0.003
+}

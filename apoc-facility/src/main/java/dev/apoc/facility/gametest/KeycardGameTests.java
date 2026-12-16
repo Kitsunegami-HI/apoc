@@ -59,8 +59,8 @@ public final class KeycardGameTests {
     private static final String EMPTY = "gametest/empty", BATCH = "keycards";
     private static final String NONE = "no lock", GREEN = "military_common", YELLOW = "military_hospital", BLUE = "modern_base", RED = "bunker_core",
             PURPLE = "magitech_containment", STORAGE = "military_storage", ARMORY = "military_armory";
-    /** Rolls enough for one in fifty to turn up: that it does not is one in 10^17. */
-    private static final int ROLLS = 2000;
+    /** Rolls enough for one in three hundred and thirty-three (the mall's yellow card) to turn up: that it does not is one in 10^26. */
+    private static final int ROLLS = 20000;
 
     private KeycardGameTests() {}
 
@@ -119,6 +119,21 @@ public final class KeycardGameTests {
                 YELLOW, new Room(5, Map.of(FacilityItems.BUNKER_RED_KEYCARD, 0.35)),
                 RED, new Room(5, Map.of(FacilityItems.CONTAINMENT_PURPLE_KEYCARD, 0.35)),
                 PURPLE, room(5)));
+        h.succeed();
+    }
+
+    /**
+     * In the mall: the yellow card about it, seldom in each of its many containers, and in its storeroom; the blue one behind
+     * the yellow door (the pharmacy), the red one behind the blue (the gun shop). Nothing behind the red door or the armoury's.
+     */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void theMallLeadsFromYellowToRed(GameTestHelper h) {
+        check(h, 9, "mega_mall", "mega_mall/woodland/start", "mall_anchor", Map.of(
+                NONE, new Room(304, Map.of(FacilityItems.HOSPITAL_YELLOW_KEYCARD, 0.003)),
+                STORAGE, new Room(3, Map.of(FacilityItems.HOSPITAL_YELLOW_KEYCARD, 0.3)),
+                YELLOW, new Room(4, Map.of(FacilityItems.BASE_BLUE_KEYCARD, 0.25)),
+                BLUE, new Room(4, Map.of(FacilityItems.BUNKER_RED_KEYCARD, 0.5)),
+                RED, room(6), ARMORY, room(3)));
         h.succeed();
     }
 

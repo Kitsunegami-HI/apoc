@@ -1,5 +1,8 @@
 """Generate intact woodland and desert variants of the 160x32x128 20-piece Jigsaw Mega Mall (mega_mall, T4).
 
+Its template pools come intact and ruined (ruined/, a light apoc_facility:ruin with no breaches); the structure's
+pool_aliases pick one or the other for the whole mall.
+
 Layout (X=0..159, Y=-7..24, Z=0..127 -> 5x4 grid of 32x32x32 tiles, root_tile=(2, 0, 2), anchor at (80, 0, 80)):
   - Exterior & South Forecourt (Z=105..127):
       Asphalt parking lot, yellow lane bays, 2 cart corrals, bus shelter, 2 high-mast lamps,
@@ -1243,9 +1246,10 @@ def main() -> None:
             processor_prefix="apoc_facility:mega_mall",
             spawn_markers=SPAWN_MARKERS,
             surgery_beds=SURGERY_BEDS,
+            # A light ruin (lead, 2026-12-17): no holes in the walls, only what the ruin does to the rest.
             ruin_breaches=0,
             write_pools_and_processors=True,
-            include_ruined=False,
+            include_ruined=True,
         )
         print(f"Mega-mall ({variant}): {len(meta)} tiles, containers={counts}")
 

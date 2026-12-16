@@ -2,7 +2,9 @@
   "card": "apoc_facility:bunker_red_keycard",
   "structures": [
     "apoc_facility:military_base",
-    "apoc_facility:military_base_desert"
+    "apoc_facility:military_base_desert",
+    "apoc_facility:mega_mall",
+    "apoc_facility:mega_mall_desert"
   ],
   "behind": [
     "apoc_facility:modern_base"

@@ -1,0 +1,14 @@
+{
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "apoc_facility:mega_mall/desert/tile_2_0_0",
+        "projection": "rigid",
+        "processors": "apoc_facility:mega_mall/tile_2_0_0_ruined"
+      }
+    }
+  ]
+}
