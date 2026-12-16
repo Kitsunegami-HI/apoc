@@ -6,13 +6,17 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * A stand-in for apoc-facility's fixed weapons (none is on this server): weapons where a test puts them, manned by whom
  * it lets, firing a round every {@link Gun#every} ticks while the trigger is held, each round noted where it was aimed.
- * The gunner is not seated: it stays where it stood. {@link #tick} must be called each tick.
+ * The gunner is not seated: it stays where it stood. As on apoc-facility's seats, a gunner that is not a player looks
+ * where it has the weapon pointed, kept to its arc: a bandit sees only what is in front of it, and nothing else turns it
+ * to whom it fires at. {@link #tick} must be called each tick.
  */
 final class StubWeapons implements FixedWeaponQuery {
     static final class Gun {
@@ -90,7 +94,20 @@ final class StubWeapons implements FixedWeaponQuery {
         Gun g = of(gunner);
         if (g == null) return false;
         g.aimedAt = at;
+        turn(gunner, g, at);
         return g.view().covers(at);
+    }
+
+    /** As apoc-facility's {@code GunSeat} and {@code EmplacementSeat} turn a gunner that is not a player. */
+    private static void turn(LivingEntity gunner, Gun g, Vec3 at) {
+        Vec3 to = at.subtract(g.sights);
+        if (gunner instanceof Player || to.horizontalDistanceSqr() < 1.0e-12) return;
+        float facing = (float) (Mth.atan2(-g.facing.x, g.facing.z) * Mth.RAD_TO_DEG);
+        float yaw = facing + Mth.clamp(Mth.wrapDegrees((float) (Mth.atan2(-to.x, to.z) * Mth.RAD_TO_DEG) - facing), -g.arc, g.arc);
+        gunner.setYRot(yaw);
+        gunner.setYHeadRot(yaw);
+        gunner.setYBodyRot(yaw);
+        gunner.setXRot((float) (-Mth.atan2(to.y, to.horizontalDistance()) * Mth.RAD_TO_DEG));
     }
 
     @Override

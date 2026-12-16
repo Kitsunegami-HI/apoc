@@ -524,6 +524,10 @@ public final class RescueGameTests {
         h.assertTrue(execTarget.isDeadOrDying(), "second head hit in coma did not kill");
 
         hurt(revived, arrowAt(revived, 1.6, 0, null), 10);
+        // An arrow that hard to the head bleeds more often than not (by the player's own random). Up again, a bleed drains
+        // the head on the server's 20-tick clock, which can fall between getting up and the check below: what getting up
+        // leaves is what this is about, so the arrow's wounds go.
+        Bodies.of(revived).removeWoundsIf((id, wound) -> true);
         holdUse(h, rescuer, revived);
         h.succeedWhen(() -> {
             Body body = Bodies.of(revived);

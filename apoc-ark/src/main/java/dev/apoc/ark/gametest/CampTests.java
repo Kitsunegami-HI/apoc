@@ -45,7 +45,10 @@ public final class CampTests {
     static final String CAMP = "apoc_ark.camp";
     private static final ResourceLocation TEMPLATE = ApocArk.id("camp/placeholder_camp");
     private static final int GRASS = -61;
-    /** The GameTest server does not wait between ticks, and the ground has to be generated first. */
+    /**
+     * The GameTest server does not wait between ticks, and the ground has to be generated first: the waits for it rest
+     * each tick ({@link Waits#eachTick}), so this is 40 seconds at least (8000 ticks alone ran out once on a busy machine).
+     */
     private static final int TIMEOUT = 8000;
     /** How far the camp reaches from its middle, and the ground that is sloped round it. */
     private static final int HALF = 10, REACH = HALF + 12;
@@ -116,7 +119,7 @@ public final class CampTests {
     private static void place(GameTestHelper h, ResourceLocation template, BlockPos at, Runnable then) {
         h.assertTrue(Camps.place(surface(h), template, at.getX(), at.getZ()), "there is no such camp");
         h.startSequence()
-                .thenWaitUntil(() -> h.assertFalse(Camps.coming(at.getX(), at.getZ()), "it is still on its way"))
+                .thenWaitUntil(Waits.eachTick(() -> h.assertFalse(Camps.coming(at.getX(), at.getZ()), "it is still on its way")))
                 .thenExecute(then)
                 .thenSucceed();
     }
@@ -216,9 +219,9 @@ public final class CampTests {
         chunks.forEach(c -> surface.setChunkForced(c.x, c.z, true));
         h.assertTrue(Camps.place(surface, id, at.getX(), at.getZ()), "there is no such camp");
         h.startSequence()
-                .thenWaitUntil(() -> h.assertFalse(Camps.coming(at.getX(), at.getZ()), "it is still on its way"))
+                .thenWaitUntil(Waits.eachTick(() -> h.assertFalse(Camps.coming(at.getX(), at.getZ()), "it is still on its way")))
                 .thenExecuteAfter(5, () -> Camps.place(surface, id, at.getX(), at.getZ()))
-                .thenWaitUntil(() -> h.assertFalse(Camps.coming(at.getX(), at.getZ()), "it is still on its way again"))
+                .thenWaitUntil(Waits.eachTick(() -> h.assertFalse(Camps.coming(at.getX(), at.getZ()), "it is still on its way again")))
                 .thenExecute(() -> {
                     h.assertTrue(surface.getBlockState(first).is(Blocks.DIAMOND_BLOCK), "a block that is there is not put in");
                     h.assertTrue(surface.getBlockState(first.east()).is(Blocks.GOLD_BLOCK), "a block whose mod is missing is " + surface.getBlockState(first.east()));
