@@ -214,12 +214,16 @@ public final class RoundGameTests {
         s.leave();
     }
 
-    /** One that fires straight out of the inventory fires what is in there. */
+    /**
+     * One that fires straight out of the inventory fires what is in there, each as it is: an ordinary round, taken, is not
+     * the special one that is next in the inventory.
+     */
     @GameTest(template = "gametest/empty", batch = "rounds")
     public static void oneFedOutOfTheInventoryFiresWhatIsThere(GameTestHelper h) {
         Shooter s = new Shooter(h, "minigun", 0, false);
-        s.carry(s.ammo(AP, 1), s.ammo(null, 1));
-        h.assertTrue(s.fire(1).equals(List.of("armor_piercing")) && s.fire(1).equals(List.of("")), "it fired something else");
+        s.carry(s.ammo(AP, 1), s.ammo(null, 1), s.ammo(ApocGuns.id("explosive"), 1));
+        h.assertTrue(s.fire(1).equals(List.of("armor_piercing")) && s.fire(1).equals(List.of("")) && s.fire(1).equals(List.of("explosive")), "it fired something else");
+        h.assertTrue(!(boolean) get(s.bullets.get(1), "explosion") && (boolean) get(s.bullets.get(2), "explosion"), "the ordinary one explodes, or the explosive one does not");
         s.leave();
     }
 
