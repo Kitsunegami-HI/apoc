@@ -103,7 +103,11 @@ public final class SafehouseStructureGameTests {
         h.succeed();
     }
 
-    /** Where bandits come, in the strongpoint and the base: in the open air of the template, saying which and how many; and the building is made with them. */
+    /**
+     * Where bandits come, in the strongpoint and the base: in the open air of the template, saying which and how many; and the
+     * building is made with them. Where the boss squad may come (the lead, 2026-12-17): once in the strongpoint, once in the
+     * base, as likely as it says, from as far as it says.
+     */
     @GameTest(template = "gametest/empty_48", batch = "structures")
     public static void banditsHaveTheirPlaces(GameTestHelper h) {
         var lists = h.getLevel().registryAccess().lookupOrThrow(Registries.PROCESSOR_LIST);
@@ -118,12 +122,18 @@ public final class SafehouseStructureGameTests {
                 h.assertTrue(made.contains("\"" + ApocFacility.id(list) + "\""), in + " is made as " + made);
                 var processors = lists.getOrThrow(ResourceKey.create(Registries.PROCESSOR_LIST, ApocFacility.id(list))).value().list();
                 List<OtherModsProcessor.Swap> markers = processors.stream().filter(OtherModsProcessor.class::isInstance).flatMap(p -> ((OtherModsProcessor) p).swaps().stream()).toList();
-                h.assertTrue(markers.size() == 1 && markers.getFirst().state().getString("Name").equals("apoc_raid:spawn_marker"), list + " has " + markers);
-                CompoundTag nbt = markers.getFirst().nbt().orElseThrow();
-                h.assertTrue(nbt.getString("pool").startsWith("apoc_mobs:bandits/") && nbt.contains("count") && nbt.contains("radius"), list + " says " + nbt);
+                h.assertTrue(markers.stream().allMatch(m -> m.state().getString("Name").equals("apoc_raid:spawn_marker")), list + " has " + markers);
+                List<CompoundTag> bandits = markers.stream().map(m -> m.nbt().orElseThrow()).filter(n -> n.getString("pool").startsWith("apoc_mobs:bandits/")).toList();
+                List<CompoundTag> squads = markers.stream().map(m -> m.nbt().orElseThrow()).filter(n -> n.getString("pool").equals("apoc_mobs:bosses/goons")).toList();
+                h.assertTrue(bandits.size() == 1 && bandits.getFirst().contains("count") && bandits.getFirst().contains("radius"), list + " says " + bandits);
+                boolean squad = list.startsWith("strongpoint") || list.equals("military_base/tile_1_1_0");
+                h.assertTrue(squads.size() == (squad ? 1 : 0) && bandits.size() + squads.size() == markers.size(), list + " has squads " + squads);
+                if (squad) h.assertTrue(squads.getFirst().getFloat("chance") > 0 && squads.getFirst().getFloat("chance") < 1 && squads.getFirst().getInt("reach") > 48, list + " says " + squads);
                 StructureTemplate template = h.getLevel().getStructureManager().get(ApocFacility.id(in)).orElseThrow();
-                BlockPos at = markers.getFirst().at();
-                h.assertTrue(template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.AIR).stream().anyMatch(b -> b.pos().equals(at)), in + " has no air at " + at);
+                for (OtherModsProcessor.Swap marker : markers) {
+                    BlockPos at = marker.at();
+                    h.assertTrue(template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.AIR).stream().anyMatch(b -> b.pos().equals(at)), in + " has no air at " + at);
+                }
             });
         }
         h.succeed();

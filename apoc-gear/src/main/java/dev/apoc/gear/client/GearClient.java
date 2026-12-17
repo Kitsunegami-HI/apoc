@@ -71,11 +71,22 @@ public final class GearClient {
         event.registerAboveAll(ApocGear.id("recon_hud"), ReconClient::renderHud);
     }
 
+    /**
+     * Players wear it; and any mob drawn on a humanoid model may (apoc-mobs' bandits and bosses put rigs and masks on): it
+     * is drawn on those that have anything on.
+     */
     @SubscribeEvent
+    @SuppressWarnings({"unchecked", "rawtypes"})
     static void addLayers(EntityRenderersEvent.AddLayers event) {
         event.getSkins().forEach(skin -> {
             if (event.getSkin(skin) instanceof PlayerRenderer player) player.addLayer(new GearLayer<>(player, event.getEntityModels()));
         });
+        for (net.minecraft.world.entity.EntityType<?> type : event.getEntityTypes()) {
+            if (event.getRenderer(type) instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer living
+                    && living.getModel() instanceof net.minecraft.client.model.HumanoidModel) {
+                living.addLayer(new GearLayer(living, event.getEntityModels()));
+            }
+        }
     }
 
     @SubscribeEvent

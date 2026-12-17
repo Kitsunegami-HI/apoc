@@ -1,0 +1,6 @@
+{
+  "marker_only": true,
+  "entries": [
+    {"entity": "minecraft:skeleton", "role": "boss", "with": [{"entity": "minecraft:zombie"}, {"entity": "minecraft:husk", "nbt": {"LeftHanded": true}}]}
+  ]
+}

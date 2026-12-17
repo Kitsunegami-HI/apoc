@@ -2,6 +2,7 @@ package dev.apoc.mobs.bandit;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.lib.data.CodecJsonLoader;
 import dev.apoc.mobs.ApocMobs;
@@ -45,38 +46,63 @@ import net.neoforged.neoforge.common.conditions.ConditionalOps;
  * @param home         where it keeps to, about where it came; a bandit's {@code 16} blocks each way without it
  * @param skin         its own look, a player's skin; one of the bandits' without it
  * @param name         what it is called, a translation key; its type's name without it
+ * @param crew         the crew it belongs to, if one ({@link Crew}): a boss squad, its own squad and no one else's
+ * @param gear         what it wears in apoc-gear's slots (through lib's {@link dev.apoc.lib.service.GearQuery}): one of
+ *                     each slot's, by weight; it leaves them dead
+ * @param drops        what else it leaves dead: each so many, as likely as it says
  */
 public record BanditTier(float health, ResourceLocation senses, ResourceLocation marksmanship, ResourceLocation tactics,
         Marksmanship.Range magazines, List<Outfit> armor, Share gun, Marksmanship.Range ammoDrop, List<Throwable> throwables,
         Optional<Float> speed, Optional<ResourceLocation> rounds, boolean solo, Optional<Home> home, Optional<ResourceLocation> skin,
-        Optional<String> name) {
+        Optional<String> name, Optional<Crew> crew, List<Worn> gear, List<Throwable> drops) {
     /** The tier of those that are not said to be of another; and the senses and marksmanship of tiers that name none. */
     public static final ResourceLocation THUG = ApocMobs.id("thug");
 
-    public static final Codec<BanditTier> CODEC = RecordCodecBuilder.create(i -> i.group(
-            ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("health", 20F).forGetter(BanditTier::health),
-            ResourceLocation.CODEC.optionalFieldOf("senses", THUG).forGetter(BanditTier::senses),
-            ResourceLocation.CODEC.optionalFieldOf("marksmanship", THUG).forGetter(BanditTier::marksmanship),
-            ResourceLocation.CODEC.optionalFieldOf("tactics", THUG).forGetter(BanditTier::tactics),
-            Marksmanship.Range.CODEC.optionalFieldOf("magazines", new Marksmanship.Range(3, 3)).forGetter(BanditTier::magazines),
+    /** Its fields, read as two groups (one codec takes sixteen at most), out of one object. */
+    private record Plain(float health, ResourceLocation senses, ResourceLocation marksmanship, ResourceLocation tactics,
+            Marksmanship.Range magazines, List<Outfit> armor, Share gun, Marksmanship.Range ammoDrop, List<Throwable> throwables) {
+        static final MapCodec<Plain> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+            ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("health", 20F).forGetter(Plain::health),
+            ResourceLocation.CODEC.optionalFieldOf("senses", THUG).forGetter(Plain::senses),
+            ResourceLocation.CODEC.optionalFieldOf("marksmanship", THUG).forGetter(Plain::marksmanship),
+            ResourceLocation.CODEC.optionalFieldOf("tactics", THUG).forGetter(Plain::tactics),
+            Marksmanship.Range.CODEC.optionalFieldOf("magazines", new Marksmanship.Range(3, 3)).forGetter(Plain::magazines),
             // An outfit may carry neoforge:conditions, so one of another mod's armour is left out without it.
-            ConditionalOps.decodeListWithElementConditions(Outfit.CODEC).optionalFieldOf("armor", List.of()).forGetter(BanditTier::armor),
-            Share.CODEC.optionalFieldOf("gun", Share.ALL).forGetter(BanditTier::gun),
-            Marksmanship.Range.CODEC.optionalFieldOf("ammo_drop", new Marksmanship.Range(0, 0)).forGetter(BanditTier::ammoDrop),
-            ConditionalOps.decodeListWithElementConditions(Throwable.CODEC).optionalFieldOf("throwables", List.of()).forGetter(BanditTier::throwables),
-            Codec.floatRange(0.01F, 1).optionalFieldOf("speed").forGetter(BanditTier::speed),
-            ResourceLocation.CODEC.optionalFieldOf("rounds").forGetter(BanditTier::rounds),
-            Codec.BOOL.optionalFieldOf("solo", false).forGetter(BanditTier::solo),
-            Home.CODEC.optionalFieldOf("home").forGetter(BanditTier::home),
-            ResourceLocation.CODEC.optionalFieldOf("skin").forGetter(BanditTier::skin),
-            Codec.STRING.optionalFieldOf("name").forGetter(BanditTier::name)
-    ).apply(i, BanditTier::new));
+            ConditionalOps.decodeListWithElementConditions(Outfit.CODEC).optionalFieldOf("armor", List.of()).forGetter(Plain::armor),
+            Share.CODEC.optionalFieldOf("gun", Share.ALL).forGetter(Plain::gun),
+            Marksmanship.Range.CODEC.optionalFieldOf("ammo_drop", new Marksmanship.Range(0, 0)).forGetter(Plain::ammoDrop),
+            ConditionalOps.decodeListWithElementConditions(Throwable.CODEC).optionalFieldOf("throwables", List.of()).forGetter(Plain::throwables)
+        ).apply(i, Plain::new));
+    }
+
+    /** The fields a boss has, and a few bandits: as {@link Plain}. */
+    private record Own(Optional<Float> speed, Optional<ResourceLocation> rounds, boolean solo, Optional<Home> home, Optional<ResourceLocation> skin,
+            Optional<String> name, Optional<Crew> crew, List<Worn> gear, List<Throwable> drops) {
+        static final MapCodec<Own> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+            Codec.floatRange(0.01F, 1).optionalFieldOf("speed").forGetter(Own::speed),
+            ResourceLocation.CODEC.optionalFieldOf("rounds").forGetter(Own::rounds),
+            Codec.BOOL.optionalFieldOf("solo", false).forGetter(Own::solo),
+            Home.CODEC.optionalFieldOf("home").forGetter(Own::home),
+            ResourceLocation.CODEC.optionalFieldOf("skin").forGetter(Own::skin),
+            Codec.STRING.optionalFieldOf("name").forGetter(Own::name),
+            Crew.CODEC.optionalFieldOf("crew").forGetter(Own::crew),
+            ConditionalOps.decodeListWithElementConditions(Worn.CODEC).optionalFieldOf("gear", List.of()).forGetter(Own::gear),
+            ConditionalOps.decodeListWithElementConditions(Throwable.CODEC).optionalFieldOf("drops", List.of()).forGetter(Own::drops)
+        ).apply(i, Own::new));
+    }
+
+    public static final Codec<BanditTier> CODEC = RecordCodecBuilder.create(i -> i.group(
+            Plain.CODEC.forGetter(t -> new Plain(t.health, t.senses, t.marksmanship, t.tactics, t.magazines, t.armor, t.gun, t.ammoDrop, t.throwables)),
+            Own.CODEC.forGetter(t -> new Own(t.speed, t.rounds, t.solo, t.home, t.skin, t.name, t.crew, t.gear, t.drops))
+    ).apply(i, (p, o) -> new BanditTier(p.health, p.senses, p.marksmanship, p.tactics, p.magazines, p.armor, p.gun, p.ammoDrop, p.throwables,
+            o.speed, o.rounds, o.solo, o.home, o.skin, o.name, o.crew, o.gear, o.drops)));
 
     public static final CodecJsonLoader<BanditTier> LOADER = new CodecJsonLoader<>("apoc_mobs/bandit_tier", CODEC) {};
 
     /** What one is whose tier is not in the data. */
     private static final BanditTier UNKNOWN = new BanditTier(20, THUG, THUG, THUG, new Marksmanship.Range(3, 3), List.of(), Share.ALL,
-            new Marksmanship.Range(0, 0), List.of(), Optional.empty(), Optional.empty(), false, Optional.empty(), Optional.empty(), Optional.empty());
+            new Marksmanship.Range(0, 0), List.of(), Optional.empty(), Optional.empty(), false, Optional.empty(), Optional.empty(), Optional.empty(),
+            Optional.empty(), List.of(), List.of());
 
     public static BanditTier of(ResourceLocation id) {
         return LOADER.get(id).orElse(UNKNOWN);
@@ -139,6 +165,42 @@ public record BanditTier(float health, ResourceLocation senses, ResourceLocation
         public boolean within(BlockPos centre, Vec3 at) {
             double dx = at.x - (centre.getX() + 0.5), dz = at.z - (centre.getZ() + 0.5), far = (double) reach + chase;
             return dx * dx + dz * dz <= far * far;
+        }
+    }
+
+    /** The name of its crew: "" for none, the plain bandits'. */
+    public String crewName() {
+        return crew.map(Crew::name).orElse("");
+    }
+
+    /**
+     * A boss squad it belongs to: one squad of its own crew alone, all of whom hear each other whatever the distance (a
+     * radio), and no one else. Its {@code lead} goes about where they keep to, a place at a time; the rest follow it, so far
+     * behind ({@code follow}, blocks).
+     */
+    public record Crew(String name, boolean lead, Marksmanship.Range follow) {
+        static final Codec<Crew> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.STRING.fieldOf("name").forGetter(Crew::name),
+                Codec.BOOL.optionalFieldOf("lead", false).forGetter(Crew::lead),
+                Marksmanship.Range.CODEC.optionalFieldOf("follow", new Marksmanship.Range(4, 8)).forGetter(Crew::follow)
+        ).apply(i, Crew::new));
+    }
+
+    /**
+     * What it wears in one of apoc-gear's slots ({@code eyes}, {@code face}, {@code rig}, {@code backpack}): one of
+     * {@code items}, by weight.
+     */
+    public record Worn(int slot, List<BanditArms.Arm> items) {
+        private static final List<String> SLOTS = List.of("eyes", "face", "rig", "backpack"); // GearQuery's order
+        static final Codec<Worn> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.STRING.comapFlatMap(s -> SLOTS.contains(s) ? DataResult.success(SLOTS.indexOf(s)) : DataResult.error(() -> "no gear slot " + s),
+                        n -> SLOTS.get(n)).fieldOf("slot").forGetter(Worn::slot),
+                ConditionalOps.decodeListWithElementConditions(BanditArms.Arm.CODEC).fieldOf("items").forGetter(Worn::items)
+        ).apply(i, Worn::new));
+
+        /** One of them, at random by weight; empty if none. */
+        ItemStack pick(RandomSource random) {
+            return WeightedRandom.getRandomItem(random, items).map(arm -> arm.item().copy()).orElse(ItemStack.EMPTY);
         }
     }
 

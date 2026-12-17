@@ -68,6 +68,8 @@ public final class SpawnMarkers {
     private static final int EVERY = 20;
     /** Places tried for each monster in one look. */
     private static final int ATTEMPTS = 16;
+    /** How far from the first of a squad, each way, those with it come. */
+    private static final int WITH = 4;
 
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ApocRaid.MODID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ApocRaid.MODID);
@@ -195,9 +197,23 @@ public final class SpawnMarkers {
             if (spot == null) break; // no room now
             // A jockey comes as several, and only where so many are wanted.
             int room = Math.min(wanted - came.size(), settings.capServer() - DirectorIndex.total());
-            List<Mob> stack = Director.spawn(level, type, entry.nbt(), spot, random, room, MobSpawnType.NATURAL);
+            List<Mob> stack = new ArrayList<>(Director.spawn(level, type, entry.nbt(), spot, random, room, MobSpawnType.NATURAL));
+            for (Mob mob : stack) DirectorIndex.setRole(mob, mob.getType() == type ? entry.role() : SpawnPool.Role.MAIN);
+            // Those that come with it (a squad), about where it did, of its role; one that finds no room stays away.
+            if (!stack.isEmpty()) {
+                for (SpawnPool.Entry.Member member : entry.with()) {
+                    EntityType<?> kind = member.type().orElse(null);
+                    if (kind == null) continue;
+                    BlockPos beside = spot(level, kind, spot, WITH, random, place -> level.getWorldBorder().isWithinBounds(place)
+                            && hidden(place, kind, everyone, settings, sight));
+                    if (beside == null) continue;
+                    for (Mob mob : Director.spawn(level, kind, member.nbt(), beside, random, 1, MobSpawnType.NATURAL)) {
+                        DirectorIndex.setRole(mob, entry.role());
+                        stack.add(mob);
+                    }
+                }
+            }
             for (Mob mob : stack) {
-                DirectorIndex.setRole(mob, mob.getType() == type ? entry.role() : SpawnPool.Role.MAIN);
                 mob.setData(FROM, at);
                 mob.setPersistenceRequired();
             }
@@ -215,10 +231,14 @@ public final class SpawnMarkers {
         return pool == null ? List.of() : List.of(pool);
     }
 
-    /** Whether {@code entry} is of a role its region has as many of as it may. */
+    /**
+     * Whether {@code entry} is of a role its region has as many of as it may. Not bosses: a marker of one draws its own
+     * chance, and if every boss's marker in a region draws well, all of them are there (lead, 2026-12-17).
+     */
     private static boolean full(ServerLevel level, SpawnPool.Entry entry, BlockPos at, DirectorRoles roles) {
         RegionPos region = RegionPos.of(at);
         for (SpawnPool.Role role : Director.caps(entry)) {
+            if (role == SpawnPool.Role.BOSS) continue;
             long there = DirectorIndex.in(level.dimension()).stream().filter(m -> DirectorIndex.is(m, role) && RegionPos.of(m.blockPosition()).equals(region)).count();
             if (there >= roles.capPerRegion(role)) return true;
         }

@@ -1,0 +1,214 @@
+{
+  "senses": "apoc_mobs:anton",
+  "marksmanship": "apoc_mobs:anton",
+  "tactics": "apoc_mobs:anton",
+  "magazines": [
+    4,
+    5
+  ],
+  "ammo_drop": [
+    30,
+    50
+  ],
+  "health": 45,
+  "gun": [
+    0.75,
+    0.95
+  ],
+  "speed": 0.29,
+  "rounds": "apoc_guns:armor_piercing",
+  "home": {
+    "reach": 160,
+    "chase": 48
+  },
+  "skin": "apoc_mobs:textures/entity/boss/anton.png",
+  "name": "boss.apoc_mobs.anton",
+  "crew": {
+    "name": "goons",
+    "follow": [
+      15,
+      25
+    ]
+  },
+  "armor": [
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "head": "apoc_guns:anton_recon_boonie",
+      "chest": "apoc_guns:anton_recon_carrier",
+      "legs": "apoc_guns:combat_pants_tan",
+      "feet": "apoc_guns:combat_boots_tan"
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:not",
+          "value": {
+            "type": "neoforge:mod_loaded",
+            "modid": "apoc_guns"
+          }
+        }
+      ],
+      "head": "minecraft:iron_helmet",
+      "chest": "minecraft:diamond_chestplate",
+      "legs": "minecraft:iron_leggings",
+      "feet": "minecraft:iron_boots"
+    }
+  ],
+  "gear": [
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "slot": "face",
+      "items": [
+        {
+          "weight": 1,
+          "item": {
+            "id": "apoc_gear:face_cloth",
+            "components": {
+              "apoc_gear:pattern": "skull"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "slot": "eyes",
+      "items": [
+        {
+          "weight": 1,
+          "item": "apoc_gear:shooting_glasses"
+        }
+      ]
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "slot": "rig",
+      "items": [
+        {
+          "weight": 1,
+          "item": "apoc_gear:rrv_rig"
+        }
+      ]
+    }
+  ],
+  "drops": [
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "item": "apoc_gear:rangefinder",
+      "count": [
+        1,
+        1
+      ],
+      "chance": 1
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "item": "apoc_gear:claymore",
+      "count": [
+        1,
+        1
+      ],
+      "chance": 0.5
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "item": "apoc_gear:tripwire_trap",
+      "count": [
+        1,
+        1
+      ],
+      "chance": 0.5
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "item": "apoc_gear:m18_smoke_green",
+      "count": [
+        1,
+        2
+      ],
+      "chance": 1
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "item": "apoc_gear:decoy_grenade",
+      "count": [
+        1,
+        1
+      ],
+      "chance": 1
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_optics"
+        }
+      ],
+      "item": "apoc_optics:white_phosphor",
+      "count": [
+        1,
+        1
+      ],
+      "chance": 0.03
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_optics"
+        }
+      ],
+      "item": "apoc_optics:thermal",
+      "count": [
+        1,
+        1
+      ],
+      "chance": 0.02
+    }
+  ]
+}

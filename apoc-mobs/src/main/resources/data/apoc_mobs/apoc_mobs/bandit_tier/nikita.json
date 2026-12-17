@@ -1,0 +1,178 @@
+{
+  "senses": "apoc_mobs:boss",
+  "marksmanship": "apoc_mobs:boss",
+  "tactics": "apoc_mobs:nikita",
+  "magazines": [
+    5,
+    6
+  ],
+  "ammo_drop": [
+    45,
+    80
+  ],
+  "health": 60,
+  "gun": [
+    0.7,
+    0.95
+  ],
+  "speed": 0.31,
+  "rounds": "apoc_guns:armor_piercing",
+  "home": {
+    "reach": 160,
+    "chase": 48
+  },
+  "skin": "apoc_mobs:textures/entity/boss/nikita.png",
+  "name": "boss.apoc_mobs.nikita",
+  "crew": {
+    "name": "goons",
+    "lead": true
+  },
+  "armor": [
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "head": "apoc_guns:nikita_skull_mask",
+      "chest": "apoc_guns:nikita_assault_carrier",
+      "legs": "apoc_guns:combat_pants_black",
+      "feet": "apoc_guns:combat_boots_black"
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:not",
+          "value": {
+            "type": "neoforge:mod_loaded",
+            "modid": "apoc_guns"
+          }
+        }
+      ],
+      "head": "minecraft:iron_helmet",
+      "chest": "minecraft:diamond_chestplate",
+      "legs": "minecraft:iron_leggings",
+      "feet": "minecraft:iron_boots"
+    }
+  ],
+  "throwables": [
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "item": "apoc_gear:nine_bang",
+      "count": [
+        1,
+        1
+      ],
+      "chance": 0.4
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "item": "apoc_gear:m84_flashbang",
+      "count": [
+        1,
+        2
+      ],
+      "chance": 0.7
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "item": "apoc_gear:m67_grenade",
+      "count": [
+        1,
+        2
+      ],
+      "chance": 1
+    }
+  ],
+  "gear": [
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "slot": "rig",
+      "items": [
+        {
+          "weight": 1,
+          "item": "apoc_gear:lbt1961_rig"
+        }
+      ]
+    }
+  ],
+  "drops": [
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_medical"
+        }
+      ],
+      "item": "apoc_medical:tactical_kit",
+      "count": [
+        1,
+        1
+      ],
+      "chance": 1
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_medical"
+        }
+      ],
+      "item": "apoc_medical:hemostatic_dressing",
+      "count": [
+        1,
+        2
+      ],
+      "chance": 1
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_medical"
+        }
+      ],
+      "item": "apoc_medical:painkiller",
+      "count": [
+        1,
+        1
+      ],
+      "chance": 1
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "item": "apoc_guns:armor_repair_kit",
+      "count": [
+        1,
+        1
+      ],
+      "chance": 0.1
+    }
+  ]
+}

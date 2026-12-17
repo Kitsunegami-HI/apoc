@@ -1,0 +1,5 @@
+{
+  "senses": "apoc_mobs:gametest/blind",
+  "home": {"reach": 32},
+  "crew": {"name": "gametest", "follow": [2, 4]}
+}
