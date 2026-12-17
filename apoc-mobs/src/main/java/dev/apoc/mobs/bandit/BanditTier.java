@@ -49,12 +49,14 @@ import net.neoforged.neoforge.common.conditions.ConditionalOps;
  * @param crew         the crew it belongs to, if one ({@link Crew}): a boss squad, its own squad and no one else's
  * @param gear         what it wears in apoc-gear's slots (through lib's {@link dev.apoc.lib.service.GearQuery}): one of
  *                     each slot's, by weight; it leaves them dead
- * @param drops        what else it leaves dead: each so many, as likely as it says
+ * @param drops        what else it leaves dead: each so many, as likely as it says; one of several ({@link Drop})
+ * @param sidearm      a second weapon it carries, if any ({@link Sidearm}): taken up near whom it fights, or with the first
+ *                     run dry
  */
 public record BanditTier(float health, ResourceLocation senses, ResourceLocation marksmanship, ResourceLocation tactics,
         Marksmanship.Range magazines, List<Outfit> armor, Share gun, Marksmanship.Range ammoDrop, List<Throwable> throwables,
         Optional<Float> speed, Optional<ResourceLocation> rounds, boolean solo, Optional<Home> home, Optional<ResourceLocation> skin,
-        Optional<String> name, Optional<Crew> crew, List<Worn> gear, List<Throwable> drops) {
+        Optional<String> name, Optional<Crew> crew, List<Worn> gear, List<Drop> drops, Optional<Sidearm> sidearm) {
     /** The tier of those that are not said to be of another; and the senses and marksmanship of tiers that name none. */
     public static final ResourceLocation THUG = ApocMobs.id("thug");
 
@@ -77,7 +79,7 @@ public record BanditTier(float health, ResourceLocation senses, ResourceLocation
 
     /** The fields a boss has, and a few bandits: as {@link Plain}. */
     private record Own(Optional<Float> speed, Optional<ResourceLocation> rounds, boolean solo, Optional<Home> home, Optional<ResourceLocation> skin,
-            Optional<String> name, Optional<Crew> crew, List<Worn> gear, List<Throwable> drops) {
+            Optional<String> name, Optional<Crew> crew, List<Worn> gear, List<Drop> drops, Optional<Sidearm> sidearm) {
         static final MapCodec<Own> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Codec.floatRange(0.01F, 1).optionalFieldOf("speed").forGetter(Own::speed),
             ResourceLocation.CODEC.optionalFieldOf("rounds").forGetter(Own::rounds),
@@ -87,22 +89,23 @@ public record BanditTier(float health, ResourceLocation senses, ResourceLocation
             Codec.STRING.optionalFieldOf("name").forGetter(Own::name),
             Crew.CODEC.optionalFieldOf("crew").forGetter(Own::crew),
             ConditionalOps.decodeListWithElementConditions(Worn.CODEC).optionalFieldOf("gear", List.of()).forGetter(Own::gear),
-            ConditionalOps.decodeListWithElementConditions(Throwable.CODEC).optionalFieldOf("drops", List.of()).forGetter(Own::drops)
+            ConditionalOps.decodeListWithElementConditions(Drop.CODEC).optionalFieldOf("drops", List.of()).forGetter(Own::drops),
+            Sidearm.CODEC.optionalFieldOf("sidearm").forGetter(Own::sidearm)
         ).apply(i, Own::new));
     }
 
     public static final Codec<BanditTier> CODEC = RecordCodecBuilder.create(i -> i.group(
             Plain.CODEC.forGetter(t -> new Plain(t.health, t.senses, t.marksmanship, t.tactics, t.magazines, t.armor, t.gun, t.ammoDrop, t.throwables)),
-            Own.CODEC.forGetter(t -> new Own(t.speed, t.rounds, t.solo, t.home, t.skin, t.name, t.crew, t.gear, t.drops))
+            Own.CODEC.forGetter(t -> new Own(t.speed, t.rounds, t.solo, t.home, t.skin, t.name, t.crew, t.gear, t.drops, t.sidearm))
     ).apply(i, (p, o) -> new BanditTier(p.health, p.senses, p.marksmanship, p.tactics, p.magazines, p.armor, p.gun, p.ammoDrop, p.throwables,
-            o.speed, o.rounds, o.solo, o.home, o.skin, o.name, o.crew, o.gear, o.drops)));
+            o.speed, o.rounds, o.solo, o.home, o.skin, o.name, o.crew, o.gear, o.drops, o.sidearm)));
 
     public static final CodecJsonLoader<BanditTier> LOADER = new CodecJsonLoader<>("apoc_mobs/bandit_tier", CODEC) {};
 
     /** What one is whose tier is not in the data. */
     private static final BanditTier UNKNOWN = new BanditTier(20, THUG, THUG, THUG, new Marksmanship.Range(3, 3), List.of(), Share.ALL,
             new Marksmanship.Range(0, 0), List.of(), Optional.empty(), Optional.empty(), false, Optional.empty(), Optional.empty(), Optional.empty(),
-            Optional.empty(), List.of(), List.of());
+            Optional.empty(), List.of(), List.of(), Optional.empty());
 
     public static BanditTier of(ResourceLocation id) {
         return LOADER.get(id).orElse(UNKNOWN);
@@ -204,6 +207,38 @@ public record BanditTier(float health, ResourceLocation senses, ResourceLocation
         }
     }
 
+    /**
+     * A second weapon: one of {@code weapons}, by weight, each loaded with its own special round if it says one. It is
+     * taken up when whom it fights is nearer than {@code within} blocks (0: never so), and put away again a little further
+     * off; and kept up once the first has run dry. {@code magazines}: as many as the tier's, for it.
+     */
+    public record Sidearm(List<Weapon> weapons, float within, Marksmanship.Range magazines) {
+        static final Codec<Sidearm> CODEC = RecordCodecBuilder.create(i -> i.group(
+                ConditionalOps.decodeListWithElementConditions(Weapon.CODEC).fieldOf("weapons").forGetter(Sidearm::weapons),
+                Codec.floatRange(0, 128).optionalFieldOf("within", 0F).forGetter(Sidearm::within),
+                Marksmanship.Range.CODEC.optionalFieldOf("magazines", new Marksmanship.Range(2, 2)).forGetter(Sidearm::magazines)
+        ).apply(i, Sidearm::new));
+
+        /** One of them, at random by weight; empty if none (another mod's, not installed). */
+        Optional<Weapon> pick(RandomSource random) {
+            return WeightedRandom.getRandomItem(random, weapons);
+        }
+
+        /** One it may be: the item, and the special round it is loaded with, if any. */
+        public record Weapon(Weight weight, ItemStack item, Optional<ResourceLocation> rounds) implements WeightedEntry {
+            static final Codec<Weapon> CODEC = RecordCodecBuilder.create(i -> i.group(
+                    Outfit.WEIGHT.optionalFieldOf("weight", Weight.of(1)).forGetter(Weapon::weight),
+                    Outfit.ITEM.fieldOf("item").forGetter(Weapon::item),
+                    ResourceLocation.CODEC.optionalFieldOf("rounds").forGetter(Weapon::rounds)
+            ).apply(i, Weapon::new));
+
+            @Override
+            public Weight getWeight() {
+                return weight;
+            }
+        }
+    }
+
     /** Something to throw it may carry. */
     public record Throwable(ItemStack item, Marksmanship.Range count, float chance) {
         static final Codec<Throwable> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -211,6 +246,25 @@ public record BanditTier(float health, ResourceLocation senses, ResourceLocation
                 Marksmanship.Range.CODEC.optionalFieldOf("count", new Marksmanship.Range(1, 1)).forGetter(Throwable::count),
                 Codec.floatRange(0, 1).optionalFieldOf("chance", 1F).forGetter(Throwable::chance)
         ).apply(i, Throwable::new));
+    }
+
+    /**
+     * Something else it leaves dead: {@code item}, or one of {@code items} by weight (one or the other is given); so many, as
+     * likely as it says.
+     */
+    public record Drop(Optional<ItemStack> item, List<BanditArms.Arm> items, Marksmanship.Range count, float chance) {
+        static final Codec<Drop> CODEC = RecordCodecBuilder.<Drop>create(i -> i.group(
+                Outfit.ITEM.optionalFieldOf("item").forGetter(Drop::item),
+                BanditArms.Arm.CODEC.listOf().optionalFieldOf("items", List.of()).forGetter(Drop::items),
+                Marksmanship.Range.CODEC.optionalFieldOf("count", new Marksmanship.Range(1, 1)).forGetter(Drop::count),
+                Codec.floatRange(0, 1).optionalFieldOf("chance", 1F).forGetter(Drop::chance)
+        ).apply(i, Drop::new)).validate(d -> d.item.isPresent() == d.items.isEmpty() ? DataResult.success(d)
+                : DataResult.error(() -> "a drop needs an item or items, not both"));
+
+        /** The item it is this time. */
+        ItemStack pick(RandomSource random) {
+            return item.orElseGet(() -> WeightedRandom.getRandomItem(random, items).map(BanditArms.Arm::item).orElse(ItemStack.EMPTY));
+        }
     }
 
     /** From one share of something to another: {@code [0.2, 0.5]}. */

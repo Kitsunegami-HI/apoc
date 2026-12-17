@@ -194,6 +194,118 @@ public final class ThrowingGameTests {
                 .thenSucceed();
     }
 
+    private static final net.minecraft.resources.ResourceLocation MARKSMAN = ApocMobs.id("gametest/marksman");
+
+    /** What counts as smoke (a splash potion) and as a decoy (a bottle o' enchanting), in place of the tags. */
+    private static void ownKinds() {
+        Throwing.setOwnKindsForTests(s -> s.is(Items.SPLASH_POTION), s -> s.is(Items.EXPERIENCE_BOTTLE));
+    }
+
+    /**
+     * One it sees nearer than its {@code smoke_within} (10), it throws smoke a little way towards them; further off, not. Its
+     * own: one of its squad throws a grenade just after it, and another throws smoke just after that.
+     */
+    @GameTest(template = MobsGameTests.ARENA, batch = "throw-smoke", timeoutTicks = 200, skyAccess = true)
+    public static void smokeAsOneComesNear(GameTestHelper h) {
+        kinds();
+        ownKinds();
+        ServerPlayer one = TestPlayers.fighter(h, new Vec3(8.5, 0, 2.5));
+        ServerPlayer two = TestPlayers.fighter(h, new Vec3(10.5, 0, 2.5));
+        Bandit first = SquadGameTests.armed(h, new Vec3(8.5, 0, 14.5), MARKSMAN, false);
+        Bandit second = SquadGameTests.armed(h, new Vec3(7.5, 0, 14.5), MARKSMAN, false);
+        Bandit mate = SquadGameTests.drill(h, new Vec3(6.5, 0, 16.5), false);
+        h.assertTrue(first.squad().equals(mate.squad()) && second.squad().equals(mate.squad()), "they are not one squad");
+        for (Bandit b : List.of(first, second, mate)) b.pouch().clear();
+        first.pouch().add(new ItemStack(Items.SPLASH_POTION, 1));
+        second.pouch().add(new ItemStack(Items.SPLASH_POTION, 1));
+        mate.pouch().add(new ItemStack(Items.SNOWBALL, 1));
+        long time = h.getLevel().getDayTime();
+        h.getLevel().setDayTime(NOON);
+        Map<ThrowableItemProjectile, Vec3> last = watch(h);
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    first.awareness().update(SHARP, first::isFoe, 24);
+                    first.setTarget(one);
+                    h.assertTrue(first.awareness().inSight(one), "it does not see them");
+                    first.brain().think();
+                    h.assertTrue(carried(first) == 1, "it threw smoke at one 12 blocks off");
+                    // 7 blocks off them, and further than 6 from where its mate's grenade will come down (at them).
+                    Vec3 near = h.absoluteVec(new Vec3(8.5, 0, 9.5)), nearToo = h.absoluteVec(new Vec3(7.5, 0, 9.5));
+                    first.moveTo(near.x, near.y, near.z, first.getYRot(), first.getXRot());
+                    second.moveTo(nearToo.x, nearToo.y, nearToo.z, second.getYRot(), second.getXRot());
+                    first.awareness().update(SHARP, first::isFoe, 24);
+                    first.brain().think();
+                    h.assertTrue(carried(first) == 0, "it did not throw smoke at one 7 blocks off");
+                    mate.awareness().update(SHARP, mate::isFoe, 24);
+                    mate.setTarget(one);
+                    mate.brain().think();
+                    h.assertTrue(carried(mate) == 0, "its mate did not throw at the two together just after its smoke");
+                    second.awareness().update(SHARP, second::isFoe, 24);
+                    second.setTarget(one);
+                    second.brain().think();
+                    h.assertTrue(carried(second) == 0, "the other did not throw smoke at one 7 blocks off, its mate having just thrown");
+                })
+                .thenWaitUntil(() -> h.assertTrue(last.size() == 3 && last.keySet().stream().allMatch(ThrowableItemProjectile::isRemoved), "not down yet"))
+                .thenExecute(() -> {
+                    Vec3 target = one.position();
+                    for (Map.Entry<ThrowableItemProjectile, Vec3> e : last.entrySet()) {
+                        if (!e.getKey().getItem().is(Items.SPLASH_POTION)) continue;
+                        Vec3 from = e.getKey().getOwner().position();
+                        Vec3 meant = from.add(target.subtract(from).multiply(1, 0, 1).normalize().scale(2.5));
+                        double off = flat(e.getValue(), meant);
+                        h.assertTrue(off < 1 + SEEN, "the smoke came down " + off + " off 2.5 blocks towards them");
+                    }
+                    h.getLevel().setDayTime(time);
+                    TestPlayers.leave(one);
+                    TestPlayers.leave(two);
+                    Throwing.setKindsForTests(null, null);
+                    Throwing.setOwnKindsForTests(null, null);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Whom it was after hidden from it three seconds, it throws a decoy a dozen blocks off to the side of the way between
+     * them, half way to them (either side; the other, if one is blocked); not before.
+     */
+    @GameTest(template = MobsGameTests.ARENA, batch = "throw-decoy", timeoutTicks = 200, skyAccess = true)
+    public static void aDecoyOffToItsSide(GameTestHelper h) {
+        ownKinds();
+        // Near its west side, so that the east, in the arena, is open to throw to whatever is about it.
+        ServerPlayer p = TestPlayers.fighter(h, new Vec3(2.5, 0, 4.5));
+        Bandit b = SquadGameTests.armed(h, new Vec3(2.5, 0, 14.5), MARKSMAN, false);
+        b.pouch().clear();
+        b.pouch().add(new ItemStack(Items.EXPERIENCE_BOTTLE, 1));
+        b.setTarget(p);
+        b.brain().think();
+        h.assertTrue(carried(b) == 1, "it threw a decoy at once");
+        AABB box = h.getBounds().inflate(24, 24, 24);
+        h.startSequence()
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    b.brain().think();
+                    h.assertTrue(carried(b) == 1, "it threw a decoy with them hidden two seconds");
+                })
+                .thenIdle(25)
+                .thenExecute(() -> {
+                    b.brain().think();
+                    h.assertTrue(carried(b) == 0, "it threw no decoy with them hidden three seconds");
+                    List<ThrowableItemProjectile> thrown = h.getLevel().getEntitiesOfClass(ThrowableItemProjectile.class, box, t -> t.getItem().is(Items.EXPERIENCE_BOTTLE));
+                    h.assertTrue(thrown.size() == 1, "thrown: " + thrown);
+                    ThrowableItemProjectile decoy = thrown.getFirst();
+                    Vec3 v = decoy.getDeltaMovement().multiply(1, 0, 1).normalize();
+                    // Them 10 blocks to its north: 12 to the east or west, 5 on north.
+                    boolean aside = false;
+                    for (int side : new int[] {-1, 1}) aside |= v.dot(new Vec3(12 * side, 0, -5).normalize()) > Math.cos(Math.toRadians(8));
+                    h.assertTrue(aside, "the decoy went " + v);
+                    decoy.discard();
+                    TestPlayers.leave(p);
+                    Throwing.setOwnKindsForTests(null, null);
+                })
+                .thenSucceed();
+    }
+
     /** Two standing together in its sight it throws a grenade at; one alone, not. */
     @GameTest(template = MobsGameTests.ARENA, batch = "throw-together", timeoutTicks = 100, skyAccess = true)
     public static void aGrenadeAtThoseTogether(GameTestHelper h) {

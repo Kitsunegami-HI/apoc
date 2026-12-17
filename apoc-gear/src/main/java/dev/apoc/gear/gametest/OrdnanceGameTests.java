@@ -1114,6 +1114,15 @@ public final class OrdnanceGameTests {
                                 && new ItemStack(Ordnance.M84_FLASHBANG.get()).is(mobFlashbangs)
                                 && new ItemStack(Ordnance.NINE_BANG.get()).is(mobFlashbangs),
                         "apoc-gear ordnance should belong to #apoc_mobs:grenades and #apoc_mobs:flashbangs");
+                TagKey<net.minecraft.world.item.Item> mobSmokes = TagKey.create(
+                        Registries.ITEM, ResourceLocation.fromNamespaceAndPath("apoc_mobs", "smokes"));
+                TagKey<net.minecraft.world.item.Item> mobDecoys = TagKey.create(
+                        Registries.ITEM, ResourceLocation.fromNamespaceAndPath("apoc_mobs", "decoys"));
+                h.assertTrue(new ItemStack(Ordnance.M18_SMOKE_GREEN.get()).is(mobSmokes)
+                                && new ItemStack(Ordnance.RDG2B_SMOKE.get()).is(mobSmokes)
+                                && new ItemStack(Ordnance.DECOY_GRENADE.get()).is(mobDecoys)
+                                && !new ItemStack(Ordnance.DECOY_GRENADE.get()).is(mobSmokes),
+                        "apoc-gear smokes and its decoy should belong to #apoc_mobs:smokes and #apoc_mobs:decoys");
                 Projectile p = ((ProjectileItem) Ordnance.M84_FLASHBANG.get()).asProjectile(
                         h.getLevel(), h.absoluteVec(new Vec3(4.5, 2.0, 4.5)),
                         new ItemStack(Ordnance.M84_FLASHBANG.get()), Direction.NORTH);

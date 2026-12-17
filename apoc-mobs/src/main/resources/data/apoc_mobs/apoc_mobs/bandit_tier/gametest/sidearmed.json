@@ -1,0 +1,16 @@
+{
+  "senses": "apoc_mobs:gametest/told",
+  "marksmanship": "apoc_mobs:gametest/drill",
+  "tactics": "apoc_mobs:gametest/drill",
+  "magazines": [1, 1],
+  "ammo_drop": [3, 3],
+  "solo": true,
+  "rounds": "apoc_mobs:gametest/heavy",
+  "sidearm": {
+    "weapons": [
+      {"item": {"id": "minecraft:structure_void", "components": {"minecraft:custom_data": {"name": "short"}}}, "rounds": "apoc_mobs:gametest/light"}
+    ],
+    "within": 10,
+    "magazines": [2, 2]
+  }
+}

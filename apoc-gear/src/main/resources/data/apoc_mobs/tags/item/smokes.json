@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "apoc_gear:m18_smoke",
+    "apoc_gear:m18_smoke_green",
+    "apoc_gear:m18_smoke_red",
+    "apoc_gear:rdg2b_smoke"
+  ]
+}

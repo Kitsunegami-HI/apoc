@@ -36,10 +36,26 @@ import net.minecraft.world.phys.shapes.CollisionContext;
  * closing in, going round or going to look), after which they rush them a while. Never with a bandit within six blocks of
  * where it would land, nor with the way there blocked; one every eight seconds, its squad one every four. It lands within
  * its tactics' {@code throw_scatter} of where it is aimed, at random.
+ *
+ * <p>Two more, if its tactics say so: smoke ({@code #apoc_mobs:smokes}) a few blocks towards one it sees come nearer than
+ * its {@code smoke_within}, to fall back behind; and a decoy ({@code #apoc_mobs:decoys}) a dozen blocks off to the side of
+ * the way between them, half way to them (sixteen blocks at most, so they hear it), once the one it was after has been hidden
+ * from it three seconds, no more than 48 blocks off, to draw them that way.
+ * These are its own: they land where it means them to within a block, its squad's last throw does not hold them back, and
+ * they do not hold back the squad's.
  */
 public final class Throwing {
     public static final TagKey<Item> GRENADES = TagKey.create(Registries.ITEM, ApocMobs.id("grenades"));
     public static final TagKey<Item> FLASHBANGS = TagKey.create(Registries.ITEM, ApocMobs.id("flashbangs"));
+    /** Smoke to fall back behind, and a decoy to draw them off ({@code #apoc_mobs:smokes}, {@code #apoc_mobs:decoys}; apoc-gear's). */
+    public static final TagKey<Item> SMOKES = TagKey.create(Registries.ITEM, ApocMobs.id("smokes"));
+    public static final TagKey<Item> DECOYS = TagKey.create(Registries.ITEM, ApocMobs.id("decoys"));
+    /**
+     * How far towards them smoke lands (blocks). A decoy: how far to the side, and towards them (half the way, no more than
+     * {@code DECOY_ON}), so that they hear it; how far off they may be at most; after how long hidden (ticks).
+     */
+    static final double SMOKE_OFF = 2.5, DECOY_SIDE = 12, DECOY_ON = 16, DECOY_FAR = 48;
+    static final int DECOY_AFTER = 60;
 
     /** Blocks off: a grenade, a flashbang; within this of each other, two stand together. */
     static final double GRENADE_NEAR = 8, GRENADE_FAR = 25, FLASH_NEAR = 8, FLASH_FAR = 15, TOGETHER = 4;
@@ -58,9 +74,15 @@ public final class Throwing {
     private static final double THERE = 1.5;
 
     /** What counts as a grenade and a flashbang; tests put their own in place. */
-    private static Predicate<ItemStack> grenade = s -> s.is(GRENADES), flashbang = s -> s.is(FLASHBANGS);
+    private static Predicate<ItemStack> grenade = s -> s.is(GRENADES), flashbang = s -> s.is(FLASHBANGS), smoke = s -> s.is(SMOKES), decoy = s -> s.is(DECOYS);
 
     private Throwing() {}
+
+    /** For tests: what counts as smoke and as a decoy, in place of the tags; null puts the tags back. */
+    public static void setOwnKindsForTests(@Nullable Predicate<ItemStack> smokes, @Nullable Predicate<ItemStack> decoys) {
+        smoke = smokes != null ? smokes : s -> s.is(SMOKES);
+        decoy = decoys != null ? decoys : s -> s.is(DECOYS);
+    }
 
     /** For tests: what counts as a grenade and as a flashbang, in place of the tags; null puts the tags back. */
     public static void setKindsForTests(@Nullable Predicate<ItemStack> grenades, @Nullable Predicate<ItemStack> flashbangs) {
@@ -72,25 +94,52 @@ public final class Throwing {
     static boolean consider(Bandit bandit, List<Bandit> squad) {
         long now = bandit.level().getGameTime();
         Squad together = Squad.of(bandit);
-        if (bandit.pouch().isEmpty() || now - bandit.lastThrow() < OWN_EVERY || together != null && now - together.threw < SQUAD_EVERY) return false;
+        if (bandit.pouch().isEmpty() || now - bandit.lastThrow() < OWN_EVERY) return false;
+        boolean squadReady = together == null || now - together.threw >= SQUAD_EVERY; // for what goes at them
         LivingEntity target = bandit.getTarget();
         Awareness.Sighting seen = target == null ? null : bandit.awareness().of(target);
         if (seen == null) return false;
         double distance = bandit.position().distanceTo(seen.at());
         boolean hiding = !seen.inSight() && bandit.brain().lostFor() >= HIDING;
         ItemStack item = null;
-        if (distance >= GRENADE_NEAR && distance <= GRENADE_FAR && (hiding || together(bandit, seen.at()))) item = find(bandit, grenade);
-        if (item == null && distance >= FLASH_NEAR && distance <= FLASH_FAR && squad.stream().anyMatch(Throwing::pushing)) item = find(bandit, flashbang);
-        if (item == null) return false;
+        if (squadReady && distance >= GRENADE_NEAR && distance <= GRENADE_FAR && (hiding || together(bandit, seen.at()))) item = find(bandit, grenade);
+        if (item == null && squadReady && distance >= FLASH_NEAR && distance <= FLASH_FAR && squad.stream().anyMatch(Throwing::pushing)) item = find(bandit, flashbang);
         Tactics tactics = bandit.tier().fighting();
-        Vec3 aim = seen.at();
-        Vec3 lands = landing(aim, tactics.throwScatter().near() + tactics.throwScatter().perBlock() * distance, bandit.getRandom());
-        if (!bandit.level().getEntitiesOfClass(Bandit.class, new AABB(lands, lands).inflate(CLEAR), b -> b.position().distanceTo(lands) < CLEAR).isEmpty()) {
-            return false;
+        // Smoke between them as one comes too near, to fall back behind; a decoy off to its side once they hide from it
+        // (either side: the one it can throw to, if only one).
+        List<Vec3> own = List.of();
+        Vec3 toward = seen.at().subtract(bandit.position()).multiply(1, 0, 1);
+        toward = toward.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : toward.normalize();
+        if (item == null && tactics.smokeWithin() > 0 && seen.inSight() && distance < tactics.smokeWithin() && (item = find(bandit, smoke)) != null) {
+            own = List.of(bandit.position().add(toward.scale(SMOKE_OFF)));
+        }
+        if (item == null && tactics.decoy() && !seen.inSight() && bandit.brain().lostFor() >= DECOY_AFTER && distance <= DECOY_FAR
+                && (item = find(bandit, decoy)) != null) {
+            Vec3 side = new Vec3(-toward.z, 0, toward.x).scale(bandit.getRandom().nextBoolean() ? DECOY_SIDE : -DECOY_SIDE);
+            Vec3 on = bandit.position().add(toward.scale(Math.min(distance / 2, DECOY_ON)));
+            own = List.of(on.add(side), on.subtract(side));
+        }
+        if (item == null) return false;
+        List<Vec3> lands;
+        if (!own.isEmpty()) {
+            lands = own.stream().map(at -> landing(at, 1, bandit.getRandom())).toList(); // harmless: no need to keep it off its own
+        } else {
+            Vec3 at = landing(seen.at(), tactics.throwScatter().near() + tactics.throwScatter().perBlock() * distance, bandit.getRandom());
+            if (!bandit.level().getEntitiesOfClass(Bandit.class, new AABB(at, at).inflate(CLEAR), b -> b.position().distanceTo(at) < CLEAR).isEmpty()) {
+                return false;
+            }
+            lands = List.of(at);
         }
         boolean flash = flashbang.test(item);
         Projectile thrown = ((ProjectileItem) item.getItem()).asProjectile(bandit.level(), bandit.getEyePosition(), item.copyWithCount(1), Direction.UP);
-        Vec3 eye = bandit.getEyePosition(), velocity = solve(bandit.level(), bandit, eye, lands, thrown.getGravity());
+        Vec3 eye = bandit.getEyePosition(), velocity = null, to = null;
+        for (Vec3 at : lands) {
+            velocity = solve(bandit.level(), bandit, eye, at, thrown.getGravity());
+            if (velocity != null) {
+                to = at;
+                break;
+            }
+        }
         thrown.setOwner(bandit);
         thrown.setPos(eye);
         if (velocity != null) thrown.setDeltaMovement(velocity);
@@ -101,12 +150,12 @@ public final class Throwing {
         item.shrink(1);
         bandit.pouch().removeIf(ItemStack::isEmpty);
         bandit.threw(now);
-        if (together != null) together.threw = now;
+        if (together != null && own.isEmpty()) together.threw = now;
         bandit.swing(InteractionHand.OFF_HAND);
         bandit.playSound(MobsSounds.BANDIT_THROW.get(), 2, 0.95F + bandit.getRandom().nextFloat() * 0.1F);
         if (flash) {
             // Once it has come down and gone off, their eyes full of it, the squad goes at them.
-            Flight flight = fly(null, null, eye, velocity, lands.y, thrown.getGravity());
+            Flight flight = fly(null, null, eye, velocity, to.y, thrown.getGravity());
             long down = flight == null ? 0 : (long) Math.ceil(flight.ticks());
             for (Bandit b : squad) b.brain().rush(now + down + RUSH_FOR);
         }

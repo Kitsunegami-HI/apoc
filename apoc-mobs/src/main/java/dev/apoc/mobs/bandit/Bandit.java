@@ -18,6 +18,7 @@ import dev.apoc.mobs.bandit.ai.SearchGoal;
 import dev.apoc.mobs.bandit.gun.Firearm;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.npc.Awareness;
+import dev.apoc.mobs.npc.Marksmanship;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -98,6 +99,16 @@ public class Bandit extends Monster {
     private PatrolGoal patrol;
     /** Reloads it has left (magazines, or a crossbow's bolts); -1 until it has been given its tier's. */
     private int loads = -1;
+    /**
+     * Its other weapon, put away (its second; or its first, while the second is in hand), and the reloads left for it; empty
+     * for none. Whether the second is the one in hand; whether the first has run dry; the second's special round, if any.
+     */
+    private ItemStack stowed = ItemStack.EMPTY;
+    private int stowedLoads = -1;
+    private boolean sideOut, firstDry, sideDry;
+    private Optional<ResourceLocation> sideRounds = Optional.empty();
+    /** How much further off than it took up its second weapon whom it fights must be for it to put it away again (blocks). */
+    private static final double PUT_AWAY = 4;
     /** Where it looks, having heard something it does not go to see; until when (game time). */
     private @Nullable net.minecraft.world.phys.Vec3 glance;
     private long glanceUntil;
@@ -240,10 +251,60 @@ public class Bandit extends Monster {
         return brain;
     }
 
-    /** Whether it has a reload's worth left for {@code gun} (given its tier's, the first time it looks). */
+    /** Whether it has a reload's worth left for {@code gun} (given its tier's, the first time it looks; its second weapon's for that). */
     boolean hasLoad(Firearm gun) {
-        if (loads < 0) loads = (int) Math.min(Integer.MAX_VALUE, (long) tier().magazines().sample(random) * gun.loadsPerMagazine());
+        if (loads < 0) {
+            Marksmanship.Range magazines = sideOut ? tier().sidearm().map(BanditTier.Sidearm::magazines).orElse(tier().magazines()) : tier().magazines();
+            loads = (int) Math.min(Integer.MAX_VALUE, (long) magazines.sample(random) * gun.loadsPerMagazine());
+        }
         return loads > 0;
+    }
+
+    /** The special round its gun in hand is loaded with, if any: its tier's for the first, the second's own for that. */
+    public Optional<ResourceLocation> roundsInHand() {
+        return sideOut ? sideRounds : tier().rounds();
+    }
+
+    /** Whether the weapon in its hand is its second. */
+    public boolean sidearmOut() {
+        return sideOut;
+    }
+
+    /** Its other weapon, put away; empty for none. */
+    public ItemStack stowed() {
+        return stowed;
+    }
+
+    /**
+     * Takes up its second weapon when whom it fights is near enough (its tier's {@code within}), or the first has run dry;
+     * puts it away again when they are further off and the first has rounds. Not while reloading.
+     */
+    private void arms() {
+        if (stowed.isEmpty() || hands.reloading()) return;
+        BanditTier.Sidearm side = tier().sidearm().orElse(null);
+        if (side == null) return;
+        if (hands.outOfAmmo()) {
+            if (sideOut) sideDry = true;
+            else firstDry = true;
+        }
+        if (firstDry && sideDry) return; // both dry: no use changing
+        LivingEntity target = getTarget();
+        Awareness.Sighting seen = target == null ? null : awareness.of(target);
+        double within = side.within() + (sideOut ? PUT_AWAY : 0);
+        boolean near = seen != null && side.within() > 0 && position().distanceTo(seen.at()) < within;
+        boolean want = !sideDry && (near || firstDry);
+        if (want != sideOut) swap();
+    }
+
+    /** The other weapon in hand, this one put away, each with what it has left. */
+    private void swap() {
+        ItemStack held = getMainHandItem();
+        setItemSlot(EquipmentSlot.MAINHAND, stowed);
+        stowed = held;
+        int left = loads;
+        loads = stowedLoads;
+        stowedLoads = left;
+        sideOut = !sideOut;
     }
 
     /** Takes a reload's worth out of what it carries for {@code gun}, as the reload is done, if it has any left. */
@@ -389,6 +450,16 @@ public class Bandit extends Monster {
         wear.get().wearTo(weapon, data.gun().sample(random));
         give(EquipmentSlot.MAINHAND, weapon);
         hands.load();
+        // A second weapon, if it has one: loaded as the first, a moment in hand, then put away.
+        data.sidearm().flatMap(s -> s.pick(random)).ifPresent(arm -> {
+            ItemStack second = arm.item().copy();
+            wear.get().wearTo(second, data.gun().sample(random));
+            sideRounds = arm.rounds();
+            stowed = second;
+            swap();
+            hands.load();
+            swap();
+        });
         pouch.addAll(data.pouch(random));
         // What it wears in apoc-gear's slots, if apoc-gear is there to say so.
         for (BanditTier.Worn worn : data.gear()) {
@@ -430,6 +501,14 @@ public class Bandit extends Monster {
         tag.putInt("skin", skin());
         tag.putBoolean("geared", geared);
         tag.putInt("loads", loads);
+        if (!stowed.isEmpty()) {
+            tag.put("stowed", stowed.save(registryAccess()));
+            tag.putInt("stowed_loads", stowedLoads);
+        }
+        tag.putBoolean("side_out", sideOut);
+        tag.putBoolean("first_dry", firstDry);
+        tag.putBoolean("side_dry", sideDry);
+        sideRounds.ifPresent(r -> tag.putString("side_rounds", r.toString()));
         if (squad != null) tag.putUUID("squad", squad);
         if (lastThrow != LONG_AGO) tag.putLong("threw", lastThrow);
         ListTag carried = new ListTag();
@@ -446,6 +525,12 @@ public class Bandit extends Monster {
         entityData.set(SKIN, Math.floorMod(tag.getInt("skin"), SKINS));
         geared = tag.getBoolean("geared");
         loads = tag.contains("loads") ? tag.getInt("loads") : -1;
+        stowed = tag.contains("stowed") ? ItemStack.parse(registryAccess(), tag.get("stowed")).orElse(ItemStack.EMPTY) : ItemStack.EMPTY;
+        stowedLoads = tag.contains("stowed_loads") ? tag.getInt("stowed_loads") : -1;
+        sideOut = tag.getBoolean("side_out");
+        firstDry = tag.getBoolean("first_dry");
+        sideDry = tag.getBoolean("side_dry");
+        sideRounds = tag.contains("side_rounds") ? Optional.ofNullable(ResourceLocation.tryParse(tag.getString("side_rounds"))) : Optional.empty();
         if (tag.hasUUID("squad")) squad = tag.getUUID("squad"); // squadSince stays: none join it now
         lastThrow = tag.contains("threw") ? tag.getLong("threw") : LONG_AGO;
         pouch.clear();
@@ -509,6 +594,7 @@ public class Bandit extends Monster {
         LivingEntity suspect = getTarget() == null ? awareness.suspected(0.5F) : null;
         if (suspect != null) getLookControl().setLookAt(suspect, 30, 30);
         else if (getTarget() == null && glance != null && level().getGameTime() < glanceUntil) getLookControl().setLookAt(glance.x, glance.y + 1.5, glance.z);
+        arms();
         hands.tick();
         // As the infected do: a downed target is left for anyone else in reach.
         LivingEntity target = getTarget();
@@ -521,22 +607,38 @@ public class Bandit extends Monster {
     /** Besides what it has, a set number of rounds for its gun, however many it fired. */
     @Override
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
+        if (sideOut) swap(); // its first weapon in hand, to leave as it would, and rounds for it
+        // Rounds for it, made while it is in hand: vanilla's drop (super's) takes it out of the hand.
+        List<ItemStack> ammo = ammo(tier().ammoDrop().sample(random));
         super.dropCustomDeathLoot(level, source, recentlyHit);
-        Firearm gun = hands.gun();
-        int rounds = tier().ammoDrop().sample(random);
         Optional<ResourceLocation> round = tier().rounds();
-        if (gun != null && rounds > 0) gun.ammo(this, rounds).forEach(ammo -> {
-            round.ifPresent(r -> GunRounds.get().mark(ammo, r)); // of the rounds it was loaded with
-            spawnAtLocation(ammo);
-        });
+        for (ItemStack rounds : ammo) {
+            round.ifPresent(r -> GunRounds.get().mark(rounds, r)); // of the rounds it was loaded with
+            spawnAtLocation(rounds);
+        }
+        if (!stowed.isEmpty()) spawnAtLocation(stowed); // and the weapon it had put away
+        stowed = ItemStack.EMPTY;
         pouch.forEach(this::spawnAtLocation); // and what it had left to throw
         pouch.clear();
         for (ItemStack worn : GearQuery.get().takeOff(this)) if (!worn.isEmpty()) spawnAtLocation(worn); // and in apoc-gear's slots
-        for (BanditTier.Throwable drop : tier().drops()) { // and what else it has
+        for (BanditTier.Drop drop : tier().drops()) { // and what else it has
             if (random.nextFloat() >= drop.chance()) continue;
-            for (int n = drop.count().sample(random), most = Math.max(1, drop.item().getMaxStackSize()); n > 0; n -= most) {
-                spawnAtLocation(drop.item().copyWithCount(Math.min(n, most)));
+            ItemStack item = drop.pick(random);
+            if (item.isEmpty()) continue;
+            for (int n = drop.count().sample(random), most = Math.max(1, item.getMaxStackSize()); n > 0; n -= most) {
+                spawnAtLocation(item.copyWithCount(Math.min(n, most)));
             }
+        }
+    }
+
+    /** {@code rounds} for the gun in its hand, as items; none if it has none, or a gun of a mod's version it cannot work. */
+    private List<ItemStack> ammo(int rounds) {
+        try {
+            Firearm gun = dev.apoc.mobs.bandit.gun.Firearms.of(getMainHandItem());
+            return gun == null || rounds <= 0 ? List.of() : gun.ammo(this, rounds);
+        } catch (LinkageError e) {
+            dev.apoc.mobs.bandit.gun.Firearms.unlinked(e);
+            return List.of();
         }
     }
 
