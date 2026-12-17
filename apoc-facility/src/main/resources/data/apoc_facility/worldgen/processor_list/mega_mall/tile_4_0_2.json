@@ -1,7 +1,8 @@
 {
   "processors": [
     {"processor_type": "apoc_facility:other_mods", "blocks": [
-      {"at": [4, 2, 12], "state": {"Name": "apoc_raid:spawn_marker"}}
+      {"at": [4, 2, 12], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"occupation": "apoc_facility:mega_mall", "side": "infected"}},
+      {"at": [5, 2, 12], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"pool": "apoc_mobs:bandits/mall", "count": [1, 2], "occupation": "apoc_facility:mega_mall", "side": "bandits"}}
     ]}
   ]
 }

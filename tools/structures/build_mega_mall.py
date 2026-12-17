@@ -37,7 +37,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from jigsaw_writer import VoxelWorld, export_jigsaw_tiles  # noqa: E402
-from nbt_writer import OPP, THEMES, loot_marks  # noqa: E402
+from nbt_writer import FULL_CUBE_BLOCKS, INDESTRUCTIBLE_BLOCKS, OPP, THEMES, loot_marks  # noqa: E402
 
 STRUCT_BASE = Path(__file__).resolve().parents[2] / "apoc-facility/src/main/resources/data/apoc_facility/structure/mega_mall"
 POOL_BASE = Path(__file__).resolve().parents[2] / "apoc-facility/src/main/resources/data/apoc_facility/worldgen/template_pool/mega_mall"
@@ -45,8 +45,8 @@ PROCESSOR_BASE = Path(__file__).resolve().parents[2] / "apoc-facility/src/main/r
 
 ACTIVE_TILES = [(tx, 0, tz) for tz in range(4) for tx in range(5)]
 
-# 20 non-pooled zombie spawn_marker coordinates tucked into rooms, aisles, and shops across B1/1F/2F
-SPAWN_MARKERS = [
+# The 20 places the infected are, tucked into rooms, aisles and shops across B1/1F/2F.
+INFECTED_AT = [
     # B1 Underground Garage (walk -5)
     (28, -5, 80), (62, -5, 68), (82, -5, 62), (132, -5, 76), (36, -5, 24),
     # 1F West IDEA, North Goshan, East OLI, Central Shops & Forecourt (walk 1)
@@ -56,11 +56,37 @@ SPAWN_MARKERS = [
     (102, 1, 78), (56, 1, 51), (60, 1, 114),
     # 2F Upper Shops, Food Court & Admin (walk 9)
     (76, 9, 95), (101, 9, 66), (22, 9, 24),
-    # The boss 绮良 (lead, 2026-12-17): in the 1F galleria at the middle, half the epochs, whenever someone on a sortie
-    # comes within 96 blocks; one at a time, as one still about counts. Within 3 blocks, each way: open floor all round,
-    # and too little up or down to reach B1 or a kiosk's roof, for her home is about where she comes.
-    (80, 1, 54, {"pool": "apoc_mobs:bosses/kirara", "count": 1, "radius": 3, "chance": 0.5, "reach": 96}),
 ]
+
+# Who holds the mall (lead, 2026-12-17): each epoch afresh, as the map is made new, the infected or the bandits, even odds
+# (raid's occupation apoc_facility:mega_mall). The infected's markers bring the region's infected, as before; beside each
+# of them is a bandits' one, one bandit and half the time another. The boss 绮良 is there whenever the bandits are: in the
+# 1F galleria at the middle, as soon as someone on a sortie comes within 96 blocks; one at a time, as one still about
+# counts. Within 3 blocks of her marker, each way: open floor all round, and too little up or down to reach B1 or a kiosk's
+# roof, for her home is about where she comes.
+MALL = "apoc_facility:mega_mall"
+BOSS_AT = (80, 1, 54)
+BOSS = {"pool": "apoc_mobs:bosses/kirara", "count": 1, "radius": 3, "reach": 96, "occupation": MALL, "side": "bandits"}
+BANDITS = {"pool": "apoc_mobs:bandits/mall", "count": [1, 2], "occupation": MALL, "side": "bandits"}
+INFECTED = {"occupation": MALL, "side": "infected"}
+BESIDE = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1), (2, 0), (-2, 0), (0, 2), (0, -2)]
+
+
+def _open_floor(world, x: int, y: int, z: int) -> bool:
+    """Whether a marker may stand at (x, y, z): air with air over it, on a whole block that can be broken."""
+    return (world.get(x, y, z)[0] == "minecraft:air" and world.get(x, y + 1, z)[0] == "minecraft:air"
+            and world.get(x, y - 1, z)[0] in FULL_CUBE_BLOCKS and world.get(x, y - 1, z)[0] not in INDESTRUCTIBLE_BLOCKS)
+
+
+def spawn_markers(world) -> list:
+    """The mall's markers: the infected's, a bandits' beside each (the nearest open floor), and the boss's."""
+    taken = set(INFECTED_AT) | {BOSS_AT}
+    bandits = []
+    for x, y, z in INFECTED_AT:
+        spot = next((x + dx, y, z + dz) for dx, dz in BESIDE if (x + dx, y, z + dz) not in taken and _open_floor(world, x + dx, y, z + dz))
+        taken.add(spot)
+        bandits.append((*spot, BANDITS))
+    return [(x, y, z, INFECTED) for x, y, z in INFECTED_AT] + bandits + [(*BOSS_AT, BOSS)]
 
 # Vault #5 2F Pharmacy medical surgery bed swapped to apoc_medical:surgery_bed
 SURGERY_BEDS = [
@@ -1232,8 +1258,11 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int]]:
 
 
 def main() -> None:
+    markers = None
     for variant in ("woodland", "desert"):
         world, counts = build_variant(variant)
+        # Found in the first and kept for the other: the processor lists are the same for both (export checks them in each).
+        markers = markers or spawn_markers(world)
         meta = export_jigsaw_tiles(
             world=world,
             active_tiles=ACTIVE_TILES,
@@ -1248,7 +1277,7 @@ def main() -> None:
             processor_dir=PROCESSOR_BASE,
             pool_prefix=f"apoc_facility:mega_mall/{variant}",
             processor_prefix="apoc_facility:mega_mall",
-            spawn_markers=SPAWN_MARKERS,
+            spawn_markers=markers,
             surgery_beds=SURGERY_BEDS,
             # A light ruin (lead, 2026-12-17): no holes in the walls, only what the ruin does to the rest.
             ruin_breaches=0,

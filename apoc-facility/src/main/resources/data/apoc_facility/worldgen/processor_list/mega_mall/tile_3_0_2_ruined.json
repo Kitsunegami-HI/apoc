@@ -2,9 +2,12 @@
   "processors": [
     {"processor_type": "apoc_facility:ruin", "breaches": 0},
     {"processor_type": "apoc_facility:other_mods", "blocks": [
-      {"at": [28, 8, 8], "state": {"Name": "apoc_raid:spawn_marker"}},
-      {"at": [6, 8, 14], "state": {"Name": "apoc_raid:spawn_marker"}},
-      {"at": [5, 16, 2], "state": {"Name": "apoc_raid:spawn_marker"}}
+      {"at": [28, 8, 8], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"occupation": "apoc_facility:mega_mall", "side": "infected"}},
+      {"at": [6, 8, 14], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"occupation": "apoc_facility:mega_mall", "side": "infected"}},
+      {"at": [5, 16, 2], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"occupation": "apoc_facility:mega_mall", "side": "infected"}},
+      {"at": [29, 8, 8], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"pool": "apoc_mobs:bandits/mall", "count": [1, 2], "occupation": "apoc_facility:mega_mall", "side": "bandits"}},
+      {"at": [7, 8, 14], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"pool": "apoc_mobs:bandits/mall", "count": [1, 2], "occupation": "apoc_facility:mega_mall", "side": "bandits"}},
+      {"at": [6, 16, 2], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"pool": "apoc_mobs:bandits/mall", "count": [1, 2], "occupation": "apoc_facility:mega_mall", "side": "bandits"}}
     ]}
   ]
 }
