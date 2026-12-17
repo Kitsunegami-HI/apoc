@@ -1,5 +1,6 @@
 package dev.apoc.mobs.bandit;
 
+import dev.apoc.lib.service.GunRounds;
 import dev.apoc.lib.service.GunWear;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsSounds;
@@ -8,6 +9,7 @@ import dev.apoc.mobs.bandit.ai.AdvanceGoal;
 import dev.apoc.mobs.bandit.ai.CoverGoal;
 import dev.apoc.mobs.bandit.ai.FlankGoal;
 import dev.apoc.mobs.bandit.ai.FoeGoal;
+import dev.apoc.mobs.bandit.ai.HomeGoal;
 import dev.apoc.mobs.bandit.ai.RetreatGoal;
 import dev.apoc.mobs.bandit.ai.SearchGoal;
 import dev.apoc.mobs.bandit.gun.Firearm;
@@ -15,14 +17,17 @@ import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.npc.Awareness;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -144,7 +149,7 @@ public class Bandit extends Monster {
                 return brain.intent() == Brain.Intent.MELEE && super.canContinueToUse();
             }
         });
-        goalSelector.addGoal(5, new dev.apoc.mobs.bandit.ai.HomeGoal(this));
+        goalSelector.addGoal(5, new HomeGoal(this));
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.7) {
             @Override
             public boolean canUse() {
@@ -184,9 +189,9 @@ public class Bandit extends Monster {
 
     /** What its tier calls it; its type's name if nothing. */
     @Override
-    protected net.minecraft.network.chat.Component getTypeName() {
+    protected Component getTypeName() {
         String name = entityData.get(NAME);
-        return name.isEmpty() ? super.getTypeName() : net.minecraft.network.chat.Component.translatable(name);
+        return name.isEmpty() ? super.getTypeName() : Component.translatable(name);
     }
 
     /** Whether its gun is up, as clients and the server both see it. */
@@ -422,9 +427,9 @@ public class Bandit extends Monster {
 
     /** Within its tier's home, if it says one: so far round, so far up and down; else as far each way as it keeps to. */
     @Override
-    public boolean isWithinRestriction(net.minecraft.core.BlockPos pos) {
+    public boolean isWithinRestriction(BlockPos pos) {
         if (!hasRestriction()) return true;
-        java.util.Optional<BanditTier.Home> home = tier().home();
+        Optional<BanditTier.Home> home = tier().home();
         return home.isPresent() ? home.get().holds(getRestrictCenter(), pos) : super.isWithinRestriction(pos);
     }
 
@@ -491,9 +496,9 @@ public class Bandit extends Monster {
         super.dropCustomDeathLoot(level, source, recentlyHit);
         Firearm gun = hands.gun();
         int rounds = tier().ammoDrop().sample(random);
-        java.util.Optional<ResourceLocation> round = tier().rounds();
+        Optional<ResourceLocation> round = tier().rounds();
         if (gun != null && rounds > 0) gun.ammo(this, rounds).forEach(ammo -> {
-            round.ifPresent(r -> dev.apoc.lib.service.GunRounds.get().mark(ammo, r)); // of the rounds it was loaded with
+            round.ifPresent(r -> GunRounds.get().mark(ammo, r)); // of the rounds it was loaded with
             spawnAtLocation(ammo);
         });
         pouch.forEach(this::spawnAtLocation); // and what it had left to throw

@@ -11,6 +11,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.Mth;
@@ -20,6 +21,7 @@ import net.minecraft.util.random.WeightedEntry;
 import net.minecraft.util.random.WeightedRandom;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.conditions.ConditionalOps;
 
 /**
@@ -128,13 +130,13 @@ public record BanditTier(float health, ResourceLocation senses, ResourceLocation
         ).apply(i, Home::new));
 
         /** Whether {@code pos} is in it, round {@code centre}. */
-        public boolean holds(net.minecraft.core.BlockPos centre, net.minecraft.core.BlockPos pos) {
+        public boolean holds(BlockPos centre, BlockPos pos) {
             int dx = pos.getX() - centre.getX(), dz = pos.getZ() - centre.getZ(), dy = pos.getY() - centre.getY();
             return (long) dx * dx + (long) dz * dz <= (long) reach * reach && dy >= -below && dy <= above;
         }
 
         /** Whether one at {@code at} is near enough to it, round {@code centre}, to go after. */
-        public boolean within(net.minecraft.core.BlockPos centre, net.minecraft.world.phys.Vec3 at) {
+        public boolean within(BlockPos centre, Vec3 at) {
             double dx = at.x - (centre.getX() + 0.5), dz = at.z - (centre.getZ() + 0.5), far = (double) reach + chase;
             return dx * dx + dz * dz <= far * far;
         }
