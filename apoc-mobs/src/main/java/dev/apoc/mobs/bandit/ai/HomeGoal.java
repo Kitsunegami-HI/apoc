@@ -34,7 +34,8 @@ public class HomeGoal extends Goal {
 
     @Override
     public void tick() {
-        if (--repath > 0 && !bandit.getNavigation().isDone()) return;
+        // Every so often, and no oftener: with no way there (off a tower it climbed a ladder to), it would look each tick.
+        if (--repath > 0) return;
         repath = adjustedTickDelay(REPATH);
         BlockPos home = bandit.getRestrictCenter();
         bandit.getNavigation().moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 0.9);

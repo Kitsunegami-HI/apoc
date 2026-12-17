@@ -50,6 +50,8 @@ public class MobCorpse extends Corpse {
 
     /** The region's epoch as it died. */
     private long epoch;
+    /** What the dead one was called, where that is not just what its kind is: a boss's own name, its type every boss's. */
+    private @Nullable Component called;
 
     public MobCorpse(EntityType<? extends MobCorpse> type, Level level) {
         super(type, level);
@@ -62,6 +64,7 @@ public class MobCorpse extends Corpse {
         corpse.entityData.set(MOB, BuiltInRegistries.ENTITY_TYPE.getKey(dead.getType()).toString());
         corpse.entityData.set(DYING, true);
         corpse.setCustomName(dead.getCustomName());
+        corpse.called = calledOf(dead);
         corpse.diedAt = Regions.now(level.getServer());
         List<ItemEntity> taken = drops.stream().limit(SearchState.MAX_SLOTS).toList();
         List<ItemStack> loot = new ArrayList<>(taken.stream().map(ItemEntity::getItem).toList());
@@ -74,6 +77,12 @@ public class MobCorpse extends Corpse {
         corpse.lay();
         corpse.epoch = corpse.epochNow(level);
         if (level.addFreshEntity(corpse)) drops.removeAll(taken);
+    }
+
+    /** What {@code dead} was called, if it had no name of its own and was called other than its kind is; else null. */
+    public static @Nullable Component calledOf(LivingEntity dead) {
+        Component name = dead.getName();
+        return dead.hasCustomName() || name.equals(dead.getType().getDescription()) ? null : name;
     }
 
     @Override
@@ -120,7 +129,7 @@ public class MobCorpse extends Corpse {
     @Override
     public @Nullable Component searchTitle(ServerPlayer player) {
         if (dying()) return null;
-        Component name = hasCustomName() ? getCustomName() : mob().map(EntityType::getDescription).orElse(getName());
+        Component name = hasCustomName() ? getCustomName() : called != null ? called : mob().map(EntityType::getDescription).orElse(getName());
         return Component.translatable("apoc_raid.corpse.title", name);
     }
 
@@ -147,6 +156,7 @@ public class MobCorpse extends Corpse {
         super.readAdditionalSaveData(tag);
         entityData.set(MOB, tag.getString("mob"));
         epoch = tag.getLong("epoch");
+        called = tag.contains("called") ? Component.Serializer.fromJson(tag.getString("called"), registryAccess()) : null;
     }
 
     @Override
@@ -154,5 +164,6 @@ public class MobCorpse extends Corpse {
         super.addAdditionalSaveData(tag);
         tag.putString("mob", entityData.get(MOB));
         tag.putLong("epoch", epoch);
+        if (called != null) tag.putString("called", Component.Serializer.toJson(called, registryAccess()));
     }
 }

@@ -194,6 +194,12 @@ public class Bandit extends Monster {
         return name.isEmpty() ? super.getTypeName() : Component.translatable(name);
     }
 
+    /** A boss picked in creative is its own egg, of its tier; a vanilla egg would leave the tier out. */
+    @Override
+    public ItemStack getPickResult() {
+        return getType() == Bandits.BOSS.get() && tier.getNamespace().equals(ApocMobs.MODID) ? Bandits.bossEgg(tier.getPath()) : super.getPickResult();
+    }
+
     /** Whether its gun is up, as clients and the server both see it. */
     public boolean isAiming() {
         return entityData.get(AIMING);
