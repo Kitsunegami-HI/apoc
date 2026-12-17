@@ -1,5 +1,9 @@
 """apoc-mobs' bosses: vanilla player skins, 64x64, wide arms, drawn as bandits are (player model, player armour on top).
 
+  nikita, vyacheslav, anton  the boss squad (lead, 2026-12-17), all under helmets, masks and vests, so their sleeves and
+                trousers are what show: Nikita black tactical (the commander), Vyacheslav olive with a full beard and bare
+                forearms (the heavy), Anton sand camouflage with tan gloves (the recon marksman).
+
   kirara  绮良  the mall's boss (lead, 2026-12-17): a black tracksuit, three white stripes down each sleeve and leg, black
                 gloves and black-and-white sneakers; short black hair and amber eyes. Her helmet and its face shield
                 ("绮良" Maska, the cat's whiskers painted on) cover her head, and her vest her chest, so the tracksuit is what
@@ -9,7 +13,7 @@ The outer layer is left clear: what she wears goes over it.
 """
 from __future__ import annotations
 
-from .merchants import BRASS, FAIR, SNOW, Merchant, art
+from .merchants import BRASS, FAIR, RUDDY, SNOW, STRAW, TAN, Merchant, art
 from .palette import ramp
 from .px import Canvas
 from .skin import Part
@@ -84,8 +88,92 @@ def kirara() -> Canvas:
     return t.c
 
 
+# The squad's cloth: an olive drab, a sand camouflage's two tones, a coyote brown; and Vyacheslav's beard.
+OLIVE = ramp('olive_drab', '#1d2014', '#2a2e1c', '#383d26', '#474d31', '#575e3d', '#6a714b', '#80875d')
+SAND = ramp('sand_camo', '#4a3d2a', '#605036', '#776444', '#8d7853', '#a38c64', '#b9a278', '#ccb68e')
+COYOTE = ramp('coyote', '#2e2216', '#40301f', '#54402a', '#6a5236', '#806443', '#977752')
+BEARD = ramp('beard', '#1e140e', '#2c1e15', '#3b291d', '#4c3627', '#5e4432')
+
+
+def operator(seed: str, shirt, skin, hair, gloves, trousers, boots, *, beard=None, bare_forearms=False, camo=None) -> Canvas:
+    """A soldier under his kit: a face, short hair, a shirt (camouflage if {@code camo}, its second tone), gloves, trousers
+    and boots, all of which his armour mostly covers."""
+    t = Merchant(seed)
+    t.bare_head(skin)
+    for s_, y in t.head.each_strip():
+        face, x = t.head.face_of(s_)
+        if face == 'back' or (face != 'front' and y <= 4):
+            t.head.strip(s_, y, hair[2 + (t.r('hair', s_, y) < 0.25)])
+    for x in range(8):
+        for z in range(8):
+            t.head.top(x, z, hair[2 + (t.r('crown', x, z) < 0.2)])
+    art(t.head.front, '''
+        hhhhhhhh
+        hhhhhhhh
+        ssssssss
+        sDDssDDs
+        sWEssEWs
+        ssssssss
+        ssssssss
+        dssmmssd
+    ''', {'h': hair[2], 's': skin[4], 'D': skin[3], 'W': SNOW[5], 'E': (0x3a, 0x4a, 0x5a, 255), 'm': skin[2], 'd': skin[3]})
+    if beard is not None:
+        art(t.head.front, '''
+            b......b
+            bbbmmbbb
+            bbbbbbbb
+        ''', {'b': beard[2], 'm': beard[1]}, 0, 5)
+        for side in (t.head.right, t.head.left):
+            for z in range(8):
+                for y in (5, 6, 7):
+                    if z >= 4: side(z if side is t.head.left else 7 - z, y, beard[2 + (t.r('beard', z, y) < 0.3)])
+    def cloth(part, rows, tag):
+        t.cloth(part, shirt, 3, rows, tag, folds=0.2)
+        if camo is not None:
+            for s_ in range(part.strip_w):
+                for y in rows:
+                    if t.r(tag, 'camo', s_ // 2, y // 2) < 0.35:
+                        part.strip(s_, y, camo[3 + (t.r(tag, 'camo2', s_, y) < 0.3)])
+    cloth(t.body, range(0, 12), 'shirt')
+    t.lid(t.body, shirt, 4, 'shirt', bottom=2)
+    for arm, tag in ((t.ra, 'ra'), (t.la, 'la')):
+        cloth(arm, range(0, 7 if bare_forearms else 10), tag)
+        if bare_forearms:
+            t.skin(arm, skin, range(7, 10), tag + 'skin')
+        for s_ in range(arm.strip_w):
+            for y in (10, 11):
+                arm.strip(s_, y, gloves[1 + (y == 10) + (t.r(tag, 'glove', s_, y) < 0.2)])
+        t.lid(arm, shirt, 4, tag, bottom=1)
+    for leg, tag in ((t.rl, 'rl'), (t.ll, 'll')):
+        t.cloth(leg, trousers, 3, range(0, 9), tag, folds=0.25)
+        for s_ in range(leg.strip_w):
+            for y in (9, 10):
+                leg.strip(s_, y, boots[2 + (y == 9) + (t.r(tag, 'boot', s_, y) < 0.2)])
+            leg.strip(s_, 11, boots[1])
+        for x in range(4):
+            for z in range(4):
+                leg.top(x, z, trousers[3])
+                leg.bottom(x, z, boots[1])
+    return t.c
+
+
+def nikita() -> Canvas:
+    return operator('nikita', TRACK, FAIR, HAIR, TRACK, TRACK, TRACK)
+
+
+def vyacheslav() -> Canvas:
+    return operator('vyacheslav', OLIVE, RUDDY, BEARD, COYOTE, OLIVE, STRAW, beard=BEARD, bare_forearms=True)
+
+
+def anton() -> Canvas:
+    return operator('anton', SAND, TAN, BEARD, COYOTE, SAND, COYOTE, camo=OLIVE)
+
+
 BOSSES = {
     'kirara': kirara,
+    'nikita': nikita,
+    'vyacheslav': vyacheslav,
+    'anton': anton,
 }
 """What draws each boss's skin, by the name in its tier (``apoc_mobs:<name>``, ``textures/entity/boss/<name>.png``)."""
 

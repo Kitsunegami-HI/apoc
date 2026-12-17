@@ -161,6 +161,8 @@ public final class Brain {
             }
             double range = bandit.tier().shooting().range();
             if (inSight && distance <= range) score.put(Intent.ENGAGE, 0.6);
+            // A marksman who keeps his distance falls back from one who comes too near, and fights on from further off.
+            if (inSight && distance < tactics.keepOff()) score.merge(Intent.RETREAT, 0.85, Math::max);
             if (inSight && distance > range) score.put(Intent.ADVANCE, 0.5);
             if (!inSight) {
                 if (lostAt < 0 || lost != target) lostAt = now;

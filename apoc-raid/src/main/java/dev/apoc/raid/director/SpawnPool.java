@@ -66,13 +66,31 @@ public record SpawnPool(List<ResourceLocation> dimensions, List<ResourceLocation
      *                  outdoors, or either
      * @param sound     a sound played where it appears, for all to hear (an elite's entrance), if any
      * @param nbt       the data it has, as {@code /summon} takes it; empty for none
+     * @param with      those that come with it, as one squad ({@link Member}); spawn markers alone bring them
      */
     public record Entry(ResourceLocation entity, int weight, Role role, Time time, float minMiasma, float maxMiasma,
-                        int minCount, int maxCount, List<SurgePhase> surge, Indoor indoor, Optional<ResourceLocation> sound, CompoundTag nbt) {
-        /** An entry without {@link #nbt}. */
+                        int minCount, int maxCount, List<SurgePhase> surge, Indoor indoor, Optional<ResourceLocation> sound, CompoundTag nbt,
+                        List<Member> with) {
+        /** An entry without {@link #nbt}, alone. */
         public Entry(ResourceLocation entity, int weight, Role role, Time time, float minMiasma, float maxMiasma,
                      int minCount, int maxCount, List<SurgePhase> surge, Indoor indoor, Optional<ResourceLocation> sound) {
-            this(entity, weight, role, time, minMiasma, maxMiasma, minCount, maxCount, surge, indoor, sound, new CompoundTag());
+            this(entity, weight, role, time, minMiasma, maxMiasma, minCount, maxCount, surge, indoor, sound, new CompoundTag(), List.of());
+        }
+
+        /**
+         * One that comes with another drawn from a pool ({@code with}): a squad that comes as one, such as a boss's. Each is
+         * {@code entity} with {@code nbt}, of the same role; a spawn marker puts them about the first and counts them with it.
+         */
+        public record Member(ResourceLocation entity, CompoundTag nbt) {
+            static final Codec<Member> CODEC = RecordCodecBuilder.create(i -> i.group(
+                    ResourceLocation.CODEC.fieldOf("entity").forGetter(Member::entity),
+                    CompoundTag.CODEC.optionalFieldOf("nbt", new CompoundTag()).forGetter(Member::nbt)
+            ).apply(i, Member::new));
+
+            /** The mob, if it is installed. */
+            public Optional<EntityType<?>> type() {
+                return BuiltInRegistries.ENTITY_TYPE.getOptional(entity);
+            }
         }
 
         /** The largest weight an entry may have. */
@@ -90,7 +108,8 @@ public record SpawnPool(List<ResourceLocation> dimensions, List<ResourceLocation
                 SurgePhase.CODEC.listOf().optionalFieldOf("surge", List.of()).forGetter(Entry::surge),
                 Indoor.CODEC.optionalFieldOf("indoor", Indoor.ANY).forGetter(Entry::indoor),
                 ResourceLocation.CODEC.optionalFieldOf("sound").forGetter(Entry::sound),
-                CompoundTag.CODEC.optionalFieldOf("nbt", new CompoundTag()).forGetter(Entry::nbt)
+                CompoundTag.CODEC.optionalFieldOf("nbt", new CompoundTag()).forGetter(Entry::nbt),
+                Member.CODEC.listOf().optionalFieldOf("with", List.of()).forGetter(Entry::with)
         ).apply(i, Entry::new)).validate(e -> e.minCount() <= e.maxCount() ? DataResult.success(e)
                 : DataResult.error(() -> e.entity() + ": min_count " + e.minCount() + " is above max_count " + e.maxCount()));
 
@@ -101,12 +120,12 @@ public record SpawnPool(List<ResourceLocation> dimensions, List<ResourceLocation
 
         /** The same entry with another role. */
         public Entry withRole(Role to) {
-            return new Entry(entity, weight, to, time, minMiasma, maxMiasma, minCount, maxCount, surge, indoor, sound, nbt);
+            return new Entry(entity, weight, to, time, minMiasma, maxMiasma, minCount, maxCount, surge, indoor, sound, nbt, with);
         }
 
         /** The same entry, only in these surge phases and in this place. */
         public Entry when(List<SurgePhase> phases, Indoor where) {
-            return new Entry(entity, weight, role, time, minMiasma, maxMiasma, minCount, maxCount, List.copyOf(phases), where, sound, nbt);
+            return new Entry(entity, weight, role, time, minMiasma, maxMiasma, minCount, maxCount, List.copyOf(phases), where, sound, nbt, with);
         }
 
         /** The mob, if it is installed. */

@@ -393,6 +393,60 @@ public final class SpawnZoneGameTests {
         marker.loadCustomOnly(data, h.getLevel().registryAccess());
     }
 
+    /**
+     * An entry with others brings them all at once, about it, as one: all of the marker's, of the entry's role, with their
+     * own data. While any of them is still there it brings none. Bosses are not held to one a region: another marker's
+     * squad of bosses comes in the same region.
+     */
+    @GameTest(template = ARENA, batch = "spawn_marker_squad")
+    public static void aMarkerBringsASquadAsOne(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer player = playerAt(h, 5.5, CENTRE, WEST);
+        SpawnMarkerBlockEntity marker = marker(h, 1, 3);
+        pool(h, marker, "apoc_raid:gametest/squad");
+        BlockPos at = h.absolutePos(MARKER);
+        BlockPos second = new BlockPos(13, 0, 3);
+        List<Mob> spawned = new ArrayList<>();
+        withMarkers(h, spawned, player, () -> {
+            try {
+                Sorties.start(player, player.blockPosition());
+                List<Mob> came = SpawnMarkers.look(marker, settings());
+                spawned.addAll(came);
+                h.assertTrue(came.size() == 3, "a squad of three, " + came.size() + " came: " + came);
+                h.assertTrue(came.stream().map(Mob::getType).toList().equals(List.of(EntityType.SKELETON, EntityType.ZOMBIE, EntityType.HUSK)), "came " + came);
+                for (Mob mob : came) {
+                    h.assertTrue(at.equals(mob.getData(SpawnMarkers.FROM)) && DirectorIndex.is(mob, SpawnPool.Role.BOSS), "one is not the marker's boss: " + mob);
+                    h.assertTrue(mob.blockPosition().closerThan(came.getFirst().blockPosition(), 9), "one came far from the first: " + mob);
+                }
+                h.assertTrue(came.get(2).isLeftHanded(), "one came without its data");
+                // Another marker of bosses in the region brings its own.
+                h.setBlock(second, SpawnMarkers.BLOCK.get());
+                SpawnMarkerBlockEntity other = h.getBlockEntity(second);
+                CompoundTag data = new CompoundTag();
+                data.putInt("count", 1);
+                data.putInt("radius", 2);
+                other.loadCustomOnly(data, level.registryAccess());
+                pool(h, other, "apoc_raid:gametest/squad");
+                List<Mob> theirs = SpawnMarkers.look(other, settings());
+                spawned.addAll(theirs);
+                h.assertTrue(theirs.size() == 3, "with one squad of bosses in the region, another marker brought " + theirs.size());
+                came.get(0).discard();
+                came.get(1).discard();
+                Regions.refresh(level, RegionPos.of(at));
+                none(h, marker, settings(), "with one of its squad still there");
+            } finally {
+                h.setBlock(second, Blocks.AIR);
+            }
+        });
+    }
+
+    /** Has {@code marker} draw from {@code pool}. */
+    private static void pool(GameTestHelper h, SpawnMarkerBlockEntity marker, String pool) {
+        CompoundTag data = marker.saveCustomOnly(h.getLevel().registryAccess());
+        data.putString("pool", pool);
+        marker.loadCustomOnly(data, h.getLevel().registryAccess());
+    }
+
     /** Has {@code marker} say how likely it is and how near someone has to come, as its data would. */
     private static void tune(GameTestHelper h, SpawnMarkerBlockEntity marker, float chance, int reach) {
         CompoundTag data = marker.saveCustomOnly(h.getLevel().registryAccess());

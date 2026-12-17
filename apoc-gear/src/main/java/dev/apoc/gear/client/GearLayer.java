@@ -45,7 +45,8 @@ public final class GearLayer<T extends LivingEntity, M extends HumanoidModel<T>>
     @Override
     public void render(PoseStack pose, MultiBufferSource buffers, int light, T entity, float limbSwing, float limbSwingAmount,
                        float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
-        if (entity.isInvisible()) return;
+        // Not one that has never worn anything: asking would give every zombie a gear of its own.
+        if (entity.isInvisible() || !entity.hasData(Gear.TYPE)) return;
         Gear gear = Gear.of(entity);
         String bodyFit = ApocGear.rigFit(entity.getItemBySlot(EquipmentSlot.CHEST));
         for (GearSlot slot : GearSlot.values()) {

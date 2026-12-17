@@ -25,9 +25,11 @@ import net.minecraft.resources.ResourceLocation;
  *                     where they were, quicker, firing as soon as it sees them; never, below 0
  * @param rushSpeed    how much quicker it goes charging
  * @param pinnedAt     how suppressed it has to be to hold its fire and get into cover; it comes out again 0.3 below that
+ * @param keepOff      how near, in blocks, it lets one it sees come before it falls back ({@code retreat_to} off): a
+ *                     marksman who keeps his distance; 0 for none
  */
 public record Tactics(float coverRadius, float retreatBelow, float retreatTo, float investigate, Scatter throwScatter, float smokeFire,
-        float emplacement, FixedWeapons fixedWeapons, float rush, float rushSpeed, float pinnedAt) {
+        float emplacement, FixedWeapons fixedWeapons, float rush, float rushSpeed, float pinnedAt, float keepOff) {
     public static final Codec<Tactics> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.floatRange(1, 64).optionalFieldOf("cover_radius", 12F).forGetter(Tactics::coverRadius),
             Codec.floatRange(0, 1).optionalFieldOf("retreat_below", 0.3F).forGetter(Tactics::retreatBelow),
@@ -39,12 +41,13 @@ public record Tactics(float coverRadius, float retreatBelow, float retreatTo, fl
             FixedWeapons.CODEC.optionalFieldOf("fixed_weapons", FixedWeapons.DEFAULT).forGetter(Tactics::fixedWeapons),
             Codec.floatRange(-1, 60).optionalFieldOf("rush", -1F).forGetter(Tactics::rush),
             Codec.floatRange(0.5F, 3).optionalFieldOf("rush_speed", 1.3F).forGetter(Tactics::rushSpeed),
-            Codec.floatRange(0.3F, 1).optionalFieldOf("pinned_at", 0.7F).forGetter(Tactics::pinnedAt)
+            Codec.floatRange(0.3F, 1).optionalFieldOf("pinned_at", 0.7F).forGetter(Tactics::pinnedAt),
+            Codec.floatRange(0, 128).optionalFieldOf("keep_off", 0F).forGetter(Tactics::keepOff)
     ).apply(i, Tactics::new));
 
     public static final CodecJsonLoader<Tactics> LOADER = new CodecJsonLoader<>("apoc_mobs/tactics", CODEC) {};
     /** What one has whose tactics are not in the data: a thug's. */
-    public static final Tactics DEFAULT = new Tactics(12, 0.3F, 16, 0.6F, Scatter.DEFAULT, 0.3F, 0.5F, FixedWeapons.DEFAULT, -1, 1.3F, 0.7F);
+    public static final Tactics DEFAULT = new Tactics(12, 0.3F, 16, 0.6F, Scatter.DEFAULT, 0.3F, 0.5F, FixedWeapons.DEFAULT, -1, 1.3F, 0.7F, 0);
 
     /** Whether it charges one hidden from it at all. */
     public boolean rushes() {

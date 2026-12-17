@@ -1,0 +1,11 @@
+{
+  "cover_radius": 16,
+  "retreat_below": 0,
+  "retreat_to": 45,
+  "investigate": 0.6,
+  "throw_scatter": [1.0, 0.04],
+  "smoke_fire": 0.5,
+  "emplacement": 0,
+  "pinned_at": 0.9,
+  "keep_off": 25
+}

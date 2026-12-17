@@ -1,0 +1,271 @@
+{
+  "senses": "apoc_mobs:boss",
+  "marksmanship": "apoc_mobs:vyacheslav",
+  "tactics": "apoc_mobs:vyacheslav",
+  "magazines": [
+    3,
+    4
+  ],
+  "ammo_drop": [
+    60,
+    120
+  ],
+  "health": 80,
+  "gun": [
+    0.7,
+    0.95
+  ],
+  "speed": 0.27,
+  "rounds": "apoc_guns:incendiary",
+  "home": {
+    "reach": 160,
+    "chase": 48
+  },
+  "skin": "apoc_mobs:textures/entity/boss/vyacheslav.png",
+  "name": "boss.apoc_mobs.vyacheslav",
+  "crew": {
+    "name": "goons",
+    "follow": [
+      4,
+      8
+    ]
+  },
+  "armor": [
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "head": "apoc_guns:vyacheslav_bandana",
+      "chest": "apoc_guns:vyacheslav_grenadier_armor",
+      "legs": "apoc_guns:gorka_pants",
+      "feet": "apoc_guns:work_boots"
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:not",
+          "value": {
+            "type": "neoforge:mod_loaded",
+            "modid": "apoc_guns"
+          }
+        }
+      ],
+      "head": "minecraft:iron_helmet",
+      "chest": "minecraft:diamond_chestplate",
+      "legs": "minecraft:iron_leggings",
+      "feet": "minecraft:iron_boots"
+    }
+  ],
+  "throwables": [
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "item": "apoc_gear:vog25_grenade",
+      "count": [
+        2,
+        3
+      ],
+      "chance": 1
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "item": "apoc_gear:rgn_grenade",
+      "count": [
+        1,
+        2
+      ],
+      "chance": 1
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "item": "apoc_gear:an_m14_thermite",
+      "count": [
+        1,
+        1
+      ],
+      "chance": 1
+    }
+  ],
+  "gear": [
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "slot": "eyes",
+      "items": [
+        {
+          "weight": 1,
+          "item": "apoc_gear:ballistic_sunglasses"
+        }
+      ]
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "slot": "rig",
+      "items": [
+        {
+          "weight": 1,
+          "item": "apoc_gear:smersh_rig"
+        },
+        {
+          "weight": 1,
+          "item": "apoc_gear:alpha_rig"
+        }
+      ]
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "slot": "backpack",
+      "items": [
+        {
+          "weight": 1,
+          "item": "apoc_gear:daypack"
+        }
+      ]
+    }
+  ],
+  "drops": [
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_medical"
+        }
+      ],
+      "item": "apoc_medical:field_kit",
+      "count": [
+        1,
+        1
+      ],
+      "chance": 1
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_medical"
+        }
+      ],
+      "item": "apoc_medical:tourniquet",
+      "count": [
+        2,
+        2
+      ],
+      "chance": 1
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_medical"
+        }
+      ],
+      "item": "apoc_medical:burn_dressing",
+      "count": [
+        1,
+        1
+      ],
+      "chance": 1
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_medical"
+        }
+      ],
+      "item": "apoc_medical:splint",
+      "count": [
+        1,
+        1
+      ],
+      "chance": 1
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "item": "apoc_gear:m18_smoke_red",
+      "count": [
+        1,
+        1
+      ],
+      "chance": 1
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "tacz"
+        }
+      ],
+      "item": {
+        "id": "tacz:modern_kinetic_gun",
+        "components": {
+          "minecraft:custom_data": {
+            "GunId": "tacz:m320"
+          }
+        }
+      },
+      "count": [
+        1,
+        1
+      ],
+      "chance": 1
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "tacz"
+        }
+      ],
+      "item": {
+        "id": "tacz:ammo",
+        "components": {
+          "minecraft:custom_data": {
+            "AmmoId": "tacz:40mm"
+          }
+        }
+      },
+      "count": [
+        4,
+        6
+      ],
+      "chance": 1
+    }
+  ]
+}

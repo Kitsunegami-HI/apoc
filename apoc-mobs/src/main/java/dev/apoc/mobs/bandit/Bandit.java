@@ -1,5 +1,6 @@
 package dev.apoc.mobs.bandit;
 
+import dev.apoc.lib.service.GearQuery;
 import dev.apoc.lib.service.GunRounds;
 import dev.apoc.lib.service.GunWear;
 import dev.apoc.mobs.ApocMobs;
@@ -9,7 +10,9 @@ import dev.apoc.mobs.bandit.ai.AdvanceGoal;
 import dev.apoc.mobs.bandit.ai.CoverGoal;
 import dev.apoc.mobs.bandit.ai.FlankGoal;
 import dev.apoc.mobs.bandit.ai.FoeGoal;
+import dev.apoc.mobs.bandit.ai.FollowGoal;
 import dev.apoc.mobs.bandit.ai.HomeGoal;
+import dev.apoc.mobs.bandit.ai.PatrolGoal;
 import dev.apoc.mobs.bandit.ai.RetreatGoal;
 import dev.apoc.mobs.bandit.ai.SearchGoal;
 import dev.apoc.mobs.bandit.gun.Firearm;
@@ -150,6 +153,8 @@ public class Bandit extends Monster {
             }
         });
         goalSelector.addGoal(5, new HomeGoal(this));
+        goalSelector.addGoal(5, new PatrolGoal(this));
+        goalSelector.addGoal(5, new FollowGoal(this));
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.7) {
             @Override
             public boolean canUse() {
@@ -318,7 +323,8 @@ public class Bandit extends Monster {
 
     /**
      * It has spotted {@code foe}: it calls out (not every time), and the bandits near take it in, grudges and all. One that
-     * keeps to itself does neither, and is not told.
+     * keeps to itself does neither, and is not told. One of a crew tells its crew alone, however far off (a radio), and is
+     * told by them alone.
      */
     private void spotted(LivingEntity foe) {
         if (tier().solo()) return;
@@ -328,7 +334,11 @@ public class Bandit extends Monster {
             playSound(MobsSounds.BANDIT_SPOT.get(), 2, 0.95F + random.nextFloat() * 0.1F);
         }
         Long grudge = grudges.get(foe);
-        for (Bandit other : level().getEntitiesOfClass(Bandit.class, getBoundingBox().inflate(CALL), b -> b != this && b.isAlive() && !b.tier().solo() && distanceToSqr(b) <= CALL * CALL)) {
+        boolean crew = !tier().crewName().isEmpty();
+        List<Bandit> told = crew ? Squad.all(this) : level().getEntitiesOfClass(Bandit.class, getBoundingBox().inflate(CALL),
+                b -> b.isAlive() && !b.tier().solo() && b.tier().crewName().isEmpty() && distanceToSqr(b) <= CALL * CALL);
+        for (Bandit other : told) {
+            if (other == this) continue;
             if (grudge != null) other.grudges.merge(foe, grudge, Math::max);
             other.awareness.tell(foe, foe.position(), HEARD + random.nextInt(HEARD + 1));
         }
@@ -373,6 +383,11 @@ public class Bandit extends Monster {
         give(EquipmentSlot.MAINHAND, weapon);
         hands.load();
         pouch.addAll(data.pouch(random));
+        // What it wears in apoc-gear's slots, if apoc-gear is there to say so.
+        for (BanditTier.Worn worn : data.gear()) {
+            ItemStack piece = worn.pick(random);
+            if (!piece.isEmpty()) GearQuery.get().putOn(this, worn.slot(), piece);
+        }
         data.outfit(random).forEach((slot, armor) -> {
             ItemStack piece = armor.copy();
             wear.get().wearTo(piece, data.gun().sample(random)); // armour that wears as guns do (apoc-guns'), as worn as its gun
@@ -509,6 +524,13 @@ public class Bandit extends Monster {
         });
         pouch.forEach(this::spawnAtLocation); // and what it had left to throw
         pouch.clear();
+        for (ItemStack worn : GearQuery.get().takeOff(this)) if (!worn.isEmpty()) spawnAtLocation(worn); // and in apoc-gear's slots
+        for (BanditTier.Throwable drop : tier().drops()) { // and what else it has
+            if (random.nextFloat() >= drop.chance()) continue;
+            for (int n = drop.count().sample(random), most = Math.max(1, drop.item().getMaxStackSize()); n > 0; n -= most) {
+                spawnAtLocation(drop.item().copyWithCount(Math.min(n, most)));
+            }
+        }
     }
 
     // --- sounds

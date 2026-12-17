@@ -1,0 +1,33 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "apoc_raid"
+    }
+  ],
+  "marker_only": true,
+  "entries": [
+    {
+      "entity": "apoc_mobs:boss",
+      "weight": 1,
+      "role": "boss",
+      "nbt": {
+        "tier": "apoc_mobs:nikita"
+      },
+      "with": [
+        {
+          "entity": "apoc_mobs:boss",
+          "nbt": {
+            "tier": "apoc_mobs:vyacheslav"
+          }
+        },
+        {
+          "entity": "apoc_mobs:boss",
+          "nbt": {
+            "tier": "apoc_mobs:anton"
+          }
+        }
+      ]
+    }
+  ]
+}

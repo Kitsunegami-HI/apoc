@@ -1,0 +1,5 @@
+{
+  "senses": "apoc_mobs:thug",
+  "home": {"reach": 32},
+  "crew": {"name": "gametest", "follow": [2, 4]}
+}

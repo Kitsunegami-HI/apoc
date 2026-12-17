@@ -1,7 +1,8 @@
 {
   "processors": [
     {"processor_type": "apoc_facility:other_mods", "blocks": [
-      {"at": [16, 8, 30], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"pool": "apoc_mobs:bandits/military_base", "count": [2, 4], "radius": 10}}
+      {"at": [16, 8, 30], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"pool": "apoc_mobs:bandits/military_base", "count": [2, 4], "radius": 10}},
+      {"at": [12, 8, 26], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"pool": "apoc_mobs:bosses/goons", "count": 1, "radius": 6, "chance": 0.3, "reach": 96}}
     ]}
   ]
 }

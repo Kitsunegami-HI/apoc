@@ -76,7 +76,8 @@ public final class Squad {
     static UUID join(Bandit bandit) {
         long now = bandit.level().getGameTime();
         for (Bandit other : bandit.level().getEntitiesOfClass(Bandit.class, bandit.getBoundingBox().inflate(JOIN_WITHIN),
-                b -> b != bandit && b.isAlive() && b.squad() != null && !b.tier().solo() && now - b.squadSince() <= JOIN_SOON && b.distanceTo(bandit) <= JOIN_WITHIN)) {
+                b -> b != bandit && b.isAlive() && b.squad() != null && !b.tier().solo() && b.tier().crewName().equals(bandit.tier().crewName())
+                        && now - b.squadSince() <= JOIN_SOON && b.distanceTo(bandit) <= JOIN_WITHIN)) {
             Squad squad = of(other);
             if (squad == null || squad.here.stream().filter(Bandit::isAlive).count() < MOST) return other.squad();
         }
@@ -93,6 +94,26 @@ public final class Squad {
         }
         about.sort(Comparator.comparingInt(Bandit::getId));
         return about;
+    }
+
+    /** All of {@code bandit}'s squad in the world with it, however far off (a crew's radio), itself among them, by entity id. */
+    public static List<Bandit> all(Bandit bandit) {
+        Squad squad = of(bandit);
+        if (squad == null) return List.of(bandit);
+        List<Bandit> all = new ArrayList<>();
+        for (Bandit b : squad.here) if (b.isAlive() && b.level() == bandit.level()) all.add(b);
+        all.sort(Comparator.comparingInt(Bandit::getId));
+        return all;
+    }
+
+    /**
+     * Who leads {@code bandit}'s crew about where they keep to: the one its crew says leads, while alive; else the first of
+     * them. Null for one of no crew.
+     */
+    public static @Nullable Bandit crewLead(Bandit bandit) {
+        if (bandit.tier().crew().isEmpty()) return null;
+        List<Bandit> all = all(bandit);
+        return all.stream().filter(b -> b.tier().crew().map(BanditTier.Crew::lead).orElse(false)).findFirst().orElse(all.getFirst());
     }
 
     /** Whether {@code bandit} is its squad's lead: the first of those about. */
