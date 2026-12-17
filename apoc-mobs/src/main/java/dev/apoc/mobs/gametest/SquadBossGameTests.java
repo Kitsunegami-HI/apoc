@@ -69,6 +69,7 @@ public final class SquadBossGameTests {
         h.assertTrue(Squad.crewLead(before) == null, "a bandit has a crew lead");
         nikita.kill();
         h.assertTrue(Squad.crewLead(anton) == vyacheslav, "with Nikita dead, the first of the rest does not lead");
+        gone(before, vyacheslav, anton, after);
         h.succeed();
     }
 
@@ -118,6 +119,7 @@ public final class SquadBossGameTests {
                     h.getLevel().setDayTime(time);
                     h.getLevel().setChunkForced(chunk.x, chunk.z, false);
                     TestPlayers.leave(p[0]);
+                    gone(anton, nikita, vyacheslav, thug); // Vyacheslav is out of the test's ground, which is cleared alone
                 })
                 .thenSucceed();
     }
@@ -143,6 +145,7 @@ public final class SquadBossGameTests {
             h.assertTrue(place[0] != null, "the lead picked no place to go to");
             h.assertTrue(reached[0], "the lead did not get to " + place[0] + ": it is at " + lead.position());
             h.assertTrue(mate.distanceTo(lead) <= 7, "the other is " + mate.distanceTo(lead) + " off the lead");
+            gone(lead, mate);
             h.succeed();
         });
     }
@@ -168,6 +171,7 @@ public final class SquadBossGameTests {
                     h.assertTrue(nikita.brain().intent() != Brain.Intent.RETREAT, "Nikita falls back too");
                     h.getLevel().setDayTime(time);
                     TestPlayers.leave(p);
+                    gone(anton, nikita);
                 })
                 .thenSucceed();
     }
@@ -194,5 +198,13 @@ public final class SquadBossGameTests {
         h.assertTrue(dropped.stream().noneMatch(d -> d.is(Items.DIAMOND)), "it left what it never has: " + dropped);
         h.assertTrue(GearQuery.get().worn(b).stream().allMatch(ItemStack::isEmpty), "dead, it still wears " + GearQuery.get().worn(b));
         h.succeed();
+    }
+
+    /**
+     * Takes them out of the world at a test's end: they keep where they came, and a boss's home reaches far beyond the test's
+     * ground (which alone is cleared), where they would walk into other tests (an infected after them, not its own job).
+     */
+    static void gone(Bandit... them) {
+        for (Bandit b : them) b.discard();
     }
 }

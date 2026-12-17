@@ -69,6 +69,7 @@ public final class BossGameTests {
         Bandit b = BanditGameTests.bandit(h, new Vec3(4.5, 0, 8.5), BanditTier.THUG);
         h.assertTrue(b.ownSkin() == null && b.getName().getContents() instanceof TranslatableContents t && t.getKey().equals("entity.apoc_mobs.bandit"),
                 "a bandit looks like " + b.ownSkin() + " and is called " + b.getName());
+        SquadBossGameTests.gone(k, b);
         h.succeed();
     }
 
@@ -93,6 +94,7 @@ public final class BossGameTests {
         h.assertFalse(k.isFoe(before) || before.isFoe(k), "she and a bandit are foes");
         h.assertFalse(k.hurt(h.getLevel().damageSources().mobAttack(before), 5) || before.hurt(h.getLevel().damageSources().mobAttack(k), 5),
                 "she and a bandit hurt each other");
+        SquadBossGameTests.gone(before, k, after);
         h.succeed();
     }
 
@@ -127,6 +129,7 @@ public final class BossGameTests {
                     h.assertFalse(thug.brain().charging(), "a thug charges");
                     h.getLevel().setDayTime(time);
                     TestPlayers.leave(p);
+                    SquadBossGameTests.gone(k, thug);
                 })
                 .thenSucceed();
     }
@@ -155,6 +158,7 @@ public final class BossGameTests {
                     full[0] = true;
                 })
                 .thenWaitUntil(() -> h.assertTrue(k.hands().pinned(), "fully suppressed, she fires on"))
+                .thenExecute(() -> SquadBossGameTests.gone(k, thug))
                 .thenSucceed();
     }
 
@@ -183,7 +187,10 @@ public final class BossGameTests {
         Vec3 off = h.absoluteVec(new Vec3(15.5, 0, 8.5));
         b.moveTo(off.x, off.y, off.z);
         h.assertFalse(b.isWithinRestriction(), "14 blocks off is still its home");
-        h.succeedWhen(() -> h.assertTrue(b.isWithinRestriction(), "it has not gone back: at " + h.relativeVec(b.position())));
+        h.succeedWhen(() -> {
+            h.assertTrue(b.isWithinRestriction(), "it has not gone back: at " + h.relativeVec(b.position()));
+            SquadBossGameTests.gone(b);
+        });
     }
 
     /** Her gun is loaded with armour-piercing rounds as she comes, and again each time she reloads. */
@@ -205,6 +212,7 @@ public final class BossGameTests {
                     h.assertTrue(AP.equals(TestRounds.of(k.getMainHandItem())), "reloaded, her gun has " + TestRounds.of(k.getMainHandItem()));
                     h.getLevel().setDayTime(time);
                     TestPlayers.leave(p);
+                    SquadBossGameTests.gone(k, thug);
                 })
                 .thenSucceed();
     }
