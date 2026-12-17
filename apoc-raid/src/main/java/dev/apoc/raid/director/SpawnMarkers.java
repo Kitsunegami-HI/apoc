@@ -70,6 +70,8 @@ public final class SpawnMarkers {
     private static final int ATTEMPTS = 16;
     /** How far from the first of a squad, each way, those with it come. */
     private static final int WITH = 4;
+    /** How many spots one that comes with another tries, those it finds refused. */
+    private static final int MEMBER_TRIES = 4;
 
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ApocRaid.MODID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ApocRaid.MODID);
@@ -199,17 +201,22 @@ public final class SpawnMarkers {
             int room = Math.min(wanted - came.size(), settings.capServer() - DirectorIndex.total());
             List<Mob> stack = new ArrayList<>(Director.spawn(level, type, entry.nbt(), spot, random, room, MobSpawnType.NATURAL));
             for (Mob mob : stack) DirectorIndex.setRole(mob, mob.getType() == type ? entry.role() : SpawnPool.Role.MAIN);
-            // Those that come with it (a squad), about where it did, of its role; one that finds no room stays away.
+            // Those that come with it (a squad), about where it did, of its role. A spot refused (another stands in it, say),
+            // it tries another, a few times; one that finds no room stays away.
             if (!stack.isEmpty()) {
                 for (SpawnPool.Entry.Member member : entry.with()) {
                     EntityType<?> kind = member.type().orElse(null);
                     if (kind == null) continue;
-                    BlockPos beside = spot(level, kind, spot, WITH, random, place -> level.getWorldBorder().isWithinBounds(place)
-                            && hidden(place, kind, everyone, settings, sight));
-                    if (beside == null) continue;
-                    for (Mob mob : Director.spawn(level, kind, member.nbt(), beside, random, 1, MobSpawnType.NATURAL)) {
-                        DirectorIndex.setRole(mob, entry.role());
-                        stack.add(mob);
+                    for (int again = 0; again < MEMBER_TRIES; again++) {
+                        BlockPos beside = spot(level, kind, spot, WITH, random, place -> level.getWorldBorder().isWithinBounds(place)
+                                && hidden(place, kind, everyone, settings, sight));
+                        if (beside == null) break;
+                        List<Mob> one = Director.spawn(level, kind, member.nbt(), beside, random, 1, MobSpawnType.NATURAL);
+                        for (Mob mob : one) {
+                            DirectorIndex.setRole(mob, entry.role());
+                            stack.add(mob);
+                        }
+                        if (!one.isEmpty()) break;
                     }
                 }
             }

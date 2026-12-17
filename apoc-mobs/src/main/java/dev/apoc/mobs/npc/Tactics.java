@@ -25,11 +25,15 @@ import net.minecraft.resources.ResourceLocation;
  *                     where they were, quicker, firing as soon as it sees them; never, below 0
  * @param rushSpeed    how much quicker it goes charging
  * @param pinnedAt     how suppressed it has to be to hold its fire and get into cover; it comes out again 0.3 below that
- * @param keepOff      how near, in blocks, it lets one it sees come before it falls back ({@code retreat_to} off): a
- *                     marksman who keeps his distance; 0 for none
+ * @param keepOff      how near, in blocks, it lets one it knows of come before it falls back ({@code retreat_to} off),
+ *                     seen or not: a marksman who keeps his distance; 0 for none
+ * @param smokeWithin  how near, in blocks, one it sees may come before it throws smoke between them, to fall back
+ *                     behind it ({@code #apoc_mobs:smokes}); 0 for never
+ * @param decoy        whether, the one it was shooting at hidden from it a while, it throws a decoy off to its side to
+ *                     draw them that way ({@code #apoc_mobs:decoys})
  */
 public record Tactics(float coverRadius, float retreatBelow, float retreatTo, float investigate, Scatter throwScatter, float smokeFire,
-        float emplacement, FixedWeapons fixedWeapons, float rush, float rushSpeed, float pinnedAt, float keepOff) {
+        float emplacement, FixedWeapons fixedWeapons, float rush, float rushSpeed, float pinnedAt, float keepOff, float smokeWithin, boolean decoy) {
     public static final Codec<Tactics> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.floatRange(1, 64).optionalFieldOf("cover_radius", 12F).forGetter(Tactics::coverRadius),
             Codec.floatRange(0, 1).optionalFieldOf("retreat_below", 0.3F).forGetter(Tactics::retreatBelow),
@@ -42,12 +46,14 @@ public record Tactics(float coverRadius, float retreatBelow, float retreatTo, fl
             Codec.floatRange(-1, 60).optionalFieldOf("rush", -1F).forGetter(Tactics::rush),
             Codec.floatRange(0.5F, 3).optionalFieldOf("rush_speed", 1.3F).forGetter(Tactics::rushSpeed),
             Codec.floatRange(0.3F, 1).optionalFieldOf("pinned_at", 0.7F).forGetter(Tactics::pinnedAt),
-            Codec.floatRange(0, 128).optionalFieldOf("keep_off", 0F).forGetter(Tactics::keepOff)
+            Codec.floatRange(0, 128).optionalFieldOf("keep_off", 0F).forGetter(Tactics::keepOff),
+            Codec.floatRange(0, 64).optionalFieldOf("smoke_within", 0F).forGetter(Tactics::smokeWithin),
+            Codec.BOOL.optionalFieldOf("decoy", false).forGetter(Tactics::decoy)
     ).apply(i, Tactics::new));
 
     public static final CodecJsonLoader<Tactics> LOADER = new CodecJsonLoader<>("apoc_mobs/tactics", CODEC) {};
     /** What one has whose tactics are not in the data: a thug's. */
-    public static final Tactics DEFAULT = new Tactics(12, 0.3F, 16, 0.6F, Scatter.DEFAULT, 0.3F, 0.5F, FixedWeapons.DEFAULT, -1, 1.3F, 0.7F, 0);
+    public static final Tactics DEFAULT = new Tactics(12, 0.3F, 16, 0.6F, Scatter.DEFAULT, 0.3F, 0.5F, FixedWeapons.DEFAULT, -1, 1.3F, 0.7F, 0, 0, false);
 
     /** Whether it charges one hidden from it at all. */
     public boolean rushes() {

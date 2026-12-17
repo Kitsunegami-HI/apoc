@@ -51,6 +51,11 @@ public final class SquadBossGameTests {
         h.assertTrue(anton.crew().orElseThrow().follow().min() >= 15 && anton.fighting().keepOff() >= 20, "Anton does not keep back");
         h.assertTrue(anton.sensing().sight() > nikita.sensing().sight() && anton.shooting().spread() < nikita.shooting().spread(), "Anton is no keener than Nikita");
         h.assertTrue(vyacheslav.rounds().map(ResourceLocation::getPath).orElse("").equals("incendiary"), "Vyacheslav's rounds are " + vyacheslav.rounds());
+        // Second weapons (TaCZ's, not here: the weapons themselves are left out): Nikita's only with hers dry.
+        h.assertTrue(nikita.sidearm().orElseThrow().within() == 0 && vyacheslav.sidearm().orElseThrow().within() == 10
+                && anton.sidearm().orElseThrow().within() == 15, "they take up their second weapons at other distances");
+        h.assertTrue(anton.fighting().smokeWithin() == 15 && anton.fighting().decoy() && nikita.fighting().smokeWithin() == 0
+                && !nikita.fighting().decoy() && !vyacheslav.fighting().decoy(), "Anton alone does not smoke and decoy");
         h.succeed();
     }
 
@@ -192,6 +197,25 @@ public final class SquadBossGameTests {
                 .thenSucceed();
     }
 
+    /** Anton falls back from one within his distance he cannot see (behind his smoke, blinded here), rather than go to look. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "squad-boss-distance-blind", timeoutTicks = 200)
+    public static void aMarksmanFallsBackFromOneUnseen(GameTestHelper h) {
+        Bandit anton = BossGameTests.boss(h, new Vec3(4.5, 0, 2.5), ANTON);
+        anton.setPersistenceRequired();
+        anton.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 400));
+        ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 12.5));
+        anton.setTarget(p);
+        h.startSequence()
+                .thenIdle(30)
+                .thenExecute(() -> {
+                    h.assertTrue(!anton.awareness().inSight(p), "Anton sees them, blinded");
+                    h.assertTrue(anton.brain().intent() == Brain.Intent.RETREAT, "Anton, them 11 off and unseen, is about " + anton.brain().intent());
+                    TestPlayers.leave(p);
+                    gone(anton);
+                })
+                .thenSucceed();
+    }
+
     /** It wears in apoc-gear's slots what its tier says, one of each slot's, and leaves those dead with what else it has. */
     @GameTest(template = MobsGameTests.ARENA, batch = "squad-boss-gear")
     public static void itWearsAndLeavesWhatItsTierSays(GameTestHelper h) {
@@ -212,7 +236,33 @@ public final class SquadBossGameTests {
         for (ItemStack piece : worn) if (!piece.isEmpty()) h.assertTrue(dropped.stream().anyMatch(d -> ItemStack.matches(d, piece)), "it left not " + piece + ": " + dropped);
         h.assertTrue(dropped.stream().filter(d -> d.is(Items.PAPER)).mapToInt(ItemStack::getCount).sum() == 2, "it left paper so: " + dropped);
         h.assertTrue(dropped.stream().noneMatch(d -> d.is(Items.DIAMOND)), "it left what it never has: " + dropped);
+        h.assertTrue(dropped.stream().filter(d -> d.is(Items.EMERALD) || d.is(Items.LAPIS_LAZULI)).mapToInt(ItemStack::getCount).sum() == 1,
+                "it left not one of an emerald and lapis: " + dropped);
         h.assertTrue(GearQuery.get().worn(b).stream().allMatch(ItemStack::isEmpty), "dead, it still wears " + GearQuery.get().worn(b));
+        h.succeed();
+    }
+
+    /** A drop of several items leaves one of them, by weight: one each time, now one, now the other. */
+    @GameTest(template = MobsGameTests.EMPTY)
+    public static void aDropOfSeveralIsOneOfThem(GameTestHelper h) {
+        int emeralds = 0, lapis = 0;
+        for (int i = 0; i < 20; i++) {
+            Bandit b = BossGameTests.boss(h, new Vec3(2.5, 0, 2.5), ApocMobs.id("gametest/geared"));
+            List<ItemStack> dropped = new ArrayList<>();
+            Consumer<LivingDropsEvent> see = e -> {
+                if (e.getEntity() == b) for (ItemEntity item : e.getDrops()) dropped.add(item.getItem().copy());
+            };
+            NeoForge.EVENT_BUS.addListener(see);
+            b.hurt(h.getLevel().damageSources().generic(), 1000);
+            NeoForge.EVENT_BUS.unregister(see);
+            int e = dropped.stream().filter(d -> d.is(Items.EMERALD)).mapToInt(ItemStack::getCount).sum();
+            int l = dropped.stream().filter(d -> d.is(Items.LAPIS_LAZULI)).mapToInt(ItemStack::getCount).sum();
+            h.assertTrue(e + l == 1, "it left " + e + " emeralds and " + l + " lapis");
+            emeralds += e;
+            lapis += l;
+            gone(b);
+        }
+        h.assertTrue(emeralds > 0 && lapis > 0, "of 20, " + emeralds + " left an emerald and " + lapis + " lapis");
         h.succeed();
     }
 

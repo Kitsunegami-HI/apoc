@@ -119,10 +119,10 @@ public final class Gunhand {
         }
     }
 
-    /** Loads its gun full, with its tier's rounds if it has any. */
+    /** Loads its gun full, with the special rounds of the weapon in hand if it has any. */
     private void fill() {
         gun.load(bandit);
-        bandit.tier().rounds().ifPresent(round -> GunRounds.get().fill(bandit.getMainHandItem(), round));
+        bandit.roundsInHand().ifPresent(round -> GunRounds.get().fill(bandit.getMainHandItem(), round));
     }
 
     /** Whether, {@code suppression} suppressed, it holds its fire. */
@@ -135,9 +135,12 @@ public final class Gunhand {
     /** Looks what is in its hand. */
     private void take() {
         if (bandit.getMainHandItem() == stack) return;
+        if (gun != null && bandit.isAiming()) gun.raise(bandit, false); // the one put away let down
         stack = bandit.getMainHandItem();
         gun = Firearms.of(stack);
         doing = Doing.NOTHING;
+        out = waiting = false; // another weapon: whether that one has rounds is still to see
+        waited = 0;
         bandit.setAiming(false);
         if (gun != null) gun.taken(bandit);
     }

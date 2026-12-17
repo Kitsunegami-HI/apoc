@@ -7,5 +7,7 @@
   "smoke_fire": 0.5,
   "emplacement": 0,
   "pinned_at": 0.9,
-  "keep_off": 25
+  "keep_off": 25,
+  "smoke_within": 15,
+  "decoy": true
 }
