@@ -4,10 +4,10 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.service.SafehouseQuery;
 import dev.apoc.raid.ApocRaid;
-
 import dev.apoc.raid.director.Director;
 import dev.apoc.raid.director.DirectorIndex;
 import dev.apoc.raid.director.DirectorSettings;
+import dev.apoc.raid.director.Occupations;
 import dev.apoc.raid.director.SpawnMarkerBlockEntity;
 import dev.apoc.raid.director.SpawnMarkers;
 import dev.apoc.raid.director.SpawnPool;
@@ -19,6 +19,7 @@ import dev.apoc.raid.region.Regions;
 import dev.apoc.raid.sortie.Sorties;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -323,6 +324,73 @@ public final class SpawnZoneGameTests {
             marker.loadCustomOnly(saved, level.registryAccess());
             h.assertTrue(marker.chance() == 0.25F && marker.reach() == 7, "loaded again, it has chance " + marker.chance() + " and reach " + marker.reach());
         });
+    }
+
+    /**
+     * Who holds a building is drawn by weight, the same each time for the same building and epoch: half and half over many,
+     * never one of no weight. Two markers of a region outside any structure agree, epoch after epoch.
+     */
+    @GameTest(template = ARENA, batch = "spawn_marker_occupation")
+    public static void aBuildingIsHeldByOneSideAtATime(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        Occupations.Occupation even = new Occupations.Occupation(Map.of("a", 1, "b", 1)), held = new Occupations.Occupation(Map.of("a", 1, "b", 0));
+        ResourceLocation id = ApocRaid.id("gametest/even");
+        int a = 0;
+        for (long epoch = 0; epoch < 400; epoch++) {
+            String side = Occupations.draw(even, 1234, 99, epoch, id).orElseThrow();
+            h.assertTrue(side.equals(Occupations.draw(even, 1234, 99, epoch, id).orElseThrow()), "drawn twice, epoch " + epoch + " came out two ways");
+            if (side.equals("a")) a++;
+            h.assertTrue(Occupations.draw(held, 1234, epoch, epoch, id).orElseThrow().equals("a"), "one of no weight held it");
+        }
+        h.assertTrue(a > 150 && a < 250, "half and half, one held it " + a + " times in 400");
+        h.assertTrue(Occupations.draw(new Occupations.Occupation(Map.of("a", 0)), 1, 1, 1, id).isEmpty(), "with no weight at all, one held it");
+        // Two places in one region, the arena's corner and one 13 blocks off it, whichever way stays in the region.
+        BlockPos one = h.absolutePos(new BlockPos(1, 1, 1));
+        BlockPos other = RegionPos.of(one.offset(13, 0, 13)).equals(RegionPos.of(one)) ? one.offset(13, 0, 13) : one.offset(-13, 0, -13);
+        for (int epoch = 0; epoch < 8; epoch++) {
+            Optional<String> first = Occupations.holder(level, id, one), second = Occupations.holder(level, id, other);
+            h.assertTrue(first.isPresent() && first.equals(second), "two markers of a region, epoch " + epoch + ": " + first + " and " + second);
+            Regions.refresh(level, RegionPos.of(one));
+        }
+        h.assertTrue(Occupations.holder(level, ApocRaid.id("gametest/no_such"), one).isEmpty(), "an occupation there is not has a holder");
+        h.succeed();
+    }
+
+    /**
+     * A marker of a side brings its monsters while its side holds the building, and not while another does; then those it
+     * brought go, as nobody sees them. One of an occupation there is not brings nothing. Its occupation and side are kept as
+     * it is saved.
+     */
+    @GameTest(template = ARENA, batch = "spawn_marker_side")
+    public static void aMarkerBringsItsMonstersForItsSide(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer player = playerAt(h, 5.5, CENTRE, WEST);
+        SpawnMarkerBlockEntity marker = marker(h, 1, 2);
+        List<Mob> spawned = new ArrayList<>();
+        withMarkers(h, spawned, player, () -> {
+            Sorties.start(player, player.blockPosition());
+            side(h, marker, "apoc_raid:gametest/held", "b");
+            none(h, marker, settings(), "while the other side holds it");
+            side(h, marker, "apoc_raid:gametest/no_such", "a");
+            none(h, marker, settings(), "of an occupation there is not");
+            side(h, marker, "apoc_raid:gametest/held", "a");
+            List<Mob> came = SpawnMarkers.look(marker, settings());
+            spawned.addAll(came);
+            h.assertTrue(came.size() == 1, "while its side holds it, " + came.size() + " came");
+            CompoundTag saved = marker.saveCustomOnly(level.registryAccess());
+            h.assertTrue(saved.getString("occupation").equals("apoc_raid:gametest/held") && saved.getString("side").equals("a"), "it is saved as " + saved);
+            side(h, marker, "apoc_raid:gametest/held", "b");
+            h.assertTrue(SpawnMarkers.look(marker, settings()).isEmpty(), "another side holds it, and some came");
+            h.assertTrue(came.getFirst().isRemoved(), "another side holds it, and what came for the first is still there");
+        });
+    }
+
+    /** Has {@code marker} go by who holds its building under {@code occupation}, bringing monsters for {@code side}. */
+    private static void side(GameTestHelper h, SpawnMarkerBlockEntity marker, String occupation, String side) {
+        CompoundTag data = marker.saveCustomOnly(h.getLevel().registryAccess());
+        data.putString("occupation", occupation);
+        data.putString("side", side);
+        marker.loadCustomOnly(data, h.getLevel().registryAccess());
     }
 
     /** Has {@code marker} say how likely it is and how near someone has to come, as its data would. */

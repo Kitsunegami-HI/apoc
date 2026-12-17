@@ -1,0 +1,4 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
+  "sides": {"infected": 1, "bandits": 1}
+}
