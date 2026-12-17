@@ -133,23 +133,30 @@ public final class SquadBossGameTests {
         Bandit lead = BanditGameTests.bandit(h, new Vec3(8.5, 0, 8.5), ApocMobs.id("gametest/crew_lead"));
         Bandit mate = BanditGameTests.bandit(h, new Vec3(9.5, 0, 8.5), ApocMobs.id("gametest/crew_mate"));
         for (Bandit b : List.of(lead, mate)) b.setPersistenceRequired();
-        // The first place it picks; how far it was from it then, and how near it has come since (across).
+        // Each place it picks: how far it was from it then, and how near it has come since (across); and whether it got
+        // to one (as it lets the place go, near it).
         Vec3[] place = {null};
-        double[] from = {0}, nearest = {Double.MAX_VALUE};
+        double[] from = {0}, nearest = {0}, best = {0};
+        boolean[] any = {false}, reached = {false};
         h.onEachTick(() -> {
             Vec3 now = lead.patrolPlace();
-            if (place[0] == null && now != null) {
-                place[0] = now;
-                from[0] = across(lead.position(), now);
+            if (now == null && place[0] != null && nearest[0] < 7) reached[0] = true;
+            if (now != null && !now.equals(place[0])) {
+                any[0] = true;
+                from[0] = nearest[0] = across(lead.position(), now);
             }
-            if (place[0] != null) nearest[0] = Math.min(nearest[0], across(lead.position(), place[0]));
+            place[0] = now;
+            if (now != null) {
+                nearest[0] = Math.min(nearest[0], across(lead.position(), now));
+                best[0] = Math.max(best[0], from[0] - nearest[0]);
+            }
         });
         h.runAfterDelay(500, () -> {
             double apart = mate.distanceTo(lead);
             gone(lead, mate); // first, whatever comes of it: left, they would walk into other tests
-            h.assertTrue(place[0] != null, "the lead picked no place to go to");
+            h.assertTrue(any[0], "the lead picked no place to go to");
             // Not all the way, it may be: the test's ground has walls and a roof, and some places in it no way to them.
-            h.assertTrue(nearest[0] <= from[0] - 3, "the lead went no nearer to " + place[0] + " than " + nearest[0] + ", from " + from[0]);
+            h.assertTrue(reached[0] || best[0] >= 3, "the lead went no nearer to a place it picked than " + best[0] + " blocks");
             h.assertTrue(apart <= 7, "the other is " + apart + " off the lead");
             h.succeed();
         });

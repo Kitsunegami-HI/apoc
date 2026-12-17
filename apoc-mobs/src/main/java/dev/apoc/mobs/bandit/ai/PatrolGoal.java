@@ -32,6 +32,9 @@ public class PatrolGoal extends Goal {
     private @Nullable Vec3 place;
     private long stopUntil;
     private int repath;
+    /** Times running it has found no way on to its place: so many, and it gives that place up. */
+    private int stuck;
+    private static final int GIVE_UP = 5;
 
     public PatrolGoal(Bandit bandit) {
         this.bandit = bandit;
@@ -53,6 +56,7 @@ public class PatrolGoal extends Goal {
     public void start() {
         if (place == null) place = next();
         repath = 0;
+        stuck = 0;
     }
 
     @Override
@@ -67,12 +71,17 @@ public class PatrolGoal extends Goal {
         }
         if (--repath > 0 && !bandit.getNavigation().isDone()) return;
         repath = adjustedTickDelay(REPATH);
-        Vec3 on = DefaultRandomPos.getPosTowards(bandit, STRETCH, 7, place, Math.PI / 3);
-        if (on == null) {
-            place = next(); // no way there: somewhere else
+        // A stretch no longer than the way left (else it would aim past the place, where there may be no way at all).
+        double left = Math.sqrt(bandit.position().distanceToSqr(place.x, bandit.getY(), place.z));
+        Vec3 on = DefaultRandomPos.getPosTowards(bandit, (int) Math.max(THERE, Math.min(STRETCH, left + 2)), 7, place, Math.PI / 3);
+        if (on == null || !bandit.getNavigation().moveTo(on.x, on.y, on.z, SPEED)) {
+            if (++stuck >= GIVE_UP) { // no way there (on a roof, over water): somewhere else
+                place = next();
+                stuck = 0;
+            }
             return;
         }
-        bandit.getNavigation().moveTo(on.x, on.y, on.z, SPEED);
+        stuck = 0;
     }
 
     @Override
