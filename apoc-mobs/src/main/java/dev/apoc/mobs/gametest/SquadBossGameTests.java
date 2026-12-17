@@ -79,31 +79,40 @@ public final class SquadBossGameTests {
         Bandit anton = BossGameTests.boss(h, new Vec3(8.5, 0, 2.5), ANTON);
         Bandit nikita = BossGameTests.boss(h, new Vec3(9.5, 0, 2.5), NIKITA);
         Bandit thug = BanditGameTests.bandit(h, new Vec3(6.5, 0, 1.5), BanditTier.THUG);
-        // Nikita goes far off, out of a bandit's call (32 blocks), its chunk kept: the radio is the crew's alone.
+        // Nikita goes far off, out of a bandit's call (32 blocks), once her chunk there is loaded (an entity put in one not
+        // yet loaded leaves the world): the radio is the crew's alone.
         Vec3 far = h.absoluteVec(new Vec3(9.5, 0, -40.5));
         ChunkPos chunk = new ChunkPos(BlockPos.containing(far));
         h.getLevel().setChunkForced(chunk.x, chunk.z, true);
         for (Bandit b : List.of(anton, nikita, thug)) b.setPersistenceRequired();
         // She stays there, her back to them, and thinks on: a call is taken in a moment after, as she ticks.
         nikita.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
-        nikita.moveTo(far.x, far.y, far.z, 180, 0);
-        nikita.setYHeadRot(180);
         thug.setNoAi(true);
         thug.moveTo(thug.getX(), thug.getY(), thug.getZ(), 180, 0); // its back to whom Anton sees
         thug.setYHeadRot(180);
-        ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 12.5));
+        ServerPlayer[] p = {null};
         long time = h.getLevel().getDayTime();
-        h.getLevel().setDayTime(NOON);
         h.startSequence()
-                .thenWaitUntil(() -> h.assertTrue(anton.awareness().of(p) != null && anton.awareness().inSight(p), "Anton has not seen them"))
+                .thenWaitUntil(() -> h.assertTrue(h.getLevel().isPositionEntityTicking(BlockPos.containing(far)), "Nikita's chunk is not loaded"))
+                .thenExecute(() -> {
+                    nikita.moveTo(far.x, far.y, far.z, 180, 0);
+                    nikita.setYHeadRot(180);
+                })
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    h.assertTrue(nikita.isAlive() && !nikita.isRemoved() && Squad.all(anton).contains(nikita), "Nikita left the world, going off");
+                    h.getLevel().setDayTime(NOON);
+                    p[0] = TestPlayers.fighter(h, new Vec3(8.5, 0, 12.5));
+                })
+                .thenWaitUntil(() -> h.assertTrue(anton.awareness().of(p[0]) != null && anton.awareness().inSight(p[0]), "Anton has not seen them"))
                 .thenIdle(25) // a call takes 10 to 20 ticks to be taken in
                 .thenExecute(() -> {
                     h.assertTrue(nikita.distanceTo(anton) > 32, "Nikita is but " + nikita.distanceTo(anton) + " off");
-                    h.assertTrue(nikita.awareness().of(p) != null, "Nikita, far off, was not told");
-                    h.assertTrue(thug.awareness().of(p) == null, "a bandit beside Anton was told");
+                    h.assertTrue(nikita.awareness().of(p[0]) != null, "Nikita, far off, was not told");
+                    h.assertTrue(thug.awareness().of(p[0]) == null, "a bandit beside Anton was told");
                     h.getLevel().setDayTime(time);
                     h.getLevel().setChunkForced(chunk.x, chunk.z, false);
-                    TestPlayers.leave(p);
+                    TestPlayers.leave(p[0]);
                 })
                 .thenSucceed();
     }

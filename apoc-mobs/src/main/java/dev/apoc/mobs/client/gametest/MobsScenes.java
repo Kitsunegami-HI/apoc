@@ -189,12 +189,27 @@ public final class MobsScenes {
                 }
             }
         }));
+        // The boss squad: Nikita, Vyacheslav and Anton side by side, from the front, the back and near; and their skins bare.
+        SCENES.add(new Scene("boss_squad_front", 20, front, 0, 12, level -> squad(level, 180)));
+        SCENES.add(new Scene("boss_squad_back", 20, front, 0, 12, level -> squad(level, 0)));
+        SCENES.add(new Scene("boss_squad_close", 20, new Vec3(0.5, GROUND, 1.2), 0, 6, level -> squad(level, 180)));
+        SCENES.add(new Scene("boss_squad_bare", 20, front, 0, 12, level -> {
+            for (Bandit b : squad(level, 180)) {
+                for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) b.setItemSlot(slot, ItemStack.EMPTY);
+                dev.apoc.lib.service.GearQuery.get().takeOff(b);
+            }
+        }));
         if (!ONLY.equals("all")) SCENES.removeIf(scene -> !scene.name().startsWith(ONLY));
     }
 
     private MobsScenes() {}
 
     /** Puts things on it: in the right hand, the left, then head to foot. */
+    /** The boss squad in a row, facing {@code yaw}: Nikita, Vyacheslav, Anton from the left as one faces them. */
+    static List<Bandit> squad(ServerLevel level, float yaw) {
+        return List.of(boss(level, "nikita", 2.0, 3.5, yaw), boss(level, "vyacheslav", 0.5, 3.5, yaw), boss(level, "anton", -1.0, 3.5, yaw));
+    }
+
     /** A boss of tier {@code apoc_mobs:<tier>}, standing still, geared as one comes. */
     static Bandit boss(ServerLevel level, String tier, double x, double z, float yaw) {
         return still(level, Bandits.BOSS.get(), tier, x, z, yaw);
