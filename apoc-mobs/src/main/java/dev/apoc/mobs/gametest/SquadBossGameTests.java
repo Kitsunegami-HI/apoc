@@ -117,17 +117,26 @@ public final class SquadBossGameTests {
                 .thenSucceed();
     }
 
-    /** With nothing to do, the lead goes about where they keep to, and one of the crew keeps after it. */
+    /**
+     * With nothing to do, the lead goes about where they keep to: picks a place in it and gets there. One of the crew keeps
+     * after it.
+     */
     @GameTest(template = MobsGameTests.ARENA, batch = "squad-boss-patrol", timeoutTicks = 600)
     public static void theLeadGoesAboutAndTheRestFollow(GameTestHelper h) {
         Bandit lead = BanditGameTests.bandit(h, new Vec3(8.5, 0, 8.5), ApocMobs.id("gametest/crew_lead"));
         Bandit mate = BanditGameTests.bandit(h, new Vec3(9.5, 0, 8.5), ApocMobs.id("gametest/crew_mate"));
         for (Bandit b : List.of(lead, mate)) b.setPersistenceRequired();
-        Vec3 from = lead.position();
-        double[] went = {0};
-        h.onEachTick(() -> went[0] = Math.max(went[0], lead.position().distanceTo(from)));
+        Vec3[] place = {null};
+        boolean[] reached = {false};
+        h.onEachTick(() -> {
+            Vec3 now = lead.patrolPlace();
+            // The place is let go of as it gets there.
+            if (now == null && place[0] != null && lead.position().distanceTo(new Vec3(place[0].x, lead.getY(), place[0].z)) < 7) reached[0] = true;
+            if (now != null) place[0] = now;
+        });
         h.runAfterDelay(500, () -> {
-            h.assertTrue(went[0] >= 3, "the lead went no further than " + went[0]);
+            h.assertTrue(place[0] != null, "the lead picked no place to go to");
+            h.assertTrue(reached[0], "the lead did not get to " + place[0] + ": it is at " + lead.position());
             h.assertTrue(mate.distanceTo(lead) <= 7, "the other is " + mate.distanceTo(lead) + " off the lead");
             h.succeed();
         });

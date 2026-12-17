@@ -94,6 +94,8 @@ public class Bandit extends Monster {
     private final Gunnery gunnery = new Gunnery(this);
     private final Awareness awareness = new Awareness(this);
     private final Brain brain = new Brain(this);
+    /** Where it goes about, if it leads a crew. */
+    private final PatrolGoal patrol = new PatrolGoal(this);
     /** Reloads it has left (magazines, or a crossbow's bolts); -1 until it has been given its tier's. */
     private int loads = -1;
     /** Where it looks, having heard something it does not go to see; until when (game time). */
@@ -153,7 +155,7 @@ public class Bandit extends Monster {
             }
         });
         goalSelector.addGoal(5, new HomeGoal(this));
-        goalSelector.addGoal(5, new PatrolGoal(this));
+        goalSelector.addGoal(5, patrol);
         goalSelector.addGoal(5, new FollowGoal(this));
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.7) {
             @Override
@@ -203,6 +205,11 @@ public class Bandit extends Monster {
     @Override
     public ItemStack getPickResult() {
         return getType() == Bandits.BOSS.get() && tier.getNamespace().equals(ApocMobs.MODID) ? Bandits.bossEgg(tier.getPath()) : super.getPickResult();
+    }
+
+    /** Where it is going about to, if it leads a crew and is on its way; for tests. */
+    public @Nullable net.minecraft.world.phys.Vec3 patrolPlace() {
+        return patrol.place();
     }
 
     /** Whether its gun is up, as clients and the server both see it. */
