@@ -98,11 +98,11 @@
     },
     {
       "structure": "apoc_facility:mega_mall",
-      "weight": 32
+      "weight": 400
     },
     {
       "structure": "apoc_facility:mega_mall_desert",
-      "weight": 32
+      "weight": 400
     }
   ],
   "placement": {

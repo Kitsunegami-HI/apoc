@@ -1,13 +1,19 @@
 package dev.apoc.facility.gametest;
 
 import dev.apoc.facility.ApocFacility;
+import dev.apoc.facility.worldgen.Earthwork;
 import dev.apoc.facility.worldgen.LevelGroundStructure;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
@@ -15,11 +21,16 @@ import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Where buildings are put ({@link LevelGroundStructure}), on the land of the ordinary world, though none is built. */
+/**
+ * Where buildings are put ({@link LevelGroundStructure}), on the land of the ordinary world, though none is built; and how
+ * the land is made to meet one that says {@code earthwork} ({@link Earthwork}).
+ */
 @GameTestHolder(ApocFacility.MODID)
 @PrefixGameTestTemplate(false)
 public final class LevelGroundGameTests {
@@ -59,6 +70,118 @@ public final class LevelGroundGameTests {
             }
         }
         h.assertTrue(stand > 0 && none > 0, stand + " stand, and there is no place for " + none);
+        h.succeed();
+    }
+
+    /**
+     * A mega mall in the ordinary world (seed 20261212, the cell 14, 24 of its structure set) stands on ground 27 blocks
+     * uneven and partly over water, with its ground floor midway between the lowest and the highest ground under it, and no
+     * more of it over water than its {@code earthwork} lets it, none of that higher than its ground floor.
+     */
+    @GameTest(template = "gametest/empty", batch = "sites", timeoutTicks = 400)
+    public static void aMallStandsMidwayOnUnevenGround(GameTestHelper h) {
+        RegistryAccess registries = h.getLevel().registryAccess();
+        ChunkGenerator land = registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.NORMAL).value().overworld().orElseThrow().generator();
+        long seed = 20261212L;
+        RandomState random = RandomState.create(((NoiseBasedChunkGenerator) land).generatorSettings().value(), registries.lookupOrThrow(Registries.NOISE), seed);
+        LevelGroundStructure mall = (LevelGroundStructure) registries.registryOrThrow(Registries.STRUCTURE).get(ApocFacility.id("mega_mall"));
+        RandomSpreadStructurePlacement grid = (RandomSpreadStructurePlacement) registries.registryOrThrow(Registries.STRUCTURE_SET)
+                .get(mall.room().orElseThrow().set()).placement();
+        ChunkPos at = grid.getPotentialStructureChunk(seed, 14 * grid.spacing(), 24 * grid.spacing());
+        LevelHeightAccessor heights = LevelHeightAccessor.create(-64, 384);
+        StructureStart start = mall.generate(registries, land, land.getBiomeSource(), random, h.getLevel().getStructureManager(), seed, at, 0, heights,
+                mall.biomes()::contains);
+        h.assertTrue(start.isValid(), "no mall stands at " + at);
+        BoundingBox box = BoundingBox.encapsulatingBoxes(start.getPieces().stream().map(StructurePiece::getBoundingBox).toList()).orElseThrow();
+        int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE, looks = 0, wet = 0, water = Integer.MIN_VALUE;
+        List<int[]> columns = new ArrayList<>();
+        for (int x : new int[] {box.minX(), box.maxX()}) {
+            for (int z : new int[] {box.minZ(), box.maxZ()}) columns.add(new int[] {x, z});
+        }
+        for (int x = box.minX() + 8; x < box.maxX(); x += 8) {
+            for (int z = box.minZ() + 8; z < box.maxZ(); z += 8) columns.add(new int[] {x, z});
+        }
+        for (int[] c : columns) {
+            int top = land.getBaseHeight(c[0], c[1], Heightmap.Types.WORLD_SURFACE_WG, heights, random);
+            low = Math.min(low, top);
+            high = Math.max(high, top);
+            looks++;
+            if (land.getBaseHeight(c[0], c[1], Heightmap.Types.OCEAN_FLOOR_WG, heights, random) < top) {
+                wet++;
+                water = Math.max(water, top);
+            }
+        }
+        int floor = LevelGroundStructure.groundFloor(start.getPieces());
+        h.assertTrue(high - low >= 20 && high - low <= mall.maxSlope(), "the ground under it goes from " + low + " to " + high);
+        h.assertTrue(floor == Math.floorDiv(low + high, 2) - 1, "its ground floor is at " + floor + ", the ground goes from " + (low - 1) + " to " + (high - 1));
+        h.assertTrue(wet > 0 && wet <= mall.earthwork().orElseThrow().water() * looks, wet + " of " + looks + " looks at its ground were at water");
+        h.assertTrue(water - 1 <= floor, "water at " + (water - 1) + ", over its ground floor at " + floor);
+        h.succeed();
+    }
+
+    /**
+     * Round a building that says {@code earthwork} ({@link Earthwork}): a building 12 by 10 whose ground floor is at 14 stands
+     * with its west half over land at 4, two blocks of air under it, and its east half in land at 22. The gap is filled;
+     * the land {@code d} blocks out is banked up or cut back to no more than {@code d} from 14, of grass over dirt; a tree on
+     * the cut goes with it; water, and a brick wall on the land, are left as they are. Under the open sky: a ceiling of
+     * barriers over it would be something built on every column, and nothing would be touched.
+     */
+    @GameTest(template = "gametest/empty_48", batch = "sites", skyAccess = true)
+    public static void theLandIsMadeToMeetABuilding(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        int ground = 14, bank = 12, low = 4, high = 22;
+        BoundingBox building = new BoundingBox(18, ground - 7, 19, 29, ground + 5, 28);
+        BlockPos water = new BlockPos(building.minX() - 4, low, 23), wall = new BlockPos(building.maxX() + 3, high, 21), tree = new BlockPos(building.maxX() + 5, high, 25);
+        for (int x = 1; x < 47; x++) {
+            for (int z = 1; z < 47; z++) {
+                int top = x < 24 ? low : high;
+                for (int y = 1; y <= top; y++) h.setBlock(new BlockPos(x, y, z), y == top ? Blocks.GRASS_BLOCK : Blocks.DIRT);
+            }
+        }
+        for (BlockPos p : BlockPos.betweenClosed(building.minX(), building.minY(), building.minZ(), building.maxX(), building.maxY(), building.maxZ())) {
+            h.setBlock(p, Blocks.STONE);
+        }
+        for (int y = building.minY() - 1; y > low; y--) {
+            for (int x = building.minX(); x < 24; x++) {
+                for (int z = building.minZ(); z <= building.maxZ(); z++) h.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+            }
+        }
+        h.setBlock(water, Blocks.WATER);
+        for (int y = 1; y <= 4; y++) h.setBlock(wall.above(y), Blocks.BRICKS);
+        for (int y = 1; y <= 4; y++) h.setBlock(tree.above(y), Blocks.OAK_LOG);
+
+        BlockPos origin = h.absolutePos(BlockPos.ZERO);
+        Earthwork.shape(level, building.moved(origin.getX(), origin.getY(), origin.getZ()), origin.getY() + ground, bank,
+                new BoundingBox(1, 0, 1, 46, 31, 46).moved(origin.getX(), origin.getY(), origin.getZ()));
+
+        for (int x = building.minX(); x < 24; x++) {
+            for (int z = building.minZ(); z <= building.maxZ(); z++) {
+                for (int y = low + 1; y < building.minY(); y++) h.assertTrue(level.getBlockState(h.absolutePos(new BlockPos(x, y, z))).isSolid(), "a gap under the building at " + x + " " + y + " " + z);
+            }
+        }
+        h.assertBlockPresent(Blocks.WATER, water);
+        for (int y = 1; y <= 4; y++) h.assertBlockPresent(Blocks.BRICKS, wall.above(y));
+        h.assertBlockPresent(Blocks.GRASS_BLOCK, wall);
+        int banked = 0, cut = 0;
+        for (int x = 1; x < 47; x++) {
+            for (int z = 1; z < 47; z++) {
+                int dx = Math.max(0, Math.max(building.minX() - x, x - building.maxX())), dz = Math.max(0, Math.max(building.minZ() - z, z - building.maxZ()));
+                double out = Math.sqrt(dx * dx + dz * dz);
+                if (dx == 0 && dz == 0 || out > bank || x == water.getX() && z == water.getZ() || x == wall.getX() && z == wall.getZ()) continue;
+                int top = 31;
+                while (level.getBlockState(h.absolutePos(new BlockPos(x, top, z))).isAir()) top--;
+                int was = x < 24 ? low : high;
+                h.assertTrue(Math.abs(top - ground) <= (int) out, "the land at " + x + " " + z + ", " + (int) out + " out, is at " + top);
+                h.assertTrue(top == was || Math.abs(was - ground) > (int) out, "the land at " + x + " " + z + " was moved from " + was + " to " + top);
+                h.assertBlockPresent(Blocks.GRASS_BLOCK, new BlockPos(x, top, z));
+                if (top > was) {
+                    banked++;
+                    if (top - was > 1) h.assertBlockPresent(Blocks.DIRT, new BlockPos(x, top - 1, z));
+                }
+                if (top < was) cut++;
+            }
+        }
+        h.assertTrue(banked > 100 && cut > 100, banked + " columns banked up, " + cut + " cut back");
         h.succeed();
     }
 }
