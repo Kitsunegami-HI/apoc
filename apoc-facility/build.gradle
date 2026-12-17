@@ -7,7 +7,8 @@ plugins {
 apply from: rootProject.file('gradle/apoc-mod.gradle')
 
 // -PfacilityScenes=<name>: captures day, night, and interior showcase screenshots of facility structure templates; gun: the heavy
-// machine gun (GunScenes); aa: the AA turret's rounds and the trails they leave (AaScenes).
+// machine gun (GunScenes); aa: the AA turret's rounds and the trails they leave (AaScenes); mall_site:<seed>:<x>,<z>[;<x>,<z>...]: the
+// mega malls the ordinary world of that seed puts there, from the air and from the ground (MallSiteScenes).
 neoForge {
     runs {
         client {

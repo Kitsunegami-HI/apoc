@@ -5,36 +5,50 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.facility.ApocFacility;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+import net.minecraft.world.level.levelgen.structure.pools.JigsawJunction;
 import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * Vanilla's {@code minecraft:jigsaw}, but only where the ground is fit to build on: dry all over the building, and no
- * more than {@code max_slope} blocks from its lowest to its highest. Vanilla looks at the middle alone, and puts half of
- * a wide building in a hillside, or in a lake. If the ground where it would stand will not do it looks in the chunks
+ * Vanilla's {@code minecraft:jigsaw}, but only where the ground is fit to build on: dry all over the building (water above
+ * the sea does not count), and no more than {@code max_slope} blocks from its lowest to its highest. Vanilla looks at the
+ * middle alone, and puts half of a wide building in a hillside, or in a lake. If the ground where it would stand will not do it looks in the chunks
  * round that one; and if none will, the structure set tries another of its structures.
  *
  * <p>So a building may stand a chunk nearer to the next than the set's {@code separation} says, and so may that one.
  *
  * <p>A building bigger than a cell of its structure set says so with {@code room} ({@link Room}): the buildings round it
  * would otherwise stand on it.
+ *
+ * <p>A building that may stand on steeper ground says {@code earthwork} ({@link Earthwork.Settings}): its ground floor is put midway
+ * between the lowest and the highest ground under it, not where its first piece happens to be, and the land is made to meet
+ * it ({@link Earthwork}). Such a building may also stand partly over water, lower than its ground floor, which is filled.
  */
 public final class LevelGroundStructure extends Structure {
     /** The ground is looked at this often, in blocks, and at the building's corners. */
@@ -45,19 +59,35 @@ public final class LevelGroundStructure extends Structure {
     public static final MapCodec<LevelGroundStructure> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             JigsawStructure.CODEC.forGetter(s -> s.building),
             ExtraCodecs.NON_NEGATIVE_INT.fieldOf("max_slope").forGetter(s -> s.maxSlope),
-            Room.CODEC.optionalFieldOf("room").forGetter(s -> s.room)
+            Room.CODEC.optionalFieldOf("room").forGetter(s -> s.room),
+            Earthwork.Settings.CODEC.optionalFieldOf("earthwork").forGetter(s -> s.earthwork)
     ).apply(i, LevelGroundStructure::new));
     private static final Supplier<StructureType<LevelGroundStructure>> TYPE = TYPES.register("level_ground", () -> () -> CODEC);
 
     private final JigsawStructure building;
     private final int maxSlope;
     private final Optional<Room> room;
+    private final Optional<Earthwork.Settings> earthwork;
 
-    public LevelGroundStructure(JigsawStructure building, int maxSlope, Optional<Room> room) {
+    public LevelGroundStructure(JigsawStructure building, int maxSlope, Optional<Room> room, Optional<Earthwork.Settings> earthwork) {
         super(new StructureSettings(building.biomes(), building.spawnOverrides(), building.step(), building.terrainAdaptation()));
         this.building = building;
         this.maxSlope = maxSlope;
         this.room = room;
+        this.earthwork = earthwork;
+    }
+
+    public int maxSlope() {
+        return maxSlope;
+    }
+
+    public Optional<Earthwork.Settings> earthwork() {
+        return earthwork;
+    }
+
+    /** How far out from the building the land is made to meet it, if it says {@code earthwork}. */
+    public int bank() {
+        return Earthwork.bank(maxSlope);
     }
 
     public Optional<Room> room() {
@@ -114,11 +144,13 @@ public final class LevelGroundStructure extends Structure {
         Optional<GenerationStub> here = Optional.empty();
         // How far the building reaches from its chunk's corner. It is the same one in every chunk, so it is put together once, not nine times.
         BoundingBox[] reach = {null};
+        // The ground looked at, by column: the chunks are two looks apart, so the nine mostly look at the same.
+        Map<Long, int[]> looked = new HashMap<>();
         // The nearest first: the one itself, the four beside it, then the corners.
         for (int far = 0; far <= 2 && here.isEmpty(); far++) {
             for (int x = -1; x <= 1 && here.isEmpty(); x++) {
                 for (int z = -1; z <= 1 && here.isEmpty(); z++) {
-                    if (Math.abs(x) + Math.abs(z) == far) here = at(context, new ChunkPos(context.chunkPos().x + x, context.chunkPos().z + z), reach);
+                    if (Math.abs(x) + Math.abs(z) == far) here = at(context, new ChunkPos(context.chunkPos().x + x, context.chunkPos().z + z), reach, looked);
                 }
             }
         }
@@ -126,7 +158,7 @@ public final class LevelGroundStructure extends Structure {
     }
 
     /** The building started in {@code chunk}, if that is in one of its biomes and the ground there will do. */
-    private Optional<GenerationStub> at(GenerationContext c, ChunkPos chunk, BoundingBox[] reach) {
+    private Optional<GenerationStub> at(GenerationContext c, ChunkPos chunk, BoundingBox[] reach, Map<Long, int[]> looked) {
         WorldgenRandom random = new WorldgenRandom(new LegacyRandomSource(0));
         random.setLargeFeatureSeed(c.seed(), c.chunkPos().x, c.chunkPos().z);
         return building.findValidGenerationPoint(new GenerationContext(c.registryAccess(), c.chunkGenerator(), c.biomeSource(), c.randomState(),
@@ -137,32 +169,89 @@ public final class LevelGroundStructure extends Structure {
                 reach[0] = pieces.getBoundingBox().moved(-chunk.getMinBlockX(), 0, -chunk.getMinBlockZ());
             }
             BoundingBox box = reach[0].moved(chunk.getMinBlockX(), 0, chunk.getMinBlockZ());
-            if (room.isPresent() && !room.get().clear(c, box) || !fit(c, box)) return Optional.empty();
-            return Optional.of(pieces == null ? stub : new GenerationStub(stub.position(), Either.right(pieces)));
+            if (room.isPresent() && !room.get().clear(c, box)) return Optional.empty();
+            int[] ground = ground(c, box, looked);
+            if (ground == null) return Optional.empty();
+            if (earthwork.isEmpty()) return Optional.of(pieces == null ? stub : new GenerationStub(stub.position(), Either.right(pieces)));
+            // The heights are of the first block of air over the ground.
+            StructurePiecesBuilder built = pieces == null ? stub.getPiecesBuilder() : pieces;
+            midway(built, Math.floorDiv(ground[0] + ground[1], 2) - 1);
+            return Optional.of(new GenerationStub(stub.position(), Either.right(built)));
         });
     }
 
-    private boolean fit(GenerationContext context, BoundingBox box) {
-        int[] heights = {Integer.MAX_VALUE, Integer.MIN_VALUE};
+    /**
+     * The lowest and the highest ground under {@code box} (heights of the first air over it), if it is dry enough and slopes
+     * no more than it may; else null.
+     */
+    private int[] ground(GenerationContext context, BoundingBox box, Map<Long, int[]> looked) {
+        // The lowest, the highest; how many of the looks were at water, how many may be, and the highest water.
+        int looks = 4 + Math.max(0, (box.maxX() - box.minX() - 1) / STEP) * Math.max(0, (box.maxZ() - box.minZ() - 1) / STEP);
+        int[] heights = {Integer.MAX_VALUE, Integer.MIN_VALUE, 0, (int) (earthwork.map(Earthwork.Settings::water).orElse(0f) * looks), Integer.MIN_VALUE};
         // The corners first: they are the likeliest to differ, and each look costs.
         for (int x : new int[] {box.minX(), box.maxX()}) {
-            for (int z : new int[] {box.minZ(), box.maxZ()}) if (!fit(context, x, z, heights)) return false;
+            for (int z : new int[] {box.minZ(), box.maxZ()}) if (!fit(context, x, z, heights, looked)) return null;
         }
         for (int x = box.minX() + STEP; x < box.maxX(); x += STEP) {
-            for (int z = box.minZ() + STEP; z < box.maxZ(); z += STEP) if (!fit(context, x, z, heights)) return false;
+            for (int z = box.minZ() + STEP; z < box.maxZ(); z += STEP) if (!fit(context, x, z, heights, looked)) return null;
         }
-        return true;
+        // No water higher than the ground floor, which is put midway.
+        return heights[4] <= Math.floorDiv(heights[0] + heights[1], 2) ? heights : null;
     }
 
-    /** Whether one column will do, with the lowest and the highest so far in {@code heights}. */
-    private boolean fit(GenerationContext context, int x, int z, int[] heights) {
+    /**
+     * Moves the building up or down so that its ground floor is level with {@code ground}. The joints between its pieces go
+     * with it: the land is shaped round them too ({@code Beardifier}).
+     */
+    private static void midway(StructurePiecesBuilder pieces, int ground) {
+        List<StructurePiece> list = pieces.build().pieces();
+        int by = ground - groundFloor(list);
+        for (StructurePiece piece : list) {
+            piece.move(0, by, 0);
+            if (piece instanceof PoolElementStructurePiece p) {
+                List<JigsawJunction> joints = p.getJunctions();
+                joints.replaceAll(j -> new JigsawJunction(j.getSourceX(), j.getSourceGroundY() + by, j.getSourceZ(), j.getDeltaY(), j.getDestProjection()));
+            }
+        }
+    }
+
+    /** The height of the layer of the building that is level with the ground: that of its first piece. */
+    public static int groundFloor(List<StructurePiece> pieces) {
+        StructurePiece first = pieces.getFirst();
+        return first.getBoundingBox().minY() + (first instanceof PoolElementStructurePiece p ? p.getGroundLevelDelta() - 1 : 0);
+    }
+
+    @Override
+    public BoundingBox adjustBoundingBox(BoundingBox box) {
+        // The chunks that see the building are those this reaches: the bank too.
+        return earthwork.isPresent() ? box.inflatedBy(Math.max(Earthwork.BEARD, bank())) : super.adjustBoundingBox(box);
+    }
+
+    @Override
+    public void afterPlace(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random, BoundingBox chunk,
+                           ChunkPos chunkPos, PiecesContainer pieces) {
+        if (earthwork.isEmpty() || pieces.isEmpty()) return;
+        BoundingBox box = pieces.calculateBoundingBox();
+        Earthwork.shape(level, box, groundFloor(pieces.pieces()), bank(), chunk);
+    }
+
+    /** Whether one column will do, with what {@link #ground} has seen so far in {@code heights}. */
+    private boolean fit(GenerationContext context, int x, int z, int[] heights, Map<Long, int[]> looked) {
         ChunkGenerator land = context.chunkGenerator();
-        int top = land.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, context.heightAccessor(), context.randomState());
+        // The top, with water; and the top of the ground under the water, once it is asked for.
+        int[] column = looked.computeIfAbsent(ChunkPos.asLong(x, z), k -> new int[] {
+                land.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, context.heightAccessor(), context.randomState()), Integer.MIN_VALUE});
+        int top = column[0];
         heights[0] = Math.min(heights[0], top);
         heights[1] = Math.max(heights[1], top);
         if (heights[1] - heights[0] > maxSlope) return false;
-        // Under water? Only as low as the sea.
-        return top > land.getSeaLevel() || land.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, context.heightAccessor(), context.randomState()) >= top;
+        // Under water? Without earthwork only as low as the sea counts.
+        if (earthwork.isEmpty() && top > land.getSeaLevel()) return true;
+        if (column[1] == Integer.MIN_VALUE) column[1] = land.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, context.heightAccessor(), context.randomState());
+        if (column[1] >= top) return true;
+        if (earthwork.isEmpty()) return false;
+        heights[4] = Math.max(heights[4], top);
+        return ++heights[2] <= heights[3];
     }
 
     @Override
