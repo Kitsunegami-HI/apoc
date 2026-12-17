@@ -1,5 +1,17 @@
 {
   "values": {
+    "apoc_guns:ghillie_hood": {
+      "celsius": 2
+    },
+    "apoc_guns:ghillie_jacket": {
+      "celsius": 3
+    },
+    "apoc_guns:ghillie_pants": {
+      "celsius": 2
+    },
+    "apoc_guns:ghillie_boots": {
+      "celsius": 1
+    },
     "apoc_guns:combat_pants_black": {
       "celsius": 2
     },
@@ -57,10 +69,10 @@
     "apoc_guns:juggernaut_plate_armor": {
       "celsius": 4
     },
-    "apoc_guns:highland_sniper_hood": {
+    "apoc_guns:sniper_hood": {
       "celsius": 3
     },
-    "apoc_guns:highland_sniper_cloak": {
+    "apoc_guns:sniper_cloak": {
       "celsius": 4
     },
     "apoc_guns:juggernaut_plate_pants": {
@@ -69,7 +81,7 @@
     "apoc_guns:juggernaut_plate_boots": {
       "celsius": 2
     },
-    "apoc_guns:highland_hunter_pants": {
+    "apoc_guns:sniper_pants": {
       "celsius": 3
     }
   }

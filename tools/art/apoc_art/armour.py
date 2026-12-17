@@ -52,6 +52,7 @@ HL_MOSS = ramp('hl_moss', '#1a2418', '#283624', '#394b33', '#4d6345', '#647d5a',
 HL_PEAT = ramp('hl_peat', '#241e18', '#362d24', '#4a3e32', '#615243', '#7a6856', '#94816d', '#afa08c')
 HL_FROST = ramp('hl_frost', '#5a6168', '#707880', '#879099', '#9ea8b2', '#b6c0ca', '#ced7e0', '#e5ecf2')
 WOLF_FUR = ramp('wolf_fur', '#1f2226', '#31353b', '#464b54', '#5f6570', '#7b828f', '#9ba3b0', '#c2c8d1')
+TIMBER_FUR = ramp('timber_fur', '#1c1713', '#2e251e', '#42362c', '#59493b', '#735f4e', '#8f7864', '#ad9680')
 STRAP = P.CHARCOAL
 WHITE = P.CALCITE
 
@@ -1078,11 +1079,11 @@ def _juggernaut_plate_armor_icon() -> Canvas:
 bbGGbcGGGGcbGGbb
 bGGbbcGGGGcbbGGb
 bMMbbcAAAAcbbMMb
-.bbbcMMMMMMcbbb.
-...bcMMMMMMcb...
-...bcAAAAbbcb...
-...bcrrrrrrcb...
-....bbbbbbbb....
+bAAbbcMMMMcbbAAb
+brrbbcMMMMcbbrrb
+.bb..cAAAAc..bb.
+.....crrrrc.....
+.....bbbbbb.....
 .....brrrrb.....
 ......bbbb......
 ................
@@ -1132,8 +1133,19 @@ def _juggernaut_plate_boots_icon() -> Canvas:
 """, legend(BOILER_STEEL, A=AI2_ORANGE[4], r=RUST_IRON[3], k=BLACK[1]))
 
 
-def _highland_sniper_hood_icon() -> Canvas:
-    return art("""
+SNIPER_BIOMES = {
+    None: (GH_WOOD_A, GH_WOOD_B, GH_WOOD_C, HL_PEAT, FORTRESS, TIMBER_FUR, P.LEATHER, GH_WOOD_B[5], 'snw'),
+    'desert': (GH_DES_A, GH_DES_B, GH_DES_C, COYOTE, DESERT, SHEARLING, WORK_TAN, GH_DES_C[5], 'snd'),
+    'snow': (GH_SNOW_A, GH_SNOW_B, GH_SNOW_C, HL_FROST, WOLF_FUR, WOLF_FUR, P.LEATHER, GH_SNOW_A[6], 'sns'),
+}
+
+
+def _sniper_hood_icon(pattern: str | None = None):
+    a, b, _, _, _, _, _, accent, _ = SNIPER_BIOMES[pattern]
+    body = b if pattern == 'snow' else a
+
+    def draw() -> Canvas:
+        return art("""
 ................
 .....cWWdcc.....
 ...cdWddddWWc...
@@ -1150,11 +1162,15 @@ def _highland_sniper_hood_icon() -> Canvas:
 ................
 ................
 ................
-""", legend(HL_MOSS, W=HL_FROST[5], A=AI2_ORANGE[5], k=BLACK[1]))
+""", legend(body, W=accent, A=AI2_ORANGE[5], k=BLACK[1]))
+    return draw
 
 
-def _highland_sniper_cloak_icon() -> Canvas:
-    return art("""
+def _sniper_cloak_icon(pattern: str | None = None):
+    _, _, _, vest_r, _, fur_r, _, accent, _ = SNIPER_BIOMES[pattern]
+
+    def draw() -> Canvas:
+        return art("""
 ................
 ..FFF......ccc..
 .FFFFb....bccWc.
@@ -1171,11 +1187,16 @@ bFFWbdddRdddcWcb
 ................
 ................
 ................
-""", legend(HL_PEAT, F=WOLF_FUR[4], W=HL_FROST[5], R=KITSUNE_RED[4]))
+""", legend(vest_r, F=fur_r[4], W=accent, R=KITSUNE_RED[4]))
+    return draw
 
 
-def _highland_hunter_pants_icon() -> Canvas:
-    return art("""
+def _sniper_pants_icon(pattern: str | None = None):
+    a, b, _, _, _, _, leather_r, accent, _ = SNIPER_BIOMES[pattern]
+    pants_r = b if pattern == 'snow' else a
+
+    def draw() -> Canvas:
+        return art("""
 ................
 ...llllllllll...
 ...lWddMMddWl...
@@ -1192,7 +1213,8 @@ def _highland_hunter_pants_icon() -> Canvas:
 ...akkk..kkka...
 ................
 ................
-""", legend(HL_MOSS, W=HL_FROST[5], l=P.LEATHER[3], k=P.LEATHER[1], M=BRASS[4]))
+""", legend(pants_r, W=accent, l=leather_r[3], k=leather_r[1], M=BRASS[4]))
+    return draw
 
 
 def _make_icon(fn, name: str):
@@ -1231,18 +1253,18 @@ ICONS = (
     backwards_cap,
     _make_icon(_beret_icon(VDV_BLUE, BRASS[5]), 'blue_beret'),
     _make_icon(_beret_icon(BERET_RED, BRASS[5]), 'red_beret'),
-    _make_icon(_ghillie_hood_icon(GH_WOOD_A, GH_WOOD_B, GH_WOOD_C), 'ghillie_woodland_hood'),
-    _make_icon(_ghillie_jacket_icon(GH_WOOD_A, GH_WOOD_B, GH_WOOD_C), 'ghillie_woodland_jacket'),
-    _make_icon(_ghillie_pants_icon(GH_WOOD_A, GH_WOOD_B, GH_WOOD_C), 'ghillie_woodland_pants'),
-    _make_icon(_ghillie_boots_icon(GH_WOOD_A, GH_WOOD_B, GH_WOOD_C), 'ghillie_woodland_boots'),
-    _make_icon(_ghillie_hood_icon(GH_SNOW_A, GH_SNOW_B, GH_SNOW_C), 'ghillie_snow_hood'),
-    _make_icon(_ghillie_jacket_icon(GH_SNOW_A, GH_SNOW_B, GH_SNOW_C), 'ghillie_snow_jacket'),
-    _make_icon(_ghillie_pants_icon(GH_SNOW_A, GH_SNOW_B, GH_SNOW_C), 'ghillie_snow_pants'),
-    _make_icon(_ghillie_boots_icon(GH_SNOW_A, GH_SNOW_B, GH_SNOW_C), 'ghillie_snow_boots'),
-    _make_icon(_ghillie_hood_icon(GH_DES_A, GH_DES_B, GH_DES_C), 'ghillie_desert_hood'),
-    _make_icon(_ghillie_jacket_icon(GH_DES_A, GH_DES_B, GH_DES_C), 'ghillie_desert_jacket'),
-    _make_icon(_ghillie_pants_icon(GH_DES_A, GH_DES_B, GH_DES_C), 'ghillie_desert_pants'),
-    _make_icon(_ghillie_boots_icon(GH_DES_A, GH_DES_B, GH_DES_C), 'ghillie_desert_boots'),
+    _make_icon(_ghillie_hood_icon(GH_WOOD_A, GH_WOOD_B, GH_WOOD_C), 'ghillie_hood'),
+    _make_icon(_ghillie_hood_icon(GH_DES_A, GH_DES_B, GH_DES_C), 'ghillie_hood_desert'),
+    _make_icon(_ghillie_hood_icon(GH_SNOW_A, GH_SNOW_B, GH_SNOW_C), 'ghillie_hood_snow'),
+    _make_icon(_ghillie_jacket_icon(GH_WOOD_A, GH_WOOD_B, GH_WOOD_C), 'ghillie_jacket'),
+    _make_icon(_ghillie_jacket_icon(GH_DES_A, GH_DES_B, GH_DES_C), 'ghillie_jacket_desert'),
+    _make_icon(_ghillie_jacket_icon(GH_SNOW_A, GH_SNOW_B, GH_SNOW_C), 'ghillie_jacket_snow'),
+    _make_icon(_ghillie_pants_icon(GH_WOOD_A, GH_WOOD_B, GH_WOOD_C), 'ghillie_pants'),
+    _make_icon(_ghillie_pants_icon(GH_DES_A, GH_DES_B, GH_DES_C), 'ghillie_pants_desert'),
+    _make_icon(_ghillie_pants_icon(GH_SNOW_A, GH_SNOW_B, GH_SNOW_C), 'ghillie_pants_snow'),
+    _make_icon(_ghillie_boots_icon(GH_WOOD_A, GH_WOOD_B, GH_WOOD_C), 'ghillie_boots'),
+    _make_icon(_ghillie_boots_icon(GH_DES_A, GH_DES_B, GH_DES_C), 'ghillie_boots_desert'),
+    _make_icon(_ghillie_boots_icon(GH_SNOW_A, GH_SNOW_B, GH_SNOW_C), 'ghillie_boots_snow'),
     _make_icon(_armor_repair_kit, 'armor_repair_kit'),
     _make_icon(_tactical_pants_icon(BLACK, BLACK, BLACK, BLACK), 'combat_pants_black'),
     _make_icon(_tactical_pants_icon(MC_TAN, COYOTE, COYOTE, MC_TAN), 'combat_pants_tan'),
@@ -1263,11 +1285,17 @@ ICONS = (
     _make_icon(_red_phosphorus_6b23_icon, 'red_phosphorus_6b23'),
     _make_icon(_juggernaut_plate_helmet_icon, 'juggernaut_plate_helmet'),
     _make_icon(_juggernaut_plate_armor_icon, 'juggernaut_plate_armor'),
-    _make_icon(_highland_sniper_hood_icon, 'highland_sniper_hood'),
-    _make_icon(_highland_sniper_cloak_icon, 'highland_sniper_cloak'),
+    _make_icon(_sniper_hood_icon(), 'sniper_hood'),
+    _make_icon(_sniper_hood_icon('desert'), 'sniper_hood_desert'),
+    _make_icon(_sniper_hood_icon('snow'), 'sniper_hood_snow'),
+    _make_icon(_sniper_cloak_icon(), 'sniper_cloak'),
+    _make_icon(_sniper_cloak_icon('desert'), 'sniper_cloak_desert'),
+    _make_icon(_sniper_cloak_icon('snow'), 'sniper_cloak_snow'),
     _make_icon(_juggernaut_plate_pants_icon, 'juggernaut_plate_pants'),
     _make_icon(_juggernaut_plate_boots_icon, 'juggernaut_plate_boots'),
-    _make_icon(_highland_hunter_pants_icon, 'highland_hunter_pants'),
+    _make_icon(_sniper_pants_icon(), 'sniper_pants'),
+    _make_icon(_sniper_pants_icon('desert'), 'sniper_pants_desert'),
+    _make_icon(_sniper_pants_icon('snow'), 'sniper_pants_snow'),
 )
 
 
@@ -2675,11 +2703,21 @@ def model_juggernaut_plate_armor() -> Model:
 
     m.box(body, (-1, 1), (17.5, 23.0), (10.2, 13.2), hook_paint, faces=('DOWN', 'WEST', 'NORTH', 'EAST', 'SOUTH'))
 
-    # Heavy cylindrical welded iron arm armor
+    # Heavy cylindrical welded iron arm armor + full-hand armoured gauntlets
     la = m.group('left_arm_shell')
-    _box(m, la, (-3, 7), (-11, 5), (-5, 5), strapped_base, grow=0.02)
-    _box(m, la, (6, 8), (-1, 4.8), (-5, 5), fabric(BOILER_STEEL, 'jug_ac', 4), grow=0.06)
-    m.box(la, (7.08, 9.08), (-11.5, -0.5), (-4, 4), bolted(FORTRESS, 'jug_ap'))
+    _box(m, la, (-3, 7), (-14.0, 5.0), (-5, 5), strapped_base, grow=0.02)
+    _box(m, la, (6, 8), (-1.0, 4.8), (-5, 5), fabric(BOILER_STEEL, 'jug_ac', 4), grow=0.06)
+    m.box(la, (7.08, 9.08), (-10.5, -0.5), (-4, 4), bolted(FORTRESS, 'jug_ap'))
+
+    def gauntlet_paint(tx: Texel) -> Colour:
+        if tx.face in ('NORTH', 'SOUTH', 'WEST', 'EAST') and tx.j == 1:
+            return AI2_ORANGE[4]
+        if tx.face in ('WEST', 'UP'):
+            return fabric(STRAP, 'jug_glv', 1)(tx)
+        return fabric(RUST_IRON, 'jug_gnt', 3)(tx)
+
+    _box(m, la, (-3, 7), (-21.0, -13.5), (-5, 5), gauntlet_paint, grow=0.08)
+    m.box(la, (7.14, 8.14), (-20.4, -12.0), (-4, 4), bolted(COYOTE, 'jug_gp'))
     m.mirrored(la, lambda _: 'right_arm_shell')
     return m
 
@@ -2706,10 +2744,11 @@ def model_juggernaut_plate_pants() -> Model:
     return m
 
 
-def model_highland_sniper_hood() -> Model:
-    """Highland Hunter frost-moss dual-biome ghillie hood fitted with a dark-amber laser rangefinder monocular."""
-    m = _ghillie_hood(HL_MOSS, HL_PEAT, HL_FROST, 'hls')
-    head = next(c for c in m.root.children if c.name == 'head_shell')
+def _sniper_hood(pattern: str | None = None) -> Model:
+    """Camouflage sniper hood fitted with a dark-amber laser rangefinder monocular, painted by biome."""
+    a, b, c, _, _, _, _, _, seed = SNIPER_BIOMES[pattern]
+    m = _ghillie_hood(a, b, c, seed + 'h')
+    head = next(ch for ch in m.root.children if ch.name == 'head_shell')
 
     def optic(tx: Texel) -> Colour:
         if tx.face == 'NORTH' and tx.i == 1 and tx.j == 1:
@@ -2720,39 +2759,40 @@ def model_highland_sniper_hood() -> Model:
     return m
 
 
-def model_highland_sniper_cloak() -> Model:
-    """Highland Hunter chest carrier with red 12g shotgun shells, frosted ghillie back mantle & wolf-fur left shoulder."""
+def _sniper_cloak(pattern: str | None = None) -> Model:
+    """Sniper chest carrier with red 12g shotgun shells, biome ghillie back mantle & pelt left shoulder."""
+    a, b, c, vest_r, moss_r, fur_r, leather_r, _, seed = SNIPER_BIOMES[pattern]
     m = Model()
     body = m.group('body_shell')
-    peat = fabric(HL_PEAT, 'hlc_b', 3, molle=True)
-    m.box(body, (-9, 9), (-23, 0), (-5, 5), peat)
-    _shoulders(m, body, P.LEATHER, 'hlc_str', x_in=4, x_out=8, up_lo=0, up_hi=1.5, padded=True)
+    base_p = fabric(vest_r, seed + '_b', 3, molle=True)
+    m.box(body, (-9, 9), (-23, 0), (-5, 5), base_p)
+    _shoulders(m, body, leather_r, seed + '_str', x_in=4, x_out=8, up_lo=0, up_hi=1.5, padded=True)
 
     def carrier_front(tx: Texel) -> Colour:
         if tx.face == 'NORTH' and tx.j in (3, 4) and 2 <= tx.i <= tx.w - 3 and tx.i % 3 in (0, 1):
             return BRASS[5] if tx.j == 3 else KITSUNE_RED[4]
-        return plate_face(HL_MOSS, 'hlc_pf', 3, trim=P.LEATHER[2], molle=True)(tx)
+        return plate_face(moss_r, seed + '_pf', 3, trim=leather_r[2], molle=True)(tx)
 
     m.box(body, (-6, 6), (-21.5, -2.5), (-6, -5), carrier_front, faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
-    # Highland frosted moss ghillie cape over shoulders & back
-    solid = ghillie_paint(HL_MOSS, HL_PEAT, HL_FROST, 'hlc_sb')
-    fringe2 = ghillie_paint(HL_MOSS, HL_PEAT, HL_FROST, 'hlc_f2', fringe_bottom=2)
-    fringe3 = ghillie_paint(HL_MOSS, HL_PEAT, HL_FROST, 'hlc_f3', fringe_bottom=3)
+    # Biome ghillie cape over shoulders & back
+    solid = ghillie_paint(a, b, c, seed + '_sb')
+    fringe2 = ghillie_paint(a, b, c, seed + '_f2', fringe_bottom=2)
+    fringe3 = ghillie_paint(a, b, c, seed + '_f3', fringe_bottom=3)
     _box(m, body, (-9, 9), (-4.0, 2.2), (-6, 6), solid, grow=0.14)
     m.box(body, (-9, 9), (-15.0, 2.0), (6.20, 9.20), fringe2)
     m.box(body, (-8, 8), (-23.5, -11.5), (5.20, 7.20), fringe3)
 
-    # Asymmetric shoulders: frost-wolf fur pelt on left arm, ragged ghillie brush sleeve on right arm
+    # Asymmetric shoulders: thick fur pelt on left arm, ragged ghillie brush sleeve on right arm
     la = m.group('left_arm_shell')
-    wolf = fur_paint(WOLF_FUR, 'hlc_wf', 4)
+    pelt = fur_paint(fur_r, seed + '_wf', 4)
 
-    def wolf_pad(tx: Texel) -> Colour:
+    def pelt_pad(tx: Texel) -> Colour:
         if tx.face in ('EAST', 'NORTH', 'SOUTH') and tx.j == tx.h - 2:
-            return P.LEATHER[2]
-        return wolf(tx)
+            return leather_r[2]
+        return pelt(tx)
 
-    _box(m, la, (-3, 7), (-7.0, 5.2), (-5, 5), wolf, grow=0.08)
-    m.box(la, (7.12, 9.12), (-6.0, 4.5), (-4, 4), wolf_pad)
+    _box(m, la, (-3, 7), (-7.0, 5.2), (-5, 5), pelt, grow=0.08)
+    m.box(la, (7.12, 9.12), (-6.0, 4.5), (-4, 4), pelt_pad)
 
     ra = m.group('right_arm_shell')
     _box(m, ra, (-7, 3), (-15.0, 4.8), (-5, 5), fringe2, grow=0.06)
@@ -2760,9 +2800,10 @@ def model_highland_sniper_cloak() -> Model:
     return m
 
 
-def model_highland_hunter_pants() -> Model:
-    """Highland hunting trousers with frosted moss camo thigh pockets and thick leather shin gaiters."""
-    return _pants(HL_PEAT, 'hlp', P.LEATHER, buckle_c=BRASS[4], camo=HL_MOSS, pad_r=P.LEATHER, reinf_r=P.LEATHER)
+def _sniper_pants(pattern: str | None = None) -> Model:
+    """Camouflage hunting trousers with thigh pockets and thick leather shin gaiters, painted by biome."""
+    _, _, _, vest_r, moss_r, _, leather_r, _, seed = SNIPER_BIOMES[pattern]
+    return _pants(vest_r, seed + '_p', leather_r, buckle_c=BRASS[4], camo=moss_r, pad_r=leather_r, reinf_r=leather_r)
 
 
 MODELS_3D: dict[str, callable] = {
@@ -2796,18 +2837,10 @@ MODELS_3D: dict[str, callable] = {
     'backwards_cap': model_backwards_cap,
     'blue_beret': model_blue_beret,
     'red_beret': model_red_beret,
-    'ghillie_woodland_hood': lambda: _ghillie_hood(GH_WOOD_A, GH_WOOD_B, GH_WOOD_C, 'ghw'),
-    'ghillie_woodland_jacket': lambda: _ghillie_jacket(GH_WOOD_A, GH_WOOD_B, GH_WOOD_C, 'ghw'),
-    'ghillie_woodland_pants': lambda: _ghillie_pants(GH_WOOD_A, GH_WOOD_B, GH_WOOD_C, 'ghw'),
-    'ghillie_woodland_boots': lambda: _ghillie_boots(GH_WOOD_A, GH_WOOD_B, GH_WOOD_C, 'ghw'),
-    'ghillie_snow_hood': lambda: _ghillie_hood(GH_SNOW_A, GH_SNOW_B, GH_SNOW_C, 'ghs'),
-    'ghillie_snow_jacket': lambda: _ghillie_jacket(GH_SNOW_A, GH_SNOW_B, GH_SNOW_C, 'ghs'),
-    'ghillie_snow_pants': lambda: _ghillie_pants(GH_SNOW_A, GH_SNOW_B, GH_SNOW_C, 'ghs'),
-    'ghillie_snow_boots': lambda: _ghillie_boots(GH_SNOW_A, GH_SNOW_B, GH_SNOW_C, 'ghs'),
-    'ghillie_desert_hood': lambda: _ghillie_hood(GH_DES_A, GH_DES_B, GH_DES_C, 'ghd'),
-    'ghillie_desert_jacket': lambda: _ghillie_jacket(GH_DES_A, GH_DES_B, GH_DES_C, 'ghd'),
-    'ghillie_desert_pants': lambda: _ghillie_pants(GH_DES_A, GH_DES_B, GH_DES_C, 'ghd'),
-    'ghillie_desert_boots': lambda: _ghillie_boots(GH_DES_A, GH_DES_B, GH_DES_C, 'ghd'),
+    'ghillie_hood': lambda: _ghillie_hood(GH_WOOD_A, GH_WOOD_B, GH_WOOD_C, 'ghw'),
+    'ghillie_jacket': lambda: _ghillie_jacket(GH_WOOD_A, GH_WOOD_B, GH_WOOD_C, 'ghw'),
+    'ghillie_pants': lambda: _ghillie_pants(GH_WOOD_A, GH_WOOD_B, GH_WOOD_C, 'ghw'),
+    'ghillie_boots': lambda: _ghillie_boots(GH_WOOD_A, GH_WOOD_B, GH_WOOD_C, 'ghw'),
     'combat_pants_black': lambda: _pants(BLACK, 'cpb', BLACK, pad_r=BLACK, pad_outer_r=STRAP),
     'combat_pants_tan': lambda: _pants(MC_TAN, 'cpt', COYOTE, camo=DESERT, pad_r=COYOTE, pad_outer_r=DESERT),
     'combat_pants_emr': lambda: _pants(EMR, 'cpe', BLACK, camo=FORTRESS, pad_r=FORTRESS),
@@ -2827,11 +2860,35 @@ MODELS_3D: dict[str, callable] = {
     'red_phosphorus_6b23': model_red_phosphorus_6b23,
     'juggernaut_plate_helmet': model_juggernaut_plate_helmet,
     'juggernaut_plate_armor': model_juggernaut_plate_armor,
-    'highland_sniper_hood': model_highland_sniper_hood,
-    'highland_sniper_cloak': model_highland_sniper_cloak,
+    'sniper_hood': _sniper_hood,
+    'sniper_cloak': _sniper_cloak,
     'juggernaut_plate_pants': model_juggernaut_plate_pants,
     'juggernaut_plate_boots': lambda: _footwear(BOILER_STEEL, 'jpb', -14.6, base=3, toe_r=RUST_IRON, rib_r=RUST_IRON, sole_r=BLACK, lace_c=AI2_ORANGE[5]),
-    'highland_hunter_pants': model_highland_hunter_pants,
+    'sniper_pants': _sniper_pants,
+}
+
+BIOME_PATTERNS = ('desert', 'snow')
+
+PATTERNS: dict[str, dict[str, callable]] = {
+    'ghillie_hood': {
+        'desert': lambda: _ghillie_hood(GH_DES_A, GH_DES_B, GH_DES_C, 'ghd'),
+        'snow': lambda: _ghillie_hood(GH_SNOW_A, GH_SNOW_B, GH_SNOW_C, 'ghs'),
+    },
+    'ghillie_jacket': {
+        'desert': lambda: _ghillie_jacket(GH_DES_A, GH_DES_B, GH_DES_C, 'ghd'),
+        'snow': lambda: _ghillie_jacket(GH_SNOW_A, GH_SNOW_B, GH_SNOW_C, 'ghs'),
+    },
+    'ghillie_pants': {
+        'desert': lambda: _ghillie_pants(GH_DES_A, GH_DES_B, GH_DES_C, 'ghd'),
+        'snow': lambda: _ghillie_pants(GH_SNOW_A, GH_SNOW_B, GH_SNOW_C, 'ghs'),
+    },
+    'ghillie_boots': {
+        'desert': lambda: _ghillie_boots(GH_DES_A, GH_DES_B, GH_DES_C, 'ghd'),
+        'snow': lambda: _ghillie_boots(GH_SNOW_A, GH_SNOW_B, GH_SNOW_C, 'ghs'),
+    },
+    'sniper_hood': {p: (lambda pat=p: _sniper_hood(pat)) for p in BIOME_PATTERNS},
+    'sniper_cloak': {p: (lambda pat=p: _sniper_cloak(pat)) for p in BIOME_PATTERNS},
+    'sniper_pants': {p: (lambda pat=p: _sniper_pants(pat)) for p in BIOME_PATTERNS},
 }
 
 
@@ -3074,6 +3131,26 @@ def generate_java(built: dict[str, Model]) -> str:
             .replace('@BUILDERS@', '\n\n'.join(builders)))
 
 
+def _patterns(a) -> list:
+    """Each patterned armour piece's list of patterns, and its item model overrides."""
+    import json
+    from .export import model_json
+    out = []
+    for name, variants in PATTERNS.items():
+        patterns = list(variants)
+        listing = a / 'patterns' / f'{name}.json'
+        listing.parent.mkdir(parents=True, exist_ok=True)
+        listing.write_text(json.dumps({'patterns': patterns}, indent=2) + '\n', encoding='utf-8')
+        out.append(listing)
+        overrides = [{'predicate': {'apoc_guns:pattern': i + 1}, 'model': f'apoc_guns:item/{name}_{p}'}
+                     for i, p in enumerate(patterns)]
+        model = a / 'models/item' / f'{name}.json'
+        model.write_text(model_json({'parent': 'minecraft:item/generated', 'textures': {'layer0': f'apoc_guns:item/{name}'},
+                                     'overrides': overrides}), encoding='utf-8')
+        out.append(model)
+    return out
+
+
 def export(root) -> list:
     from .export import assets
     a = assets(root, 'guns', 'apoc_guns')
@@ -3084,6 +3161,14 @@ def export(root) -> list:
         tex, _ = m.paint(MODEL_SIZE)
         built[name] = m
         out.append(tex.save(a / 'textures/models/armor' / f'{name}.png'))
+    for name, variants in PATTERNS.items():
+        base_uvs = [(c.uv, c.size) for _, c in built[name].cubes()]
+        for pattern, fn in variants.items():
+            pm = fn()
+            tex, _ = pm.paint(MODEL_SIZE)
+            assert [(c.uv, c.size) for _, c in pm.cubes()] == base_uvs, f'{name}__{pattern} UV layout mismatch'
+            out.append(tex.save(a / 'textures/models/armor' / f'{name}__{pattern}.png'))
+    out += _patterns(a)
     java_path = root / 'apoc-guns/src/main/java/dev/apoc/guns/client/ArmourModels.java'
     java_path.parent.mkdir(parents=True, exist_ok=True)
     java_path.write_text(generate_java(built), encoding='utf-8', newline='\n')

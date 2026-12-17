@@ -166,12 +166,12 @@
     "blunt": 0.1,
     "covers": ["chest", "abdomen", "left_arm", "right_arm"]
   },
-  "apoc_guns:highland_sniper_hood": {
+  "apoc_guns:sniper_hood": {
     "class": 3,
     "points": 86,
     "blunt": 0.28
   },
-  "apoc_guns:highland_sniper_cloak": {
+  "apoc_guns:sniper_cloak": {
     "class": 4,
     "points": 136,
     "blunt": 0.22

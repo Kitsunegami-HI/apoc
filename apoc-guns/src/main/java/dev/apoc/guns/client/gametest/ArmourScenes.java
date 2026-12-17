@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.logging.LogUtils;
 import dev.apoc.guns.ApocGuns;
+import dev.apoc.guns.armour.Pattern;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -186,25 +187,25 @@ public final class ArmourScenes {
             case PANTS_BACK -> {
                 if (ticks < 40) return;
                 grab("pants_back");
-                onServer(p -> standAt(p, 0.0, GROUND + 0.5, 22.8, 0, 7));
+                onServer(p -> standAt(p, 0.0, GROUND + 0.6, 22.0, 0, 7));
                 next(Stage.BOSS_FRONT);
             }
             case BOSS_FRONT -> {
                 if (ticks < 40) return;
                 grab("boss_front");
-                onServer(p -> standAt(p, -2.0, GROUND + 0.6, 24.4, -22, 8));
+                onServer(p -> standAt(p, -2.4, GROUND + 0.6, 24.1, -22, 8));
                 next(Stage.BOSS_CLOSE_LEFT);
             }
             case BOSS_CLOSE_LEFT -> {
                 if (ticks < 40) return;
                 grab("boss_close_left");
-                onServer(p -> standAt(p, 2.0, GROUND + 0.6, 24.4, 22, 8));
+                onServer(p -> standAt(p, 2.4, GROUND + 0.6, 24.1, 22, 8));
                 next(Stage.BOSS_CLOSE_RIGHT);
             }
             case BOSS_CLOSE_RIGHT -> {
                 if (ticks < 40) return;
                 grab("boss_close_right");
-                onServer(p -> standAt(p, 0.0, GROUND + 0.6, 32.0, 180, 9));
+                onServer(p -> standAt(p, 0.0, GROUND + 0.6, 32.5, 180, 9));
                 next(Stage.BOSS_BACK);
             }
             case BOSS_BACK -> {
@@ -321,30 +322,31 @@ public final class ArmourScenes {
             viewer.connection.send(new ClientboundSetEquipmentPacket(mannequin.getId(),
                     List.of(Pair.of(EquipmentSlot.HEAD, headItem.copy()))));
         }
+        String[] biomePatterns = {null, "desert", "snow"};
         for (int b = 0; b < 3; b++) {
-            int base = 30 + b * 4;
             double x = 2.4 + b * 1.8;
             ServerPlayer mannequin = spawnMannequin(level, 18 + b, x, 15.5, 180);
             sb.addPlayerToTeam(mannequin.getScoreboardName(), team);
             EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
             List<Pair<EquipmentSlot, ItemStack>> eq = new java.util.ArrayList<>();
             for (int s = 0; s < 4; s++) {
-                ItemStack piece = new ItemStack(ApocGuns.ARMOUR.get(base + s).get());
+                ItemStack piece = new ItemStack(ApocGuns.ARMOUR.get(30 + s).get());
+                if (biomePatterns[b] != null) Pattern.in(piece, biomePatterns[b]);
                 mannequin.setItemSlot(slots[s], piece);
                 eq.add(Pair.of(slots[s], piece.copy()));
             }
             viewer.connection.send(new ClientboundSetEquipmentPacket(mannequin.getId(), eq));
         }
 
-        // Row 4 (z = 21.0): 7 mannequins wearing full outfits showcasing all 7 pants (42..48) + all 5 boots (49..53).
+        // Row 4 (z = 21.0): 7 mannequins wearing full outfits showcasing all 7 pants (34..40) + all 5 boots (41..45).
         int[][] lowerOutfits = {
-                {6, 22, 42, 49},   // combat_helmet + slick_carrier + combat_pants_black + combat_boots_black
-                {7, 20, 43, 50},   // exfil_helmet + plate_carrier + combat_pants_tan + combat_boots_tan
-                {5, 21, 44, 49},   // 6b47_helmet + 6b45_armor + combat_pants_emr + combat_boots_black
-                {1, 16, 45, 49},   // riot_helmet + police_vest + police_pants_navy + combat_boots_black
-                {2, 15, 46, 51},   // steel_helmet + 6b2_vest + gorka_pants + jungle_boots
-                {26, 19, 47, 52},  // tactical_cap + jpc_carrier + tactical_jeans + work_boots
-                {25, 14, 48, 53},  // ushanka_hat + module_3m + tracksuit_pants + tactical_sneakers
+                {6, 22, 34, 41},   // combat_helmet + slick_carrier + combat_pants_black + combat_boots_black
+                {7, 20, 35, 42},   // exfil_helmet + plate_carrier + combat_pants_tan + combat_boots_tan
+                {5, 21, 36, 41},   // 6b47_helmet + 6b45_armor + combat_pants_emr + combat_boots_black
+                {1, 16, 37, 41},   // riot_helmet + police_vest + police_pants_navy + combat_boots_black
+                {2, 15, 38, 43},   // steel_helmet + 6b2_vest + gorka_pants + jungle_boots
+                {26, 19, 39, 44},  // tactical_cap + jpc_carrier + tactical_jeans + work_boots
+                {25, 14, 40, 45},  // ushanka_hat + module_3m + tracksuit_pants + tactical_sneakers
         };
         EquipmentSlot[] allSlots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
         for (int i = 0; i < lowerOutfits.length; i++) {
@@ -360,22 +362,26 @@ public final class ArmourScenes {
             viewer.connection.send(new ClientboundSetEquipmentPacket(mannequin.getId(), eq));
         }
 
-        // Row 5 (z = 27.5): 5 Boss & Elite full-loadout mannequins (indices 54..65).
+        // Row 5 (z = 27.5): 7 Boss & Elite mannequins (4 base bosses + 3 Hunter Sniper biome variants).
         int[][] bossOutfits = {
-                {54, 55, 42, 49},   // Black Fox / Bio-Lab Elite
-                {56, 57, 48, 53},   // Kirara (6B13 M + Kitsune Maska + track pants + sneakers)
-                {-1, 58, 46, 49},   // Red Phosphorus Andrei (bare head + Red Phosphorus 6B23 + Gorka pants)
-                {59, 60, 63, 64},   // Bunker Rail Juggernaut (full bolted plate set)
-                {61, 62, 65, 52},   // Highland Hound Sniper (rangefinder hood + wolf-pelt cloak + gaiter pants + work boots)
+                {46, 47, 34, 41},   // Black Fox / Bio-Lab Elite
+                {48, 49, 40, 45},   // Kirara (6B13 M + Cat-Whisker Maska + track pants + sneakers)
+                {-1, 50, 38, 41},   // Red Phosphorus Andrei (bare head + Red Phosphorus 6B23 + Gorka pants)
+                {51, 52, 55, 56},   // Bunker Rail Juggernaut (full bolted plate set with sealed gauntlets)
+                {53, 54, 57, 43},   // Hunter Sniper (Woodland plain)
+                {53, 54, 57, 42},   // Hunter Sniper (Desert pattern)
+                {53, 54, 57, 44},   // Hunter Sniper (Snow pattern)
         };
+        String[] bossPatterns = {null, null, null, null, null, "desert", "snow"};
         for (int i = 0; i < bossOutfits.length; i++) {
-            double x = -3.0 + i * 1.5;
+            double x = -4.5 + i * 1.5;
             ServerPlayer mannequin = spawnMannequin(level, 28 + i, x, 27.5, 180);
             sb.addPlayerToTeam(mannequin.getScoreboardName(), team);
             List<Pair<EquipmentSlot, ItemStack>> eq = new java.util.ArrayList<>();
             for (int s = 0; s < 4; s++) {
                 int idx = bossOutfits[i][s];
                 ItemStack piece = idx >= 0 ? new ItemStack(ApocGuns.ARMOUR.get(idx).get()) : ItemStack.EMPTY;
+                if (!piece.isEmpty() && bossPatterns[i] != null && s < 3) Pattern.in(piece, bossPatterns[i]);
                 mannequin.setItemSlot(allSlots[s], piece);
                 eq.add(Pair.of(allSlots[s], piece.copy()));
             }
@@ -426,7 +432,14 @@ public final class ArmourScenes {
         for (int i = 0; i < 13; i++) box.setItem(i, new ItemStack(ApocGuns.ARMOUR.get(i).get()));
         for (int i = 0; i < 12; i++) box.setItem(18 + i, new ItemStack(ApocGuns.ARMOUR.get(13 + i).get()));
         for (int i = 0; i < 5; i++) box.setItem(36 + i, new ItemStack(ApocGuns.ARMOUR.get(25 + i).get()));
-        for (int i = 0; i < 12; i++) box.setItem(42 + i, new ItemStack(ApocGuns.ARMOUR.get(30 + i).get()));
+        String[] ghilliePatterns = {null, "desert", "snow"};
+        for (int b = 0; b < 3; b++) {
+            for (int s = 0; s < 4; s++) {
+                ItemStack stack = new ItemStack(ApocGuns.ARMOUR.get(30 + s).get());
+                if (ghilliePatterns[b] != null) Pattern.in(stack, ghilliePatterns[b]);
+                box.setItem(42 + b * 4 + s, stack);
+            }
+        }
         ChestMenu menu = ChestMenu.sixRows(1010, MC.player.getInventory(), box);
         MC.setScreen(new ContainerScreen(menu, MC.player.getInventory(), Component.literal("护甲、头饰与吉利服图标")));
         GLFW.glfwSetCursorPos(MC.getWindow().getWindow(), 4, 4);
@@ -434,8 +447,8 @@ public final class ArmourScenes {
 
     private static void openPantsIcons() {
         SimpleContainer box = new SimpleContainer(27);
-        for (int i = 0; i < 7; i++) box.setItem(1 + i, new ItemStack(ApocGuns.ARMOUR.get(42 + i).get()));
-        for (int i = 0; i < 5; i++) box.setItem(11 + i, new ItemStack(ApocGuns.ARMOUR.get(49 + i).get()));
+        for (int i = 0; i < 7; i++) box.setItem(1 + i, new ItemStack(ApocGuns.ARMOUR.get(34 + i).get()));
+        for (int i = 0; i < 5; i++) box.setItem(11 + i, new ItemStack(ApocGuns.ARMOUR.get(41 + i).get()));
         ChestMenu menu = ChestMenu.threeRows(1011, MC.player.getInventory(), box);
         MC.setScreen(new ContainerScreen(menu, MC.player.getInventory(), Component.literal("战术裤与战靴图标")));
         GLFW.glfwSetCursorPos(MC.getWindow().getWindow(), 4, 4);
@@ -443,8 +456,18 @@ public final class ArmourScenes {
 
     private static void openBossIcons() {
         SimpleContainer box = new SimpleContainer(27);
-        for (int i = 0; i < 9; i++) box.setItem(i, new ItemStack(ApocGuns.ARMOUR.get(54 + i).get()));
-        for (int i = 0; i < 3; i++) box.setItem(12 + i, new ItemStack(ApocGuns.ARMOUR.get(63 + i).get()));
+        for (int i = 0; i < 7; i++) box.setItem(i, new ItemStack(ApocGuns.ARMOUR.get(46 + i).get()));
+        box.setItem(7, new ItemStack(ApocGuns.ARMOUR.get(55).get()));
+        box.setItem(8, new ItemStack(ApocGuns.ARMOUR.get(56).get()));
+        int[] sniperIndices = {53, 54, 57};
+        String[] patterns = {null, "desert", "snow"};
+        for (int b = 0; b < 3; b++) {
+            for (int s = 0; s < 3; s++) {
+                ItemStack stack = new ItemStack(ApocGuns.ARMOUR.get(sniperIndices[s]).get());
+                if (patterns[b] != null) Pattern.in(stack, patterns[b]);
+                box.setItem(9 + b * 3 + s, stack);
+            }
+        }
         ChestMenu menu = ChestMenu.threeRows(1012, MC.player.getInventory(), box);
         MC.setScreen(new ContainerScreen(menu, MC.player.getInventory(), Component.literal("Boss 与精英专属护甲图标")));
         GLFW.glfwSetCursorPos(MC.getWindow().getWindow(), 4, 4);

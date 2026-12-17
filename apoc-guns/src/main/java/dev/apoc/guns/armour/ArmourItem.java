@@ -74,15 +74,34 @@ public final class ArmourItem extends ArmorItem {
         return modifiers.modifiers().stream().mapToInt(entry -> (int) entry.modifier().amount()).sum();
     }
 
+    /** With a pattern, the pattern's name ({@code item.apoc_guns.<item>.pattern.<pattern>}) if there is one. */
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        String key = getDescriptionId() + ".desc";
-        if (Language.getInstance().has(key)) tooltip.add(Component.translatable(key).withStyle(ChatFormatting.GRAY));
+    public Component getName(ItemStack stack) {
+        String pattern = Pattern.of(stack);
+        if (pattern != null) {
+            String key = getDescriptionId() + ".pattern." + pattern;
+            if (Language.getInstance().has(key)) return Component.translatable(key);
+        }
+        return super.getName(stack);
     }
 
-    /** Each its own, drawn by tools/art: {@code textures/models/armor/<item>.png}. */
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        String pattern = Pattern.of(stack);
+        String patternDesc = pattern == null ? null : getDescriptionId() + ".pattern." + pattern + ".desc";
+        if (patternDesc != null && Language.getInstance().has(patternDesc)) {
+            tooltip.add(Component.translatable(patternDesc).withStyle(ChatFormatting.GRAY));
+        } else if (Language.getInstance().has(getDescriptionId() + ".desc")) {
+            tooltip.add(Component.translatable(getDescriptionId() + ".desc").withStyle(ChatFormatting.GRAY));
+        }
+    }
+
+    /** Each its own, drawn by tools/art: {@code textures/models/armor/<item>[__<pattern>].png}. */
     @Override
     public ResourceLocation getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, ArmorMaterial.Layer layer, boolean innerModel) {
-        return ApocGuns.id("textures/models/armor/" + BuiltInRegistries.ITEM.getKey(this).getPath() + ".png");
+        String path = BuiltInRegistries.ITEM.getKey(this).getPath();
+        String pattern = Pattern.listed(stack);
+        String sheet = pattern == null ? path : path + "__" + pattern;
+        return ApocGuns.id("textures/models/armor/" + sheet + ".png");
     }
 }
