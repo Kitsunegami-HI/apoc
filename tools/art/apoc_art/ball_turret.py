@@ -2,19 +2,17 @@
 belly mount.
 
 Modeled in 3x3x3 centered local block space [-16, +32] around the core block at (8, 8, 8) using the Ark's visual
-language: white-copper structural ribs, riveted oxidized copper plates, office navy lacquer stripes, brass trim and
-cooling jackets, glowing mana recoil conduits, and faceted cyan armored glass canopies.
+language: ivory shells, a champagne laurel and jade lozenge, with a glazed observation dome.
 """
 from __future__ import annotations
 
 import json
 import math
 
-from . import palette as P
-from .arkkit import brass, copper, mana, navy, white
+from .arkkit import CHAMPAGNE, GRAPHITE, IVORY, STONE, bevelled, ivory, stone
+from .arkstyle import JADE
 from .blockmodel import Block, Painter, Tx
-from .emplacements import gunmetal, steel
-from .px import Canvas, Colour, h01
+from .px import Canvas, Colour
 
 BLK = 'apoc_facility:block/'
 
@@ -22,32 +20,47 @@ BLK = 'apoc_facility:block/'
 def armored_glass(tx: Tx) -> Colour:
     """Translucent cyan-tinted armored canopy glass with crisp beveled frame and subtle sheen."""
     if tx.edge == 0:
-        return (196, 232, 245, 195)
+        return (202, 239, 227, 185)
     sheen = (tx.i + tx.j) % 9 == 0 or tx.i - tx.j in (1, 2) and tx.w >= 6 and tx.h >= 6
-    return (168, 224, 242, 138) if sheen else (112, 186, 214, 118)
+    return (209, 246, 242, 148) if sheen else (105, 186, 182, 107)
 
 
-def perforated_brass(tx: Tx) -> Colour:
-    """Brass barrel cooling shroud with dark vent perforations along its length."""
-    if 1 <= tx.edge and (int(tx.z + 32) % 3 == 1) and tx.face in ('up', 'down', 'east', 'west'):
-        return P.IRON[0]
-    return brass(4)(tx)
+def gilding(t: Tx) -> Colour:
+    return CHAMPAGNE[4 + bevelled(t)]
 
 
-def navy_trimmed(under: Painter, y0: float, y1: float) -> Painter:
-    """Adds a navy stripe between y0 and y1 framed by single-texel white-copper lines."""
-    blue = navy(3)
-    rim = white(5, notch=False)
+def gunmetal(base: int) -> Painter:
+    return lambda t: GRAPHITE[base + bevelled(t)]
 
-    def paint(tx: Tx) -> Colour:
-        if tx.face in ('up', 'down'):
-            return under(tx)
-        if y0 <= tx.y < y1:
-            return blue(tx)
-        if y0 - 1.0 <= tx.y < y0 or y1 <= tx.y < y1 + 1.0:
-            return rim(tx)
-        return under(tx)
 
+def jacket(t: Tx) -> Colour:
+    if t.face not in ('north', 'south') and int(t.z + 32) % 3 == 1 and t.edge:
+        return GRAPHITE[1]
+    return STONE[4 + bevelled(t)]
+
+
+def shell(centre: float, inverted: bool = False, base: bool = False) -> Painter:
+    """Carry the inlay around the corners in world coordinates. The belly mount reflects the leaves."""
+    def paint(t: Tx) -> Colour:
+        if t.face in ('up', 'down'):
+            return STONE[4] if t.edge == 0 else IVORY[5]
+        u = abs(int(t.x if t.face in ('north', 'south') else t.z) - 8)
+        v = math.floor((centre - t.y) if inverted else (t.y - centre))
+        if base:
+            if v == 0:
+                return CHAMPAGNE[4 + (u % 7 == 1)]
+            return STONE[3 if v < 0 else 5]
+        # Four-point inset, branches and paired leaves, surrounded by uninterrupted pale stone.
+        if u + abs(v) <= 3:
+            return CHAMPAGNE[5] if u + abs(v) == 3 else JADE[5 - u - abs(v)]
+        if v == 0 or (4 <= u <= 10 and v == u - 4) or (u, v) in (
+                (4, 2), (5, 3), (6, 4), (6, 5), (8, 2), (9, 3), (10, 3), (11, 4)):
+            return CHAMPAGNE[4 + (u % 5 == 1)]
+        if v == -1:
+            return STONE[3]
+        if u == 13 or t.edge == 0:
+            return STONE[4]
+        return (STONE if v < 0 else IVORY)[5 + (u == 12)]
     return paint
 
 
@@ -56,9 +69,9 @@ def upright_base() -> Block:
     b.sheet('deck', frames=1)
     b.sheet('ring', frames=1)
 
-    hull = navy_trimmed(copper(4, green=0.25, seed='u_base'), -13.5, -11.5)
-    frame = white(4)
-    plate = steel(3)
+    hull = shell(-13, base=True)
+    frame = ivory(5)
+    plate = stone(4)
 
     # Walkable inner deck floor + rear entry apron (2px thick: Y = -16..-14)
     b.box((-10, -16, -10), (26, -14, 26), {'up': plate, 'down': gunmetal(2), 'all': frame}, sheet='deck')
@@ -79,12 +92,12 @@ def upright_base() -> Block:
         (25.5, 29.5, 25.5, 29.5),
     ):
         b.box((x0, -14.5, z0), (x1, -9.5, z1), frame, sheet='ring')
-        b.box((x0 + 1, -15.5, z0 + 1), (x1 - 1, -14.5, z1 - 1), brass(4), sheet='ring')
+        b.box((x0 + 1, -15.5, z0 + 1), (x1 - 1, -14.5, z1 - 1), gilding, sheet='ring')
 
     # Turret race ring gear teeth around center floor
     for x in (-6, 0, 6, 12, 18):
-        b.box((x, -14, -9), (x + 2, -13.2, -7), brass(4), sheet='deck')
-        b.box((x, -14, 23), (x + 2, -13.2, 25), brass(4), sheet='deck')
+        b.box((x, -14, -9), (x + 2, -13.2, -7), gilding, sheet='deck')
+        b.box((x, -14, 23), (x + 2, -13.2, 25), gilding, sheet='deck')
     return b
 
 
@@ -93,8 +106,8 @@ def underslung_base() -> Block:
     b.sheet('collar', frames=1)
     b.sheet('trim', frames=1)
 
-    hull = navy_trimmed(copper(4, green=0.25, seed='h_base'), 28.0, 30.0)
-    frame = white(4)
+    hull = shell(29, True, base=True)
+    frame = ivory(5)
 
     # Top hull-mounting flange (Y = 27..32) around the open central 16x16 hatch (X=0..16, Z=0..16)
     b.box((-13, 27, -13), (29, 32, 0), hull, sheet='collar')
@@ -102,22 +115,22 @@ def underslung_base() -> Block:
     b.box((-13, 27, 0), (0, 32, 16), hull, sheet='collar')
     b.box((16, 27, 0), (29, 32, 16), hull, sheet='collar')
 
-    # Reinforced white-copper hatch coaming & brass ladder rungs down the north inner face
+    # Reinforced ivory hatch coaming & gold ladder rungs down the north inner face
     b.box((0, 26, 0), (16, 27.5, 2), frame, sheet='trim')
     b.box((0, 26, 14), (16, 27.5, 16), frame, sheet='trim')
     b.box((0, 26, 2), (2, 27.5, 14), frame, sheet='trim')
     b.box((14, 26, 2), (16, 27.5, 14), frame, sheet='trim')
 
     for y in (19, 23, 27, 30.5):
-        b.box((4, y, 0.4), (12, y + 1.0, 1.8), brass(4), sheet='trim')
+        b.box((4, y, 0.4), (12, y + 1.0, 1.8), gilding, sheet='trim')
     return b
 
 
 def _interior_chair(b: Block, floor_y: float, sheet: str) -> None:
     """Mounts the gunner's swivel seat and reflex mana sight inside the sphere."""
-    seat = navy(2)
-    rib = white(4)
-    gold = brass(4)
+    seat = lambda t: JADE[1 + bevelled(t)]
+    rib = ivory(5)
+    gold = gilding
     # Pedestal & seat pan
     b.box((5.5, floor_y, 6.5), (10.5, floor_y + 3.0, 11.5), gunmetal(3), sheet=sheet)
     b.box((3.0, floor_y + 3.0, 4.5), (13.0, floor_y + 5.0, 13.5), seat, sheet=sheet)
@@ -129,7 +142,7 @@ def _interior_chair(b: Block, floor_y: float, sheet: str) -> None:
     b.box((12.6, floor_y + 6.5, 5.5), (13.8, floor_y + 8.0, 12.0), gold, sheet=sheet)
     # Glowing mana reflector sight ring post forward of the gunner
     b.box((7.3, floor_y + 12.0, 0.5), (8.7, floor_y + 15.5, 1.8), gold, sheet=sheet)
-    b.box((6.5, floor_y + 15.5, 0.6), (9.5, floor_y + 18.0, 1.4), mana(5), lit=True, sheet=sheet)
+    b.box((6.5, floor_y + 15.5, 0.6), (9.5, floor_y + 18.0, 1.4), lambda t: JADE[5], lit=True, sheet=sheet)
 
 
 def upright_ball() -> Block:
@@ -139,9 +152,9 @@ def upright_ball() -> Block:
     b.sheet('cabin', frames=1)
     b.sheet('glass', layer='minecraft:translucent')
 
-    hull = navy_trimmed(copper(4, green=0.28, seed='u_ball'), -4.0, -1.0)
-    rib = white(4)
-    gold = brass(4)
+    hull = shell(-3)
+    rib = ivory(5)
+    gold = gilding
 
     # Lower armored hemisphere (left, right, front glacis, rear doorway pilasters)
     b.box((-12, -10, -8), (-8, 5, 22), hull, sheet='armor')
@@ -167,7 +180,7 @@ def upright_ball() -> Block:
     b.box((-12.2, 6, 5), (-11, 10, 11), gold, sheet='ribs')
     b.box((27, 6, 5), (28.2, 10, 11), gold, sheet='ribs')
 
-    # White-copper structural canopy ribs (upper sphere arch from Y = 14..27)
+    # Ivory structural canopy ribs (upper sphere arch from Y = 14..27)
     b.box((-9, 14, -9), (-7.2, 23, 18), rib, sheet='ribs')
     b.box((23.2, 14, -9), (25, 23, 18), rib, sheet='ribs')
     b.box((-8, 23, -8), (24, 26, -5.5), rib, sheet='ribs')
@@ -194,11 +207,11 @@ def underslung_ball() -> Block:
     b.sheet('cabin', frames=1)
     b.sheet('glass', layer='minecraft:translucent')
 
-    hull = navy_trimmed(copper(4, green=0.28, seed='h_ball'), 13.0, 16.0)
-    rib = white(4)
-    gold = brass(4)
+    hull = shell(15, True)
+    rib = ivory(5)
+    gold = gilding
 
-    # Upper armored copper collar/hemisphere (Y = 7..25) around open top hatch (X=1..15, Z=1..15)
+    # Upper ivory collar/hemisphere (Y = 7..25) around open top hatch (X=1..15, Z=1..15)
     b.box((-11, 7, -11), (27, 23, 0), hull, sheet='armor')
     b.box((-11, 7, 16), (27, 23, 27), hull, sheet='armor')
     b.box((-11, 7, 0), (-1, 23, 16), hull, sheet='armor')
@@ -237,8 +250,8 @@ def underslung_ball() -> Block:
 def trunnion() -> Block:
     b = Block(BLK + 'ark_aa_turret_trunnion')
     b.sheet('cradle', frames=1)
-    rib = white(4)
-    gold = brass(4)
+    rib = ivory(5)
+    gold = gilding
     steel_dark = gunmetal(2)
 
     # Transverse elevation axle passing through the sphere pivot (Y=8, Z=8)
@@ -250,7 +263,7 @@ def trunnion() -> Block:
     for cx in (-3.0, 19.0):
         b.box((cx - 2.6, 5.2, 1.5), (cx + 2.6, 10.8, 14.5), rib, sheet='cradle')
         b.box((cx - 2.0, 10.8, 4.0), (cx + 2.0, 12.2, 12.5), steel_dark, sheet='cradle')
-        b.box((cx - 1.2, 12.2, 6.0), (cx + 1.2, 13.0, 11.5), mana(4), lit=True, sheet='cradle')
+        b.box((cx - 1.2, 12.2, 6.0), (cx + 1.2, 13.0, 11.5), lambda t: JADE[4 + min(t.edge, 2)], lit=True, sheet='cradle')
     return b
 
 
@@ -261,11 +274,11 @@ def barrel(left: bool) -> Block:
     b.sheet('barrel', frames=1)
 
     # Recoil slide & heavy breech block (Z = 3..12)
-    b.box((cx - 1.6, 6.4, 3.0), (cx + 1.6, 9.6, 12.0), copper(3, green=0.15, rivets=False, seed='br_' + tag), sheet='barrel')
-    b.box((cx - 1.9, 6.1, 2.2), (cx + 1.9, 9.9, 3.4), brass(4), sheet='barrel')
-    # Perforated brass cooling jacket (Z = -6..2.2)
-    b.box((cx - 1.5, 6.5, -6.0), (cx + 1.5, 9.5, 2.2), perforated_brass, sheet='barrel')
-    b.box((cx - 1.8, 6.2, -6.8), (cx + 1.8, 9.8, -5.8), brass(4), sheet='barrel')
+    b.box((cx - 1.6, 6.4, 3.0), (cx + 1.6, 9.6, 12.0), stone(4), sheet='barrel')
+    b.box((cx - 1.9, 6.1, 2.2), (cx + 1.9, 9.9, 3.4), gilding, sheet='barrel')
+    # Perforated stone-grey cooling jacket (Z = -6..2.2)
+    b.box((cx - 1.5, 6.5, -6.0), (cx + 1.5, 9.5, 2.2), jacket, sheet='barrel')
+    b.box((cx - 1.8, 6.2, -6.8), (cx + 1.8, 9.8, -5.8), gilding, sheet='barrel')
     # Heavy blued gunmetal barrel tube (Z = -13.8..-6.8)
     b.box((cx - 1.0, 7.0, -13.8), (cx + 1.0, 9.0, -6.8), gunmetal(2), sheet='barrel')
     # Flared conical AA flash hider / muzzle brake (Z = -16..-13.8)
@@ -275,16 +288,16 @@ def barrel(left: bool) -> Block:
 
 def particle_stub() -> Block:
     b = Block(BLK + 'ark_aa_turret_particle')
-    b.box((0, 0, 0), (16, 16, 16), copper(4, green=0.25, seed='part'))
+    b.box((0, 0, 0), (16, 16, 16), shell(8))
     return b
 
 
-def _composite_item(name: str, parts: list[str], view: dict) -> str:
+def _composite_item(parts: list[str], view: dict) -> str:
     from .export import model_json
     return model_json({
         'parent': 'minecraft:block/block',
         'loader': 'neoforge:composite',
-        'textures': {'particle': BLK + parts[0]},
+        'textures': {'particle': BLK + 'ark_aa_turret_particle'},
         'children': {p: {'parent': BLK + p} for p in parts},
         'display': view,
     })
@@ -357,7 +370,7 @@ def export(root) -> list:
     ):
         p = a / 'models/item' / f'{item_name}.json'
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(_composite_item(item_name, parts, whole.view()), encoding='utf-8')
+        p.write_text(_composite_item(parts, whole.view()), encoding='utf-8')
         out.append(p)
 
     return out
