@@ -1077,16 +1077,21 @@ def _blockstate_lit_horiz(model_base: str) -> dict:
     return {'variants': variants}
 
 
-def _blockstate_horiz(model_base: str, with_armed: bool = False) -> dict:
-    rots = {'north': 0, 'east': 90, 'south': 180, 'west': 270}
+def _blockstate_horiz(model_base: str, with_armed: bool = False, vertical: bool = False) -> dict:
+    """Facing the four ways round; with ``vertical``, also up and down (a charge on a floor or a ceiling: the model
+    tipped over, its back to the surface)."""
+    rots = {'north': (0, 0), 'east': (0, 90), 'south': (0, 180), 'west': (0, 270)}
+    if vertical:
+        rots |= {'up': (270, 0), 'down': (90, 0)}
     variants = {}
-    for facing, y in rots.items():
+    for facing, (x, y) in rots.items():
+        turn = {'x': x} if x else {'y': y}
         if with_armed:
             for armed in (False, True):
                 suffix = '_armed' if armed else ''
-                variants[f'facing={facing},armed={str(armed).lower()}'] = {'model': f'apoc_gear:block/{model_base}{suffix}', 'y': y}
+                variants[f'facing={facing},armed={str(armed).lower()}'] = {'model': f'apoc_gear:block/{model_base}{suffix}', **turn}
         else:
-            variants[f'facing={facing}'] = {'model': f'apoc_gear:block/{model_base}', 'y': y}
+            variants[f'facing={facing}'] = {'model': f'apoc_gear:block/{model_base}', **turn}
     return {'variants': variants}
 
 
@@ -1185,7 +1190,7 @@ def export(root: Path) -> list[Path]:
     out += _block_road_flare(True).write(a, 'road_flare')
     out += _block_road_flare(False).write(a, 'road_flare_spent')
 
-    write_json('blockstates/c2_charge.json', _blockstate_horiz('c2_charge', with_armed=True))
+    write_json('blockstates/c2_charge.json', _blockstate_horiz('c2_charge', with_armed=True, vertical=True))
     write_json('blockstates/c4_charge.json', _blockstate_six_way('c4_charge'))
     write_json('blockstates/claymore.json', _blockstate_horiz('claymore', with_armed=False))
     write_json('blockstates/tripwire_trap.json', _blockstate_tripwire())
