@@ -38,8 +38,9 @@ import org.slf4j.Logger;
 @EventBusSubscriber(modid = ApocFacility.MODID, value = Dist.CLIENT)
 public final class AaScenes {
     private static final Logger LOG = LogUtils.getLogger();
-    private static final boolean ON = "aa".equals(System.getProperty("apoc.facility.scenes"));
-    private static final BlockPos CORE = new BlockPos(0, -59, 0);
+    private static final boolean STYLE = "aa_style".equals(System.getProperty("apoc.facility.scenes"));
+    private static final boolean ON = STYLE || "aa".equals(System.getProperty("apoc.facility.scenes"));
+    private static final BlockPos CORE = new BlockPos(0, STYLE ? 65 : -59, 0);
     /** Rounds a burst, ticks between them, how far they fly, how far they stray. */
     private static final int ROUNDS = 16, EVERY = 2;
     private static final double REACH = 150;
@@ -56,7 +57,10 @@ public final class AaScenes {
      */
     private record Shot(String name, double x, double y, double z, float yaw, float pitch, float climb, int after, long time) {}
 
-    private static final List<Shot> SHOTS = List.of(
+    private static final List<Shot> SHOTS = STYLE ? List.of(
+            new Shot("deck", 3.1, 0.4, -3.2, 35, 18, 0, 0, 6000),
+            new Shot("belly", 3.1, 5.4, -3.2, 35, -18, 0, 0, 6000),
+            new Shot("pair", 5.4, 2.85, -5.9, 37, 0, 0, 0, 6000)) : List.of(
             new Shot("behind_burst", 0.5, 2.6, 7, 180, -2, 8, 0, 6000),
             new Shot("behind_2s", 0.5, 2.6, 7, 180, -2, 8, 40, 6000),
             new Shot("side_burst", 30, -0.4, -40, 100, -24, 14, 0, 6000),
@@ -118,7 +122,7 @@ public final class AaScenes {
                 mc.player.setYRot(shot.yaw);
                 mc.player.setXRot(shot.pitch);
                 int round = (ticks - CLEAR) / EVERY;
-                if (ticks >= CLEAR && (ticks - CLEAR) % EVERY == 0 && round < ROUNDS) fire(round % 2 == 0, shot.climb);
+                if (!STYLE && ticks >= CLEAR && (ticks - CLEAR) % EVERY == 0 && round < ROUNDS) fire(round % 2 == 0, shot.climb);
                 if (ticks == CLEAR + (ROUNDS - 1) * EVERY + shot.after) due = true;
             }
             default -> {}
@@ -174,5 +178,10 @@ public final class AaScenes {
         level.setDayTime(6000);
         level.setBlockAndUpdate(CORE, MilitaryBlocks.ARK_AA_TURRET.get().defaultBlockState().setValue(BallTurretBlock.FACING, Direction.NORTH));
         BallTurretBlock.placeParts(level, CORE, Direction.NORTH, false);
+        if (STYLE) {
+            BlockPos top = CORE.above(8);
+            level.setBlockAndUpdate(top, MilitaryBlocks.ARK_AA_TURRET_UNDERSLUNG.get().defaultBlockState().setValue(BallTurretBlock.FACING, Direction.NORTH));
+            BallTurretBlock.placeParts(level, top, Direction.NORTH, true);
+        }
     }
 }

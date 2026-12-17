@@ -2,7 +2,7 @@
   "parent": "minecraft:block/block",
   "loader": "neoforge:composite",
   "textures": {
-    "particle": "apoc_facility:block/ark_aa_turret_base"
+    "particle": "apoc_facility:block/ark_aa_turret_particle"
   },
   "children": {
     "ark_aa_turret_base": {
