@@ -510,84 +510,84 @@
     {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
       "id": "ghillie_woodland_hood",
-      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_woodland_hood"}},
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_hood"}},
       "category": "armor",
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
     },
     {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
       "id": "ghillie_woodland_jacket",
-      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_woodland_jacket"}},
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_jacket"}},
       "category": "armor",
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
     },
     {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
       "id": "ghillie_woodland_pants",
-      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_woodland_pants"}},
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_pants"}},
       "category": "armor",
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
     },
     {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
       "id": "ghillie_woodland_boots",
-      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_woodland_boots"}},
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_boots"}},
       "category": "armor",
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
     },
     {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
       "id": "ghillie_snow_hood",
-      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_snow_hood"}},
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_hood", "components": {"apoc_guns:pattern": "snow"}}},
       "category": "armor",
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
     },
     {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
       "id": "ghillie_snow_jacket",
-      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_snow_jacket"}},
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_jacket", "components": {"apoc_guns:pattern": "snow"}}},
       "category": "armor",
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
     },
     {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
       "id": "ghillie_snow_pants",
-      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_snow_pants"}},
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_pants", "components": {"apoc_guns:pattern": "snow"}}},
       "category": "armor",
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
     },
     {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
       "id": "ghillie_snow_boots",
-      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_snow_boots"}},
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_boots", "components": {"apoc_guns:pattern": "snow"}}},
       "category": "armor",
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
     },
     {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
       "id": "ghillie_desert_hood",
-      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_desert_hood"}},
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_hood", "components": {"apoc_guns:pattern": "desert"}}},
       "category": "armor",
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
     },
     {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
       "id": "ghillie_desert_jacket",
-      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_desert_jacket"}},
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_jacket", "components": {"apoc_guns:pattern": "desert"}}},
       "category": "armor",
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
     },
     {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
       "id": "ghillie_desert_pants",
-      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_desert_pants"}},
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_pants", "components": {"apoc_guns:pattern": "desert"}}},
       "category": "armor",
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
     },
     {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
       "id": "ghillie_desert_boots",
-      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_desert_boots"}},
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_boots", "components": {"apoc_guns:pattern": "desert"}}},
       "category": "armor",
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
     },
