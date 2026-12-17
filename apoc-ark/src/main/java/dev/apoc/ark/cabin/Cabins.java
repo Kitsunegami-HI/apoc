@@ -4,7 +4,7 @@ import com.mojang.authlib.GameProfile;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.block.ArkBlocks;
-import dev.apoc.ark.block.FacingBlock;
+import dev.apoc.ark.block.CabinLiftBlock;
 import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.ark.ship.ArkPoint;
 import dev.apoc.ark.ship.ArkState;
@@ -250,6 +250,7 @@ public final class Cabins {
      * down by; from one cabin to another, the first lift still is.
      */
     private static Optional<Component> enter(ServerPlayer player, ServerLevel level, CabinState.Cabin cabin, GlobalPos from) {
+        CabinLiftBlock.restoreRoomLift(level, cabin.plot().lift(cabin.tier()));
         boolean fromOutside = player.level() != level;
         if (!travel(player, level, cabin.plot().door(cabin.tier()), CabinPlot.LIFT_FACING.toYRot())) return refusal("apoc_ark.cabin.cannot_now");
         if (fromOutside) player.setData(CAME_FROM, from);
@@ -263,7 +264,7 @@ public final class Cabins {
         if (there != null && !ArkDimension.isCabins(there.dimension())) {
             BlockState lift = there.getBlockState(from.pos());
             if (lift.is(ArkBlocks.CABIN_LIFT.get())) {
-                Direction facing = lift.getValue(FacingBlock.FACING);
+                Direction facing = lift.getValue(CabinLiftBlock.FACING);
                 if (!travel(player, there, from.pos().relative(facing), facing.toYRot())) return false;
                 player.removeData(CAME_FROM);
                 return true;
@@ -441,6 +442,7 @@ public final class Cabins {
             if (cabin == null) {
                 it.remove();
             } else if (loaded(level, cabin.plot())) {
+                CabinRoom.finishInterior(level, cabin.plot(), cabin.tier());
                 catchUp(level, cabin, e.getValue());
                 // Caught up: should the server go down now, the owner was online until then, with nothing to catch up on.
                 state.seen(cabin, CabinState.NEVER);

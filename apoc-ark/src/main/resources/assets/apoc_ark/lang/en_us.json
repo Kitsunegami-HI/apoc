@@ -230,6 +230,7 @@
   "apoc_ark.cabin.not_here": "They are not in your cabin",
   "apoc_ark.cabin.kicked": "%s sent you back down",
   "apoc_ark.cabin.upgraded": "Your cabin is T%s now: %s by %s, %s high",
+  "apoc_ark.cabin.step_inside": "Step inside the lift to use the panel",
   "apoc_ark.cabin.aboard_only": "The cabin lift works only aboard the ark",
   "apoc_ark.cabin.too_far": "Stand at the lift to use it",
   "apoc_ark.cabin.full": "This cabin holds %s entities, and it is full",

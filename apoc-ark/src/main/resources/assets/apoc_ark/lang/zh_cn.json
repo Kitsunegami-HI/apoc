@@ -230,6 +230,7 @@
   "apoc_ark.cabin.not_here": "这人不在你的舱室里",
   "apoc_ark.cabin.kicked": "%s 请你下去了",
   "apoc_ark.cabin.upgraded": "舱室升到了 T%s：%s×%s，高 %s",
+  "apoc_ark.cabin.step_inside": "请走进电梯，再按舱内面板",
   "apoc_ark.cabin.aboard_only": "舱室电梯只在方舟上能用",
   "apoc_ark.cabin.too_far": "要站在电梯旁边才能用",
   "apoc_ark.cabin.full": "这间舱室最多放 %s 个实体，已经满了",

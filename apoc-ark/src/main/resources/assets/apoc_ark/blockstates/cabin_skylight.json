@@ -1,7 +1,104 @@
 {
-  "variants": {
-    "": {
-      "model": "apoc_ark:block/cabin_skylight"
+  "multipart": [
+    {
+      "apply": [
+        {
+          "model": "apoc_ark:block/cabin_skylight_glass",
+          "weight": 22
+        },
+        {
+          "model": "apoc_ark:block/cabin_skylight_glass1",
+          "weight": 1
+        },
+        {
+          "model": "apoc_ark:block/cabin_skylight_glass2",
+          "weight": 1
+        },
+        {
+          "model": "apoc_ark:block/cabin_skylight_glass3",
+          "weight": 1
+        },
+        {
+          "model": "apoc_ark:block/cabin_skylight_glass4",
+          "weight": 1
+        },
+        {
+          "model": "apoc_ark:block/cabin_skylight_glass5",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "when": {
+        "frame": "north"
+      },
+      "apply": {
+        "model": "apoc_ark:block/cabin_skylight",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "frame": "north_west"
+      },
+      "apply": {
+        "model": "apoc_ark:block/cabin_skylight_corner",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "frame": "east"
+      },
+      "apply": {
+        "model": "apoc_ark:block/cabin_skylight",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "frame": "north_east"
+      },
+      "apply": {
+        "model": "apoc_ark:block/cabin_skylight_corner",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "frame": "south"
+      },
+      "apply": {
+        "model": "apoc_ark:block/cabin_skylight",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "frame": "south_east"
+      },
+      "apply": {
+        "model": "apoc_ark:block/cabin_skylight_corner",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "frame": "west"
+      },
+      "apply": {
+        "model": "apoc_ark:block/cabin_skylight",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "frame": "south_west"
+      },
+      "apply": {
+        "model": "apoc_ark:block/cabin_skylight_corner",
+        "y": 270
+      }
     }
-  }
+  ]
 }

@@ -1,18 +1,33 @@
 {
   "variants": {
-    "facing=north": {
-      "model": "apoc_ark:block/cabin_lift"
+    "facing=north,half=lower": {
+      "model": "apoc_ark:block/cabin_lift_lower"
     },
-    "facing=east": {
-      "model": "apoc_ark:block/cabin_lift",
+    "facing=east,half=lower": {
+      "model": "apoc_ark:block/cabin_lift_lower",
       "y": 90
     },
-    "facing=south": {
-      "model": "apoc_ark:block/cabin_lift",
+    "facing=south,half=lower": {
+      "model": "apoc_ark:block/cabin_lift_lower",
       "y": 180
     },
-    "facing=west": {
-      "model": "apoc_ark:block/cabin_lift",
+    "facing=west,half=lower": {
+      "model": "apoc_ark:block/cabin_lift_lower",
+      "y": 270
+    },
+    "facing=north,half=upper": {
+      "model": "apoc_ark:block/cabin_lift_upper"
+    },
+    "facing=east,half=upper": {
+      "model": "apoc_ark:block/cabin_lift_upper",
+      "y": 90
+    },
+    "facing=south,half=upper": {
+      "model": "apoc_ark:block/cabin_lift_upper",
+      "y": 180
+    },
+    "facing=west,half=upper": {
+      "model": "apoc_ark:block/cabin_lift_upper",
       "y": 270
     }
   }

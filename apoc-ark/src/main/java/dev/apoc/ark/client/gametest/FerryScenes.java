@@ -62,6 +62,8 @@ public final class FerryScenes {
             new Moment(50, "standing", SIDE, BODY, null),
             new Moment(10, "behind", BACK, BODY, null),
             new Moment(10, "front", new Vec3(-9, 5, -13), BODY, null),
+            new Moment(10, "hull", new Vec3(-5.1, 3.7, -5.3), BODY, null),
+            new Moment(10, "port", new Vec3(5.8, 2.6, -2.8), BODY, null),
             new Moment(10, "inside", ON, new Vec3(0, 1.6, -4), null),
             new Moment(5, null, SIDE, BODY, p -> put(p, 0, 6, 180)),
             new Moment(12, "ramp", null, BODY, null),
@@ -173,6 +175,7 @@ public final class FerryScenes {
     /** A pad in the grass, its edge marked. */
     private static void prepare(ServerPlayer player) {
         ServerLevel level = player.server.overworld();
+        level.setDayTime(6000);
         BlockPos at = level.getSharedSpawnPos();
         BlockPos floor = new BlockPos(at.getX() + 40, -61, at.getZ() + 40);
         for (BlockPos p : BlockPos.betweenClosed(floor.offset(-4, 0, -4), floor.offset(4, 0, 4))) {

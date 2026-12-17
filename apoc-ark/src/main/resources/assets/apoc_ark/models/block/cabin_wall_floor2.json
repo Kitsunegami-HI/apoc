@@ -1,0 +1,6 @@
+{
+  "parent": "apoc_ark:block/cabin_wall_deck",
+  "textures": {
+    "finish": "apoc_ark:block/cabin_wall_floor2"
+  }
+}

@@ -59,7 +59,7 @@ import org.slf4j.Logger;
  * The cabin scenes ({@code ./gradlew :apoc-ark:runClient -ParkScenes=cabins}): the cabin lift in the arrivals hall and
  * its screen before one has a cabin; an empty T1 from its door, its skylight and its lift; a T3 with things in it; the
  * lift's screen in there, and its guest list.
- * Pictures at 1280 by 960, the screens at the smallest interface there is (320 by 240), at noon.
+ * Pictures at 1280 by 960, the screens at the smallest interface there is (320 by 240), at noon and under the stars.
  */
 @EventBusSubscriber(modid = ApocArk.MODID, value = Dist.CLIENT)
 public final class CabinScenes {
@@ -74,12 +74,25 @@ public final class CabinScenes {
 
     private static final List<Scene> SCENES = List.of(
             new Scene("cabin_lift", CabinScenes::lift, false),
+            new Scene("cabin_panel", p -> standAt(p, CabinScenes.hullLift), false),
             new Scene("cabin_lift_screen", CabinScenes::liftScreen, true),
             new Scene("cabin_t1", CabinScenes::t1, false),
             new Scene("cabin_t1_up", CabinScenes::t1Up, false),
+            new Scene("cabin_t1_overhead", p -> {
+                BlockPos c = plot(p).centre();
+                look(p, Vec3.atBottomCenterOf(c), Vec3.atCenterOf(c.above(5)), false);
+            }, false),
+            new Scene("cabin_t1_night", p -> {
+                p.server.overworld().setDayTime(18000);
+                t1Up(p);
+            }, false),
             new Scene("cabin_t1_lift", CabinScenes::t1Lift, false),
             new Scene("cabin_t3", CabinScenes::t3, false),
             new Scene("cabin_t3_floor", CabinScenes::t3Floor, false),
+            new Scene("cabin_t3_sky", p -> {
+                BlockPos c = plot(p).centre();
+                look(p, Vec3.atBottomCenterOf(c.offset(5, 0, 5)), Vec3.atCenterOf(c.offset(-2, 8, -2)), false);
+            }, false),
             new Scene("cabin_t3_screen", CabinScenes::t3Screen, true),
             new Scene("cabin_t3_guests", p -> {}, true));
 
@@ -152,7 +165,7 @@ public final class CabinScenes {
         ArkTravel.bringAboard(player, arrivals, ApocArk.id("scenes"));
         ServerLevel ark = ArkDimension.level(server);
         for (BlockPos p : BlockPos.betweenClosed(arrivals.pos().offset(-4, 0, -4), arrivals.pos().offset(4, 3, 4))) {
-            if (ark.getBlockState(p).is(ArkBlocks.CABIN_LIFT.get())) hullLift = p.immutable();
+            if (hullLift == null && ark.getBlockState(p).is(ArkBlocks.CABIN_LIFT.get())) hullLift = p.immutable();
         }
         if (hullLift == null) throw new IllegalStateException("no cabin lift in the arrivals hall");
     }
@@ -165,11 +178,11 @@ public final class CabinScenes {
     }
 
     private static void lift(ServerPlayer player) {
-        look(player, new Vec3(hullLift.getX() - 0.8, hullLift.getY(), hullLift.getZ() - 2.2), Vec3.atCenterOf(hullLift), false);
+        look(player, new Vec3(hullLift.getX() - 0.15, hullLift.getY(), hullLift.getZ() - 2.4), Vec3.atCenterOf(hullLift).add(-0.55, 0.5, 0), false);
     }
 
     private static void liftScreen(ServerPlayer player) {
-        CabinLifts.open(player, hullLift);
+        CabinLifts.panel(player, hullLift, true);
     }
 
     private static CabinPlot plot(ServerPlayer player) {
@@ -193,15 +206,16 @@ public final class CabinScenes {
 
     /** The lift in the T1's south wall, from the middle of the room. */
     private static void t1Lift(ServerPlayer player) {
+        player.server.overworld().setDayTime(6000);
         CabinPlot plot = plot(player);
         BlockPos c = plot.centre(), lift = plot.lift(CabinTier.T1);
-        look(player, new Vec3(c.getX() + 0.5, c.getY(), c.getZ() - 1.5), Vec3.atCenterOf(lift).add(0, -0.3, 0), false);
+        look(player, new Vec3(c.getX() + 0.5, c.getY(), c.getZ() - 1.5), Vec3.atCenterOf(lift).add(0, 0.5, 0), false);
     }
 
     private static void standAt(ServerPlayer player, BlockPos lift) {
         Direction facing = player.level().getBlockState(lift).getValue(HorizontalDirectionalBlock.FACING);
-        BlockPos front = lift.relative(facing);
-        player.teleportTo(player.serverLevel(), front.getX() + 0.5, front.getY(), front.getZ() + 0.5, Set.of(), facing.toYRot(), 0);
+        Vec3 feet = Vec3.atBottomCenterOf(lift).relative(facing, 0.16).add(0, 1.0 / 16, 0);
+        look(player, feet, Vec3.atBottomCenterOf(lift).relative(facing, -5.0 / 16).add(0, 1.45, 0), false);
     }
 
     /** Grown to T3 and lived in: storage along the north wall, a farm to the west, a bed and workbenches to the east, animals. */
@@ -277,7 +291,7 @@ public final class CabinScenes {
         CabinState.Cabin cabin = state.of(player.getUUID()).orElseThrow();
         state.addGuest(cabin, UUID.nameUUIDFromBytes("Mira".getBytes()), "Mira");
         state.addGuest(cabin, UUID.nameUUIDFromBytes("Holt".getBytes()), "Holt");
-        CabinLifts.open(player, lift);
+        CabinLifts.panel(player, lift, true);
     }
 
     /** An item frame on the wall block {@code on}, facing out of it. */

@@ -1,10 +1,13 @@
 package dev.apoc.ark.cabin;
 
 import dev.apoc.ark.block.ArkBlocks;
-import dev.apoc.ark.block.FacingBlock;
+import dev.apoc.ark.block.CabinLiftBlock;
+import dev.apoc.ark.block.CabinWallBlock;
+import dev.apoc.ark.block.CabinWallBlock.Finish;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -21,7 +24,7 @@ import net.minecraft.world.phys.AABB;
 
 /**
  * A cabin's room as blocks: the boundary round it (floor and walls of {@code apoc_ark:cabin_wall}, a ceiling of
- * {@code apoc_ark:cabin_skylight}) and its lift, in the middle of the south wall a block above the floor. And what counts
+ * {@code apoc_ark:cabin_skylight}) and its lift, in the middle of the south wall at floor level. And what counts
  * against its entity cap.
  */
 public final class CabinRoom {
@@ -42,14 +45,71 @@ public final class CabinRoom {
         }
         BoundingBox inside = plot.inside(tier);
         BoundingBox shell = plot.outside(tier);
-        BlockState wall = ArkBlocks.CABIN_WALL.get().defaultBlockState(), skylight = ArkBlocks.CABIN_SKYLIGHT.get().defaultBlockState();
+        BlockState wall = ArkBlocks.CABIN_WALL.get().defaultBlockState();
         for (BlockPos p : BlockPos.betweenClosed(shell.minX(), shell.minY(), shell.minZ(), shell.maxX(), shell.maxY(), shell.maxZ())) {
             if (inside.isInside(p)) continue;
             boolean ceiling = p.getY() == shell.maxY() && p.getX() > shell.minX() && p.getX() < shell.maxX() && p.getZ() > shell.minZ() && p.getZ() < shell.maxZ();
-            BlockState want = ceiling ? skylight : wall;
+            BlockState want = ceiling ? ArkBlocks.CABIN_SKYLIGHT.get().pane(p, inside) : finishAt(p, inside, wall);
             if (level.getBlockState(p) != want) level.setBlock(p, want, Block.UPDATE_ALL);
         }
-        level.setBlock(plot.lift(tier), ArkBlocks.CABIN_LIFT.get().defaultBlockState().setValue(FacingBlock.FACING, CabinPlot.LIFT_FACING), Block.UPDATE_ALL);
+        BlockState lower = ArkBlocks.CABIN_LIFT.get().defaultBlockState().setValue(CabinLiftBlock.FACING, CabinPlot.LIFT_FACING);
+        level.setBlockAndUpdate(plot.lift(tier), lower);
+        level.setBlockAndUpdate(plot.lift(tier).above(), lower.cycle(CabinLiftBlock.HALF));
+    }
+
+    /** The exterior shell stays plated behind the skylight reveal. */
+    private static BlockState finishAt(BlockPos pos, BoundingBox inside, BlockState plate) {
+        if (pos.getY() < inside.minY()) {
+            return inside.isInside(pos.above()) ? plate.setValue(CabinWallBlock.FINISH, Finish.FLOOR) : plate;
+        }
+        if (pos.getY() > inside.maxY()) return plate;
+        Direction facing;
+        int along;
+        if (pos.getX() >= inside.minX() && pos.getX() <= inside.maxX()) {
+            facing = pos.getZ() < inside.minZ() ? Direction.SOUTH : Direction.NORTH;
+            along = pos.getX() - inside.minX();
+        } else if (pos.getZ() >= inside.minZ() && pos.getZ() <= inside.maxZ()) {
+            facing = pos.getX() < inside.minX() ? Direction.EAST : Direction.WEST;
+            along = pos.getZ() - inside.minZ();
+        } else {
+            return plate;
+        }
+        int row = pos.getY() - inside.minY();
+        Finish finish;
+        if (row == 0) finish = Finish.OAK;
+        else if (row == 1) finish = Finish.RAIL;
+        else if (pos.getY() == inside.maxY()) finish = Finish.CORNICE;
+        else finish = (along + 2 * row) % 5 == 1 ? Finish.SPROUT : Finish.LINEN;
+        return plate.setValue(CabinWallBlock.FACING, facing).setValue(CabinWallBlock.FINISH, finish);
+    }
+
+    /** Old saves lack interior finishes and window trim. Only touch bare boundary blocks. */
+    static void finishInterior(ServerLevel level, CabinPlot plot, CabinTier tier) {
+        BoundingBox inside = plot.inside(tier);
+        BlockState plate = ArkBlocks.CABIN_WALL.get().defaultBlockState();
+        int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+        int floor = inside.minY() - 1;
+        for (BlockPos pos : BlockPos.betweenClosed(inside.minX(), floor, inside.minZ(), inside.maxX(), floor, inside.maxZ())) {
+            if (level.getBlockState(pos) == plate) level.setBlock(pos, finishAt(pos, inside, plate), flags);
+        }
+        BlockState glass = ArkBlocks.CABIN_SKYLIGHT.get().defaultBlockState();
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            BlockPos start = plot.centre().relative(side, tier.half() + 1).relative(side.getCounterClockWise(), tier.half());
+            for (int i = 0; i < tier.width(); i++) {
+                BlockPos foot = start.relative(side.getClockWise(), i);
+                // Step in from the wall. The first and last pane on each side are shared by two sides.
+                BlockPos rim = foot.relative(side.getOpposite()).above(tier.height());
+                if (level.getBlockState(rim) == glass) {
+                    level.setBlock(rim, ArkBlocks.CABIN_SKYLIGHT.get().pane(rim, inside), flags);
+                }
+                for (int row = 0; row < tier.height(); row++) {
+                    BlockPos pos = foot.above(row);
+                    if (level.getBlockState(pos) == plate) {
+                        level.setBlock(pos, finishAt(pos, inside, plate), flags);
+                    }
+                }
+            }
+        }
     }
 
     /**

@@ -3,15 +3,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .arkkit import CHAMPAGNE, GRAPHITE, IVORY, NS, STONE, WARN, flat
+from .ark_palette import CHAMPAGNE, GRAPHITE, IVORY, JADE, MILK, STONE
+from .arkkit import NS, WARN, flat
 from .blockmodel import SIDES, Block, Tx, no_flicker
 from .blocks import bevel
-from .palette import ramp
 from .px import Canvas, Colour, mix
 
 # Cooler shadows in carved stone and a greener light than the repair station's screen.
-JADE = ramp('ark_jade', '#203c40', '#285758', '#397e7c', '#50bcb1', '#68e9d8', '#a5fff0', '#e4fff5')
-MILK = ramp('ark_opal', '#c28242', '#ecac5d', '#ffd688', '#ffe6a9', '#fff2c9', '#fff9e2', '#fffef5')
 JOINT = mix(STONE[3], GRAPHITE[5], 0.24)
 GILT = (4, 4, 5, 6, 5, 4, 4, 3, 3, 4, 5, 5, 4, 4, 3, 4)
 

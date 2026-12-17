@@ -57,10 +57,10 @@ public record CabinPlot(int index) {
         return inside(tier).inflatedBy(1);
     }
 
-    /** The lift in the middle of the south wall, a block above the floor, facing into the room ({@link #LIFT_FACING}). */
+    /** The lift in the middle of the south wall, at floor level, facing into the room ({@link #LIFT_FACING}). */
     public BlockPos lift(CabinTier tier) {
         BlockPos c = centre();
-        return new BlockPos(c.getX(), FLOOR_Y + 1, c.getZ() + tier.half() + 1);
+        return new BlockPos(c.getX(), FLOOR_Y, c.getZ() + tier.half() + 1);
     }
 
     /** Which way the room's lift faces: north, into the room. */

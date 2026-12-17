@@ -5,6 +5,10 @@ import com.mojang.serialization.JsonOps;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.block.ArkBlocks;
+import dev.apoc.ark.block.CabinLiftBlock;
+import dev.apoc.ark.block.CabinSkylightBlock;
+import dev.apoc.ark.block.CabinWallBlock;
+import dev.apoc.ark.block.CabinWallBlock.Finish;
 import dev.apoc.ark.block.FacingBlock;
 import dev.apoc.ark.cabin.CabinGuard;
 import dev.apoc.ark.cabin.CabinLifts;
@@ -53,6 +57,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -70,6 +75,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.FarmBlock;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
 import net.minecraft.world.level.block.piston.PistonBaseBlock;
@@ -207,11 +213,10 @@ public final class CabinTests {
         return player;
     }
 
-    /** Puts {@code player} in front of the lift at {@code lift}, in its level, facing away from it. */
+    /** Puts {@code player} in the lift at {@code lift}, in its level, facing the panel. */
     private static void standAt(ServerPlayer player, BlockPos lift) {
         Direction facing = player.level().getBlockState(lift).getValue(FacingBlock.FACING);
-        BlockPos front = lift.relative(facing);
-        player.teleportTo(player.serverLevel(), front.getX() + 0.5, front.getY(), front.getZ() + 0.5, Set.of(), facing.toYRot(), 0);
+        player.teleportTo(player.serverLevel(), lift.getX() + 0.5, lift.getY() + 1.0 / 16, lift.getZ() + 0.5, Set.of(), facing.getOpposite().toYRot(), 0);
     }
 
     private static Optional<Component> press(ServerPlayer player, BlockPos lift, Act act) {
@@ -263,12 +268,40 @@ public final class CabinTests {
             if (inside.isInside(p)) continue;
             BlockState s = level.getBlockState(p);
             boolean ceiling = p.getY() == shell.maxY() && p.getX() > shell.minX() && p.getX() < shell.maxX() && p.getZ() > shell.minZ() && p.getZ() < shell.maxZ();
-            if (p.equals(plot.lift(tier))) {
+            if (p.equals(plot.lift(tier)) || p.equals(plot.lift(tier).above())) {
                 h.assertTrue(s.is(ArkBlocks.CABIN_LIFT.get()) && s.getValue(FacingBlock.FACING) == Direction.NORTH, "no lift facing into the room at " + p + ": " + s);
             } else if (ceiling) {
                 h.assertTrue(s.is(ArkBlocks.CABIN_SKYLIGHT.get()), "the ceiling at " + p + " is " + s);
+                boolean endX = p.getX() == inside.minX() || p.getX() == inside.maxX();
+                boolean endZ = p.getZ() == inside.minZ() || p.getZ() == inside.maxZ();
+                var frame = s.getValue(CabinSkylightBlock.FRAME);
+                h.assertTrue((frame == CabinSkylightBlock.Frame.GLASS) == !(endX || endZ), "bad skylight rim at " + p);
+                h.assertTrue(s.getLightEmission(level, p) == (endX && endZ ? 12 : 0), "bad corner light at " + p);
+                h.assertTrue(s.propagatesSkylightDown(level, p) && s.isCollisionShapeFullBlock(level, p), "bad glass at " + p);
+                for (Direction face : Direction.Plane.HORIZONTAL) {
+                    boolean wall = !inside.isInside(p.below().relative(face));
+                    h.assertTrue(frame.getSerializedName().contains(face.getName()) == wall, "wrong window trim at " + p);
+                }
             } else {
                 h.assertTrue(s.is(ArkBlocks.CABIN_WALL.get()), "the wall or floor at " + p + " is " + s);
+                Finish finish = s.getValue(CabinWallBlock.FINISH);
+                boolean exposed = false;
+                for (Direction face : Direction.Plane.HORIZONTAL) {
+                    if (!inside.isInside(p.relative(face))) continue;
+                    exposed = true;
+                    h.assertTrue(s.getValue(CabinWallBlock.FACING) == face, "finish faces away from room at " + p);
+                    int row = p.getY() - inside.minY();
+                    if (row == 0) h.assertTrue(finish == Finish.OAK, "missing wainscot");
+                    else if (row == 1) h.assertTrue(finish == Finish.RAIL, "missing cap");
+                    else if (row == tier.height() - 1) h.assertTrue(finish == Finish.CORNICE, "missing cornice");
+                    else h.assertTrue(finish == Finish.LINEN || finish == Finish.SPROUT, "missing linen");
+                }
+                if (!exposed && inside.isInside(p.above())) {
+                    h.assertTrue(finish == Finish.FLOOR, "missing wood floor at " + p);
+                    h.assertTrue(s.getSoundType(level, p, null) == SoundType.WOOD, "metal footsteps");
+                } else if (!exposed) {
+                    h.assertTrue(finish == Finish.PLATE, "paper outside the wall at " + p);
+                }
             }
         }
     }
@@ -390,6 +423,37 @@ public final class CabinTests {
         h.succeed();
     }
 
+    /** A pre-wallpaper room is refinished on login, without rebuilding the room or disturbing the owner's blocks. */
+    @GameTest(template = ROOM, batch = CABINS, timeoutTicks = 160)
+    public static void oldWallPanelsGetLinenOnLogin(GameTestHelper h) {
+        ServerPlayer owner = aboard(h, name("linen"));
+        CabinState.Cabin cabin = home(h, owner);
+        ServerLevel level = cabins(h);
+        CabinPlot plot = cabin.plot();
+        BlockPos c = plot.centre();
+        BlockState plate = ArkBlocks.CABIN_WALL.get().defaultBlockState();
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            BlockPos p = c.relative(side, 4).relative(side.getClockWise());
+            for (int y = 0; y < 5; y++) level.setBlockAndUpdate(p.above(y), plate);
+        }
+        BlockPos roof = c.above(CabinTier.T1.height());
+        for (BlockPos p : BlockPos.betweenClosed(roof.offset(-3, 0, -3), roof.offset(3, 0, 3))) {
+            level.setBlockAndUpdate(p, ArkBlocks.CABIN_SKYLIGHT.get().defaultBlockState());
+        }
+        BlockPos furniture = c.north(3).east();
+        level.setBlockAndUpdate(furniture.below(), plate);
+        level.setBlockAndUpdate(furniture, Blocks.BOOKSHELF.defaultBlockState());
+        TestPlayers.leave(owner);
+        ServerPlayer back = TestPlayers.rejoin(owner);
+        h.startSequence().thenWaitUntil(() -> {
+            h.assertTrue(level.getBlockState(c.north(4).east()).getValue(CabinWallBlock.FINISH) == Finish.OAK, "wall still bare");
+        }).thenExecute(() -> {
+            assertBoundary(h, level, plot, CabinTier.T1);
+            h.assertTrue(level.getBlockState(furniture).is(Blocks.BOOKSHELF), "lost furniture");
+            TestPlayers.leave(back);
+        }).thenSucceed();
+    }
+
     // ---- Growing.
 
     /**
@@ -412,6 +476,7 @@ public final class CabinTests {
         Purse purse = new Purse(2000);
         try {
             Cabins.setTestWallet(purse);
+            standAt(player, plot.lift(CabinTier.T1));
             Optional<Component> refused = grow(player, plot.lift(CabinTier.T1), CabinTier.T2);
             h.assertTrue(refused.isEmpty() && cabin.tier() == CabinTier.T2, "the cabin did not grow: " + refused.map(Component::getString).orElse(""));
             h.assertTrue(purse.money == 2000 - ArkConfig.cabins().price(2), "growing to T2 left " + purse.money + " of 2000");
@@ -537,6 +602,7 @@ public final class CabinTests {
             h.assertTrue(guest.level() == ark(h) && guest.blockPosition().equals(lift.north()), "the guest went back down to " + guest.blockPosition() + ", not the lift they came by");
             TestPlayers.leave(owner);
             h.assertTrue(mate.level() == ark(h) && mate.blockPosition().equals(lift.north()), "the squad mate stayed in the cabin of an owner gone offline");
+            standAt(guest, lift);
             h.assertTrue(visit(guest, lift, owner).isPresent() && guest.level() == ark(h), "the guest went into the cabin of an owner gone offline");
         } finally {
             scoreboard.removePlayerTeam(team);
@@ -636,7 +702,9 @@ public final class CabinTests {
                         h.assertTrue(level.addFreshEntity(stand), "an armour stand was refused before the cap");
                         stands.add(stand);
                     }
+                    standAt(owner, plot.lift(CabinTier.T1));
                     h.assertTrue(press(owner, plot.lift(CabinTier.T1), Act.BACK).isEmpty() && owner.level() == ark, "the owner did not go back down");
+                    standAt(owner, lift);
                     cow.moveTo(owner.getX() + 1, owner.getY(), owner.getZ());
                     cow.setNoAi(true);
                     ark.addFreshEntity(cow);
@@ -644,7 +712,9 @@ public final class CabinTests {
                     h.assertTrue(press(owner, lift, Act.HOME).isEmpty() && owner.level() == level, "the owner did not go up");
                     h.assertTrue(cow.level() == ark && !cow.isRemoved(), "the cow came up into a full cabin");
                     stands.getFirst().discard();
+                    standAt(owner, plot.lift(CabinTier.T1));
                     h.assertTrue(press(owner, plot.lift(CabinTier.T1), Act.BACK).isEmpty(), "the owner did not go back down");
+                    standAt(owner, lift);
                     cow.moveTo(owner.getX() + 1, owner.getY(), owner.getZ());
                     cow.setLeashedTo(owner, true);
                     h.assertTrue(press(owner, lift, Act.HOME).isEmpty(), "the owner did not go up");
@@ -740,6 +810,65 @@ public final class CabinTests {
 
     // ---- Lifts.
 
+    @GameTest(template = ROOM, batch = CABINS)
+    public static void oldLiftsKeepTheirAddresses(GameTestHelper h) {
+        ServerLevel ark = ark(h);
+        BlockPos pos = ArkConfig.ship().hullCenter().offset(-20, 1, 20);
+        BlockState lower = ArkBlocks.CABIN_LIFT.get().defaultBlockState();
+        ark.setBlockAndUpdate(pos, lower);
+        ark.setBlockAndUpdate(pos.above(), Blocks.STONE.defaultBlockState());
+        CabinLiftBlock.restoreDeckLift(ark, pos);
+        h.assertTrue(ark.getBlockState(pos.above()).is(Blocks.STONE), "retrofit replaced a block above a lift");
+        ark.setBlockAndUpdate(pos.above(), Blocks.AIR.defaultBlockState());
+        CabinLiftBlock.restoreDeckLift(ark, pos);
+        h.assertTrue(ark.getBlockState(pos.above()) == lower.cycle(CabinLiftBlock.HALF), "missing deck canopy");
+        ark.removeBlock(pos.above(), false);
+        h.assertTrue(ark.getBlockState(pos).isAir(), "orphaned lift base");
+        ServerPlayer owner = aboard(h, name("legacy"));
+        CabinPlot plot = home(h, owner).plot();
+        ServerLevel room = cabins(h);
+        BlockPos base = plot.lift(CabinTier.T1);
+        room.setBlockAndUpdate(base, ArkBlocks.CABIN_WALL.get().defaultBlockState());
+        h.assertTrue(room.getBlockState(base.above()).isAir(), "orphaned upper half");
+        room.setBlockAndUpdate(base.above(), lower);
+        CabinLiftBlock.restoreRoomLift(room, base);
+        assertBoundary(h, room, plot, CabinTier.T1);
+        standAt(owner, base);
+        h.assertTrue(press(owner, base, Act.BACK).isEmpty() && owner.level() == ark, "old room lost its way back");
+        TestPlayers.leave(owner);
+        h.succeed();
+    }
+
+    private static void panel(ServerPlayer player, BlockPos base, double height) {
+        BlockPos top = base.above();
+        Vec3 key = Vec3.atBottomCenterOf(top).add(0, height / 16, 5.0 / 16);
+        player.gameMode.useItemOn(player, player.serverLevel(), ItemStack.EMPTY, InteractionHand.MAIN_HAND,
+                new BlockHitResult(key, Direction.NORTH, top, false));
+    }
+
+    @GameTest(template = ROOM, batch = CABINS)
+    public static void walkInsideAndUseTheHouseKey(GameTestHelper h) {
+        ServerPlayer player = aboard(h, name("walk"));
+        ServerLevel ark = ark(h);
+        BlockPos lift = hullLift(h);
+        player.teleportTo(lift.getX() + 0.5, lift.getY(), lift.getZ() - 0.5);
+        panel(player, lift, 8);
+        h.assertTrue(player.level() == ark && press(player, lift, Act.HOME).isPresent(), "rode from outside");
+        player.setOnGround(true);
+        player.move(MoverType.PLAYER, new Vec3(0, 0, 1));
+        h.assertTrue(CabinLiftBlock.inside(player, lift) && ark.noCollision(player), "cannot walk through doorway");
+        panel(player, lift, 3);
+        h.assertTrue(player.level() == ark, "menu key started a trip");
+        panel(player, lift, 8);
+        h.assertTrue(player.level() == cabins(h), "house key did not take player home");
+        BlockPos back = cabin(h, player).plot().lift(CabinTier.T1);
+        standAt(player, back);
+        panel(player, back, 8);
+        h.assertTrue(player.level() == ark && player.blockPosition().equals(lift.north()), "return key failed");
+        TestPlayers.leave(player);
+        h.succeed();
+    }
+
     /**
      * Down from a cabin is to the lift one came up by: the arrivals hall's, or another; if that lift is gone, the arrivals
      * hall.
@@ -751,18 +880,23 @@ public final class CabinTests {
         ServerPlayer player = aboard(h, name("rider"));
         CabinPlot plot = home(h, player).plot();
         BlockPos up = plot.lift(CabinTier.T1);
+        standAt(player, up);
         h.assertTrue(press(player, up, Act.BACK).isEmpty() && player.level() == ark && player.blockPosition().equals(hall.north())
                 && Mth.degreesDifferenceAbs(player.getYRot(), 180) < 1, "down from the cabin is not at the arrivals hall's lift, facing away from it");
         // Out on the hull's deck, clear of its rooms and berths.
         BlockPos other = ArkConfig.ship().hullCenter().offset(20, 1, 20);
         try {
-            ark.setBlockAndUpdate(other, ArkBlocks.CABIN_LIFT.get().defaultBlockState().setValue(FacingBlock.FACING, Direction.WEST));
+            BlockState lower = ArkBlocks.CABIN_LIFT.get().defaultBlockState().setValue(FacingBlock.FACING, Direction.WEST);
+            ark.setBlockAndUpdate(other, lower);
+            ark.setBlockAndUpdate(other.above(), lower.cycle(CabinLiftBlock.HALF));
             standAt(player, other);
             h.assertTrue(press(player, other, Act.HOME).isEmpty() && player.getData(Cabins.CAME_FROM).pos().equals(other), "up by the other lift, it was not noted");
+            standAt(player, up);
             h.assertTrue(press(player, up, Act.BACK).isEmpty() && player.blockPosition().equals(other.west()), "down was not at the other lift, but " + player.blockPosition());
             standAt(player, other);
             h.assertTrue(press(player, other, Act.HOME).isEmpty(), "the other lift did not take the player up");
             ark.setBlockAndUpdate(other, Blocks.AIR.defaultBlockState());
+            standAt(player, up);
             h.assertTrue(press(player, up, Act.BACK).isEmpty(), "with the lift gone, there was no way down");
             BlockPos arrivals = ArkState.get(h.getLevel().getServer()).spot(ArkPoint.ARRIVALS).orElseThrow().pos();
             h.assertTrue(player.level() == ark && player.blockPosition().equals(arrivals), "with the lift gone, down was at " + player.blockPosition() + ", not the arrivals hall");

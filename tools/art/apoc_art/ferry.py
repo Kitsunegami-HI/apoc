@@ -2,9 +2,8 @@
 
 A roofed hull with the bulk of a heavy transport helicopter's body and none of its machinery: a boat's belly and stem, a
 glazed nose with an amber lantern under it, a short thick wing on each side with a downward thruster at its tip (a level
-copper ring round a floating crystal), the reactor's spine along the roof, side doors, a stern ramp and four legs. It is
-the landing pod's and the quartermaster's kin: riveted copper going green, white-copper frames, tuff armour below, one
-band of the office's navy.
+ivory ring round a floating crystal), the reactor's spine along the roof, side doors, a stern ramp and four legs.
+Ivory panels, champagne-gold leaves, a pale stone keel and sea-glass windows tie it to the ark's garden.
 
 The hull is a low-poly solid: cross-sections ("stations") along its length, joined by flat plates, with a frame along
 every edge. Everything is in "up" space (see partmodel): x to its left, h above the ground, z to its stern, 16 to a block.
@@ -14,8 +13,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from . import palette as P
-from .merchants import BRASS, MARINE
+from .ark_palette import CHAMPAGNE, GRAPHITE, IVORY, JADE, MILK, STONE
 from .palette import ramp
 from .partmodel import BOTTOM, TOP, Lit, Model, Part, Texel, add
 from .px import Colour, h01, mix
@@ -27,131 +25,91 @@ WHITE_COPPER = ramp('white_copper', '#4f4a46', '#6f6963', '#918a82', '#b2aaa0', 
 
 # --- Surfaces ----------------------------------------------------------------------------------------------------------
 
-def noise(seed: str, x: float, y: float, scale: float) -> float:
-    """Smooth value noise in [0, 1)."""
-    x, y = x / scale, y / scale
-    x0, y0 = math.floor(x), math.floor(y)
-    fx, fy = x - x0, y - y0
-    fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
-    a, b, c, d = (h01('ferry', seed, x0 + dx, y0 + dy) for dy in (0, 1) for dx in (0, 1))
-    return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy
+def enamel(tx: Texel, at: tuple | None = None) -> Colour:
+    """Staggered stone joints following the hull, with a fine highlight along the upper lip."""
+    a, b = at or (tx.z, tx.up + abs(tx.x) * 0.5)
+    a += 12 * (math.floor(b / 16) % 2)
+    if a % 24 < 1 or b % 16 < 1:
+        return IVORY[4]
+    return IVORY[6 if b % 16 > 15 or (a % 24 < 2 and b % 16 < 5) else 5]
 
 
-def flat(tx: Texel) -> tuple[float, float]:
-    """A place on the skin as two numbers, so seams and stains run on from plate to plate: along the hull, and round it."""
-    return tx.z, tx.up + abs(tx.x) * 0.5
+def keel(tx: Texel) -> Colour:
+    a, b = tx.z, tx.up + abs(tx.x) * 0.5
+    if 19 <= b < 20:
+        return CHAMPAGNE[4]
+    if (a + 8 * math.floor(b / 10)) % 24 < 1 or b % 10 < 1:
+        return STONE[3]
+    return STONE[5 if b >= 16 else 4]
 
 
-def copper(tx: Texel, seed: str = 'skin', base: int = 4, green: float = 0.3, at: tuple | None = None) -> Colour:
-    """Riveted copper sheet, going green along the seams and where the rain runs."""
-    a, b = at or flat(tx)
-    pa, pb = math.floor(a / 16), math.floor(b / 12)
-    ia, ib = int(a - 16 * pa), int(b - 12 * pb)
-    i = base - (h01('ferry', seed, pa, pb) < 0.3)
-    if ia == 0 or ib == 0:
-        i -= 1
-    elif (ia in (2, 14) and ib in (2, 10)) or (ib in (2, 10) and ia == 8):
-        i += 1                                              # rivets
-    elif ib == 11 and h01('ferry', seed, 'lip', pa, pb) < 0.6:
-        i += 1
-    i -= h01('ferry', seed, tx.i, tx.j, tx.face) > 0.975
-    stain = noise(seed + 'g', a, b, 8) * 0.6 + noise(seed + 'h', a, b * 0.45, 3) * 0.4
-    stain += 0.12 if ia in (0, 15) or ib in (0, 1) else 0.0
-    if stain > 1.1 - green:
-        return P.VERDIGRIS[min(6, i)]
-    if stain > 1.02 - green:
-        return mix(P.COPPER[i], P.VERDIGRIS[i], 0.5)
-    return P.COPPER[i]
-
-
-def tuff(tx: Texel, seed: str = 'armour', base: int = 6) -> Colour:
-    """Tuff armour below the waterline: big plates lapped like a boat's, iron bolts at their corners."""
-    a, b = flat(tx)
-    row = math.floor(b / 8)
-    a += 10 * (row % 2)
-    pa = math.floor(a / 20)
-    ia, ib = int(a - 20 * pa), int(b - 8 * row)
-    i = base - (h01('ferry', seed, pa, row) < 0.35)
-    if ia == 0 or ib == 0:
-        i -= 2
-    elif ib == 7:
-        i += 1
-    elif ia in (3, 17) and ib == 4:
-        return P.IRON[6]
-    n = noise(seed, a, b, 4)
-    i += (n > 0.8) - (n < 0.15)
-    return P.TUFF[i]
-
-
-def white(tx: Texel, base: int = 4) -> Colour:
-    """White copper: a frame's bar, lit along one edge, a rivet now and then."""
+def white(tx: Texel, base: int = 5) -> Colour:
+    """Gilded edges along the window frames and the leading edges of longer spars."""
     along, across, n = (tx.j, tx.i, tx.w) if tx.h >= tx.w else (tx.i, tx.j, tx.h)
-    i = base + (across == 0) - (across == n - 1 and n > 1)
-    if along % 12 == 5 and across == n // 2:
-        i -= 2
-    return WHITE_COPPER[i - (h01('ferry', 'white', tx.face, along // 2, across) < 0.05)]
+    if n >= 3 and across == 1 and along > 1:
+        return CHAMPAGNE[4 + (along % 11 in (2, 3))]
+    return IVORY[base + (across == 0) - (across == n - 1 and n > 1)]
 
 
 def iron(tx: Texel, base: int = 3) -> Colour:
-    return P.IRON[base + (tx.j == 0) - (tx.j == tx.h - 1) - (h01('ferry', 'iron', tx.face, tx.i, tx.j) < 0.1)]
+    return GRAPHITE[base + (tx.j == 0) - (tx.j == tx.h - 1)]
 
 
 def pipe(tx: Texel, base: int = 4) -> Colour:
-    """A copper tube: a light down its middle, a clamp now and then."""
     along, across, n = (tx.j, tx.i, tx.w) if tx.h >= tx.w else (tx.i, tx.j, tx.h)
-    if along % 11 in (4, 5):
-        return WHITE_COPPER[4 if along % 11 == 4 else 3]
-    i = base + (across == n // 2) - (across == n - 1)
-    return P.VERDIGRIS[i] if h01('ferry', 'pipe', tx.face, along // 3) < 0.15 else P.COPPER[i]
+    if along % 16 == 3:
+        return CHAMPAGNE[4]
+    return STONE[base + (across == n // 2) - (across == n - 1)]
 
 
 def lip(tx: Texel) -> Colour:
-    """A rolled copper edge."""
-    return P.COPPER[5 - (tx.i > 0) - (h01('ferry', 'lip', tx.face, tx.j // 3) < 0.2)]
+    return CHAMPAGNE[5 - (tx.i > 0) - (tx.j % 12 > 8)]
 
 
-def navy(tx: Texel) -> Colour:
-    """The office's band of navy, its paint chipped back to copper here and there."""
-    if h01('ferry', 'chip', math.floor(tx.z / 2), math.floor(tx.up)) < 0.02:
-        return P.COPPER[3]
-    return MARINE[4 if noise('navy', tx.z, tx.up, 7) > 0.65 else 3]
+def ribbon(tx: Texel) -> Colour:
+    return JADE[2 if tx.up % 4 < 1 else 1]
 
 
 def planks(tx: Texel) -> Colour:
-    """Deck boards, running fore and aft."""
-    k = math.floor(tx.x / 4)
-    i = 3 + (h01('ferry', 'plank', k) > 0.6) - (h01('ferry', 'plank2', k) < 0.25)
-    if tx.x - 4 * k < 1:
-        i = 1
-    elif h01('ferry', 'grain', k, int(tx.x), int(tx.z // 5)) < 0.25:
-        i -= 1
-    if (tx.z + 64 + 9 * (k % 3)) % 27 < 1:
-        i = 1
-    return P.WOOD[i]
+    """Pale parquet with a narrow centre aisle."""
+    x = abs(tx.x)
+    if 8 <= x < 9:
+        return CHAMPAGNE[4]
+    if x % 6 < 1 or (tx.z + 12 * int(x / 6)) % 24 < 1:
+        return STONE[4]
+    return IVORY[5 if x < 9 else 4]
 
 
-def lining(tx: Texel) -> Colour | Lit:
-    """Inside the hull: dark copper ribs over boarded walls."""
-    if tx.z % 14 < 2:
-        return P.COPPER[3 if tx.z % 14 < 1 else 2]
-    if tx.up < 26:
-        return P.WOOD[(2 if tx.up % 4 < 1 else 4) - (h01('ferry', 'board', int(tx.up // 4), int(tx.z // 7)) < 0.3)]
-    if tx.up < 27:
-        return P.COPPER[4]
+def lining(tx: Texel, bulkhead: bool = False) -> Colour | Lit:
+    """Stone wainscot, gilt rail and a warm line of light under the eaves."""
     if 43 <= tx.up < 44 and -34 < tx.z < 30:
-        return Lit(AMBER[3], AMBER[1])                      # a lit cord under the eaves
-    return P.IRON[3 - (tx.up % 8 < 1) - (h01('ferry', 'lining', tx.i, tx.j) < 0.08)]
+        return Lit(MILK[4], MILK[2])
+    if 26 <= tx.up < 27 or 41 <= tx.up < 42:
+        return CHAMPAGNE[4]
+    cross = abs(tx.x) if bulkhead else tx.z
+    if tx.up < 26:
+        return STONE[4 + (cross % 4 >= 1)]
+    if bulkhead:
+        # A pair of gold sprigs framing the entrance to the flight deck.
+        x, y = math.floor(abs(tx.x)) - 15, math.floor(tx.up) - 33
+        if abs(x) + abs(y) <= 2:
+            return JADE[3] if abs(x) + abs(y) < 2 else CHAMPAGNE[4]
+        if (abs(x), y) in ((1, -2), (2, -3), (3, -4), (4, -4), (3, 0), (4, 1),
+                           (5, 1), (3, 2), (2, 3), (2, 4), (1, 4), (0, 5)):
+            return CHAMPAGNE[4]
+        return IVORY[4 if abs(x) == 6 else 5]
+    return IVORY[4 if tx.z % 14 < 1 else 5]
 
 
 def glass(tx: Texel) -> Colour:
     """Tinted glass, with a slant of light across each pane. Drawn see-through, in its own pass."""
     k = (tx.i + tx.j) % 17
     if k in (3, 4, 5):
-        return 214, 232, 255, 150
+        return 220, 248, 243, 150
     if k == 7:
-        return 214, 232, 255, 90
+        return 220, 248, 243, 90
     t = min(1.0, max(0.0, (tx.up - 18) / 26))
-    r, g, b = (round(a + (c - a) * t) for a, c in zip((34, 44, 78), (96, 128, 176)))
+    r, g, b = (round(a + (c - a) * t) for a, c in zip((36, 83, 88), (128, 202, 196)))
     return r, g, b, 118
 
 
@@ -167,9 +125,9 @@ def rune(tx: Texel, seed: str) -> bool:
 
 
 def mana(tx: Texel, level: float) -> Lit:
-    """Blue-violet light, brighter with {@code level} from 0 to 1."""
+    """Jade light, brighter with {@code level} from 0 to 1."""
     i = max(1, min(5, round(1 + 4 * level)))
-    return Lit(P.MANA[i], mix((0, 0, 0, 255), P.MANA[max(1, i - 1)], 0.2 + 0.4 * level))
+    return Lit(JADE[i], mix((0, 0, 0, 255), JADE[max(1, i - 1)], 0.2 + 0.4 * level))
 
 
 def solid(c: Colour):
@@ -230,20 +188,28 @@ REACH, LIFT = 60, 46.5                  # the rings' middles: out from the keel 
 
 
 def band(tx: Texel) -> Colour | None:
-    """The painted line along the hull: white, navy, white."""
-    if 22 <= tx.up < 23 or 28 <= tx.up < 29:
-        return WHITE_COPPER[4]
-    return navy(tx) if 23 <= tx.up < 28 else None
+    """A row of winged lozenges just below the portholes, repeated on each sliding door."""
+    u = abs(int((tx.z + 9) % 24) - 12)
+    v = math.floor(tx.up) - 25
+    if u + abs(v) <= 3:
+        return CHAMPAGNE[4] if u + abs(v) == 3 else JADE[5 - u - abs(v)]
+    if (4 <= u <= 9 and v == u - 5) or (u, v) in ((4, 1), (5, 2), (6, 3), (7, 1), (8, 2)):
+        return CHAMPAGNE[5]
+    if v == 0:
+        return ribbon(tx)
+    if v == -2:
+        return CHAMPAGNE[4]
+    return None
 
 
 def side(tx: Texel) -> Colour:
-    """The hull's side: copper, the painted line, and on the tail two slashes of the same paint."""
+    """The hull's side: enamel, the painted line, and on the tail two slashes of the same paint."""
     slash = tx.z - 34 - (tx.up - 29) * 0.55
     if tx.up >= 29 and (0 <= slash < 3 or 5 <= slash < 8):
-        return navy(tx)
+        return ribbon(tx)
     if tx.up >= 29 and (3 <= slash < 4 or 8 <= slash < 9):
-        return WHITE_COPPER[4]
-    return band(tx) or copper(tx)
+        return CHAMPAGNE[4]
+    return band(tx) or enamel(tx)
 
 
 def porthole(z: float, up: float, at: float, r: float = 4.2) -> bool:
@@ -269,8 +235,8 @@ def hull(m: Model) -> Part:
         nose, cockpit, cabin, tail = b is NOSE, b is FORE, b is AFT, b in (TAIL, STERN)
         # Below: the keel (the tail's is the ramp's hole) and the chines, armoured.
         if not tail:
-            skin([a.keel(), b.keel(), b.keel(-1), a.keel(-1)], tuff, lined=False)
-        skin([a.keel(), a.chine(), b.chine(), b.keel()], tuff, both=True)
+            skin([a.keel(), b.keel(), b.keel(-1), a.keel(-1)], keel, lined=False)
+        skin([a.keel(), a.chine(), b.chine(), b.keel()], keel, both=True)
         # The sides.
         wall = [a.chine(), a.shoulder(), b.shoulder(), b.chine()]
         if cabin:
@@ -289,16 +255,16 @@ def hull(m: Model) -> Part:
         if nose or cockpit:
             m.plate(glazing, shoulder, middle, glass, both=True)
         else:
-            skin(shoulder, lambda tx: copper(tx, 'roof', 4, 0.36), both=True)
+            skin(shoulder, lambda tx: enamel(tx), both=True)
         if nose:
             m.plate(glazing, top, middle, glass)
         else:
-            skin(top, lambda tx: copper(tx, 'roof', 3, 0.4))
-    # The ends: a glazed nose over a copper bow plate, a stern over the ramp's mouth, the transom below it.
+            skin(top, lambda tx: enamel(tx))
+    # The ends: a glazed nose over an ivory bow plate, a stern over the ramp's mouth, the transom below it.
     skin(TIP.outline(), side, hole=lambda x, up, z: up > 22.5)
     m.plate(glazing, TIP.outline(), middle, glass, hole=lambda x, up, z: up < 22.5)
     skin(STERN.outline(), stern)
-    skin([(-12, 8, 30), (12, 8, 30), (20, 14, 30), (-20, 14, 30)], tuff, lined=False)
+    skin([(-12, 8, 30), (12, 8, 30), (20, 14, 30), (-20, 14, 30)], keel, lined=False)
     frames(m, body)
     return body
 
@@ -306,23 +272,23 @@ def hull(m: Model) -> Part:
 def stern(tx: Texel) -> Colour | Lit:
     """The stern plate: the painted line carried across, a bar of amber lamps under it."""
     if 44 <= tx.up < 48:
-        return navy(tx)
+        return ribbon(tx)
     if 43 <= tx.up < 44 or 48 <= tx.up < 49:
-        return WHITE_COPPER[4]
+        return CHAMPAGNE[4]
     if 40 <= tx.up < 41 and abs(tx.x) < 12:
         return Lit(AMBER[4 if int(tx.x + 40) % 4 < 3 else 2], AMBER[1])
-    return copper(tx, at=(tx.x, tx.up))
+    return enamel(tx, at=(tx.x, tx.up))
 
 
 def frames(m: Model, body: Part) -> None:
-    """White copper along the hull's edges."""
+    """Gilt rails along the hull's edges."""
     bar = dict(share='bar3')
     for s in STATIONS:
         for p, q, to in ((s.chine(), s.shoulder(), (1, 0, 0)), (s.shoulder(), s.roof(), (1, 1, 0))):
             m.beam(body, p, q, 3, 2, white, to, both=True, over=0.6, **bar)
         m.beam(body, s.roof(), s.roof(-1), 3, 2, white, (0, 1, 0), over=0.6, **bar)
         if s not in (TAIL, STERN):
-            m.beam(body, s.keel(), s.chine(), 2, 2, lambda tx: P.TUFF[4 - (tx.i > 0)], (1, -1, 0), both=True, over=0.6, share='rib')
+            m.beam(body, s.keel(), s.chine(), 2, 2, lambda tx: STONE[4 - (tx.i > 0)], (1, -1, 0), both=True, over=0.6, share='rib')
     for a, b in zip(STATIONS, STATIONS[1:]):
         w = 2 if b in (NOSE, FORE) else 3
         key = dict(share=f'rail{w}')
@@ -389,7 +355,7 @@ def doors(m: Model, body: Part) -> None:
     for h in (h0 - 0.6, h1 + 1.9):
         m.beam(body, (25.7, h, z0 - 2), (25.7, h, z1 + 23), 1, 1, lambda tx: iron(tx, 4), (1, 0, 0), both=True, share='runner')
     # A step below it.
-    m.box(body, (21, 28), (13, 14), (z0 + 3, z1 - 3), lambda tx: P.IRON[2 if tx.face == TOP and (tx.i + tx.j) % 2 else 4], both=True)
+    m.box(body, (21, 28), (13, 14), (z0 + 3, z1 - 3), lambda tx: GRAPHITE[2 if tx.face == TOP and (tx.i + tx.j) % 2 else 4], both=True)
     left = m.group('door_left', (25.5, (h0 + h1) / 2, mid))
 
     def leaf(tx: Texel):
@@ -398,10 +364,10 @@ def doors(m: Model, body: Part) -> None:
         if tx.i in (0, tx.w - 1) or tx.j in (0, tx.h - 1):
             return white(tx)
         if tx.face == 'EAST' and abs(tx.z - z1 + 3.5) < 1 and 24 < tx.up < 31:
-            return BRASS[5 if tx.z < z1 - 3.5 else 3]        # the handle
+            return CHAMPAGNE[5 if tx.z < z1 - 3.5 else 3]        # the handle
         if tx.face == 'WEST':
             return lining(tx)
-        return band(tx) or copper(tx, 'door', 4, 0.25)
+        return band(tx) or enamel(tx)
     m.box(left, (25, 26), (h0, h1), (z0, z1), leaf)
     rim(m, left, 26, mid)
     m.mirrored(left, lambda n: n.replace('left', 'right'))
@@ -412,18 +378,22 @@ def cabin(m: Model) -> None:
     walls = ('WEST', 'EAST', 'NORTH', 'SOUTH')
 
     def deck(tx: Texel):
-        return planks(tx) if tx.face == TOP else P.COPPER[2]
+        return planks(tx) if tx.face == TOP else STONE[2]
     m.box(inside, (-21, 21), (FLOOR - 2, FLOOR), (-50, 30), deck, faces=(TOP, 'NORTH', 'SOUTH'))
     # The bulkhead behind the pilots, with its doorway.
+    def partition(tx: Texel):
+        return lining(tx, bulkhead=True)
     m.plate(inside, [(8, FLOOR, -35), (22.5, FLOOR, -35), (24, 17, -35), (24, 44, -35), (16, 52, -35), (8, 52, -35)], (0, 30, 0),
-            lining, lining, both=True)
+            partition, partition, both=True)
     m.box(inside, (-8, 8), (46, 52), (-36, -35), lining, faces=('NORTH', 'SOUTH'))
 
     def cushion(tx: Texel):
         k = (tx.z + 8) % 9
         if k < 1:
-            return P.COPPER[3]
-        return MARINE[(4 if tx.face == TOP else 3) - (k < 2 or k > 8) - (h01('ferry', 'seat', tx.i, tx.j) < 0.06)]
+            return STONE[3]
+        if 28 <= tx.up < 29:
+            return CHAMPAGNE[5]
+        return JADE[(3 if tx.face == TOP else 2) - (k < 2 or k > 8)]
     # Benches down both sides behind the doors.
     m.box(inside, (14, 22), (20, 23), (-8, 28), cushion, faces=(TOP, BOTTOM, 'WEST', 'NORTH', 'SOUTH'), both=True)
     m.box(inside, (21, 23), (23, 30), (-8, 28), cushion, faces=(TOP, 'WEST', 'NORTH', 'SOUTH'), both=True)
@@ -437,30 +407,30 @@ def cabin(m: Model) -> None:
     def desk(tx: Texel):
         if tx.face == TOP and tx.i % 7 in (2, 3, 4) and tx.j % 4 in (1, 2):
             return mana(tx, 0.55) if h01('ferry', 'dial', tx.i // 7, tx.j // 4) < 0.6 else Lit(AMBER[3], AMBER[1])
-        return P.COPPER[4 if tx.face == TOP else 3] if tx.j else WHITE_COPPER[4]
+        return STONE[4 if tx.face == TOP else 3] if tx.j else CHAMPAGNE[4]
     m.box(inside, (-15, 15), (FLOOR, 26), (-53, -48), desk, faces=(TOP, 'SOUTH', 'WEST', 'EAST'))
 
     def wheel(tx: Texel):
         x, y = tx.i + 0.5 - 5, tx.j + 0.5 - 5
         r = math.hypot(x, y)
         if 3 < r < 4.4:
-            return P.WOOD[5]
+            return CHAMPAGNE[5]
         if r < 1.2:
-            return BRASS[5]
+            return CHAMPAGNE[5]
         if r < 5 and (abs(x) < 0.8 or abs(y) < 0.8 or abs(abs(x) - abs(y)) < 0.5):
-            return P.WOOD[4]
+            return CHAMPAGNE[4]
         return None
     m.turned(inside, (9, 31, -46.5), (10, 10, 1), (-0.35, 0, 0), wheel, faces=('NORTH', 'SOUTH'))
     # Lamps on the ceiling.
     for z in (-22, 4):
         m.box(inside, (-3, 3), (49.5, 51.5), (z, z + 4),
-              lambda tx: Lit(AMBER[4], AMBER[2]) if tx.face == BOTTOM else P.COPPER[3], faces=(BOTTOM, *walls), share='lamp')
+              lambda tx: Lit(MILK[4], MILK[2]) if tx.face == BOTTOM else STONE[3], faces=(BOTTOM, *walls), share='lamp')
 
 
 def spine(m: Model, body: Part) -> None:
     """The reactor, laid along the roof: a lit core in an iron trough, cooling fins across it, pipes either side."""
     walls = ('WEST', 'EAST', 'NORTH', 'SOUTH')
-    m.box(body, (-8, 8), (51.5, 53), (-28, 50), lambda tx: iron(tx, 2) if tx.face != TOP else P.IRON[2 - (tx.i % 4 == 0)],
+    m.box(body, (-8, 8), (51.5, 53), (-28, 50), lambda tx: iron(tx, 2) if tx.face != TOP else GRAPHITE[2 - (tx.i % 4 == 0)],
           faces=(TOP, *walls))
 
     def core(tx: Texel):
@@ -472,11 +442,11 @@ def spine(m: Model, body: Part) -> None:
         if tx.face in ('NORTH', 'SOUTH'):
             if tx.j < 3 and (tx.i < 3 - tx.j or tx.i >= tx.w - 3 + tx.j):
                 return None
-            return P.COPPER[5] if tx.j == 0 else P.IRON[4 - (tx.i % 3 == 0)]
-        return P.COPPER[5 if tx.face == TOP else 4]
+            return STONE[5] if tx.j == 0 else GRAPHITE[4 - (tx.i % 3 == 0)]
+        return STONE[5 if tx.face == TOP else 4]
     def vent(tx: Texel):
         if tx.face in ('NORTH', 'SOUTH') and 1 < tx.i < tx.w - 2 and tx.j % 2 and tx.j < tx.h - 1:
-            return P.IRON[0]
+            return GRAPHITE[0]
         return white(tx)
     for z in range(-27, 50, 8):
         m.box(body, (-9, 9), (51.5, 58.5), (z, z + 2), fin, share='fin')
@@ -499,10 +469,10 @@ def wings(m: Model) -> None:
 
     def skin(tx: Texel):
         if 34 <= abs(tx.x) < 37:
-            return navy(tx)
+            return ribbon(tx)
         if int(abs(tx.x)) in (33, 37):
-            return WHITE_COPPER[4]
-        return copper(tx, 'wing', 4, 0.36 if tx.up > LIFT else 0.2, at=(tx.x, tx.z))
+            return CHAMPAGNE[4]
+        return enamel(tx, at=(tx.x, tx.z))
     for (za, ha), (zb, hb) in edges:
         m.plate(wing, [(x0, ha, za), (x1, ha, za), (x1, hb, zb), (x0, hb, zb)], (30, LIFT, WING), skin, both=True)
         m.beam(wing, (40, ha, za), (40, hb, zb), 2, 2, white, (0, (ha + hb) / 2 - LIFT, (za + zb) / 2 - WING), both=True,
@@ -549,31 +519,31 @@ def thrusters(m: Model) -> None:
     # The hinge, a drum on the wing's tip; a cradle that holds the ring by its inner half.
     for a in (0, math.pi / 4):
         m.turned(th, (43, ch, cz), (6, 9, 9), (a, 0, 0),
-                 lambda tx: BRASS[4 - (tx.i + tx.j) % 2] if tx.face in ('EAST', 'WEST') else white(tx, 3), share='drum')
+                 lambda tx: CHAMPAGNE[4 - (tx.i + tx.j) % 2] if tx.face in ('EAST', 'WEST') else white(tx, 3), share='drum')
     for n in range(-2, 3):
         a = math.pi + math.radians(31) * n
         m.turned(th, at(16.4, a), (3, 5, 9), (0, -a, 0), white, share='cradle')
         if n % 2 == 0:
             m.turned(th, at(15.6, a), (4, 9, 4), (0, -a, 0), lambda tx: iron(tx, 4), share='roller')
 
-    # The ring: twelve runed lengths of copper tube and the couplings between them. It turns about the crystal.
+    # The ring: twelve runed lengths of enamel and the couplings between them. It turns about the crystal.
     ring = m.group('ring_left', (cx, ch, cz), th)
 
     def tube(tx: Texel):
         if tx.face in ('EAST', 'WEST'):                       # its outer and inner faces
             if tx.j in (0, tx.h - 1):
-                return P.COPPER[5 if tx.j == 0 else 2]
+                return CHAMPAGNE[5 if tx.j == 0 else 3]
             if rune(tx, 'ring' + tx.face):
                 return mana(tx, 0.95 if tx.face == 'WEST' else 0.7)
-            return P.COPPER[2] if tx.face == 'WEST' else P.COPPER[3 + (noise('tube', tx.i, tx.j, 3) > 0.6)]
+            return GRAPHITE[3] if tx.face == 'WEST' else JADE[0]
         if tx.face == BOTTOM:                                  # the mouth it thrusts from
-            return mana(tx, 0.9 if tx.i in (1, 2) else 0.5) if 0 < tx.i < tx.w - 1 else P.COPPER[2]
+            return mana(tx, 0.9 if tx.i in (1, 2) else 0.5) if 0 < tx.i < tx.w - 1 else STONE[2]
         i = 4 + (tx.i == tx.w - 1) - (tx.i == 0)
-        return P.VERDIGRIS[i] if noise('tubetop', tx.x, tx.z, 4) > 0.62 else P.COPPER[i]
+        return IVORY[i + 1]
 
     def coupling(tx: Texel, big: bool):
         if not big:
-            return P.COPPER[5 if tx.j == 0 else 3]
+            return STONE[5 if tx.j == 0 else 3]
         if tx.face in ('EAST', 'WEST') and tx.i in (1, 2) and 3 <= tx.j <= 5:
             return mana(tx, 0.85)
         return white(tx)
@@ -588,7 +558,7 @@ def thrusters(m: Model) -> None:
     for n in range(4):
         a = math.tau * (n + 0.5) / 4 + math.tau / 24
         m.beam(ring, at(11.8, a, ch - 3), at(8, a, ch - 10), 5, 2,
-               lambda tx: P.COPPER[4 - (tx.j > 4)] if tx.i not in (0, tx.w - 1) else WHITE_COPPER[3],
+               lambda tx: STONE[4 - (tx.j > 4)] if tx.i not in (0, tx.w - 1) else CHAMPAGNE[3],
                (math.cos(a), 0, math.sin(a)), share='vane', ends=True)
 
     # The crystal, hanging in the middle of it on nothing.
@@ -604,16 +574,16 @@ def lantern(m: Model, body: Part) -> None:
 
     def pane(tx: Texel):
         if tx.face in (TOP, BOTTOM):
-            return BRASS[3]
+            return CHAMPAGNE[3]
         if tx.i in (0, tx.w - 1):
-            return BRASS[4]
+            return CHAMPAGNE[4]
         hot = 1 - abs(tx.i + 0.5 - tx.w / 2) / tx.w - abs(tx.j + 0.5 - tx.h / 2) / tx.h
         k = 2 + (hot > 0.35) + (hot > 0.7)
         return Lit(AMBER[k], mix((0, 0, 0, 255), AMBER[k], 0.55))
     m.box(lamp, (-1, 1), (19, 21), (z - 1, z + 1), lambda tx: iron(tx, 4))
-    m.box(lamp, (-3, 3), (17, 19), (z - 3, z + 3), lambda tx: BRASS[4 if tx.face == TOP else 3], share='hood')
+    m.box(lamp, (-3, 3), (17, 19), (z - 3, z + 3), lambda tx: CHAMPAGNE[4 if tx.face == TOP else 3], share='hood')
     m.box(lamp, (-2, 2), (11, 17), (z - 2, z + 2), pane)
-    m.box(lamp, (-3, 3), (10, 11), (z - 3, z + 3), solid(BRASS[3]), share='base')
+    m.box(lamp, (-3, 3), (10, 11), (z - 3, z + 3), solid(CHAMPAGNE[3]), share='base')
 
 
 def legs(m: Model) -> None:
@@ -623,7 +593,7 @@ def legs(m: Model) -> None:
         m.beam(leg, (20, 12.5, z), (25, 5, z), 5, 5, white, (1, 1, 0), share='sleeve', ends=True)
         for dz in (-4, 4):
             m.beam(leg, (18, 13, z + dz), (26, 3, z + dz * 0.4), 1, 1, lambda tx: iron(tx, 4), (1, 1, 0), share='runner')
-        m.box(leg, (24, 32), (0, 2), (z - 4, z + 4), lambda tx: tuff(tx, 'foot', 5) if tx.face == TOP else white(tx, 3), share='foot')
+        m.box(leg, (24, 32), (0, 2), (z - 4, z + 4), lambda tx: keel(tx) if tx.face == TOP else white(tx, 3), share='foot')
         m.box(leg, (26, 30), (2, 4), (z - 2, z + 2), lambda tx: iron(tx, 4), share='ankle')
         m.mirrored(leg, lambda n: n.replace('left', 'right'))
 
@@ -634,12 +604,12 @@ def ramp_(m: Model) -> None:
     part = m.group('ramp', (0, a[0], a[1]))
 
     def outer(tx: Texel):
-        return white(tx, 3) if tx.i in (0, 1, tx.w - 1, tx.w - 2) or tx.j in (0, tx.h - 1) else copper(tx, 'ramp', 3, 0.3)
+        return white(tx, 3) if tx.i in (0, 1, tx.w - 1, tx.w - 2) or tx.j in (0, tx.h - 1) else enamel(tx)
 
     def tread(tx: Texel):
         if tx.i in (0, 1, tx.w - 1, tx.w - 2):
-            return WHITE_COPPER[3]
-        return P.IRON[5] if tx.j % 5 == 2 else planks(tx)
+            return CHAMPAGNE[3]
+        return GRAPHITE[5] if tx.j % 5 == 2 else planks(tx)
     m.plate(part, [(-10, a[0], a[1]), (10, a[0], a[1]), (10, b[0], b[1]), (-10, b[0], b[1])], (0, 50, 35), outer, tread,
             thick=2, grow=0)
 
@@ -651,10 +621,10 @@ def fins(m: Model, body: Part) -> None:
 
     def blade(tx: Texel):
         if abs(tx.x) > 19:
-            return navy(tx)
+            return ribbon(tx)
         if abs(tx.x) > 18:
-            return WHITE_COPPER[4]
-        return copper(tx, 'fin', 4, 0.35)
+            return CHAMPAGNE[4]
+        return enamel(tx)
     m.plate(body, [root[0], tip[0], tip[1], root[1]], (0, 50, 50), blade, blade, thick=2, both=True)
     for p, q in ((root[0], tip[0]), (tip[0], tip[1]), (tip[1], root[1])):
         m.beam(body, p, q, 2, 3, white, (1, 0, 0), both=True, over=0.7, share='rail23')

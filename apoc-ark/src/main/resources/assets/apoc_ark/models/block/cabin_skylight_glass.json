@@ -1,0 +1,25 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "particle": "#glass",
+    "glass": "apoc_ark:block/cabin_skylight_glass"
+  },
+  "elements": [
+    {
+      "from": [0, 13, 0],
+      "to": [16, 13.5, 16],
+      "shade": false,
+      "faces": {
+        "up": {
+          "uv": [0, 16, 16, 0],
+          "texture": "#glass"
+        },
+        "down": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#glass"
+        }
+      }
+    }
+  ]
+}

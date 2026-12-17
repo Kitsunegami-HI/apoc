@@ -2,7 +2,7 @@ package dev.apoc.ark.cabin;
 
 import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.block.ArkBlocks;
-import dev.apoc.ark.landing.PodScreens;
+import dev.apoc.ark.block.CabinLiftBlock;
 import dev.apoc.lib.service.Wallet;
 import java.util.List;
 import java.util.Optional;
@@ -22,6 +22,17 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 public final class CabinLifts {
     private CabinLifts() {}
+
+    /** The house key goes straight home (or back down). The three dots open the full controls. */
+    public static void panel(ServerPlayer player, BlockPos lift, boolean menu) {
+        if (!CabinLiftBlock.inside(player, lift)) {
+            player.displayClientMessage(Component.translatable("apoc_ark.cabin.step_inside"), true);
+        } else if (menu || !ArkConfig.rules().isArk(player.level().dimension())) {
+            open(player, lift);
+        } else {
+            act(player, CabinPayloads.CabinAction.of(lift, Cabins.inCabins(player.level()) ? CabinPayloads.Act.BACK : CabinPayloads.Act.HOME));
+        }
+    }
 
     /** {@code player} used the lift at {@code lift}: opens its screen on their client, if it has apoc-ark to show it. */
     public static void open(ServerPlayer player, BlockPos lift) {
@@ -66,8 +77,8 @@ public final class CabinLifts {
     /** Whether {@code player} stands at a cabin lift at {@code lift}, looked at only once it is known to be near them. */
     static boolean at(ServerPlayer player, BlockPos lift) {
         Level level = player.level();
-        return ArkConfig.rules().isArk(level.dimension()) && lift.getCenter().closerThan(player.position(), PodScreens.REACH) && level.isLoaded(lift)
-                && level.getBlockState(lift).is(ArkBlocks.CABIN_LIFT.get());
+        return ArkConfig.rules().isArk(level.dimension()) && player.blockPosition().equals(lift) && level.isLoaded(lift)
+                && CabinLiftBlock.inside(player, lift);
     }
 
     /**
@@ -110,6 +121,7 @@ public final class CabinLifts {
             if (!player.level().getBlockState(lift).is(ArkBlocks.CABIN_LIFT.get()) && Cabins.inCabins(player.level())
                     && CabinPlot.at(lift).map(p -> p.equals(mine.plot())).orElse(false)) {
                 lift = mine.plot().lift(mine.tier());
+                player.teleportTo(lift.getX() + 0.5, lift.getY() + 1.0 / 16, lift.getZ() + 0.5);
             }
         }
         if (!went) send(player, lift, true);

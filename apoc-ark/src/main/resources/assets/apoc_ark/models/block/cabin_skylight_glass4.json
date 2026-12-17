@@ -1,0 +1,6 @@
+{
+  "parent": "apoc_ark:block/cabin_skylight_glass",
+  "textures": {
+    "glass": "apoc_ark:block/cabin_skylight_glass4"
+  }
+}
