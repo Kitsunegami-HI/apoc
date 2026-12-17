@@ -28,37 +28,41 @@ class ArmourModelsTest {
             "combat_helmet", "exfil_helmet", "mich_helmet", "zsh_helmet",
             "bastion_helmet", "altyn_helmet", "maska_helmet",
             "ushanka_hat", "tactical_cap", "backwards_cap", "blue_beret", "red_beret",
-            "ghillie_woodland_hood", "ghillie_snow_hood", "ghillie_desert_hood",
-            "black_fox_helmet", "kirara_helmet", "juggernaut_plate_helmet", "highland_sniper_hood");
+            "ghillie_hood",
+            "black_fox_helmet", "kirara_helmet", "juggernaut_plate_helmet", "sniper_hood");
     private static final Set<String> PANTS = Set.of(
-            "ghillie_woodland_pants", "ghillie_snow_pants", "ghillie_desert_pants",
+            "ghillie_pants",
             "combat_pants_black", "combat_pants_tan", "combat_pants_emr", "police_pants_navy",
             "gorka_pants", "tactical_jeans", "tracksuit_pants",
-            "juggernaut_plate_pants", "highland_hunter_pants");
+            "juggernaut_plate_pants", "sniper_pants");
     private static final Set<String> NEW_PANTS = Set.of(
             "combat_pants_black", "combat_pants_tan", "combat_pants_emr", "police_pants_navy",
             "gorka_pants", "tactical_jeans", "tracksuit_pants",
-            "juggernaut_plate_pants", "highland_hunter_pants");
+            "juggernaut_plate_pants", "sniper_pants");
     private static final Set<String> BOOTS = Set.of(
-            "ghillie_woodland_boots", "ghillie_snow_boots", "ghillie_desert_boots",
+            "ghillie_boots",
             "combat_boots_black", "combat_boots_tan", "jungle_boots", "work_boots", "tactical_sneakers",
             "juggernaut_plate_boots");
     private static final Set<String> CHESTS = Set.of(
             "soft_vest", "module_3m", "6b2_vest", "police_vest", "press_vest",
             "6b23_armor", "jpc_carrier", "plate_carrier", "6b45_armor", "slick_carrier",
             "iotv_armor", "heavy_armor",
-            "ghillie_woodland_jacket", "ghillie_snow_jacket", "ghillie_desert_jacket",
-            "black_fox_armor", "kirara_armor", "red_phosphorus_6b23", "juggernaut_plate_armor", "highland_sniper_cloak");
+            "ghillie_jacket",
+            "black_fox_armor", "kirara_armor", "red_phosphorus_6b23", "juggernaut_plate_armor", "sniper_cloak");
     private static final Set<String> WITH_ARMS = Set.of(
             "iotv_armor", "heavy_armor",
-            "ghillie_woodland_jacket", "ghillie_snow_jacket", "ghillie_desert_jacket",
-            "black_fox_armor", "juggernaut_plate_armor", "highland_sniper_cloak");
+            "ghillie_jacket",
+            "black_fox_armor", "juggernaut_plate_armor", "sniper_cloak");
+    private static final Set<String> PATTERNED = Set.of(
+            "ghillie_hood", "ghillie_jacket", "ghillie_pants", "ghillie_boots",
+            "sniper_hood", "sniper_cloak", "sniper_pants");
+    private static final List<String> BIOME_PATTERNS = List.of("desert", "snow");
     private static final Set<String> WITH_HEAD_PLACARD = Set.of("press_helmet", "kirara_helmet");
     private static final Set<String> WITH_BODY_PLACARD = Set.of("police_vest", "press_vest", "kirara_armor");
 
     @Test
     void everyModelBakesAndHasAssets() {
-        assertEquals(66, ArmourModels.THREE_D.size());
+        assertEquals(58, ArmourModels.THREE_D.size());
         for (String name : ArmourModels.THREE_D) {
             ModelPart root = ArmourModels.createLayer(name).bakeRoot();
             ArmourModels.WornModel model = new ArmourModels.WornModel(root);
@@ -118,6 +122,35 @@ class ArmourModelsTest {
                     "missing item icon for " + name);
             assertNotNull(ArmourModelsTest.class.getResource("/assets/apoc_guns/models/item/" + name + ".json"),
                     "missing item model for " + name);
+            if (PATTERNED.contains(name)) {
+                assertNotNull(ArmourModelsTest.class.getResource("/assets/apoc_guns/patterns/" + name + ".json"),
+                        "missing pattern list for " + name);
+                for (String pattern : BIOME_PATTERNS) {
+                    assertNotNull(ArmourModelsTest.class.getResource("/assets/apoc_guns/textures/models/armor/" + name + "__" + pattern + ".png"),
+                            "missing worn pattern texture for " + name + "__" + pattern);
+                    assertNotNull(ArmourModelsTest.class.getResource("/assets/apoc_guns/textures/item/" + name + "_" + pattern + ".png"),
+                            "missing pattern icon for " + name + "_" + pattern);
+                    assertNotNull(ArmourModelsTest.class.getResource("/assets/apoc_guns/models/item/" + name + "_" + pattern + ".json"),
+                            "missing pattern item model for " + name + "_" + pattern);
+                }
+            }
+        }
+    }
+
+    @Test
+    void juggernautArmorEncasesBothHands() {
+        ArmourModels.WornModel model = new ArmourModels.WornModel(ArmourModels.createLayer("juggernaut_plate_armor").bakeRoot());
+        model.young = false;
+        for (ModelPart arm : List.of(model.leftArm, model.rightArm)) {
+            model.setAllVisible(false);
+            arm.visible = true;
+            QuadCollector collector = new QuadCollector();
+            model.renderToBuffer(new PoseStack(), collector, 0, 0, -1);
+            float maxY = Float.NEGATIVE_INFINITY;
+            for (Quad q : collector.finish()) {
+                for (Vector3f p : q.v) maxY = Math.max(maxY, p.y);
+            }
+            assertTrue(maxY >= 12.4F, "juggernaut arm must cover past outer hand skin y=12.25, got maxY=" + maxY);
         }
     }
 
@@ -155,19 +188,17 @@ class ArmourModelsTest {
     @Test
     void fullGhillieSetHasNoCrossPieceCoplanarOverlap() {
         List<String> failures = new ArrayList<>();
-        for (String biome : List.of("woodland", "snow", "desert")) {
-            List<Quad> combined = new ArrayList<>();
-            for (String piece : List.of("hood", "jacket", "pants", "boots")) {
-                String name = "ghillie_" + biome + "_" + piece;
-                ArmourModels.WornModel model = new ArmourModels.WornModel(ArmourModels.createLayer(name).bakeRoot());
-                model.young = false;
-                model.setAllVisible(true);
-                QuadCollector collector = new QuadCollector();
-                model.renderToBuffer(new PoseStack(), collector, 0, 0, -1);
-                combined.addAll(collector.finish());
-            }
-            checkCoplanar("ghillie_" + biome + "_full", combined, failures);
+        List<Quad> combined = new ArrayList<>();
+        for (String piece : List.of("hood", "jacket", "pants", "boots")) {
+            String name = "ghillie_" + piece;
+            ArmourModels.WornModel model = new ArmourModels.WornModel(ArmourModels.createLayer(name).bakeRoot());
+            model.young = false;
+            model.setAllVisible(true);
+            QuadCollector collector = new QuadCollector();
+            model.renderToBuffer(new PoseStack(), collector, 0, 0, -1);
+            combined.addAll(collector.finish());
         }
+        checkCoplanar("ghillie_full", combined, failures);
         assertTrue(failures.isEmpty(), () -> "Full ghillie cross-piece coplanar quads:\n" + String.join("\n", failures));
     }
 
@@ -222,7 +253,7 @@ class ArmourModelsTest {
                 "combat_pants_black", "combat_pants_tan", "combat_pants_emr", "police_pants_navy",
                 "gorka_pants", "tactical_jeans", "tracksuit_pants",
                 "combat_boots_black", "combat_boots_tan", "jungle_boots", "work_boots", "tactical_sneakers",
-                "juggernaut_plate_pants", "juggernaut_plate_boots", "highland_hunter_pants")) {
+                "juggernaut_plate_pants", "juggernaut_plate_boots", "sniper_pants")) {
             ArmourModels.WornModel model = new ArmourModels.WornModel(ArmourModels.createLayer(lower).bakeRoot());
             model.young = false;
             model.setAllVisible(true);

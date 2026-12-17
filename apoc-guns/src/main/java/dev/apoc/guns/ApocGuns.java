@@ -6,6 +6,7 @@ import com.mojang.serialization.DataResult;
 import dev.apoc.guns.armour.ArmourItem;
 import dev.apoc.guns.armour.ArmourKitItem;
 import dev.apoc.guns.armour.Armours;
+import dev.apoc.guns.armour.Pattern;
 import dev.apoc.guns.bench.BenchBlockEntity;
 import dev.apoc.guns.bench.BenchMenu;
 import dev.apoc.guns.bench.ReloadingBenchBlock;
@@ -30,11 +31,13 @@ import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.GunWear;
 import dev.apoc.lib.service.GunRounds;
 import dev.apoc.lib.service.GunshotLoudness;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -100,6 +103,9 @@ public final class ApocGuns {
     /** On a gun: it has jammed. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Unit>> JAMMED = COMPONENTS.registerComponentType("jammed",
             type -> type.persistent(Unit.CODEC).networkSynchronized(StreamCodec.unit(Unit.INSTANCE)));
+    /** On a camouflage or patterned armour piece: its pattern ({@link Pattern}). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> PATTERN = COMPONENTS.registerComponentType("pattern",
+            type -> type.persistent(Pattern.CODEC).networkSynchronized(Pattern.STREAM_CODEC));
 
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MODID);
     public static final Map<Tier, DeferredBlock<ReloadingBenchBlock>> BENCHES = new EnumMap<>(Tier.class);
@@ -153,18 +159,10 @@ public final class ApocGuns {
             armour("backwards_cap", ArmorItem.Type.HELMET, 0),
             armour("blue_beret", ArmorItem.Type.HELMET, 0),
             armour("red_beret", ArmorItem.Type.HELMET, 0),
-            armour("ghillie_woodland_hood", ArmorItem.Type.HELMET, 0),
-            armour("ghillie_woodland_jacket", ArmorItem.Type.CHESTPLATE, 0),
-            armour("ghillie_woodland_pants", ArmorItem.Type.LEGGINGS, 0),
-            armour("ghillie_woodland_boots", ArmorItem.Type.BOOTS, 0),
-            armour("ghillie_snow_hood", ArmorItem.Type.HELMET, 0),
-            armour("ghillie_snow_jacket", ArmorItem.Type.CHESTPLATE, 0),
-            armour("ghillie_snow_pants", ArmorItem.Type.LEGGINGS, 0),
-            armour("ghillie_snow_boots", ArmorItem.Type.BOOTS, 0),
-            armour("ghillie_desert_hood", ArmorItem.Type.HELMET, 0),
-            armour("ghillie_desert_jacket", ArmorItem.Type.CHESTPLATE, 0),
-            armour("ghillie_desert_pants", ArmorItem.Type.LEGGINGS, 0),
-            armour("ghillie_desert_boots", ArmorItem.Type.BOOTS, 0),
+            armour("ghillie_hood", ArmorItem.Type.HELMET, 0),
+            armour("ghillie_jacket", ArmorItem.Type.CHESTPLATE, 0),
+            armour("ghillie_pants", ArmorItem.Type.LEGGINGS, 0),
+            armour("ghillie_boots", ArmorItem.Type.BOOTS, 0),
             armour("combat_pants_black", ArmorItem.Type.LEGGINGS, 2),
             armour("combat_pants_tan", ArmorItem.Type.LEGGINGS, 2),
             armour("combat_pants_emr", ArmorItem.Type.LEGGINGS, 2),
@@ -184,11 +182,31 @@ public final class ApocGuns {
             armour("red_phosphorus_6b23", ArmorItem.Type.CHESTPLATE, 5),
             armour("juggernaut_plate_helmet", ArmorItem.Type.HELMET, 5),
             armour("juggernaut_plate_armor", ArmorItem.Type.CHESTPLATE, 7),
-            armour("highland_sniper_hood", ArmorItem.Type.HELMET, 2),
-            armour("highland_sniper_cloak", ArmorItem.Type.CHESTPLATE, 4),
+            armour("sniper_hood", ArmorItem.Type.HELMET, 2),
+            armour("sniper_cloak", ArmorItem.Type.CHESTPLATE, 4),
             armour("juggernaut_plate_pants", ArmorItem.Type.LEGGINGS, 3),
             armour("juggernaut_plate_boots", ArmorItem.Type.BOOTS, 2),
-            armour("highland_hunter_pants", ArmorItem.Type.LEGGINGS, 2));
+            armour("sniper_pants", ArmorItem.Type.LEGGINGS, 2));
+
+    /** Biome camouflage patterns shared by Ghillie and Hunter Sniper pieces; plain stacks are woodland. */
+    public static final List<String> BIOME_PATTERNS = List.of("desert", "snow");
+    public static final Set<String> PATTERNED_ARMOUR = Set.of(
+            "ghillie_hood", "ghillie_jacket", "ghillie_pants", "ghillie_boots",
+            "sniper_hood", "sniper_cloak", "sniper_pants");
+
+    /** Every plain and biome-patterned armour stack in deterministic display order. */
+    public static List<ItemStack> allArmourStacks() {
+        List<ItemStack> stacks = new ArrayList<>();
+        for (DeferredItem<ArmourItem> item : ARMOUR) {
+            stacks.add(item.toStack());
+            if (PATTERNED_ARMOUR.contains(item.getId().getPath())) {
+                for (String pattern : BIOME_PATTERNS) {
+                    stacks.add(Pattern.in(item.toStack(), pattern));
+                }
+            }
+        }
+        return List.copyOf(stacks);
+    }
 
     /** Mends the armour worn while held in use ({@link ArmourKitItem}). */
     public static final DeferredItem<ArmourKitItem> ARMOUR_KIT = ITEMS.registerItem("armor_repair_kit", ArmourKitItem::new);
@@ -214,7 +232,7 @@ public final class ApocGuns {
         TABS.register("armor", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.apoc_guns.armor"))
                 .icon(() -> new ItemStack(ARMOUR.get(20).get()))
                 .displayItems((parameters, out) -> {
-                    ARMOUR.forEach(out::accept);
+                    allArmourStacks().forEach(out::accept);
                     out.accept(ARMOUR_KIT);
                 })
                 .build());
@@ -222,6 +240,17 @@ public final class ApocGuns {
 
     private static DeferredItem<ArmourItem> armour(String name, ArmorItem.Type type, int armour) {
         return ITEMS.registerItem(name, properties -> new ArmourItem(type, armour, properties));
+    }
+
+    private static void registerArmourAliases() {
+        for (String biome : List.of("woodland", "snow", "desert")) {
+            for (String slot : List.of("hood", "jacket", "pants", "boots")) {
+                ITEMS.addAlias(id("ghillie_" + biome + "_" + slot), id("ghillie_" + slot));
+            }
+        }
+        ITEMS.addAlias(id("highland_sniper_hood"), id("sniper_hood"));
+        ITEMS.addAlias(id("highland_sniper_cloak"), id("sniper_cloak"));
+        ITEMS.addAlias(id("highland_hunter_pants"), id("sniper_pants"));
     }
 
     public ApocGuns(IEventBus modBus, ModContainer container) {
@@ -236,6 +265,7 @@ public final class ApocGuns {
         BLOCK_ENTITIES.register(modBus);
         MENUS.register(modBus);
         ArmourItem.register(modBus);
+        registerArmourAliases();
         ITEMS.register(modBus);
         Grenades.register(modBus);
         SOUNDS.register(modBus);

@@ -1,0 +1,20 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "apoc_guns:item/ghillie_jacket"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "apoc_guns:pattern": 1
+      },
+      "model": "apoc_guns:item/ghillie_jacket_desert"
+    },
+    {
+      "predicate": {
+        "apoc_guns:pattern": 2
+      },
+      "model": "apoc_guns:item/ghillie_jacket_snow"
+    }
+  ]
+}

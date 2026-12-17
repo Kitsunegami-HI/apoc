@@ -1,19 +1,11 @@
 {
   "values": {
-    "apoc_guns:ghillie_woodland_hood": {"value": 0.4},
-    "apoc_guns:ghillie_woodland_jacket": {"value": 0.8},
-    "apoc_guns:ghillie_woodland_pants": {"value": 0.6},
-    "apoc_guns:ghillie_woodland_boots": {"value": 0.2},
-    "apoc_guns:ghillie_snow_hood": {"value": 0.4},
-    "apoc_guns:ghillie_snow_jacket": {"value": 0.8},
-    "apoc_guns:ghillie_snow_pants": {"value": 0.6},
-    "apoc_guns:ghillie_snow_boots": {"value": 0.2},
-    "apoc_guns:ghillie_desert_hood": {"value": 0.4},
-    "apoc_guns:ghillie_desert_jacket": {"value": 0.8},
-    "apoc_guns:ghillie_desert_pants": {"value": 0.6},
-    "apoc_guns:ghillie_desert_boots": {"value": 0.2},
-    "apoc_guns:highland_sniper_hood": {"value": 0.3},
-    "apoc_guns:highland_sniper_cloak": {"value": 0.5},
-    "apoc_guns:highland_hunter_pants": {"value": 0.4}
+    "apoc_guns:ghillie_hood": {"value": 0.4},
+    "apoc_guns:ghillie_jacket": {"value": 0.8},
+    "apoc_guns:ghillie_pants": {"value": 0.6},
+    "apoc_guns:ghillie_boots": {"value": 0.2},
+    "apoc_guns:sniper_hood": {"value": 0.3},
+    "apoc_guns:sniper_cloak": {"value": 0.5},
+    "apoc_guns:sniper_pants": {"value": 0.4}
   }
 }

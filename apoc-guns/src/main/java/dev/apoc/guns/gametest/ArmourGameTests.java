@@ -6,6 +6,7 @@ import dev.apoc.guns.ApocGuns;
 import dev.apoc.guns.armour.ArmourKitItem;
 import dev.apoc.guns.armour.Armours;
 import dev.apoc.guns.armour.Ballistics;
+import dev.apoc.guns.armour.Pattern;
 import dev.apoc.guns.armour.Penetrations;
 import dev.apoc.guns.round.RoundTypes;
 import dev.apoc.guns.wear.Repairs;
@@ -22,6 +23,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -453,8 +455,6 @@ public final class ArmourGameTests {
         EquipmentSlot[] cosmeticSlots = {
                 EquipmentSlot.HEAD, EquipmentSlot.HEAD, EquipmentSlot.HEAD, EquipmentSlot.HEAD, EquipmentSlot.HEAD,
                 EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET,
-                EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET,
-                EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET,
                 EquipmentSlot.LEGS, EquipmentSlot.LEGS, EquipmentSlot.LEGS, EquipmentSlot.LEGS,
                 EquipmentSlot.LEGS, EquipmentSlot.LEGS, EquipmentSlot.LEGS,
                 EquipmentSlot.FEET, EquipmentSlot.FEET, EquipmentSlot.FEET, EquipmentSlot.FEET, EquipmentSlot.FEET
@@ -502,9 +502,22 @@ public final class ArmourGameTests {
             h.assertTrue(((net.minecraft.world.item.ArmorItem) piece(id).getItem()).getDefense() == 0, id + " has unexpected vanilla defense");
         }
         Hit bare = shoot(h, NINE, CHEST, 0, BARE);
-        Hit ghillie = shoot(h, NINE, CHEST, 0, wearing(EquipmentSlot.CHEST, piece("ghillie_woodland_jacket")));
-        h.assertTrue(ghillie.bullet(), "ghillie jacket stopped a bullet: " + ghillie.kinds());
-        near(h, "ghillie jacket lost", ghillie.lost(), bare.lost());
+        for (ItemStack ghillieStack : new ItemStack[] {piece("ghillie_jacket"), Pattern.in(piece("ghillie_jacket"), "snow")}) {
+            Hit ghillie = shoot(h, NINE, CHEST, 0, wearing(EquipmentSlot.CHEST, ghillieStack));
+            h.assertTrue(ghillie.bullet(), "ghillie jacket stopped a bullet: " + ghillie.kinds());
+            near(h, "ghillie jacket lost", ghillie.lost(), bare.lost());
+        }
+        for (String pat : new String[] {"desert", "snow"}) {
+            ItemStack cloak = Pattern.in(piece("sniper_cloak"), pat);
+            Optional<Armours.Protection> patProt = Armours.of(cloak);
+            h.assertTrue(patProt.isPresent() && patProt.get().level() == 4, cloak + " lost protection with pattern " + pat);
+        }
+        h.assertTrue(BuiltInRegistries.ITEM.get(ApocGuns.id("ghillie_snow_jacket")) == piece("ghillie_jacket").getItem(),
+                "legacy ghillie item alias did not resolve");
+        h.assertTrue(BuiltInRegistries.ITEM.get(ApocGuns.id("highland_sniper_cloak")) == piece("sniper_cloak").getItem(),
+                "legacy sniper cloak alias did not resolve");
+        h.assertTrue(BuiltInRegistries.ITEM.get(ApocGuns.id("highland_hunter_pants")) == piece("sniper_pants").getItem(),
+                "legacy sniper pants alias did not resolve");
         Hit bareLeg = shoot(h, NINE, 0.2, 0.1, BARE);
         Map<EquipmentSlot, ItemStack> lowerWorn = wearing(EquipmentSlot.LEGS, piece("combat_pants_black"));
         lowerWorn.put(EquipmentSlot.FEET, piece("combat_boots_black"));

@@ -5,6 +5,7 @@ import com.tacz.guns.client.gameplay.LocalPlayerUnload;
 import com.tacz.guns.init.ModItems;
 import dev.apoc.guns.ApocGuns;
 import dev.apoc.guns.armour.Armours;
+import dev.apoc.guns.armour.Pattern;
 import dev.apoc.guns.magazine.Magazine;
 import dev.apoc.guns.magazine.MagazineItem;
 import dev.apoc.guns.round.RoundTypes;
@@ -60,7 +61,10 @@ public final class GunsClient {
         modBus.addListener((FMLClientSetupEvent event) -> Tacz.client(() -> LocalPlayerUnload.class.getDeclaredMethod("unloadAmmo"), "client.LocalPlayerUnloadMixin"));
         modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(GunsClient::looks));
         modBus.addListener((RegisterMenuScreensEvent event) -> event.register(ApocGuns.BENCH_MENU.get(), BenchScreen::new));
-        modBus.addListener((RegisterClientReloadListenersEvent event) -> event.registerReloadListener(CalibreColours.LISTENER));
+        modBus.addListener((RegisterClientReloadListenersEvent event) -> {
+            event.registerReloadListener(CalibreColours.LISTENER);
+            event.registerReloadListener(ArmourPatterns.INSTANCE);
+        });
         modBus.addListener((RegisterColorHandlersEvent.Item event) -> event.register(GunsClient::band, ApocGuns.MAGAZINE.get()));
         NeoForge.EVENT_BUS.addListener(GunsClient::tooltip);
         Tacz.listen(EventPriority.HIGHEST, false, GunFireEvent.class, Recoil::kick);
@@ -153,6 +157,8 @@ public final class GunsClient {
             return which == null ? 0 : which.size().ordinal() / 2F;
         });
         ItemProperties.register(ApocGuns.MAGAZINE.get(), ApocGuns.id("fill"), (stack, level, entity, seed) -> MagazineItem.in(stack).size() / (float) Math.max(1, MagazineItem.holds(stack)));
+        ResourceLocation pattern = ApocGuns.id("pattern");
+        ApocGuns.ARMOUR.forEach(item -> ItemProperties.register(item.get(), pattern, (stack, level, entity, seed) -> Pattern.index(stack)));
     }
 
     /** The band on a magazine is its calibre's colour. */
