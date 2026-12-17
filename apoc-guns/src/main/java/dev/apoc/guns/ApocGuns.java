@@ -186,7 +186,13 @@ public final class ApocGuns {
             armour("sniper_cloak", ArmorItem.Type.CHESTPLATE, 4),
             armour("juggernaut_plate_pants", ArmorItem.Type.LEGGINGS, 3),
             armour("juggernaut_plate_boots", ArmorItem.Type.BOOTS, 2),
-            armour("sniper_pants", ArmorItem.Type.LEGGINGS, 2));
+            armour("sniper_pants", ArmorItem.Type.LEGGINGS, 2),
+            armour("nikita_skull_mask", ArmorItem.Type.HELMET, 3),
+            armour("nikita_assault_carrier", ArmorItem.Type.CHESTPLATE, 5),
+            armour("vyacheslav_bandana", ArmorItem.Type.HELMET, 0),
+            armour("vyacheslav_grenadier_armor", ArmorItem.Type.CHESTPLATE, 6),
+            armour("anton_recon_boonie", ArmorItem.Type.HELMET, 2),
+            armour("anton_recon_carrier", ArmorItem.Type.CHESTPLATE, 4));
 
     /** Biome camouflage patterns shared by Ghillie and Hunter Sniper pieces; plain stacks are woodland. */
     public static final List<String> BIOME_PATTERNS = List.of("desert", "snow");
