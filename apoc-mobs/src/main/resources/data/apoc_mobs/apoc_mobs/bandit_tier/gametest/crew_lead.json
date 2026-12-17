@@ -1,5 +1,5 @@
 {
-  "senses": "apoc_mobs:thug",
+  "senses": "apoc_mobs:gametest/blind",
   "home": {"reach": 12},
   "crew": {"name": "gametest", "lead": true}
 }

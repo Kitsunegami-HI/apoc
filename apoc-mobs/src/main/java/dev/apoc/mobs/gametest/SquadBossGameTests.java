@@ -126,7 +126,7 @@ public final class SquadBossGameTests {
 
     /**
      * With nothing to do, the lead goes about where they keep to: picks a place in it and gets there. One of the crew keeps
-     * after it.
+     * after it. They see no one (a test's own senses), so as to have nothing to do though other tests' players are about.
      */
     @GameTest(template = MobsGameTests.ARENA, batch = "squad-boss-patrol", timeoutTicks = 600)
     public static void theLeadGoesAboutAndTheRestFollow(GameTestHelper h) {
@@ -142,10 +142,12 @@ public final class SquadBossGameTests {
             if (now != null) place[0] = now;
         });
         h.runAfterDelay(500, () -> {
+            double apart = mate.distanceTo(lead);
+            Vec3 at = lead.position();
+            gone(lead, mate); // first, whatever comes of it: left, they would walk into other tests
             h.assertTrue(place[0] != null, "the lead picked no place to go to");
-            h.assertTrue(reached[0], "the lead did not get to " + place[0] + ": it is at " + lead.position());
-            h.assertTrue(mate.distanceTo(lead) <= 7, "the other is " + mate.distanceTo(lead) + " off the lead");
-            gone(lead, mate);
+            h.assertTrue(reached[0], "the lead did not get to " + place[0] + ": it is at " + at);
+            h.assertTrue(apart <= 7, "the other is " + apart + " off the lead");
             h.succeed();
         });
     }
