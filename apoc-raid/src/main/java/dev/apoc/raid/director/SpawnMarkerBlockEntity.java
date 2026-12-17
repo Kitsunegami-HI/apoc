@@ -20,7 +20,10 @@ import net.minecraft.world.level.block.state.BlockState;
  * <li>{@code count}: how many at a time, a number or a list of the fewest and the most ({@code [1, 3]} without it);
  * <li>{@code radius}: within how many blocks of it, each way, they stand (4 without it);
  * <li>{@code chance}: how likely it is to bring any in an epoch, 0–1 (1 without it): a boss that is there half the time;
- * <li>{@code reach}: how near someone on a sortie has to come, in blocks ({@link SpawnMarkers#REACH} without it).
+ * <li>{@code reach}: how near someone on a sortie has to come, in blocks ({@link SpawnMarkers#REACH} without it);
+ * <li>{@code occupation} and {@code side}: the building it is in may be held by one side or another, each epoch afresh
+ *     ({@link Occupations}); it brings its monsters only while {@code side} holds it, and takes those it brought away (as
+ *     nobody sees them) while another does. Without them it brings its monsters in any epoch.
  * </ul>
  * {@code epoch} and {@code drawn} are its own: its region's epoch it last brought some in, and the one it last drew its
  * chance in and was to bring them.
@@ -36,6 +39,8 @@ public class SpawnMarkerBlockEntity extends BlockEntity {
     private int radius = RADIUS;
     private float chance = 1;
     private int reach = SpawnMarkers.REACH;
+    private Optional<ResourceLocation> occupation = Optional.empty();
+    private String side = "";
     private Optional<Long> epoch = Optional.empty();
     private Optional<Long> drawn = Optional.empty();
 
@@ -69,6 +74,16 @@ public class SpawnMarkerBlockEntity extends BlockEntity {
     /** How near, in blocks, someone on a sortie has to come for it to bring them. */
     public int reach() {
         return reach;
+    }
+
+    /** The occupation of the building it is in, if it goes by who holds that. */
+    public Optional<ResourceLocation> occupation() {
+        return occupation;
+    }
+
+    /** The side it brings monsters for, under its occupation. */
+    public String side() {
+        return side;
     }
 
     /** Whether it has drawn its chance in this epoch of its region, and is to bring them. */
@@ -113,6 +128,8 @@ public class SpawnMarkerBlockEntity extends BlockEntity {
         if (radius != RADIUS) tag.putInt("radius", radius);
         if (chance != 1) tag.putFloat("chance", chance);
         if (reach != SpawnMarkers.REACH) tag.putInt("reach", reach);
+        occupation.ifPresent(id -> tag.putString("occupation", id.toString()));
+        if (!side.isEmpty()) tag.putString("side", side);
         epoch.ifPresent(e -> tag.putLong("epoch", e));
         drawn.ifPresent(e -> tag.putLong("drawn", e));
     }
@@ -132,6 +149,8 @@ public class SpawnMarkerBlockEntity extends BlockEntity {
         radius = tag.contains("radius", Tag.TAG_ANY_NUMERIC) ? Mth.clamp(tag.getInt("radius"), 0, MAX_RADIUS) : RADIUS;
         chance = tag.contains("chance", Tag.TAG_ANY_NUMERIC) ? Mth.clamp(tag.getFloat("chance"), 0, 1) : 1;
         reach = tag.contains("reach", Tag.TAG_ANY_NUMERIC) ? Mth.clamp(tag.getInt("reach"), 1, MAX_REACH) : SpawnMarkers.REACH;
+        occupation = tag.contains("occupation") ? Optional.ofNullable(ResourceLocation.tryParse(tag.getString("occupation"))) : Optional.empty();
+        side = tag.getString("side");
         epoch = tag.contains("epoch", Tag.TAG_ANY_NUMERIC) ? Optional.of(tag.getLong("epoch")) : Optional.empty();
         drawn = tag.contains("drawn", Tag.TAG_ANY_NUMERIC) ? Optional.of(tag.getLong("drawn")) : Optional.empty();
     }

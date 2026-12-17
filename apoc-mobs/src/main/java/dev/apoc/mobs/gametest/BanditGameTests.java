@@ -164,11 +164,11 @@ public final class BanditGameTests {
         h.succeed();
     }
 
-    /** The pools the strongpoint and the base draw bandits from (raid's to read) ask for nothing but bandits, of tiers there are. */
+    /** The pools the strongpoint, the base and the mall draw bandits from (raid's to read) ask for nothing but bandits, of tiers there are. */
     @GameTest(template = MobsGameTests.ARENA)
     public static void theBuildingsPoolsAskForTiersThereAre(GameTestHelper h) {
         var pools = h.getLevel().getServer().getResourceManager().listResources("apoc_raid/spawn_pool/bandits", id -> id.getNamespace().equals(ApocMobs.MODID));
-        h.assertTrue(pools.size() == 2, "the pools are " + pools.keySet());
+        h.assertTrue(pools.size() == 3, "the pools are " + pools.keySet());
         pools.forEach((id, pool) -> {
             try (Reader in = pool.openAsReader()) {
                 for (JsonElement entry : GsonHelper.getAsJsonArray(GsonHelper.parse(in), "entries")) {

@@ -49,7 +49,8 @@ import org.slf4j.Logger;
  * Spawn markers ({@link SpawnMarkerBlock}), which say where in a building monsters are: once in each of its region's
  * epochs, as someone on a sortie comes within its reach ({@link #REACH} blocks, unless it says otherwise), each brings a
  * few out of a spawn pool, on floors round it that nobody sees or is near; one that says how likely it is to, as likely
- * as that, drawn once in the epoch. It is a spawn zone of its own: no-spawn zones do not stop it, the director's
+ * as that, drawn once in the epoch; one of a side, only while its side holds the building ({@link Occupations}), and
+ * while another does, it takes those it brought away as nobody sees them. It is a spawn zone of its own: no-spawn zones do not stop it, the director's
  * switches and what stops all spawning do.
  *
  * <p>What it brings are the director's monsters and come as its own do (infected dormant, as any natural spawn), but
@@ -85,8 +86,9 @@ public final class SpawnMarkers {
 
     /** The markers in loaded chunks. */
     private static final Set<SpawnMarkerBlockEntity> LOADED = new LinkedHashSet<>();
-    /** Pools markers have asked for in vain, each complained of once. */
+    /** Pools markers have asked for in vain, each complained of once; and occupations. */
     private static final Set<ResourceLocation> MISSING = new HashSet<>();
+    private static final Set<ResourceLocation> MISSING_OCCUPATIONS = new HashSet<>();
 
     private SpawnMarkers() {}
 
@@ -124,6 +126,22 @@ public final class SpawnMarkers {
         List<ServerPlayer> near = everyone.stream().filter(p -> p.position().closerThan(centre, marker.reach()) && Sorties.current(p).active()).toList();
         if (near.isEmpty() || !Director.mobsSpawn(level) || !level.isPositionEntityTicking(at)) return List.of();
         RegionQuery.Info region = RegionQuery.get().at(level, at);
+        if (marker.occupation().isPresent()) {
+            ResourceLocation occupation = marker.occupation().get();
+            Optional<String> holder = Occupations.holder(level, occupation, at);
+            if (holder.isEmpty()) {
+                if (MISSING_OCCUPATIONS.add(occupation)) LOG.warn("The spawn marker at {} names occupation {}, which there is not", at.toShortString(), occupation);
+                return List.of();
+            }
+            if (!holder.get().equals(marker.side())) {
+                // Another side holds the building now: what this one brought for its own goes, as nobody sees it.
+                ToDoubleFunction<Player> sight = Director.sightOf(level);
+                for (Mob mob : List.copyOf(DirectorIndex.in(level.dimension()))) {
+                    if (mob.hasData(FROM) && mob.getData(FROM).equals(at) && hidden(mob.blockPosition(), mob.getType(), everyone, settings, sight)) mob.discard();
+                }
+                return List.of();
+            }
+        }
         if (marker.cameIn(region.epoch())) return List.of();
 
         RandomSource random = level.getRandom();
@@ -233,5 +251,6 @@ public final class SpawnMarkers {
     static void onServerStopped(ServerStoppedEvent event) {
         LOADED.clear();
         MISSING.clear();
+        MISSING_OCCUPATIONS.clear();
     }
 }
