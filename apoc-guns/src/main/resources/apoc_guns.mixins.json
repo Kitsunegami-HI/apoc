@@ -12,6 +12,8 @@
     "AttachmentDataUtilsMixin",
     "CommonDataManagerMixin",
     "GunAmmoUnloadHelperMixin",
+    "GunDrawMessageMixin",
+    "GunMessageMixin",
     "ModernKineticGunItemMixin"
   ],
   "client": [

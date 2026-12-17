@@ -13,6 +13,14 @@ import com.tacz.guns.entity.EntityKineticBullet;
 import com.tacz.guns.entity.sync.ModSyncedEntityData;
 import com.tacz.guns.init.ModItems;
 import com.tacz.guns.item.AmmoBoxItem;
+import com.tacz.guns.network.message.event.ServerMessageGunDraw;
+import com.tacz.guns.network.message.event.ServerMessageGunFinishReload;
+import com.tacz.guns.network.message.event.ServerMessageGunFire;
+import com.tacz.guns.network.message.event.ServerMessageGunFirePost;
+import com.tacz.guns.network.message.event.ServerMessageGunFireSelect;
+import com.tacz.guns.network.message.event.ServerMessageGunMelee;
+import com.tacz.guns.network.message.event.ServerMessageGunReload;
+import com.tacz.guns.network.message.event.ServerMessageGunShoot;
 import dev.apoc.guns.ApocGuns;
 import dev.apoc.guns.armour.Penetrations;
 import dev.apoc.guns.round.Round;
@@ -24,6 +32,7 @@ import dev.apoc.guns.tacz.Loads;
 import dev.apoc.guns.tacz.Loudness;
 import dev.apoc.lib.service.GunRounds;
 import dev.apoc.lib.service.GunshotLoudness;
+import io.netty.buffer.Unpooled;
 import it.unimi.dsi.fastutil.Pair;
 import java.io.IOException;
 import java.io.Reader;
@@ -31,6 +40,7 @@ import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -39,11 +49,15 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.PackType;
@@ -78,6 +92,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 
 /**
  * TaCZ's own guns with special rounds, loaded, fired and unloaded the way it does it. They are in the hands of fake
@@ -133,6 +148,54 @@ public final class RoundGameTests {
         rounds.mark(other, ApocGuns.id("slug"));
         h.assertTrue(!other.has(ApocGuns.ROUND), "marked a slug: " + other);
         s.leave();
+    }
+
+    /**
+     * What TaCZ tells those who see a gun used is the gun as it was then, though the network writes it out a moment later on
+     * a thread of its own: a boss's gun is filled with special rounds straight after she draws it, and a component more
+     * between the network counting them and writing them out had the clients read the rest wrong, and leave the game.
+     */
+    @GameTest(template = "gametest/empty", batch = "rounds")
+    public static void clientsAreToldOfTheGunAsItWas(GameTestHelper h) {
+        Shooter s = new Shooter(h, "rpk", 40, true);
+        int id = s.player.getId();
+        ItemStack was = s.gun.copy();
+        List<Told<?>> told = List.of(
+                new Told<>("draw", ServerMessageGunDraw.STREAM_CODEC, (shooter, gun) -> new ServerMessageGunDraw(shooter, gun, gun)),
+                new Told<>("finish reload", ServerMessageGunFinishReload.STREAM_CODEC, ServerMessageGunFinishReload::new),
+                new Told<>("fire", ServerMessageGunFire.STREAM_CODEC, ServerMessageGunFire::new),
+                new Told<>("fire post", ServerMessageGunFirePost.STREAM_CODEC, ServerMessageGunFirePost::new),
+                new Told<>("fire select", ServerMessageGunFireSelect.STREAM_CODEC, ServerMessageGunFireSelect::new),
+                new Told<>("melee", ServerMessageGunMelee.STREAM_CODEC, ServerMessageGunMelee::new),
+                new Told<>("reload", ServerMessageGunReload.STREAM_CODEC, ServerMessageGunReload::new),
+                new Told<>("shoot", ServerMessageGunShoot.STREAM_CODEC, ServerMessageGunShoot::new));
+        List<Supplier<byte[]>> sent = told.stream().map(t -> t.of(h, id, s.gun)).toList();
+        GunRounds.get().fill(s.gun, AP);
+        h.assertTrue(s.loaded().equals(rounds(AP, 41)), "filled: " + s.loaded());
+        h.assertTrue(!Arrays.equals(told.getFirst().of(h, id, was).get(), told.getFirst().of(h, id, s.gun).get()), "filled, the gun is written as it was");
+        for (int i = 0; i < told.size(); i++) {
+            h.assertTrue(Arrays.equals(sent.get(i).get(), told.get(i).of(h, id, was).get()), "the " + told.get(i).name + " message tells of the gun as it is now");
+        }
+        s.leave();
+    }
+
+    /** A message TaCZ sends of a gun: how it is made of who uses the gun and the gun, and how it is written. */
+    private record Told<T>(String name, StreamCodec<RegistryFriendlyByteBuf, T> codec, BiFunction<Integer, ItemStack, T> make) {
+        /** Made of {@code gun} now; written, as the network writes it, when asked. */
+        Supplier<byte[]> of(GameTestHelper h, int shooter, ItemStack gun) {
+            T message = make.apply(shooter, gun);
+            return () -> {
+                RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess(), ConnectionType.NEOFORGE);
+                try {
+                    codec.encode(buf, message);
+                    byte[] bytes = new byte[buf.readableBytes()];
+                    buf.readBytes(bytes);
+                    return bytes;
+                } finally {
+                    buf.release();
+                }
+            };
+        }
     }
 
     /** What goes in one after another in the same tick is told apart all the same. */
