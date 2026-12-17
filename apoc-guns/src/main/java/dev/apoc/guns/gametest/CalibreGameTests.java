@@ -19,6 +19,14 @@ import com.tacz.guns.init.ModItems;
 import com.tacz.guns.item.AmmoBoxItem;
 import com.tacz.guns.item.AmmoItem;
 import com.tacz.guns.item.ModernKineticGunItem;
+import com.tacz.guns.network.message.event.ServerMessageGunDraw;
+import com.tacz.guns.network.message.event.ServerMessageGunFinishReload;
+import com.tacz.guns.network.message.event.ServerMessageGunFire;
+import com.tacz.guns.network.message.event.ServerMessageGunFirePost;
+import com.tacz.guns.network.message.event.ServerMessageGunFireSelect;
+import com.tacz.guns.network.message.event.ServerMessageGunMelee;
+import com.tacz.guns.network.message.event.ServerMessageGunReload;
+import com.tacz.guns.network.message.event.ServerMessageGunShoot;
 import com.tacz.guns.resource.CommonAssetsManager;
 import com.tacz.guns.resource.index.CommonAmmoIndex;
 import com.tacz.guns.resource.manager.CommonDataManager;
@@ -160,11 +168,12 @@ public final class CalibreGameTests {
 
     /**
      * How {@link Tacz} tells that a mixin went in: each method of it in TaCZ's class says it is from it ({@link MixinMerged}),
-     * those that go round one of TaCZ's ({@code WrapMethod}) and the one added to the ammo box alike.
+     * those that go round one of TaCZ's ({@code WrapMethod}), the one added to the ammo box, and those that a message's
+     * constructor calls ({@code Inject}) alike.
      */
     @GameTest(template = "gametest/empty", batch = "calibres")
     public static void eachMixinSaysItWentIn(GameTestHelper h) {
-        Map<Class<?>, Map<String, List<String>>> mixins = Map.of(
+        Map<Class<?>, Map<String, List<String>>> mixins = new HashMap<>(Map.of(
                 AbstractGunItem.class, Map.of("AbstractGunItemMixin", List.of("apoc_guns$take", "apoc_guns$canReload", "apoc_guns$allowType", "apoc_guns$allow", "apoc_guns$drop")),
                 AmmoBoxItem.class, Map.of("AmmoBoxItemMixin", List.of("verifyComponentsAfterLoad")),
                 AmmoItem.class, Map.of("AmmoItemMixin", List.of("apoc_guns$calibre")),
@@ -173,7 +182,13 @@ public final class CalibreGameTests {
                 AttachmentDataUtils.class, Map.of("AttachmentDataUtilsMixin", List.of("apoc_guns$holds")),
                 CommonDataManager.class, Map.of("CommonDataManagerMixin", List.of("apoc_guns$calibres")),
                 GunAmmoUnloadHelper.class, Map.of("GunAmmoUnloadHelperMixin", List.of("apoc_guns$unload")),
-                ModernKineticGunItem.class, Map.of("ModernKineticGunItemMixin", List.of("apoc_guns$change")));
+                ModernKineticGunItem.class, Map.of("ModernKineticGunItemMixin", List.of("apoc_guns$change"))));
+        // The messages TaCZ sends of a gun keep a copy of it, made as they are.
+        mixins.put(ServerMessageGunDraw.class, Map.of("GunDrawMessageMixin", List.of("apoc_guns$copy")));
+        for (Class<?> message : List.of(ServerMessageGunFinishReload.class, ServerMessageGunFire.class, ServerMessageGunFirePost.class,
+                ServerMessageGunFireSelect.class, ServerMessageGunMelee.class, ServerMessageGunReload.class, ServerMessageGunShoot.class)) {
+            mixins.put(message, Map.of("GunMessageMixin", List.of("apoc_guns$copy")));
+        }
         mixins.forEach((target, of) -> of.forEach((mixin, methods) -> {
             Map<String, String> from = new TreeMap<>();
             for (Method method : target.getDeclaredMethods()) {

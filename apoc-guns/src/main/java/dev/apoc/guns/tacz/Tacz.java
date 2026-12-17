@@ -11,6 +11,14 @@ import com.tacz.guns.entity.shooter.ShooterDataHolder;
 import com.tacz.guns.item.AmmoBoxItem;
 import com.tacz.guns.item.AmmoItem;
 import com.tacz.guns.item.ModernKineticGunItem;
+import com.tacz.guns.network.message.event.ServerMessageGunDraw;
+import com.tacz.guns.network.message.event.ServerMessageGunFinishReload;
+import com.tacz.guns.network.message.event.ServerMessageGunFire;
+import com.tacz.guns.network.message.event.ServerMessageGunFirePost;
+import com.tacz.guns.network.message.event.ServerMessageGunFireSelect;
+import com.tacz.guns.network.message.event.ServerMessageGunMelee;
+import com.tacz.guns.network.message.event.ServerMessageGunReload;
+import com.tacz.guns.network.message.event.ServerMessageGunShoot;
 import com.tacz.guns.resource.index.CommonGunIndex;
 import com.tacz.guns.resource.manager.CommonDataManager;
 import com.tacz.guns.resource.network.DataType;
@@ -36,7 +44,9 @@ import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
 
 /**
  * Whether this is a TaCZ this mod knows. Its mixins ({@code dev.apoc.guns.mixin}) each go round a whole method, and are left
- * out if it is not there; one adds a method TaCZ's ammo box does not have, and is left out if it has one. A mixin may be
+ * out if it is not there; one adds a method TaCZ's ammo box does not have, and is left out if it has one; two have the
+ * messages TaCZ sends of a gun keep a copy of it, and are left out if a message has not the constructor or the field. Those
+ * left out, a client could be sent a gun while this mod changes it, and be thrown out of the game. A mixin may be
  * left out otherwise too: another mod's may be at odds with it. So the methods must be there, and each mixin must have gone
  * in, which is told by a method of it in TaCZ's class that says it is from there ({@link MixinMerged}); the ammo box's
  * method must be that one. One left out, guns are as TaCZ has them, with a line in the log. The client's own mixin is
@@ -66,10 +76,15 @@ public final class Tacz {
 
     /** This mod's mixins into TaCZ, by the class each goes into; but the client's own, which the client checks ({@link #client}). */
     public static Map<Class<?>, String> mixins() {
-        return Map.of(AbstractGunItem.class, "AbstractGunItemMixin", AmmoBoxItem.class, "AmmoBoxItemMixin", AmmoItem.class, "AmmoItemMixin",
-                AmmoStorageBlockEntity.class, "AmmoStorageBlockEntityMixin", AmmoStorageBlock.class, "AmmoStorageBlockMixin",
-                AttachmentDataUtils.class, "AttachmentDataUtilsMixin", CommonDataManager.class, "CommonDataManagerMixin",
-                GunAmmoUnloadHelper.class, "GunAmmoUnloadHelperMixin", ModernKineticGunItem.class, "ModernKineticGunItemMixin");
+        return Map.ofEntries(Map.entry(AbstractGunItem.class, "AbstractGunItemMixin"), Map.entry(AmmoBoxItem.class, "AmmoBoxItemMixin"),
+                Map.entry(AmmoItem.class, "AmmoItemMixin"), Map.entry(AmmoStorageBlockEntity.class, "AmmoStorageBlockEntityMixin"),
+                Map.entry(AmmoStorageBlock.class, "AmmoStorageBlockMixin"), Map.entry(AttachmentDataUtils.class, "AttachmentDataUtilsMixin"),
+                Map.entry(CommonDataManager.class, "CommonDataManagerMixin"), Map.entry(GunAmmoUnloadHelper.class, "GunAmmoUnloadHelperMixin"),
+                Map.entry(ModernKineticGunItem.class, "ModernKineticGunItemMixin"), Map.entry(ServerMessageGunDraw.class, "GunDrawMessageMixin"),
+                Map.entry(ServerMessageGunFinishReload.class, "GunMessageMixin"), Map.entry(ServerMessageGunFire.class, "GunMessageMixin"),
+                Map.entry(ServerMessageGunFirePost.class, "GunMessageMixin"), Map.entry(ServerMessageGunFireSelect.class, "GunMessageMixin"),
+                Map.entry(ServerMessageGunMelee.class, "GunMessageMixin"), Map.entry(ServerMessageGunReload.class, "GunMessageMixin"),
+                Map.entry(ServerMessageGunShoot.class, "GunMessageMixin"));
     }
 
     /** Throws if this TaCZ has not all that this mod goes round, or one of {@code mixins} did not go into it. */
