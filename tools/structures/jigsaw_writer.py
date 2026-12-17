@@ -429,7 +429,7 @@ def export_jigsaw_tiles(
     processor_dir: Path | None,
     pool_prefix: str,
     processor_prefix: str,
-    spawn_markers: list[tuple[int, int, int]],
+    spawn_markers: list[tuple],
     surgery_beds: list[tuple[int, int, int, str, str]],
     ruin_breaches: int,
     write_pools_and_processors: bool = True,
@@ -544,17 +544,20 @@ def export_jigsaw_tiles(
 
     # Collect per-tile other_mods swaps (spawn_marker + apoc_medical surgery beds)
     swaps_by_tile: dict[str, list[dict]] = {}
-    for x, y, z in spawn_markers:
+    for marker in spawn_markers:
+        # (x, y, z), or (x, y, z, block entity data) for a marker that names its pool, count, chance...
+        x, y, z = marker[:3]
+        data = marker[3] if len(marker) > 3 else None
         assert world.get(x, y, z)[0] == "minecraft:air", f"Spawn marker {(x, y, z)} is not air: {world.get(x, y, z)[0]}"
         assert world.get(x, y + 1, z)[0] == "minecraft:air", f"No headroom over spawn marker {(x, y, z)}"
         floor = world.get(x, y - 1, z)[0]
         assert floor in FULL_CUBE_BLOCKS and floor not in INDESTRUCTIBLE_BLOCKS, f"Spawn marker {(x, y, z)} stands on {floor}"
         tk = tile_of_fn(x, y, z)
         ox, oy, oz, _, _, _ = tile_bounds_fn(*tk)
-        swaps_by_tile.setdefault(f"tile_{tk[0]}_{tk[1]}_{tk[2]}", []).append({
-            "at": [x - ox, y - oy, z - oz],
-            "state": {"Name": "apoc_raid:spawn_marker"},
-        })
+        swap = {"at": [x - ox, y - oy, z - oz], "state": {"Name": "apoc_raid:spawn_marker"}}
+        if data:
+            swap["nbt"] = data
+        swaps_by_tile.setdefault(f"tile_{tk[0]}_{tk[1]}_{tk[2]}", []).append(swap)
 
     for hx, hy, hz, facing, bed_id in surgery_beds:
         fdx, _, fdz = OPEN_DELTA[OPP[facing]]

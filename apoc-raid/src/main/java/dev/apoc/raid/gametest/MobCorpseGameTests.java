@@ -16,12 +16,16 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
@@ -174,6 +178,38 @@ public final class MobCorpseGameTests {
     }
 
     /** Saved and read again, it is what it was. */
+    /**
+     * A corpse is titled what the dead one was called, where that is other than its kind (a boss's own name: every boss is of
+     * one type); a name given it comes first; and that is kept as it is saved.
+     */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void itIsCalledWhatItWas(GameTestHelper h) {
+        Villager farmer = h.spawnWithNoFreeWill(EntityType.VILLAGER, 1, 1, 1); // called by its trade, not its kind
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, 1, 1, 1);
+        Component called = MobCorpse.calledOf(farmer);
+        h.assertTrue(called != null && called.equals(farmer.getName()), "a villager's corpse would be called " + called);
+        h.assertTrue(MobCorpse.calledOf(zombie) == null, "a zombie's corpse would be called " + MobCorpse.calledOf(zombie));
+        zombie.setCustomName(Component.literal("Bob"));
+        h.assertTrue(MobCorpse.calledOf(zombie) == null, "a named zombie's corpse would be called other than its name");
+        MobCorpse corpse = eliteCorpse(h);
+        CompoundTag saved = corpse.saveWithoutId(new CompoundTag());
+        saved.putString("called", Component.Serializer.toJson(called, h.getLevel().registryAccess()));
+        MobCorpse copy = new MobCorpse(Corpses.MOB.get(), h.getLevel());
+        copy.load(saved);
+        h.assertTrue(copy.saveWithoutId(new CompoundTag()).getString("called").equals(saved.getString("called")), "it lost what it was called");
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 2.5);
+        try {
+            Component title = copy.searchTitle(player);
+            h.assertTrue(title != null && title.getContents() instanceof TranslatableContents t && t.getArgs().length == 1 && called.equals(t.getArgs()[0]),
+                    "its title is " + title);
+        } finally {
+            RaidTestPlayers.leave(player);
+        }
+        farmer.discard();
+        zombie.discard();
+        h.succeed();
+    }
+
     @GameTest(template = EMPTY, batch = BATCH)
     public static void survivesASave(GameTestHelper h) {
         MobCorpse corpse = eliteCorpse(h);

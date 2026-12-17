@@ -73,7 +73,7 @@ public class SearchGoal extends Goal {
     }
 
     private void go() {
-        bandit.getNavigation().moveTo(place.x, place.y, place.z, 1);
+        bandit.getNavigation().moveTo(place.x, place.y, place.z, bandit.brain().charging() ? bandit.tier().fighting().rushSpeed() : 1);
     }
 
     @Override

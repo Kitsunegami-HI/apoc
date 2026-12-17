@@ -33,7 +33,7 @@ public class AdvanceGoal extends Goal {
     public void tick() {
         if (--repath > 0) return;
         repath = adjustedTickDelay(REPATH);
-        bandit.getNavigation().moveTo(bandit.getTarget(), 1);
+        bandit.getNavigation().moveTo(bandit.getTarget(), bandit.brain().charging() ? bandit.tier().fighting().rushSpeed() : 1);
     }
 
     @Override

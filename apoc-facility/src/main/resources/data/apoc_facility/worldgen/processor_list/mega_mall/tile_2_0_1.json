@@ -1,7 +1,8 @@
 {
   "processors": [
     {"processor_type": "apoc_facility:other_mods", "blocks": [
-      {"at": [18, 2, 30], "state": {"Name": "apoc_raid:spawn_marker"}}
+      {"at": [18, 2, 30], "state": {"Name": "apoc_raid:spawn_marker"}},
+      {"at": [16, 8, 22], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"pool": "apoc_mobs:bosses/kirara", "count": 1, "radius": 3, "chance": 0.5, "reach": 96}}
     ]}
   ]
 }

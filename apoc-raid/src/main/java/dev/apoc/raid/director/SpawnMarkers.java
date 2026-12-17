@@ -47,8 +47,9 @@ import org.slf4j.Logger;
 
 /**
  * Spawn markers ({@link SpawnMarkerBlock}), which say where in a building monsters are: once in each of its region's
- * epochs, as someone on a sortie comes within {@link #REACH} blocks, each brings a few out of a spawn pool, on floors
- * round it that nobody sees or is near. It is a spawn zone of its own: no-spawn zones do not stop it, the director's
+ * epochs, as someone on a sortie comes within its reach ({@link #REACH} blocks, unless it says otherwise), each brings a
+ * few out of a spawn pool, on floors round it that nobody sees or is near; one that says how likely it is to, as likely
+ * as that, drawn once in the epoch. It is a spawn zone of its own: no-spawn zones do not stop it, the director's
  * switches and what stops all spawning do.
  *
  * <p>What it brings are the director's monsters and come as its own do (infected dormant, as any natural spawn), but
@@ -60,7 +61,7 @@ import org.slf4j.Logger;
 @EventBusSubscriber(modid = ApocRaid.MODID)
 public final class SpawnMarkers {
     private static final Logger LOG = LogUtils.getLogger();
-    /** How near someone on a sortie has to come, in blocks. */
+    /** How near someone on a sortie has to come, in blocks, unless the marker says. */
     public static final int REACH = 48;
     /** Markers are looked at this often (ticks). */
     private static final int EVERY = 20;
@@ -120,7 +121,7 @@ public final class SpawnMarkers {
         BlockPos at = marker.getBlockPos();
         Vec3 centre = Vec3.atCenterOf(at);
         List<ServerPlayer> everyone = Director.activePlayers(level);
-        List<ServerPlayer> near = everyone.stream().filter(p -> p.position().closerThan(centre, REACH) && Sorties.current(p).active()).toList();
+        List<ServerPlayer> near = everyone.stream().filter(p -> p.position().closerThan(centre, marker.reach()) && Sorties.current(p).active()).toList();
         if (near.isEmpty() || !Director.mobsSpawn(level) || !level.isPositionEntityTicking(at)) return List.of();
         RegionQuery.Info region = RegionQuery.get().at(level, at);
         if (marker.cameIn(region.epoch())) return List.of();
@@ -133,6 +134,14 @@ public final class SpawnMarkers {
         if (wanted <= 0) {
             marker.came(region.epoch());
             return List.of();
+        }
+        // Not there this time: not till the next epoch. Drawn once, for room to bring them may take a while.
+        if (marker.chance() < 1 && !marker.drewIn(region.epoch())) {
+            if (random.nextFloat() >= marker.chance()) {
+                marker.came(region.epoch());
+                return List.of();
+            }
+            marker.drew(region.epoch());
         }
         List<Mob> came = bring(level, marker, settings, region, near, everyone, wanted, random);
         if (!came.isEmpty()) marker.came(region.epoch());

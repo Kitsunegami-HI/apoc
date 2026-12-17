@@ -17,7 +17,8 @@ import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Draws bandits as players are drawn, with skins laid out as theirs: {@code textures/entity/bandit/<n>.png}. How they hold
+ * Draws bandits as players are drawn, with skins laid out as theirs: {@code textures/entity/bandit/<n>.png}, or a boss's own
+ * ({@code textures/entity/boss/<name>.png}, as its tier says). How they hold
  * the guns of gun mods is those mods' to say.
  */
 public class BanditRenderer extends HumanoidMobRenderer<Bandit, PlayerModel<Bandit>> {
@@ -50,8 +51,10 @@ public class BanditRenderer extends HumanoidMobRenderer<Bandit, PlayerModel<Band
         pose.scale(0.9375F, 0.9375F, 0.9375F);
     }
 
+    /** Its own skin if its tier gives it one (a boss's); else one of the bandits'. */
     @Override
     public ResourceLocation getTextureLocation(Bandit bandit) {
-        return SKINS[bandit.skin()];
+        ResourceLocation own = bandit.ownSkin();
+        return own != null ? own : SKINS[bandit.skin()];
     }
 }

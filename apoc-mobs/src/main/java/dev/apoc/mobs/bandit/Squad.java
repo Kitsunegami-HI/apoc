@@ -76,7 +76,7 @@ public final class Squad {
     static UUID join(Bandit bandit) {
         long now = bandit.level().getGameTime();
         for (Bandit other : bandit.level().getEntitiesOfClass(Bandit.class, bandit.getBoundingBox().inflate(JOIN_WITHIN),
-                b -> b != bandit && b.isAlive() && b.squad() != null && now - b.squadSince() <= JOIN_SOON && b.distanceTo(bandit) <= JOIN_WITHIN)) {
+                b -> b != bandit && b.isAlive() && b.squad() != null && !b.tier().solo() && now - b.squadSince() <= JOIN_SOON && b.distanceTo(bandit) <= JOIN_WITHIN)) {
             Squad squad = of(other);
             if (squad == null || squad.here.stream().filter(Bandit::isAlive).count() < MOST) return other.squad();
         }

@@ -279,6 +279,61 @@ public final class SpawnZoneGameTests {
     }
 
     /**
+     * One that says how likely it is brings them as likely as that, drawn once in each epoch: not there this time, it does
+     * not draw again till the next; one that never brings any marks the epoch all the same. One that says how near someone
+     * has to come brings them for one that far, and not for one further off. Both are kept as it is saved.
+     */
+    @GameTest(template = ARENA, batch = "spawn_marker_chance")
+    public static void aMarkerIsThereAsLikelyAsItSays(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer player = playerAt(h, 5.5, CENTRE, WEST);
+        SpawnMarkerBlockEntity marker = marker(h, 1, 2);
+        BlockPos at = h.absolutePos(MARKER);
+        List<Mob> spawned = new ArrayList<>();
+        withMarkers(h, spawned, player, () -> {
+            Sorties.start(player, player.blockPosition());
+            tune(h, marker, 0, SpawnMarkers.REACH);
+            for (int epoch = 0; epoch < 5; epoch++) {
+                none(h, marker, settings(), "never there, in epoch " + epoch);
+                Regions.refresh(level, RegionPos.of(at));
+            }
+            tune(h, marker, 0.5F, SpawnMarkers.REACH);
+            int there = 0;
+            for (int epoch = 0; epoch < 60; epoch++) {
+                List<Mob> came = SpawnMarkers.look(marker, settings());
+                if (!came.isEmpty()) there++;
+                discard(came);
+                none(h, marker, settings(), "looked at again in the same epoch");
+                Regions.refresh(level, RegionPos.of(at));
+            }
+            h.assertTrue(there >= 15 && there <= 45, "half the time, it was there " + there + " times in 60");
+
+            tune(h, marker, 1, 96);
+            Vec3 here = player.position();
+            player.moveTo(at.getX() - 97.5, here.y, here.z, WEST, 0);
+            none(h, marker, settings(), "97 blocks off, with a reach of 96");
+            player.moveTo(at.getX() - 60.5, here.y, here.z, WEST, 0);
+            List<Mob> far = SpawnMarkers.look(marker, settings());
+            spawned.addAll(far);
+            h.assertTrue(far.size() == 1, "60 blocks off, with a reach of 96, " + far.size() + " came");
+            CompoundTag saved = marker.saveCustomOnly(level.registryAccess());
+            h.assertTrue(saved.getInt("reach") == 96 && !saved.contains("chance"), "it is saved as " + saved);
+            tune(h, marker, 0.25F, 7);
+            saved = marker.saveCustomOnly(level.registryAccess());
+            marker.loadCustomOnly(saved, level.registryAccess());
+            h.assertTrue(marker.chance() == 0.25F && marker.reach() == 7, "loaded again, it has chance " + marker.chance() + " and reach " + marker.reach());
+        });
+    }
+
+    /** Has {@code marker} say how likely it is and how near someone has to come, as its data would. */
+    private static void tune(GameTestHelper h, SpawnMarkerBlockEntity marker, float chance, int reach) {
+        CompoundTag data = marker.saveCustomOnly(h.getLevel().registryAccess());
+        data.putFloat("chance", chance);
+        data.putInt("reach", reach);
+        marker.loadCustomOnly(data, h.getLevel().registryAccess());
+    }
+
+    /**
      * Nothing comes while a player sees the place or is near it, nor unless someone on a sortie is within reach, nor where
      * mobs do not spawn or the director is off; a no-spawn zone does not stop it.
      */
