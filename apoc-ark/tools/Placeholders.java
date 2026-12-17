@@ -103,7 +103,8 @@ public final class Placeholders {
         }
         // The warehouse cabinet against the arrivals hall's south wall, and the cabin lift two blocks east of it.
         set(C, 1, C + 33, state("apoc_ark:warehouse_cabinet", "facing", "north"));
-        set(C + 2, 1, C + 33, state("apoc_ark:cabin_lift", "facing", "north"));
+        set(C + 2, 1, C + 33, state("apoc_ark:cabin_lift", "facing", "north", "half", "lower"));
+        set(C + 2, 2, C + 33, state("apoc_ark:cabin_lift", "facing", "north", "half", "upper"));
         // The ferry berths, each with its desk off the corner towards the middle; the second mirrors the first.
         berth(C + 14, C - 28, "north", C + 10, C - 24, "south");
         berth(C + 28, C - 14, "east", C + 24, C - 10, "west");

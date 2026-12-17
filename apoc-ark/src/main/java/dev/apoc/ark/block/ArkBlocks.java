@@ -3,7 +3,6 @@ package dev.apoc.ark.block;
 import dev.apoc.ark.ApocArk;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
-import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -39,8 +38,8 @@ public final class ArkBlocks {
     public static final DeferredBlock<FacingBlock.ChartTable> CHART_TABLE = BLOCKS.register("chart_table",
             () -> new FacingBlock.ChartTable(fixture()));
     /** The cabin lift: on the hull it takes players up to the cabins; in each cabin's wall, back down. */
-    public static final DeferredBlock<FacingBlock.CabinLift> CABIN_LIFT = BLOCKS.register("cabin_lift",
-            () -> new FacingBlock.CabinLift(fixture()));
+    public static final DeferredBlock<CabinLiftBlock> CABIN_LIFT = BLOCKS.register("cabin_lift",
+            () -> new CabinLiftBlock(fixture().noOcclusion().lightLevel(s -> 13).isValidSpawn((s, l, p, type) -> false)));
     /** The repair station, on the bridge: the ark's modules, and repairing them. */
     public static final DeferredBlock<FacingBlock.RepairStation> REPAIR_STATION = BLOCKS.register("repair_station",
             () -> new FacingBlock.RepairStation(fixture()));
@@ -48,9 +47,11 @@ public final class ArkBlocks {
      * A cabin's own walls and floor, and its ceiling, a skylight: nobody breaks them, pistons do not move them,
      * explosions and withers leave them, nothing grows or spawns on them. They have no item: the room puts them there.
      */
-    public static final DeferredBlock<Block> CABIN_WALL = BLOCKS.registerSimpleBlock("cabin_wall", boundary().sound(SoundType.METAL));
-    public static final DeferredBlock<TransparentBlock> CABIN_SKYLIGHT = BLOCKS.register("cabin_skylight",
-            () -> new TransparentBlock(boundary().sound(SoundType.GLASS).noOcclusion().isRedstoneConductor((s, l, p) -> false)
+    public static final DeferredBlock<CabinWallBlock> CABIN_WALL = BLOCKS.register("cabin_wall",
+            () -> new CabinWallBlock(boundary().sound(SoundType.METAL)));
+    public static final DeferredBlock<CabinSkylightBlock> CABIN_SKYLIGHT = BLOCKS.register("cabin_skylight",
+            () -> new CabinSkylightBlock(boundary().sound(SoundType.GLASS).noOcclusion()
+                    .lightLevel(s -> s.getValue(CabinSkylightBlock.FRAME).lamp() ? 12 : 0).isRedstoneConductor((s, l, p) -> false)
                     .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false)));
 
     private ArkBlocks() {}

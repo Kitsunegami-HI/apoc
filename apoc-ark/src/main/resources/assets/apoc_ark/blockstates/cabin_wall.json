@@ -1,7 +1,187 @@
 {
   "variants": {
-    "": {
+    "finish=plate": {
       "model": "apoc_ark:block/cabin_wall"
+    },
+    "finish=floor": [
+      {
+        "model": "apoc_ark:block/cabin_wall_floor"
+      },
+      {
+        "model": "apoc_ark:block/cabin_wall_floor1"
+      },
+      {
+        "model": "apoc_ark:block/cabin_wall_floor2"
+      },
+      {
+        "model": "apoc_ark:block/cabin_wall_floor3"
+      },
+      {
+        "model": "apoc_ark:block/cabin_wall_floor4"
+      },
+      {
+        "model": "apoc_ark:block/cabin_wall_floor5"
+      }
+    ],
+    "facing=north,finish=oak": {
+      "model": "apoc_ark:block/cabin_wall_oak",
+      "y": 0
+    },
+    "facing=east,finish=oak": {
+      "model": "apoc_ark:block/cabin_wall_oak",
+      "y": 90
+    },
+    "facing=south,finish=oak": {
+      "model": "apoc_ark:block/cabin_wall_oak",
+      "y": 180
+    },
+    "facing=west,finish=oak": {
+      "model": "apoc_ark:block/cabin_wall_oak",
+      "y": 270
+    },
+    "facing=north,finish=rail": {
+      "model": "apoc_ark:block/cabin_wall_rail",
+      "y": 0
+    },
+    "facing=east,finish=rail": {
+      "model": "apoc_ark:block/cabin_wall_rail",
+      "y": 90
+    },
+    "facing=south,finish=rail": {
+      "model": "apoc_ark:block/cabin_wall_rail",
+      "y": 180
+    },
+    "facing=west,finish=rail": {
+      "model": "apoc_ark:block/cabin_wall_rail",
+      "y": 270
+    },
+    "facing=north,finish=linen": [
+      {
+        "model": "apoc_ark:block/cabin_wall_linen",
+        "y": 0
+      },
+      {
+        "model": "apoc_ark:block/cabin_wall_linen1",
+        "y": 0
+      }
+    ],
+    "facing=east,finish=linen": [
+      {
+        "model": "apoc_ark:block/cabin_wall_linen",
+        "y": 90
+      },
+      {
+        "model": "apoc_ark:block/cabin_wall_linen1",
+        "y": 90
+      }
+    ],
+    "facing=south,finish=linen": [
+      {
+        "model": "apoc_ark:block/cabin_wall_linen",
+        "y": 180
+      },
+      {
+        "model": "apoc_ark:block/cabin_wall_linen1",
+        "y": 180
+      }
+    ],
+    "facing=west,finish=linen": [
+      {
+        "model": "apoc_ark:block/cabin_wall_linen",
+        "y": 270
+      },
+      {
+        "model": "apoc_ark:block/cabin_wall_linen1",
+        "y": 270
+      }
+    ],
+    "facing=north,finish=sprout": [
+      {
+        "model": "apoc_ark:block/cabin_wall_sprout",
+        "y": 0
+      },
+      {
+        "model": "apoc_ark:block/cabin_wall_sprout1",
+        "y": 0
+      },
+      {
+        "model": "apoc_ark:block/cabin_wall_sprout2",
+        "y": 0
+      },
+      {
+        "model": "apoc_ark:block/cabin_wall_sprout3",
+        "y": 0
+      }
+    ],
+    "facing=east,finish=sprout": [
+      {
+        "model": "apoc_ark:block/cabin_wall_sprout",
+        "y": 90
+      },
+      {
+        "model": "apoc_ark:block/cabin_wall_sprout1",
+        "y": 90
+      },
+      {
+        "model": "apoc_ark:block/cabin_wall_sprout2",
+        "y": 90
+      },
+      {
+        "model": "apoc_ark:block/cabin_wall_sprout3",
+        "y": 90
+      }
+    ],
+    "facing=south,finish=sprout": [
+      {
+        "model": "apoc_ark:block/cabin_wall_sprout",
+        "y": 180
+      },
+      {
+        "model": "apoc_ark:block/cabin_wall_sprout1",
+        "y": 180
+      },
+      {
+        "model": "apoc_ark:block/cabin_wall_sprout2",
+        "y": 180
+      },
+      {
+        "model": "apoc_ark:block/cabin_wall_sprout3",
+        "y": 180
+      }
+    ],
+    "facing=west,finish=sprout": [
+      {
+        "model": "apoc_ark:block/cabin_wall_sprout",
+        "y": 270
+      },
+      {
+        "model": "apoc_ark:block/cabin_wall_sprout1",
+        "y": 270
+      },
+      {
+        "model": "apoc_ark:block/cabin_wall_sprout2",
+        "y": 270
+      },
+      {
+        "model": "apoc_ark:block/cabin_wall_sprout3",
+        "y": 270
+      }
+    ],
+    "facing=north,finish=cornice": {
+      "model": "apoc_ark:block/cabin_wall_cornice",
+      "y": 0
+    },
+    "facing=east,finish=cornice": {
+      "model": "apoc_ark:block/cabin_wall_cornice",
+      "y": 90
+    },
+    "facing=south,finish=cornice": {
+      "model": "apoc_ark:block/cabin_wall_cornice",
+      "y": 180
+    },
+    "facing=west,finish=cornice": {
+      "model": "apoc_ark:block/cabin_wall_cornice",
+      "y": 270
     }
   }
 }

@@ -11,65 +11,106 @@
         "particle": "apoc_ark:block/cabin_skylight",
         "all": "apoc_ark:block/cabin_skylight"
       },
-      "render_type": "minecraft:cutout",
       "elements": [
         {
           "from": [0, 0, 0],
-          "to": [16, 16, 16],
+          "to": [16, 16, 3],
+          "shade": false,
           "faces": {
-            "north": {
-              "uv": [0, 0, 16, 16],
-              "texture": "#all",
-              "cullface": "north"
-            },
             "south": {
-              "uv": [0, 0, 16, 16],
-              "texture": "#all",
-              "cullface": "south"
-            },
-            "west": {
-              "uv": [0, 0, 16, 16],
-              "texture": "#all",
-              "cullface": "west"
-            },
-            "east": {
-              "uv": [0, 0, 16, 16],
-              "texture": "#all",
-              "cullface": "east"
+              "uv": [0.25, 0.25, 4.25, 4.25],
+              "texture": "#all"
             },
             "up": {
-              "uv": [0, 0, 16, 16],
+              "uv": [4.75, 4.75, 8.75, 5.5],
               "texture": "#all",
               "cullface": "up"
             },
             "down": {
-              "uv": [0, 0, 16, 16],
+              "uv": [9.25, 4.75, 13.25, 5.5],
               "texture": "#all",
               "cullface": "down"
+            }
+          }
+        },
+        {
+          "from": [0, 1, 3],
+          "to": [16, 16, 5],
+          "shade": false,
+          "faces": {
+            "south": {
+              "uv": [4.75, 0.25, 8.75, 4],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [0.25, 8, 4.25, 8.5],
+              "texture": "#all",
+              "cullface": "up"
+            },
+            "down": {
+              "uv": [4.75, 8, 8.75, 8.5],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [0, 3, 5],
+          "to": [16, 16, 6],
+          "shade": false,
+          "faces": {
+            "south": {
+              "uv": [9.25, 0.25, 13.25, 3.5],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [9.25, 8, 13.25, 8.25],
+              "texture": "#all",
+              "cullface": "up"
+            },
+            "down": {
+              "uv": [9.25, 8, 13.25, 8.25],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [0, 5, 6],
+          "to": [16, 16, 7],
+          "shade": false,
+          "faces": {
+            "south": {
+              "uv": [0.25, 4.75, 4.25, 7.5],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [0.25, 9, 4.25, 9.25],
+              "texture": "#all",
+              "cullface": "up"
+            },
+            "down": {
+              "uv": [0.25, 9, 4.25, 9.25],
+              "texture": "#all"
             }
           }
         }
       ]
     },
-    "glass": {
+    "bevel": {
       "parent": "minecraft:block/block",
       "render_type": "minecraft:translucent",
       "textures": {
         "particle": "apoc_ark:block/cabin_skylight",
-        "glass": "apoc_ark:block/cabin_skylight_glass"
+        "bevel": "apoc_ark:block/cabin_skylight_bevel"
       },
       "elements": [
         {
-          "from": [1, 7.95, 1],
-          "to": [15, 8.05, 15],
+          "from": [0, 12.75, 7],
+          "to": [16, 13, 10],
+          "shade": false,
           "faces": {
-            "up": {
-              "uv": [1, 1, 15, 15],
-              "texture": "#glass"
-            },
             "down": {
-              "uv": [1, 1, 15, 15],
-              "texture": "#glass"
+              "uv": [0, 0, 16, 3],
+              "texture": "#bevel"
             }
           }
         }

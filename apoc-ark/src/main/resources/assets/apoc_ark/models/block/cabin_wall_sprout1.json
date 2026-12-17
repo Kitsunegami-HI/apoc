@@ -1,0 +1,6 @@
+{
+  "parent": "apoc_ark:block/cabin_wall_interior",
+  "textures": {
+    "finish": "apoc_ark:block/cabin_wall_sprout1"
+  }
+}

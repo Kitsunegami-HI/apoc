@@ -3,6 +3,7 @@ package dev.apoc.ark.ship;
 import com.mojang.logging.LogUtils;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
+import dev.apoc.ark.block.CabinLiftBlock;
 import dev.apoc.map.Silhouette;
 import dev.apoc.map.Silhouettes;
 import java.util.ArrayList;
@@ -50,11 +51,16 @@ public final class ArkHull {
     @SubscribeEvent
     static void onStarted(ServerStartedEvent event) {
         MinecraftServer server = event.getServer();
-        if (ArkDimension.level(server) != null) {
+        ServerLevel ark = ArkDimension.level(server);
+        if (ark != null) {
             ArkState state = ArkState.get(server);
             if (!state.placedIn(ArkDimension.key())) {
                 place(server);
             } else {
+                // The old placeholder had just the lower block, two east and three south of arrivals.
+                if (state.hull().filter(ApocArk.id("ark/placeholder_hull")::equals).isPresent()) {
+                    state.spot(ArkPoint.ARRIVALS).ifPresent(spot -> CabinLiftBlock.restoreDeckLift(ark, spot.pos().offset(2, 0, 3)));
+                }
                 // Placed before its box was noted: where it would go now, for want of anything better.
                 if (state.box().isEmpty()) {
                     state.hull().flatMap(server.getStructureManager()::get).ifPresent(t -> state.noteBox(box(t.getSize(), ArkConfig.ship().hullCenter())));

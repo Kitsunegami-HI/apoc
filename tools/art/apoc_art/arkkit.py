@@ -1,22 +1,18 @@
 """apoc-ark's fixtures: the berth desk (泊位台), the warehouse cabinet (仓库柜), the delivery machine (送货机), the chart
 table (航图台), the cabin lift (舱室电梯) and the repair station (维修台); a cabin's walls (舱室墙板) and skylight
-(舱室天窗); and the ark's fuel, the fuel canister (燃料罐). The repair station is the first drawn in the ark style
-(decision 74): ivory, light stone, champagne trim, cyan light.
-
-The ferry's and the landing pod's kin: riveted copper going green, white-copper frames, a band of the office's navy
-between two white lines, brass for what hands touch, blue-violet mana for what works.
+(舱室天窗); and the ark's fuel, the fuel canister (燃料罐). The cabinet, lift and repair station use the ark style
+(decision 74). Other fixtures retain their original copper palette.
 
   berth desk         a slanted chart table with a lit pin for every place the ferry goes, a throttle, and a model of the
                      ferry flying over it
-  warehouse cabinet  a wall of deposit boxes, one of them yours: navy, with a lit amethyst lock
+  warehouse cabinet  a wall of deposit boxes, one of them yours: ivory, with a lit jade lock
   delivery machine   an open chamber with a parcel hanging in mana light, a tray and a coin slot under it, a crystal on
                      top to send it up by
   chart table        a square table with the regions round the ark inked on its top, one of them marked, a model of the
                      ark hanging over it in mana light, and the fuel tank's inlet and gauge on its front
-  cabin lift         a white-copper door frame round a dark shaft, mana light rising from below, a brass folding gate
-                     across it, and over it the floor dial with its needle up
-  cabin wall         white-copper plating, a plate a block, brass rivets in its corners: a cabin's floor and walls
-  cabin skylight     a white-copper frame round each block of glass, faintly blue: a cabin's ceiling
+  cabin lift         a walk-in car with a gilded arch and a luminous house key
+  cabin wall         plated shell, oak flooring and linen on the inside (cabin_wall.py)
+  cabin skylight     a continuous glazed roof in an ivory reveal with four star lights (cabin_skylight.py)
   repair station     an ivory console on a stone plinth: a keyboard of lit keys on its gold-edged top, and a screen at
                      the back with the three modules' bars
   fuel canister      a white-copper can with the office's navy band, a window on the mana fuel inside, a brass cap
@@ -24,6 +20,7 @@ between two white lines, brass for what hands touch, blue-violet mana for what w
 from __future__ import annotations
 
 from . import palette as P
+from .ark_palette import CHAMPAGNE, GRAPHITE, IVORY, JADE, MILK, STONE
 from .blockmodel import Block, Painter, Tx
 from .ferry import AMBER, WHITE_COPPER
 from .icons import art as icon, write_items
@@ -35,10 +32,6 @@ GREEN = P.ramp('safe_green', '#0b2a18', '#12472a', '#1c7a41', '#2fb35f', '#5fe08
 
 # The ark style (design doc: art and atmosphere, the ark style; decision 74): ivory and light stone for the big faces,
 # champagne gold only for thin trim, graphite for small working parts, cyan for what is lit and what is shown.
-IVORY = P.ramp('ark_ivory', '#6b665c', '#8c867a', '#aea797', '#cbc4b3', '#e0dacb', '#efeadf', '#f8f5ee')
-STONE = P.ramp('ark_stone', '#55534d', '#706d66', '#8d8a82', '#a8a49b', '#c0bcb2', '#d9d4ca', '#ebe7de')
-CHAMPAGNE = P.ramp('ark_champagne', '#4a3b22', '#6e5a35', '#93794a', '#b59b64', '#cdb27a', '#e0cb98', '#f0e3bf')
-GRAPHITE = P.ramp('ark_graphite', '#16171a', '#222428', '#2f3237', '#3a3d42', '#4b4f55', '#5f646b', '#767b82')
 HOLO = P.ramp('ark_holo', '#06303a', '#0b5464', '#11819a', '#22b5cf', '#55dcef', '#9df1fb', '#e2fcff')
 WARN = P.ramp('ark_warn', '#5a3a04', '#8f6208', '#c88c0b', '#f2b705', '#ffd34d', '#ffeaa0')
 DANGER = P.ramp('ark_danger', '#4a0e0c', '#7c1814', '#b0241d', '#e53935', '#ff6f61', '#ffb4ab')
@@ -117,7 +110,7 @@ def flat(c: Colour) -> Painter:
 
 
 def banded(under: Painter, y0: float, y1: float) -> Painter:
-    """The ferry's painted line round a block, over {@code under}: white, navy, white, its navy from y0 to y1."""
+    """The old painted line round a block, over {@code under}: white, navy, white, its navy from y0 to y1."""
     blue = navy()
 
     def paint(tx: Tx) -> Colour:
@@ -226,39 +219,44 @@ def ferry_desk() -> Block:
 
 # --- The warehouse cabinet -----------------------------------------------------------------------------------------------
 
+def rosette(tx: Tx) -> Colour:
+    """A four-petalled inlay shared by the cabinet lid and lift floor."""
+    x, z = abs(tx.i - 7.5), abs(tx.j - 7.5)
+    if tx.edge == 1 and min(x, z) <= 5:
+        return CHAMPAGNE[4 + (tx.i < tx.j)]
+    if x + z == 4 or x == z == 2.5:
+        return CHAMPAGNE[4]
+    if x + z <= 2:
+        return JADE[2 if x + z == 2 else 4]
+    if min(x, z) < 1 and max(x, z) < 6:
+        return CHAMPAGNE[5]
+    return IVORY[5 if tx.edge else 4]
+
+
 def warehouse_cabinet() -> Block:
     b = Block(NS + 'warehouse_cabinet')
-    post = white()
-    # Plinth, carcass, cornice.
-    b.box((0, 0, 0), (16, 2, 16), {'side': white(3), 'up': white(3), 'down': iron(2)})
-    b.box((0.5, 2, 1), (15.5, 13, 15.5), {'north': flat(P.IRON[1]), 'all': banded(copper(), 8, 11)},
+    b.box((0, 0, 0), (16, 2, 16), {'side': trimmed(stone(3)), 'up': stone(), 'down': stone(3)})
+    side = art(['..............', '......gg......', '.....g..g.....', '....g....g....',
+                '...g..gg..g...', '..g..g..g..g..', '....g....g....', 'gggg......gggg'],
+               {'g': CHAMPAGNE[4]}, ivory(5))
+    b.box((0.5, 2, 1), (15.5, 13, 15.5), {'north': flat(STONE[1]), 'all': side},
           only=('north', 'south', 'west', 'east'))
-    b.box((0, 13, 0), (16, 16, 16), {'side': art(['w' * 16, 'n' * 16, 'd' * 16], {
-        'w': WHITE_COPPER[5], 'n': MARINE[3], 'd': WHITE_COPPER[3]}), 'down': white(2),
-        'up': lambda tx: white()(tx) if tx.edge < 2 else copper(4, 0.25)(Tx(tx.face, tx.i - 2, tx.j - 2, 12, 12, tx.x, tx.y, tx.z))})
+    b.box((0, 13, 0), (16, 16, 16), {'side': art(['w' * 16, 'g' * 16, 's' * 16],
+          {'w': IVORY[6], 'g': CHAMPAGNE[4], 's': IVORY[4]}), 'down': stone(3), 'up': rosette})
     for x in (0, 15):
-        b.box((x, 2, 0), (x + 1, 13, 2), post, skip=('up', 'down'))
-        b.box((x, 2, 14), (x + 1, 13, 16), post, skip=('up', 'down'))
-    # The plate on the cornice: a chest.
-    b.box((5, 13, -0.5), (11, 16, 0), {'north': art(['bbbbbb', 'bkhhkb', 'bbbbbb'], {
-        'b': BRASS[4], 'k': BRASS[1], 'h': BRASS[6]}), 'all': brass(3)}, skip=('south',))
-    # Nine deposit boxes, three by three, each its own small door; the middle one is yours.
+        for z in (0, 14):
+            b.box((x, 2, z), (x + 1, 13, z + 2), ivory(5), skip=('up', 'down'))
+    plaque = art(['sggggs', 'gwwwwg', 'sggggs'], {'s': CHAMPAGNE[3], 'g': CHAMPAGNE[5], 'w': MILK[5]})
+    b.box((5, 13, -0.5), (11, 16, 0), {'north': plaque, 'all': stone()}, skip=('south',))
     for row in range(3):
         for col in range(3):
             x, y = 1 + 5 * col, 2.5 + 3.5 * row
-            mine = row == 1 and col == 1
-            plain = h01('kit', 'door', row, col)
-
-            def door(tx: Tx, mine=mine, plain=plain) -> Colour:
-                if mine:
-                    return MARINE[(4 if tx.j == 0 or tx.i == 0 else 3)]
-                if (tx.i, tx.j) == (2, 1):
-                    return BRASS[5]                                 # the knob
-                i = (5, 4, 2)[tx.j] - (tx.i == 0)
-                return P.VERDIGRIS[i] if plain < 0.35 and tx.i + tx.j == round(plain * 10) else P.COPPER[i]
-            b.box((x, y, 0.4), (x + 4, y + 3, 1), {'north': door, 'all': white(3, notch=False) if mine else copper(2, 0.2, False)},
-                  skip=('south',))
-    b.box((7, 6.9, -0.2), (9, 8.1, 0.4), lambda tx: P.AMETHYST[6 if tx.j == 0 else 5], lit=True, skip=('south',))
+            mine = row == col == 1
+            door = art(['gggg', 'jttj', 'dddd'] if mine else ['wwww', 'iggi', 'ssss'],
+                       {'w': IVORY[6], 'i': IVORY[5], 's': STONE[4], 'g': CHAMPAGNE[4],
+                        'j': JADE[1], 't': JADE[3], 'd': CHAMPAGNE[3]})
+            b.box((x, y, 0.4), (x + 4, y + 3, 1), {'north': door, 'all': stone(4)}, skip=('south',))
+    b.box((7, 6.9, -0.2), (9, 8.1, 0.4), flat(JADE[5]), lit=True, skip=('south',))
     return b
 
 
@@ -443,38 +441,77 @@ def repair_station() -> Block:
 # --- The cabin lift and the cabin's boundary ---------------------------------------------------------------------------
 
 def cabin_lift() -> Block:
+    """Full car for the inventory. Every piece belongs to one half, split below for the placed blocks."""
     b = Block(NS + 'cabin_lift')
-    post = white()
-    # The body: the shaft behind, copper with the navy band round the sides and back.
-    b.box((0, 0, 1.5), (16, 16, 16), {'side': banded(copper(), 6, 8), 'up': white(4), 'down': iron(2),
-                                      'north': lambda tx: P.MANA[2] if tx.j >= tx.h - 3 else P.IRON[0 if tx.j < 4 else 1]})
-    # Mana light rising from the bottom of the shaft.
-    b.plane((2, 1, 1.4), (14, 4, 1.4), 'north', lambda tx: P.MANA[3 + min(3, tx.j)], lit=True)
-    # The door frame: two posts, the sill, the lintel with the dial on it.
-    b.box((0, 0, 0), (2, 16, 1.5), post, skip=('south',))
-    b.box((14, 0, 0), (16, 16, 1.5), post, skip=('south',))
-    b.box((2, 0, 0), (14, 1, 1.5), {'up': brass(4), 'all': brass(3)}, skip=('south',))
-    dial = ['nnbbbbbbbbnn',
-            'nbaaaaaaaaab',
-            'baaaakkaaaab',
-            'baaaakaaaaab']
-    b.box((2, 12, 0), (14, 16, 1.5), {'north': art(dial, {'n': MARINE[3], 'b': BRASS[4], 'a': AMBER[4], 'k': P.IRON[0]}),
-                                      'up': white(5), 'down': white(2), 'side': white(4)}, skip=('south',))
-    b.box((7.5, 15, -0.3), (8.5, 16, 0), flat(AMBER[5]), lit=True, skip=('south',))
+    b.box((0, 0, 0), (16, 1, 16), {'up': rosette, 'side': flat(CHAMPAGNE[4]), 'down': stone()})
+    b.box((0, 31, 0), (16, 32, 16), {'up': rosette, 'side': flat(CHAMPAGNE[5]), 'down': ivory(5)})
+    b.plane((4, 30.96, 4), (12, 30.96, 12), 'down', lambda t: MILK[4 + min(2, t.edge)], lit=True)
 
-    # The folding gate: brass lattice over the shaft, see-through between its bars.
-    def gate(tx: Tx) -> Colour | None:
-        i, j = tx.i, tx.j
-        if i in (0, tx.w - 1) or j in (0, tx.h - 1):
-            return BRASS[4] if j > 0 else BRASS[5]
-        if (i + j) % 4 == 1 or (i - j) % 4 == 1:
-            return BRASS[5] if (i + j) % 8 == 1 else BRASS[3]
-        return None
-    b.plane((2, 1, 0.6), (14, 12, 0.6), 'north', gate)
-    b.plane((2, 1, 0.6), (14, 12, 0.6), 'south', gate)
-    # The call button on the right post.
-    b.box((14.5, 7, -0.4), (15.5, 8, 0), flat(P.MANA[5]), lit=True, skip=('south',))
+    def panel(t: Tx) -> Colour:
+        # Slim flutes and a continuous chair rail, with a fan of gold leaves at its centre.
+        y, x = int(t.y), abs(t.i - (t.w - 1) / 2)
+        if y in (2, 14, 29) or (y in range(9, 14) and x == 13.5 - y):
+            return CHAMPAGNE[4 + (t.i < t.w / 2)]
+        if y in (1, 13, 28, 30):
+            return STONE[3 if y == 13 else 4]
+        if y < 13:
+            return STONE[5 - (t.i % 4 == 1)]
+        return IVORY[4 if t.i in (1, t.w - 2) else 5]
+
+    for lo, hi in ((1, 16), (16, 31)):
+        b.box((0, lo, 14), (16, hi, 16), panel, skip=('up', 'down'))
+        for x in (0, 14):
+            b.box((x, lo, 2), (x + 2, hi, 14), panel, skip=('up', 'down', 'north', 'south'))
+            # Pilasters, their bases and capitals, and the warm strips in the reveals.
+            def post(t: Tx) -> Colour:
+                y = int(t.y)
+                if y in (2, 4, 26, 28, 30):
+                    return CHAMPAGNE[5 if y in (4, 28) else 3]
+                return IVORY[5 + (t.i == 0)] if 4 < y < 26 else STONE[4]
+            b.box((x, lo, 0), (x + 2, hi, 2), post, skip=('up', 'down', 'south'))
+            face, edge = ('east', 2.03) if x == 0 else ('west', 13.97)
+            b.plane((edge, max(4, lo), 2), (edge, min(hi, 26), 3), face, flat(MILK[4]), lit=True)
+    # The arch springs from the side posts. Keep the central ten texels clear for a standing player.
+    for x in (2, 13):
+        b.box((x, 27, 0), (x + 1, 31, 2), trimmed(ivory(5)), skip=('up',))
+    for x in (3, 12):
+        b.box((x, 29.9, 0), (x + 1, 31, 2), flat(CHAMPAGNE[5]), skip=('up',))
+    b.box((4, 30, 0), (12, 31, 2), ivory(5), skip=('up',))
+    b.box((7, 30, -0.25), (9, 32, 0), flat(MILK[4]), lit=True, skip=('south',))
+    # The two keys on the back wall match CabinLiftBlock's hit surface at z=13.
+    b.box((3, 17, 13.5), (13, 29, 14), {'north': lambda t: CHAMPAGNE[5 if t.j == 0 or t.i == 0 else 3],
+          'all': stone(4)}, skip=('south',))
+    keys = art(['........', '...ww...', '..wwww..', '.ww..ww.', '..w..w..',
+                '..wwww..', '........', '========', '.o.oo.o.', '........'],
+               {'w': JADE[5], 'o': MILK[4], '=': CHAMPAGNE[4]}, lambda t: JADE[1 if t.j < 7 else 0])
+    b.box((4, 18, 13), (12, 28, 13.5), {'north': keys, 'all': flat(GRAPHITE[3])}, lit=True, skip=('south',))
     return b
+
+
+def lift_halves(assets) -> list:
+    import json
+    from .export import model_json
+    whole = json.loads((assets / 'models/block/cabin_lift.json').read_text(encoding='utf-8'))
+    paths, variants = [], {}
+    for half, dy in [('lower', 0), ('upper', 16)]:
+        name = 'cabin_lift_' + half
+        pieces = []
+        for el in whole['elements']:
+            if not dy <= el['from'][1] < dy + 16:
+                continue
+            assert el['to'][1] <= dy + 16
+            for key in ('from', 'to'):
+                el[key][1] -= dy
+            pieces.append(el)
+        path = assets / 'models/block' / (name + '.json')
+        path.write_text(model_json({**whole, 'elements': pieces}), encoding='utf-8')
+        paths.append(path)
+        for i, front in enumerate(('north', 'east', 'south', 'west')):
+            variants[f'facing={front},half={half}'] = {'model': NS + name, **({'y': i * 90} if i else {})}
+    path = assets / 'blockstates/cabin_lift.json'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(model_json({'variants': variants}), encoding='utf-8')
+    return paths + [path]
 
 
 def cabin_wall() -> Block:
@@ -488,23 +525,6 @@ def cabin_wall() -> Block:
             i -= 1
         return WHITE_COPPER[i] if spot(tx, 'cw', 4.0) < 0.78 else mix(WHITE_COPPER[i], P.LINEN[i], 0.35)
     b.box((0, 0, 0), (16, 16, 16), plate)
-    return b
-
-
-def cabin_skylight() -> Block:
-    b = Block(NS + 'cabin_skylight')
-
-    def frame(tx: Tx) -> Colour | None:
-        if tx.edge == 0:
-            return WHITE_COPPER[5] if tx.i == 0 or tx.j == 0 else WHITE_COPPER[3]
-        return None
-    b.box((0, 0, 0), (16, 16, 16), frame)
-    glass = b.sheet('glass', layer='minecraft:translucent')
-
-    def pane(tx: Tx) -> Colour:
-        streak = (tx.i + tx.j) % 9 in (0, 1) and 3 < tx.i < 12
-        return (214, 232, 255, 70) if streak else (180, 205, 240, 38)
-    b.box((1, 7.95, 1), (15, 8.05, 15), pane, only=('up', 'down'), sheet=glass)
     return b
 
 
@@ -531,13 +551,14 @@ def fuel_canister() -> Canvas:
 
 
 BLOCKS = {'ferry_desk': ferry_desk, 'warehouse_cabinet': warehouse_cabinet, 'delivery_machine': delivery_machine, 'chart_table': chart_table,
-          'cabin_lift': cabin_lift, 'cabin_wall': cabin_wall, 'cabin_skylight': cabin_skylight, 'repair_station': repair_station}
+          'cabin_lift': cabin_lift, 'cabin_wall': cabin_wall, 'repair_station': repair_station}
 # Blocks with no item model of their own here: the warehouse cabinet's is written by hand; a cabin's walls and skylight have no item.
-NO_ITEM = {'warehouse_cabinet', 'cabin_wall', 'cabin_skylight'}
+NO_ITEM = {'warehouse_cabinet', 'cabin_wall'}
 
 
 def export(root) -> list:
+    from . import cabin_skylight, cabin_wall as interiors
     from .export import assets
     a = assets(root, 'ark', 'apoc_ark')
     return [f for name, draw in BLOCKS.items() for f in draw().write(a, name, item='' if name in NO_ITEM else name)] \
-        + write_items(a, [('fuel_canister', fuel_canister)])
+        + lift_halves(a) + interiors.export(a) + cabin_skylight.export(a) + write_items(a, [('fuel_canister', fuel_canister)])
