@@ -80,7 +80,7 @@ public class PatrolGoal extends Goal {
         bandit.getNavigation().stop();
     }
 
-    /** A place somewhere in where it keeps to, on the ground, and not where it is (no nearer than {@link #AWAY}). */
+    /** A place somewhere in where it keeps to, on the ground, and not where it is (no nearer than {@link #AWAY} across). */
     private @Nullable Vec3 next() {
         BlockPos home = bandit.getRestrictCenter();
         double reach = bandit.getRestrictRadius();
@@ -88,7 +88,9 @@ public class PatrolGoal extends Goal {
             double angle = bandit.getRandom().nextDouble() * Math.PI * 2, far = reach * Mth.lerp(bandit.getRandom().nextDouble(), NEAREST, FURTHEST);
             int x = home.getX() + (int) (Math.cos(angle) * far), z = home.getZ() + (int) (Math.sin(angle) * far);
             BlockPos ground = bandit.level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, home.getY(), z));
-            if (bandit.isWithinRestriction(ground) && ground.distToCenterSqr(bandit.position()) > AWAY * AWAY) return Vec3.atBottomCenterOf(ground);
+            // Level with it: the ground may be higher there (a roof), and it is there once it is so near across.
+            double dx = ground.getX() + 0.5 - bandit.getX(), dz = ground.getZ() + 0.5 - bandit.getZ();
+            if (bandit.isWithinRestriction(ground) && dx * dx + dz * dz > AWAY * AWAY) return Vec3.atBottomCenterOf(ground);
         }
         return null;
     }
