@@ -16,6 +16,7 @@ import dev.apoc.guns.magazine.MagazineItem;
 import dev.apoc.guns.round.Round;
 import dev.apoc.guns.round.RoundTypes;
 import dev.apoc.guns.round.Rounds;
+import dev.apoc.guns.tacz.Fills;
 import dev.apoc.guns.tacz.Loads;
 import dev.apoc.guns.tacz.Loudness;
 import dev.apoc.guns.tacz.Magazines;
@@ -27,6 +28,7 @@ import dev.apoc.guns.wear.Wear;
 import dev.apoc.guns.wear.Wears;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.GunWear;
+import dev.apoc.lib.service.GunRounds;
 import dev.apoc.lib.service.GunshotLoudness;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -224,9 +226,11 @@ public final class ApocGuns {
 
     public ApocGuns(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, GunsConfig.SPEC);
-        // What other mods ask of guns: how worn one is, and how loud a shot was, by its round (lib 1.21.0).
+        // What other mods ask of guns: how worn one is, and how loud a shot was, by its round (lib 1.21.0); and what they
+        // load guns with (lib 1.22.0).
         ApocServices.provide(GunWear.KEY, new Wears(), MODID);
         ApocServices.provide(GunshotLoudness.KEY, new Loudness(), MODID);
+        ApocServices.provide(GunRounds.KEY, new Fills(), MODID);
         COMPONENTS.register(modBus);
         BLOCKS.register(modBus);
         BLOCK_ENTITIES.register(modBus);

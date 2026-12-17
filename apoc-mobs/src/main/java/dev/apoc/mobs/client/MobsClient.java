@@ -30,5 +30,6 @@ public final class MobsClient {
         }
         event.registerEntityRenderer(InfectedTypes.RISEN.get(), RisenRenderer::new);
         event.registerEntityRenderer(Bandits.BANDIT.get(), BanditRenderer::new);
+        event.registerEntityRenderer(Bandits.BOSS.get(), BanditRenderer::new);
     }
 }

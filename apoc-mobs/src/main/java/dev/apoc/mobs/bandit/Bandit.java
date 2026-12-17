@@ -56,6 +56,10 @@ import net.minecraft.world.level.Level;
  * one, it calls out, and the bandits near take it in a moment later. What its hands do, {@link Gunhand}; what it is about,
  * its {@link Brain}; where its legs take it, the goals of {@code dev.apoc.mobs.bandit.ai}, which know nothing of each
  * other. Those that came into the world with it are its {@link Squad}; what it carries to throw, its {@link #pouch}.
+ *
+ * <p>A boss is one too, of its own tier and its own type ({@code apoc_mobs:boss}, in {@code #apoc:boss}): its tier says it
+ * keeps to itself ({@link BanditTier#solo}), where it keeps to ({@link BanditTier#home}), how it looks and what it is
+ * called.
  */
 public class Bandit extends Monster {
     /** What bandits go for besides players. */
@@ -74,6 +78,9 @@ public class Bandit extends Monster {
 
     private static final EntityDataAccessor<Integer> SKIN = SynchedEntityData.defineId(Bandit.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> AIMING = SynchedEntityData.defineId(Bandit.class, EntityDataSerializers.BOOLEAN);
+    /** Its own skin's texture, if its tier gives it one; and what it is called, if its tier says: "" for none. */
+    private static final EntityDataAccessor<String> LOOK = SynchedEntityData.defineId(Bandit.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<String> NAME = SynchedEntityData.defineId(Bandit.class, EntityDataSerializers.STRING);
 
     private final Gunhand hands = new Gunhand(this);
     private final Gunnery gunnery = new Gunnery(this);
@@ -137,6 +144,7 @@ public class Bandit extends Monster {
                 return brain.intent() == Brain.Intent.MELEE && super.canContinueToUse();
             }
         });
+        goalSelector.addGoal(5, new dev.apoc.mobs.bandit.ai.HomeGoal(this));
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.7) {
             @Override
             public boolean canUse() {
@@ -160,12 +168,25 @@ public class Bandit extends Monster {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
-        builder.define(SKIN, 0).define(AIMING, false);
+        builder.define(SKIN, 0).define(AIMING, false).define(LOOK, "").define(NAME, "");
     }
 
     /** Which of the {@link #SKINS} it looks like. */
     public int skin() {
         return entityData.get(SKIN);
+    }
+
+    /** Its own skin's texture, if its tier gives it one, as clients and the server both see it. */
+    public @Nullable ResourceLocation ownSkin() {
+        String look = entityData.get(LOOK);
+        return look.isEmpty() ? null : ResourceLocation.tryParse(look);
+    }
+
+    /** What its tier calls it; its type's name if nothing. */
+    @Override
+    protected net.minecraft.network.chat.Component getTypeName() {
+        String name = entityData.get(NAME);
+        return name.isEmpty() ? super.getTypeName() : net.minecraft.network.chat.Component.translatable(name);
     }
 
     /** Whether its gun is up, as clients and the server both see it. */
@@ -284,15 +305,19 @@ public class Bandit extends Monster {
         glanceUntil = level().getGameTime() + 40;
     }
 
-    /** It has spotted {@code foe}: it calls out (not every time), and the bandits near take it in, grudges and all. */
+    /**
+     * It has spotted {@code foe}: it calls out (not every time), and the bandits near take it in, grudges and all. One that
+     * keeps to itself does neither, and is not told.
+     */
     private void spotted(LivingEntity foe) {
+        if (tier().solo()) return;
         long now = level().getGameTime();
         if (now - called >= CALL_EVERY) {
             called = now;
             playSound(MobsSounds.BANDIT_SPOT.get(), 2, 0.95F + random.nextFloat() * 0.1F);
         }
         Long grudge = grudges.get(foe);
-        for (Bandit other : level().getEntitiesOfClass(Bandit.class, getBoundingBox().inflate(CALL), b -> b != this && b.isAlive() && distanceToSqr(b) <= CALL * CALL)) {
+        for (Bandit other : level().getEntitiesOfClass(Bandit.class, getBoundingBox().inflate(CALL), b -> b != this && b.isAlive() && !b.tier().solo() && distanceToSqr(b) <= CALL * CALL)) {
             if (grudge != null) other.grudges.merge(foe, grudge, Math::max);
             other.awareness.tell(foe, foe.position(), HEARD + random.nextInt(HEARD + 1));
         }
@@ -316,14 +341,18 @@ public class Bandit extends Monster {
     public void onAddedToLevel() {
         super.onAddedToLevel();
         if (level().isClientSide()) return;
+        BanditTier data = tier();
         if (squad == null) {
-            squad = Squad.join(this);
+            // One that keeps to itself is a squad of one.
+            squad = data.solo() ? UUID.randomUUID() : Squad.join(this);
             squadSince = level().getGameTime();
         }
         Squad.enter(this);
+        entityData.set(LOOK, data.skin().map(ResourceLocation::toString).orElse(""));
+        entityData.set(NAME, data.name().orElse(""));
+        data.speed().ifPresent(speed -> getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(speed));
         if (geared) return;
         geared = true;
-        BanditTier data = tier();
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(data.health());
         setHealth(getMaxHealth());
         entityData.set(SKIN, random.nextInt(SKINS));
@@ -338,7 +367,7 @@ public class Bandit extends Monster {
             wear.get().wearTo(piece, data.gun().sample(random)); // armour that wears as guns do (apoc-guns'), as worn as its gun
             give(slot, piece);
         });
-        restrictTo(blockPosition(), HOME);
+        restrictTo(blockPosition(), data.home().map(BanditTier.Home::reach).orElse(HOME));
         setYBodyRot(getYRot()); // it stands and looks the way it was put facing
         setYHeadRot(getYRot());
     }
@@ -388,7 +417,15 @@ public class Bandit extends Monster {
         lastThrow = tag.contains("threw") ? tag.getLong("threw") : LONG_AGO;
         pouch.clear();
         for (Tag t : tag.getList("pouch", Tag.TAG_COMPOUND)) ItemStack.parse(registryAccess(), t).ifPresent(pouch::add);
-        NbtUtils.readBlockPos(tag, "home").ifPresent(home -> restrictTo(home, HOME));
+        NbtUtils.readBlockPos(tag, "home").ifPresent(home -> restrictTo(home, tier().home().map(BanditTier.Home::reach).orElse(HOME)));
+    }
+
+    /** Within its tier's home, if it says one: so far round, so far up and down; else as far each way as it keeps to. */
+    @Override
+    public boolean isWithinRestriction(net.minecraft.core.BlockPos pos) {
+        if (!hasRestriction()) return true;
+        java.util.Optional<BanditTier.Home> home = tier().home();
+        return home.isPresent() ? home.get().holds(getRestrictCenter(), pos) : super.isWithinRestriction(pos);
     }
 
     // --- friend and foe
@@ -454,7 +491,11 @@ public class Bandit extends Monster {
         super.dropCustomDeathLoot(level, source, recentlyHit);
         Firearm gun = hands.gun();
         int rounds = tier().ammoDrop().sample(random);
-        if (gun != null && rounds > 0) gun.ammo(this, rounds).forEach(this::spawnAtLocation);
+        java.util.Optional<ResourceLocation> round = tier().rounds();
+        if (gun != null && rounds > 0) gun.ammo(this, rounds).forEach(ammo -> {
+            round.ifPresent(r -> dev.apoc.lib.service.GunRounds.get().mark(ammo, r)); // of the rounds it was loaded with
+            spawnAtLocation(ammo);
+        });
         pouch.forEach(this::spawnAtLocation); // and what it had left to throw
         pouch.clear();
     }

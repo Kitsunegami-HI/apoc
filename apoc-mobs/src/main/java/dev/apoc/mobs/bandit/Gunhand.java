@@ -1,5 +1,6 @@
 package dev.apoc.mobs.bandit;
 
+import dev.apoc.lib.service.GunRounds;
 import dev.apoc.mobs.MobsSounds;
 import dev.apoc.mobs.bandit.gun.Firearm;
 import dev.apoc.mobs.bandit.gun.Firearms;
@@ -20,7 +21,8 @@ import net.minecraft.world.phys.Vec3;
  * What a bandit does with the gun in its hand. It sees to it alone, whatever its goals have its legs do meanwhile: with
  * its target in sight and in range it brings the gun up, and fires in bursts, stopping between them; and empty, it
  * reloads, for all to hear. How well, its tier's {@link Marksmanship} says: where on the body it aims, among what of it is
- * in sight, and how far each round strays from there. Suppressed ({@link #PINNED}), it holds its fire.
+ * in sight, and how far each round strays from there. Suppressed (its tactics' {@code pinned_at}), it holds its fire. A
+ * tier that loads special rounds ({@link BanditTier#rounds}) has its gun loaded with them each time.
  */
 public final class Gunhand {
     public enum Doing { NOTHING, RAISING, FIRING, WAITING, RELOADING }
@@ -29,8 +31,8 @@ public final class Gunhand {
     private static final int LOST = 20;
     /** It fires at what is no further than this to the side of where it looks: the cosine of 30 degrees. */
     private static final double FACING = Math.cos(Math.toRadians(30));
-    /** Suppressed this much, it holds its fire (and gets out of sight); below the second, it fires again. */
-    public static final float PINNED = 0.7F, UNPINNED = 0.4F;
+    /** How much less suppressed than it was to hold its fire it has to be to fire again. */
+    private static final float UNPIN = 0.3F;
     /** How much more its rounds stray, blinded (a flashbang), firing where it last saw someone. */
     private static final double BLINDED = 4;
 
@@ -110,11 +112,24 @@ public final class Gunhand {
     void load() {
         try {
             take();
-            if (gun != null) gun.load(bandit);
+            if (gun != null) fill();
         } catch (LinkageError e) {
             Firearms.unlinked(e);
             gun = null;
         }
+    }
+
+    /** Loads its gun full, with its tier's rounds if it has any. */
+    private void fill() {
+        gun.load(bandit);
+        bandit.tier().rounds().ifPresent(round -> GunRounds.get().fill(bandit.getMainHandItem(), round));
+    }
+
+    /** Whether, {@code suppression} suppressed, it holds its fire. */
+    private void pin(float suppression) {
+        float at = bandit.tier().fighting().pinnedAt();
+        if (!pinned && suppression >= at) pinned = true;
+        else if (pinned && suppression < at - UNPIN) pinned = false;
     }
 
     /** Looks what is in its hand. */
@@ -133,15 +148,13 @@ public final class Gunhand {
         if (bandit.gunnery().manned() != null) {
             // On a fixed weapon its own gun is down; a reload under way is put off till it is back on its feet. Pinned
             // down or not, as on its feet: the weapon is held as its gun would be.
-            float suppression = bandit.awareness().suppression();
-            if (!pinned && suppression >= PINNED) pinned = true;
-            else if (pinned && suppression < UNPINNED) pinned = false;
+            pin(bandit.awareness().suppression());
             if (doing != Doing.NOTHING && doing != Doing.RELOADING) turn(Doing.NOTHING, 0);
             return;
         }
         if (doing == Doing.RELOADING) {
             if (--left > 0) return;
-            if (bandit.takeLoad(gun)) gun.load(bandit); // what it carries goes into the gun only now: saved mid-reload, none is lost
+            if (bandit.takeLoad(gun)) fill(); // what it carries goes into the gun only now: saved mid-reload, none is lost
             turn(Doing.NOTHING, 0);
         }
         if (!gun.loaded(bandit)) {
@@ -165,8 +178,7 @@ public final class Gunhand {
         out = false;
         Awareness awareness = bandit.awareness();
         float suppression = awareness.suppression();
-        if (!pinned && suppression >= PINNED) pinned = true;
-        else if (pinned && suppression < UNPINNED) pinned = false;
+        pin(suppression);
         Marksmanship m = bandit.tier().shooting();
         LivingEntity foe = bandit.getTarget();
         Awareness.Sighting seen = foe == null ? null : awareness.of(foe);

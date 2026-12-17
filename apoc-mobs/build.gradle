@@ -6,11 +6,12 @@ plugins {
 // Everything the mods share is in gradle/apoc-mod.gradle; this mod's own properties are in gradle.properties beside it.
 apply from: rootProject.file('gradle/apoc-mod.gradle')
 
-// -PmobsScenes: the client photographs the infected in set poses and quits (see dev.apoc.mobs.client.gametest.MobsScenes).
+// -PmobsScenes: the client photographs the infected and the bosses in set poses and quits (see
+// dev.apoc.mobs.client.gametest.MobsScenes); -PmobsScenes=boss, only the scenes whose names start so.
 neoForge {
     runs {
         client {
-            if (project.hasProperty('mobsScenes')) systemProperty 'apoc.mobs.scenes', 'all'
+            if (project.hasProperty('mobsScenes')) systemProperty 'apoc.mobs.scenes', project.property('mobsScenes') ?: 'all'
         }
     }
 }

@@ -4,6 +4,8 @@ import com.mojang.logging.LogUtils;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.anatomy.Anatomies;
 import dev.apoc.mobs.anatomy.AnatomyState;
+import dev.apoc.mobs.bandit.Bandit;
+import dev.apoc.mobs.bandit.Bandits;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
 import java.io.IOException;
@@ -50,9 +52,11 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import org.slf4j.Logger;
 
 /**
- * Development only (not in the jar): photographs the infected in set poses, so a change to the model, animations or
- * layers can be checked by eye. Runs when the client starts with {@code -Dapoc.mobs.scenes} set
- * ({@code ./gradlew :apoc-mobs:runClient -PmobsScenes}): it creates a superflat world at noon, sets each scene up on
+ * Development only (not in the jar): photographs the infected and the bosses in set poses, so a change to the model,
+ * animations, layers or a skin can be checked by eye. Runs when the client starts with {@code -Dapoc.mobs.scenes} set
+ * ({@code ./gradlew :apoc-mobs:runClient -PmobsScenes}; {@code -PmobsScenes=boss} for only the scenes whose names start
+ * so; a boss in her own gear needs apoc-guns and TaCZ in {@code run/mods}, {@code -PmobsSeed}): it creates a superflat
+ * world at noon, sets each scene up on
  * the integrated server, lets it run for the scene's ticks, saves {@code screenshots/apoc-mobs-<scene>.png} in the run
  * directory, and quits.
  */
@@ -60,6 +64,8 @@ import org.slf4j.Logger;
 public final class MobsScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final boolean ENABLED = System.getProperty("apoc.mobs.scenes") != null;
+    /** The scenes to take: those whose names start so; all for {@code all}. */
+    private static final String ONLY = System.getProperty("apoc.mobs.scenes", "all");
     /** Ticks for the world's chunks to load and draw before the first scene. */
     private static final int WARM_UP_TICKS = 80;
     /** The ground of the superflat world: the top of its grass is at y = -61. */
@@ -167,11 +173,53 @@ public final class MobsScenes {
             Infected s = still(level, InfectedTypes.SHAMBLER.get(), 0.5, 4.5, 180);
             level.broadcastEntityEvent(s, Infected.EVENT_ATTACK);
         }));
+        // The bosses (design doc, mobs: bosses), in what their tiers give them, a veteran beside for size; and 绮良's skin bare.
+        SCENES.add(new Scene("boss_front", 20, front, 0, 12, level -> {
+            boss(level, "kirara", -0.5, 3.5, 180);
+            bandit(level, "veteran", 1.5, 3.5, 180);
+        }));
+        SCENES.add(new Scene("boss_side", 20, new Vec3(4.5, GROUND, 3.5), 90, 12, level -> boss(level, "kirara", 0.5, 3.5, 180)));
+        SCENES.add(new Scene("boss_back", 20, front, 0, 12, level -> boss(level, "kirara", 0.5, 3.5, 0)));
+        SCENES.add(new Scene("boss_close", 20, new Vec3(0.5, GROUND, 1.6), 0, 4, level -> boss(level, "kirara", 0.5, 3.1, 160)));
+        SCENES.add(new Scene("boss_bare", 20, front, 0, 12, level -> {
+            for (float yaw : new float[] {180, 90}) {
+                Bandit bare = boss(level, "kirara", yaw == 180 ? -0.5 : 1.5, 3.5, yaw);
+                for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+                    bare.setItemSlot(slot, ItemStack.EMPTY);
+                }
+            }
+        }));
+        if (!ONLY.equals("all")) SCENES.removeIf(scene -> !scene.name().startsWith(ONLY));
     }
 
     private MobsScenes() {}
 
     /** Puts things on it: in the right hand, the left, then head to foot. */
+    /** A boss of tier {@code apoc_mobs:<tier>}, standing still, geared as one comes. */
+    static Bandit boss(ServerLevel level, String tier, double x, double z, float yaw) {
+        return still(level, Bandits.BOSS.get(), tier, x, z, yaw);
+    }
+
+    /** A bandit of tier {@code apoc_mobs:<tier>}, the same. */
+    static Bandit bandit(ServerLevel level, String tier, double x, double z, float yaw) {
+        return still(level, Bandits.BANDIT.get(), tier, x, z, yaw);
+    }
+
+    private static Bandit still(ServerLevel level, EntityType<Bandit> type, String tier, double x, double z, float yaw) {
+        Bandit b = type.create(level);
+        if (b == null) throw new IllegalStateException("cannot create " + type);
+        CompoundTag tag = b.saveWithoutId(new CompoundTag());
+        tag.putString("tier", ApocMobs.id(tier).toString());
+        b.load(tag); // told its tier before it comes, as a spawn marker's are
+        b.moveTo(x, GROUND, z, yaw, 0);
+        b.setYHeadRot(yaw);
+        b.yBodyRot = yaw;
+        b.setNoAi(true);
+        b.setPersistenceRequired();
+        level.addFreshEntity(b);
+        return b;
+    }
+
     static void wear(Infected infected, Item... things) {
         EquipmentSlot[] slots = {EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
         for (int i = 0; i < slots.length; i++) infected.setItemSlot(slots[i], new ItemStack(things[i]));

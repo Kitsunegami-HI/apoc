@@ -156,6 +156,18 @@ public final class Loads {
         set(gun, loading == null ? before.counted(count, chambered(gun, data), Rounds.NONE) : before.counted(count, loading.chambered, loading.taken));
     }
 
+    /**
+     * Makes every round in {@code gun}, as many as TaCZ says there are, one of {@code round}: what another mod loaded it with
+     * ({@link Fills}). A gun fed out of the inventory has none of its own, and is left as it is.
+     */
+    public static void fill(ItemStack gun, Round round) {
+        GunData data = data(gun);
+        if (data == null || data.getReloadData().getType() == FeedType.INVENTORY) return;
+        LOADING.remove(gun);
+        CHANGED.remove(gun);
+        set(gun, Rounds.of(round, count(gun, data)));
+    }
+
     /** A reload begins: whatever was taken for one broken off is lost, as TaCZ has it. */
     static void begin(ItemStack gun) {
         LOADING.remove(gun);

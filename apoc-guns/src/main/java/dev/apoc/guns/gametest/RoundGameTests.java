@@ -22,6 +22,7 @@ import dev.apoc.guns.round.Rounds;
 import dev.apoc.guns.tacz.GunEvents;
 import dev.apoc.guns.tacz.Loads;
 import dev.apoc.guns.tacz.Loudness;
+import dev.apoc.lib.service.GunRounds;
 import dev.apoc.lib.service.GunshotLoudness;
 import it.unimi.dsi.fastutil.Pair;
 import java.io.IOException;
@@ -107,6 +108,30 @@ public final class RoundGameTests {
         for (int i = 0; i < 6; i++) fired.add(s.fire(1).getFirst());
         h.assertTrue(fired.equals(List.of("", "armor_piercing", "armor_piercing", "hollow_point", "", "")), "fired: " + fired);
         h.assertTrue(!s.gun.has(ApocGuns.LOADED), "empty, it has yet " + s.gun.get(ApocGuns.LOADED));
+        s.leave();
+    }
+
+    /**
+     * Another mod loads a gun with special rounds, through lib's {@link GunRounds} (a boss's, each time she reloads): every
+     * round in it, chamber and all, is one, and fired as one; and ammunition it marks is of it. A round not made in the
+     * gun's calibre, or none there is, leaves it as it was.
+     */
+    @GameTest(template = "gametest/empty", batch = "rounds")
+    public static void otherModsLoadGunsWithRounds(GameTestHelper h) {
+        GunRounds rounds = GunRounds.get();
+        Shooter s = new Shooter(h, "rpk", 40, true);
+        rounds.fill(s.gun, AP);
+        h.assertTrue(s.loaded().equals(rounds(AP, 41)), "filled: " + s.loaded());
+        h.assertTrue(s.fire(1).getFirst().equals("armor_piercing"), "it did not fire what it was filled with");
+        rounds.fill(s.gun, ApocGuns.id("slug"));
+        rounds.fill(s.gun, ApocGuns.id("gametest_none"));
+        h.assertTrue(s.loaded().equals(rounds(AP, 40)), "a slug, or none, made it " + s.loaded());
+        ItemStack ammo = s.ammo(null, 30);
+        rounds.mark(ammo, AP);
+        h.assertTrue(AP.equals(ammo.get(ApocGuns.ROUND)) && ItemStack.isSameItemSameComponents(ammo, s.ammo(AP, 1)), "marked: " + ammo);
+        ItemStack other = s.ammo(null, 1);
+        rounds.mark(other, ApocGuns.id("slug"));
+        h.assertTrue(!other.has(ApocGuns.ROUND), "marked a slug: " + other);
         s.leave();
     }
 

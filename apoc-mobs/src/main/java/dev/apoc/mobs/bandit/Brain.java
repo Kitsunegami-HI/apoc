@@ -29,8 +29,10 @@ public final class Brain {
     private static final int SUPPRESS_FOR = 60;
     /** How often its squad's lead gives orders (ticks). */
     private static final int COMMAND_EVERY = 20;
-    /** How much more going at them counts while its squad rushes them (a flashbang just went off). */
+    /** How much more going at them counts while its squad rushes them (a flashbang just went off), or it charges them. */
     private static final double RUSH = 0.4;
+    /** How long (ticks) one that charges keeps on at them once it sees them again. */
+    private static final int CHARGE_ON = 60;
     /** How far on (ticks, and blocks) it reckons one lost in smoke has gone the way they were going, at most. */
     private static final int GUESS_AHEAD = 30;
     private static final double GUESS_FURTHEST = 6;
@@ -83,6 +85,11 @@ public final class Brain {
     /** Its squad rushes them until {@code until} (game time). */
     void rush(long until) {
         rushUntil = Math.max(rushUntil, until);
+    }
+
+    /** Whether it charges whom it is after, of its own tactics ({@code rush}): quicker, as they say. */
+    public boolean charging() {
+        return bandit.tier().fighting().rushes() && bandit.level().getGameTime() < rushUntil;
     }
 
     /** Every {@link #EVERY} ticks: what it is about now. Public for GameTests, which run it by hand. */
@@ -185,8 +192,15 @@ public final class Brain {
                 sawTick = now;
                 smoked = false;
             }
-            if (now < rushUntil) {
-                // A flashbang of theirs just went off: they go at them, firing as they come.
+            // One that charges: one it has seen, hidden from it so long, it goes straight at, and on at once it sees them.
+            if (tactics.rushes() && saw == target && !inSight && lostFor() >= tactics.rush() * 20) rush(now + CHARGE_ON);
+            // One that keeps to a home goes after no one so far beyond it.
+            BanditTier.Home home = bandit.hasRestriction() ? bandit.tier().home().orElse(null) : null;
+            if (home != null && !home.within(bandit.getRestrictCenter(), seen.at())) {
+                for (Intent going : new Intent[] {Intent.ADVANCE, Intent.SEARCH, Intent.FLANK}) score.remove(going);
+                rushUntil = Math.min(rushUntil, now);
+            } else if (now < rushUntil) {
+                // A flashbang of theirs just went off, or it charges: they go at them, firing as they come.
                 score.remove(Intent.SUPPRESS);
                 if (inSight) score.put(Intent.ADVANCE, 0.5);
                 for (Intent going : new Intent[] {Intent.ADVANCE, Intent.SEARCH, Intent.FLANK}) score.computeIfPresent(going, (k, v) -> v + RUSH);

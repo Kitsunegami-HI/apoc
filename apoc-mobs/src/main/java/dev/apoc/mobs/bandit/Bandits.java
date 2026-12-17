@@ -6,7 +6,11 @@ import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.npc.Concealment;
 import dev.apoc.mobs.npc.Marksmanship;
 import dev.apoc.mobs.npc.Senses;
+import java.util.List;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
@@ -14,6 +18,8 @@ import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -28,7 +34,10 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** Registers the {@link Bandit}, and the data that makes one ({@link BanditTier}, {@link BanditArms}). */
+/**
+ * Registers the {@link Bandit}, and the data that makes one ({@link BanditTier}, {@link BanditArms}); and the boss, a bandit
+ * of a type of its own ({@code #apoc:boss}), which of them its tier says.
+ */
 public final class Bandits {
     private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, ApocMobs.MODID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ApocMobs.MODID);
@@ -40,6 +49,29 @@ public final class Bandits {
                     .clientTrackingRange(8)
                     .build(ApocMobs.MODID + ":bandit"));
     private static final DeferredItem<Item> EGG = ITEMS.register("bandit_spawn_egg", () -> new DeferredSpawnEggItem(BANDIT, 0x4A4A3A, 0x8A6A4A, new Item.Properties()));
+    /** A boss: which, the {@code tier} it is spawned with says. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Bandit>> BOSS = TYPES.register("boss", () ->
+            EntityType.Builder.of(Bandit::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .clientTrackingRange(10)
+                    .build(ApocMobs.MODID + ":boss"));
+    /** A boss's egg; the tab has one for each boss, which says its tier ({@link #bossEgg}). */
+    private static final DeferredItem<Item> BOSS_EGG = ITEMS.register("boss_spawn_egg", () -> new DeferredSpawnEggItem(BOSS, 0x1A1A1A, 0xE8E8E8, new Item.Properties()));
+    /** The bosses there are eggs of, by tier: the tab is put together on clients, which do not have the data. */
+    private static final List<String> BOSSES = List.of("kirara");
+
+    /** The egg of boss {@code name}: a boss of tier {@code apoc_mobs:<name>}, called what the boss is. */
+    public static ItemStack bossEgg(String name) {
+        ItemStack egg = new ItemStack(BOSS_EGG.get());
+        CompoundTag data = new CompoundTag();
+        data.putString("id", BOSS.getId().toString());
+        data.putString("tier", ApocMobs.id(name).toString());
+        egg.set(DataComponents.ENTITY_DATA, CustomData.of(data));
+        egg.set(DataComponents.ITEM_NAME, Component.translatable("item.apoc_mobs.boss_spawn_egg.of",
+                Component.translatable("boss.apoc_mobs." + name)));
+        return egg;
+    }
 
     /** No bandit hears further than this, as a share of how far a noise carries. */
     private static final double MOST_HEARING = 3;
@@ -49,11 +81,20 @@ public final class Bandits {
     public static void register(IEventBus modBus) {
         TYPES.register(modBus);
         ITEMS.register(modBus);
-        modBus.addListener((EntityAttributeCreationEvent event) -> event.put(BANDIT.get(), Bandit.createAttributes().build()));
-        modBus.addListener((RegisterSpawnPlacementsEvent event) -> event.register(BANDIT.get(), SpawnPlacementTypes.ON_GROUND,
-                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkMonsterSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE));
+        modBus.addListener((EntityAttributeCreationEvent event) -> {
+            event.put(BANDIT.get(), Bandit.createAttributes().build());
+            event.put(BOSS.get(), Bandit.createAttributes().build());
+        });
+        modBus.addListener((RegisterSpawnPlacementsEvent event) -> {
+            for (EntityType<Bandit> type : List.of(BANDIT.get(), BOSS.get())) {
+                event.register(type, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkMonsterSpawnRules,
+                        RegisterSpawnPlacementsEvent.Operation.REPLACE);
+            }
+        });
         modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
-            if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) event.accept(EGG);
+            if (event.getTabKey() != CreativeModeTabs.SPAWN_EGGS) return;
+            event.accept(EGG);
+            for (String boss : BOSSES) event.accept(bossEgg(boss));
         });
         modBus.addListener(Concealment::register);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent event) -> {

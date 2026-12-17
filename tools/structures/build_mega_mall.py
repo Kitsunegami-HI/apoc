@@ -56,6 +56,9 @@ SPAWN_MARKERS = [
     (102, 1, 78), (56, 1, 51), (60, 1, 114),
     # 2F Upper Shops, Food Court & Admin (walk 9)
     (76, 9, 95), (101, 9, 66), (22, 9, 24),
+    # The boss 绮良 (lead, 2026-12-17): in the 1F galleria at the middle, half the epochs, whenever someone on a sortie
+    # comes within 96 blocks; one at a time, as one still about counts.
+    (80, 1, 54, {"pool": "apoc_mobs:bosses/kirara", "count": 1, "radius": 8, "chance": 0.5, "reach": 96}),
 ]
 
 # Vault #5 2F Pharmacy medical surgery bed swapped to apoc_medical:surgery_bed
