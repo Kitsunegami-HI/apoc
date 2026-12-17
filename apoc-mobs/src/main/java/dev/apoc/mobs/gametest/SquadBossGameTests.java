@@ -14,6 +14,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -72,43 +74,46 @@ public final class SquadBossGameTests {
 
     /**
      * One of the crew who spots someone tells the rest by radio, however far off (here further than a bandit's call carries),
-     * and no bandit; a bandit who spots someone does not tell the crew.
+     * and no bandit.
      */
     @GameTest(template = MobsGameTests.ARENA, batch = "squad-boss-radio", timeoutTicks = 300)
     public static void theCrewHearsByRadio(GameTestHelper h) {
         Bandit anton = BossGameTests.boss(h, new Vec3(8.5, 0, 2.5), ANTON);
         Bandit nikita = BossGameTests.boss(h, new Vec3(9.5, 0, 2.5), NIKITA);
+        Bandit vyacheslav = BossGameTests.boss(h, new Vec3(10.5, 0, 2.5), VYACHESLAV);
         Bandit thug = BanditGameTests.bandit(h, new Vec3(6.5, 0, 1.5), BanditTier.THUG);
-        // Nikita goes far off, out of a bandit's call (32 blocks), once her chunk there is loaded (an entity put in one not
-        // yet loaded leaves the world): the radio is the crew's alone.
-        Vec3 far = h.absoluteVec(new Vec3(9.5, 0, -40.5));
+        // Vyacheslav goes far off, out of a bandit's call (32 blocks), once his chunk there is loaded (an entity put in one
+        // not yet loaded leaves the world); blind, he can know of them by the radio alone. None of them walks: Anton stays by
+        // the lead and keeps his eyes on them.
+        Vec3 far = h.absoluteVec(new Vec3(10.5, 0, -40.5));
         ChunkPos chunk = new ChunkPos(BlockPos.containing(far));
         h.getLevel().setChunkForced(chunk.x, chunk.z, true);
-        for (Bandit b : List.of(anton, nikita, thug)) b.setPersistenceRequired();
-        // She stays there, her back to them, and thinks on: a call is taken in a moment after, as she ticks.
-        nikita.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        for (Bandit b : List.of(anton, nikita, vyacheslav, thug)) {
+            b.setPersistenceRequired();
+            b.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        }
         thug.setNoAi(true);
         thug.moveTo(thug.getX(), thug.getY(), thug.getZ(), 180, 0); // its back to whom Anton sees
         thug.setYHeadRot(180);
         ServerPlayer[] p = {null};
         long time = h.getLevel().getDayTime();
         h.startSequence()
-                .thenWaitUntil(() -> h.assertTrue(h.getLevel().isPositionEntityTicking(BlockPos.containing(far)), "Nikita's chunk is not loaded"))
+                .thenWaitUntil(() -> h.assertTrue(h.getLevel().isPositionEntityTicking(BlockPos.containing(far)), "the far chunk is not loaded"))
                 .thenExecute(() -> {
-                    nikita.moveTo(far.x, far.y, far.z, 180, 0);
-                    nikita.setYHeadRot(180);
+                    vyacheslav.moveTo(far.x, far.y, far.z, 180, 0);
+                    vyacheslav.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 400));
                 })
                 .thenIdle(5)
                 .thenExecute(() -> {
-                    h.assertTrue(nikita.isAlive() && !nikita.isRemoved() && Squad.all(anton).contains(nikita), "Nikita left the world, going off");
+                    h.assertTrue(vyacheslav.isAlive() && !vyacheslav.isRemoved() && Squad.all(anton).contains(vyacheslav), "Vyacheslav left the world, going off");
                     h.getLevel().setDayTime(NOON);
                     p[0] = TestPlayers.fighter(h, new Vec3(8.5, 0, 12.5));
                 })
                 .thenWaitUntil(() -> h.assertTrue(anton.awareness().of(p[0]) != null && anton.awareness().inSight(p[0]), "Anton has not seen them"))
                 .thenIdle(25) // a call takes 10 to 20 ticks to be taken in
                 .thenExecute(() -> {
-                    h.assertTrue(nikita.distanceTo(anton) > 32, "Nikita is but " + nikita.distanceTo(anton) + " off");
-                    h.assertTrue(nikita.awareness().of(p[0]) != null, "Nikita, far off, was not told");
+                    h.assertTrue(vyacheslav.distanceTo(anton) > 32, "Vyacheslav is but " + vyacheslav.distanceTo(anton) + " off");
+                    h.assertTrue(vyacheslav.awareness().of(p[0]) != null, "Vyacheslav, far off, was not told");
                     h.assertTrue(thug.awareness().of(p[0]) == null, "a bandit beside Anton was told");
                     h.getLevel().setDayTime(time);
                     h.getLevel().setChunkForced(chunk.x, chunk.z, false);

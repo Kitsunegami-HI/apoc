@@ -20,6 +20,8 @@ import net.minecraft.world.phys.Vec3;
 public class PatrolGoal extends Goal {
     /** How far a stretch goes; how near the place it is there (blocks); how long it stops there, at least and at most (ticks). */
     private static final int STRETCH = 24, THERE = 6, STOP_LEAST = 400, STOP_MOST = 1200;
+    /** How far from where it is, at least, the next place is (blocks): further than it takes to be there. */
+    private static final int AWAY = THERE + 2;
     /** How far from the middle of where it keeps to the places are, as shares of how far that reaches. */
     private static final double NEAREST = 0.3, FURTHEST = 0.85;
     /** How often it looks for the way on (ticks); how fast it goes. */
@@ -78,15 +80,15 @@ public class PatrolGoal extends Goal {
         bandit.getNavigation().stop();
     }
 
-    /** A place somewhere in where it keeps to, on the ground. */
+    /** A place somewhere in where it keeps to, on the ground, and not where it is (no nearer than {@link #AWAY}). */
     private @Nullable Vec3 next() {
         BlockPos home = bandit.getRestrictCenter();
         double reach = bandit.getRestrictRadius();
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < 16; i++) {
             double angle = bandit.getRandom().nextDouble() * Math.PI * 2, far = reach * Mth.lerp(bandit.getRandom().nextDouble(), NEAREST, FURTHEST);
             int x = home.getX() + (int) (Math.cos(angle) * far), z = home.getZ() + (int) (Math.sin(angle) * far);
             BlockPos ground = bandit.level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, home.getY(), z));
-            if (bandit.isWithinRestriction(ground)) return Vec3.atBottomCenterOf(ground);
+            if (bandit.isWithinRestriction(ground) && ground.distToCenterSqr(bandit.position()) > AWAY * AWAY) return Vec3.atBottomCenterOf(ground);
         }
         return null;
     }
