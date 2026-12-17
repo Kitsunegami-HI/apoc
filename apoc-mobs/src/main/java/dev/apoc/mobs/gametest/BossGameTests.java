@@ -141,15 +141,21 @@ public final class BossGameTests {
             b.setPersistenceRequired();
             for (int i = 0; i < 3; i++) b.awareness().wentPast(0); // 0.9, and less as it wears off
         }
-        h.runAfterDelay(2, () -> {
-            h.assertTrue(thug.hands().pinned(), "0.9 suppressed, a thug fires on");
-            h.assertFalse(k.hands().pinned(), "0.9 suppressed, she holds her fire");
-            // Kept at the most there is (it wears off a little between): then she does.
-            h.onEachTick(() -> {
-                for (int i = 0; i < 4; i++) k.awareness().wentPast(0);
-            });
-            h.succeedWhen(() -> h.assertTrue(k.hands().pinned(), "fully suppressed, she fires on"));
+        // Kept at the most there is once asked (it wears off a little between): registered now, as the test runner will not
+        // take more to run while it runs them.
+        boolean[] full = {false};
+        h.onEachTick(() -> {
+            if (full[0]) for (int i = 0; i < 4; i++) k.awareness().wentPast(0);
         });
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    h.assertTrue(thug.hands().pinned(), "0.9 suppressed, a thug fires on");
+                    h.assertFalse(k.hands().pinned(), "0.9 suppressed, she holds her fire");
+                    full[0] = true;
+                })
+                .thenWaitUntil(() -> h.assertTrue(k.hands().pinned(), "fully suppressed, she fires on"))
+                .thenSucceed();
     }
 
     /** Her home is so far round, and only so far up and down; she goes after no one far beyond it. */
@@ -165,15 +171,18 @@ public final class BossGameTests {
         h.succeed();
     }
 
-    /** Taken off from her home, with no one to fight, she goes back to it. */
-    @GameTest(template = MobsGameTests.ARENA, batch = "boss-home", timeoutTicks = 400)
+    /**
+     * Taken far off from its home (further than vanilla's wandering looks for it: its reach and 11), with no one to fight,
+     * one goes back to it.
+     */
+    @GameTest(template = MobsGameTests.ARENA, batch = "boss-home", timeoutTicks = 600)
     public static void sheGoesBackHome(GameTestHelper h) {
-        Bandit b = BanditGameTests.bandit(h, new Vec3(3.5, 0, 8.5), HOMEBODY);
+        Bandit b = BanditGameTests.bandit(h, new Vec3(1.5, 0, 8.5), HOMEBODY);
         b.setPersistenceRequired();
         h.assertTrue(b.isWithinRestriction(), "it is not at home where it came");
-        Vec3 off = h.absoluteVec(new Vec3(13.5, 0, 8.5));
+        Vec3 off = h.absoluteVec(new Vec3(15.5, 0, 8.5));
         b.moveTo(off.x, off.y, off.z);
-        h.assertFalse(b.isWithinRestriction(), "10 blocks off is still its home");
+        h.assertFalse(b.isWithinRestriction(), "14 blocks off is still its home");
         h.succeedWhen(() -> h.assertTrue(b.isWithinRestriction(), "it has not gone back: at " + h.relativeVec(b.position())));
     }
 

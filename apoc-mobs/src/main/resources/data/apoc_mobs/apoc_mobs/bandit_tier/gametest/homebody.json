@@ -1,4 +1,4 @@
 {
   "senses": "apoc_mobs:thug",
-  "home": {"reach": 4, "below": 1, "above": 3}
+  "home": {"reach": 2, "below": 1, "above": 3}
 }
