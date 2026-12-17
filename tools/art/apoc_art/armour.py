@@ -1217,6 +1217,132 @@ def _sniper_pants_icon(pattern: str | None = None):
     return draw
 
 
+def _nikita_skull_mask_icon() -> Canvas:
+    return art("""
+................
+....bbbbbbbb....
+...bccccccccb...
+..bcWWWWWWWWcb..
+..bWWWWWWWWWWb..
+..bWWkkWWkkWWb..
+..bWWkkWWkkWWb..
+..bWWWWkkWWWWb..
+...bWWWWWWWWb...
+...bWkWkWkWkb...
+...bWWWWWWWWb...
+....bWWkkWWb....
+....bccccccb....
+................
+................
+................
+""", legend(CARBON_BLACK, W=KITSUNE_WHITE[5], k=CARBON_BLACK[0]))
+
+
+def _nikita_assault_carrier_icon() -> Canvas:
+    return art("""
+.............k..
+...yy......yyk..
+...yy......yyk..
+..byyccccccyyb..
+..bybWWWWWWbyb..
+..bbcWkWWkWcbb..
+..bbcWWWWWWcbb..
+..bbcddddddcbb..
+..ybcddddddcb...
+..ybcbbbbbbcb...
+...bccccccccb...
+....bbbbbbbb....
+................
+................
+................
+................
+""", legend(CARBON_BLACK, y=COYOTE[4], W=KITSUNE_WHITE[5], k=BLACK[2]))
+
+
+def _vyacheslav_bandana_icon() -> Canvas:
+    return art("""
+................
+................
+...cccccccccb...
+..cddddddddddcb.
+..cdbbbbbbbdccb.
+..ccddddddccbbk.
+..bbbbbbbbbb..k.
+................
+......kkkk......
+....kkppppppA...
+...kpppppppAA...
+....pppppppp....
+................
+................
+................
+................
+""", legend(FORTRESS, p=RUST_IRON[4], A=AI2_ORANGE[5], k=BLACK[1]))
+
+
+def _vyacheslav_grenadier_armor_icon() -> Canvas:
+    return art("""
+................
+..bbbb....bbbb..
+.bbcccbbbbcccbb.
+bbbccddddddccbb.
+bbcccdGGGGdcccbb
+bbcccGGGGGGcccbb
+..cccGGGGGGccc..
+..cccddddddccc..
+..cccGGGGGGccc..
+..bbccGGGGccbb..
+...bbbbddbbbb...
+....bbbbbbbb....
+....bccccccb....
+.....bbbbbb.....
+................
+................
+""", legend(FORTRESS, G=BRASS[5]))
+
+
+def _anton_recon_boonie_icon() -> Canvas:
+    return art("""
+................
+................
+.....cddddc.....
+....cdeeeedc....
+...ccddddddcM...
+...cbbbbbbbbc...
+.bbbccccccccbbb.
+beeeccccccccceeb
+.bbbb..kk..bbbb.
+.......kk.......
+........kk......
+................
+................
+................
+................
+................
+""", legend(MC_TAN, k=BLACK[2], M=HL_MOSS[4]))
+
+
+def _anton_recon_carrier_icon() -> Canvas:
+    return art("""
+..k..........k..
+..k..........k..
+..k.bb....bb.k..
+..kMMcbbbbckMM..
+..MMddddddddMM..
+..bddddddSSddb..
+..bddddddSSddb..
+..bddddddSSddb..
+..bccccccccccb..
+...bbbbbbbbbb...
+...bccccccccb...
+....bbbbbbbb....
+................
+................
+................
+................
+""", legend(MC_TAN, M=HL_MOSS[4], S=BLACK[3], k=BLACK[1]))
+
+
 def _make_icon(fn, name: str):
     fn.__name__ = name
     return fn
@@ -1296,6 +1422,12 @@ ICONS = (
     _make_icon(_sniper_pants_icon(), 'sniper_pants'),
     _make_icon(_sniper_pants_icon('desert'), 'sniper_pants_desert'),
     _make_icon(_sniper_pants_icon('snow'), 'sniper_pants_snow'),
+    _make_icon(_nikita_skull_mask_icon, 'nikita_skull_mask'),
+    _make_icon(_nikita_assault_carrier_icon, 'nikita_assault_carrier'),
+    _make_icon(_vyacheslav_bandana_icon, 'vyacheslav_bandana'),
+    _make_icon(_vyacheslav_grenadier_armor_icon, 'vyacheslav_grenadier_armor'),
+    _make_icon(_anton_recon_boonie_icon, 'anton_recon_boonie'),
+    _make_icon(_anton_recon_carrier_icon, 'anton_recon_carrier'),
 )
 
 
@@ -2806,6 +2938,226 @@ def _sniper_pants(pattern: str | None = None) -> Model:
     return _pants(vest_r, seed + '_p', leather_r, buckle_c=BRASS[4], camo=moss_r, pad_r=leather_r, reinf_r=leather_r)
 
 
+def model_nikita_skull_mask() -> Model:
+    """Nikita ballistic skull mask: matte-black hood framing a sculpted bone-white skull cranium, cheekbones & jaw."""
+    m = Model()
+    head = m.group('head_shell')
+    hood_base = fabric(CARBON_BLACK, 'nik_hd', 2)
+
+    def hood_p(tx: Texel) -> Colour:
+        if tx.face == 'NORTH' and -7.5 <= tx.x <= 7.5 and 3.0 <= tx.up <= 10.5:
+            return CARBON_BLACK[0]
+        return hood_base(tx)
+
+    _box(m, head, (-10, 10), (-0.4, 17.6), (-10, 10), hood_p, grow=0.06)
+    m.box(head, (-9, 9), (17.66, 18.5), (-9, 9), hood_p, faces=('DOWN', 'WEST', 'NORTH', 'EAST', 'SOUTH'))
+
+    bone_base = fabric(KITSUNE_WHITE, 'nik_sk', 4)
+
+    def skull_brow(tx: Texel) -> Colour:
+        if tx.face == 'NORTH':
+            if tx.j >= tx.h - 2 and 2 <= tx.i <= tx.w - 3 and abs(tx.x) > 1.2:
+                return CARBON_BLACK[0]
+            if tx.i in (0, tx.w - 1) or tx.j == 0:
+                return KITSUNE_WHITE[2]
+        return bone_base(tx)
+
+    def maxilla_p(tx: Texel) -> Colour:
+        if tx.face == 'NORTH':
+            if tx.j <= 2 and abs(tx.x) <= 1.2:
+                return CARBON_BLACK[0]
+            if tx.j >= tx.h - 2:
+                return CARBON_BLACK[1] if tx.i % 2 == 0 else KITSUNE_WHITE[6]
+        return bone_base(tx)
+
+    def mandible_p(tx: Texel) -> Colour:
+        if tx.face == 'NORTH':
+            if tx.j <= 1:
+                return CARBON_BLACK[1] if tx.i % 2 == 0 else KITSUNE_WHITE[6]
+            if tx.j == tx.h - 1:
+                return KITSUNE_WHITE[2]
+        return bone_base(tx)
+
+    # Sculpted bone-white forehead/brow plate, cheekbone pillars, nasal bridge, maxilla & hinged mandible
+    m.box(head, (-8, 8), (9.2, 14.8), (-11.3, -10.3), skull_brow, faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
+    m.box(head, (6, 9), (6.2, 9.2), (-11.3, -10.3), bone_base, faces=('UP', 'WEST', 'NORTH', 'EAST'), both=True)
+    m.box(head, (-1, 1), (6.2, 9.2), (-11.3, -10.3), bone_base, faces=('UP', 'WEST', 'NORTH', 'EAST'))
+    m.box(head, (-7, 7), (3.2, 6.4), (-11.8, -10.8), maxilla_p)
+    m.box(head, (-5, 5), (-0.2, 3.0), (-11.6, -10.6), mandible_p)
+    m.box(head, (10.10, 11.10), (2.2, 7.2), (-10.3, -2.3), fabric(COYOTE, 'nik_st', 3), both=True)
+    return m
+
+
+def model_nikita_assault_carrier() -> Model:
+    """Nikita commander assault carrier: matte-black & coyote modular vest, skull chest patch & shoulder antenna."""
+    m = Model()
+    body = m.group('body_shell')
+    m.box(body, (-9, 9), (-23, 0), (-5, 5), fabric(CARBON_BLACK, 'nik_b', 2))
+    _shoulders(m, body, COYOTE, 'nik_s', x_in=4, x_out=8, up_lo=0, up_hi=1.5, padded=True)
+    top_p, main_p = sapi_painters(CARBON_BLACK, 'nik_pl', 3, trim=COYOTE[2], molle=True, top_hw=5, main_hw=7)
+    _sapi_plates(m, body, top_p, main_p, up_top=-2, up_split=-6, up_bot=-21.5, top_hw=5, main_hw=7, z_in=5, z_out=6)
+    _box(m, body, (-10, 10), (-21.0, -14.0), (-5, 5), fabric(COYOTE, 'nik_cb', 3, molle=True), grow=0.04)
+
+    def admin_p(tx: Texel) -> Colour:
+        if tx.face == 'NORTH' and 2 <= tx.i <= tx.w - 3:
+            if (tx.j == 0 and 2 <= tx.i <= 5) or (tx.j == 1 and tx.i in (2, 5)) or (tx.j == 2 and 3 <= tx.i <= 4):
+                return KITSUNE_WHITE[6]
+            if tx.j == 1 and tx.i in (3, 4):
+                return CARBON_BLACK[0]
+        return fabric(COYOTE, 'nik_ad', 3)(tx)
+
+    def mag_shingle(tx: Texel) -> Colour:
+        if tx.face == 'NORTH' and tx.i in (3, 4, 8):
+            return COYOTE[2]
+        return fabric(CARBON_BLACK, 'nik_mg', 3, molle=True)(tx)
+
+    m.box(body, (-4, 4), (-7.4, -3.4), (-7.0, -6.0), admin_p, faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
+    m.box(body, (-6, 6), (-19.5, -11.5), (-7.0, -6.0), mag_shingle, faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
+    m.box(body, (10.08, 11.08), (-20.0, -14.0), (-3, 3), fabric(CARBON_BLACK, 'nik_sd', 2), both=True)
+    # Shoulder PRC radio antenna rising from left back shoulder
+    m.box(body, (5.8, 6.8), (-5.8, 5.8), (5.2, 6.2), metal_trim(BLACK, 2))
+    return m
+
+
+def model_vyacheslav_bandana() -> Model:
+    """Vyacheslav tactical pirate bandana with rear cloth tails and a glowing briarwood tobacco pipe at mouth corner."""
+    m = Model()
+    head = m.group('head_shell')
+    band_p = fabric(FORTRESS, 'vya_bn', 2, camo=P.CHARCOAL)
+    fold_p = fabric(FORTRESS, 'vya_fd', 3, camo=P.CHARCOAL)
+    _box(m, head, (-10, 10), (10.6, 17.4), (-10, 10), band_p, grow=0.06)
+    m.box(head, (-9, 9), (17.46, 18.2), (-9, 9), band_p, faces=('DOWN', 'WEST', 'NORTH', 'EAST', 'SOUTH'))
+    _box(m, head, (-10, 10), (10.2, 12.2), (-10, 10), fold_p, grow=0.14)
+    # Rear bandana knot and twin trailing tails
+    m.box(head, (-2, 2), (9.4, 12.0), (10.2, 11.2), band_p)
+    m.turned(head, (-1.8, 7.6, 10.7), (2, 5, 1), (0.14, 0, -0.25), band_p)
+    m.turned(head, (1.8, 7.6, 10.9), (2, 5, 1), (0.14, 0, 0.25), band_p)
+
+    # 3D tobacco pipe extending forward from the right corner of the mouth (clear of outerHat and sunglasses)
+    def bowl_p(tx: Texel) -> Colour:
+        if tx.face == 'DOWN':
+            return AI2_ORANGE[5] if 1 <= tx.i <= tx.w - 2 and tx.j == 0 else RUST_IRON[2]
+        return fabric(RUST_IRON, 'vya_bw', 3)(tx)
+
+    m.box(head, (-4.0, -3.0), (2.2, 3.0), (-12.3, -9.3), metal_trim(BLACK, 1),
+          faces=('DOWN', 'UP', 'WEST', 'EAST', 'SOUTH'))
+    m.box(head, (-4.6, -2.6), (1.8, 2.8), (-13.2, -12.2), fabric(RUST_IRON, 'vya_sh', 2),
+          faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
+    m.box(head, (-5.5, -2.5), (1.6, 5.2), (-15.1, -13.1), bowl_p)
+    return m
+
+
+def model_vyacheslav_grenadier_armor() -> Model:
+    """Vyacheslav heavy grenadier armor: twin rows of gold-tipped 40mm grenades, blast pauldron & rear steel rasp."""
+    m = Model()
+    body = m.group('body_shell')
+    m.box(body, (-9, 9), (-24, 0), (-5, 5), fabric(P.CHARCOAL, 'vya_b', 2))
+    _shoulders(m, body, FORTRESS, 'vya_s', x_in=4, x_out=9, up_lo=0, up_hi=2.0, padded=True)
+    top_p, main_p = sapi_painters(FORTRESS, 'vya_pl', 3, trim=BLACK[0], molle=True, camo=P.CHARCOAL, top_hw=6, main_hw=8)
+    _sapi_plates(m, body, top_p, main_p, up_top=-2, up_split=-6, up_bot=-22.5, top_hw=6, main_hw=8, z_in=5, z_out=6)
+    _collar(m, body, fabric(FORTRESS, 'vya_col', 3), back_hi=4.0, side_hi=3.0, front_hi=1.0, wide=True)
+    _groin(m, body, [(6, -28, -23)], fabric(FORTRESS, 'vya_gr', 3), z_front=-7, z_back=-5, tilt=-0.16)
+
+    def grenade_40mm(tx: Texel) -> Colour:
+        if tx.face in ('DOWN', 'WEST', 'NORTH', 'EAST') and tx.j <= 1:
+            return BRASS[5 if tx.face == 'NORTH' else 4]
+        if tx.j == tx.h - 1:
+            return BRASS[2]
+        return fabric(P.OLIVE, 'vya_g40', 3)(tx)
+
+    # 12 individual 40mm gold-ogive grenades in two chest/belly rows
+    for up0, up1 in ((-11.2, -6.8), (-18.6, -14.2)):
+        for x0, x1 in ((0.5, 1.5), (2.5, 3.5), (4.5, 5.5)):
+            m.box(body, (x0, x1), (up0, up1), (-7.1, -6.1), grenade_40mm,
+                  faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'), share='vya_g40', both=True)
+
+    _box(m, body, (9.04, 10.04), (-22.5, -13.5), (-4, 4), fabric(P.CHARCOAL, 'vya_sd', 2, molle=True),
+         both=True, grow=(0, 0, 0.04))
+
+    # Rear steel 'balancing rasp / file' strapped diagonally at the lower back
+    m.box(body, (-2, 2), (-19.8, -16.2), (6.1, 7.1), fabric(P.LEATHER, 'vya_fstr', 2),
+          faces=('DOWN', 'UP', 'WEST', 'EAST', 'SOUTH'))
+
+    def rasp_blade(tx: Texel) -> Colour:
+        if tx.face == 'SOUTH':
+            if tx.j == 0:
+                return BOILER_STEEL[6]
+            return BOILER_STEEL[4 if (tx.i + tx.j) % 2 == 0 else 2]
+        return metal_trim(BOILER_STEEL, 4)(tx)
+
+    def rasp_handle(tx: Texel) -> Colour:
+        if tx.i == 0:
+            return BRASS[5]
+        return fabric(RUST_IRON, 'vya_fh', 4)(tx)
+
+    m.turned(body, (-1.0, -18.0, 7.8), (11, 2, 1), (0, 0, -0.22), rasp_blade)
+    m.turned(body, (5.5, -16.5, 8.0), (4, 3, 1), (0, 0, -0.22), rasp_handle)
+
+    # Asymmetric arms: heavy left blast pauldron + right padded tactical brassard with 12g/flare shells
+    la = m.group('left_arm_shell')
+    _box(m, la, (-3, 7), (-7.0, 5.0), (-5, 5), fabric(FORTRESS, 'vya_ac', 3), grow=0.02)
+    _box(m, la, (6, 8), (-1.0, 4.5), (-5, 5), fabric(P.CHARCOAL, 'vya_cap', 3), grow=0.06)
+    m.box(la, (7.10, 9.10), (-9.0, 0.5), (-4, 4), plate_face(FORTRESS, 'vya_pa', 4, trim=BLACK[0], molle=True))
+
+    ra = m.group('right_arm_shell')
+    _box(m, ra, (-7, 3), (-6.0, 5.0), (-5, 5), fabric(FORTRESS, 'vya_rc', 3), grow=0.02)
+
+    def arm_shells(tx: Texel) -> Colour:
+        if tx.face == 'WEST' and 2 <= tx.j <= tx.h - 3 and tx.i % 2 == 0:
+            return KITSUNE_RED[4] if tx.j <= 3 else BRASS[4]
+        return fabric(P.CHARCOAL, 'vya_rb', 3)(tx)
+
+    m.box(ra, (-8.10, -7.10), (-5.5, 3.0), (-4, 4), arm_shells)
+    return m
+
+
+def model_anton_recon_boonie() -> Model:
+    """Anton recon ballistic boonie: wide-brim multi-terrain camouflage hat with foliage loops & single-cup headset."""
+    m = Model()
+    head = m.group('head_shell')
+    crown_p = fabric(MC_TAN, 'ant_bn', 3, camo=HL_MOSS)
+    loop_p = ghillie_paint(GH_WOOD_A, HL_MOSS, GH_DES_A, 'ant_lp')
+    _box(m, head, (-10, 10), (10.8, 17.1), (-10, 10), crown_p, grow=0.06)
+    m.box(head, (-9, 9), (17.16, 18.0), (-9, 9), crown_p, faces=('DOWN', 'WEST', 'NORTH', 'EAST', 'SOUTH'))
+    _box(m, head, (-10, 10), (11.2, 12.6), (-10, 10), loop_p, grow=0.14)
+    # Wide recon brim keeping rear z <= 9.5 so twin back antennas sweep cleanly past without clipping
+    brim_p = fabric(MC_TAN, 'ant_br', 3, camo=HL_MOSS)
+    m.box(head, (-10, 10), (9.6, 10.64), (-13.5, 9.5), brim_p)
+    m.box(head, (10.04, 13.04), (10.0, 11.0), (-11.0, 8.0), brim_p, both=True)
+    # Left-ear tactical comms headset + mic
+    m.box(head, (10.12, 11.12), (3.6, 8.6), (-2.5, 2.5), fabric(BLACK, 'ant_hs', 3), both=False)
+    m.box(head, (7.5, 10.5), (2.2, 3.0), (-10.5, -9.5), metal_trim(BLACK, 2))
+    return m
+
+
+def model_anton_recon_carrier() -> Model:
+    """Anton ghost recon carrier: lightweight camo vest, suppressor pouch & rear radio pack with twin whip antennas."""
+    m = Model()
+    body = m.group('body_shell')
+    m.box(body, (-9, 9), (-22, 0), (-5, 5), fabric(MC_TAN, 'ant_b', 3, camo=HL_MOSS))
+    _shoulders(m, body, HL_MOSS, 'ant_s', x_in=4, x_out=8, up_lo=0, up_hi=1.5, padded=True)
+    foliage = ghillie_paint(GH_WOOD_A, HL_MOSS, GH_DES_A, 'ant_fg', fringe_bottom=1)
+    _box(m, body, (4, 8), (-4.0, 1.8), (-6, 6), foliage, both=True, grow=0.08)
+    top_p, main_p = sapi_painters(MC_TAN, 'ant_pl', 3, trim=HL_MOSS[2], molle=True, camo=HL_MOSS, top_hw=5, main_hw=7)
+    _sapi_plates(m, body, top_p, main_p, up_top=-2, up_split=-6, up_bot=-20.5, top_hw=5, main_hw=7, z_in=5, z_out=6)
+    # Front suppressor sleeve + DMR magazine pouches
+    m.box(body, (2, 5), (-11.0, -3.5), (-7.1, -6.1), fabric(BLACK, 'ant_sp', 3),
+          faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
+    m.box(body, (-6, 1), (-19.5, -12.0), (-7.1, -6.1), fabric(MC_TAN, 'ant_mg', 3, molle=True, camo=HL_MOSS),
+          faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
+    m.box(body, (9.04, 10.04), (-19.5, -13.5), (-4, 4), fabric(HL_MOSS, 'ant_cb', 3, molle=True),
+          faces=('DOWN', 'UP', 'NORTH', 'EAST', 'SOUTH'), both=True)
+    # Rear tactical comms radio pack + twin tall backward-sweeping whip antennas clearing the boonie brim
+    m.box(body, (-6, 6), (-18.0, -2.5), (6.10, 7.10), fabric(MC_TAN, 'ant_rk', 3, camo=HL_MOSS),
+          faces=('DOWN', 'UP', 'WEST', 'EAST', 'SOUTH'))
+    m.box(body, (-5, 5), (-16.0, -4.5), (7.12, 8.12), fabric(BLACK, 'ant_rd', 2, molle=True),
+          faces=('DOWN', 'UP', 'WEST', 'EAST', 'SOUTH'))
+    m.box(body, (3.5, 5.5), (-3.5, -0.5), (7.16, 8.16), metal_trim(BLACK, 2), both=True)
+    whip_p = metal_trim(BLACK, 2)
+    m.beam(body, (4.5, -0.4, 7.8), (10.5, 22.0, 14.8), 1, 1, whip_p, both=True, ends=True)
+    return m
+
+
 MODELS_3D: dict[str, callable] = {
     'bump_helmet': model_bump_helmet,
     'riot_helmet': model_riot_helmet,
@@ -2865,6 +3217,12 @@ MODELS_3D: dict[str, callable] = {
     'juggernaut_plate_pants': model_juggernaut_plate_pants,
     'juggernaut_plate_boots': lambda: _footwear(BOILER_STEEL, 'jpb', -14.6, base=3, toe_r=RUST_IRON, rib_r=RUST_IRON, sole_r=BLACK, lace_c=AI2_ORANGE[5]),
     'sniper_pants': _sniper_pants,
+    'nikita_skull_mask': model_nikita_skull_mask,
+    'nikita_assault_carrier': model_nikita_assault_carrier,
+    'vyacheslav_bandana': model_vyacheslav_bandana,
+    'vyacheslav_grenadier_armor': model_vyacheslav_grenadier_armor,
+    'anton_recon_boonie': model_anton_recon_boonie,
+    'anton_recon_carrier': model_anton_recon_carrier,
 }
 
 BIOME_PATTERNS = ('desert', 'snow')

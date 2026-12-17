@@ -175,5 +175,31 @@
     "class": 4,
     "points": 136,
     "blunt": 0.22
+  },
+  "apoc_guns:nikita_skull_mask": {
+    "class": 4,
+    "points": 96,
+    "blunt": 0.22
+  },
+  "apoc_guns:nikita_assault_carrier": {
+    "class": 5,
+    "points": 152,
+    "blunt": 0.15
+  },
+  "apoc_guns:vyacheslav_grenadier_armor": {
+    "class": 5,
+    "points": 176,
+    "blunt": 0.16,
+    "covers": ["chest", "abdomen", "left_arm", "right_arm"]
+  },
+  "apoc_guns:anton_recon_boonie": {
+    "class": 2,
+    "points": 64,
+    "blunt": 0.3
+  },
+  "apoc_guns:anton_recon_carrier": {
+    "class": 4,
+    "points": 128,
+    "blunt": 0.2
   }
 }

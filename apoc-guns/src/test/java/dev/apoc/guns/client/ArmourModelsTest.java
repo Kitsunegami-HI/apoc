@@ -29,7 +29,8 @@ class ArmourModelsTest {
             "bastion_helmet", "altyn_helmet", "maska_helmet",
             "ushanka_hat", "tactical_cap", "backwards_cap", "blue_beret", "red_beret",
             "ghillie_hood",
-            "black_fox_helmet", "kirara_helmet", "juggernaut_plate_helmet", "sniper_hood");
+            "black_fox_helmet", "kirara_helmet", "juggernaut_plate_helmet", "sniper_hood",
+            "nikita_skull_mask", "vyacheslav_bandana", "anton_recon_boonie");
     private static final Set<String> PANTS = Set.of(
             "ghillie_pants",
             "combat_pants_black", "combat_pants_tan", "combat_pants_emr", "police_pants_navy",
@@ -48,11 +49,13 @@ class ArmourModelsTest {
             "6b23_armor", "jpc_carrier", "plate_carrier", "6b45_armor", "slick_carrier",
             "iotv_armor", "heavy_armor",
             "ghillie_jacket",
-            "black_fox_armor", "kirara_armor", "red_phosphorus_6b23", "juggernaut_plate_armor", "sniper_cloak");
+            "black_fox_armor", "kirara_armor", "red_phosphorus_6b23", "juggernaut_plate_armor", "sniper_cloak",
+            "nikita_assault_carrier", "vyacheslav_grenadier_armor", "anton_recon_carrier");
     private static final Set<String> WITH_ARMS = Set.of(
             "iotv_armor", "heavy_armor",
             "ghillie_jacket",
-            "black_fox_armor", "juggernaut_plate_armor", "sniper_cloak");
+            "black_fox_armor", "juggernaut_plate_armor", "sniper_cloak",
+            "vyacheslav_grenadier_armor");
     private static final Set<String> PATTERNED = Set.of(
             "ghillie_hood", "ghillie_jacket", "ghillie_pants", "ghillie_boots",
             "sniper_hood", "sniper_cloak", "sniper_pants");
@@ -62,7 +65,7 @@ class ArmourModelsTest {
 
     @Test
     void everyModelBakesAndHasAssets() {
-        assertEquals(58, ArmourModels.THREE_D.size());
+        assertEquals(64, ArmourModels.THREE_D.size());
         for (String name : ArmourModels.THREE_D) {
             ModelPart root = ArmourModels.createLayer(name).bakeRoot();
             ArmourModels.WornModel model = new ArmourModels.WornModel(root);

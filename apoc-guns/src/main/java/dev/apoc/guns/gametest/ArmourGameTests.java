@@ -468,8 +468,15 @@ public final class ArmourGameTests {
                 EquipmentSlot.HEAD, EquipmentSlot.CHEST
         };
         EquipmentSlot[] bossLowerSlots = {EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.LEGS};
+        int[] goonsClasses = {4, 5, 0, 5, 2, 4};
+        EquipmentSlot[] goonsSlots = {
+                EquipmentSlot.HEAD, EquipmentSlot.CHEST,
+                EquipmentSlot.HEAD, EquipmentSlot.CHEST,
+                EquipmentSlot.HEAD, EquipmentSlot.CHEST
+        };
         int lowerStart = classes.length + cosmeticSlots.length;
-        h.assertTrue(ApocGuns.ARMOUR.size() == lowerStart + bossClasses.length + bossLowerSlots.length,
+        int goonsStart = lowerStart + bossClasses.length + bossLowerSlots.length;
+        h.assertTrue(ApocGuns.ARMOUR.size() == goonsStart + goonsClasses.length,
                 "unexpected armour count " + ApocGuns.ARMOUR.size());
         for (int i = 0; i < cosmeticSlots.length; i++) {
             ItemStack stack = piece(classes.length + i);
@@ -493,6 +500,24 @@ public final class ArmourGameTests {
             h.assertTrue(((net.minecraft.world.item.ArmorItem) stack.getItem()).getDefense() > 0, stack + " has no vanilla defense");
             h.assertTrue(stack.getMaxStackSize() == 1, stack + " stacks");
         }
+        for (int i = 0; i < goonsClasses.length; i++) {
+            ItemStack stack = piece(goonsStart + i);
+            EquipmentSlot slot = Armours.slotOf(stack);
+            h.assertTrue(slot == goonsSlots[i], stack + " is worn on wrong slot " + slot);
+            h.assertTrue(stack.getMaxStackSize() == 1, stack + " stacks");
+            if (goonsClasses[i] > 0) {
+                Optional<Armours.Protection> protection = Armours.of(stack);
+                h.assertTrue(protection.isPresent() && protection.get().level() == goonsClasses[i] && protection.get().points() > 0, stack + " is " + protection);
+            } else {
+                h.assertTrue(Armours.of(stack).isEmpty() && Armours.worn(stack, slot).isEmpty(), stack + " unexpectedly stops bullets");
+                h.assertTrue(((net.minecraft.world.item.ArmorItem) stack.getItem()).getDefense() == 0, stack + " has unexpected vanilla defense");
+            }
+        }
+        Optional<Armours.Protection> grenadierProt = Armours.of(piece("vyacheslav_grenadier_armor"));
+        h.assertTrue(grenadierProt.isPresent()
+                        && grenadierProt.get().covers(EquipmentSlot.CHEST).contains(dev.apoc.lib.body.BodyPart.LEFT_ARM)
+                        && grenadierProt.get().covers(EquipmentSlot.CHEST).contains(dev.apoc.lib.body.BodyPart.RIGHT_ARM),
+                "vyacheslav_grenadier_armor must cover both arms");
         for (String id : new String[] {
                 "combat_pants_black", "combat_pants_tan", "combat_pants_emr", "police_pants_navy",
                 "gorka_pants", "tactical_jeans", "combat_boots_black", "combat_boots_tan", "jungle_boots"}) {

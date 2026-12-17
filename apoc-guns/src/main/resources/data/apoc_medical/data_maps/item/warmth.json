@@ -83,6 +83,24 @@
     },
     "apoc_guns:sniper_pants": {
       "celsius": 3
+    },
+    "apoc_guns:nikita_skull_mask": {
+      "celsius": 2
+    },
+    "apoc_guns:nikita_assault_carrier": {
+      "celsius": 2
+    },
+    "apoc_guns:vyacheslav_bandana": {
+      "celsius": 1
+    },
+    "apoc_guns:vyacheslav_grenadier_armor": {
+      "celsius": 3
+    },
+    "apoc_guns:anton_recon_boonie": {
+      "celsius": 2
+    },
+    "apoc_guns:anton_recon_carrier": {
+      "celsius": 2
     }
   }
 }

@@ -6,6 +6,8 @@
     "apoc_guns:ghillie_boots": {"value": 0.2},
     "apoc_guns:sniper_hood": {"value": 0.3},
     "apoc_guns:sniper_cloak": {"value": 0.5},
-    "apoc_guns:sniper_pants": {"value": 0.4}
+    "apoc_guns:sniper_pants": {"value": 0.4},
+    "apoc_guns:anton_recon_boonie": {"value": 0.35},
+    "apoc_guns:anton_recon_carrier": {"value": 0.45}
   }
 }

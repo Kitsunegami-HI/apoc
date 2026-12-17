@@ -72,7 +72,7 @@ public final class ArmourScenes {
 
     private enum Stage {
         TITLE, LANGUAGE, LOADING,
-        TIER23_FRONT, TIER45_FRONT, STANDS_CLOSE, STANDS_HEAVY_CLOSE, HEADWEAR_FRONT, HEADWEAR_SIDE, GHILLIE_FRONT, GHILLIE_BACK, PANTS_FRONT, PANTS_CLOSE_LEFT, PANTS_CLOSE_RIGHT, PANTS_BACK, BOSS_FRONT, BOSS_CLOSE_LEFT, BOSS_CLOSE_RIGHT, BOSS_BACK, CLOSE_CARRIERS, CLOSE_HEAVY, TIER23_BACK, CLOSE_PLACARDS_BACK, TIER45_BACK, ICONS, PANTS_ICONS, BOSS_ICONS,
+        TIER23_FRONT, TIER45_FRONT, STANDS_CLOSE, STANDS_HEAVY_CLOSE, HEADWEAR_FRONT, HEADWEAR_SIDE, GHILLIE_FRONT, GHILLIE_BACK, PANTS_FRONT, PANTS_CLOSE_LEFT, PANTS_CLOSE_RIGHT, PANTS_BACK, BOSS_FRONT, BOSS_CLOSE_LEFT, BOSS_CLOSE_RIGHT, BOSS_BACK, GOONS_FRONT, GOONS_CLOSE, GOONS_BACK, CLOSE_CARRIERS, CLOSE_HEAVY, TIER23_BACK, CLOSE_PLACARDS_BACK, TIER45_BACK, ICONS, PANTS_ICONS, BOSS_ICONS,
         DONE
     }
 
@@ -211,6 +211,24 @@ public final class ArmourScenes {
             case BOSS_BACK -> {
                 if (ticks < 40) return;
                 grab("boss_back");
+                onServer(p -> standAt(p, 0.0, GROUND + 0.5, 32.8, 0, 8));
+                next(Stage.GOONS_FRONT);
+            }
+            case GOONS_FRONT -> {
+                if (ticks < 40) return;
+                grab("goons_front");
+                onServer(p -> standAt(p, -2.2, GROUND + 0.5, 33.8, -28, 9));
+                next(Stage.GOONS_CLOSE);
+            }
+            case GOONS_CLOSE -> {
+                if (ticks < 40) return;
+                grab("goons_close");
+                onServer(p -> standAt(p, 0.0, GROUND + 0.6, 40.4, 180, 9));
+                next(Stage.GOONS_BACK);
+            }
+            case GOONS_BACK -> {
+                if (ticks < 40) return;
+                grab("goons_back");
                 onServer(p -> stand(p, -2.1, 6.7, -22, 10));
                 next(Stage.CLOSE_CARRIERS);
             }
@@ -388,6 +406,25 @@ public final class ArmourScenes {
             viewer.connection.send(new ClientboundSetEquipmentPacket(mannequin.getId(), eq));
         }
 
+        // Row 6 (z = 36.5): 3 "Goons" Boss Squad mannequins (Vyacheslav, Nikita, Anton).
+        int[][] goonsOutfits = {
+                {60, 61, 38, 44},   // Vyacheslav (Pipe Bandana + 40mm Grenadier Armor w/ Rear Rasp + Gorka pants + Work boots)
+                {58, 59, 34, 41},   // Nikita (Skull Mask + Commander Assault Carrier + Black pants + Black boots)
+                {62, 63, 35, 42},   // Anton (Recon Boonie + Ghost Recon Carrier w/ Twin Antennas + Tan pants + Tan boots)
+        };
+        for (int i = 0; i < goonsOutfits.length; i++) {
+            double x = -1.8 + i * 1.8;
+            ServerPlayer mannequin = spawnMannequin(level, 35 + i, x, 36.5, 180);
+            sb.addPlayerToTeam(mannequin.getScoreboardName(), team);
+            List<Pair<EquipmentSlot, ItemStack>> eq = new java.util.ArrayList<>();
+            for (int s = 0; s < 4; s++) {
+                ItemStack piece = new ItemStack(ApocGuns.ARMOUR.get(goonsOutfits[i][s]).get());
+                mannequin.setItemSlot(allSlots[s], piece);
+                eq.add(Pair.of(allSlots[s], piece.copy()));
+            }
+            viewer.connection.send(new ClientboundSetEquipmentPacket(mannequin.getId(), eq));
+        }
+
         // Row of 7 armor stands in paired helmets + vests at 3/4 oblique angle to inspect visors, collars, and z-fighting.
         int[][] stands = {{1, 14}, {3, 16}, {4, 17}, {7, 19}, {10, 23}, {11, 24}, {12, 24}};
         for (int i = 0; i < stands.length; i++) {
@@ -468,6 +505,7 @@ public final class ArmourScenes {
                 box.setItem(9 + b * 3 + s, stack);
             }
         }
+        for (int i = 0; i < 6; i++) box.setItem(18 + i, new ItemStack(ApocGuns.ARMOUR.get(58 + i).get()));
         ChestMenu menu = ChestMenu.threeRows(1012, MC.player.getInventory(), box);
         MC.setScreen(new ContainerScreen(menu, MC.player.getInventory(), Component.literal("Boss 与精英专属护甲图标")));
         GLFW.glfwSetCursorPos(MC.getWindow().getWindow(), 4, 4);

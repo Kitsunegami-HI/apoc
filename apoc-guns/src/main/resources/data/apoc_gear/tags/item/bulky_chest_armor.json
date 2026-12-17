@@ -1,6 +1,8 @@
 {
   "values": [
     "apoc_guns:ghillie_jacket",
-    "apoc_guns:sniper_cloak"
+    "apoc_guns:sniper_cloak",
+    "apoc_guns:vyacheslav_grenadier_armor",
+    "apoc_guns:anton_recon_carrier"
   ]
 }
