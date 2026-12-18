@@ -9,7 +9,9 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
@@ -48,7 +50,8 @@ public final class ApocCompanion {
     public static final DeferredHolder<MenuType<?>, MenuType<CompanionMenu>> MENU = MENUS.register("companion",
             () -> IMenuTypeExtension.create(CompanionMenu::client));
 
-    public ApocCompanion(IEventBus modBus) {
+    public ApocCompanion(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.SERVER, dev.apoc.companion.squad.SquadConfig.SPEC);
         ENTITIES.register(modBus);
         ITEMS.register(modBus);
         MENUS.register(modBus);

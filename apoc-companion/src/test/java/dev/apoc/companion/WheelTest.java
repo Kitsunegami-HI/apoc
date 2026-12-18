@@ -1,0 +1,121 @@
+package dev.apoc.companion;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import dev.apoc.companion.squad.Engagement;
+import dev.apoc.companion.squad.PingKind;
+import dev.apoc.companion.squad.Wheel;
+import dev.apoc.companion.squad.WheelEntry;
+import java.util.Arrays;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/** What the order wheel offers for each target, where, and which sector a pointer is over. */
+class WheelTest {
+    private static final WheelEntry[] ALWAYS = {WheelEntry.FOLLOW, WheelEntry.HOLD_HERE, WheelEntry.REGROUP, WheelEntry.RETREAT,
+            WheelEntry.FREE_FIRE, WheelEntry.ON_MY_LEAD, WheelEntry.HOLD_FIRE};
+
+    private static List<WheelEntry> offered(PingKind kind) {
+        return Arrays.stream(Wheel.slots(kind)).filter(e -> e != null).toList();
+    }
+
+    @Test
+    void theOrdersAndRulesAreAlwaysThereInTheSamePlace() {
+        for (PingKind kind : PingKind.values()) {
+            WheelEntry[] s = Wheel.slots(kind);
+            assertEquals(Wheel.SLOTS, s.length);
+            assertArrayEquals(new WheelEntry[] {WheelEntry.FOLLOW, WheelEntry.HOLD_HERE, WheelEntry.REGROUP, WheelEntry.RETREAT},
+                    Arrays.copyOfRange(s, 2, 6), kind + ": the orders moved");
+            assertArrayEquals(new WheelEntry[] {WheelEntry.HOLD_FIRE, WheelEntry.ON_MY_LEAD, WheelEntry.FREE_FIRE},
+                    Arrays.copyOfRange(s, 7, 10), kind + ": the rules moved");
+            for (WheelEntry e : ALWAYS) assertTrue(Wheel.offers(kind, e), kind + " lacks " + e);
+        }
+    }
+
+    @Test
+    void markOnlyWheneverThereIsSomethingToMark() {
+        for (PingKind kind : PingKind.values()) {
+            assertEquals(kind != PingKind.NOTHING, Wheel.offers(kind, WheelEntry.MARK), kind.toString());
+            if (kind != PingKind.NOTHING) assertEquals(WheelEntry.MARK, Wheel.slots(kind)[6]);
+        }
+    }
+
+    @Test
+    void groundOffersMovingThere() {
+        assertEquals(WheelEntry.MOVE_THERE, Wheel.slots(PingKind.GROUND)[Wheel.MAIN]);
+        assertEquals(ALWAYS.length + 2, offered(PingKind.GROUND).size());
+    }
+
+    @Test
+    void anEnemyOffersFocusFireAndMarking() {
+        assertEquals(WheelEntry.FOCUS_FIRE, Wheel.slots(PingKind.ENEMY)[Wheel.MAIN]);
+        assertEquals(ALWAYS.length + 2, offered(PingKind.ENEMY).size());
+        assertFalse(Wheel.offers(PingKind.ENEMY, WheelEntry.MOVE_THERE));
+    }
+
+    @Test
+    void aDoorOffersStackingHoldingAndBreachingNotYet() {
+        WheelEntry[] s = Wheel.slots(PingKind.DOOR);
+        assertEquals(WheelEntry.STACK, s[Wheel.MAIN]);
+        assertEquals(WheelEntry.HOLD_DOOR, s[Wheel.SECOND]);
+        assertEquals(WheelEntry.BREACH, s[Wheel.THIRD]);
+        assertTrue(Wheel.offers(PingKind.DOOR, WheelEntry.STACK));
+        assertTrue(Wheel.offers(PingKind.DOOR, WheelEntry.HOLD_DOOR));
+        assertFalse(Wheel.offers(PingKind.DOOR, WheelEntry.BREACH), "breaching is phase 2");
+        assertFalse(WheelEntry.BREACH.enabled());
+    }
+
+    @Test
+    void someoneDownOffersHelp() {
+        assertEquals(WheelEntry.HELP_UP, Wheel.slots(PingKind.DOWNED)[Wheel.MAIN]);
+        assertFalse(Wheel.offers(PingKind.DOWNED, WheelEntry.SELECT));
+    }
+
+    @Test
+    void oneOfMineOffersSelectingAndOrdersForHerAlone() {
+        WheelEntry[] s = Wheel.slots(PingKind.MINE);
+        assertEquals(WheelEntry.SELECT, s[Wheel.MAIN]);
+        assertEquals(WheelEntry.HER_FOLLOW, s[Wheel.SECOND]);
+        assertEquals(WheelEntry.HER_HOLD, s[Wheel.THIRD]);
+        assertFalse(Wheel.offers(PingKind.FRIEND, WheelEntry.SELECT), "another's companion is not to select");
+    }
+
+    @Test
+    void theSkyFriendsAndItemsOfferOnlyWhatIsAlwaysThere() {
+        assertEquals(List.of(ALWAYS).stream().sorted().toList(), offered(PingKind.NOTHING).stream().sorted().toList());
+        assertEquals(ALWAYS.length + 1, offered(PingKind.FRIEND).size());
+        assertEquals(ALWAYS.length + 1, offered(PingKind.ITEM).size());
+    }
+
+    @Test
+    void entriesThatSetARuleSayWhich() {
+        assertEquals(Engagement.FREE_FIRE, WheelEntry.FREE_FIRE.engagement());
+        assertEquals(Engagement.ON_MY_LEAD, WheelEntry.ON_MY_LEAD.engagement());
+        assertEquals(Engagement.HOLD_FIRE, WheelEntry.HOLD_FIRE.engagement());
+        assertNull(WheelEntry.FOLLOW.engagement());
+    }
+
+    @Test
+    void thePointerPicksTheSectorItIsOver() {
+        double dead = 20, r = 50;
+        assertEquals(-1, Wheel.slotAt(0, 0, dead), "the middle");
+        assertEquals(-1, Wheel.slotAt(10, -10, dead), "still the middle");
+        assertEquals(0, Wheel.slotAt(0, -r, dead), "straight up");
+        assertEquals(5, Wheel.slotAt(r * Math.sin(Wheel.angleOf(5)), -r * Math.cos(Wheel.angleOf(5)), dead), "retreat, at the bottom");
+        for (int slot = 0; slot < Wheel.SLOTS; slot++) {
+            double a = Wheel.angleOf(slot);
+            assertEquals(slot, Wheel.slotAt(r * Math.sin(a), -r * Math.cos(a), dead), "the middle of sector " + slot);
+            // Just inside either edge.
+            double half = Math.PI / Wheel.SLOTS - 1e-3;
+            assertEquals(slot, Wheel.slotAt(r * Math.sin(a + half), -r * Math.cos(a + half), dead), "sector " + slot + "'s clockwise edge");
+            assertEquals(slot, Wheel.slotAt(r * Math.sin(a - half), -r * Math.cos(a - half), dead), "sector " + slot + "'s other edge");
+        }
+        // Right is clockwise from the top: the orders are on the right, the rules on the left.
+        assertEquals(WheelEntry.HOLD_HERE, Wheel.slots(PingKind.GROUND)[Wheel.slotAt(r, 0, dead)]);
+        assertEquals(WheelEntry.ON_MY_LEAD, Wheel.slots(PingKind.GROUND)[Wheel.slotAt(-r, 0, dead)]);
+    }
+}
