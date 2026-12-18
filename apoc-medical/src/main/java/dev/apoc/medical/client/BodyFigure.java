@@ -45,6 +45,7 @@ public final class BodyFigure extends AbstractWidget {
     private final Supplier<Part> picked;
     private final Consumer<Part> pick;
 
+    /** @param picked the part shown picked; it may give null, for none picked */
     BodyFigure(int x, int y, int scale, LivingEntity player, Supplier<BodyState> state, Supplier<Part> picked, Consumer<Part> pick) {
         super(x, y, WIDTH * scale, HEIGHT * scale, Component.empty());
         this.scale = scale;
@@ -98,9 +99,12 @@ public final class BodyFigure extends AbstractWidget {
             UiDraw.outline(g, r, EDGE);
         }
         if (body != null) for (Part p : Part.ALL) marks(g, rectOf(p), p, body.parts().get(p.ordinal()));
-        // A white line inside the red one: the part may be red itself.
-        UiDraw.outline(g, rectOf(picked.get()), 0xFFFFFFFF);
-        UiDraw.outline(g, rectOf(picked.get()).grow(1), UiSkin.get().colour(UiSkin.FOCUS));
+        // A white line inside the red one: the part may be red itself. None picked (the status panel's figure), none.
+        Part pick = picked.get();
+        if (pick != null) {
+            UiDraw.outline(g, rectOf(pick), 0xFFFFFFFF);
+            UiDraw.outline(g, rectOf(pick).grow(1), UiSkin.get().colour(UiSkin.FOCUS));
+        }
         Part hovered = isHovered() ? partAt(mouseX, mouseY) : null;
         if (hovered != null) {
             UiDraw.outline(g, rectOf(hovered), 0xFFFFFFFF);

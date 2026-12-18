@@ -270,6 +270,12 @@ public class Bandit extends Monster {
         return sideOut;
     }
 
+    /** How it shoots with the weapon in its hand: its second weapon's own if out and given, else its tier's. */
+    public Marksmanship shooting() {
+        return sideOut ? tier().sidearm().flatMap(BanditTier.Sidearm::marksmanship).map(Marksmanship::of).orElseGet(() -> tier().shooting())
+                : tier().shooting();
+    }
+
     /** Its other weapon, put away; empty for none. */
     public ItemStack stowed() {
         return stowed;
@@ -452,7 +458,7 @@ public class Bandit extends Monster {
         hands.load();
         // A second weapon, if it has one: loaded as the first, a moment in hand, then put away.
         data.sidearm().flatMap(s -> s.pick(random)).ifPresent(arm -> {
-            ItemStack second = arm.item().copy();
+            ItemStack second = arm.chosen().copy();
             wear.get().wearTo(second, data.gun().sample(random));
             sideRounds = arm.rounds();
             stowed = second;

@@ -253,5 +253,9 @@
   "commands.apoc_medical.miasma": "让 %s 名玩家吸了浊气",
   "commands.apoc_medical.body.miasma": "  浊气剂量：%s",
   "death.attack.apoc_medical.miasma": "%1$s浑身结晶而死",
-  "death.attack.apoc_medical.miasma.player": "%1$s在与%2$s交战时浑身结晶而死"
+  "death.attack.apoc_medical.miasma.player": "%1$s在与%2$s交战时浑身结晶而死",
+  "apoc_medical.panel.title": "身体",
+  "apoc_medical.panel.fine": "没有伤",
+  "apoc_medical.panel.more": "还有 %s 项",
+  "apoc_medical.panel.open": "伤情（%s）"
 }

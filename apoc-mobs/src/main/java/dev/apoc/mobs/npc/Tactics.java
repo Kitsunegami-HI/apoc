@@ -31,9 +31,12 @@ import net.minecraft.resources.ResourceLocation;
  *                     behind it ({@code #apoc_mobs:smokes}); 0 for never
  * @param decoy        whether, the one it was shooting at hidden from it a while, it throws a decoy off to its side to
  *                     draw them that way ({@code #apoc_mobs:decoys})
+ * @param flashWithin  how near, in blocks, one it fights may come before it throws a flashbang at them to hold them off
+ *                     without charging; 0 for never
  */
 public record Tactics(float coverRadius, float retreatBelow, float retreatTo, float investigate, Scatter throwScatter, float smokeFire,
-        float emplacement, FixedWeapons fixedWeapons, float rush, float rushSpeed, float pinnedAt, float keepOff, float smokeWithin, boolean decoy) {
+        float emplacement, FixedWeapons fixedWeapons, float rush, float rushSpeed, float pinnedAt, float keepOff, float smokeWithin, boolean decoy,
+        float flashWithin) {
     public static final Codec<Tactics> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.floatRange(1, 64).optionalFieldOf("cover_radius", 12F).forGetter(Tactics::coverRadius),
             Codec.floatRange(0, 1).optionalFieldOf("retreat_below", 0.3F).forGetter(Tactics::retreatBelow),
@@ -48,12 +51,13 @@ public record Tactics(float coverRadius, float retreatBelow, float retreatTo, fl
             Codec.floatRange(0.3F, 1).optionalFieldOf("pinned_at", 0.7F).forGetter(Tactics::pinnedAt),
             Codec.floatRange(0, 128).optionalFieldOf("keep_off", 0F).forGetter(Tactics::keepOff),
             Codec.floatRange(0, 64).optionalFieldOf("smoke_within", 0F).forGetter(Tactics::smokeWithin),
-            Codec.BOOL.optionalFieldOf("decoy", false).forGetter(Tactics::decoy)
+            Codec.BOOL.optionalFieldOf("decoy", false).forGetter(Tactics::decoy),
+            Codec.floatRange(0, 64).optionalFieldOf("flash_within", 0F).forGetter(Tactics::flashWithin)
     ).apply(i, Tactics::new));
 
     public static final CodecJsonLoader<Tactics> LOADER = new CodecJsonLoader<>("apoc_mobs/tactics", CODEC) {};
     /** What one has whose tactics are not in the data: a thug's. */
-    public static final Tactics DEFAULT = new Tactics(12, 0.3F, 16, 0.6F, Scatter.DEFAULT, 0.3F, 0.5F, FixedWeapons.DEFAULT, -1, 1.3F, 0.7F, 0, 0, false);
+    public static final Tactics DEFAULT = new Tactics(12, 0.3F, 16, 0.6F, Scatter.DEFAULT, 0.3F, 0.5F, FixedWeapons.DEFAULT, -1, 1.3F, 0.7F, 0, 0, false, 0F);
 
     /** Whether it charges one hidden from it at all. */
     public boolean rushes() {

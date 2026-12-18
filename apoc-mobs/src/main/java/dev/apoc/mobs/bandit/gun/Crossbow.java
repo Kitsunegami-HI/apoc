@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ChargedProjectiles;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.items.IItemHandler;
 
 /** Vanilla's crossbow: what bandits shoot with when there are no gun mods. */
 final class Crossbow implements Firearm {
@@ -56,6 +57,25 @@ final class Crossbow implements Firearm {
     public void load(Mob by) {
         by.stopUsingItem();
         by.getMainHandItem().set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.of(new ItemStack(Items.ARROW)));
+    }
+
+    /** An arrow out of {@code from}, if there is one, and it is loaded with it. */
+    @Override
+    public int load(Mob by, IItemHandler from) {
+        by.stopUsingItem();
+        for (int i = 0; i < from.getSlots(); i++) {
+            if (!from.getStackInSlot(i).is(Items.ARROW) || from.extractItem(i, 1, false).isEmpty()) continue;
+            by.getMainHandItem().set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.of(new ItemStack(Items.ARROW)));
+            return 1;
+        }
+        return 0;
+    }
+
+    /** Arrows (plain ones: a bolt is fired as one). */
+    @Override
+    public boolean hasRounds(Mob by, IItemHandler from) {
+        for (int i = 0; i < from.getSlots(); i++) if (from.getStackInSlot(i).is(Items.ARROW)) return true;
+        return false;
     }
 
     /** Arrows. */

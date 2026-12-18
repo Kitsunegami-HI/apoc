@@ -210,13 +210,15 @@ public record BanditTier(float health, ResourceLocation senses, ResourceLocation
     /**
      * A second weapon: one of {@code weapons}, by weight, each loaded with its own special round if it says one. It is
      * taken up when whom it fights is nearer than {@code within} blocks (0: never so), and put away again a little further
-     * off; and kept up once the first has run dry. {@code magazines}: as many as the tier's, for it.
+     * off; and kept up once the first has run dry. {@code magazines}: as many as the tier's, for it. {@code marksmanship}:
+     * how it shoots when this weapon is in hand, if different from the tier's own.
      */
-    public record Sidearm(List<Weapon> weapons, float within, Marksmanship.Range magazines) {
+    public record Sidearm(List<Weapon> weapons, float within, Marksmanship.Range magazines, Optional<ResourceLocation> marksmanship) {
         static final Codec<Sidearm> CODEC = RecordCodecBuilder.create(i -> i.group(
                 ConditionalOps.decodeListWithElementConditions(Weapon.CODEC).fieldOf("weapons").forGetter(Sidearm::weapons),
                 Codec.floatRange(0, 128).optionalFieldOf("within", 0F).forGetter(Sidearm::within),
-                Marksmanship.Range.CODEC.optionalFieldOf("magazines", new Marksmanship.Range(2, 2)).forGetter(Sidearm::magazines)
+                Marksmanship.Range.CODEC.optionalFieldOf("magazines", new Marksmanship.Range(2, 2)).forGetter(Sidearm::magazines),
+                ResourceLocation.CODEC.optionalFieldOf("marksmanship").forGetter(Sidearm::marksmanship)
         ).apply(i, Sidearm::new));
 
         /** One of them, at random by weight; empty if none (another mod's, not installed). */
@@ -224,13 +226,19 @@ public record BanditTier(float health, ResourceLocation senses, ResourceLocation
             return WeightedRandom.getRandomItem(random, weapons);
         }
 
-        /** One it may be: the item, and the special round it is loaded with, if any. */
-        public record Weapon(Weight weight, ItemStack item, Optional<ResourceLocation> rounds) implements WeightedEntry {
+        /** One it may be: the item, an optional fallback when a gun pack is missing, and the special round it is loaded with. */
+        public record Weapon(Weight weight, ItemStack item, Optional<ItemStack> fallback, Optional<ResourceLocation> rounds) implements WeightedEntry {
             static final Codec<Weapon> CODEC = RecordCodecBuilder.create(i -> i.group(
                     Outfit.WEIGHT.optionalFieldOf("weight", Weight.of(1)).forGetter(Weapon::weight),
                     Outfit.ITEM.fieldOf("item").forGetter(Weapon::item),
+                    Outfit.ITEM.optionalFieldOf("fallback").forGetter(Weapon::fallback),
                     ResourceLocation.CODEC.optionalFieldOf("rounds").forGetter(Weapon::rounds)
             ).apply(i, Weapon::new));
+
+            /** {@link #item}, or {@link #fallback} when {@code item} is no gun {@link dev.apoc.mobs.bandit.gun.Firearms} knows. */
+            public ItemStack chosen() {
+                return BanditArms.chosen(item, fallback);
+            }
 
             @Override
             public Weight getWeight() {

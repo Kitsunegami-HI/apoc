@@ -3,7 +3,10 @@ package dev.apoc.mobs.compat.tacz;
 import net.minecraft.world.entity.Mob;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.entity.IGunOperator;
+import com.tacz.guns.api.item.IAmmo;
+import com.tacz.guns.api.item.IAmmoBox;
 import com.tacz.guns.api.item.IGun;
+import com.tacz.guns.api.item.gun.AbstractGunItem;
 import com.tacz.guns.api.item.builder.AmmoItemBuilder;
 import com.tacz.guns.api.item.gun.FireMode;
 import com.tacz.guns.resource.pojo.data.gun.Bolt;
@@ -18,10 +21,13 @@ import javax.annotation.Nullable;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemStackHandler;
 
 /**
  * The guns of Timeless and Classics Zero (built against 1.2.0-hotfix2) in bandits' hands. Loaded only when it is
  * installed. They are fired as anyone's are; but reloading is the bandit's own, as TaCZ's would want ammunition of it.
+ * Who carries their own rounds (a companion) loads from them as TaCZ loads a player's gun ({@link #load(Mob, IItemHandler)}).
  */
 public final class TaczGun implements Firearm {
     private static final Firearm GUN = new TaczGun();
@@ -97,6 +103,79 @@ public final class TaczGun implements Firearm {
             gun.setCurrentAmmoCount(stack, AttachmentDataUtils.getAmmoCountWithAttachment(stack, data));
             if (data.getBolt() != Bolt.OPEN_BOLT) gun.setBulletInBarrel(stack, true);
         });
+    }
+
+    /**
+     * As TaCZ reloads a player's: as many rounds as the magazine has room for, out of {@code from}, by TaCZ's own search
+     * (rounds and ammunition boxes; with apoc-guns, a fuller magazine of ours for a gun that takes them, the old one put
+     * back in its place). If that takes none (apoc-guns' magazine-fed guns refuse loose rounds), loose rounds and boxes
+     * by hand: someone who carries their own can fill a magazine. A gun with its chamber empty and a bolt to close
+     * chambers one of them, as TaCZ does.
+     */
+    @Override
+    public int load(Mob by, IItemHandler from) {
+        ItemStack stack = by.getMainHandItem();
+        IGun gun = IGun.getIGunOrNull(stack);
+        GunData data = data(stack).orElse(null);
+        if (gun == null || data == null || !(stack.getItem() instanceof AbstractGunItem item)) return 0;
+        int room = AttachmentDataUtils.getAmmoCountWithAttachment(stack, data) - gun.getCurrentAmmoCount(stack);
+        if (room <= 0) return 0;
+        int took = item.findAndExtractInventoryAmmo(from, stack, room);
+        if (took <= 0) took = byHand(from, stack, room);
+        int rounds = gun.getCurrentAmmoCount(stack) + took;
+        if (!gun.hasBulletInBarrel(stack) && data.getBolt() != Bolt.OPEN_BOLT && rounds > 0) {
+            rounds--;
+            gun.setBulletInBarrel(stack, true);
+        }
+        gun.setCurrentAmmoCount(stack, rounds);
+        return took;
+    }
+
+    /** Up to {@code wanted} of {@code gun}'s rounds out of {@code from}: loose ones, and out of ammunition boxes. How many. */
+    private static int byHand(IItemHandler from, ItemStack gun, int wanted) {
+        int left = wanted;
+        for (int i = 0; i < from.getSlots() && left > 0; i++) {
+            ItemStack s = from.getStackInSlot(i);
+            if (s.getItem() instanceof IAmmo ammo && ammo.isAmmoOfGun(gun, s)) {
+                left -= from.extractItem(i, left, false).getCount();
+            } else if (s.getItem() instanceof IAmmoBox box && box.isAmmoBoxOfGun(gun, s)) {
+                int n = box.isCreative(s) ? left : Math.min(left, box.getAmmoCount(s));
+                if (!box.isCreative(s)) box.setAmmoCount(s, box.getAmmoCount(s) - n);
+                left -= n;
+            }
+        }
+        return wanted - left;
+    }
+
+    /**
+     * Whether loading it empty would take anything out of {@code from} ({@link #load(Mob, IItemHandler)}): loose rounds or
+     * a box with any in; else what TaCZ's search, or a gun mod's in its place, would take, asked of copies.
+     */
+    @Override
+    public boolean hasRounds(Mob by, IItemHandler from) {
+        ItemStack stack = by.getMainHandItem();
+        IGun gun = IGun.getIGunOrNull(stack);
+        GunData data = data(stack).orElse(null);
+        if (gun == null || data == null || !(stack.getItem() instanceof AbstractGunItem item)) return false;
+        for (int i = 0; i < from.getSlots(); i++) {
+            ItemStack s = from.getStackInSlot(i);
+            if (s.isEmpty()) continue;
+            if (s.getItem() instanceof IAmmo ammo && ammo.isAmmoOfGun(stack, s)) return true;
+            if (s.getItem() instanceof IAmmoBox box && box.isAmmoBoxOfGun(stack, s) && (box.getAmmoCount(s) > 0 || box.isCreative(s))) return true;
+        }
+        ItemStack empty = stack.copy();
+        gun.setCurrentAmmoCount(empty, 0);
+        gun.setBulletInBarrel(empty, false);
+        ItemStackHandler mirror = new ItemStackHandler(from.getSlots());
+        for (int i = 0; i < from.getSlots(); i++) mirror.setStackInSlot(i, from.getStackInSlot(i).copy());
+        return item.findAndExtractInventoryAmmo(mirror, empty, Math.max(1, AttachmentDataUtils.getAmmoCountWithAttachment(empty, data))) > 0;
+    }
+
+    /** Its full load, attachments counted. */
+    @Override
+    public int magazineRounds(Mob by) {
+        ItemStack stack = by.getMainHandItem();
+        return data(stack).map(data -> AttachmentDataUtils.getAmmoCountWithAttachment(stack, data)).orElse(0);
     }
 
     /** Rounds of the gun's ammunition, in stacks as large as they go. */

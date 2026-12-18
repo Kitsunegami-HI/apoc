@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.apoc.medical.MedicalClientConfig;
+import java.util.Set;
 import net.minecraft.client.KeyMapping;
 import org.junit.jupiter.api.Test;
 
@@ -38,5 +39,20 @@ class DownedKeysTest {
         assertFalse(DownedKeys.allowed("key.hotbar.1", KeyMapping.CATEGORY_INVENTORY, keys, true));
         assertTrue(DownedKeys.allowed("key.chat", KeyMapping.CATEGORY_MULTIPLAYER, keys, true));
         assertTrue(DownedKeys.allowed("key.playerlist", KeyMapping.CATEGORY_MULTIPLAYER, keys, true));
+    }
+
+    /** Keys a mod lists in its resource files work while downed, by name or category, as the config's do; not out cold. */
+    @Test
+    void modsListKeysForTheDowned() {
+        var keys = MedicalClientConfig.defaultKeys();
+        Set<String> listed = Set.of("key.some_mod.command", "key.categories.other_mod");
+        assertTrue(DownedKeys.allowed("key.some_mod.command", "key.categories.some_mod", keys, listed, false));
+        assertFalse(DownedKeys.allowed("key.some_mod.cast", "key.categories.some_mod", keys, listed, false));
+        assertTrue(DownedKeys.allowed("key.other_mod.anything", "key.categories.other_mod", keys, listed, false));
+        // The config's own keys still work beside them.
+        assertTrue(DownedKeys.allowed("key.forward", KeyMapping.CATEGORY_MOVEMENT, keys, listed, false));
+        // Out cold, a mod's key is held back like any other.
+        assertFalse(DownedKeys.allowed("key.some_mod.command", "key.categories.some_mod", keys, listed, true));
+        assertFalse(DownedKeys.allowed("key.other_mod.anything", "key.categories.other_mod", keys, listed, true));
     }
 }

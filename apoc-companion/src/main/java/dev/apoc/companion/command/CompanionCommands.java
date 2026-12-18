@@ -3,15 +3,29 @@ package dev.apoc.companion.command;
 import com.mojang.brigadier.CommandDispatcher;
 import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.CompanionEntity;
+import dev.apoc.companion.recruit.Hires;
+import dev.apoc.companion.recruit.Recruiting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
-/** {@code /apoc_companion shopkeeper}: 千两 opens shop where the one who runs it stands (operators; to try her out). */
+/**
+ * For operators, to try her out:
+ *
+ * <ul>
+ *   <li>{@code /apoc_companion shopkeeper}: 千两 opens shop where the one who runs it stands;</li>
+ *   <li>{@code /apoc_companion recruit <companion> <player>}: she becomes that player's companion as if he had paid her
+ *   price, wherever either is, whatever his squad and money (and someone else's she is no longer);</li>
+ *   <li>{@code /apoc_companion hires}: who has taken on whom.</li>
+ * </ul>
+ */
 @EventBusSubscriber(modid = ApocCompanion.MODID)
 public final class CompanionCommands {
     private CompanionCommands() {}
@@ -30,6 +44,30 @@ public final class CompanionCommands {
                     source.getLevel().addFreshEntity(her);
                     source.sendSuccess(() -> Component.translatable("commands.apoc_companion.shopkeeper"), true);
                     return 1;
+                }))
+                .then(Commands.literal("recruit").then(Commands.argument("companion", EntityArgument.entity())
+                        .then(Commands.argument("player", EntityArgument.player()).executes(c -> {
+                            Entity target = EntityArgument.getEntity(c, "companion");
+                            ServerPlayer player = EntityArgument.getPlayer(c, "player");
+                            if (!(target instanceof CompanionEntity her)) {
+                                c.getSource().sendFailure(Component.translatable("commands.apoc_companion.recruit.not_companion", target.getDisplayName()));
+                                return 0;
+                            }
+                            if (her.getOwnerUUID() != null) Hires.of(player.server).forget(her.getUUID());
+                            Recruiting.join(her, player.getUUID());
+                            c.getSource().sendSuccess(() -> Component.translatable("commands.apoc_companion.recruit", her.getDisplayName(), player.getDisplayName()), true);
+                            return 1;
+                        }))))
+                .then(Commands.literal("hires").executes(c -> {
+                    var server = c.getSource().getServer();
+                    var hires = Hires.of(server).all();
+                    c.getSource().sendSuccess(() -> Component.translatable("commands.apoc_companion.hires", hires.size()), false);
+                    for (Hires.Hire h : hires) {
+                        String owner = server.getProfileCache() == null ? h.owner().toString()
+                                : server.getProfileCache().get(h.owner()).map(p -> p.getName()).orElse(h.owner().toString());
+                        c.getSource().sendSuccess(() -> Component.translatable("commands.apoc_companion.hires.entry", h.who(), h.companion().toString(), owner), false);
+                    }
+                    return hires.size();
                 })));
     }
 }

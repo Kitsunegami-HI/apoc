@@ -36,8 +36,8 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * 千两 keeping shop (design doc: the trader; the lead, 2026-12-18): she shoots the infected about her shop and they come
- * for her; bandits she leaves be, and they her; whoever hurts her she shoots back at; she keeps to her shop; her apron's
+ * 千两 keeping shop (design doc: the trader; the lead, 2026-12-18): she opens shop with her gun loaded; she shoots the
+ * infected about her shop and they come for her; bandits she leaves be, and they her; whoever hurts her she shoots back at; she keeps to her shop; her apron's
  * lining guards her chest, not her head, and is not left when she dies; with nothing about, she helps a player down up
  * and treats herself. In mobs' arena (17 × 4 × 17 of air); apoc-medical stood in for by {@link TestMedical}.
  */
@@ -85,6 +85,7 @@ public final class ShopkeeperGameTests {
         h.assertTrue(her.getItemBySlot(EquipmentSlot.CHEST).is(ApocCompanion.SHOP_LINING.get()), "her lining is not on");
         h.assertTrue(her.getItemBySlot(EquipmentSlot.HEAD).isEmpty(), "something guards her head");
         h.assertTrue(her.getMainHandItem().is(Items.CROSSBOW), "without TaCZ her gun is not a crossbow: " + her.getMainHandItem());
+        h.assertTrue(net.minecraft.world.item.CrossbowItem.isCharged(her.getMainHandItem()), "her gun is not loaded");
         h.assertTrue(her.getRestrictCenter().equals(BlockPos.containing(her.position())) && her.getRestrictRadius() == CompanionEntity.SHOP_REACH,
                 "she does not keep to her shop");
         h.assertTrue(her.getAttributeValue(Attributes.ARMOR) >= 0, "no armour");
@@ -103,6 +104,7 @@ public final class ShopkeeperGameTests {
      */
     @GameTest(template = ARENA)
     public static void theStallsMarkerOpensHerShop(GameTestHelper h) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        RecruitGameTests.noHires(h); // nobody has taken her on: else the marker brings none (RecruitGameTests.sheIsOneOfAKind)
         BlockPos post = h.absolutePos(new BlockPos(8, 1, 8));
         net.minecraft.nbt.CompoundTag nbt = net.minecraft.nbt.TagParser.parseTag("{open_shop:1b}");
         nbt.putString("id", "apoc_companion:companion");

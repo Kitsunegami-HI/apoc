@@ -46,6 +46,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class BossGameTests {
     private static final ResourceLocation KIRARA = ApocMobs.id("kirara");
+    private static final ResourceLocation ANDREI = ApocMobs.id("andrei");
     private static final ResourceLocation HOMEBODY = ApocMobs.id("gametest/homebody");
     private static final ResourceLocation AP = ResourceLocation.parse("apoc_guns:armor_piercing");
     private static final long NOON = 6000;
@@ -81,6 +82,42 @@ public final class BossGameTests {
         h.assertTrue(egg.getItem() instanceof SpawnEggItem item && item.getType(egg) == Bandits.BOSS.get(), "the egg is of " + egg);
         CustomData data = egg.get(DataComponents.ENTITY_DATA);
         h.assertTrue(data != null && data.copyTag().getString("tier").equals(KIRARA.toString()), "the egg is of tier " + data);
+        h.succeed();
+    }
+
+    /** "Red Phosphorus" Andrei is what his tier says: bare head, 55 health, solo surface sniper who flashes encroaching foes and switches marksmanship. */
+    @GameTest(template = MobsGameTests.ARENA)
+    public static void andreiIsWhatHisTierSays(GameTestHelper h) {
+        Bandit a = boss(h, new Vec3(8.5, 0, 8.5), ANDREI);
+        h.assertTrue(a.getType() == Bandits.BOSS.get() && a.getType().is(ApocTags.Entities.BOSS), "he is no boss: " + a.getType());
+        h.assertTrue(a.getType().is(ApocTags.Entities.LEAVES_CORPSE), "he leaves no corpse");
+        h.assertTrue(ApocMobs.id("textures/entity/boss/andrei.png").equals(a.ownSkin()), "he looks like " + a.ownSkin());
+        h.assertTrue(a.getName().getContents() instanceof TranslatableContents t && t.getKey().equals("boss.apoc_mobs.andrei"), "he is called " + a.getName());
+        h.assertTrue(a.getMaxHealth() == 55 && a.getHealth() == 55, "he has " + a.getHealth() + " of " + a.getMaxHealth());
+        h.assertTrue(Math.abs(a.getAttributeBaseValue(Attributes.MOVEMENT_SPEED) - 0.29) < 1e-6, "he goes at " + a.getAttributeBaseValue(Attributes.MOVEMENT_SPEED));
+        h.assertTrue(a.getItemBySlot(EquipmentSlot.HEAD).isEmpty(), "Andrei should be bare-headed, wore " + a.getItemBySlot(EquipmentSlot.HEAD));
+        for (EquipmentSlot slot : List.of(EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)) {
+            h.assertFalse(a.getItemBySlot(slot).isEmpty(), "he wears nothing on his " + slot.getName());
+        }
+        h.assertTrue(a.getMainHandItem().is(Items.CROSSBOW), "he holds " + a.getMainHandItem());
+        BanditTier tier = a.tier();
+        h.assertTrue(tier.solo(), "Andrei should be solo");
+        h.assertTrue(AP.equals(tier.rounds().orElse(null)), "his rounds are " + tier.rounds());
+        BanditTier.Home home = tier.home().orElseThrow();
+        h.assertTrue(home.reach() == 48 && home.below() == 3, "his home is " + home);
+        h.assertTrue(tier.fighting().keepOff() == 14 && tier.fighting().flashWithin() == 18, "his tactics: " + tier.fighting());
+        BanditTier.Sidearm sidearm = tier.sidearm().orElseThrow();
+        h.assertTrue(sidearm.within() == 16 && sidearm.marksmanship().equals(java.util.Optional.of(ApocMobs.id("andrei_close"))),
+                "his sidearm: " + sidearm);
+        h.assertTrue(tier.shooting().spread() < 1F && tier.shooting().burst().max() <= 2, "his primary shooting: " + tier.shooting());
+        dev.apoc.mobs.npc.Marksmanship close = dev.apoc.mobs.npc.Marksmanship.of(sidearm.marksmanship().orElseThrow());
+        h.assertTrue(close.spread() > 2F && close.burst().min() >= 6 && close.blindFire() == 1F, "his close shooting: " + close);
+        // With his SVT dry he keeps the AVT up: it reaches as far as the SVT, so he does not walk in to fire it.
+        h.assertTrue(close.range() >= tier.shooting().range(), "his AVT reaches " + close.range() + ", his SVT " + tier.shooting().range());
+        ItemStack egg = Bandits.bossEgg("andrei");
+        CustomData data = egg.get(DataComponents.ENTITY_DATA);
+        h.assertTrue(data != null && data.copyTag().getString("tier").equals(ANDREI.toString()), "Andrei egg is " + data);
+        SquadBossGameTests.gone(a);
         h.succeed();
     }
 

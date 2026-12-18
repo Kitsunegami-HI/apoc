@@ -253,5 +253,9 @@
   "commands.apoc_medical.miasma": "%s player(s) breathed miasma",
   "commands.apoc_medical.body.miasma": "  Miasma dose: %s",
   "death.attack.apoc_medical.miasma": "%1$s crystallized",
-  "death.attack.apoc_medical.miasma.player": "%1$s crystallized while fighting %2$s"
+  "death.attack.apoc_medical.miasma.player": "%1$s crystallized while fighting %2$s",
+  "apoc_medical.panel.title": "Body",
+  "apoc_medical.panel.fine": "No wounds",
+  "apoc_medical.panel.more": "and %s more",
+  "apoc_medical.panel.open": "Wounds (%s)"
 }

@@ -4,6 +4,9 @@
                 trousers are what show: Nikita black tactical (the commander), Vyacheslav olive with a full beard and bare
                 forearms (the heavy), Anton sand camouflage with tan gloves (the recon marksman).
 
+  andrei  "红磷"安德烈  solo veteran marksman, bare-headed with iron-grey buzzcut, stubble and a red-phosphorus burn scar
+                on his left cheek; Gorka jacket sleeves, fingerless shooting gloves, olive-brown trousers and black boots.
+
   kirara  绮良  the mall's boss (lead, 2026-12-17): a black tracksuit, three white stripes down each sleeve and leg, black
                 gloves and black-and-white sneakers; short black hair and amber eyes. Her helmet and its face shield
                 ("绮良" Maska, the cat's whiskers painted on) cover her head, and her vest her chest, so the tracksuit is what
@@ -95,7 +98,7 @@ COYOTE = ramp('coyote', '#2e2216', '#40301f', '#54402a', '#6a5236', '#806443', '
 BEARD = ramp('beard', '#1e140e', '#2c1e15', '#3b291d', '#4c3627', '#5e4432')
 
 
-def operator(seed: str, shirt, skin, hair, gloves, trousers, boots, *, beard=None, bare_forearms=False, camo=None) -> Canvas:
+def _operator(seed: str, shirt, skin, hair, gloves, trousers, boots, *, beard=None, bare_forearms=False, camo=None) -> Merchant:
     """A soldier under his kit: a face, short hair, a shirt (camouflage if {@code camo}, its second tone), gloves, trousers
     and boots, all of which his armour mostly covers."""
     t = Merchant(seed)
@@ -154,19 +157,77 @@ def operator(seed: str, shirt, skin, hair, gloves, trousers, boots, *, beard=Non
             for z in range(4):
                 leg.top(x, z, trousers[3])
                 leg.bottom(x, z, boots[1])
-    return t.c
+    return t
 
 
 def nikita() -> Canvas:
-    return operator('nikita', TRACK, FAIR, HAIR, TRACK, TRACK, TRACK)
+    return _operator('nikita', TRACK, FAIR, HAIR, TRACK, TRACK, TRACK).c
 
 
 def vyacheslav() -> Canvas:
-    return operator('vyacheslav', OLIVE, RUDDY, BEARD, COYOTE, OLIVE, STRAW, beard=BEARD, bare_forearms=True)
+    return _operator('vyacheslav', OLIVE, RUDDY, BEARD, COYOTE, OLIVE, STRAW, beard=BEARD, bare_forearms=True).c
 
 
 def anton() -> Canvas:
-    return operator('anton', SAND, TAN, BEARD, COYOTE, SAND, COYOTE, camo=OLIVE)
+    return _operator('anton', SAND, TAN, BEARD, COYOTE, SAND, COYOTE, camo=OLIVE).c
+
+
+IRON_HAIR = ramp('andrei_hair', '#1b1d20', '#2c2f34', '#3f434a', '#595e68', '#787e89', '#99a0ab')
+GORKA = ramp('andrei_gorka', '#2e291f', '#423a2c', '#574d3b', '#6d614b', '#84775e', '#9b8d72')
+SCAR = ramp('andrei_scar', '#5a1917', '#842823', '#ae3b32', '#cf5648')
+
+
+def andrei() -> Canvas:
+    """'Red Phosphorus' Andrei: bare head, iron-grey buzzcut, stubble and a burn scar on his left cheek; Gorka sleeve and fingerless gloves."""
+    t = _operator('andrei', GORKA, FAIR, IRON_HAIR, TRACK, GORKA, TRACK)
+    # Receding silver-flecked buzzcut, furrowed brow, steel-amber eyes, dark stubble and red-phosphorus scar on left cheek.
+    for s_, y in t.head.each_strip():
+        face, _ = t.head.face_of(s_)
+        if face == 'back' or (face in ('left', 'right') and y <= 3):
+            t.head.strip(s_, y, IRON_HAIR[2 + (t.r('buzz', s_, y) < 0.35)])
+        elif face in ('left', 'right') and y == 4:
+            t.head.strip(s_, y, FAIR[4])
+    for x in range(8):
+        for z in range(8):
+            if z >= 6 and x in (0, 7):
+                t.head.top(x, z, FAIR[4])
+            else:
+                t.head.top(x, z, IRON_HAIR[2 + (t.r('crown2', x, z) < 0.35)])
+    art(t.head.front, '''
+        hhhhhhhh
+        shhhhhhs
+        sDDssDDs
+        sWEssEWs
+        ssssssXs
+        sssssXxs
+        bddmmXxd
+        ddddxxdd
+    ''', {
+        'h': IRON_HAIR[2], 'H': IRON_HAIR[4], 's': FAIR[4], 'D': FAIR[3],
+        'W': SNOW[5], 'E': (0x6e, 0x5c, 0x38, 255), 'm': FAIR[2],
+        'd': IRON_HAIR[1], 'b': IRON_HAIR[2],
+        'X': SCAR[1], 'x': SCAR[2],
+    })
+    art(t.head.left, '''
+        ......
+        x.....
+        Xxx...
+        ddx...
+    ''', {'X': SCAR[1], 'x': SCAR[2], 'd': IRON_HAIR[1]}, 0, 4)
+    art(t.head.right, '''
+        ....dd
+        ...ddd
+    ''', {'d': IRON_HAIR[1]}, 0, 6)
+    # Fingerless shooting gloves: dark charcoal cuffs/knuckles, bare fingertips on the last row.
+    for arm, tag in ((t.ra, 'ra'), (t.la, 'la')):
+        for s_ in range(arm.strip_w):
+            arm.strip(s_, 9, TRACK[2])
+            arm.strip(s_, 10, TRACK[1 + (t.r(tag, 'knuckle', s_) < 0.25)])
+            arm.strip(s_, 11, FAIR[3 + (s_ % 2)])
+        for x in range(4):
+            for z in range(4):
+                arm.bottom(x, z, FAIR[3])
+    return t.c
 
 
 BOSSES = {
@@ -174,6 +235,7 @@ BOSSES = {
     'nikita': nikita,
     'vyacheslav': vyacheslav,
     'anton': anton,
+    'andrei': andrei,
 }
 """What draws each boss's skin, by the name in its tier (``apoc_mobs:<name>``, ``textures/entity/boss/<name>.png``)."""
 

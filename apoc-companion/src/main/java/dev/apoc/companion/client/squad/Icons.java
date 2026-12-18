@@ -1,0 +1,74 @@
+package dev.apoc.companion.client.squad;
+
+import dev.apoc.companion.squad.PingKind;
+import net.minecraft.client.gui.GuiGraphics;
+
+/** The marks' icons, drawn by code around a point: {@code s} is half their size, in GUI pixels. */
+final class Icons {
+    private Icons() {}
+
+    static void draw(GuiGraphics g, PingKind kind, float x, float y, float s, float alpha) {
+        int c = Draw.fade(Palette.of(kind), alpha), dark = Draw.fade(Palette.SHADE, alpha);
+        float o = 1.2f;
+        switch (kind) {
+            // A triangle pointing down at it.
+            case ENEMY -> {
+                Draw.triangle(g, x - s - o * 1.6f, y - s * 0.85f - o, x + s + o * 1.6f, y - s * 0.85f - o, x, y + s + o * 1.8f, dark);
+                Draw.triangle(g, x - s, y - s * 0.85f, x + s, y - s * 0.85f, x, y + s, c);
+                Draw.triangle(g, x - s * 0.35f, y - s * 0.55f, x + s * 0.35f, y - s * 0.55f, x, y + s * 0.1f, Draw.fade(0xFF5A0000, alpha));
+            }
+            // A red cross on white.
+            case DOWNED -> {
+                Draw.disc(g, x, y, s + o, dark);
+                Draw.disc(g, x, y, s, Draw.fade(0xFFFFFFFF, alpha));
+                float a = s * 0.66f, b = s * 0.22f;
+                Draw.rect(g, x - a, y - b, x + a, y + b, c);
+                Draw.rect(g, x - b, y - a, x + b, y + a, c);
+            }
+            // A ring with a dot: one of ours.
+            case MINE, FRIEND -> {
+                Draw.disc(g, x, y, s + o, dark);
+                Draw.ring(g, x, y, s * 0.55f, s, 0, (float) (2 * Math.PI), c);
+                Draw.disc(g, x, y, s * 0.3f, c);
+            }
+            // A crate.
+            case ITEM -> {
+                Draw.rect(g, x - s - o, y - s * 0.8f - o, x + s + o, y + s * 0.8f + o, dark);
+                Draw.rect(g, x - s, y - s * 0.8f, x + s, y + s * 0.8f, c);
+                Draw.rect(g, x - s, y - s * 0.8f, x + s, y - s * 0.35f, Draw.fade(0xFFB07A10, alpha));
+                Draw.rect(g, x - s * 0.18f, y - s * 0.8f, x + s * 0.18f, y + s * 0.8f, Draw.fade(0xFFB07A10, alpha));
+            }
+            // A door in its frame, with its knob.
+            case DOOR -> {
+                Draw.rect(g, x - s * 0.62f - o, y - s - o, x + s * 0.62f + o, y + s + o, dark);
+                Draw.rect(g, x - s * 0.62f, y - s, x + s * 0.62f, y + s, c);
+                Draw.rect(g, x - s * 0.38f, y - s * 0.76f, x + s * 0.38f, y + s * 0.76f, Draw.fade(0xFF6B3A00, alpha));
+                Draw.rect(g, x + s * 0.12f, y - s * 0.05f, x + s * 0.3f, y + s * 0.13f, c);
+            }
+            // A diamond on the spot.
+            case GROUND, NOTHING -> {
+                Draw.quad(g, x, y - s - o * 1.4f, x + s * 0.75f + o * 1.2f, y, x, y + s + o * 1.4f, x - s * 0.75f - o * 1.2f, y, dark);
+                Draw.quad(g, x, y - s, x + s * 0.75f, y, x, y + s, x - s * 0.75f, y, c);
+                Draw.quad(g, x, y - s * 0.4f, x + s * 0.3f, y, x, y + s * 0.4f, x - s * 0.3f, y, Draw.fade(0xFFFFFFFF, alpha * 0.85f));
+            }
+        }
+    }
+
+    /** The corners of a box around a selected companion. */
+    static void brackets(GuiGraphics g, float x0, float y0, float x1, float y1, int argb) {
+        float len = Math.max(3, Math.min(x1 - x0, y1 - y0) * 0.28f), t = 1.5f;
+        int dark = Draw.fade(Palette.SHADE, ((argb >>> 24) & 0xFF) / 255f);
+        for (int pass = 0; pass < 2; pass++) {
+            float e = pass == 0 ? 0.8f : 0;
+            int c = pass == 0 ? dark : argb;
+            Draw.rect(g, x0 - e, y0 - e, x0 + len + e, y0 + t + e, c);
+            Draw.rect(g, x0 - e, y0 - e, x0 + t + e, y0 + len + e, c);
+            Draw.rect(g, x1 - len - e, y0 - e, x1 + e, y0 + t + e, c);
+            Draw.rect(g, x1 - t - e, y0 - e, x1 + e, y0 + len + e, c);
+            Draw.rect(g, x0 - e, y1 - t - e, x0 + len + e, y1 + e, c);
+            Draw.rect(g, x0 - e, y1 - len - e, x0 + t + e, y1 + e, c);
+            Draw.rect(g, x1 - len - e, y1 - t - e, x1 + e, y1 + e, c);
+            Draw.rect(g, x1 - t - e, y1 - len - e, x1 + e, y1 + e, c);
+        }
+    }
+}

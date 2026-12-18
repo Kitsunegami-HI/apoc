@@ -3,14 +3,18 @@ package dev.apoc.raid.gametest;
 import com.mojang.brigadier.tree.CommandNode;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
+import dev.apoc.lib.service.SquadControl;
 import dev.apoc.lib.service.SquadView;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.search.SearchState;
+import dev.apoc.raid.squad.RaidSquadControl;
 import dev.apoc.raid.squad.RaidSquadView;
 import dev.apoc.raid.squad.Squadmates;
 import dev.apoc.raid.squad.Squads;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -89,6 +93,140 @@ public final class SquadGameTests {
         } finally {
             RaidTestPlayers.removeTeam(team, a.server);
             leaveAll(squads, a, b, c);
+        }
+        h.succeed();
+    }
+
+    /**
+     * A companion takes a place in her owner's squad (lib 1.24.0, design doc: 算队友): with raid's cap of four, a squad of
+     * two players one of whom owns two companions is full, so a third player cannot be asked in nor accept; an invitee who
+     * brings companions needs room for them too; a squad of one with three companions is full. The lib's {@code room} says
+     * the same.
+     */
+    @GameTest(template = EMPTY)
+    public static void companionsTakePlaces(GameTestHelper h) {
+        ServerPlayer a = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        ServerPlayer b = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        ServerPlayer c = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        Squads squads = Squads.of(h.getLevel().getServer());
+        try {
+            StandInCompanions.give(a.getUUID(), 3);
+            h.assertTrue(squads.places(a.getUUID()) == 4 && SquadView.get().room(a) == 0, "him and three companions take " + squads.places(a.getUUID()) + " places");
+            h.assertFalse(squads.invite(a.getUUID(), b.getUUID(), 0, 4).ok(), "asked a player into a squad of one with three companions");
+            StandInCompanions.give(a.getUUID(), 2);
+            h.assertTrue(squads.invite(a.getUUID(), b.getUUID(), 0, 4).ok(), "could not ask a player in with a place left");
+            h.assertTrue(squads.accept(b.getUUID(), 0, 4).ok(), "could not take the last place");
+            h.assertTrue(squads.places(b.getUUID()) == 4 && SquadView.get().room(b) == 0, "two players and two companions take " + squads.places(b.getUUID()) + " places");
+            h.assertFalse(squads.invite(b.getUUID(), c.getUUID(), 0, 4).ok(), "asked a third player into a full squad");
+            StandInCompanions.give(a.getUUID(), 1);
+            h.assertTrue(squads.invite(b.getUUID(), c.getUUID(), 0, 4).ok(), "could not ask a third player in with a place left");
+            StandInCompanions.give(c.getUUID(), 1);
+            h.assertFalse(squads.accept(c.getUUID(), 0, 4).ok(), "accepted with a companion where there was a place for one");
+            h.assertFalse(squads.sameSquad(a.getUUID(), c.getUUID()), "joined a squad without room");
+        } finally {
+            for (ServerPlayer p : List.of(a, b, c)) StandInCompanions.clear(p.getUUID());
+            leaveAll(squads, a, b, c);
+        }
+        h.succeed();
+    }
+
+    /** The translation key an outcome's message is. */
+    private static String key(SquadControl.Outcome outcome) {
+        return outcome.message().getContents() instanceof TranslatableContents t ? t.getKey() : outcome.message().getString();
+    }
+
+    private static void done(GameTestHelper h, SquadControl.Outcome outcome, String what) {
+        h.assertTrue(outcome.done(), what + ": " + key(outcome));
+    }
+
+    private static void refused(GameTestHelper h, SquadControl.Outcome outcome, String why, String what) {
+        h.assertFalse(outcome.done(), what + " was done");
+        h.assertTrue(key(outcome).equals("commands.apoc_raid.squad." + why), what + " was refused for " + key(outcome) + ", not " + why);
+    }
+
+    /**
+     * apoc-raid provides the lib's SquadControl (1.25.0), the squad commands' rules: an invitation shows as held and can be
+     * turned down (also by the new command) or taken up; the members come leader first; only the leader puts someone out,
+     * even one who is offline; leaving, a squad of one is gone; nothing to accept, decline or leave is refused.
+     */
+    @GameTest(template = EMPTY)
+    public static void squadControlDoesWhatTheCommandsDo(GameTestHelper h) {
+        h.assertTrue(SquadControl.get() == RaidSquadControl.INSTANCE, "SquadControl is " + SquadControl.get());
+        ServerPlayer a = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        ServerPlayer b = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        ServerPlayer c = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        Squads squads = Squads.of(h.getLevel().getServer());
+        SquadControl control = SquadControl.get();
+        try {
+            refused(h, control.decline(b), "accept.none", "declining nothing");
+            refused(h, control.accept(b), "accept.none", "accepting nothing");
+            refused(h, control.leave(b), "none", "leaving no squad");
+            done(h, control.invite(a, b), "inviting");
+            SquadControl.Invitation held = control.invitation(b).orElse(null);
+            h.assertTrue(held != null && held.from().equals(a.getUUID()) && held.ticksLeft() > 0 && held.ticksLeft() <= Squads.INVITE_TICKS,
+                    "b holds " + held);
+            h.assertTrue(control.members(a.getUUID()).isEmpty(), "an invitation alone made a squad");
+            done(h, control.decline(b), "declining");
+            h.assertTrue(control.invitation(b).isEmpty() && squads.squadOf(b.getUUID()).isEmpty(), "declined, b still holds it or joined");
+            done(h, control.invite(a, b), "inviting again");
+            int ran = h.getLevel().getServer().getCommands().getDispatcher().execute("apoc_raid squad decline", b.createCommandSourceStack());
+            h.assertTrue(ran == 1 && control.invitation(b).isEmpty(), "the decline command did not turn it down");
+            done(h, control.invite(a, b), "inviting a third time");
+            done(h, control.accept(b), "accepting");
+            done(h, control.invite(b, c), "a member inviting");
+            done(h, control.accept(c), "accepting a member's invitation");
+            h.assertTrue(control.members(c.getUUID()).equals(List.of(a.getUUID(), b.getUUID(), c.getUUID())), "members are " + control.members(c.getUUID()));
+            refused(h, control.kick(b, c.getUUID()), "kick.not_leader", "a member kicking");
+            refused(h, control.kick(a, a.getUUID()), "kick.not_member", "the leader kicking himself");
+            UUID cId = c.getUUID();
+            RaidTestPlayers.leave(c);
+            done(h, control.kick(a, cId), "kicking one who is offline");
+            h.assertTrue(control.members(a.getUUID()).equals(List.of(a.getUUID(), b.getUUID())), "after the kick, members are " + control.members(a.getUUID()));
+            done(h, control.leave(b), "leaving");
+            h.assertTrue(control.members(a.getUUID()).isEmpty() && squads.squadOf(a.getUUID()).isEmpty(), "a squad of one was kept");
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            throw new IllegalStateException(e);
+        } finally {
+            leaveAll(squads, a, b, c);
+        }
+        h.succeed();
+    }
+
+    /**
+     * What the commands refuse, the control refuses, for the same reason: oneself; anyone, while the squad or the invitee is
+     * out on a sortie (decided item 27), inviting and accepting alike; a squad with no room, its companions on duty counted
+     * (lib 1.25.0): one off duty takes no place, so her owner has room again.
+     */
+    @GameTest(template = EMPTY)
+    public static void squadControlRefusesWhatTheCommandsRefuse(GameTestHelper h) {
+        ServerPlayer a = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        ServerPlayer b = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        Squads squads = Squads.of(h.getLevel().getServer());
+        SquadControl control = SquadControl.get();
+        try {
+            refused(h, control.invite(a, a), "invite.self", "inviting oneself");
+            done(h, control.invite(a, b), "inviting");
+            squads.setOut(a.getUUID(), true);
+            refused(h, control.invite(a, b), "in_sortie", "inviting from a squad out on a sortie");
+            refused(h, control.accept(b), "in_sortie", "accepting into a squad out on a sortie");
+            h.assertTrue(squads.squadOf(b.getUUID()).isEmpty(), "joined a squad out on a sortie");
+            squads.setOut(a.getUUID(), false);
+            squads.setOut(b.getUUID(), true);
+            refused(h, control.invite(a, b), "in_sortie", "inviting one out on a sortie");
+            squads.setOut(b.getUUID(), false);
+            StandInCompanions.give(a.getUUID(), 3);
+            h.assertTrue(SquadView.get().room(a) == 0, "him and three companions on duty leave " + SquadView.get().room(a) + " places");
+            refused(h, control.invite(a, b), "full", "inviting into a full squad");
+            StandInCompanions.offDuty(a.getUUID(), 1);
+            h.assertTrue(squads.places(a.getUUID()) == 3 && SquadView.get().room(a) == 1, "one off duty, they take " + squads.places(a.getUUID()) + " places");
+            done(h, control.invite(a, b), "inviting with a companion off duty");
+            done(h, control.accept(b), "accepting the place she left");
+            h.assertTrue(SquadView.get().room(b) == 0, "the squad has room " + SquadView.get().room(b));
+        } finally {
+            squads.setOut(a.getUUID(), false);
+            squads.setOut(b.getUUID(), false);
+            StandInCompanions.clear(a.getUUID());
+            leaveAll(squads, a, b);
         }
         h.succeed();
     }

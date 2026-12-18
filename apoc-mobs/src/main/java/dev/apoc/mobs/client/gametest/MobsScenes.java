@@ -199,6 +199,23 @@ public final class MobsScenes {
                 dev.apoc.lib.service.GearQuery.get().takeOff(b);
             }
         }));
+        // "Red Phosphorus" Andrei: bare scarred veteran head, red-phosphorus 6B23-2, SVT-40 and AVT-40 (plus veteran scale).
+        SCENES.add(new Scene("boss_andrei_front", 20, front, 0, 12, level -> {
+            boss(level, "andrei", -0.5, 3.5, 180);
+            Bandit alt = boss(level, "andrei", 1.5, 3.5, 215);
+            ItemStack stowed = alt.stowed().copy();
+            if (!stowed.isEmpty()) alt.setItemSlot(EquipmentSlot.MAINHAND, stowed);
+        }));
+        SCENES.add(new Scene("boss_andrei_close", 20, new Vec3(0.5, GROUND, 1.5), 0, 4, level -> boss(level, "andrei", 0.5, 3.0, 205)));
+        SCENES.add(new Scene("boss_andrei_back", 20, front, 0, 12, level -> boss(level, "andrei", 0.5, 3.5, 0)));
+        SCENES.add(new Scene("boss_andrei_bare", 20, front, 0, 12, level -> {
+            for (float yaw : new float[] {180, 90}) {
+                Bandit bare = boss(level, "andrei", yaw == 180 ? -0.5 : 1.5, 3.5, yaw);
+                for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+                    bare.setItemSlot(slot, ItemStack.EMPTY);
+                }
+            }
+        }));
         if (!ONLY.equals("all")) SCENES.removeIf(scene -> !scene.name().startsWith(ONLY));
     }
 
