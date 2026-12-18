@@ -103,7 +103,8 @@ public final class CompanionScenes {
                 MC.getTutorial().setStep(TutorialSteps.NONE);
                 MC.options.pauseOnLostFocus = false;
                 MC.options.hideGui = true;
-                onServer("moves".equals(System.getProperty("apoc.companion.scenes")) ? CompanionScenes::setUpMoves : CompanionScenes::setUp);
+                String which = System.getProperty("apoc.companion.scenes");
+                onServer("moves".equals(which) ? CompanionScenes::setUpMoves : "guard".equals(which) ? CompanionScenes::setUpGuard : CompanionScenes::setUp);
                 next(0);
             }
             default -> {
@@ -267,6 +268,32 @@ public final class CompanionScenes {
             SHOTS.add(new Shot("moves_" + pose.name() + "_front", x, GROUND + EYE, -OFF, 0, 0, before));
             SHOTS.add(new Shot("moves_" + pose.name() + "_side", x + OFF, GROUND + EYE, 0, 90, 0, before));
         }
+    }
+
+    /**
+     * {@code -PcompanionScenes=guard} (with {@code -PcompanionWith=apoc-guns}): 千两 keeping shop, her own gun (TaCZ's MP5),
+     * and one of the infected standing 10 blocks off: she aims and fires. From her side, behind her, and in front.
+     */
+    private static void setUpGuard(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        level.getServer().setDifficulty(net.minecraft.world.Difficulty.EASY, true); // the infected are monsters: not in peace
+        CompanionEntity her = ApocCompanion.COMPANION.get().create(level);
+        if (her == null) return;
+        her.moveTo(0.5, GROUND, 0.5, 180, 0);
+        her.openShop(net.minecraft.core.BlockPos.containing(her.position()));
+        level.addFreshEntity(her);
+        var shambler = dev.apoc.mobs.entity.InfectedTypes.SHAMBLER.get().create(level);
+        if (shambler != null) {
+            shambler.moveTo(0.5, GROUND, 10.5, 180, 0);
+            shambler.setNoAi(true);
+            shambler.setInvulnerable(true);
+            shambler.setPersistenceRequired();
+            level.addFreshEntity(shambler);
+        }
+        SHOTS.add(new Shot("guard_side", 2.6, GROUND + 1.1, 2.0, 90, 5, p -> {}));
+        SHOTS.add(new Shot("guard_behind", 0.5, GROUND + 1.6, -2.6, 0, 10, p -> {}));
+        SHOTS.add(new Shot("guard_front", 0.9, GROUND + 1.1, 3.4, 175, 0, p -> {}));
+        SHOTS.add(new Shot("guard_after", 2.6, GROUND + 1.1, 2.0, 90, 5, p -> LOG.info("apoc-companion scenes: she fired {} rounds, reloaded {} times", her.shots(), her.reloads())));
     }
 
     /** apoc-medical's screen on the second companion, through the key's own (private) way of opening it, if medical is here. */

@@ -73,6 +73,43 @@ public final class RescueGameTests {
         });
     }
 
+    /**
+     * A non-player (a companion: a sheep here) helps a downed player up through {@code MedicalApi#help}, each tick, as a
+     * player's use key does: as long, with the same lethal wound after. Too far off, it does not count; a player is told to
+     * use the key.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 200)
+    public static void aMobHelpsSomeoneUp(GameTestHelper h) {
+        ServerPlayer player = downed(h);
+        ServerPlayer other = survivor(h);
+        net.minecraft.world.entity.animal.Sheep near = net.minecraft.world.entity.EntityType.SHEEP.create(h.getLevel());
+        net.minecraft.world.entity.animal.Sheep far = net.minecraft.world.entity.EntityType.SHEEP.create(h.getLevel());
+        near.moveTo(player.getX() + 1.5, player.getY(), player.getZ(), 0, 0);
+        far.moveTo(player.getX() + 8, player.getY(), player.getZ(), 0, 0);
+        near.setNoAi(true);
+        far.setNoAi(true);
+        h.getLevel().addFreshEntity(near);
+        h.getLevel().addFreshEntity(far);
+        dev.apoc.lib.service.MedicalApi api = dev.apoc.lib.service.MedicalApi.get();
+        h.assertFalse(api.help(far, player), "a sheep eight blocks off helped");
+        h.assertFalse(api.help(other, player), "a player helped without the use key");
+        long start = h.getTick();
+        h.onEachTick(() -> {
+            if (Downed.is(player)) api.help(near, player);
+        });
+        h.succeedWhen(() -> {
+            Body body = Bodies.of(player);
+            h.assertFalse(body.downed(), "not up yet");
+            long took = h.getTick() - start;
+            h.assertTrue(took >= MedicalConfig.rescueTicks() - 2 && took <= MedicalConfig.rescueTicks() + 8, "the help took " + took + " ticks");
+            h.assertTrue(body.lethal(), "getting up ended the lethal wound");
+            near.discard();
+            far.discard();
+            leave(player);
+            leave(other);
+        });
+    }
+
     /** Going down is taking the lethal wound (decision 22). */
     @GameTest(template = EMPTY)
     public static void downingIsALethalWound(GameTestHelper h) {

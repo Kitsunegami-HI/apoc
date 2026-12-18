@@ -1,5 +1,6 @@
 package dev.apoc.mobs.gametest;
 
+import net.minecraft.world.entity.Mob;
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.bandit.Bandit;
@@ -201,13 +202,13 @@ public final class TacticsGameTests {
 
         private static final Firearm BY_BANDIT = new Firearm() {
             @Override
-            public boolean loaded(Bandit by) {
+            public boolean loaded(Mob by) {
                 Clip c = GUNS.get(by);
                 return c != null && c.rounds > 0;
             }
 
             @Override
-            public boolean fire(Bandit by, Vec3 aim, double distance) {
+            public boolean fire(Mob by, Vec3 aim, double distance) {
                 Clip c = GUNS.get(by);
                 c.rounds--;
                 c.fired++;
@@ -215,12 +216,12 @@ public final class TacticsGameTests {
             }
 
             @Override
-            public int reload(Bandit by) {
+            public int reload(Mob by) {
                 return 10;
             }
 
             @Override
-            public void load(Bandit by) {
+            public void load(Mob by) {
                 Clip c = GUNS.get(by);
                 if (c != null) c.rounds = c.magazine;
             }

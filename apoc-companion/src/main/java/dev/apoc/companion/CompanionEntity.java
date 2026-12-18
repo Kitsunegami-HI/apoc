@@ -5,6 +5,11 @@ import dev.apoc.gear.GearSlot;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.MedicalApi;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.network.chat.Component;
+import javax.annotation.Nullable;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -51,6 +56,26 @@ public class CompanionEntity extends PathfinderMob {
     /** She keeps shop: standing still, she waits behind her counter. */
     private static final EntityDataAccessor<Boolean> SHOP = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BOOLEAN);
 
+    // --- keeping shop (design doc: the trader; the lead, 2026-12-18)
+
+    /** How far from her shop she keeps (blocks); how far she sees what comes at her (blocks). */
+    public static final int SHOP_REACH = 6;
+    public static final double GUARD_RANGE = 24;
+    /** How long she holds being hurt against someone (ticks); how long after the last threat she counts as calm (ticks). */
+    static final int GRUDGE = 1200, CALM = 60;
+    /** Who comes within this of her (blocks), and not greeted in a minute, she calls out to. */
+    static final double GREET_NEAR = 5;
+    static final int GREET_AGAIN = 1200;
+
+    /** Where her shop is; null while she keeps none. */
+    private @Nullable net.minecraft.core.BlockPos shop;
+    /** Who has hurt her, until when (game time) she holds it against them; when she last had something to shoot at. */
+    private final java.util.Map<java.util.UUID, Long> grudges = new java.util.HashMap<>();
+    private long lastThreat = Long.MIN_VALUE / 2;
+    private final java.util.Map<java.util.UUID, Long> calledOut = new java.util.HashMap<>();
+    /** What she carries to treat herself with. */
+    private final java.util.List<ItemStack> supplies = new java.util.ArrayList<>();
+
     public CompanionEntity(EntityType<? extends CompanionEntity> type, Level level) {
         super(type, level);
         setPersistenceRequired();
@@ -83,8 +108,98 @@ public class CompanionEntity extends PathfinderMob {
 
     @Override
     protected void registerGoals() {
-        goalSelector.addGoal(1, new LookAtPlayerGoal(this, Player.class, 8));
-        goalSelector.addGoal(2, new RandomLookAroundGoal(this));
+        // Keeping shop: what comes at her first, then a player down, then herself; back to her shop when she has strayed.
+        goalSelector.addGoal(1, new dev.apoc.companion.shop.GuardGoal(this));
+        goalSelector.addGoal(2, new dev.apoc.companion.shop.HelpUpGoal(this));
+        goalSelector.addGoal(3, new dev.apoc.companion.shop.TreatSelfGoal(this));
+        goalSelector.addGoal(4, new net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal(this, 1.0));
+        goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 8));
+        goalSelector.addGoal(6, new RandomLookAroundGoal(this));
+    }
+
+    /**
+     * She keeps shop at {@code at} from now on, as 千两: in her trader's clothes, with her apron's lining on (chest and
+     * belly, none for her head), her gun and her supplies, and keeps near it.
+     */
+    public void openShop(net.minecraft.core.BlockPos at) {
+        shop = at.immutable();
+        restrictTo(shop, SHOP_REACH);
+        setOutfit(Outfit.SHOP);
+        setKeepsShop(true);
+        setCustomName(Component.translatable("apoc_companion.senryou"));
+        setItemSlot(EquipmentSlot.CHEST, new ItemStack(ApocCompanion.SHOP_LINING.get()));
+        if (getMainHandItem().isEmpty()) setItemSlot(EquipmentSlot.MAINHAND, dev.apoc.companion.shop.ShopGear.gun());
+        supplies.clear();
+        supplies.addAll(dev.apoc.companion.shop.ShopGear.supplies());
+    }
+
+    /** Where her shop is, else {@code or}. */
+    public net.minecraft.core.BlockPos shopOr(net.minecraft.core.BlockPos or) {
+        return shop != null ? shop : or;
+    }
+
+    public java.util.List<ItemStack> supplies() {
+        return supplies;
+    }
+
+    /**
+     * What she shoots at now: the nearest in her sight within {@link #GUARD_RANGE} of the infected (not those lying
+     * dormant), and of those she holds a grudge against who are not down. Null for none.
+     */
+    public @Nullable LivingEntity threat() {
+        LivingEntity best = null;
+        double nearest = GUARD_RANGE * GUARD_RANGE;
+        for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(GUARD_RANGE), e -> e != this && e.isAlive())) {
+            boolean foe = e.getType().is(dev.apoc.lib.tag.ApocTags.Entities.INFECTED) && !(e instanceof dev.apoc.mobs.entity.Infected i && i.isDormant())
+                    || holdsAgainst(e) && !ApocServices.get(MedicalApi.KEY).isDowned(e);
+            if (!foe || e instanceof Player p && (p.isCreative() || p.isSpectator())) continue;
+            double d = distanceToSqr(e);
+            if (d < nearest && hasLineOfSight(e)) {
+                nearest = d;
+                best = e;
+            }
+        }
+        if (best != null) lastThreat = level().getGameTime();
+        return best;
+    }
+
+    /** Whether she holds being hurt against {@code e} still. */
+    public boolean holdsAgainst(Entity e) {
+        Long until = grudges.get(e.getUUID());
+        return until != null && until >= level().getGameTime();
+    }
+
+    /** Whether nothing has threatened her for a while: she may see to others, and to herself. */
+    public boolean calm() {
+        return level().getGameTime() - lastThreat > CALM;
+    }
+
+    /** Whoever hurts her she holds it against, and shoots back, while she keeps shop. */
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && !level().isClientSide() && source.getEntity() instanceof LivingEntity by && by != this) {
+            grudges.put(by.getUUID(), level().getGameTime() + GRUDGE);
+        }
+        return hurt;
+    }
+
+    /** Keeping shop: her gun ready a while after a threat, down when calm; she calls out to who comes to her counter. */
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        if (!keepsShop() || downed() || tickCount % 10 != 0) return;
+        if (gun() != Doing.Gun.AIM) setGun(calm() ? Doing.Gun.LOWERED : Doing.Gun.HOLD);
+        if (!calm()) return;
+        long now = level().getGameTime();
+        for (Player p : level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(GREET_NEAR), p -> !p.isSpectator() && hasLineOfSight(p))) {
+            Long last = calledOut.get(p.getUUID());
+            if (last != null && now - last < GREET_AGAIN) continue;
+            calledOut.put(p.getUUID(), now);
+            getLookControl().setLookAt(p, 30, 30);
+            act("act_greet", 30);
+            break;
+        }
     }
 
     public Outfit outfit() {
@@ -187,6 +302,15 @@ public class CompanionEntity extends PathfinderMob {
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (player.isSecondaryUseActive() || downed()) return super.mobInteract(player, hand);
+        if (keepsShop()) {
+            // Her shelves come with trade; her things are not a customer's to take.
+            if (player instanceof ServerPlayer server) {
+                server.displayClientMessage(Component.translatable("apoc_companion.shop.not_yet"), true);
+                getLookControl().setLookAt(player, 30, 30);
+                act("act_greet", 30);
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (player instanceof ServerPlayer server) {
             server.openMenu(new SimpleMenuProvider((id, inventory, p) -> new CompanionMenu(id, inventory, this), getDisplayName()),
                     buf -> buf.writeVarInt(getId()));
@@ -212,6 +336,7 @@ public class CompanionEntity extends PathfinderMob {
             ItemStack stack = getItemBySlot(slot);
             if (stack.isEmpty()) continue;
             setItemSlot(slot, ItemStack.EMPTY);
+            if (stack.is(ApocCompanion.SHOP_LINING.get())) continue; // part of her clothes, not something to leave
             if (!EnchantmentHelper.has(stack, EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP)) spawnAtLocation(stack);
         }
         Gear gear = Gear.of(this);
@@ -227,6 +352,10 @@ public class CompanionEntity extends PathfinderMob {
         super.addAdditionalSaveData(tag);
         tag.putString("outfit", outfit().serialName());
         tag.putBoolean("shop", keepsShop());
+        if (shop != null) tag.putLong("shop_at", shop.asLong());
+        net.minecraft.nbt.ListTag carried = new net.minecraft.nbt.ListTag();
+        for (ItemStack s : supplies) if (!s.isEmpty()) carried.add(s.save(registryAccess()));
+        tag.put("supplies", carried);
     }
 
     @Override
@@ -234,6 +363,12 @@ public class CompanionEntity extends PathfinderMob {
         super.readAdditionalSaveData(tag);
         setOutfit(Outfit.byName(tag.getString("outfit")));
         setKeepsShop(tag.getBoolean("shop"));
+        if (tag.contains("shop_at")) {
+            shop = net.minecraft.core.BlockPos.of(tag.getLong("shop_at"));
+            restrictTo(shop, SHOP_REACH);
+        }
+        supplies.clear();
+        for (net.minecraft.nbt.Tag t : tag.getList("supplies", net.minecraft.nbt.Tag.TAG_COMPOUND)) ItemStack.parse(registryAccess(), t).ifPresent(supplies::add);
     }
 
     @Override

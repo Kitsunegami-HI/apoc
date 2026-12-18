@@ -100,6 +100,27 @@ public final class Drugs {
         return byId.get(id);
     }
 
+    /**
+     * Whether {@code user}, not a player, would use the medical item {@code stack} on itself now, and how (lib's
+     * {@code MedicalApi#plan}): only a plain use that puts the drug to work, not one that takes something off.
+     */
+    public static @Nullable dev.apoc.lib.service.MedicalApi.Use plan(LivingEntity user, net.minecraft.world.item.ItemStack stack) {
+        ResourceLocation id = idOf(stack.getItem());
+        Drug drug = id == null ? null : byId.get(id);
+        Body body = drug == null || user instanceof Player || !Bodies.has(user) ? null : Bodies.peek(user);
+        if (body == null || !(choose(body, id, drug, false) instanceof On on) || on.takeOff() || Radiation.needsBed(user, drug)) return null;
+        return new dev.apoc.lib.service.MedicalApi.Use(useTicks(Math.max(1, drug.useTicks()), Downed.is(user)), drug.animation().getSerializedName());
+    }
+
+    /** {@code user}, not a player, uses {@code stack} on itself now ({@code MedicalApi#use}). Whether it was used. */
+    public static boolean selfUse(LivingEntity user, net.minecraft.world.item.ItemStack stack) {
+        if (plan(user, stack) == null) return false;
+        ResourceLocation id = idOf(stack.getItem());
+        Drug drug = byId.get(id);
+        Body body = Reconciler.settle(user);
+        return administer(null, user, body, id, drug, choose(body, id, drug, false)) == Result.USED;
+    }
+
     /** The drug an item is, if any. Server side; clients ask {@link DrugSync}. */
     public static @Nullable ResourceLocation idOf(Item item) {
         return byItem.get(item);
@@ -268,9 +289,10 @@ public final class Drugs {
      * aftermath left, if that), the new dose replaces the old one and works afresh, what it does at full strength too. A
      * surgery operates on the part as well ({@link Surgery#operate}).
      */
-    private static Result administer(ServerPlayer user, LivingEntity patient, Body body, ResourceLocation id, Drug drug, Choice choice) {
+    private static Result administer(@Nullable ServerPlayer user, LivingEntity patient, Body body, ResourceLocation id, Drug drug, Choice choice) {
         if (!(choice instanceof On on) || Radiation.needsBed(patient, drug)) return Result.NOTHING;
         if (on.takeOff()) {
+            if (user == null) return Result.NOTHING;
             body.drugs().removeIf(d -> d.same(id, on.part()));
             giveBack(user, drug);
             return Result.TAKEN_OFF;

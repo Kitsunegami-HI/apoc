@@ -2,5 +2,9 @@
   "entity.apoc_companion.companion": "Companion",
   "item.apoc_companion.companion_spawn_egg": "Companion Spawn Egg",
   "apoc_companion.outfit": "Outfit",
-  "apoc_companion.outfit.tooltip": "Change into her other clothes: the light field outfit she joins you in, or the trader's she keeps shop in."
+  "apoc_companion.outfit.tooltip": "Change into her other clothes: the light field outfit she joins you in, or the trader's she keeps shop in.",
+  "item.apoc_companion.shop_lining": "Senryō-ya Apron Lining",
+  "apoc_companion.senryou": "Senryō",
+  "apoc_companion.shop.not_yet": "Senryō: Still stocking the shelves—come back soon~",
+  "commands.apoc_companion.shopkeeper": "Senryō opened shop here"
 }

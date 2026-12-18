@@ -9,12 +9,16 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // The one gameplay mod allowed to use another apoc mod's classes (the lead's decision, 2026-12-16): apoc-gear's slots
 // and models. apoc-gear is one of its mods in every run, GameTests included.
 evaluationDependsOn(':apoc-gear')
+// And apoc-mobs' guns, for her as a shopkeeper (the infected she shoots, how a gun is worked; lead, 2026-12-18).
+evaluationDependsOn(':apoc-mobs')
 dependencies {
     implementation project(':apoc-gear')
+    implementation project(':apoc-mobs')
 }
 neoForge {
     mods {
         create('apoc_gear') { sourceSet(project(':apoc-gear').sourceSets.main) }
+        create('apoc_mobs') { sourceSet(project(':apoc-mobs').sourceSets.main) }
     }
 }
 
