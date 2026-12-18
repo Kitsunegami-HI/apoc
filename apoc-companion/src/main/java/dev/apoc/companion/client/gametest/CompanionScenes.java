@@ -19,6 +19,7 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.tutorial.TutorialSteps;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -38,6 +39,7 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -49,7 +51,7 @@ import org.slf4j.Logger;
  * ({@code ./gradlew :apoc-companion:runClient -PcompanionScenes}, with {@code -PcompanionWith=apoc-guns} for the 3D
  * armour). Left to right: the field outfit bare, the shop outfit bare, vanilla iron armour, apoc-guns' armour (if it is
  * there), apoc-gear's rig, backpack, mask and goggles over a helmet and trousers, and a heavy set. Other sets of shots:
- * {@code moves}, {@code guard}, {@code recruit} (each its own {@code setUp…}). Pictures go to
+ * {@code moves}, {@code guard}, {@code recruit}, {@code ragdoll} (each its own {@code setUp…}). Pictures go to
  * {@code screenshots/apoc-companion_<shot>.png}; the client quits after the last.
  */
 @EventBusSubscriber(modid = ApocCompanion.MODID, value = Dist.CLIENT)
@@ -65,7 +67,11 @@ public final class CompanionScenes {
     private static final double EYE = 0.85, OFF = 1.9;
 
     /** A picture: where the camera stands and looks, what to do first on the server, and on the client a little later. */
-    private record Shot(String name, double x, double y, double z, float yaw, float pitch, Consumer<ServerPlayer> before, Runnable client) {
+    private record Shot(String name, double x, double y, double z, float yaw, float pitch, Consumer<ServerPlayer> before, Runnable client, int delay) {
+        Shot(String name, double x, double y, double z, float yaw, float pitch, Consumer<ServerPlayer> before, Runnable client) {
+            this(name, x, y, z, yaw, pitch, before, client, 0);
+        }
+
         Shot(String name, double x, double y, double z, float yaw, float pitch, Consumer<ServerPlayer> before) {
             this(name, x, y, z, yaw, pitch, before, () -> {});
         }
@@ -113,7 +119,7 @@ public final class CompanionScenes {
                 MC.options.hideGui = true;
                 String which = System.getProperty("apoc.companion.scenes");
                 onServer("moves".equals(which) ? CompanionScenes::setUpMoves : "guard".equals(which) ? CompanionScenes::setUpGuard
-                        : "recruit".equals(which) ? CompanionScenes::setUpRecruit : CompanionScenes::setUp);
+                        : "recruit".equals(which) ? CompanionScenes::setUpRecruit : "ragdoll".equals(which) ? CompanionScenes::setUpRagdoll : CompanionScenes::setUp);
                 next(0);
             }
             default -> {
@@ -136,7 +142,7 @@ public final class CompanionScenes {
                     });
                 }
                 if (ticks == 20) shot.client().run();
-                if (ticks < (stage == 0 ? 100 : WAITS.getOrDefault(shot.name(), 40))) return;
+                if (ticks < (shot.delay() > 0 ? shot.delay() : stage == 0 ? 100 : WAITS.getOrDefault(shot.name(), 40))) return;
                 Screenshot.grab(MC.gameDirectory, "apoc-companion_" + shot.name() + ".png", MC.getMainRenderTarget(), m -> LOG.info("apoc-companion scenes: {}", m.getString()));
                 if (MC.screen != null && MC.player != null) MC.player.closeContainer();
                 next(stage + 1);
@@ -368,6 +374,211 @@ public final class CompanionScenes {
         SHOTS.add(new Shot("follow_fight_log", 3.5, GROUND + 1.62, -1.5, 30, 12, p -> {
             if (p.serverLevel().getEntity(id) instanceof CompanionEntity c) logRounds("after", c);
         }));
+    }
+
+    /**
+     * {@code -PcompanionScenes=ragdoll}, with {@code -PcompanionWith=apoc-medical} (without it, what her clients are told of
+     * her being down but awake does not reach them, so that part shows nothing): her ragdoll (the companion spec, section
+     * 12). Five rows 128 blocks apart, far beyond a ragdoll's range, so each row has this client's ragdolls to itself: flat
+     * ground, a step down behind her, a slope down behind her, a half-slab drop to her right, a chest behind her left. In
+     * each, both outfits hit from the front, back, left and right (as hard as 2.3, the lead's usual) and knocked out cold;
+     * each shot from the side and from above once still, and one with F3+B. Then two down but awake (her tail on its own),
+     * and two coming to (from the ragdoll into {@code act_get_up}, her tail back after).
+     */
+    private static void setUpRagdoll(ServerPlayer player) {
+        String[] grounds = {"flat", "step", "slope", "slab", "box"}, from = {"front", "back", "left", "right"};
+        Vec3[] pushes = {new Vec3(0, 0, 1), new Vec3(0, 0, -1), new Vec3(1, 0, 0), new Vec3(-1, 0, 0)};
+        // First, nothing: the first shot's work on the server does not always take (the player may not be there yet).
+        SHOTS.add(new Shot("ragdoll_ready", 0, GROUND + 6, 16, 180, 22, p -> {}, () -> {}, 40));
+        for (int r = 0; r < grounds.length; r++) {
+            int row = r;
+            double rowX = r * 128;
+            List<Vec3> feet = new ArrayList<>();
+            for (int j = 0; j < 8; j++) {
+                int bx = (int) Math.floor(rowX + (j - 3.5) * 5);
+                feet.add(switch (row) {
+                    case 1 -> new Vec3(bx + 0.5, GROUND + 1, 0.6875);
+                    case 2 -> new Vec3(bx + 0.5, GROUND + 2, 0.5);
+                    case 3 -> new Vec3(bx + 0.75, GROUND + 1, 0.5);
+                    case 4 -> new Vec3(bx + 0.0625, GROUND, 0.75);
+                    default -> new Vec3(bx + 0.5, GROUND, 0.5);
+                });
+            }
+            List<Integer> ids = new ArrayList<>();
+            SHOTS.add(new Shot("ragdoll_" + grounds[r] + "_row", rowX, GROUND + 6, 16, 180, 22, p -> {
+                ServerLevel level = p.serverLevel();
+                for (int j = 0; j < 8; j++) {
+                    Vec3 at = feet.get(j);
+                    ground(level, row, BlockPos.containing(at.x, GROUND, at.z));
+                    CompanionEntity c = ApocCompanion.COMPANION.get().create(level);
+                    if (c == null) continue;
+                    c.moveTo(at.x, at.y, at.z, 180, 0);
+                    c.setYHeadRot(180);
+                    c.setYBodyRot(180);
+                    c.setNoAi(true);
+                    c.setOutfit(j < 4 ? Outfit.FIELD : Outfit.SHOP);
+                    level.addFreshEntity(c);
+                    ids.add(c.getId());
+                }
+            }, () -> {
+                MC.getEntityRenderDispatcher().setRenderHitBoxes(false);
+                onServer(p -> {
+                    for (int j = 0; j < ids.size(); j++) {
+                        if (p.serverLevel().getEntity(ids.get(j)) instanceof CompanionEntity c) knockOut(c, pushes[j % 4], 2.3F);
+                    }
+                });
+            }, 240));
+            for (int j = 0; j < 8; j++) {
+                Vec3 at = feet.get(j);
+                String name = "ragdoll_" + grounds[r] + "_" + (j < 4 ? "field" : "shop") + "_" + from[j % 4];
+                // The first, after the row has settled, says how many ragdolls run here and how many sleep.
+                Runnable count = j > 0 ? () -> {} : () -> {
+                    int asleep = 0, limp = 0;
+                    for (int id : ids) {
+                        if (MC.level != null && MC.level.getEntity(id) instanceof CompanionEntity c) {
+                            if (dev.apoc.companion.client.ragdoll.Ragdolls.limp(c)) limp++;
+                            if (dev.apoc.companion.client.ragdoll.Ragdolls.asleep(c)) asleep++;
+                        }
+                    }
+                    LOG.info("apoc-companion scenes: ragdoll row {}: {} ragdolls running, {} of {} here limp, {} asleep", grounds[row],
+                            dev.apoc.companion.client.ragdoll.Ragdolls.running(), limp, ids.size(), asleep);
+                };
+                SHOTS.add(new Shot(name + "_side", at.x + 2.3, at.y + 0.6, at.z, 90, 14, p -> {}, count, j == 0 ? 21 : 12));
+                SHOTS.add(new Shot(name + "_top", at.x, at.y + 3.2, at.z, 180, 90, p -> {}, () -> {}, 12));
+            }
+            if (row == 2) {
+                // The row's last: its first with F3+B (the next row's knock-out turns it off again).
+                Vec3 at = feet.get(0);
+                SHOTS.add(new Shot("ragdoll_" + grounds[r] + "_field_front_debug", at.x + 2.3, at.y + 0.9, at.z + 0.8, 70, 25, p -> {},
+                        () -> MC.getEntityRenderDispatcher().setRenderHitBoxes(true), 24));
+            }
+        }
+
+        // Down but awake: her body plays downed, her tail moves on its own. Side by side along z, seen from her tail's side
+        // (west) as it goes, then from above, and with F3+B.
+        double tx = 5 * 128 + 0.5;
+        List<Integer> tail = new ArrayList<>();
+        Runnable report = () -> {
+            for (int id : tail) {
+                if (MC.level != null && MC.level.getEntity(id) instanceof CompanionEntity c) {
+                    LOG.info("apoc-companion scenes: down but awake {}: down {}, limp {}, her tail on its own {}", c.outfit().serialName(), c.downed(), c.limp(),
+                            dev.apoc.companion.client.ragdoll.Ragdolls.tailOnly(c));
+                }
+            }
+        };
+        SHOTS.add(new Shot("ragdoll_tail_0", tx - 3, GROUND + 0.8, 2.5, -90, 12, p -> {
+            for (int k = 0; k < 2; k++) tail.add(stand(p.serverLevel(), new Vec3(tx, GROUND, 0.5 + 4 * k), k == 0 ? Outfit.FIELD : Outfit.SHOP));
+        }, () -> {
+            MC.getEntityRenderDispatcher().setRenderHitBoxes(false);
+            onServer(p -> {
+                for (int id : tail) if (p.serverLevel().getEntity(id) instanceof CompanionEntity c) medical(c, "down");
+            });
+        }, 22));
+        SHOTS.add(new Shot("ragdoll_tail_1", tx - 3, GROUND + 0.8, 2.5, -90, 12, p -> {}, () -> {}, 4));
+        SHOTS.add(new Shot("ragdoll_tail_2", tx - 3, GROUND + 0.8, 2.5, -90, 12, p -> {}, () -> {}, 6));
+        SHOTS.add(new Shot("ragdoll_tail_3", tx - 3, GROUND + 0.8, 2.5, -90, 12, p -> {}, report, 24));
+        SHOTS.add(new Shot("ragdoll_tail_top", tx, GROUND + 3.6, 2.5, 180, 90, p -> {}, () -> {}, 12));
+        SHOTS.add(new Shot("ragdoll_tail_debug", tx, GROUND + 3.6, 2.5, 180, 90, p -> {},
+                () -> MC.getEntityRenderDispatcher().setRenderHitBoxes(true), 24));
+
+        // Coming to: knocked out from the front, still; then woken: from the ragdoll into act_get_up over 0.4 s, her tail back after.
+        double gx = 5 * 128 + 12.5;
+        List<Integer> rise = new ArrayList<>();
+        SHOTS.add(new Shot("ragdoll_getup_0_lying", gx + 3.2, GROUND + 0.8, 2.5, 90, 10, p -> {
+            for (int k = 0; k < 2; k++) rise.add(stand(p.serverLevel(), new Vec3(gx, GROUND, 0.5 + 4 * k), k == 0 ? Outfit.FIELD : Outfit.SHOP));
+        }, () -> {
+            MC.getEntityRenderDispatcher().setRenderHitBoxes(false);
+            onServer(p -> {
+                for (int id : rise) if (p.serverLevel().getEntity(id) instanceof CompanionEntity c) knockOut(c, pushes[0], 2.3F);
+            });
+        }, 200));
+        SHOTS.add(new Shot("ragdoll_getup_1_0.2s", gx + 3.2, GROUND + 0.8, 2.5, 90, 10, p -> {
+            for (int id : rise) if (p.serverLevel().getEntity(id) instanceof CompanionEntity c) medical(c, "wake");
+        }, () -> {}, 5));
+        SHOTS.add(new Shot("ragdoll_getup_2_0.4s", gx + 3.2, GROUND + 0.8, 2.5, 90, 10, p -> {}, () -> {}, 4));
+        SHOTS.add(new Shot("ragdoll_getup_3_1s", gx + 3.2, GROUND + 0.8, 2.5, 90, 10, p -> {}, () -> {}, 12));
+        SHOTS.add(new Shot("ragdoll_getup_4_3s", gx + 3.2, GROUND + 0.8, 2.5, 90, 10, p -> {}, () -> {}, 40));
+    }
+
+    /** One of her standing still where put, facing north. */
+    private static int stand(ServerLevel level, Vec3 at, Outfit outfit) {
+        CompanionEntity c = ApocCompanion.COMPANION.get().create(level);
+        if (c == null) return -1;
+        c.moveTo(at.x, at.y, at.z, 180, 0);
+        c.setYHeadRot(180);
+        c.setYBodyRot(180);
+        c.setNoAi(true);
+        c.setOutfit(outfit);
+        level.addFreshEntity(c);
+        return c.getId();
+    }
+
+    /** The ground of a ragdoll row about a companion's block ({@code at}, at ground level): as the lead's five test grounds, in blocks. */
+    private static void ground(ServerLevel level, int row, BlockPos at) {
+        net.minecraft.world.level.block.state.BlockState stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        net.minecraft.world.level.block.state.BlockState slab = net.minecraft.world.level.block.Blocks.STONE_SLAB.defaultBlockState();
+        switch (row) {
+            case 1 -> {
+                // A step down behind her (south), a third of a block back: a half step, then the ground a block down.
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dz = -4; dz <= 0; dz++) level.setBlockAndUpdate(at.offset(dx, 0, dz), stone);
+                    level.setBlockAndUpdate(at.offset(dx, 0, 1), slab);
+                }
+            }
+            case 2 -> {
+                // A slope down behind her, half a block each block (as the lead's, in coarser steps).
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dz = -3; dz <= 4; dz++) {
+                        double h = 2 - 0.5 * dz;
+                        int full = (int) Math.floor(h);
+                        for (int y = 0; y < full; y++) level.setBlockAndUpdate(at.offset(dx, y, dz), stone);
+                        if (h - full > 0.25) level.setBlockAndUpdate(at.offset(dx, full, dz), slab);
+                    }
+                }
+            }
+            case 3 -> {
+                // A half-block drop to her right (east), a quarter block off.
+                for (int dz = -3; dz <= 3; dz++) {
+                    for (int dx = -1; dx <= 0; dx++) level.setBlockAndUpdate(at.offset(dx, 0, dz), stone);
+                    level.setBlockAndUpdate(at.offset(1, 0, dz), slab);
+                }
+            }
+            case 4 -> level.setBlockAndUpdate(at.offset(-1, 0, 1), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
+            default -> {}
+        }
+    }
+
+    /** Hit from where {@code push} comes from, as hard as {@code power}, and knocked out cold. */
+    private static void knockOut(CompanionEntity c, Vec3 push, float power) {
+        var type = c.level().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
+                .getHolderOrThrow(net.minecraft.world.damagesource.DamageTypes.GENERIC);
+        c.hurt(new net.minecraft.world.damagesource.DamageSource(type, c.position().subtract(push.scale(2))), power);
+        medical(c, "out");
+    }
+
+    /**
+     * Out cold ({@code out}), come to ({@code wake}) or down but awake ({@code down}), by apoc-medical's own calls when it is
+     * here; else, out cold and come to, by its stand-in.
+     */
+    private static void medical(CompanionEntity c, String what) {
+        try {
+            Class<?> downed = Class.forName("dev.apoc.medical.downed.Downed"), bodies = Class.forName("dev.apoc.medical.body.Bodies"),
+                    body = Class.forName("dev.apoc.medical.body.Body");
+            Object b = bodies.getMethod("of", net.minecraft.world.entity.LivingEntity.class).invoke(null, c);
+            switch (what) {
+                case "out" -> downed.getMethod("faint", net.minecraft.world.entity.LivingEntity.class, body, int.class).invoke(null, c, b, 20 * 600);
+                case "wake" -> downed.getMethod("wake", net.minecraft.world.entity.LivingEntity.class, body).invoke(null, c, b);
+                default -> {
+                    downed.getMethod("enter", net.minecraft.world.entity.LivingEntity.class, body, net.minecraft.world.damagesource.DamageSource.class,
+                            boolean.class).invoke(null, c, b, c.damageSources().generic(), false);
+                    bodies.getMethod("apply", net.minecraft.world.entity.LivingEntity.class, body).invoke(null, c, b);
+                }
+            }
+        } catch (ClassNotFoundException e) {
+            if (!what.equals("down")) dev.apoc.companion.gametest.TestMedical.out(c, what.equals("out"));
+        } catch (ReflectiveOperationException e) {
+            LOG.info("apoc-companion scenes: medical {} failed ({})", what, e.toString());
+        }
     }
 
     /** What she has fired, her gun's own data (its rounds), and the rounds in what she carries. */

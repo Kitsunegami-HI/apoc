@@ -90,6 +90,15 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     private static final EntityDataAccessor<Boolean> SHOP = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BOOLEAN);
     /** Who she is a companion of, if anyone. */
     private static final EntityDataAccessor<Optional<UUID>> OWNER = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+    /**
+     * Lying limp, a ragdoll on her clients (the companion spec, section 12): out cold (apoc-medical's word, kept here as
+     * it changes) and waiting to be rescued (待救: not built yet, nothing sets it). The last hit: the way it pushed her, as
+     * long as it was hard (its damage), and a count, so each is told once. Public for the GameTests' look at her synced data.
+     */
+    public static final EntityDataAccessor<Boolean> OUT_COLD = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BOOLEAN);
+    public static final EntityDataAccessor<Boolean> AWAITING_RESCUE = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BOOLEAN);
+    public static final EntityDataAccessor<org.joml.Vector3f> LAST_HIT = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.VECTOR3);
+    public static final EntityDataAccessor<Integer> HITS = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
 
     // --- keeping shop (design doc: the trader; the lead, 2026-12-18)
 
@@ -180,6 +189,10 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         builder.define(ACTIONS, 0);
         builder.define(SHOP, false);
         builder.define(OWNER, Optional.empty());
+        builder.define(OUT_COLD, false);
+        builder.define(AWAITING_RESCUE, false);
+        builder.define(LAST_HIT, new org.joml.Vector3f());
+        builder.define(HITS, 0);
     }
 
     @Override
@@ -334,7 +347,64 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
             hitAt = level().getGameTime();
             awareness.hitBy(senses(), by, source.is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE));
         }
+        if (!level().isClientSide()) {
+            if (hurt) struck(source, amount);
+            // A hit that knocks her out does so here (apoc-medical's damage): her clients hear of both at once.
+            entityData.set(OUT_COLD, ApocServices.get(MedicalApi.KEY).isOut(this));
+        }
         return hurt;
+    }
+
+    /**
+     * Tells her clients of a hit: the way it pushed her (a projectile's flight, else from where it came to her) as long as
+     * its damage; none for damage from nowhere (bleeding, a fall).
+     */
+    private void struck(DamageSource source, float amount) {
+        net.minecraft.world.phys.Vec3 way = net.minecraft.world.phys.Vec3.ZERO;
+        Entity direct = source.getDirectEntity();
+        if (direct != null && direct != source.getEntity() && direct.getDeltaMovement().lengthSqr() > 1e-6) way = direct.getDeltaMovement();
+        else if (source.getSourcePosition() != null) way = position().subtract(source.getSourcePosition());
+        way = way.lengthSqr() > 1e-8 ? way.normalize().scale(amount) : net.minecraft.world.phys.Vec3.ZERO;
+        entityData.set(LAST_HIT, way.toVector3f());
+        entityData.set(HITS, entityData.get(HITS) + 1);
+    }
+
+    /** Out cold, as her clients know it. */
+    public boolean outCold() {
+        return entityData.get(OUT_COLD);
+    }
+
+    /**
+     * Waiting to be rescued (待救, the design doc's companions: down too long, she does not die but lies where she is). Not
+     * built yet: whatever builds it sets this, and her clients lay her out as when she is out cold.
+     */
+    public boolean awaitingRescue() {
+        return entityData.get(AWAITING_RESCUE);
+    }
+
+    public void setAwaitingRescue(boolean awaiting) {
+        entityData.set(AWAITING_RESCUE, awaiting);
+    }
+
+    /** Nobody in her (out cold, or waiting to be rescued): her clients draw her as a ragdoll. */
+    public boolean limp() {
+        return outCold() || awaitingRescue();
+    }
+
+    /** The last hit: the way it pushed her, as long as its damage; zero for none, or one from nowhere. */
+    public org.joml.Vector3f lastHit() {
+        return entityData.get(LAST_HIT);
+    }
+
+    /** How many hits she has had, as her clients count them. */
+    public int hits() {
+        return entityData.get(HITS);
+    }
+
+    /** Lying limp, her limbs may be a block or two out of her box: drawn while any of them can be seen. */
+    @Override
+    public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
+        return limp() ? super.getBoundingBoxForCulling().inflate(1.5) : super.getBoundingBoxForCulling();
     }
 
     /** Who last hurt her (not one of her squad); null for none. */
@@ -586,6 +656,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
             openShop(blockPosition());
         }
         super.tick();
+        if (!level().isClientSide()) entityData.set(OUT_COLD, ApocServices.get(MedicalApi.KEY).isOut(this));
     }
 
     /** She fired a round: her clients play its kick, from the top. */

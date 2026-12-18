@@ -8,6 +8,8 @@ import dev.apoc.companion.Doing;
 import dev.apoc.companion.client.anim.Animator;
 import dev.apoc.companion.client.anim.Clip;
 import dev.apoc.companion.client.anim.Moves;
+import dev.apoc.companion.client.ragdoll.RagdollDebug;
+import dev.apoc.companion.client.ragdoll.Ragdolls;
 import dev.apoc.companion.geo.cache.object.GeoBone;
 import dev.apoc.companion.geo.cache.object.GeoCube;
 import dev.apoc.companion.geo.cache.object.GeoQuad;
@@ -91,10 +93,11 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         float now = (companion.tickCount + partialTick) / 20F;
         animate(companion, loaded, now, partialTick);
 
+        if (this.entityRenderDispatcher.shouldRenderHitBoxes()) RagdollDebug.draw(companion, partialTick, pose, buffers);
         pose.pushPose();
         float bodyYaw = Mth.rotLerp(partialTick, companion.yBodyRotO, companion.yBodyRot);
         pose.mulPose(Axis.YP.rotationDegrees(180 - bodyYaw));
-        if (companion.deathTime > 0) {
+        if (companion.deathTime > 0 && !Ragdolls.limp(companion)) {
             float fall = Mth.sqrt((companion.deathTime + partialTick - 1) / 20F * 1.6F);
             pose.mulPose(Axis.ZP.rotationDegrees(Math.min(fall, 1) * 90));
         }
@@ -133,7 +136,8 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         double dx = companion.getX() - companion.xo, dz = companion.getZ() - companion.zo;
         double fx = -Mth.sin(bodyYaw), fz = Mth.cos(bodyYaw);
         double forward = dx * fx + dz * fz, sideways = dx * fz - dz * fx;
-        boolean downed = companion.downed();
+        // Down, or limp (out cold, waiting to be rescued): her clips have her lying ({@code downed}), under her ragdoll if she has one.
+        boolean downed = companion.downed() || companion.limp();
         boolean swimming = companion.isInWater() && !companion.onGround();
         boolean climbing = !swimming && companion.onClimbable() && !companion.onGround();
         // In the air only going up or down: a client's onGround is not to be trusted for a mob standing still (no move packets).
@@ -242,6 +246,8 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
             // No downed clip: she lies on her back.
             if (root != null) root.updateRotation(root.getRotX() + Mth.HALF_PI, root.getRotY(), root.getRotZ());
         }
+        // Her ragdoll over it all, if she is one (or her tail is), and the way out of it.
+        Ragdolls.pose(companion, loaded, partialTick, now);
     }
 
     private void draw(PoseStack pose, GeoBone bone, VertexConsumer buffer, int light, int overlay, Set<GeoCube> hidden,
