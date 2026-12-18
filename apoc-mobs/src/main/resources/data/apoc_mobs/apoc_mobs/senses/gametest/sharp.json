@@ -1,0 +1,7 @@
+{
+  "sight": 48,
+  "fov": 360,
+  "notice": [0.05, 0],
+  "hearing": 1,
+  "memory": 10
+}

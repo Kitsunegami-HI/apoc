@@ -1,0 +1,31 @@
+{
+  "values": {
+    "apoc_gear:m84_flashbang": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "blocks": 12
+    },
+    "apoc_gear:zarya3_flashbang": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "blocks": 13.5
+    },
+    "apoc_gear:nine_bang": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "blocks": 11.5
+    }
+  }
+}

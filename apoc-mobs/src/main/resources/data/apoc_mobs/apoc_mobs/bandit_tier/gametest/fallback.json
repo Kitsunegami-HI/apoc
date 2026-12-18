@@ -1,0 +1,18 @@
+{
+  "senses": "apoc_mobs:gametest/sharp",
+  "marksmanship": "apoc_mobs:gametest/drill",
+  "tactics": "apoc_mobs:gametest/drill",
+  "magazines": [1, 1],
+  "solo": true,
+  "sidearm": {
+    "weapons": [
+      {
+        "item": "minecraft:stick",
+        "fallback": {"id": "minecraft:structure_void", "components": {"minecraft:custom_data": {"name": "short_fb"}}}
+      }
+    ],
+    "within": 10,
+    "magazines": [1, 1],
+    "marksmanship": "apoc_mobs:gametest/sidearm_close"
+  }
+}

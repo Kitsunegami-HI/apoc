@@ -1,0 +1,123 @@
+{
+  "senses": "apoc_mobs:andrei",
+  "marksmanship": "apoc_mobs:andrei",
+  "tactics": "apoc_mobs:andrei",
+  "magazines": [5, 6],
+  "ammo_drop": [35, 60],
+  "health": 55,
+  "gun": [0.7, 0.95],
+  "speed": 0.29,
+  "rounds": "apoc_guns:armor_piercing",
+  "solo": true,
+  "home": {"reach": 48, "below": 3, "above": 12, "chase": 32},
+  "skin": "apoc_mobs:textures/entity/boss/andrei.png",
+  "name": "boss.apoc_mobs.andrei",
+  "armor": [
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "chest": "apoc_guns:red_phosphorus_6b23",
+      "legs": "apoc_guns:gorka_pants",
+      "feet": "apoc_guns:combat_boots_black"
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:not",
+          "value": {
+            "type": "neoforge:mod_loaded",
+            "modid": "apoc_guns"
+          }
+        }
+      ],
+      "chest": "minecraft:diamond_chestplate",
+      "legs": "minecraft:leather_leggings",
+      "feet": "minecraft:iron_boots"
+    }
+  ],
+  "throwables": [
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "item": "apoc_gear:zarya3_flashbang",
+      "count": [3, 4],
+      "chance": 1
+    }
+  ],
+  "drops": [
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_medical"
+        }
+      ],
+      "item": "apoc_medical:rad_kit",
+      "count": [1, 1],
+      "chance": 1
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_medical"
+        }
+      ],
+      "item": "apoc_medical:civilian_kit",
+      "count": [1, 1],
+      "chance": 1
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_medical"
+        }
+      ],
+      "item": "apoc_medical:painkiller",
+      "count": [2, 3],
+      "chance": 1
+    }
+  ],
+  "sidearm": {
+    "weapons": [
+      {
+        "neoforge:conditions": [
+          {
+            "type": "neoforge:mod_loaded",
+            "modid": "tacz"
+          }
+        ],
+        "weight": 1,
+        "item": {
+          "id": "tacz:modern_kinetic_gun",
+          "components": {
+            "minecraft:custom_data": {
+              "GunId": "ww2:avt40"
+            }
+          }
+        },
+        "fallback": {
+          "id": "tacz:modern_kinetic_gun",
+          "components": {
+            "minecraft:custom_data": {
+              "GunId": "tacz:fn_fal"
+            }
+          }
+        },
+        "rounds": "apoc_guns:incendiary"
+      }
+    ],
+    "within": 16,
+    "magazines": [4, 5],
+    "marksmanship": "apoc_mobs:andrei_close"
+  }
+}
