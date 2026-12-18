@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 
 from . import (arkkit, arkstyle, armour, gear, ordnance, ball_turret, bench, boss, bunker_kit, commercial_kit, containers, drugs, emplacements, facility, facility_military, ferry, generator, goods, hazmat, hud,
-               infected, loot, mags, medical, medical_facility_kit, merchants, optics, pad, pod, raider, rounds, suit, surgery, trade, ui)
+               infected, loot, mags, medical, medical_facility_kit, merchants, optics, pad, pod, raider, rounds, senryou, suit, surgery, trade, ui)
 
 SOURCES = {
     'ark': (pod, ferry, arkkit, arkstyle, raider),
@@ -23,7 +23,7 @@ SOURCES = {
     'optics': (optics,),
     'gear': (gear, ordnance),
     'raid': (loot, containers, pad, goods),
-    'trade': (trade, merchants),
+    'trade': (trade, merchants, senryou),
     'ui': (ui,),
 }
 """Which generators draw each mod's art."""

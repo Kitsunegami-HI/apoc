@@ -97,7 +97,8 @@ import org.slf4j.Logger;
 @EventBusSubscriber(modid = ApocTrade.MODID, value = Dist.CLIENT)
 public final class TradeScenes {
     private static final Logger LOG = LogUtils.getLogger();
-    private static final boolean ENABLED = System.getProperty("apoc.trade.scenes") != null;
+    private static final boolean ENABLED = System.getProperty("apoc.trade.scenes") != null
+            && !SenryouScenes.MODE.equals(System.getProperty("apoc.trade.scenes"));
     private static final int WARM_UP_TICKS = 60;
     /** Ticks for a window resize to land. */
     private static final int RESIZE_TICKS = 40;

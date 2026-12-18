@@ -7,10 +7,11 @@ plugins {
 apply from: rootProject.file('gradle/apoc-mod.gradle')
 
 // -PtradeScenes: the client photographs the trade point screens and quits (see dev.apoc.trade.client.gametest.TradeScenes).
+// -PtradeScenes=senryou: 千両屋, the shopkeeper's truck, by day and by night (SenryouScenes).
 neoForge {
     runs {
         client {
-            if (project.hasProperty('tradeScenes')) systemProperty 'apoc.trade.scenes', 'all'
+            if (project.hasProperty('tradeScenes')) systemProperty 'apoc.trade.scenes', (project.property('tradeScenes') ?: 'all').toString()
         }
     }
 }

@@ -1,0 +1,3154 @@
+{
+  "variants": {
+    "facing=north,open=false,part=0": {
+      "model": "apoc_trade:block/senryou_truck/part_0"
+    },
+    "facing=north,open=false,part=1": {
+      "model": "apoc_trade:block/senryou_truck/part_1"
+    },
+    "facing=north,open=false,part=2": {
+      "model": "apoc_trade:block/senryou_truck/part_2"
+    },
+    "facing=north,open=false,part=3": {
+      "model": "apoc_trade:block/senryou_truck/part_3"
+    },
+    "facing=north,open=false,part=4": {
+      "model": "apoc_trade:block/senryou_truck/part_4"
+    },
+    "facing=north,open=false,part=5": {
+      "model": "apoc_trade:block/senryou_truck/part_5"
+    },
+    "facing=north,open=false,part=6": {
+      "model": "apoc_trade:block/senryou_truck/part_6"
+    },
+    "facing=north,open=false,part=7": {
+      "model": "apoc_trade:block/senryou_truck/part_7"
+    },
+    "facing=north,open=false,part=8": {
+      "model": "apoc_trade:block/senryou_truck/part_8"
+    },
+    "facing=north,open=false,part=9": {
+      "model": "apoc_trade:block/senryou_truck/part_9"
+    },
+    "facing=north,open=false,part=10": {
+      "model": "apoc_trade:block/senryou_truck/part_10"
+    },
+    "facing=north,open=false,part=11": {
+      "model": "apoc_trade:block/senryou_truck/part_11"
+    },
+    "facing=north,open=false,part=12": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=false,part=13": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=false,part=14": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=false,part=15": {
+      "model": "apoc_trade:block/senryou_truck/part_15"
+    },
+    "facing=north,open=false,part=16": {
+      "model": "apoc_trade:block/senryou_truck/part_16"
+    },
+    "facing=north,open=false,part=17": {
+      "model": "apoc_trade:block/senryou_truck/part_17"
+    },
+    "facing=north,open=false,part=18": {
+      "model": "apoc_trade:block/senryou_truck/part_18"
+    },
+    "facing=north,open=false,part=19": {
+      "model": "apoc_trade:block/senryou_truck/part_19"
+    },
+    "facing=north,open=false,part=20": {
+      "model": "apoc_trade:block/senryou_truck/part_20"
+    },
+    "facing=north,open=false,part=21": {
+      "model": "apoc_trade:block/senryou_truck/part_21"
+    },
+    "facing=north,open=false,part=22": {
+      "model": "apoc_trade:block/senryou_truck/part_22"
+    },
+    "facing=north,open=false,part=23": {
+      "model": "apoc_trade:block/senryou_truck/part_23"
+    },
+    "facing=north,open=false,part=24": {
+      "model": "apoc_trade:block/senryou_truck/part_24"
+    },
+    "facing=north,open=false,part=25": {
+      "model": "apoc_trade:block/senryou_truck/part_25"
+    },
+    "facing=north,open=false,part=26": {
+      "model": "apoc_trade:block/senryou_truck/part_26"
+    },
+    "facing=north,open=false,part=27": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=false,part=28": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=false,part=29": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=false,part=30": {
+      "model": "apoc_trade:block/senryou_truck/part_30"
+    },
+    "facing=north,open=false,part=31": {
+      "model": "apoc_trade:block/senryou_truck/part_31"
+    },
+    "facing=north,open=false,part=32": {
+      "model": "apoc_trade:block/senryou_truck/part_32"
+    },
+    "facing=north,open=false,part=33": {
+      "model": "apoc_trade:block/senryou_truck/part_33"
+    },
+    "facing=north,open=false,part=34": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=false,part=35": {
+      "model": "apoc_trade:block/senryou_truck/part_35"
+    },
+    "facing=north,open=false,part=36": {
+      "model": "apoc_trade:block/senryou_truck/part_36"
+    },
+    "facing=north,open=false,part=37": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=false,part=38": {
+      "model": "apoc_trade:block/senryou_truck/part_38"
+    },
+    "facing=north,open=false,part=39": {
+      "model": "apoc_trade:block/senryou_truck/part_39"
+    },
+    "facing=north,open=false,part=40": {
+      "model": "apoc_trade:block/senryou_truck/part_40"
+    },
+    "facing=north,open=false,part=41": {
+      "model": "apoc_trade:block/senryou_truck/part_41"
+    },
+    "facing=north,open=false,part=42": {
+      "model": "apoc_trade:block/senryou_truck/part_42"
+    },
+    "facing=north,open=false,part=43": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=false,part=44": {
+      "model": "apoc_trade:block/senryou_truck/part_44"
+    },
+    "facing=north,open=false,part=45": {
+      "model": "apoc_trade:block/senryou_truck/part_45"
+    },
+    "facing=north,open=false,part=46": {
+      "model": "apoc_trade:block/senryou_truck/part_46"
+    },
+    "facing=north,open=false,part=47": {
+      "model": "apoc_trade:block/senryou_truck/part_47"
+    },
+    "facing=north,open=false,part=48": {
+      "model": "apoc_trade:block/senryou_truck/part_48"
+    },
+    "facing=north,open=false,part=49": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=false,part=50": {
+      "model": "apoc_trade:block/senryou_truck/part_50"
+    },
+    "facing=north,open=false,part=51": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=false,part=52": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=false,part=53": {
+      "model": "apoc_trade:block/senryou_truck/part_53"
+    },
+    "facing=north,open=false,part=54": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=false,part=55": {
+      "model": "apoc_trade:block/senryou_truck/part_55"
+    },
+    "facing=north,open=false,part=56": {
+      "model": "apoc_trade:block/senryou_truck/part_56"
+    },
+    "facing=north,open=false,part=57": {
+      "model": "apoc_trade:block/senryou_truck/part_57"
+    },
+    "facing=north,open=false,part=58": {
+      "model": "apoc_trade:block/senryou_truck/part_58"
+    },
+    "facing=north,open=false,part=59": {
+      "model": "apoc_trade:block/senryou_truck/part_59"
+    },
+    "facing=north,open=false,part=60": {
+      "model": "apoc_trade:block/senryou_truck/part_60"
+    },
+    "facing=north,open=false,part=61": {
+      "model": "apoc_trade:block/senryou_truck/part_61"
+    },
+    "facing=north,open=false,part=62": {
+      "model": "apoc_trade:block/senryou_truck/part_62"
+    },
+    "facing=north,open=false,part=63": {
+      "model": "apoc_trade:block/senryou_truck/part_63"
+    },
+    "facing=north,open=false,part=64": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=false,part=65": {
+      "model": "apoc_trade:block/senryou_truck/part_65"
+    },
+    "facing=north,open=false,part=66": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=false,part=67": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=false,part=68": {
+      "model": "apoc_trade:block/senryou_truck/part_68"
+    },
+    "facing=north,open=false,part=69": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=false,part=70": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=false,part=71": {
+      "model": "apoc_trade:block/senryou_truck/part_71"
+    },
+    "facing=north,open=false,part=72": {
+      "model": "apoc_trade:block/senryou_truck/part_72"
+    },
+    "facing=north,open=false,part=73": {
+      "model": "apoc_trade:block/senryou_truck/part_73"
+    },
+    "facing=north,open=false,part=74": {
+      "model": "apoc_trade:block/senryou_truck/part_74"
+    },
+    "facing=north,open=false,part=75": {
+      "model": "apoc_trade:block/senryou_truck/part_75"
+    },
+    "facing=north,open=false,part=76": {
+      "model": "apoc_trade:block/senryou_truck/part_76"
+    },
+    "facing=north,open=false,part=77": {
+      "model": "apoc_trade:block/senryou_truck/part_77"
+    },
+    "facing=north,open=false,part=78": {
+      "model": "apoc_trade:block/senryou_truck/part_78"
+    },
+    "facing=north,open=false,part=79": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=false,part=80": {
+      "model": "apoc_trade:block/senryou_truck/part_80"
+    },
+    "facing=north,open=false,part=81": {
+      "model": "apoc_trade:block/senryou_truck/part_81"
+    },
+    "facing=north,open=false,part=82": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=false,part=83": {
+      "model": "apoc_trade:block/senryou_truck/part_83"
+    },
+    "facing=north,open=false,part=84": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=false,part=85": {
+      "model": "apoc_trade:block/senryou_truck/part_85"
+    },
+    "facing=north,open=false,part=86": {
+      "model": "apoc_trade:block/senryou_truck/part_86"
+    },
+    "facing=north,open=false,part=87": {
+      "model": "apoc_trade:block/senryou_truck/part_87"
+    },
+    "facing=north,open=false,part=88": {
+      "model": "apoc_trade:block/senryou_truck/part_88"
+    },
+    "facing=north,open=false,part=89": {
+      "model": "apoc_trade:block/senryou_truck/part_89"
+    },
+    "facing=north,open=false,part=90": {
+      "model": "apoc_trade:block/senryou_truck/part_90"
+    },
+    "facing=north,open=false,part=91": {
+      "model": "apoc_trade:block/senryou_truck/part_91"
+    },
+    "facing=north,open=false,part=92": {
+      "model": "apoc_trade:block/senryou_truck/part_92"
+    },
+    "facing=north,open=false,part=93": {
+      "model": "apoc_trade:block/senryou_truck/part_93"
+    },
+    "facing=north,open=false,part=94": {
+      "model": "apoc_trade:block/senryou_truck/part_94"
+    },
+    "facing=north,open=false,part=95": {
+      "model": "apoc_trade:block/senryou_truck/part_95"
+    },
+    "facing=north,open=false,part=96": {
+      "model": "apoc_trade:block/senryou_truck/part_96"
+    },
+    "facing=north,open=false,part=97": {
+      "model": "apoc_trade:block/senryou_truck/part_97"
+    },
+    "facing=north,open=false,part=98": {
+      "model": "apoc_trade:block/senryou_truck/part_98"
+    },
+    "facing=north,open=false,part=99": {
+      "model": "apoc_trade:block/senryou_truck/part_99"
+    },
+    "facing=north,open=false,part=100": {
+      "model": "apoc_trade:block/senryou_truck/part_100"
+    },
+    "facing=north,open=false,part=101": {
+      "model": "apoc_trade:block/senryou_truck/part_101"
+    },
+    "facing=north,open=false,part=102": {
+      "model": "apoc_trade:block/senryou_truck/part_102"
+    },
+    "facing=north,open=false,part=103": {
+      "model": "apoc_trade:block/senryou_truck/part_103"
+    },
+    "facing=north,open=false,part=104": {
+      "model": "apoc_trade:block/senryou_truck/part_104"
+    },
+    "facing=north,open=true,part=0": {
+      "model": "apoc_trade:block/senryou_truck/part_0"
+    },
+    "facing=north,open=true,part=1": {
+      "model": "apoc_trade:block/senryou_truck/part_1"
+    },
+    "facing=north,open=true,part=2": {
+      "model": "apoc_trade:block/senryou_truck/part_2"
+    },
+    "facing=north,open=true,part=3": {
+      "model": "apoc_trade:block/senryou_truck/part_3"
+    },
+    "facing=north,open=true,part=4": {
+      "model": "apoc_trade:block/senryou_truck/part_4"
+    },
+    "facing=north,open=true,part=5": {
+      "model": "apoc_trade:block/senryou_truck/part_5"
+    },
+    "facing=north,open=true,part=6": {
+      "model": "apoc_trade:block/senryou_truck/part_6"
+    },
+    "facing=north,open=true,part=7": {
+      "model": "apoc_trade:block/senryou_truck/part_7"
+    },
+    "facing=north,open=true,part=8": {
+      "model": "apoc_trade:block/senryou_truck/part_8"
+    },
+    "facing=north,open=true,part=9": {
+      "model": "apoc_trade:block/senryou_truck/part_9"
+    },
+    "facing=north,open=true,part=10": {
+      "model": "apoc_trade:block/senryou_truck/part_10"
+    },
+    "facing=north,open=true,part=11": {
+      "model": "apoc_trade:block/senryou_truck/part_11"
+    },
+    "facing=north,open=true,part=12": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=true,part=13": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=true,part=14": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=true,part=15": {
+      "model": "apoc_trade:block/senryou_truck/part_15"
+    },
+    "facing=north,open=true,part=16": {
+      "model": "apoc_trade:block/senryou_truck/part_16"
+    },
+    "facing=north,open=true,part=17": {
+      "model": "apoc_trade:block/senryou_truck/part_17"
+    },
+    "facing=north,open=true,part=18": {
+      "model": "apoc_trade:block/senryou_truck/part_18"
+    },
+    "facing=north,open=true,part=19": {
+      "model": "apoc_trade:block/senryou_truck/part_19"
+    },
+    "facing=north,open=true,part=20": {
+      "model": "apoc_trade:block/senryou_truck/part_20"
+    },
+    "facing=north,open=true,part=21": {
+      "model": "apoc_trade:block/senryou_truck/part_21"
+    },
+    "facing=north,open=true,part=22": {
+      "model": "apoc_trade:block/senryou_truck/part_22"
+    },
+    "facing=north,open=true,part=23": {
+      "model": "apoc_trade:block/senryou_truck/part_23"
+    },
+    "facing=north,open=true,part=24": {
+      "model": "apoc_trade:block/senryou_truck/part_24"
+    },
+    "facing=north,open=true,part=25": {
+      "model": "apoc_trade:block/senryou_truck/part_25"
+    },
+    "facing=north,open=true,part=26": {
+      "model": "apoc_trade:block/senryou_truck/part_26"
+    },
+    "facing=north,open=true,part=27": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=true,part=28": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=true,part=29": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=true,part=30": {
+      "model": "apoc_trade:block/senryou_truck/part_30"
+    },
+    "facing=north,open=true,part=31": {
+      "model": "apoc_trade:block/senryou_truck/part_31"
+    },
+    "facing=north,open=true,part=32": {
+      "model": "apoc_trade:block/senryou_truck/part_32"
+    },
+    "facing=north,open=true,part=33": {
+      "model": "apoc_trade:block/senryou_truck/part_33"
+    },
+    "facing=north,open=true,part=34": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=true,part=35": {
+      "model": "apoc_trade:block/senryou_truck/part_35"
+    },
+    "facing=north,open=true,part=36": {
+      "model": "apoc_trade:block/senryou_truck/part_36"
+    },
+    "facing=north,open=true,part=37": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=true,part=38": {
+      "model": "apoc_trade:block/senryou_truck/part_38"
+    },
+    "facing=north,open=true,part=39": {
+      "model": "apoc_trade:block/senryou_truck/part_39"
+    },
+    "facing=north,open=true,part=40": {
+      "model": "apoc_trade:block/senryou_truck/part_40"
+    },
+    "facing=north,open=true,part=41": {
+      "model": "apoc_trade:block/senryou_truck/part_41"
+    },
+    "facing=north,open=true,part=42": {
+      "model": "apoc_trade:block/senryou_truck/part_42"
+    },
+    "facing=north,open=true,part=43": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=true,part=44": {
+      "model": "apoc_trade:block/senryou_truck/part_44"
+    },
+    "facing=north,open=true,part=45": {
+      "model": "apoc_trade:block/senryou_truck/part_45"
+    },
+    "facing=north,open=true,part=46": {
+      "model": "apoc_trade:block/senryou_truck/part_46"
+    },
+    "facing=north,open=true,part=47": {
+      "model": "apoc_trade:block/senryou_truck/part_47"
+    },
+    "facing=north,open=true,part=48": {
+      "model": "apoc_trade:block/senryou_truck/part_48"
+    },
+    "facing=north,open=true,part=49": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=true,part=50": {
+      "model": "apoc_trade:block/senryou_truck/part_50"
+    },
+    "facing=north,open=true,part=51": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=true,part=52": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=true,part=53": {
+      "model": "apoc_trade:block/senryou_truck/part_53"
+    },
+    "facing=north,open=true,part=54": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=true,part=55": {
+      "model": "apoc_trade:block/senryou_truck/part_55"
+    },
+    "facing=north,open=true,part=56": {
+      "model": "apoc_trade:block/senryou_truck/part_56"
+    },
+    "facing=north,open=true,part=57": {
+      "model": "apoc_trade:block/senryou_truck/part_57"
+    },
+    "facing=north,open=true,part=58": {
+      "model": "apoc_trade:block/senryou_truck/part_58"
+    },
+    "facing=north,open=true,part=59": {
+      "model": "apoc_trade:block/senryou_truck/part_59"
+    },
+    "facing=north,open=true,part=60": {
+      "model": "apoc_trade:block/senryou_truck/part_60"
+    },
+    "facing=north,open=true,part=61": {
+      "model": "apoc_trade:block/senryou_truck/part_61"
+    },
+    "facing=north,open=true,part=62": {
+      "model": "apoc_trade:block/senryou_truck/part_62"
+    },
+    "facing=north,open=true,part=63": {
+      "model": "apoc_trade:block/senryou_truck/part_63"
+    },
+    "facing=north,open=true,part=64": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=true,part=65": {
+      "model": "apoc_trade:block/senryou_truck/part_65"
+    },
+    "facing=north,open=true,part=66": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=true,part=67": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=true,part=68": {
+      "model": "apoc_trade:block/senryou_truck/part_68"
+    },
+    "facing=north,open=true,part=69": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=true,part=70": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=true,part=71": {
+      "model": "apoc_trade:block/senryou_truck/part_71"
+    },
+    "facing=north,open=true,part=72": {
+      "model": "apoc_trade:block/senryou_truck/part_72"
+    },
+    "facing=north,open=true,part=73": {
+      "model": "apoc_trade:block/senryou_truck/part_73"
+    },
+    "facing=north,open=true,part=74": {
+      "model": "apoc_trade:block/senryou_truck/part_74"
+    },
+    "facing=north,open=true,part=75": {
+      "model": "apoc_trade:block/senryou_truck/part_75"
+    },
+    "facing=north,open=true,part=76": {
+      "model": "apoc_trade:block/senryou_truck/part_76"
+    },
+    "facing=north,open=true,part=77": {
+      "model": "apoc_trade:block/senryou_truck/part_77"
+    },
+    "facing=north,open=true,part=78": {
+      "model": "apoc_trade:block/senryou_truck/part_78"
+    },
+    "facing=north,open=true,part=79": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=true,part=80": {
+      "model": "apoc_trade:block/senryou_truck/part_80"
+    },
+    "facing=north,open=true,part=81": {
+      "model": "apoc_trade:block/senryou_truck/part_81"
+    },
+    "facing=north,open=true,part=82": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=true,part=83": {
+      "model": "apoc_trade:block/senryou_truck/part_83"
+    },
+    "facing=north,open=true,part=84": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=true,part=85": {
+      "model": "apoc_trade:block/senryou_truck/part_85"
+    },
+    "facing=north,open=true,part=86": {
+      "model": "apoc_trade:block/senryou_truck/part_86"
+    },
+    "facing=north,open=true,part=87": {
+      "model": "apoc_trade:block/senryou_truck/part_87"
+    },
+    "facing=north,open=true,part=88": {
+      "model": "apoc_trade:block/senryou_truck/part_88"
+    },
+    "facing=north,open=true,part=89": {
+      "model": "apoc_trade:block/senryou_truck/part_89"
+    },
+    "facing=north,open=true,part=90": {
+      "model": "apoc_trade:block/senryou_truck/part_90_open"
+    },
+    "facing=north,open=true,part=91": {
+      "model": "apoc_trade:block/senryou_truck/part_91_open"
+    },
+    "facing=north,open=true,part=92": {
+      "model": "apoc_trade:block/senryou_truck/part_92_open"
+    },
+    "facing=north,open=true,part=93": {
+      "model": "apoc_trade:block/senryou_truck/part_93_open"
+    },
+    "facing=north,open=true,part=94": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=true,part=95": {
+      "model": "apoc_trade:block/senryou_truck/part_95_open"
+    },
+    "facing=north,open=true,part=96": {
+      "model": "apoc_trade:block/senryou_truck/part_96_open"
+    },
+    "facing=north,open=true,part=97": {
+      "model": "apoc_trade:block/senryou_truck/empty"
+    },
+    "facing=north,open=true,part=98": {
+      "model": "apoc_trade:block/senryou_truck/part_98_open"
+    },
+    "facing=north,open=true,part=99": {
+      "model": "apoc_trade:block/senryou_truck/part_99_open"
+    },
+    "facing=north,open=true,part=100": {
+      "model": "apoc_trade:block/senryou_truck/part_100_open"
+    },
+    "facing=north,open=true,part=101": {
+      "model": "apoc_trade:block/senryou_truck/part_101_open"
+    },
+    "facing=north,open=true,part=102": {
+      "model": "apoc_trade:block/senryou_truck/part_102"
+    },
+    "facing=north,open=true,part=103": {
+      "model": "apoc_trade:block/senryou_truck/part_103"
+    },
+    "facing=north,open=true,part=104": {
+      "model": "apoc_trade:block/senryou_truck/part_104"
+    },
+    "facing=east,open=false,part=0": {
+      "model": "apoc_trade:block/senryou_truck/part_0",
+      "y": 90
+    },
+    "facing=east,open=false,part=1": {
+      "model": "apoc_trade:block/senryou_truck/part_1",
+      "y": 90
+    },
+    "facing=east,open=false,part=2": {
+      "model": "apoc_trade:block/senryou_truck/part_2",
+      "y": 90
+    },
+    "facing=east,open=false,part=3": {
+      "model": "apoc_trade:block/senryou_truck/part_3",
+      "y": 90
+    },
+    "facing=east,open=false,part=4": {
+      "model": "apoc_trade:block/senryou_truck/part_4",
+      "y": 90
+    },
+    "facing=east,open=false,part=5": {
+      "model": "apoc_trade:block/senryou_truck/part_5",
+      "y": 90
+    },
+    "facing=east,open=false,part=6": {
+      "model": "apoc_trade:block/senryou_truck/part_6",
+      "y": 90
+    },
+    "facing=east,open=false,part=7": {
+      "model": "apoc_trade:block/senryou_truck/part_7",
+      "y": 90
+    },
+    "facing=east,open=false,part=8": {
+      "model": "apoc_trade:block/senryou_truck/part_8",
+      "y": 90
+    },
+    "facing=east,open=false,part=9": {
+      "model": "apoc_trade:block/senryou_truck/part_9",
+      "y": 90
+    },
+    "facing=east,open=false,part=10": {
+      "model": "apoc_trade:block/senryou_truck/part_10",
+      "y": 90
+    },
+    "facing=east,open=false,part=11": {
+      "model": "apoc_trade:block/senryou_truck/part_11",
+      "y": 90
+    },
+    "facing=east,open=false,part=12": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=false,part=13": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=false,part=14": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=false,part=15": {
+      "model": "apoc_trade:block/senryou_truck/part_15",
+      "y": 90
+    },
+    "facing=east,open=false,part=16": {
+      "model": "apoc_trade:block/senryou_truck/part_16",
+      "y": 90
+    },
+    "facing=east,open=false,part=17": {
+      "model": "apoc_trade:block/senryou_truck/part_17",
+      "y": 90
+    },
+    "facing=east,open=false,part=18": {
+      "model": "apoc_trade:block/senryou_truck/part_18",
+      "y": 90
+    },
+    "facing=east,open=false,part=19": {
+      "model": "apoc_trade:block/senryou_truck/part_19",
+      "y": 90
+    },
+    "facing=east,open=false,part=20": {
+      "model": "apoc_trade:block/senryou_truck/part_20",
+      "y": 90
+    },
+    "facing=east,open=false,part=21": {
+      "model": "apoc_trade:block/senryou_truck/part_21",
+      "y": 90
+    },
+    "facing=east,open=false,part=22": {
+      "model": "apoc_trade:block/senryou_truck/part_22",
+      "y": 90
+    },
+    "facing=east,open=false,part=23": {
+      "model": "apoc_trade:block/senryou_truck/part_23",
+      "y": 90
+    },
+    "facing=east,open=false,part=24": {
+      "model": "apoc_trade:block/senryou_truck/part_24",
+      "y": 90
+    },
+    "facing=east,open=false,part=25": {
+      "model": "apoc_trade:block/senryou_truck/part_25",
+      "y": 90
+    },
+    "facing=east,open=false,part=26": {
+      "model": "apoc_trade:block/senryou_truck/part_26",
+      "y": 90
+    },
+    "facing=east,open=false,part=27": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=false,part=28": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=false,part=29": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=false,part=30": {
+      "model": "apoc_trade:block/senryou_truck/part_30",
+      "y": 90
+    },
+    "facing=east,open=false,part=31": {
+      "model": "apoc_trade:block/senryou_truck/part_31",
+      "y": 90
+    },
+    "facing=east,open=false,part=32": {
+      "model": "apoc_trade:block/senryou_truck/part_32",
+      "y": 90
+    },
+    "facing=east,open=false,part=33": {
+      "model": "apoc_trade:block/senryou_truck/part_33",
+      "y": 90
+    },
+    "facing=east,open=false,part=34": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=false,part=35": {
+      "model": "apoc_trade:block/senryou_truck/part_35",
+      "y": 90
+    },
+    "facing=east,open=false,part=36": {
+      "model": "apoc_trade:block/senryou_truck/part_36",
+      "y": 90
+    },
+    "facing=east,open=false,part=37": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=false,part=38": {
+      "model": "apoc_trade:block/senryou_truck/part_38",
+      "y": 90
+    },
+    "facing=east,open=false,part=39": {
+      "model": "apoc_trade:block/senryou_truck/part_39",
+      "y": 90
+    },
+    "facing=east,open=false,part=40": {
+      "model": "apoc_trade:block/senryou_truck/part_40",
+      "y": 90
+    },
+    "facing=east,open=false,part=41": {
+      "model": "apoc_trade:block/senryou_truck/part_41",
+      "y": 90
+    },
+    "facing=east,open=false,part=42": {
+      "model": "apoc_trade:block/senryou_truck/part_42",
+      "y": 90
+    },
+    "facing=east,open=false,part=43": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=false,part=44": {
+      "model": "apoc_trade:block/senryou_truck/part_44",
+      "y": 90
+    },
+    "facing=east,open=false,part=45": {
+      "model": "apoc_trade:block/senryou_truck/part_45",
+      "y": 90
+    },
+    "facing=east,open=false,part=46": {
+      "model": "apoc_trade:block/senryou_truck/part_46",
+      "y": 90
+    },
+    "facing=east,open=false,part=47": {
+      "model": "apoc_trade:block/senryou_truck/part_47",
+      "y": 90
+    },
+    "facing=east,open=false,part=48": {
+      "model": "apoc_trade:block/senryou_truck/part_48",
+      "y": 90
+    },
+    "facing=east,open=false,part=49": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=false,part=50": {
+      "model": "apoc_trade:block/senryou_truck/part_50",
+      "y": 90
+    },
+    "facing=east,open=false,part=51": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=false,part=52": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=false,part=53": {
+      "model": "apoc_trade:block/senryou_truck/part_53",
+      "y": 90
+    },
+    "facing=east,open=false,part=54": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=false,part=55": {
+      "model": "apoc_trade:block/senryou_truck/part_55",
+      "y": 90
+    },
+    "facing=east,open=false,part=56": {
+      "model": "apoc_trade:block/senryou_truck/part_56",
+      "y": 90
+    },
+    "facing=east,open=false,part=57": {
+      "model": "apoc_trade:block/senryou_truck/part_57",
+      "y": 90
+    },
+    "facing=east,open=false,part=58": {
+      "model": "apoc_trade:block/senryou_truck/part_58",
+      "y": 90
+    },
+    "facing=east,open=false,part=59": {
+      "model": "apoc_trade:block/senryou_truck/part_59",
+      "y": 90
+    },
+    "facing=east,open=false,part=60": {
+      "model": "apoc_trade:block/senryou_truck/part_60",
+      "y": 90
+    },
+    "facing=east,open=false,part=61": {
+      "model": "apoc_trade:block/senryou_truck/part_61",
+      "y": 90
+    },
+    "facing=east,open=false,part=62": {
+      "model": "apoc_trade:block/senryou_truck/part_62",
+      "y": 90
+    },
+    "facing=east,open=false,part=63": {
+      "model": "apoc_trade:block/senryou_truck/part_63",
+      "y": 90
+    },
+    "facing=east,open=false,part=64": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=false,part=65": {
+      "model": "apoc_trade:block/senryou_truck/part_65",
+      "y": 90
+    },
+    "facing=east,open=false,part=66": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=false,part=67": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=false,part=68": {
+      "model": "apoc_trade:block/senryou_truck/part_68",
+      "y": 90
+    },
+    "facing=east,open=false,part=69": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=false,part=70": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=false,part=71": {
+      "model": "apoc_trade:block/senryou_truck/part_71",
+      "y": 90
+    },
+    "facing=east,open=false,part=72": {
+      "model": "apoc_trade:block/senryou_truck/part_72",
+      "y": 90
+    },
+    "facing=east,open=false,part=73": {
+      "model": "apoc_trade:block/senryou_truck/part_73",
+      "y": 90
+    },
+    "facing=east,open=false,part=74": {
+      "model": "apoc_trade:block/senryou_truck/part_74",
+      "y": 90
+    },
+    "facing=east,open=false,part=75": {
+      "model": "apoc_trade:block/senryou_truck/part_75",
+      "y": 90
+    },
+    "facing=east,open=false,part=76": {
+      "model": "apoc_trade:block/senryou_truck/part_76",
+      "y": 90
+    },
+    "facing=east,open=false,part=77": {
+      "model": "apoc_trade:block/senryou_truck/part_77",
+      "y": 90
+    },
+    "facing=east,open=false,part=78": {
+      "model": "apoc_trade:block/senryou_truck/part_78",
+      "y": 90
+    },
+    "facing=east,open=false,part=79": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=false,part=80": {
+      "model": "apoc_trade:block/senryou_truck/part_80",
+      "y": 90
+    },
+    "facing=east,open=false,part=81": {
+      "model": "apoc_trade:block/senryou_truck/part_81",
+      "y": 90
+    },
+    "facing=east,open=false,part=82": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=false,part=83": {
+      "model": "apoc_trade:block/senryou_truck/part_83",
+      "y": 90
+    },
+    "facing=east,open=false,part=84": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=false,part=85": {
+      "model": "apoc_trade:block/senryou_truck/part_85",
+      "y": 90
+    },
+    "facing=east,open=false,part=86": {
+      "model": "apoc_trade:block/senryou_truck/part_86",
+      "y": 90
+    },
+    "facing=east,open=false,part=87": {
+      "model": "apoc_trade:block/senryou_truck/part_87",
+      "y": 90
+    },
+    "facing=east,open=false,part=88": {
+      "model": "apoc_trade:block/senryou_truck/part_88",
+      "y": 90
+    },
+    "facing=east,open=false,part=89": {
+      "model": "apoc_trade:block/senryou_truck/part_89",
+      "y": 90
+    },
+    "facing=east,open=false,part=90": {
+      "model": "apoc_trade:block/senryou_truck/part_90",
+      "y": 90
+    },
+    "facing=east,open=false,part=91": {
+      "model": "apoc_trade:block/senryou_truck/part_91",
+      "y": 90
+    },
+    "facing=east,open=false,part=92": {
+      "model": "apoc_trade:block/senryou_truck/part_92",
+      "y": 90
+    },
+    "facing=east,open=false,part=93": {
+      "model": "apoc_trade:block/senryou_truck/part_93",
+      "y": 90
+    },
+    "facing=east,open=false,part=94": {
+      "model": "apoc_trade:block/senryou_truck/part_94",
+      "y": 90
+    },
+    "facing=east,open=false,part=95": {
+      "model": "apoc_trade:block/senryou_truck/part_95",
+      "y": 90
+    },
+    "facing=east,open=false,part=96": {
+      "model": "apoc_trade:block/senryou_truck/part_96",
+      "y": 90
+    },
+    "facing=east,open=false,part=97": {
+      "model": "apoc_trade:block/senryou_truck/part_97",
+      "y": 90
+    },
+    "facing=east,open=false,part=98": {
+      "model": "apoc_trade:block/senryou_truck/part_98",
+      "y": 90
+    },
+    "facing=east,open=false,part=99": {
+      "model": "apoc_trade:block/senryou_truck/part_99",
+      "y": 90
+    },
+    "facing=east,open=false,part=100": {
+      "model": "apoc_trade:block/senryou_truck/part_100",
+      "y": 90
+    },
+    "facing=east,open=false,part=101": {
+      "model": "apoc_trade:block/senryou_truck/part_101",
+      "y": 90
+    },
+    "facing=east,open=false,part=102": {
+      "model": "apoc_trade:block/senryou_truck/part_102",
+      "y": 90
+    },
+    "facing=east,open=false,part=103": {
+      "model": "apoc_trade:block/senryou_truck/part_103",
+      "y": 90
+    },
+    "facing=east,open=false,part=104": {
+      "model": "apoc_trade:block/senryou_truck/part_104",
+      "y": 90
+    },
+    "facing=east,open=true,part=0": {
+      "model": "apoc_trade:block/senryou_truck/part_0",
+      "y": 90
+    },
+    "facing=east,open=true,part=1": {
+      "model": "apoc_trade:block/senryou_truck/part_1",
+      "y": 90
+    },
+    "facing=east,open=true,part=2": {
+      "model": "apoc_trade:block/senryou_truck/part_2",
+      "y": 90
+    },
+    "facing=east,open=true,part=3": {
+      "model": "apoc_trade:block/senryou_truck/part_3",
+      "y": 90
+    },
+    "facing=east,open=true,part=4": {
+      "model": "apoc_trade:block/senryou_truck/part_4",
+      "y": 90
+    },
+    "facing=east,open=true,part=5": {
+      "model": "apoc_trade:block/senryou_truck/part_5",
+      "y": 90
+    },
+    "facing=east,open=true,part=6": {
+      "model": "apoc_trade:block/senryou_truck/part_6",
+      "y": 90
+    },
+    "facing=east,open=true,part=7": {
+      "model": "apoc_trade:block/senryou_truck/part_7",
+      "y": 90
+    },
+    "facing=east,open=true,part=8": {
+      "model": "apoc_trade:block/senryou_truck/part_8",
+      "y": 90
+    },
+    "facing=east,open=true,part=9": {
+      "model": "apoc_trade:block/senryou_truck/part_9",
+      "y": 90
+    },
+    "facing=east,open=true,part=10": {
+      "model": "apoc_trade:block/senryou_truck/part_10",
+      "y": 90
+    },
+    "facing=east,open=true,part=11": {
+      "model": "apoc_trade:block/senryou_truck/part_11",
+      "y": 90
+    },
+    "facing=east,open=true,part=12": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=true,part=13": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=true,part=14": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=true,part=15": {
+      "model": "apoc_trade:block/senryou_truck/part_15",
+      "y": 90
+    },
+    "facing=east,open=true,part=16": {
+      "model": "apoc_trade:block/senryou_truck/part_16",
+      "y": 90
+    },
+    "facing=east,open=true,part=17": {
+      "model": "apoc_trade:block/senryou_truck/part_17",
+      "y": 90
+    },
+    "facing=east,open=true,part=18": {
+      "model": "apoc_trade:block/senryou_truck/part_18",
+      "y": 90
+    },
+    "facing=east,open=true,part=19": {
+      "model": "apoc_trade:block/senryou_truck/part_19",
+      "y": 90
+    },
+    "facing=east,open=true,part=20": {
+      "model": "apoc_trade:block/senryou_truck/part_20",
+      "y": 90
+    },
+    "facing=east,open=true,part=21": {
+      "model": "apoc_trade:block/senryou_truck/part_21",
+      "y": 90
+    },
+    "facing=east,open=true,part=22": {
+      "model": "apoc_trade:block/senryou_truck/part_22",
+      "y": 90
+    },
+    "facing=east,open=true,part=23": {
+      "model": "apoc_trade:block/senryou_truck/part_23",
+      "y": 90
+    },
+    "facing=east,open=true,part=24": {
+      "model": "apoc_trade:block/senryou_truck/part_24",
+      "y": 90
+    },
+    "facing=east,open=true,part=25": {
+      "model": "apoc_trade:block/senryou_truck/part_25",
+      "y": 90
+    },
+    "facing=east,open=true,part=26": {
+      "model": "apoc_trade:block/senryou_truck/part_26",
+      "y": 90
+    },
+    "facing=east,open=true,part=27": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=true,part=28": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=true,part=29": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=true,part=30": {
+      "model": "apoc_trade:block/senryou_truck/part_30",
+      "y": 90
+    },
+    "facing=east,open=true,part=31": {
+      "model": "apoc_trade:block/senryou_truck/part_31",
+      "y": 90
+    },
+    "facing=east,open=true,part=32": {
+      "model": "apoc_trade:block/senryou_truck/part_32",
+      "y": 90
+    },
+    "facing=east,open=true,part=33": {
+      "model": "apoc_trade:block/senryou_truck/part_33",
+      "y": 90
+    },
+    "facing=east,open=true,part=34": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=true,part=35": {
+      "model": "apoc_trade:block/senryou_truck/part_35",
+      "y": 90
+    },
+    "facing=east,open=true,part=36": {
+      "model": "apoc_trade:block/senryou_truck/part_36",
+      "y": 90
+    },
+    "facing=east,open=true,part=37": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=true,part=38": {
+      "model": "apoc_trade:block/senryou_truck/part_38",
+      "y": 90
+    },
+    "facing=east,open=true,part=39": {
+      "model": "apoc_trade:block/senryou_truck/part_39",
+      "y": 90
+    },
+    "facing=east,open=true,part=40": {
+      "model": "apoc_trade:block/senryou_truck/part_40",
+      "y": 90
+    },
+    "facing=east,open=true,part=41": {
+      "model": "apoc_trade:block/senryou_truck/part_41",
+      "y": 90
+    },
+    "facing=east,open=true,part=42": {
+      "model": "apoc_trade:block/senryou_truck/part_42",
+      "y": 90
+    },
+    "facing=east,open=true,part=43": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=true,part=44": {
+      "model": "apoc_trade:block/senryou_truck/part_44",
+      "y": 90
+    },
+    "facing=east,open=true,part=45": {
+      "model": "apoc_trade:block/senryou_truck/part_45",
+      "y": 90
+    },
+    "facing=east,open=true,part=46": {
+      "model": "apoc_trade:block/senryou_truck/part_46",
+      "y": 90
+    },
+    "facing=east,open=true,part=47": {
+      "model": "apoc_trade:block/senryou_truck/part_47",
+      "y": 90
+    },
+    "facing=east,open=true,part=48": {
+      "model": "apoc_trade:block/senryou_truck/part_48",
+      "y": 90
+    },
+    "facing=east,open=true,part=49": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=true,part=50": {
+      "model": "apoc_trade:block/senryou_truck/part_50",
+      "y": 90
+    },
+    "facing=east,open=true,part=51": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=true,part=52": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=true,part=53": {
+      "model": "apoc_trade:block/senryou_truck/part_53",
+      "y": 90
+    },
+    "facing=east,open=true,part=54": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=true,part=55": {
+      "model": "apoc_trade:block/senryou_truck/part_55",
+      "y": 90
+    },
+    "facing=east,open=true,part=56": {
+      "model": "apoc_trade:block/senryou_truck/part_56",
+      "y": 90
+    },
+    "facing=east,open=true,part=57": {
+      "model": "apoc_trade:block/senryou_truck/part_57",
+      "y": 90
+    },
+    "facing=east,open=true,part=58": {
+      "model": "apoc_trade:block/senryou_truck/part_58",
+      "y": 90
+    },
+    "facing=east,open=true,part=59": {
+      "model": "apoc_trade:block/senryou_truck/part_59",
+      "y": 90
+    },
+    "facing=east,open=true,part=60": {
+      "model": "apoc_trade:block/senryou_truck/part_60",
+      "y": 90
+    },
+    "facing=east,open=true,part=61": {
+      "model": "apoc_trade:block/senryou_truck/part_61",
+      "y": 90
+    },
+    "facing=east,open=true,part=62": {
+      "model": "apoc_trade:block/senryou_truck/part_62",
+      "y": 90
+    },
+    "facing=east,open=true,part=63": {
+      "model": "apoc_trade:block/senryou_truck/part_63",
+      "y": 90
+    },
+    "facing=east,open=true,part=64": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=true,part=65": {
+      "model": "apoc_trade:block/senryou_truck/part_65",
+      "y": 90
+    },
+    "facing=east,open=true,part=66": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=true,part=67": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=true,part=68": {
+      "model": "apoc_trade:block/senryou_truck/part_68",
+      "y": 90
+    },
+    "facing=east,open=true,part=69": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=true,part=70": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=true,part=71": {
+      "model": "apoc_trade:block/senryou_truck/part_71",
+      "y": 90
+    },
+    "facing=east,open=true,part=72": {
+      "model": "apoc_trade:block/senryou_truck/part_72",
+      "y": 90
+    },
+    "facing=east,open=true,part=73": {
+      "model": "apoc_trade:block/senryou_truck/part_73",
+      "y": 90
+    },
+    "facing=east,open=true,part=74": {
+      "model": "apoc_trade:block/senryou_truck/part_74",
+      "y": 90
+    },
+    "facing=east,open=true,part=75": {
+      "model": "apoc_trade:block/senryou_truck/part_75",
+      "y": 90
+    },
+    "facing=east,open=true,part=76": {
+      "model": "apoc_trade:block/senryou_truck/part_76",
+      "y": 90
+    },
+    "facing=east,open=true,part=77": {
+      "model": "apoc_trade:block/senryou_truck/part_77",
+      "y": 90
+    },
+    "facing=east,open=true,part=78": {
+      "model": "apoc_trade:block/senryou_truck/part_78",
+      "y": 90
+    },
+    "facing=east,open=true,part=79": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=true,part=80": {
+      "model": "apoc_trade:block/senryou_truck/part_80",
+      "y": 90
+    },
+    "facing=east,open=true,part=81": {
+      "model": "apoc_trade:block/senryou_truck/part_81",
+      "y": 90
+    },
+    "facing=east,open=true,part=82": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=true,part=83": {
+      "model": "apoc_trade:block/senryou_truck/part_83",
+      "y": 90
+    },
+    "facing=east,open=true,part=84": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=true,part=85": {
+      "model": "apoc_trade:block/senryou_truck/part_85",
+      "y": 90
+    },
+    "facing=east,open=true,part=86": {
+      "model": "apoc_trade:block/senryou_truck/part_86",
+      "y": 90
+    },
+    "facing=east,open=true,part=87": {
+      "model": "apoc_trade:block/senryou_truck/part_87",
+      "y": 90
+    },
+    "facing=east,open=true,part=88": {
+      "model": "apoc_trade:block/senryou_truck/part_88",
+      "y": 90
+    },
+    "facing=east,open=true,part=89": {
+      "model": "apoc_trade:block/senryou_truck/part_89",
+      "y": 90
+    },
+    "facing=east,open=true,part=90": {
+      "model": "apoc_trade:block/senryou_truck/part_90_open",
+      "y": 90
+    },
+    "facing=east,open=true,part=91": {
+      "model": "apoc_trade:block/senryou_truck/part_91_open",
+      "y": 90
+    },
+    "facing=east,open=true,part=92": {
+      "model": "apoc_trade:block/senryou_truck/part_92_open",
+      "y": 90
+    },
+    "facing=east,open=true,part=93": {
+      "model": "apoc_trade:block/senryou_truck/part_93_open",
+      "y": 90
+    },
+    "facing=east,open=true,part=94": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=true,part=95": {
+      "model": "apoc_trade:block/senryou_truck/part_95_open",
+      "y": 90
+    },
+    "facing=east,open=true,part=96": {
+      "model": "apoc_trade:block/senryou_truck/part_96_open",
+      "y": 90
+    },
+    "facing=east,open=true,part=97": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 90
+    },
+    "facing=east,open=true,part=98": {
+      "model": "apoc_trade:block/senryou_truck/part_98_open",
+      "y": 90
+    },
+    "facing=east,open=true,part=99": {
+      "model": "apoc_trade:block/senryou_truck/part_99_open",
+      "y": 90
+    },
+    "facing=east,open=true,part=100": {
+      "model": "apoc_trade:block/senryou_truck/part_100_open",
+      "y": 90
+    },
+    "facing=east,open=true,part=101": {
+      "model": "apoc_trade:block/senryou_truck/part_101_open",
+      "y": 90
+    },
+    "facing=east,open=true,part=102": {
+      "model": "apoc_trade:block/senryou_truck/part_102",
+      "y": 90
+    },
+    "facing=east,open=true,part=103": {
+      "model": "apoc_trade:block/senryou_truck/part_103",
+      "y": 90
+    },
+    "facing=east,open=true,part=104": {
+      "model": "apoc_trade:block/senryou_truck/part_104",
+      "y": 90
+    },
+    "facing=south,open=false,part=0": {
+      "model": "apoc_trade:block/senryou_truck/part_0",
+      "y": 180
+    },
+    "facing=south,open=false,part=1": {
+      "model": "apoc_trade:block/senryou_truck/part_1",
+      "y": 180
+    },
+    "facing=south,open=false,part=2": {
+      "model": "apoc_trade:block/senryou_truck/part_2",
+      "y": 180
+    },
+    "facing=south,open=false,part=3": {
+      "model": "apoc_trade:block/senryou_truck/part_3",
+      "y": 180
+    },
+    "facing=south,open=false,part=4": {
+      "model": "apoc_trade:block/senryou_truck/part_4",
+      "y": 180
+    },
+    "facing=south,open=false,part=5": {
+      "model": "apoc_trade:block/senryou_truck/part_5",
+      "y": 180
+    },
+    "facing=south,open=false,part=6": {
+      "model": "apoc_trade:block/senryou_truck/part_6",
+      "y": 180
+    },
+    "facing=south,open=false,part=7": {
+      "model": "apoc_trade:block/senryou_truck/part_7",
+      "y": 180
+    },
+    "facing=south,open=false,part=8": {
+      "model": "apoc_trade:block/senryou_truck/part_8",
+      "y": 180
+    },
+    "facing=south,open=false,part=9": {
+      "model": "apoc_trade:block/senryou_truck/part_9",
+      "y": 180
+    },
+    "facing=south,open=false,part=10": {
+      "model": "apoc_trade:block/senryou_truck/part_10",
+      "y": 180
+    },
+    "facing=south,open=false,part=11": {
+      "model": "apoc_trade:block/senryou_truck/part_11",
+      "y": 180
+    },
+    "facing=south,open=false,part=12": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=false,part=13": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=false,part=14": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=false,part=15": {
+      "model": "apoc_trade:block/senryou_truck/part_15",
+      "y": 180
+    },
+    "facing=south,open=false,part=16": {
+      "model": "apoc_trade:block/senryou_truck/part_16",
+      "y": 180
+    },
+    "facing=south,open=false,part=17": {
+      "model": "apoc_trade:block/senryou_truck/part_17",
+      "y": 180
+    },
+    "facing=south,open=false,part=18": {
+      "model": "apoc_trade:block/senryou_truck/part_18",
+      "y": 180
+    },
+    "facing=south,open=false,part=19": {
+      "model": "apoc_trade:block/senryou_truck/part_19",
+      "y": 180
+    },
+    "facing=south,open=false,part=20": {
+      "model": "apoc_trade:block/senryou_truck/part_20",
+      "y": 180
+    },
+    "facing=south,open=false,part=21": {
+      "model": "apoc_trade:block/senryou_truck/part_21",
+      "y": 180
+    },
+    "facing=south,open=false,part=22": {
+      "model": "apoc_trade:block/senryou_truck/part_22",
+      "y": 180
+    },
+    "facing=south,open=false,part=23": {
+      "model": "apoc_trade:block/senryou_truck/part_23",
+      "y": 180
+    },
+    "facing=south,open=false,part=24": {
+      "model": "apoc_trade:block/senryou_truck/part_24",
+      "y": 180
+    },
+    "facing=south,open=false,part=25": {
+      "model": "apoc_trade:block/senryou_truck/part_25",
+      "y": 180
+    },
+    "facing=south,open=false,part=26": {
+      "model": "apoc_trade:block/senryou_truck/part_26",
+      "y": 180
+    },
+    "facing=south,open=false,part=27": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=false,part=28": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=false,part=29": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=false,part=30": {
+      "model": "apoc_trade:block/senryou_truck/part_30",
+      "y": 180
+    },
+    "facing=south,open=false,part=31": {
+      "model": "apoc_trade:block/senryou_truck/part_31",
+      "y": 180
+    },
+    "facing=south,open=false,part=32": {
+      "model": "apoc_trade:block/senryou_truck/part_32",
+      "y": 180
+    },
+    "facing=south,open=false,part=33": {
+      "model": "apoc_trade:block/senryou_truck/part_33",
+      "y": 180
+    },
+    "facing=south,open=false,part=34": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=false,part=35": {
+      "model": "apoc_trade:block/senryou_truck/part_35",
+      "y": 180
+    },
+    "facing=south,open=false,part=36": {
+      "model": "apoc_trade:block/senryou_truck/part_36",
+      "y": 180
+    },
+    "facing=south,open=false,part=37": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=false,part=38": {
+      "model": "apoc_trade:block/senryou_truck/part_38",
+      "y": 180
+    },
+    "facing=south,open=false,part=39": {
+      "model": "apoc_trade:block/senryou_truck/part_39",
+      "y": 180
+    },
+    "facing=south,open=false,part=40": {
+      "model": "apoc_trade:block/senryou_truck/part_40",
+      "y": 180
+    },
+    "facing=south,open=false,part=41": {
+      "model": "apoc_trade:block/senryou_truck/part_41",
+      "y": 180
+    },
+    "facing=south,open=false,part=42": {
+      "model": "apoc_trade:block/senryou_truck/part_42",
+      "y": 180
+    },
+    "facing=south,open=false,part=43": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=false,part=44": {
+      "model": "apoc_trade:block/senryou_truck/part_44",
+      "y": 180
+    },
+    "facing=south,open=false,part=45": {
+      "model": "apoc_trade:block/senryou_truck/part_45",
+      "y": 180
+    },
+    "facing=south,open=false,part=46": {
+      "model": "apoc_trade:block/senryou_truck/part_46",
+      "y": 180
+    },
+    "facing=south,open=false,part=47": {
+      "model": "apoc_trade:block/senryou_truck/part_47",
+      "y": 180
+    },
+    "facing=south,open=false,part=48": {
+      "model": "apoc_trade:block/senryou_truck/part_48",
+      "y": 180
+    },
+    "facing=south,open=false,part=49": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=false,part=50": {
+      "model": "apoc_trade:block/senryou_truck/part_50",
+      "y": 180
+    },
+    "facing=south,open=false,part=51": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=false,part=52": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=false,part=53": {
+      "model": "apoc_trade:block/senryou_truck/part_53",
+      "y": 180
+    },
+    "facing=south,open=false,part=54": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=false,part=55": {
+      "model": "apoc_trade:block/senryou_truck/part_55",
+      "y": 180
+    },
+    "facing=south,open=false,part=56": {
+      "model": "apoc_trade:block/senryou_truck/part_56",
+      "y": 180
+    },
+    "facing=south,open=false,part=57": {
+      "model": "apoc_trade:block/senryou_truck/part_57",
+      "y": 180
+    },
+    "facing=south,open=false,part=58": {
+      "model": "apoc_trade:block/senryou_truck/part_58",
+      "y": 180
+    },
+    "facing=south,open=false,part=59": {
+      "model": "apoc_trade:block/senryou_truck/part_59",
+      "y": 180
+    },
+    "facing=south,open=false,part=60": {
+      "model": "apoc_trade:block/senryou_truck/part_60",
+      "y": 180
+    },
+    "facing=south,open=false,part=61": {
+      "model": "apoc_trade:block/senryou_truck/part_61",
+      "y": 180
+    },
+    "facing=south,open=false,part=62": {
+      "model": "apoc_trade:block/senryou_truck/part_62",
+      "y": 180
+    },
+    "facing=south,open=false,part=63": {
+      "model": "apoc_trade:block/senryou_truck/part_63",
+      "y": 180
+    },
+    "facing=south,open=false,part=64": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=false,part=65": {
+      "model": "apoc_trade:block/senryou_truck/part_65",
+      "y": 180
+    },
+    "facing=south,open=false,part=66": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=false,part=67": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=false,part=68": {
+      "model": "apoc_trade:block/senryou_truck/part_68",
+      "y": 180
+    },
+    "facing=south,open=false,part=69": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=false,part=70": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=false,part=71": {
+      "model": "apoc_trade:block/senryou_truck/part_71",
+      "y": 180
+    },
+    "facing=south,open=false,part=72": {
+      "model": "apoc_trade:block/senryou_truck/part_72",
+      "y": 180
+    },
+    "facing=south,open=false,part=73": {
+      "model": "apoc_trade:block/senryou_truck/part_73",
+      "y": 180
+    },
+    "facing=south,open=false,part=74": {
+      "model": "apoc_trade:block/senryou_truck/part_74",
+      "y": 180
+    },
+    "facing=south,open=false,part=75": {
+      "model": "apoc_trade:block/senryou_truck/part_75",
+      "y": 180
+    },
+    "facing=south,open=false,part=76": {
+      "model": "apoc_trade:block/senryou_truck/part_76",
+      "y": 180
+    },
+    "facing=south,open=false,part=77": {
+      "model": "apoc_trade:block/senryou_truck/part_77",
+      "y": 180
+    },
+    "facing=south,open=false,part=78": {
+      "model": "apoc_trade:block/senryou_truck/part_78",
+      "y": 180
+    },
+    "facing=south,open=false,part=79": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=false,part=80": {
+      "model": "apoc_trade:block/senryou_truck/part_80",
+      "y": 180
+    },
+    "facing=south,open=false,part=81": {
+      "model": "apoc_trade:block/senryou_truck/part_81",
+      "y": 180
+    },
+    "facing=south,open=false,part=82": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=false,part=83": {
+      "model": "apoc_trade:block/senryou_truck/part_83",
+      "y": 180
+    },
+    "facing=south,open=false,part=84": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=false,part=85": {
+      "model": "apoc_trade:block/senryou_truck/part_85",
+      "y": 180
+    },
+    "facing=south,open=false,part=86": {
+      "model": "apoc_trade:block/senryou_truck/part_86",
+      "y": 180
+    },
+    "facing=south,open=false,part=87": {
+      "model": "apoc_trade:block/senryou_truck/part_87",
+      "y": 180
+    },
+    "facing=south,open=false,part=88": {
+      "model": "apoc_trade:block/senryou_truck/part_88",
+      "y": 180
+    },
+    "facing=south,open=false,part=89": {
+      "model": "apoc_trade:block/senryou_truck/part_89",
+      "y": 180
+    },
+    "facing=south,open=false,part=90": {
+      "model": "apoc_trade:block/senryou_truck/part_90",
+      "y": 180
+    },
+    "facing=south,open=false,part=91": {
+      "model": "apoc_trade:block/senryou_truck/part_91",
+      "y": 180
+    },
+    "facing=south,open=false,part=92": {
+      "model": "apoc_trade:block/senryou_truck/part_92",
+      "y": 180
+    },
+    "facing=south,open=false,part=93": {
+      "model": "apoc_trade:block/senryou_truck/part_93",
+      "y": 180
+    },
+    "facing=south,open=false,part=94": {
+      "model": "apoc_trade:block/senryou_truck/part_94",
+      "y": 180
+    },
+    "facing=south,open=false,part=95": {
+      "model": "apoc_trade:block/senryou_truck/part_95",
+      "y": 180
+    },
+    "facing=south,open=false,part=96": {
+      "model": "apoc_trade:block/senryou_truck/part_96",
+      "y": 180
+    },
+    "facing=south,open=false,part=97": {
+      "model": "apoc_trade:block/senryou_truck/part_97",
+      "y": 180
+    },
+    "facing=south,open=false,part=98": {
+      "model": "apoc_trade:block/senryou_truck/part_98",
+      "y": 180
+    },
+    "facing=south,open=false,part=99": {
+      "model": "apoc_trade:block/senryou_truck/part_99",
+      "y": 180
+    },
+    "facing=south,open=false,part=100": {
+      "model": "apoc_trade:block/senryou_truck/part_100",
+      "y": 180
+    },
+    "facing=south,open=false,part=101": {
+      "model": "apoc_trade:block/senryou_truck/part_101",
+      "y": 180
+    },
+    "facing=south,open=false,part=102": {
+      "model": "apoc_trade:block/senryou_truck/part_102",
+      "y": 180
+    },
+    "facing=south,open=false,part=103": {
+      "model": "apoc_trade:block/senryou_truck/part_103",
+      "y": 180
+    },
+    "facing=south,open=false,part=104": {
+      "model": "apoc_trade:block/senryou_truck/part_104",
+      "y": 180
+    },
+    "facing=south,open=true,part=0": {
+      "model": "apoc_trade:block/senryou_truck/part_0",
+      "y": 180
+    },
+    "facing=south,open=true,part=1": {
+      "model": "apoc_trade:block/senryou_truck/part_1",
+      "y": 180
+    },
+    "facing=south,open=true,part=2": {
+      "model": "apoc_trade:block/senryou_truck/part_2",
+      "y": 180
+    },
+    "facing=south,open=true,part=3": {
+      "model": "apoc_trade:block/senryou_truck/part_3",
+      "y": 180
+    },
+    "facing=south,open=true,part=4": {
+      "model": "apoc_trade:block/senryou_truck/part_4",
+      "y": 180
+    },
+    "facing=south,open=true,part=5": {
+      "model": "apoc_trade:block/senryou_truck/part_5",
+      "y": 180
+    },
+    "facing=south,open=true,part=6": {
+      "model": "apoc_trade:block/senryou_truck/part_6",
+      "y": 180
+    },
+    "facing=south,open=true,part=7": {
+      "model": "apoc_trade:block/senryou_truck/part_7",
+      "y": 180
+    },
+    "facing=south,open=true,part=8": {
+      "model": "apoc_trade:block/senryou_truck/part_8",
+      "y": 180
+    },
+    "facing=south,open=true,part=9": {
+      "model": "apoc_trade:block/senryou_truck/part_9",
+      "y": 180
+    },
+    "facing=south,open=true,part=10": {
+      "model": "apoc_trade:block/senryou_truck/part_10",
+      "y": 180
+    },
+    "facing=south,open=true,part=11": {
+      "model": "apoc_trade:block/senryou_truck/part_11",
+      "y": 180
+    },
+    "facing=south,open=true,part=12": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=true,part=13": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=true,part=14": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=true,part=15": {
+      "model": "apoc_trade:block/senryou_truck/part_15",
+      "y": 180
+    },
+    "facing=south,open=true,part=16": {
+      "model": "apoc_trade:block/senryou_truck/part_16",
+      "y": 180
+    },
+    "facing=south,open=true,part=17": {
+      "model": "apoc_trade:block/senryou_truck/part_17",
+      "y": 180
+    },
+    "facing=south,open=true,part=18": {
+      "model": "apoc_trade:block/senryou_truck/part_18",
+      "y": 180
+    },
+    "facing=south,open=true,part=19": {
+      "model": "apoc_trade:block/senryou_truck/part_19",
+      "y": 180
+    },
+    "facing=south,open=true,part=20": {
+      "model": "apoc_trade:block/senryou_truck/part_20",
+      "y": 180
+    },
+    "facing=south,open=true,part=21": {
+      "model": "apoc_trade:block/senryou_truck/part_21",
+      "y": 180
+    },
+    "facing=south,open=true,part=22": {
+      "model": "apoc_trade:block/senryou_truck/part_22",
+      "y": 180
+    },
+    "facing=south,open=true,part=23": {
+      "model": "apoc_trade:block/senryou_truck/part_23",
+      "y": 180
+    },
+    "facing=south,open=true,part=24": {
+      "model": "apoc_trade:block/senryou_truck/part_24",
+      "y": 180
+    },
+    "facing=south,open=true,part=25": {
+      "model": "apoc_trade:block/senryou_truck/part_25",
+      "y": 180
+    },
+    "facing=south,open=true,part=26": {
+      "model": "apoc_trade:block/senryou_truck/part_26",
+      "y": 180
+    },
+    "facing=south,open=true,part=27": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=true,part=28": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=true,part=29": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=true,part=30": {
+      "model": "apoc_trade:block/senryou_truck/part_30",
+      "y": 180
+    },
+    "facing=south,open=true,part=31": {
+      "model": "apoc_trade:block/senryou_truck/part_31",
+      "y": 180
+    },
+    "facing=south,open=true,part=32": {
+      "model": "apoc_trade:block/senryou_truck/part_32",
+      "y": 180
+    },
+    "facing=south,open=true,part=33": {
+      "model": "apoc_trade:block/senryou_truck/part_33",
+      "y": 180
+    },
+    "facing=south,open=true,part=34": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=true,part=35": {
+      "model": "apoc_trade:block/senryou_truck/part_35",
+      "y": 180
+    },
+    "facing=south,open=true,part=36": {
+      "model": "apoc_trade:block/senryou_truck/part_36",
+      "y": 180
+    },
+    "facing=south,open=true,part=37": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=true,part=38": {
+      "model": "apoc_trade:block/senryou_truck/part_38",
+      "y": 180
+    },
+    "facing=south,open=true,part=39": {
+      "model": "apoc_trade:block/senryou_truck/part_39",
+      "y": 180
+    },
+    "facing=south,open=true,part=40": {
+      "model": "apoc_trade:block/senryou_truck/part_40",
+      "y": 180
+    },
+    "facing=south,open=true,part=41": {
+      "model": "apoc_trade:block/senryou_truck/part_41",
+      "y": 180
+    },
+    "facing=south,open=true,part=42": {
+      "model": "apoc_trade:block/senryou_truck/part_42",
+      "y": 180
+    },
+    "facing=south,open=true,part=43": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=true,part=44": {
+      "model": "apoc_trade:block/senryou_truck/part_44",
+      "y": 180
+    },
+    "facing=south,open=true,part=45": {
+      "model": "apoc_trade:block/senryou_truck/part_45",
+      "y": 180
+    },
+    "facing=south,open=true,part=46": {
+      "model": "apoc_trade:block/senryou_truck/part_46",
+      "y": 180
+    },
+    "facing=south,open=true,part=47": {
+      "model": "apoc_trade:block/senryou_truck/part_47",
+      "y": 180
+    },
+    "facing=south,open=true,part=48": {
+      "model": "apoc_trade:block/senryou_truck/part_48",
+      "y": 180
+    },
+    "facing=south,open=true,part=49": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=true,part=50": {
+      "model": "apoc_trade:block/senryou_truck/part_50",
+      "y": 180
+    },
+    "facing=south,open=true,part=51": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=true,part=52": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=true,part=53": {
+      "model": "apoc_trade:block/senryou_truck/part_53",
+      "y": 180
+    },
+    "facing=south,open=true,part=54": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=true,part=55": {
+      "model": "apoc_trade:block/senryou_truck/part_55",
+      "y": 180
+    },
+    "facing=south,open=true,part=56": {
+      "model": "apoc_trade:block/senryou_truck/part_56",
+      "y": 180
+    },
+    "facing=south,open=true,part=57": {
+      "model": "apoc_trade:block/senryou_truck/part_57",
+      "y": 180
+    },
+    "facing=south,open=true,part=58": {
+      "model": "apoc_trade:block/senryou_truck/part_58",
+      "y": 180
+    },
+    "facing=south,open=true,part=59": {
+      "model": "apoc_trade:block/senryou_truck/part_59",
+      "y": 180
+    },
+    "facing=south,open=true,part=60": {
+      "model": "apoc_trade:block/senryou_truck/part_60",
+      "y": 180
+    },
+    "facing=south,open=true,part=61": {
+      "model": "apoc_trade:block/senryou_truck/part_61",
+      "y": 180
+    },
+    "facing=south,open=true,part=62": {
+      "model": "apoc_trade:block/senryou_truck/part_62",
+      "y": 180
+    },
+    "facing=south,open=true,part=63": {
+      "model": "apoc_trade:block/senryou_truck/part_63",
+      "y": 180
+    },
+    "facing=south,open=true,part=64": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=true,part=65": {
+      "model": "apoc_trade:block/senryou_truck/part_65",
+      "y": 180
+    },
+    "facing=south,open=true,part=66": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=true,part=67": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=true,part=68": {
+      "model": "apoc_trade:block/senryou_truck/part_68",
+      "y": 180
+    },
+    "facing=south,open=true,part=69": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=true,part=70": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=true,part=71": {
+      "model": "apoc_trade:block/senryou_truck/part_71",
+      "y": 180
+    },
+    "facing=south,open=true,part=72": {
+      "model": "apoc_trade:block/senryou_truck/part_72",
+      "y": 180
+    },
+    "facing=south,open=true,part=73": {
+      "model": "apoc_trade:block/senryou_truck/part_73",
+      "y": 180
+    },
+    "facing=south,open=true,part=74": {
+      "model": "apoc_trade:block/senryou_truck/part_74",
+      "y": 180
+    },
+    "facing=south,open=true,part=75": {
+      "model": "apoc_trade:block/senryou_truck/part_75",
+      "y": 180
+    },
+    "facing=south,open=true,part=76": {
+      "model": "apoc_trade:block/senryou_truck/part_76",
+      "y": 180
+    },
+    "facing=south,open=true,part=77": {
+      "model": "apoc_trade:block/senryou_truck/part_77",
+      "y": 180
+    },
+    "facing=south,open=true,part=78": {
+      "model": "apoc_trade:block/senryou_truck/part_78",
+      "y": 180
+    },
+    "facing=south,open=true,part=79": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=true,part=80": {
+      "model": "apoc_trade:block/senryou_truck/part_80",
+      "y": 180
+    },
+    "facing=south,open=true,part=81": {
+      "model": "apoc_trade:block/senryou_truck/part_81",
+      "y": 180
+    },
+    "facing=south,open=true,part=82": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=true,part=83": {
+      "model": "apoc_trade:block/senryou_truck/part_83",
+      "y": 180
+    },
+    "facing=south,open=true,part=84": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=true,part=85": {
+      "model": "apoc_trade:block/senryou_truck/part_85",
+      "y": 180
+    },
+    "facing=south,open=true,part=86": {
+      "model": "apoc_trade:block/senryou_truck/part_86",
+      "y": 180
+    },
+    "facing=south,open=true,part=87": {
+      "model": "apoc_trade:block/senryou_truck/part_87",
+      "y": 180
+    },
+    "facing=south,open=true,part=88": {
+      "model": "apoc_trade:block/senryou_truck/part_88",
+      "y": 180
+    },
+    "facing=south,open=true,part=89": {
+      "model": "apoc_trade:block/senryou_truck/part_89",
+      "y": 180
+    },
+    "facing=south,open=true,part=90": {
+      "model": "apoc_trade:block/senryou_truck/part_90_open",
+      "y": 180
+    },
+    "facing=south,open=true,part=91": {
+      "model": "apoc_trade:block/senryou_truck/part_91_open",
+      "y": 180
+    },
+    "facing=south,open=true,part=92": {
+      "model": "apoc_trade:block/senryou_truck/part_92_open",
+      "y": 180
+    },
+    "facing=south,open=true,part=93": {
+      "model": "apoc_trade:block/senryou_truck/part_93_open",
+      "y": 180
+    },
+    "facing=south,open=true,part=94": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=true,part=95": {
+      "model": "apoc_trade:block/senryou_truck/part_95_open",
+      "y": 180
+    },
+    "facing=south,open=true,part=96": {
+      "model": "apoc_trade:block/senryou_truck/part_96_open",
+      "y": 180
+    },
+    "facing=south,open=true,part=97": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 180
+    },
+    "facing=south,open=true,part=98": {
+      "model": "apoc_trade:block/senryou_truck/part_98_open",
+      "y": 180
+    },
+    "facing=south,open=true,part=99": {
+      "model": "apoc_trade:block/senryou_truck/part_99_open",
+      "y": 180
+    },
+    "facing=south,open=true,part=100": {
+      "model": "apoc_trade:block/senryou_truck/part_100_open",
+      "y": 180
+    },
+    "facing=south,open=true,part=101": {
+      "model": "apoc_trade:block/senryou_truck/part_101_open",
+      "y": 180
+    },
+    "facing=south,open=true,part=102": {
+      "model": "apoc_trade:block/senryou_truck/part_102",
+      "y": 180
+    },
+    "facing=south,open=true,part=103": {
+      "model": "apoc_trade:block/senryou_truck/part_103",
+      "y": 180
+    },
+    "facing=south,open=true,part=104": {
+      "model": "apoc_trade:block/senryou_truck/part_104",
+      "y": 180
+    },
+    "facing=west,open=false,part=0": {
+      "model": "apoc_trade:block/senryou_truck/part_0",
+      "y": 270
+    },
+    "facing=west,open=false,part=1": {
+      "model": "apoc_trade:block/senryou_truck/part_1",
+      "y": 270
+    },
+    "facing=west,open=false,part=2": {
+      "model": "apoc_trade:block/senryou_truck/part_2",
+      "y": 270
+    },
+    "facing=west,open=false,part=3": {
+      "model": "apoc_trade:block/senryou_truck/part_3",
+      "y": 270
+    },
+    "facing=west,open=false,part=4": {
+      "model": "apoc_trade:block/senryou_truck/part_4",
+      "y": 270
+    },
+    "facing=west,open=false,part=5": {
+      "model": "apoc_trade:block/senryou_truck/part_5",
+      "y": 270
+    },
+    "facing=west,open=false,part=6": {
+      "model": "apoc_trade:block/senryou_truck/part_6",
+      "y": 270
+    },
+    "facing=west,open=false,part=7": {
+      "model": "apoc_trade:block/senryou_truck/part_7",
+      "y": 270
+    },
+    "facing=west,open=false,part=8": {
+      "model": "apoc_trade:block/senryou_truck/part_8",
+      "y": 270
+    },
+    "facing=west,open=false,part=9": {
+      "model": "apoc_trade:block/senryou_truck/part_9",
+      "y": 270
+    },
+    "facing=west,open=false,part=10": {
+      "model": "apoc_trade:block/senryou_truck/part_10",
+      "y": 270
+    },
+    "facing=west,open=false,part=11": {
+      "model": "apoc_trade:block/senryou_truck/part_11",
+      "y": 270
+    },
+    "facing=west,open=false,part=12": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=false,part=13": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=false,part=14": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=false,part=15": {
+      "model": "apoc_trade:block/senryou_truck/part_15",
+      "y": 270
+    },
+    "facing=west,open=false,part=16": {
+      "model": "apoc_trade:block/senryou_truck/part_16",
+      "y": 270
+    },
+    "facing=west,open=false,part=17": {
+      "model": "apoc_trade:block/senryou_truck/part_17",
+      "y": 270
+    },
+    "facing=west,open=false,part=18": {
+      "model": "apoc_trade:block/senryou_truck/part_18",
+      "y": 270
+    },
+    "facing=west,open=false,part=19": {
+      "model": "apoc_trade:block/senryou_truck/part_19",
+      "y": 270
+    },
+    "facing=west,open=false,part=20": {
+      "model": "apoc_trade:block/senryou_truck/part_20",
+      "y": 270
+    },
+    "facing=west,open=false,part=21": {
+      "model": "apoc_trade:block/senryou_truck/part_21",
+      "y": 270
+    },
+    "facing=west,open=false,part=22": {
+      "model": "apoc_trade:block/senryou_truck/part_22",
+      "y": 270
+    },
+    "facing=west,open=false,part=23": {
+      "model": "apoc_trade:block/senryou_truck/part_23",
+      "y": 270
+    },
+    "facing=west,open=false,part=24": {
+      "model": "apoc_trade:block/senryou_truck/part_24",
+      "y": 270
+    },
+    "facing=west,open=false,part=25": {
+      "model": "apoc_trade:block/senryou_truck/part_25",
+      "y": 270
+    },
+    "facing=west,open=false,part=26": {
+      "model": "apoc_trade:block/senryou_truck/part_26",
+      "y": 270
+    },
+    "facing=west,open=false,part=27": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=false,part=28": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=false,part=29": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=false,part=30": {
+      "model": "apoc_trade:block/senryou_truck/part_30",
+      "y": 270
+    },
+    "facing=west,open=false,part=31": {
+      "model": "apoc_trade:block/senryou_truck/part_31",
+      "y": 270
+    },
+    "facing=west,open=false,part=32": {
+      "model": "apoc_trade:block/senryou_truck/part_32",
+      "y": 270
+    },
+    "facing=west,open=false,part=33": {
+      "model": "apoc_trade:block/senryou_truck/part_33",
+      "y": 270
+    },
+    "facing=west,open=false,part=34": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=false,part=35": {
+      "model": "apoc_trade:block/senryou_truck/part_35",
+      "y": 270
+    },
+    "facing=west,open=false,part=36": {
+      "model": "apoc_trade:block/senryou_truck/part_36",
+      "y": 270
+    },
+    "facing=west,open=false,part=37": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=false,part=38": {
+      "model": "apoc_trade:block/senryou_truck/part_38",
+      "y": 270
+    },
+    "facing=west,open=false,part=39": {
+      "model": "apoc_trade:block/senryou_truck/part_39",
+      "y": 270
+    },
+    "facing=west,open=false,part=40": {
+      "model": "apoc_trade:block/senryou_truck/part_40",
+      "y": 270
+    },
+    "facing=west,open=false,part=41": {
+      "model": "apoc_trade:block/senryou_truck/part_41",
+      "y": 270
+    },
+    "facing=west,open=false,part=42": {
+      "model": "apoc_trade:block/senryou_truck/part_42",
+      "y": 270
+    },
+    "facing=west,open=false,part=43": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=false,part=44": {
+      "model": "apoc_trade:block/senryou_truck/part_44",
+      "y": 270
+    },
+    "facing=west,open=false,part=45": {
+      "model": "apoc_trade:block/senryou_truck/part_45",
+      "y": 270
+    },
+    "facing=west,open=false,part=46": {
+      "model": "apoc_trade:block/senryou_truck/part_46",
+      "y": 270
+    },
+    "facing=west,open=false,part=47": {
+      "model": "apoc_trade:block/senryou_truck/part_47",
+      "y": 270
+    },
+    "facing=west,open=false,part=48": {
+      "model": "apoc_trade:block/senryou_truck/part_48",
+      "y": 270
+    },
+    "facing=west,open=false,part=49": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=false,part=50": {
+      "model": "apoc_trade:block/senryou_truck/part_50",
+      "y": 270
+    },
+    "facing=west,open=false,part=51": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=false,part=52": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=false,part=53": {
+      "model": "apoc_trade:block/senryou_truck/part_53",
+      "y": 270
+    },
+    "facing=west,open=false,part=54": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=false,part=55": {
+      "model": "apoc_trade:block/senryou_truck/part_55",
+      "y": 270
+    },
+    "facing=west,open=false,part=56": {
+      "model": "apoc_trade:block/senryou_truck/part_56",
+      "y": 270
+    },
+    "facing=west,open=false,part=57": {
+      "model": "apoc_trade:block/senryou_truck/part_57",
+      "y": 270
+    },
+    "facing=west,open=false,part=58": {
+      "model": "apoc_trade:block/senryou_truck/part_58",
+      "y": 270
+    },
+    "facing=west,open=false,part=59": {
+      "model": "apoc_trade:block/senryou_truck/part_59",
+      "y": 270
+    },
+    "facing=west,open=false,part=60": {
+      "model": "apoc_trade:block/senryou_truck/part_60",
+      "y": 270
+    },
+    "facing=west,open=false,part=61": {
+      "model": "apoc_trade:block/senryou_truck/part_61",
+      "y": 270
+    },
+    "facing=west,open=false,part=62": {
+      "model": "apoc_trade:block/senryou_truck/part_62",
+      "y": 270
+    },
+    "facing=west,open=false,part=63": {
+      "model": "apoc_trade:block/senryou_truck/part_63",
+      "y": 270
+    },
+    "facing=west,open=false,part=64": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=false,part=65": {
+      "model": "apoc_trade:block/senryou_truck/part_65",
+      "y": 270
+    },
+    "facing=west,open=false,part=66": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=false,part=67": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=false,part=68": {
+      "model": "apoc_trade:block/senryou_truck/part_68",
+      "y": 270
+    },
+    "facing=west,open=false,part=69": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=false,part=70": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=false,part=71": {
+      "model": "apoc_trade:block/senryou_truck/part_71",
+      "y": 270
+    },
+    "facing=west,open=false,part=72": {
+      "model": "apoc_trade:block/senryou_truck/part_72",
+      "y": 270
+    },
+    "facing=west,open=false,part=73": {
+      "model": "apoc_trade:block/senryou_truck/part_73",
+      "y": 270
+    },
+    "facing=west,open=false,part=74": {
+      "model": "apoc_trade:block/senryou_truck/part_74",
+      "y": 270
+    },
+    "facing=west,open=false,part=75": {
+      "model": "apoc_trade:block/senryou_truck/part_75",
+      "y": 270
+    },
+    "facing=west,open=false,part=76": {
+      "model": "apoc_trade:block/senryou_truck/part_76",
+      "y": 270
+    },
+    "facing=west,open=false,part=77": {
+      "model": "apoc_trade:block/senryou_truck/part_77",
+      "y": 270
+    },
+    "facing=west,open=false,part=78": {
+      "model": "apoc_trade:block/senryou_truck/part_78",
+      "y": 270
+    },
+    "facing=west,open=false,part=79": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=false,part=80": {
+      "model": "apoc_trade:block/senryou_truck/part_80",
+      "y": 270
+    },
+    "facing=west,open=false,part=81": {
+      "model": "apoc_trade:block/senryou_truck/part_81",
+      "y": 270
+    },
+    "facing=west,open=false,part=82": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=false,part=83": {
+      "model": "apoc_trade:block/senryou_truck/part_83",
+      "y": 270
+    },
+    "facing=west,open=false,part=84": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=false,part=85": {
+      "model": "apoc_trade:block/senryou_truck/part_85",
+      "y": 270
+    },
+    "facing=west,open=false,part=86": {
+      "model": "apoc_trade:block/senryou_truck/part_86",
+      "y": 270
+    },
+    "facing=west,open=false,part=87": {
+      "model": "apoc_trade:block/senryou_truck/part_87",
+      "y": 270
+    },
+    "facing=west,open=false,part=88": {
+      "model": "apoc_trade:block/senryou_truck/part_88",
+      "y": 270
+    },
+    "facing=west,open=false,part=89": {
+      "model": "apoc_trade:block/senryou_truck/part_89",
+      "y": 270
+    },
+    "facing=west,open=false,part=90": {
+      "model": "apoc_trade:block/senryou_truck/part_90",
+      "y": 270
+    },
+    "facing=west,open=false,part=91": {
+      "model": "apoc_trade:block/senryou_truck/part_91",
+      "y": 270
+    },
+    "facing=west,open=false,part=92": {
+      "model": "apoc_trade:block/senryou_truck/part_92",
+      "y": 270
+    },
+    "facing=west,open=false,part=93": {
+      "model": "apoc_trade:block/senryou_truck/part_93",
+      "y": 270
+    },
+    "facing=west,open=false,part=94": {
+      "model": "apoc_trade:block/senryou_truck/part_94",
+      "y": 270
+    },
+    "facing=west,open=false,part=95": {
+      "model": "apoc_trade:block/senryou_truck/part_95",
+      "y": 270
+    },
+    "facing=west,open=false,part=96": {
+      "model": "apoc_trade:block/senryou_truck/part_96",
+      "y": 270
+    },
+    "facing=west,open=false,part=97": {
+      "model": "apoc_trade:block/senryou_truck/part_97",
+      "y": 270
+    },
+    "facing=west,open=false,part=98": {
+      "model": "apoc_trade:block/senryou_truck/part_98",
+      "y": 270
+    },
+    "facing=west,open=false,part=99": {
+      "model": "apoc_trade:block/senryou_truck/part_99",
+      "y": 270
+    },
+    "facing=west,open=false,part=100": {
+      "model": "apoc_trade:block/senryou_truck/part_100",
+      "y": 270
+    },
+    "facing=west,open=false,part=101": {
+      "model": "apoc_trade:block/senryou_truck/part_101",
+      "y": 270
+    },
+    "facing=west,open=false,part=102": {
+      "model": "apoc_trade:block/senryou_truck/part_102",
+      "y": 270
+    },
+    "facing=west,open=false,part=103": {
+      "model": "apoc_trade:block/senryou_truck/part_103",
+      "y": 270
+    },
+    "facing=west,open=false,part=104": {
+      "model": "apoc_trade:block/senryou_truck/part_104",
+      "y": 270
+    },
+    "facing=west,open=true,part=0": {
+      "model": "apoc_trade:block/senryou_truck/part_0",
+      "y": 270
+    },
+    "facing=west,open=true,part=1": {
+      "model": "apoc_trade:block/senryou_truck/part_1",
+      "y": 270
+    },
+    "facing=west,open=true,part=2": {
+      "model": "apoc_trade:block/senryou_truck/part_2",
+      "y": 270
+    },
+    "facing=west,open=true,part=3": {
+      "model": "apoc_trade:block/senryou_truck/part_3",
+      "y": 270
+    },
+    "facing=west,open=true,part=4": {
+      "model": "apoc_trade:block/senryou_truck/part_4",
+      "y": 270
+    },
+    "facing=west,open=true,part=5": {
+      "model": "apoc_trade:block/senryou_truck/part_5",
+      "y": 270
+    },
+    "facing=west,open=true,part=6": {
+      "model": "apoc_trade:block/senryou_truck/part_6",
+      "y": 270
+    },
+    "facing=west,open=true,part=7": {
+      "model": "apoc_trade:block/senryou_truck/part_7",
+      "y": 270
+    },
+    "facing=west,open=true,part=8": {
+      "model": "apoc_trade:block/senryou_truck/part_8",
+      "y": 270
+    },
+    "facing=west,open=true,part=9": {
+      "model": "apoc_trade:block/senryou_truck/part_9",
+      "y": 270
+    },
+    "facing=west,open=true,part=10": {
+      "model": "apoc_trade:block/senryou_truck/part_10",
+      "y": 270
+    },
+    "facing=west,open=true,part=11": {
+      "model": "apoc_trade:block/senryou_truck/part_11",
+      "y": 270
+    },
+    "facing=west,open=true,part=12": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=true,part=13": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=true,part=14": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=true,part=15": {
+      "model": "apoc_trade:block/senryou_truck/part_15",
+      "y": 270
+    },
+    "facing=west,open=true,part=16": {
+      "model": "apoc_trade:block/senryou_truck/part_16",
+      "y": 270
+    },
+    "facing=west,open=true,part=17": {
+      "model": "apoc_trade:block/senryou_truck/part_17",
+      "y": 270
+    },
+    "facing=west,open=true,part=18": {
+      "model": "apoc_trade:block/senryou_truck/part_18",
+      "y": 270
+    },
+    "facing=west,open=true,part=19": {
+      "model": "apoc_trade:block/senryou_truck/part_19",
+      "y": 270
+    },
+    "facing=west,open=true,part=20": {
+      "model": "apoc_trade:block/senryou_truck/part_20",
+      "y": 270
+    },
+    "facing=west,open=true,part=21": {
+      "model": "apoc_trade:block/senryou_truck/part_21",
+      "y": 270
+    },
+    "facing=west,open=true,part=22": {
+      "model": "apoc_trade:block/senryou_truck/part_22",
+      "y": 270
+    },
+    "facing=west,open=true,part=23": {
+      "model": "apoc_trade:block/senryou_truck/part_23",
+      "y": 270
+    },
+    "facing=west,open=true,part=24": {
+      "model": "apoc_trade:block/senryou_truck/part_24",
+      "y": 270
+    },
+    "facing=west,open=true,part=25": {
+      "model": "apoc_trade:block/senryou_truck/part_25",
+      "y": 270
+    },
+    "facing=west,open=true,part=26": {
+      "model": "apoc_trade:block/senryou_truck/part_26",
+      "y": 270
+    },
+    "facing=west,open=true,part=27": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=true,part=28": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=true,part=29": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=true,part=30": {
+      "model": "apoc_trade:block/senryou_truck/part_30",
+      "y": 270
+    },
+    "facing=west,open=true,part=31": {
+      "model": "apoc_trade:block/senryou_truck/part_31",
+      "y": 270
+    },
+    "facing=west,open=true,part=32": {
+      "model": "apoc_trade:block/senryou_truck/part_32",
+      "y": 270
+    },
+    "facing=west,open=true,part=33": {
+      "model": "apoc_trade:block/senryou_truck/part_33",
+      "y": 270
+    },
+    "facing=west,open=true,part=34": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=true,part=35": {
+      "model": "apoc_trade:block/senryou_truck/part_35",
+      "y": 270
+    },
+    "facing=west,open=true,part=36": {
+      "model": "apoc_trade:block/senryou_truck/part_36",
+      "y": 270
+    },
+    "facing=west,open=true,part=37": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=true,part=38": {
+      "model": "apoc_trade:block/senryou_truck/part_38",
+      "y": 270
+    },
+    "facing=west,open=true,part=39": {
+      "model": "apoc_trade:block/senryou_truck/part_39",
+      "y": 270
+    },
+    "facing=west,open=true,part=40": {
+      "model": "apoc_trade:block/senryou_truck/part_40",
+      "y": 270
+    },
+    "facing=west,open=true,part=41": {
+      "model": "apoc_trade:block/senryou_truck/part_41",
+      "y": 270
+    },
+    "facing=west,open=true,part=42": {
+      "model": "apoc_trade:block/senryou_truck/part_42",
+      "y": 270
+    },
+    "facing=west,open=true,part=43": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=true,part=44": {
+      "model": "apoc_trade:block/senryou_truck/part_44",
+      "y": 270
+    },
+    "facing=west,open=true,part=45": {
+      "model": "apoc_trade:block/senryou_truck/part_45",
+      "y": 270
+    },
+    "facing=west,open=true,part=46": {
+      "model": "apoc_trade:block/senryou_truck/part_46",
+      "y": 270
+    },
+    "facing=west,open=true,part=47": {
+      "model": "apoc_trade:block/senryou_truck/part_47",
+      "y": 270
+    },
+    "facing=west,open=true,part=48": {
+      "model": "apoc_trade:block/senryou_truck/part_48",
+      "y": 270
+    },
+    "facing=west,open=true,part=49": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=true,part=50": {
+      "model": "apoc_trade:block/senryou_truck/part_50",
+      "y": 270
+    },
+    "facing=west,open=true,part=51": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=true,part=52": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=true,part=53": {
+      "model": "apoc_trade:block/senryou_truck/part_53",
+      "y": 270
+    },
+    "facing=west,open=true,part=54": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=true,part=55": {
+      "model": "apoc_trade:block/senryou_truck/part_55",
+      "y": 270
+    },
+    "facing=west,open=true,part=56": {
+      "model": "apoc_trade:block/senryou_truck/part_56",
+      "y": 270
+    },
+    "facing=west,open=true,part=57": {
+      "model": "apoc_trade:block/senryou_truck/part_57",
+      "y": 270
+    },
+    "facing=west,open=true,part=58": {
+      "model": "apoc_trade:block/senryou_truck/part_58",
+      "y": 270
+    },
+    "facing=west,open=true,part=59": {
+      "model": "apoc_trade:block/senryou_truck/part_59",
+      "y": 270
+    },
+    "facing=west,open=true,part=60": {
+      "model": "apoc_trade:block/senryou_truck/part_60",
+      "y": 270
+    },
+    "facing=west,open=true,part=61": {
+      "model": "apoc_trade:block/senryou_truck/part_61",
+      "y": 270
+    },
+    "facing=west,open=true,part=62": {
+      "model": "apoc_trade:block/senryou_truck/part_62",
+      "y": 270
+    },
+    "facing=west,open=true,part=63": {
+      "model": "apoc_trade:block/senryou_truck/part_63",
+      "y": 270
+    },
+    "facing=west,open=true,part=64": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=true,part=65": {
+      "model": "apoc_trade:block/senryou_truck/part_65",
+      "y": 270
+    },
+    "facing=west,open=true,part=66": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=true,part=67": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=true,part=68": {
+      "model": "apoc_trade:block/senryou_truck/part_68",
+      "y": 270
+    },
+    "facing=west,open=true,part=69": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=true,part=70": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=true,part=71": {
+      "model": "apoc_trade:block/senryou_truck/part_71",
+      "y": 270
+    },
+    "facing=west,open=true,part=72": {
+      "model": "apoc_trade:block/senryou_truck/part_72",
+      "y": 270
+    },
+    "facing=west,open=true,part=73": {
+      "model": "apoc_trade:block/senryou_truck/part_73",
+      "y": 270
+    },
+    "facing=west,open=true,part=74": {
+      "model": "apoc_trade:block/senryou_truck/part_74",
+      "y": 270
+    },
+    "facing=west,open=true,part=75": {
+      "model": "apoc_trade:block/senryou_truck/part_75",
+      "y": 270
+    },
+    "facing=west,open=true,part=76": {
+      "model": "apoc_trade:block/senryou_truck/part_76",
+      "y": 270
+    },
+    "facing=west,open=true,part=77": {
+      "model": "apoc_trade:block/senryou_truck/part_77",
+      "y": 270
+    },
+    "facing=west,open=true,part=78": {
+      "model": "apoc_trade:block/senryou_truck/part_78",
+      "y": 270
+    },
+    "facing=west,open=true,part=79": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=true,part=80": {
+      "model": "apoc_trade:block/senryou_truck/part_80",
+      "y": 270
+    },
+    "facing=west,open=true,part=81": {
+      "model": "apoc_trade:block/senryou_truck/part_81",
+      "y": 270
+    },
+    "facing=west,open=true,part=82": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=true,part=83": {
+      "model": "apoc_trade:block/senryou_truck/part_83",
+      "y": 270
+    },
+    "facing=west,open=true,part=84": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=true,part=85": {
+      "model": "apoc_trade:block/senryou_truck/part_85",
+      "y": 270
+    },
+    "facing=west,open=true,part=86": {
+      "model": "apoc_trade:block/senryou_truck/part_86",
+      "y": 270
+    },
+    "facing=west,open=true,part=87": {
+      "model": "apoc_trade:block/senryou_truck/part_87",
+      "y": 270
+    },
+    "facing=west,open=true,part=88": {
+      "model": "apoc_trade:block/senryou_truck/part_88",
+      "y": 270
+    },
+    "facing=west,open=true,part=89": {
+      "model": "apoc_trade:block/senryou_truck/part_89",
+      "y": 270
+    },
+    "facing=west,open=true,part=90": {
+      "model": "apoc_trade:block/senryou_truck/part_90_open",
+      "y": 270
+    },
+    "facing=west,open=true,part=91": {
+      "model": "apoc_trade:block/senryou_truck/part_91_open",
+      "y": 270
+    },
+    "facing=west,open=true,part=92": {
+      "model": "apoc_trade:block/senryou_truck/part_92_open",
+      "y": 270
+    },
+    "facing=west,open=true,part=93": {
+      "model": "apoc_trade:block/senryou_truck/part_93_open",
+      "y": 270
+    },
+    "facing=west,open=true,part=94": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=true,part=95": {
+      "model": "apoc_trade:block/senryou_truck/part_95_open",
+      "y": 270
+    },
+    "facing=west,open=true,part=96": {
+      "model": "apoc_trade:block/senryou_truck/part_96_open",
+      "y": 270
+    },
+    "facing=west,open=true,part=97": {
+      "model": "apoc_trade:block/senryou_truck/empty",
+      "y": 270
+    },
+    "facing=west,open=true,part=98": {
+      "model": "apoc_trade:block/senryou_truck/part_98_open",
+      "y": 270
+    },
+    "facing=west,open=true,part=99": {
+      "model": "apoc_trade:block/senryou_truck/part_99_open",
+      "y": 270
+    },
+    "facing=west,open=true,part=100": {
+      "model": "apoc_trade:block/senryou_truck/part_100_open",
+      "y": 270
+    },
+    "facing=west,open=true,part=101": {
+      "model": "apoc_trade:block/senryou_truck/part_101_open",
+      "y": 270
+    },
+    "facing=west,open=true,part=102": {
+      "model": "apoc_trade:block/senryou_truck/part_102",
+      "y": 270
+    },
+    "facing=west,open=true,part=103": {
+      "model": "apoc_trade:block/senryou_truck/part_103",
+      "y": 270
+    },
+    "facing=west,open=true,part=104": {
+      "model": "apoc_trade:block/senryou_truck/part_104",
+      "y": 270
+    }
+  }
+}

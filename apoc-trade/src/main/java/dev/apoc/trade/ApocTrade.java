@@ -9,6 +9,7 @@ import dev.apoc.trade.net.TradePayloads;
 import dev.apoc.trade.point.TradeIcon;
 import dev.apoc.trade.point.TradeMenus;
 import dev.apoc.trade.research.UnlockTypes;
+import dev.apoc.trade.senryou.SenryouBlocks;
 import dev.apoc.trade.service.Service;
 import dev.apoc.trade.trust.TrustCondition;
 import dev.apoc.trade.value.Values;
@@ -39,6 +40,7 @@ public final class ApocTrade {
         TradeIcon.register(modBus);
         TradeMenus.register(modBus);
         Merchant.register(modBus);
+        SenryouBlocks.register(modBus);
         TrustCondition.register(modBus);
         UnlockTypes.register(modBus);
         Service.register(modBus);

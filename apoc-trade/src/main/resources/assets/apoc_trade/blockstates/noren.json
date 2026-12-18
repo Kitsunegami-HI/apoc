@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "facing=north,glyph=sen": {
+      "model": "apoc_trade:block/noren_sen"
+    },
+    "facing=north,glyph=ryo": {
+      "model": "apoc_trade:block/noren_ryo"
+    },
+    "facing=north,glyph=ya": {
+      "model": "apoc_trade:block/noren_ya"
+    },
+    "facing=east,glyph=sen": {
+      "model": "apoc_trade:block/noren_sen",
+      "y": 90
+    },
+    "facing=east,glyph=ryo": {
+      "model": "apoc_trade:block/noren_ryo",
+      "y": 90
+    },
+    "facing=east,glyph=ya": {
+      "model": "apoc_trade:block/noren_ya",
+      "y": 90
+    },
+    "facing=south,glyph=sen": {
+      "model": "apoc_trade:block/noren_sen",
+      "y": 180
+    },
+    "facing=south,glyph=ryo": {
+      "model": "apoc_trade:block/noren_ryo",
+      "y": 180
+    },
+    "facing=south,glyph=ya": {
+      "model": "apoc_trade:block/noren_ya",
+      "y": 180
+    },
+    "facing=west,glyph=sen": {
+      "model": "apoc_trade:block/noren_sen",
+      "y": 270
+    },
+    "facing=west,glyph=ryo": {
+      "model": "apoc_trade:block/noren_ryo",
+      "y": 270
+    },
+    "facing=west,glyph=ya": {
+      "model": "apoc_trade:block/noren_ya",
+      "y": 270
+    }
+  }
+}
