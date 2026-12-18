@@ -140,6 +140,12 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     /** Who last hurt her, and when (game time). */
     private @Nullable LivingEntity hitBy;
     private long hitAt = Long.MIN_VALUE / 2;
+    /**
+     * What she knows of her enemies by her own senses (apoc-mobs' {@link dev.apoc.mobs.npc.Awareness}, in her profile:
+     * {@link dev.apoc.companion.brain.CombatProfile}): noticing over time, her field of view, hearing, where each was last
+     * seen; and rounds coming close (suppression). Her squad brain reads it.
+     */
+    private final dev.apoc.mobs.npc.Awareness awareness = new dev.apoc.mobs.npc.Awareness(this);
 
     public CompanionEntity(EntityType<? extends CompanionEntity> type, Level level) {
         super(type, level);
@@ -147,6 +153,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         for (EquipmentSlot slot : EquipmentSlot.values()) setDropChance(slot, 0);
         // Wooden doors she opens, as villagers do (the squad AI plan, 九).
         if (getNavigation() instanceof GroundPathNavigation ground) ground.setCanOpenDoors(true);
+        awareness.onNotice(e -> SquadBrains.noticed(this, e));
     }
 
     public static AttributeSupplier.Builder attributes() {
@@ -185,6 +192,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         goalSelector.addGoal(1, new GuardGoal(this));
         goalSelector.addGoal(2, new HelpUpGoal(this));
         goalSelector.addGoal(2, new JobGoal(this, true));
+        goalSelector.addGoal(2, new dev.apoc.companion.body.FightGoal(this));
         goalSelector.addGoal(3, new FireGoal(this));
         goalSelector.addGoal(4, new TreatSelfGoal(this));
         goalSelector.addGoal(5, new JobGoal(this, false));
@@ -302,7 +310,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     public boolean enemy(LivingEntity e, @Nullable SquadBrain brain, long now) {
         if (e == this || !e.isAlive() || ApocServices.get(MedicalApi.KEY).isDowned(e)) return false;
         if (e instanceof Player p && (p.isCreative() || p.isSpectator())) return false;
-        if (brain != null) return !brain.ours(e) && (brain.board().enemy(e, now) || holdsAgainst(e));
+        if (brain != null) return brain.enemy(e, now) || !brain.ours(e) && holdsAgainst(e);
         if (SquadView.get().sameSquad(this, e)) return false;
         return holdsAgainst(e) || e.getType().is(dev.apoc.lib.tag.ApocTags.Entities.INFECTED) && !(e instanceof dev.apoc.mobs.entity.Infected i && i.isDormant());
     }
@@ -324,6 +332,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
             grudges.put(by.getUUID(), level().getGameTime() + GRUDGE);
             hitBy = by;
             hitAt = level().getGameTime();
+            awareness.hitBy(senses(), by, source.is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE));
         }
         return hurt;
     }
@@ -366,7 +375,10 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         super.customServerAiStep();
         boolean owned = getOwnerUUID() != null;
         if (!dev.apoc.companion.hub.Duty.canAct(this) || !keepsShop() && !owned) return;
-        if (owned) watchOwner();
+        if (owned) {
+            watchOwner();
+            sense();
+        }
         if (tickCount % 10 != 0) return;
         if (owned) {
             checkRounds();
@@ -384,6 +396,28 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
             act("act_greet", 30);
             break;
         }
+    }
+
+    /**
+     * Her senses: every {@link dev.apoc.mobs.npc.Awareness#UPDATE} ticks, who of her enemies (her squad's, as its brain
+     * counts them) she has in sight and how far she has come to noticing them; every tick, their rounds going past her.
+     */
+    private void sense() {
+        SquadBrain brain = SquadBrains.of(this);
+        long now = level().getGameTime();
+        java.util.function.Predicate<LivingEntity> foe = e -> enemy(e, brain, now);
+        if ((tickCount + getId()) % dev.apoc.mobs.npc.Awareness.UPDATE == 0) awareness.update(senses(), foe, 16);
+        awareness.suppress(foe);
+    }
+
+    /** What she knows of her enemies by her own senses, and how hard their rounds keep her down. */
+    public dev.apoc.mobs.npc.Awareness awareness() {
+        return awareness;
+    }
+
+    /** How she sees and hears: apoc-mobs' senses, in her profile by what she is good at. */
+    public dev.apoc.mobs.npc.Senses senses() {
+        return dev.apoc.companion.brain.CombatProfile.senses(persona().specialty());
     }
 
     /** Whoever has just hurt her owner, she holds it against: not one of his squad, nor herself. */
@@ -451,6 +485,12 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         return weapon;
     }
 
+    /** For tests' messages: the goals she is about now, with their priorities. */
+    public java.util.List<String> goalsRunning() {
+        return goalSelector.getAvailableGoals().stream().filter(net.minecraft.world.entity.ai.goal.WrappedGoal::isRunning)
+                .map(g -> g.getGoal().getClass().getSimpleName() + g.getPriority()).toList();
+    }
+
     /** Her body at her job. */
     public Body body() {
         return body;
@@ -480,6 +520,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
 
     public void setStance(Doing.Stance stance) {
         entityData.set(STANCE, stance.ordinal());
+        pose();
     }
 
     public Doing.Gun gun() {
@@ -496,6 +537,36 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
 
     public void setLean(Doing.Lean lean) {
         entityData.set(LEAN, lean.ordinal());
+        pose();
+    }
+
+    /**
+     * Her body's size goes with how she stands, so that cover covers her and she sees over it only as she would: crouching
+     * ({@link #CROUCHING}), lower, but up to her full height rising over low cover; lying prone, flat. Sitting and lying at
+     * rest keep her standing size (where she rests is safe, and getting up must not put her in a block).
+     */
+    private void pose() {
+        if (level().isClientSide()) return;
+        Doing.Stance stance = stance();
+        net.minecraft.world.entity.Pose pose = switch (stance) {
+            case CROUCH -> lean() == Doing.Lean.OVER ? net.minecraft.world.entity.Pose.STANDING : net.minecraft.world.entity.Pose.CROUCHING;
+            case PRONE -> net.minecraft.world.entity.Pose.SWIMMING;
+            default -> net.minecraft.world.entity.Pose.STANDING;
+        };
+        if (getPose() != pose) setPose(pose);
+    }
+
+    /** Her size crouching, and lying prone (her standing size is her type's). */
+    public static final net.minecraft.world.entity.EntityDimensions CROUCHING = net.minecraft.world.entity.EntityDimensions.scalable(0.6F, 1.1F).withEyeHeight(0.85F),
+            PRONE = net.minecraft.world.entity.EntityDimensions.scalable(0.6F, 0.6F).withEyeHeight(0.4F);
+
+    @Override
+    protected net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose pose) {
+        return switch (pose) {
+            case CROUCHING -> CROUCHING;
+            case SWIMMING -> PRONE;
+            default -> super.getDefaultDimensions(pose);
+        };
     }
 
     public boolean keepsShop() {

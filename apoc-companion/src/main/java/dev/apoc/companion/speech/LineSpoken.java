@@ -16,8 +16,10 @@ public final class LineSpoken extends Event {
     private final int ticks;
     private final long at;
     private final List<ServerPlayer> heard;
+    private final java.util.Map<String, net.minecraft.network.chat.Component> fills;
 
-    public LineSpoken(CompanionEntity her, String event, String key, boolean quiet, int ticks, long at, List<ServerPlayer> heard) {
+    public LineSpoken(CompanionEntity her, String event, String key, boolean quiet, int ticks, long at, List<ServerPlayer> heard,
+                      java.util.Map<String, net.minecraft.network.chat.Component> fills) {
         this.her = her;
         this.event = event;
         this.key = key;
@@ -25,6 +27,7 @@ public final class LineSpoken extends Event {
         this.ticks = ticks;
         this.at = at;
         this.heard = heard;
+        this.fills = fills;
     }
 
     public CompanionEntity her() {
@@ -59,5 +62,10 @@ public final class LineSpoken extends Event {
     /** Who was shown it. */
     public List<ServerPlayer> heard() {
         return heard;
+    }
+
+    /** What its placeholders were filled with, by name (without braces). */
+    public java.util.Map<String, net.minecraft.network.chat.Component> fills() {
+        return fills;
     }
 }

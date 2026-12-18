@@ -46,6 +46,7 @@ public final class Body {
     static final double FRIEND_NEAR = 4, FRIEND_WIDE = 0.8;
 
     private final CompanionEntity her;
+    private final Fight fight;
     private @Nullable Job job;
     private @Nullable BlockPos spot, escape, pathedTo;
     private @Nullable Vec3 pickedFor;
@@ -60,6 +61,12 @@ public final class Body {
 
     public Body(CompanionEntity her) {
         this.her = her;
+        this.fight = new Fight(her);
+    }
+
+    /** Her body in a fight: at the fighting jobs ({@link Job.Kind#fighting}). */
+    public Fight fight() {
+        return fight;
     }
 
     /** Her job now, as the brain has it (or staying where she is). */
@@ -73,7 +80,7 @@ public final class Body {
      */
     public boolean urgent() {
         Job j = job();
-        if (j.kind() == Job.Kind.STAY) return false;
+        if (j.kind() == Job.Kind.STAY || j.kind().fighting()) return false;
         if (j.kind() == Job.Kind.HELP_UP) return true;
         SquadBrain brain = SquadBrains.of(her);
         if (brain != null && Spots.inLineOfFire(her, brain, true) != null) return true;
@@ -110,6 +117,8 @@ public final class Body {
         }
         job = j;
         Leader leader = her.getOwnerUUID() == null ? null : SquadBrains.leader(her.getOwnerUUID());
+        // Smoke the brain asked her for (to cover a rescue), if she has it and the rule lets her.
+        if (brain != null) Throws.askedSmoke(her, brain, now);
         if (j.kind() == Job.Kind.HELP_UP) {
             helpUp(j, now);
             return;
@@ -324,6 +333,14 @@ public final class Body {
         her.setGun(Doing.Gun.LOWERED);
         her.getLookControl().setLookAt(down, 30, 30);
         if (her.distanceTo(down) > HELP_NEAR) {
+            SquadBrain brain = SquadBrains.of(her);
+            if (brain != null && brain.fighting() && her.awareness().suppression() >= Fight.PINNED) {
+                // Too much fire to get to them: she stays down and says so (the brain may send smoke, or another).
+                her.getNavigation().stop();
+                her.setStance(Doing.Stance.CROUCH);
+                her.say(dev.apoc.companion.Lines.CANT_REACH);
+                return;
+            }
             go(down.position(), RUN, now);
             return;
         }

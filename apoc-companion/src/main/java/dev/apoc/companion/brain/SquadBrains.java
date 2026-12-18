@@ -187,6 +187,46 @@ public final class SquadBrains {
         }
     }
 
+    /** {@code her} has just noticed {@code e} by her own senses: her brain may have her call it out. */
+    public static void noticed(CompanionEntity her, LivingEntity e) {
+        SquadBrain brain = of(her);
+        if (brain != null) brain.noticed(her, e, her.level().getGameTime());
+    }
+
+    /**
+     * A noise (lib's {@link dev.apoc.lib.event.NoiseEvent}) made by one of a squad's enemies: its companions within earshot
+     * (by their senses' hearing) hear it, a clue to where they are.
+     */
+    @SubscribeEvent
+    static void heard(dev.apoc.lib.event.NoiseEvent event) {
+        if (BRAINS.isEmpty() || !(event.source() instanceof LivingEntity who)) return;
+        long now = event.level().getGameTime();
+        for (SquadBrain brain : BRAINS.values()) {
+            if (brain.level != event.level() || !brain.enemy(who, now)) continue;
+            for (CompanionEntity c : brain.members) {
+                double reach = event.loudness() * c.senses().hearing();
+                if (Duty.canAct(c) && c.position().distanceToSqr(event.pos()) <= reach * reach) c.awareness().hear(event.pos(), who);
+            }
+        }
+    }
+
+    /** A round of an enemy's goes past a companion (lib's {@link dev.apoc.lib.event.NearMissEvent}): it keeps her down, as one seen to. */
+    @SubscribeEvent
+    static void shotAt(dev.apoc.lib.event.NearMissEvent event) {
+        if (event.target() instanceof CompanionEntity her && event.shooter() instanceof LivingEntity shooter) {
+            SquadBrain brain = of(her);
+            if (brain != null && brain.enemy(shooter, her.level().getGameTime())) her.awareness().wentPast(event.miss());
+        }
+    }
+
+    /** An enemy a companion of a squad killed: she says so (when no one else is speaking). */
+    @SubscribeEvent
+    static void killed(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) {
+        if (event.getEntity().level().isClientSide() || !(event.getSource().getEntity() instanceof CompanionEntity her)) return;
+        SquadBrain brain = of(her);
+        if (brain != null && !brain.ours(event.getEntity())) her.say(dev.apoc.companion.Lines.ENEMY_DOWN);
+    }
+
     /** A projectile that is a shot or a throw (not a fishing hook, pearl or bottle). */
     private static boolean weapon(Projectile shot) {
         return shot instanceof AbstractArrow || shot instanceof AbstractHurtingProjectile || shot instanceof ThrownOrdnanceEntity

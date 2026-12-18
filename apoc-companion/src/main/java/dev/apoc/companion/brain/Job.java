@@ -18,10 +18,18 @@ import net.minecraft.world.phys.Vec3;
  * @param slot   her place in a formation, or null
  * @param high   whether she looks for high ground about the anchor
  * @param halt   for a formation place, how long her player has stood still
- * @param urgent whether she runs to it and drops other things on the way (an order to move, help, a regroup)
+ * @param urgent whether she runs to it and drops other things on the way (an order to move, help, a regroup); in a
+ *               bounding retreat, whether she is one of those moving back (else she keeps them down)
+ * @param leash  in a fight, how far from the anchor she may take her position (blocks); 0 otherwise
  */
 public record Job(Kind kind, String key, @Nullable UUID leader, Vec3 anchor, float yaw, @Nullable UUID about, @Nullable SlotKind slot,
-                  boolean high, Halt halt, boolean urgent) {
+                  boolean high, Halt halt, boolean urgent, double leash) {
+    /** A job with no leash: any but a fight's. */
+    public Job(Kind kind, String key, @Nullable UUID leader, Vec3 anchor, float yaw, @Nullable UUID about, @Nullable SlotKind slot, boolean high,
+               Halt halt, boolean urgent) {
+        this(kind, key, leader, anchor, yaw, about, slot, high, halt, urgent, 0);
+    }
+
     public enum Kind {
         /** Keep a place in her player's formation (follow, regroup), halting as he halts. */
         FORMATION,
@@ -37,8 +45,25 @@ public record Job(Kind kind, String key, @Nullable UUID leader, Vec3 anchor, flo
         HELP_UP,
         /** Stand by someone being helped up, watching out for the one helping. */
         COVER,
+        /**
+         * In a fight: take a position of her own within {@code leash} of the anchor (her player, or the point held), in
+         * cover, and fight her target ({@code about}) from it as the rule of engagement lets her.
+         */
+        FIGHT,
+        /**
+         * A bound of a retreat under fire: move back to cover about the anchor ({@code urgent}), or keep them down from
+         * where she is while the others do.
+         */
+        BOUND,
+        /** In a retreat under fire: drag one of the squad who is down ({@code about}) back to about the anchor. */
+        DRAG,
         /** Off duty, or with no one to follow: stay where she is. */
         STAY;
+
+        /** Whether it is fought out by her fighting body ({@code body.Fight}): a position in a fight, a bound back, a drag. */
+        public boolean fighting() {
+            return this == FIGHT || this == BOUND || this == DRAG;
+        }
 
         public String key() {
             return name().toLowerCase(Locale.ROOT);
@@ -52,6 +77,6 @@ public record Job(Kind kind, String key, @Nullable UUID leader, Vec3 anchor, flo
 
     /** The same job at another anchor and watch (a formation place as her player goes on). */
     public Job at(Vec3 anchor, float yaw, Halt halt) {
-        return new Job(kind, key, leader, anchor, yaw, about, slot, high, halt, urgent);
+        return new Job(kind, key, leader, anchor, yaw, about, slot, high, halt, urgent, leash);
     }
 }

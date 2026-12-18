@@ -10,16 +10,23 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.NeutralMob;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * What a squad knows together (the squad AI plan, 一: 共享黑板): the enemies seen, by whom, where and when; who has hurt
  * one of them; when the squad was last seen by an enemy and last hit; where each companion means to stand and which way
- * she watches. Only what a companion or a squad player has seen goes in (不透视): a player's sightings a moment late, as
- * if called out.
+ * she watches. Only what a companion or a squad player has seen goes in (不透视): a companion's own senses, noticing over
+ * time (apoc-mobs' {@code Awareness}); a player's sightings a moment late, as if called out.
+ *
+ * <p>In a fight, also whom each fires at (the brain's split), who is reloading, the lines each fires along from her spot,
+ * and when the squad last threw something.
  */
 public final class Blackboard {
     /** An enemy known: where and when last seen, and by whom. */
@@ -43,9 +50,27 @@ public final class Blackboard {
     final Map<UUID, Vec3> claims = new HashMap<>();
     final Map<UUID, Float> watched = new HashMap<>();
 
+    // --- in a fight
+
+    /** Whom each companion fires at: her id to the enemy's. */
+    final Map<UUID, UUID> targets = new HashMap<>();
+    /** Who is reloading, until when (game time). */
+    final Map<UUID, Long> reloading = new HashMap<>();
+    /** The line each fires along from her spot: from her eyes there to where she aims. */
+    final Map<UUID, Vec3[]> lines = new HashMap<>();
+    /** When the squad last threw something; when its fight began; whether any of it fired in this one. */
+    long threwAt = Long.MIN_VALUE / 2, fightSince = Long.MIN_VALUE / 2;
+    boolean fired;
+    /** Where and when the last contact was called out. */
+    @Nullable Vec3 contactAt;
+    long contactTick = Long.MIN_VALUE / 2;
+
     /**
-     * Whether {@code e} is an enemy of the squad by the rules the companions go by: one of the infected (not lying
-     * dormant), or someone who has hurt one of the squad; not down, not in creative or spectating.
+     * Whether {@code e} is an enemy of the squad of itself, by the rules the companions go by (as the squad command's pings
+     * count one hostile): one of the infected (not lying dormant), an elite, a boss, any monster (bandits are monsters) but
+     * a neutral one; or someone who has hurt one of the squad. Not one down, nor a player in creative or spectating, nor
+     * another player or someone's own (unless it hurt them). Whoever is after one of the squad is an enemy too: the brain's
+     * to add ({@link SquadBrain#enemy}), knowing who the squad is.
      */
     public boolean enemy(LivingEntity e, long now) {
         if (!e.isAlive() || e.isRemoved()) return false;
@@ -53,11 +78,25 @@ public final class Blackboard {
         if (MedicalApi.get().isDowned(e)) return false;
         Long until = attackers.get(e.getUUID());
         if (until != null && until >= now) return true;
-        return e.getType().is(ApocTags.Entities.INFECTED) && !(e instanceof Infected i && i.isDormant());
+        return hostile(e);
     }
 
-    void know(LivingEntity e, long now, UUID by) {
-        threats.put(e.getUUID(), new Known(e, e.position(), now, by));
+    /** Whether {@code e} is hostile of itself: the infected (awake), elites, bosses, monsters but the neutral; no player, nothing owned. */
+    static boolean hostile(LivingEntity e) {
+        if (e instanceof Player || e instanceof OwnableEntity owned && owned.getOwnerUUID() != null || e instanceof NeutralMob) return false;
+        if (e instanceof Infected i && i.isDormant()) return false;
+        return e.getType().is(ApocTags.Entities.INFECTED) || e.getType().is(ApocTags.Entities.ELITE) || e.getType().is(ApocTags.Entities.BOSS)
+                || e instanceof Enemy;
+    }
+
+    void know(LivingEntity e, Vec3 at, long now, UUID by) {
+        threats.put(e.getUUID(), new Known(e, at, now, by));
+    }
+
+    /** Someone's senses still hold {@code e}, out of sight, last seen at {@code at} at {@code tick}: kept if newer than what the board has. */
+    void remember(LivingEntity e, Vec3 at, long tick, UUID by) {
+        Known k = threats.get(e.getUUID());
+        if (k == null || k.seen() < tick) threats.put(e.getUUID(), new Known(e, at, tick, by));
     }
 
     /** Someone hurt one of the squad: an enemy of all of it for a while. */
@@ -66,14 +105,16 @@ public final class Blackboard {
         hitAt = now;
     }
 
-    /** Forgets the dead, the gone, and those no one has seen for {@link #FORGET} ticks. */
-    void forget(long now) {
+    /** Forgets the dead, the gone, those no longer {@code enemy}, and those no one has seen for {@link #FORGET} ticks. */
+    void forget(long now, Predicate<LivingEntity> enemy) {
         for (Iterator<Known> it = threats.values().iterator(); it.hasNext(); ) {
             Known k = it.next();
-            if (!k.who().isAlive() || k.who().isRemoved() || now - k.seen() > FORGET || !enemy(k.who(), now)) it.remove();
+            if (!k.who().isAlive() || k.who().isRemoved() || now - k.seen() > FORGET || !enemy.test(k.who())) it.remove();
         }
         attackers.values().removeIf(until -> until < now);
         sighted.keySet().removeIf(id -> !threats.containsKey(id) && sighted.get(id) < now - FORGET);
+        reloading.values().removeIf(until -> until <= now);
+        targets.values().removeIf(id -> !threats.containsKey(id));
         if (threats.isEmpty()) {
             if (quietSince == Long.MIN_VALUE / 2) quietSince = now;
         } else {
@@ -112,5 +153,55 @@ public final class Blackboard {
         List<Vec3> out = new ArrayList<>();
         for (Map.Entry<UUID, Vec3> e : claims.entrySet()) if (!e.getKey().equals(but)) out.add(e.getValue());
         return out;
+    }
+
+    /** Whom {@code her} is to fire at, as the brain split them; null for none. */
+    public @Nullable UUID target(UUID her) {
+        return targets.get(her);
+    }
+
+    /** Every companion's target, her id to the enemy's. */
+    public Map<UUID, UUID> targets() {
+        return Map.copyOf(targets);
+    }
+
+    /** Whether {@code her} is reloading now. */
+    public boolean reloading(UUID her, long now) {
+        Long until = reloading.get(her);
+        return until != null && until > now;
+    }
+
+    /** How many are reloading now. */
+    public int reloadingNow(long now) {
+        int n = 0;
+        for (long until : reloading.values()) if (until > now) n++;
+        return n;
+    }
+
+    /** {@code her} fires from {@code from} at {@code to} (either null to clear it). */
+    public void line(UUID her, @Nullable Vec3 from, @Nullable Vec3 to) {
+        if (from == null || to == null) lines.remove(her);
+        else lines.put(her, new Vec3[] {from, to});
+    }
+
+    /** The lines the others fire along: every companion's but {@code but}'s. */
+    public List<Vec3[]> linesBut(UUID but) {
+        List<Vec3[]> out = new ArrayList<>();
+        for (Map.Entry<UUID, Vec3[]> e : lines.entrySet()) if (!e.getKey().equals(but)) out.add(e.getValue());
+        return out;
+    }
+
+    /** When the squad last threw something (game time). */
+    public long threwAt() {
+        return threwAt;
+    }
+
+    public void threw(long now) {
+        threwAt = now;
+    }
+
+    /** One of the squad fired in this fight. */
+    public void fired() {
+        fired = true;
     }
 }

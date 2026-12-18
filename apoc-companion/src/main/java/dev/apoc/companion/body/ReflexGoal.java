@@ -76,7 +76,8 @@ public final class ReflexGoal extends Goal {
                 return true;
             }
         }
-        if (now - lastCover >= COVER_AGAIN && hitInTheOpen(now)) {
+        // At a fighting job her fighting body sees to cover itself.
+        if (now - lastCover >= COVER_AGAIN && !her.body().job().kind().fighting() && hitInTheOpen(now)) {
             Vec3 cover = cover(her.hitBy());
             if (cover != null) {
                 kind = Kind.COVER;

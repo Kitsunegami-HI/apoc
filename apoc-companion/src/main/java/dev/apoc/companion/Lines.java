@@ -23,16 +23,24 @@ public final class Lines {
             ACK_ROE_HOLD = "ack_roe_hold", ACK_STACK = "ack_stack";
     /** Halted, crouching to watch; resting, a word or two; going to help someone up ({@code {name}}). */
     public static final String HALT_WATCH = "halt_watch", REST_CHAT = "rest_chat", REVIVING = "reviving";
+    /**
+     * In a fight: a contact called out ({@code {clock}}, {@code {distance}}, {@code {kind}}, {@code {height}}) and answered;
+     * reloading; one of them down; the fight over; a grenade, a flashbang, smoke thrown; pinned down where she was to go.
+     */
+    public static final String CONTACT = "contact", CONTACT_REPLY = "contact_reply", RELOADING = "reloading", ENEMY_DOWN = "enemy_down",
+            FIGHT_OVER = "fight_over", FRAG_OUT = "frag_out", FLASH_OUT = "flash_out", SMOKE_OUT = "smoke_out", CANT_REACH = "cant_reach";
 
     /** How many lines each event has, in every character's table. */
     static final Map<String, Integer> COUNT = Map.ofEntries(
             Map.entry(RECRUITED, 4), Map.entry(LOW_AMMO, 4), Map.entry(OUT_OF_AMMO, 4), Map.entry(LOW_MEDS, 4), Map.entry(OUTFIT_SHOP, 4),
             Map.entry(OUTFIT_FIELD, 4), Map.entry(ACK_MOVE, 4), Map.entry(ACK_FOLLOW, 4), Map.entry(ACK_HOLD, 4), Map.entry(ACK_REGROUP, 4),
             Map.entry(ACK_RETREAT, 4), Map.entry(ACK_FOCUS, 4), Map.entry(ACK_ROE_FREE, 4), Map.entry(ACK_ROE_LEAD, 4), Map.entry(ACK_ROE_HOLD, 4),
-            Map.entry(ACK_STACK, 4), Map.entry(HALT_WATCH, 4), Map.entry(REST_CHAT, 8), Map.entry(REVIVING, 4));
+            Map.entry(ACK_STACK, 4), Map.entry(HALT_WATCH, 4), Map.entry(REST_CHAT, 8), Map.entry(REVIVING, 4), Map.entry(CONTACT, 4),
+            Map.entry(CONTACT_REPLY, 4), Map.entry(RELOADING, 4), Map.entry(ENEMY_DOWN, 4), Map.entry(FIGHT_OVER, 4), Map.entry(FRAG_OUT, 4),
+            Map.entry(FLASH_OUT, 4), Map.entry(SMOKE_OUT, 4), Map.entry(CANT_REACH, 4));
     /** How many quiet lines each event that has them has. */
     static final Map<String, Integer> QUIET = Map.of(ACK_MOVE, 3, ACK_FOLLOW, 3, ACK_HOLD, 3, ACK_REGROUP, 3, ACK_ROE_HOLD, 3, ACK_STACK, 3,
-            HALT_WATCH, 3);
+            HALT_WATCH, 3, CONTACT, 3);
 
     private Lines() {}
 
