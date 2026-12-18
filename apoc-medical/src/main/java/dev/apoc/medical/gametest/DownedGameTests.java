@@ -4,6 +4,7 @@ import static dev.apoc.medical.gametest.TestPlayers.leave;
 import static dev.apoc.medical.gametest.TestPlayers.survivor;
 
 import dev.apoc.lib.event.PlayerActionEvent;
+import dev.apoc.lib.service.MedicalApi;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
@@ -320,6 +321,29 @@ public final class DownedGameTests {
         leave(player);
         leave(out);
         leave(up);
+        h.succeed();
+    }
+
+    /**
+     * The lib's word on who is down and who is out cold (1.25.0): one up is neither; one down on the chest is down, not out
+     * cold; one knocked out (the head at zero) is both; one blacked out a while is out cold, not down.
+     */
+    @GameTest(template = EMPTY)
+    public static void theLibTellsDownFromOutCold(GameTestHelper h) {
+        MedicalApi api = MedicalApi.get();
+        ServerPlayer up = survivor(h), down = downed(h), out = survivor(h), fainted = survivor(h);
+        Body knocked = Bodies.of(out);
+        Downed.enter(out, knocked, out.damageSources().generic(), true);
+        Bodies.apply(out, knocked);
+        Downed.faint(fainted, Bodies.of(fainted), 200);
+        try {
+            h.assertFalse(api.isDowned(up) || api.isOut(up), "one who is up is down or out cold");
+            h.assertTrue(api.isDowned(down) && !api.isOut(down), "one down on the chest: down " + api.isDowned(down) + ", out cold " + api.isOut(down));
+            h.assertTrue(api.isDowned(out) && api.isOut(out), "one knocked out: down " + api.isDowned(out) + ", out cold " + api.isOut(out));
+            h.assertTrue(!api.isDowned(fainted) && api.isOut(fainted), "one blacked out: down " + api.isDowned(fainted) + ", out cold " + api.isOut(fainted));
+        } finally {
+            for (ServerPlayer p : new ServerPlayer[] {up, down, out, fainted}) leave(p);
+        }
         h.succeed();
     }
 
