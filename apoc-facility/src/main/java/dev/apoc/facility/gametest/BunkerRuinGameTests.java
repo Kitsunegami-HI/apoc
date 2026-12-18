@@ -121,8 +121,8 @@ public final class BunkerRuinGameTests {
     }
 
     /**
-     * The spawn markers: 3 or 4 on each level, 18 in all, the same in a whole bunker and a ruined one, each where its
-     * tile has air with air over it.
+     * The spawn markers: 3 or 4 on each underground level (18 in all) plus 1 outdoors at the north entry for boss Andrei,
+     * the same in a whole bunker and a ruined one, each where its tile has air with air over it.
      */
     @GameTest(template = AREA, batch = BATCH)
     public static void theBunkersSpawnMarkersHaveRoom(GameTestHelper h) {
@@ -139,8 +139,30 @@ public final class BunkerRuinGameTests {
                     levels.merge(at.getY() + bottom(tile), 1, Integer::sum);
                 }
             });
-            h.assertTrue(levels.size() == 5 && levels.values().stream().allMatch(n -> n >= 3 && n <= 4)
-                    && levels.values().stream().mapToInt(Integer::intValue).sum() == 18, variant + ": markers by level " + levels);
+            List<Integer> underground = levels.entrySet().stream().filter(e -> e.getKey() < 0).map(Map.Entry::getValue).toList();
+            h.assertTrue(levels.getOrDefault(1, 0) == 1 && underground.size() == 5
+                    && underground.stream().allMatch(n -> n >= 3 && n <= 4)
+                    && underground.stream().mapToInt(Integer::intValue).sum() == 18, variant + ": markers by level " + levels);
+            for (boolean isRuined : new boolean[] {false, true}) {
+                List<OtherModsProcessor.Swap> entry = elements(h, variant, isRuined).entrySet().stream()
+                        .filter(e -> e.getValue().equals("tile_0_3_0"))
+                        .map(Map.Entry::getKey)
+                        .flatMap(el -> swaps(processors(h, el)).stream())
+                        .distinct()
+                        .toList();
+                h.assertTrue(entry.size() == 1, variant + " ruined=" + isRuined + " tile_0_3_0 markers: " + entry);
+                var nbt = entry.getFirst().nbt().orElseThrow();
+                h.assertTrue(nbt.getString("pool").equals("apoc_mobs:bosses/andrei")
+                        && nbt.getInt("count") == 1 && nbt.getFloat("chance") == 0.5F && nbt.getInt("reach") == 96,
+                        variant + " tile_0_3_0 nbt: " + nbt);
+                StructureTemplate topTile = h.getLevel().getStructureManager().get(ApocFacility.id("bunker/" + variant + "/tile_0_3_0")).orElseThrow();
+                BlockPos at = entry.getFirst().at();
+                Set<BlockPos> topAir = new HashSet<>();
+                topTile.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.AIR).forEach(b -> topAir.add(b.pos()));
+                for (int dy = 0; dy <= 8; dy++) {
+                    h.assertTrue(topAir.contains(at.above(dy)), variant + " bunker entry marker blocked at +" + dy + " above " + at);
+                }
+            }
         }
         h.succeed();
     }
@@ -340,7 +362,7 @@ public final class BunkerRuinGameTests {
                 markers++;
             }
         }
-        h.assertTrue(markers == 18, what + " has " + markers + " spawn markers");
+        h.assertTrue(markers == 19, what + " has " + markers + " spawn markers");
 
         Map<BlockPos, BlockState> before = new HashMap<>();
         for (BlockPos p : kept) before.put(p, level.getBlockState(p));
