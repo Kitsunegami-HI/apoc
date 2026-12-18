@@ -36,6 +36,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public final class Rooms {
     /** How many cells all fills go through in a tick, at most. */
     public static final int BUDGET = 400;
+    /** A room not asked for in this long is forgotten (ticks): every block change in the world is checked against those kept. */
+    static final int FORGET = 1200;
 
     private record Key(ResourceKey<Level> level, long door, Direction out) {}
 
@@ -44,6 +46,8 @@ public final class Rooms {
         final BlockPos door;
         @Nullable Room room;
         @Nullable AABB box;
+        /** When it was last asked for (the server's tick). */
+        long asked;
 
         Found(RoomFill fill, BlockPos door) {
             this.fill = fill;
@@ -52,6 +56,8 @@ public final class Rooms {
     }
 
     private static final Map<Key, Found> FOUND = new HashMap<>();
+    /** The server's ticks, counted here. */
+    private static long ticks;
 
     private Rooms() {}
 
@@ -68,6 +74,7 @@ public final class Rooms {
             f = new Found(new RoomFill(cells(level), door, out, RoomFill.CAP, extra), door.immutable());
             FOUND.put(key, f);
         }
+        f.asked = ticks;
         return f.room;
     }
 
@@ -106,7 +113,9 @@ public final class Rooms {
 
     @SubscribeEvent
     static void tick(ServerTickEvent.Post event) {
+        ticks++;
         if (FOUND.isEmpty()) return;
+        if (ticks % 100 == 0) FOUND.values().removeIf(f -> ticks - f.asked > FORGET);
         int budget = BUDGET;
         for (Found f : FOUND.values()) {
             if (f.room != null) continue;

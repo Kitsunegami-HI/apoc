@@ -508,6 +508,8 @@ public final class SquadBrain {
         // Ways in no longer ordered are over.
         breaches.values().removeIf(b -> b.seen != now);
         words.removeIf(o -> now - o.givenAt() > 200);
+        // The players' flashbangs once gone off (else they pile up between ways in).
+        playerFlashes.removeIf(f -> f.isRemoved());
         // Those of the squad down or hurt: one job for each, and one to cover it (玩家倒地最优先).
         casualties(specs, able, now);
         holds.keySet().retainAll(heldNow);
