@@ -500,4 +500,35 @@ public final class RescueGameTests {
         }
         h.succeed();
     }
+    /**
+     * Her squad's brain sends no one to help up a companion who is held (waiting to be rescued: lib 1.27.0
+     * {@code MedicalApi#isHeld}): getting up does nothing for her, only a surgery kit does. The medic beside her stays at
+     * her place while she is held; once she is only down, the medic is sent to her (to show the brain would).
+     */
+    @GameTest(template = Squaddies.FIELD, batch = "rescue_brain", timeoutTicks = 400)
+    public static void noOneIsSentToHelpHerUp(GameTestHelper h) {
+        clean(h);
+        ServerPlayer owner = Squaddies.player(h, 20.5, 6.5, 0);
+        CompanionEntity medic = Squaddies.companion(h, 15.5, 7.5, owner, null, dev.apoc.companion.brain.WeaponClass.RIFLE);
+        CompanionEntity held = Squaddies.companion(h, 20.5, 10.5, owner, "gametest/assault", dev.apoc.companion.brain.WeaponClass.RIFLE);
+        TestMedical.hold(held);
+        h.onEachTick(() -> {
+            if (TestMedical.HELD.contains(held)) {
+                h.assertFalse(CasualtyGameTests.on(medic, dev.apoc.companion.brain.Job.Kind.HELP_UP, held), "the medic was sent to help one held up");
+            }
+        });
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(SquadBrains.of(medic) != null && SquadBrains.of(held) != null, "they are not in his squad's brain"))
+                .thenIdle(80)
+                .thenExecute(() -> TestMedical.HELD.remove(held))
+                .thenWaitUntil(() -> h.assertTrue(CasualtyGameTests.on(medic, dev.apoc.companion.brain.Job.Kind.HELP_UP, held),
+                        "once only down, no one was sent to her: " + CasualtyGameTests.what(medic, held)))
+                .thenExecute(() -> {
+                    clean(h);
+                    Squaddies.leave(owner);
+                    medic.discard();
+                    held.discard();
+                })
+                .thenSucceed();
+    }
 }

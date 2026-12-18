@@ -863,10 +863,14 @@ public final class SquadBrain {
 
     // --- casualties (design doc: companions, squad AI, 实际做法：救治)
 
-    /** One down or out cold: she cannot see to herself (apoc-medical's down, or out cold). */
+    /**
+     * One down or out cold: she cannot see to herself (apoc-medical's down, or out cold). Not one held (lib 1.27.0
+     * {@code MedicalApi#isHeld}: a companion waiting to be rescued, 待救): getting up does nothing for her, only a surgery kit
+     * or bed does, so no one is sent to help her up.
+     */
     public static boolean down(LivingEntity e) {
         MedicalApi medical = MedicalApi.get();
-        return medical.isDowned(e) || medical.isOut(e);
+        return (medical.isDowned(e) || medical.isOut(e)) && !medical.isHeld(e);
     }
 
     /**
