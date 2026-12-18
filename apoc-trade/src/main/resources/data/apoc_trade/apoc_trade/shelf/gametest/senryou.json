@@ -1,0 +1,51 @@
+{
+  "title": "Senryō-ya",
+  "offers": [
+    {
+      "id": "iron",
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:iron_ingot", "count": 3}},
+      "multiplier": 2.2,
+      "limit": 2,
+      "category": "tools"
+    },
+    {
+      "id": "plain_iron",
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:iron_ingot"}},
+      "limit": 2
+    },
+    {
+      "id": "priced",
+      "price": [{"type": "apoc:money", "amount": 5}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:iron_ingot"}},
+      "multiplier": 9
+    },
+    {
+      "id": "rare",
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:emerald"}},
+      "multiplier": 2.0,
+      "chance": 0.1,
+      "limit": 1
+    },
+    {
+      "id": "gold",
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:gold_ingot"}},
+      "multiplier": 1.8,
+      "limit": 1,
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 2}
+    },
+    {
+      "id": "emerald",
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:emerald"}},
+      "multiplier": 2.5,
+      "limit": 1,
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 3}
+    },
+    {
+      "id": "diamond",
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:diamond"}},
+      "multiplier": 3.0,
+      "limit": 1,
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 4}
+    }
+  ]
+}
