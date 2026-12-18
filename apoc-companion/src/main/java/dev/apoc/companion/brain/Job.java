@@ -48,6 +48,11 @@ public record Job(Kind kind, String key, @Nullable UUID leader, Vec3 anchor, flo
         BREACH,
         /** Go in through a door to her spot in the room (a corner, straight ahead, by the door) and hold it. */
         ENTER,
+        /**
+         * Follow her player through the doorway at the anchor (into the next room, his way the yaw), slicing the pie on
+         * her way: the first of them through.
+         */
+        PIE,
         /** Go to someone down and help them up. */
         HELP_UP,
         /**

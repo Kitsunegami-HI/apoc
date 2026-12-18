@@ -83,6 +83,18 @@ public final class Breach {
     final Map<UUID, Float> ways = new HashMap<>();
     @Nullable Room room;
     boolean saidNoItem;
+    // clearing
+    /** The room has been called clear; who has called her side, and which side each corner is (+1 her left facing in). */
+    boolean clear;
+    final java.util.Set<UUID> sides = new java.util.HashSet<>();
+    final Map<UUID, Integer> cornerSide = new HashMap<>();
+    /** Since when each has held her spot; since when the room has been quiet; when all were in. */
+    final Map<UUID, Long> atSince = new HashMap<>();
+    long quietSince = Long.MIN_VALUE / 2, inAt = Long.MIN_VALUE / 2;
+    /** When they began going in. */
+    long entryAt = Long.MIN_VALUE / 2;
+    /** Who watches which other way into the room. */
+    final Map<UUID, Room.Opening> watching = new HashMap<>();
     final Map<UUID, Work> work = new HashMap<>();
 
     Breach(Order order, UUID leader, BlockPos door, Direction out, boolean wall, Way way, long now) {
@@ -164,6 +176,16 @@ public final class Breach {
 
     public @Nullable Vec3 spot(UUID her) {
         return spots.get(her);
+    }
+
+    /** Whether the room has been called clear. */
+    public boolean clear() {
+        return clear;
+    }
+
+    /** The other way into the room {@code her} watches; null for none. */
+    public @Nullable Room.Opening watching(UUID her) {
+        return watching.get(her);
     }
 
     /** What it is about, in a line, for tests' messages. */

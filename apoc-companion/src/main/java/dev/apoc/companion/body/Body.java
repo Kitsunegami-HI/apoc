@@ -80,6 +80,7 @@ public final class Body {
     private final Fight fight;
     private final Care care;
     private final Breaching breaching;
+    private final Slicing slicing;
     private @Nullable Job job;
     private @Nullable BlockPos spot, escape, pathedTo;
     private @Nullable Vec3 pickedFor;
@@ -107,6 +108,7 @@ public final class Body {
         this.fight = new Fight(her);
         this.care = new Care(her);
         this.breaching = new Breaching(her);
+        this.slicing = new Slicing(her);
     }
 
     /** Her body in a fight: at the fighting jobs ({@link Job.Kind#fighting}). */
@@ -126,7 +128,7 @@ public final class Body {
     public boolean urgent() {
         Job j = job();
         if (j.kind() == Job.Kind.STAY || j.kind().fighting()) return false;
-        if (j.kind() == Job.Kind.HELP_UP || j.kind() == Job.Kind.TREAT || j.kind() == Job.Kind.BREACH) return true;
+        if (j.kind() == Job.Kind.HELP_UP || j.kind() == Job.Kind.TREAT || j.kind() == Job.Kind.BREACH || j.kind() == Job.Kind.PIE) return true;
         SquadBrain brain = SquadBrains.of(her);
         if (brain != null && Spots.inLineOfFire(her, brain, true) != null) return true;
         Vec3 to = spot != null && job != null && job.key().equals(j.key()) ? Vec3.atBottomCenterOf(spot) : j.anchor();
@@ -145,6 +147,7 @@ public final class Body {
         her.getNavigation().stop();
         care.cancel();
         breaching.stop();
+        slicing.stop();
         if (waterFree) her.setPathfindingMalus(PathType.WATER, waterCost);
         waterFree = false;
         if (lying || her.stance() == Doing.Stance.SIT) getUp();
@@ -164,6 +167,8 @@ public final class Body {
         }
         job = j;
         Leader leader = her.getOwnerUUID() == null ? null : SquadBrains.leader(her.getOwnerUUID());
+        // Slicing no more (whatever she does now): her lean back.
+        if (j.kind() != Job.Kind.PIE) slicing.stop();
         // Smoke the brain asked her for (to cover a rescue), if she has it and the rule lets her.
         if (brain != null) Throws.askedSmoke(her, brain, now);
         if (j.kind() == Job.Kind.HELP_UP) {
@@ -178,6 +183,11 @@ public final class Body {
         // At the door of a way in: her hands at it (design doc: 实际做法：突入).
         if (j.kind() == Job.Kind.BREACH) {
             breaching.tick(j, now);
+            return;
+        }
+        // Through a doorway after her player, the first of them: slicing the pie on her way.
+        if (j.kind() == Job.Kind.PIE) {
+            slicing.tick(j, now);
             return;
         }
         boolean resting = j.kind() == Job.Kind.FORMATION && j.halt() == Halt.REST && a != null && a.rest() != SquadBrain.Rest.WATCH;
@@ -245,6 +255,8 @@ public final class Body {
             lookOnTheWay(j, now);
         } else {
             her.getNavigation().stop();
+            // Shoulder to shoulder, as near as her way brought her is not near enough: the last of it straight.
+            if (tight(j) && d > ARRIVE) her.getMoveControl().setWantedPosition(to.x, to.y, to.z, 1.0);
             if (arrivedAt < 0) arrivedAt = now;
             stand(j, a, leader, now);
         }

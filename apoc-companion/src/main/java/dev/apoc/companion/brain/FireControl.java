@@ -20,6 +20,7 @@ import net.minecraft.world.entity.LivingEntity;
  *   <li>On my lead (the default): none until he has fired, or the squad has been seen or hit; then as free fire. One he
  *   marked for focus she may fire on at once: marking it is his lead.</li>
  *   <li>Hold fire: none but to save herself.</li>
+ *   <li>Whatever the rule, going into a room and clearing it: as free fire, what is in her sector first.</li>
  * </ul>
  * The enemies she sees: those her squad knows of ({@link Blackboard}) in her line of sight and her gun's reach; with no
  * squad about her (off duty, her owner away), only those that close on her.
@@ -45,6 +46,17 @@ public final class FireControl {
         if (brain == null || owner == null) return null;
         Orders orders = Squads.orders(owner);
         Engagement rule = orders.engagement();
+        // Going into a room and clearing it, she fires freely, first at what is in her sector (design doc: 实际做法：突入).
+        if (brain.clearing(her.getUUID())) {
+            Float sector = brain.sector(her.getUUID());
+            if (sector != null) {
+                for (LivingEntity e : seen) {
+                    float to = SquadBrain.yawOf(her.position(), e.position());
+                    if (Math.abs(Formation.wrap(to - sector)) <= Breaches.SECTOR) return e;
+                }
+            }
+            return nearest;
+        }
         if (rule == Engagement.HOLD_FIRE) return null;
         Order focus = orders.focus(her.getUUID());
         if (focus != null && focus.target() != null && focus.target().entity() != null) {
@@ -67,6 +79,7 @@ public final class FireControl {
         UUID owner = her.getOwnerUUID();
         if (owner == null) return false;
         Orders orders = Squads.orders(owner);
+        if (brain.clearing(her.getUUID())) return true;
         return switch (orders.engagement()) {
             case FREE_FIRE -> true;
             case ON_MY_LEAD -> brain.released(owner, now) || focus(her, orders) != null;

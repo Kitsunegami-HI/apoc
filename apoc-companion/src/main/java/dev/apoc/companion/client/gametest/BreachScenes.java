@@ -70,7 +70,8 @@ import org.slf4j.Logger;
  * Development only (not in the jar): going in through doors photographed ({@code ./gradlew :apoc-companion:runClient
  * -PcompanionScenes=breach}). A captain (a stand-in player the server moves) and three companions at a room: stacked on its
  * door waiting for his word; the word, the countdown, the door opened and in; the corners taken. Then, at a second room, a
- * flashbang going in; at a third, a C2 on the door, all backed off, the blast, and in through the hole. The camera is the
+ * flashbang going in; at a third, a C2 on the door, all backed off, the blast, and in through the hole; last, two rooms and a
+ * doorway between: through it after him one at a time, the first slicing the pie. The camera is the
  * player, a spectator in the captain's squad (so the subtitles show). Pictures go to
  * {@code screenshots/apoc-companion_breach_<shot>.png}; the client quits after the last.
  */
@@ -277,6 +278,8 @@ public final class BreachScenes {
         SHOTS.add(new Shot("open_go", p -> {}, at(6.5, 9, 5.5), at(0.5, 0, 12), 38, true, GameType.SPECTATOR));
         // In: the corners along the door's wall taken, the third straight ahead.
         SHOTS.add(new Shot("corners", p -> {}, at(0.5, 16, 13), at(0.5, 0, 15), 140, false, GameType.SPECTATOR));
+        // The room called clear (its sides first).
+        SHOTS.add(new Shot("room_clear", p -> {}, at(0.5, 16, 13), at(0.5, 0, 15), 30, true, GameType.SPECTATOR));
 
         // A flashbang going in through the opened door.
         SHOTS.add(new Shot("flash_stack", p -> {
@@ -300,6 +303,45 @@ public final class BreachScenes {
         }, at(207.5, 7, 3.5), at(200.5, 0, 9), 250, true, GameType.SPECTATOR));
         SHOTS.add(new Shot("charge_blast", p -> {}, at(207.5, 7, 3.5), at(200.5, 0, 9), 63, true, GameType.SPECTATOR));
         SHOTS.add(new Shot("charge_in", p -> {}, at(200.5, 16, 13), at(200.5, 0, 15), 120, false, GameType.SPECTATOR));
+
+        // Into the next room: he walks through a doorway one wide; the first after him slices the pie.
+        SHOTS.add(new Shot("pie", p -> {
+            fill(level, 292, 0, 0, 308, 2, 0, Blocks.STONE_BRICKS);
+            fill(level, 292, 0, 20, 308, 2, 20, Blocks.STONE_BRICKS);
+            fill(level, 292, 0, 0, 292, 2, 20, Blocks.STONE_BRICKS);
+            fill(level, 308, 0, 0, 308, 2, 20, Blocks.STONE_BRICKS);
+            fill(level, 292, 0, 10, 308, 2, 10, Blocks.STONE_BRICKS);
+            fill(level, 300, 0, 10, 300, 1, 10, Blocks.AIR);
+            ServerPlayer c = captain(p, 300.5, 5.5, 0);
+            companion(c, 298.5, 2.5, "gametest/assault", WeaponClass.SMG);
+            companion(c, 300.5, 1.5, "gametest/breacher", WeaponClass.RIFLE);
+            companion(c, 302.5, 2.5, null, WeaponClass.RIFLE);
+            later(40, () -> {
+                walking = c;
+                way = new Vec3(0, 0, 1);
+                pace = 0.15;
+                steps = 70;
+            });
+        }, at(300.5, 13, 5.5), at(300.5, 0, 9.5), 100, false, GameType.SPECTATOR));
+        SHOTS.add(new Shot("pie_2", p -> {}, at(300.5, 13, 5.5), at(300.5, 0, 9.5), 12, false, GameType.SPECTATOR));
+        SHOTS.add(new Shot("pie_3", p -> {}, at(300.5, 13, 5.5), at(300.5, 0, 9.5), 12, false, GameType.SPECTATOR));
+        SHOTS.add(new Shot("pie_through", p -> {}, at(300.5, 16, 10.5), at(300.5, 0, 11), 80, false, GameType.SPECTATOR));
+    }
+
+    /** The captain the server walks, which way, how far a tick, and for how many ticks more. */
+    private static @Nullable ServerPlayer walking;
+    private static Vec3 way = Vec3.ZERO;
+    private static double pace;
+    private static int steps;
+
+    @SubscribeEvent
+    static void walk(ServerTickEvent.Post event) {
+        if (!ENABLED || walking == null || steps <= 0) return;
+        steps--;
+        float yaw = (float) Math.toDegrees(Math.atan2(-way.x, way.z));
+        walking.teleportTo(walking.getX() + way.x * pace, walking.getY(), walking.getZ() + way.z * pace);
+        walking.setYRot(yaw);
+        walking.setYHeadRot(yaw);
     }
 
     private static void createWorld() {
