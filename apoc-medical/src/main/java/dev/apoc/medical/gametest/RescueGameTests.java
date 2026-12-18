@@ -267,6 +267,54 @@ public final class RescueGameTests {
         h.succeed();
     }
 
+    /**
+     * With rescueSquadOnly a companion is of her owner's squad (lib 1.24.0; a sheep {@link TestCompanions} says is his
+     * stands in for her): she may help him and his team mate up, not a stranger; down herself, his team mate may help her
+     * up, a stranger may not. One nobody owns may help no player up under that rule, and anyone may help her. Without the
+     * rule, anyone may help anyone.
+     */
+    @GameTest(template = EMPTY)
+    public static void companionsAreOfTheirOwnersSquad(GameTestHelper h) {
+        ServerPlayer owner = downed(h), mate = downed(h), stranger = downed(h);
+        ServerPlayer mateUp = survivor(h), strangerUp = survivor(h);
+        // Inside the 3 × 3 room (its barrier walls block sight), within reach of the players at its middle.
+        net.minecraft.world.entity.animal.Sheep hers = h.spawnWithNoFreeWill(EntityType.SHEEP, new Vec3(2.5, 1, 0.5));
+        net.minecraft.world.entity.animal.Sheep nobodys = h.spawnWithNoFreeWill(EntityType.SHEEP, new Vec3(0.5, 1, 2.5));
+        TestCompanions.own(hers, owner.getUUID());
+        Scoreboard scoreboard = h.getLevel().getScoreboard();
+        PlayerTeam team = scoreboard.addPlayerTeam("apoc_medical_gt_" + owner.getScoreboardName());
+        dev.apoc.lib.service.MedicalApi api = dev.apoc.lib.service.MedicalApi.get();
+        try {
+            scoreboard.addPlayerToTeam(owner.getScoreboardName(), team);
+            scoreboard.addPlayerToTeam(mate.getScoreboardName(), team);
+            scoreboard.addPlayerToTeam(mateUp.getScoreboardName(), team);
+            h.assertTrue(owner.getUUID().equals(dev.apoc.lib.service.CompanionQuery.get().ownerOf(hers)), "the stand-in does not say she is his: "
+                    + dev.apoc.lib.service.CompanionQuery.get());
+            h.assertTrue(dev.apoc.lib.service.SquadView.get().sameSquad(hers, owner), "she is not of her owner's squad");
+            h.assertTrue(hers.distanceTo(owner) < 4.5 && hers.hasLineOfSight(owner), "she is " + hers.distanceTo(owner) + " blocks from him, or cannot see him");
+            MedicalConfig.with(MedicalConfig.RESCUE_SQUAD_ONLY, true, () -> {
+                h.assertTrue(api.help(hers, owner), "with rescueSquadOnly she may not help her owner up");
+                h.assertTrue(api.help(hers, mate), "with rescueSquadOnly she may not help his team mate up");
+                h.assertFalse(api.help(hers, stranger), "with rescueSquadOnly she helped a stranger up");
+                h.assertFalse(api.help(nobodys, owner), "with rescueSquadOnly one nobody owns helped a player up");
+                hurt(hers, hers.damageSources().magic(), 30);
+                hurt(nobodys, nobodys.damageSources().magic(), 30);
+                h.assertTrue(Downed.is(hers) && Downed.is(nobodys), "the sheep are not down");
+                h.assertTrue(Rescue.canRescue(mateUp, hers), "with rescueSquadOnly her owner's team mate may not help her up");
+                h.assertFalse(Rescue.canRescue(strangerUp, hers), "with rescueSquadOnly a stranger may help her up");
+                h.assertTrue(Rescue.canRescue(strangerUp, nobodys), "one nobody owns is helped by anyone");
+            });
+            h.assertTrue(Rescue.canRescue(strangerUp, hers), "without rescueSquadOnly a stranger may not help her up");
+        } finally {
+            scoreboard.removePlayerTeam(team);
+            TestCompanions.own(hers, null);
+            hers.discard();
+            nobodys.discard();
+            for (ServerPlayer p : List.of(owner, mate, stranger, mateUp, strangerUp)) leave(p);
+        }
+        h.succeed();
+    }
+
     /** Once up, the lethal wound drains the chest a step a second and the player bleeds out when it runs out. */
     @GameTest(template = EMPTY, timeoutTicks = 100)
     public static void lethalWoundDrains(GameTestHelper h) {

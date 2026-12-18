@@ -16,6 +16,14 @@ public interface MedicalApi {
     boolean isDowned(LivingEntity entity);
 
     /**
+     * Out cold (lib 1.25.0): in a dying coma (down, the head at zero) or blacked out a while (from pain, say). One out
+     * cold neither moves nor acts. False without apoc-medical.
+     */
+    default boolean isOut(LivingEntity entity) {
+        return false;
+    }
+
+    /**
      * Adds an injury.
      *
      * @param injury   which (an id apoc-medical knows, such as a bleed or a fracture)

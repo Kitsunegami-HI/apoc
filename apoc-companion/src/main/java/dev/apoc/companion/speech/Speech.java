@@ -1,0 +1,235 @@
+package dev.apoc.companion.speech;
+
+import dev.apoc.companion.ApocCompanion;
+import dev.apoc.companion.CompanionEntity;
+import dev.apoc.companion.Lines;
+import dev.apoc.companion.brain.SquadBrains;
+import dev.apoc.companion.squad.Engagement;
+import dev.apoc.companion.squad.Squads;
+import dev.apoc.lib.service.SquadView;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/**
+ * What companions say, as subtitles (design doc: companions, squad AI, 台词: 先做字幕，按事件触发；同一时间只有一个人说，有冷却):
+ * a line of the event's from her character's table, at random and not the one she said last time, shown with her name to
+ * her squad's players within {@link #HEARD} blocks. One speaker at a time in a squad: a line said while another shows waits
+ * its turn ({@link #WAIT} at most), or, mere chatter, is dropped; an answer to an order cuts in on what is being said, so
+ * orders are answered at once. Each event has its wait before she says it again, and she leaves a gap before
+ * chatting. Said quietly (her player sneaks, or holds fire), the event's quiet lines where it has them, in a whisper on
+ * the screen.
+ */
+@EventBusSubscriber(modid = ApocCompanion.MODID)
+public final class Speech {
+    /** How far off her squad's players see what she says (blocks). */
+    public static final double HEARD = 32;
+    /** How long a line may wait for its turn (ticks): a few lines' worth. */
+    static final int WAIT = 200;
+    /** Between a word of chatter and her line before it, at least (ticks). */
+    static final int OWN_GAP = 40;
+
+    /** How a line is taken when another is showing. */
+    enum Weight {
+        /** Dropped. */
+        CHATTER,
+        /** Waits its turn. */
+        NORMAL,
+        /** Waits its turn, and comes before her own gap: an answer to an order. */
+        ORDER
+    }
+
+    /** @param again ticks before she says the event again; @param ticks how long it shows */
+    record Rule(int again, int ticks, Weight weight) {}
+
+    private static final Rule DEFAULT = new Rule(600, 60, Weight.NORMAL);
+    private static final Map<String, Rule> RULES = new HashMap<>();
+
+    static {
+        for (String ack : List.of(Lines.ACK_MOVE, Lines.ACK_FOLLOW, Lines.ACK_HOLD, Lines.ACK_REGROUP, Lines.ACK_RETREAT, Lines.ACK_FOCUS,
+                Lines.ACK_ROE_FREE, Lines.ACK_ROE_LEAD, Lines.ACK_ROE_HOLD, Lines.ACK_STACK)) {
+            RULES.put(ack, new Rule(0, 50, Weight.ORDER));
+        }
+        RULES.put(Lines.REVIVING, new Rule(200, 50, Weight.ORDER));
+        RULES.put(Lines.RECRUITED, new Rule(0, 80, Weight.ORDER));
+        RULES.put(Lines.OUTFIT_SHOP, new Rule(100, 70, Weight.NORMAL));
+        RULES.put(Lines.OUTFIT_FIELD, new Rule(100, 70, Weight.NORMAL));
+        RULES.put(Lines.HALT_WATCH, new Rule(1200, 50, Weight.NORMAL));
+        RULES.put(Lines.REST_CHAT, new Rule(0, 110, Weight.CHATTER));
+    }
+
+    /** What she has said: when she last said each event, which of its lines, and when she last said anything. */
+    public static final class Voice {
+        final Map<String, Long> said = new HashMap<>();
+        final Map<String, Integer> line = new HashMap<>();
+        long spoke = Long.MIN_VALUE / 2;
+    }
+
+    /** A squad's turn to speak: who has it until when, and the lines waiting. */
+    static final class Channel {
+        long busyUntil = Long.MIN_VALUE / 2;
+        final ArrayDeque<Waiting> waiting = new ArrayDeque<>();
+    }
+
+    /** A line taken and waiting its turn. */
+    record Waiting(CompanionEntity her, String event, String key, Map<String, Component> fills, boolean quiet, Rule rule, long until) {}
+
+    private static final Map<UUID, Channel> CHANNELS = new HashMap<>();
+
+    private Speech() {}
+
+    /**
+     * She says a line of {@code event} ({@link Lines}), with {@code fills} for its placeholders (without braces). Whether
+     * it was taken: shown now, or waiting its turn; not when she said it too lately, or it is chatter and another speaks.
+     */
+    public static boolean say(CompanionEntity her, String event, Map<String, Component> fills) {
+        if (!(her.level() instanceof ServerLevel level) || Lines.count(event, false) <= 0) return false;
+        Rule rule = RULES.getOrDefault(event, DEFAULT);
+        long now = level.getGameTime();
+        Voice voice = her.voice();
+        Long last = voice.said.get(event);
+        if (last != null && now - last < rule.again()) return false;
+        if (rule.weight() == Weight.CHATTER && now - voice.spoke < OWN_GAP) return false;
+        boolean quiet = quiet(her);
+        boolean hasQuiet = quiet && Lines.count(event, true) > 0;
+        int n = Lines.pick(event, hasQuiet, voice.line.getOrDefault(event + (hasQuiet ? ".quiet" : ""), 0), her.getRandom());
+        String key = Lines.key(her.persona().lines(), event, hasQuiet, n);
+        return take(her, event, key, fills, quiet, rule, now, () -> voice.line.put(event + (hasQuiet ? ".quiet" : ""), n));
+    }
+
+    /**
+     * She says a plain line, {@code key} (a translation key, not of her table: what no line is written for yet), with
+     * {@code fills} for its placeholders; not again within {@code again} ticks.
+     */
+    public static boolean sayText(CompanionEntity her, String key, Map<String, Component> fills, int again) {
+        if (!(her.level() instanceof ServerLevel level)) return false;
+        long now = level.getGameTime();
+        Long last = her.voice().said.get(key);
+        if (last != null && now - last < again) return false;
+        return take(her, key, key, fills, quiet(her), new Rule(again, 60, Weight.NORMAL), now, () -> {});
+    }
+
+    private static boolean take(CompanionEntity her, String event, String key, Map<String, Component> fills, boolean quiet, Rule rule, long now,
+                                Runnable picked) {
+        Channel channel = CHANNELS.computeIfAbsent(channelOf(her), k -> new Channel());
+        boolean free = now >= channel.busyUntil && channel.waiting.isEmpty();
+        if (!free && rule.weight() == Weight.ORDER) {
+            // An answer to an order does not wait: it cuts in on what was being said (still one voice at a time), an
+            // answer to an order before it too, which the new order has made old.
+            channel.waiting.removeIf(w -> w.rule().weight() == Weight.ORDER);
+            show(channel, her, event, key, fills, quiet, rule, now);
+        } else if (!free) {
+            if (rule.weight() == Weight.CHATTER) return false;
+            for (Waiting w : channel.waiting) if (w.her() == her && w.event().equals(event)) return false;
+            channel.waiting.add(new Waiting(her, event, key, Map.copyOf(fills), quiet, rule, now + WAIT));
+        } else {
+            show(channel, her, event, key, fills, quiet, rule, now);
+        }
+        picked.run();
+        her.voice().said.put(event, now);
+        her.spoke(event);
+        return true;
+    }
+
+    private static void show(Channel channel, CompanionEntity her, String event, String key, Map<String, Component> fills, boolean quiet, Rule rule, long now) {
+        channel.busyUntil = now + rule.ticks();
+        her.voice().spoke = now;
+        List<String> names = new ArrayList<>(fills.keySet());
+        List<Component> values = new ArrayList<>();
+        for (String name : names) values.add(fills.get(name));
+        SubtitlePayload payload = new SubtitlePayload(her.getId(), her.getDisplayName(), key, names, values, quiet, rule.ticks());
+        List<ServerPlayer> heard = new ArrayList<>();
+        for (ServerPlayer p : hearers(her)) {
+            heard.add(p);
+            if (p.connection != null && p.connection.hasChannel(payload)) PacketDistributor.sendToPlayer(p, payload);
+        }
+        NeoForge.EVENT_BUS.post(new LineSpoken(her, event, key, quiet, rule.ticks(), now, List.copyOf(heard)));
+    }
+
+    /** Her squad's players near her: her owner's online squad, in her world, within {@link #HEARD}. */
+    static List<ServerPlayer> hearers(CompanionEntity her) {
+        if (!(her.getOwner() instanceof ServerPlayer owner)) return List.of();
+        List<ServerPlayer> out = new ArrayList<>();
+        for (ServerPlayer p : SquadView.get().onlineSquad(owner)) {
+            if (p.level() == her.level() && p.distanceToSqr(her) <= HEARD * HEARD) out.add(p);
+        }
+        return out;
+    }
+
+    /** Whether she speaks quietly now: her owner sneaks, or has her hold fire. */
+    public static boolean quiet(CompanionEntity her) {
+        if (!(her.getOwner() instanceof ServerPlayer owner)) return false;
+        return owner.isShiftKeyDown() || Squads.orders(owner).engagement() == Engagement.HOLD_FIRE;
+    }
+
+    /** Her squad's turn to speak is kept by its key; she has one of her own when her owner is away. */
+    private static UUID channelOf(CompanionEntity her) {
+        UUID owner = her.getOwnerUUID();
+        if (owner == null) return her.getUUID();
+        return her.getOwner() instanceof ServerPlayer player ? SquadBrains.squadKey(player) : owner;
+    }
+
+    /** Whether someone in {@code her}'s squad is speaking now. */
+    public static boolean busy(CompanionEntity her) {
+        Channel channel = CHANNELS.get(channelOf(her));
+        return channel != null && (her.level().getGameTime() < channel.busyUntil || !channel.waiting.isEmpty());
+    }
+
+    /** Lines waiting their turn take it as it comes; those waited too long are dropped. */
+    @SubscribeEvent
+    static void tick(ServerTickEvent.Post event) {
+        if (CHANNELS.isEmpty()) return;
+        for (Iterator<Map.Entry<UUID, Channel>> it = CHANNELS.entrySet().iterator(); it.hasNext(); ) {
+            Channel channel = it.next().getValue();
+            Waiting next;
+            while ((next = channel.waiting.peek()) != null) {
+                long now = next.her().level().getGameTime();
+                if (now < channel.busyUntil) break;
+                channel.waiting.poll();
+                if (now > next.until() || next.her().isRemoved() || !next.her().isAlive()) continue;
+                show(channel, next.her(), next.event(), next.key(), next.fills(), next.quiet(), next.rule(), now);
+                break;
+            }
+        }
+        if (CHANNELS.size() > 64) CHANNELS.values().removeIf(c -> c.waiting.isEmpty());
+    }
+
+    /** Fills for a line with {@code {name}}. */
+    public static Map<String, Component> name(Component name) {
+        Map<String, Component> fills = new LinkedHashMap<>();
+        fills.put("name", name);
+        return fills;
+    }
+
+    @SubscribeEvent
+    static void stopped(ServerStoppedEvent event) {
+        CHANNELS.clear();
+    }
+
+    /** For tests: whether {@code her} said {@code event} within the last {@code ticks}. */
+    public static boolean saidWithin(CompanionEntity her, String event, long ticks) {
+        Long last = her.voice().said.get(event);
+        return last != null && her.level().getGameTime() - last <= ticks;
+    }
+
+    /** For tests: when {@code her} last said anything shown, in game time. */
+    public static @Nullable Long lastSpoke(CompanionEntity her) {
+        long spoke = her.voice().spoke;
+        return spoke == Long.MIN_VALUE / 2 ? null : spoke;
+    }
+}

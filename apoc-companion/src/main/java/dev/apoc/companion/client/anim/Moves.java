@@ -33,9 +33,9 @@ public final class Moves {
             return speed() >= MOVING;
         }
 
-        /** Whether a clip of the whole body has her (lying, climbing, swimming), so the other layers keep off. */
+        /** Whether a clip of the whole body has her (down, climbing, swimming, lying at rest), so the other layers keep off. */
         public boolean whole() {
-            return downed || climbing || swimming;
+            return downed || climbing || swimming || stance == Stance.LIE;
         }
     }
 
@@ -62,6 +62,9 @@ public final class Moves {
         return switch (s.stance) {
             case PRONE -> moving ? "prone_crawl" : "prone_idle";
             case CROUCH -> moving ? "crouch_walk" : "crouch_idle";
+            // At rest: sitting, or lying on her side (her own clip, of the whole body); moving, she is up and walking.
+            case SIT -> moving ? "walk" : "sit";
+            case LIE -> moving ? "walk" : "act_rest";
             case STAND -> {
                 if (!moving) yield s.shop ? "shop_idle" : "idle";
                 if (Math.abs(s.sideways) > Math.abs(s.forward)) yield s.sideways > 0 ? "strafe_left" : "strafe_right";
@@ -123,7 +126,8 @@ public final class Moves {
             Map.entry("run", List.of("walk")), Map.entry("downed", List.of()),
             Map.entry("limp_walk_left", List.of("walk")), Map.entry("limp_walk_right", List.of("walk")), Map.entry("drag_walk", List.of("walk")),
             Map.entry("critical_idle", List.of("idle")), Map.entry("critical_walk", List.of("walk")),
-            Map.entry("act_flashed", List.of("act_hurt")), Map.entry("carried_shoulder", List.of("downed")), Map.entry("drag_back", List.of("walk_back", "walk")));
+            Map.entry("act_flashed", List.of("act_hurt")), Map.entry("carried_shoulder", List.of("downed")), Map.entry("drag_back", List.of("walk_back", "walk")),
+            Map.entry("sit", List.of("crouch_idle", "idle")), Map.entry("act_rest", List.of("sit", "crouch_idle", "idle")));
 
     /** The clip to play for {@code name}: itself if {@code has} it, else what stands in for it; null for none. */
     public static @Nullable String resolve(@Nullable String name, Predicate<String> has) {

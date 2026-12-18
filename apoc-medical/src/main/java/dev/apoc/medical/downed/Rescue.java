@@ -1,6 +1,7 @@
 package dev.apoc.medical.downed;
 
 import dev.apoc.lib.data.Milestones;
+import dev.apoc.lib.service.CompanionQuery;
 import dev.apoc.lib.service.SquadView;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.Firsts;
@@ -31,8 +32,9 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * connection) and they are within reach and can see the downed player. Rescuers add up (two get them up twice as fast);
  * while anyone is at it the downed clock stands still; once nobody is, the progress wears off a tick a tick rather than
  * all at once. By default anyone who is up can help; with {@code rescueSquadOnly} only squad mates (the lib's
- * {@link SquadView}: apoc-raid's squads, else scoreboard teams). Fake players (a machine clicking) never can. A downed
- * non-player with a body (a companion) is got up the same way, by anyone: squads are of players.
+ * {@link SquadView}: apoc-raid's squads, else scoreboard teams; a companion someone owns is of her owner's squad, lib
+ * 1.24.0). Fake players (a machine clicking) never can. A downed non-player with a body (a companion) is got up the same
+ * way; one nobody owns, by anyone.
  *
  * <p>The interaction is the rescue and nothing else: it is cancelled before the held item acts on the downed player.
  */
@@ -80,20 +82,33 @@ public final class Rescue {
         return true;
     }
 
-    /** Whether {@code rescuer}, a player or not, may help {@code downed} up ({@link #canRescue} for a player; a non-player up and alive). */
+    /**
+     * Whether {@code rescuer}, a player or not, may help {@code downed} up ({@link #canRescue} for a player; a non-player up
+     * and alive, a squad mate if that is the rule).
+     */
     private static boolean may(LivingEntity rescuer, LivingEntity downed) {
         if (rescuer instanceof Player player) return canRescue(player, downed);
-        return rescuer != downed && rescuer.isAlive() && !rescuer.isRemoved() && !Downed.is(rescuer) && !Downed.out(rescuer);
+        return rescuer != downed && rescuer.isAlive() && !rescuer.isRemoved() && !Downed.is(rescuer) && !Downed.out(rescuer) && squadAllows(rescuer, downed);
     }
 
     /**
      * Whether {@code rescuer} may help {@code downed} up: up themselves, not a spectator, a squad mate if that is the rule
-     * (for a downed player; anyone may help a non-player up).
+     * (for one in a squad: a player, or a companion someone owns; anyone may help up a non-player nobody owns).
      */
     public static boolean canRescue(Player rescuer, LivingEntity downed) {
         if (rescuer == downed || rescuer instanceof FakePlayer || rescuer.isSpectator() || !rescuer.isAlive()
                 || Downed.is(rescuer) || Downed.out(rescuer)) return false;
-        return !(downed instanceof Player player) || !MedicalConfig.value(MedicalConfig.RESCUE_SQUAD_ONLY) || SquadView.get().sameSquad(rescuer, player);
+        return squadAllows(rescuer, downed);
+    }
+
+    /**
+     * With {@code rescueSquadOnly}, one in a squad (a player, or a companion: lib 1.24.0, she takes a place in her owner's)
+     * is helped up by squad mates alone, players or companions; without it, by anyone.
+     */
+    private static boolean squadAllows(LivingEntity rescuer, LivingEntity downed) {
+        if (!MedicalConfig.value(MedicalConfig.RESCUE_SQUAD_ONLY)) return true;
+        boolean inSquad = downed instanceof Player || CompanionQuery.get().ownerOf(downed) != null;
+        return !inSquad || SquadView.get().sameSquad(rescuer, downed);
     }
 
     /**

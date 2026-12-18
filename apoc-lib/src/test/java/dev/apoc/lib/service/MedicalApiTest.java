@@ -1,0 +1,13 @@
+package dev.apoc.lib.service;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
+import org.junit.jupiter.api.Test;
+
+class MedicalApiTest {
+    @Test
+    void withoutAProviderNobodyIsOutCold() {
+        assertFalse(MedicalApi.ABSENT.isOut(null));
+        assertFalse(MedicalApi.ABSENT.isDowned(null));
+    }
+}

@@ -1,0 +1,76 @@
+package dev.apoc.companion.client.hub;
+
+import dev.apoc.companion.ApocCompanion;
+import dev.apoc.companion.hub.HubActions;
+import dev.apoc.companion.hub.HubPayloads;
+import dev.apoc.companion.hub.HubView;
+import java.util.Optional;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.network.chat.Component;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/** What this client knows for the integrated screen: the last view the server sent, and how the last button went. */
+@EventBusSubscriber(modid = ApocCompanion.MODID, value = Dist.CLIENT)
+public final class HubClient {
+    private static @Nullable HubView view;
+    private static @Nullable Component notice;
+    private static boolean noticeDone;
+    private static long noticeAt;
+
+    private HubClient() {}
+
+    public static void view(HubView v) {
+        view = v;
+        if (Minecraft.getInstance().screen instanceof HubScreen screen) screen.viewChanged();
+    }
+
+    public static void notice(HubPayloads.Notice n) {
+        notice = n.message();
+        noticeDone = n.done();
+        noticeAt = Util.getMillis();
+    }
+
+    static @Nullable HubView view() {
+        return view;
+    }
+
+    static @Nullable Component notice() {
+        return notice;
+    }
+
+    static boolean noticeDone() {
+        return noticeDone;
+    }
+
+    static long noticeAt() {
+        return noticeAt;
+    }
+
+    /** Whether the server speaks the integrated screen's payloads. */
+    static boolean served() {
+        ClientPacketListener connection = Minecraft.getInstance().getConnection();
+        return connection != null && connection.hasChannel(HubPayloads.Ask.TYPE);
+    }
+
+    static void ask() {
+        if (served()) PacketDistributor.sendToServer(new HubPayloads.Ask());
+    }
+
+    static void act(HubActions.Kind kind, @Nullable UUID target) {
+        if (served()) PacketDistributor.sendToServer(new HubPayloads.Act(kind, Optional.ofNullable(target)));
+    }
+
+    @SubscribeEvent
+    static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        view = null;
+        notice = null;
+    }
+}

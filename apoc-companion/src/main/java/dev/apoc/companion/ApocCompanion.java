@@ -8,8 +8,14 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import dev.apoc.companion.recruit.CompanionQueries;
+import dev.apoc.companion.recruit.RecruitMenu;
+import dev.apoc.lib.service.ApocServices;
+import dev.apoc.lib.service.CompanionQuery;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
@@ -19,10 +25,11 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * apoc-companion: the player's companion, drawn on the TLM maid skeleton (design doc: companions). For now a prototype
- * to try things on in the game: she stands where she is put, opens her equipment screen when a player uses her, and
- * wears what a player wears (vanilla armour, apoc-guns' armour, apoc-gear's rigs, backpacks, masks and goggles), drawn on
- * her own body. Unlike the other gameplay mods she uses apoc-gear's classes, by the lead's decision (2026-12-16).
+ * apoc-companion: the player's companion, drawn on the TLM maid skeleton (design doc: companions). 千两 keeps shop at her
+ * stall until a player pays her price, then goes with him as his companion, in his squad, which a squad brain leads by
+ * his orders ({@code brain}); she opens her equipment screen for him and wears what a player wears (vanilla armour,
+ * apoc-guns' armour, apoc-gear's rigs, backpacks, masks and goggles), drawn on her own body. Unlike the other gameplay mods she uses apoc-gear's and apoc-mobs' classes, by the
+ * lead's decisions (2026-12-16, 2026-12-18).
  */
 @Mod(ApocCompanion.MODID)
 public final class ApocCompanion {
@@ -47,13 +54,22 @@ public final class ApocCompanion {
     /** Her equipment screen; the client is told which companion by its entity id. */
     public static final DeferredHolder<MenuType<?>, MenuType<CompanionMenu>> MENU = MENUS.register("companion",
             () -> IMenuTypeExtension.create(CompanionMenu::client));
+    /** 千两's screen at her stall, to take her on; the client is told which companion, her price and the player's balance. */
+    public static final DeferredHolder<MenuType<?>, MenuType<RecruitMenu>> RECRUIT_MENU = MENUS.register("recruit",
+            () -> IMenuTypeExtension.create(RecruitMenu::client));
 
-    public ApocCompanion(IEventBus modBus) {
+    public ApocCompanion(IEventBus modBus, ModContainer container) {
+        // One server config for the module: the squad key's pings and 千两's price (squad.SquadConfig).
+        container.registerConfig(ModConfig.Type.SERVER, dev.apoc.companion.squad.SquadConfig.SPEC);
         ENTITIES.register(modBus);
         ITEMS.register(modBus);
         MENUS.register(modBus);
         modBus.addListener(ApocCompanion::attributes);
         modBus.addListener(ApocCompanion::tabs);
+        // The companions' characters and the scopes' powers, as data (the squad brain's).
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ApocCompanion::reloads);
+        // Who owns which companion, for squads (lib 1.24.0).
+        ApocServices.provide(CompanionQuery.KEY, CompanionQueries.INSTANCE, MODID);
     }
 
     public static ResourceLocation id(String path) {
@@ -62,6 +78,11 @@ public final class ApocCompanion {
 
     private static void attributes(EntityAttributeCreationEvent event) {
         event.put(COMPANION.get(), CompanionEntity.attributes().build());
+    }
+
+    private static void reloads(net.neoforged.neoforge.event.AddReloadListenerEvent event) {
+        event.addListener(dev.apoc.companion.character.Personas.LOADER);
+        event.addListener(dev.apoc.companion.brain.Scopes.LOADER);
     }
 
     private static void tabs(BuildCreativeModeTabContentsEvent event) {

@@ -10,7 +10,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
-/** Her renderer, her models (read on every resource reload) and her equipment screen. */
+/** Her renderer, her models (read on every resource reload), her equipment screen and her screen at her stall. */
 @EventBusSubscriber(modid = ApocCompanion.MODID, value = Dist.CLIENT)
 public final class CompanionClient {
     private CompanionClient() {}
@@ -28,5 +28,6 @@ public final class CompanionClient {
     @SubscribeEvent
     static void screens(RegisterMenuScreensEvent event) {
         event.register(ApocCompanion.MENU.get(), CompanionScreen::new);
+        event.register(ApocCompanion.RECRUIT_MENU.get(), RecruitScreen::new);
     }
 }

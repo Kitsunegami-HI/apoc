@@ -257,6 +257,39 @@ public final class CompanionTests {
         h.succeed();
     }
 
+    /**
+     * A companion off duty (lib 1.25.0: her owner's choice on the integrated screen) is not following him, even close by
+     * and on his lead; back on duty, she is again.
+     */
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK, timeoutTicks = ARRIVING)
+    public static void anOffDutyCompanionIsNoFollower(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        Wolf wolf = tamedWolf(h, player, new Vec3(4.5, 1, 3.5));
+        try {
+            StandInDuty.offDuty(wolf, true);
+            h.assertTrue(Companions.follower(player).isEmpty(), "a wolf off duty counts as following");
+            wolf.setLeashedTo(player, true);
+            h.assertTrue(Companions.follower(player).isEmpty(), "a wolf off duty on its owner's lead counts as following");
+            StandInDuty.offDuty(wolf, false);
+            h.assertTrue(Companions.follower(player).orElse(null) == wolf, "back on duty, the wolf does not count as following");
+        } finally {
+            StandInDuty.offDuty(wolf, false);
+        }
+        h.succeed();
+    }
+
+    /** One off duty stays where she is when her owner goes aboard. */
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK, timeoutTicks = ARRIVING)
+    public static void anOffDutyCompanionStays(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        Wolf wolf = tamedWolf(h, player, new Vec3(5.5, 1, 3.5));
+        StandInDuty.offDuty(wolf, true);
+        travel(h, player, Level.NETHER, true);
+        h.assertFalse(wolf.isRemoved(), "a wolf off duty went along");
+        StandInDuty.offDuty(wolf, false);
+        noWolfArrives(h, player, "a wolf off duty arrived with its owner");
+    }
+
     /** The companion comes as it was: its name and its armour. */
     @GameTest(template = ROOM, batch = TravelGateTests.ARK, timeoutTicks = ARRIVING)
     public static void companionKeepsItsNameAndArmour(GameTestHelper h) {

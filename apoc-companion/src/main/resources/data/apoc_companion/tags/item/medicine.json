@@ -1,0 +1,6 @@
+{
+  "values": [
+    {"id": "#apoc_medical:medical_supplies", "required": false},
+    {"id": "#apoc_companion:gametest/medicine", "required": false}
+  ]
+}
