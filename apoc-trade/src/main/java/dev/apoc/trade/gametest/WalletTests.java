@@ -6,6 +6,7 @@ import dev.apoc.lib.data.Reward;
 import dev.apoc.lib.service.Wallet;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeConfig;
+import dev.apoc.trade.wallet.BalanceShown;
 import dev.apoc.trade.wallet.Accounts;
 import dev.apoc.trade.wallet.TradeWallet;
 import java.util.Set;
@@ -134,6 +135,28 @@ public final class WalletTests {
             h.assertTrue(wallet.withdraw(away, 20, REASON), "an offline player's account should not be tied to a place");
         } finally {
             TradeConfig.override(null);
+        }
+        h.succeed();
+    }
+
+    /**
+     * The integrated screen's account panel (lib 1.25.0 status panels) is told the whole account and whether it can be
+     * spent where the player stands: elsewhere than the pack allows, the money is still shown (not the 0 other mods read),
+     * as not to be spent here.
+     */
+    @GameTest(template = EMPTY)
+    public static void thePanelSeesTheAccountAndWhereItSpends(GameTestHelper h) {
+        ServerPlayer player = TestPlayers.join(h);
+        try {
+            Wallet.get().deposit(player.getUUID(), 120, REASON);
+            h.assertTrue(BalanceShown.of(player).equals(new BalanceShown(120, true)), "anywhere, the panel is told " + BalanceShown.of(player));
+            TradeConfig.override(TradeConfig.Rules.DEFAULT.withAccountDimensions(Set.of(Level.NETHER)));
+            h.assertTrue(BalanceShown.of(player).equals(new BalanceShown(120, false)), "away from the account's places, the panel is told " + BalanceShown.of(player));
+            TradeConfig.override(TradeConfig.Rules.DEFAULT.withAccountDimensions(Set.of(Level.NETHER, h.getLevel().dimension())));
+            h.assertTrue(BalanceShown.of(player).usableHere(), "in a listed dimension, the panel is told it cannot be spent");
+        } finally {
+            TradeConfig.override(null);
+            TestPlayers.leave(player);
         }
         h.succeed();
     }
