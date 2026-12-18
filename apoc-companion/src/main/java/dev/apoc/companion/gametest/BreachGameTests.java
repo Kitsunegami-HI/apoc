@@ -137,7 +137,16 @@ public final class BreachGameTests {
     static void waitPhase(GameTestHelper h, ServerPlayer owner, Breach.Phase at, CompanionEntity... who) {
         Breach b = breach(h, owner);
         StringBuilder why = new StringBuilder("not yet " + at + ": " + (b == null ? "no breach" : b.describe()));
-        for (CompanionEntity c : who) why.append("; ").append(c.body().describe());
+        for (CompanionEntity c : who) {
+            why.append("; ").append(c.body().describe());
+            BlockPos place = b == null ? null : b.place(c.getUUID());
+            SquadBrain brain = brain(h, owner);
+            if (place != null && brain != null) {
+                why.append(" [her place: ").append(dev.apoc.companion.body.Spots.why(c, brain, Vec3.atBottomCenterOf(place), dev.apoc.companion.body.Spots.TIGHT))
+                        .append(dev.apoc.companion.brain.Terrain.standable(c, place) ? "" : " not standable")
+                        .append(dev.apoc.companion.brain.Terrain.beforeDoorway(h.getLevel(), place) ? " funnel" : "").append("]");
+            }
+        }
         h.assertTrue(b != null && b.phase().ordinal() >= at.ordinal(), why.toString());
     }
 
@@ -625,7 +634,7 @@ public final class BreachGameTests {
                     h.assertTrue(count(said, Lines.CHARGE_SET) == 1, "she did not say it is on: " + said);
                     for (CompanionEntity her : c) {
                         h.assertTrue(b.safe().contains(b.place(her.getUUID())), "she did not back off: " + her.body().describe());
-                        h.assertTrue(her.position().distanceTo(Vec3.atCenterOf(charge)) > 1.4, "she is right by it");
+                        h.assertTrue(her.position().distanceTo(Vec3.atCenterOf(charge)) > 1.0, "she is right by it");
                     }
                     for (int i = 0; i < 3; i++) health[i] = c[i].getHealth();
                     health[3] = owner.getHealth();

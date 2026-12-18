@@ -79,7 +79,7 @@ public final class CompanionScenes {
 
     private static final List<Shot> SHOTS = new ArrayList<>();
     /** The shots of a screen (the GUI shown), and those where she follows the player (not a spectator). */
-    private static final java.util.Set<String> SCREENS = java.util.Set.of("screen", "health", "recruit_screen"),
+    private static final java.util.Set<String> SCREENS = java.util.Set.of("screen", "health", "recruit_screen", "pack_screen", "pack_screen_empty"),
             FOLLOWED = java.util.Set.of("follow_run", "follow_near", "follow_fight", "follow_fight_after", "follow_fight_log");
     /** Shots taken later than the 40th tick, by name. */
     private static final Map<String, Integer> WAITS = Map.of("follow_fight_after", 360);
@@ -120,7 +120,7 @@ public final class CompanionScenes {
                 String which = System.getProperty("apoc.companion.scenes");
                 onServer("moves".equals(which) ? CompanionScenes::setUpMoves : "guard".equals(which) ? CompanionScenes::setUpGuard
                         : "recruit".equals(which) ? CompanionScenes::setUpRecruit : "ragdoll".equals(which) ? CompanionScenes::setUpRagdoll
-                        : "shop".equals(which) ? CompanionScenes::setUpShop : CompanionScenes::setUp);
+                        : "shop".equals(which) ? CompanionScenes::setUpShop : "fixes".equals(which) ? CompanionScenes::setUpFixes : CompanionScenes::setUp);
                 next(0);
             }
             default -> {
@@ -587,6 +587,142 @@ public final class CompanionScenes {
         SHOTS.add(new Shot("ragdoll_getup_2_0.4s", gx + 3.2, GROUND + 0.8, 2.5, 90, 10, p -> {}, () -> {}, 4));
         SHOTS.add(new Shot("ragdoll_getup_3_1s", gx + 3.2, GROUND + 0.8, 2.5, 90, 10, p -> {}, () -> {}, 12));
         SHOTS.add(new Shot("ragdoll_getup_4_3s", gx + 3.2, GROUND + 0.8, 2.5, 90, 10, p -> {}, () -> {}, 40));
+    }
+
+    /**
+     * {@code -PcompanionScenes=fixes} (with {@code -PcompanionWith=apoc-optics,apoc-guns} for the devices and the guns'
+     * helmets): her equipment screen with what she carries in her rig and backpack, and with neither on; a night-vision
+     * device mounted on each helmet that takes one, down and flipped up, from the front and the side, and with her head
+     * turned and nodding; and backpacks and rigs on her field clothes, alone and together, from behind, the side and the
+     * front, to see that a backpack hides none of her top.
+     */
+    private static void setUpFixes(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        // Her screen: a helmet, a rig and a hiking pack, her rounds and medicine in them.
+        CompanionEntity packed = dressed(level, -6, 6, Map.of(EquipmentSlot.HEAD, "minecraft:iron_helmet", EquipmentSlot.MAINHAND, "minecraft:crossbow",
+                GearSlot.RIG, "apoc_gear:d3crm_rig", GearSlot.BACKPACK, "apoc_gear:hiking_pack"));
+        CompanionEntity bare = dressed(level, 6, 6, Map.of(EquipmentSlot.MAINHAND, "minecraft:crossbow"));
+        if (packed != null) {
+            packed.setOwnerUUID(player.getUUID());
+            for (String item : List.of("minecraft:arrow 64", "minecraft:arrow 64", "minecraft:arrow 20", "minecraft:bread 16", "minecraft:golden_apple 3",
+                    "minecraft:potion 1", "minecraft:torch 32", "minecraft:arrow 40", "minecraft:cooked_beef 12", "minecraft:paper 5", "minecraft:string 9")) {
+                String[] parts = item.split(" ");
+                Item it = BuiltInRegistries.ITEM.get(ResourceLocation.parse(parts[0]));
+                dev.apoc.companion.Carried.put(packed, new ItemStack(it, Integer.parseInt(parts[1])));
+            }
+        }
+        if (bare != null) bare.setOwnerUUID(player.getUUID());
+        int packedId = packed == null ? -1 : packed.getId(), bareId = bare == null ? -1 : bare.getId();
+        SHOTS.add(new Shot("fixes_ready", -6, GROUND + 1.62, 3.5, 0, 12, p -> {}));
+        SHOTS.add(new Shot("pack_screen", -6, GROUND + 1.62, 3.8, 0, 12, p -> {
+            p.getInventory().setItem(9, new ItemStack(net.minecraft.world.item.Items.ARROW, 32));
+            p.getInventory().setItem(10, new ItemStack(net.minecraft.world.item.Items.BREAD, 8));
+            if (p.serverLevel().getEntity(packedId) instanceof CompanionEntity c) c.interact(p, InteractionHand.MAIN_HAND);
+        }));
+        SHOTS.add(new Shot("pack_screen_empty", 6, GROUND + 1.62, 3.8, 0, 12, p -> {
+            if (p.serverLevel().getEntity(bareId) instanceof CompanionEntity c) c.interact(p, InteractionHand.MAIN_HAND);
+        }));
+
+        // A device on each helmet that takes one (any helmet does): down, then flipped up.
+        List<String> helmets = List.of("minecraft:iron_helmet", "minecraft:leather_helmet", "minecraft:turtle_helmet", "apoc_guns:6b47_helmet",
+                "apoc_guns:steel_helmet", "apoc_guns:maska_helmet", "apoc_guns:press_helmet", "apoc_guns:tactical_cap");
+        double start = -(helmets.size() - 1) * SPACING / 2;
+        int[] first = {-1};
+        for (int i = 0; i < helmets.size(); i++) {
+            double x = start + i * SPACING;
+            String helmet = helmets.get(i);
+            CompanionEntity c = dressed(level, x, 0, Map.of(EquipmentSlot.HEAD, mount(helmet, "quad", true)));
+            if (c == null) continue;
+            int id = c.getId();
+            if (first[0] < 0) first[0] = id;
+            String name = helmet.substring(helmet.indexOf(':') + 1);
+            SHOTS.add(new Shot("nvg_" + name + "_down_front", x, GROUND + 1.2, -1.6, 0, 5, p -> {}));
+            SHOTS.add(new Shot("nvg_" + name + "_down_side", x + 1.6, GROUND + 1.2, 0, 90, 5, p -> {}));
+            SHOTS.add(new Shot("nvg_" + name + "_up_front", x, GROUND + 1.2, -1.6, 0, 5, p -> {
+                if (p.serverLevel().getEntity(id) instanceof CompanionEntity e) e.setItemSlot(EquipmentSlot.HEAD, stack(p.serverLevel(), mount(helmet, "quad", false)));
+            }));
+            SHOTS.add(new Shot("nvg_" + name + "_up_side", x + 1.6, GROUND + 1.2, 0, 90, 5, p -> {}));
+        }
+        // Her head turned and nodding: the device goes with it. Other devices, and one worn without a helmet.
+        double x0 = start;
+        int turnId = first[0];
+        SHOTS.add(new Shot("nvg_turned_side", x0 + 1.6, GROUND + 1.2, 0, 90, 5, p -> {
+            if (p.serverLevel().getEntity(turnId) instanceof CompanionEntity e) {
+                e.setItemSlot(EquipmentSlot.HEAD, stack(p.serverLevel(), mount("minecraft:iron_helmet", "quad", true)));
+                e.setYHeadRot(180 + 50);
+                e.setXRot(25);
+            }
+        }));
+        SHOTS.add(new Shot("nvg_turned_front", x0, GROUND + 1.2, -1.6, 0, 5, p -> {
+            if (p.serverLevel().getEntity(turnId) instanceof CompanionEntity e) {
+                e.setYHeadRot(180 - 40);
+                e.setXRot(-30);
+            }
+        }));
+        List<String> devices = List.of("old_monocular", "old_binocular", "new_binocular", "white_phosphor", "thermal", "headlamp");
+        for (int i = 0; i < devices.size(); i++) {
+            double x = start + i * SPACING;
+            String device = devices.get(i);
+            CompanionEntity c = dressed(level, x, -8, Map.of(EquipmentSlot.HEAD, mount("apoc_guns:6b47_helmet", device, true)));
+            if (c == null) continue;
+            SHOTS.add(new Shot("nvg_device_" + device, x + 0.6, GROUND + 1.3, -8 - 1.0, 30, 8, p -> {}));
+        }
+        CompanionEntity alone = dressed(level, start + devices.size() * SPACING, -8, Map.of(EquipmentSlot.HEAD, "apoc_optics:quad[apoc_optics:on=true]"));
+        if (alone != null) SHOTS.add(new Shot("nvg_worn_alone", start + devices.size() * SPACING + 0.6, GROUND + 1.3, -9, 30, 8, p -> {}));
+
+        // Backpacks and rigs on her field clothes: a backpack hides none of her top; a rig, only what pokes through it.
+        List<Map<Object, String>> packs = List.of(
+                Map.of(GearSlot.BACKPACK, "apoc_gear:daypack"),
+                Map.of(GearSlot.BACKPACK, "apoc_gear:hiking_pack"),
+                Map.of(GearSlot.RIG, "apoc_gear:d3crm_rig"),
+                Map.of(GearSlot.RIG, "apoc_gear:smersh_rig"),
+                Map.of(GearSlot.RIG, "apoc_gear:d3crm_rig", GearSlot.BACKPACK, "apoc_gear:hiking_pack"),
+                Map.of(EquipmentSlot.CHEST, "minecraft:iron_chestplate", GearSlot.BACKPACK, "apoc_gear:hiking_pack"),
+                Map.of());
+        double packStart = -(packs.size() - 1) * SPACING / 2;
+        for (int i = 0; i < packs.size(); i++) {
+            double x = packStart + i * SPACING;
+            if (dressed(level, x, -16, packs.get(i)) == null) continue;
+            SHOTS.add(new Shot("pack_" + i + "_back", x, GROUND + EYE, -16 + OFF, 180, 0, p -> {}));
+            SHOTS.add(new Shot("pack_" + i + "_side", x + OFF, GROUND + EYE, -16, 90, 0, p -> {}));
+            SHOTS.add(new Shot("pack_" + i + "_front", x, GROUND + EYE, -16 - OFF, 0, 0, p -> {}));
+        }
+    }
+
+    /** {@code helmet} (an item id) with {@code device} of apoc-optics mounted on it, down ({@code on}) or flipped up. */
+    private static String mount(String helmet, String device, boolean on) {
+        return helmet + "[apoc_optics:mounted={id:\"apoc_optics:" + device + "\",components:{\"apoc_optics:on\":" + on + "}}]";
+    }
+
+    /** The stack an item string ({@code id[components]}) names; empty if it names nothing here. */
+    private static ItemStack stack(ServerLevel level, String text) {
+        try {
+            var read = new net.minecraft.commands.arguments.item.ItemParser(level.registryAccess()).parse(new com.mojang.brigadier.StringReader(text));
+            return new ItemStack(read.item(), 1, read.components());
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            LOG.info("apoc-companion scenes: no {} here ({})", text, e.getMessage());
+            return ItemStack.EMPTY;
+        }
+    }
+
+    /** One of her in her field clothes at {@code x, z}, facing north, standing still, wearing {@code what} (item strings by slot); added to {@link #ROW}. */
+    private static @org.jetbrains.annotations.Nullable CompanionEntity dressed(ServerLevel level, double x, double z, Map<Object, String> what) {
+        CompanionEntity c = ApocCompanion.COMPANION.get().create(level);
+        if (c == null) return null;
+        c.moveTo(x, GROUND, z, 180, 0);
+        c.setYHeadRot(180);
+        c.setYBodyRot(180);
+        c.setNoAi(true);
+        c.setOutfit(Outfit.FIELD);
+        for (Map.Entry<Object, String> e : what.entrySet()) {
+            ItemStack stack = stack(level, e.getValue());
+            if (stack.isEmpty()) continue;
+            if (e.getKey() instanceof EquipmentSlot slot) c.setItemSlot(slot, stack);
+            else if (e.getKey() instanceof GearSlot slot) Gear.of(c).set(slot, stack);
+        }
+        level.addFreshEntity(c);
+        ROW.add(c.getId());
+        return c;
     }
 
     /** One of her standing still where put, facing north. */

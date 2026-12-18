@@ -221,7 +221,7 @@ final class Breaching {
         if (nav.isDone() || now - pathAt >= Body.REPICK) {
             pathAt = now;
             // All the way: her work is done in that very cell.
-            nav.moveTo(nav.createPath(to.x, to.y, to.z, 0), Body.JOG);
+            nav.moveTo(nav.createPath(to.x, to.y, to.z, 0), Fight.JOG);
         }
     }
 

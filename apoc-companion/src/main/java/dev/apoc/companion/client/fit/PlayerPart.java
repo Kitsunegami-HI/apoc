@@ -21,6 +21,8 @@ public enum PlayerPart {
 
     /** Where vanilla's renderer stands a model up: it turns it upside down about this height (1.501 blocks). */
     public static final float STAND = 24.016F;
+    /** The height of a player's eyes as his skin draws them on his head: the middle of the face's fourth and fifth rows. */
+    public static final float EYES = 28.016F;
 
     public final float minX, maxX, top, bottom, minZ, maxZ;
 

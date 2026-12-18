@@ -3,11 +3,14 @@ package dev.apoc.companion.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Doing;
 import dev.apoc.companion.client.anim.Animator;
 import dev.apoc.companion.client.anim.Clip;
 import dev.apoc.companion.client.anim.Moves;
+import dev.apoc.companion.client.fit.BodyFit;
+import dev.apoc.companion.client.fit.PlayerPart;
 import dev.apoc.companion.client.ragdoll.RagdollDebug;
 import dev.apoc.companion.client.ragdoll.Ragdolls;
 import dev.apoc.companion.geo.cache.object.GeoBone;
@@ -15,6 +18,7 @@ import dev.apoc.companion.geo.cache.object.GeoCube;
 import dev.apoc.companion.geo.cache.object.GeoQuad;
 import dev.apoc.companion.geo.cache.object.GeoVertex;
 import dev.apoc.companion.geo.util.RenderUtil;
+import dev.apoc.lib.service.MountQuery;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -24,10 +28,13 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.layers.CustomHeadLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix3f;
@@ -116,6 +123,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
             }
         }
         held(companion, rig, index, poses, pose, buffers, light);
+        onHead(companion, rig, index, poses, pose, buffers, light);
         pose.popPose();
         super.render(companion, yaw, partialTick, pose, buffers, light);
     }
@@ -286,6 +294,51 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
                 buffer.addVertex(p.x, p.y, p.z, -1, v.texU(), v.texV(), overlay, light, n.x, n.y, n.z);
             }
         }
+    }
+
+    /**
+     * What is on her head that her fitted armour does not draw, as a player's head layers draw it: the device mounted on
+     * her helmet (lib's {@link MountQuery}: apoc-optics' goggles and headlamps, up or down as the device's model has it),
+     * and something worn in her head slot that is no armour (such a device on its own), as vanilla's head layer draws it.
+     * Only where what she wears is drawn: not in her trader's clothes.
+     */
+    private void onHead(CompanionEntity companion, Rig rig, Map<String, Integer> index, PoseStack.Pose[] poses, PoseStack pose,
+                        MultiBufferSource buffers, int light) {
+        ItemStack head = companion.getItemBySlot(EquipmentSlot.HEAD);
+        if (index == null || head.isEmpty() || companion.outfit() == dev.apoc.companion.Outfit.SHOP || head.is(ApocCompanion.SHOP_LINING.get())) return;
+        boolean armour = head.getItem() instanceof ArmorItem a && a.getEquipmentSlot() == EquipmentSlot.HEAD;
+        if (!armour) onHead(companion, head, rig, index, poses, pose, buffers, light);
+        ItemStack mounted = MountQuery.get().mounted(head);
+        if (!mounted.isEmpty()) onHead(companion, mounted, rig, index, poses, pose, buffers, light);
+    }
+
+    /**
+     * {@code stack} as worn on the head ({@link ItemDisplayContext#HEAD}), where vanilla's head layer puts it on a player's
+     * head, that head fitted onto hers as her helmet is ({@link BodyFit}'s {@link PlayerPart#HAT}), but for its height: his
+     * eyes onto hers (her eyes sit lower in her head than his, and goggles go in front of them). So it sits on her helmet as
+     * on a player's, at her head's size, and turns and nods with her head.
+     */
+    private void onHead(CompanionEntity companion, ItemStack stack, Rig rig, Map<String, Integer> index, PoseStack.Pose[] poses, PoseStack pose,
+                        MultiBufferSource buffers, int light) {
+        BodyFit fit = ArmourFits.fit(rig);
+        Integer i = index.get("Head");
+        if (fit == null || i == null || poses[i] == null) return;
+        BodyFit.Segment hat = fit.segments(PlayerPart.HAT).getFirst();
+        PlayerPart p = PlayerPart.HAT;
+        pose.pushPose();
+        pose.last().pose().set(poses[i].pose());
+        pose.last().normal().set(poses[i].normal());
+        // A player's head (stood up, in blocks) onto hers, box onto box: her bones' poses take her model's sixteenths.
+        boolean eyes = !Float.isNaN(fit.eyes());
+        pose.translate(hat.cx() / 16F, (eyes ? fit.eyes() : hat.yBottom()) / 16F, hat.cz() / 16F);
+        pose.scale(hat.hx() / ((p.maxX - p.minX) / 2), (hat.yTop() - hat.yBottom()) / (p.top - p.bottom), hat.hz() / ((p.maxZ - p.minZ) / 2));
+        pose.translate(0, -(eyes ? PlayerPart.EYES : p.bottom) / 16F, 0);
+        // A player's model as vanilla's renderer stands it up, his head where it is at rest, and what is on it.
+        pose.scale(-1, -1, 1);
+        pose.translate(0, -PlayerPart.STAND / 16F, 0);
+        CustomHeadLayer.translateToHead(pose, false);
+        items.renderStatic(companion, stack, ItemDisplayContext.HEAD, false, pose, buffers, companion.level(), light, OverlayTexture.NO_OVERLAY, companion.getId());
+        pose.popPose();
     }
 
     /** What she holds, at her hands' locators, at a player's size (her model is at half size, the items are not). */
