@@ -4,8 +4,10 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.apoc.companion.CompanionEntity;
+import dev.apoc.companion.Doing;
 import dev.apoc.companion.client.anim.Animator;
 import dev.apoc.companion.client.anim.Clip;
+import dev.apoc.companion.client.anim.Moves;
 import dev.apoc.companion.geo.cache.object.GeoBone;
 import dev.apoc.companion.geo.cache.object.GeoCube;
 import dev.apoc.companion.geo.cache.object.GeoQuad;
@@ -40,10 +42,30 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
     public static final float SCALE = 0.5F;
     /** What she holds is drawn at this share of a block per player-model unit: a player's items, a little smaller, as she is. */
     private static final float HELD = 0.85F * 0.9375F;
-    /** Layers of her clips, lowest first: the whole body, then what she does over it. */
-    public static final String BASE = "base", ACTION = "action";
+    /** Layers of her clips, lowest first (the companion spec, section 5). */
+    public static final String BASE = "base", UPPER = "upper", LEAN = "lean", ACTION = "action";
+    /** Fades (seconds), as the spec has them: her stance, how she holds a gun, a round fired, a reload begun. */
+    private static final float STANCE_FADE = 0.25F, GUN_FADE = 0.15F, FIRE_FADE = 0.05F, RELOAD_FADE = 0.1F;
 
     private final Map<CompanionEntity, Animator> animators = new WeakHashMap<>();
+    private final Map<CompanionEntity, Seen> seen = new WeakHashMap<>();
+
+    /**
+     * What her client has seen of her so far: the counts of rounds, reloads and actions it has played (so each plays once,
+     * and what happened before she came into sight does not), and what keeps a layer busy until when (seconds).
+     */
+    private static final class Seen {
+        int shots, reloads, actions;
+        boolean downed, airborne, hurt, reloadBegun;
+        float reloadStart = -1, reloadLength, upperBusy, landing, boltAt = -1;
+
+        Seen(CompanionEntity c) {
+            shots = c.shots();
+            reloads = c.reloads();
+            actions = c.actions();
+            downed = c.downed();
+        }
+    }
     private final ItemRenderer items;
 
     public CompanionRenderer(EntityRendererProvider.Context context) {
@@ -95,22 +117,128 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         super.render(companion, yaw, partialTick, pose, buffers, light);
     }
 
-    /** Her clips: idle under everything; a wave when she has just greeted someone. Her head turns to where she looks. */
+    /**
+     * Her clips, from what she is doing ({@link Moves}): her body's on the base layer, at the speed she goes; how she holds
+     * a gun on the upper layer, a round's kick and a reload over it until they are done; a lean; one-off actions over all.
+     * Her head turns to where she looks; aiming, her chest turns up or down with it.
+     */
     private void animate(CompanionEntity companion, CompanionModels.Loaded loaded, float now, float partialTick) {
-        Animator animator = animators.computeIfAbsent(companion, c -> new Animator(BASE, ACTION));
-        Clip idle = loaded.clips().get("idle"), welcome = loaded.clips().get("act_welcome");
-        if (idle != null) animator.play(BASE, idle, 0.2F, now);
-        if (welcome != null && companion.tickCount - companion.greeted < 2 && animator.playing(ACTION) != welcome) animator.play(ACTION, welcome, 0.15F, now);
-        animator.apply(loaded.rig(), now);
-        GeoBone head = loaded.rig().bone("Head");
-        if (head != null) {
-            float headYaw = Mth.rotLerp(partialTick, companion.yHeadRotO, companion.yHeadRot) - Mth.rotLerp(partialTick, companion.yBodyRotO, companion.yBodyRot);
-            float pitch = Mth.lerp(partialTick, companion.xRotO, companion.getXRot());
-            head.updateRotation(head.getRotX() - pitch * Mth.DEG_TO_RAD, head.getRotY() - Mth.wrapDegrees(headYaw) * Mth.DEG_TO_RAD, head.getRotZ());
+        Animator animator = animators.computeIfAbsent(companion, c -> new Animator(BASE, UPPER, LEAN, ACTION));
+        Seen seen = this.seen.computeIfAbsent(companion, Seen::new);
+        Map<String, Clip> clips = loaded.clips();
+        java.util.function.Predicate<String> has = clips::containsKey;
+
+        // Her horizontal speed along where her body faces, and to her left (blocks a tick).
+        float bodyYaw = Mth.rotLerp(partialTick, companion.yBodyRotO, companion.yBodyRot) * Mth.DEG_TO_RAD;
+        double dx = companion.getX() - companion.xo, dz = companion.getZ() - companion.zo;
+        double fx = -Mth.sin(bodyYaw), fz = Mth.cos(bodyYaw);
+        double forward = dx * fx + dz * fz, sideways = dx * fz - dz * fx;
+        boolean downed = companion.downed();
+        boolean swimming = companion.isInWater() && !companion.onGround();
+        boolean climbing = !swimming && companion.onClimbable() && !companion.onGround();
+        // In the air only going up or down: a client's onGround is not to be trusted for a mob standing still (no move packets).
+        double dy = companion.getY() - companion.yo;
+        boolean airborne = !companion.onGround() && Math.abs(dy) > 0.01 && !swimming && !climbing && !companion.isPassenger();
+        String kind = dev.apoc.companion.GunKinds.of(companion.getMainHandItem());
+        if (companion.reloads() != seen.reloads) {
+            seen.reloads = companion.reloads();
+            seen.reloadStart = now;
+            seen.reloadLength = companion.reloadTicks() / 20F;
+            seen.reloadBegun = true;
         }
-        if (companion.downed()) {
+        boolean reloading = seen.reloadStart >= 0 && now - seen.reloadStart < seen.reloadLength;
+        Moves.State state = new Moves.State(downed, climbing, swimming, airborne, dy > 0.01,
+                companion.stance(), forward, sideways, companion.keepsShop(), kind, companion.gun(), reloading, companion.reloadDry(), companion.lean());
+        Moves.Choice choice = Moves.choose(state);
+
+        // Base: her stance and gait; a landing plays out where she stands.
+        if (seen.airborne && !airborne && !downed && Moves.resolve("land", has) != null) seen.landing = now + clips.get(Moves.resolve("land", has)).length();
+        seen.airborne = airborne;
+        String base = now < seen.landing && "idle".equals(Moves.resolve(choice.base(), has)) ? Moves.resolve("land", has) : Moves.resolve(choice.base(), has);
+        if (base != null) {
+            animator.play(BASE, clips.get(base), STANCE_FADE, now);
+            animator.speed(BASE, choice.baseSpeed(), now);
+        } else {
+            animator.stop(BASE, STANCE_FADE, now);
+        }
+
+        // Upper: a reload, a round's kick and working the bolt keep it until done; else how she holds her gun, or swings her arms.
+        if (seen.reloadBegun) {
+            seen.reloadBegun = false;
+            String r = reloading ? Moves.resolve(choice.upper(), has) : null;
+            if (r != null) {
+                animator.restart(UPPER, clips.get(r), RELOAD_FADE, now);
+                animator.speed(UPPER, clips.get(r).length() / Math.max(0.05F, seen.reloadLength), now);
+                seen.upperBusy = seen.reloadStart + seen.reloadLength;
+            }
+        }
+        if (companion.shots() != seen.shots) {
+            seen.shots = companion.shots();
+            String f = Moves.resolve(Moves.fire(state), has);
+            if (f != null && !reloading) {
+                animator.restart(UPPER, clips.get(f), FIRE_FADE, now);
+                seen.upperBusy = now + clips.get(f).length();
+                seen.boltAt = dev.apoc.companion.GunKinds.manual(companion.getMainHandItem()) ? seen.upperBusy : -1;
+            }
+        }
+        if (seen.boltAt >= 0 && now >= seen.boltAt) {
+            seen.boltAt = -1;
+            String bolt = Moves.resolve("apoc:bolt:" + kind, has);
+            if (bolt != null && kind != null) {
+                animator.restart(UPPER, clips.get(bolt), FIRE_FADE, now);
+                seen.upperBusy = now + clips.get(bolt).length();
+            }
+        }
+        if (now >= seen.upperBusy) {
+            String upper = Moves.resolve(choice.upper(), has);
+            if (upper == null) {
+                animator.stop(UPPER, GUN_FADE, now);
+            } else if (upper.startsWith("apoc:unarmed:")) {
+                // In step with her legs.
+                animator.play(UPPER, clips.get(upper), GUN_FADE, now, animator.time(BASE, now));
+                animator.speed(UPPER, choice.baseSpeed(), now);
+            } else {
+                animator.play(UPPER, clips.get(upper), GUN_FADE, now);
+                animator.speed(UPPER, 1, now);
+            }
+        }
+
+        String lean = Moves.resolve(choice.lean(), has);
+        if (lean != null) animator.play(LEAN, clips.get(lean), GUN_FADE, now);
+        else animator.stop(LEAN, GUN_FADE, now);
+
+        // Actions: what the server says she does, at its length; a wave on greeting; getting up; a flinch when hit.
+        if (companion.actions() != seen.actions) {
+            seen.actions = companion.actions();
+            String a = Moves.resolve(companion.action(), has);
+            if (a != null) {
+                animator.restart(ACTION, clips.get(a), RELOAD_FADE, now);
+                animator.speed(ACTION, clips.get(a).length() / Math.max(0.05F, companion.actionTicks() / 20F), now);
+            }
+        }
+        Clip welcome = clips.get("act_welcome");
+        if (welcome != null && companion.tickCount - companion.greeted < 2 && animator.playing(ACTION) != welcome) animator.restart(ACTION, welcome, GUN_FADE, now);
+        if (seen.downed && !downed && clips.containsKey("act_get_up")) animator.restart(ACTION, clips.get("act_get_up"), RELOAD_FADE, now);
+        seen.downed = downed;
+        boolean hurt = companion.hurtTime > 0;
+        if (hurt && !seen.hurt && !downed && animator.playing(ACTION) == null && clips.containsKey("act_hurt")) animator.restart(ACTION, clips.get("act_hurt"), FIRE_FADE, now);
+        seen.hurt = hurt;
+
+        animator.apply(loaded.rig(), now);
+
+        float pitch = Mth.lerp(partialTick, companion.xRotO, companion.getXRot());
+        boolean aiming = kind != null && companion.gun() == Doing.Gun.AIM && !state.whole() && companion.stance() != Doing.Stance.PRONE;
+        GeoBone chest = loaded.rig().bone("UpperBody");
+        if (aiming && chest != null) chest.updateRotation(chest.getRotX() - pitch * Mth.DEG_TO_RAD, chest.getRotY(), chest.getRotZ());
+        GeoBone head = loaded.rig().bone("Head");
+        if (head != null && !downed) {
+            float headYaw = Mth.rotLerp(partialTick, companion.yHeadRotO, companion.yHeadRot) - Mth.rotLerp(partialTick, companion.yBodyRotO, companion.yBodyRot);
+            float headPitch = aiming && chest != null ? 0 : pitch;
+            head.updateRotation(head.getRotX() - headPitch * Mth.DEG_TO_RAD, head.getRotY() - Mth.wrapDegrees(headYaw) * Mth.DEG_TO_RAD, head.getRotZ());
+        }
+        if (downed && Moves.resolve("downed", has) == null) {
             GeoBone root = loaded.rig().bone("Root");
-            // Until there is a downed clip: she lies on her back.
+            // No downed clip: she lies on her back.
             if (root != null) root.updateRotation(root.getRotX() + Mth.HALF_PI, root.getRotY(), root.getRotZ());
         }
     }

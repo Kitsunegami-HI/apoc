@@ -36,6 +36,20 @@ public class CompanionEntity extends PathfinderMob {
     public static final byte GREET = 101;
 
     private static final EntityDataAccessor<Integer> OUTFIT = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
+    /** What she is doing that her clips show ({@link Doing}); a count of rounds fired; the last reload (a count, ticks, dry). */
+    private static final EntityDataAccessor<Integer> STANCE = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> GUN = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> LEAN = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> SHOTS = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> RELOADS = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> RELOAD_TICKS = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> RELOAD_DRY = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BOOLEAN);
+    /** The last one-off action of her whole body (a clip's name), how long it takes (ticks), and a count, to play it again. */
+    private static final EntityDataAccessor<String> ACTION = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Integer> ACTION_TICKS = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> ACTIONS = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
+    /** She keeps shop: standing still, she waits behind her counter. */
+    private static final EntityDataAccessor<Boolean> SHOP = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BOOLEAN);
 
     public CompanionEntity(EntityType<? extends CompanionEntity> type, Level level) {
         super(type, level);
@@ -54,6 +68,17 @@ public class CompanionEntity extends PathfinderMob {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(OUTFIT, Outfit.FIELD.ordinal());
+        builder.define(STANCE, 0);
+        builder.define(GUN, 0);
+        builder.define(LEAN, 0);
+        builder.define(SHOTS, 0);
+        builder.define(RELOADS, 0);
+        builder.define(RELOAD_TICKS, 0);
+        builder.define(RELOAD_DRY, false);
+        builder.define(ACTION, "");
+        builder.define(ACTION_TICKS, 0);
+        builder.define(ACTIONS, 0);
+        builder.define(SHOP, false);
     }
 
     @Override
@@ -68,6 +93,90 @@ public class CompanionEntity extends PathfinderMob {
 
     public void setOutfit(Outfit outfit) {
         entityData.set(OUTFIT, outfit.ordinal());
+    }
+
+    // --- what she is doing, for her clips (set on the server, read on clients)
+
+    public Doing.Stance stance() {
+        return Doing.of(Doing.Stance.class, entityData.get(STANCE));
+    }
+
+    public void setStance(Doing.Stance stance) {
+        entityData.set(STANCE, stance.ordinal());
+    }
+
+    public Doing.Gun gun() {
+        return Doing.of(Doing.Gun.class, entityData.get(GUN));
+    }
+
+    public void setGun(Doing.Gun gun) {
+        entityData.set(GUN, gun.ordinal());
+    }
+
+    public Doing.Lean lean() {
+        return Doing.of(Doing.Lean.class, entityData.get(LEAN));
+    }
+
+    public void setLean(Doing.Lean lean) {
+        entityData.set(LEAN, lean.ordinal());
+    }
+
+    public boolean keepsShop() {
+        return entityData.get(SHOP);
+    }
+
+    public void setKeepsShop(boolean shop) {
+        entityData.set(SHOP, shop);
+    }
+
+    /** She fired a round: her clients play its kick, from the top. */
+    public void fired() {
+        entityData.set(SHOTS, entityData.get(SHOTS) + 1);
+    }
+
+    /** How many rounds she has fired, as her clients count them. */
+    public int shots() {
+        return entityData.get(SHOTS);
+    }
+
+    /** She begins a reload that takes {@code ticks}, of a gun gone dry or not: her clients play it at that length. */
+    public void reloading(int ticks, boolean dry) {
+        entityData.set(RELOAD_TICKS, Math.max(1, ticks));
+        entityData.set(RELOAD_DRY, dry);
+        entityData.set(RELOADS, entityData.get(RELOADS) + 1);
+    }
+
+    /** How many reloads she has begun; the last one's length in ticks, and whether the gun was dry. */
+    public int reloads() {
+        return entityData.get(RELOADS);
+    }
+
+    public int reloadTicks() {
+        return entityData.get(RELOAD_TICKS);
+    }
+
+    public boolean reloadDry() {
+        return entityData.get(RELOAD_DRY);
+    }
+
+    /** She does {@code clip} (an action of the spec's {@code action} layer), taking {@code ticks}: her clients play it at that length. */
+    public void act(String clip, int ticks) {
+        entityData.set(ACTION, clip);
+        entityData.set(ACTION_TICKS, Math.max(1, ticks));
+        entityData.set(ACTIONS, entityData.get(ACTIONS) + 1);
+    }
+
+    /** How many actions she has begun; the last one, and its length in ticks. */
+    public int actions() {
+        return entityData.get(ACTIONS);
+    }
+
+    public String action() {
+        return entityData.get(ACTION);
+    }
+
+    public int actionTicks() {
+        return entityData.get(ACTION_TICKS);
     }
 
     /** Whether apoc-medical has her down (never, without it). */
@@ -117,12 +226,14 @@ public class CompanionEntity extends PathfinderMob {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putString("outfit", outfit().serialName());
+        tag.putBoolean("shop", keepsShop());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         setOutfit(Outfit.byName(tag.getString("outfit")));
+        setKeepsShop(tag.getBoolean("shop"));
     }
 
     @Override

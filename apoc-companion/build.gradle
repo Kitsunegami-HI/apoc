@@ -23,13 +23,15 @@ neoForge {
 // dev.apoc.companion.client.gametest.CompanionScenes).
 List<String> with = (project.findProperty('companionWith') ?: '').toString().split(',')*.trim().findAll { it }
 with.each { evaluationDependsOn(":${it}") }
-if (with.contains('apoc-guns')) {
-    repositories {
-        exclusiveContent {
-            forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
-            filter { includeGroup 'maven.modrinth' }
-        }
+// TaCZ's API, to tell what kind of gun she holds (compat.tacz, only touched with TaCZ there); in runs with apoc-guns only.
+repositories {
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
     }
+}
+dependencies { compileOnly 'maven.modrinth:timeless-and-classics-zero:ynVt8gti' }
+if (with.contains('apoc-guns')) {
     dependencies { runtimeOnly 'maven.modrinth:timeless-and-classics-zero:ynVt8gti' }
 }
 dependencies {
