@@ -67,7 +67,7 @@ public final class ShelfScreen extends TradeScreen<ShelfMenu, ShelfView> {
         List<Tab> out = new ArrayList<>();
         out.add(new Tab(Component.translatable("apoc_trade.shelf.all"), offers, null));
         view.offers().stream().flatMap(o -> o.category().stream()).distinct().forEach(c -> out.add(new Tab(categoryName(c), offers, c)));
-        if (view.trust().isPresent()) out.add(new Tab(Component.translatable("apoc_trade.commission.tab"), commissions, null));
+        if (view.takesCommissions()) out.add(new Tab(Component.translatable("apoc_trade.commission.tab"), commissions, null));
         if (!view.research().isEmpty()) out.add(new Tab(Component.translatable("apoc_trade.research.tab"), research, null));
         if (view.buyback().isPresent()) out.add(new Tab(Component.translatable("apoc_trade.buyback.tab"), buyback, null));
         if (view.services().isPresent()) out.add(new Tab(Component.translatable("apoc_trade.service.tab"), services, null));

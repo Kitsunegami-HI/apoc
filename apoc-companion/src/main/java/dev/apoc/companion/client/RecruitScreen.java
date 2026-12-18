@@ -19,8 +19,9 @@ import net.minecraft.world.entity.player.Inventory;
 
 /**
  * 千两's screen at her stall ({@link RecruitMenu}), in apoc-ui's look: her figure on the left; her greeting, her price and
- * the player's balance beside it; a button that pays her price and takes her on, and one to leave. A try she turns down
- * says why under the balance. No trading yet: that comes with her shelves.
+ * the player's balance beside it; two buttons, one for her shop (trade's shelf screen takes this one's place) and one that
+ * pays her price and takes her on. A try she turns down says why under the balance. Without apoc-trade there is no shop,
+ * and its button says so.
  */
 public final class RecruitScreen extends UiMenuScreen<RecruitMenu> {
     static final int WIDTH = 252, HEIGHT = 150, FIGURE = 66;
@@ -42,10 +43,12 @@ public final class RecruitScreen extends UiMenuScreen<RecruitMenu> {
         Rect buttons = right.bottom(skin.buttonHeight());
         text = right.withoutBottom(skin.buttonHeight() + skin.gap());
         int half = (buttons.width() - skin.gap()) / 2;
-        UiButton hire = addRenderableWidget(new UiButton(buttons.left(half), Component.translatable("apoc_companion.recruit.hire"),
+        UiButton trade = addRenderableWidget(new UiButton(buttons.left(half), Component.translatable("apoc_companion.recruit.trade"),
+                b -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, RecruitMenu.TRADE)));
+        if (!menu.trades()) trade.disable(Component.translatable("apoc_companion.recruit.no_shop"));
+        UiButton hire = addRenderableWidget(new UiButton(buttons.right(half), Component.translatable("apoc_companion.recruit.hire"),
                 b -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, RecruitMenu.HIRE)));
         if (menu.balance() < menu.price()) hire.disable(Component.translatable("apoc_companion.recruit.poor", menu.price() - menu.balance()));
-        addRenderableWidget(new UiButton(buttons.right(half), Component.translatable("apoc_companion.recruit.leave"), b -> onClose()));
         addDrawn((g, mouseX, mouseY, partialTick) -> draw(g, mouseX, mouseY));
     }
 
