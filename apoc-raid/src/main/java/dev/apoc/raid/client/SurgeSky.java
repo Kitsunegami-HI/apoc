@@ -46,6 +46,22 @@ public final class SurgeSky {
         receivedAt = level == null ? -1 : level.getGameTime();
     }
 
+    /**
+     * The surge clock as the server last told it: the phase, the ticks of it left now, and whether the surge reaches the
+     * dimension the player is in. Null before the server has said (or it has no apoc-raid). For the status panel
+     * ({@link SurgePanel}).
+     */
+    public static @Nullable Clock clock() {
+        SurgeSync s = state;
+        ClientLevel level = Minecraft.getInstance().level;
+        if (s == null || level == null) return null;
+        long since = receivedAt < 0 ? 0 : Math.max(0, level.getGameTime() - receivedAt);
+        return new Clock(s.phase(), Math.max(0, s.length() - s.elapsed() - since), s.dimensions().contains(level.dimension().location()));
+    }
+
+    /** Where the surge clock stands: {@code ticksLeft} of {@code phase} to go; {@code here}, whether it reaches the player. */
+    public record Clock(SurgePhase phase, long ticksLeft, boolean here) {}
+
     /** How thick the server says the surge's fog is right now where the player is, 0-1. */
     static float target() {
         SurgeSync s = state;

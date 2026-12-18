@@ -16,12 +16,14 @@ import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
 
 /**
  * apoc-companion's {@link CompanionQuery} (lib 1.24.0) as raid's GameTests need it, provided when apoc-companion is not
- * there: a player owns the companions {@link #give} gave him (by UUID; none is in the world), until {@link #clear}.
+ * there: a player owns the companions {@link #give} gave him (by UUID; none is in the world), until {@link #clear}; they
+ * are on duty until {@link #offDuty} (lib 1.25.0).
  */
 @SuppressWarnings("removal") // Bus.MOD, as apoc-fx does: a mod-bus event
 @EventBusSubscriber(modid = ApocRaid.MODID, bus = EventBusSubscriber.Bus.MOD)
 final class StandInCompanions implements CompanionQuery {
     private static final Map<UUID, List<UUID>> OWNED = new ConcurrentHashMap<>();
+    private static final java.util.Set<UUID> OFF_DUTY = ConcurrentHashMap.newKeySet();
 
     private StandInCompanions() {}
 
@@ -36,7 +38,18 @@ final class StandInCompanions implements CompanionQuery {
     }
 
     static void clear(UUID player) {
-        OWNED.remove(player);
+        List<UUID> had = OWNED.remove(player);
+        if (had != null) had.forEach(OFF_DUTY::remove);
+    }
+
+    /** {@code count} of {@code player}'s companions go off duty: they take no place in his squad. */
+    static void offDuty(UUID player, int count) {
+        OWNED.getOrDefault(player, List.of()).stream().limit(count).forEach(OFF_DUTY::add);
+    }
+
+    @Override
+    public boolean onDuty(UUID companion) {
+        return !OFF_DUTY.contains(companion);
     }
 
     @Override

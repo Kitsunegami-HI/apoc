@@ -277,5 +277,22 @@
   "commands.apoc_raid.loot.searchable": "能搜",
   "commands.apoc_raid.loot.not_here": "这里不能搜（不在风险区，或是玩家放的）",
   "commands.apoc_raid.loot.no_structure": "不在结构里",
-  "commands.apoc_raid.loot.budget": "预算 %10$s = 基数 %1$s × 锁 %3$s（%2$s）× 结构 %5$s（%4$s）× 容器 %6$s × 危险 %7$s × 区域等级 %9$s（%8$s 级）"
+  "commands.apoc_raid.loot.budget": "预算 %10$s = 基数 %1$s × 锁 %3$s（%2$s）× 结构 %5$s（%4$s）× 容器 %6$s × 危险 %7$s × 区域等级 %9$s（%8$s 级）",
+  "commands.apoc_raid.squad.declined": "你拒绝了 %s 的邀请",
+  "commands.apoc_raid.squad.declined_by": "%s 拒绝了你的小队邀请",
+  "apoc_raid.panel.surge": "浊潮",
+  "apoc_raid.panel.surge.calm": "平静",
+  "apoc_raid.panel.surge.warning": "浊潮将至",
+  "apoc_raid.panel.surge.wave": "浊潮来袭",
+  "apoc_raid.panel.surge.ebb": "浊潮退去",
+  "apoc_raid.panel.surge.aftermath": "浊潮过后",
+  "apoc_raid.panel.surge.next.calm": "约 %s 后下一次浊潮",
+  "apoc_raid.panel.surge.next.warning": "%s 后浪潮来袭",
+  "apoc_raid.panel.surge.next.wave": "%s 后退潮",
+  "apoc_raid.panel.surge.next.ebb": "%s 后地图刷新",
+  "apoc_raid.panel.surge.next.aftermath": "地图已刷新，%s 后平静",
+  "apoc_raid.panel.surge.not_here": "你在的地方浊潮到不了",
+  "apoc_raid.panel.time.hours": "%s 小时 %s 分",
+  "apoc_raid.panel.time.minutes": "%s 分钟",
+  "apoc_raid.panel.time.seconds": "%s 秒"
 }

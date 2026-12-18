@@ -1,6 +1,7 @@
 package dev.apoc.companion.follow;
 
 import dev.apoc.companion.CompanionEntity;
+import dev.apoc.companion.hub.Duty;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.LivingEntity;
@@ -86,9 +87,9 @@ public final class FollowOwnerGoal extends Goal {
         return pace > HE_RUNS ? RUN : pace > HE_WALKS ? JOG : WALK;
     }
 
-    /** Her owner, if she is to follow him: hers, up, here, in her world. */
+    /** Her owner, if she is to follow him: hers, on duty (off duty she keeps where she is), up, here, in her world. */
     private @Nullable LivingEntity followed() {
-        if (her.downed() || her.keepsShop()) return null;
+        if (her.downed() || her.keepsShop() || !Duty.on(her)) return null;
         LivingEntity o = her.getOwner();
         if (o == null || !o.isAlive() || o.level() != her.level() || o instanceof Player p && p.isSpectator()) return null;
         return o;
