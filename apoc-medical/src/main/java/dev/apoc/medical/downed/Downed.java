@@ -168,6 +168,79 @@ public final class Downed {
         NeoForge.EVENT_BUS.post(new DownedEvent.Revive(player, rescuer));
     }
 
+    /** What every part of one released ({@link #release}) comes back to: heavily hurt, under half. */
+    public static final float RELEASED = 0.3f;
+
+    /**
+     * Holds {@code entity} instead of letting it die ({@code DownedEvent.Dying} cancelled, lib 1.26.0): down where it is,
+     * still, out of every clock (nothing runs out), past harm ({@link dev.apoc.medical.damage.DamagePipeline}), and not
+     * got up by hand ({@link Rescue}). Whatever had it dying is called off: the killing blow, a clock run out, the mark of
+     * a decided death. Its vanilla health is the downed one again. What it was doing stops, as when going down.
+     */
+    public static void hold(LivingEntity entity, Body body) {
+        body.setFatal(false);
+        body.setHeld(true);
+        body.setDowned(true);
+        body.setUnconscious(false);
+        body.setFaintTicks(0);
+        body.setDownedTicks(0);
+        body.setLethal(true);
+        body.setStabilized(false);
+        dev.apoc.medical.damage.DamagePipeline.spare(entity);
+        Rescue.forget(entity);
+        knockedOver(entity);
+        if (entity instanceof ServerPlayer user) Treatments.cancel(user);
+        Bodies.apply(entity, body);
+        pose(entity);
+        Bodies.sync(entity);
+    }
+
+    /** Whether {@code entity} is held ({@link #hold}). Either side where the body is known; the mark is not sent to clients. */
+    public static boolean held(LivingEntity entity) {
+        Body body = Bodies.peek(entity);
+        return body != null && body.held();
+    }
+
+    /**
+     * Brings one held round, rescued (a surgery kit, a surgery bed): up as getting one up does ({@link #revive}), with a
+     * lethal wound, its clock started afresh. Posts {@link DownedEvent.Revive} naming {@code rescuer}.
+     */
+    public static void rescueHeld(LivingEntity entity, @Nullable Entity rescuer) {
+        Body body = Bodies.of(entity);
+        if (!body.held()) return;
+        body.setHeld(false);
+        revive(entity, rescuer);
+    }
+
+    /**
+     * Brings one held round without a rescue (lib 1.26.0 {@code MedicalApi#release}: a companion revived aboard): up, no
+     * lethal wound, every part heavily hurt, at {@link #RELEASED} of what it holds. Posts {@link DownedEvent.Revive} with
+     * no rescuer.
+     */
+    public static void release(LivingEntity entity) {
+        Body body = Bodies.of(entity);
+        if (!body.held()) return;
+        body.setHeld(false);
+        body.setDowned(false);
+        body.setUnconscious(false);
+        body.setDownedTicks(0);
+        body.setLethal(false);
+        for (Part p : Part.ALL) body.set(p, body.max(p) * RELEASED);
+        Rescue.forget(entity);
+        Bodies.apply(entity, body);
+        pose(entity);
+        Bodies.sync(entity);
+        NeoForge.EVENT_BUS.post(new DownedEvent.Revive(entity, null));
+    }
+
+    /**
+     * One held lies on a surgery bed: brought round, as a surgery kit does (design doc: companions, 待救: 用手术包或放上手术床
+     * 救醒). Nothing yet puts one held on a bed (carrying is to come): this is where it will land.
+     */
+    static void bedded(LivingEntity entity) {
+        rescueHeld(entity, null);
+    }
+
     /** Whether the player (or non-player with a body) is downed. Either side. */
     public static boolean is(LivingEntity player) {
         Body body = Bodies.peek(player);
@@ -244,6 +317,12 @@ public final class Downed {
             Body body = Bodies.peek(player);
             if (body == null || player.isDeadOrDying()) continue;
             pose(player);
+            if (body.held()) {
+                // Out of every clock: only a rescue with a surgery kit, or a surgery bed, brings one held round.
+                if (Lying.is(player)) bedded(player);
+                else Rescue.tickHeld(player);
+                continue;
+            }
             if (body.downed()) {
                 if (Rescue.tick(player)) continue;
                 if (body.tickDowned()) bleedOut(player);

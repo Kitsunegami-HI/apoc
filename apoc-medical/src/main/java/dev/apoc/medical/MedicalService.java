@@ -30,6 +30,18 @@ final class MedicalService implements MedicalApi {
         return Bodies.has(entity) && Downed.out(entity);
     }
 
+    /** Held: a death called off, waiting to be rescued (lib 1.26.0). On the server, where the mark is kept. */
+    @Override
+    public boolean isHeld(LivingEntity entity) {
+        return Bodies.has(entity) && Downed.held(entity);
+    }
+
+    /** Brought round aboard: up, heavily hurt, no lethal wound (lib 1.26.0). */
+    @Override
+    public void release(LivingEntity entity) {
+        if (!entity.level().isClientSide() && Bodies.has(entity) && Downed.held(entity)) Downed.release(entity);
+    }
+
     @Override
     public void injure(LivingEntity entity, ResourceLocation injury, float severity, @Nullable MobEffectInstance fallback) {
         if (kept(entity)) {

@@ -50,6 +50,42 @@ public final class TestEvents {
         note(event, "die");
     }
 
+    /**
+     * One with this tag is held instead of dying (lib 1.26.0), as apoc-companion holds a hired companion: all but
+     * {@code /kill}. Tests that use it take it off before they end.
+     */
+    static final String HELD = "apoc_medical.gametest.held";
+
+    /** Who the last revival of each was credited to, by entity; absent for none, and for one on its own. */
+    private static final Map<UUID, Entity> REVIVED_BY = new ConcurrentHashMap<>();
+
+    /** How many times each was about to die for good ({@link DownedEvent.Dying}), by entity; kept apart from {@link #seen}. */
+    private static final Map<UUID, Integer> DYING = new ConcurrentHashMap<>();
+
+    @SubscribeEvent
+    static void dying(DownedEvent.Dying event) {
+        DYING.merge(event.entity().getUUID(), 1, Integer::sum);
+        if (event.entity().getTags().contains(HELD) && !event.cause().is(net.minecraft.world.damagesource.DamageTypes.GENERIC_KILL)) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    static void revivedBy(DownedEvent.Revive event) {
+        if (event.rescuer() != null) REVIVED_BY.put(event.entity().getUUID(), event.rescuer());
+        else REVIVED_BY.remove(event.entity().getUUID());
+    }
+
+    /** How many times {@code entity} was about to die for good. */
+    static int dying(Entity entity) {
+        return DYING.getOrDefault(entity.getUUID(), 0);
+    }
+
+    /** Who got {@code entity} up last, if anyone did (not on its own). */
+    static @Nullable Entity revivedBy(Entity entity) {
+        return REVIVED_BY.get(entity.getUUID());
+    }
+
     /** A player with this tag is kept alive at 3 health when they die, as some mods' own totems do. */
     static final String OVERTURN = "apoc_medical.gametest.overturn";
 
