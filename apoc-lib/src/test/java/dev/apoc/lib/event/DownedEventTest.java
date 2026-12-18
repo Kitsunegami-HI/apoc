@@ -7,7 +7,7 @@ import net.neoforged.bus.api.ICancellableEvent;
 import org.junit.jupiter.api.Test;
 
 class DownedEventTest {
-    /** A death about to happen may be called off (lib 1.26.0); the others only tell. */
+    /** A death about to happen may be called off (lib 1.27.0); the others only tell. */
     @Test
     void dyingMayBeCalledOff() {
         DownedEvent.Dying dying = new DownedEvent.Dying(null, null);

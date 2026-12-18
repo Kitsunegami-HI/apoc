@@ -22,7 +22,7 @@ public interface CorpseQuery {
     List<Corpse> lying(MinecraftServer server);
 
     /**
-     * Leaves a corpse for {@code body}, one who is not a player (a hired companion who counts as dead, lib 1.26.0), where
+     * Leaves a corpse for {@code body}, one who is not a player (a hired companion who counts as dead, lib 1.27.0), where
      * it is: holding {@code items}, in that order, looking like it and called by its name, and {@code owner}'s, a player's,
      * to run back for: he and his squad may open it while it is private, as they would his own. It lies and expires as a
      * player's does, and is listed with them ({@link #lying}). The corpse's entity id; empty if none was made (no

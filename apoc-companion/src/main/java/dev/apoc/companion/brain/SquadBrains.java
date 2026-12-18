@@ -179,7 +179,13 @@ public final class SquadBrains {
         for (SquadBrain brain : BRAINS.values()) {
             if (brain.level != victim.level()) continue;
             boolean ours = brain.ours(victim);
-            if (ours && by instanceof LivingEntity attacker && attacker != victim && !brain.ours(attacker)) brain.board.attacked(attacker, now);
+            if (ours && by instanceof LivingEntity attacker && attacker != victim && !brain.ours(attacker)) {
+                brain.board.attacked(attacker, now);
+                // Hit and still up, she says so (going down she says that instead, the next round).
+                if (victim instanceof CompanionEntity her && brain.members.contains(her) && !SquadBrain.down(her)) {
+                    dev.apoc.companion.speech.Speech.say(her, dev.apoc.companion.Lines.HURT, java.util.Map.of());
+                }
+            }
             if (!ours && by instanceof ServerPlayer shooter && brain.players.contains(shooter)) {
                 Leader l = LEADERS.get(shooter.getUUID());
                 if (l != null) l.fired(now, victim.getUUID());

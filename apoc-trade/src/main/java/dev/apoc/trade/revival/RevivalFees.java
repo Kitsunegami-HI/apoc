@@ -10,7 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * The revival fee (design doc: trade, 复苏费; lib 1.26.0 {@link RevivalFee}): a set sum by how far the infirmary's
+ * The revival fee (design doc: trade, 复苏费; lib 1.27.0 {@link RevivalFee}): a set sum by how far the infirmary's
  * faction trusts the one who pays, from {@code [revival]} in apoc-trade's server config: {@code faction} (the church's
  * clinic by default) and {@code fees}, one for each level of trust from 1 up, the last for every level past it. One
  * schedule for every revival aboard: a companion of his who counted as dead now, he himself when that comes (with its

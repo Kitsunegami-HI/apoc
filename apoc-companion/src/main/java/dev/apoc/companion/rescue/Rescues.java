@@ -54,7 +54,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *
  * <ul>
  *   <li><b>待救 instead of death.</b> When apoc-medical lets a death of hers go ahead (her downed or coma clock run out, a
- *   killing blow while she is down, any death at all) it asks first ({@code DownedEvent.Dying}, lib 1.26.0), and for a
+ *   killing blow while she is down, any death at all) it asks first ({@code DownedEvent.Dying}, lib 1.27.0), and for a
  *   hired companion the answer is no: she is held where she lies (apoc-medical: still, out of every clock, past harm, not
  *   got up by hand), limp, a ragdoll on her clients. Nothing goes for her, nothing hurts her; what she carries stays on
  *   her. Not with {@code [rescue] permadeath} on (she dies as before, and her hire with her), not for {@code /kill}, not

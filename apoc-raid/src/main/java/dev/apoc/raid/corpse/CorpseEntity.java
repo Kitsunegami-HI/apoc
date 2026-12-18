@@ -44,7 +44,7 @@ import net.neoforged.neoforge.common.NeoForge;
  * before it is emptied: the void, {@code /kill}). The owner, sneaking, puts everything back on in one go. A corpse with
  * no owner (summoned, copied without one) is dropped at once. It looks like the dead player lying down.
  *
- * <p>Someone who is not a player may leave one too (lib 1.26.0 {@code CorpseQuery#leave}: a hired companion who counted as
+ * <p>Someone who is not a player may leave one too (lib 1.27.0 {@code CorpseQuery#leave}: a hired companion who counted as
  * dead): it is her owner's, private to him and his squad and gone in time as his own would be, but looks like her, is
  * called by her name, and is not put back on him in one go.
  */
@@ -54,7 +54,7 @@ public class CorpseEntity extends Corpse {
     private static final EntityDataAccessor<Optional<UUID>> OWNER = SynchedEntityData.defineId(CorpseEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<String> OWNER_NAME = SynchedEntityData.defineId(CorpseEntity.class, EntityDataSerializers.STRING);
     /**
-     * What it looks like, for one left by someone who is not a player (lib 1.26.0 {@code CorpseQuery#leave}: a hired
+     * What it looks like, for one left by someone who is not a player (lib 1.27.0 {@code CorpseQuery#leave}: a hired
      * companion): her entity type's id; "" for a player's own, which looks like him.
      */
     private static final EntityDataAccessor<String> BODY = SynchedEntityData.defineId(CorpseEntity.class, EntityDataSerializers.STRING);

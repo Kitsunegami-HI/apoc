@@ -61,7 +61,7 @@ public final class ArkQueryImpl implements ArkQuery {
         return spot(player.server, reason).map(s -> GlobalPos.of(ArkDimension.key(), s.pos()));
     }
 
-    /** The same for one with no player to ask for (lib 1.26.0): a companion brought aboard on her own. */
+    /** The same for one with no player to ask for (lib 1.27.0): a companion brought aboard on her own. */
     @Override
     public Optional<GlobalPos> returnPoint(MinecraftServer server, Return reason) {
         return spot(server, reason).map(s -> GlobalPos.of(ArkDimension.key(), s.pos()));

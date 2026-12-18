@@ -44,7 +44,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  *
  * <p>The interaction is the rescue and nothing else: it is cancelled before the held item acts on the downed player.
  *
- * <p>One held (lib 1.26.0, {@link Downed#hold}: a death called off) is not got up by hand: only a rescuer holding a surgery
+ * <p>One held (lib 1.27.0, {@link Downed#hold}: a death called off) is not got up by hand: only a rescuer holding a surgery
  * kit brings it round, in the kit's own time, spending a charge of it ({@link #tickHeld}); companions do not.
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)
@@ -89,7 +89,7 @@ public final class Rescue {
     }
 
     /**
-     * {@code rescuer}'s use key on one held (lib 1.26.0): it is brought round only with a surgery kit in hand, for as long as
+     * {@code rescuer}'s use key on one held (lib 1.27.0): it is brought round only with a surgery kit in hand, for as long as
      * the kit takes (its use time, the first rescuer's kit's); without one, nothing, and he is told. Others with kits add
      * up, as getting one up does.
      */

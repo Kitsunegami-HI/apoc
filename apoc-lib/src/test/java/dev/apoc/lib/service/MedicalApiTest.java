@@ -2,6 +2,7 @@ package dev.apoc.lib.service;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import org.junit.jupiter.api.Test;
 
@@ -10,6 +11,13 @@ class MedicalApiTest {
     void withoutAProviderNobodyIsOutCold() {
         assertFalse(MedicalApi.ABSENT.isOut(null));
         assertFalse(MedicalApi.ABSENT.isDowned(null));
+    }
+
+    /** lib 1.26.0: without apoc-medical a non-player treats no one, itself or another. */
+    @Test
+    void withoutAProviderNoOneIsTreated() {
+        assertNull(MedicalApi.ABSENT.plan(null, null, null));
+        assertFalse(MedicalApi.ABSENT.use(null, null, null));
     }
 
     @Test

@@ -230,7 +230,7 @@ public final class Corpses {
     }
 
     /**
-     * Leaves a corpse for {@code body}, who is not a player (lib 1.26.0 {@code CorpseQuery#leave}: a hired companion who
+     * Leaves a corpse for {@code body}, who is not a player (lib 1.27.0 {@code CorpseQuery#leave}: a hired companion who
      * counts as dead), where it is: {@code items} in it, in order, as many as it holds; {@code owner}'s, by his name as the
      * server knows it. Its entity id; empty with corpses turned off or nothing to hold. Nothing is posted: it is no
      * player's death.

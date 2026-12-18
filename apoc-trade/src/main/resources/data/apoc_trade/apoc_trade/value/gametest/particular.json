@@ -1,0 +1,5 @@
+{
+  "special": [
+    {"item": {"items": "minecraft:structure_void", "components": {"minecraft:enchantment_glint_override": true}, "predicates": {"minecraft:custom_data": {"GunId": "gametest:rifle"}}}, "value": 450}
+  ]
+}

@@ -5,6 +5,7 @@ import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Doing;
 import dev.apoc.companion.Lines;
 import dev.apoc.companion.brain.Blackboard;
+import dev.apoc.companion.brain.Bounding;
 import dev.apoc.companion.brain.CombatProfile;
 import dev.apoc.companion.brain.FireControl;
 import dev.apoc.companion.brain.Formation;
@@ -18,7 +19,6 @@ import dev.apoc.companion.brain.Threats;
 import dev.apoc.companion.brain.WeaponClass;
 import dev.apoc.companion.squad.Engagement;
 import dev.apoc.companion.squad.Squads;
-import dev.apoc.lib.service.MedicalApi;
 import dev.apoc.mobs.bandit.Gunhand;
 import dev.apoc.mobs.bandit.gun.Firearm;
 import dev.apoc.mobs.npc.Marksmanship;
@@ -60,7 +60,8 @@ public final class Fight {
     /** Ticks between looks for a better point (never while up). */
     static final int REPICK = 40;
     /** Suppression (apoc-mobs', 0–1) at which she stays down, and below which she may come up again; how long at least (ticks). */
-    static final float PINNED = 0.6F, UNPINNED = 0.3F;
+    public static final float PINNED = 0.6F;
+    static final float UNPINNED = 0.3F;
     static final int STAY_DOWN = 30;
     /** Her speeds (times her own): running, jogging, dragging someone. */
     static final double RUN = Body.RUN, JOG = Body.JOG, DRAG_PACE = 0.9;
@@ -78,8 +79,8 @@ public final class Fight {
     static final double CLOSING = 3;
     /** How long at most she waits for her flashbang to go off (ticks): it goes off in two seconds or less. */
     static final int FLASH_WAIT = 80;
-    /** How near someone down she gets hold of them (blocks). */
-    static final double HOLD = 1.8;
+    /** How near someone down she gets hold of them (blocks); how near where she drags them into cover she goes. */
+    static final double HOLD = 1.8, HAULED = 0.5;
     private static final long LONG_AGO = Long.MIN_VALUE / 2;
 
     enum Phase { MOVE, DOWN, UP }
@@ -525,7 +526,7 @@ public final class Fight {
         her.setStance(Doing.Stance.STAND);
         her.setGun(Doing.Gun.LOWERED);
         Entity e = j.about() == null ? null : ((ServerLevel) her.level()).getEntity(j.about());
-        if (!(e instanceof LivingEntity down) || !MedicalApi.get().isDowned(down)) {
+        if (!(e instanceof LivingEntity down) || !SquadBrain.down(down)) {
             dragging = false;
             her.getNavigation().stop();
             return;
@@ -544,7 +545,8 @@ public final class Fight {
             }
             dragging = true;
         }
-        if (flat(her.position(), j.anchor()) > 1.0) go(j.anchor(), DRAG_PACE, now, j);
+        // Back to a point (a retreat), near enough; into cover, all the way, so the one behind her is in it too.
+        if (flat(her.position(), j.anchor()) > (j.leash() < Bounding.THERE ? HAULED : 1.0)) go(j.anchor(), DRAG_PACE, now, j);
         else her.getNavigation().stop();
         Vec3 behind = her.position().subtract(Formation.travel(her.yBodyRot).scale(0.9));
         if (flat(down.position(), behind) > 0.3) {

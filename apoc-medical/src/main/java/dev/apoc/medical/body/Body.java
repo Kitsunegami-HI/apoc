@@ -81,7 +81,7 @@ public final class Body implements INBTSerializable<CompoundTag> {
     /** The lethal wound's bleeding stopped (a surgery kit): the clock no longer runs. */
     private boolean stabilized;
     /**
-     * Held (lib 1.26.0, {@code MedicalApi#isHeld}): a death called off ({@code DownedEvent.Dying} cancelled). Down and still,
+     * Held (lib 1.27.0, {@code MedicalApi#isHeld}): a death called off ({@code DownedEvent.Dying} cancelled). Down and still,
      * out of every clock and past harm, until a surgery kit or a surgery bed brings it round, or it is released.
      */
     private boolean held;

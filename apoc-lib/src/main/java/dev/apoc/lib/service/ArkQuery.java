@@ -38,7 +38,7 @@ public interface ArkQuery {
     Optional<GlobalPos> returnPoint(ServerPlayer player, Return reason);
 
     /**
-     * Where one who comes back for {@code reason} lands aboard, whoever it is (lib 1.26.0): as
+     * Where one who comes back for {@code reason} lands aboard, whoever it is (lib 1.27.0): as
      * {@link #returnPoint(ServerPlayer, Return)}, for one brought aboard with no player to ask for (a companion taken to
      * the infirmary, or coming back to the arrivals hall on her own). Empty by default, as without an ark.
      */

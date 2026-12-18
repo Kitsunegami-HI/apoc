@@ -8,6 +8,7 @@ import dev.apoc.trade.TradeClock;
 import dev.apoc.trade.buyback.Buyback;
 import dev.apoc.trade.buyback.BuybackView;
 import dev.apoc.trade.commission.CommissionView;
+import dev.apoc.trade.commission.Commissions;
 import dev.apoc.trade.compat.GunMods;
 import dev.apoc.trade.point.TradeIcon;
 import dev.apoc.trade.research.ResearchView;
@@ -45,17 +46,19 @@ import net.minecraft.world.item.Items;
  *
  * @param style      the apoc-ui skin to draw it in (the shelf's {@code style}); empty for the default
  * @param generation which load of the shelf's data this was drawn from: a purchase from an older one is refused
- * @param restockAt  when the shelf restocks, on the server's clock ({@link TradeClock#millis()})
+ * @param restockAt  when the shelf restocks, on the server's clock ({@link TradeClock#millis()}); {@link Restock#NOT_TIMED} for a
+ *                   stall's, which restocks when the stall moves
  * @param missing    the trade point names a shelf the data packs do not have
  * @param trust      at a faction's merchant: how far the faction trusts the player, in words
+ * @param takesCommissions whether that merchant takes on commissions: its faction has some of its own
  * @param commissions what that merchant has for the player to do
  * @param research   what that merchant's faction researches
  * @param buyback    what that merchant buys
  * @param services   what that merchant could do to the player's things now; empty if it does no such thing at all
  */
 public record ShelfView(Component title, Optional<ResourceLocation> style, long balance, boolean accountUsable, long restockAt, int generation, boolean missing,
-                        Optional<Component> trust, List<CommissionView> commissions, List<ResearchView> research, Optional<BuybackView> buyback,
-                        Optional<List<ServiceView>> services, List<OfferView> offers) {
+                        Optional<Component> trust, boolean takesCommissions, List<CommissionView> commissions, List<ResearchView> research,
+                        Optional<BuybackView> buyback, Optional<List<ServiceView>> services, List<OfferView> offers) {
     /** The most offers sent; a shelf with more shows the first ones. */
     public static final int MAX_OFFERS = 512;
     static final int MAX_LINES = 16;
@@ -130,7 +133,7 @@ public record ShelfView(Component title, Optional<ResourceLocation> style, long 
     // --- building it
 
     public static ShelfView build(ServerPlayer player, ResourceLocation shelfId, @Nullable Shelf shelf, int generation) {
-        return build(player, shelfId, shelf, generation, Optional.empty(), Optional.empty(), List.of());
+        return build(player, shelfId, shelf, generation, Seller.NONE);
     }
 
     /**
@@ -140,27 +143,34 @@ public record ShelfView(Component title, Optional<ResourceLocation> style, long 
      */
     public static ShelfView build(ServerPlayer player, ResourceLocation shelfId, @Nullable Shelf shelf, int generation,
                                   Optional<ResourceLocation> faction, Optional<ResourceLocation> buyback, List<MerchantService> services) {
+        return build(player, shelfId, shelf, generation, Seller.of(faction, buyback, services));
+    }
+
+    /** What {@code player} sees of {@code shelf} as {@code seller} sells from it. */
+    public static ShelfView build(ServerPlayer player, ResourceLocation shelfId, @Nullable Shelf shelf, int generation, Seller seller) {
         long balance = Accounts.get(player.server).total(player.getUUID());
         boolean usable = TradeWallet.canSpendHere(player);
         if (shelf == null) {
             return new ShelfView(Component.translatable("apoc_trade.shelf.missing", shelfId.toString()), Optional.empty(), balance, usable, 0,
-                    generation, true, Optional.empty(), List.of(), List.of(), Optional.empty(), Optional.empty(), List.of());
+                    generation, true, Optional.empty(), false, List.of(), List.of(), Optional.empty(), Optional.empty(), List.of());
         }
-        long restockAt = TradeClock.millis() + TradeClock.untilNextPeriod(shelf.restockMillis());
         List<OfferView> offers = new ArrayList<>();
+        long period = seller.restock().period(shelf);
         for (int i = 0; i < shelf.offers().size() && offers.size() < MAX_OFFERS; i++) {
             Shelf.Offer offer = shelf.offers().get(i);
-            if (!offer.shownTo(player)) continue;
-            offers.add(offer(player, shelfId, shelf, i));
+            if (!offer.shownTo(player) || !shelf.stocked(shelfId, i, period)) continue;
+            offers.add(offer(player, shelfId, shelf, i, seller.restock()));
         }
-        return new ShelfView(shelf.title().orElse(Component.translatable("apoc_trade.shelf.title")), shelf.style(), balance, usable, restockAt,
-                generation, false, faction.flatMap(f -> Trust.line(player, f)),
-                faction.map(f -> CommissionView.build(player, f)).orElse(List.of()), faction.map(f -> ResearchView.build(player, f)).orElse(List.of()),
-                buyback.flatMap(b -> Buyback.view(player, b)),
-                services.isEmpty() ? Optional.empty() : Optional.of(ServiceView.build(player, services)), offers);
+        Optional<ResourceLocation> faction = seller.faction();
+        Optional<ResourceLocation> desk = faction.filter(Commissions::hasOwn);
+        return new ShelfView(seller.title().or(shelf::title).orElse(Component.translatable("apoc_trade.shelf.title")), shelf.style(), balance, usable,
+                seller.restock().restockAt(shelf), generation, false, faction.flatMap(f -> Trust.line(player, f)), desk.isPresent(),
+                desk.map(f -> CommissionView.build(player, f)).orElse(List.of()), faction.map(f -> ResearchView.build(player, f)).orElse(List.of()),
+                seller.buyback().flatMap(b -> Buyback.view(player, b)),
+                seller.services().isEmpty() ? Optional.empty() : Optional.of(ServiceView.build(player, seller.services())), offers);
     }
 
-    private static OfferView offer(ServerPlayer player, ResourceLocation shelfId, Shelf shelf, int index) {
+    private static OfferView offer(ServerPlayer player, ResourceLocation shelfId, Shelf shelf, int index, Restock restock) {
         Shelf.Offer offer = shelf.offers().get(index);
         ItemStack icon = offer.iconStack();
         List<RewardLine> rewards = new ArrayList<>();
@@ -168,7 +178,7 @@ public record ShelfView(Component title, Optional<ResourceLocation> style, long 
         Price price = price(player, offer.price());
         List<CostLine> costs = price.lines();
         int limit = offer.limit().orElse(-1);
-        int left = ShelfTrade.left(player, shelfId, shelf, index).orElse(-1);
+        int left = ShelfTrade.left(player, shelfId, shelf, index, restock).orElse(-1);
 
         Status status = price.status();
         Optional<Component> reason = price.reason();
@@ -357,6 +367,7 @@ public record ShelfView(Component title, Optional<ResourceLocation> style, long 
                 buf.writeBoolean(v.missing());
                 buf.writeBoolean(v.trust().isPresent());
                 v.trust().ifPresent(t -> TEXT.encode(buf, t));
+                buf.writeBoolean(v.takesCommissions());
                 buf.writeVarInt(v.commissions().size());
                 for (CommissionView c : v.commissions()) CommissionView.STREAM_CODEC.encode(buf, c);
                 buf.writeVarInt(v.research().size());
@@ -376,6 +387,7 @@ public record ShelfView(Component title, Optional<ResourceLocation> style, long 
                 int generation = buf.readVarInt();
                 boolean missing = buf.readBoolean();
                 Optional<Component> trust = buf.readBoolean() ? Optional.of(TEXT.decode(buf)) : Optional.empty();
+                boolean takesCommissions = buf.readBoolean();
                 List<CommissionView> commissions = new ArrayList<>();
                 for (int left = buf.readVarInt(); left > 0; left--) commissions.add(CommissionView.STREAM_CODEC.decode(buf));
                 List<ResearchView> research = new ArrayList<>();
@@ -386,6 +398,7 @@ public record ShelfView(Component title, Optional<ResourceLocation> style, long 
                 if (n < 0 || n > MAX_OFFERS) throw new IllegalArgumentException("too many offers: " + n);
                 List<OfferView> offers = new ArrayList<>(n);
                 for (int i = 0; i < n; i++) offers.add(readOffer(buf));
-                return new ShelfView(title, style, balance, usable, restockAt, generation, missing, trust, commissions, research, buyback, services, offers);
+                return new ShelfView(title, style, balance, usable, restockAt, generation, missing, trust, takesCommissions, commissions, research, buyback,
+                        services, offers);
             });
 }

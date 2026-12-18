@@ -1,6 +1,7 @@
 package dev.apoc.trade.client;
 
 import dev.apoc.trade.net.TradePayloads;
+import dev.apoc.trade.shelf.Restock;
 import dev.apoc.trade.shelf.ShelfTrade;
 import dev.apoc.trade.shelf.ShelfView;
 import dev.apoc.trade.wallet.Mailbox;
@@ -193,7 +194,9 @@ final class OfferPane extends ShelfPane {
         return Component.translatable("apoc_trade.shelf.limit", o.left(), o.limit());
     }
 
+    /** "Restocks in 2 h 14 min", or for a stall's shelf, which restocks when it moves, that. */
     private Component restockLine() {
+        if (view().restockAt() == Restock.NOT_TIMED) return Component.translatable("apoc_trade.shelf.restock_on_move");
         return Component.translatable("apoc_trade.shelf.restock_in", TradeScreen.duration(view().restockAt() - screen.getMenu().serverNow()));
     }
 
@@ -214,8 +217,7 @@ final class OfferPane extends ShelfPane {
         lines.add(left.copy().withColor(skin.tooltipColour(o.left() == 0 ? UiSkin.LIMIT_OUT : o.left() < 0 ? UiSkin.MUTED : UiSkin.LIMIT)));
         o.reason().ifPresent(r -> lines.add(r.copy().withColor(skin.tooltipColour(o.status() == ShelfView.Status.SHORT ? UiSkin.PRICE_SHORT : UiSkin.NEGATIVE))));
         if (o.status() == ShelfView.Status.SOLD_OUT) {
-            lines.add(Component.translatable("apoc_trade.shelf.restock_in", TradeScreen.duration(view().restockAt() - screen.getMenu().serverNow()))
-                    .withColor(skin.tooltipColour(UiSkin.MUTED)));
+            lines.add(restockLine().copy().withColor(skin.tooltipColour(UiSkin.MUTED)));
         }
         return lines;
     }

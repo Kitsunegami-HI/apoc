@@ -186,7 +186,7 @@ public final class DamagePipeline {
 
     /** As {@link #kill}, from the next tick on (for one still joining a level). */
     static void killLater(LivingEntity player, DamageSource source) {
-        // One held is past harm (lib 1.26.0): nothing apoc-medical decides kills it.
+        // One held is past harm (lib 1.27.0): nothing apoc-medical decides kills it.
         if (Bodies.of(player).held()) return;
         Bodies.of(player).setFatal(true);
         KILLING.put(player, source);
@@ -297,7 +297,7 @@ public final class DamagePipeline {
     /**
      * A death goes ahead if apoc-medical decided it (the head gave out) or the damage is {@code #apoc_medical:passthrough}
      * ({@code /kill}, falling out of the world), but for one whose death someone calls off ({@link DownedEvent.Dying}, lib
-     * 1.26.0): that one is held instead ({@link Downed#hold}). Any other death was decided elsewhere, past the body: it is
+     * 1.27.0): that one is held instead ({@link Downed#hold}). Any other death was decided elsewhere, past the body: it is
      * cancelled and the entity is downed instead ({@link Subsystem#DOWNED} off: it goes ahead too). Highest priority, so
      * nobody acts on a death that is not happening.
      */
@@ -308,7 +308,7 @@ public final class DamagePipeline {
         DamageSource source = event.getSource();
         Body body = Bodies.of(player);
         if (source.is(MedicalTags.PASSTHROUGH) || body.dead() || !Subsystem.DOWNED.on()) {
-            // The death goes ahead, unless someone calls it off (lib 1.26.0: a hired companion's 待救): then it is held.
+            // The death goes ahead, unless someone calls it off (lib 1.27.0: a hired companion's 待救): then it is held.
             if (NeoForge.EVENT_BUS.post(new DownedEvent.Dying(player, source)).isCanceled()) {
                 event.setCanceled(true);
                 Downed.hold(player, body);
@@ -323,7 +323,7 @@ public final class DamagePipeline {
     }
 
     /**
-     * One held takes no harm (lib 1.26.0, {@code Downed#hold}): all but what passes through ({@code /kill}, the void) is
+     * One held takes no harm (lib 1.27.0, {@code Downed#hold}): all but what passes through ({@code /kill}, the void) is
      * called off before it lands. Highest priority, so nothing else acts on a blow that is not happening.
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST)

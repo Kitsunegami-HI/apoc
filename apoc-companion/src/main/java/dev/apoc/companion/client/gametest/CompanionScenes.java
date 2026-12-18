@@ -51,15 +51,15 @@ import org.slf4j.Logger;
  * ({@code ./gradlew :apoc-companion:runClient -PcompanionScenes}, with {@code -PcompanionWith=apoc-guns} for the 3D
  * armour). Left to right: the field outfit bare, the shop outfit bare, vanilla iron armour, apoc-guns' armour (if it is
  * there), apoc-gear's rig, backpack, mask and goggles over a helmet and trousers, and a heavy set. Other sets of shots:
- * {@code moves}, {@code guard}, {@code recruit}, {@code ragdoll} (each its own {@code setUp…}). Pictures go to
+ * {@code moves}, {@code guard}, {@code recruit}, {@code ragdoll}, {@code shop} (each its own {@code setUp…}). Pictures go to
  * {@code screenshots/apoc-companion_<shot>.png}; the client quits after the last.
  */
 @EventBusSubscriber(modid = ApocCompanion.MODID, value = Dist.CLIENT)
 public final class CompanionScenes {
     private static final Logger LOG = LogUtils.getLogger();
-    /** {@code squad} is {@link SquadScenes}', {@code hub} {@link HubScenes}', {@code rescue} {@link RescueScenes}'. */
+    /** {@code squad} is {@link SquadScenes}', {@code hub} {@link HubScenes}', {@code casualty} {@link CasualtyScenes}', {@code rescue} {@link RescueScenes}'. */
     private static final boolean ENABLED = System.getProperty("apoc.companion.scenes") != null
-            && !java.util.Set.of("squad", "hub", "rescue").contains(System.getProperty("apoc.companion.scenes"));
+            && !java.util.Set.of("squad", "hub", "casualty", "rescue").contains(System.getProperty("apoc.companion.scenes"));
     private static final Minecraft MC = Minecraft.getInstance();
     private static final double GROUND = -60;
     private static final double SPACING = 3.0;
@@ -119,7 +119,8 @@ public final class CompanionScenes {
                 MC.options.hideGui = true;
                 String which = System.getProperty("apoc.companion.scenes");
                 onServer("moves".equals(which) ? CompanionScenes::setUpMoves : "guard".equals(which) ? CompanionScenes::setUpGuard
-                        : "recruit".equals(which) ? CompanionScenes::setUpRecruit : "ragdoll".equals(which) ? CompanionScenes::setUpRagdoll : CompanionScenes::setUp);
+                        : "recruit".equals(which) ? CompanionScenes::setUpRecruit : "ragdoll".equals(which) ? CompanionScenes::setUpRagdoll
+                        : "shop".equals(which) ? CompanionScenes::setUpShop : CompanionScenes::setUp);
                 next(0);
             }
             default -> {
@@ -129,7 +130,7 @@ public final class CompanionScenes {
                 }
                 Shot shot = SHOTS.get(stage);
                 if (ticks == 1) {
-                    boolean screen = SCREENS.contains(shot.name());
+                    boolean screen = SCREENS.contains(shot.name()) || shot.name().startsWith("shop_");
                     MC.options.hideGui = !screen;
                     onServer(p -> {
                         // A spectator, so the camera may stand lower than a player's eyes over the ground; one she follows
@@ -311,6 +312,94 @@ public final class CompanionScenes {
         SHOTS.add(new Shot("guard_behind", 0.5, GROUND + 1.6, -2.6, 0, 10, p -> {}));
         SHOTS.add(new Shot("guard_front", 0.9, GROUND + 1.1, 3.4, 175, 0, p -> {}));
         SHOTS.add(new Shot("guard_after", 2.6, GROUND + 1.1, 2.0, 90, 5, p -> LOG.info("apoc-companion scenes: she fired {} rounds, reloaded {} times", her.shots(), her.reloads())));
+    }
+
+    /**
+     * {@code -PcompanionScenes=shop}, with {@code -PcompanionWith=apoc-trade,apoc-medical,apoc-raid,apoc-guns,apoc-facility,apoc-optics}
+     * (her shop, and the mods her goods are of): 千两 at her post in 千両屋; her screen with its two buttons; her shop opened
+     * by its "trade" at tier one, its intel at tier one (most of it greyed for her trust) and at tier four; at tier four with
+     * her rare lines in stock, armour and night sights; and selling her loot. Her shelf, priced, goes to the log first
+     * ({@link ShopScenes}).
+     */
+    private static void setUpShop(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        ShopScenes.stall(level, net.minecraft.core.BlockPos.containing(0, GROUND, 0));
+        ShopScenes.audit(player);
+        CompanionEntity her = ApocCompanion.COMPANION.get().create(level);
+        if (her == null) return;
+        her.moveTo(2.5, GROUND + 0.75, 4.5, 90, 0);
+        her.setYHeadRot(90);
+        her.setYBodyRot(90);
+        her.openShop(net.minecraft.core.BlockPos.containing(her.position()));
+        level.addFreshEntity(her);
+        int id = her.getId();
+        java.util.function.Consumer<ServerPlayer> ask = p -> {
+            if (p.serverLevel().getEntity(id) instanceof CompanionEntity c) c.interact(p, InteractionHand.MAIN_HAND);
+        };
+        java.util.function.Consumer<ServerPlayer> shop = p -> {
+            if (p.serverLevel().getEntity(id) instanceof CompanionEntity c) ShopScenes.trade(p, c);
+        };
+        double x = 0.5, y = GROUND + 1.62, z = 4.5;
+        // First, for the camera to settle (the first shot's does not always take).
+        SHOTS.add(new Shot("shop_warm_up", x, y, z, -90, 10, p -> {}));
+        SHOTS.add(new Shot("shop_screen", x, y, z, -90, 10, p -> {
+            ShopScenes.customer(p, 5000, 0, false);
+            ask.accept(p);
+        }));
+        SHOTS.add(new Shot("shop_tier1", x, y, z, -90, 10, p -> {
+            ShopScenes.customer(p, 5000, 0, false);
+            ask.accept(p);
+        }, () -> {
+            if (MC.player != null && MC.gameMode != null) MC.gameMode.handleInventoryButtonClick(MC.player.containerMenu.containerId, dev.apoc.companion.recruit.RecruitMenu.TRADE);
+        }));
+        SHOTS.add(new Shot("shop_tier1_intel", x, y, z, -90, 10, p -> {
+            ShopScenes.customer(p, 5000, 0, false);
+            shop.accept(p);
+        }, () -> {
+            ShopScenes.tab(4);
+            MC.tell(() -> ShopScenes.row(1));
+        }));
+        SHOTS.add(new Shot("shop_tier4_intel", x, y, z, -90, 10, p -> {
+            ShopScenes.customer(p, 20000, 12000, true);
+            shop.accept(p);
+        }, () -> {
+            ShopScenes.tab(4);
+            MC.tell(() -> ShopScenes.row(7));
+        }));
+        SHOTS.add(new Shot("shop_tier4_ammo", x, y, z, -90, 10, p -> {
+            ShopScenes.customer(p, 20000, 12000, true);
+            shop.accept(p);
+        }, () -> {
+            ShopScenes.tab(6);
+            MC.tell(() -> ShopScenes.row(4));
+        }));
+        SHOTS.add(new Shot("shop_tier4_rare_armour", x, y, z, -90, 10, p -> {
+            ShopScenes.customer(p, 20000, 12000, true);
+            shop.accept(p);
+        }, () -> {
+            ShopScenes.tab(8);
+            MC.tell(() -> ShopScenes.row(0));
+        }));
+        SHOTS.add(new Shot("shop_tier4_rare_sights", x, y, z, -90, 10, p -> {
+            ShopScenes.customer(p, 20000, 12000, true);
+            shop.accept(p);
+        }, () -> {
+            ShopScenes.tab(9);
+            MC.tell(() -> ShopScenes.row(1));
+        }));
+        SHOTS.add(new Shot("shop_sell", x, y, z, -90, 10, p -> {
+            ShopScenes.customer(p, 500, 0, false);
+            ShopScenes.loot(p);
+            shop.accept(p);
+        }, () -> {
+            MC.getToasts().clear();
+            ShopScenes.tab(8);
+            MC.tell(() -> {
+                ShopScenes.pick(9);
+                ShopScenes.pick(10);
+                ShopScenes.pick(11);
+            });
+        }));
     }
 
     /**

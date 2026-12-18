@@ -7,6 +7,7 @@ import dev.apoc.trade.TradeConfig;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -177,7 +178,14 @@ public final class Values implements ItemValues {
                 for (Holder<Item> item : s.item().items().orElseThrow()) w.special.computeIfAbsent(item.value(), i -> new ArrayList<>()).add(s);
             }
         });
+        // Of an item's special values, the more particular first: a calibre's special round before the calibre.
+        for (List<ValueTable.Special> specials : w.special.values()) specials.sort(Comparator.comparingInt(Values::checks).reversed());
         tagged.forEach(w.items::putIfAbsent);
+    }
+
+    /** How much of an item a special value checks: its components and its other predicates. The more, the more particular. */
+    static int checks(ValueTable.Special special) {
+        return special.item().components().asPatch().size() + special.item().subPredicates().size();
     }
 
     /** What recipes make of it. */

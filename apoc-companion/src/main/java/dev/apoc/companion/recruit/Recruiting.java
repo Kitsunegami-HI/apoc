@@ -6,6 +6,7 @@ import dev.apoc.companion.Carried;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Outfit;
 import dev.apoc.companion.shop.ShopGear;
+import dev.apoc.companion.shop.Shopfront;
 import dev.apoc.gear.ApocGear;
 import dev.apoc.gear.Gear;
 import dev.apoc.gear.GearSlot;
@@ -77,14 +78,16 @@ public final class Recruiting {
         return Wallet.get().balance(player.getUUID());
     }
 
-    /** Opens her screen for {@code player}: her greeting, her price and his balance. */
+    /** Opens her screen for {@code player}: her greeting, her price and his balance, her shop if there is one. */
     public static void open(ServerPlayer player, CompanionEntity her) {
         long price = price(), balance = balance(player);
-        player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new RecruitMenu(id, inventory, her, price, balance), her.getDisplayName()),
+        boolean trades = Shopfront.get().present();
+        player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new RecruitMenu(id, inventory, her, price, balance, trades), her.getDisplayName()),
                 buf -> {
                     buf.writeVarInt(her.getId());
                     buf.writeVarLong(price);
                     buf.writeVarLong(balance);
+                    buf.writeBoolean(trades);
                 });
     }
 

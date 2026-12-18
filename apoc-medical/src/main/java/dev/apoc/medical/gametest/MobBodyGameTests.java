@@ -164,6 +164,57 @@ public final class MobBodyGameTests {
     }
 
     /**
+     * A non-player uses a medical item on another (lib 1.26.0, {@code MedicalApi#plan} and {@code #use} with a patient): a
+     * bleeding player and a bleeding sheep near it are bandaged, as long as a bandage takes; one with nothing to treat, one
+     * out of reach ({@code treatRange}), one it cannot see are not; a player is not served as the user; on itself it is the
+     * use on itself.
+     */
+    @GameTest(template = EMPTY)
+    public static void itTreatsAnother(GameTestHelper h) {
+        // Within the 3 × 3 template, where nothing but the wall put up stands between them.
+        Sheep medic = sheep(h, 0.5, 0.5), patient = sheep(h, 2.5, 0.5), far = sheep(h, 1.5, 9.5);
+        ServerPlayer player = survivor(h);
+        try {
+            Vec3 by = h.absoluteVec(new Vec3(2.5, 1, 2.5));
+            player.teleportTo(by.x, by.y, by.z);
+            MedicalApi api = MedicalApi.get();
+            ItemStack bandage = new ItemStack(MedicalItems.BANDAGE.get());
+            h.assertTrue(api.plan(medic, patient, bandage) == null, "unhurt, the sheep would be bandaged");
+            h.assertFalse(api.use(medic, patient, bandage), "unhurt, the sheep was bandaged");
+            Bodies.of(patient).addWound(Part.LEFT_ARM, Injuries.LIGHT_BLEED, 1);
+            Bodies.of(player).addWound(Part.RIGHT_LEG, Injuries.LIGHT_BLEED, 1);
+            Bodies.of(far).addWound(Part.LEFT_ARM, Injuries.LIGHT_BLEED, 1);
+            MedicalApi.Use use = api.plan(medic, patient, bandage);
+            h.assertTrue(use != null && use.motion().equals("wrap") && use.ticks() == BANDAGE, "the sheep bleeding, the plan is " + use);
+            h.assertTrue(api.plan(player, patient, bandage) == null, "a player was given a plan for a use on another");
+            h.assertTrue(api.use(medic, patient, bandage), "the sheep bleeding, it was not bandaged");
+            h.assertTrue(Bodies.of(patient).wound(Part.LEFT_ARM, Injuries.LIGHT_BLEED) == null, "bandaged, the sheep still bleeds: " + Bodies.of(patient));
+            h.assertTrue(bandage.getCount() == 1, "the stack was shrunk for the caller");
+            h.assertTrue(api.plan(medic, player, bandage) != null && api.use(medic, player, bandage), "the player bleeding, he was not bandaged");
+            h.assertTrue(Bodies.of(player).wound(Part.RIGHT_LEG, Injuries.LIGHT_BLEED) == null, "bandaged, the player still bleeds: " + Bodies.of(player));
+            h.assertTrue(api.plan(medic, far, bandage) != null, "bleeding eight blocks off, there is no plan for the sheep");
+            h.assertFalse(api.use(medic, far, bandage), "a sheep eight blocks off was bandaged");
+            // Out of reach in plain sight: the sheep two blocks off, the reach made shorter.
+            Bodies.of(patient).addWound(Part.LEFT_LEG, Injuries.LIGHT_BLEED, 1);
+            MedicalConfig.with(MedicalConfig.TREAT_RANGE, 1.5, () -> h.assertFalse(api.use(medic, patient, bandage), "with a reach of 1.5, a sheep two blocks off was bandaged"));
+            h.assertTrue(api.use(medic, patient, bandage), "back in reach, the sheep was not bandaged");
+            h.setBlock(new net.minecraft.core.BlockPos(0, 1, 1), net.minecraft.world.level.block.Blocks.STONE);
+            h.setBlock(new net.minecraft.core.BlockPos(0, 2, 1), net.minecraft.world.level.block.Blocks.STONE);
+            Vec3 behind = h.absoluteVec(new Vec3(0.5, 1, 2.5));
+            far.teleportTo(behind.x, behind.y, behind.z);
+            h.assertFalse(api.use(medic, far, bandage), "a sheep behind a wall was bandaged");
+            Bodies.of(medic).addWound(Part.LEFT_ARM, Injuries.LIGHT_BLEED, 1);
+            h.assertTrue(api.plan(medic, medic, bandage) != null && api.use(medic, medic, bandage), "on itself, it was not the use on itself");
+            h.succeed();
+        } finally {
+            leave(player);
+            medic.discard();
+            patient.discard();
+            far.discard();
+        }
+    }
+
+    /**
      * A heavy bleed on the arm bleeds it once a second; a vanilla heal goes into the hurt part; once the bleeding is
      * stopped the sheep, which has no food, recovers on the slow clock, the arm back to whole.
      */

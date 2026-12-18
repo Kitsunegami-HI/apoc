@@ -15,7 +15,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * The revival fee (lib 1.26.0 {@code RevivalFee}; design doc: trade, the revival fee; companions, 倒下、待救和复活): a set sum
+ * The revival fee (lib 1.27.0 {@code RevivalFee}; design doc: trade, the revival fee; companions, 倒下、待救和复活): a set sum
  * by how far the infirmary's faction trusts the payer, one for each level, the last for every level past the list; none
  * for an empty list. By default the church's clinic sets it, 3000, 2400, 1800 and 1200.
  */

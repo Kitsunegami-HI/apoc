@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Taking a companion aboard on her own (design doc: companions, 倒下、待救和复活): to the ark's infirmary when she counts as
- * dead, to its arrivals hall when she gives up keeping watch for her owner. Where: the lib's {@link ArkQuery} (lib 1.26.0,
+ * dead, to its arrivals hall when she gives up keeping watch for her owner. Where: the lib's {@link ArkQuery} (lib 1.27.0,
  * with no player to ask for); without an ark, the world's spawn. How: within a world, a step there; to another, with a
  * permit for the ark's gate (issued as {@link #ISSUER}), rebuilt there from her saved data as any change of world is (her
  * body, her hire, what she has on her all go with her). The far end is loaded first, and kept a while.

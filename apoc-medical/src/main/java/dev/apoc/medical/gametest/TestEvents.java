@@ -51,7 +51,7 @@ public final class TestEvents {
     }
 
     /**
-     * One with this tag is held instead of dying (lib 1.26.0), as apoc-companion holds a hired companion: all but
+     * One with this tag is held instead of dying (lib 1.27.0), as apoc-companion holds a hired companion: all but
      * {@code /kill}. Tests that use it take it off before they end.
      */
     static final String HELD = "apoc_medical.gametest.held";

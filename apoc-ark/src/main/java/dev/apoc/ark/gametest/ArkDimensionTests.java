@@ -194,7 +194,7 @@ public final class ArkDimensionTests {
                 "the infected do not come back to the quarantine deck");
         h.assertTrue(query.returnPoint(player, ArkQuery.Return.CASUALTY).equals(Optional.of(GlobalPos.of(ArkDimension.key(), spot(h, ArkPoint.INFIRMARY).pos()))),
                 "casualties do not come back to the infirmary");
-        // With no player to ask for (lib 1.26.0: a companion brought aboard on her own), the same points.
+        // With no player to ask for (lib 1.27.0: a companion brought aboard on her own), the same points.
         for (ArkQuery.Return reason : ArkQuery.Return.values()) {
             h.assertTrue(query.returnPoint(server, reason).equals(query.returnPoint(player, reason)),
                     "with no player, " + reason.getSerializedName() + " comes back to " + query.returnPoint(server, reason) + ", a player to " + query.returnPoint(player, reason));

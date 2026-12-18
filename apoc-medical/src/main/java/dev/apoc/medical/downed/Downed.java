@@ -172,7 +172,7 @@ public final class Downed {
     public static final float RELEASED = 0.3f;
 
     /**
-     * Holds {@code entity} instead of letting it die ({@code DownedEvent.Dying} cancelled, lib 1.26.0): down where it is,
+     * Holds {@code entity} instead of letting it die ({@code DownedEvent.Dying} cancelled, lib 1.27.0): down where it is,
      * still, out of every clock (nothing runs out), past harm ({@link dev.apoc.medical.damage.DamagePipeline}), and not
      * got up by hand ({@link Rescue}). Whatever had it dying is called off: the killing blow, a clock run out, the mark of
      * a decided death. Its vanilla health is the downed one again. What it was doing stops, as when going down.
@@ -213,7 +213,7 @@ public final class Downed {
     }
 
     /**
-     * Brings one held round without a rescue (lib 1.26.0 {@code MedicalApi#release}: a companion revived aboard): up, no
+     * Brings one held round without a rescue (lib 1.27.0 {@code MedicalApi#release}: a companion revived aboard): up, no
      * lethal wound, every part heavily hurt, at {@link #RELEASED} of what it holds. Posts {@link DownedEvent.Revive} with
      * no rescuer.
      */

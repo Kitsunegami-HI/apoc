@@ -19,7 +19,7 @@ class CorpseQueryTest {
         assertEquals(Optional.empty(), CorpseQuery.ABSENT.leave(null, UUID.randomUUID(), List.of()));
     }
 
-    /** A provider from before lib 1.26.0 lists corpses and leaves none for anyone else. */
+    /** A provider from before lib 1.27.0 lists corpses and leaves none for anyone else. */
     @Test
     void anOlderProviderLeavesNone() {
         CorpseQuery old = (MinecraftServer server) -> List.of();

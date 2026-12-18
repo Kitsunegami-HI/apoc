@@ -1,0 +1,5 @@
+{
+  "name": {"translate": "apoc_trade.faction.senryou"},
+  "trust": [1500, 5000, 12000],
+  "spending_only": true
+}

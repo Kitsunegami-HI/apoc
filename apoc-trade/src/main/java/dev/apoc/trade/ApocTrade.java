@@ -29,7 +29,7 @@ import net.neoforged.fml.loading.FMLEnvironment;
  *
  * <p>It provides the lib's {@link Wallet}: with apoc-trade installed every price in money ({@code apoc:money}, and the
  * money side of {@code apoc:fallback}) is paid from the player's account. And the lib's {@link ItemValues}, and its
- * {@code RevivalFee} (lib 1.26.0: by trust, {@code revival.RevivalFees}).
+ * {@code RevivalFee} (lib 1.27.0: by trust, {@code revival.RevivalFees}).
  */
 @Mod(ApocTrade.MODID)
 public final class ApocTrade {

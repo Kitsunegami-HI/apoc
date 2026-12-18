@@ -51,7 +51,7 @@ public abstract class DownedEvent extends Event {
     }
 
     /**
-     * About to die for good (lib 1.26.0): apoc-medical has let a death go ahead (the downed or coma clock run out, a
+     * About to die for good (lib 1.27.0): apoc-medical has let a death go ahead (the downed or coma clock run out, a
      * killing blow while down, a direct death, a lethal wound hit again, or one that passes through, as {@code /kill}).
      * Posted inside the death, before anything else acts on it. Cancelled, it does not happen: the one dying is held
      * instead ({@code MedicalApi#isHeld}), lying where it is until a surgery kit or a surgery bed brings it round (a hired

@@ -301,7 +301,7 @@ public final class CorpseGameTests {
         });
     }
     /**
-     * Someone who is not a player leaves a corpse (lib 1.26.0 {@code CorpseQuery#leave}: a hired companion who counts as
+     * Someone who is not a player leaves a corpse (lib 1.27.0 {@code CorpseQuery#leave}: a hired companion who counts as
      * dead; a villager stands in for her): where she is, holding what she carried in order, looking like her and called by
      * her name, her owner's: private to him and his squad, opened by them at once, by a stranger only once it is no longer
      * private; listed with players' corpses under his name; not put back on him in one go (his sneaking opens it); no

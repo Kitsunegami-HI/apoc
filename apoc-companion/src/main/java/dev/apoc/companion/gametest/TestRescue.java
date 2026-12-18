@@ -27,7 +27,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
 
 /**
- * What a companion's rescue asks of the other mods (lib 1.26.0), for her GameTests (which run without them), each only
+ * What a companion's rescue asks of the other mods (lib 1.27.0), for her GameTests (which run without them), each only
  * where its mod is not there; not in the jar. apoc-raid's region epochs ({@link #EPOCH}, one for everywhere: the map
  * refreshes when a test moves it on) and its corpses ({@link #LEFT}: what was left, for whom, where); apoc-ark's return
  * points ({@link #INFIRMARY}, {@link #ARRIVALS}, set by the tests; none otherwise); apoc-trade's revival fee ({@link #FEE}).

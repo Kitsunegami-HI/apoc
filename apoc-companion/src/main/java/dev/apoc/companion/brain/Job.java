@@ -43,8 +43,16 @@ public record Job(Kind kind, String key, @Nullable UUID leader, Vec3 anchor, flo
         DOOR,
         /** Go to someone down and help them up. */
         HELP_UP,
-        /** Stand by someone being helped up, watching out for the one helping. */
+        /**
+         * Stand by someone being seen to (helped up, treated, treating herself), watching out for them: between them and
+         * the enemy, or, by one treating herself, the way she watched.
+         */
         COVER,
+        /**
+         * Treat someone of the squad ({@code about}) with what she carries: herself where she is, or another, whom she goes
+         * to first (design doc: companions, squad AI, 实际做法：救治).
+         */
+        TREAT,
         /**
          * In a fight: take a position of her own within {@code leash} of the anchor (her player, or the point held), in
          * cover, and fight her target ({@code about}) from it as the rule of engagement lets her.

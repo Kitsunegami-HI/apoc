@@ -32,7 +32,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Held instead of dead (lib 1.26.0; design doc: companions, 倒下、待救和复活): one whose death someone calls off
+ * Held instead of dead (lib 1.27.0; design doc: companions, 倒下、待救和复活): one whose death someone calls off
  * ({@code DownedEvent.Dying} cancelled, as apoc-companion does for a hired companion) lies where it is, down, out of every
  * clock and past harm; a hand does not get it up, a surgery kit does (in the kit's time, a charge spent), and so does a
  * surgery bed; released, it is up, heavily hurt, with no lethal wound. Sheep stand in for companions (the GameTests' own
