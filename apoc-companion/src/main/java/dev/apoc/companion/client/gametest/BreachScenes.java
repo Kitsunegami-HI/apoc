@@ -286,7 +286,7 @@ public final class BreachScenes {
             later(10, () -> Squads.wheel(CAPTAINS.get(100), door(door), WheelEntry.FLASH_GO));
             later(200, () -> Squads.ping(CAPTAINS.get(100), door(door)));
         }, at(106.5, 8, 4.5), at(100.5, 0, 11), 200, true, GameType.SPECTATOR));
-        SHOTS.add(new Shot("flash_out", p -> {}, at(106.5, 8, 4.5), at(100.5, 0, 11), 52, true, GameType.SPECTATOR));
+        SHOTS.add(new Shot("flash_out", p -> {}, at(106.5, 8, 4.5), at(100.5, 0, 11), 66, true, GameType.SPECTATOR));
         SHOTS.add(new Shot("flash_in", p -> {}, at(100.5, 16, 13), at(100.5, 0, 15), 90, false, GameType.SPECTATOR));
 
         // A C2 on the door, all backed off; the blast; in through the hole.
@@ -298,7 +298,7 @@ public final class BreachScenes {
             later(10, () -> Squads.wheel(CAPTAINS.get(200), door(door), WheelEntry.CHARGE_GO));
             later(260, () -> Squads.ping(CAPTAINS.get(200), door(door)));
         }, at(207.5, 7, 3.5), at(200.5, 0, 9), 250, true, GameType.SPECTATOR));
-        SHOTS.add(new Shot("charge_blast", p -> {}, at(207.5, 7, 3.5), at(200.5, 0, 9), 52, true, GameType.SPECTATOR));
+        SHOTS.add(new Shot("charge_blast", p -> {}, at(207.5, 7, 3.5), at(200.5, 0, 9), 63, true, GameType.SPECTATOR));
         SHOTS.add(new Shot("charge_in", p -> {}, at(200.5, 16, 13), at(200.5, 0, 15), 120, false, GameType.SPECTATOR));
     }
 
