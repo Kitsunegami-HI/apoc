@@ -13,6 +13,6 @@
   "raise": 5,
   "burst": [6, 10],
   "pause": [10, 18],
-  "range": 28,
+  "range": 80,
   "blind_fire": 1.0
 }

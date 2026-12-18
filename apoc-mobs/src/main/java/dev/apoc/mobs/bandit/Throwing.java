@@ -1,11 +1,14 @@
 package dev.apoc.mobs.bandit;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsSounds;
 import dev.apoc.mobs.npc.Awareness;
 import dev.apoc.mobs.npc.Tactics;
 import java.util.List;
 import java.util.function.Predicate;
+import java.util.function.ToDoubleFunction;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -24,6 +27,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.neoforged.neoforge.registries.datamaps.DataMapType;
+import net.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent;
 
 /**
  * Bandits throwing grenades and flashbangs (design doc, mobs: the first block of the creature AI, "七"). What it carries
@@ -33,9 +38,15 @@ import net.minecraft.world.phys.shapes.CollisionContext;
  *
  * <p>A grenade at someone it knows of eight to twenty-five blocks off, who has hidden from it two seconds or more or stands
  * with another within four blocks; a flashbang at one eight to fifteen blocks off as its squad goes at them (one of them
- * closing in, going round or going to look), after which they rush them a while. Never with a bandit within six blocks of
- * where it would land, nor with the way there blocked; one every eight seconds, its squad one every four. It lands within
- * its tactics' {@code throw_scatter} of where it is aimed, at random.
+ * closing in, going round or going to look), and once it has gone off (not while it is on its way) they rush them a while.
+ * And, if its tactics give a {@code flash_within}, a flashbang of its own at one nearer than that and six blocks or more
+ * off, in its sight or hidden from it two seconds or more, to hold them off: after that one nobody rushes. Never with a
+ * bandit within six blocks of where it would land, nor with the way there blocked; one every eight seconds, its squad one
+ * every four. It lands within its tactics' {@code throw_scatter} of where it is aimed, at random.
+ *
+ * <p>A flashbang blinds whoever sees it go off within its reach, its own side too: it is never thrown where it would go
+ * off within that reach of the eyes of the one who throws it or of anyone in its squad, however far off. How far each
+ * reaches is data ({@link #BLINDS_WITHIN}); one without is taken to reach {@link #BLINDS} blocks.
  *
  * <p>Two more, if its tactics say so: smoke ({@code #apoc_mobs:smokes}) a few blocks towards one it sees come nearer than
  * its {@code smoke_within}, to fall back behind; and a decoy ({@code #apoc_mobs:decoys}) a dozen blocks off to the side of
@@ -61,20 +72,35 @@ public final class Throwing {
     static final double GRENADE_NEAR = 8, GRENADE_FAR = 25, FLASH_NEAR = 8, FLASH_FAR = 15, TOGETHER = 4;
     /** No bandit within this many blocks of where it would land. */
     static final double CLEAR = 6;
-    /** How long (ticks) its squad rushes them after a flashbang of theirs. */
+    /** How long (ticks) its squad rushes them once a flashbang of theirs has gone off. */
     static final int RUSH_FOR = 60;
+    /** How near a flashbang blinds, in blocks, if its data does not say ({@link #BLINDS_WITHIN}). */
+    static final double BLINDS = 12;
+
+    /**
+     * How near a flashbang blinds as it goes off, in blocks: {@code data/<namespace>/data_maps/item/blinds_within.json},
+     * {@code {"blocks": 13.5}} for each item.
+     */
+    public record BlindsWithin(float blocks) {
+        public static final Codec<BlindsWithin> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.floatRange(0, 64).fieldOf("blocks").forGetter(BlindsWithin::blocks)
+        ).apply(i, BlindsWithin::new));
+    }
+
+    public static final DataMapType<Item, BlindsWithin> BLINDS_WITHIN = DataMapType.builder(ApocMobs.id("blinds_within"), Registries.ITEM, BlindsWithin.CODEC).build();
     /** Ticks between its throws, and its squad's; how long one must have hidden for a grenade. */
     static final int OWN_EVERY = 160, SQUAD_EVERY = 80, HIDING = 40;
     /** The angles it tries to throw at, the flattest first (degrees up). */
     private static final double[] ANGLES = {35, 50, 65};
     /** How much of its speed what is thrown keeps each tick in the air, as vanilla has it; how many ticks a throw is followed. */
     private static final double DRAG = 0.99;
-    private static final int LONGEST = 400;
+    static final int LONGEST = 400;
     /** How near where it was meant to come down a throw must, to be one (not short against what is in the way). */
     private static final double THERE = 1.5;
 
     /** What counts as a grenade and a flashbang; tests put their own in place. */
     private static Predicate<ItemStack> grenade = s -> s.is(GRENADES), flashbang = s -> s.is(FLASHBANGS), smoke = s -> s.is(SMOKES), decoy = s -> s.is(DECOYS);
+    private static @Nullable ToDoubleFunction<ItemStack> blindsForTests;
 
     private Throwing() {}
 
@@ -88,6 +114,22 @@ public final class Throwing {
     public static void setKindsForTests(@Nullable Predicate<ItemStack> grenades, @Nullable Predicate<ItemStack> flashbangs) {
         grenade = grenades != null ? grenades : s -> s.is(GRENADES);
         flashbang = flashbangs != null ? flashbangs : s -> s.is(FLASHBANGS);
+    }
+
+    /** For tests: how near a flashbang blinds, in place of its data; null puts the data back. */
+    public static void setBlindsForTests(@Nullable ToDoubleFunction<ItemStack> blinds) {
+        blindsForTests = blinds;
+    }
+
+    /** How near {@code flashbang} blinds as it goes off, in blocks: its data's, else {@link #BLINDS}. */
+    public static double blindsWithin(ItemStack flashbang) {
+        if (blindsForTests != null) return blindsForTests.applyAsDouble(flashbang);
+        BlindsWithin data = flashbang.getItemHolder().getData(BLINDS_WITHIN);
+        return data == null ? BLINDS : data.blocks();
+    }
+
+    public static void register(RegisterDataMapTypesEvent event) {
+        event.register(BLINDS_WITHIN);
     }
 
     /** Whether {@code bandit} throws something now; if so it is thrown. */
@@ -125,6 +167,7 @@ public final class Throwing {
             own = List.of(on.add(side), on.subtract(side));
         }
         if (item == null) return false;
+        boolean flash = flashbang.test(item);
         List<Vec3> lands;
         if (!own.isEmpty()) {
             lands = own.stream().map(at -> landing(at, 1, bandit.getRandom())).toList(); // harmless: no need to keep it off its own
@@ -133,17 +176,14 @@ public final class Throwing {
             if (!bandit.level().getEntitiesOfClass(Bandit.class, new AABB(at, at).inflate(CLEAR), b -> b.position().distanceTo(at) < CLEAR).isEmpty()) {
                 return false;
             }
+            if (flash && blinds(bandit, at, blindsWithin(item))) return false;
             lands = List.of(at);
         }
-        boolean flash = flashbang.test(item);
         Projectile thrown = ((ProjectileItem) item.getItem()).asProjectile(bandit.level(), bandit.getEyePosition(), item.copyWithCount(1), Direction.UP);
-        Vec3 eye = bandit.getEyePosition(), velocity = null, to = null;
+        Vec3 eye = bandit.getEyePosition(), velocity = null;
         for (Vec3 at : lands) {
             velocity = solve(bandit.level(), bandit, eye, at, thrown.getGravity());
-            if (velocity != null) {
-                to = at;
-                break;
-            }
+            if (velocity != null) break;
         }
         thrown.setOwner(bandit);
         thrown.setPos(eye);
@@ -158,13 +198,19 @@ public final class Throwing {
         if (together != null && own.isEmpty()) together.threw = now;
         bandit.swing(InteractionHand.OFF_HAND);
         bandit.playSound(MobsSounds.BANDIT_THROW.get(), 2, 0.95F + bandit.getRandom().nextFloat() * 0.1F);
-        if (flash && !wardFlash) {
-            // Once it has come down and gone off, their eyes full of it, the squad goes at them.
-            Flight flight = fly(null, null, eye, velocity, to.y, thrown.getGravity());
-            long down = flight == null ? 0 : (long) Math.ceil(flight.ticks());
-            for (Bandit b : squad) b.brain().rush(now + down + RUSH_FOR);
-        }
+        // Once it has gone off, their eyes full of it, the squad goes at them; not while it is on its way. Not after one
+        // thrown to hold them off.
+        if (flash && !wardFlash) for (Bandit b : squad) b.brain().rushAfter(thrown);
         return true;
+    }
+
+    /**
+     * Whether a flashbang going off at {@code at} would be within {@code reach} of the eyes of anyone in {@code bandit}'s
+     * squad in the world, however far off, itself among them.
+     */
+    private static boolean blinds(Bandit bandit, Vec3 at, double reach) {
+        for (Bandit b : Squad.all(bandit)) if (b.getEyePosition().distanceTo(at) <= reach) return true;
+        return false;
     }
 
     /** Whether {@code b} goes at them: closing in, going round or going to look. */

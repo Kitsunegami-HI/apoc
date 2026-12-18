@@ -8,6 +8,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
@@ -48,6 +49,9 @@ public final class Brain {
     private long lostAt = -1;
     /** Until when its squad rushes them. */
     private long rushUntil;
+    /** Its squad's flashbang on its way, if one is: they rush them once it has gone off; and when it was thrown. */
+    private @Nullable Entity flash;
+    private long flashThrown;
     /** Where and when it last saw whom it is after, and which way they were going (blocks a tick, level). */
     private @Nullable Vec3 sawAt;
     private long sawTick;
@@ -87,6 +91,20 @@ public final class Brain {
         rushUntil = Math.max(rushUntil, until);
     }
 
+    /**
+     * Its squad threw a flashbang ({@code thrown}): once it has gone off (it is gone from the world, not just out of a loaded
+     * chunk), they rush them for {@link Throwing#RUSH_FOR}; till then they keep to what they were about.
+     */
+    void rushAfter(Entity thrown) {
+        flash = thrown;
+        flashThrown = bandit.level().getGameTime();
+    }
+
+    /** Whether its squad rushes them now (a flashbang of theirs has just gone off, or it charges). */
+    public boolean rushing() {
+        return bandit.level().getGameTime() < rushUntil;
+    }
+
     /** Whether it charges whom it is after, of its own tactics ({@code rush}): quicker, as they say. */
     public boolean charging() {
         return bandit.tier().fighting().rushes() && bandit.level().getGameTime() < rushUntil;
@@ -95,6 +113,15 @@ public final class Brain {
     /** Every {@link #EVERY} ticks: what it is about now. Public for GameTests, which run it by hand. */
     public void think() {
         long now = bandit.level().getGameTime();
+        if (flash != null) {
+            Entity.RemovalReason gone = flash.getRemovalReason();
+            if (gone != null) {
+                if (gone.shouldDestroy()) rush(now + Throwing.RUSH_FOR);
+                flash = null;
+            } else if (now - flashThrown > Throwing.LONGEST) {
+                flash = null; // it never went off
+            }
+        }
         if (forced != null && now < forcedUntil) {
             intent = forced;
             return;

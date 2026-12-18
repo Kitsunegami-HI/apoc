@@ -112,6 +112,8 @@ public final class BossGameTests {
         h.assertTrue(tier.shooting().spread() < 1F && tier.shooting().burst().max() <= 2, "his primary shooting: " + tier.shooting());
         dev.apoc.mobs.npc.Marksmanship close = dev.apoc.mobs.npc.Marksmanship.of(sidearm.marksmanship().orElseThrow());
         h.assertTrue(close.spread() > 2F && close.burst().min() >= 6 && close.blindFire() == 1F, "his close shooting: " + close);
+        // With his SVT dry he keeps the AVT up: it reaches as far as the SVT, so he does not walk in to fire it.
+        h.assertTrue(close.range() >= tier.shooting().range(), "his AVT reaches " + close.range() + ", his SVT " + tier.shooting().range());
         ItemStack egg = Bandits.bossEgg("andrei");
         CustomData data = egg.get(DataComponents.ENTITY_DATA);
         h.assertTrue(data != null && data.copyTag().getString("tier").equals(ANDREI.toString()), "Andrei egg is " + data);

@@ -2,6 +2,7 @@ package dev.apoc.mobs;
 
 import dev.apoc.mobs.anatomy.Anatomies;
 import dev.apoc.mobs.bandit.Bandits;
+import dev.apoc.mobs.bandit.Throwing;
 import dev.apoc.mobs.compat.GunMods;
 import dev.apoc.mobs.entity.InfectedTypes;
 import dev.apoc.mobs.threat.AbilityLadder;
@@ -23,6 +24,7 @@ public final class ApocMobs {
         container.registerConfig(ModConfig.Type.SERVER, MobsConfig.SPEC);
         InfectedTypes.register(modBus);
         Bandits.register(modBus);
+        modBus.addListener(Throwing::register);
         MobsSounds.register(modBus);
         Anatomies.register(modBus);
         AbilityLadder.register();

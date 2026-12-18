@@ -12,7 +12,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -338,10 +340,15 @@ public final class ThrowingGameTests {
                 .thenSucceed();
     }
 
-    /** As its squad goes at them it throws a flashbang, and they rush them; with none going at them, it does not. */
-    @GameTest(template = MobsGameTests.ARENA, batch = "throw-flash", timeoutTicks = 200, skyAccess = true)
+    /**
+     * As its squad goes at them it throws a flashbang; with none going at them, it does not. While it is on its way they keep
+     * to what they were about; once it has gone off they rush them, for three seconds from then. How near a flashbang
+     * blinds is set to nothing here: this is about when they rush ({@link #aFlashbangNeverWhereItWouldBlindItsOwn}: where).
+     */
+    @GameTest(template = MobsGameTests.ARENA, batch = "throw-flash", timeoutTicks = 300, skyAccess = true)
     public static void aFlashbangAsTheyGoIn(GameTestHelper h) {
         kinds();
+        Throwing.setBlindsForTests(s -> 0);
         ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 2.5));
         Bandit b = SquadGameTests.drill(h, new Vec3(8.5, 0, 12.5), false);
         Bandit mate = SquadGameTests.drill(h, new Vec3(12.5, 0, 12.5), false);
@@ -351,6 +358,13 @@ public final class ThrowingGameTests {
         b.pouch().add(new ItemStack(Items.EGG, 1));
         long time = h.getLevel().getDayTime();
         h.getLevel().setDayTime(NOON);
+        AtomicReference<ThrowableItemProjectile> thrown = new AtomicReference<>();
+        Runnable done = () -> {
+            h.getLevel().setDayTime(time);
+            TestPlayers.leave(p);
+            Throwing.setKindsForTests(null, null);
+            Throwing.setBlindsForTests(null);
+        };
         h.startSequence()
                 .thenIdle(2)
                 .thenExecute(() -> {
@@ -372,30 +386,106 @@ public final class ThrowingGameTests {
                         mate.brain().force(Brain.Intent.ADVANCE, 200);
                         b.brain().think();
                         h.assertTrue(carried(b) == 0, "it threw no flashbang as one went at them");
+                        thrown.set(thrownBy(h, b));
+                        h.assertTrue(thrown.get() != null && !thrown.get().isRemoved(), "its flashbang is not on its way");
+                        // On its way: they keep to what they were about.
                         sees.brain().think();
-                        h.assertTrue(sees.brain().intent() == Brain.Intent.ADVANCE, "after the flash, the one that sees them is about " + sees.brain().intent());
+                        h.assertTrue(sees.brain().intent() == Brain.Intent.ENGAGE && !sees.brain().rushing(),
+                                "before it went off, the one that sees them is about " + sees.brain().intent() + ", rushing " + sees.brain().rushing());
                         keeps.brain().think();
-                        h.assertTrue(keeps.brain().intent() == Brain.Intent.SEARCH, "after the flash, the one told to keep them down is about " + keeps.brain().intent());
+                        h.assertTrue(keeps.brain().intent() == Brain.Intent.SUPPRESS && !keeps.brain().rushing(),
+                                "before it went off, the one told to keep them down is about " + keeps.brain().intent() + ", rushing " + keeps.brain().rushing());
                     } catch (RuntimeException e) {
-                        h.getLevel().setDayTime(time);
-                        TestPlayers.leave(p);
-                        Throwing.setKindsForTests(null, null);
+                        done.run();
                         throw e;
                     }
                 })
-                // The rush lasts three seconds from when it comes down, not from when it was thrown.
-                .thenIdle(65)
+                .thenWaitUntil(() -> h.assertTrue(thrown.get() != null && thrown.get().isRemoved(), "the flashbang has not gone off"))
+                .thenExecute(() -> {
+                    try {
+                        sees.brain().think();
+                        h.assertTrue(sees.brain().intent() == Brain.Intent.ADVANCE && sees.brain().rushing(),
+                                "after it went off, the one that sees them is about " + sees.brain().intent() + ", rushing " + sees.brain().rushing());
+                        keeps.brain().think();
+                        h.assertTrue(keeps.brain().intent() == Brain.Intent.SEARCH, "after it went off, the one told to keep them down is about " + keeps.brain().intent());
+                    } catch (RuntimeException e) {
+                        done.run();
+                        throw e;
+                    }
+                })
+                // The rush lasts three seconds from when it went off.
+                .thenIdle(50)
                 .thenExecute(() -> {
                     try {
                         keeps.brain().think();
-                        h.assertTrue(keeps.brain().intent() == Brain.Intent.SEARCH, "three seconds after the throw, the rush is over");
+                        h.assertTrue(keeps.brain().rushing() && keeps.brain().intent() == Brain.Intent.SEARCH, "50 ticks after it went off, the rush is over");
+                    } catch (RuntimeException e) {
+                        done.run();
+                        throw e;
+                    }
+                })
+                .thenIdle(15)
+                .thenExecute(() -> {
+                    try {
+                        keeps.brain().think();
+                        h.assertTrue(!keeps.brain().rushing() && keeps.brain().intent() == Brain.Intent.SUPPRESS,
+                                "65 ticks after it went off, the one told to keep them down is about " + keeps.brain().intent() + ", rushing " + keeps.brain().rushing());
+                    } finally {
+                        done.run();
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A flashbang goes nowhere it would go off within its reach of the eyes of the one who throws it, or of any of its squad:
+     * not with its reach past where it stands itself (10 blocks off), nor with one of its squad near where it would come
+     * down; with all of them further off, it does. One without data reaches {@code BLINDS} (12).
+     */
+    @GameTest(template = MobsGameTests.ARENA, batch = "throw-flash-reach", timeoutTicks = 100, skyAccess = true)
+    public static void aFlashbangNeverWhereItWouldBlindItsOwn(GameTestHelper h) {
+        kinds();
+        ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 2.5));
+        Bandit b = SquadGameTests.drill(h, new Vec3(8.5, 0, 12.5), false);
+        Bandit mate = SquadGameTests.drill(h, new Vec3(12.5, 0, 12.5), false);
+        b.pouch().add(new ItemStack(Items.EGG, 1));
+        long time = h.getLevel().getDayTime();
+        h.getLevel().setDayTime(NOON);
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    try {
+                        h.assertTrue(Throwing.blindsWithin(new ItemStack(Items.EGG)) == 12, "a flashbang without data reaches " + Throwing.blindsWithin(new ItemStack(Items.EGG)));
+                        b.setTarget(p);
+                        b.setHealth(b.getMaxHealth() * 0.4F); // it falls back: the mate is the one that goes in
+                        mate.setTarget(p);
+                        mate.brain().force(Brain.Intent.ADVANCE, 200);
+                        Throwing.setBlindsForTests(s -> 10.5); // its own eyes are 10.1 blocks from where it would come down, its mate's 10.9
+                        b.brain().think();
+                        h.assertTrue(carried(b) == 1, "it threw a flashbang that would go off within its reach of itself");
+                        Throwing.setBlindsForTests(s -> 9);
+                        Vec3 near = h.absoluteVec(new Vec3(12.5, 0, 8.5)); // 7.4 off: clear of the six blocks no throw comes within
+                        mate.moveTo(near.x, near.y, near.z, 0, 0);
+                        b.brain().think();
+                        h.assertTrue(carried(b) == 1, "it threw a flashbang that would go off within its reach of one of its squad");
+                        Vec3 back = h.absoluteVec(new Vec3(12.5, 0, 12.5)); // 10.9 off
+                        mate.moveTo(back.x, back.y, back.z, 0, 0);
+                        b.brain().think();
+                        h.assertTrue(carried(b) == 0, "it threw no flashbang with all its squad beyond its reach");
                     } finally {
                         h.getLevel().setDayTime(time);
                         TestPlayers.leave(p);
                         Throwing.setKindsForTests(null, null);
+                        Throwing.setBlindsForTests(null);
                     }
                 })
                 .thenSucceed();
+    }
+
+    /** What {@code by} has thrown that is about in the test, if anything. */
+    private static @Nullable ThrowableItemProjectile thrownBy(GameTestHelper h, Bandit by) {
+        return h.getLevel().getEntitiesOfClass(ThrowableItemProjectile.class, h.getBounds().inflate(2, 24, 2), t -> t.getOwner() == by)
+                .stream().findFirst().orElse(null);
     }
 
     /** It carries what its tier says, keeps it saved, and leaves what it has left dead. */
@@ -457,46 +547,58 @@ public final class ThrowingGameTests {
     }
 
     /**
-     * One with {@code flash_within} (10) holds its flashbang far off (12) or too close (&lt; 6), throws it when an enemy comes
-     * inside 10 (8) even while retreating, and does not rush after that defensive flash.
+     * One with {@code flash_within} (14) throws a flashbang of its own to hold off one that comes near: not at one further
+     * off (16); not where it would go off within its reach (12, a flashbang without data) of its own eyes (10 off); not
+     * within six blocks (3 off); at one 13 off, falling back as it does, it throws one; and once that one has gone off it
+     * does not rush them, nor does its squad.
      */
-    @GameTest(template = MobsGameTests.ARENA, batch = "throw-ward-flash", timeoutTicks = 150, skyAccess = true)
+    @GameTest(template = MobsGameTests.ARENA, batch = "throw-ward-flash", timeoutTicks = 200, skyAccess = true)
     public static void wardFlashWhenFoeComesNear(GameTestHelper h) {
         kinds();
-        ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 2.5));
-        Bandit b = SquadGameTests.armed(h, new Vec3(8.5, 0, 14.5), ApocMobs.id("gametest/ward_flash"), false);
+        ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 0.5));
+        Bandit b = SquadGameTests.armed(h, new Vec3(8.5, 0, 16.5), ApocMobs.id("gametest/ward_flash"), false);
         b.pouch().clear();
         b.pouch().add(new ItemStack(Items.EGG, 1));
         long time = h.getLevel().getDayTime();
         h.getLevel().setDayTime(NOON);
+        AtomicReference<ThrowableItemProjectile> thrown = new AtomicReference<>();
+        Runnable done = () -> {
+            h.getLevel().setDayTime(time);
+            TestPlayers.leave(p);
+            Throwing.setKindsForTests(null, null);
+            SquadBossGameTests.gone(b);
+        };
         h.startSequence()
                 .thenIdle(2)
                 .thenExecute(() -> {
                     try {
-                        b.awareness().update(SHARP, b::isFoe, 24);
                         b.setTarget(p);
-                        h.assertTrue(b.awareness().inSight(p), "it does not see them at 12");
+                        // Off by how much, and whether it throws there.
+                        for (double z : new double[] {0.5, 6.5, 13.5, 3.5}) {
+                            Vec3 at = h.absoluteVec(new Vec3(8.5, 0, z));
+                            p.moveTo(at.x, at.y, at.z, 0, 0);
+                            b.awareness().update(SHARP, b::isFoe, 24);
+                            h.assertTrue(b.awareness().inSight(p), "it does not see them " + (16.5 - z) + " off");
+                            b.brain().think();
+                            boolean threw = carried(b) == 0;
+                            h.assertTrue(threw == (z == 3.5), (threw ? "it threw" : "it did not throw") + " a flashbang at one " + (16.5 - z) + " off");
+                        }
+                        h.assertTrue(b.brain().intent() == Brain.Intent.RETREAT, "it threw while about " + b.brain().intent());
+                        thrown.set(thrownBy(h, b));
+                        h.assertTrue(thrown.get() != null, "its flashbang is not on its way");
+                    } catch (RuntimeException e) {
+                        done.run();
+                        throw e;
+                    }
+                })
+                .thenWaitUntil(() -> h.assertTrue(thrown.get() != null && thrown.get().isRemoved(), "the flashbang has not gone off"))
+                .thenExecute(() -> {
+                    try {
                         b.brain().think();
-                        h.assertTrue(carried(b) == 1, "it threw a ward flashbang 12 blocks off");
-                        Vec3 tooClose = h.absoluteVec(new Vec3(8.5, 0, 11.5));
-                        p.moveTo(tooClose.x, tooClose.y, tooClose.z, 0, 0);
-                        b.awareness().update(SHARP, b::isFoe, 24);
-                        h.assertTrue(b.awareness().inSight(p), "it does not see them at 3");
-                        b.brain().think();
-                        h.assertTrue(carried(b) == 1, "it threw a ward flashbang within CLEAR (3 blocks)");
-                        Vec3 mid = h.absoluteVec(new Vec3(8.5, 0, 6.5));
-                        p.moveTo(mid.x, mid.y, mid.z, 0, 0);
-                        b.awareness().update(SHARP, b::isFoe, 24);
-                        h.assertTrue(b.awareness().inSight(p), "it does not see them at 8");
-                        b.brain().think();
-                        h.assertTrue(carried(b) == 0, "it did not throw a ward flashbang 8 blocks off");
-                        b.brain().think();
-                        h.assertTrue(b.brain().intent() == Brain.Intent.RETREAT, "after a ward flash, it should retreat instead of " + b.brain().intent());
+                        h.assertTrue(!b.brain().rushing(), "it rushes them after its own flashbang went off");
+                        h.assertTrue(b.brain().intent() == Brain.Intent.RETREAT, "after its own flashbang went off it is about " + b.brain().intent());
                     } finally {
-                        h.getLevel().setDayTime(time);
-                        TestPlayers.leave(p);
-                        Throwing.setKindsForTests(null, null);
-                        SquadBossGameTests.gone(b);
+                        done.run();
                     }
                 })
                 .thenSucceed();

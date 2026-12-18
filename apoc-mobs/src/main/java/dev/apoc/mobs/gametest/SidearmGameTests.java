@@ -4,6 +4,7 @@ import net.minecraft.world.entity.Mob;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.bandit.Bandit;
 import dev.apoc.mobs.bandit.Bandits;
+import dev.apoc.mobs.bandit.Brain;
 import dev.apoc.mobs.bandit.gun.Firearm;
 import dev.apoc.mobs.bandit.gun.Firearms;
 import java.util.ArrayList;
@@ -22,6 +23,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
@@ -208,32 +210,66 @@ public final class SidearmGameTests {
         h.succeed();
     }
 
-    /** A sidearm with its own {@code marksmanship} switches how the bandit shoots while it is out, and restores the tier's when stowed. */
-    @GameTest(template = MobsGameTests.ARENA, batch = "sidearm-marksmanship", timeoutTicks = 100)
+    /**
+     * A sidearm with its own {@code marksmanship} is fired as that says, and the tier's is back once it is put away. Drawn
+     * with them 8 blocks off, it raises it to fire there (the sidearm's range is 18, the tier's 6) and stands to fight
+     * rather than going in; once they are hidden from it, it fires blind as often as the sidearm's {@code blind_fire} says
+     * (never), not the tier's (always).
+     */
+    @GameTest(template = MobsGameTests.ARENA, batch = "sidearm-marksmanship", timeoutTicks = 200, skyAccess = true)
     public static void theSecondUsesItsOwnMarksmanship(GameTestHelper h) {
         ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 16.5));
         Bandit b = BanditGameTests.bandit(h, new Vec3(8.5, 0, 0.5), ApocMobs.id("gametest/fallback"));
         b.setPersistenceRequired();
         b.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
         b.setTarget(p);
+        long time = h.getLevel().getDayTime();
+        h.getLevel().setDayTime(6000); // it sees them by day
         h.assertTrue(!b.sidearmOut() && b.shooting().burst().min() == 2 && b.shooting().range() == 6F,
                 "primary shooting was " + b.shooting());
+        Runnable done = () -> {
+            h.getLevel().setDayTime(time);
+            TestPlayers.leave(p);
+            SquadBossGameTests.gone(b);
+        };
         h.startSequence()
                 .thenIdle(3)
-                .thenExecute(() -> tell(h, b, p, new Vec3(8.5, 0, 5.5)))
-                .thenIdle(3)
+                .thenExecute(() -> tell(h, b, p, new Vec3(8.5, 0, 8.5)))
+                .thenWaitUntil(() -> h.assertTrue(b.sidearmOut() && b.isAiming(),
+                        "8 blocks off it does not raise its sidearm to fire: out " + b.sidearmOut() + ", " + b.shooting()))
+                // Its next thought, with the sidearm out: it stands to fight.
+                .thenWaitUntil(() -> h.assertTrue(b.brain().intent() == Brain.Intent.ENGAGE, "with its sidearm 8 blocks off it is about " + b.brain().intent()))
                 .thenExecute(() -> {
-                    h.assertTrue(b.sidearmOut(), "sidearm not drawn near");
-                    h.assertTrue(b.shooting().burst().min() == 6 && b.shooting().spread() == 3F && b.shooting().range() == 18F,
-                            "sidearm shooting did not switch: " + b.shooting());
-                    tell(h, b, p, new Vec3(8.5, 0, 16.5));
+                    try {
+                        h.assertTrue(b.shooting().burst().min() == 6 && b.shooting().spread() == 3F && b.shooting().range() == 18F,
+                                "sidearm shooting did not switch: " + b.shooting());
+                        for (int x = 0; x <= 16; x++) for (int y = 0; y <= 3; y++) h.setBlock(x, y, 5, Blocks.STONE);
+                    } catch (RuntimeException e) {
+                        done.run();
+                        throw e;
+                    }
                 })
-                .thenIdle(3)
+                .thenWaitUntil(() -> h.assertTrue(!b.awareness().inSight(p), "it sees them through the wall"))
+                .thenIdle(12)
                 .thenExecute(() -> {
-                    h.assertTrue(!b.sidearmOut() && b.shooting().burst().min() == 2 && b.shooting().range() == 6F,
-                            "stowed sidearm did not restore tier shooting: " + b.shooting());
-                    TestPlayers.leave(p);
-                    SquadBossGameTests.gone(b);
+                    try {
+                        h.assertTrue(b.sidearmOut() && b.brain().intent() != Brain.Intent.SUPPRESS,
+                                "with its sidearm out it fired blind as its tier would: " + b.brain().intent());
+                        for (int x = 0; x <= 16; x++) for (int y = 0; y <= 3; y++) h.setBlock(x, y, 5, Blocks.AIR);
+                        tell(h, b, p, new Vec3(8.5, 0, 16.5));
+                    } catch (RuntimeException e) {
+                        done.run();
+                        throw e;
+                    }
+                })
+                .thenWaitUntil(() -> h.assertTrue(!b.sidearmOut(), "sidearm not put away"))
+                .thenExecute(() -> {
+                    try {
+                        h.assertTrue(b.shooting().burst().min() == 2 && b.shooting().range() == 6F,
+                                "stowed sidearm did not restore tier shooting: " + b.shooting());
+                    } finally {
+                        done.run();
+                    }
                 })
                 .thenSucceed();
     }
