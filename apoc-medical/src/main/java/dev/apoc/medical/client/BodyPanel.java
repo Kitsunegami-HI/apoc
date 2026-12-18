@@ -55,9 +55,9 @@ public final class BodyPanel implements StatusPanel {
         return Component.translatable("apoc_medical.panel.title");
     }
 
-    /** The figure's scale: larger where there is room for it and its lines beside it. */
+    /** The figure's scale: larger where the panel has a wide box of its own (the screen in one column, on a wide window). */
     static int scale(int width) {
-        return width >= 220 ? 3 : 2;
+        return width >= 300 ? 3 : 2;
     }
 
     @Override
