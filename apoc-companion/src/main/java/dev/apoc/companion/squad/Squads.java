@@ -1,0 +1,287 @@
+package dev.apoc.companion.squad;
+
+import dev.apoc.companion.ApocCompanion;
+import dev.apoc.lib.event.DownedEvent;
+import dev.apoc.lib.event.PlayerActionEvent;
+import dev.apoc.lib.service.SquadView;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/**
+ * The squad command key on the server (design doc: companions, squad AI, the command key). A tap is a ping: the squad
+ * is shown it and who made it, and the pinger's companions take what it landed on as an order ({@link PingKind#defaultOrder}).
+ * The wheel gives an order of the player's choosing. Each player's orders are kept in his {@link Orders} for the squad
+ * brain, and each is posted as a {@link SquadEvent}. Companions act on none of it yet: that is the brain's part.
+ *
+ * <p>Both go through the lib's {@code PlayerActionEvent} first ({@link #PING}, {@link #ORDER}): a player that may not,
+ * cannot (apoc-medical's rule for the downed, say). What the client aimed at is checked here: within reach, the entity
+ * there and alive, the block loaded; what it is, the server reads for itself.
+ */
+@EventBusSubscriber(modid = ApocCompanion.MODID)
+public final class Squads {
+    /** The actions posted before a ping and before an order from the wheel. */
+    public static final ResourceLocation PING = ApocCompanion.id("ping"), ORDER = ApocCompanion.id("order");
+    /**
+     * How much farther than the range an aim is taken, in blocks: the client sees entities a moment late, and its idea of
+     * where the player stands is a little ahead of the server's.
+     */
+    static final double SLACK = 8;
+    /** How far a retreat with nothing aimed at points, in blocks. */
+    static final double RETREAT_REACH = 32;
+
+    private static final Map<UUID, Orders> ORDERS = new HashMap<>();
+
+    private Squads() {}
+
+    /** {@code leader}'s orders: all followed and on his lead until he says otherwise. Server side. */
+    public static Orders orders(UUID leader) {
+        return ORDERS.computeIfAbsent(leader, id -> new Orders());
+    }
+
+    public static Orders orders(Player leader) {
+        return orders(leader.getUUID());
+    }
+
+    // --- what comes from the client
+
+    /** {@code player} tapped the key, aiming at {@code aim}. */
+    public static void ping(ServerPlayer player, Aim aim) {
+        if (!able(player, PING)) return;
+        Spot spot = resolve(player, aim, SquadConfig.range());
+        if (spot == null) return;
+        Orders orders = orders(player);
+        long now = player.level().getGameTime();
+        switch (spot.kind()) {
+            // One's own companion: select her, or let her go if she was.
+            case MINE -> select(player, orders, spot.entity().getUUID().equals(orders.selected()) ? null : spot.entity());
+            // Nothing: follow; with one selected, she follows, and the next orders are for all again.
+            case NOTHING -> {
+                UUID to = orders.selected();
+                if (to != null) select(player, orders, null);
+                order(player, orders, new Order(OrderKind.FOLLOW, null, to, now), null);
+            }
+            default -> {
+                OrderKind kind = spot.kind().defaultOrder();
+                if (kind == null) mark(player, orders, spot, null, null, now);
+                else order(player, orders, new Order(kind, spot.target(), orders.selected(), now), spot);
+            }
+        }
+    }
+
+    /** {@code player} gave {@code entry} from the wheel, which opened on {@code aim}. */
+    public static void wheel(ServerPlayer player, Aim aim, WheelEntry entry) {
+        if (!entry.enabled() || !able(player, ORDER)) return;
+        Spot spot = resolve(player, aim, SquadConfig.range());
+        if (spot == null || !Wheel.offers(spot.kind(), entry)) return;
+        Orders orders = orders(player);
+        long now = player.level().getGameTime();
+        UUID to = orders.selected();
+        Engagement engagement = entry.engagement();
+        if (engagement != null) {
+            engage(player, orders, engagement);
+            return;
+        }
+        switch (entry) {
+            case MARK -> mark(player, orders, spot, null, null, now);
+            case SELECT -> select(player, orders, spot.entity().getUUID().equals(orders.selected()) ? null : spot.entity());
+            case HER_FOLLOW -> order(player, orders, new Order(OrderKind.FOLLOW, null, spot.entity().getUUID(), now), null);
+            case HER_HOLD -> order(player, orders, new Order(OrderKind.HOLD, null, spot.entity().getUUID(), now), null);
+            case MOVE_THERE -> order(player, orders, new Order(OrderKind.MOVE_TO, spot.target(), to, now), spot);
+            case FOCUS_FIRE -> order(player, orders, new Order(OrderKind.FOCUS_FIRE, spot.target(), to, now), spot);
+            case STACK -> order(player, orders, new Order(OrderKind.STACK, spot.target(), to, now), spot);
+            case HOLD_DOOR -> order(player, orders, new Order(OrderKind.HOLD_DOOR, spot.target(), to, now), spot);
+            case HELP_UP -> order(player, orders, new Order(OrderKind.HELP_UP, spot.target(), to, now), spot);
+            case FOLLOW -> order(player, orders, new Order(OrderKind.FOLLOW, null, to, now), null);
+            case HOLD_HERE -> order(player, orders, new Order(OrderKind.HOLD, null, to, now), null);
+            case REGROUP -> order(player, orders, new Order(OrderKind.REGROUP, null, to, now), null);
+            // Toward where he looks: the spot he aimed at, shown as a place, or a point that way when he aimed at nothing.
+            case RETREAT -> {
+                Target toward = Target.at(spot.target().pos());
+                order(player, orders, new Order(OrderKind.RETREAT, toward, to, now),
+                        spot.kind() == PingKind.NOTHING ? null : new Spot(PingKind.GROUND, toward, null));
+            }
+            default -> {}
+        }
+    }
+
+    /** Whether {@code player} may command now: alive, playing, and no mod's rule against it. */
+    private static boolean able(ServerPlayer player, ResourceLocation action) {
+        if (!player.isAlive() || player.isSpectator()) return false;
+        PlayerActionEvent check = PlayerActionEvent.check(player, action);
+        if (check.isCanceled() && check.reason() != null) player.displayClientMessage(check.reason(), true);
+        return !check.isCanceled();
+    }
+
+    /**
+     * What an aim landed on, checked: within the range (and {@link #SLACK}) of the player's eyes, the entity there, alive
+     * and not him, the block loaded. Null when it does not hold.
+     *
+     * @param kind   what it is, by the server's reading
+     * @param target where, and the block or entity
+     * @param entity the entity it is about, if any
+     */
+    record Spot(PingKind kind, Target target, @Nullable Entity entity) {}
+
+    static @Nullable Spot resolve(ServerPlayer player, Aim aim, double range) {
+        ServerLevel level = player.serverLevel();
+        Vec3 eye = player.getEyePosition();
+        double reach = range + SLACK;
+        switch (aim.what()) {
+            case NOTHING -> {
+                Vec3 look = aim.look().lengthSqr() > 1e-6 ? aim.look().normalize() : player.getLookAngle();
+                return new Spot(PingKind.NOTHING, Target.at(eye.add(look.scale(RETREAT_REACH))), null);
+            }
+            case ENTITY -> {
+                Entity e = level.getEntity(aim.entity());
+                if (e == null || !e.isAlive() || e == player || e.isSpectator()) return null;
+                if (e.getBoundingBox().distanceToSqr(eye) > reach * reach) return null;
+                PingKind kind = PingKind.of(Sightings.of(player, e));
+                // A thing that is nothing to the squad marks the ground it stands on.
+                if (kind == PingKind.GROUND) return new Spot(kind, new Target(e.position(), e.blockPosition(), null, null), null);
+                return new Spot(kind, new Target(e.position(), null, null, e.getUUID()), e);
+            }
+            case BLOCK -> {
+                BlockPos pos = aim.block();
+                if (aim.at().distanceToSqr(eye) > reach * reach || aim.at().distanceToSqr(Vec3.atCenterOf(pos)) > 3 || !level.isLoaded(pos)) return null;
+                BlockState state = level.getBlockState(pos);
+                if (Sightings.door(state)) {
+                    BlockPos base = Sightings.doorBase(pos, state);
+                    return new Spot(PingKind.DOOR, new Target(Vec3.atCenterOf(base), base, aim.face(), null), null);
+                }
+                return new Spot(PingKind.GROUND, new Target(aim.at(), pos, aim.face(), null), null);
+            }
+        }
+        return null;
+    }
+
+    // --- what an order does
+
+    private static void order(ServerPlayer player, Orders orders, Order order, @Nullable Spot shown) {
+        orders.give(order);
+        NeoForge.EVENT_BUS.post(new SquadEvent.Ordered(player, order));
+        if (shown != null) mark(player, orders, shown, order.kind(), order.to(), order.givenAt());
+        else toSquad(player, new SquadPayloads.NotePayload(player.getUUID(), player.getGameProfile().getName(), Optional.of(order.kind()),
+                name(player, order.to()), Optional.empty()));
+    }
+
+    /** {@code player}'s new ping, in place of the one before, shown to his squad. */
+    private static void mark(ServerPlayer player, Orders orders, Spot spot, @Nullable OrderKind order, @Nullable UUID to, long now) {
+        int ticks = SquadConfig.pingTicks();
+        Ping ping = new Ping(spot.kind(), spot.target(), order, now, now + ticks);
+        orders.ping(ping);
+        NeoForge.EVENT_BUS.post(new SquadEvent.Pinged(player, ping));
+        toSquad(player, new SquadPayloads.MarkPayload(player.getUUID(), player.getGameProfile().getName(), spot.kind(), spot.target().pos(),
+                spot.entity() != null ? spot.entity().getId() : -1, Optional.ofNullable(order), order != null ? name(player, to) : Optional.empty(), ticks));
+    }
+
+    private static void engage(ServerPlayer player, Orders orders, Engagement engagement) {
+        orders.engage(engagement);
+        NeoForge.EVENT_BUS.post(new SquadEvent.Engaged(player, engagement));
+        toSquad(player, new SquadPayloads.NotePayload(player.getUUID(), player.getGameProfile().getName(), Optional.empty(), Optional.empty(),
+                Optional.of(engagement)));
+        sendState(player);
+    }
+
+    private static void select(ServerPlayer player, Orders orders, @Nullable Entity companion) {
+        orders.select(companion != null ? companion.getUUID() : null);
+        NeoForge.EVENT_BUS.post(new SquadEvent.Selected(player, companion));
+        sendState(player);
+    }
+
+    /** The name of the companion an order is for; empty for the whole squad. */
+    private static Optional<Component> name(ServerPlayer player, @Nullable UUID to) {
+        if (to == null) return Optional.empty();
+        Entity her = player.serverLevel().getEntity(to);
+        return Optional.of(her != null ? her.getDisplayName() : Component.translatable("apoc_companion.squad.companion"));
+    }
+
+    /** To everyone in {@code player}'s squad who is in his level, him too. */
+    private static void toSquad(ServerPlayer player, CustomPacketPayload payload) {
+        for (ServerPlayer mate : SquadView.get().onlineSquad(player)) {
+            if (mate.level() == player.level() && mate.connection.hasChannel(payload)) PacketDistributor.sendToPlayer(mate, payload);
+        }
+    }
+
+    /** {@code player}'s own command state, for his screen. */
+    static void sendState(ServerPlayer player) {
+        Orders orders = orders(player);
+        UUID selected = orders.selected();
+        Entity her = selected != null ? player.serverLevel().getEntity(selected) : null;
+        SquadPayloads.StatePayload state = new SquadPayloads.StatePayload(orders.engagement(), her != null ? her.getId() : -1,
+                selected == null ? Optional.empty() : Optional.of(her != null ? her.getDisplayName() : Component.translatable("apoc_companion.squad.companion")));
+        if (player.connection != null && player.connection.hasChannel(state)) PacketDistributor.sendToPlayer(player, state);
+    }
+
+    // --- keeping the orders true
+
+    /** Focus fire on the dead, and helping them up, ends; a dead companion is no longer selected. */
+    @SubscribeEvent
+    static void died(LivingDeathEvent event) {
+        if (event.getEntity().level().isClientSide() || ORDERS.isEmpty()) return;
+        UUID dead = event.getEntity().getUUID();
+        ORDERS.forEach((leader, orders) -> {
+            orders.end(dead, OrderKind.Slot.FOCUS);
+            orders.end(dead, OrderKind.Slot.HELP);
+            if (dead.equals(orders.selected())) {
+                orders.select(null);
+                ServerPlayer player = event.getEntity().level().getServer().getPlayerList().getPlayer(leader);
+                if (player != null) sendState(player);
+            }
+        });
+    }
+
+    /** Helping someone up ends once they are up. */
+    @SubscribeEvent
+    static void revived(DownedEvent.Revive event) {
+        UUID up = event.entity().getUUID();
+        ORDERS.values().forEach(orders -> orders.end(up, OrderKind.Slot.HELP));
+    }
+
+    @SubscribeEvent
+    static void loggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) sendState(player);
+    }
+
+    @SubscribeEvent
+    static void changedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) sendState(player);
+    }
+
+    @SubscribeEvent
+    static void respawned(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) sendState(player);
+    }
+
+    /** A ping is gone with the player who made it. */
+    @SubscribeEvent
+    static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        Orders orders = ORDERS.get(event.getEntity().getUUID());
+        if (orders != null) orders.clearPing();
+    }
+
+    /** The orders belong to the server that kept them: a single player client keeps running after it stops. */
+    @SubscribeEvent
+    static void stopped(ServerStoppedEvent event) {
+        ORDERS.clear();
+    }
+}
