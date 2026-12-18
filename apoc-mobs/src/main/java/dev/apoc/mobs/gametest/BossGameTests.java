@@ -1,5 +1,6 @@
 package dev.apoc.mobs.gametest;
 
+import net.minecraft.world.entity.Mob;
 import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.bandit.Bandit;
@@ -255,13 +256,13 @@ public final class BossGameTests {
         private static final Map<Bandit, OneRound> GUNS = new HashMap<>();
         private static final Firearm BY_BANDIT = new Firearm() {
             @Override
-            public boolean loaded(Bandit by) {
+            public boolean loaded(Mob by) {
                 OneRound gun = GUNS.get(by);
                 return gun != null && gun.rounds > 0;
             }
 
             @Override
-            public boolean fire(Bandit by, Vec3 aim, double distance) {
+            public boolean fire(Mob by, Vec3 aim, double distance) {
                 OneRound gun = GUNS.get(by);
                 gun.rounds--;
                 gun.fired++;
@@ -271,12 +272,12 @@ public final class BossGameTests {
             }
 
             @Override
-            public int reload(Bandit by) {
+            public int reload(Mob by) {
                 return 3;
             }
 
             @Override
-            public void load(Bandit by) {
+            public void load(Mob by) {
                 OneRound gun = GUNS.get(by);
                 gun.rounds = 1;
                 if (gun.fired > 0) gun.loaded = true;

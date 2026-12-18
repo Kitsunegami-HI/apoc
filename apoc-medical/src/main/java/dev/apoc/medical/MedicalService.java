@@ -43,4 +43,19 @@ final class MedicalService implements MedicalApi {
     private static boolean kept(LivingEntity entity) {
         return entity instanceof ServerPlayer || !(entity instanceof Player) && !entity.level().isClientSide && Bodies.has(entity);
     }
+
+    @Override
+    public boolean help(LivingEntity rescuer, LivingEntity downed) {
+        return !rescuer.level().isClientSide() && dev.apoc.medical.downed.Rescue.help(rescuer, downed);
+    }
+
+    @Override
+    public @Nullable MedicalApi.Use plan(LivingEntity user, net.minecraft.world.item.ItemStack drug) {
+        return user.level().isClientSide() ? null : dev.apoc.medical.drug.Drugs.plan(user, drug);
+    }
+
+    @Override
+    public boolean use(LivingEntity user, net.minecraft.world.item.ItemStack drug) {
+        return !user.level().isClientSide() && dev.apoc.medical.drug.Drugs.selfUse(user, drug);
+    }
 }

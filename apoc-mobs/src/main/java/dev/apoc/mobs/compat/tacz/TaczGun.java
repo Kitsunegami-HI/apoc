@@ -1,5 +1,6 @@
 package dev.apoc.mobs.compat.tacz;
 
+import net.minecraft.world.entity.Mob;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.entity.IGunOperator;
 import com.tacz.guns.api.item.IGun;
@@ -45,7 +46,7 @@ public final class TaczGun implements Firearm {
     }
 
     @Override
-    public void taken(Bandit by) {
+    public void taken(Mob by) {
         ItemStack stack = by.getMainHandItem();
         IGun gun = IGun.getIGunOrNull(stack);
         List<FireMode> modes = data(stack).map(GunData::getFireModeSet).orElse(List.of());
@@ -56,19 +57,19 @@ public final class TaczGun implements Firearm {
     }
 
     @Override
-    public void raise(Bandit by, boolean up) {
+    public void raise(Mob by, boolean up) {
         IGunOperator.fromLivingEntity(by).aim(up);
     }
 
     @Override
-    public boolean loaded(Bandit by) {
+    public boolean loaded(Mob by) {
         ItemStack stack = by.getMainHandItem();
         IGun gun = IGun.getIGunOrNull(stack);
         return gun.getCurrentAmmoCount(stack) > 0 || gun.hasBulletInBarrel(stack);
     }
 
     @Override
-    public boolean fire(Bandit by, Vec3 aim, double distance) {
+    public boolean fire(Mob by, Vec3 aim, double distance) {
         float pitch = (float) -Math.toDegrees(Math.asin(aim.y)), yaw = (float) Math.toDegrees(Mth.atan2(-aim.x, aim.z));
         IGunOperator operator = IGunOperator.fromLivingEntity(by);
         switch (operator.shoot(() -> pitch, () -> yaw)) {
@@ -83,13 +84,13 @@ public final class TaczGun implements Firearm {
     }
 
     @Override
-    public int reload(Bandit by) {
+    public int reload(Mob by) {
         float seconds = data(by.getMainHandItem()).map(gun -> gun.getReloadData().getCooldown().getEmptyTime()).orElse(0F);
         return Mth.clamp((int) (seconds * 20), QUICKEST, SLOWEST);
     }
 
     @Override
-    public void load(Bandit by) {
+    public void load(Mob by) {
         ItemStack stack = by.getMainHandItem();
         IGun gun = IGun.getIGunOrNull(stack);
         data(stack).ifPresent(data -> {
@@ -100,7 +101,7 @@ public final class TaczGun implements Firearm {
 
     /** Rounds of the gun's ammunition, in stacks as large as they go. */
     @Override
-    public List<ItemStack> ammo(Bandit by, int rounds) {
+    public List<ItemStack> ammo(Mob by, int rounds) {
         return data(by.getMainHandItem()).map(GunData::getAmmoId).map(id -> {
             List<ItemStack> stacks = new java.util.ArrayList<>();
             for (int left = rounds; left > 0; ) {

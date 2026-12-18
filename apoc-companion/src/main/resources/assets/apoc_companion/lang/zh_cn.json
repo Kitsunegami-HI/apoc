@@ -2,5 +2,9 @@
   "entity.apoc_companion.companion": "同伴",
   "item.apoc_companion.companion_spawn_egg": "同伴刷怪蛋",
   "apoc_companion.outfit": "换装",
-  "apoc_companion.outfit.tooltip": "换上她的另一套衣服：入队时的轻装，或摆摊时的行商装。"
+  "apoc_companion.outfit.tooltip": "换上她的另一套衣服：入队时的轻装，或摆摊时的行商装。",
+  "item.apoc_companion.shop_lining": "千两屋的围裙内衬",
+  "apoc_companion.senryou": "千两",
+  "apoc_companion.shop.not_yet": "千两：货架还在整理，过两天再来吧～",
+  "commands.apoc_companion.shopkeeper": "千两在这里开了店"
 }

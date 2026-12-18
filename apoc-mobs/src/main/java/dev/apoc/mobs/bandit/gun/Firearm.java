@@ -1,5 +1,6 @@
 package dev.apoc.mobs.bandit.gun;
 
+import net.minecraft.world.entity.Mob;
 import dev.apoc.mobs.bandit.Bandit;
 import java.util.List;
 import net.minecraft.world.item.ItemStack;
@@ -12,30 +13,30 @@ import net.minecraft.world.phys.Vec3;
  */
 public interface Firearm {
     /** It has been taken in hand, or its bandit has come back into the world with it. */
-    default void taken(Bandit by) {}
+    default void taken(Mob by) {}
 
     /** It is brought up to fire, or let down. */
-    default void raise(Bandit by, boolean up) {}
+    default void raise(Mob by, boolean up) {}
 
     /** Whether there is a round in it. */
-    boolean loaded(Bandit by);
+    boolean loaded(Mob by);
 
     /**
      * Fires a round along {@code aim} (of length 1), at something {@code distance} blocks off.
      *
      * @return false if it would not go off yet, as between two rounds
      */
-    boolean fire(Bandit by, Vec3 aim, double distance);
+    boolean fire(Mob by, Vec3 aim, double distance);
 
     /**
      * Reloading it begins.
      *
      * @return how many ticks it takes
      */
-    int reload(Bandit by);
+    int reload(Mob by);
 
     /** Reloading it is done: it is full. */
-    void load(Bandit by);
+    void load(Mob by);
 
     /** How many reloads one of its bandit's magazines makes: one for a gun, more for what is loaded a round at a time. */
     default int loadsPerMagazine() {
@@ -43,7 +44,7 @@ public interface Firearm {
     }
 
     /** {@code rounds} for it, as items, for its bandit to leave dead; none if it takes none that are. */
-    default List<ItemStack> ammo(Bandit by, int rounds) {
+    default List<ItemStack> ammo(Mob by, int rounds) {
         return List.of();
     }
 }

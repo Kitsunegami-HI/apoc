@@ -113,6 +113,7 @@ public final class ArmourFits {
     /** Puts the piece in {@code slot} on her, if it is armour drawn by a humanoid model; whether it did. */
     private static boolean armour(CompanionEntity companion, Rig rig, Body body, EquipmentSlot slot, List<Piece> pieces, List<Object> key) {
         ItemStack stack = companion.getItemBySlot(slot);
+        if (stack.is(dev.apoc.companion.ApocCompanion.SHOP_LINING.get())) return false; // under her clothes: not drawn
         if (!(stack.getItem() instanceof ArmorItem armor) || armor.getEquipmentSlot() != slot) return false;
         boolean legs = slot == EquipmentSlot.LEGS;
         HumanoidModel<?> original = vanilla(legs);

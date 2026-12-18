@@ -1,5 +1,6 @@
 package dev.apoc.mobs.gametest;
 
+import net.minecraft.world.entity.Mob;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.bandit.Bandit;
 import dev.apoc.mobs.bandit.Bandits;
@@ -216,27 +217,27 @@ public final class SidearmGameTests {
         }
 
         @Override
-        public boolean loaded(Bandit by) {
+        public boolean loaded(Mob by) {
             return rounds(by.getMainHandItem()) > 0;
         }
 
         @Override
-        public boolean fire(Bandit by, Vec3 aim, double distance) {
+        public boolean fire(Mob by, Vec3 aim, double distance) {
             return false;
         }
 
         @Override
-        public int reload(Bandit by) {
+        public int reload(Mob by) {
             return 5;
         }
 
         @Override
-        public void load(Bandit by) {
+        public void load(Mob by) {
             setRounds(by.getMainHandItem(), 10);
         }
 
         @Override
-        public List<ItemStack> ammo(Bandit by, int rounds) {
+        public List<ItemStack> ammo(Mob by, int rounds) {
             ItemStack nuggets = new ItemStack(Items.GOLD_NUGGET, rounds);
             nuggets.set(DataComponents.CUSTOM_NAME, Component.literal(name(by.getMainHandItem())));
             return List.of(nuggets);
