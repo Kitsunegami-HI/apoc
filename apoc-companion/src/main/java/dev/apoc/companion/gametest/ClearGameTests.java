@@ -835,13 +835,19 @@ public final class ClearGameTests {
         double line = h.absoluteVec(new Vec3(0, 0, 15.5)).z;
         Map<CompanionEntity, Boolean> through = new HashMap<>();
         boolean[] back = {false}, on = {false}, halted = {false};
-        double[] nearest = {Double.MAX_VALUE};
+        // How long each has been up against him, and the longest any was (ticks): brushing past him on her way, in the one
+        // way into the room he stands before, is no walking into him; staying there is.
+        Map<CompanionEntity, Integer> against = new HashMap<>();
+        int[] longest = {0};
         h.onEachTick(() -> {
             if (!on[0]) return;
             for (CompanionEntity her : c) {
                 if (her.getZ() > line + 0.6) through.put(her, true);
                 if (through.containsKey(her) && her.getZ() < line - 0.6) back[0] = true;
-                if (halted[0]) nearest[0] = Math.min(nearest[0], Math.hypot(her.getX() - owner.getX(), her.getZ() - owner.getZ()));
+                if (!halted[0]) continue;
+                int n = Math.hypot(her.getX() - owner.getX(), her.getZ() - owner.getZ()) < 0.8 ? against.merge(her, 1, Integer::sum) : 0;
+                if (n == 0) against.remove(her);
+                longest[0] = Math.max(longest[0], n);
             }
         });
         h.startSequence()
@@ -855,7 +861,11 @@ public final class ClearGameTests {
                     try {
                         h.assertTrue(!through.isEmpty(), "none went through (the test is no test)");
                         h.assertTrue(!back[0], "one through came back out");
-                        h.assertTrue(nearest[0] >= 0.7, "one walked into him: " + nearest[0]);
+                        h.assertTrue(longest[0] <= 20, "one stayed up against him for " + longest[0] + " ticks");
+                        for (CompanionEntity her : c) {
+                            double d = Math.hypot(her.getX() - owner.getX(), her.getZ() - owner.getZ());
+                            h.assertTrue(d >= 0.9, "one stands up against him at the last: " + d);
+                        }
                     } finally {
                         leave(owner);
                         discard(c);
@@ -894,6 +904,39 @@ public final class ClearGameTests {
                 .thenExecute(() -> {
                     try {
                         h.assertTrue(went[0], "his quick pass through the doorway was missed");
+                    } finally {
+                        leave(owner);
+                        discard(c);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * He is put from well before the doorway to past it (teleported, say): he went through no doorway, and they do not
+     * follow him through it one at a time.
+     */
+    @GameTest(template = FIELD, batch = "breach_indoor", timeoutTicks = 400)
+    public static void aJumpPastADoorwayIsNoGoingThrough(GameTestHelper h) {
+        rooms(h);
+        ServerPlayer owner = player(h, 20.5, 8.5, 0);
+        CompanionEntity[] c = behind(h, owner);
+        boolean[] went = {false}, on = {false};
+        h.onEachTick(() -> {
+            SquadBrain brain = brain(h, owner);
+            if (on[0] && brain != null && brain.goingThrough(owner.getUUID())) went[0] = true;
+        });
+        h.startSequence()
+                .thenIdle(30)
+                .thenExecute(() -> on[0] = true)
+                .thenExecute(() -> {
+                    Vec3 at = h.absoluteVec(new Vec3(20.5, 0, 17.6));
+                    owner.teleportTo(at.x, at.y, at.z);
+                })
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    try {
+                        h.assertTrue(!went[0], "they follow him through a doorway he was put past");
                     } finally {
                         leave(owner);
                         discard(c);

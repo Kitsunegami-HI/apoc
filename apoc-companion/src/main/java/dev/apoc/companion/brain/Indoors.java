@@ -35,6 +35,11 @@ public final class Indoors {
     static final double PAST = 0.6, OUT = 0.5;
     /** All through and he gone this far from the doorway, they are done with it (blocks). */
     static final double GONE = 8;
+    /**
+     * Further than this between two rounds, he did not walk there (blocks): sprint-jumping he goes 1.8, on a horse at its
+     * fastest under 4.
+     */
+    static final double JUMP = 6;
     /** How long a bound lasts at most before the halves swap, and at least (ticks); within this of her place, a mover is up (blocks). */
     static final int BOUND_MOST = 40, BOUND_LEAST = 20;
     static final double UP = 1.5;
@@ -99,6 +104,13 @@ public final class Indoors {
             UUID pid = p.getUUID();
             Leader l = brain.leaderOf(pid);
             Vec3 at = p.position(), before = was.put(pid, at);
+            // Gone further than one goes on foot between two rounds (teleported, respawned, a pearl): no way between to look
+            // along for doorways (its blocks may not even be loaded), and no doorway they are following him through.
+            if (before != null && Math.hypot(at.x - before.x, at.z - before.z) > JUMP) {
+                before = null;
+                entering.remove(pid);
+                through.remove(pid);
+            }
             Through t = through.get(pid);
             if (t != null) {
                 // Back out of it: they follow him as before. All through and he gone on, or waited for too long: so too.
