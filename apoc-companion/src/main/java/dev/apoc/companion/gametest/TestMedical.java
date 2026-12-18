@@ -22,13 +22,16 @@ import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
  * apoc-medical, as far as her keeping shop asks it, for her GameTests (which run without it): who is down ({@link #DOWN}),
  * who is out cold ({@link #OUT}),
  * got up after 100 ticks of help from within 4.5 blocks; who is hurt ({@link #HURT}), whom paper treats, wrapped, in a
- * second. Only without apoc-medical; not in the jar.
+ * second, oneself or another within 3 blocks in sight (lib 1.26.0); who treated whom ({@link #TREATED}). Only without
+ * apoc-medical; not in the jar.
  */
 @EventBusSubscriber(modid = ApocCompanion.MODID, bus = EventBusSubscriber.Bus.MOD)
 public final class TestMedical implements MedicalApi {
     static final Set<LivingEntity> DOWN = Collections.newSetFromMap(new WeakHashMap<>()), HURT = Collections.newSetFromMap(new WeakHashMap<>()),
             OUT = Collections.newSetFromMap(new WeakHashMap<>());
     static final Map<LivingEntity, Integer> HELPED = new WeakHashMap<>();
+    /** Each use of paper that treated someone: who used it on whom. */
+    static final java.util.List<LivingEntity[]> TREATED = new java.util.concurrent.CopyOnWriteArrayList<>();
     static final int TO_GET_UP = 100;
 
     private TestMedical() {}
@@ -36,6 +39,23 @@ public final class TestMedical implements MedicalApi {
     @SubscribeEvent
     static void onConstruct(FMLConstructModEvent event) {
         if (!ModList.get().isLoaded("apoc_medical")) ApocServices.provide(MedicalApi.KEY, new TestMedical(), ApocCompanion.MODID);
+    }
+
+    /** Hurts {@code entity}, so that paper treats it, or heals it (for the dev scenes). */
+    public static void hurt(LivingEntity entity, boolean hurt) {
+        if (hurt) HURT.add(entity);
+        else HURT.remove(entity);
+    }
+
+    /** Whether {@code entity} is hurt, as paper treats it. */
+    public static boolean hurt(LivingEntity entity) {
+        return HURT.contains(entity);
+    }
+
+    /** Puts {@code entity} down, or up (for the dev scenes). */
+    public static void down(LivingEntity entity, boolean down) {
+        if (down) DOWN.add(entity);
+        else DOWN.remove(entity);
     }
 
     /** Lays {@code entity} out cold, or wakes it, as apoc-medical would (for the dev scenes, which run without it). */
@@ -78,6 +98,22 @@ public final class TestMedical implements MedicalApi {
 
     @Override
     public boolean use(LivingEntity user, ItemStack drug) {
-        return plan(user, drug) != null && HURT.remove(user);
+        boolean used = plan(user, drug) != null && HURT.remove(user);
+        if (used) TREATED.add(new LivingEntity[] {user, user});
+        return used;
+    }
+
+    @Override
+    public @Nullable Use plan(LivingEntity user, LivingEntity patient, ItemStack drug) {
+        if (user == patient) return plan(user, drug);
+        return HURT.contains(patient) && drug.is(Items.PAPER) ? new Use(20, "wrap") : null;
+    }
+
+    @Override
+    public boolean use(LivingEntity user, LivingEntity patient, ItemStack drug) {
+        if (user == patient) return use(user, drug);
+        if (plan(user, patient, drug) == null || user.distanceTo(patient) > 3 || !user.hasLineOfSight(patient) || !HURT.remove(patient)) return false;
+        TREATED.add(new LivingEntity[] {user, patient});
+        return true;
     }
 }
