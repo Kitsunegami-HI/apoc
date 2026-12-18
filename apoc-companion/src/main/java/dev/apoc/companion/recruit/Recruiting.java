@@ -3,7 +3,6 @@ package dev.apoc.companion.recruit;
 import com.mojang.logging.LogUtils;
 import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.Carried;
-import dev.apoc.companion.CompanionConfig;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Outfit;
 import dev.apoc.companion.shop.ShopGear;
@@ -32,7 +31,7 @@ import org.slf4j.Logger;
 
 /**
  * Taking 千两 on (design doc: the trader, and companions; the lead, 2026-12-18): a player at her stall pays her price
- * ({@link CompanionConfig#PRICE}, 30,000 by default) and she joins him. The server checks, in order: she keeps shop and is
+ * ({@code [recruit] price} of the server config, 30,000 by default) and she joins him. The server checks, in order: she keeps shop and is
  * nobody's; no one else has taken her on ({@link Hires}: she is one of a kind); he is near her; his squad has a place for
  * her (raid's cap counts players and their companions); he can pay. Then the lib's {@link PlayerActionEvent} (others may
  * refuse it), and the wallet. Refused, nothing is taken and he is told why.
@@ -73,7 +72,7 @@ public final class Recruiting {
 
     /** Her price now. */
     public static long price() {
-        return CompanionConfig.price();
+        return dev.apoc.companion.squad.SquadConfig.recruitPrice();
     }
 
     /** What {@code player} has to pay with. */

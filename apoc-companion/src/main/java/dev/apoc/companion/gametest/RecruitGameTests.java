@@ -123,7 +123,8 @@ public final class RecruitGameTests {
      * Paid her price at her stall, she is the player's: the money taken (for {@code apoc_companion:recruit}), she keeps no
      * shop (nor the stall's mark, so the stall leaves her when it moves, nor her shop's bounds), in her field clothes, her
      * apron's lining off, her gun as it was (loaded), a daypack with two magazines' worth of rounds for it and the medicine
-     * she kept shop with; the world notes her as his; saved and loaded, all of it holds.
+     * she kept shop with; the world notes her as his; saved and loaded, all of it holds. Clients are told whose she is, then
+     * and once she is read back.
      */
     @GameTest(template = ARENA, batch = "recruit_pays")
     public static void sheJoinsWhoPaysHer(GameTestHelper h) {
@@ -153,17 +154,30 @@ public final class RecruitGameTests {
             Hires hires = Hires.of(h.getLevel().getServer());
             h.assertTrue(hires.taken(Hires.SENRYOU) && hires.companionsOf(player.getUUID()).equals(List.of(her.getUUID())), "the world does not note her as his: " + hires.all());
             h.assertTrue(her.lastLine().equals(Lines.RECRUITED), "she said nothing on joining: " + her.lastLine());
+            h.assertTrue(dev.apoc.companion.squad.Sightings.mine(player, seenByClients(h, her)), "what clients are sent of her does not make her his");
             CompanionEntity copy = ApocCompanion.COMPANION.get().create(h.getLevel());
             copy.load(her.saveWithoutId(new CompoundTag()));
             h.assertTrue(player.getUUID().equals(copy.getOwnerUUID()) && !copy.keepsShop() && !copy.hasRestriction() && copy.outfit() == Outfit.FIELD,
                     "saved and loaded, she is not his companion as she was");
             h.assertTrue(arrows(copy) == 12, "saved and loaded, she carries " + arrows(copy) + " bolts");
+            h.assertTrue(dev.apoc.companion.squad.Sightings.mine(player, seenByClients(h, copy)), "read back (a relog), what clients are sent of her does not make her his");
         } finally {
             noHires(h);
             leave(player);
             her.discard();
         }
         h.succeed();
+    }
+
+    /**
+     * Her as a client has her: a fresh one given what the server sends a client that starts to see her (her synced data),
+     * as the squad key's wheel and pings ask whose she is on the client ({@code squad.Sightings.mine}).
+     */
+    private static CompanionEntity seenByClients(GameTestHelper h, CompanionEntity her) {
+        CompanionEntity seen = ApocCompanion.COMPANION.get().create(h.getLevel());
+        List<net.minecraft.network.syncher.SynchedEntityData.DataValue<?>> sent = her.getEntityData().getNonDefaultValues();
+        if (sent != null) seen.getEntityData().assignValues(sent);
+        return seen;
     }
 
     /**

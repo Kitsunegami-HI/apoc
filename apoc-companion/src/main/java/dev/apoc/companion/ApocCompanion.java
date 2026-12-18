@@ -14,8 +14,8 @@ import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.CompanionQuery;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
@@ -59,10 +59,11 @@ public final class ApocCompanion {
             () -> IMenuTypeExtension.create(RecruitMenu::client));
 
     public ApocCompanion(IEventBus modBus, ModContainer container) {
+        // One server config for the module: the squad key's pings and 千两's price (squad.SquadConfig).
+        container.registerConfig(ModConfig.Type.SERVER, dev.apoc.companion.squad.SquadConfig.SPEC);
         ENTITIES.register(modBus);
         ITEMS.register(modBus);
         MENUS.register(modBus);
-        container.registerConfig(ModConfig.Type.SERVER, CompanionConfig.SPEC);
         modBus.addListener(ApocCompanion::attributes);
         modBus.addListener(ApocCompanion::tabs);
         // Who owns which companion, for squads (lib 1.24.0).
