@@ -1,0 +1,232 @@
+{
+  "senses": "apoc_mobs:alpha_wolf",
+  "marksmanship": "apoc_mobs:alpha_wolf",
+  "tactics": "apoc_mobs:alpha_wolf",
+  "magazines": [5, 6],
+  "ammo_drop": [25, 45],
+  "health": 55,
+  "gun": [0.8, 0.95],
+  "speed": 0.30,
+  "rounds": "apoc_guns:armor_piercing",
+  "solo": true,
+  "biome_camo": true,
+  "home": {
+    "reach": 120,
+    "chase": 48
+  },
+  "skin": "apoc_mobs:textures/entity/boss/alpha_wolf.png",
+  "name": "boss.apoc_mobs.alpha_wolf",
+  "sniper": {
+    "chances": [0.0, 0.3, 0.6, 1.0],
+    "damage": 18.0,
+    "laser": true
+  },
+  "hound": {
+    "health": 28,
+    "speed": 0.36,
+    "damage": 6,
+    "scale": 1.25,
+    "respawn_ticks": 300,
+    "stop_within": 16,
+    "name": "entity.apoc_mobs.alpha_wolf_hound"
+  },
+  "armor": [
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "head": "apoc_guns:sniper_hood",
+      "chest": "apoc_guns:sniper_cloak",
+      "legs": "apoc_guns:ghillie_pants",
+      "feet": "apoc_guns:ghillie_boots"
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:not",
+          "value": {
+            "type": "neoforge:mod_loaded",
+            "modid": "apoc_guns"
+          }
+        }
+      ],
+      "head": "minecraft:chainmail_helmet",
+      "chest": "minecraft:iron_chestplate",
+      "legs": "minecraft:leather_leggings",
+      "feet": "minecraft:leather_boots"
+    }
+  ],
+  "gear": [
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "slot": "face",
+      "items": [
+        {
+          "weight": 1,
+          "item": {
+            "id": "apoc_gear:face_cloth",
+            "components": {
+              "apoc_gear:pattern": "camo"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "slot": "rig",
+      "items": [
+        {
+          "weight": 1,
+          "item": "apoc_gear:type56_rig"
+        },
+        {
+          "weight": 1,
+          "item": "apoc_gear:bank_robber_rig"
+        }
+      ]
+    }
+  ],
+  "sidearm": {
+    "within": 18,
+    "magazines": [3, 4],
+    "marksmanship": "apoc_mobs:alpha_wolf_close",
+    "weapons": [
+      {
+        "neoforge:conditions": [
+          {
+            "type": "neoforge:mod_loaded",
+            "modid": "tacz"
+          }
+        ],
+        "weight": 2,
+        "item": {
+          "id": "tacz:modern_kinetic_gun",
+          "components": {
+            "minecraft:custom_data": {
+              "GunId": "tacz:spas_12"
+            }
+          }
+        },
+        "rounds": "apoc_guns:slug"
+      },
+      {
+        "neoforge:conditions": [
+          {
+            "type": "neoforge:mod_loaded",
+            "modid": "tacz"
+          }
+        ],
+        "weight": 1,
+        "item": {
+          "id": "tacz:modern_kinetic_gun",
+          "components": {
+            "minecraft:custom_data": {
+              "GunId": "tacz:m1014"
+            }
+          }
+        },
+        "rounds": "apoc_guns:slug"
+      },
+      {
+        "neoforge:conditions": [
+          {
+            "type": "neoforge:mod_loaded",
+            "modid": "tacz"
+          }
+        ],
+        "weight": 1,
+        "item": {
+          "id": "tacz:modern_kinetic_gun",
+          "components": {
+            "minecraft:custom_data": {
+              "GunId": "tacz:m870"
+            }
+          }
+        },
+        "rounds": "apoc_guns:slug"
+      },
+      {
+        "neoforge:conditions": [
+          {
+            "type": "neoforge:not",
+            "value": {
+              "type": "neoforge:mod_loaded",
+              "modid": "tacz"
+            }
+          }
+        ],
+        "weight": 1,
+        "item": "minecraft:crossbow"
+      }
+    ]
+  },
+  "melee": {
+    "within": 6,
+    "weapons": [
+      {
+        "weight": 1,
+        "item": "minecraft:iron_axe"
+      }
+    ]
+  },
+  "drops": [
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "item": "apoc_gear:rangefinder",
+      "count": [1, 1],
+      "chance": 1
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_medical"
+        }
+      ],
+      "item": "apoc_medical:field_kit",
+      "count": [1, 1],
+      "chance": 1
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_medical"
+        }
+      ],
+      "item": "apoc_medical:tourniquet",
+      "count": [1, 2],
+      "chance": 1
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_medical"
+        }
+      ],
+      "item": "apoc_medical:painkiller",
+      "count": [1, 2],
+      "chance": 1
+    }
+  ]
+}

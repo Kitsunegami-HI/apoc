@@ -59,7 +59,7 @@ public final class Bandits {
     /** A boss's egg; the tab has one for each boss, which says its tier ({@link #bossEgg}). */
     private static final DeferredItem<Item> BOSS_EGG = ITEMS.register("boss_spawn_egg", () -> new DeferredSpawnEggItem(BOSS, 0x1A1A1A, 0xE8E8E8, new Item.Properties()));
     /** The bosses there are eggs of, by tier: the tab is put together on clients, which do not have the data. */
-    private static final List<String> BOSSES = List.of("kirara", "nikita", "vyacheslav", "anton", "andrei");
+    private static final List<String> BOSSES = List.of("kirara", "nikita", "vyacheslav", "anton", "andrei", "alpha_wolf");
 
     /** The egg of boss {@code name}: a boss of tier {@code apoc_mobs:<name>}, called what the boss is. */
     public static ItemStack bossEgg(String name) {
@@ -110,6 +110,10 @@ public final class Bandits {
         });
         NeoForge.EVENT_BUS.addListener(Bandits::heard);
         NeoForge.EVENT_BUS.addListener(Bandits::shotAt);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) -> Hounds.onHoundDeath(event.getEntity()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) -> {
+            if (Hounds.isFriendlyFire(event.getEntity(), event.getSource().getEntity())) event.setCanceled(true);
+        });
     }
 
     /**

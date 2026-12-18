@@ -20,12 +20,17 @@ import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.npc.Awareness;
 import dev.apoc.mobs.npc.Marksmanship;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -52,10 +57,14 @@ import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 
 /**
  * A bandit: someone with a gun, at odds with players and the infected alike. What tier it is of decides how good it is and
@@ -85,11 +94,23 @@ public class Bandit extends Monster {
     /** What wears guns. */
     private static Supplier<GunWear> wear = GunWear::get;
 
+    /** Biome tags queried for automatic camouflage pattern selection. */
+    private static final TagKey<Biome> IS_SNOWY = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("c", "is_snowy"));
+    private static final TagKey<Biome> IS_ICY = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("c", "is_icy"));
+    private static final TagKey<Biome> IS_DESERT = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("c", "is_desert"));
+    private static final TagKey<Biome> IS_SANDY = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("c", "is_sandy"));
+    private static final TagKey<Biome> IS_BADLANDS = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("c", "is_badlands"));
+    private static final TagKey<Biome> IS_SAVANNA = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("c", "is_savanna"));
+    private static final ResourceLocation GUNS_PATTERN = ResourceLocation.fromNamespaceAndPath("apoc_guns", "pattern");
+
     private static final EntityDataAccessor<Integer> SKIN = SynchedEntityData.defineId(Bandit.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> AIMING = SynchedEntityData.defineId(Bandit.class, EntityDataSerializers.BOOLEAN);
     /** Its own skin's texture, if its tier gives it one; and what it is called, if its tier says: "" for none. */
     private static final EntityDataAccessor<String> LOOK = SynchedEntityData.defineId(Bandit.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<String> NAME = SynchedEntityData.defineId(Bandit.class, EntityDataSerializers.STRING);
+    /** Red sniper aiming laser sight state and world target point. */
+    private static final EntityDataAccessor<Boolean> LASER_ON = SynchedEntityData.defineId(Bandit.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Vector3f> LASER_TO = SynchedEntityData.defineId(Bandit.class, EntityDataSerializers.VECTOR3);
 
     private final Gunhand hands = new Gunhand(this);
     private final Gunnery gunnery = new Gunnery(this);
@@ -107,8 +128,19 @@ public class Bandit extends Monster {
     private int stowedLoads = -1;
     private boolean sideOut, firstDry, sideDry;
     private Optional<ResourceLocation> sideRounds = Optional.empty();
-    /** How much further off than it took up its second weapon whom it fights must be for it to put it away again (blocks). */
+    /** Third-stage close-quarters weapon: swaps cleanly with primary while sidearm stays stowed. */
+    private ItemStack melee = ItemStack.EMPTY;
+    private boolean meleeOut;
+    /** How much further off than it took up its second or melee weapon whom it fights must be for it to put it away (blocks). */
     private static final double PUT_AWAY = 4;
+    private static final double MELEE_PUT_AWAY = 2.5;
+    /** Per-target sniper shot count for escalating hit probabilities. */
+    private final Map<UUID, Integer> sniperShots = new HashMap<>();
+    /** Companion hound state for bosses with {@link BanditTier#hound}. */
+    private @Nullable UUID houndId;
+    private @Nullable Wolf houndRef;
+    private long nextHoundAt = LONG_AGO;
+    private boolean houndStopped;
     /** Where it looks, having heard something it does not go to see; until when (game time). */
     private @Nullable net.minecraft.world.phys.Vec3 glance;
     private long glanceUntil;
@@ -191,7 +223,8 @@ public class Bandit extends Monster {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
-        builder.define(SKIN, 0).define(AIMING, false).define(LOOK, "").define(NAME, "");
+        builder.define(SKIN, 0).define(AIMING, false).define(LOOK, "").define(NAME, "")
+                .define(LASER_ON, false).define(LASER_TO, new Vector3f());
     }
 
     /** Which of the {@link #SKINS} it looks like. */
@@ -228,7 +261,7 @@ public class Bandit extends Monster {
         return entityData.get(AIMING);
     }
 
-    void setAiming(boolean aiming) {
+    public void setAiming(boolean aiming) {
         entityData.set(AIMING, aiming);
     }
 
@@ -281,25 +314,179 @@ public class Bandit extends Monster {
         return stowed;
     }
 
+    /** Sets or clears the red sniper aiming laser sight endpoint visible to nearby players. */
+    public void setLaser(@Nullable Vec3 to) {
+        if (to == null) {
+            if (entityData.get(LASER_ON)) entityData.set(LASER_ON, false);
+            return;
+        }
+        Vector3f cur = entityData.get(LASER_TO);
+        if (cur.distanceSquared((float) to.x, (float) to.y, (float) to.z) > 1e-4F) {
+            entityData.set(LASER_TO, new Vector3f((float) to.x, (float) to.y, (float) to.z));
+        }
+        if (!entityData.get(LASER_ON)) entityData.set(LASER_ON, true);
+    }
+
+    /** The world-space endpoint of the aiming laser sight, or null when off. */
+    public @Nullable Vec3 laserTo() {
+        return entityData.get(LASER_ON) ? new Vec3(entityData.get(LASER_TO)) : null;
+    }
+
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) {
+        if (entityData.get(LASER_ON)) return distance < 160 * 160;
+        return super.shouldRenderAtSqrDistance(distance);
+    }
+
+    /** Number of instant sniper shots fired against {@code foe} so far. */
+    public int sniperShotsOn(LivingEntity foe) {
+        return sniperShots.getOrDefault(foe.getUUID(), 0);
+    }
+
+    /** Records one sniper shot fired at {@code foe}. */
+    public void noteSniperShot(LivingEntity foe) {
+        sniperShots.merge(foe.getUUID(), 1, Integer::sum);
+    }
+
+    /** Whether its third-stage melee weapon is currently in hand. */
+    public boolean meleeOut() {
+        return meleeOut;
+    }
+
+    /** Its stowed melee weapon (or primary while {@link #meleeOut()} is true); empty for none. */
+    public ItemStack meleeStowed() {
+        return melee;
+    }
+
+    /** Whether companion hound respawning has permanently stopped. */
+    public boolean houndStopped() {
+        return houndStopped;
+    }
+
+    void stopHounds() {
+        houndStopped = true;
+    }
+
+    void attachHound(Wolf wolf) {
+        houndId = wolf.getUUID();
+        houndRef = wolf;
+        nextHoundAt = level().getGameTime();
+    }
+
+    void houndDied() {
+        houndId = null;
+        houndRef = null;
+        int ticks = tier().hound().map(BanditTier.Hound::respawnTicks).orElse(300);
+        nextHoundAt = level().getGameTime() + ticks;
+    }
+
+    boolean houndDue(long now) {
+        return nextHoundAt == LONG_AGO || now >= nextHoundAt;
+    }
+
+    boolean waitingUnloadedHound(ServerLevel level) {
+        return houndId != null && (houndRef == null || houndRef.getRemovalReason() == Entity.RemovalReason.UNLOADED_TO_CHUNK
+                || houndRef.getRemovalReason() == Entity.RemovalReason.UNLOADED_WITH_PLAYER);
+    }
+
+    @Nullable Wolf resolveHound(ServerLevel level, int respawnTicks) {
+        if (houndRef != null) {
+            if (houndRef.isAlive() && !houndRef.isRemoved()) return houndRef;
+            Entity.RemovalReason reason = houndRef.getRemovalReason();
+            if (!houndRef.isAlive() || reason == Entity.RemovalReason.KILLED || reason == Entity.RemovalReason.DISCARDED) {
+                houndId = null;
+                houndRef = null;
+                nextHoundAt = level.getGameTime() + respawnTicks;
+            }
+            return null;
+        }
+        if (houndId != null) {
+            Entity found = level.getEntity(houndId);
+            if (found instanceof Wolf w && w.isAlive()) {
+                houndRef = w;
+                return w;
+            }
+            if (found != null && !found.isAlive()) {
+                houndId = null;
+                nextHoundAt = level.getGameTime() + respawnTicks;
+            }
+        }
+        return null;
+    }
+
+    /** Currently loaded companion hound for tests and inspection, if alive. */
+    public @Nullable Wolf hound(ServerLevel level) {
+        if (houndRef != null && houndRef.isAlive() && !houndRef.isRemoved()) return houndRef;
+        if (houndId != null && level.getEntity(houndId) instanceof Wolf w && w.isAlive()) {
+            houndRef = w;
+            return w;
+        }
+        return null;
+    }
+
+    /** Chooses {@code "snow"}, {@code "desert"}, or {@code null} (woodland) for {@code biome} at {@code pos}. */
+    public static @Nullable String camoFor(Holder<Biome> biome, BlockPos pos) {
+        if (biome.is(IS_SNOWY) || biome.is(IS_ICY) || biome.value().coldEnoughToSnow(pos)) return "snow";
+        if (biome.is(IS_DESERT) || biome.is(IS_SANDY) || biome.is(IS_BADLANDS) || biome.is(IS_SAVANNA)
+                || (!biome.value().hasPrecipitation() && biome.value().getBaseTemperature() >= 1.0F)) return "desert";
+        return null;
+    }
+
+    /** Sets or removes {@code apoc_guns:pattern} on every worn armour piece if {@code apoc_guns} registered it. */
+    @SuppressWarnings("unchecked")
+    public void applyCamo(@Nullable String pattern) {
+        Optional<DataComponentType<?>> maybe = BuiltInRegistries.DATA_COMPONENT_TYPE.getOptional(GUNS_PATTERN);
+        if (maybe.isEmpty()) return;
+        DataComponentType<String> type = (DataComponentType<String>) maybe.get();
+        for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+            ItemStack stack = getItemBySlot(slot);
+            if (stack.isEmpty()) continue;
+            if (pattern == null) stack.remove(type);
+            else stack.set(type, pattern);
+        }
+    }
+
     /**
-     * Takes up its second weapon when whom it fights is near enough (its tier's {@code within}), or the first has run dry;
-     * puts it away again when they are further off and the first has rounds. Not while reloading.
+     * Switches across up to three range bands: melee within {@code melee.within} (or when all guns are dry), sidearm
+     * within {@code sidearm.within} (or when the primary is dry), and primary at longer range.
      */
     private void arms() {
-        if (stowed.isEmpty() || hands.reloading()) return;
-        BanditTier.Sidearm side = tier().sidearm().orElse(null);
-        if (side == null) return;
-        if (hands.outOfAmmo()) {
+        if (hands.reloading()) return;
+        if (!meleeOut && hands.outOfAmmo()) {
             if (sideOut) sideDry = true;
             else firstDry = true;
         }
-        if (firstDry && sideDry) return; // both dry: no use changing
         LivingEntity target = getTarget();
         Awareness.Sighting seen = target == null ? null : awareness.of(target);
+        double dist = seen == null ? Double.POSITIVE_INFINITY : position().distanceTo(seen.at());
+        boolean gunsDry = firstDry && (stowed.isEmpty() || sideDry);
+        if (!melee.isEmpty() || meleeOut) {
+            float baseWithin = tier().melee().map(BanditTier.Melee::within).orElse(0F);
+            double within = baseWithin > 0 ? baseWithin + (meleeOut ? MELEE_PUT_AWAY : 0) : 0;
+            boolean wantMelee = gunsDry || (seen != null && within > 0 && dist < within);
+            if (wantMelee && !meleeOut) {
+                if (sideOut) swap();
+                swapMelee();
+                return;
+            }
+            if (!wantMelee && meleeOut) swapMelee();
+            if (meleeOut) return;
+        }
+        if (stowed.isEmpty() || gunsDry) return;
+        BanditTier.Sidearm side = tier().sidearm().orElse(null);
+        if (side == null) return;
         double within = side.within() + (sideOut ? PUT_AWAY : 0);
-        boolean near = seen != null && side.within() > 0 && position().distanceTo(seen.at()) < within;
+        boolean near = seen != null && side.within() > 0 && dist < within;
         boolean want = !sideDry && (near || firstDry);
         if (want != sideOut) swap();
+    }
+
+    /** Swaps the main-hand primary weapon and {@link #melee}. */
+    private void swapMelee() {
+        ItemStack held = getMainHandItem();
+        setItemSlot(EquipmentSlot.MAINHAND, melee);
+        melee = held;
+        meleeOut = !meleeOut;
     }
 
     /** The other weapon in hand, this one put away, each with what it has left. */
@@ -466,6 +653,7 @@ public class Bandit extends Monster {
             hands.load();
             swap();
         });
+        data.melee().flatMap(m -> m.pick(random)).ifPresent(blade -> melee = blade);
         pouch.addAll(data.pouch(random));
         // What it wears in apoc-gear's slots, if apoc-gear is there to say so.
         for (BanditTier.Worn worn : data.gear()) {
@@ -477,6 +665,7 @@ public class Bandit extends Monster {
             wear.get().wearTo(piece, data.gun().sample(random)); // armour that wears as guns do (apoc-guns'), as worn as its gun
             give(slot, piece);
         });
+        if (data.biomeCamo()) applyCamo(camoFor(level().getBiome(blockPosition()), blockPosition()));
         restrictTo(blockPosition(), data.home().map(BanditTier.Home::reach).orElse(HOME));
         setYBodyRot(getYRot()); // it stands and looks the way it was put facing
         setYHeadRot(getYRot());
@@ -521,6 +710,21 @@ public class Bandit extends Monster {
         for (ItemStack s : pouch) if (!s.isEmpty()) carried.add(s.save(registryAccess()));
         if (!carried.isEmpty()) tag.put("pouch", carried);
         if (hasRestriction()) tag.put("home", NbtUtils.writeBlockPos(getRestrictCenter()));
+        if (!melee.isEmpty()) tag.put("melee", melee.save(registryAccess()));
+        tag.putBoolean("melee_out", meleeOut);
+        if (!sniperShots.isEmpty()) {
+            ListTag shots = new ListTag();
+            sniperShots.forEach((who, count) -> {
+                CompoundTag entry = new CompoundTag();
+                entry.putUUID("who", who);
+                entry.putInt("shots", count);
+                shots.add(entry);
+            });
+            tag.put("sniper_shots", shots);
+        }
+        if (houndId != null) tag.putUUID("hound", houndId);
+        if (nextHoundAt != LONG_AGO) tag.putLong("next_hound", nextHoundAt);
+        if (houndStopped) tag.putBoolean("hound_stopped", true);
     }
 
     @Override
@@ -537,6 +741,17 @@ public class Bandit extends Monster {
         firstDry = tag.getBoolean("first_dry");
         sideDry = tag.getBoolean("side_dry");
         sideRounds = tag.contains("side_rounds") ? Optional.ofNullable(ResourceLocation.tryParse(tag.getString("side_rounds"))) : Optional.empty();
+        melee = tag.contains("melee") ? ItemStack.parse(registryAccess(), tag.get("melee")).orElse(ItemStack.EMPTY) : ItemStack.EMPTY;
+        meleeOut = tag.getBoolean("melee_out");
+        sniperShots.clear();
+        for (Tag t : tag.getList("sniper_shots", Tag.TAG_COMPOUND)) {
+            CompoundTag entry = (CompoundTag) t;
+            if (entry.hasUUID("who")) sniperShots.put(entry.getUUID("who"), entry.getInt("shots"));
+        }
+        houndId = tag.hasUUID("hound") ? tag.getUUID("hound") : null;
+        houndRef = null;
+        nextHoundAt = tag.contains("next_hound") ? tag.getLong("next_hound") : LONG_AGO;
+        houndStopped = tag.getBoolean("hound_stopped");
         if (tag.hasUUID("squad")) squad = tag.getUUID("squad"); // squadSince stays: none join it now
         lastThrow = tag.contains("threw") ? tag.getLong("threw") : LONG_AGO;
         pouch.clear();
@@ -568,7 +783,7 @@ public class Bandit extends Monster {
 
     @Override
     public boolean isAlliedTo(Entity other) {
-        return other instanceof Bandit || super.isAlliedTo(other);
+        return other instanceof Bandit || other.getTags().contains(Hounds.TAG) || super.isAlliedTo(other);
     }
 
     /** They do not hurt each other, however much they get in each other's way. Hit by a foe, it knows of them. */
@@ -602,6 +817,7 @@ public class Bandit extends Monster {
         else if (getTarget() == null && glance != null && level().getGameTime() < glanceUntil) getLookControl().setLookAt(glance.x, glance.y + 1.5, glance.z);
         arms();
         hands.tick();
+        Hounds.tick(this);
         // As the infected do: a downed target is left for anyone else in reach.
         LivingEntity target = getTarget();
         if ((tickCount + getId()) % 10 == 0 && target != null && Targets.downed(target)) {
@@ -613,6 +829,8 @@ public class Bandit extends Monster {
     /** Besides what it has, a set number of rounds for its gun, however many it fired. */
     @Override
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
+        setLaser(null);
+        if (meleeOut) swapMelee();
         if (sideOut) swap(); // its first weapon in hand, to leave as it would, and rounds for it
         // Rounds for it, made while it is in hand: vanilla's drop (super's) takes it out of the hand.
         List<ItemStack> ammo = ammo(tier().ammoDrop().sample(random));
@@ -624,6 +842,8 @@ public class Bandit extends Monster {
         }
         if (!stowed.isEmpty()) spawnAtLocation(stowed); // and the weapon it had put away
         stowed = ItemStack.EMPTY;
+        if (!melee.isEmpty()) spawnAtLocation(melee);
+        melee = ItemStack.EMPTY;
         pouch.forEach(this::spawnAtLocation); // and what it had left to throw
         pouch.clear();
         for (ItemStack worn : GearQuery.get().takeOff(this)) if (!worn.isEmpty()) spawnAtLocation(worn); // and in apoc-gear's slots
