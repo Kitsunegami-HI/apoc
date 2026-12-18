@@ -52,6 +52,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 
 /**
@@ -159,6 +160,18 @@ public final class SquadScenes {
         });
     }
 
+    /** Presses {@code keys} in order and lets them go in reverse, all at once, as the keyboard would tell the game. */
+    private static void keys(int... keys) {
+        long window = MC.getWindow().getWindow();
+        for (int i = 0; i < keys.length; i++) {
+            MC.keyboardHandler.keyPress(window, keys[i], GLFW.glfwGetKeyScancode(keys[i]), GLFW.GLFW_PRESS, i == 0 ? 0 : GLFW.GLFW_MOD_ALT);
+        }
+        for (int i = keys.length - 1; i >= 0; i--) {
+            MC.keyboardHandler.keyPress(window, keys[i], GLFW.glfwGetKeyScancode(keys[i]), GLFW.GLFW_RELEASE, i == 0 ? 0 : GLFW.GLFW_MOD_ALT);
+        }
+        LOG.info("squad scenes: pressed {} (window active: {})", java.util.Arrays.toString(keys), MC.isWindowActive());
+    }
+
     private static Vec3 at(double x, double y, double z) {
         return new Vec3(x, GROUND + y, z);
     }
@@ -234,6 +247,10 @@ public final class SquadScenes {
         SHOTS.add(new Shot("wheel_sky_center", stand, at(0.5, 30, 12), p -> {}, () -> CommandKey.stageWheel(-1), false));
         SHOTS.add(new Shot("wheel_free_fire", stand, at(-0.5, 0, 9.5), p -> {}, () -> CommandKey.stageWheel(9), true));
         SHOTS.add(new Shot("rule_line", stand, at(-0.5, 0, 9.5), () -> {}));
+        // The key itself, through the keyboard's own way in: a tap on Alt marks the ground; then Alt held with R pressed
+        // (TaCZ's Alt+R) marks nothing, so the mark stays where the tap put it.
+        SHOTS.add(new Shot("key_tap", stand, at(2.5, 0, 11.5), () -> keys(GLFW.GLFW_KEY_LEFT_ALT)));
+        SHOTS.add(new Shot("key_alt_r", stand, at(-2.5, 0, 12.5), () -> keys(GLFW.GLFW_KEY_LEFT_ALT, GLFW.GLFW_KEY_R)));
     }
 
     private static void createWorld() {
