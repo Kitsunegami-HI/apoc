@@ -110,9 +110,32 @@ public final class TradeConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.push("revival");
+    }
+
+    private static final ModConfigSpec.ConfigValue<String> REVIVAL_FACTION = BUILDER
+            .comment("Server: whose trust sets the revival fee (design doc: trade, the revival fee): a faction's id, the infirmary's people.")
+            .define("faction", "apoc_trade:clinic", o -> o instanceof String s && ResourceLocation.tryParse(s) != null);
+    private static final ModConfigSpec.ConfigValue<List<? extends Number>> REVIVAL_FEES = BUILDER
+            .comment("Server: the revival fee at each level of that trust, from level 1 up; the last stands for every level past it.",
+                    "Paid aboard for a companion who counted as dead (her owner pays, on his integrated screen). Empty: no fee.")
+            .defineListAllowEmpty("fees", List.<Number>of(3000L, 2400L, 1800L, 1200L), () -> 0L, o -> o instanceof Number n && n.longValue() >= 0);
+
+    static {
+        BUILDER.pop();
     }
 
     public static final ModConfigSpec SPEC = BUILDER.build();
+
+    /** {@code [revival] faction}: whose trust sets the revival fee; null for one that is not an id. */
+    public static @Nullable ResourceLocation revivalFaction() {
+        return ResourceLocation.tryParse(SPEC.isLoaded() ? REVIVAL_FACTION.get() : REVIVAL_FACTION.getDefault());
+    }
+
+    /** {@code [revival] fees}: the revival fee at each level of trust from 1 up. */
+    public static List<Long> revivalFees() {
+        return (SPEC.isLoaded() ? REVIVAL_FEES.get() : REVIVAL_FEES.getDefault()).stream().map(Number::longValue).toList();
+    }
 
     /** What apoc-trade goes by: the config as loaded, or what a GameTest put in its place. */
     public record Rules(Set<ResourceKey<Level>> accountDimensions, long recyclerDailyCap, MarketRules market, ServiceRules services, ValueRules values,

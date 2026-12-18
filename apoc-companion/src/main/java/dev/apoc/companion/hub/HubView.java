@@ -56,7 +56,13 @@ public record HubView(boolean squads, int room, boolean leads, List<Member> squa
         /** Dead (a player on the death screen). */
         DEAD,
         /** Not to be seen: a player offline, a companion not loaded anywhere. */
-        AWAY
+        AWAY,
+        /** A companion waiting to be rescued where she fell (待救), until the map's refresh. */
+        AWAITING,
+        /** A companion who counted as dead, in the ark's infirmary until her revival fee is paid. */
+        INFIRMARY,
+        /** A companion resting in the infirmary, revived or her rescue given up, until she may go out again. */
+        RESTING
     }
 
     /**
@@ -114,9 +120,13 @@ public record HubView(boolean squads, int room, boolean leads, List<Member> squa
      * @param canAct    alive, up and not out cold, as far as is known (not loaded: no)
      * @param inReach   near enough for her equipment screen
      * @param order     her order where she stands
+     * @param fee       in the infirmary, her revival fee for him now (0 for none); otherwise -1
+     * @param canPay    whether his account covers the fee
+     * @param restLeft  resting, the seconds left; otherwise 0
      */
     public record Mate(UUID id, Component name, String who, String specialty, boolean onDuty, State state, float health, int entity, ItemStack held, String gunClass,
-                       int loaded, int carried, int medicine, Optional<Spot> spot, Outfit outfit, boolean canAct, boolean inReach, OrderKind order) {
+                       int loaded, int carried, int medicine, Optional<Spot> spot, Outfit outfit, boolean canAct, boolean inReach, OrderKind order,
+                       long fee, boolean canPay, int restLeft) {
         static final StreamCodec<RegistryFriendlyByteBuf, Mate> STREAM_CODEC = StreamCodec.of((buf, m) -> {
             UUIDUtil.STREAM_CODEC.encode(buf, m.id);
             ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, m.name);
@@ -136,10 +146,13 @@ public record HubView(boolean squads, int room, boolean leads, List<Member> squa
             buf.writeBoolean(m.canAct);
             buf.writeBoolean(m.inReach);
             buf.writeEnum(m.order);
+            buf.writeVarLong(m.fee + 1);
+            buf.writeBoolean(m.canPay);
+            buf.writeVarInt(m.restLeft);
         }, buf -> new Mate(UUIDUtil.STREAM_CODEC.decode(buf), ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf), buf.readUtf(64), buf.readUtf(32), buf.readBoolean(),
                 buf.readEnum(State.class), buf.readFloat(), buf.readVarInt(), ItemStack.OPTIONAL_STREAM_CODEC.decode(buf), buf.readUtf(32), buf.readVarInt(),
                 buf.readVarInt(), buf.readVarInt(), buf.readOptional(Spot.STREAM_CODEC::decode), buf.readEnum(Outfit.class), buf.readBoolean(),
-                buf.readBoolean(), buf.readEnum(OrderKind.class)));
+                buf.readBoolean(), buf.readEnum(OrderKind.class), buf.readVarLong() - 1, buf.readBoolean(), buf.readVarInt()));
     }
 
     /** A player he may ask into his squad: online and in none. Only the name. */

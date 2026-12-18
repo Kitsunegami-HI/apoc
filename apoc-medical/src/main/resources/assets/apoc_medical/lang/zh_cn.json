@@ -202,6 +202,7 @@
   "apoc_medical.surgery_bed.occupied": "已经有人躺着了",
   "apoc_medical.surgery.no_bed": "要躺在手术床上才行",
   "entity.apoc_medical.surgery_bed_seat": "手术床",
+  "apoc_medical.held.needs_kit": "要用手术包才能把%s救醒",
   "apoc_medical.surgery.nothing_here": "这里不用动手术",
   "apoc_medical.surgery.no_kit": "身上没有手术包",
   "apoc_medical.screen.operate": "手术",

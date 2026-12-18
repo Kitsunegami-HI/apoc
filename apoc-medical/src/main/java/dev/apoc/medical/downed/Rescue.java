@@ -14,6 +14,12 @@ import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
 import dev.apoc.medical.body.Bodies;
+import dev.apoc.medical.drug.Drug;
+import dev.apoc.medical.drug.Drugs;
+import dev.apoc.medical.drug.Surgery;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -37,6 +43,9 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * way; one nobody owns, by anyone.
  *
  * <p>The interaction is the rescue and nothing else: it is cancelled before the held item acts on the downed player.
+ *
+ * <p>One held (lib 1.27.0, {@link Downed#hold}: a death called off) is not got up by hand: only a rescuer holding a surgery
+ * kit brings it round, in the kit's own time, spending a charge of it ({@link #tickHeld}); companions do not.
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)
 public final class Rescue {
@@ -45,10 +54,14 @@ public final class Rescue {
     /** How far a rescuer may be from the downed player, in blocks (vanilla's entity reach, plus a little). */
     static final double REACH = 4.5;
 
-    /** Per downed one: who is helping and the server tick of their last interaction, and the ticks done so far. */
+    /**
+     * Per downed one: who is helping and the server tick of their last interaction, and the ticks done so far. For one
+     * held, the ticks it takes: the surgery kit's use time (that of the kit the first rescuer held).
+     */
     private static final class Effort {
         final Map<LivingEntity, Integer> rescuers = new LinkedHashMap<>();
         int progress;
+        int needed;
     }
 
     private static final Map<LivingEntity, Effort> EFFORTS = Collections.synchronizedMap(new WeakHashMap<>());
@@ -67,8 +80,37 @@ public final class Rescue {
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
         if (rescuer instanceof ServerPlayer r && !target.level().isClientSide) {
+            if (Downed.held(target)) {
+                tryHeld(r, target);
+                return;
+            }
             EFFORTS.computeIfAbsent(target, p -> new Effort()).rescuers.put(r, r.server.getTickCount());
         }
+    }
+
+    /**
+     * {@code rescuer}'s use key on one held (lib 1.27.0): it is brought round only with a surgery kit in hand, for as long as
+     * the kit takes (its use time, the first rescuer's kit's); without one, nothing, and he is told. Others with kits add
+     * up, as getting one up does.
+     */
+    private static void tryHeld(ServerPlayer rescuer, LivingEntity held) {
+        int kitTicks = kitTicks(rescuer);
+        if (kitTicks <= 0) {
+            rescuer.displayClientMessage(Component.translatable("apoc_medical.held.needs_kit", held.getDisplayName()), true);
+            return;
+        }
+        Effort effort = EFFORTS.computeIfAbsent(held, p -> new Effort());
+        if (effort.rescuers.isEmpty() && effort.progress <= 0) effort.needed = kitTicks;
+        effort.rescuers.put(rescuer, rescuer.server.getTickCount());
+    }
+
+    /** The use time of the surgery kit {@code player} holds in his main hand; 0 for none. */
+    static int kitTicks(LivingEntity player) {
+        ItemStack stack = player.getMainHandItem();
+        if (!Surgery.kit(stack)) return 0;
+        ResourceLocation id = Drugs.idOf(stack.getItem());
+        Drug drug = id == null ? null : Drugs.get(id);
+        return drug == null ? 0 : Math.max(1, drug.useTicks());
     }
 
     /**
@@ -76,7 +118,7 @@ public final class Rescue {
      * player's use key is, by the same clock, reach and sight. Whether it counts.
      */
     public static boolean help(LivingEntity rescuer, LivingEntity downed) {
-        if (rescuer instanceof Player || !Bodies.has(downed) || !(Downed.is(downed) || Downed.fainted(downed))) return false;
+        if (rescuer instanceof Player || !Bodies.has(downed) || !(Downed.is(downed) || Downed.fainted(downed)) || Downed.held(downed)) return false;
         if (!may(rescuer, downed) || rescuer.distanceTo(downed) > REACH || !rescuer.hasLineOfSight(downed)) return false;
         EFFORTS.computeIfAbsent(downed, p -> new Effort()).rescuers.put(rescuer, downed.getServer().getTickCount());
         return true;
@@ -152,6 +194,32 @@ public final class Rescue {
         return true;
     }
 
+    /**
+     * From the clock of one held, each tick: as {@link #tick}, rescuers who still hold a surgery kit, and once it is done
+     * the one held is brought round ({@link Downed#rescueHeld}) and a charge of the first rescuer's kit is spent.
+     */
+    static void tickHeld(LivingEntity held) {
+        Effort effort = EFFORTS.get(held);
+        if (effort == null) return;
+        int now = held.getServer().getTickCount();
+        effort.rescuers.entrySet().removeIf(e -> !active(e.getKey(), e.getValue(), held, now) || kitTicks(e.getKey()) <= 0);
+        if (effort.rescuers.isEmpty()) {
+            if (--effort.progress <= 0) EFFORTS.remove(held);
+            return;
+        }
+        effort.progress += effort.rescuers.size();
+        if (effort.progress < Math.max(1, effort.needed)) return;
+        List<LivingEntity> rescuers = List.copyOf(effort.rescuers.keySet());
+        LivingEntity first = rescuers.getFirst();
+        Downed.rescueHeld(held, first);
+        if (first instanceof ServerPlayer player && !player.getAbilities().instabuild) {
+            ItemStack kit = player.getMainHandItem();
+            if (kit.isDamageableItem()) kit.hurtAndBreak(1, player, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+            else kit.shrink(1);
+        }
+        for (LivingEntity rescuer : rescuers) if (rescuer instanceof ServerPlayer player) Milestones.grant(player, Firsts.HELP_UP);
+    }
+
     public static int wakeTicks() {
         return Math.max(20, MedicalConfig.rescueTicks() / 2);
     }
@@ -183,7 +251,7 @@ public final class Rescue {
     /** How far along getting {@code downed} up (or waking a fainted player) is, 0–1 (wearing off once nobody is at it). */
     public static float progress(LivingEntity downed) {
         Effort effort = EFFORTS.get(downed);
-        int needed = Downed.fainted(downed) ? wakeTicks() : MedicalConfig.rescueTicks();
+        int needed = Downed.held(downed) ? effort == null ? 1 : Math.max(1, effort.needed) : Downed.fainted(downed) ? wakeTicks() : MedicalConfig.rescueTicks();
         return effort == null ? 0 : Math.min(1, effort.progress / (float) needed);
     }
 

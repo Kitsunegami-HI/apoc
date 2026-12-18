@@ -3,6 +3,7 @@ package dev.apoc.companion.recruit;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.apoc.companion.rescue.Plight;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,8 +22,10 @@ import org.slf4j.Logger;
 /**
  * Who has taken on which companion, kept with the world ({@code data/apoc_companion_hires.dat}, beside the overworld's):
  * by UUID, so it holds while she is in an unloaded chunk or her owner is offline. It is how a companion is counted in her
- * owner's squad ({@code CompanionQuery}), and how 千两 is one of a kind: once she is someone's, no other comes to her
- * stall. A companion's own data says who owns her too; this is the world's list of them. She leaves it when she dies.
+ * owner's squad ({@code CompanionQuery}), and how a player has one 千两 at most (the lead, 2026-12-19: the stall
+ * brings one for whoever has none). A companion's own data says who owns her too; this is the world's list of them. She leaves it when she dies for
+ * good (permanent death, a server switch, or {@code /kill}): waiting to be rescued, in the infirmary and resting she is
+ * still hired ({@link Plight}).
  *
  * <p>Each also keeps whether she is on duty (her owner's switch on the integrated screen; on when taken on), and where
  * she was last seen ({@code hub.Whereabouts}), so the screen can say where she is when she is not loaded.
@@ -34,25 +37,60 @@ public final class Hires extends SavedData {
     public static final String SENRYOU = "senryou";
 
     /**
-     * One taken on: the companion, who owns her, who she is ({@link #SENRYOU}), whether she is on duty, and where she was
-     * last seen (the dimension and block; none before she has been).
+     * One taken on: the companion, who owns her, who she is ({@link #SENRYOU}), whether she is on duty (her owner's
+     * switch), and where she was last seen (the dimension and block; none before she has been). Then how she is past her
+     * body ({@link Plight}: well, 待救, in the infirmary for her fee, resting), the region epoch where she fell (the map's
+     * refresh is when it moves on), when her rest is over (real time, epoch milliseconds), whether she has been brought
+     * aboard for it, her things left behind; and her watch by her owner's corpse, if he died while she lived (design doc:
+     * companions, 倒下、待救和复活).
      */
-    public record Hire(UUID companion, UUID owner, String who, boolean onDuty, Optional<GlobalPos> seen) {
+    public record Hire(UUID companion, UUID owner, String who, boolean onDuty, Optional<GlobalPos> seen, Plight plight, long epoch, long restUntil,
+                       boolean aboard, Optional<Watch> waiting) {
         static final Codec<Hire> CODEC = RecordCodecBuilder.create(i -> i.group(
                 UUIDUtil.CODEC.fieldOf("companion").forGetter(Hire::companion),
                 UUIDUtil.CODEC.fieldOf("owner").forGetter(Hire::owner),
                 Codec.STRING.fieldOf("who").forGetter(Hire::who),
                 Codec.BOOL.optionalFieldOf("on_duty", true).forGetter(Hire::onDuty),
-                GlobalPos.CODEC.optionalFieldOf("seen").forGetter(Hire::seen)
+                GlobalPos.CODEC.optionalFieldOf("seen").forGetter(Hire::seen),
+                Plight.CODEC.optionalFieldOf("plight", Plight.FINE).forGetter(Hire::plight),
+                Codec.LONG.optionalFieldOf("epoch", 0L).forGetter(Hire::epoch),
+                Codec.LONG.optionalFieldOf("rest_until", 0L).forGetter(Hire::restUntil),
+                Codec.BOOL.optionalFieldOf("aboard", false).forGetter(Hire::aboard),
+                Watch.CODEC.optionalFieldOf("waiting").forGetter(Hire::waiting)
         ).apply(i, Hire::new));
 
+        Hire(UUID companion, UUID owner, String who, boolean onDuty, Optional<GlobalPos> seen) {
+            this(companion, owner, who, onDuty, seen, Plight.FINE, 0, 0, false, Optional.empty());
+        }
+
         Hire onDuty(boolean on) {
-            return new Hire(companion, owner, who, on, seen);
+            return new Hire(companion, owner, who, on, seen, plight, epoch, restUntil, aboard, waiting);
         }
 
         Hire seen(GlobalPos at) {
-            return new Hire(companion, owner, who, onDuty, Optional.of(at));
+            return new Hire(companion, owner, who, onDuty, Optional.of(at), plight, epoch, restUntil, aboard, waiting);
         }
+
+        Hire plight(Plight to, long epoch, long restUntil, boolean aboard) {
+            return new Hire(companion, owner, who, onDuty, seen, to, epoch, restUntil, aboard, waiting);
+        }
+
+        Hire waiting(Optional<Watch> by) {
+            return new Hire(companion, owner, who, onDuty, seen, plight, epoch, restUntil, aboard, by);
+        }
+
+        /** In her squad's ranks: on duty by her owner's switch, and well (not waiting to be rescued, in the infirmary, resting). */
+        public boolean active() {
+            return onDuty && plight == Plight.FINE;
+        }
+    }
+
+    /** Her watch by her owner's corpse at {@code by}, until the region's epoch where she is moves on from {@code epoch}. */
+    public record Watch(GlobalPos by, long epoch) {
+        static final Codec<Watch> CODEC = RecordCodecBuilder.create(i -> i.group(
+                GlobalPos.CODEC.fieldOf("by").forGetter(Watch::by),
+                Codec.LONG.fieldOf("epoch").forGetter(Watch::epoch)
+        ).apply(i, Watch::new));
     }
 
     private final Map<UUID, Hire> hires = new LinkedHashMap<>();
@@ -61,6 +99,11 @@ public final class Hires extends SavedData {
 
     public static Hires of(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(Hires::new, Hires::load, null), ID);
+    }
+
+    /** The hires saved in {@code tag}, as the world reads them back (also for GameTests). */
+    public static Hires read(CompoundTag tag, HolderLookup.Provider registries) {
+        return load(tag, registries);
     }
 
     private static Hires load(CompoundTag tag, HolderLookup.Provider registries) {
@@ -77,7 +120,7 @@ public final class Hires extends SavedData {
         return tag;
     }
 
-    /** {@code companion}, who is {@code who}, is {@code owner}'s from now on, on duty. */
+    /** {@code companion}, who is {@code who}, is {@code owner}'s from now on, on duty and well. */
     public void note(UUID companion, UUID owner, String who) {
         Hire was = hires.get(companion);
         hires.put(companion, new Hire(companion, owner, who, true, was != null ? was.seen() : Optional.empty()));
@@ -92,10 +135,39 @@ public final class Hires extends SavedData {
         setDirty();
     }
 
-    /** Whether {@code companion} is on duty: true for one nobody has taken on. */
+    /**
+     * Whether {@code companion} is on duty: her owner's switch on, and well (lib 1.25.0 {@code CompanionQuery#onDuty}: one
+     * waiting to be rescued, in the infirmary or resting takes no place and goes nowhere with him). True for one nobody
+     * has taken on.
+     */
     public boolean onDuty(UUID companion) {
         Hire hire = hires.get(companion);
-        return hire == null || hire.onDuty();
+        return hire == null || hire.active();
+    }
+
+    /** How {@code companion} is past her body; well for one nobody has taken on. */
+    public Plight plight(UUID companion) {
+        Hire hire = hires.get(companion);
+        return hire == null ? Plight.FINE : hire.plight();
+    }
+
+    /**
+     * {@code companion} is in {@code plight} from now on: the region epoch that counts for it, when her rest is over (epoch
+     * milliseconds), and whether she is aboard for it. Nothing for one nobody has taken on.
+     */
+    public void setPlight(UUID companion, Plight plight, long epoch, long restUntil, boolean aboard) {
+        Hire hire = hires.get(companion);
+        if (hire == null) return;
+        hires.put(companion, hire.plight(plight, epoch, restUntil, aboard));
+        setDirty();
+    }
+
+    /** {@code companion} keeps watch by her owner's corpse from now on; empty: no more. */
+    public void setWaiting(UUID companion, Optional<Watch> watch) {
+        Hire hire = hires.get(companion);
+        if (hire == null || hire.waiting().equals(watch)) return;
+        hires.put(companion, hire.waiting(watch));
+        setDirty();
     }
 
     /** {@code companion} is at {@code at} now; nothing for one nobody has taken on. */
@@ -122,9 +194,12 @@ public final class Hires extends SavedData {
         return out;
     }
 
-    /** Whether someone has taken on {@code who} ({@link #SENRYOU}). */
-    public boolean taken(String who) {
-        for (Hire h : hires.values()) if (h.who().equals(who)) return true;
+    /**
+     * Whether {@code owner} has taken on one who is {@code who} ({@link #SENRYOU}): a player has one 千两 at most (the lead,
+     * 2026-12-19), counted while she is well, waiting to be rescued, in the infirmary or resting.
+     */
+    public boolean has(UUID owner, String who) {
+        for (Hire h : hires.values()) if (h.owner().equals(owner) && h.who().equals(who)) return true;
         return false;
     }
 
