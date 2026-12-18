@@ -1,8 +1,21 @@
 package dev.apoc.companion;
 
+import static dev.apoc.gear.loadout.LoadoutMenu.PACK_COLUMNS;
+import static dev.apoc.gear.loadout.LoadoutMenu.PACK_X;
+import static dev.apoc.gear.loadout.LoadoutMenu.RIG_COLUMNS;
+import static dev.apoc.gear.loadout.LoadoutMenu.RIG_X;
+import static dev.apoc.gear.loadout.LoadoutMenu.SLOT;
+import static dev.apoc.gear.loadout.LoadoutMenu.TOP;
+import static dev.apoc.gear.loadout.LoadoutMenu.WORN_RIGHT_X;
+import static dev.apoc.gear.loadout.LoadoutMenu.WORN_X;
+
 import com.mojang.datafixers.util.Pair;
+import dev.apoc.companion.brain.WeaponClass;
+import dev.apoc.companion.brain.Weapons;
+import dev.apoc.gear.Carrier;
 import dev.apoc.gear.Gear;
 import dev.apoc.gear.GearSlot;
+import dev.apoc.gear.loadout.CarrierSlot;
 import dev.apoc.lib.tag.ApocTags;
 import javax.annotation.Nullable;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -21,8 +34,11 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.items.SlotItemHandler;
 
 /**
- * Her equipment, as a player's inventory screen lays out theirs: her four armour slots, her two hands, apoc-gear's
- * eyes, face, rig and backpack, and below them the player's own inventory to take from and put to.
+ * Her equipment, laid out as the player's own inventory screen lays out his (apoc-gear's {@code LoadoutMenu}): down the
+ * left what she wears (head, eyes, face, chest, legs, feet), her figure, then her rig, backpack and two hands; her rig's
+ * slots beside them, her backpack's to the right, and under her backpack the player's own inventory, to take from and put
+ * to. What is in her rig and backpack is what she carries ({@link Carried}): her rounds and her medicine. Their slots are
+ * apoc-gear's ({@link CarrierSlot}), so her owner's client is sent what is in them while he has this open.
  */
 public final class CompanionMenu extends AbstractContainerMenu {
     /** Menu button: put her other outfit on. */
@@ -32,8 +48,21 @@ public final class CompanionMenu extends AbstractContainerMenu {
             EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND};
     private static final ResourceLocation[] WORN_ICONS = {InventoryMenu.EMPTY_ARMOR_SLOT_HELMET, InventoryMenu.EMPTY_ARMOR_SLOT_CHESTPLATE,
             InventoryMenu.EMPTY_ARMOR_SLOT_LEGGINGS, InventoryMenu.EMPTY_ARMOR_SLOT_BOOTS, null, InventoryMenu.EMPTY_ARMOR_SLOT_SHIELD};
-    /** Her slots: the six worn, then the four of apoc-gear. */
-    public static final int HER = WORN.length + GearSlot.values().length;
+    /** Rows (of the left column) of her armour, head, chest, legs, feet; and of apoc-gear's, eyes, face, rig, backpack (these two on the right). */
+    private static final int[] WORN_ROW = {0, 3, 4, 5}, GEAR_ROW = {1, 2, 0, 1};
+
+    /** Where things are, in pixels from the top left as {@code LoadoutMenu} has them: under her backpack's four rows, the player's inventory, then his hotbar. */
+    public static final int MINE_LABEL_Y = TOP + 4 * SLOT + 1, MINE_Y = MINE_LABEL_Y + 10, HOTBAR_Y = MINE_Y + 3 * SLOT + 4;
+    /** Her figure, and the outfit button under it. */
+    public static final int BODY_X = 19, BODY_W = 52, BUTTON_Y = TOP + 6 * SLOT + 6;
+    public static final int WIDTH = PACK_X + PACK_COLUMNS * SLOT, HEIGHT = HOTBAR_Y + SLOT;
+
+    /**
+     * The slots, in order: her armour (head, chest, legs, feet), main hand, off hand; apoc-gear's ({@link GearSlot}); her
+     * rig's {@link Carrier#MAX_RIG} and her backpack's {@link Carrier#MAX_BACKPACK}, as many as there could be, those not
+     * in use inactive; and from {@link #HER} on the player's: his inventory's 27, then his hotbar.
+     */
+    public static final int GEAR = WORN.length, RIG = GEAR + GearSlot.values().length, PACK = RIG + Carrier.MAX_RIG, HER = PACK + Carrier.MAX_BACKPACK;
     private static final int PLAYER_END = HER + 36;
 
     private final @Nullable CompanionEntity companion;
@@ -42,15 +71,34 @@ public final class CompanionMenu extends AbstractContainerMenu {
         super(ApocCompanion.MENU.get(), id);
         this.companion = companion;
         Container worn = companion == null ? new SimpleContainer(WORN.length) : new Worn(companion);
-        for (int i = 0; i < 4; i++) addSlot(new WornSlot(worn, i, 8, 8 + i * 18));
-        addSlot(new WornSlot(worn, 4, 77, 62));
-        addSlot(new WornSlot(worn, 5, 95, 62));
+        for (int i = 0; i < 4; i++) addSlot(new WornSlot(worn, i, at(WORN_X), at(TOP + WORN_ROW[i] * SLOT)));
+        addSlot(new WornSlot(worn, 4, at(WORN_RIGHT_X), at(TOP + 2 * SLOT)));
+        addSlot(new WornSlot(worn, 5, at(WORN_RIGHT_X), at(TOP + 3 * SLOT)));
         IItemHandlerModifiable gear = companion == null ? new ItemStackHandler(GearSlot.values().length) : Gear.of(companion);
-        for (GearSlot slot : GearSlot.values()) addSlot(new GearItemSlot(gear, slot, 77 + (slot.ordinal() % 2) * 18, 8 + (slot.ordinal() / 2) * 18));
-        for (int row = 0; row < 3; row++) {
-            for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, 9 + row * 9 + col, 8 + col * 18, 84 + row * 18));
+        for (GearSlot slot : GearSlot.values()) {
+            int x = slot == GearSlot.RIG || slot == GearSlot.BACKPACK ? WORN_RIGHT_X : WORN_X;
+            addSlot(new GearItemSlot(gear, slot, at(x), at(TOP + GEAR_ROW[slot.ordinal()] * SLOT)));
         }
-        for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col, 8 + col * 18, 142));
+        for (int i = 0; i < Carrier.MAX_RIG; i++) addSlot(cell(Carrier.Kind.RIG, i, at(RIG_X + i % RIG_COLUMNS * SLOT), at(TOP + i / RIG_COLUMNS * SLOT)));
+        for (int i = 0; i < Carrier.MAX_BACKPACK; i++) addSlot(cell(Carrier.Kind.BACKPACK, i, at(PACK_X + i % PACK_COLUMNS * SLOT), at(TOP + i / PACK_COLUMNS * SLOT)));
+        for (int i = 0; i < 27; i++) addSlot(new Slot(inventory, 9 + i, at(PACK_X + i % 9 * SLOT), at(MINE_Y + i / 9 * SLOT)));
+        for (int i = 0; i < 9; i++) addSlot(new Slot(inventory, i, at(PACK_X + i * SLOT), at(HOTBAR_Y)));
+    }
+
+    /** One of her carrier's slots; with no her (a client that has not got her), one that is never in use. */
+    private Slot cell(Carrier.Kind kind, int i, int x, int y) {
+        if (companion != null) return new CarrierSlot(companion, kind, i, x, y);
+        return new Slot(new SimpleContainer(1), 0, x, y) {
+            @Override
+            public boolean isActive() {
+                return false;
+            }
+        };
+    }
+
+    /** Where the item of a slot whose frame is at {@code frame} sits. */
+    private static int at(int frame) {
+        return frame + 1;
     }
 
     static CompanionMenu client(int id, Inventory inventory, RegistryFriendlyByteBuf buf) {
@@ -78,10 +126,15 @@ public final class CompanionMenu extends AbstractContainerMenu {
         return true;
     }
 
+    /**
+     * Shift-click: from her (what she wears, holds or carries) into the player's inventory; from his, onto her where it
+     * goes ({@link #toHer}), else between his inventory and his hotbar. Her backpack itself, full, goes nowhere but on
+     * someone or the ground, as apoc-gear has it.
+     */
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = slots.get(index);
-        if (!slot.hasItem()) return ItemStack.EMPTY;
+        if (!slot.hasItem() || !slot.mayPickup(player)) return ItemStack.EMPTY;
         ItemStack stack = slot.getItem(), was = stack.copy();
         if (index < HER) {
             if (!moveItemStackTo(stack, HER, PLAYER_END, true)) return ItemStack.EMPTY;
@@ -96,15 +149,23 @@ public final class CompanionMenu extends AbstractContainerMenu {
         return was;
     }
 
-    /** Puts {@code stack} on her where it goes, if that place is free: armour, then gear, then her main hand (her off hand only by hand). */
+    /**
+     * Puts {@code stack} on her where it goes: armour and gear where their place is free; a gun into her empty hand; the
+     * rest into what she carries, her rig first, then her backpack; what is left, into her empty hand (her off hand only by
+     * hand). Whether any of it moved.
+     */
     private boolean toHer(ItemStack stack) {
-        for (int i = 0; i < HER; i++) {
-            Slot s = slots.get(i);
+        for (int i = 0; i < RIG; i++) {
             if (i == 4 || i == 5) continue;
+            Slot s = slots.get(i);
             if (!s.hasItem() && s.mayPlace(stack) && moveItemStackTo(stack, i, i + 1, false)) return true;
         }
         Slot hand = slots.get(4);
-        return !hand.hasItem() && moveItemStackTo(stack, 4, 5, false);
+        if (Weapons.of(stack) != WeaponClass.NONE && !hand.hasItem() && moveItemStackTo(stack, 4, 5, false)) return true;
+        boolean moved = moveItemStackTo(stack, RIG, PACK, false);
+        if (!stack.isEmpty()) moved |= moveItemStackTo(stack, PACK, HER, false);
+        if (!stack.isEmpty() && !hand.hasItem()) moved |= moveItemStackTo(stack, 4, 5, false);
+        return moved;
     }
 
     /** Her equipment slots as a container: armour and hands. */

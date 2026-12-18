@@ -3,6 +3,7 @@ package dev.apoc.companion.body;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.brain.Aiming;
 import dev.apoc.companion.brain.Formation;
+import dev.apoc.companion.brain.Leader;
 import dev.apoc.companion.brain.LineOfFire;
 import dev.apoc.companion.brain.SquadBrain;
 import dev.apoc.companion.brain.Terrain;
@@ -18,8 +19,10 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Where exactly a companion stands for her job: a spot about its anchor she can stand on that is no doorway (no one stops
- * in one), in no armed squad player's line of fire, not on another companion's spot nor in a player's way; nearest the
- * anchor and her, high where her job wants height, and, where she is to watch, with the clearest view her way.
+ * in one), in no squad player's line of fire as it is to be kept out of ({@link #keepOut}), not on another companion's
+ * spot nor in a player's way; nearest the anchor and her, high where her job wants height, and, where she is to watch,
+ * with the clearest view her way. The spot she has kept counts for more, so that she changes it only for a clearly
+ * better one.
  */
 public final class Spots {
     /** How near another's spot or a player she will not stand (blocks). */
@@ -28,6 +31,8 @@ public final class Spots {
     static final double HIS_WAY = 3;
     /** How far she looks along her watch to rate a spot's view (blocks). */
     static final double VIEW = 16;
+    /** How much the spot she has counts for more than another (as blocks nearer): she changes for a clearly better one only. */
+    static final double KEEP = 1.0;
 
     private Spots() {}
 
@@ -39,6 +44,12 @@ public final class Spots {
      * @param view whether to rate the spots by how far she sees that way
      */
     public static @Nullable BlockPos pick(CompanionEntity her, @Nullable SquadBrain brain, Vec3 anchor, double radius, boolean high, float yaw, boolean view) {
+        return pick(her, brain, anchor, radius, high, yaw, view, null);
+    }
+
+    /** As {@link #pick}, {@code kept} (the spot she has, if any) counting {@link #KEEP} more: hers until one is clearly better. */
+    public static @Nullable BlockPos pick(CompanionEntity her, @Nullable SquadBrain brain, Vec3 anchor, double radius, boolean high, float yaw, boolean view,
+                                          @Nullable BlockPos kept) {
         BlockPos centre = BlockPos.containing(anchor);
         int r = (int) Math.ceil(radius);
         int down = high ? 2 : 3, up = high ? 5 : 3;
@@ -53,7 +64,7 @@ public final class Spots {
                     if (!ok(her, brain, pos)) continue;
                     double rise = pos.getY() - anchor.y;
                     double score = -off - (high ? -0.6 * Math.max(0, rise) + 0.3 * Math.max(0, -rise) : 0.4 * Math.abs(rise))
-                            - 0.1 * Math.sqrt(her.distanceToSqr(Vec3.atBottomCenterOf(pos)));
+                            - 0.1 * Math.sqrt(her.distanceToSqr(Vec3.atBottomCenterOf(pos))) + (pos.equals(kept) ? KEEP : 0);
                     found.add(new Spot(pos, score));
                 }
             }
@@ -86,16 +97,22 @@ public final class Spots {
 
     /** Whether one standing at {@code feet} is clear of the squad's players (their lines of fire and their ways) and of the others' spots. */
     public static boolean clear(CompanionEntity her, SquadBrain brain, Vec3 feet) {
+        return why(her, brain, feet) == null;
+    }
+
+    /** Why one standing at {@code feet} is not clear ({@link #clear}), in a word; null if she is. */
+    public static @Nullable String why(CompanionEntity her, SquadBrain brain, Vec3 feet) {
         AABB body = her.getDimensions(her.getPose()).makeBoundingBox(feet);
+        long now = her.level().getGameTime();
         for (ServerPlayer p : brain.players()) {
-            if (Aiming.armed(p) && LineOfFire.in(p.getEyePosition(), p.getLookAngle(), body)) return false;
-            if (p.position().distanceToSqr(feet) < CLEAR_OF_PLAYERS * CLEAR_OF_PLAYERS) return false;
+            if (keepOut(brain, p, now) && LineOfFire.in(p.getEyePosition(), p.getLookAngle(), body)) return "line of fire";
+            if (p.position().distanceToSqr(feet) < CLEAR_OF_PLAYERS * CLEAR_OF_PLAYERS) return "by a player";
             var leader = brain.leaderOf(p.getUUID());
-            if (leader != null && leader.paceNow() > 0.03 && near(feet, p.position(), p.position().add(leader.travel().scale(HIS_WAY)), 1.0)) return false;
+            if (leader != null && leader.paceNow() > 0.03 && near(feet, p.position(), p.position().add(leader.travel().scale(HIS_WAY)), 1.0)) return "his way";
         }
-        for (Vec3 other : brain.board().claimedBy(her.getUUID())) if (other.distanceToSqr(feet) < APART * APART) return false;
-        for (Entity e : brain.members()) if (e != her && e.position().distanceToSqr(feet) < 0.8 * 0.8) return false;
-        return true;
+        for (Vec3 other : brain.board().claimedBy(her.getUUID())) if (other.distanceToSqr(feet) < APART * APART) return "claimed";
+        for (Entity e : brain.members()) if (e != her && e.position().distanceToSqr(feet) < 0.8 * 0.8) return "taken";
+        return null;
     }
 
     /** Whether {@code p} is within {@code d} of the segment from {@code a} to {@code b} (level with the ground). */
@@ -106,12 +123,25 @@ public final class Spots {
         return x * x + z * z < d * d;
     }
 
-    /** The squad player in whose line of fire {@code her} herself stands (one aiming, if {@code aimingOnly}); null for none. */
+    /**
+     * The squad player in whose line of fire {@code her} herself stands, as it is to be kept out of ({@link #keepOut}; one
+     * aiming, if {@code aimingOnly}); null for none.
+     */
     public static @Nullable ServerPlayer inLineOfFire(CompanionEntity her, SquadBrain brain, boolean aimingOnly) {
+        long now = her.level().getGameTime();
         for (ServerPlayer p : brain.players()) {
-            if (aimingOnly ? !Aiming.aiming(p) : !Aiming.armed(p)) continue;
+            if (aimingOnly ? !Aiming.aiming(p) : !keepOut(brain, p, now)) continue;
             if (LineOfFire.in(p.getEyePosition(), p.getLookAngle(), her.getBoundingBox())) return p;
         }
         return null;
+    }
+
+    /**
+     * Whether {@code p}'s line of fire is to be kept out of now: he aims, or has a gun in hand and walks with it or rests
+     * his look ({@link Leader#lineOfFire}). Looking about where he stands, it sweeps past without moving anyone.
+     */
+    static boolean keepOut(SquadBrain brain, ServerPlayer p, long now) {
+        Leader leader = brain.leaderOf(p.getUUID());
+        return leader == null ? Aiming.armed(p) : leader.lineOfFire(p, now);
     }
 }

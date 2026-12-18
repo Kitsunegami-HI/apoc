@@ -3,7 +3,6 @@ package dev.apoc.gear.loadout;
 import com.mojang.datafixers.util.Pair;
 import dev.apoc.gear.ApocGear;
 import dev.apoc.gear.Carrier;
-import dev.apoc.gear.CarrierInventory;
 import dev.apoc.gear.Gear;
 import dev.apoc.gear.GearConfig;
 import dev.apoc.gear.GearSlot;
@@ -16,7 +15,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
@@ -31,7 +29,6 @@ import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.TransientCraftingContainer;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -40,7 +37,6 @@ import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.items.SlotItemHandler;
 import net.neoforged.neoforge.registries.DeferredRegister;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * The inventory screen's menu, in vanilla's inventory's place (design doc: decision 80). Left, the body and around it
@@ -126,10 +122,10 @@ public final class LoadoutMenu extends AbstractContainerMenu {
         addSlot(new OffhandSlot(inventory, at(WORN_RIGHT_X), at(TOP + 2 * SLOT)));
         for (int i = 0; i < 27; i++) addSlot(new Slot(inventory, 9 + i, at(PACK_X + i % 9 * SLOT), at(TOP + i / 9 * SLOT)));
         for (int i = 0; i < Carrier.MAX_BACKPACK; i++) {
-            addSlot(new CellSlot(owner, Carrier.Kind.BACKPACK, i, at(PACK_X + i % 9 * SLOT), at(TOP + (openRows + i / 9) * SLOT)));
+            addSlot(new CarrierSlot(owner, Carrier.Kind.BACKPACK, i, at(PACK_X + i % 9 * SLOT), at(TOP + (openRows + i / 9) * SLOT)));
         }
         for (int i = 0; i < Carrier.MAX_RIG; i++) {
-            addSlot(new CellSlot(owner, Carrier.Kind.RIG, i, at(RIG_X + i % RIG_COLUMNS * SLOT), at(TOP + i / RIG_COLUMNS * SLOT)));
+            addSlot(new CarrierSlot(owner, Carrier.Kind.RIG, i, at(RIG_X + i % RIG_COLUMNS * SLOT), at(TOP + i / RIG_COLUMNS * SLOT)));
         }
         IItemHandlerModifiable box = SecureStorage.get().box(owner);
         if (box == null) box = new ItemStackHandler(9);
@@ -321,84 +317,6 @@ public final class LoadoutMenu extends AbstractContainerMenu {
         @Override
         public Pair<ResourceLocation, ResourceLocation> getNoItemIcon() {
             return Pair.of(InventoryMenu.BLOCK_ATLAS, slot.emptyIcon());
-        }
-    }
-
-    /**
-     * A slot of the rig or the backpack worn, whichever that is now: none worn, or past its size, it is inactive and
-     * empty. What is in it is the carrier's {@link CarrierInventory}, written back to its stack at each change.
-     */
-    private static final class CellSlot extends Slot {
-        private static final Container NONE = new SimpleContainer(0);
-        private final Player owner;
-        private final Carrier.Kind kind;
-        private final int cell;
-
-        CellSlot(Player owner, Carrier.Kind kind, int cell, int x, int y) {
-            super(NONE, cell, x, y);
-            this.owner = owner;
-            this.kind = kind;
-            this.cell = cell;
-        }
-
-        private @Nullable CarrierInventory inside() {
-            CarrierInventory inside = Gear.of(owner).carrier(kind);
-            return inside != null && cell < inside.getSlots() ? inside : null;
-        }
-
-        @Override
-        public boolean isActive() {
-            return inside() != null;
-        }
-
-        @Override
-        public ItemStack getItem() {
-            CarrierInventory inside = inside();
-            return inside == null ? ItemStack.EMPTY : inside.getStackInSlot(cell);
-        }
-
-        @Override
-        public boolean hasItem() {
-            return !getItem().isEmpty();
-        }
-
-        @Override
-        public void set(ItemStack stack) {
-            CarrierInventory inside = inside();
-            if (inside != null) inside.setStackInSlot(cell, stack);
-        }
-
-        @Override
-        public void setChanged() {
-            CarrierInventory inside = inside();
-            if (inside != null) inside.save();
-        }
-
-        @Override
-        public ItemStack remove(int amount) {
-            CarrierInventory inside = inside();
-            return inside == null ? ItemStack.EMPTY : inside.extractItem(cell, amount, false);
-        }
-
-        @Override
-        public boolean mayPlace(ItemStack stack) {
-            CarrierInventory inside = inside();
-            return inside != null && !stack.isEmpty() && inside.isItemValid(cell, stack);
-        }
-
-        @Override
-        public boolean mayPickup(Player player) {
-            return isActive();
-        }
-
-        @Override
-        public int getMaxStackSize() {
-            return Item.ABSOLUTE_MAX_STACK_SIZE;
-        }
-
-        @Override
-        public int getMaxStackSize(ItemStack stack) {
-            return Math.min(stack.getMaxStackSize(), getMaxStackSize());
         }
     }
 
