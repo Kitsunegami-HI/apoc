@@ -1,0 +1,27 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_raid:item/velvet_music_box"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_raid:item/velvet_music_box"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_raid:item/collectible/velvet_music_box"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/velvet_music_box"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_raid:item/collectible/velvet_music_box"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/velvet_music_box"
+    }
+  }
+}

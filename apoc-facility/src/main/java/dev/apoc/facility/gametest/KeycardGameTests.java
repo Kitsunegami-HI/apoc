@@ -181,6 +181,26 @@ public final class KeycardGameTests {
         h.succeed();
     }
 
+    /** Keys stay rare; white card is epic; green/yellow/blue are legendary; red/purple/black are mythic. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void keycardQualityTagsMatchTiers(GameTestHelper h) {
+        var rare = net.minecraft.tags.TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("apoc_raid", "quality/rare"));
+        var epic = net.minecraft.tags.TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("apoc_raid", "quality/epic"));
+        var legendary = net.minecraft.tags.TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("apoc_raid", "quality/legendary"));
+        var mythic = net.minecraft.tags.TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("apoc_raid", "quality/mythic"));
+
+        h.assertTrue(new ItemStack(FacilityItems.STOREROOM_KEY.get()).is(rare), "storeroom key not rare");
+        h.assertTrue(new ItemStack(FacilityItems.ARMORY_KEY.get()).is(rare), "armory key not rare");
+        h.assertTrue(new ItemStack(FacilityItems.UNDERGROUND_WHITE_KEYCARD.get()).is(epic), "white card not epic");
+        h.assertTrue(new ItemStack(FacilityItems.MILITARY_GREEN_KEYCARD.get()).is(legendary), "green card not legendary");
+        h.assertTrue(new ItemStack(FacilityItems.HOSPITAL_YELLOW_KEYCARD.get()).is(legendary), "yellow card not legendary");
+        h.assertTrue(new ItemStack(FacilityItems.BASE_BLUE_KEYCARD.get()).is(legendary), "blue card not legendary");
+        h.assertTrue(new ItemStack(FacilityItems.BUNKER_RED_KEYCARD.get()).is(mythic), "red card not mythic");
+        h.assertTrue(new ItemStack(FacilityItems.CONTAINMENT_PURPLE_KEYCARD.get()).is(mythic), "purple card not mythic");
+        h.assertTrue(new ItemStack(FacilityItems.UNDERGROUND_BLACK_KEYCARD.get()).is(mythic), "black card not mythic");
+        h.succeed();
+    }
+
     /**
      * Builds a {@code kind} of building and looks in all its containers: what may be in each, and what is, rolled over and over.
      *

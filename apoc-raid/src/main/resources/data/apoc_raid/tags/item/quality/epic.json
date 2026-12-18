@@ -1,5 +1,17 @@
 {
   "values": [
+    "apoc_raid:unstoppable_water",
+    "apoc_raid:gyroscope",
+    "apoc_raid:computing_card",
+    "apoc_raid:rugged_tablet",
+    "apoc_raid:laser_rangefinder",
+    "apoc_raid:defib_module",
+    "apoc_raid:arcane_capacitor",
+    "apoc_raid:chrome_lighter",
+    "apoc_raid:brass_spinner",
+    "apoc_raid:windup_frog",
+    "apoc_raid:ivory_dice",
+    "apoc_raid:storm_glass",
     { "id": "apoc_optics:new_binocular", "required": false },
     { "id": "apoc_medical:folding_surgery_bed", "required": false }
   ]

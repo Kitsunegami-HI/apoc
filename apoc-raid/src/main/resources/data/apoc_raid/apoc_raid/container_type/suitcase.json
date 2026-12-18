@@ -1,7 +1,10 @@
 {
   "value": 1.8,
   "sorts": [
-    "goods"
+    "goods",
+    "electronics",
+    "arcane_goods",
+    "valuables"
   ],
   "loot_table": "apoc_raid:container/suitcase",
   "rows": 1,

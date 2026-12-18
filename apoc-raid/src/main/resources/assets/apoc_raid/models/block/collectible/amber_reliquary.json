@@ -1,0 +1,757 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "apoc_raid:block/collectible/amber_reliquary"
+  },
+  "children": {
+    "block": {
+      "parent": "minecraft:block/block",
+      "textures": {
+        "particle": "apoc_raid:block/collectible/amber_reliquary",
+        "all": "apoc_raid:block/collectible/amber_reliquary"
+      },
+      "elements": [
+        {
+          "from": [2.6, 0, 2.6],
+          "to": [13.4, 1.1, 13.4],
+          "faces": {
+            "north": {
+              "uv": [0.25, 3.5, 2.95, 3.775],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [0.25, 3.5, 2.95, 3.775],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [0.25, 3.5, 2.95, 3.775],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [0.25, 3.5, 2.95, 3.775],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [0.25, 0.25, 2.95, 2.95],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [3.5, 0.25, 6.2, 2.95],
+              "texture": "#all",
+              "cullface": "down"
+            }
+          }
+        },
+        {
+          "from": [3.4, 1.1, 3.4],
+          "to": [12.6, 1.8, 12.6],
+          "faces": {
+            "north": {
+              "uv": [11.25, 3.5, 13.55, 3.675],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [0.25, 4.5, 2.55, 4.675],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [3.25, 4.5, 5.55, 4.675],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [6.25, 4.5, 8.55, 4.675],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [6.75, 0.25, 9.05, 2.55],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [3, 1.8, 3],
+          "to": [4.4, 9.6, 4.4],
+          "faces": {
+            "north": {
+              "uv": [9.75, 0.25, 10.1, 2.2],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [9.75, 0.25, 10.1, 2.2],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [9.75, 0.25, 10.1, 2.2],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [9.75, 0.25, 10.1, 2.2],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [3, 1.8, 11.6],
+          "to": [4.4, 9.6, 13],
+          "faces": {
+            "north": {
+              "uv": [9.75, 0.25, 10.1, 2.2],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [9.75, 0.25, 10.1, 2.2],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [9.75, 0.25, 10.1, 2.2],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [9.75, 0.25, 10.1, 2.2],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [11.6, 1.8, 3],
+          "to": [13, 9.6, 4.4],
+          "faces": {
+            "north": {
+              "uv": [9.75, 0.25, 10.1, 2.2],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [9.75, 0.25, 10.1, 2.2],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [9.75, 0.25, 10.1, 2.2],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [9.75, 0.25, 10.1, 2.2],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [11.6, 1.8, 11.6],
+          "to": [13, 9.6, 13],
+          "faces": {
+            "north": {
+              "uv": [9.75, 0.25, 10.1, 2.2],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [9.75, 0.25, 10.1, 2.2],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [9.75, 0.25, 10.1, 2.2],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [9.75, 0.25, 10.1, 2.2],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [2.8, 9.6, 2.8],
+          "to": [13.2, 10.6, 13.2],
+          "faces": {
+            "north": {
+              "uv": [8, 3.5, 10.6, 3.75],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [8, 3.5, 10.6, 3.75],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [8, 3.5, 10.6, 3.75],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [8, 3.5, 10.6, 3.75],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [0.25, 0.25, 2.85, 2.85],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [3.5, 0.25, 6.1, 2.85],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [4.6, 10.6, 4.6],
+          "to": [11.4, 11.3, 11.4],
+          "faces": {
+            "north": {
+              "uv": [9.25, 4.5, 10.95, 4.675],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [11.5, 4.5, 13.2, 4.675],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [9.25, 4.5, 10.95, 4.675],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [11.5, 4.5, 13.2, 4.675],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [10.75, 0.25, 12.45, 1.95],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [6, 11.3, 7.5],
+          "to": [6.7, 12.1, 8.5],
+          "faces": {
+            "north": {
+              "uv": [5.75, 5.25, 5.925, 5.45],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [5.75, 5.25, 5.925, 5.45],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [6.5, 5.25, 6.75, 5.45],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [5.75, 5.25, 6, 5.45],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [9.3, 11.3, 7.5],
+          "to": [10, 12.1, 8.5],
+          "faces": {
+            "north": {
+              "uv": [5.75, 5.25, 5.925, 5.45],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [5.75, 5.25, 5.925, 5.45],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [5.75, 5.25, 6, 5.45],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [5.75, 5.25, 6, 5.45],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [6, 12.1, 7.5],
+          "to": [10, 12.7, 8.5],
+          "faces": {
+            "north": {
+              "uv": [13.75, 4.5, 14.75, 4.65],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [13.75, 4.5, 14.75, 4.65],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [5.75, 5.25, 6, 5.4],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [5.75, 5.25, 6, 5.4],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [13.75, 4.5, 14.75, 4.75],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [0.25, 5.25, 1.25, 5.5],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [7.4, 1.8, 7.4],
+          "to": [8.6, 2.4, 8.6],
+          "faces": {
+            "north": {
+              "uv": [1.75, 5.25, 2.05, 5.4],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [2.75, 5.25, 3.05, 5.4],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [2.75, 5.25, 3.05, 5.4],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [2.75, 5.25, 3.05, 5.4],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [3.5, 3.5, 3.8, 3.8],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [7.4, 9, 7.4],
+          "to": [8.6, 9.6, 8.6],
+          "faces": {
+            "north": {
+              "uv": [2.75, 5.25, 3.05, 5.4],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [2.75, 5.25, 3.05, 5.4],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [2.75, 5.25, 3.05, 5.4],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [2.75, 5.25, 3.05, 5.4],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [4.5, 3.5, 4.8, 3.8],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [7.65, 3.6, 7.65],
+          "to": [8.35, 5.5, 8.35],
+          "shade": false,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [6.5, 3.5, 6.675, 3.975],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [6.5, 3.5, 6.675, 3.975],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [6.5, 3.5, 6.675, 3.975],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [6.5, 3.5, 6.675, 3.975],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [7.25, 5.25, 7.425, 5.425],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [7.2, 5.5, 7.2],
+          "to": [8.8, 6.8, 8.8],
+          "shade": false,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [5.5, 3.5, 5.9, 3.825],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [5.5, 3.5, 5.9, 3.825],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [5.5, 3.5, 5.9, 3.825],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [5.5, 3.5, 5.9, 3.825],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [5.5, 3.5, 5.9, 3.9],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [5.5, 3.5, 5.9, 3.9],
+              "texture": "#all"
+            }
+          }
+        }
+      ]
+    },
+    "glass": {
+      "parent": "minecraft:block/block",
+      "render_type": "minecraft:translucent",
+      "textures": {
+        "particle": "apoc_raid:block/collectible/amber_reliquary",
+        "glass": "apoc_raid:block/collectible/amber_reliquary_glass"
+      },
+      "elements": [
+        {
+          "from": [4.4, 1.85, 4.4],
+          "to": [11.6, 9.55, 11.6],
+          "faces": {
+            "north": {
+              "uv": [1, 1, 8.2, 8.7],
+              "texture": "#glass"
+            },
+            "south": {
+              "uv": [1, 1, 8.2, 8.7],
+              "texture": "#glass"
+            },
+            "west": {
+              "uv": [1, 1, 8.2, 8.7],
+              "texture": "#glass"
+            },
+            "east": {
+              "uv": [1, 1, 8.2, 8.7],
+              "texture": "#glass"
+            }
+          }
+        }
+      ]
+    },
+    "flower_n": {
+      "transform": {
+        "matrix": [
+          [1.0, 0.0, 0.0, 0.0],
+          [0.0, 0.788011, 0.615661, -0.207897],
+          [0.0, -0.615661, 0.788011, 0.321222]
+        ]
+      },
+      "parent": "minecraft:block/block",
+      "textures": {
+        "particle": "apoc_raid:block/collectible/amber_reliquary",
+        "all": "apoc_raid:block/collectible/amber_reliquary"
+      },
+      "elements": [
+        {
+          "from": [7.2, 5.7, 6.8],
+          "to": [8.8, 8.2, 7.4],
+          "shade": false,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [13, 0.25, 13.4, 0.875],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [13, 0.25, 13.4, 0.875],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [14, 0.25, 14.15, 0.875],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [14, 0.25, 14.15, 0.875],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [3.75, 5.25, 4.15, 5.4],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [3.75, 5.25, 4.15, 5.4],
+              "texture": "#all"
+            }
+          }
+        }
+      ]
+    },
+    "flower_s": {
+      "transform": {
+        "matrix": [
+          [1.0, 0.0, 0.0, 0.0],
+          [0.0, 0.788011, -0.615661, 0.407764],
+          [0.0, 0.615661, 0.788011, -0.109233]
+        ]
+      },
+      "parent": "minecraft:block/block",
+      "textures": {
+        "particle": "apoc_raid:block/collectible/amber_reliquary",
+        "all": "apoc_raid:block/collectible/amber_reliquary"
+      },
+      "elements": [
+        {
+          "from": [7.2, 5.7, 8.6],
+          "to": [8.8, 8.2, 9.2],
+          "shade": false,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [13, 0.25, 13.4, 0.875],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [13, 0.25, 13.4, 0.875],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [14, 0.25, 14.15, 0.875],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [14, 0.25, 14.15, 0.875],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [3.75, 5.25, 4.15, 5.4],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [3.75, 5.25, 4.15, 5.4],
+              "texture": "#all"
+            }
+          }
+        }
+      ]
+    },
+    "flower_w": {
+      "transform": {
+        "matrix": [
+          [0.788011, -0.615661, 0.0, 0.321222],
+          [0.615661, 0.788011, 0.0, -0.207897],
+          [0.0, 0.0, 1.0, 0.0]
+        ]
+      },
+      "parent": "minecraft:block/block",
+      "textures": {
+        "particle": "apoc_raid:block/collectible/amber_reliquary",
+        "all": "apoc_raid:block/collectible/amber_reliquary"
+      },
+      "elements": [
+        {
+          "from": [6.8, 5.7, 7.2],
+          "to": [7.4, 8.2, 8.8],
+          "shade": false,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [14, 0.25, 14.15, 0.875],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [14, 0.25, 14.15, 0.875],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [13, 0.25, 13.4, 0.875],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [13, 0.25, 13.4, 0.875],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [7.25, 3.5, 7.4, 3.9],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [7.25, 3.5, 7.4, 3.9],
+              "texture": "#all"
+            }
+          }
+        }
+      ]
+    },
+    "flower_e": {
+      "transform": {
+        "matrix": [
+          [0.788011, 0.615661, 0.0, -0.109233],
+          [-0.615661, 0.788011, 0.0, 0.407764],
+          [0.0, 0.0, 1.0, 0.0]
+        ]
+      },
+      "parent": "minecraft:block/block",
+      "textures": {
+        "particle": "apoc_raid:block/collectible/amber_reliquary",
+        "all": "apoc_raid:block/collectible/amber_reliquary"
+      },
+      "elements": [
+        {
+          "from": [8.6, 5.7, 7.2],
+          "to": [9.2, 8.2, 8.8],
+          "shade": false,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [14, 0.25, 14.15, 0.875],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [14, 0.25, 14.15, 0.875],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [13, 0.25, 13.4, 0.875],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [13, 0.25, 13.4, 0.875],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [7.25, 3.5, 7.4, 3.9],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [7.25, 3.5, 7.4, 3.9],
+              "texture": "#all"
+            }
+          }
+        }
+      ]
+    },
+    "leaf_l": {
+      "transform": {
+        "matrix": [
+          [0.491198, -0.71934, 0.491198, 0.198987],
+          [0.50865, 0.694658, 0.50865, -0.406698],
+          [-0.707107, 0.0, 0.707107, 0.5]
+        ]
+      },
+      "parent": "minecraft:block/block",
+      "textures": {
+        "particle": "apoc_raid:block/collectible/amber_reliquary",
+        "all": "apoc_raid:block/collectible/amber_reliquary"
+      },
+      "elements": [
+        {
+          "from": [6.3, 4.2, 7.65],
+          "to": [7.65, 4.65, 8.35],
+          "shade": false,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [4.75, 5.25, 5.0875, 5.3625],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [4.75, 5.25, 5.0875, 5.3625],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [7.25, 5.25, 7.425, 5.3625],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [7.25, 5.25, 7.425, 5.3625],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [4.75, 5.25, 5.0875, 5.425],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [4.75, 5.25, 5.0875, 5.425],
+              "texture": "#all"
+            }
+          }
+        }
+      ]
+    },
+    "leaf_r": {
+      "transform": {
+        "matrix": [
+          [0.491198, 0.71934, 0.491198, -0.181383],
+          [-0.50865, 0.694658, -0.50865, 0.610602],
+          [-0.707107, 0.0, 0.707107, 0.5]
+        ]
+      },
+      "parent": "minecraft:block/block",
+      "textures": {
+        "particle": "apoc_raid:block/collectible/amber_reliquary",
+        "all": "apoc_raid:block/collectible/amber_reliquary"
+      },
+      "elements": [
+        {
+          "from": [8.35, 4.2, 7.65],
+          "to": [9.7, 4.65, 8.35],
+          "shade": false,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [4.75, 5.25, 5.0875, 5.3625],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [4.75, 5.25, 5.0875, 5.3625],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [7.25, 5.25, 7.425, 5.3625],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [7.25, 5.25, 7.425, 5.3625],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [4.75, 5.25, 5.0875, 5.425],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [4.75, 5.25, 5.0875, 5.425],
+              "texture": "#all"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

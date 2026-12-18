@@ -1,0 +1,1123 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "apoc_raid:block/collectible/jeweled_music_egg_active"
+  },
+  "children": {
+    "block": {
+      "parent": "minecraft:block/block",
+      "textures": {
+        "particle": "apoc_raid:block/collectible/jeweled_music_egg_active",
+        "all": "apoc_raid:block/collectible/jeweled_music_egg_active"
+      },
+      "elements": [
+        {
+          "from": [5.2, 0, 5.2],
+          "to": [10.8, 0.55, 10.8],
+          "faces": {
+            "north": {
+              "uv": [11.75, 4.75, 13.15, 4.8875],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [13.75, 4.75, 15.15, 4.8875],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [11.75, 4.75, 13.15, 4.8875],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [0.25, 5.75, 1.65, 5.8875],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [4.75, 0.25, 6.15, 1.65],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [6.75, 0.25, 8.15, 1.65],
+              "texture": "#all",
+              "cullface": "down"
+            }
+          }
+        },
+        {
+          "from": [6.4, 1.5, 6.4],
+          "to": [9.6, 2.2, 9.6],
+          "faces": {
+            "north": {
+              "uv": [5.75, 5.75, 6.55, 5.925],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [7.25, 5.75, 8.05, 5.925],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [7.25, 5.75, 8.05, 5.925],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [8.75, 5.75, 9.55, 5.925],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [10.25, 0.25, 11.05, 1.05],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [11.75, 0.25, 12.55, 1.05],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [5.6, 2.2, 5.6],
+          "to": [10.4, 3.4, 10.4],
+          "faces": {
+            "north": {
+              "uv": [11.25, 2.5, 12.45, 2.8],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [11.25, 2.5, 12.45, 2.8],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [11.25, 2.5, 12.45, 2.8],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [11.25, 2.5, 12.45, 2.8],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [4.7, 3.4, 4.7],
+          "to": [11.3, 5.8, 11.3],
+          "faces": {
+            "north": {
+              "uv": [0.25, 2.5, 1.9, 3.1],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [0.25, 2.5, 1.9, 3.1],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [0.25, 2.5, 1.9, 3.1],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [0.25, 2.5, 1.9, 3.1],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [4.5, 5.8, 4.5],
+          "to": [11.5, 6.8, 11.5],
+          "faces": {
+            "north": {
+              "uv": [5, 4.75, 6.75, 5],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [5, 4.75, 6.75, 5],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [5, 4.75, 6.75, 5],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [5, 4.75, 6.75, 5],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [0.25, 0.25, 2, 2],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [2.5, 0.25, 4.25, 2],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [6.2, 6.8, 6.2],
+          "to": [9.8, 7.35, 9.8],
+          "faces": {
+            "north": {
+              "uv": [7.25, 5.75, 8.15, 5.8875],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [7.25, 5.75, 8.15, 5.8875],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [14.75, 5.75, 15.65, 5.8875],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [7.25, 5.75, 8.15, 5.8875],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [13.25, 0.25, 14.15, 1.15],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [7.75, 7.35, 7.75],
+          "to": [8.25, 7.8, 8.25],
+          "faces": {
+            "north": {
+              "uv": [8, 6.5, 8.125, 6.6125],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [8.75, 6.5, 8.875, 6.6125],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [8, 6.5, 8.125, 6.6125],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [8, 6.5, 8.125, 6.6125],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [7.1, 7.8, 7],
+          "to": [8.9, 9.1, 9.2],
+          "shade": false,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [15.25, 3.75, 15.7, 4.075],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [15.25, 3.75, 15.7, 4.075],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [10, 3.75, 10.55, 4.075],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [10, 3.75, 10.55, 4.075],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [2.5, 2.5, 2.95, 3.05],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [3.5, 2.5, 3.95, 3.05],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [7.4, 9.1, 6.6],
+          "to": [8.6, 10.1, 7.8],
+          "shade": false,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [5.25, 6.5, 5.55, 6.75],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [5.25, 6.5, 5.55, 6.75],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [6.25, 6.5, 6.55, 6.75],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [6.25, 6.5, 6.55, 6.75],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [0.25, 4.75, 0.55, 5.05],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [7.75, 9.3, 6],
+          "to": [8.25, 9.7, 6.6],
+          "shade": false,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [9.5, 6.5, 9.625, 6.6],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [9.5, 6.5, 9.65, 6.6],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [9.5, 6.5, 9.65, 6.6],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [9.5, 6.5, 9.625, 6.65],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [9.5, 6.5, 9.625, 6.65],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [7.5, 8.6, 9.2],
+          "to": [8.5, 9.7, 10.2],
+          "shade": false,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "south": {
+              "uv": [1.25, 4.75, 1.5, 5.025],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [1.25, 4.75, 1.5, 5.025],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [1.25, 4.75, 1.5, 5.025],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [10.25, 6.5, 10.5, 6.75],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [11, 6.5, 11.25, 6.75],
+              "texture": "#all"
+            }
+          }
+        }
+      ]
+    },
+    "tripod_0": {
+      "transform": {
+        "matrix": [
+          [1.0, 0.0, 0.0, 0.0],
+          [0.0, 1.0, 0.0, 0.0],
+          [0.0, 0.0, 1.0, 0.0]
+        ]
+      },
+      "parent": "minecraft:block/block",
+      "textures": {
+        "particle": "apoc_raid:block/collectible/jeweled_music_egg_active",
+        "all": "apoc_raid:block/collectible/jeweled_music_egg_active"
+      },
+      "elements": [
+        {
+          "from": [7.45, 0, 4.4],
+          "to": [8.55, 0.6, 5.6],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [0.25, 6.5, 0.525, 6.65],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [0.25, 6.5, 0.525, 6.65],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [0.25, 6.5, 0.55, 6.65],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [1.25, 6.5, 1.55, 6.65],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [11.25, 3.75, 11.525, 4.05],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [12.25, 3.75, 12.525, 4.05],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [7.55, 0.6, 5],
+          "to": [8.45, 2, 6.4],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [1.25, 4.75, 1.475, 5.1],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [1.25, 4.75, 1.475, 5.1],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [13.25, 3.75, 13.6, 4.1],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [14.25, 3.75, 14.6, 4.1],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [2, 4.75, 2.225, 5.1],
+              "texture": "#all"
+            }
+          }
+        }
+      ]
+    },
+    "tripod_1": {
+      "transform": {
+        "matrix": [
+          [-0.5, 0.0, 0.866025, 0.316987],
+          [0.0, 1.0, 0.0, 0.0],
+          [-0.866025, 0.0, -0.5, 1.183013]
+        ]
+      },
+      "parent": "minecraft:block/block",
+      "textures": {
+        "particle": "apoc_raid:block/collectible/jeweled_music_egg_active",
+        "all": "apoc_raid:block/collectible/jeweled_music_egg_active"
+      },
+      "elements": [
+        {
+          "from": [7.45, 0, 4.4],
+          "to": [8.55, 0.6, 5.6],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [0.25, 6.5, 0.525, 6.65],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [0.25, 6.5, 0.525, 6.65],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [0.25, 6.5, 0.55, 6.65],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [1.25, 6.5, 1.55, 6.65],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [11.25, 3.75, 11.525, 4.05],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [12.25, 3.75, 12.525, 4.05],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [7.55, 0.6, 5],
+          "to": [8.45, 2, 6.4],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [1.25, 4.75, 1.475, 5.1],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [1.25, 4.75, 1.475, 5.1],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [13.25, 3.75, 13.6, 4.1],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [14.25, 3.75, 14.6, 4.1],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [2, 4.75, 2.225, 5.1],
+              "texture": "#all"
+            }
+          }
+        }
+      ]
+    },
+    "tripod_2": {
+      "transform": {
+        "matrix": [
+          [-0.5, 0.0, -0.866025, 1.183013],
+          [0.0, 1.0, 0.0, 0.0],
+          [0.866025, 0.0, -0.5, 0.316987]
+        ]
+      },
+      "parent": "minecraft:block/block",
+      "textures": {
+        "particle": "apoc_raid:block/collectible/jeweled_music_egg_active",
+        "all": "apoc_raid:block/collectible/jeweled_music_egg_active"
+      },
+      "elements": [
+        {
+          "from": [7.45, 0, 4.4],
+          "to": [8.55, 0.6, 5.6],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [0.25, 6.5, 0.525, 6.65],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [0.25, 6.5, 0.525, 6.65],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [0.25, 6.5, 0.55, 6.65],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [1.25, 6.5, 1.55, 6.65],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [11.25, 3.75, 11.525, 4.05],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [12.25, 3.75, 12.525, 4.05],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [7.55, 0.6, 5],
+          "to": [8.45, 2, 6.4],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [1.25, 4.75, 1.475, 5.1],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [1.25, 4.75, 1.475, 5.1],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [13.25, 3.75, 13.6, 4.1],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [14.25, 3.75, 14.6, 4.1],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [2, 4.75, 2.225, 5.1],
+              "texture": "#all"
+            }
+          }
+        }
+      ]
+    },
+    "petal_n": {
+      "transform": {
+        "matrix": [
+          [1.0, 0.0, 0.0, 0.0],
+          [0.0, 0.669131, 0.743145, -0.077679],
+          [0.0, -0.743145, 0.669131, 0.413029]
+        ]
+      },
+      "parent": "minecraft:block/block",
+      "textures": {
+        "particle": "apoc_raid:block/collectible/jeweled_music_egg_active",
+        "all": "apoc_raid:block/collectible/jeweled_music_egg_active"
+      },
+      "elements": [
+        {
+          "from": [4.7, 6.8, 4.7],
+          "to": [11.3, 8.8, 5.5],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [4.5, 2.5, 6.15, 3],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [6.75, 2.5, 8.4, 3],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [2.75, 4.75, 2.95, 5.25],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [2.75, 4.75, 2.95, 5.25],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [7.25, 4.75, 8.9, 4.95],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [9.5, 4.75, 11.15, 4.95],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [5.5, 8.8, 5.5],
+          "to": [10.5, 10.3, 6.3],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [11.25, 2.5, 12.5, 2.875],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [13, 2.5, 14.25, 2.875],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [2.75, 4.75, 2.95, 5.125],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [2.75, 4.75, 2.95, 5.125],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [2.25, 5.75, 3.5, 5.95],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [4, 5.75, 5.25, 5.95],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [6.4, 10.3, 6.4],
+          "to": [9.6, 11, 7.2],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [10.25, 5.75, 11.05, 5.925],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [11.75, 5.75, 12.55, 5.925],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [7.25, 6.5, 7.45, 6.675],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [7.25, 6.5, 7.45, 6.675],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [7.25, 5.75, 8.05, 5.95],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [13.25, 5.75, 14.05, 5.95],
+              "texture": "#all"
+            }
+          }
+        }
+      ]
+    },
+    "petal_s": {
+      "transform": {
+        "matrix": [
+          [1.0, 0.0, 0.0, 0.0],
+          [0.0, 0.669131, -0.743145, 0.665466],
+          [0.0, 0.743145, 0.669131, -0.08216]
+        ]
+      },
+      "parent": "minecraft:block/block",
+      "textures": {
+        "particle": "apoc_raid:block/collectible/jeweled_music_egg_active",
+        "all": "apoc_raid:block/collectible/jeweled_music_egg_active"
+      },
+      "elements": [
+        {
+          "from": [4.7, 6.8, 10.5],
+          "to": [11.3, 8.8, 11.3],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [9, 2.5, 10.65, 3],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [4.5, 2.5, 6.15, 3],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [2.75, 4.75, 2.95, 5.25],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [2.75, 4.75, 2.95, 5.25],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [7.25, 4.75, 8.9, 4.95],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [9.5, 4.75, 11.15, 4.95],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [5.5, 8.8, 9.7],
+          "to": [10.5, 10.3, 10.5],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [0.25, 3.75, 1.5, 4.125],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [11.25, 2.5, 12.5, 2.875],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [2.75, 4.75, 2.95, 5.125],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [2.75, 4.75, 2.95, 5.125],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [2.25, 5.75, 3.5, 5.95],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [4, 5.75, 5.25, 5.95],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [6.4, 10.3, 8.8],
+          "to": [9.6, 11, 9.6],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [11.75, 5.75, 12.55, 5.925],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [10.25, 5.75, 11.05, 5.925],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [7.25, 6.5, 7.45, 6.675],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [7.25, 6.5, 7.45, 6.675],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [7.25, 5.75, 8.05, 5.95],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [13.25, 5.75, 14.05, 5.95],
+              "texture": "#all"
+            }
+          }
+        }
+      ]
+    },
+    "petal_w": {
+      "transform": {
+        "matrix": [
+          [0.669131, -0.743145, 0.0, 0.413029],
+          [0.743145, 0.669131, 0.0, -0.077679],
+          [0.0, 0.0, 1.0, 0.0]
+        ]
+      },
+      "parent": "minecraft:block/block",
+      "textures": {
+        "particle": "apoc_raid:block/collectible/jeweled_music_egg_active",
+        "all": "apoc_raid:block/collectible/jeweled_music_egg_active"
+      },
+      "elements": [
+        {
+          "from": [4.7, 6.8, 5.5],
+          "to": [5.5, 8.8, 10.5],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [2.75, 4.75, 2.95, 5.25],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [2.75, 4.75, 2.95, 5.25],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [11.25, 2.5, 12.5, 3],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [2, 3.75, 3.25, 4.25],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [8.75, 0.25, 8.95, 1.5],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [9.5, 0.25, 9.7, 1.5],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [5.5, 8.8, 6.3],
+          "to": [6.3, 10.3, 9.7],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [2.75, 4.75, 2.95, 5.125],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [2.75, 4.75, 2.95, 5.125],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [5.5, 3.75, 6.35, 4.125],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [7, 3.75, 7.85, 4.125],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [14.75, 0.25, 14.95, 1.1],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [15.5, 0.25, 15.7, 1.1],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [6.4, 10.3, 7.2],
+          "to": [7.2, 11, 8.8],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [7.25, 6.5, 7.45, 6.675],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [7.25, 6.5, 7.45, 6.675],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [2.25, 6.5, 2.65, 6.675],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [3.25, 6.5, 3.65, 6.675],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [3.5, 4.75, 3.7, 5.15],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [4.25, 4.75, 4.45, 5.15],
+              "texture": "#all"
+            }
+          }
+        }
+      ]
+    },
+    "petal_e": {
+      "transform": {
+        "matrix": [
+          [0.669131, 0.743145, 0.0, -0.08216],
+          [-0.743145, 0.669131, 0.0, 0.665466],
+          [0.0, 0.0, 1.0, 0.0]
+        ]
+      },
+      "parent": "minecraft:block/block",
+      "textures": {
+        "particle": "apoc_raid:block/collectible/jeweled_music_egg_active",
+        "all": "apoc_raid:block/collectible/jeweled_music_egg_active"
+      },
+      "elements": [
+        {
+          "from": [10.5, 6.8, 5.5],
+          "to": [11.3, 8.8, 10.5],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [2.75, 4.75, 2.95, 5.25],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [2.75, 4.75, 2.95, 5.25],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [3.75, 3.75, 5, 4.25],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [11.25, 2.5, 12.5, 3],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [8.75, 0.25, 8.95, 1.5],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [9.5, 0.25, 9.7, 1.5],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [9.7, 8.8, 6.3],
+          "to": [10.5, 10.3, 9.7],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [2.75, 4.75, 2.95, 5.125],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [2.75, 4.75, 2.95, 5.125],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [8.5, 3.75, 9.35, 4.125],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [5.5, 3.75, 6.35, 4.125],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [14.75, 0.25, 14.95, 1.1],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [15.5, 0.25, 15.7, 1.1],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [8.8, 10.3, 7.2],
+          "to": [9.6, 11, 8.8],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [7.25, 6.5, 7.45, 6.675],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [7.25, 6.5, 7.45, 6.675],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [4.25, 6.5, 4.65, 6.675],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [2.25, 6.5, 2.65, 6.675],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [3.5, 4.75, 3.7, 5.15],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [4.25, 4.75, 4.45, 5.15],
+              "texture": "#all"
+            }
+          }
+        }
+      ]
+    },
+    "wing_w": {
+      "transform": {
+        "matrix": [
+          [0.882948, -0.469472, 0.0, 0.310151],
+          [0.469472, 0.882948, 0.0, -0.143949],
+          [0.0, 0.0, 1.0, 0.0]
+        ]
+      },
+      "parent": "minecraft:block/block",
+      "textures": {
+        "particle": "apoc_raid:block/collectible/jeweled_music_egg_active",
+        "all": "apoc_raid:block/collectible/jeweled_music_egg_active"
+      },
+      "elements": [
+        {
+          "from": [5.6, 8.5, 7.3],
+          "to": [7.1, 9, 9],
+          "shade": false,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [5.25, 6.5, 5.625, 6.625],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [5.25, 6.5, 5.625, 6.625],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [5.25, 6.5, 5.675, 6.625],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [0.25, 4.75, 0.625, 5.175],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [15.25, 3.75, 15.625, 4.175],
+              "texture": "#all"
+            }
+          }
+        }
+      ]
+    },
+    "wing_e": {
+      "transform": {
+        "matrix": [
+          [0.882948, 0.469472, 0.0, -0.193099],
+          [-0.469472, 0.882948, 0.0, 0.325522],
+          [0.0, 0.0, 1.0, 0.0]
+        ]
+      },
+      "parent": "minecraft:block/block",
+      "textures": {
+        "particle": "apoc_raid:block/collectible/jeweled_music_egg_active",
+        "all": "apoc_raid:block/collectible/jeweled_music_egg_active"
+      },
+      "elements": [
+        {
+          "from": [8.9, 8.5, 7.3],
+          "to": [10.4, 9, 9],
+          "shade": false,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [5.25, 6.5, 5.625, 6.625],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [5.25, 6.5, 5.625, 6.625],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [5.25, 6.5, 5.675, 6.625],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [0.25, 4.75, 0.625, 5.175],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [15.25, 3.75, 15.625, 4.175],
+              "texture": "#all"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_raid:item/toy_revolver"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_raid:item/toy_revolver"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_raid:item/collectible/toy_revolver"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/toy_revolver"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_raid:item/collectible/toy_revolver"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/toy_revolver"
+    }
+  }
+}

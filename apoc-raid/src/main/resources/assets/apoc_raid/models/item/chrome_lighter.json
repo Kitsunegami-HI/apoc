@@ -1,0 +1,27 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_raid:item/chrome_lighter"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_raid:item/chrome_lighter"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_raid:item/collectible/chrome_lighter"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/chrome_lighter"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_raid:item/collectible/chrome_lighter"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/chrome_lighter"
+    }
+  }
+}

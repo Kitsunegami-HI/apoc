@@ -3,7 +3,8 @@
   "sorts": [
     "gear",
     "food",
-    "goods"
+    "goods",
+    "household"
   ],
   "loot_table": "apoc_raid:container/locker",
   "rows": 2,

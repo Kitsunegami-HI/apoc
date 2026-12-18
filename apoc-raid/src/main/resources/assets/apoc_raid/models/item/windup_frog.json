@@ -1,0 +1,27 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_raid:item/windup_frog"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_raid:item/windup_frog"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_raid:item/collectible/windup_frog"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/windup_frog"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_raid:item/collectible/windup_frog"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/windup_frog"
+    }
+  }
+}

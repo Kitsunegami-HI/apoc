@@ -1,0 +1,27 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_raid:item/gold_commemorative_coin"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_raid:item/gold_commemorative_coin"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_raid:item/collectible/gold_commemorative_coin"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/gold_commemorative_coin"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_raid:item/collectible/gold_commemorative_coin"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/gold_commemorative_coin"
+    }
+  }
+}

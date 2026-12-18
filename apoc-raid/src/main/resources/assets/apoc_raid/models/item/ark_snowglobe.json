@@ -1,0 +1,27 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_raid:item/ark_snowglobe"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_raid:item/ark_snowglobe"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_raid:item/collectible/ark_snowglobe"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/ark_snowglobe"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_raid:item/collectible/ark_snowglobe"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/ark_snowglobe"
+    }
+  }
+}

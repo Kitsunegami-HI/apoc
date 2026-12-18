@@ -6,6 +6,7 @@ import dev.apoc.lib.region.SurgePhase;
 import dev.apoc.lib.service.GunWear;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
+import dev.apoc.raid.collectible.Collectibles;
 import dev.apoc.raid.disaster.Disasters;
 import dev.apoc.raid.extraction.Extractions;
 import dev.apoc.raid.loot.ContainerType;
@@ -84,14 +85,17 @@ public final class LootValueGameTests {
     @GameTest(template = EMPTY)
     public static void dearThingsWantABigBudget(GameTestHelper h) {
         Item legendary = MilitaryGoods.ALL.getLast().get();
+        Item mythic = Collectibles.BTX_PRO_9000.item().get();
         List<LootPool.Entry> pool = List.of(entry(Items.STONE, 8), entry(Items.STONE, 4), entry(Items.STICK, 8), entry(Items.COAL, 8), entry(Items.STRING, 8), entry(Items.PAPER, 8),
-                entry(Items.BONE, 8), entry(Items.FLINT, 8), entry(Items.EXPERIENCE_BOTTLE, 2), entry(Items.GOLDEN_APPLE, 1), entry(Items.ENCHANTED_GOLDEN_APPLE, 1), entry(legendary, 1));
+                entry(Items.BONE, 8), entry(Items.FLINT, 8), entry(Items.EXPERIENCE_BOTTLE, 2), entry(Items.GOLDEN_APPLE, 1), entry(Items.ENCHANTED_GOLDEN_APPLE, 1),
+                entry(legendary, 1), entry(mythic, 1));
         RandomSource random = RandomSource.create(1);
         Map<Double, Quality> best = new LinkedHashMap<>();
         best.put(39.0, Quality.UNCOMMON);
         best.put(119.0, Quality.RARE);
         best.put(299.0, Quality.EPIC);
-        best.put(400.0, Quality.LEGENDARY);
+        best.put(549.0, Quality.LEGENDARY);
+        best.put(750.0, Quality.MYTHIC);
         best.forEach((budget, quality) -> {
             Set<Quality> seen = new HashSet<>();
             for (int i = 0; i < 500; i++) {

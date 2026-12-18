@@ -1,0 +1,13 @@
+{
+  "sort": "arcane_goods",
+  "items": [
+    {"item": "apoc_raid:blank_parchment", "max": 3, "weight": 10, "worth": 20},
+    {"item": "apoc_raid:mana_shards", "max": 3, "weight": 10, "worth": 22},
+    {"item": "apoc_raid:silver_ink", "max": 2, "weight": 9, "worth": 26},
+    {"item": "apoc_raid:etched_conduit", "max": 2, "weight": 7, "worth": 55},
+    {"item": "apoc_raid:sealed_mercury", "max": 2, "weight": 6, "worth": 62},
+    {"item": "apoc_raid:cracked_prism", "weight": 6, "worth": 70},
+    {"item": "apoc_raid:arcane_capacitor", "weight": 4, "worth": 150},
+    {"item": "apoc_raid:dormant_core", "weight": 2, "worth": 330}
+  ]
+}

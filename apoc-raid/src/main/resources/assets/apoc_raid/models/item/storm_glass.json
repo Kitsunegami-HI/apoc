@@ -1,0 +1,27 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_raid:item/storm_glass"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_raid:item/storm_glass"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_raid:item/collectible/storm_glass"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/storm_glass"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_raid:item/collectible/storm_glass"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/storm_glass"
+    }
+  }
+}

@@ -2,7 +2,8 @@
   "value": 0.4,
   "sorts": [
     "junk",
-    "food"
+    "food",
+    "household"
   ],
   "loot_table": "apoc_raid:container/sack",
   "rows": 1,
