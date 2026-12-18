@@ -519,6 +519,20 @@ final class Breaches {
     }
 
     /**
+     * The corner of {@code room} along the door's wall on {@code side}, or, where {@code her} cannot stand in it (a bush,
+     * powder snow), the nearest cell back along the wall she can; null for none.
+     */
+    private static @Nullable BlockPos corner(Room room, int side, @Nullable CompanionEntity her) {
+        BlockPos cell = room.corner(side);
+        if (cell == null || her == null) return cell;
+        Direction back = room.along(side).getOpposite();
+        for (BlockPos at = cell; room.contains(at); at = at.relative(back)) {
+            if (Terrain.standable(her, at)) return at;
+        }
+        return cell;
+    }
+
+    /**
      * Where each goes in to: the first to a corner along the door's wall (her own side when the next comes from the other,
      * else the far one), the second to the other corner, the third and fourth straight ahead off the door's line, either
      * side, the rest just inside the door. Each faces into the room.
@@ -546,10 +560,11 @@ final class Breaches {
             boolean corner = false;
             int side = i % 2 == 0 ? first : -first;
             if (i < 2) {
-                cell = room.corner(side);
+                CompanionEntity her = member(group, ins.get(i));
+                cell = corner(room, side, her);
                 int got = side;
                 if (cell == null || taken.contains(cell)) {
-                    cell = room.corner(-side);
+                    cell = corner(room, -side, her);
                     got = -side;
                 }
                 if (cell == null || taken.contains(cell)) cell = room.ahead(side);
