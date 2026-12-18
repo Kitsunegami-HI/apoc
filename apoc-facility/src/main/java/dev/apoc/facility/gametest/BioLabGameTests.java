@@ -30,6 +30,7 @@ import net.minecraft.world.level.levelgen.structure.pools.alias.PoolAliasLookup;
 import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -67,6 +68,36 @@ public final class BioLabGameTests {
     public static void bioLabRuinedValidates(GameTestHelper h) {
         validateVariant(h, "woodland", "bio_lab", Blocks.GRASS_BLOCK,
                 new BlockPos(3300, 64, 3160), 400, true);
+        h.succeed();
+    }
+
+    /** Surface tile_0_2_0 carries the outdoor 50% boss spawn marker for Andrei in both variants and intact/ruined pools. */
+    @GameTest(template = AREA, batch = BATCH)
+    public static void bioLabHasOutdoorAndreiMarker(GameTestHelper h) {
+        var lists = h.getLevel().registryAccess().lookupOrThrow(Registries.PROCESSOR_LIST);
+        for (String list : List.of("bio_lab/tile_0_2_0", "bio_lab/tile_0_2_0_ruined")) {
+            List<StructureProcessor> procs = lists.getOrThrow(ResourceKey.create(Registries.PROCESSOR_LIST, ApocFacility.id(list))).value().list();
+            var markers = procs.stream()
+                    .filter(dev.apoc.facility.worldgen.OtherModsProcessor.class::isInstance)
+                    .flatMap(p -> ((dev.apoc.facility.worldgen.OtherModsProcessor) p).swaps().stream())
+                    .filter(s -> s.state().getString("Name").equals("apoc_raid:spawn_marker"))
+                    .toList();
+            var bosses = markers.stream()
+                    .filter(s -> s.nbt().isPresent() && s.nbt().get().getString("pool").equals("apoc_mobs:bosses/andrei"))
+                    .toList();
+            h.assertTrue(bosses.size() == 1, list + " has Andrei markers: " + bosses);
+            var nbt = bosses.getFirst().nbt().orElseThrow();
+            h.assertTrue(nbt.getInt("count") == 1 && nbt.getFloat("chance") == 0.5F && nbt.getInt("reach") == 96,
+                    list + " Andrei nbt: " + nbt);
+            BlockPos at = bosses.getFirst().at();
+            for (String variant : List.of("woodland", "desert")) {
+                StructureTemplate tpl = h.getLevel().getStructureManager().get(ApocFacility.id("bio_lab/" + variant + "/tile_0_2_0")).orElseThrow();
+                h.assertTrue(tpl.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.AIR).stream()
+                        .anyMatch(b -> b.pos().equals(at)), variant + " bio_lab tile_0_2_0 not air at " + at);
+                h.assertTrue(tpl.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.GRAY_CONCRETE).stream()
+                        .anyMatch(b -> b.pos().equals(at.below())), variant + " bio_lab tile_0_2_0 missing floor under " + at);
+            }
+        }
         h.succeed();
     }
 

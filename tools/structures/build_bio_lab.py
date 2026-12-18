@@ -34,6 +34,7 @@ ACTIVE_TILES = [
 ]
 SPAWN_MARKERS = [
     (11, 2, 13),    # Surface cover clinic lab
+    (15, 1, 27, {"pool": "apoc_mobs:bosses/andrei", "count": 1, "radius": 2, "chance": 0.5, "reach": 96}),  # Outdoor south apron: boss Andrei
     (16, -10, 24),  # B1 decon corridor
     (18, -10, 40),  # B1 microscopy & incubator hall
     (12, -10, 48),  # B1 medical isolation bay

@@ -1,0 +1,7 @@
+{
+  "processors": [
+    {"processor_type": "apoc_facility:other_mods", "blocks": [
+      {"at": [15, 3, 3], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"pool": "apoc_mobs:bosses/andrei", "count": 1, "radius": 2, "chance": 0.5, "reach": 96}}
+    ]}
+  ]
+}

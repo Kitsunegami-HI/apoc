@@ -51,8 +51,9 @@ POOL_BASE = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/worldgen
 PROCESSOR_BASE = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/worldgen/processor_list/bunker"
 
 # Where raid's spawn markers go, in the bunker's frame: apoc_facility:other_mods puts them in the air the template has
-# there, on the floor of a corridor or room, 3-4 a level. No pool: they draw on their region's (infected).
+# there, on the floor of a corridor or room, 3-4 a level (plus Andrei outdoors at the north entry).
 SPAWN_MARKERS = [
+    (15, 1, 3, {"pool": "apoc_mobs:bosses/andrei", "count": 1, "radius": 2, "chance": 0.5, "reach": 96}),  # Outdoor north approach: boss Andrei
     (10, -8, 32), (26, -8, 24), (43, -8, 20), (46, -8, 44),      # B1
     (14, -15, 38), (29, -15, 26), (46, -15, 39), (45, -15, 23),  # B2
     (24, -22, 17), (38, -22, 18), (52, -22, 44),                 # B3
@@ -1084,35 +1085,40 @@ def _tile_of(x: int, y: int, z: int) -> tuple[int, int, int]:
     return x // 32, ty, z // 32
 
 
-def _spawn_markers(b: BunkerWorld) -> dict[str, list[tuple[int, int, int]]]:
+def _spawn_markers(b: BunkerWorld) -> dict[str, list[dict]]:
     """The markers by tile, where each tile has them: on a floor, with room to stand."""
-    by_tile: dict[str, list[tuple[int, int, int]]] = {}
-    for x, y, z in SPAWN_MARKERS:
+    by_tile: dict[str, list[dict]] = {}
+    for entry in SPAWN_MARKERS:
+        x, y, z = entry[:3]
+        data = entry[3] if len(entry) > 3 else None
         assert b.get(x, y, z)[0] == "minecraft:air", f"Spawn marker {(x, y, z)} is not in the air: {b.get(x, y, z)[0]}"
         assert b.get(x, y + 1, z)[0] == "minecraft:air", f"No headroom over spawn marker {(x, y, z)}: {b.get(x, y + 1, z)[0]}"
         floor = b.get(x, y - 1, z)[0]
         assert floor in FULL_CUBE_BLOCKS and floor not in INDESTRUCTIBLE_BLOCKS, f"Spawn marker {(x, y, z)} stands on {floor}"
         tk = _tile_of(x, y, z)
         ox, oy, oz, _, _, _ = _tile_bounds(*tk)
-        by_tile.setdefault(f"tile_{tk[0]}_{tk[1]}_{tk[2]}", []).append((x - ox, y - oy, z - oz))
+        swap: dict = {"at": [x - ox, y - oy, z - oz], "state": {"Name": "apoc_raid:spawn_marker"}}
+        if data:
+            swap["nbt"] = data
+        by_tile.setdefault(f"tile_{tk[0]}_{tk[1]}_{tk[2]}", []).append(swap)
     return by_tile
 
 
-def _processors(tile: str, markers: dict[str, list[tuple[int, int, int]]], ruined: bool) -> str:
+def _processors(tile: str, markers: dict[str, list[dict]], ruined: bool) -> str:
     """The processor list a tile's pool uses: the ruin, if it is the ruined one, and its spawn markers, if it has any."""
     if tile not in markers:
         return "apoc_facility:ruined" if ruined else "minecraft:empty"
     return f"apoc_facility:bunker/{tile}" + ("_ruined" if ruined else "")
 
 
-def _write_processor_lists(markers: dict[str, list[tuple[int, int, int]]]) -> None:
+def _write_processor_lists(markers: dict[str, list[dict]]) -> None:
     PROCESSOR_BASE.mkdir(parents=True, exist_ok=True)
     for f in PROCESSOR_BASE.glob("*.json"):
         f.unlink()
     # Laid out as the hand-written lists are: a line for each block.
     line = lambda d: json.dumps(d, separators=(", ", ": "))
-    for tile, places in sorted(markers.items()):
-        swaps = ",\n".join("      " + line({"at": list(p), "state": {"Name": "apoc_raid:spawn_marker"}}) for p in places)
+    for tile, swaps_list in sorted(markers.items()):
+        swaps = ",\n".join("      " + line(s) for s in swaps_list)
         other_mods = '    {"processor_type": "apoc_facility:other_mods", "blocks": [\n' + swaps + "\n    ]}"
         for ruined in (False, True):
             ruin = "    " + line({"processor_type": "apoc_facility:ruin", "breaches": RUIN_BREACHES}) + ",\n" if ruined else ""
@@ -1269,9 +1275,10 @@ def export_jigsaw_tiles(b: BunkerWorld, variant: str) -> list[dict]:
     put_jigsaw(raw[root][0], raw[root][1], (15, 2, 15), "up", "bunker_anchor", "none", "empty")
 
     markers = _spawn_markers(b)
-    for tile, places in markers.items():
+    for tile, swaps_list in markers.items():
         tk = tuple(int(n) for n in tile.split("_")[1:])
-        for p in places:
+        for swap in swaps_list:
+            p = tuple(swap["at"])
             assert raw[tk][0].get(p, ("minecraft:structure_void", {}))[0] == "minecraft:air", f"Spawn marker {tile} {p} is not air in the tile"
 
     out_dir = STRUCT_BASE / variant
