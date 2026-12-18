@@ -38,6 +38,12 @@ public final class TestMedical implements MedicalApi {
         if (!ModList.get().isLoaded("apoc_medical")) ApocServices.provide(MedicalApi.KEY, new TestMedical(), ApocCompanion.MODID);
     }
 
+    /** Lays {@code entity} out cold, or wakes it, as apoc-medical would (for the dev scenes, which run without it). */
+    public static void out(LivingEntity entity, boolean out) {
+        if (out) OUT.add(entity);
+        else OUT.remove(entity);
+    }
+
     @Override
     public boolean isDowned(LivingEntity entity) {
         return DOWN.contains(entity);
