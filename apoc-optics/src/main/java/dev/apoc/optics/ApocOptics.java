@@ -3,6 +3,7 @@ package dev.apoc.optics;
 import com.mojang.serialization.Codec;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.LampQuery;
+import dev.apoc.lib.service.MountQuery;
 import dev.apoc.optics.device.Carried;
 import dev.apoc.optics.device.DeviceItem;
 import dev.apoc.optics.device.FlashlightItem;
@@ -20,6 +21,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -79,11 +81,18 @@ public final class ApocOptics {
     public ApocOptics(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, OpticsConfig.SPEC);
         ApocServices.provide(LampQuery.KEY, Carried::lit, MODID);
+        ApocServices.provide(MountQuery.KEY, ApocOptics::mounted, MODID);
         COMPONENTS.register(modBus);
         ITEMS.register(modBus);
         TABS.register(modBus);
         modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1")
                 .playToServer(Switches.Payload.TYPE, Switches.Payload.STREAM_CODEC, (payload, context) -> Switches.pressed(context.player(), payload.kind())));
+    }
+
+    /** What is mounted on {@code stack} (lib's {@link MountQuery}): the device, or nothing. */
+    static ItemStack mounted(ItemStack stack) {
+        Mounted mounted = stack.get(MOUNTED);
+        return mounted == null ? ItemStack.EMPTY : mounted.device();
     }
 
     /** One for the head, with the view of apoc-fx that has its name. */

@@ -63,8 +63,12 @@ public final class Fight {
     public static final float PINNED = 0.6F;
     static final float UNPINNED = 0.3F;
     static final int STAY_DOWN = 30;
-    /** Her speeds (times her own): running, jogging, dragging someone. */
-    static final double RUN = Body.RUN, JOG = Body.JOG, DRAG_PACE = 0.9;
+    /**
+     * Her speeds in a fight (times her own): running, jogging, dragging someone. Not her following paces ({@link Body}):
+     * these are the fight's own, as it was tuned, about 9.7, 6.1 and 2.2 blocks a second (a mob's speed on the ground
+     * goes with the square of the modifier).
+     */
+    static final double RUN = 1.9, JOG = 1.5, DRAG_PACE = 0.9;
     /** How far she slides a tick leaning out or back (blocks). */
     static final double STEP = 0.3;
     /** Within this of her point she is there; of where she leans out to; of its middle, down in cover (blocks). */

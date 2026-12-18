@@ -52,5 +52,9 @@ neoForge {
         client {
             if (project.hasProperty('companionScenes')) systemProperty 'apoc.companion.scenes', (project.property('companionScenes') ?: 'all').toString()
         }
+        // -PfollowTrace: the follow GameTests log her, tick by tick (dev.apoc.companion.gametest.FollowGameTests).
+        gameTestServer {
+            if (project.hasProperty('followTrace')) systemProperty 'apoc.companion.followTrace', 'true'
+        }
     }
 }

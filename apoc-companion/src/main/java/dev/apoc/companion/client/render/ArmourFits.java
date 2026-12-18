@@ -45,8 +45,11 @@ import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 public final class ArmourFits {
     private static final EquipmentSlot[] ARMOUR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
-    /** A piece as drawn: its mesh, for each texture laid on it the render type and tint, and which of it is painted. */
-    public record Piece(FittedMesh mesh, List<Layer> layers, List<TextureMask> masks) {}
+    /**
+     * A piece as drawn: its mesh, for each texture laid on it the render type and tint, which of it is painted, and whether
+     * it may hide anything of hers that pokes through it ({@link #covers}).
+     */
+    public record Piece(FittedMesh mesh, List<Layer> layers, List<TextureMask> masks, boolean covers) {}
 
     public record Layer(RenderType type, int colour, boolean fullBright) {}
 
@@ -74,6 +77,12 @@ public final class ArmourFits {
         TEXTURES.clear();
         TextureMask.clear();
         inner = outer = null;
+    }
+
+    /** How a player's body maps onto hers; null if she cannot wear things. */
+    public static @Nullable BodyFit fit(Rig rig) {
+        Body body = body(rig);
+        return body == null ? null : body.fit();
     }
 
     /** The rig's bone indices, in the order {@link CompanionRenderer} records bone poses; null if she cannot wear things. */
@@ -110,7 +119,7 @@ public final class ArmourFits {
         key.add(headGear);
         boolean ears = headGear;
         Set<GeoCube> hidden = HIDDEN.computeIfAbsent(rig, r -> kept()).computeIfAbsent(List.copyOf(key),
-                k -> body.covers().hidden(pieces.stream().map(p -> new Covers.Covering(p.mesh(), p.masks())).toList(), ears));
+                k -> body.covers().hidden(coverings(pieces), ears));
         return new Worn(pieces, hidden);
     }
 
@@ -143,7 +152,7 @@ public final class ArmourFits {
             if (mask != null) masks.add(mask);
         }
         if (stack.hasFoil()) layers.add(new Layer(RenderType.armorEntityGlint(), -1, false));
-        pieces.add(new Piece(mesh, layers, masks));
+        pieces.add(new Piece(mesh, layers, masks, true));
         return true;
     }
 
@@ -174,17 +183,8 @@ public final class ArmourFits {
             boolean onBody = slot == GearSlot.RIG || slot == GearSlot.BACKPACK;
             String name = item.getPath() + (onBody ? bodyFit : "");
             if (!item.getNamespace().equals(ApocGear.MODID) || !GearModels.LAYERS.contains(name)) continue;
-            FittedMesh mesh = MESHES.computeIfAbsent(rig, r -> kept()).computeIfAbsent("gear:" + name, k -> {
-                HumanoidModel<?> model = new HumanoidModel<>(Minecraft.getInstance().getEntityModels().bakeLayer(GearLayer.layer(name)));
-                ModelPart part = onBody ? model.body : model.head;
-                if (part.hasChild("shell")) {
-                    ModelPart shell = part.getChild("shell");
-                    shell.xScale = shell.yScale = shell.zScale = 0.5F;
-                }
-                Map<PlayerPart, List<ModelPart>> parts = new EnumMap<>(PlayerPart.class);
-                parts.put(onBody ? PlayerPart.BODY : PlayerPart.HEAD, List.of(part));
-                return FittedMesh.build(parts, body.fit(), body.boneIndex());
-            });
+            FittedMesh mesh = MESHES.computeIfAbsent(rig, r -> kept()).computeIfAbsent("gear:" + name,
+                    k -> gearMesh(Minecraft.getInstance().getEntityModels().bakeLayer(GearLayer.layer(name)), onBody, body.fit(), body.boneIndex()));
             key.add(mesh);
             String pattern = stack.get(ApocGear.PATTERN);
             String sheet = pattern != null && exists(ApocGear.id("textures/models/gear/" + item.getPath() + "__" + pattern + ".png"))
@@ -195,8 +195,38 @@ public final class ArmourFits {
             layers.add(new Layer(RenderType.armorCutoutNoCull(texture), -1, false));
             if (GearModels.GLOWS.contains(sheet)) layers.add(new Layer(RenderType.eyes(ApocGear.id("textures/models/gear/" + sheet + "_glow.png")), -1, true));
             TextureMask mask = TextureMask.of(texture);
-            pieces.add(new Piece(mesh, layers, mask == null ? List.of() : List.of(mask)));
+            pieces.add(new Piece(mesh, layers, mask == null ? List.of() : List.of(mask), covers(slot)));
         }
+    }
+
+    /**
+     * Whether what is worn in apoc-gear's {@code slot} may hide anything of hers that pokes through it: all but a backpack.
+     * A backpack sits on her back and covers nothing of her (the lead, 2026-12-17: hair, chest and top, and ears are
+     * hidden only under what covers them); its faces cut through her top's cubes all the same, which hid them.
+     */
+    public static boolean covers(GearSlot slot) {
+        return slot != GearSlot.BACKPACK;
+    }
+
+    /** What of {@code pieces} may hide her cubes, for {@link Covers#hidden}. */
+    public static List<Covers.Covering> coverings(List<Piece> pieces) {
+        return pieces.stream().filter(Piece::covers).map(p -> new Covers.Covering(p.mesh(), p.masks())).toList();
+    }
+
+    /**
+     * One of apoc-gear's pieces, from its model baked ({@code root}, a humanoid one), fitted to her: on her body (a rig,
+     * a backpack) or her head (a mask, goggles); its shell at half size, as apoc-gear's layer draws it.
+     */
+    public static FittedMesh gearMesh(ModelPart root, boolean onBody, BodyFit fit, Map<String, Integer> boneIndex) {
+        HumanoidModel<?> model = new HumanoidModel<>(root);
+        ModelPart part = onBody ? model.body : model.head;
+        if (part.hasChild("shell")) {
+            ModelPart shell = part.getChild("shell");
+            shell.xScale = shell.yScale = shell.zScale = 0.5F;
+        }
+        Map<PlayerPart, List<ModelPart>> parts = new EnumMap<>(PlayerPart.class);
+        parts.put(onBody ? PlayerPart.BODY : PlayerPart.HEAD, List.of(part));
+        return FittedMesh.build(parts, fit, boneIndex);
     }
 
     private static FittedMesh mesh(Rig rig, Body body, HumanoidModel<?> model, EquipmentSlot slot, Map<PlayerPart, List<ModelPart>> parts) {

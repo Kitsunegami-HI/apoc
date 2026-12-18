@@ -4,6 +4,7 @@ import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.lib.service.LampQuery;
+import dev.apoc.lib.service.MountQuery;
 import dev.apoc.optics.ApocOptics;
 import dev.apoc.optics.device.Batteries;
 import dev.apoc.optics.device.Carried;
@@ -420,6 +421,20 @@ public final class OpticsGameTests {
         lit(h, lamps, EquipmentSlot.HEAD, helmet(device(ApocOptics.THERMAL, true)), false);
         Husk husk = husk(h, helmet(device(ApocOptics.HEADLAMP, true)));
         h.assertTrue(lamps.lit(husk), "a husk with a headlamp has none");
+        h.succeed();
+    }
+
+    /** Other mods are told what is mounted on a helmet or a gun (to draw it on heads drawn their own way); on nothing else, nothing. */
+    @GameTest(template = "gametest/empty")
+    public static void othersSeeWhatIsMounted(GameTestHelper h) {
+        MountQuery mounts = MountQuery.get();
+        ItemStack goggles = device(ApocOptics.QUAD, true);
+        ItemStack on = mounts.mounted(helmet(goggles));
+        h.assertTrue(on.is(ApocOptics.QUAD.get()) && Devices.on(on), "a helmet's goggles, down, read as " + on);
+        h.assertTrue(mounts.mounted(helmet(device(ApocOptics.QUAD, false))).is(ApocOptics.QUAD.get()), "a helmet's goggles, up, read as nothing");
+        h.assertTrue(mounts.mounted(gun(true)).is(ApocOptics.WEAPON_LIGHT.get()), "a gun's light read as nothing");
+        h.assertTrue(mounts.mounted(new ItemStack(Items.IRON_HELMET)).isEmpty(), "a bare helmet has something on it");
+        h.assertTrue(mounts.mounted(goggles).isEmpty(), "goggles have something on them");
         h.succeed();
     }
 
