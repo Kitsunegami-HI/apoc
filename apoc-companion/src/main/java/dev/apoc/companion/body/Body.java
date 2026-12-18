@@ -79,6 +79,7 @@ public final class Body {
     private final CompanionEntity her;
     private final Fight fight;
     private final Care care;
+    private final Breaching breaching;
     private @Nullable Job job;
     private @Nullable BlockPos spot, escape, pathedTo;
     private @Nullable Vec3 pickedFor;
@@ -105,6 +106,7 @@ public final class Body {
         this.her = her;
         this.fight = new Fight(her);
         this.care = new Care(her);
+        this.breaching = new Breaching(her);
     }
 
     /** Her body in a fight: at the fighting jobs ({@link Job.Kind#fighting}). */
@@ -124,7 +126,7 @@ public final class Body {
     public boolean urgent() {
         Job j = job();
         if (j.kind() == Job.Kind.STAY || j.kind().fighting()) return false;
-        if (j.kind() == Job.Kind.HELP_UP || j.kind() == Job.Kind.TREAT) return true;
+        if (j.kind() == Job.Kind.HELP_UP || j.kind() == Job.Kind.TREAT || j.kind() == Job.Kind.BREACH) return true;
         SquadBrain brain = SquadBrains.of(her);
         if (brain != null && Spots.inLineOfFire(her, brain, true) != null) return true;
         Vec3 to = spot != null && job != null && job.key().equals(j.key()) ? Vec3.atBottomCenterOf(spot) : j.anchor();
@@ -142,6 +144,7 @@ public final class Body {
     public void stop() {
         her.getNavigation().stop();
         care.cancel();
+        breaching.stop();
         if (waterFree) her.setPathfindingMalus(PathType.WATER, waterCost);
         waterFree = false;
         if (lying || her.stance() == Doing.Stance.SIT) getUp();
@@ -172,6 +175,11 @@ public final class Body {
             return;
         }
         care.cancel();
+        // At the door of a way in: her hands at it (design doc: 实际做法：突入).
+        if (j.kind() == Job.Kind.BREACH) {
+            breaching.tick(j, now);
+            return;
+        }
         boolean resting = j.kind() == Job.Kind.FORMATION && j.halt() == Halt.REST && a != null && a.rest() != SquadBrain.Rest.WATCH;
         if (!resting && (lying || her.stance() == Doing.Stance.SIT)) getUp();
 
@@ -209,13 +217,15 @@ public final class Body {
         placeSpeed = !following ? 0 : placeWas == null ? leader.speed() : placeSpeed * 0.5 + flat(place, placeWas) * 0.5;
         placeWas = following ? place : null;
         Vec3 ahead = following ? place.add(leader.travel().scale(leader.speed() * LEAD)) : place;
-        String bad = spot == null || brain == null ? null : Spots.why(her, brain, Vec3.atBottomCenterOf(spot));
+        String bad = spot == null || brain == null ? null : Spots.why(her, brain, Vec3.atBottomCenterOf(spot), tight(j) ? Spots.TIGHT : Spots.APART);
         boolean moved = pickedFor == null || flat(pickedFor, ahead) > 1.0;
         // Following him, she is never to get to her spot and stop: nearly there, a spot further on.
         boolean reached = following && spot != null && now - pickedAt >= 2 && flat(her.position(), Vec3.atBottomCenterOf(spot)) <= NEAR_ENOUGH;
-        if (spot == null || bad != null || aimedAt && arrivedAt >= 0 || moved && now - pickedAt >= REPICK || reached
+        // In a stack, off her very place (it was taken a moment), she looks again now and then.
+        boolean offPlace = tight(j) && spot != null && !spot.equals(BlockPos.containing(j.anchor())) && now - pickedAt >= REPICK * 2;
+        if (spot == null || bad != null || offPlace || aimedAt && arrivedAt >= 0 || moved && now - pickedAt >= REPICK || reached
                 || arrivedAt < 0 && now - pickedAt >= REPICK * 4) {
-            why = spot == null ? "a new job" : bad != null ? "her spot: " + bad : aimedAt && arrivedAt >= 0 ? "aimed at" : moved && now - pickedAt >= REPICK
+            why = spot == null ? "a new job" : bad != null ? "her spot: " + bad : offPlace ? "off her place" : aimedAt && arrivedAt >= 0 ? "aimed at" : moved && now - pickedAt >= REPICK
                     ? "her place moved" : reached ? "nearly there, he goes on" : "not there yet";
             pick(j, ahead, following, brain, now);
         }
@@ -260,6 +270,7 @@ public final class Body {
                 view = j.halt() == Halt.WATCH || j.halt() != Halt.MOVING && high;
             }
             case STACK -> radius = 0.5;
+            case ENTER -> radius = 0.6;
             case DOOR -> {
                 radius = 1.5;
                 view = true;
@@ -267,9 +278,13 @@ public final class Body {
             case RETREAT -> radius = 2.5;
             default -> radius = 1.5;
         }
-        BlockPos kept = following || pickedFollowing ? null : spot;
-        BlockPos found = Spots.pick(her, brain, centre, radius, high, j.yaw(), view, kept);
-        if (found == null) found = Spots.pick(her, brain, centre, radius + 2, high, j.yaw(), view, kept);
+        // Shoulder to shoulder in a stack and going in, and never in a doorway's funnel there; there her very place, not the
+        // one she happens to have.
+        boolean tight = tight(j);
+        double apart = tight ? Spots.TIGHT : Spots.APART;
+        BlockPos kept = following || pickedFollowing || tight ? null : spot;
+        BlockPos found = Spots.pick(her, brain, centre, radius, high, j.yaw(), view, kept, apart, tight);
+        if (found == null) found = Spots.pick(her, brain, centre, radius + (tight ? 1 : 2), high, j.yaw(), view, kept, apart, tight);
         if (found == null) found = her.blockPosition();
         if (!found.equals(spot)) pathAt = Long.MIN_VALUE / 2;
         spot = found;
@@ -306,6 +321,11 @@ public final class Body {
         nav.setSpeedModifier(speed);
         // In the block already, the way there is done at once: on to its middle, straight.
         if (nav.isDone() && her.blockPosition().equals(BlockPos.containing(to))) her.getMoveControl().setWantedPosition(to.x, to.y, to.z, speed);
+    }
+
+    /** Whether her job keeps her shoulder to shoulder with the others and out of doorways' funnels: a stack, going in. */
+    private static boolean tight(Job j) {
+        return j.kind() == Job.Kind.STACK || j.kind() == Job.Kind.ENTER;
     }
 
     /** Whether she keeps her place in his formation as he goes on: he is on the move, not halted. */
@@ -390,7 +410,7 @@ public final class Body {
                     case REST -> rest(j, a == null ? SquadBrain.Rest.WATCH : a.rest(), now, sweep);
                 }
             }
-            case HOLD, RETREAT, DOOR, COVER -> {
+            case HOLD, RETREAT, DOOR, COVER, ENTER -> {
                 her.setStance(there > 20 || sneaking ? Doing.Stance.CROUCH : Doing.Stance.STAND);
                 face(j.yaw() + (there > 40 ? sweep * 0.6F : 0));
             }
@@ -490,7 +510,7 @@ public final class Body {
     private void gun(Job j, @Nullable SquadBrain.Assignment a, @Nullable SquadBrain brain, @Nullable Leader leader) {
         boolean ready = brain != null && brain.board().anyKnown() || leader != null && leader.aiming()
                 || switch (j.kind()) {
-                    case HOLD, RETREAT, STACK, DOOR, COVER -> true;
+                    case HOLD, RETREAT, STACK, DOOR, COVER, ENTER -> true;
                     case FORMATION -> j.halt() == Halt.RING || j.halt() == Halt.REST && a != null && a.rest() == SquadBrain.Rest.WATCH;
                     default -> false;
                 };

@@ -106,6 +106,23 @@ public final class Terrain {
         return false;
     }
 
+    /**
+     * Whether {@code feet} is right in front of a doorway or right behind it, on its way through ({@link #doorway}): the
+     * fatal funnel, where no one waits in a stack or stops going in.
+     */
+    public static boolean beforeDoorway(BlockGetter level, BlockPos feet) {
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            BlockPos n = feet.relative(d);
+            boolean door = Sightings.door(level.getBlockState(n)) || Sightings.door(level.getBlockState(n.above()));
+            // A wall is no doorway, though there is a wall either side of it.
+            if (!door && !passable(level, n) || !doorway(level, n)) continue;
+            if (solid(level, n.relative(d.getClockWise())) && solid(level, n.relative(d.getCounterClockWise()))) return true;
+            // A door between two blocks that are not walls (a gate in a fence): on its way through all the same.
+            if (door) return true;
+        }
+        return false;
+    }
+
     /** Whether there is a wall both sides of {@code feet} along {@code axis}, at the feet and the head. */
     private static boolean walled(BlockGetter level, BlockPos feet, Direction.Axis axis) {
         Direction a = Direction.fromAxisAndDirection(axis, Direction.AxisDirection.POSITIVE), b = a.getOpposite();

@@ -29,9 +29,9 @@ class WheelTest {
             WheelEntry[] s = Wheel.slots(kind);
             assertEquals(Wheel.SLOTS, s.length);
             assertArrayEquals(new WheelEntry[] {WheelEntry.FOLLOW, WheelEntry.HOLD_HERE, WheelEntry.REGROUP, WheelEntry.RETREAT},
-                    Arrays.copyOfRange(s, 2, 6), kind + ": the orders moved");
+                    Arrays.copyOfRange(s, 3, 7), kind + ": the orders moved");
             assertArrayEquals(new WheelEntry[] {WheelEntry.HOLD_FIRE, WheelEntry.ON_MY_LEAD, WheelEntry.FREE_FIRE},
-                    Arrays.copyOfRange(s, 7, 10), kind + ": the rules moved");
+                    Arrays.copyOfRange(s, 8, 11), kind + ": the rules moved");
             for (WheelEntry e : ALWAYS) assertTrue(Wheel.offers(kind, e), kind + " lacks " + e);
         }
     }
@@ -40,14 +40,18 @@ class WheelTest {
     void markOnlyWheneverThereIsSomethingToMark() {
         for (PingKind kind : PingKind.values()) {
             assertEquals(kind != PingKind.NOTHING, Wheel.offers(kind, WheelEntry.MARK), kind.toString());
-            if (kind != PingKind.NOTHING) assertEquals(WheelEntry.MARK, Wheel.slots(kind)[6]);
+            if (kind != PingKind.NOTHING) assertEquals(WheelEntry.MARK, Wheel.slots(kind)[7]);
         }
     }
 
     @Test
-    void groundOffersMovingThere() {
+    void groundOffersMovingThereAndAWallBlowingAWayIn() {
         assertEquals(WheelEntry.MOVE_THERE, Wheel.slots(PingKind.GROUND)[Wheel.MAIN]);
         assertEquals(ALWAYS.length + 2, offered(PingKind.GROUND).size());
+        assertEquals(WheelEntry.WALL_CHARGE, Wheel.slots(PingKind.GROUND, true, false)[Wheel.SECOND]);
+        assertEquals(WheelEntry.GO, Wheel.slots(PingKind.GROUND, true, true)[Wheel.SECOND], "once ordered to the wall, the word");
+        assertTrue(Wheel.offers(PingKind.GROUND, WheelEntry.WALL_CHARGE));
+        assertFalse(Wheel.offers(PingKind.ENEMY, WheelEntry.WALL_CHARGE));
     }
 
     @Test
@@ -58,15 +62,20 @@ class WheelTest {
     }
 
     @Test
-    void aDoorOffersStackingHoldingAndBreachingNotYet() {
+    void aDoorOffersStackingTheThreeWaysInHoldingAndOnceOrderedTheWord() {
         WheelEntry[] s = Wheel.slots(PingKind.DOOR);
         assertEquals(WheelEntry.STACK, s[Wheel.MAIN]);
-        assertEquals(WheelEntry.HOLD_DOOR, s[Wheel.SECOND]);
-        assertEquals(WheelEntry.BREACH, s[Wheel.THIRD]);
-        assertTrue(Wheel.offers(PingKind.DOOR, WheelEntry.STACK));
-        assertTrue(Wheel.offers(PingKind.DOOR, WheelEntry.HOLD_DOOR));
-        assertFalse(Wheel.offers(PingKind.DOOR, WheelEntry.BREACH), "breaching is phase 2");
-        assertFalse(WheelEntry.BREACH.enabled());
+        assertEquals(WheelEntry.FLASH_GO, s[Wheel.SECOND]);
+        assertEquals(WheelEntry.OPEN_GO, s[Wheel.THIRD]);
+        assertEquals(WheelEntry.CHARGE_GO, s[Wheel.FOURTH]);
+        assertEquals(WheelEntry.HOLD_DOOR, s[Wheel.FIFTH]);
+        assertEquals(WheelEntry.GO, Wheel.slots(PingKind.DOOR, false, true)[Wheel.MAIN], "ordered to it, the main sector is the word");
+        for (WheelEntry e : new WheelEntry[] {WheelEntry.STACK, WheelEntry.OPEN_GO, WheelEntry.FLASH_GO, WheelEntry.CHARGE_GO, WheelEntry.HOLD_DOOR, WheelEntry.GO}) {
+            assertTrue(Wheel.offers(PingKind.DOOR, e), e.toString());
+            assertTrue(e.enabled());
+        }
+        assertFalse(Wheel.offers(PingKind.DOOR, WheelEntry.WALL_CHARGE), "a door is blown as a door");
+        for (int slot = 0; slot < Wheel.SLOTS; slot++) assertEquals(slot <= 2 || slot >= 11, Wheel.context(slot), "the five at the top are about the target");
     }
 
     @Test
@@ -105,7 +114,7 @@ class WheelTest {
         assertEquals(-1, Wheel.slotAt(0, 0, dead), "the middle");
         assertEquals(-1, Wheel.slotAt(10, -10, dead), "still the middle");
         assertEquals(0, Wheel.slotAt(0, -r, dead), "straight up");
-        assertEquals(5, Wheel.slotAt(r * Math.sin(Wheel.angleOf(5)), -r * Math.cos(Wheel.angleOf(5)), dead), "retreat, at the bottom");
+        assertEquals(6, Wheel.slotAt(r * Math.sin(Wheel.angleOf(6)), -r * Math.cos(Wheel.angleOf(6)), dead), "retreat, at the bottom");
         for (int slot = 0; slot < Wheel.SLOTS; slot++) {
             double a = Wheel.angleOf(slot);
             assertEquals(slot, Wheel.slotAt(r * Math.sin(a), -r * Math.cos(a), dead), "the middle of sector " + slot);
@@ -115,7 +124,7 @@ class WheelTest {
             assertEquals(slot, Wheel.slotAt(r * Math.sin(a - half), -r * Math.cos(a - half), dead), "sector " + slot + "'s other edge");
         }
         // Right is clockwise from the top: the orders are on the right, the rules on the left.
-        assertEquals(WheelEntry.HOLD_HERE, Wheel.slots(PingKind.GROUND)[Wheel.slotAt(r, 0, dead)]);
-        assertEquals(WheelEntry.ON_MY_LEAD, Wheel.slots(PingKind.GROUND)[Wheel.slotAt(-r, 0, dead)]);
+        assertEquals(WheelEntry.FOLLOW, Wheel.slots(PingKind.GROUND)[Wheel.slotAt(r, 0, dead)]);
+        assertEquals(WheelEntry.FREE_FIRE, Wheel.slots(PingKind.GROUND)[Wheel.slotAt(-r, 0, dead)]);
     }
 }

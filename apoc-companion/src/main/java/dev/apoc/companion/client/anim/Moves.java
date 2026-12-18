@@ -127,7 +127,12 @@ public final class Moves {
             Map.entry("limp_walk_left", List.of("walk")), Map.entry("limp_walk_right", List.of("walk")), Map.entry("drag_walk", List.of("walk")),
             Map.entry("critical_idle", List.of("idle")), Map.entry("critical_walk", List.of("walk")),
             Map.entry("act_flashed", List.of("act_hurt")), Map.entry("carried_shoulder", List.of("downed")), Map.entry("drag_back", List.of("walk_back", "walk")),
-            Map.entry("sit", List.of("crouch_idle", "idle")), Map.entry("act_rest", List.of("sit", "crouch_idle", "idle")));
+            Map.entry("sit", List.of("crouch_idle", "idle")), Map.entry("act_rest", List.of("sit", "crouch_idle", "idle")),
+            // The fourth batch (proposed): going in through doors, and hand signals.
+            Map.entry("act_door_push", List.of("act_pickup")), Map.entry("act_place_charge", List.of("act_pickup")),
+            Map.entry("act_throw_crouch", List.of("act_throw")), Map.entry("act_sign_stop", List.of("act_welcome")),
+            Map.entry("act_sign_come", List.of("act_welcome")), Map.entry("act_sign_enemy", List.of("act_welcome")),
+            Map.entry("act_sign_regroup", List.of("act_welcome")), Map.entry("act_sign_point", List.of("act_welcome")));
 
     /** The clip to play for {@code name}: itself if {@code has} it, else what stands in for it; null for none. */
     public static @Nullable String resolve(@Nullable String name, Predicate<String> has) {

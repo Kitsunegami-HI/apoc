@@ -1,49 +1,65 @@
 package dev.apoc.companion.squad;
 
 import java.util.Arrays;
+import java.util.List;
 import javax.annotation.Nullable;
 
 /**
  * The order wheel's layout: {@link #SLOTS} sectors clockwise from the top, each in the same place every time, so a hand
- * learns them. The top three are about what the crosshair was on (the main one at the top); then down the right the
- * orders, retreat at the bottom; up the left the rules of engagement. A sector with nothing for that target is left
- * empty.
+ * learns them. The top five are about what the crosshair was on (the main one at the top, then right and left of it,
+ * then on out); then down the right the orders, retreat at the bottom; up the left the rules of engagement. A sector
+ * with nothing for that target is left empty.
  *
  * <pre>
- *                 [0] main
- *     [10] third            [1] second
- *   [9] free fire               [2] follow
- *  [8] on my lead                [3] hold here
- *   [7] hold fire               [4] regroup
- *        [6] mark only    [5] retreat
+ *                     [0] main
+ *          [12] third          [1] second
+ *     [11] fifth                    [2] fourth
+ *   [10] free fire                   [3] follow
+ *   [9] on my lead                   [4] hold here
+ *    [8] hold fire                  [5] regroup
+ *          [7] mark only    [6] retreat
  * </pre>
+ *
+ * A door offers stacking (or, once he has ordered them to it, the word to go in), the three ways in and holding it; a
+ * wall (a block's side) offers blowing a way in through it, or the word once ordered.
  */
 public final class Wheel {
-    public static final int SLOTS = 11;
-    /** The three sectors about the target. */
-    public static final int MAIN = 0, SECOND = 1, THIRD = 10;
+    public static final int SLOTS = 13;
+    /** The five sectors about the target. */
+    public static final int MAIN = 0, SECOND = 1, THIRD = 12, FOURTH = 2, FIFTH = 11;
+    private static final List<Integer> CONTEXT = List.of(MAIN, SECOND, THIRD, FOURTH, FIFTH);
 
     private Wheel() {}
 
-    /** What each sector offers for a target of {@code kind}; null where nothing is. A new array each call. */
-    public static @Nullable WheelEntry[] slots(PingKind kind) {
+    /**
+     * What each sector offers for a target of {@code kind}; null where nothing is. A new array each call.
+     *
+     * @param wall    the target is the side of a block, so it may be blown through (a ground target only)
+     * @param ordered the player's own order stands on this door or wall: the main sector is the word to go in
+     */
+    public static @Nullable WheelEntry[] slots(PingKind kind, boolean wall, boolean ordered) {
         WheelEntry[] s = new WheelEntry[SLOTS];
-        s[2] = WheelEntry.FOLLOW;
-        s[3] = WheelEntry.HOLD_HERE;
-        s[4] = WheelEntry.REGROUP;
-        s[5] = WheelEntry.RETREAT;
+        s[3] = WheelEntry.FOLLOW;
+        s[4] = WheelEntry.HOLD_HERE;
+        s[5] = WheelEntry.REGROUP;
+        s[6] = WheelEntry.RETREAT;
         // Nothing to mark in the sky.
-        s[6] = kind == PingKind.NOTHING ? null : WheelEntry.MARK;
-        s[7] = WheelEntry.HOLD_FIRE;
-        s[8] = WheelEntry.ON_MY_LEAD;
-        s[9] = WheelEntry.FREE_FIRE;
+        s[7] = kind == PingKind.NOTHING ? null : WheelEntry.MARK;
+        s[8] = WheelEntry.HOLD_FIRE;
+        s[9] = WheelEntry.ON_MY_LEAD;
+        s[10] = WheelEntry.FREE_FIRE;
         switch (kind) {
-            case GROUND -> s[MAIN] = WheelEntry.MOVE_THERE;
+            case GROUND -> {
+                s[MAIN] = WheelEntry.MOVE_THERE;
+                if (wall) s[SECOND] = ordered ? WheelEntry.GO : WheelEntry.WALL_CHARGE;
+            }
             case ENEMY -> s[MAIN] = WheelEntry.FOCUS_FIRE;
             case DOOR -> {
-                s[MAIN] = WheelEntry.STACK;
-                s[SECOND] = WheelEntry.HOLD_DOOR;
-                s[THIRD] = WheelEntry.BREACH;
+                s[MAIN] = ordered ? WheelEntry.GO : WheelEntry.STACK;
+                s[SECOND] = WheelEntry.FLASH_GO;
+                s[THIRD] = WheelEntry.OPEN_GO;
+                s[FOURTH] = WheelEntry.CHARGE_GO;
+                s[FIFTH] = WheelEntry.HOLD_DOOR;
             }
             case DOWNED -> s[MAIN] = WheelEntry.HELP_UP;
             case MINE -> {
@@ -56,9 +72,28 @@ public final class Wheel {
         return s;
     }
 
-    /** Whether the wheel offers {@code entry}, and it can be given, for a target of {@code kind}. */
+    /** What each sector offers for a target of {@code kind}, not a wall, not ordered to. */
+    public static @Nullable WheelEntry[] slots(PingKind kind) {
+        return slots(kind, false, false);
+    }
+
+    /**
+     * Whether the wheel may offer {@code entry}, and it can be given, for a target of {@code kind}, whatever the client
+     * made of the rest (the server sees for itself whether it is a wall, and what was ordered).
+     */
     public static boolean offers(PingKind kind, WheelEntry entry) {
-        return entry.enabled() && Arrays.asList(slots(kind)).contains(entry);
+        if (!entry.enabled()) return false;
+        for (boolean wall : new boolean[] {false, true}) {
+            for (boolean ordered : new boolean[] {false, true}) {
+                if (Arrays.asList(slots(kind, wall, ordered)).contains(entry)) return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether {@code slot} is one of those about the target. */
+    public static boolean context(int slot) {
+        return CONTEXT.contains(slot);
     }
 
     /**

@@ -52,6 +52,8 @@ public final class ReflexGoal extends Goal {
     private @Nullable Kind kind;
     private @Nullable Vec3 from, to;
     private @Nullable LivingEntity shoved;
+    /** Whether the danger she runs from is a flashbang's glare (to get out of the sight of, not merely away from). */
+    private boolean glare;
     private long lastShove = Long.MIN_VALUE / 2, coverUntil, lastCover = Long.MIN_VALUE / 2;
 
     public ReflexGoal(CompanionEntity her) {
@@ -136,10 +138,18 @@ public final class ReflexGoal extends Goal {
 
     /** Where the nearest danger about her feet is: a grenade or charge about to go off, fire or gas, flames on her; null for none. */
     private @Nullable Vec3 danger() {
+        glare = false;
         Vec3 at = her.position();
         for (ThrownOrdnanceEntity t : her.level().getEntitiesOfClass(ThrownOrdnanceEntity.class, her.getBoundingBox().inflate(LOOK))) {
             double radius = blast(t);
-            if (radius > 0 && t.position().distanceTo(at) < radius + CLEAR) return t.position();
+            // A flashbang's glare does not go through walls (apoc-gear's): one she is out of the sight of is no danger to
+            // her, and running from it could take her into its sight (as from one thrown into a room she is stacked on).
+            // A flashbang once it has come down: on its way it is no telling where its glare will be.
+            if (flashbang(t) && !t.onGround() && t.getDeltaMovement().lengthSqr() > 0.01) continue;
+            if (radius > 0 && t.position().distanceTo(at) < radius + CLEAR && (!flashbang(t) || sees(t, her))) {
+                glare = flashbang(t);
+                return t.position();
+            }
         }
         for (PrimedTnt tnt : her.level().getEntitiesOfClass(PrimedTnt.class, her.getBoundingBox().inflate(LOOK))) {
             if (tnt.position().distanceTo(at) < 4 + CLEAR) return tnt.position();
@@ -164,6 +174,41 @@ public final class ReflexGoal extends Goal {
         return Math.max(3, Math.min(spec.radius, 8));
     }
 
+    /** The nearest spot within a few blocks of her where {@code flash} would not see her eyes; null for none. */
+    private @Nullable Vec3 outOfSight(Vec3 flash) {
+        BlockPos feet = her.blockPosition();
+        Vec3 best = null;
+        double nearest = Double.MAX_VALUE;
+        Vec3 glow = flash.add(0, 0.2, 0);
+        for (BlockPos p : BlockPos.betweenClosed(feet.offset(-4, -1, -4), feet.offset(4, 1, 4))) {
+            if (!dev.apoc.companion.brain.Terrain.standable(her, p)) continue;
+            Vec3 at = Vec3.atBottomCenterOf(p);
+            double d = at.distanceToSqr(her.position());
+            if (d >= nearest) continue;
+            Vec3 eye = at.add(0, her.getEyeHeight(), 0);
+            boolean hidden = her.level().clip(new net.minecraft.world.level.ClipContext(glow, eye, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty())).getType()
+                    != net.minecraft.world.phys.HitResult.Type.MISS;
+            if (hidden) {
+                nearest = d;
+                best = at;
+            }
+        }
+        return best;
+    }
+
+    private static boolean flashbang(ThrownOrdnanceEntity t) {
+        return t.getItem().getItem() instanceof ThrowableOrdnanceItem item && item.spec().isFlashbang();
+    }
+
+    /** Whether a line from {@code t} to {@code her} eyes is clear of blocks. */
+    private static boolean sees(ThrownOrdnanceEntity t, CompanionEntity her) {
+        Vec3 from = t.position().add(0, 0.2, 0);
+        return her.level().clip(new net.minecraft.world.level.ClipContext(from, her.getEyePosition(), net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty())).getType()
+                == net.minecraft.world.phys.HitResult.Type.MISS;
+    }
+
     private static boolean burns(BlockState state) {
         return state.is(BlockTags.FIRE) || state.is(Blocks.LAVA) || state.is(Blocks.MAGMA_BLOCK) || state.is(BlockTags.CAMPFIRES) && state.getValue(net.minecraft.world.level.block.CampfireBlock.LIT);
     }
@@ -171,6 +216,12 @@ public final class ReflexGoal extends Goal {
     /** Off at a run, away from the danger. */
     private void run() {
         if (from == null) return;
+        // From a flashbang's glare: out of its sight, the nearest way (straight away from it she may stay in it).
+        Vec3 hide = glare ? outOfSight(from) : null;
+        if (hide != null) {
+            her.getNavigation().moveTo(her.getNavigation().createPath(hide.x, hide.y, hide.z, 0), Fight.RUN);
+            return;
+        }
         Vec3 away = DefaultRandomPos.getPosAway(her, 10, 4, from);
         if (away == null) away = her.position().add(her.position().subtract(from).normalize().scale(6));
         her.getNavigation().moveTo(away.x, away.y, away.z, Fight.RUN);

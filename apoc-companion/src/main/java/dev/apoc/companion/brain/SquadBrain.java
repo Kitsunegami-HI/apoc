@@ -126,7 +126,7 @@ public final class SquadBrain {
     record Given(Vec3 at, float yaw) {}
 
     /** A job there is this round: the job, who could do it and how well, and whether it must be done (an order). */
-    private record Spec(Job job, ToDoubleFunction<CompanionEntity> score, boolean must, @Nullable Formation.Slot slot) {}
+    record Spec(Job job, ToDoubleFunction<CompanionEntity> score, boolean must, @Nullable Formation.Slot slot) {}
 
     final UUID key;
     final ServerLevel level;
@@ -160,6 +160,11 @@ public final class SquadBrain {
     /** Those of the squad down in sight of enemies who shoot, dragged out of it first: their id to where she drags them; those brought there. */
     final Map<UUID, Vec3> hauls = new HashMap<>();
     private final java.util.Set<UUID> hauled = new java.util.HashSet<>();
+    /** The ways in through doors and walls under way, by the order (design doc: 实际做法：突入); words come before their round. */
+    final Map<Order, Breach> breaches = new HashMap<>();
+    final java.util.Set<Order> words = new java.util.HashSet<>();
+    /** Flashbangs the squad's players have thrown, still in the air: one of them into a room they are stacked on is the word. */
+    final List<net.minecraft.world.entity.projectile.Projectile> playerFlashes = new ArrayList<>();
     /** Where each one being treated by another holds still: her id to the place. */
     private final Map<UUID, Vec3> stills = new HashMap<>();
     /** Who is putting medicine on whom now: the patient's id to hers (never two on one). */
@@ -500,6 +505,11 @@ public final class SquadBrain {
                 if (who instanceof LivingEntity down && down(down)) help(specs, down, h.getValue(), ORDERED * 9, true);
             }
         }
+        // Ways in no longer ordered are over.
+        breaches.values().removeIf(b -> b.seen != now);
+        words.removeIf(o -> now - o.givenAt() > 200);
+        // The players' flashbangs once gone off (else they pile up between ways in).
+        playerFlashes.removeIf(f -> f.isRemoved());
         // Those of the squad down or hurt: one job for each, and one to cover it (玩家倒地最优先).
         casualties(specs, able, now);
         holds.keySet().retainAll(heldNow);
@@ -651,8 +661,8 @@ public final class SquadBrain {
                 float back = enemies != null ? yawOf(to, enemies) : yawOf(to, at.at());
                 ring(specs, pid, "retreat|" + pid + "|" + order.givenAt(), to, back, group, Job.Kind.RETREAT, true);
             }
-            case STACK -> door(specs, p, order, group, at, true);
-            case HOLD_DOOR -> door(specs, p, order, group, at, false);
+            case STACK, OPEN_GO, FLASH_GO, CHARGE_GO, WALL_CHARGE -> Breaches.plan(this, specs, p, order, group, now);
+            case HOLD_DOOR -> door(specs, p, order, group);
             default -> {}
         }
     }
@@ -818,11 +828,10 @@ public final class SquadBrain {
     }
 
     /**
-     * The places at a door, on the side the player aimed from: to stack, against the wall either side of it, nearest first
-     * (assault, shotguns and submachine guns nearest, breachers by the door, the medic last); to hold it, off its line on
-     * either side, 4 blocks out and then 6, facing it.
+     * The places to hold a door from, on the side the player aimed from: off its line on either side, 4 blocks out and then
+     * 6, facing it. (A stack on a door is a way in: {@link Breaches}.)
      */
-    private void door(List<Spec> specs, ServerPlayer p, Order order, List<CompanionEntity> group, Given at, boolean stack) {
+    private void door(List<Spec> specs, ServerPlayer p, Order order, List<CompanionEntity> group) {
         Target t = order.target();
         if (t == null || t.block() == null) return;
         BlockPos door = t.block();
@@ -832,33 +841,13 @@ public final class SquadBrain {
         Vec3 middle = Vec3.atBottomCenterOf(door);
         int n = Math.max(group.size(), 2);
         for (int i = 0; i < n; i++) {
-            int side = i % 2 == 0 ? 1 : -1, step = i / 2 + 1;
-            BlockPos cell = stack ? door.relative(out).relative(along, side * step) : door.relative(out, 4 + 2 * (i / 2)).relative(along, side * (3 + i / 2));
+            int side = i % 2 == 0 ? 1 : -1;
+            BlockPos cell = door.relative(out, 4 + 2 * (i / 2)).relative(along, side * (3 + i / 2));
             Vec3 spot = Vec3.atBottomCenterOf(cell);
             float yaw = yawOf(spot, middle);
-            int index = i;
-            Job job = new Job(stack ? Job.Kind.STACK : Job.Kind.DOOR, (stack ? "stack|" : "door|") + door.asLong() + "|" + i, p.getUUID(), spot, yaw, null, null, false,
-                    Halt.MOVING, true);
-            specs.add(new Spec(job, c -> group.contains(c)
-                    ? ORDERED + (stack ? stackFit(c) * (n - index) / n : 1) - 0.02 * c.position().distanceTo(spot) : Assign.CANNOT, true, null));
+            Job job = new Job(Job.Kind.DOOR, "door|" + door.asLong() + "|" + i, p.getUUID(), spot, yaw, null, null, false, Halt.MOVING, true);
+            specs.add(new Spec(job, c -> group.contains(c) ? ORDERED + 1 - 0.02 * c.position().distanceTo(spot) : Assign.CANNOT, true, null));
         }
-    }
-
-    /** How near the door she belongs in a stack: assault, breacher, the rest, the medic last; a short gun nearer. */
-    static double stackFit(CompanionEntity c) {
-        double by = switch (c.persona().specialty()) {
-            case ASSAULT -> 1.0;
-            case BREACHER -> 0.9;
-            case SUPPORT -> 0.5;
-            case MARKSMAN -> 0.3;
-            case MEDIC -> 0.2;
-        };
-        return by + switch (c.weapon()) {
-            case SHOTGUN, SMG -> 0.5;
-            case PISTOL -> 0.3;
-            case RIFLE, NONE -> 0.2;
-            default -> 0;
-        };
     }
 
     // --- casualties (design doc: companions, squad AI, 实际做法：救治)
@@ -1316,6 +1305,37 @@ public final class SquadBrain {
         }
     }
 
+    // --- going in through a door (design doc: 实际做法：突入)
+
+    /** {@code leader} gave the word to go in on {@code order}: the breach under it takes it (in its round, if it has none yet). */
+    void word(ServerPlayer leader, Order order) {
+        Breach b = breaches.get(order);
+        if (b != null) b.word = true;
+        else words.add(order);
+        replan = true;
+    }
+
+    /** What {@code her} is to do at a door now; null for nothing. */
+    public @Nullable Breach.Work work(UUID her) {
+        for (Breach b : breaches.values()) {
+            Breach.Work w = b.work.get(her);
+            if (w != null) return w;
+        }
+        return null;
+    }
+
+    /** {@code her} did {@code task} at the door ({@code thrown}: the flashbang she threw in). */
+    public void done(CompanionEntity her, Breach.Task task, @Nullable net.minecraft.world.entity.projectile.Projectile thrown) {
+        Breaches.done(this, her, task, thrown);
+    }
+
+    /** The way in under {@code leader}'s squad-wide order now; null for none. For tests and the screen. */
+    public @Nullable Breach breachOf(UUID leader) {
+        for (Breach b : breaches.values()) if (b.leader.equals(leader) && b.order.to() == null) return b;
+        for (Breach b : breaches.values()) if (b.leader.equals(leader)) return b;
+        return null;
+    }
+
     // --- answering orders
 
     /** {@code leader} gave an order, or changed his rule: one of his companions answers it this round. */
@@ -1352,7 +1372,7 @@ public final class SquadBrain {
                     case MOVE_TO -> Lines.ACK_MOVE;
                     case REGROUP -> Lines.ACK_REGROUP;
                     case RETREAT -> Lines.ACK_RETREAT;
-                    case STACK -> Lines.ACK_STACK;
+                    case STACK, OPEN_GO, FLASH_GO, CHARGE_GO, WALL_CHARGE, GO -> Lines.ACK_STACK;
                     case FOCUS_FIRE -> Lines.ACK_FOCUS;
                     case HELP_UP -> Lines.REVIVING;
                 };

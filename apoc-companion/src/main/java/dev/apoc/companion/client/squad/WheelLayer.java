@@ -15,8 +15,8 @@ import net.minecraft.world.entity.Entity;
 
 /**
  * The order wheel, drawn by code: a ring of {@link Wheel#SLOTS} sectors round the crosshair, each named outside the ring;
- * the three at the top about what the crosshair was on, tinted its colour; the rule of engagement in force marked; what
- * is not yet given (breaching) dimmed. In the middle, whom the order is for, or "cancel"; under the wheel, what it was
+ * the five at the top about what the crosshair was on, tinted its colour; the rule of engagement in force marked; what
+ * is not given dimmed. In the middle, whom the order is for, or "cancel"; under the wheel, what it was
  * opened on and what the sector under the pointer does.
  */
 final class WheelLayer {
@@ -42,7 +42,7 @@ final class WheelLayer {
         if (on == null || mc.player == null) return;
         int w = g.guiWidth(), h = g.guiHeight();
         float cx = w / 2f, cy = h / 2f, outer = outer(h), inner = inner(h);
-        WheelEntry[] slots = Wheel.slots(on.kind());
+        WheelEntry[] slots = CommandKey.slots(on);
         int hovered = CommandKey.hoveredSlot();
         boolean selectedAlready = on.entity() != null && on.entity().getId() == SquadClient.selected();
         int kindColour = Palette.of(on.kind());
@@ -57,7 +57,7 @@ final class WheelLayer {
             Draw.ring(g, cx, cy, inner, outer, from, to, fill);
             if (entry == null) continue;
             // A band along the rim: the target's colour for what is about it, the rule's for the rule in force.
-            boolean context = slot == Wheel.MAIN || slot == Wheel.SECOND || slot == Wheel.THIRD;
+            boolean context = Wheel.context(slot);
             if (context) Draw.ring(g, cx, cy, outer - 3, outer, from, to, Draw.fade(kindColour, entry.enabled() ? 1 : 0.35f));
             if (entry.engagement() != null) {
                 int band = Palette.of(entry.engagement());
