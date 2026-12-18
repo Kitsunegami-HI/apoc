@@ -19,7 +19,7 @@ import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
-/** The squad command key on the wire: the client's taps and wheel orders, and what squad mates are shown. */
+/** The squad command key on the wire: the client's taps and wheel orders, and what squad mates are shown; and companions' subtitles. */
 @EventBusSubscriber(modid = ApocCompanion.MODID)
 public final class SquadPayloads {
     private static final StreamCodec<RegistryFriendlyByteBuf, Optional<Component>> NAME = ByteBufCodecs.optional(ComponentSerialization.TRUSTED_STREAM_CODEC);
@@ -132,5 +132,8 @@ public final class SquadPayloads {
         r.playToClient(MarkPayload.TYPE, MarkPayload.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.companion.client.squad.SquadClient.mark(p)));
         r.playToClient(NotePayload.TYPE, NotePayload.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.companion.client.squad.SquadClient.note(p)));
         r.playToClient(StatePayload.TYPE, StatePayload.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.companion.client.squad.SquadClient.state(p)));
+        // What companions say, as subtitles (speech.Speech).
+        r.playToClient(dev.apoc.companion.speech.SubtitlePayload.TYPE, dev.apoc.companion.speech.SubtitlePayload.STREAM_CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.companion.client.speech.Subtitles.show(p)));
     }
 }

@@ -4,24 +4,57 @@ import java.util.Map;
 import net.minecraft.util.RandomSource;
 
 /**
- * 千两's lines, which the lead approved on 2026-12-18 (the pack folder's {@code 方案/千两 小队台词（AGY 草稿）.md}): all of
- * them are in the lang files, each event's as {@code apoc_companion.line.senryou.<event>.<n>} and, said quietly,
- * {@code apoc_companion.line.senryou.<event>.quiet.<n>}, n from 1. {@code {clock}} and the like are left in them for the
- * game to fill in. She speaks a few of the events so far ({@link #COUNT}); the callout work adds the rest and their
- * triggers.
+ * The companions' lines, as each character's table has them (design doc: companions, squad AI, 台词; 千两's, which the lead
+ * approved on 2026-12-18, are the pack folder's {@code 方案/千两 小队台词（AGY 草稿）.md}): all in the lang files, each
+ * event's as {@code <prefix>.<event>.<n>} and, said quietly, {@code <prefix>.<event>.quiet.<n>}, n from 1; the prefix is
+ * the character's ({@code apoc_companion.line.senryou} for 千两). {@code {clock}}, {@code {name}} and the like are left in
+ * them for the game to fill in. Every character's table has the same events and as many lines for each ({@link #COUNT},
+ * {@link #QUIET}). Who says what, when and to whom is {@link dev.apoc.companion.speech.Speech}'s.
  */
 public final class Lines {
+    /** 千两's prefix, with the dot. */
     public static final String PREFIX = "apoc_companion.line.senryou.";
     /** Taken on; her rounds running low and out; her medicine running low; her owner changing her look. */
     public static final String RECRUITED = "recruited", LOW_AMMO = "low_ammo", OUT_OF_AMMO = "out_of_ammo", LOW_MEDS = "low_meds",
             OUTFIT_SHOP = "outfit_shop", OUTFIT_FIELD = "outfit_field";
-    /** How many lines each event she speaks has. */
-    static final Map<String, Integer> COUNT = Map.of(RECRUITED, 4, LOW_AMMO, 4, OUT_OF_AMMO, 4, LOW_MEDS, 4, OUTFIT_SHOP, 4, OUTFIT_FIELD, 4);
+    /** An order taken: one each (design doc: 复诵). */
+    public static final String ACK_MOVE = "ack_move", ACK_FOLLOW = "ack_follow", ACK_HOLD = "ack_hold", ACK_REGROUP = "ack_regroup",
+            ACK_RETREAT = "ack_retreat", ACK_FOCUS = "ack_focus", ACK_ROE_FREE = "ack_roe_free", ACK_ROE_LEAD = "ack_roe_lead",
+            ACK_ROE_HOLD = "ack_roe_hold", ACK_STACK = "ack_stack";
+    /** Halted, crouching to watch; resting, a word or two; going to help someone up ({@code {name}}). */
+    public static final String HALT_WATCH = "halt_watch", REST_CHAT = "rest_chat", REVIVING = "reviving";
+
+    /** How many lines each event has, in every character's table. */
+    static final Map<String, Integer> COUNT = Map.ofEntries(
+            Map.entry(RECRUITED, 4), Map.entry(LOW_AMMO, 4), Map.entry(OUT_OF_AMMO, 4), Map.entry(LOW_MEDS, 4), Map.entry(OUTFIT_SHOP, 4),
+            Map.entry(OUTFIT_FIELD, 4), Map.entry(ACK_MOVE, 4), Map.entry(ACK_FOLLOW, 4), Map.entry(ACK_HOLD, 4), Map.entry(ACK_REGROUP, 4),
+            Map.entry(ACK_RETREAT, 4), Map.entry(ACK_FOCUS, 4), Map.entry(ACK_ROE_FREE, 4), Map.entry(ACK_ROE_LEAD, 4), Map.entry(ACK_ROE_HOLD, 4),
+            Map.entry(ACK_STACK, 4), Map.entry(HALT_WATCH, 4), Map.entry(REST_CHAT, 8), Map.entry(REVIVING, 4));
+    /** How many quiet lines each event that has them has. */
+    static final Map<String, Integer> QUIET = Map.of(ACK_MOVE, 3, ACK_FOLLOW, 3, ACK_HOLD, 3, ACK_REGROUP, 3, ACK_ROE_HOLD, 3, ACK_STACK, 3,
+            HALT_WATCH, 3);
 
     private Lines() {}
 
-    /** One of {@code event}'s lines, at random: its translation key. */
-    public static String pick(String event, RandomSource random) {
-        return PREFIX + event + "." + (1 + random.nextInt(COUNT.getOrDefault(event, 1)));
+    /** How many lines {@code event} has, said aloud or quietly; 0 for none. */
+    public static int count(String event, boolean quiet) {
+        return (quiet ? QUIET : COUNT).getOrDefault(event, 0);
+    }
+
+    /**
+     * One of {@code event}'s lines at random, not the {@code not}-th (the one she said last time; 0 for none): its number,
+     * from 1; 0 if the event has none.
+     */
+    public static int pick(String event, boolean quiet, int not, RandomSource random) {
+        int n = count(event, quiet);
+        if (n <= 0) return 0;
+        if (n == 1) return 1;
+        int pick = 1 + random.nextInt(not >= 1 && not <= n ? n - 1 : n);
+        return not >= 1 && not <= n && pick >= not ? pick + 1 : pick;
+    }
+
+    /** The translation key of line {@code n} of {@code event}, of the character whose lines are {@code prefix} (no dot). */
+    public static String key(String prefix, String event, boolean quiet, int n) {
+        return prefix + "." + event + (quiet ? ".quiet." : ".") + n;
     }
 }

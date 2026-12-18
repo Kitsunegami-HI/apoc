@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 /**
  * 千两's lines in the lang files ({@link Lines}): both languages have the same keys, with the same {@code {placeholders}}
  * in each; every event's lines, and its quiet ones, count from 1 without a gap; the events she speaks have as many lines
- * as {@link Lines#COUNT} says.
+ * as {@link Lines#COUNT} says, and quiet ones as {@link Lines#QUIET} says.
  */
 class LinesTest {
     private static final Path RESOURCES = Path.of(System.getProperty("apoc.resources"));
@@ -82,6 +82,15 @@ class LinesTest {
         for (Map.Entry<String, Integer> e : Lines.COUNT.entrySet()) {
             for (int n = 1; n <= e.getValue(); n++) assertTrue(zh.containsKey(Lines.PREFIX + e.getKey() + "." + n), "no line " + n + " for " + e.getKey());
             assertFalse(zh.containsKey(Lines.PREFIX + e.getKey() + "." + (e.getValue() + 1)), e.getKey() + " has more lines than she picks from");
+        }
+        for (Map.Entry<String, Integer> e : Lines.QUIET.entrySet()) {
+            for (int n = 1; n <= e.getValue(); n++) assertTrue(zh.containsKey(Lines.PREFIX + e.getKey() + ".quiet." + n), "no quiet line " + n + " for " + e.getKey());
+            assertFalse(zh.containsKey(Lines.PREFIX + e.getKey() + ".quiet." + (e.getValue() + 1)), e.getKey() + " has more quiet lines than she picks from");
+        }
+        // And every event with quiet lines in the files is one she says quietly.
+        for (String key : zh.keySet()) {
+            Matcher m = KEY.matcher(key);
+            if (m.matches() && m.group(2) != null && Lines.COUNT.containsKey(m.group(1))) assertTrue(Lines.QUIET.containsKey(m.group(1)), m.group(1) + "'s quiet lines go unsaid");
         }
     }
 }
