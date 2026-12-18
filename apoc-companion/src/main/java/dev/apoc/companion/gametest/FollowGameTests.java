@@ -47,8 +47,8 @@ import org.slf4j.Logger;
 public final class FollowGameTests {
     private static final Logger LOG = LogUtils.getLogger();
     private static final boolean TRACE = Boolean.getBoolean("apoc.companion.followTrace");
-    /** A player's speeds (blocks a tick): walking, sprinting (vanilla's, on level ground, with no effects). */
-    static final double WALKING = 0.21585, SPRINTING = 0.28061;
+    /** A player's speeds (blocks a tick): walking, sprinting, sprinting with a jump at each landing (vanilla's, on level ground, with no effects). */
+    static final double WALKING = 0.21585, SPRINTING = 0.28061, SPRINT_JUMPING = 0.355;
     private static final Vec3 SOUTH_EAST = new Vec3(1, 0, 1).normalize();
 
     private FollowGameTests() {}
@@ -135,6 +135,36 @@ public final class FollowGameTests {
                         double his = SPRINTING * 20, most = trace.mostSpeed(), mean = trace.meanSpeed();
                         h.assertTrue(most <= his + 1, "he sprints at " + fmt(his) + " blocks a second and she went as fast as " + fmt(most) + "; " + trace);
                         h.assertTrue(mean >= his * 0.8, "he sprints at " + fmt(his) + " and she kept only " + fmt(mean) + "; " + trace);
+                    } finally {
+                        owner.setSprinting(false);
+                        leave(owner);
+                        discard(her);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * He sprints and jumps across the field (about 7.1 blocks a second, faster than her run at his sprint), she starting
+     * behind: she runs as fast as he goes, a little more, and is no further behind him at the end.
+     */
+    @GameTest(template = FIELD, batch = "follow_sprint_jump", timeoutTicks = 400)
+    public static void sheKeepsUpAsHeSprintJumps(GameTestHelper h) {
+        ServerPlayer owner = player(h, 7.5, 7.5, -45);
+        CompanionEntity her = companion(h, 2.5, 2.5, owner, null, WeaponClass.RIFLE);
+        double[] behind = {0};
+        h.startSequence()
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    owner.setSprinting(true);
+                    behind[0] = Math.hypot(owner.getX() - her.getX(), owner.getZ() - her.getZ());
+                })
+                .thenExecuteFor(80, () -> step(owner, SOUTH_EAST, SPRINT_JUMPING))
+                .thenExecute(() -> {
+                    try {
+                        double now = Math.hypot(owner.getX() - her.getX(), owner.getZ() - her.getZ());
+                        h.assertTrue(now <= behind[0] + 1, "he went " + fmt(SPRINT_JUMPING * 20) + " blocks a second for 4 seconds and she fell from "
+                                + fmt(behind[0]) + " to " + fmt(now) + " blocks behind");
                     } finally {
                         owner.setSprinting(false);
                         leave(owner);

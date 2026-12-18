@@ -49,8 +49,11 @@ public final class Body {
      * and the 0.98 every input is scaled by. A player's speed counts once: 0.1 walking, 0.13 sprinting, 0.03 sneaking.
      */
     static final double GROUND = 0.98 / (1 - 0.6 * 0.91);
-    /** A player's speeds on level ground (blocks a tick): sneaking (1.3 a second), walking (4.32), sprinting (5.61). */
-    static final double SNEAKING = 0.03 * GROUND, WALKING = 0.1 * GROUND, SPRINTING = 0.13 * GROUND;
+    /**
+     * A player's speeds on level ground (blocks a tick): sneaking (1.3 a second), walking (4.32), sprinting (5.61), and
+     * sprinting with a jump at each landing (about 7.1).
+     */
+    static final double SNEAKING = 0.03 * GROUND, WALKING = 0.1 * GROUND, SPRINTING = 0.13 * GROUND, SPRINT_JUMPING = 7.1 / 20;
     /**
      * Her paces (blocks a tick): creeping as he sneaks; strolling to a new spot while he stands (three quarters of his
      * walk); jogging a little faster than he walks, to make up her place; running as fast as he sprints, a little more.
@@ -334,13 +337,21 @@ public final class Body {
      * she is well behind. Else at a stroll (creeping as he sneaks), jogging when well off her spot.
      */
     private double pace(@Nullable Leader leader, boolean following, Vec3 place, double d, boolean hurry) {
-        if (hurry) return RUN_PACE;
+        if (hurry) return run(leader);
         boolean sneaks = leader != null && leader.sneaking();
         if (!following) return sneaks ? CREEP_PACE : d > WELL_BEHIND ? JOG_PACE : STROLL_PACE;
         Vec3 me = her.position(), travel = leader.travel();
         double behind = (place.x - me.x) * travel.x + (place.z - me.z) * travel.z, off = flat(me, place);
-        double most = leader.sprinting() || off > WELL_BEHIND ? (sneaks ? JOG_PACE : RUN_PACE) : sneaks ? CREEP_PACE : JOG_PACE;
+        double most = leader.sprinting() || off > WELL_BEHIND ? (sneaks ? JOG_PACE : run(leader)) : sneaks ? CREEP_PACE : JOG_PACE;
         return Mth.clamp(placeSpeed + GAIN * (behind < 0 ? behind : off), 0, most);
+    }
+
+    /**
+     * Her run (blocks a tick): a little faster than he sprints, or than he goes now if that is faster (sprinting and
+     * jumping, up to that), so that she is never left further behind: she does not teleport.
+     */
+    private static double run(@Nullable Leader leader) {
+        return leader == null ? RUN_PACE : Mth.clamp(leader.speed(), SPRINTING, SPRINT_JUMPING) * 1.05;
     }
 
     /** The modifier of her movement speed at which she goes {@code pace} blocks a tick on level ground, once up to speed. */
