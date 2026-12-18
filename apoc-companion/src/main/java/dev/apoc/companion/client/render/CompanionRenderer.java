@@ -56,7 +56,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
      */
     private static final class Seen {
         int shots, reloads, actions;
-        boolean downed, airborne, hurt;
+        boolean downed, airborne, hurt, reloadBegun;
         float reloadStart = -1, reloadLength, upperBusy, landing, boltAt = -1;
 
         Seen(CompanionEntity c) {
@@ -144,6 +144,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
             seen.reloads = companion.reloads();
             seen.reloadStart = now;
             seen.reloadLength = companion.reloadTicks() / 20F;
+            seen.reloadBegun = true;
         }
         boolean reloading = seen.reloadStart >= 0 && now - seen.reloadStart < seen.reloadLength;
         Moves.State state = new Moves.State(downed, climbing, swimming, airborne, dy > 0.01,
@@ -162,8 +163,9 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         }
 
         // Upper: a reload, a round's kick and working the bolt keep it until done; else how she holds her gun, or swings her arms.
-        if (reloading && now - seen.reloadStart < 0.05F) {
-            String r = Moves.resolve(choice.upper(), has);
+        if (seen.reloadBegun) {
+            seen.reloadBegun = false;
+            String r = reloading ? Moves.resolve(choice.upper(), has) : null;
             if (r != null) {
                 animator.restart(UPPER, clips.get(r), RELOAD_FADE, now);
                 animator.speed(UPPER, clips.get(r).length() / Math.max(0.05F, seen.reloadLength), now);
