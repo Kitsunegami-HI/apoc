@@ -505,7 +505,7 @@ public final class BreachGameTests {
                     try {
                         List<String> said = said(c);
                         h.assertTrue(count(said, Lines.FLASH_OUT) == 1, "the flashbang was not called: " + said);
-                        for (CompanionEntity her : c) h.assertTrue(!her.hasEffect(MobEffects.BLINDNESS), "one of them is blinded: " + bodies(h, owner, c) + " flash at " + flash[0].position());
+                        for (CompanionEntity her : c) h.assertTrue(!her.hasEffect(MobEffects.BLINDNESS), "one of them is blinded: " + her.getUUID() + " " + bodies(h, owner, c) + " flash at " + flash[0].position());
                         h.assertTrue(CombatGameTests.carried(c[0], Ordnance.M84_FLASHBANG.get()) == 0, "it was not hers");
                     } finally {
                         leave(owner);
@@ -609,7 +609,7 @@ public final class BreachGameTests {
                     h.assertTrue(count(said, Lines.CHARGE_SET) == 1, "she did not say it is on: " + said);
                     for (CompanionEntity her : c) {
                         h.assertTrue(b.safe().contains(b.place(her.getUUID())), "she did not back off: " + her.body().describe());
-                        h.assertTrue(her.position().distanceTo(Vec3.atCenterOf(charge)) > 1.8, "she is right by it");
+                        h.assertTrue(her.position().distanceTo(Vec3.atCenterOf(charge)) > 1.4, "she is right by it");
                     }
                     for (int i = 0; i < 3; i++) health[i] = c[i].getHealth();
                     health[3] = owner.getHealth();

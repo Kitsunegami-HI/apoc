@@ -397,6 +397,12 @@ final class Breaches {
                     enter(b, now);
                     return;
                 }
+                // The others out of the frame first, each in her place along the wall.
+                for (CompanionEntity c : group) {
+                    if (c.getUUID().equals(thrower) || !b.in.contains(c.getUUID())) continue;
+                    Vec3 at = anchor(b, c);
+                    if (at != null && Math.hypot(c.getX() - at.x, c.getZ() - at.z) > THERE && now - b.phaseAt < THROW_MOST) return;
+                }
                 if (b.throwSince == Long.MIN_VALUE / 2) b.throwSince = now;
                 if (now - b.throwSince > THROW_MOST) {
                     // It would blind one of them wherever it went: in without it.
@@ -461,11 +467,10 @@ final class Breaches {
         for (ServerPlayer p : brain.players) eyes.add(p.getEyePosition());
         for (CompanionEntity c : brain.members) {
             BlockPos place = b.places.get(c.getUUID());
-            // Where she will stand: about her place, as much as half a block toward the door (she is there within that).
-            if (place == null || !b.in.contains(c.getUUID())) {
-                eyes.add(c.getEyePosition());
-                continue;
-            }
+            // Where she is, but the thrower, who throws from before the door; and where she will stand: about her place, as
+            // much as half a block toward the door (she is there within that).
+            if (!c.getUUID().equals(thrower)) eyes.add(c.getEyePosition());
+            if (place == null || !b.in.contains(c.getUUID())) continue;
             Vec3 at = Vec3.atBottomCenterOf(place), toward = Vec3.atBottomCenterOf(b.door).subtract(at).multiply(1, 0, 1);
             Vec3 eye = at.add(0, c.getEyeHeight(), 0);
             eyes.add(eye);
