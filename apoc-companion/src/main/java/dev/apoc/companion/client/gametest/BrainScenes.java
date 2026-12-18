@@ -153,10 +153,26 @@ public final class BrainScenes {
         }
     }
 
-    /** The server walks the captain, a step a tick. */
+    /** What the server is to do a number of ticks from now. */
+    private static final List<Object[]> LATER = new ArrayList<>();
+
+    private static void later(int ticks, Runnable task) {
+        LATER.add(new Object[] {ticks, task});
+    }
+
+    /** The server walks the captain, a step a tick, and does what it was to do later. */
     @SubscribeEvent
     static void serverTick(ServerTickEvent.Post event) {
-        if (!ENABLED || walking == null || steps <= 0) return;
+        if (!ENABLED) return;
+        for (Object[] l : List.copyOf(LATER)) {
+            int left = (Integer) l[0] - 1;
+            l[0] = left;
+            if (left <= 0) {
+                LATER.remove(l);
+                ((Runnable) l[1]).run();
+            }
+        }
+        if (walking == null || steps <= 0) return;
         steps--;
         float yaw = Formation.yaw(way);
         walking.teleportTo(walking.getX() + way.x * pace, walking.getY(), walking.getZ() + way.z * pace);
@@ -240,6 +256,8 @@ public final class BrainScenes {
         level.setDayTime(6000);
         Vec3 south = new Vec3(0, 0, 1);
 
+        // First, a look about while the world settles (the first picture's camera does not always take).
+        SHOTS.add(new Shot("start", p -> {}, at(0.5, 10, -10), at(0.5, 0, 0), 60, false, GameType.SPECTATOR));
         // Open ground: a wedge as he walks.
         SHOTS.add(new Shot("wedge", p -> {
             ServerPlayer c = captain(p, 0.5, 0.5, 0);
@@ -248,7 +266,7 @@ public final class BrainScenes {
             companion(c, 2.5, -2.5, "gametest/support", WeaponClass.MG);
             companion(c, 0.5, -5.5, "gametest/marksman", WeaponClass.MARKSMAN);
             walk(c, south, 0.15, 200);
-        }, at(0.5, 15, 10), at(0.5, 0, 22), 150, false, GameType.SPECTATOR));
+        }, at(0.5, 11, 11), at(0.5, 0, 21), 150, false, GameType.SPECTATOR));
 
         // A corridor: a file.
         SHOTS.add(new Shot("file", p -> {
@@ -282,8 +300,8 @@ public final class BrainScenes {
             companion(c, 300.5, -3.5, "gametest/assault", WeaponClass.SHOTGUN);
             companion(c, 302.5, -2.5, "gametest/support", WeaponClass.MG);
             walk(c, south, 0.15, 60);
-        }, at(300.5, 11, 0), at(300.5, 0, 12), 150, false, GameType.SPECTATOR));
-        SHOTS.add(new Shot("halt_ring", p -> {}, at(300.5, 11, 0), at(300.5, 0, 12), 100, false, GameType.SPECTATOR));
+        }, at(300.5, 6, 3), at(300.5, 0, 9.5), 150, false, GameType.SPECTATOR));
+        SHOTS.add(new Shot("halt_ring", p -> {}, at(300.5, 6, 3), at(300.5, 0, 9.5), 100, false, GameType.SPECTATOR));
 
         // Rested 30 seconds under a shelter: one on watch, the others at rest.
         SHOTS.add(new Shot("rest", p -> {
@@ -297,7 +315,7 @@ public final class BrainScenes {
             companion(c, 400.5, -0.5, "gametest/assault", WeaponClass.SHOTGUN);
             companion(c, 402.5, 0.5, "gametest/support", WeaponClass.MG);
             walk(c, south, 0.12, 60);
-        }, at(405.5, 10, 4), at(400.5, 0, 11), 760, true, GameType.SPECTATOR));
+        }, at(404.5, 3.3, 5), at(400.5, 0, 10), 760, true, GameType.SPECTATOR));
 
         // His own companion answers his orders, as subtitles: aloud, and holding fire, quietly.
         SHOTS.add(new Shot("subtitle", p -> {
@@ -305,8 +323,9 @@ public final class BrainScenes {
             CompanionEntity her = companion(p, 500.5, 4.5, null, WeaponClass.SMG);
             her.setYRot(180);
             her.setYBodyRot(180);
-            Squads.wheel(p, dev.apoc.companion.squad.Aim.nothing(new Vec3(0, 1, 0)), WheelEntry.HOLD_HERE);
-        }, at(500.5, 1.62, 0.5), at(500.5, 1.0, 4.5), 30, true, GameType.CREATIVE));
+            // Once her squad's brain has her (a round or two), the order.
+            later(15, () -> Squads.wheel(p, dev.apoc.companion.squad.Aim.nothing(new Vec3(0, 1, 0)), WheelEntry.HOLD_HERE));
+        }, at(500.5, 1.62, 0.5), at(500.5, 1.0, 4.5), 40, true, GameType.CREATIVE));
         SHOTS.add(new Shot("subtitle_quiet", p -> Squads.wheel(p, dev.apoc.companion.squad.Aim.nothing(new Vec3(0, 1, 0)), WheelEntry.HOLD_FIRE),
                 at(500.5, 1.62, 0.5), at(500.5, 1.0, 4.5), 30, true, GameType.CREATIVE));
         SHOTS.add(new Shot("subtitle_line", p -> {
