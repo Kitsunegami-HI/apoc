@@ -95,9 +95,13 @@ public final class ArmourFits {
         return body;
     }
 
+    /**
+     * What she wears, fitted to her, and what of her it hides. In her trader's clothes nothing is drawn on her (only her
+     * field clothes are made to take gear; the companion spec, section 4), though it still guards her.
+     */
     public static Worn worn(CompanionEntity companion, Rig rig) {
         Body body = body(rig);
-        if (body == null) return new Worn(List.of(), Set.of());
+        if (body == null || companion.outfit() == dev.apoc.companion.Outfit.SHOP) return new Worn(List.of(), Set.of());
         List<Piece> pieces = new ArrayList<>();
         List<Object> key = new ArrayList<>();
         boolean headGear = false;

@@ -3,8 +3,9 @@ package dev.apoc.companion.squad;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * The squad command key's server config ({@code serverconfig/apoc_companion-server.toml}): how far a ping reaches and
- * how long it shows. Synced to clients, which aim as far as the server takes.
+ * apoc-companion's server config ({@code serverconfig/apoc_companion-server.toml}), the module's one: the squad command
+ * key's (how far a ping reaches and how long it shows; synced to clients, which aim as far as the server takes), and what
+ * 千两 asks to join a player.
  */
 public final class SquadConfig {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
@@ -23,6 +24,19 @@ public final class SquadConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.push("recruit");
+    }
+
+    /**
+     * What 千两 asks to join a player (design doc: the trader; the lead, 2026-12-18), in the wallet's unit: what a shop price
+     * of the same number costs.
+     */
+    static final ModConfigSpec.LongValue RECRUIT_PRICE = BUILDER
+            .comment("What Senryou asks to join a player, in the wallet's unit (a shop price of the same number costs as much).")
+            .defineInRange("price", 30000L, 0L, Long.MAX_VALUE);
+
+    static {
+        BUILDER.pop();
     }
 
     public static final ModConfigSpec SPEC = BUILDER.build();
@@ -31,6 +45,11 @@ public final class SquadConfig {
 
     public static int range() {
         return SPEC.isLoaded() ? PING_RANGE.get() : PING_RANGE.getDefault();
+    }
+
+    /** What 千两 asks to join a player; the default until the server's config is read. */
+    public static long recruitPrice() {
+        return SPEC.isLoaded() ? RECRUIT_PRICE.get() : RECRUIT_PRICE.getDefault();
     }
 
     /** How long a ping shows, in ticks. */

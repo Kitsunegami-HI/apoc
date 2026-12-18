@@ -15,6 +15,7 @@ import dev.apoc.lib.data.Reward;
 import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.lib.event.DisasterEvent;
 import dev.apoc.lib.event.ReinforcementEvent;
+import dev.apoc.lib.service.CompanionQuery;
 import dev.apoc.lib.service.DifficultyQuery;
 import dev.apoc.lib.service.HordeService;
 import java.util.List;
@@ -25,6 +26,7 @@ import java.util.function.Consumer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.scores.Objective;
+import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.ReadOnlyScoreInfo;
 import net.minecraft.world.scores.ScoreHolder;
 import net.minecraft.world.scores.Scoreboard;
@@ -33,6 +35,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import dev.apoc.lib.hook.FunctionHooks;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.RegionQuery;
+import dev.apoc.lib.service.SquadView;
 import dev.apoc.lib.service.Wallet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -40,7 +43,9 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
@@ -318,6 +323,59 @@ public final class LibGameTests {
         h.assertTrue(refused.reason() != null, "a refusal came without its reason");
         h.assertTrue(PlayerActionEvent.allowed(player, ApocLib.id("gametest/allowed")), "an action nobody refuses was refused");
         h.succeed();
+    }
+
+    /** Without apoc-companion nobody owns a companion; a cow is nobody's, whoever provides the query (1.24.0). */
+    @GameTest(template = EMPTY)
+    public static void companionsAreNobodysWhenAbsent(GameTestHelper h) {
+        Cow cow = h.spawn(EntityType.COW, BlockPos.ZERO.above());
+        h.assertTrue(CompanionQuery.get().ownerOf(cow) == null, "a cow has an owner");
+        if (!ApocServices.present(CompanionQuery.KEY)) {
+            h.assertTrue(CompanionQuery.get().companionsOf(UUID.randomUUID()).isEmpty(), "the absent query found companions");
+            h.assertTrue(CompanionQuery.ABSENT.ownerOf(cow) == null, "the absent query found an owner");
+        }
+        cow.discard();
+        h.succeed();
+    }
+
+    /**
+     * Squads of entities (1.24.0): two players as the players' own answer (here the scoreboard team the absent view goes
+     * by); what nobody owns, a cow, is with itself alone; a view without a cap always has room.
+     */
+    @GameTest(template = EMPTY)
+    public static void entitiesSortieAsTheirOwners(GameTestHelper h) {
+        SquadView teams = SquadView.ABSENT;
+        ServerPlayer a = named(h, "a"), b = named(h, "b");
+        Cow cow = h.spawn(EntityType.COW, BlockPos.ZERO.above());
+        Scoreboard board = h.getLevel().getScoreboard();
+        PlayerTeam team = board.addPlayerTeam("apoc_gt_" + UUID.randomUUID().toString().substring(0, 8));
+        try {
+            h.assertFalse(teams.sameSquad((Entity) a, (Entity) b), "two players on no team are one squad");
+            board.addPlayerToTeam(a.getScoreboardName(), team);
+            board.addPlayerToTeam(b.getScoreboardName(), team);
+            h.assertTrue(teams.sameSquad((Entity) a, (Entity) b), "team mates, asked as entities, are not one squad");
+            h.assertTrue(teams.sameSquad((Entity) a, (Entity) a) && teams.sameSquad(cow, cow), "something is not with itself");
+            h.assertFalse(teams.sameSquad(cow, a) || teams.sameSquad(a, cow), "a cow nobody owns is in a squad");
+            h.assertTrue(teams.room(a) == Integer.MAX_VALUE, "a view without a cap has a full squad");
+        } finally {
+            board.removePlayerTeam(team);
+            for (ServerPlayer p : List.of(a, b)) p.server.getPlayerList().remove(p);
+            cow.discard();
+        }
+        h.succeed();
+    }
+
+    /** A player of the test's own, by a name no other has (the scoreboard goes by names). */
+    private static ServerPlayer named(GameTestHelper h, String name) {
+        UUID id = UUID.randomUUID();
+        MinecraftServer server = h.getLevel().getServer();
+        net.minecraft.server.network.CommonListenerCookie cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(
+                new com.mojang.authlib.GameProfile(id, name + "-" + id.toString().substring(0, 8)), false);
+        ServerPlayer player = new ServerPlayer(server, h.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+        net.minecraft.network.Connection connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        new io.netty.channel.embedded.EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        return player;
     }
 
     private static <T> T parse(GameTestHelper h, Codec<T> codec, String json) {

@@ -5,11 +5,13 @@ import dev.apoc.mobs.bandit.Bandit;
 import java.util.List;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.items.IItemHandler;
 
 /**
  * How a bandit works a kind of gun; when it does is {@link dev.apoc.mobs.bandit.Gunhand}'s. One of these serves every gun
  * of its kind: what is of one gun is in its stack, which is in the bandit's main hand throughout. A bandit has ammunition
- * without end, so a gun need not take any from it.
+ * without end, so a gun need not take any from it. Who carries their own (a companion) loads from what they carry
+ * instead ({@link #load(Mob, IItemHandler)}).
  */
 public interface Firearm {
     /** It has been taken in hand, or its bandit has come back into the world with it. */
@@ -38,9 +40,27 @@ public interface Firearm {
     /** Reloading it is done: it is full. */
     void load(Mob by);
 
+    /**
+     * Reloading it is done, from what its bearer carries: as many rounds as it has room for and {@code from} holds are taken
+     * out of {@code from} and go into it. How many went in; none for a gun that takes no rounds that are items.
+     */
+    default int load(Mob by, IItemHandler from) {
+        return 0;
+    }
+
+    /** Whether {@code from} holds a round for it. */
+    default boolean hasRounds(Mob by, IItemHandler from) {
+        return false;
+    }
+
     /** How many reloads one of its bandit's magazines makes: one for a gun, more for what is loaded a round at a time. */
     default int loadsPerMagazine() {
         return 1;
+    }
+
+    /** How many rounds a magazine of it holds: its full load, or as many as a magazine's reloads put in a round at a time. */
+    default int magazineRounds(Mob by) {
+        return loadsPerMagazine();
     }
 
     /** {@code rounds} for it, as items, for its bandit to leave dead; none if it takes none that are. */

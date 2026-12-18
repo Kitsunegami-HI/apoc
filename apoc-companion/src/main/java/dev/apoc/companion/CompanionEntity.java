@@ -1,18 +1,32 @@
 package dev.apoc.companion;
 
+import dev.apoc.companion.follow.CoverGoal;
+import dev.apoc.companion.follow.FollowOwnerGoal;
+import dev.apoc.companion.recruit.Hires;
+import dev.apoc.companion.recruit.Recruiting;
+import dev.apoc.companion.shop.GuardGoal;
+import dev.apoc.companion.shop.HelpUpGoal;
+import dev.apoc.companion.shop.TreatSelfGoal;
 import dev.apoc.gear.Gear;
 import dev.apoc.gear.GearSlot;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.MedicalApi;
+import dev.apoc.lib.service.SquadView;
+import dev.apoc.mobs.bandit.gun.Firearm;
+import dev.apoc.mobs.bandit.gun.Firearms;
+import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.network.chat.Component;
 import javax.annotation.Nullable;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -22,7 +36,9 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -31,12 +47,14 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 
 /**
- * The companion, for now standing where she was put: she looks at players near her and about her, and nothing else.
- * A player using her (not sneaking) opens her equipment screen, and she waves. She wears what a player wears in the same
- * slots: vanilla's armour and hands, and apoc-gear's eyes, face, rig and backpack (its attachment, on her as on a
- * player). Which clothes she has on under it all, her outfit, is a setting of hers.
+ * The companion. 千两 keeps shop at her stall ({@link #openShop}) until a player takes her on ({@link Recruiting}); from
+ * then on she is his ({@link OwnableEntity}): she follows him, shoots what comes at her and him, helps him up when he is
+ * down and treats herself, from what she carries ({@link Carried}). Her owner using her (not sneaking) opens her
+ * equipment screen, and she waves; others get a greeting; at her stall, anyone gets her screen to take her on. She wears
+ * what a player wears in the same slots: vanilla's armour and hands, and apoc-gear's eyes, face, rig and backpack (its
+ * attachment, on her as on a player). Which clothes she has on under it all, her outfit, is a setting of hers.
  */
-public class CompanionEntity extends PathfinderMob {
+public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     /** What her client side plays when she greets someone. */
     public static final byte GREET = 101;
 
@@ -55,6 +73,8 @@ public class CompanionEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> ACTIONS = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
     /** She keeps shop: standing still, she waits behind her counter. */
     private static final EntityDataAccessor<Boolean> SHOP = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Who she is a companion of, if anyone. */
+    private static final EntityDataAccessor<Optional<UUID>> OWNER = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.OPTIONAL_UUID);
 
     // --- keeping shop (design doc: the trader; the lead, 2026-12-18)
 
@@ -73,6 +93,12 @@ public class CompanionEntity extends PathfinderMob {
      */
     public static final String KEEPS_SHOP = "apoc.keeps_shop";
 
+    // --- what she says ({@link Lines}; for now in her owner's chat, the subtitles come with the callouts)
+
+    /** How far off her owner hears her (blocks); how long before she speaks to the same event again (ticks). */
+    static final double HEARD = 48;
+    static final int SAY_AGAIN = 600;
+
     /** Where her shop is; null while she keeps none. */
     private @Nullable net.minecraft.core.BlockPos shop;
     /**
@@ -80,12 +106,19 @@ public class CompanionEntity extends PathfinderMob {
      * gives it (its template knows where she stands, not where that is in the world).
      */
     private boolean openShopHere;
-    /** Who has hurt her, until when (game time) she holds it against them; when she last had something to shoot at. */
-    private final java.util.Map<java.util.UUID, Long> grudges = new java.util.HashMap<>();
+    /** Who has hurt her or her owner, until when (game time) she holds it against them; when she last had something to shoot at. */
+    private final java.util.Map<UUID, Long> grudges = new java.util.HashMap<>();
     private long lastThreat = Long.MIN_VALUE / 2;
-    private final java.util.Map<java.util.UUID, Long> calledOut = new java.util.HashMap<>();
-    /** What she carries to treat herself with. */
+    private final java.util.Map<UUID, Long> calledOut = new java.util.HashMap<>();
+    /** What she carries to treat herself with, keeping shop. */
     private final java.util.List<ItemStack> supplies = new java.util.ArrayList<>();
+    /** When her owner was last hurt by someone, as he counts it (his tick), so each time is seen once. */
+    private int ownerHurtAt = Integer.MIN_VALUE;
+    /** The event she last spoke to ({@link Lines}), and when she last spoke to each. */
+    private String lastLine = "";
+    private final java.util.Map<String, Long> said = new java.util.HashMap<>();
+    /** Whether she has said she is out of rounds since she last had any. */
+    private boolean saidDry;
 
     public CompanionEntity(EntityType<? extends CompanionEntity> type, Level level) {
         super(type, level);
@@ -115,22 +148,29 @@ public class CompanionEntity extends PathfinderMob {
         builder.define(ACTION_TICKS, 0);
         builder.define(ACTIONS, 0);
         builder.define(SHOP, false);
+        builder.define(OWNER, Optional.empty());
     }
 
     @Override
     protected void registerGoals() {
+        goalSelector.addGoal(0, new FloatGoal(this));
         // Keeping shop: what comes at her first, then a player down, then herself; back to her shop when she has strayed.
-        goalSelector.addGoal(1, new dev.apoc.companion.shop.GuardGoal(this));
-        goalSelector.addGoal(2, new dev.apoc.companion.shop.HelpUpGoal(this));
-        goalSelector.addGoal(3, new dev.apoc.companion.shop.TreatSelfGoal(this));
-        goalSelector.addGoal(4, new net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal(this, 1.0));
-        goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 8));
-        goalSelector.addGoal(6, new RandomLookAroundGoal(this));
+        // A companion (each goal says which it is for): her owner down first; catching up with him when he is far; what
+        // comes at her and him; herself; keeping near him. To be replaced by the squad's brain.
+        goalSelector.addGoal(1, new GuardGoal(this));
+        goalSelector.addGoal(2, new HelpUpGoal(this));
+        goalSelector.addGoal(3, new FollowOwnerGoal(this, FollowOwnerGoal.CATCH_UP));
+        goalSelector.addGoal(4, new CoverGoal(this));
+        goalSelector.addGoal(5, new TreatSelfGoal(this));
+        goalSelector.addGoal(6, new FollowOwnerGoal(this, FollowOwnerGoal.KEEP_UP));
+        goalSelector.addGoal(7, new MoveTowardsRestrictionGoal(this, 1.0));
+        goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8));
+        goalSelector.addGoal(9, new RandomLookAroundGoal(this));
     }
 
     /**
      * She keeps shop at {@code at} from now on, as 千两: in her trader's clothes, with her apron's lining on (chest and
-     * belly, none for her head), her gun and her supplies, and keeps near it.
+     * belly, none for her head), her gun (loaded: she restocks) and her supplies, and keeps near it.
      */
     public void openShop(net.minecraft.core.BlockPos at) {
         shop = at.immutable();
@@ -139,9 +179,21 @@ public class CompanionEntity extends PathfinderMob {
         setKeepsShop(true);
         setCustomName(Component.translatable("apoc_companion.senryou"));
         setItemSlot(EquipmentSlot.CHEST, new ItemStack(ApocCompanion.SHOP_LINING.get()));
-        if (getMainHandItem().isEmpty()) setItemSlot(EquipmentSlot.MAINHAND, dev.apoc.companion.shop.ShopGear.gun());
+        if (getMainHandItem().isEmpty()) {
+            setItemSlot(EquipmentSlot.MAINHAND, dev.apoc.companion.shop.ShopGear.gun());
+            Firearm gun = firearm();
+            if (gun != null) gun.load(this);
+        }
         supplies.clear();
         supplies.addAll(dev.apoc.companion.shop.ShopGear.supplies());
+    }
+
+    /** She keeps shop no more (a player has taken her on): no shop to keep to, no supplies of its own, not the stall's. */
+    public void leaveShop() {
+        shop = null;
+        clearRestriction();
+        setKeepsShop(false);
+        supplies.clear();
     }
 
     /** Where her shop is, else {@code or}. */
@@ -149,13 +201,40 @@ public class CompanionEntity extends PathfinderMob {
         return shop != null ? shop : or;
     }
 
+    /** Whether she is to open shop where she is the first time she ticks (put there by the stall's marker). */
+    public boolean opensShopHere() {
+        return openShopHere;
+    }
+
     public java.util.List<ItemStack> supplies() {
         return supplies;
     }
 
+    // --- her owner
+
+    @Override
+    public @Nullable UUID getOwnerUUID() {
+        return entityData.get(OWNER).orElse(null);
+    }
+
+    /** She is {@code owner}'s companion from now on; nobody's for null. Only this: {@link Recruiting#join} does the rest. */
+    public void setOwnerUUID(@Nullable UUID owner) {
+        entityData.set(OWNER, Optional.ofNullable(owner));
+    }
+
+    /** How to work the gun in her main hand; null for no gun (or one of a gun mod's version mobs cannot work). */
+    public @Nullable Firearm firearm() {
+        try {
+            return Firearms.of(getMainHandItem());
+        } catch (LinkageError e) {
+            Firearms.unlinked(e);
+            return null;
+        }
+    }
+
     /**
      * What she shoots at now: the nearest in her sight within {@link #GUARD_RANGE} of the infected (not those lying
-     * dormant), and of those she holds a grudge against who are not down. Null for none.
+     * dormant), and of those she holds a grudge against (who hurt her or her owner) who are not down. Null for none.
      */
     public @Nullable LivingEntity threat() {
         LivingEntity best = null;
@@ -174,7 +253,7 @@ public class CompanionEntity extends PathfinderMob {
         return best;
     }
 
-    /** Whether she holds being hurt against {@code e} still. */
+    /** Whether she holds being hurt (her, or her owner) against {@code e} still. */
     public boolean holdsAgainst(Entity e) {
         Long until = grudges.get(e.getUUID());
         return until != null && until >= level().getGameTime();
@@ -185,22 +264,36 @@ public class CompanionEntity extends PathfinderMob {
         return level().getGameTime() - lastThreat > CALM;
     }
 
-    /** Whoever hurts her she holds it against, and shoots back, while she keeps shop. */
+    /**
+     * Whoever hurts her she holds it against, and shoots back: not her own squad (her owner, his squad mates, their
+     * companions; lib's {@code SquadView}), whose rounds go astray.
+     */
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hurt = super.hurt(source, amount);
-        if (hurt && !level().isClientSide() && source.getEntity() instanceof LivingEntity by && by != this) {
+        if (hurt && !level().isClientSide() && source.getEntity() instanceof LivingEntity by && by != this && !SquadView.get().sameSquad(this, by)) {
             grudges.put(by.getUUID(), level().getGameTime() + GRUDGE);
         }
         return hurt;
     }
 
-    /** Keeping shop: her gun ready a while after a threat, down when calm; she calls out to who comes to her counter. */
+    /**
+     * Keeping shop, or a companion: her gun ready a while after a threat, down when calm. Keeping shop, she calls out to
+     * who comes to her counter. A companion, she holds it against whoever hurts her owner (as she does whoever hurts her),
+     * and says when she has no rounds left.
+     */
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
-        if (!keepsShop() || downed() || tickCount % 10 != 0) return;
+        boolean owned = getOwnerUUID() != null;
+        if (downed() || !keepsShop() && !owned) return;
+        if (owned) watchOwner();
+        if (tickCount % 10 != 0) return;
         if (gun() != Doing.Gun.AIM) setGun(calm() ? Doing.Gun.LOWERED : Doing.Gun.HOLD);
+        if (owned) {
+            checkRounds();
+            return;
+        }
         if (!calm()) return;
         long now = level().getGameTime();
         for (Player p : level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(GREET_NEAR), p -> !p.isSpectator() && hasLineOfSight(p))) {
@@ -211,6 +304,54 @@ public class CompanionEntity extends PathfinderMob {
             act("act_greet", 30);
             break;
         }
+    }
+
+    /** Whoever has just hurt her owner, she holds it against: not one of his squad, nor herself. */
+    private void watchOwner() {
+        LivingEntity owner = getOwner();
+        if (owner == null) return;
+        int at = owner.getLastHurtByMobTimestamp();
+        if (at == ownerHurtAt) return;
+        ownerHurtAt = at;
+        LivingEntity by = owner.getLastHurtByMob();
+        if (by != null && by != this && by.isAlive() && !SquadView.get().sameSquad(owner, by)) grudges.put(by.getUUID(), level().getGameTime() + GRUDGE);
+    }
+
+    /** Her gun dry and nothing to load it with among what she carries: she says so, once, until she has rounds again. */
+    private void checkRounds() {
+        Firearm gun = firearm();
+        if (gun == null) return;
+        boolean dry = !gun.loaded(this) && !gun.hasRounds(this, Carried.of(this));
+        if (dry && !saidDry) say(Lines.OUT_OF_AMMO);
+        saidDry = dry;
+    }
+
+    /**
+     * She speaks to {@code event} ({@link Lines}): one of its lines at random, in her owner's chat under her name, if he is
+     * near enough to hear; not to the same event again within {@link #SAY_AGAIN}.
+     */
+    public void say(String event) {
+        long now = level().getGameTime();
+        Long last = said.get(event);
+        if (last != null && now - last < SAY_AGAIN) return;
+        said.put(event, now);
+        lastLine = event;
+        if (getOwner() instanceof ServerPlayer owner && owner.distanceToSqr(this) < HEARD * HEARD) {
+            owner.sendSystemMessage(Component.translatable("apoc_companion.say", getDisplayName(), Component.translatable(Lines.pick(event, getRandom()))));
+        }
+    }
+
+    /** The event she last spoke to ({@link Lines}); "" for none yet. */
+    public String lastLine() {
+        return lastLine;
+    }
+
+    /** She dies a companion: she is nobody's any more (until her rescue and revival come, death is the end of it). */
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        MinecraftServer server = getServer();
+        if (dead && server != null && getOwnerUUID() != null) Hires.of(server).forget(getUUID());
     }
 
     public Outfit outfit() {
@@ -321,13 +462,26 @@ public class CompanionEntity extends PathfinderMob {
         return ApocServices.get(MedicalApi.KEY).isDowned(this);
     }
 
+    /**
+     * Keeping shop, she shows anyone her screen to take her on ({@link Recruiting}; her shelves come with trade, and her
+     * things are not a customer's). Someone's companion, she opens her equipment screen for him and greets anyone else.
+     * Nobody's and keeping no shop (put down by hand), anyone may dress her.
+     */
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (player.isSecondaryUseActive() || downed()) return super.mobInteract(player, hand);
-        if (keepsShop()) {
-            // Her shelves come with trade; her things are not a customer's to take.
+        UUID owner = getOwnerUUID();
+        if (owner == null && keepsShop()) {
             if (player instanceof ServerPlayer server) {
-                server.displayClientMessage(Component.translatable("apoc_companion.shop.not_yet"), true);
+                Recruiting.open(server, this);
+                getLookControl().setLookAt(player, 30, 30);
+                act("act_greet", 30);
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
+        if (owner != null && !owner.equals(player.getUUID())) {
+            if (player instanceof ServerPlayer server) {
+                server.displayClientMessage(Component.translatable("apoc_companion.greet.taken", getDisplayName()), true);
                 getLookControl().setLookAt(player, 30, 30);
                 act("act_greet", 30);
             }
@@ -376,6 +530,8 @@ public class CompanionEntity extends PathfinderMob {
         tag.putBoolean("shop", keepsShop());
         if (shop != null) tag.putLong("shop_at", shop.asLong());
         if (openShopHere) tag.putBoolean("open_shop", true);
+        UUID owner = getOwnerUUID();
+        if (owner != null) tag.putUUID("owner", owner);
         net.minecraft.nbt.ListTag carried = new net.minecraft.nbt.ListTag();
         for (ItemStack s : supplies) if (!s.isEmpty()) carried.add(s.save(registryAccess()));
         tag.put("supplies", carried);
@@ -390,6 +546,7 @@ public class CompanionEntity extends PathfinderMob {
             shop = net.minecraft.core.BlockPos.of(tag.getLong("shop_at"));
             restrictTo(shop, SHOP_REACH);
         }
+        setOwnerUUID(tag.hasUUID("owner") ? tag.getUUID("owner") : null);
         supplies.clear();
         for (net.minecraft.nbt.Tag t : tag.getList("supplies", net.minecraft.nbt.Tag.TAG_COMPOUND)) ItemStack.parse(registryAccess(), t).ifPresent(supplies::add);
         openShopHere = tag.getBoolean("open_shop");
