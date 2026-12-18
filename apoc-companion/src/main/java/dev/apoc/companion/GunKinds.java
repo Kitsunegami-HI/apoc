@@ -40,7 +40,7 @@ public final class GunKinds {
         }
     }
 
-    /** The spec's kind of a TaCZ gun type ({@code pistol}, {@code smg}, {@code rifle}, {@code shotgun}, {@code sniper}, {@code mg}, {@code rpg}). */
+    /** The spec's kind of a TaCZ gun type ({@code pistol}, {@code smg}, {@code rifle}, {@code shotgun}, {@code sniper}, {@code dmr}, {@code mg}, {@code rpg}). */
     public static String kindOf(String type) {
         return switch (type) {
             case "pistol" -> "pistol";
