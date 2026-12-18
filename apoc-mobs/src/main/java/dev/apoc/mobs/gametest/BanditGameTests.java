@@ -1,5 +1,6 @@
 package dev.apoc.mobs.gametest;
 
+import net.minecraft.world.entity.Mob;
 import com.google.gson.JsonElement;
 import dev.apoc.lib.service.GunWear;
 import dev.apoc.lib.tag.ApocTags;
@@ -499,24 +500,24 @@ public final class BanditGameTests {
         }
 
         @Override
-        public boolean loaded(Bandit by) {
+        public boolean loaded(Mob by) {
             return rounds > 0;
         }
 
         @Override
-        public boolean fire(Bandit by, Vec3 aim, double distance) {
+        public boolean fire(Mob by, Vec3 aim, double distance) {
             rounds--;
             fired.add(by.level().getGameTime());
             return true;
         }
 
         @Override
-        public int reload(Bandit by) {
+        public int reload(Mob by) {
             return time;
         }
 
         @Override
-        public void load(Bandit by) {
+        public void load(Mob by) {
             rounds = magazine;
         }
     }
@@ -524,22 +525,22 @@ public final class BanditGameTests {
     /** The kind of them all: each bandit's is its own. */
     private static final Firearm BY_BANDIT = new Firearm() {
         @Override
-        public boolean loaded(Bandit by) {
+        public boolean loaded(Mob by) {
             return TestGun.GUNS.get(by).loaded(by);
         }
 
         @Override
-        public boolean fire(Bandit by, Vec3 aim, double distance) {
+        public boolean fire(Mob by, Vec3 aim, double distance) {
             return TestGun.GUNS.get(by).fire(by, aim, distance);
         }
 
         @Override
-        public int reload(Bandit by) {
+        public int reload(Mob by) {
             return TestGun.GUNS.get(by).reload(by);
         }
 
         @Override
-        public void load(Bandit by) {
+        public void load(Mob by) {
             TestGun.GUNS.get(by).load(by);
         }
     };

@@ -45,7 +45,7 @@ public final class Rescue {
 
     /** Per downed one: who is helping and the server tick of their last interaction, and the ticks done so far. */
     private static final class Effort {
-        final Map<ServerPlayer, Integer> rescuers = new LinkedHashMap<>();
+        final Map<LivingEntity, Integer> rescuers = new LinkedHashMap<>();
         int progress;
     }
 
@@ -67,6 +67,23 @@ public final class Rescue {
         if (rescuer instanceof ServerPlayer r && !target.level().isClientSide) {
             EFFORTS.computeIfAbsent(target, p -> new Effort()).rescuers.put(r, r.server.getTickCount());
         }
+    }
+
+    /**
+     * {@code rescuer}, not a player (a companion), helps {@code downed} up this tick ({@code MedicalApi#help}): counted as a
+     * player's use key is, by the same clock, reach and sight. Whether it counts.
+     */
+    public static boolean help(LivingEntity rescuer, LivingEntity downed) {
+        if (rescuer instanceof Player || !Bodies.has(downed) || !(Downed.is(downed) || Downed.fainted(downed))) return false;
+        if (!may(rescuer, downed) || rescuer.distanceTo(downed) > REACH || !rescuer.hasLineOfSight(downed)) return false;
+        EFFORTS.computeIfAbsent(downed, p -> new Effort()).rescuers.put(rescuer, downed.getServer().getTickCount());
+        return true;
+    }
+
+    /** Whether {@code rescuer}, a player or not, may help {@code downed} up ({@link #canRescue} for a player; a non-player up and alive). */
+    private static boolean may(LivingEntity rescuer, LivingEntity downed) {
+        if (rescuer instanceof Player player) return canRescue(player, downed);
+        return rescuer != downed && rescuer.isAlive() && !rescuer.isRemoved() && !Downed.is(rescuer) && !Downed.out(rescuer);
     }
 
     /**
@@ -95,10 +112,10 @@ public final class Rescue {
         }
         effort.progress += effort.rescuers.size();
         if (effort.progress >= MedicalConfig.rescueTicks()) {
-            List<ServerPlayer> rescuers = List.copyOf(effort.rescuers.keySet());
+            List<LivingEntity> rescuers = List.copyOf(effort.rescuers.keySet());
             Downed.revive(downed, rescuers.getFirst());
             // The revive event names the first alone.
-            for (ServerPlayer rescuer : rescuers) Milestones.grant(rescuer, Firsts.HELP_UP);
+            for (LivingEntity rescuer : rescuers) if (rescuer instanceof ServerPlayer player) Milestones.grant(player, Firsts.HELP_UP);
         }
         return true;
     }
@@ -125,8 +142,8 @@ public final class Rescue {
     }
 
     /** Whether a rescuer last seen at {@code seen} is still at it. */
-    private static boolean active(ServerPlayer rescuer, int seen, LivingEntity downed, int now) {
-        return now - seen <= GRACE && canRescue(rescuer, downed) && !rescuer.isRemoved() && rescuer.level() == downed.level()
+    private static boolean active(LivingEntity rescuer, int seen, LivingEntity downed, int now) {
+        return now - seen <= GRACE && may(rescuer, downed) && !rescuer.isRemoved() && rescuer.level() == downed.level()
                 && rescuer.distanceTo(downed) <= REACH && rescuer.hasLineOfSight(downed);
     }
 

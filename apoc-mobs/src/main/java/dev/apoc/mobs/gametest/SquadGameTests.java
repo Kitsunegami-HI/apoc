@@ -1,5 +1,6 @@
 package dev.apoc.mobs.gametest;
 
+import net.minecraft.world.entity.Mob;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.bandit.Bandit;
 import dev.apoc.mobs.bandit.Brain;
@@ -274,13 +275,13 @@ public final class SquadGameTests {
         private static final Map<Bandit, Magazine> GUNS = new HashMap<>();
         private static final Firearm BY_BANDIT = new Firearm() {
             @Override
-            public boolean loaded(Bandit by) {
+            public boolean loaded(Mob by) {
                 Magazine m = GUNS.get(by);
                 return m != null && m.rounds > 0;
             }
 
             @Override
-            public boolean fire(Bandit by, Vec3 aim, double distance) {
+            public boolean fire(Mob by, Vec3 aim, double distance) {
                 Magazine m = GUNS.get(by);
                 m.rounds--;
                 m.fired++;
@@ -288,12 +289,12 @@ public final class SquadGameTests {
             }
 
             @Override
-            public int reload(Bandit by) {
+            public int reload(Mob by) {
                 return 20;
             }
 
             @Override
-            public void load(Bandit by) {
+            public void load(Mob by) {
                 Magazine m = GUNS.get(by);
                 if (m != null) m.rounds = m.size;
             }

@@ -142,6 +142,28 @@ public final class MobBodyGameTests {
     }
 
     /**
+     * A non-player uses a medical item on itself ({@code MedicalApi#plan}, {@code #use}): bleeding, a bandage is for it,
+     * wrapped, for as long as its use takes, and stops the bleed; with nothing to treat, nothing; a player is not served.
+     */
+    @GameTest(template = EMPTY)
+    public static void itTreatsItself(GameTestHelper h) {
+        Sheep sheep = sheep(h, 1.5, 1.5);
+        Body body = Bodies.of(sheep);
+        dev.apoc.lib.service.MedicalApi api = dev.apoc.lib.service.MedicalApi.get();
+        net.minecraft.world.item.ItemStack bandage = new net.minecraft.world.item.ItemStack(dev.apoc.medical.drug.MedicalItems.BANDAGE.get());
+        h.assertTrue(api.plan(sheep, bandage) == null, "unhurt, it would bandage itself");
+        h.assertFalse(api.use(sheep, bandage), "unhurt, it used a bandage");
+        body.addWound(Part.LEFT_ARM, Injuries.LIGHT_BLEED, 1);
+        dev.apoc.lib.service.MedicalApi.Use use = api.plan(sheep, bandage);
+        h.assertTrue(use != null && use.motion().equals("wrap") && use.ticks() > 0, "bleeding, the plan is " + use);
+        h.assertTrue(api.use(sheep, bandage), "bleeding, it did not use the bandage");
+        h.assertTrue(body.wound(Part.LEFT_ARM, Injuries.LIGHT_BLEED) == null, "bandaged, it still bleeds: " + body);
+        h.assertTrue(bandage.getCount() == 1, "the stack was shrunk for the caller");
+        sheep.discard();
+        h.succeed();
+    }
+
+    /**
      * A heavy bleed on the arm bleeds it once a second; a vanilla heal goes into the hurt part; once the bleeding is
      * stopped the sheep, which has no food, recovers on the slow clock, the arm back to whole.
      */

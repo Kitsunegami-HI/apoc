@@ -38,6 +38,12 @@ public final class ApocCompanion {
                     .sized(0.6F, 1.6F).eyeHeight(1.3F).clientTrackingRange(10).build("companion"));
     public static final DeferredItem<Item> COMPANION_EGG = ITEMS.registerItem("companion_spawn_egg",
             p -> new DeferredSpawnEggItem(COMPANION, 0xF2A55A, 0x1F6B73, p));
+    /**
+     * The lining of 千两's trader's apron (design doc: the trader): under her clothes, chest and belly (as a chain shirt),
+     * nothing for her head. Hers alone: not drawn, not left when she dies, not in any tab.
+     */
+    public static final DeferredItem<Item> SHOP_LINING = ITEMS.registerItem("shop_lining",
+            p -> new net.minecraft.world.item.ArmorItem(net.minecraft.world.item.ArmorMaterials.CHAIN, net.minecraft.world.item.ArmorItem.Type.CHESTPLATE, p.stacksTo(1)));
     /** Her equipment screen; the client is told which companion by its entity id. */
     public static final DeferredHolder<MenuType<?>, MenuType<CompanionMenu>> MENU = MENUS.register("companion",
             () -> IMenuTypeExtension.create(CompanionMenu::client));

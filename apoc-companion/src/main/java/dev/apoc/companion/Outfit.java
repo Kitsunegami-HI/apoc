@@ -7,8 +7,8 @@ import net.minecraft.resources.ResourceLocation;
  * player in (tight, so armour goes on over them), and the trader's clothes she keeps shop in (design doc: the trader).
  */
 public enum Outfit {
-    FIELD("field", "xiaoman_field"),
-    SHOP("shop", "xiaoman_shop");
+    FIELD("field", "senryou_field"),
+    SHOP("shop", "senryou_shop");
 
     private final String serialName;
     private final String model;

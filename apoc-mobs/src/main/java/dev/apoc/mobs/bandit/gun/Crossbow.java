@@ -1,5 +1,6 @@
 package dev.apoc.mobs.bandit.gun;
 
+import net.minecraft.world.entity.Mob;
 import dev.apoc.mobs.bandit.Bandit;
 import javax.annotation.Nullable;
 import net.minecraft.core.component.DataComponents;
@@ -29,12 +30,12 @@ final class Crossbow implements Firearm {
     }
 
     @Override
-    public boolean loaded(Bandit by) {
+    public boolean loaded(Mob by) {
         return CrossbowItem.isCharged(by.getMainHandItem());
     }
 
     @Override
-    public boolean fire(Bandit by, Vec3 aim, double distance) {
+    public boolean fire(Mob by, Vec3 aim, double distance) {
         ItemStack crossbow = by.getMainHandItem();
         Arrow bolt = new Arrow(by.level(), by, new ItemStack(Items.ARROW), crossbow);
         bolt.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
@@ -46,20 +47,20 @@ final class Crossbow implements Firearm {
     }
 
     @Override
-    public int reload(Bandit by) {
+    public int reload(Mob by) {
         by.startUsingItem(InteractionHand.MAIN_HAND);
         return CrossbowItem.getChargeDuration(by.getMainHandItem(), by) + 10;
     }
 
     @Override
-    public void load(Bandit by) {
+    public void load(Mob by) {
         by.stopUsingItem();
         by.getMainHandItem().set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.of(new ItemStack(Items.ARROW)));
     }
 
     /** Arrows. */
     @Override
-    public java.util.List<ItemStack> ammo(Bandit by, int rounds) {
+    public java.util.List<ItemStack> ammo(Mob by, int rounds) {
         return java.util.List.of(new ItemStack(net.minecraft.world.item.Items.ARROW, Math.min(rounds, 64)));
     }
 

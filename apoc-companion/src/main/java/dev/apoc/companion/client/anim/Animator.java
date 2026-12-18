@@ -16,8 +16,18 @@ public final class Animator {
     private static final class Layer {
         final String name;
         Clip clip, previous;
+        /** Where the clip and the one fading out are on their own clocks: {@code (now - started) * speed}. */
         float started, previousStarted, switched, fade;
+        float speed = 1, previousSpeed = 1;
         boolean stopping;
+
+        float time(float now) {
+            return (now - started) * speed;
+        }
+
+        float previousTime(float now) {
+            return (now - previousStarted) * previousSpeed;
+        }
 
         Layer(String name) {
             this.name = name;
@@ -34,18 +44,55 @@ public final class Animator {
 
     /** Plays {@code clip} on the layer from {@code now} (seconds), fading in over {@code fade}; a clip already playing keeps on. */
     public void play(String layerName, Clip clip, float fade, float now) {
+        play(layerName, clip, fade, now, 0);
+    }
+
+    /**
+     * Plays {@code clip} from {@code at} seconds into it (to keep in step with another layer), fading in over {@code fade};
+     * a clip already playing keeps on, where it is.
+     */
+    public void play(String layerName, Clip clip, float fade, float now, float at) {
         Layer l = layer(layerName);
         if (l.clip == clip && !l.stopping) return;
+        start(l, clip, fade, now, at);
+    }
+
+    /** Plays {@code clip} from its start though it is already playing (a round fired, each from the top). */
+    public void restart(String layerName, Clip clip, float fade, float now) {
+        start(layer(layerName), clip, fade, now, 0);
+    }
+
+    private static void start(Layer l, Clip clip, float fade, float now, float at) {
         // From what it was showing: if it was stopping, the clip still fading out (and its start) stays as it is.
         if (!l.stopping) {
             l.previous = l.clip;
             l.previousStarted = l.started;
+            l.previousSpeed = l.speed;
         }
         l.clip = clip;
-        l.started = now;
+        l.speed = 1;
+        l.started = now - at;
         l.switched = now;
         l.fade = fade;
         l.stopping = false;
+    }
+
+    /**
+     * How fast the layer's clip plays from now on (1 as made; a reload made 2 s long, for a gun that takes 3 s, at 2/3), on
+     * from where it is.
+     */
+    public void speed(String layerName, float speed, float now) {
+        Layer l = layer(layerName);
+        if (l.speed == speed || !(speed > 0)) return;
+        float time = l.time(now);
+        l.speed = speed;
+        l.started = now - time / speed;
+    }
+
+    /** How far into its clip the layer is (seconds of the clip), or 0 with none. */
+    public float time(String layerName, float now) {
+        Layer l = layer(layerName);
+        return l.clip == null ? 0 : l.time(now);
     }
 
     /** Fades the layer out over {@code fade}, back to what the layers below it set. */
@@ -54,6 +101,7 @@ public final class Animator {
         if (l.clip == null || l.stopping) return;
         l.previous = l.clip;
         l.previousStarted = l.started;
+        l.previousSpeed = l.speed;
         l.clip = null;
         l.switched = now;
         l.fade = fade;
@@ -70,14 +118,14 @@ public final class Animator {
     public void apply(Rig rig, float now) {
         rig.toRest();
         for (Layer l : layers) {
-            if (l.clip != null && l.clip.over(now - l.started)) stop(l.name, 0.25F, now);
+            if (l.clip != null && l.clip.over(l.time(now))) stop(l.name, 0.25F, now);
             float t = l.fade <= 0 ? 1 : Mth.clamp((now - l.switched) / l.fade, 0, 1);
             if (t >= 1) {
                 l.previous = null;
                 if (l.stopping) l.stopping = false;
             }
             if (l.clip == null && l.previous == null) continue;
-            apply(rig, l.previous, now - l.previousStarted, l.clip, now - l.started, t);
+            apply(rig, l.previous, l.previousTime(now), l.clip, l.time(now), t);
         }
     }
 

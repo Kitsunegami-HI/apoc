@@ -1,5 +1,6 @@
 package dev.apoc.mobs.gametest;
 
+import net.minecraft.world.entity.Mob;
 import dev.apoc.lib.event.NearMissEvent;
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.mobs.ApocMobs;
@@ -438,24 +439,24 @@ public final class SensesGameTests {
         private static final Map<Bandit, Recorder> GUNS = new HashMap<>();
         private static final Firearm BY_BANDIT = new Firearm() {
             @Override
-            public boolean loaded(Bandit by) {
+            public boolean loaded(Mob by) {
                 return true;
             }
 
             @Override
-            public boolean fire(Bandit by, Vec3 aim, double distance) {
+            public boolean fire(Mob by, Vec3 aim, double distance) {
                 Recorder gun = GUNS.get(by);
-                if (gun != null) gun.shots.add(new Shot(by.getEyePosition(), aim, by.hands().aimingAt()));
+                if (gun != null) gun.shots.add(new Shot(by.getEyePosition(), aim, ((Bandit) by).hands().aimingAt()));
                 return true;
             }
 
             @Override
-            public int reload(Bandit by) {
+            public int reload(Mob by) {
                 return 1;
             }
 
             @Override
-            public void load(Bandit by) {}
+            public void load(Mob by) {}
         };
 
         static {
