@@ -970,12 +970,16 @@ public final class ClearGameTests {
         Map<CompanionEntity, List<Float>> looks = new HashMap<>();
         Map<CompanionEntity, Integer> stillFor = new HashMap<>();
         CompanionEntity[] first = {null}, slicer = {null};
+        Vec3[] way = {null};
         boolean[] on = {false};
         h.onEachTick(() -> {
             if (!on[0]) return;
             for (CompanionEntity her : c) {
                 var j = Squaddies.job(her);
-                if (slicer[0] == null && j != null && j.kind() == dev.apoc.companion.brain.Job.Kind.PIE) slicer[0] = her;
+                if (slicer[0] == null && j != null && j.kind() == dev.apoc.companion.brain.Job.Kind.PIE) {
+                    slicer[0] = her;
+                    way[0] = brain(h, owner).pie(her).way();
+                }
                 if (her.getX() > gap.x + 0.6) {
                     if (first[0] == null) first[0] = her;
                     continue;
@@ -1000,6 +1004,8 @@ public final class ClearGameTests {
                 .thenExecute(() -> {
                     try {
                         List<Vec3> at = stills.getOrDefault(slicer[0], List.of());
+                        // The way through is the doorway's own (east), whatever his way was as he went through.
+                        h.assertTrue(Math.abs(way[0].x) > 0.99, "the way through not the doorway's own: " + way[0]);
                         h.assertTrue(at.size() >= 2, "she did not slice the pie from two steps: " + at + log);
                         for (Vec3 p : at) h.assertTrue(p.x < gap.x - 0.5, "she sliced from past the doorway: " + p);
                         h.assertTrue(looks.get(slicer[0]).stream().allMatch(a -> a <= 20), "she did not look through the doorway: " + looks.get(slicer[0]));
