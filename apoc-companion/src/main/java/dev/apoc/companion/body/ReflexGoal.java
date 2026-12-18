@@ -1,0 +1,235 @@
+package dev.apoc.companion.body;
+
+import dev.apoc.companion.CompanionEntity;
+import dev.apoc.companion.Doing;
+import dev.apoc.companion.GunKinds;
+import dev.apoc.companion.brain.SquadBrains;
+import dev.apoc.gear.ordnance.HazardZoneEntity;
+import dev.apoc.gear.ordnance.OrdnanceSpec;
+import dev.apoc.gear.ordnance.ThrowableOrdnanceItem;
+import dev.apoc.gear.ordnance.ThrownOrdnanceEntity;
+import java.util.EnumSet;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.util.DefaultRandomPos;
+import net.minecraft.world.entity.item.PrimedTnt;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * A companion's reflexes, before everything and not waiting for the squad's brain (the squad AI plan, 一: 保命反射):
+ * <ul>
+ *   <li>a grenade, a lit charge, fire or gas about her feet, or flames on her: she runs clear;</li>
+ *   <li>an enemy at arm's length: she shoves it off (her shots at it are her shooting's, which fires point blank whatever
+ *   the rule);</li>
+ *   <li>hit from afar where she stands in the open: she gets behind something, out of its sight, for a while (shorter the
+ *   braver she is).</li>
+ * </ul>
+ * Then back to her job, which the brain sees to afresh. A hired companion's, on duty or not.
+ */
+public final class ReflexGoal extends Goal {
+    /** How far clear of a blast she runs (blocks past its radius); how far she looks for one. */
+    static final double CLEAR = 2, LOOK = 10;
+    /** At arm's length (blocks); ticks between shoves. */
+    static final double ARM = 1.8;
+    static final int SHOVE_EVERY = 16;
+    /** Hit from this far off or more she takes cover (blocks); how long a hit counts (ticks); between takings of cover. */
+    static final double AFAR = 6;
+    static final int HIT_FRESH = 10, COVER_AGAIN = 100;
+
+    enum Kind { FLEE, SHOVE, COVER }
+
+    private final CompanionEntity her;
+    private @Nullable Kind kind;
+    private @Nullable Vec3 from, to;
+    private @Nullable LivingEntity shoved;
+    private long lastShove = Long.MIN_VALUE / 2, coverUntil, lastCover = Long.MIN_VALUE / 2;
+
+    public ReflexGoal(CompanionEntity her) {
+        this.her = her;
+        setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+    }
+
+    @Override
+    public boolean canUse() {
+        if (her.getOwnerUUID() == null || her.keepsShop() || her.downed() || her.level().isClientSide()) return false;
+        long now = her.level().getGameTime();
+        Vec3 danger = danger();
+        if (danger != null) {
+            kind = Kind.FLEE;
+            from = danger;
+            return true;
+        }
+        if (now - lastShove >= SHOVE_EVERY) {
+            shoved = atArmsLength(now);
+            if (shoved != null) {
+                kind = Kind.SHOVE;
+                return true;
+            }
+        }
+        if (now - lastCover >= COVER_AGAIN && hitInTheOpen(now)) {
+            Vec3 cover = cover(her.hitBy());
+            if (cover != null) {
+                kind = Kind.COVER;
+                to = cover;
+                lastCover = now;
+                coverUntil = now + 40 + (long) (60 * (1 - her.persona().bravery()));
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public boolean canContinueToUse() {
+        if (kind == null || her.downed()) return false;
+        return switch (kind) {
+            case FLEE -> {
+                Vec3 still = danger();
+                if (still != null) from = still;
+                yield still != null;
+            }
+            case SHOVE -> false;
+            case COVER -> her.level().getGameTime() < coverUntil && her.hitBy() != null && her.hitBy().isAlive();
+        };
+    }
+
+    @Override
+    public boolean requiresUpdateEveryTick() {
+        return true;
+    }
+
+    @Override
+    public void start() {
+        her.setStance(Doing.Stance.STAND);
+        switch (kind) {
+            case FLEE -> run();
+            case SHOVE -> shove();
+            case COVER -> her.getNavigation().moveTo(to.x, to.y, to.z, Body.RUN);
+        }
+    }
+
+    @Override
+    public void tick() {
+        if (kind == Kind.FLEE && (her.getNavigation().isDone() || her.tickCount % 10 == 0)) run();
+        if (kind == Kind.COVER && her.hitBy() != null) her.getLookControl().setLookAt(her.hitBy(), 30, 30);
+    }
+
+    @Override
+    public void stop() {
+        if (kind != Kind.COVER) her.getNavigation().stop();
+        kind = null;
+        shoved = null;
+    }
+
+    // --- danger at her feet
+
+    /** Where the nearest danger about her feet is: a grenade or charge about to go off, fire or gas, flames on her; null for none. */
+    private @Nullable Vec3 danger() {
+        Vec3 at = her.position();
+        for (ThrownOrdnanceEntity t : her.level().getEntitiesOfClass(ThrownOrdnanceEntity.class, her.getBoundingBox().inflate(LOOK))) {
+            double radius = blast(t);
+            if (radius > 0 && t.position().distanceTo(at) < radius + CLEAR) return t.position();
+        }
+        for (PrimedTnt tnt : her.level().getEntitiesOfClass(PrimedTnt.class, her.getBoundingBox().inflate(LOOK))) {
+            if (tnt.position().distanceTo(at) < 4 + CLEAR) return tnt.position();
+        }
+        for (HazardZoneEntity zone : her.level().getEntitiesOfClass(HazardZoneEntity.class, her.getBoundingBox().inflate(LOOK))) {
+            if ((zone.kind() == HazardZoneEntity.Kind.FIRE || zone.kind() == HazardZoneEntity.Kind.CS_GAS) && zone.position().distanceTo(at) < zone.radius() + 1) {
+                return zone.position();
+            }
+        }
+        BlockPos feet = her.blockPosition();
+        for (BlockPos p : BlockPos.betweenClosed(feet.offset(-1, -1, -1), feet.offset(1, 0, 1))) {
+            if (burns(her.level().getBlockState(p)) && p.closerToCenterThan(at, 1.6)) return Vec3.atCenterOf(p);
+        }
+        if (her.isOnFire() && !her.fireImmune()) return at.add(her.getLookAngle().scale(-1));
+        return null;
+    }
+
+    /** How far a thrown thing's harm reaches (blocks): a grenade's blast, a flashbang's glare, gas; 0 for smoke and decoys. */
+    static double blast(ThrownOrdnanceEntity t) {
+        OrdnanceSpec spec = t.getItem().getItem() instanceof ThrowableOrdnanceItem item ? item.spec() : OrdnanceSpec.M67;
+        if (spec == OrdnanceSpec.DECOY || spec.isSmokeOrGas() && spec != OrdnanceSpec.CS_GAS) return 0;
+        return Math.max(3, Math.min(spec.radius, 8));
+    }
+
+    private static boolean burns(BlockState state) {
+        return state.is(BlockTags.FIRE) || state.is(Blocks.LAVA) || state.is(Blocks.MAGMA_BLOCK) || state.is(BlockTags.CAMPFIRES) && state.getValue(net.minecraft.world.level.block.CampfireBlock.LIT);
+    }
+
+    /** Off at a run, away from the danger. */
+    private void run() {
+        if (from == null) return;
+        Vec3 away = DefaultRandomPos.getPosAway(her, 10, 4, from);
+        if (away == null) away = her.position().add(her.position().subtract(from).normalize().scale(6));
+        her.getNavigation().moveTo(away.x, away.y, away.z, Body.RUN);
+    }
+
+    // --- at arm's length
+
+    /** The enemy nearest her within arm's length; null for none. */
+    private @Nullable LivingEntity atArmsLength(long now) {
+        LivingEntity near = null;
+        double best = ARM * ARM;
+        var brain = SquadBrains.of(her);
+        for (LivingEntity e : her.level().getEntitiesOfClass(LivingEntity.class, her.getBoundingBox().inflate(ARM))) {
+            if (e == her || !her.enemy(e, brain, now)) continue;
+            double d = her.distanceToSqr(e);
+            if (d < best) {
+                best = d;
+                near = e;
+            }
+        }
+        return near;
+    }
+
+    /** Shoves it off: a push with her gun (or her hands), and a knock back. */
+    private void shove() {
+        if (shoved == null) return;
+        lastShove = her.level().getGameTime();
+        her.getLookControl().setLookAt(shoved, 60, 60);
+        her.swing(InteractionHand.MAIN_HAND);
+        String kind = GunKinds.of(her.getMainHandItem());
+        her.act("apoc:melee:" + (kind == null ? "unarmed" : kind), 12);
+        shoved.hurt(her.damageSources().mobAttack(her), 1.0F);
+        shoved.knockback(1.0, her.getX() - shoved.getX(), her.getZ() - shoved.getZ());
+    }
+
+    // --- hit in the open
+
+    /** Whether she was just hit from afar by one that sees her where she stands. */
+    private boolean hitInTheOpen(long now) {
+        LivingEntity by = her.hitBy();
+        return by != null && by.isAlive() && now - her.hitAt() <= HIT_FRESH && by.distanceTo(her) >= AFAR && by.hasLineOfSight(her);
+    }
+
+    /** The nearest spot about her out of {@code from}'s sight; null for none. */
+    private @Nullable Vec3 cover(LivingEntity from) {
+        Vec3 best = null;
+        double nearest = Double.MAX_VALUE;
+        for (int i = 0; i < 20; i++) {
+            Vec3 at = DefaultRandomPos.getPos(her, 8, 3);
+            if (at == null || !hidden(at, from)) continue;
+            double d = at.distanceToSqr(her.position());
+            if (d < nearest) {
+                nearest = d;
+                best = at;
+            }
+        }
+        return best;
+    }
+
+    private static boolean hidden(Vec3 feet, Entity from) {
+        return from.level().clip(new ClipContext(from.getEyePosition(), feet.add(0, 1.2, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, from))
+                .getType() != HitResult.Type.MISS;
+    }
+}

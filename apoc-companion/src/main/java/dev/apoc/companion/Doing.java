@@ -7,7 +7,8 @@ package dev.apoc.companion;
 public final class Doing {
     private Doing() {}
 
-    public enum Stance { STAND, CROUCH, PRONE }
+    /** How she stands; sitting and lying (on her side, at rest) come last, so the others keep their numbers. */
+    public enum Stance { STAND, CROUCH, PRONE, SIT, LIE }
 
     /** How she holds a gun: down, with no one about; ready; aimed. */
     public enum Gun { LOWERED, HOLD, AIM }

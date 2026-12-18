@@ -26,9 +26,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * apoc-companion: the player's companion, drawn on the TLM maid skeleton (design doc: companions). 千两 keeps shop at her
- * stall until a player pays her price, then follows him as his companion, in his squad; she opens her equipment screen
- * for him and wears what a player wears (vanilla armour, apoc-guns' armour, apoc-gear's rigs, backpacks, masks and
- * goggles), drawn on her own body. Unlike the other gameplay mods she uses apoc-gear's and apoc-mobs' classes, by the
+ * stall until a player pays her price, then goes with him as his companion, in his squad, which a squad brain leads by
+ * his orders ({@code brain}); she opens her equipment screen for him and wears what a player wears (vanilla armour,
+ * apoc-guns' armour, apoc-gear's rigs, backpacks, masks and goggles), drawn on her own body. Unlike the other gameplay mods she uses apoc-gear's and apoc-mobs' classes, by the
  * lead's decisions (2026-12-16, 2026-12-18).
  */
 @Mod(ApocCompanion.MODID)
@@ -66,6 +66,8 @@ public final class ApocCompanion {
         MENUS.register(modBus);
         modBus.addListener(ApocCompanion::attributes);
         modBus.addListener(ApocCompanion::tabs);
+        // The companions' characters and the scopes' powers, as data (the squad brain's).
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ApocCompanion::reloads);
         // Who owns which companion, for squads (lib 1.24.0).
         ApocServices.provide(CompanionQuery.KEY, CompanionQueries.INSTANCE, MODID);
     }
@@ -76,6 +78,11 @@ public final class ApocCompanion {
 
     private static void attributes(EntityAttributeCreationEvent event) {
         event.put(COMPANION.get(), CompanionEntity.attributes().build());
+    }
+
+    private static void reloads(net.neoforged.neoforge.event.AddReloadListenerEvent event) {
+        event.addListener(dev.apoc.companion.character.Personas.LOADER);
+        event.addListener(dev.apoc.companion.brain.Scopes.LOADER);
     }
 
     private static void tabs(BuildCreativeModeTabContentsEvent event) {

@@ -1,0 +1,145 @@
+package dev.apoc.companion.brain;
+
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * What the brain keeps of a squad player with companions, read each round: the way he goes (smoothed, so that looking
+ * about does not swing the formation), how fast, since when he has stood still; whether he sneaks, sprints or aims; his
+ * gun; the ground about him; when he last fired and at whom. On the server.
+ */
+public final class Leader {
+    /** How far he must have gone in a round to be moving (blocks in {@link SquadBrain#EVERY} ticks). */
+    static final double MOVED = 0.25;
+    /** How far the way he goes turns in a round, at most (degrees): about turning takes four rounds. */
+    static final float TURN_MOST = 50;
+    /** How often the ground about him is read again (ticks), and after how far he has gone (blocks). */
+    static final int GROUND_EVERY = 20;
+    static final double GROUND_AFTER = 3;
+
+    final UUID id;
+    private @Nullable Vec3 last;
+    private long lastAt;
+    /** The way he goes: horizontal, length 1. */
+    Vec3 travel;
+    /** How fast he goes (blocks a tick, smoothed). */
+    double pace;
+    /** When he last moved (game time). */
+    long movedAt;
+    boolean sneaking, sprinting, aiming;
+    WeaponClass weapon = WeaponClass.NONE;
+    Formation.Ground ground = Formation.Ground.OPEN;
+    boolean wideOnRight = true;
+    private @Nullable Vec3 groundAt;
+    private long groundTime = Long.MIN_VALUE / 2;
+    /** When he last fired (game time), and at whom he last fired or hit, and when. */
+    long firedAt = Long.MIN_VALUE / 2;
+    @Nullable UUID target;
+    long targetAt = Long.MIN_VALUE / 2;
+    /** Until when his companions may fire on his lead (the rule of engagement 跟我开火): he fired, or the squad was seen or hit. */
+    long releasedUntil = Long.MIN_VALUE / 2;
+    /** How long he has been halted at each stage, and the halt as of the last round. */
+    Halt halt = Halt.MOVING;
+    /** Which of his companions keeps watch while the others rest, and until when; when one of them last chatted. */
+    int sentry;
+    long sentryUntil;
+    long chatAt;
+
+    Leader(ServerPlayer player, long now) {
+        this.id = player.getUUID();
+        this.travel = Formation.travel(player.getYRot());
+        this.movedAt = now;
+        this.lastAt = now;
+    }
+
+    /** Reads him as he is now. */
+    void sample(ServerPlayer player, long now) {
+        Vec3 at = player.position();
+        sneaking = player.isShiftKeyDown() || player.isCrouching();
+        sprinting = player.isSprinting();
+        aiming = Aiming.aiming(player);
+        weapon = Weapons.of(player.getMainHandItem());
+        if (last == null || at.distanceTo(last) > 24) {
+            // Just met, or come from far off at once: as he faces.
+            last = at;
+            lastAt = now;
+            travel = Formation.travel(player.getYRot());
+            movedAt = now;
+        } else if (now > lastAt) {
+            Vec3 step = new Vec3(at.x - last.x, 0, at.z - last.z);
+            double moved = step.length();
+            pace = pace * 0.5 + moved / (now - lastAt) * 0.5;
+            if (moved > MOVED * (now - lastAt) / SquadBrain.EVERY) {
+                movedAt = now;
+                // Turned toward the way he went, at most so far a round: looking about, or a step aside, does not swing it.
+                float was = Formation.yaw(travel), to = Formation.yaw(step.normalize());
+                travel = Formation.travel(was + net.minecraft.util.Mth.clamp(Formation.wrap(to - was), -TURN_MOST, TURN_MOST));
+            }
+            last = at;
+            lastAt = now;
+        }
+        if (groundAt == null || now - groundTime >= GROUND_EVERY || at.distanceTo(groundAt) > GROUND_AFTER) {
+            ground = Terrain.ground(player.level(), at, travel);
+            wideOnRight = Terrain.wideOnRight(player.level(), at, travel);
+            groundAt = at;
+            groundTime = now;
+        }
+    }
+
+    /** For how long he has stood still (ticks). */
+    long still(long now) {
+        return now - movedAt;
+    }
+
+    /** How he goes, for the formation: regrouping, sprinting, aiming as he walks slowly, or as ever. */
+    Formation.Pace pace(boolean regroup) {
+        if (regroup) return Formation.Pace.REGROUP;
+        if (sprinting) return Formation.Pace.SPRINTING;
+        if (aiming && pace < 0.18) return Formation.Pace.AIMING;
+        return Formation.Pace.NORMAL;
+    }
+
+    /** He fired (or hit someone), at {@code at} if known. */
+    void fired(long now, @Nullable UUID at) {
+        firedAt = now;
+        if (at != null) {
+            target = at;
+            targetAt = now;
+        }
+    }
+
+    public Vec3 travel() {
+        return travel;
+    }
+
+    public Formation.Ground ground() {
+        return ground;
+    }
+
+    public boolean sneaking() {
+        return sneaking;
+    }
+
+    public boolean sprinting() {
+        return sprinting;
+    }
+
+    public boolean aiming() {
+        return aiming;
+    }
+
+    public double paceNow() {
+        return pace;
+    }
+
+    public Halt halt() {
+        return halt;
+    }
+
+    /** Whom he last fired at or hit, if within {@code ticks}; null for none. */
+    public @Nullable UUID target(long now, long ticks) {
+        return target != null && now - targetAt <= ticks ? target : null;
+    }
+}

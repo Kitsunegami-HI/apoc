@@ -231,7 +231,8 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         GeoBone chest = loaded.rig().bone("UpperBody");
         if (aiming && chest != null) chest.updateRotation(chest.getRotX() - pitch * Mth.DEG_TO_RAD, chest.getRotY(), chest.getRotZ());
         GeoBone head = loaded.rig().bone("Head");
-        if (head != null && !downed) {
+        // Lying at rest, her head stays as her clip has it.
+        if (head != null && !downed && companion.stance() != Doing.Stance.LIE) {
             float headYaw = Mth.rotLerp(partialTick, companion.yHeadRotO, companion.yHeadRot) - Mth.rotLerp(partialTick, companion.yBodyRotO, companion.yBodyRot);
             float headPitch = aiming && chest != null ? 0 : pitch;
             head.updateRotation(head.getRotX() - headPitch * Mth.DEG_TO_RAD, head.getRotY() - Mth.wrapDegrees(headYaw) * Mth.DEG_TO_RAD, head.getRotZ());

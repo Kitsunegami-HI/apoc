@@ -1,0 +1,234 @@
+package dev.apoc.companion.brain;
+
+import dev.apoc.companion.ApocCompanion;
+import dev.apoc.companion.CompanionEntity;
+import dev.apoc.companion.squad.SquadEvent;
+import dev.apoc.gear.ordnance.ThrownOrdnanceEntity;
+import dev.apoc.lib.service.SquadView;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.WeakHashMap;
+import javax.annotation.Nullable;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+/**
+ * The squad brains on the server: which companions are on duty with their owner here (every hired companion whose owner
+ * is online, in her world and playing; {@link Duty}), grouped by squad (lib {@code SquadView}: a lone player's companions
+ * are a squad of their own) and world, one {@link SquadBrain} each, thinking every {@link SquadBrain#EVERY} ticks and at
+ * once on an order. Also what a brain hears between rounds: orders, rules, who hurt whom, who fired.
+ */
+@EventBusSubscriber(modid = ApocCompanion.MODID)
+public final class SquadBrains {
+    private static final Set<CompanionEntity> COMPANIONS = Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Map<String, SquadBrain> BRAINS = new HashMap<>();
+    private static final Map<UUID, SquadBrain> OF = new HashMap<>();
+    private static final Map<UUID, Leader> LEADERS = new HashMap<>();
+    /** How near his aim a known enemy must be to be what a player fired at (degrees). */
+    static final double AIMED_AT = 6;
+
+    private SquadBrains() {}
+
+    // --- who is in which
+
+    @SubscribeEvent
+    static void joined(EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide()) return;
+        if (event.getEntity() instanceof CompanionEntity her) COMPANIONS.add(her);
+        else if (event.getEntity() instanceof Projectile shot && shot.getOwner() instanceof ServerPlayer by && weapon(shot)) fired(by, shot);
+    }
+
+    @SubscribeEvent
+    static void left(EntityLeaveLevelEvent event) {
+        if (!event.getLevel().isClientSide() && event.getEntity() instanceof CompanionEntity her) {
+            COMPANIONS.remove(her);
+            OF.remove(her.getUUID());
+        }
+    }
+
+    /** The key of {@code player}'s squad: the least UUID of its players online. */
+    public static UUID squadKey(ServerPlayer player) {
+        UUID least = player.getUUID();
+        for (ServerPlayer p : SquadView.get().onlineSquad(player)) if (p.getUUID().compareTo(least) < 0) least = p.getUUID();
+        return least;
+    }
+
+    /** {@code her}'s owner, if she is on duty with him: hired, on duty, he online, alive, playing, in her world. */
+    public static @Nullable ServerPlayer withOwner(CompanionEntity her) {
+        UUID owner = her.getOwnerUUID();
+        if (owner == null || her.keepsShop() || !her.isAlive() || her.isRemoved() || !Duty.onDuty(her) || her.getServer() == null) return null;
+        ServerPlayer p = her.getServer().getPlayerList().getPlayer(owner);
+        if (p == null || !p.isAlive() || p.isSpectator() || p.level() != her.level()) return null;
+        return p;
+    }
+
+    @SubscribeEvent
+    static void tick(ServerTickEvent.Post event) {
+        MinecraftServer server = event.getServer();
+        boolean round = server.getTickCount() % SquadBrain.EVERY == 0;
+        boolean replan = BRAINS.values().stream().anyMatch(b -> b.replan);
+        if (round || replan) group(server);
+        for (SquadBrain brain : List.copyOf(BRAINS.values())) {
+            long now = brain.level.getGameTime();
+            if (round || brain.replan) brain.think(now);
+            brain.speak(now);
+        }
+    }
+
+    /** Sorts the companions on duty into their squads' brains; brains with none left go. */
+    private static void group(MinecraftServer server) {
+        Map<String, List<CompanionEntity>> squads = new HashMap<>();
+        Map<String, ServerPlayer> anyOwner = new HashMap<>();
+        OF.clear();
+        for (CompanionEntity her : List.copyOf(COMPANIONS)) {
+            ServerPlayer owner = withOwner(her);
+            if (owner == null) continue;
+            String key = squadKey(owner) + "@" + owner.level().dimension().location();
+            squads.computeIfAbsent(key, k -> new ArrayList<>()).add(her);
+            anyOwner.putIfAbsent(key, owner);
+        }
+        for (Iterator<Map.Entry<String, SquadBrain>> it = BRAINS.entrySet().iterator(); it.hasNext(); ) {
+            if (!squads.containsKey(it.next().getKey())) it.remove();
+        }
+        for (Map.Entry<String, List<CompanionEntity>> e : squads.entrySet()) {
+            ServerPlayer owner = anyOwner.get(e.getKey());
+            SquadBrain brain = BRAINS.computeIfAbsent(e.getKey(), k -> new SquadBrain(squadKey(owner), owner.serverLevel(), LEADERS));
+            brain.members.clear();
+            brain.members.addAll(e.getValue());
+            brain.members.sort((a, b) -> a.getUUID().compareTo(b.getUUID()));
+            brain.players.clear();
+            for (ServerPlayer p : SquadView.get().onlineSquad(owner)) if (p.level() == owner.level() && p.isAlive() && !p.isSpectator()) brain.players.add(p);
+            for (CompanionEntity her : e.getValue()) OF.put(her.getUUID(), brain);
+        }
+        LEADERS.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
+    }
+
+    /** {@code her}'s squad brain; null when she is in none (off duty, her owner away). */
+    public static @Nullable SquadBrain of(CompanionEntity her) {
+        return OF.get(her.getUUID());
+    }
+
+    /** {@code her}'s job now: her brain's, or staying where she is. */
+    public static Job job(CompanionEntity her) {
+        SquadBrain brain = of(her);
+        SquadBrain.Assignment a = brain == null ? null : brain.assignment(her.getUUID());
+        return a == null ? Job.stay(her.position(), her.getYRot()) : a.now(her.level().getGameTime());
+    }
+
+    public static @Nullable SquadBrain.Assignment assignment(CompanionEntity her) {
+        SquadBrain brain = of(her);
+        return brain == null ? null : brain.assignment(her.getUUID());
+    }
+
+    /** She could not get to {@code job}. */
+    public static void unreachable(CompanionEntity her, Job job) {
+        SquadBrain brain = of(her);
+        if (brain != null) brain.unreachable(her, job, her.level().getGameTime());
+    }
+
+    /** What the brain keeps of the player {@code id}; null if he has no companions about. */
+    public static @Nullable Leader leader(UUID id) {
+        return LEADERS.get(id);
+    }
+
+    // --- what is heard between rounds
+
+    @SubscribeEvent
+    static void ordered(SquadEvent.Ordered event) {
+        for (SquadBrain brain : BRAINS.values()) if (brain.players.contains(event.leader())) brain.heard(event.leader(), event.order(), null);
+    }
+
+    @SubscribeEvent
+    static void engaged(SquadEvent.Engaged event) {
+        for (SquadBrain brain : BRAINS.values()) if (brain.players.contains(event.leader())) brain.heard(event.leader(), null, event.engagement());
+    }
+
+    /**
+     * Someone of a squad hurt by one not of it: that one is an enemy of all the squad, and the squad has been hit. A squad
+     * player hurting one not of his squad: he has fired, at that one.
+     */
+    @SubscribeEvent
+    static void hurt(LivingDamageEvent.Post event) {
+        LivingEntity victim = event.getEntity();
+        if (victim.level().isClientSide() || BRAINS.isEmpty()) return;
+        Entity by = event.getSource().getEntity();
+        long now = victim.level().getGameTime();
+        for (SquadBrain brain : BRAINS.values()) {
+            if (brain.level != victim.level()) continue;
+            boolean ours = brain.ours(victim);
+            if (ours && by instanceof LivingEntity attacker && attacker != victim && !brain.ours(attacker)) brain.board.attacked(attacker, now);
+            if (!ours && by instanceof ServerPlayer shooter && brain.players.contains(shooter)) {
+                Leader l = LEADERS.get(shooter.getUUID());
+                if (l != null) l.fired(now, victim.getUUID());
+            }
+        }
+    }
+
+    /** A projectile that is a shot or a throw (not a fishing hook, pearl or bottle). */
+    private static boolean weapon(Projectile shot) {
+        return shot instanceof AbstractArrow || shot instanceof AbstractHurtingProjectile || shot instanceof ThrownOrdnanceEntity
+                || shot.getClass().getName().startsWith("com.tacz.");
+    }
+
+    /** {@code by} fired: at the known enemy nearest his aim, if one is near it. */
+    private static void fired(ServerPlayer by, Projectile shot) {
+        Leader l = LEADERS.get(by.getUUID());
+        if (l == null) return;
+        long now = by.level().getGameTime();
+        Vec3 eye = by.getEyePosition(), look = by.getLookAngle();
+        UUID aimed = null;
+        double best = Math.cos(Math.toRadians(AIMED_AT));
+        for (SquadBrain brain : BRAINS.values()) {
+            if (!brain.players.contains(by)) continue;
+            for (Blackboard.Known k : brain.board.threats.values()) {
+                Vec3 to = k.who().getBoundingBox().getCenter().subtract(eye);
+                double cos = to.normalize().dot(look);
+                if (cos > best) {
+                    best = cos;
+                    aimed = k.who().getUUID();
+                }
+            }
+        }
+        l.fired(now, aimed);
+    }
+
+    @SubscribeEvent
+    static void stopped(ServerStoppedEvent event) {
+        COMPANIONS.clear();
+        BRAINS.clear();
+        OF.clear();
+        LEADERS.clear();
+    }
+
+    /** For tests: the brain of the squad keyed {@code key} in {@code level}; null for none. */
+    public static @Nullable SquadBrain brain(UUID key, ResourceKey<Level> level) {
+        return BRAINS.get(key + "@" + level.location());
+    }
+
+    /** For tests: whether the brains know of {@code her}. */
+    public static boolean tracked(CompanionEntity her) {
+        return COMPANIONS.contains(her);
+    }
+}

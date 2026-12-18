@@ -18,8 +18,8 @@ import net.minecraft.world.phys.Vec3;
  * short bursts; reloads when it is dry, with rounds without end (she restocks). Bandits and their bosses she leaves be,
  * as they leave her.
  *
- * <p>As a companion she shoots the same way ({@code CoverGoal}), but her rounds are only what she carries
- * ({@link #endless} false): out of them, she has nothing to shoot with and stops.
+ * <p>As a companion she shoots the same way ({@code body.FireGoal}), at whom her player's rule of engagement lets her, but
+ * her rounds are only what she carries ({@link #endless} false): out of them, she has nothing to shoot with and stops.
  */
 public class GuardGoal extends Goal {
     /** Ticks with her gun up before her first round; rounds a burst (at least); ticks between bursts (at least). */
@@ -51,6 +51,11 @@ public class GuardGoal extends Goal {
 
     /** Whether her rounds are without end (keeping shop, she restocks); else they are only what she carries. */
     protected boolean endless() {
+        return true;
+    }
+
+    /** Whether nothing she must not hit is in the way of a shot from {@code eye} at {@code point} on {@code target}. */
+    protected boolean clearShot(LivingEntity target, Vec3 eye, Vec3 point) {
         return true;
     }
 
@@ -138,8 +143,8 @@ public class GuardGoal extends Goal {
         if (++raised < RAISE || now < pauseUntil) return;
         Vec3 eye = her.getEyePosition(), point = Gunhand.point(target, Marksmanship.Part.CHEST);
         Vec3 aim = Gunhand.aim(eye, point, SPREAD, her.getRandom());
-        // Only what she faces: her body turns to it first.
-        if (her.getViewVector(1).dot(point.subtract(eye).normalize()) < 0.9) return;
+        // Only what she faces: her body turns to it first; and not through a friend.
+        if (her.getViewVector(1).dot(point.subtract(eye).normalize()) < 0.9 || !clearShot(target, eye, point)) return;
         if (gun.fire(her, aim, eye.distanceTo(point))) {
             her.fired();
             if (--burstLeft <= 0) {

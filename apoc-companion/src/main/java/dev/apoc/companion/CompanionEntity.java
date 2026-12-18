@@ -1,12 +1,22 @@
 package dev.apoc.companion;
 
-import dev.apoc.companion.follow.CoverGoal;
-import dev.apoc.companion.follow.FollowOwnerGoal;
+import dev.apoc.companion.body.Body;
+import dev.apoc.companion.body.FireGoal;
+import dev.apoc.companion.body.JobGoal;
+import dev.apoc.companion.body.ReflexGoal;
+import dev.apoc.companion.brain.FireControl;
+import dev.apoc.companion.brain.SquadBrain;
+import dev.apoc.companion.brain.SquadBrains;
+import dev.apoc.companion.brain.WeaponClass;
+import dev.apoc.companion.brain.Weapons;
+import dev.apoc.companion.character.Persona;
+import dev.apoc.companion.character.Personas;
 import dev.apoc.companion.recruit.Hires;
 import dev.apoc.companion.recruit.Recruiting;
 import dev.apoc.companion.shop.GuardGoal;
 import dev.apoc.companion.shop.HelpUpGoal;
 import dev.apoc.companion.shop.TreatSelfGoal;
+import dev.apoc.companion.speech.Speech;
 import dev.apoc.gear.Gear;
 import dev.apoc.gear.GearSlot;
 import dev.apoc.lib.service.ApocServices;
@@ -39,7 +49,9 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
+import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
@@ -48,11 +60,14 @@ import net.minecraft.world.level.Level;
 
 /**
  * The companion. 千两 keeps shop at her stall ({@link #openShop}) until a player takes her on ({@link Recruiting}); from
- * then on she is his ({@link OwnableEntity}): she follows him, shoots what comes at her and him, helps him up when he is
- * down and treats herself, from what she carries ({@link Carried}). Her owner using her (not sneaking) opens her
- * equipment screen, and she waves; others get a greeting; at her stall, anyone gets her screen to take her on. She wears
- * what a player wears in the same slots: vanilla's armour and hands, and apoc-gear's eyes, face, rig and backpack (its
- * attachment, on her as on a player). Which clothes she has on under it all, her outfit, is a setting of hers.
+ * then on she is his ({@link OwnableEntity}), one of his squad: its brain gives her a job ({@link SquadBrains}) and her
+ * body does it ({@link Body}): her place as they follow him, his orders, someone to help up. She fires as his rule of
+ * engagement lets her ({@link FireControl}), reflexes first ({@link ReflexGoal}), and treats herself, all from what she
+ * carries ({@link Carried}). Who she is, her character, is data ({@link Persona}); what she says shows as subtitles to
+ * her squad ({@link Speech}). Her owner using her (not sneaking) opens her equipment screen, and she waves; others get a
+ * greeting; at her stall, anyone gets her screen to take her on. She wears what a player wears in the same slots:
+ * vanilla's armour and hands, and apoc-gear's eyes, face, rig and backpack (its attachment, on her as on a player).
+ * Which clothes she has on under it all, her outfit, is a setting of hers.
  */
 public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     /** What her client side plays when she greets someone. */
@@ -93,12 +108,6 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
      */
     public static final String KEEPS_SHOP = "apoc.keeps_shop";
 
-    // --- what she says ({@link Lines}; for now in her owner's chat, the subtitles come with the callouts)
-
-    /** How far off her owner hears her (blocks); how long before she speaks to the same event again (ticks). */
-    static final double HEARD = 48;
-    static final int SAY_AGAIN = 600;
-
     /** Where her shop is; null while she keeps none. */
     private @Nullable net.minecraft.core.BlockPos shop;
     /**
@@ -114,23 +123,38 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     private final java.util.List<ItemStack> supplies = new java.util.ArrayList<>();
     /** When her owner was last hurt by someone, as he counts it (his tick), so each time is seen once. */
     private int ownerHurtAt = Integer.MIN_VALUE;
-    /** The event she last spoke to ({@link Lines}), and when she last spoke to each. */
+    /** The event she last spoke to ({@link Lines}), and what she has said ({@link Speech}). */
     private String lastLine = "";
-    private final java.util.Map<String, Long> said = new java.util.HashMap<>();
+    private final Speech.Voice voice = new Speech.Voice();
     /** Whether she has said she is out of rounds since she last had any. */
     private boolean saidDry;
+    /** Which character she is ({@link Personas}). */
+    private net.minecraft.resources.ResourceLocation character = Persona.SENRYOU;
+    /** Her body at her job; whom she aims at this tick (worked out once a tick), and when. */
+    private final Body body = new Body(this);
+    private @Nullable LivingEntity aimedAt;
+    private long aimedTick = Long.MIN_VALUE;
+    /** Her weapon's class, and the tick it was read on. */
+    private WeaponClass weapon = WeaponClass.NONE;
+    private long weaponTick = Long.MIN_VALUE;
+    /** Who last hurt her, and when (game time). */
+    private @Nullable LivingEntity hitBy;
+    private long hitAt = Long.MIN_VALUE / 2;
 
     public CompanionEntity(EntityType<? extends CompanionEntity> type, Level level) {
         super(type, level);
         setPersistenceRequired();
         for (EquipmentSlot slot : EquipmentSlot.values()) setDropChance(slot, 0);
+        // Wooden doors she opens, as villagers do (the squad AI plan, 九).
+        if (getNavigation() instanceof GroundPathNavigation ground) ground.setCanOpenDoors(true);
     }
 
     public static AttributeSupplier.Builder attributes() {
         return PathfinderMob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 20)
                 .add(Attributes.MOVEMENT_SPEED, 0.25)
-                .add(Attributes.FOLLOW_RANGE, 16);
+                // How far her ways reach: across a field to where she is sent (vanilla's villagers' reach).
+                .add(Attributes.FOLLOW_RANGE, 48);
     }
 
     @Override
@@ -155,14 +179,16 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         // Keeping shop: what comes at her first, then a player down, then herself; back to her shop when she has strayed.
-        // A companion (each goal says which it is for): her owner down first; catching up with him when he is far; what
-        // comes at her and him; herself; keeping near him. To be replaced by the squad's brain.
+        // A companion (each goal says which it is for): her reflexes; a job that will not wait (an order to be somewhere,
+        // someone to help up, far behind, in an aiming player's way); firing as the rule lets her; herself; her job.
+        goalSelector.addGoal(1, new ReflexGoal(this));
         goalSelector.addGoal(1, new GuardGoal(this));
         goalSelector.addGoal(2, new HelpUpGoal(this));
-        goalSelector.addGoal(3, new FollowOwnerGoal(this, FollowOwnerGoal.CATCH_UP));
-        goalSelector.addGoal(4, new CoverGoal(this));
-        goalSelector.addGoal(5, new TreatSelfGoal(this));
-        goalSelector.addGoal(6, new FollowOwnerGoal(this, FollowOwnerGoal.KEEP_UP));
+        goalSelector.addGoal(2, new JobGoal(this, true));
+        goalSelector.addGoal(3, new FireGoal(this));
+        goalSelector.addGoal(4, new TreatSelfGoal(this));
+        goalSelector.addGoal(5, new JobGoal(this, false));
+        goalSelector.addGoal(6, new OpenDoorGoal(this, true));
         goalSelector.addGoal(7, new MoveTowardsRestrictionGoal(this, 1.0));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8));
         goalSelector.addGoal(9, new RandomLookAroundGoal(this));
@@ -233,10 +259,19 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     }
 
     /**
-     * What she shoots at now: the nearest in her sight within {@link #GUARD_RANGE} of the infected (not those lying
-     * dormant), and of those she holds a grudge against (who hurt her or her owner) who are not down. Null for none.
+     * What she shoots at now. Someone's companion: whom her player's rule of engagement lets her ({@link FireControl}),
+     * worked out once a tick. Keeping shop: the nearest in her sight within {@link #GUARD_RANGE} of the infected (not those
+     * lying dormant), and of those she holds a grudge against (who hurt her) who are not down. Null for none.
      */
     public @Nullable LivingEntity threat() {
+        if (getOwnerUUID() != null) {
+            if (aimedTick != level().getGameTime()) {
+                aimedTick = level().getGameTime();
+                aimedAt = FireControl.target(this);
+                if (aimedAt != null || SquadBrains.of(this) != null && SquadBrains.of(this).board().anyKnown()) lastThreat = level().getGameTime();
+            }
+            return aimedAt;
+        }
         LivingEntity best = null;
         double nearest = GUARD_RANGE * GUARD_RANGE;
         for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(GUARD_RANGE), e -> e != this && e.isAlive())) {
@@ -259,9 +294,23 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         return until != null && until >= level().getGameTime();
     }
 
-    /** Whether nothing has threatened her for a while: she may see to others, and to herself. */
+    /**
+     * Whether {@code e} is an enemy of hers: one of the infected (not lying dormant) or someone who hurt one of her squad
+     * ({@code brain}'s rules, when she is in one) or her or her owner; never one of her squad, nor one down, nor a player
+     * in creative or spectating.
+     */
+    public boolean enemy(LivingEntity e, @Nullable SquadBrain brain, long now) {
+        if (e == this || !e.isAlive() || ApocServices.get(MedicalApi.KEY).isDowned(e)) return false;
+        if (e instanceof Player p && (p.isCreative() || p.isSpectator())) return false;
+        if (brain != null) return !brain.ours(e) && (brain.board().enemy(e, now) || holdsAgainst(e));
+        if (SquadView.get().sameSquad(this, e)) return false;
+        return holdsAgainst(e) || e.getType().is(dev.apoc.lib.tag.ApocTags.Entities.INFECTED) && !(e instanceof dev.apoc.mobs.entity.Infected i && i.isDormant());
+    }
+
+    /** Whether nothing has threatened her for a while (and her squad knows of no enemy): she may see to others, and to herself. */
     public boolean calm() {
-        return level().getGameTime() - lastThreat > CALM;
+        SquadBrain brain = getOwnerUUID() != null ? SquadBrains.of(this) : null;
+        return level().getGameTime() - lastThreat > CALM && (brain == null || !brain.board().anyKnown());
     }
 
     /**
@@ -273,14 +322,44 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         boolean hurt = super.hurt(source, amount);
         if (hurt && !level().isClientSide() && source.getEntity() instanceof LivingEntity by && by != this && !SquadView.get().sameSquad(this, by)) {
             grudges.put(by.getUUID(), level().getGameTime() + GRUDGE);
+            hitBy = by;
+            hitAt = level().getGameTime();
         }
         return hurt;
     }
 
+    /** Who last hurt her (not one of her squad); null for none. */
+    public @Nullable LivingEntity hitBy() {
+        return hitBy;
+    }
+
+    /** When she was last hurt by {@link #hitBy}, in game time. */
+    public long hitAt() {
+        return hitAt;
+    }
+
     /**
-     * Keeping shop, or a companion: her gun ready a while after a threat, down when calm. Keeping shop, she calls out to
-     * who comes to her counter. A companion, she holds it against whoever hurts her owner (as she does whoever hurts her),
-     * and says when she has no rounds left.
+     * Players and she do not push one another (the squad AI plan, 五: 不挤): she steps aside instead ({@code body.Spots}),
+     * and companions keep apart by their spots, jostling no more than any two mobs where their ways cross. On either side,
+     * whose player is whose is not always known, so no player pushes her. Anyone else pushes and is pushed as ever.
+     */
+    @Override
+    public void push(Entity other) {
+        if (other instanceof Player) return;
+        super.push(other);
+    }
+
+    @Override
+    protected void doPush(Entity other) {
+        if (other instanceof Player) return;
+        super.doPush(other);
+    }
+
+    /**
+     * Keeping shop, she calls out to who comes to her counter, her gun ready a while after a threat and down when calm. A
+     * companion, she holds it against whoever hurts her owner (as she does whoever hurts her), and says when she has no
+     * rounds left; her gun is her body's to hold at her job ({@link Body}), or, with no squad about her, as when she kept
+     * shop.
      */
     @Override
     protected void customServerAiStep() {
@@ -289,11 +368,12 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         if (downed() || !keepsShop() && !owned) return;
         if (owned) watchOwner();
         if (tickCount % 10 != 0) return;
-        if (gun() != Doing.Gun.AIM) setGun(calm() ? Doing.Gun.LOWERED : Doing.Gun.HOLD);
         if (owned) {
             checkRounds();
+            if (SquadBrains.of(this) == null && gun() != Doing.Gun.AIM) setGun(calm() ? Doing.Gun.LOWERED : Doing.Gun.HOLD);
             return;
         }
+        if (gun() != Doing.Gun.AIM) setGun(calm() ? Doing.Gun.LOWERED : Doing.Gun.HOLD);
         if (!calm()) return;
         long now = level().getGameTime();
         for (Player p : level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(GREET_NEAR), p -> !p.isSpectator() && hasLineOfSight(p))) {
@@ -327,23 +407,53 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     }
 
     /**
-     * She speaks to {@code event} ({@link Lines}): one of its lines at random, in her owner's chat under her name, if he is
-     * near enough to hear; not to the same event again within {@link #SAY_AGAIN}.
+     * She speaks to {@code event} ({@link Lines}): one of its lines, as a subtitle to her squad's players near her
+     * ({@link Speech}, which keeps to one speaker at a time and each event's wait).
      */
     public void say(String event) {
-        long now = level().getGameTime();
-        Long last = said.get(event);
-        if (last != null && now - last < SAY_AGAIN) return;
-        said.put(event, now);
+        Speech.say(this, event, java.util.Map.of());
+    }
+
+    /** She was heard to speak to {@code event} (or it waits its turn): for {@link #lastLine}. */
+    public void spoke(String event) {
         lastLine = event;
-        if (getOwner() instanceof ServerPlayer owner && owner.distanceToSqr(this) < HEARD * HEARD) {
-            owner.sendSystemMessage(Component.translatable("apoc_companion.say", getDisplayName(), Component.translatable(Lines.pick(event, getRandom()))));
-        }
     }
 
     /** The event she last spoke to ({@link Lines}); "" for none yet. */
     public String lastLine() {
         return lastLine;
+    }
+
+    public Speech.Voice voice() {
+        return voice;
+    }
+
+    /** Who she is: her character's data, or 千两's for one not in the data. */
+    public Persona persona() {
+        return Personas.of(character);
+    }
+
+    /** Her character's id ({@link Personas}). */
+    public net.minecraft.resources.ResourceLocation character() {
+        return character;
+    }
+
+    public void setCharacter(net.minecraft.resources.ResourceLocation character) {
+        this.character = character;
+    }
+
+    /** What her weapon is for ({@link Weapons}), read once a tick. */
+    public WeaponClass weapon() {
+        if (weaponTick != level().getGameTime()) {
+            weaponTick = level().getGameTime();
+            weapon = Weapons.of(getMainHandItem());
+        }
+        return weapon;
+    }
+
+    /** Her body at her job. */
+    public Body body() {
+        return body;
     }
 
     /** She dies a companion: she is nobody's any more (until her rescue and revival come, death is the end of it). */
@@ -532,6 +642,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         if (openShopHere) tag.putBoolean("open_shop", true);
         UUID owner = getOwnerUUID();
         if (owner != null) tag.putUUID("owner", owner);
+        tag.putString("character", character.toString());
         net.minecraft.nbt.ListTag carried = new net.minecraft.nbt.ListTag();
         for (ItemStack s : supplies) if (!s.isEmpty()) carried.add(s.save(registryAccess()));
         tag.put("supplies", carried);
@@ -547,6 +658,8 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
             restrictTo(shop, SHOP_REACH);
         }
         setOwnerUUID(tag.hasUUID("owner") ? tag.getUUID("owner") : null);
+        net.minecraft.resources.ResourceLocation who = tag.contains("character") ? net.minecraft.resources.ResourceLocation.tryParse(tag.getString("character")) : null;
+        character = who != null ? who : Persona.SENRYOU;
         supplies.clear();
         for (net.minecraft.nbt.Tag t : tag.getList("supplies", net.minecraft.nbt.Tag.TAG_COMPOUND)) ItemStack.parse(registryAccess(), t).ifPresent(supplies::add);
         openShopHere = tag.getBoolean("open_shop");
