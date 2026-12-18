@@ -105,7 +105,8 @@ public final class ClearGameTests {
         room(h);
         ServerPlayer owner = player(h, 20.5, 12.5, 0);
         CompanionEntity[] c = three(h, owner);
-        Infected one = CombatGameTests.standing(h, 23.5, 27.5);
+        // In the far corner, out of reach of point-blank fire (which any rule allows) from where they go in to.
+        Infected one = CombatGameTests.standing(h, 16.5, 28.5);
         int[] shots = new int[3];
         h.startSequence()
                 .thenIdle(20)

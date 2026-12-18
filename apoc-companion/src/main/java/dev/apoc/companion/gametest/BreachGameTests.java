@@ -480,7 +480,7 @@ public final class BreachGameTests {
         give(c[0], new ItemStack(Ordnance.M84_FLASHBANG.get()));
         ThrownOrdnanceEntity[] flash = {null};
         boolean[] early = {false};
-        String[] whereWhenOff = {""};
+        String[] whereWhenOff = {""}, whenEarly = {""};
         h.onEachTick(() -> {
             if (flash[0] == null) return;
             if (flash[0].isRemoved()) {
@@ -491,7 +491,14 @@ public final class BreachGameTests {
                 }
                 return;
             }
-            for (CompanionEntity her : c) if (inside(h, her)) early[0] = true;
+            for (CompanionEntity her : c) {
+                if (inside(h, her) && !early[0]) {
+                    early[0] = true;
+                    Breach b = breach(h, owner);
+                    whenEarly[0] = " " + her.getUUID().toString().substring(0, 4) + " at " + her.position() + ", the flashbang " + flash[0].tickCount + " ticks old at "
+                            + flash[0].position() + "; " + (b == null ? "no breach" : b.describe());
+                }
+            }
         });
         h.startSequence()
                 .thenIdle(20)
@@ -508,7 +515,7 @@ public final class BreachGameTests {
                 })
                 .thenExecute(() -> h.assertTrue(open(h), "thrown through a shut door"))
                 .thenWaitUntil(() -> h.assertTrue(flash[0].isRemoved(), "it has not gone off"))
-                .thenExecute(() -> h.assertTrue(!early[0], "she went in before it went off"))
+                .thenExecute(() -> h.assertTrue(!early[0], "she went in before it went off:" + whenEarly[0]))
                 .thenWaitUntil(() -> h.assertTrue(inside(h, c[0]), "they did not go in after it: " + bodies(h, owner, c)))
                 .thenExecute(() -> {
                     try {
