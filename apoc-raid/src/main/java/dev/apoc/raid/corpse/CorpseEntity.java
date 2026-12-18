@@ -16,16 +16,19 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -40,12 +43,21 @@ import net.neoforged.neoforge.common.NeoForge;
  * {@code lifetimeMinutes}, with whatever is left ({@link CorpseEvent.Expired}, also when anything else destroys it
  * before it is emptied: the void, {@code /kill}). The owner, sneaking, puts everything back on in one go. A corpse with
  * no owner (summoned, copied without one) is dropped at once. It looks like the dead player lying down.
+ *
+ * <p>Someone who is not a player may leave one too (lib 1.27.0 {@code CorpseQuery#leave}: a hired companion who counted as
+ * dead): it is her owner's, private to him and his squad and gone in time as his own would be, but looks like her, is
+ * called by her name, and is not put back on him in one go.
  */
 public class CorpseEntity extends Corpse {
     /** The slots that mirror the owner's inventory; then those of apoc-gear's four (eyes, face, rig, backpack); past them, what else dropped. */
     public static final int INVENTORY_SLOTS = 41, GEAR_SLOTS = INVENTORY_SLOTS, EXTRA_SLOTS = GEAR_SLOTS + GearQuery.SLOTS;
     private static final EntityDataAccessor<Optional<UUID>> OWNER = SynchedEntityData.defineId(CorpseEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<String> OWNER_NAME = SynchedEntityData.defineId(CorpseEntity.class, EntityDataSerializers.STRING);
+    /**
+     * What it looks like, for one left by someone who is not a player (lib 1.27.0 {@code CorpseQuery#leave}: a hired
+     * companion): her entity type's id; "" for a player's own, which looks like him.
+     */
+    private static final EntityDataAccessor<String> BODY = SynchedEntityData.defineId(CorpseEntity.class, EntityDataSerializers.STRING);
 
     /** Whether {@link Corpses} has put it in the level (it waits for the death's drops until it has something). */
     boolean spawned;
@@ -67,11 +79,38 @@ public class CorpseEntity extends Corpse {
         return corpse;
     }
 
+    /**
+     * A corpse for {@code body}, who is not a player, where it lies, with nothing on it yet: {@code owner}'s to run back
+     * for ({@code ownerName}: his name, for who may open it), looking like {@code body} and called by its name.
+     */
+    static CorpseEntity of(LivingEntity body, UUID owner, String ownerName, long diedAt) {
+        CorpseEntity corpse = new CorpseEntity(Corpses.TYPE.get(), body.level());
+        corpse.moveTo(body.getX(), body.getY(), body.getZ(), body.getYRot(), 0);
+        corpse.entityData.set(OWNER, Optional.of(owner));
+        corpse.entityData.set(OWNER_NAME, ownerName);
+        corpse.entityData.set(BODY, BuiltInRegistries.ENTITY_TYPE.getKey(body.getType()).toString());
+        corpse.setCustomName(body.getName());
+        corpse.diedAt = diedAt;
+        return corpse;
+    }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(OWNER, Optional.empty());
         builder.define(OWNER_NAME, "");
+        builder.define(BODY, "");
+    }
+
+    /** What it looks like, if it was left by someone who is not a player (a companion); empty for a player's own. */
+    public Optional<EntityType<?>> body() {
+        String body = entityData.get(BODY);
+        return body.isEmpty() ? Optional.empty() : Optional.ofNullable(ResourceLocation.tryParse(body)).flatMap(BuiltInRegistries.ENTITY_TYPE::getOptional);
+    }
+
+    /** Whether someone who is not a player left it (a companion's): it was never its owner's to put back on. */
+    public boolean leftByAnother() {
+        return !entityData.get(BODY).isEmpty();
     }
 
     public Optional<UUID> owner() {
@@ -129,7 +168,7 @@ public class CorpseEntity extends Corpse {
         if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.SUCCESS;
         if (player.isSpectator()) return InteractionResult.PASS;
         boolean owner = owner().map(player.getUUID()::equals).orElse(false);
-        if (owner && player.isShiftKeyDown()) {
+        if (owner && player.isShiftKeyDown() && !leftByAnother()) {
             putBackOn(serverPlayer);
             return InteractionResult.CONSUME;
         }
@@ -144,7 +183,7 @@ public class CorpseEntity extends Corpse {
 
     @Override
     public @Nullable Component searchTitle(ServerPlayer player) {
-        return mayOpen(player) ? Component.translatable("apoc_raid.corpse.title", ownerName()) : null;
+        return mayOpen(player) ? Component.translatable("apoc_raid.corpse.title", hasCustomName() ? getCustomName() : Component.literal(ownerName())) : null;
     }
 
     /**
@@ -234,6 +273,7 @@ public class CorpseEntity extends Corpse {
         super.readAdditionalSaveData(tag);
         if (tag.hasUUID("owner")) entityData.set(OWNER, Optional.of(tag.getUUID("owner")));
         entityData.set(OWNER_NAME, tag.getString("owner_name"));
+        entityData.set(BODY, tag.getString("body"));
     }
 
     @Override
@@ -241,5 +281,6 @@ public class CorpseEntity extends Corpse {
         super.addAdditionalSaveData(tag);
         owner().ifPresent(o -> tag.putUUID("owner", o));
         tag.putString("owner_name", ownerName());
+        if (leftByAnother()) tag.putString("body", entityData.get(BODY));
     }
 }

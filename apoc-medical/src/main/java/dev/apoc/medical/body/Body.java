@@ -80,6 +80,11 @@ public final class Body implements INBTSerializable<CompoundTag> {
     private int lethalTicks;
     /** The lethal wound's bleeding stopped (a surgery kit): the clock no longer runs. */
     private boolean stabilized;
+    /**
+     * Held (lib 1.27.0, {@code MedicalApi#isHeld}): a death called off ({@code DownedEvent.Dying} cancelled). Down and still,
+     * out of every clock and past harm, until a surgery kit or a surgery bed brings it round, or it is released.
+     */
+    private boolean held;
     private boolean fatal;
     private final Map<ResourceLocation, Float> doses = new LinkedHashMap<>();
     /** Illnesses, hidden or not, with the ticks since each was caught. */
@@ -284,6 +289,15 @@ public final class Body implements INBTSerializable<CompoundTag> {
 
     public void setStabilized(boolean stabilized) {
         this.stabilized = stabilized;
+    }
+
+    /** Held: a death called off, waiting to be rescued ({@link #held}). */
+    public boolean held() {
+        return held;
+    }
+
+    public void setHeld(boolean held) {
+        this.held = held;
     }
 
     /** Both legs disabled and no painkiller to stand on: the player crawls. */
@@ -646,6 +660,7 @@ public final class Body implements INBTSerializable<CompoundTag> {
         tag.putBoolean("lethal", lethal);
         tag.putInt("lethal_ticks", lethalTicks);
         tag.putBoolean("stabilized", stabilized);
+        if (held) tag.putBoolean("held", true);
         CompoundTag heavyTag = new CompoundTag();
         CompoundTag woundsTag = new CompoundTag();
         for (Part p : Part.ALL) {
@@ -691,6 +706,7 @@ public final class Body implements INBTSerializable<CompoundTag> {
         lethal = tag.getBoolean("lethal");
         lethalTicks = Math.max(0, tag.getInt("lethal_ticks"));
         stabilized = tag.getBoolean("stabilized");
+        held = tag.getBoolean("held");
         CompoundTag heavyTag = tag.getCompound("heavy"), woundsTag = tag.getCompound("wounds");
         // Saved before M1 there is no heavy mark: a part below half then is heavily hurt.
         boolean oldSave = !tag.contains("heavy", Tag.TAG_COMPOUND);
@@ -758,6 +774,6 @@ public final class Body implements INBTSerializable<CompoundTag> {
             if (!wounds[i].isEmpty()) s.append(wounds[i]);
             s.append(' ');
         }
-        return s.append("downed=").append(downed).append(" lethal=").append(lethal).append(" fatal=").append(fatal).append(']').toString();
+        return s.append("downed=").append(downed).append(" lethal=").append(lethal).append(" fatal=").append(fatal).append(held ? " held" : "").append(']').toString();
     }
 }
