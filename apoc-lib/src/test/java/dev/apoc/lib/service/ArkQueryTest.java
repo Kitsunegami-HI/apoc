@@ -41,6 +41,12 @@ class ArkQueryTest {
     }
 
     @Test
+    void anArkFromBeforeLib1_26HasNoReturnPointForAnyoneButAPlayer() {
+        assertEquals(Optional.empty(), new OldArk(Optional.empty()).returnPoint((MinecraftServer) null, ArkQuery.Return.CASUALTY));
+        assertEquals(Optional.empty(), ArkQuery.ABSENT.returnPoint((MinecraftServer) null, ArkQuery.Return.EXTRACTED));
+    }
+
+    @Test
     void anArkThatKnowsOnlyItsRegionHasThatOne() {
         assertEquals(Set.of(new RegionPos(-1, 2)), new OldArk(Optional.of(new RegionPos(-1, 2))).arkRegions(null));
         assertEquals(Set.of(), new OldArk(Optional.empty()).arkRegions(null));

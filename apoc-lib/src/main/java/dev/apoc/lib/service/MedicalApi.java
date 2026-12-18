@@ -68,6 +68,25 @@ public interface MedicalApi {
         return false;
     }
 
+    /**
+     * Held (lib 1.26.0): one with a body whose death was called off ({@code DownedEvent.Dying} cancelled: a hired
+     * companion's 待救, waiting to be rescued). Held, it lies where it is, down and still, out of every clock (nothing runs
+     * out), and takes no harm; it is not got up by hand. A surgery kit held on it as getting one up is (for the kit's
+     * time, a charge spent), or lying on a surgery bed, brings it round, up with a lethal wound
+     * ({@code DownedEvent.Revive}); so does {@link #release}, without the wound. {@link #isDowned} holds for it too. False
+     * without apoc-medical.
+     */
+    default boolean isHeld(LivingEntity entity) {
+        return false;
+    }
+
+    /**
+     * Brings one {@link #isHeld held} round without a rescue (lib 1.26.0): up, every part heavily hurt, no lethal wound (a
+     * companion revived aboard). Posts {@code DownedEvent.Revive} with no rescuer. Nothing for one not held, or without
+     * apoc-medical.
+     */
+    default void release(LivingEntity entity) {}
+
     MedicalApi ABSENT = new MedicalApi() {
         @Override
         public boolean isDowned(LivingEntity entity) {
