@@ -410,6 +410,11 @@ public final class TailChain {
         return out;
     }
 
+    /** Its guide points, root to tip. */
+    public double[][] guides() {
+        return x.clone();
+    }
+
     /** Takes on {@code other}'s guides and bones (a tail that was already moving, carried into a new ragdoll). */
     public void adopt(TailChain other) {
         x = other.x.clone();
