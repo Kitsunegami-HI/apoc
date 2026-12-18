@@ -220,7 +220,21 @@ public final class CommandKey {
     static @Nullable WheelEntry hovered() {
         Aiming.Aimed on = wheelOn;
         int slot = hoveredSlot();
-        return on == null || slot < 0 ? null : Wheel.slots(on.kind())[slot];
+        return on == null || slot < 0 ? null : slots(on)[slot];
+    }
+
+    /**
+     * What the wheel offers on {@code on}: a block's side may be blown through (a wall); on a door or wall he has ordered his
+     * companions to, the word to go in.
+     */
+    static WheelEntry[] slots(Aiming.Aimed on) {
+        Minecraft mc = Minecraft.getInstance();
+        boolean wall = false;
+        if (on.kind() == dev.apoc.companion.squad.PingKind.GROUND && on.aim().what() == dev.apoc.companion.squad.Seen.What.BLOCK
+                && on.aim().face().getAxis().isHorizontal() && mc.level != null) {
+            wall = !mc.level.getBlockState(on.aim().block()).getCollisionShape(mc.level, on.aim().block()).isEmpty();
+        }
+        return Wheel.slots(on.kind(), wall, SquadClient.ordered(on));
     }
 
     // --- for the development scenes (not in the jar)

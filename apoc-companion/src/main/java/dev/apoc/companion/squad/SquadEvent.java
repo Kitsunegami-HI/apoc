@@ -62,6 +62,24 @@ public abstract class SquadEvent extends Event {
         }
     }
 
+    /**
+     * He gave the word to go in through the door or wall his {@code order} (a way in) is about: a tap on it, or 进 on the
+     * wheel. Kept in no slot of his orders: the breach under way takes it.
+     */
+    public static class Word extends SquadEvent {
+        private final Order order;
+
+        public Word(ServerPlayer leader, Order order) {
+            super(leader);
+            this.order = order;
+        }
+
+        /** The way in it is the word for. */
+        public Order order() {
+            return order;
+        }
+    }
+
     /** He pinged: his squad is shown it. With an order in it, {@link Ordered} came first. */
     public static class Pinged extends SquadEvent {
         private final Ping ping;

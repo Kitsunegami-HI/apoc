@@ -18,18 +18,31 @@ public enum OrderKind {
     REGROUP(Slot.STANDING),
     /** Fall back toward the target (where the player looked), covering each other. */
     RETREAT(Slot.STANDING),
-    /** Line up on both sides of the door that is the target and wait for the word. */
+    /** Line up on both sides of the door that is the target and wait for the word; on it, open the door and go in. */
     STACK(Slot.STANDING),
+    /** Stack on the door, and on the word one opens it and they go in, in order (the squad AI plan, 七: 开门进入). */
+    OPEN_GO(Slot.STANDING),
+    /** Stack on the door, and on the word one opens it, another throws a flashbang in, and once it has gone off they go in. */
+    FLASH_GO(Slot.STANDING),
+    /** Stack on the door, one sticks a charge on it and they back off; on the word it goes off and they go in. */
+    CHARGE_GO(Slot.STANDING),
+    /** As a charge on a door, on the wall that is the target: the hole it blows is the way in. */
+    WALL_CHARGE(Slot.STANDING),
     /** Hold the doorway that is the target. */
     HOLD_DOOR(Slot.STANDING),
     /** Everyone fires on the target first. */
     FOCUS_FIRE(Slot.FOCUS),
     /** Someone goes to help the target up. */
-    HELP_UP(Slot.HELP);
+    HELP_UP(Slot.HELP),
+    /**
+     * The word to go in (进), on a door or wall they are stacked on: kept in no slot, it moves on the breach under way
+     * ({@link SquadEvent.Word}).
+     */
+    GO(Slot.WORD);
 
-    /** What an order is about: where to be, whom to shoot first, whom to help up. */
+    /** What an order is about: where to be, whom to shoot first, whom to help up; or a word that is no standing order. */
     public enum Slot {
-        STANDING, FOCUS, HELP
+        STANDING, FOCUS, HELP, WORD
     }
 
     private final Slot slot;
@@ -40,6 +53,11 @@ public enum OrderKind {
 
     public Slot slot() {
         return slot;
+    }
+
+    /** Whether it is a way in through a door or wall: they stack on it and wait for the word ({@link #STACK} too). */
+    public boolean breach() {
+        return this == STACK || this == OPEN_GO || this == FLASH_GO || this == CHARGE_GO || this == WALL_CHARGE;
     }
 
     /** Its name in lang keys: {@code apoc_companion.order.<key>}. */

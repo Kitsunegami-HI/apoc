@@ -87,6 +87,13 @@ public final class Speech {
         RULES.put(Lines.REVIVED_THANKS, new Rule(200, 50, Weight.NORMAL));
         RULES.put(Lines.COVER_ME, new Rule(400, 50, Weight.NORMAL));
         RULES.put(Lines.HEALING_OTHER, new Rule(300, 50, Weight.NORMAL));
+        // Going in: the countdown answers the word as an order is answered; the go and a charge stuck on cut in, as warnings.
+        RULES.put(Lines.BREACH_COUNTDOWN, new Rule(0, 45, Weight.ORDER));
+        RULES.put(Lines.BREACH_GO, new Rule(0, 30, Weight.URGENT));
+        RULES.put(Lines.CHARGE_SET, new Rule(0, 45, Weight.URGENT));
+        RULES.put(Lines.NO_ITEM, new Rule(100, 50, Weight.NORMAL));
+        RULES.put(Lines.CLEAR_SIDE, new Rule(60, 40, Weight.NORMAL));
+        RULES.put(Lines.ROOM_CLEAR, new Rule(100, 50, Weight.NORMAL));
     }
 
     /** What she has said: when she last said each event, which of its lines, and when she last said anything. */

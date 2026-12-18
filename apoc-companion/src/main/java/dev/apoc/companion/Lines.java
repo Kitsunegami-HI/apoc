@@ -36,6 +36,13 @@ public final class Lines {
     public static final String COVER_ME = "cover_me", HEALING_OTHER = "healing_other", PLAYER_DOWNED = "player_downed", HURT = "hurt", DOWNED = "downed",
             REVIVED_THANKS = "revived_thanks";
 
+    /**
+     * Going in through a door (design doc: 实际做法：突入): the countdown on the word, and the go; a charge stuck on, back off;
+     * nobody carries what the way in wants ({@code {item}}); a side of the room clear ({@code {sector}}), the room clear.
+     */
+    public static final String BREACH_COUNTDOWN = "breach_countdown", BREACH_GO = "breach_go", CHARGE_SET = "charge_set", NO_ITEM = "no_item",
+            CLEAR_SIDE = "clear_side", ROOM_CLEAR = "room_clear";
+
     /** How many lines each event has, in every character's table. */
     static final Map<String, Integer> COUNT = Map.ofEntries(
             Map.entry(RECRUITED, 4), Map.entry(LOW_AMMO, 4), Map.entry(OUT_OF_AMMO, 4), Map.entry(LOW_MEDS, 4), Map.entry(OUTFIT_SHOP, 4),
@@ -44,7 +51,9 @@ public final class Lines {
             Map.entry(ACK_STACK, 4), Map.entry(HALT_WATCH, 4), Map.entry(REST_CHAT, 8), Map.entry(REVIVING, 4), Map.entry(CONTACT, 4),
             Map.entry(CONTACT_REPLY, 4), Map.entry(RELOADING, 4), Map.entry(ENEMY_DOWN, 4), Map.entry(FIGHT_OVER, 4), Map.entry(FRAG_OUT, 4),
             Map.entry(FLASH_OUT, 4), Map.entry(SMOKE_OUT, 4), Map.entry(CANT_REACH, 4), Map.entry(COVER_ME, 4), Map.entry(HEALING_OTHER, 4),
-            Map.entry(PLAYER_DOWNED, 4), Map.entry(HURT, 4), Map.entry(DOWNED, 4), Map.entry(REVIVED_THANKS, 4));
+            Map.entry(PLAYER_DOWNED, 4), Map.entry(HURT, 4), Map.entry(DOWNED, 4), Map.entry(REVIVED_THANKS, 4),
+            Map.entry(BREACH_COUNTDOWN, 4), Map.entry(BREACH_GO, 4), Map.entry(CHARGE_SET, 4), Map.entry(NO_ITEM, 4), Map.entry(CLEAR_SIDE, 4),
+            Map.entry(ROOM_CLEAR, 4));
     /** How many quiet lines each event that has them has. */
     static final Map<String, Integer> QUIET = Map.of(ACK_MOVE, 3, ACK_FOLLOW, 3, ACK_HOLD, 3, ACK_REGROUP, 3, ACK_ROE_HOLD, 3, ACK_STACK, 3,
             HALT_WATCH, 3, CONTACT, 3);

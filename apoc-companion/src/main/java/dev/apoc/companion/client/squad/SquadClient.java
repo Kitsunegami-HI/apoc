@@ -50,14 +50,21 @@ public final class SquadClient {
 
     private SquadClient() {}
 
+    /** The door or wall the player's own standing order sends his companions in through: its spot, and whether a door's. */
+    private record Breach(Vec3 pos, boolean door) {}
+
+    private static @Nullable Breach breach;
+
     public static void mark(SquadPayloads.MarkPayload p) {
         long now = Util.getMillis();
+        own(p.author(), p.order().orElse(null), p.pos(), p.kind() == PingKind.DOOR);
         MARKS.put(p.author(), new Shown(p.author(), p.name(), p.kind(), p.pos(), p.entity(), p.order().orElse(null), p.to().orElse(null),
                 now, now + p.ticks() * 50L));
         sound(p.kind() == PingKind.ENEMY ? 2.0f : p.kind() == PingKind.DOWNED ? 0.8f : 1.5f, 0.45f);
     }
 
     public static void note(SquadPayloads.NotePayload p) {
+        own(p.author(), p.order().orElse(null), null, false);
         Component text;
         if (p.engagement().isPresent()) {
             text = Component.translatable("apoc_companion.squad.note.engagement", p.name(), Labels.engagement(p.engagement().get()));
@@ -75,6 +82,26 @@ public final class SquadClient {
         engagement = p.engagement();
         selected = p.selected();
         selectedName = p.selectedName().orElse(null);
+    }
+
+    /** The player's own standing orders: a way in he ordered is kept (for the wheel's word), any other standing order ends it. */
+    private static void own(UUID author, @Nullable OrderKind order, @Nullable Vec3 pos, boolean door) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || !author.equals(mc.player.getUUID()) || order == null || order.slot() != OrderKind.Slot.STANDING) return;
+        breach = order.breach() && pos != null ? new Breach(pos, door) : null;
+    }
+
+    /** Whether the player's own standing order sends his companions in through the door or wall {@code on} is on. */
+    static boolean ordered(Aiming.Aimed on) {
+        Breach b = breach;
+        if (b == null || on.aim().what() != dev.apoc.companion.squad.Seen.What.BLOCK) return false;
+        net.minecraft.core.BlockPos at = on.aim().block(), was = net.minecraft.core.BlockPos.containing(b.pos());
+        Minecraft mc = Minecraft.getInstance();
+        if (b.door()) {
+            if (on.kind() != PingKind.DOOR || mc.level == null) return false;
+            return dev.apoc.companion.squad.Sightings.doorBase(at, mc.level.getBlockState(at)).equals(was);
+        }
+        return on.kind() == PingKind.GROUND && Math.abs(at.getX() - was.getX()) + Math.abs(at.getZ() - was.getZ()) <= 1 && Math.abs(at.getY() - was.getY()) <= 2;
     }
 
     private static void sound(float pitch, float volume) {
@@ -118,5 +145,6 @@ public final class SquadClient {
         selected = -1;
         selectedName = null;
         changed = Long.MIN_VALUE / 2;
+        breach = null;
     }
 }
