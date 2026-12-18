@@ -74,6 +74,7 @@ public final class CompanionMenu extends AbstractContainerMenu {
     public boolean clickMenuButton(Player player, int id) {
         if (id != CHANGE_OUTFIT || companion == null || !stillValid(player)) return false;
         companion.setOutfit(companion.outfit().next());
+        companion.say(companion.outfit() == Outfit.SHOP ? Lines.OUTFIT_SHOP : Lines.OUTFIT_FIELD);
         return true;
     }
 

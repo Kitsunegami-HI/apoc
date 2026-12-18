@@ -93,12 +93,9 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
      */
     public static final String KEEPS_SHOP = "apoc.keeps_shop";
 
-    // --- what she says (placeholders: her lines come from a writer later, as subtitles)
+    // --- what she says ({@link Lines}; for now in her owner's chat, the subtitles come with the callouts)
 
-    /** Taken on; her last magazine in; out of rounds; the last of something she treats herself with used ({@code %s}). */
-    public static final String HIRED = "apoc_companion.line.hired", LAST_MAGAZINE = "apoc_companion.line.last_magazine",
-            OUT_OF_ROUNDS = "apoc_companion.line.out_of_rounds", USED_UP = "apoc_companion.line.used_up";
-    /** How far off her owner hears her (blocks); how long before she says the same thing again (ticks). */
+    /** How far off her owner hears her (blocks); how long before she speaks to the same event again (ticks). */
     static final double HEARD = 48;
     static final int SAY_AGAIN = 600;
 
@@ -117,7 +114,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     private final java.util.List<ItemStack> supplies = new java.util.ArrayList<>();
     /** When her owner was last hurt by someone, as he counts it (his tick), so each time is seen once. */
     private int ownerHurtAt = Integer.MIN_VALUE;
-    /** What she said last (a translation key), and when she last said each. */
+    /** The event she last spoke to ({@link Lines}), and when she last spoke to each. */
     private String lastLine = "";
     private final java.util.Map<String, Long> said = new java.util.HashMap<>();
     /** Whether she has said she is out of rounds since she last had any. */
@@ -325,26 +322,26 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         Firearm gun = firearm();
         if (gun == null) return;
         boolean dry = !gun.loaded(this) && !gun.hasRounds(this, Carried.of(this));
-        if (dry && !saidDry) say(OUT_OF_ROUNDS);
+        if (dry && !saidDry) say(Lines.OUT_OF_AMMO);
         saidDry = dry;
     }
 
     /**
-     * She says {@code line} (a translation key, with {@code args}) to her owner, if he is near enough to hear: not the same
-     * line again within {@link #SAY_AGAIN}. A placeholder for her subtitles.
+     * She speaks to {@code event} ({@link Lines}): one of its lines at random, in her owner's chat under her name, if he is
+     * near enough to hear; not to the same event again within {@link #SAY_AGAIN}.
      */
-    public void say(String line, Object... args) {
+    public void say(String event) {
         long now = level().getGameTime();
-        Long last = said.get(line);
+        Long last = said.get(event);
         if (last != null && now - last < SAY_AGAIN) return;
-        said.put(line, now);
-        lastLine = line;
+        said.put(event, now);
+        lastLine = event;
         if (getOwner() instanceof ServerPlayer owner && owner.distanceToSqr(this) < HEARD * HEARD) {
-            owner.sendSystemMessage(Component.translatable("apoc_companion.say", getDisplayName(), Component.translatable(line, args)));
+            owner.sendSystemMessage(Component.translatable("apoc_companion.say", getDisplayName(), Component.translatable(Lines.pick(event, getRandom()))));
         }
     }
 
-    /** What she said last (a translation key); "" for nothing yet. */
+    /** The event she last spoke to ({@link Lines}); "" for none yet. */
     public String lastLine() {
         return lastLine;
     }

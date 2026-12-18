@@ -5,6 +5,7 @@ import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.Carried;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.CompanionMenu;
+import dev.apoc.companion.Lines;
 import dev.apoc.companion.Outfit;
 import dev.apoc.companion.recruit.Hires;
 import dev.apoc.companion.recruit.Recruiting;
@@ -151,7 +152,7 @@ public final class RecruitGameTests {
             h.assertTrue(her.supplies().isEmpty(), "she has her shop's supplies still: " + her.supplies());
             Hires hires = Hires.of(h.getLevel().getServer());
             h.assertTrue(hires.taken(Hires.SENRYOU) && hires.companionsOf(player.getUUID()).equals(List.of(her.getUUID())), "the world does not note her as his: " + hires.all());
-            h.assertTrue(her.lastLine().equals(CompanionEntity.HIRED), "she said nothing on joining: " + her.lastLine());
+            h.assertTrue(her.lastLine().equals(Lines.RECRUITED), "she said nothing on joining: " + her.lastLine());
             CompanionEntity copy = ApocCompanion.COMPANION.get().create(h.getLevel());
             copy.load(her.saveWithoutId(new CompoundTag()));
             h.assertTrue(player.getUUID().equals(copy.getOwnerUUID()) && !copy.keepsShop() && !copy.hasRestriction() && copy.outfit() == Outfit.FIELD,
@@ -183,6 +184,7 @@ public final class RecruitGameTests {
         NeoForge.EVENT_BUS.addListener(rule);
         try {
             h.assertTrue(Recruiting.hire(far, her) == Recruiting.Outcome.FAR, "taken on from " + far.distanceTo(her) + " blocks off");
+            h.assertTrue(Recruiting.check(poor, her) == Recruiting.Outcome.POOR, "one short of her price passes the checks before paying");
             h.assertTrue(Recruiting.hire(poor, her) == Recruiting.Outcome.POOR, "taken on one short of her price");
             h.assertTrue(Recruiting.hire(barred, her) == Recruiting.Outcome.REFUSED, "taken on though a rule refused it");
             h.assertTrue(TestWallet.TAKEN.stream().noneMatch(t -> Set.of(far.getUUID(), poor.getUUID(), barred.getUUID()).contains(t.player())), "money was taken: " + TestWallet.TAKEN);
@@ -305,7 +307,7 @@ public final class RecruitGameTests {
                 h.assertTrue(her.shots() - shots == 2, "with two bolts she loosed " + (her.shots() - shots));
                 h.assertTrue(arrows(her) == 0, "she has " + arrows(her) + " bolts left");
                 h.assertFalse(CrossbowItem.isCharged(her.getMainHandItem()), "her crossbow is loaded with nothing to load it with");
-                h.assertTrue(her.lastLine().equals(CompanionEntity.OUT_OF_ROUNDS), "she did not say she is out: " + her.lastLine());
+                h.assertTrue(her.lastLine().equals(Lines.OUT_OF_AMMO), "she did not say she is out: " + her.lastLine());
             } finally {
                 noHires(h);
                 leave(owner);
@@ -331,7 +333,7 @@ public final class RecruitGameTests {
                 .thenExecute(() -> {
                     h.assertTrue(Carried.count(her, new ItemStack(Items.PAPER)) == 0, "the paper she used is in her pack still");
                     h.assertTrue(her.supplies().getFirst().getCount() == 5, "she used her shop's supplies");
-                    h.assertTrue(her.lastLine().equals(CompanionEntity.USED_UP), "she did not say it was her last: " + her.lastLine());
+                    h.assertTrue(her.lastLine().equals(Lines.LOW_MEDS), "she did not say her medicine runs low: " + her.lastLine());
                     TestMedical.HURT.add(her);
                 })
                 .thenIdle(100)
@@ -555,6 +557,7 @@ public final class RecruitGameTests {
                     h.assertFalse(menu.stillValid(stranger), "her screen is a stranger's to use");
                     h.assertFalse(menu.clickMenuButton(stranger, CompanionMenu.CHANGE_OUTFIT) || her.outfit() != Outfit.FIELD, "a stranger changed her look");
                     h.assertTrue(menu.clickMenuButton(owner, CompanionMenu.CHANGE_OUTFIT) && her.outfit() == Outfit.SHOP, "her owner could not change her look");
+                    h.assertTrue(her.lastLine().equals(Lines.OUTFIT_SHOP), "she said nothing of her trader's clothes: " + her.lastLine());
                 })
                 .thenIdle(2)
                 .thenExecute(() -> {

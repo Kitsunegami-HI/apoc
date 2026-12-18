@@ -114,7 +114,7 @@ public final class Recruiting {
         long price = price();
         if (price > 0 && !Wallet.get().withdraw(player.getUUID(), price, ACTION)) return Outcome.POOR;
         join(her, player.getUUID());
-        her.say(CompanionEntity.HIRED);
+        her.say(dev.apoc.companion.Lines.RECRUITED);
         LOG.info("{} took on {} ({}) for {}", player.getGameProfile().getName(), her.getDisplayName().getString(), her.getUUID(), price);
         return Outcome.HIRED;
     }

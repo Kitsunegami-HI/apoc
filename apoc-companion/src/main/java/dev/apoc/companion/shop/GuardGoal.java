@@ -125,7 +125,7 @@ public class GuardGoal extends Goal {
             } else {
                 gun.load(her, Carried.of(her));
                 Carried.flush(her);
-                if (!gun.hasRounds(her, Carried.of(her))) her.say(CompanionEntity.LAST_MAGAZINE);
+                if (!gun.hasRounds(her, Carried.of(her))) her.say(dev.apoc.companion.Lines.LOW_AMMO); // her last magazine in
             }
         }
         if (!gun.loaded(her)) {

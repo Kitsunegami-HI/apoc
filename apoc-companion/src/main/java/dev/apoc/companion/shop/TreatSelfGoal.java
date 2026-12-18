@@ -84,7 +84,7 @@ public final class TreatSelfGoal extends Goal {
         next = her.level().getGameTime() + BETWEEN;
     }
 
-    /** Uses what she planned to from what she carries, if it is still where it was; says so if it was the last of its kind. */
+    /** Uses what she planned to from what she carries, if it is still where it was; says her medicine runs low if it was the last of its kind. */
     private void fromCarried() {
         IItemHandler carried = Carried.of(her);
         if (usingSlot >= carried.getSlots()) return;
@@ -92,6 +92,6 @@ public final class TreatSelfGoal extends Goal {
         if (!ItemStack.isSameItemSameComponents(there, using) || !MedicalApi.get().use(her, there)) return;
         ItemStack kind = there.copyWithCount(1);
         carried.extractItem(usingSlot, 1, false);
-        if (Carried.count(her, kind) == 0) her.say(CompanionEntity.USED_UP, kind.getHoverName());
+        if (Carried.count(her, kind) == 0) her.say(dev.apoc.companion.Lines.LOW_MEDS);
     }
 }
