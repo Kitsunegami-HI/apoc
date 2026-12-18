@@ -292,11 +292,16 @@ public final class ClearGameTests {
         return (double) seen / all;
     }
 
-    /** Along a corridor, his two following bound: never long both on the move, each in turn holding while the other moves up. */
+    /**
+     * Along a corridor (three wide, under a glass roof), his two following bound: never long both on the move, each in turn
+     * holding while the other moves up.
+     */
     @GameTest(template = FIELD, batch = "breach_indoor", timeoutTicks = 600)
     public static void alongACorridorTheyBound(GameTestHelper h) {
         wall(h, 18, 2, 18, 38, 3);
         wall(h, 22, 2, 22, 38, 3);
+        // The roof wide over it, as a corridor in a building is (indoors is read a few blocks round him).
+        fill(h, 12, 3, 0, 28, 3, 39, Blocks.GLASS);
         ServerPlayer owner = player(h, 20.5, 8.5, 0);
         CompanionEntity a = companion(h, 20.5, 5.5, owner, "gametest/assault", WeaponClass.SMG);
         CompanionEntity b = companion(h, 20.5, 3.5, owner, null, WeaponClass.RIFLE);

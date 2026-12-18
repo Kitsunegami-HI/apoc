@@ -20,7 +20,8 @@ import net.minecraft.world.phys.Vec3;
  *   <li><b>Into the next room</b>: he goes through a doorway; his companions follow him through one by one, the one
  *   watching the rear last, facing back the way they came while she waits. The first through slices the pie on her way
  *   ({@link Job.Kind#PIE}): from a few steps back she shows herself to the room past the doorway a little at a time.</li>
- *   <li><b>Along a corridor</b> (a narrow way): they bound, one covering while the other moves up, then the other.</li>
+ *   <li><b>Along a corridor</b> (indoors, narrow across his way): they bound, one covering while the other moves up, then
+ *   the other.</li>
  * </ul>
  */
 final class Indoors {
@@ -28,8 +29,8 @@ final class Indoors {
     static final int THROUGH_MOST = 400;
     /** How far past a doorway one is through it (blocks along his way). */
     static final double PAST = 0.6;
-    /** How long at most a bound lasts before the halves swap (ticks); within this of her place, a mover is up (blocks). */
-    static final int BOUND_MOST = 30;
+    /** How long a bound lasts at most before the halves swap, and at least (ticks); within this of her place, a mover is up (blocks). */
+    static final int BOUND_MOST = 40, BOUND_LEAST = 20;
     static final double UP = 1.5;
 
     /** He went through a doorway: where, which way, when; who follows him through it in what order, and who slices. */
@@ -99,7 +100,8 @@ final class Indoors {
             Through t = through.get(pid);
             if (t != null && (now - t.at > THROUGH_MOST || t.queue.stream().allMatch(id -> passed(brain, t, id)))) through.remove(pid);
             Bounds b = bounds.get(pid);
-            boolean corridor = l != null && l.ground == Formation.Ground.NARROW && !brain.fighting();
+            // A corridor: indoors (under a roof), and narrow across the way he goes. (A narrow way in the open is a file.)
+            boolean corridor = l != null && l.ground == Formation.Ground.INDOOR && narrow(brain, p, l, now) && !brain.fighting();
             if (!corridor) bounds.remove(pid);
             else if (b == null) {
                 b = new Bounds();
@@ -109,6 +111,22 @@ final class Indoors {
         }
         through.keySet().removeIf(id -> brain.players.stream().noneMatch(p -> p.getUUID().equals(id)));
         bounds.keySet().removeIf(id -> brain.players.stream().noneMatch(p -> p.getUUID().equals(id)));
+    }
+
+    /** Whether each player's way is narrow across, as last read, and when. */
+    private final Map<UUID, Boolean> narrow = new HashMap<>();
+    private final Map<UUID, Long> narrowAt = new HashMap<>();
+
+    /** Whether the way {@code p} goes is narrow across where he is (as a narrow way is for the formation); read now and then. */
+    private boolean narrow(SquadBrain brain, ServerPlayer p, Leader l, long now) {
+        Long at = narrowAt.get(p.getUUID());
+        if (at == null || now - at >= 20) {
+            Vec3 right = Formation.right(l.travel()), from = p.position().add(0, 0.6, 0);
+            double across = Terrain.clear(brain.level, from, right, 6) + Terrain.clear(brain.level, from, right.scale(-1), 6);
+            narrow.put(p.getUUID(), across <= Terrain.NARROW);
+            narrowAt.put(p.getUUID(), now);
+        }
+        return narrow.getOrDefault(p.getUUID(), false);
     }
 
     private static boolean rear(SquadBrain brain, CompanionEntity c) {
@@ -152,7 +170,7 @@ final class Indoors {
             Vec3 wait = t.waitAt.computeIfAbsent(c.getUUID(), id -> waitSpot(brain, t, c));
             boolean last = t.queue.getLast().equals(c.getUUID());
             float yaw = last ? Formation.yaw(t.way.scale(-1)) : SquadBrain.yawOf(wait, t.middle());
-            return job.at(wait, yaw, Halt.MOVING);
+            return holding(job, wait, yaw);
         }
         if (t != null && t.slicer != null && t.slicer.equals(c.getUUID()) && t.past(c.position()) > PAST) t.sliced = true;
         Bounds b = bounds.get(job.leader());
@@ -185,14 +203,22 @@ final class Indoors {
         if (moves) {
             b.holdAt.remove(c.getUUID());
             boolean up = Math.hypot(c.getX() - job.anchor().x, c.getZ() - job.anchor().z) <= UP;
-            if ((up || now - b.phaseAt >= BOUND_MOST) && now - b.phaseAt >= 10 && i == firstMover(order, b)) {
+            if ((up || now - b.phaseAt >= BOUND_MOST) && now - b.phaseAt >= BOUND_LEAST && i == firstMover(order, b)) {
                 b.phase++;
                 b.phaseAt = now;
             }
             return job;
         }
         Vec3 hold = b.holdAt.computeIfAbsent(c.getUUID(), id -> c.position());
-        return job.at(hold, job.yaw(), Halt.MOVING);
+        return holding(job, hold, job.yaw());
+    }
+
+    /**
+     * Her place held where she is told, watching {@code yaw}: a hold, not a place in the moving formation (which goes on
+     * with him); under the formation place's key, so that she keeps that place.
+     */
+    private static Job holding(Job job, Vec3 at, float yaw) {
+        return new Job(Job.Kind.HOLD, job.key(), job.leader(), at, yaw, null, job.slot(), false, Halt.MOVING, false);
     }
 
     private static int firstMover(List<CompanionEntity> order, Bounds b) {

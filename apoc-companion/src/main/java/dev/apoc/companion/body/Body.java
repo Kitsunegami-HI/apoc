@@ -254,6 +254,8 @@ public final class Body {
             lookOnTheWay(j, now);
         } else {
             her.getNavigation().stop();
+            // Shoulder to shoulder, as near as her way brought her is not near enough: the last of it straight.
+            if (tight(j) && d > ARRIVE) her.getMoveControl().setWantedPosition(to.x, to.y, to.z, 1.0);
             if (arrivedAt < 0) arrivedAt = now;
             stand(j, a, leader, now);
         }

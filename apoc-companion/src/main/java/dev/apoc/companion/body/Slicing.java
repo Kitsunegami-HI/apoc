@@ -23,8 +23,8 @@ final class Slicing {
     static final double[] ANGLES = {25, 50, 75};
     /** How long she looks from each step (ticks). */
     static final int LOOK = 10;
-    /** Within this of a step she is on it (blocks). */
-    static final double THERE = 0.5;
+    /** Within this of a step she is on it (blocks); her pace between steps (times her own speed), a careful walk. */
+    static final double THERE = 0.5, PACE = 1.1;
 
     private final CompanionEntity her;
     private @Nullable String key;
@@ -101,7 +101,7 @@ final class Slicing {
         var nav = her.getNavigation();
         if (nav.isDone() || now - pathAt >= Body.REPICK) {
             pathAt = now;
-            nav.moveTo(nav.createPath(to.x, to.y, to.z, 0), Body.WALK);
+            nav.moveTo(nav.createPath(to.x, to.y, to.z, 0), PACE);
         }
     }
 
