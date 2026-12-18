@@ -27,7 +27,9 @@ import net.minecraft.util.ExtraCodecs;
  *
  * {@code values} is by item, or {@code #tag} of them; one that is in no mod installed is passed over. {@code special} is
  * for items that are many things in one: {@code item} is a vanilla item predicate, and has to name its {@code items}. A
- * special one comes before an item, an item before a tag; of several, the first by the files' ids.
+ * special one comes before an item, an item before a tag; of several specials for an item, the one that checks more of
+ * it first (more {@code components} and {@code predicates}: a calibre's armour-piercing round before the calibre), then
+ * the first by the files' ids; of several plain ones, the first by the files' ids.
  */
 public record ValueTable(Map<ExtraCodecs.TagOrElementLocation, Double> values, List<Special> special) {
     private static final Codec<Double> VALUE = Codec.doubleRange(0, 1e12);

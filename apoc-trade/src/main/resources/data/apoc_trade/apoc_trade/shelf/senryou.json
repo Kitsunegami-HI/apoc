@@ -1,0 +1,665 @@
+{
+  "title": {"translate": "apoc_trade.merchant.senryou.shelf"},
+  "offers": [
+    {
+      "id": "bandage",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:bandage"}},
+      "multiplier": 1.8,
+      "limit": 6,
+      "category": "medical",
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}]
+    },
+    {
+      "id": "tourniquet",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:tourniquet"}},
+      "multiplier": 1.8,
+      "limit": 3,
+      "category": "medical",
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}]
+    },
+    {
+      "id": "splint",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:splint"}},
+      "multiplier": 1.8,
+      "limit": 3,
+      "category": "medical",
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}]
+    },
+    {
+      "id": "painkiller",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:painkiller"}},
+      "multiplier": 1.8,
+      "limit": 4,
+      "category": "medical",
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}]
+    },
+    {
+      "id": "hemostatic_dressing",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:hemostatic_dressing"}},
+      "multiplier": 1.8,
+      "limit": 3,
+      "category": "medical",
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}]
+    },
+    {
+      "id": "ration_can",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_raid:ration_can"}},
+      "multiplier": 1.8,
+      "limit": 4,
+      "category": "food",
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}]
+    },
+    {
+      "id": "gun_oil",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_raid:gun_oil"}},
+      "multiplier": 2.0,
+      "limit": 3,
+      "category": "tools",
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}]
+    },
+    {
+      "id": "field_notes",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_raid:field_notes"}},
+      "multiplier": 2.0,
+      "limit": 2,
+      "category": "intel",
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}]
+    },
+    {
+      "id": "sight_rmr_dot",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:attachment", "components": {"minecraft:custom_data": {"AttachmentId": "tacz:sight_rmr_dot"}}}},
+      "multiplier": 1.8,
+      "limit": 2,
+      "category": "attachments",
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}]
+    },
+    {
+      "id": "sight_okp7",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:attachment", "components": {"minecraft:custom_data": {"AttachmentId": "tacz:sight_okp7"}}}},
+      "multiplier": 1.8,
+      "limit": 2,
+      "category": "attachments",
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}]
+    },
+    {
+      "id": "scope_retro_2x",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:attachment", "components": {"minecraft:custom_data": {"AttachmentId": "tacz:scope_retro_2x"}}}},
+      "multiplier": 1.8,
+      "limit": 2,
+      "category": "attachments",
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}]
+    },
+    {
+      "id": "hollow_point_9mm",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:ammo", "count": 15, "components": {"minecraft:custom_data": {"AmmoId": "tacz:9mm"}, "apoc_guns:round": "apoc_guns:hollow_point"}}},
+      "multiplier": 2.2,
+      "limit": 2,
+      "category": "ammo",
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}, {"type": "neoforge:mod_loaded", "modid": "apoc_guns"}]
+    },
+    {
+      "id": "slug_12g",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:ammo", "count": 10, "components": {"minecraft:custom_data": {"AmmoId": "tacz:12g"}, "apoc_guns:round": "apoc_guns:slug"}}},
+      "multiplier": 2.2,
+      "limit": 2,
+      "category": "ammo",
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}, {"type": "neoforge:mod_loaded", "modid": "apoc_guns"}]
+    },
+    {
+      "id": "molotov",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:molotov"}},
+      "multiplier": 2.2,
+      "limit": 2,
+      "category": "explosives",
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}]
+    },
+    {
+      "id": "m84_flashbang",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:m84_flashbang"}},
+      "multiplier": 2.2,
+      "limit": 2,
+      "category": "explosives",
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}]
+    },
+    {
+      "id": "decoy_grenade",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:decoy_grenade"}},
+      "multiplier": 2.2,
+      "limit": 2,
+      "category": "explosives",
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}]
+    },
+    {
+      "id": "tripwire_trap",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:tripwire_trap"}},
+      "multiplier": 2.2,
+      "limit": 2,
+      "category": "explosives",
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}]
+    },
+    {
+      "id": "field_kit",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:field_kit"}},
+      "multiplier": 2.0,
+      "limit": 2,
+      "category": "medical",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 2},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}]
+    },
+    {
+      "id": "antibiotics",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:antibiotics"}},
+      "multiplier": 2.0,
+      "limit": 2,
+      "category": "medical",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 2},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}]
+    },
+    {
+      "id": "miasma_medicine",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:miasma_medicine"}},
+      "multiplier": 2.0,
+      "limit": 2,
+      "category": "medical",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 2},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}]
+    },
+    {
+      "id": "ballistic_fabric",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_raid:ballistic_fabric"}},
+      "multiplier": 2.0,
+      "limit": 2,
+      "category": "tools",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 2},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}]
+    },
+    {
+      "id": "tool_set",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_raid:tool_set"}},
+      "multiplier": 2.0,
+      "limit": 1,
+      "category": "tools",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 2},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}]
+    },
+    {
+      "id": "research_notes",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_trade:research_notes"}},
+      "multiplier": 2.5,
+      "limit": 2,
+      "category": "intel",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 2}
+    },
+    {
+      "id": "encrypted_drive",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_raid:encrypted_drive"}},
+      "multiplier": 2.5,
+      "limit": 1,
+      "category": "intel",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 2},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}]
+    },
+    {
+      "id": "military_green_keycard",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_facility:military_green_keycard"}},
+      "multiplier": 3.0,
+      "limit": 1,
+      "category": "intel",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 2},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_facility"}]
+    },
+    {
+      "id": "sight_coyote",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:attachment", "components": {"minecraft:custom_data": {"AttachmentId": "tacz:sight_coyote"}}}},
+      "multiplier": 1.8,
+      "limit": 2,
+      "category": "attachments",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 2},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}]
+    },
+    {
+      "id": "grip_magpul_afg",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:attachment", "components": {"minecraft:custom_data": {"AttachmentId": "tacz:grip_magpul_afg"}}}},
+      "multiplier": 1.8,
+      "limit": 2,
+      "category": "attachments",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 2},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}]
+    },
+    {
+      "id": "muzzle_silencer_mirage",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:attachment", "components": {"minecraft:custom_data": {"AttachmentId": "tacz:muzzle_silencer_mirage"}}}},
+      "multiplier": 2.2,
+      "limit": 1,
+      "category": "attachments",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 2},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}]
+    },
+    {
+      "id": "scope_acog_ta31",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:attachment", "components": {"minecraft:custom_data": {"AttachmentId": "tacz:scope_acog_ta31"}}}},
+      "multiplier": 2.0,
+      "limit": 1,
+      "category": "attachments",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 2},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}]
+    },
+    {
+      "id": "subsonic_9mm",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:ammo", "count": 15, "components": {"minecraft:custom_data": {"AmmoId": "tacz:9mm"}, "apoc_guns:round": "apoc_guns:subsonic"}}},
+      "multiplier": 2.3,
+      "limit": 2,
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 2},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}, {"type": "neoforge:mod_loaded", "modid": "apoc_guns"}]
+    },
+    {
+      "id": "subsonic_556x45",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:ammo", "count": 15, "components": {"minecraft:custom_data": {"AmmoId": "tacz:556x45"}, "apoc_guns:round": "apoc_guns:subsonic"}}},
+      "multiplier": 2.3,
+      "limit": 2,
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 2},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}, {"type": "neoforge:mod_loaded", "modid": "apoc_guns"}]
+    },
+    {
+      "id": "overpressure_762x39",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:ammo", "count": 15, "components": {"minecraft:custom_data": {"AmmoId": "tacz:762x39"}, "apoc_guns:round": "apoc_guns:overpressure"}}},
+      "multiplier": 2.4,
+      "limit": 2,
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 2},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}, {"type": "neoforge:mod_loaded", "modid": "apoc_guns"}]
+    },
+    {
+      "id": "magazine_556x45_extended",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:magazine", "components": {"apoc_guns:magazine": {"ammo": "tacz:556x45", "kind": "rifle", "size": "extended"}}}},
+      "multiplier": 2.2,
+      "limit": 2,
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 2},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}, {"type": "neoforge:mod_loaded", "modid": "apoc_raid"}]
+    },
+    {
+      "id": "magazine_762x39_extended",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:magazine", "components": {"apoc_guns:magazine": {"ammo": "tacz:762x39", "kind": "rifle", "size": "extended"}}}},
+      "multiplier": 2.2,
+      "limit": 2,
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 2},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}, {"type": "neoforge:mod_loaded", "modid": "apoc_raid"}]
+    },
+    {
+      "id": "m67_grenade",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:m67_grenade"}},
+      "multiplier": 2.5,
+      "limit": 2,
+      "category": "explosives",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 2},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}]
+    },
+    {
+      "id": "f1_grenade",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:f1_grenade"}},
+      "multiplier": 2.5,
+      "limit": 1,
+      "category": "explosives",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 2},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}]
+    },
+    {
+      "id": "c2_charge",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:c2_charge"}},
+      "multiplier": 2.5,
+      "limit": 2,
+      "category": "explosives",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 2},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}]
+    },
+    {
+      "id": "m57_detonator",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:m57_detonator"}},
+      "multiplier": 2.5,
+      "limit": 1,
+      "category": "explosives",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 2},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}]
+    },
+    {
+      "id": "surgery_kit",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:surgery_kit"}},
+      "multiplier": 2.2,
+      "limit": 1,
+      "category": "medical",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 3},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}]
+    },
+    {
+      "id": "inhibitor",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:inhibitor"}},
+      "multiplier": 2.2,
+      "limit": 1,
+      "category": "medical",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 3},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}]
+    },
+    {
+      "id": "warding_charm",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:warding_charm"}},
+      "multiplier": 2.5,
+      "limit": 1,
+      "category": "medical",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 3},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}]
+    },
+    {
+      "id": "health_scanner",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:health_scanner"}},
+      "multiplier": 2.0,
+      "limit": 1,
+      "category": "medical",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 3},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}]
+    },
+    {
+      "id": "blueprint_fragment",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_trade:blueprint_fragment"}},
+      "multiplier": 3.0,
+      "limit": 1,
+      "category": "intel",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 3}
+    },
+    {
+      "id": "hospital_yellow_keycard",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_facility:hospital_yellow_keycard"}},
+      "multiplier": 3.0,
+      "limit": 1,
+      "category": "intel",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 3},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_facility"}]
+    },
+    {
+      "id": "base_blue_keycard",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_facility:base_blue_keycard"}},
+      "multiplier": 3.5,
+      "limit": 1,
+      "category": "intel",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 3},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_facility"}]
+    },
+    {
+      "id": "mana_crystal",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_raid:mana_crystal"}},
+      "multiplier": 2.5,
+      "limit": 1,
+      "category": "intel",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 3},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}]
+    },
+    {
+      "id": "sight_exp3",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:attachment", "components": {"minecraft:custom_data": {"AttachmentId": "tacz:sight_exp3"}}}},
+      "multiplier": 2.0,
+      "limit": 1,
+      "category": "attachments",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 3},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}]
+    },
+    {
+      "id": "scope_lpvo_1_6",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:attachment", "components": {"minecraft:custom_data": {"AttachmentId": "tacz:scope_lpvo_1_6"}}}},
+      "multiplier": 2.0,
+      "limit": 1,
+      "category": "attachments",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 3},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}]
+    },
+    {
+      "id": "scope_standard_8x",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:attachment", "components": {"minecraft:custom_data": {"AttachmentId": "tacz:scope_standard_8x"}}}},
+      "multiplier": 2.2,
+      "limit": 1,
+      "category": "attachments",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 3},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}]
+    },
+    {
+      "id": "muzzle_silencer_knight_qd",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:attachment", "components": {"minecraft:custom_data": {"AttachmentId": "tacz:muzzle_silencer_knight_qd"}}}},
+      "multiplier": 2.2,
+      "limit": 1,
+      "category": "attachments",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 3},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}]
+    },
+    {
+      "id": "armor_piercing_556x45",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:ammo", "count": 15, "components": {"minecraft:custom_data": {"AmmoId": "tacz:556x45"}, "apoc_guns:round": "apoc_guns:armor_piercing"}}},
+      "multiplier": 2.5,
+      "limit": 2,
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 3},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}, {"type": "neoforge:mod_loaded", "modid": "apoc_guns"}]
+    },
+    {
+      "id": "armor_piercing_762x39",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:ammo", "count": 15, "components": {"minecraft:custom_data": {"AmmoId": "tacz:762x39"}, "apoc_guns:round": "apoc_guns:armor_piercing"}}},
+      "multiplier": 2.5,
+      "limit": 2,
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 3},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}, {"type": "neoforge:mod_loaded", "modid": "apoc_guns"}]
+    },
+    {
+      "id": "armor_piercing_308",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:ammo", "count": 10, "components": {"minecraft:custom_data": {"AmmoId": "tacz:308"}, "apoc_guns:round": "apoc_guns:armor_piercing"}}},
+      "multiplier": 2.5,
+      "limit": 1,
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 3},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}, {"type": "neoforge:mod_loaded", "modid": "apoc_guns"}]
+    },
+    {
+      "id": "incendiary_762x39",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:ammo", "count": 15, "components": {"minecraft:custom_data": {"AmmoId": "tacz:762x39"}, "apoc_guns:round": "apoc_guns:incendiary"}}},
+      "multiplier": 2.5,
+      "limit": 1,
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 3},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}, {"type": "neoforge:mod_loaded", "modid": "apoc_guns"}]
+    },
+    {
+      "id": "drum_9mm_smg",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:magazine", "components": {"apoc_guns:magazine": {"ammo": "tacz:9mm", "kind": "smg", "size": "drum"}}}},
+      "multiplier": 2.5,
+      "limit": 1,
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 3},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}, {"type": "neoforge:mod_loaded", "modid": "apoc_raid"}]
+    },
+    {
+      "id": "drum_556x45_rifle",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:magazine", "components": {"apoc_guns:magazine": {"ammo": "tacz:556x45", "kind": "rifle", "size": "drum"}}}},
+      "multiplier": 2.5,
+      "limit": 1,
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 3},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}, {"type": "neoforge:mod_loaded", "modid": "apoc_raid"}]
+    },
+    {
+      "id": "claymore",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:claymore"}},
+      "multiplier": 2.8,
+      "limit": 2,
+      "category": "explosives",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 3},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}]
+    },
+    {
+      "id": "rgn_grenade",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:rgn_grenade"}},
+      "multiplier": 2.8,
+      "limit": 1,
+      "category": "explosives",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 3},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}]
+    },
+    {
+      "id": "an_m14_thermite",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:an_m14_thermite"}},
+      "multiplier": 2.8,
+      "limit": 1,
+      "category": "explosives",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 3},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}]
+    },
+    {
+      "id": "nine_bang",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:nine_bang"}},
+      "multiplier": 2.5,
+      "limit": 1,
+      "category": "explosives",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 3},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}]
+    },
+    {
+      "id": "purifying_core",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:purifying_core"}},
+      "multiplier": 3.0,
+      "limit": 1,
+      "category": "medical",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 4},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}]
+    },
+    {
+      "id": "sealed_dossier",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_raid:sealed_dossier"}},
+      "multiplier": 2.5,
+      "limit": 1,
+      "category": "intel",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 4},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}]
+    },
+    {
+      "id": "bunker_red_keycard",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_facility:bunker_red_keycard"}},
+      "multiplier": 4.0,
+      "limit": 1,
+      "category": "intel",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 4},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_facility"}]
+    },
+    {
+      "id": "scope_xm157",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:attachment", "components": {"minecraft:custom_data": {"AttachmentId": "tacz:scope_xm157"}}}},
+      "multiplier": 2.5,
+      "limit": 1,
+      "category": "attachments",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 4},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}]
+    },
+    {
+      "id": "scope_mk5hd",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:attachment", "components": {"minecraft:custom_data": {"AttachmentId": "tacz:scope_mk5hd"}}}},
+      "multiplier": 2.2,
+      "limit": 1,
+      "category": "attachments",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 4},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}]
+    },
+    {
+      "id": "scope_reap_ir",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:attachment", "components": {"minecraft:custom_data": {"AttachmentId": "tacz:scope_reap_ir"}}}},
+      "multiplier": 2.5,
+      "limit": 1,
+      "category": "attachments",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 4},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}]
+    },
+    {
+      "id": "core_breaker_9mm",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:ammo", "count": 15, "components": {"minecraft:custom_data": {"AmmoId": "tacz:9mm"}, "apoc_guns:round": "apoc_guns:core_breaker"}}},
+      "multiplier": 3.0,
+      "limit": 1,
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 4},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}, {"type": "neoforge:mod_loaded", "modid": "apoc_guns"}]
+    },
+    {
+      "id": "core_breaker_556x45",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:ammo", "count": 15, "components": {"minecraft:custom_data": {"AmmoId": "tacz:556x45"}, "apoc_guns:round": "apoc_guns:core_breaker"}}},
+      "multiplier": 3.0,
+      "limit": 1,
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 4},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}, {"type": "neoforge:mod_loaded", "modid": "apoc_guns"}]
+    },
+    {
+      "id": "explosive_12g",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:ammo", "count": 5, "components": {"minecraft:custom_data": {"AmmoId": "tacz:12g"}, "apoc_guns:round": "apoc_guns:explosive"}}},
+      "multiplier": 2.8,
+      "limit": 1,
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 4},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}, {"type": "neoforge:mod_loaded", "modid": "apoc_guns"}]
+    },
+    {
+      "id": "explosive_338",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:ammo", "count": 5, "components": {"minecraft:custom_data": {"AmmoId": "tacz:338"}, "apoc_guns:round": "apoc_guns:explosive"}}},
+      "multiplier": 3.0,
+      "limit": 1,
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 4},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}, {"type": "neoforge:mod_loaded", "modid": "apoc_guns"}]
+    },
+    {
+      "id": "c4_charge",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:c4_charge"}},
+      "multiplier": 3.0,
+      "limit": 1,
+      "category": "explosives",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 4},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}]
+    },
+    {
+      "id": "maska_helmet",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:maska_helmet"}},
+      "multiplier": 3.0,
+      "chance": 0.1,
+      "limit": 1,
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 4},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}]
+    },
+    {
+      "id": "heavy_armor",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:heavy_armor"}},
+      "multiplier": 3.0,
+      "chance": 0.1,
+      "limit": 1,
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 4},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}]
+    },
+    {
+      "id": "thermal",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_optics:thermal"}},
+      "multiplier": 2.5,
+      "chance": 0.1,
+      "limit": 1,
+      "category": "sortie",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 4},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_optics"}]
+    },
+    {
+      "id": "white_phosphor",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_optics:white_phosphor"}},
+      "multiplier": 2.5,
+      "chance": 0.1,
+      "limit": 1,
+      "category": "sortie",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:senryou", "level": 4},
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_optics"}]
+    }
+  ]
+}
