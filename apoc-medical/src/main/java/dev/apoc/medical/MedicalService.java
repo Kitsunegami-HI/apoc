@@ -64,4 +64,17 @@ final class MedicalService implements MedicalApi {
     public boolean use(LivingEntity user, net.minecraft.world.item.ItemStack drug) {
         return !user.level().isClientSide() && dev.apoc.medical.drug.Drugs.selfUse(user, drug);
     }
+
+    /** A non-player's use of a medical item on another, or on itself (lib 1.26.0). */
+    @Override
+    public @Nullable MedicalApi.Use plan(LivingEntity user, LivingEntity patient, net.minecraft.world.item.ItemStack drug) {
+        if (user == patient) return plan(user, drug);
+        return user.level().isClientSide() ? null : dev.apoc.medical.drug.Drugs.planOn(user, patient, drug);
+    }
+
+    @Override
+    public boolean use(LivingEntity user, LivingEntity patient, net.minecraft.world.item.ItemStack drug) {
+        if (user == patient) return use(user, drug);
+        return !user.level().isClientSide() && dev.apoc.medical.drug.Drugs.useOn(user, patient, drug);
+    }
 }
