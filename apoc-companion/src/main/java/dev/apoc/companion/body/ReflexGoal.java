@@ -139,7 +139,9 @@ public final class ReflexGoal extends Goal {
         Vec3 at = her.position();
         for (ThrownOrdnanceEntity t : her.level().getEntitiesOfClass(ThrownOrdnanceEntity.class, her.getBoundingBox().inflate(LOOK))) {
             double radius = blast(t);
-            if (radius > 0 && t.position().distanceTo(at) < radius + CLEAR) return t.position();
+            // A flashbang's glare does not go through walls (apoc-gear's): one she is out of the sight of is no danger to
+            // her, and running from it could take her into its sight (as from one thrown into a room she is stacked on).
+            if (radius > 0 && t.position().distanceTo(at) < radius + CLEAR && (!flashbang(t) || sees(t, her))) return t.position();
         }
         for (PrimedTnt tnt : her.level().getEntitiesOfClass(PrimedTnt.class, her.getBoundingBox().inflate(LOOK))) {
             if (tnt.position().distanceTo(at) < 4 + CLEAR) return tnt.position();
@@ -162,6 +164,18 @@ public final class ReflexGoal extends Goal {
         OrdnanceSpec spec = t.getItem().getItem() instanceof ThrowableOrdnanceItem item ? item.spec() : OrdnanceSpec.M67;
         if (spec == OrdnanceSpec.DECOY || spec.isSmokeOrGas() && spec != OrdnanceSpec.CS_GAS) return 0;
         return Math.max(3, Math.min(spec.radius, 8));
+    }
+
+    private static boolean flashbang(ThrownOrdnanceEntity t) {
+        return t.getItem().getItem() instanceof ThrowableOrdnanceItem item && item.spec().isFlashbang();
+    }
+
+    /** Whether a line from {@code t} to {@code her} eyes is clear of blocks. */
+    private static boolean sees(ThrownOrdnanceEntity t, CompanionEntity her) {
+        Vec3 from = t.position().add(0, 0.2, 0);
+        return her.level().clip(new net.minecraft.world.level.ClipContext(from, her.getEyePosition(), net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty())).getType()
+                == net.minecraft.world.phys.HitResult.Type.MISS;
     }
 
     private static boolean burns(BlockState state) {
