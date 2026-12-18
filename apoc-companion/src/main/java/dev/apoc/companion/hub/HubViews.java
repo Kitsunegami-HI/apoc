@@ -3,6 +3,8 @@ package dev.apoc.companion.hub;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Outfit;
 import dev.apoc.companion.recruit.Hires;
+import dev.apoc.companion.rescue.Plight;
+import dev.apoc.companion.rescue.Rescues;
 import dev.apoc.companion.squad.Orders;
 import dev.apoc.companion.squad.Squads;
 import dev.apoc.lib.service.ApocServices;
@@ -10,6 +12,7 @@ import dev.apoc.lib.service.CompanionQuery;
 import dev.apoc.lib.service.MedicalApi;
 import dev.apoc.lib.service.SquadControl;
 import dev.apoc.lib.service.SquadView;
+import dev.apoc.lib.service.Wallet;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -47,7 +50,8 @@ public final class HubViews {
             boolean his = id.equals(player.getUUID());
             for (UUID companion : companions.companionsOf(id)) {
                 boolean onDuty = companions.onDuty(companion);
-                if (his || onDuty) squad.add(companionRow(server, companion, id, his, onDuty));
+                // One waiting to be rescued takes no place, but her squad mates are to know where she lies.
+                if (his || onDuty || Hires.of(server).plight(companion) == Plight.AWAITING) squad.add(companionRow(server, companion, id, his, onDuty));
             }
         }
         boolean squads = ApocServices.present(SquadControl.KEY);
@@ -94,7 +98,7 @@ public final class HubViews {
         Hires.Hire hire = Hires.of(server).of(companion).orElse(null);
         Orders orders = Squads.orders(owner);
         return new HubView.Member(companion, false, name(her, hire), Optional.of(Component.literal(name(server, owner))), false, his, onDuty,
-                state(her), health(her), spot(her, hire), Optional.of(orders.standing(companion).kind()), Optional.of(orders.engagement()));
+                state(her, hire), health(her), spot(her, hire), Optional.of(orders.standing(companion).kind()), Optional.of(orders.engagement()));
     }
 
     private static HubView.Mate mate(ServerPlayer player, UUID companion, Orders orders) {
@@ -103,16 +107,38 @@ public final class HubViews {
         boolean here = her != null && her.level() == player.level();
         ItemStack held = her != null ? her.getMainHandItem().copy() : ItemStack.EMPTY;
         String specialty = her != null ? her.persona().specialty().getSerializedName() : hire != null ? Who.specialty(hire.who()).orElse("") : "";
-        return new HubView.Mate(companion, name(her, hire), hire != null ? hire.who() : "", specialty, hire == null || hire.onDuty(), state(her), health(her),
+        Plight plight = hire == null ? Plight.FINE : hire.plight();
+        long fee = plight == Plight.INFIRMARY ? Rescues.fee(player) : -1;
+        return new HubView.Mate(companion, name(her, hire), hire != null ? hire.who() : "", specialty, hire == null || hire.onDuty(), state(her, hire), health(her),
                 here ? her.getId() : -1, held, Arms.gunClass(held), her != null ? Arms.loaded(her) : -1, her != null ? Arms.carried(her) : -1,
                 her != null ? Arms.medicine(her) : -1, spot(her, hire), her != null ? her.outfit() : Outfit.FIELD, her != null && Duty.canAct(her),
-                her != null && inReach(player, her), orders.standing(companion).kind());
+                her != null && inReach(player, her), orders.standing(companion).kind(), fee,
+                fee >= 0 && (fee == 0 || Wallet.get().balance(player.getUUID()) >= fee), hire == null ? 0 : Rescues.restLeft(hire));
     }
 
     /** Whether {@code player} may have {@code her} equipment screen now: hers, near, up, keeping no shop. */
     public static boolean inReach(ServerPlayer player, CompanionEntity her) {
         return player.getUUID().equals(her.getOwnerUUID()) && her.level() == player.level() && her.distanceToSqr(player) < REACH * REACH
                 && Duty.canAct(her) && !her.keepsShop();
+    }
+
+    /** How a companion is: past her body first (waiting to be rescued, in the infirmary, resting, loaded or not), then as her body is. */
+    private static HubView.State state(@Nullable CompanionEntity her, @Nullable Hires.Hire hire) {
+        if (hire != null) {
+            switch (hire.plight()) {
+                case AWAITING -> {
+                    return HubView.State.AWAITING;
+                }
+                case INFIRMARY -> {
+                    return HubView.State.INFIRMARY;
+                }
+                case RESTING -> {
+                    return HubView.State.RESTING;
+                }
+                case FINE -> {}
+            }
+        }
+        return state(her);
     }
 
     private static HubView.State state(@Nullable LivingEntity e) {

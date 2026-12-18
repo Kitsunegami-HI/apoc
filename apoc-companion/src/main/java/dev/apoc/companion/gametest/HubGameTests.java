@@ -67,7 +67,7 @@ public final class HubGameTests {
         return her;
     }
 
-    /** Another companion, {@code owner}'s, as the world notes her (one not 千两: she is one of a kind). */
+    /** Another companion, {@code owner}'s, as the world notes her (one not 千两: a player has one 千两 at most). */
     private static CompanionEntity another(GameTestHelper h, double x, double z, UUID owner, boolean onDuty) {
         CompanionEntity her = h.spawn(ApocCompanion.COMPANION.get(), new Vec3(x, 1, z));
         her.setOwnerUUID(owner);

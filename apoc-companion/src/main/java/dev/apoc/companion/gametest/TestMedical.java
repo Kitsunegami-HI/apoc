@@ -20,7 +20,7 @@ import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
 
 /**
  * apoc-medical, as far as her keeping shop asks it, for her GameTests (which run without it): who is down ({@link #DOWN}),
- * who is out cold ({@link #OUT}),
+ * who is out cold ({@link #OUT}), who is held, a death called off ({@link #HELD}, released by {@link #release}),
  * got up after 100 ticks of help from within 4.5 blocks; who is hurt ({@link #HURT}), whom paper treats, wrapped, in a
  * second. Only without apoc-medical; not in the jar.
  */
@@ -29,6 +29,8 @@ public final class TestMedical implements MedicalApi {
     static final Set<LivingEntity> DOWN = Collections.newSetFromMap(new WeakHashMap<>()), HURT = Collections.newSetFromMap(new WeakHashMap<>()),
             OUT = Collections.newSetFromMap(new WeakHashMap<>());
     static final Map<LivingEntity, Integer> HELPED = new WeakHashMap<>();
+    /** Who is held, a death called off (lib 1.26.0): down too, as apoc-medical holds them; {@link #release} lets them up. */
+    static final Set<LivingEntity> HELD = Collections.newSetFromMap(new WeakHashMap<>());
     static final int TO_GET_UP = 100;
 
     private TestMedical() {}
@@ -53,6 +55,25 @@ public final class TestMedical implements MedicalApi {
     @Override
     public boolean isOut(LivingEntity entity) {
         return OUT.contains(entity);
+    }
+
+    /** Holds {@code entity}, as apoc-medical does one whose death was called off: held and down. */
+    static void hold(LivingEntity entity) {
+        HELD.add(entity);
+        DOWN.add(entity);
+    }
+
+    @Override
+    public boolean isHeld(LivingEntity entity) {
+        return HELD.contains(entity);
+    }
+
+    /** Up, as apoc-medical's release has one held (heavily hurt, which this does not keep), and the revival posted. */
+    @Override
+    public void release(LivingEntity entity) {
+        if (!HELD.remove(entity)) return;
+        DOWN.remove(entity);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new dev.apoc.lib.event.DownedEvent.Revive(entity, null));
     }
 
     @Override

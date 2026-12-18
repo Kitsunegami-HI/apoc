@@ -9,6 +9,7 @@ import dev.apoc.companion.Lines;
 import dev.apoc.companion.Outfit;
 import dev.apoc.companion.recruit.Hires;
 import dev.apoc.companion.recruit.Recruiting;
+import dev.apoc.companion.rescue.Plight;
 import dev.apoc.companion.shop.ShopGear;
 import dev.apoc.gear.ApocGear;
 import dev.apoc.gear.Gear;
@@ -64,7 +65,7 @@ import net.neoforged.neoforge.items.IItemHandlerModifiable;
 /**
  * Taking 千两 on, and her as a companion (design doc: the trader, companions, the squad AI; the lead, 2026-12-18): she
  * joins whoever pays her price at her stall, and nobody else, nor into a full squad, and nothing is taken when she does
- * not; she is one of a kind; as his companion she follows him, shoots who comes at him, helps him up, treats herself and
+ * not; a player has one 千两 at most, and the stall brings one for whoever has none; as his companion she follows him, shoots who comes at him, helps him up, treats herself and
  * reloads only from what she carries, crosses to another world with him, and counts in his squad. In mobs' arena (17 × 4
  * × 17 of air); apoc-medical, apoc-trade's wallet and apoc-raid's squads stood in for ({@link TestMedical},
  * {@link TestWallet}, {@link TestSquads}).
@@ -152,7 +153,7 @@ public final class RecruitGameTests {
             for (ItemStack s : ShopGear.supplies()) h.assertTrue(Carried.count(her, s) == s.getCount(), "her kit lacks " + s);
             h.assertTrue(her.supplies().isEmpty(), "she has her shop's supplies still: " + her.supplies());
             Hires hires = Hires.of(h.getLevel().getServer());
-            h.assertTrue(hires.taken(Hires.SENRYOU) && hires.companionsOf(player.getUUID()).equals(List.of(her.getUUID())), "the world does not note her as his: " + hires.all());
+            h.assertTrue(hires.has(player.getUUID(), Hires.SENRYOU) && hires.companionsOf(player.getUUID()).equals(List.of(her.getUUID())), "the world does not note her as his: " + hires.all());
             h.assertTrue(her.lastLine().equals(Lines.RECRUITED), "she said nothing on joining: " + her.lastLine());
             h.assertTrue(dev.apoc.companion.squad.Sightings.mine(player, seenByClients(h, her)), "what clients are sent of her does not make her his");
             CompanionEntity copy = ApocCompanion.COMPANION.get().create(h.getLevel());
@@ -206,7 +207,7 @@ public final class RecruitGameTests {
                     && TestWallet.BALANCES.get(barred.getUUID()) == PRICE, "a balance changed");
             h.assertTrue(her.getOwnerUUID() == null && her.keepsShop() && her.getTags().contains(CompanionEntity.KEEPS_SHOP) && her.outfit() == Outfit.SHOP,
                     "refused, she left her shop all the same");
-            h.assertFalse(Hires.of(h.getLevel().getServer()).taken(Hires.SENRYOU), "refused, she is noted as taken on");
+            h.assertTrue(Hires.of(h.getLevel().getServer()).of(her.getUUID()).isEmpty(), "refused, she is noted as taken on");
         } finally {
             NeoForge.EVENT_BUS.unregister(rule);
             noHires(h);
@@ -253,33 +254,48 @@ public final class RecruitGameTests {
     }
 
     /**
-     * She is one of a kind: once she is someone's, another cannot take her on (nothing taken), nor another 千两 put out by
-     * hand; the stall's marker brings none (she never comes into the world). Once she is dead, the marker brings her again.
+     * One 千两 to a player (the lead, 2026-12-19: 千两屋照常刷新): once she is someone's, nobody takes her from him; the
+     * stall's marker brings a 千两 keeping shop all the same, after any number of hires. A player who has one is refused
+     * another, told why, nothing taken; one who has none takes the new one on. His counts as his while she waits to be
+     * rescued, lies in the infirmary for her fee or rests; dead for good (by {@code /kill}), she does not, and he may take
+     * on another.
      */
-    @GameTest(template = ARENA, batch = "recruit_unique")
-    public static void sheIsOneOfAKind(GameTestHelper h) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    @GameTest(template = ARENA, batch = "recruit_one_each")
+    public static void oneSenryouToAPlayer(GameTestHelper h) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         noHires(h);
         CompanionEntity her = ShopkeeperGameTests.senryou(h, 8.5, 8.5), another = ShopkeeperGameTests.senryou(h, 2.5, 2.5);
         ServerPlayer first = player(h, 8.5, 11.5), second = player(h, 4.5, 2.5);
-        TestWallet.BALANCES.put(first.getUUID(), PRICE);
+        TestWallet.BALANCES.put(first.getUUID(), 3 * PRICE);
         TestWallet.BALANCES.put(second.getUUID(), PRICE);
         List<Entity> made = new ArrayList<>();
+        Hires hires = Hires.of(h.getLevel().getServer());
         try {
             h.assertTrue(Recruiting.hire(first, her) == Recruiting.Outcome.HIRED, "the first could not take her on");
             second.moveTo(her.getX() + 2, her.getY(), her.getZ());
             h.assertTrue(Recruiting.hire(second, her) == Recruiting.Outcome.NOT_FOR_HIRE, "taken on from her owner");
+            first.moveTo(another.getX() + 2, another.getY(), another.getZ());
+            h.assertTrue(Recruiting.hire(first, another) == Recruiting.Outcome.HAS_ONE, "a second 千两 for one who has her");
+            h.assertTrue(Recruiting.told(Recruiting.Outcome.HAS_ONE, first).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
+                    && t.getKey().equals("apoc_companion.recruit.has_one"), "the refusal does not say why");
+            h.assertTrue(TestWallet.BALANCES.get(first.getUUID()) == 2 * PRICE && another.keepsShop(), "money was taken, or she left her shop, for one who has her");
             second.moveTo(another.getX() + 2, another.getY(), another.getZ());
-            h.assertTrue(Recruiting.hire(second, another) == Recruiting.Outcome.TAKEN, "a second 千两 taken on");
-            h.assertTrue(TestWallet.BALANCES.get(second.getUUID()) == PRICE, "money was taken for one already taken on");
+            h.assertTrue(Recruiting.hire(second, another) == Recruiting.Outcome.HIRED, "another player could not take on the other 千两");
             BlockPos post = h.absolutePos(new BlockPos(12, 1, 12));
             Entity marked = marker(h, post);
-            h.assertFalse(h.getLevel().addFreshEntity(marked), "the stall's marker brought another 千两");
-            h.assertTrue(h.getLevel().getEntity(marked.getUUID()) == null, "the marker's 千两 is in the world");
+            made.add(marked);
+            h.assertTrue(h.getLevel().addFreshEntity(marked) && h.getLevel().getEntity(marked.getUUID()) instanceof CompanionEntity,
+                    "after two hires, the stall's marker brought no 千两");
+            CompanionEntity third = (CompanionEntity) marked;
+            third.openShop(third.blockPosition());
+            first.moveTo(third.getX() + 2, third.getY(), third.getZ());
+            for (Plight plight : List.of(Plight.AWAITING, Plight.INFIRMARY, Plight.RESTING)) {
+                hires.setPlight(her.getUUID(), plight, 0, System.currentTimeMillis() + 60_000, plight != Plight.AWAITING);
+                h.assertTrue(Recruiting.check(first, third) == Recruiting.Outcome.HAS_ONE, plight.getSerializedName() + ", she does not count as his");
+            }
+            hires.setPlight(her.getUUID(), Plight.FINE, 0, 0, false);
             her.kill();
-            h.assertFalse(Hires.of(h.getLevel().getServer()).taken(Hires.SENRYOU), "dead, she is someone's still");
-            Entity again = marker(h, post);
-            made.add(again);
-            h.assertTrue(h.getLevel().addFreshEntity(again), "with her dead, the marker brings no 千两");
+            h.assertTrue(hires.of(her.getUUID()).isEmpty() && !hires.has(first.getUUID(), Hires.SENRYOU), "dead for good, she is his still");
+            h.assertTrue(Recruiting.check(first, third) == null, "with her dead for good, he may not take on another: " + Recruiting.check(first, third));
         } finally {
             noHires(h);
             leave(first);
@@ -513,7 +529,7 @@ public final class RecruitGameTests {
     }
 
     /** 5 ms of real time a waiting tick: chunks come in on other threads, and the test server does not wait between ticks. */
-    private static void rest() {
+    static void rest() {
         long until = System.nanoTime() + 5_000_000L;
         for (long left = 5_000_000L; left > 0; left = until - System.nanoTime()) LockSupport.parkNanos(left);
     }
