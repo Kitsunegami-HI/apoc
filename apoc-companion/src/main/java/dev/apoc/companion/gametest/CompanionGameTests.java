@@ -3,6 +3,7 @@ package dev.apoc.companion.gametest;
 import com.mojang.authlib.GameProfile;
 import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.CompanionEntity;
+import dev.apoc.companion.Doing;
 import dev.apoc.companion.CompanionMenu;
 import dev.apoc.companion.Outfit;
 import dev.apoc.gear.ApocGear;
@@ -70,6 +71,38 @@ public final class CompanionGameTests {
     }
 
     /** Shift-clicking from the player's inventory puts each thing on her where it goes, and back again. */
+    /**
+     * What she is doing that her clips show goes to her clients as it is set: how she stands, holds a gun, leans; each
+     * round, reload and action counts up (with its length), so each plays once. Whether she keeps shop is saved.
+     */
+    @GameTest(template = EMPTY)
+    public static void whatSheDoesIsToldToHerClients(GameTestHelper h) {
+        CompanionEntity companion = companion(h);
+        h.assertTrue(companion.stance() == Doing.Stance.STAND && companion.gun() == Doing.Gun.LOWERED && companion.lean() == Doing.Lean.NONE
+                && !companion.keepsShop(), "she does not begin standing, her gun down, upright, keeping no shop");
+        companion.setStance(Doing.Stance.PRONE);
+        companion.setGun(Doing.Gun.AIM);
+        companion.setLean(Doing.Lean.OVER);
+        companion.setKeepsShop(true);
+        h.assertTrue(companion.stance() == Doing.Stance.PRONE && companion.gun() == Doing.Gun.AIM && companion.lean() == Doing.Lean.OVER
+                && companion.keepsShop(), "what was set is not what she has");
+        int shots = companion.shots(), reloads = companion.reloads(), actions = companion.actions();
+        companion.fired();
+        companion.fired();
+        companion.reloading(45, true);
+        companion.act("act_med_kit", 70);
+        h.assertTrue(companion.shots() == shots + 2, "two rounds counted as " + (companion.shots() - shots));
+        h.assertTrue(companion.reloads() == reloads + 1 && companion.reloadTicks() == 45 && companion.reloadDry(), "the reload is not as begun");
+        h.assertTrue(companion.actions() == actions + 1 && companion.action().equals("act_med_kit") && companion.actionTicks() == 70, "the action is not as begun");
+        // All of it in her synced data, which is what her clients get.
+        java.util.List<net.minecraft.network.syncher.SynchedEntityData.DataValue<?>> dirty = companion.getEntityData().getNonDefaultValues();
+        h.assertTrue(dirty != null && dirty.size() >= 10, "not all of it is synced: " + (dirty == null ? 0 : dirty.size()));
+        CompanionEntity copy = ApocCompanion.COMPANION.get().create(h.getLevel());
+        copy.load(companion.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+        h.assertTrue(copy.keepsShop(), "saved and loaded, she keeps no shop");
+        h.succeed();
+    }
+
     @GameTest(template = EMPTY)
     public static void shiftClickDressesHer(GameTestHelper h) {
         ServerPlayer player = player(h);
