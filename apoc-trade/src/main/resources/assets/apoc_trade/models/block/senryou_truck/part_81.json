@@ -1,0 +1,36 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "apoc_trade:block/senryou_truck_particle",
+    "a": "apoc_trade:block/senryou_truck"
+  },
+  "elements": [
+    {
+      "from": [8, 0, 6],
+      "to": [9, 3, 16],
+      "faces": {
+        "north": {
+          "texture": "#a",
+          "uv": [5.65625, 4.96875, 5.6875, 5.0625]
+        },
+        "south": {
+          "texture": "#a",
+          "uv": [5.65625, 4.96875, 5.6875, 5.0625]
+        },
+        "west": {
+          "texture": "#a",
+          "uv": [2.0625, 4.96875, 2.375, 5.0625]
+        },
+        "east": {
+          "texture": "#a",
+          "uv": [2.4375, 4.96875, 2.75, 5.0625]
+        },
+        "up": {
+          "texture": "#a",
+          "uv": [11.78125, 3.28125, 11.8125, 3.59375]
+        }
+      }
+    }
+  ]
+}

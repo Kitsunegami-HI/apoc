@@ -19,6 +19,7 @@
 | `rounds.py`、`mags.py` | apoc-guns 的子弹和弹匣：复装台界面里的剖面、拉杆，特种弹的记号；弹匣的图标 |
 | `icons.py`、`trade.py` | apoc-medical 医疗物品、apoc-trade 界面图标（16×16）的样张；`icons.py` 里还有画图标的共用件：把十六行字母变成图、描边、连物品模型一起写 |
 | `merchants.py` | apoc-trade 七个商人的 64×64 玩家皮肤（宽手臂，带外层，#186） |
+| `senryou.py`、`senryou_layout.py` | apoc-trade 的千两屋：黄色轻型货车（货箱一侧打开成屋台，一个方块分成 3×5×7 格，每格一个模型），和摊子上的招财猫、暖帘、红灯笼、魔晶提灯；`senryou_layout.py` 记着哪些格子留给这些摆设，结构脚本 `tools/structures/build_senryou_ya.py` 也读它 |
 | `medical.py`、`drugs.py` | apoc-medical 的物品图标，选定的 A 制式（已决第 34 条）：`medical.py` 画外伤包扎、夹板和手术器材，`drugs.py` 画内服药、辐射药剂、抗感染药和扫描仪 |
 | `suit.py` | apoc-medical 的防化服：四件的图标，穿在身上的两张贴图 |
 | `goods.py` | apoc-raid 的物品图标：24 样军用物资，四样造弹药的（军用火药、雷酸汞、白磷、钨芯），灰晶、撤离钥匙、情报笔记、信号弹 |
@@ -76,6 +77,7 @@ uv run --project tools/art apoc-art export medical    # 只写一个 mod
 | apoc-raid | 呼叫台：`models/block/pickup_beacon.json`、`textures/block/pickup_beacon.png`，会动的两张 `pickup_beacon_light.png`（灯）、`pickup_beacon_beam.png`（一格高的光柱），不带光柱的物品模型（#185） | `pad.py` |
 | apoc-trade | 交易点界面的图标物品 C 票据：`textures/item/icon_<名字>.png` 共 10 张（#91） | `trade.py` |
 | apoc-trade | 七个商人的皮肤：`textures/entity/merchant/` 的 `military`、`mechanic`、`mages`、`clinic`、`scavengers`、`farm`、`smith`（#186） | `merchants.py` |
+| apoc-trade | 千两屋：货车 `models/block/senryou_truck/part_<格>.json`（没有东西的格子用 `empty`）、`textures/block/senryou_truck.png`、方块状态（按 `facing`、`part`）；招财猫 `maneki_neko`（`low` 的模型低半格，坐在半格高的柜台上）、暖帘 `noren_<sen、ryo、ya>`、红灯笼 `chochin`、魔晶提灯 `crystal_lantern` 的模型、贴图和方块状态。改了货车占哪些格子，要重跑 `tools/structures/build_senryou_ya.py` | `senryou.py` |
 | apoc-ui | 三套皮肤 `copper`（A 方舟铜铆，默认）、`ledger`（B 病历卡）、`arcane`（C 魔导终端）：`textures/gui/sprites/skin/<皮肤>/` 各 27 张精灵图和 mcmeta，样式 json `apoc_ui/skin/<皮肤>.json`（#133） | `ui.py` |
 
 夜里的装备的样张（图标、戴在头上的样子）：

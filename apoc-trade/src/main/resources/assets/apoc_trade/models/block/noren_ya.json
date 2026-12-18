@@ -1,0 +1,74 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_trade:block/noren_ya",
+    "all": "apoc_trade:block/noren_ya"
+  },
+  "elements": [
+    {
+      "from": [0.5, -2, 3.25],
+      "to": [15.5, 12, 3.75],
+      "neoforge_data": {
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [0.25, 0.25, 4, 3.75],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [4.5, 0.25, 8.25, 3.75],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [8.75, 0.25, 8.875, 3.75],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [8.75, 0.25, 8.875, 3.75],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [0.25, 4.25, 4, 4.375],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [0.25, 4.25, 4, 4.375],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [0, 12, 3],
+      "to": [16, 13, 4],
+      "faces": {
+        "north": {
+          "uv": [9.5, 0.25, 13.5, 0.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [9.5, 0.25, 13.5, 0.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [4.5, 4.25, 4.75, 4.5],
+          "texture": "#all",
+          "cullface": "west"
+        },
+        "east": {
+          "uv": [4.5, 4.25, 4.75, 4.5],
+          "texture": "#all",
+          "cullface": "east"
+        },
+        "up": {
+          "uv": [9.5, 0.25, 13.5, 0.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [9.5, 0.25, 13.5, 0.5],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

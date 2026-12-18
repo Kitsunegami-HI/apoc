@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_trade:block/senryou_truck_particle"
+  },
+  "elements": []
+}
