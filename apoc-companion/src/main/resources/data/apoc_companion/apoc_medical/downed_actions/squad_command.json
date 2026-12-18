@@ -1,0 +1,6 @@
+{
+  "actions": [
+    "apoc_companion:ping",
+    "apoc_companion:order"
+  ]
+}

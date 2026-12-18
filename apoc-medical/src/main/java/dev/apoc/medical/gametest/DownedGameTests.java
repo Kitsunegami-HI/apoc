@@ -294,7 +294,10 @@ public final class DownedGameTests {
         h.succeed();
     }
 
-    /** A mod's own action: refused with a reason unless its id is in the downed_actions data. */
+    /**
+     * A mod's own action: refused with a reason unless its id is in the downed_actions data; out cold (head at zero),
+     * refused even then.
+     */
     @GameTest(template = EMPTY)
     public static void modActions(GameTestHelper h) {
         ResourceLocation listed = ApocMedical.id("gametest/allowed"), unlisted = ApocMedical.id("gametest/unlisted");
@@ -306,9 +309,16 @@ public final class DownedGameTests {
         h.assertTrue(refused.isCanceled(), "an action off the whitelist went through");
         h.assertTrue(refused.reason() != null, "the refusal came without a reason");
         h.assertFalse(PlayerActionEvent.allowed(player, raidOnly), "an action whitelisted for a missing mod went through");
+        ServerPlayer out = survivor(h);
+        Body body = Bodies.of(out);
+        Downed.enter(out, body, out.damageSources().generic(), true);
+        Bodies.apply(out, body);
+        h.assertTrue(Downed.out(out), "the player was not knocked out");
+        h.assertFalse(PlayerActionEvent.allowed(out, listed), "a player out cold was allowed a whitelisted action");
         ServerPlayer up = survivor(h);
         h.assertTrue(PlayerActionEvent.allowed(up, unlisted), "a player who is up was refused an action");
         leave(player);
+        leave(out);
         leave(up);
         h.succeed();
     }
