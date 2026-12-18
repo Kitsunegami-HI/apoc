@@ -7,6 +7,7 @@ import dev.apoc.ark.cabin.Cabins;
 import dev.apoc.ark.landing.Jumps;
 import dev.apoc.lib.attach.TravelPermit;
 import dev.apoc.lib.data.Milestones;
+import dev.apoc.lib.service.CompanionQuery;
 import dev.apoc.lib.tag.ApocTags;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -41,9 +42,9 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
  * Who comes along when a player changes dimension with a travel permit (a landing pod, an extraction, the beacon):
  *
  * <ul>
- *   <li>one companion: the nearest entity in {@code #apoc:companion} that the player owns, within {@value #FOLLOW_RANGE}
- *   blocks and following them: on their lead, or else neither told to sit nor kept to a home area (a maid in home
- *   mode);</li>
+ *   <li>one companion: the nearest entity in {@code #apoc:companion} that the player owns, on duty (lib 1.25.0), within
+ *   {@value #FOLLOW_RANGE} blocks and following them: on their lead, or else neither told to sit nor kept to a home area
+ *   (a maid in home mode);</li>
  *   <li>coming back aboard (into an ark dimension from outside it), and going home to one's own cabin by lift, also one
  *   animal on the player's lead, within {@value #LEASH_RANGE} blocks: livestock for the cabins
  *   ({@link #CABIN_LIVESTOCK}, not somebody else's, no chest).</li>
@@ -93,13 +94,16 @@ public final class Companions {
     }
 
     /**
-     * Whether {@code entity} is a companion of {@code player}'s following them. One on their lead is, whatever else:
+     * Whether {@code entity} is a companion of {@code player}'s following them. One off duty never is (lib 1.25.0
+     * {@code CompanionQuery#onDuty}). One on their lead is, whatever else:
      * vanilla keeps a leashed mob to an area round its holder ({@code restrictTo}), which would otherwise read as a home
      * area. Off the lead, it must not be told to sit nor kept to a home area (a maid in home mode).
      */
     static boolean isFollowing(Entity entity, ServerPlayer player) {
         if (!entity.isAlive() || !entity.getType().is(ApocTags.Entities.COMPANION)) return false;
         if (!(entity instanceof OwnableEntity owned) || !player.getUUID().equals(owned.getOwnerUUID())) return false;
+        // Off duty (lib 1.25.0; her owner's choice on the integrated screen) she stays where she is, lead or no lead.
+        if (!CompanionQuery.get().onDuty(entity.getUUID())) return false;
         if (entity.distanceToSqr(player) > FOLLOW_RANGE * FOLLOW_RANGE) return false;
         if (entity instanceof Leashable leashable && leashable.getLeashHolder() == player) return true;
         if (entity instanceof TamableAnimal tamed && tamed.isOrderedToSit()) return false;
