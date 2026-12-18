@@ -30,6 +30,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.level.levelgen.structure.templatesystem.BlockIgnoreProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.api.distmarker.Dist;
@@ -183,7 +184,8 @@ public final class SenryouScenes {
         for (BlockPos at : BlockPos.betweenClosed(o.offset(-12, 0, -12), o.offset(16, 10, 20))) level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
         StructureTemplate shop = level.getStructureManager().get(ApocTrade.id("senryou_ya"))
                 .orElseThrow(() -> new IllegalStateException("no template apoc_trade:senryou_ya"));
-        shop.placeInWorld(level, o, o, new StructurePlaceSettings(), level.random, Block.UPDATE_ALL);
+        // Its shopkeeper's marker is apoc-ark's to put her in by; here it is left out.
+        shop.placeInWorld(level, o, o, new StructurePlaceSettings().addProcessor(BlockIgnoreProcessor.STRUCTURE_BLOCK), level.random, Block.UPDATE_ALL);
         origin = o;
         p.getAbilities().flying = true;
         p.onUpdateAbilities();

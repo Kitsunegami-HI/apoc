@@ -1,0 +1,6 @@
+{
+  "values": [
+    {"id": "apoc_facility:safehouse", "required": false},
+    {"id": "apoc_facility:safehouse_desert", "required": false}
+  ]
+}

@@ -95,6 +95,42 @@ public final class ShopkeeperGameTests {
         h.succeed();
     }
 
+    /**
+     * apoc-ark's stall brings her in by its template's marker, {@code apoc_ark:entity apoc_companion:companion west
+     * {open_shop:1b}}: put where the marker was and facing that way, she opens shop there the first time she ticks, as 千两,
+     * and bears the stall's mark ({@link CompanionEntity#KEEPS_SHOP}); saved before that, she still does once loaded; leaving
+     * her shop takes the mark off.
+     */
+    @GameTest(template = ARENA)
+    public static void theStallsMarkerOpensHerShop(GameTestHelper h) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        BlockPos post = h.absolutePos(new BlockPos(8, 1, 8));
+        net.minecraft.nbt.CompoundTag nbt = net.minecraft.nbt.TagParser.parseTag("{open_shop:1b}");
+        nbt.putString("id", "apoc_companion:companion");
+        CompanionEntity her = (CompanionEntity) net.minecraft.world.entity.EntityType.loadEntityRecursive(nbt, h.getLevel(), e -> {
+            e.moveTo(post.getX() + 0.5, post.getY(), post.getZ() + 0.5, 90, 0);
+            return e;
+        });
+        h.assertTrue(her != null && !her.keepsShop(), "she keeps shop before she is anywhere");
+        CompanionEntity saved = ApocCompanion.COMPANION.get().create(h.getLevel());
+        saved.load(her.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+        saved.setUUID(UUID.randomUUID());
+        h.getLevel().addFreshEntity(her);
+        h.getLevel().addFreshEntity(saved);
+        h.runAfterDelay(2, () -> {
+            for (CompanionEntity one : List.of(her, saved)) {
+                h.assertTrue(one.keepsShop() && one.outfit() == Outfit.SHOP && one.getItemBySlot(EquipmentSlot.CHEST).is(ApocCompanion.SHOP_LINING.get()),
+                        "she has not opened shop as 千两");
+                h.assertTrue(one.shopOr(BlockPos.ZERO).equals(post) && one.getRestrictCenter().equals(post), "her shop is not where the marker was: " + one.shopOr(BlockPos.ZERO));
+                h.assertTrue(one.getTags().contains(CompanionEntity.KEEPS_SHOP), "she does not bear the stall's mark");
+            }
+            her.setKeepsShop(false);
+            h.assertFalse(her.getTags().contains(CompanionEntity.KEEPS_SHOP), "she bears the stall's mark though she keeps no shop");
+            her.discard();
+            saved.discard();
+            h.succeed();
+        });
+    }
+
     /** One of the infected in her sight (behind her: she turns) she aims at and shoots; it comes for her. */
     @GameTest(template = ARENA, timeoutTicks = 200)
     public static void sheShootsTheInfected(GameTestHelper h) {

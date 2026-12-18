@@ -29,6 +29,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.AABB;
@@ -141,47 +142,60 @@ public final class Camps {
         Vec3i size = camp.getSize();
         int west = coming.middle().getX() - size.getX() / 2, north = coming.middle().getZ() - size.getZ() / 2;
         BlockPos corner = new BlockPos(west, CampGround.level(level, west, north, size.getX(), size.getZ()), north);
-        StructurePlaceSettings settings = new StructurePlaceSettings();
-        List<StructureTemplate.StructureBlockInfo> markers = camp.filterBlocks(corner, settings, Blocks.STRUCTURE_BLOCK);
-        camp.placeInWorld(level, corner, corner, settings, level.getRandom(), Block.UPDATE_CLIENTS);
-        AABB box = AABB.of(camp.getBoundingBox(settings, corner)).inflate(1);
-        for (StructureTemplate.StructureBlockInfo marker : markers) {
-            String metadata = marker.nbt() == null ? "" : marker.nbt().getString("metadata");
-            try {
-                mark(level, marker.pos(), metadata, box);
-            } catch (CommandSyntaxException | RuntimeException e) {
-                level.setBlock(marker.pos(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-                LOG.warn("Camp template {} has a bad marker, \"{}\"", coming.template(), metadata, e);
-            }
-        }
+        placeWithMarkers(level, coming.template(), camp, corner, new StructurePlaceSettings());
         // apoc-map's map of it would show the ground as it was.
         TerrainSummary.survey(level, coming.chunks().getFirst(), coming.chunks().getLast());
         LOG.info("Placed the camp {} in {} at {}", coming.template(), level.dimension().location(), coming.middle().atY(corner.getY()));
     }
 
-    /** Puts in what the marker at {@code pos} names. */
-    private static void mark(ServerLevel level, BlockPos pos, String metadata, AABB camp) throws CommandSyntaxException {
+    /**
+     * Places {@code template} from {@code corner} as {@code settings} has it (turned, perhaps), then puts in what its data
+     * markers name ({@link Camps}), turned with it; a bad marker is logged and left out.
+     *
+     * @return the entities its markers put in
+     */
+    static List<Entity> placeWithMarkers(ServerLevel level, ResourceLocation id, StructureTemplate template, BlockPos corner, StructurePlaceSettings settings) {
+        List<StructureTemplate.StructureBlockInfo> markers = template.filterBlocks(corner, settings, Blocks.STRUCTURE_BLOCK);
+        template.placeInWorld(level, corner, corner, settings, level.getRandom(), Block.UPDATE_CLIENTS);
+        AABB box = AABB.of(template.getBoundingBox(settings, corner)).inflate(1);
+        List<Entity> put = new ArrayList<>();
+        for (StructureTemplate.StructureBlockInfo marker : markers) {
+            String metadata = marker.nbt() == null ? "" : marker.nbt().getString("metadata");
+            try {
+                Entity entity = mark(level, marker.pos(), metadata, box, settings.getRotation());
+                if (entity != null) put.add(entity);
+            } catch (CommandSyntaxException | RuntimeException e) {
+                level.setBlock(marker.pos(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                LOG.warn("Template {} has a bad marker, \"{}\"", id, metadata, e);
+            }
+        }
+        return put;
+    }
+
+    /** Puts in what the marker at {@code pos} names, the template turned {@code rotation}: the entity it put in, if any. */
+    private static @Nullable Entity mark(ServerLevel level, BlockPos pos, String metadata, AABB camp, Rotation rotation) throws CommandSyntaxException {
         String[] words = metadata.trim().split("\\s+", 4);
         switch (words[0]) {
             case "apoc_ark:block" -> {
                 Block block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(words[1]))
                         .orElseGet(() -> BuiltInRegistries.BLOCK.get(ResourceLocation.parse(words[2])));
                 level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_CLIENTS);
+                return null;
             }
             case "apoc_ark:entity" -> {
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
                 CompoundTag nbt = TagParser.parseTag(words[3]);
                 nbt.putString("id", words[1]);
                 EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(words[1])).orElse(null);
-                float yaw = Direction.byName(words[2]).toYRot();
-                if (type != null) stand(level, pos, type, nbt, yaw, camp);
+                float yaw = rotation.rotate(Direction.byName(words[2])).toYRot();
+                return type == null ? null : stand(level, pos, type, nbt, yaw, camp);
             }
             default -> throw new IllegalArgumentException("no such marker");
         }
     }
 
     /** Stands an entity at {@code pos}: the one there, if the camp has been here before, goes. */
-    private static void stand(ServerLevel level, BlockPos pos, EntityType<?> type, CompoundTag nbt, float yaw, AABB camp) {
+    private static @Nullable Entity stand(ServerLevel level, BlockPos pos, EntityType<?> type, CompoundTag nbt, float yaw, AABB camp) {
         level.getEntities(type, camp, old -> old.blockPosition().getX() == pos.getX() && old.blockPosition().getZ() == pos.getZ()).forEach(Entity::discard);
         @Nullable Entity entity = EntityType.loadEntityRecursive(nbt, level, e -> {
             e.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, 0);
@@ -189,6 +203,6 @@ public final class Camps {
             e.setYBodyRot(yaw);
             return e;
         });
-        if (entity != null) level.addFreshEntity(entity);
+        return entity != null && level.addFreshEntity(entity) ? entity : null;
     }
 }

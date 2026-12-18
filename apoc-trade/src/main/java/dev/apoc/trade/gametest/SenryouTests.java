@@ -18,6 +18,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.StructureBlock;
+import net.minecraft.world.level.block.state.properties.StructureMode;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -50,6 +53,24 @@ public final class SenryouTests {
         h.assertTrue(count(template, SenryouBlocks.CHOCHIN.get()) == 3, "not three chōchin in " + TEMPLATE);
         h.assertTrue(count(template, SenryouBlocks.CRYSTAL_LANTERN.get()) == 1, "not one crystal lantern in " + TEMPLATE);
         h.assertTrue(count(template, SenryouBlocks.TRUCK.get()) >= 60, "too little truck in " + TEMPLATE);
+        h.succeed();
+    }
+
+    /**
+     * Its shopkeeper's marker, for apoc-ark to put her in by when it puts the stall in the landing area: one data marker,
+     * at her post in the aisle (X 2, Y 1, Z 4), apoc-companion's companion facing the counter, opening shop where she stands.
+     */
+    @GameTest(template = TEMPLATE)
+    public static void templateMarksTheShopkeeper(GameTestHelper h) {
+        StructureTemplate template = h.getLevel().getStructureManager().get(ApocTrade.id(TEMPLATE))
+                .orElseThrow(() -> new AssertionError("no template " + TEMPLATE));
+        List<StructureTemplate.StructureBlockInfo> markers = template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.STRUCTURE_BLOCK);
+        h.assertTrue(markers.size() == 1, "markers: " + markers);
+        StructureTemplate.StructureBlockInfo marker = markers.getFirst();
+        h.assertTrue(marker.pos().equals(new BlockPos(2, 1, 4)) && marker.state().getValue(StructureBlock.MODE) == StructureMode.DATA,
+                "the marker is not a data marker at her post: " + marker);
+        String metadata = marker.nbt() == null ? "" : marker.nbt().getString("metadata");
+        h.assertTrue(metadata.equals("apoc_ark:entity apoc_companion:companion west {open_shop:1b}"), "the marker says " + metadata);
         h.succeed();
     }
 
@@ -99,6 +120,9 @@ public final class SenryouTests {
         BlockPos origin = SenryouTruckBlock.origin(cell, some);
         Direction facing = some.getValue(SenryouTruckBlock.FACING);
         ServerPlayer player = h.makeMockServerPlayerInLevel();
+        // The shopkeeper's marker in the aisle is apoc-ark's to put her in by (the template placed as it is here keeps it).
+        BlockPos post = SenryouTruckBlock.cell(origin, facing, 0).relative(facing.getClockWise(), 1).above(1).relative(facing.getOpposite(), 4);
+        if (level.getBlockState(post).is(Blocks.STRUCTURE_BLOCK)) level.setBlock(post, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         // A player standing in the doorway on the box's floor, from inside the box to the step; and further in.
         AABB doorway = new AABB(SenryouTruckBlock.world(origin, facing, 19.2, 12.5, 100), SenryouTruckBlock.world(origin, facing, 28.8, 41, 111.9));
         AABB aisle = new AABB(SenryouTruckBlock.world(origin, facing, 19.2, 12.5, 40), SenryouTruckBlock.world(origin, facing, 28.8, 41, 107));
@@ -193,11 +217,12 @@ public final class SenryouTests {
         h.assertTrue(lanterns.equals(List.of(at(origin, facing, 1, 4, 2))), "the crystal lantern is at " + lanterns);
         for (BlockPos p : wantChochin) h.assertTrue(level.getLightEmission(p) > 0, "the chōchin at " + p + " is dark");
         h.assertTrue(level.getLightEmission(lanterns.getFirst()) > level.getLightEmission(wantChochin.getFirst()), "the crystal lantern is no brighter");
-        // The aisle behind the counter is open, for the shopkeeper.
+        // The aisle behind the counter is open, for the shopkeeper: her marker at her post, nothing else.
         for (int y = 1; y <= 2; y++) {
             for (int z = 2; z <= 5; z++) {
                 BlockPos p = at(origin, facing, 1, y, z);
-                h.assertTrue(level.getBlockState(p).isAir(), "the aisle is blocked at " + p + ": " + level.getBlockState(p));
+                boolean post = y == 1 && z == 4 && level.getBlockState(p).is(Blocks.STRUCTURE_BLOCK);
+                h.assertTrue(level.getBlockState(p).isAir() || post, "the aisle is blocked at " + p + ": " + level.getBlockState(p));
             }
         }
         h.succeed();
