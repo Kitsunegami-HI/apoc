@@ -386,6 +386,7 @@
   "apoc_companion.hub.duty.off": "Off duty",
   "apoc_companion.hub.duty.on_duty": "on duty",
   "apoc_companion.hub.duty.off_duty": "off duty",
+  "apoc_companion.hub.duty.paused": "Paused (she cannot act now, and takes no place in the squad)",
   "apoc_companion.hub.duty.off_duty.desc": "Off duty: takes no place in the squad, does not follow, stays where she is, and the ark leaves her",
   "apoc_companion.hub.duty.desc": "On duty she takes a place in your squad and goes with you; off duty she takes none, stays where she is, and the ark leaves her.",
   "apoc_companion.duty.on": "%s is on duty: she goes with you and takes a place in the squad",

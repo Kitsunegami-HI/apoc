@@ -51,7 +51,11 @@ public final class HubViews {
             for (UUID companion : companions.companionsOf(id)) {
                 boolean onDuty = companions.onDuty(companion);
                 // One waiting to be rescued takes no place, but her squad mates are to know where she lies.
-                if (his || onDuty || Hires.of(server).plight(companion) == Plight.AWAITING) squad.add(companionRow(server, companion, id, his, onDuty));
+                // Her row says her owner's switch: waiting, in the infirmary or resting, her state says why she takes no place.
+                Hires.Hire hire = Hires.of(server).of(companion).orElse(null);
+                if (his || onDuty || hire != null && hire.plight() == Plight.AWAITING) {
+                    squad.add(companionRow(server, companion, id, his, hire != null && hire.plight() != Plight.FINE ? hire.onDuty() : onDuty));
+                }
             }
         }
         boolean squads = ApocServices.present(SquadControl.KEY);

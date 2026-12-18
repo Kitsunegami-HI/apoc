@@ -153,6 +153,15 @@ public final class RescueGameTests {
             h.assertTrue(SquadView.get().room(owner) == room + 1, "she keeps her place: " + room + " then " + SquadView.get().room(owner));
             h.assertTrue(CompanionQuery.get().companionsOf(owner.getUUID()).equals(List.of(her.getUUID())) && hire.owner().equals(owner.getUUID())
                     && hire.who().equals(Hires.SENRYOU), "she is not his still");
+            // His screen, and his squad mate's: her row says she waits to be rescued (the mate's too, though she takes no place).
+            ServerPlayer mate = RecruitGameTests.player(h, 4.5, 11.5);
+            TestSquadControl.form(owner.getUUID(), mate.getUUID());
+            for (ServerPlayer who : List.of(owner, mate)) {
+                HubView.Member row = HubViews.build(who).squad().stream().filter(m -> m.id().equals(her.getUUID())).findFirst().orElse(null);
+                h.assertTrue(row != null && row.state() == HubView.State.AWAITING && row.onDuty(), who.getGameProfile().getName() + "'s screen has her as " + row);
+            }
+            h.assertTrue(mate(owner, her).state() == HubView.State.AWAITING, "his companions tab has her as " + mate(owner, her).state());
+            RecruitGameTests.leave(mate);
             h.assertTrue(fall(her, her.damageSources().magic()) && hire(h, her).plight() == Plight.AWAITING && hire(h, her).epoch() == hire.epoch(),
                     "a killing blow as she lies there went ahead, or changed her plight");
             h.assertFalse(fall(keeper, keeper.damageSources().generic()), "the death of one nobody has taken on was called off");

@@ -201,8 +201,10 @@ final class CompanionsPane {
             case RESTING -> out.add(new Line(Component.translatable("apoc_companion.hub.mate.rest", HubText.clock(m.restLeft())), body));
             default -> {}
         }
-        out.add(new Line(Component.translatable("apoc_companion.hub.mate.duty",
-                Component.translatable(m.onDuty() ? "apoc_companion.hub.duty.on_duty" : "apoc_companion.hub.duty.off_duty")), body));
+        // Waiting to be rescued, in the infirmary or resting she is off duty whatever the switch says.
+        boolean paused = m.state() == HubView.State.AWAITING || m.state() == HubView.State.INFIRMARY || m.state() == HubView.State.RESTING;
+        out.add(new Line(Component.translatable("apoc_companion.hub.mate.duty", Component.translatable(paused ? "apoc_companion.hub.duty.paused"
+                : m.onDuty() ? "apoc_companion.hub.duty.on_duty" : "apoc_companion.hub.duty.off_duty")), body));
         if (m.state() != HubView.State.AWAY) {
             Component held = m.held().isEmpty() ? Component.translatable("apoc_companion.hub.mate.nothing")
                     // A crossbow is its own kind: no need to say it twice.

@@ -51,7 +51,7 @@ import org.slf4j.Logger;
 
 /**
  * Development only (not in the jar): a companion's fall, rescue and revival photographed ({@code ./gradlew
- * :apoc-companion:runClient -PcompanionScenes=rescue -PcompanionWith=apoc-medical,apoc-raid,apoc-trade}: medical holds her
+ * :apoc-companion:runClient -PcompanionScenes=rescue -PcompanionWith=apoc-medical,apoc-raid,apoc-trade,apoc-ark,apoc-map}: medical holds her
  * and gives her a body, raid's surge moves the map's epoch on and leaves her corpse, trade sets her fee; with apoc-ark too,
  * the infirmary is the ark's, else the world's spawn). In a flat world the player has taken 千两 on and has money. Shots:
  * she lies limp where she fell, waiting to be rescued (a blow from his side, then a death called off); his screen's
@@ -165,8 +165,15 @@ public final class RescueScenes {
             level = (ServerLevel) her.level();
             at = her.position();
         } else {
-            LOG.warn("rescue scenes: she is nowhere to be seen");
-            return;
+            // Not loaded (brought aboard, her arrival's chunk let go): where she was last seen; the camera loads it.
+            java.util.Optional<net.minecraft.core.GlobalPos> seen = senryou == null ? java.util.Optional.empty()
+                    : Hires.of(server).of(senryou).flatMap(Hires.Hire::seen);
+            level = seen.map(g -> server.getLevel(g.dimension())).orElse(null);
+            if (level == null) {
+                LOG.warn("rescue scenes: she is nowhere to be seen");
+                return;
+            }
+            at = Vec3.atBottomCenterOf(seen.get().pos());
         }
         player.setGameMode(GameType.SPECTATOR);
         player.getAbilities().flying = true;
@@ -194,12 +201,12 @@ public final class RescueScenes {
 
         SHOTS.add(new Shot("ready", p -> {}, null, null, 80));
         // A blow from his side, then her death called off: she lies limp where she fell.
-        SHOTS.add(new Shot("awaiting", p -> fall(p, true), new View(Target.HER, -2.2, 1.6, -2.2, -45, 30), null, 160));
+        SHOTS.add(new Shot("awaiting", p -> fall(p, true), new View(Target.HER, -1.6, 1.4, -1.6, -45, 35), null, 160));
         SHOTS.add(new Shot("hub_awaiting", p -> {}, null, HubScreen.Tab.COMPANIONS, 80));
         SHOTS.add(new Shot("squad_awaiting", p -> {}, null, HubScreen.Tab.SQUAD, 80));
         // The surge run on until the map refreshes where she lies: she counts as dead, her things left where she fell.
         SHOTS.add(new Shot("corpse", RescueScenes::refresh, new View(Target.CORPSE, -2.2, 1.6, -2.2, -45, 35), null, 120));
-        SHOTS.add(new Shot("infirmary", p -> {}, new View(Target.HER, -2.0, 1.4, -2.0, -45, 30), null, 120));
+        SHOTS.add(new Shot("infirmary", p -> {}, new View(Target.HER, -1.8, 1.4, -1.8, -45, 35), null, 160));
         SHOTS.add(new Shot("hub_infirmary", p -> {}, null, HubScreen.Tab.COMPANIONS, 80));
         SHOTS.add(new Shot("hub_resting", p -> LOG.info("rescue scenes: paid: {}", Rescues.pay(p, senryou).message().getString()),
                 new View(Target.HER, -2.5, 1.0, -2.5, -45, 15), HubScreen.Tab.COMPANIONS, 100));

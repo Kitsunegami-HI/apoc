@@ -386,6 +386,7 @@
   "apoc_companion.hub.duty.off": "下岗",
   "apoc_companion.hub.duty.on_duty": "在岗",
   "apoc_companion.hub.duty.off_duty": "下岗",
+  "apoc_companion.hub.duty.paused": "暂停（她现在不能行动，不占小队位置）",
   "apoc_companion.hub.duty.off_duty.desc": "下岗：不占小队位置，不跟随，留在原地，方舟也不带她",
   "apoc_companion.hub.duty.desc": "在岗的同伴占小队一个位置、跟着你走；下岗的不占位置、留在原地，方舟也不带她。",
   "apoc_companion.duty.on": "%s 上岗了：跟着你，占小队一个位置",
