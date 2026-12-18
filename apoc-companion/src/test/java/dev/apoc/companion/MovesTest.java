@@ -95,6 +95,18 @@ class MovesTest {
         assertNull(Moves.choose(new Moves.State(true, false, false, false, false, Stance.STAND, 0, 0, false, "rifle", Gun.AIM, false, false, Lean.NONE)).upper());
     }
 
+    /** At rest she sits, or lies on her side (her own clip, of the whole body: no gun in her arms); moving, she is up. */
+    @Test
+    void atRestSheSitsOrLies() {
+        assertEquals("sit", Moves.choose(armed("rifle", Gun.LOWERED, Stance.SIT, 0, false, false)).base());
+        assertEquals("apoc:lowered:rifle", Moves.choose(armed("rifle", Gun.LOWERED, Stance.SIT, 0, false, false)).upper(), "sitting, her gun is not down");
+        assertEquals("act_rest", Moves.choose(armed("rifle", Gun.LOWERED, Stance.LIE, 0, false, false)).base());
+        assertNull(Moves.choose(armed("rifle", Gun.LOWERED, Stance.LIE, 0, false, false)).upper(), "lying, her arms are her gun's");
+        assertNull(Moves.choose(armed("rifle", Gun.LOWERED, Stance.LIE, 0, false, false)).lean());
+        assertEquals("walk", Moves.choose(armed("rifle", Gun.LOWERED, Stance.LIE, 0.1, false, false)).base());
+        assertEquals("crouch_idle", Moves.resolve("sit", Set.of("idle", "crouch_idle")::contains), "no sitting clip, she does not crouch");
+    }
+
     @Test
     void sheLeansOnlyWhereSheCan() {
         Moves.State leaning = new Moves.State(false, false, false, false, false, Stance.CROUCH, 0, 0, false, "rifle", Gun.AIM, false, false, Lean.RIGHT);

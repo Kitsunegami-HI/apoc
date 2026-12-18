@@ -104,6 +104,7 @@ public record HubView(boolean squads, int room, boolean leads, List<Member> squa
      * One of his companions.
      *
      * @param who       who she is (as the hires say: {@code senryou})
+     * @param specialty what she is good at, from her character's data ({@code medic}, ...); "" for none known
      * @param health    0–1; below 0 for not known (she is not loaded)
      * @param entity    her network id, where the client can find her: in his dimension; -1 otherwise
      * @param held      what she holds in her main hand, and {@code gunClass} the kind of gun it is ("" for none)
@@ -114,12 +115,13 @@ public record HubView(boolean squads, int room, boolean leads, List<Member> squa
      * @param inReach   near enough for her equipment screen
      * @param order     her order where she stands
      */
-    public record Mate(UUID id, Component name, String who, boolean onDuty, State state, float health, int entity, ItemStack held, String gunClass,
+    public record Mate(UUID id, Component name, String who, String specialty, boolean onDuty, State state, float health, int entity, ItemStack held, String gunClass,
                        int loaded, int carried, int medicine, Optional<Spot> spot, Outfit outfit, boolean canAct, boolean inReach, OrderKind order) {
         static final StreamCodec<RegistryFriendlyByteBuf, Mate> STREAM_CODEC = StreamCodec.of((buf, m) -> {
             UUIDUtil.STREAM_CODEC.encode(buf, m.id);
             ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, m.name);
             buf.writeUtf(m.who, 64);
+            buf.writeUtf(m.specialty, 32);
             buf.writeBoolean(m.onDuty);
             buf.writeEnum(m.state);
             buf.writeFloat(m.health);
@@ -134,7 +136,7 @@ public record HubView(boolean squads, int room, boolean leads, List<Member> squa
             buf.writeBoolean(m.canAct);
             buf.writeBoolean(m.inReach);
             buf.writeEnum(m.order);
-        }, buf -> new Mate(UUIDUtil.STREAM_CODEC.decode(buf), ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf), buf.readUtf(64), buf.readBoolean(),
+        }, buf -> new Mate(UUIDUtil.STREAM_CODEC.decode(buf), ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf), buf.readUtf(64), buf.readUtf(32), buf.readBoolean(),
                 buf.readEnum(State.class), buf.readFloat(), buf.readVarInt(), ItemStack.OPTIONAL_STREAM_CODEC.decode(buf), buf.readUtf(32), buf.readVarInt(),
                 buf.readVarInt(), buf.readVarInt(), buf.readOptional(Spot.STREAM_CODEC::decode), buf.readEnum(Outfit.class), buf.readBoolean(),
                 buf.readBoolean(), buf.readEnum(OrderKind.class)));

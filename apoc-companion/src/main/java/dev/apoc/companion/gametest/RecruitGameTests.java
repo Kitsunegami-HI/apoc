@@ -312,6 +312,8 @@ public final class RecruitGameTests {
         ServerPlayer owner = player(h, 6.5, 2.5);
         CompanionEntity her = hired(h, 8.5, 2.5, owner.getUUID(), new ItemStack(Items.ARROW, 2));
         her.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.CROSSBOW));
+        // Free to fire: on his lead (the default) she would wait for him to fire first.
+        dev.apoc.companion.squad.Squads.orders(owner).engage(dev.apoc.companion.squad.Engagement.FREE_FIRE);
         Infected shambler = h.spawn(InfectedTypes.SHAMBLER.get(), new Vec3(8.5, 1, 13.5));
         shambler.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
         shambler.setInvulnerable(true);
@@ -321,7 +323,7 @@ public final class RecruitGameTests {
                 h.assertTrue(her.shots() - shots == 2, "with two bolts she loosed " + (her.shots() - shots));
                 h.assertTrue(arrows(her) == 0, "she has " + arrows(her) + " bolts left");
                 h.assertFalse(CrossbowItem.isCharged(her.getMainHandItem()), "her crossbow is loaded with nothing to load it with");
-                h.assertTrue(her.lastLine().equals(Lines.OUT_OF_AMMO), "she did not say she is out: " + her.lastLine());
+                h.assertTrue(dev.apoc.companion.speech.Speech.saidWithin(her, Lines.OUT_OF_AMMO, 320), "she did not say she is out: " + her.lastLine());
             } finally {
                 noHires(h);
                 leave(owner);

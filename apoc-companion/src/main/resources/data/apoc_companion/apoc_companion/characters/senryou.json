@@ -1,0 +1,8 @@
+{
+  "name": "apoc_companion.senryou",
+  "lines": "apoc_companion.line.senryou",
+  "specialty": "medic",
+  "bravery": 0.6,
+  "chattiness": 0.6,
+  "reaction": [0.2, 0.6]
+}

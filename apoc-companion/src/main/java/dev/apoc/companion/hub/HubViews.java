@@ -102,7 +102,8 @@ public final class HubViews {
         Hires.Hire hire = Hires.of(player.server).of(companion).orElse(null);
         boolean here = her != null && her.level() == player.level();
         ItemStack held = her != null ? her.getMainHandItem().copy() : ItemStack.EMPTY;
-        return new HubView.Mate(companion, name(her, hire), hire != null ? hire.who() : "", hire == null || hire.onDuty(), state(her), health(her),
+        String specialty = her != null ? her.persona().specialty().getSerializedName() : hire != null ? Who.specialty(hire.who()).orElse("") : "";
+        return new HubView.Mate(companion, name(her, hire), hire != null ? hire.who() : "", specialty, hire == null || hire.onDuty(), state(her), health(her),
                 here ? her.getId() : -1, held, Arms.gunClass(held), her != null ? Arms.loaded(her) : -1, her != null ? Arms.carried(her) : -1,
                 her != null ? Arms.medicine(her) : -1, spot(her, hire), her != null ? her.outfit() : Outfit.FIELD, her != null && Duty.canAct(her),
                 her != null && inReach(player, her), orders.standing(companion).kind());

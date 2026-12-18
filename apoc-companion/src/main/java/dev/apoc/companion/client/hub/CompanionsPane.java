@@ -4,7 +4,6 @@ import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Outfit;
 import dev.apoc.companion.hub.HubActions;
 import dev.apoc.companion.hub.HubView;
-import dev.apoc.companion.hub.Who;
 import dev.apoc.ui.client.Rect;
 import dev.apoc.ui.client.ScrollList;
 import dev.apoc.ui.client.UiButton;
@@ -184,9 +183,8 @@ final class CompanionsPane {
         UiSkin skin = UiSkin.get();
         int body = skin.colour(UiSkin.BODY);
         List<Line> out = new ArrayList<>();
-        Component name = Who.specialty(m.who())
-                .<Component>map(s -> Component.translatable("apoc_companion.hub.mate.title", m.name(), Component.translatable("apoc_companion.hub.specialty." + s)))
-                .orElse(m.name());
+        Component name = m.specialty().isEmpty() ? m.name()
+                : Component.translatable("apoc_companion.hub.mate.title", m.name(), Component.translatable("apoc_companion.hub.specialty." + m.specialty()));
         out.add(new Line(name, skin.colour(UiSkin.TITLE)));
         Component state = m.health() < 0 ? HubText.state(m.state(), false)
                 : Component.translatable("apoc_companion.hub.mate.state_health", HubText.state(m.state(), false), HubText.health(m.health()));
