@@ -388,6 +388,8 @@ public final class CompanionScenes {
     private static void setUpRagdoll(ServerPlayer player) {
         String[] grounds = {"flat", "step", "slope", "slab", "box"}, from = {"front", "back", "left", "right"};
         Vec3[] pushes = {new Vec3(0, 0, 1), new Vec3(0, 0, -1), new Vec3(1, 0, 0), new Vec3(-1, 0, 0)};
+        // First, nothing: the first shot's work on the server does not always take (the player may not be there yet).
+        SHOTS.add(new Shot("ragdoll_ready", 0, GROUND + 6, 16, 180, 22, p -> {}, () -> {}, 40));
         for (int r = 0; r < grounds.length; r++) {
             int row = r;
             double rowX = r * 128;
@@ -428,7 +430,6 @@ public final class CompanionScenes {
             }, 240));
             for (int j = 0; j < 8; j++) {
                 Vec3 at = feet.get(j);
-                int which = j;
                 String name = "ragdoll_" + grounds[r] + "_" + (j < 4 ? "field" : "shop") + "_" + from[j % 4];
                 // The first, after the row has settled, says how many ragdolls run here and how many sleep.
                 Runnable count = j > 0 ? () -> {} : () -> {
@@ -444,10 +445,12 @@ public final class CompanionScenes {
                 };
                 SHOTS.add(new Shot(name + "_side", at.x + 2.3, at.y + 0.6, at.z, 90, 14, p -> {}, count, j == 0 ? 21 : 12));
                 SHOTS.add(new Shot(name + "_top", at.x, at.y + 3.2, at.z, 180, 90, p -> {}, () -> {}, 12));
-                if (row == 2 && which == 0) {
-                    SHOTS.add(new Shot(name + "_debug", at.x + 2.3, at.y + 0.9, at.z + 0.8, 70, 25, p -> {},
-                            () -> MC.getEntityRenderDispatcher().setRenderHitBoxes(true), 24));
-                }
+            }
+            if (row == 2) {
+                // The row's last: its first with F3+B (the next row's knock-out turns it off again).
+                Vec3 at = feet.get(0);
+                SHOTS.add(new Shot("ragdoll_" + grounds[r] + "_field_front_debug", at.x + 2.3, at.y + 0.9, at.z + 0.8, 70, 25, p -> {},
+                        () -> MC.getEntityRenderDispatcher().setRenderHitBoxes(true), 24));
             }
         }
 
