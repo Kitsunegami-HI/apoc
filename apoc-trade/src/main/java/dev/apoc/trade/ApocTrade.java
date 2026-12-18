@@ -28,7 +28,8 @@ import net.neoforged.fml.loading.FMLEnvironment;
  * through the lib's events and service interfaces, never their classes.
  *
  * <p>It provides the lib's {@link Wallet}: with apoc-trade installed every price in money ({@code apoc:money}, and the
- * money side of {@code apoc:fallback}) is paid from the player's account. And the lib's {@link ItemValues}.
+ * money side of {@code apoc:fallback}) is paid from the player's account. And the lib's {@link ItemValues}, and its
+ * {@code RevivalFee} (lib 1.26.0: by trust, {@code revival.RevivalFees}).
  */
 @Mod(ApocTrade.MODID)
 public final class ApocTrade {
@@ -48,6 +49,7 @@ public final class ApocTrade {
         modBus.addListener((FMLCommonSetupEvent event) -> GunMods.init(FMLEnvironment.dist.isClient()));
         ApocServices.provide(Wallet.KEY, new TradeWallet(), MODID);
         ApocServices.provide(ItemValues.KEY, new Values(), MODID);
+        ApocServices.provide(dev.apoc.lib.service.RevivalFee.KEY, dev.apoc.trade.revival.RevivalFees.INSTANCE, MODID);
     }
 
     public static ResourceLocation id(String path) {
