@@ -4,10 +4,11 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.apoc.raid.ApocRaid;
-import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.sortie.Sortie;
 import dev.apoc.raid.sortie.SortieSummary;
 import dev.apoc.raid.sortie.Sorties;
+import dev.apoc.lib.service.SquadControl;
+import dev.apoc.raid.squad.RaidSquadControl;
 import dev.apoc.raid.squad.Squads;
 import java.util.List;
 import java.util.Optional;
@@ -23,8 +24,10 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
- * {@code /apoc_raid squad} for every player: {@code invite <player>}, {@code accept}, {@code leave},
- * {@code kick <player>} (the leader), {@code list}. No one joins a squad that is out on a sortie (decided item 27). {@code /apoc_raid sortie} for admins (permission level 2):
+ * {@code /apoc_raid squad} for every player: {@code invite <player>}, {@code accept}, {@code decline}, {@code leave},
+ * {@code kick <player>} (the leader), {@code list}; all but the list as the lib's {@code SquadControl} does them
+ * ({@link RaidSquadControl}), which the integrated screen uses. No one joins a squad that is out on a sortie (decided
+ * item 27). {@code /apoc_raid sortie} for admins (permission level 2):
  * {@code status [player]}, {@code extract <player>} (extracts at once, as {@code apoc_raid:command}),
  * {@code abandon <player>}.
  */
@@ -42,6 +45,7 @@ public final class SortieCommands {
                 .then(Commands.literal("squad")
                         .then(Commands.literal("invite").then(Commands.argument("player", EntityArgument.player()).executes(SortieCommands::invite)))
                         .then(Commands.literal("accept").executes(SortieCommands::accept))
+                        .then(Commands.literal("decline").executes(SortieCommands::decline))
                         .then(Commands.literal("leave").executes(SortieCommands::leave))
                         .then(Commands.literal("kick").then(Commands.argument("player", EntityArgument.player()).executes(SortieCommands::kick)))
                         .then(Commands.literal("list").executes(SortieCommands::list)))
@@ -52,61 +56,31 @@ public final class SortieCommands {
                         .then(Commands.literal("abandon").then(Commands.argument("player", EntityArgument.player()).executes(SortieCommands::abandon)))));
     }
 
-    private static long now(CommandContext<CommandSourceStack> c) {
-        return c.getSource().getServer().overworld().getGameTime();
-    }
-
-    private static int reply(CommandContext<CommandSourceStack> c, Squads.Outcome outcome, Object... args) {
-        Component message = Component.translatable("commands.apoc_raid.squad." + outcome.key(), args);
-        if (outcome.ok()) c.getSource().sendSuccess(() -> message, false);
-        else c.getSource().sendFailure(message);
-        return outcome.ok() ? 1 : 0;
-    }
-
-    /**
-     * Decided item 27: a squad takes no one in while it is out. True if any of {@code players}, or any member of
-     * {@code squadOf}'s squad, online or not, is out on a sortie. Leaving is always allowed.
-     */
-    static boolean outOnSortie(MinecraftServer server, UUID squadOf, ServerPlayer... players) {
-        Squads squads = Squads.of(server);
-        for (ServerPlayer p : players) if (squads.squadOut(p.getUUID())) return true;
-        return squads.squadOut(squadOf);
+    /** How a squad action went, told to whoever ran the command. */
+    private static int reply(CommandContext<CommandSourceStack> c, SquadControl.Outcome outcome) {
+        if (outcome.done()) c.getSource().sendSuccess(outcome::message, false);
+        else c.getSource().sendFailure(outcome.message());
+        return outcome.done() ? 1 : 0;
     }
 
     private static int invite(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-        ServerPlayer inviter = c.getSource().getPlayerOrException();
-        ServerPlayer invitee = EntityArgument.getPlayer(c, "player");
-        if (outOnSortie(c.getSource().getServer(), inviter.getUUID(), inviter, invitee)) return reply(c, Squads.Outcome.no("in_sortie"));
-        Squads.Outcome outcome = Squads.of(c.getSource().getServer()).invite(inviter.getUUID(), invitee.getUUID(), now(c), RaidConfig.maxSquadSize());
-        if (outcome.ok()) invitee.sendSystemMessage(Component.translatable("commands.apoc_raid.squad.invite.received", inviter.getDisplayName()));
-        return reply(c, outcome, invitee.getDisplayName());
+        return reply(c, RaidSquadControl.INSTANCE.invite(c.getSource().getPlayerOrException(), EntityArgument.getPlayer(c, "player")));
     }
 
     private static int accept(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-        ServerPlayer player = c.getSource().getPlayerOrException();
-        Squads squads = Squads.of(c.getSource().getServer());
-        Optional<UUID> inviter = squads.inviterOf(player.getUUID(), now(c));
-        if (inviter.isPresent() && outOnSortie(c.getSource().getServer(), inviter.get(), player)) return reply(c, Squads.Outcome.no("in_sortie"));
-        Squads.Outcome outcome = squads.accept(player.getUUID(), now(c), RaidConfig.maxSquadSize());
-        if (outcome.ok()) tellSquad(c.getSource().getServer(), squads, player, "commands.apoc_raid.squad.joined");
-        return reply(c, outcome);
+        return reply(c, RaidSquadControl.INSTANCE.accept(c.getSource().getPlayerOrException()));
+    }
+
+    private static int decline(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        return reply(c, RaidSquadControl.INSTANCE.decline(c.getSource().getPlayerOrException()));
     }
 
     private static int leave(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-        ServerPlayer player = c.getSource().getPlayerOrException();
-        Squads squads = Squads.of(c.getSource().getServer());
-        Optional<Squads.Squad> was = squads.squadOf(player.getUUID());
-        Squads.Outcome outcome = squads.leave(player.getUUID());
-        was.ifPresent(s -> tellMembers(c.getSource().getServer(), s.members(), player, "commands.apoc_raid.squad.member_left"));
-        return reply(c, outcome);
+        return reply(c, RaidSquadControl.INSTANCE.leave(c.getSource().getPlayerOrException()));
     }
 
     private static int kick(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-        ServerPlayer leader = c.getSource().getPlayerOrException();
-        ServerPlayer target = EntityArgument.getPlayer(c, "player");
-        Squads.Outcome outcome = Squads.of(c.getSource().getServer()).kick(leader.getUUID(), target.getUUID());
-        if (outcome.ok()) target.sendSystemMessage(Component.translatable("commands.apoc_raid.squad.kicked"));
-        return reply(c, outcome, target.getDisplayName());
+        return reply(c, RaidSquadControl.INSTANCE.kick(c.getSource().getPlayerOrException(), EntityArgument.getPlayer(c, "player").getUUID()));
     }
 
     private static int list(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
@@ -120,29 +94,11 @@ public final class SortieCommands {
         List<UUID> members = squad.get().members();
         c.getSource().sendSuccess(() -> Component.translatable("commands.apoc_raid.squad.list", members.size()), false);
         for (UUID member : members) {
-            String name = name(server, member);
+            String name = RaidSquadControl.name(server, member);
             boolean leader = member.equals(squad.get().leader());
             c.getSource().sendSuccess(() -> Component.translatable(leader ? "commands.apoc_raid.squad.entry.leader" : "commands.apoc_raid.squad.entry", name), false);
         }
         return members.size();
-    }
-
-    private static String name(MinecraftServer server, UUID player) {
-        ServerPlayer online = server.getPlayerList().getPlayer(player);
-        if (online != null) return online.getGameProfile().getName();
-        return server.getProfileCache() == null ? player.toString()
-                : server.getProfileCache().get(player).map(p -> p.getName()).orElse(player.toString());
-    }
-
-    private static void tellSquad(MinecraftServer server, Squads squads, ServerPlayer about, String key) {
-        squads.squadOf(about.getUUID()).ifPresent(s -> tellMembers(server, s.members(), about, key));
-    }
-
-    private static void tellMembers(MinecraftServer server, List<UUID> members, ServerPlayer about, String key) {
-        for (UUID member : members) {
-            ServerPlayer online = server.getPlayerList().getPlayer(member);
-            if (online != null && online != about) online.sendSystemMessage(Component.translatable(key, about.getDisplayName()));
-        }
     }
 
     private static int status(CommandContext<CommandSourceStack> c, ServerPlayer player) {

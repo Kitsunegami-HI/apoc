@@ -20,12 +20,14 @@ import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
 
 /**
  * apoc-medical, as far as her keeping shop asks it, for her GameTests (which run without it): who is down ({@link #DOWN}),
+ * who is out cold ({@link #OUT}),
  * got up after 100 ticks of help from within 4.5 blocks; who is hurt ({@link #HURT}), whom paper treats, wrapped, in a
  * second. Only without apoc-medical; not in the jar.
  */
 @EventBusSubscriber(modid = ApocCompanion.MODID, bus = EventBusSubscriber.Bus.MOD)
 public final class TestMedical implements MedicalApi {
-    static final Set<LivingEntity> DOWN = Collections.newSetFromMap(new WeakHashMap<>()), HURT = Collections.newSetFromMap(new WeakHashMap<>());
+    static final Set<LivingEntity> DOWN = Collections.newSetFromMap(new WeakHashMap<>()), HURT = Collections.newSetFromMap(new WeakHashMap<>()),
+            OUT = Collections.newSetFromMap(new WeakHashMap<>());
     static final Map<LivingEntity, Integer> HELPED = new WeakHashMap<>();
     static final int TO_GET_UP = 100;
 
@@ -39,6 +41,12 @@ public final class TestMedical implements MedicalApi {
     @Override
     public boolean isDowned(LivingEntity entity) {
         return DOWN.contains(entity);
+    }
+
+    /** Out cold: those in {@link #OUT} (lib 1.25.0). */
+    @Override
+    public boolean isOut(LivingEntity entity) {
+        return OUT.contains(entity);
     }
 
     @Override

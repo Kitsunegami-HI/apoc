@@ -25,7 +25,8 @@ import org.slf4j.Logger;
  * The squads players form to sortie together (design doc: apoc-raid owns squads; decided item 21 asks for them). A player
  * invites another, who accepts; the squad lasts across sorties until its members leave, and a squad left with one
  * member is gone. Kept with the world by UUID, so it holds while members are offline. Invitations are not kept: they
- * lapse after a minute or a restart. The cap counts companions too: each takes a place in her owner's squad.
+ * lapse after a minute or a restart, or when turned down. The cap counts companions too: each on duty takes a place in her
+ * owner's squad.
  */
 public final class Squads extends SavedData {
     private static final Logger LOG = LogUtils.getLogger();
@@ -53,7 +54,8 @@ public final class Squads extends SavedData {
         }
     }
 
-    private record Invite(UUID inviter, long expiresAt) {}
+    /** An invitation: who asked, and the game time it lapses at. */
+    public record Invite(UUID inviter, long expiresAt) {}
 
     /** What a squad command came to: a translation key under {@code commands.apoc_raid.squad.}, and whether it worked. */
     public record Outcome(boolean ok, String key) {
@@ -131,18 +133,18 @@ public final class Squads extends SavedData {
     }
 
     /**
-     * How many places {@code player}'s squad takes up: its players and the companions they own (lib 1.24.0
-     * {@code CompanionQuery}; design doc: a companion takes a place in the squad), online or not. A player in no squad is a
-     * squad of one, with his companions.
+     * How many places {@code player}'s squad takes up: its players and the companions on duty with them (lib 1.24.0
+     * {@code CompanionQuery}, on duty 1.25.0; design doc: a companion takes a place in the squad, one off duty none),
+     * online or not. A player in no squad is a squad of one, with his companions.
      */
     public int places(UUID player) {
         return places(squadOf(player).map(Squad::members).orElse(List.of(player)));
     }
 
-    /** The places {@code players} take up, with their companions. */
+    /** The places {@code players} take up, with their companions on duty. */
     static int places(List<UUID> players) {
         int places = 0;
-        for (UUID p : players) places += 1 + CompanionQuery.get().companionsOf(p).size();
+        for (UUID p : players) places += 1 + CompanionQuery.get().onDutyOf(p).size();
         return places;
     }
 
@@ -162,7 +164,18 @@ public final class Squads extends SavedData {
 
     /** Who invited {@code player}, if they hold an invitation still open. */
     public Optional<UUID> inviterOf(UUID player, long now) {
+        return invitation(player, now).map(Invite::inviter);
+    }
+
+    /** The invitation {@code player} holds, if it is still open. */
+    public Optional<Invite> invitation(UUID player, long now) {
         Invite invite = invites.get(player);
+        return invite == null || invite.expiresAt() < now ? Optional.empty() : Optional.of(invite);
+    }
+
+    /** {@code player} turns down the invitation he holds: it is gone. Who had asked, if it was still open. */
+    public Optional<UUID> decline(UUID player, long now) {
+        Invite invite = invites.remove(player);
         return invite == null || invite.expiresAt() < now ? Optional.empty() : Optional.of(invite.inviter());
     }
 

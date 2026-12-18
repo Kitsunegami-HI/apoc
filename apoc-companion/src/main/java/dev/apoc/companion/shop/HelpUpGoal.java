@@ -32,7 +32,7 @@ public final class HelpUpGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (her.downed() || !her.keepsShop()) return false;
+        if (!dev.apoc.companion.hub.Duty.canAct(her) || !her.keepsShop()) return false;
         who = downNearShop();
         return who != null;
     }
@@ -55,7 +55,7 @@ public final class HelpUpGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return who != null && who.isAlive() && MedicalApi.get().isDowned(who) && her.calm() && her.keepsShop() && !her.downed() && stuck < GIVE_UP;
+        return who != null && who.isAlive() && MedicalApi.get().isDowned(who) && her.calm() && her.keepsShop() && dev.apoc.companion.hub.Duty.canAct(her) && stuck < GIVE_UP;
     }
 
     @Override

@@ -2,14 +2,15 @@ package dev.apoc.companion.body;
 
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.brain.Job;
+import dev.apoc.companion.hub.Duty;
 import java.util.EnumSet;
 import net.minecraft.world.entity.ai.goal.Goal;
 
 /**
  * A companion at the job her squad's brain gave her ({@link Body}). Two of these: an urgent one before her shooting (an
  * order to be somewhere, someone to help up, far behind, in an aiming player's way) and the plain one after it, so that
- * she stands to shoot unless she must go. Not keeping shop, not down, and not merely staying where she is (off duty, her
- * owner away: then she looks about as she stands).
+ * she stands to shoot unless she must go. Not keeping shop, able to act (not down, not out cold), and not merely staying
+ * where she is (off duty, her owner away: then she looks about as she stands).
  */
 public final class JobGoal extends Goal {
     private final CompanionEntity her;
@@ -23,7 +24,7 @@ public final class JobGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (her.getOwnerUUID() == null || her.keepsShop() || her.downed() || her.level().isClientSide()) return false;
+        if (her.getOwnerUUID() == null || her.keepsShop() || !Duty.canAct(her) || her.level().isClientSide()) return false;
         if (her.body().job().kind() == Job.Kind.STAY) return false;
         return !urgent || her.body().urgent();
     }

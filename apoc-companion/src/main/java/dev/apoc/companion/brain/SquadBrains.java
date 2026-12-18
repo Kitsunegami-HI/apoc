@@ -1,6 +1,7 @@
 package dev.apoc.companion.brain;
 
 import dev.apoc.companion.ApocCompanion;
+import dev.apoc.companion.hub.Duty;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.squad.SquadEvent;
 import dev.apoc.gear.ordnance.ThrownOrdnanceEntity;
@@ -35,8 +36,8 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
- * The squad brains on the server: which companions are on duty with their owner here (every hired companion whose owner
- * is online, in her world and playing; {@link Duty}), grouped by squad (lib {@code SquadView}: a lone player's companions
+ * The squad brains on the server: which companions are on duty with their owner here (hired, put on duty in the companion
+ * list ({@link Duty}), her owner online, in her world and playing), grouped by squad (lib {@code SquadView}: a lone player's companions
  * are a squad of their own) and world, one {@link SquadBrain} each, thinking every {@link SquadBrain#EVERY} ticks and at
  * once on an order. Also what a brain hears between rounds: orders, rules, who hurt whom, who fired.
  */
@@ -78,7 +79,7 @@ public final class SquadBrains {
     /** {@code her}'s owner, if she is on duty with him: hired, on duty, he online, alive, playing, in her world. */
     public static @Nullable ServerPlayer withOwner(CompanionEntity her) {
         UUID owner = her.getOwnerUUID();
-        if (owner == null || her.keepsShop() || !her.isAlive() || her.isRemoved() || !Duty.onDuty(her) || her.getServer() == null) return null;
+        if (owner == null || her.keepsShop() || !her.isAlive() || her.isRemoved() || !Duty.on(her) || her.getServer() == null) return null;
         ServerPlayer p = her.getServer().getPlayerList().getPlayer(owner);
         if (p == null || !p.isAlive() || p.isSpectator() || p.level() != her.level()) return null;
         return p;

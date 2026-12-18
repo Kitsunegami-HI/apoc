@@ -61,7 +61,7 @@ public class GuardGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        return on() && !her.downed() && her.threat() != null && (endless() || canFire());
+        return on() && dev.apoc.companion.hub.Duty.canAct(her) && her.threat() != null && (endless() || canFire());
     }
 
     @Override

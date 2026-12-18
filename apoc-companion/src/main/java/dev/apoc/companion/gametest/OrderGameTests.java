@@ -291,6 +291,40 @@ public final class OrderGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * Off duty (the companion list's switch) she is in no squad's brain: her owner down across the field, she does not run
+     * to help him up, but keeps where she is; an enemy at arm's length she still shoves off (her reflexes stay).
+     */
+    @GameTest(template = FIELD, batch = "brain_duty", timeoutTicks = 300)
+    public static void offDutySheKeepsWhereSheIs(GameTestHelper h) {
+        ServerPlayer owner = player(h, 26.5, 26.5, 0);
+        CompanionEntity her = companion(h, 10.5, 10.5, owner, null, WeaponClass.RIFLE);
+        dev.apoc.companion.recruit.Hires hires = dev.apoc.companion.recruit.Hires.of(h.getLevel().getServer());
+        hires.note(her.getUUID(), owner.getUUID(), "gametest");
+        hires.setOnDuty(her.getUUID(), false);
+        TestMedical.DOWN.add(owner);
+        Vec3 start = her.position();
+        Infected[] shambler = {null};
+        h.startSequence()
+                .thenIdle(100)
+                .thenExecute(() -> {
+                    h.assertTrue(dev.apoc.companion.brain.SquadBrains.of(her) == null, "off duty, she is in a squad's brain");
+                    h.assertTrue(her.position().distanceTo(start) < 1.5, "off duty, she went " + her.position().distanceTo(start) + " blocks toward her owner");
+                    h.assertTrue(TestMedical.DOWN.contains(owner) && !her.action().equals("act_revive"), "off duty, she helped him up");
+                    shambler[0] = h.spawn(InfectedTypes.SHAMBLER.get(), new Vec3(10.5, 0, 11.7));
+                    shambler[0].setInvulnerable(true);
+                    shambler[0].getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+                })
+                .thenWaitUntil(() -> h.assertTrue(her.action().startsWith("apoc:melee:"), "off duty, she did not shove off what closed in"))
+                .thenExecute(() -> {
+                    TestMedical.DOWN.remove(owner);
+                    hires.forget(her.getUUID());
+                    leave(owner);
+                    discard(her, shambler[0]);
+                })
+                .thenSucceed();
+    }
+
     // --- the rule of engagement
 
     /** One of the infected, standing (it does not move or go for anyone), {@code x, z}, and unhurt by her bolts. */

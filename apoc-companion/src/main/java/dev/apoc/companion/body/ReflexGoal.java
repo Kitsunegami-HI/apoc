@@ -4,6 +4,7 @@ import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Doing;
 import dev.apoc.companion.GunKinds;
 import dev.apoc.companion.brain.SquadBrains;
+import dev.apoc.companion.hub.Duty;
 import dev.apoc.gear.ordnance.HazardZoneEntity;
 import dev.apoc.gear.ordnance.OrdnanceSpec;
 import dev.apoc.gear.ordnance.ThrowableOrdnanceItem;
@@ -60,7 +61,7 @@ public final class ReflexGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (her.getOwnerUUID() == null || her.keepsShop() || her.downed() || her.level().isClientSide()) return false;
+        if (her.getOwnerUUID() == null || her.keepsShop() || !Duty.canAct(her) || her.level().isClientSide()) return false;
         long now = her.level().getGameTime();
         Vec3 danger = danger();
         if (danger != null) {
@@ -90,7 +91,7 @@ public final class ReflexGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        if (kind == null || her.downed()) return false;
+        if (kind == null || !Duty.canAct(her)) return false;
         return switch (kind) {
             case FLEE -> {
                 Vec3 still = danger();

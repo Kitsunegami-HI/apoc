@@ -4,6 +4,7 @@ import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Lines;
 import dev.apoc.companion.character.Persona;
 import dev.apoc.companion.character.Specialty;
+import dev.apoc.companion.hub.Duty;
 import dev.apoc.companion.speech.Speech;
 import dev.apoc.companion.squad.Engagement;
 import dev.apoc.companion.squad.Order;
@@ -183,7 +184,7 @@ public final class SquadBrain {
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box.inflate(SIGHT), e -> board.enemy(e, now) && !ours(e))) {
             UUID by = null;
             for (CompanionEntity c : members) {
-                if (!c.downed() && sees(c, e, COMPANION_FOV, c.getYHeadRot())) {
+                if (Duty.canAct(c) && sees(c, e, COMPANION_FOV, c.getYHeadRot())) {
                     by = c.getUUID();
                     break;
                 }
@@ -243,7 +244,7 @@ public final class SquadBrain {
     private void plan(long now) {
         heldNow.clear();
         List<CompanionEntity> able = new ArrayList<>();
-        for (CompanionEntity c : members) if (!c.downed()) able.add(c);
+        for (CompanionEntity c : members) if (Duty.canAct(c)) able.add(c);
         List<Spec> specs = new ArrayList<>();
         Map<UUID, List<CompanionEntity>> byLeader = new LinkedHashMap<>();
         for (CompanionEntity c : able) byLeader.computeIfAbsent(c.getOwnerUUID(), id -> new ArrayList<>()).add(c);
@@ -516,7 +517,7 @@ public final class SquadBrain {
         List<Float> ways = new ArrayList<>();
         for (CompanionEntity c : members) {
             Assignment a = assigned.get(c.getUUID());
-            if (!c.downed() && leader.equals(c.getOwnerUUID()) && a != null && a.job.kind() == Job.Kind.FORMATION && a.job.slot() != null) {
+            if (Duty.canAct(c) && leader.equals(c.getOwnerUUID()) && a != null && a.job.kind() == Job.Kind.FORMATION && a.job.slot() != null) {
                 his.add(c);
                 ways.add(slotWay(a.job.slot()));
             }

@@ -24,6 +24,12 @@ final class MedicalService implements MedicalApi {
         return Bodies.has(entity) && Downed.is(entity);
     }
 
+    /** Out cold: in a dying coma, or blacked out (lib 1.25.0). */
+    @Override
+    public boolean isOut(LivingEntity entity) {
+        return Bodies.has(entity) && Downed.out(entity);
+    }
+
     @Override
     public void injure(LivingEntity entity, ResourceLocation injury, float severity, @Nullable MobEffectInstance fallback) {
         if (kept(entity)) {

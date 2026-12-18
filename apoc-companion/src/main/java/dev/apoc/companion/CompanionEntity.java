@@ -365,7 +365,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     protected void customServerAiStep() {
         super.customServerAiStep();
         boolean owned = getOwnerUUID() != null;
-        if (downed() || !keepsShop() && !owned) return;
+        if (!dev.apoc.companion.hub.Duty.canAct(this) || !keepsShop() && !owned) return;
         if (owned) watchOwner();
         if (tickCount % 10 != 0) return;
         if (owned) {

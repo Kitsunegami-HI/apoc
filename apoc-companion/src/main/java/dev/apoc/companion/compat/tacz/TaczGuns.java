@@ -3,6 +3,8 @@ package dev.apoc.companion.compat.tacz;
 import com.tacz.guns.api.DefaultAssets;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.entity.IGunOperator;
+import com.tacz.guns.api.item.IAmmo;
+import com.tacz.guns.api.item.IAmmoBox;
 import com.tacz.guns.api.item.IGun;
 import com.tacz.guns.api.item.attachment.AttachmentType;
 import com.tacz.guns.resource.pojo.data.gun.Bolt;
@@ -10,10 +12,11 @@ import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.items.IItemHandler;
 
 /**
- * TaCZ's guns, for her clips and for the squad brain. Only touched with TaCZ there ({@link dev.apoc.companion.GunKinds},
- * {@link dev.apoc.companion.brain.Weapons}, {@link dev.apoc.companion.brain.Aiming}).
+ * TaCZ's guns, for her clips, the integrated screen and the squad brain. Only touched with TaCZ there
+ * ({@link dev.apoc.companion.GunKinds}, {@link dev.apoc.companion.brain.Weapons}, {@link dev.apoc.companion.brain.Aiming}).
  */
 public final class TaczGuns {
     private TaczGuns() {}
@@ -41,6 +44,24 @@ public final class TaczGuns {
         ResourceLocation id = gun.getAttachmentId(stack, AttachmentType.SCOPE);
         if (id == null || DefaultAssets.isEmptyAttachmentId(id)) id = gun.getBuiltInAttachmentId(stack, AttachmentType.SCOPE);
         return id == null || DefaultAssets.isEmptyAttachmentId(id) ? null : id;
+    }
+
+    /** Rounds in a TaCZ gun, the chambered one counted; -1 for no TaCZ gun. */
+    public static int loaded(ItemStack stack) {
+        IGun gun = IGun.getIGunOrNull(stack);
+        if (gun == null) return -1;
+        return gun.getCurrentAmmoCount(stack) + (gun.hasBulletInBarrel(stack) ? 1 : 0);
+    }
+
+    /** Rounds for the TaCZ gun {@code gun} in {@code from}: loose ones of its ammunition, and in its ammunition boxes. */
+    public static int carried(ItemStack gun, IItemHandler from) {
+        int rounds = 0;
+        for (int i = 0; i < from.getSlots(); i++) {
+            ItemStack s = from.getStackInSlot(i);
+            if (s.getItem() instanceof IAmmo ammo && ammo.isAmmoOfGun(gun, s)) rounds += s.getCount();
+            else if (s.getItem() instanceof IAmmoBox box && box.isAmmoBoxOfGun(gun, s) && !box.isCreative(s)) rounds += box.getAmmoCount(s);
+        }
+        return rounds;
     }
 
     /** Whether it is worked by hand between rounds (a bolt-action rifle, a pump shotgun). */
