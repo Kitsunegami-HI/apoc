@@ -68,6 +68,24 @@ public interface MedicalApi {
         return false;
     }
 
+    /**
+     * Whether {@code user}, not a player (a companion), would use {@code drug} on {@code patient} now, and how (lib 1.26.0):
+     * {@code patient} a player or a non-player with a body, or {@code user} itself (as {@link #plan(LivingEntity, ItemStack)}).
+     * Null for no: nothing on them for it to treat.
+     */
+    default @Nullable Use plan(LivingEntity user, LivingEntity patient, ItemStack drug) {
+        return user == patient ? plan(user, drug) : null;
+    }
+
+    /**
+     * {@code user}, not a player, uses {@code drug} on {@code patient} (lib 1.26.0), as a player using it on them from the
+     * medical screen does once the use is done (the caller takes the time {@link #plan(LivingEntity, LivingEntity, ItemStack)}
+     * gave): near them and seeing them. Whether it was used; the stack is not shrunk (the caller does that).
+     */
+    default boolean use(LivingEntity user, LivingEntity patient, ItemStack drug) {
+        return user == patient && use(user, drug);
+    }
+
     MedicalApi ABSENT = new MedicalApi() {
         @Override
         public boolean isDowned(LivingEntity entity) {
