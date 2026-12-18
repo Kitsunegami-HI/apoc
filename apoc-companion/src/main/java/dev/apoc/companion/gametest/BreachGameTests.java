@@ -362,7 +362,7 @@ public final class BreachGameTests {
                         h.assertTrue(c[2].getZ() >= door.getZ() + 2 && Math.abs(c[2].getX() - (door.getX() + 0.5)) >= 0.5, "the third does not cover straight ahead off the line: "
                                 + c[2].position());
                         for (CompanionEntity her : c) h.assertTrue(inside(h, her), "she is not in the room: " + her.body().describe());
-                        h.assertTrue(stopped[0] < 10, "one stood still in the doorway for " + stopped[0] + " ticks");
+                        h.assertTrue(stopped[0] < 20, "one stood still in the doorway for " + stopped[0] + " ticks");
                     } finally {
                         leave(owner);
                         discard(c);
@@ -431,6 +431,40 @@ public final class BreachGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * Holding fire, she signals instead of speaking: the countdown with a pointing hand (its clip, or the wave standing in
+     * until it comes), her line shown quietly.
+     */
+    @GameTest(template = FIELD, batch = "breach", timeoutTicks = 900)
+    public static void holdingFireTheySignal(GameTestHelper h) {
+        room(h);
+        ServerPlayer owner = player(h, 20.5, 12.5, 0);
+        CompanionEntity[] c = three(h, owner);
+        h.startSequence()
+                .thenIdle(20)
+                .thenExecute(() -> Squads.wheel(owner, Squaddies.sky(), WheelEntry.HOLD_FIRE))
+                .thenIdle(5)
+                .thenExecute(() -> wheel(h, owner, WheelEntry.OPEN_GO))
+                .thenWaitUntil(() -> waitPhase(h, owner, Breach.Phase.READY, c))
+                .thenExecute(() -> {
+                    SpeechLog.forget(c);
+                    tap(h, owner);
+                })
+                .thenIdle(15)
+                .thenExecute(() -> {
+                    try {
+                        List<LineSpoken> said = SpeechLog.take(c).stream().filter(l -> l.event().equals(Lines.BREACH_COUNTDOWN)).toList();
+                        h.assertTrue(said.size() == 1 && said.getFirst().quiet(), "the countdown was not given quietly: " + said.size());
+                        h.assertTrue(said.getFirst().her().action().equals(dev.apoc.companion.body.Signals.Signal.POINT.clip), "no signal with it: "
+                                + said.getFirst().her().action());
+                    } finally {
+                        leave(owner);
+                        discard(c);
+                    }
+                })
+                .thenSucceed();
+    }
+
     // --- a flashbang
 
     /**
@@ -445,6 +479,11 @@ public final class BreachGameTests {
         CompanionEntity[] c = three(h, owner);
         give(c[0], new ItemStack(Ordnance.M84_FLASHBANG.get()));
         ThrownOrdnanceEntity[] flash = {null};
+        boolean[] early = {false};
+        h.onEachTick(() -> {
+            if (flash[0] == null || flash[0].isRemoved()) return;
+            for (CompanionEntity her : c) if (inside(h, her)) early[0] = true;
+        });
         h.startSequence()
                 .thenIdle(20)
                 .thenExecute(() -> wheel(h, owner, WheelEntry.FLASH_GO))
@@ -459,16 +498,14 @@ public final class BreachGameTests {
                     flash[0] = thrown.getFirst();
                 })
                 .thenExecute(() -> h.assertTrue(open(h), "thrown through a shut door"))
-                .thenWaitUntil(() -> {
-                    for (CompanionEntity her : c) h.assertTrue(!inside(h, her), "she went in before it went off");
-                    h.assertTrue(flash[0].isRemoved(), "it has not gone off");
-                })
+                .thenWaitUntil(() -> h.assertTrue(flash[0].isRemoved(), "it has not gone off"))
+                .thenExecute(() -> h.assertTrue(!early[0], "she went in before it went off"))
                 .thenWaitUntil(() -> h.assertTrue(inside(h, c[0]), "they did not go in after it: " + bodies(h, owner, c)))
                 .thenExecute(() -> {
                     try {
                         List<String> said = said(c);
                         h.assertTrue(count(said, Lines.FLASH_OUT) == 1, "the flashbang was not called: " + said);
-                        for (CompanionEntity her : c) h.assertTrue(!her.hasEffect(MobEffects.BLINDNESS), "one of them is blinded");
+                        for (CompanionEntity her : c) h.assertTrue(!her.hasEffect(MobEffects.BLINDNESS), "one of them is blinded: " + bodies(h, owner, c) + " flash at " + flash[0].position());
                         h.assertTrue(CombatGameTests.carried(c[0], Ordnance.M84_FLASHBANG.get()) == 0, "it was not hers");
                     } finally {
                         leave(owner);

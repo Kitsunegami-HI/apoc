@@ -46,7 +46,7 @@ final class Breaching {
     /** A charge's own fuse primed by hand (ticks): apoc-gear's, C2 and C4. */
     static final int C2_FUSE = 30, C4_FUSE = 60;
     /** How far round where it comes down a flashbang may bounce and roll (blocks). */
-    static final double ROLL = 0.8;
+    static final double ROLL = 1.5;
 
     private final CompanionEntity her;
     private @Nullable String key;
@@ -142,8 +142,10 @@ final class Breaching {
      */
     static boolean blindsNone(ServerLevel level, Vec3 lands, double blinds, List<Vec3> eyes) {
         for (double[] off : new double[][] {{0, 0}, {ROLL, 0}, {-ROLL, 0}, {0, ROLL}, {0, -ROLL}}) {
-            Vec3 at = lands.add(off[0], 0.25, off[1]);
-            for (Vec3 eye : eyes) if (eye.distanceTo(at) <= blinds && Blast.sees(level, at, eye, List.of())) return false;
+            for (double up : new double[] {0.25, 0.9}) {
+                Vec3 at = lands.add(off[0], up, off[1]);
+                for (Vec3 eye : eyes) if (eye.distanceTo(at) <= blinds && Blast.sees(level, at, eye, List.of())) return false;
+            }
         }
         return true;
     }

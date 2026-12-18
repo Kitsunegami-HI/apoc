@@ -76,6 +76,8 @@ public final class Breach {
     /** The places either side of the door, nearest first by turns; the places to back off to from a charge. */
     List<BlockPos> stack = List.of(), safe = List.of();
     long enterAt = Long.MIN_VALUE / 2;
+    /** When each set off going in. */
+    final Map<UUID, Long> started = new HashMap<>();
     /** Where each goes in to and faces. */
     final Map<UUID, Vec3> spots = new HashMap<>();
     final Map<UUID, Float> ways = new HashMap<>();

@@ -58,8 +58,10 @@ import net.minecraft.world.phys.Vec3;
 final class Breaches {
     /** The countdown's length (ticks): three, two, one. */
     static final int COUNTDOWN = 40;
-    /** Between one going in and the next (ticks). */
-    static final int STAGGER = 8;
+    /** Between one going in and the next (ticks), at least; at most, if the one before is not in yet. */
+    static final int STAGGER = 8, NEXT_AFTER = 40;
+    /** The places right by the door's frame, one either side: left empty while a flashbang goes in. */
+    static final int FRAME = 2;
     /** How long the flashbang waits for a throw that blinds none of the squad (ticks); how long for it to go off; for the charge. */
     static final int THROW_MOST = 100, FLASH_MOST = 80, BLAST_MOST = 120;
     /** How long going in may take before they are taken to be in (ticks). */
@@ -445,10 +447,10 @@ final class Breaches {
      */
     private static Breach.Work throwing(SquadBrain brain, Breach b, List<CompanionEntity> group, UUID thrower) {
         Direction in = b.out.getOpposite();
-        BlockPos land = b.door.relative(in, 3);
+        BlockPos land = b.door.relative(in, 4);
         if (b.room != null) {
             BlockPos at = b.room.seed();
-            for (int k = 1; k <= 2; k++) {
+            for (int k = 1; k <= 3; k++) {
                 BlockPos next = at.relative(in);
                 if (!b.room.contains(next)) break;
                 at = next;
@@ -459,7 +461,15 @@ final class Breaches {
         for (ServerPlayer p : brain.players) eyes.add(p.getEyePosition());
         for (CompanionEntity c : brain.members) {
             BlockPos place = b.places.get(c.getUUID());
-            eyes.add(place != null && b.in.contains(c.getUUID()) ? Vec3.atBottomCenterOf(place).add(0, c.getEyeHeight(), 0) : c.getEyePosition());
+            // Where she will stand: about her place, as much as half a block toward the door (she is there within that).
+            if (place == null || !b.in.contains(c.getUUID())) {
+                eyes.add(c.getEyePosition());
+                continue;
+            }
+            Vec3 at = Vec3.atBottomCenterOf(place), toward = Vec3.atBottomCenterOf(b.door).subtract(at).multiply(1, 0, 1);
+            Vec3 eye = at.add(0, c.getEyeHeight(), 0);
+            eyes.add(eye);
+            if (toward.lengthSqr() > 1e-6) eyes.add(eye.add(toward.normalize().scale(0.5)));
         }
         return new Breach.Work(Breach.Task.THROW, Vec3.atBottomCenterOf(b.door.relative(b.out)), b.door, b.out, b.charge, b.c4,
                 Vec3.atBottomCenterOf(land).add(0, 0.1, 0), List.copyOf(eyes));
@@ -490,6 +500,7 @@ final class Breaches {
         b.phase(Breach.Phase.ENTER, now);
         b.enterAt = Long.MIN_VALUE / 2;
         b.spots.clear();
+        b.started.clear();
     }
 
     /** Whether all those going in have got to their spots. */
@@ -562,6 +573,9 @@ final class Breaches {
     private static void places(SquadBrain brain, Breach b) {
         boolean backOff = b.way == Breach.Way.CHARGE && b.charge != null && b.phase.ordinal() < Breach.Phase.ENTER.ordinal();
         List<BlockPos> places = backOff && !b.safe.isEmpty() ? b.safe : b.stack;
+        // A flashbang going in: the places right by the frame, which see into the room, are left empty till it has gone off.
+        boolean clearFrame = b.way == Breach.Way.FLASH && (b.phase == Breach.Phase.ACT || b.phase == Breach.Phase.FLASH) && places.size() > FRAME;
+        if (clearFrame) places = places.subList(FRAME, places.size());
         // A place a squad player stands in is his.
         boolean[] taken = new boolean[places.size()];
         for (int i = 0; i < places.size(); i++) {
@@ -583,7 +597,32 @@ final class Breaches {
         }
     }
 
+    /**
+     * Who goes in now: one after another in their order, each once the one before her is in the room (or has been on her
+     * way {@link #NEXT_AFTER}), at least {@link #STAGGER} apart, so they do not jam in the doorway.
+     */
+    private static void going(Breach b, List<CompanionEntity> group, long now) {
+        if (b.phase.ordinal() < Breach.Phase.ENTER.ordinal() || b.spots.isEmpty() || b.room == null) return;
+        List<CompanionEntity> order = new ArrayList<>();
+        for (CompanionEntity c : group) if (b.spots.containsKey(c.getUUID())) order.add(c);
+        order.sort(Comparator.comparingInt(c -> b.rank.getOrDefault(c.getUUID(), 0)));
+        long prevAt = Long.MIN_VALUE / 2;
+        boolean prevIn = true;
+        for (CompanionEntity c : order) {
+            Long at = b.started.get(c.getUUID());
+            if (at == null) {
+                boolean may = prevAt == Long.MIN_VALUE / 2 || (prevIn || now - prevAt >= NEXT_AFTER) && now - prevAt >= STAGGER;
+                if (!may) return;
+                at = now;
+                b.started.put(c.getUUID(), at);
+            }
+            prevAt = at;
+            prevIn = b.room.contains(c.blockPosition());
+        }
+    }
+
     private static void jobs(List<SquadBrain.Spec> specs, ServerPlayer p, Breach b, List<CompanionEntity> group, long now) {
+        going(b, group, now);
         UUID pid = p.getUUID();
         String key = "breach|" + b.door.asLong() + "|" + b.order.givenAt() + "|";
         Vec3 doorMiddle = Vec3.atBottomCenterOf(b.door);
@@ -594,8 +633,7 @@ final class Breaches {
             if (place == null) continue;
             Job job;
             Breach.Work w = b.work.get(id);
-            boolean going = b.phase.ordinal() >= Breach.Phase.ENTER.ordinal() && b.spots.containsKey(id)
-                    && now >= b.enterAt + (long) STAGGER * b.rank.getOrDefault(id, 0);
+            boolean going = b.phase.ordinal() >= Breach.Phase.ENTER.ordinal() && b.spots.containsKey(id) && b.started.containsKey(id);
             if (b.outside.contains(id)) {
                 job = new Job(Job.Kind.HOLD, key + "outside|" + id, pid, Vec3.atBottomCenterOf(place), away, null, null, false, Halt.MOVING, true);
             } else if (w != null) {

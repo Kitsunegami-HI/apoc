@@ -162,7 +162,9 @@ public final class Body {
         }
         boolean bad = spot != null && brain != null && !Spots.clear(her, brain, Vec3.atBottomCenterOf(spot), tight(j) ? Spots.TIGHT : Spots.APART);
         boolean moved = pickedFor == null || flat(pickedFor, j.anchor()) > 1.0;
-        if (spot == null || bad || aimedAt && arrivedAt >= 0 || moved && now - pickedAt >= REPICK || arrivedAt < 0 && now - pickedAt >= REPICK * 4) pick(j, brain, now);
+        // In a stack, off her very place (it was taken a moment), she looks again now and then.
+        boolean offPlace = tight(j) && spot != null && !spot.equals(BlockPos.containing(j.anchor())) && now - pickedAt >= REPICK * 2;
+        if (spot == null || bad || offPlace || aimedAt && arrivedAt >= 0 || moved && now - pickedAt >= REPICK || arrivedAt < 0 && now - pickedAt >= REPICK * 4) pick(j, brain, now);
 
         Vec3 to = Vec3.atBottomCenterOf(spot);
         double d = flat(her.position(), to);
