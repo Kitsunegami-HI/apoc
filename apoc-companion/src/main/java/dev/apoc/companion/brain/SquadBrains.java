@@ -58,7 +58,13 @@ public final class SquadBrains {
     static void joined(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide()) return;
         if (event.getEntity() instanceof CompanionEntity her) COMPANIONS.add(her);
-        else if (event.getEntity() instanceof Projectile shot && shot.getOwner() instanceof ServerPlayer by && weapon(shot)) fired(by, shot);
+        else if (event.getEntity() instanceof Projectile shot && shot.getOwner() instanceof ServerPlayer by && weapon(shot)) {
+            fired(by, shot);
+            // A flashbang of a squad player's: thrown into a room they are stacked on, it is his word to go in.
+            if (shot instanceof ThrownOrdnanceEntity t && t.getItem().is(dev.apoc.mobs.bandit.Throwing.FLASHBANGS)) {
+                for (SquadBrain brain : BRAINS.values()) if (brain.players.contains(by)) brain.playerFlashes.add(t);
+            }
+        }
     }
 
     @SubscribeEvent
@@ -159,6 +165,11 @@ public final class SquadBrains {
     @SubscribeEvent
     static void ordered(SquadEvent.Ordered event) {
         for (SquadBrain brain : BRAINS.values()) if (brain.players.contains(event.leader())) brain.heard(event.leader(), event.order(), null);
+    }
+
+    @SubscribeEvent
+    static void word(SquadEvent.Word event) {
+        for (SquadBrain brain : BRAINS.values()) if (brain.players.contains(event.leader())) brain.word(event.leader(), event.order());
     }
 
     @SubscribeEvent

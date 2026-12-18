@@ -41,7 +41,7 @@ public final class StackOrder {
             case PISTOL -> 0.3;
             case RIFLE, NONE -> 0.2;
             case LAUNCHER -> 0.05;
-            case MARKSMAN, MG -> -0.6;
+            case MARKSMAN, MG -> -1.0;
         };
     }
 

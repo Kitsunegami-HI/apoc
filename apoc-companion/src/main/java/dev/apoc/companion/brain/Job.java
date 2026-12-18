@@ -41,6 +41,13 @@ public record Job(Kind kind, String key, @Nullable UUID leader, Vec3 anchor, flo
         STACK,
         /** Watch a doorway from a spot off its line. */
         DOOR,
+        /**
+         * Work at the door (or wall) of a way in (design doc: 实际做法：突入): open it, throw a flashbang in, stick a charge on
+         * it, set the charge off. What, the brain says ({@link SquadBrain#work}).
+         */
+        BREACH,
+        /** Go in through a door to her spot in the room (a corner, straight ahead, by the door) and hold it. */
+        ENTER,
         /** Go to someone down and help them up. */
         HELP_UP,
         /**

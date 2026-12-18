@@ -24,6 +24,8 @@ import net.minecraft.world.phys.Vec3;
 public final class Spots {
     /** How near another's spot or a player she will not stand (blocks). */
     static final double APART = 1.3, CLEAR_OF_PLAYERS = 1.4;
+    /** How near another's spot she will stand in a stack, shoulder to shoulder (blocks). */
+    public static final double TIGHT = 0.9;
     /** How far ahead of a moving player his way is kept clear (blocks). */
     static final double HIS_WAY = 3;
     /** How far she looks along her watch to rate a spot's view (blocks). */
@@ -39,6 +41,15 @@ public final class Spots {
      * @param view whether to rate the spots by how far she sees that way
      */
     public static @Nullable BlockPos pick(CompanionEntity her, @Nullable SquadBrain brain, Vec3 anchor, double radius, boolean high, float yaw, boolean view) {
+        return pick(her, brain, anchor, radius, high, yaw, view, APART, false);
+    }
+
+    /**
+     * As {@link #pick}, keeping {@code apart} from the others' spots (shoulder to shoulder in a stack), and, with
+     * {@code doors}, out of the cell in front of a doorway or just behind it too (the fatal funnel: in a stack and going in).
+     */
+    public static @Nullable BlockPos pick(CompanionEntity her, @Nullable SquadBrain brain, Vec3 anchor, double radius, boolean high, float yaw, boolean view,
+                                          double apart, boolean doors) {
         BlockPos centre = BlockPos.containing(anchor);
         int r = (int) Math.ceil(radius);
         int down = high ? 2 : 3, up = high ? 5 : 3;
@@ -50,7 +61,7 @@ public final class Spots {
                 if (off > radius + 0.5) continue;
                 for (int dy = -down; dy <= up; dy++) {
                     BlockPos pos = centre.offset(dx, dy, dz);
-                    if (!ok(her, brain, pos)) continue;
+                    if (!ok(her, brain, pos, apart, doors)) continue;
                     double rise = pos.getY() - anchor.y;
                     double score = -off - (high ? -0.6 * Math.max(0, rise) + 0.3 * Math.max(0, -rise) : 0.4 * Math.abs(rise))
                             - 0.1 * Math.sqrt(her.distanceToSqr(Vec3.atBottomCenterOf(pos)));
@@ -79,22 +90,36 @@ public final class Spots {
 
     /** Whether {@code her} may stand at {@code pos}: standable, no doorway, no one's line of fire, nobody's spot. */
     public static boolean ok(CompanionEntity her, @Nullable SquadBrain brain, BlockPos pos) {
-        if (!Terrain.standable(her, pos) || Terrain.doorway(her.level(), pos)) return false;
+        return ok(her, brain, pos, APART, false);
+    }
+
+    /** As {@link #ok}, {@code apart} from the others' spots, and with {@code doors} out of a doorway's funnel too. */
+    public static boolean ok(CompanionEntity her, @Nullable SquadBrain brain, BlockPos pos, double apart, boolean doors) {
+        if (!Terrain.standable(her, pos) || Terrain.doorway(her.level(), pos) || doors && Terrain.beforeDoorway(her.level(), pos)) return false;
         Vec3 feet = Vec3.atBottomCenterOf(pos);
-        return brain == null || clear(her, brain, feet);
+        return brain == null || clear(her, brain, feet, apart);
     }
 
     /** Whether one standing at {@code feet} is clear of the squad's players (their lines of fire and their ways) and of the others' spots. */
     public static boolean clear(CompanionEntity her, SquadBrain brain, Vec3 feet) {
+        return clear(her, brain, feet, APART);
+    }
+
+    /** As {@link #clear}, keeping {@code apart} from the others' spots. */
+    public static boolean clear(CompanionEntity her, SquadBrain brain, Vec3 feet, double apart) {
         AABB body = her.getDimensions(her.getPose()).makeBoundingBox(feet);
         for (ServerPlayer p : brain.players()) {
             if (Aiming.armed(p) && LineOfFire.in(p.getEyePosition(), p.getLookAngle(), body)) return false;
-            if (p.position().distanceToSqr(feet) < CLEAR_OF_PLAYERS * CLEAR_OF_PLAYERS) return false;
+            // In a stack a player stands shoulder to shoulder with them too.
+            double clear = apart < APART ? 0.8 : CLEAR_OF_PLAYERS;
+            if (p.position().distanceToSqr(feet) < clear * clear) return false;
             var leader = brain.leaderOf(p.getUUID());
             if (leader != null && leader.paceNow() > 0.03 && near(feet, p.position(), p.position().add(leader.travel().scale(HIS_WAY)), 1.0)) return false;
         }
-        for (Vec3 other : brain.board().claimedBy(her.getUUID())) if (other.distanceToSqr(feet) < APART * APART) return false;
-        for (Entity e : brain.members()) if (e != her && e.position().distanceToSqr(feet) < 0.8 * 0.8) return false;
+        for (Vec3 other : brain.board().claimedBy(her.getUUID())) if (other.distanceToSqr(feet) < apart * apart) return false;
+        // Shoulder to shoulder, one a little off her own spot does not keep another from the next.
+        double near = apart < APART ? 0.5 : 0.8;
+        for (Entity e : brain.members()) if (e != her && e.position().distanceToSqr(feet) < near * near) return false;
         return true;
     }
 
