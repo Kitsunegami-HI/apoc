@@ -101,10 +101,15 @@ public final class Throwing {
         if (seen == null) return false;
         double distance = bandit.position().distanceTo(seen.at());
         boolean hiding = !seen.inSight() && bandit.brain().lostFor() >= HIDING;
+        Tactics tactics = bandit.tier().fighting();
         ItemStack item = null;
         if (squadReady && distance >= GRENADE_NEAR && distance <= GRENADE_FAR && (hiding || together(bandit, seen.at()))) item = find(bandit, grenade);
         if (item == null && squadReady && distance >= FLASH_NEAR && distance <= FLASH_FAR && squad.stream().anyMatch(Throwing::pushing)) item = find(bandit, flashbang);
-        Tactics tactics = bandit.tier().fighting();
+        boolean wardFlash = false;
+        if (item == null && squadReady && tactics.flashWithin() > 0 && distance >= CLEAR && distance < tactics.flashWithin() && (seen.inSight() || hiding)) {
+            item = find(bandit, flashbang);
+            wardFlash = item != null;
+        }
         // Smoke between them as one comes too near, to fall back behind; a decoy off to its side once they hide from it
         // (either side: the one it can throw to, if only one).
         List<Vec3> own = List.of();
@@ -153,7 +158,7 @@ public final class Throwing {
         if (together != null && own.isEmpty()) together.threw = now;
         bandit.swing(InteractionHand.OFF_HAND);
         bandit.playSound(MobsSounds.BANDIT_THROW.get(), 2, 0.95F + bandit.getRandom().nextFloat() * 0.1F);
-        if (flash) {
+        if (flash && !wardFlash) {
             // Once it has come down and gone off, their eyes full of it, the squad goes at them.
             Flight flight = fly(null, null, eye, velocity, to.y, thrown.getGravity());
             long down = flight == null ? 0 : (long) Math.ceil(flight.ticks());

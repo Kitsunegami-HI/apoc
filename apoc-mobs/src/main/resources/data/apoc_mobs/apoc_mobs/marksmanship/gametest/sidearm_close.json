@@ -1,0 +1,8 @@
+{
+  "spread": 3.0,
+  "raise": 2,
+  "burst": [6, 6],
+  "pause": [5, 5],
+  "range": 18,
+  "blind_fire": 0.2
+}

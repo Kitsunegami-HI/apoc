@@ -1,0 +1,9 @@
+{
+  "tier": "apoc_mobs:gametest/fallback",
+  "weapons": [
+    {
+      "item": "minecraft:stick",
+      "fallback": {"id": "minecraft:structure_void", "components": {"minecraft:custom_data": {"name": "long_fb"}}}
+    }
+  ]
+}

@@ -139,6 +139,8 @@ public final class Gunhand {
         stack = bandit.getMainHandItem();
         gun = Firearms.of(stack);
         doing = Doing.NOTHING;
+        part = null;
+        inBurst = 0;
         out = waiting = false; // another weapon: whether that one has rounds is still to see
         waited = 0;
         bandit.setAiming(false);
@@ -182,7 +184,7 @@ public final class Gunhand {
         Awareness awareness = bandit.awareness();
         float suppression = awareness.suppression();
         pin(suppression);
-        Marksmanship m = bandit.tier().shooting();
+        Marksmanship m = bandit.shooting();
         LivingEntity foe = bandit.getTarget();
         Awareness.Sighting seen = foe == null ? null : awareness.of(foe);
         // Told to keep them down, it fires where it last saw them, though it cannot see them now.

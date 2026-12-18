@@ -455,4 +455,50 @@ public final class ThrowingGameTests {
                 })
                 .thenSucceed();
     }
+
+    /**
+     * One with {@code flash_within} (10) holds its flashbang far off (12) or too close (&lt; 6), throws it when an enemy comes
+     * inside 10 (8) even while retreating, and does not rush after that defensive flash.
+     */
+    @GameTest(template = MobsGameTests.ARENA, batch = "throw-ward-flash", timeoutTicks = 150, skyAccess = true)
+    public static void wardFlashWhenFoeComesNear(GameTestHelper h) {
+        kinds();
+        ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 2.5));
+        Bandit b = SquadGameTests.armed(h, new Vec3(8.5, 0, 14.5), ApocMobs.id("gametest/ward_flash"), false);
+        b.pouch().clear();
+        b.pouch().add(new ItemStack(Items.EGG, 1));
+        long time = h.getLevel().getDayTime();
+        h.getLevel().setDayTime(NOON);
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    try {
+                        b.awareness().update(SHARP, b::isFoe, 24);
+                        b.setTarget(p);
+                        h.assertTrue(b.awareness().inSight(p), "it does not see them at 12");
+                        b.brain().think();
+                        h.assertTrue(carried(b) == 1, "it threw a ward flashbang 12 blocks off");
+                        Vec3 tooClose = h.absoluteVec(new Vec3(8.5, 0, 11.5));
+                        p.moveTo(tooClose.x, tooClose.y, tooClose.z, 0, 0);
+                        b.awareness().update(SHARP, b::isFoe, 24);
+                        h.assertTrue(b.awareness().inSight(p), "it does not see them at 3");
+                        b.brain().think();
+                        h.assertTrue(carried(b) == 1, "it threw a ward flashbang within CLEAR (3 blocks)");
+                        Vec3 mid = h.absoluteVec(new Vec3(8.5, 0, 6.5));
+                        p.moveTo(mid.x, mid.y, mid.z, 0, 0);
+                        b.awareness().update(SHARP, b::isFoe, 24);
+                        h.assertTrue(b.awareness().inSight(p), "it does not see them at 8");
+                        b.brain().think();
+                        h.assertTrue(carried(b) == 0, "it did not throw a ward flashbang 8 blocks off");
+                        b.brain().think();
+                        h.assertTrue(b.brain().intent() == Brain.Intent.RETREAT, "after a ward flash, it should retreat instead of " + b.brain().intent());
+                    } finally {
+                        h.getLevel().setDayTime(time);
+                        TestPlayers.leave(p);
+                        Throwing.setKindsForTests(null, null);
+                        SquadBossGameTests.gone(b);
+                    }
+                })
+                .thenSucceed();
+    }
 }

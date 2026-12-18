@@ -191,6 +191,53 @@ public final class SidearmGameTests {
                 .thenSucceed();
     }
 
+    /** When an arm or sidearm item is no gun {@code Firearms} knows, it uses {@code fallback}; known items stay as given. */
+    @GameTest(template = MobsGameTests.EMPTY, batch = "sidearm-fallback")
+    public static void itFallsBackWhenAnItemIsNoGun(GameTestHelper h) {
+        Bandit b = BanditGameTests.bandit(h, new Vec3(2.5, 0, 2.5), ApocMobs.id("gametest/fallback"));
+        h.assertTrue(b.getMainHandItem().is(StackGun.ITEM) && StackGun.name(b.getMainHandItem()).equals("long_fb"),
+                "unknown primary fell back to " + b.getMainHandItem());
+        h.assertTrue(b.stowed().is(StackGun.ITEM) && StackGun.name(b.stowed()).equals("short_fb"),
+                "unknown sidearm fell back to " + b.stowed());
+        ItemStack known = new ItemStack(Items.CROSSBOW);
+        ItemStack unused = new ItemStack(Items.STICK);
+        dev.apoc.mobs.bandit.BanditArms.Arm arm = new dev.apoc.mobs.bandit.BanditArms.Arm(
+                net.minecraft.util.random.Weight.of(1), known, java.util.Optional.of(unused));
+        h.assertTrue(arm.chosen().is(Items.CROSSBOW), "known gun unexpectedly fell back to " + arm.chosen());
+        SquadBossGameTests.gone(b);
+        h.succeed();
+    }
+
+    /** A sidearm with its own {@code marksmanship} switches how the bandit shoots while it is out, and restores the tier's when stowed. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "sidearm-marksmanship", timeoutTicks = 100)
+    public static void theSecondUsesItsOwnMarksmanship(GameTestHelper h) {
+        ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 16.5));
+        Bandit b = BanditGameTests.bandit(h, new Vec3(8.5, 0, 0.5), ApocMobs.id("gametest/fallback"));
+        b.setPersistenceRequired();
+        b.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        b.setTarget(p);
+        h.assertTrue(!b.sidearmOut() && b.shooting().burst().min() == 2 && b.shooting().range() == 6F,
+                "primary shooting was " + b.shooting());
+        h.startSequence()
+                .thenIdle(3)
+                .thenExecute(() -> tell(h, b, p, new Vec3(8.5, 0, 5.5)))
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    h.assertTrue(b.sidearmOut(), "sidearm not drawn near");
+                    h.assertTrue(b.shooting().burst().min() == 6 && b.shooting().spread() == 3F && b.shooting().range() == 18F,
+                            "sidearm shooting did not switch: " + b.shooting());
+                    tell(h, b, p, new Vec3(8.5, 0, 16.5));
+                })
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    h.assertTrue(!b.sidearmOut() && b.shooting().burst().min() == 2 && b.shooting().range() == 6F,
+                            "stowed sidearm did not restore tier shooting: " + b.shooting());
+                    TestPlayers.leave(p);
+                    SquadBossGameTests.gone(b);
+                })
+                .thenSucceed();
+    }
+
     /** A gun whose rounds and name are in its stack: it never goes off, and loads ten; its rounds are gold nuggets named for it. */
     static final class StackGun implements Firearm {
         static final Item ITEM = Items.STRUCTURE_VOID;

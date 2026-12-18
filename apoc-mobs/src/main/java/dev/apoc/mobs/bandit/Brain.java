@@ -159,7 +159,7 @@ public final class Brain {
                 if (distance >= CLOSE) score.put(Intent.RETREAT, 0.8);
                 else if (inSight) score.put(Intent.MELEE, 0.8);
             }
-            double range = bandit.tier().shooting().range();
+            double range = bandit.shooting().range();
             if (inSight && distance <= range) score.put(Intent.ENGAGE, 0.6);
             // A marksman who keeps his distance falls back from one who comes too near, and fights on from further off; seen
             // or not (behind his own smoke, say): rather than go to look for them.
@@ -170,7 +170,7 @@ public final class Brain {
                 if (lost != target) {
                     // It has just lost sight of them: it fires where they were, or goes to look.
                     lost = target;
-                    suppressUntil = saw == target && bandit.getRandom().nextFloat() < bandit.tier().shooting().blindFire() ? now + SUPPRESS_FOR : now;
+                    suppressUntil = saw == target && bandit.getRandom().nextFloat() < bandit.shooting().blindFire() ? now + SUPPRESS_FOR : now;
                     smokeUntil = now;
                 }
                 // Gone into smoke, or behind it: as ready as its tactics say, it fires where it reckons they are

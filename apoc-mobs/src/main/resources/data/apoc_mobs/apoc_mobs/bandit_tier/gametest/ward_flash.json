@@ -1,0 +1,6 @@
+{
+  "senses": "apoc_mobs:gametest/told",
+  "marksmanship": "apoc_mobs:gametest/drill",
+  "tactics": "apoc_mobs:gametest/ward_flash",
+  "solo": true
+}
