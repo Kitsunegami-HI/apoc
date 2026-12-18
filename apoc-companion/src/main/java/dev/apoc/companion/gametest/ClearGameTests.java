@@ -943,8 +943,8 @@ public final class ClearGameTests {
 
     /**
      * A side door: down a hall along its east wall and into a room off that side (the doorway in the east wall), turning
-     * a step before it. The first through slices the pie from steps on the hall's side of the doorway (the doorway's own
-     * way through, not his way, which has not yet turned), looking through its middle from each.
+     * a step before it and going through briskly. The first through slices the pie from steps on the hall's side of the
+     * doorway (the doorway's own way through, not his way, which has not yet turned), looking through its middle from each.
      */
     @GameTest(template = FIELD, batch = "breach_indoor", timeoutTicks = 1000)
     public static void intoASideDoorSlicedFromItsOwnSide(GameTestHelper h) {
@@ -994,7 +994,8 @@ public final class ClearGameTests {
                 .thenIdle(30)
                 .thenExecute(() -> on[0] = true)
                 .thenExecuteFor(67, () -> step(owner, SOUTH, 0.15))
-                .thenExecuteFor(50, () -> step(owner, Squaddies.EAST, 0.15))
+                // Briskly through it: through before his way (smoothed, at most 50° a round) has turned east.
+                .thenExecuteFor(25, () -> step(owner, Squaddies.EAST, 0.3))
                 .thenWaitUntil(() -> h.assertTrue(slicer[0] != null && slicer[0].getX() > gap.x + 0.6, "none sliced the pie and went through the side door" + log))
                 .thenExecute(() -> {
                     try {
