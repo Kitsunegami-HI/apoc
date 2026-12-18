@@ -55,8 +55,9 @@ import org.slf4j.Logger;
 @EventBusSubscriber(modid = ApocCompanion.MODID, value = Dist.CLIENT)
 public final class CompanionScenes {
     private static final Logger LOG = LogUtils.getLogger();
-    /** {@code squad} is {@link SquadScenes}'. */
-    private static final boolean ENABLED = System.getProperty("apoc.companion.scenes") != null && !"squad".equals(System.getProperty("apoc.companion.scenes"));
+    /** {@code squad} is {@link SquadScenes}', {@code hub} {@link HubScenes}'. */
+    private static final boolean ENABLED = System.getProperty("apoc.companion.scenes") != null
+            && !java.util.Set.of("squad", "hub").contains(System.getProperty("apoc.companion.scenes"));
     private static final Minecraft MC = Minecraft.getInstance();
     private static final double GROUND = -60;
     private static final double SPACING = 3.0;

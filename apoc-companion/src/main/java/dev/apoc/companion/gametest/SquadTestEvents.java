@@ -15,7 +15,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 
 /**
  * What the squad GameTests listen with: every {@link SquadEvent}, kept by leader; and a rule that refuses the squad's
- * actions to a player bearing {@link #REFUSE}, as apoc-medical refuses them to one who is down.
+ * actions and the integrated screen's to a player bearing {@link #REFUSE}, as apoc-medical refuses them to one who is down.
  */
 @EventBusSubscriber(modid = ApocCompanion.MODID)
 public final class SquadTestEvents {
@@ -56,8 +56,8 @@ public final class SquadTestEvents {
 
     @SubscribeEvent
     static void refuse(PlayerActionEvent event) {
-        if (event.player().getTags().contains(REFUSE) && (event.action().equals(Squads.PING) || event.action().equals(Squads.ORDER))) {
-            event.deny(Component.literal("refused by the GameTest rule"));
-        }
+        boolean ours = event.action().equals(Squads.PING) || event.action().equals(Squads.ORDER)
+                || event.action().getNamespace().equals(dev.apoc.companion.ApocCompanion.MODID) && event.action().getPath().startsWith("hub/");
+        if (event.player().getTags().contains(REFUSE) && ours) event.deny(Component.literal("refused by the GameTest rule"));
     }
 }

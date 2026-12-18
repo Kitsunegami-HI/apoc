@@ -1,0 +1,88 @@
+package dev.apoc.companion.hub;
+
+import dev.apoc.companion.ApocCompanion;
+import dev.apoc.companion.CompanionEntity;
+import dev.apoc.companion.CompanionMenu;
+import dev.apoc.companion.Lines;
+import dev.apoc.companion.Outfit;
+import dev.apoc.lib.event.PlayerActionEvent;
+import dev.apoc.lib.service.SquadControl;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleMenuProvider;
+
+/**
+ * What the integrated screen's buttons do, on the server. Each posts the lib's {@code PlayerActionEvent} first
+ * ({@code apoc_companion:hub/<action>}; apoc-medical refuses them all to a player who is down or out cold), then: the
+ * squad's through the lib's {@link SquadControl} (apoc-raid's rules); a companion's only for her owner: on or off duty
+ * ({@link Duty}), her other outfit (while she can act), her equipment screen (near her, as her own screen keeps to).
+ */
+public final class HubActions {
+    /** The buttons. */
+    public enum Kind {
+        INVITE, ACCEPT, DECLINE, LEAVE, KICK, DUTY_ON, DUTY_OFF, OUTFIT, EQUIPMENT;
+
+        /** The action posted before it: {@code apoc_companion:hub/<name>}, both duty buttons {@code hub/duty}. */
+        public ResourceLocation action() {
+            return this == DUTY_ON || this == DUTY_OFF ? Duty.ACTION : ApocCompanion.id("hub/" + name().toLowerCase(Locale.ROOT));
+        }
+    }
+
+    private HubActions() {}
+
+    /** {@code player} pressed {@code kind}, about {@code target} (a player or a companion) where it is about one. */
+    public static SquadControl.Outcome act(ServerPlayer player, Kind kind, Optional<UUID> target) {
+        if (!player.isAlive() || player.isSpectator()) return no("apoc_companion.hub.refused");
+        PlayerActionEvent check = PlayerActionEvent.check(player, kind.action());
+        if (check.isCanceled()) return SquadControl.Outcome.no(check.reason() != null ? check.reason() : Component.translatable("apoc_companion.hub.refused"));
+        SquadControl squads = SquadControl.get();
+        return switch (kind) {
+            case INVITE -> {
+                ServerPlayer to = target.map(id -> player.server.getPlayerList().getPlayer(id)).orElse(null);
+                yield to == null ? no("apoc_companion.hub.offline") : squads.invite(player, to);
+            }
+            case ACCEPT -> squads.accept(player);
+            case DECLINE -> squads.decline(player);
+            case LEAVE -> squads.leave(player);
+            case KICK -> target.isEmpty() ? no("apoc_companion.hub.refused") : squads.kick(player, target.get());
+            case DUTY_ON, DUTY_OFF -> target.isEmpty() ? no("apoc_companion.hub.refused") : Duty.set(player, target.get(), kind == Kind.DUTY_ON);
+            case OUTFIT -> outfit(player, target);
+            case EQUIPMENT -> equipment(player, target);
+        };
+    }
+
+    /** Her other outfit, as her equipment screen's button does: hers, loaded and able to act. */
+    private static SquadControl.Outcome outfit(ServerPlayer player, Optional<UUID> target) {
+        CompanionEntity her = his(player, target);
+        if (her == null) return no("apoc_companion.duty.not_yours");
+        if (!Duty.canAct(her)) return SquadControl.Outcome.no(Component.translatable("apoc_companion.duty.cannot_act", her.getDisplayName()));
+        her.setOutfit(her.outfit().next());
+        her.say(her.outfit() == Outfit.SHOP ? Lines.OUTFIT_SHOP : Lines.OUTFIT_FIELD);
+        return SquadControl.Outcome.done(Component.translatable("apoc_companion.hub.outfit.changed." + her.outfit().serialName(), her.getDisplayName()));
+    }
+
+    /** Her equipment screen, if she is near enough for it ({@link HubViews#inReach}). */
+    private static SquadControl.Outcome equipment(ServerPlayer player, Optional<UUID> target) {
+        CompanionEntity her = his(player, target);
+        if (her == null) return no("apoc_companion.duty.not_yours");
+        if (!HubViews.inReach(player, her)) return SquadControl.Outcome.no(Component.translatable("apoc_companion.hub.equipment.far", her.getDisplayName()));
+        player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new CompanionMenu(id, inventory, her), her.getDisplayName()),
+                buf -> buf.writeVarInt(her.getId()));
+        return SquadControl.Outcome.done(Component.translatable("apoc_companion.hub.equipment.open", her.getDisplayName()));
+    }
+
+    /** The companion {@code target}, loaded somewhere, if she is {@code player}'s; null otherwise. */
+    private static @Nullable CompanionEntity his(ServerPlayer player, Optional<UUID> target) {
+        CompanionEntity her = target.map(id -> Whereabouts.find(player.server, id)).orElse(null);
+        return her != null && player.getUUID().equals(her.getOwnerUUID()) ? her : null;
+    }
+
+    private static SquadControl.Outcome no(String key) {
+        return SquadControl.Outcome.no(Component.translatable(key));
+    }
+}
