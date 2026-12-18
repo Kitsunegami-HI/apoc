@@ -3,6 +3,7 @@ package dev.apoc.companion.brain;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -18,17 +19,30 @@ public final class Leader {
     /** How often the ground about him is read again (ticks), and after how far he has gone (blocks). */
     static final int GROUND_EVERY = 20;
     static final double GROUND_AFTER = 3;
+    /**
+     * How much wider the other side must be (blocks seen, {@link Terrain#wider}) before the wide flank changes sides: else
+     * any tree or wall coming into sight across the field sent her round him to the other side and back.
+     */
+    static final double SIDE_CHANGE = 8;
+    /** Faster than this over a round (blocks a tick) he is on the move, not shuffling about where he stands. */
+    static final double ON_THE_MOVE = 0.05;
+    /** His look turned less than this (degrees) for this long (ticks) rests where it is. */
+    static final double LOOK_STILL = 12;
+    static final int LOOK_RESTS = 40;
 
     final UUID id;
     private @Nullable Vec3 last;
     private long lastAt;
     /** The way he goes: horizontal, length 1. */
     Vec3 travel;
-    /** How fast he goes (blocks a tick, smoothed). */
-    double pace;
+    /** How fast he goes (blocks a tick, smoothed); how fast he went over the last round. */
+    double pace, speed;
     /** When he last moved (game time). */
     long movedAt;
     boolean sneaking, sprinting, aiming;
+    /** Where he looked when his look last moved on, and since when (game time). */
+    private @Nullable Vec3 look;
+    private long lookSince;
     WeaponClass weapon = WeaponClass.NONE;
     Formation.Ground ground = Formation.Ground.OPEN;
     boolean wideOnRight = true;
@@ -60,6 +74,11 @@ public final class Leader {
         sneaking = player.isShiftKeyDown() || player.isCrouching();
         sprinting = player.isSprinting();
         aiming = Aiming.aiming(player);
+        Vec3 looks = player.getLookAngle();
+        if (look == null || looks.dot(look) < Math.cos(Math.toRadians(LOOK_STILL))) {
+            look = looks;
+            lookSince = now;
+        }
         weapon = Weapons.of(player.getMainHandItem());
         if (last == null || at.distanceTo(last) > 24) {
             // Just met, or come from far off at once: as he faces.
@@ -67,10 +86,12 @@ public final class Leader {
             lastAt = now;
             travel = Formation.travel(player.getYRot());
             movedAt = now;
+            speed = 0;
         } else if (now > lastAt) {
             Vec3 step = new Vec3(at.x - last.x, 0, at.z - last.z);
             double moved = step.length();
-            pace = pace * 0.5 + moved / (now - lastAt) * 0.5;
+            speed = moved / (now - lastAt);
+            pace = pace * 0.5 + speed * 0.5;
             if (moved > MOVED * (now - lastAt) / SquadBrain.EVERY) {
                 movedAt = now;
                 // Turned toward the way he went, at most so far a round: looking about, or a step aside, does not swing it.
@@ -81,8 +102,10 @@ public final class Leader {
             lastAt = now;
         }
         if (groundAt == null || now - groundTime >= GROUND_EVERY || at.distanceTo(groundAt) > GROUND_AFTER) {
-            ground = Terrain.ground(player.level(), at, travel);
-            wideOnRight = Terrain.wideOnRight(player.level(), at, travel);
+            ground = Terrain.ground(player.level(), at, travel, groundAt == null ? null : ground);
+            double wider = Terrain.wider(player.level(), at, travel);
+            if (groundAt == null) wideOnRight = wider >= 0;
+            else if (wideOnRight ? wider < -SIDE_CHANGE : wider > SIDE_CHANGE) wideOnRight = !wideOnRight;
             groundAt = at;
             groundTime = now;
         }
@@ -91,6 +114,31 @@ public final class Leader {
     /** For how long he has stood still (ticks). */
     long still(long now) {
         return now - movedAt;
+    }
+
+    /** Whether he is on the move: he went faster than {@link #ON_THE_MOVE} over the last round. */
+    public boolean onTheMove() {
+        return speed > ON_THE_MOVE;
+    }
+
+    /** How fast he went over the last round (blocks a tick): his speed now, not smoothed. */
+    public double speed() {
+        return speed;
+    }
+
+    /** Whether {@code player}'s look (he is this one) has rested where it is for {@link #LOOK_RESTS} ticks: not looking about. */
+    public boolean lookRests(Player player, long now) {
+        return look != null && now - lookSince >= LOOK_RESTS && player.getLookAngle().dot(look) >= Math.cos(Math.toRadians(LOOK_STILL));
+    }
+
+    /**
+     * Whether {@code player}'s line of fire (he is this one) is one to keep out of now (the squad AI plan, 五: 不挡枪线): he
+     * aims; or he has something to shoot with in hand and walks with it, or his look rests on where it is. Not while he
+     * only looks about where he stands.
+     */
+    public boolean lineOfFire(Player player, long now) {
+        if (Aiming.aiming(player)) return true;
+        return Aiming.armed(player) && (onTheMove() || lookRests(player, now));
     }
 
     /** How he goes, for the formation: regrouping, sprinting, aiming as he walks slowly, or as ever. */
@@ -116,6 +164,11 @@ public final class Leader {
 
     public Formation.Ground ground() {
         return ground;
+    }
+
+    /** Whether the wide flank of his formation is on his right. */
+    public boolean wideOnRight() {
+        return wideOnRight;
     }
 
     public boolean sneaking() {

@@ -27,18 +27,44 @@ import net.minecraft.world.phys.Vec3;
  * watching it, crouched in a ring, at rest (sitting or lying where it is safe), and so on. Her gun is down when nothing
  * threatens or a friend is before her, ready otherwise. She never teleports: with no way there she waits and tries again,
  * and tells the brain if she cannot get there at all. Out of an aiming player's line of fire she moves at once.
+ *
+ * <p>Her paces are speeds a player has (blocks a tick), turned into her navigation's speed modifier ({@link #modifier}):
+ * a mob's speed on the ground goes with the square of the modifier, a player's with his own speed, so that the old
+ * modifiers (walk 1.1, jog 1.5, run 1.9) had her jog at 6 and run at 9.7 blocks a second against his 4.3 and 5.6.
+ * Following him on the move, she makes for where her place will be by the time she next picks a spot, at his pace and
+ * as much faster as she is off her place, without stopping at each spot.
  */
 public final class Body {
     /** Within this of her spot's middle she is there (blocks); within this, when her way there has ended. */
     static final double ARRIVE = 0.6, NEAR_ENOUGH = 1.25;
-    /** Further than this from her spot she runs, whatever else (blocks). */
-    static final double CATCH_UP = 12;
-    /** Her speeds (times her own). */
-    static final double CREEP = 0.8, WALK = 1.1, JOG = 1.5, RUN = 1.9;
-    /** Her player's pace (blocks a tick) past which she jogs, and runs. */
-    static final double HE_WALKS = 0.13, HE_RUNS = 0.25;
+    /** Further than this from her spot she runs, whatever else (blocks); further than this from her place, she may run. */
+    static final double CATCH_UP = 12, WELL_BEHIND = 6;
+    /**
+     * How far a mob goes in a tick on level ground once up to speed, over the square of its speed (its movement speed
+     * times its navigation's modifier, counted twice: as the input and as the push), from vanilla's friction (0.6 × 0.91)
+     * and the 0.98 every input is scaled by. A player's speed counts once: 0.1 walking, 0.13 sprinting, 0.03 sneaking.
+     */
+    static final double GROUND = 0.98 / (1 - 0.6 * 0.91);
+    /** A player's speeds on level ground (blocks a tick): sneaking (1.3 a second), walking (4.32), sprinting (5.61). */
+    static final double SNEAKING = 0.03 * GROUND, WALKING = 0.1 * GROUND, SPRINTING = 0.13 * GROUND;
+    /**
+     * Her paces (blocks a tick): creeping as he sneaks, walking as he walks, jogging a little faster to make up her place,
+     * and running as fast as he sprints, a little more.
+     */
+    static final double CREEP_PACE = SNEAKING * 1.3, WALK_PACE = WALKING, JOG_PACE = WALKING * 1.12, RUN_PACE = SPRINTING * 1.05;
+    /** Her movement speed (her attribute's, {@link CompanionEntity#attributes}). */
+    static final double SPEED = 0.25;
+    /** A jog and a run as her navigation's speed modifiers: out of a line of fire, and in her fighting body and reflexes. */
+    static final double JOG = modifier(JOG_PACE), RUN = modifier(RUN_PACE);
+    /** Following him, how much faster she goes for each block she is off her place (blocks a tick). */
+    static final double GAIN = 0.04;
     /** Ticks between new spots and new paths; between tries where there was no way; tries before she gives up on it. */
     static final int REPICK = 10, NO_PATH = 20, TRIES = 3;
+    /**
+     * Following him on the move, how far ahead of her place she picks her spot (ticks of his going): where it will be a
+     * while after she next picks, so that she never gets there first and stops (her pace keeps her at her place).
+     */
+    static final int LEAD = 2 * REPICK;
     /** How near someone down she must be to help them up (blocks), and how long it may not count before she gives up (ticks). */
     static final double HELP_NEAR = 2.2;
     static final int HELP_STUCK = 40;
@@ -55,9 +81,14 @@ public final class Body {
     private int fails, helpStuck;
     private boolean helping, lying;
     private long nextGear, nextLook, lookBackUntil;
+    /** The brain's anchor for her job as last seen, and since when (it is set each round, and he goes on between). */
+    private @Nullable Vec3 anchorWas;
+    private long anchorAt;
     private float idleYaw;
     private float waterCost;
     private boolean waterFree;
+    /** Why she last picked a spot or a way out, for tests' traces. */
+    private String why = "";
 
     public Body(CompanionEntity her) {
         this.her = her;
@@ -131,8 +162,9 @@ public final class Body {
         boolean aimedAt = inLine != null && Aiming.aiming(inLine);
         if (inLine != null) {
             if (escape == null || now - escapeAt >= REPICK) {
-                escape = Spots.pick(her, brain, her.position(), 3.5, false, j.yaw(), false);
+                escape = Spots.pick(her, brain, her.position(), 3.5, false, j.yaw(), false, escape);
                 escapeAt = now;
+                why = "out of the line of fire" + (aimedAt ? ", aimed" : "");
             }
             if (escape != null) {
                 arrivedAt = -1;
@@ -144,18 +176,28 @@ public final class Body {
         } else {
             escape = null;
         }
-        boolean bad = spot != null && brain != null && !Spots.clear(her, brain, Vec3.atBottomCenterOf(spot));
-        boolean moved = pickedFor == null || flat(pickedFor, j.anchor()) > 1.0;
-        if (spot == null || bad || aimedAt && arrivedAt >= 0 || moved && now - pickedAt >= REPICK || arrivedAt < 0 && now - pickedAt >= REPICK * 4) pick(j, brain, now);
+        // Her place now; following him on the move, she makes for where it will be by the time she picks again.
+        boolean following = following(j, leader);
+        Vec3 place = place(j, leader, now);
+        Vec3 ahead = following ? place.add(leader.travel().scale(leader.speed() * LEAD)) : place;
+        String bad = spot == null || brain == null ? null : Spots.why(her, brain, Vec3.atBottomCenterOf(spot));
+        boolean moved = pickedFor == null || flat(pickedFor, ahead) > 1.0;
+        if (spot == null || bad != null || aimedAt && arrivedAt >= 0 || moved && now - pickedAt >= REPICK || arrivedAt < 0 && now - pickedAt >= REPICK * 4) {
+            why = spot == null ? "a new job" : bad != null ? "her spot: " + bad : aimedAt && arrivedAt >= 0 ? "aimed at" : moved && now - pickedAt >= REPICK
+                    ? "her place moved" : "not there yet";
+            pick(j, ahead, following, brain, now);
+        }
 
         Vec3 to = Vec3.atBottomCenterOf(spot);
         double d = flat(her.position(), to);
-        // There: close to her spot's middle, or as close as her way there brought her.
-        boolean there = Math.abs(her.getY() - to.y) <= 1.2 && (d <= ARRIVE || her.getNavigation().isDone() && spot.equals(pathedTo) && d <= NEAR_ENOUGH);
+        // There: close to her spot's middle, or as close as her way there brought her. Following him on the move, never:
+        // she keeps going at his pace.
+        boolean there = !following && Math.abs(her.getY() - to.y) <= 1.2
+                && (d <= ARRIVE || her.getNavigation().isDone() && spot.equals(pathedTo) && d <= NEAR_ENOUGH);
         if (!there) {
             arrivedAt = -1;
             boolean hurry = aimedAt || j.urgent() || d > CATCH_UP;
-            go(to, hurry ? RUN : j.halt() != Halt.MOVING && d > 2 ? JOG : pace(leader, d), now);
+            go(to, modifier(pace(leader, following, place, d, hurry)), now);
             her.setStance(leader != null && leader.sneaking() && !hurry ? Doing.Stance.CROUCH : Doing.Stance.STAND);
             lookOnTheWay(j, now);
         } else {
@@ -168,7 +210,8 @@ public final class Body {
 
     // --- getting there
 
-    private void pick(Job j, @Nullable SquadBrain brain, long now) {
+    /** A spot for her job about {@code centre}: the one she has, unless it is clearly beaten or she follows him on the move. */
+    private void pick(Job j, Vec3 centre, boolean following, @Nullable SquadBrain brain, long now) {
         double radius;
         boolean view = false, high = j.high();
         switch (j.kind()) {
@@ -188,12 +231,13 @@ public final class Body {
             case RETREAT -> radius = 2.5;
             default -> radius = 1.5;
         }
-        BlockPos found = Spots.pick(her, brain, j.anchor(), radius, high, j.yaw(), view);
-        if (found == null) found = Spots.pick(her, brain, j.anchor(), radius + 2, high, j.yaw(), view);
+        BlockPos kept = following ? null : spot;
+        BlockPos found = Spots.pick(her, brain, centre, radius, high, j.yaw(), view, kept);
+        if (found == null) found = Spots.pick(her, brain, centre, radius + 2, high, j.yaw(), view, kept);
         if (found == null) found = her.blockPosition();
         if (!found.equals(spot)) pathAt = Long.MIN_VALUE / 2;
         spot = found;
-        pickedFor = j.anchor();
+        pickedFor = centre;
         pickedAt = now;
         if (brain != null) brain.board().claim(her.getUUID(), Vec3.atBottomCenterOf(found));
     }
@@ -225,14 +269,43 @@ public final class Body {
         nav.setSpeedModifier(speed);
     }
 
-    /** How fast she goes to her spot: at her player's pace (creeping as he sneaks), jogging when well off it. */
-    private static double pace(@Nullable Leader leader, double d) {
-        if (leader != null) {
-            if (leader.sneaking()) return CREEP;
-            if (leader.sprinting() || leader.paceNow() > HE_RUNS) return RUN;
-            if (leader.paceNow() > HE_WALKS) return JOG;
+    /** Whether she keeps her place in his formation as he goes on: he is on the move, not halted. */
+    private static boolean following(Job j, @Nullable Leader leader) {
+        return j.kind() == Job.Kind.FORMATION && j.halt() == Halt.MOVING && leader != null && leader.onTheMove();
+    }
+
+    /**
+     * Where her job's anchor is now: as the brain set it at its last round, and, as she follows him on the move, gone on
+     * with him since (the brain thinks every {@link SquadBrain#EVERY} ticks).
+     */
+    private Vec3 place(Job j, @Nullable Leader leader, long now) {
+        if (!j.anchor().equals(anchorWas)) {
+            anchorWas = j.anchor();
+            anchorAt = now;
         }
-        return d > 6 ? JOG : WALK;
+        if (!following(j, leader)) return j.anchor();
+        return j.anchor().add(leader.travel().scale(leader.speed() * Math.min(now - anchorAt, SquadBrain.EVERY)));
+    }
+
+    /**
+     * How fast she goes to her spot (blocks a tick). In a hurry (sent, aimed at, far off), running. Following him on the
+     * move, at his pace and {@link #GAIN} faster for each block she is off her place (slower for each she is ahead of it),
+     * up to a jog, a creep as he sneaks, or a run as he sprints or when she is well behind. Else at a walk (creeping as
+     * he sneaks), jogging when well off her spot.
+     */
+    private double pace(@Nullable Leader leader, boolean following, Vec3 place, double d, boolean hurry) {
+        if (hurry) return RUN_PACE;
+        boolean sneaks = leader != null && leader.sneaking();
+        if (!following) return sneaks ? CREEP_PACE : d > WELL_BEHIND ? JOG_PACE : WALK_PACE;
+        Vec3 me = her.position(), travel = leader.travel();
+        double behind = (place.x - me.x) * travel.x + (place.z - me.z) * travel.z, off = flat(me, place);
+        double most = leader.sprinting() || off > WELL_BEHIND ? (sneaks ? JOG_PACE : RUN_PACE) : sneaks ? CREEP_PACE : JOG_PACE;
+        return Mth.clamp(leader.speed() + GAIN * (behind < 0 ? behind : off), 0, most);
+    }
+
+    /** The modifier of her movement speed at which she goes {@code pace} blocks a tick on level ground, once up to speed. */
+    static double modifier(double pace) {
+        return Math.sqrt(pace / GROUND) / SPEED;
     }
 
     /** On her way: her head to her side, as far as it turns; the last of the file now and then looks back. */
@@ -406,6 +479,16 @@ public final class Body {
     /** Where she means to stand; null before she has picked. For tests and her screen. */
     public @Nullable BlockPos spot() {
         return spot;
+    }
+
+    /** Where she is going now: out of a line of fire, else her spot. For tests' traces. */
+    public @Nullable BlockPos target() {
+        return escape != null ? escape : spot;
+    }
+
+    /** Why she last picked where to go, in a few words. For tests' traces. */
+    public String why() {
+        return why;
     }
 
     /** What her body is about, in a line, for tests' messages. */

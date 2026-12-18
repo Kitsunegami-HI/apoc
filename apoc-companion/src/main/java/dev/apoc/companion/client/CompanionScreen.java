@@ -2,6 +2,9 @@ package dev.apoc.companion.client;
 
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.CompanionMenu;
+import dev.apoc.gear.Carrier;
+import dev.apoc.gear.Gear;
+import dev.apoc.gear.loadout.LoadoutMenu;
 import dev.apoc.ui.client.Panel;
 import dev.apoc.ui.client.Rect;
 import dev.apoc.ui.client.UiButton;
@@ -19,18 +22,20 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 
 /**
- * Her equipment screen ({@link CompanionMenu}), in apoc-ui's look like the player's own: her armour down the left, her
- * figure beside it, her gear and hands to its right, a button that changes her outfit, and the player's inventory below.
+ * Her equipment screen ({@link CompanionMenu}), in apoc-ui's look and laid out like the player's own (apoc-gear's
+ * {@code LoadoutScreen}): what she wears down the left, her figure beside it and the button that changes her outfit under
+ * it, her rig, backpack and hands to its right; her rig's slots, then her backpack's, each named as on his own screen;
+ * and under her backpack the player's inventory.
  */
 public final class CompanionScreen extends AbstractContainerScreen<CompanionMenu> implements UiHost {
-    private static final int SLOT = 18;
+    private static final int SLOT = LoadoutMenu.SLOT;
     private final UiLayer ui = new UiLayer();
     private final Panel panel;
 
     public CompanionScreen(CompanionMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
-        imageWidth = 176;
-        imageHeight = 166;
+        imageWidth = CompanionMenu.WIDTH;
+        imageHeight = CompanionMenu.HEIGHT;
         panel = new Panel(new Rect(0, 0, 0, 0), title);
     }
 
@@ -49,7 +54,7 @@ public final class CompanionScreen extends AbstractContainerScreen<CompanionMenu
         panel.bounds(new Rect(leftPos - content.x(), topPos - content.y(), content.x() + imageWidth + right, content.y() + imageHeight + bottom));
         addRenderableWidget(UiButton.close(panel, this::onClose));
         Component outfit = Component.translatable("apoc_companion.outfit");
-        addRenderableWidget(new UiButton(leftPos + 117, topPos + 8, 52, SLOT, outfit,
+        addRenderableWidget(new UiButton(leftPos + CompanionMenu.BODY_X, topPos + CompanionMenu.BUTTON_Y, CompanionMenu.BODY_W, SLOT, outfit,
                 b -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, CompanionMenu.CHANGE_OUTFIT))
                 .tooltip(Component.translatable("apoc_companion.outfit.tooltip")));
     }
@@ -75,17 +80,33 @@ public final class CompanionScreen extends AbstractContainerScreen<CompanionMenu
         }
         CompanionEntity companion = menu.companion();
         if (companion != null) {
-            int x0 = leftPos + 26, y0 = topPos + 8;
-            InventoryScreen.renderEntityInInventoryFollowsMouse(g, x0, y0, x0 + 49, y0 + 70, 38, 0.0625F, mouseX, mouseY, companion);
+            int x0 = leftPos + CompanionMenu.BODY_X, y0 = topPos + LoadoutMenu.TOP;
+            InventoryScreen.renderEntityInInventoryFollowsMouse(g, x0, y0, x0 + CompanionMenu.BODY_W, y0 + 6 * SLOT, 40, 0.0625F, mouseX, mouseY, companion);
         }
     }
 
     @Override
     protected void renderSlotHighlight(GuiGraphics g, Slot slot, int mouseX, int mouseY, float partialTick) {}
 
-    /** No labels: the panel's title names her, and the inventory below is plainly the player's (as vanilla's screen has it). */
+    /** The panel's title names her; over her rig's and her backpack's slots their names (or that she has none), as on his own screen; over his, his inventory's. */
     @Override
-    protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {}
+    protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
+        UiSkin skin = UiSkin.get();
+        int header = skin.colour(UiSkin.HEADER), muted = skin.colour(UiSkin.MUTED);
+        CompanionEntity companion = menu.companion();
+        Gear gear = companion == null ? null : Gear.of(companion);
+        label(g, Component.translatable("apoc_gear.loadout.rig"), LoadoutMenu.RIG_X, 1, header);
+        if (gear == null || gear.slots(Carrier.Kind.RIG) == 0) label(g, Component.translatable("apoc_gear.loadout.no_rig"), LoadoutMenu.RIG_X, LoadoutMenu.TOP + 4, muted);
+        label(g, Component.translatable("apoc_gear.loadout.backpack"), LoadoutMenu.PACK_X, 1, header);
+        if (gear == null || gear.slots(Carrier.Kind.BACKPACK) == 0) {
+            label(g, Component.translatable("apoc_gear.loadout.no_backpack"), LoadoutMenu.PACK_X, LoadoutMenu.TOP + 4, muted);
+        }
+        label(g, playerInventoryTitle, LoadoutMenu.PACK_X, CompanionMenu.MINE_LABEL_Y, header);
+    }
+
+    private void label(GuiGraphics g, Component text, int x, int y, int colour) {
+        UiDraw.text(g, text.getVisualOrderText(), x, y, colour);
+    }
 
     @Override
     protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top, int button) {

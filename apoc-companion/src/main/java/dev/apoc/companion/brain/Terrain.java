@@ -1,6 +1,7 @@
 package dev.apoc.companion.brain;
 
 import dev.apoc.companion.squad.Sightings;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Mob;
@@ -18,8 +19,10 @@ import net.minecraft.world.phys.Vec3;
  * doorway (where no one stops); where one can stand; how far one sees one way; whether a spot is under a roof.
  */
 public final class Terrain {
-    /** Up to this much open space across the way he goes (blocks, both sides together) is a narrow way. */
-    static final double NARROW = 5.5;
+    /** Up to this much open space across the way he goes (blocks, both sides together) is a narrow way; past this, open again. */
+    static final double NARROW = 5.5, NARROW_OUT = 7.0;
+    /** Roofs over this share of the points about him is indoors; under this share, out again. */
+    static final double ROOFED_IN = 0.6, ROOFED_OUT = 0.4;
     /** How far up a roof is looked for (blocks over the feet). */
     static final int ROOF = 6;
 
@@ -27,6 +30,16 @@ public final class Terrain {
 
     /** The ground about one standing at {@code feet} and going {@code travel}. */
     public static Formation.Ground ground(Level level, Vec3 feet, Vec3 travel) {
+        return ground(level, feet, travel, null);
+    }
+
+    /**
+     * The ground about one standing at {@code feet} and going {@code travel}, read as {@code was} until it is clearly
+     * something else: indoors under roofs over {@link #ROOFED_IN} of the points about him and out again under fewer than
+     * {@link #ROOFED_OUT}; a narrow way at {@link #NARROW} blocks across and open again past {@link #NARROW_OUT}. So that
+     * walking along the edge of one the formation does not change its shape back and forth.
+     */
+    public static Formation.Ground ground(Level level, Vec3 feet, Vec3 travel, @Nullable Formation.Ground was) {
         int roofed = 0, tried = 0;
         for (int dx = -3; dx <= 3; dx += 3) {
             for (int dz = -3; dz <= 3; dz += 3) {
@@ -35,25 +48,33 @@ public final class Terrain {
                 if (roofed(level, at)) roofed++;
             }
         }
-        if (roofed * 10 >= tried * 6) return Formation.Ground.INDOOR;
+        if (roofed >= tried * (was == Formation.Ground.INDOOR ? ROOFED_OUT : ROOFED_IN)) return Formation.Ground.INDOOR;
         Vec3 right = Formation.right(travel);
         double across = 0;
         for (double along : new double[] {-3, 0, 3}) {
             Vec3 from = feet.add(travel.scale(along)).add(0, 0.6, 0);
             across += clear(level, from, right, 6) + clear(level, from, right.scale(-1), 6);
         }
-        return across / 3 <= NARROW ? Formation.Ground.NARROW : Formation.Ground.OPEN;
+        return across / 3 <= (was == Formation.Ground.NARROW ? NARROW_OUT : NARROW) ? Formation.Ground.NARROW : Formation.Ground.OPEN;
     }
 
     /** Whether the wider field of fire about {@code feet} is to the right of {@code travel}. */
     public static boolean wideOnRight(Level level, Vec3 feet, Vec3 travel) {
+        return wider(level, feet, travel) >= 0;
+    }
+
+    /**
+     * How much wider the field of fire about {@code feet} is to the right of {@code travel} than to the left: blocks seen,
+     * along three ways each side, up to 16 each; less than 0 if the left is wider.
+     */
+    public static double wider(Level level, Vec3 feet, Vec3 travel) {
         Vec3 eye = feet.add(0, 1.5, 0), right = Formation.right(travel);
         double r = 0, l = 0;
         for (double turn : new double[] {-0.4, 0, 0.4}) {
             r += clear(level, eye, right.add(travel.scale(turn)).normalize(), 16);
             l += clear(level, eye, right.scale(-1).add(travel.scale(turn)).normalize(), 16);
         }
-        return r >= l;
+        return r - l;
     }
 
     /** How far from {@code from} one sees along {@code dir} (length 1) before a block, up to {@code most}. */
