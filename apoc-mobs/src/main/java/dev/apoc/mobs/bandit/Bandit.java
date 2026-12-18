@@ -1,5 +1,6 @@
 package dev.apoc.mobs.bandit;
 
+import dev.apoc.lib.service.CompanionQuery;
 import dev.apoc.lib.service.GearQuery;
 import dev.apoc.lib.service.GunRounds;
 import dev.apoc.lib.service.GunWear;
@@ -555,14 +556,16 @@ public class Bandit extends Monster {
     // --- friend and foe
 
     /**
-     * Those it goes for when it sees them: players, and those in {@link #FOES}, unless they are lying dormant; and whoever
-     * has hurt it or one of its mates lately.
+     * Those it goes for when it sees them: players, companions someone has taken on (they are on the players' side; one
+     * still keeping shop is nobody's and stays out of it), and those in {@link #FOES}, unless they are lying dormant; and
+     * whoever has hurt it or one of its mates lately.
      */
     public boolean isFoe(LivingEntity e) {
         if (e == this || !e.isAlive() || !e.canBeSeenAsEnemy() || isAlliedTo(e)) return false;
         Long grudge = grudges.get(e);
         if (grudge != null && grudge >= level().getGameTime()) return true;
         if (e instanceof Player player) return !player.isCreative() && !player.isSpectator();
+        if (CompanionQuery.get().ownerOf(e) != null) return true;
         return e.getType().is(FOES) && !(e instanceof Infected infected && infected.isDormant());
     }
 

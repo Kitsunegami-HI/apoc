@@ -226,6 +226,26 @@ public final class BanditGameTests {
         h.succeed();
     }
 
+    /**
+     * A companion someone has taken on is on the players' side and one of its foes; one nobody has taken on (the
+     * shopkeeper keeping her shop) is not. Villagers stand in for companions here ({@link TestCompanions}).
+     */
+    @GameTest(template = MobsGameTests.ARENA, batch = "bandit-foes")
+    public static void aCompanionTakenOnIsAFoe(GameTestHelper h) {
+        Bandit b = bandit(h, new Vec3(8.5, 0, 8.5), BanditTier.THUG);
+        Villager hired = h.spawn(EntityType.VILLAGER, new Vec3(4.5, 0, 8.5)), keeping = h.spawn(EntityType.VILLAGER, new Vec3(12.5, 0, 8.5));
+        TestCompanions.hire(hired, UUID.randomUUID());
+        try {
+            h.assertTrue(b.isFoe(hired), "a companion someone has taken on is none of its foes");
+            h.assertFalse(b.isFoe(keeping), "one nobody has taken on is its foe");
+            TestCompanions.let(hired);
+            h.assertFalse(b.isFoe(hired), "a companion let go is still its foe");
+        } finally {
+            TestCompanions.let(hired);
+        }
+        h.succeed();
+    }
+
     /** They do not turn on each other, nor hurt each other. */
     @GameTest(template = MobsGameTests.ARENA)
     public static void theyDoNotFightEachOther(GameTestHelper h) {
