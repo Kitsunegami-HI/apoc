@@ -363,7 +363,7 @@ final class Breaches {
                     b.phase(Breach.Phase.IN, now);
                 }
             }
-            case IN -> {}
+            case IN -> clearing(brain, b, group, now);
         }
         if (b.phase == Breach.Phase.ACT) acting(brain, b, group, now);
     }
@@ -546,9 +546,16 @@ final class Breaches {
             int side = i % 2 == 0 ? first : -first;
             if (i < 2) {
                 cell = room.corner(side);
-                if (cell == null || taken.contains(cell)) cell = room.corner(-side);
+                int got = side;
+                if (cell == null || taken.contains(cell)) {
+                    cell = room.corner(-side);
+                    got = -side;
+                }
                 if (cell == null || taken.contains(cell)) cell = room.ahead(side);
-                else corner = true;
+                else {
+                    corner = true;
+                    b.cornerSide.put(ins.get(i), got);
+                }
             } else if (i < 4) {
                 cell = room.ahead(side);
             } else {
@@ -560,6 +567,109 @@ final class Breaches {
             b.spots.put(ins.get(i), at);
             b.ways.put(ins.get(i), corner ? SquadBrain.yawOf(at, centre.at) : inward);
         }
+    }
+
+    // --- clearing (design doc: 实际做法：突入, 清房)
+
+    /** How long each must have held her corner, quiet, before she calls her side clear (ticks); all in, before the room is. */
+    static final int SIDE_AFTER = 20, ROOM_AFTER = 30;
+    /** How far either side of her watch she fires first while clearing (degrees). */
+    public static final float SECTOR = 70;
+
+    /**
+     * All in, the room is cleared: a watcher sent to each other way into it (a shotgun or submachine gun first); each in
+     * a corner, there a while with no enemy known in the room, calls her side clear; then, the room quiet, it is called
+     * clear, and the free fire of the entry is over.
+     */
+    private static void clearing(SquadBrain brain, Breach b, List<CompanionEntity> group, long now) {
+        if (b.inAt == Long.MIN_VALUE / 2) {
+            b.inAt = now;
+            watchers(b, group);
+        }
+        if (b.clear || b.room == null) return;
+        for (CompanionEntity c : group) {
+            Vec3 s = b.spots.get(c.getUUID());
+            if (s != null && Math.hypot(c.getX() - s.x, c.getZ() - s.z) <= 1.2) b.atSince.putIfAbsent(c.getUUID(), now);
+            else b.atSince.remove(c.getUUID());
+        }
+        if (enemyInside(brain, b)) {
+            b.quietSince = Long.MIN_VALUE / 2;
+            return;
+        }
+        if (b.quietSince == Long.MIN_VALUE / 2) b.quietSince = now;
+        boolean sides = true;
+        for (Map.Entry<UUID, Integer> e : b.cornerSide.entrySet()) {
+            CompanionEntity c = member(group, e.getKey());
+            if (c == null || b.sides.contains(e.getKey()) || b.watching.containsKey(e.getKey())) continue;
+            Long since = b.atSince.get(e.getKey());
+            if (since == null || now - Math.max(since, b.quietSince) < SIDE_AFTER) {
+                sides = false;
+                continue;
+            }
+            // Facing into the room, the clockwise way along the door's wall is to her left.
+            Component sector = Component.translatable(e.getValue() > 0 ? "apoc_companion.squad.sector.left" : "apoc_companion.squad.sector.right");
+            Signals.say(c, Lines.CLEAR_SIDE, Map.of("sector", sector), Signals.Signal.POINT);
+            b.sides.add(e.getKey());
+        }
+        if (!sides || now - b.inAt < ROOM_AFTER || now - b.quietSince < SIDE_AFTER) return;
+        CompanionEntity caller = first(b, group);
+        if (caller != null) Signals.say(caller, Lines.ROOM_CLEAR, Map.of(), Signals.Signal.REGROUP);
+        b.clear = true;
+    }
+
+    /** Whether one of the enemies the squad knows of is in the room. */
+    private static boolean enemyInside(SquadBrain brain, Breach b) {
+        for (Blackboard.Known k : brain.board.known()) {
+            BlockPos at = BlockPos.containing(k.at());
+            if (k.who().isAlive() && (b.room.contains(at) || b.room.contains(at.below()))) return true;
+        }
+        return false;
+    }
+
+    /**
+     * One to watch each other way into the room, a door before a gap: a shotgun or submachine gun first, then the nearest;
+     * from two in from it, off its line, facing it.
+     */
+    private static void watchers(Breach b, List<CompanionEntity> group) {
+        Room room = b.room;
+        if (room == null) return;
+        List<Room.Opening> ways = new ArrayList<>(room.openings());
+        ways.sort(Comparator.comparing(o -> !o.door()));
+        for (Room.Opening o : ways) {
+            Vec3 at = Vec3.atBottomCenterOf(o.pos());
+            CompanionEntity best = null;
+            double most = Double.NEGATIVE_INFINITY;
+            for (CompanionEntity c : group) {
+                if (!b.spots.containsKey(c.getUUID()) || b.watching.containsKey(c.getUUID())) continue;
+                double fit = (c.weapon() == WeaponClass.SHOTGUN || c.weapon() == WeaponClass.SMG ? 10 : 0) - c.position().distanceTo(at);
+                if (fit > most) {
+                    most = fit;
+                    best = c;
+                }
+            }
+            if (best == null) return;
+            Direction in = o.way().getOpposite();
+            BlockPos spot = o.pos().relative(in, 2);
+            for (Direction side : new Direction[] {in.getClockWise(), in.getCounterClockWise()}) {
+                if (room.contains(spot.relative(side))) {
+                    spot = spot.relative(side);
+                    break;
+                }
+            }
+            if (!room.contains(spot)) spot = o.pos().relative(in);
+            Vec3 there = Vec3.atBottomCenterOf(spot);
+            b.watching.put(best.getUUID(), o);
+            b.spots.put(best.getUUID(), there);
+            b.ways.put(best.getUUID(), SquadBrain.yawOf(there, at));
+        }
+    }
+
+    /** Whether {@code her} is going into or clearing a room: she fires freely there, first at what is in her sector. */
+    static @Nullable Breach clearing(SquadBrain brain, UUID her) {
+        for (Breach b : brain.breaches.values()) {
+            if (!b.clear && b.in.contains(her) && (b.phase == Breach.Phase.ENTER || b.phase == Breach.Phase.IN)) return b;
+        }
+        return null;
     }
 
     /** The middle of a room's floor. */

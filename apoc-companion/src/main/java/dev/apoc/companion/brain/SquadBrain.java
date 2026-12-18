@@ -165,6 +165,8 @@ public final class SquadBrain {
     final java.util.Set<Order> words = new java.util.HashSet<>();
     /** Flashbangs the squad's players have thrown, still in the air: one of them into a room they are stacked on is the word. */
     final List<net.minecraft.world.entity.projectile.Projectile> playerFlashes = new ArrayList<>();
+    /** Following players indoors: through doorways one at a time, bounding along corridors. */
+    final Indoors indoors = new Indoors();
     /** Where each one being treated by another holds still: her id to the place. */
     private final Map<UUID, Vec3> stills = new HashMap<>();
     /** Who is putting medicine on whom now: the patient's id to hers (never two on one). */
@@ -220,6 +222,11 @@ public final class SquadBrain {
 
     Leader leader(ServerPlayer p, long now) {
         return leaders.computeIfAbsent(p.getUUID(), id -> new Leader(p, now));
+    }
+
+    /** For tests: whether {@code leader}'s companions bound along a corridor now. */
+    public boolean bounding(UUID leader) {
+        return indoors.bounding(leader);
     }
 
     public @Nullable Leader leaderOf(UUID id) {
@@ -536,12 +543,22 @@ public final class SquadBrain {
         }
         stills.keySet().retainAll(treatedBy.keySet());
 
+        // Indoors: through doorways one at a time, along corridors by bounds (on his following companions, as of this round).
+        indoors.round(this, now);
+        Map<UUID, List<CompanionEntity>> following = new HashMap<>();
+        for (int m = 0; m < able.size(); m++) {
+            if (chosen[m] >= 0 && specs.get(chosen[m]).job().kind() == Job.Kind.FORMATION && specs.get(chosen[m]).job().halt() == Halt.MOVING) {
+                following.computeIfAbsent(able.get(m).getOwnerUUID(), id -> new ArrayList<>()).add(able.get(m));
+            }
+        }
+
         // Who takes up a new job a moment later: an order just heard, or getting up as her player moves on.
         List<CompanionEntity> delayed = new ArrayList<>();
         Map<UUID, Job> jobs = new HashMap<>(), before = new HashMap<>();
         for (int m = 0; m < able.size(); m++) {
             CompanionEntity c = able.get(m);
             Job job = chosen[m] < 0 ? Job.stay(c.position(), c.getYRot()) : laid(c, specs.get(chosen[m]), halts, now);
+            if (job.kind() == Job.Kind.FORMATION) job = indoors.adjust(this, c, job, following.getOrDefault(c.getOwnerUUID(), List.of()), now);
             CompanionEntity by = treatedBy.get(c.getUUID());
             if (by != null && by.distanceTo(c) <= STILL_NEAR) job = still(c);
             jobs.put(c.getUUID(), job);
@@ -1325,6 +1342,17 @@ public final class SquadBrain {
     /** {@code her} did {@code task} at the door ({@code thrown}: the flashbang she threw in). */
     public void done(CompanionEntity her, Breach.Task task, @Nullable net.minecraft.world.entity.projectile.Projectile thrown) {
         Breaches.done(this, her, task, thrown);
+    }
+
+    /** Whether {@code her} is going into or clearing a room now: she fires freely there (design doc: 实际做法：突入). */
+    public boolean clearing(UUID her) {
+        return Breaches.clearing(this, her) != null;
+    }
+
+    /** The way {@code her} watches while she clears a room (her sector); null when she is not clearing one. */
+    public @Nullable Float sector(UUID her) {
+        Breach b = Breaches.clearing(this, her);
+        return b == null ? null : b.ways.get(her);
     }
 
     /** The way in under {@code leader}'s squad-wide order now; null for none. For tests and the screen. */

@@ -75,6 +75,8 @@ public final class Terrain {
      */
     public static boolean doorway(BlockGetter level, BlockPos feet) {
         if (Sightings.door(level.getBlockState(feet)) || Sightings.door(level.getBlockState(feet.above()))) return true;
+        // A wall is no doorway, though there is a wall either side of it.
+        if (!passable(level, feet)) return false;
         for (Direction.Axis axis : new Direction.Axis[] {Direction.Axis.X, Direction.Axis.Z}) {
             if (!walled(level, feet, axis)) continue;
             Direction across = Direction.fromAxisAndDirection(axis == Direction.Axis.X ? Direction.Axis.Z : Direction.Axis.X, Direction.AxisDirection.POSITIVE);

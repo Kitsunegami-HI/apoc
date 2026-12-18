@@ -49,6 +49,7 @@ public final class Body {
     private final Fight fight;
     private final Care care;
     private final Breaching breaching;
+    private final Slicing slicing;
     private @Nullable Job job;
     private @Nullable BlockPos spot, escape, pathedTo;
     private @Nullable Vec3 pickedFor;
@@ -66,6 +67,7 @@ public final class Body {
         this.fight = new Fight(her);
         this.care = new Care(her);
         this.breaching = new Breaching(her);
+        this.slicing = new Slicing(her);
     }
 
     /** Her body in a fight: at the fighting jobs ({@link Job.Kind#fighting}). */
@@ -85,7 +87,7 @@ public final class Body {
     public boolean urgent() {
         Job j = job();
         if (j.kind() == Job.Kind.STAY || j.kind().fighting()) return false;
-        if (j.kind() == Job.Kind.HELP_UP || j.kind() == Job.Kind.TREAT || j.kind() == Job.Kind.BREACH) return true;
+        if (j.kind() == Job.Kind.HELP_UP || j.kind() == Job.Kind.TREAT || j.kind() == Job.Kind.BREACH || j.kind() == Job.Kind.PIE) return true;
         SquadBrain brain = SquadBrains.of(her);
         if (brain != null && Spots.inLineOfFire(her, brain, true) != null) return true;
         Vec3 to = spot != null && job != null && job.key().equals(j.key()) ? Vec3.atBottomCenterOf(spot) : j.anchor();
@@ -104,6 +106,7 @@ public final class Body {
         her.getNavigation().stop();
         care.cancel();
         breaching.stop();
+        slicing.stop();
         if (waterFree) her.setPathfindingMalus(PathType.WATER, waterCost);
         waterFree = false;
         if (lying || her.stance() == Doing.Stance.SIT) getUp();
@@ -139,6 +142,12 @@ public final class Body {
             breaching.tick(j, now);
             return;
         }
+        // Through a doorway after her player, the first of them: slicing the pie on her way.
+        if (j.kind() == Job.Kind.PIE) {
+            slicing.tick(j, now);
+            return;
+        }
+        slicing.stop();
         boolean resting = j.kind() == Job.Kind.FORMATION && j.halt() == Halt.REST && a != null && a.rest() != SquadBrain.Rest.WATCH;
         if (!resting && (lying || her.stance() == Doing.Stance.SIT)) getUp();
 

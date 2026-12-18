@@ -480,8 +480,17 @@ public final class BreachGameTests {
         give(c[0], new ItemStack(Ordnance.M84_FLASHBANG.get()));
         ThrownOrdnanceEntity[] flash = {null};
         boolean[] early = {false};
+        String[] whereWhenOff = {""};
         h.onEachTick(() -> {
-            if (flash[0] == null || flash[0].isRemoved()) return;
+            if (flash[0] == null) return;
+            if (flash[0].isRemoved()) {
+                if (whereWhenOff[0].isEmpty()) {
+                    StringBuilder w = new StringBuilder(" when it went off, at " + flash[0].position() + ":");
+                    for (CompanionEntity her : c) w.append(" ").append(her.getUUID().toString(), 0, 4).append(" ").append(her.position()).append(" ").append(her.stance());
+                    whereWhenOff[0] = w.toString();
+                }
+                return;
+            }
             for (CompanionEntity her : c) if (inside(h, her)) early[0] = true;
         });
         h.startSequence()
@@ -505,7 +514,7 @@ public final class BreachGameTests {
                     try {
                         List<String> said = said(c);
                         h.assertTrue(count(said, Lines.FLASH_OUT) == 1, "the flashbang was not called: " + said);
-                        for (CompanionEntity her : c) h.assertTrue(!her.hasEffect(MobEffects.BLINDNESS), "one of them is blinded: " + her.getUUID() + " " + bodies(h, owner, c) + " flash at " + flash[0].position());
+                        for (CompanionEntity her : c) h.assertTrue(!her.hasEffect(MobEffects.BLINDNESS), "one of them is blinded: " + her.getUUID() + whereWhenOff[0]);
                         h.assertTrue(CombatGameTests.carried(c[0], Ordnance.M84_FLASHBANG.get()) == 0, "it was not hers");
                     } finally {
                         leave(owner);
