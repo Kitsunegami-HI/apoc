@@ -202,17 +202,25 @@ public final class ClearGameTests {
     }
 
     /**
-     * Berry bushes in both corners along the door's wall: no one stands in them or beside them, so no corner is held and
-     * no side called; quiet a while, the room is called clear all the same, and the free fire of the entry is over.
+     * Something keeps them off both corners along the door's wall (here: whoever comes within 2 of one is put back in the
+     * room's middle), so no corner is held and no side called; quiet a while, the room is called clear all the same, and
+     * the free fire of the entry is over.
      */
     @GameTest(template = FIELD, batch = "breach_clear", timeoutTicks = 1200)
     public static void cornersNoOneCanHoldTheRoomIsCalledClearAllTheSame(GameTestHelper h) {
         room(h);
-        h.setBlock(new BlockPos(15, 0, 21), Blocks.SWEET_BERRY_BUSH);
-        h.setBlock(new BlockPos(25, 0, 21), Blocks.SWEET_BERRY_BUSH);
         ServerPlayer owner = player(h, 20.5, 12.5, 0);
         CompanionEntity[] c = three(h, owner);
         long[] in = {0};
+        Vec3[] corners = {h.absoluteVec(new Vec3(15.5, 0, 21.5)), h.absoluteVec(new Vec3(25.5, 0, 21.5))};
+        Vec3 middle = h.absoluteVec(new Vec3(20.5, 0, 26.5));
+        h.onEachTick(() -> {
+            for (CompanionEntity her : c) {
+                for (Vec3 corner : corners) {
+                    if (Math.hypot(her.getX() - corner.x, her.getZ() - corner.z) < 2) her.teleportTo(middle.x, middle.y, middle.z);
+                }
+            }
+        });
         h.startSequence()
                 .thenIdle(20)
                 .thenExecute(() -> wheel(h, owner, WheelEntry.GO))
@@ -233,14 +241,14 @@ public final class ClearGameTests {
     }
 
     /**
-     * Powder snow in each corner along the door's wall (in the room, but no one stands in it): they go to the nearest cell
-     * along the wall they can stand on and hold the corner from there. Both sides are called, and the room before it is
+     * Powder snow in each corner along the door's wall and round it (in the room, but no one stands in it): they go to the
+     * nearest cell back along the wall they can stand on and hold the corner from there. Both sides are called, and the room before it is
      * called clear for being quiet long enough.
      */
     @GameTest(template = FIELD, batch = "breach_clear", timeoutTicks = 1200)
     public static void aCornerHeldFromBesideIt(GameTestHelper h) {
         room(h);
-        for (int[] at : new int[][] {{15, 21}, {25, 21}}) h.setBlock(new BlockPos(at[0], 0, at[1]), Blocks.POWDER_SNOW);
+        for (int[] at : new int[][] {{15, 21}, {16, 21}, {15, 22}, {25, 21}, {24, 21}, {25, 22}}) h.setBlock(new BlockPos(at[0], 0, at[1]), Blocks.POWDER_SNOW);
         ServerPlayer owner = player(h, 20.5, 12.5, 0);
         CompanionEntity[] c = three(h, owner);
         List<LineSpoken> heard = new ArrayList<>();
@@ -447,20 +455,13 @@ public final class ClearGameTests {
     }
 
     /**
-     * The first step she would slice from is shut in (glass round it, on either side of the doorway): she cannot get to it,
+     * The first step she is to slice from is shut in (glass round it, as soon as she has her steps): she cannot get to it,
      * gives it up after a few tries and slices from the others, and is through well before they would give up on the
      * doorway.
      */
     @GameTest(template = FIELD, batch = "breach_indoor", timeoutTicks = 800)
     public static void aStepSheCannotGetToSheGivesUp(GameTestHelper h) {
         rooms(h);
-        for (int x : new int[] {18, 22}) {
-            for (int y = 0; y <= 1; y++) {
-                h.setBlock(new BlockPos(x - 1, y, 14), Blocks.GLASS);
-                h.setBlock(new BlockPos(x + 1, y, 14), Blocks.GLASS);
-                h.setBlock(new BlockPos(x, y, 13), Blocks.GLASS);
-            }
-        }
         ServerPlayer owner = player(h, 20.5, 10.5, 0);
         CompanionEntity[] c = behind(h, owner);
         StringBuilder log = new StringBuilder();
@@ -478,15 +479,27 @@ public final class ClearGameTests {
                     pie[0] = now;
                     var p = brain(h, owner).pie(her);
                     Vec3 first = p.steps().getFirst();
-                    shut[0] = h.getLevel().getBlockState(BlockPos.containing(first.x - 1, first.y, first.z)).is(Blocks.GLASS)
-                            || h.getLevel().getBlockState(BlockPos.containing(first.x + 1, first.y, first.z)).is(Blocks.GLASS);
+                    BlockPos cell = BlockPos.containing(first.x, first.y + 0.1, first.z);
+                    // Shut in: glass on each open side of it, feet and head (none where one of them stands).
+                    shut[0] = !her.blockPosition().equals(cell);
+                    for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                        BlockPos n = cell.relative(d);
+                        if (!h.getLevel().getBlockState(n).getCollisionShape(h.getLevel(), n).isEmpty()) continue;
+                        // One standing there is moved back out of the way first.
+                        for (var e : h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new net.minecraft.world.phys.AABB(n).expandTowards(0, 1, 0))) {
+                            e.teleportTo(e.getX(), e.getY(), e.getZ() - 3);
+                        }
+                        h.getLevel().setBlockAndUpdate(n, Blocks.GLASS.defaultBlockState());
+                        h.getLevel().setBlockAndUpdate(n.above(), Blocks.GLASS.defaultBlockState());
+                    }
                 }
             }
             if (slicer[0] != null && through[0] == 0 && slicer[0].getZ() > gap.z + 0.6) through[0] = now;
         });
         h.startSequence()
                 .thenIdle(30)
-                .thenExecuteFor(40, () -> step(owner, SOUTH, 0.15))
+                // Briskly, so that they are well back when he is through (her steps clear of them, to shut one in).
+                .thenExecuteFor(22, () -> step(owner, SOUTH, 0.3))
                 .thenWaitUntil(() -> h.assertTrue(through[0] > 0, "the slicer not through" + log))
                 .thenExecute(() -> {
                     try {
@@ -677,11 +690,63 @@ public final class ClearGameTests {
         });
         h.startSequence()
                 .thenIdle(30)
-                .thenExecuteFor(60, () -> step(owner, SOUTH, 0.15))
+                .thenExecuteFor(80, () -> step(owner, SOUTH, 0.15))
                 .thenWaitUntil(() -> h.assertTrue(slicer[0] != null && slicer[0].getZ() > gap.z + 0.6, "the slicer not through the first doorway" + log))
                 .thenExecute(() -> {
                     try {
                         h.assertTrue(stills.size() >= 2, "she did not slice the pie at the first doorway: " + stills + log);
+                    } finally {
+                        leave(owner);
+                        discard(c);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A doorway across a corridor (a wall with a one-wide gap, the corridor going on past it): they bound up to it and
+     * follow him through one at a time, and while the others are still to come none of those through holds in the
+     * doorway's mouth (bounds wait while they go through).
+     */
+    @GameTest(template = FIELD, batch = "breach_indoor", timeoutTicks = 900)
+    public static void aDoorwayAcrossACorridorNoneHoldsInIt(GameTestHelper h) {
+        wall(h, 18, 2, 18, 38, 3);
+        wall(h, 22, 2, 22, 38, 3);
+        wall(h, 18, 20, 22, 20, 3);
+        h.setBlock(new BlockPos(20, 0, 20), Blocks.AIR);
+        h.setBlock(new BlockPos(20, 1, 20), Blocks.AIR);
+        fill(h, 12, 3, 0, 28, 3, 39, Blocks.GLASS);
+        ServerPlayer owner = player(h, 20.5, 8.5, 0);
+        CompanionEntity[] c = {
+            companion(h, 20.5, 5.5, owner, "gametest/assault", WeaponClass.SMG),
+            companion(h, 19.5, 3.5, owner, "gametest/breacher", WeaponClass.RIFLE),
+            companion(h, 21.5, 3.5, owner, null, WeaponClass.RIFLE)};
+        StringBuilder log = new StringBuilder();
+        timeline(h, owner, c, log);
+        Vec3 gap = h.absoluteVec(new Vec3(20.5, 0, 20.5));
+        Map<CompanionEntity, Long> through = new HashMap<>();
+        Map<CompanionEntity, Integer> inMouth = new HashMap<>();
+        int[] most = {0};
+        h.onEachTick(() -> {
+            long now = h.getLevel().getGameTime();
+            for (CompanionEntity her : c) if (!through.containsKey(her) && her.getZ() > gap.z + 0.6) through.put(her, now);
+            for (CompanionEntity her : c) {
+                double past = her.getZ() - gap.z;
+                boolean mouth = through.containsKey(her) && through.size() < 3 && past > 0.6 && past < 1.6 && Math.abs(her.getX() - gap.x) < 1.2;
+                int n = mouth ? inMouth.getOrDefault(her, 0) + 1 : 0;
+                inMouth.put(her, n);
+                most[0] = Math.max(most[0], n);
+            }
+        });
+        h.startSequence()
+                .thenIdle(30)
+                .thenExecuteFor(150, () -> step(owner, SOUTH, 0.12))
+                .thenWaitUntil(() -> h.assertTrue(through.size() == 3, "not all through: " + through.size() + log))
+                .thenExecute(() -> {
+                    try {
+                        List<Long> at = through.values().stream().sorted().toList();
+                        h.assertTrue(at.get(1) - at.get(0) >= 8 && at.get(2) - at.get(1) >= 8, "not one at a time: " + at + log);
+                        h.assertTrue(most[0] <= 30, "one through held in the doorway's mouth with others still to come: " + most[0] + " ticks" + log);
                     } finally {
                         leave(owner);
                         discard(c);
@@ -877,8 +942,9 @@ public final class ClearGameTests {
     }
 
     /**
-     * A side door: down a hall and into a room off its east side (the doorway in the hall's east wall). The first through
-     * slices the pie from steps on the hall's side of the doorway, looking through its middle from each.
+     * A side door: down a hall along its east wall and into a room off that side (the doorway in the east wall), turning
+     * a step before it. The first through slices the pie from steps on the hall's side of the doorway (the doorway's own
+     * way through, not his way, which has not yet turned), looking through its middle from each.
      */
     @GameTest(template = FIELD, batch = "breach_indoor", timeoutTicks = 1000)
     public static void intoASideDoorSlicedFromItsOwnSide(GameTestHelper h) {
@@ -891,11 +957,12 @@ public final class ClearGameTests {
         h.setBlock(new BlockPos(22, 0, 22), Blocks.AIR);
         h.setBlock(new BlockPos(22, 1, 22), Blocks.AIR);
         fill(h, 12, 3, 4, 34, 3, 30, Blocks.GLASS);
-        ServerPlayer owner = player(h, 17.5, 12.5, 0);
+        // Along the hall's east wall, so that he turns into the doorway a step before it (his way still mostly south).
+        ServerPlayer owner = player(h, 21.5, 12.5, 0);
         CompanionEntity[] c = {
-            companion(h, 15.5, 8.5, owner, "gametest/assault", WeaponClass.SMG),
-            companion(h, 17.5, 7.5, owner, "gametest/breacher", WeaponClass.RIFLE),
-            companion(h, 19.5, 8.5, owner, null, WeaponClass.RIFLE)};
+            companion(h, 17.5, 8.5, owner, "gametest/assault", WeaponClass.SMG),
+            companion(h, 19.5, 7.5, owner, "gametest/breacher", WeaponClass.RIFLE),
+            companion(h, 21.5, 8.5, owner, null, WeaponClass.RIFLE)};
         Vec3 gap = h.absoluteVec(new Vec3(22.5, 0, 22.5));
         StringBuilder log = new StringBuilder();
         timeline(h, owner, c, log);
