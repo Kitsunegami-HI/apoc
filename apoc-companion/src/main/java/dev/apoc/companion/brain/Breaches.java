@@ -503,6 +503,7 @@ final class Breaches {
 
     private static void enter(Breach b, long now) {
         b.phase(Breach.Phase.ENTER, now);
+        b.entryAt = now;
         b.enterAt = Long.MIN_VALUE / 2;
         b.spots.clear();
         b.started.clear();
@@ -512,7 +513,7 @@ final class Breaches {
     private static boolean in(Breach b, List<CompanionEntity> group) {
         for (CompanionEntity c : group) {
             Vec3 s = b.spots.get(c.getUUID());
-            if (s != null && Math.hypot(c.getX() - s.x, c.getZ() - s.z) > 1.2) return false;
+            if (s != null && !held(b, c)) return false;
         }
         return true;
     }
@@ -573,6 +574,12 @@ final class Breaches {
 
     /** How long each must have held her corner, quiet, before she calls her side clear (ticks); all in, before the room is. */
     static final int SIDE_AFTER = 20, ROOM_AFTER = 30;
+    /**
+     * Quiet this long all in, the room is called clear whatever else (ticks); the entry's free fire is over this long after
+     * the go whatever else (ticks). Within this of her spot one holds it (blocks).
+     */
+    static final int QUIET_MOST = 200, FIRE_MOST = 1200;
+    static final double HELD = 1.6;
     /** How far either side of her watch she fires first while clearing (degrees). */
     public static final float SECTOR = 70;
 
@@ -582,14 +589,15 @@ final class Breaches {
      * clear, and the free fire of the entry is over.
      */
     private static void clearing(SquadBrain brain, Breach b, List<CompanionEntity> group, long now) {
+        // Only with the room known (it may be being found again: a pane shot out): then the watchers go.
+        if (b.room == null) return;
         if (b.inAt == Long.MIN_VALUE / 2) {
             b.inAt = now;
             watchers(b, group);
         }
-        if (b.clear || b.room == null) return;
+        if (b.clear) return;
         for (CompanionEntity c : group) {
-            Vec3 s = b.spots.get(c.getUUID());
-            if (s != null && Math.hypot(c.getX() - s.x, c.getZ() - s.z) <= 1.2) b.atSince.putIfAbsent(c.getUUID(), now);
+            if (held(b, c)) b.atSince.putIfAbsent(c.getUUID(), now);
             else b.atSince.remove(c.getUUID());
         }
         if (enemyInside(brain, b)) {
@@ -597,6 +605,13 @@ final class Breaches {
             return;
         }
         if (b.quietSince == Long.MIN_VALUE / 2) b.quietSince = now;
+        // Quiet a good while all the same (a corner she cannot quite get to, say): the room is called clear.
+        if (now - b.quietSince >= QUIET_MOST) {
+            CompanionEntity caller = first(b, group);
+            if (caller != null) Signals.say(caller, Lines.ROOM_CLEAR, Map.of(), Signals.Signal.REGROUP);
+            b.clear = true;
+            return;
+        }
         boolean sides = true;
         for (Map.Entry<UUID, Integer> e : b.cornerSide.entrySet()) {
             CompanionEntity c = member(group, e.getKey());
@@ -617,11 +632,33 @@ final class Breaches {
         b.clear = true;
     }
 
-    /** Whether one of the enemies the squad knows of is in the room. */
+    /**
+     * Whether {@code c} holds her spot: within {@link #HELD} of it, or at the spot her body took for it (a cell beside it,
+     * when the very cell would not do).
+     */
+    private static boolean held(Breach b, CompanionEntity c) {
+        Vec3 s = b.spots.get(c.getUUID());
+        if (s == null) return false;
+        if (Math.hypot(c.getX() - s.x, c.getZ() - s.z) <= HELD) return true;
+        BlockPos own = c.body().spot();
+        if (own == null) return false;
+        Vec3 o = Vec3.atBottomCenterOf(own);
+        return Math.hypot(o.x - s.x, o.z - s.z) <= HELD && Math.hypot(c.getX() - o.x, c.getZ() - o.z) <= 0.8;
+    }
+
+    /**
+     * Whether one of the enemies the squad knows of is in the room: on its floor, on something in it (a chest, a bed, a
+     * crate: within its extent and a block round), or in one of its other ways in.
+     */
     private static boolean enemyInside(SquadBrain brain, Breach b) {
+        Room room = b.room;
+        net.minecraft.world.phys.AABB box = room.box();
+        if (box != null) box = box.inflate(1);
         for (Blackboard.Known k : brain.board.known()) {
+            if (!k.who().isAlive()) continue;
             BlockPos at = BlockPos.containing(k.at());
-            if (k.who().isAlive() && (b.room.contains(at) || b.room.contains(at.below()))) return true;
+            if (room.contains(at) || room.contains(at.below()) || box != null && box.contains(k.at())) return true;
+            for (Room.Opening o : room.openings()) if (Vec3.atBottomCenterOf(o.pos()).distanceTo(k.at()) <= 1.5) return true;
         }
         return false;
     }
@@ -666,8 +703,9 @@ final class Breaches {
 
     /** Whether {@code her} is going into or clearing a room: she fires freely there, first at what is in her sector. */
     static @Nullable Breach clearing(SquadBrain brain, UUID her) {
+        long now = brain.level.getGameTime();
         for (Breach b : brain.breaches.values()) {
-            if (!b.clear && b.in.contains(her) && (b.phase == Breach.Phase.ENTER || b.phase == Breach.Phase.IN)) return b;
+            if (!b.clear && b.in.contains(her) && (b.phase == Breach.Phase.ENTER || b.phase == Breach.Phase.IN) && now - b.entryAt < FIRE_MOST) return b;
         }
         return null;
     }

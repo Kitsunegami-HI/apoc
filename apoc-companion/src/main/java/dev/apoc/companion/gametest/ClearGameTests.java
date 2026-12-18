@@ -29,6 +29,7 @@ import dev.apoc.companion.brain.Breach;
 import dev.apoc.companion.brain.SquadBrain;
 import dev.apoc.companion.brain.WeaponClass;
 import dev.apoc.companion.speech.LineSpoken;
+import dev.apoc.companion.squad.Squads;
 import dev.apoc.companion.squad.WheelEntry;
 import dev.apoc.mobs.entity.Infected;
 import java.util.ArrayList;
@@ -88,12 +89,45 @@ public final class ClearGameTests {
                         h.assertTrue(heard.indexOf(room.getFirst()) > heard.indexOf(sides.getLast()), "the room called before its sides");
                         SquadBrain brain = brain(h, owner);
                         for (CompanionEntity her : c) h.assertTrue(!brain.clearing(her.getUUID()), "still clearing once it is clear");
+                    } catch (RuntimeException e) {
+                        leave(owner);
+                        discard(c);
+                        throw e;
+                    }
+                })
+                // Clear, the rule is theirs again: holding fire, one of the infected comes into sight in the room, unshot.
+                .thenExecute(() -> Squads.wheel(owner, Squaddies.sky(), WheelEntry.HOLD_FIRE))
+                .thenExecute(() -> unshotAfterClear(h, c))
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    try {
+                        assertUnshot(h, c);
                     } finally {
                         leave(owner);
                         discard(c);
                     }
                 })
                 .thenSucceed();
+    }
+
+    /** Shots each had fired when one of the infected was put in the room after it was called clear; and it. */
+    private static final Map<GameTestHelper, int[]> SHOTS = new java.util.WeakHashMap<>();
+    private static final Map<GameTestHelper, Infected> PUT = new java.util.WeakHashMap<>();
+
+    /** One of the infected put in the room's far corner, in their sight, out of point-blank reach; what each has fired so far. */
+    static void unshotAfterClear(GameTestHelper h, CompanionEntity[] c) {
+        PUT.put(h, CombatGameTests.standing(h, 16.5, 28.5));
+        int[] shots = new int[c.length];
+        for (int i = 0; i < c.length; i++) shots[i] = c[i].shots();
+        SHOTS.put(h, shots);
+    }
+
+    /** None fired on it; and it is gone (it would outlast the test, persistent, and trouble the next run's tests). */
+    static void assertUnshot(GameTestHelper h, CompanionEntity[] c) {
+        Infected put = PUT.remove(h);
+        if (put != null) put.discard();
+        int[] shots = SHOTS.get(h);
+        for (int i = 0; i < c.length; i++) h.assertTrue(c[i].shots() == shots[i], "she fired on it, the room clear and the rule hers again");
     }
 
     /**
@@ -126,10 +160,12 @@ public final class ClearGameTests {
                     one.discard();
                 })
                 .thenWaitUntil(() -> h.assertTrue(breach(h, owner).clear(), "not called clear once it was gone"))
+                // Clear, the rule is theirs again: on his lead (he has not fired), another of the infected in sight is not shot.
+                .thenExecute(() -> unshotAfterClear(h, c))
+                .thenIdle(60)
                 .thenExecute(() -> {
                     try {
-                        SquadBrain brain = brain(h, owner);
-                        for (CompanionEntity her : c) h.assertTrue(!brain.clearing(her.getUUID()), "still firing freely");
+                        assertUnshot(h, c);
                     } finally {
                         leave(owner);
                         discard(c);
@@ -158,6 +194,105 @@ public final class ClearGameTests {
                     float toward = (float) Math.toDegrees(Math.atan2(-(at.x - c[0].getX()), at.z - c[0].getZ()));
                     h.assertTrue(off(c[0], toward) <= 60, "she does not face it");
                 })
+                .thenExecute(() -> {
+                    leave(owner);
+                    discard(c);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Lit campfires by both corners along the door's wall: no one can hold a corner, so no side is called; quiet a while,
+     * the room is called clear all the same, and the free fire of the entry is over.
+     */
+    @GameTest(template = FIELD, batch = "breach_clear", timeoutTicks = 1200)
+    public static void cornersNoOneCanHoldTheRoomIsCalledClearAllTheSame(GameTestHelper h) {
+        room(h);
+        h.setBlock(new BlockPos(16, 0, 21), Blocks.CAMPFIRE);
+        h.setBlock(new BlockPos(24, 0, 21), Blocks.CAMPFIRE);
+        ServerPlayer owner = player(h, 20.5, 12.5, 0);
+        CompanionEntity[] c = three(h, owner);
+        long[] in = {0};
+        h.startSequence()
+                .thenIdle(20)
+                .thenExecute(() -> wheel(h, owner, WheelEntry.GO))
+                .thenWaitUntil(() -> waitPhase(h, owner, Breach.Phase.IN, c))
+                .thenExecute(() -> in[0] = h.getLevel().getGameTime())
+                .thenWaitUntil(() -> h.assertTrue(breach(h, owner).clear(), "never called clear: " + bodies(h, owner, c)))
+                .thenExecute(() -> {
+                    try {
+                        h.assertTrue(h.getLevel().getGameTime() - in[0] <= Breaches_QUIET + 60, "called clear late");
+                        SquadBrain brain = brain(h, owner);
+                        for (CompanionEntity her : c) h.assertTrue(!brain.clearing(her.getUUID()), "still firing freely");
+                    } finally {
+                        leave(owner);
+                        discard(c);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /** How long a quiet room waits for its corners before it is called clear all the same (ticks): Breaches' 200. */
+    static final int Breaches_QUIET = 200;
+
+    /** One of the infected standing on a chest in the room (not on its floor): while it is there the room is not called clear. */
+    @GameTest(template = FIELD, batch = "breach_clear", timeoutTicks = 1200)
+    public static void oneOnAChestKeepsTheRoomFromClear(GameTestHelper h) {
+        room(h);
+        h.setBlock(new BlockPos(17, 0, 28), Blocks.CHEST);
+        ServerPlayer owner = player(h, 20.5, 12.5, 0);
+        CompanionEntity[] c = three(h, owner);
+        Infected[] one = {null};
+        h.startSequence()
+                .thenExecute(() -> {
+                    one[0] = CombatGameTests.standing(h, 17.5, 28.5);
+                    one[0].teleportTo(one[0].getX(), one[0].getY() + 1, one[0].getZ());
+                })
+                .thenIdle(20)
+                .thenExecute(() -> wheel(h, owner, WheelEntry.GO))
+                .thenWaitUntil(() -> waitPhase(h, owner, Breach.Phase.IN, c))
+                .thenIdle(120)
+                .thenExecute(() -> {
+                    h.assertTrue(!breach(h, owner).clear(), "called clear with one on a chest in the room");
+                    one[0].discard();
+                })
+                .thenWaitUntil(() -> h.assertTrue(breach(h, owner).clear(), "not called clear once it was gone"))
+                .thenExecute(() -> {
+                    leave(owner);
+                    discard(c);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * The room is being found again as they come in (a block of it changes every tick): once it is known again, the second
+     * door still gets its watcher.
+     */
+    @GameTest(template = FIELD, batch = "breach_clear", timeoutTicks = 1200)
+    public static void aWatcherOnceTheRoomIsKnownAgain(GameTestHelper h) {
+        room(h);
+        BlockPos second = new BlockPos(26, 0, 25);
+        door(h, second, Blocks.SPRUCE_DOOR);
+        ServerPlayer owner = player(h, 20.5, 12.5, 0);
+        CompanionEntity[] c = three(h, owner);
+        boolean[] churn = {false};
+        BlockPos top = new BlockPos(14, 2, 28);
+        h.onEachTick(() -> {
+            if (!churn[0]) return;
+            h.setBlock(top, h.getBlockState(top).isAir() ? Blocks.STONE_BRICKS : Blocks.AIR);
+        });
+        h.startSequence()
+                .thenIdle(20)
+                .thenExecute(() -> wheel(h, owner, WheelEntry.GO))
+                .thenWaitUntil(() -> h.assertTrue(BreachGameTests.inside(h, c[0]), "the first is not in"))
+                .thenExecute(() -> churn[0] = true)
+                .thenWaitUntil(() -> waitPhase(h, owner, Breach.Phase.IN, c))
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    churn[0] = false;
+                    h.setBlock(top, Blocks.STONE_BRICKS);
+                })
+                .thenWaitUntil(() -> h.assertTrue(breach(h, owner).watching(c[0].getUUID()) != null, "no one watches the second door: " + breach(h, owner).describe()))
                 .thenExecute(() -> {
                     leave(owner);
                     discard(c);
@@ -200,10 +335,13 @@ public final class ClearGameTests {
         Map<CompanionEntity, List<Vec3>> stills = new HashMap<>();
         Map<CompanionEntity, Integer> stillFor = new HashMap<>();
         Vec3 gap = h.absoluteVec(new Vec3(20.5, 0, 15.5));
+        StringBuilder log = new StringBuilder();
+        timeline(h, owner, c, log);
         // Off to either side in the next room, seen through the doorway only from well to the other side of its line.
         Vec3 far = h.absoluteVec(new Vec3(18.0, 1.0, 21.0)), farOther = h.absoluteVec(new Vec3(23.0, 1.0, 21.0));
         Map<CompanionEntity, Double> shown = new HashMap<>();
         Map<CompanionEntity, List<Double>> seenBy = new HashMap<>();
+        Map<CompanionEntity, List<Float>> looks = new HashMap<>();
         CompanionEntity[] first = {null};
         long[] start = {Long.MAX_VALUE};
         float[] lastFaced = {Float.NaN};
@@ -211,19 +349,23 @@ public final class ClearGameTests {
             long now = h.getLevel().getGameTime();
             if (now < start[0]) return;
             for (CompanionEntity her : c) {
+                var job = Squaddies.job(her);
+                if (first[0] == null && job != null && job.kind() == dev.apoc.companion.brain.Job.Kind.PIE) first[0] = her;
                 if (!through.containsKey(her) && her.getZ() > gap.z + 0.6) {
                     through.put(her, now);
-                    if (through.size() == 1) first[0] = her;
                     // As the second goes through, the last, still waiting, watches back the way they came (north).
                     if (through.size() == 2) for (CompanionEntity o : c) if (!through.containsKey(o)) lastFaced[0] = off(o, 180);
                 }
                 if (through.containsKey(her)) continue;
-                boolean still = her.getDeltaMovement().horizontalDistance() < 0.02 && her.position().distanceTo(gap) < 3.6 && her.getZ() < gap.z;
+                boolean slicing = job != null && job.kind() == dev.apoc.companion.brain.Job.Kind.PIE;
+                boolean still = slicing && her.stance() == dev.apoc.companion.Doing.Stance.CROUCH && her.getDeltaMovement().horizontalDistance() < 0.02
+                        && her.position().distanceTo(gap) < 3.6 && her.getZ() < gap.z;
                 int n = still ? stillFor.getOrDefault(her, 0) + 1 : 0;
                 stillFor.put(her, n);
                 if (n == 8) {
                     stills.computeIfAbsent(her, k -> new ArrayList<>()).add(her.position());
                     seenBy.computeIfAbsent(her, k -> new ArrayList<>()).add(seenFrom(h, her));
+                    looks.computeIfAbsent(her, k -> new ArrayList<>()).add(off(her, yaw(her.position(), gap)));
                 }
                 // The first time she sees the far side, how much of her it sees.
                 if (!shown.containsKey(her) && her.getZ() < gap.z) {
@@ -242,21 +384,415 @@ public final class ClearGameTests {
                 .thenExecute(() -> {
                     try {
                         List<Long> at = through.values().stream().sorted().toList();
-                        h.assertTrue(at.get(1) - at.get(0) >= 8 && at.get(2) - at.get(1) >= 8, "not one at a time: " + at);
+                        h.assertTrue(at.get(1) - at.get(0) >= 8 && at.get(2) - at.get(1) >= 8, "not one at a time: " + at + log);
                         CompanionEntity f = first[0];
                         List<Vec3> looked = stills.getOrDefault(f, List.of());
-                        h.assertTrue(looked.size() >= 2 && looked.getFirst().distanceTo(looked.getLast()) >= 0.8, "the first did not slice the pie from two steps: " + looked);
+                        h.assertTrue(f != null, "none sliced the pie" + log);
+                        h.assertTrue(looked.size() >= 2 && looked.getFirst().distanceTo(looked.getLast()) >= 0.6, "she did not slice the pie from two steps: " + looked);
                         // A little at a time: from her first step only a slice of the next room sees her, and more from her last.
                         List<Double> slices = seenBy.getOrDefault(f, List.of());
                         h.assertTrue(slices.size() >= 2 && slices.getFirst() <= 0.35 && slices.getLast() > slices.getFirst(),
                                 "not shown a slice at a time: " + slices + " (first seen side on: " + shown.get(f) + ")");
                         h.assertTrue(lastFaced[0] <= 60, "the last did not watch the rear: " + lastFaced[0]);
+                        // From each step she looks through the doorway's middle, not at the wall beside it.
+                        h.assertTrue(looks.getOrDefault(f, List.of()).stream().allMatch(a -> a <= 20), "she did not look through the doorway: " + looks.get(f));
                     } finally {
                         leave(owner);
                         discard(c);
                     }
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * The first step she would slice from is shut in (glass round it, on either side of the doorway): she cannot get to it,
+     * gives it up after a few tries and slices from the others, and is through well before they would give up on the
+     * doorway.
+     */
+    @GameTest(template = FIELD, batch = "breach_indoor", timeoutTicks = 800)
+    public static void aStepSheCannotGetToSheGivesUp(GameTestHelper h) {
+        rooms(h);
+        for (int x : new int[] {18, 22}) {
+            for (int y = 0; y <= 1; y++) {
+                h.setBlock(new BlockPos(x - 1, y, 14), Blocks.GLASS);
+                h.setBlock(new BlockPos(x + 1, y, 14), Blocks.GLASS);
+                h.setBlock(new BlockPos(x, y, 13), Blocks.GLASS);
+            }
+        }
+        ServerPlayer owner = player(h, 20.5, 10.5, 0);
+        CompanionEntity[] c = behind(h, owner);
+        StringBuilder log = new StringBuilder();
+        timeline(h, owner, c, log);
+        Vec3 gap = h.absoluteVec(new Vec3(20.5, 0, 15.5));
+        CompanionEntity[] slicer = {null};
+        long[] pie = {0}, through = {0};
+        boolean[] shut = {false};
+        h.onEachTick(() -> {
+            long now = h.getLevel().getGameTime();
+            for (CompanionEntity her : c) {
+                var j = Squaddies.job(her);
+                if (slicer[0] == null && j != null && j.kind() == dev.apoc.companion.brain.Job.Kind.PIE) {
+                    slicer[0] = her;
+                    pie[0] = now;
+                    var p = brain(h, owner).pie(her);
+                    Vec3 first = p.steps().getFirst();
+                    shut[0] = h.getLevel().getBlockState(BlockPos.containing(first.x - 1, first.y, first.z)).is(Blocks.GLASS)
+                            || h.getLevel().getBlockState(BlockPos.containing(first.x + 1, first.y, first.z)).is(Blocks.GLASS);
+                }
+            }
+            if (slicer[0] != null && through[0] == 0 && slicer[0].getZ() > gap.z + 0.6) through[0] = now;
+        });
+        h.startSequence()
+                .thenIdle(30)
+                .thenExecuteFor(40, () -> step(owner, SOUTH, 0.15))
+                .thenWaitUntil(() -> h.assertTrue(through[0] > 0, "the slicer not through" + log))
+                .thenExecute(() -> {
+                    try {
+                        h.assertTrue(shut[0], "her first step was not the shut-in one (the test is no test)" + log);
+                        h.assertTrue(through[0] - pie[0] <= 200, "she was long at a step she could not get to: " + (through[0] - pie[0]) + log);
+                    } finally {
+                        leave(owner);
+                        discard(c);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /** She is slicing the pie, leaning, and is hurt: treating herself she leans no more. */
+    @GameTest(template = FIELD, batch = "breach_indoor", timeoutTicks = 800)
+    public static void sheLeansNoMoreOnceSheTreatsHerself(GameTestHelper h) {
+        rooms(h);
+        ServerPlayer owner = player(h, 20.5, 10.5, 0);
+        CompanionEntity[] c = behind(h, owner);
+        StringBuilder log = new StringBuilder();
+        timeline(h, owner, c, log);
+        CompanionEntity[] slicer = {null};
+        int[] treating = {0}, leaning = {0};
+        h.onEachTick(() -> {
+            for (CompanionEntity her : c) {
+                var j = Squaddies.job(her);
+                if (slicer[0] == null && j != null && j.kind() == dev.apoc.companion.brain.Job.Kind.PIE && her.lean() != dev.apoc.companion.Doing.Lean.NONE) {
+                    slicer[0] = her;
+                    CasualtyGameTests.paper(her, 2);
+                    TestMedical.hurt(her, true);
+                }
+            }
+            if (slicer[0] == null) return;
+            var j = Squaddies.job(slicer[0]);
+            if (j != null && j.kind() == dev.apoc.companion.brain.Job.Kind.TREAT) {
+                treating[0]++;
+                if (treating[0] > 3 && slicer[0].lean() != dev.apoc.companion.Doing.Lean.NONE) leaning[0]++;
+            }
+        });
+        h.startSequence()
+                .thenIdle(30)
+                .thenExecuteFor(40, () -> step(owner, SOUTH, 0.15))
+                .thenWaitUntil(() -> h.assertTrue(treating[0] > 10, "she did not treat herself" + log))
+                .thenExecute(() -> {
+                    try {
+                        h.assertTrue(leaning[0] == 0, "she leant on, treating herself: " + leaning[0] + " ticks");
+                    } finally {
+                        TestMedical.hurt(slicer[0], false);
+                        leave(owner);
+                        discard(c);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Along a corridor (they bound, one holding while the other moves) and through a doorway at its end: both follow him
+     * through it, one at a time, the one holding as well as the one on the move.
+     */
+    @GameTest(template = FIELD, batch = "breach_indoor", timeoutTicks = 900)
+    public static void fromACorridorThroughADoorwayBothFollow(GameTestHelper h) {
+        wall(h, 18, 2, 18, 20, 3);
+        wall(h, 22, 2, 22, 20, 3);
+        wall(h, 12, 20, 28, 20, 3);
+        wall(h, 12, 20, 12, 34, 3);
+        wall(h, 28, 20, 28, 34, 3);
+        wall(h, 12, 34, 28, 34, 3);
+        h.setBlock(new BlockPos(20, 0, 20), Blocks.AIR);
+        h.setBlock(new BlockPos(20, 1, 20), Blocks.AIR);
+        fill(h, 12, 3, 0, 28, 3, 34, Blocks.GLASS);
+        ServerPlayer owner = player(h, 20.5, 8.5, 0);
+        CompanionEntity a = companion(h, 20.5, 5.5, owner, "gametest/assault", WeaponClass.SMG);
+        CompanionEntity b = companion(h, 20.5, 3.5, owner, null, WeaponClass.RIFLE);
+        CompanionEntity[] c = {a, b};
+        StringBuilder log = new StringBuilder();
+        timeline(h, owner, c, log);
+        Vec3 gap = h.absoluteVec(new Vec3(20.5, 0, 20.5));
+        boolean[] bounded = {false};
+        int[] most = {0};
+        Map<CompanionEntity, Long> through = new HashMap<>();
+        h.onEachTick(() -> {
+            SquadBrain brain = brain(h, owner);
+            if (brain == null) return;
+            if (brain.bounding(owner.getUUID())) bounded[0] = true;
+            most[0] = Math.max(most[0], brain.throughQueue(owner.getUUID()).size());
+            for (CompanionEntity her : c) if (!through.containsKey(her) && her.getZ() > gap.z + 0.6) through.put(her, h.getLevel().getGameTime());
+        });
+        h.startSequence()
+                .thenIdle(30)
+                .thenExecuteFor(110, () -> step(owner, SOUTH, 0.15))
+                .thenWaitUntil(() -> h.assertTrue(through.size() == 2, "not both through" + log))
+                .thenExecute(() -> {
+                    try {
+                        h.assertTrue(bounded[0], "they never bounded (the test is no test)");
+                        h.assertTrue(most[0] == 2, "not both in the doorway's queue: " + most[0] + log);
+                        List<Long> at = through.values().stream().sorted().toList();
+                        h.assertTrue(at.get(1) - at.get(0) >= 8, "not one at a time: " + at);
+                    } finally {
+                        leave(owner);
+                        discard(c);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /** A timeline of what the brain makes of a doorway and each one's job, as it changes, for messages. */
+    static void timeline(GameTestHelper h, ServerPlayer owner, CompanionEntity[] c, StringBuilder log) {
+        String[] last = {""};
+        h.onEachTick(() -> {
+            SquadBrain brain = brain(h, owner);
+            StringBuilder s = new StringBuilder(brain == null ? "-" : brain.indoors(owner.getUUID()));
+            for (CompanionEntity her : c) {
+                var j = Squaddies.job(her);
+                s.append(" [").append(her.getUUID().toString(), 0, 4).append(" ").append(j == null ? "-" : j.kind()).append(" ")
+                        .append(String.format("%.1f,%.1f", her.getX() - h.absoluteVec(Vec3.ZERO).x, her.getZ() - h.absoluteVec(Vec3.ZERO).z)).append("]");
+            }
+            String now = s.toString().replaceAll("\\[(\\w{4}) (\\w+) [^\\]]*]", "[$1 $2]");
+            if (!now.equals(last[0])) {
+                last[0] = now;
+                if (log.length() < 6000) log.append("\n").append(h.getLevel().getGameTime()).append(": ").append(s);
+            }
+        });
+    }
+
+    /** Their following companions, at the first room's south end, facing the doorway. */
+    static CompanionEntity[] behind(GameTestHelper h, ServerPlayer owner) {
+        return new CompanionEntity[] {
+            companion(h, 18.5, 6.5, owner, "gametest/assault", WeaponClass.SMG),
+            companion(h, 20.5, 6.5, owner, "gametest/breacher", WeaponClass.RIFLE),
+            companion(h, 22.5, 6.5, owner, null, WeaponClass.RIFLE)};
+    }
+
+    /**
+     * He steps into the doorway and back out: no going through. None of them slices the pie or goes into the next room;
+     * they keep following him as before.
+     */
+    @GameTest(template = FIELD, batch = "breach_indoor", timeoutTicks = 600)
+    public static void aLookInAndBackIsNoGoingThrough(GameTestHelper h) {
+        rooms(h);
+        ServerPlayer owner = player(h, 20.5, 12.5, 0);
+        CompanionEntity[] c = behind(h, owner);
+        boolean[] went = {false}, sliced = {false}, into = {false};
+        boolean[] on = {false};
+        h.onEachTick(() -> {
+            if (!on[0]) return;
+            SquadBrain brain = brain(h, owner);
+            if (brain != null && brain.goingThrough(owner.getUUID())) went[0] = true;
+            for (CompanionEntity her : c) {
+                if (Squaddies.job(her) != null && Squaddies.job(her).kind() == dev.apoc.companion.brain.Job.Kind.PIE) sliced[0] = true;
+                if (her.getZ() > h.absoluteVec(new Vec3(0, 0, 16.2)).z) into[0] = true;
+            }
+        });
+        h.startSequence()
+                .thenIdle(30)
+                .thenExecute(() -> on[0] = true)
+                .thenExecuteFor(20, () -> step(owner, SOUTH, 0.15))
+                .thenIdle(10)
+                // Back out slowly, still facing in (so that the formation behind him stays behind him, this side).
+                .thenExecuteFor(75, () -> owner.teleportTo(owner.getX(), owner.getY(), owner.getZ() - 0.04))
+                .thenIdle(100)
+                .thenExecute(() -> {
+                    try {
+                        h.assertTrue(!went[0], "a look in and back taken for going through");
+                        h.assertTrue(!sliced[0], "one sliced the pie");
+                        h.assertTrue(!into[0], "one went into the next room");
+                    } finally {
+                        leave(owner);
+                        discard(c);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * He goes through and halts just inside: once through, none of them is sent back out or comes back out to the
+     * doorway's queue.
+     */
+    @GameTest(template = FIELD, batch = "breach_indoor", timeoutTicks = 800)
+    public static void heHaltsJustInsideAndNoneGoesBack(GameTestHelper h) {
+        rooms(h);
+        ServerPlayer owner = player(h, 20.5, 10.5, 0);
+        CompanionEntity[] c = behind(h, owner);
+        double line = h.absoluteVec(new Vec3(0, 0, 15.5)).z;
+        Map<CompanionEntity, Boolean> through = new HashMap<>();
+        boolean[] back = {false}, on = {false};
+        h.onEachTick(() -> {
+            if (!on[0]) return;
+            for (CompanionEntity her : c) {
+                if (her.getZ() > line + 0.6) through.put(her, true);
+                if (through.containsKey(her) && her.getZ() < line - 0.6) back[0] = true;
+            }
+        });
+        h.startSequence()
+                .thenIdle(30)
+                .thenExecute(() -> on[0] = true)
+                .thenExecuteFor(47, () -> step(owner, SOUTH, 0.15))
+                .thenIdle(240)
+                .thenExecute(() -> {
+                    try {
+                        h.assertTrue(!through.isEmpty(), "none went through (the test is no test)");
+                        h.assertTrue(!back[0], "one through came back out");
+                    } finally {
+                        leave(owner);
+                        discard(c);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Quickly through (half a block a tick, past the doorway between two of the brain's rounds): it is seen all the
+     * same.
+     */
+    @GameTest(template = FIELD, batch = "breach_indoor", timeoutTicks = 400)
+    public static void aQuickPassThroughIsSeen(GameTestHelper h) {
+        rooms(h);
+        ServerPlayer owner = player(h, 20.5, 12.5, 0);
+        CompanionEntity[] c = behind(h, owner);
+        boolean[] went = {false}, on = {false};
+        h.onEachTick(() -> {
+            SquadBrain brain = brain(h, owner);
+            if (on[0] && brain != null && brain.goingThrough(owner.getUUID())) went[0] = true;
+        });
+        h.startSequence()
+                .thenIdle(30)
+                .thenExecute(() -> on[0] = true)
+                .thenExecuteFor(14, () -> step(owner, SOUTH, 0.5))
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    try {
+                        h.assertTrue(went[0], "his quick pass through the doorway was missed");
+                    } finally {
+                        leave(owner);
+                        discard(c);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /** No roof over a gap or either side of it: a yard, not a room; going through it is no going into the next room. */
+    @GameTest(template = FIELD, batch = "breach_indoor", timeoutTicks = 400)
+    public static void aGapOutdoorsIsNoDoorwayToFollowThrough(GameTestHelper h) {
+        rooms(h);
+        fill(h, 12, 3, 4, 28, 3, 26, Blocks.AIR);
+        ServerPlayer owner = player(h, 20.5, 10.5, 0);
+        CompanionEntity[] c = behind(h, owner);
+        boolean[] went = {false}, on = {false};
+        h.onEachTick(() -> {
+            SquadBrain brain = brain(h, owner);
+            if (on[0] && brain != null && brain.goingThrough(owner.getUUID())) went[0] = true;
+        });
+        h.startSequence()
+                .thenIdle(30)
+                .thenExecute(() -> on[0] = true)
+                .thenExecuteFor(70, () -> step(owner, SOUTH, 0.15))
+                .thenExecute(() -> {
+                    try {
+                        h.assertTrue(!went[0], "they followed him through a gap in the open as into a room");
+                    } finally {
+                        leave(owner);
+                        discard(c);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /** A carpet or a slab on a doorway's floor is a threshold: a doorway still. */
+    @GameTest(template = FIELD, batch = "breach_indoor")
+    public static void aDoorwayWithAThresholdIsADoorway(GameTestHelper h) {
+        rooms(h);
+        BlockPos gap = new BlockPos(20, 0, 15);
+        h.setBlock(gap, Blocks.RED_CARPET);
+        h.assertTrue(dev.apoc.companion.brain.Terrain.doorway(h.getLevel(), h.absolutePos(gap)), "a carpeted doorway is none");
+        h.setBlock(gap, Blocks.OAK_SLAB);
+        h.assertTrue(dev.apoc.companion.brain.Terrain.doorway(h.getLevel(), h.absolutePos(gap)), "a doorway with a slab threshold is none");
+        h.succeed();
+    }
+
+    /**
+     * A side door: down a hall and into a room off its east side (the doorway in the hall's east wall). The first through
+     * slices the pie from steps on the hall's side of the doorway, looking through its middle from each.
+     */
+    @GameTest(template = FIELD, batch = "breach_indoor", timeoutTicks = 1000)
+    public static void intoASideDoorSlicedFromItsOwnSide(GameTestHelper h) {
+        wall(h, 12, 4, 12, 30, 3);
+        wall(h, 22, 4, 22, 30, 3);
+        wall(h, 12, 4, 22, 4, 3);
+        wall(h, 12, 30, 34, 30, 3);
+        wall(h, 22, 14, 34, 14, 3);
+        wall(h, 34, 14, 34, 30, 3);
+        h.setBlock(new BlockPos(22, 0, 22), Blocks.AIR);
+        h.setBlock(new BlockPos(22, 1, 22), Blocks.AIR);
+        fill(h, 12, 3, 4, 34, 3, 30, Blocks.GLASS);
+        ServerPlayer owner = player(h, 17.5, 12.5, 0);
+        CompanionEntity[] c = {
+            companion(h, 15.5, 8.5, owner, "gametest/assault", WeaponClass.SMG),
+            companion(h, 17.5, 7.5, owner, "gametest/breacher", WeaponClass.RIFLE),
+            companion(h, 19.5, 8.5, owner, null, WeaponClass.RIFLE)};
+        Vec3 gap = h.absoluteVec(new Vec3(22.5, 0, 22.5));
+        StringBuilder log = new StringBuilder();
+        timeline(h, owner, c, log);
+        Map<CompanionEntity, List<Vec3>> stills = new HashMap<>();
+        Map<CompanionEntity, List<Float>> looks = new HashMap<>();
+        Map<CompanionEntity, Integer> stillFor = new HashMap<>();
+        CompanionEntity[] first = {null}, slicer = {null};
+        boolean[] on = {false};
+        h.onEachTick(() -> {
+            if (!on[0]) return;
+            for (CompanionEntity her : c) {
+                var j = Squaddies.job(her);
+                if (slicer[0] == null && j != null && j.kind() == dev.apoc.companion.brain.Job.Kind.PIE) slicer[0] = her;
+                if (her.getX() > gap.x + 0.6) {
+                    if (first[0] == null) first[0] = her;
+                    continue;
+                }
+                boolean still = j != null && j.kind() == dev.apoc.companion.brain.Job.Kind.PIE && her.stance() == dev.apoc.companion.Doing.Stance.CROUCH
+                        && her.getDeltaMovement().horizontalDistance() < 0.02 && her.position().distanceTo(gap) < 3.6;
+                int n = still ? stillFor.getOrDefault(her, 0) + 1 : 0;
+                stillFor.put(her, n);
+                if (n == 8) {
+                    stills.computeIfAbsent(her, k -> new ArrayList<>()).add(her.position());
+                    looks.computeIfAbsent(her, k -> new ArrayList<>()).add(off(her, yaw(her.position(), gap)));
+                }
+            }
+        });
+        h.startSequence()
+                .thenIdle(30)
+                .thenExecute(() -> on[0] = true)
+                .thenExecuteFor(67, () -> step(owner, SOUTH, 0.15))
+                .thenExecuteFor(50, () -> step(owner, Squaddies.EAST, 0.15))
+                .thenWaitUntil(() -> h.assertTrue(slicer[0] != null && slicer[0].getX() > gap.x + 0.6, "none sliced the pie and went through the side door" + log))
+                .thenExecute(() -> {
+                    try {
+                        List<Vec3> at = stills.getOrDefault(slicer[0], List.of());
+                        h.assertTrue(at.size() >= 2, "she did not slice the pie from two steps: " + at + log);
+                        for (Vec3 p : at) h.assertTrue(p.x < gap.x - 0.5, "she sliced from past the doorway: " + p);
+                        h.assertTrue(looks.get(slicer[0]).stream().allMatch(a -> a <= 20), "she did not look through the doorway: " + looks.get(slicer[0]));
+                    } finally {
+                        leave(owner);
+                        discard(c);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /** The yaw from {@code from} toward {@code to}. */
+    static float yaw(Vec3 from, Vec3 to) {
+        return (float) Math.toDegrees(Math.atan2(-(to.x - from.x), to.z - from.z));
     }
 
     static boolean sees(GameTestHelper h, Vec3 from, Vec3 to) {
@@ -305,14 +841,20 @@ public final class ClearGameTests {
         ServerPlayer owner = player(h, 20.5, 8.5, 0);
         CompanionEntity a = companion(h, 20.5, 5.5, owner, "gametest/assault", WeaponClass.SMG);
         CompanionEntity b = companion(h, 20.5, 3.5, owner, null, WeaponClass.RIFLE);
-        int[] both = {0}, any = {0};
+        int[] both = {0}, any = {0}, boundingFor = {0}, fightingFor = {0};
         Map<CompanionEntity, List<Integer>> holds = new HashMap<>();
         Map<CompanionEntity, Integer> run = new HashMap<>();
         boolean[] on = {false}, bounded = {false};
+        StringBuilder log = new StringBuilder();
+        timeline(h, owner, new CompanionEntity[] {a, b}, log);
         h.onEachTick(() -> {
             if (!on[0]) return;
             SquadBrain brain = brain(h, owner);
-            if (brain != null && brain.bounding(owner.getUUID())) bounded[0] = true;
+            if (brain != null && brain.bounding(owner.getUUID())) {
+                bounded[0] = true;
+                boundingFor[0]++;
+            }
+            if (brain != null && brain.fighting()) fightingFor[0]++;
             boolean ma = a.getDeltaMovement().horizontalDistance() > 0.06, mb = b.getDeltaMovement().horizontalDistance() > 0.06;
             if (ma || mb) any[0]++;
             if (ma && mb) both[0]++;
@@ -332,7 +874,8 @@ public final class ClearGameTests {
                         h.assertTrue(bounded[0], "they never bounded");
                         h.assertTrue(any[0] > 40 && both[0] <= any[0] * 0.35, "both on the move too long: " + both[0] + " of " + any[0]);
                         for (CompanionEntity her : new CompanionEntity[] {a, b}) {
-                            h.assertTrue(holds.getOrDefault(her, List.of()).size() >= 2, "she did not hold in turn: " + holds.get(her));
+                            h.assertTrue(holds.getOrDefault(her, List.of()).size() >= 2, "she did not hold in turn: " + holds.get(her) + "; bounding " + boundingFor[0]
+                                    + ", fighting " + fightingFor[0] + " of 160 ticks; " + holds + log);
                         }
                     } finally {
                         leave(owner);

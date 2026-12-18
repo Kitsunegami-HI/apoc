@@ -224,6 +224,26 @@ public final class SquadBrain {
         return leaders.computeIfAbsent(p.getUUID(), id -> new Leader(p, now));
     }
 
+    /** The doorway {@code her} is to slice the pie at, and her steps; null when she is not the one to. */
+    public @Nullable Indoors.Pie pie(CompanionEntity her) {
+        return her.getOwnerUUID() == null ? null : indoors.pie(her.getOwnerUUID(), her.getUUID());
+    }
+
+    /** For tests' messages: the doorway {@code leader}'s companions follow him through. */
+    public String indoors(UUID leader) {
+        return indoors.describe(leader);
+    }
+
+    /** For tests: who follows {@code leader} through a doorway now, in order. */
+    public List<UUID> throughQueue(UUID leader) {
+        return indoors.queue(leader);
+    }
+
+    /** For tests: whether {@code leader}'s companions are following him through a doorway now. */
+    public boolean goingThrough(UUID leader) {
+        return indoors.goingThrough(leader);
+    }
+
     /** For tests: whether {@code leader}'s companions bound along a corridor now. */
     public boolean bounding(UUID leader) {
         return indoors.bounding(leader);
@@ -546,13 +566,13 @@ public final class SquadBrain {
         stills.keySet().retainAll(treatedBy.keySet());
 
         // Indoors: through doorways one at a time, along corridors by bounds (on his following companions, as of this round).
-        indoors.round(this, now);
         Map<UUID, List<CompanionEntity>> following = new HashMap<>();
         for (int m = 0; m < able.size(); m++) {
             if (chosen[m] >= 0 && specs.get(chosen[m]).job().kind() == Job.Kind.FORMATION && specs.get(chosen[m]).job().halt() == Halt.MOVING) {
                 following.computeIfAbsent(able.get(m).getOwnerUUID(), id -> new ArrayList<>()).add(able.get(m));
             }
         }
+        indoors.round(this, following, now);
 
         // Who takes up a new job a moment later: an order just heard, or getting up as her player moves on.
         List<CompanionEntity> delayed = new ArrayList<>();

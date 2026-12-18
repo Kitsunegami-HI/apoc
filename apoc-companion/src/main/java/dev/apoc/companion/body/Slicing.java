@@ -3,106 +3,117 @@ package dev.apoc.companion.body;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Doing;
 import dev.apoc.companion.brain.Formation;
+import dev.apoc.companion.brain.Indoors;
 import dev.apoc.companion.brain.Job;
-import dev.apoc.companion.brain.Terrain;
-import java.util.ArrayList;
-import java.util.List;
+import dev.apoc.companion.brain.SquadBrain;
+import dev.apoc.companion.brain.SquadBrains;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Slicing the pie at a doorway (the squad AI plan, 七: 切角), a {@link Job.Kind#PIE}: from a few steps back on her side
- * of it, she works round toward its line in steps, at each crouched, leaning toward it and looking through, so that what
- * is past it sees only a slice of her at a time and she sees the room a slice at a time; then through.
+ * Slicing the pie at a doorway (the squad AI plan, 七: 切角), a {@link Job.Kind#PIE}: from the steps the brain laid out
+ * before it on her side ({@link Indoors.Pie}), she works round toward its line, at each crouched, leaning toward it and
+ * looking along her own line through its middle, so that what is past it sees only a slice of her at a time and she sees
+ * the room a slice at a time; then on through, to her place in the formation (the job's anchor). A step she cannot get
+ * to she gives up after a few tries.
  */
 final class Slicing {
-    /** How far back from the doorway she slices (blocks), at least; the angles off the wall she looks from, in turn (degrees). */
-    static final double FAR = 2.5, NEAR = 1.5;
-    static final double[] ANGLES = {25, 50, 75};
     /** How long she looks from each step (ticks). */
     static final int LOOK = 10;
     /** Within this of a step she is on it (blocks); her pace between steps (times her own speed), a careful walk. */
     static final double THERE = 0.5, PACE = 1.1;
+    /** Tries at a way to a step before she gives it up; ticks between tries; the longest she spends getting to one. */
+    static final int TRIES = 3, RETRY = 10, STEP_MOST = 60;
 
     private final CompanionEntity her;
     private @Nullable String key;
-    private final List<Vec3> steps = new ArrayList<>();
-    private int step;
-    private long lookSince = Long.MIN_VALUE / 2, pathAt = Long.MIN_VALUE / 2;
-    private Doing.Lean lean = Doing.Lean.NONE;
+    private int step, fails;
+    private long lookSince = Long.MIN_VALUE / 2, pathAt = Long.MIN_VALUE / 2, stepSince = Long.MIN_VALUE / 2;
+    private boolean active;
 
     Slicing(CompanionEntity her) {
         this.her = her;
     }
 
     void tick(Job j, long now) {
-        Vec3 door = j.anchor(), way = Formation.travel(j.yaw()), across = Formation.right(way);
+        active = true;
+        SquadBrain brain = SquadBrains.of(her);
+        Indoors.Pie pie = brain == null ? null : brain.pie(her);
         if (!j.key().equals(key)) {
             key = j.key();
             step = 0;
+            fails = 0;
             lookSince = Long.MIN_VALUE / 2;
-            steps.clear();
-            double side = Math.signum(across.dot(her.position().subtract(door)));
-            if (side == 0) side = 1;
-            lean = side > 0 ? Doing.Lean.LEFT : Doing.Lean.RIGHT;
-            for (double angle : ANGLES) {
-                double a = Math.toRadians(angle);
-                for (double r = FAR; r >= NEAR; r -= 0.5) {
-                    Vec3 p = door.subtract(way.scale(r * Math.sin(a))).add(across.scale(side * r * Math.cos(a)));
-                    BlockPos cell = BlockPos.containing(p);
-                    if (Terrain.standable(her, cell) && !Terrain.doorway(her.level(), cell)) {
-                        steps.add(Vec3.atBottomCenterOf(cell));
-                        break;
-                    }
-                }
-            }
+            stepSince = now;
         }
-        Vec3 through = door.add(way.scale(2));
-        if (step < steps.size()) {
-            Vec3 at = steps.get(step);
+        if (pie != null && step < pie.steps().size()) {
+            Vec3 at = pie.steps().get(step);
             if (Math.hypot(her.getX() - at.x, her.getZ() - at.z) > THERE) {
                 her.setLean(Doing.Lean.NONE);
                 her.setStance(Doing.Stance.STAND);
                 her.setGun(Doing.Gun.HOLD);
-                go(at, now);
+                if (!go(at, now) || now - stepSince > STEP_MOST) next(now);
                 return;
             }
             her.getNavigation().stop();
             her.setStance(Doing.Stance.CROUCH);
-            her.setLean(lean);
+            // Along her own line through the doorway's middle; leaning toward that line.
+            Vec3 through = pie.door().subtract(at).multiply(1, 0, 1);
+            Vec3 look = through.lengthSqr() < 1e-6 ? Formation.travel(j.yaw()) : through.normalize();
+            // The doorway's own line (through its middle, the way through it) is to one side of her: she leans that way.
+            Vec3 off = her.position().subtract(pie.door()).multiply(1, 0, 1);
+            Vec3 toLine = pie.way().scale(off.dot(pie.way())).subtract(off);
+            her.setLean(Formation.right(look).dot(toLine) >= 0 ? Doing.Lean.RIGHT : Doing.Lean.LEFT);
             her.setGun(Doing.Gun.AIM);
-            face(door.add(way.scale(4)).add(0, 1, 0));
+            face(pie.door().add(look.scale(4)).add(0, 1, 0));
             if (lookSince == Long.MIN_VALUE / 2) lookSince = now;
-            if (now - lookSince >= LOOK) {
-                step++;
-                lookSince = Long.MIN_VALUE / 2;
-            }
+            if (now - lookSince >= LOOK) next(now);
             return;
         }
+        // Through, on to her place.
         her.setLean(Doing.Lean.NONE);
         her.setStance(Doing.Stance.STAND);
         her.setGun(Doing.Gun.HOLD);
-        go(through, now);
+        go(j.anchor(), now);
     }
 
+    private void next(long now) {
+        step++;
+        fails = 0;
+        lookSince = Long.MIN_VALUE / 2;
+        stepSince = now;
+    }
+
+    /** No longer slicing: her lean back. */
     void stop() {
+        if (!active) return;
+        active = false;
         key = null;
         her.setLean(Doing.Lean.NONE);
     }
 
-    /** The steps she slices from (for tests). */
-    List<Vec3> steps() {
-        return List.copyOf(steps);
-    }
-
-    private void go(Vec3 to, long now) {
+    /**
+     * On her way to {@code to}: a way there now and then; in its block already, the rest of it straight. Whether she may
+     * still get there (false after {@link #TRIES} tries with no way, or a way ending short).
+     */
+    private boolean go(Vec3 to, long now) {
         var nav = her.getNavigation();
-        if (nav.isDone() || now - pathAt >= Body.REPICK) {
-            pathAt = now;
-            nav.moveTo(nav.createPath(to.x, to.y, to.z, 0), PACE);
+        if (her.blockPosition().equals(BlockPos.containing(to))) {
+            nav.stop();
+            her.getMoveControl().setWantedPosition(to.x, to.y, to.z, PACE);
+            return true;
         }
+        if (nav.isDone() && now - pathAt >= RETRY) {
+            pathAt = now;
+            var path = nav.createPath(to.x, to.y, to.z, 0);
+            if (path == null || !path.canReach()) fails++;
+            if (path != null) nav.moveTo(path, PACE);
+        } else if (!nav.isDone()) {
+            nav.setSpeedModifier(PACE);
+        }
+        return fails < TRIES;
     }
 
     private void face(Vec3 at) {

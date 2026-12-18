@@ -91,6 +91,8 @@ public final class Breach {
     /** Since when each has held her spot; since when the room has been quiet; when all were in. */
     final Map<UUID, Long> atSince = new HashMap<>();
     long quietSince = Long.MIN_VALUE / 2, inAt = Long.MIN_VALUE / 2;
+    /** When they began going in. */
+    long entryAt = Long.MIN_VALUE / 2;
     /** Who watches which other way into the room. */
     final Map<UUID, Room.Opening> watching = new HashMap<>();
     final Map<UUID, Work> work = new HashMap<>();

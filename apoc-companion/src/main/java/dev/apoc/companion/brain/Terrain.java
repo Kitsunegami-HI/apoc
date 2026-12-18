@@ -96,13 +96,13 @@ public final class Terrain {
      */
     public static boolean doorway(BlockGetter level, BlockPos feet) {
         if (Sightings.door(level.getBlockState(feet)) || Sightings.door(level.getBlockState(feet.above()))) return true;
-        // A wall is no doorway, though there is a wall either side of it.
-        if (!passable(level, feet)) return false;
+        // A wall is no doorway, though there is a wall either side of it. (A threshold is no wall.)
+        if (!through(level, feet)) return false;
         for (Direction.Axis axis : new Direction.Axis[] {Direction.Axis.X, Direction.Axis.Z}) {
             if (!walled(level, feet, axis)) continue;
             Direction across = Direction.fromAxisAndDirection(axis == Direction.Axis.X ? Direction.Axis.Z : Direction.Axis.X, Direction.AxisDirection.POSITIVE);
             BlockPos front = feet.relative(across), back = feet.relative(across.getOpposite());
-            if (!passable(level, front) || !passable(level, back)) continue;
+            if (!through(level, front) || !through(level, back)) continue;
             if (!walled(level, front, axis) || !walled(level, back, axis)) return true;
         }
         return false;
@@ -117,7 +117,7 @@ public final class Terrain {
             BlockPos n = feet.relative(d);
             boolean door = Sightings.door(level.getBlockState(n)) || Sightings.door(level.getBlockState(n.above()));
             // A wall is no doorway, though there is a wall either side of it.
-            if (!door && !passable(level, n) || !doorway(level, n)) continue;
+            if (!door && !through(level, n) || !doorway(level, n)) continue;
             if (solid(level, n.relative(d.getClockWise())) && solid(level, n.relative(d.getCounterClockWise()))) return true;
             // A door between two blocks that are not walls (a gate in a fence): on its way through all the same.
             if (door) return true;
@@ -148,5 +148,35 @@ public final class Terrain {
             if (!state.getCollisionShape(level, p).isEmpty() && !Sightings.door(state) || !state.getFluidState().isEmpty()) return false;
         }
         return true;
+    }
+
+    /**
+     * Whether one goes through {@code feet} (as a doorway's cell, or the cells before and behind it): {@link #passable},
+     * or over a threshold (a carpet, a slab, a snow layer: half a block high at most) with room above it.
+     */
+    private static boolean through(BlockGetter level, BlockPos feet) {
+        if (passable(level, feet)) return true;
+        BlockState state = level.getBlockState(feet);
+        var shape = state.getCollisionShape(level, feet);
+        return state.getFluidState().isEmpty() && !shape.isEmpty() && shape.max(Direction.Axis.Y) <= 0.5 && level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()
+                && level.getBlockState(feet.above()).getFluidState().isEmpty();
+    }
+
+    /**
+     * The way through the doorway at {@code feet} ({@link #doorway}): a door's or gate's facing axis, or across the wall it
+     * is a gap in; null for none (no doorway, or a trapdoor in a floor).
+     */
+    public static @javax.annotation.Nullable Direction.Axis throughAxis(BlockGetter level, BlockPos feet) {
+        for (BlockPos p : new BlockPos[] {feet, feet.above()}) {
+            BlockState state = level.getBlockState(p);
+            if (Sightings.door(state) && state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING)
+                    && !(state.getBlock() instanceof net.minecraft.world.level.block.TrapDoorBlock)) {
+                return state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING).getAxis();
+            }
+        }
+        if (!doorway(level, feet)) return null;
+        if (walled(level, feet, Direction.Axis.X)) return Direction.Axis.Z;
+        if (walled(level, feet, Direction.Axis.Z)) return Direction.Axis.X;
+        return null;
     }
 }

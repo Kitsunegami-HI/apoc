@@ -167,6 +167,8 @@ public final class Body {
         }
         job = j;
         Leader leader = her.getOwnerUUID() == null ? null : SquadBrains.leader(her.getOwnerUUID());
+        // Slicing no more (whatever she does now): her lean back.
+        if (j.kind() != Job.Kind.PIE) slicing.stop();
         // Smoke the brain asked her for (to cover a rescue), if she has it and the rule lets her.
         if (brain != null) Throws.askedSmoke(her, brain, now);
         if (j.kind() == Job.Kind.HELP_UP) {
@@ -188,7 +190,6 @@ public final class Body {
             slicing.tick(j, now);
             return;
         }
-        slicing.stop();
         boolean resting = j.kind() == Job.Kind.FORMATION && j.halt() == Halt.REST && a != null && a.rest() != SquadBrain.Rest.WATCH;
         if (!resting && (lying || her.stance() == Doing.Stance.SIT)) getUp();
 
