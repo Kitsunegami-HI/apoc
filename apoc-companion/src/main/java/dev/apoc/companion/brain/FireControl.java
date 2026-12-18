@@ -54,6 +54,66 @@ public final class FireControl {
         Leader leader = brain.leaderOf(owner);
         UUID his = leader == null ? null : leader.target(now, HIS_TARGET);
         if (his != null) for (LivingEntity e : seen) if (e.getUUID().equals(his)) return e;
+        UUID split = brain.board().target(her.getUUID());
+        if (split != null) for (LivingEntity e : seen) if (e.getUUID().equals(split)) return e;
+        return nearest;
+    }
+
+    /**
+     * Whether the rule lets {@code her} fire at all now, beyond saving herself: free fire; on her player's lead once he has
+     * fired, the squad has been seen or hit, or he marked one for focus; never holding fire.
+     */
+    public static boolean mayFire(CompanionEntity her, SquadBrain brain, long now) {
+        UUID owner = her.getOwnerUUID();
+        if (owner == null) return false;
+        Orders orders = Squads.orders(owner);
+        return switch (orders.engagement()) {
+            case FREE_FIRE -> true;
+            case ON_MY_LEAD -> brain.released(owner, now) || focus(her, orders) != null;
+            case HOLD_FIRE -> false;
+        };
+    }
+
+    private static @Nullable UUID focus(CompanionEntity her, Orders orders) {
+        Order focus = orders.focus(her.getUUID());
+        return focus != null && focus.target() != null ? focus.target().entity() : null;
+    }
+
+    /** The enemy nearest {@code her} within {@link #POINT_BLANK} that she sees: she fires at it whatever the rule. Null for none. */
+    public static @Nullable LivingEntity pointBlank(CompanionEntity her, @Nullable SquadBrain brain, long now) {
+        LivingEntity near = null;
+        double best = POINT_BLANK * POINT_BLANK;
+        for (LivingEntity e : her.level().getEntitiesOfClass(LivingEntity.class, her.getBoundingBox().inflate(POINT_BLANK), e -> e != her && her.enemy(e, brain, now))) {
+            double d = her.distanceToSqr(e);
+            if (d <= best && her.getSensing().hasLineOfSight(e)) {
+                best = d;
+                near = e;
+            }
+        }
+        return near;
+    }
+
+    /**
+     * Whom {@code her} fights in a fight, seen by her or not (from cover she peeks at it): one her player marked for focus,
+     * else whom the brain gave her, else whom he fired at, else the nearest known. Null for none known.
+     */
+    public static @Nullable LivingEntity engage(CompanionEntity her, SquadBrain brain, long now) {
+        UUID owner = her.getOwnerUUID();
+        UUID marked = owner == null ? null : focus(her, Squads.orders(owner));
+        for (UUID id : new UUID[] {marked, brain.board().target(her.getUUID()), owner == null || brain.leaderOf(owner) == null ? null : brain.leaderOf(owner).target(now, HIS_TARGET)}) {
+            if (id == null) continue;
+            Blackboard.Known k = brain.board().known(id);
+            if (k != null && k.who().isAlive()) return k.who();
+        }
+        LivingEntity nearest = null;
+        double best = Double.MAX_VALUE;
+        for (Blackboard.Known k : brain.board().known()) {
+            double d = k.at().distanceToSqr(her.position());
+            if (k.who().isAlive() && d < best) {
+                best = d;
+                nearest = k.who();
+            }
+        }
         return nearest;
     }
 

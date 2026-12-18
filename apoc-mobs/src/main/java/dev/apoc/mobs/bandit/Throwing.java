@@ -274,13 +274,13 @@ public final class Throwing {
     }
 
     /** Where, and after how many ticks, a throw comes down: through height {@code y}, or onto a block (with a {@code level}). */
-    record Flight(Vec3 at, double ticks) {}
+    public record Flight(Vec3 at, double ticks) {}
 
     /**
      * How a throw from {@code from} at {@code v} goes: where and when it first hits a block (given a {@code level} to hit
      * them in), or comes down through height {@code y}, whichever first; null if neither, in {@link #LONGEST} ticks.
      */
-    static @Nullable Flight fly(@Nullable Level level, @Nullable LivingEntity thrower, Vec3 from, Vec3 v, double y, double gravity) {
+    public static @Nullable Flight fly(@Nullable Level level, @Nullable LivingEntity thrower, Vec3 from, Vec3 v, double y, double gravity) {
         CollisionContext by = thrower == null ? CollisionContext.empty() : CollisionContext.of(thrower);
         Vec3 at = from;
         for (int t = 0; t < LONGEST; t++) {

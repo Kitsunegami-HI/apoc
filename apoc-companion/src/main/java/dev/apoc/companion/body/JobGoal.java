@@ -25,7 +25,8 @@ public final class JobGoal extends Goal {
     @Override
     public boolean canUse() {
         if (her.getOwnerUUID() == null || her.keepsShop() || !Duty.canAct(her) || her.level().isClientSide()) return false;
-        if (her.body().job().kind() == Job.Kind.STAY) return false;
+        Job.Kind kind = her.body().job().kind();
+        if (kind == Job.Kind.STAY || kind.fighting()) return false;
         return !urgent || her.body().urgent();
     }
 
