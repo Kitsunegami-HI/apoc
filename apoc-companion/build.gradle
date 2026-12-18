@@ -11,9 +11,12 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 evaluationDependsOn(':apoc-gear')
 // And apoc-mobs' guns, for her as a shopkeeper (the infected she shoots, how a gun is worked; lead, 2026-12-18).
 evaluationDependsOn(':apoc-mobs')
+// apoc-trade's 千両屋, her shop (compat.trade), built against but not a mod of hers: only touched with apoc-trade there.
+evaluationDependsOn(':apoc-trade')
 dependencies {
     implementation project(':apoc-gear')
     implementation project(':apoc-mobs')
+    compileOnly project(':apoc-trade')
 }
 neoForge {
     mods {

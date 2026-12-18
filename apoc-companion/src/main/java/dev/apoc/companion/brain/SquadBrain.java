@@ -5,6 +5,7 @@ import dev.apoc.companion.Lines;
 import dev.apoc.companion.character.Persona;
 import dev.apoc.companion.character.Specialty;
 import dev.apoc.companion.hub.Duty;
+import dev.apoc.companion.body.Throws;
 import dev.apoc.companion.speech.Speech;
 import dev.apoc.companion.squad.Engagement;
 import dev.apoc.companion.squad.Order;
@@ -34,6 +35,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.NeutralMob;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -67,8 +69,10 @@ public final class SquadBrain {
     static final int CHAT_LEAST = 400, CHAT_MORE = 400;
     /** How long a job she could not get to is not hers to try (ticks). */
     static final int UNREACHABLE = 200;
-    /** A job's weight: an order, and someone down (first of all). */
-    static final double ORDERED = 10, HELP = 100, COVER = 50;
+    /** A job's weight: an order (someone down or hurt weighs more: {@link Casualties}). */
+    static final double ORDERED = 10;
+    /** How near the one treating her must be for one being treated by another to hold still for it (blocks). */
+    static final double STILL_NEAR = 8;
     /** How far from her player she takes a position in a fight (blocks), a marksman; regrouping; from a point held. */
     static final double LEASH = 16, LEASH_MARKSMAN = 24, LEASH_REGROUP = 6, LEASH_HOLD = 8;
     /** A contact is not called out again within this long (ticks) unless it is this far from the last one (blocks). */
@@ -153,6 +157,20 @@ public final class SquadBrain {
     final Map<UUID, Vec3> drags = new HashMap<>();
     /** Who is to throw smoke, and where: her id to the point (a retreat, a rescue). */
     final Map<UUID, Vec3> smokes = new HashMap<>();
+    /** Those of the squad down in sight of enemies who shoot, dragged out of it first: their id to where she drags them; those brought there. */
+    final Map<UUID, Vec3> hauls = new HashMap<>();
+    private final java.util.Set<UUID> hauled = new java.util.HashSet<>();
+    /** Where each one being treated by another holds still: her id to the place. */
+    private final Map<UUID, Vec3> stills = new HashMap<>();
+    /** Who is putting medicine on whom now: the patient's id to hers (never two on one). */
+    private final Map<UUID, UUID> applying = new HashMap<>();
+    /** Who of the squad was down at the last round; players gone down since, to be called out; those whose rescue was called out. */
+    private final java.util.Set<UUID> wasDown = new java.util.HashSet<>(), playersDown = new java.util.HashSet<>(), calledFor = new java.util.HashSet<>();
+    private boolean downSeen;
+    /** Those kept down by fire now, or with an enemy on them: a casualty goes to another if another can. */
+    private final java.util.Set<UUID> pinnedNow = new java.util.HashSet<>();
+    /** Whether each could treat each with what she carries this round: "her id|their id". */
+    private final Map<String, Boolean> kits = new HashMap<>();
 
     /** A retreat under fire, by bounds ({@link Bounding}): which half moves now, since when, and where each mover goes. */
     static final class Bound {
@@ -323,7 +341,9 @@ public final class SquadBrain {
         Map<UUID, UUID> focus = new HashMap<>();
         for (CompanionEntity c : members) {
             if (!Duty.canAct(c)) continue;
-            boolean able = armed(c) && !board.reloading(c.getUUID(), now);
+            boolean caring = caring(c, now);
+            boolean able = armed(c) && !board.reloading(c.getUUID(), now) && !caring;
+            if (caring && board.targets.containsKey(c.getUUID())) handed.put(c.getUUID(), board.targets.get(c.getUUID()));
             shooters.add(new Targeting.Shooter(c.getUUID(), c.position(), c.weapon(), c.persona().specialty(), board.targets.get(c.getUUID()), able));
             ServerPlayer owner = player(c.getOwnerUUID());
             Order marked = owner == null ? null : Squads.orders(owner).focus(c.getUUID());
@@ -340,13 +360,30 @@ public final class SquadBrain {
             int crowd = 0;
             for (Blackboard.Known o : known) if (o != k && o.at().distanceTo(k.at()) <= 6) crowd++;
             boolean handedOver = false;
-            for (Map.Entry<UUID, UUID> t : handed.entrySet()) if (t.getValue().equals(e.getUUID()) && board.reloading(t.getKey(), now)) handedOver = true;
+            for (Map.Entry<UUID, UUID> t : handed.entrySet()) if (t.getValue().equals(e.getUUID()) && busy(t.getKey(), now)) handedOver = true;
             foes.add(new Targeting.Foe(e.getUUID(), k.at(), Threats.kind(e), Threats.weak(e), Threats.shoots(e), Threats.marksman(e), toPlayer, onPlayer, crowd,
                     handedOver));
         }
-        handed.keySet().removeIf(id -> !board.reloading(id, now));
+        handed.keySet().removeIf(id -> !busy(id, now));
         board.targets.clear();
         board.targets.putAll(Targeting.assign(shooters, foes, focus));
+    }
+
+    /** Whether the companion {@code id} has handed her target over: reloading, or seeing to a casualty. */
+    private boolean busy(UUID id, long now) {
+        CompanionEntity c = member(id);
+        return board.reloading(id, now) || c != null && caring(c, now);
+    }
+
+    /** Whether {@code c} is seeing to one of the squad now: treating, helping up, dragging. */
+    private boolean caring(CompanionEntity c, long now) {
+        Assignment a = assigned.get(c.getUUID());
+        return a != null && caring(a.now(now));
+    }
+
+    /** Whether {@code j} is seeing to one of the squad: treating, helping up, dragging. */
+    static boolean caring(Job j) {
+        return j.kind() == Job.Kind.TREAT || j.kind() == Job.Kind.HELP_UP || j.kind() == Job.Kind.DRAG;
     }
 
     /**
@@ -460,26 +497,11 @@ public final class SquadBrain {
             }
             for (Map.Entry<Order, List<CompanionEntity>> h : helps.entrySet()) {
                 Entity who = level.getEntity(h.getKey().target().entity());
-                if (who instanceof LivingEntity down && MedicalApi.get().isDowned(down)) help(specs, down, h.getValue(), ORDERED * 9, true);
+                if (who instanceof LivingEntity down && down(down)) help(specs, down, h.getValue(), ORDERED * 9, true);
             }
         }
-        // Someone of the squad down: whoever fits best goes, whatever else (玩家倒地最优先). In a retreat under fire, one of
-        // them drags them back instead (helping them up comes once they are back).
-        Vec3 back = bounding() ? retreatPoint() : null;
-        List<LivingEntity> down = new ArrayList<>();
-        for (ServerPlayer p : players) if (MedicalApi.get().isDowned(p)) down.add(p);
-        for (CompanionEntity c : members) if (c.downed()) down.add(c);
-        for (LivingEntity d : down) if (back != null) drags.putIfAbsent(d.getUUID(), back);
-        // Dragged until they are back at the point (or up again).
-        drags.entrySet().removeIf(e -> down.stream().noneMatch(d -> d.getUUID().equals(e.getKey()))
-                || down.stream().anyMatch(d -> d.getUUID().equals(e.getKey()) && Math.hypot(d.getX() - e.getValue().x, d.getZ() - e.getValue().z) <= Bounding.THERE - 1));
-        for (LivingEntity d : down) {
-            Vec3 to = drags.get(d.getUUID());
-            if (to != null) drag(specs, d, to);
-            else if (d instanceof ServerPlayer p && specs.stream().noneMatch(s -> s.job().kind() == Job.Kind.HELP_UP && p.getUUID().equals(s.job().about()))) {
-                help(specs, p, null, HELP, false);
-            }
-        }
+        // Those of the squad down or hurt: one job for each, and one to cover it (玩家倒地最优先).
+        casualties(specs, able, now);
         holds.keySet().retainAll(heldNow);
         if (able.isEmpty()) return;
 
@@ -498,14 +520,25 @@ public final class SquadBrain {
         }
         int[] chosen = Assign.best(score, kept, KEEP);
 
+        // One treated by another holds still for it once the other is near (she may fire from there all the same).
+        Map<UUID, CompanionEntity> treatedBy = new HashMap<>();
+        for (int m = 0; m < able.size(); m++) {
+            Job j = chosen[m] < 0 ? null : specs.get(chosen[m]).job();
+            if (j != null && j.kind() == Job.Kind.TREAT && j.about() != null && !j.about().equals(able.get(m).getUUID())) treatedBy.put(j.about(), able.get(m));
+        }
+        stills.keySet().retainAll(treatedBy.keySet());
+
         // Who takes up a new job a moment later: an order just heard, or getting up as her player moves on.
         List<CompanionEntity> delayed = new ArrayList<>();
-        Map<UUID, Job> jobs = new HashMap<>();
+        Map<UUID, Job> jobs = new HashMap<>(), before = new HashMap<>();
         for (int m = 0; m < able.size(); m++) {
             CompanionEntity c = able.get(m);
             Job job = chosen[m] < 0 ? Job.stay(c.position(), c.getYRot()) : laid(c, specs.get(chosen[m]), halts, now);
+            CompanionEntity by = treatedBy.get(c.getUUID());
+            if (by != null && by.distanceTo(c) <= STILL_NEAR) job = still(c);
             jobs.put(c.getUUID(), job);
             Assignment a = assigned.get(c.getUUID());
+            if (a != null) before.put(c.getUUID(), a.now(now));
             Order standing = player(c.getOwnerUUID()) == null ? null : Squads.orders(c.getOwnerUUID()).standing(c.getUUID());
             Order help = player(c.getOwnerUUID()) == null ? null : Squads.orders(c.getOwnerUUID()).help(c.getUUID());
             boolean heard = a != null && (standing != null && !standing.equals(lastStanding.get(c.getUUID())) || help != null && !help.equals(lastHelp.get(c.getUUID())));
@@ -523,18 +556,27 @@ public final class SquadBrain {
                 } else if (now >= a.activeAt) {
                     a.before = null;
                 }
+                // Seeing to a casualty she leaves at once: another may be at it already.
+                if (a.before != null && caring(a.before) && !a.before.key().equals(job.key())) a.before = null;
                 a.job = job;
             }
             if (standing != null) lastStanding.put(c.getUUID(), standing);
             if (help != null) lastHelp.put(c.getUUID(), help);
             else lastHelp.remove(c.getUUID());
             lastHalt.put(c.getUUID(), job.kind() == Job.Kind.FORMATION ? job.halt() : Halt.MOVING);
-            board.watched.put(c.getUUID(), job.yaw());
+            // Her watch is the way she watched before she saw to anyone: hers to hand over as she treats herself.
+            if (!caring(job)) board.watched.put(c.getUUID(), job.yaw());
         }
         stagger(delayed, now);
         rescueSmoke(able, jobs);
         halts(able, halts, now);
         answer(able, specs, chosen, now);
+        casualtyLines(able, jobs, before, now);
+        applying.entrySet().removeIf(e -> {
+            Assignment a = assigned.get(e.getValue());
+            Job j = a == null ? null : a.now(now);
+            return j == null || j.kind() != Job.Kind.TREAT || !e.getKey().equals(j.about());
+        });
         noWay(able, specs, chosen, score, now);
         assigned.keySet().removeIf(id -> able.stream().noneMatch(c -> c.getUUID().equals(id)));
     }
@@ -819,19 +861,292 @@ public final class SquadBrain {
         };
     }
 
+    // --- casualties (design doc: companions, squad AI, 实际做法：救治)
+
+    /**
+     * One down or out cold: she cannot see to herself (apoc-medical's down, or out cold). Not one held (lib 1.27.0
+     * {@code MedicalApi#isHeld}: a companion waiting to be rescued, 待救): getting up does nothing for her, only a surgery kit
+     * or bed does, so no one is sent to help her up.
+     */
+    public static boolean down(LivingEntity e) {
+        MedicalApi medical = MedicalApi.get();
+        return (medical.isDowned(e) || medical.isOut(e)) && !medical.isHeld(e);
+    }
+
+    /**
+     * The squad's casualties, each one job and never two, and one to cover it ({@link Casualties} weighs them):
+     * <ul>
+     *   <li>One down or out cold (a player first, then a companion) is helped up: in a retreat under fire, dragged back to
+     *   the point first; in sight of enemies who shoot (her player's rule free fire or on his lead), dragged to the nearest
+     *   cover first, unless one of them carries smoke (it goes down between her and them) or there is none near.</li>
+     *   <li>One on their feet who has something to treat ({@link #treat}): herself, or another; none while an enemy known
+     *   sees them (she gets into cover first).</li>
+     *   <li>Holding fire, no one goes to one whom a known enemy sees (save on her player's order).</li>
+     * </ul>
+     */
+    private void casualties(List<Spec> specs, List<CompanionEntity> able, long now) {
+        kits.clear();
+        pinnedNow.clear();
+        for (CompanionEntity c : able) {
+            if (c.awareness().suppression() >= dev.apoc.companion.body.Fight.PINNED || FireControl.pointBlank(c, this, now) != null) pinnedNow.add(c.getUUID());
+        }
+        List<LivingEntity> down = new ArrayList<>();
+        for (ServerPlayer p : players) if (down(p)) down.add(p);
+        for (CompanionEntity c : members) if (down(c)) down.add(c);
+        wentDown(down);
+        // In a retreat under fire, one of them drags them back instead (helping them up comes once they are back).
+        Vec3 back = bounding() ? retreatPoint() : null;
+        for (LivingEntity d : down) if (back != null) drags.putIfAbsent(d.getUUID(), back);
+        // Dragged until they are back at the point (or up again).
+        drags.entrySet().removeIf(e -> down.stream().noneMatch(d -> d.getUUID().equals(e.getKey()))
+                || down.stream().anyMatch(d -> d.getUUID().equals(e.getKey()) && Math.hypot(d.getX() - e.getValue().x, d.getZ() - e.getValue().z) <= Bounding.THERE - 1));
+        hauls.keySet().removeIf(id -> down.stream().noneMatch(d -> d.getUUID().equals(id)));
+        hauled.removeIf(id -> down.stream().noneMatch(d -> d.getUUID().equals(id)));
+        List<Blackboard.Known> known = board.known();
+        for (LivingEntity d : down) {
+            // Her player sent them to her: that is the one job for her (see plan).
+            if (specs.stream().anyMatch(s -> s.job().kind() == Job.Kind.HELP_UP && d.getUUID().equals(s.job().about()))) continue;
+            double weight = Casualties.weight(d instanceof Player, true, 0);
+            Vec3 to = drags.get(d.getUUID());
+            if (to != null) {
+                drag(specs, d, to, weight, Bounding.THERE, true);
+                continue;
+            }
+            Vec3 haul = haul(d, able, known, now);
+            if (haul != null) {
+                drag(specs, d, haul, weight, 1, false);
+                Vec3 enemies = board.enemies();
+                float out = enemies != null ? yawOf(d.position(), enemies) : d.getYRot();
+                cover(specs, d, weight, null, d.position().add(Formation.travel(out).scale(2.5)), out, false);
+                continue;
+            }
+            help(specs, d, null, weight, false);
+        }
+        for (ServerPlayer p : players) if (!down(p)) treat(specs, p, able, known);
+        for (CompanionEntity c : able) treat(specs, c, able, known);
+    }
+
     /** Someone down: one to help them up (a medic first, then the nearest), and, with another to spare, one to cover her. */
     private void help(List<Spec> specs, LivingEntity down, @Nullable List<CompanionEntity> bound, double weight, boolean ordered) {
+        if (specs.stream().anyMatch(s -> s.job().kind() == Job.Kind.HELP_UP && down.getUUID().equals(s.job().about()))) return;
         Vec3 at = down.position();
         Vec3 enemies = board.enemies();
+        // Holding fire, none goes to one an enemy sees: on her player's order all the same.
+        boolean seen = Casualties.seen(level, at, down.getBbHeight(), board.known(), false);
         Job helping = new Job(Job.Kind.HELP_UP, "help|" + down.getUUID(), null, at, 0, down.getUUID(), null, false, Halt.MOVING, true);
-        specs.add(new Spec(helping, c -> (bound == null || bound.contains(c)) && c != down
-                ? weight + (c.persona().specialty() == Specialty.MEDIC ? 0.5 : 0) - 0.02 * c.position().distanceTo(at) - wounds(c, true) : Assign.CANNOT, ordered, null));
+        specs.add(new Spec(helping, c -> (bound == null || bound.contains(c)) && c != down && (ordered || !seen || !holdsFire(c))
+                ? weight + Casualties.fit(medic(c), c.position().distanceTo(at), wounds(c, true)) - pinned(c, helping) : Assign.CANNOT, ordered, null));
         float out = enemies != null ? yawOf(at, enemies) : yawOf(players.isEmpty() ? at : players.getFirst().position(), at);
-        Vec3 spot = at.add(Formation.travel(out).scale(2.5));
-        Job covering = new Job(Job.Kind.COVER, "cover|" + down.getUUID(), null, spot, out, down.getUUID(), null, false, Halt.MOVING, true);
+        cover(specs, down, weight, bound, at.add(Formation.travel(out).scale(2.5)), out, seen && !ordered);
+    }
+
+    /**
+     * One to cover {@code who} being seen to, for half its weight: one who has something to fire with, a support or
+     * machine gunner first. At {@code spot}, watching {@code yaw}. Holding fire, none where an enemy sees them ({@code seen}).
+     */
+    private void cover(List<Spec> specs, LivingEntity who, double weight, @Nullable List<CompanionEntity> bound, Vec3 spot, float yaw, boolean seen) {
+        Job covering = new Job(Job.Kind.COVER, "cover|" + who.getUUID(), null, spot, yaw, who.getUUID(), null, false, Halt.MOVING, true);
         // Covering takes something to fire with: a gun with a round in it or among what she carries.
-        specs.add(new Spec(covering, c -> (bound == null || bound.contains(c)) && c != down && armed(c)
-                ? weight / 2 + (c.persona().specialty() == Specialty.SUPPORT || c.weapon() == WeaponClass.MG ? 0.3 : 0) - 0.02 * c.position().distanceTo(spot) : Assign.CANNOT, false, null));
+        specs.add(new Spec(covering, c -> (bound == null || bound.contains(c)) && c != who && armed(c) && (!seen || !holdsFire(c))
+                ? Casualties.cover(weight) + Casualties.coverFit(c.persona().specialty() == Specialty.SUPPORT || c.weapon() == WeaponClass.MG, c.position().distanceTo(spot))
+                        - pinned(c, covering) : Assign.CANNOT, false, null));
+    }
+
+    /**
+     * {@code w}, on their feet, if they have something to treat that one of them carries the medicine for (apoc-medical
+     * says so: lib's {@code MedicalApi#plan}): one job, treating them. She does it herself if she can, else another, a
+     * medic first unless she is much further off ({@link Casualties#fit}), not one pinned down if another can. Not while an
+     * enemy known sees them: she gets into cover first (her fight takes her there), and then she is seen to. In a fight,
+     * another covers it: by one treating herself, watching the way she watched (her sector, handed over).
+     */
+    private void treat(List<Spec> specs, LivingEntity w, List<CompanionEntity> able, List<Blackboard.Known> known) {
+        if (Casualties.seen(level, w.position(), w.getBbHeight(), known, false)) return;
+        java.util.Set<CompanionEntity> can = new java.util.HashSet<>();
+        for (CompanionEntity c : able) if (carriesFor(c, w)) can.add(c);
+        if (can.isEmpty()) return;
+        double weight = Casualties.weight(w instanceof Player, false, w.getHealth() / w.getMaxHealth());
+        float sector = w instanceof CompanionEntity ? board.watched.getOrDefault(w.getUUID(), w.getYRot()) : w.getYHeadRot();
+        Vec3 at = w.position();
+        Job treating = new Job(Job.Kind.TREAT, "treat|" + w.getUUID(), null, at, sector, w.getUUID(), null, false, Halt.MOVING, true);
+        specs.add(new Spec(treating, c -> !can.contains(c) ? Assign.CANNOT : c == w ? weight + Casualties.SELF
+                : weight + Casualties.fit(medic(c), c.position().distanceTo(at), wounds(c, true)) - pinned(c, treating), false, null));
+        if (!board.anyKnown()) return;
+        Vec3 enemies = board.enemies();
+        cover(specs, w, weight, null, at, w instanceof CompanionEntity || enemies == null ? sector : yawOf(at, enemies), false);
+    }
+
+    /** Whether {@code c} carries something that treats {@code w} now (herself, perhaps); worked out once a round. */
+    private boolean carriesFor(CompanionEntity c, LivingEntity w) {
+        return kits.computeIfAbsent(c.getUUID() + "|" + w.getUUID(), k -> {
+            net.neoforged.neoforge.items.IItemHandler carried = dev.apoc.companion.Carried.of(c);
+            for (int i = 0; i < carried.getSlots(); i++) {
+                net.minecraft.world.item.ItemStack s = carried.getStackInSlot(i);
+                if (!s.isEmpty() && MedicalApi.get().plan(c, w, s) != null) return true;
+            }
+            return false;
+        });
+    }
+
+    /**
+     * Where {@code d}, down, is dragged first: out of the sight of the enemies known who shoot, to the nearest cover
+     * ({@link Casualties#coverNear}), when they see her there and her player's rule lets them fire (free fire, or on his
+     * lead). Not when one of them carries smoke and may throw it (it goes down between her and them instead), nor once
+     * smoke was thrown for her, nor with no cover near or no one able to get there; not again once she was brought there.
+     * Null for none: she is helped up where she is.
+     */
+    private @Nullable Vec3 haul(LivingEntity d, List<CompanionEntity> able, List<Blackboard.Known> known, long now) {
+        UUID id = d.getUUID();
+        if (rule(d) == Engagement.HOLD_FIRE || smokedFor.contains(id) || hauled.contains(id) || !Casualties.seen(level, d.position(), d.getBbHeight(), known, true)) {
+            hauls.remove(id);
+            return null;
+        }
+        for (CompanionEntity c : able) if (Throws.carries(c, Throws.Kind.SMOKE) && Throws.allowed(c, this, now)) return null;
+        if (able.stream().noneMatch(c -> c != d && !blocked(c, "drag|" + id, now))) return null;
+        Vec3 there = hauls.get(id);
+        // The one dragging her there: she is brought as far as she goes, and is seen to there, seen or not.
+        for (CompanionEntity c : able) {
+            Assignment a = there == null ? null : assigned.get(c.getUUID());
+            if (a != null && a.job.kind() == Job.Kind.DRAG && id.equals(a.job.about()) && Math.hypot(c.getX() - there.x, c.getZ() - there.z) <= Casualties.HAULED) {
+                hauled.add(id);
+                hauls.remove(id);
+                return null;
+            }
+        }
+        if (there == null || Casualties.seen(level, there, d.getBbHeight(), known, true)) {
+            there = Casualties.coverNear(level, d.position(), d.getBbHeight(), known);
+            if (there == null) return null;
+            hauls.put(id, there);
+        }
+        return there;
+    }
+
+    /** Whether {@code c} may not try {@code key} for a while: she could not get to it. */
+    private boolean blocked(CompanionEntity c, String key, long now) {
+        Long until = unreachable.get(c.getUUID() + "|" + key);
+        return until != null && until > now;
+    }
+
+    /** One of the squad down: one drags them to {@code to} (back in a retreat, or into cover), a medic first, then the nearest. */
+    private void drag(List<Spec> specs, LivingEntity down, Vec3 to, double weight, double leash, boolean must) {
+        Job dragging = new Job(Job.Kind.DRAG, "drag|" + down.getUUID(), null, to, 0, down.getUUID(), null, false, Halt.MOVING, true, leash);
+        specs.add(new Spec(dragging, c -> c != down
+                ? weight + Casualties.fit(medic(c), c.position().distanceTo(down.position()), wounds(c, true)) - pinned(c, dragging) : Assign.CANNOT, must, null));
+    }
+
+    /** One treated by another, holding still for it where she is, watching her way. */
+    private Job still(CompanionEntity c) {
+        Vec3 at = stills.computeIfAbsent(c.getUUID(), id -> c.position());
+        return new Job(Job.Kind.HOLD, "still|" + c.getUUID(), c.getOwnerUUID(), at, board.watched.getOrDefault(c.getUUID(), c.getYRot()), null, null, false, Halt.MOVING, false);
+    }
+
+    /** The rule of engagement {@code e} is under: her player's, or his own. */
+    private Engagement rule(LivingEntity e) {
+        UUID player = e instanceof ServerPlayer p ? p.getUUID() : e instanceof CompanionEntity c ? c.getOwnerUUID() : null;
+        return player == null ? Engagement.DEFAULT : Squads.orders(player).engagement();
+    }
+
+    /** Whether {@code c}'s player has her hold fire. */
+    private boolean holdsFire(CompanionEntity c) {
+        return rule(c) == Engagement.HOLD_FIRE;
+    }
+
+    private static boolean medic(CompanionEntity c) {
+        return c.persona().specialty() == Specialty.MEDIC;
+    }
+
+    /**
+     * What being kept down by fire, or having an enemy on her, counts against her taking {@code job} up: another goes if
+     * another can. One on it already keeps it, and stays down till she can go on (she says she cannot get there).
+     */
+    private double pinned(CompanionEntity c, Job job) {
+        Assignment a = assigned.get(c.getUUID());
+        return pinnedNow.contains(c.getUUID()) && (a == null || !a.job.key().equals(job.key())) ? Casualties.PINNED : 0;
+    }
+
+    /**
+     * {@code her} puts something on {@code patient} now, if no one else is (never two on one). Whether she may; she keeps
+     * the patient until {@link #applied}, or until her job is no longer treating them.
+     */
+    public boolean apply(CompanionEntity her, LivingEntity patient) {
+        UUID at = applying.get(patient.getUUID());
+        if (at != null && !at.equals(her.getUUID())) return false;
+        applying.put(patient.getUUID(), her.getUUID());
+        return true;
+    }
+
+    /** {@code her} is done with {@code patient}, or stopped. */
+    public void applied(CompanionEntity her, UUID patient) {
+        applying.remove(patient, her.getUUID());
+    }
+
+    /** Who is putting something on {@code patient} now; null for no one. For tests. */
+    public @Nullable UUID applier(UUID patient) {
+        return applying.get(patient);
+    }
+
+    /**
+     * Who of the squad has gone down or got up since the last round: a companion down says so (not out cold); helped up,
+     * she thanks them; a player down is called out after the round, by the one going to him.
+     */
+    private void wentDown(List<LivingEntity> down) {
+        java.util.Set<UUID> ids = new java.util.HashSet<>();
+        for (LivingEntity d : down) ids.add(d.getUUID());
+        if (downSeen) {
+            for (CompanionEntity c : members) {
+                boolean is = ids.contains(c.getUUID()), was = wasDown.contains(c.getUUID());
+                if (is && !was && MedicalApi.get().isDowned(c) && !MedicalApi.get().isOut(c)) Speech.say(c, Lines.DOWNED, Map.of());
+                else if (!is && was && c.isAlive()) Speech.say(c, Lines.REVIVED_THANKS, Map.of());
+            }
+            for (ServerPlayer p : players) if (ids.contains(p.getUUID()) && !wasDown.contains(p.getUUID())) playersDown.add(p.getUUID());
+        }
+        playersDown.retainAll(ids);
+        calledFor.retainAll(ids);
+        wasDown.clear();
+        wasDown.addAll(ids);
+        downSeen = true;
+    }
+
+    /**
+     * The casualties' lines, a moment after the round, each at her own pace: a player gone down, called out by the one
+     * going to him (or the nearest); one of them down, the one going to her says she is coming, with her name; one treating
+     * herself asks another to watch her way ({@code {sector}}: ahead, right, behind or left of her player).
+     */
+    private void casualtyLines(List<CompanionEntity> able, Map<UUID, Job> jobs, Map<UUID, Job> before, long now) {
+        for (UUID pid : playersDown) {
+            // Sent to him by his order, she answers it with his name instead.
+            if (calledFor.contains(pid)) continue;
+            ServerPlayer p = player(pid);
+            CompanionEntity who = p == null ? null : goingTo(able, jobs, pid);
+            if (p != null && who == null) who = able.stream().min(Comparator.comparingDouble(c -> c.distanceToSqr(p))).orElse(null);
+            if (who == null) continue;
+            calledFor.add(pid);
+            lines.add(new Scheduled(who, Lines.PLAYER_DOWNED, Map.of(), now + who.persona().reactionTicks(who.getRandom())));
+        }
+        playersDown.clear();
+        for (CompanionEntity c : members) {
+            if (!wasDown.contains(c.getUUID()) || calledFor.contains(c.getUUID())) continue;
+            CompanionEntity who = goingTo(able, jobs, c.getUUID());
+            if (who == null) continue;
+            calledFor.add(c.getUUID());
+            lines.add(new Scheduled(who, Lines.REVIVING, Speech.name(c.getDisplayName()), now + who.persona().reactionTicks(who.getRandom())));
+        }
+        for (CompanionEntity c : able) {
+            Job j = jobs.get(c.getUUID()), was = before.get(c.getUUID());
+            if (j == null || j.kind() != Job.Kind.TREAT || !c.getUUID().equals(j.about()) || was != null && was.key().equals(j.key())) continue;
+            ServerPlayer owner = player(c.getOwnerUUID());
+            Map<String, Component> fills = new LinkedHashMap<>();
+            fills.put("sector", Casualties.sector(j.yaw(), owner != null ? owner.getYHeadRot() : c.getYRot()).text());
+            lines.add(new Scheduled(c, Lines.COVER_ME, fills, now + c.persona().fastest()));
+        }
+    }
+
+    /** Of {@code able}, the one helping up or dragging {@code id}; null for none. */
+    private static @Nullable CompanionEntity goingTo(List<CompanionEntity> able, Map<UUID, Job> jobs, UUID id) {
+        for (CompanionEntity c : able) {
+            Job j = jobs.get(c.getUUID());
+            if (j != null && (j.kind() == Job.Kind.HELP_UP || j.kind() == Job.Kind.DRAG) && id.equals(j.about())) return c;
+        }
+        return null;
     }
 
     /** Where a retreat under fire goes: the first player's retreat point still being bounded to. */
@@ -846,12 +1161,6 @@ public final class SquadBrain {
             return at.at().add(Formation.travel(at.yaw()).scale(-16));
         }
         return null;
-    }
-
-    /** One of the squad down in a retreat under fire: one drags them back to {@code to} (one of those moving back first). */
-    private void drag(List<Spec> specs, LivingEntity down, Vec3 to) {
-        Job dragging = new Job(Job.Kind.DRAG, "drag|" + down.getUUID(), null, to, 0, down.getUUID(), null, false, Halt.MOVING, true, Bounding.THERE);
-        specs.add(new Spec(dragging, c -> c != down ? HELP - 0.05 * c.position().distanceTo(down.position()) - wounds(c, true) : Assign.CANNOT, true, null));
     }
 
     /**
@@ -1055,6 +1364,7 @@ public final class SquadBrain {
                     }
                     Entity down = order.target().entity() == null ? null : level.getEntity(order.target().entity());
                     if (down != null) fills = Speech.name(down.getDisplayName());
+                    if (down != null) calledFor.add(down.getUUID());
                 }
                 if (who == null) who = first(bound, now);
             }

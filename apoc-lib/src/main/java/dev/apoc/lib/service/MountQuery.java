@@ -8,7 +8,7 @@ import net.minecraft.world.item.ItemStack;
  * helmet its own way (apoc-companion, on its companions' heads) draws what is mounted on it as its provider draws it on a
  * player's head: the device itself, as worn on the head ({@code ItemDisplayContext.HEAD}), over the helmet. Provided by
  * apoc-optics, whose devices they are; without it nothing is mounted on anything. On either side: it reads the stack.
- * Lib 1.26.0.
+ * Lib 1.28.0.
  */
 public interface MountQuery {
     /** What is mounted on {@code stack}; empty for nothing. Not to be changed: what it is on would not know of it. */

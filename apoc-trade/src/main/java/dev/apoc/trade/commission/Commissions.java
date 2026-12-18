@@ -95,6 +95,14 @@ public final class Commissions extends SavedData {
         return all.subList(0, Math.min(DAILY, all.size()));
     }
 
+    /**
+     * Whether {@code faction} has commissions of its own in the data packs: only its merchants take commissions on and
+     * hand out the day's orders. A faction with none (千两's, whose trust stands for her favour) keeps no desk for them.
+     */
+    public static boolean hasOwn(ResourceLocation faction) {
+        return Commission.LOADER.entries().values().stream().anyMatch(c -> !c.daily() && c.faction().equals(faction));
+    }
+
     /** What a merchant of {@code faction} has for {@code player}: a promotion first, orders last. */
     public static List<ResourceLocation> offered(ServerPlayer player, ResourceLocation faction) {
         Log log = log(player);

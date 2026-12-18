@@ -25,9 +25,10 @@ import net.minecraft.world.entity.Entity;
  * The companions tab: the player's companions, listed on the left, the one picked on the right: her figure where his
  * client has her (a plain card otherwise), her name and specialty, how she is and her health, on duty or off, what she
  * holds and what kind of gun it is, the rounds in it and those she carries for it, the medicine she carries, where she is
- * (with him, so far that way, in another dimension, or where she was last seen), her order and what she wears. Buttons:
- * her other outfit, on or off duty, her equipment screen when she is near, and two for later, greyed: giving up her
- * rescue, and paying for her revival (they come with rescue and revival).
+ * (with him, so far that way, in another dimension, or where she was last seen), her order and what she wears; waiting to
+ * be rescued, what that means; in the infirmary, her revival fee; resting, how long is left. Buttons: her other outfit, on
+ * or off duty, her equipment screen when she is near; giving up her rescue (while she waits for it) and paying her revival
+ * fee (while she lies in the infirmary for it, and he can pay), each greyed with why otherwise.
  */
 final class CompanionsPane {
     private static final int LINE = 10;
@@ -35,7 +36,7 @@ final class CompanionsPane {
     private final HubScreen screen;
     private @Nullable UUID selected;
     private @Nullable ScrollList<HubView.Mate> list;
-    private @Nullable UiButton outfit, duty, equipment;
+    private @Nullable UiButton outfit, duty, equipment, giveUp, revive;
     private @Nullable Rect figure, info, empty;
 
     CompanionsPane(HubScreen screen) {
@@ -47,7 +48,7 @@ final class CompanionsPane {
         int bh = skin.buttonHeight(), gap = skin.gap();
         HubView v = HubClient.view();
         list = null;
-        outfit = duty = equipment = null;
+        outfit = duty = equipment = giveUp = revive = null;
         figure = info = null;
         empty = area;
         if (v == null || v.mates().isEmpty()) {
@@ -76,9 +77,10 @@ final class CompanionsPane {
             if (m != null) act(m.onDuty() ? HubActions.Kind.DUTY_OFF : HubActions.Kind.DUTY_ON);
         }).tooltip(Component.translatable("apoc_companion.hub.duty.desc")));
         equipment = screen.add(new UiButton(three[2], Component.translatable("apoc_companion.hub.equipment"), b -> act(HubActions.Kind.EQUIPMENT)));
-        Component later2 = Component.translatable("apoc_companion.hub.later");
-        screen.add(new UiButton(two[0], Component.translatable("apoc_companion.hub.give_up"), b -> {}).disable(later2));
-        screen.add(new UiButton(two[1], Component.translatable("apoc_companion.hub.revive"), b -> {}).disable(later2));
+        giveUp = screen.add(new UiButton(two[0], Component.translatable("apoc_companion.hub.give_up"), b -> act(HubActions.Kind.GIVE_UP))
+                .tooltip(Component.translatable("apoc_companion.hub.give_up.desc")));
+        revive = screen.add(new UiButton(two[1], Component.translatable("apoc_companion.hub.revive"), b -> act(HubActions.Kind.REVIVE))
+                .tooltip(Component.translatable("apoc_companion.hub.revive.desc")));
         screen.draw(this::drawDetail);
         update();
     }
@@ -114,9 +116,13 @@ final class CompanionsPane {
     private void refresh() {
         HubView.Mate m = mate();
         HubView v = HubClient.view();
-        if (m == null || v == null || outfit == null || duty == null || equipment == null) return;
-        Component cannot = !m.canAct() ? Component.translatable(m.state() == HubView.State.AWAY ? "apoc_companion.duty.away" : "apoc_companion.duty.cannot_act", m.name())
+        if (m == null || v == null || outfit == null || duty == null || equipment == null || giveUp == null || revive == null) return;
+        Component cannot = m.state() == HubView.State.RESTING ? Component.translatable("apoc_companion.duty.resting", m.name(), HubText.clock(m.restLeft()))
+                : !m.canAct() ? Component.translatable(m.state() == HubView.State.AWAY ? "apoc_companion.duty.away" : "apoc_companion.duty.cannot_act", m.name())
                 : null;
+        giveUp.enabledUnless(m.state() == HubView.State.AWAITING ? null : Component.translatable("apoc_companion.hub.give_up.not_awaiting"));
+        revive.enabledUnless(m.state() != HubView.State.INFIRMARY ? Component.translatable("apoc_companion.hub.revive.not_dead")
+                : m.canPay() ? null : Component.translatable("apoc_companion.hub.revive.poor", m.fee()));
         outfit.enabledUnless(cannot);
         duty.setMessage(Component.translatable(m.onDuty() ? "apoc_companion.hub.duty.off" : "apoc_companion.hub.duty.on"));
         duty.enabledUnless(cannot != null ? cannot : !m.onDuty() && v.room() == 0 ? Component.translatable("apoc_companion.duty.full", m.name()) : null);
@@ -189,8 +195,16 @@ final class CompanionsPane {
         Component state = m.health() < 0 ? HubText.state(m.state(), false)
                 : Component.translatable("apoc_companion.hub.mate.state_health", HubText.state(m.state(), false), HubText.health(m.health()));
         out.add(new Line(Component.translatable("apoc_companion.hub.mate.state", state), HubText.stateColour(m.state())));
-        out.add(new Line(Component.translatable("apoc_companion.hub.mate.duty",
-                Component.translatable(m.onDuty() ? "apoc_companion.hub.duty.on_duty" : "apoc_companion.hub.duty.off_duty")), body));
+        switch (m.state()) {
+            case AWAITING -> out.add(new Line(Component.translatable("apoc_companion.hub.mate.awaiting"), skin.colour(UiSkin.WARNING)));
+            case INFIRMARY -> out.add(new Line(Component.translatable("apoc_companion.hub.mate.fee", m.fee()), m.canPay() ? body : skin.colour(UiSkin.NEGATIVE)));
+            case RESTING -> out.add(new Line(Component.translatable("apoc_companion.hub.mate.rest", HubText.clock(m.restLeft())), body));
+            default -> {}
+        }
+        // Waiting to be rescued, in the infirmary or resting she is off duty whatever the switch says.
+        boolean paused = m.state() == HubView.State.AWAITING || m.state() == HubView.State.INFIRMARY || m.state() == HubView.State.RESTING;
+        out.add(new Line(Component.translatable("apoc_companion.hub.mate.duty", Component.translatable(paused ? "apoc_companion.hub.duty.paused"
+                : m.onDuty() ? "apoc_companion.hub.duty.on_duty" : "apoc_companion.hub.duty.off_duty")), body));
         if (m.state() != HubView.State.AWAY) {
             Component held = m.held().isEmpty() ? Component.translatable("apoc_companion.hub.mate.nothing")
                     // A crossbow is its own kind: no need to say it twice.

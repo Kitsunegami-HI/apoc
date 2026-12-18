@@ -220,12 +220,17 @@ final class SquadPane {
                 : Component.translatable("apoc_companion.hub.squad.companion_of", m.name(), m.owner().orElse(Component.empty()));
     }
 
-    /** How one is, coloured; a companion of his off duty, that. */
+    /** How one is, coloured; a companion of his off duty, that (but waiting to be rescued, in the infirmary or resting, that). */
     private static boolean stateCell(GuiGraphics g, HubView.Member m, Rect cell, ScrollList.RowState state) {
-        boolean off = !m.player() && !m.onDuty();
+        boolean off = !m.player() && !m.onDuty() && !outOfIt(m.state());
         Component text = off ? Component.translatable("apoc_companion.hub.duty.off_duty") : HubText.state(m.state(), m.player());
         int colour = off ? UiSkin.get().colour(UiSkin.MUTED) : HubText.stateColour(m.state());
         return UiDraw.textIn(g, text, cell.inset(2, 0), colour);
+    }
+
+    /** Waiting to be rescued, in the infirmary or resting: off duty whatever her switch says. */
+    private static boolean outOfIt(HubView.State state) {
+        return state == HubView.State.AWAITING || state == HubView.State.INFIRMARY || state == HubView.State.RESTING;
     }
 
     private static List<Component> tooltip(HubView.Member m) {

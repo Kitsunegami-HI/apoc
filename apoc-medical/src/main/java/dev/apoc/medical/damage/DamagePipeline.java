@@ -29,6 +29,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingUseTotemEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -160,7 +161,7 @@ public final class DamagePipeline {
      * written to match. When it kills, the entity dies by {@code source} through {@link #kill}.
      */
     public static void hurtDirectly(LivingEntity player, Body body, DamageSource source, float[] shares, float amount) {
-        if (!(amount > 0) || player.isDeadOrDying()) return;
+        if (!(amount > 0) || player.isDeadOrDying() || body.held()) return;
         book(player, body, source, shares, amount);
         if (body.dead()) {
             kill(player, source);
@@ -185,8 +186,15 @@ public final class DamagePipeline {
 
     /** As {@link #kill}, from the next tick on (for one still joining a level). */
     static void killLater(LivingEntity player, DamageSource source) {
+        // One held is past harm (lib 1.27.0): nothing apoc-medical decides kills it.
+        if (Bodies.of(player).held()) return;
         Bodies.of(player).setFatal(true);
         KILLING.put(player, source);
+    }
+
+    /** Calls off any killing of {@code player} under way ({@link #kill}): it is held instead ({@code Downed#hold}). */
+    public static void spare(LivingEntity player) {
+        KILLING.remove(player);
     }
 
     /** Whether apoc-medical is killing the entity ({@link #kill}). */
@@ -288,22 +296,40 @@ public final class DamagePipeline {
 
     /**
      * A death goes ahead if apoc-medical decided it (the head gave out) or the damage is {@code #apoc_medical:passthrough}
-     * ({@code /kill}, falling out of the world). Any other death was decided elsewhere, past the body: it is cancelled
-     * and the entity is downed instead ({@link Subsystem#DOWNED} off: it goes ahead too). Highest priority, so nobody acts on a death that is not happening.
+     * ({@code /kill}, falling out of the world), but for one whose death someone calls off ({@link DownedEvent.Dying}, lib
+     * 1.27.0): that one is held instead ({@link Downed#hold}). Any other death was decided elsewhere, past the body: it is
+     * cancelled and the entity is downed instead ({@link Subsystem#DOWNED} off: it goes ahead too). Highest priority, so
+     * nobody acts on a death that is not happening.
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     static void onDeath(LivingDeathEvent event) {
         LivingEntity player = event.getEntity();
         if (!bodied(player)) return;
         DamageSource source = event.getSource();
-        if (source.is(MedicalTags.PASSTHROUGH)) return;
         Body body = Bodies.of(player);
-        if (body.dead() || !Subsystem.DOWNED.on()) return;
+        if (source.is(MedicalTags.PASSTHROUGH) || body.dead() || !Subsystem.DOWNED.on()) {
+            // The death goes ahead, unless someone calls it off (lib 1.27.0: a hired companion's 待救): then it is held.
+            if (NeoForge.EVENT_BUS.post(new DownedEvent.Dying(player, source)).isCanceled()) {
+                event.setCanceled(true);
+                Downed.hold(player, body);
+            }
+            return;
+        }
         event.setCanceled(true);
         ViolationLog.record(UNEXPLAINED_DEATH, "{} would have died of {} with the head still holding; downed instead",
                 Reconciler.who(player), source.getMsgId());
         Downed.enter(player, body, source, body.hp(Part.HEAD) <= 0);
         Bodies.apply(player, body);
+    }
+
+    /**
+     * One held takes no harm (lib 1.27.0, {@code Downed#hold}): all but what passes through ({@code /kill}, the void) is
+     * called off before it lands. Highest priority, so nothing else acts on a blow that is not happening.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void unharmed(LivingIncomingDamageEvent event) {
+        LivingEntity entity = event.getEntity();
+        if (bodied(entity) && Downed.held(entity) && !event.getSource().is(MedicalTags.PASSTHROUGH)) event.setCanceled(true);
     }
 
     /** A downed player (or non-player with a body) who dies for good: the final death, when the corpse comes. Only deaths nobody cancelled. */

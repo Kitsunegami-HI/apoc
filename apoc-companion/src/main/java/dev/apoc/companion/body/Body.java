@@ -73,6 +73,7 @@ public final class Body {
 
     private final CompanionEntity her;
     private final Fight fight;
+    private final Care care;
     private @Nullable Job job;
     private @Nullable BlockPos spot, escape, pathedTo;
     private @Nullable Vec3 pickedFor;
@@ -93,6 +94,7 @@ public final class Body {
     public Body(CompanionEntity her) {
         this.her = her;
         this.fight = new Fight(her);
+        this.care = new Care(her);
     }
 
     /** Her body in a fight: at the fighting jobs ({@link Job.Kind#fighting}). */
@@ -112,7 +114,7 @@ public final class Body {
     public boolean urgent() {
         Job j = job();
         if (j.kind() == Job.Kind.STAY || j.kind().fighting()) return false;
-        if (j.kind() == Job.Kind.HELP_UP) return true;
+        if (j.kind() == Job.Kind.HELP_UP || j.kind() == Job.Kind.TREAT) return true;
         SquadBrain brain = SquadBrains.of(her);
         if (brain != null && Spots.inLineOfFire(her, brain, true) != null) return true;
         Vec3 to = spot != null && job != null && job.key().equals(j.key()) ? Vec3.atBottomCenterOf(spot) : j.anchor();
@@ -129,6 +131,7 @@ public final class Body {
 
     public void stop() {
         her.getNavigation().stop();
+        care.cancel();
         if (waterFree) her.setPathfindingMalus(PathType.WATER, waterCost);
         waterFree = false;
         if (lying || her.stance() == Doing.Stance.SIT) getUp();
@@ -154,6 +157,11 @@ public final class Body {
             helpUp(j, now);
             return;
         }
+        if (j.kind() == Job.Kind.TREAT) {
+            care.tick(j, now);
+            return;
+        }
+        care.cancel();
         boolean resting = j.kind() == Job.Kind.FORMATION && j.halt() == Halt.REST && a != null && a.rest() != SquadBrain.Rest.WATCH;
         if (!resting && (lying || her.stance() == Doing.Stance.SIT)) getUp();
 
@@ -398,7 +406,7 @@ public final class Body {
 
     private void helpUp(Job j, long now) {
         Entity e = j.about() == null ? null : ((net.minecraft.server.level.ServerLevel) her.level()).getEntity(j.about());
-        if (!(e instanceof LivingEntity down) || !MedicalApi.get().isDowned(down)) {
+        if (!(e instanceof LivingEntity down) || !SquadBrain.down(down)) {
             her.getNavigation().stop();
             return;
         }
@@ -474,6 +482,11 @@ public final class Body {
 
     private static double flat(Vec3 a, Vec3 b) {
         return Math.hypot(a.x - b.x, a.z - b.z);
+    }
+
+    /** Whom she is putting medicine on now (herself, perhaps); null for no one. For tests. */
+    public @Nullable LivingEntity treating() {
+        return care.treating();
     }
 
     /** Where she means to stand; null before she has picked. For tests and her screen. */

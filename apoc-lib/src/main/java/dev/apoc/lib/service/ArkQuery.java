@@ -37,6 +37,15 @@ public interface ArkQuery {
     /** Where a player who comes back for {@code reason} lands aboard. */
     Optional<GlobalPos> returnPoint(ServerPlayer player, Return reason);
 
+    /**
+     * Where one who comes back for {@code reason} lands aboard, whoever it is (lib 1.27.0): as
+     * {@link #returnPoint(ServerPlayer, Return)}, for one brought aboard with no player to ask for (a companion taken to
+     * the infirmary, or coming back to the arrivals hall on her own). Empty by default, as without an ark.
+     */
+    default Optional<GlobalPos> returnPoint(MinecraftServer server, Return reason) {
+        return Optional.empty();
+    }
+
     /** Whether an ark module (a key apoc-ark knows, such as its pod bay) is built and working. */
     boolean moduleAvailable(MinecraftServer server, ResourceLocation module);
 

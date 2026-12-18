@@ -92,8 +92,9 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     private static final EntityDataAccessor<Optional<UUID>> OWNER = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     /**
      * Lying limp, a ragdoll on her clients (the companion spec, section 12): out cold (apoc-medical's word, kept here as
-     * it changes) and waiting to be rescued (待救: not built yet, nothing sets it). The last hit: the way it pushed her, as
-     * long as it was hard (its damage), and a count, so each is told once. Public for the GameTests' look at her synced data.
+     * it changes) and waiting to be rescued, or for her revival fee in the infirmary (待救, {@code rescue.Rescues}: her
+     * plight, kept here as it changes). The last hit: the way it pushed her, as long as it was hard (its damage), and a
+     * count, so each is told once. Public for the GameTests' look at her synced data.
      */
     public static final EntityDataAccessor<Boolean> OUT_COLD = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BOOLEAN);
     public static final EntityDataAccessor<Boolean> AWAITING_RESCUE = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BOOLEAN);
@@ -209,6 +210,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         goalSelector.addGoal(3, new FireGoal(this));
         goalSelector.addGoal(4, new TreatSelfGoal(this));
         goalSelector.addGoal(5, new JobGoal(this, false));
+        goalSelector.addGoal(5, new dev.apoc.companion.rescue.WaitGoal(this));
         goalSelector.addGoal(6, new OpenDoorGoal(this, true));
         goalSelector.addGoal(7, new MoveTowardsRestrictionGoal(this, 1.0));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8));
@@ -340,6 +342,8 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
      */
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        // Waiting to be rescued, or for her fee: past harm (apoc-medical's held one too), but what passes all (/kill, the void).
+        if (!level().isClientSide() && awaitingRescue() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         boolean hurt = super.hurt(source, amount);
         if (hurt && !level().isClientSide() && source.getEntity() instanceof LivingEntity by && by != this && !SquadView.get().sameSquad(this, by)) {
             grudges.put(by.getUUID(), level().getGameTime() + GRUDGE);
@@ -375,15 +379,24 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     }
 
     /**
-     * Waiting to be rescued (待救, the design doc's companions: down too long, she does not die but lies where she is). Not
-     * built yet: whatever builds it sets this, and her clients lay her out as when she is out cold.
+     * Waiting to be rescued (待救, the design doc's companions: her death called off, she lies where she fell), or for her
+     * revival fee in the infirmary: {@code rescue.Rescues} keeps it with her plight. Her clients lay her out as when she is
+     * out cold; nothing goes for her and nothing hurts her.
      */
     public boolean awaitingRescue() {
         return entityData.get(AWAITING_RESCUE);
     }
 
     public void setAwaitingRescue(boolean awaiting) {
+        if (entityData.get(AWAITING_RESCUE) == awaiting) return;
         entityData.set(AWAITING_RESCUE, awaiting);
+        if (awaiting) getNavigation().stop();
+    }
+
+    /** Lying waiting to be rescued, or for her fee, nothing takes her for an enemy: mobs, bandits and the infected leave her be. */
+    @Override
+    public boolean canBeSeenAsEnemy() {
+        return !awaitingRescue() && super.canBeSeenAsEnemy();
     }
 
     /** Nobody in her (out cold, or waiting to be rescued): her clients draw her as a ragdoll. */
@@ -566,7 +579,10 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         return body;
     }
 
-    /** She dies a companion: she is nobody's any more (until her rescue and revival come, death is the end of it). */
+    /**
+     * She dies a companion: she is nobody's any more. Only when she dies for good: with permanent death on, or by
+     * {@code /kill}; otherwise apoc-medical holds her instead and she waits to be rescued ({@code rescue.Rescues}).
+     */
     @Override
     public void die(DamageSource source) {
         super.die(source);
@@ -721,7 +737,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
      */
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
-        if (player.isSecondaryUseActive() || downed()) return super.mobInteract(player, hand);
+        if (player.isSecondaryUseActive() || downed() || awaitingRescue()) return super.mobInteract(player, hand);
         UUID owner = getOwnerUUID();
         if (owner == null && keepsShop()) {
             if (player instanceof ServerPlayer server) {

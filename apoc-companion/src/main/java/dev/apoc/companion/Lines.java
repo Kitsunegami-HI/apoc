@@ -29,6 +29,12 @@ public final class Lines {
      */
     public static final String CONTACT = "contact", CONTACT_REPLY = "contact_reply", RELOADING = "reloading", ENEMY_DOWN = "enemy_down",
             FIGHT_OVER = "fight_over", FRAG_OUT = "frag_out", FLASH_OUT = "flash_out", SMOKE_OUT = "smoke_out", CANT_REACH = "cant_reach";
+    /**
+     * Casualties (design doc: 实际做法：救治): treating herself, asking another to watch her way ({@code {sector}}); treating
+     * another; a squad player gone down; hit; gone down herself; helped up again.
+     */
+    public static final String COVER_ME = "cover_me", HEALING_OTHER = "healing_other", PLAYER_DOWNED = "player_downed", HURT = "hurt", DOWNED = "downed",
+            REVIVED_THANKS = "revived_thanks";
 
     /** How many lines each event has, in every character's table. */
     static final Map<String, Integer> COUNT = Map.ofEntries(
@@ -37,7 +43,8 @@ public final class Lines {
             Map.entry(ACK_RETREAT, 4), Map.entry(ACK_FOCUS, 4), Map.entry(ACK_ROE_FREE, 4), Map.entry(ACK_ROE_LEAD, 4), Map.entry(ACK_ROE_HOLD, 4),
             Map.entry(ACK_STACK, 4), Map.entry(HALT_WATCH, 4), Map.entry(REST_CHAT, 8), Map.entry(REVIVING, 4), Map.entry(CONTACT, 4),
             Map.entry(CONTACT_REPLY, 4), Map.entry(RELOADING, 4), Map.entry(ENEMY_DOWN, 4), Map.entry(FIGHT_OVER, 4), Map.entry(FRAG_OUT, 4),
-            Map.entry(FLASH_OUT, 4), Map.entry(SMOKE_OUT, 4), Map.entry(CANT_REACH, 4));
+            Map.entry(FLASH_OUT, 4), Map.entry(SMOKE_OUT, 4), Map.entry(CANT_REACH, 4), Map.entry(COVER_ME, 4), Map.entry(HEALING_OTHER, 4),
+            Map.entry(PLAYER_DOWNED, 4), Map.entry(HURT, 4), Map.entry(DOWNED, 4), Map.entry(REVIVED_THANKS, 4));
     /** How many quiet lines each event that has them has. */
     static final Map<String, Integer> QUIET = Map.of(ACK_MOVE, 3, ACK_FOLLOW, 3, ACK_HOLD, 3, ACK_REGROUP, 3, ACK_ROE_HOLD, 3, ACK_STACK, 3,
             HALT_WATCH, 3, CONTACT, 3);

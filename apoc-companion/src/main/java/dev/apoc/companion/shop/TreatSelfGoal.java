@@ -2,6 +2,7 @@ package dev.apoc.companion.shop;
 
 import dev.apoc.companion.Carried;
 import dev.apoc.companion.CompanionEntity;
+import dev.apoc.companion.brain.SquadBrains;
 import dev.apoc.lib.service.MedicalApi;
 import java.util.EnumSet;
 import java.util.List;
@@ -15,8 +16,9 @@ import net.neoforged.neoforge.items.IItemHandler;
  * something to treat now ({@code MedicalApi#plan}), taking as long as its use takes, its motion on her (the spec's
  * {@code act_med_*}), then used ({@code MedicalApi#use}) if she was let finish. A pause between.
  *
- * <p>As a companion she treats herself the same way, but only from what she carries (her rig and backpack; design doc,
- * the squad AI: 只用她身上带的); when she has used up the last of a thing, she says so.
+ * <p>A companion in her squad's brain is seen to as its brain has it (design doc: companions, squad AI, 实际做法：救治;
+ * {@code body.Care}). Out of it (off duty, her owner away) she treats herself the same way as here, but only from what
+ * she carries (her rig and backpack; 只用她身上带的); when she has used up the last of a thing, she says so.
  */
 public final class TreatSelfGoal extends Goal {
     static final int BETWEEN = 40;
@@ -39,7 +41,7 @@ public final class TreatSelfGoal extends Goal {
         if (her.keepsShop()) {
             List<ItemStack> supplies = her.supplies();
             for (ItemStack s : supplies) if (planned(s, -1)) return true;
-        } else if (her.getOwnerUUID() != null) {
+        } else if (her.getOwnerUUID() != null && SquadBrains.of(her) == null) {
             IItemHandler carried = Carried.of(her);
             for (int i = 0; i < carried.getSlots(); i++) if (planned(carried.getStackInSlot(i), i)) return true;
         }
@@ -58,7 +60,8 @@ public final class TreatSelfGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return using != null && her.calm() && dev.apoc.companion.hub.Duty.canAct(her) && her.level().getGameTime() < done;
+        return using != null && her.calm() && dev.apoc.companion.hub.Duty.canAct(her) && her.level().getGameTime() < done
+                && (usingSlot < 0 || SquadBrains.of(her) == null);
     }
 
     @Override
