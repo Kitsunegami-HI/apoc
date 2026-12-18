@@ -231,7 +231,7 @@ class FitTest {
     @Test
     void layersOverrideOnlyTheBonesTheyKeyAndFade() throws Exception {
         Rig rig = rig(Outfit.FIELD);
-        Map<String, Clip> clips = Clip.read(json("animations/xiaoman_field.animation.json"));
+        Map<String, Clip> clips = Clip.read(json("animations/senryou_field.animation.json"));
         Animator animator = new Animator("base", "action");
         animator.play("base", clips.get("idle"), 0, 0);
         animator.apply(rig, 1.0F);
