@@ -24,6 +24,8 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // -ParkScenes=repair: the repair station on the bridge and its screen, repairing the engine back into action (RepairScenes).
 // -ParkScenes=raid: an air raid: the warning, raiders over the deck, a hit on a module, a raider close up (RaidScenes).
 // -ParkScenes=style: the ark-style building blocks in a show piece, by day and by night (StyleScenes).
+// -ParkScenes=stall, with the jars of apoc-trade, apoc-companion, apoc-gear and apoc-mobs in run/mods: 千両屋 put in the
+// landing area of a default world by itself, from afar and at its counter (StallScenes).
 neoForge {
     runs {
         client {

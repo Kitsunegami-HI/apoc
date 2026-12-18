@@ -14,6 +14,7 @@ import dev.apoc.ark.cabin.CabinState;
 import dev.apoc.ark.cabin.CabinTier;
 import dev.apoc.ark.cabin.Cabins;
 import dev.apoc.ark.camp.Camps;
+import dev.apoc.ark.camp.Stalls;
 import dev.apoc.ark.landing.LandingArea;
 import dev.apoc.ark.landing.LandingPregen;
 import dev.apoc.ark.landing.PodLaunches;
@@ -51,6 +52,7 @@ import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ColumnPos;
 import net.minecraft.server.level.ServerLevel;
@@ -85,6 +87,9 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   got.</li>
  *   <li>{@code landing prepare}: prepares the landing area again from the start, ready or not.</li>
  *   <li>{@code camp place}: puts a camp under the ark again, over what is there.</li>
+ *   <li>{@code stall place}: moves the stall ({@link Stalls}) into the landing area now, as when the ark moves: the old
+ *   one goes, wherever it is, and a new one comes. {@code stall remove} takes it away, and none comes in this landing
+ *   area by itself; {@code stall where} says where it stands.</li>
  *   <li>{@code voyage to <x> <z>}: sails the ark there ({@link Voyages}): it sets off after the countdown. The captain's
  *   order: no vote, no wait after mooring, no fuel burnt.</li>
  *   <li>{@code voyage status}: where it is bound, how far it has got, and how far the landing area there has been
@@ -178,6 +183,13 @@ public final class ArkCommands {
                 .then(Commands.literal("camp").requires(ArkCommands::op)
                         .then(Commands.literal("place")
                                 .executes(c -> placeCamp(c.getSource()))))
+                .then(Commands.literal("stall").requires(ArkCommands::op)
+                        .then(Commands.literal("place")
+                                .executes(c -> placeStall(c.getSource())))
+                        .then(Commands.literal("remove")
+                                .executes(c -> removeStall(c.getSource())))
+                        .then(Commands.literal("where")
+                                .executes(c -> whereStall(c.getSource()))))
                 .then(Commands.literal("voyage").requires(ArkCommands::op)
                         .then(Commands.literal("to")
                                 .then(Commands.argument("destination", ColumnPosArgument.columnPos())
@@ -496,6 +508,57 @@ public final class ArkCommands {
             return 0;
         }
         source.sendSuccess(() -> Component.translatable("apoc_ark.command.camp.placed", camp.get().x(), camp.get().z()), true);
+        return 1;
+    }
+
+    private static int placeStall(CommandSourceStack source) {
+        MinecraftServer server = source.getServer();
+        Optional<ResourceLocation> template = ArkConfig.stall().template();
+        Optional<LandingArea> area = LandingArea.current(server);
+        if (template.isEmpty()) {
+            source.sendFailure(Component.translatable("apoc_ark.command.stall.no_template_set"));
+            return 0;
+        }
+        if (area.isEmpty() || server.getLevel(area.get().surface()) == null) {
+            source.sendFailure(Component.translatable("apoc_ark.command.stall.no_area"));
+            return 0;
+        }
+        if (server.getLevel(area.get().surface()).getStructureManager().get(template.get()).isEmpty()) {
+            source.sendFailure(Component.translatable("apoc_ark.command.stall.no_template", template.get().toString()));
+            return 0;
+        }
+        if (!Stalls.place(server)) {
+            source.sendFailure(Component.translatable("apoc_ark.command.stall.busy"));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.translatable("apoc_ark.command.stall.placing", area.get().centerX(), area.get().centerZ()), true);
+        return 1;
+    }
+
+    private static int removeStall(CommandSourceStack source) {
+        MinecraftServer server = source.getServer();
+        if (ArkState.get(server).stall().isEmpty()) {
+            source.sendFailure(Component.translatable("apoc_ark.command.stall.none"));
+            return 0;
+        }
+        if (!Stalls.remove(server)) {
+            source.sendFailure(Component.translatable("apoc_ark.command.stall.busy"));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.translatable("apoc_ark.command.stall.removing"), true);
+        return 1;
+    }
+
+    private static int whereStall(CommandSourceStack source) {
+        Optional<ArkState.Stall> stall = ArkState.get(source.getServer()).stall();
+        if (stall.isEmpty()) {
+            source.sendFailure(Component.translatable(Stalls.busy() ? "apoc_ark.command.stall.busy" : "apoc_ark.command.stall.none"));
+            return 0;
+        }
+        ArkState.Stall s = stall.get();
+        BlockPos at = s.origin();
+        source.sendSuccess(() -> Component.translatable("apoc_ark.command.stall.where", s.dimension().location().toString(), at.getX(), at.getY(), at.getZ(),
+                s.rotation().getSerializedName(), s.keepers().size()), false);
         return 1;
     }
 

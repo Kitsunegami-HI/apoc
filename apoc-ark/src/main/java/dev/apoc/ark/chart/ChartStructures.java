@@ -101,6 +101,13 @@ public final class ChartStructures extends SavedData {
         return out;
     }
 
+    /** The structures noted whose middles are within {@code radius} of {@code x, z} along x and along z. */
+    public List<Mark> near(int x, int z, int radius) {
+        List<Mark> out = new ArrayList<>();
+        starts.values().forEach(marks -> marks.stream().filter(m -> Math.abs(m.x() - x) <= radius && Math.abs(m.z() - z) <= radius).forEach(out::add));
+        return out;
+    }
+
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag list = new ListTag();

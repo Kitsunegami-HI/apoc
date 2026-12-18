@@ -67,8 +67,19 @@ public class CompanionEntity extends PathfinderMob {
     static final double GREET_NEAR = 5;
     static final int GREET_AGAIN = 1200;
 
+    /**
+     * The scoreboard tag she bears while she keeps shop: apoc-ark's stall (千両屋 in the landing area) takes along, when it
+     * moves, only who bears it, so once she leaves her shop (a player takes her on) she stays.
+     */
+    public static final String KEEPS_SHOP = "apoc.keeps_shop";
+
     /** Where her shop is; null while she keeps none. */
     private @Nullable net.minecraft.core.BlockPos shop;
+    /**
+     * She opens shop where she is put, the first time she ticks: {@code open_shop} in her data, as the stall's marker
+     * gives it (its template knows where she stands, not where that is in the world).
+     */
+    private boolean openShopHere;
     /** Who has hurt her, until when (game time) she holds it against them; when she last had something to shoot at. */
     private final java.util.Map<java.util.UUID, Long> grudges = new java.util.HashMap<>();
     private long lastThreat = Long.MIN_VALUE / 2;
@@ -242,6 +253,17 @@ public class CompanionEntity extends PathfinderMob {
 
     public void setKeepsShop(boolean shop) {
         entityData.set(SHOP, shop);
+        if (shop) addTag(KEEPS_SHOP);
+        else removeTag(KEEPS_SHOP);
+    }
+
+    @Override
+    public void tick() {
+        if (openShopHere && !level().isClientSide()) {
+            openShopHere = false;
+            openShop(blockPosition());
+        }
+        super.tick();
     }
 
     /** She fired a round: her clients play its kick, from the top. */
@@ -353,6 +375,7 @@ public class CompanionEntity extends PathfinderMob {
         tag.putString("outfit", outfit().serialName());
         tag.putBoolean("shop", keepsShop());
         if (shop != null) tag.putLong("shop_at", shop.asLong());
+        if (openShopHere) tag.putBoolean("open_shop", true);
         net.minecraft.nbt.ListTag carried = new net.minecraft.nbt.ListTag();
         for (ItemStack s : supplies) if (!s.isEmpty()) carried.add(s.save(registryAccess()));
         tag.put("supplies", carried);
@@ -369,6 +392,7 @@ public class CompanionEntity extends PathfinderMob {
         }
         supplies.clear();
         for (net.minecraft.nbt.Tag t : tag.getList("supplies", net.minecraft.nbt.Tag.TAG_COMPOUND)) ItemStack.parse(registryAccess(), t).ifPresent(supplies::add);
+        openShopHere = tag.getBoolean("open_shop");
     }
 
     @Override

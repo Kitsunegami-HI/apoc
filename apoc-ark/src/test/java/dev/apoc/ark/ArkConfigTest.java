@@ -45,6 +45,14 @@ class ArkConfigTest {
         assertFalse(rules.permitOnlyTravel());
     }
 
+    /** The stall is apoc-trade's 千両屋, 128 blocks at least from the anchor and from safehouses (the lead, 2026-12-18). */
+    @Test
+    void theStallIsSenryouYa() {
+        assertEquals(ArkConfig.Stall.DEFAULT, ArkConfig.defaultStall());
+        assertEquals(ResourceLocation.parse("apoc_trade:senryou_ya"), ArkConfig.defaultStall().template().orElseThrow());
+        assertEquals(128, ArkConfig.defaultStall().distance());
+    }
+
     /** On its own apoc-ark leaves players where vanilla puts them; the pack turns these on. It pre-generates by default. */
     @Test
     void comingAboardIsThePacksAndPregenIsOn() {

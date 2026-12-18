@@ -11,7 +11,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
- * Makes level ground for a camp. Its floor goes at the height the ground there mostly has, a block over water; what
+ * Makes level ground for a camp, and for the stall ({@link Stalls}). Its floor goes at the height the ground there mostly has, a block over water; what
  * stands higher is cut away, what lies lower is filled up (over water, to a platform). Round it the ground is cut and
  * filled to a slope, so the camp stands neither in a pit nor on a pillar; but a platform in the water stands alone.
  */
@@ -26,7 +26,7 @@ final class CampGround {
     private CampGround() {}
 
     /** The ground of a column: its top block, and whether that is under water (or lava). */
-    private record Ground(int y, BlockState top, boolean wet) {
+    record Ground(int y, BlockState top, boolean wet) {
         /** Where a floor flush with it would be: over water, a block up. */
         int floor() {
             return wet ? y + 1 : y;
@@ -40,13 +40,18 @@ final class CampGround {
      * @return the y of its floor
      */
     static int level(ServerLevel level, int x, int z, int sizeX, int sizeZ) {
-        int wide = sizeX + 2 * SLOPE, deep = sizeZ + 2 * SLOPE;
+        return level(level, x, z, sizeX, sizeZ, SLOPE);
+    }
+
+    /** The same, the ground round it sloped {@code slope} blocks out (and the first {@link #LEVEL} of them level). */
+    static int level(ServerLevel level, int x, int z, int sizeX, int sizeZ, int slope) {
+        int wide = sizeX + 2 * slope, deep = sizeZ + 2 * slope;
         Ground[][] grounds = new Ground[wide][deep];
         int[] floors = new int[sizeX * sizeZ];
         for (int i = 0; i < wide; i++) {
             for (int j = 0; j < deep; j++) {
-                Ground ground = grounds[i][j] = ground(level, x + i - SLOPE, z + j - SLOPE);
-                int dx = i - SLOPE, dz = j - SLOPE;
+                Ground ground = grounds[i][j] = ground(level, x + i - slope, z + j - slope);
+                int dx = i - slope, dz = j - slope;
                 if (dx >= 0 && dx < sizeX && dz >= 0 && dz < sizeZ) floors[dx * sizeZ + dz] = ground.floor();
             }
         }
@@ -54,11 +59,11 @@ final class CampGround {
         int floor = floors[floors.length / 2];
         for (int i = 0; i < wide; i++) {
             for (int j = 0; j < deep; j++) {
-                int dx = i - SLOPE, dz = j - SLOPE;
+                int dx = i - slope, dz = j - slope;
                 int out = out(dx, dz, sizeX, sizeZ);
                 BlockPos column = new BlockPos(x + dx, 0, z + dz);
                 if (out == 0) pad(level, column, floor);
-                else if (out <= SLOPE) slope(level, column, grounds[i][j], floor, Math.max(0, out - LEVEL));
+                else if (out <= slope) slope(level, column, grounds[i][j], floor, Math.max(0, out - LEVEL));
             }
         }
         return floor;
@@ -108,7 +113,7 @@ final class CampGround {
     }
 
     /** The ground of a column: under the trees and the grass. */
-    private static Ground ground(ServerLevel level, int x, int z) {
+    static Ground ground(ServerLevel level, int x, int z) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
         while (pos.getY() > level.getMinBuildHeight()) {
             BlockState state = level.getBlockState(pos);

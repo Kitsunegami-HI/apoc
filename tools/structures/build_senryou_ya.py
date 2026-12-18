@@ -8,7 +8,9 @@ fixtures where ``tools/art/apoc_art/senryou_layout.py`` says, and clears the res
 Template: 4 x 5 x 7 (X = 0..3, Y = 0..4, Z = 0..6), the truck's nose to the north (Z = 0), its wheels on the ground at
 Y = 0. X = 0 is the shop lane on the truck's left (west), under the awning, where customers stand at the counter;
 the truck is X = 1..3. The shopkeeper stands in the aisle behind the counter: X = 2, Z = 2..5, her feet on the box's floor
-at Y = 0.75. The rear doors are shut; open, they stand out a block behind it (Z = 7). Turn it as you like; do not
+at Y = 0.75. A data marker at her post (X = 2, Y = 1, Z = 4) brings her in when apoc-ark puts the stall in the landing
+area: ``apoc_ark:entity apoc_companion:companion west {open_shop:1b}``, apoc-companion's companion facing the counter,
+who opens shop where she stands; without apoc-companion, nobody (apoc-ark's camp markers). The rear doors are shut; open, they stand out a block behind it (Z = 7). Turn it as you like; do not
 mirror it.
 
 Run from the repository root: python tools/structures/build_senryou_ya.py
@@ -30,6 +32,9 @@ ASSETS = ROOT / 'apoc-trade/src/main/resources/assets/apoc_trade'
 OUT = ROOT / 'apoc-trade/src/main/resources/data/apoc_trade/structure/senryou_ya.nbt'
 LANE = 1
 """How far the truck's cells sit from the template's west side: the shop lane."""
+KEEPER = (2, 1, 4)
+"""Where the shopkeeper's marker is: in the aisle, under the lantern inside."""
+KEEPER_MARKER = 'apoc_ark:entity apoc_companion:companion west {open_shop:1b}'
 
 
 def truck_cells() -> list[tuple[int, int, int]]:
@@ -53,6 +58,9 @@ def build() -> StructureBuilder:
     for (x, y, z), (name, state) in FIXTURES.items():
         assert (x, y, z) not in truck, f'{name} at {(x, y, z)} would stand in the truck'
         b.set(x + LANE, y, z, 'apoc_trade:' + name, state)
+    assert b.get(*KEEPER)[0] == 'minecraft:air', 'the shopkeeper\'s post is not clear'
+    b.set(*KEEPER, 'minecraft:structure_block', {'mode': 'data'},
+          {'id': 'minecraft:structure_block', 'mode': 'DATA', 'metadata': KEEPER_MARKER})
     return b
 
 

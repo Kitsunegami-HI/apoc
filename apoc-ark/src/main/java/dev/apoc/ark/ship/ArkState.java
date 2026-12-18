@@ -9,18 +9,21 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.saveddata.SavedData;
 
@@ -34,6 +37,22 @@ public final class ArkState extends SavedData {
 
     /** A place to stand aboard, facing {@code yaw}. */
     public record Spot(BlockPos pos, float yaw) {}
+
+    /**
+     * The stall in the landing area ({@code Stalls}).
+     *
+     * @param area      the landing area it belongs to ({@code LandingArea.key})
+     * @param dimension where it stands
+     * @param origin    where its template was placed from, turned {@code rotation}
+     * @param box       the blocks its template filled: what goes when it does
+     * @param keepers   who its markers put in: its shopkeeper
+     */
+    public record Stall(String area, ResourceKey<Level> dimension, BlockPos origin, Rotation rotation, BoundingBox box, List<UUID> keepers) {
+        public Stall {
+            origin = origin.immutable();
+            keepers = List.copyOf(keepers);
+        }
+    }
 
     /**
      * The order the berths are numbered in, from 1: north to south; those as far north, west to east; then bottom to
@@ -57,6 +76,10 @@ public final class ArkState extends SavedData {
     private final Set<String> readyLandingAreas = new HashSet<>();
     /** The anchors a camp has been put at, as {@code <surface> <x> <z>}: each gets one once. */
     private final Set<String> camps = new HashSet<>();
+    /** The landing area the stall was last put in (or looked for and not found a place in); null before the first. */
+    private @Nullable String stallArea;
+    /** The stall standing, if one does. */
+    private @Nullable Stall stall;
 
     public static ArkState get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -137,6 +160,30 @@ public final class ArkState extends SavedData {
         if (camps.remove(key)) setDirty();
     }
 
+    /** The landing area the stall was last put in, or looked for in: one comes in each once. */
+    public Optional<String> stallArea() {
+        return Optional.ofNullable(stallArea);
+    }
+
+    /** The stall that stands, if one does. */
+    public Optional<Stall> stall() {
+        return Optional.ofNullable(stall);
+    }
+
+    /** Notes the landing area {@code area} as done: {@code placed} stands there, or none could. */
+    public void noteStall(String area, @Nullable Stall placed) {
+        stallArea = area;
+        stall = placed;
+        setDirty();
+    }
+
+    /** Forgets the stall, which is gone; its area stays done. */
+    public void forgetStall() {
+        if (stall == null) return;
+        stall = null;
+        setDirty();
+    }
+
     /** Records a freshly placed hull, forgetting the last one's points and berths. */
     void placed(ResourceLocation template, ResourceKey<Level> where, BoundingBox hullBox, Map<ArkPoint, Spot> spots, List<Spot> berthSpots,
                 @Nullable BoundingBox infirmaryBox) {
@@ -172,7 +219,33 @@ public final class ArkState extends SavedData {
         tag.put("camps", camped);
         if (box != null) tag.putIntArray("box", ints(box));
         if (infirmary != null) tag.putIntArray("infirmary", ints(infirmary));
+        if (stallArea != null) tag.putString("stall_area", stallArea);
+        if (stall != null) tag.put("stall", save(stall));
         return tag;
+    }
+
+    private static CompoundTag save(Stall s) {
+        CompoundTag t = new CompoundTag();
+        t.putString("area", s.area());
+        t.putString("dimension", s.dimension().location().toString());
+        t.putLong("origin", s.origin().asLong());
+        t.putString("rotation", s.rotation().getSerializedName());
+        t.putIntArray("box", ints(s.box()));
+        ListTag keepers = new ListTag();
+        s.keepers().forEach(k -> keepers.add(NbtUtils.createUUID(k)));
+        t.put("keepers", keepers);
+        return t;
+    }
+
+    private static @Nullable Stall stall(CompoundTag t) {
+        ResourceLocation dimension = ResourceLocation.tryParse(t.getString("dimension"));
+        BoundingBox box = box(t.getIntArray("box"));
+        if (dimension == null || box == null || t.getString("area").isEmpty()) return null;
+        Rotation rotation = Rotation.NONE;
+        for (Rotation r : Rotation.values()) if (r.getSerializedName().equals(t.getString("rotation"))) rotation = r;
+        List<UUID> keepers = new ArrayList<>();
+        for (Tag k : t.getList("keepers", Tag.TAG_INT_ARRAY)) keepers.add(NbtUtils.loadUUID(k));
+        return new Stall(t.getString("area"), ResourceKey.create(Registries.DIMENSION, dimension), BlockPos.of(t.getLong("origin")), rotation, box, keepers);
     }
 
     private static CompoundTag save(Spot spot) {
@@ -221,6 +294,8 @@ public final class ArkState extends SavedData {
         for (int i = 0; i < camped.size(); i++) state.camps.add(camped.getString(i));
         state.box = box(tag.getIntArray("box"));
         state.infirmary = box(tag.getIntArray("infirmary"));
+        if (!tag.getString("stall_area").isEmpty()) state.stallArea = tag.getString("stall_area");
+        if (tag.contains("stall", Tag.TAG_COMPOUND)) state.stall = stall(tag.getCompound("stall"));
         return state;
     }
 }
