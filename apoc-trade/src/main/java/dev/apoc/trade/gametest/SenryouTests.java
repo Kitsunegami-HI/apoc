@@ -15,11 +15,15 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -27,7 +31,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * 千両屋, the shopkeeper's truck with its stall open ({@code apoc_trade:senryou_ya}): the template has the truck and every
  * fixture, and placed (as it is, and turned) the truck holds together, faces where the template turned it, and has its
  * maneki-neko on the counter, its noren reading 千 両 屋 from the nose back, its lanterns lit and an aisle for the
- * shopkeeper; none of it breaks in survival.
+ * shopkeeper; none of it breaks in survival. Its rear doors open and shut from the back, and open, one walks in.
  */
 @GameTestHolder(ApocTrade.MODID)
 @PrefixGameTestTemplate(false)
@@ -62,6 +66,75 @@ public final class SenryouTests {
     @GameTest(template = TEMPLATE, rotationSteps = 2)
     public static void shopStandsTurnedRound(GameTestHelper h) {
         check(h);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void rearDoorsOpenAndShut(GameTestHelper h) {
+        doors(h);
+    }
+
+    @GameTest(template = TEMPLATE, rotationSteps = 3)
+    public static void rearDoorsOpenAndShutTurned(GameTestHelper h) {
+        doors(h);
+    }
+
+    /**
+     * Shut, the doors close the doorway; using the counter leaves them be; using them from behind opens them, in every
+     * cell, and then one can stand in the doorway and walk up the aisle; using the back from inside shuts them again.
+     */
+    private static void doors(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos anyCell = null;
+        AABB box = h.getBounds();
+        for (BlockPos pos : BlockPos.betweenClosed((int) Math.floor(box.minX), (int) Math.floor(box.minY), (int) Math.floor(box.minZ),
+                (int) Math.ceil(box.maxX), (int) Math.ceil(box.maxY), (int) Math.ceil(box.maxZ))) {
+            if (level.getBlockState(pos).is(SenryouBlocks.TRUCK.get())) {
+                anyCell = pos.immutable();
+                break;
+            }
+        }
+        h.assertTrue(anyCell != null, "no truck");
+        BlockPos cell = anyCell;
+        BlockState some = level.getBlockState(cell);
+        BlockPos origin = SenryouTruckBlock.origin(cell, some);
+        Direction facing = some.getValue(SenryouTruckBlock.FACING);
+        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        // A player standing in the doorway on the box's floor, from inside the box to the step; and further in.
+        AABB doorway = new AABB(SenryouTruckBlock.world(origin, facing, 19.2, 12.5, 100), SenryouTruckBlock.world(origin, facing, 28.8, 41, 111.9));
+        AABB aisle = new AABB(SenryouTruckBlock.world(origin, facing, 19.2, 12.5, 40), SenryouTruckBlock.world(origin, facing, 28.8, 41, 107));
+        h.assertTrue(!level.noCollision(doorway), "the shut doors leave the doorway clear");
+        h.assertTrue(level.noCollision(aisle), "the aisle is blocked");
+
+        InteractionResult counter = use(level, player, origin, facing, 8, 24, 72, Direction.UP);
+        h.assertTrue(!counter.consumesAction() && !open(level, cell), "using the counter worked the doors");
+        h.assertTrue(use(level, player, origin, facing, 24, 30, 110, facing.getOpposite()).consumesAction(), "the doors did not open");
+        h.assertTrue(open(level, cell), "the doors are not open");
+        for (int part = 0; part < SenryouTruckBlock.WIDTH * SenryouTruckBlock.HEIGHT * SenryouTruckBlock.LENGTH; part++) {
+            BlockPos at = SenryouTruckBlock.cell(origin, facing, part);
+            BlockState st = level.getBlockState(at);
+            if (!st.is(SenryouBlocks.TRUCK.get())) continue;
+            h.assertTrue(st.getValue(SenryouTruckBlock.OPEN), "the cell at " + at + " is still shut");
+            h.assertTrue(st.getDestroySpeed(level, at) < 0, "open, the truck breaks at " + at);
+        }
+        h.assertTrue(level.noCollision(doorway), "the open doorway is blocked");
+        h.assertTrue(level.noCollision(aisle), "the aisle is blocked with the doors open");
+
+        h.assertTrue(use(level, player, origin, facing, 4, 30, 108, facing).consumesAction(), "the doors did not shut from inside");
+        h.assertTrue(!open(level, cell), "the doors are not shut");
+        h.assertTrue(!level.noCollision(doorway), "the doors shut again leave the doorway clear");
+        h.succeed();
+    }
+
+    private static boolean open(ServerLevel level, BlockPos cell) {
+        return level.getBlockState(cell).getValue(SenryouTruckBlock.OPEN);
+    }
+
+    /** {@code player} uses the truck at the point (x, y, z) in its own pixels, on a face looking {@code side}. */
+    private static InteractionResult use(ServerLevel level, ServerPlayer player, BlockPos origin, Direction facing, double x, double y, double z,
+            Direction side) {
+        Vec3 at = SenryouTruckBlock.world(origin, facing, x, y, z);
+        BlockPos pos = BlockPos.containing(at);
+        return level.getBlockState(pos).useWithoutItem(level, player, new BlockHitResult(at, side, pos, false));
     }
 
     private static int count(StructureTemplate template, Block block) {

@@ -8,7 +8,8 @@ fixtures where ``tools/art/apoc_art/senryou_layout.py`` says, and clears the res
 Template: 4 x 5 x 7 (X = 0..3, Y = 0..4, Z = 0..6), the truck's nose to the north (Z = 0), its wheels on the ground at
 Y = 0. X = 0 is the shop lane on the truck's left (west), under the awning, where customers stand at the counter;
 the truck is X = 1..3. The shopkeeper stands in the aisle behind the counter: X = 2, Z = 2..5, her feet on the box's floor
-at Y = 0.75. Turn it as you like; do not mirror it.
+at Y = 0.75. The rear doors are shut; open, they stand out a block behind it (Z = 7). Turn it as you like; do not
+mirror it.
 
 Run from the repository root: python tools/structures/build_senryou_ya.py
 """
@@ -32,13 +33,13 @@ LANE = 1
 
 
 def truck_cells() -> list[tuple[int, int, int]]:
-    """The truck's cells that have a model, from the block state the art wrote."""
+    """The truck's cells that have a model with its doors shut, from the block state the art wrote."""
     states = json.loads((ASSETS / 'blockstates/senryou_truck.json').read_text(encoding='utf-8'))['variants']
     cells = []
     for z in range(CELLS[2]):
         for y in range(CELLS[1]):
             for x in range(CELLS[0]):
-                if not states[f'facing=north,part={part((x, y, z))}']['model'].endswith('/empty'):
+                if not states[f'facing=north,open=false,part={part((x, y, z))}']['model'].endswith('/empty'):
                     cells.append((x, y, z))
     return cells
 
@@ -48,7 +49,7 @@ def build() -> StructureBuilder:
     b.clear_air(0, 0, 0, b.sx - 1, b.sy - 1, b.sz - 1)
     truck = truck_cells()
     for x, y, z in truck:
-        b.set(x + LANE, y, z, 'apoc_trade:senryou_truck', {'facing': 'north', 'part': str(part((x, y, z)))})
+        b.set(x + LANE, y, z, 'apoc_trade:senryou_truck', {'facing': 'north', 'open': 'false', 'part': str(part((x, y, z)))})
     for (x, y, z), (name, state) in FIXTURES.items():
         assert (x, y, z) not in truck, f'{name} at {(x, y, z)} would stand in the truck'
         b.set(x + LANE, y, z, 'apoc_trade:' + name, state)

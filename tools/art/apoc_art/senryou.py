@@ -18,6 +18,9 @@ Cells nothing lies in are left out of the truck altogether. Cell index, the bloc
   shop side   the side panel lifted for an awning (a lit strip under it, a teal valance, struts), a wooden counter
               on brackets with a scale, an abacus, a menu board and an oil lamp on it; shelves of goods behind,
               dried fish hanging at the back
+  back        two doors between fixed panels under a header (千両屋 down the left one), a step under them with the
+              number plate, a ladder up to the rack. With the block state's ``open`` they stand swung out square to
+              the back, and one walks in over the step; a cell that looks other then has a ``part_<n>_open`` model
 
 The fixtures, where ``senryou_layout.FIXTURES`` puts them: the maneki-neko (招财猫) on the counter, three noren (暖帘)
 panels 千 両 屋, red chōchin (提灯) at both ends of the awning and one inside, and the magic crystal lantern (魔晶提灯)
@@ -124,6 +127,11 @@ FISH = ['.XX....X.X.X.X...X',
         'X.XXXXXXXXXXXXXXX.',
         'XXXX...X.X.X.X..XX',
         '.XX....X.X.X.X...X']
+FISH_SMALL = ['.XX..X.X.X...X',
+              'XXXX.X.X.X..XX',
+              'X.XXXXXXXXXXX.',
+              'XXXX.X.X.X..XX',
+              '.XX..X.X.X...X']
 WAKABA = ['YYGG', 'YYGG', 'YYGG', '.YG.']        # the beginner's mark, yellow and green
 
 
@@ -178,6 +186,9 @@ LENGTH, BOX_FRONT, BOX_BACK = 112, 31, 110
 FLOOR, COUNTER, LINTEL, ROOF = 12, 24, 61, 64
 CAB_FRONT, GLASS_FRONT, CAB_BACK, CAB_TOP = 4, 6, 30, 46
 OPEN = (36, 105)                                   # the shop's opening along z, between its posts
+DOOR = (8, 40)                                     # the rear doors along x, between the fixed panels at the back
+DOOR_TOP = 60                                      # and their top; the header over them to the roof
+SWING = 16                                         # how far a door leaf reaches back from its hinge, swung open
 WHEELS = (16, 88)                                  # the axles along z
 
 
@@ -320,30 +331,35 @@ def back() -> Surface:
     s.rect(0, 48, 21, 22, RED[4])
     s.rect(0, 48, 22, ROOF, yellow_at('bk'))
     s.rect(0, 48, ROOF - 1, ROOF, YELLOW[6])
-    # Two doors: seams, hinges, lock rods, handles.
-    for x in (0, 23, 24, 47):
-        s.rect(x, x + 1, 12, ROOF - 1, YELLOW[2] if x in (0, 47) else INK[2])
-    for x in (2, 45):
-        for y in (18, 40, 58):
-            s.rect(x, x + 1, y, y + 3, ALU[2])
-    for x in (16, 31):
-        s.rect(x, x + 1, 13, ROOF - 2, ALU[3])
-        s.rect(x - 1, x + 2, 34, 36, ALU[4])
-    s.rect(19, 23, 34, 35, INK[1])
-    s.rect(25, 29, 34, 35, INK[1])
+    # The box's corners; the two doors between the fixed panels, under the header: their edges, the seam between them.
+    s.rect(0, 1, 12, ROOF - 1, YELLOW[2])
+    s.rect(47, 48, 12, ROOF - 1, YELLOW[2])
+    for x in (DOOR[0], 23, 24, DOOR[1] - 1):
+        s.rect(x, x + 1, 12, DOOR_TOP, INK[2])
+    s.rect(DOOR[0], DOOR[1], DOOR_TOP - 1, DOOR_TOP, YELLOW[2])
+    s.rect(DOOR[0], DOOR[1], DOOR_TOP, DOOR_TOP + 1, YELLOW[3])
     # 千両屋 down the left door, as one writes it in Japan; a paw and the fish on the right one.
-    y = 60
+    y = DOOR_TOP - 2
     for name in NAME:
-        s.stamp(GLYPHS[name], {'X': TEAL[1]}, 4, y)
+        s.stamp(GLYPHS[name], {'X': TEAL[1]}, DOOR[0] + 2, y)
         y -= 12
-    s.stamp(PAW, {'X': TEAL[2]}, 33, 56)
-    s.stamp(FISH, {'X': TEAL[1]}, 26, 46)
-    s.stamp(WAKABA, {'Y': (240, 205, 40, 255), 'G': (40, 150, 70, 255)}, 37, 31)
-    # Tail lights in the corners.
-    for x0 in (1, 43):
-        s.rect(x0, x0 + 4, 13, 19, RED[2])
-        s.rect(x0, x0 + 4, 16, 19, RED[4])
-        s.rect(x0, x0 + 4, 13, 15, AMBER[3])
+    s.stamp(PAW, {'X': TEAL[2]}, 29, 56)
+    s.stamp(FISH_SMALL, {'X': TEAL[1]}, 25, 46)
+    s.stamp(WAKABA, {'Y': (240, 205, 40, 255), 'G': (40, 150, 70, 255)}, 33, 31)
+    # Hinges on the doors' outer edges, a lock rod and a handle each by the seam.
+    for x in (DOOR[0], DOOR[1] - 1):
+        for y in (18, 36, 54):
+            s.rect(x, x + 1, y, y + 3, ALU[3])
+    for x in (22, 25):
+        s.rect(x, x + 1, 13, DOOR_TOP - 1, ALU[3])
+        s.rect(x - 1, x + 2, 34, 36, ALU[4])
+    s.rect(18, 21, 35, 36, INK[1])
+    s.rect(27, 30, 35, 36, INK[1])
+    # Tail lights in the fixed panels' corners.
+    for x0 in (1, 42):
+        s.rect(x0, x0 + 5, 13, 19, RED[2])
+        s.rect(x0, x0 + 5, 16, 19, RED[4])
+        s.rect(x0, x0 + 5, 13, 15, AMBER[3])
     return s
 
 
@@ -505,7 +521,8 @@ def wheel(pieces: list, x0: int, cz: int, left: bool) -> None:
         box(pieces, (x0, 3, z0), (x0 + 5, 9, z1), sides, faces='nsweud'.replace('n' if s > 0 else 's', ''))
 
 
-def truck_pieces() -> list[Piece]:
+def truck_pieces(open_door: bool = False) -> list[Piece]:
+    """The truck's boxes, its rear doors shut or swung open."""
     p: list[Piece] = []
     paint_body = body
     under = flat(INK[1])
@@ -577,8 +594,7 @@ def truck_pieces() -> list[Piece]:
         faces='weuds')
     box(p, (0, FLOOR, BOX_FRONT), (48, ROOF - 2, BOX_FRONT + 2), {'north': paint_body, 'west': paint_body,
                                                                     'east': paint_body, 'south': inside}, faces='nwes')
-    box(p, (0, FLOOR, BOX_BACK - 2), (48, ROOF - 2, BOX_BACK), {'south': paint_body, 'west': paint_body,
-                                                                  'east': paint_body, 'north': inside}, faces='swen')
+    rear_doors(p, open_door, inside)
     box(p, (46, FLOOR, BOX_FRONT + 2), (48, ROOF - 2, BOX_BACK - 2), {'east': paint_body, 'west': inside}, faces='ew')
     box(p, (0, ROOF - 2, BOX_FRONT), (48, ROOF, BOX_BACK), {'up': paint_body, 'down': shaded(CREAM, 4), 'north': paint_body,
                                                             'south': paint_body, 'west': paint_body, 'east': paint_body})
@@ -604,7 +620,7 @@ def truck_pieces() -> list[Piece]:
         if t.j == 3 and col in (3, 9):
             return BRASS[4]
         return OAK[5] if t.j == 1 else OAK[4]
-    box(p, (2, FLOOR, 35), (15, COUNTER - 2, 106), {'east': doors, 'up': flat(OAK[1])}, faces='e')
+    box(p, (2, FLOOR, 35), (15, COUNTER - 2, 106), {'east': doors, 'south': shaded(OAK, 3)}, faces='es')
 
     # --- Things on the counter: a scale, an abacus, a menu board, an oil lamp.
     brass = shaded(BRASS, 4)
@@ -648,11 +664,11 @@ def truck_pieces() -> list[Piece]:
 
     # --- Shelves of goods along the right wall.
     shelves(p)
-    # --- The back wall inside: a price list, a calendar.
-    box(p, (18, 36, BOX_BACK - 2.5), (30, 48, BOX_BACK - 2), {'north': art(
+    # --- On the front wall inside, facing the rear doors: a price list.
+    box(p, (18, 36, BOX_FRONT + 2), (30, 48, BOX_FRONT + 2.5), {'south': art(
         ['oooooooooooo', 'occcccccccco', 'ockkkckkkkco', 'occcccccccco', 'ockkckkkkkco', 'ockkkkkckkco',
          'occcccccccco', 'ockkkkckkkco', 'ockkckkkkkco', 'occcccccccco', 'occcccrrrcco', 'oooooooooooo'],
-        {'o': OAK[2], 'c': CREAM[5], 'k': INK[2], 'r': RED[3]})}, faces='n')
+        {'o': OAK[2], 'c': CREAM[5], 'k': INK[2], 'r': RED[3]})}, faces='s')
 
     # --- The awning: the side panel lifted, a lit strip under it, a teal valance, two struts.
     awning = {'up': lambda t: YELLOW[3] if t.j % 13 == 0 else speckle(YELLOW[5], YELLOW, 5, 'aw', t.i, t.j),
@@ -682,6 +698,36 @@ def truck_pieces() -> list[Piece]:
         box(p, (3, ROOF + 1, z0), (45, ROOF + 2, z0 + 2), flat(INK[1]), faces='nsud')
     roof_load(p)
     return p
+
+
+def rear_doors(p: list, open_door: bool, inside: Painter) -> None:
+    """The back of the box: fixed panels at its sides and a header over two doors, which swing out about their outer
+    edges to stand square to the back; a step under them to climb in by, the number plate, a ladder up to the rack."""
+    edge = shaded(YELLOW, 3)
+    z0, z1 = BOX_BACK - 2, BOX_BACK
+    box(p, (0, FLOOR, z0), (DOOR[0], ROOF - 2, z1), {'south': body, 'west': body, 'north': inside, 'east': edge}, faces='swne')
+    box(p, (DOOR[1], FLOOR, z0), (48, ROOF - 2, z1), {'south': body, 'east': body, 'north': inside, 'west': edge}, faces='senw')
+    box(p, (DOOR[0], DOOR_TOP, z0), (DOOR[1], ROOF - 2, z1), {'south': body, 'north': inside, 'down': edge}, faces='snd')
+    mid = (DOOR[0] + DOOR[1]) // 2
+    if not open_door:
+        box(p, (DOOR[0], FLOOR, z0), (mid, DOOR_TOP, z1), {'south': body, 'north': inside}, faces='sn')
+        box(p, (mid, FLOOR, z0), (DOOR[1], DOOR_TOP, z1), {'south': body, 'north': inside}, faces='sn')
+    else:
+        # Each leaf shows on its outer side what it showed shut, turned to face the side.
+        outer = surfaces()['south']
+        box(p, (DOOR[0], FLOOR, z1), (DOOR[0] + 2, DOOR_TOP, z1 + SWING),
+            {'west': lambda t: outer.at(DOOR[0] + (t.z - z1), t.y), 'east': inside, 'all': edge})
+        box(p, (DOOR[1] - 2, FLOOR, z1), (DOOR[1], DOOR_TOP, z1 + SWING),
+            {'east': lambda t: outer.at(DOOR[1] - (t.z - z1), t.y), 'west': inside, 'all': edge})
+    checker = lambda t: ALU[4] if (t.i + t.j) % 3 == 0 else ALU[2]
+    box(p, (4, 5, z0), (44, 9, LENGTH), {'up': checker, 'side': shaded(INK, 1), 'down': flat(INK[1])}, faces='sweud')
+    plate = art(['yGGyyGyGGy', 'yyGGyGGyGy', 'yyyyyyyyyy'], {'y': (238, 204, 52, 255), 'G': (30, 90, 50, 255)})
+    box(p, (19, 5.5, LENGTH), (29, 8.5, LENGTH + 0.25), {'south': plate, 'all': flat(ALU[3])}, faces='sweud')
+    rail = tube(INK, 2)
+    for x0 in (41, 46):
+        box(p, (x0, 22, z1), (x0 + 1, ROOF, z1 + 1), rail, faces='sweud')
+    for y in range(26, ROOF - 2, 5):
+        box(p, (42, y, z1 + 0.25), (46, y + 1, z1 + 0.75), rail, faces='nsud')
 
 
 def shelves(p: list) -> None:
@@ -854,7 +900,7 @@ def _num(v: float):
 
 @dataclass
 class Cut:
-    """The truck cut up: each cell's elements, and the faces they show, to be packed on one texture."""
+    """One state of the truck cut up: each cell's elements, and the faces they show, to be packed on one texture."""
     cells: dict = field(default_factory=dict)          # cell -> [element]
     uses: list = field(default_factory=list)           # (face spec, tile image, (u0, v0, u1, v1) on the tile)
 
@@ -898,40 +944,42 @@ class Cut:
         el['faces'] = faces
         self.cells.setdefault(owner, []).append(el)
 
-    def pack(self) -> Image.Image:
-        """Puts every face on one square texture (faces that come out the same share a place), each with a texel of
-        its own edge round it for the mipmaps; fills in the UVs."""
-        unique: dict[bytes, list] = {}
-        for spec, tile, off in self.uses:
-            unique.setdefault(tile.tobytes() + repr(tile.size).encode(), [tile, []])[1].append((spec, off))
-        todo = sorted(unique.values(), key=lambda t: (-t[0].height, -t[0].width))
-        for size in (64, 128, 256, 512, 1024):
-            places, x, y, row = [], 1, 1, 0
-            for tile, _ in todo:
-                w, h = tile.size
-                if x + w + 1 > size:
-                    x, y, row = 1, y + row + 2, 0
-                if x + w + 1 > size or y + h + 1 > size:
-                    break
-                places.append((x, y))
-                x += w + 2
-                row = max(row, h)
-            if len(places) == len(todo):
+
+def pack(uses: list) -> Image.Image:
+    """Puts every face of one or more cuts on one square texture (faces that come out the same share a place), each
+    with a texel of its own edge round it for the mipmaps; fills in the UVs."""
+    unique: dict[bytes, list] = {}
+    for spec, tile, off in uses:
+        unique.setdefault(tile.tobytes() + repr(tile.size).encode(), [tile, []])[1].append((spec, off))
+    todo = sorted(unique.values(), key=lambda t: (-t[0].height, -t[0].width))
+    for size in (64, 128, 256, 512, 1024):
+        places, x, y, row = [], 1, 1, 0
+        for tile, _ in todo:
+            w, h = tile.size
+            if x + w + 1 > size:
+                x, y, row = 1, y + row + 2, 0
+            if x + w + 1 > size or y + h + 1 > size:
                 break
-        else:
-            raise ValueError('the truck does not fit a 1024 texture')
-        sheet = Image.new('RGBA', (size, size))
-        k = 16 / size
-        for (tile, uses), (x, y) in zip(todo, places):
-            for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1), (0, 0)):
-                sheet.paste(tile, (x + dx, y + dy))
-            for spec, (u0, v0, u1, v1) in uses:
-                spec['uv'] = [_num((x + u0) * k), _num((y + v0) * k), _num((x + u1) * k), _num((y + v1) * k)]
-        return sheet
+            places.append((x, y))
+            x += w + 2
+            row = max(row, h)
+        if len(places) == len(todo):
+            break
+    else:
+        raise ValueError('the truck does not fit a 1024 texture')
+    sheet = Image.new('RGBA', (size, size))
+    k = 16 / size
+    for (tile, alike), (x, y) in zip(todo, places):
+        for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1), (0, 0)):
+            sheet.paste(tile, (x + dx, y + dy))
+        for spec, (u0, v0, u1, v1) in alike:
+            spec['uv'] = [_num((x + u0) * k), _num((y + v0) * k), _num((x + u1) * k), _num((y + v1) * k)]
+    return sheet
 
 
-def cut(pieces: list[Piece]) -> Cut:
-    out, pictures = Cut(), {}
+def cut(pieces: list[Piece], uses: list | None = None) -> Cut:
+    """The pieces cut into cells; their faces go on {@code uses}, to be packed with those of other cuts."""
+    out, pictures = Cut(uses=uses if uses is not None else []), {}
     for piece in pieces:
         if piece.turn:
             about = piece.turn[2]
@@ -1121,17 +1169,30 @@ def _no_holes(pieces: list[Piece]) -> None:
 
 
 def export_truck(a: Path) -> list[Path]:
-    """The truck's models, one to a cell (``models/block/senryou_truck/part_<n>.json``), its texture, its block state."""
-    pieces = truck_pieces()
-    _no_holes(pieces)
-    c = cut(pieces)
-    sheet = c.pack()
+    """The truck's models, one to a cell (``models/block/senryou_truck/part_<n>.json``; a cell that looks other with
+    the rear doors open has ``part_<n>_open.json`` too), its texture, its block state (``facing``, ``open``, ``part``)."""
+    uses: list = []
+    cuts = {}
+    for open_door in (False, True):
+        pieces = truck_pieces(open_door)
+        _no_holes(pieces)
+        cuts[open_door] = cut(pieces, uses)
+    sheet = pack(uses)
     out = []
-    for cell, elements in sorted(c.cells.items(), key=lambda kv: part(kv[0])):
-        no_flicker(elements)
-        out.append(_write_json(a / f'models/block/{TRUCK}/part_{part(cell)}.json', {
-            'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout',
-            'textures': {'particle': NS + TRUCK + '_particle', 'a': NS + TRUCK}, 'elements': elements}))
+    models: dict[tuple[bool, int], str] = {}
+    for cell in sorted(set(cuts[False].cells) | set(cuts[True].cells), key=part):
+        shut, swung = cuts[False].cells.get(cell), cuts[True].cells.get(cell)
+        for open_door, elements in ((False, shut), (True, swung)):
+            if elements is None:
+                continue
+            name = f'part_{part(cell)}' + ('_open' if open_door and json.dumps(swung) != json.dumps(shut) else '')
+            models[open_door, part(cell)] = name
+            if open_door and name == f'part_{part(cell)}':
+                continue
+            no_flicker(elements)
+            out.append(_write_json(a / f'models/block/{TRUCK}/{name}.json', {
+                'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout',
+                'textures': {'particle': NS + TRUCK + '_particle', 'a': NS + TRUCK}, 'elements': elements}))
     out.append(_write_json(a / f'models/block/{TRUCK}/empty.json', {
         'parent': 'minecraft:block/block', 'textures': {'particle': NS + TRUCK + '_particle'}, 'elements': []}))
     tex = a / f'textures/block/{TRUCK}.png'
@@ -1139,15 +1200,15 @@ def export_truck(a: Path) -> list[Path]:
     sheet.save(tex)
     _particle().save(a / f'textures/block/{TRUCK}_particle.png')
     out += [tex, a / f'textures/block/{TRUCK}_particle.png']
-    have = {part(cell) for cell in c.cells}
     n = CELLS[0] * CELLS[1] * CELLS[2]
     variants = {}
     for facing, y in FACING_Y.items():
-        for i in range(n):
-            v = {'model': f'apoc_trade:block/{TRUCK}/' + (f'part_{i}' if i in have else 'empty')}
-            if y:
-                v['y'] = y
-            variants[f'facing={facing},part={i}'] = v
+        for open_door in (False, True):
+            for i in range(n):
+                v = {'model': f'apoc_trade:block/{TRUCK}/' + models.get((open_door, i), 'empty')}
+                if y:
+                    v['y'] = y
+                variants[f'facing={facing},open={str(open_door).lower()},part={i}'] = v
     out.append(_write_json(a / f'blockstates/{TRUCK}.json', {'variants': variants}))
     return out
 
@@ -1195,7 +1256,8 @@ def export(root) -> list:
 
 # --- A look without the game -----------------------------------------------------------------------------------------------
 
-def preview(root: Path, out: Path, scale: float = 6, views=((-35, 22), (55, 18), (145, 20), (-90, 8))) -> list[Path]:
+def preview(root: Path, out: Path, scale: float = 6, views=((-35, 22), (55, 18), (145, 20), (-90, 8)),
+            open_door: bool = False) -> list[Path]:
     """Renders the exported truck and its fixtures as the template sets them, from a few sides (development only)."""
     from . import iso
     from .export import assets
@@ -1232,7 +1294,7 @@ def preview(root: Path, out: Path, scale: float = 6, views=((-35, 22), (55, 18),
     faces = []
     states = json.loads((a / f'blockstates/{TRUCK}.json').read_text(encoding='utf-8'))['variants']
     for i in range(CELLS[0] * CELLS[1] * CELLS[2]):
-        v = states[f'facing=north,part={i}']
+        v = states[f'facing=north,open={str(open_door).lower()},part={i}']
         if v['model'].endswith('empty'):
             continue
         m, tex = load(v['model'])
@@ -1252,7 +1314,7 @@ def preview(root: Path, out: Path, scale: float = 6, views=((-35, 22), (55, 18),
     written = []
     for yaw, pitch in views:
         im = iso.solid(faces, yaw=yaw, pitch=pitch, scale=scale / 16 * 16, smooth=1)
-        p = out / f'senryou_{yaw}_{pitch}.png'
+        p = out / f'senryou_{yaw}_{pitch}{"_open" if open_door else ""}.png'
         im.save(p)
         written.append(p)
     return written

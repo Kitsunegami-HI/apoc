@@ -1,0 +1,62 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "apoc_trade:block/senryou_truck_particle",
+    "a": "apoc_trade:block/senryou_truck"
+  },
+  "elements": [
+    {
+      "from": [0, 12, 12],
+      "to": [16, 14, 14],
+      "faces": {
+        "south": {
+          "texture": "#a",
+          "uv": [7.5625, 5.25, 8.0625, 5.3125]
+        },
+        "north": {
+          "texture": "#a",
+          "uv": [8.125, 5.25, 8.625, 5.3125]
+        },
+        "down": {
+          "texture": "#a",
+          "uv": [7.5625, 5.25, 8.0625, 5.3125]
+        }
+      }
+    },
+    {
+      "from": [0, 14, 0],
+      "to": [16, 16, 14],
+      "faces": {
+        "south": {
+          "texture": "#a",
+          "uv": [11.5, 5.25, 12, 5.3125]
+        },
+        "up": {
+          "texture": "#a",
+          "uv": [7.34375, 2.28125, 7.84375, 2.71875]
+        },
+        "down": {
+          "texture": "#a",
+          "uv": [7.90625, 2.28125, 8.40625, 2.71875]
+        }
+      }
+    },
+    {
+      "from": [3, 13.5, 0],
+      "to": [13, 14, 4],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "down": {
+          "texture": "#a",
+          "uv": [15.65625, 4.875, 15.96875, 5]
+        }
+      }
+    }
+  ]
+}

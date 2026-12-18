@@ -3,6 +3,8 @@ package dev.apoc.trade.client.gametest;
 import com.mojang.logging.LogUtils;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.merchant.Merchant;
+import dev.apoc.trade.senryou.SenryouBlocks;
+import dev.apoc.trade.senryou.SenryouTruckBlock;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.function.Consumer;
@@ -25,6 +27,7 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
@@ -38,8 +41,9 @@ import org.slf4j.Logger;
 /**
  * Development only (not in the jar): 千両屋, the shopkeeper's truck with its stall open, photographed in a flat world
  * ({@code ./gradlew :apoc-trade:runClient -PtradeScenes=senryou}): from the front three-quarter, the shop side, the back
- * three-quarter, the counter close with the maneki-neko, and the front three-quarter and the shop side at night with the
- * lanterns lit; last, the shop side with a merchant standing in for the shopkeeper, for scale. Pictures go to
+ * three-quarter, the counter close with the maneki-neko; the rear doors from behind on the shop side, shut and open, and
+ * through them into the box; the front three-quarter and the shop side at night with the lanterns lit; last, the shop
+ * side with a merchant standing in for the shopkeeper, for scale. Pictures go to
  * {@code screenshots/apoc-trade-senryou_<shot>.png}; then the client quits.
  */
 @EventBusSubscriber(modid = ApocTrade.MODID, value = Dist.CLIENT)
@@ -49,18 +53,25 @@ public final class SenryouScenes {
     private static final boolean ENABLED = MODE.equals(System.getProperty("apoc.trade.scenes"));
     private static final Minecraft MC = Minecraft.getInstance();
 
-    /** A picture: where the eye is and what it looks at, from the template's corner; whether it is night; whether a merchant stands in for the shopkeeper. */
-    private record Shot(String name, double ex, double ey, double ez, double tx, double ty, double tz, boolean night, boolean standIn) {}
+    /**
+     * A picture: where the eye is and what it looks at, from the template's corner; whether it is night, whether the rear
+     * doors are open, whether a merchant stands in for the shopkeeper.
+     */
+    private record Shot(String name, double ex, double ey, double ez, double tx, double ty, double tz, boolean night, boolean open,
+                        boolean standIn) {}
 
     // The template: x 0 is the shop lane, the truck x 1..3, its nose to the north (z 0), its wheels at y 0.
     private static final Shot[] SHOTS = {
-            new Shot("front", -2.4, 3.4, -2.8, 2.3, 2.1, 3.2, false, false),
-            new Shot("side", -4.4, 2.3, 3.5, 2.0, 2.2, 3.5, false, false),
-            new Shot("back", 7.0, 3.4, 9.7, 2.4, 2.1, 3.4, false, false),
-            new Shot("counter", -0.9, 2.15, 2.55, 1.5, 1.8, 3.55, false, false),
-            new Shot("night_front", -2.4, 3.4, -2.8, 2.3, 2.1, 3.2, true, false),
-            new Shot("night_side", -4.4, 2.3, 3.5, 2.0, 2.2, 3.5, true, false),
-            new Shot("stand_in", -3.6, 2.0, 4.6, 2.5, 1.9, 4.4, false, true),
+            new Shot("front", -2.4, 3.4, -2.8, 2.3, 2.1, 3.2, false, false, false),
+            new Shot("side", -4.4, 2.3, 3.5, 2.0, 2.2, 3.5, false, false, false),
+            new Shot("back", 7.0, 3.4, 9.7, 2.4, 2.1, 3.4, false, false, false),
+            new Shot("counter", -0.9, 2.15, 2.55, 1.5, 1.8, 3.55, false, false, false),
+            new Shot("rear_shut", -2.2, 3.0, 11.6, 2.2, 1.8, 5.6, false, false, false),
+            new Shot("rear_open", -2.2, 3.0, 11.6, 2.2, 1.8, 5.6, false, true, false),
+            new Shot("rear_inside", 2.5, 2.3, 10.2, 2.5, 1.6, 4.0, false, true, false),
+            new Shot("night_front", -2.4, 3.4, -2.8, 2.3, 2.1, 3.2, true, false, false),
+            new Shot("night_side", -4.4, 2.3, 3.5, 2.0, 2.2, 3.5, true, false, false),
+            new Shot("stand_in", -3.6, 2.0, 4.6, 2.5, 1.9, 4.4, false, false, true),
     };
     private static final int SETTLE_TICKS = 80, SHOT_TICKS = 40, NIGHT_TICKS = 70;
 
@@ -138,11 +149,14 @@ public final class SenryouScenes {
         server.execute(() -> act.accept(server.getPlayerList().getPlayers().getFirst()));
     }
 
-    /** The time of day, the stand-in, and the eye where the shot wants it. */
+    /** The time of day, the rear doors, the stand-in, and the eye where the shot wants it. */
     private static void frame(ServerPlayer p, Shot shot) {
         ServerLevel level = p.server.overworld();
         level.setDayTime(shot.night() ? 18000 : 6000);
         BlockPos o = origin;
+        // The truck's nose-left-bottom cell is the template's (1, 0, 0).
+        BlockState nose = level.getBlockState(o.offset(1, 0, 0));
+        if (nose.is(SenryouBlocks.TRUCK.get())) SenryouTruckBlock.setOpen(level, o.offset(1, 0, 0), nose, shot.open(), null);
         level.getEntities(Merchant.TYPE.get(), m -> true).forEach(Merchant::discard);
         if (shot.standIn()) {
             // A merchant where the shopkeeper will stand: in the aisle, on the box's floor, facing the counter.

@@ -77,7 +77,7 @@ uv run --project tools/art apoc-art export medical    # 只写一个 mod
 | apoc-raid | 呼叫台：`models/block/pickup_beacon.json`、`textures/block/pickup_beacon.png`，会动的两张 `pickup_beacon_light.png`（灯）、`pickup_beacon_beam.png`（一格高的光柱），不带光柱的物品模型（#185） | `pad.py` |
 | apoc-trade | 交易点界面的图标物品 C 票据：`textures/item/icon_<名字>.png` 共 10 张（#91） | `trade.py` |
 | apoc-trade | 七个商人的皮肤：`textures/entity/merchant/` 的 `military`、`mechanic`、`mages`、`clinic`、`scavengers`、`farm`、`smith`（#186） | `merchants.py` |
-| apoc-trade | 千两屋：货车 `models/block/senryou_truck/part_<格>.json`（没有东西的格子用 `empty`）、`textures/block/senryou_truck.png`、方块状态（按 `facing`、`part`）；招财猫 `maneki_neko`（`low` 的模型低半格，坐在半格高的柜台上）、暖帘 `noren_<sen、ryo、ya>`、红灯笼 `chochin`、魔晶提灯 `crystal_lantern` 的模型、贴图和方块状态。改了货车占哪些格子，要重跑 `tools/structures/build_senryou_ya.py` | `senryou.py` |
+| apoc-trade | 千两屋：货车 `models/block/senryou_truck/part_<格>.json`（后门打开时样子不同的格子另有 `part_<格>_open.json`，没有东西的格子用 `empty`）、`textures/block/senryou_truck.png`、方块状态（按 `facing`、`open`、`part`）；招财猫 `maneki_neko`（`low` 的模型低半格，坐在半格高的柜台上）、暖帘 `noren_<sen、ryo、ya>`、红灯笼 `chochin`、魔晶提灯 `crystal_lantern` 的模型、贴图和方块状态。改了货车占哪些格子，要重跑 `tools/structures/build_senryou_ya.py` | `senryou.py` |
 | apoc-ui | 三套皮肤 `copper`（A 方舟铜铆，默认）、`ledger`（B 病历卡）、`arcane`（C 魔导终端）：`textures/gui/sprites/skin/<皮肤>/` 各 27 张精灵图和 mcmeta，样式 json `apoc_ui/skin/<皮肤>.json`（#133） | `ui.py` |
 
 夜里的装备的样张（图标、戴在头上的样子）：
