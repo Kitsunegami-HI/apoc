@@ -33,11 +33,8 @@ final class Care {
     static final double MEDIC_PACE = 0.75;
     /** Between one use and the next (ticks). */
     static final int BETWEEN = 10;
-    /**
-     * How fast she goes to another she is to treat: running, as fast as a sprinting player ({@link Body#RUN}; 1.9 times her
-     * speed was 9.7 blocks a second); ticks between new ways there; tries before she gives up.
-     */
-    static final double TO_PATIENT = Body.RUN;
+    /** How fast she goes to another she is to treat (times her own speed); ticks between new ways there; tries before she gives up. */
+    static final double TO_PATIENT = 1.9;
     static final int REPATH = 10, TRIES = 3;
 
     private final CompanionEntity her;

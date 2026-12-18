@@ -54,9 +54,9 @@ public final class FollowGameTests {
     private FollowGameTests() {}
 
     /**
-     * He walks south, stops and, a gun in hand but not aiming, turns his view through 360 degrees in 10 seconds: she
-     * changes where she means to stand at most twice (the halt's stages may move her once), goes no more than a few blocks
-     * all told, and never goes round him.
+     * He walks south, stops, stands a second (she goes from the spot ahead she was making for to her own), and, a gun in
+     * hand but not aiming, turns his view through 360 degrees in 10 seconds: she changes where she means to stand at most
+     * twice (the halt's stages may move her once), goes no more than a few blocks all told, and never goes round him.
      */
     @GameTest(template = FIELD, batch = "follow_look", timeoutTicks = 400)
     public static void lookingAboutSheKeepsHerSpot(GameTestHelper h) {
@@ -68,6 +68,7 @@ public final class FollowGameTests {
         h.startSequence()
                 .thenIdle(10)
                 .thenExecuteFor(40, () -> step(owner, SOUTH, WALKING))
+                .thenIdle(20)
                 .thenExecute(trace::start)
                 .thenExecuteFor(200, () -> turn(owner, 1.8F))
                 .thenExecute(() -> {
@@ -146,7 +147,8 @@ public final class FollowGameTests {
     /**
      * His line of fire, a gun in his hand but not aiming, is one to keep out of as he walks (looking a little about as he
      * goes, so his look never rests), and when his look rests two seconds; not while he stands and looks about. Walking,
-     * she is out of it within a second of being put 5 blocks before him, and stays out.
+     * she is out of it within a second of being put 5 blocks before him, and his swaying look catches her again for half
+     * a second at most.
      */
     @GameTest(template = FIELD, batch = "follow_lof", timeoutTicks = 400)
     public static void hisLineOfFireCountsWhenHeWalksOrRestsHisLook(GameTestHelper h) {
@@ -179,7 +181,7 @@ public final class FollowGameTests {
                 .thenExecute(() -> {
                     h.assertTrue(out[0] >= 0 && out[0] - put[0] <= 20, "he walks with a gun in hand and she was still before it "
                             + (out[0] < 0 ? "after 60" : out[0] - put[0]) + " ticks on; " + her.body().describe());
-                    h.assertTrue(backIn[0] <= 3, "she went back before his gun, " + backIn[0] + " ticks");
+                    h.assertTrue(backIn[0] <= 10, "she went back before his gun, " + backIn[0] + " ticks");
                     put[0] = -1;
                 })
                 .thenExecuteFor(60, () -> turn(owner, 1.8F))

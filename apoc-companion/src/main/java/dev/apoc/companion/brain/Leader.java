@@ -37,6 +37,8 @@ public final class Leader {
     Vec3 travel;
     /** How fast he goes (blocks a tick, smoothed); how fast he went over the last round. */
     double pace, speed;
+    /** Which way he went over the last round (horizontal, length 1; nothing if he did not move): not smoothed, unlike {@link #travel}. */
+    Vec3 going = Vec3.ZERO;
     /** When he last moved (game time). */
     long movedAt;
     boolean sneaking, sprinting, aiming;
@@ -87,11 +89,13 @@ public final class Leader {
             travel = Formation.travel(player.getYRot());
             movedAt = now;
             speed = 0;
+            going = Vec3.ZERO;
         } else if (now > lastAt) {
             Vec3 step = new Vec3(at.x - last.x, 0, at.z - last.z);
             double moved = step.length();
             speed = moved / (now - lastAt);
             pace = pace * 0.5 + speed * 0.5;
+            going = moved > 1e-4 ? step.scale(1 / moved) : Vec3.ZERO;
             if (moved > MOVED * (now - lastAt) / SquadBrain.EVERY) {
                 movedAt = now;
                 // Turned toward the way he went, at most so far a round: looking about, or a step aside, does not swing it.
@@ -119,6 +123,16 @@ public final class Leader {
     /** Whether he is on the move: he went faster than {@link #ON_THE_MOVE} over the last round. */
     public boolean onTheMove() {
         return speed > ON_THE_MOVE;
+    }
+
+    /** Where he was at the last round (the brain's places about him were laid from there); null before he is read. */
+    public @Nullable Vec3 at() {
+        return last;
+    }
+
+    /** Which way he went over the last round (horizontal, length 1; zero if he did not move). */
+    public Vec3 going() {
+        return going;
     }
 
     /** How fast he went over the last round (blocks a tick): his speed now, not smoothed. */

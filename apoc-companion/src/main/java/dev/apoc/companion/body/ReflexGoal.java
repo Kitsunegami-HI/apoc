@@ -115,7 +115,7 @@ public final class ReflexGoal extends Goal {
         switch (kind) {
             case FLEE -> run();
             case SHOVE -> shove();
-            case COVER -> her.getNavigation().moveTo(to.x, to.y, to.z, Body.RUN);
+            case COVER -> her.getNavigation().moveTo(to.x, to.y, to.z, Fight.RUN);
         }
     }
 
@@ -173,7 +173,7 @@ public final class ReflexGoal extends Goal {
         if (from == null) return;
         Vec3 away = DefaultRandomPos.getPosAway(her, 10, 4, from);
         if (away == null) away = her.position().add(her.position().subtract(from).normalize().scale(6));
-        her.getNavigation().moveTo(away.x, away.y, away.z, Body.RUN);
+        her.getNavigation().moveTo(away.x, away.y, away.z, Fight.RUN);
     }
 
     // --- at arm's length
