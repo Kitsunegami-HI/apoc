@@ -4,6 +4,7 @@ import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.CorpseQuery;
 import dev.apoc.lib.service.DifficultyQuery;
 import dev.apoc.lib.service.PickupQuery;
+import dev.apoc.lib.service.SquadControl;
 import dev.apoc.lib.service.SquadView;
 import dev.apoc.raid.compat.GunMods;
 import dev.apoc.raid.disaster.Disasters;
@@ -33,6 +34,7 @@ import dev.apoc.raid.secure.SecureBoxStorage;
 import dev.apoc.raid.sortie.Intel;
 import dev.apoc.raid.sortie.SortieSummary;
 import dev.apoc.raid.sortie.Sorties;
+import dev.apoc.raid.squad.RaidSquadControl;
 import dev.apoc.raid.squad.RaidSquadView;
 import dev.apoc.raid.surge.Surges;
 import net.minecraft.resources.ResourceLocation;
@@ -73,6 +75,8 @@ public final class ApocRaid {
         ApocServices.provide(SecureStorage.KEY, SecureBoxStorage.INSTANCE, MODID);
         modBus.addListener(SortieSummary::register);
         ApocServices.provide(SquadView.KEY, RaidSquadView.INSTANCE, MODID);
+        // A squad as a screen shows it, and what is done about it there (lib 1.25.0): the squad commands' rules.
+        ApocServices.provide(SquadControl.KEY, RaidSquadControl.INSTANCE, MODID);
         RegionType.register(modBus);
         Surges.register(modBus);
         Disasters.register(modBus);
