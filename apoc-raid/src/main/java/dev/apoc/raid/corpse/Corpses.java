@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
@@ -227,6 +228,46 @@ public final class Corpses {
     public static List<CorpseQuery.Corpse> lying(MinecraftServer server) {
         return CorpseRegistry.get(server).lying(server);
     }
+
+    /**
+     * Leaves a corpse for {@code body}, who is not a player (lib 1.26.0 {@code CorpseQuery#leave}: a hired companion who
+     * counts as dead), where it is: {@code items} in it, in order, as many as it holds; {@code owner}'s, by his name as the
+     * server knows it. Its entity id; empty with corpses turned off or nothing to hold. Nothing is posted: it is no
+     * player's death.
+     */
+    public static Optional<UUID> leave(LivingEntity body, UUID owner, List<ItemStack> items) {
+        if (!(body.level() instanceof ServerLevel level) || !RaidConfig.corpsesEnabled()) return Optional.empty();
+        List<ItemStack> held = items.stream().filter(s -> !s.isEmpty()).toList();
+        if (held.isEmpty()) return Optional.empty();
+        MinecraftServer server = level.getServer();
+        ServerPlayer online = server.getPlayerList().getPlayer(owner);
+        String name = online != null ? online.getGameProfile().getName()
+                : server.getProfileCache() == null ? owner.toString() : server.getProfileCache().get(owner).map(p -> p.getName()).orElse(owner.toString());
+        CorpseEntity corpse = CorpseEntity.of(body, owner, name, Regions.now(server));
+        int slot = 0;
+        for (ItemStack stack : held) {
+            if (slot >= corpse.search().size()) break;
+            corpse.put(slot++, stack.copy());
+        }
+        corpse.spawned = true;
+        corpse.lay();
+        level.addFreshEntity(corpse);
+        CorpseRegistry.get(server).put(corpse);
+        return Optional.of(corpse.getUUID());
+    }
+
+    /** The lib's {@code CorpseQuery}: the corpses lying, and leaving one for someone who is not a player. */
+    public static final CorpseQuery QUERY = new CorpseQuery() {
+        @Override
+        public List<CorpseQuery.Corpse> lying(MinecraftServer server) {
+            return Corpses.lying(server);
+        }
+
+        @Override
+        public Optional<UUID> leave(LivingEntity body, UUID owner, List<ItemStack> items) {
+            return Corpses.leave(body, owner, items);
+        }
+    };
 
     /** Where each player last stood on the ground, looked at once a second: for a corpse of someone who fell into the void. */
     private static final Map<UUID, GlobalPos> LAST_GROUND = new HashMap<>();

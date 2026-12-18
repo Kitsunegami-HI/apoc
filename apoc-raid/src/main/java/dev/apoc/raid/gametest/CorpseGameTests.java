@@ -300,4 +300,79 @@ public final class CorpseGameTests {
             h.assertTrue(events.stream().anyMatch(e -> e instanceof CorpseEvent.Expired x && x.corpseId().equals(corpse.getUUID())), "no Expired event: " + events);
         });
     }
+    /**
+     * Someone who is not a player leaves a corpse (lib 1.26.0 {@code CorpseQuery#leave}: a hired companion who counts as
+     * dead; a villager stands in for her): where she is, holding what she carried in order, looking like her and called by
+     * her name, her owner's: private to him and his squad, opened by them at once, by a stranger only once it is no longer
+     * private; listed with players' corpses under his name; not put back on him in one go (his sneaking opens it); no
+     * corpse event posted for it. With nothing to hold, none.
+     */
+    @GameTest(template = EMPTY)
+    public static void aCompanionLeavesACorpseForHerOwner(GameTestHelper h) {
+        ServerPlayer owner = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        ServerPlayer mate = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        ServerPlayer stranger = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        Squads squads = Squads.of(h.getLevel().getServer());
+        net.minecraft.world.entity.npc.Villager her = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.VILLAGER, new Vec3(3.5, 1, 3.5));
+        her.setCustomName(net.minecraft.network.chat.Component.literal("Senryou"));
+        try {
+            squads.invite(owner.getUUID(), mate.getUUID(), 0, 4);
+            squads.accept(mate.getUUID(), 0, 4);
+            h.assertTrue(dev.apoc.lib.service.CorpseQuery.get().leave(her, owner.getUUID(), List.of(ItemStack.EMPTY)).isEmpty(), "a corpse with nothing in it");
+            CorpseTestHooks.record();
+            java.util.Optional<java.util.UUID> id = dev.apoc.lib.service.CorpseQuery.get().leave(her, owner.getUUID(),
+                    List.of(new ItemStack(Items.CROSSBOW), ItemStack.EMPTY, new ItemStack(Items.ARROW, 12), new ItemStack(Items.IRON_HELMET)));
+            List<CorpseEvent> events = CorpseTestHooks.stop();
+            h.assertTrue(id.isPresent() && h.getLevel().getEntity(id.get()) instanceof CorpseEntity, "no corpse left: " + id);
+            CorpseEntity corpse = (CorpseEntity) h.getLevel().getEntity(id.get());
+            h.assertTrue(events.isEmpty(), "a companion's corpse posted " + events);
+            h.assertTrue(corpse.position().distanceTo(her.position()) < 0.01, "the corpse lies at " + corpse.position() + ", she at " + her.position());
+            h.assertTrue(corpse.owner().equals(java.util.Optional.of(owner.getUUID())) && corpse.ownerName().equals(owner.getGameProfile().getName()),
+                    "the corpse is " + corpse.owner() + " " + corpse.ownerName() + "'s");
+            h.assertTrue(corpse.leftByAnother() && corpse.body().equals(java.util.Optional.of(net.minecraft.world.entity.EntityType.VILLAGER)),
+                    "it does not look like her: " + corpse.body());
+            h.assertTrue(corpse.search().item(0).is(Items.CROSSBOW) && corpse.search().item(1).is(Items.ARROW) && corpse.search().item(1).getCount() == 12
+                    && corpse.search().item(2).is(Items.IRON_HELMET), "it does not hold what she carried, in order");
+            h.assertTrue(corpse.searchTitle(owner) != null && corpse.searchTitle(owner).getString().contains("Senryou"), "it is called " + corpse.searchTitle(owner));
+            h.assertTrue(corpse.mayOpen(owner) && corpse.mayOpen(mate) && !corpse.mayOpen(stranger), "who may open it is wrong");
+            h.assertTrue(corpse.search().visibleTo(0, owner) && corpse.search().visibleTo(0, mate) && !corpse.search().visibleTo(0, stranger),
+                    "who sees what is in it at once is wrong");
+            h.assertTrue(Corpses.lying(h.getLevel().getServer()).stream().anyMatch(c -> c.corpse().equals(corpse.getUUID()) && c.owner().equals(owner.getUUID())),
+                    "it is not listed with players' corpses as his");
+            owner.setShiftKeyDown(true);
+            corpse.interact(owner, InteractionHand.MAIN_HAND);
+            h.assertTrue(owner.getInventory().countItem(Items.CROSSBOW) == 0 && !corpse.search().item(0).isEmpty(), "her things were put on him in one go");
+            owner.closeContainer();
+            corpse.backdate(RaidConfig.corpsePrivateMinutes() * 60L * 20L);
+            h.assertTrue(corpse.mayOpen(stranger), "a stranger still may not open it after " + RaidConfig.corpsePrivateMinutes() + " active minutes");
+            corpse.discard();
+        } finally {
+            squads.leave(owner.getUUID());
+            squads.leave(mate.getUUID());
+            RaidTestPlayers.leave(owner);
+            RaidTestPlayers.leave(mate);
+            RaidTestPlayers.leave(stranger);
+            her.discard();
+        }
+        h.succeed();
+    }
+
+    /** Her corpse runs its time out as a player's does, and goes, telling of it. */
+    @GameTest(template = EMPTY, timeoutTicks = 60, batch = "apoc_raid_companion_corpse_expiry")
+    public static void aCompanionsCorpseGoesAfterItsTime(GameTestHelper h) {
+        net.minecraft.world.entity.npc.Villager her = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.VILLAGER, new Vec3(1.5, 1, 1.5));
+        java.util.UUID owner = java.util.UUID.randomUUID();
+        java.util.Optional<java.util.UUID> id = dev.apoc.lib.service.CorpseQuery.get().leave(her, owner, List.of(new ItemStack(Items.STONE)));
+        her.discard();
+        h.assertTrue(id.isPresent() && h.getLevel().getEntity(id.get()) instanceof CorpseEntity, "no corpse left");
+        CorpseEntity corpse = (CorpseEntity) h.getLevel().getEntity(id.get());
+        corpse.backdate(RaidConfig.corpseLifetimeMinutes() * 60L * 20L);
+        CorpseTestHooks.record();
+        h.succeedWhen(() -> {
+            h.assertTrue(corpse.isRemoved(), "her corpse outlived its time");
+            List<CorpseEvent> events = CorpseTestHooks.stop();
+            h.assertTrue(events.stream().anyMatch(e -> e instanceof CorpseEvent.Expired x && x.corpseId().equals(corpse.getUUID()) && x.owner().equals(owner)),
+                    "no Expired event for her owner: " + events);
+        });
+    }
 }
