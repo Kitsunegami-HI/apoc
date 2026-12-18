@@ -1,10 +1,10 @@
 package dev.apoc.companion.shop;
 
+import dev.apoc.companion.Carried;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Doing;
 import dev.apoc.mobs.bandit.Gunhand;
 import dev.apoc.mobs.bandit.gun.Firearm;
-import dev.apoc.mobs.bandit.gun.Firearms;
 import dev.apoc.mobs.npc.Marksmanship;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
@@ -17,8 +17,11 @@ import net.minecraft.world.phys.Vec3;
  * hurt her, until they are down. She stands her ground (her shop is behind her), gun up a moment before she fires, in
  * short bursts; reloads when it is dry, with rounds without end (she restocks). Bandits and their bosses she leaves be,
  * as they leave her.
+ *
+ * <p>As a companion she shoots the same way ({@code CoverGoal}), but her rounds are only what she carries
+ * ({@link #endless} false): out of them, she has nothing to shoot with and stops.
  */
-public final class GuardGoal extends Goal {
+public class GuardGoal extends Goal {
     /** Ticks with her gun up before her first round; rounds a burst (at least); ticks between bursts (at least). */
     static final int RAISE = 8, BURST = 3, PAUSE = 8;
     /** How far her rounds stray (degrees, as a bandit's spread): a good shot. */
@@ -26,25 +29,45 @@ public final class GuardGoal extends Goal {
     /** How fast she turns to what she shoots at (degrees a tick). */
     static final float TURN = 20;
 
-    private final CompanionEntity her;
+    protected final CompanionEntity her;
     private @Nullable LivingEntity on;
     private int raised, burstLeft = BURST;
     private long pauseUntil, reloadUntil = -1;
     private boolean drawn;
 
     public GuardGoal(CompanionEntity her) {
+        this(her, EnumSet.of(Flag.LOOK));
+    }
+
+    protected GuardGoal(CompanionEntity her, EnumSet<Flag> flags) {
         this.her = her;
-        setFlags(EnumSet.of(Flag.LOOK));
+        setFlags(flags);
+    }
+
+    /** Whether she guards in this way now: keeping shop. */
+    protected boolean on() {
+        return her.keepsShop();
+    }
+
+    /** Whether her rounds are without end (keeping shop, she restocks); else they are only what she carries. */
+    protected boolean endless() {
+        return true;
     }
 
     @Override
     public boolean canUse() {
-        return her.keepsShop() && !her.downed() && her.threat() != null;
+        return on() && !her.downed() && her.threat() != null && (endless() || canFire());
     }
 
     @Override
     public boolean canContinueToUse() {
         return canUse();
+    }
+
+    /** Whether she is reloading, or there is a round in her gun or among what she carries for it. */
+    private boolean canFire() {
+        Firearm gun = her.firearm();
+        return gun != null && (reloadUntil >= 0 || gun.loaded(her) || gun.hasRounds(her, Carried.of(her)));
     }
 
     @Override
@@ -62,7 +85,12 @@ public final class GuardGoal extends Goal {
     @Override
     public void stop() {
         on = null;
-        Firearm gun = gun();
+        if (reloadUntil >= 0) {
+            // Cut short, the reload is begun again next time: nothing was loaded yet.
+            reloadUntil = -1;
+            her.stopUsingItem();
+        }
+        Firearm gun = her.firearm();
         if (gun != null) gun.raise(her, false);
         her.setGun(Doing.Gun.HOLD);
     }
@@ -81,7 +109,7 @@ public final class GuardGoal extends Goal {
         her.setYRot(net.minecraft.util.Mth.approachDegrees(her.getYRot(), yaw, TURN));
         her.yBodyRot = her.getYRot();
         her.setGun(Doing.Gun.AIM);
-        Firearm gun = gun();
+        Firearm gun = her.firearm();
         if (gun == null) return;
         long now = her.level().getGameTime();
         if (!drawn) {
@@ -91,10 +119,17 @@ public final class GuardGoal extends Goal {
         }
         if (reloadUntil >= 0) {
             if (now < reloadUntil) return;
-            gun.load(her);
             reloadUntil = -1;
+            if (endless()) {
+                gun.load(her);
+            } else {
+                gun.load(her, Carried.of(her));
+                Carried.flush(her);
+                if (!gun.hasRounds(her, Carried.of(her))) her.say(CompanionEntity.LAST_MAGAZINE);
+            }
         }
         if (!gun.loaded(her)) {
+            if (!endless() && !gun.hasRounds(her, Carried.of(her))) return; // nothing to load: she stops (canUse)
             int ticks = Math.max(1, gun.reload(her));
             her.reloading(ticks, true);
             reloadUntil = now + ticks;
@@ -111,15 +146,6 @@ public final class GuardGoal extends Goal {
                 burstLeft = BURST + her.getRandom().nextInt(3);
                 pauseUntil = now + PAUSE + her.getRandom().nextInt(10);
             }
-        }
-    }
-
-    private @Nullable Firearm gun() {
-        try {
-            return Firearms.of(her.getMainHandItem());
-        } catch (LinkageError e) {
-            Firearms.unlinked(e);
-            return null;
         }
     }
 }

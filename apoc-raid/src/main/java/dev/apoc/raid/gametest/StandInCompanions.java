@@ -1,0 +1,51 @@
+package dev.apoc.raid.gametest;
+
+import dev.apoc.lib.service.ApocServices;
+import dev.apoc.lib.service.CompanionQuery;
+import dev.apoc.raid.ApocRaid;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import javax.annotation.Nullable;
+import net.minecraft.world.entity.Entity;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
+
+/**
+ * apoc-companion's {@link CompanionQuery} (lib 1.24.0) as raid's GameTests need it, provided when apoc-companion is not
+ * there: a player owns the companions {@link #give} gave him (by UUID; none is in the world), until {@link #clear}.
+ */
+@SuppressWarnings("removal") // Bus.MOD, as apoc-fx does: a mod-bus event
+@EventBusSubscriber(modid = ApocRaid.MODID, bus = EventBusSubscriber.Bus.MOD)
+final class StandInCompanions implements CompanionQuery {
+    private static final Map<UUID, List<UUID>> OWNED = new ConcurrentHashMap<>();
+
+    private StandInCompanions() {}
+
+    @SubscribeEvent
+    static void onConstruct(FMLConstructModEvent event) {
+        if (!ModList.get().isLoaded("apoc_companion")) ApocServices.provide(CompanionQuery.KEY, new StandInCompanions(), ApocRaid.MODID);
+    }
+
+    /** {@code player} owns {@code count} companions from now on. */
+    static void give(UUID player, int count) {
+        OWNED.put(player, java.util.stream.Stream.generate(UUID::randomUUID).limit(count).toList());
+    }
+
+    static void clear(UUID player) {
+        OWNED.remove(player);
+    }
+
+    @Override
+    public List<UUID> companionsOf(UUID player) {
+        return OWNED.getOrDefault(player, List.of());
+    }
+
+    @Override
+    public @Nullable UUID ownerOf(Entity entity) {
+        return null;
+    }
+}

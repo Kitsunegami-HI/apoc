@@ -1,6 +1,7 @@
 package dev.apoc.raid.squad;
 
 import dev.apoc.lib.service.SquadView;
+import dev.apoc.raid.RaidConfig;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -10,7 +11,8 @@ import net.minecraft.world.entity.player.Player;
 
 /**
  * apoc-raid's {@link SquadView}: its own {@link Squads}. A player in no squad falls back to the scoreboard team, as the
- * lib's absent implementation does; a player in a squad is matched by squad alone.
+ * lib's absent implementation does; a player in a squad is matched by squad alone. A companion is matched as her owner
+ * (the lib's default {@code sameSquad(Entity, Entity)}), and takes a place in his squad ({@link #room}).
  */
 public final class RaidSquadView implements SquadView {
     public static final RaidSquadView INSTANCE = new RaidSquadView();
@@ -27,6 +29,12 @@ public final class RaidSquadView implements SquadView {
             return squads.sameSquad(a.getUUID(), b.getUUID());
         }
         return SquadView.ABSENT.sameSquad(a, b);
+    }
+
+    /** Raid's cap ({@code maxSquadSize}) less the places the player's squad takes up, its companions counted (lib 1.24.0). */
+    @Override
+    public int room(ServerPlayer player) {
+        return RaidConfig.maxSquadSize() - Squads.of(player.server).places(player.getUUID());
     }
 
     @Override

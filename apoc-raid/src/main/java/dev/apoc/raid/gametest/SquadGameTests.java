@@ -94,6 +94,39 @@ public final class SquadGameTests {
     }
 
     /**
+     * A companion takes a place in her owner's squad (lib 1.24.0, design doc: 算队友): with raid's cap of four, a squad of
+     * two players one of whom owns two companions is full, so a third player cannot be asked in nor accept; an invitee who
+     * brings companions needs room for them too; a squad of one with three companions is full. The lib's {@code room} says
+     * the same.
+     */
+    @GameTest(template = EMPTY)
+    public static void companionsTakePlaces(GameTestHelper h) {
+        ServerPlayer a = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        ServerPlayer b = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        ServerPlayer c = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        Squads squads = Squads.of(h.getLevel().getServer());
+        try {
+            StandInCompanions.give(a.getUUID(), 3);
+            h.assertTrue(squads.places(a.getUUID()) == 4 && SquadView.get().room(a) == 0, "him and three companions take " + squads.places(a.getUUID()) + " places");
+            h.assertFalse(squads.invite(a.getUUID(), b.getUUID(), 0, 4).ok(), "asked a player into a squad of one with three companions");
+            StandInCompanions.give(a.getUUID(), 2);
+            h.assertTrue(squads.invite(a.getUUID(), b.getUUID(), 0, 4).ok(), "could not ask a player in with a place left");
+            h.assertTrue(squads.accept(b.getUUID(), 0, 4).ok(), "could not take the last place");
+            h.assertTrue(squads.places(b.getUUID()) == 4 && SquadView.get().room(b) == 0, "two players and two companions take " + squads.places(b.getUUID()) + " places");
+            h.assertFalse(squads.invite(b.getUUID(), c.getUUID(), 0, 4).ok(), "asked a third player into a full squad");
+            StandInCompanions.give(a.getUUID(), 1);
+            h.assertTrue(squads.invite(b.getUUID(), c.getUUID(), 0, 4).ok(), "could not ask a third player in with a place left");
+            StandInCompanions.give(c.getUUID(), 1);
+            h.assertFalse(squads.accept(c.getUUID(), 0, 4).ok(), "accepted with a companion where there was a place for one");
+            h.assertFalse(squads.sameSquad(a.getUUID(), c.getUUID()), "joined a squad without room");
+        } finally {
+            for (ServerPlayer p : List.of(a, b, c)) StandInCompanions.clear(p.getUUID());
+            leaveAll(squads, a, b, c);
+        }
+        h.succeed();
+    }
+
+    /**
      * Admin commands want permission 2 each: the /apoc_raid root has no requirement (Brigadier keeps the first
      * registration's for a node registered twice), so a player at level 0 has squad and nothing else.
      */

@@ -48,7 +48,8 @@ import org.slf4j.Logger;
  * Development only (not in the jar): companions in a flat world wearing what there is to wear, photographed
  * ({@code ./gradlew :apoc-companion:runClient -PcompanionScenes}, with {@code -PcompanionWith=apoc-guns} for the 3D
  * armour). Left to right: the field outfit bare, the shop outfit bare, vanilla iron armour, apoc-guns' armour (if it is
- * there), apoc-gear's rig, backpack, mask and goggles over a helmet and trousers, and a heavy set. Pictures go to
+ * there), apoc-gear's rig, backpack, mask and goggles over a helmet and trousers, and a heavy set. Other sets of shots:
+ * {@code moves}, {@code guard}, {@code recruit} (each its own {@code setUp…}). Pictures go to
  * {@code screenshots/apoc-companion_<shot>.png}; the client quits after the last.
  */
 @EventBusSubscriber(modid = ApocCompanion.MODID, value = Dist.CLIENT)
@@ -69,6 +70,11 @@ public final class CompanionScenes {
     }
 
     private static final List<Shot> SHOTS = new ArrayList<>();
+    /** The shots of a screen (the GUI shown), and those where she follows the player (not a spectator). */
+    private static final java.util.Set<String> SCREENS = java.util.Set.of("screen", "health", "recruit_screen"),
+            FOLLOWED = java.util.Set.of("follow_run", "follow_near", "follow_fight", "follow_fight_after", "follow_fight_log");
+    /** Shots taken later than the 40th tick, by name. */
+    private static final Map<String, Integer> WAITS = Map.of("follow_fight_after", 360);
     private static final List<Integer> ROW = new ArrayList<>();
     private static int stage = -3, ticks;
 
@@ -104,7 +110,8 @@ public final class CompanionScenes {
                 MC.options.pauseOnLostFocus = false;
                 MC.options.hideGui = true;
                 String which = System.getProperty("apoc.companion.scenes");
-                onServer("moves".equals(which) ? CompanionScenes::setUpMoves : "guard".equals(which) ? CompanionScenes::setUpGuard : CompanionScenes::setUp);
+                onServer("moves".equals(which) ? CompanionScenes::setUpMoves : "guard".equals(which) ? CompanionScenes::setUpGuard
+                        : "recruit".equals(which) ? CompanionScenes::setUpRecruit : CompanionScenes::setUp);
                 next(0);
             }
             default -> {
@@ -114,10 +121,12 @@ public final class CompanionScenes {
                 }
                 Shot shot = SHOTS.get(stage);
                 if (ticks == 1) {
-                    if (shot.name().equals("screen") || shot.name().equals("health")) MC.options.hideGui = false;
+                    boolean screen = SCREENS.contains(shot.name());
+                    MC.options.hideGui = !screen;
                     onServer(p -> {
-                        // A spectator, so the camera may stand lower than a player's eyes over the ground.
-                        p.setGameMode(shot.name().equals("screen") || shot.name().equals("health") ? GameType.CREATIVE : GameType.SPECTATOR);
+                        // A spectator, so the camera may stand lower than a player's eyes over the ground; one she follows
+                        // or whose screen opens is in creative.
+                        p.setGameMode(screen || FOLLOWED.contains(shot.name()) ? GameType.CREATIVE : GameType.SPECTATOR);
                         p.getAbilities().flying = true;
                         p.onUpdateAbilities();
                         p.teleportTo(p.serverLevel(), shot.x(), shot.y() - p.getEyeHeight(), shot.z(), shot.yaw(), shot.pitch());
@@ -125,7 +134,7 @@ public final class CompanionScenes {
                     });
                 }
                 if (ticks == 20) shot.client().run();
-                if (ticks < (stage == 0 ? 100 : 40)) return;
+                if (ticks < (stage == 0 ? 100 : WAITS.getOrDefault(shot.name(), 40))) return;
                 Screenshot.grab(MC.gameDirectory, "apoc-companion_" + shot.name() + ".png", MC.getMainRenderTarget(), m -> LOG.info("apoc-companion scenes: {}", m.getString()));
                 if (MC.screen != null && MC.player != null) MC.player.closeContainer();
                 next(stage + 1);
@@ -294,6 +303,77 @@ public final class CompanionScenes {
         SHOTS.add(new Shot("guard_behind", 0.5, GROUND + 1.6, -2.6, 0, 10, p -> {}));
         SHOTS.add(new Shot("guard_front", 0.9, GROUND + 1.1, 3.4, 175, 0, p -> {}));
         SHOTS.add(new Shot("guard_after", 2.6, GROUND + 1.1, 2.0, 90, 5, p -> LOG.info("apoc-companion scenes: she fired {} rounds, reloaded {} times", her.shots(), her.reloads())));
+    }
+
+    /**
+     * {@code -PcompanionScenes=recruit} (with {@code -PcompanionWith=apoc-guns,apoc-trade}, for her MP5 and a wallet): 千两
+     * keeping shop and her screen to take her on, the player with 45,000 to pay; then taken on, she runs after him from
+     * across the field in her field clothes and her kit's daypack, and stands by him. Beside, a companion in her trader's
+     * clothes with a helmet and chestplate on, none of it drawn.
+     */
+    private static void setUpRecruit(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        dev.apoc.lib.service.Wallet.get().deposit(player.getUUID(), 45000, ApocCompanion.id("scenes"));
+        CompanionEntity her = ApocCompanion.COMPANION.get().create(level);
+        if (her == null) return;
+        her.moveTo(0.5, GROUND, 3.5, 180, 0);
+        her.setYHeadRot(180);
+        her.setYBodyRot(180);
+        her.openShop(net.minecraft.core.BlockPos.containing(her.position()));
+        level.addFreshEntity(her);
+        CompanionEntity dressed = ApocCompanion.COMPANION.get().create(level);
+        if (dressed != null) {
+            dressed.moveTo(-5.5, GROUND, 3.5, 180, 0);
+            dressed.setYHeadRot(180);
+            dressed.setYBodyRot(180);
+            dressed.setNoAi(true);
+            dressed.setOutfit(Outfit.SHOP);
+            dressed.setItemSlot(EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
+            dressed.setItemSlot(EquipmentSlot.CHEST, new ItemStack(net.minecraft.world.item.Items.IRON_CHESTPLATE));
+            level.addFreshEntity(dressed);
+        }
+        int id = her.getId();
+        // First (the first shot's camera does not always take): her at her stall, from in front.
+        SHOTS.add(new Shot("recruit_shop", 0.5, GROUND + EYE, 3.5 - OFF, 0, 0, p -> {}));
+        SHOTS.add(new Shot("recruit_screen", 0.5, GROUND + 1.62, 0.3, 0, 12, p -> {
+            if (p.serverLevel().getEntity(id) instanceof CompanionEntity c) c.interact(p, InteractionHand.MAIN_HAND);
+        }));
+        SHOTS.add(new Shot("recruit_shop_look", -5.5, GROUND + EYE, 3.5 - OFF, 0, 0, p -> {}));
+        // Taken on (as the hire button does once paid), she is put 22 blocks off: she runs to catch up.
+        SHOTS.add(new Shot("follow_run", 0.5, GROUND + 1.62, 0.5, 0, 6, p -> {
+            if (!(p.serverLevel().getEntity(id) instanceof CompanionEntity c)) return;
+            dev.apoc.companion.recruit.Recruiting.join(c, p.getUUID());
+            c.moveTo(0.5, GROUND, 22.5, 180, 0);
+        }));
+        SHOTS.add(new Shot("follow_near", 0.5, GROUND + 1.62, 0.5, 0, 10, p -> {}));
+        SHOTS.add(new Shot("follow_side", 4.5, GROUND + 1.1, 2.5, 90, 5, p -> LOG.info("apoc-companion scenes: she is {} blocks from the player, outfit {}",
+                p.serverLevel().getEntity(id) == null ? -1 : p.serverLevel().getEntity(id).distanceTo(p), her.outfit())));
+        // One of the infected (unhurt by her rounds) 14 blocks off: she shoots it from where she stands, and reloads from
+        // her pack. The log says what she had and has: what she fired and what is left in her gun and pack add up.
+        SHOTS.add(new Shot("follow_fight", 0.5, GROUND + 1.62, 0.5, 0, 6, p -> {
+            p.serverLevel().getServer().setDifficulty(Difficulty.EASY, true); // the infected are monsters: not in peace
+            var shambler = dev.apoc.mobs.entity.InfectedTypes.SHAMBLER.get().create(p.serverLevel());
+            if (shambler != null) {
+                shambler.moveTo(0.5, GROUND, 14.5, 180, 0);
+                shambler.setNoAi(true);
+                shambler.setInvulnerable(true);
+                shambler.setPersistenceRequired();
+                p.serverLevel().addFreshEntity(shambler);
+            }
+            if (p.serverLevel().getEntity(id) instanceof CompanionEntity c) logRounds("before", c);
+        }));
+        SHOTS.add(new Shot("follow_fight_after", 3.5, GROUND + 1.62, -1.5, 30, 12, p -> {}));
+        SHOTS.add(new Shot("follow_fight_log", 3.5, GROUND + 1.62, -1.5, 30, 12, p -> {
+            if (p.serverLevel().getEntity(id) instanceof CompanionEntity c) logRounds("after", c);
+        }));
+    }
+
+    /** What she has fired, her gun's own data (its rounds), and the rounds in what she carries. */
+    private static void logRounds(String when, CompanionEntity c) {
+        var gun = c.firearm();
+        ItemStack round = gun == null ? ItemStack.EMPTY : gun.ammo(c, 1).stream().findFirst().orElse(ItemStack.EMPTY);
+        LOG.info("apoc-companion scenes: {}: fired {}, reloaded {} times, gun {}, {} rounds carried, said {}", when, c.shots(), c.reloads(),
+                c.getMainHandItem().get(net.minecraft.core.component.DataComponents.CUSTOM_DATA), round.isEmpty() ? -1 : dev.apoc.companion.Carried.count(c, round), c.lastLine());
     }
 
     /** apoc-medical's screen on the second companion, through the key's own (private) way of opening it, if medical is here. */

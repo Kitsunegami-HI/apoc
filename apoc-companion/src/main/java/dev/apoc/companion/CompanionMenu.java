@@ -61,14 +61,18 @@ public final class CompanionMenu extends AbstractContainerMenu {
         return companion;
     }
 
+    /** Open while she is near, up, and keeps no shop; someone's companion, only for him. */
     @Override
     public boolean stillValid(Player player) {
-        return companion != null && companion.isAlive() && !companion.downed() && player.distanceToSqr(companion) < 8 * 8;
+        if (companion == null || !companion.isAlive() || companion.downed() || companion.keepsShop()) return false;
+        java.util.UUID owner = companion.getOwnerUUID();
+        return (owner == null || owner.equals(player.getUUID())) && player.distanceToSqr(companion) < 8 * 8;
     }
 
+    /** Her look (the outfit) is her owner's to choose: only he has her screen ({@link #stillValid}). */
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (id != CHANGE_OUTFIT || companion == null) return false;
+        if (id != CHANGE_OUTFIT || companion == null || !stillValid(player)) return false;
         companion.setOutfit(companion.outfit().next());
         return true;
     }
