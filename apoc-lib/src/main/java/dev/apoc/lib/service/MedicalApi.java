@@ -58,7 +58,7 @@ public interface MedicalApi {
     /**
      * {@code user}, not a player (a companion), is at a use of a medical item on {@code patient} this tick, between
      * {@link #plan(LivingEntity, LivingEntity, ItemStack)} and {@link #use(LivingEntity, LivingEntity, ItemStack)} (lib
-     * 1.36.0): call it each tick she keeps at it, near them. While anyone is at a use on one down or out cold, their downed
+     * 1.37.0): call it each tick she keeps at it, near them. While anyone is at a use on one down or out cold, their downed
      * clock stands still, as while they are helped up; and they count as {@link #tended}.
      *
      * @return whether it counts: {@code patient} has a body, is not {@code user}, and is near enough to treat
@@ -68,7 +68,7 @@ public interface MedicalApi {
     }
 
     /**
-     * Whether someone else is at a use of a medical item on {@code patient} now (lib 1.36.0): a player from the medical
+     * Whether someone else is at a use of a medical item on {@code patient} now (lib 1.37.0): a player from the medical
      * screen (surgery too), or one not a player who {@link #tend tends} them. False without apoc-medical.
      */
     default boolean tended(LivingEntity patient) {
@@ -77,7 +77,7 @@ public interface MedicalApi {
 
     /**
      * Whether {@code user}'s use of {@code drug} on {@code patient} now, as {@link #plan(LivingEntity, LivingEntity, ItemStack)}
-     * would have it, stops or holds back bleeding of theirs (lib 1.36.0): it goes on a part with a bleed it treats, takes
+     * would have it, stops or holds back bleeding of theirs (lib 1.37.0): it goes on a part with a bleed it treats, takes
      * off or holds back. So one who gets one down up can stop their bleeding first. False when the use would not happen,
      * and without apoc-medical.
      */
@@ -171,7 +171,7 @@ public interface MedicalApi {
      * What a paid treatment would mend on {@code patient} now (lib 1.30.0; design doc: trade, 治疗, the nun's and the ark
      * infirmary's): the wounds to the body, all of them. The health the parts are short of, every injury on a part
      * (bleeding of any kind, a fracture, a burn, pain), every part at zero, the max health a part lost to surgery off a
-     * surgery bed (lib 1.36.0) and the lethal wound. Never what is inside:
+     * surgery bed (lib 1.37.0) and the lethal wound. Never what is inside:
      * illnesses (seen or not yet), infection, radiation and miasma, drugs and what they leave. Empty when there is
      * nothing of that, for one without a body or who is down (held too: got up first, or brought round by
      * {@link #bringRound}), and without apoc-medical. Server side.
@@ -182,7 +182,7 @@ public interface MedicalApi {
 
     /**
      * Mends at once what {@link #treatment} lists on {@code patient} (lib 1.30.0): every part's max health whole again (lib
-     * 1.36.0) and the part full, no injury on any, no lethal wound; what is inside stays as it was. Whether there was anything to mend. Server side; nothing without
+     * 1.37.0) and the part full, no injury on any, no lethal wound; what is inside stays as it was. Whether there was anything to mend. Server side; nothing without
      * apoc-medical.
      */
     default boolean treat(LivingEntity patient) {
@@ -258,7 +258,7 @@ public interface MedicalApi {
      * @param disabled how many parts are at zero (an arm, a leg, the abdomen or the chest)
      * @param lethal   whether there is a lethal wound
      * @param lines    what is wrong, for the patient's owner to read: a line for each part that is hurt
-     * @param reduced  how many parts have lost some of their max health (lib 1.36.0: surgery off a surgery bed takes a
+     * @param reduced  how many parts have lost some of their max health (lib 1.37.0: surgery off a surgery bed takes a
      *                 share of it); the treatment gives it back
      */
     record Treatment(float missing, int wounds, int disabled, boolean lethal, List<Component> lines, int reduced) {
@@ -266,7 +266,7 @@ public interface MedicalApi {
             lines = List.copyOf(lines);
         }
 
-        /** As before lib 1.36.0: no part has lost any of its max health. */
+        /** As before lib 1.37.0: no part has lost any of its max health. */
         public Treatment(float missing, int wounds, int disabled, boolean lethal, List<Component> lines) {
             this(missing, wounds, disabled, lethal, lines, 0);
         }

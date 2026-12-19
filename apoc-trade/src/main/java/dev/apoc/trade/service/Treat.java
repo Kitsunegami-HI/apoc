@@ -41,7 +41,7 @@ import net.minecraft.world.phys.Vec3;
  * not one counted dead ({@code CompanionQuery.countedDead}: in the infirmary for her revival fee, which is what brings her
  * round). The player himself is listed only when up. A row's slot is the patient's entity id. The price is the config's
  * {@code [services]}: each point of health the parts are short of, each injury, each part at zero, each part whose max
- * health surgery off a surgery bed lowered (lib 1.36.0: given back whole; the lead, 2026-12-19), the lethal wound, and a
+ * health surgery off a surgery bed lowered (lib 1.37.0: given back whole; the lead, 2026-12-19), the lethal wound, and a
  * charge for bringing one round. The player pays for all; the money counts towards the merchant's faction's trust as
  * any service's does. Paid at most what the screen showed: the price moves as wounds bleed and heal, so a higher one is
  * refused (the screen is drawn again), a lower one is what is paid.

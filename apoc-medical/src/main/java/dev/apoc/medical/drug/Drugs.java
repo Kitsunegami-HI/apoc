@@ -152,7 +152,7 @@ public final class Drugs {
 
     /**
      * Whether {@code user}'s use of {@code stack} on {@code patient} now, as {@code MedicalApi#plan} would have it, stops
-     * or holds back a bleed of theirs (lib 1.36.0 {@code MedicalApi#stopsBleeding}): it goes on a part (or the whole
+     * or holds back a bleed of theirs (lib 1.37.0 {@code MedicalApi#stopsBleeding}): it goes on a part (or the whole
      * body) with a bleed still flowing that it treats, takes off, seeks or holds back. So one who gets one down up stops
      * their bleeding first.
      */
