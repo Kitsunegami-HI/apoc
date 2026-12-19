@@ -83,6 +83,8 @@ public final class Body {
     private final Care care;
     private final Mending mending;
     private final Unjamming unjamming;
+    private final Holster holster;
+    private final Reloading reloading;
     private final Breaching breaching;
     private final Slicing slicing;
     private @Nullable Job job;
@@ -113,6 +115,8 @@ public final class Body {
         this.care = new Care(her);
         this.mending = new Mending(her);
         this.unjamming = new Unjamming(her);
+        this.holster = new Holster(her);
+        this.reloading = new Reloading(her);
         this.breaching = new Breaching(her);
         this.slicing = new Slicing(her);
     }
@@ -120,6 +124,11 @@ public final class Body {
     /** Her body in a fight: at the fighting jobs ({@link Job.Kind#fighting}). */
     public Fight fight() {
         return fight;
+    }
+
+    /** Her two guns, and going from one to the other ({@link Holster}). */
+    public Holster holster() {
+        return holster;
     }
 
     /** Her job now, as the brain has it (or staying where she is). */
@@ -155,6 +164,7 @@ public final class Body {
         care.cancel();
         mending.cancel();
         unjamming.cancel();
+        reloading.cancel();
         breaching.stop();
         slicing.stop();
         if (waterFree) her.setPathfindingMalus(PathType.WATER, waterCost);
@@ -189,6 +199,15 @@ public final class Body {
             return;
         }
         unjamming.cancel();
+        // After a fight, her gun topped off where she stands (design doc: 打完补弹); at any other job, nothing loaded.
+        if (j.kind() == Job.Kind.RELOAD) {
+            care.cancel();
+            mending.cancel();
+            if (lying || her.stance() == Doing.Stance.SIT) getUp();
+            reloading.tick(j, now);
+            return;
+        }
+        reloading.cancel();
         // Her own armour, mended where she is (design doc: 修护甲); at any other job she lets it be, nothing spent.
         if (j.kind() == Job.Kind.REPAIR) {
             care.cancel();

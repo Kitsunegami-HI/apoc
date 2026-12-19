@@ -100,6 +100,9 @@ public final class Speech {
         // A jam: hers cuts in, as a warning does; the one who covers her (or her player) waits her turn.
         RULES.put(Lines.JAMMED, new Rule(100, 40, Weight.URGENT));
         RULES.put(Lines.COVERING, new Rule(200, 40, Weight.NORMAL));
+        // Her guns: her sidearm drawn cuts in, as a warning does; her gun worn out cuts in too, said once for it anyway.
+        RULES.put(Lines.SIDEARM, new Rule(100, 35, Weight.URGENT));
+        RULES.put(Lines.GUN_BROKEN, new Rule(200, 50, Weight.URGENT));
         RULES.put(Lines.ROOM_CLEAR, new Rule(100, 50, Weight.NORMAL));
     }
 
