@@ -93,9 +93,10 @@ public interface MedicalApi {
      * Held (lib 1.27.0): one with a body whose death was called off ({@code DownedEvent.Dying} cancelled: a hired
      * companion's 待救, waiting to be rescued). Held, it lies where it is, down and still, out of every clock (nothing runs
      * out), and takes no harm; it is not got up by hand. A surgery kit held on it as getting one up is (for the kit's
-     * time, a charge spent), or lying on a surgery bed, brings it round, up with a lethal wound
-     * ({@code DownedEvent.Revive}); so does {@link #release}, without the wound. {@link #isDowned} holds for it too. False
-     * without apoc-medical.
+     * time, a charge spent) while it lies on a surgery bed ({@link #onSurgeryBed}; lib 1.31.0: off a bed a kit does
+     * nothing, and the bed alone does nothing either) brings it round, up with a lethal wound ({@code DownedEvent.Revive});
+     * so do {@link #release} and {@link #extracted}, without the wound. {@link #isDowned} holds for it too. False without
+     * apoc-medical.
      */
     default boolean isHeld(LivingEntity entity) {
         return false;
@@ -111,8 +112,9 @@ public interface MedicalApi {
     /**
      * How {@code rescuer}, not a player (a companion), would bring one {@link #isHeld held} round with {@code kit} (lib
      * 1.29.0): the kit's use time, in ticks, as a player holding it on them takes, and its motion ({@code kit}). Null for no:
-     * {@code held} is not held, {@code kit} is no surgery kit, or the rescue is not hers (she is down herself, or, by
-     * apoc-medical's squad rule, not of their squad). Whether she is near enough and sees them is {@link #rescue}'s.
+     * {@code held} is not held, or does not lie on a surgery bed (lib 1.31.0, {@link #onSurgeryBed}), {@code kit} is no
+     * surgery kit, or the rescue is not hers (she is down herself, or, by apoc-medical's squad rule, not of their squad).
+     * Whether she is near enough and sees them is {@link #rescue}'s.
      */
     default @Nullable Use planRescue(LivingEntity rescuer, LivingEntity held, ItemStack kit) {
         return null;
@@ -154,6 +156,15 @@ public interface MedicalApi {
     }
 
     /**
+     * Whether {@code entity} lies on a surgery bed (lib 1.31.0): a player who lay down on one, or one laid on it while down
+     * (carried there). Only there does a surgery kit bring one {@link #isHeld held} round. Either side. False without
+     * apoc-medical.
+     */
+    default boolean onSurgeryBed(LivingEntity entity) {
+        return false;
+    }
+
+    /**
      * What a paid treatment would mend on someone (lib 1.30.0).
      *
      * @param missing  the health the parts are short of, added up, in points of health (the parts' maxima scale with the
@@ -168,6 +179,15 @@ public interface MedicalApi {
             lines = List.copyOf(lines);
         }
     }
+
+    /**
+     * {@code entity} has extracted (lib 1.31.0; the lead, 2026-12-19): a player sent home from a sortie, or a companion
+     * coming aboard with one. Its lethal wound and all its bleeding are gone; everything else stays (part damage,
+     * fractures, pain, burns, infection, doses, illness). One down or {@link #isHeld held} is brought round as
+     * {@link #release} brings one held: up, every part heavily hurt, no lethal wound, no bleeding ({@code DownedEvent.Revive}
+     * with no rescuer). Call it once it has arrived. On the server; nothing without apoc-medical.
+     */
+    default void extracted(LivingEntity entity) {}
 
     MedicalApi ABSENT = new MedicalApi() {
         @Override

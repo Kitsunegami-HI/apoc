@@ -544,7 +544,7 @@ public final class SquadBrain {
             }
             for (Map.Entry<Order, List<CompanionEntity>> h : helps.entrySet()) {
                 Entity who = level.getEntity(h.getKey().target().entity());
-                if (who instanceof LivingEntity down && down(down)) help(specs, down, h.getValue(), ORDERED * 9, true);
+                if (who instanceof LivingEntity down && down(down) && !carried(down)) help(specs, down, h.getValue(), ORDERED * 9, true);
                 else if (who instanceof LivingEntity held && rescuable(held)) rescue(specs, held, h.getValue(), ORDERED * 9);
             }
         }
@@ -916,13 +916,24 @@ public final class SquadBrain {
     }
 
     /**
-     * One held (lib 1.27.0 {@code MedicalApi#isHeld}: a companion waiting to be rescued, 待救) whom a surgery kit brings round
-     * where she lies: alive, and not in the ark's infirmary waiting for her revival fee (no kit brings her round there).
+     * One held (lib 1.27.0 {@code MedicalApi#isHeld}: a companion waiting to be rescued, 待救) whom a surgery kit could bring
+     * round: alive, and not in the ark's infirmary waiting for her revival fee (no kit brings her round there). Only once
+     * she lies on a surgery bed ({@link #onBed}; lib 1.31.0) does a kit do it.
      */
     public static boolean rescuable(LivingEntity e) {
         if (!e.isAlive() || e.isRemoved() || !MedicalApi.get().isHeld(e)) return false;
         MinecraftServer server = e.getServer();
         return server == null || Hires.of(server).plight(e.getUUID()) != Plight.INFIRMARY;
+    }
+
+    /** Whether one held lies on a surgery bed (lib 1.31.0 {@code MedicalApi#onSurgeryBed}): only there does a kit bring her round. */
+    public static boolean onBed(LivingEntity e) {
+        return MedicalApi.get().onSurgeryBed(e);
+    }
+
+    /** Whether {@code e} is carried on someone's shoulder (riding a player): seen to once put down, not on him. */
+    static boolean carried(LivingEntity e) {
+        return e.getVehicle() instanceof Player;
     }
 
     /**
@@ -948,6 +959,8 @@ public final class SquadBrain {
         for (ServerPlayer p : players) if (down(p)) down.add(p);
         for (CompanionEntity c : members) if (down(c)) down.add(c);
         wentDown(down);
+        // One carried on a shoulder is seen to once put down.
+        down.removeIf(SquadBrain::carried);
         // In a retreat under fire, one of them drags them back instead (helping them up comes once they are back).
         Vec3 back = bounding() ? retreatPoint() : null;
         for (LivingEntity d : down) if (back != null) drags.putIfAbsent(d.getUUID(), back);
@@ -1008,14 +1021,16 @@ public final class SquadBrain {
     }
 
     /**
-     * Ordered to one held (待救): one of {@code bound} who carries a surgery kit goes and brings her round with it, whatever
-     * the rule, as an ordered help-up goes (pinned down, another goes if another can; she runs there): a medic first, then
-     * the nearest. Another covers her. None of them carries a kit: nobody goes (one says so as she answers the order).
+     * Ordered to one held (待救): once she lies on a surgery bed (lib 1.31.0), one of {@code bound} who carries a surgery kit
+     * goes and brings her round with it, whatever the rule, as an ordered help-up goes (pinned down, another goes if another
+     * can; she runs there): a medic first, then the nearest. Another covers her. Not on a bed, or none of them carries a
+     * kit: nobody goes (one says which as she answers the order), and the order stands.
      * No smoke is thrown for it: she is past harm.
      */
     private void rescue(List<Spec> specs, LivingEntity held, List<CompanionEntity> bound, double weight) {
         if (specs.stream().anyMatch(s -> s.job().kind() == Job.Kind.RESCUE && held.getUUID().equals(s.job().about()))) return;
-        if (bound.stream().noneMatch(c -> c != held && kitFor(c, held))) return;
+        // Off a surgery bed no kit brings her round: nobody goes until she is laid on one (the order stands).
+        if (!onBed(held) || bound.stream().noneMatch(c -> c != held && kitFor(c, held))) return;
         Vec3 at = held.position();
         Job rescuing = new Job(Job.Kind.RESCUE, "rescue|" + held.getUUID(), null, at, 0, held.getUUID(), null, false, Halt.MOVING, true);
         specs.add(new Spec(rescuing, c -> bound.contains(c) && c != held && kitFor(c, held)
@@ -1026,8 +1041,9 @@ public final class SquadBrain {
     }
 
     /**
-     * One of the squad held (待救), on their own: only under free fire, and at a quiet moment, since she is past harm and in
-     * no hurry. One who carries a surgery kit goes and brings her round, a medic first, then the nearest; not while a known
+     * One of the squad held (待救), on their own: only under free fire, only once she lies on a surgery bed (lib 1.31.0), and
+     * at a quiet moment, since she is past harm and in no hurry. One who carries a surgery kit goes and brings her round, a
+     * medic first, then the nearest; not while a known
      * enemy sees where she lies (the one kneeling at her with her); not one kept down by fire or with an enemy on her; only
      * one following her player or holding a point (not at a door, in a retreat or regrouping), and only to one within
      * {@link Casualties#HELD_NEAR} of her. It weighs less than anyone living ({@link Casualties#HELD}), so the downed and the
@@ -1035,7 +1051,7 @@ public final class SquadBrain {
      */
     private void heldRescue(List<Spec> specs, CompanionEntity held, List<Blackboard.Known> known) {
         if (specs.stream().anyMatch(s -> s.job().kind() == Job.Kind.RESCUE && held.getUUID().equals(s.job().about()))) return;
-        if (!rescuable(held) || Casualties.seen(level, held.position(), held.getBbHeight(), known, false)) return;
+        if (!rescuable(held) || !onBed(held) || Casualties.seen(level, held.position(), held.getBbHeight(), known, false)) return;
         Vec3 at = held.position();
         Job rescuing = new Job(Job.Kind.RESCUE, "rescue|" + held.getUUID(), null, at, 0, held.getUUID(), null, false, Halt.MOVING, false);
         specs.add(new Spec(rescuing, c -> c != held && rule(c) == Engagement.FREE_FIRE && free(c) && !pinnedNow.contains(c.getUUID())
@@ -1519,8 +1535,11 @@ public final class SquadBrain {
                     Entity down = order.target().entity() == null ? null : level.getEntity(order.target().entity());
                     if (down != null) fills = Speech.name(down.getDisplayName());
                     if (down != null) calledFor.add(down.getUUID());
-                    // One held, and none of them carries a surgery kit: one says so, and nobody goes.
-                    if (down instanceof LivingEntity held && rescuable(held) && bound.stream().noneMatch(c -> kitFor(c, held))) {
+                    // One held off a surgery bed: one says she has to be laid on one first, and nobody goes (the order stands).
+                    // On one, and none of them carries a surgery kit: one says so, and nobody goes.
+                    if (down instanceof LivingEntity held && rescuable(held) && !onBed(held)) {
+                        event = Lines.NEEDS_BED;
+                    } else if (down instanceof LivingEntity held && rescuable(held) && bound.stream().noneMatch(c -> kitFor(c, held))) {
                         event = Lines.NO_ITEM;
                         fills = Map.of("item", Component.translatable(SURGERY_KIT));
                     }

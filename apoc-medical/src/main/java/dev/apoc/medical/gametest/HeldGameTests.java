@@ -35,7 +35,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * Held instead of dead (lib 1.27.0; design doc: companions, 倒下、待救和复活): one whose death someone calls off
  * ({@code DownedEvent.Dying} cancelled, as apoc-companion does for a hired companion) lies where it is, down, out of every
  * clock and past harm; a hand does not get it up, a surgery kit does (in the kit's time, a charge spent), held on it by a
- * player or by one who is not (lib 1.29.0), and so does a surgery bed; released, it is up, heavily hurt, with no lethal wound. Sheep stand in for companions (the GameTests' own
+ * player or by one who is not (lib 1.29.0), but only while it lies on a surgery bed (lib 1.31.0: off a bed the kit does
+ * nothing, and the bed alone does nothing either); released, it is up, heavily hurt, with no lethal wound. Sheep stand in for companions (the GameTests' own
  * {@code #apoc_medical:gametest/has_body}); {@link TestEvents#HELD} marks the ones to hold, all deaths but {@code /kill}.
  */
 @GameTestHolder(ApocMedical.MODID)
@@ -63,6 +64,13 @@ public final class HeldGameTests {
 
     private static boolean near(float a, float b) {
         return Math.abs(a - b) < 0.01f;
+    }
+
+    /** Lays {@code sheep} on the test's surgery bed ({@link SurgeryGameTests#bed}), as one who carries it does. */
+    static void onBed(GameTestHelper h, Sheep sheep) {
+        BlockPos head = h.absolutePos(new BlockPos(0, 1, 1));
+        sheep.moveTo(head.getX() + 0.5, head.getY() + 0.6875, head.getZ() + 0.5);
+        h.assertTrue(SurgeryBedSeat.lie(sheep, head, net.minecraft.core.Direction.SOUTH) && MedicalApi.get().onSurgeryBed(sheep), "the sheep could not be laid on the bed");
     }
 
     /** {@code sheep} is held: alive, down, out of the clock, at the downed health, and not dead in medical's eyes. */
@@ -145,12 +153,14 @@ public final class HeldGameTests {
     }
 
     /**
-     * A hand does not get one held up, however long it is held on it (twice the rescue time, and more); a surgery kit in
-     * hand does, in the kit's own use time: up with a lethal wound (the chest at a tenth), the revival credited to the
+     * A hand does not get one held up, however long it is held on it (twice the rescue time, and more), on a surgery bed or
+     * not; a surgery kit in hand does nothing off a bed either (twice the kit's time), and no charge goes; on a bed it
+     * brings it round in the kit's own use time: up with a lethal wound (the chest at a tenth), the revival credited to the
      * rescuer, a charge of the kit spent.
      */
-    @GameTest(template = EMPTY, timeoutTicks = 700)
-    public static void aSurgeryKitBringsTheHeldRound(GameTestHelper h) {
+    @GameTest(template = EMPTY, timeoutTicks = 1000)
+    public static void aSurgeryKitBringsTheHeldRoundOnlyOnABed(GameTestHelper h) {
+        SurgeryGameTests.bed(h);
         Sheep sheep = sheep(h, 2.5, 1.5, true);
         downAndRunOut(sheep);
         ServerPlayer rescuer = survivor(h);
@@ -160,9 +170,18 @@ public final class HeldGameTests {
         h.onEachTick(() -> {
             if (h.getTick() > 3 && h.getTick() % 4 == 0 && Downed.is(sheep)) rescuer.interactOn(sheep, InteractionHand.MAIN_HAND);
         });
+        h.runAtTickTime(4 + handFor / 2, () -> onBed(h, sheep));
         h.runAtTickTime(4 + handFor, () -> {
-            isHeld(h, sheep, "a hand held on it " + handFor + " ticks");
+            isHeld(h, sheep, "a hand held on it " + handFor + " ticks, half of them on a bed");
+            sheep.stopRiding();
+            sheep.moveTo(h.absoluteVec(new Vec3(2.5, 1, 1.5)));
+            h.assertFalse(MedicalApi.get().onSurgeryBed(sheep), "taken off the bed, it still lies on it");
             rescuer.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(MedicalItems.SURGERY_KIT.get()));
+        });
+        h.runAtTickTime(4 + handFor + 2 * kitTicks, () -> {
+            isHeld(h, sheep, "a kit held on it off a bed " + 2 * kitTicks + " ticks");
+            h.assertTrue(rescuer.getMainHandItem().getDamageValue() == 0, "a charge went off a bed");
+            onBed(h, sheep);
             kitFrom[0] = h.getTick();
         });
         h.succeedWhen(() -> {
@@ -177,6 +196,7 @@ public final class HeldGameTests {
             h.assertTrue(rescuer.getMainHandItem().getDamageValue() == 1, "the kit's charges spent: " + rescuer.getMainHandItem().getDamageValue());
             h.assertTrue(!Downed.holdsStill(sheep) && sheep.getAttributeValue(Attributes.MOVEMENT_SPEED) > 0, "up, it is still held still");
             leave(rescuer);
+            sheep.stopRiding();
             sheep.discard();
         });
     }
@@ -189,7 +209,8 @@ public final class HeldGameTests {
      */
     @GameTest(template = EMPTY, timeoutTicks = 400)
     public static void oneNotAPlayerBringsTheHeldRoundWithHerKit(GameTestHelper h) {
-        Sheep held = sheep(h, 2.5, 1.5, true), rescuer = sheep(h, 0.5, 1.5, false), down = sheep(h, 1.5, 0.5, false);
+        SurgeryGameTests.bed(h);
+        Sheep held = sheep(h, 2.5, 1.5, true), rescuer = sheep(h, 1.5, 2.5, false), down = sheep(h, 1.5, 0.5, false);
         downAndRunOut(held);
         hurt(down, down.damageSources().magic(), 30);
         ItemStack kit = new ItemStack(MedicalItems.SURGERY_KIT.get());
@@ -198,6 +219,8 @@ public final class HeldGameTests {
         long[] from = {-1}, upAt = {-1};
         h.runAtTickTime(4, () -> {
             isHeld(h, held, "before the kit");
+            h.assertTrue(api.planRescue(rescuer, held, kit) == null && !api.rescue(rescuer, held, kit), "a kit would bring it round off a bed");
+            onBed(h, held);
             MedicalApi.Use use = api.planRescue(rescuer, held, kit);
             h.assertTrue(use != null && use.ticks() == kitTicks && use.motion().equals("kit"), "not the kit's time and motion: " + use);
             h.assertTrue(api.planRescue(rescuer, held, new ItemStack(MedicalItems.BANDAGE.get())) == null, "a bandage would bring it round");
@@ -236,6 +259,7 @@ public final class HeldGameTests {
             h.assertTrue(body.lethal() && !body.stabilized(), "not up with a lethal wound: " + body);
             h.assertTrue(TestEvents.revivedBy(held) == rescuer, "the revival was credited to " + TestEvents.revivedBy(held));
             h.assertTrue(kit.getDamageValue() == 1, "her kit's charges spent: " + kit.getDamageValue());
+            held.stopRiding();
             held.discard();
             rescuer.discard();
             down.discard();
@@ -248,7 +272,8 @@ public final class HeldGameTests {
      */
     @GameTest(template = EMPTY, timeoutTicks = 300)
     public static void rescuersWithKitsAddUpAndTheFirstsKitIsSpent(GameTestHelper h) {
-        Sheep held = sheep(h, 2.5, 1.5, true), rescuer = sheep(h, 0.5, 1.5, false);
+        SurgeryGameTests.bed(h);
+        Sheep held = sheep(h, 2.5, 1.5, true), rescuer = sheep(h, 1.5, 2.5, false);
         downAndRunOut(held);
         ServerPlayer player = survivor(h);
         player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(MedicalItems.SURGERY_KIT.get()));
@@ -257,6 +282,7 @@ public final class HeldGameTests {
         long[] from = {-1}, upAt = {-1};
         h.runAtTickTime(4, () -> {
             isHeld(h, held, "before the kits");
+            onBed(h, held);
             from[0] = h.getTick();
         });
         h.onEachTick(() -> {
@@ -277,33 +303,29 @@ public final class HeldGameTests {
             h.assertTrue(hers.getDamageValue() == 1 && player.getMainHandItem().getDamageValue() == 0,
                     "not a charge of the first's kit spent: hers " + hers.getDamageValue() + ", his " + player.getMainHandItem().getDamageValue());
             leave(player);
+            held.stopRiding();
             held.discard();
             rescuer.discard();
         });
     }
 
     /**
-     * Laid on a surgery bed (as carrying will lay one held, when it comes), one held is brought round as by a kit: up
-     * with a lethal wound, nobody credited.
+     * Laid on a surgery bed (as one who carries it lays it there), one held is not brought round by the bed alone (lib
+     * 1.31.0): two seconds on, it still lies there held, nothing posted; it stays on the bed.
      */
     @GameTest(template = EMPTY)
-    public static void aSurgeryBedBringsTheHeldRound(GameTestHelper h) {
+    public static void aSurgeryBedAloneDoesNotBringTheHeldRound(GameTestHelper h) {
         SurgeryGameTests.bed(h);
         Sheep sheep = sheep(h, 2.5, 2.5, true);
         downAndRunOut(sheep);
         h.runAtTickTime(4, () -> {
             isHeld(h, sheep, "before the bed");
-            BlockPos head = h.absolutePos(new BlockPos(0, 1, 1));
-            SurgeryBedSeat seat = new SurgeryBedSeat(MedicalItems.SURGERY_BED_SEAT.get(), h.getLevel());
-            seat.moveTo(head.getX() + 0.5, head.getY() + 0.6875, head.getZ() + 0.5, 0, 0);
-            h.getLevel().addFreshEntity(seat);
-            sheep.moveTo(seat.getX(), seat.getY(), seat.getZ());
-            h.assertTrue(sheep.startRiding(seat, true), "the sheep could not be laid on the bed");
+            onBed(h, sheep);
         });
-        h.runAtTickTime(7, () -> {
-            Body body = Bodies.of(sheep);
-            h.assertTrue(!body.held() && !body.downed() && body.lethal(), "the bed did not bring it round: " + body);
-            h.assertTrue(TestEvents.seen(sheep).getLast().equals("revive") && TestEvents.revivedBy(sheep) == null, "seen " + TestEvents.seen(sheep));
+        h.runAtTickTime(44, () -> {
+            isHeld(h, sheep, "two seconds on the bed");
+            h.assertTrue(MedicalApi.get().onSurgeryBed(sheep), "it was put off the bed");
+            h.assertTrue(TestEvents.seen(sheep).equals(List.of("down")), "seen " + TestEvents.seen(sheep));
             sheep.stopRiding();
             sheep.discard();
             h.succeed();

@@ -102,6 +102,8 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
     @Override
     public void render(CompanionEntity companion, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         CompanionModels.Loaded loaded = CompanionModels.of(companion.outfit());
+        // Carried by whom the camera is, in first person: not drawn at all.
+        if (Carrying.hidden(companion)) return;
         // Invisible, she is not drawn, nor what she wears or holds (her name is, as vanilla's are).
         if (loaded == null || companion.isInvisibleTo(net.minecraft.client.Minecraft.getInstance().player)) {
             super.render(companion, yaw, partialTick, pose, buffers, light);
@@ -113,7 +115,11 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
 
         if (this.entityRenderDispatcher.shouldRenderHitBoxes()) RagdollDebug.draw(companion, partialTick, pose, buffers);
         pose.pushPose();
-        float bodyYaw = Mth.rotLerp(partialTick, companion.yBodyRotO, companion.yBodyRot);
+        // Carried, she hangs on her carrier's shoulder, turned as he is ({@link Carrying}); else where she is.
+        Carrying.Frame frame = Carrying.frame(companion, rig, partialTick);
+        pose.translate(frame.x() - Mth.lerp(partialTick, companion.xo, companion.getX()), frame.y() - Mth.lerp(partialTick, companion.yo, companion.getY()),
+                frame.z() - Mth.lerp(partialTick, companion.zo, companion.getZ()));
+        float bodyYaw = frame.yaw();
         pose.mulPose(Axis.YP.rotationDegrees(180 - bodyYaw));
         if (companion.deathTime > 0 && !Ragdolls.limp(companion)) {
             float fall = Mth.sqrt((companion.deathTime + partialTick - 1) / 20F * 1.6F);
@@ -152,6 +158,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
 
         // Her horizontal speed along where her body faces, and to her left (blocks a tick).
         float bodyYaw = Mth.rotLerp(partialTick, companion.yBodyRotO, companion.yBodyRot) * Mth.DEG_TO_RAD;
+        boolean carried = Carrying.carrier(companion) != null, bed = Carrying.onBed(companion);
         double dx = companion.getX() - companion.xo, dz = companion.getZ() - companion.zo;
         double fx = -Mth.sin(bodyYaw), fz = Mth.cos(bodyYaw);
         double forward = dx * fx + dz * fz, sideways = dx * fz - dz * fx;
@@ -171,7 +178,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         }
         boolean reloading = seen.reloadStart >= 0 && now - seen.reloadStart < seen.reloadLength;
         Moves.State state = new Moves.State(downed, climbing, swimming, airborne, dy > 0.01,
-                companion.stance(), forward, sideways, companion.keepsShop(), kind, companion.gun(), reloading, companion.reloadDry(), companion.lean());
+                companion.stance(), forward, sideways, companion.keepsShop(), kind, companion.gun(), reloading, companion.reloadDry(), companion.lean(), carried, bed);
         Moves.Choice choice = Moves.choose(state);
 
         // Base: her stance and gait; a landing plays out where she stands.
@@ -401,10 +408,13 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         pose.popPose();
     }
 
-    /** What she holds, at her hands' locators, at a player's size (her model is at half size, the items are not). */
+    /**
+     * What she holds, at her hands' locators, at a player's size (her model is at half size, the items are not). Carried on
+     * someone's shoulder, nothing: her hands hang empty (what she holds is still hers, on her).
+     */
     private void held(CompanionEntity companion, Rig rig, Map<String, Integer> index, PoseStack.Pose[] poses, PoseStack pose,
                       MultiBufferSource buffers, int light) {
-        if (index == null) return;
+        if (index == null || Carrying.carrier(companion) != null) return;
         for (HumanoidArm arm : HumanoidArm.values()) {
             boolean right = arm == HumanoidArm.RIGHT;
             ItemStack stack = right == (companion.getMainArm() == HumanoidArm.RIGHT) ? companion.getMainHandItem() : companion.getOffhandItem();

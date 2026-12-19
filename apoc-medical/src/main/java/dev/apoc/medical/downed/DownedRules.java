@@ -37,7 +37,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  *   <li>Attacking (melee), hitting or breaking a block, placing a block, swapping hands: never.</li>
  *   <li>Containers: shut as they open (and when the player goes down).</li>
  *   <li>Mounts: got off when going down, and no mounting while down (a mount the rider steers, such as a dragon or a
- *       broom, would carry them about); but for those in {@code #apoc:carries_downed}, on which they do not crawl.</li>
+ *       broom, would carry them about); but for those in {@code #apoc:carries_downed}, on which they do not crawl, and a
+ *       player's shoulder ({@link Carry}).</li>
  *   <li>Dropping items: allowed.</li>
  *   <li>A mod's own action ({@link PlayerActionEvent}): only ids in the {@link DownedActions} data.</li>
  * </ul>
@@ -153,7 +154,7 @@ public final class DownedRules {
         if (!player.isAlive()) return;
         Downed.pose(player);
         if ((Downed.crawls(player) || Downed.out(player)) && player.isSprinting()) player.setSprinting(false);
-        if (player.isPassenger() && blocked(player) && !Downed.carried(player)) player.stopRiding();
+        if (player.isPassenger() && blocked(player) && !Downed.carried(player) && !dev.apoc.medical.drug.Lying.is(player)) player.stopRiding();
     }
 
     @SubscribeEvent
@@ -163,10 +164,14 @@ public final class DownedRules {
         }
     }
 
-    /** No mounting while downed or out cold, on either side, but what carries the downed. Getting off is always allowed. */
+    /**
+     * No mounting while downed or out cold, on either side, but what carries the downed, a player's shoulder (carried,
+     * {@link Carry}), and a surgery bed's seat (laid on it by whoever carried them). Getting off is always allowed.
+     */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     static void mount(EntityMountEvent event) {
-        if (event.isMounting() && event.getEntityMounting() instanceof Player player && blocked(player)
+        if (event.isMounting() && event.getEntityMounting() instanceof Player player && blocked(player) && !(event.getEntityBeingMounted() instanceof Player)
+                && !(event.getEntityBeingMounted() instanceof dev.apoc.medical.drug.SurgeryBedSeat)
                 && !event.getEntityBeingMounted().getType().is(ApocTags.Entities.CARRIES_DOWNED)) event.setCanceled(true);
     }
 

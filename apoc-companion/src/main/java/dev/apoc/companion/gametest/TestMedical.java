@@ -24,8 +24,9 @@ import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
  * got up after 100 ticks of help from within 4.5 blocks (not one held); who is hurt ({@link #HURT}), whom paper treats,
  * wrapped, in a second, oneself or another within 3 blocks in sight (lib 1.26.0); who treated whom ({@link #TREATED}); one
  * held brought round by one not a player holding shears (the surgery kit) on her from within 4.5 blocks in sight for
- * {@link #KIT_TICKS}, up hurt, a charge of the shears spent (lib 1.29.0; who brought whom round: {@link #KITTED}). Only
- * without apoc-medical; not in the jar.
+ * {@link #KIT_TICKS}, up hurt, a charge of the shears spent (lib 1.29.0; who brought whom round: {@link #KITTED}), only
+ * while she lies on a surgery bed ({@link #BED}, lib 1.31.0); who extracted ({@link #EXTRACTED}: one held or down brought
+ * round, the revival posted). Only without apoc-medical; not in the jar.
  */
 @EventBusSubscriber(modid = ApocCompanion.MODID, bus = EventBusSubscriber.Bus.MOD)
 public final class TestMedical implements MedicalApi {
@@ -42,6 +43,10 @@ public final class TestMedical implements MedicalApi {
     static final Map<LivingEntity, Integer> KIT_HELD = new WeakHashMap<>();
     /** Each one held brought round with a kit: who did it, whom. */
     static final java.util.List<LivingEntity[]> KITTED = new java.util.concurrent.CopyOnWriteArrayList<>();
+    /** Who lies on a surgery bed (lib 1.31.0): only there do the shears bring one held round. */
+    static final Set<LivingEntity> BED = Collections.newSetFromMap(new WeakHashMap<>());
+    /** Each one told it extracted (lib 1.31.0). */
+    static final java.util.List<LivingEntity> EXTRACTED = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     private TestMedical() {}
 
@@ -119,11 +124,31 @@ public final class TestMedical implements MedicalApi {
         return true;
     }
 
-    /** Shears on one held, by one not a player: the stand-in's surgery kit (lib 1.29.0). */
+    /** Shears on one held lying on a surgery bed, by one not a player: the stand-in's surgery kit (lib 1.29.0, 1.31.0). */
     @Override
     public @Nullable Use planRescue(LivingEntity rescuer, LivingEntity held, ItemStack kit) {
-        return !(rescuer instanceof net.minecraft.world.entity.player.Player) && rescuer != held && HELD.contains(held) && kit.is(Items.SHEARS)
-                ? new Use(KIT_TICKS, "kit") : null;
+        return !(rescuer instanceof net.minecraft.world.entity.player.Player) && rescuer != held && HELD.contains(held) && BED.contains(held)
+                && kit.is(Items.SHEARS) ? new Use(KIT_TICKS, "kit") : null;
+    }
+
+    @Override
+    public boolean onSurgeryBed(LivingEntity entity) {
+        return BED.contains(entity);
+    }
+
+    /** Extracted (lib 1.31.0): one held or down is up again, the revival posted, no rescuer. */
+    @Override
+    public void extracted(LivingEntity entity) {
+        EXTRACTED.add(entity);
+        // By her UUID: brought aboard from another world, she is a copy of who was held (apoc-medical's mark goes with her).
+        boolean was;
+        synchronized (HELD) {
+            was = HELD.removeIf(e -> e.getUUID().equals(entity.getUUID()));
+        }
+        synchronized (DOWN) {
+            was |= DOWN.removeIf(e -> e.getUUID().equals(entity.getUUID()));
+        }
+        if (was) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new dev.apoc.lib.event.DownedEvent.Revive(entity, null));
     }
 
     /**

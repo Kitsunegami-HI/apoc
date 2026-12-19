@@ -427,10 +427,13 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         return entityData.get(HITS);
     }
 
-    /** Lying limp, her limbs may be a block or two out of her box: drawn while any of them can be seen. */
+    /**
+     * Lying limp, her limbs may be a block or two out of her box: drawn while any of them can be seen. So carried on a
+     * shoulder (her box small there, apoc-medical's carrying), draped over it.
+     */
     @Override
     public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
-        return limp() ? super.getBoundingBoxForCulling().inflate(1.5) : super.getBoundingBoxForCulling();
+        return limp() || isPassenger() ? super.getBoundingBoxForCulling().inflate(1.5) : super.getBoundingBoxForCulling();
     }
 
     /** Who last hurt her (not one of her squad); null for none. */

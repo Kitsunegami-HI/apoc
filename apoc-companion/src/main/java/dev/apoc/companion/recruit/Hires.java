@@ -42,10 +42,12 @@ public final class Hires extends SavedData {
      * body ({@link Plight}: well, 待救, in the infirmary for her fee, resting), the region epoch where she fell (the map's
      * refresh is when it moves on), when her rest is over (real time, epoch milliseconds), whether she has been brought
      * aboard for it, her things left behind; and her watch by her owner's corpse, if he died while she lived (design doc:
-     * companions, 倒下、待救和复活).
+     * companions, 倒下、待救和复活). Waiting to be rescued, where she lies ({@code lies}): the place whose region's epoch
+     * {@code epoch} is (where she fell, or where she was last carried to; not {@code seen}, which follows her as she is
+     * carried).
      */
     public record Hire(UUID companion, UUID owner, String who, boolean onDuty, Optional<GlobalPos> seen, Plight plight, long epoch, long restUntil,
-                       boolean aboard, Optional<Watch> waiting) {
+                       boolean aboard, Optional<Watch> waiting, Optional<GlobalPos> lies) {
         static final Codec<Hire> CODEC = RecordCodecBuilder.create(i -> i.group(
                 UUIDUtil.CODEC.fieldOf("companion").forGetter(Hire::companion),
                 UUIDUtil.CODEC.fieldOf("owner").forGetter(Hire::owner),
@@ -56,27 +58,32 @@ public final class Hires extends SavedData {
                 Codec.LONG.optionalFieldOf("epoch", 0L).forGetter(Hire::epoch),
                 Codec.LONG.optionalFieldOf("rest_until", 0L).forGetter(Hire::restUntil),
                 Codec.BOOL.optionalFieldOf("aboard", false).forGetter(Hire::aboard),
-                Watch.CODEC.optionalFieldOf("waiting").forGetter(Hire::waiting)
+                Watch.CODEC.optionalFieldOf("waiting").forGetter(Hire::waiting),
+                GlobalPos.CODEC.optionalFieldOf("lies").forGetter(Hire::lies)
         ).apply(i, Hire::new));
 
         Hire(UUID companion, UUID owner, String who, boolean onDuty, Optional<GlobalPos> seen) {
-            this(companion, owner, who, onDuty, seen, Plight.FINE, 0, 0, false, Optional.empty());
+            this(companion, owner, who, onDuty, seen, Plight.FINE, 0, 0, false, Optional.empty(), Optional.empty());
         }
 
         Hire onDuty(boolean on) {
-            return new Hire(companion, owner, who, on, seen, plight, epoch, restUntil, aboard, waiting);
+            return new Hire(companion, owner, who, on, seen, plight, epoch, restUntil, aboard, waiting, lies);
         }
 
         Hire seen(GlobalPos at) {
-            return new Hire(companion, owner, who, onDuty, Optional.of(at), plight, epoch, restUntil, aboard, waiting);
+            return new Hire(companion, owner, who, onDuty, Optional.of(at), plight, epoch, restUntil, aboard, waiting, lies);
         }
 
         Hire plight(Plight to, long epoch, long restUntil, boolean aboard) {
-            return new Hire(companion, owner, who, onDuty, seen, to, epoch, restUntil, aboard, waiting);
+            return new Hire(companion, owner, who, onDuty, seen, to, epoch, restUntil, aboard, waiting, lies);
         }
 
         Hire waiting(Optional<Watch> by) {
-            return new Hire(companion, owner, who, onDuty, seen, plight, epoch, restUntil, aboard, by);
+            return new Hire(companion, owner, who, onDuty, seen, plight, epoch, restUntil, aboard, by, lies);
+        }
+
+        Hire lies(Optional<GlobalPos> at, long epoch) {
+            return new Hire(companion, owner, who, onDuty, seen, plight, epoch, restUntil, aboard, waiting, at);
         }
 
         /** In her squad's ranks: on duty by her owner's switch, and well (not waiting to be rescued, in the infirmary, resting). */
@@ -159,6 +166,17 @@ public final class Hires extends SavedData {
         Hire hire = hires.get(companion);
         if (hire == null) return;
         hires.put(companion, hire.plight(plight, epoch, restUntil, aboard));
+        setDirty();
+    }
+
+    /**
+     * {@code companion}, waiting to be rescued, lies at {@code at} from now on (fallen there, or carried there), and the map's
+     * refresh that counts for her is that of its region: {@code epoch}. Nothing for one nobody has taken on.
+     */
+    public void setLies(UUID companion, GlobalPos at, long epoch) {
+        Hire hire = hires.get(companion);
+        if (hire == null || hire.lies().filter(at::equals).isPresent() && hire.epoch() == epoch) return;
+        hires.put(companion, hire.lies(Optional.of(at), epoch));
         setDirty();
     }
 

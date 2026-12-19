@@ -121,6 +121,11 @@ public final class MedicalConfig {
             .comment("How many times as fast parts recover by themselves while lying on a surgery bed, for the same food.")
             .defineInRange("bedRegenFactor", 3.0, 1.0, 100.0);
 
+    public static final ModConfigSpec.DoubleValue CARRY_SPEED = BUILDER
+            .comment("Carrying someone on the shoulder (sneak and use on one down), a player walks at this share of his walking",
+                    "speed: no sprinting, jumping or climbing ladders either. A first guess.")
+            .defineInRange("carrySpeed", 0.6, 0.05, 1.0);
+
     public static final Setting<Double> HEAVY_REGEN_RATE = number("heavyRegenRate", 0.5, 0.25, 0.15, 0.0, 1.0,
             "How fast a heavily hurt part recovers, against a lightly hurt one. A first guess.");
 

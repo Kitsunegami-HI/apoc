@@ -50,7 +50,10 @@ public final class ApocMedical {
             modBus.addListener(BodyHud::registerReload);
             modBus.addListener(DrugHands::registerExtensions);
         }
-        if (ModList.get().isLoaded("tacz")) TaczCompat.register();
+        if (ModList.get().isLoaded("tacz")) {
+            TaczCompat.register();
+            if (FMLEnvironment.dist == Dist.CLIENT) dev.apoc.medical.compat.tacz.TaczClientCompat.register();
+        }
         ApocServices.provide(MedicalApi.KEY, new MedicalService(), MODID);
     }
 

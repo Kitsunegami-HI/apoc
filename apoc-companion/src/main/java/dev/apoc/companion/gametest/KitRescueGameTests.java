@@ -46,7 +46,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * One of the squad held (待救) brought round with a surgery kit by one of them (design doc: companions, 倒下、待救和复活;
- * 小队 AI, 实际做法：救治): on his order, whatever the rule, one who carries a kit goes (none: one says so, and nobody goes);
+ * 小队 AI, 实际做法：救治), only while she lies on a surgery bed (lib 1.31.0; off one: one says she has to be laid on one,
+ * and nobody goes, on order or not): on his order, whatever the rule, one who carries a kit goes (none: one says so, and nobody goes);
  * under free fire they go on their own at a quiet moment (not while an enemy sees her, not one kept down, not from afar
  * nor out of a retreat), a medic first, after anyone living down; under his lead, only on his order. Up again, she is well, back on duty, and her wounds are treated.
  *
@@ -71,6 +72,7 @@ public final class KitRescueGameTests {
         TestMedical.KIT_HELD.clear();
         TestMedical.KITTED.clear();
         TestMedical.TREATED.clear();
+        TestMedical.BED.clear();
         TestRescue.reset();
     }
 
@@ -81,11 +83,19 @@ public final class KitRescueGameTests {
         return her;
     }
 
-    /** {@code her} about to die, as apoc-medical asks first: her death called off, she waits to be rescued, held. */
+    /**
+     * {@code her} about to die, as apoc-medical asks first: her death called off, she waits to be rescued, held; and laid on
+     * a surgery bed where she lies (as one who carries her does), where a kit brings her round.
+     */
     private static void fall(GameTestHelper h, CompanionEntity her) {
+        fall(h, her, true);
+    }
+
+    private static void fall(GameTestHelper h, CompanionEntity her, boolean onBed) {
         boolean off = NeoForge.EVENT_BUS.post(new DownedEvent.Dying(her, h.getLevel().damageSources().generic())).isCanceled();
         h.assertTrue(off, "her death was not called off");
         TestMedical.hold(her);
+        if (onBed) TestMedical.BED.add(her);
     }
 
     /** Whether {@code her} waits to be rescued: held, 待救 by her hire, out of the squad's brain. */
@@ -226,6 +236,69 @@ public final class KitRescueGameTests {
                     } finally {
                         leave(owner);
                         discard(a, b, her);
+                        clean(h);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * He orders her rescued while she does not lie on a surgery bed: nobody goes, though the medic carries a kit; one of them
+     * says she has to be laid on a surgery bed first, with her name, once, and nobody says she is coming. Under free fire
+     * meanwhile nobody goes on their own either. Laid on a bed, the medic goes on the order still standing and brings her
+     * round.
+     */
+    @GameTest(template = FIELD, batch = "kit_off_bed", timeoutTicks = 1000)
+    public static void orderedOffABedOneSaysSoAndTheyGoOnceSheIsOnOne(GameTestHelper h) {
+        clean(h);
+        ServerPlayer owner = player(h, 20.5, 6.5, 0);
+        CompanionEntity medic = companion(h, 15.5, 7.5, owner, null, WeaponClass.RIFLE);
+        CompanionEntity b = companion(h, 25.5, 7.5, owner, "gametest/support", WeaponClass.MG);
+        CompanionEntity her = hired(h, 20.5, 12.5, owner);
+        kit(medic);
+        boolean[] bedded = {false}, went = {false};
+        List<LineSpoken> said = new ArrayList<>();
+        h.onEachTick(() -> {
+            if (!bedded[0]) {
+                for (CompanionEntity c : List.of(medic, b)) {
+                    Job j = SquadBrains.job(c);
+                    if (her.getUUID().equals(j.about()) && (j.kind() == Job.Kind.RESCUE || j.kind() == Job.Kind.HELP_UP)) went[0] = true;
+                }
+            }
+            said.addAll(SpeechLog.take(medic, b, her));
+        });
+        h.startSequence()
+                .thenExecute(() -> Squads.wheel(owner, sky(), WheelEntry.FREE_FIRE))
+                .thenIdle(10)
+                .thenExecute(() -> fall(h, her, false))
+                .thenWaitUntil(() -> h.assertTrue(waits(h, her), "she does not wait to be rescued"))
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    h.assertFalse(went[0], "off a bed, one went to her on their own: " + what(medic, b));
+                    said.clear();
+                    Squads.ping(owner, at(her));
+                })
+                .thenIdle(100)
+                .thenExecute(() -> {
+                    h.assertFalse(went[0], "off a bed, one went to her on his order: " + what(medic, b));
+                    h.assertTrue(TestMedical.HELD.contains(her), "she was brought round off a bed");
+                    List<LineSpoken> bed = said.stream().filter(l -> l.event().equals(Lines.NEEDS_BED)).toList();
+                    h.assertTrue(bed.size() == 1 && (bed.getFirst().her() == medic || bed.getFirst().her() == b), "not one of them said she needs a bed: " + events(said));
+                    h.assertTrue(bed.getFirst().fills().get("name") != null && bed.getFirst().fills().get("name").getString().equals(her.getDisplayName().getString()),
+                            "not with her name: " + bed.getFirst().fills());
+                    h.assertTrue(said(said, medic, Lines.REVIVING) == null && said(said, b, Lines.REVIVING) == null
+                            && said.stream().noneMatch(l -> l.event().equals(Lines.NO_ITEM)), "one said she is coming, or has no kit: " + events(said));
+                    bedded[0] = true;
+                    TestMedical.BED.add(her);
+                })
+                .thenWaitUntil(() -> h.assertFalse(TestMedical.HELD.contains(her), "on a bed, no one brought her round: " + what(medic, b)))
+                .thenExecute(() -> {
+                    try {
+                        h.assertTrue(broughtRoundBy(medic, her), "the medic did not bring her round");
+                        h.assertTrue(spent(medic) == 1, "not a charge of her kit spent: " + spent(medic));
+                    } finally {
+                        leave(owner);
+                        discard(medic, b, her);
                         clean(h);
                     }
                 })

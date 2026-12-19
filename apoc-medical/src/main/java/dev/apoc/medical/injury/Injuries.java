@@ -109,6 +109,12 @@ public final class Injuries {
         return !id.equals(FRACTURE) || Subsystem.FRACTURES.on();
     }
 
+    /** Whether the injury {@code id} bleeds while untreated (light and heavy bleeding, and any a pack adds that bleeds). */
+    public static boolean bleeds(ResourceLocation id) {
+        Injury injury = byId.get(id);
+        return injury != null ? injury.effects().bleed() > 0 : id.equals(LIGHT_BLEED) || id.equals(HEAVY_BLEED);
+    }
+
     /** The part's health lost per second to its wounds. */
     public static float bleed(Body body, Part part) {
         float sum = 0;

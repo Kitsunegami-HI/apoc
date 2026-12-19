@@ -121,14 +121,20 @@ public final class Downed {
     /**
      * What going down or out stops, before the player is laid on the ground: a vanilla sleep (the night would pass, and the
      * bed would keep them when they come to), a ride that does not carry the downed (a surgery bed among them), a use in
-     * hand, an open container; for a mob, the way it was walking.
+     * hand, an open container; for a mob, the way it was walking. Whoever they carried is put down ({@link Carry}).
      */
     private static void knockedOver(LivingEntity entity) {
+        knockedOver(entity, false);
+    }
+
+    /** As {@link #knockedOver(LivingEntity)}; {@code keepBed}: one lying on a surgery bed stays on it. */
+    private static void knockedOver(LivingEntity entity, boolean keepBed) {
         if (entity.isSleeping()) {
             if (entity instanceof Player player) player.stopSleepInBed(true, true);
             else entity.stopSleeping();
         }
-        if (entity.isPassenger() && !carried(entity)) entity.stopRiding();
+        if (entity instanceof Player carrier && !entity.level().isClientSide) Carry.drop(carrier);
+        if (entity.isPassenger() && !carried(entity) && !(keepBed && Lying.is(entity))) entity.stopRiding();
         entity.stopUsingItem();
         if (entity instanceof Player player && player.containerMenu != player.inventoryMenu) player.closeContainer();
         if (entity instanceof Mob mob) mob.getNavigation().stop();
@@ -175,7 +181,8 @@ public final class Downed {
      * Holds {@code entity} instead of letting it die ({@code DownedEvent.Dying} cancelled, lib 1.27.0): down where it is,
      * still, out of every clock (nothing runs out), past harm ({@link dev.apoc.medical.damage.DamagePipeline}), and not
      * got up by hand ({@link Rescue}). Whatever had it dying is called off: the killing blow, a clock run out, the mark of
-     * a decided death. Its vanilla health is the downed one again. What it was doing stops, as when going down.
+     * a decided death. Its vanilla health is the downed one again. What it was doing stops, as when going down, but one
+     * laid on a surgery bed while down stays on it, and one carried stays carried.
      */
     public static void hold(LivingEntity entity, Body body) {
         body.setFatal(false);
@@ -188,7 +195,7 @@ public final class Downed {
         body.setStabilized(false);
         dev.apoc.medical.damage.DamagePipeline.spare(entity);
         Rescue.forget(entity);
-        knockedOver(entity);
+        knockedOver(entity, true);
         if (entity instanceof ServerPlayer user) Treatments.cancel(user);
         Bodies.apply(entity, body);
         pose(entity);
@@ -202,8 +209,9 @@ public final class Downed {
     }
 
     /**
-     * Brings one held round, rescued (a surgery kit, a surgery bed): up as getting one up does ({@link #revive}), with a
-     * lethal wound, its clock started afresh. Posts {@link DownedEvent.Revive} naming {@code rescuer}.
+     * Brings one held round, rescued (a surgery kit on it as it lies on a surgery bed): up as getting one up does
+     * ({@link #revive}), with a lethal wound, its clock started afresh. Posts {@link DownedEvent.Revive} naming
+     * {@code rescuer}.
      */
     public static void rescueHeld(LivingEntity entity, @Nullable Entity rescuer) {
         Body body = Bodies.of(entity);
@@ -220,11 +228,18 @@ public final class Downed {
     public static void release(LivingEntity entity) {
         Body body = Bodies.of(entity);
         if (!body.held()) return;
+        upHeavilyHurt(entity, body);
+    }
+
+    /** Up from held or down, without a rescue: every part heavily hurt, no lethal wound; the revival posted, no rescuer. */
+    private static void upHeavilyHurt(LivingEntity entity, Body body) {
         body.setHeld(false);
         body.setDowned(false);
         body.setUnconscious(false);
+        body.setFaintTicks(0);
         body.setDownedTicks(0);
         body.setLethal(false);
+        body.setStabilized(false);
         for (Part p : Part.ALL) body.set(p, body.max(p) * RELEASED);
         Rescue.forget(entity);
         Bodies.apply(entity, body);
@@ -234,11 +249,28 @@ public final class Downed {
     }
 
     /**
-     * One held lies on a surgery bed: brought round, as a surgery kit does (design doc: companions, 待救: 用手术包或放上手术床
-     * 救醒). Nothing yet puts one held on a bed (carrying is to come): this is where it will land.
+     * {@code entity} has extracted (lib 1.31.0 {@code MedicalApi#extracted}; the lead, 2026-12-19): the lethal wound and all
+     * bleeding are gone, everything else stays. One down or held is brought round as {@link #release} brings one held: up,
+     * every part heavily hurt ({@link #RELEASED}), no lethal wound; posts {@link DownedEvent.Revive} with no rescuer. One
+     * up keeps its parts as they are: the chest of a lethal wound, at its hidden tenth, is an ordinary heavily hurt part.
      */
-    static void bedded(LivingEntity entity) {
-        rescueHeld(entity, null);
+    public static void extracted(LivingEntity entity) {
+        Body body = Bodies.of(entity);
+        stopBleeding(body);
+        if (body.held() || body.downed()) {
+            upHeavilyHurt(entity, body);
+            return;
+        }
+        body.setLethal(false);
+        body.setStabilized(false);
+        body.setLethalTicks(0);
+        Bodies.apply(entity, body);
+        Bodies.sync(entity);
+    }
+
+    /** Every wound that bleeds (its injury's untreated bleed above nothing: light, heavy, and any a pack adds) is gone. */
+    static void stopBleeding(Body body) {
+        body.removeWoundsIf((id, wound) -> dev.apoc.medical.injury.Injuries.bleeds(id));
     }
 
     /** Whether the player (or non-player with a body) is downed. Either side. */
@@ -270,9 +302,12 @@ public final class Downed {
         return out(player) && !carried(player) && !Lying.is(player);
     }
 
-    /** Whether the player rides something that carries the downed ({@code #apoc:carries_downed}). Either side. */
+    /**
+     * Whether the player rides something that carries the downed ({@code #apoc:carries_downed}), or is carried on a
+     * player's shoulder ({@link Carry}). Either side.
+     */
     public static boolean carried(LivingEntity player) {
-        return player.getVehicle() != null && player.getVehicle().getType().is(ApocTags.Entities.CARRIES_DOWNED);
+        return player.getVehicle() != null && (player.getVehicle() instanceof Player || player.getVehicle().getType().is(ApocTags.Entities.CARRIES_DOWNED));
     }
 
     /**
@@ -281,7 +316,7 @@ public final class Downed {
      */
     public static boolean crawls(Player player) {
         Body body = Bodies.peek(player);
-        return body != null && !out(player) && (body.downed() ? !carried(player) : body.cannotStand() && !player.isPassenger());
+        return body != null && !out(player) && (body.downed() ? !carried(player) && !Lying.is(player) : body.cannotStand() && !player.isPassenger());
     }
 
     /**
@@ -318,9 +353,8 @@ public final class Downed {
             if (body == null || player.isDeadOrDying()) continue;
             pose(player);
             if (body.held()) {
-                // Out of every clock: only a rescue with a surgery kit, or a surgery bed, brings one held round.
-                if (Lying.is(player)) bedded(player);
-                else Rescue.tickHeld(player);
+                // Out of every clock: only a rescue with a surgery kit on a surgery bed brings one held round.
+                Rescue.tickHeld(player);
                 continue;
             }
             if (body.downed()) {

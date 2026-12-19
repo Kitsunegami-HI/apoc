@@ -123,6 +123,8 @@ public final class CompanionTests {
         SpawnOrigin.mark(wolf, SpawnOrigin.of(SpawnOrigin.Kind.PLAYER, ApocArk.id("gametest"), player.getUUID()));
         travel(h, player, Level.NETHER, true);
         h.assertTrue(wolf.getRemovalReason() == Entity.RemovalReason.CHANGED_DIMENSION, "the wolf did not leave with its owner");
+        // No extraction: apoc-medical is told nothing of it.
+        h.assertTrue(StandInMedical.EXTRACTED.stream().noneMatch(e -> e.who().getUUID().equals(wolf.getUUID())), "told of a trip that is no extraction");
         h.succeedWhen(Waits.eachTick(() -> {
             List<Wolf> there = wolvesOf(player);
             h.assertTrue(there.size() == 1, "the owner has " + there.size() + " wolves with them, not 1");
@@ -170,6 +172,44 @@ public final class CompanionTests {
                     there.forEach(Entity::discard);
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * Extracting (lib {@code SortieEvent.Extract} for him that tick), the companion who comes along has extracted too:
+     * apoc-medical is told of her once she has arrived (lib 1.31.0 {@code MedicalApi#extracted}: no lethal wound, no
+     * bleeding, one down brought round), down or not. On a trip that is no extraction it is told nothing.
+     */
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK, timeoutTicks = ARRIVING)
+    public static void aCompanionExtractingWithHimHasExtractedToo(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        Wolf wolf = tamedWolf(h, player, new Vec3(5.5, 1, 3.5));
+        StandInMedical.down(wolf, true);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new dev.apoc.lib.event.SortieEvent.Extract(player, java.util.UUID.randomUUID(), ApocArk.id("gametest")));
+        travel(h, player, Level.NETHER, true);
+        h.assertTrue(wolf.isRemoved(), "the wolf did not leave with its owner");
+        // Down, it lands in the infirmary if the ark has one placed, else beside him: found by whom apoc-medical was told of.
+        List<StandInMedical.Extracted> told = StandInMedical.EXTRACTED.stream().filter(e -> e.who().getUUID().equals(wolf.getUUID())).toList();
+        h.assertTrue(told.size() == 1 && told.getFirst().wasDown() && told.getFirst().who().level() != h.getLevel(), "told of " + told);
+        StandInMedical.EXTRACTED.removeAll(told);
+        told.getFirst().who().discard();
+        h.succeed();
+    }
+
+    /**
+     * One carried on a shoulder (riding a player), his own or another's, is not his follower: going through, he does not
+     * pull her off the other's shoulder.
+     */
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK, timeoutTicks = ARRIVING)
+    public static void oneCarriedIsNoFollower(GameTestHelper h) {
+        ServerPlayer player = player(h), other = player(h);
+        Wolf wolf = tamedWolf(h, player, new Vec3(4.5, 1, 3.5));
+        h.assertTrue(wolf.startRiding(other, true), "the wolf could not ride the other player");
+        h.assertTrue(Companions.follower(player).isEmpty(), "one another carries is his follower");
+        travel(h, player, Level.NETHER, true);
+        h.assertTrue(!wolf.isRemoved() && wolf.getVehicle() == other, "he pulled the one another carried off her shoulder");
+        wolf.stopRiding();
+        wolf.discard();
+        h.succeed();
     }
 
     /** Somebody else's companion, or a stray, does not come. */

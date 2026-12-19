@@ -73,7 +73,8 @@ class LinesTest {
             for (int n = 1; n <= e.getValue().size(); n++) want.add(n);
             assertEquals(want, e.getValue(), e.getKey() + " is not numbered from 1 without a gap");
         }
-        assertEquals(40, numbers.keySet().stream().filter(k -> !k.endsWith(".quiet")).count(), "the approved lines have 40 events");
+        // The 40 approved events, and needs_bed (2026-12-19: ordered to one held off a surgery bed).
+        assertEquals(41, numbers.keySet().stream().filter(k -> !k.endsWith(".quiet")).count(), "the lines have 41 events");
     }
 
     @Test

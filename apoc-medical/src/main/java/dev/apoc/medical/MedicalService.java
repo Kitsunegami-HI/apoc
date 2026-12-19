@@ -42,6 +42,18 @@ final class MedicalService implements MedicalApi {
         if (!entity.level().isClientSide() && Bodies.has(entity) && Downed.held(entity)) Downed.release(entity);
     }
 
+    /** On a surgery bed: riding its seat (lib 1.31.0). Either side. */
+    @Override
+    public boolean onSurgeryBed(LivingEntity entity) {
+        return dev.apoc.medical.drug.Lying.is(entity);
+    }
+
+    /** Extracted: no lethal wound, no bleeding; one down or held brought round heavily hurt (lib 1.31.0). On the server. */
+    @Override
+    public void extracted(LivingEntity entity) {
+        if (!entity.level().isClientSide() && Bodies.has(entity) && !entity.isDeadOrDying()) Downed.extracted(entity);
+    }
+
     @Override
     public void injure(LivingEntity entity, ResourceLocation injury, float severity, @Nullable MobEffectInstance fallback) {
         if (kept(entity)) {

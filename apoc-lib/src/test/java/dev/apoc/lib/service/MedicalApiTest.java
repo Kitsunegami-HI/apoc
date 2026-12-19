@@ -55,4 +55,11 @@ class MedicalApiTest {
         assertEquals(1, treatment.lines().size());
         assertThrows(UnsupportedOperationException.class, () -> treatment.lines().add(Component.literal("more")));
     }
+
+    /** lib 1.31.0: without apoc-medical nobody lies on a surgery bed, and extracting changes nothing. */
+    @Test
+    void withoutAProviderNobodyIsOnABedAndExtractingDoesNothing() {
+        assertFalse(MedicalApi.ABSENT.onSurgeryBed(null));
+        assertDoesNotThrow(() -> MedicalApi.ABSENT.extracted(null));
+    }
 }

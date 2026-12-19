@@ -125,6 +125,7 @@ public final class Rescues {
             GlobalPos at = GlobalPos.of(her.level().dimension(), her.blockPosition());
             hires.seen(her.getUUID(), at);
             hires.setPlight(her.getUUID(), Plight.AWAITING, epoch(server, at), 0, false);
+            hires.setLies(her.getUUID(), at, epoch(server, at));
         }
         her.getNavigation().stop();
         her.setAwaitingRescue(true);
@@ -240,8 +241,16 @@ public final class Rescues {
                 saved(her);
                 return;
             }
-            if (!refreshed(server, hire.seen(), hire.epoch())) {
-                if (her != null) her.setAwaitingRescue(true);
+            // Where she lies, with the epoch of its region: where she fell, or where she has been carried to since (not where
+            // she was last seen, which follows her as she is carried, while the epoch stayed that of where she fell).
+            Optional<GlobalPos> lies = hire.lies().isPresent() ? hire.lies() : hire.seen();
+            if (!refreshed(server, lies, hire.epoch())) {
+                if (her != null) {
+                    her.setAwaitingRescue(true);
+                    // Moved (carried on, put down, laid on a bed): she lies there now, and its region's refresh is what counts.
+                    GlobalPos at = GlobalPos.of(her.level().dimension(), her.blockPosition());
+                    if (lies.filter(at::equals).isEmpty()) hires.setLies(id, at, epoch(server, at));
+                }
                 return;
             }
             hires.setPlight(id, Plight.INFIRMARY, 0, 0, false);

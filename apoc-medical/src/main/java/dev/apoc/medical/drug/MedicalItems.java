@@ -107,7 +107,7 @@ public final class MedicalItems {
 
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, ApocMedical.MODID);
     public static final DeferredHolder<EntityType<?>, EntityType<SurgeryBedSeat>> SURGERY_BED_SEAT = ENTITIES.register("surgery_bed_seat",
-            () -> EntityType.Builder.<SurgeryBedSeat>of(SurgeryBedSeat::new, MobCategory.MISC).sized(0.1f, 0.1f).noSave().noSummon().fireImmune()
+            () -> EntityType.Builder.<SurgeryBedSeat>of(SurgeryBedSeat::new, MobCategory.MISC).sized(0.1f, 0.1f).noSummon().fireImmune()
                     .clientTrackingRange(10).updateInterval(Integer.MAX_VALUE).build("surgery_bed_seat"));
 
     private MedicalItems() {}
