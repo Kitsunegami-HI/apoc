@@ -25,4 +25,11 @@ class MedicalApiTest {
         assertFalse(MedicalApi.ABSENT.isHeld(null));
         assertDoesNotThrow(() -> MedicalApi.ABSENT.release(null));
     }
+
+    /** lib 1.29.0: without apoc-medical a non-player brings no one held round with a kit. */
+    @Test
+    void withoutAProviderNoOneHeldIsRescued() {
+        assertNull(MedicalApi.ABSENT.planRescue(null, null, null));
+        assertFalse(MedicalApi.ABSENT.rescue(null, null, null));
+    }
 }
