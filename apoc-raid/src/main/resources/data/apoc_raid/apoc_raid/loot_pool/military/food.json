@@ -19,6 +19,8 @@
     {"item": "apoc_raid:condensed_milk", "max": 2, "weight": 4, "worth": 25},
     {"item": "apoc_raid:iskra_ration", "max": 2, "weight": 4, "worth": 32},
     {"item": "apoc_raid:unstoppable_water", "weight": 2, "worth": 65},
+    {"item": "apoc_raid:doctor_kettle", "weight": 2, "worth": 220},
+    {"item": "apoc_raid:explosive_dish", "weight": 1.5, "worth": 260},
     {"item": "apoc_raid:moonshine", "weight": 1, "worth": 320}
   ]
 }

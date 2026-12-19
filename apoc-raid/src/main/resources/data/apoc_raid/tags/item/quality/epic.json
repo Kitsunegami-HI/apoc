@@ -12,6 +12,9 @@
     "apoc_raid:windup_frog",
     "apoc_raid:ivory_dice",
     "apoc_raid:storm_glass",
+    "apoc_raid:doctor_kettle",
+    "apoc_raid:steel_plate_45",
+    "apoc_raid:neuralyzer_pen",
     { "id": "apoc_optics:new_binocular", "required": false },
     { "id": "apoc_medical:folding_surgery_bed", "required": false }
   ]

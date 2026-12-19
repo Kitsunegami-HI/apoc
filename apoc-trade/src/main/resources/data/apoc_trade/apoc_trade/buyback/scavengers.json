@@ -127,7 +127,25 @@
         {"ingredient": {"item": "apoc_raid:golden_lion_statue"}},
         {"ingredient": {"item": "apoc_raid:arcane_orrery"}},
         {"ingredient": {"item": "apoc_raid:jeweled_music_egg"}},
-        {"ingredient": {"item": "apoc_raid:amber_reliquary"}}
+        {"ingredient": {"item": "apoc_raid:amber_reliquary"}},
+        {"ingredient": {"item": "apoc_raid:doctor_kettle"}},
+        {"ingredient": {"item": "apoc_raid:explosive_dish"}},
+        {"ingredient": {"item": "apoc_raid:neuralyzer_pen"}},
+        {"ingredient": {"item": "apoc_raid:steel_plate_45"}},
+        {"ingredient": {"item": "apoc_raid:blue_white_bowl"}},
+        {"ingredient": {"item": "apoc_raid:ripe_mango_box"}},
+        {"ingredient": {"item": "apoc_raid:bonfire_bonsai"}},
+        {"ingredient": {"item": "apoc_raid:gilded_mantel_clock"}},
+        {"ingredient": {"item": "apoc_raid:divergence_meter"}},
+        {"ingredient": {"item": "apoc_raid:heart_of_the_world"}},
+        {"ingredient": {"item": "apoc_raid:pachinko_machine"}}
+      ]
+    },
+    "old_world_relics": {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
+      "full": 300000,
+      "items": [
+        {"ingredient": {"item": "apoc_raid:the_world_console"}, "price": 90515}
       ]
     }
   }

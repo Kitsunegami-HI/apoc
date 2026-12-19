@@ -1,0 +1,20 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "apoc_raid:item/doctor_kettle"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "apoc_raid:kettle_stage": 0.4
+      },
+      "model": "apoc_raid:item/doctor_kettle_noodles"
+    },
+    {
+      "predicate": {
+        "apoc_raid:kettle_stage": 0.8
+      },
+      "model": "apoc_raid:item/doctor_kettle_pouring"
+    }
+  ]
+}
