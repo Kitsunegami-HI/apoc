@@ -73,9 +73,10 @@ class LinesTest {
             for (int n = 1; n <= e.getValue().size(); n++) want.add(n);
             assertEquals(want, e.getValue(), e.getKey() + " is not numbered from 1 without a gap");
         }
-        // The 40 approved events, needs_bed (2026-12-19: ordered to one held off a surgery bed), and ack_bed and bed_taken
-        // (2026-12-19: sent to lie down in a bed).
-        assertEquals(43, numbers.keySet().stream().filter(k -> !k.endsWith(".quiet")).count(), "the lines have 43 events");
+        // The 40 approved events, needs_bed (2026-12-19: ordered to one held off a surgery bed), ack_bed and bed_taken
+        // (2026-12-19: sent to lie down in a bed), and out_of_repairs (the same day: the last thing she had that mends
+        // armour used).
+        assertEquals(44, numbers.keySet().stream().filter(k -> !k.endsWith(".quiet")).count(), "the lines have 44 events");
     }
 
     @Test
