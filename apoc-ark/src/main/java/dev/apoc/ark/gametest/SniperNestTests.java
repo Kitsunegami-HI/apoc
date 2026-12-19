@@ -16,6 +16,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -65,6 +66,8 @@ public final class SniperNestTests {
     private static final int GRASS = -61;
     private static final int TIMEOUT = 12000;
     private static final int RADIUS = 200, DISTANCE = 128;
+    /** How far from the nest's middle the occupants and summoned ones out of its reach are put: past what is loaded round it. */
+    private static final int AWAY = SniperNests.OCCUPANT_REACH + 64;
     private static final AtomicLong TEST_EPOCH = new AtomicLong(0);
 
     private SniperNestTests() {}
@@ -284,7 +287,7 @@ public final class SniperNestTests {
         h.succeed();
     }
 
-    /** Sniper nest record and cycle survive ArkState NBT round-trips. */
+    /** Sniper nest record and cycle survive ArkState NBT round-trips, and so do who the nests taken away had put in. */
     @GameTest(template = ROOM)
     public static void theSniperNestIsKept(GameTestHelper h) {
         ArkState state = ArkState.load(new CompoundTag(), h.getLevel().registryAccess());
@@ -292,9 +295,12 @@ public final class SniperNestTests {
                 new BlockPos(330, 64, 210), Rotation.CLOCKWISE_180, new BoundingBox(330, 64, 210, 336, 67, 216),
                 List.of(UUID.randomUUID()));
         state.noteSniperNest(nest.cycle(), nest);
+        UUID gone = UUID.randomUUID();
+        state.noteSniperNestGone(List.of(gone));
         ArkState again = ArkState.load(state.save(new CompoundTag(), h.getLevel().registryAccess()), h.getLevel().registryAccess());
         h.assertTrue(again.sniperNest().equals(Optional.of(nest)) && again.sniperNestCycle().equals(Optional.of(nest.cycle())),
                 "read back: " + again.sniperNest());
+        h.assertTrue(again.sniperNestGone(gone) && !again.sniperNestGone(nest.occupants().getFirst()), "who went is not read back as it was");
         h.succeed();
     }
 
@@ -346,7 +352,9 @@ public final class SniperNestTests {
     /**
      * One sniper nest is placed in a ready landing area; incrementing the region epoch relocates it within the same
      * area (discarding its occupant + summoned child while sparing bystanders), and moving the ark 5000 blocks relocates
-     * it to the new area cleanly.
+     * it to the new area cleanly. An occupant out past the chunks loaded round the nest as it goes (Alpha Wolf keeps far
+     * wider round it), and what it summoned, do not come back as their chunk loads again; what an occupant summoned that
+     * is loaded but as far goes with the nest.
      */
     @GameTest(template = ROOM, batch = NEST_BATCH, timeoutTicks = TIMEOUT)
     public static void oneSniperNestMovesWithArkAndEpoch(GameTestHelper h) {
@@ -355,6 +363,11 @@ public final class SniperNestTests {
         LandingArea first = LandingArea.current(server).orElseThrow();
         ArkState.SniperNest[] placed = new ArkState.SniperNest[2];
         UUID[] companionIds = new UUID[2]; // [0] synthetic occupant, [1] its summoned child; bystander spared
+        // [0] an occupant away from the nest, [1] what it summoned, [2] a bystander there; [3] what [0] of companionIds
+        // summoned, loaded but as far away.
+        UUID[] away = new UUID[4];
+        ChunkPos[] awayChunks = new ChunkPos[2]; // [0] where the away ones unload, [1] where the loaded one stays
+        BlockPos[] middle = new BlockPos[1];
 
         h.startSequence()
                 .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(nest(server).filter(n -> n.cycle().equals(first.key())).isPresent()
@@ -362,35 +375,53 @@ public final class SniperNestTests {
                 .thenExecute(() -> {
                     placed[0] = nest(server).orElseThrow();
                     stands(h, first, placed[0]);
-                    // Spawn a synthetic occupant, a SpawnOrigin.SUMMONED child linked to it, and an unrelated bystander.
-                    BlockPos middle = new BlockPos((placed[0].box().minX() + placed[0].box().maxX()) / 2, placed[0].box().minY(),
+                    middle[0] = new BlockPos((placed[0].box().minX() + placed[0].box().maxX()) / 2, placed[0].box().minY(),
                             (placed[0].box().minZ() + placed[0].box().maxZ()) / 2);
-                    ArmorStand occupant = EntityType.ARMOR_STAND.create(level);
-                    occupant.moveTo(middle.getX() + 0.5, middle.getY(), middle.getZ() + 0.5);
-                    level.addFreshEntity(occupant);
-                    ArmorStand summoned = EntityType.ARMOR_STAND.create(level);
-                    summoned.moveTo(middle.getX() + 2.5, middle.getY(), middle.getZ() + 0.5);
-                    SpawnOrigin.mark(summoned, SpawnOrigin.of(SpawnOrigin.Kind.SUMMONED, ApocArk.id("test"), occupant.getUUID()));
-                    level.addFreshEntity(summoned);
-                    ArmorStand bystander = EntityType.ARMOR_STAND.create(level);
-                    bystander.moveTo(middle.getX() - 2.5, middle.getY(), middle.getZ() + 0.5);
-                    level.addFreshEntity(bystander);
+                    awayChunks[0] = new ChunkPos(middle[0].offset(AWAY, 0, 0));
+                    awayChunks[1] = new ChunkPos(middle[0].offset(0, 0, AWAY));
+                    for (ChunkPos c : awayChunks) {
+                        level.getChunk(c.x, c.z);
+                        level.setChunkForced(c.x, c.z, true);
+                    }
+                })
+                .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(Stream.of(awayChunks).allMatch(c -> level.areEntitiesLoaded(c.toLong())),
+                        "the chunks away from the nest did not load")))
+                .thenExecute(() -> {
+                    // Spawn a synthetic occupant, a SpawnOrigin.SUMMONED child linked to it, and an unrelated bystander.
+                    ArmorStand occupant = armorStand(level, middle[0], null);
+                    ArmorStand summoned = armorStand(level, middle[0].offset(2, 0, 0), occupant.getUUID());
+                    armorStand(level, middle[0].offset(-2, 0, 0), null);
                     companionIds[0] = occupant.getUUID();
                     companionIds[1] = summoned.getUUID();
-                    // Add the synthetic occupant into ArkState.SniperNest so SniperNests.take clears it & its summoned child.
+                    // An occupant away from the nest, what it summoned and a bystander, left to unload; and what the first
+                    // occupant summoned, as far the other way, kept loaded.
+                    BlockPos there = middle[0].offset(AWAY, 0, 0);
+                    ArmorStand awayOccupant = armorStand(level, there, null);
+                    away[0] = awayOccupant.getUUID();
+                    away[1] = armorStand(level, there.offset(2, 0, 0), awayOccupant.getUUID()).getUUID();
+                    away[2] = armorStand(level, there.offset(-2, 0, 0), null).getUUID();
+                    away[3] = armorStand(level, middle[0].offset(0, 0, AWAY), occupant.getUUID()).getUUID();
+                    level.setChunkForced(awayChunks[0].x, awayChunks[0].z, false);
+                    // Add the synthetic occupants into ArkState.SniperNest so SniperNests.take clears them & their summoned children.
                     ArkState.get(server).noteSniperNest(placed[0].cycle(), new ArkState.SniperNest(placed[0].cycle(), placed[0].dimension(),
-                            placed[0].origin(), placed[0].rotation(), placed[0].box(), List.of(occupant.getUUID())));
-                    TEST_EPOCH.set(1);
+                            placed[0].origin(), placed[0].rotation(), placed[0].box(), List.of(occupant.getUUID(), awayOccupant.getUUID())));
                 })
+                .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(level.getEntity(away[0]) == null && level.getEntity(away[1]) == null
+                        && level.getEntity(away[2]) == null, "the ones away from the nest did not unload")))
+                .thenExecute(() -> TEST_EPOCH.set(1))
                 .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(nest(server).filter(n -> n.cycle().equals(first.key() + " @1")).isPresent()
                         && !SniperNests.busy(), "sniper nest did not move on region epoch advance")))
                 .thenExecute(() -> {
                     placed[1] = nest(server).orElseThrow();
                     stands(h, first, placed[1]);
                     h.assertFalse(placed[1].origin().equals(placed[0].origin()), "sniper nest picked exact same origin on epoch refresh");
+                    h.assertTrue(level.getEntity(away[3]) == null, "what the occupant summoned, loaded away from the nest, stayed");
+                    level.setChunkForced(awayChunks[1].x, awayChunks[1].z, false);
+                    level.setChunkForced(awayChunks[0].x, awayChunks[0].z, true);
                     keep(level, placed[0].box(), true);
                 })
-                .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(entitiesIn(level, placed[0].box()), "old epoch nest entities not loaded")))
+                .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(entitiesIn(level, placed[0].box()) && level.areEntitiesLoaded(awayChunks[0].toLong())
+                        && level.getEntity(away[2]) != null, "old epoch nest entities not loaded")))
                 .thenExecute(() -> {
                     BoundingBox oldBox = placed[0].box();
                     for (BlockPos p : BlockPos.betweenClosed(oldBox.minX(), oldBox.minY(), oldBox.minZ(), oldBox.maxX(), oldBox.maxY(), oldBox.maxZ())) {
@@ -400,7 +431,10 @@ public final class SniperNestTests {
                     h.assertTrue(level.getEntity(companionIds[1]) == null, "old summoned child remained after epoch refresh");
                     List<ArmorStand> spared = level.getEntitiesOfClass(ArmorStand.class, AABB.of(oldBox).inflate(4));
                     h.assertTrue(spared.size() == 1, "bystander should remain near old nest, found " + spared.size());
+                    h.assertTrue(level.getEntity(away[0]) == null, "the occupant away from the nest came back as its chunk loaded");
+                    h.assertTrue(level.getEntity(away[1]) == null, "what the occupant away from the nest summoned came back");
                     keep(level, oldBox, false);
+                    level.setChunkForced(awayChunks[0].x, awayChunks[0].z, false);
                 })
                 .thenWaitUntil(Waits.eachTick(() -> h.assertFalse(level.getChunkSource().hasChunk(placed[1].origin().getX() >> 4,
                         placed[1].origin().getZ() >> 4), "old epoch nest chunk still loaded")))
@@ -418,6 +452,15 @@ public final class SniperNestTests {
                     }
                 })
                 .thenSucceed();
+    }
+
+    /** An armour stand at {@code at}, summoned by {@code parent} if one is given. */
+    private static ArmorStand armorStand(ServerLevel level, BlockPos at, @Nullable UUID parent) {
+        ArmorStand stand = EntityType.ARMOR_STAND.create(level);
+        stand.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        if (parent != null) SpawnOrigin.mark(stand, SpawnOrigin.of(SpawnOrigin.Kind.SUMMONED, ApocArk.id("test"), parent));
+        level.addFreshEntity(stand);
+        return stand;
     }
 
     private static void keep(ServerLevel level, BoundingBox box, boolean on) {

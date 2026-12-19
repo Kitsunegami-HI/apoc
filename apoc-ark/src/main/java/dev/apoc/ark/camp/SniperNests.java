@@ -17,6 +17,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.LongSupplier;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -32,9 +33,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
-import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
@@ -54,8 +55,8 @@ public final class SniperNests {
     /** Unloaded candidates drawn and ranked by height/biome before chunk loading begins. */
     private static final int POOL = 160;
     private static final int MAX_DRAWS = POOL * 8;
-    /** Radius around the old nest loaded to clear Alpha Wolf and any summoned companion hound. */
-    static final int OCCUPANT_REACH = 32;
+    /** Radius around the old nest loaded to clear Alpha Wolf and any summoned companion hound now (those further go as they load). */
+    public static final int OCCUPANT_REACH = 32;
 
     private static @Nullable Job job;
     private static final Set<ResourceLocation> MISSING = new HashSet<>();
@@ -79,6 +80,26 @@ public final class SniperNests {
     static void onStopping(ServerStoppingEvent event) {
         if (job != null) job.letGo(true);
         job = null;
+    }
+
+    /**
+     * Who a nest taken away had put in, and what they summoned, does not come back: its boss may have been out of the
+     * chunks loaded round the nest as it went (Alpha Wolf's home reaches far wider), and would come in again as his chunk
+     * loads.
+     * Nothing here touches the world (this may come before the chunk is ready).
+     */
+    @SubscribeEvent
+    static void onJoin(EntityJoinLevelEvent event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        ArkState state = ArkState.get(level.getServer());
+        if (!state.anySniperNestGone()) return;
+        Entity entity = event.getEntity();
+        if (state.sniperNestGone(entity.getUUID()) || summonedBy(entity, state::sniperNestGone)) event.setCanceled(true);
+    }
+
+    /** Whether {@code entity} came from (was summoned or turned by) one of {@code whom}. */
+    private static boolean summonedBy(Entity entity, Predicate<UUID> whom) {
+        return SpawnOrigin.marked(entity) && SpawnOrigin.get(entity).parent().filter(whom).isPresent();
     }
 
     /** Placement cycle key combining the landing area key and region epoch (epoch 0 omits the suffix). */
@@ -302,19 +323,23 @@ public final class SniperNests {
                 new ChunkPos(new BlockPos(box.maxX(), 0, box.maxZ()))).toList();
     }
 
-    /** Clears {@code old}'s occupant (plus any summoned children) and its blocks, leaving the terrain underneath. */
+    /**
+     * Clears {@code old}'s occupant (plus any summoned children) and its blocks, leaving the terrain underneath. Those
+     * loaded go now, wherever they are; those not loaded go as they come back ({@link #onJoin}).
+     */
     static void take(ServerLevel level, ArkState.SniperNest old) {
         Set<UUID> occupants = Set.copyOf(old.occupants());
+        ArkState.get(level.getServer()).noteSniperNestGone(occupants);
         for (UUID id : occupants) {
             Entity occupant = level.getEntity(id);
             if (occupant != null) occupant.discard();
         }
         if (!occupants.isEmpty()) {
-            AABB reach = AABB.of(old.box()).inflate(OCCUPANT_REACH);
-            for (Entity e : level.getEntities((Entity) null, reach,
-                    candidate -> SpawnOrigin.get(candidate).parent().filter(occupants::contains).isPresent())) {
-                e.discard();
+            List<Entity> summoned = new ArrayList<>();
+            for (Entity e : level.getAllEntities()) {
+                if (e != null && summonedBy(e, occupants::contains)) summoned.add(e);
             }
+            summoned.forEach(Entity::discard);
         }
         BoundingBox box = old.box();
         for (BlockPos p : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {

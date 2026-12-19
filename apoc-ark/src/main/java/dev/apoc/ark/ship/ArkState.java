@@ -1,10 +1,12 @@
 package dev.apoc.ark.ship;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -100,6 +102,13 @@ public final class ArkState extends SavedData {
     private @Nullable String sniperNestCycle;
     /** The sniper nest standing, if one does. */
     private @Nullable SniperNest sniperNest;
+    /**
+     * Who the markers of the sniper nests taken away put in, the last {@value #SNIPER_NEST_GONE}: one not loaded as its nest
+     * went (Alpha Wolf keeps far wider than the chunks loaded round it then), and what it summoned, goes as it comes back.
+     */
+    private final LinkedHashSet<UUID> sniperNestGone = new LinkedHashSet<>();
+    /** How many of those are kept: one a move. */
+    public static final int SNIPER_NEST_GONE = 1024;
 
     public static ArkState get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -228,6 +237,27 @@ public final class ArkState extends SavedData {
         setDirty();
     }
 
+    /** Whether {@code id} was put in by a sniper nest since taken away. */
+    public boolean sniperNestGone(UUID id) {
+        return sniperNestGone.contains(id);
+    }
+
+    /** Whether any sniper nest has been taken away with someone its markers put in. */
+    public boolean anySniperNestGone() {
+        return !sniperNestGone.isEmpty();
+    }
+
+    /** Notes who a sniper nest taken away had put in; the oldest go past {@value #SNIPER_NEST_GONE}. */
+    public void noteSniperNestGone(Collection<UUID> ids) {
+        if (ids.isEmpty()) return;
+        for (UUID id : ids) {
+            sniperNestGone.remove(id);
+            sniperNestGone.add(id);
+        }
+        while (sniperNestGone.size() > SNIPER_NEST_GONE) sniperNestGone.removeFirst();
+        setDirty();
+    }
+
     /** Records a freshly placed hull, forgetting the last one's points and berths. */
     void placed(ResourceLocation template, ResourceKey<Level> where, BoundingBox hullBox, Map<ArkPoint, Spot> spots, List<Spot> berthSpots,
                 @Nullable BoundingBox infirmaryBox) {
@@ -267,6 +297,11 @@ public final class ArkState extends SavedData {
         if (stall != null) tag.put("stall", save(stall));
         if (sniperNestCycle != null) tag.putString("sniper_nest_cycle", sniperNestCycle);
         if (sniperNest != null) tag.put("sniper_nest", save(sniperNest));
+        if (!sniperNestGone.isEmpty()) {
+            ListTag gone = new ListTag();
+            sniperNestGone.forEach(id -> gone.add(NbtUtils.createUUID(id)));
+            tag.put("sniper_nest_gone", gone);
+        }
         return tag;
     }
 
@@ -369,6 +404,7 @@ public final class ArkState extends SavedData {
         if (tag.contains("stall", Tag.TAG_COMPOUND)) state.stall = stall(tag.getCompound("stall"));
         if (!tag.getString("sniper_nest_cycle").isEmpty()) state.sniperNestCycle = tag.getString("sniper_nest_cycle");
         if (tag.contains("sniper_nest", Tag.TAG_COMPOUND)) state.sniperNest = sniperNest(tag.getCompound("sniper_nest"));
+        for (Tag id : tag.getList("sniper_nest_gone", Tag.TAG_INT_ARRAY)) state.sniperNestGone.add(NbtUtils.loadUUID(id));
         return state;
     }
 }
