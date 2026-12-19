@@ -1,6 +1,7 @@
 package dev.apoc.raid.search;
 
 import dev.apoc.raid.ApocRaid;
+import dev.apoc.raid.CarriedSlots;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
@@ -23,8 +24,10 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * The screen of a {@link Searchable}: its slots above, in one to six rows, the player's inventory below. Things only come
- * out: nothing can be put into its slots, by hand, shift-click, drag or swap. A slot the player cannot see into yet (see
+ * The screen of a {@link Searchable}: its slots above, in one to six rows, the player's inventory below, and right of
+ * them the rig and the backpack the player wears ({@link CarriedSlots}). Things only come out: nothing can be put into its
+ * slots, by hand, shift-click, drag or swap; what is taken goes into the player's slots as they choose, or by shift-click
+ * as a pickup would go (stacks of it topped up first, then the inventory's, the rig's, the backpack's empty slots). A slot the player cannot see into yet (see
  * {@link SearchState}) reaches the client as hidden, with nothing in it, and cannot be taken; the client learns which
  * slots are hidden, which one is being searched and how far, through data slots. The search moves as the server sends
  * the menu's changes, once each tick while it is open.
@@ -46,6 +49,7 @@ public final class SearchMenu extends AbstractContainerMenu {
     public static final int WIDTH = 9 * SLOT;
 
     private final int rows;
+    private final CarriedSlots carried;
     private final @Nullable Searchable target;
     private final @Nullable ServerPlayer player;
     private final @Nullable View view;
@@ -75,6 +79,7 @@ public final class SearchMenu extends AbstractContainerMenu {
         int inventoryY = labelY(rows) + LABEL, hotbarY = height(rows) - SLOT;
         for (int i = 0; i < 27; i++) addSlot(new Slot(inventory, i + 9, i % 9 * SLOT + 1, inventoryY + i / 9 * SLOT + 1));
         for (int i = 0; i < 9; i++) addSlot(new Slot(inventory, i, i * SLOT + 1, hotbarY + 1));
+        carried = CarriedSlots.add(inventory.player, slots.size(), WIDTH, this::addSlot);
         for (int i = 0; i < MASK_WORDS; i++) hidden[i] = addDataSlot(DataSlot.standalone());
         addDataSlot(cursor);
         addDataSlot(progress);
@@ -107,6 +112,11 @@ public final class SearchMenu extends AbstractContainerMenu {
 
     public int rows() {
         return rows;
+    }
+
+    /** The rig's and the backpack's slots, after the inventory's. */
+    public CarriedSlots carried() {
+        return carried;
     }
 
     /** Whether slot {@code slot} of the container holds something the player cannot see yet. */
@@ -169,13 +179,15 @@ public final class SearchMenu extends AbstractContainerMenu {
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         int containerSlots = rows * 9;
-        // Shift-clicking in the player's inventory moves nothing: these containers only give.
+        // Shift-clicking in the player's slots (the inventory, the rig, the backpack) moves nothing: these containers only give.
         if (index >= containerSlots) return ItemStack.EMPTY;
         Slot slot = slots.get(index);
         if (!slot.hasItem() || !slot.mayPickup(player)) return ItemStack.EMPTY;
         ItemStack stack = slot.getItem();
         ItemStack moved = stack.copy();
-        if (!moveItemStackTo(stack, containerSlots, slots.size(), true)) return ItemStack.EMPTY;
+        // The inventory's as vanilla does from a chest, the hotbar's last first; then the rig's and the backpack's.
+        IntStream inventory = IntStream.iterate(containerSlots + 35, i -> i >= containerSlots, i -> i - 1);
+        if (!carried.moveIn(stack, slots, inventory, i -> moveItemStackTo(stack, i, i + 1, false))) return ItemStack.EMPTY;
         // The move shrank the stack where it lies, past the view's removeItem: tell the target here.
         if (target != null && this.player != null) target.taken(this.player, moved.copyWithCount(moved.getCount() - stack.getCount()));
         if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
