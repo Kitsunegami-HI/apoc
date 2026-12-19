@@ -241,19 +241,13 @@ public final class Rescues {
                 saved(her);
                 return;
             }
-            if (her != null && her.getVehicle() instanceof net.minecraft.world.entity.player.Player) {
-                // Carried: where she lies follows her, and the refresh that counts with it (her region's as she is carried on).
-                GlobalPos at = GlobalPos.of(her.level().dimension(), her.blockPosition());
-                hires.setLies(id, at, epoch(server, at));
-                her.setAwaitingRescue(true);
-                return;
-            }
-            // Where she lies: where she fell, or was last carried to (not where she was last seen, which followed her).
+            // Where she lies, with the epoch of its region: where she fell, or where she has been carried to since (not where
+            // she was last seen, which follows her as she is carried, while the epoch stayed that of where she fell).
             Optional<GlobalPos> lies = hire.lies().isPresent() ? hire.lies() : hire.seen();
             if (!refreshed(server, lies, hire.epoch())) {
                 if (her != null) {
                     her.setAwaitingRescue(true);
-                    // Put down, or laid on a bed, somewhere else: she lies there now.
+                    // Moved (carried on, put down, laid on a bed): she lies there now, and its region's refresh is what counts.
                     GlobalPos at = GlobalPos.of(her.level().dimension(), her.blockPosition());
                     if (lies.filter(at::equals).isEmpty()) hires.setLies(id, at, epoch(server, at));
                 }

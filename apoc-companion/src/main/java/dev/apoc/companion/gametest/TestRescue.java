@@ -38,7 +38,7 @@ public final class TestRescue {
     /** The region epoch everywhere; east of {@link #BORDER} (when set: an absolute x), another region's, {@code EPOCH + EAST}. */
     static volatile long EPOCH;
     static volatile @Nullable Integer BORDER;
-    static final long EAST = 1000;
+    static volatile long EAST = 1000;
     /** Where casualties and those coming home are brought aboard; null for none (the world's spawn then). */
     static volatile @Nullable GlobalPos INFIRMARY, ARRIVALS;
     /** The revival fee. */
@@ -65,6 +65,7 @@ public final class TestRescue {
     /** Nothing left, nowhere to be brought, no fee, the epoch where it was. */
     static void reset() {
         BORDER = null;
+        EAST = 1000;
         LEFT.clear();
         INFIRMARY = null;
         ARRIVALS = null;

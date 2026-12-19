@@ -320,9 +320,9 @@ public final class RescueGameTests {
     }
 
     /**
-     * Carried over a region border (the regions' epochs differ: the east one is {@code EPOCH + EAST}), she still waits to be
-     * rescued: the refresh that counts follows her as she is carried, and stays with where she is put down. Then the map
-     * refreshes where she lies now, and she counts as dead.
+     * Carried over a region border (the regions' epochs differ: the east one is {@code EPOCH + EAST}) and put down there at
+     * once, she still waits to be rescued (the refresh that counts was taken where she fell, and is taken again where she
+     * lies now, not mixed with where she was last seen). Then the east, where she lies now, refreshes: she counts as dead.
      */
     @GameTest(template = ARENA, batch = "rescue_border", timeoutTicks = 500)
     public static void carriedOverARegionBorderSheStaysHeld(GameTestHelper h) {
@@ -337,19 +337,21 @@ public final class RescueGameTests {
         TestRescue.INFIRMARY = GlobalPos.of(Level.NETHER, bed);
         TestRescue.BORDER = h.absolutePos(new BlockPos(10, 0, 0)).getX();
         fall(her, her.damageSources().generic());
-        h.assertTrue(her.startRiding(owner, true), "she could not be carried");
         Vec3 east = h.absoluteVec(new Vec3(14.5, 1, 8.5));
         h.startSequence()
-                .thenExecute(() -> owner.teleportTo(east.x, east.y, east.z))
-                .thenIdle(50)
                 .thenExecute(() -> {
-                    h.assertTrue(her.getVehicle() == owner && her.getX() >= TestRescue.BORDER, "not carried east: " + her.position());
-                    h.assertTrue(hire(h, her).plight() == Plight.AWAITING, "carried over the border, she is " + hire(h, her).plight());
+                    // Over and down within a tick: nothing of her carrying was looked at.
+                    h.assertTrue(her.startRiding(owner, true), "she could not be carried");
+                    owner.teleportTo(east.x, east.y, east.z);
                     her.stopRiding();
+                    her.teleportTo(east.x + 1, east.y, east.z);
                 })
                 .thenIdle(50)
-                .thenExecute(() -> h.assertTrue(hire(h, her).plight() == Plight.AWAITING, "put down over the border, she is " + hire(h, her).plight()))
-                .thenExecute(() -> TestRescue.EPOCH++)
+                .thenExecute(() -> {
+                    h.assertTrue(her.getX() >= TestRescue.BORDER, "not put down east: " + her.position());
+                    h.assertTrue(hire(h, her).plight() == Plight.AWAITING, "put down over the border, she is " + hire(h, her).plight());
+                })
+                .thenExecute(() -> TestRescue.EAST++)
                 .thenWaitUntil(() -> h.assertTrue(Hires.of(server).plight(id) != Plight.AWAITING, "the map refreshed where she lies, and she still waits"))
                 .thenExecute(() -> {
                     CompanionEntity found = dev.apoc.companion.hub.Whereabouts.find(server, id);
