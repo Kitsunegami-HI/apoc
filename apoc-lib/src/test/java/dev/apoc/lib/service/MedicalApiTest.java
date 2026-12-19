@@ -1,9 +1,15 @@
 package dev.apoc.lib.service;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.network.chat.Component;
 import org.junit.jupiter.api.Test;
 
 class MedicalApiTest {
@@ -31,5 +37,22 @@ class MedicalApiTest {
     void withoutAProviderNoOneHeldIsRescued() {
         assertNull(MedicalApi.ABSENT.planRescue(null, null, null));
         assertFalse(MedicalApi.ABSENT.rescue(null, null, null));
+    }
+
+    /** lib 1.31.0: without apoc-medical nobody has wounds a paid treatment mends, and treating mends nothing. */
+    @Test
+    void withoutAProviderThereIsNothingToTreat() {
+        assertTrue(MedicalApi.ABSENT.treatment(null).isEmpty());
+        assertFalse(MedicalApi.ABSENT.treat(null));
+    }
+
+    /** lib 1.31.0: a treatment's lines are its own, whatever happens to the list it was made from. */
+    @Test
+    void aTreatmentKeepsItsLines() {
+        List<Component> lines = new ArrayList<>(List.of(Component.literal("left leg")));
+        MedicalApi.Treatment treatment = new MedicalApi.Treatment(3, 1, 0, false, lines);
+        lines.clear();
+        assertEquals(1, treatment.lines().size());
+        assertThrows(UnsupportedOperationException.class, () -> treatment.lines().add(Component.literal("more")));
     }
 }
