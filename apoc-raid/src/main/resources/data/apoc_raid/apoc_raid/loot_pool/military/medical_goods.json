@@ -1,0 +1,11 @@
+{
+  "sort": "medical_goods",
+  "items": [
+    {"item": "apoc_raid:syringe_pack", "max": 3, "weight": 12, "worth": 7},
+    {"item": "apoc_raid:medical_alcohol", "max": 2, "weight": 11, "worth": 8},
+    {"item": "apoc_raid:latex_tubing", "max": 2, "weight": 9, "worth": 18},
+    {"item": "apoc_raid:saline_bag", "max": 2, "weight": 9, "worth": 20},
+    {"item": "apoc_raid:blood_cooler", "weight": 5, "worth": 65},
+    {"item": "apoc_raid:defib_module", "weight": 3, "worth": 140}
+  ]
+}

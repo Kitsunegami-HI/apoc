@@ -53,6 +53,14 @@ class ArkConfigTest {
         assertEquals(128, ArkConfig.defaultStall().distance());
     }
 
+    /** The sniper nest uses apoc-ark's camp/sniper_nest template by default, 128 blocks at least from the anchor and safehouses. */
+    @Test
+    void theSniperNestIsInCamp() {
+        assertEquals(ArkConfig.SniperNest.DEFAULT, ArkConfig.defaultSniperNest());
+        assertEquals(ResourceLocation.parse("apoc_ark:camp/sniper_nest"), ArkConfig.defaultSniperNest().template().orElseThrow());
+        assertEquals(128, ArkConfig.defaultSniperNest().distance());
+    }
+
     /** On its own apoc-ark leaves players where vanilla puts them; the pack turns these on. It pre-generates by default. */
     @Test
     void comingAboardIsThePacksAndPregenIsOn() {

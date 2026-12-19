@@ -1,0 +1,14 @@
+{
+  "sort": "mechanical",
+  "items": [
+    {"item": "apoc_raid:spark_plug", "max": 3, "weight": 12, "worth": 8},
+    {"item": "apoc_raid:drive_belt", "max": 2, "weight": 11, "worth": 9},
+    {"item": "apoc_raid:pipe_wrench", "weight": 8, "worth": 24},
+    {"item": "apoc_raid:hydraulic_oil", "max": 2, "weight": 8, "worth": 26},
+    {"item": "apoc_raid:copper_coil", "max": 2, "weight": 8, "worth": 28},
+    {"item": "apoc_raid:bearing_set", "max": 2, "weight": 6, "worth": 48},
+    {"item": "apoc_raid:pressure_gauge", "weight": 6, "worth": 52},
+    {"item": "apoc_raid:brushless_motor", "weight": 5, "worth": 68},
+    {"item": "apoc_raid:gyroscope", "weight": 3, "worth": 135}
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_raid:item/amber_reliquary"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_raid:item/amber_reliquary"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_raid:item/collectible/amber_reliquary"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/amber_reliquary"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_raid:item/collectible/amber_reliquary"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/amber_reliquary"
+    }
+  }
+}

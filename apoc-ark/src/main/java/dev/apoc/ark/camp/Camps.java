@@ -7,16 +7,19 @@ import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.landing.LandingArea;
 import dev.apoc.ark.landing.LandingPregen;
 import dev.apoc.ark.ship.ArkState;
+import dev.apoc.lib.attach.SpawnOrigin;
 import dev.apoc.map.TerrainSummary;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import javax.annotation.Nullable;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
@@ -30,6 +33,8 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.AABB;
@@ -48,7 +53,7 @@ import org.slf4j.Logger;
  * <p>What belongs to other mods is named by data markers in it (structure blocks in data mode), and is put in only if
  * the mod is there:
  * <ul>
- *   <li>{@code apoc_ark:block <block> <other>}: that block; without its mod, the other.</li>
+ *   <li>{@code apoc_ark:block <block> <other>}: that block (optionally with {@code [state]} and {@code {nbt}}); without its mod, the other.</li>
  *   <li>{@code apoc_ark:entity <type> <facing> <nbt>}: that entity, facing that way; without its mod, nothing.</li>
  * </ul>
  */
@@ -162,7 +167,7 @@ public final class Camps {
         for (StructureTemplate.StructureBlockInfo marker : markers) {
             String metadata = marker.nbt() == null ? "" : marker.nbt().getString("metadata");
             try {
-                Entity entity = mark(level, marker.pos(), metadata, box, settings.getRotation());
+                Entity entity = mark(level, id, marker.pos(), metadata, box, settings.getRotation());
                 if (entity != null) put.add(entity);
             } catch (CommandSyntaxException | RuntimeException e) {
                 level.setBlock(marker.pos(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -173,29 +178,108 @@ public final class Camps {
     }
 
     /** Puts in what the marker at {@code pos} names, the template turned {@code rotation}: the entity it put in, if any. */
-    private static @Nullable Entity mark(ServerLevel level, BlockPos pos, String metadata, AABB camp, Rotation rotation) throws CommandSyntaxException {
-        String[] words = metadata.trim().split("\\s+", 4);
-        switch (words[0]) {
+    private static @Nullable Entity mark(ServerLevel level, ResourceLocation id, BlockPos pos, String metadata, AABB camp, Rotation rotation)
+            throws CommandSyntaxException {
+        String trimmed = metadata.trim();
+        int space = firstWhitespace(trimmed);
+        String kind = space < 0 ? trimmed : trimmed.substring(0, space);
+        String rest = space < 0 ? "" : trimmed.substring(space + 1).trim();
+        switch (kind) {
             case "apoc_ark:block" -> {
-                Block block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(words[1]))
-                        .orElseGet(() -> BuiltInRegistries.BLOCK.get(ResourceLocation.parse(words[2])));
-                level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_CLIENTS);
+                List<String> specs = splitSpecs(rest);
+                if (specs.size() != 2) throw new IllegalArgumentException("expected two block specs");
+                ResourceLocation primaryId = ResourceLocation.parse(blockId(specs.get(0)));
+                String chosen = BuiltInRegistries.BLOCK.containsKey(primaryId) ? specs.get(0) : specs.get(1);
+                BlockStateParser.BlockResult parsed = BlockStateParser.parseForBlock(level.holderLookup(Registries.BLOCK), chosen, true);
+                BlockState state = parsed.blockState().rotate(rotation);
+                level.setBlock(pos, state, Block.UPDATE_CLIENTS);
+                CompoundTag nbt = parsed.nbt();
+                if (nbt != null) {
+                    BlockEntity be = level.getBlockEntity(pos);
+                    if (be != null) {
+                        CompoundTag copy = nbt.copy();
+                        copy.putInt("x", pos.getX());
+                        copy.putInt("y", pos.getY());
+                        copy.putInt("z", pos.getZ());
+                        be.loadWithComponents(copy, level.registryAccess());
+                        be.setChanged();
+                    }
+                }
                 return null;
             }
             case "apoc_ark:entity" -> {
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-                CompoundTag nbt = TagParser.parseTag(words[3]);
-                nbt.putString("id", words[1]);
-                EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(words[1])).orElse(null);
-                float yaw = rotation.rotate(Direction.byName(words[2])).toYRot();
-                return type == null ? null : stand(level, pos, type, nbt, yaw, camp);
+                String[] words = rest.split("\\s+", 3);
+                CompoundTag nbt = TagParser.parseTag(words[2]);
+                nbt.putString("id", words[0]);
+                EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(words[0])).orElse(null);
+                float yaw = rotation.rotate(Direction.byName(words[1])).toYRot();
+                return type == null ? null : stand(level, id, pos, type, nbt, yaw, camp);
             }
             default -> throw new IllegalArgumentException("no such marker");
         }
     }
 
+    private static int firstWhitespace(String text) {
+        for (int i = 0; i < text.length(); i++) {
+            if (Character.isWhitespace(text.charAt(i))) return i;
+        }
+        return -1;
+    }
+
+    /** Splits block specs on top-level whitespace, keeping {@code [...]}, {@code {...}}, and quoted strings intact. */
+    private static List<String> splitSpecs(String text) {
+        List<String> out = new ArrayList<>();
+        StringBuilder cur = new StringBuilder();
+        int brackets = 0, braces = 0;
+        char quote = 0;
+        boolean escaped = false;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (quote != 0) {
+                cur.append(c);
+                if (escaped) escaped = false;
+                else if (c == '\\') escaped = true;
+                else if (c == quote) quote = 0;
+                continue;
+            }
+            if (c == '"' || c == '\'') {
+                quote = c;
+                cur.append(c);
+            } else if (c == '[') {
+                brackets++;
+                cur.append(c);
+            } else if (c == ']' && brackets > 0) {
+                brackets--;
+                cur.append(c);
+            } else if (c == '{') {
+                braces++;
+                cur.append(c);
+            } else if (c == '}' && braces > 0) {
+                braces--;
+                cur.append(c);
+            } else if (brackets == 0 && braces == 0 && Character.isWhitespace(c)) {
+                if (!cur.isEmpty()) {
+                    out.add(cur.toString());
+                    cur.setLength(0);
+                }
+            } else {
+                cur.append(c);
+            }
+        }
+        if (!cur.isEmpty()) out.add(cur.toString());
+        return out;
+    }
+
+    private static String blockId(String spec) {
+        int bracket = spec.indexOf('[');
+        int brace = spec.indexOf('{');
+        int end = bracket < 0 ? brace : brace < 0 ? bracket : Math.min(bracket, brace);
+        return end < 0 ? spec : spec.substring(0, end);
+    }
+
     /** Stands an entity at {@code pos}: the one there, if the camp has been here before, goes. */
-    private static @Nullable Entity stand(ServerLevel level, BlockPos pos, EntityType<?> type, CompoundTag nbt, float yaw, AABB camp) {
+    private static @Nullable Entity stand(ServerLevel level, ResourceLocation template, BlockPos pos, EntityType<?> type, CompoundTag nbt, float yaw, AABB camp) {
         level.getEntities(type, camp, old -> old.blockPosition().getX() == pos.getX() && old.blockPosition().getZ() == pos.getZ()).forEach(Entity::discard);
         @Nullable Entity entity = EntityType.loadEntityRecursive(nbt, level, e -> {
             e.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, 0);
@@ -203,6 +287,8 @@ public final class Camps {
             e.setYBodyRot(yaw);
             return e;
         });
-        return entity != null && level.addFreshEntity(entity) ? entity : null;
+        if (entity == null) return null;
+        if (!SpawnOrigin.marked(entity)) SpawnOrigin.mark(entity, SpawnOrigin.of(SpawnOrigin.Kind.STRUCTURE, template));
+        return level.addFreshEntity(entity) ? entity : null;
     }
 }

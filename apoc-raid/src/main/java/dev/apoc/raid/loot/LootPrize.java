@@ -23,7 +23,7 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
 @EventBusSubscriber(modid = ApocRaid.MODID)
 public record LootPrize(List<ResourceLocation> locks, String sort, double chance, List<LootPool.Entry> items) {
     public static final Codec<LootPrize> CODEC = RecordCodecBuilder.create(i -> i.group(
-            ResourceLocation.CODEC.listOf().fieldOf("locks").forGetter(LootPrize::locks),
+            ResourceLocation.CODEC.listOf().optionalFieldOf("locks", List.of()).forGetter(LootPrize::locks),
             Codec.STRING.fieldOf("sort").forGetter(LootPrize::sort),
             Codec.doubleRange(0, 1).fieldOf("chance").forGetter(LootPrize::chance),
             LootPool.Entry.CODEC.listOf().fieldOf("items").forGetter(LootPrize::items)
@@ -36,8 +36,10 @@ public record LootPrize(List<ResourceLocation> locks, String sort, double chance
         event.addListener(LOADER);
     }
 
-    /** Those there may be in a container of these {@code sorts}, behind {@code locked}. */
+    /** Those there may be in a container of these {@code sorts}, behind {@code locked}. Empty locks apply anywhere. */
     public static List<LootPrize> of(List<String> sorts, Set<ResourceLocation> locked) {
-        return LOADER.entries().values().stream().filter(prize -> sorts.contains(prize.sort) && prize.locks.stream().anyMatch(locked::contains)).toList();
+        return LOADER.entries().values().stream()
+                .filter(prize -> sorts.contains(prize.sort) && (prize.locks.isEmpty() || prize.locks.stream().anyMatch(locked::contains)))
+                .toList();
     }
 }

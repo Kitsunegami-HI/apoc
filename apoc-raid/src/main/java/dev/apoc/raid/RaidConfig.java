@@ -492,7 +492,7 @@ public final class RaidConfig {
 
     static {
         BUILDER.comment("Loot containers: rolled when opened (and again once the region's epoch has changed), searched slot by slot",
-                "while open, 0.5 to 5 seconds a slot by quality. Their kinds are data (apoc_raid/container_type).").push("loot");
+                "while open, 0.5 to 5.5 seconds a slot by quality. Their kinds are data (apoc_raid/container_type).").push("loot");
     }
 
     static final ModConfigSpec.DoubleValue SEARCH_SPEED = BUILDER
@@ -512,7 +512,7 @@ public final class RaidConfig {
 
     static final ModConfigSpec.DoubleValue DEPLETION_PER_VALUE = BUILDER
             .comment("Depletion a roll adds to its region per point of value it gave (a common stack is worth 1, uncommon 2, rare 4,",
-                    "epic 8, legendary 16).")
+                    "epic 8, legendary 16, mythic 32).")
             .defineInRange("depletionPerValue", 0.05, 0.0, 10.0);
 
     /** Public for the GameTests, which set it for a moment. */

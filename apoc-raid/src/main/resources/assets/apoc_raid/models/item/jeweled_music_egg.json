@@ -1,0 +1,27 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_raid:item/jeweled_music_egg"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_raid:item/jeweled_music_egg"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_raid:item/collectible/jeweled_music_egg"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/jeweled_music_egg"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_raid:item/collectible/jeweled_music_egg"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/jeweled_music_egg"
+    }
+  }
+}

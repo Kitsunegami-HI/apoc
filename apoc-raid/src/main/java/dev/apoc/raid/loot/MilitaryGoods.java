@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -21,6 +22,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  */
 public final class MilitaryGoods {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ApocRaid.MODID);
+    private static final FoodProperties RATION_CAN_FOOD = new FoodProperties.Builder().nutrition(6).saturationModifier(0.6f).build();
     /** From the cheapest up. */
     public static final List<DeferredItem<Item>> ALL = new ArrayList<>();
 
@@ -36,12 +38,14 @@ public final class MilitaryGoods {
 
     private static void goods(Rarity rarity, String... names) {
         for (String name : names) {
+            Item.Properties props = new Item.Properties().rarity(rarity);
+            if ("ration_can".equals(name)) props.food(RATION_CAN_FOOD);
             ALL.add(ITEMS.registerItem(name, properties -> new Item(properties) {
                 @Override
                 public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
                     tooltip.add(Component.translatable(getDescriptionId() + ".desc").withStyle(ChatFormatting.GRAY));
                 }
-            }, new Item.Properties().rarity(rarity)));
+            }, props));
         }
     }
 

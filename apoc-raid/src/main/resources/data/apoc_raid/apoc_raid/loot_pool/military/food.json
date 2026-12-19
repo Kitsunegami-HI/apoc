@@ -14,6 +14,11 @@
     {"item": "minecraft:pumpkin_pie", "max": 3, "weight": 3, "worth": 2.5},
     {"item": "minecraft:honey_bottle", "max": 2, "weight": 3, "worth": 3},
     {"item": "minecraft:golden_carrot", "max": 4, "weight": 2, "worth": 6},
-    {"item": "apoc_raid:ration_can", "max": 2, "weight": 6, "worth": 8}
+    {"item": "apoc_raid:ration_can", "max": 2, "weight": 6, "worth": 8},
+    {"item": "apoc_raid:mre_ration", "max": 2, "weight": 5, "worth": 22},
+    {"item": "apoc_raid:condensed_milk", "max": 2, "weight": 4, "worth": 25},
+    {"item": "apoc_raid:iskra_ration", "max": 2, "weight": 4, "worth": 32},
+    {"item": "apoc_raid:unstoppable_water", "weight": 2, "worth": 65},
+    {"item": "apoc_raid:moonshine", "weight": 1, "worth": 320}
   ]
 }

@@ -1,0 +1,27 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_raid:item/brass_spinner"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_raid:item/brass_spinner"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_raid:item/collectible/brass_spinner"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/brass_spinner"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_raid:item/collectible/brass_spinner"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/brass_spinner"
+    }
+  }
+}

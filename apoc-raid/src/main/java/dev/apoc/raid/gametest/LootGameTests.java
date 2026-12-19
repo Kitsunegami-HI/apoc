@@ -173,7 +173,8 @@ public final class LootGameTests {
                 h.assertFalse(menu.isHidden(i), "slot " + i + " still marked hidden");
             }
             h.assertFalse(container.isEmpty(), "the searched stone is not there for the world");
-            h.assertTrue(Quality.COMMON.ticks() == 10 && Quality.LEGENDARY.ticks() == 100, "qualities take " + Quality.COMMON.ticks() + "-" + Quality.LEGENDARY.ticks() + " ticks, not 0.5-5 s");
+            h.assertTrue(Quality.COMMON.ticks() == 10 && Quality.LEGENDARY.ticks() == 85 && Quality.MYTHIC.ticks() == 110,
+                    "qualities take " + Quality.COMMON.ticks() + "-" + Quality.MYTHIC.ticks() + " ticks, not 0.5-5.5 s");
             for (int q = 1; q < Quality.values().length; q++) {
                 h.assertTrue(Quality.values()[q].ticks() > Quality.values()[q - 1].ticks(), Quality.values()[q] + " is not slower than " + Quality.values()[q - 1]);
             }

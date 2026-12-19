@@ -25,7 +25,9 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // -ParkScenes=raid: an air raid: the warning, raiders over the deck, a hit on a module, a raider close up (RaidScenes).
 // -ParkScenes=style: the ark-style building blocks in a show piece, by day and by night (StyleScenes).
 // -ParkScenes=stall, with the jars of apoc-trade, apoc-companion, apoc-gear and apoc-mobs in run/mods: 千両屋 put in the
-// landing area of a default world by itself, from afar and at its counter (StallScenes).
+// landing area of a default world by itself, from afar and at its counter (StallScenes). -ParkScenes=sniper_nest, with
+// the jars of apoc-mobs, apoc-guns, apoc-gear, apoc-medical, apoc-raid and apoc-facility in run/mods: Alpha Wolf's
+// moving high-ground sniper nest sited and built in a default world (SniperNestScenes).
 neoForge {
     runs {
         client {
