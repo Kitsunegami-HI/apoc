@@ -1,8 +1,8 @@
 package dev.apoc.raid.gametest;
 
+import dev.apoc.lib.service.CarriedSlots;
 import dev.apoc.lib.service.GearQuery;
 import dev.apoc.raid.ApocRaid;
-import dev.apoc.raid.CarriedSlots;
 import dev.apoc.raid.search.SearchMenu;
 import dev.apoc.raid.secure.SecureBox;
 import dev.apoc.raid.secure.SecureBoxMenu;

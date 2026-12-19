@@ -615,7 +615,10 @@ public final class ShelfTests {
         }
         h.runAfterDelay(1, () -> {
             try {
-                TradePayloads.receive(player, bread);
+                // From the view as it is now: a disaster's phase changing meanwhile (the lib's GameTest posts one, maybe in this
+                // batch) redraws the shelf, and the old view's purchase would be refused for that, not for the tick.
+                menu.refresh();
+                TradePayloads.receive(player, new TradePayloads.Buy(menu.containerId, menu.view().generation(), "bread", 1));
                 h.assertTrue(balance(player) == 60 && player.getInventory().countItem(Items.BREAD) == 6, "the next tick should buy again");
             } finally {
                 TradePoints.get(player.server).remove(at);
