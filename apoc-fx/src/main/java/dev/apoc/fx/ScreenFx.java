@@ -30,6 +30,11 @@ public final class ScreenFx {
         return CameraShots.send(player, new FxPayloads.Flash(flash));
     }
 
+    /** Acoustic concussion post-processing (double-vision, radial blur, camera sway); defers to blinding flashes. */
+    public static boolean stun(ServerPlayer player, ScreenStun stun) {
+        return CameraShots.send(player, new FxPayloads.Stun(stun));
+    }
+
     /** Ends every screen effect now. */
     public static boolean clear(ServerPlayer player) {
         return CameraShots.send(player, new FxPayloads.ClearScreen());

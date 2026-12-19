@@ -4,6 +4,7 @@ import dev.apoc.fx.ScreenBlur;
 import dev.apoc.fx.ScreenCover;
 import dev.apoc.fx.ScreenFlash;
 import dev.apoc.fx.ScreenFocus;
+import dev.apoc.fx.ScreenStun;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 
@@ -13,7 +14,9 @@ public final class ScreenState {
     static @Nullable Timed<ScreenBlur> blur;
     static @Nullable Timed<ScreenFocus> focus;
     static final FlashState FLASH = new FlashState();
+    static final StunState STUN = new StunState();
     private static int flashCount;
+    private static int stunCount;
 
     private ScreenState() {}
 
@@ -35,14 +38,20 @@ public final class ScreenState {
         FLASH.trigger(f, FxClock.now(), steady, ((++flashCount) * 0.61803399f) % 1.0f);
     }
 
+    public static void stun(ScreenStun s) {
+        double now = FxClock.now();
+        STUN.trigger(s, now, FLASH.blindHoldEndTick(now), ((++stunCount) * 0.61803399f) % 1.0f);
+    }
+
     public static void clear() {
         cover = null;
         blur = null;
         focus = null;
         FLASH.clear();
+        STUN.clear();
     }
 
-    /** The level changes: depth of field focuses on a point in the old one, so it ends; the cover, blur and flash stay. */
+    /** The level changes: depth of field focuses on a point in the old one, so it ends; the cover, blur, flash and stun stay. */
     static void changeLevel() {
         focus = null;
         FLASH.changeLevel(FxClock.now());
@@ -59,7 +68,9 @@ public final class ScreenState {
         if (cover != null && cover.finished()) cover = null;
         if (blur != null && blur.finished()) blur = null;
         if (focus != null && focus.finished()) focus = null;
-        FLASH.tick(FxClock.now());
+        double now = FxClock.now();
+        FLASH.tick(now);
+        STUN.tick(now);
     }
 
     public static @Nullable Timed<ScreenCover> cover() {
@@ -80,5 +91,19 @@ public final class ScreenState {
 
     public static boolean flashActive() {
         return FLASH.running(FxClock.now());
+    }
+
+    public static StunState.Sample stunSample() {
+        double now = FxClock.now();
+        return STUN.sample(now, FLASH.sample(now), FLASH.blindHoldEndTick(now));
+    }
+
+    public static StunState.Sample stunSample(FlashState.Sample flashSample) {
+        double now = FxClock.now();
+        return STUN.sample(now, flashSample, FLASH.blindHoldEndTick(now));
+    }
+
+    public static boolean stunActive() {
+        return STUN.running(FxClock.now());
     }
 }
