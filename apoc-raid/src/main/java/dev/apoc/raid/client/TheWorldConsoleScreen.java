@@ -228,12 +228,18 @@ public final class TheWorldConsoleScreen extends Screen {
         if (dirty) {
             PacketDistributor.sendToServer(new ArcadePayloads.SaveConsoleWorld(blockPos, game.pack()));
         }
+        super.onClose();
+    }
+
+    /** However the screen goes (closed, or another screen opened over it), its LCD texture is let go of with it. */
+    @Override
+    public void removed() {
         if (texture != null) {
-            texture.close();
+            Minecraft.getInstance().getTextureManager().release(texId);
             texture = null;
             image = null;
         }
-        super.onClose();
+        super.removed();
     }
 
     @Override

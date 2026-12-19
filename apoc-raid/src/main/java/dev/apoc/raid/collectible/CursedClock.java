@@ -10,6 +10,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -55,7 +56,8 @@ public final class CursedClock {
         if (!RiskZones.contains(level, player.blockPosition())) return;
         if (!carriesClock(player)) return;
         long offset = Math.floorMod(player.getUUID().hashCode(), PERIOD_TICKS);
-        boolean onHour = level.getDayTime() % 1000L < 20L;
+        // With the daylight cycle stopped the hour never passes: a clock frozen on the hour would chime every second.
+        boolean onHour = level.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT) && level.getDayTime() % 1000L < 20L;
         boolean onInterval = (player.tickCount + offset) % PERIOD_TICKS < 20;
         if (onHour || onInterval) {
             chimeNow(player);
