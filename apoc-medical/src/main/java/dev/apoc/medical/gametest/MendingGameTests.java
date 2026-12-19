@@ -1,5 +1,6 @@
 package dev.apoc.medical.gametest;
 
+import static dev.apoc.medical.gametest.TestPlayers.hurt;
 import static dev.apoc.medical.gametest.TestPlayers.leave;
 import static dev.apoc.medical.gametest.TestPlayers.survivor;
 
@@ -39,7 +40,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * A paid treatment (lib 1.30.0 {@code MedicalApi.treatment} and {@code treat}; design doc: trade, 治疗): what it mends,
  * all at once (the parts' health, a part at zero, every injury, the lethal wound), and what it leaves (illnesses seen or
  * not, the infection, radiation and miasma, drugs and their load, the cold); nothing for one who is down, well, or has no
- * body. Sheep stand in for companions (the GameTests' own {@code #apoc_medical:gametest/has_body}).
+ * body. One down or held is brought round by it instead (lib 1.33.0 {@code bringingRound} and {@code bringRound}): up and
+ * mended alike, the revival posted with no rescuer. Sheep stand in for companions (the GameTests' own
+ * {@code #apoc_medical:gametest/has_body}).
  */
 @GameTestHolder(ApocMedical.MODID)
 @PrefixGameTestTemplate(false)
@@ -183,6 +186,110 @@ public final class MendingGameTests {
             Downed.revive(player, null);
             h.assertTrue(MedicalApi.get().treatment(player).map(MedicalApi.Treatment::lethal).orElse(false), "got up, the lethal wound is not listed");
             h.assertTrue(MedicalApi.get().treat(player) && !body.lethal() && !body.wounded(), "got up, not mended: " + body);
+        });
+    }
+
+    /** The health {@code body}'s parts are short of, as a treatment counts it (a part barely short not at all). */
+    private static float missing(Body body) {
+        float sum = 0;
+        for (Part part : Part.ALL) if (body.max(part) - body.hp(part) >= 0.05f) sum += body.max(part) - body.hp(part);
+        return sum;
+    }
+
+    /** {@code entity} is up, whole and nothing on it: every part full, no injury, no lethal wound, full health, free to move. */
+    private static void whole(GameTestHelper h, LivingEntity entity, String what) {
+        Body body = Bodies.of(entity);
+        h.assertFalse(body.held() || body.downed() || body.unconscious() || MedicalApi.get().isHeld(entity) || MedicalApi.get().isDowned(entity),
+                what + ": not up: " + body);
+        for (Part part : Part.ALL) {
+            h.assertTrue(body.hp(part) == body.max(part) && !body.heavy(part) && !body.disabled(part), what + ": " + part.id() + " is at " + body.hp(part));
+        }
+        h.assertFalse(body.wounded() || body.lethal() || body.stabilized(), what + ": wounds are left: " + body);
+        h.assertTrue(entity.getHealth() == entity.getMaxHealth() && !Downed.holdsStill(entity), what + ": health " + entity.getHealth());
+        List<String> seen = TestEvents.seen(entity);
+        h.assertTrue(!seen.isEmpty() && seen.getLast().equals("revive") && TestEvents.revivedBy(entity) == null,
+                what + ": the revival was not posted with no rescuer: " + seen + ", by " + TestEvents.revivedBy(entity));
+    }
+
+    /**
+     * One held (a hired companion's 待救; a sheep here), with a fracture and a bleed besides, a cold and a dose of radiation:
+     * a treatment for one up has nothing for it, but bringing it round lists the lethal wound, the chest at zero, the two
+     * injuries and the health its parts are short of. Brought round, it is up and whole, not held, the revival posted
+     * with no rescuer; the cold and the radiation are as they were. Then there is nothing to bring round. A sheep that is
+     * up and hurt is not brought round (that is the treatment's), and a cow (no body) has nothing either way.
+     */
+    @GameTest(template = EMPTY)
+    public static void theHeldAreBroughtRoundWhole(GameTestHelper h) {
+        Sheep sheep = h.spawnWithNoFreeWill(EntityType.SHEEP, new Vec3(1.5, 1, 1.5)), up = h.spawnWithNoFreeWill(EntityType.SHEEP, new Vec3(3.5, 1, 1.5));
+        Cow cow = h.spawnWithNoFreeWill(EntityType.COW, new Vec3(1.5, 1, 3.5));
+        MedicalApi api = MedicalApi.get();
+        hurt(sheep, sheep.damageSources().magic(), 30);
+        Body body = Bodies.of(sheep);
+        h.assertTrue(body.downed(), "the sheep did not go down");
+        body.addWound(Part.RIGHT_LEG, Injuries.FRACTURE, 1);
+        body.addWound(Part.LEFT_ARM, Injuries.LIGHT_BLEED, 1);
+        body.setIllness(Catching.COLD, 20 * 300);
+        body.addDose(Radiation.RADIATION, 120);
+        Downed.hold(sheep, body);
+        h.assertTrue(api.isHeld(sheep), "the sheep is not held: " + body);
+        Map<ResourceLocation, Integer> illnesses = new LinkedHashMap<>(body.illnesses());
+        Map<ResourceLocation, Float> doses = new LinkedHashMap<>(body.doses());
+
+        h.assertTrue(api.treatment(sheep).isEmpty() && !api.treat(sheep) && body.held(), "a treatment for one up was given one held");
+        MedicalApi.Treatment t = api.bringingRound(sheep).orElse(null);
+        h.assertTrue(t != null && t.lethal() && t.wounds() == 2 && t.disabled() >= 1 && body.disabled(Part.CHEST), "listed " + t + " for " + body);
+        h.assertTrue(near(t.missing(), missing(body)), "short of " + t.missing() + ", not " + missing(body));
+        Component chest = lineFor(t, Part.CHEST).orElse(Component.empty());
+        h.assertTrue(mentions(chest, "apoc_medical.screen.condition.lethal") && mentions(chest, "apoc_medical.screen.condition.disabled"), "the chest: " + chest);
+        h.assertTrue(lineFor(t, Part.RIGHT_LEG).map(l -> mentions(l, "apoc_medical.injury.fracture")).orElse(false), "the right leg: " + t.lines());
+
+        h.assertTrue(api.bringRound(sheep), "the sheep was not brought round");
+        whole(h, sheep, "brought round from held");
+        h.assertTrue(body.illnesses().equals(illnesses) && body.doses().equals(doses) && Radiation.dose(body) == 120,
+                "what is inside was touched: " + body.illnesses() + ", " + body.doses());
+        h.assertTrue(api.bringingRound(sheep).isEmpty() && !api.bringRound(sheep) && api.treatment(sheep).isEmpty(), "more to do: " + body);
+
+        Body upBody = Bodies.of(up);
+        upBody.addWound(Part.LEFT_LEG, Injuries.FRACTURE, 1);
+        h.assertTrue(api.treatment(up).isPresent(), "the sheep that is up has nothing to treat");
+        h.assertTrue(api.bringingRound(up).isEmpty() && !api.bringRound(up) && upBody.wound(Part.LEFT_LEG, Injuries.FRACTURE) != null,
+                "one up was brought round");
+        cow.setHealth(3);
+        h.assertTrue(api.bringingRound(cow).isEmpty() && !api.bringRound(cow) && cow.getHealth() == 3, "a cow was brought round");
+        for (LivingEntity e : List.of(sheep, up, cow)) e.discard();
+        h.succeed();
+    }
+
+    /**
+     * One down and not held, a player crawling with a fracture and a cold, and a sheep in a dying coma: bringing each round
+     * lists the lethal wound; brought round, each is up and whole (he crawls no more, it is out cold no more), the revival
+     * posted with no rescuer, the cold left.
+     */
+    @GameTest(template = EMPTY)
+    public static void theDownAreBroughtRoundWhole(GameTestHelper h) {
+        Sheep coma = h.spawnWithNoFreeWill(EntityType.SHEEP, new Vec3(3.5, 1, 1.5));
+        withPlayer(h, player -> {
+            MedicalApi api = MedicalApi.get();
+            Body body = Bodies.of(player);
+            body.addWound(Part.LEFT_LEG, Injuries.FRACTURE, 1);
+            body.setIllness(Catching.COLD, 20 * 300);
+            Downed.enter(player, body, player.damageSources().generic());
+            Bodies.apply(player, body);
+            h.assertTrue(body.downed() && Downed.crawls(player), "not down and crawling: " + body);
+            Body comaBody = Bodies.of(coma);
+            comaBody.set(Part.HEAD, 0);
+            Downed.enter(coma, comaBody, coma.damageSources().generic(), true);
+            h.assertTrue(comaBody.downed() && comaBody.unconscious() && api.isOut(coma), "the sheep is not in a coma: " + comaBody);
+
+            MedicalApi.Treatment his = api.bringingRound(player).orElse(null);
+            h.assertTrue(his != null && his.lethal() && his.wounds() == 1 && his.disabled() >= 1, "listed for him " + his);
+            h.assertTrue(api.bringingRound(coma).map(MedicalApi.Treatment::lethal).orElse(false), "listed for the sheep " + api.bringingRound(coma));
+            h.assertTrue(api.bringRound(player) && api.bringRound(coma), "not brought round");
+            whole(h, player, "him");
+            whole(h, coma, "the sheep");
+            h.assertFalse(Downed.crawls(player) || api.isOut(coma), "he crawls, or the sheep is out cold");
+            h.assertTrue(body.illnesses().containsKey(Catching.COLD), "his cold was cured: " + body.illnesses());
+            coma.discard();
         });
     }
 

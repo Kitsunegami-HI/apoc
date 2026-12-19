@@ -332,6 +332,7 @@
   "apoc_trade.service.treat": "Treatment",
   "apoc_trade.service.treat.text": "Every wound mended at once. Not illness or what is inside the body (colds, typhoid, infection, radiation, miasma, drugs): those need medicine.",
   "apoc_trade.service.treat.closed": "The infirmary is out of order: no treatment until it is repaired",
+  "apoc_trade.service.treat.round": "Bringing round: %s",
   "apoc_trade.bounty.got": "Bounty: %s",
   "apoc_trade.bounty.first": "First kill! Bounty: %s",
   "apoc_trade.bounty.waiting": ", once you extract",

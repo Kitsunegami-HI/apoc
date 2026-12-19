@@ -17,12 +17,14 @@ import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
 
 /**
  * apoc-companion's {@link CompanionQuery} (lib 1.24.0) as trade's GameTests need it, provided when apoc-companion is not
- * there: an entity {@link #own}ed by a player is his companion (a sheep stands in for her). Not in the jar.
+ * there: an entity {@link #own}ed by a player is his companion (a sheep stands in for her); one {@link #countDead counted
+ * dead} lies in the infirmary for her revival fee (lib 1.33.0). Not in the jar.
  */
 @SuppressWarnings("removal") // Bus.MOD: a mod-bus event
 @EventBusSubscriber(modid = ApocTrade.MODID, bus = EventBusSubscriber.Bus.MOD)
 public final class TestCompanions implements CompanionQuery {
     private static final Map<Entity, UUID> OWNERS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final java.util.Set<UUID> DEAD = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private TestCompanions() {}
 
@@ -38,6 +40,17 @@ public final class TestCompanions implements CompanionQuery {
     /** {@code companion} is {@code owner}'s from now on. */
     public static void own(Entity companion, UUID owner) {
         OWNERS.put(companion, owner);
+    }
+
+    /** {@code companion} counts as dead (in the infirmary for her fee), or not. */
+    static void countDead(Entity companion, boolean dead) {
+        if (dead) DEAD.add(companion.getUUID());
+        else DEAD.remove(companion.getUUID());
+    }
+
+    @Override
+    public boolean countedDead(UUID companion) {
+        return DEAD.contains(companion);
     }
 
     @Override

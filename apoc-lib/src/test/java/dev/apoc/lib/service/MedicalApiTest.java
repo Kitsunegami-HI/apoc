@@ -46,6 +46,13 @@ class MedicalApiTest {
         assertFalse(MedicalApi.ABSENT.treat(null));
     }
 
+    /** lib 1.33.0: without apoc-medical nobody is to be brought round by a paid treatment, and bringing round does nothing. */
+    @Test
+    void withoutAProviderNobodyIsBroughtRound() {
+        assertTrue(MedicalApi.ABSENT.bringingRound(null).isEmpty());
+        assertFalse(MedicalApi.ABSENT.bringRound(null));
+    }
+
     /** lib 1.30.0: a treatment's lines are its own, whatever happens to the list it was made from. */
     @Test
     void aTreatmentKeepsItsLines() {

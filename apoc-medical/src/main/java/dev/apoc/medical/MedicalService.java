@@ -137,4 +137,16 @@ final class MedicalService implements MedicalApi {
     public boolean treat(LivingEntity patient) {
         return dev.apoc.medical.injury.Mending.mend(patient);
     }
+
+    /** What a paid treatment that brings one down or held round would mend (lib 1.33.0). On the server. */
+    @Override
+    public java.util.Optional<MedicalApi.Treatment> bringingRound(LivingEntity patient) {
+        return dev.apoc.medical.injury.Mending.ofDown(patient);
+    }
+
+    /** Brings one down or held round, whole: up, every part full, no injury, no lethal wound (lib 1.33.0). On the server. */
+    @Override
+    public boolean bringRound(LivingEntity patient) {
+        return dev.apoc.medical.injury.Mending.bringRound(patient);
+    }
 }
