@@ -103,6 +103,14 @@
     {
       "structure": "apoc_facility:mega_mall_desert",
       "weight": 400
+    },
+    {
+      "structure": "apoc_facility:prepper_bunker",
+      "weight": 5
+    },
+    {
+      "structure": "apoc_facility:prepper_bunker_desert",
+      "weight": 5
     }
   ],
   "placement": {

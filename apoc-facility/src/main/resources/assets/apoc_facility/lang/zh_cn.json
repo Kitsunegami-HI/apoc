@@ -226,6 +226,8 @@
   "block.apoc_facility.broken_glass_debris": "碎玻璃碴",
   "block.apoc_facility.scattered_papers": "散落废纸文件",
   "block.apoc_facility.ash_scorch_decal": "灰烬焦痕",
+  "block.apoc_facility.ceiling_rail": "顶挂助行滑轨",
+  "block.apoc_facility.rail_motor": "滑轨驱动电机箱",
   "item.apoc_facility.storeroom_key": "储藏室钢钥匙",
   "item.apoc_facility.armory_key": "军械库黑钢钥匙",
   "item.apoc_facility.military_green_keycard": "军用通用磁卡（绿卡）",
@@ -263,6 +265,7 @@
   "structure.apoc_facility.general_hospital": "综合医院",
   "structure.apoc_facility.bio_lab": "地下生物研究所",
   "structure.apoc_facility.mega_mall": "巨型购物中心",
+  "structure.apoc_facility.prepper_bunker": "求生者地堡",
   "apoc_facility.advancement.site": "无人应答",
   "apoc_facility.advancement.site.description": "走进一座废弃的军事建筑",
   "apoc_facility.advancement.key": "对得上号",
@@ -306,5 +309,8 @@
   "subtitles.apoc_facility.mortar.fire": "迫击炮发射",
   "subtitles.apoc_facility.recoilless_rifle.fire": "无后坐力炮开火",
   "subtitles.apoc_facility.ordnance.explode": "炮弹爆炸",
-  "subtitles.apoc_facility.ordnance.flyby": "炮弹呼啸掠过"
+  "subtitles.apoc_facility.ordnance.flyby": "炮弹呼啸掠过",
+  "subtitles.apoc_facility.rail_motor.shutoff": "滑轨驱动电机：拉闸断电",
+  "subtitles.apoc_facility.rail_motor.break": "滑轨驱动电机：损毁",
+  "subtitles.apoc_facility.ceiling_rail.break": "顶挂助行滑轨：炸断"
 }

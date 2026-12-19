@@ -1,0 +1,76 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/ceiling_rail_steel",
+    "steel": "apoc_facility:block/ceiling_rail_steel",
+    "bus": "apoc_facility:block/ceiling_rail_busbar_off",
+    "brk": "apoc_facility:block/ceiling_rail_broken"
+  },
+  "elements": [
+    {
+      "from": [5, 14.8, 5],
+      "to": [11, 16.0, 11],
+      "faces": {
+        "north": {
+          "uv": [5, 5, 11, 11],
+          "texture": "#brk"
+        },
+        "south": {
+          "uv": [5, 5, 11, 11],
+          "texture": "#brk"
+        },
+        "east": {
+          "uv": [5, 5, 11, 11],
+          "texture": "#brk"
+        },
+        "west": {
+          "uv": [5, 5, 11, 11],
+          "texture": "#brk"
+        },
+        "up": {
+          "uv": [5, 5, 11, 11],
+          "texture": "#brk"
+        },
+        "down": {
+          "uv": [5, 5, 11, 11],
+          "texture": "#brk"
+        }
+      }
+    },
+    {
+      "from": [5.5, 12.4, 5.5],
+      "to": [10.5, 14.8, 10.5],
+      "faces": {
+        "north": {
+          "uv": [4, 4, 12, 12],
+          "texture": "#brk"
+        },
+        "south": {
+          "uv": [4, 4, 12, 12],
+          "texture": "#brk"
+        },
+        "east": {
+          "uv": [4, 4, 12, 12],
+          "texture": "#brk"
+        },
+        "west": {
+          "uv": [4, 4, 12, 12],
+          "texture": "#brk"
+        },
+        "up": {
+          "uv": [4, 4, 12, 12],
+          "texture": "#brk"
+        },
+        "down": {
+          "uv": [4, 4, 12, 12],
+          "texture": "#brk"
+        }
+      },
+      "rotation": {
+        "origin": [8, 14.5, 8],
+        "axis": "z",
+        "angle": 22.5
+      }
+    }
+  ]
+}

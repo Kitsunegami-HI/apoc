@@ -1,0 +1,46 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/ceiling_rail_steel",
+    "steel": "apoc_facility:block/ceiling_rail_steel",
+    "bus": "apoc_facility:block/ceiling_rail_busbar_off",
+    "brk": "apoc_facility:block/ceiling_rail_broken"
+  },
+  "elements": [
+    {
+      "from": [5.4, 0.2, 0.0],
+      "to": [10.6, 2.6, 4.6],
+      "faces": {
+        "north": {
+          "uv": [5, 0, 11, 6],
+          "texture": "#brk"
+        },
+        "south": {
+          "uv": [5, 0, 11, 6],
+          "texture": "#brk"
+        },
+        "east": {
+          "uv": [5, 0, 11, 6],
+          "texture": "#brk"
+        },
+        "west": {
+          "uv": [5, 0, 11, 6],
+          "texture": "#brk"
+        },
+        "up": {
+          "uv": [5, 0, 11, 6],
+          "texture": "#brk"
+        },
+        "down": {
+          "uv": [5, 0, 11, 6],
+          "texture": "#brk"
+        }
+      },
+      "rotation": {
+        "origin": [8, 2.0, 0],
+        "axis": "x",
+        "angle": -22.5
+      }
+    }
+  ]
+}

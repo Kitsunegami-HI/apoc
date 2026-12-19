@@ -17,6 +17,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -31,6 +32,7 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -43,7 +45,15 @@ public final class MilitaryBlocks {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ApocFacility.MODID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ApocFacility.MODID);
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, ApocFacility.MODID);
+    private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, ApocFacility.MODID);
     private static final List<DeferredBlock<? extends Block>> TAB_ORDER = new ArrayList<>();
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> RAIL_MOTOR_SHUTOFF =
+            SOUNDS.register("rail_motor.shutoff", () -> SoundEvent.createVariableRangeEvent(ApocFacility.id("rail_motor.shutoff")));
+    public static final DeferredHolder<SoundEvent, SoundEvent> RAIL_MOTOR_BREAK =
+            SOUNDS.register("rail_motor.break", () -> SoundEvent.createVariableRangeEvent(ApocFacility.id("rail_motor.break")));
+    public static final DeferredHolder<SoundEvent, SoundEvent> CEILING_RAIL_BREAK =
+            SOUNDS.register("ceiling_rail.break", () -> SoundEvent.createVariableRangeEvent(ApocFacility.id("ceiling_rail.break")));
 
     // --- 1. Field fortifications & checkpoints (13 blocks; ONLY sandbag drops itself) ------------------------------
     public static final DeferredBlock<SandbagBlock> SANDBAG = reg("sandbag",
@@ -210,6 +220,13 @@ public final class MilitaryBlocks {
     public static final DeferredBlock<PowerStateBlock> BUNKER_WALL_CLOCK = reg("bunker_wall_clock",
             () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.WALL_SIGN, true, true,
                     prop(MapColor.METAL, 0.8f, 2.0f, SoundType.METAL).noCollission().noOcclusion()));
+    public static final DeferredBlock<CeilingRailBlock> CEILING_RAIL = reg("ceiling_rail",
+            () -> new CeilingRailBlock(prop(MapColor.METAL, 50.0f, 1200.0f, SoundType.NETHERITE_BLOCK)
+                    .requiresCorrectToolForDrops().noCollission().noOcclusion().pushReaction(PushReaction.BLOCK)));
+    public static final DeferredBlock<RailMotorBlock> RAIL_MOTOR = reg("rail_motor",
+            () -> new RailMotorBlock(prop(MapColor.COLOR_YELLOW, 50.0f, 1200.0f, SoundType.NETHERITE_BLOCK)
+                    .requiresCorrectToolForDrops().noOcclusion().pushReaction(PushReaction.BLOCK)
+                    .lightLevel(s -> s.getValue(RailMotorBlock.POWERED) && !s.getValue(RailMotorBlock.BROKEN) ? 7 : 0)));
 
     // --- 5. Command, barracks, storage & field medical (2-tall locker uses 2 distinct IDs) --------------------------
     public static final DeferredBlock<HorizontalPropBlock> TACTICAL_MAP_TABLE = reg("tactical_map_table",
@@ -418,6 +435,7 @@ public final class MilitaryBlocks {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
+        SOUNDS.register(modBus);
     }
 
     /** Those registered from {@code first} up to {@code end} (null: all the rest), for a creative mode tab. */

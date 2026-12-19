@@ -226,6 +226,8 @@
   "block.apoc_facility.broken_glass_debris": "Broken Glass Shards",
   "block.apoc_facility.scattered_papers": "Scattered Field Papers",
   "block.apoc_facility.ash_scorch_decal": "Ash Scorch Mark",
+  "block.apoc_facility.ceiling_rail": "Ceiling Assist Rail",
+  "block.apoc_facility.rail_motor": "Rail Drive Motor",
   "item.apoc_facility.storeroom_key": "Storeroom Steel Key",
   "item.apoc_facility.armory_key": "Armory Black-Steel Key",
   "item.apoc_facility.military_green_keycard": "Military General Keycard (Green)",
@@ -263,6 +265,7 @@
   "structure.apoc_facility.general_hospital": "General Hospital",
   "structure.apoc_facility.bio_lab": "Underground Bio-Research Lab",
   "structure.apoc_facility.mega_mall": "Mega Mall",
+  "structure.apoc_facility.prepper_bunker": "Prepper Bunker",
   "apoc_facility.advancement.site": "No Answer",
   "apoc_facility.advancement.site.description": "Set foot in an abandoned military building",
   "apoc_facility.advancement.key": "It Fits",
@@ -306,5 +309,8 @@
   "subtitles.apoc_facility.mortar.fire": "Mortar thoomps",
   "subtitles.apoc_facility.recoilless_rifle.fire": "Recoilless rifle fires",
   "subtitles.apoc_facility.ordnance.explode": "Ordnance detonates",
-  "subtitles.apoc_facility.ordnance.flyby": "Shell whooshes past"
+  "subtitles.apoc_facility.ordnance.flyby": "Shell whooshes past",
+  "subtitles.apoc_facility.rail_motor.shutoff": "Rail motor shut off",
+  "subtitles.apoc_facility.rail_motor.break": "Rail motor destroyed",
+  "subtitles.apoc_facility.ceiling_rail.break": "Ceiling rail blown apart"
 }

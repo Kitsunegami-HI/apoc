@@ -1,6 +1,7 @@
 package dev.apoc.facility.weapon;
 
 import dev.apoc.facility.FacilityConfig;
+import dev.apoc.facility.military.CeilingRailNetwork;
 import dev.apoc.facility.military.SandbagBlock;
 import dev.apoc.lib.event.NoiseEvent;
 import java.util.Comparator;
@@ -195,6 +196,7 @@ public final class OrdnanceWeapons {
         }
 
         shatterGlass(level, attacker, center, glassBreakRadius);
+        CeilingRailNetwork.applyBlast(level, center, (float) Math.min(radius, 4.2), attacker);
 
         level.playSound(null, center.x, center.y, center.z, FixedWeapons.ORDNANCE_EXPLODE.get(),
                 SoundSource.BLOCKS, 2.5F, 0.9F + level.random.nextFloat() * 0.15F);
