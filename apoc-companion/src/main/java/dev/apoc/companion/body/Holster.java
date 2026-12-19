@@ -27,7 +27,7 @@ import net.minecraft.world.item.ItemStack;
  *   <li>On her sidearm in a fight, she takes her primary back once the threat has eased (nothing urgent for
  *   {@link Sidearms#EASED}) or her sidearm is spent (empty, nothing to load it with), if her primary is worth it (not worn
  *   out, and a round in it or for it, or a jam to clear): her fighting body reloads or clears it then, as ever. Out of a
- *   fight, at once.</li>
+ *   fight, at once. Her sidearm jammed, she clears it before she puts it away.</li>
  * </ul>
  * Where her primary is while she holds her sidearm is kept with her (saved with her). Gone from there, or her player
  * changing what is in her hands, she forgets it: the gun in her hand is her primary from then on.
@@ -74,9 +74,15 @@ public final class Holster {
         return true;
     }
 
-    /** Puts her sidearm away and takes her primary back, its holster clip first; nothing if she is not on it, or changing guns. */
+    /**
+     * Puts her sidearm away and takes her primary back, its holster clip first; nothing if she is not on it, or changing
+     * guns, or it is jammed and not worn out: she clears it first (in a fight in cover, out of one where she stands, as any
+     * jam), so that none of hers is left jammed among what she carries, where she would never clear it.
+     */
     public void back(long now) {
         if (!onSidearm() || switching()) return;
+        ItemStack held = her.getMainHandItem();
+        if (GunWear.get().jammed(held) && !Guns.wornOut(held)) return;
         begin(Step.HOLSTER, Sidearms.HOLSTER, now);
     }
 

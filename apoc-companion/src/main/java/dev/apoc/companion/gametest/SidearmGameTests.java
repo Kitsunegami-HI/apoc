@@ -415,6 +415,45 @@ public final class SidearmGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * Calm, following him: she has her pistol out (drawn as she would) and it jams. She does not put it away jammed, where
+     * she would never clear it: she clears it where she stands first, then puts it back where it was and takes her rifle;
+     * the pistol in her pack is not jammed.
+     */
+    @GameTest(template = FIELD, batch = "sidearm_jammed", timeoutTicks = 900)
+    public static void herSidearmJammedSheClearsItBeforeSheStowsIt(GameTestHelper h) {
+        clean(h);
+        ServerPlayer owner = player(h, 20.5, 6.5, 0);
+        CompanionEntity her = companion(h, 20.5, 9.5, owner, null, WeaponClass.RIFLE);
+        int pistolAt = arm(her, TestMagazine.loaded(WeaponClass.RIFLE), true);
+        arrows(her);
+        Watch w = new Watch(her);
+        boolean[] watching = {false};
+        h.onEachTick(() -> {
+            if (watching[0]) w.tick(h);
+        });
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(SquadBrains.job(her).kind() == Job.Kind.FORMATION && her.getNavigation().isDone(), "not at her place: " + what(her)))
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    h.assertTrue(pistolAt >= 0, "no pistol in her pack");
+                    watching[0] = true;
+                    h.assertTrue(holster(her).draw(h.getLevel().getGameTime()), "she could not draw her pistol");
+                    TestGunWear.jam(her.getMainHandItem());
+                })
+                .thenWaitUntil(() -> h.assertTrue(w.back >= 0, "she did not take her rifle back: " + state(her)))
+                .thenExecute(() -> {
+                    h.assertTrue(w.began, "she put her pistol away jammed: " + w.clips);
+                    h.assertTrue(w.clips.indexOf(Jams.CLIP) < w.clips.indexOf(Sidearms.HOLSTER + "pistol"), "put away before it was cleared: " + w.clips);
+                    ItemStack pistol = Carried.of(her).getStackInSlot(pistolAt);
+                    h.assertTrue(Weapons.of(pistol) == WeaponClass.PISTOL, "the pistol is not back where it was");
+                    h.assertFalse(GunWear.get().jammed(pistol), "the pistol in her pack is jammed");
+                    leave(owner);
+                    discard(her);
+                })
+                .thenSucceed();
+    }
+
     // --- worn out
 
     /**
@@ -489,17 +528,18 @@ public final class SidearmGameTests {
     // --- after a fight
 
     /**
-     * Holding fire, one of the infected standing in the open 14 blocks off: two with half their rounds (4 of 8), one full.
+     * Holding fire, one of the infected standing in the open 14 blocks off: two with half their rounds (4 of 8), one full
+     * (well into the field: one that went north of its edge in the fight stopped ticking, and never topped off).
      * While it is known no one reloads. Once it is gone and the fight over, the two top off where they stand, each once, one
      * at least {@link TopOff#APART} after the other, not a dry reload and nothing said of it; the full one does not.
      */
     @GameTest(template = FIELD, batch = "sidearm_topoff", timeoutTicks = 2000)
     public static void afterAFightTheyTopOffInTurn(GameTestHelper h) {
         clean(h);
-        ServerPlayer owner = player(h, 20.5, 2.5, 0);
-        CompanionEntity a = companion(h, 17.5, 5.5, owner, "gametest/assault", WeaponClass.RIFLE);
-        CompanionEntity b = companion(h, 20.5, 5.5, owner, "gametest/support", WeaponClass.RIFLE);
-        CompanionEntity c = companion(h, 23.5, 5.5, owner, null, WeaponClass.RIFLE);
+        ServerPlayer owner = player(h, 20.5, 10.5, 0);
+        CompanionEntity a = companion(h, 17.5, 13.5, owner, "gametest/assault", WeaponClass.RIFLE);
+        CompanionEntity b = companion(h, 20.5, 13.5, owner, "gametest/support", WeaponClass.RIFLE);
+        CompanionEntity c = companion(h, 23.5, 13.5, owner, null, WeaponClass.RIFLE);
         arm(a, TestMagazine.holding(WeaponClass.RIFLE, 4), false);
         arm(b, TestMagazine.holding(WeaponClass.RIFLE, 4), false);
         arm(c, TestMagazine.loaded(WeaponClass.RIFLE), false);
@@ -529,7 +569,7 @@ public final class SidearmGameTests {
                 .thenIdle(10)
                 .thenExecute(() -> {
                     Squads.wheel(owner, sky(), WheelEntry.HOLD_FIRE);
-                    it[0] = standing(h, 20.5, 19.5);
+                    it[0] = standing(h, 20.5, 27.5);
                 })
                 .thenWaitUntil(() -> h.assertTrue(SquadBrains.of(a) != null && SquadBrains.of(a).fighting(), "not in a fight"))
                 .thenIdle(80)
