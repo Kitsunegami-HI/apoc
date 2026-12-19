@@ -23,6 +23,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -272,6 +273,132 @@ public final class CarryGameTests {
             leave(downed);
             h.succeed();
         });
+    }
+
+    /** An ordinary bed in the test: its foot at (0, 1, 0), its head at (0, 1, 1), facing south. */
+    private static void ordinaryBed(GameTestHelper h) {
+        net.minecraft.world.level.block.state.BlockState bed = Blocks.RED_BED.defaultBlockState().setValue(net.minecraft.world.level.block.BedBlock.FACING, Direction.SOUTH);
+        h.setBlock(new BlockPos(0, 1, 0), bed.setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.FOOT));
+        h.setBlock(new BlockPos(0, 1, 1), bed.setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.HEAD));
+    }
+
+    private static boolean occupied(GameTestHelper h) {
+        net.minecraft.world.level.block.state.BlockState head = h.getBlockState(new BlockPos(0, 1, 1));
+        return head.getBlock() instanceof net.minecraft.world.level.block.BedBlock && head.getValue(net.minecraft.world.level.block.BedBlock.OCCUPIED);
+    }
+
+    /**
+     * Carrying one held, the use key on an ordinary bed (its foot) lays her in it as one sleeping: at its head, the bed
+     * taken, sleeping, not riding him, still held, and so a second on (not while somebody is in it). A surgery kit held on her there does not bring her
+     * round (only a surgery bed does). Picked up again, she is out of it and the bed free; laid in it again and the bed
+     * broken, she is out of it at once.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 900)
+    public static void laidInAnOrdinaryBedSheLiesInIt(GameTestHelper h) {
+        ordinaryBed(h);
+        Sheep sheep = down(h, 2.5, 2.5, true);
+        ServerPlayer player = survivor(h);
+        BlockPos foot = h.absolutePos(new BlockPos(0, 1, 0)), head = h.absolutePos(new BlockPos(0, 1, 1));
+        int kitTicks = dev.apoc.medical.drug.Drugs.get(ApocMedical.id("surgery_kit")).useTicks();
+        h.startSequence()
+                .thenIdle(4)
+                .thenExecute(() -> {
+                    sneakUse(player, sheep);
+                    h.assertTrue(sheep.getVehicle() == player, "not picked up");
+                    // Somebody in it: not laid there.
+                    h.setBlock(new BlockPos(0, 1, 1), h.getBlockState(new BlockPos(0, 1, 1)).setValue(net.minecraft.world.level.block.BedBlock.OCCUPIED, true));
+                    h.assertTrue(!Carry.lay(player, foot) && sheep.getVehicle() == player && !sheep.isSleeping(), "laid in a bed somebody is in");
+                    h.setBlock(new BlockPos(0, 1, 1), h.getBlockState(new BlockPos(0, 1, 1)).setValue(net.minecraft.world.level.block.BedBlock.OCCUPIED, false));
+                    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+                    BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(foot).add(0, 0.3, 0), Direction.UP, foot, false);
+                    h.assertTrue(NeoForge.EVENT_BUS.post(new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, foot, hit)).isCanceled(),
+                            "using the bed carrying her was not taken for laying her in it");
+                    player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                    h.assertTrue(sheep.isSleeping() && sheep.getSleepingPos().orElse(null) != null && sheep.getSleepingPos().get().equals(head),
+                            "not lying in the bed at its head: " + sheep.getSleepingPos());
+                    h.assertTrue(!sheep.isPassenger() && occupied(h) && sheep.getPose() == net.minecraft.world.entity.Pose.SLEEPING, "the bed is not taken, or she is not lying");
+                })
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    h.assertTrue(sheep.isSleeping() && MedicalApi.get().isHeld(sheep), "a second on she is out of the bed, or not held");
+                    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(dev.apoc.medical.drug.MedicalItems.SURGERY_KIT.get()));
+                })
+                .thenExecuteFor(2 * kitTicks, () -> {
+                    if (h.getTick() % 4 == 0) player.interactOn(sheep, InteractionHand.MAIN_HAND);
+                })
+                .thenExecute(() -> {
+                    h.assertTrue(MedicalApi.get().isHeld(sheep) && sheep.isSleeping(), "a surgery kit brought her round in an ordinary bed");
+                    h.assertTrue(player.getMainHandItem().getDamageValue() == 0, "a charge went in an ordinary bed");
+                    player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                    sneakUse(player, sheep);
+                    h.assertTrue(sheep.getVehicle() == player && !sheep.isSleeping() && !occupied(h), "picked up, she is still in the bed");
+                    h.assertTrue(Carry.lay(player, foot) && sheep.isSleeping(), "not laid in it again");
+                    h.setBlock(new BlockPos(0, 1, 1), Blocks.AIR);
+                    h.setBlock(new BlockPos(0, 1, 0), Blocks.AIR);
+                })
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    h.assertFalse(sheep.isSleeping(), "the bed broken, she is still lying in it");
+                    h.assertTrue(MedicalApi.get().isHeld(sheep), "out of the bed, she is not held");
+                    sheep.discard();
+                    leave(player);
+                })
+                .thenSucceed();
+    }
+
+    /** A downed player is not laid in an ordinary bed (he would sleep in it): he stays on the carrier's shoulder. */
+    @GameTest(template = EMPTY)
+    public static void aDownedPlayerIsRefusedAnOrdinaryBed(GameTestHelper h) {
+        ordinaryBed(h);
+        ServerPlayer carrier = survivor(h), downed = survivor(h);
+        h.runAtTickTime(3, () -> {
+            downed.moveTo(h.absoluteVec(new Vec3(2.5, 1, 2.5)));
+            Downed.enter(downed, Bodies.of(downed), downed.damageSources().generic());
+            sneakUse(carrier, downed);
+            h.assertTrue(downed.getVehicle() == carrier, "not carried");
+            h.assertFalse(Carry.lay(carrier, h.absolutePos(new BlockPos(0, 1, 0))), "a downed player was laid in an ordinary bed");
+            h.assertTrue(downed.getVehicle() == carrier && !downed.isSleeping() && !occupied(h), "refused, he is not on the carrier's shoulder");
+            leave(carrier);
+            leave(downed);
+            h.succeed();
+        });
+    }
+
+    /**
+     * In an ordinary bed she stays in it as her body changes: going from down to held (her clock run out) she stays; saved
+     * and read back she is still in it, held; one only down who is got up gets out of it.
+     */
+    @GameTest(template = EMPTY)
+    public static void inAnOrdinaryBedSheStaysUntilUp(GameTestHelper h) {
+        ordinaryBed(h);
+        Sheep sheep = down(h, 2.5, 2.5, false);
+        sheep.addTag(TestEvents.HELD);
+        ServerPlayer player = survivor(h);
+        BlockPos foot = h.absolutePos(new BlockPos(0, 1, 0));
+        h.startSequence()
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    sneakUse(player, sheep);
+                    h.assertTrue(Carry.lay(player, foot) && sheep.isSleeping(), "not laid in the bed");
+                    Bodies.of(sheep).setDownedTicks(1);
+                })
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    h.assertTrue(MedicalApi.get().isHeld(sheep) && sheep.isSleeping(), "going held, she was put out of the bed");
+                    Sheep copy = EntityType.SHEEP.create(h.getLevel());
+                    copy.load(sheep.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+                    h.assertTrue(copy.isSleeping() && copy.getPose() == net.minecraft.world.entity.Pose.SLEEPING && Bodies.peek(copy) != null && Bodies.peek(copy).held(),
+                            "read back, she is not in the bed held");
+                    sheep.removeTag(TestEvents.HELD);
+                    Downed.release(sheep);
+                })
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    h.assertTrue(!Downed.is(sheep) && !sheep.isSleeping() && !occupied(h), "up again, she is still in the bed");
+                    sheep.discard();
+                    leave(player);
+                })
+                .thenSucceed();
     }
 
     /**

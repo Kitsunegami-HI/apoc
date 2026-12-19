@@ -22,8 +22,16 @@ public final class Carrying {
 
     private Carrying() {}
 
-    /** Where she is drawn from: her feet, and her body's facing (degrees, as {@code yBodyRot}). */
-    public record Frame(double x, double y, double z, float yaw) {}
+    /**
+     * Where she is drawn from: her feet, and her body's facing (degrees, as {@code yBodyRot}). Lying in a bed ({@code lying}),
+     * her feet are toward its foot and {@code yaw} is the turn (degrees, about y) that points her head along the bed to its
+     * pillow; she is then laid on her back (a quarter turn about x first).
+     */
+    public record Frame(double x, double y, double z, float yaw, boolean lying) {
+        Frame(double x, double y, double z, float yaw) {
+            this(x, y, z, yaw, false);
+        }
+    }
 
     /** Who carries her, if anyone: the player she rides. */
     public static @Nullable Player carrier(CompanionEntity her) {
@@ -37,23 +45,26 @@ public final class Carrying {
         return carrier != null && carrier == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson();
     }
 
-    /** Whether she lies on a surgery bed (laid there down: lib {@code MedicalApi#onSurgeryBed}), drawn lying along it. */
-    public static boolean onBed(CompanionEntity her) {
-        return her.getVehicle() != null && dev.apoc.lib.service.MedicalApi.get().onSurgeryBed(her);
+    /** Whether she lies in a bed ({@link CompanionEntity#bed}): drawn on her back along it. */
+    public static boolean inBed(CompanionEntity her) {
+        return her.bed() != null;
     }
 
-    /** How far from the bed's head toward its foot she lies (blocks), and how much lower than its seat. */
-    static final double BED_ALONG = 0.6, BED_DOWN = 0.1;
+    /** The mattress's top over the bed's block (both beds are nine sixteenths high), her back a little over it (blocks). */
+    static final double MATTRESS = 9 / 16.0, BACK = 0.08;
+    /** How far her head's top is from the middle of the bed's head block, toward its head end (blocks). */
+    static final double PILLOW = 0.3;
 
     /** Where she is drawn from at {@code partialTick}, with {@code rig} her outfit's (its {@code AllBody} pivot). */
     public static Frame frame(CompanionEntity her, Rig rig, float partialTick) {
-        if (onBed(her)) {
-            // Lying along the bed: a little from its seat at the head toward the foot, turned to the foot (her head on the
-            // pillow, as {@code act_rest} lies).
-            net.minecraft.world.entity.Entity seat = her.getVehicle();
-            float yaw = seat.getYRot();
-            double rad = yaw * Mth.DEG_TO_RAD;
-            return new Frame(seat.getX() + Math.sin(rad) * BED_ALONG, seat.getY() - BED_DOWN, seat.getZ() - Math.cos(rad) * BED_ALONG, yaw + 180);
+        CompanionEntity.InBed bed = her.bed();
+        if (bed != null) {
+            // On her back along the bed, her head at the pillow, in the middle of it, as one sleeping lies.
+            net.minecraft.core.Direction toHead = bed.toHead();
+            double along = PILLOW - height(rig);
+            float turn = (float) Math.toDegrees(Math.atan2(toHead.getStepX(), toHead.getStepZ()));
+            return new Frame(bed.head().getX() + 0.5 + toHead.getStepX() * along, bed.head().getY() + MATTRESS + BACK,
+                    bed.head().getZ() + 0.5 + toHead.getStepZ() * along, turn, true);
         }
         Player p = carrier(her);
         if (p == null) {
@@ -66,6 +77,12 @@ public final class Carrying {
         double x = Mth.lerp(partialTick, p.xo, p.getX()) + Math.cos(rad) * SIDE, z = Mth.lerp(partialTick, p.zo, p.getZ()) + Math.sin(rad) * SIDE;
         double y = Mth.lerp(partialTick, p.yo, p.getY()) + p.getBbHeight() * SHOULDER - middle(rig);
         return new Frame(x, y, z, yaw + TURN);
+    }
+
+    /** How tall she is at rest, her head's top over her feet (blocks): twice her middle's height, near enough. */
+    static double height(Rig rig) {
+        GeoBone head = rig.bone("AllHead");
+        return head == null ? 2 * middle(rig) : head.getPivotY() / 16.0 * CompanionRenderer.SCALE + 0.3;
     }
 
     /** How high her middle ({@code AllBody}'s pivot) is over her feet at rest, in blocks. */

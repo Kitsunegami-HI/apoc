@@ -18,7 +18,7 @@ import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * The use key while carrying someone ({@link Carry}): on a surgery bed it lays them there; sneaking, anywhere else, it puts
+ * The use key while carrying someone ({@link Carry}): on a surgery bed or an ordinary bed it lays them there; sneaking, anywhere else, it puts
  * them down. Each once a press: holding the key (vanilla repeats it every four ticks) does no more until it is let go, so
  * a sneaking pick-up held on is not a putting-down a moment later. Otherwise the key is the hand's as ever (a pistol).
  */
@@ -41,7 +41,7 @@ public final class CarryInput {
             return;
         }
         boolean bed = hit instanceof BlockHitResult b && hit.getType() == HitResult.Type.BLOCK
-                && mc.level.getBlockState(b.getBlockPos()).getBlock() instanceof SurgeryBedBlock;
+                && (mc.level.getBlockState(b.getBlockPos()).getBlock() instanceof SurgeryBedBlock || mc.level.getBlockState(b.getBlockPos()).is(net.minecraft.tags.BlockTags.BEDS));
         if (!bed && !player.isShiftKeyDown()) return;
         event.setCanceled(true);
         event.setSwingHand(false);

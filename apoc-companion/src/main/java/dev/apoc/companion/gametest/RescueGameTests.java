@@ -320,6 +320,67 @@ public final class RescueGameTests {
     }
 
     /**
+     * Laid in an ordinary bed (as apoc-medical lays one carried: vanilla's sleeping), she stays lying in it, her pose the
+     * bed's, though her stance is set (as her brain might): a second on she is still in it, lying, waiting to be rescued,
+     * her bed ({@link CompanionEntity#bed}, by which her clients lay her on her back) its head, along it; read back, so
+     * still. The bed broken, she is out of it. On a surgery bed's seat (at its head, turned to it), the same.
+     */
+    @GameTest(template = ARENA, batch = "rescue_bed")
+    public static void inABedSheLiesInIt(GameTestHelper h) {
+        clean(h);
+        ServerPlayer owner = RecruitGameTests.player(h, 8.5, 11.5);
+        CompanionEntity her = hired(h, 8.5, 8.5, owner.getUUID());
+        net.minecraft.world.level.block.state.BlockState bed = net.minecraft.world.level.block.Blocks.WHITE_BED.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.BedBlock.FACING, net.minecraft.core.Direction.EAST);
+        h.setBlock(new BlockPos(4, 1, 4), bed.setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.FOOT));
+        h.setBlock(new BlockPos(5, 1, 4), bed.setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.HEAD));
+        BlockPos head = h.absolutePos(new BlockPos(5, 1, 4));
+        fall(her, her.damageSources().generic());
+        her.startSleeping(head);
+        her.setStance(Doing.Stance.STAND);
+        h.startSequence()
+                .thenIdle(25)
+                .thenExecute(() -> {
+                    h.assertTrue(her.isSleeping() && her.getPose() == net.minecraft.world.entity.Pose.SLEEPING, "she is not lying in the bed: " + her.getPose());
+                    h.assertTrue(her.getSleepingPos().filter(head::equals).isPresent() && her.getBedOrientation() == net.minecraft.core.Direction.EAST,
+                            "not at the bed's head along it: " + her.getSleepingPos() + " " + her.getBedOrientation());
+                    h.assertTrue(hire(h, her).plight() == Plight.AWAITING, "in the bed, she is " + hire(h, her).plight());
+                    h.assertTrue(new CompanionEntity.InBed(head, net.minecraft.core.Direction.EAST).equals(her.bed()), "her bed is " + her.bed());
+                    CompanionEntity copy = ApocCompanion.COMPANION.get().create(h.getLevel());
+                    copy.load(her.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+                    h.assertTrue(copy.isSleeping() && copy.getPose() == net.minecraft.world.entity.Pose.SLEEPING && copy.getSleepingPos().filter(head::equals).isPresent(),
+                            "read back, she is not lying in the bed: " + copy.getPose());
+                    h.setBlock(new BlockPos(5, 1, 4), net.minecraft.world.level.block.Blocks.AIR);
+                    h.setBlock(new BlockPos(4, 1, 4), net.minecraft.world.level.block.Blocks.AIR);
+                })
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    h.assertTrue(!her.isSleeping() && her.getPose() != net.minecraft.world.entity.Pose.SLEEPING && her.bed() == null,
+                            "the bed broken, she still lies in it: " + her.getPose());
+                    // Her client may hear of the bed gone before of her out of it: she is drawn out of it already.
+                    her.setSleepingPos(head);
+                    h.assertTrue(her.bed() == null, "the bed gone, she is drawn in it: " + her.bed());
+                    her.clearSleepingPos();
+                    // A surgery bed's seat at the head block, turned to its head (west here).
+                    net.minecraft.world.entity.decoration.ArmorStand seat = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(h.getLevel());
+                    seat.setNoGravity(true);
+                    seat.moveTo(head.getX() + 0.5, head.getY() + 0.6875, head.getZ() + 0.5, net.minecraft.core.Direction.WEST.toYRot(), 0);
+                    h.getLevel().addFreshEntity(seat);
+                    her.startRiding(seat, true);
+                    TestMedical.BED.add(her);
+                    h.assertTrue(new CompanionEntity.InBed(head, net.minecraft.core.Direction.WEST).equals(her.bed()), "on a surgery bed, her bed is " + her.bed());
+                    TestMedical.BED.remove(her);
+                    h.assertTrue(her.bed() == null, "riding what is no surgery bed, she is in one: " + her.bed());
+                    her.stopRiding();
+                    seat.discard();
+                    clean(h);
+                    RecruitGameTests.leave(owner);
+                    her.discard();
+                })
+                .thenSucceed();
+    }
+
+    /**
      * Carried over a region border (the regions' epochs differ: the east one is {@code EPOCH + EAST}) and put down there at
      * once, she still waits to be rescued (the refresh that counts was taken where she fell, and is taken again where she
      * lies now, not mixed with where she was last seen). Then the east, where she lies now, refreshes: she counts as dead.

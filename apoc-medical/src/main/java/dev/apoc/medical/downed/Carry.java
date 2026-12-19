@@ -140,6 +140,8 @@ public final class Carry {
             return false;
         }
         if (target.isPassenger()) target.stopRiding();
+        // Picked up out of a bed: out of it (the bed free again).
+        if (target.isSleeping()) target.stopSleeping();
         if (!target.startRiding(carrier, true)) return false;
         Rescue.forget(target);
         if (target instanceof net.minecraft.world.entity.Mob mob) mob.getNavigation().stop();
@@ -189,6 +191,7 @@ public final class Carry {
      */
     public static boolean lay(ServerPlayer carrier, BlockPos bedPos) {
         LivingEntity carried = carried(carrier);
+        if (carried != null && carrier.level().getBlockState(bedPos).getBlock() instanceof net.minecraft.world.level.block.BedBlock) return layInBed(carrier, carried, bedPos);
         BlockPos head = SurgeryBedBlock.headOf(carrier.level(), bedPos);
         if (carried == null || head == null || carrier.distanceToSqr(Vec3.atCenterOf(bedPos)) > BED_REACH * BED_REACH) return false;
         if (SurgeryBedSeat.occupied(carrier.level(), head)) {
@@ -215,6 +218,54 @@ public final class Carry {
         }
         tellCarrier(carrier);
         return true;
+    }
+
+    /**
+     * {@code carrier} lays {@code carried} in the ordinary bed at {@code bedPos} (either half, {@code #minecraft:beds}): as
+     * one sleeps in it (vanilla's {@code startSleeping}: on the bed, its head at the pillow, the bed taken), there until she
+     * is up again, picked up, or the bed goes. Only one who is not a player: a player in a vanilla bed sleeps (the night would
+     * pass), so a downed player goes only onto a surgery bed, and he is told. Not if somebody is in it. Whether he did.
+     */
+    private static boolean layInBed(ServerPlayer carrier, LivingEntity carried, BlockPos bedPos) {
+        net.minecraft.world.level.block.state.BlockState state = carrier.level().getBlockState(bedPos);
+        BlockPos head = state.getValue(net.minecraft.world.level.block.BedBlock.PART) == net.minecraft.world.level.block.state.properties.BedPart.HEAD
+                ? bedPos : bedPos.relative(state.getValue(net.minecraft.world.level.block.BedBlock.FACING));
+        net.minecraft.world.level.block.state.BlockState there = carrier.level().getBlockState(head);
+        if (!(there.getBlock() instanceof net.minecraft.world.level.block.BedBlock) || carrier.distanceToSqr(Vec3.atCenterOf(bedPos)) > BED_REACH * BED_REACH) return false;
+        if (carried instanceof Player) {
+            carrier.displayClientMessage(Component.translatable("apoc_medical.carry.surgery_bed_only", carried.getDisplayName()), true);
+            return false;
+        }
+        if (there.getValue(net.minecraft.world.level.block.BedBlock.OCCUPIED)) {
+            carrier.displayClientMessage(Component.translatable("apoc_medical.surgery_bed.occupied"), true);
+            return false;
+        }
+        PlayerActionEvent action = PlayerActionEvent.check(carrier, LAY);
+        if (action.isCanceled()) {
+            if (action.reason() != null) carrier.displayClientMessage(action.reason(), true);
+            return false;
+        }
+        carried.stopRiding();
+        carried.refreshDimensions();
+        RESIZE_SERVER.add(carried);
+        carried.setDeltaMovement(Vec3.ZERO);
+        carried.resetFallDistance();
+        carried.startSleeping(head);
+        tellCarrier(carrier);
+        return true;
+    }
+
+    /**
+     * Using an ordinary bed ({@code #minecraft:beds}, either half) while carrying someone lays them in it instead: he does
+     * not go to sleep with them on his shoulder. (A surgery bed does the same of itself.)
+     */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    static void useBed(PlayerInteractEvent.RightClickBlock event) {
+        Player player = event.getEntity();
+        if (event.getHand() != InteractionHand.MAIN_HAND || carried(player) == null) return;
+        if (!event.getLevel().getBlockState(event.getPos()).is(net.minecraft.tags.BlockTags.BEDS)) return;
+        event.setCanceled(true);
+        if (player instanceof ServerPlayer carrier) lay(carrier, event.getPos());
     }
 
     private static void place(LivingEntity carried, Vec3 spot, float yaw) {
