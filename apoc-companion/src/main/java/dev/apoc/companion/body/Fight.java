@@ -9,6 +9,7 @@ import dev.apoc.companion.brain.Bounding;
 import dev.apoc.companion.brain.CombatProfile;
 import dev.apoc.companion.brain.FireControl;
 import dev.apoc.companion.brain.Formation;
+import dev.apoc.companion.brain.Jams;
 import dev.apoc.companion.brain.Job;
 import dev.apoc.companion.brain.Positions;
 import dev.apoc.companion.brain.SquadBrain;
@@ -51,6 +52,8 @@ import net.minecraft.world.phys.Vec3;
  *   <li>Her player's rule of engagement holds her: on his lead, before the fight begins, she is in cover, gun ready, facing
  *   it; holding fire, only what comes at her point blank.</li>
  *   <li>She reloads when her gun is dry, as the brain lets her (no more than half of them at once), in cover, calling it.</li>
+ *   <li>Her gun jammed, she calls it at once, gets out of their sight and clears it there ({@link Unjamming}), then back to
+ *   her point; one of the squad covers her meanwhile (the brain's).</li>
  *   <li>She throws what she judges to ({@link Throws}): a grenade at those dug in or bunched up, a flashbang before she
  *   closes in (and waits for it to go off), smoke where the brain asks for it.</li>
  *   <li>Dragging one of her squad who is down back in a retreat.</li>
@@ -120,9 +123,17 @@ public final class Fight {
     private final java.util.Map<BlockPos, Long> noWay = new java.util.HashMap<>();
     static final int NO_WAY = 200;
     private String why = "";
+    /** Her gun jammed: where she clears it (null till she knows), since when she makes for it, and whether she has called it. */
+    private final Unjamming unjamming;
+    private @Nullable Vec3 clearAt;
+    private long clearSince;
+    private boolean jamCalled;
+    /** How long she makes for where she clears it before she clears it where she is (ticks). */
+    static final int CLEAR_WAY = 100;
 
     public Fight(CompanionEntity her) {
         this.her = her;
+        this.unjamming = new Unjamming(her);
     }
 
     public void start() {
@@ -142,6 +153,9 @@ public final class Fight {
             if (brain != null) brain.reloaded(her);
         }
         if (brain != null) brain.board().line(her.getUUID(), null, null);
+        // Clearing a jam cut short: it begins again (she has called it already).
+        unjamming.cancel();
+        clearAt = null;
         Firearm gun = her.firearm();
         if (gun != null && drawn) gun.raise(her, false);
         drawn = false;
@@ -164,6 +178,9 @@ public final class Fight {
             dragging = false;
             pickedAt = LONG_AGO;
             if (pick != null && !inLeash(pick.spot(), j)) pick = null;
+            // Another job (an order): a jam she was clearing begins again, wherever it takes her.
+            unjamming.cancel();
+            clearAt = null;
         }
         Firearm gun = her.firearm();
         if (reloadUntil >= 0 && now >= reloadUntil) finishReload(gun, brain);
@@ -177,11 +194,23 @@ public final class Fight {
         Engagement rule = her.getOwnerUUID() == null ? Engagement.DEFAULT : Squads.orders(her.getOwnerUUID()).engagement();
 
         pinned(now);
+        boolean jammed = gun != null && Jams.jammed(her);
 
-        // A point to fight from: none yet, no longer good, or now and then a better one.
+        // A point to fight from: none yet, no longer good, or now and then a better one (not while she clears a jam).
         boolean bad = pick != null && (!inLeash(pick.spot(), j) || !Spots.clear(her, brain, Vec3.atBottomCenterOf(pick.spot())));
-        if (pick == null || bad || phase != Phase.UP && reloadUntil < 0 && now - pickedAt >= REPICK && (now + her.getId()) % 5 == 0) {
+        if (pick == null || bad || !jammed && phase != Phase.UP && reloadUntil < 0 && now - pickedAt >= REPICK && (now + her.getId()) % 5 == 0) {
             repick(j, brain, target, rule, now);
+        }
+
+        // Her gun jammed (lib 1.35.0): that first, nothing else (it does not fire).
+        if (jammed) {
+            unjam(j, brain, target, now);
+            return;
+        }
+        if (jamCalled || clearAt != null) {
+            jamCalled = false;
+            clearAt = null;
+            unjamming.cancel();
         }
 
         if (now >= nextThrowLook) {
@@ -473,6 +502,58 @@ public final class Fight {
         return reloadUntil >= 0;
     }
 
+    // --- a jam
+
+    /**
+     * Her gun jammed in a fight (design doc: 卡壳): she calls it at once, makes for where she clears it ({@link Jams#where}:
+     * where she is, her point, or the nearest place near, out of the sight of the known enemies who shoot), running, and
+     * there, crouched and facing them, clears it ({@link Unjamming}); then back to her point. Not got there in
+     * {@link #CLEAR_WAY}, she clears it where she is. Moved off it (she goes back and begins again), hit hard, or another
+     * job, it begins again.
+     */
+    private void unjam(Job j, SquadBrain brain, @Nullable LivingEntity target, long now) {
+        if (!jamCalled) {
+            jamCalled = true;
+            her.say(Lines.JAMMED);
+        }
+        if (clearAt == null) {
+            clearAt = Jams.where(her.level(), her.position(), pick == null || holding ? null : Vec3.atBottomCenterOf(pick.spot()), brain.board().known());
+            clearSince = now;
+        }
+        if (phase == Phase.UP) phase = Phase.DOWN;
+        her.setLean(Doing.Lean.NONE);
+        brain.board().line(her.getUUID(), null, null);
+        // Within her point's reach of it to begin; once at it, pushed about by less than a hit's knock, she keeps on.
+        if (flat(her.position(), clearAt) > (unjamming.clearing() ? Unjamming.MOVED : THERE)) {
+            if (now - clearSince < CLEAR_WAY) {
+                unjamming.cancel();
+                phase = Phase.MOVE;
+                stance.set(Doing.Stance.STAND, now);
+                her.setStance(Doing.Stance.STAND);
+                her.setGun(Doing.Gun.HOLD);
+                go(clearAt, RUN, now, j);
+                return;
+            }
+            clearAt = her.position();
+        }
+        her.getNavigation().stop();
+        stance.set(Doing.Stance.CROUCH, now);
+        her.setStance(Doing.Stance.CROUCH);
+        her.setGun(Doing.Gun.HOLD);
+        face(target != null ? target.position() : null, j.yaw());
+        if (!unjamming.tick(now)) return;
+        // Cleared: back to her point, down a moment first.
+        clearAt = null;
+        jamCalled = false;
+        phase = Phase.DOWN;
+        phaseUntil = now + 4 + her.getRandom().nextInt(8);
+    }
+
+    /** Whether she is clearing a jam now, there (for tests). */
+    public boolean clearing() {
+        return unjamming.clearing();
+    }
+
     // --- throwing
 
     /** Whether to throw something now, as she judges: smoke the brain asked her for; a grenade at those dug in or bunched up. */
@@ -660,6 +741,7 @@ public final class Fight {
                 + " known " + brain.board().known().size() + " target " + brain.board().target(her.getUUID());
         about += " running " + her.goalsRunning();
         return about + "; fight " + jobKey + " phase " + phase + " pick " + (pick == null ? null : pick.spot() + " " + pick.cover() + " " + pick.peek() + " sees " + pick.sees())
-                + " at " + her.blockPosition() + " stance " + her.stance() + " lean " + her.lean() + " reload " + reloadUntil + " pinned " + pinned + " [" + why + "]";
+                + " at " + her.blockPosition() + " stance " + her.stance() + " lean " + her.lean() + " reload " + reloadUntil + " pinned " + pinned + " clear " + clearAt
+                + " " + unjamming.clearing() + " [" + why + "]";
     }
 }

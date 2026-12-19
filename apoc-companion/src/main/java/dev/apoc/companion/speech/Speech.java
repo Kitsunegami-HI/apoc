@@ -97,6 +97,9 @@ public final class Speech {
         // Sent to a bed somebody else lies in: as the order is answered.
         RULES.put(Lines.BED_TAKEN, new Rule(100, 50, Weight.ORDER));
         RULES.put(Lines.CLEAR_SIDE, new Rule(60, 40, Weight.NORMAL));
+        // A jam: hers cuts in, as a warning does; the one who covers her (or her player) waits her turn.
+        RULES.put(Lines.JAMMED, new Rule(100, 40, Weight.URGENT));
+        RULES.put(Lines.COVERING, new Rule(200, 40, Weight.NORMAL));
         RULES.put(Lines.ROOM_CLEAR, new Rule(100, 50, Weight.NORMAL));
     }
 

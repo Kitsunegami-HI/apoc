@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
+import java.util.function.Consumer;
 import java.util.function.IntSupplier;
 import java.util.function.IntUnaryOperator;
 import net.minecraft.core.component.DataComponents;
@@ -284,6 +285,11 @@ public final class Loads {
 
     /** The round that {@code gun} fires next comes out of it, to {@code whose}. */
     public static void eject(LivingEntity whose, ItemStack gun) {
+        eject(whose, gun, stack -> give(whose, stack));
+    }
+
+    /** The round that {@code gun} fires next comes out of it; if it goes back to {@code whose} (as TaCZ has it), {@code to} takes it. */
+    public static void eject(LivingEntity whose, ItemStack gun, Consumer<ItemStack> to) {
         if (!holdsRounds(gun)) return;
         settle(gun);
         GunData data = data(gun);
@@ -292,7 +298,7 @@ public final class Loads {
         if (chambered(gun, data) > 0) item.setBulletInBarrel(gun, false);
         else item.setCurrentAmmoCount(gun, item.getCurrentAmmoCount(gun) - 1);
         settle(gun);
-        if (returnsAmmo(whose, gun, data)) give(whose, ammunition(data.getAmmoId(), round, 1));
+        if (returnsAmmo(whose, gun, data)) to.accept(ammunition(data.getAmmoId(), round, 1));
     }
 
     /** Whether rounds taken out of it go back to them, as TaCZ has it; for a gun fed out of the inventory, whether it takes them out of it. */

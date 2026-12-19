@@ -8,6 +8,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
@@ -15,19 +16,23 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 /**
  * apoc-guns' wear, as far as her mending her armour asks it (lib 1.34.0), for her GameTests (which run without it): a
  * piece wears once {@link #worn} has made it so; leather gives one back {@link #LEATHER} at once, as apoc-guns' GameTest
  * data has it; a brush is the repair kit, a hundredth a point, {@link #EVERY} ticks each, spending only what it mends. One
- * not a player's own repairs cost what it can have again {@link #LOSS} of what they give, as apoc-guns' by default. Only
- * without apoc-guns; not in the jar.
+ * not a player's own repairs cost what it can have again {@link #LOSS} of what they give, as apoc-guns' by default. And
+ * jams (lib 1.35.0): a gun is jammed once {@link #jam} has made it so; clearing it takes {@link #CLEARING} ticks, as
+ * apoc-guns' does, and gives back an arrow (the stand-in guns' round) into what she carries, or at her feet. Only without
+ * apoc-guns; not in the jar.
  */
 @EventBusSubscriber(modid = ApocCompanion.MODID, bus = EventBusSubscriber.Bus.MOD)
 public final class TestGunWear implements GunWear {
-    private static final String LEFT = "gametest_left", MOST = "gametest_most";
+    private static final String LEFT = "gametest_left", MOST = "gametest_most", JAMMED = "gametest_jammed";
     static final double LOSS = 0.25, LEATHER = 0.25, BIT = 0.01;
-    static final int EVERY = 3;
+    static final int EVERY = 3, CLEARING = 30;
 
     private TestGunWear() {}
 
@@ -43,6 +48,11 @@ public final class TestGunWear implements GunWear {
             tag.putDouble(MOST, most);
         });
         return stack;
+    }
+
+    /** Jams {@code gun}, as apoc-guns does at a shot. */
+    static void jam(ItemStack gun) {
+        CustomData.update(DataComponents.CUSTOM_DATA, gun, tag -> tag.putBoolean(JAMMED, true));
     }
 
     private static CompoundTag data(ItemStack stack) {
@@ -99,6 +109,25 @@ public final class TestGunWear implements GunWear {
         if (with.is(Items.BRUSH)) with.hurtAndBreak(bits(given), (ServerLevel) by.level(), null, item -> {});
         else with.shrink(1);
         return given;
+    }
+
+    @Override
+    public boolean jammed(ItemStack gun) {
+        return data(gun).getBoolean(JAMMED);
+    }
+
+    @Override
+    public int clearTicks() {
+        return CLEARING;
+    }
+
+    @Override
+    public boolean clearJam(LivingEntity by, ItemStack gun, IItemHandler into) {
+        if (by instanceof Player || !jammed(gun)) return false;
+        CustomData.update(DataComponents.CUSTOM_DATA, gun, tag -> tag.remove(JAMMED));
+        ItemStack rest = ItemHandlerHelper.insertItemStacked(into, new ItemStack(Items.ARROW), false);
+        if (!rest.isEmpty()) by.spawnAtLocation(rest);
+        return true;
     }
 
     private static int bits(double share) {

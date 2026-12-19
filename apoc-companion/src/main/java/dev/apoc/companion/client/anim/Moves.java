@@ -145,7 +145,9 @@ public final class Moves {
             Map.entry("act_sign_come", List.of("act_welcome")), Map.entry("act_sign_enemy", List.of("act_welcome")),
             Map.entry("act_sign_regroup", List.of("act_welcome")), Map.entry("act_sign_point", List.of("act_welcome")),
             // Mending her armour (proposed): her hands at the work in front of her.
-            Map.entry("act_repair", List.of("act_med_wrap", "act_heal")));
+            Map.entry("act_repair", List.of("act_med_wrap", "act_heal")),
+            // Clearing a jam (proposed): none stands in; her reload clip plays under it on the upper layer (body.Unjamming).
+            Map.entry("act_clear_jam", List.of()));
 
     /** The clip to play for {@code name}: itself if {@code has} it, else what stands in for it; null for none. */
     public static @Nullable String resolve(@Nullable String name, Predicate<String> has) {
