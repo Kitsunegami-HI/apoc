@@ -9,13 +9,16 @@ import net.minecraft.client.model.HumanoidArmorModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
@@ -33,6 +36,7 @@ import org.joml.Matrix4f;
 public class BanditRenderer extends HumanoidMobRenderer<Bandit, PlayerModel<Bandit>> {
     private static final ResourceLocation[] SKINS = IntStream.range(0, Bandit.SKINS)
             .mapToObj(n -> ApocMobs.id("textures/entity/bandit/" + n + ".png")).toArray(ResourceLocation[]::new);
+    private static final ResourceLocation WHITE = ResourceLocation.withDefaultNamespace("textures/misc/white.png");
 
     public BanditRenderer(EntityRendererProvider.Context context) {
         super(context, new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER), false), 0.5F);
@@ -43,6 +47,10 @@ public class BanditRenderer extends HumanoidMobRenderer<Bandit, PlayerModel<Band
     @Override
     public boolean shouldRender(Bandit bandit, Frustum frustum, double camX, double camY, double camZ) {
         if (super.shouldRender(bandit, frustum, camX, camY, camZ)) return true;
+        if (bandit.railAttachDy() > 0.5F
+                && frustum.isVisible(bandit.getBoundingBox().expandTowards(0, bandit.railAttachDy() + 0.5, 0))) {
+            return true;
+        }
         Vec3 to = bandit.laserTo();
         return to != null && frustum.isVisible(new AABB(bandit.getEyePosition(), to).inflate(0.5));
     }
@@ -51,7 +59,86 @@ public class BanditRenderer extends HumanoidMobRenderer<Bandit, PlayerModel<Band
     public void render(Bandit bandit, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         model.rightArmPose = hold(bandit);
         super.render(bandit, yaw, partialTick, pose, buffers, light);
+        if (bandit.isAlive() && bandit.railAttachDy() > 0.5F) renderRailHoist(bandit, partialTick, pose, buffers, light);
         if (bandit.isAlive() && bandit.laserTo() != null) renderLaser(bandit, partialTick, pose, buffers);
+    }
+
+    /** Draws the overhead steel trolley clamp and taut hoist rod connecting the back shackle up to the ceiling rail. */
+    private static void renderRailHoist(Bandit bandit, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        float bodyYaw = Mth.rotLerp(partialTick, bandit.yBodyRotO, bandit.yBodyRot) * Mth.DEG_TO_RAD;
+        double backX = Math.sin(bodyYaw);
+        double backZ = -Math.cos(bodyYaw);
+        Vec3 shackle = new Vec3(backX * 0.34, 2.02, backZ * 0.34);
+        double topY = bandit.railAttachDy();
+        Vec3 trolley = new Vec3(0, topY - 0.06, 0);
+
+        PoseStack.Pose last = pose.last();
+        VertexConsumer vc = buffers.getBuffer(RenderType.entitySolid(WHITE));
+
+        // Overhead steel trolley carriage clamping the rail underside.
+        drawBox(vc, last, -0.12, topY - 0.11, -0.12, 0.12, topY + 0.03, 0.12, 58, 62, 68, light);
+        // Compact power indicator pip on the carriage front/back faces.
+        boolean powered = bandit.isRailPowered();
+        int pipLight = powered ? LightTexture.FULL_BRIGHT : light;
+        int pr = powered ? 80 : 70, pg = powered ? 220 : 35, pb = powered ? 100 : 35;
+        drawBox(vc, last, -0.04, topY - 0.08, -0.135, 0.04, topY - 0.02, 0.135, pr, pg, pb, pipLight);
+        // Clevis clamp seated around the back hoist shackle.
+        drawBox(vc, last, shackle.x - 0.055, shackle.y - 0.055, shackle.z - 0.055,
+                shackle.x + 0.055, shackle.y + 0.055, shackle.z + 0.055, 92, 96, 102, light);
+        // Taut square-section steel hoist strut linking shackle to overhead trolley.
+        drawStrut(vc, last, shackle, trolley, 0.032, 74, 78, 84, light);
+    }
+
+    private static void drawStrut(VertexConsumer vc, PoseStack.Pose pose, Vec3 a, Vec3 b, double half,
+            int r, int g, int bl, int light) {
+        Vec3 axis = b.subtract(a);
+        if (axis.lengthSqr() < 1e-6) return;
+        Vec3 dir = axis.normalize();
+        Vec3 ref = Math.abs(dir.x) < 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 0, 1);
+        Vec3 u = dir.cross(ref).normalize().scale(half);
+        Vec3 v = dir.cross(u).normalize().scale(half);
+        Vec3[] bottom = {a.subtract(u).subtract(v), a.add(u).subtract(v), a.add(u).add(v), a.subtract(u).add(v)};
+        Vec3[] top = {b.subtract(u).subtract(v), b.add(u).subtract(v), b.add(u).add(v), b.subtract(u).add(v)};
+        Vec3[] normals = {v.scale(-1).normalize(), u.normalize(), v.normalize(), u.scale(-1).normalize()};
+        for (int i = 0; i < 4; i++) {
+            int j = (i + 1) & 3;
+            quad(vc, pose, bottom[i], bottom[j], top[j], top[i], normals[i], r, g, bl, light);
+        }
+    }
+
+    private static void drawBox(VertexConsumer vc, PoseStack.Pose pose, double x0, double y0, double z0,
+            double x1, double y1, double z1, int r, int g, int b, int light) {
+        Vec3 p000 = new Vec3(x0, y0, z0), p100 = new Vec3(x1, y0, z0), p110 = new Vec3(x1, y1, z0), p010 = new Vec3(x0, y1, z0);
+        Vec3 p001 = new Vec3(x0, y0, z1), p101 = new Vec3(x1, y0, z1), p111 = new Vec3(x1, y1, z1), p011 = new Vec3(x0, y1, z1);
+        quad(vc, pose, p000, p010, p110, p100, new Vec3(0, 0, -1), r, g, b, light);
+        quad(vc, pose, p101, p111, p011, p001, new Vec3(0, 0, 1), r, g, b, light);
+        quad(vc, pose, p001, p011, p010, p000, new Vec3(-1, 0, 0), r, g, b, light);
+        quad(vc, pose, p100, p110, p111, p101, new Vec3(1, 0, 0), r, g, b, light);
+        quad(vc, pose, p010, p011, p111, p110, new Vec3(0, 1, 0), r, g, b, light);
+        quad(vc, pose, p001, p000, p100, p101, new Vec3(0, -1, 0), r, g, b, light);
+    }
+
+    private static void quad(VertexConsumer vc, PoseStack.Pose pose, Vec3 a, Vec3 b, Vec3 c, Vec3 d, Vec3 n,
+            int r, int g, int bl, int light) {
+        solidVertex(vc, pose, a, 0F, 0F, n, r, g, bl, light);
+        solidVertex(vc, pose, b, 1F, 0F, n, r, g, bl, light);
+        solidVertex(vc, pose, c, 1F, 1F, n, r, g, bl, light);
+        solidVertex(vc, pose, d, 0F, 1F, n, r, g, bl, light);
+        // Back-face pass so arbitrary winding still renders solid from every camera angle.
+        solidVertex(vc, pose, d, 0F, 1F, n, r, g, bl, light);
+        solidVertex(vc, pose, c, 1F, 1F, n, r, g, bl, light);
+        solidVertex(vc, pose, b, 1F, 0F, n, r, g, bl, light);
+        solidVertex(vc, pose, a, 0F, 0F, n, r, g, bl, light);
+    }
+
+    private static void solidVertex(VertexConsumer vc, PoseStack.Pose pose, Vec3 p, float u, float v, Vec3 n,
+            int r, int g, int b, int light) {
+        vc.addVertex(pose, (float) p.x, (float) p.y, (float) p.z)
+                .setColor(r, g, b, 255)
+                .setUv(u, v)
+                .setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(light)
+                .setNormal(pose, (float) n.x, (float) n.y, (float) n.z);
     }
 
     private void renderLaser(Bandit bandit, float partialTick, PoseStack pose, MultiBufferSource buffers) {

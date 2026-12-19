@@ -1,0 +1,12 @@
+{
+  "cover_radius": 4,
+  "retreat_below": 0,
+  "retreat_to": 0,
+  "investigate": 0.85,
+  "throw_scatter": [1.1, 0.04],
+  "smoke_fire": 0.9,
+  "emplacement": 0,
+  "rush": -1,
+  "rush_speed": 1.0,
+  "pinned_at": 1.0
+}

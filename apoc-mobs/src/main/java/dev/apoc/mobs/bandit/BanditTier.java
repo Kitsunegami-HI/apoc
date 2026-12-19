@@ -56,12 +56,13 @@ import net.neoforged.neoforge.common.conditions.ConditionalOps;
  * @param sniper       instant-hit sniper rules ({@link Sniper}): per-shot hit escalation, damage, and red laser sight
  * @param hound        companion hound rules ({@link Hound}): summoned wolf that respawns until a foe closes in
  * @param biomeCamo    whether its armour takes the biome's camouflage pattern (`apoc_guns:pattern`) upon spawning
+ * @param rail         overhead ceiling-rail movement and power-loss paralysis rules ({@link Rail})
  */
 public record BanditTier(float health, ResourceLocation senses, ResourceLocation marksmanship, ResourceLocation tactics,
         Marksmanship.Range magazines, List<Outfit> armor, Share gun, Marksmanship.Range ammoDrop, List<Throwable> throwables,
         Optional<Float> speed, Optional<ResourceLocation> rounds, boolean solo, Optional<Home> home, Optional<ResourceLocation> skin,
         Optional<String> name, Optional<Crew> crew, List<Worn> gear, List<Drop> drops, Optional<Sidearm> sidearm,
-        Optional<Melee> melee, Optional<Sniper> sniper, Optional<Hound> hound, boolean biomeCamo) {
+        Optional<Melee> melee, Optional<Sniper> sniper, Optional<Hound> hound, boolean biomeCamo, Optional<Rail> rail) {
     /** The tier of those that are not said to be of another; and the senses and marksmanship of tiers that name none. */
     public static final ResourceLocation THUG = ApocMobs.id("thug");
 
@@ -85,7 +86,7 @@ public record BanditTier(float health, ResourceLocation senses, ResourceLocation
     /** The fields a boss has, and a few bandits: as {@link Plain}. */
     private record Own(Optional<Float> speed, Optional<ResourceLocation> rounds, boolean solo, Optional<Home> home, Optional<ResourceLocation> skin,
             Optional<String> name, Optional<Crew> crew, List<Worn> gear, List<Drop> drops, Optional<Sidearm> sidearm,
-            Optional<Melee> melee, Optional<Sniper> sniper, Optional<Hound> hound, boolean biomeCamo) {
+            Optional<Melee> melee, Optional<Sniper> sniper, Optional<Hound> hound, boolean biomeCamo, Optional<Rail> rail) {
         static final MapCodec<Own> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Codec.floatRange(0.01F, 1).optionalFieldOf("speed").forGetter(Own::speed),
             ResourceLocation.CODEC.optionalFieldOf("rounds").forGetter(Own::rounds),
@@ -100,24 +101,25 @@ public record BanditTier(float health, ResourceLocation senses, ResourceLocation
             Melee.CODEC.optionalFieldOf("melee").forGetter(Own::melee),
             Sniper.CODEC.optionalFieldOf("sniper").forGetter(Own::sniper),
             Hound.CODEC.optionalFieldOf("hound").forGetter(Own::hound),
-            Codec.BOOL.optionalFieldOf("biome_camo", false).forGetter(Own::biomeCamo)
+            Codec.BOOL.optionalFieldOf("biome_camo", false).forGetter(Own::biomeCamo),
+            Rail.CODEC.optionalFieldOf("rail").forGetter(Own::rail)
         ).apply(i, Own::new));
     }
 
     public static final Codec<BanditTier> CODEC = RecordCodecBuilder.create(i -> i.group(
             Plain.CODEC.forGetter(t -> new Plain(t.health, t.senses, t.marksmanship, t.tactics, t.magazines, t.armor, t.gun, t.ammoDrop, t.throwables)),
             Own.CODEC.forGetter(t -> new Own(t.speed, t.rounds, t.solo, t.home, t.skin, t.name, t.crew, t.gear, t.drops, t.sidearm,
-                    t.melee, t.sniper, t.hound, t.biomeCamo))
+                    t.melee, t.sniper, t.hound, t.biomeCamo, t.rail))
     ).apply(i, (p, o) -> new BanditTier(p.health, p.senses, p.marksmanship, p.tactics, p.magazines, p.armor, p.gun, p.ammoDrop, p.throwables,
             o.speed, o.rounds, o.solo, o.home, o.skin, o.name, o.crew, o.gear, o.drops, o.sidearm,
-            o.melee, o.sniper, o.hound, o.biomeCamo)));
+            o.melee, o.sniper, o.hound, o.biomeCamo, o.rail)));
 
     public static final CodecJsonLoader<BanditTier> LOADER = new CodecJsonLoader<>("apoc_mobs/bandit_tier", CODEC) {};
 
     /** What one is whose tier is not in the data. */
     private static final BanditTier UNKNOWN = new BanditTier(20, THUG, THUG, THUG, new Marksmanship.Range(3, 3), List.of(), Share.ALL,
             new Marksmanship.Range(0, 0), List.of(), Optional.empty(), Optional.empty(), false, Optional.empty(), Optional.empty(), Optional.empty(),
-            Optional.empty(), List.of(), List.of(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), false);
+            Optional.empty(), List.of(), List.of(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), false, Optional.empty());
 
     public static BanditTier of(ResourceLocation id) {
         return LOADER.get(id).orElse(UNKNOWN);
@@ -223,15 +225,33 @@ public record BanditTier(float health, ResourceLocation senses, ResourceLocation
      * A second weapon: one of {@code weapons}, by weight, each loaded with its own special round if it says one. It is
      * taken up when whom it fights is nearer than {@code within} blocks (0: never so), and put away again a little further
      * off; and kept up once the first has run dry. {@code magazines}: as many as the tier's, for it. {@code marksmanship}:
-     * how it shoots when this weapon is in hand, if different from the tier's own.
+     * how it shoots when this weapon is in hand, if different from the tier's own. {@code volley}: optional periodic or
+     * cover-flush firing rules (e.g., an explosive launcher fired for {@code shots} rounds at safe standoff range).
      */
-    public record Sidearm(List<Weapon> weapons, float within, Marksmanship.Range magazines, Optional<ResourceLocation> marksmanship) {
+    public record Sidearm(List<Weapon> weapons, float within, Marksmanship.Range magazines,
+            Optional<ResourceLocation> marksmanship, Optional<Volley> volley) {
+        public Sidearm(List<Weapon> weapons, float within, Marksmanship.Range magazines, Optional<ResourceLocation> marksmanship) {
+            this(weapons, within, magazines, marksmanship, Optional.empty());
+        }
+
         static final Codec<Sidearm> CODEC = RecordCodecBuilder.create(i -> i.group(
                 ConditionalOps.decodeListWithElementConditions(Weapon.CODEC).fieldOf("weapons").forGetter(Sidearm::weapons),
                 Codec.floatRange(0, 128).optionalFieldOf("within", 0F).forGetter(Sidearm::within),
                 Marksmanship.Range.CODEC.optionalFieldOf("magazines", new Marksmanship.Range(2, 2)).forGetter(Sidearm::magazines),
-                ResourceLocation.CODEC.optionalFieldOf("marksmanship").forGetter(Sidearm::marksmanship)
+                ResourceLocation.CODEC.optionalFieldOf("marksmanship").forGetter(Sidearm::marksmanship),
+                Volley.CODEC.optionalFieldOf("volley").forGetter(Sidearm::volley)
         ).apply(i, Sidearm::new));
+
+        /** Periodic or cover-flush volley rules for a standoff sidearm (such as a 40mm grenade launcher). */
+        public record Volley(float minRange, float maxRange, int cooldownTicks, int hiddenTicks, int shots) {
+            static final Codec<Volley> CODEC = RecordCodecBuilder.create(i -> i.group(
+                    Codec.floatRange(0, 128).optionalFieldOf("min_range", 7.5F).forGetter(Volley::minRange),
+                    Codec.floatRange(1, 128).optionalFieldOf("max_range", 26F).forGetter(Volley::maxRange),
+                    ExtraCodecs.POSITIVE_INT.optionalFieldOf("cooldown_ticks", 140).forGetter(Volley::cooldownTicks),
+                    Codec.intRange(0, 1200).optionalFieldOf("hidden_ticks", 25).forGetter(Volley::hiddenTicks),
+                    ExtraCodecs.POSITIVE_INT.optionalFieldOf("shots", 1).forGetter(Volley::shots)
+            ).apply(i, Volley::new));
+        }
 
         /** One of them, at random by weight; empty if none (another mod's, not installed). */
         Optional<Weapon> pick(RandomSource random) {
@@ -302,6 +322,19 @@ public record BanditTier(float health, ResourceLocation senses, ResourceLocation
                 Codec.floatRange(0, 128).optionalFieldOf("stop_within", 16F).forGetter(Hound::stopWithin),
                 Codec.STRING.optionalFieldOf("name").forGetter(Hound::name)
         ).apply(i, Hound::new));
+    }
+
+    /**
+     * Overhead ceiling-rail assist movement rules: the boss moves strictly beneath connected powered ceiling rails
+     * ({@code #apoc_mobs:ceiling_rails}) at {@code slideSpeed} in combat or {@code patrolSpeed} while patrolling, and is
+     * completely immobilized with yaw rotation capped to {@code unpoweredTurnDeg} degrees/tick when unpowered or off-rail.
+     */
+    public record Rail(float slideSpeed, float patrolSpeed, float unpoweredTurnDeg) {
+        static final Codec<Rail> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.floatRange(0.02F, 1F).optionalFieldOf("slide_speed", 0.23F).forGetter(Rail::slideSpeed),
+                Codec.floatRange(0.02F, 1F).optionalFieldOf("patrol_speed", 0.11F).forGetter(Rail::patrolSpeed),
+                Codec.floatRange(0.1F, 30F).optionalFieldOf("unpowered_turn_deg", 1.5F).forGetter(Rail::unpoweredTurnDeg)
+        ).apply(i, Rail::new));
     }
 
     /** Something to throw it may carry. */
