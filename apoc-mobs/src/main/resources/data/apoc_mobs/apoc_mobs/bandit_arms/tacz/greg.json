@@ -1,0 +1,33 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "tacz"
+    }
+  ],
+  "tier": "apoc_mobs:greg",
+  "weapons": [
+    {
+      "weight": 1,
+      "item": {
+        "id": "tacz:modern_kinetic_gun",
+        "components": {
+          "minecraft:custom_data": {
+            "GunId": "tacz:m249"
+          }
+        }
+      },
+      "fallback": {
+        "id": "minecraft:crossbow",
+        "components": {
+          "minecraft:enchantments": {
+            "levels": {
+              "minecraft:quick_charge": 3,
+              "minecraft:multishot": 1
+            }
+          }
+        }
+      }
+    }
+  ]
+}

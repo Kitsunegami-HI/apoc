@@ -305,6 +305,98 @@ def alpha_wolf() -> Canvas:
     return t.c
 
 
+def greg() -> Canvas:
+    """'Rail-Hung' Old Greg under his welded boiler-plate armor: unkempt grizzled hair and salt-and-pepper survivalist
+    beard, wide bloodshot paranoid eyes behind the helmet cross-slit, grease-stained quilted welding liner jacket with
+    dark oil-stained leather welding gauntlets, workshop canvas trousers, and steel-toe work boots."""
+    t = Merchant('greg')
+    skin = RUDDY
+    liner = ramp('greg_liner', '#191a1d', '#24262b', '#31343a', '#40444b', '#50555d', '#636972')
+    leather = ramp('greg_leather', '#1d1410', '#2b1e17', '#3c2a1f', '#4e3729', '#624735')
+    t.bare_head(skin)
+    # Grizzled salt-and-pepper unkempt hair at crown/back/sides and full survivalist beard around jaw.
+    for s_, y in t.head.each_strip():
+        face, _ = t.head.face_of(s_)
+        if face == 'back' or (face != 'front' and y <= 4):
+            v = t.r('hair', s_, y)
+            t.head.strip(s_, y, IRON_HAIR[4 if v > 0.72 else (2 if v > 0.3 else 1)])
+        elif face != 'front' and y >= 5:
+            v = t.r('beard_side', s_, y)
+            t.head.strip(s_, y, IRON_HAIR[3 if v > 0.65 else 1] if y >= 6 else BEARD[2])
+    for x in range(8):
+        for z in range(8):
+            v = t.r('crown', x, z)
+            t.head.top(x, z, IRON_HAIR[4 if v > 0.75 else (2 if v > 0.35 else 1)])
+    # Wide bloodshot eyes aligned at rows 3-4 so they glare out behind juggernaut_plate_helmet's cross-slit.
+    art(t.head.front, '''
+        hHhHHhHh
+        hshhhHsh
+        sDDssDDs
+        rWEssEWr
+        rWessWer
+        sbBbbBbs
+        bBgmmgBb
+        bBBggBBb
+    ''', {
+        'h': IRON_HAIR[2],
+        'H': IRON_HAIR[4],
+        's': skin[4],
+        'D': skin[2],
+        'r': (0xA8, 0x32, 0x28, 255),
+        'W': SNOW[5],
+        'E': (0x7A, 0x52, 0x1E, 255),
+        'e': (0xC6, 0x8F, 0x2E, 255),
+        'b': BEARD[1],
+        'B': IRON_HAIR[2],
+        'g': IRON_HAIR[4],
+        'm': (0x54, 0x28, 0x24, 255),
+    })
+
+    # Grease-stained quilted welding liner jacket with dark soot smudges and leather shoulder pads.
+    t.cloth(t.body, liner, 2, range(0, 12), 'liner', folds=0.25)
+    t.lid(t.body, liner, 2, 'liner', bottom=1)
+    for s_ in range(t.body.strip_w):
+        for y in range(0, 12):
+            if (s_ + y) % 4 == 0:
+                t.body.strip(s_, y, liner[1])
+            elif t.r('grease', s_, y) < 0.16:
+                t.body.strip(s_, y, liner[0])
+    for x in range(8):
+        t.body.front(x, 0, leather[2])
+        t.body.front(x, 10, leather[1])
+        t.body.front(x, 11, leather[2] if x in (3, 4) else leather[1])
+    for y in range(1, 10):
+        t.body.front(3, y, liner[4] if y % 2 == 0 else liner[1])
+
+    # Arms: quilted liner sleeves, leather elbow guards, and heavy oil-stained leather welding gauntlets (zero bare skin).
+    for arm, tag in ((t.ra, 'ra'), (t.la, 'la')):
+        t.cloth(arm, liner, 2, range(0, 9), tag, folds=0.2)
+        for s_ in range(arm.strip_w):
+            for y in (4, 5):
+                arm.strip(s_, y, leather[2 + (t.r(tag, 'pad', s_, y) < 0.25)])
+            for y in (9, 10, 11):
+                arm.strip(s_, y, leather[1 + (y == 9) + (t.r(tag, 'gauntlet', s_, y) < 0.2)])
+        t.lid(arm, leather, 2, tag, bottom=1)
+        for x in range(4):
+            for z in range(4):
+                arm.bottom(x, z, leather[1])
+
+    # Legs: heavy workshop canvas trousers with leather straps and steel-toe work boots.
+    for leg, tag in ((t.rl, 'rl'), (t.ll, 'll')):
+        t.cloth(leg, GORKA, 1, range(0, 9), tag, folds=0.2)
+        for s_ in range(leg.strip_w):
+            leg.strip(s_, 4, leather[1])
+            leg.strip(s_, 5, leather[2])
+            for y in (9, 10):
+                leg.strip(s_, y, leather[1 + (y == 9) + (t.r(tag, 'boot', s_, y) < 0.2)])
+            leg.strip(s_, 11, liner[2])
+        for x in range(4):
+            for z in range(4):
+                leg.top(x, z, GORKA[1])
+                leg.bottom(x, z, liner[0])
+    return t.c
+
+
 BOSSES = {
     'kirara': kirara,
     'nikita': nikita,
@@ -312,6 +404,7 @@ BOSSES = {
     'anton': anton,
     'andrei': andrei,
     'alpha_wolf': alpha_wolf,
+    'greg': greg,
 }
 """What draws each boss's skin, by the name in its tier (``apoc_mobs:<name>``, ``textures/entity/boss/<name>.png``)."""
 
