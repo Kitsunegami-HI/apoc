@@ -26,6 +26,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -42,6 +43,7 @@ import net.minecraft.world.entity.AnimationState;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityEvent;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
@@ -118,6 +120,8 @@ public class Infected extends Monster {
     public static final byte LYING = 2;
     /** How near a player wakes a dormant one, and how near one who creeps. */
     static final double WAKE_RANGE = 8, SNEAK_WAKE_RANGE = 4;
+    /** Those not players who wake a dormant one by coming near, as players do: Touhou Little Maid's maids. */
+    public static final TagKey<EntityType<?>> WAKERS = TagKey.create(Registries.ENTITY_TYPE, ApocMobs.id("wakes_the_dormant"));
 
     /** Client side: the swipe, started by {@link #EVENT_ATTACK}. */
     public final AnimationState attackAnimation = new AnimationState();
@@ -245,7 +249,7 @@ public class Infected extends Monster {
         super.customServerAiStep();
         boolean everyHalfSecond = (tickCount + getId()) % 10 == 0;
         if (isDormant()) {
-            if (everyHalfSecond && playerNear()) wake();
+            if (everyHalfSecond && wakerNear()) wake();
             return;
         }
         // Only on a change: setSprinting swaps the speed modifier, which marks the attributes for syncing every time.
@@ -308,10 +312,16 @@ public class Infected extends Monster {
         return entityData.get(DATA_DORMANT);
     }
 
-    /** A player near enough to wake it: {@link #WAKE_RANGE}, or {@link #SNEAK_WAKE_RANGE} if they creep. */
-    private boolean playerNear() {
-        return level().getNearestPlayer(getX(), getY(), getZ(), WAKE_RANGE, e -> e instanceof Player p && !p.isSpectator()
-                && !p.isCreative() && distanceToSqr(p) <= (p.isShiftKeyDown() ? SNEAK_WAKE_RANGE * SNEAK_WAKE_RANGE : WAKE_RANGE * WAKE_RANGE)) != null;
+    /** One near enough to wake it, a player (not in creative or spectating) or one of {@link #WAKERS}. */
+    private boolean wakerNear() {
+        return level().getNearestPlayer(getX(), getY(), getZ(), WAKE_RANGE, e -> e instanceof Player p && !p.isSpectator() && !p.isCreative() && wakes(p)) != null
+                || !level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(WAKE_RANGE), e -> e.getType().is(WAKERS) && e.isAlive() && wakes(e)).isEmpty();
+    }
+
+    /** Whether {@code e} is near enough to wake it: {@link #WAKE_RANGE}, or {@link #SNEAK_WAKE_RANGE} if they creep. */
+    private boolean wakes(Entity e) {
+        double range = e.isShiftKeyDown() ? SNEAK_WAKE_RANGE : WAKE_RANGE;
+        return distanceToSqr(e) <= range * range;
     }
 
     @Override
