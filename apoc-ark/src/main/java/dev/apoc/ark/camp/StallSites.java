@@ -129,13 +129,21 @@ public final class StallSites {
         return Optional.empty();
     }
 
-    private static long flat(Site site, int x, int z) {
+    static long flat(Site site, int x, int z) {
         long dx = site.centerX() - x, dz = site.centerZ() - z;
         return dx * dx + dz * dz;
     }
 
+    /** Result of inspecting loaded chunks round a site: rejection reason (if any) and the pad's median ground floor. */
+    record GroundCheck(Optional<String> reason, int medianFloor) {}
+
     /** Why {@code site}'s ground will not do: the chunks round it ({@link Site#chunks}) must be loaded. Empty if it will. */
     public static Optional<String> ground(ServerLevel level, Site site, Rules rules) {
+        return checkGround(level, site, rules.eased() ? STEP_EASED : STEP, rules.eased()).reason();
+    }
+
+    /** Checks structures, dry ground, trees, and slope (at most {@code maxStep}); shares logic with {@link SniperNestSites}. */
+    static GroundCheck checkGround(ServerLevel level, Site site, int maxStep, boolean eased) {
         BoundingBox pad = site.pad();
         Registry<Structure> registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
         BoundingBox near = new BoundingBox(pad.minX() - STRUCTURE_GAP, level.getMinBuildHeight(), pad.minZ() - STRUCTURE_GAP,
@@ -143,24 +151,32 @@ public final class StallSites {
         for (ChunkPos c : ChunkPos.rangeClosed(new ChunkPos(new BlockPos(near.minX(), 0, near.minZ())), new ChunkPos(new BlockPos(near.maxX(), 0, near.maxZ()))).toList()) {
             for (StructureStart start : level.structureManager().startsForStructure(c, s -> !registry.wrapAsHolder(s).is(ChartStructures.NOT_CHARTED))) {
                 BoundingBox b = start.getBoundingBox();
-                if (b.maxX() >= near.minX() && b.minX() <= near.maxX() && b.maxZ() >= near.minZ() && b.minZ() <= near.maxZ()) return Optional.of("structure");
+                if (b.maxX() >= near.minX() && b.minX() <= near.maxX() && b.maxZ() >= near.minZ() && b.minZ() <= near.maxZ()) {
+                    return new GroundCheck(Optional.of("structure"), 0);
+                }
             }
         }
         int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
+        int[] floors = new int[pad.getXSpan() * pad.getZSpan()];
+        int fi = 0;
         for (int x = pad.minX() - 1; x <= pad.maxX() + 1; x++) {
             for (int z = pad.minZ() - 1; z <= pad.maxZ() + 1; z++) {
                 CampGround.Ground ground = CampGround.ground(level, x, z);
-                if (ground.wet()) return Optional.of("water");
+                if (ground.wet()) return new GroundCheck(Optional.of("water"), 0);
                 if (x < pad.minX() || x > pad.maxX() || z < pad.minZ() || z > pad.maxZ()) continue;
+                int floor = ground.floor();
+                floors[fi++] = floor;
                 low = Math.min(low, ground.y());
                 high = Math.max(high, ground.y());
-                if (!rules.eased()) {
+                if (!eased) {
                     for (int y = ground.y() + 1; y <= ground.y() + site.box().getYSpan() + 2; y++) {
-                        if (level.getBlockState(new BlockPos(x, y, z)).is(BlockTags.LOGS)) return Optional.of("trees");
+                        if (level.getBlockState(new BlockPos(x, y, z)).is(BlockTags.LOGS)) return new GroundCheck(Optional.of("trees"), 0);
                     }
                 }
             }
         }
-        return high - low > (rules.eased() ? STEP_EASED : STEP) ? Optional.of("steep") : Optional.empty();
+        java.util.Arrays.sort(floors);
+        int median = floors[floors.length / 2];
+        return new GroundCheck(high - low > maxStep ? Optional.of("steep") : Optional.empty(), median);
     }
 }
