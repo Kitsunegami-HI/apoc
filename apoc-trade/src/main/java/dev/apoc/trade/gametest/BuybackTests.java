@@ -1,5 +1,6 @@
 package dev.apoc.trade.gametest;
 
+import dev.apoc.lib.service.GearQuery;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeClock;
 import dev.apoc.trade.TradeConfig;
@@ -9,6 +10,7 @@ import dev.apoc.trade.buyback.BuybackList;
 import dev.apoc.trade.buyback.BuybackView;
 import dev.apoc.trade.buyback.Market;
 import dev.apoc.trade.net.TradePayloads;
+import dev.apoc.trade.point.PlayerSlots;
 import dev.apoc.trade.recycler.RecyclerProfile;
 import dev.apoc.trade.recycler.Recycling;
 import dev.apoc.trade.shelf.Shelf;
@@ -31,6 +33,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.items.ItemStackHandler;
 
 /**
  * What merchants buy. The list used is {@code data/apoc_trade/apoc_trade/buyback/gametest/market.json}: iron and copper
@@ -151,6 +154,49 @@ public final class BuybackTests {
         });
     }
 
+    /**
+     * The rig and the backpack the player wears (lib 1.39.0 {@code CarriedSlots}; apoc-gear is stood in for,
+     * {@link TestGear}) are sold from as the inventory is: the merchant's menu has their slots after the inventory's,
+     * the view prices them as the same thing in the inventory, and the sale takes from them and pays.
+     */
+    @GameTest(template = EMPTY)
+    public static void sellsFromTheRigAndTheBackpack(GameTestHelper h) {
+        at(h, 9, player -> {
+            TestGear.carrying(player, 8, 18);
+            try {
+                ItemStackHandler rig = TestGear.inside(player, GearQuery.RIG), pack = TestGear.inside(player, GearQuery.BACKPACK);
+                rig.setStackInSlot(2, new ItemStack(Items.IRON_INGOT, 3));
+                pack.setStackInSlot(5, new ItemStack(Items.COPPER_INGOT, 2));
+                player.getInventory().setItem(0, new ItemStack(Items.IRON_INGOT, 1));
+                player.getInventory().setItem(1, new ItemStack(Items.COPPER_INGOT, 1));
+                ShelfMenu.open(player, ApocTrade.id("gametest/rations"), Optional.of(GUILD), Optional.of(MARKET), List.of(), p -> true);
+                ShelfMenu menu = (ShelfMenu) player.containerMenu;
+                h.assertTrue(menu.slots.size() == PlayerSlots.COUNT && menu.carried().rig == PlayerSlots.RIG && menu.carried().pack == PlayerSlots.BACKPACK
+                        && menu.carried().rigCells == 8 && menu.carried().packCells == 18, "the merchant's menu has " + menu.slots.size() + " slots");
+                RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess());
+                ShelfView.STREAM_CODEC.encode(buf, menu.view());
+                BuybackView shown = ShelfView.STREAM_CODEC.decode(buf).buyback().orElseThrow();
+                h.assertTrue(shown.slots().size() == PlayerSlots.COUNT, "the view prices " + shown.slots().size() + " slots");
+                h.assertTrue(shown.slots().get(PlayerSlots.RIG + 2).equals(shown.slots().get(0)) && shown.slots().get(PlayerSlots.BACKPACK + 5).equals(shown.slots().get(1)),
+                        "iron and copper in the rig and the backpack fetch other than in the pockets");
+                h.assertTrue(!shown.slots().get(PlayerSlots.RIG + 8).bought() && !shown.slots().get(PlayerSlots.BACKPACK).bought(), "an empty slot is bought");
+                List<Integer> picked = List.of(PlayerSlots.RIG + 2, PlayerSlots.BACKPACK + 5);
+                long money = shown.sale(picked, s -> PlayerSlots.get(player, s).getCount()).money();
+                h.assertTrue(money > 0, "three iron and two copper ingots fetch nothing");
+                TradePayloads.receive(player, new TradePayloads.Recycle(menu.containerId, picked, money));
+                h.assertTrue(rig.getStackInSlot(2).isEmpty() && pack.getStackInSlot(5).isEmpty(), "the ingots did not sell: "
+                        + rig.getStackInSlot(2) + ", " + pack.getStackInSlot(5));
+                h.assertTrue(Accounts.get(player.server).total(player.getUUID()) == money, "the sale paid "
+                        + Accounts.get(player.server).total(player.getUUID()) + ", not " + money);
+                h.assertTrue(player.getInventory().getItem(0).getCount() == 1 && player.getInventory().getItem(1).getCount() == 1, "what was not picked sold");
+                h.assertTrue(Buyback.sell(player, MARKET, List.of(PlayerSlots.RIG + 8), 0).outcome() == Recycling.Outcome.NOTHING
+                        && Buyback.sell(player, MARKET, List.of(PlayerSlots.COUNT), 0).outcome() == Recycling.Outcome.BAD_SLOTS, "a slot past them sold");
+            } finally {
+                TestGear.carrying(player, 0, 0);
+            }
+        });
+    }
+
     /** A recycler leaves what merchants buy to them. */
     @GameTest(template = EMPTY)
     public static void recyclersLeaveItToMerchants(GameTestHelper h) {
@@ -160,7 +206,9 @@ public final class BuybackTests {
         h.succeed();
     }
 
-    /** A few things a day are wanted urgently, for more: the same for everyone, others another day, never what is sold. */
+    /**
+     * A few things a day are wanted urgently, for more: the same for everyone, others another day, never what is sold.
+     */
     @GameTest(template = EMPTY)
     public static void urgentThingsChangeDaily(GameTestHelper h) {
         at(h, 4, player -> {

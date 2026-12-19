@@ -1,7 +1,8 @@
 package dev.apoc.raid.search;
 
+import dev.apoc.lib.service.CarriedSlots;
 import dev.apoc.raid.ApocRaid;
-import dev.apoc.raid.CarriedSlots;
+import dev.apoc.raid.Worn;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
@@ -79,7 +80,7 @@ public final class SearchMenu extends AbstractContainerMenu {
         int inventoryY = labelY(rows) + LABEL, hotbarY = height(rows) - SLOT;
         for (int i = 0; i < 27; i++) addSlot(new Slot(inventory, i + 9, i % 9 * SLOT + 1, inventoryY + i / 9 * SLOT + 1));
         for (int i = 0; i < 9; i++) addSlot(new Slot(inventory, i, i * SLOT + 1, hotbarY + 1));
-        carried = CarriedSlots.add(inventory.player, slots.size(), WIDTH, this::addSlot);
+        carried = CarriedSlots.add(Worn.query(), inventory.player, slots.size(), WIDTH, this::addSlot);
         for (int i = 0; i < MASK_WORDS; i++) hidden[i] = addDataSlot(DataSlot.standalone());
         addDataSlot(cursor);
         addDataSlot(progress);
