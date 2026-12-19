@@ -44,7 +44,7 @@ public final class SenryouShop {
         MerchantProfile profile = MerchantProfile.LOADER.get(PROFILE).orElse(null);
         if (profile == null) return false;
         Seller seller = new Seller(profile.faction(), profile.buyback(), profile.services().stream().filter(MerchantService::available).toList(),
-                Optional.of(title), Restock.stall(GlobalPos.of(player.level().dimension(), post.immutable())));
+                Optional.of(title), Restock.stall(GlobalPos.of(player.level().dimension(), post.immutable())), Optional.empty());
         ShelfMenu.open(player, profile.shelf(), seller, valid);
         return true;
     }

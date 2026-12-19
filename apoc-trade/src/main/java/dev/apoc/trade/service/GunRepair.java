@@ -17,7 +17,7 @@ import net.minecraft.world.item.ItemStack;
  * @param loss how much of what it is given back it can never have again
  * @param rate what it would cost to give it back all that a new one has, as a share of what it is worth
  */
-public record GunRepair(double loss, double rate) implements MerchantService {
+public record GunRepair(double loss, double rate) implements ItemService {
     public static final Codec<GunRepair> CODEC = RecordCodecBuilder.<GunRepair>create(i -> i.group(
             Codec.doubleRange(0, 1000).fieldOf("loss").forGetter(GunRepair::loss),
             Codec.doubleRange(0, 1000).fieldOf("price").forGetter(GunRepair::rate)

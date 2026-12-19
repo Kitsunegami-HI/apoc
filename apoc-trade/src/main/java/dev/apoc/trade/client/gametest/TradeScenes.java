@@ -6,10 +6,13 @@ import dev.apoc.lib.data.Condition;
 import dev.apoc.lib.data.Conditions;
 import dev.apoc.lib.data.Costs;
 import dev.apoc.lib.data.Rewards;
+import dev.apoc.lib.service.MedicalApi;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeConfig;
 import dev.apoc.trade.commission.Commissions;
+import dev.apoc.trade.gametest.TestCompanions;
 import dev.apoc.trade.gametest.TestGuns;
+import dev.apoc.trade.gametest.TestMedical;
 import dev.apoc.trade.merchant.Merchant;
 import dev.apoc.trade.point.TradePoints;
 import dev.apoc.trade.recycler.RecyclerMenu;
@@ -58,7 +61,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.animal.Sheep;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -91,7 +97,8 @@ import org.slf4j.Logger;
  * fills the player's inventory and account, opens the point as using its block would, does on the screen what a player
  * would (picks a row, a tab, a quantity, items for the bin, a drag), rests the cursor somewhere, and saves
  * {@code screenshots/apoc-trade-<scene>-<language>-<width>x<height>-s<scale>.png} in the run directory: in English and
- * Chinese, at the smallest GUI sizes (427 × 240 and 320 × 240) and at 640 × 360. Then it quits. The data is the
+ * Chinese, at the smallest GUI sizes (427 × 240 and 320 × 240) and at 640 × 360. Then it quits. {@code -PtradeScenes=<name>}
+ * takes only the scenes whose names start with it ({@code merchant_treatment}). The data is the
  * GameTests' ({@code gametest/scrap}, {@code gametest/rations}) and a market shelf made up here.
  */
 @EventBusSubscriber(modid = ApocTrade.MODID, value = Dist.CLIENT)
@@ -215,6 +222,10 @@ public final class TradeScenes {
                         buy(s);
                     });
                 }, s -> new double[] {0, 0}),
+                new Scene("merchant_treatment", TradePoints.Kind.SHELF, ApocTrade.id("clinic"), TradeScenes::wounded, s -> {
+                    clickTab(s, Integer.MAX_VALUE);
+                    Minecraft.getInstance().tell(() -> selectRow(s, 1));
+                }, s -> new double[] {0, 0}),
                 new Scene("locked_recipe", TradePoints.Kind.SHELF, MARKET, p -> {
                     Unlocks.take(p, ApocTrade.id("chainmail"));
                     Unlocks.givePieces(p, ApocTrade.id("chainmail"), 1);
@@ -261,9 +272,12 @@ public final class TradeScenes {
                 });
             }, s -> new double[] {0, 0}));
         }
+        String only = System.getProperty("apoc.trade.scenes", "all");
         for (String language : LANGUAGES) {
             for (int[] size : SIZES) {
-                for (Scene scene : scenes) SHOTS.add(new Shot(scene, language, size[0], size[1], size[2]));
+                for (Scene scene : scenes) {
+                    if (only.equals("all") || scene.name().startsWith(only)) SHOTS.add(new Shot(scene, language, size[0], size[1], size[2]));
+                }
             }
         }
     }
@@ -281,6 +295,23 @@ public final class TradeScenes {
     private static void money(ServerPlayer player, long amount) {
         Accounts accounts = Accounts.get(player.server);
         accounts.adjust(player.getUUID(), amount - accounts.total(player.getUUID()));
+    }
+
+    /** Hurt, and a hurt sheep of his beside him (his companion, as the GameTests' stand-ins have it), for the nun's treatment. */
+    private static void wounded(ServerPlayer player) {
+        money(player, 900);
+        ServerLevel level = player.serverLevel();
+        level.getEntities(EntityType.SHEEP, e -> true).forEach(Entity::discard);
+        TestMedical.hurt(player, new MedicalApi.Treatment(10.5f, 2, 0, false, List.of(
+                Component.literal("Right arm 4.0/9.0: Heavy bleeding, Light bleeding"), Component.literal("Head 3.5/7.0"))));
+        Sheep sheep = EntityType.SHEEP.create(level);
+        if (sheep == null) return;
+        sheep.setNoAi(true);
+        sheep.moveTo(BLOCK.getX() + 1.5, BLOCK.getY(), BLOCK.getZ() + 0.5, 200, 0);
+        level.addFreshEntity(sheep);
+        TestCompanions.own(sheep, player.getUUID());
+        TestMedical.hurt(sheep, new MedicalApi.Treatment(4, 1, 1, true, List.of(
+                Component.literal("Left leg 0.0/4.0: Disabled, Fracture"), Component.literal("Chest 2.0/5.6: Lethal wound"))));
     }
 
     /** Guns, worn and not, and a chestplate. */
