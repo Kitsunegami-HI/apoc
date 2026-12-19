@@ -51,7 +51,9 @@ public final class Speech {
         /** Waits its turn. */
         NORMAL,
         /** Waits its turn, and comes before her own gap: an answer to an order. */
-        ORDER
+        ORDER,
+        /** Cuts in on what is being said, as an answer to an order does, but leaves the rest waiting: a warning (a grenade out). */
+        URGENT
     }
 
     /** @param again ticks before she says the event again; @param ticks how long it shows */
@@ -71,6 +73,27 @@ public final class Speech {
         RULES.put(Lines.OUTFIT_FIELD, new Rule(100, 70, Weight.NORMAL));
         RULES.put(Lines.HALT_WATCH, new Rule(1200, 50, Weight.NORMAL));
         RULES.put(Lines.REST_CHAT, new Rule(0, 110, Weight.CHATTER));
+        RULES.put(Lines.CONTACT, new Rule(100, 60, Weight.NORMAL));
+        RULES.put(Lines.CONTACT_REPLY, new Rule(200, 45, Weight.NORMAL));
+        RULES.put(Lines.RELOADING, new Rule(200, 40, Weight.NORMAL));
+        RULES.put(Lines.ENEMY_DOWN, new Rule(300, 40, Weight.CHATTER));
+        RULES.put(Lines.FIGHT_OVER, new Rule(1200, 60, Weight.NORMAL));
+        for (String warning : List.of(Lines.FRAG_OUT, Lines.FLASH_OUT, Lines.SMOKE_OUT)) RULES.put(warning, new Rule(0, 45, Weight.URGENT));
+        RULES.put(Lines.CANT_REACH, new Rule(300, 50, Weight.URGENT));
+        // Casualties: one of them down, or a player, cuts in; the rest wait their turn.
+        RULES.put(Lines.DOWNED, new Rule(200, 50, Weight.URGENT));
+        RULES.put(Lines.PLAYER_DOWNED, new Rule(200, 50, Weight.URGENT));
+        RULES.put(Lines.HURT, new Rule(300, 40, Weight.NORMAL));
+        RULES.put(Lines.REVIVED_THANKS, new Rule(200, 50, Weight.NORMAL));
+        RULES.put(Lines.COVER_ME, new Rule(400, 50, Weight.NORMAL));
+        RULES.put(Lines.HEALING_OTHER, new Rule(300, 50, Weight.NORMAL));
+        // Going in: the countdown answers the word as an order is answered; the go and a charge stuck on cut in, as warnings.
+        RULES.put(Lines.BREACH_COUNTDOWN, new Rule(0, 45, Weight.ORDER));
+        RULES.put(Lines.BREACH_GO, new Rule(0, 30, Weight.URGENT));
+        RULES.put(Lines.CHARGE_SET, new Rule(0, 45, Weight.URGENT));
+        RULES.put(Lines.NO_ITEM, new Rule(100, 50, Weight.NORMAL));
+        RULES.put(Lines.CLEAR_SIDE, new Rule(60, 40, Weight.NORMAL));
+        RULES.put(Lines.ROOM_CLEAR, new Rule(100, 50, Weight.NORMAL));
     }
 
     /** What she has said: when she last said each event, which of its lines, and when she last said anything. */
@@ -128,10 +151,10 @@ public final class Speech {
                                 Runnable picked) {
         Channel channel = CHANNELS.computeIfAbsent(channelOf(her), k -> new Channel());
         boolean free = now >= channel.busyUntil && channel.waiting.isEmpty();
-        if (!free && rule.weight() == Weight.ORDER) {
+        if (!free && (rule.weight() == Weight.ORDER || rule.weight() == Weight.URGENT)) {
             // An answer to an order does not wait: it cuts in on what was being said (still one voice at a time), an
-            // answer to an order before it too, which the new order has made old.
-            channel.waiting.removeIf(w -> w.rule().weight() == Weight.ORDER);
+            // answer to an order before it too, which the new order has made old. A warning cuts in the same way.
+            if (rule.weight() == Weight.ORDER) channel.waiting.removeIf(w -> w.rule().weight() == Weight.ORDER);
             show(channel, her, event, key, fills, quiet, rule, now);
         } else if (!free) {
             if (rule.weight() == Weight.CHATTER) return false;
@@ -149,6 +172,7 @@ public final class Speech {
     private static void show(Channel channel, CompanionEntity her, String event, String key, Map<String, Component> fills, boolean quiet, Rule rule, long now) {
         channel.busyUntil = now + rule.ticks();
         her.voice().spoke = now;
+        her.saying(event, rule.ticks());
         List<String> names = new ArrayList<>(fills.keySet());
         List<Component> values = new ArrayList<>();
         for (String name : names) values.add(fills.get(name));
@@ -158,7 +182,7 @@ public final class Speech {
             heard.add(p);
             if (p.connection != null && p.connection.hasChannel(payload)) PacketDistributor.sendToPlayer(p, payload);
         }
-        NeoForge.EVENT_BUS.post(new LineSpoken(her, event, key, quiet, rule.ticks(), now, List.copyOf(heard)));
+        NeoForge.EVENT_BUS.post(new LineSpoken(her, event, key, quiet, rule.ticks(), now, List.copyOf(heard), Map.copyOf(fills)));
     }
 
     /** Her squad's players near her: her owner's online squad, in her world, within {@link #HEARD}. */

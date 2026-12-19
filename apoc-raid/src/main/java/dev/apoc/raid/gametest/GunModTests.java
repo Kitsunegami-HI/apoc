@@ -32,6 +32,7 @@ final class GunModTests {
         if (ModList.get().isLoaded("tacz")) event.register(TaczGameTests.class);
         if (ModList.get().isLoaded("apoc_guns")) event.register(MagazineGameTests.class);
         if (ModList.get().isLoaded("superbwarfare")) event.register(SuperbWarfareGameTests.class);
+        if (ModList.get().isLoaded("tacz") && ModList.get().isLoaded("touhou_little_maid")) event.register(MaidGameTests.class);
     }
 
     /** Someone of the players' side, who unlike the GameTests' players is ticked: a husk, as a familiar is. */

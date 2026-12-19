@@ -538,7 +538,10 @@ public final class SquadGameTests {
         h.succeed();
     }
 
-    /** What the wheel does not offer for a target, it does not give: stacking on the ground, breaching (phase 2), selecting another's. */
+    /**
+     * What the wheel does not offer for a target, it does not give: stacking on the ground, blowing a door as a wall, blowing
+     * the top of a block as a wall, the word on what they were never ordered to and is no door, selecting another's.
+     */
     @GameTest(template = ARENA)
     public static void theWheelGivesOnlyWhatItOffers(GameTestHelper h) {
         ServerPlayer a = player(h, 2.5, 2.5), b = player(h, 12.5, 12.5);
@@ -547,7 +550,9 @@ public final class SquadGameTests {
         h.setBlock(gate, Blocks.OAK_FENCE_GATE);
         Wolf theirs = wolf(h, 9.5, 4.5, b);
         Squads.wheel(a, at(h, ground, Direction.UP), WheelEntry.STACK);
-        Squads.wheel(a, at(h, gate, Direction.UP), WheelEntry.BREACH);
+        Squads.wheel(a, at(h, gate, Direction.UP), WheelEntry.WALL_CHARGE);
+        Squads.wheel(a, at(h, ground, Direction.UP), WheelEntry.WALL_CHARGE);
+        Squads.wheel(a, at(h, ground, Direction.UP), WheelEntry.GO);
         Squads.wheel(a, at(theirs), WheelEntry.SELECT);
         Squads.wheel(a, at(theirs), WheelEntry.HER_HOLD);
         Squads.wheel(a, sky(), WheelEntry.MARK);

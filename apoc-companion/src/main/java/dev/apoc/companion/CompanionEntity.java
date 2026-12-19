@@ -90,6 +90,19 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     private static final EntityDataAccessor<Boolean> SHOP = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BOOLEAN);
     /** Who she is a companion of, if anyone. */
     private static final EntityDataAccessor<Optional<UUID>> OWNER = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+    /**
+     * Lying limp, a ragdoll on her clients (the companion spec, section 12): out cold (apoc-medical's word, kept here as
+     * it changes) and waiting to be rescued, or for her revival fee in the infirmary (待救, {@code rescue.Rescues}: her
+     * plight, kept here as it changes). The last hit: the way it pushed her, as long as it was hard (its damage), and a
+     * count, so each is told once. Public for the GameTests' look at her synced data.
+     */
+    public static final EntityDataAccessor<Boolean> OUT_COLD = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BOOLEAN);
+    public static final EntityDataAccessor<Boolean> AWAITING_RESCUE = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BOOLEAN);
+    public static final EntityDataAccessor<org.joml.Vector3f> LAST_HIT = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.VECTOR3);
+    public static final EntityDataAccessor<Integer> HITS = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
+    /** Her face ({@link dev.apoc.companion.face.Face}, chosen by her {@link #mood}), and whether she is saying a line. */
+    public static final EntityDataAccessor<Integer> FACE = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> TALKING = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BOOLEAN);
 
     // --- keeping shop (design doc: the trader; the lead, 2026-12-18)
 
@@ -126,6 +139,9 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     /** The event she last spoke to ({@link Lines}), and what she has said ({@link Speech}). */
     private String lastLine = "";
     private final Speech.Voice voice = new Speech.Voice();
+    /** Which face she wears, and until when she is saying her line (game time). */
+    private final dev.apoc.companion.face.Mood mood = new dev.apoc.companion.face.Mood();
+    private long talkingUntil;
     /** Whether she has said she is out of rounds since she last had any. */
     private boolean saidDry;
     /** Which character she is ({@link Personas}). */
@@ -140,6 +156,12 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     /** Who last hurt her, and when (game time). */
     private @Nullable LivingEntity hitBy;
     private long hitAt = Long.MIN_VALUE / 2;
+    /**
+     * What she knows of her enemies by her own senses (apoc-mobs' {@link dev.apoc.mobs.npc.Awareness}, in her profile:
+     * {@link dev.apoc.companion.brain.CombatProfile}): noticing over time, her field of view, hearing, where each was last
+     * seen; and rounds coming close (suppression). Her squad brain reads it.
+     */
+    private final dev.apoc.mobs.npc.Awareness awareness = new dev.apoc.mobs.npc.Awareness(this);
 
     public CompanionEntity(EntityType<? extends CompanionEntity> type, Level level) {
         super(type, level);
@@ -147,6 +169,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         for (EquipmentSlot slot : EquipmentSlot.values()) setDropChance(slot, 0);
         // Wooden doors she opens, as villagers do (the squad AI plan, 九).
         if (getNavigation() instanceof GroundPathNavigation ground) ground.setCanOpenDoors(true);
+        awareness.onNotice(e -> SquadBrains.noticed(this, e));
     }
 
     public static AttributeSupplier.Builder attributes() {
@@ -173,6 +196,12 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         builder.define(ACTIONS, 0);
         builder.define(SHOP, false);
         builder.define(OWNER, Optional.empty());
+        builder.define(OUT_COLD, false);
+        builder.define(AWAITING_RESCUE, false);
+        builder.define(LAST_HIT, new org.joml.Vector3f());
+        builder.define(HITS, 0);
+        builder.define(FACE, 0);
+        builder.define(TALKING, false);
     }
 
     @Override
@@ -185,9 +214,11 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         goalSelector.addGoal(1, new GuardGoal(this));
         goalSelector.addGoal(2, new HelpUpGoal(this));
         goalSelector.addGoal(2, new JobGoal(this, true));
+        goalSelector.addGoal(2, new dev.apoc.companion.body.FightGoal(this));
         goalSelector.addGoal(3, new FireGoal(this));
         goalSelector.addGoal(4, new TreatSelfGoal(this));
         goalSelector.addGoal(5, new JobGoal(this, false));
+        goalSelector.addGoal(5, new dev.apoc.companion.rescue.WaitGoal(this));
         goalSelector.addGoal(6, new OpenDoorGoal(this, true));
         goalSelector.addGoal(7, new MoveTowardsRestrictionGoal(this, 1.0));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8));
@@ -302,7 +333,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     public boolean enemy(LivingEntity e, @Nullable SquadBrain brain, long now) {
         if (e == this || !e.isAlive() || ApocServices.get(MedicalApi.KEY).isDowned(e)) return false;
         if (e instanceof Player p && (p.isCreative() || p.isSpectator())) return false;
-        if (brain != null) return !brain.ours(e) && (brain.board().enemy(e, now) || holdsAgainst(e));
+        if (brain != null) return brain.enemy(e, now) || !brain.ours(e) && holdsAgainst(e);
         if (SquadView.get().sameSquad(this, e)) return false;
         return holdsAgainst(e) || e.getType().is(dev.apoc.lib.tag.ApocTags.Entities.INFECTED) && !(e instanceof dev.apoc.mobs.entity.Infected i && i.isDormant());
     }
@@ -319,13 +350,87 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
      */
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        // Waiting to be rescued, or for her fee: past harm (apoc-medical's held one too), but what passes all (/kill, the void).
+        if (!level().isClientSide() && awaitingRescue() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         boolean hurt = super.hurt(source, amount);
         if (hurt && !level().isClientSide() && source.getEntity() instanceof LivingEntity by && by != this && !SquadView.get().sameSquad(this, by)) {
             grudges.put(by.getUUID(), level().getGameTime() + GRUDGE);
             hitBy = by;
             hitAt = level().getGameTime();
+            awareness.hitBy(senses(), by, source.is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE));
+        }
+        if (!level().isClientSide()) {
+            if (hurt) struck(source, amount);
+            // A hit that knocks her out does so here (apoc-medical's damage): her clients hear of both at once.
+            entityData.set(OUT_COLD, ApocServices.get(MedicalApi.KEY).isOut(this));
+            // And her face with it: pain, then cross with whoever did it.
+            if (hurt) {
+                mood.hurt(level().getGameTime(), source.getEntity() instanceof LivingEntity by && by != this && !SquadView.get().sameSquad(this, by));
+                updateFace();
+            }
         }
         return hurt;
+    }
+
+    /**
+     * Tells her clients of a hit: the way it pushed her (a projectile's flight, else from where it came to her) as long as
+     * its damage; none for damage from nowhere (bleeding, a fall).
+     */
+    private void struck(DamageSource source, float amount) {
+        net.minecraft.world.phys.Vec3 way = net.minecraft.world.phys.Vec3.ZERO;
+        Entity direct = source.getDirectEntity();
+        if (direct != null && direct != source.getEntity() && direct.getDeltaMovement().lengthSqr() > 1e-6) way = direct.getDeltaMovement();
+        else if (source.getSourcePosition() != null) way = position().subtract(source.getSourcePosition());
+        way = way.lengthSqr() > 1e-8 ? way.normalize().scale(amount) : net.minecraft.world.phys.Vec3.ZERO;
+        entityData.set(LAST_HIT, way.toVector3f());
+        entityData.set(HITS, entityData.get(HITS) + 1);
+    }
+
+    /** Out cold, as her clients know it. */
+    public boolean outCold() {
+        return entityData.get(OUT_COLD);
+    }
+
+    /**
+     * Waiting to be rescued (待救, the design doc's companions: her death called off, she lies where she fell), or for her
+     * revival fee in the infirmary: {@code rescue.Rescues} keeps it with her plight. Her clients lay her out as when she is
+     * out cold; nothing goes for her and nothing hurts her.
+     */
+    public boolean awaitingRescue() {
+        return entityData.get(AWAITING_RESCUE);
+    }
+
+    public void setAwaitingRescue(boolean awaiting) {
+        if (entityData.get(AWAITING_RESCUE) == awaiting) return;
+        entityData.set(AWAITING_RESCUE, awaiting);
+        if (awaiting) getNavigation().stop();
+    }
+
+    /** Lying waiting to be rescued, or for her fee, nothing takes her for an enemy: mobs, bandits and the infected leave her be. */
+    @Override
+    public boolean canBeSeenAsEnemy() {
+        return !awaitingRescue() && super.canBeSeenAsEnemy();
+    }
+
+    /** Nobody in her (out cold, or waiting to be rescued): her clients draw her as a ragdoll. */
+    public boolean limp() {
+        return outCold() || awaitingRescue();
+    }
+
+    /** The last hit: the way it pushed her, as long as its damage; zero for none, or one from nowhere. */
+    public org.joml.Vector3f lastHit() {
+        return entityData.get(LAST_HIT);
+    }
+
+    /** How many hits she has had, as her clients count them. */
+    public int hits() {
+        return entityData.get(HITS);
+    }
+
+    /** Lying limp, her limbs may be a block or two out of her box: drawn while any of them can be seen. */
+    @Override
+    public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
+        return limp() ? super.getBoundingBoxForCulling().inflate(1.5) : super.getBoundingBoxForCulling();
     }
 
     /** Who last hurt her (not one of her squad); null for none. */
@@ -366,7 +471,10 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         super.customServerAiStep();
         boolean owned = getOwnerUUID() != null;
         if (!dev.apoc.companion.hub.Duty.canAct(this) || !keepsShop() && !owned) return;
-        if (owned) watchOwner();
+        if (owned) {
+            watchOwner();
+            sense();
+        }
         if (tickCount % 10 != 0) return;
         if (owned) {
             checkRounds();
@@ -386,6 +494,28 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         }
     }
 
+    /**
+     * Her senses: every {@link dev.apoc.mobs.npc.Awareness#UPDATE} ticks, who of her enemies (her squad's, as its brain
+     * counts them) she has in sight and how far she has come to noticing them; every tick, their rounds going past her.
+     */
+    private void sense() {
+        SquadBrain brain = SquadBrains.of(this);
+        long now = level().getGameTime();
+        java.util.function.Predicate<LivingEntity> foe = e -> enemy(e, brain, now);
+        if ((tickCount + getId()) % dev.apoc.mobs.npc.Awareness.UPDATE == 0) awareness.update(senses(), foe, 16);
+        awareness.suppress(foe);
+    }
+
+    /** What she knows of her enemies by her own senses, and how hard their rounds keep her down. */
+    public dev.apoc.mobs.npc.Awareness awareness() {
+        return awareness;
+    }
+
+    /** How she sees and hears: apoc-mobs' senses, in her profile by what she is good at. */
+    public dev.apoc.mobs.npc.Senses senses() {
+        return dev.apoc.companion.brain.CombatProfile.senses(persona().specialty());
+    }
+
     /** Whoever has just hurt her owner, she holds it against: not one of his squad, nor herself. */
     private void watchOwner() {
         LivingEntity owner = getOwner();
@@ -394,7 +524,10 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         if (at == ownerHurtAt) return;
         ownerHurtAt = at;
         LivingEntity by = owner.getLastHurtByMob();
-        if (by != null && by != this && by.isAlive() && !SquadView.get().sameSquad(owner, by)) grudges.put(by.getUUID(), level().getGameTime() + GRUDGE);
+        if (by != null && by != this && by.isAlive() && !SquadView.get().sameSquad(owner, by)) {
+            grudges.put(by.getUUID(), level().getGameTime() + GRUDGE);
+            mood.ownerHurt(level().getGameTime());
+        }
     }
 
     /** Her gun dry and nothing to load it with among what she carries: she says so, once, until she has rounds again. */
@@ -424,6 +557,39 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         return lastLine;
     }
 
+    /**
+     * Her line of {@code event} (an event of {@link Lines}, or the key of a plain line) shows now, for {@code ticks}: her
+     * face goes with it, and her mouth moves while it shows.
+     */
+    public void saying(String event, int ticks) {
+        long now = level().getGameTime();
+        mood.said(event, ticks, now);
+        talkingUntil = now + ticks;
+        entityData.set(TALKING, true);
+        updateFace();
+    }
+
+    /** Whether she is saying a line now, as her clients know it. */
+    public boolean talking() {
+        return entityData.get(TALKING);
+    }
+
+    /** Her face, as her clients know it ({@link dev.apoc.companion.face.Mood} chooses it on the server). */
+    public dev.apoc.companion.face.Face face() {
+        return dev.apoc.companion.face.Face.of(entityData.get(FACE));
+    }
+
+    /** Her face as it should be now, to her clients. */
+    private void updateFace() {
+        entityData.set(FACE, mood.update(this, level().getGameTime()).ordinal());
+    }
+
+    /** For the screenshot scenes and the GameTests: she wears {@code face} whatever happens (null: as her mood has it). */
+    public void forceFace(@Nullable dev.apoc.companion.face.Face face) {
+        mood.force(face);
+        updateFace();
+    }
+
     public Speech.Voice voice() {
         return voice;
     }
@@ -451,12 +617,21 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         return weapon;
     }
 
+    /** For tests' messages: the goals she is about now, with their priorities. */
+    public java.util.List<String> goalsRunning() {
+        return goalSelector.getAvailableGoals().stream().filter(net.minecraft.world.entity.ai.goal.WrappedGoal::isRunning)
+                .map(g -> g.getGoal().getClass().getSimpleName() + g.getPriority()).toList();
+    }
+
     /** Her body at her job. */
     public Body body() {
         return body;
     }
 
-    /** She dies a companion: she is nobody's any more (until her rescue and revival come, death is the end of it). */
+    /**
+     * She dies a companion: she is nobody's any more. Only when she dies for good: with permanent death on, or by
+     * {@code /kill}; otherwise apoc-medical holds her instead and she waits to be rescued ({@code rescue.Rescues}).
+     */
     @Override
     public void die(DamageSource source) {
         super.die(source);
@@ -480,6 +655,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
 
     public void setStance(Doing.Stance stance) {
         entityData.set(STANCE, stance.ordinal());
+        pose();
     }
 
     public Doing.Gun gun() {
@@ -496,6 +672,36 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
 
     public void setLean(Doing.Lean lean) {
         entityData.set(LEAN, lean.ordinal());
+        pose();
+    }
+
+    /**
+     * Her body's size goes with how she stands, so that cover covers her and she sees over it only as she would: crouching
+     * ({@link #CROUCHING}), lower, but up to her full height rising over low cover; lying prone, flat. Sitting and lying at
+     * rest keep her standing size (where she rests is safe, and getting up must not put her in a block).
+     */
+    private void pose() {
+        if (level().isClientSide()) return;
+        Doing.Stance stance = stance();
+        net.minecraft.world.entity.Pose pose = switch (stance) {
+            case CROUCH -> lean() == Doing.Lean.OVER ? net.minecraft.world.entity.Pose.STANDING : net.minecraft.world.entity.Pose.CROUCHING;
+            case PRONE -> net.minecraft.world.entity.Pose.SWIMMING;
+            default -> net.minecraft.world.entity.Pose.STANDING;
+        };
+        if (getPose() != pose) setPose(pose);
+    }
+
+    /** Her size crouching, and lying prone (her standing size is her type's). */
+    public static final net.minecraft.world.entity.EntityDimensions CROUCHING = net.minecraft.world.entity.EntityDimensions.scalable(0.6F, 1.1F).withEyeHeight(0.85F),
+            PRONE = net.minecraft.world.entity.EntityDimensions.scalable(0.6F, 0.6F).withEyeHeight(0.4F);
+
+    @Override
+    protected net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose pose) {
+        return switch (pose) {
+            case CROUCHING -> CROUCHING;
+            case SWIMMING -> PRONE;
+            default -> super.getDefaultDimensions(pose);
+        };
     }
 
     public boolean keepsShop() {
@@ -515,6 +721,11 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
             openShop(blockPosition());
         }
         super.tick();
+        if (!level().isClientSide()) {
+            entityData.set(OUT_COLD, ApocServices.get(MedicalApi.KEY).isOut(this));
+            if (talking() && level().getGameTime() >= talkingUntil) entityData.set(TALKING, false);
+            if ((tickCount + getId()) % 5 == 0) updateFace();
+        }
     }
 
     /** She fired a round: her clients play its kick, from the top. */
@@ -552,6 +763,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         entityData.set(ACTION, clip);
         entityData.set(ACTION_TICKS, Math.max(1, ticks));
         entityData.set(ACTIONS, entityData.get(ACTIONS) + 1);
+        if (!level().isClientSide()) mood.acted(clip, ticks, level().getGameTime());
     }
 
     /** How many actions she has begun; the last one, and its length in ticks. */
@@ -579,7 +791,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
      */
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
-        if (player.isSecondaryUseActive() || downed()) return super.mobInteract(player, hand);
+        if (player.isSecondaryUseActive() || downed() || awaitingRescue()) return super.mobInteract(player, hand);
         UUID owner = getOwnerUUID();
         if (owner == null && keepsShop()) {
             if (player instanceof ServerPlayer server) {
@@ -601,6 +813,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
             server.openMenu(new SimpleMenuProvider((id, inventory, p) -> new CompanionMenu(id, inventory, this), getDisplayName()),
                     buf -> buf.writeVarInt(getId()));
             level().broadcastEntityEvent(this, GREET);
+            mood.cue(dev.apoc.companion.face.Face.HAPPY, 60, level().getGameTime());
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
     }

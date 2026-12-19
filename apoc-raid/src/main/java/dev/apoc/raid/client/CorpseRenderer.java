@@ -23,7 +23,7 @@ import net.minecraft.world.level.block.entity.SkullBlockEntity;
 /**
  * A corpse: vanilla's player model in the dead player's skin, as big as the player was, in one of the
  * {@link dev.apoc.raid.corpse.CorpsePose}s. The skin is looked up by the owner's UUID; the default skin stands in until
- * it arrives.
+ * it arrives. One a companion left (lib 1.27.0) is her, laid out as a monster's corpse is ({@link MobCorpseRenderer}).
  */
 public class CorpseRenderer extends EntityRenderer<CorpseEntity> {
     /** The size vanilla draws players at. */
@@ -50,8 +50,18 @@ public class CorpseRenderer extends EntityRenderer<CorpseEntity> {
         return skin.getNow(DefaultPlayerSkin.get(owner));
     }
 
+    /** For a corpse a companion left: one of her kind, only drawn; empty if she is of a kind no longer there. */
+    private final Map<CorpseEntity, java.util.Optional<LivingEntity>> others = new java.util.WeakHashMap<>();
+
     @Override
     public void render(CorpseEntity corpse, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        if (corpse.leftByAnother()) {
+            // Left by a companion (lib 1.27.0): she lies there, drawn as her own renderer draws her.
+            LivingEntity body = others.computeIfAbsent(corpse, c -> c.body().map(type -> MobCorpseRenderer.stand(c, type))).orElse(null);
+            if (body != null) MobCorpseRenderer.drawLying(entityRenderDispatcher, body, corpse.pose(), corpse.getYRot(), pose, buffers, light);
+            super.render(corpse, yaw, partialTick, pose, buffers, light);
+            return;
+        }
         PlayerSkin skin = corpse.owner().map(this::skin).orElse(DefaultPlayerSkin.get(net.minecraft.Util.NIL_UUID));
         PlayerModel<LivingEntity> model = skin.model() == PlayerSkin.Model.SLIM ? slim : wide;
         pose.pushPose();

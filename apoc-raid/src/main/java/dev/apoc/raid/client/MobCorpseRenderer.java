@@ -34,12 +34,7 @@ public class MobCorpseRenderer extends EntityRenderer<MobCorpse> {
 
     /** One of its kind, that is only drawn; null if there is no such thing. */
     private @Nullable LivingEntity body(MobCorpse corpse) {
-        return bodies.computeIfAbsent(corpse, c -> c.mob().map(type -> type.create(c.level())).filter(LivingEntity.class::isInstance).map(entity -> {
-            LivingEntity body = (LivingEntity) entity;
-            body.moveTo(c.position());
-            body.yBodyRot = body.yBodyRotO = body.yHeadRot = body.yHeadRotO = 180;
-            return body;
-        })).orElse(null);
+        return bodies.computeIfAbsent(corpse, c -> c.mob().map(type -> stand(c, type))).orElse(null);
     }
 
     @Override
@@ -47,22 +42,40 @@ public class MobCorpseRenderer extends EntityRenderer<MobCorpse> {
         if (corpse.dying()) return;
         LivingEntity body = body(corpse);
         if (body != null) {
-            pose.pushPose();
-            pose.mulPose(Axis.YP.rotationDegrees(180 - corpse.getYRot()));
-            float middle = body.getBbHeight() / 2;
-            switch (corpse.pose()) {
-                case BACK -> lay(pose, 90, middle);
-                case FRONT -> lay(pose, -90, middle);
-                default -> {
-                    pose.translate(0, -middle, 0);
-                    pose.mulPose(Axis.ZP.rotationDegrees(8));
-                }
-            }
             MultiBufferSource drawn = body.getType().is(ApocTags.Entities.INFECTED) ? type -> new Ash(buffers.getBuffer(type)) : buffers;
-            entityRenderDispatcher.getRenderer(body).render(body, 0, 0, pose, drawn, light);
-            pose.popPose();
+            drawLying(entityRenderDispatcher, body, corpse.pose(), corpse.getYRot(), pose, drawn, light);
         }
         super.render(corpse, yaw, partialTick, pose, buffers, light);
+    }
+
+    /**
+     * Draws {@code body}, one only drawn, as its own renderer does, laid out as a corpse at {@code yRot}: on its back or
+     * its front, or up to its waist in the ground. Also for a corpse left by a companion ({@link CorpseRenderer}).
+     */
+    static void drawLying(net.minecraft.client.renderer.entity.EntityRenderDispatcher dispatcher, LivingEntity body, dev.apoc.raid.corpse.CorpsePose lie,
+                          float yRot, PoseStack pose, MultiBufferSource buffers, int light) {
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(180 - yRot));
+        float middle = body.getBbHeight() / 2;
+        switch (lie) {
+            case BACK -> lay(pose, 90, middle);
+            case FRONT -> lay(pose, -90, middle);
+            default -> {
+                pose.translate(0, -middle, 0);
+                pose.mulPose(Axis.ZP.rotationDegrees(8));
+            }
+        }
+        dispatcher.getRenderer(body).render(body, 0, 0, pose, buffers, light);
+        pose.popPose();
+    }
+
+    /** One of {@code type}, only drawn, where {@code corpse} lies, facing as a corpse is laid; null if there is no such living thing. */
+    static @Nullable LivingEntity stand(net.minecraft.world.entity.Entity corpse, net.minecraft.world.entity.EntityType<?> type) {
+        net.minecraft.world.entity.Entity entity = type.create(corpse.level());
+        if (!(entity instanceof LivingEntity body)) return null;
+        body.moveTo(corpse.position());
+        body.yBodyRot = body.yBodyRotO = body.yHeadRot = body.yHeadRotO = 180;
+        return body;
     }
 
     @Override

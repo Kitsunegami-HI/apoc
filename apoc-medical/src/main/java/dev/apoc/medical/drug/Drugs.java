@@ -121,6 +121,34 @@ public final class Drugs {
         return administer(null, user, body, id, drug, choose(body, id, drug, false)) == Result.USED;
     }
 
+    /**
+     * Whether {@code user}, not a player (a companion), would use {@code stack} on {@code patient} now, another player or
+     * non-player with a body, and how (lib's {@code MedicalApi#plan(user, patient, drug)}, 1.26.0): a plain use on the part
+     * that needs it most ({@link #choose}, as off a bed), not one that takes something off, taking as long as it would take
+     * the user in hand (longer while the user is down).
+     */
+    public static @Nullable dev.apoc.lib.service.MedicalApi.Use planOn(LivingEntity user, LivingEntity patient, net.minecraft.world.item.ItemStack stack) {
+        ResourceLocation id = idOf(stack.getItem());
+        Drug drug = id == null ? null : byId.get(id);
+        if (drug == null || user instanceof Player || user == patient || !Bodies.has(patient)) return null;
+        Body body = Bodies.peek(patient);
+        if (body == null || !(choose(body, id, drug, false) instanceof On on) || on.takeOff() || Radiation.needsBed(patient, drug)) return null;
+        return new dev.apoc.lib.service.MedicalApi.Use(useTicks(Math.max(1, drug.useTicks()), Downed.is(user)), drug.animation().getSerializedName());
+    }
+
+    /**
+     * {@code user}, not a player, uses {@code stack} on {@code patient} now ({@code MedicalApi#use(user, patient, drug)}),
+     * near them ({@code treatRange}, as from the medical screen) and seeing them, both alive. Whether it was used.
+     */
+    public static boolean useOn(LivingEntity user, LivingEntity patient, net.minecraft.world.item.ItemStack stack) {
+        if (planOn(user, patient, stack) == null || !user.isAlive() || !patient.isAlive() || patient.isSpectator() || user.level() != patient.level()
+                || user.distanceTo(patient) > MedicalConfig.value(MedicalConfig.TREAT_RANGE) || !user.hasLineOfSight(patient)) return false;
+        ResourceLocation id = idOf(stack.getItem());
+        Drug drug = byId.get(id);
+        Body body = Reconciler.settle(patient);
+        return administer(null, patient, body, id, drug, choose(body, id, drug, false)) == Result.USED;
+    }
+
     /** The drug an item is, if any. Server side; clients ask {@link DrugSync}. */
     public static @Nullable ResourceLocation idOf(Item item) {
         return byItem.get(item);

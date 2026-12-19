@@ -15,15 +15,19 @@ import java.util.stream.Stream;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 
-/** Every merchant the mod ships wears a skin the mod ships: 64×64, a player's layout. tools/art draws them. */
+/**
+ * Every merchant the mod ships wears a skin the mod ships: 64×64, a player's layout. tools/art draws them. But for 千两,
+ * whose profile is her shop alone: apoc-companion's companion is her.
+ */
 class MerchantSkinsTest {
     private static final Path RESOURCES = Path.of(System.getProperty("apoc.resources", "src/main/resources"));
+    private static final String SENRYOU = "senryou.json";
 
     @Test
     void everyMerchantHasItsSkin() throws IOException {
         List<Path> merchants;
         try (Stream<Path> files = Files.list(RESOURCES.resolve("data/apoc_trade/apoc_trade/merchant"))) {
-            merchants = files.filter(f -> f.toString().endsWith(".json")).toList();
+            merchants = files.filter(f -> f.toString().endsWith(".json") && !f.getFileName().toString().equals(SENRYOU)).toList();
         }
         assertFalse(merchants.isEmpty(), "no merchants");
         for (Path merchant : merchants) {

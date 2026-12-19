@@ -3,6 +3,9 @@ package dev.apoc.companion;
 import dev.apoc.gear.Carrier;
 import dev.apoc.gear.CarrierInventory;
 import dev.apoc.gear.Gear;
+import dev.apoc.lib.service.MedicalApi;
+import javax.annotation.Nullable;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
@@ -33,6 +36,25 @@ public final class Carried {
     /** Puts {@code stack} in where it fits; what did not fit is returned. */
     public static ItemStack put(LivingEntity her, ItemStack stack) {
         return ItemHandlerHelper.insertItemStacked(of(her), stack, false);
+    }
+
+    /**
+     * A surgery kit on her that would bring {@code held} round now (lib 1.29.0 {@code MedicalApi#planRescue}), live where it
+     * lies: in either hand, else the first in her rig or backpack. Null for none. A charge spent of it is spent of what she
+     * carries ({@link #flush} writes one in her rig or backpack back).
+     */
+    public static @Nullable ItemStack kitFor(LivingEntity her, LivingEntity held) {
+        MedicalApi medical = MedicalApi.get();
+        for (InteractionHand hand : InteractionHand.values()) {
+            ItemStack s = her.getItemInHand(hand);
+            if (!s.isEmpty() && medical.planRescue(her, held, s) != null) return s;
+        }
+        IItemHandlerModifiable carried = of(her);
+        for (int i = 0; i < carried.getSlots(); i++) {
+            ItemStack s = carried.getStackInSlot(i);
+            if (!s.isEmpty() && medical.planRescue(her, held, s) != null) return s;
+        }
+        return null;
     }
 
     /** How many of {@code like}'s item she carries. */

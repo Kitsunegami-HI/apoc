@@ -58,7 +58,13 @@ public final class SquadBrains {
     static void joined(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide()) return;
         if (event.getEntity() instanceof CompanionEntity her) COMPANIONS.add(her);
-        else if (event.getEntity() instanceof Projectile shot && shot.getOwner() instanceof ServerPlayer by && weapon(shot)) fired(by, shot);
+        else if (event.getEntity() instanceof Projectile shot && shot.getOwner() instanceof ServerPlayer by && weapon(shot)) {
+            fired(by, shot);
+            // A flashbang of a squad player's: thrown into a room they are stacked on, it is his word to go in.
+            if (shot instanceof ThrownOrdnanceEntity t && t.getItem().is(dev.apoc.mobs.bandit.Throwing.FLASHBANGS)) {
+                for (SquadBrain brain : BRAINS.values()) if (brain.players.contains(by)) brain.playerFlashes.add(t);
+            }
+        }
     }
 
     @SubscribeEvent
@@ -98,7 +104,10 @@ public final class SquadBrains {
         }
     }
 
-    /** Sorts the companions on duty into their squads' brains; brains with none left go. */
+    /**
+     * Sorts the companions on duty into their squads' brains; brains with none left go. Those held (待救, {@link
+     * SquadBrain#rescuable}), off duty, go to their owner's squad's brain here as ones to bring round.
+     */
     private static void group(MinecraftServer server) {
         Map<String, List<CompanionEntity>> squads = new HashMap<>();
         Map<String, ServerPlayer> anyOwner = new HashMap<>();
@@ -123,6 +132,15 @@ public final class SquadBrains {
             for (ServerPlayer p : SquadView.get().onlineSquad(owner)) if (p.level() == owner.level() && p.isAlive() && !p.isSpectator()) brain.players.add(p);
             for (CompanionEntity her : e.getValue()) OF.put(her.getUUID(), brain);
         }
+        for (SquadBrain brain : BRAINS.values()) brain.held.clear();
+        for (CompanionEntity her : List.copyOf(COMPANIONS)) {
+            UUID owner = her.getOwnerUUID();
+            ServerPlayer p = owner == null ? null : server.getPlayerList().getPlayer(owner);
+            if (p == null || p.level() != her.level() || !SquadBrain.rescuable(her)) continue;
+            SquadBrain brain = BRAINS.get(squadKey(p) + "@" + p.level().dimension().location());
+            if (brain != null) brain.held.add(her);
+        }
+        for (SquadBrain brain : BRAINS.values()) brain.held.sort((a, b) -> a.getUUID().compareTo(b.getUUID()));
         LEADERS.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
     }
 
@@ -162,6 +180,11 @@ public final class SquadBrains {
     }
 
     @SubscribeEvent
+    static void word(SquadEvent.Word event) {
+        for (SquadBrain brain : BRAINS.values()) if (brain.players.contains(event.leader())) brain.word(event.leader(), event.order());
+    }
+
+    @SubscribeEvent
     static void engaged(SquadEvent.Engaged event) {
         for (SquadBrain brain : BRAINS.values()) if (brain.players.contains(event.leader())) brain.heard(event.leader(), null, event.engagement());
     }
@@ -179,12 +202,58 @@ public final class SquadBrains {
         for (SquadBrain brain : BRAINS.values()) {
             if (brain.level != victim.level()) continue;
             boolean ours = brain.ours(victim);
-            if (ours && by instanceof LivingEntity attacker && attacker != victim && !brain.ours(attacker)) brain.board.attacked(attacker, now);
+            if (ours && by instanceof LivingEntity attacker && attacker != victim && !brain.ours(attacker)) {
+                brain.board.attacked(attacker, now);
+                // Hit and still up, she says so (going down she says that instead, the next round).
+                if (victim instanceof CompanionEntity her && brain.members.contains(her) && !SquadBrain.down(her)) {
+                    dev.apoc.companion.speech.Speech.say(her, dev.apoc.companion.Lines.HURT, java.util.Map.of());
+                }
+            }
             if (!ours && by instanceof ServerPlayer shooter && brain.players.contains(shooter)) {
                 Leader l = LEADERS.get(shooter.getUUID());
                 if (l != null) l.fired(now, victim.getUUID());
             }
         }
+    }
+
+    /** {@code her} has just noticed {@code e} by her own senses: her brain may have her call it out. */
+    public static void noticed(CompanionEntity her, LivingEntity e) {
+        SquadBrain brain = of(her);
+        if (brain != null) brain.noticed(her, e, her.level().getGameTime());
+    }
+
+    /**
+     * A noise (lib's {@link dev.apoc.lib.event.NoiseEvent}) made by one of a squad's enemies: its companions within earshot
+     * (by their senses' hearing) hear it, a clue to where they are.
+     */
+    @SubscribeEvent
+    static void heard(dev.apoc.lib.event.NoiseEvent event) {
+        if (BRAINS.isEmpty() || !(event.source() instanceof LivingEntity who)) return;
+        long now = event.level().getGameTime();
+        for (SquadBrain brain : BRAINS.values()) {
+            if (brain.level != event.level() || !brain.enemy(who, now)) continue;
+            for (CompanionEntity c : brain.members) {
+                double reach = event.loudness() * c.senses().hearing();
+                if (Duty.canAct(c) && c.position().distanceToSqr(event.pos()) <= reach * reach) c.awareness().hear(event.pos(), who);
+            }
+        }
+    }
+
+    /** A round of an enemy's goes past a companion (lib's {@link dev.apoc.lib.event.NearMissEvent}): it keeps her down, as one seen to. */
+    @SubscribeEvent
+    static void shotAt(dev.apoc.lib.event.NearMissEvent event) {
+        if (event.target() instanceof CompanionEntity her && event.shooter() instanceof LivingEntity shooter) {
+            SquadBrain brain = of(her);
+            if (brain != null && brain.enemy(shooter, her.level().getGameTime())) her.awareness().wentPast(event.miss());
+        }
+    }
+
+    /** An enemy a companion of a squad killed: she says so (when no one else is speaking). */
+    @SubscribeEvent
+    static void killed(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) {
+        if (event.getEntity().level().isClientSide() || !(event.getSource().getEntity() instanceof CompanionEntity her)) return;
+        SquadBrain brain = of(her);
+        if (brain != null && !brain.ours(event.getEntity())) her.say(dev.apoc.companion.Lines.ENEMY_DOWN);
     }
 
     /** A projectile that is a shot or a throw (not a fishing hook, pearl or bottle). */

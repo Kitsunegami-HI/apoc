@@ -34,8 +34,10 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ExtraCodecs;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.levelgen.RandomSupport;
 import net.neoforged.neoforge.common.conditions.ConditionalOps;
 import org.slf4j.Logger;
 
@@ -55,6 +57,8 @@ import org.slf4j.Logger;
  *       "price": [{"type": "apoc:money", "amount": 20}],
  *       "reward": {"type": "apoc:item", "item": {"id": "minecraft:bread", "count": 3}},
  *       "limit": 4,
+ *       "multiplier": 2.2,
+ *       "chance": 0.1,
  *       "category": "food",
  *       "condition": {"type": "apoc:advancement", "advancement": "minecraft:story/smelt_iron"},
  *       "locked_text": "Smelt iron first"
@@ -67,8 +71,10 @@ import org.slf4j.Logger;
  * the shelf in (such as {@code apoc_ui:arcane} for a magic-side merchant; none: the default skin, and so is an id no
  * resource pack has). {@code price} is a list of the lib's {@link Cost}s,
  * all of them paid ({@code []}: free); without it, the price is what the goods are worth ({@link Values}) and more
- * (config {@code [value] shelf}), and what nobody knows the worth of cannot be had; {@code limit} is how many times one player may buy the offer per restock (none: no
- * limit); a shelf restocks every {@code restock_minutes} (default a day), counted in the server's time zone. An offer
+ * (config {@code [value] shelf}, or the offer's own {@code multiplier}), and what nobody knows the worth of cannot be had; {@code limit} is how many times one player may buy the offer per restock (none: no
+ * limit); a shelf restocks every {@code restock_minutes} (default a day), counted in the server's time zone, or, at a
+ * stall that moves, when it moves ({@link Restock}). An offer with a {@code chance} (0 to 1) is stocked only at some
+ * restocks, that share of them, picked by lot for each restock and the same for everyone; at the others it is not there. An offer
  * whose {@code condition} fails is shown greyed out with {@code locked_text} (a text component) as the reason, or, with no
  * {@code locked_text}, not shown to that player at all ({@code apoc_trade:trust} conditions have a reason of their own). {@code category} (a word such as {@code food}) puts the offer
  * under a tab of that name ({@code apoc_trade.category.<category>} in the language files, else the word itself); offers
@@ -118,9 +124,18 @@ public record Shelf(Optional<Component> title, int restockMinutes, List<Offer> o
         }
     };
 
+    /**
+     * @param multiplier what an offer without a price asks, as times what its goods are worth: the config's
+     *                   {@code [value] shelf} (1.5) if empty. A black market asks more of some things than of others.
+     *                   With a {@code price}, it is not used.
+     * @param chance     how likely the offer is to be stocked at a restock ({@link Shelf#stocked}); empty: always
+     */
     public record Offer(Optional<String> id, Optional<ItemStack> icon, Optional<List<Cost>> asked, Reward reward,
                         Optional<Integer> limit, Optional<Condition> condition, Optional<String> category,
-                        Optional<Component> lockedText) {
+                        Optional<Component> lockedText, Optional<Double> multiplier, Optional<Double> chance) {
+        /** A multiplier is more than nothing, and not past all reason. */
+        private static final Codec<Double> MULTIPLIER = Codec.doubleRange(0, 1000).validate(m -> m > 0 ? DataResult.success(m)
+                : DataResult.error(() -> "a multiplier is more than 0: " + m));
         /** A category is a word: lower-case letters, digits and underscores. */
         private static final Codec<String> CATEGORY = Codec.STRING.validate(c -> c.matches("[a-z0-9_]{1,32}") ? DataResult.success(c)
                 : DataResult.error(() -> "a category is 1 to 32 of a-z, 0-9 and _: " + c));
@@ -133,7 +148,9 @@ public record Shelf(Optional<Component> title, int restockMinutes, List<Offer> o
                 ExtraCodecs.POSITIVE_INT.optionalFieldOf("limit").forGetter(Offer::limit),
                 Condition.CODEC.optionalFieldOf("condition").forGetter(Offer::condition),
                 CATEGORY.optionalFieldOf("category").forGetter(Offer::category),
-                ComponentSerialization.CODEC.optionalFieldOf("locked_text").forGetter(Offer::lockedText)
+                ComponentSerialization.CODEC.optionalFieldOf("locked_text").forGetter(Offer::lockedText),
+                MULTIPLIER.optionalFieldOf("multiplier").forGetter(Offer::multiplier),
+                Codec.doubleRange(0, 1).optionalFieldOf("chance").forGetter(Offer::chance)
         ).apply(i, Offer::new));
 
         /** An offer with no category or locked text (tests and scenes). */
@@ -145,10 +162,13 @@ public record Shelf(Optional<Component> title, int restockMinutes, List<Offer> o
         /** An offer at a price. */
         public Offer(Optional<String> id, Optional<ItemStack> icon, List<Cost> price, Reward reward, Optional<Integer> limit,
                      Optional<Condition> condition, Optional<String> category, Optional<Component> lockedText) {
-            this(id, icon, Optional.of(price), reward, limit, condition, category, lockedText);
+            this(id, icon, Optional.of(price), reward, limit, condition, category, lockedText, Optional.empty(), Optional.empty());
         }
 
-        /** What it costs: as the data asks, or by what the goods are worth (more of some while a disaster is on, {@link DisasterPrices}). */
+        /**
+         * What it costs: as the data asks, or by what the goods are worth (more of some while a disaster is on,
+         * {@link DisasterPrices}) times its {@link #multiplier}, rounded up.
+         */
         public List<Cost> price() {
             return asked.orElseGet(() -> {
                 double worth = 0;
@@ -158,12 +178,13 @@ public record Shelf(Optional<Component> title, int restockMinutes, List<Offer> o
                     worth += value * DisasterPrices.factor(stack);
                 }
                 if (worth == 0) return List.of(NO_PRICE);
-                return List.of(new Costs.Money((long) Math.ceil(worth * TradeConfig.rules().values().shelf() - 1e-6)));
+                double times = multiplier.orElseGet(() -> TradeConfig.rules().values().shelf());
+                return List.of(new Costs.Money((long) Math.ceil(worth * times - 1e-6)));
             });
         }
 
         public Offer withId(String id) {
-            return new Offer(Optional.of(id), icon, asked, reward, limit, condition, category, lockedText);
+            return new Offer(Optional.of(id), icon, asked, reward, limit, condition, category, lockedText, multiplier, chance);
         }
 
         /** Whether the reward pays money into the account. */
@@ -264,6 +285,31 @@ public record Shelf(Optional<Component> title, int restockMinutes, List<Offer> o
     /** The key a player's purchases of offer {@code index} are counted under. */
     public String key(int index) {
         return offers.get(index).id().orElse("#" + index);
+    }
+
+    /** Draws a lot in [0, 1) for an offer of a shelf at a restock: the same each time it is asked. */
+    @FunctionalInterface
+    public interface Lot {
+        double draw(ResourceLocation shelf, String key, long period);
+    }
+
+    /** By the shelf, the offer and the restock: as random as can be, and the same every time and for everyone. */
+    private static final Lot DRAWN = (shelf, key, period) -> RandomSource.create(
+            RandomSupport.mixStafford13(RandomSupport.mixStafford13(shelf.toString().hashCode() * 31L + key.hashCode()) ^ period)).nextDouble();
+    private static volatile Lot lot = DRAWN;
+
+    /** For GameTests: draw lots with {@code drawn} instead, until called again with null. */
+    public static void drawLots(@Nullable Lot drawn) {
+        lot = drawn == null ? DRAWN : drawn;
+    }
+
+    /**
+     * Whether offer {@code index} of this shelf ({@code id}) is stocked in the restock {@code period} ({@link Restock#period}):
+     * always, but for one with a {@code chance}, which is stocked if its lot for that restock falls under the chance.
+     */
+    public boolean stocked(ResourceLocation id, int index, long period) {
+        Optional<Double> chance = offers.get(index).chance();
+        return chance.isEmpty() || lot.draw(id, key(index), period) < chance.get();
     }
 
     /** The index of the offer counted under {@code key}, or -1. */

@@ -27,9 +27,10 @@ public final class FireGoal extends GuardGoal {
         super(her, EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
+    /** Not at a fighting job: that her fighting body fires for ({@link Fight}). */
     @Override
     protected boolean on() {
-        return her.getOwnerUUID() != null && !her.keepsShop();
+        return her.getOwnerUUID() != null && !her.keepsShop() && !her.body().job().kind().fighting();
     }
 
     @Override

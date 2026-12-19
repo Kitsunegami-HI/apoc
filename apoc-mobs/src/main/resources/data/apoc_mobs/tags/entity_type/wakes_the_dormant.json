@@ -1,0 +1,6 @@
+{
+  "values": [
+    {"id": "touhou_little_maid:maid", "required": false},
+    {"id": "#apoc_mobs:gametest/wakes_the_dormant", "required": false}
+  ]
+}

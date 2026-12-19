@@ -70,7 +70,6 @@ public final class CompanionGameTests {
         return menu;
     }
 
-    /** Shift-clicking from the player's inventory puts each thing on her where it goes, and back again. */
     /**
      * What she is doing that her clips show goes to her clients as it is set: how she stands, holds a gun, leans; each
      * round, reload and action counts up (with its length), so each plays once. Whether she keeps shop is saved.
@@ -103,6 +102,7 @@ public final class CompanionGameTests {
         h.succeed();
     }
 
+    /** Shift-clicking from the player's inventory puts each thing on her where it goes (her gun in her hand), and back again. */
     @GameTest(template = EMPTY)
     public static void shiftClickDressesHer(GameTestHelper h) {
         ServerPlayer player = player(h);
@@ -110,13 +110,13 @@ public final class CompanionGameTests {
         player.getInventory().setItem(9, new ItemStack(Items.IRON_HELMET));
         player.getInventory().setItem(10, new ItemStack(Items.IRON_BOOTS));
         player.getInventory().setItem(11, ApocGear.D3CRM_RIG.toStack());
-        player.getInventory().setItem(12, new ItemStack(Items.IRON_SWORD));
+        player.getInventory().setItem(12, TestWeapons.of(dev.apoc.companion.brain.WeaponClass.RIFLE));
         CompanionMenu menu = open(h, player, companion);
         for (int inv = 9; inv <= 12; inv++) menu.quickMoveStack(player, CompanionMenu.HER + inv - 9);
         h.assertTrue(companion.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET), "the helmet did not go on her head");
         h.assertTrue(companion.getItemBySlot(EquipmentSlot.FEET).is(Items.IRON_BOOTS), "the boots did not go on her feet");
         h.assertTrue(Gear.of(companion).get(GearSlot.RIG).is(ApocGear.D3CRM_RIG.get()), "the rig did not go on her");
-        h.assertTrue(companion.getMainHandItem().is(Items.IRON_SWORD), "the sword did not go in her hand");
+        h.assertTrue(companion.getMainHandItem().is(Items.CROSSBOW), "the gun did not go in her hand");
         for (int inv = 9; inv <= 12; inv++) h.assertTrue(player.getInventory().getItem(inv).isEmpty(), "slot " + inv + " still has " + player.getInventory().getItem(inv));
         menu.quickMoveStack(player, 0);
         h.assertTrue(companion.getItemBySlot(EquipmentSlot.HEAD).isEmpty(), "the helmet stayed on her");

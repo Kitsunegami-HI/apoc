@@ -68,6 +68,67 @@ public interface MedicalApi {
         return false;
     }
 
+    /**
+     * Whether {@code user}, not a player (a companion), would use {@code drug} on {@code patient} now, and how (lib 1.26.0):
+     * {@code patient} a player or a non-player with a body, or {@code user} itself (as {@link #plan(LivingEntity, ItemStack)}).
+     * Null for no: nothing on them for it to treat.
+     */
+    default @Nullable Use plan(LivingEntity user, LivingEntity patient, ItemStack drug) {
+        return user == patient ? plan(user, drug) : null;
+    }
+
+    /**
+     * {@code user}, not a player, uses {@code drug} on {@code patient} (lib 1.26.0), as a player using it on them from the
+     * medical screen does once the use is done (the caller takes the time {@link #plan(LivingEntity, LivingEntity, ItemStack)}
+     * gave): near them and seeing them. Whether it was used; the stack is not shrunk (the caller does that).
+     */
+    default boolean use(LivingEntity user, LivingEntity patient, ItemStack drug) {
+        return user == patient && use(user, drug);
+    }
+
+    /**
+     * Held (lib 1.27.0): one with a body whose death was called off ({@code DownedEvent.Dying} cancelled: a hired
+     * companion's 待救, waiting to be rescued). Held, it lies where it is, down and still, out of every clock (nothing runs
+     * out), and takes no harm; it is not got up by hand. A surgery kit held on it as getting one up is (for the kit's
+     * time, a charge spent), or lying on a surgery bed, brings it round, up with a lethal wound
+     * ({@code DownedEvent.Revive}); so does {@link #release}, without the wound. {@link #isDowned} holds for it too. False
+     * without apoc-medical.
+     */
+    default boolean isHeld(LivingEntity entity) {
+        return false;
+    }
+
+    /**
+     * Brings one {@link #isHeld held} round without a rescue (lib 1.27.0): up, every part heavily hurt, no lethal wound (a
+     * companion revived aboard). Posts {@code DownedEvent.Revive} with no rescuer. Nothing for one not held, or without
+     * apoc-medical.
+     */
+    default void release(LivingEntity entity) {}
+
+    /**
+     * How {@code rescuer}, not a player (a companion), would bring one {@link #isHeld held} round with {@code kit} (lib
+     * 1.29.0): the kit's use time, in ticks, as a player holding it on them takes, and its motion ({@code kit}). Null for no:
+     * {@code held} is not held, {@code kit} is no surgery kit, or the rescue is not hers (she is down herself, or, by
+     * apoc-medical's squad rule, not of their squad). Whether she is near enough and sees them is {@link #rescue}'s.
+     */
+    default @Nullable Use planRescue(LivingEntity rescuer, LivingEntity held, ItemStack kit) {
+        return null;
+    }
+
+    /**
+     * {@code rescuer}, not a player (a companion), holds the surgery kit {@code kit} on one {@link #isHeld held} this tick, as
+     * a player holding the use key on them with a kit in hand does (lib 1.29.0): call it each tick she keeps at it, near
+     * them and seeing them. By the player's clock: the first rescuer's kit's use time, rescuers adding up, players and not.
+     * Once it is done they are brought round as a player brings them ({@code DownedEvent.Revive} naming the first rescuer),
+     * and a charge of the first rescuer's kit is spent: for one not a player, of {@code kit} as she last handed it in,
+     * changed where it lies (the caller writes it back wherever it keeps it). False without apoc-medical.
+     *
+     * @return whether it counts: {@link #planRescue} would say how, and she is near enough and sees them
+     */
+    default boolean rescue(LivingEntity rescuer, LivingEntity held, ItemStack kit) {
+        return false;
+    }
+
     MedicalApi ABSENT = new MedicalApi() {
         @Override
         public boolean isDowned(LivingEntity entity) {
