@@ -63,7 +63,7 @@ public final class Beds {
 
     /**
      * How much {@code e} needs surgery (apoc-medical's word, lib 1.30.0 {@code MedicalApi#treatment}): a lethal wound
-     * counts most, then each part at zero and each part short of some of its maximum (lib 1.37.0: surgery off a bed took
+     * counts most, then each part at zero and each part short of some of its maximum (lib 1.38.0: surgery off a bed took
      * it, and a bed's gives it back); 0 for nothing a surgery kit on a bed would mend. Server side.
      */
     public static int need(LivingEntity e) {

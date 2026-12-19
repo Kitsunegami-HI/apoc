@@ -336,7 +336,7 @@ public final class BedGameTests {
 
     /**
      * One lies on the surgery bed with a part at zero; a medic with the kit (shears) operates on her there, tending her as
-     * she does (lib 1.37.0 {@code MedicalApi#tend}). Hit while the medic is at her, she stays on the bed (the lead,
+     * she does (lib 1.38.0 {@code MedicalApi#tend}). Hit while the medic is at her, she stays on the bed (the lead,
      * 2026-12-19: a hit breaks off no treatment) and the surgery is done; mended, she gets up by herself.
      */
     @GameTest(template = FIELD, batch = "bed_hit_treated", timeoutTicks = 1000)

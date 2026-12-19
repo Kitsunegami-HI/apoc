@@ -225,7 +225,7 @@ public final class CasualtyGameTests {
 
     /**
      * Calm; one of them down and bleeding (the stand-in: down, hurt and bleeding), the medic with a bandage (paper): she
-     * stops the bleeding first (lib 1.37.0 {@code MedicalApi#stopsBleeding}; the lead, 2026-12-19: got up bleeding, one
+     * stops the bleeding first (lib 1.38.0 {@code MedicalApi#stopsBleeding}; the lead, 2026-12-19: got up bleeding, one
      * bleeds out in moments), tending her as she does it ({@code MedicalApi#tend}), and only then helps her up; she is
      * never at helping her up while she bleeds. With nothing on her that stops it, she helps one bleeding up at once.
      */

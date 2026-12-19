@@ -146,7 +146,7 @@ public final class TreatTests {
     }
 
     /**
-     * lib 1.37.0 (the lead, 2026-12-19): a part whose max health surgery off a surgery bed lowered is listed and priced as
+     * lib 1.38.0 (the lead, 2026-12-19): a part whose max health surgery off a surgery bed lowered is listed and priced as
      * a part at zero is, 100 at the defaults: his left leg short of its max and 5 points (15 + 100 = 115), his companion's
      * two such parts (200). Paying gives it back (medical's work; {@link TestMedical} stands in), at that price.
      */

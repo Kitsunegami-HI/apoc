@@ -19,7 +19,7 @@ import net.minecraft.world.entity.LivingEntity;
  * A paid treatment (lib 1.30.0 {@code MedicalApi.treatment} and {@code treat}; design doc: trade, 治疗): a doctor with all
  * he needs mends the wounds to the body, all of them at once; the nun and the ark's infirmary do it for money. Every part
  * full again (a part at zero too, which outside it only surgery brings back), its whole maximum back if surgery off a bed
- * took some (lib 1.37.0; the lead, 2026-12-19), every injury off its part (bleeding of any kind, fractures, burns, pain),
+ * took some (lib 1.38.0; the lead, 2026-12-19), every injury off its part (bleeding of any kind, fractures, burns, pain),
  * the lethal wound over. What is inside stays as it was: illnesses seen or not yet,
  * the infection, radiation and miasma, the drugs at work and their load (an overdose with it). One who is down has
  * nothing mended until got up, unless the treatment brings him round as well (lib 1.33.0 {@code MedicalApi.bringingRound}

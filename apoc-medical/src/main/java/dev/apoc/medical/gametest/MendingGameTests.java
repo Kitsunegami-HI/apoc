@@ -171,7 +171,7 @@ public final class MendingGameTests {
     }
 
     /**
-     * The maximum surgery off a bed took (lib 1.37.0; the lead, 2026-12-19) is something to mend: each part short of some
+     * The maximum surgery off a bed took (lib 1.38.0; the lead, 2026-12-19) is something to mend: each part short of some
      * counted, its line saying so, the health missing counted to its whole maximum; mended, every part has all of it back,
      * full. One down is brought round the same way.
      */

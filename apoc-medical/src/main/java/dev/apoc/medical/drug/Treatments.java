@@ -210,7 +210,7 @@ public final class Treatments {
     }
 
     /**
-     * Those not players at a use on someone (lib 1.37.0 {@code MedicalApi#tend}): by patient, each one at it and the server
+     * Those not players at a use on someone (lib 1.38.0 {@code MedicalApi#tend}): by patient, each one at it and the server
      * tick she last said so.
      */
     private static final Map<LivingEntity, Map<LivingEntity, Integer>> TENDERS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());

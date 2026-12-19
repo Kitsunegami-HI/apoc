@@ -24,7 +24,7 @@ import net.neoforged.neoforge.items.IItemHandler;
  * as long as it takes (a medic three quarters as long), and then it is used (lib's {@code MedicalApi#use}) and one of it
  * is gone; when it was the last of its kind, she says her medicine runs low. Cut short (her job taken from her, the patient
  * moving off), nothing is spent; a hit does not cut it short (the lead, 2026-12-19). While she is at another she tends them
- * (lib 1.37.0 {@code MedicalApi#tend}): one down holds on, their clock standing still, as while helped up. One down she
+ * (lib 1.38.0 {@code MedicalApi#tend}): one down holds on, their clock standing still, as while helped up. One down she
  * treats only for their bleeding, with what stops it ({@code MedicalApi#stopsBleeding}), before they are helped up. Never
  * two on one patient at once ({@link SquadBrain#apply}). Pinned down on her way to another, she stays down and says so.
  *

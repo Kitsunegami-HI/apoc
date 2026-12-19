@@ -1098,7 +1098,7 @@ public final class SquadBrain {
 
     /**
      * Someone down: one to help them up (a medic first, then the nearest), and, with another to spare, one to cover her.
-     * Still bleeding, and one of those who could go carries what stops it (apoc-medical's word, lib 1.37.0
+     * Still bleeding, and one of those who could go carries what stops it (apoc-medical's word, lib 1.38.0
      * {@code MedicalApi#stopsBleeding}), that one stops it first (the lead, 2026-12-19: got up bleeding, one bleeds out in
      * moments): a treatment, by the same weights; once it has stopped, the next round has her helped up.
      */
@@ -1284,7 +1284,7 @@ public final class SquadBrain {
         }
     }
 
-    /** Whether {@code c} carries something that stops the bleeding of {@code down} now (lib 1.37.0); worked out once a round. */
+    /** Whether {@code c} carries something that stops the bleeding of {@code down} now (lib 1.38.0); worked out once a round. */
     private boolean staunches(CompanionEntity c, LivingEntity down) {
         return staunches.computeIfAbsent(c.getUUID() + "|" + down.getUUID(), k -> {
             net.neoforged.neoforge.items.IItemHandler carried = dev.apoc.companion.Carried.of(c);

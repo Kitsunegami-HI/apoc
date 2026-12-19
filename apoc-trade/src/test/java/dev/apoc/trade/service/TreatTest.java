@@ -40,7 +40,7 @@ class TreatTest {
         assertEquals(30 + 45 + 200 + 300, Treat.price(of(10, 3, 2, true), RULES));
     }
 
-    /** lib 1.37.0: each part short of some of its max health (surgery off a bed) costs as a part at zero does, on top. */
+    /** lib 1.38.0: each part short of some of its max health (surgery off a bed) costs as a part at zero does, on top. */
     @Test
     void aPartShortOfItsMaxCostsAsOneAtZero() {
         assertEquals(100, Treat.price(new MedicalApi.Treatment(0, 0, 0, false, List.of(), 1), RULES));

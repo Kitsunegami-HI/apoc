@@ -205,7 +205,7 @@ public final class RescueGameTests {
 
     /**
      * The downed clock stands still while anyone else treats them (the lead, 2026-12-19), as while they are helped up: a
-     * player's bandage from the medical screen on one down, a non-player's use on one out cold (lib 1.37.0
+     * player's bandage from the medical screen on one down, a non-player's use on one out cold (lib 1.38.0
      * {@code MedicalApi#tend}, each tick); either counts as {@code tended}. Once it is done, or the non-player stops, the
      * clock runs again. One down using something in hand on himself is not treated by anyone: his clock runs.
      */
