@@ -30,10 +30,15 @@ import java.util.zip.GZIPOutputStream;
  * the middle is the ferry's pad; the ferry needs five blocks round the pad's middle free. Two merchants keep the counter
  * under the awning to the north, the delivery machine is under the one to the south-east, a fire burns in the
  * south-west, and a low fence runs round, open to the west, the south and the east.
+ *
+ * <p>{@code camp/sniper_nest}, a concealed high-ground sniper blind ({@value #NEST} blocks square, {@value #NEST_HEIGHT} high):
+ * low brush, logs and firing parapet at the front (north, {@code Z = 0..1}), four corner posts carrying a camo canopy,
+ * interior tactical gear and search containers, and Alpha Wolf's boss marker ({@code apoc_mobs:alpha_wolf}) facing north.
  */
 public final class Placeholders {
     static final int R = 40, SIZE = 2 * R + 1, HEIGHT = 8, FREE = 20, C = R;
     static final int CAMP = 21, CAMP_HEIGHT = 6, M = CAMP / 2;
+    static final int NEST = 7, NEST_HEIGHT = 4;
     static final int DATA_VERSION = 3955;
 
     record State(String name, Map<String, String> props) {}
@@ -52,11 +57,13 @@ public final class Placeholders {
 
     public static void main(String[] args) throws IOException {
         if (args.length != 1) throw new IllegalArgumentException("usage: Placeholders <the structure folder>");
-        Placeholders hull = new Placeholders(SIZE, HEIGHT), camp = new Placeholders(CAMP, CAMP_HEIGHT);
+        Placeholders hull = new Placeholders(SIZE, HEIGHT), camp = new Placeholders(CAMP, CAMP_HEIGHT), nest = new Placeholders(NEST, NEST_HEIGHT);
         hull.hull();
         hull.write(Path.of(args[0], "ark", "placeholder_hull.nbt"));
         camp.camp();
         camp.write(Path.of(args[0], "camp", "placeholder_camp.nbt"));
+        nest.sniperNest();
+        nest.write(Path.of(args[0], "camp", "sniper_nest.nbt"));
     }
 
     void write(Path out) throws IOException {
@@ -170,6 +177,82 @@ public final class Placeholders {
             at(-9, 1, 7 + d, state("spruce_log", "axis", "z"));
             at(-7 + d, 1, 9, state("spruce_log", "axis", "x"));
         }
+    }
+
+    /** A 7 by 4 by 7 concealed sniper blind facing north (firing embrasure at Z = 0..1, rear opening at X = 3, Z = 5..6). */
+    void sniperNest() {
+        int air = state("air");
+        for (int x = 0; x < NEST; x++) {
+            for (int y = 0; y < NEST_HEIGHT; y++) {
+                for (int z = 0; z < NEST; z++) set(x, y, z, air);
+            }
+        }
+        int leaves = state("spruce_leaves", "distance", "7", "persistent", "true", "waterlogged", "false");
+        int slab = state("cobblestone_slab", "type", "bottom", "waterlogged", "false");
+        int moss = state("moss_block");
+        int mossCarpet = state("moss_carpet");
+        int mossyCobble = state("mossy_cobblestone");
+        int logZ = state("spruce_log", "axis", "z");
+
+        // Outer camouflage apron (Y = 0), keeping Y = 1..2 completely clear along the north front for line of sight.
+        set(1, 0, 0, moss);
+        set(2, 0, 0, slab);
+        set(3, 0, 0, mossCarpet);
+        set(4, 0, 0, slab);
+        set(5, 0, 0, leaves);
+        for (int z : new int[] {1, 4, 5}) {
+            set(0, 0, z, leaves);
+            set(6, 0, z, leaves);
+        }
+        set(0, 0, 2, logZ);
+        set(6, 0, 2, logZ);
+        set(0, 0, 3, moss);
+        set(6, 0, 3, moss);
+
+        // Front firing parapet (Z = 1, X = 2..4) and side revetments (X = 1, 5; Z = 2..4).
+        for (int x = 2; x <= 4; x++) {
+            marker(x, 0, 1, "apoc_ark:block apoc_facility:sandbag[damaged=false,facing=north,layers=2] "
+                    + "minecraft:mossy_cobblestone_wall[east=none,north=none,south=none,up=true,waterlogged=false,west=none]");
+        }
+        marker(1, 0, 2, "apoc_ark:block apoc_facility:sandbag[damaged=false,facing=west,layers=2] "
+                + "minecraft:cobblestone_wall[east=none,north=none,south=none,up=true,waterlogged=false,west=none]");
+        marker(5, 0, 2, "apoc_ark:block apoc_facility:sandbag[damaged=false,facing=east,layers=2] "
+                + "minecraft:cobblestone_wall[east=none,north=none,south=none,up=true,waterlogged=false,west=none]");
+        set(1, 0, 3, logZ);
+        set(5, 0, 3, logZ);
+        set(1, 0, 4, mossyCobble);
+        set(5, 0, 4, mossyCobble);
+        set(2, 0, 5, leaves);
+        set(4, 0, 5, leaves);
+
+        // Corner posts rising into Y = 3 so they meet the overhead camo net flush.
+        for (int px : new int[] {1, 5}) {
+            for (int pz : new int[] {1, 5}) {
+                for (int y = 0; y <= 3; y++) set(px, y, pz, fence());
+            }
+        }
+
+        // Overhead camouflage net roof (Y = 3, X = 1..5, Z = 1..5, omitting corner posts).
+        String canopyMarker = "apoc_ark:block apoc_facility:camouflage_net[facing=north] "
+                + "minecraft:spruce_trapdoor[facing=north,half=top,open=false,powered=false,waterlogged=false]";
+        for (int x = 1; x <= 5; x++) {
+            for (int z = 1; z <= 5; z++) {
+                if ((x == 1 || x == 5) && (z == 1 || z == 5)) continue;
+                if (z == 5 && (x == 2 || x == 4)) set(x, 3, z, leaves);
+                else marker(x, 3, z, canopyMarker);
+            }
+        }
+
+        // Interior gear, loot containers, and Alpha Wolf's sniper post behind the central sandbags.
+        marker(2, 0, 2, "apoc_ark:block apoc_raid:loot_container[facing=south,look=ammo_box,waterlogged=false]{type:\"apoc_raid:ammo_box\"} "
+                + "minecraft:barrel[facing=up,open=false]");
+        marker(4, 0, 2, "apoc_ark:block apoc_facility:radio_station[facing=south,state=on] "
+                + "minecraft:lectern[facing=south,has_book=false,powered=false]");
+        set(2, 0, 3, state("campfire", "facing", "east", "lit", "false", "signal_fire", "false", "waterlogged", "false"));
+        marker(2, 0, 4, "apoc_ark:block apoc_facility:sleeping_bag[facing=north] minecraft:green_carpet");
+        marker(4, 0, 4, "apoc_ark:block apoc_raid:loot_container[facing=north,look=weapon_crate,waterlogged=false]{type:\"apoc_raid:weapon_crate\"} "
+                + "minecraft:barrel[facing=up,open=false]");
+        marker(3, 0, 2, "apoc_ark:entity apoc_mobs:boss north {tier:\"apoc_mobs:alpha_wolf\",PersistenceRequired:1b}");
     }
 
     /** An awning over a corner of the camp, from {@code x0, z0} to {@code x1, z1}: posts, a roof, a lantern under it. */

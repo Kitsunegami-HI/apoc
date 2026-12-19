@@ -14,6 +14,7 @@ import dev.apoc.ark.cabin.CabinState;
 import dev.apoc.ark.cabin.CabinTier;
 import dev.apoc.ark.cabin.Cabins;
 import dev.apoc.ark.camp.Camps;
+import dev.apoc.ark.camp.SniperNests;
 import dev.apoc.ark.camp.Stalls;
 import dev.apoc.ark.landing.LandingArea;
 import dev.apoc.ark.landing.LandingPregen;
@@ -90,6 +91,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   <li>{@code stall place}: moves the stall ({@link Stalls}) into the landing area now, as when the ark moves: the old
  *   one goes, wherever it is, and a new one comes. {@code stall remove} takes it away, and none comes in this landing
  *   area by itself; {@code stall where} says where it stands.</li>
+ *   <li>{@code sniper_nest place}: moves the high-ground sniper nest ({@link SniperNests}) into the landing area now;
+ *   {@code sniper_nest remove} takes it away; {@code sniper_nest where} says where it stands.</li>
  *   <li>{@code voyage to <x> <z>}: sails the ark there ({@link Voyages}): it sets off after the countdown. The captain's
  *   order: no vote, no wait after mooring, no fuel burnt.</li>
  *   <li>{@code voyage status}: where it is bound, how far it has got, and how far the landing area there has been
@@ -190,6 +193,13 @@ public final class ArkCommands {
                                 .executes(c -> removeStall(c.getSource())))
                         .then(Commands.literal("where")
                                 .executes(c -> whereStall(c.getSource()))))
+                .then(Commands.literal("sniper_nest").requires(ArkCommands::op)
+                        .then(Commands.literal("place")
+                                .executes(c -> placeSniperNest(c.getSource())))
+                        .then(Commands.literal("remove")
+                                .executes(c -> removeSniperNest(c.getSource())))
+                        .then(Commands.literal("where")
+                                .executes(c -> whereSniperNest(c.getSource()))))
                 .then(Commands.literal("voyage").requires(ArkCommands::op)
                         .then(Commands.literal("to")
                                 .then(Commands.argument("destination", ColumnPosArgument.columnPos())
@@ -559,6 +569,57 @@ public final class ArkCommands {
         BlockPos at = s.origin();
         source.sendSuccess(() -> Component.translatable("apoc_ark.command.stall.where", s.dimension().location().toString(), at.getX(), at.getY(), at.getZ(),
                 s.rotation().getSerializedName(), s.keepers().size()), false);
+        return 1;
+    }
+
+    private static int placeSniperNest(CommandSourceStack source) {
+        MinecraftServer server = source.getServer();
+        Optional<ResourceLocation> template = ArkConfig.sniperNest().template();
+        Optional<LandingArea> area = LandingArea.current(server);
+        if (template.isEmpty()) {
+            source.sendFailure(Component.translatable("apoc_ark.command.sniper_nest.no_template_set"));
+            return 0;
+        }
+        if (area.isEmpty() || server.getLevel(area.get().surface()) == null) {
+            source.sendFailure(Component.translatable("apoc_ark.command.sniper_nest.no_area"));
+            return 0;
+        }
+        if (server.getLevel(area.get().surface()).getStructureManager().get(template.get()).isEmpty()) {
+            source.sendFailure(Component.translatable("apoc_ark.command.sniper_nest.no_template", template.get().toString()));
+            return 0;
+        }
+        if (!SniperNests.place(server)) {
+            source.sendFailure(Component.translatable("apoc_ark.command.sniper_nest.busy"));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.translatable("apoc_ark.command.sniper_nest.placing", area.get().centerX(), area.get().centerZ()), true);
+        return 1;
+    }
+
+    private static int removeSniperNest(CommandSourceStack source) {
+        MinecraftServer server = source.getServer();
+        if (ArkState.get(server).sniperNest().isEmpty()) {
+            source.sendFailure(Component.translatable("apoc_ark.command.sniper_nest.none"));
+            return 0;
+        }
+        if (!SniperNests.remove(server)) {
+            source.sendFailure(Component.translatable("apoc_ark.command.sniper_nest.busy"));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.translatable("apoc_ark.command.sniper_nest.removing"), true);
+        return 1;
+    }
+
+    private static int whereSniperNest(CommandSourceStack source) {
+        Optional<ArkState.SniperNest> nest = ArkState.get(source.getServer()).sniperNest();
+        if (nest.isEmpty()) {
+            source.sendFailure(Component.translatable(SniperNests.busy() ? "apoc_ark.command.sniper_nest.busy" : "apoc_ark.command.sniper_nest.none"));
+            return 0;
+        }
+        ArkState.SniperNest n = nest.get();
+        BlockPos at = n.origin();
+        source.sendSuccess(() -> Component.translatable("apoc_ark.command.sniper_nest.where", n.dimension().location().toString(), at.getX(), at.getY(),
+                at.getZ(), n.rotation().getSerializedName(), n.occupants().size(), n.cycle()), false);
         return 1;
     }
 
