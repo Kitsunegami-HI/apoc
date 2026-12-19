@@ -15,6 +15,7 @@ import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.drug.Drugs;
 import dev.apoc.medical.drug.MedicalItems;
 import dev.apoc.medical.drug.SurgeryBedSeat;
+import dev.apoc.medical.drug.Treatments;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -355,6 +356,38 @@ public final class HeldGameTests {
             h.assertTrue(Downed.is(down) && !Bodies.of(down).held(), "one only down was released");
             sheep.discard();
             down.discard();
+            h.succeed();
+        });
+    }
+
+    /**
+     * Surgery from the medical screen on one held as it lies on a surgery bed (a player drags a kit onto its chest): it is
+     * up, and no longer held. Before, getting up that way left the held mark on: up and about, yet past all harm and, for a
+     * companion, looking out cold.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 400)
+    public static void surgeryOnTheChestOfOneHeldBringsItRound(GameTestHelper h) {
+        SurgeryGameTests.bed(h);
+        Sheep sheep = sheep(h, 2.5, 1.5, true);
+        downAndRunOut(sheep);
+        ServerPlayer medic = survivor(h);
+        ItemStack kit = new ItemStack(MedicalItems.SURGERY_KIT.get());
+        medic.getInventory().setItem(0, kit);
+        int kitTicks = Drugs.get(ApocMedical.id("surgery_kit")).useTicks();
+        h.runAtTickTime(4, () -> {
+            isHeld(h, sheep, "before the surgery");
+            onBed(h, sheep);
+            h.assertTrue(Treatments.operate(medic, sheep.getId(), Part.CHEST) == null && Treatments.underWay(medic), "the surgery did not begin");
+        });
+        h.runAtTickTime(4 + kitTicks + 12, () -> {
+            Body body = Bodies.of(sheep);
+            h.assertTrue(kit.getDamageValue() == 1, "the kit's charges spent: " + kit.getDamageValue());
+            h.assertTrue(!body.downed() && !body.held() && !MedicalApi.get().isHeld(sheep), "operated on, it is still held: " + body);
+            float total = body.total();
+            h.assertTrue(hurt(sheep, arrowAt(sheep, sheep.getBbHeight() * 0.5f, 0, null), 1) && body.total() < total, "up, an arrow does not land: " + body);
+            leave(medic);
+            sheep.stopRiding();
+            sheep.discard();
             h.succeed();
         });
     }

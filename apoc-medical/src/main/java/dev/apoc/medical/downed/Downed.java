@@ -151,14 +151,16 @@ public final class Downed {
     }
 
     /**
-     * Gets the player up (a rescue, the command), with at least a tenth of the head and chest back; posts
-     * {@link DownedEvent.Revive}. The lethal wound stays, its clock started afresh.
+     * Gets the player up (a rescue, the command, surgery on the chest), with at least a tenth of the head and chest back;
+     * posts {@link DownedEvent.Revive}. The lethal wound stays, its clock started afresh. One held is held no longer:
+     * surgery on its chest as it lies on a surgery bed is the rescue that brings it round.
      *
      * @param rescuer who helped them up; null for on their own
      */
     public static void revive(LivingEntity player, @Nullable Entity rescuer) {
         Body body = Bodies.of(player);
         if (!body.downed()) return;
+        body.setHeld(false);
         body.setDowned(false);
         body.setUnconscious(false);
         body.setFaintTicks(0);
