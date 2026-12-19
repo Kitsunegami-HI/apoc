@@ -15,7 +15,9 @@ import net.minecraft.world.phys.Vec3;
  * 大脑统一派): one job for each of the squad who needs care, never two, and who does it.
  * <ul>
  *   <li>Who first: a player down ({@link #PLAYER_DOWN}), then a companion down ({@link #COMPANION_DOWN}), then the worst
- *   wounds ({@link #WOUNDS}, more the less health is left, up to {@link #WORSE} more). Each is more than any other job.</li>
+ *   wounds ({@link #WOUNDS}, more the less health is left, up to {@link #WORSE} more). Each is more than any other job.
+ *   Last, one held (待救), brought round with a surgery kit on their own ({@link #HELD}): past harm and in no hurry, less than
+ *   anyone living and the cover of anyone, more than a place or a point.</li>
  *   <li>Who does it: she herself if she can ({@link #SELF} over anyone else); else a medic, unless she is more than
  *   {@link #MEDIC} / {@link #PER_BLOCK} = 8 blocks further off than the nearest other who could ({@link #fit}).</li>
  *   <li>Another covers it, for half its weight: more than a place in a fight, so one of them leaves hers to do it; a
@@ -26,6 +28,11 @@ import net.minecraft.world.phys.Vec3;
 public final class Casualties {
     /** A player down; a companion down; the wounded, at the least, and how much more at the worst. */
     public static final double PLAYER_DOWN = 100, COMPANION_DOWN = 90, WOUNDS = 50, WORSE = 25;
+    /**
+     * One held (待救) brought round with a surgery kit on their own (free fire): less than any living casualty and its cover
+     * (half the least wounded's), more than any standing job; only one within {@link #HELD_NEAR} of her goes (blocks).
+     */
+    public static final double HELD = 20, HELD_NEAR = 16;
     /** How much more treating herself counts than anyone else treating her. */
     public static final double SELF = 1;
     /** How much more a medic counts; how much each block off counts against one (so a medic up to 8 blocks further still goes). */

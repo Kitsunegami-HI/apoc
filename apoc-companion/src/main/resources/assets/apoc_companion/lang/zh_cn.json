@@ -113,6 +113,7 @@
   "apoc_companion.squad.item.flashbang": "闪光弹",
   "apoc_companion.squad.item.c2": "C2 炸药",
   "apoc_companion.squad.item.c4": "C4 炸药",
+  "apoc_companion.squad.item.surgery_kit": "手术包",
   "entity.apoc_companion.companion": "同伴",
   "item.apoc_companion.companion_spawn_egg": "同伴刷怪蛋",
   "apoc_companion.outfit": "换装",

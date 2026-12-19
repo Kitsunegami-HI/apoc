@@ -100,6 +100,9 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     public static final EntityDataAccessor<Boolean> AWAITING_RESCUE = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BOOLEAN);
     public static final EntityDataAccessor<org.joml.Vector3f> LAST_HIT = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.VECTOR3);
     public static final EntityDataAccessor<Integer> HITS = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
+    /** Her face ({@link dev.apoc.companion.face.Face}, chosen by her {@link #mood}), and whether she is saying a line. */
+    public static final EntityDataAccessor<Integer> FACE = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> TALKING = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BOOLEAN);
 
     // --- keeping shop (design doc: the trader; the lead, 2026-12-18)
 
@@ -136,6 +139,9 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     /** The event she last spoke to ({@link Lines}), and what she has said ({@link Speech}). */
     private String lastLine = "";
     private final Speech.Voice voice = new Speech.Voice();
+    /** Which face she wears, and until when she is saying her line (game time). */
+    private final dev.apoc.companion.face.Mood mood = new dev.apoc.companion.face.Mood();
+    private long talkingUntil;
     /** Whether she has said she is out of rounds since she last had any. */
     private boolean saidDry;
     /** Which character she is ({@link Personas}). */
@@ -194,6 +200,8 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         builder.define(AWAITING_RESCUE, false);
         builder.define(LAST_HIT, new org.joml.Vector3f());
         builder.define(HITS, 0);
+        builder.define(FACE, 0);
+        builder.define(TALKING, false);
     }
 
     @Override
@@ -355,6 +363,11 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
             if (hurt) struck(source, amount);
             // A hit that knocks her out does so here (apoc-medical's damage): her clients hear of both at once.
             entityData.set(OUT_COLD, ApocServices.get(MedicalApi.KEY).isOut(this));
+            // And her face with it: pain, then cross with whoever did it.
+            if (hurt) {
+                mood.hurt(level().getGameTime(), source.getEntity() instanceof LivingEntity by && by != this && !SquadView.get().sameSquad(this, by));
+                updateFace();
+            }
         }
         return hurt;
     }
@@ -511,7 +524,10 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         if (at == ownerHurtAt) return;
         ownerHurtAt = at;
         LivingEntity by = owner.getLastHurtByMob();
-        if (by != null && by != this && by.isAlive() && !SquadView.get().sameSquad(owner, by)) grudges.put(by.getUUID(), level().getGameTime() + GRUDGE);
+        if (by != null && by != this && by.isAlive() && !SquadView.get().sameSquad(owner, by)) {
+            grudges.put(by.getUUID(), level().getGameTime() + GRUDGE);
+            mood.ownerHurt(level().getGameTime());
+        }
     }
 
     /** Her gun dry and nothing to load it with among what she carries: she says so, once, until she has rounds again. */
@@ -539,6 +555,39 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     /** The event she last spoke to ({@link Lines}); "" for none yet. */
     public String lastLine() {
         return lastLine;
+    }
+
+    /**
+     * Her line of {@code event} (an event of {@link Lines}, or the key of a plain line) shows now, for {@code ticks}: her
+     * face goes with it, and her mouth moves while it shows.
+     */
+    public void saying(String event, int ticks) {
+        long now = level().getGameTime();
+        mood.said(event, ticks, now);
+        talkingUntil = now + ticks;
+        entityData.set(TALKING, true);
+        updateFace();
+    }
+
+    /** Whether she is saying a line now, as her clients know it. */
+    public boolean talking() {
+        return entityData.get(TALKING);
+    }
+
+    /** Her face, as her clients know it ({@link dev.apoc.companion.face.Mood} chooses it on the server). */
+    public dev.apoc.companion.face.Face face() {
+        return dev.apoc.companion.face.Face.of(entityData.get(FACE));
+    }
+
+    /** Her face as it should be now, to her clients. */
+    private void updateFace() {
+        entityData.set(FACE, mood.update(this, level().getGameTime()).ordinal());
+    }
+
+    /** For the screenshot scenes and the GameTests: she wears {@code face} whatever happens (null: as her mood has it). */
+    public void forceFace(@Nullable dev.apoc.companion.face.Face face) {
+        mood.force(face);
+        updateFace();
     }
 
     public Speech.Voice voice() {
@@ -672,7 +721,11 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
             openShop(blockPosition());
         }
         super.tick();
-        if (!level().isClientSide()) entityData.set(OUT_COLD, ApocServices.get(MedicalApi.KEY).isOut(this));
+        if (!level().isClientSide()) {
+            entityData.set(OUT_COLD, ApocServices.get(MedicalApi.KEY).isOut(this));
+            if (talking() && level().getGameTime() >= talkingUntil) entityData.set(TALKING, false);
+            if ((tickCount + getId()) % 5 == 0) updateFace();
+        }
     }
 
     /** She fired a round: her clients play its kick, from the top. */
@@ -710,6 +763,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         entityData.set(ACTION, clip);
         entityData.set(ACTION_TICKS, Math.max(1, ticks));
         entityData.set(ACTIONS, entityData.get(ACTIONS) + 1);
+        if (!level().isClientSide()) mood.acted(clip, ticks, level().getGameTime());
     }
 
     /** How many actions she has begun; the last one, and its length in ticks. */
@@ -759,6 +813,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
             server.openMenu(new SimpleMenuProvider((id, inventory, p) -> new CompanionMenu(id, inventory, this), getDisplayName()),
                     buf -> buf.writeVarInt(getId()));
             level().broadcastEntityEvent(this, GREET);
+            mood.cue(dev.apoc.companion.face.Face.HAPPY, 60, level().getGameTime());
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
     }

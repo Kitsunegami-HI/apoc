@@ -113,6 +113,7 @@
   "apoc_companion.squad.item.flashbang": "flashbang",
   "apoc_companion.squad.item.c2": "C2",
   "apoc_companion.squad.item.c4": "C4",
+  "apoc_companion.squad.item.surgery_kit": "surgery kit",
   "entity.apoc_companion.companion": "Companion",
   "item.apoc_companion.companion_spawn_egg": "Companion Spawn Egg",
   "apoc_companion.outfit": "Outfit",

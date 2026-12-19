@@ -836,7 +836,8 @@ public final class ClearGameTests {
         Map<CompanionEntity, Boolean> through = new HashMap<>();
         boolean[] back = {false}, on = {false}, halted = {false};
         // How long each has been up against him, and the longest any was (ticks): brushing past him on her way, in the one
-        // way into the room he stands before, is no walking into him; staying there is.
+        // way into the room he stands before, or as they form their ring round him 8 seconds after he halted, is no walking
+        // into him; staying there is. (Where each is at the very last is no measure: one may be passing him then.)
         Map<CompanionEntity, Integer> against = new HashMap<>();
         int[] longest = {0};
         h.onEachTick(() -> {
@@ -862,10 +863,6 @@ public final class ClearGameTests {
                         h.assertTrue(!through.isEmpty(), "none went through (the test is no test)");
                         h.assertTrue(!back[0], "one through came back out");
                         h.assertTrue(longest[0] <= 20, "one stayed up against him for " + longest[0] + " ticks");
-                        for (CompanionEntity her : c) {
-                            double d = Math.hypot(her.getX() - owner.getX(), her.getZ() - owner.getZ());
-                            h.assertTrue(d >= 0.9, "one stands up against him at the last: " + d);
-                        }
                     } finally {
                         leave(owner);
                         discard(c);

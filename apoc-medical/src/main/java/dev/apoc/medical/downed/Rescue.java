@@ -45,7 +45,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * <p>The interaction is the rescue and nothing else: it is cancelled before the held item acts on the downed player.
  *
  * <p>One held (lib 1.27.0, {@link Downed#hold}: a death called off) is not got up by hand: only a rescuer holding a surgery
- * kit brings it round, in the kit's own time, spending a charge of it ({@link #tickHeld}); companions do not.
+ * kit brings it round, in the kit's own time, spending a charge of it ({@link #tickHeld}). A non-player (a companion) does
+ * it too, by the same rules, with a kit she hands in each tick from wherever she carries it ({@link #rescue}, lib 1.29.0).
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)
 public final class Rescue {
@@ -56,10 +57,12 @@ public final class Rescue {
 
     /**
      * Per downed one: who is helping and the server tick of their last interaction, and the ticks done so far. For one
-     * held, the ticks it takes: the surgery kit's use time (that of the kit the first rescuer held).
+     * held, the ticks it takes: the surgery kit's use time (that of the kit the first rescuer held); and the kit each
+     * rescuer who is not a player last handed in (a player's is the one in his main hand).
      */
     private static final class Effort {
         final Map<LivingEntity, Integer> rescuers = new LinkedHashMap<>();
+        final Map<LivingEntity, ItemStack> kits = new java.util.HashMap<>();
         int progress;
         int needed;
     }
@@ -106,11 +109,50 @@ public final class Rescue {
 
     /** The use time of the surgery kit {@code player} holds in his main hand; 0 for none. */
     static int kitTicks(LivingEntity player) {
-        ItemStack stack = player.getMainHandItem();
+        return kitTicks(player.getMainHandItem());
+    }
+
+    /** The use time of {@code stack}, if it is a surgery kit; 0 if it is not. */
+    static int kitTicks(ItemStack stack) {
         if (!Surgery.kit(stack)) return 0;
         ResourceLocation id = Drugs.idOf(stack.getItem());
         Drug drug = id == null ? null : Drugs.get(id);
         return drug == null ? 0 : Math.max(1, drug.useTicks());
+    }
+
+    /**
+     * How {@code rescuer}, not a player (a companion), would bring {@code held} round with {@code kit} ({@code
+     * MedicalApi#planRescue}, lib 1.29.0): the kit's use time, as a player's takes, and its motion. Null when {@code held}
+     * is not held, {@code kit} is no surgery kit, or the rescue is not hers ({@link #may}: she is down, or not of their
+     * squad under {@code rescueSquadOnly}). Near enough and in sight are {@link #rescue}'s.
+     */
+    public static @Nullable dev.apoc.lib.service.MedicalApi.Use planHeld(LivingEntity rescuer, LivingEntity held, ItemStack kit) {
+        if (rescuer instanceof Player || !Bodies.has(held) || !Downed.held(held) || !may(rescuer, held)) return null;
+        int ticks = kitTicks(kit);
+        if (ticks <= 0) return null;
+        Drug drug = Drugs.get(Drugs.idOf(kit.getItem()));
+        return new dev.apoc.lib.service.MedicalApi.Use(ticks, drug.animation().getSerializedName());
+    }
+
+    /**
+     * {@code rescuer}, not a player (a companion), holds {@code kit} on {@code held} this tick ({@code MedicalApi#rescue},
+     * lib 1.29.0): counted as a player's use key with a kit in hand is ({@link #tryHeld}), by the same clock, reach and
+     * sight; the kit is kept as the one of hers to spend a charge of, should she be the first. Whether it counts.
+     */
+    public static boolean rescue(LivingEntity rescuer, LivingEntity held, ItemStack kit) {
+        if (planHeld(rescuer, held, kit) == null || rescuer.level() != held.level() || rescuer.distanceTo(held) > REACH
+                || !rescuer.hasLineOfSight(held)) return false;
+        Effort effort = EFFORTS.computeIfAbsent(held, p -> new Effort());
+        if (effort.rescuers.isEmpty() && effort.progress <= 0) effort.needed = kitTicks(kit);
+        effort.rescuers.put(rescuer, held.getServer().getTickCount());
+        effort.kits.put(rescuer, kit);
+        return true;
+    }
+
+    /** The kit {@code rescuer} is at {@code effort} with: a player's in his main hand, else the one last handed in. */
+    private static ItemStack kitOf(LivingEntity rescuer, Effort effort) {
+        if (rescuer instanceof Player) return rescuer.getMainHandItem();
+        return effort.kits.getOrDefault(rescuer, ItemStack.EMPTY);
     }
 
     /**
@@ -195,14 +237,16 @@ public final class Rescue {
     }
 
     /**
-     * From the clock of one held, each tick: as {@link #tick}, rescuers who still hold a surgery kit, and once it is done
-     * the one held is brought round ({@link Downed#rescueHeld}) and a charge of the first rescuer's kit is spent.
+     * From the clock of one held, each tick: as {@link #tick}, rescuers who still hold a surgery kit (a non-player, the one
+     * she handed in), and once it is done the one held is brought round ({@link Downed#rescueHeld}) and a charge of the
+     * first rescuer's kit is spent: a player's in his main hand (not in creative), a non-player's the one she handed in.
      */
     static void tickHeld(LivingEntity held) {
         Effort effort = EFFORTS.get(held);
         if (effort == null) return;
         int now = held.getServer().getTickCount();
-        effort.rescuers.entrySet().removeIf(e -> !active(e.getKey(), e.getValue(), held, now) || kitTicks(e.getKey()) <= 0);
+        effort.rescuers.entrySet().removeIf(e -> !active(e.getKey(), e.getValue(), held, now) || kitTicks(kitOf(e.getKey(), effort)) <= 0);
+        effort.kits.keySet().retainAll(effort.rescuers.keySet());
         if (effort.rescuers.isEmpty()) {
             if (--effort.progress <= 0) EFFORTS.remove(held);
             return;
@@ -211,11 +255,17 @@ public final class Rescue {
         if (effort.progress < Math.max(1, effort.needed)) return;
         List<LivingEntity> rescuers = List.copyOf(effort.rescuers.keySet());
         LivingEntity first = rescuers.getFirst();
+        ItemStack kit = kitOf(first, effort);
         Downed.rescueHeld(held, first);
-        if (first instanceof ServerPlayer player && !player.getAbilities().instabuild) {
-            ItemStack kit = player.getMainHandItem();
-            if (kit.isDamageableItem()) kit.hurtAndBreak(1, player, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
-            else kit.shrink(1);
+        if (first instanceof ServerPlayer player) {
+            if (!player.getAbilities().instabuild) {
+                if (kit.isDamageableItem()) kit.hurtAndBreak(1, player, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+                else kit.shrink(1);
+            }
+        } else if (kit.isDamageableItem()) {
+            kit.hurtAndBreak(1, (net.minecraft.server.level.ServerLevel) held.level(), null, item -> {});
+        } else {
+            kit.shrink(1);
         }
         for (LivingEntity rescuer : rescuers) if (rescuer instanceof ServerPlayer player) Milestones.grant(player, Firsts.HELP_UP);
     }
@@ -244,7 +294,10 @@ public final class Rescue {
     private static void forgetAll(LivingEntity player) {
         synchronized (EFFORTS) {
             EFFORTS.remove(player);
-            for (Effort e : EFFORTS.values()) e.rescuers.remove(player);
+            for (Effort e : EFFORTS.values()) {
+                e.rescuers.remove(player);
+                e.kits.remove(player);
+            }
         }
     }
 

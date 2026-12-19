@@ -56,6 +56,12 @@ public record Job(Kind kind, String key, @Nullable UUID leader, Vec3 anchor, flo
         /** Go to someone down and help them up. */
         HELP_UP,
         /**
+         * Go to one of the squad held ({@code about}: 待救, waiting to be rescued) and bring her round with a surgery kit she
+         * carries, kneeling at her for the kit's time (design doc: companions, 倒下、待救和复活). Ordered, she runs there
+         * ({@code urgent}); on her own, she is in no hurry.
+         */
+        RESCUE,
+        /**
          * Stand by someone being seen to (helped up, treated, treating herself), watching out for them: between them and
          * the enemy, or, by one treating herself, the way she watched.
          */

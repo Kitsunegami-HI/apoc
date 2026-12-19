@@ -122,13 +122,14 @@ public final class Body {
     }
 
     /**
-     * Whether her job wants her to drop the rest: an order to be somewhere or someone to help up she has not got to, far
-     * behind her place, or standing in the line of fire of a squad player who aims.
+     * Whether her job wants her to drop the rest: an order to be somewhere or someone to help up, treat or bring round she
+     * has not got to, far behind her place, or standing in the line of fire of a squad player who aims.
      */
     public boolean urgent() {
         Job j = job();
         if (j.kind() == Job.Kind.STAY || j.kind().fighting()) return false;
-        if (j.kind() == Job.Kind.HELP_UP || j.kind() == Job.Kind.TREAT || j.kind() == Job.Kind.BREACH || j.kind() == Job.Kind.PIE) return true;
+        if (j.kind() == Job.Kind.HELP_UP || j.kind() == Job.Kind.TREAT || j.kind() == Job.Kind.RESCUE || j.kind() == Job.Kind.BREACH
+                || j.kind() == Job.Kind.PIE) return true;
         SquadBrain brain = SquadBrains.of(her);
         if (brain != null && Spots.inLineOfFire(her, brain, true) != null) return true;
         Vec3 to = spot != null && job != null && job.key().equals(j.key()) ? Vec3.atBottomCenterOf(spot) : j.anchor();
@@ -177,6 +178,11 @@ public final class Body {
         }
         if (j.kind() == Job.Kind.TREAT) {
             care.tick(j, now);
+            return;
+        }
+        // One held (待救): to her, and a surgery kit she carries held on her.
+        if (j.kind() == Job.Kind.RESCUE) {
+            care.rescue(j, now);
             return;
         }
         care.cancel();

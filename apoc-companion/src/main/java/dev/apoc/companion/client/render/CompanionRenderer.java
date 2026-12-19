@@ -8,6 +8,7 @@ import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Doing;
 import dev.apoc.companion.client.anim.Animator;
 import dev.apoc.companion.client.anim.Clip;
+import dev.apoc.companion.client.anim.Faces;
 import dev.apoc.companion.client.anim.Moves;
 import dev.apoc.companion.client.fit.BodyFit;
 import dev.apoc.companion.client.fit.PlayerPart;
@@ -51,10 +52,18 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
     public static final float SCALE = 0.5F;
     /** What she holds is drawn at this share of a block per player-model unit: a player's items, a little smaller, as she is. */
     private static final float HELD = 0.85F * 0.9375F;
-    /** Layers of her clips, lowest first (the companion spec, section 5). */
-    public static final String BASE = "base", UPPER = "upper", LEAN = "lean", ACTION = "action";
-    /** Fades (seconds), as the spec has them: her stance, how she holds a gun, a round fired, a reload begun. */
-    private static final float STANCE_FADE = 0.25F, GUN_FADE = 0.15F, FIRE_FADE = 0.05F, RELOAD_FADE = 0.1F;
+    /**
+     * Layers of her clips, lowest first (the companion spec, sections 5 and 表情): what her face hides at rest, her body's,
+     * her face, her blinks and her talk, then one-off actions over all.
+     */
+    public static final String REST = "rest", BASE = "base", UPPER = "upper", LEAN = "lean", FACE = "face", BLINK = "blink", TALK = "talk",
+            ACTION = "action";
+    /** Fades (seconds), as the spec has them: her stance, how she holds a gun, a round fired, a reload begun; her face. */
+    private static final float STANCE_FADE = 0.25F, GUN_FADE = 0.15F, FIRE_FADE = 0.05F, RELOAD_FADE = 0.1F, FACE_FADE = 0.12F;
+    /** Between her blinks (seconds): at least, and at most this much more. */
+    private static final float BLINK_GAP = 2.5F, BLINK_GAP_MORE = 3.5F;
+    /** For the screenshot scenes: no blinking (a shot may catch her eyes shut). */
+    public static volatile boolean blinks = true;
 
     private final Map<CompanionEntity, Animator> animators = new WeakHashMap<>();
     private final Map<CompanionEntity, Seen> seen = new WeakHashMap<>();
@@ -66,7 +75,9 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
     private static final class Seen {
         int shots, reloads, actions;
         boolean downed, airborne, hurt, reloadBegun;
-        float reloadStart = -1, reloadLength, upperBusy, landing, boltAt = -1;
+        float reloadStart = -1, reloadLength, upperBusy, landing, boltAt = -1, nextBlink;
+        /** The mouth of her face that moves as she talks, where her talk clip cannot (it moves her everyday mouth); null for none. */
+        @javax.annotation.Nullable String flap;
 
         Seen(CompanionEntity c) {
             shots = c.shots();
@@ -134,7 +145,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
      * Her head turns to where she looks; aiming, her chest turns up or down with it.
      */
     private void animate(CompanionEntity companion, CompanionModels.Loaded loaded, float now, float partialTick) {
-        Animator animator = animators.computeIfAbsent(companion, c -> new Animator(BASE, UPPER, LEAN, ACTION));
+        Animator animator = animators.computeIfAbsent(companion, c -> new Animator(REST, BASE, UPPER, LEAN, FACE, BLINK, TALK, ACTION));
         Seen seen = this.seen.computeIfAbsent(companion, Seen::new);
         Map<String, Clip> clips = loaded.clips();
         java.util.function.Predicate<String> has = clips::containsKey;
@@ -236,7 +247,14 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         if (hurt && !seen.hurt && !downed && animator.playing(ACTION) == null && clips.containsKey("act_hurt")) animator.restart(ACTION, clips.get("act_hurt"), FIRE_FADE, now);
         seen.hurt = hurt;
 
+        face(companion, animator, seen, clips, now);
         animator.apply(loaded.rig(), now);
+        if (seen.flap != null) {
+            // Talking with a mouth of her face's: it opens and closes to the beat of her talk clip.
+            GeoBone mouth = loaded.rig().bone(seen.flap);
+            float open = 0.75F + 0.45F * Math.abs(Mth.sin(now * Mth.PI * 2.4F));
+            if (mouth != null && mouth.getScaleY() > 0.01F) mouth.updateScale(mouth.getScaleX(), mouth.getScaleY() * open, mouth.getScaleZ());
+        }
 
         float pitch = Mth.lerp(partialTick, companion.xRotO, companion.getXRot());
         boolean aiming = kind != null && companion.gun() == Doing.Gun.AIM && !state.whole() && companion.stance() != Doing.Stance.PRONE;
@@ -258,15 +276,57 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         Ragdolls.pose(companion, loaded, partialTick, now);
     }
 
+    /**
+     * Her face (the companion spec, 表情): {@code face_rest} under everything (the parts of her face hidden by default
+     * scaled to nothing), the face her server chose over her body's clips, stepping aside while an action with a face of
+     * its own plays; a blink now and then, unless her eyes are shut or a clip has them; her talk clip while she says a
+     * line, if her face has her everyday mouth, else that face's mouth opening and closing ({@link Seen#flap}).
+     */
+    private static void face(CompanionEntity companion, Animator animator, Seen seen, Map<String, Clip> clips, float now) {
+        Clip rest = clips.get(dev.apoc.companion.face.Face.REST);
+        if (rest == null) return;
+        animator.play(REST, rest, 0, now);
+        Clip action = animator.playing(ACTION), base = animator.playing(BASE);
+        boolean actionFace = Faces.keysFace(action);
+        Clip face = clips.get(companion.face().clip());
+        if (face == null) face = clips.get(dev.apoc.companion.face.Face.DEFAULT.clip());
+        if (face != null && !actionFace) animator.play(FACE, face, FACE_FADE, now);
+        else animator.stop(FACE, FACE_FADE, now);
+        Clip shown = animator.playing(FACE);
+        float t = animator.time(FACE, now);
+
+        if (now >= seen.nextBlink) {
+            seen.nextBlink = now + BLINK_GAP + java.util.concurrent.ThreadLocalRandom.current().nextFloat() * BLINK_GAP_MORE;
+            Clip blink = clips.get("act_blink");
+            if (blink != null && blinks && !Faces.shut(shown, t) && !Faces.keysEyes(base) && !Faces.keysEyes(action)) {
+                animator.restart(BLINK, blink, 0, now);
+            }
+        }
+
+        boolean talking = companion.talking() && !actionFace && !Faces.keysMouth(base);
+        String mouth = Faces.mouth(shown, t);
+        Clip talk = clips.get("act_talk");
+        if (talking && mouth == null && talk != null) animator.play(TALK, talk, GUN_FADE, now);
+        else animator.stop(TALK, GUN_FADE, now);
+        seen.flap = talking ? mouth : null;
+    }
+
     private void draw(PoseStack pose, GeoBone bone, VertexConsumer buffer, int light, int overlay, Set<GeoCube> hidden,
                       Map<String, Integer> index, PoseStack.Pose[] poses) {
+        draw(pose, bone, buffer, light, overlay, hidden, index, poses, false);
+    }
+
+    /** {@code gone}: a bone above it is scaled to nothing, so it draws nothing (its pose is still kept, for what hangs on it). */
+    private void draw(PoseStack pose, GeoBone bone, VertexConsumer buffer, int light, int overlay, Set<GeoCube> hidden,
+                      Map<String, Integer> index, PoseStack.Pose[] poses, boolean gone) {
         pose.pushPose();
         RenderUtil.prepMatrixForBone(pose, bone);
         if (index != null) {
             Integer i = index.get(bone.getName());
             if (i != null) poses[i] = pose.last().copy();
         }
-        if (!bone.isHidden()) {
+        gone |= Math.abs(bone.getScaleX()) < 1e-4F && Math.abs(bone.getScaleY()) < 1e-4F && Math.abs(bone.getScaleZ()) < 1e-4F;
+        if (!bone.isHidden() && !gone) {
             for (GeoCube cube : bone.getCubes()) {
                 if (hidden.contains(cube)) continue;
                 pose.pushPose();
@@ -276,7 +336,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
             }
         }
         if (!bone.isHidingChildren()) {
-            for (GeoBone child : bone.getChildBones()) draw(pose, child, buffer, light, overlay, hidden, index, poses);
+            for (GeoBone child : bone.getChildBones()) draw(pose, child, buffer, light, overlay, hidden, index, poses, gone);
         }
         pose.popPose();
     }
