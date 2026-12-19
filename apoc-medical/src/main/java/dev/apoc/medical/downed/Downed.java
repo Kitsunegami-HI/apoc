@@ -316,7 +316,7 @@ public final class Downed {
      */
     public static boolean crawls(Player player) {
         Body body = Bodies.peek(player);
-        return body != null && !out(player) && (body.downed() ? !carried(player) : body.cannotStand() && !player.isPassenger());
+        return body != null && !out(player) && (body.downed() ? !carried(player) && !Lying.is(player) : body.cannotStand() && !player.isPassenger());
     }
 
     /**

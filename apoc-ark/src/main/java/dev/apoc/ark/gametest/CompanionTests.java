@@ -195,15 +195,19 @@ public final class CompanionTests {
         h.succeed();
     }
 
-    /** One he carries on his shoulder (riding him) is not his follower: she does not come along as one. */
+    /**
+     * One carried on a shoulder (riding a player), his own or another's, is not his follower: going through, he does not
+     * pull her off the other's shoulder.
+     */
     @GameTest(template = ROOM, batch = TravelGateTests.ARK, timeoutTicks = ARRIVING)
     public static void oneCarriedIsNoFollower(GameTestHelper h) {
-        ServerPlayer player = player(h);
+        ServerPlayer player = player(h), other = player(h);
         Wolf wolf = tamedWolf(h, player, new Vec3(4.5, 1, 3.5));
-        h.assertTrue(wolf.startRiding(player, true), "the wolf could not ride him");
-        h.assertTrue(Companions.follower(player).isEmpty(), "one he carries is his follower");
+        h.assertTrue(wolf.startRiding(other, true), "the wolf could not ride the other player");
+        h.assertTrue(Companions.follower(player).isEmpty(), "one another carries is his follower");
         travel(h, player, Level.NETHER, true);
-        h.assertFalse(wolf.isRemoved(), "one he carried went along as his follower");
+        h.assertTrue(!wolf.isRemoved() && wolf.getVehicle() == other, "he pulled the one another carried off her shoulder");
+        wolf.stopRiding();
         wolf.discard();
         h.succeed();
     }

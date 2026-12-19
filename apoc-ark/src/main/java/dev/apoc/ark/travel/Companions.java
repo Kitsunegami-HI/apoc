@@ -60,8 +60,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
  * <p>On an extraction (lib {@link SortieEvent.Extract} for the player that tick; the lead, 2026-12-19) the companion who
  * comes along has extracted too: apoc-medical takes her lethal wound and bleeding (lib 1.31.0
  * {@code MedicalApi#extracted}), and one who was down lands in the infirmary ({@link ArkQuery.Return#CASUALTY}) and is
- * brought round there, not beside him. One he carries on his shoulder is not his follower: she comes as carried
- * (apoc-companion takes her aboard).
+ * brought round there, not beside him. One carried on a player's shoulder (his or another's) is not his follower: she
+ * comes as carried (apoc-companion takes her aboard with whoever carries her).
  *
  * The gate gathers them as the player leaves ({@link TravelGate}); once the player has arrived, each gets a permit of
  * its own and follows to where the player stands. A change of dimension rebuilds the entity from its saved data, so its
@@ -115,8 +115,8 @@ public final class Companions {
     static boolean isFollowing(Entity entity, ServerPlayer player) {
         if (!entity.isAlive() || !entity.getType().is(ApocTags.Entities.COMPANION)) return false;
         if (!(entity instanceof OwnableEntity owned) || !player.getUUID().equals(owned.getOwnerUUID())) return false;
-        // Carried on his shoulder (one down): she comes as carried, not as his follower.
-        if (entity.getVehicle() == player) return false;
+        // Carried on a shoulder (one down), his or anyone's: she comes as carried, if at all, not as his follower.
+        if (entity.getVehicle() instanceof net.minecraft.world.entity.player.Player) return false;
         // Off duty (lib 1.25.0; her owner's choice on the integrated screen) she stays where she is, lead or no lead.
         if (!CompanionQuery.get().onDuty(entity.getUUID())) return false;
         if (entity.distanceToSqr(player) > FOLLOW_RANGE * FOLLOW_RANGE) return false;

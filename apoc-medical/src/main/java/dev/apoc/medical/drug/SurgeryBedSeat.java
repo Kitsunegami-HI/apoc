@@ -17,6 +17,10 @@ import net.minecraft.world.phys.AABB;
  * a ride, it is got off as any is, by sneaking or going down. It goes when nobody is on it any more (dead, or moved
  * elsewhere), or the bed is gone. How its rider lies is {@link Lying}'s. One down (a non-player with a body too) may be
  * laid on it by whoever carries them ({@link dev.apoc.medical.downed.Carry}); a non-player, once up again, gets off.
+ *
+ * <p>Saved with the chunk, so one laid on it (a companion held there) is saved and read back on it: vanilla saves riders
+ * with their mount, and a mount that is not saved takes them with it. One read back with nobody on it (a player lying on
+ * it is never saved with a chunk) goes on its first tick.
  */
 public final class SurgeryBedSeat extends Entity {
     /** Where a player's middle is as they lie on a bed, over its floor: as on vanilla's. */
@@ -27,7 +31,7 @@ public final class SurgeryBedSeat extends Entity {
         noPhysics = true;
     }
 
-    /** {@code player} lies down (or is laid) on the bed whose head is at {@code head}; false if someone else lies there. */
+    /** {@code player} lies down (or is laid) on the bed whose head is at {@code head}; false if someone else lies there, or it will not take them. */
     public static boolean lie(net.minecraft.world.entity.LivingEntity player, BlockPos head, Direction facing) {
         for (SurgeryBedSeat seat : player.level().getEntitiesOfClass(SurgeryBedSeat.class, new AABB(head))) {
             if (seat.isVehicle()) return seat.hasPassenger(player);
@@ -35,8 +39,9 @@ public final class SurgeryBedSeat extends Entity {
         SurgeryBedSeat seat = new SurgeryBedSeat(MedicalItems.SURGERY_BED_SEAT.get(), player.level());
         seat.moveTo(head.getX() + 0.5, head.getY() + HEIGHT, head.getZ() + 0.5, facing.toYRot(), 0);
         player.level().addFreshEntity(seat);
-        if (!player.startRiding(seat, true)) seat.discard();
-        return true;
+        if (player.startRiding(seat, true)) return true;
+        seat.discard();
+        return false;
     }
 
     /** Whether someone lies on the bed whose head is at {@code head}. */

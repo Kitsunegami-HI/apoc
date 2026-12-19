@@ -125,6 +125,7 @@ public final class Rescues {
             GlobalPos at = GlobalPos.of(her.level().dimension(), her.blockPosition());
             hires.seen(her.getUUID(), at);
             hires.setPlight(her.getUUID(), Plight.AWAITING, epoch(server, at), 0, false);
+            hires.setLies(her.getUUID(), at, epoch(server, at));
         }
         her.getNavigation().stop();
         her.setAwaitingRescue(true);
@@ -240,8 +241,22 @@ public final class Rescues {
                 saved(her);
                 return;
             }
-            if (!refreshed(server, hire.seen(), hire.epoch())) {
-                if (her != null) her.setAwaitingRescue(true);
+            if (her != null && her.getVehicle() instanceof net.minecraft.world.entity.player.Player) {
+                // Carried: where she lies follows her, and the refresh that counts with it (her region's as she is carried on).
+                GlobalPos at = GlobalPos.of(her.level().dimension(), her.blockPosition());
+                hires.setLies(id, at, epoch(server, at));
+                her.setAwaitingRescue(true);
+                return;
+            }
+            // Where she lies: where she fell, or was last carried to (not where she was last seen, which followed her).
+            Optional<GlobalPos> lies = hire.lies().isPresent() ? hire.lies() : hire.seen();
+            if (!refreshed(server, lies, hire.epoch())) {
+                if (her != null) {
+                    her.setAwaitingRescue(true);
+                    // Put down, or laid on a bed, somewhere else: she lies there now.
+                    GlobalPos at = GlobalPos.of(her.level().dimension(), her.blockPosition());
+                    if (lies.filter(at::equals).isEmpty()) hires.setLies(id, at, epoch(server, at));
+                }
                 return;
             }
             hires.setPlight(id, Plight.INFIRMARY, 0, 0, false);

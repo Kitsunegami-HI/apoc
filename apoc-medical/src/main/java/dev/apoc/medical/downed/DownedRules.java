@@ -154,7 +154,7 @@ public final class DownedRules {
         if (!player.isAlive()) return;
         Downed.pose(player);
         if ((Downed.crawls(player) || Downed.out(player)) && player.isSprinting()) player.setSprinting(false);
-        if (player.isPassenger() && blocked(player) && !Downed.carried(player)) player.stopRiding();
+        if (player.isPassenger() && blocked(player) && !Downed.carried(player) && !dev.apoc.medical.drug.Lying.is(player)) player.stopRiding();
     }
 
     @SubscribeEvent
@@ -165,12 +165,13 @@ public final class DownedRules {
     }
 
     /**
-     * No mounting while downed or out cold, on either side, but what carries the downed, and a player's shoulder (carried,
-     * {@link Carry}). Getting off is always allowed.
+     * No mounting while downed or out cold, on either side, but what carries the downed, a player's shoulder (carried,
+     * {@link Carry}), and a surgery bed's seat (laid on it by whoever carried them). Getting off is always allowed.
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     static void mount(EntityMountEvent event) {
         if (event.isMounting() && event.getEntityMounting() instanceof Player player && blocked(player) && !(event.getEntityBeingMounted() instanceof Player)
+                && !(event.getEntityBeingMounted() instanceof dev.apoc.medical.drug.SurgeryBedSeat)
                 && !event.getEntityBeingMounted().getType().is(ApocTags.Entities.CARRIES_DOWNED)) event.setCanceled(true);
     }
 

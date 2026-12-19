@@ -320,6 +320,86 @@ public final class RescueGameTests {
     }
 
     /**
+     * Carried over a region border (the regions' epochs differ: the east one is {@code EPOCH + EAST}), she still waits to be
+     * rescued: the refresh that counts follows her as she is carried, and stays with where she is put down. Then the map
+     * refreshes where she lies now, and she counts as dead.
+     */
+    @GameTest(template = ARENA, batch = "rescue_border", timeoutTicks = 500)
+    public static void carriedOverARegionBorderSheStaysHeld(GameTestHelper h) {
+        clean(h);
+        MinecraftServer server = h.getLevel().getServer();
+        ServerPlayer owner = RecruitGameTests.player(h, 4.5, 8.5);
+        CompanionEntity her = hired(h, 5.5, 8.5, owner.getUUID());
+        UUID id = her.getUUID();
+        ServerLevel nether = server.getLevel(Level.NETHER);
+        BlockPos bed = new BlockPos(8, 200, 8);
+        TestRescue.floor(nether, bed);
+        TestRescue.INFIRMARY = GlobalPos.of(Level.NETHER, bed);
+        TestRescue.BORDER = h.absolutePos(new BlockPos(10, 0, 0)).getX();
+        fall(her, her.damageSources().generic());
+        h.assertTrue(her.startRiding(owner, true), "she could not be carried");
+        Vec3 east = h.absoluteVec(new Vec3(14.5, 1, 8.5));
+        h.startSequence()
+                .thenExecute(() -> owner.teleportTo(east.x, east.y, east.z))
+                .thenIdle(50)
+                .thenExecute(() -> {
+                    h.assertTrue(her.getVehicle() == owner && her.getX() >= TestRescue.BORDER, "not carried east: " + her.position());
+                    h.assertTrue(hire(h, her).plight() == Plight.AWAITING, "carried over the border, she is " + hire(h, her).plight());
+                    her.stopRiding();
+                })
+                .thenIdle(50)
+                .thenExecute(() -> h.assertTrue(hire(h, her).plight() == Plight.AWAITING, "put down over the border, she is " + hire(h, her).plight()))
+                .thenExecute(() -> TestRescue.EPOCH++)
+                .thenWaitUntil(() -> h.assertTrue(Hires.of(server).plight(id) != Plight.AWAITING, "the map refreshed where she lies, and she still waits"))
+                .thenExecute(() -> {
+                    CompanionEntity found = dev.apoc.companion.hub.Whereabouts.find(server, id);
+                    clean(h);
+                    RecruitGameTests.leave(owner);
+                    if (found != null) found.discard();
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A crash while she is carried (vanilla saves no rider of a player with the chunk): his player data holds a copy of her,
+     * and on his login she is made again beside him, still his and waiting to be rescued, her things on her. With her about,
+     * the copy makes nobody.
+     */
+    @GameTest(template = ARENA, batch = "rescue_crash")
+    public static void aCrashWhileCarryingLosesNobody(GameTestHelper h) {
+        clean(h);
+        MinecraftServer server = h.getLevel().getServer();
+        ServerPlayer owner = RecruitGameTests.player(h, 8.5, 11.5);
+        CompanionEntity her = hired(h, 8.5, 8.5, owner.getUUID());
+        UUID id = her.getUUID();
+        try {
+            fall(her, her.damageSources().generic());
+            h.assertTrue(her.startRiding(owner, true), "she could not be carried");
+            dev.apoc.companion.rescue.CarriedSnapshot.write(owner);
+            net.minecraft.nbt.CompoundTag saved = owner.getPersistentData().getCompound(dev.apoc.companion.rescue.CarriedSnapshot.KEY).copy();
+            h.assertTrue(saved.hasUUID("companion"), "no copy of her in his data");
+            h.assertTrue(dev.apoc.companion.rescue.CarriedSnapshot.restore(owner) == null && h.getLevel().getEntity(id) == her, "with her about, the copy made another");
+            // The crash: she is gone with the chunk, his data kept the copy.
+            her.stopRiding();
+            her.discard();
+            owner.getPersistentData().put(dev.apoc.companion.rescue.CarriedSnapshot.KEY, saved);
+            CompanionEntity back = dev.apoc.companion.rescue.CarriedSnapshot.restore(owner);
+            h.assertTrue(back != null && back.getUUID().equals(id) && h.getLevel().getEntity(id) == back, "she was not made again");
+            h.assertTrue(back.distanceTo(owner) < 1.5, "not beside him: " + back.position());
+            h.assertTrue(hire(h, back).plight() == Plight.AWAITING && hire(h, back).owner().equals(owner.getUUID()), "not his, waiting: " + hire(h, back));
+            h.assertTrue(back.getMainHandItem().is(Items.CROSSBOW) && back.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET)
+                    && Carried.count(back, new ItemStack(Items.ARROW)) == 12, "her things are not on her");
+            h.assertFalse(owner.getPersistentData().contains(dev.apoc.companion.rescue.CarriedSnapshot.KEY), "the copy stayed");
+            back.discard();
+        } finally {
+            clean(h);
+            RecruitGameTests.leave(owner);
+            if (!her.isRemoved()) her.discard();
+        }
+        h.succeed();
+    }
+
+    /**
      * Carried aboard (the lead, 2026-12-19): waiting to be rescued, on his shoulder (riding him) as he extracts and goes home
      * to another world (the nether stands in for the ark), she is taken to the infirmary and brought round there as one who
      * extracted (lib 1.31.0 {@code MedicalApi#extracted}): well, no fee taken (his money as it was), no rest, everything she

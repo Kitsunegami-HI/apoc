@@ -38,6 +38,8 @@ import net.neoforged.neoforge.event.entity.EntityEvent;
 import net.neoforged.neoforge.event.entity.EntityMountEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
@@ -79,6 +81,8 @@ public final class Carry {
     /** Whose size is to be worked out again next tick (they were just picked up or put down), one set for each side. */
     private static final Set<Entity> RESIZE_SERVER = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
     private static final Set<Entity> RESIZE_CLIENT = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+    /** Each carrier's riders as his own client was last told of them. */
+    private static final java.util.Map<ServerPlayer, List<Entity>> RIDERS = new WeakHashMap<>();
 
     private Carry() {}
 
@@ -201,7 +205,14 @@ public final class Carry {
         carried.refreshDimensions();
         RESIZE_SERVER.add(carried);
         place(carried, Vec3.atBottomCenterOf(head).add(0, 0.6875, 0), facing.toYRot());
-        SurgeryBedSeat.lie(carried, head, facing);
+        if (!SurgeryBedSeat.lie(carried, head, facing)) {
+            // The bed would not take them: back on his shoulder, and he is told.
+            carried.startRiding(carrier, true);
+            carried.refreshDimensions();
+            tellCarrier(carrier);
+            carrier.displayClientMessage(Component.translatable("apoc_medical.carry.cannot_lay", carried.getDisplayName()), true);
+            return false;
+        }
         tellCarrier(carrier);
         return true;
     }
@@ -235,6 +246,13 @@ public final class Carry {
     @SubscribeEvent
     static void tick(ServerTickEvent.Post event) {
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+            // His own client hears of every change of his riders, however it came (one carried who got off by himself).
+            List<Entity> riders = player.getPassengers();
+            if (!riders.equals(RIDERS.getOrDefault(player, List.of()))) {
+                if (riders.isEmpty()) RIDERS.remove(player);
+                else RIDERS.put(player, List.copyOf(riders));
+                tellCarrier(player);
+            }
             LivingEntity carried = carried(player);
             if (carried != null && (!carried.isAlive() || carried.isDeadOrDying() || !Downed.is(carried))) {
                 drop(player);
@@ -274,13 +292,15 @@ public final class Carry {
 
     /**
      * Whoever gets on or off a player is sized again next tick (small on him, as before off him). Both sides. A carrier who
-     * gets on something drops whom he carries first.
+     * gets on something drops whom he carries first, but for what carries the downed ({@code #apoc:carries_downed}: the
+     * ferry's seat), where he keeps them on his shoulder (and so extracts with them).
      */
     @SubscribeEvent
     static void mount(EntityMountEvent event) {
         if (event.getEntityBeingMounted() instanceof Player) {
             (event.getLevel().isClientSide() ? RESIZE_CLIENT : RESIZE_SERVER).add(event.getEntityMounting());
-        } else if (event.isMounting() && event.getEntityMounting() instanceof Player carrier && !carrier.level().isClientSide() && carried(carrier) != null) {
+        } else if (event.isMounting() && event.getEntityMounting() instanceof Player carrier && !carrier.level().isClientSide() && carried(carrier) != null
+                && !event.getEntityBeingMounted().getType().is(dev.apoc.lib.tag.ApocTags.Entities.CARRIES_DOWNED)) {
             drop(carrier);
         }
     }
@@ -336,6 +356,19 @@ public final class Carry {
         if (!(event.getEntity() instanceof Player player) || !oneHanded(player)) return;
         ItemStack item = event.getItem();
         if (item.is(TWO_HANDED) || item == player.getOffhandItem()) event.setCanceled(true);
+    }
+
+    // --- harm
+
+    /**
+     * Carried, one is not hurt by the wall his carrier brushes past (her box on his shoulder reaches past his own) nor by
+     * the carrier himself (a shot that goes through what it hits, fired as he turns).
+     */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    static void harm(LivingIncomingDamageEvent event) {
+        Player carrier = carrier(event.getEntity());
+        if (carrier == null) return;
+        if (event.getSource().is(DamageTypes.IN_WALL) || event.getSource().getEntity() == carrier) event.setCanceled(true);
     }
 
     // --- dropped

@@ -144,6 +144,137 @@ public final class CarryGameTests {
     }
 
     /**
+     * One held laid on a surgery bed is saved with the bed's seat (vanilla saves riders with their mount): the seat's save
+     * holds her, and read back she rides it, still held. A seat read back with nobody on it goes on its first tick.
+     */
+    @GameTest(template = EMPTY)
+    public static void oneOnABedIsSavedWithTheBed(GameTestHelper h) {
+        SurgeryGameTests.bed(h);
+        Sheep sheep = down(h, 2.5, 2.5, true);
+        ServerPlayer player = survivor(h);
+        h.runAtTickTime(4, () -> {
+            sneakUse(player, sheep);
+            h.assertTrue(Carry.lay(player, h.absolutePos(new BlockPos(0, 1, 0))), "could not lay it on the bed");
+            net.minecraft.world.entity.Entity seat = sheep.getVehicle();
+            net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+            h.assertTrue(seat != null && seat.save(tag), "the bed's seat is not saved");
+            net.minecraft.world.entity.Entity loaded = EntityType.loadEntityRecursive(tag, h.getLevel(), e -> e);
+            h.assertTrue(loaded instanceof dev.apoc.medical.drug.SurgeryBedSeat && loaded.getFirstPassenger() instanceof Sheep read
+                    && Bodies.peek(read) != null && Bodies.peek(read).held(), "read back, she is not on the bed held: " + loaded + " " + (loaded == null ? null : loaded.getPassengers()));
+            dev.apoc.medical.drug.SurgeryBedSeat empty = new dev.apoc.medical.drug.SurgeryBedSeat(dev.apoc.medical.drug.MedicalItems.SURGERY_BED_SEAT.get(), h.getLevel());
+            BlockPos head = h.absolutePos(new BlockPos(0, 1, 1));
+            empty.moveTo(head.getX() + 0.5, head.getY() + 0.6875, head.getZ() + 0.5);
+            empty.tick();
+            h.assertTrue(empty.isRemoved(), "an empty seat read back stays");
+            sheep.stopRiding();
+            sheep.discard();
+            leave(player);
+            h.succeed();
+        });
+    }
+
+    /**
+     * Sitting down in what carries the downed (the ferry's seat; a minecart in these tests), he keeps whom he carries on his
+     * shoulder (and so extracts with them); getting into a boat, he drops them.
+     */
+    @GameTest(template = EMPTY)
+    public static void sittingInWhatCarriesTheDownedKeepsWhomHeCarries(GameTestHelper h) {
+        Sheep sheep = down(h, 2.5, 2.5, true);
+        ServerPlayer player = survivor(h);
+        net.minecraft.world.entity.vehicle.AbstractMinecart cart = h.spawn(EntityType.MINECART, new Vec3(1.5, 1, 1.5));
+        net.minecraft.world.entity.vehicle.Boat boat = h.spawn(EntityType.BOAT, new Vec3(0.5, 1, 0.5));
+        h.runAtTickTime(4, () -> {
+            sneakUse(player, sheep);
+            h.assertTrue(player.startRiding(cart, true), "he could not sit in the cart");
+            h.assertTrue(sheep.getVehicle() == player, "sitting in what carries the downed, he dropped it");
+            player.stopRiding();
+            h.assertTrue(player.startRiding(boat, true), "he could not get into the boat");
+            h.assertFalse(sheep.isPassenger(), "getting into a boat, he still carries it");
+            player.stopRiding();
+            cart.discard();
+            boat.discard();
+            sheep.discard();
+            leave(player);
+            h.succeed();
+        });
+    }
+
+    /**
+     * One carried who gets off by himself (a downed player sneaking off): the carrier's own client is told he carries nobody
+     * now (vanilla tells only those who watch him).
+     */
+    @GameTest(template = EMPTY)
+    public static void theCarrierIsToldWhenOneGetsOffByHimself(GameTestHelper h) {
+        ServerPlayer carrier = survivor(h), downed = survivor(h);
+        io.netty.channel.embedded.EmbeddedChannel channel = (io.netty.channel.embedded.EmbeddedChannel) carrier.connection.getConnection().channel();
+        h.runAtTickTime(3, () -> {
+            downed.moveTo(h.absoluteVec(new Vec3(2.5, 1, 2.5)));
+            Downed.enter(downed, Bodies.of(downed), downed.damageSources().generic());
+            sneakUse(carrier, downed);
+            h.assertTrue(downed.getVehicle() == carrier, "not carried");
+        });
+        h.runAtTickTime(6, () -> {
+            while (channel.readOutbound() != null) {}
+            downed.stopRiding();
+        });
+        h.runAtTickTime(9, () -> {
+            boolean told = false;
+            for (Object m; (m = channel.readOutbound()) != null;) {
+                if (m instanceof net.minecraft.network.protocol.game.ClientboundSetPassengersPacket p && p.getVehicle() == carrier.getId() && p.getPassengers().length == 0) told = true;
+            }
+            h.assertTrue(told, "the carrier was not told he carries nobody");
+            leave(carrier);
+            leave(downed);
+            h.succeed();
+        });
+    }
+
+    /** Carried, one takes no harm from the wall at the carrier's shoulder nor from the carrier himself; put down, it does. */
+    @GameTest(template = EMPTY)
+    public static void carriedTakesNoWallNorCarrierHarm(GameTestHelper h) {
+        Sheep sheep = down(h, 2.5, 2.5, false);
+        ServerPlayer player = survivor(h);
+        h.runAtTickTime(3, () -> {
+            sneakUse(player, sheep);
+            h.assertFalse(hurt(sheep, sheep.damageSources().inWall(), 1), "carried, the wall hurt it");
+            h.assertFalse(hurt(sheep, sheep.damageSources().playerAttack(player), 1), "carried, its carrier hurt it");
+            Carry.putDown(player);
+            h.assertTrue(hurt(sheep, sheep.damageSources().inWall(), 1), "put down, a wall does not hurt it");
+            sheep.discard();
+            leave(player);
+            h.succeed();
+        });
+    }
+
+    /**
+     * A downed player is laid on a surgery bed: he lies on it (rides its seat, not crawling), and stays there as he ticks.
+     */
+    @GameTest(template = EMPTY)
+    public static void aDownedPlayerIsLaidOnABed(GameTestHelper h) {
+        SurgeryGameTests.bed(h);
+        ServerPlayer carrier = survivor(h), downed = survivor(h);
+        h.runAtTickTime(3, () -> {
+            downed.moveTo(h.absoluteVec(new Vec3(2.5, 1, 2.5)));
+            Downed.enter(downed, Bodies.of(downed), downed.damageSources().generic());
+            sneakUse(carrier, downed);
+            h.assertTrue(downed.getVehicle() == carrier, "not carried");
+            h.assertTrue(Carry.lay(carrier, h.absolutePos(new BlockPos(0, 1, 0))), "could not lay him on the bed");
+            h.assertTrue(dev.apoc.medical.drug.Lying.is(downed) && Downed.is(downed), "not lying on the bed, down: " + downed.getVehicle());
+        });
+        h.runAtTickTime(8, () -> {
+            for (int i = 0; i < 3; i++) {
+                tick(downed);
+                tick(carrier);
+            }
+            h.assertTrue(dev.apoc.medical.drug.Lying.is(downed) && !Downed.crawls(downed), "he was put off the bed, or crawls on it: " + downed.getVehicle());
+            downed.stopRiding();
+            leave(carrier);
+            leave(downed);
+            h.succeed();
+        });
+    }
+
+    /**
      * Carrying, he walks at {@code carrySpeed} of his pace, cannot jump, stops sprinting, and does not climb the ladder he
      * stands in; put down, all as it was.
      */
