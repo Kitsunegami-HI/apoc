@@ -51,7 +51,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * nothing and the rescuer is told so. A non-player (a companion) does it too, by the same rules, with a kit she hands in
  * each tick from wherever she carries it ({@link #rescue}, lib 1.29.0).
  *
- * <p>Sneaking, the use key on one down is not a rescue: it picks them up ({@link Carry}).
+ * <p>Sneaking with an empty main hand, the use key on one down is not a rescue: it picks them up ({@link Carry}). With
+ * anything in the main hand (a gun, a surgery kit), sneaking or not, it is the rescue: one may help up crouched under fire.
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)
 public final class Rescue {
@@ -87,8 +88,8 @@ public final class Rescue {
         if (!canRescue(rescuer, target)) return;
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
-        if (rescuer.isShiftKeyDown() && Downed.is(target)) {
-            // Sneaking: picked up, not got up (one already on his shoulder stays there).
+        if (Carry.wantsToPickUp(rescuer, target)) {
+            // Sneaking empty-handed: picked up, not got up (one already on his shoulder stays there).
             if (rescuer instanceof ServerPlayer r && !target.level().isClientSide && target.getVehicle() != r) Carry.pickUp(r, target);
             return;
         }

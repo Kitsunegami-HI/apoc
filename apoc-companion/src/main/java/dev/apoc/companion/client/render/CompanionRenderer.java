@@ -408,10 +408,13 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         pose.popPose();
     }
 
-    /** What she holds, at her hands' locators, at a player's size (her model is at half size, the items are not). */
+    /**
+     * What she holds, at her hands' locators, at a player's size (her model is at half size, the items are not). Carried on
+     * someone's shoulder, nothing: her hands hang empty (what she holds is still hers, on her).
+     */
     private void held(CompanionEntity companion, Rig rig, Map<String, Integer> index, PoseStack.Pose[] poses, PoseStack pose,
                       MultiBufferSource buffers, int light) {
-        if (index == null) return;
+        if (index == null || Carrying.carrier(companion) != null) return;
         for (HumanoidArm arm : HumanoidArm.values()) {
             boolean right = arm == HumanoidArm.RIGHT;
             ItemStack stack = right == (companion.getMainArm() == HumanoidArm.RIGHT) ? companion.getMainHandItem() : companion.getOffhandItem();

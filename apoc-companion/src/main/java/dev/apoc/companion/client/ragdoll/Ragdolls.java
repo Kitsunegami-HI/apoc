@@ -199,6 +199,11 @@ public final class Ragdolls {
             s.doll = null;
             s.prev = s.curr = null;
             s.clipBody = clipBody(her, rig, setup, s.origin, partialTick);
+            if (carried(her) && setup.hasTail()) {
+                // Lifted onto a shoulder: her tail starts again from her clip's (it was lying on the ground) and hangs from there.
+                s.tail = new TailChain(setup.skeleton.chain(), setup.config.tail(), s.clipBody, List.of());
+                s.tailPrev = s.tailCurr = RigPoser.TailPose.of(s.tail, s.tail.mesh);
+            }
         } else if (!limp && down && s.mode == Mode.NONE && setup.hasTail() && room(her, setup)) {
             s.mode = Mode.TAIL;
             s.origin = her.blockPosition();

@@ -46,7 +46,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * Carrying one down on the shoulder (design doc: companions, 倒下、待救和复活, 背人; the lead, 2026-12-19). A player who is up
- * picks up one down (a player, or a non-player with a body: a companion down or held) with the use key while sneaking, on
+ * picks up one down (a player, or a non-player with a body: a companion down or held) with the use key while sneaking
+ * with an empty main hand ({@link #wantsToPickUp}; with anything in it, sneaking or not, the key is the rescue), on
  * the same terms as getting them up ({@link Rescue#canRescue}): they ride him ({@link #carrier}), on his left shoulder
  * ({@link #ridingPosition}), small ({@link #CARRIED}: nothing of them sticks into a ceiling over his head, nor in front of
  * his eyes). Sneaking and the use key again puts them down beside him ({@link #putDown}); the use key on a surgery bed
@@ -112,6 +113,14 @@ public final class Carry {
     }
 
     // --- picking up, putting down, laying on a bed (the server)
+
+    /**
+     * Whether {@code player}'s use key on {@code target} is a pick-up rather than a rescue: sneaking, his main hand empty, and
+     * {@code target} down. Anything in his hand (a gun, a surgery kit) keeps it a rescue, crouched or not. Either side.
+     */
+    public static boolean wantsToPickUp(Player player, Entity target) {
+        return player.isShiftKeyDown() && player.getMainHandItem().isEmpty() && target instanceof LivingEntity l && Downed.is(l);
+    }
 
     /**
      * {@code carrier} picks {@code target} up: one down he could get up ({@link Rescue#canRescue}), within reach, not on

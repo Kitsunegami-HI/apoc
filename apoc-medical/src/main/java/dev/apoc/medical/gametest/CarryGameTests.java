@@ -108,6 +108,42 @@ public final class CarryGameTests {
     }
 
     /**
+     * Crouched under fire, something in hand (a stick stands in for a gun), the use key held on one down helps them up as
+     * ever, in the rescue time: never picked up. Sneaking empty-handed, the use key on one down picks them up.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 400)
+    public static void crouchedWithSomethingInHandHelpsUpEmptyHandedPicksUp(GameTestHelper h) {
+        Sheep down = down(h, 2.5, 2.5, false), other = down(h, 0.5, 2.5, false);
+        ServerPlayer player = survivor(h);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+        boolean[] carried = {false};
+        long[] upAt = {-1};
+        h.onEachTick(() -> {
+            if (down.isPassenger()) carried[0] = true;
+            if (upAt[0] < 0 && Downed.is(down)) {
+                if (h.getTick() % 4 == 0) {
+                    player.setShiftKeyDown(true);
+                    player.interactOn(down, InteractionHand.MAIN_HAND);
+                }
+            } else if (upAt[0] < 0) {
+                upAt[0] = h.getTick();
+            }
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(upAt[0] >= 0, "crouched with a stick in hand, he has not got it up yet");
+            h.assertFalse(carried[0], "crouched with a stick in hand, he picked it up");
+            h.assertTrue(upAt[0] <= MedicalConfig.rescueTicks() + 20, "crouched, getting it up took " + upAt[0] + " ticks");
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            sneakUse(player, other);
+            h.assertTrue(other.getVehicle() == player, "sneaking empty-handed, he did not pick it up");
+            Carry.putDown(player);
+            down.discard();
+            other.discard();
+            leave(player);
+        });
+    }
+
+    /**
      * Carrying, he walks at {@code carrySpeed} of his pace, cannot jump, stops sprinting, and does not climb the ladder he
      * stands in; put down, all as it was.
      */

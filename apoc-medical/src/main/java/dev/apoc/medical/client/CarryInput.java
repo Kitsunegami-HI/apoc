@@ -2,12 +2,10 @@ package dev.apoc.medical.client;
 
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.downed.Carry;
-import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.drug.SurgeryBedBlock;
 import dev.apoc.medical.net.CarryPackets;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -38,8 +36,8 @@ public final class CarryInput {
         if (!event.isUseItem() || player == null || mc.level == null) return;
         HitResult hit = mc.hitResult;
         if (Carry.carried(player) == null) {
-            // Sneaking onto one down: a pick-up (the server's, by the use on them); the press is spent on it.
-            if (player.isShiftKeyDown() && hit instanceof EntityHitResult e && e.getEntity() instanceof LivingEntity target && Downed.is(target)) pressed = true;
+            // Sneaking empty-handed onto one down: a pick-up (the server's, by the use on them); the press is spent on it.
+            if (hit instanceof EntityHitResult e && Carry.wantsToPickUp(player, e.getEntity())) pressed = true;
             return;
         }
         boolean bed = hit instanceof BlockHitResult b && hit.getType() == HitResult.Type.BLOCK
