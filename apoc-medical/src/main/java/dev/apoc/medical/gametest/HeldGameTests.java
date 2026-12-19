@@ -34,8 +34,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * Held instead of dead (lib 1.27.0; design doc: companions, 倒下、待救和复活): one whose death someone calls off
  * ({@code DownedEvent.Dying} cancelled, as apoc-companion does for a hired companion) lies where it is, down, out of every
- * clock and past harm; a hand does not get it up, a surgery kit does (in the kit's time, a charge spent), and so does a
- * surgery bed; released, it is up, heavily hurt, with no lethal wound. Sheep stand in for companions (the GameTests' own
+ * clock and past harm; a hand does not get it up, a surgery kit does (in the kit's time, a charge spent), held on it by a
+ * player or by one who is not (lib 1.29.0), and so does a surgery bed; released, it is up, heavily hurt, with no lethal wound. Sheep stand in for companions (the GameTests' own
  * {@code #apoc_medical:gametest/has_body}); {@link TestEvents#HELD} marks the ones to hold, all deaths but {@code /kill}.
  */
 @GameTestHolder(ApocMedical.MODID)
@@ -178,6 +178,107 @@ public final class HeldGameTests {
             h.assertTrue(!Downed.holdsStill(sheep) && sheep.getAttributeValue(Attributes.MOVEMENT_SPEED) > 0, "up, it is still held still");
             leave(rescuer);
             sheep.discard();
+        });
+    }
+
+    /**
+     * One not a player (a companion; a sheep stands in) brings one held round with a surgery kit she carries, wherever (lib
+     * 1.29.0 {@code MedicalApi#planRescue}, {@code rescue}), by a player's rules: the kit's use time and its motion; not with
+     * what is no kit, not one only down, not as a player, not from beyond reach, not one of another's squad under the squad
+     * rule. Up with a lethal wound, credited to her, a charge of the kit she handed in spent.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 400)
+    public static void oneNotAPlayerBringsTheHeldRoundWithHerKit(GameTestHelper h) {
+        Sheep held = sheep(h, 2.5, 1.5, true), rescuer = sheep(h, 0.5, 1.5, false), down = sheep(h, 1.5, 0.5, false);
+        downAndRunOut(held);
+        hurt(down, down.damageSources().magic(), 30);
+        ItemStack kit = new ItemStack(MedicalItems.SURGERY_KIT.get());
+        int kitTicks = Drugs.get(ApocMedical.id("surgery_kit")).useTicks();
+        MedicalApi api = MedicalApi.get();
+        long[] from = {-1}, upAt = {-1};
+        h.runAtTickTime(4, () -> {
+            isHeld(h, held, "before the kit");
+            MedicalApi.Use use = api.planRescue(rescuer, held, kit);
+            h.assertTrue(use != null && use.ticks() == kitTicks && use.motion().equals("kit"), "not the kit's time and motion: " + use);
+            h.assertTrue(api.planRescue(rescuer, held, new ItemStack(MedicalItems.BANDAGE.get())) == null, "a bandage would bring it round");
+            h.assertTrue(Downed.is(down) && api.planRescue(rescuer, down, kit) == null && !api.rescue(rescuer, down, kit), "a kit would bring one only down round");
+            ServerPlayer player = survivor(h);
+            try {
+                h.assertTrue(api.planRescue(player, held, kit) == null && !api.rescue(player, held, kit), "a player brought it round through the call");
+                TestCompanions.own(held, player.getUUID());
+                MedicalConfig.with(MedicalConfig.RESCUE_SQUAD_ONLY, true, () -> {
+                    h.assertTrue(api.planRescue(rescuer, held, kit) == null, "by the squad rule one of no squad would bring his companion round");
+                    TestCompanions.own(rescuer, player.getUUID());
+                    h.assertTrue(api.planRescue(rescuer, held, kit) != null, "by the squad rule one of his squad could not bring her round");
+                });
+            } finally {
+                TestCompanions.own(held, null);
+                TestCompanions.own(rescuer, null);
+                leave(player);
+            }
+            Vec3 was = rescuer.position();
+            rescuer.teleportTo(was.x + 8, was.y, was.z);
+            h.assertFalse(api.rescue(rescuer, held, kit), "it counted from 8 blocks off");
+            rescuer.teleportTo(was.x, was.y, was.z);
+            from[0] = h.getTick();
+        });
+        h.onEachTick(() -> {
+            if (from[0] < 0) return;
+            if (Downed.held(held)) h.assertTrue(api.rescue(rescuer, held, kit), "within reach and in sight, it does not count");
+            else if (upAt[0] < 0) upAt[0] = h.getTick();
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(upAt[0] >= 0, "not up yet");
+            Body body = Bodies.of(held);
+            h.assertFalse(body.held() || body.downed(), "not up: " + body);
+            long took = upAt[0] - from[0];
+            h.assertTrue(took >= kitTicks - 4 && took <= kitTicks + 12, "the kit took " + took + " ticks, its use time is " + kitTicks);
+            h.assertTrue(body.lethal() && !body.stabilized(), "not up with a lethal wound: " + body);
+            h.assertTrue(TestEvents.revivedBy(held) == rescuer, "the revival was credited to " + TestEvents.revivedBy(held));
+            h.assertTrue(kit.getDamageValue() == 1, "her kit's charges spent: " + kit.getDamageValue());
+            held.discard();
+            rescuer.discard();
+            down.discard();
+        });
+    }
+
+    /**
+     * A player and one not a player, each with a kit, add up: twice as fast; the first of them at it is credited, and a
+     * charge of her kit is spent, not of his.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 300)
+    public static void rescuersWithKitsAddUpAndTheFirstsKitIsSpent(GameTestHelper h) {
+        Sheep held = sheep(h, 2.5, 1.5, true), rescuer = sheep(h, 0.5, 1.5, false);
+        downAndRunOut(held);
+        ServerPlayer player = survivor(h);
+        player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(MedicalItems.SURGERY_KIT.get()));
+        ItemStack hers = new ItemStack(MedicalItems.SURGERY_KIT.get());
+        int kitTicks = Drugs.get(ApocMedical.id("surgery_kit")).useTicks();
+        long[] from = {-1}, upAt = {-1};
+        h.runAtTickTime(4, () -> {
+            isHeld(h, held, "before the kits");
+            from[0] = h.getTick();
+        });
+        h.onEachTick(() -> {
+            if (from[0] < 0) return;
+            if (!Downed.held(held)) {
+                if (upAt[0] < 0) upAt[0] = h.getTick();
+                return;
+            }
+            // She is at it first; his use key, every four ticks as a client sends it, comes after.
+            MedicalApi.get().rescue(rescuer, held, hers);
+            if ((h.getTick() - from[0]) % 4 == 0) player.interactOn(held, InteractionHand.MAIN_HAND);
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(upAt[0] >= 0, "not up yet");
+            long took = upAt[0] - from[0];
+            h.assertTrue(took >= kitTicks / 2 - 4 && took <= kitTicks / 2 + 12, "two kits took " + took + " ticks, one takes " + kitTicks);
+            h.assertTrue(TestEvents.revivedBy(held) == rescuer, "the revival was credited to " + TestEvents.revivedBy(held));
+            h.assertTrue(hers.getDamageValue() == 1 && player.getMainHandItem().getDamageValue() == 0,
+                    "not a charge of the first's kit spent: hers " + hers.getDamageValue() + ", his " + player.getMainHandItem().getDamageValue());
+            leave(player);
+            held.discard();
+            rescuer.discard();
         });
     }
 

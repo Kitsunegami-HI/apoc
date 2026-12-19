@@ -104,7 +104,10 @@ public final class SquadBrains {
         }
     }
 
-    /** Sorts the companions on duty into their squads' brains; brains with none left go. */
+    /**
+     * Sorts the companions on duty into their squads' brains; brains with none left go. Those held (待救, {@link
+     * SquadBrain#rescuable}), off duty, go to their owner's squad's brain here as ones to bring round.
+     */
     private static void group(MinecraftServer server) {
         Map<String, List<CompanionEntity>> squads = new HashMap<>();
         Map<String, ServerPlayer> anyOwner = new HashMap<>();
@@ -129,6 +132,15 @@ public final class SquadBrains {
             for (ServerPlayer p : SquadView.get().onlineSquad(owner)) if (p.level() == owner.level() && p.isAlive() && !p.isSpectator()) brain.players.add(p);
             for (CompanionEntity her : e.getValue()) OF.put(her.getUUID(), brain);
         }
+        for (SquadBrain brain : BRAINS.values()) brain.held.clear();
+        for (CompanionEntity her : List.copyOf(COMPANIONS)) {
+            UUID owner = her.getOwnerUUID();
+            ServerPlayer p = owner == null ? null : server.getPlayerList().getPlayer(owner);
+            if (p == null || p.level() != her.level() || !SquadBrain.rescuable(her)) continue;
+            SquadBrain brain = BRAINS.get(squadKey(p) + "@" + p.level().dimension().location());
+            if (brain != null) brain.held.add(her);
+        }
+        for (SquadBrain brain : BRAINS.values()) brain.held.sort((a, b) -> a.getUUID().compareTo(b.getUUID()));
         LEADERS.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
     }
 

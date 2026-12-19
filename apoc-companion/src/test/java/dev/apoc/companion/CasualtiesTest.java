@@ -23,6 +23,18 @@ class CasualtiesTest {
     }
 
     /**
+     * One held (待救), brought round with a kit on their own: after anyone living and the cover of anyone, however near and
+     * however much a medic; before a place, a point or a door, however far within reach.
+     */
+    @Test
+    void oneHeldAfterAnyoneLivingBeforeAPlace() {
+        double light = Casualties.weight(true, false, 1F);
+        double best = Casualties.HELD + Casualties.fit(true, 0, 0), worst = Casualties.HELD + Casualties.fit(false, Casualties.HELD_NEAR, 0.5);
+        assertTrue(best < light && best < Casualties.cover(light), "one held weighs as much as one living or the cover of one: " + best);
+        assertTrue(worst > 12 + 1, "one held weighs no more than a place, a point or a door: " + worst);
+    }
+
+    /**
      * The rule for a medic over a nearer one who is not: she goes unless she is more than 8 blocks further off. Five blocks
      * further, the medic; twelve, the nearer one.
      */
