@@ -117,6 +117,9 @@ public final class SniperNests {
 
     /** The move, when one is due; with no template too, so the last nest goes (and none comes) once the cycle turns. */
     private static @Nullable Job due(MinecraftServer server) {
+        // On the GameTest server the nest stands only where a test sets it: else every batch with a landing area would
+        // build and move one, its work slowing the other batches' timed tests (a ferry late to land, say).
+        if (server instanceof net.minecraft.gametest.framework.GameTestServer && !ArkConfig.sniperNestOverridden()) return null;
         LandingArea area = LandingArea.current(server).orElse(null);
         if (area == null || !LandingPregen.done(server, area)) return null;
         // Wait for the stall in this landing area to finish siting first so the nest keeps clear of it.

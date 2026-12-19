@@ -634,6 +634,11 @@ public final class ArkConfig {
         sniperNestOverride = sniperNest;
     }
 
+    /** For GameTests: whether a test has set the sniper nest ({@link #overrideSniperNest}). */
+    public static boolean sniperNestOverridden() {
+        return sniperNestOverride != null;
+    }
+
     public static Pregen pregen() {
         Pregen o = pregenOverride;
         return o != null ? o : loadedPregen;
