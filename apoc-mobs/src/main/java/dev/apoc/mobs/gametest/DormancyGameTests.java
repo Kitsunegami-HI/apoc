@@ -20,6 +20,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.allay.Allay;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -111,6 +112,26 @@ public final class DormancyGameTests {
         h.runAtTickTime(60, () -> {
             TestPlayers.leave(p);
             h.assertFalse(s.isDormant(), "a player walking six blocks off did not wake it");
+            h.succeed();
+        });
+    }
+
+    /**
+     * One of {@code #apoc_mobs:wakes_the_dormant} near wakes it as a player does (a maid; here an allay stands in, by the
+     * tag's GameTest part): ten blocks off it sleeps on, six blocks off it wakes.
+     */
+    @GameTest(template = MobsGameTests.ARENA, batch = "dormant-waker", timeoutTicks = 120)
+    public static void aMaidNearWakesIt(GameTestHelper h) {
+        Infected s = spawned(h, new Vec3(2.5, 0, 8.5), MobSpawnType.NATURAL);
+        Allay maid = h.spawn(EntityType.ALLAY, new Vec3(12.5, 0, 8.5));
+        maid.setNoAi(true);
+        h.runAtTickTime(30, () -> {
+            h.assertTrue(s.isDormant(), "one ten blocks off woke it");
+            Vec3 nearer = h.absoluteVec(new Vec3(8.5, 0, 8.5));
+            maid.teleportTo(nearer.x, nearer.y, nearer.z);
+        });
+        h.runAtTickTime(60, () -> {
+            h.assertFalse(s.isDormant(), "one six blocks off did not wake it");
             h.succeed();
         });
     }

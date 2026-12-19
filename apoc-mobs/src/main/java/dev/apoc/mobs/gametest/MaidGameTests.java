@@ -7,11 +7,13 @@ import com.tacz.guns.util.ExplodeUtil;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.bandit.Bandit;
 import dev.apoc.mobs.bandit.BanditTier;
+import dev.apoc.mobs.entity.Infected;
 import java.util.UUID;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
@@ -20,7 +22,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * With Touhou Little Maid and TaCZ installed ({@link CompatTests}): a maid someone owns is a foe of bandits and bosses, as
  * a player is, and their gunfire hurts her, a bullet and the blast of one. Gunfire from the players' side TLM still spares
- * her: here a player's.
+ * her: here a player's. Coming near, she wakes the dormant infected as a player does.
  */
 @PrefixGameTestTemplate(false)
 public final class MaidGameTests {
@@ -66,6 +68,15 @@ public final class MaidGameTests {
         blast(h, player, spared);
         h.assertTrue(spared.getHealth() == full, "a player's grenade left her at " + spared.getHealth() + " of " + full);
         h.succeed();
+    }
+
+    /** A maid six blocks off wakes a dormant infected. */
+    @GameTest(templateNamespace = CompatTests.NAMESPACE, template = ARENA, timeoutTicks = 100)
+    public static void aMaidNearWakesTheDormant(GameTestHelper h) {
+        Infected s = DormancyGameTests.spawned(h, new Vec3(2.5, 0, 8.5), MobSpawnType.NATURAL);
+        h.assertTrue(s.isDormant(), "it was born awake");
+        maid(h, new Vec3(8.5, 0, 8.5));
+        h.succeedWhen(() -> h.assertFalse(s.isDormant(), "a maid six blocks off did not wake it"));
     }
 
     // --- helpers
