@@ -32,16 +32,28 @@ public record CollectibleSpec(
         int autoResetTicks,
         int cooldownTicks,
         float noiseLoudness,
+        int baseLight,
+        int activeLight,
         Behavior behavior) {
 
+    public CollectibleSpec(String id, Rarity rarity, VoxelShape shape, boolean toggleable, int autoResetTicks,
+                           int cooldownTicks, float noiseLoudness, Behavior behavior) {
+        this(id, rarity, shape, toggleable, autoResetTicks, cooldownTicks, noiseLoudness, 0, 0, behavior);
+    }
+
     public static final VoxelShape FLAT = Block.box(3, 0, 3, 13, 4, 13);
+    public static final VoxelShape BOWL = Block.box(4, 0, 4, 12, 6, 12);
     public static final VoxelShape MEDIUM = Block.box(3, 0, 3, 13, 10, 13);
     public static final VoxelShape TALL = Block.box(2, 0, 2, 14, 14, 14);
     public static final VoxelShape GPU = Block.box(1.5, 0, 4, 14.5, 8, 12);
+    public static final VoxelShape NIXIE = Block.box(1, 0, 4.5, 15, 8, 12.5);
 
     private static final float[] MUSIC_BOX_TUNE = {0.7937f, 0.9439f, 1.1892f, 1.0595f, 0.9439f};
     private static final float[] PHONOGRAPH_TUNE = {0.7071f, 0.8909f, 1.0595f, 1.1892f, 1.4142f, 1.1892f};
     private static final float[] EGG_TUNE = {1.0595f, 1.3348f, 1.5874f, 1.4142f, 1.5874f, 1.7818f};
+    private static final float[] MINECRAFT_MOTIF = {1.3348f, 1.1892f, 1.0000f, 0.7937f, 1.1892f, 1.0000f, 0.8909f, 0.7937f};
+    private static final int[] MINECRAFT_DELAYS = {14, 6, 14, 22, 14, 6, 14, 1};
+    private static final String[] WORLDLINES = {"0.337187", "0.409420", "0.456903", "0.523299", "0.571024", "1.130205", "1.130426"};
     private static final int RADIO_LINES = 8;
     private static final int FORTUNE_LINES = 10;
 
@@ -303,6 +315,79 @@ public record CollectibleSpec(
             level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, pos.x, pos.y + 0.45, pos.z, 8, 0.22, 0.2, 0.22, 0.01);
             level.sendParticles(ParticleTypes.GLOW, pos.x, pos.y + 0.45, pos.z, 10, 0.25, 0.2, 0.25, 0.01);
             return 0f;
+        };
+    }
+
+    // --- Batch 2 meme & tribute collectibles ---
+
+    public static Behavior porcelainBowl(float noise) {
+        return (level, pos, player, wasActive) -> {
+            level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.DECORATED_POT_HIT, SoundSource.BLOCKS, 0.7f, 1.65f);
+            return noise;
+        };
+    }
+
+    public static Behavior steelPlate45(float noise) {
+        return (level, pos, player, wasActive) -> {
+            level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.45f, 1.85f);
+            level.sendParticles(ParticleTypes.CRIT, pos.x, pos.y + 0.4, pos.z, 6, 0.15, 0.2, 0.15, 0.05);
+            if (level.random.nextInt(5) == 0) {
+                tell(player, Component.translatable("apoc_raid.collectible.steel_plate_45.taunt"));
+            }
+            return noise;
+        };
+    }
+
+    public static Behavior gildedClock(float noise) {
+        return (level, pos, player, wasActive) -> {
+            level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 0.85f, 0.88f);
+            long dayTime = (level.getDayTime() + 6000L) % 24000L;
+            int hour = (int) (dayTime / 1000L);
+            int minute = (int) ((dayTime % 1000L) * 60L / 1000L);
+            broadcastNearby(level, pos, Component.translatable("apoc_raid.collectible.clock.chime", String.format("%02d:%02d", hour, minute)));
+            return noise;
+        };
+    }
+
+    public static Behavior heartOfTheWorld(float noise) {
+        return (level, pos, player, wasActive) -> {
+            CollectibleTunes.play(level, pos, SoundEvents.NOTE_BLOCK_CHIME.value(), MINECRAFT_MOTIF, MINECRAFT_DELAYS, 0.85f, true);
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.x, pos.y + 0.45, pos.z, 10, 0.24, 0.24, 0.24, 0.02);
+            return noise;
+        };
+    }
+
+    public static Behavior divergenceMeter(float noise) {
+        return (level, pos, player, wasActive) -> {
+            level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.7f, 1.45f);
+            level.sendParticles(ParticleTypes.FLAME, pos.x, pos.y + 0.4, pos.z, 4, 0.25, 0.05, 0.08, 0.005);
+            if (level.random.nextInt(7) == 0) {
+                level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.8f, 1.35f);
+                broadcastNearby(level, pos, Component.translatable("apoc_raid.collectible.divergence.steins_gate"));
+            } else {
+                String line = WORLDLINES[level.random.nextInt(WORLDLINES.length)];
+                broadcastNearby(level, pos, Component.translatable("apoc_raid.collectible.divergence.reading", line));
+            }
+            return noise;
+        };
+    }
+
+    public static Behavior neuralyzerPen(float noise) {
+        return (level, pos, player, wasActive) -> {
+            level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.65f, 2.0f);
+            level.sendParticles(ParticleTypes.FLASH, pos.x, pos.y + 0.45, pos.z, 1, 0, 0, 0, 0);
+            NeuralyzerFlash.flashNearby(level, pos, player);
+            return noise;
+        };
+    }
+
+    public static Behavior bonfireBonsai(float noise) {
+        return (level, pos, player, wasActive) -> {
+            level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.7f, 0.9f);
+            level.sendParticles(ParticleTypes.FLAME, pos.x, pos.y + 0.35, pos.z, 14, 0.16, 0.2, 0.16, 0.02);
+            level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, pos.x, pos.y + 0.5, pos.z, 4, 0.1, 0.15, 0.1, 0.01);
+            broadcastNearby(level, pos, Component.translatable("apoc_raid.collectible.bonfire_lit"));
+            return noise;
         };
     }
 }

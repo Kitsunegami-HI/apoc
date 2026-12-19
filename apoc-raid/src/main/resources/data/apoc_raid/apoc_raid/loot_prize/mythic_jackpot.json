@@ -8,6 +8,10 @@
     {"item": "apoc_raid:arcane_orrery", "weight": 3},
     {"item": "apoc_raid:jeweled_music_egg", "weight": 3},
     {"item": "apoc_raid:btx_pro_9000", "weight": 3},
-    {"item": "apoc_raid:amber_reliquary", "weight": 2}
+    {"item": "apoc_raid:amber_reliquary", "weight": 2},
+    {"item": "apoc_raid:divergence_meter", "weight": 2.5},
+    {"item": "apoc_raid:heart_of_the_world", "weight": 2},
+    {"item": "apoc_raid:pachinko_machine", "weight": 2},
+    {"item": "apoc_raid:the_world_console", "weight": 0.6}
   ]
 }
