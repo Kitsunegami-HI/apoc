@@ -169,6 +169,26 @@ public final class Loads {
         set(gun, Rounds.of(round, count(gun, data)));
     }
 
+    /**
+     * One not a player has just loaded {@code gun} out of what she carries ({@link Fills#loaded}), its count up by what went
+     * in and nothing chambered since. What TaCZ's search took for it is noted already ({@link #take}); {@code byHand} went in
+     * on top of what was in it, under the one in its chamber, the first of them first, as into a magazine. What is known of
+     * the rounds in it agrees with its count from now on, as a player's does every tick: nothing else settles hers before
+     * she fires, and a copy of it (put in her rig, saved) would not have what was only noted beside it.
+     */
+    public static void loaded(ItemStack gun, Rounds byHand) {
+        GunData data = data(gun);
+        if (data == null || data.getReloadData().getType() == FeedType.INVENTORY) return;
+        if (byHand.size() > 0) {
+            int count = count(gun, data), chambered = chambered(gun, data), was = Math.max(0, count - byHand.size());
+            LOADING.remove(gun);
+            CHANGED.remove(gun);
+            Rounds before = gun.getOrDefault(ApocGuns.LOADED, Rounds.ordinary(was)).counted(was, chambered, Rounds.NONE);
+            set(gun, before.counted(count, chambered, byHand));
+        }
+        settle(gun);
+    }
+
     /** A reload begins: whatever was taken for one broken off is lost, as TaCZ has it. */
     static void begin(ItemStack gun) {
         LOADING.remove(gun);
