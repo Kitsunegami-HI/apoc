@@ -2,8 +2,10 @@ package dev.apoc.raid.secure;
 
 import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.raid.ApocRaid;
+import dev.apoc.raid.CarriedSlots;
 import dev.apoc.raid.RaidConfig;
 import java.util.function.Supplier;
+import java.util.stream.IntStream;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -21,9 +23,11 @@ import net.neoforged.neoforge.items.SlotItemHandler;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * A player's own {@link SecureBox} above their inventory. An ordinary menu over the box itself: nothing is copied into
- * it or put back as it closes. It has a slot for each the box has, on both sides alike; those past {@code secureSlots}
- * are out of use: not shown, and nothing goes in or out.
+ * A player's own {@link SecureBox} above their inventory, and right of them the rig and the backpack they wear
+ * ({@link CarriedSlots}). An ordinary menu over the box itself: nothing is copied into it or put back as it closes. It
+ * has a slot for each the box has, on both sides alike; those past {@code secureSlots} are out of use: not shown, and
+ * nothing goes in or out. Shift-click moves from the box into the player's slots as a pickup would go, and from those
+ * (the inventory, the rig, the backpack) into the box.
  */
 public final class SecureBoxMenu extends AbstractContainerMenu {
     /** What other mods may refuse ({@link PlayerActionEvent}): opening the box. */
@@ -49,11 +53,19 @@ public final class SecureBoxMenu extends AbstractContainerMenu {
         MENUS.register(modBus);
     }
 
+    private final CarriedSlots carried;
+
     private SecureBoxMenu(int id, Inventory inventory, SecureBox box) {
         super(TYPE.get(), id);
         for (int i = 0; i < BOX_END; i++) addSlot(new BoxSlot(box, i, i * SLOT + 1, 1));
         for (int i = 0; i < 27; i++) addSlot(new Slot(inventory, i + 9, i % 9 * SLOT + 1, INVENTORY_Y + i / 9 * SLOT + 1));
         for (int i = 0; i < 9; i++) addSlot(new Slot(inventory, i, i * SLOT + 1, HOTBAR_Y + 1));
+        carried = CarriedSlots.add(inventory.player, INVENTORY_END, WIDTH, this::addSlot);
+    }
+
+    /** The rig's and the backpack's slots, after the inventory's. */
+    public CarriedSlots carried() {
+        return carried;
     }
 
     /** Opens {@code player}'s box for them, if there are boxes ({@code secureSlots}) and no mod refuses it. */
@@ -80,7 +92,10 @@ public final class SecureBoxMenu extends AbstractContainerMenu {
         if (!slot.hasItem() || !slot.mayPickup(player)) return ItemStack.EMPTY;
         ItemStack stack = slot.getItem();
         ItemStack was = stack.copy();
-        boolean moved = index < BOX_END ? moveItemStackTo(stack, BOX_END, INVENTORY_END, true) : moveItemStackTo(stack, 0, RaidConfig.secureSlots(), false);
+        // Out of the box, the inventory's as vanilla does from a chest, the hotbar's last first; then the rig's and the backpack's.
+        boolean moved = index < BOX_END
+                ? carried.moveIn(stack, slots, IntStream.iterate(INVENTORY_END - 1, i -> i >= BOX_END, i -> i - 1), i -> moveItemStackTo(stack, i, i + 1, false))
+                : moveItemStackTo(stack, 0, RaidConfig.secureSlots(), false);
         if (!moved) return ItemStack.EMPTY;
         if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
         else slot.setChanged();

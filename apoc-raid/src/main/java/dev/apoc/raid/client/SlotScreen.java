@@ -1,5 +1,6 @@
 package dev.apoc.raid.client;
 
+import dev.apoc.raid.CarriedSlots;
 import dev.apoc.ui.client.Panel;
 import dev.apoc.ui.client.Rect;
 import dev.apoc.ui.client.UiButton;
@@ -9,6 +10,7 @@ import dev.apoc.ui.client.UiLayer;
 import dev.apoc.ui.client.UiSkin;
 import dev.apoc.ui.client.UiSprites;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -18,23 +20,28 @@ import net.minecraft.world.inventory.Slot;
 
 /**
  * A container screen, so items move as in any chest, in apoc-ui's look: its panel around the menu's slots, its slots,
- * close button and tooltips. The menu's slots start at 1, 1, 18 pixels each.
+ * close button and tooltips. The menu's slots start at 1, 1, 18 pixels each. Right of them, the rig's and the
+ * backpack's slots, if the menu has them and the player wears either ({@link CarriedSlots}), each under its name.
  */
 abstract class SlotScreen<M extends AbstractContainerMenu> extends AbstractContainerScreen<M> implements UiHost {
     static final int SLOT = 18;
+    private static final Component RIG = Component.translatable("apoc_raid.carried.rig"), BACKPACK = Component.translatable("apoc_raid.carried.backpack");
     private final UiLayer ui = new UiLayer();
     private final Panel panel;
+    private final @Nullable CarriedSlots carried;
 
     /**
-     * @param width  how wide the menu's slots are altogether
-     * @param height how high, the player's inventory with them
-     * @param labelY where the line over the player's inventory is
+     * @param width   how wide the menu's own slots are altogether
+     * @param height  how high, the player's inventory with them
+     * @param labelY  where the line over the player's inventory is
+     * @param carried the rig's and backpack's slots in the menu, if it has them
      */
-    SlotScreen(M menu, Inventory inventory, Component title, int width, int height, int labelY) {
+    SlotScreen(M menu, Inventory inventory, Component title, int width, int height, int labelY, @Nullable CarriedSlots carried) {
         super(menu, inventory, title);
-        imageWidth = width;
-        imageHeight = height;
+        imageWidth = carried == null ? width : carried.menuWidth(width);
+        imageHeight = carried == null ? height : Math.max(height, carried.height);
         inventoryLabelY = labelY;
+        this.carried = carried;
         panel = new Panel(new Rect(0, 0, 0, 0), title);
     }
 
@@ -84,7 +91,11 @@ abstract class SlotScreen<M extends AbstractContainerMenu> extends AbstractConta
 
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-        UiDraw.text(g, playerInventoryTitle.getVisualOrderText(), 0, inventoryLabelY, UiSkin.get().colour(UiSkin.HEADER));
+        int header = UiSkin.get().colour(UiSkin.HEADER);
+        UiDraw.text(g, playerInventoryTitle.getVisualOrderText(), 0, inventoryLabelY, header);
+        if (carried == null) return;
+        if (carried.rigLabelY >= 0) UiDraw.text(g, RIG.getVisualOrderText(), carried.x, carried.rigLabelY, header);
+        if (carried.packLabelY >= 0) UiDraw.text(g, BACKPACK.getVisualOrderText(), carried.x, carried.packLabelY, header);
     }
 
     @Override
