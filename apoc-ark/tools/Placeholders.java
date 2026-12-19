@@ -26,6 +26,11 @@ import java.util.zip.GZIPOutputStream;
  * diagonal between them, so a desk there, halfway, is as near the one as the other. The bridge stands north-west of the
  * middle, its door to the south, with the chart table in it and the repair station against its west wall.
  *
+ * <p>{@code camp/placeholder_camp}, the camp under the ark: {@value #CAMP} blocks square, its bottom layer the floor. In
+ * the middle is the ferry's pad; the ferry needs five blocks round the pad's middle free. Two merchants keep the counter
+ * under the awning to the north, the delivery machine is under the one to the south-east, a fire burns in the
+ * south-west, and a low fence runs round, open to the west, the south and the east.
+ *
  * <p>{@code camp/sniper_nest}, a concealed high-ground sniper blind ({@value #NEST} blocks square, {@value #NEST_HEIGHT} high):
  * low brush, logs and firing parapet at the front (north, {@code Z = 0..1}), four corner posts carrying a camo canopy,
  * interior tactical gear and search containers, and Alpha Wolf's boss marker ({@code apoc_mobs:alpha_wolf}) facing north.
