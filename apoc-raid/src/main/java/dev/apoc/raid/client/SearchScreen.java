@@ -6,8 +6,11 @@ import dev.apoc.raid.search.SearchState;
 import dev.apoc.ui.client.UiDraw;
 import dev.apoc.ui.client.UiSkin;
 import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
@@ -19,6 +22,7 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class SearchScreen extends SlotScreen<SearchMenu> {
     private static final long BEAM_MILLIS = 700;
+    private static final long MYTHIC_BEAM_MILLIS = 1200;
     private static final FormattedCharSequence QUESTION = Component.literal("?").getVisualOrderText();
 
     private final boolean[] wasHidden = new boolean[SearchState.MAX_SLOTS];
@@ -40,7 +44,10 @@ public final class SearchScreen extends SlotScreen<SearchMenu> {
         }
         int i = slot.getContainerSlot();
         boolean hidden = menu.isHidden(i);
-        if (wasHidden[i] && !hidden) revealedAt[i] = Util.getMillis();
+        if (wasHidden[i] && !hidden) {
+            revealedAt[i] = Util.getMillis();
+            playRevealSound(slot.getItem());
+        }
         wasHidden[i] = hidden;
         int x = slot.x;
         int y = slot.y;
@@ -57,11 +64,26 @@ public final class SearchScreen extends SlotScreen<SearchMenu> {
         }
         ItemStack stack = slot.getItem();
         if (!stack.isEmpty()) {
-            int rgb = Quality.of(stack).color();
-            g.fill(x, y, x + 16, y + 16, 0x38000000 | rgb);
-            g.renderOutline(x, y, 16, 16, 0x90000000 | rgb);
+            Quality quality = Quality.of(stack);
+            int rgb = quality.color();
+            int fillAlpha = quality == Quality.MYTHIC ? 0x50000000 : 0x38000000;
+            int borderAlpha = quality == Quality.MYTHIC ? 0xE0000000 : 0x90000000;
+            g.fill(x, y, x + 16, y + 16, fillAlpha | rgb);
+            g.renderOutline(x, y, 16, 16, borderAlpha | rgb);
         }
         super.renderSlot(g, slot);
+    }
+
+    private static void playRevealSound(ItemStack stack) {
+        if (stack.isEmpty()) return;
+        Quality quality = Quality.of(stack);
+        Minecraft mc = Minecraft.getInstance();
+        if (quality == Quality.LEGENDARY) {
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, 1.25f, 0.9f));
+        } else if (quality == Quality.MYTHIC) {
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.RESPAWN_ANCHOR_CHARGE, 1.15f, 0.85f));
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_CLUSTER_BREAK, 1.3f, 0.8f));
+        }
     }
 
     @Override
@@ -70,10 +92,13 @@ public final class SearchScreen extends SlotScreen<SearchMenu> {
         long now = Util.getMillis();
         for (Slot slot : menu.slots) {
             if (!isContainerSlot(slot) || slot.getItem().isEmpty()) continue;
+            Quality quality = Quality.of(slot.getItem());
+            long duration = quality == Quality.MYTHIC ? MYTHIC_BEAM_MILLIS : BEAM_MILLIS;
             long age = now - revealedAt[slot.getContainerSlot()];
-            if (revealedAt[slot.getContainerSlot()] == 0 || age > BEAM_MILLIS) continue;
-            int alpha = Math.round(0xC0 * (1 - age / (float) BEAM_MILLIS));
-            int rgb = Quality.of(slot.getItem()).color();
+            if (revealedAt[slot.getContainerSlot()] == 0 || age > duration) continue;
+            int peak = quality == Quality.MYTHIC ? 0xE8 : 0xC0;
+            int alpha = Math.round(peak * (1 - age / (float) duration));
+            int rgb = quality.color();
             // Not up over the title bar.
             g.fillGradient(slot.x + 3, Math.max(-4, slot.y - 14), slot.x + 13, slot.y + 16, rgb, alpha << 24 | rgb);
         }

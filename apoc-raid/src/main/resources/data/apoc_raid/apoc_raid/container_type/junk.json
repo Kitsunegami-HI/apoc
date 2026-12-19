@@ -3,7 +3,9 @@
   "sorts": [
     "junk",
     "food",
-    "goods"
+    "goods",
+    "household",
+    "mechanical"
   ],
   "loot_table": "apoc_raid:container/junk",
   "rows": 3,

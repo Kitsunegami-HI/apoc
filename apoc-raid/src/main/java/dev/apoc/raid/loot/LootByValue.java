@@ -172,6 +172,7 @@ public final class LootByValue {
             case RARE -> 40;
             case EPIC -> 120;
             case LEGENDARY -> 300;
+            case MYTHIC -> 600;
         };
     }
 
@@ -182,6 +183,7 @@ public final class LootByValue {
             case RARE -> 40;
             case EPIC -> 120;
             case LEGENDARY -> 300;
+            case MYTHIC -> 550;
         };
     }
 

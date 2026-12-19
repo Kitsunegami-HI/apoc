@@ -7,7 +7,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * How good a find is: how long it takes to reveal while searching (0.5 to 5 seconds), the colour it shows in, and how much
+ * How good a find is: how long it takes to reveal while searching (0.5 to 5.5 seconds), the colour it shows in, and how much
  * it depletes a region. The item tags {@code #apoc_raid:quality/<name>} decide first, the best tag winning; an item in
  * none of them goes by its vanilla rarity (common, uncommon, rare, epic; enchanting raises it as vanilla does).
  */
@@ -15,8 +15,9 @@ public enum Quality {
     COMMON("common", 10, 0xFFFFFF, 1),
     UNCOMMON("uncommon", 20, 0x55FF55, 2),
     RARE("rare", 40, 0x55AAFF, 4),
-    EPIC("epic", 70, 0xC266FF, 8),
-    LEGENDARY("legendary", 100, 0xFFAA00, 16);
+    EPIC("epic", 60, 0xC266FF, 8),
+    LEGENDARY("legendary", 85, 0xFFAA00, 16),
+    MYTHIC("mythic", 110, 0xFF3344, 32);
 
     private final String name;
     private final int ticks;

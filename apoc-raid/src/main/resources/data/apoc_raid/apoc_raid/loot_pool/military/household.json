@@ -1,0 +1,15 @@
+{
+  "sort": "household",
+  "items": [
+    {"item": "apoc_raid:nail_box", "max": 3, "weight": 12, "worth": 5},
+    {"item": "apoc_raid:duct_tape", "max": 3, "weight": 12, "worth": 6},
+    {"item": "apoc_raid:lighter_fluid", "max": 2, "weight": 10, "worth": 7},
+    {"item": "apoc_raid:super_glue", "max": 3, "weight": 10, "worth": 7},
+    {"item": "apoc_raid:bleach_bottle", "max": 2, "weight": 10, "worth": 8},
+    {"item": "apoc_raid:sewing_kit", "max": 2, "weight": 8, "worth": 18},
+    {"item": "apoc_raid:silicone_tube", "max": 2, "weight": 8, "worth": 20},
+    {"item": "apoc_raid:brass_valve", "max": 2, "weight": 7, "worth": 24},
+    {"item": "apoc_raid:gas_canister", "max": 2, "weight": 7, "worth": 26},
+    {"item": "apoc_raid:water_filter", "weight": 5, "worth": 55}
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "locks": [
+    "apoc_facility:modern_base",
+    "apoc_facility:bunker_core",
+    "apoc_facility:magitech_containment"
+  ],
+  "sort": "valuables",
+  "chance": 0.08,
+  "items": [
+    {"item": "apoc_raid:gold_commemorative_coin", "weight": 4},
+    {"item": "apoc_raid:golden_pocket_watch", "weight": 4},
+    {"item": "apoc_raid:arcane_puzzle_cube", "weight": 4},
+    {"item": "apoc_raid:toy_revolver", "weight": 4},
+    {"item": "apoc_raid:velvet_music_box", "weight": 4},
+    {"item": "apoc_raid:vintage_radio", "weight": 4},
+    {"item": "apoc_raid:divination_orb", "weight": 4},
+    {"item": "apoc_raid:gilded_rooster", "weight": 4},
+    {"item": "apoc_raid:silver_samovar", "weight": 4},
+    {"item": "apoc_raid:ark_snowglobe", "weight": 4},
+    {"item": "apoc_raid:brass_astrolabe", "weight": 4},
+    {"item": "apoc_raid:golden_lion_statue", "weight": 2},
+    {"item": "apoc_raid:golden_phonograph", "weight": 2},
+    {"item": "apoc_raid:arcane_orrery", "weight": 2},
+    {"item": "apoc_raid:jeweled_music_egg", "weight": 2},
+    {"item": "apoc_raid:btx_pro_9000", "weight": 2},
+    {"item": "apoc_raid:amber_reliquary", "weight": 1.5}
+  ]
+}

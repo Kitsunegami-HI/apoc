@@ -1,0 +1,596 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "apoc_raid:block/collectible/brass_spinner"
+  },
+  "children": {
+    "block": {
+      "parent": "minecraft:block/block",
+      "textures": {
+        "particle": "apoc_raid:block/collectible/brass_spinner",
+        "all": "apoc_raid:block/collectible/brass_spinner"
+      },
+      "elements": [
+        {
+          "from": [6.6, 0, 6.6],
+          "to": [9.4, 0.5, 9.4],
+          "faces": {
+            "north": {
+              "uv": [0.5, 8, 1.9, 8.25],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [3, 8, 4.4, 8.25],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [0.5, 8, 1.9, 8.25],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [3, 8, 4.4, 8.25],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [12.5, 0.5, 13.9, 1.9],
+              "texture": "#all",
+              "cullface": "down"
+            }
+          }
+        },
+        {
+          "from": [6.2, 0.5, 6.2],
+          "to": [9.8, 2, 9.8],
+          "faces": {
+            "north": {
+              "uv": [7, 3.5, 8.8, 4.25],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [10, 3.5, 11.8, 4.25],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [7, 3.5, 8.8, 4.25],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [10, 3.5, 11.8, 4.25],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [0.5, 0.5, 2.3, 2.3],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [3.5, 0.5, 5.3, 2.3],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [6.6, 2, 6.6],
+          "to": [9.4, 2.5, 9.4],
+          "faces": {
+            "north": {
+              "uv": [5.5, 8, 6.9, 8.25],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [0.5, 8, 1.9, 8.25],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [5.5, 8, 6.9, 8.25],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [0.5, 8, 1.9, 8.25],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [0.5, 3.5, 1.9, 4.9],
+              "texture": "#all"
+            }
+          }
+        }
+      ]
+    },
+    "lobe_0": {
+      "transform": {
+        "matrix": [
+          [1.0, 0.0, 0.0, 0.0],
+          [0.0, 1.0, 0.0, 0.0],
+          [0.0, 0.0, 1.0, 0.0]
+        ]
+      },
+      "parent": "minecraft:block/block",
+      "textures": {
+        "particle": "apoc_raid:block/collectible/brass_spinner",
+        "all": "apoc_raid:block/collectible/brass_spinner"
+      },
+      "elements": [
+        {
+          "from": [7, 0.65, 3.6],
+          "to": [9, 1.85, 6.2],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [10.5, 6, 11.5, 6.6],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [0.5, 6, 1.8, 6.6],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [3, 6, 4.3, 6.6],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [3, 3.5, 4, 4.8],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [5, 3.5, 6, 4.8],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [6, 0.55, 1],
+          "to": [10, 1.95, 3.6],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [13, 3.5, 15, 4.2],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [7, 3.5, 9, 4.2],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [5.5, 6, 6.8, 6.7],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [0.5, 6, 1.8, 6.7],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [6.5, 0.5, 8.5, 1.8],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [9.5, 0.5, 11.5, 1.8],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [6.6, 0.65, 0.6],
+          "to": [9.4, 1.85, 1],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [0.5, 6, 1.9, 6.6],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [12.5, 6, 12.7, 6.6],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [14, 6, 14.2, 6.6],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [8, 8, 9.4, 8.2],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [3, 8, 4.4, 8.2],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [6.8, 0.45, 1.5],
+          "to": [9.2, 0.55, 3.1],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [10.5, 8, 11.7, 8.05],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [10.5, 8, 11.7, 8.05],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [13, 8, 13.8, 8.05],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [13, 8, 13.8, 8.05],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [8, 6, 9.2, 6.8],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [6.8, 1.95, 1.5],
+          "to": [9.2, 2.05, 3.1],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [10.5, 8, 11.7, 8.05],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [10.5, 8, 11.7, 8.05],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [13, 8, 13.8, 8.05],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [13, 8, 13.8, 8.05],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [8, 6, 9.2, 6.8],
+              "texture": "#all"
+            }
+          }
+        }
+      ]
+    },
+    "lobe_1": {
+      "transform": {
+        "matrix": [
+          [-0.5, 0.0, 0.866025, 0.316987],
+          [0.0, 1.0, 0.0, 0.0],
+          [-0.866025, 0.0, -0.5, 1.183013]
+        ]
+      },
+      "parent": "minecraft:block/block",
+      "textures": {
+        "particle": "apoc_raid:block/collectible/brass_spinner",
+        "all": "apoc_raid:block/collectible/brass_spinner"
+      },
+      "elements": [
+        {
+          "from": [7, 0.65, 3.6],
+          "to": [9, 1.85, 6.2],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [10.5, 6, 11.5, 6.6],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [0.5, 6, 1.8, 6.6],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [3, 6, 4.3, 6.6],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [3, 3.5, 4, 4.8],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [5, 3.5, 6, 4.8],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [6, 0.55, 1],
+          "to": [10, 1.95, 3.6],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [13, 3.5, 15, 4.2],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [7, 3.5, 9, 4.2],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [5.5, 6, 6.8, 6.7],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [0.5, 6, 1.8, 6.7],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [6.5, 0.5, 8.5, 1.8],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [9.5, 0.5, 11.5, 1.8],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [6.6, 0.65, 0.6],
+          "to": [9.4, 1.85, 1],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [0.5, 6, 1.9, 6.6],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [12.5, 6, 12.7, 6.6],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [14, 6, 14.2, 6.6],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [8, 8, 9.4, 8.2],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [3, 8, 4.4, 8.2],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [6.8, 0.45, 1.5],
+          "to": [9.2, 0.55, 3.1],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [10.5, 8, 11.7, 8.05],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [10.5, 8, 11.7, 8.05],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [13, 8, 13.8, 8.05],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [13, 8, 13.8, 8.05],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [8, 6, 9.2, 6.8],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [6.8, 1.95, 1.5],
+          "to": [9.2, 2.05, 3.1],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [10.5, 8, 11.7, 8.05],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [10.5, 8, 11.7, 8.05],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [13, 8, 13.8, 8.05],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [13, 8, 13.8, 8.05],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [8, 6, 9.2, 6.8],
+              "texture": "#all"
+            }
+          }
+        }
+      ]
+    },
+    "lobe_2": {
+      "transform": {
+        "matrix": [
+          [-0.5, 0.0, -0.866025, 1.183013],
+          [0.0, 1.0, 0.0, 0.0],
+          [0.866025, 0.0, -0.5, 0.316987]
+        ]
+      },
+      "parent": "minecraft:block/block",
+      "textures": {
+        "particle": "apoc_raid:block/collectible/brass_spinner",
+        "all": "apoc_raid:block/collectible/brass_spinner"
+      },
+      "elements": [
+        {
+          "from": [7, 0.65, 3.6],
+          "to": [9, 1.85, 6.2],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [10.5, 6, 11.5, 6.6],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [0.5, 6, 1.8, 6.6],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [3, 6, 4.3, 6.6],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [3, 3.5, 4, 4.8],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [5, 3.5, 6, 4.8],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [6, 0.55, 1],
+          "to": [10, 1.95, 3.6],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [13, 3.5, 15, 4.2],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [7, 3.5, 9, 4.2],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [5.5, 6, 6.8, 6.7],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [0.5, 6, 1.8, 6.7],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [6.5, 0.5, 8.5, 1.8],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [9.5, 0.5, 11.5, 1.8],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [6.6, 0.65, 0.6],
+          "to": [9.4, 1.85, 1],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [0.5, 6, 1.9, 6.6],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [12.5, 6, 12.7, 6.6],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [14, 6, 14.2, 6.6],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [8, 8, 9.4, 8.2],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [3, 8, 4.4, 8.2],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [6.8, 0.45, 1.5],
+          "to": [9.2, 0.55, 3.1],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [10.5, 8, 11.7, 8.05],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [10.5, 8, 11.7, 8.05],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [13, 8, 13.8, 8.05],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [13, 8, 13.8, 8.05],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [8, 6, 9.2, 6.8],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [6.8, 1.95, 1.5],
+          "to": [9.2, 2.05, 3.1],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [10.5, 8, 11.7, 8.05],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [10.5, 8, 11.7, 8.05],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [13, 8, 13.8, 8.05],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [13, 8, 13.8, 8.05],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [8, 6, 9.2, 6.8],
+              "texture": "#all"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

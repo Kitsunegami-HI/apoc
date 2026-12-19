@@ -1,0 +1,27 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_raid:item/ivory_dice"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_raid:item/ivory_dice"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_raid:item/collectible/ivory_dice"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/ivory_dice"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_raid:item/collectible/ivory_dice"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/ivory_dice"
+    }
+  }
+}

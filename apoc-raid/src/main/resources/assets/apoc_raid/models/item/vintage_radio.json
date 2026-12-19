@@ -1,0 +1,27 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_raid:item/vintage_radio"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_raid:item/vintage_radio"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_raid:item/collectible/vintage_radio"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/vintage_radio"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_raid:item/collectible/vintage_radio"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/vintage_radio"
+    }
+  }
+}

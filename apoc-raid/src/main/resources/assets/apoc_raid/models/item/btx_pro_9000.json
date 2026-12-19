@@ -1,0 +1,27 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_raid:item/btx_pro_9000"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_raid:item/btx_pro_9000"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_raid:item/collectible/btx_pro_9000"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/btx_pro_9000"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_raid:item/collectible/btx_pro_9000"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/btx_pro_9000"
+    }
+  }
+}

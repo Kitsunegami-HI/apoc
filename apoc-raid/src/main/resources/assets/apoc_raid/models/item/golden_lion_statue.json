@@ -1,0 +1,27 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_raid:item/golden_lion_statue"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_raid:item/golden_lion_statue"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_raid:item/collectible/golden_lion_statue"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/golden_lion_statue"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_raid:item/collectible/golden_lion_statue"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/golden_lion_statue"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "values": [
+    "apoc_facility:military_green_keycard",
+    "apoc_facility:hospital_yellow_keycard",
+    "apoc_facility:base_blue_keycard"
+  ]
+}

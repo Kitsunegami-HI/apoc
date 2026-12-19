@@ -1,0 +1,27 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_raid:item/arcane_puzzle_cube"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_raid:item/arcane_puzzle_cube"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_raid:item/collectible/arcane_puzzle_cube"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/arcane_puzzle_cube"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_raid:item/collectible/arcane_puzzle_cube"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/arcane_puzzle_cube"
+    }
+  }
+}

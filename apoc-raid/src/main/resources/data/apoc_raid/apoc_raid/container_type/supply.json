@@ -4,7 +4,8 @@
     "food",
     "medicine",
     "ammo",
-    "gear"
+    "gear",
+    "medical_goods"
   ],
   "loot_table": "apoc_raid:container/supply",
   "rows": 3,

@@ -1,0 +1,15 @@
+{
+  "sort": "electronics",
+  "items": [
+    {"item": "apoc_raid:thermal_paste", "max": 2, "weight": 10, "worth": 18},
+    {"item": "apoc_raid:fiber_cable", "max": 2, "weight": 9, "worth": 25},
+    {"item": "apoc_raid:server_psu", "weight": 8, "worth": 28},
+    {"item": "apoc_raid:servo_motor", "max": 2, "weight": 7, "worth": 58},
+    {"item": "apoc_raid:ssd_drive", "max": 2, "weight": 6, "worth": 65},
+    {"item": "apoc_raid:rugged_tablet", "weight": 4, "worth": 145},
+    {"item": "apoc_raid:laser_rangefinder", "weight": 4, "worth": 155},
+    {"item": "apoc_raid:computing_card", "weight": 4, "worth": 160},
+    {"item": "apoc_raid:flight_recorder", "weight": 2, "worth": 310},
+    {"item": "apoc_raid:btx_pro_9000", "weight": 1, "worth": 680}
+  ]
+}

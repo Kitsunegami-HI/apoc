@@ -5,7 +5,9 @@
     "food",
     "ammo",
     "gear",
-    "goods"
+    "goods",
+    "mechanical",
+    "household"
   ],
   "loot_table": "apoc_raid:container/large_crate",
   "rows": 6,
