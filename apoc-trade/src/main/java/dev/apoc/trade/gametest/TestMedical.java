@@ -21,7 +21,7 @@ import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
  * apoc-medical's paid treatment (lib 1.30.0 {@code MedicalApi.treatment}, {@code treat}) as trade's GameTests need it,
  * provided when apoc-medical is not there: an entity {@link #hurt} has those wounds until treated, and whatever it is
  * {@link #ill} with stays, as illnesses and doses stay through medical's. One put {@link #down} or {@link #hold held} has
- * nothing to treat until brought round (lib 1.34.0 {@code bringingRound}, {@code bringRound}): then it is up, its wounds
+ * nothing to treat until brought round (lib 1.33.0 {@code bringingRound}, {@code bringRound}): then it is up, its wounds
  * gone, and each so brought round is noted ({@link #ROUND}). Not in the jar.
  */
 @SuppressWarnings("removal") // Bus.MOD: a mod-bus event

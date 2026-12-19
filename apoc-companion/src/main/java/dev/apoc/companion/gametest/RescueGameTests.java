@@ -271,7 +271,7 @@ public final class RescueGameTests {
 
     /**
      * Brought round where she lies by the nun's treatment (apoc-trade's nun, through apoc-medical's {@code bringRound}, lib
-     * 1.34.0, which brings her round whole and posts the revival with no rescuer): she is well, not limp, back on duty and
+     * 1.33.0, which brings her round whole and posts the revival with no rescuer): she is well, not limp, back on duty and
      * able to act, with no rest before it and no fee taken; nothing left behind. She did not count as dead meanwhile (so the
      * nun lists her). Again, only down (not held): up, as she was.
      */

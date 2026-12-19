@@ -18,7 +18,7 @@ import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
 /**
  * apoc-companion's {@link CompanionQuery} (lib 1.24.0) as trade's GameTests need it, provided when apoc-companion is not
  * there: an entity {@link #own}ed by a player is his companion (a sheep stands in for her); one {@link #countDead counted
- * dead} lies in the infirmary for her revival fee (lib 1.34.0). Not in the jar.
+ * dead} lies in the infirmary for her revival fee (lib 1.33.0). Not in the jar.
  */
 @SuppressWarnings("removal") // Bus.MOD: a mod-bus event
 @EventBusSubscriber(modid = ApocTrade.MODID, bus = EventBusSubscriber.Bus.MOD)

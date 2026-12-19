@@ -40,7 +40,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * A paid treatment (lib 1.30.0 {@code MedicalApi.treatment} and {@code treat}; design doc: trade, 治疗): what it mends,
  * all at once (the parts' health, a part at zero, every injury, the lethal wound), and what it leaves (illnesses seen or
  * not, the infection, radiation and miasma, drugs and their load, the cold); nothing for one who is down, well, or has no
- * body. One down or held is brought round by it instead (lib 1.34.0 {@code bringingRound} and {@code bringRound}): up and
+ * body. One down or held is brought round by it instead (lib 1.33.0 {@code bringingRound} and {@code bringRound}): up and
  * mended alike, the revival posted with no rescuer. Sheep stand in for companions (the GameTests' own
  * {@code #apoc_medical:gametest/has_body}).
  */

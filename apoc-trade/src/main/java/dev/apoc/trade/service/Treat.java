@@ -36,7 +36,7 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>The rows are the player and each of his companions ({@code CompanionQuery}) within {@link #RANGE} blocks of the
  * merchant (of the player where there is none), alive and with something to mend. A companion who is down or waiting to
- * be rescued (held, carried there or lying there) is brought round by it as well (lib 1.34.0
+ * be rescued (held, carried there or lying there) is brought round by it as well (lib 1.33.0
  * {@code MedicalApi.bringingRound} and {@code bringRound}; the lead, 2026-12-19): up and mended alike, her rescue done;
  * not one counted dead ({@code CompanionQuery.countedDead}: in the infirmary for her revival fee, which is what brings her
  * round). The player himself is listed only when up. A row's slot is the patient's entity id. The price is the config's

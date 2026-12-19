@@ -30,7 +30,7 @@ import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
  * one, its head where it is and facing as it does; one up lies down on it riding a marker armour stand there
  * ({@link #lieOnSurgeryBed}); who has a part at zero ({@link #DISABLED}) needs surgery (a treatment of one part at zero),
  * which shears, used on her by one not a player while she lies on a surgery bed, give her. Only without apoc-medical; not
- * in the jar. One held or down is brought round by the nun's treatment ({@link #bringRound}, lib 1.34.0).
+ * in the jar. One held or down is brought round by the nun's treatment ({@link #bringRound}, lib 1.33.0).
  */
 @EventBusSubscriber(modid = ApocCompanion.MODID, bus = EventBusSubscriber.Bus.MOD)
 public final class TestMedical implements MedicalApi {
@@ -120,14 +120,14 @@ public final class TestMedical implements MedicalApi {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new dev.apoc.lib.event.DownedEvent.Revive(entity, null));
     }
 
-    /** One held or down has something to bring round (lib 1.34.0): the lethal wound, as apoc-medical would count it. */
+    /** One held or down has something to bring round (lib 1.33.0): the lethal wound, as apoc-medical would count it. */
     @Override
     public java.util.Optional<Treatment> bringingRound(LivingEntity patient) {
         return DOWN.contains(patient) || HELD.contains(patient) ? java.util.Optional.of(new Treatment(0, 0, 0, true, java.util.List.of()))
                 : java.util.Optional.empty();
     }
 
-    /** The nun's treatment brings one held or down round (lib 1.34.0): up and well, the revival posted with no rescuer. */
+    /** The nun's treatment brings one held or down round (lib 1.33.0): up and well, the revival posted with no rescuer. */
     @Override
     public boolean bringRound(LivingEntity patient) {
         if (bringingRound(patient).isEmpty()) return false;

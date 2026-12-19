@@ -21,7 +21,7 @@ import net.minecraft.world.entity.LivingEntity;
  * full again (a part at zero too, which outside it only surgery brings back), every injury off its part (bleeding of
  * any kind, fractures, burns, pain), the lethal wound over. What is inside stays as it was: illnesses seen or not yet,
  * the infection, radiation and miasma, the drugs at work and their load (an overdose with it). One who is down has
- * nothing mended until got up, unless the treatment brings him round as well (lib 1.34.0 {@code MedicalApi.bringingRound}
+ * nothing mended until got up, unless the treatment brings him round as well (lib 1.33.0 {@code MedicalApi.bringingRound}
  * and {@code bringRound}; the lead, 2026-12-19: the nun treats the dying too): up, and mended alike. Server side.
  */
 public final class Mending {

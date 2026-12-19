@@ -239,7 +239,7 @@ public final class Downed {
 
     /**
      * Up from held or down, without a rescue, its parts as {@code body} has them now (heavily hurt on release or
-     * extraction; whole after the nun's treatment, lib 1.34.0 {@code MedicalApi#bringRound}): not held, not down, no lethal
+     * extraction; whole after the nun's treatment, lib 1.33.0 {@code MedicalApi#bringRound}): not held, not down, no lethal
      * wound; posts {@link DownedEvent.Revive} with no rescuer. One held is rescued by it.
      */
     public static void broughtRound(LivingEntity entity, Body body) {

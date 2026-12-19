@@ -10,7 +10,7 @@ import net.minecraft.world.entity.Entity;
 /**
  * Who owns which companion (design doc: companions count as squad mates, the lead, 2026-12-18). Provided by
  * apoc-companion, whose companions a player takes on; each takes a place in her owner's squad ({@link SquadView}).
- * Without it nobody owns a companion. On the server. Lib 1.24.0; on duty or not, 1.25.0; counted dead, 1.34.0.
+ * Without it nobody owns a companion. On the server. Lib 1.24.0; on duty or not, 1.25.0; counted dead, 1.33.0.
  */
 public interface CompanionQuery {
     /** The companions {@code player} owns, by UUID, wherever they are: loaded or not, the player online or not. */
@@ -37,7 +37,7 @@ public interface CompanionQuery {
     }
 
     /**
-     * Whether {@code companion} counts as dead (lib 1.34.0; design doc: companions, 倒下、待救和复活): not rescued by the time
+     * Whether {@code companion} counts as dead (lib 1.33.0; design doc: companions, 倒下、待救和复活): not rescued by the time
      * the map refreshed where she lay, she lies held in the ark's infirmary until her owner pays her revival fee
      * ({@link RevivalFee}), and nothing else is to bring her round (the nun's treatment leaves her be). False for one
      * waiting to be rescued where she fell, for anyone else, and without apoc-companion.

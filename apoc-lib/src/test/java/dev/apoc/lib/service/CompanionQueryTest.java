@@ -20,7 +20,7 @@ class CompanionQueryTest {
         assertTrue(CompanionQuery.ABSENT.onDuty(UUID.randomUUID()));
     }
 
-    /** lib 1.34.0: without apoc-companion, or with a query from before, nobody counts as dead. */
+    /** lib 1.33.0: without apoc-companion, or with a query from before, nobody counts as dead. */
     @Test
     void withoutAProviderNobodyCountsAsDead() {
         assertFalse(CompanionQuery.ABSENT.countedDead(UUID.randomUUID()));

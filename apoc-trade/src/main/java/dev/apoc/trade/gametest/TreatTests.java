@@ -40,7 +40,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * and is refused without the money, above the price shown, far from her, for another's companion, by another mod's rule,
  * and, aboard the ark, while its infirmary is out of order ({@link TestArk}); off the ark she treats whatever the
  * infirmary. His companions who are down or held (待救) are listed too, with the charge for bringing them round, and
- * paying brings them round and mends them (lib 1.34.0); not one counted dead (in the infirmary for her revival fee), nor
+ * paying brings them round and mends them (lib 1.33.0); not one counted dead (in the infirmary for her revival fee), nor
  * he himself while down. Sheep stand in for companions ({@link TestCompanions}).
  */
 @GameTestHolder(ApocTrade.MODID)

@@ -12,7 +12,7 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /**
  * apoc-companion's answer to {@link CompanionQuery} (lib 1.24.0): the world's {@link Hires}, and each companion's own owner;
- * whether she is on duty (1.25.0), and whether she counts as dead (1.34.0), from the hires too.
+ * whether she is on duty (1.25.0), and whether she counts as dead (1.33.0), from the hires too.
  */
 public final class CompanionQueries implements CompanionQuery {
     public static final CompanionQueries INSTANCE = new CompanionQueries();
@@ -37,7 +37,7 @@ public final class CompanionQueries implements CompanionQuery {
         return server == null || Hires.of(server).onDuty(companion);
     }
 
-    /** In the infirmary for her revival fee ({@link Plight#INFIRMARY}, lib 1.34.0); not while she waits to be rescued, nor resting. */
+    /** In the infirmary for her revival fee ({@link Plight#INFIRMARY}, lib 1.33.0); not while she waits to be rescued, nor resting. */
     @Override
     public boolean countedDead(UUID companion) {
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
