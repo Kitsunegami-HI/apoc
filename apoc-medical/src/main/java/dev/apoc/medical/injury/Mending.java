@@ -21,7 +21,8 @@ import net.minecraft.world.entity.LivingEntity;
  * full again (a part at zero too, which outside it only surgery brings back), every injury off its part (bleeding of
  * any kind, fractures, burns, pain), the lethal wound over. What is inside stays as it was: illnesses seen or not yet,
  * the infection, radiation and miasma, the drugs at work and their load (an overdose with it). One who is down has
- * nothing mended until got up. Server side.
+ * nothing mended until got up, unless the treatment brings him round as well (lib 1.34.0 {@code MedicalApi.bringingRound}
+ * and {@code bringRound}; the lead, 2026-12-19: the nun treats the dying too): up, and mended alike. Server side.
  */
 public final class Mending {
     /** A part short of less than this is not counted as hurt: rounding, and what recovery fills in a moment. */
@@ -31,8 +32,28 @@ public final class Mending {
 
     /** What a treatment would mend on {@code patient} now; empty for nothing, no body, or down. */
     public static Optional<MedicalApi.Treatment> of(LivingEntity patient) {
-        if (patient.level().isClientSide() || !Bodies.has(patient) || !patient.isAlive() || Downed.is(patient)) return Optional.empty();
+        if (!treatable(patient) || Downed.is(patient)) return Optional.empty();
+        return listed(Reconciler.settle(patient));
+    }
+
+    /**
+     * What a treatment that brings {@code patient} round would mend: for one down (held too), what {@link #of} would list
+     * once up, always present (bringing round is something), even with nothing on the body counted. Empty for one up, no
+     * body, or dead.
+     */
+    public static Optional<MedicalApi.Treatment> ofDown(LivingEntity patient) {
+        if (!treatable(patient) || !Downed.is(patient)) return Optional.empty();
         Body body = Reconciler.settle(patient);
+        return Optional.of(listed(body).orElseGet(() -> new MedicalApi.Treatment(0, 0, 0, body.lethal(), List.of())));
+    }
+
+    /** Whether {@code patient} could be treated at all: on the server, with a body, alive. */
+    private static boolean treatable(LivingEntity patient) {
+        return !patient.level().isClientSide() && Bodies.has(patient) && patient.isAlive();
+    }
+
+    /** What is wrong with {@code body}, as a treatment counts it; empty for nothing. */
+    private static Optional<MedicalApi.Treatment> listed(Body body) {
         float missing = 0;
         int wounds = 0, disabled = 0;
         List<Component> lines = new ArrayList<>();
@@ -61,11 +82,28 @@ public final class Mending {
     public static boolean mend(LivingEntity patient) {
         if (of(patient).isEmpty()) return false;
         Body body = Bodies.of(patient);
+        whole(body);
+        Bodies.apply(patient, body);
+        return true;
+    }
+
+    /**
+     * Brings {@code patient}, down or held, round and mends what {@link #ofDown} lists, at once: up, whole, no lethal wound
+     * ({@link Downed#broughtRound}: the revival posted, no rescuer); whether it was down.
+     */
+    public static boolean bringRound(LivingEntity patient) {
+        if (ofDown(patient).isEmpty()) return false;
+        Body body = Bodies.of(patient);
+        whole(body);
+        Downed.broughtRound(patient, body);
+        return true;
+    }
+
+    /** Every part full, no injury on any, no lethal wound; what is inside left as it is. */
+    private static void whole(Body body) {
         body.removeWoundsIf((id, wound) -> true);
         body.setLethal(false);
         for (Part part : Part.ALL) body.set(part, body.max(part));
-        Bodies.apply(patient, body);
-        return true;
     }
 
     /** Whether a wound counts, and is named: its injury is in the data and at work. One that is not does nothing. */

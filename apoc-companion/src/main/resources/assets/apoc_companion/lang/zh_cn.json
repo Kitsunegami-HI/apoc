@@ -453,7 +453,7 @@
   "apoc_companion.hub.mate.where": "位置：%s",
   "apoc_companion.hub.mate.order": "指令：%s",
   "apoc_companion.hub.mate.outfit": "衣着：%s",
-  "apoc_companion.hub.mate.awaiting": "她倒在原地等人救：拿着手术包对她按住使用键，把她救醒。地图刷新前没人救，就算阵亡。",
+  "apoc_companion.hub.mate.awaiting": "她倒在原地等人救：把她扛上手术床，拿着手术包对她按住使用键；或者扛着她撤离；或者带她去找修女，付钱治疗。地图刷新前没人救，就算阵亡。",
   "apoc_companion.hub.mate.fee": "复苏费：%s 币",
   "apoc_companion.hub.mate.rest": "休养：还剩 %s",
   "apoc_companion.hub.outfit.field": "轻装",

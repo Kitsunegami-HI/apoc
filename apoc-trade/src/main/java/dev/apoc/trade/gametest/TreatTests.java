@@ -22,6 +22,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -38,7 +39,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * {@code MedicalApi}: here {@link TestMedical} stands in, and what is inside stays), counts towards her faction's trust,
  * and is refused without the money, above the price shown, far from her, for another's companion, by another mod's rule,
  * and, aboard the ark, while its infirmary is out of order ({@link TestArk}); off the ark she treats whatever the
- * infirmary. Sheep stand in for companions ({@link TestCompanions}).
+ * infirmary. His companions who are down or held (待救) are listed too, with the charge for bringing them round, and
+ * paying brings them round and mends them (lib 1.34.0); not one counted dead (in the infirmary for her revival fee), nor
+ * he himself while down. Sheep stand in for companions ({@link TestCompanions}).
  */
 @GameTestHolder(ApocTrade.MODID)
 @PrefixGameTestTemplate(false)
@@ -136,6 +139,119 @@ public final class TreatTests {
             h.assertTrue(!TestMedical.wounded(player) && money(player) == 511, "offering 80 for 62: paid " + (573 - money(player)));
             Seller seller = Seller.of(Optional.of(CLINIC), Optional.empty(), List.of(Treat.INSTANCE), nun);
             h.assertTrue(Treat.INSTANCE.offers(player, seller).isEmpty(), "more to treat: " + Treat.INSTANCE.offers(player, seller));
+        } finally {
+            TestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /** Whether {@code line} is the charge for bringing one round, at {@code charge}. */
+    private static boolean roundLine(Component line, long charge) {
+        return line.getContents() instanceof TranslatableContents t && t.getKey().equals("apoc_trade.service.treat.round")
+                && t.getArgs().length == 1 && t.getArgs()[0] instanceof Component money && money.getContents() instanceof TranslatableContents m
+                && m.getKey().equals("apoc_trade.money") && m.getArgs().length == 1 && String.valueOf(m.getArgs()[0]).equals(String.valueOf(charge));
+    }
+
+    /**
+     * At the nun's, his companions who have fallen are listed too: one held (待救) with a fracture, a part at zero and the
+     * lethal wound (4 points: 12 + 15 + 100 + 300, and 500 to bring her round: 927), one only down with nothing but the
+     * lethal wound (300 + 500 = 800), each row the charge first, then what is wrong. Not one counted dead (in the infirmary
+     * for her fee), not a stranger's held companion, and not he himself while down. Paying for each brings her round
+     * (medical's work; {@link TestMedical} stands in): up, not held, mended; the money counts towards the clinic's trust.
+     * Then nobody is listed.
+     */
+    @GameTest(template = EMPTY)
+    public static void theNunBringsHisFallenCompanionsRound(GameTestHelper h) {
+        Merchant nun = nun(h);
+        ServerPlayer player = TestPlayers.join(h);
+        Sheep held = sheep(h, 2.5, 2.5, player.getUUID()), down = sheep(h, 2.5, 0.5, player.getUUID()), dead = sheep(h, 0.5, 2.5, player.getUUID());
+        Sheep strangers = sheep(h, 1.5, 2.5, UUID.randomUUID());
+        try {
+            Wallet.get().deposit(player.getUUID(), 2000, ApocTrade.id("gametest"));
+            List<Component> herLines = List.of(Component.literal("chest 0/14: disabled, lethal wound"), Component.literal("left leg 7/10: fracture"));
+            TestMedical.hold(held);
+            TestMedical.hurt(held, new MedicalApi.Treatment(4, 1, 1, true, herLines));
+            TestMedical.ill(held, Set.of("cold"));
+            TestMedical.down(down, true);
+            TestMedical.hold(dead);
+            TestCompanions.countDead(dead, true);
+            TestMedical.hold(strangers);
+            Seller seller = Seller.of(Optional.of(CLINIC), Optional.empty(), List.of(Treat.INSTANCE), nun);
+            h.assertTrue(Treat.INSTANCE.offers(player, seller).stream().noneMatch(r -> r.slot() == player.getId()), "he is listed, and well");
+            TestMedical.hurt(player, new MedicalApi.Treatment(2, 1, 0, false, List.of()));
+            TestMedical.down(player, true);
+
+            player.interactOn(nun, InteractionHand.MAIN_HAND);
+            h.assertTrue(player.containerMenu instanceof ShelfMenu, "the nun's shelf did not open: " + player.containerMenu);
+            ShelfMenu menu = (ShelfMenu) player.containerMenu;
+            List<ServiceView> rows = shown(h, menu);
+            h.assertTrue(rows.size() == 2, "listed: " + rows);
+            ServiceView her = rowOf(rows, held).orElseThrow(() -> new AssertionError("his held companion is not listed: " + rows));
+            ServiceView downs = rowOf(rows, down).orElseThrow(() -> new AssertionError("his downed companion is not listed: " + rows));
+            h.assertTrue(her.price() == 927 && whoIs(her, held) && her.wanting().isEmpty(), "her row: " + her);
+            h.assertTrue(her.outcome().size() == 3 && roundLine(her.outcome().get(0), 500) && text(her.outcome().subList(1, 3)).equals(text(herLines)),
+                    "her row's lines: " + her.outcome());
+            h.assertTrue(downs.price() == 800 && downs.outcome().size() == 1 && roundLine(downs.outcome().get(0), 500), "the downed one's row: " + downs);
+            h.assertFalse(rowOf(rows, dead).isPresent() || rowOf(rows, strangers).isPresent() || rowOf(rows, player).isPresent(), "listed: " + rows);
+
+            TradePayloads.receive(player, new TradePayloads.Serve(menu.containerId, Treat.ID, held.getId(), 927));
+            h.assertTrue(TestMedical.ROUND.contains(held) && !TestMedical.wounded(held), "she was not brought round and mended");
+            h.assertFalse(MedicalApi.get().isHeld(held) || MedicalApi.get().isDowned(held), "she is held still, or down");
+            h.assertTrue(TestMedical.inside(held).equals(Set.of("cold")), "what is inside her was touched: " + TestMedical.inside(held));
+            h.assertTrue(money(player) == 1073 && Trust.get(player.server).traded(player.getUUID(), CLINIC) == 927,
+                    "paid " + (2000 - money(player)) + ", trust " + Trust.get(player.server).traded(player.getUUID(), CLINIC));
+            menu.serve(Treat.ID, down.getId(), 800);
+            h.assertTrue(TestMedical.ROUND.contains(down) && !MedicalApi.get().isDowned(down) && money(player) == 273, "the downed one: paid " + (1073 - money(player)));
+            h.assertFalse(TestMedical.ROUND.contains(dead) || TestMedical.ROUND.contains(strangers) || TestMedical.ROUND.contains(player), "others were brought round");
+            h.assertTrue(MedicalApi.get().isHeld(dead) && MedicalApi.get().isDowned(player), "others are up");
+
+            h.assertTrue(Treat.INSTANCE.serve(player, seller, dead.getId(), 5000).isPresent() && MedicalApi.get().isHeld(dead) && money(player) == 273,
+                    "one counted dead was brought round at the nun's");
+            h.assertTrue(Treat.INSTANCE.offers(player, seller).isEmpty(), "more to treat: " + Treat.INSTANCE.offers(player, seller));
+        } finally {
+            TestCompanions.countDead(dead, false);
+            TestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /**
+     * Bringing one round is refused as any treatment is, nothing done and nothing paid: without the money (the row says
+     * why), for less than the price (the charge counted), and aboard the ark while its infirmary is out of order (the row
+     * and the refusal say why).
+     */
+    @GameTest(template = EMPTY)
+    public static void bringingRoundIsRefused(GameTestHelper h) {
+        Merchant nun = nun(h);
+        ServerPlayer player = TestPlayers.join(h);
+        Sheep held = sheep(h, 2.5, 2.5, player.getUUID());
+        try {
+            TestMedical.hold(held);
+            TestMedical.hurt(held, new MedicalApi.Treatment(4, 1, 1, true, List.of()));
+            Seller seller = Seller.of(Optional.of(CLINIC), Optional.empty(), List.of(Treat.INSTANCE), nun);
+            Wallet.get().deposit(player.getUUID(), 926, ApocTrade.id("gametest"));
+            List<ServiceView> rows = Treat.INSTANCE.offers(player, seller);
+            h.assertTrue(rows.size() == 1 && rows.get(0).price() == 927 && rows.get(0).wanting().isPresent(), "one short: " + rows);
+            h.assertTrue(Treat.INSTANCE.serve(player, seller, held.getId(), 927).isPresent() && MedicalApi.get().isHeld(held) && money(player) == 926,
+                    "brought round one short of the price");
+            Wallet.get().deposit(player.getUUID(), 1000, ApocTrade.id("gametest"));
+            h.assertTrue(Treat.INSTANCE.serve(player, seller, held.getId(), 427).isPresent() && MedicalApi.get().isHeld(held) && money(player) == 1926,
+                    "brought round for the treatment's price without the charge");
+
+            Component closed = Component.translatable("apoc_trade.service.treat.closed");
+            TestArk.disable(true);
+            TestArk.aboardIn(h.getLevel().dimension());
+            try {
+                rows = Treat.INSTANCE.offers(player, seller);
+                h.assertTrue(rows.size() == 1 && rows.get(0).wanting().equals(Optional.of(closed)), "aboard, with the infirmary down: " + rows);
+                h.assertTrue(Treat.INSTANCE.serve(player, seller, held.getId(), 927).equals(Optional.of(closed)) && MedicalApi.get().isHeld(held)
+                        && money(player) == 1926, "aboard with the infirmary down, she was brought round");
+            } finally {
+                TestArk.disable(false);
+                TestArk.aboardIn(null);
+            }
+            h.assertTrue(Treat.INSTANCE.serve(player, seller, held.getId(), 927).isEmpty() && !MedicalApi.get().isHeld(held) && money(player) == 999,
+                    "with the money, the price and the infirmary working, she was not brought round: paid " + (1926 - money(player)));
         } finally {
             TestPlayers.leave(player);
         }

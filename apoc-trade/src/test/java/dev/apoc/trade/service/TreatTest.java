@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 
 /** What a treatment costs, by the config's {@code [services]}, and when the infirmary stops it. */
 class TreatTest {
-    /** The defaults: 3 a point, 15 an injury, 100 a part at zero, 300 the lethal wound. */
+    /** The defaults: 3 a point, 15 an injury, 100 a part at zero, 300 the lethal wound, 500 to bring one round. */
     private static final TradeConfig.ServiceRules RULES = TradeConfig.Rules.DEFAULT.services();
 
     private static MedicalApi.Treatment of(float missing, int wounds, int disabled, boolean lethal) {
@@ -24,6 +24,7 @@ class TreatTest {
         assertEquals(15, RULES.treatWound());
         assertEquals(100, RULES.treatDisabled());
         assertEquals(300, RULES.treatLethal());
+        assertEquals(500, RULES.treatRound());
     }
 
     @Test
@@ -33,6 +34,15 @@ class TreatTest {
         assertEquals(200, Treat.price(of(0, 0, 2, false), RULES));
         assertEquals(300, Treat.price(of(0, 0, 0, true), RULES));
         assertEquals(30 + 45 + 200 + 300, Treat.price(of(10, 3, 2, true), RULES));
+    }
+
+    /** Bringing one round costs its charge on top of what is wrong with her, the sum rounded up once; not for one up. */
+    @Test
+    void bringingRoundCostsItsChargeOnTop() {
+        assertEquals(500, Treat.price(of(0, 0, 0, false), true, RULES));
+        assertEquals(32 + 15 + 100 + 300 + 500, Treat.price(of(10.5f, 1, 1, true), true, RULES));
+        assertEquals(32 + 15 + 100 + 300, Treat.price(of(10.5f, 1, 1, true), false, RULES));
+        assertEquals(Treat.price(of(10.5f, 1, 1, true), RULES), Treat.price(of(10.5f, 1, 1, true), false, RULES));
     }
 
     /** A part of a point is paid for whole, once the sum is added up; float rounding does not make it dearer. */
@@ -47,10 +57,12 @@ class TreatTest {
     /** Other prices in the config are what is asked; all at zero, it is free. */
     @Test
     void byTheConfig() {
-        TradeConfig.ServiceRules dear = new TradeConfig.ServiceRules(0.4, 0.05, 0.5, 3, 10, 60, 10, 1, 7, 1000);
+        TradeConfig.ServiceRules dear = new TradeConfig.ServiceRules(0.4, 0.05, 0.5, 3, 10, 60, 10, 1, 7, 1000, 2.5);
         assertEquals(10 * 4 + 2 + 7 + 1000, Treat.price(of(4, 2, 1, true), dear));
-        TradeConfig.ServiceRules free = new TradeConfig.ServiceRules(0.4, 0.05, 0.5, 3, 10, 60, 0, 0, 0, 0);
+        assertEquals(10 * 4 + 2 + 7 + 1000 + 3, Treat.price(of(4, 2, 1, true), true, dear));
+        TradeConfig.ServiceRules free = new TradeConfig.ServiceRules(0.4, 0.05, 0.5, 3, 10, 60, 0, 0, 0, 0, 0);
         assertEquals(0, Treat.price(of(40, 5, 3, true), free));
+        assertEquals(0, Treat.price(of(40, 5, 3, true), true, free));
     }
 
     /** Only aboard the ark does an infirmary that is down stop treatment; off it (or with no ark) it is not even asked. */
