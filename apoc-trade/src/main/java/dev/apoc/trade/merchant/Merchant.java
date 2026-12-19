@@ -4,6 +4,7 @@ import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.net.TradePayloads;
 import dev.apoc.trade.point.PointMenu;
 import dev.apoc.trade.service.MerchantService;
+import dev.apoc.trade.shelf.Seller;
 import dev.apoc.trade.shelf.ShelfMenu;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -85,8 +86,8 @@ public class Merchant extends Mob {
     }
 
     private void serve(ServerPlayer customer, MerchantProfile profile) {
-        ShelfMenu.open(customer, profile.shelf(), profile.faction(), profile.buyback(),
-                profile.services().stream().filter(MerchantService::available).toList(),
+        ShelfMenu.open(customer, profile.shelf(), Seller.of(profile.faction(), profile.buyback(),
+                profile.services().stream().filter(MerchantService::available).toList(), this),
                 p -> isAlive() && p.level() == level() && p.distanceToSqr(this) <= 64);
         if (customer.containerMenu instanceof PointMenu<?> menu) {
             Util.getRandomSafe(profile.greetings(), random).ifPresent(line -> TradePayloads.notice(customer, menu, true, line));

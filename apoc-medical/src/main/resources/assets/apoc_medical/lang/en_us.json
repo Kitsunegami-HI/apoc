@@ -259,5 +259,8 @@
   "apoc_medical.panel.title": "Body",
   "apoc_medical.panel.fine": "No wounds",
   "apoc_medical.panel.more": "and %s more",
-  "apoc_medical.panel.open": "Wounds (%s)"
+  "apoc_medical.panel.open": "Wounds (%s)",
+  "apoc_medical.treatment.part": "%1$s %2$s/%3$s",
+  "apoc_medical.treatment.part.hurt": "%1$s %2$s/%3$s: %4$s",
+  "apoc_medical.treatment.and": ", "
 }

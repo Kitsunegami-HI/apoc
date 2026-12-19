@@ -1,0 +1,22 @@
+{
+  "spread": 2.0,
+  "first": 1.25,
+  "settle": 0.4,
+  "burst_climb": 0.15,
+  "target_moving": [1.1, 1.25],
+  "self_moving": 1.15,
+  "suppressed": 1.2,
+  "wounded": 1.1,
+  "obscured": 1.2,
+  "aim": {
+    "chest": 75,
+    "abdomen": 20,
+    "head": 5
+  },
+  "head_within": 12,
+  "raise": 8,
+  "burst": [1, 2],
+  "pause": [16, 24],
+  "range": 24,
+  "blind_fire": 0.5
+}

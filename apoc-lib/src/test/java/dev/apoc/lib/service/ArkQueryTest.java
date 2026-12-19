@@ -1,6 +1,7 @@
 package dev.apoc.lib.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import dev.apoc.lib.region.RegionPos;
 import java.util.Optional;
@@ -44,6 +45,13 @@ class ArkQueryTest {
     void anArkFromBeforeLib1_27HasNoReturnPointForAnyoneButAPlayer() {
         assertEquals(Optional.empty(), new OldArk(Optional.empty()).returnPoint((MinecraftServer) null, ArkQuery.Return.CASUALTY));
         assertEquals(Optional.empty(), ArkQuery.ABSENT.returnPoint((MinecraftServer) null, ArkQuery.Return.EXTRACTED));
+    }
+
+    /** lib 1.30.0: without an ark, or with one from before, nowhere is aboard. */
+    @Test
+    void withoutAnArkNowhereIsAboard() {
+        assertFalse(ArkQuery.ABSENT.aboard(null));
+        assertFalse(new OldArk(Optional.empty()).aboard(null));
     }
 
     @Test

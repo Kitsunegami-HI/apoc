@@ -1,12 +1,13 @@
 package dev.apoc.mobs.bandit.gun;
 
-import net.minecraft.world.entity.Mob;
-import dev.apoc.mobs.bandit.Bandit;
 import javax.annotation.Nullable;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.CrossbowItem;
@@ -44,6 +45,18 @@ final class Crossbow implements Firearm {
         by.level().addFreshEntity(bolt);
         by.level().playSound(null, by.getX(), by.getY(), by.getZ(), SoundEvents.CROSSBOW_SHOOT, SoundSource.HOSTILE, 1, 1);
         crossbow.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.EMPTY);
+        return true;
+    }
+
+    @Override
+    public boolean fireInstant(Mob by, Vec3 from, Vec3 targetPoint, LivingEntity foe, float damage, boolean warning) {
+        ItemStack crossbow = by.getMainHandItem();
+        by.level().playSound(null, by.getX(), by.getY(), by.getZ(), SoundEvents.CROSSBOW_SHOOT, SoundSource.HOSTILE, 1, 1);
+        crossbow.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.EMPTY);
+        if (by.level() instanceof ServerLevel level) {
+            Vec3 aimAt = warning ? SniperShots.missPoint(from, targetPoint, foe, by.getRandom()) : targetPoint;
+            SniperShots.resolveRay(level, by, from, aimAt, damage, warning);
+        }
         return true;
     }
 

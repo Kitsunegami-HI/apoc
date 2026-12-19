@@ -52,11 +52,16 @@ import net.neoforged.neoforge.common.conditions.ConditionalOps;
  * @param drops        what else it leaves dead: each so many, as likely as it says; one of several ({@link Drop})
  * @param sidearm      a second weapon it carries, if any ({@link Sidearm}): taken up near whom it fights, or with the first
  *                     run dry
+ * @param melee        a close-quarters weapon ({@link Melee}): drawn within reach of a foe or when all guns are dry
+ * @param sniper       instant-hit sniper rules ({@link Sniper}): per-shot hit escalation, damage, and red laser sight
+ * @param hound        companion hound rules ({@link Hound}): summoned wolf that respawns until a foe closes in
+ * @param biomeCamo    whether its armour takes the biome's camouflage pattern (`apoc_guns:pattern`) upon spawning
  */
 public record BanditTier(float health, ResourceLocation senses, ResourceLocation marksmanship, ResourceLocation tactics,
         Marksmanship.Range magazines, List<Outfit> armor, Share gun, Marksmanship.Range ammoDrop, List<Throwable> throwables,
         Optional<Float> speed, Optional<ResourceLocation> rounds, boolean solo, Optional<Home> home, Optional<ResourceLocation> skin,
-        Optional<String> name, Optional<Crew> crew, List<Worn> gear, List<Drop> drops, Optional<Sidearm> sidearm) {
+        Optional<String> name, Optional<Crew> crew, List<Worn> gear, List<Drop> drops, Optional<Sidearm> sidearm,
+        Optional<Melee> melee, Optional<Sniper> sniper, Optional<Hound> hound, boolean biomeCamo) {
     /** The tier of those that are not said to be of another; and the senses and marksmanship of tiers that name none. */
     public static final ResourceLocation THUG = ApocMobs.id("thug");
 
@@ -79,7 +84,8 @@ public record BanditTier(float health, ResourceLocation senses, ResourceLocation
 
     /** The fields a boss has, and a few bandits: as {@link Plain}. */
     private record Own(Optional<Float> speed, Optional<ResourceLocation> rounds, boolean solo, Optional<Home> home, Optional<ResourceLocation> skin,
-            Optional<String> name, Optional<Crew> crew, List<Worn> gear, List<Drop> drops, Optional<Sidearm> sidearm) {
+            Optional<String> name, Optional<Crew> crew, List<Worn> gear, List<Drop> drops, Optional<Sidearm> sidearm,
+            Optional<Melee> melee, Optional<Sniper> sniper, Optional<Hound> hound, boolean biomeCamo) {
         static final MapCodec<Own> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Codec.floatRange(0.01F, 1).optionalFieldOf("speed").forGetter(Own::speed),
             ResourceLocation.CODEC.optionalFieldOf("rounds").forGetter(Own::rounds),
@@ -90,22 +96,28 @@ public record BanditTier(float health, ResourceLocation senses, ResourceLocation
             Crew.CODEC.optionalFieldOf("crew").forGetter(Own::crew),
             ConditionalOps.decodeListWithElementConditions(Worn.CODEC).optionalFieldOf("gear", List.of()).forGetter(Own::gear),
             ConditionalOps.decodeListWithElementConditions(Drop.CODEC).optionalFieldOf("drops", List.of()).forGetter(Own::drops),
-            Sidearm.CODEC.optionalFieldOf("sidearm").forGetter(Own::sidearm)
+            Sidearm.CODEC.optionalFieldOf("sidearm").forGetter(Own::sidearm),
+            Melee.CODEC.optionalFieldOf("melee").forGetter(Own::melee),
+            Sniper.CODEC.optionalFieldOf("sniper").forGetter(Own::sniper),
+            Hound.CODEC.optionalFieldOf("hound").forGetter(Own::hound),
+            Codec.BOOL.optionalFieldOf("biome_camo", false).forGetter(Own::biomeCamo)
         ).apply(i, Own::new));
     }
 
     public static final Codec<BanditTier> CODEC = RecordCodecBuilder.create(i -> i.group(
             Plain.CODEC.forGetter(t -> new Plain(t.health, t.senses, t.marksmanship, t.tactics, t.magazines, t.armor, t.gun, t.ammoDrop, t.throwables)),
-            Own.CODEC.forGetter(t -> new Own(t.speed, t.rounds, t.solo, t.home, t.skin, t.name, t.crew, t.gear, t.drops, t.sidearm))
+            Own.CODEC.forGetter(t -> new Own(t.speed, t.rounds, t.solo, t.home, t.skin, t.name, t.crew, t.gear, t.drops, t.sidearm,
+                    t.melee, t.sniper, t.hound, t.biomeCamo))
     ).apply(i, (p, o) -> new BanditTier(p.health, p.senses, p.marksmanship, p.tactics, p.magazines, p.armor, p.gun, p.ammoDrop, p.throwables,
-            o.speed, o.rounds, o.solo, o.home, o.skin, o.name, o.crew, o.gear, o.drops, o.sidearm)));
+            o.speed, o.rounds, o.solo, o.home, o.skin, o.name, o.crew, o.gear, o.drops, o.sidearm,
+            o.melee, o.sniper, o.hound, o.biomeCamo)));
 
     public static final CodecJsonLoader<BanditTier> LOADER = new CodecJsonLoader<>("apoc_mobs/bandit_tier", CODEC) {};
 
     /** What one is whose tier is not in the data. */
     private static final BanditTier UNKNOWN = new BanditTier(20, THUG, THUG, THUG, new Marksmanship.Range(3, 3), List.of(), Share.ALL,
             new Marksmanship.Range(0, 0), List.of(), Optional.empty(), Optional.empty(), false, Optional.empty(), Optional.empty(), Optional.empty(),
-            Optional.empty(), List.of(), List.of(), Optional.empty());
+            Optional.empty(), List.of(), List.of(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), false);
 
     public static BanditTier of(ResourceLocation id) {
         return LOADER.get(id).orElse(UNKNOWN);
@@ -245,6 +257,51 @@ public record BanditTier(float health, ResourceLocation senses, ResourceLocation
                 return weight;
             }
         }
+    }
+
+    /** A close-quarters melee weapon drawn when a foe closes within {@code within} blocks or all guns are dry. */
+    public record Melee(List<BanditArms.Arm> weapons, float within) {
+        static final Codec<Melee> CODEC = RecordCodecBuilder.create(i -> i.group(
+                ConditionalOps.decodeListWithElementConditions(BanditArms.Arm.CODEC).fieldOf("weapons").forGetter(Melee::weapons),
+                Codec.floatRange(0, 64).optionalFieldOf("within", 6F).forGetter(Melee::within)
+        ).apply(i, Melee::new));
+
+        Optional<ItemStack> pick(RandomSource random) {
+            return WeightedRandom.getRandomItem(random, weapons).map(arm -> arm.chosen().copy());
+        }
+    }
+
+    /**
+     * Hitscan sniper rules for the primary weapon: {@code chances} gives per-shot hit probability per target (e.g.
+     * {@code [0, 0.3, 0.6, 1.0]}), {@code damage} is fallback damage when no gun mod handles it, and {@code laser}
+     * controls whether a red aiming laser is projected while winding up.
+     */
+    public record Sniper(List<Float> chances, float damage, boolean laser) {
+        static final Codec<Sniper> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.floatRange(0, 1).listOf().fieldOf("chances").forGetter(Sniper::chances),
+                ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("damage", 18F).forGetter(Sniper::damage),
+                Codec.BOOL.optionalFieldOf("laser", true).forGetter(Sniper::laser)
+        ).apply(i, Sniper::new));
+
+        public float chance(int shot) {
+            return chances.isEmpty() ? 1F : chances.get(Math.min(Math.max(0, shot), chances.size() - 1));
+        }
+    }
+
+    /**
+     * Companion hound rules: summons an enlarged wolf that respawns {@code respawnTicks} after death until any foe comes
+     * within {@code stopWithin} blocks of the bandit.
+     */
+    public record Hound(float health, float speed, float damage, float scale, int respawnTicks, float stopWithin, Optional<String> name) {
+        static final Codec<Hound> CODEC = RecordCodecBuilder.create(i -> i.group(
+                ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("health", 28F).forGetter(Hound::health),
+                Codec.floatRange(0.05F, 1F).optionalFieldOf("speed", 0.36F).forGetter(Hound::speed),
+                ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("damage", 6F).forGetter(Hound::damage),
+                Codec.floatRange(0.5F, 3F).optionalFieldOf("scale", 1.25F).forGetter(Hound::scale),
+                ExtraCodecs.POSITIVE_INT.optionalFieldOf("respawn_ticks", 300).forGetter(Hound::respawnTicks),
+                Codec.floatRange(0, 128).optionalFieldOf("stop_within", 16F).forGetter(Hound::stopWithin),
+                Codec.STRING.optionalFieldOf("name").forGetter(Hound::name)
+        ).apply(i, Hound::new));
     }
 
     /** Something to throw it may carry. */

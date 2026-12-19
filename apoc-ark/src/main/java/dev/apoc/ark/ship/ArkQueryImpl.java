@@ -1,5 +1,6 @@
 package dev.apoc.ark.ship;
 
+import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.landing.LandingArea;
 import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.service.ArkQuery;
@@ -11,6 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
 
 /**
  * apoc-ark's answer to the lib's {@link ArkQuery}. The ark is anchored over one point, the middle of its
@@ -90,6 +92,12 @@ public final class ArkQueryImpl implements ArkQuery {
         if (!state.placedIn(ArkDimension.key())) return false;
         if (m.room().isPresent() && state.spot(m.room().get()).isEmpty()) return false;
         return HullModules.working(server, m);
+    }
+
+    /** One of the ark's dimensions (lib 1.30.0): {@code arkDimensions}, with the hull's and the cabins'. */
+    @Override
+    public boolean aboard(Level level) {
+        return ArkConfig.rules().isArk(level.dimension());
     }
 
     /** For GameTests: these modules are out of action whatever the hull has and whatever their condition. */
