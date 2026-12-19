@@ -7,8 +7,10 @@ import dev.apoc.fx.ScreenBlur;
 import dev.apoc.fx.ScreenCover;
 import dev.apoc.fx.ScreenFlash;
 import dev.apoc.fx.ScreenFocus;
+import dev.apoc.fx.ScreenStun;
 import dev.apoc.fx.client.atmosphere.AtmosphereState;
 import dev.apoc.fx.client.dissolve.Dissolves;
+import dev.apoc.fx.client.light.FlashBurstClient;
 import dev.apoc.fx.client.smoke.SmokeClouds;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -47,6 +49,14 @@ public final class FxClient {
 
     public static void flash(ScreenFlash flash) {
         ScreenState.flash(flash);
+    }
+
+    public static void stun(ScreenStun stun) {
+        ScreenState.stun(stun);
+    }
+
+    public static void flashBurst(double x, double y, double z, float radius, float intensity, int durationTicks) {
+        FlashBurstClient.add(x, y, z, radius, intensity, durationTicks);
     }
 
     public static void clearScreen() {
@@ -129,6 +139,7 @@ public final class FxClient {
     public static void reset() {
         Malaise.jump(Malaise.NONE);
         ScreenState.clear();
+        FlashBurstClient.clear();
         CameraDirector.reset();
     }
 
@@ -140,6 +151,7 @@ public final class FxClient {
     public static void changeLevel() {
         ScreenState.changeLevel();
         SmokeClouds.clear();
+        FlashBurstClient.clear();
         CameraDirector.reset();
     }
 }

@@ -5,6 +5,7 @@ import dev.apoc.fx.CameraShot;
 import dev.apoc.fx.ScreenCover;
 import dev.apoc.fx.client.atmosphere.AtmosphereClient;
 import dev.apoc.fx.client.dissolve.Dissolves;
+import dev.apoc.fx.client.light.FlashBurstClient;
 import dev.apoc.fx.client.light.LocalLights;
 import dev.apoc.fx.client.smoke.SmokeClouds;
 import dev.apoc.fx.client.view.Views;
@@ -85,6 +86,7 @@ public final class FxClientEvents {
         AtmosphereClient.reset();
         Dissolves.clear();
         SmokeClouds.clear();
+        FlashBurstClient.clear();
         LocalLights.reset();
         Views.reset();
         CameraView.restore();
@@ -99,6 +101,7 @@ public final class FxClientEvents {
         FxClient.reset();
         AtmosphereClient.reset();
         SmokeClouds.clear();
+        FlashBurstClient.clear();
         LocalLights.reset();
         CameraView.restore();
     }
@@ -115,6 +118,7 @@ public final class FxClientEvents {
             // The server forgets whom it sent its smoke to on a respawn and sends again to whoever is near: a cloud
             // kept here past that would never hear that it was taken away early.
             SmokeClouds.clear();
+            FlashBurstClient.clear();
         } else {
             FxClient.changeLevel();
         }
