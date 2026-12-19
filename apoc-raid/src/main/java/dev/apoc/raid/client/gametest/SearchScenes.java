@@ -2,7 +2,9 @@ package dev.apoc.raid.client.gametest;
 
 import com.mojang.logging.LogUtils;
 import dev.apoc.lib.service.RegionQuery;
+import dev.apoc.lib.service.GearQuery;
 import dev.apoc.raid.ApocRaid;
+import dev.apoc.raid.Worn;
 import dev.apoc.raid.client.SearchScreen;
 import dev.apoc.raid.corpse.CorpseEntity;
 import dev.apoc.raid.corpse.Corpses;
@@ -28,6 +30,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -37,14 +40,19 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.items.SlotItemHandler;
+import net.neoforged.neoforge.items.wrapper.CombinedInvWrapper;
 import org.slf4j.Logger;
 
 /**
  * Development only (not in the jar): photographs the search screen (#133). Runs with
  * {@code ./gradlew :apoc-raid:runClient -PraidScenes=search}: in a superflat world, in Chinese, a loot container half
  * searched and then with a find's tooltip, the player's own corpse, and a stranger's half searched; the last and the
- * container again in the smallest window Minecraft allows (320 × 240 GUI pixels). Saves
- * {@code screenshots/apoc-raid-search-<shot>.png} and quits.
+ * container again in the smallest window Minecraft allows (320 × 240 GUI pixels). Then with a rig and a backpack on
+ * (apoc-gear stood in for, {@link SceneGear}): the container and a stranger's corpse, the corpse in the small window too.
+ * Saves {@code screenshots/apoc-raid-search-<shot>.png} and quits.
  */
 @EventBusSubscriber(modid = ApocRaid.MODID, value = Dist.CLIENT)
 public final class SearchScenes {
@@ -82,7 +90,18 @@ public final class SearchScenes {
                 SummaryScenes.window(mc, SummaryScenes.SMALL);
                 onServer(mc, p -> corpse(p, UUID.randomUUID()));
             }, mc -> searching(mc, 12), 6, "corpse-small"),
-            new Step(mc -> onServer(mc, SearchScenes::crate), mc -> searching(mc, 12), 6, "crate-small"));
+            new Step(mc -> onServer(mc, SearchScenes::crate), mc -> searching(mc, 12), 6, "crate-small"),
+            new Step(mc -> {
+                SummaryScenes.window(mc, SummaryScenes.BIG);
+                // Before the menu is made on either side: the integrated server and the client share it.
+                Worn.standIn(new SceneGear());
+                onServer(mc, SearchScenes::crate);
+            }, mc -> searching(mc, 12), 6, "crate-carried"),
+            new Step(mc -> onServer(mc, p -> corpse(p, UUID.randomUUID())), mc -> searching(mc, 12), 6, "corpse-carried"),
+            new Step(mc -> {
+                SummaryScenes.window(mc, SummaryScenes.SMALL);
+                onServer(mc, p -> corpse(p, UUID.randomUUID()));
+            }, mc -> searching(mc, 12), 6, "corpse-carried-small"));
 
     private static int step = -1, ticks, ready;
     private static boolean shoot;
@@ -211,5 +230,45 @@ public final class SearchScenes {
         corpse.load(tag);
         level.addFreshEntity(corpse);
         corpse.interact(player, InteractionHand.MAIN_HAND);
+    }
+
+    /** apoc-gear stood in for (raid's client run has none): a rig of 8 slots and a backpack of 18, some of each filled. */
+    private static final class SceneGear implements GearQuery {
+        private final ItemStackHandler rig = new ItemStackHandler(8), backpack = new ItemStackHandler(18);
+
+        SceneGear() {
+            rig.setStackInSlot(0, stack(Items.ARROW, 30));
+            rig.setStackInSlot(1, stack(Items.BREAD, 4));
+            rig.setStackInSlot(4, stack(Items.TORCH, 12));
+            backpack.setStackInSlot(0, stack(Items.IRON_INGOT, 6));
+            backpack.setStackInSlot(1, stack(Items.COBBLESTONE, 48));
+            backpack.setStackInSlot(9, stack(Items.STRING, 7));
+        }
+
+        @Override
+        public List<ItemStack> worn(LivingEntity wearer) {
+            return Collections.nCopies(SLOTS, ItemStack.EMPTY);
+        }
+
+        @Override
+        public IItemHandlerModifiable carried(LivingEntity wearer) {
+            return new CombinedInvWrapper(rig, backpack);
+        }
+
+        @Override
+        public List<ItemStack> takeOff(LivingEntity wearer) {
+            return worn(wearer);
+        }
+
+        @Override
+        public ItemStack putOn(LivingEntity wearer, int slot, ItemStack stack) {
+            return stack;
+        }
+
+        @Override
+        public Slot carrierSlot(LivingEntity wearer, int carrier, int cell, int x, int y) {
+            ItemStackHandler inside = carrier == RIG ? rig : backpack;
+            return cell < inside.getSlots() ? new SlotItemHandler(inside, cell, x, y) : ABSENT.carrierSlot(wearer, carrier, cell, x, y);
+        }
     }
 }

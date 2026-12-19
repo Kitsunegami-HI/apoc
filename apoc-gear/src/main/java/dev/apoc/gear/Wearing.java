@@ -13,7 +13,6 @@ import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 /**
  * What keeps the rules of the slots where clicks do not: once a second, what was changed in place in a rig or backpack
@@ -49,12 +48,10 @@ public final class Wearing {
         }
     }
 
-    /** Into the inventory's open slots, else the backpack, else on the ground. */
+    /** Into the inventory's open slots, else the rig, else the backpack, as anything given ({@link Carrying}); else on the ground. */
     public static void stow(Player player, ItemStack stack) {
         if (stack.isEmpty()) return;
         if (!Carrier.full(stack)) player.getInventory().add(stack);
-        CarrierInventory backpack = Gear.of(player).carrier(Carrier.Kind.BACKPACK);
-        if (!stack.isEmpty() && backpack != null) stack = ItemHandlerHelper.insertItemStacked(backpack, stack, false);
         if (!stack.isEmpty()) player.drop(stack, false);
     }
 
