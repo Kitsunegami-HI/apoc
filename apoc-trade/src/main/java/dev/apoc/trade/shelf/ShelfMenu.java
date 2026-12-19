@@ -178,15 +178,18 @@ public final class ShelfMenu extends PointMenu<ShelfView> {
                 refused.orElseGet(() -> traded(balance, Component.translatable("apoc_trade.research.begun", Unlock.title(id)))));
     }
 
-    /** Has the service {@code id} done to what inventory slot {@code slot} holds if it costs {@code expected}, and tells the player how it went. */
+    /**
+     * Has the service {@code id} done to what a row named ({@code slot}: what inventory slot {@code slot} holds, or whom) if
+     * it costs {@code expected}, and tells the player how it went.
+     */
     public void serve(String id, int slot, long expected) {
         MerchantService service = services.stream().filter(s -> s.id().equals(id)).findFirst().orElse(null);
         if (service == null) return;
         markDirty();
         long balance = Accounts.get(viewer.server).total(viewer.getUUID());
-        Optional<Component> refused = service.serve(viewer, slot, expected);
+        Optional<Component> refused = service.serve(viewer, seller, slot, expected);
         TradePayloads.notice(viewer, this, refused.isEmpty(), refused.orElseGet(() -> traded(balance,
-                Component.translatable("apoc_trade.service.done", MerchantService.title(id), GunMods.name(viewer.getInventory().getItem(slot))))));
+                Component.translatable("apoc_trade.service.done", MerchantService.title(id), service.doneTo(viewer, slot)))));
     }
 
     /** Server: which load of the shelf data the current view shows. */

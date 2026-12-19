@@ -33,7 +33,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * What a merchant does to a thing for money. A merchant's JSON lists its own ({@code "services": ["repair", "anvil"]});
  * the prices are the config's {@code [services]}.
  */
-public enum Service implements StringRepresentable, MerchantService {
+public enum Service implements StringRepresentable, ItemService {
     /** Mends it, for a share of what it is worth; dearer each time the same thing is mended. Only what is in {@code #apoc_trade:repairable}. */
     REPAIR {
         @Override
