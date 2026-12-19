@@ -374,44 +374,31 @@ public class Bandit extends Monster {
         nextHoundAt = level().getGameTime();
     }
 
-    void houndDied() {
-        houndId = null;
-        houndRef = null;
-        int ticks = tier().hound().map(BanditTier.Hound::respawnTicks).orElse(300);
-        nextHoundAt = level().getGameTime() + ticks;
+    /** The hound it counts as its own, if any. */
+    @Nullable UUID houndId() {
+        return houndId;
+    }
+
+    /** Whether it has had a hound yet: the first comes with it, however near a foe is. */
+    boolean hadHound() {
+        return nextHoundAt != LONG_AGO;
     }
 
     boolean houndDue(long now) {
         return nextHoundAt == LONG_AGO || now >= nextHoundAt;
     }
 
-    boolean waitingUnloadedHound(ServerLevel level) {
-        return houndId != null && (houndRef == null || houndRef.getRemovalReason() == Entity.RemovalReason.UNLOADED_TO_CHUNK
-                || houndRef.getRemovalReason() == Entity.RemovalReason.UNLOADED_WITH_PLAYER);
-    }
-
+    /**
+     * Its hound, alive and in the level. One dead, or not in the level (gone with its chunk, or for good), it gives up for
+     * gone: another comes {@code respawnTicks} later, unless that one is back first and taken up again ({@link Hounds#watch}).
+     */
     @Nullable Wolf resolveHound(ServerLevel level, int respawnTicks) {
-        if (houndRef != null) {
-            if (houndRef.isAlive() && !houndRef.isRemoved()) return houndRef;
-            Entity.RemovalReason reason = houndRef.getRemovalReason();
-            if (!houndRef.isAlive() || reason == Entity.RemovalReason.KILLED || reason == Entity.RemovalReason.DISCARDED) {
-                houndId = null;
-                houndRef = null;
-                nextHoundAt = level.getGameTime() + respawnTicks;
-            }
-            return null;
-        }
-        if (houndId != null) {
-            Entity found = level.getEntity(houndId);
-            if (found instanceof Wolf w && w.isAlive()) {
-                houndRef = w;
-                return w;
-            }
-            if (found != null && !found.isAlive()) {
-                houndId = null;
-                nextHoundAt = level.getGameTime() + respawnTicks;
-            }
-        }
+        if (houndId == null) return null;
+        if (houndRef == null || houndRef.isRemoved()) houndRef = level.getEntity(houndId) instanceof Wolf w ? w : null;
+        if (houndRef != null && houndRef.isAlive()) return houndRef;
+        houndId = null;
+        houndRef = null;
+        nextHoundAt = level.getGameTime() + respawnTicks;
         return null;
     }
 

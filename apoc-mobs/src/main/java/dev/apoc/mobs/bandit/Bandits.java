@@ -110,7 +110,9 @@ public final class Bandits {
         });
         NeoForge.EVENT_BUS.addListener(Bandits::heard);
         NeoForge.EVENT_BUS.addListener(Bandits::shotAt);
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) -> Hounds.onHoundDeath(event.getEntity()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.EntityTickEvent.Post event) -> {
+            if (event.getEntity() instanceof net.minecraft.world.entity.animal.Wolf wolf) Hounds.watch(wolf);
+        });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) -> {
             if (Hounds.isFriendlyFire(event.getEntity(), event.getSource().getEntity())) event.setCanceled(true);
         });

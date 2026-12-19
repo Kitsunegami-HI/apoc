@@ -6,6 +6,7 @@ import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.bandit.Bandit;
 import dev.apoc.mobs.bandit.Bandits;
+import dev.apoc.mobs.bandit.Hounds;
 import dev.apoc.mobs.bandit.gun.SniperShots;
 import java.util.ArrayList;
 import java.util.List;
@@ -275,6 +276,93 @@ public final class AlphaWolfGameTests {
                     h.assertTrue(b.hound(h.getLevel()) == null, "hound still respawned after close-in stopped it");
                     TestPlayers.leave(p);
                     SquadBossGameTests.gone(b);
+                })
+                .thenSucceed();
+    }
+
+    /** A foe already within his stop distance as he comes: he still comes with his hound, and sends no more after it. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "alpha-hound-near", timeoutTicks = 100)
+    public static void heComesWithHisHoundThoughAFoeIsNear(GameTestHelper h) {
+        Bandit b = BanditGameTests.bandit(h, new Vec3(8.5, 0, 2.5), HOUND_MASTER);
+        b.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 5.5));
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(b.hound(h.getLevel()) != null, "came without his hound, a foe 3 blocks off"))
+                .thenExecute(() -> {
+                    h.assertTrue(b.houndStopped(), "a foe 3 blocks off did not stop the hounds after the first");
+                    TestPlayers.leave(p);
+                    b.hound(h.getLevel()).discard();
+                    SquadBossGameTests.gone(b);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * He keeps one hound: one back that he had given up for gone he takes up again; given another, the first goes. With him
+     * gone and no player near, his hound goes too (a wolf never goes of itself).
+     */
+    @GameTest(template = MobsGameTests.ARENA, batch = "alpha-hound-one", timeoutTicks = 200)
+    public static void hisHoundIsOneAndGoesWithHim(GameTestHelper h) {
+        Bandit b = BanditGameTests.bandit(h, new Vec3(8.5, 0, 2.5), HOUND_MASTER);
+        b.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        Wolf[] first = {null}, second = {null};
+        Bandit[] again = {null};
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(b.hound(h.getLevel()) != null, "his hound never came"))
+                .thenExecute(() -> {
+                    first[0] = b.hound(h.getLevel());
+                    first[0].getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+                    // As if loaded again having given his hound up for gone, with the next not due for a while.
+                    CompoundTag tag = b.saveWithoutId(new CompoundTag());
+                    tag.remove("hound");
+                    tag.putLong("next_hound", h.getLevel().getGameTime() + 150);
+                    b.discard();
+                    Bandit copy = Bandits.BANDIT.get().create(h.getLevel());
+                    copy.load(tag);
+                    h.getLevel().addFreshEntity(copy);
+                    again[0] = copy;
+                })
+                .thenWaitUntil(() -> h.assertTrue(again[0].hound(h.getLevel()) == first[0], "did not take his hound up again"))
+                .thenExecute(() -> {
+                    h.assertTrue(first[0].isAlive(), "his hound went while he was there");
+                    second[0] = Hounds.summon(h.getLevel(), again[0], again[0].tier().hound().orElseThrow());
+                })
+                .thenWaitUntil(() -> h.assertTrue(first[0].isRemoved(), "a second hound of his, and the first stays"))
+                .thenExecute(() -> {
+                    h.assertTrue(again[0].hound(h.getLevel()) == second[0] && second[0].isAlive(), "the second is not his");
+                    SquadBossGameTests.gone(again[0]);
+                })
+                .thenWaitUntil(() -> h.assertTrue(second[0].isRemoved(), "his hound stays with him gone and no player near"))
+                .thenSucceed();
+    }
+
+    /** Loaded again with his hound not there (gone while he was not loaded): he does not wait for it, another comes. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "alpha-hound-lost", timeoutTicks = 120)
+    public static void heSendsAnotherForAHoundLostWhileUnloaded(GameTestHelper h) {
+        Bandit b = BanditGameTests.bandit(h, new Vec3(8.5, 0, 2.5), HOUND_MASTER);
+        b.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        UUID[] lost = {null};
+        Bandit[] again = {null};
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(b.hound(h.getLevel()) != null, "his hound never came"))
+                .thenExecute(() -> {
+                    Wolf hound = b.hound(h.getLevel());
+                    lost[0] = hound.getUUID();
+                    CompoundTag tag = b.saveWithoutId(new CompoundTag());
+                    hound.discard();
+                    b.discard();
+                    Bandit copy = Bandits.BANDIT.get().create(h.getLevel());
+                    copy.load(tag);
+                    h.getLevel().addFreshEntity(copy);
+                    again[0] = copy;
+                })
+                .thenWaitUntil(() -> {
+                    Wolf w = again[0].hound(h.getLevel());
+                    h.assertTrue(w != null && !w.getUUID().equals(lost[0]), "no other hound came");
+                })
+                .thenExecute(() -> {
+                    again[0].hound(h.getLevel()).discard();
+                    SquadBossGameTests.gone(again[0]);
                 })
                 .thenSucceed();
     }

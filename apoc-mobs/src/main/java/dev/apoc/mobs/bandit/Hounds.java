@@ -12,6 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Wolf;
@@ -21,11 +22,15 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Companion hound management for bosses with {@link BanditTier#hound}: keeps one enlarged hostile wolf in the field,
  * steers it onto the boss's target without friendly fire, respawns it on a cooldown after death, and permanently stops
- * respawning once any foe closes within {@link BanditTier.Hound#stopWithin}.
+ * respawning once any foe closes within {@link BanditTier.Hound#stopWithin}. A hound goes with its boss ({@link #watch}).
  */
 public final class Hounds {
     public static final String TAG = "apoc_mobs.hound";
     public static final ResourceLocation CAUSE = ApocMobs.id("alpha_wolf_hound");
+    /** How often each hound looks to its boss (ticks). */
+    private static final int WATCH_EVERY = 20;
+    /** Further than this from every player (blocks), a hound without its boss goes: as far as a monster goes at once. */
+    private static final int FAR = MobCategory.MONSTER.getDespawnDistance();
 
     private Hounds() {}
 
@@ -51,7 +56,6 @@ public final class Hounds {
         }
 
         Wolf wolf = bandit.resolveHound(level, spec.respawnTicks());
-        if (wolf == null && bandit.waitingUnloadedHound(level)) return;
 
         if (wolf != null && (bandit.tickCount + bandit.getId()) % 10 == 0) {
             if (wolf.getTarget() instanceof Bandit) {
@@ -68,8 +72,27 @@ public final class Hounds {
             }
         }
 
-        if (wolf == null && !bandit.houndStopped() && bandit.houndDue(now)) {
+        // The first comes with it however near a foe is; the others only till one has come near.
+        if (wolf == null && (!bandit.hadHound() || !bandit.houndStopped() && bandit.houndDue(now))) {
             summon(level, bandit, spec);
+        }
+    }
+
+    /**
+     * Now and then, on each hound. Its boss there and alive: it is that boss's, taken up again if the boss had given it up
+     * for gone (it was in a chunk not loaded, say); the boss having another by now, it goes. Its boss dead or not in the
+     * level: it fights on, and goes once no player is within {@link #FAR}, as a monster would; a wolf never goes of itself.
+     */
+    static void watch(Wolf wolf) {
+        if (!(wolf.level() instanceof ServerLevel level) || (wolf.tickCount + wolf.getId()) % WATCH_EVERY != 0 || !wolf.isAlive()
+                || !wolf.getTags().contains(TAG)) return;
+        Entity boss = SpawnOrigin.get(wolf).parent().map(level::getEntity).orElse(null);
+        if (boss instanceof Bandit bandit && bandit.isAlive()) {
+            UUID own = bandit.houndId();
+            if (own == null) bandit.attachHound(wolf);
+            else if (!own.equals(wolf.getUUID())) wolf.discard();
+        } else if (level.getNearestPlayer(wolf, FAR) == null) {
+            wolf.discard();
         }
     }
 
@@ -129,15 +152,6 @@ public final class Hounds {
             }
         }
         return bandit.position();
-    }
-
-    /** Notifies a hound's owning boss when the hound dies anywhere in the dimension. */
-    static void onHoundDeath(LivingEntity entity) {
-        if (!entity.getTags().contains(TAG) || !(entity.level() instanceof ServerLevel level)) return;
-        Optional<UUID> parent = SpawnOrigin.get(entity).parent();
-        if (parent.isEmpty()) return;
-        Entity owner = level.getEntity(parent.get());
-        if (owner instanceof Bandit bandit) bandit.houndDied();
     }
 
     /** Returns true if either side is a companion hound and the other is a bandit or boss. */
