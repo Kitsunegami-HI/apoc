@@ -1,0 +1,30 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_raid:item/blue_white_bowl"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_raid:item/blue_white_bowl"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_raid:item/collectible/blue_white_bowl"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/blue_white_bowl"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_raid:item/collectible/blue_white_bowl"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/blue_white_bowl"
+    },
+    "head": {
+      "parent": "apoc_raid:item/collectible/blue_white_bowl"
+    }
+  }
+}

@@ -27,14 +27,17 @@ class RaidAssetsTest {
             "sealed_mercury", "cracked_prism", "arcane_capacitor", "dormant_core");
 
     private static final List<String> FOODS = List.of(
-            "mre_ration", "iskra_ration", "condensed_milk", "unstoppable_water", "moonshine");
+            "mre_ration", "iskra_ration", "condensed_milk", "unstoppable_water", "moonshine",
+            "explosive_dish", "doctor_kettle");
 
     private static final List<String> COLLECTIBLES = List.of(
             "chrome_lighter", "brass_spinner", "windup_frog", "ivory_dice", "storm_glass",
             "golden_pocket_watch", "arcane_puzzle_cube", "toy_revolver", "velvet_music_box", "vintage_radio",
             "gold_commemorative_coin", "divination_orb", "gilded_rooster", "silver_samovar", "ark_snowglobe",
             "brass_astrolabe", "btx_pro_9000", "golden_phonograph", "golden_lion_statue", "arcane_orrery",
-            "jeweled_music_egg", "amber_reliquary");
+            "jeweled_music_egg", "amber_reliquary",
+            "blue_white_bowl", "steel_plate_45", "gilded_mantel_clock", "heart_of_the_world",
+            "divergence_meter", "neuralyzer_pen", "bonfire_bonsai", "the_world_console", "pachinko_machine");
 
     private static JsonObject read(String rel) throws IOException {
         return JsonParser.parseString(Files.readString(RESOURCES.resolve(rel))).getAsJsonObject();
@@ -51,6 +54,28 @@ class RaidAssetsTest {
         for (String id : MATERIALS) checkFlatItem(id, zh, values);
         for (String id : FOODS) checkFlatItem(id, zh, values);
         for (String id : COLLECTIBLES) checkCollectible(id, zh, values);
+        checkTwoTallCollectible("ripe_mango_box", zh, values);
+
+        // Verify doctor_kettle 2-phase use textures/models & the_world_console 90515 value
+        assertEquals(90515, values.get("apoc_raid:the_world_console").getAsInt(), "The World console must be valued at 90515");
+        assertTrue(Files.exists(RESOURCES.resolve("assets/apoc_raid/textures/item/doctor_kettle_noodles.png")));
+        assertTrue(Files.exists(RESOURCES.resolve("assets/apoc_raid/textures/item/doctor_kettle_pouring.png")));
+        assertTrue(Files.exists(RESOURCES.resolve("assets/apoc_raid/models/item/doctor_kettle_noodles.json")));
+        assertTrue(Files.exists(RESOURCES.resolve("assets/apoc_raid/models/item/doctor_kettle_pouring.json")));
+        assertTrue(Files.exists(RESOURCES.resolve("data/apoc_raid/apoc_guns/armor/collectibles.json")));
+        assertTrue(Files.exists(RESOURCES.resolve("data/apoc_mobs/data_maps/item/concealment.json")));
+    }
+
+    private static void checkTwoTallCollectible(String id, JsonObject lang, JsonObject values) throws IOException {
+        checkFlatItem(id, lang, values);
+        assertTrue(lang.has("block.apoc_raid." + id), "missing block name: " + id);
+        assertTrue(Files.exists(RESOURCES.resolve("assets/apoc_raid/blockstates/" + id + ".json")), "missing blockstate: " + id);
+        assertTrue(Files.exists(RESOURCES.resolve("assets/apoc_raid/models/block/collectible/" + id + "_lower.json")), "missing lower 3D model: " + id);
+        assertTrue(Files.exists(RESOURCES.resolve("assets/apoc_raid/models/block/collectible/" + id + "_upper.json")), "missing upper 3D model: " + id);
+        assertTrue(Files.exists(RESOURCES.resolve("assets/apoc_raid/models/item/collectible/" + id + ".json")), "missing 3D held model: " + id);
+        assertTrue(Files.exists(RESOURCES.resolve("data/apoc_raid/loot_table/blocks/" + id + ".json")), "missing block loot table: " + id);
+        JsonObject itemModel = read("assets/apoc_raid/models/item/" + id + ".json");
+        assertEquals("neoforge:separate_transforms", itemModel.get("loader").getAsString(), "expected separate_transforms for " + id);
     }
 
     private static void checkFlatItem(String id, JsonObject lang, JsonObject values) throws IOException {
