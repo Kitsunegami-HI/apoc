@@ -352,6 +352,8 @@ public final class Downed {
             Body body = Bodies.peek(player);
             if (body == null || player.isDeadOrDying()) continue;
             pose(player);
+            // Laid in an ordinary bed while down (a companion): up again, she gets out of it.
+            if (!(player instanceof Player) && player.isSleeping() && !body.downed() && !body.unconscious() && !body.fainted()) player.stopSleeping();
             if (body.held()) {
                 // Out of every clock: only a rescue with a surgery kit on a surgery bed brings one held round.
                 Rescue.tickHeld(player);
@@ -468,6 +470,10 @@ public final class Downed {
 
     /** Kills the player with {@link #BLEED_OUT}: the final death of a downed player who was not got up in time. */
     public static void bleedOut(LivingEntity player) {
+        // One laid in a bed (a non-player) stays in it if her death is called off: the hurt itself wakes one sleeping.
+        java.util.Optional<net.minecraft.core.BlockPos> bed = player instanceof Player ? java.util.Optional.empty() : player.getSleepingPos();
         player.hurt(new DamageSource(player.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(BLEED_OUT)), Float.MAX_VALUE);
+        if (bed.isPresent() && player.isAlive() && held(player) && !player.isSleeping() && !player.isPassenger()
+                && player.level().getBlockState(bed.get()).isBed(player.level(), bed.get(), player)) player.startSleeping(bed.get());
     }
 }

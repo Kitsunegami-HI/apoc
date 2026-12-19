@@ -65,10 +65,11 @@ class MovesTest {
         Moves.Choice carried = Moves.choose(new Moves.State(true, false, false, false, false, Stance.STAND, 0.1, 0, false, "rifle", Gun.AIM, false, false, Lean.NONE, true, false));
         assertEquals("carried_shoulder", carried.base());
         assertNull(carried.upper());
-        // Laid on a surgery bed, she rests along it.
+        // Laid in a bed, she lies straight and still: her rest pose (no file has the clip), nothing over it.
         Moves.Choice bed = Moves.choose(new Moves.State(true, false, false, false, false, Stance.STAND, 0, 0, false, "rifle", Gun.AIM, false, false, Lean.NONE, false, true));
-        assertEquals("act_rest", bed.base());
+        assertEquals("lie_still", bed.base());
         assertNull(bed.upper());
+        assertNull(Moves.resolve("lie_still", n -> true && !n.equals("lie_still")));
         assertEquals("downed", Moves.resolve("carried_shoulder", "downed"::equals));
         assertEquals("climb", Moves.choose(new Moves.State(false, true, false, false, false, Stance.STAND, 0, 0, false, null, Gun.LOWERED,
                 false, false, Lean.NONE)).base());

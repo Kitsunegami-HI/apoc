@@ -412,6 +412,24 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         return !awaitingRescue() && super.canBeSeenAsEnemy();
     }
 
+    /** A bed she lies in: its head block, and the way from its foot to its head. */
+    public record InBed(net.minecraft.core.BlockPos head, net.minecraft.core.Direction toHead) {}
+
+    /**
+     * The bed she lies in, laid there (apoc-medical's carrying): a surgery bed's seat (lib {@code MedicalApi#onSurgeryBed};
+     * the seat is at its head, turned to it), or an ordinary bed (vanilla's sleeping, while the bed is there: gone, she is
+     * out of it even before her server says so); null for none. Her clients draw her on her back along it, and no ragdoll.
+     * Either side.
+     */
+    public @javax.annotation.Nullable InBed bed() {
+        net.minecraft.world.entity.Entity seat = getVehicle();
+        if (seat != null && ApocServices.get(MedicalApi.KEY).onSurgeryBed(this)) {
+            return new InBed(seat.blockPosition(), net.minecraft.core.Direction.fromYRot(seat.getYRot()));
+        }
+        net.minecraft.core.Direction toHead = isSleeping() ? getBedOrientation() : null;
+        return toHead != null && toHead.getAxis().isHorizontal() ? new InBed(getSleepingPos().orElseThrow(), toHead) : null;
+    }
+
     /** Nobody in her (out cold, or waiting to be rescued): her clients draw her as a ragdoll. */
     public boolean limp() {
         return outCold() || awaitingRescue();
@@ -429,11 +447,12 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
 
     /**
      * Lying limp, her limbs may be a block or two out of her box: drawn while any of them can be seen. So carried on a
-     * shoulder (her box small there, apoc-medical's carrying), draped over it.
+     * shoulder (her box small there, apoc-medical's carrying), draped over it; and in a bed (vanilla's sleeper is a fifth of
+     * a block, at its head), lying along it.
      */
     @Override
     public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
-        return limp() || isPassenger() ? super.getBoundingBoxForCulling().inflate(1.5) : super.getBoundingBoxForCulling();
+        return limp() || isPassenger() || isSleeping() ? super.getBoundingBoxForCulling().inflate(1.5) : super.getBoundingBoxForCulling();
     }
 
     /** Who last hurt her (not one of her squad); null for none. */
@@ -684,7 +703,8 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
      * rest keep her standing size (where she rests is safe, and getting up must not put her in a block).
      */
     private void pose() {
-        if (level().isClientSide()) return;
+        // Laid in a bed (vanilla's sleeping), her pose is the bed's.
+        if (level().isClientSide() || isSleeping()) return;
         Doing.Stance stance = stance();
         net.minecraft.world.entity.Pose pose = switch (stance) {
             case CROUCH -> lean() == Doing.Lean.OVER ? net.minecraft.world.entity.Pose.STANDING : net.minecraft.world.entity.Pose.CROUCHING;
