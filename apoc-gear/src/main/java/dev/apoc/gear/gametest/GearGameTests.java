@@ -11,8 +11,17 @@ import dev.apoc.gear.GearSlot;
 import dev.apoc.gear.Locks;
 import dev.apoc.gear.Pattern;
 import dev.apoc.gear.Wearing;
+import dev.apoc.gear.ground.GroundBackpackEntity;
+import dev.apoc.gear.ground.GroundBackpackMenu;
+import dev.apoc.gear.loadout.CarrierDump;
 import dev.apoc.gear.loadout.LoadoutMenu;
 import dev.apoc.gear.loadout.LoadoutPackets;
+import dev.apoc.lib.event.PlayerActionEvent;
+import java.util.function.Consumer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.inventory.ChestMenu;
+import net.neoforged.neoforge.common.NeoForge;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.List;
 import java.util.UUID;
@@ -766,6 +775,188 @@ public final class GearGameTests {
             }
             h.assertTrue(patternedCount == 13, "unexpected patterned variant count " + patternedCount);
         } finally {
+            leave(player);
+        }
+        h.succeed();
+    }
+
+    private static void dropAndFlush(GameTestHelper h, ServerPlayer player, ItemStack stack) {
+        player.drop(stack, false);
+        while (h.getLevel().getServer().pollTask()) {}
+    }
+
+    /** Dropped backpacks (empty or full) spawn as 3D GroundBackpackEntity; dropped chest rigs stay ItemEntity. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void droppedBackpacksBecomeGroundEntities(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        try {
+            ItemStack emptyPack = Pattern.in(ApocGear.RANDOSERU_PACK.toStack(), "pink");
+            ItemStack fullPack = full(Pattern.in(ApocGear.TRIZIP_PACK.toStack(), "camo"), Items.DIAMOND);
+            ItemStack directItemPack = ApocGear.VESHMESHOK_PACK.toStack();
+            ItemStack fullRig = full(rig(), Items.ARROW);
+
+            dropAndFlush(h, player, emptyPack);
+            dropAndFlush(h, player, fullPack);
+            h.getLevel().addFreshEntity(new ItemEntity(h.getLevel(), player.getX(), player.getY(), player.getZ(), directItemPack));
+            while (h.getLevel().getServer().pollTask()) {}
+            dropAndFlush(h, player, fullRig);
+
+            List<GroundBackpackEntity> groundPacks = h.getLevel().getEntitiesOfClass(
+                    GroundBackpackEntity.class, new AABB(player.blockPosition()).inflate(4));
+            h.assertTrue(groundPacks.size() == 3, "expected 3 ground backpack entities, got " + groundPacks.size());
+            boolean sawPinkEmpty = false, sawCamoFull = false, sawVeshmeshok = false;
+            for (GroundBackpackEntity gp : groundPacks) {
+                ItemStack s = gp.getBackpack();
+                if (s.is(ApocGear.RANDOSERU_PACK.get()) && "pink".equals(Pattern.of(s)) && !Carrier.full(s)) sawPinkEmpty = true;
+                if (s.is(ApocGear.TRIZIP_PACK.get()) && "camo".equals(Pattern.of(s)) && Carrier.full(s)
+                        && CarrierInventory.contents(s).getStackInSlot(0).is(Items.DIAMOND)) sawCamoFull = true;
+                if (s.is(ApocGear.VESHMESHOK_PACK.get())) sawVeshmeshok = true;
+                gp.discard();
+            }
+            h.assertTrue(sawPinkEmpty && sawCamoFull && sawVeshmeshok, "ground backpack entities lost pattern or contents");
+
+            List<ItemStack> rigDrops = dropped(h, player, s -> s.is(ApocGear.D3CRM_RIG.get()));
+            List<ItemStack> packItemDrops = dropped(h, player, s -> Carrier.is(s, Carrier.Kind.BACKPACK));
+            h.assertTrue(rigDrops.size() == 1 && packItemDrops.isEmpty(),
+                    "expected 1 rig ItemEntity and 0 backpack ItemEntities, got rigs=" + rigDrops.size() + " packs=" + packItemDrops.size());
+        } finally {
+            leave(player);
+        }
+        h.succeed();
+    }
+
+    /** Right-click opens GroundBackpackMenu (empty stays 3D); Shift+right-click equips, refuses full if wearing, stows empty. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void groundBackpackOpenAndPickupRules(GameTestHelper h) {
+        withRows(1, () -> {
+            ServerPlayer player = player(h);
+            try {
+                dropAndFlush(h, player, full(ApocGear.PLUSH_BEAR_PACK.toStack(), Items.EMERALD));
+                GroundBackpackEntity gp = h.getLevel().getEntitiesOfClass(
+                        GroundBackpackEntity.class, new AABB(player.blockPosition()).inflate(4)).getFirst();
+
+                // Normal right-click opens live menu; removing last item leaves empty pack intact on ground.
+                player.setShiftKeyDown(false);
+                InteractionResult opened = gp.interact(player, InteractionHand.MAIN_HAND);
+                h.assertTrue(opened.consumesAction() && player.containerMenu instanceof GroundBackpackMenu, "right-click did not open ground backpack");
+                GroundBackpackMenu menu = (GroundBackpackMenu) player.containerMenu;
+                h.assertTrue(menu.groundSize() == 9 && menu.getSlot(0).getItem().is(Items.EMERALD), "ground menu missing emerald");
+                menu.clicked(0, 0, ClickType.QUICK_MOVE, player);
+                h.assertTrue(player.getInventory().countItem(Items.EMERALD) == 3, "quick-move did not take emerald");
+                h.assertTrue(!gp.isRemoved() && !Carrier.full(gp.getBackpack()), "emptied ground backpack disappeared");
+                player.closeContainer();
+
+                // Refill ground pack and verify Shift+right-click equips when back slot is free.
+                gp.inventory().insertItem(0, new ItemStack(Items.GOLD_INGOT, 2), false);
+                player.setShiftKeyDown(true);
+                InteractionResult equipped = gp.interact(player, InteractionHand.MAIN_HAND);
+                h.assertTrue(equipped.consumesAction() && gp.isRemoved(), "shift+right-click failed to equip");
+                h.assertTrue(Gear.of(player).get(GearSlot.BACKPACK).is(ApocGear.PLUSH_BEAR_PACK.get())
+                        && Carrier.full(Gear.of(player).get(GearSlot.BACKPACK)), "equipped pack missing contents");
+
+                // While already wearing a backpack, Shift+right-click on a FULL ground pack must refuse pickup.
+                dropAndFlush(h, player, full(ApocGear.RANDOSERU_PACK.toStack(), Items.IRON_INGOT));
+                GroundBackpackEntity secondFull = h.getLevel().getEntitiesOfClass(
+                        GroundBackpackEntity.class, new AABB(player.blockPosition()).inflate(4)).getFirst();
+                InteractionResult refused = secondFull.interact(player, InteractionHand.MAIN_HAND);
+                h.assertTrue(refused == InteractionResult.FAIL && !secondFull.isRemoved(), "full ground pack was picked up while wearing a pack");
+                h.assertTrue(Gear.of(player).get(GearSlot.BACKPACK).is(ApocGear.PLUSH_BEAR_PACK.get()), "worn backpack was replaced");
+
+                // Once emptied, Shift+right-click while wearing a backpack stows the empty pack into inventory/worn pack.
+                secondFull.inventory().extractItem(0, 64, false);
+                InteractionResult stowed = secondFull.interact(player, InteractionHand.MAIN_HAND);
+                h.assertTrue(stowed.consumesAction() && secondFull.isRemoved(), "empty ground pack was not stowed");
+                h.assertTrue(player.getInventory().countItem(ApocGear.RANDOSERU_PACK.get()) == 1, "empty randoseru not in inventory");
+            } finally {
+                leave(player);
+            }
+        });
+        h.succeed();
+    }
+
+    /** Worn full backpack & rig dump atomically into containers with enough space, and refuse untouched when short by 1 slot. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void wornBackpackAndRigDumpIntoContainerAtomically(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        try {
+            Gear gear = Gear.of(player);
+            ItemStack packStack = Pattern.in(ApocGear.RANDOSERU_PACK.toStack(), "yellow_cover");
+            gear.set(GearSlot.BACKPACK, packStack);
+            gear.carrier(Carrier.Kind.BACKPACK).setStackInSlot(0, new ItemStack(Items.ARROW, 10));
+            gear.carrier(Carrier.Kind.BACKPACK).setStackInSlot(1, new ItemStack(Items.APPLE, 4));
+            gear.set(GearSlot.RIG, ApocGear.D3CRM_RIG.toStack());
+            gear.carrier(Carrier.Kind.RIG).setStackInSlot(0, new ItemStack(Items.ARROW, 20));
+            gear.carrier(Carrier.Kind.RIG).setStackInSlot(1, new ItemStack(Items.BREAD, 5));
+
+            // 1) Container missing 1 slot of space (needs 3 slots for emptied pack + arrows + apples, only 2 free) -> atomic refuse.
+            SimpleContainer tight = new SimpleContainer(27);
+            for (int i = 0; i < 25; i++) tight.setItem(i, new ItemStack(Items.COBBLESTONE, 64));
+            player.openMenu(new SimpleMenuProvider((id, inv, p) -> ChestMenu.threeRows(id, inv, tight),
+                    net.minecraft.network.chat.Component.literal("tight")));
+            h.assertTrue(!CarrierDump.dumpWorn(player, Carrier.Kind.BACKPACK), "dumped into container without enough space");
+            h.assertTrue(Carrier.full(gear.get(GearSlot.BACKPACK)) && tight.getItem(25).isEmpty() && tight.getItem(26).isEmpty(),
+                    "failed dump mutated chest or backpack");
+            player.closeContainer();
+
+            // 2) Spacious 54-slot container with existing partial arrow stack -> dumps both worn backpack & worn rig cleanly.
+            SimpleContainer chest = new SimpleContainer(54);
+            chest.setItem(0, new ItemStack(Items.ARROW, 5));
+            player.openMenu(new SimpleMenuProvider((id, inv, p) -> ChestMenu.sixRows(id, inv, chest),
+                    net.minecraft.network.chat.Component.literal("stash")));
+            h.assertTrue(CarrierDump.dumpWorn(player, Carrier.Kind.BACKPACK), "backpack dump failed");
+            h.assertTrue(gear.get(GearSlot.BACKPACK).isEmpty(), "worn backpack was not removed");
+            h.assertTrue(CarrierDump.dumpWorn(player, Carrier.Kind.RIG), "rig dump failed");
+            h.assertTrue(gear.get(GearSlot.RIG).isEmpty(), "worn rig was not removed");
+
+            int arrows = 0, apples = 0, bread = 0, emptyPacks = 0, emptyRigs = 0;
+            for (int i = 0; i < chest.getContainerSize(); i++) {
+                ItemStack s = chest.getItem(i);
+                if (s.is(Items.ARROW)) arrows += s.getCount();
+                else if (s.is(Items.APPLE)) apples += s.getCount();
+                else if (s.is(Items.BREAD)) bread += s.getCount();
+                else if (s.is(ApocGear.RANDOSERU_PACK.get()) && !Carrier.full(s) && "yellow_cover".equals(Pattern.of(s))) emptyPacks++;
+                else if (s.is(ApocGear.D3CRM_RIG.get()) && !Carrier.full(s)) emptyRigs++;
+            }
+            h.assertTrue(arrows == 35 && apples == 4 && bread == 5 && emptyPacks == 1 && emptyRigs == 1,
+                    "unexpected chest contents: arrows=" + arrows + " apples=" + apples + " bread=" + bread + " packs=" + emptyPacks + " rigs=" + emptyRigs);
+        } finally {
+            leave(player);
+        }
+        h.succeed();
+    }
+
+    /** PlayerActionEvent vetoes dump_carrier, open_ground_backpack, and pickup_backpack cleanly. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void playerActionEventVetoesCarrierActions(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        Consumer<PlayerActionEvent> veto = e -> {
+            if (e.player() == player && (e.action().equals(CarrierDump.ACTION)
+                    || e.action().equals(GroundBackpackEntity.OPEN_ACTION)
+                    || e.action().equals(GroundBackpackEntity.PICKUP_ACTION))) {
+                e.setCanceled(true);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(veto);
+        try {
+            Gear.of(player).set(GearSlot.RIG, full(rig(), Items.ARROW));
+            SimpleContainer chest = new SimpleContainer(27);
+            player.openMenu(new SimpleMenuProvider((id, inv, p) -> ChestMenu.threeRows(id, inv, chest),
+                    net.minecraft.network.chat.Component.literal("chest")));
+            h.assertTrue(!CarrierDump.dumpWorn(player, Carrier.Kind.RIG), "vetoed dump_carrier still ran");
+            player.closeContainer();
+
+            dropAndFlush(h, player, full(ApocGear.DAYPACK.toStack(), Items.BREAD));
+            GroundBackpackEntity gp = h.getLevel().getEntitiesOfClass(
+                    GroundBackpackEntity.class, new AABB(player.blockPosition()).inflate(4)).getFirst();
+            player.setShiftKeyDown(false);
+            h.assertTrue(gp.interact(player, InteractionHand.MAIN_HAND) == InteractionResult.FAIL
+                    && !(player.containerMenu instanceof GroundBackpackMenu), "vetoed open_ground_backpack still opened");
+            player.setShiftKeyDown(true);
+            h.assertTrue(gp.interact(player, InteractionHand.MAIN_HAND) == InteractionResult.FAIL
+                    && !gp.isRemoved(), "vetoed pickup_backpack still picked up");
+            gp.discard();
+        } finally {
+            NeoForge.EVENT_BUS.unregister(veto);
             leave(player);
         }
         h.succeed();
