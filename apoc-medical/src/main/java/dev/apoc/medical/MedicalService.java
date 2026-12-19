@@ -67,6 +67,17 @@ final class MedicalService implements MedicalApi {
         return !rescuer.level().isClientSide() && dev.apoc.medical.downed.Rescue.help(rescuer, downed);
     }
 
+    /** A non-player's rescue of one held with a surgery kit (lib 1.29.0): how, and a tick of it. On the server. */
+    @Override
+    public @Nullable MedicalApi.Use planRescue(LivingEntity rescuer, LivingEntity held, net.minecraft.world.item.ItemStack kit) {
+        return rescuer.level().isClientSide() ? null : dev.apoc.medical.downed.Rescue.planHeld(rescuer, held, kit);
+    }
+
+    @Override
+    public boolean rescue(LivingEntity rescuer, LivingEntity held, net.minecraft.world.item.ItemStack kit) {
+        return !rescuer.level().isClientSide() && dev.apoc.medical.downed.Rescue.rescue(rescuer, held, kit);
+    }
+
     @Override
     public @Nullable MedicalApi.Use plan(LivingEntity user, net.minecraft.world.item.ItemStack drug) {
         return user.level().isClientSide() ? null : dev.apoc.medical.drug.Drugs.plan(user, drug);
