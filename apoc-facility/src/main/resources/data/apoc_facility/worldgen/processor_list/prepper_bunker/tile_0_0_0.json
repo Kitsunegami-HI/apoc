@@ -1,0 +1,8 @@
+{
+  "processors": [
+    {"processor_type": "apoc_facility:other_mods", "blocks": [
+      {"at": [31, 5, 30], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"pool": "apoc_mobs:bosses/greg", "count": 1, "radius": 0, "chance": 1.0, "reach": 96}},
+      {"at": [12, 5, 29], "state": {"Name": "apoc_raid:spawn_marker"}}
+    ]}
+  ]
+}

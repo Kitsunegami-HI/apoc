@@ -257,6 +257,11 @@ public final class StructureTestHelper {
         if (state.getBlock() instanceof HeavyBunkerDoorBlock || state.getBlock() instanceof BulkheadDoorBlock) {
             return true;
         }
+        if (state.getBlock() instanceof DoorBlock door
+                && !(door instanceof SecurityDoorBlock)
+                && door.type().canOpenByHand()) {
+            return true;
+        }
         return state.getCollisionShape(level, abs).isEmpty();
     }
 

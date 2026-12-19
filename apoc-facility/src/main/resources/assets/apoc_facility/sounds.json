@@ -74,5 +74,23 @@
       "apoc_facility:ordnance/flyby_2",
       "apoc_facility:ordnance/flyby_3"
     ]
+  },
+  "rail_motor.shutoff": {
+    "subtitle": "subtitles.apoc_facility.rail_motor.shutoff",
+    "sounds": [
+      {"name": "minecraft:block.iron_trapdoor.close", "type": "event", "pitch": 0.72}
+    ]
+  },
+  "rail_motor.break": {
+    "subtitle": "subtitles.apoc_facility.rail_motor.break",
+    "sounds": [
+      {"name": "minecraft:entity.iron_golem.damage", "type": "event", "pitch": 0.75}
+    ]
+  },
+  "ceiling_rail.break": {
+    "subtitle": "subtitles.apoc_facility.ceiling_rail.break",
+    "sounds": [
+      {"name": "minecraft:block.anvil.destroy", "type": "event", "pitch": 1.15}
+    ]
   }
 }

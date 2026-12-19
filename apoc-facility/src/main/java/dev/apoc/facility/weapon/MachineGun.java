@@ -1,6 +1,7 @@
 package dev.apoc.facility.weapon;
 
 import dev.apoc.facility.FacilityConfig;
+import dev.apoc.facility.military.RailMotorBlock;
 import dev.apoc.facility.military.SandbagBlock;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -76,6 +77,9 @@ public final class MachineGun {
             if (wall != null && shatter(level, gunner, wall)) {
                 from = stop;
                 continue;
+            }
+            if (wall != null && wall.getType() == HitResult.Type.BLOCK) {
+                RailMotorBlock.onWeaponHit(level, gunner instanceof ServerPlayer sp ? sp : null, wall.getBlockPos());
             }
             end = stop;
             block = wall != null && wall.getType() == HitResult.Type.BLOCK;

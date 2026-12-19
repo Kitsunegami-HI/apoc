@@ -2,6 +2,7 @@ package dev.apoc.facility.weapon;
 
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.FacilityConfig;
+import dev.apoc.facility.military.RailMotorBlock;
 import dev.apoc.lib.event.NearMissEvent;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
@@ -84,6 +85,7 @@ public final class BallTurretWeapon {
             end = wall.getLocation();
             blockHit = true;
             flakBurst = true;
+            RailMotorBlock.onWeaponHit(level, gunner, wall.getBlockPos());
         } else {
             end = far;
             blockHit = false;
