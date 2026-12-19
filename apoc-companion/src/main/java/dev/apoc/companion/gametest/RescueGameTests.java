@@ -402,6 +402,32 @@ public final class RescueGameTests {
     }
 
     /**
+     * Logging out while he carries her (apoc-medical puts her down first; here by hand): the copy of her goes with the
+     * logout, before his data is saved, not up to a second later; else at his next login, her chunk's entities not in yet,
+     * she would be made again and be two.
+     */
+    @GameTest(template = ARENA, batch = "rescue_logout")
+    public static void aLogoutWhileCarryingLeavesNoCopy(GameTestHelper h) {
+        clean(h);
+        ServerPlayer owner = RecruitGameTests.player(h, 8.5, 11.5);
+        CompanionEntity her = hired(h, 8.5, 8.5, owner.getUUID());
+        try {
+            fall(her, her.damageSources().generic());
+            h.assertTrue(her.startRiding(owner, true), "she could not be carried");
+            dev.apoc.companion.rescue.CarriedSnapshot.write(owner);
+            h.assertTrue(owner.getPersistentData().contains(dev.apoc.companion.rescue.CarriedSnapshot.KEY), "no copy of her in his data");
+            her.stopRiding();
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(owner));
+            h.assertFalse(owner.getPersistentData().contains(dev.apoc.companion.rescue.CarriedSnapshot.KEY), "the copy of her stayed past his logout");
+        } finally {
+            clean(h);
+            RecruitGameTests.leave(owner);
+            if (!her.isRemoved()) her.discard();
+        }
+        h.succeed();
+    }
+
+    /**
      * Carried aboard (the lead, 2026-12-19): waiting to be rescued, on his shoulder (riding him) as he extracts and goes home
      * to another world (the nether stands in for the ark), she is taken to the infirmary and brought round there as one who
      * extracted (lib 1.31.0 {@code MedicalApi#extracted}): well, no fee taken (his money as it was), no rest, everything she

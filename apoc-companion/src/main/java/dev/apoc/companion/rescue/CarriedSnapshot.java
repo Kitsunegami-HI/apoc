@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -21,7 +22,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * time: vanilla saves no rider of a player with the chunk she is in, so a server that stops without putting her down (a
  * crash) would lose her, and with her hire waiting for a rescue no 千两 could be taken on again. Put down, the copy goes.
  * When he logs in with a copy and she is nowhere to be found, she is made again from it, beside him. A normal stop or a
- * logout puts her down first (apoc-medical), so she is saved where she lies and the copy is gone.
+ * logout puts her down first (apoc-medical), so she is saved where she lies; the copy goes then too ({@link #loggedOut}),
+ * before his data is saved, or at his next login, her chunk's entities not in yet, she would be made again and be two.
  */
 @EventBusSubscriber(modid = ApocCompanion.MODID)
 public final class CarriedSnapshot {
@@ -58,6 +60,15 @@ public final class CarriedSnapshot {
             if (e instanceof CompanionEntity her && Hires.of(player.server).of(her.getUUID()).isPresent()) return her;
         }
         return null;
+    }
+
+    /**
+     * Logging out (a server stopping logs everyone out too), after apoc-medical has put down whom he carried (at the normal
+     * priority) and before his data is saved: the copy goes now, not up to a second later.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) write(player);
     }
 
     @SubscribeEvent
