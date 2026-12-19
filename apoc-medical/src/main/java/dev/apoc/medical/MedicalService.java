@@ -93,6 +93,24 @@ final class MedicalService implements MedicalApi {
         return !rescuer.level().isClientSide() && dev.apoc.medical.downed.Rescue.help(rescuer, downed);
     }
 
+    /** One not a player at a use on another this tick: their downed clock stands still (lib 1.36.0). On the server. */
+    @Override
+    public boolean tend(LivingEntity user, LivingEntity patient) {
+        return !user.level().isClientSide() && dev.apoc.medical.drug.Treatments.tend(user, patient);
+    }
+
+    /** Whether someone else is at a use on {@code patient} now (lib 1.36.0). On the server. */
+    @Override
+    public boolean tended(LivingEntity patient) {
+        return !patient.level().isClientSide() && Bodies.has(patient) && dev.apoc.medical.drug.Treatments.tended(patient);
+    }
+
+    /** Whether a use would stop a bleed of the patient's (lib 1.36.0). On the server. */
+    @Override
+    public boolean stopsBleeding(LivingEntity user, LivingEntity patient, net.minecraft.world.item.ItemStack drug) {
+        return !user.level().isClientSide() && Bodies.has(patient) && dev.apoc.medical.drug.Drugs.stopsBleeding(user, patient, drug);
+    }
+
     /** A non-player's rescue of one held with a surgery kit (lib 1.29.0): how, and a tick of it. On the server. */
     @Override
     public @Nullable MedicalApi.Use planRescue(LivingEntity rescuer, LivingEntity held, net.minecraft.world.item.ItemStack kit) {

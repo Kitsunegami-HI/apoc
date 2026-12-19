@@ -23,8 +23,10 @@ import net.neoforged.neoforge.items.IItemHandler;
  * says has something to treat on them now (lib's {@code MedicalApi#plan}), crouched, her gun down, its motion on her, for
  * as long as it takes (a medic three quarters as long), and then it is used (lib's {@code MedicalApi#use}) and one of it
  * is gone; when it was the last of its kind, she says her medicine runs low. Cut short (her job taken from her, the patient
- * moving off), nothing is spent. Never two on one patient at once ({@link SquadBrain#apply}). Pinned down on her way to
- * another, she stays down and says so.
+ * moving off), nothing is spent; a hit does not cut it short (the lead, 2026-12-19). While she is at another she tends them
+ * (lib 1.36.0 {@code MedicalApi#tend}): one down holds on, their clock standing still, as while helped up. One down she
+ * treats only for their bleeding, with what stops it ({@code MedicalApi#stopsBleeding}), before they are helped up. Never
+ * two on one patient at once ({@link SquadBrain#apply}). Pinned down on her way to another, she stays down and says so.
  *
  * <p>One held (待救, {@link Job.Kind#RESCUE}) she brings round with a surgery kit she carries ({@link #rescue}): apoc-medical's
  * clock, as a player's kit held on her runs it (lib 1.29.0 {@code MedicalApi#rescue}).
@@ -106,6 +108,7 @@ final class Care {
             cancel();
             return;
         }
+        if (patient != her) MedicalApi.get().tend(her, patient);
         if (now >= doneAt) finish(brain);
     }
 
@@ -202,13 +205,17 @@ final class Care {
         nav.moveTo(path, speed);
     }
 
-    /** Begins on {@code patient} with the first thing she carries that treats them now, if no one else is at them. */
+    /**
+     * Begins on {@code patient} with the first thing she carries that treats them now, if no one else is at them; on one
+     * down, the first that stops their bleeding.
+     */
     private void begin(SquadBrain brain, LivingEntity patient, long now) {
         IItemHandler carried = Carried.of(her);
+        boolean down = patient != her && SquadBrain.down(patient);
         for (int i = 0; i < carried.getSlots(); i++) {
             ItemStack s = carried.getStackInSlot(i);
             MedicalApi.Use use = s.isEmpty() ? null : MedicalApi.get().plan(her, patient, s);
-            if (use == null) continue;
+            if (use == null || down && !MedicalApi.get().stopsBleeding(her, patient, s)) continue;
             if (!brain.apply(her, patient)) return;
             using = s.copyWithCount(1);
             slot = i;
@@ -259,6 +266,11 @@ final class Care {
         slot = -1;
         on = null;
         doneAt = -1;
+    }
+
+    /** Whether she has something under way: a use on someone, or a kit held on one held. A hit does not break it off. */
+    boolean busy() {
+        return using != null || rescuing != null;
     }
 
     /** Whom she is putting something on now, as her brain has it too; null for no one. For tests. */

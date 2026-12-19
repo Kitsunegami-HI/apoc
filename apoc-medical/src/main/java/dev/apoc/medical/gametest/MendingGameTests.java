@@ -170,6 +170,43 @@ public final class MendingGameTests {
         });
     }
 
+    /**
+     * The maximum surgery off a bed took (lib 1.36.0; the lead, 2026-12-19) is something to mend: each part short of some
+     * counted, its line saying so, the health missing counted to its whole maximum; mended, every part has all of it back,
+     * full. One down is brought round the same way.
+     */
+    @GameTest(template = EMPTY)
+    public static void theMaxSurgeryTookIsGivenBack(GameTestHelper h) {
+        Sheep down = h.spawnWithNoFreeWill(EntityType.SHEEP, new Vec3(3.5, 1, 1.5));
+        withPlayer(h, player -> {
+            MedicalApi api = MedicalApi.get();
+            Body body = Bodies.of(player);
+            body.reduce(Part.LEFT_LEG, 0.35f);
+            body.reduce(Part.RIGHT_ARM, 0.5f);
+            body.set(Part.RIGHT_ARM, 2);
+            Bodies.apply(player, body);
+            MedicalApi.Treatment t = api.treatment(player).orElse(null);
+            float missing = body.fullMax(Part.LEFT_LEG) - body.hp(Part.LEFT_LEG) + body.fullMax(Part.RIGHT_ARM) - 2;
+            h.assertTrue(t != null && t.reduced() == 2 && t.disabled() == 0 && t.wounds() == 0 && near(t.missing(), missing), "listed " + t + ", short of " + missing);
+            Component leg = lineFor(t, Part.LEFT_LEG).orElse(Component.empty());
+            h.assertTrue(mentions(leg, "apoc_medical.treatment.reduced") && leg.getContents() instanceof TranslatableContents tc && "10.0".equals(tc.getArgs()[2]),
+                    "the left leg should be short of its max, of a whole 10: " + leg);
+            h.assertTrue(api.treat(player), "nothing was mended");
+            for (Part part : Part.ALL) {
+                h.assertTrue(!body.reduced(part) && body.hp(part) == body.fullMax(part), part.id() + " is at " + body.hp(part) + " of " + body.max(part));
+            }
+            h.assertTrue(api.treatment(player).isEmpty(), "more to mend: " + body);
+
+            Body sheep = Bodies.of(down);
+            sheep.reduce(Part.LEFT_LEG, 0.2f);
+            Downed.enter(down, sheep, down.damageSources().generic());
+            MedicalApi.Treatment round = api.bringingRound(down).orElse(null);
+            h.assertTrue(round != null && round.reduced() == 1, "bringing round listed " + round);
+            h.assertTrue(api.bringRound(down) && !sheep.reduced(Part.LEFT_LEG) && sheep.hp(Part.LEFT_LEG) == sheep.fullMax(Part.LEFT_LEG), "brought round short: " + sheep);
+            down.discard();
+        });
+    }
+
     /** One who is down has nothing mended until got up, the lethal wound and all; one well has nothing to mend. */
     @GameTest(template = EMPTY)
     public static void notForTheDownOrTheWell(GameTestHelper h) {

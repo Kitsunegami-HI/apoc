@@ -35,7 +35,6 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -48,11 +47,14 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * patient is in reach, and that the drug can go on that part ({@link Drugs#chooseOn}). The use then runs on the server's
  * own clock (the drug need not be in hand), for as long as using it in hand would take the user, with the motion's beats;
  * doing anything else, going down or out, parting from the patient or moving the drug stops it. When it is done the part
- * is checked again, and only then is the item spent and the drug put to work. Surgery ({@link Surgery}) is a surgery kit
- * used this way on a patient lying on a surgery bed; the screen's surgery button picks the kit from the user's inventory
- * ({@link #operate}). Getting off the bed stops it, and being hurt does. Whether a use is surgery is decided as it begins
- * and kept: a surgery ends as that surgery or, if the part no longer needs it (another has done it), as nothing, nothing
- * spent; a plain use ends as a plain use, however the patient lies by then.
+ * is checked again, and only then is the item spent and the drug put to work. Being hurt stops nothing, the user's use
+ * or the patient's (the lead, 2026-12-19). Surgery ({@link Surgery}) is a surgery kit used this way where it operates:
+ * on a patient lying on a surgery bed, or off one on an arm, a leg or the abdomen at zero; on a bed the screen's surgery
+ * button picks the kit from the user's inventory ({@link #operate}), and getting off the bed stops a surgery begun there.
+ * Whether a use is surgery, and where, is decided as it begins and kept: a surgery ends as that surgery or, if the part no
+ * longer needs it (another has done it), as nothing, nothing spent; a plain use ends as a plain use, however the patient
+ * lies by then. While someone other than the patient has a use under way on one down or out cold, their downed clock
+ * stands still ({@link #tended}), as while they are helped up.
  *
  * <p>Nobody is asked or protected: a patient who minds walks off, and an overdose is the players' own business (the
  * owner's rule, #152: what players should mind themselves is left to them).
@@ -72,11 +74,14 @@ public final class Treatments {
         final ResourceLocation drug;
         final Part part;
         final int length;
-        /** Begun as surgery ({@link Drugs.On#surgery}): it needs the patient to stay on the bed, and ends as surgery or not at all. */
-        final boolean surgery;
+        /**
+         * Begun as surgery ({@link Drugs.On#surgery}), on a surgery bed or off one ({@link Surgery.Site#NONE}: a plain
+         * use): it ends as that surgery or not at all, and one begun on a bed needs the patient to stay there.
+         */
+        final Surgery.Site surgery;
         int done;
 
-        Treatment(ServerPlayer user, LivingEntity patient, int slot, Item item, ResourceLocation drug, Part part, int length, boolean surgery) {
+        Treatment(ServerPlayer user, LivingEntity patient, int slot, Item item, ResourceLocation drug, Part part, int length, Surgery.Site surgery) {
             this.userId = user.getId();
             this.patient = patient.getUUID();
             this.slot = slot;
@@ -87,9 +92,9 @@ public final class Treatments {
             this.surgery = surgery;
         }
 
-        /** Whether what it takes is still there: the drug in its slot, and for surgery the patient on a bed. */
+        /** Whether what it takes is still there: the drug in its slot, and for surgery begun on a bed the patient on one. */
         boolean holds(ServerPlayer user, LivingEntity patient) {
-            return slot(user, slot).is(item) && (!surgery || Lying.is(patient));
+            return slot(user, slot).is(item) && (surgery != Surgery.Site.BED || Lying.is(patient));
         }
 
         /** The drug as the data has it; null if it is gone (a reload). */
@@ -148,10 +153,10 @@ public final class Treatments {
 
     /** Checks that the drug can go on the part now, and begins its use; why it did not, or null. */
     private static @Nullable Component start(ServerPlayer user, LivingEntity patient, int slot, ItemStack stack, ResourceLocation id, Drug drug, Part part) {
-        Drugs.Choice choice = Drugs.chooseOn(Reconciler.settle(patient), id, drug, part, Lying.is(patient));
+        Drugs.Choice choice = Drugs.chooseOn(Reconciler.settle(patient), id, drug, part, Surgery.Site.of(Lying.is(patient)));
         if (choice instanceof Drugs.Nothing nothing) return refuse(user, nothing.reason());
         if (Radiation.needsBed(patient, drug)) return refuse(user, Component.translatable("apoc_medical.drug.needs_bed"));
-        boolean surgery = choice instanceof Drugs.On on && on.surgery();
+        Surgery.Site surgery = choice instanceof Drugs.On on && on.surgery() ? on.site() : Surgery.Site.NONE;
         begin(user, new Treatment(user, patient, slot, stack.getItem(), id, part, Drugs.useTicks(Math.max(1, drug.useTicks()), Downed.is(user)), surgery));
         return null;
     }
@@ -185,9 +190,10 @@ public final class Treatments {
         return user.serverLevel().getEntity(t.patient) instanceof LivingEntity p ? p : null;
     }
 
+    /** Whether surgery on a surgery bed would do anything for {@code part}. */
     private static boolean operable(LivingEntity patient, Part part) {
         Body body = Reconciler.settle(patient);
-        return Surgery.needed(part, BodySync.part(body, part), body.lethal());
+        return Surgery.needed(part, BodySync.part(body, part), body.lethal(), true);
     }
 
     private static void begin(ServerPlayer user, Treatment treatment) {
@@ -201,6 +207,49 @@ public final class Treatments {
     public static void cancel(ServerPlayer user) {
         Treatment t = UNDER_WAY.remove(user.getUUID());
         if (t != null) tell(user.server, user, t, 0);
+    }
+
+    /**
+     * Those not players at a use on someone (lib 1.36.0 {@code MedicalApi#tend}): by patient, each one at it and the server
+     * tick she last said so.
+     */
+    private static final Map<LivingEntity, Map<LivingEntity, Integer>> TENDERS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    /** How long after she last said so one not a player still counts as at it, in ticks: she says so every tick. */
+    static final int TEND_GRACE = 5;
+
+    /**
+     * {@code user}, not a player, is at a use on {@code patient} this tick ({@code MedicalApi#tend}): someone else with a
+     * body, both alive, within {@code treatRange}. Whether it counts.
+     */
+    public static boolean tend(LivingEntity user, LivingEntity patient) {
+        if (user instanceof net.minecraft.world.entity.player.Player || user == patient || !Bodies.has(patient) || !user.isAlive() || !patient.isAlive()
+                || user.level() != patient.level() || user.distanceTo(patient) > MedicalConfig.value(MedicalConfig.TREAT_RANGE) || patient.getServer() == null) return false;
+        synchronized (TENDERS) {
+            TENDERS.computeIfAbsent(patient, p -> new java.util.WeakHashMap<>()).put(user, patient.getServer().getTickCount());
+        }
+        return true;
+    }
+
+    /**
+     * Whether someone other than {@code patient} is at a use on them now ({@code MedicalApi#tended}): a player's from the
+     * medical screen under way (surgery too), or one not a player who {@link #tend tended} them within {@link #TEND_GRACE}
+     * ticks and is still alive, in their level. While one down or out cold is tended, their downed clock stands still.
+     */
+    public static boolean tended(LivingEntity patient) {
+        UUID id = patient.getUUID();
+        for (Map.Entry<UUID, Treatment> e : UNDER_WAY.entrySet()) {
+            if (e.getValue().patient.equals(id) && !e.getKey().equals(id)) return true;
+        }
+        MinecraftServer server = patient.getServer();
+        if (server == null) return false;
+        int now = server.getTickCount();
+        synchronized (TENDERS) {
+            Map<LivingEntity, Integer> at = TENDERS.get(patient);
+            if (at == null) return false;
+            at.entrySet().removeIf(e -> now - e.getValue() > TEND_GRACE || !e.getKey().isAlive() || e.getKey().level() != patient.level());
+            if (at.isEmpty()) TENDERS.remove(patient);
+            return !at.isEmpty();
+        }
     }
 
     /** Whether {@code user} has a use under way from the screen. */
@@ -271,17 +320,17 @@ public final class Treatments {
 
     /**
      * The use is done, as what it began as. A surgery: the part checked once more, and if it still needs it the kit
-     * operates; if not, nothing is done or spent. A plain use: the part checked once more as off a bed, the drug goes on.
+     * operates; if not, nothing is done or spent. A plain use: the part checked once more, no surgery, the drug goes on.
      * Either way the item is spent once used (not a tourniquet taken off).
      */
     private static void finish(ServerPlayer user, LivingEntity patient, Treatment t) {
         Drug drug = t.drug();
         if (drug == null) return;
         Drugs.Result result;
-        if (t.surgery) {
-            result = Drugs.operate(user, patient, t.drug, t.part);
+        if (t.surgery != Surgery.Site.NONE) {
+            result = Drugs.operate(user, patient, t.drug, t.part, t.surgery);
             if (result == Drugs.Result.NOTHING) user.displayClientMessage(Component.translatable("apoc_medical.surgery.nothing_here"), true);
-        } else if (Drugs.chooseOn(Reconciler.settle(patient), t.drug, drug, t.part, false) instanceof Drugs.Nothing nothing) {
+        } else if (Drugs.chooseOn(Reconciler.settle(patient), t.drug, drug, t.part, Surgery.Site.NONE) instanceof Drugs.Nothing nothing) {
             user.displayClientMessage(nothing.reason(), true);
             return;
         } else {
@@ -304,15 +353,6 @@ public final class Treatments {
         Vec3 at = user.getEyePosition().add(user.getLookAngle().scale(0.6)).add(0, -0.4, 0);
         user.serverLevel().sendParticles(new ItemParticleOption(ParticleTypes.ITEM, stack), at.x, at.y, at.z, 5, 0.1, 0.1, 0.1, 0.05);
         user.awardStat(Stats.ITEM_BROKEN.get(stack.getItem()));
-    }
-
-    /** Being hurt stops the user's use of an interruptible drug, as it does a use in hand, and any surgery. */
-    @SubscribeEvent
-    static void hurt(LivingDamageEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer user) || event.getOriginalDamage() <= 0) return;
-        Treatment t = UNDER_WAY.get(user.getUUID());
-        Drug drug = t == null ? null : t.drug();
-        if (t != null && (t.surgery || drug == null || drug.interruptible())) cancel(user);
     }
 
     /** Going down stops it (fainting does too: {@link Downed#faint}). */
@@ -369,5 +409,6 @@ public final class Treatments {
     @SubscribeEvent
     static void stopped(ServerStoppedEvent event) {
         UNDER_WAY.clear();
+        TENDERS.clear();
     }
 }

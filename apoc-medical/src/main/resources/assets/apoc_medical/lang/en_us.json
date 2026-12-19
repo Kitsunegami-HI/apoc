@@ -264,5 +264,8 @@
   "apoc_medical.panel.open": "Wounds (%s)",
   "apoc_medical.treatment.part": "%1$s %2$s/%3$s",
   "apoc_medical.treatment.part.hurt": "%1$s %2$s/%3$s: %4$s",
-  "apoc_medical.treatment.and": ", "
+  "apoc_medical.treatment.and": ", ",
+  "apoc_medical.treatment.reduced": "max down to %s",
+  "apoc_medical.hud.reduced": "%1$s max %2$s%%",
+  "apoc_medical.screen.reduced": "Max down to %1$s (was %2$s)"
 }

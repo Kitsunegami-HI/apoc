@@ -40,8 +40,9 @@ import net.minecraft.world.phys.Vec3;
  * {@code MedicalApi.bringingRound} and {@code bringRound}; the lead, 2026-12-19): up and mended alike, her rescue done;
  * not one counted dead ({@code CompanionQuery.countedDead}: in the infirmary for her revival fee, which is what brings her
  * round). The player himself is listed only when up. A row's slot is the patient's entity id. The price is the config's
- * {@code [services]}: each point of health the parts are short of, each injury, each part at zero, the lethal wound, and
- * a charge for bringing one round. The player pays for all; the money counts towards the merchant's faction's trust as
+ * {@code [services]}: each point of health the parts are short of, each injury, each part at zero, each part whose max
+ * health surgery off a surgery bed lowered (lib 1.36.0: given back whole; the lead, 2026-12-19), the lethal wound, and a
+ * charge for bringing one round. The player pays for all; the money counts towards the merchant's faction's trust as
  * any service's does. Paid at most what the screen showed: the price moves as wounds bleed and heal, so a higher one is
  * refused (the screen is drawn again), a lower one is what is paid.
  */
@@ -148,7 +149,10 @@ public final class Treat implements MerchantService {
         return price(treatment, round, TradeConfig.rules().services());
     }
 
-    /** What treating what {@code treatment} lists costs by {@code rules}: each point short, each injury, each part at zero, the lethal wound. */
+    /**
+     * What treating what {@code treatment} lists costs by {@code rules}: each point short, each injury, each part at zero,
+     * each part short of some of its max health, the lethal wound.
+     */
     public static long price(MedicalApi.Treatment treatment, TradeConfig.ServiceRules rules) {
         return price(treatment, false, rules);
     }
@@ -156,7 +160,8 @@ public final class Treat implements MerchantService {
     /** As {@link #price(MedicalApi.Treatment, TradeConfig.ServiceRules)}, and, if {@code round}, the charge for bringing them round; rounded up once. */
     public static long price(MedicalApi.Treatment treatment, boolean round, TradeConfig.ServiceRules rules) {
         double cost = treatment.missing() * rules.treatPoint() + treatment.wounds() * rules.treatWound()
-                + treatment.disabled() * rules.treatDisabled() + (treatment.lethal() ? rules.treatLethal() : 0) + (round ? rules.treatRound() : 0);
+                + treatment.disabled() * rules.treatDisabled() + treatment.reduced() * rules.treatReduced()
+                + (treatment.lethal() ? rules.treatLethal() : 0) + (round ? rules.treatRound() : 0);
         return (long) Math.ceil(cost - 1e-6);
     }
 

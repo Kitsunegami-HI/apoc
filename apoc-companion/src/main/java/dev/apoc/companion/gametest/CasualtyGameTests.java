@@ -224,6 +224,116 @@ public final class CasualtyGameTests {
     }
 
     /**
+     * Calm; one of them down and bleeding (the stand-in: down, hurt and bleeding), the medic with a bandage (paper): she
+     * stops the bleeding first (lib 1.36.0 {@code MedicalApi#stopsBleeding}; the lead, 2026-12-19: got up bleeding, one
+     * bleeds out in moments), tending her as she does it ({@code MedicalApi#tend}), and only then helps her up; she is
+     * never at helping her up while she bleeds. With nothing on her that stops it, she helps one bleeding up at once.
+     */
+    @GameTest(template = FIELD, batch = "casualty_staunch", timeoutTicks = 900)
+    public static void bleedingSheIsStaunchedBeforeSheIsHelpedUp(GameTestHelper h) {
+        clean(h);
+        forgetUses();
+        ServerPlayer owner = player(h, 20.5, 6.5, 0);
+        CompanionEntity medic = companion(h, 15.5, 7.5, owner, null, WeaponClass.RIFLE);
+        CompanionEntity down = companion(h, 20.5, 12.5, owner, "gametest/assault", WeaponClass.RIFLE);
+        paper(medic, 2);
+        boolean[] helpedBleeding = {false}, staunched = {false}, tended = {false};
+        h.onEachTick(() -> {
+            if (!TestMedical.DOWN.contains(down)) return;
+            if (TestMedical.BLEEDING.contains(down) && on(medic, Job.Kind.HELP_UP, down)) helpedBleeding[0] = true;
+            if (on(medic, Job.Kind.TREAT, down)) staunched[0] = true;
+            if (TestMedical.tendedBy(down) == medic) tended[0] = true;
+        });
+        h.startSequence()
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    TestMedical.DOWN.add(down);
+                    TestMedical.HURT.add(down);
+                    TestMedical.BLEEDING.add(down);
+                })
+                .thenWaitUntil(() -> h.assertFalse(TestMedical.BLEEDING.contains(down), "her bleeding was not stopped: " + what(medic)))
+                .thenWaitUntil(() -> h.assertFalse(TestMedical.DOWN.contains(down), "she is still down: " + what(medic)))
+                .thenExecute(() -> {
+                    h.assertTrue(staunched[0] && !helpedBleeding[0], "the medic did not stop her bleeding before helping her up");
+                    h.assertTrue(treatedOnceBy(medic, down) && papers(medic) == 1, "the medic did not use one bandage on her, once");
+                    h.assertTrue(tended[0], "the medic did not tend her as she bandaged her");
+                    // Bleeding again, and nothing on the medic that stops it: helped up at once.
+                    var carried = Carried.of(medic);
+                    for (int i = 0; i < carried.getSlots(); i++) if (carried.getStackInSlot(i).is(Items.PAPER)) carried.setStackInSlot(i, ItemStack.EMPTY);
+                    Carried.flush(medic);
+                    TestMedical.DOWN.add(down);
+                    TestMedical.HURT.add(down);
+                    TestMedical.BLEEDING.add(down);
+                    staunched[0] = false;
+                })
+                .thenWaitUntil(() -> h.assertFalse(TestMedical.DOWN.contains(down), "with nothing to stop it, she is not helped up: " + what(medic)))
+                .thenExecute(() -> {
+                    try {
+                        h.assertFalse(staunched[0], "with nothing on her that stops it, the medic went to treat her");
+                    } finally {
+                        TestMedical.DOWN.remove(down);
+                        TestMedical.HURT.remove(down);
+                        TestMedical.BLEEDING.remove(down);
+                        leave(owner);
+                        discard(medic, down);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Calm, a wall at their backs; one of them down, the medic helping her up, another beside them. A pig far off in the
+     * open hits both (anyone who hits them does): the other's reflex is to get behind the wall, out of its sight, as ever;
+     * the medic's is not (the lead, 2026-12-19: a hit breaks off no treatment), and she keeps at it until the one down is
+     * up: knocked back a little by the hit, she never goes behind the wall, and stays at helping her up.
+     */
+    @GameTest(template = FIELD, batch = "casualty_hit", timeoutTicks = 600)
+    public static void hitInTheOpenSheKeepsHelpingUp(GameTestHelper h) {
+        clean(h);
+        wall(h, 6, 3, 34, 3, 3);
+        ServerPlayer owner = player(h, 20.5, 5.5, 0);
+        CompanionEntity medic = companion(h, 19.5, 8.5, owner, null, WeaponClass.RIFLE);
+        CompanionEntity other = companion(h, 24.5, 7.5, owner, "gametest/assault", WeaponClass.RIFLE);
+        CompanionEntity down = companion(h, 20.5, 9.5, owner, "gametest/support", WeaponClass.RIFLE);
+        net.minecraft.world.entity.animal.Pig pig = h.spawn(net.minecraft.world.entity.EntityType.PIG, new Vec3(20.5, 0, 24.5));
+        pig.setNoAi(true);
+        pig.setInvulnerable(true);
+        double[] nearestTheWall = {Double.MAX_VALUE};
+        boolean[] hit = {false}, leftHer = {false};
+        h.onEachTick(() -> {
+            if (!hit[0] || !TestMedical.DOWN.contains(down)) return;
+            nearestTheWall[0] = Math.min(nearestTheWall[0], h.relativeVec(medic.position()).z);
+            if (!on(medic, Job.Kind.HELP_UP, down)) leftHer[0] = true;
+        });
+        h.startSequence()
+                .thenIdle(10)
+                .thenExecute(() -> TestMedical.DOWN.add(down))
+                .thenWaitUntil(() -> h.assertTrue(medic.body().tending() && TestMedical.HELPED.getOrDefault(down, 0) > 10, "the medic is not helping her up: " + what(medic, other)))
+                .thenExecute(() -> {
+                    for (CompanionEntity c : List.of(medic, other)) {
+                        c.invulnerableTime = 0;
+                        c.hurt(c.damageSources().mobAttack(pig), 0.5f);
+                    }
+                    h.assertTrue(medic.hitBy() == pig && other.hitBy() == pig, "the pig's hits did not land");
+                    h.assertFalse(new dev.apoc.companion.body.ReflexGoal(medic).canUse(), "hit in the open, the medic would break off to take cover");
+                    h.assertTrue(new dev.apoc.companion.body.ReflexGoal(other).canUse(), "hit in the open, the other would not take cover");
+                    hit[0] = true;
+                })
+                .thenWaitUntil(() -> h.assertFalse(TestMedical.DOWN.contains(down), "she is still down: " + what(medic, other)))
+                .thenExecute(() -> {
+                    try {
+                        h.assertTrue(nearestTheWall[0] > 4.5, "the medic went behind the wall, to z " + nearestTheWall[0]);
+                        h.assertFalse(leftHer[0], "the medic left off helping her up once hit: " + what(medic, other));
+                    } finally {
+                        TestMedical.DOWN.remove(down);
+                        leave(owner);
+                        discard(medic, other, down, pig);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /**
      * The rule: a medic goes to one down over a nearer one who is not, unless she is more than 8 blocks further. Two squads,
      * calm, each with one down: in the one the medic is 5 blocks further than the other, and goes; in the other 12, and the
      * nearer one goes. The other covers.

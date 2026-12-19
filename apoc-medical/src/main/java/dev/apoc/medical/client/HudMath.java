@@ -43,6 +43,21 @@ public final class HudMath {
         return colorBlind ? lerp(0xFFE8D040, 0xFF3C9CD8, t) : lerp(0xFFC8C830, 0xFF40B040, t);
     }
 
+    /** How much of a part's bar its health fills, 0–1: the bar stands for its whole maximum, before surgery off a bed took any. */
+    public static float filled(BodyState.PartState part) {
+        return Mth.clamp(part.hp() / Math.max(part.full(), 1e-3f), 0, 1);
+    }
+
+    /** The share of a part's bar surgery off a surgery bed took, 0–1, drawn at its end as out of reach; 0 for none. */
+    public static float lostShare(BodyState.PartState part) {
+        return part.reduced() ? Mth.clamp(1 - part.max() / Math.max(part.full(), 1e-3f), 0, 1) : 0;
+    }
+
+    /** What is left of a part's maximum, in whole percent of its whole one; 100 for all of it. */
+    public static int keptPercent(BodyState.PartState part) {
+        return Math.round(100 * (1 - lostShare(part)));
+    }
+
     /** How bad the pain feels, in words: 0 none, 1 mild (from 1), 2 moderate (from 3), 3 severe (from 6). */
     public static int painLevel(float pain) {
         if (pain >= 6) return 3;

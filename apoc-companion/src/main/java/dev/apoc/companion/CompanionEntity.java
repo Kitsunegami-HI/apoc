@@ -355,8 +355,9 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         // Waiting to be rescued, or for her fee: past harm (apoc-medical's held one too), but what passes all (/kill, the void).
         if (!level().isClientSide() && awaitingRescue() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         boolean hurt = super.hurt(source, amount);
-        // Hit as she lies in a bed awake, she is up (vanilla wakes a sleeper as it is; off a surgery bed too).
-        if (hurt && !level().isClientSide() && lyingAwake()) getUpFromBed();
+        // Hit as she lies in a bed awake, she is up (vanilla wakes a sleeper as it is; off a surgery bed too); not while
+        // someone treats her there (the lead, 2026-12-19: a hit breaks off no treatment).
+        if (hurt && !level().isClientSide() && lyingAwake() && !ApocServices.get(MedicalApi.KEY).tended(this)) getUpFromBed();
         if (hurt && !level().isClientSide() && source.getEntity() instanceof LivingEntity by && by != this && !SquadView.get().sameSquad(this, by)) {
             grudges.put(by.getUUID(), level().getGameTime() + GRUDGE);
             hitBy = by;

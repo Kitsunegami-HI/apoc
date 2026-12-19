@@ -132,10 +132,16 @@ public final class ScreenGameTests {
         body.setStabilized(true);
         goes(h, BodySync.state(player, body), MedicalItems.SURGERY_KIT, Part.CHEST, "apoc_medical.drug.needs_bed");
         goes(h, BodySync.state(player, body), MedicalItems.SURGERY_KIT, Part.CHEST, true, null);
-        goes(h, state, MedicalItems.SURGERY_KIT, Part.LEFT_LEG, "apoc_medical.drug.needs_bed");
+        // A leg at zero: a surgery kit brings it back off a bed too, short of some of its maximum (the lead, 2026-12-19).
+        goes(h, state, MedicalItems.SURGERY_KIT, Part.LEFT_LEG, null);
         goes(h, state, MedicalItems.SURGERY_KIT, Part.LEFT_LEG, true, null);
         goes(h, state, MedicalItems.FIELD_KIT, Part.LEFT_LEG, true, "apoc_medical.drug.part_disabled");
         goes(h, state, MedicalItems.SURGERY_KIT, Part.ABDOMEN, true, "apoc_medical.drug.nothing_here");
+        // A leg short of some of its maximum: only a bed's surgery gives it back.
+        body.set(Part.LEFT_LEG, 10);
+        body.reduce(Part.LEFT_LEG, 0.35f);
+        goes(h, BodySync.state(player, body), MedicalItems.SURGERY_KIT, Part.LEFT_LEG, "apoc_medical.drug.needs_bed");
+        goes(h, BodySync.state(player, body), MedicalItems.SURGERY_KIT, Part.LEFT_LEG, true, null);
         leave(player);
         h.succeed();
     }

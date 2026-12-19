@@ -184,14 +184,15 @@ public final class Limbs {
     }
 
     /**
-     * One strain on disabled or fractured legs: {@code strainDamage} booked on them and {@code strainPain} added.
-     * Fractured legs also make a bone-shift sound and post a {@link NoiseEvent}. Public for GameTests.
+     * One strain on disabled legs or legs with an unsplinted fracture: {@code strainDamage} booked on them and
+     * {@code strainPain} added. Fractured legs also make a bone-shift sound and post a {@link NoiseEvent}. A splinted
+     * fracture is no strain (the lead, 2026-12-19: once treated it only hurts and makes falls worse). Public for GameTests.
      */
     public static void strain(ServerPlayer player) {
         Body body = Bodies.peek(player);
         if (body == null || body.downed() || body.fainted() || player.getAbilities().invulnerable || player.isDeadOrDying()) return;
-        float leftFrac = fractureFactor(body, Part.LEFT_LEG, 1f, 0.5f);
-        float rightFrac = fractureFactor(body, Part.RIGHT_LEG, 1f, 0.5f);
+        float leftFrac = fractureFactor(body, Part.LEFT_LEG, 1f, 0f);
+        float rightFrac = fractureFactor(body, Part.RIGHT_LEG, 1f, 0f);
         float leftFactor = body.disabled(Part.LEFT_LEG) ? 1f : leftFrac;
         float rightFactor = body.disabled(Part.RIGHT_LEG) ? 1f : rightFrac;
         float sum = leftFactor + rightFactor;
@@ -206,7 +207,7 @@ public final class Limbs {
         fractureNoise(player, Math.max(leftFrac, rightFrac));
     }
 
-    /** Falling on fractured legs multiplies fall damage, adds pain, and makes noise. */
+    /** Falling on fractured legs, splinted or not (splinted, less), multiplies fall damage, adds pain, and makes noise. */
     @SubscribeEvent
     static void fall(LivingIncomingDamageEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !event.getSource().is(DamageTypeTags.IS_FALL)

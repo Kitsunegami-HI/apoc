@@ -150,8 +150,8 @@ public final class TreatGameTests {
     }
 
     /**
-     * A use stops, spending nothing, when the patient goes out of reach, when the drug leaves its slot, when the user is
-     * hurt (a bandage can be interrupted), and when they go down.
+     * A use stops, spending nothing, when the patient goes out of reach, when the drug leaves its slot, and when the user
+     * goes down. Being hurt does not stop it, the user or the patient (the lead, 2026-12-19).
      */
     @GameTest(template = EMPTY)
     public static void stops(GameTestHelper h) {
@@ -171,8 +171,8 @@ public final class TreatGameTests {
             h.assertFalse(Treatments.underWay(medic), "the use went on with the bandage moved out of its slot");
             starts(h, Treatments.request(medic, patient.getId(), 5, Part.LEFT_LEG), "the third use");
             hurt(medic, medic.damageSources().generic(), 1);
-            h.assertFalse(Treatments.underWay(medic), "being hurt did not stop the use");
-            starts(h, Treatments.request(medic, patient.getId(), 5, Part.LEFT_LEG), "the fourth use");
+            hurt(patient, patient.damageSources().generic(), 1);
+            h.assertTrue(Treatments.underWay(medic), "being hurt, the medic or the patient, stopped the use");
             Downed.enter(medic, Bodies.of(medic), medic.damageSources().generic());
             h.assertFalse(Treatments.underWay(medic), "going down did not stop the use");
             h.assertTrue(medic.getInventory().getItem(5).getCount() == 2, "a stopped use spent a bandage");
