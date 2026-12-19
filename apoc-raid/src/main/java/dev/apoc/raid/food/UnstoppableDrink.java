@@ -17,6 +17,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
@@ -203,12 +204,23 @@ public final class UnstoppableDrink {
         if (isDrinking(event.getEntity())) event.setCanceled(true);
     }
 
+    /**
+     * Nothing is thrown away mid-chug. The jug goes back into the slot it is drunk from (in any other slot the chug
+     * would end with the jug still full); anything else goes back into the inventory, and what does not fit falls as
+     * usual (a cancelled toss is gone for good).
+     */
     @SubscribeEvent
     static void onToss(ItemTossEvent event) {
-        if (isDrinking(event.getPlayer())) {
-            ItemStack dropped = event.getEntity().getItem();
+        Player player = event.getPlayer();
+        if (!isDrinking(player)) return;
+        ItemStack dropped = event.getEntity().getItem();
+        Inventory inventory = player.getInventory();
+        int slot = player.getData(STATE).slot();
+        if (dropped.is(RaidFoods.UNSTOPPABLE_WATER.get()) && inventory.getItem(slot).isEmpty()) {
+            inventory.setItem(slot, dropped.copy());
             event.setCanceled(true);
-            event.getPlayer().getInventory().add(dropped);
+        } else if (inventory.add(dropped)) {
+            event.setCanceled(true);
         }
     }
 }

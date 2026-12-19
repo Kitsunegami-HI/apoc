@@ -31,8 +31,11 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -149,6 +152,40 @@ public final class ExpansionLootGameTests {
             h.assertTrue(player.getFoodData().getFoodLevel() == 20, "hunger was not refilled to 20");
             h.assertTrue(player.hasEffect(MobEffects.CONFUSION), "nausea not applied after chugging whole jug");
             h.assertTrue(PlayerActionEvent.allowed(player, ApocRaid.id("test_action")), "actions still blocked after finishing");
+        } finally {
+            UnstoppableDrink.clear(player);
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /**
+     * Tossing the jug mid-chug (Q) puts it back in the slot it is drunk from even with a free slot before it, so the chug
+     * goes on; something else tossed with no room left falls to the ground rather than vanishing.
+     */
+    @GameTest(template = EMPTY)
+    public static void tossingTheJugDoesNotEndTheChug(GameTestHelper h) {
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        try {
+            player.setGameMode(GameType.SURVIVAL);
+            Inventory inventory = player.getInventory();
+            inventory.setItem(4, new ItemStack(RaidFoods.UNSTOPPABLE_WATER.get()));
+            inventory.selected = 4;
+            h.assertTrue(UnstoppableDrink.start(player, InteractionHand.MAIN_HAND), "unstoppable drink did not start");
+
+            player.drop(false);
+            UnstoppableDrink.step(player);
+            h.assertTrue(inventory.getItem(4).is(RaidFoods.UNSTOPPABLE_WATER.get()),
+                    "the tossed jug is not back in slot 4 but in " + inventory.findSlotMatchingItem(new ItemStack(RaidFoods.UNSTOPPABLE_WATER.get())));
+            h.assertTrue(UnstoppableDrink.isDrinking(player), "tossing the jug ended the chug");
+
+            for (int i = 0; i < inventory.items.size(); i++) {
+                if (i != 4) inventory.setItem(i, new ItemStack(Items.COBBLESTONE, 64));
+            }
+            ItemEntity thrown = player.drop(new ItemStack(Items.DIAMOND), false);
+            h.assertTrue(thrown != null && h.getLevel().getEntity(thrown.getId()) == thrown && thrown.getItem().is(Items.DIAMOND),
+                    "a diamond tossed with a full inventory was lost");
+            thrown.discard();
         } finally {
             UnstoppableDrink.clear(player);
             RaidTestPlayers.leave(player);
