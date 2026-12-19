@@ -1,8 +1,7 @@
 {
   "value": 1,
   "sorts": [
-    "medicine",
-    "medical_goods"
+    "medicine"
   ],
   "loot_table": "apoc_raid:container/medical_cabinet",
   "rows": 1,
