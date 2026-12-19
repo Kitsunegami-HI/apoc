@@ -23,7 +23,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   <li>{@code /apoc_companion shopkeeper}: 千两 opens shop where the one who runs it stands;</li>
  *   <li>{@code /apoc_companion recruit <companion> <player>}: she becomes that player's companion as if he had paid her
  *   price, wherever either is, whatever his squad and money (and someone else's she is no longer);</li>
- *   <li>{@code /apoc_companion hires}: who has taken on whom.</li>
+ *   <li>{@code /apoc_companion hires}: who has taken on whom, and how each is (well, waiting to be rescued, in the infirmary, resting).</li>
  * </ul>
  */
 @EventBusSubscriber(modid = ApocCompanion.MODID)
@@ -65,7 +65,8 @@ public final class CompanionCommands {
                     for (Hires.Hire h : hires) {
                         String owner = server.getProfileCache() == null ? h.owner().toString()
                                 : server.getProfileCache().get(h.owner()).map(p -> p.getName()).orElse(h.owner().toString());
-                        c.getSource().sendSuccess(() -> Component.translatable("commands.apoc_companion.hires.entry", h.who(), h.companion().toString(), owner), false);
+                        c.getSource().sendSuccess(() -> Component.translatable("commands.apoc_companion.hires.entry", h.who(), h.companion().toString(), owner,
+                                Component.translatable("apoc_companion.hub.state." + (h.plight() == dev.apoc.companion.rescue.Plight.FINE ? "fine" : h.plight().getSerializedName()))), false);
                     }
                     return hires.size();
                 })));

@@ -4,7 +4,6 @@ import com.mojang.logging.LogUtils;
 import dev.apoc.lib.data.Cost;
 import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.trade.ApocTrade;
-import dev.apoc.trade.TradeClock;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.network.chat.Component;
@@ -19,7 +18,8 @@ import org.slf4j.Logger;
  *
  * <ol>
  *   <li>{@link PlayerActionEvent} {@code apoc_trade:buy}: another mod may refuse (a downed player, say).</li>
- *   <li>The offer must be unlocked for the player, the count within its limit for this restock, every cost available
+ *   <li>The offer must be stocked in this restock ({@link Shelf#stocked}), unlocked for the player, the count within its
+ *   limit for this restock, every cost available
  *   here and payable once.</li>
  *   <li>Then, inside a {@link Transaction}: each cost is paid once per item bought, then the reward is given once per
  *   item. If a cost refuses (the player could pay for some but not all), or anything throws, the transaction puts the
@@ -64,13 +64,17 @@ public final class ShelfTrade {
         }
     }
 
-    /** How many more times {@code player} may buy offer {@code index} before the shelf restocks; empty if unlimited. */
+    /** How many more times {@code player} may buy offer {@code index} before the shelf restocks by the clock; empty if unlimited. */
     public static Optional<Integer> left(ServerPlayer player, ResourceLocation shelfId, Shelf shelf, int index) {
+        return left(player, shelfId, shelf, index, Restock.CLOCK);
+    }
+
+    /** How many more times {@code player} may buy offer {@code index} before the shelf restocks as {@code restock} says; empty if unlimited. */
+    public static Optional<Integer> left(ServerPlayer player, ResourceLocation shelfId, Shelf shelf, int index, Restock restock) {
         if (index < 0 || index >= shelf.offers().size()) return Optional.empty();
         Shelf.Offer offer = shelf.offers().get(index);
         if (offer.limit().isEmpty()) return Optional.empty();
-        long period = TradeClock.period(shelf.restockMillis());
-        int bought = ShelfLedger.get(player.server).bought(shelfId, period, shelf.key(index), player.getUUID());
+        int bought = ShelfLedger.get(player.server).bought(shelfId, restock.period(shelf), shelf.key(index), player.getUUID());
         return Optional.of(Math.max(0, offer.limit().get() - bought));
     }
 
@@ -78,18 +82,26 @@ public final class ShelfTrade {
         return buy(player, shelfId, shelf, index, 1);
     }
 
+    /** Buys {@code count} of offer {@code index} from a shelf that restocks by the clock. */
     public static Result buy(ServerPlayer player, ResourceLocation shelfId, Shelf shelf, int index, int count) {
+        return buy(player, shelfId, shelf, index, count, Restock.CLOCK);
+    }
+
+    /** Buys {@code count} of offer {@code index}, counted against its limit until the shelf restocks as {@code restock} says. */
+    public static Result buy(ServerPlayer player, ResourceLocation shelfId, Shelf shelf, int index, int count, Restock restock) {
         PlayerActionEvent check = PlayerActionEvent.check(player, ACTION);
         if (check.isCanceled()) return new Result(Outcome.REFUSED, 0, Optional.ofNullable(check.reason()));
         if (index < 0 || index >= shelf.offers().size() || count < 1 || count > MAX_COUNT) return Result.of(Outcome.NO_SUCH_OFFER);
+        long period = restock.period(shelf);
+        // Not stocked this time (its chance did not come up): the shelf has no such offer until it restocks.
+        if (!shelf.stocked(shelfId, index, period)) return Result.of(Outcome.NO_SUCH_OFFER);
         Shelf.Offer offer = shelf.offers().get(index);
         // The condition first: a hidden offer answers HIDDEN to anything, so a made-up request learns nothing about it.
         if (!offer.unlockedFor(player)) {
             return offer.lockedReason().isPresent() ? new Result(Outcome.LOCKED, 0, offer.lockedReason()) : Result.of(Outcome.HIDDEN);
         }
         if (count > 1 && offer.oneAtATime()) return Result.of(Outcome.ONE_AT_A_TIME);
-        long period = TradeClock.period(shelf.restockMillis());
-        if (left(player, shelfId, shelf, index).map(n -> n < count).orElse(false)) return Result.of(Outcome.SOLD_OUT);
+        if (left(player, shelfId, shelf, index, restock).map(n -> n < count).orElse(false)) return Result.of(Outcome.SOLD_OUT);
         Outcome paid = pay(player, offer.price(), count, () -> {
             for (int n = 0; n < count; n++) offer.reward().grant(player);
         }, count + " of offer " + shelf.key(index) + " of " + shelfId);

@@ -14,8 +14,19 @@ public enum WheelEntry {
     STACK,
     /** A door: hold the doorway. */
     HOLD_DOOR,
-    /** A door: open and enter, flash or charge breach. Phase 2: shown, not yet given. */
-    BREACH,
+    /** A door: stack, and on the word one opens it and they go in. */
+    OPEN_GO,
+    /** A door: stack, and on the word one opens it, another throws a flashbang in, and they go in once it has gone off. */
+    FLASH_GO,
+    /** A door: stack, one sticks a charge on it and they back off; on the word it goes off and they go in. */
+    CHARGE_GO,
+    /**
+     * A door or wall they were ordered to: the word, 进 (stacked: a countdown and in; not yet: in as soon as they are, 就位就执行);
+     * a door they were not: stack, open and go as soon as they are in place.
+     */
+    GO,
+    /** A wall: stack on it, one sticks a charge on it and they back off; on the word the hole it blows is the way in. */
+    WALL_CHARGE,
     /** Someone down: go and help them up. */
     HELP_UP,
     /** One's own companion: select her, or let her go if she is selected. */
@@ -37,9 +48,9 @@ public enum WheelEntry {
     ON_MY_LEAD,
     HOLD_FIRE;
 
-    /** Whether it can be given yet: breaching comes in phase 2. */
+    /** Whether it can be given: all can now (breaching was greyed until phase 2 came). */
     public boolean enabled() {
-        return this != BREACH;
+        return true;
     }
 
     /** The rule of engagement it sets, if that is what it does. */

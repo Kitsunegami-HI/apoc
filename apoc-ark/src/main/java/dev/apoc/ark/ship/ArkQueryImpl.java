@@ -61,6 +61,12 @@ public final class ArkQueryImpl implements ArkQuery {
         return spot(player.server, reason).map(s -> GlobalPos.of(ArkDimension.key(), s.pos()));
     }
 
+    /** The same for one with no player to ask for (lib 1.27.0): a companion brought aboard on her own. */
+    @Override
+    public Optional<GlobalPos> returnPoint(MinecraftServer server, Return reason) {
+        return spot(server, reason).map(s -> GlobalPos.of(ArkDimension.key(), s.pos()));
+    }
+
     /** Where a player who comes back for {@code reason} stands, and which way they face. */
     public static Optional<ArkState.Spot> spot(MinecraftServer server, Return reason) {
         if (ArkDimension.level(server) == null) return Optional.empty();

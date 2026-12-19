@@ -6,6 +6,7 @@ import dev.apoc.companion.Carried;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Outfit;
 import dev.apoc.companion.shop.ShopGear;
+import dev.apoc.companion.shop.Shopfront;
 import dev.apoc.gear.ApocGear;
 import dev.apoc.gear.Gear;
 import dev.apoc.gear.GearSlot;
@@ -24,24 +25,21 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import org.slf4j.Logger;
 
 /**
  * Taking 千两 on (design doc: the trader, and companions; the lead, 2026-12-18): a player at her stall pays her price
  * ({@code [recruit] price} of the server config, 30,000 by default) and she joins him. The server checks, in order: she keeps shop and is
- * nobody's; no one else has taken her on ({@link Hires}: she is one of a kind); he is near her; his squad has a place for
- * her (raid's cap counts players and their companions); he can pay. Then the lib's {@link PlayerActionEvent} (others may
- * refuse it), and the wallet. Refused, nothing is taken and he is told why.
+ * nobody's; he has no 千两 of his own yet ({@link Hires}: one each; the one he has counts whether she is well, waiting to be
+ * rescued, in the infirmary or resting); he is near her; his squad has a place for her (raid's cap counts players and
+ * their companions); he can pay. Then the lib's {@link PlayerActionEvent} (others may refuse it), and the wallet. Refused,
+ * nothing is taken and he is told why.
  *
  * <p>Taken on ({@link #join}), she is his: she leaves her shop (and the stall's mark, so it leaves her when it moves),
  * changes into her field clothes, takes her apron's lining off, keeps the gun in her hands as it is, and carries a small
- * kit in a daypack: two magazines' worth of rounds for that gun and the basic medicine she kept shop with. From then on
- * the stall's marker brings no other 千两 ({@link #onJoin}).
+ * kit in a daypack: two magazines' worth of rounds for that gun and the basic medicine she kept shop with. The stall goes
+ * on as ever (the lead, 2026-12-19: 千两屋照常刷新): wherever it moves it brings a 千两 keeping shop, for whoever has none.
  */
-@EventBusSubscriber(modid = ApocCompanion.MODID)
 public final class Recruiting {
     private static final Logger LOG = LogUtils.getLogger();
     /** The action posted before she is paid, and the reason her price is taken for. */
@@ -53,7 +51,7 @@ public final class Recruiting {
 
     /** How it went: a translation key under {@code apoc_companion.recruit.}; {@link #HIRED} alone went through. */
     public enum Outcome {
-        HIRED, NOT_FOR_HIRE, TAKEN, FAR, SQUAD_FULL, POOR, REFUSED;
+        HIRED, NOT_FOR_HIRE, HAS_ONE, FAR, SQUAD_FULL, POOR, REFUSED;
 
         public String key() {
             return "apoc_companion.recruit." + name().toLowerCase(java.util.Locale.ROOT);
@@ -80,21 +78,23 @@ public final class Recruiting {
         return Wallet.get().balance(player.getUUID());
     }
 
-    /** Opens her screen for {@code player}: her greeting, her price and his balance. */
+    /** Opens her screen for {@code player}: her greeting, her price and his balance, her shop if there is one. */
     public static void open(ServerPlayer player, CompanionEntity her) {
         long price = price(), balance = balance(player);
-        player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new RecruitMenu(id, inventory, her, price, balance), her.getDisplayName()),
+        boolean trades = Shopfront.get().present();
+        player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new RecruitMenu(id, inventory, her, price, balance, trades), her.getDisplayName()),
                 buf -> {
                     buf.writeVarInt(her.getId());
                     buf.writeVarLong(price);
                     buf.writeVarLong(balance);
+                    buf.writeBoolean(trades);
                 });
     }
 
     /** Why {@code player} cannot take {@code her} on now, before anything is paid; null if he can. */
     public static @Nullable Outcome check(ServerPlayer player, CompanionEntity her) {
         if (!her.isAlive() || her.downed() || !her.keepsShop() || her.getOwnerUUID() != null) return Outcome.NOT_FOR_HIRE;
-        if (Hires.of(player.server).taken(Hires.SENRYOU)) return Outcome.TAKEN;
+        if (Hires.of(player.server).has(player.getUUID(), Hires.SENRYOU)) return Outcome.HAS_ONE;
         if (player.level() != her.level() || player.distanceToSqr(her) > NEAR * NEAR) return Outcome.FAR;
         if (SquadView.get().room(player) < 1) return Outcome.SQUAD_FULL;
         if (Wallet.get().balance(player.getUUID()) < price()) return Outcome.POOR;
@@ -113,6 +113,8 @@ public final class Recruiting {
         long price = price();
         if (price > 0 && !Wallet.get().withdraw(player.getUUID(), price, ACTION)) return Outcome.POOR;
         join(her, player.getUUID());
+        // The money in her hand: 见钱眼开 (coins in her eyes), then glad to be along.
+        her.act("act_greedy", 35);
         her.say(dev.apoc.companion.Lines.RECRUITED);
         LOG.info("{} took on {} ({}) for {}", player.getGameProfile().getName(), her.getDisplayName().getString(), her.getUUID(), price);
         return Outcome.HIRED;
@@ -163,16 +165,5 @@ public final class Recruiting {
             case POOR -> Component.translatable(outcome.key(), price() - balance(player));
             default -> Component.translatable(outcome.key());
         };
-    }
-
-    /**
-     * Once someone has taken 千两 on, the stall's marker ({@code open_shop}) brings no other: one about to open shop where it
-     * put her does not come into the world, whether just put there or read from a chunk before her first tick.
-     */
-    @SubscribeEvent
-    static void onJoin(EntityJoinLevelEvent event) {
-        if (event.getLevel().isClientSide() || !(event.getEntity() instanceof CompanionEntity her) || !her.opensShopHere()) return;
-        MinecraftServer server = event.getLevel().getServer();
-        if (server != null && Hires.of(server).taken(Hires.SENRYOU)) event.setCanceled(true);
     }
 }

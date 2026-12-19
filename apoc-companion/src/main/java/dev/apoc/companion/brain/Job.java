@@ -41,10 +41,36 @@ public record Job(Kind kind, String key, @Nullable UUID leader, Vec3 anchor, flo
         STACK,
         /** Watch a doorway from a spot off its line. */
         DOOR,
+        /**
+         * Work at the door (or wall) of a way in (design doc: 实际做法：突入): open it, throw a flashbang in, stick a charge on
+         * it, set the charge off. What, the brain says ({@link SquadBrain#work}).
+         */
+        BREACH,
+        /** Go in through a door to her spot in the room (a corner, straight ahead, by the door) and hold it. */
+        ENTER,
+        /**
+         * Follow her player through the doorway at the anchor (into the next room, his way the yaw), slicing the pie on
+         * her way: the first of them through.
+         */
+        PIE,
         /** Go to someone down and help them up. */
         HELP_UP,
-        /** Stand by someone being helped up, watching out for the one helping. */
+        /**
+         * Go to one of the squad held ({@code about}: 待救, waiting to be rescued) and bring her round with a surgery kit she
+         * carries, kneeling at her for the kit's time (design doc: companions, 倒下、待救和复活). Ordered, she runs there
+         * ({@code urgent}); on her own, she is in no hurry.
+         */
+        RESCUE,
+        /**
+         * Stand by someone being seen to (helped up, treated, treating herself), watching out for them: between them and
+         * the enemy, or, by one treating herself, the way she watched.
+         */
         COVER,
+        /**
+         * Treat someone of the squad ({@code about}) with what she carries: herself where she is, or another, whom she goes
+         * to first (design doc: companions, squad AI, 实际做法：救治).
+         */
+        TREAT,
         /**
          * In a fight: take a position of her own within {@code leash} of the anchor (her player, or the point held), in
          * cover, and fight her target ({@code about}) from it as the rule of engagement lets her.

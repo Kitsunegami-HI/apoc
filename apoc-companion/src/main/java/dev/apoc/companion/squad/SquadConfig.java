@@ -4,8 +4,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
  * apoc-companion's server config ({@code serverconfig/apoc_companion-server.toml}), the module's one: the squad command
- * key's (how far a ping reaches and how long it shows; synced to clients, which aim as far as the server takes), and what
- * 千两 asks to join a player.
+ * key's (how far a ping reaches and how long it shows; synced to clients, which aim as far as the server takes), what
+ * 千两 asks to join a player, and her rescue's (permanent death, the rest after revival).
  */
 public final class SquadConfig {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
@@ -37,9 +37,44 @@ public final class SquadConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.comment("A hired companion who would die waits to be rescued instead (design doc: companions, 倒下、待救和复活).").push("rescue");
+    }
+
+    /** Permanent death (the lead: a server switch the pack leaves off): she dies as she did before, and her hire with her. */
+    static final ModConfigSpec.BooleanValue PERMADEATH = BUILDER
+            .comment("Whether a hired companion dies for good, as other mobs do, and her hire ends with her. Off: she waits to be rescued instead.")
+            .define("permadeath", false);
+
+    /** How long she rests in the infirmary, revived or her rescue given up, before she may go out again (real minutes). */
+    static final ModConfigSpec.IntValue REST_MINUTES = BUILDER
+            .comment("How long a companion rests in the ark's infirmary, revived or her rescue given up, before she may go on duty again: real minutes.")
+            .defineInRange("restMinutes", 30, 0, 100_000);
+
+    static {
+        BUILDER.pop();
     }
 
     public static final ModConfigSpec SPEC = BUILDER.build();
+
+    /** For GameTests: permanent death on or off whatever the config says; null to go by it again. */
+    private static volatile @javax.annotation.Nullable Boolean permadeathForTests;
+
+    /** Whether hired companions die for good ({@code [rescue] permadeath}). */
+    public static boolean permadeath() {
+        Boolean test = permadeathForTests;
+        if (test != null) return test;
+        return SPEC.isLoaded() ? PERMADEATH.get() : PERMADEATH.getDefault();
+    }
+
+    /** For GameTests: {@link #permadeath} is {@code on} until called again with null. */
+    public static void permadeathForTests(@javax.annotation.Nullable Boolean on) {
+        permadeathForTests = on;
+    }
+
+    /** How long she rests ({@code [rescue] restMinutes}), in milliseconds of real time. */
+    public static long restMillis() {
+        return 60_000L * (SPEC.isLoaded() ? REST_MINUTES.get() : REST_MINUTES.getDefault());
+    }
 
     private SquadConfig() {}
 

@@ -29,10 +29,16 @@ final class HubText {
         UiSkin skin = UiSkin.get();
         return switch (state) {
             case FINE -> skin.colour(UiSkin.POSITIVE);
-            case DOWNED -> skin.colour(UiSkin.WARNING);
-            case OUT -> skin.colour(UiSkin.NEGATIVE);
-            case DEAD, AWAY -> skin.colour(UiSkin.MUTED);
+            case DOWNED, RESTING -> skin.colour(UiSkin.WARNING);
+            case OUT, AWAITING -> skin.colour(UiSkin.NEGATIVE);
+            case DEAD, AWAY, INFIRMARY -> skin.colour(UiSkin.MUTED);
         };
+    }
+
+    /** {@code seconds} as a clock: minutes and seconds ({@code 29:05}). */
+    static String clock(int seconds) {
+        int s = Math.max(0, seconds);
+        return String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60);
     }
 
     /** Health in short: a percentage; a dash for not known. */

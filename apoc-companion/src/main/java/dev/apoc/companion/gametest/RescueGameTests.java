@@ -1,0 +1,543 @@
+package dev.apoc.companion.gametest;
+
+import dev.apoc.companion.ApocCompanion;
+import dev.apoc.companion.Carried;
+import dev.apoc.companion.CompanionEntity;
+import dev.apoc.companion.Doing;
+import dev.apoc.companion.brain.SquadBrains;
+import dev.apoc.companion.hub.Duty;
+import dev.apoc.companion.hub.HubActions;
+import dev.apoc.companion.hub.HubView;
+import dev.apoc.companion.hub.HubViews;
+import dev.apoc.companion.recruit.Hires;
+import dev.apoc.companion.recruit.Recruiting;
+import dev.apoc.companion.rescue.Plight;
+import dev.apoc.companion.rescue.Rescues;
+import dev.apoc.companion.squad.SquadConfig;
+import dev.apoc.gear.ApocGear;
+import dev.apoc.gear.Gear;
+import dev.apoc.gear.GearSlot;
+import dev.apoc.lib.event.DownedEvent;
+import dev.apoc.lib.event.PlayerActionEvent;
+import dev.apoc.lib.service.CompanionQuery;
+import dev.apoc.lib.service.SquadControl;
+import dev.apoc.lib.service.SquadView;
+import dev.apoc.mobs.bandit.Bandit;
+import dev.apoc.mobs.bandit.Bandits;
+import dev.apoc.mobs.entity.Infected;
+import dev.apoc.mobs.entity.InfectedTypes;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * A hired companion's fall, rescue and revival (design doc: companions, 倒下、待救和复活; {@code rescue.Rescues}): her death
+ * called off, she waits to be rescued where she lies, past harm and out of everyone's sights, her hire kept and her place in
+ * the squad given up; saved, she is well and back on duty (off it if her squad has filled up); not saved by the map's
+ * refresh, her things are left in a corpse where she lay and she lies in the infirmary for her fee; paid on her owner's
+ * screen (refused when he cannot pay), she wakes and rests, off duty, until her time is over; her rescue given up, she
+ * wakes in the infirmary at once, her things left behind, no fee, the same rest; her owner dead, she keeps watch by his
+ * corpse out of her squad's brain until he comes back or the map refreshes, then goes home to the arrivals hall with her own
+ * things; permanent death on, she dies as before. Her hire is kept through all of it.
+ *
+ * <p>The test server has none of the other mods: apoc-medical's hold is stood in for ({@link TestMedical}: the tests post
+ * {@code DownedEvent.Dying} as it does, and hold her if it is called off, as it would; its clock running out and the killing
+ * blow are tested in medical's own {@code HeldGameTests}), and raid's epochs and corpses, ark's return points and trade's
+ * fee too ({@link TestRescue}). Hires and the epoch are the world's, so each test is a batch of its own and begins and ends
+ * with nobody taken on.
+ */
+@GameTestHolder(ApocCompanion.MODID)
+@PrefixGameTestTemplate(false)
+public final class RescueGameTests {
+    private static final String ARENA = "gametest/arena";
+
+    private RescueGameTests() {}
+
+    private static void clean(GameTestHelper h) {
+        RecruitGameTests.noHires(h);
+        TestMedical.DOWN.clear();
+        TestMedical.OUT.clear();
+        TestMedical.HELD.clear();
+        TestRescue.reset();
+        TestSquadControl.reset();
+        SquadConfig.permadeathForTests(null);
+    }
+
+    /** 千两 taken on by {@code owner}: a crossbow in her hand, an iron helmet, a daypack holding 12 arrows. */
+    private static CompanionEntity hired(GameTestHelper h, double x, double z, UUID owner) {
+        CompanionEntity her = ShopkeeperGameTests.senryou(h, x, z);
+        Recruiting.join(her, owner);
+        Gear.of(her).set(GearSlot.BACKPACK, ApocGear.DAYPACK.toStack());
+        Carried.put(her, new ItemStack(Items.ARROW, 12));
+        her.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+        return her;
+    }
+
+    /**
+     * {@code her} about to die of {@code cause}, as apoc-medical asks before a death it lets go ahead: whether it was called
+     * off; if it was, she is held, as apoc-medical would hold her.
+     */
+    private static boolean fall(CompanionEntity her, DamageSource cause) {
+        boolean off = NeoForge.EVENT_BUS.post(new DownedEvent.Dying(her, cause)).isCanceled();
+        if (off) TestMedical.hold(her);
+        return off;
+    }
+
+    private static Hires.Hire hire(GameTestHelper h, CompanionEntity her) {
+        return Hires.of(h.getLevel().getServer()).of(her.getUUID()).orElseThrow(() -> new AssertionError("her hire is gone"));
+    }
+
+    private static String key(Component c) {
+        return c.getContents() instanceof TranslatableContents t ? t.getKey() : c.getString();
+    }
+
+    private static HubView.Mate mate(ServerPlayer owner, CompanionEntity her) {
+        return HubViews.build(owner).mate(her.getUUID()).orElseThrow(() -> new AssertionError("she is not on his screen"));
+    }
+
+    /** The same place but for settling onto the floor: the same column, within a block up or down. */
+    private static boolean same(BlockPos a, BlockPos b) {
+        return a.getX() == b.getX() && a.getZ() == b.getZ() && Math.abs(a.getY() - b.getY()) <= 1;
+    }
+
+    private static void discardAround(GameTestHelper h) {
+        h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(BlockPos.ZERO)).inflate(24)).forEach(Entity::discard);
+    }
+
+    /**
+     * Her death called off (the clock run out: any cause stands in): she waits to be rescued where she lies, alive, limp
+     * (her clients told), the region's epoch and her place noted; off duty and unable to act, so she gives up her place in
+     * the squad, but she is his still. A killing blow as she lies there is called off too, and changes nothing. One nobody
+     * has taken on (keeping shop), and {@code /kill}, die as ever.
+     */
+    @GameTest(template = ARENA, batch = "rescue_enter")
+    public static void sheWaitsToBeRescuedInsteadOfDying(GameTestHelper h) {
+        clean(h);
+        MinecraftServer server = h.getLevel().getServer();
+        ServerPlayer owner = RecruitGameTests.player(h, 8.5, 11.5);
+        CompanionEntity her = hired(h, 8.5, 8.5, owner.getUUID()), keeper = ShopkeeperGameTests.senryou(h, 2.5, 2.5);
+        TestRescue.EPOCH += 3;
+        try {
+            int room = SquadView.get().room(owner);
+            h.assertTrue(fall(her, her.damageSources().generic()), "her death went ahead");
+            Hires.Hire hire = hire(h, her);
+            h.assertTrue(hire.plight() == Plight.AWAITING && hire.epoch() == TestRescue.EPOCH, "she is " + hire.plight() + " at epoch " + hire.epoch());
+            h.assertTrue(hire.seen().filter(s -> s.pos().equals(her.blockPosition())).isPresent(), "where she lies is not noted: " + hire.seen());
+            h.assertTrue(her.isAlive() && her.awaitingRescue() && her.limp() && her.getEntityData().get(CompanionEntity.AWAITING_RESCUE), "she is not lying limp");
+            h.assertFalse(CompanionQuery.get().onDuty(her.getUUID()) || Duty.on(her) || Duty.canAct(her), "waiting to be rescued, she is on duty or can act");
+            h.assertTrue(SquadView.get().room(owner) == room + 1, "she keeps her place: " + room + " then " + SquadView.get().room(owner));
+            h.assertTrue(CompanionQuery.get().companionsOf(owner.getUUID()).equals(List.of(her.getUUID())) && hire.owner().equals(owner.getUUID())
+                    && hire.who().equals(Hires.SENRYOU), "she is not his still");
+            // His screen, and his squad mate's: her row says she waits to be rescued (the mate's too, though she takes no place).
+            ServerPlayer mate = RecruitGameTests.player(h, 4.5, 11.5);
+            TestSquadControl.form(owner.getUUID(), mate.getUUID());
+            for (ServerPlayer who : List.of(owner, mate)) {
+                HubView.Member row = HubViews.build(who).squad().stream().filter(m -> m.id().equals(her.getUUID())).findFirst().orElse(null);
+                h.assertTrue(row != null && row.state() == HubView.State.AWAITING && row.onDuty(), who.getGameProfile().getName() + "'s screen has her as " + row);
+            }
+            h.assertTrue(mate(owner, her).state() == HubView.State.AWAITING, "his companions tab has her as " + mate(owner, her).state());
+            RecruitGameTests.leave(mate);
+            h.assertTrue(fall(her, her.damageSources().magic()) && hire(h, her).plight() == Plight.AWAITING && hire(h, her).epoch() == hire.epoch(),
+                    "a killing blow as she lies there went ahead, or changed her plight");
+            h.assertFalse(fall(keeper, keeper.damageSources().generic()), "the death of one nobody has taken on was called off");
+            h.assertFalse(fall(her, her.damageSources().genericKill()), "/kill was called off");
+        } finally {
+            clean(h);
+            RecruitGameTests.leave(owner);
+            her.discard();
+            keeper.discard();
+        }
+        h.succeed();
+    }
+
+    /** With permanent death on (a server switch), her death goes ahead: she dies as before, her things drop, her hire ends. */
+    @GameTest(template = ARENA, batch = "rescue_permadeath")
+    public static void permanentDeathLetsHerDie(GameTestHelper h) {
+        clean(h);
+        ServerPlayer owner = RecruitGameTests.player(h, 8.5, 11.5);
+        CompanionEntity her = hired(h, 8.5, 8.5, owner.getUUID());
+        SquadConfig.permadeathForTests(true);
+        try {
+            h.assertFalse(fall(her, her.damageSources().generic()), "with permanent death on, her death was called off");
+            her.hurt(her.damageSources().generic(), 1000);
+            h.assertTrue(her.isDeadOrDying() && Hires.of(h.getLevel().getServer()).of(her.getUUID()).isEmpty(), "she did not die, or is hired still");
+            h.assertFalse(h.getLevel().getEntitiesOfClass(ItemEntity.class, her.getBoundingBox().inflate(3), e -> e.getItem().is(Items.IRON_HELMET)).isEmpty(),
+                    "her things did not drop");
+        } finally {
+            clean(h);
+            discardAround(h);
+            RecruitGameTests.leave(owner);
+            her.discard();
+        }
+        h.succeed();
+    }
+
+    /**
+     * Waiting to be rescued, nothing hurts her (an arrow, a blow, poison, fire) and nothing goes for her: the infected, the
+     * nearest to her, pass her over for someone further off; a bandit counts another companion its foe and her not.
+     * {@code /kill} still kills.
+     */
+    @GameTest(template = ARENA, batch = "rescue_untouchable", timeoutTicks = 300)
+    public static void nothingHurtsOrHuntsHer(GameTestHelper h) {
+        clean(h);
+        ServerPlayer owner = RecruitGameTests.player(h, 2.5, 15.5), other = RecruitGameTests.player(h, 15.5, 15.5);
+        CompanionEntity her = hired(h, 8.5, 6.5, owner.getUUID());
+        CompanionEntity control = h.spawn(ApocCompanion.COMPANION.get(), new Vec3(8.5, 1, 13.5));
+        control.setOwnerUUID(other.getUUID());
+        Hires.of(h.getLevel().getServer()).note(control.getUUID(), other.getUUID(), "gametest");
+        fall(her, her.damageSources().generic());
+        float health = her.getHealth();
+        h.assertFalse(her.hurt(her.damageSources().mobAttack(control), 5) || her.hurt(her.damageSources().magic(), 5)
+                || her.hurt(her.damageSources().onFire(), 5) || her.hurt(her.damageSources().arrow(null, null), 5), "something hurt her");
+        h.assertTrue(her.getHealth() == health, "her health went from " + health + " to " + her.getHealth());
+        h.assertFalse(her.canBeSeenAsEnemy(), "she is to be seen as an enemy");
+        Bandit bandit = h.spawn(Bandits.BANDIT.get(), new Vec3(2.5, 1, 2.5));
+        h.assertTrue(bandit.isFoe(control) && !bandit.isFoe(her), "a bandit's foes: the other " + bandit.isFoe(control) + ", her " + bandit.isFoe(her));
+        Infected shambler = h.spawn(InfectedTypes.SHAMBLER.get(), new Vec3(8.5, 1, 3.5));
+        h.onEachTick(() -> h.assertFalse(shambler.getTarget() == her, "the infected went for her"));
+        h.succeedWhen(() -> {
+            // Someone else it goes for (the other companion, or a player): it hunts, and passes her over.
+            h.assertTrue(shambler.getTarget() != null && shambler.getTarget() != her, "the infected went for nobody (to show it hunts)");
+            her.kill();
+            h.assertTrue(her.isDeadOrDying(), "/kill did not kill her");
+            clean(h);
+            discardAround(h);
+            RecruitGameTests.leave(owner);
+            RecruitGameTests.leave(other);
+            for (Entity e : List.of(her, control, bandit, shambler)) e.discard();
+        });
+    }
+
+    /**
+     * Brought round where she lies (apoc-medical's surgery kit or bed, its revival posted): she is well, not limp, back on
+     * duty and able to act. Again, with her squad full meanwhile: well, but off duty (no place was kept for her).
+     */
+    @GameTest(template = ARENA, batch = "rescue_saved")
+    public static void savedWhereSheLies(GameTestHelper h) {
+        clean(h);
+        MinecraftServer server = h.getLevel().getServer();
+        ServerPlayer owner = RecruitGameTests.player(h, 8.5, 11.5);
+        CompanionEntity her = hired(h, 8.5, 8.5, owner.getUUID());
+        Hires hires = Hires.of(server);
+        try {
+            fall(her, her.damageSources().generic());
+            TestMedical.HELD.remove(her);
+            TestMedical.DOWN.remove(her);
+            NeoForge.EVENT_BUS.post(new DownedEvent.Revive(her, owner));
+            h.assertTrue(hire(h, her).plight() == Plight.FINE && !her.awaitingRescue(), "brought round, she is " + hire(h, her).plight());
+            h.assertTrue(CompanionQuery.get().onDuty(her.getUUID()) && Duty.canAct(her), "brought round, she is off duty or cannot act");
+
+            fall(her, her.damageSources().generic());
+            for (int i = 0; i < 3; i++) hires.note(UUID.randomUUID(), owner.getUUID(), "gametest");
+            h.assertTrue(SquadView.get().room(owner) == 0, "the squad is not full: " + SquadView.get().room(owner));
+            TestMedical.HELD.remove(her);
+            TestMedical.DOWN.remove(her);
+            NeoForge.EVENT_BUS.post(new DownedEvent.Revive(her, owner));
+            h.assertTrue(hire(h, her).plight() == Plight.FINE && !hire(h, her).onDuty(), "with her squad full she came back on duty");
+            h.assertTrue(SquadView.get().room(owner) == 0, "she took a place in a full squad");
+        } finally {
+            clean(h);
+            RecruitGameTests.leave(owner);
+            her.discard();
+        }
+        h.succeed();
+    }
+
+    /**
+     * Not saved by the map's refresh (the epoch moves on where she lies): she counts as dead. Everything she carried is left
+     * in a corpse where she lay, her owner's; she is taken to the infirmary (in another world: the nether stands in for the
+     * ark), lies there limp, held, and his screen has her waiting for her fee, with the fee. Her hire holds. A surgery kit
+     * held on her there does nothing but say why.
+     */
+    @GameTest(template = ARENA, batch = "rescue_refresh", timeoutTicks = 400)
+    public static void theRefreshTakesHerToTheInfirmary(GameTestHelper h) {
+        clean(h);
+        MinecraftServer server = h.getLevel().getServer();
+        ServerPlayer owner = RecruitGameTests.player(h, 8.5, 11.5);
+        CompanionEntity her = hired(h, 8.5, 8.5, owner.getUUID());
+        UUID id = her.getUUID();
+        ServerLevel nether = server.getLevel(Level.NETHER);
+        BlockPos bed = new BlockPos(8, 200, 8);
+        TestRescue.floor(nether, bed);
+        TestRescue.INFIRMARY = GlobalPos.of(Level.NETHER, bed);
+        TestRescue.FEE = 2500;
+        fall(her, her.damageSources().generic());
+        BlockPos fell = her.blockPosition();
+        TestRescue.EPOCH++;
+        h.startSequence().thenWaitUntil(() -> {
+            RecruitGameTests.rest();
+            CompanionEntity found = dev.apoc.companion.hub.Whereabouts.find(server, id);
+            h.assertTrue(nether.getEntity(id) instanceof CompanionEntity, "she is not in the infirmary: " + Hires.of(server).of(id)
+                    + ", she is " + (found == null ? "nowhere" : found.level().dimension().location() + " " + found.blockPosition()));
+        }).thenExecute(() -> {
+            CompanionEntity there = (CompanionEntity) nether.getEntity(id);
+            Hires.Hire hire = hire(h, there);
+            h.assertTrue(hire.plight() == Plight.INFIRMARY && hire.aboard(), "she is " + hire.plight() + ", aboard " + hire.aboard());
+            h.assertTrue(there.blockPosition().equals(bed) && there.awaitingRescue(), "she does not lie at the infirmary: " + there.blockPosition()
+                    + ", limp " + there.awaitingRescue());
+            h.assertTrue(TestRescue.LEFT.size() == 1, "corpses left: " + TestRescue.LEFT);
+            TestRescue.Left left = TestRescue.LEFT.getFirst();
+            h.assertTrue(left.owner().equals(owner.getUUID()) && same(left.at().pos(), fell) && left.at().dimension().equals(h.getLevel().dimension()),
+                    "the corpse is not his where she fell (" + fell + "): " + left);
+            h.assertTrue(left.items().stream().anyMatch(s -> s.is(Items.CROSSBOW)) && left.items().stream().anyMatch(s -> s.is(Items.IRON_HELMET))
+                    && left.items().stream().anyMatch(s -> s.is(ApocGear.DAYPACK.get())), "the corpse does not hold her things: " + left.items());
+            h.assertTrue(there.getMainHandItem().isEmpty() && there.getItemBySlot(EquipmentSlot.HEAD).isEmpty() && Gear.of(there).get(GearSlot.BACKPACK).isEmpty(),
+                    "she took her things aboard");
+            HubView.Mate mate = mate(owner, there);
+            h.assertTrue(mate.state() == HubView.State.INFIRMARY && mate.fee() == 2500, "his screen has her " + mate.state() + ", fee " + mate.fee());
+            h.assertTrue(Hires.of(server).has(owner.getUUID(), Hires.SENRYOU), "she is not his still");
+            PlayerInteractEvent.EntityInteract kit = new PlayerInteractEvent.EntityInteract(owner, InteractionHand.MAIN_HAND, there);
+            h.assertTrue(NeoForge.EVENT_BUS.post(kit).isCanceled(), "a kit held on her in the infirmary went through to apoc-medical");
+            clean(h);
+            RecruitGameTests.leave(owner);
+            there.discard();
+        }).thenSucceed();
+    }
+
+    /**
+     * Her revival fee, on his screen (the hub's contract): refused when he cannot pay (nothing taken, she lies as she was,
+     * he is told he is short), and when another mod refuses the action; paid, the fee is taken for her revival, she wakes
+     * (not held, not limp) and rests, his screen showing how long.
+     */
+    @GameTest(template = ARENA, batch = "rescue_fee", timeoutTicks = 300)
+    public static void theFeeIsPaidOnHisScreen(GameTestHelper h) {
+        clean(h);
+        ServerPlayer owner = RecruitGameTests.player(h, 8.5, 11.5);
+        CompanionEntity her = hired(h, 8.5, 8.5, owner.getUUID());
+        TestRescue.INFIRMARY = GlobalPos.of(h.getLevel().dimension(), h.absolutePos(new BlockPos(14, 1, 14)));
+        TestRescue.FEE = 2500;
+        TestWallet.BALANCES.put(owner.getUUID(), 2000L);
+        fall(her, her.damageSources().generic());
+        TestRescue.EPOCH++;
+        Consumer<PlayerActionEvent> rule = e -> {
+            if (e.player() == owner && e.action().equals(Rescues.PAY) && e.player().getTags().contains("barred")) e.deny(Component.literal("not now"));
+        };
+        NeoForge.EVENT_BUS.addListener(rule);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(hire(h, her).aboard(), "she is not aboard yet")).thenExecute(() -> {
+            HubView.Mate mate = mate(owner, her);
+            h.assertTrue(mate.state() == HubView.State.INFIRMARY && mate.fee() == 2500 && !mate.canPay(), "short of her fee, his screen has " + mate);
+            SquadControl.Outcome no = HubActions.act(owner, HubActions.Kind.REVIVE, Optional.of(her.getUUID()));
+            h.assertTrue(!no.done() && key(no.message()).equals("apoc_companion.rescue.short"), "short of her fee: " + no.message());
+            h.assertTrue(TestWallet.TAKEN.stream().noneMatch(t -> t.player().equals(owner.getUUID())) && hire(h, her).plight() == Plight.INFIRMARY,
+                    "short of her fee, something was taken or she woke");
+            TestWallet.BALANCES.put(owner.getUUID(), 3000L);
+            owner.addTag("barred");
+            h.assertFalse(HubActions.act(owner, HubActions.Kind.REVIVE, Optional.of(her.getUUID())).done(), "paid though the action was refused");
+            owner.removeTag("barred");
+            SquadControl.Outcome paid = HubActions.act(owner, HubActions.Kind.REVIVE, Optional.of(her.getUUID()));
+            h.assertTrue(paid.done() && key(paid.message()).equals("apoc_companion.rescue.paid"), "not paid: " + paid.message());
+            h.assertTrue(TestWallet.TAKEN.contains(new TestWallet.Taken(owner.getUUID(), 2500, Rescues.REVIVAL)) && TestWallet.BALANCES.get(owner.getUUID()) == 500,
+                    "her fee was not taken for her revival: " + TestWallet.TAKEN);
+            Hires.Hire hire = hire(h, her);
+            h.assertTrue(hire.plight() == Plight.RESTING && !TestMedical.HELD.contains(her) && !her.awaitingRescue(), "paid, she did not wake to rest: " + hire.plight());
+            HubView.Mate resting = mate(owner, her);
+            long rest = SquadConfig.restMillis() / 1000;
+            h.assertTrue(resting.state() == HubView.State.RESTING && resting.restLeft() > rest - 5 && resting.restLeft() <= rest, "resting, his screen has " + resting);
+        }).thenExecute(() -> {
+            NeoForge.EVENT_BUS.unregister(rule);
+            clean(h);
+            RecruitGameTests.leave(owner);
+            her.discard();
+        }).thenSucceed();
+    }
+
+    /**
+     * Resting she is off duty whatever her switch says, and cannot act; switched off, she may not be put on duty, and he is
+     * told how long is left. Her rest over, she is well, and on duty again by her switch.
+     */
+    @GameTest(template = ARENA, batch = "rescue_rest", timeoutTicks = 200)
+    public static void restKeepsHerOffDuty(GameTestHelper h) {
+        clean(h);
+        MinecraftServer server = h.getLevel().getServer();
+        ServerPlayer owner = RecruitGameTests.player(h, 8.5, 11.5);
+        CompanionEntity her = hired(h, 8.5, 8.5, owner.getUUID());
+        Hires hires = Hires.of(server);
+        hires.setPlight(her.getUUID(), Plight.RESTING, 0, System.currentTimeMillis() + 60_000, true);
+        h.assertTrue(hire(h, her).onDuty() && !CompanionQuery.get().onDuty(her.getUUID()) && !Duty.canAct(her), "resting, she is on duty or can act");
+        hires.setOnDuty(her.getUUID(), false);
+        SquadControl.Outcome no = Duty.set(owner, her.getUUID(), true);
+        h.assertTrue(!no.done() && key(no.message()).equals("apoc_companion.duty.resting"), "resting, she was put on duty: " + no.message());
+        h.assertTrue(mate(owner, her).state() == HubView.State.RESTING && mate(owner, her).restLeft() > 50, "his screen has " + mate(owner, her));
+        hires.setOnDuty(her.getUUID(), true);
+        hires.setPlight(her.getUUID(), Plight.RESTING, 0, System.currentTimeMillis() - 1, true);
+        h.succeedWhen(() -> {
+            h.assertTrue(hire(h, her).plight() == Plight.FINE, "her rest is over, and she is " + hire(h, her).plight());
+            h.assertTrue(CompanionQuery.get().onDuty(her.getUUID()) && Duty.canAct(her), "rested, she is off duty or cannot act");
+            clean(h);
+            RecruitGameTests.leave(owner);
+            her.discard();
+        });
+    }
+
+    /**
+     * Her rescue given up on his screen (only while she waits for it): she wakes in the infirmary at once, everything she
+     * carried left in a corpse where she lay; no fee taken; she rests as long as after a revival.
+     */
+    @GameTest(template = ARENA, batch = "rescue_give_up")
+    public static void givingUpWakesHerAboard(GameTestHelper h) {
+        clean(h);
+        ServerPlayer owner = RecruitGameTests.player(h, 8.5, 11.5);
+        CompanionEntity her = hired(h, 8.5, 8.5, owner.getUUID());
+        BlockPos bed = h.absolutePos(new BlockPos(14, 1, 14));
+        TestRescue.INFIRMARY = GlobalPos.of(h.getLevel().dimension(), bed);
+        TestRescue.FEE = 2500;
+        TestWallet.BALANCES.put(owner.getUUID(), 5000L);
+        try {
+            SquadControl.Outcome early = HubActions.act(owner, HubActions.Kind.GIVE_UP, Optional.of(her.getUUID()));
+            h.assertTrue(!early.done() && key(early.message()).equals("apoc_companion.rescue.not_awaiting"), "given up while she was well: " + early.message());
+            fall(her, her.damageSources().generic());
+            BlockPos fell = her.blockPosition();
+            SquadControl.Outcome done = HubActions.act(owner, HubActions.Kind.GIVE_UP, Optional.of(her.getUUID()));
+            h.assertTrue(done.done() && key(done.message()).equals("apoc_companion.rescue.gave_up"), "not given up: " + done.message());
+            Hires.Hire hire = hire(h, her);
+            h.assertTrue(hire.plight() == Plight.RESTING && hire.aboard(), "given up, she is " + hire.plight() + ", aboard " + hire.aboard());
+            h.assertTrue(same(her.blockPosition(), bed) && !TestMedical.HELD.contains(her) && !her.awaitingRescue(), "she did not wake in the infirmary at once");
+            h.assertTrue(TestRescue.LEFT.size() == 1 && same(TestRescue.LEFT.getFirst().at().pos(), fell)
+                    && TestRescue.LEFT.getFirst().items().stream().anyMatch(s -> s.is(Items.CROSSBOW)), "her things are not where she fell: " + TestRescue.LEFT);
+            h.assertTrue(her.getMainHandItem().isEmpty() && Gear.of(her).get(GearSlot.BACKPACK).isEmpty(), "she took her things");
+            h.assertTrue(TestWallet.TAKEN.stream().noneMatch(t -> t.player().equals(owner.getUUID())), "a fee was taken: " + TestWallet.TAKEN);
+            long rest = SquadConfig.restMillis() / 1000;
+            h.assertTrue(Rescues.restLeft(hire) > rest - 5 && Rescues.restLeft(hire) <= rest, "she rests " + Rescues.restLeft(hire) + " s, not " + rest);
+        } finally {
+            clean(h);
+            RecruitGameTests.leave(owner);
+            her.discard();
+        }
+        h.succeed();
+    }
+
+    /**
+     * Her owner dead while she lives (near him, on duty): she keeps watch by his corpse, crouched within reach of it, out of
+     * her squad's brain (though he is back, far off in her world) but keeping her place; he comes within reach of her: her
+     * watch is over. Dead again, she keeps watch again, and at the map's refresh goes home to the arrivals hall with her
+     * own things.
+     */
+    @GameTest(template = ARENA, batch = "rescue_watch", timeoutTicks = 900)
+    public static void sheKeepsWatchByHisCorpse(GameTestHelper h) {
+        clean(h);
+        MinecraftServer server = h.getLevel().getServer();
+        ServerPlayer[] owner = {RecruitGameTests.player(h, 3.5, 3.5)};
+        CompanionEntity her = hired(h, 13.5, 13.5, owner[0].getUUID());
+        BlockPos home = h.absolutePos(new BlockPos(14, 1, 2));
+        TestRescue.ARRIVALS = GlobalPos.of(h.getLevel().dimension(), home);
+        Vec3[] corpse = {owner[0].position()};
+        h.startSequence().thenExecute(() -> {
+            owner[0].kill();
+            h.assertTrue(Rescues.watching(her) && hire(h, her).waiting().filter(w -> w.by().pos().equals(BlockPos.containing(corpse[0]))).isPresent(),
+                    "she keeps no watch by his corpse: " + hire(h, her).waiting());
+        }).thenWaitUntil(() -> {
+            h.assertTrue(her.position().distanceTo(corpse[0]) <= 3.5 && her.stance() == Doing.Stance.CROUCH,
+                    "she is not crouched by his corpse: " + her.position().distanceTo(corpse[0]) + " off, " + her.stance() + ", " + her.goalsRunning());
+        }).thenExecute(() -> {
+            ServerPlayer back = server.getPlayerList().respawn(owner[0], false, Entity.RemovalReason.KILLED);
+            owner[0] = back;
+            Vec3 far = h.absoluteVec(new Vec3(16.5, 1, 16.5)).add(40, 0, 40);
+            // Moved, not teleported: a test player's connection still speaks for the one who died.
+            back.moveTo(far.x, far.y, far.z);
+        }).thenIdle(25).thenExecute(() -> {
+            h.assertTrue(Rescues.watching(her) && SquadBrains.of(her) == null && !Duty.on(her), "he is back far off, and she left her watch for his squad");
+            h.assertTrue(CompanionQuery.get().onDuty(her.getUUID()), "keeping watch, she gave up her place");
+            Vec3 near = h.absoluteVec(new Vec3(8.5, 1, 8.5));
+            owner[0].moveTo(near.x, near.y, near.z);
+        }).thenWaitUntil(() -> h.assertFalse(Rescues.watching(her), "he came back for her, and she keeps watch still: he is "
+                + server.getPlayerList().getPlayer(owner[0].getUUID()) + ", alive " + owner[0].isAlive() + ", " + owner[0].distanceTo(her) + " off")).thenExecute(() -> {
+            corpse[0] = owner[0].position();
+            owner[0].kill();
+            h.assertTrue(Rescues.watching(her), "dead again, she keeps no watch");
+            TestRescue.EPOCH++;
+        }).thenWaitUntil(() -> {
+            h.assertTrue(same(her.blockPosition(), home), "at the map's refresh she did not go home: " + her.blockPosition() + ", home " + home);
+            h.assertFalse(Rescues.watching(her), "home, she keeps watch still");
+            h.assertTrue(her.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET) && her.getMainHandItem().is(Items.CROSSBOW), "she went home without her own things");
+        }).thenExecute(() -> {
+            clean(h);
+            discardAround(h);
+            RecruitGameTests.leave(owner[0]);
+            her.discard();
+        }).thenSucceed();
+    }
+
+    /**
+     * Her hire through it all: waiting, in the infirmary and resting she is his (listed, one 千两 of his), and the world's
+     * list of hires saves and reads back how she is, the epoch, her rest, whether she is aboard and her watch.
+     */
+    @GameTest(template = ARENA, batch = "rescue_hire")
+    public static void theHireHoldsThroughIt(GameTestHelper h) {
+        clean(h);
+        MinecraftServer server = h.getLevel().getServer();
+        UUID owner = UUID.randomUUID(), companion = UUID.randomUUID();
+        Hires hires = Hires.of(server);
+        hires.note(companion, owner, Hires.SENRYOU);
+        try {
+            GlobalPos by = GlobalPos.of(Level.OVERWORLD, new BlockPos(1, 2, 3));
+            hires.setWaiting(companion, Optional.of(new Hires.Watch(by, 7)));
+            for (Plight plight : Plight.values()) {
+                hires.setPlight(companion, plight, 11, 1234567L, plight == Plight.RESTING);
+                h.assertTrue(hires.companionsOf(owner).equals(List.of(companion)) && hires.has(owner, Hires.SENRYOU),
+                        plight.getSerializedName() + ": she is not his");
+                Hires read = Hires.read(hires.save(new CompoundTag(), server.registryAccess()), server.registryAccess());
+                Hires.Hire back = read.of(companion).orElseThrow(() -> new AssertionError("her hire was not read back"));
+                h.assertTrue(back.equals(hires.of(companion).orElseThrow()), plight.getSerializedName() + ": read back as " + back);
+            }
+        } finally {
+            clean(h);
+        }
+        h.succeed();
+    }
+    /**
+     * Her squad's brain sends no one to help up a companion who is held (waiting to be rescued: lib 1.27.0
+     * {@code MedicalApi#isHeld}): getting up does nothing for her, only a surgery kit does. The medic beside her stays at
+     * her place while she is held; once she is only down, the medic is sent to her (to show the brain would).
+     */
+    @GameTest(template = Squaddies.FIELD, batch = "rescue_brain", timeoutTicks = 400)
+    public static void noOneIsSentToHelpHerUp(GameTestHelper h) {
+        clean(h);
+        ServerPlayer owner = Squaddies.player(h, 20.5, 6.5, 0);
+        CompanionEntity medic = Squaddies.companion(h, 15.5, 7.5, owner, null, dev.apoc.companion.brain.WeaponClass.RIFLE);
+        CompanionEntity held = Squaddies.companion(h, 20.5, 10.5, owner, "gametest/assault", dev.apoc.companion.brain.WeaponClass.RIFLE);
+        TestMedical.hold(held);
+        h.onEachTick(() -> {
+            if (TestMedical.HELD.contains(held)) {
+                h.assertFalse(CasualtyGameTests.on(medic, dev.apoc.companion.brain.Job.Kind.HELP_UP, held), "the medic was sent to help one held up");
+            }
+        });
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(SquadBrains.of(medic) != null && SquadBrains.of(held) != null, "they are not in his squad's brain"))
+                .thenIdle(80)
+                .thenExecute(() -> TestMedical.HELD.remove(held))
+                .thenWaitUntil(() -> h.assertTrue(CasualtyGameTests.on(medic, dev.apoc.companion.brain.Job.Kind.HELP_UP, held),
+                        "once only down, no one was sent to her: " + CasualtyGameTests.what(medic, held)))
+                .thenExecute(() -> {
+                    clean(h);
+                    Squaddies.leave(owner);
+                    medic.discard();
+                    held.discard();
+                })
+                .thenSucceed();
+    }
+}

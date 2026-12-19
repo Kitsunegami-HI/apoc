@@ -81,6 +81,12 @@ public final class Squads {
                 order(player, orders, new Order(OrderKind.FOLLOW, null, to, now), null);
             }
             default -> {
+                // On the door or wall they were ordered to: the word to go in.
+                Order breach = breachHere(orders, spot);
+                if (breach != null) {
+                    word(player, orders, breach, spot, now);
+                    return;
+                }
                 OrderKind kind = spot.kind().defaultOrder();
                 if (kind == null) mark(player, orders, spot, null, null, now);
                 else order(player, orders, new Order(kind, spot.target(), orders.selected(), now), spot);
@@ -109,6 +115,23 @@ public final class Squads {
             case MOVE_THERE -> order(player, orders, new Order(OrderKind.MOVE_TO, spot.target(), to, now), spot);
             case FOCUS_FIRE -> order(player, orders, new Order(OrderKind.FOCUS_FIRE, spot.target(), to, now), spot);
             case STACK -> order(player, orders, new Order(OrderKind.STACK, spot.target(), to, now), spot);
+            case OPEN_GO -> order(player, orders, new Order(OrderKind.OPEN_GO, spot.target(), to, now), spot);
+            case FLASH_GO -> order(player, orders, new Order(OrderKind.FLASH_GO, spot.target(), to, now), spot);
+            case CHARGE_GO -> order(player, orders, new Order(OrderKind.CHARGE_GO, spot.target(), to, now), spot);
+            case WALL_CHARGE -> {
+                if (wall(player.serverLevel(), spot)) order(player, orders, new Order(OrderKind.WALL_CHARGE, spot.target(), to, now), spot);
+            }
+            // The word on what they were ordered to; on a door (or wall) they were not, in at once once they are in place.
+            case GO -> {
+                Order breach = breachHere(orders, spot);
+                if (breach == null) {
+                    OrderKind kind = spot.kind() == PingKind.DOOR ? OrderKind.OPEN_GO : wall(player.serverLevel(), spot) ? OrderKind.WALL_CHARGE : null;
+                    if (kind == null) return;
+                    breach = new Order(kind, spot.target(), to, now);
+                    order(player, orders, breach, spot);
+                }
+                word(player, orders, breach, spot, now);
+            }
             case HOLD_DOOR -> order(player, orders, new Order(OrderKind.HOLD_DOOR, spot.target(), to, now), spot);
             case HELP_UP -> order(player, orders, new Order(OrderKind.HELP_UP, spot.target(), to, now), spot);
             case FOLLOW -> order(player, orders, new Order(OrderKind.FOLLOW, null, to, now), null);
@@ -172,6 +195,37 @@ public final class Squads {
             }
         }
         return null;
+    }
+
+    // --- the word to go in
+
+    /**
+     * The way in his word on {@code spot} is for: his standing order to the one he selected, or to all, if it is a way in
+     * through that very door (or, for a wall, within a block of the wall's spot). Null for none.
+     */
+    static @Nullable Order breachHere(Orders orders, Spot spot) {
+        UUID to = orders.selected();
+        Order o = to != null ? orders.standing(to) : orders.squad(OrderKind.Slot.STANDING);
+        BlockPos at = spot.target().block();
+        if (o == null || !o.kind().breach() || o.target() == null || o.target().block() == null || at == null) return null;
+        BlockPos b = o.target().block();
+        if (o.kind() == OrderKind.WALL_CHARGE) {
+            return spot.kind() == PingKind.GROUND && Math.abs(at.getX() - b.getX()) + Math.abs(at.getZ() - b.getZ()) <= 1 && Math.abs(at.getY() - b.getY()) <= 2 ? o : null;
+        }
+        return spot.kind() == PingKind.DOOR && at.equals(b) ? o : null;
+    }
+
+    /** Whether {@code spot} is the side of a block one could blow a way in through: a solid block, hit on a side. */
+    static boolean wall(ServerLevel level, Spot spot) {
+        Target t = spot.target();
+        return spot.kind() == PingKind.GROUND && t.block() != null && t.face() != null && t.face().getAxis().isHorizontal()
+                && !level.getBlockState(t.block()).getCollisionShape(level, t.block()).isEmpty();
+    }
+
+    /** {@code player} gives the word to go in on {@code breach}: the brain hears it, and his squad sees it on the spot. */
+    private static void word(ServerPlayer player, Orders orders, Order breach, Spot spot, long now) {
+        NeoForge.EVENT_BUS.post(new SquadEvent.Word(player, breach));
+        mark(player, orders, spot, OrderKind.GO, breach.to(), now);
     }
 
     // --- what an order does

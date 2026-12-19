@@ -34,6 +34,8 @@ public final class BodyFit {
     public static final float BLEND = 0.04F;
 
     private final Map<PlayerPart, List<Segment>> parts = new EnumMap<>(PlayerPart.class);
+    /** The height of her eyes (the middle of the cubes under her bone {@code Eyes}), or NaN if she has none. */
+    private float eyes = Float.NaN;
 
     private BodyFit() {}
 
@@ -53,6 +55,12 @@ public final class BodyFit {
                 }
             }
             fit.parts.put(PlayerPart.HAT, List.of(seg("Head", 0, 1, hat.maxY, head.minY, hat)));
+            GeoBone eyes = rig.bone("Eyes");
+            if (eyes != null) {
+                float[] y = {Float.MAX_VALUE, -Float.MAX_VALUE};
+                heights(eyes, y);
+                if (y[0] <= y[1]) fit.eyes = (y[0] + y[1]) / 2;
+            }
             Box upper = own(rig, "UpperBody"), lower = own(rig, "DownBody");
             float waist = (upper.minY + lower.maxY) / 2, top = upper.maxY, bottom = lower.minY;
             float split = (top - waist) / (top - bottom);
@@ -79,6 +87,27 @@ public final class BodyFit {
 
     public List<Segment> segments(PlayerPart part) {
         return parts.get(part);
+    }
+
+    /** The height of her eyes, in her model's units; NaN if her model has no bone {@code Eyes} with cubes under it. */
+    public float eyes() {
+        return eyes;
+    }
+
+    /** The lowest and highest of the cubes of {@code bone} and those under it, into {@code y}. */
+    private static void heights(GeoBone bone, float[] y) {
+        for (GeoCube cube : bone.getCubes()) {
+            Matrix4f m = Covers.cubeMatrix(cube);
+            for (GeoQuad quad : cube.quads()) {
+                if (quad == null) continue;
+                for (GeoVertex v : quad.vertices()) {
+                    float h = m.transformPosition(new Vector3f(v.position()).mul(16)).y;
+                    y[0] = Math.min(y[0], h);
+                    y[1] = Math.max(y[1], h);
+                }
+            }
+        }
+        for (GeoBone child : bone.getChildBones()) heights(child, y);
     }
 
     /**

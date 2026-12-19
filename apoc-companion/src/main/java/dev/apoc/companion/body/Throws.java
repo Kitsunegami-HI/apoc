@@ -102,7 +102,7 @@ public final class Throws {
     }
 
     /** The slot of what she carries of {@code kind}; -1 for none. */
-    static int slot(IItemHandler carried, Kind kind) {
+    public static int slot(IItemHandler carried, Kind kind) {
         for (int i = 0; i < carried.getSlots(); i++) {
             ItemStack s = carried.getStackInSlot(i);
             if (!s.isEmpty() && s.is(kind.tag) && s.getItem() instanceof ProjectileItem) return i;
@@ -127,7 +127,7 @@ public final class Throws {
     }
 
     /** Her squad's eyes: its players' and its companions', hers too. */
-    static List<Vec3> friends(CompanionEntity her, SquadBrain brain) {
+    public static List<Vec3> friends(CompanionEntity her, SquadBrain brain) {
         List<Vec3> out = new ArrayList<>();
         for (ServerPlayer p : brain.players()) out.add(p.getEyePosition());
         for (CompanionEntity c : brain.members()) out.add(c.getEyePosition());
@@ -143,6 +143,19 @@ public final class Throws {
         IItemHandler carried = Carried.of(her);
         int slot = slot(carried, kind);
         if (slot < 0) return null;
+        Burst burst = burst(carried.getStackInSlot(slot), kind);
+        List<Vec3> friends = friends(her, brain);
+        return throwAt(her, brain, kind, at, now, lands -> !catches(lands, burst, friends));
+    }
+
+    /**
+     * She throws something of {@code kind} from what she carries to come down at {@code at}, if it can be thrown there and
+     * {@code safe} lets it come down where it would. What she threw; null if she did not throw.
+     */
+    public static @Nullable Projectile throwAt(CompanionEntity her, SquadBrain brain, Kind kind, Vec3 at, long now, java.util.function.Predicate<Vec3> safe) {
+        IItemHandler carried = Carried.of(her);
+        int slot = slot(carried, kind);
+        if (slot < 0) return null;
         ItemStack item = carried.getStackInSlot(slot);
         Level level = her.level();
         Vec3 eye = her.getEyePosition();
@@ -155,7 +168,7 @@ public final class Throws {
         }
         Throwing.Flight flight = Throwing.fly(level, her, eye, velocity, aimed.y, thrown.getGravity());
         Vec3 lands = flight == null ? aimed : flight.at();
-        if (catches(lands, burst(item, kind), friends(her, brain))) {
+        if (!safe.test(lands)) {
             thrown.discard();
             return null;
         }
@@ -169,7 +182,7 @@ public final class Throws {
         carried.extractItem(slot, 1, false);
         Carried.flush(her);
         her.swing(InteractionHand.OFF_HAND);
-        her.act("act_throw", 16);
+        her.act(her.stance() == dev.apoc.companion.Doing.Stance.CROUCH ? "act_throw_crouch" : "act_throw", 16);
         her.say(kind.line);
         brain.board().threw(now);
         return thrown;

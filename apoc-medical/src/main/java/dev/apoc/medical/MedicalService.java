@@ -30,6 +30,18 @@ final class MedicalService implements MedicalApi {
         return Bodies.has(entity) && Downed.out(entity);
     }
 
+    /** Held: a death called off, waiting to be rescued (lib 1.27.0). On the server, where the mark is kept. */
+    @Override
+    public boolean isHeld(LivingEntity entity) {
+        return Bodies.has(entity) && Downed.held(entity);
+    }
+
+    /** Brought round aboard: up, heavily hurt, no lethal wound (lib 1.27.0). */
+    @Override
+    public void release(LivingEntity entity) {
+        if (!entity.level().isClientSide() && Bodies.has(entity) && Downed.held(entity)) Downed.release(entity);
+    }
+
     @Override
     public void injure(LivingEntity entity, ResourceLocation injury, float severity, @Nullable MobEffectInstance fallback) {
         if (kept(entity)) {
@@ -55,6 +67,17 @@ final class MedicalService implements MedicalApi {
         return !rescuer.level().isClientSide() && dev.apoc.medical.downed.Rescue.help(rescuer, downed);
     }
 
+    /** A non-player's rescue of one held with a surgery kit (lib 1.29.0): how, and a tick of it. On the server. */
+    @Override
+    public @Nullable MedicalApi.Use planRescue(LivingEntity rescuer, LivingEntity held, net.minecraft.world.item.ItemStack kit) {
+        return rescuer.level().isClientSide() ? null : dev.apoc.medical.downed.Rescue.planHeld(rescuer, held, kit);
+    }
+
+    @Override
+    public boolean rescue(LivingEntity rescuer, LivingEntity held, net.minecraft.world.item.ItemStack kit) {
+        return !rescuer.level().isClientSide() && dev.apoc.medical.downed.Rescue.rescue(rescuer, held, kit);
+    }
+
     @Override
     public @Nullable MedicalApi.Use plan(LivingEntity user, net.minecraft.world.item.ItemStack drug) {
         return user.level().isClientSide() ? null : dev.apoc.medical.drug.Drugs.plan(user, drug);
@@ -63,5 +86,18 @@ final class MedicalService implements MedicalApi {
     @Override
     public boolean use(LivingEntity user, net.minecraft.world.item.ItemStack drug) {
         return !user.level().isClientSide() && dev.apoc.medical.drug.Drugs.selfUse(user, drug);
+    }
+
+    /** A non-player's use of a medical item on another, or on itself (lib 1.26.0). */
+    @Override
+    public @Nullable MedicalApi.Use plan(LivingEntity user, LivingEntity patient, net.minecraft.world.item.ItemStack drug) {
+        if (user == patient) return plan(user, drug);
+        return user.level().isClientSide() ? null : dev.apoc.medical.drug.Drugs.planOn(user, patient, drug);
+    }
+
+    @Override
+    public boolean use(LivingEntity user, LivingEntity patient, net.minecraft.world.item.ItemStack drug) {
+        if (user == patient) return use(user, drug);
+        return !user.level().isClientSide() && dev.apoc.medical.drug.Drugs.useOn(user, patient, drug);
     }
 }

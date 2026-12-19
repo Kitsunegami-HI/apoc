@@ -5,6 +5,7 @@ import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.CompanionMenu;
 import dev.apoc.companion.Lines;
 import dev.apoc.companion.Outfit;
+import dev.apoc.companion.rescue.Rescues;
 import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.lib.service.SquadControl;
 import java.util.Locale;
@@ -20,14 +21,18 @@ import net.minecraft.world.SimpleMenuProvider;
  * What the integrated screen's buttons do, on the server. Each posts the lib's {@code PlayerActionEvent} first
  * ({@code apoc_companion:hub/<action>}; apoc-medical refuses them all to a player who is down or out cold), then: the
  * squad's through the lib's {@link SquadControl} (apoc-raid's rules); a companion's only for her owner: on or off duty
- * ({@link Duty}), her other outfit (while she can act), her equipment screen (near her, as her own screen keeps to).
+ * ({@link Duty}), her other outfit (while she can act), her equipment screen (near her, as her own screen keeps to), giving
+ * up her rescue while she waits for it, and paying her revival fee while she lies in the infirmary for it ({@link Rescues}).
  */
 public final class HubActions {
     /** The buttons. */
     public enum Kind {
-        INVITE, ACCEPT, DECLINE, LEAVE, KICK, DUTY_ON, DUTY_OFF, OUTFIT, EQUIPMENT;
+        INVITE, ACCEPT, DECLINE, LEAVE, KICK, DUTY_ON, DUTY_OFF, OUTFIT, EQUIPMENT, GIVE_UP, REVIVE;
 
-        /** The action posted before it: {@code apoc_companion:hub/<name>}, both duty buttons {@code hub/duty}. */
+        /**
+         * The action posted before it: {@code apoc_companion:hub/<name>}, both duty buttons {@code hub/duty}, giving up her
+         * rescue {@code hub/give_up}, her revival fee {@code hub/revive}.
+         */
         public ResourceLocation action() {
             return this == DUTY_ON || this == DUTY_OFF ? Duty.ACTION : ApocCompanion.id("hub/" + name().toLowerCase(Locale.ROOT));
         }
@@ -53,6 +58,8 @@ public final class HubActions {
             case DUTY_ON, DUTY_OFF -> target.isEmpty() ? no("apoc_companion.hub.refused") : Duty.set(player, target.get(), kind == Kind.DUTY_ON);
             case OUTFIT -> outfit(player, target);
             case EQUIPMENT -> equipment(player, target);
+            case GIVE_UP -> target.isEmpty() ? no("apoc_companion.hub.refused") : Rescues.giveUp(player, target.get());
+            case REVIVE -> target.isEmpty() ? no("apoc_companion.hub.refused") : Rescues.pay(player, target.get());
         };
     }
 

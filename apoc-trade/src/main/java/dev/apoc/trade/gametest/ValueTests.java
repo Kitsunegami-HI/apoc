@@ -72,6 +72,24 @@ public final class ValueTests {
         h.succeed();
     }
 
+    /**
+     * Of two special values that both fit, the one that checks more of the thing comes first, whichever file it is in (a
+     * calibre's special round before the calibre; here, a gleaming rifle, in a file after the rifle's).
+     */
+    @GameTest(template = EMPTY)
+    public static void theMoreParticularValueComesFirst(GameTestHelper h) {
+        CompoundTag tag = new CompoundTag();
+        tag.putString("GunId", "gametest:rifle");
+        ItemStack rifle = new ItemStack(Items.STRUCTURE_VOID);
+        rifle.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        worth(h, rifle, 300);
+        rifle.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+        worth(h, rifle, 450);
+        rifle.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, false);
+        worth(h, rifle, 300);
+        h.succeed();
+    }
+
     /** What is made is worth what goes in and the work: from the crafting grid, the furnace, the smithing table, through several of them. */
     @GameTest(template = EMPTY)
     public static void madeThingsAreWorthWhatGoesIn(GameTestHelper h) {

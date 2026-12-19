@@ -97,7 +97,7 @@ public final class ApocRaid {
         // ...and the pads pickups come to (lib 1.5.0).
         ApocServices.provide(PickupQuery.KEY, Pickups::pads, MODID);
         // ...and where players' corpses lie (lib 1.14.0).
-        ApocServices.provide(CorpseQuery.KEY, Corpses::lying, MODID);
+        ApocServices.provide(CorpseQuery.KEY, Corpses.QUERY, MODID);
         PlacedBlocks.register(modBus);
     }
 
