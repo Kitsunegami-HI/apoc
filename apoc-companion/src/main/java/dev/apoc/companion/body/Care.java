@@ -25,6 +25,9 @@ import net.neoforged.neoforge.items.IItemHandler;
  * is gone; when it was the last of its kind, she says her medicine runs low. Cut short (her job taken from her, the patient
  * moving off), nothing is spent. Never two on one patient at once ({@link SquadBrain#apply}). Pinned down on her way to
  * another, she stays down and says so.
+ *
+ * <p>One held (待救, {@link Job.Kind#RESCUE}) she brings round with a surgery kit she carries ({@link #rescue}): apoc-medical's
+ * clock, as a player's kit held on her runs it (lib 1.29.0 {@code MedicalApi#rescue}).
  */
 final class Care {
     /** How near another she must be to treat them (blocks; apoc-medical's own reach is 3). */
@@ -36,6 +39,8 @@ final class Care {
     /** How fast she goes to another she is to treat (times her own speed); ticks between new ways there; tries before she gives up. */
     static final double TO_PATIENT = 1.9;
     static final int REPATH = 10, TRIES = 3;
+    /** How long her kit may not count on one held before she gives up on it (ticks). */
+    static final int RESCUE_STUCK = 40;
 
     private final CompanionEntity her;
     private @Nullable String jobKey;
@@ -46,6 +51,10 @@ final class Care {
     private int slot = -1;
     private @Nullable LivingEntity on;
     private long doneAt = -1, nextAt;
+    /** The one held she is bringing round now, and the kind of kit she holds on her; none: null. */
+    private @Nullable LivingEntity rescuing;
+    private @Nullable ItemStack rescueKit;
+    private int stuck;
 
     Care(CompanionEntity her) {
         this.her = her;
@@ -100,8 +109,83 @@ final class Care {
         if (now >= doneAt) finish(brain);
     }
 
+    /**
+     * At one held ({@link Job.Kind#RESCUE}): to her (running when sent, at a jog on her own: she is past harm), then kneeling
+     * at her, her gun down, the kit's motion on her for its time, and a surgery kit she carries ({@link Carried#kitFor}) held
+     * on her each tick (lib 1.29.0 {@code MedicalApi#rescue}) until apoc-medical brings her round: the kit's time, others at
+     * it adding up, a charge of the kit spent if she was the first. Pinned down on her way there in a fight, she stays down
+     * and says so; with no kit that counts a while, the brain hears she cannot do it.
+     */
+    void rescue(Job j, long now) {
+        if (!j.key().equals(jobKey)) {
+            cancel();
+            jobKey = j.key();
+            fails = 0;
+            stuck = 0;
+            pathAt = Long.MIN_VALUE / 2;
+        }
+        SquadBrain brain = SquadBrains.of(her);
+        Entity e = j.about() == null ? null : ((ServerLevel) her.level()).getEntity(j.about());
+        if (brain == null || !(e instanceof LivingEntity held) || !held.isAlive() || !MedicalApi.get().isHeld(held)) {
+            cancel();
+            her.getNavigation().stop();
+            return;
+        }
+        her.setGun(Doing.Gun.LOWERED);
+        her.getLookControl().setLookAt(held, 30, 30);
+        if (her.distanceTo(held) > REACH || !her.hasLineOfSight(held)) {
+            cancel();
+            if (brain.fighting() && her.awareness().suppression() >= Fight.PINNED) {
+                her.getNavigation().stop();
+                her.setStance(Doing.Stance.CROUCH);
+                her.say(Lines.CANT_REACH);
+                return;
+            }
+            her.setStance(Doing.Stance.STAND);
+            go(j, held, now, j.urgent() ? TO_PATIENT : Body.JOG);
+            return;
+        }
+        her.getNavigation().stop();
+        her.setStance(Doing.Stance.CROUCH);
+        ItemStack kit = Carried.kitFor(her, held);
+        MedicalApi.Use use = kit == null ? null : MedicalApi.get().planRescue(her, held, kit);
+        if (use == null || !MedicalApi.get().rescue(her, held, kit)) {
+            if (++stuck > RESCUE_STUCK) {
+                SquadBrains.unreachable(her, j);
+                stuck = 0;
+            }
+            return;
+        }
+        stuck = 0;
+        if (rescuing != held) {
+            rescuing = held;
+            rescueKit = kit.copyWithCount(1);
+            her.act("act_med_" + use.motion(), use.ticks());
+        }
+    }
+
+    /**
+     * Done at one held, brought round or not: what she carries written back (a charge of her kit spent where it lies); her
+     * last kit of that kind gone with it, her medicine runs low.
+     */
+    private void endRescue() {
+        LivingEntity was = rescuing;
+        ItemStack kind = rescueKit;
+        rescuing = null;
+        rescueKit = null;
+        if (was == null || kind == null) return;
+        Carried.flush(her);
+        boolean left = Carried.count(her, kind) > 0 || her.getMainHandItem().is(kind.getItem()) || her.getOffhandItem().is(kind.getItem());
+        if (!MedicalApi.get().isHeld(was) && !left) her.say(Lines.LOW_MEDS);
+    }
+
     /** On her way to {@code patient}: a new way now and then; with none, after a few tries the brain hears she cannot get there. */
     private void go(Job j, LivingEntity patient, long now) {
+        go(j, patient, now, TO_PATIENT);
+    }
+
+    /** As {@link #go(Job, LivingEntity, long)}, at {@code speed} (her navigation's speed modifier). */
+    private void go(Job j, LivingEntity patient, long now, double speed) {
         var nav = her.getNavigation();
         if (!nav.isDone() && now - pathAt < REPATH) return;
         pathAt = now;
@@ -115,7 +199,7 @@ final class Care {
         } else {
             fails = 0;
         }
-        nav.moveTo(path, TO_PATIENT);
+        nav.moveTo(path, speed);
     }
 
     /** Begins on {@code patient} with the first thing she carries that treats them now, if no one else is at them. */
@@ -154,9 +238,10 @@ final class Care {
         if (Carried.count(her, kind) == 0) her.say(Lines.LOW_MEDS);
     }
 
-    /** Stops what she was using, nothing spent. */
+    /** Stops what she was using, nothing spent; leaves one held she was bringing round. */
     void cancel() {
         reset(SquadBrains.of(her));
+        endRescue();
     }
 
     private void reset(@Nullable SquadBrain brain) {
