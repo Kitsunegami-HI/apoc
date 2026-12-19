@@ -13,9 +13,11 @@ import com.tacz.guns.resource.pojo.data.gun.Bolt;
 import com.tacz.guns.resource.pojo.data.gun.GunData;
 import com.tacz.guns.util.AttachmentDataUtils;
 import dev.apoc.lib.event.NearMissEvent;
+import dev.apoc.lib.service.GunRounds;
 import dev.apoc.mobs.bandit.gun.Firearm;
 import dev.apoc.mobs.bandit.gun.Firearms;
 import dev.apoc.mobs.bandit.gun.SniperShots;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import javax.annotation.Nullable;
@@ -148,8 +150,9 @@ public final class TaczGun implements Firearm {
      * As TaCZ reloads a player's: as many rounds as the magazine has room for, out of {@code from}, by TaCZ's own search
      * (rounds and ammunition boxes; with apoc-guns, a fuller magazine of ours for a gun that takes them, the old one put
      * back in its place). If that takes none (apoc-guns' magazine-fed guns refuse loose rounds), loose rounds and boxes
-     * by hand: someone who carries their own can fill a magazine. A gun with its chamber empty and a bolt to close
-     * chambers one of them, as TaCZ does.
+     * by hand: someone who carries their own can fill a magazine. Either way the rounds go in as what they are (lib's
+     * {@link GunRounds#loaded}: with apoc-guns, special ones stay special, and the gun knows it at once). A gun with its
+     * chamber empty and a bolt to close chambers one of them, as TaCZ does.
      */
     @Override
     public int load(Mob by, IItemHandler from) {
@@ -159,28 +162,39 @@ public final class TaczGun implements Firearm {
         if (gun == null || data == null || !(stack.getItem() instanceof AbstractGunItem item)) return 0;
         int room = AttachmentDataUtils.getAmmoCountWithAttachment(stack, data) - gun.getCurrentAmmoCount(stack);
         if (room <= 0) return 0;
+        List<ItemStack> byHand = new ArrayList<>();
         int took = item.findAndExtractInventoryAmmo(from, stack, room);
-        if (took <= 0) took = byHand(from, stack, room);
-        int rounds = gun.getCurrentAmmoCount(stack) + took;
+        if (took <= 0) took = byHand(from, stack, room, byHand);
+        gun.setCurrentAmmoCount(stack, gun.getCurrentAmmoCount(stack) + took);
+        GunRounds.get().loaded(stack, byHand);
+        int rounds = gun.getCurrentAmmoCount(stack);
         if (!gun.hasBulletInBarrel(stack) && data.getBolt() != Bolt.OPEN_BOLT && rounds > 0) {
-            rounds--;
+            gun.setCurrentAmmoCount(stack, rounds - 1);
             gun.setBulletInBarrel(stack, true);
         }
-        gun.setCurrentAmmoCount(stack, rounds);
         return took;
     }
 
-    /** Up to {@code wanted} of {@code gun}'s rounds out of {@code from}: loose ones, and out of ammunition boxes. How many. */
-    private static int byHand(IItemHandler from, ItemStack gun, int wanted) {
+    /**
+     * Up to {@code wanted} of {@code gun}'s rounds out of {@code from}: loose ones, and out of ammunition boxes. How many;
+     * what came out goes into {@code taken}, in that order (a box's as a stack of its ordinary ammunition).
+     */
+    private static int byHand(IItemHandler from, ItemStack gun, int wanted, List<ItemStack> taken) {
         int left = wanted;
         for (int i = 0; i < from.getSlots() && left > 0; i++) {
             ItemStack s = from.getStackInSlot(i);
             if (s.getItem() instanceof IAmmo ammo && ammo.isAmmoOfGun(gun, s)) {
-                left -= from.extractItem(i, left, false).getCount();
+                ItemStack out = from.extractItem(i, left, false);
+                left -= out.getCount();
+                if (!out.isEmpty()) taken.add(out);
             } else if (s.getItem() instanceof IAmmoBox box && box.isAmmoBoxOfGun(gun, s)) {
                 int n = box.isCreative(s) ? left : Math.min(left, box.getAmmoCount(s));
+                if (n <= 0) continue;
                 if (!box.isCreative(s)) box.setAmmoCount(s, box.getAmmoCount(s) - n);
                 left -= n;
+                ItemStack out = AmmoItemBuilder.create().setId(box.getAmmoId(s)).setCount(1).build();
+                out.setCount(n);
+                taken.add(out);
             }
         }
         return wanted - left;
@@ -221,7 +235,7 @@ public final class TaczGun implements Firearm {
     @Override
     public List<ItemStack> ammo(Mob by, int rounds) {
         return data(by.getMainHandItem()).map(GunData::getAmmoId).map(id -> {
-            List<ItemStack> stacks = new java.util.ArrayList<>();
+            List<ItemStack> stacks = new ArrayList<>();
             for (int left = rounds; left > 0; ) {
                 ItemStack stack = AmmoItemBuilder.create().setId(id).setCount(1).build();
                 int count = Math.min(left, stack.getMaxStackSize());
