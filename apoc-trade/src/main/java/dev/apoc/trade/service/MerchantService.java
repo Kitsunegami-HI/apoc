@@ -2,16 +2,17 @@ package dev.apoc.trade.service;
 
 import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.trade.ApocTrade;
-import dev.apoc.trade.shelf.ShelfTrade;
+import dev.apoc.trade.shelf.Seller;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.item.ItemStack;
 
-/** What a merchant does to a thing for money: a {@link Service}, or {@link GunRepair}. */
+/**
+ * What a merchant does for money: to a thing the player has ({@link ItemService}: a {@link Service}, {@link GunRepair}), or
+ * to someone ({@link Treat}).
+ */
 public interface MerchantService {
     /** The action posted as a {@link PlayerActionEvent} before a service. */
     ResourceLocation ACTION = ApocTrade.id("service");
@@ -24,34 +25,26 @@ public interface MerchantService {
         return true;
     }
 
-    /** Whether there is anything to do to {@code stack}. */
-    boolean applies(ItemStack stack);
+    /** What it could do for {@code player} at {@code seller}'s now: a row for each thing or person, by {@link ServiceView#slot}. */
+    List<ServiceView> offers(ServerPlayer player, Seller seller);
 
-    /** The money it costs to do it to {@code stack}. */
-    long price(ItemStack stack);
+    /**
+     * Does it to what a row named ({@code slot}) at {@code seller}'s, for {@code expected} (what the screen showed); why
+     * not, if not.
+     */
+    Optional<Component> serve(ServerPlayer player, Seller seller, int slot, long expected);
 
-    /** What will come of it, in lines. */
-    default List<Component> outcome(ItemStack stack) {
-        return List.of();
-    }
-
-    void apply(ServerPlayer player, ItemStack stack);
+    /** What it was done to, once done: the thing, or who. */
+    Component doneTo(ServerPlayer player, int slot);
 
     static Component title(String id) {
         return Component.translatable("apoc_trade.service." + id);
     }
 
-    /** Does it to what {@code player}'s inventory slot {@code slot} holds, for {@code expected} (what the screen showed); why not, if not. */
-    default Optional<Component> serve(ServerPlayer player, int slot, long expected) {
+    /** Why another mod will not have {@code player} served now ({@link #ACTION}), if it will not. */
+    static Optional<Component> refused(ServerPlayer player) {
         PlayerActionEvent check = PlayerActionEvent.check(player, ACTION);
-        if (check.isCanceled()) return Optional.of(Optional.ofNullable(check.reason()).orElse(Component.translatable("apoc_trade.refused")));
-        Inventory inv = player.getInventory();
-        ItemStack stack = slot < 0 || slot >= inv.getContainerSize() ? ItemStack.EMPTY : inv.getItem(slot);
-        if (!applies(stack) || price(stack) != expected) return Optional.of(Component.translatable("apoc_trade.recycler.changed"));
-        Optional<Component> unpaid = ShelfTrade.pay(player, Service.costs(expected), "service " + id());
-        if (unpaid.isPresent()) return unpaid;
-        apply(player, stack);
-        inv.setChanged();
-        return Optional.empty();
+        if (!check.isCanceled()) return Optional.empty();
+        return Optional.of(Optional.ofNullable(check.reason()).orElse(Component.translatable("apoc_trade.refused")));
     }
 }

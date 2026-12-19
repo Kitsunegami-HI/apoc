@@ -1,7 +1,10 @@
 package dev.apoc.lib.service;
 
 import dev.apoc.lib.ApocLib;
+import java.util.List;
+import java.util.Optional;
 import javax.annotation.Nullable;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
@@ -127,6 +130,43 @@ public interface MedicalApi {
      */
     default boolean rescue(LivingEntity rescuer, LivingEntity held, ItemStack kit) {
         return false;
+    }
+
+    /**
+     * What a paid treatment would mend on {@code patient} now (lib 1.30.0; design doc: trade, 治疗, the nun's and the ark
+     * infirmary's): the wounds to the body, all of them. The health the parts are short of, every injury on a part
+     * (bleeding of any kind, a fracture, a burn, pain), every part at zero and the lethal wound. Never what is inside:
+     * illnesses (seen or not yet), infection, radiation and miasma, drugs and what they leave. Empty when there is
+     * nothing of that, for one without a body or who is down (held too: got up first), and without apoc-medical. Server
+     * side.
+     */
+    default Optional<Treatment> treatment(LivingEntity patient) {
+        return Optional.empty();
+    }
+
+    /**
+     * Mends at once what {@link #treatment} lists on {@code patient} (lib 1.30.0): every part full, no injury on any, no
+     * lethal wound; what is inside stays as it was. Whether there was anything to mend. Server side; nothing without
+     * apoc-medical.
+     */
+    default boolean treat(LivingEntity patient) {
+        return false;
+    }
+
+    /**
+     * What a paid treatment would mend on someone (lib 1.30.0).
+     *
+     * @param missing  the health the parts are short of, added up, in points of health (the parts' maxima scale with the
+     *                 patient's max health)
+     * @param wounds   how many injuries there are on the parts
+     * @param disabled how many parts are at zero (an arm, a leg, the abdomen or the chest)
+     * @param lethal   whether there is a lethal wound
+     * @param lines    what is wrong, for the patient's owner to read: a line for each part that is hurt
+     */
+    record Treatment(float missing, int wounds, int disabled, boolean lethal, List<Component> lines) {
+        public Treatment {
+            lines = List.copyOf(lines);
+        }
     }
 
     MedicalApi ABSENT = new MedicalApi() {

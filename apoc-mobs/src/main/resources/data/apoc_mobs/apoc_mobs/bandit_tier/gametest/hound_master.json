@@ -1,0 +1,15 @@
+{
+  "senses": "apoc_mobs:gametest/told",
+  "marksmanship": "apoc_mobs:gametest/drill",
+  "tactics": "apoc_mobs:gametest/drill",
+  "solo": true,
+  "hound": {
+    "health": 20,
+    "speed": 0.32,
+    "damage": 4,
+    "scale": 1.25,
+    "respawn_ticks": 10,
+    "stop_within": 6,
+    "name": "entity.apoc_mobs.alpha_wolf_hound"
+  }
+}

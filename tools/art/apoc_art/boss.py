@@ -230,12 +230,88 @@ def andrei() -> Canvas:
     return t.c
 
 
+def alpha_wolf() -> Canvas:
+    """Alpha Wolf under his ghillie hood: woodland greasepaint streaks, ice-grey wolf eyes, dark forest sniper tunic
+    with fingerless shooting gloves, olive trousers, and dark field boots."""
+    t = Merchant('alpha_wolf')
+    skin = TAN
+    hair = BEARD
+    t.bare_head(skin)
+    for s_, y in t.head.each_strip():
+        face, _ = t.head.face_of(s_)
+        if face == 'back' or (face != 'front' and y <= 4):
+            t.head.strip(s_, y, hair[1 + (t.r('hair', s_, y) < 0.25)])
+    for x in range(8):
+        for z in range(8):
+            t.head.top(x, z, hair[1 + (t.r('crown', x, z) < 0.2)])
+    art(t.head.front, '''
+        hhhhhhhh
+        hhhhhhhh
+        ssggccss
+        gWEccEWs
+        gWessWes
+        ssbbccss
+        ccbbbbsc
+        dccccccd
+    ''', {
+        'h': hair[1],
+        's': skin[4],
+        'd': skin[3],
+        'g': OLIVE[2],
+        'c': OLIVE[1],
+        'b': TRACK[2],
+        'W': SNOW[5],
+        'E': (0x5C, 0x7A, 0x88, 255),
+        'e': (0xA8, 0xC4, 0xD0, 255),
+    })
+    for side, col in ((t.head.right, 6), (t.head.left, 1)):
+        for y in (5, 6, 7):
+            side(col, y, TRACK[2])
+            side(col + (1 if side is t.head.left else -1), y, OLIVE[1])
+
+    def camo_cloth(part, rows, tag):
+        t.cloth(part, OLIVE, 2, rows, tag, folds=0.2)
+        for s_ in range(part.strip_w):
+            for y in rows:
+                v = t.r(tag, 'wcamo', s_ // 2, y // 2)
+                if v < 0.25:
+                    part.strip(s_, y, OLIVE[1])
+                elif v > 0.72:
+                    part.strip(s_, y, TRACK[2])
+
+    camo_cloth(t.body, range(0, 12), 'shirt')
+    t.lid(t.body, OLIVE, 2, 'shirt', bottom=1)
+    for arm, tag in ((t.ra, 'ra'), (t.la, 'la')):
+        camo_cloth(arm, range(0, 9), tag)
+        # Fingerless dark shooting gloves: dark cuff/palm at rows 9-10, tanned fingers at row 11.
+        for s_ in range(arm.strip_w):
+            for y in (9, 10):
+                arm.strip(s_, y, TRACK[1 + (y == 9) + (t.r(tag, 'glove', s_, y) < 0.2)])
+            arm.strip(s_, 11, skin[3 + (t.r(tag, 'finger', s_, 11) < 0.3)])
+        t.lid(arm, OLIVE, 2, tag, bottom=1)
+        for x in range(4):
+            for z in range(4):
+                arm.bottom(x, z, skin[3])
+    for leg, tag in ((t.rl, 'rl'), (t.ll, 'll')):
+        camo_cloth(leg, range(0, 9), tag)
+        for s_ in range(leg.strip_w):
+            for y in (9, 10):
+                leg.strip(s_, y, TRACK[1 + (y == 9) + (t.r(tag, 'boot', s_, y) < 0.2)])
+            leg.strip(s_, 11, TRACK[0])
+        for x in range(4):
+            for z in range(4):
+                leg.top(x, z, OLIVE[2])
+                leg.bottom(x, z, TRACK[0])
+    return t.c
+
+
 BOSSES = {
     'kirara': kirara,
     'nikita': nikita,
     'vyacheslav': vyacheslav,
     'anton': anton,
     'andrei': andrei,
+    'alpha_wolf': alpha_wolf,
 }
 """What draws each boss's skin, by the name in its tier (``apoc_mobs:<name>``, ``textures/entity/boss/<name>.png``)."""
 

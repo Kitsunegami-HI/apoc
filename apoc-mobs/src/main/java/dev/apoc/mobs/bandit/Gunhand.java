@@ -47,6 +47,8 @@ public final class Gunhand {
     private @Nullable LivingEntity on;
     private int onTicks, inBurst;
     private @Nullable Marksmanship.Part part;
+    private @Nullable Vec3 lastSniperAim;
+    private @Nullable Boolean nextSniperHit;
     private boolean pinned;
     /** Out of rounds: nothing in the gun, no magazine left. */
     private boolean out;
@@ -143,7 +145,11 @@ public final class Gunhand {
         inBurst = 0;
         out = waiting = false; // another weapon: whether that one has rounds is still to see
         waited = 0;
+        lastSniperAim = null;
+        nextSniperHit = null;
+        if (gun == null) pinned = false;
         bandit.setAiming(false);
+        bandit.setLaser(null);
         if (gun != null) gun.taken(bandit);
     }
 
@@ -185,32 +191,53 @@ public final class Gunhand {
         float suppression = awareness.suppression();
         pin(suppression);
         Marksmanship m = bandit.shooting();
+        java.util.Optional<BanditTier.Sniper> sniper = !bandit.sidearmOut() && !bandit.meleeOut()
+                ? bandit.tier().sniper().filter(s -> !s.chances().isEmpty()) : java.util.Optional.empty();
         LivingEntity foe = bandit.getTarget();
         Awareness.Sighting seen = foe == null ? null : awareness.of(foe);
         // Told to keep them down, it fires where it last saw them, though it cannot see them now.
         boolean blind = seen != null && !seen.inSight() && bandit.brain().intent() == Brain.Intent.SUPPRESS;
         // Firing blind, where it reckons they are: where it last saw or heard them, or on from there in smoke.
         Vec3 reckoned = blind ? bandit.brain().guess(foe, seen) : null;
-        if (pinned || foe == null || !foe.isAlive() || seen == null || !(seen.inSight() || blind)
+        boolean sniperHold = sniper.isPresent() && doing != Doing.NOTHING && unseen < LOST && lastSniperAim != null
+                && foe != null && foe.isAlive() && !pinned && bandit.position().distanceTo(foe.position()) <= m.range();
+        if (pinned || foe == null || !foe.isAlive() || seen == null
+                || (!(seen.inSight() || blind) && !sniperHold)
                 || bandit.position().distanceTo(blind ? reckoned : foe.position()) > m.range()) {
+            bandit.setLaser(null);
             if (doing != Doing.NOTHING && ++unseen > LOST) {
                 turn(Doing.NOTHING, 0);
                 on = null;
             }
             return;
         }
-        unseen = 0;
+        unseen = seen.inSight() || blind ? 0 : unseen + 1;
         if (foe != on) {
             on = foe;
             onTicks = 0;
             part = null;
+            lastSniperAim = null;
+            nextSniperHit = null;
         } else {
             onTicks++;
         }
         RandomSource random = bandit.getRandom();
         Vec3 eye = bandit.getEyePosition();
         Vec3 point = blind ? reckoned.add(0, foe.getBbHeight() * Marksmanship.Part.CHEST.height, 0) : aimPoint(foe, m, eye, random);
-        Vec3 look = point != null ? point : foe.getBoundingBox().getCenter();
+        if (sniper.isPresent()) {
+            if (point != null) lastSniperAim = point;
+            boolean telegraph = doing == Doing.RAISING || doing == Doing.FIRING || (doing == Doing.WAITING && left <= m.raise());
+            Vec3 aimTarget = point != null ? point : lastSniperAim;
+            if (sniper.get().laser() && telegraph && aimTarget != null) {
+                HitResult hit = bandit.level().clip(new ClipContext(eye, aimTarget, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, bandit));
+                bandit.setLaser(hit.getType() == HitResult.Type.MISS ? aimTarget : hit.getLocation());
+            } else {
+                bandit.setLaser(null);
+            }
+        } else {
+            bandit.setLaser(null);
+        }
+        Vec3 look = point != null ? point : (sniperHold ? lastSniperAim : foe.getBoundingBox().getCenter());
         bandit.getLookControl().setLookAt(look.x, look.y, look.z, 30, 30);
         switch (doing) {
             case NOTHING -> turn(Doing.RAISING, m.raise());
@@ -222,6 +249,20 @@ public final class Gunhand {
                 }
             }
             case FIRING -> {
+                if (sniper.isPresent()) {
+                    Vec3 fireAt = point != null ? point : lastSniperAim;
+                    if (fireAt == null || bandit.getViewVector(1).dot(fireAt.subtract(eye).normalize()) < FACING) return;
+                    if (nextSniperHit == null) nextSniperHit = random.nextFloat() < sniper.get().chance(bandit.sniperShotsOn(foe));
+                    if (gun.fireInstant(bandit, eye, fireAt, foe, sniper.get().damage(), !nextSniperHit)) {
+                        bandit.noteSniperShot(foe);
+                        nextSniperHit = null;
+                        lastSniperAim = null;
+                        bandit.setLaser(null);
+                        inBurst++;
+                        if (--left <= 0) turn(Doing.WAITING, m.pause().sample(random));
+                    }
+                    return;
+                }
                 if (point == null || bandit.getViewVector(1).dot(look.subtract(eye).normalize()) < FACING) return;
                 double spread = m.spread() * m.straying(onTicks / 20.0, inBurst, awareness.gait(foe), moving(),
                         suppression, bandit.getHealth() < bandit.getMaxHealth() / 2, blind || seen.hard())
@@ -257,6 +298,11 @@ public final class Gunhand {
     private void turn(Doing to, int left) {
         doing = to;
         this.left = left;
+        if (to == Doing.NOTHING || to == Doing.RELOADING) {
+            lastSniperAim = null;
+            nextSniperHit = null;
+            bandit.setLaser(null);
+        }
         boolean up = to == Doing.RAISING || to == Doing.FIRING || to == Doing.WAITING;
         if (up == bandit.isAiming()) return;
         bandit.setAiming(up);
