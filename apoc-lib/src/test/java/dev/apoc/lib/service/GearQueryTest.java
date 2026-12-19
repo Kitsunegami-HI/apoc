@@ -10,7 +10,7 @@ import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.Test;
 
 class GearQueryTest {
-    /** lib 1.36.0: without a provider a menu's rig and backpack slots are out of use: nothing shows, goes in or comes out. */
+    /** lib 1.37.0: without a provider a menu's rig and backpack slots are out of use: nothing shows, goes in or comes out. */
     @Test
     void withoutAProviderTheCarriersSlotsAreOutOfUse() {
         for (int carrier : new int[] {GearQuery.RIG, GearQuery.BACKPACK}) {

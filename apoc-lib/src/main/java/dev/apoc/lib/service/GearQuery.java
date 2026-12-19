@@ -20,7 +20,7 @@ import net.neoforged.neoforge.items.wrapper.EmptyItemHandler;
 public interface GearQuery {
     /** The worn slots, in this order: eyes, face, rig, backpack. */
     int EYES = 0, FACE = 1, RIG = 2, BACKPACK = 3, SLOTS = 4;
-    /** The most slots a rig has, and a backpack. Lib 1.36.0. */
+    /** The most slots a rig has, and a backpack. Lib 1.37.0. */
     int MAX_RIG = 12, MAX_BACKPACK = 36;
 
     /** What {@code wearer} has in each worn slot, {@link #SLOTS} stacks (empty for nothing). */
@@ -44,7 +44,7 @@ public interface GearQuery {
      * it is out of use (inactive, empty, taking nothing). What goes in or comes out goes into what is worn at once, under
      * its rules (nothing that holds things goes in). For a menu that shows a player's rig and backpack beside its own
      * slots: it has the same slots on both sides, {@link #MAX_RIG} and {@link #MAX_BACKPACK} of them; on a client they
-     * show what the player was sent of their own. Without a provider it is always out of use. Lib 1.36.0.
+     * show what the player was sent of their own. Without a provider it is always out of use. Lib 1.37.0.
      */
     default Slot carrierSlot(LivingEntity wearer, int carrier, int cell, int x, int y) {
         return new Slot(new SimpleContainer(0), cell, x, y) {

@@ -51,7 +51,7 @@ final class GearQueries implements GearQuery {
         return stack;
     }
 
-    /** lib 1.36.0: the inventory screen's own ({@link CarrierSlot}). */
+    /** lib 1.37.0: the inventory screen's own ({@link CarrierSlot}). */
     @Override
     public Slot carrierSlot(LivingEntity wearer, int carrier, int cell, int x, int y) {
         if (carrier != RIG && carrier != BACKPACK) throw new IllegalArgumentException("not a rig or a backpack: worn slot " + carrier);

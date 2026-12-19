@@ -22,7 +22,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /**
- * The rig and the backpack a player wears, in raid's own menus (lib 1.36.0 {@code GearQuery.carrierSlot}; apoc-gear is
+ * The rig and the backpack a player wears, in raid's own menus (lib 1.37.0 {@code GearQuery.carrierSlot}; apoc-gear is
  * stood in for): the search screen and the secure box show as many of their slots as there are, right of the inventory;
  * things go into them and out by hand and by dragging; a shift-click out of what is searched, or out of the box, goes as a
  * pickup does: stacks of it topped up first, then the inventory's empty slots, the rig's, the backpack's.
