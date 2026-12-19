@@ -1,0 +1,8 @@
+{
+  "range": 128,
+  "fov": 180,
+  "spot_base": 0.2,
+  "spot_per_block": 0.004,
+  "hearing": 1.7,
+  "memory": 60
+}

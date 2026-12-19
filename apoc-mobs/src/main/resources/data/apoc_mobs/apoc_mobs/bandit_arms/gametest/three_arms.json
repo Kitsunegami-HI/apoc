@@ -1,0 +1,6 @@
+{
+  "tier": "apoc_mobs:gametest/three_arms",
+  "weapons": [
+    {"item": {"id": "minecraft:structure_void", "components": {"minecraft:custom_data": {"name": "sniper"}}}}
+  ]
+}

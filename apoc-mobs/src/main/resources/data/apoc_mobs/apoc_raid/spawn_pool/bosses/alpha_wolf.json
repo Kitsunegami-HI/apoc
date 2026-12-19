@@ -1,0 +1,14 @@
+{
+  "marker_only": true,
+  "entries": [
+    {
+      "entity": "apoc_mobs:boss",
+      "weight": 1,
+      "role": "boss",
+      "indoor": "outdoors",
+      "nbt": {
+        "tier": "apoc_mobs:alpha_wolf"
+      }
+    }
+  ]
+}

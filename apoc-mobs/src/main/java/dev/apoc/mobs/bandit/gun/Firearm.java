@@ -1,8 +1,11 @@
 package dev.apoc.mobs.bandit.gun;
 
-import net.minecraft.world.entity.Mob;
-import dev.apoc.mobs.bandit.Bandit;
+import dev.apoc.mobs.bandit.gun.SniperShots;
 import java.util.List;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -29,6 +32,23 @@ public interface Firearm {
      * @return false if it would not go off yet, as between two rounds
      */
     boolean fire(Mob by, Vec3 aim, double distance);
+
+    /**
+     * Fires an instant-hit (hitscan) shot from {@code from} towards {@code targetPoint} at {@code foe}. When
+     * {@code warning} is true, the shot deliberately passes beside {@code foe} for zero damage.
+     */
+    default boolean fireInstant(Mob by, Vec3 from, Vec3 targetPoint, LivingEntity foe, float damage, boolean warning) {
+        Vec3 aimAt = warning ? SniperShots.missPoint(from, targetPoint, foe, by.getRandom()) : targetPoint;
+        if (!fire(by, aimAt.subtract(from).normalize(), from.distanceTo(aimAt))) return false;
+        if (by.level() instanceof ServerLevel level) {
+            for (Projectile p : level.getEntitiesOfClass(Projectile.class, by.getBoundingBox().inflate(3),
+                    e -> e.tickCount == 0 && e.getOwner() == by)) {
+                p.discard();
+            }
+            SniperShots.resolveRay(level, by, from, aimAt, damage, warning);
+        }
+        return true;
+    }
 
     /**
      * Reloading it begins.

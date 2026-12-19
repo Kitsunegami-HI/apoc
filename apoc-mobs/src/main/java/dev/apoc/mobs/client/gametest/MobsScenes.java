@@ -6,6 +6,7 @@ import dev.apoc.mobs.anatomy.Anatomies;
 import dev.apoc.mobs.anatomy.AnatomyState;
 import dev.apoc.mobs.bandit.Bandit;
 import dev.apoc.mobs.bandit.Bandits;
+import dev.apoc.mobs.bandit.Hounds;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
 import java.io.IOException;
@@ -31,6 +32,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -214,6 +216,41 @@ public final class MobsScenes {
                 for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
                     bare.setItemSlot(slot, ItemStack.EMPTY);
                 }
+            }
+        }));
+        // Alpha Wolf: three biome camo variants side by side (woodland + enlarged hound, snow, desert), back, close-up, red aiming laser, and bare skin.
+        SCENES.add(new Scene("boss_alpha_wolf_front", 20, new Vec3(0.7, GROUND, -0.8), 0, 10, level -> {
+            boss(level, "alpha_wolf", 2.1, 4.0, 170).applyCamo("snow");
+            Bandit woodland = boss(level, "alpha_wolf", 0.3, 3.8, 180);
+            boss(level, "alpha_wolf", -1.5, 4.0, 190).applyCamo("desert");
+            Wolf hound = Hounds.summon(level, woodland, woodland.tier().hound().orElseThrow());
+            if (hound != null) {
+                hound.moveTo(3.5, GROUND, 3.5, 160, 0);
+                hound.setYHeadRot(160);
+                hound.yBodyRot = 160;
+                hound.setNoAi(true);
+            }
+        }));
+        SCENES.add(new Scene("boss_alpha_wolf_back", 20, new Vec3(0.5, GROUND, -0.2), 0, 12, level -> {
+            boss(level, "alpha_wolf", 2.3, 4.0, 0).applyCamo("snow");
+            boss(level, "alpha_wolf", 0.5, 3.8, 0);
+            boss(level, "alpha_wolf", -1.3, 4.0, 0).applyCamo("desert");
+        }));
+        SCENES.add(new Scene("boss_alpha_wolf_close", 20, new Vec3(0.5, GROUND, 1.5), 0, 5, level -> boss(level, "alpha_wolf", 0.5, 3.1, 165)));
+        SCENES.add(new Scene("boss_alpha_wolf_laser", 20, new Vec3(0.0, GROUND, 0.2), 0, 9, level -> {
+            Bandit sniper = boss(level, "alpha_wolf", -1.9, 4.0, 270);
+            sniper.setAiming(true);
+            if (sniper.hands().gun() != null) sniper.hands().gun().raise(sniper, true);
+            still(level, EntityType.VILLAGER, 1.9, 4.0, 90);
+            sniper.setLaser(new Vec3(1.9, GROUND + 1.25, 4.0));
+        }));
+        SCENES.add(new Scene("boss_alpha_wolf_bare", 20, front, 0, 12, level -> {
+            for (double[] pos : new double[][] {{-0.5, 180}, {1.5, 110}}) {
+                Bandit bare = boss(level, "alpha_wolf", pos[0], 3.5, (float) pos[1]);
+                for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+                    bare.setItemSlot(slot, ItemStack.EMPTY);
+                }
+                dev.apoc.lib.service.GearQuery.get().takeOff(bare);
             }
         }));
         if (!ONLY.equals("all")) SCENES.removeIf(scene -> !scene.name().startsWith(ONLY));

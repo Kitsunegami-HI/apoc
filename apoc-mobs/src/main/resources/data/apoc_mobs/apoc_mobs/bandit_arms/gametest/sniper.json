@@ -1,0 +1,17 @@
+{
+  "tier": "apoc_mobs:gametest/sniper",
+  "weapons": [
+    {
+      "item": {
+        "id": "minecraft:crossbow",
+        "components": {
+          "minecraft:enchantments": {
+            "levels": {
+              "minecraft:quick_charge": 5
+            }
+          }
+        }
+      }
+    }
+  ]
+}
