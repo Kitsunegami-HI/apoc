@@ -68,7 +68,7 @@ public final class Repairs {
     }
 
     /**
-     * How much the own repairs of {@code by} (a player, or one not a player, lib 1.33.0) take off what a gun can have again,
+     * How much the own repairs of {@code by} (a player, or one not a player, lib 1.34.0) take off what a gun can have again,
      * as a share of what they give it back.
      */
     public static double loss(LivingEntity by) {

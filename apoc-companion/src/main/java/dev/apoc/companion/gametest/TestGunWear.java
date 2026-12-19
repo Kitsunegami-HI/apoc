@@ -17,7 +17,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
 
 /**
- * apoc-guns' wear, as far as her mending her armour asks it (lib 1.33.0), for her GameTests (which run without it): a
+ * apoc-guns' wear, as far as her mending her armour asks it (lib 1.34.0), for her GameTests (which run without it): a
  * piece wears once {@link #worn} has made it so; leather gives one back {@link #LEATHER} at once, as apoc-guns' GameTest
  * data has it; a brush is the repair kit, a hundredth a point, {@link #EVERY} ticks each, spending only what it mends. One
  * not a player's own repairs cost what it can have again {@link #LOSS} of what they give, as apoc-guns' by default. Only

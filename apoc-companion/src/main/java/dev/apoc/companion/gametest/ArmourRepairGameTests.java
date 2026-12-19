@@ -335,9 +335,10 @@ public final class ArmourRepairGameTests {
     }
 
     /**
-     * Cut short, nothing is spent: mending her vest with the kit (a long repair), she is ordered to regroup, and later a
-     * bandit comes into her player's sight; both times the vest is as it was and the kit unspent. The bandit gone, she
-     * mends it whole with the kit; the kit not used up, she says nothing of it.
+     * Cut short, nothing is spent: mending her vest with the kit (a long repair), she is ordered to regroup; later a bandit
+     * comes into her player's sight; later still the kit is taken out of her pack: each time the vest is as it was and the
+     * kit unspent. Given the kit back, she begins anew and mends it whole only the kit's whole time later; the kit not used
+     * up, she says nothing of it.
      */
     @GameTest(template = FIELD, batch = "mend_cut", timeoutTicks = 1600)
     public static void cutShortNothingIsSpent(GameTestHelper h) {
@@ -348,6 +349,8 @@ public final class ArmourRepairGameTests {
         Carried.put(her, new ItemStack(Items.BRUSH));
         int bits = (int) Math.round(0.7 / (1 + TestGunWear.LOSS) / TestGunWear.BIT);
         int[] actions = {her.actions()};
+        long[] back = {-1};
+        ItemStack[] taken = {ItemStack.EMPTY};
         Bandit[] bandit = {null};
         List<LineSpoken> said = new ArrayList<>();
         h.onEachTick(() -> said.addAll(SpeechLog.take(her)));
@@ -373,9 +376,27 @@ public final class ArmourRepairGameTests {
                 .thenExecute(() -> {
                     near(h, "in a fight, her vest has", left(her, EquipmentSlot.CHEST), 0.3);
                     h.assertTrue(brush(her).getDamageValue() == 0, "in a fight, the kit spent " + brush(her).getDamageValue());
+                    actions[0] = her.actions();
                     bandit[0].discard();
                 })
-                .thenWaitUntil(() -> h.assertTrue(left(her, EquipmentSlot.CHEST) > 0.3 + 1e-6, "the bandit gone, she did not mend it: " + what(her)))
+                .thenWaitUntil(() -> h.assertTrue(mending(her) && her.actions() != actions[0] && her.action().equals(ArmourRepair.CLIP), "the bandit gone, she did not begin again: " + what(her)))
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    var carried = Carried.of(her);
+                    for (int i = 0; i < carried.getSlots(); i++) if (carried.getStackInSlot(i).is(Items.BRUSH)) taken[0] = carried.extractItem(i, 1, false);
+                    h.assertFalse(taken[0].isEmpty(), "no kit to take");
+                })
+                .thenWaitUntil(() -> h.assertFalse(mending(her), "her kit taken, she went on: " + what(her)))
+                .thenIdle(bits * TestGunWear.EVERY)
+                .thenExecute(() -> {
+                    near(h, "her kit taken, her vest has", left(her, EquipmentSlot.CHEST), 0.3);
+                    h.assertTrue(taken[0].getDamageValue() == 0, "taken, the kit had spent " + taken[0].getDamageValue());
+                    Carried.put(her, taken[0]);
+                    back[0] = h.getTick();
+                })
+                .thenWaitUntil(() -> h.assertTrue(left(her, EquipmentSlot.CHEST) > 0.3 + 1e-6, "given the kit back, she did not mend it: " + what(her)))
+                .thenExecute(() -> h.assertTrue(h.getTick() - back[0] >= bits * TestGunWear.EVERY,
+                        "given the kit back, she mended it " + (h.getTick() - back[0]) + " ticks later, not the kit's " + bits * TestGunWear.EVERY))
                 .thenIdle(40)
                 .thenExecute(() -> {
                     try {

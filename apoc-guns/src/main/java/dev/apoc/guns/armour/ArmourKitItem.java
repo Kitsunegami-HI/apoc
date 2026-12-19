@@ -24,7 +24,7 @@ import net.minecraft.world.level.Level;
  * The armour repair kit: held in use, it mends the armour worn, the most worn piece first, a hundredth of a new piece
  * every {@link #EVERY} ticks, each for a point of its own durability ({@link #POINTS} in all). It mends as a player's own
  * repairs do ({@link Repairs#loss}): what a piece can have again comes down a little. Only armour that wears as guns do
- * ({@link Armours#wears}). One not a player (a companion) uses it on one piece at a time, all it takes at once (lib 1.33.0
+ * ({@link Armours#wears}). One not a player (a companion) uses it on one piece at a time, all it takes at once (lib 1.34.0
  * {@code GunWear#planRepair}: {@link #plan}, {@link #spend}).
  */
 public final class ArmourKitItem extends Item {
@@ -89,7 +89,7 @@ public final class ArmourKitItem extends Item {
 
     /**
      * What {@code kit} would give back a piece with {@code room} to give, held on it as a player holds it in use, by one not
-     * a player (lib 1.33.0 {@code GunWear#planRepair}): a bit for each point it has left, until the piece has all it can
+     * a player (lib 1.34.0 {@code GunWear#planRepair}): a bit for each point it has left, until the piece has all it can
      * have, for {@link #EVERY} ticks a bit. It spends only what it mends: nothing goes to waste. Null with nothing to give.
      */
     public static @Nullable GunWear.Repair plan(ItemStack kit, double room) {

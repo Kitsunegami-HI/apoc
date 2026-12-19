@@ -89,7 +89,7 @@ public final class Wears implements GunWear {
     }
 
     /**
-     * One not a player repairing {@code piece} with {@code with} (lib 1.33.0): as a player's use of it, at her own loss
+     * One not a player repairing {@code piece} with {@code with} (lib 1.34.0): as a player's use of it, at her own loss
      * ({@link Repairs#loss}). The repair kit held on armour ({@link ArmourKitItem#plan}); else what the data says it gives
      * back, pressed on it at once (none of the time a player takes), one of it spent whatever the piece had room for.
      */

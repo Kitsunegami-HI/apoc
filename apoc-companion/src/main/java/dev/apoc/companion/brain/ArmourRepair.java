@@ -15,7 +15,7 @@ import net.neoforged.neoforge.items.IItemHandler;
  * A companion mending her own armour (design doc: companions, squad AI, 修护甲; the lead, 2026-12-19): a piece she wears
  * that wears as guns do (lib's {@code GunWear}: apoc-guns' armour, in any armour slot) and is low, below {@link #LOW} of a
  * new one, mended with something she has on her (in her hands, her rig or her backpack, {@link Carried}) that a player
- * mends it with and none of which would be lost on it (lib 1.33.0 {@code GunWear#planRepair}: it has room for all it
+ * mends it with and none of which would be lost on it (lib 1.34.0 {@code GunWear#planRepair}: it has room for all it
  * gives). One piece at a time, the worst first. Her squad's brain has her do it at a quiet moment ({@link SquadBrain}),
  * as a job weighing {@link #WEIGHT}; her body does it ({@code body.Mending}).
  */

@@ -16,7 +16,7 @@ class GunWearTest {
         GunWear.ABSENT.wearTo(null, 0.5);
     }
 
-    /** lib 1.33.0: without a provider nothing repairs anything for one who is not a player. */
+    /** lib 1.34.0: without a provider nothing repairs anything for one who is not a player. */
     @Test
     void withoutAProviderNobodyRepairs() {
         assertNull(GunWear.ABSENT.planRepair(null, null, null));

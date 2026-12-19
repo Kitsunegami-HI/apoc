@@ -19,7 +19,7 @@ import net.minecraft.world.item.ItemStack;
  * design doc: companions, squad AI, 修护甲), as she treats herself ({@link Care}): she stops, crouches, her gun down,
  * facing the way she watched, and works at it with her hands ({@link ArmourRepair#CLIP}) for as long as a player's use of
  * what she mends it with takes (or {@link ArmourRepair#TICKS} for one that takes a player none); then it is used as a
- * player's use uses it (lib 1.33.0 {@code GunWear#repairWith}: one of it, or a kit's charges) and what she carries is
+ * player's use uses it (lib 1.34.0 {@code GunWear#repairWith}: one of it, or a kit's charges) and what she carries is
  * written back ({@link Carried#flush}). The worst piece first ({@link ArmourRepair#next}), one at a time. Cut short (her
  * job taken from her by an order, an enemy known to the squad), nothing is spent. When she has nothing left that mends
  * armour, she says so ({@link Lines#OUT_OF_REPAIRS}).

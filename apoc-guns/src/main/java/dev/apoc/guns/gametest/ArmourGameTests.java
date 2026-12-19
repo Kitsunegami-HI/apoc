@@ -410,7 +410,7 @@ public final class ArmourGameTests {
     }
 
     /**
-     * One not a player (a companion) repairs a piece as a player's use does, at her own loss (lib 1.33.0
+     * One not a player (a companion) repairs a piece as a player's use does, at her own loss (lib 1.34.0
      * {@code GunWear#planRepair}, {@code repairWith}): leather pressed on at once, all it gives back with room for it, else
      * the room and the rest lost, one of it spent; the kit held on it two ticks a bit for as long as the piece has room, a
      * point a bit, all its points if it has fewer, and gone with the last. Nothing on a piece with no room, with what does
