@@ -111,6 +111,16 @@ public final class ArkConfig {
             .comment("Server: how near the stall may be to the anchor (where the camp is) and to any safehouse, in blocks, measured flat.")
             .defineInRange("stallDistance", 128, 0, MAX_LANDING_RADIUS);
 
+    private static final ModConfigSpec.ConfigValue<String> SNIPER_NEST_TEMPLATE = BUILDER
+            .comment("Server: the structure template of the moving high-ground sniper nest in the landing area, one at a time;",
+                    "empty for none. Prefers snowy or grassy high ground (#apoc_ark:sniper_nest_biomes) and moves when the ark",
+                    "anchors over a new landing area or the landing area's region epoch advances.")
+            .define("sniperNestTemplate", ApocArk.id("camp/sniper_nest").toString(), o -> o instanceof String s && (s.isBlank() || isId(s)));
+
+    private static final ModConfigSpec.IntValue SNIPER_NEST_DISTANCE = BUILDER
+            .comment("Server: how near the sniper nest may be to the anchor (where the camp is) and to any safehouse, in blocks, measured flat.")
+            .defineInRange("sniperNestDistance", 128, 0, MAX_LANDING_RADIUS);
+
     private static final ModConfigSpec.IntValue HOVER_HEIGHT = BUILDER
             .comment("Server: how high over the surface the ark is seen, as a y there: the hull's bottom hangs at this height over the",
                     "anchor. Only for looks (the silhouette in the sky from the ground, the ground far below from aboard): the ark",
@@ -430,6 +440,16 @@ public final class ArkConfig {
     }
 
     /**
+     * The moving sniper nest in the landing area ({@code SniperNests}).
+     *
+     * @param template its structure template; empty for none
+     * @param distance how near it may be to the anchor and to a safehouse, in blocks, measured flat
+     */
+    public record SniperNest(Optional<ResourceLocation> template, int distance) {
+        public static final SniperNest DEFAULT = new SniperNest(Optional.of(ApocArk.id("camp/sniper_nest")), 128);
+    }
+
+    /**
      * Pre-generating the landing area.
      *
      * @param chunksPerTick  chunks asked for each tick; 0 surveys what exists and generates nothing
@@ -553,6 +573,8 @@ public final class ArkConfig {
     private static volatile @Nullable Ship shipOverride;
     private static volatile Stall loadedStall = Stall.DEFAULT;
     private static volatile @Nullable Stall stallOverride;
+    private static volatile SniperNest loadedSniperNest = SniperNest.DEFAULT;
+    private static volatile @Nullable SniperNest sniperNestOverride;
     private static volatile Pregen loadedPregen = Pregen.DEFAULT;
     private static volatile @Nullable Pregen pregenOverride;
     private static volatile Voyage loadedVoyage = Voyage.DEFAULT;
@@ -600,6 +622,21 @@ public final class ArkConfig {
     /** For GameTests: go by {@code stall} instead of the config until called again with null. */
     public static void overrideStall(@Nullable Stall stall) {
         stallOverride = stall;
+    }
+
+    public static SniperNest sniperNest() {
+        SniperNest o = sniperNestOverride;
+        return o != null ? o : loadedSniperNest;
+    }
+
+    /** For GameTests: go by {@code sniperNest} instead of the config until called again with null. */
+    public static void overrideSniperNest(@Nullable SniperNest sniperNest) {
+        sniperNestOverride = sniperNest;
+    }
+
+    /** For GameTests: whether a test has set the sniper nest ({@link #overrideSniperNest}). */
+    public static boolean sniperNestOverridden() {
+        return sniperNestOverride != null;
     }
 
     public static Pregen pregen() {
@@ -717,6 +754,7 @@ public final class ArkConfig {
             loaded = Rules.DEFAULT;
             loadedShip = Ship.DEFAULT;
             loadedStall = Stall.DEFAULT;
+            loadedSniperNest = SniperNest.DEFAULT;
             loadedPregen = Pregen.DEFAULT;
             loadedVoyage = Voyage.DEFAULT;
             loadedChart = Chart.DEFAULT;
@@ -735,6 +773,9 @@ public final class ArkConfig {
                 CAMP_TEMPLATE.get());
         String stallTemplate = STALL_TEMPLATE.get();
         loadedStall = new Stall(stallTemplate.isBlank() ? Optional.empty() : Optional.of(ResourceLocation.parse(stallTemplate)), STALL_DISTANCE.get());
+        String sniperNestTemplate = SNIPER_NEST_TEMPLATE.get();
+        loadedSniperNest = new SniperNest(sniperNestTemplate.isBlank() ? Optional.empty() : Optional.of(ResourceLocation.parse(sniperNestTemplate)),
+                SNIPER_NEST_DISTANCE.get());
         loadedPregen = new Pregen(PREGEN_CHUNKS_PER_TICK.get(), PREGEN_PAUSE_ABOVE_MSPT.get());
         loadedVoyage = new Voyage(VOYAGE_DEPART_SECONDS.get() * 20, VOYAGE_SPEED.get(), VOYAGE_MIN_FLIGHT_SECONDS.get() * 20, VOYAGE_HOLD_RADIUS.get());
         loadedChart = new Chart(VOTE_SECONDS.get() * 20, MIN_STAY_MINUTES.get() * 60 * 20, FUEL_PER_REGION.get(), CHART_RADIUS.get());
@@ -774,6 +815,13 @@ public final class ArkConfig {
     public static Stall defaultStall() {
         String template = STALL_TEMPLATE.getDefault();
         return new Stall(template.isBlank() ? Optional.empty() : Optional.of(ResourceLocation.parse(template)), STALL_DISTANCE.getDefault());
+    }
+
+    /** The sniper nest a freshly written config gives. */
+    public static SniperNest defaultSniperNest() {
+        String template = SNIPER_NEST_TEMPLATE.getDefault();
+        return new SniperNest(template.isBlank() ? Optional.empty() : Optional.of(ResourceLocation.parse(template)),
+                SNIPER_NEST_DISTANCE.getDefault());
     }
 
     /** The pre-generation budget a freshly written config gives. */
