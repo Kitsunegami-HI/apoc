@@ -116,9 +116,23 @@ public class SurgeryBedBlock extends HorizontalDirectionalBlock {
 
     // --- lying on it
 
+    /** Where one carried is laid on the bed at {@code pos} (either half): its head, and which way it faces. Null if it is no bed. */
+    public static @javax.annotation.Nullable BlockPos headOf(BlockGetter level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return state.getBlock() instanceof SurgeryBedBlock ? head(state, pos) : null;
+    }
+
+    /** Which way the bed at {@code pos} faces, from its foot to its head. */
+    public static Direction facing(BlockGetter level, BlockPos pos) {
+        return level.getBlockState(pos).getValue(FACING);
+    }
+
+    /** Lies the player down; carrying someone, he lays them on it instead ({@link dev.apoc.medical.downed.Carry#lay}). */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (player instanceof ServerPlayer user && !(user instanceof FakePlayer) && !SurgeryBedSeat.lie(user, head(state, pos), state.getValue(FACING))) {
+        if (player instanceof ServerPlayer user && !(user instanceof FakePlayer) && dev.apoc.medical.downed.Carry.carried(user) != null) {
+            dev.apoc.medical.downed.Carry.lay(user, pos);
+        } else if (player instanceof ServerPlayer user && !(user instanceof FakePlayer) && !SurgeryBedSeat.lie(user, head(state, pos), state.getValue(FACING))) {
             user.displayClientMessage(Component.translatable("apoc_medical.surgery_bed.occupied"), true);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

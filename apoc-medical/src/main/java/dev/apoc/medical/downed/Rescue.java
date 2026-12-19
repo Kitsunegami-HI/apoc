@@ -16,6 +16,7 @@ import net.minecraft.server.level.ServerPlayer;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.drug.Drug;
 import dev.apoc.medical.drug.Drugs;
+import dev.apoc.medical.drug.Lying;
 import dev.apoc.medical.drug.Surgery;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -45,8 +46,12 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * <p>The interaction is the rescue and nothing else: it is cancelled before the held item acts on the downed player.
  *
  * <p>One held (lib 1.27.0, {@link Downed#hold}: a death called off) is not got up by hand: only a rescuer holding a surgery
- * kit brings it round, in the kit's own time, spending a charge of it ({@link #tickHeld}). A non-player (a companion) does
- * it too, by the same rules, with a kit she hands in each tick from wherever she carries it ({@link #rescue}, lib 1.29.0).
+ * kit brings it round, in the kit's own time, spending a charge of it ({@link #tickHeld}), and only while it lies on a
+ * surgery bed ({@link Lying}; lib 1.31.0, the lead 2026-12-19: carried there, {@link Carry}); off a bed the kit does
+ * nothing and the rescuer is told so. A non-player (a companion) does it too, by the same rules, with a kit she hands in
+ * each tick from wherever she carries it ({@link #rescue}, lib 1.29.0).
+ *
+ * <p>Sneaking, the use key on one down is not a rescue: it picks them up ({@link Carry}).
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)
 public final class Rescue {
@@ -82,6 +87,11 @@ public final class Rescue {
         if (!canRescue(rescuer, target)) return;
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
+        if (rescuer.isShiftKeyDown() && Downed.is(target)) {
+            // Sneaking: picked up, not got up (one already on his shoulder stays there).
+            if (rescuer instanceof ServerPlayer r && !target.level().isClientSide && target.getVehicle() != r) Carry.pickUp(r, target);
+            return;
+        }
         if (rescuer instanceof ServerPlayer r && !target.level().isClientSide) {
             if (Downed.held(target)) {
                 tryHeld(r, target);
@@ -93,10 +103,14 @@ public final class Rescue {
 
     /**
      * {@code rescuer}'s use key on one held (lib 1.27.0): it is brought round only with a surgery kit in hand, for as long as
-     * the kit takes (its use time, the first rescuer's kit's); without one, nothing, and he is told. Others with kits add
-     * up, as getting one up does.
+     * the kit takes (its use time, the first rescuer's kit's), and only on a surgery bed (lib 1.31.0); off a bed, or
+     * without a kit, nothing, and he is told which. Others with kits add up, as getting one up does.
      */
     private static void tryHeld(ServerPlayer rescuer, LivingEntity held) {
+        if (!Lying.is(held)) {
+            rescuer.displayClientMessage(Component.translatable("apoc_medical.held.needs_bed", held.getDisplayName()), true);
+            return;
+        }
         int kitTicks = kitTicks(rescuer);
         if (kitTicks <= 0) {
             rescuer.displayClientMessage(Component.translatable("apoc_medical.held.needs_kit", held.getDisplayName()), true);
@@ -123,11 +137,12 @@ public final class Rescue {
     /**
      * How {@code rescuer}, not a player (a companion), would bring {@code held} round with {@code kit} ({@code
      * MedicalApi#planRescue}, lib 1.29.0): the kit's use time, as a player's takes, and its motion. Null when {@code held}
-     * is not held, {@code kit} is no surgery kit, or the rescue is not hers ({@link #may}: she is down, or not of their
-     * squad under {@code rescueSquadOnly}). Near enough and in sight are {@link #rescue}'s.
+     * is not held or does not lie on a surgery bed (lib 1.31.0), {@code kit} is no surgery kit, or the rescue is not hers
+     * ({@link #may}: she is down, or not of their squad under {@code rescueSquadOnly}). Near enough and in sight are
+     * {@link #rescue}'s.
      */
     public static @Nullable dev.apoc.lib.service.MedicalApi.Use planHeld(LivingEntity rescuer, LivingEntity held, ItemStack kit) {
-        if (rescuer instanceof Player || !Bodies.has(held) || !Downed.held(held) || !may(rescuer, held)) return null;
+        if (rescuer instanceof Player || !Bodies.has(held) || !Downed.held(held) || !Lying.is(held) || !may(rescuer, held)) return null;
         int ticks = kitTicks(kit);
         if (ticks <= 0) return null;
         Drug drug = Drugs.get(Drugs.idOf(kit.getItem()));
@@ -238,14 +253,16 @@ public final class Rescue {
 
     /**
      * From the clock of one held, each tick: as {@link #tick}, rescuers who still hold a surgery kit (a non-player, the one
-     * she handed in), and once it is done the one held is brought round ({@link Downed#rescueHeld}) and a charge of the
-     * first rescuer's kit is spent: a player's in his main hand (not in creative), a non-player's the one she handed in.
+     * she handed in) while it still lies on a surgery bed (taken off it, nobody is at it), and once it is done the one held
+     * is brought round ({@link Downed#rescueHeld}) and a charge of the first rescuer's kit is spent: a player's in his main
+     * hand (not in creative), a non-player's the one she handed in.
      */
     static void tickHeld(LivingEntity held) {
         Effort effort = EFFORTS.get(held);
         if (effort == null) return;
         int now = held.getServer().getTickCount();
-        effort.rescuers.entrySet().removeIf(e -> !active(e.getKey(), e.getValue(), held, now) || kitTicks(kitOf(e.getKey(), effort)) <= 0);
+        boolean bed = Lying.is(held);
+        effort.rescuers.entrySet().removeIf(e -> !bed || !active(e.getKey(), e.getValue(), held, now) || kitTicks(kitOf(e.getKey(), effort)) <= 0);
         effort.kits.keySet().retainAll(effort.rescuers.keySet());
         if (effort.rescuers.isEmpty()) {
             if (--effort.progress <= 0) EFFORTS.remove(held);

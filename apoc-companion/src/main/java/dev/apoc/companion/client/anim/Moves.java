@@ -21,10 +21,18 @@ public final class Moves {
      * @param sideways her horizontal speed to her left, blocks a tick
      * @param kind     the kind of gun in her hand ({@code pistol}, {@code rifle}, {@code mg}, {@code rpg}); null for none
      * @param shop     she keeps shop: standing still, she waits behind her counter
+     * @param carried  she is carried on someone's shoulder ({@code carried_shoulder}, over all else)
+     * @param bed      she lies on a surgery bed, laid there down ({@code act_rest} along it, over all else but carried)
      */
     public record State(boolean downed, boolean climbing, boolean swimming, boolean airborne, boolean rising, Stance stance,
                         double forward, double sideways, boolean shop, @Nullable String kind, Gun gun, boolean reloading,
-                        boolean reloadEmpty, Lean lean) {
+                        boolean reloadEmpty, Lean lean, boolean carried, boolean bed) {
+        /** Not carried, nor on a bed. */
+        public State(boolean downed, boolean climbing, boolean swimming, boolean airborne, boolean rising, Stance stance, double forward, double sideways,
+                     boolean shop, @Nullable String kind, Gun gun, boolean reloading, boolean reloadEmpty, Lean lean) {
+            this(downed, climbing, swimming, airborne, rising, stance, forward, sideways, shop, kind, gun, reloading, reloadEmpty, lean, false, false);
+        }
+
         public double speed() {
             return Math.sqrt(forward * forward + sideways * sideways);
         }
@@ -33,9 +41,9 @@ public final class Moves {
             return speed() >= MOVING;
         }
 
-        /** Whether a clip of the whole body has her (down, climbing, swimming, lying at rest), so the other layers keep off. */
+        /** Whether a clip of the whole body has her (down, carried, climbing, swimming, lying at rest), so the other layers keep off. */
         public boolean whole() {
-            return downed || climbing || swimming || stance == Stance.LIE;
+            return downed || carried || bed || climbing || swimming || stance == Stance.LIE;
         }
     }
 
@@ -54,6 +62,8 @@ public final class Moves {
     }
 
     static String base(State s) {
+        if (s.carried) return "carried_shoulder";
+        if (s.bed) return "act_rest";
         if (s.downed) return "downed";
         if (s.climbing) return "climb";
         if (s.swimming) return "swim";

@@ -7,7 +7,11 @@ import com.tacz.guns.api.event.common.GunMeleeEvent;
 import com.tacz.guns.api.event.common.GunReloadEvent;
 import com.tacz.guns.api.event.common.GunShootEvent;
 import dev.apoc.medical.damage.Gunfire;
+import dev.apoc.medical.downed.Carry;
 import dev.apoc.medical.downed.Downed;
+import com.tacz.guns.api.TimelessAPI;
+import com.tacz.guns.api.item.IGun;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -19,6 +23,8 @@ import net.neoforged.neoforge.common.NeoForge;
  * none of TaCZ's classes: see {@link Gunfire}.
  *
  * <p>Its events are posted on both sides, so a shot refused here is not shown by the shooter's own client either.
+ *
+ * <p>Carrying someone on the shoulder ({@link Carry}), a player fires a pistol and nothing longer.
  */
 public final class TaczCompat {
     private TaczCompat() {}
@@ -64,7 +70,17 @@ public final class TaczCompat {
     }
 
     private static boolean cannotFire(LivingEntity shooter) {
-        return shooter instanceof Player player && Gunfire.refused(player);
+        return shooter instanceof Player player && (Gunfire.refused(player) || Carry.oneHanded(player) && !oneHanded(player.getMainHandItem()));
+    }
+
+    /**
+     * Whether the gun in {@code stack} is fired with one hand: a pistol (TaCZ's {@code pistol} type). Carrying someone on
+     * the shoulder ({@link Carry}), only such a one fires, and no other is aimed ({@link TaczClientCompat}).
+     */
+    public static boolean oneHanded(ItemStack stack) {
+        IGun gun = IGun.getIGunOrNull(stack);
+        if (gun == null) return true;
+        return TimelessAPI.getCommonGunIndex(gun.getGunId(stack)).map(index -> "pistol".equals(index.getType())).orElse(false);
     }
 
     /** Down (the coma is a way of being down) or out cold, either side. */

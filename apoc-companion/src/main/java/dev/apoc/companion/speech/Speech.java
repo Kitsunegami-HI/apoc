@@ -92,6 +92,8 @@ public final class Speech {
         RULES.put(Lines.BREACH_GO, new Rule(0, 30, Weight.URGENT));
         RULES.put(Lines.CHARGE_SET, new Rule(0, 45, Weight.URGENT));
         RULES.put(Lines.NO_ITEM, new Rule(100, 50, Weight.NORMAL));
+        // Answering an order to bring one held round off a surgery bed, as an order is answered.
+        RULES.put(Lines.NEEDS_BED, new Rule(100, 50, Weight.ORDER));
         RULES.put(Lines.CLEAR_SIDE, new Rule(60, 40, Weight.NORMAL));
         RULES.put(Lines.ROOM_CLEAR, new Rule(100, 50, Weight.NORMAL));
     }

@@ -1,6 +1,8 @@
 package dev.apoc.raid.gametest;
 
 import dev.apoc.lib.event.SortieEvent;
+import dev.apoc.lib.service.MedicalApi;
+import dev.apoc.lib.service.ArkQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.loot.Loot;
@@ -183,6 +185,53 @@ public final class SortieGameTests {
         } finally {
             SortieTestHooks.stop();
             RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /**
+     * Extracting while hurt (lib 1.31.0; the lead, 2026-12-19): one up and one down extract, each is sent home and only then
+     * is apoc-medical told ({@code MedicalApi#extracted}: it takes the lethal wound and bleeding, and brings one down round);
+     * the one down comes back as a casualty (the ark's infirmary), the other as a normal extraction. Walking out over the
+     * edge tells it nothing: he stays where he is, as hurt as he was.
+     */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void extractingHomeTellsMedicalAfterwards(GameTestHelper h) {
+        ServerPlayer up = RaidTestPlayers.at(h, 1.5, 1, 1.5), down = RaidTestPlayers.at(h, 1.5, 1, 1.5), walker = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        Vec3 start = up.position(), home = Vec3.atBottomCenterOf(h.getLevel().getSharedSpawnPos()).subtract(start).multiply(1, 0, 1);
+        StandInMedical.EXTRACTED.clear();
+        try {
+            for (ServerPlayer player : List.of(up, down)) {
+                Sorties.check(player);
+                h.assertTrue(Sorties.current(player).active(), "no sortie");
+            }
+            StandInMedical.down(down, true);
+            h.assertTrue(Sorties.returnFor(down) == ArkQuery.Return.CASUALTY && Sorties.returnFor(up) == ArkQuery.Return.EXTRACTED,
+                    "the down one comes back as " + Sorties.returnFor(down) + ", the other as " + Sorties.returnFor(up));
+            Sorties.extract(up, Sorties.BY_COMMAND);
+            Sorties.extract(down, Sorties.BY_COMMAND);
+            h.assertTrue(StandInMedical.EXTRACTED.size() == 2, "told of " + StandInMedical.EXTRACTED.size() + " extractions");
+            for (StandInMedical.Extracted e : StandInMedical.EXTRACTED) {
+                h.assertTrue(e.at().distanceTo(start) > 2 && e.at().equals(e.who().position()), "told before " + e.who() + " was home: at " + e.at());
+            }
+            h.assertTrue(StandInMedical.EXTRACTED.getFirst().who() == up && !StandInMedical.EXTRACTED.getFirst().wasDown()
+                    && StandInMedical.EXTRACTED.get(1).who() == down && StandInMedical.EXTRACTED.get(1).wasDown(), "told of " + StandInMedical.EXTRACTED);
+            StandInMedical.EXTRACTED.clear();
+            RaidConfig.RISK_MIN_DISTANCE.set(home.length() - 5);
+            Sorties.check(walker);
+            StandInMedical.down(walker, true);
+            walker.moveTo(start.add(home.normalize().scale(15)));
+            Sorties.check(walker);
+            h.assertFalse(Sorties.current(walker).active(), "walking out did not end the sortie");
+            h.assertTrue(StandInMedical.EXTRACTED.isEmpty() && MedicalApi.get().isDowned(walker), "walking out told of " + StandInMedical.EXTRACTED);
+        } finally {
+            RaidConfig.RISK_MIN_DISTANCE.set(0.0);
+            StandInMedical.down(down, false);
+            StandInMedical.down(walker, false);
+            StandInMedical.EXTRACTED.clear();
+            RaidTestPlayers.leave(up);
+            RaidTestPlayers.leave(down);
+            RaidTestPlayers.leave(walker);
         }
         h.succeed();
     }

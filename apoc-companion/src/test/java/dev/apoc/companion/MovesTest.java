@@ -61,6 +61,15 @@ class MovesTest {
         assertEquals("prone_idle", Moves.choose(armed(null, Gun.LOWERED, Stance.PRONE, 0, false, false)).base());
         assertEquals("downed", Moves.choose(new Moves.State(true, false, false, false, false, Stance.STAND, 0.1, 0, false, "rifle", Gun.AIM,
                 false, false, Lean.LEFT)).base());
+        // Carried on a shoulder (down or held), her whole body is the carried clip, nothing over it; the downed clip stands in.
+        Moves.Choice carried = Moves.choose(new Moves.State(true, false, false, false, false, Stance.STAND, 0.1, 0, false, "rifle", Gun.AIM, false, false, Lean.NONE, true, false));
+        assertEquals("carried_shoulder", carried.base());
+        assertNull(carried.upper());
+        // Laid on a surgery bed, she rests along it.
+        Moves.Choice bed = Moves.choose(new Moves.State(true, false, false, false, false, Stance.STAND, 0, 0, false, "rifle", Gun.AIM, false, false, Lean.NONE, false, true));
+        assertEquals("act_rest", bed.base());
+        assertNull(bed.upper());
+        assertEquals("downed", Moves.resolve("carried_shoulder", "downed"::equals));
         assertEquals("climb", Moves.choose(new Moves.State(false, true, false, false, false, Stance.STAND, 0, 0, false, null, Gun.LOWERED,
                 false, false, Lean.NONE)).base());
         assertEquals("jump", Moves.choose(new Moves.State(false, false, false, true, true, Stance.STAND, 0.1, 0, false, null, Gun.LOWERED,

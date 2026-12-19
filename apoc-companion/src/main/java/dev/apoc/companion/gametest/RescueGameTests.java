@@ -320,6 +320,59 @@ public final class RescueGameTests {
     }
 
     /**
+     * Carried aboard (the lead, 2026-12-19): waiting to be rescued, on his shoulder (riding him) as he extracts and goes home
+     * to another world (the nether stands in for the ark), she is taken to the infirmary and brought round there as one who
+     * extracted (lib 1.31.0 {@code MedicalApi#extracted}): well, no fee taken (his money as it was), no rest, everything she
+     * carried still on her, back on duty (his squad has room). Walking out of the risk zone instead (no trip home) takes
+     * her nowhere: she is still on his shoulder, waiting.
+     */
+    @GameTest(template = ARENA, batch = "rescue_aboard", timeoutTicks = 400)
+    public static void carriedAboardSheWakesInTheInfirmary(GameTestHelper h) {
+        clean(h);
+        MinecraftServer server = h.getLevel().getServer();
+        ServerPlayer owner = RecruitGameTests.player(h, 8.5, 11.5);
+        CompanionEntity her = hired(h, 8.5, 8.5, owner.getUUID());
+        UUID id = her.getUUID();
+        ServerLevel nether = server.getLevel(Level.NETHER);
+        BlockPos bed = new BlockPos(8, 200, 8), arrivals = new BlockPos(20, 200, 8);
+        TestRescue.floor(nether, bed);
+        TestRescue.floor(nether, arrivals);
+        TestRescue.INFIRMARY = GlobalPos.of(Level.NETHER, bed);
+        TestRescue.FEE = 2500;
+        dev.apoc.lib.service.Wallet.get().deposit(owner.getUUID(), 10000, ApocCompanion.id("gametest"));
+        long money = dev.apoc.lib.service.Wallet.get().balance(owner.getUUID());
+        fall(her, her.damageSources().generic());
+        h.assertTrue(hire(h, her).plight() == Plight.AWAITING, "she does not wait to be rescued");
+        h.assertTrue(her.startRiding(owner, true), "she could not be carried");
+        // Walking out of the risk zone: an extraction with no trip home.
+        NeoForge.EVENT_BUS.post(new dev.apoc.lib.event.SortieEvent.Extract(owner, UUID.randomUUID(), ApocCompanion.id("gametest_on_foot")));
+        h.startSequence().thenIdle(3).thenExecute(() -> {
+            h.assertTrue(her.getVehicle() == owner && hire(h, her).plight() == Plight.AWAITING, "walking out, she was taken off his shoulder or saved");
+            NeoForge.EVENT_BUS.post(new dev.apoc.lib.event.SortieEvent.Extract(owner, UUID.randomUUID(), ApocCompanion.id("gametest")));
+            owner.teleportTo(nether, arrivals.getX() + 0.5, arrivals.getY(), arrivals.getZ() + 0.5, 0, 0);
+        }).thenWaitUntil(() -> {
+            RecruitGameTests.rest();
+            h.assertTrue(nether.getEntity(id) instanceof CompanionEntity, "she is not aboard: " + Hires.of(server).of(id));
+        }).thenExecute(() -> {
+            CompanionEntity there = (CompanionEntity) nether.getEntity(id);
+            Hires.Hire hire = hire(h, there);
+            h.assertTrue(same(there.blockPosition(), bed), "she is not in the infirmary: " + there.blockPosition());
+            h.assertTrue(hire.plight() == Plight.FINE && hire.restUntil() == 0 && !there.awaitingRescue() && !TestMedical.HELD.contains(there),
+                    "carried aboard, she is " + hire.plight() + ", resting until " + hire.restUntil());
+            h.assertTrue(TestMedical.EXTRACTED.contains(there), "apoc-medical was not told she extracted");
+            h.assertTrue(dev.apoc.lib.service.Wallet.get().balance(owner.getUUID()) == money, "a fee was taken: " + dev.apoc.lib.service.Wallet.get().balance(owner.getUUID()));
+            h.assertTrue(hire.onDuty() && CompanionQuery.get().onDuty(id), "back aboard with room in his squad, she is off duty");
+            h.assertTrue(there.getMainHandItem().is(Items.CROSSBOW) && there.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET)
+                    && Gear.of(there).get(GearSlot.BACKPACK).is(ApocGear.DAYPACK.get()) && Carried.count(there, new ItemStack(Items.ARROW)) == 12, "her things are not on her");
+            h.assertTrue(TestRescue.LEFT.isEmpty(), "a corpse was left: " + TestRescue.LEFT);
+            clean(h);
+            TestMedical.EXTRACTED.clear();
+            RecruitGameTests.leave(owner);
+            there.discard();
+        }).thenSucceed();
+    }
+
+    /**
      * Her revival fee, on his screen (the hub's contract): refused when he cannot pay (nothing taken, she lies as she was,
      * he is told he is short), and when another mod refuses the action; paid, the fee is taken for her revival, she wakes
      * (not held, not limp) and rests, his screen showing how long.
@@ -537,6 +590,43 @@ public final class RescueGameTests {
                     Squaddies.leave(owner);
                     medic.discard();
                     held.discard();
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * One of them down (not held) whom her owner carries on his shoulder (riding him, as apoc-medical's carrying has it):
+     * her squad's brain sends no one to help her up while she is carried (2026-12-19); put down, the medic is sent to her.
+     */
+    @GameTest(template = Squaddies.FIELD, batch = "rescue_carried", timeoutTicks = 400)
+    public static void noOneHelpsUpOneCarried(GameTestHelper h) {
+        clean(h);
+        ServerPlayer owner = Squaddies.player(h, 20.5, 6.5, 0);
+        CompanionEntity medic = Squaddies.companion(h, 15.5, 7.5, owner, null, dev.apoc.companion.brain.WeaponClass.RIFLE);
+        CompanionEntity down = Squaddies.companion(h, 20.5, 7.5, owner, "gametest/assault", dev.apoc.companion.brain.WeaponClass.RIFLE);
+        boolean[] carried = {false};
+        h.onEachTick(() -> {
+            if (carried[0] && down.getVehicle() == owner) {
+                h.assertFalse(CasualtyGameTests.on(medic, dev.apoc.companion.brain.Job.Kind.HELP_UP, down)
+                        || CasualtyGameTests.on(medic, dev.apoc.companion.brain.Job.Kind.DRAG, down), "the medic was sent to one carried");
+            }
+        });
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(SquadBrains.of(medic) != null && SquadBrains.of(down) != null, "they are not in his squad's brain"))
+                .thenExecute(() -> {
+                    TestMedical.DOWN.add(down);
+                    carried[0] = down.startRiding(owner, true);
+                    h.assertTrue(carried[0], "she could not be carried");
+                })
+                .thenIdle(80)
+                .thenExecute(() -> down.stopRiding())
+                .thenWaitUntil(() -> h.assertTrue(CasualtyGameTests.on(medic, dev.apoc.companion.brain.Job.Kind.HELP_UP, down),
+                        "put down, no one was sent to her: " + CasualtyGameTests.what(medic, down)))
+                .thenExecute(() -> {
+                    clean(h);
+                    Squaddies.leave(owner);
+                    medic.discard();
+                    down.discard();
                 })
                 .thenSucceed();
     }

@@ -47,6 +47,7 @@ public final class Mood {
     static final Map<String, Face[]> LINES = Map.ofEntries(
             Map.entry(Lines.CONTACT, faces(Face.ALERT)), Map.entry(Lines.PLAYER_DOWNED, faces(Face.ALERT, Face.WORRIED)),
             Map.entry(Lines.LOW_MEDS, faces(Face.WORRIED)), Map.entry(Lines.NO_ITEM, faces(Face.WORRIED)),
+            Map.entry(Lines.NEEDS_BED, faces(Face.WORRIED)),
             Map.entry(Lines.LOW_AMMO, faces(Face.WORRIED)), Map.entry(Lines.OUT_OF_AMMO, faces(Face.WORRIED)),
             Map.entry(Lines.REVIVING, faces(Face.WORRIED)), Map.entry(Lines.COVER_ME, faces(Face.WORRIED)),
             Map.entry(Lines.ROOM_CLEAR, faces(Face.SMUG)), Map.entry(Lines.CHARGE_SET, faces(Face.SMUG)), Map.entry(Lines.ENEMY_DOWN, faces(Face.SMUG)),

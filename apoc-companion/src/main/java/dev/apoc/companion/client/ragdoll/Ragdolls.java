@@ -85,9 +85,13 @@ public final class Ragdolls {
 
     private Ragdolls() {}
 
-    /** Hook for being carried on someone's shoulder (扛人, not built yet): then she blends into {@code carried_shoulder}. */
+    /**
+     * Carried on someone's shoulder (扛人, apoc-medical's carrying): her body is her clip's ({@code carried_shoulder}), not the
+     * ragdoll's, which she leaves in {@link #CARRY}; her tail hangs on its own as when down but awake. Put down, she goes limp
+     * again from the pose she is drawn in.
+     */
     public static boolean carried(CompanionEntity her) {
-        return false;
+        return dev.apoc.companion.client.render.Carrying.carrier(her) != null;
     }
 
     /** How many are worked out on this client now. */
@@ -127,8 +131,10 @@ public final class Ragdolls {
                 32 * (Mth.lerp(partialTick, her.zo, her.getZ()) - origin.getZ())};
     }
 
-    private static RigPoser.Placement placement(CompanionEntity her, BlockPos origin, float partialTick) {
-        return RigPoser.Placement.of(Mth.rotLerp(partialTick, her.yBodyRotO, her.yBodyRot), feet(her, origin, partialTick));
+    /** Where her clips' pose stands in the solver's frame: as she is drawn ({@link dev.apoc.companion.client.render.Carrying#frame}). */
+    private static RigPoser.Placement placement(CompanionEntity her, Rig rig, BlockPos origin, float partialTick) {
+        dev.apoc.companion.client.render.Carrying.Frame f = dev.apoc.companion.client.render.Carrying.frame(her, rig, partialTick);
+        return RigPoser.Placement.of(f.yaw(), new double[] {32 * (f.x() - origin.getX()), 32 * (f.y() - origin.getY()), 32 * (f.z() - origin.getZ())});
     }
 
     /** Whether another may be started for her: fewer than her settings allow running, and her within their range of the camera. */
@@ -170,7 +176,8 @@ public final class Ragdolls {
             s.setup = setup;
         }
         Rig rig = loaded.rig();
-        boolean limp = her.limp(), down = her.downed();
+        // Carried, she is not limp: her clip has her on his shoulder.
+        boolean limp = her.limp() && !carried(her) && !dev.apoc.companion.client.render.Carrying.onBed(her), down = her.downed();
         // Drawn in a screen (her equipment, the hub), she is turned to face it: nothing starts or ends from that pose.
         boolean screen = com.mojang.blaze3d.systems.RenderSystem.getVertexSorting() == com.mojang.blaze3d.vertex.VertexSorting.ORTHOGRAPHIC_Z;
         if (screen) {
@@ -208,7 +215,7 @@ public final class Ragdolls {
         switch (s.mode) {
             case LIMP -> {
                 if (s.prev == null || s.curr == null) return;
-                RigPoser.Placement at = placement(her, s.origin, partialTick);
+                RigPoser.Placement at = placement(her, rig, s.origin, partialTick);
                 List<Seg> body = new ArrayList<>();
                 for (int i = 0; i < s.curr.size(); i++) body.add(at.toModel(between(s.prev.get(i), s.curr.get(i), partialTick)));
                 RigPoser.write(rig, setup, body);
@@ -219,7 +226,7 @@ public final class Ragdolls {
                     // Each body from where the ragdoll left it to where her clips have it, in the world, so nothing sinks on the way.
                     float t = Mth.clamp((now - s.riseAt) / s.riseFor, 0, 1);
                     if (t < 1) {
-                        RigPoser.Placement at = placement(her, s.origin, partialTick);
+                        RigPoser.Placement at = placement(her, rig, s.origin, partialTick);
                         List<Seg> clip = RigPoser.body(rig, setup), body = new ArrayList<>();
                         for (int i = 0; i < clip.size(); i++) body.add(at.toModel(between(s.from.get(i), at.toSolver(clip.get(i)), t)));
                         RigPoser.write(rig, setup, body);
@@ -239,7 +246,7 @@ public final class Ragdolls {
 
     /** Her body as her clips have it now, in the solver's frame, with where her tail hangs. */
     private static TailChain.Body clipBody(CompanionEntity her, Rig rig, RagdollSetup setup, BlockPos origin, float partialTick) {
-        RigPoser.Placement at = placement(her, origin, partialTick);
+        RigPoser.Placement at = placement(her, rig, origin, partialTick);
         List<Seg> segs = new ArrayList<>();
         for (Seg g : RigPoser.body(rig, setup)) segs.add(at.toSolver(g));
         if (!setup.hasTail()) return TailChain.Body.of(segs);
@@ -251,7 +258,7 @@ public final class Ragdolls {
     private static void start(CompanionEntity her, State s, Rig rig, RagdollSetup setup, float partialTick) {
         // A tail already moving is in the frame it began in: the ragdoll keeps that frame.
         BlockPos origin = s.active() && s.tail != null ? s.origin : her.blockPosition();
-        RigPoser.Placement at = placement(her, origin, partialTick);
+        RigPoser.Placement at = placement(her, rig, origin, partialTick);
         List<Seg> drawn = RigPoser.body(rig, setup);
         int n = drawn.size();
         double[][] p = new double[n][], q = new double[n][];

@@ -6,6 +6,7 @@ import dev.apoc.lib.event.LandingEvent;
 import dev.apoc.lib.event.SortieEvent;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.ArkQuery;
+import dev.apoc.lib.service.MedicalApi;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.difficulty.PlayerDifficulty;
@@ -46,9 +47,11 @@ import org.slf4j.Logger;
  * respawning or logging in. It is kept on the player ({@link #SORTIE}) and ends one of three ways:
  * <ul>
  * <li>{@link #extract}: the intel stamped with it is settled ({@link Settlement}), {@link SortieEvent.Extract} is posted
- *     and the player goes home: to the ark's return point ({@link ArkQuery}) or, without the ark, their bed or the world
- *     spawn. Where the risk zone is a distance from spawn, walking out over its edge is extracting too, and leaves them
- *     where they are;
+ *     and the player goes home: to the ark's return point ({@link ArkQuery}: the infirmary for one down, the arrivals hall
+ *     else) or, without the ark, their bed or the world spawn; once there, apoc-medical takes their lethal wound and
+ *     bleeding and brings one down round (lib 1.31.0 {@code MedicalApi#extracted}; the lead, 2026-12-19). Where the risk
+ *     zone is a distance from spawn, walking out over its edge is extracting too, and leaves them where they are, as hurt
+ *     as they were;
  * <li>final death ({@link LivingDeathEvent}, lowest priority, not cancelled): {@link SortieEvent.Fail} (died);
  * <li>found anywhere else outside the risk zone (a teleport, another dimension): the sortie is given up, its intel voided,
  *     {@link SortieEvent.Fail} (abandoned).
@@ -174,17 +177,26 @@ public final class Sorties {
         PlayerDifficulty.extracted(player);
         RaidMilestones.extracted(player, summary);
         NeoForge.EVENT_BUS.post(new SortieEvent.Extract(player, sortie.id(), method));
-        if (home) sendHome(player);
+        if (home) {
+            sendHome(player, returnFor(player));
+            // Home: no lethal wound, no bleeding; one down is brought round (apoc-medical's call).
+            MedicalApi.get().extracted(player);
+        }
         summary.sendTo(player);
         return Optional.of(summary);
     }
 
-    /** To the ark's return point; without the ark, to the player's bed (or anchor), else the world spawn. */
-    static void sendHome(ServerPlayer player) {
+    /** Why {@code player} comes back aboard: as a casualty if down (the infirmary), else a normal extraction (the arrivals hall). */
+    public static ArkQuery.Return returnFor(ServerPlayer player) {
+        return MedicalApi.get().isDowned(player) ? ArkQuery.Return.CASUALTY : ArkQuery.Return.EXTRACTED;
+    }
+
+    /** To the ark's return point for {@code reason}; without the ark, to the player's bed (or anchor), else the world spawn. */
+    static void sendHome(ServerPlayer player, ArkQuery.Return reason) {
         ServerLevel level = null;
         Vec3 to = null;
         float yaw = player.getYRot();
-        Optional<GlobalPos> ark = ArkQuery.get().returnPoint(player, ArkQuery.Return.EXTRACTED);
+        Optional<GlobalPos> ark = ArkQuery.get().returnPoint(player, reason);
         if (ark.isPresent()) {
             level = player.server.getLevel(ark.get().dimension());
             to = Vec3.atBottomCenterOf(ark.get().pos());
