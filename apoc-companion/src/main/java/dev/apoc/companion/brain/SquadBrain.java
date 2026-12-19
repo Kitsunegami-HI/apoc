@@ -10,6 +10,7 @@ import dev.apoc.companion.recruit.Hires;
 import dev.apoc.companion.rescue.Plight;
 import dev.apoc.companion.body.Throws;
 import dev.apoc.companion.speech.Speech;
+import dev.apoc.companion.squad.Beds;
 import dev.apoc.companion.squad.Engagement;
 import dev.apoc.companion.squad.Order;
 import dev.apoc.companion.squad.OrderKind;
@@ -48,9 +49,11 @@ import net.minecraft.world.phys.Vec3;
  * server, thinking every {@link #EVERY} ticks. Each round it reads its players ({@link Leader}), what the squad sees
  * ({@link Blackboard}), and each player's orders ({@link Squads#orders}: only her own player's orders bind a companion,
  * and one he selected takes his order alone); lists the jobs there are (a place in his formation, a point to hold or go
- * to, a door, someone to help up and someone to cover that, one held to bring round with a kit) and hands them out one
- * each ({@link Assign}), by fit: what she is good at, her gun, how far she is, her wounds, and the job she is on counting
- * more. A job no one can do is said.
+ * to, a door, someone to help up and someone to cover that, one held to bring round with a kit, a bed one is sent to lie
+ * down in) and hands them out one each ({@link Assign}), by fit: what she is good at, her gun, how far she is, her
+ * wounds, and the job she is on counting more. A job no one can do is said. One lying in a bed awake, or carried on a
+ * shoulder, takes no job ({@link CompanionEntity#laidUp}); any order of her player's that reaches her gets her out of
+ * the bed, and others see to her there as to anyone hurt.
  * A new order reaches each a moment after she hears it, at her own pace; one of them answers it.
  */
 public final class SquadBrain {
@@ -76,6 +79,8 @@ public final class SquadBrain {
     static final int UNREACHABLE = 200;
     /** A job's weight: an order (someone down or hurt weighs more: {@link Casualties}). */
     static final double ORDERED = 10;
+    /** The weight of going to lie down in a bed she was sent to: more than anything else there is (she alone may). */
+    static final double BED_WEIGHT = ORDERED * 20;
     /** The surgery kit, in what is said when none of them carries one. */
     static final String SURGERY_KIT = "apoc_companion.squad.item.surgery_kit";
     /** How near the one treating her must be for one being treated by another to hold still for it (blocks). */
@@ -386,7 +391,7 @@ public final class SquadBrain {
         List<Targeting.Shooter> shooters = new ArrayList<>();
         Map<UUID, UUID> focus = new HashMap<>();
         for (CompanionEntity c : members) {
-            if (!Duty.canAct(c)) continue;
+            if (!Duty.free(c)) continue;
             boolean caring = caring(c, now);
             boolean able = armed(c) && !board.reloading(c.getUUID(), now) && !caring;
             if (caring && board.targets.containsKey(c.getUUID())) handed.put(c.getUUID(), board.targets.get(c.getUUID()));
@@ -521,7 +526,10 @@ public final class SquadBrain {
         heldNow.clear();
         kitsFor.clear();
         List<CompanionEntity> able = new ArrayList<>();
-        for (CompanionEntity c : members) if (Duty.canAct(c)) able.add(c);
+        for (CompanionEntity c : members) {
+            if (Duty.free(c)) able.add(c);
+            else if (c.lyingAwake()) bedDone(c);
+        }
         List<Spec> specs = new ArrayList<>();
         Map<UUID, List<CompanionEntity>> byLeader = new LinkedHashMap<>();
         for (CompanionEntity c : able) byLeader.computeIfAbsent(c.getOwnerUUID(), id -> new ArrayList<>()).add(c);
@@ -531,14 +539,20 @@ public final class SquadBrain {
             if (p == null) continue;
             Leader l = leader(p, now);
             Orders orders = Squads.orders(p);
+            // Ordered to lie down in a bed: that alone, until she lies there.
+            List<CompanionEntity> his = new ArrayList<>();
+            for (CompanionEntity c : e.getValue()) {
+                Order bed = orders.bed(c.getUUID());
+                if (bed == null || !bed(specs, c, bed, orders, now)) his.add(c);
+            }
             Map<Order, List<CompanionEntity>> groups = new LinkedHashMap<>();
-            for (CompanionEntity c : e.getValue()) groups.computeIfAbsent(orders.standing(c.getUUID()), o -> new ArrayList<>()).add(c);
+            for (CompanionEntity c : his) groups.computeIfAbsent(orders.standing(c.getUUID()), o -> new ArrayList<>()).add(c);
             Halt halt = Halt.of(l.still(now), board.anyKnown());
             halts.put(p.getUUID(), halt);
             for (Map.Entry<Order, List<CompanionEntity>> g : groups.entrySet()) standing(specs, p, l, g.getKey(), g.getValue(), halt, now);
             // Ordered to help someone up: one goes, one covers. One held is brought round with a kit instead.
             Map<Order, List<CompanionEntity>> helps = new LinkedHashMap<>();
-            for (CompanionEntity c : e.getValue()) {
+            for (CompanionEntity c : his) {
                 Order help = orders.help(c.getUUID());
                 if (help != null && help.target() != null && help.target().entity() != null) helps.computeIfAbsent(help, o -> new ArrayList<>()).add(c);
             }
@@ -558,6 +572,8 @@ public final class SquadBrain {
         // Each her own worn armour, at a quiet moment (修护甲): after every casualty, before her place.
         mends(specs, able);
         holds.keySet().retainAll(heldNow);
+        // Those not able to take a job (down, in a bed, carried) have none: none left over for when they are up again.
+        assigned.keySet().removeIf(id -> able.stream().noneMatch(c -> c.getUUID().equals(id)));
         if (able.isEmpty()) return;
 
         double[][] score = new double[able.size()][specs.size()];
@@ -661,6 +677,34 @@ public final class SquadBrain {
             assigned.get(delayed.get((int) a[1]).getUUID()).activeAt = t;
             prev = t;
         }
+    }
+
+    /**
+     * {@code her}, ordered to lie down in a bed ({@link OrderKind#LIE_DOWN}): a job of hers alone, weighing more than any
+     * other, to go there; her body lies her down in it once there, and the order is done. The bed gone, the order is over;
+     * somebody else lying in it, she says so and it is over. Whether she has the job.
+     */
+    private boolean bed(List<Spec> specs, CompanionEntity her, Order order, Orders orders, long now) {
+        BlockPos at = order.target() == null ? null : order.target().block();
+        Beds.Bed bed = at == null ? null : Beds.at(level, at);
+        if (bed == null || bed.taken()) {
+            orders.bedDone(her.getUUID());
+            if (bed != null) lines.add(new Scheduled(her, Lines.BED_TAKEN, Map.of(), now + her.persona().reactionTicks(her.getRandom())));
+            return false;
+        }
+        Job job = new Job(Job.Kind.BED, "bed|" + her.getUUID() + "|" + order.givenAt(), her.getOwnerUUID(), Vec3.atBottomCenterOf(bed.head()),
+                bed.toHead().toYRot(), null, null, false, Halt.MOVING, true);
+        specs.add(new Spec(job, c -> c == her ? BED_WEIGHT : Assign.CANNOT, true, null));
+        return true;
+    }
+
+    /** {@code c} lies awake in the bed she was sent to: the order is done (her body says so as she lies down; this, whatever laid her there). */
+    private void bedDone(CompanionEntity c) {
+        ServerPlayer p = player(c.getOwnerUUID());
+        Order order = p == null ? null : Squads.orders(p).bed(c.getUUID());
+        CompanionEntity.InBed in = c.bed();
+        Beds.Bed bed = order == null || order.target() == null || order.target().block() == null ? null : Beds.at(level, order.target().block());
+        if (bed != null && in != null && bed.head().equals(in.head())) Squads.orders(p).bedDone(c.getUUID());
     }
 
     /** The jobs of a group of one player's companions under one standing order. */
@@ -993,6 +1037,8 @@ public final class SquadBrain {
         }
         for (ServerPlayer p : players) if (!down(p)) treat(specs, p, able, known);
         for (CompanionEntity c : able) treat(specs, c, able, known);
+        // One lying in a bed awake is seen to there by another (on a surgery bed, a kit brings back a part at zero).
+        for (CompanionEntity c : members) if (c.lyingAwake()) treat(specs, c, able, known);
         for (CompanionEntity h : held) heldRescue(specs, h, known);
     }
 
@@ -1100,13 +1146,14 @@ public final class SquadBrain {
     /**
      * Each with a low piece of armour and something to mend it with ({@link ArmourRepair#next}) mends it where she is (design
      * doc: companions, squad AI, 修护甲), at a quiet moment: no enemy known to the squad (so none sees her), not kept down,
-     * following her player or holding a point (not at a door, at a way in, in a retreat or regrouping), not lying on a bed.
-     * Hers alone, weighing less than any casualty or its cover and more than her place ({@link ArmourRepair#WEIGHT}).
+     * following her player or holding a point (not at a door, at a way in, in a retreat or regrouping); never in a bed or
+     * carried (laid up, she is none of {@code able}), and a bed she is sent to weighs more. Hers alone, weighing less than
+     * any casualty or its cover and more than her place ({@link ArmourRepair#WEIGHT}).
      */
     private void mends(List<Spec> specs, List<CompanionEntity> able) {
         if (fighting()) return;
         for (CompanionEntity c : able) {
-            if (!free(c) || pinnedNow.contains(c.getUUID()) || c.bed() != null || ArmourRepair.next(c) == null) continue;
+            if (!free(c) || pinnedNow.contains(c.getUUID()) || ArmourRepair.next(c) == null) continue;
             Job mending = new Job(Job.Kind.REPAIR, "repair|" + c.getUUID(), c.getOwnerUUID(), c.position(), board.watched.getOrDefault(c.getUUID(), c.getYRot()),
                     c.getUUID(), null, false, Halt.MOVING, false);
             specs.add(new Spec(mending, o -> o == c ? ArmourRepair.WEIGHT : Assign.CANNOT, false, null));
@@ -1505,10 +1552,23 @@ public final class SquadBrain {
 
     // --- answering orders
 
-    /** {@code leader} gave an order, or changed his rule: one of his companions answers it this round. */
+    /**
+     * {@code leader} gave an order, or changed his rule: one of his companions answers it this round. An order that reaches
+     * one of his lying in a bed awake gets her up to do it; one to lie down in the very bed she lies in is done already.
+     */
     void heard(ServerPlayer leader, @Nullable Order order, @Nullable Engagement engagement) {
         answers.put(leader.getUUID(), new Answer(leader.getUUID(), order, engagement));
-        if (order != null) given.put(leader.getUUID(), new Given(leader.position(), leader.getYRot()));
+        if (order != null) {
+            given.put(leader.getUUID(), new Given(leader.position(), leader.getYRot()));
+            for (CompanionEntity c : members) {
+                if (!leader.getUUID().equals(c.getOwnerUUID()) || order.to() != null && !order.to().equals(c.getUUID()) || !c.lyingAwake()) continue;
+                CompanionEntity.InBed in = c.bed();
+                Beds.Bed there = order.kind() == OrderKind.LIE_DOWN && order.target() != null && order.target().block() != null
+                        ? Beds.at(level, order.target().block()) : null;
+                if (there != null && in != null && there.head().equals(in.head())) Squads.orders(leader).bedDone(c.getUUID());
+                else c.getUpFromBed();
+            }
+        }
         replan = true;
     }
 
@@ -1542,7 +1602,10 @@ public final class SquadBrain {
                     case STACK, OPEN_GO, FLASH_GO, CHARGE_GO, WALL_CHARGE, GO -> Lines.ACK_STACK;
                     case FOCUS_FIRE -> Lines.ACK_FOCUS;
                     case HELP_UP -> Lines.REVIVING;
+                    case LIE_DOWN -> Lines.ACK_BED;
                 };
+                // Sent to a bed that turned out taken (or gone): she has said so instead.
+                if (order.kind() == OrderKind.LIE_DOWN && (to == null || Squads.orders(answer.leader()).bed(to) != order)) continue;
                 who = null;
                 if (order.kind() == OrderKind.HELP_UP && order.target() != null) {
                     for (int m = 0; m < able.size(); m++) {
@@ -1601,8 +1664,17 @@ public final class SquadBrain {
 
     // --- what no one can do
 
-    /** She could not get to {@code job}: not hers to try for a while. */
+    /**
+     * She could not get to {@code job}: not hers to try for a while. Sent to a bed she cannot get to, she says so and the
+     * order is over.
+     */
     void unreachable(CompanionEntity her, Job job, long now) {
+        if (job.kind() == Job.Kind.BED) {
+            ServerPlayer owner = player(her.getOwnerUUID());
+            if (owner != null && Squads.orders(owner).bedDone(her.getUUID())) Speech.say(her, Lines.CANT_REACH, Map.of());
+            replan = true;
+            return;
+        }
         unreachable.put(her.getUUID() + "|" + job.key(), now + UNREACHABLE);
         replan = true;
     }

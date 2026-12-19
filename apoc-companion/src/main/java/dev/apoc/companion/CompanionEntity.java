@@ -353,6 +353,8 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         // Waiting to be rescued, or for her fee: past harm (apoc-medical's held one too), but what passes all (/kill, the void).
         if (!level().isClientSide() && awaitingRescue() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         boolean hurt = super.hurt(source, amount);
+        // Hit as she lies in a bed awake, she is up (vanilla wakes a sleeper as it is; off a surgery bed too).
+        if (hurt && !level().isClientSide() && lyingAwake()) getUpFromBed();
         if (hurt && !level().isClientSide() && source.getEntity() instanceof LivingEntity by && by != this && !SquadView.get().sameSquad(this, by)) {
             grudges.put(by.getUUID(), level().getGameTime() + GRUDGE);
             hitBy = by;
@@ -428,6 +430,52 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         }
         net.minecraft.core.Direction toHead = isSleeping() ? getBedOrientation() : null;
         return toHead != null && toHead.getAxis().isHorizontal() ? new InBed(getSleepingPos().orElseThrow(), toHead) : null;
+    }
+
+    /**
+     * In a bed (laid there, or lying down there herself) or carried on someone's shoulder: she takes no job and fires at
+     * nothing ({@code hub.Duty#free}), and keeps still. Either side.
+     */
+    public boolean laidUp() {
+        return bed() != null || getVehicle() instanceof Player;
+    }
+
+    /**
+     * Lying in a bed awake: up, able to act, there (design doc: companions, 躺上去). She stays until her player's next
+     * order reaches her (her squad brain gets her up), she is hit, the bed goes or she is picked up, or, on a surgery bed,
+     * nothing is left there that surgery mends ({@link #nothingToMend}). Server side.
+     */
+    public boolean lyingAwake() {
+        return bed() != null && dev.apoc.companion.hub.Duty.canAct(this);
+    }
+
+    /** Up out of the bed she lies in: vanilla's waking from an ordinary bed, off a surgery bed's seat. */
+    public void getUpFromBed() {
+        if (isSleeping()) stopSleeping();
+        if (getVehicle() != null && ApocServices.get(MedicalApi.KEY).onSurgeryBed(this)) stopRiding();
+        mended = false;
+    }
+
+    /** Whether surgery has mended something of hers since she lay down on a surgery bed (she thanks them as she gets up). */
+    private boolean mended;
+
+    /**
+     * Lying awake on a surgery bed: once nothing is left there that surgery mends (no part at zero, no lethal wound:
+     * {@code squad.Beds#need}), she gets up, and thanks them if it mended something since she lay down. Checked now and
+     * then.
+     */
+    private void nothingToMend() {
+        if (!lyingAwake() || !ApocServices.get(MedicalApi.KEY).onSurgeryBed(this)) {
+            mended = false;
+            return;
+        }
+        if (dev.apoc.companion.squad.Beds.need(this) > 0) {
+            mended = true;
+            return;
+        }
+        boolean thanks = mended;
+        getUpFromBed();
+        if (thanks) say(Lines.REVIVED_THANKS);
     }
 
     /** Nobody in her (out cold, or waiting to be rescued): her clients draw her as a ragdoll. */
@@ -748,6 +796,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
             entityData.set(OUT_COLD, ApocServices.get(MedicalApi.KEY).isOut(this));
             if (talking() && level().getGameTime() >= talkingUntil) entityData.set(TALKING, false);
             if ((tickCount + getId()) % 5 == 0) updateFace();
+            if ((tickCount + getId()) % 10 == 0) nothingToMend();
         }
     }
 

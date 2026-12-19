@@ -16,8 +16,9 @@ import net.minecraft.world.entity.Entity;
 /**
  * The order wheel, drawn by code: a ring of {@link Wheel#SLOTS} sectors round the crosshair, each named outside the ring;
  * the five at the top about what the crosshair was on, tinted its colour; the rule of engagement in force marked; what
- * is not given dimmed. In the middle, whom the order is for, or "cancel"; under the wheel, what it was
- * opened on and what the sector under the pointer does.
+ * is not given dimmed. In the middle, whom the order is for (the mouse wheel changes it), and "cancel" with the pointer
+ * there; under the wheel, what it was opened on, what the sector under the pointer does, and that the mouse wheel picks
+ * whom. While the key is held and the wheel not yet open, a line under the crosshair says whom.
  */
 final class WheelLayer {
     private static final int BASE = 0xB0181C22, EMPTY = 0x40181C22, DISABLED = 0x80101214, HOVER = 0xE0F2F2F2, HOVER_DISABLED = 0xB0707070;
@@ -39,7 +40,15 @@ final class WheelLayer {
     static void render(GuiGraphics g, DeltaTracker delta) {
         Aiming.Aimed on = CommandKey.wheelOn();
         Minecraft mc = Minecraft.getInstance();
-        if (on == null || mc.player == null) return;
+        if (mc.player == null) return;
+        if (on == null) {
+            // The key held, the wheel not open yet: whom the orders are for, under the crosshair.
+            if (CommandKey.held() && !mc.options.hideGui) {
+                boxed(g, mc.font, Component.translatable("apoc_companion.wheel.recipient", Labels.recipient(SquadClient.selected() >= 0 ? SquadClient.selectedName() : null)),
+                        g.guiWidth() / 2f, g.guiHeight() / 2f + 12, SquadClient.selected() >= 0 ? Palette.SELECTED : Palette.TEXT);
+            }
+            return;
+        }
         int w = g.guiWidth(), h = g.guiHeight();
         float cx = w / 2f, cy = h / 2f, outer = outer(h), inner = inner(h);
         WheelEntry[] slots = CommandKey.slots(on);
@@ -79,12 +88,18 @@ final class WheelLayer {
                     !entry.enabled() ? Palette.DIM : slot == hovered ? 0xFFFFFFFF : 0xFFDADADA);
         }
         WheelEntry hover = hovered < 0 ? null : slots[hovered];
-        // In the middle: whom it goes to, or nothing.
-        Component middle = hover == null ? Component.translatable("apoc_companion.wheel.cancel")
-                : hover.engagement() != null ? Component.translatable("apoc_companion.wheel.rule")
+        // In the middle: whom it goes to (with the pointer there, letting go gives nothing); a rule is the player's own,
+        // a mark is for no one.
+        boolean one = hover == null ? SquadClient.selected() >= 0 : recipient(hover, on.entity()) != null;
+        Component middle = hover != null && hover.engagement() != null ? Component.translatable("apoc_companion.wheel.rule")
                 : hover == WheelEntry.MARK ? Component.translatable("apoc_companion.wheel.mark.to")
                 : Component.translatable("apoc_companion.wheel.to", Labels.recipient(recipient(hover, on.entity())));
-        boxed(g, font, middle, cx, cy - 4, hover == null ? Palette.DIM : Palette.TEXT);
+        if (hover == null) {
+            boxed(g, font, middle, cx, cy - 10, one ? Palette.SELECTED : Palette.TEXT);
+            boxed(g, font, Component.translatable("apoc_companion.wheel.cancel"), cx, cy + 3, Palette.DIM);
+        } else {
+            boxed(g, font, middle, cx, cy - 4, one && hover.engagement() == null && hover != WheelEntry.MARK ? Palette.SELECTED : Palette.TEXT);
+        }
         // Under the wheel: what it opened on, and what the sector does.
         int distance = (int) Math.round(mc.player.getEyePosition().distanceTo(on.pos()));
         Component target = on.kind() == PingKind.NOTHING ? Labels.kind(on.kind())
@@ -93,10 +108,11 @@ final class WheelLayer {
         float below = cy + outer + 22;
         boxed(g, font, target, cx, below, kindColour);
         if (hover != null) boxed(g, font, Labels.description(hover, selectedAlready), cx, below + 12, hover.enabled() ? Palette.TEXT : Palette.DIM);
+        boxed(g, font, Component.translatable("apoc_companion.wheel.scroll"), cx, below + 24, Palette.DIM);
     }
 
     /** Whom an entry's order goes to: her, for the ones about one's own companion; the selected one; or all (null). */
-    private static @Nullable Component recipient(WheelEntry entry, @Nullable Entity on) {
+    private static @Nullable Component recipient(@Nullable WheelEntry entry, @Nullable Entity on) {
         if ((entry == WheelEntry.HER_FOLLOW || entry == WheelEntry.HER_HOLD || entry == WheelEntry.SELECT) && on != null) return on.getDisplayName();
         return SquadClient.selected() >= 0 ? SquadClient.selectedName() : null;
     }

@@ -124,4 +124,24 @@ class KeyGestureTest {
         k.tick(at + length / 2);
         return k.release(at + length);
     }
+
+    /** The mouse wheel turned while it is held (whom the orders are for): no tap; held on, the wheel opens all the same. */
+    @Test
+    void scrollingWhileHeldIsNoTapButTheWheelStillOpens() {
+        KeyGesture k = new KeyGesture();
+        k.press(T0);
+        k.scrolled();
+        assertEquals(Result.NONE, k.release(T0 + 100), "a quick press with the wheel turned pinged");
+        k.press(T0 + 1000);
+        k.scrolled();
+        assertEquals(Result.OPEN, k.tick(T0 + 1000 + KeyGesture.HOLD_MS));
+        assertEquals(Result.ISSUE, k.release(T0 + 1600));
+        // The next press is itself again.
+        k.press(T0 + 3000);
+        assertEquals(Result.TAP, k.release(T0 + 3050));
+        // Turned with the key up, nothing.
+        k.scrolled();
+        k.press(T0 + 4000);
+        assertEquals(Result.TAP, k.release(T0 + 4050));
+    }
 }

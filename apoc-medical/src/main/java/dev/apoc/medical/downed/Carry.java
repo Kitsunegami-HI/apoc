@@ -50,7 +50,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * Carrying one down on the shoulder (design doc: companions, 倒下、待救和复活, 背人; the lead, 2026-12-19). A player who is up
  * picks up one down (a player, or a non-player with a body: a companion down or held) with the use key while sneaking
  * with an empty main hand ({@link #wantsToPickUp}; with anything in it, sneaking or not, the key is the rescue), on
- * the same terms as getting them up ({@link Rescue#canRescue}): they ride him ({@link #carrier}), on his left shoulder
+ * the same terms as getting them up ({@link Rescue#canRescue}); his own companion ({@link #own}) he picks up so up too
+ * (one who cannot walk, say), and she stays on his shoulder up: they ride him ({@link #carrier}), on his left shoulder
  * ({@link #ridingPosition}), small ({@link #CARRIED}: nothing of them sticks into a ceiling over his head, nor in front of
  * his eyes). Sneaking and the use key again puts them down beside him ({@link #putDown}); the use key on a surgery bed
  * lays them on it ({@link #lay}), where a surgery kit may bring one held round ({@link Rescue}). Their downed clock keeps
@@ -73,8 +74,8 @@ public final class Carry {
     public static final EntityDimensions CARRIED = EntityDimensions.fixed(0.4f, 0.5f).withEyeHeight(0.25f);
     /** Where the carried one's feet are on the carrier: this far to his left, at this share of his height. */
     public static final double SIDE = 0.35, SHOULDER = 0.7;
-    /** How near a bed the carrier must be to lay one on it (blocks, from its middle). */
-    static final double BED_REACH = 5;
+    /** How near a bed the carrier must be to lay one on it (blocks, from its middle); one lying down on it by herself too. */
+    public static final double BED_REACH = 5;
     static final ResourceLocation SLOW = ApocMedical.id("carrying_slow");
     static final AttributeModifier NO_JUMP = new AttributeModifier(ApocMedical.id("carrying_no_jump"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 
@@ -120,18 +121,33 @@ public final class Carry {
 
     /**
      * Whether {@code player}'s use key on {@code target} is a pick-up rather than a rescue: sneaking, his main hand empty, and
-     * {@code target} down. Anything in his hand (a gun, a surgery kit) keeps it a rescue, crouched or not. Either side.
+     * {@code target} down, or his own companion with a body, up or not ({@link #own}). Anything in his hand (a gun, a surgery
+     * kit) keeps it a rescue, crouched or not. Either side.
      */
     public static boolean wantsToPickUp(Player player, Entity target) {
-        return player.isShiftKeyDown() && player.getMainHandItem().isEmpty() && target instanceof LivingEntity l && Downed.is(l);
+        return player.isShiftKeyDown() && player.getMainHandItem().isEmpty() && target instanceof LivingEntity l
+                && (Downed.is(l) || Bodies.has(l) && own(player, l));
     }
 
     /**
-     * {@code carrier} picks {@code target} up: one down he could get up ({@link Rescue#canRescue}), within reach, not on
-     * someone else's shoulder, while he is up, carries nobody and rides nothing. Off a surgery bed too. Whether he did.
+     * Whether {@code target} is {@code player}'s own companion: on the server by the lib's {@code CompanionQuery} (apoc-companion
+     * says whose she is), on a client by the owner it shows ({@link net.minecraft.world.entity.OwnableEntity}).
+     */
+    public static boolean own(Player player, Entity target) {
+        java.util.UUID owner = target.level().isClientSide()
+                ? target instanceof net.minecraft.world.entity.OwnableEntity owned ? owned.getOwnerUUID() : null
+                : dev.apoc.lib.service.CompanionQuery.get().ownerOf(target);
+        return player.getUUID().equals(owner);
+    }
+
+    /**
+     * {@code carrier} picks {@code target} up: one down he could get up ({@link Rescue#canRescue}), or his own companion up
+     * ({@link #own}), within reach, not on someone else's shoulder, while he is up, carries nobody and rides nothing. Off a
+     * bed too (a surgery bed, or an ordinary one she lies in). Whether he did.
      */
     public static boolean pickUp(ServerPlayer carrier, LivingEntity target) {
-        if (carrier.level().isClientSide() || target == carrier || !Bodies.has(target) || !Downed.is(target) || !target.isAlive()) return false;
+        if (carrier.level().isClientSide() || target == carrier || !Bodies.has(target) || !target.isAlive()) return false;
+        if (!Downed.is(target) && !own(carrier, target)) return false;
         if (carried(carrier) != null || carrier.isPassenger() || target.isVehicle() || carrier(target) != null) return false;
         if (!Rescue.canRescue(carrier, target) || carrier.level() != target.level() || carrier.distanceTo(target) > Rescue.REACH) return false;
         PlayerActionEvent action = PlayerActionEvent.check(carrier, PICK_UP);
@@ -256,6 +272,20 @@ public final class Carry {
     }
 
     /**
+     * Sneaking empty-handed onto his own companion who is up: he picks her up (one down is {@link Rescue}'s to see to). Both
+     * sides, so that his client does not use her as well (her own screen).
+     */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    static void pickUpOwn(PlayerInteractEvent.EntityInteract event) {
+        if (!(event.getTarget() instanceof LivingEntity target) || Downed.is(target) || Downed.fainted(target) || !wantsToPickUp(event.getEntity(), target)) return;
+        Player player = event.getEntity();
+        if (player.isSpectator() || player instanceof net.neoforged.neoforge.common.util.FakePlayer) return;
+        event.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+        event.setCanceled(true);
+        if (player instanceof ServerPlayer carrier && target.getVehicle() != carrier) pickUp(carrier, target);
+    }
+
+    /**
      * Using an ordinary bed ({@code #minecraft:beds}, either half) while carrying someone lays them in it instead: he does
      * not go to sleep with them on his shoulder. (A surgery bed does the same of itself.)
      */
@@ -291,8 +321,8 @@ public final class Carry {
     // --- carrying, each tick
 
     /**
-     * Each tick, for every player: carrying one still down and alive, he is slowed and cannot jump; one carried who is up
-     * again (or dead) is put down; carrying nobody, he is as he was.
+     * Each tick, for every player: carrying one still down and alive (or his own companion), he is slowed and cannot jump;
+     * one carried who is up again (or dead) is put down, but for his own companion; carrying nobody, he is as he was.
      */
     @SubscribeEvent
     static void tick(ServerTickEvent.Post event) {
@@ -305,7 +335,8 @@ public final class Carry {
                 tellCarrier(player);
             }
             LivingEntity carried = carried(player);
-            if (carried != null && (!carried.isAlive() || carried.isDeadOrDying() || !Downed.is(carried))) {
+            // His own companion stays on his shoulder up; anyone else is put down once up.
+            if (carried != null && (!carried.isAlive() || carried.isDeadOrDying() || !Downed.is(carried) && !own(player, carried))) {
                 drop(player);
                 carried = null;
             }

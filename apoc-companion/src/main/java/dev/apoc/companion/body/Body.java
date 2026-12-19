@@ -70,6 +70,8 @@ public final class Body {
     static final int REPICK = 10, NO_PATH = 20, TRIES = 3;
     /** Following him on the move, how far ahead of her place she picks her spot (ticks of his going): where it will be when she next picks. */
     static final int LEAD = REPICK;
+    /** How near a bed she must be to lie down in it (blocks, flat, from the nearer half's middle). */
+    static final double BED_NEAR = 1.8;
     /** How near someone down she must be to help them up (blocks), and how long it may not count before she gives up (ticks). */
     static final double HELP_NEAR = 2.2;
     static final int HELP_STUCK = 40;
@@ -131,7 +133,7 @@ public final class Body {
         Job j = job();
         if (j.kind() == Job.Kind.STAY || j.kind().fighting()) return false;
         if (j.kind() == Job.Kind.HELP_UP || j.kind() == Job.Kind.TREAT || j.kind() == Job.Kind.RESCUE || j.kind() == Job.Kind.BREACH
-                || j.kind() == Job.Kind.PIE) return true;
+                || j.kind() == Job.Kind.PIE || j.kind() == Job.Kind.BED) return true;
         SquadBrain brain = SquadBrains.of(her);
         if (brain != null && Spots.inLineOfFire(her, brain, true) != null) return true;
         Vec3 to = spot != null && job != null && job.key().equals(j.key()) ? Vec3.atBottomCenterOf(spot) : j.anchor();
@@ -197,6 +199,11 @@ public final class Body {
             return;
         }
         care.cancel();
+        // Sent to a bed: there, and down in it.
+        if (j.kind() == Job.Kind.BED) {
+            bed(j, now);
+            return;
+        }
         // At the door of a way in: her hands at it (design doc: 实际做法：突入).
         if (j.kind() == Job.Kind.BREACH) {
             breaching.tick(j, now);
@@ -492,6 +499,62 @@ public final class Body {
         if (lying) her.act("act_get_up", 20);
         lying = false;
         her.setStance(Doing.Stance.STAND);
+    }
+
+    // --- lying down in a bed
+
+    /**
+     * To the bed she was sent to (its head at the job's anchor), walking, her gun down; there (within {@link #BED_NEAR} of
+     * either half), she lies down in it, awake: on a surgery bed by apoc-medical's way (lib 1.32.0
+     * {@code MedicalApi#lieOnSurgeryBed}), in an ordinary bed as one sleeps in it. Then her player's order is done. With no
+     * way there, after a few tries the brain hears she cannot get there; somebody else in it, the brain sees it.
+     */
+    private void bed(Job j, long now) {
+        dev.apoc.companion.squad.Beds.Bed bed = dev.apoc.companion.squad.Beds.at(her.level(), BlockPos.containing(j.anchor()));
+        her.setGun(Doing.Gun.LOWERED);
+        if (bed == null || bed.taken()) {
+            her.getNavigation().stop();
+            return;
+        }
+        if (her.stance() != Doing.Stance.STAND) her.setStance(Doing.Stance.STAND);
+        if (bed.reach(her.position()) > BED_NEAR || Math.abs(her.getY() - bed.head().getY()) > 1.2) {
+            BlockPos half = flat(her.position(), Vec3.atBottomCenterOf(bed.foot())) < flat(her.position(), Vec3.atBottomCenterOf(bed.head())) ? bed.foot() : bed.head();
+            toBed(j, half, now);
+            return;
+        }
+        her.getNavigation().stop();
+        // Only on her player's order still standing (not a job left over from before she last lay down).
+        if (!(her.getOwner() instanceof ServerPlayer owner) || dev.apoc.companion.squad.Squads.orders(owner).bed(her.getUUID()) == null) return;
+        boolean lies = bed.surgery() ? MedicalApi.get().lieOnSurgeryBed(her, bed.head()) : sleep(bed);
+        if (lies) dev.apoc.companion.squad.Squads.orders(owner).bedDone(her.getUUID());
+    }
+
+    /** In the ordinary bed {@code bed}, as one sleeps in it (its head, the bed taken). Whether she lies there. */
+    private boolean sleep(dev.apoc.companion.squad.Beds.Bed bed) {
+        if (bed.taken() || her.isPassenger()) return false;
+        her.setDeltaMovement(Vec3.ZERO);
+        her.startSleeping(bed.head());
+        return her.isSleeping();
+    }
+
+    /** On her way to {@code half} of the bed: a way to beside it now and then; with none, after a few tries she cannot get there. */
+    private void toBed(Job j, BlockPos half, long now) {
+        if (now < retryAt || !her.onGround() && !her.isInWater()) return;
+        var nav = her.getNavigation();
+        if (!nav.isDone() && now - pathAt < REPICK) return;
+        pathAt = now;
+        Path path = nav.createPath(half, 1);
+        if (path == null || !path.canReach() && (path.getEndNode() == null || path.getEndNode().distanceTo(half) > BED_NEAR + 0.5F)) {
+            retryAt = now + NO_PATH / 4;
+            if (++fails >= TRIES) {
+                SquadBrains.unreachable(her, j);
+                fails = 0;
+            }
+            if (path == null) return;
+        } else {
+            fails = 0;
+        }
+        nav.moveTo(path, JOG);
     }
 
     // --- helping someone up

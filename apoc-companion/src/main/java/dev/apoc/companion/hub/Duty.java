@@ -60,6 +60,14 @@ public final class Duty {
     }
 
     /**
+     * Whether {@code her} can act ({@link #canAct}) and is free to: not lying in a bed nor carried on a shoulder
+     * ({@link CompanionEntity#laidUp}), where she takes no job, fires at nothing and keeps still.
+     */
+    public static boolean free(CompanionEntity her) {
+        return canAct(her) && !her.laidUp();
+    }
+
+    /**
      * Why the switch is refused, by the facts: whether she is his, whether she is loaded (to be seen to act), whether she
      * can act, whether she is being put on duty, and how many places his squad has left. Null if it is not.
      */

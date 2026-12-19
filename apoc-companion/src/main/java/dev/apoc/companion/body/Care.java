@@ -221,7 +221,10 @@ final class Care {
         }
     }
 
-    /** Done: what she used is used, if it is still where it was and still treats them; one of it gone. */
+    /**
+     * Done: what she used is used, if it is still where it was and still treats them; one of it gone, or, of what has
+     * charges (a surgery kit), a charge, the last taking it.
+     */
     private void finish(SquadBrain brain) {
         LivingEntity patient = on;
         ItemStack kind = using;
@@ -233,7 +236,13 @@ final class Care {
         if (at >= carried.getSlots()) return;
         ItemStack there = carried.getStackInSlot(at);
         if (!ItemStack.isSameItemSameComponents(there, kind) || !MedicalApi.get().use(her, patient, there)) return;
-        carried.extractItem(at, 1, false);
+        if (there.isDamageableItem() && there.getDamageValue() + 1 < there.getMaxDamage()) {
+            ItemStack worn = there.copy();
+            worn.setDamageValue(there.getDamageValue() + 1);
+            ((net.neoforged.neoforge.items.IItemHandlerModifiable) carried).setStackInSlot(at, worn);
+        } else {
+            carried.extractItem(at, 1, false);
+        }
         Carried.flush(her);
         if (Carried.count(her, kind) == 0) her.say(Lines.LOW_MEDS);
     }

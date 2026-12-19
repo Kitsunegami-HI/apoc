@@ -542,6 +542,42 @@ public final class RescueGameTests {
     }
 
     /**
+     * Carried up (2026-12-19: his own companion picked up awake), on his shoulder as he extracts and goes home to another
+     * world: she comes along, beside him where he arrives (not to the infirmary), and has extracted too (lib 1.31.0
+     * {@code MedicalApi#extracted}), well and on duty.
+     */
+    @GameTest(template = ARENA, batch = "rescue_aboard_up", timeoutTicks = 400)
+    public static void carriedUpAboardSheComesAlong(GameTestHelper h) {
+        clean(h);
+        MinecraftServer server = h.getLevel().getServer();
+        ServerPlayer owner = RecruitGameTests.player(h, 8.5, 11.5);
+        CompanionEntity her = hired(h, 8.5, 8.5, owner.getUUID());
+        UUID id = her.getUUID();
+        ServerLevel nether = server.getLevel(Level.NETHER);
+        BlockPos bed = new BlockPos(8, 200, 8), arrivals = new BlockPos(20, 200, 8);
+        TestRescue.floor(nether, bed);
+        TestRescue.floor(nether, arrivals);
+        TestRescue.INFIRMARY = GlobalPos.of(Level.NETHER, bed);
+        h.assertTrue(her.startRiding(owner, true), "she could not be carried");
+        h.startSequence().thenIdle(3).thenExecute(() -> {
+            NeoForge.EVENT_BUS.post(new dev.apoc.lib.event.SortieEvent.Extract(owner, UUID.randomUUID(), ApocCompanion.id("gametest")));
+            owner.teleportTo(nether, arrivals.getX() + 0.5, arrivals.getY(), arrivals.getZ() + 0.5, 0, 0);
+        }).thenWaitUntil(() -> {
+            RecruitGameTests.rest();
+            h.assertTrue(nether.getEntity(id) instanceof CompanionEntity, "she did not come along: " + Hires.of(server).of(id));
+        }).thenExecute(() -> {
+            CompanionEntity there = (CompanionEntity) nether.getEntity(id);
+            h.assertTrue(same(there.blockPosition(), arrivals), "she is not beside him where he arrived: " + there.blockPosition());
+            h.assertTrue(TestMedical.EXTRACTED.contains(there), "apoc-medical was not told she extracted");
+            h.assertTrue(hire(h, there).plight() == Plight.FINE && hire(h, there).onDuty(), "she is not well and on duty");
+            clean(h);
+            TestMedical.EXTRACTED.clear();
+            RecruitGameTests.leave(owner);
+            there.discard();
+        }).thenSucceed();
+    }
+
+    /**
      * Her revival fee, on his screen (the hub's contract): refused when he cannot pay (nothing taken, she lies as she was,
      * he is told he is short), and when another mod refuses the action; paid, the fee is taken for her revival, she wakes
      * (not held, not limp) and rests, his screen showing how long.

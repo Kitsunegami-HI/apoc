@@ -88,6 +88,11 @@ public record Job(Kind kind, String key, @Nullable UUID leader, Vec3 anchor, flo
         BOUND,
         /** In a retreat under fire: drag one of the squad who is down ({@code about}) back to about the anchor. */
         DRAG,
+        /**
+         * Go to the bed her player ordered her into (its head at the anchor, the yaw from its foot to its head) and lie down
+         * in it, awake (design doc: companions, squad AI, 躺上去): once she lies there the order is done.
+         */
+        BED,
         /** Off duty, or with no one to follow: stay where she is. */
         STAY;
 
