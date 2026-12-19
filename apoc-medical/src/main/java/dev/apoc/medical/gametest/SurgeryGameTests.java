@@ -532,4 +532,89 @@ public final class SurgeryGameTests {
     private static String key(Component text) {
         return text.getContents() instanceof TranslatableContents t ? t.getKey() : text.getString();
     }
+
+    /**
+     * One not a player who is up (a sheep stands in for a companion) lies down on a surgery bed by herself (lib 1.32.0
+     * {@code MedicalApi#lieOnSurgeryBed}), awake, and stays; the bed reads as hers ({@code surgeryBed}: its head, its way,
+     * taken), and no second lies on it (nor is moved onto it), nor one out of reach. A player uses a kit on her there (the surgery button, as on
+     * the medical screen): her leg at zero comes back, a charge spent, and she still lies there, up.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 400)
+    public static void oneAwakeOnTheBedIsOperatedOn(GameTestHelper h) {
+        bed(h);
+        net.minecraft.world.entity.animal.Sheep sheep = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.SHEEP, new Vec3(1.5, 1, 1.5));
+        net.minecraft.world.entity.animal.Sheep second = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.SHEEP, new Vec3(1.5, 1, 2.5));
+        net.minecraft.world.entity.animal.Sheep far = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.SHEEP, new Vec3(7.5, 1, 7.5));
+        ServerPlayer medic = survivor(h);
+        ItemStack kit = new ItemStack(MedicalItems.SURGERY_KIT.get());
+        medic.getInventory().setItem(0, kit);
+        BlockPos foot = h.absolutePos(FOOT), head = h.absolutePos(HEAD);
+        dev.apoc.lib.service.MedicalApi api = dev.apoc.lib.service.MedicalApi.get();
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    Body body = Bodies.of(sheep);
+                    body.set(Part.LEFT_LEG, 0);
+                    Bodies.apply(sheep, body);
+                    h.assertFalse(Downed.is(sheep), "the sheep is down");
+                    dev.apoc.lib.service.MedicalApi.SurgeryBed free = api.surgeryBed(h.getLevel(), foot);
+                    h.assertTrue(free != null && free.head().equals(head) && free.facing() == Direction.SOUTH && !free.taken(), "the bed read as " + free);
+                    h.assertTrue(api.surgeryBed(h.getLevel(), foot.east(3)) == null, "a surgery bed where there is none");
+                    h.assertFalse(api.lieOnSurgeryBed(far, foot), "one out of reach lay down on it");
+                    h.assertTrue(api.lieOnSurgeryBed(sheep, foot) && api.onSurgeryBed(sheep) && Lying.is(sheep), "she did not lie down on it");
+                    h.assertTrue(api.surgeryBed(h.getLevel(), head).taken(), "with her on it, the bed is not taken");
+                    Vec3 stood = second.position();
+                    h.assertFalse(api.lieOnSurgeryBed(second, foot), "a second lay down on a bed taken");
+                    h.assertTrue(second.position().equals(stood) && !second.isPassenger(), "refused a bed taken, the second was moved onto it");
+                })
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    h.assertTrue(api.onSurgeryBed(sheep) && !Downed.is(sheep), "lying down up, she got off by herself");
+                    is(h, Treatments.operate(medic, sheep.getId(), Part.LEFT_LEG), null, "one lying awake on the bed");
+                })
+                .thenIdle(Drugs.get(KIT).useTicks() + 10)
+                .thenExecute(() -> {
+                    Body body = Bodies.of(sheep);
+                    h.assertTrue(!body.disabled(Part.LEFT_LEG) && body.fraction(Part.LEFT_LEG) > 0.05f, "her leg was not brought back: " + body);
+                    h.assertTrue(kit.getDamageValue() == 1, "the kit's charges spent: " + kit.getDamageValue());
+                    h.assertTrue(api.onSurgeryBed(sheep), "operated on, she was put off the bed");
+                    sheep.stopRiding();
+                    sheep.discard();
+                    second.discard();
+                    far.discard();
+                    leave(medic);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * One not a player (a companion; a sheep stands in) with a surgery kit operates on another lying on a surgery bed with a
+     * leg at zero (lib 1.26.0 {@code MedicalApi#plan} and {@code use}, with the bed: 1.32.0): off the bed the kit has nothing
+     * for that leg, on it the leg is brought back.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 100)
+    public static void oneNotAPlayerOperatesOnOneOnTheBed(GameTestHelper h) {
+        bed(h);
+        net.minecraft.world.entity.animal.Sheep patient = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.SHEEP, new Vec3(1.5, 1, 1.5));
+        net.minecraft.world.entity.animal.Sheep medic = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.SHEEP, new Vec3(1.5, 1, 0.5));
+        ItemStack kit = new ItemStack(MedicalItems.SURGERY_KIT.get());
+        dev.apoc.lib.service.MedicalApi api = dev.apoc.lib.service.MedicalApi.get();
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    Body body = Bodies.of(patient);
+                    body.set(Part.LEFT_LEG, 0);
+                    Bodies.apply(patient, body);
+                    h.assertTrue(api.plan(medic, patient, kit) == null, "off the bed, a kit has something for a leg at zero");
+                    h.assertTrue(api.lieOnSurgeryBed(patient, h.absolutePos(FOOT)), "she did not lie down on the bed");
+                    h.assertTrue(api.plan(medic, patient, kit) != null, "on the bed, a kit has nothing for her leg at zero");
+                    h.assertTrue(api.use(medic, patient, kit), "the kit was not used on her");
+                    Body after = Bodies.of(patient);
+                    h.assertTrue(!after.disabled(Part.LEFT_LEG) && after.fraction(Part.LEFT_LEG) > 0.05f, "her leg was not brought back: " + after);
+                    patient.stopRiding();
+                    patient.discard();
+                    medic.discard();
+                })
+                .thenSucceed();
+    }
 }

@@ -65,4 +65,12 @@ class PingKindTest {
         assertNull(PingKind.FRIEND.defaultOrder());
         assertNull(PingKind.ITEM.defaultOrder());
     }
+
+    /** A bed (an ordinary one or a surgery bed) is one to lie down in; a door is a door first. */
+    @Test
+    void aBedIsToLieDownIn() {
+        assertEquals(PingKind.BED, PingKind.of(Seen.block(false, true)));
+        assertEquals(PingKind.DOOR, PingKind.of(Seen.block(true, true)));
+        assertEquals(dev.apoc.companion.squad.OrderKind.LIE_DOWN, PingKind.BED.defaultOrder());
+    }
 }

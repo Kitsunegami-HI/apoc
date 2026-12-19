@@ -3,10 +3,10 @@ package dev.apoc.companion.client.squad;
 import dev.apoc.companion.squad.Engagement;
 import dev.apoc.companion.squad.PingKind;
 
-/** The squad marks' colours (ARGB): enemy red, ground cyan, door amber, item gold, the downed a red cross on white. */
+/** The squad marks' colours (ARGB): enemy red, ground cyan, door amber, item gold, the downed a red cross on white, a bed mint. */
 final class Palette {
     static final int ENEMY = 0xFFFF4B4B, DOWNED = 0xFFFF3030, MINE = 0xFF8FD8FF, FRIEND = 0xFF5CE08A, ITEM = 0xFFFFD040, DOOR = 0xFFFFA62B,
-            GROUND = 0xFF2EE6FF, NOTHING = 0xFFE0E0E0;
+            GROUND = 0xFF2EE6FF, NOTHING = 0xFFE0E0E0, BED = 0xFF7FF0C8;
     /** The selection's brackets. */
     static final int SELECTED = 0xFF8FD8FF;
     static final int TEXT = 0xFFF2F2F2, DIM = 0xFFA8A8A8, SHADE = 0xC0000000;
@@ -21,6 +21,7 @@ final class Palette {
             case FRIEND -> FRIEND;
             case ITEM -> ITEM;
             case DOOR -> DOOR;
+            case BED -> BED;
             case GROUND -> GROUND;
             case NOTHING -> NOTHING;
         };

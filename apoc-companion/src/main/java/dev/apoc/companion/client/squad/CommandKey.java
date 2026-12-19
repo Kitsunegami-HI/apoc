@@ -32,6 +32,10 @@ import org.lwjgl.glfw.GLFW;
  *
  * <p>Another key pressed while it is held spoils the press, as TaCZ's Alt+R and Alt+T must: but not the keys one moves
  * with (walking, jumping, sneaking, sprinting) nor the screenshot key, which no one presses to mean Alt+something.
+ *
+ * <p>The mouse wheel turned while it is held (the lead, 2026-12-19) steps whom the orders are for through the whole squad
+ * and each of his own companions, round and round (the server's {@code Squads#step}), and not the hotbar: shown in the
+ * wheel's middle, and in a line under the crosshair while the key is held.
  */
 @EventBusSubscriber(modid = ApocCompanion.MODID, value = Dist.CLIENT)
 public final class CommandKey {
@@ -65,6 +69,18 @@ public final class CommandKey {
         InputConstants.Key key = InputConstants.getKey(event.getKey(), event.getScanCode());
         if (KEY.getKey().equals(key)) ours(event.getAction());
         else if (event.getAction() == GLFW.GLFW_PRESS && GESTURE.down() && !movement(Minecraft.getInstance().options, key)) handle(GESTURE.other());
+    }
+
+    /** The mouse wheel while the key is held: whom the orders are for, a notch at a time (down the list: rolled down). */
+    @SubscribeEvent
+    static void scroll(InputEvent.MouseScrollingEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!GESTURE.down() || !usable(mc)) return;
+        event.setCanceled(true);
+        double dy = event.getScrollDeltaY();
+        if (dy == 0) return;
+        GESTURE.scrolled();
+        if (connected(mc)) PacketDistributor.sendToServer(new SquadPayloads.RecipientPayload(dy < 0 ? 1 : -1));
     }
 
     /** For one who binds it to a mouse button. */
@@ -200,6 +216,11 @@ public final class CommandKey {
 
     static @Nullable Aiming.Aimed wheelOn() {
         return wheelOn;
+    }
+
+    /** Whether the key is held now (a scene's wheel too): whom the orders are for shows. */
+    static boolean held() {
+        return GESTURE.down() || staged;
     }
 
     static float pointerX() {

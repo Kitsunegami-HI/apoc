@@ -20,6 +20,8 @@ public enum PingKind {
     ITEM,
     /** A door, trapdoor or fence gate: stack on both sides of it. */
     DOOR,
+    /** A bed, a surgery bed or an ordinary one: one goes and lies down in it (the lead, 2026-12-19). */
+    BED,
     /** Any other block, or a thing that is none of the above: go there and hold. */
     GROUND,
     /** Nothing (the sky): follow. */
@@ -35,6 +37,7 @@ public enum PingKind {
             case ENEMY -> OrderKind.FOCUS_FIRE;
             case DOOR -> OrderKind.STACK;
             case DOWNED -> OrderKind.HELP_UP;
+            case BED -> OrderKind.LIE_DOWN;
             case NOTHING -> OrderKind.FOLLOW;
             case MINE, FRIEND, ITEM -> null;
         };
@@ -47,7 +50,7 @@ public enum PingKind {
     public static PingKind of(Seen seen) {
         return switch (seen.what()) {
             case NOTHING -> NOTHING;
-            case BLOCK -> seen.door() ? DOOR : GROUND;
+            case BLOCK -> seen.door() ? DOOR : seen.bed() ? BED : GROUND;
             case ENTITY -> seen.item() ? ITEM
                     : seen.hostile() ? ENEMY
                     : seen.downed() ? DOWNED

@@ -127,4 +127,15 @@ class WheelTest {
         assertEquals(WheelEntry.FOLLOW, Wheel.slots(PingKind.GROUND)[Wheel.slotAt(r, 0, dead)]);
         assertEquals(WheelEntry.FREE_FIRE, Wheel.slots(PingKind.GROUND)[Wheel.slotAt(-r, 0, dead)]);
     }
+
+    /** A bed offers lying down in it, and going there to hold. */
+    @Test
+    void aBedOffersLyingDownAndGoingThere() {
+        WheelEntry[] s = Wheel.slots(PingKind.BED);
+        assertEquals(WheelEntry.LIE_DOWN, s[Wheel.MAIN]);
+        assertEquals(WheelEntry.MOVE_THERE, s[Wheel.SECOND]);
+        assertEquals(ALWAYS.length + 3, offered(PingKind.BED).size());
+        assertFalse(Wheel.offers(PingKind.GROUND, WheelEntry.LIE_DOWN), "lying down on the ground");
+        assertFalse(Wheel.offers(PingKind.MINE, WheelEntry.LIE_DOWN), "lying down on a companion");
+    }
 }
