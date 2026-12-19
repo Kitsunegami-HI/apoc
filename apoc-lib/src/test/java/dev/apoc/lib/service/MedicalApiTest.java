@@ -69,4 +69,11 @@ class MedicalApiTest {
         assertFalse(MedicalApi.ABSENT.onSurgeryBed(null));
         assertDoesNotThrow(() -> MedicalApi.ABSENT.extracted(null));
     }
+
+    /** lib 1.32.0: without apoc-medical there are no surgery beds, and nobody lies down on one. */
+    @Test
+    void withoutAProviderThereIsNoSurgeryBedToLieOn() {
+        assertNull(MedicalApi.ABSENT.surgeryBed(null, null));
+        assertFalse(MedicalApi.ABSENT.lieOnSurgeryBed(null, null));
+    }
 }

@@ -37,7 +37,7 @@ public final class TreatSelfGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (!dev.apoc.companion.hub.Duty.canAct(her) || !her.calm() || her.level().getGameTime() < next) return false;
+        if (!dev.apoc.companion.hub.Duty.free(her) || !her.calm() || her.level().getGameTime() < next) return false;
         if (her.keepsShop()) {
             List<ItemStack> supplies = her.supplies();
             for (ItemStack s : supplies) if (planned(s, -1)) return true;
@@ -60,7 +60,7 @@ public final class TreatSelfGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return using != null && her.calm() && dev.apoc.companion.hub.Duty.canAct(her) && her.level().getGameTime() < done
+        return using != null && her.calm() && dev.apoc.companion.hub.Duty.free(her) && her.level().getGameTime() < done
                 && (usingSlot < 0 || SquadBrains.of(her) == null);
     }
 

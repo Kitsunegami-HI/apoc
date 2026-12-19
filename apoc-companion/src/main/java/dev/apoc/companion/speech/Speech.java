@@ -64,7 +64,7 @@ public final class Speech {
 
     static {
         for (String ack : List.of(Lines.ACK_MOVE, Lines.ACK_FOLLOW, Lines.ACK_HOLD, Lines.ACK_REGROUP, Lines.ACK_RETREAT, Lines.ACK_FOCUS,
-                Lines.ACK_ROE_FREE, Lines.ACK_ROE_LEAD, Lines.ACK_ROE_HOLD, Lines.ACK_STACK)) {
+                Lines.ACK_ROE_FREE, Lines.ACK_ROE_LEAD, Lines.ACK_ROE_HOLD, Lines.ACK_STACK, Lines.ACK_BED)) {
             RULES.put(ack, new Rule(0, 50, Weight.ORDER));
         }
         RULES.put(Lines.REVIVING, new Rule(200, 50, Weight.ORDER));
@@ -94,6 +94,8 @@ public final class Speech {
         RULES.put(Lines.NO_ITEM, new Rule(100, 50, Weight.NORMAL));
         // Answering an order to bring one held round off a surgery bed, as an order is answered.
         RULES.put(Lines.NEEDS_BED, new Rule(100, 50, Weight.ORDER));
+        // Sent to a bed somebody else lies in: as the order is answered.
+        RULES.put(Lines.BED_TAKEN, new Rule(100, 50, Weight.ORDER));
         RULES.put(Lines.CLEAR_SIDE, new Rule(60, 40, Weight.NORMAL));
         RULES.put(Lines.ROOM_CLEAR, new Rule(100, 50, Weight.NORMAL));
     }

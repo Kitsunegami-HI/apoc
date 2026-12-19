@@ -3,8 +3,11 @@ package dev.apoc.companion.squad;
 import dev.apoc.companion.ApocCompanion;
 import dev.apoc.lib.event.DownedEvent;
 import dev.apoc.lib.event.PlayerActionEvent;
+import dev.apoc.lib.service.CompanionQuery;
 import dev.apoc.lib.service.SquadView;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -31,7 +34,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * The squad command key on the server (design doc: companions, squad AI, the command key). A tap is a ping: the squad
  * is shown it and who made it, and the pinger's companions take what it landed on as an order ({@link PingKind#defaultOrder}).
  * The wheel gives an order of the player's choosing. Each player's orders are kept in his {@link Orders} for the squad
- * brain, and each is posted as a {@link SquadEvent}. Companions act on none of it yet: that is the brain's part.
+ * brain, and each is posted as a {@link SquadEvent}. Companions act on none of it yet: that is the brain's part. Whom
+ * they are for is his to choose ({@link #step}: the mouse wheel while he holds the key, or a ping on one of his own): the
+ * whole squad, or one of his companions alone.
  *
  * <p>Both go through the lib's {@code PlayerActionEvent} first ({@link #PING}, {@link #ORDER}): a player that may not,
  * cannot (apoc-medical's rule for the downed, say). What the client aimed at is checked here: within reach, the entity
@@ -88,7 +93,8 @@ public final class Squads {
                     return;
                 }
                 OrderKind kind = spot.kind().defaultOrder();
-                if (kind == null) mark(player, orders, spot, null, null, now);
+                if (kind == OrderKind.LIE_DOWN) lieDown(player, orders, spot, now);
+                else if (kind == null) mark(player, orders, spot, null, null, now);
                 else order(player, orders, new Order(kind, spot.target(), orders.selected(), now), spot);
             }
         }
@@ -134,6 +140,7 @@ public final class Squads {
             }
             case HOLD_DOOR -> order(player, orders, new Order(OrderKind.HOLD_DOOR, spot.target(), to, now), spot);
             case HELP_UP -> order(player, orders, new Order(OrderKind.HELP_UP, spot.target(), to, now), spot);
+            case LIE_DOWN -> lieDown(player, orders, spot, now);
             case FOLLOW -> order(player, orders, new Order(OrderKind.FOLLOW, null, to, now), null);
             case HOLD_HERE -> order(player, orders, new Order(OrderKind.HOLD, null, to, now), null);
             case REGROUP -> order(player, orders, new Order(OrderKind.REGROUP, null, to, now), null);
@@ -145,6 +152,55 @@ public final class Squads {
             }
             default -> {}
         }
+    }
+
+    /**
+     * {@code player} turned the mouse wheel {@code step} notches (down the list: more than 0) holding the key: whom his
+     * orders are for steps on through the whole squad and each of his own companions here ({@link #recipients}), round
+     * and round ({@link Recipients}). The same choice as a ping on one of them makes; kept until he changes it.
+     */
+    public static void step(ServerPlayer player, int step) {
+        if (step == 0 || !able(player, ORDER)) return;
+        Orders orders = orders(player);
+        List<Entity> his = recipients(player);
+        List<UUID> ids = new ArrayList<>();
+        for (Entity e : his) ids.add(e.getUUID());
+        UUID next = Recipients.step(ids, orders.selected(), step);
+        select(player, orders, next == null ? null : his.get(ids.indexOf(next)));
+    }
+
+    /**
+     * Whom {@code player}'s orders may be for, one alone: his own companions on duty (lib {@code CompanionQuery}, in the
+     * order he took them on), alive and here in his world.
+     */
+    public static List<Entity> recipients(ServerPlayer player) {
+        List<Entity> out = new ArrayList<>();
+        for (UUID id : CompanionQuery.get().onDutyOf(player.getUUID())) {
+            Entity e = player.serverLevel().getEntity(id);
+            if (e != null && e.isAlive() && Sightings.mine(player, e)) out.add(e);
+        }
+        return out;
+    }
+
+    /**
+     * {@code player} sent one of his companions to lie down in the bed {@code spot} is on: the one he selected; for the
+     * whole squad, of his companions here who can act and are not carried, on a surgery bed the one who needs surgery most,
+     * else the nearest ({@link Beds#choose}). With none, a mark only.
+     */
+    private static void lieDown(ServerPlayer player, Orders orders, Spot spot, long now) {
+        Beds.Bed bed = spot.target().block() == null ? null : Beds.at(player.level(), spot.target().block());
+        if (bed == null) return;
+        UUID to = orders.selected();
+        if (to == null) {
+            List<Beds.Candidate> candidates = new ArrayList<>();
+            for (Entity e : recipients(player)) {
+                if (!(e instanceof dev.apoc.companion.CompanionEntity her) || !dev.apoc.companion.hub.Duty.canAct(her) || her.isPassenger() && her.bed() == null) continue;
+                candidates.add(new Beds.Candidate(her.getUUID(), Beds.need(her), Math.sqrt(her.distanceToSqr(Vec3.atBottomCenterOf(bed.head())))));
+            }
+            to = Beds.choose(candidates, bed.surgery());
+        }
+        if (to == null) mark(player, orders, spot, null, null, now);
+        else order(player, orders, new Order(OrderKind.LIE_DOWN, spot.target(), to, now), spot);
     }
 
     /** Whether {@code player} may command now: alive, playing, and no mod's rule against it. */
@@ -191,6 +247,9 @@ public final class Squads {
                     BlockPos base = Sightings.doorBase(pos, state);
                     return new Spot(PingKind.DOOR, new Target(Vec3.atCenterOf(base), base, aim.face(), null), null);
                 }
+                // A bed: its head.
+                Beds.Bed bed = Beds.at(level, pos);
+                if (bed != null) return new Spot(PingKind.BED, new Target(Vec3.atBottomCenterOf(bed.head()), bed.head(), aim.face(), null), null);
                 return new Spot(PingKind.GROUND, new Target(aim.at(), pos, aim.face(), null), null);
             }
         }

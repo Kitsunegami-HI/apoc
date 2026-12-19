@@ -11,7 +11,8 @@ import javax.annotation.Nullable;
  * One player's orders to his companions, kept on the server for the squad brain to read: the rule of engagement, the
  * companion he has selected, and in each {@linkplain OrderKind.Slot slot} the order for the whole squad and those given
  * to one companion since. An order to the whole squad replaces, in its slot, the orders given to one; an order to one
- * stands until the next order of its slot to her or to all. Also his live ping.
+ * stands until the next order of its slot to her or to all. An order to lie down in a bed ({@link OrderKind#LIE_DOWN}) is
+ * always to one, and ends once she lies there ({@link #bedDone}) or any other order reaches her. Also his live ping.
  */
 public final class Orders {
     private Engagement engagement = Engagement.DEFAULT;
@@ -46,6 +47,16 @@ public final class Orders {
 
     public void give(Order order) {
         OrderKind.Slot slot = order.kind().slot();
+        // Any other order that reaches her ends one to lie down she has not yet carried out.
+        if (slot != OrderKind.Slot.BED) {
+            for (Map.Entry<UUID, EnumMap<OrderKind.Slot, Order>> e : own.entrySet()) {
+                if (order.to() == null || order.to().equals(e.getKey())) e.getValue().remove(OrderKind.Slot.BED);
+            }
+            own.values().removeIf(Map::isEmpty);
+        } else if (order.to() == null) {
+            // One goes to lie down, never the whole squad (whom, the command key's server side decides).
+            return;
+        }
         if (order.to() == null) {
             squad.put(slot, order);
             for (EnumMap<OrderKind.Slot, Order> hers : own.values()) hers.remove(slot);
@@ -74,6 +85,20 @@ public final class Orders {
 
     public @Nullable Order help(UUID companion) {
         return order(OrderKind.Slot.HELP, companion);
+    }
+
+    /** The bed {@code companion} is to go and lie down in ({@link OrderKind#LIE_DOWN}); null for none. */
+    public @Nullable Order bed(UUID companion) {
+        EnumMap<OrderKind.Slot, Order> hers = own.get(companion);
+        return hers == null ? null : hers.get(OrderKind.Slot.BED);
+    }
+
+    /** {@code companion}'s order to lie down is over: she lies there, or cannot. Whether she had one. */
+    public boolean bedDone(UUID companion) {
+        EnumMap<OrderKind.Slot, Order> hers = own.get(companion);
+        if (hers == null || hers.remove(OrderKind.Slot.BED) == null) return false;
+        if (hers.isEmpty()) own.remove(companion);
+        return true;
     }
 
     /** The whole squad's order in {@code slot}; null for none. */

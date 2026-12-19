@@ -4,11 +4,14 @@ import dev.apoc.lib.ApocLib;
 import java.util.List;
 import java.util.Optional;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 /**
  * Injuries, doses and the downed state. Provided by apoc-medical. Without it there are no injuries or doses: a call
@@ -178,11 +181,40 @@ public interface MedicalApi {
     }
 
     /**
-     * Whether {@code entity} lies on a surgery bed (lib 1.31.0): a player who lay down on one, or one laid on it while down
-     * (carried there). Only there does a surgery kit bring one {@link #isHeld held} round. Either side. False without
+     * Whether {@code entity} lies on a surgery bed (lib 1.31.0): a player who lay down on one, one laid on it (carried
+     * there, down or up), or a non-player who lay down on it awake ({@link #lieOnSurgeryBed}, lib 1.32.0). Only there does
+     * a surgery kit bring one {@link #isHeld held} round, or bring back a part at zero. Either side. False without
      * apoc-medical.
      */
     default boolean onSurgeryBed(LivingEntity entity) {
+        return false;
+    }
+
+    /**
+     * The surgery bed at {@code pos} (lib 1.32.0), either half of it: where its head is, the way from its foot to its head,
+     * and whether somebody lies on it. Null where there is none, and without apoc-medical. Either side.
+     */
+    default @Nullable SurgeryBed surgeryBed(Level level, BlockPos pos) {
+        return null;
+    }
+
+    /**
+     * A surgery bed (lib 1.32.0).
+     *
+     * @param head   its head block
+     * @param facing from its foot to its head
+     * @param taken  whether somebody lies on it
+     */
+    record SurgeryBed(BlockPos head, Direction facing, boolean taken) {}
+
+    /**
+     * {@code entity}, a non-player with a body who is up (a companion), lies down on the surgery bed at {@code pos}, either
+     * half, awake (lib 1.32.0): as a player lying down on one, along it, its head at the pillow. She stays there, up, until
+     * she gets off ({@code stopRiding}), goes down there, or the bed is gone; one laid on it while down gets off once up
+     * again, she does not. Whether she lies there: not if there is no bed there, somebody lies on it, she is not within
+     * reach of it (5 blocks of its middle), is down, rides something or sleeps. On the server; false without apoc-medical.
+     */
+    default boolean lieOnSurgeryBed(LivingEntity entity, BlockPos pos) {
         return false;
     }
 

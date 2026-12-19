@@ -26,8 +26,11 @@ import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
  * held brought round by one not a player holding shears (the surgery kit) on her from within 4.5 blocks in sight for
  * {@link #KIT_TICKS}, up hurt, a charge of the shears spent (lib 1.29.0; who brought whom round: {@link #KITTED}), only
  * while she lies on a surgery bed ({@link #BED}, lib 1.31.0); who extracted ({@link #EXTRACTED}: one held or down brought
- * round, the revival posted); one held or down brought round by the nun's treatment ({@link #bringRound}, lib 1.34.0).
- * Only without apoc-medical; not in the jar.
+ * round, the revival posted). Surgery beds (lib 1.32.0): a block of light grey glazed terracotta ({@link #SURGERY_BED}) is
+ * one, its head where it is and facing as it does; one up lies down on it riding a marker armour stand there
+ * ({@link #lieOnSurgeryBed}); who has a part at zero ({@link #DISABLED}) needs surgery (a treatment of one part at zero),
+ * which shears, used on her by one not a player while she lies on a surgery bed, give her. Only without apoc-medical; not
+ * in the jar. One held or down is brought round by the nun's treatment ({@link #bringRound}, lib 1.34.0).
  */
 @EventBusSubscriber(modid = ApocCompanion.MODID, bus = EventBusSubscriber.Bus.MOD)
 public final class TestMedical implements MedicalApi {
@@ -48,6 +51,14 @@ public final class TestMedical implements MedicalApi {
     static final Set<LivingEntity> BED = Collections.newSetFromMap(new WeakHashMap<>());
     /** Each one told it extracted (lib 1.31.0). */
     static final java.util.List<LivingEntity> EXTRACTED = new java.util.concurrent.CopyOnWriteArrayList<>();
+    /** What stands in for a surgery bed (lib 1.32.0): a block of it, its head, facing as the block does. */
+    public static final net.minecraft.world.level.block.Block SURGERY_BED = net.minecraft.world.level.block.Blocks.LIGHT_GRAY_GLAZED_TERRACOTTA;
+    /** Who lies down on a surgery bed up (lib 1.32.0): the seat (a marker armour stand) she rides there. */
+    static final Map<LivingEntity, net.minecraft.world.entity.Entity> SEATS = Collections.synchronizedMap(new WeakHashMap<>());
+    /** Who has a part at zero: what surgery mends (lib 1.30.0's treatment says so; shears on a surgery bed mend it). */
+    static final Set<LivingEntity> DISABLED = Collections.newSetFromMap(new WeakHashMap<>());
+    /** How long shears take on one with a part at zero, on a surgery bed. */
+    static final int SURGERY_TICKS = 40;
 
     private TestMedical() {}
 
@@ -150,9 +161,61 @@ public final class TestMedical implements MedicalApi {
                 && kit.is(Items.SHEARS) ? new Use(KIT_TICKS, "kit") : null;
     }
 
+    /** On a surgery bed: laid there ({@link #BED}); one who lay down up, while she still rides its seat. */
     @Override
     public boolean onSurgeryBed(LivingEntity entity) {
+        net.minecraft.world.entity.Entity seat = SEATS.get(entity);
+        if (seat != null && entity.getVehicle() != seat) {
+            // Off it: the bed is free, the seat goes.
+            SEATS.remove(entity);
+            BED.remove(entity);
+            seat.discard();
+        }
         return BED.contains(entity);
+    }
+
+    @Override
+    public @Nullable SurgeryBed surgeryBed(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+        net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
+        if (!state.is(SURGERY_BED)) return null;
+        boolean taken = false;
+        synchronized (SEATS) {
+            for (Map.Entry<LivingEntity, net.minecraft.world.entity.Entity> e : SEATS.entrySet()) {
+                if (e.getValue().blockPosition().equals(pos) && e.getKey().getVehicle() == e.getValue() && e.getKey().isAlive()) taken = true;
+            }
+        }
+        return new SurgeryBed(pos.immutable(), state.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING), taken);
+    }
+
+    /** One up, not a player, within 5 blocks: on a marker armour stand at the bed, facing as it does, and on the bed. */
+    @Override
+    public boolean lieOnSurgeryBed(LivingEntity entity, net.minecraft.core.BlockPos pos) {
+        SurgeryBed bed = surgeryBed(entity.level(), pos);
+        if (bed == null || bed.taken() || entity instanceof net.minecraft.world.entity.player.Player || DOWN.contains(entity) || entity.isPassenger()
+                || entity.isSleeping() || entity.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos)) > 25) return false;
+        net.minecraft.world.entity.decoration.ArmorStand seat = new net.minecraft.world.entity.decoration.ArmorStand(entity.level(), pos.getX() + 0.5,
+                pos.getY() + 0.6875, pos.getZ() + 0.5);
+        seat.setInvisible(true);
+        seat.setNoGravity(true);
+        net.minecraft.nbt.CompoundTag marker = new net.minecraft.nbt.CompoundTag();
+        seat.addAdditionalSaveData(marker);
+        marker.putBoolean("Marker", true);
+        seat.readAdditionalSaveData(marker);
+        seat.setYRot(bed.facing().toYRot());
+        entity.level().addFreshEntity(seat);
+        if (!entity.startRiding(seat, true)) {
+            seat.discard();
+            return false;
+        }
+        SEATS.put(entity, seat);
+        BED.add(entity);
+        return true;
+    }
+
+    /** One with a part at zero needs surgery: a treatment of one part at zero (lib 1.30.0). */
+    @Override
+    public java.util.Optional<Treatment> treatment(LivingEntity patient) {
+        return DISABLED.contains(patient) ? java.util.Optional.of(new Treatment(5, 1, 1, false, java.util.List.of())) : java.util.Optional.empty();
     }
 
     /** Extracted (lib 1.31.0): one held or down is up again, the revival posted, no rescuer. */
@@ -202,15 +265,22 @@ public final class TestMedical implements MedicalApi {
         return used;
     }
 
+    /** Paper on one hurt; shears (the kit) on one with a part at zero who lies on a surgery bed. */
     @Override
     public @Nullable Use plan(LivingEntity user, LivingEntity patient, ItemStack drug) {
         if (user == patient) return plan(user, drug);
+        if (drug.is(Items.SHEARS) && DISABLED.contains(patient) && onSurgeryBed(patient)) return new Use(SURGERY_TICKS, "kit");
         return HURT.contains(patient) && drug.is(Items.PAPER) ? new Use(20, "wrap") : null;
     }
 
     @Override
     public boolean use(LivingEntity user, LivingEntity patient, ItemStack drug) {
         if (user == patient) return use(user, drug);
+        if (drug.is(Items.SHEARS)) {
+            if (plan(user, patient, drug) == null || user.distanceTo(patient) > 3 || !user.hasLineOfSight(patient) || !DISABLED.remove(patient)) return false;
+            TREATED.add(new LivingEntity[] {user, patient});
+            return true;
+        }
         if (plan(user, patient, drug) == null || user.distanceTo(patient) > 3 || !user.hasLineOfSight(patient) || !HURT.remove(patient)) return false;
         TREATED.add(new LivingEntity[] {user, patient});
         return true;

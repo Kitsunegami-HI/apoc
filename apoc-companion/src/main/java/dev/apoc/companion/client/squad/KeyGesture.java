@@ -5,7 +5,9 @@ package dev.apoc.companion.client.squad;
  * (design doc: companions, squad AI, the command key). Up within {@link #HOLD_MS} with nothing else pressed: a tap, a
  * ping. Held that long: the wheel opens, and letting go gives what the pointer is on. Another key pressed while it is held
  * (TaCZ uses Alt as a modifier, for Alt+R and Alt+T), or the game taking the keyboard away (a screen, the window losing
- * focus): nothing comes of this press, and an open wheel closes. Times are in milliseconds, from any clock.
+ * focus): nothing comes of this press, and an open wheel closes. The mouse wheel turned while it is held picks whom the
+ * orders are for ({@link #scrolled}): such a press is no tap, though the wheel still opens. Times are in milliseconds,
+ * from any clock.
  */
 public final class KeyGesture {
     /** How long a press may last and still be a tap; held this long, the wheel opens. */
@@ -37,12 +39,15 @@ public final class KeyGesture {
 
     private State state = State.IDLE;
     private long pressedAt;
+    /** The mouse wheel was turned during this press: letting go in time is no tap. */
+    private boolean scrolled;
 
     /** The key went down at {@code now}. A press while it is down (a repeat) changes nothing. */
     public Result press(long now) {
         if (state == State.IDLE) {
             state = State.PRESSED;
             pressedAt = now;
+            scrolled = false;
         }
         return Result.NONE;
     }
@@ -64,10 +69,18 @@ public final class KeyGesture {
         State was = state;
         state = State.IDLE;
         return switch (was) {
-            case PRESSED -> now - pressedAt < HOLD_MS ? Result.TAP : Result.NONE;
+            case PRESSED -> now - pressedAt < HOLD_MS && !scrolled ? Result.TAP : Result.NONE;
             case WHEEL -> Result.ISSUE;
             case IDLE, SPOILED -> Result.NONE;
         };
+    }
+
+    /**
+     * The mouse wheel was turned while the key is held (to pick whom the orders are for): letting go in time is no tap; the
+     * wheel opens all the same, held long enough.
+     */
+    public void scrolled() {
+        if (state != State.IDLE) scrolled = true;
     }
 
     /** Another key went down while this one is held: nothing comes of this press. */
