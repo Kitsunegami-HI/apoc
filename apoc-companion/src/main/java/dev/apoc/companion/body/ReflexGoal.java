@@ -63,7 +63,7 @@ public final class ReflexGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (her.getOwnerUUID() == null || her.keepsShop() || !Duty.canAct(her) || her.level().isClientSide()) return false;
+        if (her.getOwnerUUID() == null || her.keepsShop() || !Duty.free(her) || her.level().isClientSide()) return false;
         long now = her.level().getGameTime();
         Vec3 danger = danger();
         if (danger != null) {
@@ -94,7 +94,7 @@ public final class ReflexGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        if (kind == null || !Duty.canAct(her)) return false;
+        if (kind == null || !Duty.free(her)) return false;
         return switch (kind) {
             case FLEE -> {
                 Vec3 still = danger();

@@ -45,6 +45,13 @@ final class Icons {
                 Draw.rect(g, x - s * 0.38f, y - s * 0.76f, x + s * 0.38f, y + s * 0.76f, Draw.fade(0xFF6B3A00, alpha));
                 Draw.rect(g, x + s * 0.12f, y - s * 0.05f, x + s * 0.3f, y + s * 0.13f, c);
             }
+            // A bed: its frame, the pillow at its head.
+            case BED -> {
+                Draw.rect(g, x - s - o, y - s * 0.45f - o, x + s + o, y + s * 0.45f + o, dark);
+                Draw.rect(g, x - s, y - s * 0.45f, x + s, y + s * 0.45f, c);
+                Draw.rect(g, x - s * 0.85f, y - s * 0.3f, x - s * 0.35f, y + s * 0.3f, Draw.fade(0xFFFFFFFF, alpha));
+                Draw.rect(g, x - s * 0.2f, y - s * 0.45f, x + s, y + s * 0.45f, Draw.fade(0xFF2F8A6C, alpha));
+            }
             // A diamond on the spot.
             case GROUND, NOTHING -> {
                 Draw.quad(g, x, y - s - o * 1.4f, x + s * 0.75f + o * 1.2f, y, x, y + s + o * 1.4f, x - s * 0.75f - o * 1.2f, y, dark);

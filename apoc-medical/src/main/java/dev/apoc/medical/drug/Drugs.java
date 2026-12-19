@@ -123,16 +123,17 @@ public final class Drugs {
 
     /**
      * Whether {@code user}, not a player (a companion), would use {@code stack} on {@code patient} now, another player or
-     * non-player with a body, and how (lib's {@code MedicalApi#plan(user, patient, drug)}, 1.26.0): a plain use on the part
-     * that needs it most ({@link #choose}, as off a bed), not one that takes something off, taking as long as it would take
-     * the user in hand (longer while the user is down).
+     * non-player with a body, and how (lib's {@code MedicalApi#plan(user, patient, drug)}, 1.26.0): a use on the part that
+     * needs it most ({@link #choose}), not one that takes something off, taking as long as it would take the user in hand
+     * (longer while the user is down). On a patient lying on a surgery bed a surgery kit operates (a part at zero brought
+     * back, the lethal wound ended: {@link Surgery}), as a player's does (lib 1.32.0); off a bed it is a plain use.
      */
     public static @Nullable dev.apoc.lib.service.MedicalApi.Use planOn(LivingEntity user, LivingEntity patient, net.minecraft.world.item.ItemStack stack) {
         ResourceLocation id = idOf(stack.getItem());
         Drug drug = id == null ? null : byId.get(id);
         if (drug == null || user instanceof Player || user == patient || !Bodies.has(patient)) return null;
         Body body = Bodies.peek(patient);
-        if (body == null || !(choose(body, id, drug, false) instanceof On on) || on.takeOff() || Radiation.needsBed(patient, drug)) return null;
+        if (body == null || !(choose(body, id, drug, Lying.is(patient)) instanceof On on) || on.takeOff() || Radiation.needsBed(patient, drug)) return null;
         return new dev.apoc.lib.service.MedicalApi.Use(useTicks(Math.max(1, drug.useTicks()), Downed.is(user)), drug.animation().getSerializedName());
     }
 
@@ -146,7 +147,7 @@ public final class Drugs {
         ResourceLocation id = idOf(stack.getItem());
         Drug drug = byId.get(id);
         Body body = Reconciler.settle(patient);
-        return administer(null, patient, body, id, drug, choose(body, id, drug, false)) == Result.USED;
+        return administer(null, patient, body, id, drug, choose(body, id, drug, Lying.is(patient))) == Result.USED;
     }
 
     /** The drug an item is, if any. Server side; clients ask {@link DrugSync}. */

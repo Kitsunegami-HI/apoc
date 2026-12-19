@@ -16,7 +16,9 @@ import net.minecraft.world.phys.AABB;
  * What a player lying on a surgery bed rides: nothing to see or touch, at the bed's head, facing as the bed does. Being
  * a ride, it is got off as any is, by sneaking or going down. It goes when nobody is on it any more (dead, or moved
  * elsewhere), or the bed is gone. How its rider lies is {@link Lying}'s. One down (a non-player with a body too) may be
- * laid on it by whoever carries them ({@link dev.apoc.medical.downed.Carry}); a non-player, once up again, gets off.
+ * laid on it by whoever carries them ({@link dev.apoc.medical.downed.Carry}); a non-player laid on it while down gets
+ * off once up again ({@code Downed}). A non-player who is up lies on it awake, laid there by her owner or lying down on
+ * it herself ({@link #lieDown}, lib 1.32.0 {@code MedicalApi#lieOnSurgeryBed}), until she gets off.
  *
  * <p>Saved with the chunk, so one laid on it (a companion held there) is saved and read back on it: vanilla saves riders
  * with their mount, and a mount that is not saved takes them with it. One read back with nobody on it (a player lying on
@@ -44,6 +46,28 @@ public final class SurgeryBedSeat extends Entity {
         return false;
     }
 
+    /**
+     * {@code entity}, a non-player with a body who is up, lies down on the surgery bed at {@code pos} (either half) by herself,
+     * awake (lib 1.32.0 {@code MedicalApi#lieOnSurgeryBed}): within reach of it, nobody on it, she riding nothing and not
+     * asleep. Whether she lies there. Server side.
+     */
+    public static boolean lieDown(net.minecraft.world.entity.LivingEntity entity, BlockPos pos) {
+        if (entity instanceof Player || entity.level().isClientSide() || !entity.isAlive() || !dev.apoc.medical.body.Bodies.has(entity)
+                || dev.apoc.medical.downed.Downed.is(entity) || dev.apoc.medical.downed.Downed.out(entity) || entity.isPassenger() || entity.isSleeping()) return false;
+        BlockPos head = SurgeryBedBlock.headOf(entity.level(), pos);
+        if (head == null || occupied(entity.level(), head)
+                || entity.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos)) > dev.apoc.medical.downed.Carry.BED_REACH * dev.apoc.medical.downed.Carry.BED_REACH) return false;
+        if (entity instanceof net.minecraft.world.entity.Mob mob) mob.getNavigation().stop();
+        Direction facing = SurgeryBedBlock.facing(entity.level(), head);
+        // Where she will lie first: the seat goes at once with nobody near it.
+        entity.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        entity.resetFallDistance();
+        entity.moveTo(head.getX() + 0.5, head.getY() + HEIGHT, head.getZ() + 0.5, facing.toYRot(), entity.getXRot());
+        entity.setYBodyRot(facing.toYRot());
+        entity.setYHeadRot(facing.toYRot());
+        return lie(entity, head, facing);
+    }
+
     /** Whether someone lies on the bed whose head is at {@code head}. */
     public static boolean occupied(Level level, BlockPos head) {
         for (SurgeryBedSeat seat : level.getEntitiesOfClass(SurgeryBedSeat.class, new AABB(head))) if (seat.isVehicle()) return true;
@@ -67,12 +91,6 @@ public final class SurgeryBedSeat extends Entity {
         Entity rider = getFirstPassenger();
         // Moved off it, perhaps, by something that does not trouble to get them off first.
         boolean there = rider != null && rider.isAlive() && rider.distanceToSqr(this) < 1;
-        // A non-player lies here only while down (laid on it): up again, she gets off by herself.
-        if (there && !(rider instanceof Player) && rider instanceof net.minecraft.world.entity.LivingEntity l
-                && !dev.apoc.medical.downed.Downed.is(l) && !dev.apoc.medical.downed.Downed.out(l)) {
-            rider.stopRiding();
-            there = false;
-        }
         if (!there || !(level().getBlockState(blockPosition()).getBlock() instanceof SurgeryBedBlock)) discard();
     }
 

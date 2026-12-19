@@ -48,6 +48,20 @@ final class MedicalService implements MedicalApi {
         return dev.apoc.medical.drug.Lying.is(entity);
     }
 
+    /** The surgery bed at {@code pos}, either half: its head, its way, whether somebody lies on it (lib 1.32.0). Either side. */
+    @Override
+    public @Nullable MedicalApi.SurgeryBed surgeryBed(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+        net.minecraft.core.BlockPos head = dev.apoc.medical.drug.SurgeryBedBlock.headOf(level, pos);
+        if (head == null) return null;
+        return new MedicalApi.SurgeryBed(head, dev.apoc.medical.drug.SurgeryBedBlock.facing(level, head), dev.apoc.medical.drug.SurgeryBedSeat.occupied(level, head));
+    }
+
+    /** A non-player who is up lies down on a surgery bed by herself, awake (lib 1.32.0). On the server. */
+    @Override
+    public boolean lieOnSurgeryBed(LivingEntity entity, net.minecraft.core.BlockPos pos) {
+        return dev.apoc.medical.drug.SurgeryBedSeat.lieDown(entity, pos);
+    }
+
     /** Extracted: no lethal wound, no bleeding; one down or held brought round heavily hurt (lib 1.31.0). On the server. */
     @Override
     public void extracted(LivingEntity entity) {

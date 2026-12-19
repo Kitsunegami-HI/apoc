@@ -25,7 +25,9 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
  * arrivals hall if it is out of action; without an ark, the world's spawn) and brought round there as one who extracted
  * (lib 1.31.0 {@code MedicalApi#extracted}: up, heavily hurt, no lethal wound, no bleeding). Waiting to be rescued, she
  * is saved by it ({@link Rescues}): well, no revival fee, no rest, everything she carries on her, back on duty if his squad
- * has room. Walking out of the risk zone (no trip home) takes nobody anywhere: she stays on his shoulder.
+ * has room. One of his own carried up (2026-12-19: a companion who cannot walk, say) comes home with him instead, beside
+ * him where he arrives, and has extracted too. Walking out of the risk zone (no trip home) takes nobody anywhere: she
+ * stays on his shoulder.
  */
 @EventBusSubscriber(modid = ApocCompanion.MODID)
 public final class Aboard {
@@ -41,13 +43,14 @@ public final class Aboard {
         ServerPlayer player = event.player();
         MinecraftServer server = player.server;
         List<UUID> carried = player.getPassengers().stream()
-                .filter(e -> e instanceof CompanionEntity her && Hires.of(server).of(her.getUUID()).isPresent() && MedicalApi.get().isDowned(her))
+                .filter(e -> e instanceof CompanionEntity her && Hires.of(server).of(her.getUUID()).isPresent()
+                        && (MedicalApi.get().isDowned(her) || player.getUUID().equals(her.getOwnerUUID())))
                 .map(e -> e.getUUID()).toList();
         if (carried.isEmpty()) OUT.remove(player.getUUID());
         else OUT.put(player.getUUID(), new Out(server.getTickCount(), carried));
     }
 
-    /** He has arrived home, the tick he extracted: whom he carried is taken to the infirmary. */
+    /** He has arrived home, the tick he extracted: whom he carried down is taken to the infirmary; up, she arrives beside him. */
     @SubscribeEvent
     static void arrived(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
@@ -55,7 +58,14 @@ public final class Aboard {
         if (out == null || out.tick() != player.server.getTickCount()) return;
         for (UUID id : out.carried()) {
             CompanionEntity her = Whereabouts.find(player.server, id);
-            if (her != null) aboard(her);
+            if (her == null) continue;
+            if (MedicalApi.get().isDowned(her)) {
+                aboard(her);
+                continue;
+            }
+            if (her.isPassenger()) her.stopRiding();
+            CompanionEntity there = Travel.to(her, net.minecraft.core.GlobalPos.of(player.level().dimension(), player.blockPosition()));
+            if (there != null) MedicalApi.get().extracted(there);
         }
     }
 

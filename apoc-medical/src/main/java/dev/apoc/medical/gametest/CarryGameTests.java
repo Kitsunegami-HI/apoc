@@ -571,4 +571,66 @@ public final class CarryGameTests {
             h.succeed();
         });
     }
+
+    /**
+     * His own companion (a sheep he owns stands in) he picks up up, sneaking empty-handed, and she stays on his shoulder up;
+     * another's he does not. Laid on a surgery bed up, she lies there awake and stays (no one laid her there down); laid in
+     * an ordinary bed up, she lies in it and stays. One laid on the surgery bed down gets off it once up again.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 200)
+    public static void hisOwnCompanionUpIsCarriedAndLiesAwake(GameTestHelper h) {
+        SurgeryGameTests.bed(h);
+        // An ordinary bed beside the surgery bed: foot at (2, 1, 0), head at (2, 1, 1).
+        net.minecraft.world.level.block.state.BlockState plain = Blocks.RED_BED.defaultBlockState().setValue(net.minecraft.world.level.block.BedBlock.FACING, Direction.SOUTH);
+        h.setBlock(new BlockPos(2, 1, 0), plain.setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.FOOT));
+        h.setBlock(new BlockPos(2, 1, 1), plain.setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.HEAD));
+        Sheep mine = h.spawnWithNoFreeWill(EntityType.SHEEP, new Vec3(1.5, 1, 3.5));
+        Sheep theirs = h.spawnWithNoFreeWill(EntityType.SHEEP, new Vec3(3.5, 1, 3.5));
+        Sheep down = down(h, 0.5, 3.5, false);
+        ServerPlayer owner = survivor(h), stranger = survivor(h);
+        h.startSequence()
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    TestCompanions.own(mine, owner.getUUID());
+                    TestCompanions.own(theirs, stranger.getUUID());
+                    sneakUse(owner, theirs);
+                    h.assertFalse(theirs.isPassenger(), "he picked up another's companion who is up");
+                    sneakUse(owner, mine);
+                    h.assertTrue(mine.getVehicle() == owner && Carry.carried(owner) == mine && !Downed.is(mine), "he did not pick up his own companion up");
+                })
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    h.assertTrue(mine.getVehicle() == owner, "up on his shoulder, she was put down");
+                    h.assertTrue(Carry.lay(owner, h.absolutePos(new BlockPos(0, 1, 0))), "he could not lay her on the surgery bed");
+                    h.assertTrue(MedicalApi.get().onSurgeryBed(mine) && !Downed.is(mine), "not on the bed, awake");
+                })
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    h.assertTrue(MedicalApi.get().onSurgeryBed(mine), "laid on the bed up, she got off it by herself");
+                    sneakUse(owner, mine);
+                    h.assertTrue(mine.getVehicle() == owner && !MedicalApi.get().onSurgeryBed(mine), "picked up off the bed, she is not on his shoulder");
+                    h.assertTrue(Carry.lay(owner, h.absolutePos(new BlockPos(2, 1, 0))) && mine.isSleeping(), "not laid in the ordinary bed");
+                })
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    h.assertTrue(mine.isSleeping(), "laid in an ordinary bed up, she got out of it by herself");
+                    mine.stopSleeping();
+                    sneakUse(owner, down);
+                    h.assertTrue(Carry.lay(owner, h.absolutePos(new BlockPos(0, 1, 1))) && MedicalApi.get().onSurgeryBed(down), "the one down was not laid on the bed");
+                })
+                .thenIdle(3)
+                .thenExecute(() -> Downed.revive(down, null))
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    h.assertTrue(!Downed.is(down) && !MedicalApi.get().onSurgeryBed(down), "laid there down, up again she is still on the bed");
+                    TestCompanions.own(mine, null);
+                    TestCompanions.own(theirs, null);
+                    mine.discard();
+                    theirs.discard();
+                    down.discard();
+                    leave(owner);
+                    leave(stranger);
+                })
+                .thenSucceed();
+    }
 }

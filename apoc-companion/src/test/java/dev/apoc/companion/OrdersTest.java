@@ -107,4 +107,28 @@ class OrdersTest {
         assertSame(second, o.ping(200));
         assertNull(o.ping(350), "gone at its time");
     }
+
+    /** An order to lie down is hers alone: one to the squad is no order; another order to her, or to all, ends hers; one to another does not. */
+    @Test
+    void anOrderToLieDownEndsWithTheNextThatReachesHer() {
+        Orders o = new Orders();
+        Target bed = new Target(Vec3.ZERO, net.minecraft.core.BlockPos.ZERO, null, null);
+        o.give(new Order(OrderKind.LIE_DOWN, bed, null, 5));
+        assertNull(o.bed(A), "an order to lie down for the whole squad was kept");
+        Order lie = new Order(OrderKind.LIE_DOWN, bed, A, 10);
+        o.give(lie);
+        assertSame(lie, o.bed(A));
+        assertEquals(OrderKind.FOLLOW, o.standing(A).kind(), "lying down took the place of where she is to be");
+        o.give(new Order(OrderKind.HOLD, null, B, 11));
+        assertSame(lie, o.bed(A), "an order to another ended hers");
+        o.give(new Order(OrderKind.FOCUS_FIRE, on(ENEMY), null, 12));
+        assertNull(o.bed(A), "an order to all (of another slot) did not end hers");
+        o.give(lie);
+        o.give(new Order(OrderKind.HOLD, null, A, 13));
+        assertNull(o.bed(A), "an order to her did not end hers");
+        o.give(lie);
+        assertTrue(o.bedDone(A));
+        assertNull(o.bed(A));
+        assertFalse(o.bedDone(A), "done twice");
+    }
 }

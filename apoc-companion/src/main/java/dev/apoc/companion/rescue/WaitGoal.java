@@ -39,7 +39,7 @@ public final class WaitGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (her.level().isClientSide() || her.getOwnerUUID() == null || !Duty.canAct(her) || SquadBrains.of(her) != null) return false;
+        if (her.level().isClientSide() || her.getOwnerUUID() == null || !Duty.free(her) || SquadBrains.of(her) != null) return false;
         Hires.Watch watch = Rescues.watch(her);
         return watch != null && watch.by().dimension().equals(her.level().dimension());
     }

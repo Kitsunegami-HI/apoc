@@ -352,8 +352,7 @@ public final class Downed {
             Body body = Bodies.peek(player);
             if (body == null || player.isDeadOrDying()) continue;
             pose(player);
-            // Laid in an ordinary bed while down (a companion): up again, she gets out of it.
-            if (!(player instanceof Player) && player.isSleeping() && !body.downed() && !body.unconscious() && !body.fainted()) player.stopSleeping();
+            if (!(player instanceof Player)) outOfBed(player, body);
             if (body.held()) {
                 // Out of every clock: only a rescue with a surgery kit on a surgery bed brings one held round.
                 Rescue.tickHeld(player);
@@ -369,6 +368,29 @@ public final class Downed {
                 if (body.tickFaint()) wake(player, body);
             }
             if (body.lethal() && !body.stabilized()) drain(player, body);
+        }
+    }
+
+    /**
+     * Non-players in a bed (an ordinary one, or a surgery bed) who were down or out there at some tick: laid in it so (a
+     * companion carried there). Server side.
+     */
+    private static final Set<LivingEntity> LAID_DOWN = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+
+    /**
+     * A non-player laid in a bed while down or out (an ordinary bed's sleeping, or a surgery bed's seat) gets out of it once
+     * up again, however she came up. One who lay down in it up (her owner carried her there awake, or she lay down on it
+     * herself: {@code MedicalApi#lieOnSurgeryBed}, lib 1.32.0) stays, up, until she gets out or the bed goes.
+     */
+    private static void outOfBed(LivingEntity entity, Body body) {
+        boolean inBed = entity.isSleeping() || Lying.is(entity);
+        if (!inBed) {
+            LAID_DOWN.remove(entity);
+        } else if (body.downed() || body.unconscious() || body.fainted()) {
+            LAID_DOWN.add(entity);
+        } else if (LAID_DOWN.remove(entity)) {
+            if (entity.isSleeping()) entity.stopSleeping();
+            if (Lying.is(entity)) entity.stopRiding();
         }
     }
 

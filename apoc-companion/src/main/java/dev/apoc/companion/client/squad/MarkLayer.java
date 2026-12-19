@@ -83,7 +83,7 @@ final class MarkLayer {
             }
             return mark.pos().add(0, mark.kind() == PingKind.ITEM || mark.kind() == PingKind.DOWNED ? 0.8 : 1.4, 0);
         }
-        return mark.kind() == PingKind.DOOR ? mark.pos().add(0, 0.5, 0) : mark.pos();
+        return mark.kind() == PingKind.DOOR ? mark.pos().add(0, 0.5, 0) : mark.kind() == PingKind.BED ? mark.pos().add(0, 0.8, 0) : mark.pos();
     }
 
     /** Brackets round the selected companion, if this client has her and she is on the screen. */
