@@ -37,7 +37,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * wrong and its price at the defaults; paying mends the wounds (apoc-medical's work, through the lib's
  * {@code MedicalApi}: here {@link TestMedical} stands in, and what is inside stays), counts towards her faction's trust,
  * and is refused without the money, above the price shown, far from her, for another's companion, by another mod's rule,
- * and while the ark's infirmary is out of order ({@link TestArk}). Sheep stand in for companions ({@link TestCompanions}).
+ * and, aboard the ark, while its infirmary is out of order ({@link TestArk}); off the ark she treats whatever the
+ * infirmary. Sheep stand in for companions ({@link TestCompanions}).
  */
 @GameTestHolder(ApocTrade.MODID)
 @PrefixGameTestTemplate(false)
@@ -164,13 +165,15 @@ public final class TreatTests {
 
             Component closed = Component.translatable("apoc_trade.service.treat.closed");
             TestArk.disable(true);
+            TestArk.aboardIn(h.getLevel().dimension());
             try {
                 rows = Treat.INSTANCE.offers(player, seller);
-                h.assertTrue(rows.size() == 1 && rows.get(0).wanting().equals(Optional.of(closed)), "with the infirmary down: " + rows);
-                h.assertTrue(Treat.INSTANCE.serve(player, seller, hers.getId(), 427).equals(Optional.of(closed)), "the infirmary is down, yet she was served");
-                h.assertTrue(TestMedical.wounded(hers) && money(player) == 1000, "treated with the infirmary down");
+                h.assertTrue(rows.size() == 1 && rows.get(0).wanting().equals(Optional.of(closed)), "aboard, with the infirmary down: " + rows);
+                h.assertTrue(Treat.INSTANCE.serve(player, seller, hers.getId(), 427).equals(Optional.of(closed)), "the infirmary is down, yet she was served aboard");
+                h.assertTrue(TestMedical.wounded(hers) && money(player) == 1000, "treated aboard with the infirmary down");
             } finally {
                 TestArk.disable(false);
+                TestArk.aboardIn(null);
             }
 
             Vec3 hisSpot = player.position(), herSpot = hers.position();
@@ -191,6 +194,37 @@ public final class TreatTests {
             h.assertTrue(Treat.INSTANCE.serve(player, seller, hers.getId(), 427).isPresent() && TestMedical.wounded(hers), "refused, yet treated");
             h.assertTrue(money(player) == 1000, "paid " + (1000 - money(player)));
         } finally {
+            TestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /**
+     * In the infirmary or at the nun's: a nun on the surface (not aboard the ark) treats while the infirmary is out of
+     * order; the same nun aboard does not, and says why.
+     */
+    @GameTest(template = EMPTY)
+    public static void aNunOffTheArkTreatsWhateverTheInfirmary(GameTestHelper h) {
+        Merchant nun = nun(h);
+        ServerPlayer player = TestPlayers.join(h);
+        TestArk.disable(true);
+        try {
+            Wallet.get().deposit(player.getUUID(), 1000, ApocTrade.id("gametest"));
+            Sheep hers = sheep(h, 2.5, 2.5, player.getUUID());
+            TestMedical.hurt(hers, new MedicalApi.Treatment(4, 1, 1, true, List.of()));
+            Seller seller = Seller.of(Optional.of(CLINIC), Optional.empty(), List.of(Treat.INSTANCE), nun);
+            List<ServiceView> rows = Treat.INSTANCE.offers(player, seller);
+            h.assertTrue(rows.size() == 1 && rows.get(0).wanting().isEmpty(), "off the ark, with the infirmary down: " + rows);
+            h.assertTrue(Treat.INSTANCE.serve(player, seller, hers.getId(), 427).isEmpty() && !TestMedical.wounded(hers) && money(player) == 573,
+                    "off the ark, not treated with the infirmary down: paid " + (1000 - money(player)));
+
+            TestMedical.hurt(hers, new MedicalApi.Treatment(4, 1, 1, true, List.of()));
+            TestArk.aboardIn(nun.level().dimension());
+            h.assertTrue(Treat.INSTANCE.serve(player, seller, hers.getId(), 427).equals(Optional.of(Component.translatable("apoc_trade.service.treat.closed")))
+                    && TestMedical.wounded(hers) && money(player) == 573, "aboard, treated with the infirmary down");
+        } finally {
+            TestArk.disable(false);
+            TestArk.aboardIn(null);
             TestPlayers.leave(player);
         }
         h.succeed();

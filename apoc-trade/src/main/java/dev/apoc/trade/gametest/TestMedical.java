@@ -18,7 +18,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
 
 /**
- * apoc-medical's paid treatment (lib 1.31.0 {@code MedicalApi.treatment}, {@code treat}) as trade's GameTests need it,
+ * apoc-medical's paid treatment (lib 1.30.0 {@code MedicalApi.treatment}, {@code treat}) as trade's GameTests need it,
  * provided when apoc-medical is not there: an entity {@link #hurt} has those wounds until treated, and whatever it is
  * {@link #ill} with stays, as illnesses and doses stay through medical's. Not in the jar.
  */

@@ -133,7 +133,7 @@ public interface MedicalApi {
     }
 
     /**
-     * What a paid treatment would mend on {@code patient} now (lib 1.31.0; design doc: trade, 治疗, the nun's and the ark
+     * What a paid treatment would mend on {@code patient} now (lib 1.30.0; design doc: trade, 治疗, the nun's and the ark
      * infirmary's): the wounds to the body, all of them. The health the parts are short of, every injury on a part
      * (bleeding of any kind, a fracture, a burn, pain), every part at zero and the lethal wound. Never what is inside:
      * illnesses (seen or not yet), infection, radiation and miasma, drugs and what they leave. Empty when there is
@@ -145,7 +145,7 @@ public interface MedicalApi {
     }
 
     /**
-     * Mends at once what {@link #treatment} lists on {@code patient} (lib 1.31.0): every part full, no injury on any, no
+     * Mends at once what {@link #treatment} lists on {@code patient} (lib 1.30.0): every part full, no injury on any, no
      * lethal wound; what is inside stays as it was. Whether there was anything to mend. Server side; nothing without
      * apoc-medical.
      */
@@ -154,7 +154,7 @@ public interface MedicalApi {
     }
 
     /**
-     * What a paid treatment would mend on someone (lib 1.31.0).
+     * What a paid treatment would mend on someone (lib 1.30.0).
      *
      * @param missing  the health the parts are short of, added up, in points of health (the parts' maxima scale with the
      *                 patient's max health)

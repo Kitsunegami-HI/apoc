@@ -16,7 +16,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * A paid treatment (lib 1.31.0 {@code MedicalApi.treatment} and {@code treat}; design doc: trade, 治疗): a doctor with all
+ * A paid treatment (lib 1.30.0 {@code MedicalApi.treatment} and {@code treat}; design doc: trade, 治疗): a doctor with all
  * he needs mends the wounds to the body, all of them at once; the nun and the ark's infirmary do it for money. Every part
  * full again (a part at zero too, which outside it only surgery brings back), every injury off its part (bleeding of
  * any kind, fractures, burns, pain), the lethal wound over. What is inside stays as it was: illnesses seen or not yet,

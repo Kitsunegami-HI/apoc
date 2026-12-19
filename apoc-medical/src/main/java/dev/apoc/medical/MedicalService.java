@@ -101,7 +101,7 @@ final class MedicalService implements MedicalApi {
         return !user.level().isClientSide() && dev.apoc.medical.drug.Drugs.useOn(user, patient, drug);
     }
 
-    /** What a paid treatment would mend: the wounds to the body, nothing inside it (lib 1.31.0). On the server. */
+    /** What a paid treatment would mend: the wounds to the body, nothing inside it (lib 1.30.0). On the server. */
     @Override
     public java.util.Optional<MedicalApi.Treatment> treatment(LivingEntity patient) {
         return dev.apoc.medical.injury.Mending.of(patient);

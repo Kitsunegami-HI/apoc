@@ -39,14 +39,14 @@ class MedicalApiTest {
         assertFalse(MedicalApi.ABSENT.rescue(null, null, null));
     }
 
-    /** lib 1.31.0: without apoc-medical nobody has wounds a paid treatment mends, and treating mends nothing. */
+    /** lib 1.30.0: without apoc-medical nobody has wounds a paid treatment mends, and treating mends nothing. */
     @Test
     void withoutAProviderThereIsNothingToTreat() {
         assertTrue(MedicalApi.ABSENT.treatment(null).isEmpty());
         assertFalse(MedicalApi.ABSENT.treat(null));
     }
 
-    /** lib 1.31.0: a treatment's lines are its own, whatever happens to the list it was made from. */
+    /** lib 1.30.0: a treatment's lines are its own, whatever happens to the list it was made from. */
     @Test
     void aTreatmentKeepsItsLines() {
         List<Component> lines = new ArrayList<>(List.of(Component.literal("left leg")));

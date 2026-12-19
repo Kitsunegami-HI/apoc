@@ -202,6 +202,9 @@ public final class ArkDimensionTests {
         h.assertTrue(query.moduleAvailable(server, ArkQueryImpl.POD_BAY), "the pod bay is not available");
         h.assertTrue(query.moduleAvailable(server, ArkQueryImpl.INFIRMARY), "the infirmary is not available");
         h.assertFalse(query.moduleAvailable(server, ApocArk.id("no_such_module")), "an unknown module is available");
+        // lib 1.30.0: the ark's dimensions are aboard (here the nether stands in), the surface is not.
+        h.assertTrue(query.aboard(server.getLevel(Level.NETHER)), "the stand-in ark is not aboard");
+        h.assertFalse(query.aboard(h.getLevel()), "the overworld is aboard");
         h.succeed();
     }
 

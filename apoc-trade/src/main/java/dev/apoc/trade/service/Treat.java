@@ -26,11 +26,12 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Treatment, {@code "treat"} among a merchant's services (design doc: trade, 治疗; the lead, 2026-12-19): the wounds to the
- * body mended at once, for money. The nun does it; it is what the ark's infirmary offers, so while apoc-ark says the
- * infirmary is not working ({@code ArkQuery.moduleAvailable(apoc_ark:infirmary)}) she refuses, and says why; without
- * apoc-ark there is no infirmary to be down. What is mended, and what is not (illnesses and what is inside the body,
+ * body mended at once, for money: in the infirmary or at the nun's. Aboard the ark ({@code ArkQuery.aboard}, lib
+ * 1.30.0) the nun is the infirmary's, so while apoc-ark says the infirmary is not working
+ * ({@code ArkQuery.moduleAvailable(apoc_ark:infirmary)}) she refuses, and says why; a nun on the surface (a camp's)
+ * treats whatever state it is in, and without apoc-ark nobody is aboard. What is mended, and what is not (illnesses and what is inside the body,
  * which need medicine), is apoc-medical's, through the lib's {@code MedicalApi.treatment} and {@code treat} (lib
- * 1.31.0); without apoc-medical nobody has wounds and the service is not offered.
+ * 1.30.0); without apoc-medical nobody has wounds and the service is not offered.
  *
  * <p>The rows are the player and each of his companions ({@code CompanionQuery}) within {@link #RANGE} blocks of the
  * merchant (of the player where there is none), alive and with something to mend: one who is down is got up first. A
@@ -64,7 +65,7 @@ public final class Treat implements MerchantService {
 
     @Override
     public List<ServiceView> offers(ServerPlayer player, Seller seller) {
-        Optional<Component> closed = closed(player.server);
+        Optional<Component> closed = closed(counter(player, seller));
         List<ServiceView> out = new ArrayList<>();
         for (LivingEntity patient : patients(player, seller)) {
             MedicalApi.Treatment treatment = MedicalApi.get().treatment(patient).orElse(null);
@@ -81,7 +82,7 @@ public final class Treat implements MerchantService {
     public Optional<Component> serve(ServerPlayer player, Seller seller, int slot, long expected) {
         Optional<Component> refused = MerchantService.refused(player);
         if (refused.isPresent()) return refused;
-        Optional<Component> closed = closed(player.server);
+        Optional<Component> closed = closed(counter(player, seller));
         if (closed.isPresent()) return closed;
         LivingEntity patient = patients(player, seller).stream().filter(p -> p.getId() == slot).findFirst().orElse(null);
         MedicalApi.Treatment treatment = patient == null ? null : MedicalApi.get().treatment(patient).orElse(null);
@@ -110,14 +111,24 @@ public final class Treat implements MerchantService {
         return (long) Math.ceil(cost - 1e-6);
     }
 
-    /** Why nobody is treated now: the ark's infirmary is not working. Empty without apoc-ark. */
-    public static Optional<Component> closed(MinecraftServer server) {
-        return closed(ApocServices.present(ArkQuery.KEY), () -> ArkQuery.get().moduleAvailable(server, INFIRMARY));
+    /**
+     * Why nobody is treated at {@code counter} now: it is aboard the ark, and the ark's infirmary is not working. Empty on
+     * the surface, and without apoc-ark.
+     */
+    public static Optional<Component> closed(Entity counter) {
+        MinecraftServer server = counter.getServer();
+        return closed(server != null && ApocServices.present(ArkQuery.KEY) && ArkQuery.get().aboard(counter.level()),
+                () -> ArkQuery.get().moduleAvailable(server, INFIRMARY));
     }
 
-    /** Why nobody is treated, with an ark or not ({@code ark}) whose infirmary works or not ({@code infirmary}, asked only with one). */
-    static Optional<Component> closed(boolean ark, BooleanSupplier infirmary) {
-        return ark && !infirmary.getAsBoolean() ? Optional.of(Component.translatable("apoc_trade.service.treat.closed")) : Optional.empty();
+    /** Why nobody is treated, aboard the ark or not ({@code aboard}) with its infirmary working or not ({@code infirmary}, asked only aboard). */
+    static Optional<Component> closed(boolean aboard, BooleanSupplier infirmary) {
+        return aboard && !infirmary.getAsBoolean() ? Optional.of(Component.translatable("apoc_trade.service.treat.closed")) : Optional.empty();
+    }
+
+    /** Where it is done: the merchant standing there, or with none the player. */
+    static Entity counter(ServerPlayer player, Seller seller) {
+        return seller.merchant().filter(Entity::isAlive).orElse(player);
     }
 
     /**
@@ -125,7 +136,7 @@ public final class Treat implements MerchantService {
      * merchant (of the player where there is none) in the same level, alive.
      */
     public static List<LivingEntity> patients(ServerPlayer player, Seller seller) {
-        Entity counter = seller.merchant().filter(Entity::isAlive).orElse(player);
+        Entity counter = counter(player, seller);
         Vec3 at = counter.position();
         List<LivingEntity> out = new ArrayList<>();
         if (player.level() == counter.level() && player.isAlive() && player.distanceToSqr(at) <= RANGE * RANGE) out.add(player);

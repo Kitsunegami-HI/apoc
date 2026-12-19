@@ -53,13 +53,13 @@ class TreatTest {
         assertEquals(0, Treat.price(of(40, 5, 3, true), free));
     }
 
-    /** Only an ark whose infirmary is down stops treatment; without an ark the infirmary is not even asked. */
+    /** Only aboard the ark does an infirmary that is down stop treatment; off it (or with no ark) it is not even asked. */
     @Test
     void theInfirmary() {
         assertTrue(Treat.closed(true, () -> false).isPresent());
         assertFalse(Treat.closed(true, () -> true).isPresent());
         assertFalse(Treat.closed(false, () -> {
-            throw new AssertionError("asked without an ark");
+            throw new AssertionError("asked off the ark");
         }).isPresent());
     }
 }

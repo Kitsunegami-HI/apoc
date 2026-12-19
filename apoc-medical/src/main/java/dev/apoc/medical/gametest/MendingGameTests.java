@@ -36,7 +36,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * A paid treatment (lib 1.31.0 {@code MedicalApi.treatment} and {@code treat}; design doc: trade, 治疗): what it mends,
+ * A paid treatment (lib 1.30.0 {@code MedicalApi.treatment} and {@code treat}; design doc: trade, 治疗): what it mends,
  * all at once (the parts' health, a part at zero, every injury, the lethal wound), and what it leaves (illnesses seen or
  * not, the infection, radiation and miasma, drugs and their load, the cold); nothing for one who is down, well, or has no
  * body. Sheep stand in for companions (the GameTests' own {@code #apoc_medical:gametest/has_body}).
