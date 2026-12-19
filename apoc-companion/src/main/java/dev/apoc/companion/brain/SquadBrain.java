@@ -92,8 +92,8 @@ public final class SquadBrain {
     static final double CONTACT_APART = 12;
     /** How long after a contact the others may answer it (ticks, at least); how likely, as chatty as she is. */
     static final int REPLY_AFTER = 30;
-    /** Quiet this long after a fight in which they fired (ticks), one says it is over. */
-    static final int FIGHT_OVER = 100;
+    /** Quiet this long after a fight (ticks), it is over: each tops off her gun ({@link TopOff}), and one says so if they fired. */
+    public static final int FIGHT_OVER = 100;
 
     /** What one does while the others rest. */
     public enum Rest { WATCH, CHECK_GEAR, IDLE, SIT, LIE }
@@ -199,6 +199,8 @@ public final class SquadBrain {
     private final Map<String, Boolean> kitsFor = new HashMap<>();
     /** Those given a fighting job of their own this round (a position, a bound): a jam of theirs their fight clears. */
     private final java.util.Set<UUID> fightsFor = new java.util.HashSet<>();
+    /** After a fight, who is to top off her gun, from when (design doc: 打完补弹; {@link TopOff}): her id to the game time. */
+    final Map<UUID, Long> topOff = new HashMap<>();
 
     /** A retreat under fire, by bounds ({@link Bounding}): which half moves now, since when, and where each mover goes. */
     static final class Bound {
@@ -490,7 +492,10 @@ public final class SquadBrain {
         }
     }
 
-    /** A while after a fight in which they fired, quiet, the chattiest of them says it is over. */
+    /**
+     * A while after a fight, quiet: each whose gun wants it tops it off, one after another ({@link TopOff}); and if they
+     * fired in it, the chattiest of them says it is over.
+     */
     private void fightOver(long now) {
         if (board.anyKnown() || board.fightSince == Long.MIN_VALUE / 2 || board.quietSince == Long.MIN_VALUE / 2 || now - board.quietSince < FIGHT_OVER) return;
         boolean fired = board.fired;
@@ -502,10 +507,41 @@ public final class SquadBrain {
         smokes.clear();
         drags.clear();
         smokedFor.clear();
+        topOffs(now);
         if (!fired) return;
         CompanionEntity talker = null;
         for (CompanionEntity c : members) if (Duty.canAct(c) && (talker == null || c.persona().chattiness() > talker.persona().chattiness())) talker = c;
         if (talker != null) Speech.say(talker, Lines.FIGHT_OVER, Map.of());
+    }
+
+    /**
+     * Those whose gun wants topping off now ({@link TopOff#needs}), each from after her own reaction, none less than
+     * {@link TopOff#APART} after another.
+     */
+    private void topOffs(long now) {
+        topOff.clear();
+        List<long[]> at = new ArrayList<>();
+        for (int i = 0; i < members.size(); i++) {
+            CompanionEntity c = members.get(i);
+            if (Duty.free(c) && TopOff.needs(c)) at.add(new long[] {now + c.persona().reactionTicks(c.getRandom()), i});
+        }
+        at.sort(Comparator.comparingLong(a -> a[0]));
+        long prev = Long.MIN_VALUE / 2;
+        for (long[] a : at) {
+            long t = Math.max(a[0], prev + TopOff.APART);
+            topOff.put(members.get((int) a[1]).getUUID(), t);
+            prev = t;
+        }
+    }
+
+    /** {@code her} has topped off her gun after the fight, or had nothing to: not again till after the next. */
+    public void toppedOff(CompanionEntity her) {
+        if (topOff.remove(her.getUUID()) != null) replan = true;
+    }
+
+    /** For tests: whether {@code her} is to top off her gun after the fight, and has not yet. */
+    public boolean toppingOff(UUID her) {
+        return topOff.containsKey(her);
     }
 
     /** Whether the squad is in a fight: an enemy known. */
@@ -576,6 +612,8 @@ public final class SquadBrain {
         mends(specs, able);
         // Guns jammed (卡壳): in a fight one of the squad covers each whose gun is; out of her fight she clears hers where she stands.
         jams(specs, able);
+        // After a fight, each tops off her gun where she stands, once, in her turn (打完补弹).
+        reloads(specs, able, now);
         holds.keySet().retainAll(heldNow);
         // Those not able to take a job (down, in a bed, carried) have none: none left over for when they are up again.
         assigned.keySet().removeIf(id -> able.stream().noneMatch(c -> c.getUUID().equals(id)));
@@ -1204,6 +1242,30 @@ public final class SquadBrain {
         }
     }
 
+    /**
+     * After a fight (design doc: companions, squad AI, 打完补弹; {@link TopOff}): one of {@code able} whose turn has come
+     * ({@link #topOff}) and whose gun still wants it tops it off where she stands, a job of hers alone ({@link TopOff#WEIGHT}),
+     * following her player or holding a point. An enemy known, none do: what is left of it is off.
+     */
+    private void reloads(List<Spec> specs, List<CompanionEntity> able, long now) {
+        if (fighting()) {
+            topOff.clear();
+            return;
+        }
+        topOff.keySet().removeIf(id -> members.stream().noneMatch(c -> c.getUUID().equals(id)));
+        for (CompanionEntity c : able) {
+            Long at = topOff.get(c.getUUID());
+            if (at == null || now < at || !free(c)) continue;
+            if (!TopOff.needs(c)) {
+                topOff.remove(c.getUUID());
+                continue;
+            }
+            Job topping = new Job(Job.Kind.RELOAD, "reload|" + c.getUUID(), c.getOwnerUUID(), c.position(), board.watched.getOrDefault(c.getUUID(), c.getYRot()),
+                    c.getUUID(), null, false, Halt.MOVING, false);
+            specs.add(new Spec(topping, o -> o == c ? TopOff.WEIGHT : Assign.CANNOT, false, null));
+        }
+    }
+
     /** Whether {@code c} carries something that treats {@code w} now (herself, perhaps); worked out once a round. */
     private boolean carriesFor(CompanionEntity c, LivingEntity w) {
         return kits.computeIfAbsent(c.getUUID() + "|" + w.getUUID(), k -> {
@@ -1435,10 +1497,10 @@ public final class SquadBrain {
         }
     }
 
-    /** Whether she has something to fire with: a gun with a round in it, or one among what she carries. */
+    /** Whether she has something to fire with: a gun not worn out, with a round in it, or one among what she carries. */
     static boolean armed(CompanionEntity c) {
         dev.apoc.mobs.bandit.gun.Firearm gun = c.firearm();
-        return gun != null && (gun.loaded(c) || gun.hasRounds(c, dev.apoc.companion.Carried.of(c)));
+        return gun != null && !Guns.wornOut(c.getMainHandItem()) && (gun.loaded(c) || gun.hasRounds(c, dev.apoc.companion.Carried.of(c)));
     }
 
     /** How much her wounds count against a job out in front: the worse hurt, the less she fits. */
