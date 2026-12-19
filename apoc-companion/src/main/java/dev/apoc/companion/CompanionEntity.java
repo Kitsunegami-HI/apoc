@@ -156,6 +156,8 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     /** Who last hurt her, and when (game time). */
     private @Nullable LivingEntity hitBy;
     private long hitAt = Long.MIN_VALUE / 2;
+    /** How many hits that hard ({@link dev.apoc.companion.brain.Jams#HIT_HARD}) she has taken: one cuts her clearing a jam short. */
+    private int hardHits;
     /**
      * What she knows of her enemies by her own senses (apoc-mobs' {@link dev.apoc.mobs.npc.Awareness}, in her profile:
      * {@link dev.apoc.companion.brain.CombatProfile}): noticing over time, her field of view, hearing, where each was last
@@ -363,6 +365,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         }
         if (!level().isClientSide()) {
             if (hurt) struck(source, amount);
+            if (hurt && amount >= dev.apoc.companion.brain.Jams.HIT_HARD) hardHits++;
             // A hit that knocks her out does so here (apoc-medical's damage): her clients hear of both at once.
             entityData.set(OUT_COLD, ApocServices.get(MedicalApi.KEY).isOut(this));
             // And her face with it: pain, then cross with whoever did it.
@@ -511,6 +514,11 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     /** When she was last hurt by {@link #hitBy}, in game time. */
     public long hitAt() {
         return hitAt;
+    }
+
+    /** How many hits of {@link dev.apoc.companion.brain.Jams#HIT_HARD} or more she has taken (by anyone), on the server. */
+    public int hardHits() {
+        return hardHits;
     }
 
     /**

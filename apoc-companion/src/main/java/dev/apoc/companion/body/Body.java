@@ -82,6 +82,7 @@ public final class Body {
     private final Fight fight;
     private final Care care;
     private final Mending mending;
+    private final Unjamming unjamming;
     private final Breaching breaching;
     private final Slicing slicing;
     private @Nullable Job job;
@@ -111,6 +112,7 @@ public final class Body {
         this.fight = new Fight(her);
         this.care = new Care(her);
         this.mending = new Mending(her);
+        this.unjamming = new Unjamming(her);
         this.breaching = new Breaching(her);
         this.slicing = new Slicing(her);
     }
@@ -152,6 +154,7 @@ public final class Body {
         her.getNavigation().stop();
         care.cancel();
         mending.cancel();
+        unjamming.cancel();
         breaching.stop();
         slicing.stop();
         if (waterFree) her.setPathfindingMalus(PathType.WATER, waterCost);
@@ -177,6 +180,15 @@ public final class Body {
         if (j.kind() != Job.Kind.PIE) slicing.stop();
         // Smoke the brain asked her for (to cover a rescue), if she has it and the rule lets her.
         if (brain != null) Throws.askedSmoke(her, brain, now);
+        // Out of a fight, her jammed gun cleared where she stands (design doc: 卡壳); at any other job it begins again later.
+        if (j.kind() == Job.Kind.CLEAR) {
+            care.cancel();
+            mending.cancel();
+            if (lying || her.stance() == Doing.Stance.SIT) getUp();
+            clear(j, now);
+            return;
+        }
+        unjamming.cancel();
         // Her own armour, mended where she is (design doc: 修护甲); at any other job she lets it be, nothing spent.
         if (j.kind() == Job.Kind.REPAIR) {
             care.cancel();
@@ -555,6 +567,16 @@ public final class Body {
             fails = 0;
         }
         nav.moveTo(path, JOG);
+    }
+
+    // --- her jammed gun
+
+    /** Out of a fight, her gun jammed: she stops where she stands, her gun to hand, facing her way, and clears it ({@link Unjamming}). */
+    private void clear(Job j, long now) {
+        her.getNavigation().stop();
+        her.setGun(Doing.Gun.HOLD);
+        face(j.yaw());
+        unjamming.tick(now);
     }
 
     // --- helping someone up

@@ -4,13 +4,15 @@ import dev.apoc.lib.ApocLib;
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.items.IItemHandler;
 
 /**
  * How worn guns are. Provided by apoc-guns, which wears them and repairs them for their owners; apoc-trade repairs them
  * for money and pays less for worn ones, apoc-raid and apoc-mobs have worn ones found and carried. Without a provider
  * nothing wears. Everything is told as a share of what a new one has: 1 is new, 0 worn out. On either side. Lib 1.12.0.
  * Armour that wears as guns do (apoc-guns' own pieces) is told of here too. Lib 1.34.0: one not a player (a companion)
- * repairs a piece with what a player repairs it with ({@link #planRepair}, {@link #repairWith}).
+ * repairs a piece with what a player repairs it with ({@link #planRepair}, {@link #repairWith}). Lib 1.35.0: guns that jam
+ * ({@link #jammed}), and one not a player clearing hers ({@link #clearJam}).
  */
 public interface GunWear {
     /** Whether {@code stack} is a gun that wears. Of others {@link #left} and {@link #most} are 1, and nothing else does anything. */
@@ -60,6 +62,29 @@ public interface GunWear {
      */
     default double repairWith(LivingEntity by, ItemStack with, ItemStack piece) {
         return 0;
+    }
+
+    /**
+     * Whether {@code gun} is jammed (lib 1.35.0): it does not fire until it is cleared. Guns jam as they wear, in the hands
+     * of a player or of a companion someone owns. False for anything else, and without a provider. Either side.
+     */
+    default boolean jammed(ItemStack gun) {
+        return false;
+    }
+
+    /** How long a player takes to clear a jam, in ticks (lib 1.35.0): one not a player is to take as long. 0 without a provider. */
+    default int clearTicks() {
+        return 0;
+    }
+
+    /**
+     * {@code by}, not a player (a companion), clears the jam in {@code gun} as a player's clearing does once done (lib 1.35.0;
+     * the caller takes {@link #clearTicks} first): it fires again, and the round that was in the way comes out, into
+     * {@code into} (what she carries) where it fits, the rest dropped at her feet, as a player's goes back to him. Whether
+     * there was a jam to clear. On the server.
+     */
+    default boolean clearJam(LivingEntity by, ItemStack gun, IItemHandler into) {
+        return false;
     }
 
     GunWear ABSENT = new GunWear() {

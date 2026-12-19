@@ -27,10 +27,13 @@ public final class FireGoal extends GuardGoal {
         super(her, EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
-    /** Not at a fighting job: that her fighting body fires for ({@link Fight}). */
+    /**
+     * Not at a fighting job: that her fighting body fires for ({@link Fight}). Nor with her gun jammed (lib 1.35.0): it does
+     * not fire till she has cleared it, at her job ({@link Unjamming}).
+     */
     @Override
     protected boolean on() {
-        return her.getOwnerUUID() != null && !her.keepsShop() && !her.body().job().kind().fighting();
+        return her.getOwnerUUID() != null && !her.keepsShop() && !her.body().job().kind().fighting() && !dev.apoc.companion.brain.Jams.jammed(her);
     }
 
     @Override
