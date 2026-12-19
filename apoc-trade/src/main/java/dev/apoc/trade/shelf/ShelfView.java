@@ -167,7 +167,7 @@ public record ShelfView(Component title, Optional<ResourceLocation> style, long 
                 seller.restock().restockAt(shelf), generation, false, faction.flatMap(f -> Trust.line(player, f)), desk.isPresent(),
                 desk.map(f -> CommissionView.build(player, f)).orElse(List.of()), faction.map(f -> ResearchView.build(player, f)).orElse(List.of()),
                 seller.buyback().flatMap(b -> Buyback.view(player, b)),
-                seller.services().isEmpty() ? Optional.empty() : Optional.of(ServiceView.build(player, seller.services())), offers);
+                seller.services().isEmpty() ? Optional.empty() : Optional.of(ServiceView.build(player, seller)), offers);
     }
 
     private static OfferView offer(ServerPlayer player, ResourceLocation shelfId, Shelf shelf, int index, Restock restock) {

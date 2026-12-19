@@ -1,5 +1,6 @@
 package dev.apoc.trade.service;
 
+import dev.apoc.trade.shelf.Seller;
 import dev.apoc.trade.shelf.ShelfView;
 import java.util.ArrayList;
 import java.util.List;
@@ -10,41 +11,39 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.item.ItemStack;
 
 /**
- * A service a merchant could do now to something the player has.
+ * A service a merchant could do now to something the player has, or to someone.
  *
  * @param service its id
- * @param slot    where the thing is in the player's inventory, worn and in the off hand too
+ * @param slot    where the thing is in the player's inventory, worn and in the off hand too; for a service done to
+ *                someone ({@code who}), their entity id
  * @param outcome what will come of it
  * @param costs   {@code price}, and what the player has of it
- * @param wanting why it cannot be paid
+ * @param wanting why it cannot be done or paid
+ * @param who     whom it is done to, by name; empty for a thing
  */
-public record ServiceView(String service, int slot, List<Component> outcome, long price, List<ShelfView.CostLine> costs, Optional<Component> wanting) {
-    /** What merchants offering {@code services} could do for {@code player}, one service after another. */
-    public static List<ServiceView> build(ServerPlayer player, List<MerchantService> services) {
+public record ServiceView(String service, int slot, List<Component> outcome, long price, List<ShelfView.CostLine> costs, Optional<Component> wanting,
+                          Optional<Component> who) {
+    /** What {@code seller} could do for {@code player}, one service after another. */
+    public static List<ServiceView> build(ServerPlayer player, Seller seller) {
         List<ServiceView> out = new ArrayList<>();
-        Inventory inv = player.getInventory();
-        for (MerchantService service : services) {
-            for (int slot = 0; slot < inv.getContainerSize(); slot++) {
-                ItemStack stack = inv.getItem(slot);
-                if (!service.applies(stack)) continue;
-                long price = service.price(stack);
-                ShelfView.Price paying = ShelfView.price(player, Service.costs(price));
-                out.add(new ServiceView(service.id(), slot, service.outcome(stack), price, paying.lines(), paying.reason()));
-            }
-        }
+        for (MerchantService service : seller.services()) out.addAll(service.offers(player, seller));
         return out;
     }
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, ServiceView> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.STRING_UTF8, ServiceView::service,
-            ByteBufCodecs.VAR_INT, ServiceView::slot,
-            ComponentSerialization.TRUSTED_STREAM_CODEC.apply(ByteBufCodecs.list()), ServiceView::outcome,
-            ByteBufCodecs.VAR_LONG, ServiceView::price,
-            ShelfView.CostLine.STREAM_CODEC.apply(ByteBufCodecs.list()), ServiceView::costs,
-            ByteBufCodecs.optional(ComponentSerialization.TRUSTED_STREAM_CODEC), ServiceView::wanting,
-            ServiceView::new);
+    private static final StreamCodec<RegistryFriendlyByteBuf, List<Component>> LINES = ComponentSerialization.TRUSTED_STREAM_CODEC.apply(ByteBufCodecs.list());
+    private static final StreamCodec<RegistryFriendlyByteBuf, List<ShelfView.CostLine>> COSTS = ShelfView.CostLine.STREAM_CODEC.apply(ByteBufCodecs.list());
+    private static final StreamCodec<RegistryFriendlyByteBuf, Optional<Component>> TEXT = ByteBufCodecs.optional(ComponentSerialization.TRUSTED_STREAM_CODEC);
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, ServiceView> STREAM_CODEC = StreamCodec.of((buf, v) -> {
+        ByteBufCodecs.STRING_UTF8.encode(buf, v.service());
+        ByteBufCodecs.VAR_INT.encode(buf, v.slot());
+        LINES.encode(buf, v.outcome());
+        ByteBufCodecs.VAR_LONG.encode(buf, v.price());
+        COSTS.encode(buf, v.costs());
+        TEXT.encode(buf, v.wanting());
+        TEXT.encode(buf, v.who());
+    }, buf -> new ServiceView(ByteBufCodecs.STRING_UTF8.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), LINES.decode(buf), ByteBufCodecs.VAR_LONG.decode(buf),
+            COSTS.decode(buf), TEXT.decode(buf), TEXT.decode(buf)));
 }

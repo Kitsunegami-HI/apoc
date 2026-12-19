@@ -10,6 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.level.Level;
 
 /**
  * Where the ark is and where people come back to. Provided by apoc-ark. Without it there is no ark: no landing pods,
@@ -48,6 +49,15 @@ public interface ArkQuery {
 
     /** Whether an ark module (a key apoc-ark knows, such as its pod bay) is built and working. */
     boolean moduleAvailable(MinecraftServer server, ResourceLocation module);
+
+    /**
+     * Whether {@code level} is aboard the ark (lib 1.30.0): one of the dimensions it is made of (apoc-ark's
+     * {@code arkDimensions}, the hull's and the cabins' with them). The nun aboard is the infirmary's, and treats only
+     * while it works; one on the surface treats whatever state it is in. False by default, as without an ark.
+     */
+    default boolean aboard(Level level) {
+        return false;
+    }
 
     enum Return implements StringRepresentable {
         /** A normal extraction: the arrivals hall. */
