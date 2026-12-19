@@ -1,5 +1,6 @@
 {
   "values": [
+    "apoc_mobs:sniper_round",
     {"id": "#apoc_mobs:gametest/strikes_core", "required": false}
   ]
 }

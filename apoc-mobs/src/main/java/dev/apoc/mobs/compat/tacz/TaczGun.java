@@ -1,6 +1,5 @@
 package dev.apoc.mobs.compat.tacz;
 
-import net.minecraft.world.entity.Mob;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.entity.IGunOperator;
 import com.tacz.guns.api.item.IAmmo;
@@ -9,17 +8,25 @@ import com.tacz.guns.api.item.IGun;
 import com.tacz.guns.api.item.gun.AbstractGunItem;
 import com.tacz.guns.api.item.builder.AmmoItemBuilder;
 import com.tacz.guns.api.item.gun.FireMode;
+import com.tacz.guns.entity.EntityKineticBullet;
 import com.tacz.guns.resource.pojo.data.gun.Bolt;
 import com.tacz.guns.resource.pojo.data.gun.GunData;
 import com.tacz.guns.util.AttachmentDataUtils;
-import dev.apoc.mobs.bandit.Bandit;
+import dev.apoc.lib.event.NearMissEvent;
 import dev.apoc.mobs.bandit.gun.Firearm;
 import dev.apoc.mobs.bandit.gun.Firearms;
+import dev.apoc.mobs.bandit.gun.SniperShots;
 import java.util.List;
 import java.util.Optional;
 import javax.annotation.Nullable;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
@@ -87,6 +94,38 @@ public final class TaczGun implements Firearm {
             default -> {}
         }
         return false;
+    }
+
+    @Override
+    public boolean fireInstant(Mob by, Vec3 from, Vec3 targetPoint, LivingEntity foe, float damage, boolean warning) {
+        Vec3 aimAt = warning ? SniperShots.missPoint(from, targetPoint, foe, by.getRandom()) : targetPoint;
+        Vec3 aim = aimAt.subtract(from).normalize();
+        if (!fire(by, aim, from.distanceTo(aimAt))) return false;
+        if (!(by.level() instanceof ServerLevel level)) return true;
+        List<EntityKineticBullet> spawned = level.getEntitiesOfClass(EntityKineticBullet.class, by.getBoundingBox().inflate(3),
+                b -> b.tickCount == 0 && b.getOwner() == by);
+        if (warning) {
+            for (EntityKineticBullet b : spawned) {
+                b.setShotDamageMultiplier(0.0F);
+                b.discard();
+            }
+            SniperShots.resolveRay(level, by, from, aimAt, 0, true);
+            return true;
+        }
+        if (spawned.isEmpty()) {
+            SniperShots.resolveRay(level, by, from, aimAt, damage, false);
+            return true;
+        }
+        BlockHitResult wall = level.clip(new ClipContext(from, targetPoint, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, by));
+        Vec3 stop = wall.getType() == HitResult.Type.MISS ? targetPoint : wall.getLocation();
+        for (EntityKineticBullet b : spawned) {
+            b.setPos(from);
+            b.setDeltaMovement(targetPoint.subtract(from).scale(1.08));
+            b.tick();
+            if (b.isAlive()) b.discard();
+        }
+        NearMissEvent.along(level, from, stop, by, SniperShots.ROUND_ID, 0, e -> e == foe);
+        return true;
     }
 
     @Override

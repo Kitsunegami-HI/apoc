@@ -1,0 +1,21 @@
+{
+  "senses": "apoc_mobs:gametest/told",
+  "marksmanship": "apoc_mobs:gametest/drill",
+  "tactics": "apoc_mobs:gametest/drill",
+  "magazines": [1, 1],
+  "ammo_drop": [3, 3],
+  "solo": true,
+  "sidearm": {
+    "weapons": [
+      {"item": {"id": "minecraft:structure_void", "components": {"minecraft:custom_data": {"name": "shotgun"}}}}
+    ],
+    "within": 10,
+    "magazines": [2, 2]
+  },
+  "melee": {
+    "within": 4,
+    "weapons": [
+      {"item": "minecraft:iron_axe"}
+    ]
+  }
+}

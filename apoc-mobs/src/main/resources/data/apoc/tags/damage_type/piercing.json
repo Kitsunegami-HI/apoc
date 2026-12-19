@@ -2,6 +2,7 @@
   "values": [
     "minecraft:arrow",
     "minecraft:trident",
+    "apoc_mobs:sniper_round",
     {"id": "#tacz:bullets", "required": false},
     {"id": "#superbwarfare:sbw_gun_fire_damage", "required": false},
     {"id": "superbwarfare:projectile_hit", "required": false},
