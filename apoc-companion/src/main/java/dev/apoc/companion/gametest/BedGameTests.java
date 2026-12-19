@@ -335,6 +335,44 @@ public final class BedGameTests {
     }
 
     /**
+     * One lies on the surgery bed with a part at zero; a medic with the kit (shears) operates on her there, tending her as
+     * she does (lib 1.38.0 {@code MedicalApi#tend}). Hit while the medic is at her, she stays on the bed (the lead,
+     * 2026-12-19: a hit breaks off no treatment) and the surgery is done; mended, she gets up by herself.
+     */
+    @GameTest(template = FIELD, batch = "bed_hit_treated", timeoutTicks = 1000)
+    public static void hitAsSheIsOperatedOnSheStays(GameTestHelper h) {
+        clean(h);
+        surgeryBed(h);
+        ServerPlayer owner = player(h, 20.5, 6.5, 0);
+        CompanionEntity her = hired(h, 15.5, 7.5, owner, "gametest/assault"), medic = hired(h, 25.5, 7.5, owner, null);
+        TestMedical.DISABLED.add(her);
+        h.startSequence()
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    Squads.ping(owner, at(her));
+                    Squads.ping(owner, block(h, SURGERY, Direction.UP));
+                })
+                .thenWaitUntil(() -> h.assertTrue(onSurgeryBed(h, her), "she does not lie on the surgery bed: " + what(her)))
+                .thenExecute(() -> kit(medic))
+                .thenWaitUntil(() -> h.assertTrue(TestMedical.tendedBy(her) == medic && TestMedical.DISABLED.contains(her),
+                        "the medic is not at her: " + what(medic) + " " + medic.body().describe()))
+                .thenExecute(() -> {
+                    her.invulnerableTime = 0;
+                    h.assertTrue(her.hurt(h.getLevel().damageSources().generic(), 1), "the hit did not land");
+                    h.assertTrue(onSurgeryBed(h, her), "hit as the medic operated on her, she got up");
+                })
+                .thenWaitUntil(() -> h.assertFalse(TestMedical.DISABLED.contains(her), "the medic did not mend her: " + what(medic) + " " + medic.body().describe()))
+                .thenExecute(() -> h.assertTrue(CasualtyGameTests.treatedOnceBy(medic, her) && spent(medic) == 1, "the medic did not mend her, once, a charge spent"))
+                .thenWaitUntil(() -> h.assertTrue(her.bed() == null, "mended, she is still on the bed"))
+                .thenExecute(() -> {
+                    leave(owner);
+                    discard(her, medic);
+                    clean(h);
+                })
+                .thenSucceed();
+    }
+
+    /**
      * Sent to a bed somebody else lies in (the other, sleeping in it): she says it is taken, once, does not go, and the
      * order is over; she did not answer it otherwise.
      */

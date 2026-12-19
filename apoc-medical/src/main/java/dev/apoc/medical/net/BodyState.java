@@ -23,17 +23,31 @@ import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 public record BodyState(List<PartState> parts, Feel feel, DownState down) implements CustomPacketPayload {
     public static final Type<BodyState> TYPE = new Type<>(ApocMedical.id("body_state"));
 
-    /** One part: its health and maximum, whether it is heavily hurt, and its wounds. */
-    public record PartState(float hp, float max, boolean heavy, List<WoundState> wounds) {
+    /**
+     * One part: its health and maximum, its maximum with nothing taken off it ({@code full}: surgery off a surgery bed takes
+     * a share), whether it is heavily hurt, and its wounds.
+     */
+    public record PartState(float hp, float max, float full, boolean heavy, List<WoundState> wounds) {
         static final StreamCodec<RegistryFriendlyByteBuf, PartState> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.FLOAT, PartState::hp,
                 ByteBufCodecs.FLOAT, PartState::max,
+                ByteBufCodecs.FLOAT, PartState::full,
                 ByteBufCodecs.BOOL, PartState::heavy,
                 WoundState.STREAM_CODEC.apply(ByteBufCodecs.list()), PartState::wounds,
                 PartState::new);
 
+        /** A part none of whose maximum is taken off. */
+        public PartState(float hp, float max, boolean heavy, List<WoundState> wounds) {
+            this(hp, max, max, heavy, wounds);
+        }
+
         public boolean disabled() {
             return hp <= 0;
+        }
+
+        /** Whether surgery off a surgery bed has taken some of its maximum away (to a hundredth, as it is sent). */
+        public boolean reduced() {
+            return max < full - 0.005f;
         }
     }
 

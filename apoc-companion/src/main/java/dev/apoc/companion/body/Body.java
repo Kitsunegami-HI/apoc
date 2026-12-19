@@ -131,6 +131,14 @@ public final class Body {
         return holster;
     }
 
+    /**
+     * Whether she has a treatment under way: something she is putting on someone, a kit held on one held, or one down she
+     * is at helping up. A hit in the open does not break it off ({@link ReflexGoal}; the lead, 2026-12-19).
+     */
+    public boolean tending() {
+        return care.busy() || helping && job().kind() == Job.Kind.HELP_UP;
+    }
+
     /** Her job now, as the brain has it (or staying where she is). */
     public Job job() {
         return SquadBrains.job(her);

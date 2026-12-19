@@ -35,8 +35,9 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
  *   <li>top left, a figure of the seven parts on a panel, drawn from the art session's sprites ({@link HudSprites},
  *       laid out by {@link HudLayout}, scaled by the client config): each part tinted by how hurt it is (dark grey:
  *       disabled; dark red: the lethal wound's chest), a mark on a part for each kind of wound on it; beside it the
- *       wounds by name with their marks (treated ones grey), the pain in words, being out of breath, an overdose's
- *       symptom; under it the lethal wound's clock;</li>
+ *       wounds by name with their marks (treated ones grey), each part short of some of its maximum (surgery off a
+ *       surgery bed) with what is left of it, the pain in words, being out of breath, an overdose's symptom; under it
+ *       the lethal wound's clock;</li>
  *   <li>below the crosshair while down: the clock and the rescue's progress; while getting someone up, or scanning: its progress;</li>
  *   <li>along the top: where each downed squad mate is (name, distance, seconds left);</li>
  *   <li>the edge of sight darkened, steadily, for a heavily hurt head, drowsiness, a faltering heart or being down.</li>
@@ -177,6 +178,13 @@ public final class BodyHud {
             }
         }
         RenderSystem.disableBlend();
+        for (Part p : Part.ALL) {
+            BodyState.PartState part = state.parts().get(p.ordinal());
+            if (!part.reduced()) continue;
+            g.drawString(font, Component.translatable("apoc_medical.hud.reduced", Component.translatable("apoc_medical.part." + p.id()),
+                    HudMath.keptPercent(part)), tx + MARK_COLUMN, ty, 0xFFA09890);
+            ty += 10;
+        }
         int pain = HudMath.painLevel(state.pain());
         if (pain > 0) {
             g.drawString(font, Component.translatable("apoc_medical.hud.pain." + pain), tx + MARK_COLUMN, ty, 0xFFB070E0);
