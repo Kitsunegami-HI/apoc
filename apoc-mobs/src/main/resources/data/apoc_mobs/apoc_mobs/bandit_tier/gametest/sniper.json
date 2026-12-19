@@ -1,0 +1,12 @@
+{
+  "senses": "apoc_mobs:gametest/drill",
+  "marksmanship": "apoc_mobs:gametest/sniper",
+  "tactics": "apoc_mobs:gametest/drill",
+  "magazines": [10, 10],
+  "solo": true,
+  "sniper": {
+    "chances": [0.0, 0.3, 0.6, 1.0],
+    "damage": 6.0,
+    "laser": true
+  }
+}
