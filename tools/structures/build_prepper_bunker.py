@@ -26,11 +26,11 @@ X_SIZE, Y_MIN, Y_MAX, Z_SIZE = 64, -15, 12, 64
 GROUND_LEVEL = 15  # local y=15 corresponds to global y=0
 ACTIVE_TILES = [(0, 0, 0), (1, 0, 0), (0, 0, 1), (1, 0, 1)]
 
-# 5 underground raid spawn markers (open air with headroom & solid floor, away from entry airlock sightline)
-# Note: (31, -10, 30) directly under the Central Arena powered ceiling_rail crossroad is also the recommended
-# Juggernaut boss anchor for the future apoc-mobs boss PR.
+# 5 underground raid spawn markers (open air with headroom & solid floor, away from entry airlock sightline).
+# (31, -10, 30) directly under the Central Arena powered ceiling_rail crossroad spawns "Rail-Hung" Old Greg
+# with radius=0 so he always lands directly beneath the overhead rail hub, and reach=96 so he spawns as players approach.
 SPAWN_MARKERS = [
-    (31, -10, 30),  # Central Juggernaut Welding Arena (directly under central rail crossroad)
+    (31, -10, 30, {"pool": "apoc_mobs:bosses/greg", "count": 1, "radius": 0, "chance": 1.0, "reach": 96}),
     (12, -10, 29),  # West Bulk Food & Cold Storage Warehouse
     (50, -10, 30),  # East Heavy Munitions & Reloading Magazine
     (15, -10, 48),  # South-West Prepper Living Quarters & Diner

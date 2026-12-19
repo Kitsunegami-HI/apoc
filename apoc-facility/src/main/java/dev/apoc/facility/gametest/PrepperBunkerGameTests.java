@@ -229,10 +229,12 @@ public final class PrepperBunkerGameTests {
                     gp(41, -10, 54)  // Outside Vault #3
             ));
 
-            // Verify other_mods processor lists carry 5 spawn_markers + 2 folding_surgery_bed blocks (head+foot)
+            // Verify other_mods processor lists carry 5 spawn_markers (including Old Greg's boss marker at [31,5,30])
+            // + 2 folding_surgery_bed blocks (head+foot)
             var lists = level.registryAccess().lookupOrThrow(Registries.PROCESSOR_LIST);
             int markerSwaps = 0;
             int bedSwaps = 0;
+            boolean foundBossMarker = false;
             for (int[] t : TILE_GRID) {
                 ResourceKey<net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList> key =
                         ResourceKey.create(Registries.PROCESSOR_LIST,
@@ -243,13 +245,22 @@ public final class PrepperBunkerGameTests {
                     if (proc instanceof OtherModsProcessor omp) {
                         for (OtherModsProcessor.Swap swap : omp.swaps()) {
                             String name = swap.state().getString("Name");
-                            if (name.equals("apoc_raid:spawn_marker")) markerSwaps++;
+                            if (name.equals("apoc_raid:spawn_marker")) {
+                                markerSwaps++;
+                                if (t[0] == 0 && t[2] == 0 && swap.at().equals(new BlockPos(31, 5, 30))
+                                        && swap.nbt().map(nbt -> "apoc_mobs:bosses/greg".equals(nbt.getString("pool"))
+                                                && nbt.getInt("radius") == 0
+                                                && nbt.getInt("count") == 1).orElse(false)) {
+                                    foundBossMarker = true;
+                                }
+                            }
                             if (name.equals("apoc_medical:folding_surgery_bed")) bedSwaps++;
                         }
                     }
                 }
             }
             h.assertTrue(markerSwaps == 5, "Expected 5 spawn_marker swaps across prepper_bunker tiles, found " + markerSwaps);
+            h.assertTrue(foundBossMarker, "Missing Old Greg boss spawn_marker (apoc_mobs:bosses/greg, radius=0) at tile_0_0_0 [31,5,30]");
             h.assertTrue(bedSwaps == 2, "Expected 2 folding_surgery_bed (head+foot) swaps in prepper_bunker, found " + bedSwaps);
         } finally {
             for (BlockPos p : BlockPos.betweenClosed(absBase, absBase.offset(63, 27, 63))) {
