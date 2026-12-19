@@ -354,14 +354,14 @@ public final class SniperNestTests {
      * area (discarding its occupant + summoned child while sparing bystanders), and moving the ark 5000 blocks relocates
      * it to the new area cleanly. An occupant out past the chunks loaded round the nest as it goes (Alpha Wolf keeps far
      * wider round it), and what it summoned, do not come back as their chunk loads again; what an occupant summoned that
-     * is loaded but as far goes with the nest.
+     * is loaded but as far goes with the nest. With the template emptied, the nest goes at the next cycle and none comes.
      */
     @GameTest(template = ROOM, batch = NEST_BATCH, timeoutTicks = TIMEOUT)
     public static void oneSniperNestMovesWithArkAndEpoch(GameTestHelper h) {
         MinecraftServer server = h.getLevel().getServer();
         ServerLevel level = surface(h);
         LandingArea first = LandingArea.current(server).orElseThrow();
-        ArkState.SniperNest[] placed = new ArkState.SniperNest[2];
+        ArkState.SniperNest[] placed = new ArkState.SniperNest[3];
         UUID[] companionIds = new UUID[2]; // [0] synthetic occupant, [1] its summoned child; bystander spared
         // [0] an occupant away from the nest, [1] what it summoned, [2] a bystander there; [3] what [0] of companionIds
         // summoned, loaded but as far away.
@@ -449,6 +449,19 @@ public final class SniperNestTests {
                     BoundingBox oldBox = placed[1].box();
                     for (BlockPos p : BlockPos.betweenClosed(oldBox.minX(), oldBox.minY(), oldBox.minZ(), oldBox.maxX(), oldBox.maxY(), oldBox.maxZ())) {
                         h.assertTrue(level.getBlockState(p).isAir(), "voyage left old nest block at " + p);
+                    }
+                    // No template: the nest goes as the cycle turns, and none comes.
+                    placed[2] = nest(server).orElseThrow();
+                    ArkConfig.overrideSniperNest(new ArkConfig.SniperNest(Optional.empty(), DISTANCE));
+                    TEST_EPOCH.set(2);
+                })
+                .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(nest(server).isEmpty()
+                        && ArkState.get(server).sniperNestCycle().filter(c -> c.endsWith(" @2")).isPresent() && !SniperNests.busy(),
+                        "the sniper nest stayed with no template")))
+                .thenExecute(() -> {
+                    BoundingBox oldBox = placed[2].box();
+                    for (BlockPos p : BlockPos.betweenClosed(oldBox.minX(), oldBox.minY(), oldBox.minZ(), oldBox.maxX(), oldBox.maxY(), oldBox.maxZ())) {
+                        h.assertTrue(level.getBlockState(p).isAir(), "with no template the old nest left a block at " + p);
                     }
                 })
                 .thenSucceed();

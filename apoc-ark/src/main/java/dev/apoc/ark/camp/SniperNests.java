@@ -115,8 +115,8 @@ public final class SniperNests {
         return RegionQuery.get().at(surface, new BlockPos(area.centerX(), 0, area.centerZ())).epoch();
     }
 
+    /** The move, when one is due; with no template too, so the last nest goes (and none comes) once the cycle turns. */
     private static @Nullable Job due(MinecraftServer server) {
-        if (ArkConfig.sniperNest().template().isEmpty()) return null;
         LandingArea area = LandingArea.current(server).orElse(null);
         if (area == null || !LandingPregen.done(server, area)) return null;
         // Wait for the stall in this landing area to finish siting first so the nest keeps clear of it.
