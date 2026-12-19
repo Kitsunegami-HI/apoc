@@ -1,5 +1,6 @@
 package dev.apoc.gear;
 
+import dev.apoc.gear.ground.GroundBackpacks;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.locale.Language;
@@ -8,6 +9,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -37,6 +39,17 @@ public final class CarrierItem extends Item {
     @Override
     public boolean canFitInsideContainerItems(ItemStack stack) {
         return !Carrier.full(stack);
+    }
+
+    /** Dropped backpacks rest on the ground as interactive 3D models rather than flat floating item entities. */
+    @Override
+    public boolean hasCustomEntity(ItemStack stack) {
+        return Carrier.is(stack, Carrier.Kind.BACKPACK);
+    }
+
+    @Override
+    public Entity createEntity(Level level, Entity location, ItemStack stack) {
+        return level.isClientSide ? null : GroundBackpacks.fromItemEntity(level, location, stack);
     }
 
     /** With a pattern, the pattern's name ({@code item.apoc_gear.<item>.pattern.<pattern>}) if there is one. */

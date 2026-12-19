@@ -1,5 +1,6 @@
 package dev.apoc.gear;
 
+import dev.apoc.gear.ground.GroundBackpacks;
 import dev.apoc.gear.loadout.LoadoutMenu;
 import dev.apoc.gear.loadout.LoadoutPackets;
 import dev.apoc.gear.ordnance.Ordnance;
@@ -221,6 +222,7 @@ public final class ApocGear {
         ITEMS.register(modBus);
         TABS.register(modBus);
         Gear.register(modBus);
+        GroundBackpacks.register(modBus);
         Ordnance.register(modBus);
         LoadoutMenu.register(modBus);
         LoadoutPackets.register(modBus);
