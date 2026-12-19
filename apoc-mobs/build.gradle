@@ -34,14 +34,24 @@ if (project.hasProperty('mobsSeed')) {
 }
 
 // Optional interop, compile time only: nothing of it is bundled, and the classes that use it (dev.apoc.mobs.compat.*) load
-// only when ModList says the mod is there. GPL-3.0-only, from Modrinth's maven, by version id:
-// - Timeless and Classics Zero 1.2.0-hotfix2: bandits fire its guns.
+// only when ModList says the mod is there. From Modrinth's maven, by version id:
+// - Timeless and Classics Zero 1.2.0-hotfix2 (GPL-3.0-only): bandits fire its guns.
+// - Touhou Little Maid 1.5.4 for 1.21.1 (code MIT): bandits' gunfire hurts its maids (compat.touhou_little_maid).
 repositories {
     exclusiveContent {
         forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
         filter { includeGroup 'maven.modrinth' }
     }
 }
+// -PcompatTests: runGameTestServer runs the GameTests with those mods, and only those (namespace apoc_mobs_compat), in
+// run/compat. Put the mods' jars, with what they need, in run/compat/mods first.
+if (project.hasProperty('compatTests')) {
+    neoForge.runs.named('gameTestServer') {
+        gameDirectory = file('run/compat')
+        systemProperty 'neoforge.enabledGameTestNamespaces', 'apoc_mobs_compat'
+    }
+}
 dependencies {
     compileOnly 'maven.modrinth:timeless-and-classics-zero:ynVt8gti'
+    compileOnly 'maven.modrinth:touhou-little-maid:OWz8ZVwo'
 }

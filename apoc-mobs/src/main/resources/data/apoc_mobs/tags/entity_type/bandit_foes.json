@@ -1,3 +1,6 @@
 {
-  "values": ["#apoc:infected"]
+  "values": [
+    "#apoc:infected",
+    {"id": "touhou_little_maid:maid", "required": false}
+  ]
 }
