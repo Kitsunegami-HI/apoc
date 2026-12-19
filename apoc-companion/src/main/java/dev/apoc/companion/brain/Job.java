@@ -72,6 +72,11 @@ public record Job(Kind kind, String key, @Nullable UUID leader, Vec3 anchor, flo
          */
         TREAT,
         /**
+         * Mend a worn piece of her own armour where she is, with what she carries, at a quiet moment (design doc: companions,
+         * squad AI, 修护甲; {@link ArmourRepair}).
+         */
+        REPAIR,
+        /**
          * In a fight: take a position of her own within {@code leash} of the anchor (her player, or the point held), in
          * cover, and fight her target ({@code about}) from it as the rule of engagement lets her.
          */

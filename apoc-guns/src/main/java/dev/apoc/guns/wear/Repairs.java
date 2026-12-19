@@ -15,6 +15,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -66,8 +67,11 @@ public final class Repairs {
         return with.isEmpty() ? 0 : armour.getOrDefault(BuiltInRegistries.ITEM.getKey(with.getItem()), 0.0);
     }
 
-    /** How much {@code player}'s own repairs take off what a gun can have again, as a share of what they give it back. */
-    public static double loss(Player player) {
+    /**
+     * How much the own repairs of {@code by} (a player, or one not a player, lib 1.33.0) take off what a gun can have again,
+     * as a share of what they give it back.
+     */
+    public static double loss(LivingEntity by) {
         return GunsConfig.ownLoss(); // where a player's skill is to come in
     }
 

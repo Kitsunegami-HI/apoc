@@ -143,7 +143,9 @@ public final class Moves {
             Map.entry("act_door_push", List.of("act_pickup")), Map.entry("act_place_charge", List.of("act_pickup")),
             Map.entry("act_throw_crouch", List.of("act_throw")), Map.entry("act_sign_stop", List.of("act_welcome")),
             Map.entry("act_sign_come", List.of("act_welcome")), Map.entry("act_sign_enemy", List.of("act_welcome")),
-            Map.entry("act_sign_regroup", List.of("act_welcome")), Map.entry("act_sign_point", List.of("act_welcome")));
+            Map.entry("act_sign_regroup", List.of("act_welcome")), Map.entry("act_sign_point", List.of("act_welcome")),
+            // Mending her armour (proposed): her hands at the work in front of her.
+            Map.entry("act_repair", List.of("act_med_wrap", "act_heal")));
 
     /** The clip to play for {@code name}: itself if {@code has} it, else what stands in for it; null for none. */
     public static @Nullable String resolve(@Nullable String name, Predicate<String> has) {

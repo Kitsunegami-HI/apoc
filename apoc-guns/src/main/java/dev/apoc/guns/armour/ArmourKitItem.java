@@ -4,8 +4,10 @@ import dev.apoc.guns.wear.Repairs;
 import dev.apoc.guns.wear.Wears;
 import dev.apoc.lib.service.GunWear;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -22,7 +24,8 @@ import net.minecraft.world.level.Level;
  * The armour repair kit: held in use, it mends the armour worn, the most worn piece first, a hundredth of a new piece
  * every {@link #EVERY} ticks, each for a point of its own durability ({@link #POINTS} in all). It mends as a player's own
  * repairs do ({@link Repairs#loss}): what a piece can have again comes down a little. Only armour that wears as guns do
- * ({@link Armours#wears}).
+ * ({@link Armours#wears}). One not a player (a companion) uses it on one piece at a time, all it takes at once (lib 1.33.0
+ * {@code GunWear#planRepair}: {@link #plan}, {@link #spend}).
  */
 public final class ArmourKitItem extends Item {
     public static final int POINTS = 100, EVERY = 2;
@@ -82,6 +85,28 @@ public final class ArmourKitItem extends Item {
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.SMITHING_TABLE_USE, SoundSource.PLAYERS, 0.4F, 1.4F);
         }
         return true;
+    }
+
+    /**
+     * What {@code kit} would give back a piece with {@code room} to give, held on it as a player holds it in use, by one not
+     * a player (lib 1.33.0 {@code GunWear#planRepair}): a bit for each point it has left, until the piece has all it can
+     * have, for {@link #EVERY} ticks a bit. It spends only what it mends: nothing goes to waste. Null with nothing to give.
+     */
+    public static @Nullable GunWear.Repair plan(ItemStack kit, double room) {
+        int bits = Math.min(kit.getMaxDamage() - kit.getDamageValue(), bits(room));
+        if (bits <= 0) return null;
+        double gives = Math.min(room, bits * BIT);
+        return new GunWear.Repair(gives, gives, bits * EVERY);
+    }
+
+    /** Spends of {@code kit} the points a player's use spends to give back {@code given}, by {@code by}; the last gone, so is the kit. */
+    public static void spend(LivingEntity by, ItemStack kit, double given) {
+        if (by.level() instanceof ServerLevel level) kit.hurtAndBreak(bits(given), level, null, item -> {});
+    }
+
+    /** How many bits it takes to give back {@code share}: the last a part of one. */
+    private static int bits(double share) {
+        return (int) Math.ceil(share / BIT - 1e-6);
     }
 
     @Override

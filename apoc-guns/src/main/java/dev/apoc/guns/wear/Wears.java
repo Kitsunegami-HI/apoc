@@ -4,9 +4,11 @@ import com.tacz.guns.api.event.common.GunFirePostEvent;
 import com.tacz.guns.api.item.IGun;
 import dev.apoc.guns.ApocGuns;
 import dev.apoc.guns.GunsConfig;
+import dev.apoc.guns.armour.ArmourKitItem;
 import dev.apoc.guns.armour.Armours;
 import dev.apoc.guns.tacz.Tacz;
 import dev.apoc.lib.service.GunWear;
+import javax.annotation.Nullable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -84,5 +86,31 @@ public final class Wears implements GunWear {
     @Override
     public void wearTo(ItemStack stack, double left) {
         if (wears(stack)) set(stack, of(stack).to(left));
+    }
+
+    /**
+     * One not a player repairing {@code piece} with {@code with} (lib 1.33.0): as a player's use of it, at her own loss
+     * ({@link Repairs#loss}). The repair kit held on armour ({@link ArmourKitItem#plan}); else what the data says it gives
+     * back, pressed on it at once (none of the time a player takes), one of it spent whatever the piece had room for.
+     */
+    @Override
+    public @Nullable Repair planRepair(LivingEntity by, ItemStack with, ItemStack piece) {
+        if (with.isEmpty() || !wears(piece)) return null;
+        double room = of(piece).toGive(Repairs.loss(by));
+        if (room < 1e-9) return null;
+        if (with.getItem() instanceof ArmourKitItem) return Armours.wears(piece) ? ArmourKitItem.plan(with, room) : null;
+        double worth = Repairs.gives(with, piece);
+        return worth > 0 ? new Repair(Math.min(worth, room), worth, 0) : null;
+    }
+
+    @Override
+    public double repairWith(LivingEntity by, ItemStack with, ItemStack piece) {
+        Repair plan = planRepair(by, with, piece);
+        if (plan == null) return 0;
+        double given = repair(piece, plan.gives(), Repairs.loss(by));
+        if (given <= 0) return 0;
+        if (with.getItem() instanceof ArmourKitItem) ArmourKitItem.spend(by, with, given);
+        else with.shrink(1);
+        return given;
     }
 }

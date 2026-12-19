@@ -79,6 +79,7 @@ public final class Body {
     private final CompanionEntity her;
     private final Fight fight;
     private final Care care;
+    private final Mending mending;
     private final Breaching breaching;
     private final Slicing slicing;
     private @Nullable Job job;
@@ -107,6 +108,7 @@ public final class Body {
         this.her = her;
         this.fight = new Fight(her);
         this.care = new Care(her);
+        this.mending = new Mending(her);
         this.breaching = new Breaching(her);
         this.slicing = new Slicing(her);
     }
@@ -147,6 +149,7 @@ public final class Body {
     public void stop() {
         her.getNavigation().stop();
         care.cancel();
+        mending.cancel();
         breaching.stop();
         slicing.stop();
         if (waterFree) her.setPathfindingMalus(PathType.WATER, waterCost);
@@ -172,6 +175,14 @@ public final class Body {
         if (j.kind() != Job.Kind.PIE) slicing.stop();
         // Smoke the brain asked her for (to cover a rescue), if she has it and the rule lets her.
         if (brain != null) Throws.askedSmoke(her, brain, now);
+        // Her own armour, mended where she is (design doc: 修护甲); at any other job she lets it be, nothing spent.
+        if (j.kind() == Job.Kind.REPAIR) {
+            care.cancel();
+            if (lying || her.stance() == Doing.Stance.SIT) getUp();
+            mending.tick(j, now);
+            return;
+        }
+        mending.cancel();
         if (j.kind() == Job.Kind.HELP_UP) {
             helpUp(j, now);
             return;

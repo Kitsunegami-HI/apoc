@@ -555,6 +555,8 @@ public final class SquadBrain {
         playerFlashes.removeIf(f -> f.isRemoved());
         // Those of the squad down or hurt: one job for each, and one to cover it (玩家倒地最优先); those held, after them.
         casualties(specs, able, now);
+        // Each her own worn armour, at a quiet moment (修护甲): after every casualty, before her place.
+        mends(specs, able);
         holds.keySet().retainAll(heldNow);
         if (able.isEmpty()) return;
 
@@ -1093,6 +1095,22 @@ public final class SquadBrain {
         if (!board.anyKnown()) return;
         Vec3 enemies = board.enemies();
         cover(specs, w, weight, null, at, w instanceof CompanionEntity || enemies == null ? sector : yawOf(at, enemies), false);
+    }
+
+    /**
+     * Each with a low piece of armour and something to mend it with ({@link ArmourRepair#next}) mends it where she is (design
+     * doc: companions, squad AI, 修护甲), at a quiet moment: no enemy known to the squad (so none sees her), not kept down,
+     * following her player or holding a point (not at a door, at a way in, in a retreat or regrouping), not lying on a bed.
+     * Hers alone, weighing less than any casualty or its cover and more than her place ({@link ArmourRepair#WEIGHT}).
+     */
+    private void mends(List<Spec> specs, List<CompanionEntity> able) {
+        if (fighting()) return;
+        for (CompanionEntity c : able) {
+            if (!free(c) || pinnedNow.contains(c.getUUID()) || c.bed() != null || ArmourRepair.next(c) == null) continue;
+            Job mending = new Job(Job.Kind.REPAIR, "repair|" + c.getUUID(), c.getOwnerUUID(), c.position(), board.watched.getOrDefault(c.getUUID(), c.getYRot()),
+                    c.getUUID(), null, false, Halt.MOVING, false);
+            specs.add(new Spec(mending, o -> o == c ? ArmourRepair.WEIGHT : Assign.CANNOT, false, null));
+        }
     }
 
     /** Whether {@code c} carries something that treats {@code w} now (herself, perhaps); worked out once a round. */
