@@ -147,6 +147,7 @@ public final class RescueGameTests {
             h.assertTrue(fall(her, her.damageSources().generic()), "her death went ahead");
             Hires.Hire hire = hire(h, her);
             h.assertTrue(hire.plight() == Plight.AWAITING && hire.epoch() == TestRescue.EPOCH, "she is " + hire.plight() + " at epoch " + hire.epoch());
+            h.assertFalse(CompanionQuery.get().countedDead(her.getUUID()), "waiting to be rescued, she counts as dead");
             h.assertTrue(hire.seen().filter(s -> s.pos().equals(her.blockPosition())).isPresent(), "where she lies is not noted: " + hire.seen());
             h.assertTrue(her.isAlive() && her.awaitingRescue() && her.limp() && her.getEntityData().get(CompanionEntity.AWAITING_RESCUE), "she is not lying limp");
             h.assertFalse(CompanionQuery.get().onDuty(her.getUUID()) || Duty.on(her) || Duty.canAct(her), "waiting to be rescued, she is on duty or can act");
@@ -269,6 +270,43 @@ public final class RescueGameTests {
     }
 
     /**
+     * Brought round where she lies by the nun's treatment (apoc-trade's nun, through apoc-medical's {@code bringRound}, lib
+     * 1.33.0, which brings her round whole and posts the revival with no rescuer): she is well, not limp, back on duty and
+     * able to act, with no rest before it and no fee taken; nothing left behind. She did not count as dead meanwhile (so the
+     * nun lists her). Again, only down (not held): up, as she was.
+     */
+    @GameTest(template = ARENA, batch = "rescue_nun")
+    public static void theNunBringsHerRound(GameTestHelper h) {
+        clean(h);
+        ServerPlayer owner = RecruitGameTests.player(h, 8.5, 11.5);
+        CompanionEntity her = hired(h, 8.5, 8.5, owner.getUUID());
+        TestRescue.FEE = 2500;
+        TestWallet.BALANCES.put(owner.getUUID(), 3000L);
+        try {
+            h.assertTrue(fall(her, her.damageSources().generic()) && hire(h, her).plight() == Plight.AWAITING, "she does not wait to be rescued");
+            h.assertFalse(CompanionQuery.get().countedDead(her.getUUID()), "waiting to be rescued, she counts as dead");
+            h.assertTrue(dev.apoc.lib.service.MedicalApi.get().bringRound(her), "she was not brought round");
+            Hires.Hire hire = hire(h, her);
+            h.assertTrue(hire.plight() == Plight.FINE && hire.restUntil() == 0 && Rescues.restLeft(hire) == 0 && !her.awaitingRescue() && !her.limp(),
+                    "brought round by the nun, she is " + hire.plight() + ", resting until " + hire.restUntil() + ", limp " + her.limp());
+            h.assertTrue(hire.onDuty() && CompanionQuery.get().onDuty(her.getUUID()) && Duty.canAct(her), "brought round, she is off duty or cannot act");
+            h.assertTrue(mate(owner, her).state() == HubView.State.FINE, "his screen has her " + mate(owner, her).state());
+            h.assertTrue(TestWallet.TAKEN.stream().noneMatch(t -> t.player().equals(owner.getUUID())) && TestWallet.BALANCES.get(owner.getUUID()) == 3000,
+                    "a fee was taken: " + TestWallet.TAKEN);
+            h.assertTrue(TestRescue.LEFT.isEmpty() && her.getMainHandItem().is(Items.CROSSBOW), "her things were left behind: " + TestRescue.LEFT);
+
+            TestMedical.down(her, true);
+            h.assertTrue(dev.apoc.lib.service.MedicalApi.get().bringRound(her) && hire(h, her).plight() == Plight.FINE && hire(h, her).onDuty(),
+                    "only down, she was not brought round as she was: " + hire(h, her).plight());
+        } finally {
+            clean(h);
+            RecruitGameTests.leave(owner);
+            her.discard();
+        }
+        h.succeed();
+    }
+
+    /**
      * Not saved by the map's refresh (the epoch moves on where she lies): she counts as dead. Everything she carried is left
      * in a corpse where she lay, her owner's; she is taken to the infirmary (in another world: the nether stands in for the
      * ark), lies there limp, held, and his screen has her waiting for her fee, with the fee. Her hire holds. A surgery kit
@@ -298,6 +336,7 @@ public final class RescueGameTests {
             CompanionEntity there = (CompanionEntity) nether.getEntity(id);
             Hires.Hire hire = hire(h, there);
             h.assertTrue(hire.plight() == Plight.INFIRMARY && hire.aboard(), "she is " + hire.plight() + ", aboard " + hire.aboard());
+            h.assertTrue(CompanionQuery.get().countedDead(id), "in the infirmary for her fee, she does not count as dead");
             h.assertTrue(there.blockPosition().equals(bed) && there.awaitingRescue(), "she does not lie at the infirmary: " + there.blockPosition()
                     + ", limp " + there.awaitingRescue());
             h.assertTrue(TestRescue.LEFT.size() == 1, "corpses left: " + TestRescue.LEFT);
@@ -613,6 +652,7 @@ public final class RescueGameTests {
                     "her fee was not taken for her revival: " + TestWallet.TAKEN);
             Hires.Hire hire = hire(h, her);
             h.assertTrue(hire.plight() == Plight.RESTING && !TestMedical.HELD.contains(her) && !her.awaitingRescue(), "paid, she did not wake to rest: " + hire.plight());
+            h.assertFalse(CompanionQuery.get().countedDead(her.getUUID()), "revived and resting, she counts as dead");
             HubView.Mate resting = mate(owner, her);
             long rest = SquadConfig.restMillis() / 1000;
             h.assertTrue(resting.state() == HubView.State.RESTING && resting.restLeft() > rest - 5 && resting.restLeft() <= rest, "resting, his screen has " + resting);

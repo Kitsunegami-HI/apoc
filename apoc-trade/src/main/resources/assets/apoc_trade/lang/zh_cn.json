@@ -332,6 +332,7 @@
   "apoc_trade.service.treat": "治疗",
   "apoc_trade.service.treat.text": "身上的伤一次治好。病和身体里面的东西（感冒、伤寒、感染、辐射、浊气、药效）这里不治，要用药。",
   "apoc_trade.service.treat.closed": "医务舱瘫痪了，修好以前不能治疗",
+  "apoc_trade.service.treat.round": "救醒：%s",
   "apoc_trade.bounty.got": "赏金：%s",
   "apoc_trade.bounty.first": "首杀！赏金：%s",
   "apoc_trade.bounty.waiting": "，撤离后到账",

@@ -467,7 +467,7 @@
   "apoc_companion.hub.mate.where": "Where: %s",
   "apoc_companion.hub.mate.order": "Order: %s",
   "apoc_companion.hub.mate.outfit": "Wearing: %s",
-  "apoc_companion.hub.mate.awaiting": "She lies where she fell, waiting to be rescued: hold a surgery kit on her to bring her round. If nobody does before the map refreshes, she counts as dead.",
+  "apoc_companion.hub.mate.awaiting": "She lies where she fell, waiting to be rescued: carry her onto a surgery bed and hold a surgery kit on her, extract carrying her, or take her to the nun and pay for treatment. If nobody does before the map refreshes, she counts as dead.",
   "apoc_companion.hub.mate.fee": "Revival fee: %s",
   "apoc_companion.hub.mate.rest": "Resting: %s left",
   "apoc_companion.hub.outfit.field": "field clothes",

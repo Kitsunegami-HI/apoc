@@ -233,6 +233,16 @@ public final class Downed {
 
     /** Up from held or down, without a rescue: every part heavily hurt, no lethal wound; the revival posted, no rescuer. */
     private static void upHeavilyHurt(LivingEntity entity, Body body) {
+        for (Part p : Part.ALL) body.set(p, body.max(p) * RELEASED);
+        broughtRound(entity, body);
+    }
+
+    /**
+     * Up from held or down, without a rescue, its parts as {@code body} has them now (heavily hurt on release or
+     * extraction; whole after the nun's treatment, lib 1.33.0 {@code MedicalApi#bringRound}): not held, not down, no lethal
+     * wound; posts {@link DownedEvent.Revive} with no rescuer. One held is rescued by it.
+     */
+    public static void broughtRound(LivingEntity entity, Body body) {
         body.setHeld(false);
         body.setDowned(false);
         body.setUnconscious(false);
@@ -240,7 +250,6 @@ public final class Downed {
         body.setDownedTicks(0);
         body.setLethal(false);
         body.setStabilized(false);
-        for (Part p : Part.ALL) body.set(p, body.max(p) * RELEASED);
         Rescue.forget(entity);
         Bodies.apply(entity, body);
         pose(entity);

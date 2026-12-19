@@ -98,8 +98,8 @@ public interface MedicalApi {
      * out), and takes no harm; it is not got up by hand. A surgery kit held on it as getting one up is (for the kit's
      * time, a charge spent) while it lies on a surgery bed ({@link #onSurgeryBed}; lib 1.31.0: off a bed a kit does
      * nothing, and the bed alone does nothing either) brings it round, up with a lethal wound ({@code DownedEvent.Revive});
-     * so do {@link #release} and {@link #extracted}, without the wound. {@link #isDowned} holds for it too. False without
-     * apoc-medical.
+     * so do {@link #release} and {@link #extracted}, without the wound, and {@link #bringRound} (lib 1.33.0), whole.
+     * {@link #isDowned} holds for it too. False without apoc-medical.
      */
     default boolean isHeld(LivingEntity entity) {
         return false;
@@ -142,8 +142,8 @@ public interface MedicalApi {
      * infirmary's): the wounds to the body, all of them. The health the parts are short of, every injury on a part
      * (bleeding of any kind, a fracture, a burn, pain), every part at zero and the lethal wound. Never what is inside:
      * illnesses (seen or not yet), infection, radiation and miasma, drugs and what they leave. Empty when there is
-     * nothing of that, for one without a body or who is down (held too: got up first), and without apoc-medical. Server
-     * side.
+     * nothing of that, for one without a body or who is down (held too: got up first, or brought round by
+     * {@link #bringRound}), and without apoc-medical. Server side.
      */
     default Optional<Treatment> treatment(LivingEntity patient) {
         return Optional.empty();
@@ -155,6 +155,28 @@ public interface MedicalApi {
      * apoc-medical.
      */
     default boolean treat(LivingEntity patient) {
+        return false;
+    }
+
+    /**
+     * What a paid treatment that brings {@code patient} round would mend (lib 1.33.0; the lead, 2026-12-19: the nun treats
+     * the dying too): for one {@link #isDowned down}, {@link #isHeld held} too, what is wrong with the body, counted as
+     * {@link #treatment} counts it for one up (the health the parts are short of, every injury, every part at zero, the
+     * lethal wound) and a line for each hurt part. Never what is inside. Present for anyone down, even with nothing
+     * counted; empty for one up (that is {@link #treatment}'s), dead, without a body, and without apoc-medical. Server
+     * side.
+     */
+    default Optional<Treatment> bringingRound(LivingEntity patient) {
+        return Optional.empty();
+    }
+
+    /**
+     * Brings {@code patient}, {@link #isDowned down} or {@link #isHeld held}, round and mends at once what
+     * {@link #bringingRound} lists (lib 1.33.0): up, every part full, no injury on any, no lethal wound; what is inside
+     * stays as it was. One held is rescued by it as by a surgery kit, but up whole. Posts {@code DownedEvent.Revive} with
+     * no rescuer. Whether anyone was brought round. Server side; nothing for one up, nor without apoc-medical.
+     */
+    default boolean bringRound(LivingEntity patient) {
         return false;
     }
 

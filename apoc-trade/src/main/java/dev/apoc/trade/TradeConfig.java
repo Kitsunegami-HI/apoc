@@ -87,6 +87,9 @@ public final class TradeConfig {
     private static final ModConfigSpec.DoubleValue TREAT_WOUND = BUILDER.defineInRange("treatWound", 15.0, 0.0, 1_000_000.0);
     private static final ModConfigSpec.DoubleValue TREAT_DISABLED = BUILDER.defineInRange("treatDisabled", 100.0, 0.0, 1_000_000.0);
     private static final ModConfigSpec.DoubleValue TREAT_LETHAL = BUILDER.defineInRange("treatLethal", 300.0, 0.0, 1_000_000.0);
+    private static final ModConfigSpec.DoubleValue TREAT_ROUND = BUILDER
+            .comment("Server: what bringing round one of his companions who is down or waiting to be rescued costs, on top of her treatment.")
+            .defineInRange("treatRound", 500.0, 0.0, 1_000_000.0);
 
     static {
         BUILDER.pop();
@@ -148,7 +151,7 @@ public final class TradeConfig {
     /** What apoc-trade goes by: the config as loaded, or what a GameTest put in its place. */
     public record Rules(Set<ResourceKey<Level>> accountDimensions, long recyclerDailyCap, MarketRules market, ServiceRules services, ValueRules values,
                         boolean gunsByBlueprint) {
-        public static final Rules DEFAULT = new Rules(Set.of(), 500L, new MarketRules(24, 0.4, 3, 1.5), new ServiceRules(0.4, 0.05, 0.5, 3, 10, 60, 3, 15, 100, 300), new ValueRules(0.05, 0.1, 1.5, 0.5, 0.2), false);
+        public static final Rules DEFAULT = new Rules(Set.of(), 500L, new MarketRules(24, 0.4, 3, 1.5), new ServiceRules(0.4, 0.05, 0.5, 3, 10, 60, 3, 15, 100, 300, 500), new ValueRules(0.05, 0.1, 1.5, 0.5, 0.2), false);
 
         /** Whether a player standing in {@code dimension} can spend from their account. */
         public boolean accountUsableIn(ResourceKey<Level> dimension) {
@@ -177,7 +180,7 @@ public final class TradeConfig {
 
     /** What services cost: see the config's {@code [services]}. */
     public record ServiceRules(double repairShare, double repairPoint, double repairMore, double anvil, double disenchant, double uncurse,
-                               double treatPoint, double treatWound, double treatDisabled, double treatLethal) {}
+                               double treatPoint, double treatWound, double treatDisabled, double treatLethal, double treatRound) {}
 
     /** How what things are made of makes their value, and that their prices: see the config's {@code [value]}. */
     public record ValueRules(double step, double wage, double shelf, double buyback, double recycler) {}
@@ -219,7 +222,7 @@ public final class TradeConfig {
         loaded = new Rules(dimensions, RECYCLER_DAILY_CAP.getAsLong(),
                 new MarketRules(RECOVER_HOURS.get(), LOWEST_PRICE.get(), URGENT.get(), URGENT_PRICE.get()),
                 new ServiceRules(REPAIR_SHARE.get(), REPAIR_POINT.get(), REPAIR_MORE.get(), ANVIL_PRICE.get(), DISENCHANT_PRICE.get(), UNCURSE_PRICE.get(),
-                        TREAT_POINT.get(), TREAT_WOUND.get(), TREAT_DISABLED.get(), TREAT_LETHAL.get()),
+                        TREAT_POINT.get(), TREAT_WOUND.get(), TREAT_DISABLED.get(), TREAT_LETHAL.get(), TREAT_ROUND.get()),
                 new ValueRules(STEP.get(), WAGE.get(), SHELF.get(), BUYBACK.get(), RECYCLER.get()), GUNS_BY_BLUEPRINT.get());
     }
 
