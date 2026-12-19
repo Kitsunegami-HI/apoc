@@ -100,6 +100,25 @@ public final class AlphaWolfGameTests {
     }
 
     /**
+     * His camo goes on through the pattern component's own codec, as it reads a name: a component of another type is left
+     * as it was (a value of the wrong type put in would break the stack as it is saved), one that is not there is no matter.
+     */
+    @GameTest(template = MobsGameTests.EMPTY)
+    public static void hisCamoGoesOnAsTheComponentReadsIt(GameTestHelper h) {
+        ItemStack stone = new ItemStack(Items.STONE);
+        Bandit.setComponent(stone, ResourceLocation.withDefaultNamespace("max_stack_size"), "snow");
+        h.assertTrue(stone.getMaxStackSize() == 64 && stone.getComponentsPatch().isEmpty(), "a number component took a name: " + stone.getComponentsPatch());
+        ItemStack block = new ItemStack(Items.PLAYER_HEAD);
+        Bandit.setComponent(block, ResourceLocation.withDefaultNamespace("note_block_sound"), "snow");
+        h.assertTrue(ResourceLocation.withDefaultNamespace("snow").equals(block.get(DataComponents.NOTE_BLOCK_SOUND)),
+                "a component that reads names did not take it: " + block.get(DataComponents.NOTE_BLOCK_SOUND));
+        Bandit.setComponent(block, ResourceLocation.withDefaultNamespace("note_block_sound"), null);
+        h.assertTrue(block.get(DataComponents.NOTE_BLOCK_SOUND) == null, "not taken off");
+        Bandit.setComponent(block, ResourceLocation.fromNamespaceAndPath("apoc_mobs", "no_such_component"), "snow");
+        h.succeed();
+    }
+
+    /**
      * Laser comes up while aiming, Shot 1 is a guaranteed zero-damage near miss, later guaranteed shots hit
      * instantaneously with zero arrow entities, and solid cover blocks the shot.
      */

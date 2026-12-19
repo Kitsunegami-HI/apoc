@@ -421,17 +421,28 @@ public class Bandit extends Monster {
     }
 
     /** Sets or removes {@code apoc_guns:pattern} on every worn armour piece if {@code apoc_guns} registered it. */
-    @SuppressWarnings("unchecked")
     public void applyCamo(@Nullable String pattern) {
-        Optional<DataComponentType<?>> maybe = BuiltInRegistries.DATA_COMPONENT_TYPE.getOptional(GUNS_PATTERN);
-        if (maybe.isEmpty()) return;
-        DataComponentType<String> type = (DataComponentType<String>) maybe.get();
         for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
             ItemStack stack = getItemBySlot(slot);
-            if (stack.isEmpty()) continue;
-            if (pattern == null) stack.remove(type);
-            else stack.set(type, pattern);
+            if (!stack.isEmpty()) setComponent(stack, GUNS_PATTERN, pattern);
         }
+    }
+
+    /**
+     * Sets {@code stack}'s component {@code id}, another mod's known only by its id, to {@code value} as that component's own
+     * codec reads it (as apoc-raid sets apoc-guns' magazines' rounds), or removes it for null. Nothing if there is no such
+     * component, or it reads no such value: a value of another type put in it would break the stack when it is saved or sent.
+     */
+    public static void setComponent(ItemStack stack, ResourceLocation id, @Nullable String value) {
+        DataComponentType<?> type = BuiltInRegistries.DATA_COMPONENT_TYPE.get(id);
+        if (type == null) return;
+        if (value == null) stack.remove(type);
+        else read(stack, type, value);
+    }
+
+    private static <T> void read(ItemStack stack, DataComponentType<T> type, String value) {
+        com.mojang.serialization.Codec<T> codec = type.codec();
+        if (codec != null) codec.parse(com.mojang.serialization.JsonOps.INSTANCE, new com.google.gson.JsonPrimitive(value)).result().ifPresent(v -> stack.set(type, v));
     }
 
     /**
