@@ -4,9 +4,11 @@ import dev.apoc.raid.ApocRaid;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.level.block.Block;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -14,13 +16,13 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * All 22 placeable and playable collectibles (5 Epic, 11 Legendary, 6 Mythic Red including the BTX PRO 9000 BLACKOUT).
+ * Placeable and playable collectibles (including Batch 2 meme/tribute collectibles and wearables).
  */
 public final class Collectibles {
     public static final ResourceLocation PLAY_ACTION = ApocRaid.id("collectible_play");
     public static final ResourceLocation PLACE_ACTION = ApocRaid.id("collectible_place");
 
-    public record Entry(CollectibleSpec spec, DeferredBlock<CollectibleBlock> block, DeferredItem<CollectibleItem> item) {}
+    public record Entry(CollectibleSpec spec, DeferredBlock<CollectibleBlock> block, DeferredItem<? extends CollectibleItem> item) {}
 
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ApocRaid.MODID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ApocRaid.MODID);
@@ -54,12 +56,35 @@ public final class Collectibles {
     public static final Entry JEWELED_MUSIC_EGG = add(new CollectibleSpec("jeweled_music_egg", Rarity.EPIC, CollectibleSpec.MEDIUM, false, 60, 20, 16f, CollectibleSpec.jeweledEgg(16f)));
     public static final Entry AMBER_RELIQUARY = add(new CollectibleSpec("amber_reliquary", Rarity.EPIC, CollectibleSpec.TALL, false, 50, 12, 0f, CollectibleSpec.amberReliquary()));
 
+    // Batch 2 meme & anime tribute collectibles
+    public static final Entry STEEL_PLATE_45 = add(new CollectibleSpec("steel_plate_45", Rarity.EPIC, CollectibleSpec.TALL, false, 15, 10, 10f, CollectibleSpec.steelPlate45(10f)));
+    public static final Entry GILDED_MANTEL_CLOCK = add(new CollectibleSpec("gilded_mantel_clock", Rarity.EPIC, CollectibleSpec.TALL, false, 40, 16, 18f, CollectibleSpec.gildedClock(18f)));
+    public static final Entry HEART_OF_THE_WORLD = add(new CollectibleSpec("heart_of_the_world", Rarity.EPIC, CollectibleSpec.MEDIUM, false, 110, 20, 6f, 0, 9, CollectibleSpec.heartOfTheWorld(6f)));
+    public static final Entry DIVERGENCE_METER = add(new CollectibleSpec("divergence_meter", Rarity.EPIC, CollectibleSpec.NIXIE, false, 40, 12, 6f, 6, 10, CollectibleSpec.divergenceMeter(6f)));
+    public static final Entry NEURALYZER_PEN = add(new CollectibleSpec("neuralyzer_pen", Rarity.EPIC, CollectibleSpec.MEDIUM, false, 16, 20, 8f, 0, 12, CollectibleSpec.neuralyzerPen(8f)));
+    public static final Entry BONFIRE_BONSAI = add(new CollectibleSpec("bonfire_bonsai", Rarity.EPIC, CollectibleSpec.MEDIUM, false, 200, 16, 6f, 0, 11, CollectibleSpec.bonfireBonsai(6f)));
+
+    // Wearable + placeable 3D collectibles
+    public static final Entry BLUE_WHITE_BOWL = addBowl(new CollectibleSpec("blue_white_bowl", Rarity.EPIC, CollectibleSpec.BOWL, false, 10, 8, 4f, CollectibleSpec.porcelainBowl(4f)));
+    public static final DeferredBlock<RipeMangoBoxBlock> RIPE_MANGO_BOX_BLOCK = BLOCKS.register("ripe_mango_box", RipeMangoBoxBlock::new);
+    public static final DeferredItem<RipeMangoBoxItem> RIPE_MANGO_BOX_ITEM = ITEMS.register("ripe_mango_box",
+            () -> new RipeMangoBoxItem(RIPE_MANGO_BOX_BLOCK.get(), new Item.Properties().rarity(Rarity.EPIC).stacksTo(1)));
+
     private Collectibles() {}
 
     private static Entry add(CollectibleSpec spec) {
         DeferredBlock<CollectibleBlock> block = BLOCKS.register(spec.id(), () -> new CollectibleBlock(spec));
         DeferredItem<CollectibleItem> item = ITEMS.register(spec.id(),
                 () -> new CollectibleItem(block.get(), new Item.Properties().rarity(spec.rarity()).stacksTo(1)));
+        Entry entry = new Entry(spec, block, item);
+        ALL.add(entry);
+        return entry;
+    }
+
+    private static Entry addBowl(CollectibleSpec spec) {
+        DeferredBlock<CollectibleBlock> block = BLOCKS.register(spec.id(), () -> new CollectibleBlock(spec));
+        DeferredItem<BlueWhiteBowlItem> item = ITEMS.register(spec.id(),
+                () -> new BlueWhiteBowlItem(block.get(), new Item.Properties().rarity(spec.rarity()).durability(1)));
         Entry entry = new Entry(spec, block, item);
         ALL.add(entry);
         return entry;
@@ -74,6 +99,7 @@ public final class Collectibles {
     private static void addToCreativeTab(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS || event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
             ALL.forEach(entry -> event.accept(entry.item().get()));
+            event.accept(RIPE_MANGO_BOX_ITEM.get());
         }
     }
 }

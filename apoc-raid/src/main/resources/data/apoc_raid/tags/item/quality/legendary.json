@@ -16,6 +16,11 @@
     "apoc_raid:silver_samovar",
     "apoc_raid:ark_snowglobe",
     "apoc_raid:brass_astrolabe",
+    "apoc_raid:explosive_dish",
+    "apoc_raid:blue_white_bowl",
+    "apoc_raid:ripe_mango_box",
+    "apoc_raid:gilded_mantel_clock",
+    "apoc_raid:bonfire_bonsai",
     { "id": "apoc_optics:quad", "required": false },
     { "id": "apoc_optics:white_phosphor", "required": false },
     { "id": "apoc_optics:thermal", "required": false }
