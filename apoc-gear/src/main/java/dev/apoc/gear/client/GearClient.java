@@ -98,6 +98,8 @@ public final class GearClient {
     @SubscribeEvent
     static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
+            ApocGear.CARRIERS.forEach(item ->
+                    ItemProperties.register(item.get(), Patterns.property(), (stack, level, entity, seed) -> Patterns.index(stack)));
             ApocGear.WEARABLES.forEach(item ->
                     ItemProperties.register(item.get(), Patterns.property(), (stack, level, entity, seed) -> Patterns.index(stack)));
             OrdnanceClientFx.init();

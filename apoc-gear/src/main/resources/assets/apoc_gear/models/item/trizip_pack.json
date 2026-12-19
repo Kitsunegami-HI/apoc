@@ -1,0 +1,20 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "apoc_gear:item/trizip_pack"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "apoc_gear:pattern": 1
+      },
+      "model": "apoc_gear:item/trizip_pack_black"
+    },
+    {
+      "predicate": {
+        "apoc_gear:pattern": 2
+      },
+      "model": "apoc_gear:item/trizip_pack_camo"
+    }
+  ]
+}
