@@ -172,6 +172,7 @@ public final class Speech {
     private static void show(Channel channel, CompanionEntity her, String event, String key, Map<String, Component> fills, boolean quiet, Rule rule, long now) {
         channel.busyUntil = now + rule.ticks();
         her.voice().spoke = now;
+        her.saying(event, rule.ticks());
         List<String> names = new ArrayList<>(fills.keySet());
         List<Component> values = new ArrayList<>();
         for (String name : names) values.add(fills.get(name));

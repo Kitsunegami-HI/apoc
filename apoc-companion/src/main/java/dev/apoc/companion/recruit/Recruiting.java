@@ -113,6 +113,8 @@ public final class Recruiting {
         long price = price();
         if (price > 0 && !Wallet.get().withdraw(player.getUUID(), price, ACTION)) return Outcome.POOR;
         join(her, player.getUUID());
+        // The money in her hand: 见钱眼开 (coins in her eyes), then glad to be along.
+        her.act("act_greedy", 35);
         her.say(dev.apoc.companion.Lines.RECRUITED);
         LOG.info("{} took on {} ({}) for {}", player.getGameProfile().getName(), her.getDisplayName().getString(), her.getUUID(), price);
         return Outcome.HIRED;

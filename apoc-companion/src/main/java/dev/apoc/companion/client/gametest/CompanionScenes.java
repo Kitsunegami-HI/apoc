@@ -51,7 +51,7 @@ import org.slf4j.Logger;
  * ({@code ./gradlew :apoc-companion:runClient -PcompanionScenes}, with {@code -PcompanionWith=apoc-guns} for the 3D
  * armour). Left to right: the field outfit bare, the shop outfit bare, vanilla iron armour, apoc-guns' armour (if it is
  * there), apoc-gear's rig, backpack, mask and goggles over a helmet and trousers, and a heavy set. Other sets of shots:
- * {@code moves}, {@code guard}, {@code recruit}, {@code ragdoll}, {@code shop} (each its own {@code setUp…}). Pictures go to
+ * {@code moves}, {@code guard}, {@code recruit}, {@code ragdoll}, {@code shop}, {@code faces} (each its own {@code setUp…}). Pictures go to
  * {@code screenshots/apoc-companion_<shot>.png}; the client quits after the last.
  */
 @EventBusSubscriber(modid = ApocCompanion.MODID, value = Dist.CLIENT)
@@ -120,7 +120,8 @@ public final class CompanionScenes {
                 String which = System.getProperty("apoc.companion.scenes");
                 onServer("moves".equals(which) ? CompanionScenes::setUpMoves : "guard".equals(which) ? CompanionScenes::setUpGuard
                         : "recruit".equals(which) ? CompanionScenes::setUpRecruit : "ragdoll".equals(which) ? CompanionScenes::setUpRagdoll
-                        : "shop".equals(which) ? CompanionScenes::setUpShop : "fixes".equals(which) ? CompanionScenes::setUpFixes : CompanionScenes::setUp);
+                        : "shop".equals(which) ? CompanionScenes::setUpShop : "fixes".equals(which) ? CompanionScenes::setUpFixes
+                        : "faces".equals(which) ? CompanionScenes::setUpFaces : CompanionScenes::setUp);
                 next(0);
             }
             default -> {
@@ -588,6 +589,68 @@ public final class CompanionScenes {
         SHOTS.add(new Shot("ragdoll_getup_3_1s", gx + 3.2, GROUND + 0.8, 2.5, 90, 10, p -> {}, () -> {}, 12));
         SHOTS.add(new Shot("ragdoll_getup_4_3s", gx + 3.2, GROUND + 0.8, 2.5, 90, 10, p -> {}, () -> {}, 40));
     }
+
+    /**
+     * {@code -PcompanionScenes=faces}: each of her faces (the companion spec, 表情) in each outfit, held (and no blinking),
+     * from the front close up and from five blocks off; for the contact sheets
+     * ({@code tools/art/apoc_art/companion_faces.py --sheet}).
+     */
+    private static void setUpFaces(ServerPlayer player) {
+        dev.apoc.companion.client.render.CompanionRenderer.blinks = false;
+        Outfit[] outfits = {Outfit.FIELD, Outfit.SHOP};
+        dev.apoc.companion.face.Face[] faces = dev.apoc.companion.face.Face.values();
+        // The middle of her face over her feet, in blocks (the trader's head is bigger); the close-up: its camera's height,
+        // a little higher (to have the marks over her head in), and how far off it stands.
+        double[] face = {1.14, 1.25}, nearY = {1.26, 1.40}, near = {0.65, 0.70};
+        // Two rows facing away from each other (field to the north, shop to the south), so neither is behind the other's shots.
+        double[] rowZ = {0.5, -23.5};
+        float[] facing = {180, 0};
+        SHOTS.add(new Shot("face_ready", 0, GROUND + 8, -11.5, 0, 30, p -> {
+            for (int o = 0; o < outfits.length; o++) {
+                for (int i = 0; i < faces.length; i++) {
+                    CompanionEntity c = ApocCompanion.COMPANION.get().create(p.serverLevel());
+                    if (c == null) continue;
+                    c.moveTo(i * 4 + 0.5, GROUND, rowZ[o], facing[o], 0);
+                    c.setYHeadRot(facing[o]);
+                    c.setYBodyRot(facing[o]);
+                    c.setNoAi(true);
+                    c.setOutfit(outfits[o]);
+                    p.serverLevel().addFreshEntity(c);
+                    c.forceFace(faces[i]);
+                }
+            }
+            // Under a helmet: the faces with brows over her fringe, and the marks.
+            for (int k = 0; k < HELMETED.length; k++) {
+                CompanionEntity c = ApocCompanion.COMPANION.get().create(p.serverLevel());
+                if (c == null) continue;
+                c.moveTo(80 + k * 4 + 0.5, GROUND, rowZ[0], facing[0], 0);
+                c.setYHeadRot(facing[0]);
+                c.setYBodyRot(facing[0]);
+                c.setNoAi(true);
+                c.setItemSlot(EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
+                p.serverLevel().addFreshEntity(c);
+                c.forceFace(HELMETED[k]);
+            }
+        }, () -> {}, 60));
+        for (int o = 0; o < outfits.length; o++) {
+            // The camera on her front: north of the field row looking south, south of the shop row looking north.
+            double toward = o == 0 ? -1 : 1;
+            for (int i = 0; i < faces.length; i++) {
+                double x = i * 4 + 0.5;
+                String name = "face_" + outfits[o].serialName() + "_" + faces[i].name().toLowerCase(java.util.Locale.ROOT);
+                SHOTS.add(new Shot(name + "_near", x, GROUND + nearY[o], rowZ[o] + toward * near[o], 180 - facing[o], 0, p -> {}, () -> {}, 16));
+                SHOTS.add(new Shot(name + "_far", x, GROUND + face[o], rowZ[o] + toward * 5, 180 - facing[o], 0, p -> {}, () -> {}, 16));
+            }
+        }
+        for (int k = 0; k < HELMETED.length; k++) {
+            SHOTS.add(new Shot("face_helmet_" + HELMETED[k].name().toLowerCase(java.util.Locale.ROOT), 80 + k * 4 + 0.5, GROUND + nearY[0],
+                    rowZ[0] - near[0] - 0.1, 0, 0, p -> {}, () -> {}, 16));
+        }
+    }
+
+    /** The faces the faces scene shows under a helmet as well. */
+    private static final dev.apoc.companion.face.Face[] HELMETED = {dev.apoc.companion.face.Face.ANGRY, dev.apoc.companion.face.Face.ALERT,
+            dev.apoc.companion.face.Face.WORRIED};
 
     /**
      * {@code -PcompanionScenes=fixes} (with {@code -PcompanionWith=apoc-optics,apoc-guns} for the devices and the guns'
