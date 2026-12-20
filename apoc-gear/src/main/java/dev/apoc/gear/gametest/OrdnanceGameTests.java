@@ -1654,8 +1654,9 @@ public final class OrdnanceGameTests {
     }
 
     /**
-     * A chemlight glows its time and is gone, as a block (its scheduled tick, which goes with it if it is picked up first)
-     * and lying as an entity; a road flare is not timed so, it burns out.
+     * A chemlight a player puts down or throws glows its time and is gone, as a block (its scheduled tick, which goes with
+     * it if it is picked up first) and lying as an entity; one a structure or a command puts there glows for good; a road
+     * flare is not timed so, it burns out.
      */
     @GameTest(template = ARENA, batch = "ordnance_chemlight_time", timeoutTicks = 60)
     public static void chemlightsGoOutAfterTheirTime(GameTestHelper h) {
@@ -1663,27 +1664,32 @@ public final class OrdnanceGameTests {
         AtomicReference<ThrownGlowStickEntity> lyingRef = new AtomicReference<>();
         AtomicReference<ThrownGlowStickEntity> flareRef = new AtomicReference<>();
         BlockPos green = new BlockPos(3, 1, 3), ir = new BlockPos(5, 1, 3), flare = new BlockPos(7, 1, 3);
+        BlockPos thrown = new BlockPos(11, 1, 3);
         h.runAtTickTime(2, () -> {
             try {
+                // Set there as a structure or a command sets blocks: not timed.
                 h.setBlock(green, Ordnance.CHEMLIGHT_GREEN_BLOCK.get().defaultBlockState());
-                h.setBlock(ir, Ordnance.CHEMLIGHT_IR_BLOCK.get().defaultBlockState());
                 h.setBlock(flare, Ordnance.ROAD_FLARE_BLOCK.get().defaultBlockState());
                 ServerLevel level = h.getLevel();
-                h.assertTrue(level.getBlockTicks().hasScheduledTick(h.absolutePos(green), Ordnance.CHEMLIGHT_GREEN_BLOCK.get())
-                                && level.getBlockTicks().hasScheduledTick(h.absolutePos(ir), Ordnance.CHEMLIGHT_IR_BLOCK.get()),
-                        "a chemlight put down should have its glow timed");
+                h.assertTrue(!level.getBlockTicks().hasScheduledTick(h.absolutePos(green), Ordnance.CHEMLIGHT_GREEN_BLOCK.get()),
+                        "a chemlight a structure or a command put there should glow for good");
                 h.assertTrue(!level.getBlockTicks().hasScheduledTick(h.absolutePos(flare), Ordnance.ROAD_FLARE_BLOCK.get()),
                         "a road flare burns out instead");
 
-                // Its time comes: it is gone, leaving nothing.
-                BlockState state = h.getBlockState(green);
-                state.tick(level, h.absolutePos(green), level.random);
-                assertAir(h, 3, 1, 3, "a chemlight whose glow is spent should be gone");
-
-                // Picked up first, its tick goes with it: one put down there again is timed afresh.
                 ServerPlayer picker = player(h, 5.5, 1.0, 4.5, 180.0F, 60.0F);
                 try {
+                    // Put down by hand (sneak + right-click on the floor): timed.
                     picker.setShiftKeyDown(true);
+                    picker.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Ordnance.CHEMLIGHT_IR.get()));
+                    BlockPos floor = h.absolutePos(ir.below());
+                    picker.gameMode.useItemOn(picker, level, picker.getMainHandItem(), InteractionHand.MAIN_HAND,
+                            new BlockHitResult(Vec3.atCenterOf(floor).add(0.0, 0.5, 0.0), Direction.UP, floor, false));
+                    h.assertTrue(h.getBlockState(ir).is(Ordnance.CHEMLIGHT_IR_BLOCK.get()), "sneak + right-click should put the chemlight down");
+                    h.assertTrue(level.getBlockTicks().hasScheduledTick(h.absolutePos(ir), Ordnance.CHEMLIGHT_IR_BLOCK.get()),
+                            "a chemlight put down by hand should have its glow timed");
+                    picker.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+
+                    // Picked up first, its tick goes with it: one put down there again is timed afresh.
                     BlockState irState = h.getBlockState(ir);
                     irState.useWithoutItem(level, picker, new BlockHitResult(Vec3.atCenterOf(h.absolutePos(ir)), Direction.UP,
                             h.absolutePos(ir), false));
@@ -1694,6 +1700,7 @@ public final class OrdnanceGameTests {
                     leave(picker);
                 }
 
+                dropStick(h, new ItemStack(Ordnance.CHEMLIGHT_BLUE.get()), new Vec3(11.5, 1.6, 3.5), null);
                 h.setBlock(6, 1, 6, Blocks.STONE_SLAB);
                 lyingRef.set(dropStick(h, new ItemStack(Ordnance.CHEMLIGHT_GREEN.get()), new Vec3(6.5, 2.2, 6.5), null));
                 h.setBlock(9, 1, 6, Blocks.STONE_SLAB);
@@ -1705,6 +1712,15 @@ public final class OrdnanceGameTests {
         });
         h.runAtTickTime(14, () -> {
             try {
+                // Thrown onto a floor that holds it: a block, timed; its time comes and it is gone, leaving nothing.
+                ServerLevel level = h.getLevel();
+                h.assertTrue(h.getBlockState(thrown).is(Ordnance.CHEMLIGHT_BLUE_BLOCK.get()), "a thrown chemlight should become a block");
+                h.assertTrue(level.getBlockTicks().hasScheduledTick(h.absolutePos(thrown), Ordnance.CHEMLIGHT_BLUE_BLOCK.get()),
+                        "a thrown chemlight should have its glow timed");
+                h.getBlockState(thrown).tick(level, h.absolutePos(thrown), level.random);
+                assertAir(h, 11, 1, 3, "a chemlight whose glow is spent should be gone");
+                h.assertTrue(h.getBlockState(green).is(Ordnance.CHEMLIGHT_GREEN_BLOCK.get()), "an untimed chemlight should still glow");
+
                 ThrownGlowStickEntity lying = lyingRef.get();
                 h.assertTrue(lying.isAlive() && lying.isResting(), "a chemlight on a slab should lie there as an entity");
                 h.assertTrue(lying.glowedTicks() > 0, "a lying chemlight should count its glow");

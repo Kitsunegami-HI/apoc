@@ -230,6 +230,7 @@ public class ThrownGlowStickEntity extends ThrowableItemProjectile {
             level.restoringBlockSnapshots = false;
             return false;
         }
+        if (state.getBlock() instanceof GlowStickBlock block) block.startGlow(level, pos);
         level.playSound(null, pos, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.45F, 1.4F);
         return true;
     }

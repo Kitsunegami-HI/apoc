@@ -26,8 +26,9 @@ public final class GearConfig {
             .defineInRange("backpackMinutes", 30, 1, 100_000);
 
     private static final ModConfigSpec.IntValue CHEMLIGHT_MINUTES = BUILDER
-            .comment("Minutes a chemlight glows, thrown or put down, before it goes out and is gone. Counted as a dropped item's",
-                    "time is: only while its chunk is loaded. A road flare burns for a minute and is gone.")
+            .comment("Minutes a chemlight a player puts down or throws glows before it goes out and is gone. Counted as a dropped",
+                    "item's time is: only while its chunk is loaded. One a structure or a command put there glows for good.",
+                    "A road flare burns for a minute and is gone.")
             .defineInRange("chemlightMinutes", 30, 1, 100_000);
 
     static {
