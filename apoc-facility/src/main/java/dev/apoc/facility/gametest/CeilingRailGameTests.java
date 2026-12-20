@@ -181,6 +181,34 @@ public final class CeilingRailGameTests {
     }
 
     @GameTest(template = AREA, batch = BATCH)
+    public static void blockInDoorwayStepPartsPowerAndClearingItJoinsAgain(GameTestHelper h) {
+        // A 3-tall corridor (x=2..4: floor y=1, ceiling y=5) opening into a 4-tall hall (x=5..7: ceiling y=6)
+        for (int x = 2; x <= 7; x++) {
+            h.setBlock(new BlockPos(x, 1, 4), Blocks.STONE);
+            h.setBlock(new BlockPos(x, x <= 4 ? 5 : 6, 4), Blocks.STONE);
+        }
+        BlockState rail = MilitaryBlocks.CEILING_RAIL.get().defaultBlockState();
+        BlockPos corridor = new BlockPos(3, 4, 4);
+        h.setBlock(corridor, rail);
+        h.setBlock(new BlockPos(4, 4, 4), rail);
+        h.setBlock(new BlockPos(5, 5, 4), rail);
+        h.setBlock(new BlockPos(6, 5, 4), MilitaryBlocks.RAIL_MOTOR.get().defaultBlockState());
+        h.assertTrue(h.getBlockState(corridor).getValue(CeilingRailBlock.POWERED),
+                "corridor rail must be powered from the hall's motor through the doorway step");
+
+        // A block put under the hall rail, in the step, parts the corridor from the motor; taking it out joins them again
+        BlockPos step = new BlockPos(5, 4, 4);
+        h.setBlock(step, Blocks.STONE);
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertFalse(h.getBlockState(corridor).getValue(CeilingRailBlock.POWERED),
+                        "corridor rail parted from every motor must lose power"))
+                .thenExecute(() -> h.setBlock(step, Blocks.AIR))
+                .thenWaitUntil(() -> h.assertTrue(h.getBlockState(corridor).getValue(CeilingRailBlock.POWERED),
+                        "corridor rail joined to the motor again must be powered"))
+                .thenSucceed();
+    }
+
+    @GameTest(template = AREA, batch = BATCH)
     public static void gunfireBreaksMotorButPassesThroughRail(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         BlockPos railPos = new BlockPos(20, 4, 10);

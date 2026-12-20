@@ -6,6 +6,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -108,7 +109,22 @@ public class CeilingRailBlock extends Block {
         if (updated.getValue(BROKEN) && updated.getValue(POWERED)) {
             updated = updated.setValue(POWERED, false);
         }
+        // A block put in or taken out of a doorway step parts or joins the track without a rail coming or going:
+        // which side still reaches a motor is looked at again on the next tick.
+        if (level instanceof ServerLevel && linksChanged(state, updated)) {
+            level.scheduleTick(currentPos, this, 1);
+        }
         return updated;
+    }
+
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        CeilingRailNetwork.refreshAround(level, pos);
+    }
+
+    private static boolean linksChanged(BlockState a, BlockState b) {
+        return a.getValue(NORTH) != b.getValue(NORTH) || a.getValue(EAST) != b.getValue(EAST)
+                || a.getValue(SOUTH) != b.getValue(SOUTH) || a.getValue(WEST) != b.getValue(WEST);
     }
 
     @Override
