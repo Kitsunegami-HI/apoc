@@ -10,6 +10,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -38,8 +39,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * Placed chemical glowstick or burning road flare lying flat on the floor.
  * Visible chemlights emit local colored light (level 9); {@link GlowKind#IR} emits zero vanilla light
  * and only reveals its beacon silhouette when viewed under night vision; {@link GlowKind#FLARE}
- * burns intensely (level 14) for 60 seconds and is gone. A chemlight glows for {@link GearConfig#chemlightTicks} (a
- * scheduled tick, so counted only while it is loaded) and is gone.
+ * burns intensely (level 14) for 60 seconds and is gone. A chemlight a player puts down or throws glows for
+ * {@link GearConfig#chemlightTicks} (a scheduled tick, so counted only while it is loaded) and is gone; one a structure
+ * or a command puts there is not timed, and glows for good.
  */
 public class GlowStickBlock extends BaseEntityBlock {
     public enum GlowKind {
@@ -90,12 +92,19 @@ public class GlowStickBlock extends BaseEntityBlock {
         builder.add(FACING, LIT);
     }
 
+    /** Put down by hand: its glow is timed. */
     @Override
-    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
-        super.onPlace(state, level, pos, oldState, movedByPiston);
-        if (!level.isClientSide && kind != GlowKind.FLARE && !oldState.is(this)) {
-            level.scheduleTick(pos, this, GearConfig.chemlightTicks());
-        }
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        startGlow(level, pos);
+    }
+
+    /**
+     * Times the glow of the chemlight a player has just put at {@code pos}, by hand or thrown; a road flare burns out
+     * instead. Structures and commands do not call it, so theirs glow for good.
+     */
+    public void startGlow(Level level, BlockPos pos) {
+        if (!level.isClientSide && kind != GlowKind.FLARE) level.scheduleTick(pos, this, GearConfig.chemlightTicks());
     }
 
     /** A chemlight's glow is spent: it is gone. */

@@ -54,10 +54,12 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
     private static final float HELD = 0.85F * 0.9375F;
     /**
      * Layers of her clips, lowest first (the companion spec, sections 5 and 表情): what her face hides at rest, her body's,
-     * her face, her blinks and her talk, then one-off actions over all.
+     * her face, her blinks and her talk, her hair tucked under a helmet, then one-off actions over all.
      */
     public static final String REST = "rest", BASE = "base", UPPER = "upper", LEAN = "lean", FACE = "face", BLINK = "blink", TALK = "talk",
-            ACTION = "action";
+            GEAR = "gear", ACTION = "action";
+    /** Her clip that tucks her hair in under what is on her head ({@link dev.apoc.companion.client.fit.Covers#HELMET_FIT}). */
+    public static final String GEAR_HELMET = "gear_helmet";
     /** Fades (seconds), as the spec has them: her stance, how she holds a gun, a round fired, a reload begun; her face. */
     private static final float STANCE_FADE = 0.25F, GUN_FADE = 0.15F, FIRE_FADE = 0.05F, RELOAD_FADE = 0.1F, FACE_FADE = 0.12F;
     /** Between her blinks (seconds): at least, and at most this much more. */
@@ -111,7 +113,8 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         }
         Rig rig = loaded.rig();
         float now = (companion.tickCount + partialTick) / 20F;
-        animate(companion, loaded, now, partialTick);
+        ArmourFits.Worn worn = ArmourFits.worn(companion, rig);
+        animate(companion, loaded, now, partialTick, worn.headGear());
 
         if (this.entityRenderDispatcher.shouldRenderHitBoxes()) RagdollDebug.draw(companion, partialTick, pose, buffers);
         pose.pushPose();
@@ -133,7 +136,6 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         }
         pose.scale(SCALE, SCALE, SCALE);
 
-        ArmourFits.Worn worn = ArmourFits.worn(companion, rig);
         Map<String, Integer> index = ArmourFits.boneIndex(rig);
         PoseStack.Pose[] poses = new PoseStack.Pose[index == null ? rig.bones().size() : index.size()];
         int overlay = LivingEntityRenderer.getOverlayCoords(companion, 0);
@@ -156,8 +158,8 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
      * a gun on the upper layer, a round's kick and a reload over it until they are done; a lean; one-off actions over all.
      * Her head turns to where she looks; aiming, her chest turns up or down with it.
      */
-    private void animate(CompanionEntity companion, CompanionModels.Loaded loaded, float now, float partialTick) {
-        Animator animator = animators.computeIfAbsent(companion, c -> new Animator(REST, BASE, UPPER, LEAN, FACE, BLINK, TALK, ACTION));
+    private void animate(CompanionEntity companion, CompanionModels.Loaded loaded, float now, float partialTick, boolean headGear) {
+        Animator animator = animators.computeIfAbsent(companion, c -> new Animator(REST, BASE, UPPER, LEAN, FACE, BLINK, TALK, GEAR, ACTION));
         Seen seen = this.seen.computeIfAbsent(companion, Seen::new);
         Map<String, Clip> clips = loaded.clips();
         java.util.function.Predicate<String> has = clips::containsKey;
@@ -261,6 +263,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         seen.hurt = hurt;
 
         face(companion, animator, seen, clips, now);
+        helmet(animator, clips, headGear, now);
         animator.apply(loaded.rig(), now);
         if (seen.flap != null) {
             // Talking with a mouth of her face's: it opens and closes to the beat of her talk clip.
@@ -293,6 +296,16 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         }
         // Her ragdoll over it all, if she is one (or her tail is), and the way out of it.
         Ragdolls.pose(companion, loaded, partialTick, now);
+    }
+
+    /**
+     * Her hair under what is on her head (the companion spec, section 2): her clip {@code gear_helmet}, if her model has one,
+     * while something is drawn in her head slot, coming and going at once as the helmet does.
+     */
+    public static void helmet(Animator animator, Map<String, Clip> clips, boolean headGear, float now) {
+        Clip tuck = clips.get(GEAR_HELMET);
+        if (headGear && tuck != null) animator.play(GEAR, tuck, 0, now);
+        else animator.stop(GEAR, 0, now);
     }
 
     /**
