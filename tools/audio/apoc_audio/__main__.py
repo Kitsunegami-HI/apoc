@@ -1,0 +1,235 @@
+"""apoc-audio: turns recorded voice lines into the game's sounds.
+
+    uv run --project tools/audio apoc-audio voices <recordings folder> [--character senryou]
+
+For each character in tools/audio/voices/<id>.toml (or the one named), reads its recordings (MP3 or WAV, as delivered)
+from the folder given and writes, in apoc-companion's resources:
+
+- assets/apoc_companion/sounds/voice/<id>/...ogg: mono Ogg Vorbis (the game places only mono sounds in the world), the
+  silence before and after cut off, levelled by kind;
+- assets/apoc_companion/sounds.json: one sound event a recording, voice.<id>.<line> and voice.<id>.react.<kind>.<n>;
+- data/apoc_companion/apoc_companion/voices/<id>.json: how long each runs, in ticks, for the server (speech.VoiceTable).
+
+The same recordings give the same bytes every time: the Ogg stream's serial number, which the encoder draws at random,
+is set from the file's name.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+import tomllib
+import zlib
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+
+ROOT = Path(__file__).resolve().parents[3]
+TABLES = Path(__file__).resolve().parents[1] / "voices"
+RESOURCES = ROOT / "apoc-companion" / "src" / "main" / "resources"
+ASSETS = RESOURCES / "assets" / "apoc_companion"
+DATA = RESOURCES / "data" / "apoc_companion" / "apoc_companion" / "voices"
+NAMESPACE = "apoc_companion"
+
+# Analysis frames (seconds); a frame is speech when louder than this share of the loudest frame (and than the floor).
+FRAME = 0.01
+SPEECH_SHARE = 0.03
+FLOOR = 0.001
+# Kept of the silence before and after the speech (seconds): a breath in before, the tail of the last word after.
+LEAD = 0.04
+TAIL = 0.12
+# Level of the speech (RMS over its speech frames, dBFS) by kind; no louder than this peak; raised at most this (dB).
+LEVEL = {"line": -18.0, "quiet": -26.0, "effort": -19.0, "breath": -27.0}
+PEAK = 0.89
+MOST_GAIN = 12.0
+# How far off she is heard (blocks; the game's linear fall-off), by kind: a line as far as the squad sees its subtitle
+# (speech.Speech.HEARD), a whisper up close.
+HEARD = {"line": 32, "quiet": 12, "effort": 20, "breath": 12}
+# Reactions that are breathing (levelled and heard as such); the others are effort and pain.
+BREATHS = {"down_breath", "coma_breath", "catch_breath", "faint", "out", "wake", "got_up"}
+# Vorbis quality, 0 to 1.
+QUALITY = 0.45
+# Samples handed to the encoder at a time.
+BLOCK = 4096
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="apoc-audio")
+    sub = parser.add_subparsers(dest="command", required=True)
+    voices = sub.add_parser("voices", help="convert characters' recordings into the game's voice sounds")
+    voices.add_argument("recordings", type=Path, help="the folder of the delivered recordings")
+    voices.add_argument("--character", help="only this character (its table's name, as senryou)")
+    args = parser.parse_args()
+    if args.command == "voices":
+        tables = sorted(TABLES.glob("*.toml"))
+        if args.character:
+            tables = [t for t in tables if t.stem == args.character]
+            if not tables:
+                sys.exit(f"no table tools/audio/voices/{args.character}.toml")
+        for table in tables:
+            convert(table, args.recordings)
+
+
+def convert(table_path: Path, recordings: Path) -> None:
+    table = tomllib.loads(table_path.read_text(encoding="utf-8"))
+    who = table_path.stem
+    out_dir = ASSETS / "sounds" / "voice" / who
+    # What an earlier run wrote for this character goes: a recording taken out of the table is gone from the game too.
+    if out_dir.exists():
+        for old in out_dir.rglob("*.ogg"):
+            old.unlink()
+    sounds = {k: v for k, v in load_sounds().items() if not k.startswith(f"voice.{who}.")}
+    lengths: dict[str, dict] = {"lines": {}, "reactions": {}}
+
+    for line, source in sorted(table.get("lines", {}).items()):
+        kind = "quiet" if ".quiet." in line else "line"
+        audio, rate = trimmed(*read(recordings, source))
+        audio = levelled([audio], rate, kind)[0]
+        write(out_dir / f"{line}.ogg", audio, rate)
+        sounds[f"voice.{who}.{line}"] = event(f"voice/{who}/{line}", HEARD[kind])
+        lengths["lines"][line] = ticks(audio, rate)
+
+    for name, sources in sorted(table.get("reactions", {}).items()):
+        kind = "breath" if name in BREATHS else "effort"
+        clips = [trimmed(*read(recordings, s)) for s in sources]
+        rate = clips[0][1]
+        if any(r != rate for _, r in clips):
+            sys.exit(f"{who} {name}: its takes are at different rates")
+        lengths["reactions"][name] = []
+        for n, audio in enumerate(levelled([c for c, _ in clips], rate, kind), start=1):
+            write(out_dir / "react" / f"{name}.{n}.ogg", audio, rate)
+            sounds[f"voice.{who}.react.{name}.{n}"] = event(f"voice/{who}/react/{name}.{n}", HEARD[kind])
+            lengths["reactions"][name].append(ticks(audio, rate))
+
+    save_sounds(sounds)
+    DATA.mkdir(parents=True, exist_ok=True)
+    (DATA / f"{who}.json").write_text(json.dumps(lengths, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    n_reactions = sum(len(v) for v in lengths["reactions"].values())
+    print(f"{who}: {len(lengths['lines'])} lines, {n_reactions} reactions -> {out_dir.relative_to(ROOT).as_posix()}")
+
+
+def read(recordings: Path, name: str) -> tuple[np.ndarray, int]:
+    for ext in (".mp3", ".wav", ".ogg", ".flac"):
+        f = recordings / f"{name}{ext}"
+        if f.exists():
+            x, rate = sf.read(f, always_2d=True, dtype="float64")
+            return x.mean(axis=1), rate
+    sys.exit(f"no recording {name} in {recordings}")
+
+
+def frames(audio: np.ndarray, rate: int) -> tuple[np.ndarray, int]:
+    hop = max(1, int(rate * FRAME))
+    n = len(audio) // hop
+    rms = np.sqrt((audio[: n * hop].reshape(n, hop) ** 2).mean(axis=1))
+    return rms, hop
+
+
+def speech(rms: np.ndarray) -> np.ndarray:
+    return rms > max(float(rms.max()) * SPEECH_SHARE, FLOOR)
+
+
+def trimmed(audio: np.ndarray, rate: int) -> tuple[np.ndarray, int]:
+    rms, hop = frames(audio, rate)
+    on = np.where(speech(rms))[0]
+    if len(on) == 0:
+        return audio, rate
+    start = max(0, on[0] * hop - int(LEAD * rate))
+    end = min(len(audio), (on[-1] + 1) * hop + int(TAIL * rate))
+    out = audio[start:end].copy()
+    # Short fades, so the cuts make no click.
+    fade = min(len(out) // 4, int(0.005 * rate))
+    if fade > 0:
+        ramp = np.linspace(0.0, 1.0, fade)
+        out[:fade] *= ramp
+        out[-fade:] *= ramp[::-1]
+    return out, rate
+
+
+def level(audio: np.ndarray, rate: int) -> float:
+    rms, _ = frames(audio, rate)
+    on = speech(rms)
+    loud = rms[on] if on.any() else rms
+    return 20 * math.log10(max(1e-9, float(np.sqrt((loud ** 2).mean()))))
+
+
+def levelled(clips: list[np.ndarray], rate: int, kind: str) -> list[np.ndarray]:
+    """One gain for all the takes of a kind, so they keep how much louder one is than another (a gasp, a held breath)."""
+    mean = sum(level(c, rate) for c in clips) / len(clips)
+    gain = 10 ** (min(MOST_GAIN, LEVEL[kind] - mean) / 20)
+    peak = max(float(np.abs(c).max()) for c in clips)
+    if peak * gain > PEAK:
+        gain = PEAK / peak
+    return [c * gain for c in clips]
+
+
+def ticks(audio: np.ndarray, rate: int) -> int:
+    return math.ceil(len(audio) / rate * 20)
+
+
+def write(path: Path, audio: np.ndarray, rate: int) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    samples = audio.astype(np.float32)
+    # In blocks: libsndfile's Vorbis encoder overflows the stack on Windows given a long clip at once.
+    with sf.SoundFile(path, "w", rate, 1, format="OGG", subtype="VORBIS", compression_level=1 - QUALITY) as f:
+        for i in range(0, len(samples), BLOCK):
+            f.write(samples[i:i + BLOCK])
+    serial = zlib.crc32(path.relative_to(ASSETS).as_posix().encode()) & 0x7FFFFFFF
+    path.write_bytes(fixed_serial(bytearray(path.read_bytes()), serial))
+
+
+def event(path: str, heard: int) -> dict:
+    return {"sounds": [{"name": f"{NAMESPACE}:{path}", "attenuation_distance": heard}]}
+
+
+def load_sounds() -> dict:
+    f = ASSETS / "sounds.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+
+
+def save_sounds(sounds: dict) -> None:
+    f = ASSETS / "sounds.json"
+    f.write_text(json.dumps(dict(sorted(sounds.items())), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+# --- Ogg pages: the serial number, and each page's checksum after it.
+
+def _ogg_table() -> list[int]:
+    table = []
+    for i in range(256):
+        r = i << 24
+        for _ in range(8):
+            r = ((r << 1) ^ 0x04C11DB7) if r & 0x80000000 else (r << 1)
+            r &= 0xFFFFFFFF
+        table.append(r)
+    return table
+
+
+_OGG_CRC = _ogg_table()
+
+
+def _ogg_crc(page: bytes) -> int:
+    crc = 0
+    for b in page:
+        crc = ((crc << 8) & 0xFFFFFFFF) ^ _OGG_CRC[((crc >> 24) ^ b) & 0xFF]
+    return crc
+
+
+def fixed_serial(data: bytearray, serial: int) -> bytes:
+    i = 0
+    while i < len(data):
+        if data[i:i + 4] != b"OggS":
+            raise ValueError(f"not an Ogg page at {i}")
+        segments = data[i + 26]
+        end = i + 27 + segments + sum(data[i + 27:i + 27 + segments])
+        data[i + 14:i + 18] = serial.to_bytes(4, "little")
+        data[i + 22:i + 26] = b"\0\0\0\0"
+        data[i + 22:i + 26] = _ogg_crc(bytes(data[i:end])).to_bytes(4, "little")
+        i = end
+    return bytes(data)
+
+
+if __name__ == "__main__":
+    main()
