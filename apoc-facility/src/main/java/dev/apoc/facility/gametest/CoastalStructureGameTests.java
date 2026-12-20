@@ -69,13 +69,13 @@ public final class CoastalStructureGameTests {
 
     private CoastalStructureGameTests() {}
 
-    /** All four coastal structures live in {@code apoc_facility:coastal}, have no desert twins, reject flat dry land, and stand on Overworld shores facing the sea. */
+    /** All four coastal structures live in {@code apoc_facility:military} with the other buildings (one a cell), have no desert twins, reject flat dry land, and stand on Overworld shores facing the sea. */
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
     public static void coastalStructuresStandOnOverworldShoresFacingTheSea(GameTestHelper h) {
         RegistryAccess registries = h.getLevel().registryAccess();
         var structures = registries.registryOrThrow(Registries.STRUCTURE);
         for (String name : COASTAL_STRUCTURES) {
-            StructureTestHelper.assertWorldgenRegistered(h, ApocFacility.id(name), ApocFacility.id("coastal"));
+            StructureTestHelper.assertWorldgenRegistered(h, ApocFacility.id(name), ApocFacility.id("military"));
             Structure s = structures.get(ApocFacility.id(name));
             h.assertTrue(s instanceof CoastalStructure, name + " is not a CoastalStructure");
             h.assertFalse(structures.containsKey(ApocFacility.id(name + "_desert")),
