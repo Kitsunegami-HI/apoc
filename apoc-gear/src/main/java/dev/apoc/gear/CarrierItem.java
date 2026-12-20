@@ -39,13 +39,29 @@ public final class CarrierItem extends Item {
         return !Carrier.full(stack);
     }
 
+    /** With a pattern, the pattern's name ({@code item.apoc_gear.<item>.pattern.<pattern>}) if there is one. */
+    @Override
+    public Component getName(ItemStack stack) {
+        String pattern = Pattern.of(stack);
+        if (pattern != null) {
+            String key = getDescriptionId() + ".pattern." + pattern;
+            if (Language.getInstance().has(key)) return Component.translatable(key);
+        }
+        return super.getName(stack);
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         Carrier carrier = Carrier.of(stack);
         if (carrier == null) return;
         tooltip.add(Component.translatable("apoc_gear.carrier." + carrier.kind().getSerializedName(), carrier.slots()).withStyle(ChatFormatting.GRAY));
-        String desc = getDescriptionId() + ".desc";
-        if (Language.getInstance().has(desc)) tooltip.add(Component.translatable(desc).withStyle(ChatFormatting.GRAY));
+        String pattern = Pattern.of(stack);
+        String patternDesc = pattern == null ? null : getDescriptionId() + ".pattern." + pattern + ".desc";
+        if (patternDesc != null && Language.getInstance().has(patternDesc)) {
+            tooltip.add(Component.translatable(patternDesc).withStyle(ChatFormatting.GRAY));
+        } else if (Language.getInstance().has(getDescriptionId() + ".desc")) {
+            tooltip.add(Component.translatable(getDescriptionId() + ".desc").withStyle(ChatFormatting.GRAY));
+        }
         int held = 0;
         for (ItemStack inside : CarrierInventory.contents(stack).nonEmptyItems()) held++;
         if (held > 0) tooltip.add(Component.translatable("apoc_gear.carrier.holds", held).withStyle(ChatFormatting.GRAY));

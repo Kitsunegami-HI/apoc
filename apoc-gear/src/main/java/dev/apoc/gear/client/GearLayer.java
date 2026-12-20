@@ -59,7 +59,7 @@ public final class GearLayer<T extends LivingEntity, M extends HumanoidModel<T>>
             PieceModel model = baked.computeIfAbsent(name, key -> new PieceModel(models.bakeLayer(layer(key))));
             copy(getParentModel(), model, onBody);
             String pattern = Patterns.listed(stack);
-            String sheet = pattern == null ? name : item.getPath() + "__" + pattern;
+            String sheet = pattern == null ? name : name + "__" + pattern;
             VertexConsumer buffer = buffers.getBuffer(RenderType.armorCutoutNoCull(ApocGear.id("textures/models/gear/" + sheet + ".png")));
             model.renderToBuffer(pose, buffer, light, OverlayTexture.NO_OVERLAY, -1);
             if (GearModels.GLOWS.contains(sheet)) {

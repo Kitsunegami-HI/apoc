@@ -790,11 +790,11 @@ public final class GearGameTests {
         h.succeed();
     }
 
-    /** Every registered chest rig and backpack has its planned slot count and kind, and activates all rig slots on Smersh. */
+    /** Every registered chest rig and backpack has its planned slot count and kind, and activates full slots on Smersh/Raid. */
     @GameTest(template = EMPTY, batch = BATCH)
     public static void allRigsHaveExpectedSlots(GameTestHelper h) {
         int[] rigSlots = {4, 4, 4, 4, 6, 6, 6, 8, 8, 8, 10, 10, 12, 12};
-        int[] packSlots = {9, 27};
+        int[] packSlots = {6, 6, 9, 9, 12, 12, 15, 15, 18, 18, 24, 27, 27, 36};
         h.assertTrue(ApocGear.CARRIERS.size() == rigSlots.length + packSlots.length,
                 "unexpected carrier count " + ApocGear.CARRIERS.size());
         for (int i = 0; i < rigSlots.length; i++) {
@@ -811,13 +811,22 @@ public final class GearGameTests {
                     stack + " had " + carrier);
             h.assertTrue(stack.getMaxStackSize() == 1, stack + " stacks");
         }
+        h.assertTrue(ApocGear.allCarrierStacks().size() == ApocGear.CARRIERS.size() + 8,
+                "unexpected patterned carrier count " + ApocGear.allCarrierStacks().size());
+        ItemStack yellowRandoseru = Pattern.in(ApocGear.RANDOSERU_PACK.toStack(), "yellow_cover");
+        h.assertTrue(Carrier.of(yellowRandoseru).slots() == 15 && "yellow_cover".equals(Pattern.of(yellowRandoseru)),
+                "patterned randoseru lost slots or pattern");
         ServerPlayer player = player(h);
         try {
             Gear.of(player).set(GearSlot.RIG, ApocGear.SMERSH_RIG.toStack());
+            Gear.of(player).set(GearSlot.BACKPACK, ApocGear.RAID_PACK.toStack());
             LoadoutMenu.open(player);
             LoadoutMenu menu = (LoadoutMenu) player.containerMenu;
             for (int i = 0; i < Carrier.MAX_RIG; i++) {
                 h.assertTrue(menu.getSlot(LoadoutMenu.RIG + i).isActive(), "rig slot " + i + " inactive on Smersh");
+            }
+            for (int i = 0; i < Carrier.MAX_BACKPACK; i++) {
+                h.assertTrue(menu.getSlot(LoadoutMenu.PACK + i).isActive(), "backpack slot " + i + " inactive on Raid pack");
             }
         } finally {
             leave(player);

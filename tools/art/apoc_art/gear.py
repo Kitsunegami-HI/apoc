@@ -10,10 +10,12 @@ Z depths.
 """
 from __future__ import annotations
 
+import math
+
 from . import palette as P
 from .armour import (
-    ALTYN_GLASS, BLACK, BRASS, COYOTE, DESERT, EMR, FORTRESS, KHAKI, MC_TAN, MODEL_SIZE, OFFWHITE,
-    _box, _java_body, fabric, legend, metal_trim,
+    ALTYN_GLASS, BLACK, BRASS, COYOTE, DESERT, EMR, FORTRESS, KHAKI, KITSUNE_RED, KITSUNE_WHITE,
+    MC_TAN, MODEL_SIZE, OFFWHITE, SHEARLING, WORK_TAN, _box, _java_body, fabric, fur_paint, legend, metal_trim,
 )
 from .icons import RED, art, write_items
 from .palette import Ramp, ramp
@@ -45,6 +47,15 @@ HIVIS_LIME = ramp('hivis_lime', '#3d4d08', '#566b0c', '#718c10', '#8eb016', '#ab
 REFLECT_SILVER = ramp('reflect_silver', '#565e66', '#6e7780', '#88929c', '#a3adb8', '#bfc8d1', '#dae1e8', '#f0f5fa')
 SCAV_MOSS = ramp('scav_moss', '#1d2418', '#2b3523', '#3b4830', '#4d5c3f', '#627351', '#798b66', '#93a47f')
 FADED_CANVAS = ramp('faded_canvas', '#3b3526', '#524a36', '#6b6047', '#85785a', '#9e906f', '#b8aa88', '#cfc2a3')
+RANDOSERU_RED = ramp('randoseru_red', '#4a090d', '#6e0e14', '#94141c', '#bc1c26', '#d92b36', '#ed4c57', '#fa7a83')
+SAKURA_PINK = ramp('sakura_pink', '#663448', '#8a4862', '#b06180', '#d480a0', '#eba3be', '#f7c5d8', '#ffe3ee')
+SKY_RANDOSERU = ramp('sky_randoseru', '#15446b', '#1e5f94', '#2a7ec2', '#3ea0eb', '#66bcf7', '#94d3fc', '#c7e9ff')
+SAFETY_YELLOW = ramp('safety_yellow', '#6b5300', '#967500', '#c49b00', '#ebbf09', '#fad628', '#ffe75e', '#fff49e')
+PILGRIM_BLUE = ramp('pilgrim_blue', '#0a2066', '#113399', '#1949cc', '#2666f0', '#4888fa', '#78adff', '#b0d0ff')
+PILGRIM_PLUM = ramp('pilgrim_plum', '#380a36', '#541252', '#751c72', '#992895', '#bd40b8', '#db66d6', '#f299ee')
+PLUSH_BEAR = ramp('plush_bear', '#3b200d', '#573115', '#75441f', '#965a2b', '#b5723c', '#cf8d55', '#e6ad7a')
+CAMPER_TAN = ramp('camper_tan', '#42311b', '#5e4728', '#7d6038', '#9c7a4b', '#b89462', '#d1b080', '#e6cba1')
+ENAMEL_SKY = ramp('enamel_sky', '#1d4f63', '#2a6f8a', '#3b92b3', '#54b4d6', '#7ad0ed', '#a8e3f7', '#d6f3fc')
 
 NO_SOUTH = tuple(f for f in FACES if f != 'SOUTH')
 NO_NORTH = tuple(f for f in FACES if f != 'NORTH')
@@ -397,6 +408,268 @@ def hiking_pack() -> Canvas:
 ................
 ................
 """, legend(EMR, s=STRAP[2], r=BRASS[2], q=BRASS[4], t=KHAKI[3]))
+
+
+def veshmeshok_pack() -> Canvas:
+    return art("""
+................
+......cccc......
+.....cddddc.....
+......kkkk......
+....bcddddcb....
+...bcddddddcb...
+..bcddddddddcb..
+..bcddccccddcb..
+..bcddeeeeddcb..
+..bcddeeeeddcb..
+..bcccddddcccb..
+..bccccccccccb..
+...bbbbbbbbbb...
+................
+................
+................
+""", legend(FADED_CANVAS, k=STRAP[2]))
+
+
+def sling_pack() -> Canvas:
+    return art("""
+................
+........kkkk....
+.......kkbckk...
+......kkbccck...
+.....kkbddddb...
+....kkbddddddb..
+...kkbckkkcddb..
+..kkbcdddddcbb..
+..kbccdeeedccb..
+...bcdeeeedcb...
+...bccccccccb...
+....bbbbbbbb....
+................
+................
+................
+................
+""", legend(BLACK, k=COYOTE[4]))
+
+
+def plush_bear_pack() -> Canvas:
+    return art("""
+................
+...bb......bb...
+..bWWb....bWWb..
+..bbbbccccbbbb..
+...bcddddddcb...
+..bcddkWWkddcb..
+..bcddWWWWddcb..
+.bbccddkkddccbb.
+.bWbcddddddcbWb.
+..bbcdeeeedcbb..
+...bcdeeeedcb...
+...bcddddddcb...
+...bbb....bbb...
+...bWb....bWb...
+................
+................
+""", legend(PLUSH_BEAR, W=SHEARLING[5], k=BLACK[0]))
+
+
+def mbss_pack() -> Canvas:
+    return art("""
+..........kk....
+.........kbbk...
+....bccccb..k...
+...bcddddcb.B...
+...bckkkkcb.....
+...bcddddcb.....
+...bcdeedcb.....
+...bcdeedcb.....
+...bccccccb.....
+...bcddddcb.....
+...bcdeedcb.....
+...bcddddcb.....
+....bbbbbb......
+................
+................
+................
+""", legend(COYOTE, k=BLACK[1], B=SKY_RANDOSERU[4]))
+
+
+def _ita_bag_icon(body: Ramp, lace: Colour, bow: Colour):
+    def draw() -> Canvas:
+        return art("""
+................
+.....bbbbbb.....
+....bccccccb....
+...bWWrrrrWWb...
+..bcWrrrrrrWcb..
+..bcWGGGGGGWcb..
+..bcWGpGCGGWcb..
+..bcWGGGGGGWcb..
+..bcWGyGGMGWcb..
+..bcWGGGGGGWcb..
+..bcWWWWWWWWcb..
+..bccccccccccb..
+...bbbbbbbbbb...
+................
+................
+................
+""", legend(body, W=lace, r=bow, G=OFFWHITE[5], p=SAKURA_PINK[4], C=SKY_RANDOSERU[4], y=SAFETY_YELLOW[4], M=HIVIS_LIME[4]))
+    return draw
+
+
+def _randoseru_icon(body: Ramp, *, cover: Ramp | None = None):
+    flap = cover or body
+
+    def draw() -> Canvas:
+        return art("""
+................
+....bbbbbbbb....
+...bccccccccb...
+..bcFFFFFFFFcb..
+..bcFFFFFFFFcb..
+..bcFFFFFFFFcb..
+..bcFFFYYFFFcb..
+..bcFFFFFFFFcb..
+..bcFFFFFFFFcb..
+..bcFFFFFFFFcb..
+..bcFFsFFsFFcbY.
+..bccccMMccccbY.
+...bbbbMMbbbb...
+................
+................
+................
+""", legend(body, F=flap[4], Y=SAFETY_YELLOW[5] if cover else flap[4], s=REFLECT_SILVER[5], M=P.IRON[4]))
+    return draw
+
+
+def med_assault_pack() -> Canvas:
+    return art("""
+................
+......RRRR......
+...bccccccccb...
+..bcddddddddcb..
+..bcdWWWWWWdcb..
+..bcdWWRRWWdcb..
+..bcdWRRRRWidth.
+""".replace("Width.", "Wdcb..") + """..bcdWWRRWWdcb..
+..bcdWWWWWWdcb..
+..bccccccccccb..
+..bcddddddddcb..
+..bcdeeeeeedcb..
+...bbbbbbbbbb...
+................
+................
+................
+""", legend(FORTRESS, R=KITSUNE_RED[4], W=KITSUNE_WHITE[6]))
+
+
+def _trizip_icon(body: Ramp, accent: Colour):
+    def draw() -> Canvas:
+        return art("""
+................
+.....bbbbbb.....
+....bccccccb....
+...bcddddddcb...
+..bkddddddddkb..
+..bdkdddddckdb..
+..bddkddddkddb..
+..bdddkddkdddb..
+..bddddkkddddb..
+..bddddkkddddb..
+..bcccckkccccb..
+..bddddkkddddb..
+...bbbckkcbbb...
+....bbbbbbbb....
+................
+................
+""", legend(body, k=accent))
+    return draw
+
+
+def _delivery_icon(body: Ramp):
+    def draw() -> Canvas:
+        return art("""
+................
+..kkkkkkkkkkkk..
+..kcccccccccck..
+..kssssssssssk..
+..kcddddddddck..
+..kcdeeeeeedck..
+..kcdeWWWWedck..
+..kcdeWWWWedck..
+..kcdeeeeeedck..
+..kcddddddddck..
+..kssssssssssk..
+..kcccccccccck..
+..kkkkkkkkkkkk..
+................
+................
+................
+""", legend(body, k=BLACK[1], s=REFLECT_SILVER[5], W=OFFWHITE[6]))
+    return draw
+
+
+def camper_pack() -> Canvas:
+    return art("""
+...rrrrrrrrrr...
+..rqqrqqrqqrqr..
+...rrrrrrrrrr...
+..bccccccccccb..
+..bcLddddddLcb..
+..bcLddddddLcb..
+..bcMddddddMcb..
+..bcLccccccLcbE.
+..bcddddddddcbEE
+..bcdeeeeeedcbE.
+..bcdeeeeeedcb..
+..bccccccccccb..
+...bbbbbbbbbb...
+................
+................
+................
+""", legend(CAMPER_TAN, L=P.LEATHER[2], M=BRASS[5], r=KITSUNE_RED[3], q=OFFWHITE[5], E=ENAMEL_SKY[4]))
+
+
+def pilgrim_pack() -> Canvas:
+    return art("""
+....pppppppp....
+...pPPPPPPPPp...
+..bcPPPPPPPPcb..
+..bcddddddddcb..
+..bcddppppddcb..
+.kbcddPPPPddcbk.
+.kbcddPPPPddcbk.
+.kbcddppppddcbk.
+.kbcddPPPPddcbk.
+.kbcddddddddcbk.
+..bcddddddddcb..
+..bccccccccccb..
+...bbbbbbbbbb...
+................
+................
+................
+""", legend(PILGRIM_BLUE, p=PILGRIM_PLUM[2], P=PILGRIM_PLUM[4], k=BLACK[2]))
+
+
+def raid_pack() -> Canvas:
+    return art("""
+...bccccccccb...
+..bcddddddddcb..
+..bccccccccccb..
+.bbcddeeeeddcbb.
+.bcddeeeeeeddcb.
+.bcddccccccddcb.
+.bcddddddddddcb.
+.bcddccccccddcb.
+.bcddeeeeeeddcb.
+.bcddddddddddcb.
+.bbccccccccccbb.
+..bbbbbbbbbbbb..
+...oooooooooo...
+...oOOOOOOOOo...
+................
+................
+""", legend(EMR, o=FORTRESS[1], O=FORTRESS[3]))
 
 
 def face_cloth() -> Canvas:
@@ -897,6 +1170,21 @@ ICONS = (
     type56_rig, idea_rig, bank_robber_rig, high_vis_vest, scav_vest, lifchik_rig, police_rig,
     d3crm_rig, tarzan_rig, rrv_rig, _make_icon(_6sh117_rig, '6sh117_rig'), lbt1961_rig, smersh_rig, alpha_rig,
     daypack, hiking_pack,
+    veshmeshok_pack, sling_pack, plush_bear_pack, mbss_pack,
+    _make_icon(_ita_bag_icon(BLACK, OFFWHITE[6], KITSUNE_RED[4]), 'ita_bag'),
+    _make_icon(_ita_bag_icon(SAKURA_PINK, OFFWHITE[6], SAKURA_PINK[5]), 'ita_bag_pink'),
+    _make_icon(_randoseru_icon(RANDOSERU_RED), 'randoseru_pack'),
+    _make_icon(_randoseru_icon(BLACK), 'randoseru_pack_black'),
+    _make_icon(_randoseru_icon(SAKURA_PINK), 'randoseru_pack_pink'),
+    _make_icon(_randoseru_icon(SKY_RANDOSERU), 'randoseru_pack_sky'),
+    _make_icon(_randoseru_icon(RANDOSERU_RED, cover=SAFETY_YELLOW), 'randoseru_pack_yellow_cover'),
+    med_assault_pack,
+    _make_icon(_trizip_icon(COYOTE, BLACK[1]), 'trizip_pack'),
+    _make_icon(_trizip_icon(BLACK, P.IRON[3]), 'trizip_pack_black'),
+    _make_icon(_trizip_icon(FORTRESS, BLACK[1]), 'trizip_pack_camo'),
+    _make_icon(_delivery_icon(SAFETY_YELLOW), 'delivery_pack'),
+    _make_icon(_delivery_icon(IDEA_BLUE), 'delivery_pack_blue'),
+    camper_pack, pilgrim_pack, raid_pack,
     face_cloth, face_cloth_skull, face_cloth_olive, face_cloth_camo,
     balaclava, balaclava_olive, balaclava_snow, balaclava_ghost, balaclava_scav,
     shemagh, shemagh_olive, neoprene_mask,
@@ -1395,47 +1683,452 @@ RIGS = {
 # --- Backpacks: on the back, past the rig's back straps and belt -------------------------------------------------------
 
 PACK_FITS = {
-    '': {'z': 6.0, 'front': 5.0, 'top': 0.65},
-    '_over': {'z': 7.15, 'front': 5.85, 'top': 1.55},
-    '_heavy': {'z': 7.85, 'front': 8.15, 'top': 1.78},
-    '_bulky': {'z': 9.75, 'front': 8.25, 'top': 2.50},
+    '': {'z': 6.08, 'front': 5.92, 'top': 0.72},
+    '_over': {'z': 7.20, 'front': 6.80, 'top': 1.62},
+    '_heavy': {'z': 7.90, 'front': 9.10, 'top': 1.84},
+    '_bulky': {'z': 9.80, 'front': 9.20, 'top': 2.56},
 }
 
 
-def _pack_straps(m: Model, body: Part, fit: dict, strap) -> None:
-    """Straps over the shoulders, showing a little at the front above where a rig's panel starts."""
+def _pack_straps(m: Model, body: Part, fit: dict, strap, *, strap_x: tuple[float, float] = (1.2, 3.2)) -> None:
+    """Straps over the shoulders, clearing every rig strap and chest armour layer across all four fits.
+
+    Sliced into unit shared segments so every fit uses identical UV coordinates for both the backpack body and straps
+    (ensuring companion ArmourFits renders patterned packs over any chest armour without UV drift).
+    """
     z, f, top = fit['z'], fit['front'], fit['top']
-    m.box(body, (1, 3), (-3, top), (-f - 1, -f), strap, faces=NO_DOWN, both=True)
-    m.box(body, (1, 3), (top, top + 1), (-f, z), strap, both=True)
+    v_total = top + 3.2
+    v_slices = math.ceil(v_total)
+    v_step = v_total / v_slices
+    for k in range(v_slices):
+        h0 = -3.2 + k * v_step
+        h1 = top if k == v_slices - 1 else -3.2 + (k + 1) * v_step
+        if v_slices == 1:
+            faces = FACES
+        elif k == 0:
+            faces = NO_DOWN
+        elif k == v_slices - 1:
+            faces = NO_UP
+        else:
+            faces = ('WEST', 'NORTH', 'EAST', 'SOUTH')
+        m.box(body, strap_x, (h0, h1), (-f - 1, -f), strap, faces=faces, share='pack_strap_front', both=True)
+    h_slices = int(round(z + f))
+    for k in range(h_slices):
+        z0 = -f + k
+        z1 = z if k == h_slices - 1 else -f + k + 1
+        if h_slices == 1:
+            faces = FACES
+        elif k == 0:
+            faces = NO_SOUTH
+        elif k == h_slices - 1:
+            faces = NO_NORTH
+        else:
+            faces = ('DOWN', 'UP', 'WEST', 'EAST')
+        m.box(body, strap_x, (top, top + 1), (z0, z1), strap, faces=faces, share='pack_strap_top', both=True)
 
 
-def _daypack(fit: dict) -> Model:
+def _daypack(fit: dict, pattern: str = '') -> Model:
     """A small coyote daypack: one compartment, a lid, a pocket outside."""
     m = Model()
     body = m.group('body_shell')
     z = fit['z']
     pack = fabric(COYOTE, 'day', 3, molle=True)
-    m.box(body, (-6, 6), (-17, -3), (z, z + 5), pack)
-    m.box(body, (-6, 6), (-3, -2), (z, z + 5), fabric(COYOTE, 'day_lid', 2), faces=NO_DOWN)
+    m.box(body, (-6, 6), (-17, -3), (z, z + 5), pack, faces=NO_DOWN)
+    m.box(body, (-6, 6), (-3, -2), (z, z + 5), fabric(COYOTE, 'day_lid', 2), faces=NO_UP)
     m.box(body, (-4, 4), (-14, -7), (z + 5, z + 6), fabric(COYOTE, 'day_pk', 4), faces=NO_NORTH)
     _pack_straps(m, body, fit, fabric(STRAP, 'day_s', 3))
     return m
 
 
-def _hiking_pack(fit: dict) -> Model:
+def _hiking_pack(fit: dict, pattern: str = '') -> Model:
     """A big green hiking pack: tall body, a lid, a bedroll on top, bottle pockets either side."""
     m = Model()
     body = m.group('body_shell')
     z = fit['z']
-    m.box(body, (-7, 7), (-22, -2), (z, z + 7), fabric(EMR, 'hike', 3))
-    m.box(body, (-7, 7), (-2, 0), (z, z + 7), fabric(EMR, 'hike_lid', 2), faces=NO_DOWN)
-    _box(m, body, (-8, 8), (0, 3), (z + 1.5, z + 5.5), fabric(BRASS, 'hike_roll', 3), grow=0.04)
+    m.box(body, (-7, 7), (-22.4, -2), (z, z + 7), fabric(EMR, 'hike', 3), faces=NO_DOWN)
+    m.box(body, (-7, 7), (-2, 0), (z, z + 7), fabric(EMR, 'hike_lid', 2), faces=NO_UP)
+    _box(m, body, (-8, 8), (0.06, 3.0), (z + 1.5, z + 5.5), fabric(BRASS, 'hike_roll', 3), grow=0.04)
     m.box(body, (7, 8), (-20, -14), (z + 2, z + 5), fabric(KHAKI, 'hike_bt', 3), faces=NO_WEST, both=True)
     _pack_straps(m, body, fit, fabric(STRAP, 'hike_s', 3))
     return m
 
 
-PACKS = {'daypack': _daypack, 'hiking_pack': _hiking_pack}
+def _veshmeshok_pack(fit: dict, pattern: str = '') -> Model:
+    """Cheap Soviet drawstring canvas haversack: bulging lower sack, gathered throat, tied top knot & pocket."""
+    m = Model()
+    body = m.group('body_shell')
+    z = fit['z']
+    canvas = fabric(FADED_CANVAS, 'vsh', 3)
+    cord = fabric(STRAP, 'vsh_c', 3)
+    m.box(body, (-6, 6), (-18.5, -8.5), (z, z + 5), canvas)
+    m.box(body, (-4, 4), (-8.5, -4.5), (z + 0.5, z + 4.5), fabric(FADED_CANVAS, 'vsh_t', 2), faces=NO_UP)
+    m.box(body, (-3, 3), (-4.5, -2.5), (z + 1.0, z + 4.0), canvas, faces=NO_UP)
+    m.box(body, (-4, 4), (-16.5, -11.5), (z + 5, z + 6), fabric(FADED_CANVAS, 'vsh_p', 4), faces=NO_NORTH)
+    _pack_straps(m, body, fit, cord, strap_x=(1.6, 2.6))
+    return m
+
+
+def _sling_pack(fit: dict, pattern: str = '') -> Model:
+    """Compact tactical single-strap crossbody sling bag with angled MOLLE pouches and quick-release buckle."""
+    m = Model()
+    body = m.group('body_shell')
+    z, f, top = fit['z'], fit['front'], fit['top']
+    shell = fabric(BLACK, 'slg', 3, molle=True)
+    coy = fabric(COYOTE, 'slg_c', 3)
+
+    def strap_p(tx: Texel) -> Colour:
+        if tx.face == 'NORTH' and abs(tx.j - tx.h // 2) <= 1:
+            return P.IRON[4] if tx.j == tx.h // 2 else BLACK[1]
+        return coy(tx)
+
+    m.box(body, (-5, 6), (-17.5, -4.5), (z, z + 4), shell)
+    m.box(body, (-4, 5), (-16.8, -9.5), (z + 4, z + 5), fabric(BLACK, 'slg_p1', 4, molle=True), faces=NO_NORTH)
+    m.box(body, (-3, 4), (-8.8, -5.2), (z + 4, z + 5), coy, faces=NO_NORTH)
+    # Single diagonal crossbody strap from left shoulder to right hip
+    m.box(body, (1.2, 3.2), (top, top + 1), (-f, z), coy)
+    m.beam(body, (2.2, top + 0.2, -f - 0.5), (-6.8, -15.8, -f - 0.5), 2, 1, strap_p, ends=True)
+    m.box(body, (-7.8, -5.8), (-16.8, -14.8), (-f, z), coy)
+    return m
+
+
+def _plush_bear_pack(fit: dict, pattern: str = '') -> Model:
+    """Adorable 3D stuffed teddy-bear backpack with cream belly patch, red bow-tie, button eyes & paws."""
+    m = Model()
+    body = m.group('body_shell')
+    z = fit['z']
+    bear = fur_paint(PLUSH_BEAR, 'pb_fur', 4)
+    cream = fur_paint(SHEARLING, 'pb_cr', 5)
+
+    def torso_p(tx: Texel) -> Colour:
+        if tx.face == 'SOUTH':
+            # Cute red ribbon bow-tie under the chin
+            if -7.7 <= tx.up <= -6.6 and abs(tx.x) <= 2.4:
+                return RED[2] if abs(tx.x) <= 0.6 else RED[4]
+            # Soft rounded cream tummy patch
+            if -15.6 <= tx.up <= -8.8 and abs(tx.x) <= 2.6:
+                if not ((tx.up > -9.6 or tx.up < -14.8) and abs(tx.x) > 1.8):
+                    return cream(tx)
+        return bear(tx)
+
+    def head_p(tx: Texel) -> Colour:
+        if tx.face == 'SOUTH':
+            if 1.3 <= abs(tx.x) <= 2.3 and -2.4 <= tx.up <= -1.2:
+                return BLACK[0]
+            if 2.4 <= abs(tx.x) <= 3.3 and -4.2 <= tx.up <= -3.2:
+                return SAKURA_PINK[4]
+        return bear(tx)
+
+    def ear_p(tx: Texel) -> Colour:
+        if tx.face == 'SOUTH' and 0.5 <= tx.i <= tx.w - 1.5 and 0.5 <= tx.j <= tx.h - 1.5:
+            return SAKURA_PINK[3]
+        return bear(tx)
+
+    def muzzle_p(tx: Texel) -> Colour:
+        if tx.face == 'SOUTH' and abs(tx.x) <= 0.9 and -3.6 <= tx.up <= -2.7:
+            return BLACK[0]
+        return cream(tx)
+
+    def paw_p(tx: Texel) -> Colour:
+        if tx.face == 'SOUTH' and 0.4 <= tx.i <= tx.w - 1.4 and 0.4 <= tx.j <= tx.h - 1.4:
+            return cream(tx)
+        return bear(tx)
+
+    m.box(body, (-5, 5), (-17.5, -6.5), (z, z + 5), torso_p)
+    m.box(body, (-4, 4), (-6.3, 0.5), (z + 0.5, z + 5.5), head_p)
+    m.box(body, (-2, 2), (-5.0, -2.6), (z + 5.5, z + 6.5), muzzle_p, faces=NO_NORTH)
+    m.box(body, (2.2, 4.2), (0.5, 2.5), (z + 2.0, z + 4.0), ear_p, faces=NO_UP, both=True)
+    m.box(body, (4.6, 6.6), (-11.0, -8.0), (z + 0.8, z + 3.8), paw_p, both=True)
+    m.box(body, (2.0, 4.0), (-19.8, -17.5), (z + 1.5, z + 4.5), paw_p, faces=NO_DOWN, both=True)
+    _pack_straps(m, body, fit, fabric(PLUSH_BEAR, 'pb_st', 3))
+    return m
+
+
+def _mbss_pack(fit: dict, pattern: str = '') -> Model:
+    """Flat MBSS plate-carrier hydration assault pack with MOLLE webbing & shoulder drinking hose."""
+    m = Model()
+    body = m.group('body_shell')
+    z, f, top = fit['z'], fit['front'], fit['top']
+    coy = fabric(COYOTE, 'mbss', 3, molle=True)
+    m.box(body, (-5, 5), (-17.5, -2.5), (z, z + 3), coy)
+    m.box(body, (-4, 4), (-16.8, -10.5), (z + 3, z + 4), fabric(COYOTE, 'mbss_p', 4, molle=True), faces=NO_NORTH)
+
+    def upper_p(tx: Texel) -> Colour:
+        if tx.face == 'SOUTH' and 1 <= tx.i <= tx.w - 2 and 1 <= tx.j <= 3:
+            return BLACK[2]
+        return fabric(COYOTE, 'mbss_u', 4)(tx)
+
+    m.box(body, (-4, 4), (-9.8, -3.5), (z + 3, z + 4), upper_p, faces=NO_NORTH)
+    _pack_straps(m, body, fit, fabric(COYOTE, 'mbss_s', 2))
+
+    # Black tactical hydration drinking tube arching over right shoulder with blue bite-valve tip
+    def hose_front(tx: Texel) -> Colour:
+        if tx.j >= tx.h - 2:
+            return SKY_RANDOSERU[4]
+        return metal_trim(BLACK, 2)(tx)
+
+    m.box(body, (-4.8, -3.8), (top + 0.14, top + 1.14), (-f, z), metal_trim(BLACK, 2))
+    m.box(body, (-4.8, -3.8), (-4.2, top + 0.14), (-f - 1, -f), hose_front)
+    return m
+
+
+def _ita_bag(fit: dict, pattern: str = '') -> Model:
+    """Anime clear-window ita-bag lined with 6 colorful pin badges, frilled lace border & 3D ribbon bow."""
+    m = Model()
+    body = m.group('body_shell')
+    z = fit['z']
+    is_pink = pattern == 'pink'
+    body_r = SAKURA_PINK if is_pink else BLACK
+    bow_r = SAKURA_PINK if is_pink else KITSUNE_RED
+    shell = fabric(body_r, 'ita_' + pattern, 3)
+    m.box(body, (-6, 6), (-17.5, -3.5), (z, z + 4), shell, faces=NO_DOWN)
+    m.box(body, (-5, 5), (-3.5, -2.0), (z, z + 4), shell, faces=NO_UP)
+
+    badge_cols = (
+        SAKURA_PINK[4], SKY_RANDOSERU[4], SAFETY_YELLOW[4],
+        PILGRIM_PLUM[5], KITSUNE_RED[4], HIVIS_LIME[4],
+    )
+
+    def window_p(tx: Texel) -> Colour:
+        if tx.face != 'SOUTH':
+            return shell(tx)
+        if tx.i in (0, tx.w - 1) or tx.j in (0, tx.h - 1):
+            return OFFWHITE[6] if (tx.i + tx.j) % 2 == 0 else body_r[2]
+        # 3x2 grid of colorful round character pin badges inside the glossy clear PVC window
+        col_idx = (tx.i - 1) // 3
+        row_idx = (tx.j - 1) // 4
+        lx = (tx.i - 1) % 3
+        ly = (tx.j - 1) % 4
+        if 0 <= col_idx < 3 and 0 <= row_idx < 2 and lx in (0, 1) and ly in (1, 2):
+            return badge_cols[row_idx * 3 + col_idx]
+        if (tx.i + tx.j) == 5 or (tx.i + tx.j) == 11:
+            return OFFWHITE[6]
+        return OFFWHITE[4] if is_pink else BLACK[2]
+
+    m.box(body, (-5, 5), (-16.5, -6.5), (z + 4, z + 5), window_p, faces=NO_NORTH)
+    # Sculpted 3D ribbon bow above the display window + dangling star charm
+    bow_p = fabric(bow_r, 'ita_bw_' + pattern, 4)
+    m.box(body, (-3, 3), (-6.2, -4.4), (z + 4.1, z + 5.1), bow_p)
+    m.box(body, (6, 7), (-13.8, -11.2), (z + 1.5, z + 2.5), metal_trim(SAFETY_YELLOW, 4), faces=NO_WEST)
+    _pack_straps(m, body, fit, fabric(body_r, 'ita_s_' + pattern, 2))
+    return m
+
+
+def _randoseru_pack(fit: dict, pattern: str = '') -> Model:
+    """Japanese hard-leather elementary Randoseru: boxy shell, full-length curved Kabuse flap, silver clasp & buzzer."""
+    m = Model()
+    body = m.group('body_shell')
+    z = fit['z']
+    if pattern == 'black':
+        leather, flap_r, seed = BLACK, BLACK, 'r_blk'
+    elif pattern == 'pink':
+        leather, flap_r, seed = SAKURA_PINK, SAKURA_PINK, 'r_pnk'
+    elif pattern == 'sky':
+        leather, flap_r, seed = SKY_RANDOSERU, SKY_RANDOSERU, 'r_sky'
+    elif pattern == 'yellow_cover':
+        leather, flap_r, seed = RANDOSERU_RED, SAFETY_YELLOW, 'r_yel'
+    else:
+        leather, flap_r, seed = RANDOSERU_RED, RANDOSERU_RED, 'r_red'
+
+    def box_p(tx: Texel) -> Colour:
+        if tx.face == 'NORTH':
+            return fabric(KITSUNE_WHITE, seed + '_bk', 4)(tx)
+        if tx.face in ('WEST', 'EAST') and (tx.i == 1 or tx.j == 1):
+            return leather[max(0, 1)]
+        return fabric(leather, seed + '_bd', 3)(tx)
+
+    def flap_p(tx: Texel) -> Colour:
+        if tx.face == 'SOUTH':
+            if tx.i in (0, tx.w - 1) or tx.j in (0, tx.h - 1):
+                return flap_r[2]
+            if tx.j == tx.h - 2 and tx.i in (2, tx.w - 3):
+                return REFLECT_SILVER[6]
+            if pattern == 'yellow_cover' and 4 <= tx.i <= tx.w - 5 and 5 <= tx.j <= 9:
+                if tx.i in (4, tx.w - 5) or tx.j in (5, 9):
+                    return FORTRESS[3]
+                return KITSUNE_WHITE[6] if (tx.i + tx.j) % 2 == 0 else RANDOSERU_RED[4]
+        return fabric(flap_r, seed + '_fl', 4)(tx)
+
+    # Boxy leather body + curved crown hinge + full-length glossy Kabuse flap + silver bottom lock & safety buzzer
+    m.box(body, (-6, 6), (-17.8, -2.8), (z, z + 5), box_p, faces=NO_DOWN)
+    m.box(body, (-6, 6), (-2.8, -1.5), (z, z + 5), fabric(flap_r, seed + '_cr', 4), faces=NO_UP)
+    m.box(body, (-6, 6), (-17.2, -2.2), (z + 5, z + 6), flap_p, faces=NO_NORTH)
+    m.box(body, (-2, 2), (-18.6, -17.8), (z + 4.0, z + 5.0), metal_trim(P.IRON, 5), faces=NO_DOWN)
+    m.box(body, (6, 7), (-12.5, -9.5), (z + 2, z + 3), metal_trim(SAFETY_YELLOW, 4), faces=NO_WEST)
+    _pack_straps(m, body, fit, fabric(leather, seed + '_st', 3))
+    return m
+
+
+def _med_assault_pack(fit: dict, pattern: str = '') -> Model:
+    """Wide clamshell combat medic trauma pack with red grab handle, bold Red Cross patch & side IV pouches."""
+    m = Model()
+    body = m.group('body_shell')
+    z = fit['z']
+    base = fabric(FORTRESS, 'medp', 3, molle=True)
+    m.box(body, (-7, 7), (-18.5, -2.5), (z, z + 4), base)
+    m.box(body, (-2, 2), (-2.5, -1.2), (z + 1, z + 3), fabric(KITSUNE_RED, 'medp_h', 4), faces=NO_UP)
+
+    def cross_pocket(tx: Texel) -> Colour:
+        if tx.face == 'SOUTH':
+            cx, cy = tx.i - tx.w // 2, tx.j - tx.h // 2
+            if -3 <= cx <= 2 and -3 <= cy <= 2:
+                if (-1 <= cx <= 0 and -2 <= cy <= 1) or (-2 <= cx <= 1 and -1 <= cy <= 0):
+                    return KITSUNE_RED[4]
+                return KITSUNE_WHITE[6]
+        return fabric(FORTRESS, 'medp_p', 4)(tx)
+
+    m.box(body, (-5, 5), (-13.5, -4.5), (z + 4, z + 5), cross_pocket, faces=NO_NORTH)
+    m.box(body, (-6, 6), (-17.8, -14.2), (z + 4, z + 5), fabric(BLACK, 'medp_lo', 2, molle=True), faces=NO_NORTH)
+    m.box(body, (7, 8), (-17.5, -9.5), (z + 1, z + 3), fabric(FORTRESS, 'medp_sd', 3), faces=NO_WEST, both=True)
+    _pack_straps(m, body, fit, fabric(STRAP, 'medp_s', 3))
+    return m
+
+
+def _trizip_pack(fit: dict, pattern: str = '') -> Model:
+    """Mystery Ranch Tri-Zip 3-day assault pack with signature black Y-shaped 3-way front zipper."""
+    m = Model()
+    body = m.group('body_shell')
+    z = fit['z']
+    if pattern == 'black':
+        r, camo, zip_c, seed = BLACK, None, P.IRON[3], 'tz_blk'
+    elif pattern == 'camo':
+        r, camo, zip_c, seed = FORTRESS, P.OLIVE, BLACK[0], 'tz_cm'
+    else:
+        r, camo, zip_c, seed = COYOTE, None, BLACK[0], 'tz_coy'
+
+    shell = fabric(r, seed, 3, molle=True, camo=camo)
+
+    def y_zip_panel(tx: Texel) -> Colour:
+        if tx.face == 'SOUTH':
+            cx = abs(tx.i - (tx.w - 1) / 2.0)
+            # Upper V branches meeting at row 5, then single vertical zipper down the center spine
+            if (tx.j <= 5 and abs(cx - (5.5 - tx.j)) <= 0.8) or (tx.j >= 5 and cx <= 0.7):
+                return zip_c
+            if tx.j in (3, 11) and tx.i in (0, 1, tx.w - 2, tx.w - 1):
+                return BLACK[1]
+        return fabric(r, seed + '_p', 4, camo=camo)(tx)
+
+    m.box(body, (-7, 7), (-19.5, -2.2), (z, z + 6), shell)
+    m.box(body, (-6, 6), (-2.2, -0.6), (z + 0.5, z + 5.5), fabric(r, seed + '_l', 3, camo=camo), faces=NO_UP)
+    m.box(body, (-6, 6), (-18.8, -3.0), (z + 6, z + 7), y_zip_panel, faces=NO_NORTH)
+    _pack_straps(m, body, fit, fabric(r, seed + '_s', 2))
+    return m
+
+
+def _delivery_pack(fit: dict, pattern: str = '') -> Model:
+    """Rigid square insulated food-delivery courier cube with silver reflective trim & receipt window."""
+    m = Model()
+    body = m.group('body_shell')
+    z = fit['z']
+    is_blue = pattern == 'blue'
+    box_r = IDEA_BLUE if is_blue else SAFETY_YELLOW
+    seed = 'del_bl' if is_blue else 'del_yl'
+
+    def cube_p(tx: Texel) -> Colour:
+        if tx.face in ('NORTH', 'SOUTH', 'WEST', 'EAST'):
+            if tx.i in (0, tx.w - 1) or tx.j in (0, tx.h - 1):
+                return BLACK[1]
+            if tx.j in (2, tx.h - 3):
+                return REFLECT_SILVER[5 if (tx.i + tx.j) % 2 == 0 else 6]
+            if tx.face == 'SOUTH' and 5 <= tx.i <= tx.w - 6 and 6 <= tx.j <= 10:
+                return OFFWHITE[6] if tx.j % 2 == 0 else OFFWHITE[4]
+        return fabric(box_r, seed, 4)(tx)
+
+    m.box(body, (-8, 8), (-19.5, -1.5), (z, z + 8), cube_p)
+    m.box(body, (8, 9), (-18.5, -11.5), (z + 2, z + 6), fabric(BLACK, seed + '_m', 2), faces=NO_WEST, both=True)
+    _pack_straps(m, body, fit, fabric(BLACK, seed + '_s', 2))
+    return m
+
+
+def _camper_pack(fit: dict, pattern: str = '') -> Model:
+    """Retro cozy tan canvas outdoor rucksack with twin leather buckle straps, top plaid blanket & enamel mug."""
+    m = Model()
+    body = m.group('body_shell')
+    z = fit['z']
+    canvas = fabric(CAMPER_TAN, 'cmp', 3)
+
+    def flap_p(tx: Texel) -> Colour:
+        if tx.face == 'SOUTH' and tx.i in (2, 3, tx.w - 4, tx.w - 3):
+            return BRASS[5] if tx.j == tx.h - 3 else P.LEATHER[2]
+        return fabric(CAMPER_TAN, 'cmp_fl', 4)(tx)
+
+    def plaid_blanket(tx: Texel) -> Colour:
+        if tx.i % 4 == 0 or tx.j % 4 == 0:
+            return OFFWHITE[5]
+        if tx.i % 2 == 0 and tx.j % 2 == 0:
+            return BLACK[2]
+        return fabric(KITSUNE_RED, 'cmp_bl', 3)(tx)
+
+    def mug_p(tx: Texel) -> Colour:
+        if tx.face == 'DOWN':
+            return BLACK[1]
+        if tx.j == 0:
+            return P.IRON[5]
+        return fabric(ENAMEL_SKY, 'cmp_mg', 4)(tx)
+
+    m.box(body, (-7, 7), (-20.5, -2.5), (z, z + 6), canvas, faces=NO_DOWN)
+    m.box(body, (-7, 7), (-2.5, -1.0), (z, z + 6), fabric(CAMPER_TAN, 'cmp_tp', 3), faces=NO_UP)
+    m.box(body, (-6, 6), (-10.5, -2.2), (z + 6, z + 7), flap_p, faces=NO_NORTH)
+    m.box(body, (-6, 6), (-19.8, -12.0), (z + 6, z + 7), fabric(CAMPER_TAN, 'cmp_lo', 4), faces=NO_NORTH)
+    _box(m, body, (-8, 8), (-0.8, 2.2), (z + 1, z + 5), plaid_blanket, grow=0.04)
+    m.box(body, (-9, -7), (-14.5, -11.0), (z + 2, z + 4), mug_p, faces=NO_EAST)
+    _pack_straps(m, body, fit, fabric(P.LEATHER, 'cmp_s', 3))
+    return m
+
+
+def _pilgrim_pack(fit: dict, pattern: str = '') -> Model:
+    """Towering vivid royal-blue & plum Pilgrim tourist trekking backpack (high capacity, zero stealth)."""
+    m = Model()
+    body = m.group('body_shell')
+    zp = fit['z'] + 0.1
+    blue = fabric(PILGRIM_BLUE, 'plg_b', 4)
+    plum = fabric(PILGRIM_PLUM, 'plg_p', 4)
+    m.box(body, (-7, 7), (-22.5, -1.5), (zp, zp + 7), blue, faces=NO_DOWN)
+    m.box(body, (-7, 7), (-1.5, 2.2), (zp, zp + 7), plum, faces=NO_UP)
+
+    def front_zip(tx: Texel) -> Colour:
+        if tx.face == 'SOUTH' and tx.j in (3, 10):
+            return BLACK[1]
+        return plum(tx)
+
+    m.box(body, (-5, 5), (-21.5, -5.5), (zp + 7, zp + 8), front_zip, faces=NO_NORTH)
+    m.box(body, (7, 8), (-21.5, -13.5), (zp + 1, zp + 6), fabric(BLACK, 'plg_m', 3), faces=NO_WEST, both=True)
+    _pack_straps(m, body, fit, fabric(PILGRIM_BLUE, 'plg_s', 2))
+    return m
+
+
+def _raid_pack(fit: dict, pattern: str = '') -> Model:
+    """Colossal 6Sh118 'Green Couch' heavy field pack: towering hood, twin sustainment pods & bottom sleeping mat."""
+    m = Model()
+    body = m.group('body_shell')
+    zp = fit['z'] + 0.1
+    emr = fabric(EMR, 'rdp', 3, molle=True, camo=P.OLIVE)
+    pod = fabric(EMR, 'rdp_pd', 4, molle=True, camo=FORTRESS)
+    m.box(body, (-8, 8), (-23.2, 1.5), (zp, zp + 8), emr, faces=NO_DOWN)
+    m.box(body, (-8, 8), (1.5, 4.2), (zp, zp + 8), fabric(EMR, 'rdp_hd', 2, camo=P.OLIVE), faces=NO_UP)
+    m.box(body, (8, 10), (-21.5, -2.5), (zp + 1, zp + 7), pod, faces=NO_WEST, both=True)
+    m.box(body, (-6, 6), (-11.5, -3.5), (zp + 8, zp + 9), pod, faces=NO_NORTH)
+    m.box(body, (-6, 6), (-22.2, -13.5), (zp + 8, zp + 9), pod, faces=NO_NORTH)
+    m.box(body, (-7, 7), (-25.6, -23.3), (zp + 1, zp + 7), fabric(FORTRESS, 'rdp_mt', 3))
+    _pack_straps(m, body, fit, fabric(EMR, 'rdp_s', 2))
+    return m
+
+
+PACKS = {
+    'veshmeshok_pack': _veshmeshok_pack,
+    'sling_pack': _sling_pack,
+    'daypack': _daypack,
+    'plush_bear_pack': _plush_bear_pack,
+    'mbss_pack': _mbss_pack,
+    'ita_bag': _ita_bag,
+    'randoseru_pack': _randoseru_pack,
+    'med_assault_pack': _med_assault_pack,
+    'trizip_pack': _trizip_pack,
+    'delivery_pack': _delivery_pack,
+    'camper_pack': _camper_pack,
+    'hiking_pack': _hiking_pack,
+    'pilgrim_pack': _pilgrim_pack,
+    'raid_pack': _raid_pack,
+}
 
 
 # --- On the head: the face and the eyes (head up from the neck 0-16, 8 to the front; hat layer at 9; helmets' shells
@@ -1907,6 +2600,10 @@ HEADS = {
 }
 
 PATTERNS = {
+    'ita_bag': ('pink',),
+    'randoseru_pack': ('black', 'pink', 'sky', 'yellow_cover'),
+    'trizip_pack': ('black', 'camo'),
+    'delivery_pack': ('blue',),
     'face_cloth': ('skull', 'olive', 'camo'),
     'balaclava': ('olive', 'snow', 'ghost', 'scav'),
     'shemagh': ('olive',),
@@ -1915,8 +2612,8 @@ PATTERNS = {
     'tactical_goggles': ('smoke', 'clear'),
     'ballistic_sunglasses': ('tan',),
 }
-"""The patterns each piece comes in besides its plain one: the same model, another sheet (``<item>__<pattern>.png``) and
-icon (``<item>_<pattern>``). Their order is the index the item model's overrides use."""
+"""The patterns each piece comes in besides its plain one: the same model, another sheet (``<item>[<fit>]__<pattern>.png``)
+and icon (``<item>_<pattern>``). Their order is the index the item model's overrides use."""
 
 
 def models() -> dict[str, Model]:
@@ -1929,11 +2626,15 @@ def models() -> dict[str, Model]:
 
 
 def sheets() -> dict[str, Model]:
-    """Every sheet to paint, by file name: each model's, and each pattern's (``<item>__<pattern>``)."""
+    """Every sheet to paint, by file name: each model's, and each pattern's (``<item>[<fit>]__<pattern>``)."""
     out = dict(models())
     for name, patterns in PATTERNS.items():
         for pattern in patterns:
-            out[f'{name}__{pattern}'] = HEADS[name](pattern)
+            if name in PACKS:
+                for suffix, fit in PACK_FITS.items():
+                    out[f'{name}{suffix}__{pattern}'] = PACKS[name](fit, pattern)
+            else:
+                out[f'{name}__{pattern}'] = HEADS[name](pattern)
     return out
 
 
@@ -2028,6 +2729,24 @@ def export(root) -> list:
             out.append(glow.save(a / 'textures/models/gear' / f'{name}_glow.png'))
     # The models' code from the painted ones: painting is what lays out their texture offsets.
     built = {name: painted[name] for name in models()}
+    for name, patterns in PATTERNS.items():
+        bases = [name + s for s in PACK_FITS] if name in PACKS else [name]
+        for base in bases:
+            base_uvs = [(c.uv, c.size) for _, c in built[base].cubes()]
+            for pattern in patterns:
+                pm = painted[f'{base}__{pattern}']
+                assert [(c.uv, c.size) for _, c in pm.cubes()] == base_uvs, f'{base}__{pattern} UV layout mismatch'
+        if name in PACKS:
+            bare_main = [(c.uv, tuple(round(v, 4) for v in c.size)) for _, c in built[name].cubes() if c.share is None and c.twin is None]
+            bare_shared = {c.share: c.uv for _, c in built[name].cubes() if c.share is not None}
+            for s in PACK_FITS:
+                if not s:
+                    continue
+                fit_m = built[name + s]
+                fit_main = [(c.uv, tuple(round(v, 4) for v in c.size)) for _, c in fit_m.cubes() if c.share is None and c.twin is None]
+                fit_shared = {c.share: c.uv for _, c in fit_m.cubes() if c.share is not None}
+                assert fit_main == bare_main, f'{name}{s} main UV layout diverged from bare fit'
+                assert fit_shared == bare_shared, f'{name}{s} shared strap UVs diverged from bare fit'
     out += _patterns(a)
     java = root / 'apoc-gear/src/main/java/dev/apoc/gear/client/GearModels.java'
     java.parent.mkdir(parents=True, exist_ok=True)
