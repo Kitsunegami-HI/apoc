@@ -1,11 +1,13 @@
 package dev.apoc.trade.gametest;
 
+import dev.apoc.lib.service.GearQuery;
 import dev.apoc.lib.service.ItemValues;
 import dev.apoc.lib.service.Wallet;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeClock;
 import dev.apoc.trade.TradeConfig;
 import dev.apoc.trade.net.TradePayloads;
+import dev.apoc.trade.point.PlayerSlots;
 import dev.apoc.trade.point.TradePoints;
 import dev.apoc.trade.recycler.RecycleLedger;
 import dev.apoc.trade.recycler.RecyclerMenu;
@@ -25,6 +27,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -40,6 +43,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.items.ItemStackHandler;
 
 /**
  * The recycler: scrap prices from data and why an item is refused, the menu and its view, the daily cap, and that a
@@ -136,6 +140,65 @@ public final class RecyclerTests {
             TradePayloads.handle(player, new TradePayloads.Recycle(menu.containerId + 1, List.of(10), 0));
             h.assertTrue(inv.getItem(10).getCount() == 4, "a sale for another menu went through");
         } finally {
+            TradePoints.get(player.server).remove(at);
+            TestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /**
+     * The rig and the backpack the player wears (lib 1.39.0 {@code CarriedSlots}; apoc-gear is stood in for,
+     * {@link TestGear}) are picked from as the inventory is: the menu has their slots after the inventory's, numbered
+     * as {@link PlayerSlots}; the view prices them, those past what is worn are empty; a sale takes from them. What is
+     * not taken stays.
+     */
+    @GameTest(template = EMPTY)
+    public static void recyclesFromTheRigAndTheBackpack(GameTestHelper h) {
+        BlockPos rel = new BlockPos(1, 1, 1);
+        h.setBlock(rel, Blocks.BARREL);
+        BlockPos pos = h.absolutePos(rel);
+        GlobalPos at = GlobalPos.of(h.getLevel().dimension(), pos);
+        ServerPlayer player = TestPlayers.join(h);
+        try {
+            TestPlayers.run(h, "apoc_trade recycler place " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + " " + SCRAP);
+            TestGear.carrying(player, 4, 9);
+            ItemStackHandler rig = TestGear.inside(player, GearQuery.RIG), pack = TestGear.inside(player, GearQuery.BACKPACK);
+            rig.setStackInSlot(1, new ItemStack(Items.BRICK, 3));
+            pack.setStackInSlot(8, new ItemStack(Items.BRICK, 2));
+            pack.setStackInSlot(0, new ItemStack(Items.DIRT, 4));
+            useBlock(player, h, pos);
+            h.assertTrue(player.containerMenu instanceof RecyclerMenu, "the recycler did not open");
+            RecyclerMenu menu = (RecyclerMenu) player.containerMenu;
+            h.assertTrue(menu.slots.size() == PlayerSlots.COUNT && menu.carried().rigCells == 4 && menu.carried().packCells == 9,
+                    "the menu has " + menu.slots.size() + " slots, " + menu.carried().rigCells + " of the rig's and " + menu.carried().packCells + " of the backpack's");
+            h.assertTrue(menu.getSlot(PlayerSlots.RIG + 1).getItem().is(Items.BRICK) && menu.getSlot(PlayerSlots.BACKPACK + 8).getItem().is(Items.BRICK),
+                    "the menu's slots are not the rig's and the backpack's");
+
+            RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess());
+            RecyclerView.STREAM_CODEC.encode(buf, menu.view());
+            RecyclerView view = RecyclerView.STREAM_CODEC.decode(buf);
+            h.assertTrue(view.slots().size() == PlayerSlots.COUNT, "the view has " + view.slots().size() + " slots");
+            h.assertTrue(view.slot(PlayerSlots.RIG + 1).unit() == 5 && view.slot(PlayerSlots.BACKPACK + 8).unit() == 5, "the bricks in the rig and the backpack fetch "
+                    + view.slot(PlayerSlots.RIG + 1) + ", " + view.slot(PlayerSlots.BACKPACK + 8));
+            h.assertTrue(view.slot(PlayerSlots.BACKPACK).refusal() == RecyclerProfile.Refusal.NOT_TAKEN, "the dirt in the backpack is taken");
+            h.assertTrue(view.slot(PlayerSlots.RIG + 4).refusal() == RecyclerProfile.Refusal.EMPTY && view.slot(PlayerSlots.BACKPACK + 9).refusal() == RecyclerProfile.Refusal.EMPTY,
+                    "a slot past the rig's or the backpack's is not empty");
+
+            TradePayloads.handle(player, new TradePayloads.Recycle(menu.containerId, List.of(PlayerSlots.RIG + 1, PlayerSlots.BACKPACK + 8, PlayerSlots.BACKPACK), 25));
+            h.assertTrue(Wallet.get().balance(player.getUUID()) == 25, "5 bricks at 5 should pay 25, have " + Wallet.get().balance(player.getUUID()));
+            h.assertTrue(rig.getStackInSlot(1).isEmpty() && pack.getStackInSlot(8).isEmpty(), "the sold bricks are still there");
+            h.assertTrue(pack.getStackInSlot(0).getCount() == 4, "the refused dirt went");
+
+            // The packet carries as many of the player's slots as there are, and no more.
+            List<Integer> all = new java.util.ArrayList<>();
+            for (int i = 0; i < PlayerSlots.COUNT; i++) all.add(i);
+            FriendlyByteBuf out = new FriendlyByteBuf(Unpooled.buffer());
+            TradePayloads.Recycle.STREAM_CODEC.encode(out, new TradePayloads.Recycle(1, all, 0));
+            h.assertTrue(TradePayloads.Recycle.STREAM_CODEC.decode(out).slots().size() == PlayerSlots.COUNT, "a sale of every slot did not come through");
+            h.assertTrue(Recycling.validSlots(List.of(0, PlayerSlots.COUNT - 1)) && !Recycling.validSlots(List.of(PlayerSlots.COUNT))
+                    && !Recycling.validSlots(List.of(PlayerSlots.RIG, PlayerSlots.RIG)), "the slots a sale may name are wrong");
+        } finally {
+            TestGear.carrying(player, 0, 0);
             TradePoints.get(player.server).remove(at);
             TestPlayers.leave(player);
         }
@@ -240,7 +303,10 @@ public final class RecyclerTests {
         h.succeed();
     }
 
-    /** Slots out of range or named twice sell nothing, whatever the total says. */
+    /**
+     * Slots out of range (past the inventory's, the rig's and the backpack's) or named twice sell nothing, whatever the
+     * total says.
+     */
     @GameTest(template = EMPTY)
     public static void badSlotsSellNothing(GameTestHelper h) {
         ServerPlayer player = TestPlayers.join(h);
@@ -248,9 +314,9 @@ public final class RecyclerTests {
             player.getInventory().setItem(9, new ItemStack(Items.BRICK, 3));
             Recycling.Result twice = Recycling.sell(player, scrap(h), List.of(9, 9), 30);
             h.assertTrue(twice.outcome() == Recycling.Outcome.BAD_SLOTS, "a slot named twice would be paid twice: " + twice);
-            for (int bad : new int[] {-1, 36, 40}) {
+            for (int bad : new int[] {-1, PlayerSlots.COUNT, PlayerSlots.COUNT + 4}) {
                 Recycling.Result r = Recycling.sell(player, scrap(h), List.of(bad), 0);
-                h.assertTrue(r.outcome() == Recycling.Outcome.BAD_SLOTS, "slot " + bad + " is not in the inventory: " + r);
+                h.assertTrue(r.outcome() == Recycling.Outcome.BAD_SLOTS, "slot " + bad + " is not the player's: " + r);
             }
             h.assertTrue(Wallet.get().balance(player.getUUID()) == 0 && player.getInventory().getItem(9).getCount() == 3, "something was sold");
         } finally {
@@ -271,7 +337,7 @@ public final class RecyclerTests {
             RecyclerView.STREAM_CODEC.encode(buf, view);
             RecyclerView back = RecyclerView.STREAM_CODEC.decode(buf);
             h.assertTrue(back.slots().equals(view.slots()) && back.cap() == view.cap() && back.capLeft() == view.capLeft(), "the view changed on the wire");
-            h.assertTrue(back.slots().size() == 36, "a quote for each inventory slot");
+            h.assertTrue(back.slots().size() == PlayerSlots.COUNT, "a quote for each of the player's slots: " + back.slots().size());
             RecyclerView missing = RecyclerView.build(player, ApocTrade.id("gametest/no_such_profile"), null);
             h.assertTrue(missing.missing() && missing.slot(0).refusal() == RecyclerProfile.Refusal.NOT_TAKEN, "a missing profile takes nothing");
         } finally {

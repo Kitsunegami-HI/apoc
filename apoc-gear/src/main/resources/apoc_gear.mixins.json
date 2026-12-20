@@ -4,6 +4,7 @@
   "package": "dev.apoc.gear.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "AbstractContainerMenuMixin",
     "CraftingMenuAccess",
     "HopperBlockEntityMixin",
     "InventoryMixin",

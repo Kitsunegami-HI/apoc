@@ -10,7 +10,11 @@ import dev.apoc.gear.Gear;
 import dev.apoc.gear.GearConfig;
 import dev.apoc.gear.GearSlot;
 import dev.apoc.gear.Pattern;
+import dev.apoc.gear.client.GroundBackpackScreen;
 import dev.apoc.gear.client.LoadoutScreen;
+import dev.apoc.gear.ground.GroundBackpackEntity;
+import dev.apoc.gear.ground.GroundBackpackMenu;
+import dev.apoc.gear.ground.GroundBackpacks;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -77,12 +81,15 @@ public final class LoadoutScenes {
     private enum Stage {
         TITLE, LANGUAGE, LOADING,
         ROW1_FRONT, ROW1_BACK, ROW2_FRONT, ROW2_BACK, FIT_COMPARE, BACK_CLOSEUP, NIGHT_GLOW,
-        WORN_FRONT, WORN_BACK, WORN_CLOSE, WORN_ROW2_FRONT, WORN_CLOSE_2, ICONS, SCREEN_EMPTY, SCREEN_FULL,
+        WORN_FRONT, WORN_BACK, WORN_CLOSE, WORN_ROW2_FRONT, WORN_CLOSE_2,
+        PACKS_TACTICAL_BACK, PACKS_TACTICAL_FRONT, PACKS_ANIME_BACK, PACKS_ANIME_CLOSE,
+        GROUND_PACKS, ICONS, PACK_ICONS, SCREEN_EMPTY, SCREEN_FULL, SCREEN_GROUND_PACK, SCREEN_CHEST_DUMP,
         DONE
     }
 
     private static Stage stage = Stage.TITLE;
     private static int ticks;
+    private static GroundBackpackEntity showcaseGroundPack;
 
     private LoadoutScenes() {}
 
@@ -198,6 +205,36 @@ public final class LoadoutScenes {
             case WORN_CLOSE_2 -> {
                 if (ticks < 40) return;
                 grab("worn_close_2");
+                onServer(p -> standAt(p, 0.0, GROUND + 0.7, 26.8, 180, 10));
+                next(Stage.PACKS_TACTICAL_BACK);
+            }
+            case PACKS_TACTICAL_BACK -> {
+                if (ticks < 40) return;
+                grab("packs_tactical_back");
+                onServer(p -> standAt(p, -1.5, GROUND + 0.6, 18.2, 0, 10));
+                next(Stage.PACKS_TACTICAL_FRONT);
+            }
+            case PACKS_TACTICAL_FRONT -> {
+                if (ticks < 40) return;
+                grab("packs_tactical_front");
+                onServer(p -> standAt(p, 0.0, GROUND + 0.7, 34.4, 180, 10));
+                next(Stage.PACKS_ANIME_BACK);
+            }
+            case PACKS_ANIME_BACK -> {
+                if (ticks < 40) return;
+                grab("packs_anime_back");
+                onServer(p -> standAt(p, -2.1, GROUND + 0.6, 32.0, 175, 11));
+                next(Stage.PACKS_ANIME_CLOSE);
+            }
+            case PACKS_ANIME_CLOSE -> {
+                if (ticks < 40) return;
+                grab("packs_anime_close");
+                onServer(p -> standAt(p, 0.0, GROUND + 0.55, 39.2, 180, 18));
+                next(Stage.GROUND_PACKS);
+            }
+            case GROUND_PACKS -> {
+                if (ticks < 40) return;
+                grab("ground_packs");
                 MC.options.hideGui = false;
                 openIcons();
                 next(Stage.ICONS);
@@ -205,6 +242,12 @@ public final class LoadoutScenes {
             case ICONS -> {
                 if (ticks < 20) return;
                 grab("icons");
+                openPackIcons();
+                next(Stage.PACK_ICONS);
+            }
+            case PACK_ICONS -> {
+                if (ticks < 20) return;
+                grab("pack_icons");
                 MC.setScreen(null);
                 onServer(p -> {
                     GearConfig.openRows(1);
@@ -225,6 +268,35 @@ public final class LoadoutScenes {
                 if (ticks == 20) MC.setScreen(new InventoryScreen(MC.player));
                 if (ticks < 40 || !(MC.screen instanceof LoadoutScreen)) return;
                 grab("screen_full");
+                MC.player.closeContainer();
+                onServer(p -> {
+                    stand(p, 0, 35.0, 180, 0);
+                    if (showcaseGroundPack != null && !showcaseGroundPack.isRemoved()) {
+                        GroundBackpackMenu.open(p, showcaseGroundPack);
+                    }
+                });
+                next(Stage.SCREEN_GROUND_PACK);
+            }
+            case SCREEN_GROUND_PACK -> {
+                if (ticks < 30 || !(MC.screen instanceof GroundBackpackScreen)) return;
+                GLFW.glfwSetCursorPos(MC.getWindow().getWindow(), 4, 4);
+                grab("screen_ground_pack");
+                MC.player.closeContainer();
+                onServer(p -> {
+                    net.minecraft.world.SimpleContainer stash = new net.minecraft.world.SimpleContainer(54);
+                    stash.setItem(0, new ItemStack(Items.ARROW, 12));
+                    stash.setItem(1, new ItemStack(Items.IRON_INGOT, 16));
+                    stash.setItem(2, new ItemStack(Items.COOKED_BEEF, 6));
+                    p.openMenu(new net.minecraft.world.SimpleMenuProvider(
+                            (id, inv, pl) -> net.minecraft.world.inventory.ChestMenu.sixRows(id, inv, stash),
+                            Component.literal("个人仓库 / 储物箱")));
+                });
+                next(Stage.SCREEN_CHEST_DUMP);
+            }
+            case SCREEN_CHEST_DUMP -> {
+                if (ticks < 30 || !(MC.screen instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen)) return;
+                GLFW.glfwSetCursorPos(MC.getWindow().getWindow(), 4, 4);
+                grab("screen_chest_dump");
                 next(Stage.DONE);
                 onServer(p -> MC.execute(() -> {
                     LOG.info("apoc-gear loadout scenes done: pictures in {}", MC.gameDirectory.toPath().resolve("screenshots"));
@@ -300,6 +372,73 @@ public final class LoadoutScenes {
             gear.set(GearSlot.BACKPACK, worn[i][2]);
             gear.set(GearSlot.RIG, worn[i][3]);
         }
+        // Pack Row 1 (z = 22.0): 9 mannequins showcasing tactical, scav & expedition backpacks (bare and over rigs/armour).
+        ItemStack[][] tacticalPacks = {
+                {ApocGear.VESHMESHOK_PACK.toStack(), ItemStack.EMPTY, ItemStack.EMPTY},
+                {ApocGear.SLING_PACK.toStack(), ItemStack.EMPTY, ItemStack.EMPTY},
+                {ApocGear.MBSS_PACK.toStack(), ItemStack.EMPTY, new ItemStack(Items.IRON_CHESTPLATE)},
+                {ApocGear.MED_ASSAULT_PACK.toStack(), ItemStack.EMPTY, ItemStack.EMPTY},
+                {ApocGear.TRIZIP_PACK.toStack(), ItemStack.EMPTY, ItemStack.EMPTY},
+                {Pattern.in(ApocGear.TRIZIP_PACK.toStack(), "black"), ApocGear.TARZAN_RIG.toStack(), new ItemStack(Items.IRON_CHESTPLATE)},
+                {Pattern.in(ApocGear.TRIZIP_PACK.toStack(), "camo"), ApocGear.D3CRM_RIG.toStack(), ItemStack.EMPTY},
+                {ApocGear.PILGRIM_PACK.toStack(), ApocGear.SMERSH_RIG.toStack(), ItemStack.EMPTY},
+                {ApocGear.RAID_PACK.toStack(), ApocGear.SMERSH_RIG.toStack(), new ItemStack(Items.DIAMOND_CHESTPLATE)},
+        };
+        for (int i = 0; i < tacticalPacks.length; i++) {
+            ServerPlayer mannequin = mannequin(level, 34 + i, -5.6 + i * 1.4, 22.0, 180);
+            board.addPlayerToTeam(mannequin.getScoreboardName(), team);
+            wear(viewer, mannequin, EquipmentSlot.CHEST, tacticalPacks[i][2]);
+            Gear gear = Gear.of(mannequin);
+            gear.set(GearSlot.BACKPACK, tacticalPacks[i][0]);
+            gear.set(GearSlot.RIG, tacticalPacks[i][1]);
+        }
+        // Pack Row 2 (z = 28.5): 11 mannequins showcasing all 5 Randoseru colors, plush bear, ita-bags, camper & delivery boxes.
+        ItemStack[][] animePacks = {
+                {ApocGear.RANDOSERU_PACK.toStack(), ItemStack.EMPTY, ItemStack.EMPTY},
+                {Pattern.in(ApocGear.RANDOSERU_PACK.toStack(), "black"), ItemStack.EMPTY, ItemStack.EMPTY},
+                {Pattern.in(ApocGear.RANDOSERU_PACK.toStack(), "pink"), ItemStack.EMPTY, ItemStack.EMPTY},
+                {Pattern.in(ApocGear.RANDOSERU_PACK.toStack(), "sky"), ItemStack.EMPTY, ItemStack.EMPTY},
+                {Pattern.in(ApocGear.RANDOSERU_PACK.toStack(), "yellow_cover"), ItemStack.EMPTY, ItemStack.EMPTY},
+                {ApocGear.PLUSH_BEAR_PACK.toStack(), ItemStack.EMPTY, new ItemStack(Items.DIAMOND_CHESTPLATE)},
+                {ApocGear.ITA_BAG.toStack(), ItemStack.EMPTY, ItemStack.EMPTY},
+                {Pattern.in(ApocGear.ITA_BAG.toStack(), "pink"), ItemStack.EMPTY, ItemStack.EMPTY},
+                {ApocGear.CAMPER_PACK.toStack(), ItemStack.EMPTY, ItemStack.EMPTY},
+                {ApocGear.DELIVERY_PACK.toStack(), ApocGear.HIGH_VIS_VEST.toStack(), ItemStack.EMPTY},
+                {Pattern.in(ApocGear.DELIVERY_PACK.toStack(), "blue"), ApocGear.IDEA_RIG.toStack(), ItemStack.EMPTY},
+        };
+        for (int i = 0; i < animePacks.length; i++) {
+            ServerPlayer mannequin = mannequin(level, 43 + i, -6.5 + i * 1.3, 28.5, 180);
+            board.addPlayerToTeam(mannequin.getScoreboardName(), team);
+            wear(viewer, mannequin, EquipmentSlot.CHEST, animePacks[i][2]);
+            Gear gear = Gear.of(mannequin);
+            gear.set(GearSlot.BACKPACK, animePacks[i][0]);
+            gear.set(GearSlot.RIG, animePacks[i][1]);
+        }
+        // Row of 8 3D GroundBackpackEntities sitting directly on the grass (z = 35.0, facing South toward the camera).
+        ItemStack[] groundRow = {
+                ApocGear.RANDOSERU_PACK.toStack(),
+                Pattern.in(ApocGear.RANDOSERU_PACK.toStack(), "yellow_cover"),
+                ApocGear.PLUSH_BEAR_PACK.toStack(),
+                Pattern.in(ApocGear.ITA_BAG.toStack(), "pink"),
+                Pattern.in(ApocGear.TRIZIP_PACK.toStack(), "camo"),
+                ApocGear.DELIVERY_PACK.toStack(),
+                ApocGear.PILGRIM_PACK.toStack(),
+                ApocGear.RAID_PACK.toStack(),
+        };
+        showcaseGroundPack = null;
+        for (int i = 0; i < groundRow.length; i++) {
+            GroundBackpackEntity gp = new GroundBackpackEntity(GroundBackpacks.TYPE.get(), level);
+            gp.moveTo(-3.5 + i * 1.0, GROUND, 35.0, 180.0F, 0.0F);
+            gp.setBackpack(groundRow[i]);
+            if (i == 1) {
+                gp.inventory().setStackInSlot(0, new ItemStack(Items.GOLDEN_APPLE, 3));
+                gp.inventory().setStackInSlot(1, new ItemStack(Items.DIAMOND, 5));
+                gp.inventory().setStackInSlot(2, new ItemStack(Items.BREAD, 16));
+                gp.inventory().setStackInSlot(5, new ItemStack(Items.EMERALD, 8));
+                showcaseGroundPack = gp;
+            }
+            level.addFreshEntity(gp);
+        }
     }
 
     /** The mannequins' own connections send nothing: the viewer is told what they wear. */
@@ -308,14 +447,26 @@ public final class LoadoutScenes {
         viewer.connection.send(new ClientboundSetEquipmentPacket(mannequin.getId(), List.of(Pair.of(slot, stack.copy()))));
     }
 
-    /** Every piece's icon in a chest, the patterns too. */
+    /** Chest rigs and face/eye wearable icons (with patterns) in a 6-row chest. */
     private static void openIcons() {
         net.minecraft.world.SimpleContainer box = new net.minecraft.world.SimpleContainer(54);
         int i = 0;
-        for (var item : ApocGear.CARRIERS) box.setItem(i++, item.toStack());
+        for (int r = 0; r < 14; r++) box.setItem(i++, ApocGear.CARRIERS.get(r).toStack());
         for (var stack : ApocGear.allWearableStacks()) box.setItem(i++, stack);
         net.minecraft.world.inventory.ChestMenu menu = net.minecraft.world.inventory.ChestMenu.sixRows(1010, MC.player.getInventory(), box);
-        MC.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, MC.player.getInventory(), net.minecraft.network.chat.Component.literal("装备图标")));
+        MC.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, MC.player.getInventory(), net.minecraft.network.chat.Component.literal("胸挂与面眼装备图标")));
+        GLFW.glfwSetCursorPos(MC.getWindow().getWindow(), 4, 4);
+    }
+
+    /** Every backpack and pattern variant icon in a 3-row chest. */
+    private static void openPackIcons() {
+        net.minecraft.world.SimpleContainer box = new net.minecraft.world.SimpleContainer(27);
+        int i = 0;
+        for (ItemStack stack : ApocGear.allCarrierStacks()) {
+            if (Carrier.is(stack, Carrier.Kind.BACKPACK)) box.setItem(i++, stack);
+        }
+        net.minecraft.world.inventory.ChestMenu menu = net.minecraft.world.inventory.ChestMenu.threeRows(1011, MC.player.getInventory(), box);
+        MC.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, MC.player.getInventory(), net.minecraft.network.chat.Component.literal("背包与涂装变体图标")));
         GLFW.glfwSetCursorPos(MC.getWindow().getWindow(), 4, 4);
     }
 

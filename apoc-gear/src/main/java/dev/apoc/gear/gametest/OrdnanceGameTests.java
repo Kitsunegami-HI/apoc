@@ -800,22 +800,42 @@ public final class OrdnanceGameTests {
                 viewer.setYRot(180.0F);
                 viewer.setYHeadRot(180.0F);
                 int facingHold = OrdnanceBlast.computeFlashHoldTicks(viewer, flashAt, OrdnanceSpec.M84_FLASHBANG);
+                OrdnanceBlast.StunHit facingStun = OrdnanceBlast.computeStun(viewer, flashAt, OrdnanceSpec.M84_FLASHBANG, 1.0F);
                 viewer.setYRot(90.0F);
                 viewer.setYHeadRot(90.0F);
                 int sideHold = OrdnanceBlast.computeFlashHoldTicks(viewer, flashAt, OrdnanceSpec.M84_FLASHBANG);
+                OrdnanceBlast.StunHit sideStun = OrdnanceBlast.computeStun(viewer, flashAt, OrdnanceSpec.M84_FLASHBANG, 1.0F);
                 viewer.setYRot(0.0F);
                 viewer.setYHeadRot(0.0F);
                 int awayFarHold = OrdnanceBlast.computeFlashHoldTicks(viewer, flashAt, OrdnanceSpec.M84_FLASHBANG);
+                OrdnanceBlast.StunHit awayStun = OrdnanceBlast.computeStun(viewer, flashAt, OrdnanceSpec.M84_FLASHBANG, 1.0F);
 
                 viewer.setYRot(180.0F);
                 viewer.setYHeadRot(180.0F);
                 Gear.of(viewer).set(GearSlot.EYES, new ItemStack(ApocGear.TACTICAL_GOGGLES.get()));
                 int gogglesHold = OrdnanceBlast.computeFlashHoldTicks(viewer, flashAt, OrdnanceSpec.M84_FLASHBANG);
+                OrdnanceBlast.StunHit gogglesStun = OrdnanceBlast.computeStun(viewer, flashAt, OrdnanceSpec.M84_FLASHBANG, 1.0F);
+
+                OrdnanceBlast.StunHit zaryaStun = OrdnanceBlast.computeStun(viewer, flashAt, OrdnanceSpec.ZARYA3_FLASHBANG, 1.0F);
+                OrdnanceBlast.StunHit nineBangStun = OrdnanceBlast.computeStun(viewer, flashAt, OrdnanceSpec.NINE_BANG, 0.85F);
+                OrdnanceBlast.StunHit walledStun = OrdnanceBlast.computeStun(
+                        viewer, h.absoluteVec(new Vec3(3.5, 1.25, 7.5)), OrdnanceSpec.M84_FLASHBANG, 1.0F);
 
                 h.assertTrue(facingHold > sideHold && sideHold > awayFarHold && awayFarHold == 0,
                         "expected facing > side > away(0) at 5m, got " + facingHold + "/" + sideHold + "/" + awayFarHold);
                 h.assertTrue(gogglesHold > 0 && gogglesHold < facingHold,
                         "expected eye protection to shorten flash hold (" + gogglesHold + " vs " + facingHold + ")");
+                h.assertTrue(facingStun.active() && facingStun.equals(sideStun) && facingStun.equals(awayStun),
+                        "concussion must NOT diminish when facing away: " + facingStun + " / " + sideStun + " / " + awayStun);
+                h.assertTrue(facingStun.equals(gogglesStun),
+                        "eye protection must NOT diminish acoustic concussion: " + gogglesStun + " vs " + facingStun);
+                h.assertTrue(zaryaStun.strength() > facingStun.strength() && facingStun.strength() > nineBangStun.strength()
+                                && nineBangStun.active(),
+                        "expected Zarya-3 > M84 > 9-Bang concussion strength: "
+                                + zaryaStun + " / " + facingStun + " / " + nineBangStun);
+                h.assertTrue(zaryaStun.holdTicks() > facingStun.holdTicks() && facingStun.holdTicks() > nineBangStun.holdTicks(),
+                        "expected Zarya-3 > M84 > 9-Bang concussion hold ticks");
+                h.assertTrue(!walledStun.active(), "solid wall should block stun concussion");
             } catch (Throwable t) {
                 releaseArena(h);
                 throw t;

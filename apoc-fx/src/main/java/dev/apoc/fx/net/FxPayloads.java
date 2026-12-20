@@ -9,6 +9,7 @@ import dev.apoc.fx.ScreenBlur;
 import dev.apoc.fx.ScreenCover;
 import dev.apoc.fx.ScreenFlash;
 import dev.apoc.fx.ScreenFocus;
+import dev.apoc.fx.ScreenStun;
 import dev.apoc.fx.client.FxClient;
 import io.netty.buffer.ByteBuf;
 import io.netty.handler.codec.DecoderException;
@@ -90,6 +91,43 @@ public final class FxPayloads {
 
         @Override
         public Type<Flash> type() {
+            return TYPE;
+        }
+    }
+
+    public record Stun(ScreenStun stun) implements CustomPacketPayload {
+        public static final Type<Stun> TYPE = new Type<>(ApocFx.id("stun"));
+        public static final StreamCodec<ByteBuf, Stun> STREAM_CODEC = ScreenStun.STREAM_CODEC.map(Stun::new, Stun::stun);
+
+        @Override
+        public Type<Stun> type() {
+            return TYPE;
+        }
+    }
+
+    /** Transient world-space whitish flash illumination burst ({@link dev.apoc.fx.FlashBursts}). */
+    public record FlashBurst(double x, double y, double z, float radius, float intensity, int durationTicks)
+            implements CustomPacketPayload {
+        public static final Type<FlashBurst> TYPE = new Type<>(ApocFx.id("flash_burst"));
+        public static final StreamCodec<ByteBuf, FlashBurst> STREAM_CODEC = StreamCodec.of(FlashBurst::write, FlashBurst::read);
+
+        private static void write(ByteBuf buf, FlashBurst p) {
+            buf.writeDouble(p.x);
+            buf.writeDouble(p.y);
+            buf.writeDouble(p.z);
+            buf.writeFloat(p.radius);
+            buf.writeFloat(p.intensity);
+            VarInt.write(buf, p.durationTicks);
+        }
+
+        private static FlashBurst read(ByteBuf buf) {
+            return new FlashBurst(
+                    buf.readDouble(), buf.readDouble(), buf.readDouble(),
+                    buf.readFloat(), buf.readFloat(), VarInt.read(buf));
+        }
+
+        @Override
+        public Type<FlashBurst> type() {
             return TYPE;
         }
     }
@@ -287,14 +325,17 @@ public final class FxPayloads {
      * dedicated server never loads them.
      */
     public static void register(RegisterPayloadHandlersEvent event) {
-        // "2" since 0.9.1: AddSmoke carries the world time it started at in place of how far it had run.
-        PayloadRegistrar r = event.registrar("2");
+        // "3" since 0.11.0: adds Stun concussion post-processing and transient world-space FlashBurst illumination.
+        PayloadRegistrar r = event.registrar("3");
         r.playToClient(PlayShot.TYPE, PlayShot.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.play(p.shot())));
         r.playToClient(StopShot.TYPE, StopShot.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(FxClient::stopShot));
         r.playToClient(Cover.TYPE, Cover.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.cover(p.cover())));
         r.playToClient(Blur.TYPE, Blur.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.blur(p.blur())));
         r.playToClient(Focus.TYPE, Focus.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.focus(p.focus())));
         r.playToClient(Flash.TYPE, Flash.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.flash(p.flash())));
+        r.playToClient(Stun.TYPE, Stun.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.stun(p.stun())));
+        r.playToClient(FlashBurst.TYPE, FlashBurst.STREAM_CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> FxClient.flashBurst(p.x(), p.y(), p.z(), p.radius(), p.intensity(), p.durationTicks())));
         r.playToClient(ClearScreen.TYPE, ClearScreen.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(FxClient::clearScreen));
         r.playToClient(DissolveEntity.TYPE, DissolveEntity.STREAM_CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> FxClient.dissolveEntity(p.entity(), p.shape(), p.ticks(), p.color(), p.elapsed(), p.takenAway())));

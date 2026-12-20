@@ -20,12 +20,17 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * What a merchant buys: the list with today's prices, and the player's inventory, where clicking picks what to sell
- * (Shift: all of a kind).
+ * What a merchant buys: the list with today's prices, and the player's slots ({@link PlayerGrids}: the inventory's, the
+ * rig's and the backpack's), where clicking picks what to sell (Shift: all of a kind, in all three). With a rig or a
+ * backpack in a row beside the inventory, the button and what goes with it are beside the list; with them in a column
+ * right of it all (a narrow window), under the list.
  */
 final class BuybackPane extends ShelfPane {
-    /** The inventory slots picked, in order. */
+    /** The width the button and what goes with it take beside the list when the bottom row has no room for them. */
+    private static final int SIDE = 128;
+    /** The player's slots picked ({@link dev.apoc.trade.point.PlayerSlots}), in order. */
     private final List<Integer> picked = new ArrayList<>();
+    private PlayerGrids player;
     private ScrollList<BuybackView.Line> list;
     private UiButton sell;
     /** The last view's. */
@@ -39,8 +44,23 @@ final class BuybackPane extends ShelfPane {
     @Override
     void layout(Rect rest) {
         UiSkin skin = UiSkin.get();
-        Rect bottom = rest.bottom(ItemGrid.inventoryHeight());
-        Rect listBox = rest.withoutBottom(ItemGrid.inventoryHeight() + skin.gap());
+        player = new PlayerGrids(screen.getMenu(), rest.width());
+        Rect column = rest.right(player.columnWidth());
+        Rect area = player.column() ? rest.withoutRight(player.columnWidth() + skin.gap()) : rest;
+        Rect bottom = area.bottom(player.height());
+        Rect top = area.withoutBottom(player.height() + skin.gap());
+        Rect listBox, side;
+        if (player.column()) {
+            // The trust line, the notice and the button, under each other.
+            side = top.bottom(10 + skin.gap() + 10 + skin.gap() + skin.buttonHeight());
+            listBox = top.withoutBottom(side.height() + skin.gap());
+        } else if (player.carriers()) {
+            side = top.right(SIDE);
+            listBox = top.withoutRight(SIDE + skin.gap());
+        } else {
+            side = bottom.withoutLeft(ItemGrid.width(9) + skin.padding());
+            listBox = top;
+        }
         list = add(new ScrollList<BuybackView.Line>(listBox.inset(3)))
                 .columns(List.of(
                         ScrollList.Column.icon(l -> UiIcon.item(l.icon())),
@@ -48,18 +68,19 @@ final class BuybackPane extends ShelfPane {
                         ScrollList.Column.fixed(Component.empty(), 56, UiDraw.Align.RIGHT, this::stateText),
                         ScrollList.Column.fixed(Component.translatable("apoc_trade.buyback.column.price"), 40, UiDraw.Align.RIGHT, this::priceText)))
                 .dimmed(l -> buyback.isFull(l.group()));
-        add(ItemGrid.playerInventory(bottom.x(), bottom.y(), screen.inventory()))
-                .onClick(this::toggle)
-                .onQuickMove(this::toggleAll)
-                .dimmed(slot -> !buyback.slots().get(slot).bought())
-                .marked(picked::contains)
-                .extraTooltip(this::slotTooltip);
+        for (ItemGrid grid : player.place(bottom.x(), bottom.y(), column.x(), column.y())) {
+            add(grid.onClick(this::toggle)
+                    .onQuickMove(this::toggleAll)
+                    .dimmed(slot -> !buyback.slots().get(slot).bought())
+                    .marked(picked::contains)
+                    .extraTooltip(this::slotTooltip));
+        }
 
-        Rect side = bottom.withoutLeft(ItemGrid.width(9) + skin.padding());
         sell = add(new UiButton(side.bottom(skin.buttonHeight()), Component.empty(), b ->
                 PacketDistributor.sendToServer(new TradePayloads.Recycle(screen.getMenu().containerId, List.copyOf(picked), sale.money()))));
         screen.draw((g, mx, my, pt) -> {
             UiDraw.inset(g, listBox);
+            player.drawNames(g);
             drawTrust(g, side.top(10), mx, my);
             screen.drawNotice(g, side.withoutBottom(skin.buttonHeight() + skin.gap()).bottom(10));
         });
@@ -82,9 +103,9 @@ final class BuybackPane extends ShelfPane {
     /** Picks every stack of what {@code slot} holds, or puts them all back if it was picked. */
     private void toggleAll(int slot) {
         boolean pick = !picked.contains(slot);
-        ItemStack kind = screen.inventory().getItem(slot);
+        ItemStack kind = player.stack(slot);
         for (int other = 0; other < buyback.slots().size(); other++) {
-            ItemStack stack = screen.inventory().getItem(other);
+            ItemStack stack = player.stack(other);
             // By name too: all guns are one item.
             if (!ItemStack.isSameItem(kind, stack) || !kind.getHoverName().equals(stack.getHoverName()) || picked.contains(other) == pick) continue;
             if (!pick) picked.remove(Integer.valueOf(other));
@@ -95,7 +116,7 @@ final class BuybackPane extends ShelfPane {
 
     private List<Component> slotTooltip(int slot) {
         BuybackView.Quote q = buyback.slots().get(slot);
-        if (screen.inventory().getItem(slot).isEmpty()) return List.of();
+        if (player.stack(slot).isEmpty()) return List.of();
         UiSkin skin = UiSkin.get();
         if (!q.bought()) return List.of(Component.translatable("apoc_trade.buyback.not_bought").withColor(skin.tooltipColour(UiSkin.MUTED)));
         if (buyback.isFull(q.group())) return List.of(Component.translatable("apoc_trade.buyback.full").withColor(skin.tooltipColour(UiSkin.NEGATIVE)));
@@ -117,7 +138,7 @@ final class BuybackPane extends ShelfPane {
 
     private void price() {
         picked.removeIf(slot -> !buyback.slots().get(slot).bought());
-        sale = buyback.sale(picked, slot -> screen.inventory().getItem(slot).getCount());
+        sale = buyback.sale(picked, slot -> player.stack(slot).getCount());
         int taken = 0;
         for (int n : sale.take()) taken += n;
         sell.setMessage(sale.money() > 0 ? Component.translatable("apoc_trade.buyback.sell_for", taken, Mailbox.money(sale.money()))

@@ -85,7 +85,27 @@ public final class TaczGun implements Firearm {
 
     @Override
     public boolean fire(Mob by, Vec3 aim, double distance) {
-        float pitch = (float) -Math.toDegrees(Math.asin(aim.y)), yaw = (float) Math.toDegrees(Mth.atan2(-aim.x, aim.z));
+        GunData gunData = data(by.getMainHandItem()).orElse(null);
+        if (gunData != null && gunData.getBulletData() != null) {
+            var bullet = gunData.getBulletData();
+            float speed = bullet.getSpeed(), gravity = bullet.getGravity();
+            if (gravity > 0.05F && speed > 0 && speed < 150 && distance > 1.0) {
+                double v = speed / 20.0;
+                double t = distance / Math.max(0.5, v * (1.0 - 0.5 * bullet.getFriction() * (distance / v)));
+                double drop = Math.min(distance * 0.75, 0.5 * gravity * t * t);
+                aim = aim.scale(distance).add(0, drop, 0).normalize();
+            }
+            var exp = bullet.getExplosionData();
+            if (exp != null && exp.isExplode()) {
+                double safeCheck = Math.min(Math.max(1.5, distance * 0.55), Math.max(3.5, exp.getRadius() * 0.7));
+                Vec3 eye = by.getEyePosition();
+                if (by.level().clip(new ClipContext(eye, eye.add(aim.scale(safeCheck)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, by))
+                        .getType() != HitResult.Type.MISS) {
+                    return false;
+                }
+            }
+        }
+        float pitch = (float) -Math.toDegrees(Math.asin(Mth.clamp(aim.y, -1.0, 1.0))), yaw = (float) Math.toDegrees(Mth.atan2(-aim.x, aim.z));
         IGunOperator operator = IGunOperator.fromLivingEntity(by);
         switch (operator.shoot(() -> pitch, () -> yaw)) {
             case SUCCESS -> {

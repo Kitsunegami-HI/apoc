@@ -1,5 +1,6 @@
 package dev.apoc.gear;
 
+import dev.apoc.gear.ground.GroundBackpacks;
 import dev.apoc.gear.loadout.LoadoutMenu;
 import dev.apoc.gear.loadout.LoadoutPackets;
 import dev.apoc.gear.ordnance.Ordnance;
@@ -84,10 +85,34 @@ public final class ApocGear {
     public static final DeferredItem<CarrierItem> SMERSH_RIG = rig("smersh_rig", 12);
     /** Heavy assault double-stack chest rig, twelve pockets. */
     public static final DeferredItem<CarrierItem> ALPHA_RIG = rig("alpha_rig", 12);
+    /** Cheap Soviet drawstring canvas haversack, six slots. */
+    public static final DeferredItem<CarrierItem> VESHMESHOK_PACK = backpack("veshmeshok_pack", 6);
+    /** Compact single-strap tactical sling pack, six slots. */
+    public static final DeferredItem<CarrierItem> SLING_PACK = backpack("sling_pack", 6);
     /** A small daypack, one row. */
     public static final DeferredItem<CarrierItem> DAYPACK = backpack("daypack", 9);
+    /** Cute 3D plush teddy-bear backpack clinging to the back, nine slots. */
+    public static final DeferredItem<CarrierItem> PLUSH_BEAR_PACK = backpack("plush_bear_pack", 9);
+    /** Low-profile hydration assault plate pack, twelve slots. */
+    public static final DeferredItem<CarrierItem> MBSS_PACK = backpack("mbss_pack", 12);
+    /** Anime clear-window ita-bag lined with character badges, twelve slots. Comes in patterns. */
+    public static final DeferredItem<CarrierItem> ITA_BAG = backpack("ita_bag", 12);
+    /** Japanese hard-leather elementary school Randoseru backpack, fifteen slots. Comes in patterns. */
+    public static final DeferredItem<CarrierItem> RANDOSERU_PACK = backpack("randoseru_pack", 15);
+    /** Wide clamshell combat medic trauma pack, fifteen slots. */
+    public static final DeferredItem<CarrierItem> MED_ASSAULT_PACK = backpack("med_assault_pack", 15);
+    /** Three-way Y-zipper special-operations assault pack, eighteen slots. Comes in patterns. */
+    public static final DeferredItem<CarrierItem> TRIZIP_PACK = backpack("trizip_pack", 18);
+    /** Rigid insulated food-delivery courier cube pack, eighteen slots. Comes in patterns. */
+    public static final DeferredItem<CarrierItem> DELIVERY_PACK = backpack("delivery_pack", 18);
+    /** Cozy retro canvas camping rucksack with rolled wool blanket and enamel mug, twenty-four slots. */
+    public static final DeferredItem<CarrierItem> CAMPER_PACK = backpack("camper_pack", 24);
     /** A big hiking pack, three rows. */
     public static final DeferredItem<CarrierItem> HIKING_PACK = backpack("hiking_pack", 27);
+    /** Bright blue-and-plum towering tourist rucksack, twenty-seven slots. */
+    public static final DeferredItem<CarrierItem> PILGRIM_PACK = backpack("pilgrim_pack", 27);
+    /** Massive 6Sh118 heavy expedition couch pack, full four rows (thirty-six slots). */
+    public static final DeferredItem<CarrierItem> RAID_PACK = backpack("raid_pack", 36);
     /** Every rig and backpack, from the cheapest to the best. */
     public static final List<DeferredItem<CarrierItem>> CARRIERS = List.of(
             TYPE56_RIG, IDEA_RIG, BANK_ROBBER_RIG, HIGH_VIS_VEST,
@@ -95,7 +120,27 @@ public final class ApocGear {
             D3CRM_RIG, TARZAN_RIG, RRV_RIG,
             RIG_6SH117, LBT1961_RIG,
             SMERSH_RIG, ALPHA_RIG,
-            DAYPACK, HIKING_PACK);
+            VESHMESHOK_PACK, SLING_PACK, DAYPACK, PLUSH_BEAR_PACK,
+            MBSS_PACK, ITA_BAG, RANDOSERU_PACK, MED_ASSAULT_PACK,
+            TRIZIP_PACK, DELIVERY_PACK, CAMPER_PACK, HIKING_PACK, PILGRIM_PACK, RAID_PACK);
+    /** Extra patterns per carrier item, in the exact order listed in {@code assets/apoc_gear/patterns/<item>.json}. */
+    public static final Map<DeferredItem<CarrierItem>, List<String>> CARRIER_PATTERNS = Map.of(
+            ITA_BAG, List.of("pink"),
+            RANDOSERU_PACK, List.of("black", "pink", "sky", "yellow_cover"),
+            TRIZIP_PACK, List.of("black", "camo"),
+            DELIVERY_PACK, List.of("blue"));
+
+    /** Every plain and patterned carrier item stack in deterministic display order. */
+    public static List<ItemStack> allCarrierStacks() {
+        List<ItemStack> stacks = new ArrayList<>();
+        for (DeferredItem<CarrierItem> item : CARRIERS) {
+            stacks.add(item.toStack());
+            for (String pattern : CARRIER_PATTERNS.getOrDefault(item, List.of())) {
+                stacks.add(Pattern.in(item.toStack(), pattern));
+            }
+        }
+        return List.copyOf(stacks);
+    }
 
     /** A cloth over mouth and nose: a little against the ash; goes under a visor. Comes in patterns. */
     public static final DeferredItem<WearableItem> FACE_CLOTH = worn("face_cloth", GearSlot.FACE);
@@ -164,7 +209,7 @@ public final class ApocGear {
         TABS.register("gear", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.apoc_gear.gear"))
                 .icon(() -> D3CRM_RIG.toStack())
                 .displayItems((parameters, out) -> {
-                    CARRIERS.forEach(out::accept);
+                    allCarrierStacks().forEach(out::accept);
                     allWearableStacks().forEach(out::accept);
                     out.accept(FILTER);
                 })
@@ -177,6 +222,7 @@ public final class ApocGear {
         ITEMS.register(modBus);
         TABS.register(modBus);
         Gear.register(modBus);
+        GroundBackpacks.register(modBus);
         Ordnance.register(modBus);
         LoadoutMenu.register(modBus);
         LoadoutPackets.register(modBus);

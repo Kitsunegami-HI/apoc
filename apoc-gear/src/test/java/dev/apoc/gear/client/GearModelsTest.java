@@ -31,8 +31,12 @@ class GearModelsTest {
     private static final Set<String> RIG_BASES = Set.of(
             "type56_rig", "idea_rig", "bank_robber_rig", "high_vis_vest", "scav_vest", "lifchik_rig", "police_rig",
             "d3crm_rig", "tarzan_rig", "rrv_rig", "6sh117_rig", "lbt1961_rig", "smersh_rig", "alpha_rig");
+    private static final Set<String> PACK_BASES = Set.of(
+            "veshmeshok_pack", "sling_pack", "daypack", "plush_bear_pack",
+            "mbss_pack", "ita_bag", "randoseru_pack", "med_assault_pack",
+            "trizip_pack", "delivery_pack", "camper_pack", "hiking_pack", "pilgrim_pack", "raid_pack");
     private static final int RIG_COUNT = 14;
-    private static final int PACK_COUNT = 2;
+    private static final int PACK_COUNT = 14;
     private static final int HEAD_COUNT = 16;
     private static final int FIT_COUNT = 4;
     private static final Set<String> EYE_PIECES = Set.of(
@@ -46,6 +50,7 @@ class GearModelsTest {
     private static final Set<String> UPSTREAM_HEAD_SAMPLES = Set.of(
             "face_cloth", "half_respirator", "gas_mask", "tactical_goggles", "shooting_glasses");
     private static final Set<String> PATTERNED_ITEMS = Set.of(
+            "ita_bag", "randoseru_pack", "trizip_pack", "delivery_pack",
             "face_cloth", "balaclava", "shemagh", "hockey_mask", "gp5_gas_mask", "tactical_goggles", "ballistic_sunglasses");
 
     private static String baseName(String name) {
@@ -63,7 +68,7 @@ class GearModelsTest {
             ModelPart root = GearModels.createLayer(name).bakeRoot();
             GearLayer.PieceModel model = new GearLayer.PieceModel(root);
             String base = baseName(name);
-            boolean onBody = RIG_BASES.contains(base) || base.equals("daypack") || base.equals("hiking_pack");
+            boolean onBody = onBody(name);
             ModelPart carrier = onBody ? model.body : model.head;
             assertTrue(carrier.hasChild("shell"), name + " missing shell");
             ModelPart shell = carrier.getChild("shell");
@@ -90,8 +95,15 @@ class GearModelsTest {
                 assertFalse(patterns.isEmpty(), "empty pattern list for " + item);
                 for (JsonElement elem : patterns) {
                     String pattern = elem.getAsString();
-                    assertNotNull(GearModelsTest.class.getResource("/assets/apoc_gear/textures/models/gear/" + item + "__" + pattern + ".png"),
-                            "missing pattern sheet for " + item + "__" + pattern);
+                    if (PACK_BASES.contains(item)) {
+                        for (String suffix : List.of("", "_over", "_heavy", "_bulky")) {
+                            assertNotNull(GearModelsTest.class.getResource("/assets/apoc_gear/textures/models/gear/" + item + suffix + "__" + pattern + ".png"),
+                                    "missing pattern sheet for " + item + suffix + "__" + pattern);
+                        }
+                    } else {
+                        assertNotNull(GearModelsTest.class.getResource("/assets/apoc_gear/textures/models/gear/" + item + "__" + pattern + ".png"),
+                                "missing pattern sheet for " + item + "__" + pattern);
+                    }
                     assertNotNull(GearModelsTest.class.getResource("/assets/apoc_gear/textures/item/" + item + "_" + pattern + ".png"),
                             "missing pattern icon for " + item + "_" + pattern);
                     assertNotNull(GearModelsTest.class.getResource("/assets/apoc_gear/models/item/" + item + "_" + pattern + ".json"),
@@ -107,8 +119,7 @@ class GearModelsTest {
     void noGearLayerHasCoplanarOverlappingQuads() {
         List<String> failures = new ArrayList<>();
         for (String name : GearModels.LAYERS) {
-            boolean strictOppositeNormals = !name.startsWith("daypack") && !name.startsWith("hiking_pack")
-                    && !UPSTREAM_HEAD_SAMPLES.contains(name);
+            boolean strictOppositeNormals = !UPSTREAM_HEAD_SAMPLES.contains(name);
             List<Quad> quads = renderQuads(name);
             assertFalse(quads.isEmpty(), name + " emitted no quads");
             for (int i = 0; i < quads.size(); i++) {
@@ -269,9 +280,79 @@ class GearModelsTest {
         assertTrue(failures.isEmpty(), () -> "Rig fit clearance/protrusion violations:\n" + String.join("\n", failures));
     }
 
+    @Test
+    void rigsAndBackpacksCoexistWithoutZFighting() {
+        List<String> failures = new ArrayList<>();
+        for (String suffix : List.of("", "_over", "_heavy", "_bulky")) {
+            for (String rig : RIG_BASES) {
+                List<Quad> rigQuads = renderQuads(rig + suffix);
+                for (String pack : PACK_BASES) {
+                    List<Quad> packQuads = renderQuads(pack + suffix);
+                    for (int i = 0; i < rigQuads.size(); i++) {
+                        Quad a = rigQuads.get(i);
+                        for (int j = 0; j < packQuads.size(); j++) {
+                            Quad b = packQuads.get(j);
+                            if (a.normal.dot(b.normal) <= 0.9995F) continue;
+                            float dist = Math.abs(a.normal.dot(new Vector3f(b.v[0]).sub(a.v[0])));
+                            if (dist < 0.008F && coplanarOverlapArea(a, b) >= 1e-5F) {
+                                failures.add(rig + suffix + " #" + i + " & " + pack + suffix + " #" + j
+                                        + " same-normal coplanar: " + a.summary());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assertTrue(failures.isEmpty(), () -> "Rig + backpack coplanar z-fighting:\n" + String.join("\n", failures));
+    }
+
+    @Test
+    void patternedBackpacksShareUvLayoutAcrossAllFourFits() {
+        for (String pack : List.of("ita_bag", "randoseru_pack", "trizip_pack", "delivery_pack")) {
+            List<Vector2f> bareUvs = renderQuadUvs(pack);
+            float bareMaxU = 0, bareMaxV = 0;
+            for (Vector2f uv : bareUvs) {
+                bareMaxU = Math.max(bareMaxU, uv.x);
+                bareMaxV = Math.max(bareMaxV, uv.y);
+            }
+            for (String suffix : List.of("_over", "_heavy", "_bulky")) {
+                List<Vector2f> fitUvs = renderQuadUvs(pack + suffix);
+                // Every non-strap body quad comes first (>= 16 quads = 64 vertices) and must keep identical UVs
+                // so companion ArmourFits stays aligned over any chest armour.
+                assertTrue(fitUvs.size() >= bareUvs.size(), pack + suffix + " fewer UV entries than bare");
+                for (int i = 0; i < 16 * 4; i++) {
+                    assertEquals(bareUvs.get(i).x, fitUvs.get(i).x, 1e-4F, pack + suffix + " U diverged at vertex " + i);
+                    assertEquals(bareUvs.get(i).y, fitUvs.get(i).y, 1e-4F, pack + suffix + " V diverged at vertex " + i);
+                }
+                for (int i = 0; i < fitUvs.size(); i++) {
+                    assertTrue(fitUvs.get(i).x <= bareMaxU + 1e-4F && fitUvs.get(i).y <= bareMaxV + 1e-4F,
+                            pack + suffix + " vertex " + i + " samples outside bare texture bounds");
+                }
+            }
+        }
+    }
+
+    private static List<Vector2f> renderQuadUvs(String name) {
+        ModelPart root = GearModels.createLayer(name).bakeRoot();
+        GearLayer.PieceModel model = new GearLayer.PieceModel(root);
+        model.young = false;
+        model.setAllVisible(false);
+        model.body.visible = true;
+        List<Vector2f> uvs = new ArrayList<>();
+        model.renderToBuffer(new PoseStack(), new VertexConsumer() {
+            @Override public VertexConsumer addVertex(float x, float y, float z) { return this; }
+            @Override public VertexConsumer setColor(int r, int g, int b, int a) { return this; }
+            @Override public VertexConsumer setUv(float u, float v) { uvs.add(new Vector2f(u, v)); return this; }
+            @Override public VertexConsumer setUv1(int u, int v) { return this; }
+            @Override public VertexConsumer setUv2(int u, int v) { return this; }
+            @Override public VertexConsumer setNormal(float nx, float ny, float nz) { return this; }
+        }, 0, 0, -1);
+        return uvs;
+    }
+
     private static boolean onBody(String name) {
         String base = baseName(name);
-        return RIG_BASES.contains(base) || base.equals("daypack") || base.equals("hiking_pack");
+        return RIG_BASES.contains(base) || PACK_BASES.contains(base);
     }
 
     private static List<Quad> renderQuads(String name) {

@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.block.ArkBlocks;
 import dev.apoc.ark.block.FacingBlock;
+import dev.apoc.ark.gametest.StandInGear;
 import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.ark.ship.ArkPoint;
 import dev.apoc.ark.ship.ArkState;
@@ -11,6 +12,7 @@ import dev.apoc.ark.ship.ArkTravel;
 import dev.apoc.ark.warehouse.Delivery;
 import dev.apoc.ark.warehouse.DeliveryMenu;
 import dev.apoc.ark.warehouse.Warehouse;
+import dev.apoc.lib.service.GearQuery;
 import dev.apoc.lib.service.Wallet;
 import java.util.List;
 import java.util.Set;
@@ -37,11 +39,14 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.items.ItemStackHandler;
 import org.slf4j.Logger;
 
 /**
  * The warehouse scenes ({@code ./gradlew :apoc-ark:runClient -ParkScenes=warehouse}): in the arrivals hall, the
- * warehouse cabinet and a delivery machine, and their screens, at the smallest interface there is (320 by 240).
+ * warehouse cabinet and a delivery machine, and their screens, at the smallest interface there is (320 by 240). Then
+ * both again with a rig of 8 and a backpack of 27 on (apoc-gear stood in for, {@link StandInGear}), at 427 by 320, and
+ * the warehouse at 320 by 240, where its column goes past the window's sides.
  */
 @EventBusSubscriber(modid = ApocArk.MODID, value = Dist.CLIENT)
 public final class WarehouseScenes {
@@ -51,14 +56,21 @@ public final class WarehouseScenes {
     /** Ticks to let the world, then each scene, settle before its picture. */
     private static final int WARM_UP_TICKS = 160, SETTLE_TICKS = 30;
 
-    /** A picture, and what the server does for it. */
-    private record Scene(String name, Consumer<ServerPlayer> set) {}
+    /** A picture, what the server does for it, and the GUI scale (0: as it is). */
+    private record Scene(String name, int scale, Consumer<ServerPlayer> set) {
+        Scene(String name, Consumer<ServerPlayer> set) {
+            this(name, 0, set);
+        }
+    }
 
     private static final List<Scene> SCENES = List.of(
             new Scene("blocks", WarehouseScenes::blocks),
             new Scene("warehouse", WarehouseScenes::warehouse),
             new Scene("delivery", WarehouseScenes::delivery),
-            new Scene("delivery_cannot_pay", p -> p.containerMenu.clickMenuButton(p, DeliveryMenu.SEND)));
+            new Scene("delivery_cannot_pay", p -> p.containerMenu.clickMenuButton(p, DeliveryMenu.SEND)),
+            new Scene("warehouse_carried", 3, WarehouseScenes::warehouseCarried),
+            new Scene("warehouse_carried_small", 4, p -> {}),
+            new Scene("delivery_carried", 3, WarehouseScenes::deliveryCarried));
 
     private enum Stage { TITLE, LOADING, SCENES, DONE }
 
@@ -99,6 +111,10 @@ public final class WarehouseScenes {
                 MinecraftServer server = mc.getSingleplayerServer();
                 if (++ticks == 0) {
                     Scene scene = SCENES.get(index);
+                    if (scene.scale() > 0 && mc.options.guiScale().get() != scene.scale()) {
+                        mc.options.guiScale().set(scene.scale());
+                        mc.resizeDisplay();
+                    }
                     server.execute(() -> scene.set().accept(server.getPlayerList().getPlayers().getFirst()));
                 } else if (ticks >= SETTLE_TICKS) {
                     String name = "apoc-ark-" + SCENES.get(index).name() + ".png";
@@ -161,6 +177,28 @@ public final class WarehouseScenes {
         use(player, cabinet.east());
         player.containerMenu.getSlot(0).set(new ItemStack(Items.IRON_INGOT, 40));
         player.containerMenu.getSlot(1).set(new ItemStack(Items.GUNPOWDER, 12));
+    }
+
+    /** A rig and a backpack on, with things in them, and the warehouse open. */
+    private static void warehouseCarried(ServerPlayer player) {
+        player.closeContainer();
+        StandInGear stand = StandInGear.install();
+        stand.carrying(player, 8, 27);
+        ItemStackHandler rig = stand.inside(player, GearQuery.RIG), pack = stand.inside(player, GearQuery.BACKPACK);
+        rig.setStackInSlot(0, new ItemStack(Items.BREAD, 6));
+        rig.setStackInSlot(3, new ItemStack(Items.ARROW, 48));
+        pack.setStackInSlot(0, new ItemStack(Items.COBBLESTONE, 64));
+        pack.setStackInSlot(4, new ItemStack(Items.IRON_INGOT, 21));
+        pack.setStackInSlot(13, new ItemStack(Items.GUNPOWDER, 9));
+        pack.setStackInSlot(26, new ItemStack(Items.DIAMOND, 2));
+        use(player, cabinet);
+    }
+
+    /** The same on, and the delivery machine open with something in it. */
+    private static void deliveryCarried(ServerPlayer player) {
+        player.closeContainer();
+        use(player, cabinet.east());
+        player.containerMenu.getSlot(0).set(new ItemStack(Items.IRON_INGOT, 40));
     }
 
     private static void use(ServerPlayer player, BlockPos pos) {

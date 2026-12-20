@@ -6,14 +6,17 @@ import dev.apoc.lib.data.Condition;
 import dev.apoc.lib.data.Conditions;
 import dev.apoc.lib.data.Costs;
 import dev.apoc.lib.data.Rewards;
+import dev.apoc.lib.service.GearQuery;
 import dev.apoc.lib.service.MedicalApi;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeConfig;
 import dev.apoc.trade.commission.Commissions;
 import dev.apoc.trade.gametest.TestCompanions;
+import dev.apoc.trade.gametest.TestGear;
 import dev.apoc.trade.gametest.TestGuns;
 import dev.apoc.trade.gametest.TestMedical;
 import dev.apoc.trade.merchant.Merchant;
+import dev.apoc.trade.point.PlayerSlots;
 import dev.apoc.trade.point.TradePoints;
 import dev.apoc.trade.recycler.RecyclerMenu;
 import dev.apoc.trade.research.Unlocks;
@@ -87,6 +90,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.util.ObfuscationReflectionHelper;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.items.ItemStackHandler;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 
@@ -99,7 +103,8 @@ import org.slf4j.Logger;
  * {@code screenshots/apoc-trade-<scene>-<language>-<width>x<height>-s<scale>.png} in the run directory: in English and
  * Chinese, at the smallest GUI sizes (427 × 240 and 320 × 240) and at 640 × 360. Then it quits. {@code -PtradeScenes=<name>}
  * takes only the scenes whose names start with it ({@code merchant_treatment}). The data is the
- * GameTests' ({@code gametest/scrap}, {@code gametest/rations}) and a market shelf made up here.
+ * GameTests' ({@code gametest/scrap}, {@code gametest/rations}) and a market shelf made up here. The scenes ending in
+ * {@code _carried} put a rig of 8 and a backpack of 27 on the player (apoc-gear stood in for, {@link TestGear}).
  */
 @EventBusSubscriber(modid = ApocTrade.MODID, value = Dist.CLIENT)
 public final class TradeScenes {
@@ -243,6 +248,25 @@ public final class TradeScenes {
                         click(s, at[0], at[1]);
                         at = centre(grid(s).cellRect(0));
                         click(s, at[0], at[1]);
+                    });
+                }, s -> new double[] {0, 0}),
+                new Scene("recycler_carried", TradePoints.Kind.RECYCLER, SCRAP, p -> {
+                    scrap(p);
+                    carrying(p);
+                }, s -> {
+                    pick(s, 9);
+                    pickSlot(s, PlayerSlots.RIG + 4);
+                    pickSlot(s, PlayerSlots.BACKPACK + 2);
+                }, s -> rowCentre(s, 1)),
+                new Scene("merchant_buyback_carried", TradePoints.Kind.SHELF, ApocTrade.id("smith"), p -> {
+                    money(p, 900);
+                    p.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 40));
+                    carrying(p);
+                }, s -> {
+                    clickTab(s, 5);
+                    Minecraft.getInstance().tell(() -> {
+                        pickSlot(s, PlayerSlots.BACKPACK + 10);
+                        pickSlot(s, PlayerSlots.RIG + 3);
                     });
                 }, s -> new double[] {0, 0}));
         if (ModList.get().isLoaded("tacz")) {
@@ -392,6 +416,37 @@ public final class TradeScenes {
         widget(s, NumberInput.class, 0).value(n);
     }
 
+    /** A rig of 8 and a backpack of 27 on (apoc-gear stood in for), with scrap, iron and food in them. */
+    private static void carrying(ServerPlayer player) {
+        TestGear.carrying(player, 8, 27);
+        ItemStackHandler rig = TestGear.inside(player, GearQuery.RIG), pack = TestGear.inside(player, GearQuery.BACKPACK);
+        rig.setStackInSlot(0, new ItemStack(Items.BREAD, 6));
+        rig.setStackInSlot(3, new ItemStack(Items.IRON_INGOT, 12));
+        rig.setStackInSlot(4, new ItemStack(Items.BRICK, 20));
+        pack.setStackInSlot(0, new ItemStack(Items.COBBLESTONE, 64));
+        pack.setStackInSlot(2, new ItemStack(Items.CLAY_BALL, 16));
+        pack.setStackInSlot(10, new ItemStack(Items.IRON_INGOT, 64));
+        pack.setStackInSlot(13, new ItemStack(Items.STRING, 9));
+        pack.setStackInSlot(26, new ItemStack(Items.DIRT, 30));
+    }
+
+    /**
+     * Clicks the player's slot {@code slot} ({@link PlayerSlots}) in whichever grid has it: the inventory's, rig's or
+     * backpack's.
+     */
+    private static void pickSlot(UiScreen s, int slot) {
+        for (GuiEventListener w : s.children()) {
+            if (!(w instanceof ItemGrid grid)) continue;
+            for (int cell = 0; cell < grid.cells(); cell++) {
+                if (grid.slotOf(cell) != slot) continue;
+                Rect r = grid.cellRect(cell);
+                click(s, r.centreX(), r.centreY());
+                return;
+            }
+        }
+        throw new IllegalStateException("no slot " + slot + " on " + s);
+    }
+
     /** Clicks inventory slot {@code slot} in the grid, as the player would to put it in the bin. */
     private static void pick(UiScreen s, int slot) {
         Rect r = grid(s).cellRect(slot < 9 ? slot + 27 : slot - 9);
@@ -519,6 +574,7 @@ public final class TradeScenes {
             ServerPlayer player = server.getPlayerList().getPlayers().get(0);
             player.closeContainer();
             player.getInventory().clearContent();
+            TestGear.carrying(player, 0, 0);
             level.setDayTime(6000);
             level.setBlockAndUpdate(BLOCK, Blocks.CHISELED_TUFF_BRICKS.defaultBlockState());
             GlobalPos at = GlobalPos.of(level.dimension(), BLOCK);

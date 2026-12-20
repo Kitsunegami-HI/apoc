@@ -1,0 +1,43 @@
+{
+  "senses": "apoc_mobs:gametest/sharp",
+  "marksmanship": "apoc_mobs:greg",
+  "tactics": "apoc_mobs:greg",
+  "magazines": [4, 4],
+  "health": 100,
+  "speed": 0.23,
+  "solo": true,
+  "home": {
+    "reach": 32,
+    "below": 4,
+    "above": 5,
+    "chase": 16
+  },
+  "rail": {
+    "slide_speed": 0.23,
+    "patrol_speed": 0.12,
+    "unpowered_turn_deg": 1.5
+  },
+  "sidearm": {
+    "within": 0,
+    "magazines": [4, 4],
+    "marksmanship": "apoc_mobs:greg_launcher",
+    "volley": {
+      "min_range": 7,
+      "max_range": 24,
+      "cooldown_ticks": 40,
+      "hidden_ticks": 10,
+      "shots": 1
+    },
+    "weapons": [
+      {
+        "weight": 1,
+        "item": {
+          "id": "minecraft:crossbow",
+          "components": {
+            "minecraft:custom_name": "\"launcher\""
+          }
+        }
+      }
+    ]
+  }
+}

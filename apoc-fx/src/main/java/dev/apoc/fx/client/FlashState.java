@@ -36,6 +36,16 @@ public final class FlashState {
         return Math.max(0.0, now - startTick) < total;
     }
 
+    /**
+     * Tick when the blinding hold ends for a flash strong enough to blind ({@code targetBlackness >= IMPACT_THRESHOLD}),
+     * or {@code 0.0} if no blinding flash is running at {@code now}. Used by {@link StunState} so flash blindness
+     * takes priority before concussion recovery begins burning down.
+     */
+    public double blindHoldEndTick(double now) {
+        if (!running(now) || targetBlackness < ScreenFlash.IMPACT_THRESHOLD) return 0.0;
+        return startTick + inTicks + holdTicks;
+    }
+
     /** Triggers or smoothly extends an active flash without ever replaying bright impact beats mid-blindness. */
     public void trigger(ScreenFlash incoming, double now, boolean hideLightningFlash, float nextSeed) {
         if (incoming.strength() <= 0f) return;

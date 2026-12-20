@@ -1,6 +1,6 @@
 package dev.apoc.raid.client;
 
-import dev.apoc.raid.CarriedSlots;
+import dev.apoc.lib.service.CarriedSlots;
 import dev.apoc.ui.client.Panel;
 import dev.apoc.ui.client.Rect;
 import dev.apoc.ui.client.UiButton;
@@ -25,7 +25,6 @@ import net.minecraft.world.inventory.Slot;
  */
 abstract class SlotScreen<M extends AbstractContainerMenu> extends AbstractContainerScreen<M> implements UiHost {
     static final int SLOT = 18;
-    private static final Component RIG = Component.translatable("apoc_raid.carried.rig"), BACKPACK = Component.translatable("apoc_raid.carried.backpack");
     private final UiLayer ui = new UiLayer();
     private final Panel panel;
     private final @Nullable CarriedSlots carried;
@@ -94,8 +93,8 @@ abstract class SlotScreen<M extends AbstractContainerMenu> extends AbstractConta
         int header = UiSkin.get().colour(UiSkin.HEADER);
         UiDraw.text(g, playerInventoryTitle.getVisualOrderText(), 0, inventoryLabelY, header);
         if (carried == null) return;
-        if (carried.rigLabelY >= 0) UiDraw.text(g, RIG.getVisualOrderText(), carried.x, carried.rigLabelY, header);
-        if (carried.packLabelY >= 0) UiDraw.text(g, BACKPACK.getVisualOrderText(), carried.x, carried.packLabelY, header);
+        if (carried.rigLabelY >= 0) UiDraw.text(g, CarriedSlots.RIG_NAME.getVisualOrderText(), carried.x, carried.rigLabelY, header);
+        if (carried.packLabelY >= 0) UiDraw.text(g, CarriedSlots.BACKPACK_NAME.getVisualOrderText(), carried.x, carried.packLabelY, header);
     }
 
     @Override

@@ -1,6 +1,7 @@
 package dev.apoc.ark.client;
 
 import dev.apoc.ark.warehouse.StorageMenu;
+import dev.apoc.lib.service.CarriedSlots;
 import dev.apoc.ui.client.Panel;
 import dev.apoc.ui.client.Rect;
 import dev.apoc.ui.client.UiButton;
@@ -18,7 +19,8 @@ import net.minecraft.world.inventory.Slot;
 
 /**
  * Slots over the inventory: the warehouse, and the delivery machine ({@link DeliveryScreen}). A container screen, so
- * items move as in any chest, in apoc-ui's look: its panel, slots, close button and tooltips.
+ * items move as in any chest, in apoc-ui's look: its panel, slots, close button and tooltips. Right of them, the rig's
+ * and the backpack's slots, if the player wears either ({@link CarriedSlots}), each under its name.
  */
 public class StorageScreen<M extends StorageMenu> extends AbstractContainerScreen<M> implements UiHost {
     private final UiLayer ui = new UiLayer();
@@ -26,8 +28,8 @@ public class StorageScreen<M extends StorageMenu> extends AbstractContainerScree
 
     public StorageScreen(M menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
-        imageWidth = StorageMenu.WIDTH;
-        imageHeight = menu.height();
+        imageWidth = menu.carried().menuWidth(StorageMenu.WIDTH);
+        imageHeight = Math.max(menu.height(), menu.carried().height);
         panel = new Panel(new Rect(0, 0, 0, 0), title);
     }
 
@@ -78,7 +80,11 @@ public class StorageScreen<M extends StorageMenu> extends AbstractContainerScree
 
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-        UiDraw.text(g, playerInventoryTitle.getVisualOrderText(), 0, menu.labelY(), UiSkin.get().colour(UiSkin.HEADER));
+        int header = UiSkin.get().colour(UiSkin.HEADER);
+        UiDraw.text(g, playerInventoryTitle.getVisualOrderText(), 0, menu.labelY(), header);
+        CarriedSlots carried = menu.carried();
+        if (carried.rigLabelY >= 0) UiDraw.text(g, CarriedSlots.RIG_NAME.getVisualOrderText(), carried.x, carried.rigLabelY, header);
+        if (carried.packLabelY >= 0) UiDraw.text(g, CarriedSlots.BACKPACK_NAME.getVisualOrderText(), carried.x, carried.packLabelY, header);
     }
 
     @Override
