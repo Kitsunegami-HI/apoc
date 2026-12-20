@@ -8,8 +8,10 @@ import net.minecraft.util.RandomSource;
  * approved on 2026-12-18, are the pack folder's {@code 方案/千两 小队台词（AGY 草稿）.md}): all in the lang files, each
  * event's as {@code <prefix>.<event>.<n>} and, said quietly, {@code <prefix>.<event>.quiet.<n>}, n from 1; the prefix is
  * the character's ({@code apoc_companion.line.senryou} for 千两). {@code {clock}}, {@code {name}} and the like are left in
- * them for the game to fill in. Every character's table has the same events and as many lines for each ({@link #COUNT},
- * {@link #QUIET}). Who says what, when and to whom is {@link dev.apoc.companion.speech.Speech}'s.
+ * them for the game to fill in. Every character's table has as many lines for each event as {@link #COUNT} and {@link
+ * #QUIET} say; it may leave an event out (the lead, 2026-12-20: 琴葉's, 猫敷屋's and 狐坂 茜's have only what goes with a
+ * player's doings for now, no resting chat), and a line her table has not goes unsaid (her clients show no subtitle). Who
+ * says what, when and to whom is {@link dev.apoc.companion.speech.Speech}'s.
  */
 public final class Lines {
     /** 千两's prefix, with the dot. */
@@ -64,6 +66,14 @@ public final class Lines {
      * on her; the gun in her hand worn out, done for.
      */
     public static final String SIDEARM = "sidearm", GUN_BROKEN = "gun_broken";
+
+    /**
+     * What she says when a captain first talks to her, waiting aboard to be asked along ({@link
+     * dev.apoc.companion.character.Recruitment#ASK}): shown in her screen, not spoken; {@link #GREETINGS} of them. Only the characters
+     * who join when asked have them.
+     */
+    public static final String GREETING = "greeting";
+    public static final int GREETINGS = 2;
 
     /** How many lines each event has, in every character's table. */
     static final Map<String, Integer> COUNT = Map.ofEntries(

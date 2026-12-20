@@ -219,8 +219,7 @@ final class CompanionsPane {
         out.add(new Line(Component.translatable("apoc_companion.hub.mate.where", HubText.where(m.spot(), false)), body));
         out.add(new Line(Component.translatable("apoc_companion.hub.mate.order", HubText.order(m.order())), body));
         if (m.state() != HubView.State.AWAY) {
-            out.add(new Line(Component.translatable("apoc_companion.hub.mate.outfit",
-                    Component.translatable("apoc_companion.hub.outfit." + (m.outfit() == Outfit.SHOP ? "shop" : "field"))), body));
+            out.add(new Line(Component.translatable("apoc_companion.hub.mate.outfit", m.outfit().label(m.who())), body));
         }
         return out;
     }
