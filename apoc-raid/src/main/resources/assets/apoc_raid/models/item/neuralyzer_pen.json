@@ -1,0 +1,27 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_raid:item/neuralyzer_pen"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_raid:item/neuralyzer_pen"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_raid:item/collectible/neuralyzer_pen"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/neuralyzer_pen"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_raid:item/collectible/neuralyzer_pen"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/neuralyzer_pen"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_raid:item/pachinko_machine"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_raid:item/pachinko_machine"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_raid:item/collectible/pachinko_machine"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/pachinko_machine"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_raid:item/collectible/pachinko_machine"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/pachinko_machine"
+    }
+  }
+}

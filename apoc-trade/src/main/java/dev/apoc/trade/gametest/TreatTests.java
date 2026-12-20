@@ -145,6 +145,37 @@ public final class TreatTests {
         h.succeed();
     }
 
+    /**
+     * lib 1.38.0 (the lead, 2026-12-19): a part whose max health surgery off a surgery bed lowered is listed and priced as
+     * a part at zero is, 100 at the defaults: his left leg short of its max and 5 points (15 + 100 = 115), his companion's
+     * two such parts (200). Paying gives it back (medical's work; {@link TestMedical} stands in), at that price.
+     */
+    @GameTest(template = EMPTY)
+    public static void theNunGivesBackTheMaxSurgeryTook(GameTestHelper h) {
+        Merchant nun = nun(h);
+        ServerPlayer player = TestPlayers.join(h);
+        try {
+            Wallet.get().deposit(player.getUUID(), 1000, ApocTrade.id("gametest"));
+            Sheep hers = sheep(h, 2.5, 2.5, player.getUUID());
+            List<Component> his = List.of(Component.literal("left leg 5.0/10.0: max down to 6.5"));
+            TestMedical.hurt(player, new MedicalApi.Treatment(5, 0, 0, false, his, 1));
+            TestMedical.hurt(hers, new MedicalApi.Treatment(0, 0, 0, false, List.of(), 2));
+            player.interactOn(nun, InteractionHand.MAIN_HAND);
+            ShelfMenu menu = (ShelfMenu) player.containerMenu;
+            List<ServiceView> rows = shown(h, menu);
+            ServiceView him = rowOf(rows, player).orElseThrow(() -> new AssertionError("he is not listed: " + rows));
+            ServiceView her = rowOf(rows, hers).orElseThrow(() -> new AssertionError("his companion is not listed: " + rows));
+            h.assertTrue(him.price() == 115 && text(him.outcome()).equals(text(his)), "his row: " + him);
+            h.assertTrue(her.price() == 200, "her row: " + her);
+            menu.serve(Treat.ID, player.getId(), 115);
+            menu.serve(Treat.ID, hers.getId(), 200);
+            h.assertTrue(!TestMedical.wounded(player) && !TestMedical.wounded(hers) && money(player) == 1000 - 315, "paid " + (1000 - money(player)));
+        } finally {
+            TestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
     /** Whether {@code line} is the charge for bringing one round, at {@code charge}. */
     private static boolean roundLine(Component line, long charge) {
         return line.getContents() instanceof TranslatableContents t && t.getKey().equals("apoc_trade.service.treat.round")

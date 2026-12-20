@@ -2,6 +2,7 @@ package dev.apoc.gear;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.apoc.lib.service.GearQuery;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -18,10 +19,10 @@ import org.jetbrains.annotations.Nullable;
  * @param slots how many: a rig up to {@link #MAX_RIG}, a backpack up to {@link #MAX_BACKPACK}
  */
 public record Carrier(Kind kind, int slots) {
-    /** A rig's slots are drawn four to a row, three rows at most. */
-    public static final int MAX_RIG = 12;
-    /** A backpack's nine to a row, four rows at most. */
-    public static final int MAX_BACKPACK = 36;
+    /** A rig's slots are drawn four to a row, three rows at most (lib's {@link GearQuery#MAX_RIG}, for other mods' menus). */
+    public static final int MAX_RIG = GearQuery.MAX_RIG;
+    /** A backpack's nine to a row, four rows at most ({@link GearQuery#MAX_BACKPACK}). */
+    public static final int MAX_BACKPACK = GearQuery.MAX_BACKPACK;
 
     public enum Kind implements StringRepresentable {
         RIG("rig"),

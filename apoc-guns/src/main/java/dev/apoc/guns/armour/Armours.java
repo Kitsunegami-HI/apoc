@@ -28,6 +28,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Equipable;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -197,15 +198,16 @@ public final class Armours {
 
     /**
      * Wears {@code cover} down for a bullet of {@code damage}, stopped or not. Creative players' does not wear. A piece of
-     * vanilla durability a bullet got through wears as vanilla wears armour, by the hit itself; one that stopped it, here,
-     * as vanilla would.
+     * vanilla armour a bullet got through wears as vanilla wears armour, by the hit itself; one that stopped it, here, as
+     * vanilla would. A worn piece with durability that is no vanilla armour (a bowl on the head) vanilla never wears, so it
+     * wears here either way.
      */
     static void wear(LivingEntity wearer, Cover cover, float damage, boolean stopped) {
         if (wearer instanceof Player player && player.hasInfiniteMaterials()) return;
         double much = damage * (stopped ? GunsConfig.stoppedWear() : GunsConfig.piercedWear());
         if (cover.wearsLikeGuns()) {
             if (cover.protection().points() > 0) Wears.wearDown(cover.stack(), much / cover.protection().points());
-        } else if (stopped) {
+        } else if (stopped || !(cover.stack().getItem() instanceof ArmorItem)) {
             cover.stack().hurtAndBreak((int) Math.max(1, much / 4), wearer, cover.slot());
         }
     }

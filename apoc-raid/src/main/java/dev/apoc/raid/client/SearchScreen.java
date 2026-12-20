@@ -29,7 +29,7 @@ public final class SearchScreen extends SlotScreen<SearchMenu> {
     private final long[] revealedAt = new long[SearchState.MAX_SLOTS];
 
     public SearchScreen(SearchMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, SearchMenu.WIDTH, SearchMenu.height(menu.rows()), SearchMenu.labelY(menu.rows()));
+        super(menu, inventory, title, SearchMenu.WIDTH, SearchMenu.height(menu.rows()), SearchMenu.labelY(menu.rows()), menu.carried());
     }
 
     private boolean isContainerSlot(Slot slot) {

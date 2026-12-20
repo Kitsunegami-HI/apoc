@@ -63,6 +63,21 @@ class MedicalApiTest {
         assertThrows(UnsupportedOperationException.class, () -> treatment.lines().add(Component.literal("more")));
     }
 
+    /** lib 1.38.0: a treatment made as before counts no part short of its max health; one that says so keeps it. */
+    @Test
+    void aTreatmentCountsPartsThatLostMaxHealth() {
+        assertEquals(0, new MedicalApi.Treatment(3, 1, 0, false, List.of()).reduced());
+        assertEquals(2, new MedicalApi.Treatment(3, 1, 0, false, List.of(), 2).reduced());
+    }
+
+    /** lib 1.38.0: without apoc-medical nobody tends anyone, nobody is tended, and nothing stops bleeding. */
+    @Test
+    void withoutAProviderNobodyIsTended() {
+        assertFalse(MedicalApi.ABSENT.tend(null, null));
+        assertFalse(MedicalApi.ABSENT.tended(null));
+        assertFalse(MedicalApi.ABSENT.stopsBleeding(null, null, null));
+    }
+
     /** lib 1.31.0: without apoc-medical nobody lies on a surgery bed, and extracting changes nothing. */
     @Test
     void withoutAProviderNobodyIsOnABedAndExtractingDoesNothing() {

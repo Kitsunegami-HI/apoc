@@ -2,9 +2,11 @@ package dev.apoc.gear.ordnance;
 
 import dev.apoc.fx.CameraPoint;
 import dev.apoc.fx.Envelope;
+import dev.apoc.fx.FlashBursts;
 import dev.apoc.fx.ScreenBlur;
 import dev.apoc.fx.ScreenFlash;
 import dev.apoc.fx.ScreenFx;
+import dev.apoc.fx.ScreenStun;
 import dev.apoc.gear.FilterItem;
 import dev.apoc.gear.Gear;
 import dev.apoc.gear.GearSlot;
@@ -190,13 +192,74 @@ public final class OrdnanceBlast {
     }
 
     /**
-     * Triggers one flashbang pulse: monochrome impact-to-blackout for players with line-of-sight, and vanilla
-     * blindness + slow for affected mobs/bandits.
+     * Acoustic concussion profile for one victim of a flashbang/stun grenade. Unlike {@link #computeFlashHoldTicks},
+     * concussion depends only on distance and unobstructed line-of-sight — turning away or wearing eye gear does NOT
+     * diminish the shockwave.
+     */
+    public record StunHit(float strength, int holdTicks, int fadeTicks) {
+        public static final StunHit NONE = new StunHit(0.0F, 0, 0);
+
+        public boolean active() {
+            return strength > 0.0F;
+        }
+    }
+
+    /**
+     * Computes orientation-independent acoustic concussion for {@code viewer} against a stun/flashbang detonation at
+     * {@code flashAt} ({@link StunHit#NONE} if wall-blocked or outside {@code spec.radius}).
+     */
+    public static StunHit computeStun(LivingEntity viewer, Vec3 flashAt, OrdnanceSpec spec, float scale) {
+        Vec3 eyes = viewer.getEyePosition();
+        double distSq = eyes.distanceToSqr(flashAt);
+        if (distSq > spec.radius * spec.radius) return StunHit.NONE;
+        if (viewer.level().clip(new ClipContext(
+                flashAt, eyes, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, viewer))
+                .getType() != HitResult.Type.MISS) {
+            return StunHit.NONE;
+        }
+        double dist = Math.sqrt(distSq);
+        float distFactor = Mth.clamp(1.15F - (float) (dist / spec.radius) * 0.78F, 0.32F, 1.0F);
+        return switch (spec) {
+            case ZARYA3_FLASHBANG -> new StunHit(
+                    Mth.clamp(1.00F * distFactor * scale, 0.35F, 1.00F),
+                    Math.max(8, Math.round(46.0F * distFactor * scale)),
+                    Math.max(24, Math.round(74.0F * distFactor * scale)));
+            case M84_FLASHBANG -> new StunHit(
+                    Mth.clamp(0.90F * distFactor * scale, 0.30F, 0.92F),
+                    Math.max(6, Math.round(36.0F * distFactor * scale)),
+                    Math.max(20, Math.round(60.0F * distFactor * scale)));
+            case NINE_BANG -> new StunHit(
+                    Mth.clamp(0.52F * distFactor, 0.20F, 0.52F),
+                    Math.max(4, Math.round(14.0F * distFactor)),
+                    Math.max(16, Math.round(34.0F * distFactor)));
+            default -> StunHit.NONE;
+        };
+    }
+
+    /**
+     * Triggers one flashbang/stun pulse: world-space whitish area illumination burst (0.2–0.3 s recovery),
+     * orientation-dependent flash blindness (strictly prioritized while blinded) plus orientation-independent
+     * concussion post-processing for players with line-of-sight, and vanilla blindness + slow for mobs/bandits.
      */
     public static void detonateFlashbang(
             ServerLevel level, @Nullable Entity owner, @Nullable Entity clipEntity,
             Vec3 flashAt, OrdnanceSpec spec, float scale) {
-        level.sendParticles(ParticleTypes.FLASH, flashAt.x, flashAt.y, flashAt.z, 1, 0.0, 0.0, 0.0, 0.0);
+        float burstRadius = switch (spec) {
+            case ZARYA3_FLASHBANG -> 13.0F;
+            case M84_FLASHBANG -> 11.0F;
+            default -> 9.0F;
+        };
+        float burstIntensity = switch (spec) {
+            case ZARYA3_FLASHBANG -> 1.30F;
+            case M84_FLASHBANG -> 1.15F;
+            default -> 0.90F;
+        };
+        int burstTicks = switch (spec) {
+            case ZARYA3_FLASHBANG -> 6;
+            case M84_FLASHBANG -> 5;
+            default -> 4;
+        };
+        FlashBursts.emit(level, flashAt, burstRadius, burstIntensity, burstTicks);
         level.sendParticles(ParticleTypes.SMOKE, flashAt.x, flashAt.y + 0.15, flashAt.z, 8, 0.3, 0.2, 0.3, 0.04);
         level.playSound(null, flashAt.x, flashAt.y, flashAt.z, SoundEvents.GENERIC_EXPLODE.value(),
                 SoundSource.BLOCKS, 2.6F, 1.75F);
@@ -221,15 +284,17 @@ public final class OrdnanceBlast {
                 if (hold > 0) {
                     Vec3 toFlash = dist > 1.0e-5 ? flashAt.subtract(eyes).normalize() : sp.getLookAngle();
                     double dot = sp.getLookAngle().normalize().dot(toFlash);
-                    float strength = dot > 0.40 ? 1.0F : (dot > -0.25 ? 0.85F : 0.65F);
-                    int fade = Math.max(18, Math.round((dot > 0.40 ? 55 : 35) * eyeProtectionFactor(sp) * scale));
+                    // Turned away (dot <= -0.25) within 4.5m gets only a weak indirect flash (< IMPACT_THRESHOLD).
+                    float strength = dot > 0.40 ? 1.0F : (dot > -0.25 ? 0.85F : 0.35F);
+                    int baseFade = dot > 0.40 ? 55 : (dot > -0.25 ? 35 : 18);
+                    int fade = Math.max(18, Math.round(baseFade * eyeProtectionFactor(sp) * scale));
                     ScreenFx.flash(sp, ScreenFlash.of(CameraPoint.world(flashAt), strength, hold, fade));
-                    ScreenFx.blur(sp, new ScreenBlur(0.75F * strength, new Envelope(1, Math.max(8, hold / 2), fade)));
-                    sp.playNotifySound(SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 0.65F, 1.85F);
-                } else {
-                    // Turned completely away beyond 4.5m: mild concussion blur without full blackout.
-                    ScreenFx.blur(sp, new ScreenBlur(0.35F, new Envelope(2, 10, 20)));
                 }
+                StunHit stun = computeStun(sp, flashAt, spec, scale);
+                if (stun.active()) {
+                    ScreenFx.stun(sp, ScreenStun.of(stun.strength(), stun.holdTicks(), stun.fadeTicks()));
+                }
+                sp.playNotifySound(SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 0.65F, 1.85F);
             } else {
                 int blindTicks = Math.round((spec == OrdnanceSpec.ZARYA3_FLASHBANG ? 100 : 80) * scale);
                 e.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, Math.max(30, blindTicks), 0));

@@ -1,7 +1,7 @@
 package dev.apoc.trade.recycler;
 
 import dev.apoc.trade.TradeConfig;
-import dev.apoc.trade.point.PointMenu;
+import dev.apoc.trade.point.PlayerSlots;
 import dev.apoc.trade.wallet.Accounts;
 import java.util.ArrayList;
 import java.util.List;
@@ -12,30 +12,31 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 
 /**
- * What a recycler's screen shows one player, worked out on the server: what each of their 36 inventory slots would fetch
- * per item (or why the recycler does not take it), today's cap and what is left of it, and their balance. The screen
+ * What a recycler's screen shows one player, worked out on the server: what each of their slots ({@link PlayerSlots}: the
+ * inventory's, the rig's, the backpack's) would fetch per item (or why the recycler does not take it), today's cap and
+ * what is left of it, and their balance. The screen
  * keeps the player's picks itself and works out the total with {@link Recycling#allocate}, as the server will.
  *
  * @param missing the trade point names a recycler profile the data packs do not have
  */
 public record RecyclerView(Component title, boolean missing, long balance, long cap, long capLeft, List<SlotQuote> slots) {
-    /** One inventory slot: its price per item, or why it is not taken. */
+    /** One of the player's slots: its price per item, or why it is not taken. */
     public record SlotQuote(double unit, RecyclerProfile.Refusal refusal) {}
 
     public static RecyclerView build(ServerPlayer player, ResourceLocation profileId, @Nullable RecyclerProfile profile) {
         long balance = Accounts.get(player.server).total(player.getUUID());
         long cap = TradeConfig.rules().recyclerDailyCap();
         long capLeft = Recycling.capLeft(player);
-        List<SlotQuote> slots = new ArrayList<>(PointMenu.INVENTORY_SLOTS);
-        Inventory inv = player.getInventory();
-        for (int i = 0; i < PointMenu.INVENTORY_SLOTS; i++) {
+        List<SlotQuote> slots = new ArrayList<>(PlayerSlots.COUNT);
+        for (int i = 0; i < PlayerSlots.COUNT; i++) {
+            ItemStack stack = PlayerSlots.get(player, i);
             if (profile == null) {
-                slots.add(new SlotQuote(0, inv.getItem(i).isEmpty() ? RecyclerProfile.Refusal.EMPTY : RecyclerProfile.Refusal.NOT_TAKEN));
+                slots.add(new SlotQuote(0, stack.isEmpty() ? RecyclerProfile.Refusal.EMPTY : RecyclerProfile.Refusal.NOT_TAKEN));
             } else {
-                RecyclerProfile.Appraisal a = profile.appraise(inv.getItem(i));
+                RecyclerProfile.Appraisal a = profile.appraise(stack);
                 slots.add(new SlotQuote(a.unit(), a.refusal()));
             }
         }
@@ -44,7 +45,7 @@ public record RecyclerView(Component title, boolean missing, long balance, long 
         return new RecyclerView(title, profile == null, balance, cap, capLeft, slots);
     }
 
-    /** The quote for inventory slot {@code slot}. */
+    /** The quote for the player's slot {@code slot}. */
     public SlotQuote slot(int slot) {
         return slot >= 0 && slot < slots.size() ? slots.get(slot) : new SlotQuote(0, RecyclerProfile.Refusal.EMPTY);
     }
@@ -69,7 +70,7 @@ public record RecyclerView(Component title, boolean missing, long balance, long 
                 long cap = buf.readVarLong();
                 long capLeft = buf.readVarLong();
                 int n = buf.readVarInt();
-                if (n < 0 || n > PointMenu.INVENTORY_SLOTS) throw new IllegalArgumentException("not an inventory: " + n + " slots");
+                if (n < 0 || n > PlayerSlots.COUNT) throw new IllegalArgumentException("not a player's: " + n + " slots");
                 List<SlotQuote> slots = new ArrayList<>(n);
                 for (int i = 0; i < n; i++) slots.add(new SlotQuote(buf.readDouble(), buf.readEnum(RecyclerProfile.Refusal.class)));
                 return new RecyclerView(title, missing, balance, cap, capLeft, slots);

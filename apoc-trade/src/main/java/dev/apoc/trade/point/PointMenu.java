@@ -1,5 +1,7 @@
 package dev.apoc.trade.point;
 
+import dev.apoc.lib.service.CarriedSlots;
+import dev.apoc.lib.service.GearQuery;
 import dev.apoc.trade.TradeClock;
 import dev.apoc.trade.net.TradePayloads;
 import io.netty.buffer.Unpooled;
@@ -23,11 +25,12 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.payload.AdvancedOpenScreenPayload;
 
 /**
- * A trade point's or merchant's menu: open while the player stays by it, carrying a view of what the point offers ({@code V},
- * worked out on the server) to the client's screen, which draws it with apoc-ui. The player's 36 inventory slots are
- * the menu's slots 0–35 (the same numbers as in {@code Inventory}), so the server keeps the client's copy of the
- * inventory up to date while the menu is open; nothing can be clicked or moved through the menu. The player acts through
- * the trade payloads, which name an offer or inventory slots, and the server checks them against what it sent.
+ * A trade point's or merchant's menu: open while the player stays by it, carrying a view of what the point offers
+ * ({@code V}, worked out on the server) to the client's screen, which draws it with apoc-ui. The player's 36 inventory
+ * slots are the menu's slots 0–35 (the same numbers as in {@code Inventory}), and the rig's and the backpack's they
+ * wear the next ({@link CarriedSlots}, numbered as {@link PlayerSlots}), so the server keeps the client's copy of them
+ * up to date while the menu is open; nothing can be clicked or moved through the menu. The player acts through the
+ * trade payloads, which name an offer or the player's slots, and the server checks them against what it sent.
  *
  * <p>The view goes with the menu when it opens and again whenever it changes: after an action, and when a periodic
  * check (every {@link #REFRESH_TICKS}) finds it different (a restock, money paid in, the inventory changed).
@@ -44,6 +47,7 @@ public abstract class PointMenu<V> extends AbstractContainerMenu {
     private final Predicate<ServerPlayer> valid;
     private final StreamCodec<RegistryFriendlyByteBuf, V> codec;
     private V view;
+    private CarriedSlots carried;
     private byte[] sent = new byte[0];
     private int ticks;
     private boolean dirty;
@@ -76,6 +80,13 @@ public abstract class PointMenu<V> extends AbstractContainerMenu {
 
     private void addInventory(Inventory inventory) {
         for (int i = 0; i < INVENTORY_SLOTS; i++) addSlot(new Slot(inventory, i, 0, 0));
+        // Where they are is the screen's to say: it draws them itself.
+        carried = CarriedSlots.add(GearQuery.get(), inventory.player, INVENTORY_SLOTS, 0, this::addSlot);
+    }
+
+    /** The rig's and the backpack's slots, after the inventory's: which there are as it was opened. */
+    public CarriedSlots carried() {
+        return carried;
     }
 
     /** What the screen shows now. */

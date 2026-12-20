@@ -513,6 +513,136 @@ public final class GearGameTests {
         h.succeed();
     }
 
+    // --- what is picked up or given goes on into the rig and the backpack
+
+    private static ItemEntity lying(GameTestHelper h, ServerPlayer near, ItemStack stack) {
+        ItemEntity entity = new ItemEntity(h.getLevel(), near.getX(), near.getY(), near.getZ(), stack);
+        h.getLevel().addFreshEntity(entity);
+        return entity;
+    }
+
+    /**
+     * With the hotbar and the open row full, what is picked up tops up stacks of it first, the inventory's, then the rig's,
+     * then the backpack's; then it takes the rig's empty slots, then the backpack's; never a locked slot. What fits nowhere
+     * stays on the ground, and a full rig goes into no carrier.
+     */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void pickedUpIntoTheRigThenTheBackpack(GameTestHelper h) {
+        withRows(1, () -> {
+            ServerPlayer player = player(h);
+            try {
+                Inventory inventory = player.getInventory();
+                for (int i = 0; i < 18; i++) inventory.setItem(i, new ItemStack(Items.STONE, 64));
+                inventory.setItem(12, new ItemStack(Items.ARROW, 60));
+                Gear gear = Gear.of(player);
+                gear.set(GearSlot.RIG, ApocGear.TYPE56_RIG.toStack());
+                gear.set(GearSlot.BACKPACK, backpack(9));
+                CarrierInventory rig = gear.carrier(Carrier.Kind.RIG), pack = gear.carrier(Carrier.Kind.BACKPACK);
+                rig.setStackInSlot(2, new ItemStack(Items.ARROW, 50));
+                pack.setStackInSlot(5, new ItemStack(Items.ARROW, 10));
+                ItemEntity arrows = lying(h, player, new ItemStack(Items.ARROW, 20));
+                arrows.playerTouch(player);
+                h.assertTrue(arrows.isRemoved() && inventory.getItem(12).getCount() == 64 && rig.getStackInSlot(2).getCount() == 64
+                        && pack.getStackInSlot(5).getCount() == 12, "20 arrows went " + inventory.getItem(12) + ", " + rig.getStackInSlot(2) + ", " + pack.getStackInSlot(5));
+                h.assertTrue(CarrierInventory.contents(gear.get(GearSlot.RIG)).getStackInSlot(2).getCount() == 64, "the rig's stack was not written");
+                for (Item item : List.of(Items.BREAD, Items.APPLE, Items.CARROT, Items.FLINT)) lying(h, player, new ItemStack(item, 30)).playerTouch(player);
+                h.assertTrue(rig.getStackInSlot(0).is(Items.BREAD) && rig.getStackInSlot(1).is(Items.APPLE) && rig.getStackInSlot(3).is(Items.CARROT)
+                        && pack.getStackInSlot(0).is(Items.FLINT), "the rig holds " + rig.getStackInSlot(0) + ", " + rig.getStackInSlot(1) + ", " + rig.getStackInSlot(3)
+                        + "; the backpack " + pack.getStackInSlot(0));
+                ItemStack worn = new ItemStack(Items.IRON_SWORD);
+                worn.setDamageValue(40);
+                ItemEntity sword = lying(h, player, worn);
+                sword.playerTouch(player);
+                h.assertTrue(sword.isRemoved() && pack.getStackInSlot(1).is(Items.IRON_SWORD) && pack.getStackInSlot(1).getDamageValue() == 40, "the worn sword went to " + pack.getStackInSlot(1));
+                for (int i = 18; i < 36; i++) h.assertTrue(inventory.getItem(i).isEmpty(), "locked slot " + i + " took " + inventory.getItem(i));
+                // A full rig is put on or left lying, never put in the backpack; given, it is not taken.
+                ItemStack fullRig = full(rig(), Items.GLOWSTONE_DUST);
+                ItemEntity lyingRig = lying(h, player, fullRig.copy());
+                lyingRig.playerTouch(player);
+                ItemStack given = fullRig.copy();
+                h.assertTrue(!lyingRig.isRemoved() && !inventory.add(given) && given.getCount() == 1, "a full rig was taken up");
+                for (int i = 0; i < pack.getSlots(); i++) h.assertTrue(!Carrier.full(pack.getStackInSlot(i)), "a full rig went into the backpack");
+                lyingRig.discard();
+                // With every slot full, what is left lies where it was.
+                for (int i = 2; i < 9; i++) if (i != 5) pack.setStackInSlot(i, new ItemStack(Items.STONE, 64));
+                ItemEntity flint = lying(h, player, new ItemStack(Items.FLINT, 50));
+                flint.playerTouch(player);
+                h.assertTrue(!flint.isRemoved() && flint.getItem().getCount() == 16 && pack.getStackInSlot(0).getCount() == 64, "with the backpack full, "
+                        + flint.getItem().getCount() + " flint of 50 left lying, not 16");
+                flint.discard();
+            } finally {
+                leave(player);
+            }
+        });
+        h.succeed();
+    }
+
+    /**
+     * Given (as {@code /give} and purchases do) or put back as a menu closes (what was on the cursor): into the rig and the
+     * backpack the same way, a stack there topped up before an empty slot of the inventory is taken; none of it dropped
+     * while there is room.
+     */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void givenAndPutBackIntoTheRig(GameTestHelper h) {
+        withRows(1, () -> {
+            ServerPlayer player = player(h);
+            try {
+                Inventory inventory = player.getInventory();
+                for (int i = 0; i < 18; i++) inventory.setItem(i, new ItemStack(Items.STONE, 64));
+                inventory.setItem(3, new ItemStack(Items.ARROW, 60));
+                inventory.setItem(5, ItemStack.EMPTY);
+                Gear gear = Gear.of(player);
+                gear.set(GearSlot.RIG, ApocGear.TYPE56_RIG.toStack());
+                CarrierInventory rig = gear.carrier(Carrier.Kind.RIG);
+                rig.setStackInSlot(0, new ItemStack(Items.ARROW, 50));
+                inventory.placeItemBackInInventory(new ItemStack(Items.ARROW, 20));
+                h.assertTrue(inventory.getItem(3).getCount() == 64 && rig.getStackInSlot(0).getCount() == 64 && inventory.getItem(5).getCount() == 2,
+                        "put back, 20 arrows went " + inventory.getItem(3) + ", " + rig.getStackInSlot(0) + ", " + inventory.getItem(5));
+                LoadoutMenu.open(player);
+                player.containerMenu.setCarried(new ItemStack(Items.BREAD, 10));
+                player.closeContainer();
+                h.assertTrue(rig.getStackInSlot(1).is(Items.BREAD) && rig.getStackInSlot(1).getCount() == 10 && droppedCount(h, player, Items.BREAD) == 0,
+                        "what was on the cursor went to " + rig.getStackInSlot(1) + ", " + droppedCount(h, player, Items.BREAD) + " dropped");
+                ItemStack flint = new ItemStack(Items.FLINT, 5);
+                h.assertTrue(inventory.add(flint) && flint.isEmpty() && rig.getStackInSlot(2).is(Items.FLINT), "given flint went to " + rig.getStackInSlot(2));
+                ItemStack worn = new ItemStack(Items.IRON_PICKAXE);
+                worn.setDamageValue(5);
+                h.assertTrue(inventory.add(worn) && rig.getStackInSlot(3).is(Items.IRON_PICKAXE), "a worn pickaxe given went to " + rig.getStackInSlot(3));
+                ItemStack gold = new ItemStack(Items.GOLD_INGOT, 3);
+                h.assertTrue(!inventory.add(gold) && gold.getCount() == 3, "with the rig full, gold was taken");
+                inventory.placeItemBackInInventory(gold);
+                h.assertTrue(droppedCount(h, player, Items.GOLD_INGOT) == 3, "with the rig full, put back gold did not drop");
+            } finally {
+                leave(player);
+            }
+        });
+        h.succeed();
+    }
+
+    /** The lib's carrier slots, for other mods' menus, are the inventory screen's: as many in use as worn, holding what it holds. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void theLibsCarrierSlotsAreTheScreens(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        try {
+            dev.apoc.lib.service.GearQuery query = dev.apoc.lib.service.GearQuery.get();
+            Gear.of(player).set(GearSlot.RIG, rig());
+            List<Slot> rig = new java.util.ArrayList<>(), pack = new java.util.ArrayList<>();
+            for (int i = 0; i < Carrier.MAX_RIG; i++) rig.add(query.carrierSlot(player, dev.apoc.lib.service.GearQuery.RIG, i, 0, 0));
+            for (int i = 0; i < Carrier.MAX_BACKPACK; i++) pack.add(query.carrierSlot(player, dev.apoc.lib.service.GearQuery.BACKPACK, i, 0, 0));
+            h.assertTrue(rig.stream().filter(Slot::isActive).count() == 8 && pack.stream().noneMatch(Slot::isActive), "in use: "
+                    + rig.stream().filter(Slot::isActive).count() + " of the rig's, " + pack.stream().filter(Slot::isActive).count() + " of the backpack's");
+            h.assertTrue(rig.getFirst() instanceof dev.apoc.gear.loadout.CarrierSlot, "not the inventory screen's slot: " + rig.getFirst());
+            rig.get(3).set(new ItemStack(Items.ARROW, 9));
+            h.assertTrue(CarrierInventory.contents(Gear.of(player).get(GearSlot.RIG)).getStackInSlot(3).getCount() == 9, "put in through it, not in the rig");
+            h.assertTrue(!rig.get(4).mayPlace(full(rig(), Items.ARROW)) && rig.get(4).mayPlace(new ItemStack(Items.BREAD)), "it takes a full rig, or not bread");
+            Gear.of(player).set(GearSlot.BACKPACK, backpack(18));
+            h.assertTrue(pack.stream().filter(Slot::isActive).count() == 18, "a backpack put on after is not shown");
+        } finally {
+            leave(player);
+        }
+        h.succeed();
+    }
+
     // --- face and eyes
 
     /**

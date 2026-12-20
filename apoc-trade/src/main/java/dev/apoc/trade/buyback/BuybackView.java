@@ -12,7 +12,7 @@ import net.minecraft.world.item.ItemStack;
  * ({@link #sale}).
  *
  * @param lowest the share of the price a full group still pays
- * @param slots  for each inventory slot, what one of it fetches
+ * @param slots  for each of the player's slots ({@code PlayerSlots}), what one of it fetches
  */
 public record BuybackView(double lowest, List<Group> groups, List<Line> lines, List<Quote> slots) {
     /** How full a group is ({@code fill} of {@code full}). */

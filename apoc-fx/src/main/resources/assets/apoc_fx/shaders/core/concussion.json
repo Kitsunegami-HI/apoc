@@ -1,0 +1,12 @@
+{
+  "vertex": "apoc_fx:fullscreen",
+  "fragment": "apoc_fx:concussion",
+  "samplers": [
+    { "name": "DiffuseSampler" },
+    { "name": "BlurSampler" }
+  ],
+  "uniforms": [
+    { "name": "OutSize", "type": "float", "count": 2, "values": [1.0, 1.0] },
+    { "name": "StunParams", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] }
+  ]
+}

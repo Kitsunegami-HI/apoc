@@ -46,9 +46,10 @@ public final class BodySync {
      * {@link DrugSync} sends by position. 3: it sends which parts a drug goes on as well (#135).
      * 4: the infection's symptoms (#187). 5: where a drug goes has what it cures as well (the surgery kit, #135).
      * 6: symptoms by name (M2.5). 7: two more of them. 8: three more. 9: unconscious coma and temporary faint.
-     * 10: two more symptoms, chills and drowsiness (body temperature, M3b).
+     * 10: two more symptoms, chills and drowsiness (body temperature, M3b). 12: a part's maximum with nothing taken off
+     * it (surgery off a surgery bed), and no more whether a drug's use is interrupted by being hurt.
      */
-    static final String VERSION = "11";
+    static final String VERSION = "12";
 
     /** On the mod bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -99,7 +100,7 @@ public final class BodySync {
             wounds.add(new BodyState.WoundState(e.getKey(), round(e.getValue().severity()), e.getValue().treated()));
         }
         float hp = Subsystem.PARTS.on() ? body.hp(part) : body.max(part) * body.health() / body.maxHealth();
-        return new BodyState.PartState(round(hp), round(body.max(part)), body.heavy(part), List.copyOf(wounds));
+        return new BodyState.PartState(round(hp), round(body.max(part)), round(body.fullMax(part)), body.heavy(part), List.copyOf(wounds));
     }
 
     private static int seconds(int ticks) {

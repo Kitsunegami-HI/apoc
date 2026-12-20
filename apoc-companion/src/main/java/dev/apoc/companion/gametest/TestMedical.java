@@ -30,7 +30,9 @@ import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
  * one, its head where it is and facing as it does; one up lies down on it riding a marker armour stand there
  * ({@link #lieOnSurgeryBed}); who has a part at zero ({@link #DISABLED}) needs surgery (a treatment of one part at zero),
  * which shears, used on her by one not a player while she lies on a surgery bed, give her. Only without apoc-medical; not
- * in the jar. One held or down is brought round by the nun's treatment ({@link #bringRound}, lib 1.33.0).
+ * in the jar. One held or down is brought round by the nun's treatment ({@link #bringRound}, lib 1.33.0). Who bleeds
+ * ({@link #BLEEDING}, lib 1.38.0): paper on one hurt and bleeding stops it, the bleeding with the hurt; who tends whom, and
+ * when last ({@link #TENDED}); one tended within 5 ticks is tended.
  */
 @EventBusSubscriber(modid = ApocCompanion.MODID, bus = EventBusSubscriber.Bus.MOD)
 public final class TestMedical implements MedicalApi {
@@ -59,6 +61,11 @@ public final class TestMedical implements MedicalApi {
     static final Set<LivingEntity> DISABLED = Collections.newSetFromMap(new WeakHashMap<>());
     /** How long shears take on one with a part at zero, on a surgery bed. */
     static final int SURGERY_TICKS = 40;
+    /** Who bleeds (lib 1.38.0): paper on them, hurt too, stops it ({@link #stopsBleeding}). */
+    static final Set<LivingEntity> BLEEDING = Collections.newSetFromMap(new WeakHashMap<>());
+    /** Whom one not a player last tended, by patient: the game time and who (lib 1.38.0). */
+    static final Map<LivingEntity, long[]> TENDED = Collections.synchronizedMap(new WeakHashMap<>());
+    static final Map<LivingEntity, LivingEntity> TENDER = Collections.synchronizedMap(new WeakHashMap<>());
 
     private TestMedical() {}
 
@@ -253,6 +260,34 @@ public final class TestMedical implements MedicalApi {
         return true;
     }
 
+    /** One not a player at a use on another within 3 blocks: recorded, with when (lib 1.38.0). */
+    @Override
+    public boolean tend(LivingEntity user, LivingEntity patient) {
+        if (user instanceof net.minecraft.world.entity.player.Player || user == patient || user.distanceTo(patient) > 3) return false;
+        TENDED.put(patient, new long[] {patient.level().getGameTime()});
+        TENDER.put(patient, user);
+        return true;
+    }
+
+    /** Who last tended {@code patient}, if within the last 5 ticks; null for no one. */
+    static @Nullable LivingEntity tendedBy(LivingEntity patient) {
+        long[] at = TENDED.get(patient);
+        return at != null && patient.level().getGameTime() - at[0] <= 5 ? TENDER.get(patient) : null;
+    }
+
+    /** Tended within the last 5 ticks (lib 1.38.0). */
+    @Override
+    public boolean tended(LivingEntity patient) {
+        long[] at = TENDED.get(patient);
+        return at != null && patient.level().getGameTime() - at[0] <= 5;
+    }
+
+    /** Paper on one hurt who bleeds stops it (lib 1.38.0). */
+    @Override
+    public boolean stopsBleeding(LivingEntity user, LivingEntity patient, ItemStack drug) {
+        return BLEEDING.contains(patient) && plan(user, patient, drug) != null && drug.is(Items.PAPER);
+    }
+
     @Override
     public @Nullable Use plan(LivingEntity user, ItemStack drug) {
         return HURT.contains(user) && drug.is(Items.PAPER) ? new Use(20, "wrap") : null;
@@ -282,6 +317,7 @@ public final class TestMedical implements MedicalApi {
             return true;
         }
         if (plan(user, patient, drug) == null || user.distanceTo(patient) > 3 || !user.hasLineOfSight(patient) || !HURT.remove(patient)) return false;
+        BLEEDING.remove(patient);
         TREATED.add(new LivingEntity[] {user, patient});
         return true;
     }

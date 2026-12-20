@@ -1,0 +1,27 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_raid:item/ripe_mango_box"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_raid:item/ripe_mango_box"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_raid:item/collectible/ripe_mango_box"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/ripe_mango_box"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_raid:item/collectible/ripe_mango_box"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/ripe_mango_box"
+    }
+  }
+}
