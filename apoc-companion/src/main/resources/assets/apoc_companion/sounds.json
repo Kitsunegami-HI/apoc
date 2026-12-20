@@ -1,0 +1,290 @@
+{
+  "voice.senryou.ack_follow.4": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/ack_follow.4",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.senryou.ack_follow.quiet.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/ack_follow.quiet.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.senryou.downed.3": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/downed.3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.senryou.fight_over.4": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/fight_over.4",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.senryou.frag_out.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/frag_out.1",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.senryou.healing_other.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/healing_other.2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.senryou.jammed.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/jammed.1",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.senryou.out_of_ammo.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/out_of_ammo.1",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.senryou.player_downed.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/player_downed.2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.senryou.react.catch_breath.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/react/catch_breath.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.senryou.react.coma_breath.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/react/coma_breath.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.senryou.react.coma_breath.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/react/coma_breath.2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.senryou.react.down_breath.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/react/down_breath.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.senryou.react.down_breath.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/react/down_breath.2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.senryou.react.drag.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/react/drag.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.senryou.react.faint.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/react/faint.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.senryou.react.fall.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/react/fall.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.senryou.react.fall.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/react/fall.2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.senryou.react.flashed.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/react/flashed.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.senryou.react.got_up.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/react/got_up.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.senryou.react.hurt.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/react/hurt.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.senryou.react.hurt.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/react/hurt.2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.senryou.react.hurt.3": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/react/hurt.3",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.senryou.react.hurt_hard.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/react/hurt_hard.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.senryou.react.hurt_hard.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/react/hurt_hard.2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.senryou.react.hurt_hard.3": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/react/hurt_hard.3",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.senryou.react.lifted.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/react/lifted.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.senryou.react.out.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/react/out.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.senryou.react.rescued.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/react/rescued.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.senryou.react.set_down.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/react/set_down.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.senryou.react.treat_sting.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/react/treat_sting.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.senryou.react.treat_tight.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/react/treat_tight.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.senryou.react.wake.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/react/wake.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.senryou.recruited.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/recruited.1",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.senryou.reloading.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/reloading.1",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.senryou.revived_thanks.4": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/senryou/revived_thanks.4",
+        "attenuation_distance": 32
+      }
+    ]
+  }
+}

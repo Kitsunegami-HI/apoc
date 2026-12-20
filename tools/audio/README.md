@@ -1,0 +1,26 @@
+# tools/audio：同伴配音的转换
+
+策划案“同伴”一章“台词”的“配音”：配音录音（整合包文件夹 `配音/`，原始 MP3 不进仓库）由这里转成游戏里的声音。转好的产物提交入库，正常构建（`./gradlew build`）不跑它。
+
+依赖用 [uv](https://docs.astral.sh/uv/) 管（`pyproject.toml`、`uv.lock`），第一次运行时自动建 `.venv`。命令在仓库根目录跑。
+
+```
+uv run --project tools/audio apoc-audio voices "<录音文件夹>" [--character senryou]
+```
+
+## 做什么
+
+`voices/<角色>.toml` 写着这个角色哪条录音对应哪句台词（`[lines]`，键去掉台词前缀）、哪几条是哪种反应（`[reactions]`，种类见 `speech.Reactions`）。对每个角色：
+
+1. 读录音（MP3、WAV、OGG、FLAC 都行，按文件名找），混成单声道：游戏只给单声道的声音定方位、按远近衰减。
+2. 裁掉首尾静音，前留 0.04 秒、后留 0.12 秒，两头各淡入淡出 5 毫秒免得爆音。
+3. 统一响度（说话部分的均方根）：台词 −18 dB、小声版 −26 dB、用力和痛声 −19 dB、喘息 −27 dB；同一种反应的几版用同一个增益，保留它们之间的轻重；峰值不超过 0.89，最多放大 12 dB。
+4. 写成 Ogg Vorbis（质量 0.45）到 `apoc-companion/src/main/resources/assets/apoc_companion/sounds/voice/<角色>/`，`sounds.json` 里每条一个声音事件（`voice.<角色>.<台词>`、`voice.<角色>.react.<种类>.<序号>`），带能听多远（台词 32 格、小声版 12 格、用力和痛声 20 格、喘息 12 格）。
+5. 写时长表 `data/apoc_companion/apoc_companion/voices/<角色>.json`：每条多少 tick，服务端靠它排发言（`speech.VoiceTable`）。
+
+上次为这个角色写的文件先删掉，所以从表里去掉的录音也会从游戏里消失。同样的录音每次写出同样的字节（编码器随机取的 Ogg 流序号改成按文件名算）。
+
+## 加一个角色、补录音
+
+- 新角色：照 `voices/senryou.toml` 写一份 `voices/<角色 id 的路径>.toml`，跑一遍，然后 `./gradlew :apoc-companion:test` 查（`VoicesTest`：表、声音事件、文件、台词键对得上，文件是单声道、长度和表一致）。
+- 台词键必须是她台词表里有的句子（中英两份都在）；字幕显示的就是这一句，录音和字幕要对得上。

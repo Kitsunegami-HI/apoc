@@ -686,6 +686,7 @@ public final class Fight {
                 return;
             }
             dragging = true;
+            dev.apoc.companion.speech.Reactions.make(her, dev.apoc.companion.speech.Reactions.DRAG);
         }
         // Back to a point (a retreat), near enough; into cover, all the way, so the one behind her is in it too.
         if (flat(her.position(), j.anchor()) > (j.leash() < Bounding.THERE ? HAULED : 1.0)) go(j.anchor(), DRAG_PACE, now, j);

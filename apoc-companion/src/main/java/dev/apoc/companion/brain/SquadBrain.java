@@ -514,6 +514,8 @@ public final class SquadBrain {
         CompanionEntity talker = null;
         for (CompanionEntity c : members) if (Duty.canAct(c) && (talker == null || c.persona().chattiness() > talker.persona().chattiness())) talker = c;
         if (talker != null) Speech.say(talker, Lines.FIGHT_OVER, Map.of());
+        // The others catch their breath (the voice list: the line or the breath, one of the two each).
+        for (CompanionEntity c : members) if (c != talker && Duty.canAct(c)) dev.apoc.companion.speech.Reactions.make(c, dev.apoc.companion.speech.Reactions.CATCH_BREATH);
     }
 
     /**

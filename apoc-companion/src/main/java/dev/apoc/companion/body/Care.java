@@ -224,6 +224,7 @@ final class Care {
             doneAt = now + ticks;
             her.act("act_med_" + use.motion(), ticks);
             if (patient != her) her.say(Lines.HEALING_OTHER);
+            dev.apoc.companion.speech.Reactions.treated(patient, use.motion());
             return;
         }
     }

@@ -61,6 +61,8 @@ public final class ApocCompanion {
     public ApocCompanion(IEventBus modBus, ModContainer container) {
         // One server config for the module: the squad key's pings and 千两's price (squad.SquadConfig).
         container.registerConfig(ModConfig.Type.SERVER, dev.apoc.companion.squad.SquadConfig.SPEC);
+        // And one client config: whether the companions are heard (speech.VoiceConfig).
+        container.registerConfig(ModConfig.Type.CLIENT, dev.apoc.companion.speech.VoiceConfig.SPEC);
         ENTITIES.register(modBus);
         ITEMS.register(modBus);
         MENUS.register(modBus);
@@ -83,6 +85,7 @@ public final class ApocCompanion {
     private static void reloads(net.neoforged.neoforge.event.AddReloadListenerEvent event) {
         event.addListener(dev.apoc.companion.character.Personas.LOADER);
         event.addListener(dev.apoc.companion.brain.Scopes.LOADER);
+        event.addListener(dev.apoc.companion.speech.VoiceTable.LOADER);
     }
 
     private static void tabs(BuildCreativeModeTabContentsEvent event) {

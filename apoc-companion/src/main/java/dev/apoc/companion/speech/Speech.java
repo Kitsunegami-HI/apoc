@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -34,6 +35,13 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * orders are answered at once. Each event has its wait before she says it again, and she leaves a gap before
  * chatting. Said quietly (her player sneaks, or holds fire), the event's quiet lines where it has them, in a whisper on
  * the screen.
+ *
+ * <p>Voiced (design doc: companions, 配音): where her character's {@link VoiceTable} has recordings of the event's lines,
+ * one of those is said, and heard as well as shown; then not again in her voice for the event's {@link Rule#voiceAgain}
+ * (times her {@link dev.apoc.companion.character.Persona#chatter}: the quiet ones keep their voice longer), the event's
+ * lines not recorded shown meanwhile. A recorded line shows as long as it runs and holds the squad's turn that long too,
+ * but no more than {@link #VOICE_HOLD} past the line's own time: what waits then cuts her off, as an order or a warning
+ * does at once.
  */
 @EventBusSubscriber(modid = ApocCompanion.MODID)
 public final class Speech {
@@ -43,6 +51,10 @@ public final class Speech {
     static final int WAIT = 200;
     /** Between a word of chatter and her line before it, at least (ticks). */
     static final int OWN_GAP = 40;
+    /** A recorded line holds the squad's turn this much past the line's own time at most (ticks). */
+    static final int VOICE_HOLD = 100;
+    /** A recorded line's subtitle stays this much after it ends (ticks). */
+    static final int VOICE_TAIL = 10;
 
     /** How a line is taken when another is showing. */
     enum Weight {
@@ -56,8 +68,31 @@ public final class Speech {
         URGENT
     }
 
-    /** @param again ticks before she says the event again; @param ticks how long it shows */
-    record Rule(int again, int ticks, Weight weight) {}
+    /**
+     * @param again      ticks before she says the event again
+     * @param ticks      how long it shows
+     * @param voiceAgain ticks before she says it in her voice again (times her chatter)
+     */
+    record Rule(int again, int ticks, Weight weight, int voiceAgain) {
+        /** With the voice's wait of its weight: chatter rarely, an answer to an order now and then, a warning often. */
+        Rule(int again, int ticks, Weight weight) {
+            this(again, ticks, weight, switch (weight) {
+                case CHATTER -> 2400;
+                case NORMAL -> 1200;
+                case ORDER -> 600;
+                case URGENT -> 300;
+            });
+        }
+
+        /** How sure it is to be heard over what she is saying (see the client's voices). */
+        int priority() {
+            return switch (weight) {
+                case CHATTER -> Reactions.CHATTER;
+                case NORMAL, ORDER -> Reactions.LINE;
+                case URGENT -> Reactions.URGENT;
+            };
+        }
+    }
 
     private static final Rule DEFAULT = new Rule(600, 60, Weight.NORMAL);
     private static final Map<String, Rule> RULES = new HashMap<>();
@@ -68,7 +103,8 @@ public final class Speech {
             RULES.put(ack, new Rule(0, 50, Weight.ORDER));
         }
         RULES.put(Lines.REVIVING, new Rule(200, 50, Weight.ORDER));
-        RULES.put(Lines.RECRUITED, new Rule(0, 80, Weight.ORDER));
+        // Taken on: in her voice whenever, it is once.
+        RULES.put(Lines.RECRUITED, new Rule(0, 80, Weight.ORDER, 0));
         RULES.put(Lines.OUTFIT_SHOP, new Rule(100, 70, Weight.NORMAL));
         RULES.put(Lines.OUTFIT_FIELD, new Rule(100, 70, Weight.NORMAL));
         RULES.put(Lines.HALT_WATCH, new Rule(1200, 50, Weight.NORMAL));
@@ -77,7 +113,7 @@ public final class Speech {
         RULES.put(Lines.CONTACT_REPLY, new Rule(200, 45, Weight.NORMAL));
         RULES.put(Lines.RELOADING, new Rule(200, 40, Weight.NORMAL));
         RULES.put(Lines.ENEMY_DOWN, new Rule(300, 40, Weight.CHATTER));
-        RULES.put(Lines.FIGHT_OVER, new Rule(1200, 60, Weight.NORMAL));
+        RULES.put(Lines.FIGHT_OVER, new Rule(1200, 60, Weight.NORMAL, 2400));
         for (String warning : List.of(Lines.FRAG_OUT, Lines.FLASH_OUT, Lines.SMOKE_OUT)) RULES.put(warning, new Rule(0, 45, Weight.URGENT));
         RULES.put(Lines.CANT_REACH, new Rule(300, 50, Weight.URGENT));
         // Casualties: one of them down, or a player, cuts in; the rest wait their turn.
@@ -106,11 +142,16 @@ public final class Speech {
         RULES.put(Lines.ROOM_CLEAR, new Rule(100, 50, Weight.NORMAL));
     }
 
-    /** What she has said: when she last said each event, which of its lines, and when she last said anything. */
+    /**
+     * What she has said: when she last said each event, which of its lines, and when she last said anything; when she
+     * last said each in her voice; and the sounds she makes ({@link Reactions}).
+     */
     public static final class Voice {
         final Map<String, Long> said = new HashMap<>();
         final Map<String, Integer> line = new HashMap<>();
         long spoke = Long.MIN_VALUE / 2;
+        final Map<String, Long> voiced = new HashMap<>();
+        final Reactions.State body = new Reactions.State();
     }
 
     /** A squad's turn to speak: who has it until when, and the lines waiting. */
@@ -119,8 +160,15 @@ public final class Speech {
         final ArrayDeque<Waiting> waiting = new ArrayDeque<>();
     }
 
+    /** A line as it is to be said: its translation key; its recording and how long that runs (null and 0: shown only). */
+    record Line(String key, @Nullable ResourceLocation voice, int voiceTicks) {
+        static Line shown(String key) {
+            return new Line(key, null, 0);
+        }
+    }
+
     /** A line taken and waiting its turn. */
-    record Waiting(CompanionEntity her, String event, String key, Map<String, Component> fills, boolean quiet, Rule rule, long until) {}
+    record Waiting(CompanionEntity her, String event, Line line, Map<String, Component> fills, boolean quiet, Rule rule, long until) {}
 
     private static final Map<UUID, Channel> CHANNELS = new HashMap<>();
 
@@ -140,9 +188,30 @@ public final class Speech {
         if (rule.weight() == Weight.CHATTER && now - voice.spoke < OWN_GAP) return false;
         boolean quiet = quiet(her);
         boolean hasQuiet = quiet && Lines.count(event, true) > 0;
-        int n = Lines.pick(event, hasQuiet, voice.line.getOrDefault(event + (hasQuiet ? ".quiet" : ""), 0), her.getRandom());
+        // Her voice, if the event's lines have recordings and she has not said one of them too lately: one of those;
+        // otherwise one of the others, shown only (the recorded ones would sound the same again and again).
+        VoiceTable table = VoiceTable.of(her.character());
+        List<Integer> recorded = table.voiced(event, hasQuiet);
+        Long lastVoiced = voice.voiced.get(event);
+        boolean inVoice = !recorded.isEmpty() && (lastVoiced == null || now - lastVoiced >= voiceAgain(her, rule));
+        List<Integer> prefer = inVoice ? recorded : unrecorded(event, hasQuiet, recorded);
+        int n = Lines.pick(event, hasQuiet, voice.line.getOrDefault(event + (hasQuiet ? ".quiet" : ""), 0), prefer, her.getRandom());
         String key = Lines.key(her.persona().lines(), event, hasQuiet, n);
-        return take(her, event, key, fills, quiet, rule, now, () -> voice.line.put(event + (hasQuiet ? ".quiet" : ""), n));
+        int voiceTicks = inVoice ? table.lineTicks(event, hasQuiet, n) : 0;
+        Line line = voiceTicks > 0 ? new Line(key, VoiceTable.lineSound(her.character(), event, hasQuiet, n), voiceTicks) : Line.shown(key);
+        return take(her, event, line, fills, quiet, rule, now, () -> voice.line.put(event + (hasQuiet ? ".quiet" : ""), n));
+    }
+
+    /** How long she keeps her voice for {@code rule}'s event after saying it in her voice: the quieter she is, the longer. */
+    static long voiceAgain(CompanionEntity her, Rule rule) {
+        return Math.round(rule.voiceAgain() * (double) her.persona().chatter());
+    }
+
+    /** The numbers of {@code event}'s lines not in {@code recorded}. */
+    private static List<Integer> unrecorded(String event, boolean quiet, List<Integer> recorded) {
+        List<Integer> out = new ArrayList<>();
+        for (int i = 1; i <= Lines.count(event, quiet); i++) if (!recorded.contains(i)) out.add(i);
+        return out;
     }
 
     /**
@@ -154,10 +223,10 @@ public final class Speech {
         long now = level.getGameTime();
         Long last = her.voice().said.get(key);
         if (last != null && now - last < again) return false;
-        return take(her, key, key, fills, quiet(her), new Rule(again, 60, Weight.NORMAL), now, () -> {});
+        return take(her, key, Line.shown(key), fills, quiet(her), new Rule(again, 60, Weight.NORMAL), now, () -> {});
     }
 
-    private static boolean take(CompanionEntity her, String event, String key, Map<String, Component> fills, boolean quiet, Rule rule, long now,
+    private static boolean take(CompanionEntity her, String event, Line line, Map<String, Component> fills, boolean quiet, Rule rule, long now,
                                 Runnable picked) {
         Channel channel = CHANNELS.computeIfAbsent(channelOf(her), k -> new Channel());
         boolean free = now >= channel.busyUntil && channel.waiting.isEmpty();
@@ -165,34 +234,39 @@ public final class Speech {
             // An answer to an order does not wait: it cuts in on what was being said (still one voice at a time), an
             // answer to an order before it too, which the new order has made old. A warning cuts in the same way.
             if (rule.weight() == Weight.ORDER) channel.waiting.removeIf(w -> w.rule().weight() == Weight.ORDER);
-            show(channel, her, event, key, fills, quiet, rule, now);
+            show(channel, her, event, line, fills, quiet, rule, now);
         } else if (!free) {
             if (rule.weight() == Weight.CHATTER) return false;
             for (Waiting w : channel.waiting) if (w.her() == her && w.event().equals(event)) return false;
-            channel.waiting.add(new Waiting(her, event, key, Map.copyOf(fills), quiet, rule, now + WAIT));
+            channel.waiting.add(new Waiting(her, event, line, Map.copyOf(fills), quiet, rule, now + WAIT));
         } else {
-            show(channel, her, event, key, fills, quiet, rule, now);
+            show(channel, her, event, line, fills, quiet, rule, now);
         }
         picked.run();
         her.voice().said.put(event, now);
+        if (line.voice() != null) her.voice().voiced.put(event, now);
         her.spoke(event);
         return true;
     }
 
-    private static void show(Channel channel, CompanionEntity her, String event, String key, Map<String, Component> fills, boolean quiet, Rule rule, long now) {
-        channel.busyUntil = now + rule.ticks();
+    private static void show(Channel channel, CompanionEntity her, String event, Line line, Map<String, Component> fills, boolean quiet, Rule rule, long now) {
+        // Recorded: shown as long as it runs, the squad's turn held as long, up to VOICE_HOLD past the line's own time.
+        boolean voiced = line.voice() != null;
+        int shows = voiced ? Math.max(rule.ticks(), line.voiceTicks() + VOICE_TAIL) : rule.ticks();
+        channel.busyUntil = now + (voiced ? Math.min(shows, rule.ticks() + VOICE_HOLD) : rule.ticks());
         her.voice().spoke = now;
-        her.saying(event, rule.ticks());
+        her.saying(event, voiced ? line.voiceTicks() : rule.ticks());
         List<String> names = new ArrayList<>(fills.keySet());
         List<Component> values = new ArrayList<>();
         for (String name : names) values.add(fills.get(name));
-        SubtitlePayload payload = new SubtitlePayload(her.getId(), her.getDisplayName(), key, names, values, quiet, rule.ticks());
+        SubtitlePayload payload = new SubtitlePayload(her.getId(), her.getDisplayName(), line.key(), names, values, quiet, shows,
+                voiced ? line.voice().toString() : "", rule.priority());
         List<ServerPlayer> heard = new ArrayList<>();
         for (ServerPlayer p : hearers(her)) {
             heard.add(p);
             if (p.connection != null && p.connection.hasChannel(payload)) PacketDistributor.sendToPlayer(p, payload);
         }
-        NeoForge.EVENT_BUS.post(new LineSpoken(her, event, key, quiet, rule.ticks(), now, List.copyOf(heard), Map.copyOf(fills)));
+        NeoForge.EVENT_BUS.post(new LineSpoken(her, event, line.key(), quiet, shows, now, List.copyOf(heard), Map.copyOf(fills), line.voice()));
     }
 
     /** Her squad's players near her: her owner's online squad, in her world, within {@link #HEARD}. */
@@ -236,7 +310,7 @@ public final class Speech {
                 if (now < channel.busyUntil) break;
                 channel.waiting.poll();
                 if (now > next.until() || next.her().isRemoved() || !next.her().isAlive()) continue;
-                show(channel, next.her(), next.event(), next.key(), next.fills(), next.quiet(), next.rule(), now);
+                show(channel, next.her(), next.event(), next.line(), next.fills(), next.quiet(), next.rule(), now);
                 break;
             }
         }
@@ -253,6 +327,12 @@ public final class Speech {
     @SubscribeEvent
     static void stopped(ServerStoppedEvent event) {
         CHANNELS.clear();
+    }
+
+    /** For tests: until when (game time) what is showing holds {@code her} squad's turn, the lines waiting aside. */
+    public static long heldUntil(CompanionEntity her) {
+        Channel channel = CHANNELS.get(channelOf(her));
+        return channel == null ? Long.MIN_VALUE / 2 : channel.busyUntil;
     }
 
     /** For tests: whether {@code her} said {@code event} within the last {@code ticks}. */
