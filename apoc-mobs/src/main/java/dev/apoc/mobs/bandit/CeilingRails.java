@@ -16,6 +16,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -199,6 +200,8 @@ public final class CeilingRails {
      */
     private static @Nullable BlockPos findNeighborRail(BlockGetter level, BlockPos pos, Direction dir) {
         BlockPos same = pos.relative(dir);
+        // Track running on into a chunk that is not loaded ends there: reading it would load the chunk on the spot.
+        if (level instanceof Level loaded && !loaded.isLoaded(same)) return null;
         if (isPoweredRail(level.getBlockState(same))) return same;
         BlockPos up = same.above();
         if (!isIntactRail(level.getBlockState(pos.above()))
