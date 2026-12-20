@@ -6,7 +6,8 @@ projects and exported to the game.
 Reads her v8 projects (``小满_v8-第三批动画``: ``xiaoman_field_8.bbmodel``, ``xiaoman_shop_5.bbmodel``), and writes:
 
 * ``<out>/senryou_field_v12.bbmodel``, ``<out>/senryou_shop_v12.bbmodel``: the projects with the face rig, every part
-  that is not her everyday face hidden (``visibility: false``), and the face clips;
+  that is not her everyday face hidden (``visibility: false``), and the face clips; the field one also with the bangs
+  that stand out past a helmet in ``HelmetFit…`` groups, and the clip ``gear_helmet`` that tucks them in (``helmet_fit``);
 * ``<out>/README.md``: the face list, the parts each uses, how to preview one and how the game hides the rest;
 * ``apoc-companion/src/main/resources/assets/apoc_companion/{geo,animations,textures/entity}/senryou_{field,shop}.*``:
   what the game loads (the geometry and texture as Blockbench exports them; the animation file as it was, with the face
@@ -865,6 +866,101 @@ def clip_keys(spec: dict, k: float) -> dict:
     return out
 
 
+# ------------------------------------------------------------------------------------------------------ helmet fit
+
+HELMET_FIT = 'HelmetFit'
+HELMET_CLIP = 'gear_helmet'
+# How far behind a helmet's front her tucked bangs end up, in model units.
+HELMET_MARGIN = 0.15
+# What of hers out in front is hidden under a helmet, not tucked in: her fish hairpin, on her bangs (it would peek out
+# from under the rim).
+HELMET_HIDE = ('FishPin',)
+
+
+def turn(r):
+    """Blockbench's Euler angles (degrees) as a matrix, Rz·Ry·Rx."""
+    x, y, z = (math.radians(v) for v in r)
+    cx, sx, cy, sy, cz, sz = math.cos(x), math.sin(x), math.cos(y), math.sin(y), math.cos(z), math.sin(z)
+    rx = ((1, 0, 0), (0, cx, -sx), (0, sx, cx))
+    ry = ((cy, 0, sy), (0, 1, 0), (-sy, 0, cy))
+    rz = ((cz, -sz, 0), (sz, cz, 0), (0, 0, 1))
+
+    def mul(a, b):
+        return tuple(tuple(sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)) for i in range(3))
+    return mul(rz, mul(ry, rx))
+
+
+def at_rest(p: Project, e: dict) -> list[tuple]:
+    """An element's eight corners in the model's space at rest: its own turn, then each group's above it."""
+    i = e.get('inflate', 0) or 0
+    lo, hi = [v - i for v in e['from']], [v + i for v in e['to']]
+    pts = [(x, y, z) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
+
+    def about(pts, r, o):
+        if not any(abs(v) > 1e-9 for v in r):
+            return pts
+        m = turn(r)
+        return [tuple(o[a] + sum(m[a][b] * (q[b] - o[b]) for b in range(3)) for a in range(3)) for q in pts]
+
+    pts = about(pts, e.get('rotation') or (0, 0, 0), e.get('origin', (0, 0, 0)))
+    g = p.parent[e['uuid']]
+    while g:
+        pts = about(pts, p.groups[g].get('rotation') or (0, 0, 0), p.groups[g].get('origin', (0, 0, 0)))
+        g = p.parent[g]
+    return pts
+
+
+def own_box(p: Project, name: str):
+    pts = [q for c in p.nodes[p.group(name)['uuid']]['children'] if isinstance(c, str) for q in at_rest(p, p.els[c])]
+    return [min(q[a] for q in pts) for a in range(3)], [max(q[a] for q in pts) for a in range(3)]
+
+
+def helmet_fit(p: Project) -> dict:
+    """
+    Her bangs under a helmet (the companion spec, section 2), and the keys of the clip that tucks them in. A helmet goes
+    round her skull and ``BaseHair``, armour's thickness (1) over them, so its front is 1 before theirs. Her hair cubes
+    that reach past it go, each group's, into a new child group ``HelmetFit<group>`` (so they keep to their group's turns
+    and clips). The clip ``gear_helmet``, played while something is on her head, squeezes those groups towards her face
+    (scale z, about the front of her face) until the foremost is ``HELMET_MARGIN`` behind the helmet's front; the groups
+    of ``HELMET_HIDE`` (each all out in front) it scales to nothing instead.
+    """
+    lo, hi = own_box(p, 'Head')
+    face = lo[2]
+    b_lo, _ = own_box(p, 'BaseHair')
+    front = min(lo[2], b_lo[2]) - 1.0
+    bottom = min(lo[1], b_lo[1])
+    picked = OrderedDict()
+
+    def walk(u):
+        g = p.groups[u]
+        if g['name'].startswith(HELMET_FIT):
+            return
+        for c in p.nodes[u]['children']:
+            if isinstance(c, str):
+                e = p.els[c]
+                q = at_rest(p, e)
+                if e.get('export', True) and min(v[2] for v in q) < front - 0.02 and max(v[1] for v in q) > bottom:
+                    picked.setdefault(g['name'], []).append(e)
+            else:
+                walk(c['uuid'])
+
+    walk(p.group('Hair')['uuid'])
+    for group in HELMET_HIDE:
+        if len(picked.get(group, ())) != sum(1 for c in p.nodes[p.group(group)['uuid']]['children'] if isinstance(c, str)):
+            raise SystemExit(f'{group} is not all out in front of a helmet: hide it whole or not at all')
+    nearest = min(v[2] for group, es in picked.items() if group not in HELMET_HIDE for e in es for v in at_rest(p, e))
+    s = (front + HELMET_MARGIN - face) / (nearest - face)
+    keys = OrderedDict()
+    for group, es in picked.items():
+        o = p.group(group)['origin']
+        name = HELMET_FIT + group
+        p.add_group(name, group, (o[0], o[1], face), hidden=False)
+        for e in es:
+            p.move(e, name)
+        keys[name] = OrderedDict(scale=[(0.0, (0.0, 0.0, 0.0) if group in HELMET_HIDE else (1.0, 1.0, round(s, 4)), 'linear')])
+    return keys
+
+
 def rest_keys(hidden: list[str]) -> dict:
     return OrderedDict((b, OrderedDict(scale=[(0.0, OFF, 'linear')])) for b in hidden)
 
@@ -1280,6 +1376,8 @@ def build(src: dict, outfit: str, game_animations: dict):
     # clips: the resident one that hides what is hidden, then the faces
     anims = OrderedDict(game_animations['animations'])
     new = [('face_rest', rest_keys(hidden), 1.0)] + [(n, clip_keys(s, k), s['length']) for n, s in FACES.items()]
+    if outfit == 'field':  # only her field clothes take gear (the companion spec, section 4)
+        new.append((HELMET_CLIP, helmet_fit(p), 1.0))
     names = {g['name'] for g in d['groups']}
     for name, keys, length in new:
         for b in keys:
@@ -1329,7 +1427,7 @@ def main(argv=None) -> int:
         # the game's animation file, as it was before the faces (the faces are added again on every run)
         game_path = assets / 'animations' / f'senryou_{outfit}.animation.json'
         game = json.loads(game_path.read_text(encoding='utf-8'), object_pairs_hook=OrderedDict)
-        game['animations'] = OrderedDict((n, c) for n, c in game['animations'].items() if not n.startswith('face_'))
+        game['animations'] = OrderedDict((n, c) for n, c in game['animations'].items() if not n.startswith('face_') and n != HELMET_CLIP)
         d, geo, tex, anims, hidden = build(src, outfit, game)
         (a.out / OUT[outfit]).write_text(json.dumps(d, ensure_ascii=False), encoding='utf-8')
         (assets / 'geo' / f'senryou_{outfit}.geo.json').write_text(dumps(geo), encoding='utf-8')
