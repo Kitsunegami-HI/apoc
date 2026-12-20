@@ -137,7 +137,8 @@ public final class SquadPayloads {
     /** The client handlers reach the client classes inside lambdas, so a dedicated server never loads them. */
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("1");
+        // 2: subtitles carry her recording (speech.VoiceTable).
+        PayloadRegistrar r = event.registrar("2");
         r.playToServer(PingPayload.TYPE, PingPayload.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer player) Squads.ping(player, p.aim());
         }));
@@ -150,8 +151,13 @@ public final class SquadPayloads {
         r.playToClient(MarkPayload.TYPE, MarkPayload.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.companion.client.squad.SquadClient.mark(p)));
         r.playToClient(NotePayload.TYPE, NotePayload.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.companion.client.squad.SquadClient.note(p)));
         r.playToClient(StatePayload.TYPE, StatePayload.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.companion.client.squad.SquadClient.state(p)));
-        // What companions say, as subtitles (speech.Speech).
+        // What companions say, as subtitles and in their voices (speech.Speech), and the sounds they make (speech.Reactions).
         r.playToClient(dev.apoc.companion.speech.SubtitlePayload.TYPE, dev.apoc.companion.speech.SubtitlePayload.STREAM_CODEC,
-                (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.companion.client.speech.Subtitles.show(p)));
+                (p, ctx) -> ctx.enqueueWork(() -> {
+                    dev.apoc.companion.client.speech.Subtitles.show(p);
+                    dev.apoc.companion.client.speech.Voices.line(p);
+                }));
+        r.playToClient(dev.apoc.companion.speech.ReactionPayload.TYPE, dev.apoc.companion.speech.ReactionPayload.STREAM_CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.companion.client.speech.Voices.reaction(p)));
     }
 }

@@ -10,8 +10,12 @@ import dev.apoc.ark.block.CabinSkylightBlock;
 import dev.apoc.ark.block.CabinWallBlock;
 import dev.apoc.ark.block.CabinWallBlock.Finish;
 import dev.apoc.ark.block.FacingBlock;
+import dev.apoc.ark.cabin.CabinBill;
+import dev.apoc.ark.cabin.CabinDesign;
+import dev.apoc.ark.item.ArkItems;
 import dev.apoc.ark.cabin.CabinGuard;
 import dev.apoc.ark.cabin.CabinLifts;
+import dev.apoc.ark.cabin.CabinLayout;
 import dev.apoc.ark.cabin.CabinPayloads;
 import dev.apoc.ark.cabin.CabinPayloads.Act;
 import dev.apoc.ark.cabin.CabinPlot;
@@ -409,9 +413,12 @@ public final class CabinTests {
         h.assertTrue(cabin.tier() == CabinTier.T1 && player.level() == level, "the first lift did not bring the player to a T1");
         BoundingBox inside = plot.inside(CabinTier.T1);
         h.assertTrue(inside.getXSpan() == 7 && inside.getZSpan() == 7 && inside.getYSpan() == 5, "a T1 is " + inside);
-        for (BlockPos p : BlockPos.betweenClosed(inside.minX(), inside.minY(), inside.minZ(), inside.maxX(), inside.maxY(), inside.maxZ())) {
-            h.assertTrue(level.getBlockState(p).isAir(), "a new room has " + level.getBlockState(p) + " at " + p);
-        }
+        BlockPos centre = plot.centre();
+        h.assertTrue(level.getBlockState(centre.offset(3, 0, -3)).is(Blocks.GREEN_BED)
+                && level.getBlockState(centre.offset(3, 0, -2)).is(Blocks.GREEN_BED), "missing starter bed");
+        h.assertTrue(level.getBlockState(centre.offset(2, 1, -3)).is(Blocks.LANTERN)
+                && level.getBlockState(centre.offset(-2, 0, -3)).is(Blocks.CRAFTING_TABLE), "missing starter furnishings");
+        h.assertTrue(level.getBlockState(plot.door(CabinTier.T1)).isAir(), "blocked doorway");
         assertBoundary(h, level, plot, CabinTier.T1);
         h.assertTrue(player.blockPosition().equals(plot.door(CabinTier.T1)), "the player came up at " + player.blockPosition() + ", not the door");
         h.assertTrue(player.getData(Cabins.CAME_FROM).equals(GlobalPos.of(Level.NETHER, lift)), "the lift they came by was not noted");
@@ -458,7 +465,7 @@ public final class CabinTests {
 
     /**
      * Growing a cabin puts its walls out round the middle of its floor; the floor stays at its height; what is inside
-     * stays where it was. It costs money; without enough, nothing happens. With no money in the world it is free. Past T3
+     * stays where it was. It costs money; without enough, nothing happens. With no money in the world it is free. Past T5
      * it does not grow yet.
      */
     @GameTest(template = ROOM, batch = CABINS)
@@ -497,7 +504,202 @@ public final class CabinTests {
         h.assertTrue(grow(player, plot.lift(CabinTier.T2), CabinTier.T3).isEmpty() && cabin.tier() == CabinTier.T3, "without money in the world, growing was not free");
         assertBoundary(h, level, plot, CabinTier.T3);
         h.assertTrue(plot.inside(CabinTier.T3).getXSpan() == 13 && plot.inside(CabinTier.T3).getYSpan() == 7, "a T3 is " + plot.inside(CabinTier.T3));
-        h.assertTrue(Cabins.upgrade(player, CabinTier.T4).isPresent() && cabin.tier() == CabinTier.T3, "the cabin grew past T3");
+        for (CabinTier to : List.of(CabinTier.T4, CabinTier.T5)) {
+            h.assertTrue(grow(player, plot.lift(cabin.tier()), to).isEmpty() && cabin.tier() == to, "could not expand to " + to);
+            assertBoundary(h, level, plot, to);
+            h.assertTrue(((ChestBlockEntity) level.getBlockEntity(corner)).getItem(0).getCount() == 5, "lost chest contents");
+        }
+        h.assertTrue(Cabins.upgrade(player, CabinTier.T5).isPresent() && cabin.tier() == CabinTier.T5, "the cabin grew past T5");
+        TestPlayers.leave(player);
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, batch = CABINS)
+    public static void materialBillReservesStacksAndMixesEpicItems(GameTestHelper h) {
+        ServerPlayer player = aboard(h, name("bill"));
+        var bag = player.getInventory();
+        bag.clearContent();
+        bag.setItem(0, new ItemStack(Items.IRON_INGOT, 2));
+        bag.setItem(10, new ItemStack(Items.IRON_INGOT, 3));
+        bag.setItem(12, new ItemStack(Items.ENCHANTED_GOLDEN_APPLE, 2));
+        ItemStack epic = new ItemStack(Items.NETHER_STAR);
+        epic.set(net.minecraft.core.component.DataComponents.RARITY, net.minecraft.world.item.Rarity.EPIC);
+        bag.setItem(15, epic);
+        var needs = List.of(new CabinBill.Need("minecraft:iron_ingot", 4), new CabinBill.Need("purple", 4));
+        var shortBill = new CabinBill(bag, needs);
+        h.assertFalse(shortBill.enough(), "three purple items paid for four");
+        h.assertTrue(bag.getItem(0).getCount() == 2 && bag.getItem(10).getCount() == 3, "quote took items");
+        bag.setItem(15, epic.copyWithCount(2));
+        var bill = new CabinBill(bag, needs);
+        h.assertTrue(bill.enough() && bill.held().equals(List.of(5, 4)), "wrong material totals " + bill.held());
+        String apple = CabinBill.choice(12, bag.getItem(12)), star = CabinBill.choice(15, epic);
+        h.assertFalse(bill.select("") || bill.select(String.join(",", star, star, star, star)), "unconfirmed or overdrawn purples");
+        h.assertFalse(bill.select(String.join(",", apple, apple, star, CabinBill.choice(15, bag.getItem(12)))), "item changed after selection");
+        h.assertTrue(bill.select(String.join(",", apple, star, apple, star)), "mixed purple selection refused");
+        bill.consume();
+        h.assertTrue(bag.getItem(0).isEmpty() && bag.getItem(10).getCount() == 1 && bag.getItem(12).isEmpty()
+                && bag.getItem(15).isEmpty(), "wrong material debit");
+        h.assertTrue(CabinBill.materials(CabinTier.T2).isEmpty(), "T2 needs supplies");
+        for (CabinTier tier : List.of(CabinTier.T3, CabinTier.T4, CabinTier.T5)) {
+            h.assertTrue(CabinBill.materials(tier).size() == 4, "missing bill for " + tier);
+        }
+        TestPlayers.leave(player);
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, batch = CABINS, timeoutTicks = 400)
+    public static void liftTakesActiveHiresAndLeavesOffDutyBehind(GameTestHelper h) {
+        ServerPlayer player = aboard(h, name("party"));
+        List<Entity> team = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            Entity member = EntityType.COW.create(ark(h));
+            member.moveTo(player.getX() + 10 + i, player.getY(), player.getZ());
+            h.assertTrue(ark(h).addFreshEntity(member), "could not spawn stand-in");
+            StandInDuty.hire(member, player.getUUID());
+            team.add(member);
+        }
+        StandInDuty.offDuty(team.get(2), true);
+        h.startSequence().thenWaitUntil(() -> {
+            for (Entity member : team) h.assertTrue(ark(h).getEntity(member.getUUID()) != null, "waiting for party aboard");
+        }).thenExecute(() -> home(h, player)).thenWaitUntil(() -> {
+            for (int i = 0; i < 2; i++) {
+                Entity arrived = cabins(h).getEntity(team.get(i).getUUID());
+                h.assertTrue(arrived != null, "missing active hire " + i + ", still aboard " + !team.get(i).isRemoved());
+                h.assertTrue(arrived.distanceToSqr(player) < 16 && !CabinRoom.counts(arrived), "bad companion arrival");
+            }
+        }).thenExecute(() -> {
+            h.assertTrue(ark(h).getEntity(team.get(2).getUUID()) != null, "off-duty hire travelled");
+            h.assertTrue(Cabins.back(player).isEmpty(), "could not return");
+        }).thenWaitUntil(() -> {
+            for (Entity member : team) h.assertTrue(ark(h).getEntity(member.getUUID()) != null, "left a companion upstairs");
+        }).thenExecute(() -> {
+            for (Entity member : team) {
+                StandInDuty.offDuty(member, false);
+                StandInDuty.hire(member, null);
+                ark(h).getEntity(member.getUUID()).discard();
+            }
+            TestPlayers.leave(player);
+        }).thenSucceed();
+    }
+
+    @GameTest(template = ROOM, batch = CABINS)
+    public static void decorKeepsContentsAndSurvivesGrowth(GameTestHelper h) {
+        ServerPlayer owner = aboard(h, name("design"));
+        var cabin = home(h, owner);
+        var level = cabins(h);
+        var plot = cabin.plot();
+        BlockPos centre = plot.centre(), lift = plot.lift(cabin.tier());
+        BlockPos chest = centre.north(3);
+        level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+        var box = (ChestBlockEntity) level.getBlockEntity(chest);
+        box.setItem(0, new ItemStack(Items.DIAMOND, 7));
+        standAt(owner, lift);
+        var apply = new CabinPayloads.CabinAction(lift, Act.DECORATE, owner.getUUID(), "sage", 0);
+        h.assertTrue(CabinLifts.act(owner, apply).isPresent() && !cabin.unlocked(CabinDesign.SAGE), "unlocked without pattern");
+        owner.getInventory().setItem(8, new ItemStack(ArkItems.PATTERNS.get(CabinDesign.SAGE).get(), 2));
+        h.assertTrue(CabinLifts.act(owner, apply).isEmpty() && cabin.selected(CabinDesign.SAGE), "failed to learn");
+        CabinLifts.act(owner, apply);
+        h.assertTrue(owner.getInventory().getItem(8).getCount() == 1, "spent pattern twice");
+        owner.getInventory().setItem(8, new ItemStack(ArkItems.PATTERNS.get(CabinDesign.MAPLE).get()));
+        CabinDesign.apply(owner, "maple");
+        CabinDesign.apply(owner, "windows");
+        h.assertTrue(level.getBlockState(centre.above(5)).getValue(CabinWallBlock.FINISH) == Finish.PENDANT, "no chandelier");
+        h.assertTrue(level.getBlockState(centre.above(5).east()).getValue(CabinWallBlock.FINISH) == Finish.MAPLE, "wrong ceiling");
+        BlockPos window = centre.north(4).east(2).above(3);
+        h.assertTrue(level.getBlockState(window).is(ArkBlocks.CABIN_SKYLIGHT.get()), "no high window");
+        CabinDesign.apply(owner, "sealed");
+        for (BlockPos p : List.of(centre.above(5), centre.above(5).east())) {
+            var tile = level.getBlockState(p);
+            h.assertTrue(tile.propagatesSkylightDown(level, p) && tile.getLightBlock(level, p) == 0, "ceiling shaded crops");
+        }
+        h.assertTrue(level.getBlockState(window).is(ArkBlocks.CABIN_WALL.get()), "a sealed wall has a window");
+        CabinDesign.apply(owner, "sky");
+        h.assertTrue(level.getBlockState(centre.above(5)).is(ArkBlocks.CABIN_SKYLIGHT.get()), "no skylight");
+        h.assertTrue(level.getBlockEntity(chest) == box && box.getItem(0).getCount() == 7, "replaced player's chest");
+        h.assertTrue(level.getBlockState(lift).is(ArkBlocks.CABIN_LIFT.get()), "removed lift");
+        CabinDesign.apply(owner, "windows");
+        Cabins.grow(owner, CabinTier.T5);
+        var saved = CabinState.get(owner.server).reloaded(level.registryAccess()).of(owner.getUUID()).orElseThrow();
+        h.assertTrue(saved.selected(CabinDesign.WINDOWS) && saved.selected(CabinDesign.MAPLE)
+                && saved.selected(CabinDesign.SAGE) && saved.unlocked(CabinDesign.SAGE), "lost style");
+        h.assertTrue(level.getBlockState(centre.above(10).east()).getValue(CabinWallBlock.FINISH) == Finish.MAPLE, "lost ceiling at T5");
+        h.assertTrue(level.getBlockEntity(chest) == box && box.getItem(0).getCount() == 7, "lost chest on expansion");
+        TestPlayers.leave(owner);
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, batch = CABINS)
+    public static void ordersProtectFurnitureAndChargeOnlyOnce(GameTestHelper h) {
+        ServerPlayer owner = aboard(h, name("orders"));
+        var cabin = home(h, owner);
+        ServerLevel level = cabins(h);
+        BlockPos lift = cabin.plot().lift(cabin.tier()), c = cabin.plot().centre();
+        standAt(owner, lift);
+        CabinLayout standard = CabinLayout.GARDEN, deluxe = CabinLayout.PALACE;
+        Purse purse = new Purse(0);
+        try {
+            Cabins.setTestWallet(purse);
+            var first = standard.preview(owner, cabin);
+            h.assertTrue(first.known() && first.available() > 0 && first.total() > first.available(), "starter furniture not accounted for");
+            var old = CabinPayloads.CabinAction.order(lift, Act.FURNISH, standard, first);
+            h.assertTrue(CabinLifts.act(owner, old).isPresent() && level.getBlockState(c.east(3)).isAir(), "furnished without money");
+            purse.money = 10000;
+            BlockPos p = c.east(3);
+            level.setBlockAndUpdate(p, Blocks.CHEST.defaultBlockState());
+            var chest = (ChestBlockEntity) level.getBlockEntity(p);
+            chest.setItem(0, new ItemStack(Items.DIAMOND, 4));
+            h.assertTrue(CabinLifts.act(owner, old).isPresent() && purse.money == 10000, "charged a changed quote");
+            var updated = standard.preview(owner, cabin);
+            h.assertTrue(updated.available() == first.available() - 1 && updated.price() < first.price(), "no group discount");
+            var order = CabinPayloads.CabinAction.order(lift, Act.FURNISH, standard, updated);
+            h.assertTrue(CabinLifts.act(owner, order).isEmpty() && purse.money == 10000 - updated.price(), "wrong invoice");
+            h.assertTrue(CabinLifts.act(owner, order).isPresent() && purse.money == 10000 - updated.price(), "double charged");
+            h.assertTrue(level.getBlockState(p.south()).isAir(), "placed half of a blocked bench");
+            h.assertTrue(level.getBlockEntity(p) == chest && chest.getItem(0).getCount() == 4, "damaged storage");
+            Cabins.grow(owner, CabinTier.T3);
+            lift = cabin.plot().lift(cabin.tier());
+            standAt(owner, lift);
+            owner.getInventory().setItem(7, new ItemStack(ArkItems.CABIN_PERMIT.get(), 2));
+            var quote = deluxe.preview(owner, cabin);
+            h.assertTrue(quote.available() > 0 && !quote.known(), "palace not locked");
+            h.assertTrue(CabinLifts.act(owner, CabinPayloads.CabinAction.order(lift, Act.FURNISH, deluxe, quote)).isPresent(), "bought locked template");
+            var permit = CabinPayloads.CabinAction.order(lift, Act.PERMIT, deluxe, quote);
+            h.assertTrue(CabinLifts.act(owner, permit).isEmpty() && !cabin.knows(deluxe), "permit did not bypass lock just once");
+            h.assertTrue(CabinLifts.act(owner, permit).isPresent() && owner.getInventory().getItem(7).getCount() == 1
+                    && purse.money == 10000 - updated.price(), "permit spent twice or charged money");
+            owner.getInventory().setItem(8, new ItemStack(ArkItems.BLUEPRINTS.get(deluxe).get()));
+            var learn = CabinPayloads.CabinAction.order(lift, Act.LEARN, deluxe, deluxe.preview(owner, cabin));
+            h.assertTrue(CabinLifts.act(owner, learn).isEmpty() && owner.getInventory().getItem(8).isEmpty(), "blueprint not spent");
+            h.assertTrue(CabinState.get(owner.server).reloaded(level.registryAccess()).of(owner.getUUID()).orElseThrow().knows(deluxe),
+                    "blueprint forgotten");
+            // Without apoc-trade there is no money, and furnishing is free, as growing the cabin is.
+            Cabins.setTestWallet(null);
+            Cabins.grow(owner, CabinTier.T4);
+            lift = cabin.plot().lift(cabin.tier());
+            standAt(owner, lift);
+            var free = standard.preview(owner, cabin);
+            h.assertTrue(free.available() > 0, "nothing left to furnish at T4");
+            h.assertTrue(CabinLifts.act(owner, CabinPayloads.CabinAction.order(lift, Act.FURNISH, standard, free)).isEmpty()
+                    && standard.preview(owner, cabin).available() == 0, "without a wallet, furnishing is not free");
+        } finally {
+            Cabins.setTestWallet(null);
+            TestPlayers.leave(owner);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, batch = CABINS)
+    public static void layoutsFitAllFiveSizes(GameTestHelper h) {
+        ServerPlayer player = aboard(h, name("plans"));
+        var cabin = home(h, player);
+        for (CabinTier tier : CabinTier.values()) {
+            Cabins.grow(player, tier);
+            standAt(player, cabin.plot().lift(tier));
+            for (CabinLayout layout : CabinLayout.values()) {
+                var preview = layout.preview(player, cabin);
+                h.assertTrue(preview.available() > 0 && preview.price() > 0, "no layout " + layout + " at " + tier);
+            }
+        }
         TestPlayers.leave(player);
         h.succeed();
     }
@@ -620,7 +822,7 @@ public final class CabinTests {
         h.assertTrue(visit(visitor, hullLift(h), owner).isEmpty(), "the guest did not go in");
         ServerLevel level = cabins(h);
         BlockPos c = cabin.plot().centre();
-        BlockPos chest = c.offset(-3, 0, -3), stone = c.offset(2, 0, -2), spot = c.offset(-1, 0, -1);
+        BlockPos chest = c.offset(0, 0, -3), stone = c.offset(2, 0, -2), spot = c.offset(-1, 0, -1);
         level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
         level.setBlockAndUpdate(stone, Blocks.STONE.defaultBlockState());
 

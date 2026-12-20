@@ -23,6 +23,12 @@
       "id": "beef",
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:cooked_beef", "count": 3}},
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:farm", "level": 3}
+    },
+    {
+      "id": "cabin_sage",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_ark:cabin_sage"}},
+      "limit": 1,
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_ark"}]
     }
   ]
 }

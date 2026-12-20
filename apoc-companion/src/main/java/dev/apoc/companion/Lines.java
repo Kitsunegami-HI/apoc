@@ -1,5 +1,7 @@
 package dev.apoc.companion;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.util.RandomSource;
 
@@ -108,6 +110,20 @@ public final class Lines {
         if (n == 1) return 1;
         int pick = 1 + random.nextInt(not >= 1 && not <= n ? n - 1 : n);
         return not >= 1 && not <= n && pick >= not ? pick + 1 : pick;
+    }
+
+    /**
+     * One of {@code event}'s lines at random from {@code prefer} (the recorded ones, or those not recorded: speech.Speech),
+     * not the {@code not}-th if another of them will do; from all its lines, as {@link #pick(String, boolean, int,
+     * RandomSource)}, if none of {@code prefer} is one of them.
+     */
+    public static int pick(String event, boolean quiet, int not, List<Integer> prefer, RandomSource random) {
+        int n = count(event, quiet);
+        List<Integer> from = new ArrayList<>();
+        for (int p : prefer) if (p >= 1 && p <= n && !from.contains(p)) from.add(p);
+        if (from.isEmpty()) return pick(event, quiet, not, random);
+        if (from.size() > 1) from.remove(Integer.valueOf(not));
+        return from.get(random.nextInt(from.size()));
     }
 
     /** The translation key of line {@code n} of {@code event}, of the character whose lines are {@code prefix} (no dot). */

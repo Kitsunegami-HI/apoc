@@ -1,0 +1,38 @@
+# 千两的配音：游戏里的台词键或反应种类 → 交付的录音文件名（不带扩展名）。
+# 录音和清单在整合包的 配音/千两首批配音/、配音/千两首批配音清单.md。
+#
+# [lines]：键去掉前缀 apoc_companion.line.senryou.，字幕就是这一句（Lines）。
+# 首批里还没有事件的四句先不放：T01 客人走近、T02 成交、T03 钱不够、T16 撤离成功。
+[lines]
+"recruited.1" = "T04"
+"ack_follow.4" = "T05"
+"ack_follow.quiet.1" = "T06"
+"frag_out.1" = "T07"
+"reloading.1" = "T08"
+"jammed.1" = "T09"
+"out_of_ammo.1" = "T10"
+"player_downed.2" = "T11"
+"downed.3" = "T12"
+"healing_other.2" = "T13"
+"revived_thanks.4" = "T14"
+"fight_over.4" = "T15"
+
+# [reactions]：没有字幕的声音，种类见 speech.Reactions；同一种的几版随机轮换。
+[reactions]
+hurt = ["R01_01", "R01_02", "R01_03"]
+hurt_hard = ["R02_01", "R02_02", "R02_03"]
+fall = ["R03_01", "R03_02"]
+down_breath = ["R04_01", "R04_02"]
+lifted = ["R05_01"]
+set_down = ["R05_02"]
+treat_tight = ["R06_01"]
+treat_sting = ["R06_02"]
+faint = ["R07_01"]
+coma_breath = ["R08_01", "R08_02"]
+out = ["R09_01"]
+wake = ["R10_01"]
+rescued = ["R10_02"]
+got_up = ["R11_01"]
+flashed = ["R12_01"]
+drag = ["R13_01"]
+catch_breath = ["R14_01"]

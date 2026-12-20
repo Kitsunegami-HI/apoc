@@ -3,7 +3,15 @@ package dev.apoc.ark.client.gametest;
 import com.mojang.logging.LogUtils;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.block.ArkBlocks;
+import dev.apoc.ark.cabin.CabinBill;
+import dev.apoc.lib.service.Wallet;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import dev.apoc.ark.cabin.CabinDesign;
+import dev.apoc.ark.cabin.CabinLayout;
+import dev.apoc.ark.cabin.CabinPayloads;
 import dev.apoc.ark.cabin.CabinLifts;
+import dev.apoc.ark.item.ArkItems;
 import dev.apoc.ark.cabin.CabinPlot;
 import dev.apoc.ark.cabin.CabinState;
 import dev.apoc.ark.cabin.CabinTier;
@@ -57,7 +65,7 @@ import org.slf4j.Logger;
 
 /**
  * The cabin scenes ({@code ./gradlew :apoc-ark:runClient -ParkScenes=cabins}): the cabin lift in the arrivals hall and
- * its screen before one has a cabin; an empty T1 from its door, its skylight and its lift; a T3 with things in it; the
+ * its screen before one has a cabin; a furnished T1 from its door, its skylight and its lift; a T3 with things in it; the
  * lift's screen in there, and its guest list.
  * Pictures at 1280 by 960, the screens at the smallest interface there is (320 by 240), at noon and under the stars.
  */
@@ -77,6 +85,10 @@ public final class CabinScenes {
             new Scene("cabin_panel", p -> standAt(p, CabinScenes.hullLift), false),
             new Scene("cabin_lift_screen", CabinScenes::liftScreen, true),
             new Scene("cabin_t1", CabinScenes::t1, false),
+            new Scene("cabin_welcome", p -> {
+                BlockPos c = plot(p).centre();
+                look(p, new Vec3(c.getX() + 0.5, c.getY(), c.getZ() + 3.7), Vec3.atCenterOf(c.offset(0, 0, -2)), false);
+            }, false),
             new Scene("cabin_t1_up", CabinScenes::t1Up, false),
             new Scene("cabin_t1_overhead", p -> {
                 BlockPos c = plot(p).centre();
@@ -87,6 +99,9 @@ public final class CabinScenes {
                 t1Up(p);
             }, false),
             new Scene("cabin_t1_lift", CabinScenes::t1Lift, false),
+            new Scene("cabin_windows", p -> showroom(p, CabinDesign.WINDOWS, CabinDesign.SAGE, CabinDesign.MAPLE), false),
+            new Scene("cabin_closed", p -> showroom(p, CabinDesign.SEALED, CabinDesign.TWILIGHT, CabinDesign.STARS), false),
+            new Scene("cabin_ivory", p -> showroom(p, CabinDesign.WINDOWS, CabinDesign.LINEN, CabinDesign.IVORY), false),
             new Scene("cabin_t3", CabinScenes::t3, false),
             new Scene("cabin_t3_floor", CabinScenes::t3Floor, false),
             new Scene("cabin_t3_sky", p -> {
@@ -94,7 +109,15 @@ public final class CabinScenes {
                 look(p, Vec3.atBottomCenterOf(c.offset(5, 0, 5)), Vec3.atCenterOf(c.offset(-2, 8, -2)), false);
             }, false),
             new Scene("cabin_t3_screen", CabinScenes::t3Screen, true),
-            new Scene("cabin_t3_guests", p -> {}, true));
+            new Scene("cabin_t3_guests", p -> {}, true),
+            new Scene("cabin_decor", p -> {}, true),
+            new Scene("cabin_quotes", p -> CabinLifts.act(p, CabinPayloads.CabinAction.of(
+                    plot(p).lift(CabinTier.T3), CabinPayloads.Act.PREVIEW)), true),
+            new Scene("cabin_palace", CabinScenes::palace, false),
+            new Scene("cabin_t4_screen", CabinScenes::topBill, true),
+            new Scene("cabin_purple", p -> {}, true),
+            new Scene("cabin_t5_screen", CabinScenes::topUpgrade, true),
+            new Scene("cabin_library", CabinScenes::library, false));
 
     private enum Stage { TITLE, LOADING, SCENES, DONE }
 
@@ -141,11 +164,17 @@ public final class CabinScenes {
                     server.execute(() -> scene.set().accept(server.getPlayerList().getPlayers().getFirst()));
                 } else if (ticks == SETTLE_TICKS / 2 && SCENES.get(index).name().equals("cabin_t3_guests") && mc.screen instanceof CabinScreen screen) {
                     screen.showTab(1);
+                } else if (ticks == SETTLE_TICKS / 2 && SCENES.get(index).name().equals("cabin_decor") && mc.screen instanceof CabinScreen screen) {
+                    screen.showDecor(true);
+                } else if (ticks == SETTLE_TICKS / 2 && SCENES.get(index).name().equals("cabin_quotes") && mc.screen instanceof CabinScreen screen) {
+                    screen.showFurniture();
+                } else if (ticks == SETTLE_TICKS / 2 && SCENES.get(index).name().equals("cabin_purple") && mc.screen instanceof CabinScreen screen) {
+                    screen.showPurple();
                 } else if (ticks >= SETTLE_TICKS) {
                     String name = "apoc-ark-" + SCENES.get(index).name() + ".png";
                     Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), m -> LOG.info("apoc-ark scene {}: {}", name, m.getString()));
                     ticks = -1;
-                    if (++index >= SCENES.size()) {
+                    if (++index >= SCENES.size() || (SCENES.get(index).name().equals("cabin_t4_screen") && !withSupplies())) {
                         stage = Stage.DONE;
                         LOG.info("apoc-ark cabin scenes done: pictures in {}", mc.gameDirectory.toPath().resolve("screenshots"));
                         mc.stop();
@@ -189,7 +218,7 @@ public final class CabinScenes {
         return CabinState.get(player.server).of(player.getUUID()).orElseThrow().plot();
     }
 
-    /** Up by the lift for the first time: a new, empty T1, from beside its door. */
+    /** Up by the lift for the first time: a new, furnished T1, from beside its door. */
     private static void t1(ServerPlayer player) {
         player.closeContainer();
         standAt(player, hullLift);
@@ -218,9 +247,104 @@ public final class CabinScenes {
         look(player, feet, Vec3.atBottomCenterOf(lift).relative(facing, -5.0 / 16).add(0, 1.45, 0), false);
     }
 
+    private static void showroom(ServerPlayer player, CabinDesign... options) {
+        standAt(player, plot(player).lift(CabinTier.T1));
+        for (CabinDesign design : options) {
+            if (design.pattern) player.getInventory().add(new ItemStack(ArkItems.PATTERNS.get(design).get()));
+            CabinDesign.apply(player, design.id()).ifPresent(why -> { throw new IllegalStateException(why.getString()); });
+        }
+        BlockPos c = plot(player).centre();
+        look(player, new Vec3(c.getX() + 0.5, c.getY(), c.getZ() + 3.6), Vec3.atCenterOf(c.offset(0, 2, -2)), false);
+    }
+
+    private static boolean withSupplies() {
+        return net.neoforged.fml.ModList.get().isLoaded("apoc_trade") && net.neoforged.fml.ModList.get().isLoaded("apoc_raid");
+    }
+
+    private static void supplies(ServerPlayer player, CabinTier tier) {
+        for (var need : CabinBill.materials(tier)) {
+            if (!need.item().equals("purple")) {
+                player.getInventory().add(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(need.item())), need.count()));
+            }
+        }
+    }
+
+    private static void payUpgrade(ServerPlayer p, CabinTier tier, String choices) {
+        CabinTier old = CabinTier.of(tier.number() - 1).orElseThrow();
+        long balance = Wallet.get().balance(p.getUUID());
+        var action = new CabinPayloads.CabinAction(plot(p).lift(old), CabinPayloads.Act.UPGRADE, p.getUUID(), choices, tier.number());
+        CabinLifts.act(p, action).ifPresent(why -> { throw new IllegalStateException(why.getString()); });
+        if (balance - Wallet.get().balance(p.getUUID()) != Cabins.price(tier)
+                || CabinBill.quote(p, tier).held().stream().anyMatch(n -> n != 0)) throw new IllegalStateException("Wrong cabin debit");
+        LOG.info("Paid for {} with raid loot and {} coins", tier, Cabins.price(tier));
+    }
+
+    private static void topBill(ServerPlayer p) {
+        BlockPos lift = plot(p).lift(CabinTier.T4);
+        standAt(p, lift);
+        supplies(p, CabinTier.T5);
+        p.getInventory().setItem(30, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("apoc_raid:gyroscope")), 2));
+        p.getInventory().setItem(31, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("apoc_raid:computing_card")), 2));
+        CabinLifts.panel(p, lift, true);
+    }
+
+    private static void topUpgrade(ServerPlayer p) {
+        String a = CabinBill.choice(30, p.getInventory().getItem(30)), b = CabinBill.choice(31, p.getInventory().getItem(31));
+        payUpgrade(p, CabinTier.T5, String.join(",", a, a, b, b));
+    }
+
+    private static void library(ServerPlayer p) {
+        var cabin = CabinState.get(p.server).of(p.getUUID()).orElseThrow();
+        BlockPos lift = cabin.plot().lift(cabin.tier());
+        standAt(p, lift);
+        CabinDesign.apply(p, "maple");
+        CabinDesign.apply(p, "sage");
+        var layout = CabinLayout.LIBRARY;
+        p.getInventory().add(new ItemStack(ArkItems.BLUEPRINTS.get(layout).get()));
+        for (var act : List.of(CabinPayloads.Act.LEARN, CabinPayloads.Act.FURNISH)) {
+            var quote = layout.preview(p, cabin);
+            long before = Wallet.get().balance(p.getUUID());
+            var action = CabinPayloads.CabinAction.order(lift, act, layout, quote);
+            CabinLifts.act(p, action).ifPresent(why -> { throw new IllegalStateException(why.getString()); });
+            long paid = before - Wallet.get().balance(p.getUUID());
+            if (paid != (act == CabinPayloads.Act.LEARN ? 0 : quote.price())) throw new IllegalStateException("Wrong layout charge");
+            LOG.info("Cabin library {}: {} groups, {} coins", act, quote.available(), paid);
+        }
+        BlockPos c = cabin.plot().centre();
+        look(p, Vec3.atCenterOf(c.offset(2, 4, 2)), Vec3.atCenterOf(c.offset(-3, 1, -9)), true);
+    }
+
+    private static void palace(ServerPlayer player) {
+        player.closeContainer();
+        var cabin = CabinState.get(player.server).of(player.getUUID()).orElseThrow();
+        if (withSupplies()) {
+            standAt(player, plot(player).lift(CabinTier.T3));
+            payUpgrade(player, CabinTier.T4, "");
+        } else Cabins.grow(player, CabinTier.T4);
+        BlockPos lift = cabin.plot().lift(cabin.tier());
+        standAt(player, lift);
+        CabinDesign.apply(player, "windows");
+        CabinDesign.apply(player, "twilight");
+        CabinDesign.apply(player, "stars");
+        player.getInventory().add(new ItemStack(ArkItems.CABIN_PERMIT.get()));
+        var layout = CabinLayout.PALACE;
+        var action = CabinPayloads.CabinAction.order(lift, CabinPayloads.Act.PERMIT, layout, layout.preview(player, cabin));
+        CabinLifts.act(player, action).ifPresent(why -> { throw new IllegalStateException(why.getString()); });
+        BlockPos c = cabin.plot().centre();
+        look(player, Vec3.atCenterOf(c.offset(-5, 3, 5)), Vec3.atCenterOf(c.offset(3, 1, -5)), true);
+    }
+
     /** Grown to T3 and lived in: storage along the north wall, a farm to the west, a bed and workbenches to the east, animals. */
     private static void t3(ServerPlayer player) {
-        Cabins.grow(player, CabinTier.T3);
+        showroom(player, CabinDesign.SKY);
+        if (withSupplies()) {
+            Wallet.get().deposit(player.getUUID(), 96000, ApocArk.id("scenes"));
+            standAt(player, plot(player).lift(CabinTier.T1));
+            payUpgrade(player, CabinTier.T2, "");
+            supplies(player, CabinTier.T3);
+            standAt(player, plot(player).lift(CabinTier.T2));
+            payUpgrade(player, CabinTier.T3, "");
+        } else Cabins.grow(player, CabinTier.T3);
         ServerLevel level = player.serverLevel();
         BlockPos c = plot(player).centre();
         // A rug in the middle.
@@ -281,11 +405,14 @@ public final class CabinScenes {
         look(player, new Vec3(c.getX() - 1.5, c.getY(), c.getZ() - 4.5), new Vec3(c.getX() + 5, c.getY() + 0.5, c.getZ() + 3), false);
     }
 
-    /** The lift's screen in the T3: it goes back down; the cabin is as big as it gets. */
+    /** The lift's screen in the T3: it goes back down; it offers T4. */
     private static void t3Screen(ServerPlayer player) {
         CabinPlot plot = plot(player);
         BlockPos lift = plot.lift(CabinTier.T3);
         standAt(player, lift);
+        if (withSupplies()) {
+            supplies(player, CabinTier.T4);
+        }
         // Guests on the list, as names noted when added (they need not be online).
         CabinState state = CabinState.get(player.server);
         CabinState.Cabin cabin = state.of(player.getUUID()).orElseThrow();

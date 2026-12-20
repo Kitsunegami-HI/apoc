@@ -2,6 +2,8 @@ package dev.apoc.companion.speech;
 
 import dev.apoc.companion.CompanionEntity;
 import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.Event;
 
@@ -17,9 +19,10 @@ public final class LineSpoken extends Event {
     private final long at;
     private final List<ServerPlayer> heard;
     private final java.util.Map<String, net.minecraft.network.chat.Component> fills;
+    private final @Nullable ResourceLocation voice;
 
     public LineSpoken(CompanionEntity her, String event, String key, boolean quiet, int ticks, long at, List<ServerPlayer> heard,
-                      java.util.Map<String, net.minecraft.network.chat.Component> fills) {
+                      java.util.Map<String, net.minecraft.network.chat.Component> fills, @Nullable ResourceLocation voice) {
         this.her = her;
         this.event = event;
         this.key = key;
@@ -28,6 +31,7 @@ public final class LineSpoken extends Event {
         this.at = at;
         this.heard = heard;
         this.fills = fills;
+        this.voice = voice;
     }
 
     public CompanionEntity her() {
@@ -67,5 +71,10 @@ public final class LineSpoken extends Event {
     /** What its placeholders were filled with, by name (without braces). */
     public java.util.Map<String, net.minecraft.network.chat.Component> fills() {
         return fills;
+    }
+
+    /** Her recording of it, heard with it (speech.VoiceTable); null for a line shown only. */
+    public @Nullable ResourceLocation voice() {
+        return voice;
     }
 }

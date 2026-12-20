@@ -4,8 +4,7 @@ import java.util.Optional;
 
 /**
  * How big a cabin is (design doc: ark, personal cabins): inside, square, so many blocks across and high, and how many
- * entities it holds. A cabin grows a tier at a time, round the middle of its floor. T4 and T5 come with M5: they are
- * here so that the grid leaves room for them, but nothing grows past {@link #TOP} yet.
+ * entities it holds. A cabin grows a tier at a time, round the middle of its floor.
  */
 public enum CabinTier {
     T1(7, 5, 8),
@@ -14,8 +13,8 @@ public enum CabinTier {
     T4(17, 8, 24),
     T5(25, 10, 32);
 
-    /** The highest tier a cabin grows to for now (T4 and T5 are M5's). */
-    public static final CabinTier TOP = T3;
+    /** The highest supported cabin tier. */
+    public static final CabinTier TOP = T5;
 
     private final int width, height, cap;
 

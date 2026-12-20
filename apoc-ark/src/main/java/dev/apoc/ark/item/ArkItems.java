@@ -2,6 +2,10 @@ package dev.apoc.ark.item;
 
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.block.ArkBlocks;
+import dev.apoc.ark.cabin.CabinDesign;
+import dev.apoc.ark.cabin.CabinLayout;
+import java.util.EnumMap;
+import java.util.Map;
 import dev.apoc.ark.block.ArkStyleBlocks;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
@@ -43,6 +47,21 @@ public final class ArkItems {
     public static final DeferredItem<Item> FUEL_CANISTER = ITEMS.registerSimpleItem("fuel_canister", new Item.Properties().stacksTo(16));
     /** Used up by a landing pod launched for a point of the player's choosing ({@code PodLaunches}). */
     public static final DeferredItem<Item> DROP_POD = ITEMS.registerSimpleItem("drop_pod");
+
+    public static final Map<CabinDesign, DeferredItem<Item>> PATTERNS = patterns();
+
+    private static Map<CabinDesign, DeferredItem<Item>> patterns() {
+        Map<CabinDesign, DeferredItem<Item>> patterns = new EnumMap<>(CabinDesign.class);
+        for (CabinDesign d : CabinDesign.values()) {
+            if (d.pattern) patterns.put(d, ITEMS.registerSimpleItem("cabin_" + d.id(), new Item.Properties().rarity(Rarity.UNCOMMON)));
+        }
+        return Map.copyOf(patterns);
+    }
+
+    public static final DeferredItem<Item> CABIN_PERMIT = ITEMS.registerSimpleItem("cabin_permit", new Item.Properties().rarity(Rarity.RARE));
+    public static final Map<CabinLayout, DeferredItem<Item>> BLUEPRINTS = Map.of(
+            CabinLayout.LIBRARY, ITEMS.registerSimpleItem("cabin_library", new Item.Properties().rarity(Rarity.RARE)),
+            CabinLayout.PALACE, ITEMS.registerSimpleItem("cabin_palace", new Item.Properties().rarity(Rarity.RARE)));
 
     private ArkItems() {}
 

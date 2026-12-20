@@ -381,6 +381,8 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
             if (hurt) {
                 mood.hurt(level().getGameTime(), source.getEntity() instanceof LivingEntity by && by != this && !SquadView.get().sameSquad(this, by));
                 updateFace();
+                // And her voice: a groan, if she is still up (going down, she makes that sound instead).
+                dev.apoc.companion.speech.Reactions.hit(this, amount);
             }
         }
         return hurt;
@@ -748,6 +750,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     @Override
     public void die(DamageSource source) {
         super.die(source);
+        dev.apoc.companion.speech.Reactions.hush(this);
         MinecraftServer server = getServer();
         if (dead && server != null && getOwnerUUID() != null) Hires.of(server).forget(getUUID());
     }
@@ -838,6 +841,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         if (!level().isClientSide()) {
             entityData.set(OUT_COLD, ApocServices.get(MedicalApi.KEY).isOut(this));
             if (talking() && level().getGameTime() >= talkingUntil) entityData.set(TALKING, false);
+            dev.apoc.companion.speech.Reactions.watch(this);
             if ((tickCount + getId()) % 5 == 0) updateFace();
             if ((tickCount + getId()) % 10 == 0) nothingToMend();
         }

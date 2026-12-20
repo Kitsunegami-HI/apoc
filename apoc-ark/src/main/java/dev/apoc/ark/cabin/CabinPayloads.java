@@ -45,11 +45,23 @@ public final class CabinPayloads {
      * @param visitors who is in their cabin now besides them
      * @param reply    in answer to the screen: a client whose screen has been closed meanwhile opens none
      */
-    public record CabinView(BlockPos lift, boolean inCabin, boolean atHome, int tier, int entities, long price, boolean wallet, long balance,
+    public record CabinView(BlockPos lift, boolean inCabin, boolean atHome, int tier, int entities, long price, boolean wallet, long balance, List<Integer> materials,
+                            int chosen, int unlocked, int carried, List<CabinLayout.Quote> layouts,
                             List<Person> cabins, List<Person> guests, List<Person> visitors, boolean reply) implements CustomPacketPayload {
         public static final Type<CabinView> TYPE = new Type<>(ApocArk.id("cabin_view"));
         /** The most names a list on the screen carries: more than a guest list holds ({@link CabinState#MAX_GUESTS}). */
         public static final int MOST = 256;
+        private static final StreamCodec<ByteBuf, CabinLayout.Quote> QUOTE = StreamCodec.of((buf, q) -> {
+            buf.writeInt(q.total());
+            buf.writeInt(q.available());
+            buf.writeInt(q.price());
+            buf.writeInt(q.stamp());
+            buf.writeBoolean(q.known());
+            buf.writeBoolean(q.blueprint());
+            buf.writeBoolean(q.permit());
+        }, b -> new CabinLayout.Quote(b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readBoolean(), b.readBoolean(), b.readBoolean()));
+        private static final StreamCodec<ByteBuf, List<CabinLayout.Quote>> LAYOUTS = QUOTE.apply(ByteBufCodecs.list(CabinLayout.values().length));
+        private static final StreamCodec<ByteBuf, List<Integer>> MATERIALS = ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(4));
         private static final StreamCodec<ByteBuf, List<Person>> PEOPLE = Person.STREAM_CODEC.apply(ByteBufCodecs.list(MOST));
         public static final StreamCodec<ByteBuf, CabinView> STREAM_CODEC = StreamCodec.of((buf, v) -> {
             BlockPos.STREAM_CODEC.encode(buf, v.lift);
@@ -60,12 +72,18 @@ public final class CabinPayloads {
             buf.writeLong(v.price);
             buf.writeBoolean(v.wallet);
             buf.writeLong(v.balance);
+            MATERIALS.encode(buf, v.materials);
+            buf.writeInt(v.chosen);
+            buf.writeInt(v.unlocked);
+            buf.writeInt(v.carried);
+            LAYOUTS.encode(buf, v.layouts);
             PEOPLE.encode(buf, v.cabins);
             PEOPLE.encode(buf, v.guests);
             PEOPLE.encode(buf, v.visitors);
             buf.writeBoolean(v.reply);
         }, buf -> new CabinView(BlockPos.STREAM_CODEC.decode(buf), buf.readBoolean(), buf.readBoolean(), ByteBufCodecs.VAR_INT.decode(buf),
-                ByteBufCodecs.VAR_INT.decode(buf), buf.readLong(), buf.readBoolean(), buf.readLong(), PEOPLE.decode(buf), PEOPLE.decode(buf),
+                ByteBufCodecs.VAR_INT.decode(buf), buf.readLong(), buf.readBoolean(), buf.readLong(), MATERIALS.decode(buf),
+                buf.readInt(), buf.readInt(), buf.readInt(), LAYOUTS.decode(buf), PEOPLE.decode(buf), PEOPLE.decode(buf),
                 PEOPLE.decode(buf), buf.readBoolean()));
 
         @Override
@@ -91,7 +109,7 @@ public final class CabinPayloads {
         /** Send {@code who} out of one's cabin. */
         KICK,
         /** Just how things stand. */
-        REFRESH
+        REFRESH, DECORATE, PREVIEW, FURNISH, LEARN, PERMIT
     }
 
     /**
@@ -119,6 +137,10 @@ public final class CabinPayloads {
             return new CabinAction(lift, Act.UPGRADE, NOBODY, "", tier);
         }
 
+        public static CabinAction order(BlockPos lift, Act action, CabinLayout layout, CabinLayout.Quote quote) {
+            return new CabinAction(lift, action, NOBODY, layout.id(), quote.stamp());
+        }
+
         @Override
         public Type<CabinAction> type() {
             return TYPE;
@@ -128,7 +150,7 @@ public final class CabinPayloads {
     /** The client handler reaches the client classes inside a lambda, so a dedicated server never loads them. */
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("1");
+        PayloadRegistrar r = event.registrar("2");
         r.playToClient(CabinView.TYPE, CabinView.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.ark.client.CabinScreen.open(p)));
         r.playToServer(CabinAction.TYPE, CabinAction.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> CabinLifts.act((ServerPlayer) ctx.player(), p)));
     }
