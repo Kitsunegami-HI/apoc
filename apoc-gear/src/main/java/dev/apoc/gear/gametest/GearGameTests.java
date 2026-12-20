@@ -13,14 +13,18 @@ import dev.apoc.gear.Pattern;
 import dev.apoc.gear.Wearing;
 import dev.apoc.gear.ground.GroundBackpackEntity;
 import dev.apoc.gear.ground.GroundBackpackMenu;
+import dev.apoc.gear.ground.GroundBackpacks;
 import dev.apoc.gear.loadout.CarrierDump;
 import dev.apoc.gear.loadout.LoadoutMenu;
 import dev.apoc.gear.loadout.LoadoutPackets;
 import dev.apoc.lib.event.PlayerActionEvent;
 import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.common.NeoForge;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.List;
@@ -954,6 +958,65 @@ public final class GearGameTests {
             leave(player);
         }
         h.succeed();
+    }
+
+    /**
+     * A backpack on the ground is gone with what is in it once its time is up; clients are sent the backpack without what
+     * is in it, and only that something is.
+     */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 40)
+    public static void groundBackpackGoesInTimeAndKeepsItsInsideToItself(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        GroundBackpackEntity gp;
+        try {
+            dropAndFlush(h, player, full(ApocGear.TRIZIP_PACK.toStack(), Items.DIAMOND));
+            gp = h.getLevel().getEntitiesOfClass(GroundBackpackEntity.class, new AABB(player.blockPosition()).inflate(4)).getFirst();
+        } finally {
+            leave(player);
+        }
+        h.assertTrue(Carrier.full(gp.getBackpack()) && gp.holdsThings(), "the ground backpack lost what is in it");
+        List<SynchedEntityData.DataValue<?>> sent = gp.getEntityData().getNonDefaultValues();
+        boolean sentStack = false, sentFull = false;
+        for (SynchedEntityData.DataValue<?> value : sent == null ? List.<SynchedEntityData.DataValue<?>>of() : sent) {
+            if (value.value() instanceof ItemStack stack) {
+                sentStack = true;
+                h.assertTrue(stack.is(ApocGear.TRIZIP_PACK.get()) && !stack.has(DataComponents.CONTAINER),
+                        "clients should be sent the backpack without what is in it, got " + stack.getComponents());
+            }
+            if (Boolean.TRUE.equals(value.value())) sentFull = true;
+        }
+        h.assertTrue(sentStack && sentFull, "clients should be sent which backpack it is and that something is in it");
+
+        GroundBackpackEntity pack = gp;
+        pack.setAge(GearConfig.backpackTicks() - 3);
+        h.runAfterDelay(6, () -> {
+            h.assertTrue(pack.isRemoved(), "a ground backpack whose time is up should be gone");
+            h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, pack.getBoundingBox().inflate(4)).isEmpty(),
+                    "a ground backpack whose time is up leaves nothing");
+            h.succeed();
+        });
+    }
+
+    /** A backpack lying still on the ground is looked at only now and then, but still falls once its ground goes. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 60)
+    public static void stillGroundBackpackFallsWhenItsGroundGoes(GameTestHelper h) {
+        BlockPos under = new BlockPos(1, 3, 1);
+        h.setBlock(under, Blocks.STONE);
+        GroundBackpackEntity pack = new GroundBackpackEntity(GroundBackpacks.TYPE.get(), h.getLevel());
+        Vec3 at = h.absoluteVec(new Vec3(1.5, 4.3, 1.5));
+        pack.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
+        pack.setBackpack(ApocGear.DAYPACK.toStack());
+        h.getLevel().addFreshEntity(pack);
+        double rest = h.absoluteVec(new Vec3(0, 4.0, 0)).y;
+        h.runAfterDelay(15, () -> {
+            h.assertTrue(pack.onGround() && Math.abs(pack.getY() - rest) < 0.05, "it should lie on the block, y=" + pack.getY());
+            h.setBlock(under, Blocks.AIR);
+        });
+        h.runAfterDelay(35, () -> {
+            h.assertTrue(pack.getY() < rest - 0.5, "it should have fallen once its ground went, y=" + pack.getY());
+            pack.discard();
+            h.succeed();
+        });
     }
 
     /** {@code /give} puts a backpack in the inventory; the copy it drops only to be seen does not lie on the ground as a second one. */

@@ -17,6 +17,21 @@ public final class GearConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.push("ground");
+    }
+
+    private static final ModConfigSpec.IntValue BACKPACK_MINUTES = BUILDER
+            .comment("Minutes a backpack lying on the ground stays before it is gone, with whatever is in it. Counted as a",
+                    "dropped item's time is: only while its chunk is loaded.")
+            .defineInRange("backpackMinutes", 30, 1, 100_000);
+
+    private static final ModConfigSpec.IntValue CHEMLIGHT_MINUTES = BUILDER
+            .comment("Minutes a chemlight glows, thrown or put down, before it goes out and is gone. Counted as a dropped item's",
+                    "time is: only while its chunk is loaded. A road flare burns for a minute and is gone.")
+            .defineInRange("chemlightMinutes", 30, 1, 100_000);
+
+    static {
+        BUILDER.pop();
     }
 
     static final ModConfigSpec SPEC = BUILDER.build();
@@ -33,5 +48,15 @@ public final class GearConfig {
         int was = openRows();
         OPEN_ROWS.set(rows);
         return was;
+    }
+
+    /** Ticks a backpack lies on the ground before it is gone. */
+    public static int backpackTicks() {
+        return (SPEC.isLoaded() ? BACKPACK_MINUTES.get() : BACKPACK_MINUTES.getDefault()) * 60 * 20;
+    }
+
+    /** Ticks a chemlight glows before it is gone. */
+    public static int chemlightTicks() {
+        return (SPEC.isLoaded() ? CHEMLIGHT_MINUTES.get() : CHEMLIGHT_MINUTES.getDefault()) * 60 * 20;
     }
 }

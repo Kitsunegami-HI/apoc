@@ -15,8 +15,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Backing block entity for burning {@link GlowStickBlock.GlowKind#FLARE road flares} (60s burn timer + sparks) and
- * {@link GlowStickBlock.GlowKind#IR IR chemlights} (for night-vision-gated client rendering).
+ * Backing block entity for burning {@link GlowStickBlock.GlowKind#FLARE road flares} (60s burn timer + sparks, then gone,
+ * leaving nothing) and {@link GlowStickBlock.GlowKind#IR IR chemlights} (for night-vision-gated client rendering).
  */
 public class GlowStickBlockEntity extends BlockEntity {
     public static final int FLARE_BURN_TICKS = 1200;
@@ -54,7 +54,7 @@ public class GlowStickBlockEntity extends BlockEntity {
     public static void tickServer(Level level, BlockPos pos, BlockState state, GlowStickBlockEntity be) {
         if (!(level instanceof ServerLevel serverLevel) || !state.getValue(GlowStickBlock.LIT)) return;
         if (be.remainingTicks <= 0) {
-            serverLevel.setBlock(pos, state.setValue(GlowStickBlock.LIT, false), 3);
+            serverLevel.removeBlock(pos, false);
             serverLevel.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.45F, 1.4F);
             return;
         }
