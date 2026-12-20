@@ -56,6 +56,17 @@ public final class FacilityItems {
             () -> new FacilityKeycardItem(new Item.Properties().stacksTo(1),
                     AccessCredential.ofCategories(ApocFacility.id("underground_core"))));
 
+    // Cross-facility industrial / port passes (blue -> purple -> gold; reusable across ports & future factories)
+    public static final DeferredItem<FacilityKeycardItem> INDUSTRIAL_WORKER_CARD = ITEMS.register("industrial_worker_card",
+            () -> new FacilityKeycardItem(new Item.Properties().stacksTo(1),
+                    AccessCredential.ofCategories(ApocFacility.id("industrial_ops"))));
+    public static final DeferredItem<FacilityKeycardItem> INDUSTRIAL_CUSTOMS_CARD = ITEMS.register("industrial_customs_card",
+            () -> new FacilityKeycardItem(new Item.Properties().stacksTo(1),
+                    AccessCredential.ofCategories(ApocFacility.id("industrial_customs"))));
+    public static final DeferredItem<FacilityKeycardItem> INDUSTRIAL_MASTER_CARD = ITEMS.register("industrial_master_card",
+            () -> new FacilityKeycardItem(new Item.Properties().stacksTo(1),
+                    AccessCredential.ofCategories(ApocFacility.id("industrial_director"))));
+
     /** The ticket to the underground facility. It opens no lock; the facility's entrance, once there is one, will take it. */
     public static final DeferredItem<Item> UNDERGROUND_WHITE_KEYCARD = ITEMS.register("underground_white_keycard",
             () -> new Item(new Item.Properties().stacksTo(1)) {

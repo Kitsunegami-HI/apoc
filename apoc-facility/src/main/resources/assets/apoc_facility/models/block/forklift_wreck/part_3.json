@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "apoc_facility:block/forklift_wreck_particle",
+    "a": "apoc_facility:block/forklift_wreck"
+  },
+  "elements": [
+    {
+      "from": [0, 1.45, 15.9],
+      "to": [11.0, 2.5, 16],
+      "faces": {
+        "north": {
+          "texture": "#a",
+          "uv": [12.125, 0.0, 12.8125, 0.0656]
+        },
+        "east": {
+          "texture": "#a",
+          "uv": [12.1687, 0.0, 12.175, 0.0656]
+        },
+        "up": {
+          "texture": "#a",
+          "uv": [12.8125, 0.0, 13.5, 0.0062]
+        },
+        "down": {
+          "texture": "#a",
+          "uv": [12.8125, 0.0, 13.5, 0.0062]
+        }
+      }
+    }
+  ]
+}

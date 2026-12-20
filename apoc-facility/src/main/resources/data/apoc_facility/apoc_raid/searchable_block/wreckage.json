@@ -1,0 +1,8 @@
+{
+  "blocks": [
+    "apoc_facility:industrial_toolbox",
+    "apoc_facility:mechanical_parts_crate",
+    "apoc_facility:marine_junction_cabinet"
+  ],
+  "type": "apoc_raid:wreckage"
+}

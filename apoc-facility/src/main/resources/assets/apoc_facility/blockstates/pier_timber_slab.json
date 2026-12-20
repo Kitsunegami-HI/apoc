@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "apoc_facility:block/pier_timber_slab"
+    },
+    "type=double": {
+      "model": "apoc_facility:block/pier_timber_planks"
+    },
+    "type=top": {
+      "model": "apoc_facility:block/pier_timber_slab_top"
+    }
+  }
+}

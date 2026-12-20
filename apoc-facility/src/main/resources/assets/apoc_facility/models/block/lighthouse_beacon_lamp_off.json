@@ -1,0 +1,100 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/lighthouse_beacon_lamp_off",
+    "l": "apoc_facility:block/lighthouse_beacon_lamp_off",
+    "m": "apoc_facility:block/dark_iron"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 2, 16],
+      "faces": {
+        "north": {
+          "uv": [0, 14, 16, 16],
+          "texture": "#m"
+        },
+        "south": {
+          "uv": [0, 14, 16, 16],
+          "texture": "#m"
+        },
+        "east": {
+          "uv": [0, 14, 16, 16],
+          "texture": "#m"
+        },
+        "west": {
+          "uv": [0, 14, 16, 16],
+          "texture": "#m"
+        },
+        "up": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#m"
+        },
+        "down": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#m"
+        }
+      }
+    },
+    {
+      "from": [0, 14, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 16, 2],
+          "texture": "#m"
+        },
+        "south": {
+          "uv": [0, 0, 16, 2],
+          "texture": "#m"
+        },
+        "east": {
+          "uv": [0, 0, 16, 2],
+          "texture": "#m"
+        },
+        "west": {
+          "uv": [0, 0, 16, 2],
+          "texture": "#m"
+        },
+        "up": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#m"
+        },
+        "down": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#m"
+        }
+      }
+    },
+    {
+      "from": [1, 2, 1],
+      "to": [15, 14, 15],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#l"
+        },
+        "south": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#l"
+        },
+        "east": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#l"
+        },
+        "west": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#l"
+        },
+        "up": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#m"
+        },
+        "down": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#m"
+        }
+      }
+    }
+  ]
+}
