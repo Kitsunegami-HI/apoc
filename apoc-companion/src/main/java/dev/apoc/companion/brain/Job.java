@@ -77,6 +77,16 @@ public record Job(Kind kind, String key, @Nullable UUID leader, Vec3 anchor, flo
          */
         REPAIR,
         /**
+         * Out of a fight, clear her jammed gun where she stands (design doc: companions, squad AI, 卡壳; {@link Jams}). In a
+         * fight her fighting body clears it in cover, at her fight.
+         */
+        CLEAR,
+        /**
+         * After a fight, top off her gun where she stands, once (design doc: companions, squad AI, 打完补弹; {@link TopOff}):
+         * on her sidearm, her primary back first.
+         */
+        RELOAD,
+        /**
          * In a fight: take a position of her own within {@code leash} of the anchor (her player, or the point held), in
          * cover, and fight her target ({@code about}) from it as the rule of engagement lets her.
          */

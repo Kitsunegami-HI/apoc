@@ -22,4 +22,12 @@ class GunWearTest {
         assertNull(GunWear.ABSENT.planRepair(null, null, null));
         assertEquals(0, GunWear.ABSENT.repairWith(null, null, null));
     }
+
+    /** lib 1.35.0: without a provider no gun jams, and there is nothing to clear. */
+    @Test
+    void withoutAProviderNothingJams() {
+        assertFalse(GunWear.ABSENT.jammed(null));
+        assertEquals(0, GunWear.ABSENT.clearTicks());
+        assertFalse(GunWear.ABSENT.clearJam(null, null, null));
+    }
 }

@@ -32,8 +32,9 @@ import org.jetbrains.annotations.UnmodifiableView;
  * of them alike, as health that is one.
  *
  * <p>The part maxima are written for the vanilla 20 health and scale with the player's max health; part health stays as
- * it is when the max changes, as vanilla health does. Pure bookkeeping: what to book where is decided by the damage
- * pipeline.
+ * it is when the max changes, as vanilla health does. Surgery off a surgery bed takes a share of a part's maximum away
+ * ({@link #reduce}; the lead, 2026-12-19), which surgery on a bed, the nun's treatment and death give back. Pure
+ * bookkeeping: what to book where is decided by the damage pipeline.
  */
 public final class Body implements INBTSerializable<CompoundTag> {
     /** The max health the part maxima are written for: the vanilla player's. */
@@ -46,6 +47,8 @@ public final class Body implements INBTSerializable<CompoundTag> {
     public static final float NORMAL_CORE = 37;
     /** Below this share of its maximum a part is heavily hurt; natural recovery and general healing stop here. */
     public static final float HEAVY = 0.5f;
+    /** The least of a part's maximum surgery off a surgery bed leaves: something, so the part still has a maximum. */
+    private static final float MIN_KEPT = 1e-3f;
     /** How far past half a part has to be to count as lightly hurt again: past float rounding, not just at the cap. */
     private static final float ROUNDING = 1e-4f;
 
@@ -56,6 +59,8 @@ public final class Body implements INBTSerializable<CompoundTag> {
     private static final float ABDOMEN_SHARE = Part.ABDOMEN.baseMax() / (Part.ABDOMEN.baseMax() + Part.CHEST.baseMax());
 
     private final float[] hp = new float[Part.COUNT];
+    /** What is left of each part's maximum after surgery off a surgery bed, 0–1: 1 for all of it. */
+    private final float[] kept = new float[Part.COUNT];
     /** Dropped below {@link #HEAVY} and not above it again since. */
     private final boolean[] heavy = new boolean[Part.COUNT];
     @SuppressWarnings("unchecked")
@@ -120,6 +125,7 @@ public final class Body implements INBTSerializable<CompoundTag> {
     public Body() {
         for (Part p : Part.ALL) {
             hp[p.ordinal()] = p.baseMax();
+            kept[p.ordinal()] = 1;
             wounds[p.ordinal()] = new LinkedHashMap<>();
         }
     }
@@ -136,8 +142,43 @@ public final class Body implements INBTSerializable<CompoundTag> {
         for (Part p : Part.ALL) hp[p.ordinal()] = Math.min(hp[p.ordinal()], max(p));
     }
 
+    /** The part's maximum now: its full one, less what surgery off a surgery bed took ({@link #reduce}). */
     public float max(Part p) {
+        return fullMax(p) * kept[p.ordinal()];
+    }
+
+    /** The part's maximum with nothing taken off it: what surgery on a surgery bed or the nun's treatment gives back. */
+    public float fullMax(Part p) {
         return p.baseMax() * maxHealth / BASE_HEALTH;
+    }
+
+    /** What is left of the part's maximum, 0–1: 1 when surgery off a bed has taken none of it. */
+    public float kept(Part p) {
+        return kept[p.ordinal()];
+    }
+
+    /** Whether surgery off a surgery bed has taken some of the part's maximum away. */
+    public boolean reduced(Part p) {
+        return kept[p.ordinal()] < 1;
+    }
+
+    /**
+     * Takes {@code share} (0–1) of what is left of the part's maximum away: one surgery after another on the same part
+     * multiply. Its health above the new maximum is cut.
+     */
+    public void reduce(Part p, float share) {
+        if (!(share > 0)) return;
+        int i = p.ordinal();
+        kept[i] = Math.max(MIN_KEPT, kept[i] * (1 - Math.min(1, share)));
+        hp[i] = Math.min(hp[i], max(p));
+    }
+
+    /**
+     * Gives the part its whole maximum back; its health stays as it is, as when the max health grows, and fills up to the
+     * new maximum as it would.
+     */
+    public void restore(Part p) {
+        kept[p.ordinal()] = 1;
     }
 
     public float hp(Part p) {
@@ -176,7 +217,7 @@ public final class Body implements INBTSerializable<CompoundTag> {
      * it was: natural recovery and general healing fill a heavily hurt part only to half, so only treatment takes it past.
      */
     private void settle(int i) {
-        float half = Part.ALL[i].baseMax() * maxHealth / BASE_HEALTH * HEAVY;
+        float half = max(Part.ALL[i]) * HEAVY;
         if (hp[i] < half) heavy[i] = true;
         else if (hp[i] > half + ROUNDING) heavy[i] = false;
     }
@@ -663,7 +704,9 @@ public final class Body implements INBTSerializable<CompoundTag> {
         if (held) tag.putBoolean("held", true);
         CompoundTag heavyTag = new CompoundTag();
         CompoundTag woundsTag = new CompoundTag();
+        CompoundTag keptTag = new CompoundTag();
         for (Part p : Part.ALL) {
+            if (reduced(p)) keptTag.putFloat(p.id(), kept[p.ordinal()]);
             if (heavy[p.ordinal()]) heavyTag.putBoolean(p.id(), true);
             if (wounds[p.ordinal()].isEmpty()) continue;
             CompoundTag partTag = new CompoundTag();
@@ -671,6 +714,7 @@ public final class Body implements INBTSerializable<CompoundTag> {
             woundsTag.put(p.id(), partTag);
         }
         tag.put("heavy", heavyTag);
+        if (!keptTag.isEmpty()) tag.put("kept", keptTag);
         tag.put("wounds", woundsTag);
         tag.put("doses", write(doses));
         CompoundTag illnessTag = new CompoundTag();
@@ -693,8 +737,9 @@ public final class Body implements INBTSerializable<CompoundTag> {
     @Override
     public void deserializeNBT(HolderLookup.Provider provider, CompoundTag tag) {
         if (tag.contains("max_health", Tag.TAG_FLOAT)) maxHealth = Math.max(1, tag.getFloat("max_health"));
-        CompoundTag parts = tag.getCompound("parts");
+        CompoundTag parts = tag.getCompound("parts"), keptTag = tag.getCompound("kept");
         for (Part p : Part.ALL) {
+            kept[p.ordinal()] = keptTag.contains(p.id(), Tag.TAG_FLOAT) ? Math.max(MIN_KEPT, Math.min(1, keptTag.getFloat(p.id()))) : 1;
             hp[p.ordinal()] = parts.contains(p.id(), Tag.TAG_FLOAT) ? Math.max(0, Math.min(parts.getFloat(p.id()), max(p))) : max(p);
         }
         downed = tag.getBoolean("downed");
@@ -770,6 +815,7 @@ public final class Body implements INBTSerializable<CompoundTag> {
         for (Part p : Part.ALL) {
             int i = p.ordinal();
             s.append(p.id()).append('=').append(hp[i]);
+            if (kept[i] < 1) s.append("/max*").append(kept[i]);
             if (heavy[i]) s.append('!');
             if (!wounds[i].isEmpty()) s.append(wounds[i]);
             s.append(' ');

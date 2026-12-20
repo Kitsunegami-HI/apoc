@@ -35,6 +35,8 @@ public final class TestMagazine implements Firearm {
     @SubscribeEvent
     static void onConstruct(FMLConstructModEvent event) {
         Firearms.register(TestMagazine::of);
+        // What is in one wherever it lies (her sidearm in her pack, say), as the brain asks of a gun.
+        dev.apoc.companion.brain.Guns.register(stack -> of(stack) != null ? rounds(stack) : null);
     }
 
     private static @Nullable Firearm of(ItemStack stack) {
@@ -60,12 +62,19 @@ public final class TestMagazine implements Firearm {
         return stack;
     }
 
-    private static int rounds(ItemStack stack) {
+    /** One of these, of the class {@code kind}, with {@code n} rounds in it. */
+    static ItemStack holding(WeaponClass kind, int n) {
+        ItemStack stack = of(kind);
+        rounds(stack, n);
+        return stack;
+    }
+
+    static int rounds(ItemStack stack) {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         return data == null ? 0 : data.copyTag().getInt(ROUNDS);
     }
 
-    private static void rounds(ItemStack stack, int n) {
+    static void rounds(ItemStack stack, int n) {
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putInt(ROUNDS, n));
     }
 

@@ -7,12 +7,16 @@ import com.tacz.guns.api.item.IAmmo;
 import com.tacz.guns.api.item.IAmmoBox;
 import com.tacz.guns.api.item.IGun;
 import com.tacz.guns.api.item.attachment.AttachmentType;
+import com.tacz.guns.api.item.gun.AbstractGunItem;
 import com.tacz.guns.resource.pojo.data.gun.Bolt;
+import com.tacz.guns.resource.pojo.data.gun.GunData;
+import com.tacz.guns.util.AttachmentDataUtils;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemStackHandler;
 
 /**
  * TaCZ's guns, for her clips, the integrated screen and the squad brain. Only touched with TaCZ there
@@ -62,6 +66,24 @@ public final class TaczGuns {
             else if (s.getItem() instanceof IAmmoBox box && box.isAmmoBoxOfGun(gun, s) && !box.isCreative(s)) rounds += box.getAmmoCount(s);
         }
         return rounds;
+    }
+
+    /**
+     * Whether {@code from} holds a round for the TaCZ gun {@code stack}, wherever it lies in her hands or what she carries:
+     * loose, in an ammunition box, or as TaCZ finds a player's (apoc-guns' magazines too), tried on copies, nothing taken.
+     * False for no TaCZ gun, or one fed straight out of what its bearer carries.
+     */
+    public static boolean hasRounds(ItemStack stack, IItemHandler from) {
+        IGun gun = IGun.getIGunOrNull(stack);
+        GunData data = gun == null ? null : TimelessAPI.getCommonGunIndex(gun.getGunId(stack)).map(index -> index.getGunData()).orElse(null);
+        if (data == null || !(stack.getItem() instanceof AbstractGunItem item) || gun.useInventoryAmmo(stack)) return false;
+        if (carried(stack, from) > 0) return true;
+        ItemStack empty = stack.copy();
+        gun.setCurrentAmmoCount(empty, 0);
+        gun.setBulletInBarrel(empty, false);
+        ItemStackHandler mirror = new ItemStackHandler(from.getSlots());
+        for (int i = 0; i < from.getSlots(); i++) mirror.setStackInSlot(i, from.getStackInSlot(i).copy());
+        return item.findAndExtractInventoryAmmo(mirror, empty, Math.max(1, AttachmentDataUtils.getAmmoCountWithAttachment(empty, data))) > 0;
     }
 
     /** Whether it is worked by hand between rounds (a bolt-action rifle, a pump shotgun). */

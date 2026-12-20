@@ -1,0 +1,27 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_raid:item/heart_of_the_world"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_raid:item/heart_of_the_world"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_raid:item/collectible/heart_of_the_world"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/heart_of_the_world"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_raid:item/collectible/heart_of_the_world"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/heart_of_the_world"
+    }
+  }
+}

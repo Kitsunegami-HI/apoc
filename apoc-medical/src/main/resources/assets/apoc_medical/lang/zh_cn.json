@@ -264,5 +264,8 @@
   "apoc_medical.panel.open": "伤情（%s）",
   "apoc_medical.treatment.part": "%1$s %2$s/%3$s",
   "apoc_medical.treatment.part.hurt": "%1$s %2$s/%3$s：%4$s",
-  "apoc_medical.treatment.and": "、"
+  "apoc_medical.treatment.and": "、",
+  "apoc_medical.treatment.reduced": "上限只剩 %s",
+  "apoc_medical.hud.reduced": "%1$s上限 %2$s%%",
+  "apoc_medical.screen.reduced": "上限降到 %1$s（原本 %2$s）"
 }

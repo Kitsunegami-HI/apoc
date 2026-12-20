@@ -1,0 +1,41 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_raid:block/collectible/ripe_mango_box_upper",
+    "all": "apoc_raid:block/collectible/ripe_mango_box_upper"
+  },
+  "elements": [
+    {
+      "from": [1, 0, 1],
+      "to": [15, 16, 15],
+      "faces": {
+        "north": {
+          "uv": [0.0625, 0.0625, 3.5625, 4.0625],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [3.6875, 0.0625, 7.1875, 4.0625],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [7.3125, 0.0625, 10.8125, 4.0625],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [10.9375, 0.0625, 14.4375, 4.0625],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [0.0625, 4.1875, 3.5625, 7.6875],
+          "texture": "#all",
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [3.6875, 4.1875, 7.1875, 7.6875],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    }
+  ]
+}

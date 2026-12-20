@@ -243,7 +243,7 @@ public final class LimbGameTests {
 
     /**
      * Jumping or falling on a fractured leg strains the leg, multiplies fall damage, adds pain, and posts a fracture
-     * noise event; splinting lowers the fall multiplier and jump noise.
+     * noise event. Splinted (the lead, 2026-12-19), a jump does none of it; a fall still does, less and more quietly.
      */
     @GameTest(template = EMPTY)
     public static void fracturedLegJumpAndFall(GameTestHelper h) {
@@ -270,6 +270,12 @@ public final class LimbGameTests {
 
             body.removeWound(Part.RIGHT_LEG, Injuries.FRACTURE);
             body.wound(Part.LEFT_LEG, Injuries.FRACTURE).setTreated(true);
+            body.removeWound(Part.LEFT_LEG, Injuries.PAIN);
+            float jumpedOn = body.hp(Part.LEFT_LEG), chest = body.hp(Part.CHEST);
+            player.jumpFromGround();
+            h.assertTrue(close(body.hp(Part.LEFT_LEG), jumpedOn) && close(body.hp(Part.CHEST), chest) && body.wound(Part.LEFT_LEG, Injuries.PAIN) == null,
+                    "a jump on a splinted leg strained it: " + body);
+            h.assertTrue(heard.size() == 2, "a jump on a splinted leg made the fracture's noise: " + heard);
             float splintedBefore = body.hp(Part.LEFT_LEG);
             hurt(player, player.damageSources().fall(), 4);
             // Splinted: multiplier = 1 + 0.5 * 0.4 = 1.2 -> 4.8 split between both legs = 2.4 each.
@@ -281,6 +287,38 @@ public final class LimbGameTests {
         }
         leave(player);
         h.succeed();
+    }
+
+    /**
+     * A splinted fracture only hurts and makes falls worse (the lead, 2026-12-19): on a sound arm or leg it slows neither
+     * attacks nor walking, and splinted on the chest it does not leave the player out of breath from sprinting; an
+     * unsplinted one on the chest does.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 400)
+    public static void aSplintedFractureOnlyHurts(GameTestHelper h) {
+        ServerPlayer player = survivor(h), unsplinted = survivor(h);
+        Body body = Bodies.of(player);
+        for (Part part : List.of(Part.LEFT_ARM, Part.RIGHT_LEG, Part.CHEST)) {
+            body.addWound(part, Injuries.FRACTURE, 1);
+            body.wound(part, Injuries.FRACTURE).setTreated(true);
+        }
+        Bodies.of(unsplinted).addWound(Part.CHEST, Injuries.FRACTURE, 1);
+        Conditions.applyDebuffs(player);
+        h.assertTrue(player.getAttribute(Attributes.ATTACK_SPEED).getModifier(Conditions.ARM_DEBUFF) == null, "a splinted arm slows attacks");
+        h.assertTrue(player.getAttribute(Attributes.MOVEMENT_SPEED).getModifier(Conditions.LEG_DEBUFF) == null, "a splinted leg slows walking");
+        h.assertTrue(Conditions.pain(body) > 2.9f, "three splinted fractures should hurt 3, hurt " + Conditions.pain(body));
+        long start = h.getTick();
+        h.onEachTick(() -> {
+            for (ServerPlayer p : List.of(player, unsplinted)) if (Conditions.canSprint(p)) p.setSprinting(true);
+        });
+        int after = 20 * MedicalConfig.value(MedicalConfig.BREATHLESS_AFTER);
+        h.succeedWhen(() -> {
+            h.assertTrue(Conditions.breathless(unsplinted), "an unsplinted chest fracture has not left him out of breath yet");
+            h.assertTrue(h.getTick() - start >= after, "out of breath too soon");
+            h.assertFalse(Conditions.breathless(player), "sprinting on a splinted chest fracture left him out of breath");
+            leave(player);
+            leave(unsplinted);
+        });
     }
 
     /** Fires a right-click with the off hand as vanilla would; whether apoc-medical refused it. */

@@ -23,6 +23,14 @@
     {"item": "apoc_raid:arcane_orrery", "weight": 2},
     {"item": "apoc_raid:jeweled_music_egg", "weight": 2},
     {"item": "apoc_raid:btx_pro_9000", "weight": 2},
-    {"item": "apoc_raid:amber_reliquary", "weight": 1.5}
+    {"item": "apoc_raid:amber_reliquary", "weight": 1.5},
+    {"item": "apoc_raid:blue_white_bowl", "weight": 3},
+    {"item": "apoc_raid:ripe_mango_box", "weight": 3},
+    {"item": "apoc_raid:gilded_mantel_clock", "weight": 3},
+    {"item": "apoc_raid:bonfire_bonsai", "weight": 3},
+    {"item": "apoc_raid:divergence_meter", "weight": 2},
+    {"item": "apoc_raid:heart_of_the_world", "weight": 1.5},
+    {"item": "apoc_raid:pachinko_machine", "weight": 1.5},
+    {"item": "apoc_raid:the_world_console", "weight": 0.4}
   ]
 }
