@@ -1,0 +1,201 @@
+{
+  "senses": "apoc_mobs:greg",
+  "marksmanship": "apoc_mobs:greg",
+  "tactics": "apoc_mobs:greg",
+  "magazines": [6, 8],
+  "ammo_drop": [90, 150],
+  "health": 100,
+  "gun": [0.75, 0.95],
+  "speed": 0.23,
+  "solo": true,
+  "home": {
+    "reach": 40,
+    "below": 4,
+    "above": 5,
+    "chase": 16
+  },
+  "skin": "apoc_mobs:textures/entity/boss/greg.png",
+  "name": "boss.apoc_mobs.greg",
+  "rail": {
+    "slide_speed": 0.23,
+    "patrol_speed": 0.11,
+    "unpowered_turn_deg": 1.5
+  },
+  "armor": [
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "head": "apoc_guns:juggernaut_plate_helmet",
+      "chest": "apoc_guns:juggernaut_plate_armor",
+      "legs": "apoc_guns:juggernaut_plate_pants",
+      "feet": "apoc_guns:juggernaut_plate_boots"
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:not",
+          "value": {
+            "type": "neoforge:mod_loaded",
+            "modid": "apoc_guns"
+          }
+        }
+      ],
+      "head": "minecraft:netherite_helmet",
+      "chest": "minecraft:netherite_chestplate",
+      "legs": "minecraft:iron_leggings",
+      "feet": "minecraft:iron_boots"
+    }
+  ],
+  "gear": [
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "slot": "rig",
+      "items": [
+        {
+          "weight": 1,
+          "item": "apoc_gear:6sh117_rig"
+        }
+      ]
+    }
+  ],
+  "sidearm": {
+    "within": 0,
+    "magazines": [8, 12],
+    "marksmanship": "apoc_mobs:greg_launcher",
+    "volley": {
+      "min_range": 7.5,
+      "max_range": 26,
+      "cooldown_ticks": 140,
+      "hidden_ticks": 25,
+      "shots": 1
+    },
+    "weapons": [
+      {
+        "neoforge:conditions": [
+          {
+            "type": "neoforge:mod_loaded",
+            "modid": "tacz"
+          }
+        ],
+        "weight": 1,
+        "item": {
+          "id": "tacz:modern_kinetic_gun",
+          "components": {
+            "minecraft:custom_data": {
+              "GunId": "tacz:m320"
+            }
+          }
+        },
+        "fallback": "minecraft:crossbow"
+      },
+      {
+        "neoforge:conditions": [
+          {
+            "type": "neoforge:not",
+            "value": {
+              "type": "neoforge:mod_loaded",
+              "modid": "tacz"
+            }
+          }
+        ],
+        "weight": 1,
+        "item": "minecraft:crossbow"
+      }
+    ]
+  },
+  "throwables": [
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "item": "apoc_gear:vog25_grenade",
+      "count": [2, 3],
+      "chance": 1
+    }
+  ],
+  "drops": [
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "tacz"
+        }
+      ],
+      "item": {
+        "id": "tacz:ammo",
+        "components": {
+          "minecraft:custom_data": {
+            "AmmoId": "tacz:40mm"
+          }
+        }
+      },
+      "count": [4, 8],
+      "chance": 1
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_facility"
+        }
+      ],
+      "items": [
+        {
+          "weight": 2,
+          "item": "apoc_facility:armory_key"
+        },
+        {
+          "weight": 2,
+          "item": "apoc_facility:storeroom_key"
+        }
+      ],
+      "count": [1, 1],
+      "chance": 1
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_medical"
+        }
+      ],
+      "item": "apoc_medical:tactical_kit",
+      "count": [1, 1],
+      "chance": 1
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_medical"
+        }
+      ],
+      "item": "apoc_medical:painkiller",
+      "count": [1, 2],
+      "chance": 1
+    },
+    {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_medical"
+        }
+      ],
+      "item": "apoc_medical:splint",
+      "count": [1, 1],
+      "chance": 1
+    }
+  ]
+}

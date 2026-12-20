@@ -14,6 +14,7 @@ import dev.apoc.mobs.bandit.ai.FoeGoal;
 import dev.apoc.mobs.bandit.ai.FollowGoal;
 import dev.apoc.mobs.bandit.ai.HomeGoal;
 import dev.apoc.mobs.bandit.ai.PatrolGoal;
+import dev.apoc.mobs.bandit.ai.RailMoveGoal;
 import dev.apoc.mobs.bandit.ai.RetreatGoal;
 import dev.apoc.mobs.bandit.ai.SearchGoal;
 import dev.apoc.mobs.bandit.gun.Firearm;
@@ -44,7 +45,9 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -62,8 +65,10 @@ import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
@@ -112,6 +117,9 @@ public class Bandit extends Monster {
     /** Red sniper aiming laser sight state and world target point. */
     private static final EntityDataAccessor<Boolean> LASER_ON = SynchedEntityData.defineId(Bandit.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Vector3f> LASER_TO = SynchedEntityData.defineId(Bandit.class, EntityDataSerializers.VECTOR3);
+    /** Overhead ceiling-rail hook height delta above entity feet (>0 when hooked) and power state. */
+    private static final EntityDataAccessor<Float> RAIL_ATTACH_DY = SynchedEntityData.defineId(Bandit.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Boolean> RAIL_POWERED = SynchedEntityData.defineId(Bandit.class, EntityDataSerializers.BOOLEAN);
 
     private final Gunhand hands = new Gunhand(this);
     private final Gunnery gunnery = new Gunnery(this);
@@ -166,6 +174,13 @@ public class Bandit extends Monster {
     /** What it carries to throw; when it last threw. */
     private final List<ItemStack> pouch = new ArrayList<>();
     private long lastThrow = LONG_AGO;
+    /** Server-side overhead ceiling-rail tracking and periodic/cover-flush sidearm volley state. */
+    private @Nullable CeilingRails.Node railNode;
+    private boolean wasRailPowered = true;
+    private int volleyLeft;
+    private long volleyStartedAt = LONG_AGO;
+    private long lastVolleyAt = LONG_AGO;
+    private int targetHiddenTicks;
 
     public Bandit(EntityType<? extends Bandit> type, Level level) {
         super(type, level);
@@ -181,6 +196,7 @@ public class Bandit extends Monster {
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new OpenDoorGoal(this, true));
+        goalSelector.addGoal(1, new RailMoveGoal(this));
         goalSelector.addGoal(2, new CoverGoal(this));
         goalSelector.addGoal(2, new RetreatGoal(this));
         goalSelector.addGoal(3, new AdvanceGoal(this));
@@ -225,7 +241,8 @@ public class Bandit extends Monster {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(SKIN, 0).define(AIMING, false).define(LOOK, "").define(NAME, "")
-                .define(LASER_ON, false).define(LASER_TO, new Vector3f());
+                .define(LASER_ON, false).define(LASER_TO, new Vector3f())
+                .define(RAIL_ATTACH_DY, 0F).define(RAIL_POWERED, true);
     }
 
     /** Which of the {@link #SKINS} it looks like. */
@@ -331,6 +348,76 @@ public class Bandit extends Monster {
     /** The world-space endpoint of the aiming laser sight, or null when off. */
     public @Nullable Vec3 laserTo() {
         return entityData.get(LASER_ON) ? new Vec3(entityData.get(LASER_TO)) : null;
+    }
+
+    /** Vertical offset from entity feet to the overhead ceiling rail underside (>0 when hooked). */
+    public float railAttachDy() {
+        return entityData.get(RAIL_ATTACH_DY);
+    }
+
+    /** Whether its overhead ceiling rail is powered (always true for non-rail tiers). */
+    public boolean isRailPowered() {
+        return entityData.get(RAIL_POWERED);
+    }
+
+    /** Whether this rail-bound boss is currently immobilized due to power loss or rail severance. */
+    public boolean isRailParalyzed() {
+        return tier().rail().isPresent() && !isRailPowered();
+    }
+
+    /** Current overhead ceiling-rail node on the server, or null when off-rail or on a non-rail tier. */
+    public @Nullable CeilingRails.Node currentRailNode() {
+        return railNode;
+    }
+
+    /** Maximum horizontal look turn rate per tick in degrees (crippled when an overhead-rail boss loses power). */
+    public float maxTurnSpeed() {
+        return isRailParalyzed() ? tier().rail().get().unpoweredTurnDeg() : 30F;
+    }
+
+    /** Refreshes server-side overhead ceiling rail lock and synced client hook height/power state. */
+    public void updateRailState() {
+        if (tier().rail().isEmpty()) {
+            railNode = null;
+            if (entityData.get(RAIL_ATTACH_DY) != 0F) entityData.set(RAIL_ATTACH_DY, 0F);
+            if (!entityData.get(RAIL_POWERED)) entityData.set(RAIL_POWERED, true);
+            wasRailPowered = true;
+            return;
+        }
+        railNode = CeilingRails.findForBandit(this);
+        float attachDy = railNode == null ? 0F : Math.max(0F, railNode.attachY() - (float) getY());
+        if (Math.abs(entityData.get(RAIL_ATTACH_DY) - attachDy) > 0.01F) entityData.set(RAIL_ATTACH_DY, attachDy);
+        boolean powered = railNode != null && railNode.powered();
+        if (entityData.get(RAIL_POWERED) != powered) entityData.set(RAIL_POWERED, powered);
+        if (wasRailPowered && !powered && tickCount > 1) {
+            playSound(SoundEvents.IRON_DOOR_CLOSE, 0.8F, 0.5F);
+        }
+        wasRailPowered = powered;
+    }
+
+    @Override
+    public boolean isPushable() {
+        return tier().rail().isEmpty() && super.isPushable();
+    }
+
+    @Override
+    public void tick() {
+        boolean railServer = !level().isClientSide() && tier().rail().isPresent();
+        float prevYRot = getYRot();
+        float prevHead = getYHeadRot();
+        float prevBody = yBodyRot;
+        super.tick();
+        if (railServer && isRailParalyzed()) {
+            Vec3 v = getDeltaMovement();
+            if (v.x != 0 || v.z != 0) setDeltaMovement(0, v.y, 0);
+            float cap = tier().rail().get().unpoweredTurnDeg();
+            float clampedHead = prevHead + Mth.clamp(Mth.wrapDegrees(getYHeadRot() - prevHead), -cap, cap);
+            float clampedYRot = prevYRot + Mth.clamp(Mth.wrapDegrees(getYRot() - prevYRot), -cap, cap);
+            float clampedBody = prevBody + Mth.clamp(Mth.wrapDegrees(yBodyRot - prevBody), -cap, cap);
+            setYHeadRot(clampedHead);
+            setYRot(clampedYRot);
+            setYBodyRot(clampedBody);
+        }
     }
 
     @Override
@@ -476,8 +563,42 @@ public class Bandit extends Monster {
         if (side == null) return;
         double within = side.within() + (sideOut ? PUT_AWAY : 0);
         boolean near = seen != null && side.within() > 0 && dist < within;
+        if (side.volley().isPresent()) {
+            BanditTier.Sidearm.Volley v = side.volley().get();
+            long now = level().getGameTime();
+            if (volleyLeft > 0 && (seen == null || dist < v.minRange() || dist > v.maxRange() + PUT_AWAY || now - volleyStartedAt > 70)) {
+                volleyLeft = 0;
+                lastVolleyAt = now - v.cooldownTicks() / 2L;
+            }
+            if (!sideDry && volleyLeft == 0 && seen != null && dist >= v.minRange() && dist <= v.maxRange()
+                    && now - lastVolleyAt >= v.cooldownTicks()) {
+                boolean hiddenTrigger = v.hiddenTicks() > 0 && targetHiddenTicks >= v.hiddenTicks();
+                boolean periodicTrigger = now - lastVolleyAt >= (long) v.cooldownTicks() * 2L;
+                if (hiddenTrigger || periodicTrigger) {
+                    Vec3 eye = getEyePosition();
+                    Vec3 dir = seen.at().add(0, 1.0, 0).subtract(eye).normalize();
+                    double check = Math.min(dist * 0.5, 4.0);
+                    if (level().clip(new ClipContext(eye, eye.add(dir.scale(check)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this))
+                            .getType() == HitResult.Type.MISS) {
+                        volleyLeft = v.shots();
+                        volleyStartedAt = now;
+                    }
+                }
+            }
+            boolean fallbackPrimaryDry = firstDry && seen != null && dist >= v.minRange();
+            boolean want = !sideDry && (near || volleyLeft > 0 || fallbackPrimaryDry);
+            if (want != sideOut) swap();
+            return;
+        }
         boolean want = !sideDry && (near || firstDry);
         if (want != sideOut) swap();
+    }
+
+    /** Records one shot fired from the sidearm so a periodic/cover-flush volley stows back after its shots are spent. */
+    void noteSidearmShot() {
+        if (sideOut && volleyLeft > 0 && --volleyLeft <= 0) {
+            lastVolleyAt = level().getGameTime();
+        }
     }
 
     /** Swaps the main-hand primary weapon and {@link #melee}. */
@@ -632,6 +753,11 @@ public class Bandit extends Monster {
         entityData.set(LOOK, data.skin().map(ResourceLocation::toString).orElse(""));
         entityData.set(NAME, data.name().orElse(""));
         data.speed().ifPresent(speed -> getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(speed));
+        if (data.rail().isPresent()) {
+            getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1.0);
+            getAttribute(Attributes.STEP_HEIGHT).setBaseValue(1.1);
+            updateRailState();
+        }
         if (geared) return;
         geared = true;
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(data.health());
@@ -802,6 +928,7 @@ public class Bandit extends Monster {
 
     @Override
     protected void customServerAiStep() {
+        updateRailState();
         super.customServerAiStep();
         if ((tickCount + getId()) % Awareness.UPDATE == 0) {
             awareness.update(tier().sensing(), this::isFoe, HEIGHT);
@@ -810,12 +937,21 @@ public class Bandit extends Monster {
         }
         LivingEntity current = getTarget();
         if (current != null && (!current.isAlive() || current.isRemoved())) setTarget(null);
+        if (getTarget() == null) {
+            targetHiddenTicks = 0;
+            volleyLeft = 0;
+        } else {
+            Awareness.Sighting seen = awareness.of(getTarget());
+            if (seen != null && !seen.inSight()) targetHiddenTicks++;
+            else targetHiddenTicks = 0;
+        }
         awareness.suppress(this::isFoe);
         if ((tickCount + getId()) % Brain.EVERY == 0) brain.think();
         gunnery.tick();
         LivingEntity suspect = getTarget() == null ? awareness.suspected(0.5F) : null;
-        if (suspect != null) getLookControl().setLookAt(suspect, 30, 30);
-        else if (getTarget() == null && glance != null && level().getGameTime() < glanceUntil) getLookControl().setLookAt(glance.x, glance.y + 1.5, glance.z);
+        float turn = maxTurnSpeed();
+        if (suspect != null) getLookControl().setLookAt(suspect, turn, 30);
+        else if (getTarget() == null && glance != null && level().getGameTime() < glanceUntil) getLookControl().setLookAt(glance.x, glance.y + 1.5, glance.z, turn, 30);
         arms();
         hands.tick();
         Hounds.tick(this);

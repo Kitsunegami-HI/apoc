@@ -19,14 +19,17 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -41,7 +44,10 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.AABB;
@@ -253,7 +259,87 @@ public final class MobsScenes {
                 dev.apoc.lib.service.GearQuery.get().takeOff(bare);
             }
         }));
+        // "Rail-Hung" Old Greg: hanging beneath a powered overhead ceiling_rail crossroad, holding M249 (plus M320 sidearm & bare skin).
+        SCENES.add(new Scene("boss_greg_front", 20, new Vec3(0.5, GROUND, -0.4), 0, 4, level -> {
+            clearRailStage(level);
+            hangRail(level, 0, 4);
+            Bandit g = boss(level, "greg", 0.5, 4.5, 180);
+            g.updateRailState();
+            bandit(level, "veteran", 2.2, 4.5, 185);
+        }));
+        SCENES.add(new Scene("boss_greg_back", 20, new Vec3(0.5, GROUND, 0.0), 0, 3, level -> {
+            clearRailStage(level);
+            hangRail(level, 0, 4);
+            Bandit g = boss(level, "greg", 0.5, 4.5, 0);
+            g.updateRailState();
+        }));
+        SCENES.add(new Scene("boss_greg_close", 20, new Vec3(0.5, GROUND, 0.8), 0, 4, level -> {
+            clearRailStage(level);
+            hangRail(level, -1, 4);
+            hangRail(level, 1, 4);
+            Bandit lmg = boss(level, "greg", -0.5, 4.5, 165);
+            lmg.updateRailState();
+            Bandit gl = boss(level, "greg", 1.5, 4.5, 195);
+            ItemStack stowed = gl.stowed().copy();
+            if (!stowed.isEmpty()) gl.setItemSlot(EquipmentSlot.MAINHAND, stowed);
+            gl.updateRailState();
+        }));
+        SCENES.add(new Scene("boss_greg_bare", 20, front, 0, 12, level -> {
+            clearRailStage(level);
+            for (double[] pos : new double[][] {{-0.5, 180}, {1.5, 100}}) {
+                Bandit bare = boss(level, "greg", pos[0], 3.5, (float) pos[1]);
+                for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+                    bare.setItemSlot(slot, ItemStack.EMPTY);
+                }
+                dev.apoc.lib.service.GearQuery.get().takeOff(bare);
+            }
+        }));
         if (!ONLY.equals("all")) SCENES.removeIf(scene -> !scene.name().startsWith(ONLY));
+    }
+
+    private static void clearRailStage(ServerLevel level) {
+        int gy = (int) GROUND;
+        for (int x = -4; x <= 4; x++) {
+            for (int z = 1; z <= 7; z++) {
+                for (int y = gy + 2; y <= gy + 5; y++) {
+                    level.setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                }
+            }
+        }
+    }
+
+    private static void hangRail(ServerLevel level, int cx, int cz) {
+        int railY = (int) GROUND + 3;
+        int ceilY = (int) GROUND + 4;
+        Block railBlock = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.fromNamespaceAndPath("apoc_facility", "ceiling_rail"))
+                .filter(b -> b != Blocks.AIR).orElse(Blocks.IRON_BARS);
+        int[][] offsets = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        for (int[] o : offsets) {
+            BlockPos rp = new BlockPos(cx + o[0], railY, cz + o[1]);
+            level.setBlock(new BlockPos(cx + o[0], ceilY, cz + o[1]), Blocks.POLISHED_DEEPSLATE.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            BlockState st = railBlock.defaultBlockState();
+            boolean center = o[0] == 0 && o[1] == 0;
+            st = setProp(st, "powered", "true");
+            st = setProp(st, "broken", "false");
+            st = setProp(st, "mount", "drop");
+            st = setProp(st, "north", String.valueOf(center || o[1] == 1));
+            st = setProp(st, "south", String.valueOf(center || o[1] == -1));
+            st = setProp(st, "east", String.valueOf(center || o[0] == -1));
+            st = setProp(st, "west", String.valueOf(center || o[0] == 1));
+            level.setBlock(rp, st, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        }
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static BlockState setProp(BlockState state, String name, String value) {
+        for (Property p : state.getProperties()) {
+            if (!p.getName().equals(name)) continue;
+            for (Object allowed : p.getPossibleValues()) {
+                String ser = allowed instanceof StringRepresentable sr ? sr.getSerializedName() : String.valueOf(allowed);
+                if (ser.equals(value)) return state.setValue(p, (Comparable) allowed);
+            }
+        }
+        return state;
     }
 
     private MobsScenes() {}

@@ -1,0 +1,14 @@
+{
+  "tier": "apoc_mobs:gametest/rail_walker",
+  "weapons": [
+    {
+      "weight": 1,
+      "item": {
+        "id": "minecraft:crossbow",
+        "components": {
+          "minecraft:custom_name": "\"primary\""
+        }
+      }
+    }
+  ]
+}
