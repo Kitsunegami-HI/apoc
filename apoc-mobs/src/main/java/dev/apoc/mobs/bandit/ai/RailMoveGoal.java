@@ -31,6 +31,7 @@ public final class RailMoveGoal extends Goal {
     private int replanIn;
     private int patrolPause;
     private int clankIn;
+    private boolean wasEngaged;
 
     public RailMoveGoal(Bandit bandit) {
         this.bandit = bandit;
@@ -56,6 +57,7 @@ public final class RailMoveGoal extends Goal {
     public void stop() {
         path.clear();
         replanIn = 0;
+        wasEngaged = false;
         bandit.getNavigation().stop();
     }
 
@@ -82,8 +84,19 @@ public final class RailMoveGoal extends Goal {
         Awareness.Clue clue = target == null ? bandit.awareness().clue() : null;
         boolean engaged = seen != null || clue != null;
 
-        if (--replanIn <= 0 || (engaged && path.isEmpty())) {
+        // At once when a fight starts, else every REPLAN_EVERY ticks: once in position the best node is where it already
+        // stands, so the path stays empty and replanning on that would explore the whole track every tick.
+        if (--replanIn <= 0 || (engaged && !wasEngaged)) {
             replan(current, target, seen, clue);
+        }
+        wasEngaged = engaged;
+        // The rail ahead was broken or lost its power since the path was planned: it goes no further on it.
+        if (!path.isEmpty()) {
+            CeilingRails.Node ahead = CeilingRails.findOverhead(bandit.level(), path.getFirst());
+            if (ahead == null || !ahead.powered()) {
+                path.clear();
+                replanIn = 0;
+            }
         }
 
         if (path.isEmpty()) {
@@ -143,23 +156,27 @@ public final class RailMoveGoal extends Goal {
 
     private void replan(CeilingRails.Node current, LivingEntity target, Awareness.Sighting seen, Awareness.Clue clue) {
         replanIn = REPLAN_EVERY;
+        boolean patrol = seen == null && clue == null;
+        // On patrol it keeps on to where it is going, or waits out its pause, before it looks over the track again.
+        if (patrol) {
+            if (!path.isEmpty()) return;
+            if (patrolPause > 0) {
+                patrolPause -= REPLAN_EVERY;
+                return;
+            }
+        }
         CeilingRails.Graph graph = CeilingRails.explore(bandit.level(), current, bandit::isWithinRestriction, MAX_NODES);
         if (graph.nodes().size() <= 1) {
             path.clear();
             return;
         }
 
-        BlockPos goal = null;
+        BlockPos goal;
         if (target != null && seen != null) {
             goal = pickCombatNode(graph, target, seen.at());
         } else if (clue != null) {
             goal = pickClosestNode(graph, clue.at());
         } else {
-            if (!path.isEmpty()) return;
-            if (patrolPause > 0) {
-                patrolPause -= REPLAN_EVERY;
-                return;
-            }
             goal = pickPatrolNode(graph, current);
         }
 
