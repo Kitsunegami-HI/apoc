@@ -6,6 +6,7 @@ import dev.apoc.facility.safehouse.SafehouseGeneratorBlock;
 import dev.apoc.facility.safehouse.SafehouseGeneratorBlockEntity;
 import dev.apoc.facility.security.EmergencyExitButtonBlock;
 import dev.apoc.facility.security.KeycardReaderBlock;
+import dev.apoc.facility.security.ReinforcedSecurityGlassBlock;
 import dev.apoc.facility.security.ReinforcedVentSealBlock;
 import dev.apoc.facility.security.ReinforcedViewportBlock;
 import dev.apoc.facility.security.SecurityDoorBlock;
@@ -50,6 +51,19 @@ public final class FacilityBlocks {
             () -> new ReinforcedViewportBlock(indestructible(MapColor.NONE, SoundType.GLASS).noOcclusion()));
     public static final DeferredBlock<ReinforcedVentSealBlock> REINFORCED_VENT_SEAL = registerSimple("reinforced_vent_seal",
             () -> new ReinforcedVentSealBlock(indestructible(MapColor.METAL, SoundType.METAL)));
+
+    // --- 1b. Non-military architectural indestructible vault suite (5 blocks; ports, customs, factories, etc.) --------
+    public static final DeferredBlock<ReinforcedSecurityGlassBlock> REINFORCED_SECURITY_GLASS = registerSimple("reinforced_security_glass",
+            () -> new ReinforcedSecurityGlassBlock(indestructible(MapColor.NONE, SoundType.GLASS)
+                    .noOcclusion().isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false)));
+    public static final DeferredBlock<Block> REINFORCED_ARCHITECTURAL_WALL = registerSimple("reinforced_architectural_wall",
+            () -> new Block(indestructible(MapColor.COLOR_LIGHT_GRAY, SoundType.STONE)));
+    public static final DeferredBlock<Block> REINFORCED_ARCHITECTURAL_PANEL = registerSimple("reinforced_architectural_panel",
+            () -> new Block(indestructible(MapColor.QUARTZ, SoundType.METAL)));
+    public static final DeferredBlock<Block> REINFORCED_ARCHITECTURAL_FLOOR = registerSimple("reinforced_architectural_floor",
+            () -> new Block(indestructible(MapColor.COLOR_GRAY, SoundType.STONE)));
+    public static final DeferredBlock<Block> REINFORCED_ARCHITECTURAL_CEILING = registerSimple("reinforced_architectural_ceiling",
+            () -> new Block(indestructible(MapColor.QUARTZ, SoundType.STONE)));
 
     // --- 2. Indestructible security doors & terminals (7 blocks) -----------------------------------------------------
     public static final DeferredBlock<SecurityDoorBlock> ARMORY_GRATE_DOOR = registerSimple("armory_grate_door",

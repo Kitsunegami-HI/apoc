@@ -2,6 +2,7 @@ package dev.apoc.facility.gametest;
 
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.FacilityItems;
+import dev.apoc.facility.coastal.CoastalBlocks;
 import dev.apoc.facility.commercial.CommercialBlocks;
 import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.military.IndustrialShelfBlock;
@@ -198,6 +199,9 @@ public final class KeycardGameTests {
         h.assertTrue(new ItemStack(FacilityItems.BUNKER_RED_KEYCARD.get()).is(mythic), "red card not mythic");
         h.assertTrue(new ItemStack(FacilityItems.CONTAINMENT_PURPLE_KEYCARD.get()).is(mythic), "purple card not mythic");
         h.assertTrue(new ItemStack(FacilityItems.UNDERGROUND_BLACK_KEYCARD.get()).is(mythic), "black card not mythic");
+        h.assertTrue(new ItemStack(FacilityItems.INDUSTRIAL_WORKER_CARD.get()).is(epic), "industrial worker card not epic");
+        h.assertTrue(new ItemStack(FacilityItems.INDUSTRIAL_CUSTOMS_CARD.get()).is(legendary), "industrial customs card not legendary");
+        h.assertTrue(new ItemStack(FacilityItems.INDUSTRIAL_MASTER_CARD.get()).is(mythic), "industrial master card not mythic");
         h.succeed();
     }
 
@@ -255,7 +259,8 @@ public final class KeycardGameTests {
                 || state.is(MedicalBlocks.PHARMACY_GLASS_CABINET.get())
                 || state.is(CommercialBlocks.SUPERMARKET_SHELF.get())
                 || state.is(CommercialBlocks.HARDWARE_SHELF.get())
-                || state.is(CommercialBlocks.ELECTRONICS_SHELF.get())) {
+                || state.is(CommercialBlocks.ELECTRONICS_SHELF.get())
+                || state.is(CoastalBlocks.CARGO_RACK.get())) {
             return state.getValue(IndustrialShelfBlock.CONDITION) == IndustrialShelfBlock.Condition.STOCKED;
         }
         return List.<Supplier<? extends Block>>of(MilitaryBlocks.EQUIPMENT_CRATE, MilitaryBlocks.AMMO_CRATE, MilitaryBlocks.WEAPON_CASE_LEFT,
@@ -264,7 +269,9 @@ public final class KeycardGameTests {
                 MilitaryBlocks.STEEL_WARDROBE, MedicalBlocks.MEDICAL_REFRIGERATOR, MedicalBlocks.CRASH_CART,
                 MedicalBlocks.MEDICAL_FILE_CABINET, CommercialBlocks.DISPLAY_COOLER, CommercialBlocks.VENDING_MACHINE,
                 CommercialBlocks.CHEST_FREEZER, CommercialBlocks.CASH_REGISTER_COUNTER, CommercialBlocks.COMMERCIAL_SAFE,
-                CommercialBlocks.PALLET_CARGO).stream().anyMatch(block -> state.is(block.get()));
+                CommercialBlocks.PALLET_CARGO, CoastalBlocks.INDUSTRIAL_TOOLBOX, CoastalBlocks.MECHANICAL_PARTS_CRATE,
+                CoastalBlocks.MARINE_JUNCTION_CABINET, CoastalBlocks.SHIPPING_CRATE, CoastalBlocks.EXPORT_SUPPLY_PALLET,
+                CoastalBlocks.CREW_LOCKER, CoastalBlocks.CUSTOMS_FILE_CABINET, CoastalBlocks.CONTRABAND_CASE).stream().anyMatch(block -> state.is(block.get()));
     }
 
     /** Builds a {@code kind} of building, high enough to dig down from, with the chunks remembering it, and says where it is. */

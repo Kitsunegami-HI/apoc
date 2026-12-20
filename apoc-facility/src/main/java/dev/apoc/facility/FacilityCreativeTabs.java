@@ -1,5 +1,6 @@
 package dev.apoc.facility;
 
+import dev.apoc.facility.coastal.CoastalBlocks;
 import dev.apoc.facility.commercial.CommercialBlocks;
 import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.military.MilitaryBlocks;
@@ -31,6 +32,11 @@ public final class FacilityCreativeTabs {
         output.accept(FacilityBlocks.REINFORCED_DOOR_FRAME.get());
         output.accept(FacilityBlocks.REINFORCED_VIEWPORT.get());
         output.accept(FacilityBlocks.REINFORCED_VENT_SEAL.get());
+        output.accept(FacilityBlocks.REINFORCED_SECURITY_GLASS.get());
+        output.accept(FacilityBlocks.REINFORCED_ARCHITECTURAL_WALL.get());
+        output.accept(FacilityBlocks.REINFORCED_ARCHITECTURAL_PANEL.get());
+        output.accept(FacilityBlocks.REINFORCED_ARCHITECTURAL_FLOOR.get());
+        output.accept(FacilityBlocks.REINFORCED_ARCHITECTURAL_CEILING.get());
         output.accept(FacilityBlocks.ARMORY_GRATE_DOOR.get());
         output.accept(FacilityBlocks.VAULT_STEEL_DOOR.get());
         output.accept(FacilityBlocks.BLAST_AIRLOCK_DOOR.get());
@@ -49,6 +55,9 @@ public final class FacilityCreativeTabs {
         output.accept(FacilityItems.BUNKER_RED_KEYCARD.get());
         output.accept(FacilityItems.CONTAINMENT_PURPLE_KEYCARD.get());
         output.accept(FacilityItems.UNDERGROUND_BLACK_KEYCARD.get());
+        output.accept(FacilityItems.INDUSTRIAL_WORKER_CARD.get());
+        output.accept(FacilityItems.INDUSTRIAL_CUSTOMS_CARD.get());
+        output.accept(FacilityItems.INDUSTRIAL_MASTER_CARD.get());
     });
     /** Fortifications and fixed weapons. */
     public static final Supplier<CreativeModeTab> DEFENCES = tab("defences", () -> MilitaryBlocks.SANDBAG.get(), output -> {
@@ -73,6 +82,9 @@ public final class FacilityCreativeTabs {
     /** Commercial hypermarket, parking garage, retail containers, and civilian vehicles. */
     public static final Supplier<CreativeModeTab> COMMERCIAL = tab("commercial", () -> CommercialBlocks.SUPERMARKET_SHELF.get(),
             CommercialBlocks::acceptAll);
+    /** Coastal ports, fishing villages, shipping containers, industrial cargo, and reusable factory props. */
+    public static final Supplier<CreativeModeTab> COASTAL = tab("coastal", () -> CoastalBlocks.SHIPPING_CONTAINER_RED.get(),
+            CoastalBlocks::acceptAll);
 
     private static Supplier<CreativeModeTab> tab(String name, Supplier<ItemLike> icon, Consumer<CreativeModeTab.Output> items) {
         return TABS.register(name, () -> CreativeModeTab.builder()

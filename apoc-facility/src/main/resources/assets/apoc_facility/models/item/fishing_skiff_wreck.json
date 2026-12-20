@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "apoc_facility:item/fishing_skiff_wreck"
+  }
+}

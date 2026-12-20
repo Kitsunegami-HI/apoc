@@ -27,6 +27,11 @@ INDESTRUCTIBLE_BLOCKS = {
     "apoc_facility:reinforced_door_frame",
     "apoc_facility:reinforced_viewport",
     "apoc_facility:reinforced_vent_seal",
+    "apoc_facility:reinforced_security_glass",
+    "apoc_facility:reinforced_architectural_wall",
+    "apoc_facility:reinforced_architectural_panel",
+    "apoc_facility:reinforced_architectural_floor",
+    "apoc_facility:reinforced_architectural_ceiling",
     "apoc_facility:armory_grate_door",
     "apoc_facility:vault_steel_door",
     "apoc_facility:blast_airlock_door",
@@ -108,6 +113,11 @@ FULL_CUBE_BLOCKS = {
     "apoc_facility:reinforced_door_frame",
     "apoc_facility:reinforced_viewport",
     "apoc_facility:reinforced_vent_seal",
+    "apoc_facility:reinforced_security_glass",
+    "apoc_facility:reinforced_architectural_wall",
+    "apoc_facility:reinforced_architectural_panel",
+    "apoc_facility:reinforced_architectural_floor",
+    "apoc_facility:reinforced_architectural_ceiling",
     "apoc_facility:gabion_barrier",
     "apoc_facility:warning_block",
     "apoc_facility:vent_duct",
@@ -135,6 +145,17 @@ FULL_CUBE_BLOCKS = {
     "apoc_facility:mall_cladding_red",
     "apoc_facility:mall_cladding_green",
     "apoc_facility:pallet_cargo",
+    "apoc_facility:shipping_container_red",
+    "apoc_facility:shipping_container_blue",
+    "apoc_facility:shipping_container_green",
+    "apoc_facility:shipping_container_yellow",
+    "apoc_facility:shipping_container_roof",
+    "apoc_facility:quay_concrete",
+    "apoc_facility:quay_hazard_curb",
+    "apoc_facility:pier_timber_planks",
+    "apoc_facility:pier_piling",
+    "apoc_facility:shipping_crate",
+    "apoc_facility:export_supply_pallet",
     "minecraft:gray_concrete",
     "minecraft:black_concrete",
     "minecraft:light_gray_concrete",
@@ -188,6 +209,10 @@ WALL_MOUNTED_BLOCKS = {
     "apoc_facility:quarantine_notice_board",
     "apoc_facility:mall_wayfinding_sign",
     "apoc_facility:mall_neon_sign",
+    "apoc_facility:dock_rubber_fender",
+    "apoc_facility:life_ring_cabinet",
+    "apoc_facility:port_warning_strobe",
+    "apoc_facility:port_wayfinding_sign",
 }
 
 FRONT_FACING_FURNITURE = {
@@ -211,6 +236,10 @@ FRONT_FACING_FURNITURE = {
     "apoc_facility:bio_incubator",
     "apoc_facility:morgue_locker",
     "apoc_facility:scrub_sink",
+    "apoc_facility:marine_junction_cabinet",
+    "apoc_facility:crew_locker",
+    "apoc_facility:customs_file_cabinet",
+    "apoc_facility:industrial_toolbox",
 }
 
 TABLE_BLOCKS = {
@@ -229,6 +258,8 @@ VEHICLE_SPECS = {
     "apoc_facility:ambulance": (2, 3, 5),
     "apoc_facility:sedan_wreck": (2, 2, 4),
     "apoc_facility:box_truck_wreck": (2, 3, 5),
+    "apoc_facility:forklift_wreck": (2, 2, 3),
+    "apoc_facility:fishing_skiff_wreck": (2, 2, 4),
 }
 
 

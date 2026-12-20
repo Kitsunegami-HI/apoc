@@ -1,0 +1,131 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/fish_drying_rack",
+    "f": "apoc_facility:block/fish_drying_rack",
+    "w": "apoc_facility:block/pier_timber_planks"
+  },
+  "elements": [
+    {
+      "from": [1, 0, 7],
+      "to": [3, 16, 9],
+      "faces": {
+        "north": {
+          "uv": [13, 0, 15, 16],
+          "texture": "#w"
+        },
+        "south": {
+          "uv": [1, 0, 3, 16],
+          "texture": "#w"
+        },
+        "east": {
+          "uv": [7, 0, 9, 16],
+          "texture": "#w"
+        },
+        "west": {
+          "uv": [7, 0, 9, 16],
+          "texture": "#w"
+        },
+        "up": {
+          "uv": [1, 7, 3, 9],
+          "texture": "#w"
+        },
+        "down": {
+          "uv": [1, 7, 3, 9],
+          "texture": "#w"
+        }
+      }
+    },
+    {
+      "from": [13, 0, 7],
+      "to": [15, 16, 9],
+      "faces": {
+        "north": {
+          "uv": [1, 0, 3, 16],
+          "texture": "#w"
+        },
+        "south": {
+          "uv": [13, 0, 15, 16],
+          "texture": "#w"
+        },
+        "east": {
+          "uv": [7, 0, 9, 16],
+          "texture": "#w"
+        },
+        "west": {
+          "uv": [7, 0, 9, 16],
+          "texture": "#w"
+        },
+        "up": {
+          "uv": [13, 7, 15, 9],
+          "texture": "#w"
+        },
+        "down": {
+          "uv": [13, 7, 15, 9],
+          "texture": "#w"
+        }
+      }
+    },
+    {
+      "from": [1, 13, 7.2],
+      "to": [15, 15, 8.8],
+      "faces": {
+        "north": {
+          "uv": [1, 1, 15, 3],
+          "texture": "#w"
+        },
+        "south": {
+          "uv": [1, 1, 15, 3],
+          "texture": "#w"
+        },
+        "east": {
+          "uv": [7.2, 1, 8.8, 3],
+          "texture": "#w"
+        },
+        "west": {
+          "uv": [7.2, 1, 8.8, 3],
+          "texture": "#w"
+        },
+        "up": {
+          "uv": [1, 7.2, 15, 8.8],
+          "texture": "#w"
+        },
+        "down": {
+          "uv": [1, 7.2, 15, 8.8],
+          "texture": "#w"
+        }
+      }
+    },
+    {
+      "from": [2, 2, 7.9],
+      "to": [14, 13, 8.1],
+      "faces": {
+        "north": {
+          "uv": [2, 3, 14, 14],
+          "texture": "#f"
+        },
+        "south": {
+          "uv": [2, 3, 14, 14],
+          "texture": "#f"
+        },
+        "east": {
+          "uv": [2, 3, 14, 14],
+          "texture": "#f"
+        },
+        "west": {
+          "uv": [2, 3, 14, 14],
+          "texture": "#f"
+        },
+        "up": {
+          "uv": [2, 3, 14, 14],
+          "texture": "#f"
+        },
+        "down": {
+          "uv": [2, 3, 14, 14],
+          "texture": "#f"
+        }
+      }
+    }
+  ],
+  "render_type": "minecraft:cutout"
+}

@@ -6,6 +6,13 @@
     "apoc_facility:briefing_board",
     "apoc_facility:ration_box",
     "apoc_facility:pallet_cargo",
-    "apoc_facility:food_court_table"
+    "apoc_facility:food_court_table",
+    "apoc_facility:pier_timber_planks",
+    "apoc_facility:pier_timber_slab",
+    "apoc_facility:pier_piling",
+    "apoc_facility:fish_drying_rack",
+    "apoc_facility:shipping_crate",
+    "apoc_facility:export_supply_pallet",
+    "apoc_facility:fishing_skiff_wreck"
   ]
 }
