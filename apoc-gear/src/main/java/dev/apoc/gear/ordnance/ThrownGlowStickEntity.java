@@ -1,6 +1,7 @@
 package dev.apoc.gear.ordnance;
 
 import dev.apoc.gear.ApocGear;
+import dev.apoc.gear.GearConfig;
 import dev.apoc.lib.event.NoiseEvent;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -37,13 +38,16 @@ import net.neoforged.neoforge.event.EventHooks;
  * becomes a {@link GlowStickBlock}, placed as a block is placed (the block-place event, so protection may refuse it).
  * Where it cannot become a block (no sturdy floor, no room, refused) it stays where it stopped as this entity, lying
  * there: it glows (but lights nothing around it, as entities give no light), still falls if its ground goes, is picked up
- * by a right-click if it is a chemlight, and as a road flare burns out like the block and is gone. It never despawns.
+ * by a right-click if it is a chemlight, and as a road flare burns out like the block and is gone. A chemlight lying so
+ * goes out after as long as the block glows ({@link GearConfig#chemlightTicks}, counted while it is loaded) and is gone.
  */
 public class ThrownGlowStickEntity extends ThrowableItemProjectile {
     private static final EntityDataAccessor<Boolean> DATA_RESTING = SynchedEntityData.defineId(
             ThrownGlowStickEntity.class, EntityDataSerializers.BOOLEAN);
 
     private int burnTicks = GlowStickBlockEntity.FLARE_BURN_TICKS;
+    /** Ticks a chemlight has lain glowing, loaded. */
+    private int glowedTicks;
 
     public ThrownGlowStickEntity(EntityType<? extends ThrownGlowStickEntity> type, Level level) {
         super(type, level);
@@ -87,6 +91,16 @@ public class ThrownGlowStickEntity extends ThrowableItemProjectile {
         this.burnTicks = Math.max(0, ticks);
     }
 
+    /** Ticks a resting chemlight has glowed. */
+    public int glowedTicks() {
+        return glowedTicks;
+    }
+
+    /** For GameTests, which do not wait half an hour. */
+    public void setGlowedTicks(int ticks) {
+        this.glowedTicks = Math.max(0, ticks);
+    }
+
     /** The block this stick would be, lit and facing the way it flew; null for an item that is no glow stick. */
     public @Nullable BlockState glowState() {
         if (!(getItem().getItem() instanceof GlowStickItem item)) return null;
@@ -122,6 +136,10 @@ public class ThrownGlowStickEntity extends ThrowableItemProjectile {
         }
         if (level().isClientSide) {
             if (isFlare()) flareParticles();
+            return;
+        }
+        if (!isFlare() && ++glowedTicks >= GearConfig.chemlightTicks()) {
+            discard();
             return;
         }
         if (isFlare() && level() instanceof ServerLevel serverLevel) {
@@ -255,6 +273,7 @@ public class ThrownGlowStickEntity extends ThrowableItemProjectile {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Resting", isResting());
         tag.putInt("BurnTicks", burnTicks);
+        tag.putInt("GlowedTicks", glowedTicks);
     }
 
     @Override
@@ -262,5 +281,6 @@ public class ThrownGlowStickEntity extends ThrowableItemProjectile {
         super.readAdditionalSaveData(tag);
         entityData.set(DATA_RESTING, tag.getBoolean("Resting"));
         if (tag.contains("BurnTicks")) burnTicks = tag.getInt("BurnTicks");
+        glowedTicks = tag.getInt("GlowedTicks");
     }
 }

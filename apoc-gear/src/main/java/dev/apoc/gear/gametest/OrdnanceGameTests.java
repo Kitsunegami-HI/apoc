@@ -4,12 +4,12 @@ import com.mojang.authlib.GameProfile;
 import dev.apoc.fx.Smokes;
 import dev.apoc.gear.ApocGear;
 import dev.apoc.gear.Gear;
+import dev.apoc.gear.GearConfig;
 import dev.apoc.gear.GearSlot;
 import dev.apoc.gear.ordnance.C2ChargeBlock;
 import dev.apoc.gear.ordnance.C4ChargeBlock;
 import dev.apoc.gear.ordnance.ClaymoreBlock;
 import dev.apoc.gear.ordnance.ClaymoreBlockEntity;
-import dev.apoc.gear.ordnance.GlowStickBlock;
 import dev.apoc.gear.ordnance.GlowStickBlockEntity;
 import dev.apoc.gear.ordnance.HazardZoneEntity;
 import dev.apoc.gear.ordnance.M57DetonatorItem;
@@ -50,6 +50,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.tags.TagKey;
@@ -1100,10 +1101,10 @@ public final class OrdnanceGameTests {
 
         h.runAtTickTime(16, () -> {
             try {
-                BlockState spent = h.getBlockState(new BlockPos(5, 1, 3));
-                h.assertTrue(!spent.getValue(GlowStickBlock.LIT)
-                                && spent.getLightEmission(h.getLevel(), h.absolutePos(new BlockPos(5, 1, 3))) == 0,
-                        "burned-out road flare should extinguish to LIT=false and light 0");
+                assertAir(h, 5, 1, 3, "a burned-out road flare should be gone");
+                h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class,
+                                new AABB(h.absoluteVec(new Vec3(0, 0, 0)), h.absoluteVec(new Vec3(16, 6, 16)))).isEmpty(),
+                        "a burned-out road flare leaves no item");
                 h.succeed();
             } finally {
                 releaseArena(h);
@@ -1648,6 +1649,82 @@ public final class OrdnanceGameTests {
                 h.succeed();
             } finally {
                 cleanup.run();
+            }
+        });
+    }
+
+    /**
+     * A chemlight glows its time and is gone, as a block (its scheduled tick, which goes with it if it is picked up first)
+     * and lying as an entity; a road flare is not timed so, it burns out.
+     */
+    @GameTest(template = ARENA, batch = "ordnance_chemlight_time", timeoutTicks = 60)
+    public static void chemlightsGoOutAfterTheirTime(GameTestHelper h) {
+        prepareArena(h);
+        AtomicReference<ThrownGlowStickEntity> lyingRef = new AtomicReference<>();
+        AtomicReference<ThrownGlowStickEntity> flareRef = new AtomicReference<>();
+        BlockPos green = new BlockPos(3, 1, 3), ir = new BlockPos(5, 1, 3), flare = new BlockPos(7, 1, 3);
+        h.runAtTickTime(2, () -> {
+            try {
+                h.setBlock(green, Ordnance.CHEMLIGHT_GREEN_BLOCK.get().defaultBlockState());
+                h.setBlock(ir, Ordnance.CHEMLIGHT_IR_BLOCK.get().defaultBlockState());
+                h.setBlock(flare, Ordnance.ROAD_FLARE_BLOCK.get().defaultBlockState());
+                ServerLevel level = h.getLevel();
+                h.assertTrue(level.getBlockTicks().hasScheduledTick(h.absolutePos(green), Ordnance.CHEMLIGHT_GREEN_BLOCK.get())
+                                && level.getBlockTicks().hasScheduledTick(h.absolutePos(ir), Ordnance.CHEMLIGHT_IR_BLOCK.get()),
+                        "a chemlight put down should have its glow timed");
+                h.assertTrue(!level.getBlockTicks().hasScheduledTick(h.absolutePos(flare), Ordnance.ROAD_FLARE_BLOCK.get()),
+                        "a road flare burns out instead");
+
+                // Its time comes: it is gone, leaving nothing.
+                BlockState state = h.getBlockState(green);
+                state.tick(level, h.absolutePos(green), level.random);
+                assertAir(h, 3, 1, 3, "a chemlight whose glow is spent should be gone");
+
+                // Picked up first, its tick goes with it: one put down there again is timed afresh.
+                ServerPlayer picker = player(h, 5.5, 1.0, 4.5, 180.0F, 60.0F);
+                try {
+                    picker.setShiftKeyDown(true);
+                    BlockState irState = h.getBlockState(ir);
+                    irState.useWithoutItem(level, picker, new BlockHitResult(Vec3.atCenterOf(h.absolutePos(ir)), Direction.UP,
+                            h.absolutePos(ir), false));
+                    assertAir(h, 5, 1, 3, "a picked-up chemlight leaves no block");
+                    h.assertTrue(!level.getBlockTicks().hasScheduledTick(h.absolutePos(ir), Ordnance.CHEMLIGHT_IR_BLOCK.get()),
+                            "a picked-up chemlight's glow should not stay timed where it lay");
+                } finally {
+                    leave(picker);
+                }
+
+                h.setBlock(6, 1, 6, Blocks.STONE_SLAB);
+                lyingRef.set(dropStick(h, new ItemStack(Ordnance.CHEMLIGHT_GREEN.get()), new Vec3(6.5, 2.2, 6.5), null));
+                h.setBlock(9, 1, 6, Blocks.STONE_SLAB);
+                flareRef.set(dropStick(h, new ItemStack(Ordnance.ROAD_FLARE.get()), new Vec3(9.5, 2.2, 6.5), null));
+            } catch (Throwable t) {
+                releaseArena(h);
+                throw t;
+            }
+        });
+        h.runAtTickTime(14, () -> {
+            try {
+                ThrownGlowStickEntity lying = lyingRef.get();
+                h.assertTrue(lying.isAlive() && lying.isResting(), "a chemlight on a slab should lie there as an entity");
+                h.assertTrue(lying.glowedTicks() > 0, "a lying chemlight should count its glow");
+                lying.setGlowedTicks(GearConfig.chemlightTicks() - 3);
+                flareRef.get().setGlowedTicks(GearConfig.chemlightTicks() - 3);
+            } catch (Throwable t) {
+                releaseArena(h);
+                throw t;
+            }
+        });
+        h.runAtTickTime(20, () -> {
+            try {
+                h.assertTrue(lyingRef.get().isRemoved(), "a lying chemlight whose glow is spent should be gone");
+                h.assertTrue(flareRef.get().isAlive(), "a lying road flare goes when it burns out, not on a chemlight's time");
+                h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class,
+                                new AABB(h.absoluteVec(new Vec3(0, 0, 0)), h.absoluteVec(new Vec3(16, 6, 16)))).isEmpty(),
+                        "a spent chemlight leaves no item");
+                h.succeed();
+            } finally {
+                releaseArena(h);
             }
         });
     }

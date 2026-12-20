@@ -4,9 +4,11 @@ import dev.apoc.gear.ApocGear;
 import dev.apoc.gear.Carrier;
 import dev.apoc.gear.CarrierInventory;
 import dev.apoc.gear.Gear;
+import dev.apoc.gear.GearConfig;
 import dev.apoc.gear.GearSlot;
 import dev.apoc.lib.event.PlayerActionEvent;
 import javax.annotation.Nullable;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -36,16 +38,27 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
  * <p>Normal right-click opens its live {@link GroundBackpackMenu} for looting or organizing; Shift+right-click equips
  * it onto an empty {@link GearSlot#BACKPACK} slot, stows an empty pack into the player's inventory/worn backpack when
  * already wearing one, or refuses pickup if the player already wears a backpack and this pack still holds items.
+ *
+ * <p>It is gone, with whatever is in it, once it has lain {@link GearConfig#backpackTicks} (time counted as a dropped
+ * item's is, only while it is loaded). Clients are sent the backpack without what is in it: that only goes to whoever
+ * opens it, through the menu.
  */
 public final class GroundBackpackEntity extends Entity {
     public static final ResourceLocation OPEN_ACTION = ApocGear.id("open_ground_backpack");
     public static final ResourceLocation PICKUP_ACTION = ApocGear.id("pickup_backpack");
     private static final String TAG_BACKPACK = "Backpack";
+    private static final String TAG_AGE = "Age";
 
+    /** The backpack as clients see it: without what is in it. */
     private static final EntityDataAccessor<ItemStack> DATA_STACK =
             SynchedEntityData.defineId(GroundBackpackEntity.class, EntityDataSerializers.ITEM_STACK);
+    /** Whether anything is in it, for clients. */
+    private static final EntityDataAccessor<Boolean> DATA_FULL =
+            SynchedEntityData.defineId(GroundBackpackEntity.class, EntityDataSerializers.BOOLEAN);
 
     private ItemStack liveStack = ApocGear.DAYPACK.toStack();
+    /** Ticks it has lain, loaded. */
+    private int age;
     @Nullable
     private CarrierInventory inventory;
     /** The item entity it was made from, until it joins the level ({@link GroundBackpacks}); not saved. */
@@ -74,11 +87,17 @@ public final class GroundBackpackEntity extends Entity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(DATA_STACK, ApocGear.DAYPACK.toStack());
+        builder.define(DATA_FULL, false);
     }
 
-    /** The backpack item stack represented by this ground entity (synced to clients). */
+    /** The backpack item stack represented by this ground entity; on clients without what is in it. */
     public ItemStack getBackpack() {
         return level().isClientSide ? entityData.get(DATA_STACK) : liveStack;
+    }
+
+    /** Whether anything is in it (clients are told). */
+    public boolean holdsThings() {
+        return level().isClientSide ? entityData.get(DATA_FULL) : Carrier.full(liveStack);
     }
 
     /** Sets the backpack stack on the server and syncs it to tracking clients. */
@@ -86,7 +105,20 @@ public final class GroundBackpackEntity extends Entity {
         ItemStack copy = Carrier.is(stack, Carrier.Kind.BACKPACK) ? stack.copyWithCount(1) : ApocGear.DAYPACK.toStack();
         liveStack = copy;
         inventory = null;
-        entityData.set(DATA_STACK, liveStack.copy(), true);
+        ItemStack shown = liveStack.copy();
+        shown.remove(DataComponents.CONTAINER);
+        entityData.set(DATA_STACK, shown);
+        entityData.set(DATA_FULL, Carrier.full(liveStack));
+    }
+
+    /** Ticks it has lain on the ground, loaded. */
+    public int age() {
+        return age;
+    }
+
+    /** For GameTests, which do not wait half an hour. */
+    public void setAge(int ticks) {
+        age = ticks;
     }
 
     /** How many storage slots this backpack has. */
@@ -95,7 +127,7 @@ public final class GroundBackpackEntity extends Entity {
         return carrier == null ? 9 : carrier.slots();
     }
 
-    /** Live server-side inventory backed by {@link #liveStack}, synced to clients on every mutation. */
+    /** Live server-side inventory backed by {@link #liveStack}; clients are told only whether anything is in it. */
     public CarrierInventory inventory() {
         if (inventory == null || inventory.carrier() != liveStack) {
             inventory = new CarrierInventory(liveStack, this::syncStack);
@@ -108,7 +140,7 @@ public final class GroundBackpackEntity extends Entity {
     }
 
     private void syncStack() {
-        if (!level().isClientSide) entityData.set(DATA_STACK, liveStack.copy(), true);
+        if (!level().isClientSide) entityData.set(DATA_FULL, Carrier.full(liveStack));
     }
 
     @Override
@@ -151,23 +183,32 @@ public final class GroundBackpackEntity extends Entity {
     @Override
     public void tick() {
         super.tick();
-        if (!isNoGravity()) {
-            Vec3 vel = getDeltaMovement();
-            if (isInWater()) {
-                setDeltaMovement(vel.x * 0.85, Math.min(vel.y + 0.015, 0.04), vel.z * 0.85);
-            } else {
-                setDeltaMovement(vel.add(0.0, -0.04, 0.0));
-            }
+        if (!level().isClientSide && ++age >= GearConfig.backpackTicks()) {
+            discard();
+            return;
         }
-        move(MoverType.SELF, getDeltaMovement());
-        Vec3 after = getDeltaMovement();
-        if (onGround()) {
-            double damp = 0.55;
-            double vx = Math.abs(after.x * damp) < 0.002 ? 0.0 : after.x * damp;
-            double vz = Math.abs(after.z * damp) < 0.002 ? 0.0 : after.z * damp;
-            setDeltaMovement(vx, 0.0, vz);
-        } else {
-            setDeltaMovement(after.scale(0.98));
+        // As a dropped item lies: once still on the ground, looked at again only every fourth tick, so it falls once its
+        // ground goes.
+        boolean still = onGround() && !isInWater() && getDeltaMovement().horizontalDistanceSqr() <= 1.0E-5;
+        if (!still || (tickCount + getId()) % 4 == 0) {
+            if (!isNoGravity()) {
+                Vec3 vel = getDeltaMovement();
+                if (isInWater()) {
+                    setDeltaMovement(vel.x * 0.85, Math.min(vel.y + 0.015, 0.04), vel.z * 0.85);
+                } else {
+                    setDeltaMovement(vel.add(0.0, -0.04, 0.0));
+                }
+            }
+            move(MoverType.SELF, getDeltaMovement());
+            Vec3 after = getDeltaMovement();
+            if (onGround()) {
+                double damp = 0.55;
+                double vx = Math.abs(after.x * damp) < 0.002 ? 0.0 : after.x * damp;
+                double vz = Math.abs(after.z * damp) < 0.002 ? 0.0 : after.z * damp;
+                setDeltaMovement(vx, 0.0, vz);
+            } else {
+                setDeltaMovement(after.scale(0.98));
+            }
         }
         checkBelowWorld();
     }
@@ -190,8 +231,7 @@ public final class GroundBackpackEntity extends Entity {
         if (!PlayerActionEvent.allowed(player, PICKUP_ACTION)) return InteractionResult.FAIL;
         Gear gear = Gear.of(player);
         boolean wearingPack = !gear.get(GearSlot.BACKPACK).isEmpty();
-        ItemStack stack = getBackpack();
-        if (wearingPack && Carrier.full(stack)) {
+        if (wearingPack && holdsThings()) {
             if (player instanceof ServerPlayer serverPlayer) {
                 serverPlayer.displayClientMessage(Component.translatable("apoc_gear.backpack.slot_occupied"), true);
             }
@@ -240,6 +280,7 @@ public final class GroundBackpackEntity extends Entity {
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
+        age = tag.getInt(TAG_AGE);
         if (tag.contains(TAG_BACKPACK)) {
             ItemStack loaded = ItemStack.parseOptional(registryAccess(), tag.getCompound(TAG_BACKPACK));
             if (Carrier.is(loaded, Carrier.Kind.BACKPACK)) {
@@ -253,6 +294,7 @@ public final class GroundBackpackEntity extends Entity {
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         flush();
+        tag.putInt(TAG_AGE, age);
         if (!liveStack.isEmpty()) {
             tag.put(TAG_BACKPACK, liveStack.save(registryAccess()));
         }
