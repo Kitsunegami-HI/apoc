@@ -30,7 +30,10 @@ public final class FlashBurstClient {
     static final int SPAN = 32;
     static final int HALF = SPAN / 2;
     static final int GRID_HEIGHT = SPAN * SPAN;
-    /** Minimum ticks between sharp re-ignition peaks at the same location (2.5 Hz max, strictly under 3 Hz). */
+    /**
+     * A burst within this many ticks of the last one at the same location joins its steady glow instead of flashing
+     * again, so sharp peaks there are at least this far apart (2.5 Hz max, strictly under 3 Hz).
+     */
     public static final double MIN_REIGNITE_TICKS = 8.0;
     private static final double COALESCE_DIST_SQ = 3.5 * 3.5;
 
@@ -43,8 +46,12 @@ public final class FlashBurstClient {
             public float radius;
             public float intensity;
             public float startPower;
+            /** Where a coalesced glow rises from: the light already there when the pop came. */
+            public float rampFrom;
             public double startTick;
             public double lastPeakTick = Double.NEGATIVE_INFINITY;
+            /** The last burst here, sharp or coalesced: pops closer than {@link #MIN_REIGNITE_TICKS} keep one glow. */
+            public double lastPopTick = Double.NEGATIVE_INFINITY;
             public double endTick;
             public boolean plateau;
             public boolean dirtyFlood;
@@ -53,14 +60,18 @@ public final class FlashBurstClient {
                 if (!active) return 0f;
                 double age = now - startTick;
                 if (age < 0.0 || now >= endTick) return 0f;
+                if (plateau) {
+                    // Coalesced rapid sub-bang (e.g. 9-Bang every 6t): one steady glow that rises from the light already
+                    // there and holds until the next pop is due, fading only after the last, so the area never drops to
+                    // dark and lights up again between pops (never strobing > 3 Hz).
+                    float ramp = age < 1.0 ? smooth((float) age) : 1f;
+                    float level = rampFrom + (startPower - rampFrom) * ramp;
+                    double holdEnd = startTick + MIN_REIGNITE_TICKS;
+                    if (now < holdEnd) return level;
+                    return level * (1f - smooth((float) ((now - holdEnd) / Math.max(1.0, endTick - holdEnd))));
+                }
                 double dur = Math.max(1.0, endTick - startTick);
                 float u = (float) Math.clamp(age / dur, 0.0, 1.0);
-                if (plateau) {
-                    // Coalesced rapid sub-bang (e.g. 9-Bang): smooth rise into moderate glow, never strobing > 3 Hz.
-                    float ramp = age < 1.0 ? smooth((float) age) : 1f;
-                    float hold = u < 0.35f ? 1f : 1f - smooth((u - 0.35f) / 0.65f);
-                    return startPower * ramp * hold;
-                }
                 float rise = age < 0.35 ? smooth((float) (age / 0.35)) : 1f;
                 float decay = (1f - u) * (1f - u);
                 return intensity * rise * decay;
@@ -75,6 +86,7 @@ public final class FlashBurstClient {
                 active = false;
                 dirtyFlood = false;
                 lastPeakTick = Double.NEGATIVE_INFINITY;
+                lastPopTick = Double.NEGATIVE_INFINITY;
             }
         }
 
@@ -98,8 +110,8 @@ public final class FlashBurstClient {
             int coalesceIdx = -1;
             for (int i = 0; i < MAX_BURSTS; i++) {
                 Slot s = slots[i];
-                boolean recentlyPeaked = now >= s.lastPeakTick && (now - s.lastPeakTick) < MIN_REIGNITE_TICKS;
-                if (!s.active && !recentlyPeaked) continue;
+                boolean recentPop = now >= s.lastPopTick && (now - s.lastPopTick) < MIN_REIGNITE_TICKS;
+                if (!s.active && !recentPop) continue;
                 double dx = s.x - x, dy = s.y - y, dz = s.z - z;
                 if (dx * dx + dy * dy + dz * dz <= COALESCE_DIST_SQ) {
                     coalesceIdx = i;
@@ -116,11 +128,12 @@ public final class FlashBurstClient {
                 s.y = y;
                 s.z = z;
                 s.radius = Math.max(s.radius, radius);
-                if (now >= s.lastPeakTick && now - s.lastPeakTick < MIN_REIGNITE_TICKS) {
+                if (now >= s.lastPopTick && now - s.lastPopTick < MIN_REIGNITE_TICKS) {
+                    s.rampFrom = cur;
                     s.startPower = Math.max(cur, intensity * 0.62f);
                     s.intensity = Math.max(s.intensity, intensity);
                     s.startTick = now;
-                    s.endTick = Math.max(s.endTick, now + durationTicks);
+                    s.endTick = Math.max(s.endTick, now + MIN_REIGNITE_TICKS + durationTicks);
                     s.plateau = true;
                 } else {
                     s.intensity = intensity;
@@ -130,6 +143,7 @@ public final class FlashBurstClient {
                     s.endTick = now + durationTicks;
                     s.plateau = false;
                 }
+                s.lastPopTick = now;
                 if (movedBlock) {
                     s.originX = bx;
                     s.originY = by;
@@ -164,6 +178,7 @@ public final class FlashBurstClient {
             s.startPower = intensity;
             s.startTick = now;
             s.lastPeakTick = now;
+            s.lastPopTick = now;
             s.endTick = now + durationTicks;
             s.plateau = false;
             s.dirtyFlood = true;
