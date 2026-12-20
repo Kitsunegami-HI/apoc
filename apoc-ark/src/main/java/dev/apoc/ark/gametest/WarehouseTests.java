@@ -11,9 +11,12 @@ import dev.apoc.ark.ship.ArkTravel;
 import dev.apoc.ark.ship.Safehouses;
 import dev.apoc.ark.warehouse.Delivery;
 import dev.apoc.ark.warehouse.DeliveryMenu;
+import dev.apoc.ark.warehouse.StorageMenu;
 import dev.apoc.ark.warehouse.Warehouse;
 import dev.apoc.ark.warehouse.WarehouseMenu;
+import dev.apoc.lib.service.CarriedSlots;
 import dev.apoc.lib.event.PlayerActionEvent;
+import dev.apoc.lib.service.GearQuery;
 import dev.apoc.lib.service.SafehouseQuery;
 import dev.apoc.lib.service.Wallet;
 import java.util.ArrayList;
@@ -31,6 +34,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -41,6 +45,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.items.ItemStackHandler;
 
 /**
  * The warehouse, its cabinet and the delivery machine (#184), in batch {@value ArkDimensionTests#SHIP}: the nether is
@@ -269,6 +274,160 @@ public final class WarehouseTests {
             ArkConfig.overrideStorage(null);
         }
         TestPlayers.leave(player);
+        h.succeed();
+    }
+
+    // ---- The rig and the backpack the player wears (lib 1.39.0 CarriedSlots; apoc-gear is stood in for)
+
+    /** {@code player} opens the warehouse at a cabinet in a safehouse that is on. */
+    private static WarehouseMenu warehouse(GameTestHelper h, ServerPlayer player) {
+        Safehouses.setTestQuery(safehouse(h.absolutePos(AT)));
+        use(h, player, ArkBlocks.WAREHOUSE_CABINET.get());
+        h.assertTrue(player.containerMenu instanceof WarehouseMenu, "the warehouse did not open");
+        return (WarehouseMenu) player.containerMenu;
+    }
+
+    private static int active(AbstractContainerMenu menu, int from, int to) {
+        int n = 0;
+        for (int i = from; i < to; i++) if (menu.getSlot(i).isActive()) n++;
+        return n;
+    }
+
+    private static boolean holds(ItemStack stack, Item item, int count) {
+        return stack.is(item) && stack.getCount() == count;
+    }
+
+    /** Drags what is on the cursor over {@code slots} with the left button, shared out. */
+    private static void drag(AbstractContainerMenu menu, ServerPlayer player, int... slots) {
+        menu.clicked(-999, AbstractContainerMenu.getQuickcraftMask(0, 0), ClickType.QUICK_CRAFT, player);
+        for (int slot : slots) menu.clicked(slot, AbstractContainerMenu.getQuickcraftMask(1, 0), ClickType.QUICK_CRAFT, player);
+        menu.clicked(-999, AbstractContainerMenu.getQuickcraftMask(2, 0), ClickType.QUICK_CRAFT, player);
+    }
+
+    /**
+     * The warehouse and the delivery machine have the rig's and the backpack's slots after the inventory's, as many in use
+     * as they have, in a column right of the warehouse; the client's menu, made from the type alone, the same. Without
+     * apoc-gear, or with nothing worn, none are in use and the screen is as wide as before.
+     */
+    @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP)
+    public static void theWarehouseShowsTheRigAndTheBackpack(GameTestHelper h) {
+        ServerPlayer bare = player(h), player = player(h);
+        try {
+            WarehouseMenu menu = warehouse(h, bare);
+            CarriedSlots carried = menu.carried();
+            h.assertTrue(menu.slots.size() == Warehouse.MAX_SLOTS + 36 + GearQuery.MAX_RIG + GearQuery.MAX_BACKPACK && carried.rig == Warehouse.MAX_SLOTS + 36
+                    && carried.end == menu.slots.size(), "the warehouse has " + menu.slots.size() + " slots, the carriers' from " + carried.rig);
+            h.assertTrue(active(menu, carried.rig, carried.end) == 0 && carried.width == 0 && carried.menuWidth(StorageMenu.WIDTH) == StorageMenu.WIDTH,
+                    "without apoc-gear the warehouse shows carriers");
+            bare.closeContainer();
+            StandInGear stand = StandInGear.install();
+            stand.carrying(player, 8, 18);
+            menu = warehouse(h, player);
+            carried = menu.carried();
+            h.assertTrue(active(menu, carried.rig, carried.pack) == 8 && active(menu, carried.pack, carried.end) == 18, "slots in use: "
+                    + active(menu, carried.rig, carried.pack) + " of the rig's 8, " + active(menu, carried.pack, carried.end) + " of the backpack's 18");
+            int x = StorageMenu.WIDTH + CarriedSlots.COLUMN_GAP + 1;
+            h.assertTrue(menu.getSlot(carried.rig).x == x && menu.getSlot(carried.rig + 4).y == menu.getSlot(carried.rig).y + 18 && menu.getSlot(carried.pack).x == x
+                    && menu.getSlot(carried.pack + 9).y == menu.getSlot(carried.pack).y + 18, "the column is not right of the warehouse");
+            h.assertTrue(carried.menuWidth(StorageMenu.WIDTH) == x - 1 + 9 * 18, "the screen is " + carried.menuWidth(StorageMenu.WIDTH) + " wide");
+            AbstractContainerMenu client = StorageMenu.WAREHOUSE.get().create(99, player.getInventory());
+            h.assertTrue(client.slots.size() == menu.slots.size() && active(client, carried.rig, carried.end) == 26, "the client's warehouse has "
+                    + client.slots.size() + " slots, " + active(client, carried.rig, carried.end) + " of the carriers' in use");
+            player.closeContainer();
+            DeliveryMenu machine = machine(h, player);
+            h.assertTrue(machine.carried().rig == DeliveryMenu.SLOTS + 36 && active(machine, machine.carried().rig, machine.carried().end) == 26,
+                    "the delivery machine shows " + active(machine, machine.carried().rig, machine.carried().end) + " of the carriers' slots");
+            player.closeContainer();
+            stand.carrying(player, 0, 0);
+            menu = warehouse(h, player);
+            h.assertTrue(active(menu, menu.carried().rig, menu.carried().end) == 0 && menu.carried().width == 0, "with nothing worn it shows carriers");
+        } finally {
+            StandInGear.remove();
+            Safehouses.setTestQuery(null);
+            TestPlayers.leave(bare);
+            TestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /**
+     * Shift-click out of the warehouse goes as a pickup does: stacks of it topped up first (the inventory's, the rig's,
+     * the backpack's), then the first empty slot (the inventory's, the rig's, the backpack's); out of the rig or the
+     * backpack it goes into the warehouse. By hand too: dragged over two backpack slots, clicked into the rig, and back.
+     */
+    @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP)
+    public static void thingsMoveBetweenTheWarehouseAndTheRigAndBackpack(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        StandInGear stand = StandInGear.install();
+        try {
+            stand.carrying(player, 4, 9);
+            ItemStackHandler rig = stand.inside(player, GearQuery.RIG), pack = stand.inside(player, GearQuery.BACKPACK);
+            for (int i = 0; i < 36; i++) player.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
+            rig.setStackInSlot(1, new ItemStack(Items.ARROW, 50));
+            pack.setStackInSlot(3, new ItemStack(Items.ARROW, 10));
+            Warehouse warehouse = Warehouse.of(player);
+            warehouse.setStackInSlot(0, new ItemStack(Items.ARROW, 20));
+            warehouse.setStackInSlot(1, new ItemStack(Items.BREAD, 64));
+            WarehouseMenu menu = warehouse(h, player);
+            CarriedSlots carried = menu.carried();
+
+            menu.clicked(0, 0, ClickType.QUICK_MOVE, player);
+            h.assertTrue(holds(rig.getStackInSlot(1), Items.ARROW, 64) && holds(pack.getStackInSlot(3), Items.ARROW, 16) && warehouse.getStackInSlot(0).isEmpty(),
+                    "the arrows went " + rig.getStackInSlot(1) + ", " + pack.getStackInSlot(3));
+            menu.clicked(1, 0, ClickType.QUICK_MOVE, player);
+            h.assertTrue(holds(rig.getStackInSlot(0), Items.BREAD, 64) && warehouse.getStackInSlot(1).isEmpty(), "with the pockets full the bread went to "
+                    + rig.getStackInSlot(0));
+            player.getInventory().setItem(30, ItemStack.EMPTY);
+            warehouse.setStackInSlot(2, new ItemStack(Items.FLINT, 5));
+            menu.clicked(2, 0, ClickType.QUICK_MOVE, player);
+            h.assertTrue(holds(player.getInventory().getItem(30), Items.FLINT, 5), "the flint went past the empty pocket");
+
+            menu.clicked(carried.rig + 1, 0, ClickType.QUICK_MOVE, player);
+            h.assertTrue(holds(warehouse.getStackInSlot(0), Items.ARROW, 64) && rig.getStackInSlot(1).isEmpty(), "out of the rig: " + warehouse.getStackInSlot(0));
+            menu.clicked(carried.pack + 3, 0, ClickType.QUICK_MOVE, player);
+            h.assertTrue(holds(warehouse.getStackInSlot(1), Items.ARROW, 16) && pack.getStackInSlot(3).isEmpty(), "out of the backpack: " + warehouse.getStackInSlot(1));
+
+            menu.clicked(1, 0, ClickType.PICKUP, player);
+            drag(menu, player, carried.pack, carried.pack + 1);
+            h.assertTrue(holds(pack.getStackInSlot(0), Items.ARROW, 8) && holds(pack.getStackInSlot(1), Items.ARROW, 8) && menu.getCarried().isEmpty(),
+                    "dragged over two backpack slots: " + pack.getStackInSlot(0) + ", " + pack.getStackInSlot(1));
+            menu.clicked(carried.pack, 0, ClickType.PICKUP, player);
+            menu.clicked(carried.rig + 2, 0, ClickType.PICKUP, player);
+            h.assertTrue(holds(rig.getStackInSlot(2), Items.ARROW, 8) && menu.getCarried().isEmpty(), "clicked into the rig: " + rig.getStackInSlot(2));
+            menu.clicked(carried.rig + 2, 0, ClickType.PICKUP, player);
+            menu.clicked(5, 0, ClickType.PICKUP, player);
+            h.assertTrue(holds(warehouse.getStackInSlot(5), Items.ARROW, 8) && rig.getStackInSlot(2).isEmpty(), "clicked back into the warehouse: "
+                    + warehouse.getStackInSlot(5));
+            menu.setCarried(new ItemStack(Items.SHULKER_BOX));
+            menu.clicked(carried.pack + 2, 0, ClickType.PICKUP, player);
+            h.assertTrue(pack.getStackInSlot(2).isEmpty() && menu.getCarried().is(Items.SHULKER_BOX), "a shulker box went into the backpack");
+            menu.setCarried(ItemStack.EMPTY);
+        } finally {
+            StandInGear.remove();
+            Safehouses.setTestQuery(null);
+            TestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /** What is in the backpack goes into the delivery machine by shift-click, and is sent from there. */
+    @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP)
+    public static void theBackpackFillsTheDeliveryMachine(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        StandInGear stand = StandInGear.install();
+        try {
+            stand.carrying(player, 0, 9);
+            ItemStackHandler pack = stand.inside(player, GearQuery.BACKPACK);
+            pack.setStackInSlot(4, new ItemStack(Items.DIAMOND, 5));
+            DeliveryMenu menu = machine(h, player);
+            menu.clicked(menu.carried().pack + 4, 0, ClickType.QUICK_MOVE, player);
+            h.assertTrue(holds(menu.getSlot(0).getItem(), Items.DIAMOND, 5) && pack.getStackInSlot(4).isEmpty(), "the diamonds did not go into the machine");
+            menu.clickMenuButton(player, DeliveryMenu.SEND);
+            h.assertTrue(menu.outcome() == Delivery.Outcome.SENT && count(Warehouse.of(player), Items.DIAMOND) == 5, "the diamonds were not sent: " + menu.outcome());
+        } finally {
+            StandInGear.remove();
+            TestPlayers.leave(player);
+        }
         h.succeed();
     }
 

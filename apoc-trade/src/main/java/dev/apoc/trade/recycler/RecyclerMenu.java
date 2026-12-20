@@ -15,7 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * A recycler's menu. The screen lets the player pick inventory slots (dragged or clicked into its bin) and shows what
+ * A recycler's menu. The screen lets the player pick their slots (dragged or clicked into its bin) and shows what
  * each fetches; selling sends the slots and the total shown ({@link TradePayloads.Recycle}), and {@link #recycle}
  * sells them in one go, if the total is still right.
  */
@@ -48,7 +48,7 @@ public final class RecyclerMenu extends PointMenu<RecyclerView> {
         return RecyclerView.build(viewer, profileId, profile().orElse(null));
     }
 
-    /** Sells inventory slots {@code slots} if that fetches {@code expected}, and tells the player how it went. */
+    /** Sells the player's slots {@code slots} if that fetches {@code expected}, and tells the player how it went. */
     public Recycling.Result recycle(List<Integer> slots, long expected) {
         markDirty();
         Optional<RecyclerProfile> profile = profile();

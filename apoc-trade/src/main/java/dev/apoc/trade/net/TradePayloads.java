@@ -2,6 +2,7 @@ package dev.apoc.trade.net;
 
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeClock;
+import dev.apoc.trade.point.PlayerSlots;
 import dev.apoc.trade.point.PointMenu;
 import dev.apoc.trade.recycler.RecyclerMenu;
 import dev.apoc.trade.shelf.ShelfMenu;
@@ -26,7 +27,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
  * The trade screens on the wire. The client says only what the player chose: which offer and how many
- * ({@link Buy}), which inventory slots to recycle ({@link Recycle}), which commission ({@link Commission}), which research ({@link Research}), which service to
+ * ({@link Buy}), which of the player's slots to recycle or sell ({@link Recycle}), which commission ({@link Commission}), which research ({@link Research}), which service to
  * what ({@link Serve}); the server checks it against the menu that is open and does it atomically. The server sends the menu's view when it changes ({@link View})
  * and how an action went ({@link Notice}), and tells why a recipe is locked ({@link Locked},
  * {@link LockedRecipes}), or that nobody can make it ({@link Hidden}).
@@ -55,7 +56,10 @@ public final class TradePayloads {
         }
     }
 
-    /** Sell what inventory slots {@code slots} hold to the recycler or merchant menu {@code containerId}, if it fetches {@code expected}. */
+    /**
+     * Sell what the player's slots {@code slots} hold ({@link PlayerSlots}) to the recycler or merchant menu {@code containerId},
+     * if it fetches {@code expected}.
+     */
     public record Recycle(int containerId, List<Integer> slots, long expected) implements CustomPacketPayload {
         public static final Type<Recycle> TYPE = new Type<>(ApocTrade.id("recycle"));
         public static final StreamCodec<FriendlyByteBuf, Recycle> STREAM_CODEC = StreamCodec.of(
@@ -68,7 +72,7 @@ public final class TradePayloads {
                 buf -> {
                     int id = buf.readVarInt();
                     int n = buf.readVarInt();
-                    if (n < 0 || n > PointMenu.INVENTORY_SLOTS) throw new IllegalArgumentException("too many slots: " + n);
+                    if (n < 0 || n > PlayerSlots.COUNT) throw new IllegalArgumentException("too many slots: " + n);
                     List<Integer> slots = new ArrayList<>(n);
                     for (int i = 0; i < n; i++) slots.add(buf.readVarInt());
                     return new Recycle(id, slots, buf.readVarLong());
