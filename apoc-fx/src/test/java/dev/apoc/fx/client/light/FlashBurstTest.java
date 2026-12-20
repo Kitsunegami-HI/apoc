@@ -66,4 +66,28 @@ class FlashBurstTest {
         assertTrue(sharpPeaksInSecond <= 2,
                 "any 1-second window must have < 3 sharp brightness peaks (photosensitivity), saw " + sharpPeaksInSecond);
     }
+
+    @Test
+    void nineBangGlowStaysLitBetweenPops() {
+        FlashBurstClient.Timeline tl = new FlashBurstClient.Timeline();
+        int lightUps = 0;
+        boolean dark = true;
+        // 9-Bang: a pop every 6 ticks for 48 ticks, sampled four times a tick.
+        for (int step = 0; step <= 70 * 4; step++) {
+            double t = step / 4.0;
+            if (step % 24 == 0 && t <= 48.0) tl.add(4.5 + step / 24 * 0.05, 64.2, 4.5, 9.0f, 0.9f, 4, t, false);
+            float p = tl.slot(0).power(t);
+            if (t >= 7.0 && t <= 48.0) {
+                assertTrue(p > 0.3f, "the coalesced glow must not drop toward dark between pops, got " + p + " at " + t);
+            }
+            if (dark && p > 0.2f) {
+                lightUps++;
+                dark = false;
+            }
+            if (!dark && p < 0.02f) dark = true;
+        }
+        assertTrue(lightUps <= 2, "dark-to-lit changes over the whole 9-Bang must stay under 3, saw " + lightUps);
+        assertEquals(0f, tl.slot(0).power(70.0), 1e-6f);
+        assertFalse(tl.prune(70.0));
+    }
 }
