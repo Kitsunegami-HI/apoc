@@ -22,6 +22,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
@@ -49,9 +50,10 @@ public final class ContainerDumpOverlay {
 
     private ContainerDumpOverlay() {}
 
+    /** Not on the creative inventory: its item picker's slots take anything, but the server has the inventory menu open. */
     @SubscribeEvent
     static void onScreenInit(ScreenEvent.Init.Post event) {
-        if (!(event.getScreen() instanceof AbstractContainerScreen<?> screen)) return;
+        if (!(event.getScreen() instanceof AbstractContainerScreen<?> screen) || screen instanceof CreativeModeInventoryScreen) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.getConnection() == null || !mc.getConnection().hasChannel(LoadoutPackets.DumpCarrier.TYPE)) return;
         if (!CarrierDump.isExternalStorageMenu(screen.getMenu(), mc.player)) return;
