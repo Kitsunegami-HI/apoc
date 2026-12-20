@@ -33,6 +33,10 @@ public final class LampLights {
             lamp(CommercialBlocks.VENDING_MACHINE.get(), 0xFFE0B8, 0.38f, 0.25f);
             lamp(CommercialBlocks.MALL_NEON_SIGN.get(), 0xFF70A8, 0.72f, 0.50f);
             lamp(CommercialBlocks.ATM_KIOSK.get(), 0x60E8B8, 0.42f, 0.28f);
+            LocalLights.register(MilitaryBlocks.RAIL_MOTOR.get(), state -> {
+                int reach = state.getLightEmission();
+                return reach == 0 ? null : new LocalLight(0x40FF78, 0.50f, reach, Flicker.STEADY, 0.30f);
+            });
         });
     }
 
