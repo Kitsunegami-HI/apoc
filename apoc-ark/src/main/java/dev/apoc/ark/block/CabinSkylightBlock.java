@@ -17,7 +17,7 @@ public final class CabinSkylightBlock extends TransparentBlock {
     public static final EnumProperty<Frame> FRAME = EnumProperty.create("frame", Frame.class);
 
     public enum Frame implements StringRepresentable {
-        GLASS, NORTH, EAST, SOUTH, WEST, NORTH_WEST, NORTH_EAST, SOUTH_EAST, SOUTH_WEST;
+        GLASS, NORTH, EAST, SOUTH, WEST, NORTH_WEST, NORTH_EAST, SOUTH_EAST, SOUTH_WEST, PORT_NORTH, PORT_EAST, PORT_SOUTH, PORT_WEST;
 
         public boolean lamp() {
             return this == NORTH_WEST || this == NORTH_EAST || this == SOUTH_EAST || this == SOUTH_WEST;

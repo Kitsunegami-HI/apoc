@@ -110,6 +110,8 @@ class ArkConfigTest {
         assertEquals(0, cabins.price(1));
         assertEquals(1500, cabins.price(2));
         assertEquals(4500, cabins.price(3));
+        assertEquals(13500, cabins.price(4));
+        assertEquals(40500, cabins.price(5));
         assertEquals(24000, cabins.catchUpTicks());
     }
 

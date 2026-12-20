@@ -274,8 +274,16 @@ public final class ArkConfig {
 
     private static final ModConfigSpec.IntValue UPGRADE_TO_T3 = BUILDER
             .comment("Server: what growing a cabin from T2 to T3 (13 by 13, 7 high, 16 entities) costs, in apoc-trade's money.",
-                    "Without apoc-trade it is free.")
+                    "Without apoc-trade the fee is waived. With apoc-raid, materials are required from T3 onwards.")
             .defineInRange("upgradeToT3", 4500, 0, Integer.MAX_VALUE);
+
+    private static final ModConfigSpec.IntValue UPGRADE_TO_T4 = BUILDER
+            .comment("Server: price of a 17 by 17 by 8 cabin, in addition to salvage.")
+            .defineInRange("upgradeToT4", 13500, 0, Integer.MAX_VALUE);
+
+    private static final ModConfigSpec.IntValue UPGRADE_TO_T5 = BUILDER
+            .comment("Server: price of a 25 by 25 by 10 cabin, in addition to salvage.")
+            .defineInRange("upgradeToT5", 40500, 0, Integer.MAX_VALUE);
 
     private static final ModConfigSpec.IntValue CATCH_UP_MINUTES = BUILDER
             .comment("Server: a cabin is kept loaded while its owner is online. Coming back after being offline, its crops",
@@ -517,7 +525,7 @@ public final class ArkConfig {
      *                     and move it off the island in the middle of the end, their stand-in
      */
     public record Cabins(ResourceKey<Level> dimension, List<Integer> upgradeTo, int catchUpTicks, int gridX, int gridZ, int row) {
-        public static final Cabins DEFAULT = new Cabins(ArkDimension.CABINS, List.of(1500, 4500), 20 * 60 * 20, 0, 0, 32);
+        public static final Cabins DEFAULT = new Cabins(ArkDimension.CABINS, List.of(1500, 4500, 13500, 40500), 20 * 60 * 20, 0, 0, 32);
 
         public Cabins {
             upgradeTo = List.copyOf(upgradeTo);
@@ -781,7 +789,7 @@ public final class ArkConfig {
         loadedChart = new Chart(VOTE_SECONDS.get() * 20, MIN_STAY_MINUTES.get() * 60 * 20, FUEL_PER_REGION.get(), CHART_RADIUS.get());
         loadedAboard = new Aboard(RESPAWN_ABOARD.get(), START_ABOARD.get());
         loadedStorage = new Storage(WAREHOUSE_SLOTS.get(), DELIVERY_PRICE.get());
-        loadedCabins = cabinsFrom(CABINS_DIMENSION.get(), UPGRADE_TO_T2.get(), UPGRADE_TO_T3.get(), CATCH_UP_MINUTES.get());
+        loadedCabins = cabinsFrom(CABINS_DIMENSION.get(), UPGRADE_TO_T2.get(), UPGRADE_TO_T3.get(), UPGRADE_TO_T4.get(), UPGRADE_TO_T5.get(), CATCH_UP_MINUTES.get());
         loadedModules = new Modules(MODULES_DAMAGED_BELOW.get(), MODULES_DISABLED_BELOW.get());
         int warnMin = RAID_WARNING_MIN.get() * 20;
         loadedRaids = new Raids(RAIDS_ON.get(), RAID_PRESSURE_MINUTES.get() * 60 * 20, warnMin, Math.max(warnMin, RAID_WARNING_MAX.get() * 20),
@@ -842,11 +850,11 @@ public final class ArkConfig {
 
     /** The cabins a freshly written config gives. */
     public static Cabins defaultCabins() {
-        return cabinsFrom(CABINS_DIMENSION.getDefault(), UPGRADE_TO_T2.getDefault(), UPGRADE_TO_T3.getDefault(), CATCH_UP_MINUTES.getDefault());
+        return cabinsFrom(CABINS_DIMENSION.getDefault(), UPGRADE_TO_T2.getDefault(), UPGRADE_TO_T3.getDefault(), UPGRADE_TO_T4.getDefault(), UPGRADE_TO_T5.getDefault(), CATCH_UP_MINUTES.getDefault());
     }
 
-    private static Cabins cabinsFrom(String dimension, int toT2, int toT3, int catchUpMinutes) {
-        return new Cabins(dimension(dimension), List.of(toT2, toT3), catchUpMinutes * 60 * 20, 0, 0, Cabins.DEFAULT.row());
+    private static Cabins cabinsFrom(String dimension, int toT2, int toT3, int toT4, int toT5, int catchUpMinutes) {
+        return new Cabins(dimension(dimension), List.of(toT2, toT3, toT4, toT5), catchUpMinutes * 60 * 20, 0, 0, Cabins.DEFAULT.row());
     }
 
     /** The modules' thresholds a freshly written config gives. */

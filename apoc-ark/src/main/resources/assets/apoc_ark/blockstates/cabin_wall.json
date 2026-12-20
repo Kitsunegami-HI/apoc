@@ -182,6 +182,170 @@
     "facing=west,finish=cornice": {
       "model": "apoc_ark:block/cabin_wall_cornice",
       "y": 270
+    },
+    "facing=north,finish=sage": {
+      "model": "apoc_ark:block/cabin_wall_sage",
+      "y": 0
+    },
+    "facing=east,finish=sage": {
+      "model": "apoc_ark:block/cabin_wall_sage",
+      "y": 90
+    },
+    "facing=south,finish=sage": {
+      "model": "apoc_ark:block/cabin_wall_sage",
+      "y": 180
+    },
+    "facing=west,finish=sage": {
+      "model": "apoc_ark:block/cabin_wall_sage",
+      "y": 270
+    },
+    "facing=north,finish=sage_rail": {
+      "model": "apoc_ark:block/cabin_wall_sage_rail",
+      "y": 0
+    },
+    "facing=east,finish=sage_rail": {
+      "model": "apoc_ark:block/cabin_wall_sage_rail",
+      "y": 90
+    },
+    "facing=south,finish=sage_rail": {
+      "model": "apoc_ark:block/cabin_wall_sage_rail",
+      "y": 180
+    },
+    "facing=west,finish=sage_rail": {
+      "model": "apoc_ark:block/cabin_wall_sage_rail",
+      "y": 270
+    },
+    "facing=north,finish=sage_leaf": {
+      "model": "apoc_ark:block/cabin_wall_sage_leaf",
+      "y": 0
+    },
+    "facing=east,finish=sage_leaf": {
+      "model": "apoc_ark:block/cabin_wall_sage_leaf",
+      "y": 90
+    },
+    "facing=south,finish=sage_leaf": {
+      "model": "apoc_ark:block/cabin_wall_sage_leaf",
+      "y": 180
+    },
+    "facing=west,finish=sage_leaf": {
+      "model": "apoc_ark:block/cabin_wall_sage_leaf",
+      "y": 270
+    },
+    "facing=north,finish=sage_cornice": {
+      "model": "apoc_ark:block/cabin_wall_sage_cornice",
+      "y": 0
+    },
+    "facing=east,finish=sage_cornice": {
+      "model": "apoc_ark:block/cabin_wall_sage_cornice",
+      "y": 90
+    },
+    "facing=south,finish=sage_cornice": {
+      "model": "apoc_ark:block/cabin_wall_sage_cornice",
+      "y": 180
+    },
+    "facing=west,finish=sage_cornice": {
+      "model": "apoc_ark:block/cabin_wall_sage_cornice",
+      "y": 270
+    },
+    "facing=north,finish=twilight": {
+      "model": "apoc_ark:block/cabin_wall_twilight",
+      "y": 0
+    },
+    "facing=east,finish=twilight": {
+      "model": "apoc_ark:block/cabin_wall_twilight",
+      "y": 90
+    },
+    "facing=south,finish=twilight": {
+      "model": "apoc_ark:block/cabin_wall_twilight",
+      "y": 180
+    },
+    "facing=west,finish=twilight": {
+      "model": "apoc_ark:block/cabin_wall_twilight",
+      "y": 270
+    },
+    "facing=north,finish=twilight_rail": {
+      "model": "apoc_ark:block/cabin_wall_twilight_rail",
+      "y": 0
+    },
+    "facing=east,finish=twilight_rail": {
+      "model": "apoc_ark:block/cabin_wall_twilight_rail",
+      "y": 90
+    },
+    "facing=south,finish=twilight_rail": {
+      "model": "apoc_ark:block/cabin_wall_twilight_rail",
+      "y": 180
+    },
+    "facing=west,finish=twilight_rail": {
+      "model": "apoc_ark:block/cabin_wall_twilight_rail",
+      "y": 270
+    },
+    "facing=north,finish=twilight_star": {
+      "model": "apoc_ark:block/cabin_wall_twilight_star",
+      "y": 0
+    },
+    "facing=east,finish=twilight_star": {
+      "model": "apoc_ark:block/cabin_wall_twilight_star",
+      "y": 90
+    },
+    "facing=south,finish=twilight_star": {
+      "model": "apoc_ark:block/cabin_wall_twilight_star",
+      "y": 180
+    },
+    "facing=west,finish=twilight_star": {
+      "model": "apoc_ark:block/cabin_wall_twilight_star",
+      "y": 270
+    },
+    "facing=north,finish=twilight_cornice": {
+      "model": "apoc_ark:block/cabin_wall_twilight_cornice",
+      "y": 0
+    },
+    "facing=east,finish=twilight_cornice": {
+      "model": "apoc_ark:block/cabin_wall_twilight_cornice",
+      "y": 90
+    },
+    "facing=south,finish=twilight_cornice": {
+      "model": "apoc_ark:block/cabin_wall_twilight_cornice",
+      "y": 180
+    },
+    "facing=west,finish=twilight_cornice": {
+      "model": "apoc_ark:block/cabin_wall_twilight_cornice",
+      "y": 270
+    },
+    "finish=ivory": [
+      {
+        "model": "apoc_ark:block/cabin_wall_ivory"
+      }
+    ],
+    "finish=maple": [
+      {
+        "model": "apoc_ark:block/cabin_wall_maple"
+      },
+      {
+        "model": "apoc_ark:block/cabin_wall_maple1"
+      },
+      {
+        "model": "apoc_ark:block/cabin_wall_maple2"
+      },
+      {
+        "model": "apoc_ark:block/cabin_wall_maple3"
+      }
+    ],
+    "finish=stars": [
+      {
+        "model": "apoc_ark:block/cabin_wall_stars"
+      },
+      {
+        "model": "apoc_ark:block/cabin_wall_stars1"
+      },
+      {
+        "model": "apoc_ark:block/cabin_wall_stars2"
+      },
+      {
+        "model": "apoc_ark:block/cabin_wall_stars3"
+      }
+    ],
+    "finish=pendant": {
+      "model": "apoc_ark:block/cabin_wall_pendant"
     }
   }
 }

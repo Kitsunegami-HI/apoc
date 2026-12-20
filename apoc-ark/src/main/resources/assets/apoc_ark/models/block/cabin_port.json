@@ -1,0 +1,143 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "apoc_ark:block/cabin_port"
+  },
+  "children": {
+    "block": {
+      "parent": "minecraft:block/block",
+      "textures": {
+        "particle": "apoc_ark:block/cabin_port",
+        "all": "apoc_ark:block/cabin_port"
+      },
+      "render_type": "minecraft:cutout",
+      "elements": [
+        {
+          "from": [0, 0, 0],
+          "to": [16, 2, 16],
+          "shade": false,
+          "faces": {
+            "north": {
+              "uv": [0.25, 4.75, 4.25, 5.25],
+              "texture": "#all",
+              "cullface": "north"
+            },
+            "south": {
+              "uv": [0.25, 4.75, 4.25, 5.25],
+              "texture": "#all",
+              "cullface": "south"
+            },
+            "up": {
+              "uv": [0.25, 0.25, 4.25, 4.25],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [0, 14, 0],
+          "to": [16, 16, 16],
+          "shade": false,
+          "faces": {
+            "north": {
+              "uv": [0.25, 4.75, 4.25, 5.25],
+              "texture": "#all",
+              "cullface": "north"
+            },
+            "south": {
+              "uv": [0.25, 4.75, 4.25, 5.25],
+              "texture": "#all",
+              "cullface": "south"
+            },
+            "down": {
+              "uv": [0.25, 0.25, 4.25, 4.25],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [0, 2, 0],
+          "to": [2, 14, 16],
+          "shade": false,
+          "faces": {
+            "north": {
+              "uv": [12.75, 0.25, 13.25, 3.25],
+              "texture": "#all",
+              "cullface": "north"
+            },
+            "south": {
+              "uv": [12.75, 0.25, 13.25, 3.25],
+              "texture": "#all",
+              "cullface": "south"
+            },
+            "east": {
+              "uv": [4.75, 0.25, 8.75, 3.25],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [14, 2, 0],
+          "to": [16, 14, 16],
+          "shade": false,
+          "faces": {
+            "north": {
+              "uv": [12.75, 0.25, 13.25, 3.25],
+              "texture": "#all",
+              "cullface": "north"
+            },
+            "south": {
+              "uv": [12.75, 0.25, 13.25, 3.25],
+              "texture": "#all",
+              "cullface": "south"
+            },
+            "west": {
+              "uv": [4.75, 0.25, 8.75, 3.25],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [2, 2, 0.5],
+          "to": [14, 14, 1.5],
+          "shade": false,
+          "faces": {
+            "north": {
+              "uv": [9.25, 0.25, 12.25, 3.25],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [9.25, 0.25, 12.25, 3.25],
+              "texture": "#all"
+            }
+          }
+        }
+      ]
+    },
+    "glass": {
+      "parent": "minecraft:block/block",
+      "render_type": "minecraft:translucent",
+      "textures": {
+        "particle": "apoc_ark:block/cabin_port",
+        "glass": "apoc_ark:block/cabin_port_glass"
+      },
+      "elements": [
+        {
+          "from": [2, 2, 2],
+          "to": [14, 14, 2.2],
+          "shade": false,
+          "faces": {
+            "north": {
+              "uv": [1, 1, 13, 13],
+              "texture": "#glass"
+            },
+            "south": {
+              "uv": [1, 1, 13, 13],
+              "texture": "#glass"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

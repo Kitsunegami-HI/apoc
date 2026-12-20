@@ -16,13 +16,19 @@ import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
 
 /**
  * apoc-companion's {@link CompanionQuery} as ark's GameTests need it, provided when apoc-companion is not there: who is
- * off duty (lib 1.25.0), by UUID, as {@link #offDuty} says; nobody owns anything through it (vanilla's pets answer for
- * themselves, as {@code OwnableEntity}).
+ * off duty by UUID, and which test entities act as hires. Ordinary pets answer for themselves as {@code OwnableEntity}.
  */
 @SuppressWarnings("removal") // Bus.MOD, as apoc-fx does: a mod-bus event
 @EventBusSubscriber(modid = ApocArk.MODID, bus = EventBusSubscriber.Bus.MOD)
 final class StandInDuty implements CompanionQuery {
     private static final Set<UUID> OFF = ConcurrentHashMap.newKeySet();
+
+    private static final java.util.Map<UUID, UUID> HIRES = new ConcurrentHashMap<>();
+
+    static void hire(Entity member, @Nullable UUID owner) {
+        if (owner == null) HIRES.remove(member.getUUID());
+        else HIRES.put(member.getUUID(), owner);
+    }
 
     private StandInDuty() {}
 
@@ -39,12 +45,12 @@ final class StandInDuty implements CompanionQuery {
 
     @Override
     public List<UUID> companionsOf(UUID player) {
-        return List.of();
+        return HIRES.entrySet().stream().filter(e -> player.equals(e.getValue())).map(java.util.Map.Entry::getKey).toList();
     }
 
     @Override
     public @Nullable UUID ownerOf(Entity entity) {
-        return null;
+        return HIRES.get(entity.getUUID());
     }
 
     @Override
