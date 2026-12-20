@@ -18,6 +18,7 @@ include 'apoc-raid', 'apoc-medical', 'apoc-mobs', 'apoc-ark', 'apoc-trade', 'apo
 // The companion: the one gameplay mod that may use other apoc mods' classes (apoc-gear's slots and models), by the lead's
 // decision (2026-12-16); it carries the part of GeckoLib it needs (MIT) in its own package.
 include 'apoc-companion'
+include 'apoc-meme'
 
 // Test only: which embedded apoc-lib NeoForge picks when mods carry different versions (see its build.gradle).
 include 'apoc-jijtest'
