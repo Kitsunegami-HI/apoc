@@ -299,7 +299,10 @@ public enum CabinLayout {
             }
             case FURNISH -> {
                 if (plan.placements.isEmpty() || !plan.quote.known) return refuse("occupied");
-                if (Cabins.wallet().isEmpty() || !Cabins.wallet().orElseThrow().withdraw(player.getUUID(), plan.quote.price, ApocArk.id("furnish_cabin"))) return refuse("cannot_pay");
+                // Without apoc-trade there is no money: furnishing is free, as growing the cabin and deliveries are.
+                if (Cabins.wallet().isPresent() && !Cabins.wallet().orElseThrow().withdraw(player.getUUID(), plan.quote.price, ApocArk.id("furnish_cabin"))) {
+                    return refuse("cannot_pay");
+                }
             }
             default -> { return refuse("cannot_now"); }
         }

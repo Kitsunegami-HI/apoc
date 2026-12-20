@@ -672,6 +672,15 @@ public final class CabinTests {
             h.assertTrue(CabinLifts.act(owner, learn).isEmpty() && owner.getInventory().getItem(8).isEmpty(), "blueprint not spent");
             h.assertTrue(CabinState.get(owner.server).reloaded(level.registryAccess()).of(owner.getUUID()).orElseThrow().knows(deluxe),
                     "blueprint forgotten");
+            // Without apoc-trade there is no money, and furnishing is free, as growing the cabin is.
+            Cabins.setTestWallet(null);
+            Cabins.grow(owner, CabinTier.T4);
+            lift = cabin.plot().lift(cabin.tier());
+            standAt(owner, lift);
+            var free = standard.preview(owner, cabin);
+            h.assertTrue(free.available() > 0, "nothing left to furnish at T4");
+            h.assertTrue(CabinLifts.act(owner, CabinPayloads.CabinAction.order(lift, Act.FURNISH, standard, free)).isEmpty()
+                    && standard.preview(owner, cabin).available() == 0, "without a wallet, furnishing is not free");
         } finally {
             Cabins.setTestWallet(null);
             TestPlayers.leave(owner);

@@ -252,7 +252,7 @@ public final class ArkConfig {
 
     private static final ModConfigSpec.IntValue DELIVERY_PRICE = BUILDER
             .comment("Server: what a delivery machine asks for each stack it sends to the player's warehouse, in apoc-trade's",
-                    "money. Without apoc-trade the fee is waived. With apoc-raid, materials are required from T3 onwards.")
+                    "money. Without apoc-trade it is free.")
             .defineInRange("deliveryPrice", 20, 0, 1_000_000);
 
     static {

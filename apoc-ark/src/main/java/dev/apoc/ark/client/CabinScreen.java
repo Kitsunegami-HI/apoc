@@ -266,8 +266,12 @@ public final class CabinScreen extends UiScreen {
         lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.cabin.about." + picked.id()), UiSkin.HEADER));
         lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.cabin.groups", q.available(), q.total() - q.available())));
         lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.cabin.keep"), UiSkin.MUTED));
-        lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.cabin_screen.price", q.price(), view.balance()),
-                view.balance() >= q.price() ? UiSkin.PRICE : UiSkin.PRICE_SHORT));
+        if (view.wallet()) {
+            lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.cabin_screen.price", q.price(), view.balance()),
+                    view.balance() >= q.price() ? UiSkin.PRICE : UiSkin.PRICE_SHORT));
+        } else {
+            lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.cabin_screen.free"), UiSkin.MUTED));
+        }
         if (!q.known()) lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.cabin.source." + picked.id())));
         addRenderableWidget(new TextBlock(info)).lines(lines);
         addRenderableWidget(new UiButton(list.top(button), Component.translatable("apoc_ark.cabin.refresh"),
@@ -281,7 +285,8 @@ public final class CabinScreen extends UiScreen {
         if (!q.known()) {
             if (!q.blueprint()) buy.disable(Component.translatable("apoc_ark.cabin.pattern_needed"));
             else buy.tooltip(Component.translatable("apoc_ark.cabin.use_blueprint"));
-        } else buy.enabledUnless(full != null ? full : view.balance() < q.price() ? Component.translatable("apoc_ark.cabin.cannot_pay") : null);
+        } else buy.enabledUnless(full != null ? full
+                : view.wallet() && view.balance() < q.price() ? Component.translatable("apoc_ark.cabin.cannot_pay") : null);
         addRenderableWidget(new UiButton(footer.right(cell), Component.translatable("apoc_ark.cabin.use_permit"), b -> order(Act.PERMIT, q)))
                 .tooltip(Component.translatable("apoc_ark.cabin.once"))
                 .enabledUnless(full != null ? full : !q.permit() ? Component.translatable("apoc_ark.cabin.need_permit") : null);
