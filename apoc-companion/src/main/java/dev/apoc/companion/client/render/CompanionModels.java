@@ -3,14 +3,16 @@ package dev.apoc.companion.client.render;
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
 import dev.apoc.companion.ApocCompanion;
+import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Outfit;
+import dev.apoc.companion.character.Persona;
 import dev.apoc.companion.client.anim.Clip;
 import dev.apoc.companion.client.ragdoll.RagdollSetup;
 import dev.apoc.companion.geo.GeoJson;
 import dev.apoc.companion.ragdoll.RagdollConfig;
 import dev.apoc.companion.ragdoll.Skeleton;
 import java.io.Reader;
-import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
@@ -21,41 +23,65 @@ import net.minecraft.util.profiling.ProfilerFiller;
 import org.slf4j.Logger;
 
 /**
- * Each outfit's model, clips and ragdoll, read from the resource packs (so a resource pack may redraw her, or change how
- * she falls) on every reload.
+ * Every character's model in each outfit ({@link Outfit#model(ResourceLocation)}: {@code geo/<character>_<outfit>.geo.json}
+ * in her id's namespace), with its clips and ragdoll, read from the resource packs (so a resource pack may redraw her,
+ * add one, or change how she falls) on every reload.
  */
-public final class CompanionModels extends SimplePreparableReloadListener<Map<Outfit, CompanionModels.Loaded>> {
+public final class CompanionModels extends SimplePreparableReloadListener<Map<ResourceLocation, CompanionModels.Loaded>> {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static volatile Map<Outfit, Loaded> loaded = Map.of();
+    private static volatile Map<ResourceLocation, Loaded> loaded = Map.of();
 
-    /** An outfit's rig, its clips by name, and its ragdoll (null if its data would not load: she lies as her clips have her). */
+    /** A model's rig, its clips by name, and its ragdoll (null if its data would not load: she lies as her clips have her). */
     public record Loaded(Rig rig, Map<String, Clip> clips, @Nullable RagdollSetup ragdoll) {}
 
-    public static @Nullable Loaded of(Outfit outfit) {
-        return loaded.get(outfit);
+    /** The model {@code model} ({@link Outfit#model(ResourceLocation)}), if it was read. */
+    public static @Nullable Loaded of(ResourceLocation model) {
+        return loaded.get(model);
+    }
+
+    /** Her model in what she wears; 千两's in that outfit if hers was not read (a character without models of her own). */
+    public static @Nullable Loaded of(CompanionEntity her) {
+        Loaded own = loaded.get(her.model());
+        return own != null ? own : loaded.get(her.outfit().model(Persona.SENRYOU));
+    }
+
+    /** The model {@code her} is drawn as ({@link #of(CompanionEntity)}'s): for her texture. */
+    public static ResourceLocation drawn(CompanionEntity her) {
+        return loaded.containsKey(her.model()) ? her.model() : her.outfit().model(Persona.SENRYOU);
     }
 
     @Override
-    protected Map<Outfit, Loaded> prepare(ResourceManager resources, ProfilerFiller profiler) {
-        Map<Outfit, Loaded> out = new EnumMap<>(Outfit.class);
-        for (Outfit outfit : Outfit.values()) {
+    protected Map<ResourceLocation, Loaded> prepare(ResourceManager resources, ProfilerFiller profiler) {
+        Map<ResourceLocation, Loaded> out = new HashMap<>();
+        for (ResourceLocation file : resources.listResources("geo", CompanionModels::companionGeometry).keySet()) {
+            String name = file.getPath().substring("geo/".length(), file.getPath().length() - ".geo.json".length());
+            ResourceLocation model = file.withPath(name), animations = Outfit.animations(model);
             try {
-                Rig rig = new Rig(GeoJson.bake(read(resources, outfit.geometry())));
-                Map<String, Clip> clips = resources.getResource(outfit.animations()).isPresent() ? Clip.read(read(resources, outfit.animations())) : Map.of();
-                out.put(outfit, new Loaded(rig, clips, ragdoll(resources, outfit, rig)));
+                Rig rig = new Rig(GeoJson.bake(read(resources, file)));
+                Map<String, Clip> clips = resources.getResource(animations).isPresent() ? Clip.read(read(resources, animations)) : Map.of();
+                out.put(model, new Loaded(rig, clips, ragdoll(resources, model, rig)));
             } catch (Exception e) {
-                LOGGER.error("Could not load the companion's {} model", outfit.serialName(), e);
+                LOGGER.error("Could not load the companion model {}", model, e);
             }
         }
         return out;
+    }
+
+    /** Whether {@code file} is a companion's geometry: {@code geo/<character>_<outfit>.geo.json}, for one of the outfits. */
+    private static boolean companionGeometry(ResourceLocation file) {
+        String path = file.getPath();
+        if (!path.endsWith(".geo.json") || path.indexOf('/', "geo/".length()) >= 0) return false;
+        String name = path.substring("geo/".length(), path.length() - ".geo.json".length());
+        for (Outfit outfit : Outfit.values()) if (name.endsWith("_" + outfit.serialName()) && name.length() > outfit.serialName().length() + 1) return true;
+        return false;
     }
 
     /**
      * Her ragdoll (the companion spec, section 12): {@code ragdoll/<model>.json}, else {@code ragdoll/default.json}; on the
      * lead's skeleton {@code ragdoll/skeleton/<model>.json} if it fits the model, else one worked out from her bones.
      */
-    static @Nullable RagdollSetup ragdoll(ResourceManager resources, Outfit outfit, Rig rig) {
-        ResourceLocation own = ApocCompanion.id("ragdoll/" + outfit.model() + ".json"), skeleton = ApocCompanion.id("ragdoll/skeleton/" + outfit.model() + ".json");
+    static @Nullable RagdollSetup ragdoll(ResourceManager resources, ResourceLocation model, Rig rig) {
+        ResourceLocation own = model.withPath("ragdoll/" + model.getPath() + ".json"), skeleton = model.withPath("ragdoll/skeleton/" + model.getPath() + ".json");
         try {
             RagdollConfig config = RagdollConfig.read(read(resources, resources.getResource(own).isPresent() ? own : ApocCompanion.id("ragdoll/default.json")));
             Skeleton file = null;
@@ -65,16 +91,16 @@ public final class CompanionModels extends SimplePreparableReloadListener<Map<Ou
                 }
             }
             RagdollSetup setup = RagdollSetup.of(rig, config, file);
-            if (file != null && setup.derived) LOGGER.warn("The companion's {} ragdoll skeleton does not fit her model; worked out from her bones instead", outfit.serialName());
+            if (file != null && setup.derived) LOGGER.warn("The companion model {}'s ragdoll skeleton does not fit it; worked out from her bones instead", model);
             return setup;
         } catch (Exception e) {
-            LOGGER.error("Could not load the companion's {} ragdoll; she lies as her clips have her", outfit.serialName(), e);
+            LOGGER.error("Could not load the companion model {}'s ragdoll; she lies as her clips have her", model, e);
             return null;
         }
     }
 
     @Override
-    protected void apply(Map<Outfit, Loaded> prepared, ResourceManager resources, ProfilerFiller profiler) {
+    protected void apply(Map<ResourceLocation, Loaded> prepared, ResourceManager resources, ProfilerFiller profiler) {
         loaded = Map.copyOf(prepared);
         ArmourFits.clear();
     }

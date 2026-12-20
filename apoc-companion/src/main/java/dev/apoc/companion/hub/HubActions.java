@@ -70,7 +70,7 @@ public final class HubActions {
         if (!Duty.canAct(her)) return SquadControl.Outcome.no(Component.translatable("apoc_companion.duty.cannot_act", her.getDisplayName()));
         her.setOutfit(her.outfit().next());
         her.say(her.outfit() == Outfit.SHOP ? Lines.OUTFIT_SHOP : Lines.OUTFIT_FIELD);
-        return SquadControl.Outcome.done(Component.translatable("apoc_companion.hub.outfit.changed." + her.outfit().serialName(), her.getDisplayName()));
+        return SquadControl.Outcome.done(Component.translatable("apoc_companion.hub.outfit.changed", her.getDisplayName(), her.outfit().label(her.character().getPath())));
     }
 
     /** Her equipment screen, if she is near enough for it ({@link HubViews#inReach}). */
