@@ -201,10 +201,10 @@ public final class MedicalScreen extends UiScreen {
         PacketDistributor.sendToServer(new TreatPackets.UseOnPart(patient.getId(), slot, part.id()));
     }
 
-    /** Whether surgery could do anything for {@code part}. */
+    /** Whether surgery on the surgery bed the patient lies on could do anything for {@code part}. */
     private boolean operable(Part part) {
         BodyState body = state();
-        return body != null && Surgery.needed(part, body.parts().get(part.ordinal()), body.down().lethal());
+        return body != null && Surgery.needed(part, body.parts().get(part.ordinal()), body.down().lethal(), true);
     }
 
     /** What the server puts in the action bar, which the screen covers: why it refused a drug. */
@@ -382,6 +382,10 @@ public final class MedicalScreen extends UiScreen {
                     : TextBlock.Line.of(mark(w.injury(), false), name));
         }
         if (lines.isEmpty()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.screen.no_wounds"), UiSkin.MUTED));
+        if (part.reduced()) {
+            lines.add(TextBlock.Line.gap());
+            lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.screen.reduced", number(part.max()), number(part.full())), UiSkin.NEGATIVE));
+        }
         if (picked.limb() && part.disabled()) {
             lines.add(TextBlock.Line.gap());
             boolean leg = picked == Part.LEFT_LEG || picked == Part.RIGHT_LEG;

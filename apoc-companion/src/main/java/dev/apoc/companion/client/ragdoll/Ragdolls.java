@@ -74,6 +74,10 @@ public final class Ragdolls {
         int riseTick;
         /** Asleep: where her feet were. */
         @Nullable double[] sleptAt;
+        /** In a bed: her body as last drawn there (solver frame about {@code bedOrigin}), and when; to fall from as she leaves it limp. */
+        @Nullable List<Seg> bedBody;
+        BlockPos bedOrigin = BlockPos.ZERO;
+        int bedClock = Integer.MIN_VALUE / 2;
 
         boolean active() {
             return mode != Mode.NONE;
@@ -134,7 +138,11 @@ public final class Ragdolls {
     /** Where her clips' pose stands in the solver's frame: as she is drawn ({@link dev.apoc.companion.client.render.Carrying#frame}). */
     private static RigPoser.Placement placement(CompanionEntity her, Rig rig, BlockPos origin, float partialTick) {
         dev.apoc.companion.client.render.Carrying.Frame f = dev.apoc.companion.client.render.Carrying.frame(her, rig, partialTick);
-        return RigPoser.Placement.of(f.yaw(), new double[] {32 * (f.x() - origin.getX()), 32 * (f.y() - origin.getY()), 32 * (f.z() - origin.getZ())});
+        double[] feet = {32 * (f.x() - origin.getX()), 32 * (f.y() - origin.getY()), 32 * (f.z() - origin.getZ())};
+        if (!f.lying()) return RigPoser.Placement.of(f.yaw(), feet);
+        // In a bed, as her renderer lays her: a quarter turn about x (on her back), then her head along the bed.
+        return new RigPoser.Placement(dev.apoc.companion.ragdoll.Maths.qmul(dev.apoc.companion.ragdoll.Maths.exp(new double[] {0, Math.toRadians(f.yaw()), 0}),
+                dev.apoc.companion.ragdoll.Maths.exp(new double[] {Math.PI / 2, 0, 0})), feet);
     }
 
     /** Whether another may be started for her: fewer than her settings allow running, and her within their range of the camera. */
@@ -176,10 +184,21 @@ public final class Ragdolls {
             s.setup = setup;
         }
         Rig rig = loaded.rig();
-        // Carried, she is not limp: her clip has her on his shoulder.
-        boolean limp = her.limp() && !carried(her) && !dev.apoc.companion.client.render.Carrying.onBed(her), down = her.downed();
         // Drawn in a screen (her equipment, the hub), she is turned to face it: nothing starts or ends from that pose.
         boolean screen = com.mojang.blaze3d.systems.RenderSystem.getVertexSorting() == com.mojang.blaze3d.vertex.VertexSorting.ORTHOGRAPHIC_Z;
+        if (dev.apoc.companion.client.render.Carrying.inBed(her) && !screen) {
+            // In a bed: no ragdoll and no tail of its own; she lies as drawn, and is kept in mind to fall from if she leaves it limp.
+            if (s.active()) stop(s);
+            s.bedOrigin = her.blockPosition();
+            RigPoser.Placement at = placement(her, rig, s.bedOrigin, partialTick);
+            List<Seg> body = new ArrayList<>();
+            for (Seg g : RigPoser.body(rig, setup)) body.add(at.toSolver(g));
+            s.bedBody = body;
+            s.bedClock = clock;
+            return;
+        }
+        // Carried, she is not limp: her clip has her on his shoulder.
+        boolean limp = her.limp() && !carried(her), down = her.downed();
         if (screen) {
             limp = s.mode == Mode.LIMP;
             down = s.mode == Mode.TAIL;
@@ -267,11 +286,21 @@ public final class Ragdolls {
         List<Seg> drawn = RigPoser.body(rig, setup);
         int n = drawn.size();
         double[][] p = new double[n][], q = new double[n][];
+        // Just out of a bed: from how she lay in it, not from her clips' pose here (she falls off it, or as it goes).
+        boolean fromBed = s.bedBody != null && clock - s.bedClock <= 3 && s.bedBody.size() == n;
         for (int i = 0; i < n; i++) {
-            Seg g = at.toSolver(drawn.get(i));
+            Seg g;
+            if (fromBed) {
+                Seg b = s.bedBody.get(i);
+                g = b.at(new double[] {b.p[0] + 32 * (s.bedOrigin.getX() - origin.getX()), b.p[1] + 32 * (s.bedOrigin.getY() - origin.getY()),
+                        b.p[2] + 32 * (s.bedOrigin.getZ() - origin.getZ())}, b.q);
+            } else {
+                g = at.toSolver(drawn.get(i));
+            }
             p[i] = g.p;
             q[i] = g.q;
         }
+        s.bedBody = null;
         Vector3f hit = her.lastHit();
         boolean fresh = clock - s.hitAt <= FRESH_HIT && hit.lengthSquared() > 1e-8;
         double[] dir = fresh ? new double[] {hit.x(), hit.y(), hit.z()} : new double[] {0, 0, 0};

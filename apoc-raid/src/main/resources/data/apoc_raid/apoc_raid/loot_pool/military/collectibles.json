@@ -26,6 +26,16 @@
     {"item": "apoc_raid:arcane_orrery", "weight": 1.5, "worth": 640},
     {"item": "apoc_raid:jeweled_music_egg", "weight": 1.5, "worth": 650},
     {"item": "apoc_raid:btx_pro_9000", "weight": 1.5, "worth": 680},
-    {"item": "apoc_raid:amber_reliquary", "weight": 1, "worth": 720}
+    {"item": "apoc_raid:amber_reliquary", "weight": 1, "worth": 720},
+    {"item": "apoc_raid:neuralyzer_pen", "weight": 4, "worth": 230},
+    {"item": "apoc_raid:steel_plate_45", "weight": 4, "worth": 240},
+    {"item": "apoc_raid:blue_white_bowl", "weight": 3, "worth": 340},
+    {"item": "apoc_raid:ripe_mango_box", "weight": 3, "worth": 380},
+    {"item": "apoc_raid:bonfire_bonsai", "weight": 3, "worth": 420},
+    {"item": "apoc_raid:gilded_mantel_clock", "weight": 3, "worth": 480},
+    {"item": "apoc_raid:divergence_meter", "weight": 1.5, "worth": 1100},
+    {"item": "apoc_raid:heart_of_the_world", "weight": 1, "worth": 1400},
+    {"item": "apoc_raid:pachinko_machine", "weight": 1, "worth": 1800},
+    {"item": "apoc_raid:the_world_console", "weight": 0.5, "worth": 90515}
   ]
 }

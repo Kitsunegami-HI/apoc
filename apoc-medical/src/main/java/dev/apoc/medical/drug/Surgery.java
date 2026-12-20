@@ -17,22 +17,46 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Surgery (#135; design doc, medical; decision 69): a surgery kit ({@link MedicalTags#SURGERY_KITS}) used on someone lying
- * on a surgery bed ({@link Lying}), by themselves or anyone near. Besides what the kit does anywhere (a part's fracture
- * and heavy bleeding, a lethal wound's drain stopped), it brings back a part at zero, which nothing else does, and ends
- * the lethal wound (on the chest). Off a bed a kit cannot. The bed does nothing by itself: dragging a kit onto the part on
- * the medical screen, holding one in hand, or the screen's surgery button (a charge of the first kit in the presser's
- * inventory, {@link Treatments#operate}) all spend a charge of a kit, as any use of it does ({@link Drugs#administer}).
+ * Surgery (#135; design doc, medical; decision 69; the lead, 2026-12-19): a surgery kit ({@link MedicalTags#SURGERY_KITS})
+ * used on someone by themselves or anyone near. Besides what the kit does anywhere (a part's fracture and heavy bleeding,
+ * a lethal wound's drain stopped), it operates:
+ *
+ * <ul>
+ *   <li>on someone lying on a surgery bed ({@link Lying}): it brings back a part at zero, ends the lethal wound (on the
+ *   chest), and gives a part back the maximum surgery off a bed took from it;</li>
+ *   <li>off a bed: it brings back an arm, a leg or the abdomen at zero as on a bed, but the part loses the kit's
+ *   {@code max_loss} share of its maximum ({@link Body#reduce}: a simple suture kit more, a trauma kit less; one surgery
+ *   after another on it multiply). The head and the chest go down or out instead, and only a bed does more for them.</li>
+ * </ul>
+ *
+ * The bed does nothing by itself: dragging a kit onto the part on the medical screen, holding one in hand, or the
+ * screen's surgery button on a bed (a charge of the first kit in the presser's inventory, {@link Treatments#operate}) all
+ * spend a charge of a kit, as any use of it does ({@link Drugs#administer}).
  */
 public final class Surgery {
     /** The action posted before the surgery button's use. */
     public static final ResourceLocation ACTION = ApocMedical.id("operate");
 
+    /** Where a use may operate: not at all (a plain use), off a surgery bed ({@code FIELD}), or on one. */
+    public enum Site {
+        NONE, FIELD, BED;
+
+        /** Where a use begun now may operate: on a bed if the patient lies on one, else off one. */
+        public static Site of(boolean bed) {
+            return bed ? BED : FIELD;
+        }
+    }
+
     private Surgery() {}
 
-    /** Whether there is anything to operate on: a part at zero (not the head), or the chest of a lethal wound. */
-    public static boolean needed(Part part, BodyState.PartState state, boolean lethal) {
-        return part == Part.CHEST && lethal || part != Part.HEAD && state.disabled();
+    /**
+     * Whether there is anything to operate on there. On a surgery bed ({@code bed}): a part at zero (not the head), the
+     * chest of a lethal wound, or a part that lost some of its maximum to surgery off a bed. Off one: an arm, a leg or the
+     * abdomen at zero.
+     */
+    public static boolean needed(Part part, BodyState.PartState state, boolean lethal, boolean bed) {
+        if (bed) return part == Part.CHEST && lethal || part != Part.HEAD && (state.disabled() || state.reduced());
+        return (part.limb() || part == Part.ABDOMEN) && state.disabled();
     }
 
     /** Whether {@code item} is a surgery kit. Either side: item tags reach the clients. */
@@ -44,10 +68,16 @@ public final class Surgery {
         return !stack.isEmpty() && stack.is(MedicalTags.SURGERY_KITS);
     }
 
-    /** The part is an ordinary heavily hurt one again, with at least a tenth back. */
-    static void operate(LivingEntity patient, Part part) {
-        if (part == Part.CHEST) Downed.operate(patient);
+    /**
+     * The part is an ordinary heavily hurt one again, with at least a tenth back. On a bed the lethal wound ends (on the
+     * chest) and the part's whole maximum is back; off one, a part at zero loses {@code drug}'s share of its maximum first.
+     */
+    static void operate(LivingEntity patient, Part part, Site site, Drug drug) {
+        boolean bed = site == Site.BED;
+        if (bed && part == Part.CHEST) Downed.operate(patient);
         Body body = Reconciler.settle(patient);
+        if (bed) body.restore(part);
+        else if (body.disabled(part)) body.reduce(part, drug.maxLoss());
         body.set(part, Math.max(body.hp(part), body.max(part) * Downed.REVIVED_CHEST));
         Bodies.apply(patient, body);
         if (patient instanceof ServerPlayer player) Milestones.grant(player, Firsts.SURGERY);

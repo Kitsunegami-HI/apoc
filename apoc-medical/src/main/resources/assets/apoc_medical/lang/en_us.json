@@ -205,6 +205,7 @@
   "apoc_medical.held.needs_kit": "%s needs a surgery kit to be brought round",
   "apoc_medical.held.needs_bed": "Lay %s on a surgery bed first: only there does a surgery kit bring them round",
   "apoc_medical.carry.cannot_lay": "%s cannot be laid on this bed",
+  "apoc_medical.carry.surgery_bed_only": "%s can only be laid on a surgery bed",
   "apoc_medical.surgery.nothing_here": "Nothing to operate on here",
   "apoc_medical.surgery.no_kit": "You have no surgery kit",
   "apoc_medical.screen.operate": "Operate",
@@ -263,5 +264,8 @@
   "apoc_medical.panel.open": "Wounds (%s)",
   "apoc_medical.treatment.part": "%1$s %2$s/%3$s",
   "apoc_medical.treatment.part.hurt": "%1$s %2$s/%3$s: %4$s",
-  "apoc_medical.treatment.and": ", "
+  "apoc_medical.treatment.and": ", ",
+  "apoc_medical.treatment.reduced": "max down to %s",
+  "apoc_medical.hud.reduced": "%1$s max %2$s%%",
+  "apoc_medical.screen.reduced": "Max down to %1$s (was %2$s)"
 }

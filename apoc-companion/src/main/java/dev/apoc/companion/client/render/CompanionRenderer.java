@@ -120,7 +120,13 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         pose.translate(frame.x() - Mth.lerp(partialTick, companion.xo, companion.getX()), frame.y() - Mth.lerp(partialTick, companion.yo, companion.getY()),
                 frame.z() - Mth.lerp(partialTick, companion.zo, companion.getZ()));
         float bodyYaw = frame.yaw();
-        pose.mulPose(Axis.YP.rotationDegrees(180 - bodyYaw));
+        if (frame.lying()) {
+            // In a bed: her head along it to the pillow, then laid on her back (as vanilla lays one sleeping).
+            pose.mulPose(Axis.YP.rotationDegrees(bodyYaw));
+            pose.mulPose(Axis.XP.rotationDegrees(90));
+        } else {
+            pose.mulPose(Axis.YP.rotationDegrees(180 - bodyYaw));
+        }
         if (companion.deathTime > 0 && !Ragdolls.limp(companion)) {
             float fall = Mth.sqrt((companion.deathTime + partialTick - 1) / 20F * 1.6F);
             pose.mulPose(Axis.ZP.rotationDegrees(Math.min(fall, 1) * 90));
@@ -158,7 +164,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
 
         // Her horizontal speed along where her body faces, and to her left (blocks a tick).
         float bodyYaw = Mth.rotLerp(partialTick, companion.yBodyRotO, companion.yBodyRot) * Mth.DEG_TO_RAD;
-        boolean carried = Carrying.carrier(companion) != null, bed = Carrying.onBed(companion);
+        boolean carried = Carrying.carrier(companion) != null, bed = Carrying.inBed(companion);
         double dx = companion.getX() - companion.xo, dz = companion.getZ() - companion.zo;
         double fx = -Mth.sin(bodyYaw), fz = Mth.cos(bodyYaw);
         double forward = dx * fx + dz * fz, sideways = dx * fz - dz * fx;
@@ -274,7 +280,13 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
             float headPitch = aiming && chest != null ? 0 : pitch;
             head.updateRotation(head.getRotX() - headPitch * Mth.DEG_TO_RAD, head.getRotY() - Mth.wrapDegrees(headYaw) * Mth.DEG_TO_RAD, head.getRotZ());
         }
-        if (downed && Moves.resolve("downed", has) == null) {
+        if (bed) {
+            // In a bed, straight and still: her arms down at her sides (her rest pose holds them out a little).
+            for (String name : new String[] {"RightArm", "LeftArm"}) {
+                GeoBone arm = loaded.rig().bone(name);
+                if (arm != null) arm.updateRotation(arm.getRotX(), arm.getRotY(), arm.getRotZ() * 0.2f);
+            }
+        } else if (downed && Moves.resolve("downed", has) == null) {
             GeoBone root = loaded.rig().bone("Root");
             // No downed clip: she lies on her back.
             if (root != null) root.updateRotation(root.getRotX() + Mth.HALF_PI, root.getRotY(), root.getRotZ());
@@ -410,11 +422,11 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
 
     /**
      * What she holds, at her hands' locators, at a player's size (her model is at half size, the items are not). Carried on
-     * someone's shoulder, nothing: her hands hang empty (what she holds is still hers, on her).
+     * someone's shoulder or lying in a bed, nothing: her hands are empty (what she holds is still hers, on her).
      */
     private void held(CompanionEntity companion, Rig rig, Map<String, Integer> index, PoseStack.Pose[] poses, PoseStack pose,
                       MultiBufferSource buffers, int light) {
-        if (index == null || Carrying.carrier(companion) != null) return;
+        if (index == null || Carrying.carrier(companion) != null || Carrying.inBed(companion)) return;
         for (HumanoidArm arm : HumanoidArm.values()) {
             boolean right = arm == HumanoidArm.RIGHT;
             ItemStack stack = right == (companion.getMainArm() == HumanoidArm.RIGHT) ? companion.getMainHandItem() : companion.getOffhandItem();

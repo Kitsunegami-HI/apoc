@@ -48,6 +48,20 @@ final class MedicalService implements MedicalApi {
         return dev.apoc.medical.drug.Lying.is(entity);
     }
 
+    /** The surgery bed at {@code pos}, either half: its head, its way, whether somebody lies on it (lib 1.32.0). Either side. */
+    @Override
+    public @Nullable MedicalApi.SurgeryBed surgeryBed(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+        net.minecraft.core.BlockPos head = dev.apoc.medical.drug.SurgeryBedBlock.headOf(level, pos);
+        if (head == null) return null;
+        return new MedicalApi.SurgeryBed(head, dev.apoc.medical.drug.SurgeryBedBlock.facing(level, head), dev.apoc.medical.drug.SurgeryBedSeat.occupied(level, head));
+    }
+
+    /** A non-player who is up lies down on a surgery bed by herself, awake (lib 1.32.0). On the server. */
+    @Override
+    public boolean lieOnSurgeryBed(LivingEntity entity, net.minecraft.core.BlockPos pos) {
+        return dev.apoc.medical.drug.SurgeryBedSeat.lieDown(entity, pos);
+    }
+
     /** Extracted: no lethal wound, no bleeding; one down or held brought round heavily hurt (lib 1.31.0). On the server. */
     @Override
     public void extracted(LivingEntity entity) {
@@ -77,6 +91,24 @@ final class MedicalService implements MedicalApi {
     @Override
     public boolean help(LivingEntity rescuer, LivingEntity downed) {
         return !rescuer.level().isClientSide() && dev.apoc.medical.downed.Rescue.help(rescuer, downed);
+    }
+
+    /** One not a player at a use on another this tick: their downed clock stands still (lib 1.38.0). On the server. */
+    @Override
+    public boolean tend(LivingEntity user, LivingEntity patient) {
+        return !user.level().isClientSide() && dev.apoc.medical.drug.Treatments.tend(user, patient);
+    }
+
+    /** Whether someone else is at a use on {@code patient} now (lib 1.38.0). On the server. */
+    @Override
+    public boolean tended(LivingEntity patient) {
+        return !patient.level().isClientSide() && Bodies.has(patient) && dev.apoc.medical.drug.Treatments.tended(patient);
+    }
+
+    /** Whether a use would stop a bleed of the patient's (lib 1.38.0). On the server. */
+    @Override
+    public boolean stopsBleeding(LivingEntity user, LivingEntity patient, net.minecraft.world.item.ItemStack drug) {
+        return !user.level().isClientSide() && Bodies.has(patient) && dev.apoc.medical.drug.Drugs.stopsBleeding(user, patient, drug);
     }
 
     /** A non-player's rescue of one held with a surgery kit (lib 1.29.0): how, and a tick of it. On the server. */
@@ -122,5 +154,17 @@ final class MedicalService implements MedicalApi {
     @Override
     public boolean treat(LivingEntity patient) {
         return dev.apoc.medical.injury.Mending.mend(patient);
+    }
+
+    /** What a paid treatment that brings one down or held round would mend (lib 1.33.0). On the server. */
+    @Override
+    public java.util.Optional<MedicalApi.Treatment> bringingRound(LivingEntity patient) {
+        return dev.apoc.medical.injury.Mending.ofDown(patient);
+    }
+
+    /** Brings one down or held round, whole: up, every part full, no injury, no lethal wound (lib 1.33.0). On the server. */
+    @Override
+    public boolean bringRound(LivingEntity patient) {
+        return dev.apoc.medical.injury.Mending.bringRound(patient);
     }
 }

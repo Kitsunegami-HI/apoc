@@ -156,6 +156,8 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     /** Who last hurt her, and when (game time). */
     private @Nullable LivingEntity hitBy;
     private long hitAt = Long.MIN_VALUE / 2;
+    /** How many hits that hard ({@link dev.apoc.companion.brain.Jams#HIT_HARD}) she has taken: one cuts her clearing a jam short. */
+    private int hardHits;
     /**
      * What she knows of her enemies by her own senses (apoc-mobs' {@link dev.apoc.mobs.npc.Awareness}, in her profile:
      * {@link dev.apoc.companion.brain.CombatProfile}): noticing over time, her field of view, hearing, where each was last
@@ -353,6 +355,9 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         // Waiting to be rescued, or for her fee: past harm (apoc-medical's held one too), but what passes all (/kill, the void).
         if (!level().isClientSide() && awaitingRescue() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         boolean hurt = super.hurt(source, amount);
+        // Hit as she lies in a bed awake, she is up (vanilla wakes a sleeper as it is; off a surgery bed too); not while
+        // someone treats her there (the lead, 2026-12-19: a hit breaks off no treatment).
+        if (hurt && !level().isClientSide() && lyingAwake() && !ApocServices.get(MedicalApi.KEY).tended(this)) getUpFromBed();
         if (hurt && !level().isClientSide() && source.getEntity() instanceof LivingEntity by && by != this && !SquadView.get().sameSquad(this, by)) {
             grudges.put(by.getUUID(), level().getGameTime() + GRUDGE);
             hitBy = by;
@@ -361,6 +366,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         }
         if (!level().isClientSide()) {
             if (hurt) struck(source, amount);
+            if (hurt && amount >= dev.apoc.companion.brain.Jams.HIT_HARD) hardHits++;
             // A hit that knocks her out does so here (apoc-medical's damage): her clients hear of both at once.
             entityData.set(OUT_COLD, ApocServices.get(MedicalApi.KEY).isOut(this));
             // And her face with it: pain, then cross with whoever did it.
@@ -412,6 +418,70 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         return !awaitingRescue() && super.canBeSeenAsEnemy();
     }
 
+    /** A bed she lies in: its head block, and the way from its foot to its head. */
+    public record InBed(net.minecraft.core.BlockPos head, net.minecraft.core.Direction toHead) {}
+
+    /**
+     * The bed she lies in, laid there (apoc-medical's carrying): a surgery bed's seat (lib {@code MedicalApi#onSurgeryBed};
+     * the seat is at its head, turned to it), or an ordinary bed (vanilla's sleeping, while the bed is there: gone, she is
+     * out of it even before her server says so); null for none. Her clients draw her on her back along it, and no ragdoll.
+     * Either side.
+     */
+    public @javax.annotation.Nullable InBed bed() {
+        net.minecraft.world.entity.Entity seat = getVehicle();
+        if (seat != null && ApocServices.get(MedicalApi.KEY).onSurgeryBed(this)) {
+            return new InBed(seat.blockPosition(), net.minecraft.core.Direction.fromYRot(seat.getYRot()));
+        }
+        net.minecraft.core.Direction toHead = isSleeping() ? getBedOrientation() : null;
+        return toHead != null && toHead.getAxis().isHorizontal() ? new InBed(getSleepingPos().orElseThrow(), toHead) : null;
+    }
+
+    /**
+     * In a bed (laid there, or lying down there herself) or carried on someone's shoulder: she takes no job and fires at
+     * nothing ({@code hub.Duty#free}), and keeps still. Either side.
+     */
+    public boolean laidUp() {
+        return bed() != null || getVehicle() instanceof Player;
+    }
+
+    /**
+     * Lying in a bed awake: up, able to act, there (design doc: companions, 躺上去). She stays until her player's next
+     * order reaches her (her squad brain gets her up), she is hit, the bed goes or she is picked up, or, on a surgery bed,
+     * nothing is left there that surgery mends ({@link #nothingToMend}). Server side.
+     */
+    public boolean lyingAwake() {
+        return bed() != null && dev.apoc.companion.hub.Duty.canAct(this);
+    }
+
+    /** Up out of the bed she lies in: vanilla's waking from an ordinary bed, off a surgery bed's seat. */
+    public void getUpFromBed() {
+        if (isSleeping()) stopSleeping();
+        if (getVehicle() != null && ApocServices.get(MedicalApi.KEY).onSurgeryBed(this)) stopRiding();
+        mended = false;
+    }
+
+    /** Whether surgery has mended something of hers since she lay down on a surgery bed (she thanks them as she gets up). */
+    private boolean mended;
+
+    /**
+     * Lying awake on a surgery bed: once nothing is left there that surgery mends (no part at zero, no lethal wound:
+     * {@code squad.Beds#need}), she gets up, and thanks them if it mended something since she lay down. Checked now and
+     * then.
+     */
+    private void nothingToMend() {
+        if (!lyingAwake() || !ApocServices.get(MedicalApi.KEY).onSurgeryBed(this)) {
+            mended = false;
+            return;
+        }
+        if (dev.apoc.companion.squad.Beds.need(this) > 0) {
+            mended = true;
+            return;
+        }
+        boolean thanks = mended;
+        getUpFromBed();
+        if (thanks) say(Lines.REVIVED_THANKS);
+    }
+
     /** Nobody in her (out cold, or waiting to be rescued): her clients draw her as a ragdoll. */
     public boolean limp() {
         return outCold() || awaitingRescue();
@@ -429,11 +499,12 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
 
     /**
      * Lying limp, her limbs may be a block or two out of her box: drawn while any of them can be seen. So carried on a
-     * shoulder (her box small there, apoc-medical's carrying), draped over it.
+     * shoulder (her box small there, apoc-medical's carrying), draped over it; and in a bed (vanilla's sleeper is a fifth of
+     * a block, at its head), lying along it.
      */
     @Override
     public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
-        return limp() || isPassenger() ? super.getBoundingBoxForCulling().inflate(1.5) : super.getBoundingBoxForCulling();
+        return limp() || isPassenger() || isSleeping() ? super.getBoundingBoxForCulling().inflate(1.5) : super.getBoundingBoxForCulling();
     }
 
     /** Who last hurt her (not one of her squad); null for none. */
@@ -444,6 +515,11 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     /** When she was last hurt by {@link #hitBy}, in game time. */
     public long hitAt() {
         return hitAt;
+    }
+
+    /** How many hits of {@link dev.apoc.companion.brain.Jams#HIT_HARD} or more she has taken (by anyone), on the server. */
+    public int hardHits() {
+        return hardHits;
     }
 
     /**
@@ -477,6 +553,8 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         if (owned) {
             watchOwner();
             sense();
+            // Her two guns: drawing or putting one away, her own worn out, her primary back once the threat eases (副武器).
+            body.holster().tick(level().getGameTime());
         }
         if (tickCount % 10 != 0) return;
         if (owned) {
@@ -684,7 +762,8 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
      * rest keep her standing size (where she rests is safe, and getting up must not put her in a block).
      */
     private void pose() {
-        if (level().isClientSide()) return;
+        // Laid in a bed (vanilla's sleeping), her pose is the bed's.
+        if (level().isClientSide() || isSleeping()) return;
         Doing.Stance stance = stance();
         net.minecraft.world.entity.Pose pose = switch (stance) {
             case CROUCH -> lean() == Doing.Lean.OVER ? net.minecraft.world.entity.Pose.STANDING : net.minecraft.world.entity.Pose.CROUCHING;
@@ -728,6 +807,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
             entityData.set(OUT_COLD, ApocServices.get(MedicalApi.KEY).isOut(this));
             if (talking() && level().getGameTime() >= talkingUntil) entityData.set(TALKING, false);
             if ((tickCount + getId()) % 5 == 0) updateFace();
+            if ((tickCount + getId()) % 10 == 0) nothingToMend();
         }
     }
 
@@ -862,6 +942,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         net.minecraft.nbt.ListTag carried = new net.minecraft.nbt.ListTag();
         for (ItemStack s : supplies) if (!s.isEmpty()) carried.add(s.save(registryAccess()));
         tag.put("supplies", carried);
+        body.holster().save(tag);
     }
 
     @Override
@@ -879,6 +960,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         supplies.clear();
         for (net.minecraft.nbt.Tag t : tag.getList("supplies", net.minecraft.nbt.Tag.TAG_COMPOUND)) ItemStack.parse(registryAccess(), t).ifPresent(supplies::add);
         openShopHere = tag.getBoolean("open_shop");
+        body.holster().load(tag);
     }
 
     @Override

@@ -42,7 +42,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -108,7 +107,7 @@ public final class Drugs {
         ResourceLocation id = idOf(stack.getItem());
         Drug drug = id == null ? null : byId.get(id);
         Body body = drug == null || user instanceof Player || !Bodies.has(user) ? null : Bodies.peek(user);
-        if (body == null || !(choose(body, id, drug, false) instanceof On on) || on.takeOff() || Radiation.needsBed(user, drug)) return null;
+        if (body == null || !(choose(body, id, drug, Surgery.Site.of(Lying.is(user))) instanceof On on) || on.takeOff() || Radiation.needsBed(user, drug)) return null;
         return new dev.apoc.lib.service.MedicalApi.Use(useTicks(Math.max(1, drug.useTicks()), Downed.is(user)), drug.animation().getSerializedName());
     }
 
@@ -118,21 +117,23 @@ public final class Drugs {
         ResourceLocation id = idOf(stack.getItem());
         Drug drug = byId.get(id);
         Body body = Reconciler.settle(user);
-        return administer(null, user, body, id, drug, choose(body, id, drug, false)) == Result.USED;
+        return administer(null, user, body, id, drug, choose(body, id, drug, Surgery.Site.of(Lying.is(user)))) == Result.USED;
     }
 
     /**
      * Whether {@code user}, not a player (a companion), would use {@code stack} on {@code patient} now, another player or
-     * non-player with a body, and how (lib's {@code MedicalApi#plan(user, patient, drug)}, 1.26.0): a plain use on the part
-     * that needs it most ({@link #choose}, as off a bed), not one that takes something off, taking as long as it would take
-     * the user in hand (longer while the user is down).
+     * non-player with a body, and how (lib's {@code MedicalApi#plan(user, patient, drug)}, 1.26.0): a use on the part that
+     * needs it most ({@link #choose}), not one that takes something off, taking as long as it would take the user in hand
+     * (longer while the user is down). A surgery kit operates as a player's does ({@link Surgery}): on a patient lying on
+     * a surgery bed (lib 1.32.0) a part at zero brought back, the lethal wound ended, a part's maximum given back; off a bed
+     * an arm, a leg or the abdomen at zero brought back, short of some of its maximum (the lead, 2026-12-19).
      */
     public static @Nullable dev.apoc.lib.service.MedicalApi.Use planOn(LivingEntity user, LivingEntity patient, net.minecraft.world.item.ItemStack stack) {
         ResourceLocation id = idOf(stack.getItem());
         Drug drug = id == null ? null : byId.get(id);
         if (drug == null || user instanceof Player || user == patient || !Bodies.has(patient)) return null;
         Body body = Bodies.peek(patient);
-        if (body == null || !(choose(body, id, drug, false) instanceof On on) || on.takeOff() || Radiation.needsBed(patient, drug)) return null;
+        if (body == null || !(choose(body, id, drug, Surgery.Site.of(Lying.is(patient))) instanceof On on) || on.takeOff() || Radiation.needsBed(patient, drug)) return null;
         return new dev.apoc.lib.service.MedicalApi.Use(useTicks(Math.max(1, drug.useTicks()), Downed.is(user)), drug.animation().getSerializedName());
     }
 
@@ -146,7 +147,32 @@ public final class Drugs {
         ResourceLocation id = idOf(stack.getItem());
         Drug drug = byId.get(id);
         Body body = Reconciler.settle(patient);
-        return administer(null, patient, body, id, drug, choose(body, id, drug, false)) == Result.USED;
+        return administer(null, patient, body, id, drug, choose(body, id, drug, Surgery.Site.of(Lying.is(patient)))) == Result.USED;
+    }
+
+    /**
+     * Whether {@code user}'s use of {@code stack} on {@code patient} now, as {@code MedicalApi#plan} would have it, stops
+     * or holds back a bleed of theirs (lib 1.38.0 {@code MedicalApi#stopsBleeding}): it goes on a part (or the whole
+     * body) with a bleed still flowing that it treats, takes off, seeks or holds back. So one who gets one down up stops
+     * their bleeding first.
+     */
+    public static boolean stopsBleeding(LivingEntity user, LivingEntity patient, ItemStack stack) {
+        ResourceLocation id = idOf(stack.getItem());
+        Drug drug = id == null ? null : byId.get(id);
+        if (drug == null || (user == patient ? plan(user, stack) : planOn(user, patient, stack)) == null) return false;
+        Body body = Bodies.peek(patient);
+        if (body == null || !(choose(body, id, drug, Surgery.Site.of(Lying.is(patient))) instanceof On on) || on.takeOff()) return false;
+        boolean holds = drug.has(Drug.EffectTypes.STOP_BLEEDING);
+        for (Part part : Part.ALL) {
+            if (on.part() != null && part != on.part() || !(bleedFactor(body, part) > 0)) continue;
+            for (Map.Entry<ResourceLocation, Wound> e : body.wounds(part).entrySet()) {
+                ResourceLocation injury = e.getKey();
+                if (!Injuries.bleeds(injury) || e.getValue().treated()) continue;
+                if (holds || drug.treats().contains(injury) || drug.cures().contains(injury) || drug.seeks().contains(injury)
+                        || drug.alsoTreats().contains(injury)) return true;
+            }
+        }
+        return false;
     }
 
     /** The drug an item is, if any. Server side; clients ask {@link DrugSync}. */
@@ -163,11 +189,16 @@ public final class Drugs {
 
     /**
      * Use it on {@code part} (null for a body or self drug); {@code takeOff}: the use takes the drug off that part instead;
-     * {@code surgery}: it is a surgery kit operating on the part, the patient on a surgery bed ({@link Surgery}).
+     * {@code surgery}: it is a surgery kit operating on the part ({@link Surgery}), at {@code site} (on a surgery bed or off
+     * one; {@link Surgery.Site#NONE} for no surgery).
      */
-    public record On(@Nullable Part part, boolean takeOff, boolean surgery) implements Choice {
+    public record On(@Nullable Part part, boolean takeOff, boolean surgery, Surgery.Site site) implements Choice {
         On(@Nullable Part part, boolean takeOff) {
-            this(part, takeOff, false);
+            this(part, takeOff, false, Surgery.Site.NONE);
+        }
+
+        On(@Nullable Part part, boolean surgery, Surgery.Site site) {
+            this(part, false, surgery, surgery ? site : Surgery.Site.NONE);
         }
     }
 
@@ -176,59 +207,67 @@ public final class Drugs {
 
     /**
      * Where a use goes. A body or self drug goes on the person. A part drug goes on the part that needs it most: the chest
-     * for a lethal wound it stops; on someone lying on a surgery bed ({@code bed}), a part a surgery kit operates on
+     * for a lethal wound it stops; on someone lying on a surgery bed ({@code site}), a part a surgery kit operates on
      * ({@link Surgery}); one with a wound it treats, seeks or cures (in the order the data lists them, then the worse
-     * wound, then the emptier part), and not already under the same drug; without wounds to look for (a field kit), the
-     * emptiest part it can fill. A drug that stays on until taken off (a tourniquet) comes off a part it is on when there
-     * is no other part for it, and goes back to the player; it also comes off by itself, and goes back, once the wound it
-     * is there for is treated.
+     * wound, then the emptier part), and not already under the same drug; off a bed, after those, a part a surgery kit
+     * operates on; without wounds to look for (a field kit), the emptiest part it can fill. A drug that stays on until
+     * taken off (a tourniquet) comes off a part it is on when there is no other part for it, and goes back to the player;
+     * it also comes off by itself, and goes back, once the wound it is there for is treated. {@link Surgery.Site#NONE}: a
+     * plain use, which never operates.
      */
-    public static Choice choose(Body body, ResourceLocation id, Drug drug, boolean bed) {
+    public static Choice choose(Body body, ResourceLocation id, Drug drug, Surgery.Site site) {
         if (drug.target() != Drug.Target.PART) {
-            Component why = whyNot(body, drug, Part.CHEST, bed);
+            Component why = whyNot(body, drug, Part.CHEST, site);
             return why == null ? new On(null, false) : new Nothing(why);
         }
         boolean looks = !drug.treats().isEmpty() || !drug.seeks().isEmpty() || !drug.cures().isEmpty();
         Part best = null;
         float bestScore = Float.NEGATIVE_INFINITY;
         for (Part part : Part.ALL) {
-            if (on(body, id, part) || whyNot(body, drug, part, bed) != null) continue;
+            if (on(body, id, part) || whyNot(body, drug, part, site) != null) continue;
             float score = PartRule.of(drug).stops(part, body.lethal(), body.stabilized()) ? Float.POSITIVE_INFINITY
-                    : operates(body, drug, part, bed) ? 100 + 1 - body.fraction(part)
+                    : operates(body, drug, part, site) ? site == Surgery.Site.BED ? 100 + 1 - body.fraction(part)
+                            : Math.max(woundScore(body, drug, part), FIELD_SURGERY)
                     : looks ? woundScore(body, drug, part) : healScore(body, drug, part);
             if (score > bestScore) {
                 bestScore = score;
                 best = part;
             }
         }
-        if (best != null) return new On(best, false, operates(body, drug, best, bed));
+        if (best != null) return new On(best, operates(body, drug, best, site), site);
         if (drug.curve().indefinite()) {
             for (Part part : Part.ALL) if (on(body, id, part)) return new On(part, true);
         }
         return new Nothing(Component.translatable("apoc_medical.drug.nothing_to_treat"));
     }
 
+    /** Off a surgery bed, where a part a surgery kit operates on and has no wound it looks for comes among the rest: last. */
+    private static final float FIELD_SURGERY = -100;
+
     /**
      * Whether a use of {@code drug} can go on {@code part}, chosen by the player (the medical screen, #135): the rules
      * {@link #choose} picks a part by, for that part alone. A body or self drug goes on the person wherever it is put. A
      * drug that stays on until taken off (a tourniquet), put on the part it is on, comes off.
      */
-    public static Choice chooseOn(Body body, ResourceLocation id, Drug drug, Part part, boolean bed) {
+    public static Choice chooseOn(Body body, ResourceLocation id, Drug drug, Part part, Surgery.Site site) {
         if (drug.target() == Drug.Target.PART && on(body, id, part)) {
             return drug.curve().indefinite() ? new On(part, true) : new Nothing(Component.translatable("apoc_medical.drug.already_on"));
         }
-        Component why = whyNot(body, drug, part, bed);
+        Component why = whyNot(body, drug, part, site);
         if (why != null) return new Nothing(why);
-        return drug.target() == Drug.Target.PART ? new On(part, false, operates(body, drug, part, bed)) : new On(null, false);
+        return drug.target() == Drug.Target.PART ? new On(part, operates(body, drug, part, site), site) : new On(null, false);
     }
 
-    private static @Nullable Component whyNot(Body body, Drug drug, Part part, boolean bed) {
-        return PartRule.of(drug).whyNot(part, BodySync.part(body, part), body.lethal(), body.stabilized(), Surgery.kit(drug.item()), bed);
+    /** Why it cannot go there; a surgery kit's surgery counts only where the use may operate ({@code site}). */
+    private static @Nullable Component whyNot(Body body, Drug drug, Part part, Surgery.Site site) {
+        return PartRule.of(drug).whyNot(part, BodySync.part(body, part), body.lethal(), body.stabilized(),
+                site != Surgery.Site.NONE && Surgery.kit(drug.item()), site == Surgery.Site.BED);
     }
 
-    /** Whether a use of {@code drug} on {@code part} is surgery: a surgery kit, the patient on a bed, and the part needing it. */
-    private static boolean operates(Body body, Drug drug, @Nullable Part part, boolean bed) {
-        return bed && part != null && Surgery.kit(drug.item()) && Surgery.needed(part, BodySync.part(body, part), body.lethal());
+    /** Whether a use of {@code drug} on {@code part} is surgery: a surgery kit, a use that may operate, and the part needing it there. */
+    private static boolean operates(Body body, Drug drug, @Nullable Part part, Surgery.Site site) {
+        return site != Surgery.Site.NONE && part != null && Surgery.kit(drug.item())
+                && Surgery.needed(part, BodySync.part(body, part), body.lethal(), site == Surgery.Site.BED);
     }
 
     /** How much a part needs the drug: by which of its wounds it looks for (earlier first), then severity, then emptiness. */
@@ -273,43 +312,44 @@ public final class Drugs {
     }
 
     /*
-     * What a use is (surgery or not, and for surgery on which part) is decided when it begins, from {@link #choose} or
-     * {@link #chooseOn} with the patient on a bed or not, and kept: a plain use ends as a plain use however the patient
-     * lies by then ({@link #administer}), and a surgery ends as surgery on its part or not at all ({@link #operate}).
+     * What a use is (surgery or not, on a bed or off one, and for surgery on which part) is decided when it begins, from
+     * {@link #choose} or {@link #chooseOn} with the patient on a bed or not, and kept: a plain use ends as a plain use
+     * however the patient lies by then and whatever the part has come to ({@link #administer}), and a surgery ends as
+     * that surgery on its part or not at all ({@link #operate}).
      */
 
     /**
      * {@code player} uses the drug {@code id} (the item's use has finished), a plain use: puts it to work on the part
-     * chosen now as off a bed, or takes it off. A use in hand that began as surgery ends by {@link #operate} instead.
+     * chosen now, no surgery, or takes it off. A use in hand that began as surgery ends by {@link #operate} instead.
      */
     public static Result administer(ServerPlayer player, ResourceLocation id) {
         Drug drug = byId.get(id);
         if (drug == null) return Result.NOTHING;
         Body body = Reconciler.settle(player);
-        return administer(player, player, body, id, drug, choose(body, id, drug, false));
+        return administer(player, player, body, id, drug, choose(body, id, drug, Surgery.Site.NONE));
     }
 
     /**
      * {@code user} uses the drug {@code id} on {@code patient}'s {@code part}, as chosen on the medical screen (#135), a
-     * plain use, if it can go there now ({@link #chooseOn}, as off a bed); a drug taken off goes back to the user.
+     * plain use, if it can go there now ({@link #chooseOn}, no surgery); a drug taken off goes back to the user.
      */
     public static Result administer(ServerPlayer user, LivingEntity patient, ResourceLocation id, Part part) {
         Drug drug = byId.get(id);
         if (drug == null) return Result.NOTHING;
         Body body = Reconciler.settle(patient);
-        return administer(user, patient, body, id, drug, chooseOn(body, id, drug, part, false));
+        return administer(user, patient, body, id, drug, chooseOn(body, id, drug, part, Surgery.Site.NONE));
     }
 
     /**
-     * {@code user} ends a surgery with the kit {@code id} on {@code patient}'s {@code part}, one that began as surgery: only
-     * if the patient still lies on a surgery bed and the part still needs it (someone else may have done it meanwhile).
-     * Otherwise nothing is done and nothing spent ({@link Result#NOTHING}).
+     * {@code user} ends a surgery with the kit {@code id} on {@code patient}'s {@code part}, one that began as surgery at
+     * {@code site}: only if the part still needs it there (someone else may have done it meanwhile), and for one begun on a
+     * surgery bed only if the patient still lies on one. Otherwise nothing is done and nothing spent ({@link Result#NOTHING}).
      */
-    public static Result operate(ServerPlayer user, LivingEntity patient, ResourceLocation id, Part part) {
+    public static Result operate(ServerPlayer user, LivingEntity patient, ResourceLocation id, Part part, Surgery.Site site) {
         Drug drug = byId.get(id);
-        if (drug == null || !Lying.is(patient)) return Result.NOTHING;
+        if (drug == null || site == Surgery.Site.NONE || site == Surgery.Site.BED && !Lying.is(patient)) return Result.NOTHING;
         Body body = Reconciler.settle(patient);
-        return chooseOn(body, id, drug, part, true) instanceof On on && on.surgery() ? administer(user, patient, body, id, drug, on) : Result.NOTHING;
+        return chooseOn(body, id, drug, part, site) instanceof On on && on.surgery() ? administer(user, patient, body, id, drug, on) : Result.NOTHING;
     }
 
     /**
@@ -341,7 +381,7 @@ public final class Drugs {
         }
         // Instant drugs (a bandage) work this very tick.
         work(patient, body);
-        if (operates && !patient.isDeadOrDying()) Surgery.operate(patient, on.part());
+        if (operates && !patient.isDeadOrDying()) Surgery.operate(patient, on.part(), on.site(), drug);
         return Result.USED;
     }
 
@@ -550,15 +590,6 @@ public final class Drugs {
     /** The pain the drugs take away. */
     public static float painRelief(Body body) {
         return level(body, Drug.EffectTypes.SUPPRESS_PAIN, null);
-    }
-
-    /** Being hurt stops the use of an interruptible drug (design: every treatment takes time and can be interrupted). */
-    @SubscribeEvent
-    static void interrupt(LivingDamageEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !player.isUsingItem() || event.getOriginalDamage() <= 0) return;
-        if (!(player.getUseItem().getItem() instanceof DrugItem item)) return;
-        DrugSync.Info info = DrugSync.info(item);
-        if (info != null && info.interruptible()) player.stopUsingItem();
     }
 
     /** How long using an item takes for {@code player}: longer while downed. */

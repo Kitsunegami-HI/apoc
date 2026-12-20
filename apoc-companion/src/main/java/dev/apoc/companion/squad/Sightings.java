@@ -72,6 +72,11 @@ public final class Sightings {
                 || state.is(BlockTags.DOORS) || state.is(BlockTags.TRAPDOORS) || state.is(BlockTags.FENCE_GATES);
     }
 
+    /** Whether a ping on {@code pos} is on a bed: an ordinary one or a surgery bed ({@link Beds#is}). */
+    public static boolean bed(net.minecraft.world.level.Level level, BlockPos pos) {
+        return Beds.is(level, pos);
+    }
+
     /** Where a door stands: its lower half, for a door of two. */
     public static BlockPos doorBase(BlockPos pos, BlockState state) {
         return state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) && state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER

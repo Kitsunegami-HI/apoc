@@ -6,7 +6,9 @@ import dev.apoc.lib.service.DifficultyQuery;
 import dev.apoc.lib.service.PickupQuery;
 import dev.apoc.lib.service.SquadControl;
 import dev.apoc.lib.service.SquadView;
+import dev.apoc.raid.arcade.ArcadeLoot;
 import dev.apoc.raid.collectible.Collectibles;
+import dev.apoc.raid.collectible.NeuralyzerFlash;
 import dev.apoc.raid.compat.GunMods;
 import dev.apoc.raid.disaster.Disasters;
 import dev.apoc.raid.extraction.Extractions;
@@ -69,6 +71,8 @@ public final class ApocRaid {
         RaidFoods.register(modBus);
         UnstoppableDrink.register(modBus);
         Collectibles.register(modBus);
+        ArcadeLoot.register(modBus);
+        modBus.addListener(NeuralyzerFlash::register);
         SearchableBlocks.register(modBus);
         Sorties.register(modBus);
         PlayerDifficulty.register(modBus);

@@ -4,5 +4,5 @@
   "use_ticks": 120,
   "target": "part",
   "animation": "wrap",
-  "treats": ["apoc_medical:heavy_bleed"]
+  "treats": ["apoc_medical:heavy_bleed", "apoc_medical:light_bleed"]
 }

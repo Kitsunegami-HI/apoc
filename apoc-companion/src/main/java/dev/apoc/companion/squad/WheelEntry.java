@@ -29,6 +29,8 @@ public enum WheelEntry {
     WALL_CHARGE,
     /** Someone down: go and help them up. */
     HELP_UP,
+    /** A bed: one goes and lies down in it, awake (the one selected; for the whole squad, who needs surgery most, else the nearest). */
+    LIE_DOWN,
     /** One's own companion: select her, or let her go if she is selected. */
     SELECT,
     /** One's own companion: she alone follows. */

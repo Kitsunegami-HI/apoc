@@ -32,7 +32,7 @@ import net.minecraft.world.phys.Vec3;
  *   <li>an enemy at arm's length: she shoves it off (her shots at it are her shooting's, which fires point blank whatever
  *   the rule);</li>
  *   <li>hit from afar where she stands in the open: she gets behind something, out of its sight, for a while (shorter the
- *   braver she is).</li>
+ *   braver she is); not while she has a treatment under way, which a hit does not break off (the lead, 2026-12-19).</li>
  * </ul>
  * Then back to her job, which the brain sees to afresh. A hired companion's, on duty or not.
  */
@@ -63,7 +63,7 @@ public final class ReflexGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (her.getOwnerUUID() == null || her.keepsShop() || !Duty.canAct(her) || her.level().isClientSide()) return false;
+        if (her.getOwnerUUID() == null || her.keepsShop() || !Duty.free(her) || her.level().isClientSide()) return false;
         long now = her.level().getGameTime();
         Vec3 danger = danger();
         if (danger != null) {
@@ -78,8 +78,8 @@ public final class ReflexGoal extends Goal {
                 return true;
             }
         }
-        // At a fighting job her fighting body sees to cover itself.
-        if (now - lastCover >= COVER_AGAIN && !her.body().job().kind().fighting() && hitInTheOpen(now)) {
+        // At a fighting job her fighting body sees to cover itself; at a treatment under way she keeps at it.
+        if (now - lastCover >= COVER_AGAIN && !her.body().job().kind().fighting() && !her.body().tending() && hitInTheOpen(now)) {
             Vec3 cover = cover(her.hitBy());
             if (cover != null) {
                 kind = Kind.COVER;
@@ -94,7 +94,7 @@ public final class ReflexGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        if (kind == null || !Duty.canAct(her)) return false;
+        if (kind == null || !Duty.free(her)) return false;
         return switch (kind) {
             case FLEE -> {
                 Vec3 still = danger();

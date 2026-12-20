@@ -47,6 +47,23 @@ public final class Lines {
      * first (lib 1.31.0; the lead, 2026-12-19).
      */
     public static final String NEEDS_BED = "needs_bed";
+    /**
+     * Sent to lie down in a bed (the lead, 2026-12-19): the order taken; the bed taken by somebody else when she would lie
+     * down in it.
+     */
+    public static final String ACK_BED = "ack_bed", BED_TAKEN = "bed_taken";
+    /** Her armour mended with the last thing she had that mends armour (design doc: 修护甲; the lead, 2026-12-19). */
+    public static final String OUT_OF_REPAIRS = "out_of_repairs";
+    /**
+     * Guns that jam (design doc: 卡壳; the lead, 2026-12-19): hers jammed in a fight, called at once; taking up the cover of
+     * one of them whose gun is jammed (a companion clearing hers, or her player).
+     */
+    public static final String JAMMED = "jammed", COVERING = "covering";
+    /**
+     * Her two guns (design doc: 副武器; the lead, 2026-12-19): her sidearm drawn in a fight, her gun empty or jammed with them
+     * on her; the gun in her hand worn out, done for.
+     */
+    public static final String SIDEARM = "sidearm", GUN_BROKEN = "gun_broken";
 
     /** How many lines each event has, in every character's table. */
     static final Map<String, Integer> COUNT = Map.ofEntries(
@@ -58,7 +75,8 @@ public final class Lines {
             Map.entry(FLASH_OUT, 4), Map.entry(SMOKE_OUT, 4), Map.entry(CANT_REACH, 4), Map.entry(COVER_ME, 4), Map.entry(HEALING_OTHER, 4),
             Map.entry(PLAYER_DOWNED, 4), Map.entry(HURT, 4), Map.entry(DOWNED, 4), Map.entry(REVIVED_THANKS, 4),
             Map.entry(BREACH_COUNTDOWN, 4), Map.entry(BREACH_GO, 4), Map.entry(CHARGE_SET, 4), Map.entry(NO_ITEM, 4), Map.entry(CLEAR_SIDE, 4),
-            Map.entry(ROOM_CLEAR, 4), Map.entry(NEEDS_BED, 4));
+            Map.entry(ROOM_CLEAR, 4), Map.entry(NEEDS_BED, 4), Map.entry(ACK_BED, 4), Map.entry(BED_TAKEN, 4), Map.entry(OUT_OF_REPAIRS, 4),
+            Map.entry(JAMMED, 4), Map.entry(COVERING, 4), Map.entry(SIDEARM, 4), Map.entry(GUN_BROKEN, 4));
     /** How many quiet lines each event that has them has. */
     static final Map<String, Integer> QUIET = Map.of(ACK_MOVE, 3, ACK_FOLLOW, 3, ACK_HOLD, 3, ACK_REGROUP, 3, ACK_ROE_HOLD, 3, ACK_STACK, 3,
             HALT_WATCH, 3, CONTACT, 3);
