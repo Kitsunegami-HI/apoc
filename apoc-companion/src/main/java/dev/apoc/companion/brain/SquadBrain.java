@@ -10,6 +10,7 @@ import dev.apoc.companion.recruit.Hires;
 import dev.apoc.companion.rescue.Plight;
 import dev.apoc.companion.body.Throws;
 import dev.apoc.companion.speech.Speech;
+import dev.apoc.companion.squad.Beds;
 import dev.apoc.companion.squad.Engagement;
 import dev.apoc.companion.squad.Order;
 import dev.apoc.companion.squad.OrderKind;
@@ -48,9 +49,11 @@ import net.minecraft.world.phys.Vec3;
  * server, thinking every {@link #EVERY} ticks. Each round it reads its players ({@link Leader}), what the squad sees
  * ({@link Blackboard}), and each player's orders ({@link Squads#orders}: only her own player's orders bind a companion,
  * and one he selected takes his order alone); lists the jobs there are (a place in his formation, a point to hold or go
- * to, a door, someone to help up and someone to cover that, one held to bring round with a kit) and hands them out one
- * each ({@link Assign}), by fit: what she is good at, her gun, how far she is, her wounds, and the job she is on counting
- * more. A job no one can do is said.
+ * to, a door, someone to help up and someone to cover that, one held to bring round with a kit, a bed one is sent to lie
+ * down in) and hands them out one each ({@link Assign}), by fit: what she is good at, her gun, how far she is, her
+ * wounds, and the job she is on counting more. A job no one can do is said. One lying in a bed awake, or carried on a
+ * shoulder, takes no job ({@link CompanionEntity#laidUp}); any order of her player's that reaches her gets her out of
+ * the bed, and others see to her there as to anyone hurt.
  * A new order reaches each a moment after she hears it, at her own pace; one of them answers it.
  */
 public final class SquadBrain {
@@ -76,6 +79,8 @@ public final class SquadBrain {
     static final int UNREACHABLE = 200;
     /** A job's weight: an order (someone down or hurt weighs more: {@link Casualties}). */
     static final double ORDERED = 10;
+    /** The weight of going to lie down in a bed she was sent to: more than anything else there is (she alone may). */
+    static final double BED_WEIGHT = ORDERED * 20;
     /** The surgery kit, in what is said when none of them carries one. */
     static final String SURGERY_KIT = "apoc_companion.squad.item.surgery_kit";
     /** How near the one treating her must be for one being treated by another to hold still for it (blocks). */
@@ -87,8 +92,8 @@ public final class SquadBrain {
     static final double CONTACT_APART = 12;
     /** How long after a contact the others may answer it (ticks, at least); how likely, as chatty as she is. */
     static final int REPLY_AFTER = 30;
-    /** Quiet this long after a fight in which they fired (ticks), one says it is over. */
-    static final int FIGHT_OVER = 100;
+    /** Quiet this long after a fight (ticks), it is over: each tops off her gun ({@link TopOff}), and one says so if they fired. */
+    public static final int FIGHT_OVER = 100;
 
     /** What one does while the others rest. */
     public enum Rest { WATCH, CHECK_GEAR, IDLE, SIT, LIE }
@@ -192,6 +197,12 @@ public final class SquadBrain {
     private final Map<String, Boolean> kits = new HashMap<>();
     /** Whether each carries a surgery kit that brings each held one round this round: "her id|their id". */
     private final Map<String, Boolean> kitsFor = new HashMap<>();
+    /** Whether each carries what stops the bleeding of each one down this round: "her id|their id". */
+    private final Map<String, Boolean> staunches = new HashMap<>();
+    /** Those given a fighting job of their own this round (a position, a bound): a jam of theirs their fight clears. */
+    private final java.util.Set<UUID> fightsFor = new java.util.HashSet<>();
+    /** After a fight, who is to top off her gun, from when (design doc: 打完补弹; {@link TopOff}): her id to the game time. */
+    final Map<UUID, Long> topOff = new HashMap<>();
 
     /** A retreat under fire, by bounds ({@link Bounding}): which half moves now, since when, and where each mover goes. */
     static final class Bound {
@@ -375,8 +386,8 @@ public final class SquadBrain {
 
     /**
      * Hands out whom each fires at ({@link Targeting}): one marked for focus to all it is marked for; then what threatens a
-     * player most; then by weapon and specialty, spread out. Those reloading or out of rounds get none, so what they were on
-     * goes to the others while they reload.
+     * player most; then by weapon and specialty, spread out. Those reloading, out of rounds or with their gun jammed get
+     * none, so what they were on goes to the others meanwhile.
      */
     private void target(long now) {
         if (!board.anyKnown()) {
@@ -386,10 +397,10 @@ public final class SquadBrain {
         List<Targeting.Shooter> shooters = new ArrayList<>();
         Map<UUID, UUID> focus = new HashMap<>();
         for (CompanionEntity c : members) {
-            if (!Duty.canAct(c)) continue;
-            boolean caring = caring(c, now);
-            boolean able = armed(c) && !board.reloading(c.getUUID(), now) && !caring;
-            if (caring && board.targets.containsKey(c.getUUID())) handed.put(c.getUUID(), board.targets.get(c.getUUID()));
+            if (!Duty.free(c)) continue;
+            boolean caring = caring(c, now), jammed = Jams.jammed(c);
+            boolean able = armed(c) && !board.reloading(c.getUUID(), now) && !caring && !jammed;
+            if ((caring || jammed) && board.targets.containsKey(c.getUUID())) handed.put(c.getUUID(), board.targets.get(c.getUUID()));
             shooters.add(new Targeting.Shooter(c.getUUID(), c.position(), c.weapon(), c.persona().specialty(), board.targets.get(c.getUUID()), able));
             ServerPlayer owner = player(c.getOwnerUUID());
             Order marked = owner == null ? null : Squads.orders(owner).focus(c.getUUID());
@@ -415,10 +426,10 @@ public final class SquadBrain {
         board.targets.putAll(Targeting.assign(shooters, foes, focus));
     }
 
-    /** Whether the companion {@code id} has handed her target over: reloading, or seeing to a casualty. */
+    /** Whether the companion {@code id} has handed her target over: reloading, seeing to a casualty, or her gun jammed. */
     private boolean busy(UUID id, long now) {
         CompanionEntity c = member(id);
-        return board.reloading(id, now) || c != null && caring(c, now);
+        return board.reloading(id, now) || c != null && (caring(c, now) || Jams.jammed(c));
     }
 
     /** Whether {@code c} is seeing to one of the squad now: treating, helping up, dragging. */
@@ -483,7 +494,10 @@ public final class SquadBrain {
         }
     }
 
-    /** A while after a fight in which they fired, quiet, the chattiest of them says it is over. */
+    /**
+     * A while after a fight, quiet: each whose gun wants it tops it off, one after another ({@link TopOff}); and if they
+     * fired in it, the chattiest of them says it is over.
+     */
     private void fightOver(long now) {
         if (board.anyKnown() || board.fightSince == Long.MIN_VALUE / 2 || board.quietSince == Long.MIN_VALUE / 2 || now - board.quietSince < FIGHT_OVER) return;
         boolean fired = board.fired;
@@ -495,10 +509,41 @@ public final class SquadBrain {
         smokes.clear();
         drags.clear();
         smokedFor.clear();
+        topOffs(now);
         if (!fired) return;
         CompanionEntity talker = null;
         for (CompanionEntity c : members) if (Duty.canAct(c) && (talker == null || c.persona().chattiness() > talker.persona().chattiness())) talker = c;
         if (talker != null) Speech.say(talker, Lines.FIGHT_OVER, Map.of());
+    }
+
+    /**
+     * Those whose gun wants topping off now ({@link TopOff#needs}), each from after her own reaction, none less than
+     * {@link TopOff#APART} after another.
+     */
+    private void topOffs(long now) {
+        topOff.clear();
+        List<long[]> at = new ArrayList<>();
+        for (int i = 0; i < members.size(); i++) {
+            CompanionEntity c = members.get(i);
+            if (Duty.free(c) && TopOff.needs(c)) at.add(new long[] {now + c.persona().reactionTicks(c.getRandom()), i});
+        }
+        at.sort(Comparator.comparingLong(a -> a[0]));
+        long prev = Long.MIN_VALUE / 2;
+        for (long[] a : at) {
+            long t = Math.max(a[0], prev + TopOff.APART);
+            topOff.put(members.get((int) a[1]).getUUID(), t);
+            prev = t;
+        }
+    }
+
+    /** {@code her} has topped off her gun after the fight, or had nothing to: not again till after the next. */
+    public void toppedOff(CompanionEntity her) {
+        if (topOff.remove(her.getUUID()) != null) replan = true;
+    }
+
+    /** For tests: whether {@code her} is to top off her gun after the fight, and has not yet. */
+    public boolean toppingOff(UUID her) {
+        return topOff.containsKey(her);
     }
 
     /** Whether the squad is in a fight: an enemy known. */
@@ -520,8 +565,13 @@ public final class SquadBrain {
     private void plan(long now) {
         heldNow.clear();
         kitsFor.clear();
+        staunches.clear();
+        fightsFor.clear();
         List<CompanionEntity> able = new ArrayList<>();
-        for (CompanionEntity c : members) if (Duty.canAct(c)) able.add(c);
+        for (CompanionEntity c : members) {
+            if (Duty.free(c)) able.add(c);
+            else if (c.lyingAwake()) bedDone(c);
+        }
         List<Spec> specs = new ArrayList<>();
         Map<UUID, List<CompanionEntity>> byLeader = new LinkedHashMap<>();
         for (CompanionEntity c : able) byLeader.computeIfAbsent(c.getOwnerUUID(), id -> new ArrayList<>()).add(c);
@@ -531,20 +581,26 @@ public final class SquadBrain {
             if (p == null) continue;
             Leader l = leader(p, now);
             Orders orders = Squads.orders(p);
+            // Ordered to lie down in a bed: that alone, until she lies there.
+            List<CompanionEntity> his = new ArrayList<>();
+            for (CompanionEntity c : e.getValue()) {
+                Order bed = orders.bed(c.getUUID());
+                if (bed == null || !bed(specs, c, bed, orders, now)) his.add(c);
+            }
             Map<Order, List<CompanionEntity>> groups = new LinkedHashMap<>();
-            for (CompanionEntity c : e.getValue()) groups.computeIfAbsent(orders.standing(c.getUUID()), o -> new ArrayList<>()).add(c);
+            for (CompanionEntity c : his) groups.computeIfAbsent(orders.standing(c.getUUID()), o -> new ArrayList<>()).add(c);
             Halt halt = Halt.of(l.still(now), board.anyKnown());
             halts.put(p.getUUID(), halt);
             for (Map.Entry<Order, List<CompanionEntity>> g : groups.entrySet()) standing(specs, p, l, g.getKey(), g.getValue(), halt, now);
             // Ordered to help someone up: one goes, one covers. One held is brought round with a kit instead.
             Map<Order, List<CompanionEntity>> helps = new LinkedHashMap<>();
-            for (CompanionEntity c : e.getValue()) {
+            for (CompanionEntity c : his) {
                 Order help = orders.help(c.getUUID());
                 if (help != null && help.target() != null && help.target().entity() != null) helps.computeIfAbsent(help, o -> new ArrayList<>()).add(c);
             }
             for (Map.Entry<Order, List<CompanionEntity>> h : helps.entrySet()) {
                 Entity who = level.getEntity(h.getKey().target().entity());
-                if (who instanceof LivingEntity down && down(down) && !carried(down)) help(specs, down, h.getValue(), ORDERED * 9, true);
+                if (who instanceof LivingEntity down && down(down) && !carried(down)) help(specs, able, down, h.getValue(), ORDERED * 9, true);
                 else if (who instanceof LivingEntity held && rescuable(held)) rescue(specs, held, h.getValue(), ORDERED * 9);
             }
         }
@@ -555,7 +611,15 @@ public final class SquadBrain {
         playerFlashes.removeIf(f -> f.isRemoved());
         // Those of the squad down or hurt: one job for each, and one to cover it (玩家倒地最优先); those held, after them.
         casualties(specs, able, now);
+        // Each her own worn armour, at a quiet moment (修护甲): after every casualty, before her place.
+        mends(specs, able);
+        // Guns jammed (卡壳): in a fight one of the squad covers each whose gun is; out of her fight she clears hers where she stands.
+        jams(specs, able);
+        // After a fight, each tops off her gun where she stands, once, in her turn (打完补弹).
+        reloads(specs, able, now);
         holds.keySet().retainAll(heldNow);
+        // Those not able to take a job (down, in a bed, carried) have none: none left over for when they are up again.
+        assigned.keySet().removeIf(id -> able.stream().noneMatch(c -> c.getUUID().equals(id)));
         if (able.isEmpty()) return;
 
         double[][] score = new double[able.size()][specs.size()];
@@ -661,6 +725,34 @@ public final class SquadBrain {
         }
     }
 
+    /**
+     * {@code her}, ordered to lie down in a bed ({@link OrderKind#LIE_DOWN}): a job of hers alone, weighing more than any
+     * other, to go there; her body lies her down in it once there, and the order is done. The bed gone, the order is over;
+     * somebody else lying in it, she says so and it is over. Whether she has the job.
+     */
+    private boolean bed(List<Spec> specs, CompanionEntity her, Order order, Orders orders, long now) {
+        BlockPos at = order.target() == null ? null : order.target().block();
+        Beds.Bed bed = at == null ? null : Beds.at(level, at);
+        if (bed == null || bed.taken()) {
+            orders.bedDone(her.getUUID());
+            if (bed != null) lines.add(new Scheduled(her, Lines.BED_TAKEN, Map.of(), now + her.persona().reactionTicks(her.getRandom())));
+            return false;
+        }
+        Job job = new Job(Job.Kind.BED, "bed|" + her.getUUID() + "|" + order.givenAt(), her.getOwnerUUID(), Vec3.atBottomCenterOf(bed.head()),
+                bed.toHead().toYRot(), null, null, false, Halt.MOVING, true);
+        specs.add(new Spec(job, c -> c == her ? BED_WEIGHT : Assign.CANNOT, true, null));
+        return true;
+    }
+
+    /** {@code c} lies awake in the bed she was sent to: the order is done (her body says so as she lies down; this, whatever laid her there). */
+    private void bedDone(CompanionEntity c) {
+        ServerPlayer p = player(c.getOwnerUUID());
+        Order order = p == null ? null : Squads.orders(p).bed(c.getUUID());
+        CompanionEntity.InBed in = c.bed();
+        Beds.Bed bed = order == null || order.target() == null || order.target().block() == null ? null : Beds.at(level, order.target().block());
+        if (bed != null && in != null && bed.head().equals(in.head())) Squads.orders(p).bedDone(c.getUUID());
+    }
+
     /** The jobs of a group of one player's companions under one standing order. */
     private void standing(List<Spec> specs, ServerPlayer p, Leader l, Order order, List<CompanionEntity> group, Halt halt, long now) {
         UUID pid = p.getUUID();
@@ -756,6 +848,7 @@ public final class SquadBrain {
             float yaw = k != null ? yawOf(her.position(), k.at()) : enemies != null ? yawOf(her.position(), enemies) : at.yaw();
             Job job = new Job(Job.Kind.FIGHT, "fight|" + her.getUUID() + "|" + order.givenAt(), pid, centre, yaw, target, null, false, Halt.MOVING, false, leash);
             specs.add(new Spec(job, c -> c == her ? ORDERED + 1 : Assign.CANNOT, false, null));
+            fightsFor.add(her.getUUID());
         }
     }
 
@@ -827,6 +920,7 @@ public final class SquadBrain {
             Job job = new Job(Job.Kind.BOUND, "bound|" + her.getUUID() + "|" + order.givenAt() + "|" + (moves ? "move" + b.phase : "cover" + b.phase), pid, anchor, yaw, target,
                     null, false, Halt.MOVING, moves, moves ? 3 : 2.5);
             specs.add(new Spec(job, c -> c == her ? ORDERED + 1 : Assign.CANNOT, false, null));
+            fightsFor.add(her.getUUID());
         }
         return true;
     }
@@ -941,7 +1035,8 @@ public final class SquadBrain {
      * <ul>
      *   <li>One down or out cold (a player first, then a companion) is helped up: in a retreat under fire, dragged back to
      *   the point first; in sight of enemies who shoot (her player's rule free fire or on his lead), dragged to the nearest
-     *   cover first, unless one of them carries smoke (it goes down between her and them) or there is none near.</li>
+     *   cover first, unless one of them carries smoke (it goes down between her and them) or there is none near. Still
+     *   bleeding, one who carries what stops it stops it first ({@link #help}).</li>
      *   <li>One on their feet who has something to treat ({@link #treat}): herself, or another; none while an enemy known
      *   sees them (she gets into cover first).</li>
      *   <li>Holding fire, no one goes to one whom a known enemy sees (save on her player's order).</li>
@@ -972,7 +1067,7 @@ public final class SquadBrain {
         List<Blackboard.Known> known = board.known();
         for (LivingEntity d : down) {
             // Her player sent them to her: that is the one job for her (see plan).
-            if (specs.stream().anyMatch(s -> s.job().kind() == Job.Kind.HELP_UP && d.getUUID().equals(s.job().about()))) continue;
+            if (seenTo(specs, d)) continue;
             double weight = Casualties.weight(d instanceof Player, true, 0);
             Vec3 to = drags.get(d.getUUID());
             if (to != null) {
@@ -987,22 +1082,38 @@ public final class SquadBrain {
                 cover(specs, d, weight, null, d.position().add(Formation.travel(out).scale(2.5)), out, false);
                 continue;
             }
-            help(specs, d, null, weight, false);
+            help(specs, able, d, null, weight, false);
         }
         for (ServerPlayer p : players) if (!down(p)) treat(specs, p, able, known);
         for (CompanionEntity c : able) treat(specs, c, able, known);
+        // One lying in a bed awake is seen to there by another (on a surgery bed, a kit brings back a part at zero).
+        for (CompanionEntity c : members) if (c.lyingAwake()) treat(specs, c, able, known);
         for (CompanionEntity h : held) heldRescue(specs, h, known);
     }
 
-    /** Someone down: one to help them up (a medic first, then the nearest), and, with another to spare, one to cover her. */
-    private void help(List<Spec> specs, LivingEntity down, @Nullable List<CompanionEntity> bound, double weight, boolean ordered) {
-        if (specs.stream().anyMatch(s -> s.job().kind() == Job.Kind.HELP_UP && down.getUUID().equals(s.job().about()))) return;
+    /** Whether one of {@code specs} already sees to {@code down}: helping them up, or stopping their bleeding first. */
+    private static boolean seenTo(List<Spec> specs, LivingEntity down) {
+        return specs.stream().anyMatch(s -> (s.job().kind() == Job.Kind.HELP_UP || s.job().kind() == Job.Kind.TREAT) && down.getUUID().equals(s.job().about()));
+    }
+
+    /**
+     * Someone down: one to help them up (a medic first, then the nearest), and, with another to spare, one to cover her.
+     * Still bleeding, and one of those who could go carries what stops it (apoc-medical's word, lib 1.38.0
+     * {@code MedicalApi#stopsBleeding}), that one stops it first (the lead, 2026-12-19: got up bleeding, one bleeds out in
+     * moments): a treatment, by the same weights; once it has stopped, the next round has her helped up.
+     */
+    private void help(List<Spec> specs, List<CompanionEntity> able, LivingEntity down, @Nullable List<CompanionEntity> bound, double weight, boolean ordered) {
+        if (seenTo(specs, down)) return;
         Vec3 at = down.position();
         Vec3 enemies = board.enemies();
         // Holding fire, none goes to one an enemy sees: on her player's order all the same.
         boolean seen = Casualties.seen(level, at, down.getBbHeight(), board.known(), false);
-        Job helping = new Job(Job.Kind.HELP_UP, "help|" + down.getUUID(), null, at, 0, down.getUUID(), null, false, Halt.MOVING, true);
+        java.util.Set<CompanionEntity> staunch = new java.util.HashSet<>();
+        for (CompanionEntity c : able) if (c != down && (bound == null || bound.contains(c)) && staunches(c, down)) staunch.add(c);
+        Job helping = staunch.isEmpty() ? new Job(Job.Kind.HELP_UP, "help|" + down.getUUID(), null, at, 0, down.getUUID(), null, false, Halt.MOVING, true)
+                : new Job(Job.Kind.TREAT, "treat|" + down.getUUID(), null, at, 0, down.getUUID(), null, false, Halt.MOVING, true);
         specs.add(new Spec(helping, c -> (bound == null || bound.contains(c)) && c != down && (ordered || !seen || !holdsFire(c))
+                && (staunch.isEmpty() || staunch.contains(c))
                 ? weight + Casualties.fit(medic(c), c.position().distanceTo(at), wounds(c, true)) - pinned(c, helping) : Assign.CANNOT, ordered, null));
         float out = enemies != null ? yawOf(at, enemies) : yawOf(players.isEmpty() ? at : players.getFirst().position(), at);
         cover(specs, down, weight, bound, at.add(Formation.travel(out).scale(2.5)), out, seen && !ordered);
@@ -1014,8 +1125,8 @@ public final class SquadBrain {
      */
     private void cover(List<Spec> specs, LivingEntity who, double weight, @Nullable List<CompanionEntity> bound, Vec3 spot, float yaw, boolean seen) {
         Job covering = new Job(Job.Kind.COVER, "cover|" + who.getUUID(), null, spot, yaw, who.getUUID(), null, false, Halt.MOVING, true);
-        // Covering takes something to fire with: a gun with a round in it or among what she carries.
-        specs.add(new Spec(covering, c -> (bound == null || bound.contains(c)) && c != who && armed(c) && (!seen || !holdsFire(c))
+        // Covering takes something to fire with: a gun with a round in it or among what she carries, and not jammed.
+        specs.add(new Spec(covering, c -> (bound == null || bound.contains(c)) && c != who && armed(c) && !Jams.jammed(c) && (!seen || !holdsFire(c))
                 ? Casualties.cover(weight) + Casualties.coverFit(c.persona().specialty() == Specialty.SUPPORT || c.weapon() == WeaponClass.MG, c.position().distanceTo(spot))
                         - pinned(c, covering) : Assign.CANNOT, false, null));
     }
@@ -1093,6 +1204,96 @@ public final class SquadBrain {
         if (!board.anyKnown()) return;
         Vec3 enemies = board.enemies();
         cover(specs, w, weight, null, at, w instanceof CompanionEntity || enemies == null ? sector : yawOf(at, enemies), false);
+    }
+
+    /**
+     * Each with a low piece of armour and something to mend it with ({@link ArmourRepair#next}) mends it where she is (design
+     * doc: companions, squad AI, 修护甲), at a quiet moment: no enemy known to the squad (so none sees her), not kept down,
+     * following her player or holding a point (not at a door, at a way in, in a retreat or regrouping); never in a bed or
+     * carried (laid up, she is none of {@code able}), and a bed she is sent to weighs more. Hers alone, weighing less than
+     * any casualty or its cover and more than her place ({@link ArmourRepair#WEIGHT}).
+     */
+    private void mends(List<Spec> specs, List<CompanionEntity> able) {
+        if (fighting()) return;
+        for (CompanionEntity c : able) {
+            if (!free(c) || pinnedNow.contains(c.getUUID()) || ArmourRepair.next(c) == null) continue;
+            Job mending = new Job(Job.Kind.REPAIR, "repair|" + c.getUUID(), c.getOwnerUUID(), c.position(), board.watched.getOrDefault(c.getUUID(), c.getYRot()),
+                    c.getUUID(), null, false, Halt.MOVING, false);
+            specs.add(new Spec(mending, o -> o == c ? ArmourRepair.WEIGHT : Assign.CANNOT, false, null));
+        }
+    }
+
+    /**
+     * Guns jammed (design doc: companions, squad AI, 卡壳; the lead, 2026-12-19; lib 1.35.0 {@code GunWear#jammed}):
+     * <ul>
+     *   <li>One of {@code able} whose gun is jammed and who has no fight of her own this round (out of a fight; or in one at
+     *   a door, at a way in) clears it where she stands: a job of hers alone ({@link Jams#CLEAR}), more than her place, a
+     *   point, a door or mending her armour, less than any casualty. One at a fight of her own clears it in cover there
+     *   ({@code body.Fight}).</li>
+     *   <li>In a fight, one of the squad covers each whose gun is jammed while it is: a companion clearing hers, or a squad
+     *   player (his is his to clear), unless a casualty's cover is on them already. Beside them, watching toward the enemy;
+     *   one who has something to fire with (and not jammed herself), a support or machine gunner first, the nearer first,
+     *   one kept down only if no other can ({@link Jams#COVER}: more than a place in a fight, less than any casualty's
+     *   cover). The one who takes it up says she has them ({@link Lines#COVERING}).</li>
+     * </ul>
+     */
+    private void jams(List<Spec> specs, List<CompanionEntity> able) {
+        for (CompanionEntity c : able) {
+            if (fightsFor.contains(c.getUUID()) || c.firearm() == null || !Jams.jammed(c)) continue;
+            Job clearing = new Job(Job.Kind.CLEAR, "clear|" + c.getUUID(), c.getOwnerUUID(), c.position(), board.watched.getOrDefault(c.getUUID(), c.getYRot()),
+                    c.getUUID(), null, false, Halt.MOVING, false);
+            specs.add(new Spec(clearing, o -> o == c ? Jams.CLEAR : Assign.CANNOT, false, null));
+        }
+        if (!fighting()) return;
+        List<LivingEntity> jammed = new ArrayList<>();
+        for (CompanionEntity c : able) if (c.firearm() != null && Jams.jammed(c)) jammed.add(c);
+        for (ServerPlayer p : players) if (!down(p) && Jams.jammed(p)) jammed.add(p);
+        Vec3 enemies = board.enemies();
+        for (LivingEntity w : jammed) {
+            if (specs.stream().anyMatch(s -> s.job().kind() == Job.Kind.COVER && w.getUUID().equals(s.job().about()))) continue;
+            Vec3 at = w.position();
+            float yaw = enemies != null ? yawOf(at, enemies) : w instanceof CompanionEntity ? board.watched.getOrDefault(w.getUUID(), w.getYRot()) : w.getYHeadRot();
+            Job covering = new Job(Job.Kind.COVER, "cover|jam|" + w.getUUID(), null, at, yaw, w.getUUID(), null, false, Halt.MOVING, true);
+            specs.add(new Spec(covering, c -> c != w && armed(c) && !Jams.jammed(c)
+                    ? Jams.COVER + Casualties.coverFit(c.persona().specialty() == Specialty.SUPPORT || c.weapon() == WeaponClass.MG, c.position().distanceTo(at))
+                            - pinned(c, covering) : Assign.CANNOT, false, null));
+        }
+    }
+
+    /**
+     * After a fight (design doc: companions, squad AI, 打完补弹; {@link TopOff}): one of {@code able} whose turn has come
+     * ({@link #topOff}) and whose gun still wants it tops it off where she stands, a job of hers alone ({@link TopOff#WEIGHT}),
+     * following her player or holding a point. An enemy known, none do: what is left of it is off.
+     */
+    private void reloads(List<Spec> specs, List<CompanionEntity> able, long now) {
+        if (fighting()) {
+            topOff.clear();
+            return;
+        }
+        topOff.keySet().removeIf(id -> members.stream().noneMatch(c -> c.getUUID().equals(id)));
+        for (CompanionEntity c : able) {
+            Long at = topOff.get(c.getUUID());
+            if (at == null || now < at || !free(c)) continue;
+            if (!TopOff.needs(c)) {
+                topOff.remove(c.getUUID());
+                continue;
+            }
+            Job topping = new Job(Job.Kind.RELOAD, "reload|" + c.getUUID(), c.getOwnerUUID(), c.position(), board.watched.getOrDefault(c.getUUID(), c.getYRot()),
+                    c.getUUID(), null, false, Halt.MOVING, false);
+            specs.add(new Spec(topping, o -> o == c ? TopOff.WEIGHT : Assign.CANNOT, false, null));
+        }
+    }
+
+    /** Whether {@code c} carries something that stops the bleeding of {@code down} now (lib 1.38.0); worked out once a round. */
+    private boolean staunches(CompanionEntity c, LivingEntity down) {
+        return staunches.computeIfAbsent(c.getUUID() + "|" + down.getUUID(), k -> {
+            net.neoforged.neoforge.items.IItemHandler carried = dev.apoc.companion.Carried.of(c);
+            for (int i = 0; i < carried.getSlots(); i++) {
+                net.minecraft.world.item.ItemStack s = carried.getStackInSlot(i);
+                if (!s.isEmpty() && MedicalApi.get().plan(c, down, s) != null && MedicalApi.get().stopsBleeding(c, down, s)) return true;
+            }
+            return false;
+        });
     }
 
     /** Whether {@code c} carries something that treats {@code w} now (herself, perhaps); worked out once a round. */
@@ -1230,7 +1431,8 @@ public final class SquadBrain {
      * The casualties' lines, a moment after the round, each at her own pace: a player gone down, called out by the one
      * going to him (or the nearest); one of them down, the one going to her says she is coming, with her name, and so does
      * one going to one held of her own accord (sent, her answer to the order says it); one treating herself asks another to
-     * watch her way ({@code {sector}}: ahead, right, behind or left of her player).
+     * watch her way ({@code {sector}}: ahead, right, behind or left of her player); one taking up the cover of one whose gun
+     * is jammed says she has them.
      */
     private void casualtyLines(List<CompanionEntity> able, Map<UUID, Job> jobs, Map<UUID, Job> before, long now) {
         for (UUID pid : playersDown) {
@@ -1256,6 +1458,12 @@ public final class SquadBrain {
             if (j == null || j.kind() != Job.Kind.RESCUE || j.urgent() || j.about() == null || was != null && was.key().equals(j.key())) continue;
             Entity held = level.getEntity(j.about());
             if (held != null) lines.add(new Scheduled(c, Lines.REVIVING, Speech.name(held.getDisplayName()), now + c.persona().reactionTicks(c.getRandom())));
+        }
+        // One taking up the cover of one whose gun is jammed says she has them.
+        for (CompanionEntity c : able) {
+            Job j = jobs.get(c.getUUID()), was = before.get(c.getUUID());
+            if (j == null || j.kind() != Job.Kind.COVER || !j.key().startsWith("cover|jam|") || was != null && was.key().equals(j.key())) continue;
+            lines.add(new Scheduled(c, Lines.COVERING, Map.of(), now + c.persona().fastest()));
         }
         for (CompanionEntity c : able) {
             Job j = jobs.get(c.getUUID()), was = before.get(c.getUUID());
@@ -1291,13 +1499,16 @@ public final class SquadBrain {
     }
 
     /**
-     * Someone being helped up in a fight with those who shoot about: smoke between them and the nearest that shoots, once,
-     * from whoever carries it (the one covering first, then the one helping, then any of them).
+     * Someone being helped up in a fight with those who shoot about (or having their bleeding stopped first, down): smoke
+     * between them and the nearest that shoots, once, from whoever carries it (the one covering first, then the one
+     * helping, then any of them).
      */
     private void rescueSmoke(List<CompanionEntity> able, Map<UUID, Job> jobs) {
         if (!board.anyKnown()) return;
         for (Job help : jobs.values()) {
-            if (help.kind() != Job.Kind.HELP_UP || help.about() == null || smokedFor.contains(help.about())) continue;
+            if (help.about() == null || smokedFor.contains(help.about())) continue;
+            boolean staunching = help.kind() == Job.Kind.TREAT && level.getEntity(help.about()) instanceof LivingEntity d && down(d);
+            if (help.kind() != Job.Kind.HELP_UP && !staunching) continue;
             Blackboard.Known shooter = null;
             for (Blackboard.Known k : board.known()) {
                 if (Threats.shoots(k.who()) && (shooter == null || k.at().distanceToSqr(help.anchor()) < shooter.at().distanceToSqr(help.anchor()))) shooter = k;
@@ -1319,10 +1530,10 @@ public final class SquadBrain {
         }
     }
 
-    /** Whether she has something to fire with: a gun with a round in it, or one among what she carries. */
+    /** Whether she has something to fire with: a gun not worn out, with a round in it, or one among what she carries. */
     static boolean armed(CompanionEntity c) {
         dev.apoc.mobs.bandit.gun.Firearm gun = c.firearm();
-        return gun != null && (gun.loaded(c) || gun.hasRounds(c, dev.apoc.companion.Carried.of(c)));
+        return gun != null && !Guns.wornOut(c.getMainHandItem()) && (gun.loaded(c) || gun.hasRounds(c, dev.apoc.companion.Carried.of(c)));
     }
 
     /** How much her wounds count against a job out in front: the worse hurt, the less she fits. */
@@ -1487,10 +1698,23 @@ public final class SquadBrain {
 
     // --- answering orders
 
-    /** {@code leader} gave an order, or changed his rule: one of his companions answers it this round. */
+    /**
+     * {@code leader} gave an order, or changed his rule: one of his companions answers it this round. An order that reaches
+     * one of his lying in a bed awake gets her up to do it; one to lie down in the very bed she lies in is done already.
+     */
     void heard(ServerPlayer leader, @Nullable Order order, @Nullable Engagement engagement) {
         answers.put(leader.getUUID(), new Answer(leader.getUUID(), order, engagement));
-        if (order != null) given.put(leader.getUUID(), new Given(leader.position(), leader.getYRot()));
+        if (order != null) {
+            given.put(leader.getUUID(), new Given(leader.position(), leader.getYRot()));
+            for (CompanionEntity c : members) {
+                if (!leader.getUUID().equals(c.getOwnerUUID()) || order.to() != null && !order.to().equals(c.getUUID()) || !c.lyingAwake()) continue;
+                CompanionEntity.InBed in = c.bed();
+                Beds.Bed there = order.kind() == OrderKind.LIE_DOWN && order.target() != null && order.target().block() != null
+                        ? Beds.at(level, order.target().block()) : null;
+                if (there != null && in != null && there.head().equals(in.head())) Squads.orders(leader).bedDone(c.getUUID());
+                else c.getUpFromBed();
+            }
+        }
         replan = true;
     }
 
@@ -1524,7 +1748,10 @@ public final class SquadBrain {
                     case STACK, OPEN_GO, FLASH_GO, CHARGE_GO, WALL_CHARGE, GO -> Lines.ACK_STACK;
                     case FOCUS_FIRE -> Lines.ACK_FOCUS;
                     case HELP_UP -> Lines.REVIVING;
+                    case LIE_DOWN -> Lines.ACK_BED;
                 };
+                // Sent to a bed that turned out taken (or gone): she has said so instead.
+                if (order.kind() == OrderKind.LIE_DOWN && (to == null || Squads.orders(answer.leader()).bed(to) != order)) continue;
                 who = null;
                 if (order.kind() == OrderKind.HELP_UP && order.target() != null) {
                     for (int m = 0; m < able.size(); m++) {
@@ -1583,8 +1810,17 @@ public final class SquadBrain {
 
     // --- what no one can do
 
-    /** She could not get to {@code job}: not hers to try for a while. */
+    /**
+     * She could not get to {@code job}: not hers to try for a while. Sent to a bed she cannot get to, she says so and the
+     * order is over.
+     */
     void unreachable(CompanionEntity her, Job job, long now) {
+        if (job.kind() == Job.Kind.BED) {
+            ServerPlayer owner = player(her.getOwnerUUID());
+            if (owner != null && Squads.orders(owner).bedDone(her.getUUID())) Speech.say(her, Lines.CANT_REACH, Map.of());
+            replan = true;
+            return;
+        }
         unreachable.put(her.getUUID() + "|" + job.key(), now + UNREACHABLE);
         replan = true;
     }

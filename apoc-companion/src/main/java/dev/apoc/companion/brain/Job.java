@@ -72,6 +72,21 @@ public record Job(Kind kind, String key, @Nullable UUID leader, Vec3 anchor, flo
          */
         TREAT,
         /**
+         * Mend a worn piece of her own armour where she is, with what she carries, at a quiet moment (design doc: companions,
+         * squad AI, 修护甲; {@link ArmourRepair}).
+         */
+        REPAIR,
+        /**
+         * Out of a fight, clear her jammed gun where she stands (design doc: companions, squad AI, 卡壳; {@link Jams}). In a
+         * fight her fighting body clears it in cover, at her fight.
+         */
+        CLEAR,
+        /**
+         * After a fight, top off her gun where she stands, once (design doc: companions, squad AI, 打完补弹; {@link TopOff}):
+         * on her sidearm, her primary back first.
+         */
+        RELOAD,
+        /**
          * In a fight: take a position of her own within {@code leash} of the anchor (her player, or the point held), in
          * cover, and fight her target ({@code about}) from it as the rule of engagement lets her.
          */
@@ -83,6 +98,11 @@ public record Job(Kind kind, String key, @Nullable UUID leader, Vec3 anchor, flo
         BOUND,
         /** In a retreat under fire: drag one of the squad who is down ({@code about}) back to about the anchor. */
         DRAG,
+        /**
+         * Go to the bed her player ordered her into (its head at the anchor, the yaw from its foot to its head) and lie down
+         * in it, awake (design doc: companions, squad AI, 躺上去): once she lies there the order is done.
+         */
+        BED,
         /** Off duty, or with no one to follow: stay where she is. */
         STAY;
 

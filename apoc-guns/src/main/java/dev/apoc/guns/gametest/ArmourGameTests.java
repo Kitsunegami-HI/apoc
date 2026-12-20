@@ -409,6 +409,68 @@ public final class ArmourGameTests {
         h.succeed();
     }
 
+    /**
+     * One not a player (a companion) repairs a piece as a player's use does, at her own loss (lib 1.34.0
+     * {@code GunWear#planRepair}, {@code repairWith}): leather pressed on at once, all it gives back with room for it, else
+     * the room and the rest lost, one of it spent; the kit held on it two ticks a bit for as long as the piece has room, a
+     * point a bit, all its points if it has fewer, and gone with the last. Nothing on a piece with no room, with what does
+     * not repair armour, or on a gun with what repairs armour.
+     */
+    @GameTest(template = "gametest/empty", batch = "armour")
+    public static void oneNotAPlayerRepairs(GameTestHelper h) {
+        Mob her = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(1, 1, 1));
+        GunWear wear = GunWear.get();
+        double loss = Repairs.loss(her);
+        ItemStack carrier = piece("plate_carrier"), leather = new ItemStack(Items.LEATHER, 3);
+        h.assertTrue(wear.planRepair(her, leather, carrier) == null, "planned on a new piece");
+        wear.wearTo(carrier, 0.5);
+        GunWear.Repair plan = wear.planRepair(her, leather, carrier);
+        h.assertTrue(plan != null && plan.ticks() == 0, "leather: " + plan);
+        near(h, "leather gives", plan.gives(), 0.25);
+        near(h, "leather is worth", plan.worth(), 0.25);
+        h.assertTrue(wear.planRepair(her, new ItemStack(Items.FLINT), carrier) == null, "flint planned on armour");
+        near(h, "leather gave back", wear.repairWith(her, leather, carrier), 0.25);
+        near(h, "it has", wear.left(carrier), 0.75);
+        near(h, "it can have again", wear.most(carrier), 1 - 0.25 * loss);
+        h.assertTrue(leather.getCount() == 2, "leather left: " + leather.getCount());
+        // Less room than leather gives: the room, and the rest lost.
+        double room = Wears.of(carrier).toGive(loss);
+        h.assertTrue(room > 0.05 && room < 0.25, "room " + room);
+        plan = wear.planRepair(her, leather, carrier);
+        near(h, "with less room leather gives", plan.gives(), room);
+        near(h, "and is worth", plan.worth(), 0.25);
+        // The kit, as long as the piece has room.
+        ItemStack kit = new ItemStack(ApocGuns.ARMOUR_KIT.get());
+        int bits = (int) Math.ceil(room / ArmourKitItem.BIT - 1e-6);
+        plan = wear.planRepair(her, kit, carrier);
+        h.assertTrue(plan != null && plan.ticks() == bits * ArmourKitItem.EVERY, "the kit: " + plan + ", not " + bits + " bits");
+        near(h, "the kit gives", plan.gives(), room);
+        near(h, "the kit is worth", plan.worth(), room);
+        near(h, "the kit gave back", wear.repairWith(her, kit, carrier), room);
+        h.assertTrue(kit.getDamageValue() == bits, "the kit spent " + kit.getDamageValue() + ", not " + bits);
+        near(h, "room left", Wears.of(carrier).toGive(loss), 0);
+        h.assertTrue(wear.planRepair(her, kit, carrier) == null && wear.repairWith(her, leather, carrier) == 0 && leather.getCount() == 2,
+                "repaired one with no room");
+        // A kit with fewer points than the room: those, and it is gone.
+        ItemStack helmet = piece("combat_helmet");
+        wear.wearTo(helmet, 0.5);
+        kit.setDamageValue(ArmourKitItem.POINTS - 3);
+        plan = wear.planRepair(her, kit, helmet);
+        h.assertTrue(plan != null && plan.ticks() == 3 * ArmourKitItem.EVERY, "three points: " + plan);
+        near(h, "three points give", plan.gives(), 3 * ArmourKitItem.BIT);
+        wear.repairWith(her, kit, helmet);
+        near(h, "the helmet has", wear.left(helmet), 0.5 + 3 * ArmourKitItem.BIT);
+        h.assertTrue(kit.isEmpty(), "the kit's last points spent, it is still there: " + kit);
+        // A gun, with what repairs armour.
+        Shooter s = new Shooter(h, RIFLE, 0, false);
+        wear.wearTo(s.gun, 0.5);
+        h.assertTrue(wear.planRepair(her, leather, s.gun) == null && wear.planRepair(her, new ItemStack(ApocGuns.ARMOUR_KIT.get()), s.gun) == null,
+                "armour's repairs planned on a gun");
+        s.leave();
+        her.discard();
+        h.succeed();
+    }
+
     /** Chest-only carriers protect the chest, leaving the abdomen bare. */
     @GameTest(template = "gametest/empty", batch = "armour")
     public static void chestOnlyLeavesAbdomenBare(GameTestHelper h) {

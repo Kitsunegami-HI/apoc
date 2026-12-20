@@ -52,6 +52,21 @@ public final class SquadPayloads {
     }
 
     /**
+     * The player turned the mouse wheel {@code step} notches holding the key (down the list: more than 0): whom his orders
+     * are for steps on ({@link Squads#step}).
+     */
+    public record RecipientPayload(int step) implements CustomPacketPayload {
+        public static final Type<RecipientPayload> TYPE = new Type<>(ApocCompanion.id("recipient"));
+        public static final StreamCodec<FriendlyByteBuf, RecipientPayload> STREAM_CODEC = ByteBufCodecs.VAR_INT.<FriendlyByteBuf>cast()
+                .map(RecipientPayload::new, RecipientPayload::step);
+
+        @Override
+        public Type<RecipientPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /**
      * A squad mate's ping, to show: it takes the place of the one before from the same player.
      *
      * @param author who pinged, and {@code name} his name
@@ -128,6 +143,9 @@ public final class SquadPayloads {
         }));
         r.playToServer(WheelPayload.TYPE, WheelPayload.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer player) Squads.wheel(player, p.aim(), p.entry());
+        }));
+        r.playToServer(RecipientPayload.TYPE, RecipientPayload.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer player) Squads.step(player, Integer.signum(p.step()));
         }));
         r.playToClient(MarkPayload.TYPE, MarkPayload.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.companion.client.squad.SquadClient.mark(p)));
         r.playToClient(NotePayload.TYPE, NotePayload.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.companion.client.squad.SquadClient.note(p)));

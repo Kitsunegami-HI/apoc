@@ -22,7 +22,8 @@ public final class Moves {
      * @param kind     the kind of gun in her hand ({@code pistol}, {@code rifle}, {@code mg}, {@code rpg}); null for none
      * @param shop     she keeps shop: standing still, she waits behind her counter
      * @param carried  she is carried on someone's shoulder ({@code carried_shoulder}, over all else)
-     * @param bed      she lies on a surgery bed, laid there down ({@code act_rest} along it, over all else but carried)
+     * @param bed      she lies in a bed, laid there down: straight and still ({@code lie_still}, which no file has, so her
+     *                 rest pose), over all else but carried
      */
     public record State(boolean downed, boolean climbing, boolean swimming, boolean airborne, boolean rising, Stance stance,
                         double forward, double sideways, boolean shop, @Nullable String kind, Gun gun, boolean reloading,
@@ -63,7 +64,7 @@ public final class Moves {
 
     static String base(State s) {
         if (s.carried) return "carried_shoulder";
-        if (s.bed) return "act_rest";
+        if (s.bed) return "lie_still";
         if (s.downed) return "downed";
         if (s.climbing) return "climb";
         if (s.swimming) return "swim";
@@ -142,7 +143,11 @@ public final class Moves {
             Map.entry("act_door_push", List.of("act_pickup")), Map.entry("act_place_charge", List.of("act_pickup")),
             Map.entry("act_throw_crouch", List.of("act_throw")), Map.entry("act_sign_stop", List.of("act_welcome")),
             Map.entry("act_sign_come", List.of("act_welcome")), Map.entry("act_sign_enemy", List.of("act_welcome")),
-            Map.entry("act_sign_regroup", List.of("act_welcome")), Map.entry("act_sign_point", List.of("act_welcome")));
+            Map.entry("act_sign_regroup", List.of("act_welcome")), Map.entry("act_sign_point", List.of("act_welcome")),
+            // Mending her armour (proposed): her hands at the work in front of her.
+            Map.entry("act_repair", List.of("act_med_wrap", "act_heal")),
+            // Clearing a jam (proposed): none stands in; her reload clip plays under it on the upper layer (body.Unjamming).
+            Map.entry("act_clear_jam", List.of()));
 
     /** The clip to play for {@code name}: itself if {@code has} it, else what stands in for it; null for none. */
     public static @Nullable String resolve(@Nullable String name, Predicate<String> has) {

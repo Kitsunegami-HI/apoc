@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
+import java.util.function.Consumer;
 import java.util.function.IntSupplier;
 import java.util.function.IntUnaryOperator;
 import net.minecraft.core.component.DataComponents;
@@ -168,6 +169,26 @@ public final class Loads {
         set(gun, Rounds.of(round, count(gun, data)));
     }
 
+    /**
+     * One not a player has just loaded {@code gun} out of what she carries ({@link Fills#loaded}), its count up by what went
+     * in and nothing chambered since. What TaCZ's search took for it is noted already ({@link #take}); {@code byHand} went in
+     * on top of what was in it, under the one in its chamber, the first of them first, as into a magazine. What is known of
+     * the rounds in it agrees with its count from now on, as a player's does every tick: nothing else settles hers before
+     * she fires, and a copy of it (put in her rig, saved) would not have what was only noted beside it.
+     */
+    public static void loaded(ItemStack gun, Rounds byHand) {
+        GunData data = data(gun);
+        if (data == null || data.getReloadData().getType() == FeedType.INVENTORY) return;
+        if (byHand.size() > 0) {
+            int count = count(gun, data), chambered = chambered(gun, data), was = Math.max(0, count - byHand.size());
+            LOADING.remove(gun);
+            CHANGED.remove(gun);
+            Rounds before = gun.getOrDefault(ApocGuns.LOADED, Rounds.ordinary(was)).counted(was, chambered, Rounds.NONE);
+            set(gun, before.counted(count, chambered, byHand));
+        }
+        settle(gun);
+    }
+
     /** A reload begins: whatever was taken for one broken off is lost, as TaCZ has it. */
     static void begin(ItemStack gun) {
         LOADING.remove(gun);
@@ -284,6 +305,11 @@ public final class Loads {
 
     /** The round that {@code gun} fires next comes out of it, to {@code whose}. */
     public static void eject(LivingEntity whose, ItemStack gun) {
+        eject(whose, gun, stack -> give(whose, stack));
+    }
+
+    /** The round that {@code gun} fires next comes out of it; if it goes back to {@code whose} (as TaCZ has it), {@code to} takes it. */
+    public static void eject(LivingEntity whose, ItemStack gun, Consumer<ItemStack> to) {
         if (!holdsRounds(gun)) return;
         settle(gun);
         GunData data = data(gun);
@@ -292,7 +318,7 @@ public final class Loads {
         if (chambered(gun, data) > 0) item.setBulletInBarrel(gun, false);
         else item.setCurrentAmmoCount(gun, item.getCurrentAmmoCount(gun) - 1);
         settle(gun);
-        if (returnsAmmo(whose, gun, data)) give(whose, ammunition(data.getAmmoId(), round, 1));
+        if (returnsAmmo(whose, gun, data)) to.accept(ammunition(data.getAmmoId(), round, 1));
     }
 
     /** Whether rounds taken out of it go back to them, as TaCZ has it; for a gun fed out of the inventory, whether it takes them out of it. */

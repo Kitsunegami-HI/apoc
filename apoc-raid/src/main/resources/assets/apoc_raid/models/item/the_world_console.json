@@ -1,0 +1,27 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_raid:item/the_world_console"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_raid:item/the_world_console"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_raid:item/collectible/the_world_console"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/the_world_console"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_raid:item/collectible/the_world_console"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/the_world_console"
+    }
+  }
+}

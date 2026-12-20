@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,active=false": {
+      "model": "apoc_raid:block/collectible/bonfire_bonsai"
+    },
+    "facing=north,active=true": {
+      "model": "apoc_raid:block/collectible/bonfire_bonsai_active"
+    },
+    "facing=east,active=false": {
+      "model": "apoc_raid:block/collectible/bonfire_bonsai",
+      "y": 90
+    },
+    "facing=east,active=true": {
+      "model": "apoc_raid:block/collectible/bonfire_bonsai_active",
+      "y": 90
+    },
+    "facing=south,active=false": {
+      "model": "apoc_raid:block/collectible/bonfire_bonsai",
+      "y": 180
+    },
+    "facing=south,active=true": {
+      "model": "apoc_raid:block/collectible/bonfire_bonsai_active",
+      "y": 180
+    },
+    "facing=west,active=false": {
+      "model": "apoc_raid:block/collectible/bonfire_bonsai",
+      "y": 270
+    },
+    "facing=west,active=true": {
+      "model": "apoc_raid:block/collectible/bonfire_bonsai_active",
+      "y": 270
+    }
+  }
+}

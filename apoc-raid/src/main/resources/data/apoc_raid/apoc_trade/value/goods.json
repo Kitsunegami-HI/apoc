@@ -105,6 +105,19 @@
     "apoc_raid:arcane_orrery": 640,
     "apoc_raid:jeweled_music_egg": 650,
     "apoc_raid:btx_pro_9000": 680,
-    "apoc_raid:amber_reliquary": 720
+    "apoc_raid:amber_reliquary": 720,
+
+    "apoc_raid:doctor_kettle": 220,
+    "apoc_raid:explosive_dish": 260,
+    "apoc_raid:neuralyzer_pen": 230,
+    "apoc_raid:steel_plate_45": 240,
+    "apoc_raid:blue_white_bowl": 340,
+    "apoc_raid:ripe_mango_box": 380,
+    "apoc_raid:bonfire_bonsai": 420,
+    "apoc_raid:gilded_mantel_clock": 480,
+    "apoc_raid:divergence_meter": 1100,
+    "apoc_raid:heart_of_the_world": 1400,
+    "apoc_raid:pachinko_machine": 1800,
+    "apoc_raid:the_world_console": 90515
   }
 }

@@ -73,7 +73,8 @@ final class Aiming {
         }
         if (block.getType() == HitResult.Type.BLOCK) {
             boolean door = Sightings.door(level.getBlockState(block.getBlockPos()));
-            return new Aimed(Aim.block(block.getLocation(), block.getBlockPos(), block.getDirection(), look), PingKind.of(Seen.block(door)), null,
+            boolean bed = !door && Sightings.bed(level, block.getBlockPos());
+            return new Aimed(Aim.block(block.getLocation(), block.getBlockPos(), block.getDirection(), look), PingKind.of(Seen.block(door, bed)), null,
                     block.getLocation());
         }
         return new Aimed(Aim.nothing(look), PingKind.NOTHING, null, end);

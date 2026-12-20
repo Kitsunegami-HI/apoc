@@ -1,6 +1,7 @@
 package dev.apoc.lib.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -17,6 +18,13 @@ class CompanionQueryTest {
     void withoutAProviderNobodyHasCompanionsOnDuty() {
         assertTrue(CompanionQuery.ABSENT.onDutyOf(UUID.randomUUID()).isEmpty());
         assertTrue(CompanionQuery.ABSENT.onDuty(UUID.randomUUID()));
+    }
+
+    /** lib 1.33.0: without apoc-companion, or with a query from before, nobody counts as dead. */
+    @Test
+    void withoutAProviderNobodyCountsAsDead() {
+        assertFalse(CompanionQuery.ABSENT.countedDead(UUID.randomUUID()));
+        assertFalse(query(Set.of()).countedDead(A));
     }
 
     @Test

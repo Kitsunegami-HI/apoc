@@ -20,7 +20,7 @@ public final class FightGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (her.getOwnerUUID() == null || her.keepsShop() || !Duty.canAct(her) || her.level().isClientSide()) return false;
+        if (her.getOwnerUUID() == null || her.keepsShop() || !Duty.free(her) || her.level().isClientSide()) return false;
         return her.body().job().kind().fighting();
     }
 

@@ -1,8 +1,11 @@
 package dev.apoc.raid.food;
 
+import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.raid.ApocRaid;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -57,7 +60,16 @@ public final class RaidFoods {
             MoonshineItem::new,
             new Item.Properties().rarity(Rarity.EPIC).stacksTo(1));
 
-    public static final List<DeferredItem<Item>> ALL = List.of(MRE_RATION, ISKRA_RATION, CONDENSED_MILK, UNSTOPPABLE_WATER, MOONSHINE);
+    public static final DeferredItem<Item> EXPLOSIVE_DISH = ITEMS.registerItem("explosive_dish",
+            ExplosiveDishItem::new,
+            new Item.Properties().rarity(Rarity.EPIC).stacksTo(1));
+
+    public static final DeferredItem<Item> DOCTOR_KETTLE = ITEMS.registerItem("doctor_kettle",
+            DoctorKettleItem::new,
+            new Item.Properties().rarity(Rarity.EPIC).stacksTo(1));
+
+    public static final List<DeferredItem<Item>> ALL = List.of(
+            MRE_RATION, ISKRA_RATION, CONDENSED_MILK, UNSTOPPABLE_WATER, MOONSHINE, EXPLOSIVE_DISH, DOCTOR_KETTLE);
 
     private RaidFoods() {}
 
@@ -68,6 +80,13 @@ public final class RaidFoods {
 
     private static void addToCreativeTab(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) ALL.forEach(item -> event.accept(item.get()));
+    }
+
+    /** Client item-property predicate for {@link #DOCTOR_KETTLE}: 0 idle, 0.5 crunching dry noodles, 1.0 pouring kettle. */
+    public static float kettleStage(ItemStack stack, @Nullable LivingEntity entity) {
+        if (entity == null || !entity.isUsingItem() || entity.getUseItem() != stack) return 0.0f;
+        int elapsed = stack.getUseDuration(entity) - entity.getUseItemRemainingTicks();
+        return elapsed < 24 ? 0.5f : 1.0f;
     }
 
     private static class RationItem extends Item {
@@ -160,6 +179,113 @@ public final class RaidFoods {
                     serverLevel.playSound(null, player.blockPosition(), SoundEvents.PLAYER_BURP, SoundSource.PLAYERS, 0.8f, 0.85f);
                     if (player instanceof ServerPlayer server) {
                         server.displayClientMessage(Component.translatable("apoc_raid.moonshine.drank"), true);
+                    }
+                }
+            }
+            return stack;
+        }
+
+        @Override
+        public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+            tooltip.add(Component.translatable(getDescriptionId() + ".desc").withStyle(ChatFormatting.GRAY));
+        }
+    }
+
+    /** "So delicious it literally explodes": refills hunger and detonates without breaking blocks (no confirmation, pillar 6). */
+    private static final class ExplosiveDishItem extends Item {
+        ExplosiveDishItem(Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+            return ItemUtils.startUsingInstantly(level, player, hand);
+        }
+
+        @Override
+        public int getUseDuration(ItemStack stack, LivingEntity entity) {
+            return 36;
+        }
+
+        @Override
+        public UseAnim getUseAnimation(ItemStack stack) {
+            return UseAnim.EAT;
+        }
+
+        @Override
+        public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
+            if (entity instanceof Player player) {
+                player.getFoodData().eat(20, 1.2f);
+                if (!player.getAbilities().instabuild) stack.shrink(1);
+                if (level instanceof ServerLevel serverLevel) {
+                    NoiseEvent.post(serverLevel, player.position(), 35.0f, ApocRaid.id("explosive_dish"), player);
+                    serverLevel.sendParticles(ParticleTypes.EXPLOSION_EMITTER, player.getX(), player.getY() + 0.9, player.getZ(), 1, 0, 0, 0, 0);
+                    serverLevel.explode(null, player.getX(), player.getY() + 0.9, player.getZ(), 3.2f, Level.ExplosionInteraction.NONE);
+                    if (player instanceof ServerPlayer server) {
+                        server.displayClientMessage(Component.translatable("apoc_raid.explosive_dish.boom"), true);
+                    }
+                }
+            }
+            return stack;
+        }
+
+        @Override
+        public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+            tooltip.add(Component.translatable(getDescriptionId() + ".desc").withStyle(ChatFormatting.GRAY));
+        }
+    }
+
+    /**
+     * 4 a.m. mouth-brewed instant noodles: first 24 ticks crunch dry noodles, next 24 ticks pour boiling water straight
+     * from the blue electric kettle; deals 1 scald damage ("hiss!"), refills full hunger and grants a short speed burst.
+     */
+    private static final class DoctorKettleItem extends Item {
+        private static final int USE_TICKS = 48;
+
+        DoctorKettleItem(Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+            return ItemUtils.startUsingInstantly(level, player, hand);
+        }
+
+        @Override
+        public int getUseDuration(ItemStack stack, LivingEntity entity) {
+            return USE_TICKS;
+        }
+
+        @Override
+        public UseAnim getUseAnimation(ItemStack stack) {
+            return UseAnim.EAT;
+        }
+
+        @Override
+        public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remainingUseDuration) {
+            int elapsed = USE_TICKS - remainingUseDuration;
+            if (level instanceof ServerLevel serverLevel) {
+                if (elapsed < 24 && elapsed % 6 == 0) {
+                    serverLevel.playSound(null, entity.blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.PLAYERS, 0.7f, 1.15f);
+                } else if (elapsed >= 24 && elapsed % 6 == 0) {
+                    serverLevel.playSound(null, entity.blockPosition(), SoundEvents.GENERIC_DRINK, SoundSource.PLAYERS, 0.7f, 0.95f);
+                    serverLevel.sendParticles(ParticleTypes.CLOUD, entity.getX(), entity.getEyeY() - 0.1, entity.getZ(), 2, 0.12, 0.08, 0.12, 0.01);
+                }
+            }
+        }
+
+        @Override
+        public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
+            if (entity instanceof Player player) {
+                if (!player.getAbilities().instabuild) stack.shrink(1);
+                player.getFoodData().eat(20, 1.0f);
+                if (level instanceof ServerLevel serverLevel) {
+                    player.hurt(serverLevel.damageSources().onFire(), 1.0f);
+                    player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 600, 1));
+                    player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 600, 0));
+                    serverLevel.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, player.getX(), player.getEyeY(), player.getZ(), 5, 0.15, 0.1, 0.15, 0.015);
+                    if (player instanceof ServerPlayer server) {
+                        server.displayClientMessage(Component.translatable("apoc_raid.doctor_kettle.scalded"), true);
                     }
                 }
             }

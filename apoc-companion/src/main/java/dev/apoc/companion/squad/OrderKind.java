@@ -35,14 +35,22 @@ public enum OrderKind {
     /** Someone goes to help the target up. */
     HELP_UP(Slot.HELP),
     /**
+     * One companion goes to the bed that is the target (a surgery bed or an ordinary one) and lies down in it, awake: kept
+     * until she lies there (then it is done), or another order reaches her (the lead, 2026-12-19).
+     */
+    LIE_DOWN(Slot.BED),
+    /**
      * The word to go in (进), on a door or wall they are stacked on: kept in no slot, it moves on the breach under way
      * ({@link SquadEvent.Word}).
      */
     GO(Slot.WORD);
 
-    /** What an order is about: where to be, whom to shoot first, whom to help up; or a word that is no standing order. */
+    /**
+     * What an order is about: where to be, whom to shoot first, whom to help up, which bed to lie down in; or a word that is
+     * no standing order.
+     */
     public enum Slot {
-        STANDING, FOCUS, HELP, WORD
+        STANDING, FOCUS, HELP, WORD, BED
     }
 
     private final Slot slot;

@@ -38,8 +38,8 @@ import org.slf4j.Logger;
  * }
  * }</pre>
  *
- * @param useTicks      how long using it takes (times {@code downedUseFactor} while downed)
- * @param interruptible whether being hurt while using it stops the use
+ * @param useTicks      how long using it takes (times {@code downedUseFactor} while downed); being hurt does not stop
+ *                      it (the lead, 2026-12-19), doing anything else does
  * @param target        what it is used on
  * @param parts         for {@link Target#PART}: the parts it can go on; empty for any
  * @param treats        wounds it treats, once it reaches full strength: treated if the injury has treated effects (a
@@ -52,22 +52,25 @@ import org.slf4j.Logger;
  *                      for any
  * @param classes       drug classes (analgesic, sedative, stimulant, anticoagulant, arcane), for interactions (M2)
  * @param load          drug load added by each use
+ * @param maxLoss       for a surgery kit ({@code max_loss}, 0–0.95): the share of its max health a part at zero loses when
+ *                      the kit brings it back off a surgery bed ({@link Surgery}; the lead, 2026-12-19). 0 for none
  */
-public record Drug(Item item, Tier tier, int useTicks, boolean interruptible, Target target, Animation animation, List<Part> parts,
+public record Drug(Item item, Tier tier, int useTicks, Target target, Animation animation, List<Part> parts,
         List<ResourceLocation> treats, List<ResourceLocation> seeks, List<ResourceLocation> alsoTreats, List<ResourceLocation> cures,
         Map<ResourceLocation, Integer> illnesses, List<String> classes, float load, Curve curve,
-        List<Effect> effects, List<Effect> sideEffects, List<Aftermath> aftermath) {
+        List<Effect> effects, List<Effect> sideEffects, List<Aftermath> aftermath, float maxLoss) {
     private static final Codec<List<Part>> PARTS = Codec.STRING.comapFlatMap(id -> {
         Part p = Part.byId(id);
         return p != null ? DataResult.success(p) : DataResult.error(() -> "No body part " + id);
     }, Part::id).listOf();
 
-    private record Tail(List<ResourceLocation> alsoTreats, List<Effect> effects, List<Effect> sideEffects, List<Aftermath> aftermath) {
+    private record Tail(List<ResourceLocation> alsoTreats, List<Effect> effects, List<Effect> sideEffects, List<Aftermath> aftermath, float maxLoss) {
         static final MapCodec<Tail> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 ResourceLocation.CODEC.listOf().optionalFieldOf("also_treats", List.of()).forGetter(Tail::alsoTreats),
                 Effect.CODEC.listOf().optionalFieldOf("effects", List.of()).forGetter(Tail::effects),
                 Effect.CODEC.listOf().optionalFieldOf("side_effects", List.of()).forGetter(Tail::sideEffects),
-                Aftermath.CODEC.listOf().optionalFieldOf("aftermath", List.of()).forGetter(Tail::aftermath)
+                Aftermath.CODEC.listOf().optionalFieldOf("aftermath", List.of()).forGetter(Tail::aftermath),
+                Codec.floatRange(0, 0.95f).optionalFieldOf("max_loss", 0f).forGetter(Tail::maxLoss)
         ).apply(i, Tail::new));
     }
 
@@ -75,7 +78,6 @@ public record Drug(Item item, Tier tier, int useTicks, boolean interruptible, Ta
             BuiltInRegistries.ITEM.byNameCodec().fieldOf("item").forGetter(Drug::item),
             Tier.CODEC.optionalFieldOf("tier", Tier.STANDARD).forGetter(Drug::tier),
             ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("use_ticks", 32).forGetter(Drug::useTicks),
-            Codec.BOOL.optionalFieldOf("interruptible", true).forGetter(Drug::interruptible),
             Target.CODEC.fieldOf("target").forGetter(Drug::target),
             Animation.CODEC.optionalFieldOf("animation", Animation.NONE).forGetter(Drug::animation),
             PARTS.optionalFieldOf("parts", List.of()).forGetter(Drug::parts),
@@ -86,9 +88,10 @@ public record Drug(Item item, Tier tier, int useTicks, boolean interruptible, Ta
             Codec.STRING.listOf().optionalFieldOf("classes", List.of()).forGetter(Drug::classes),
             Codec.floatRange(0, 1000).optionalFieldOf("load", 0f).forGetter(Drug::load),
             Curve.CODEC.optionalFieldOf("curve", Curve.INSTANT).forGetter(Drug::curve),
-            Tail.CODEC.forGetter(d -> new Tail(d.alsoTreats(), d.effects(), d.sideEffects(), d.aftermath()))
-    ).apply(i, (item, tier, useTicks, interruptible, target, animation, parts, treats, seeks, cures, illnesses, classes, load, curve, tail) ->
-            new Drug(item, tier, useTicks, interruptible, target, animation, parts, treats, seeks, tail.alsoTreats(), cures, illnesses, classes, load, curve, tail.effects(), tail.sideEffects(), tail.aftermath())));
+            Tail.CODEC.forGetter(d -> new Tail(d.alsoTreats(), d.effects(), d.sideEffects(), d.aftermath(), d.maxLoss()))
+    ).apply(i, (item, tier, useTicks, target, animation, parts, treats, seeks, cures, illnesses, classes, load, curve, tail) ->
+            new Drug(item, tier, useTicks, target, animation, parts, treats, seeks, tail.alsoTreats(), cures, illnesses, classes, load, curve,
+                    tail.effects(), tail.sideEffects(), tail.aftermath(), tail.maxLoss())));
 
     /** How many ticks aftermath effects linger after {@link #curve} ends; 0 if none or curve is indefinite. */
     public int aftermathTicks() {

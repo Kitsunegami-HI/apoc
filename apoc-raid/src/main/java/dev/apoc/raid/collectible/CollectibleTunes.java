@@ -27,18 +27,18 @@ public final class CollectibleTunes {
         final Vec3 pos;
         final SoundEvent sound;
         final float[] pitches;
-        final int interval;
+        final int[] delays;
         final float volume;
         final boolean sparkles;
         int index;
         int wait;
 
-        Playing(ServerLevel level, Vec3 pos, SoundEvent sound, float[] pitches, int interval, float volume, boolean sparkles) {
+        Playing(ServerLevel level, Vec3 pos, SoundEvent sound, float[] pitches, int[] delays, float volume, boolean sparkles) {
             this.level = level;
             this.pos = pos;
             this.sound = sound;
             this.pitches = pitches;
-            this.interval = interval;
+            this.delays = delays;
             this.volume = volume;
             this.sparkles = sparkles;
         }
@@ -47,8 +47,14 @@ public final class CollectibleTunes {
     private CollectibleTunes() {}
 
     public static void play(ServerLevel level, Vec3 pos, SoundEvent sound, float[] pitches, int interval, float volume, boolean sparkles) {
+        int[] delays = new int[pitches.length];
+        java.util.Arrays.fill(delays, Math.max(1, interval));
+        play(level, pos, sound, pitches, delays, volume, sparkles);
+    }
+
+    public static void play(ServerLevel level, Vec3 pos, SoundEvent sound, float[] pitches, int[] delays, float volume, boolean sparkles) {
         if (ACTIVE.size() >= MAX_ACTIVE) ACTIVE.removeFirst();
-        ACTIVE.add(new Playing(level, pos, sound, pitches, Math.max(1, interval), volume, sparkles));
+        ACTIVE.add(new Playing(level, pos, sound, pitches, delays, volume, sparkles));
     }
 
     @SubscribeEvent
@@ -70,7 +76,7 @@ public final class CollectibleTunes {
             if (p.index >= p.pitches.length) {
                 it.remove();
             } else {
-                p.wait = p.interval;
+                p.wait = Math.max(1, p.delays[p.index - 1]);
             }
         }
     }

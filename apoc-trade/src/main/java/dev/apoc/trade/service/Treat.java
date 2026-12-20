@@ -10,6 +10,7 @@ import dev.apoc.trade.TradeConfig;
 import dev.apoc.trade.shelf.Seller;
 import dev.apoc.trade.shelf.ShelfTrade;
 import dev.apoc.trade.shelf.ShelfView;
+import dev.apoc.trade.wallet.Mailbox;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -34,11 +35,16 @@ import net.minecraft.world.phys.Vec3;
  * 1.30.0); without apoc-medical nobody has wounds and the service is not offered.
  *
  * <p>The rows are the player and each of his companions ({@code CompanionQuery}) within {@link #RANGE} blocks of the
- * merchant (of the player where there is none), alive and with something to mend: one who is down is got up first. A
- * row's slot is the patient's entity id. The price is the config's {@code [services]}: each point of health the parts
- * are short of, each injury, each part at zero, the lethal wound. The player pays for all; the money counts towards the
- * merchant's faction's trust as any service's does. Paid at most what the screen showed: the price moves as wounds
- * bleed and heal, so a higher one is refused (the screen is drawn again), a lower one is what is paid.
+ * merchant (of the player where there is none), alive and with something to mend. A companion who is down or waiting to
+ * be rescued (held, carried there or lying there) is brought round by it as well (lib 1.33.0
+ * {@code MedicalApi.bringingRound} and {@code bringRound}; the lead, 2026-12-19): up and mended alike, her rescue done;
+ * not one counted dead ({@code CompanionQuery.countedDead}: in the infirmary for her revival fee, which is what brings her
+ * round). The player himself is listed only when up. A row's slot is the patient's entity id. The price is the config's
+ * {@code [services]}: each point of health the parts are short of, each injury, each part at zero, each part whose max
+ * health surgery off a surgery bed lowered (lib 1.38.0: given back whole; the lead, 2026-12-19), the lethal wound, and a
+ * charge for bringing one round. The player pays for all; the money counts towards the merchant's faction's trust as
+ * any service's does. Paid at most what the screen showed: the price moves as wounds bleed and heal, so a higher one is
+ * refused (the screen is drawn again), a lower one is what is paid.
  */
 public final class Treat implements MerchantService {
     public static final String ID = "treat";
@@ -68,11 +74,11 @@ public final class Treat implements MerchantService {
         Optional<Component> closed = closed(counter(player, seller));
         List<ServiceView> out = new ArrayList<>();
         for (LivingEntity patient : patients(player, seller)) {
-            MedicalApi.Treatment treatment = MedicalApi.get().treatment(patient).orElse(null);
-            if (treatment == null) continue;
-            long price = price(treatment);
+            Care care = care(player, patient).orElse(null);
+            if (care == null) continue;
+            long price = care.price();
             ShelfView.Price paying = ShelfView.price(player, Service.costs(price));
-            out.add(new ServiceView(ID, patient.getId(), treatment.lines(), price, paying.lines(), closed.or(paying::reason),
+            out.add(new ServiceView(ID, patient.getId(), care.lines(), price, paying.lines(), closed.or(paying::reason),
                     Optional.of(patient.getDisplayName())));
         }
         return out;
@@ -85,12 +91,46 @@ public final class Treat implements MerchantService {
         Optional<Component> closed = closed(counter(player, seller));
         if (closed.isPresent()) return closed;
         LivingEntity patient = patients(player, seller).stream().filter(p -> p.getId() == slot).findFirst().orElse(null);
-        MedicalApi.Treatment treatment = patient == null ? null : MedicalApi.get().treatment(patient).orElse(null);
-        if (treatment == null || price(treatment) > expected) return Optional.of(Component.translatable("apoc_trade.recycler.changed"));
-        Optional<Component> unpaid = ShelfTrade.pay(player, Service.costs(price(treatment)), "service " + ID);
+        Care care = patient == null ? null : care(player, patient).orElse(null);
+        if (care == null || care.price() > expected) return Optional.of(Component.translatable("apoc_trade.recycler.changed"));
+        Optional<Component> unpaid = ShelfTrade.pay(player, Service.costs(care.price()), "service " + ID);
         if (unpaid.isPresent()) return unpaid;
-        MedicalApi.get().treat(patient);
+        if (care.round()) MedicalApi.get().bringRound(patient);
+        else MedicalApi.get().treat(patient);
         return Optional.empty();
+    }
+
+    /**
+     * What would be done for one patient: what medical says is wrong with them, and whether it brings them round.
+     *
+     * @param round whether they are down (held too) and are brought round by it
+     */
+    public record Care(MedicalApi.Treatment treatment, boolean round) {
+        /** What it costs now, by the config. */
+        public long price() {
+            return Treat.price(treatment, round);
+        }
+
+        /** What the row says: the charge for bringing them round first, if it does, then a line for each hurt part. */
+        public List<Component> lines() {
+            if (!round) return treatment.lines();
+            List<Component> out = new ArrayList<>();
+            out.add(Component.translatable("apoc_trade.service.treat.round", Mailbox.money(roundCharge(TradeConfig.rules().services()))));
+            out.addAll(treatment.lines());
+            return out;
+        }
+    }
+
+    /**
+     * What would be done for {@code patient} at {@code player}'s bidding, if anything: the player himself only when up (a
+     * treatment); a companion of his up, treated; down or held, brought round and treated, unless she counts as dead (in
+     * the infirmary for her revival fee).
+     */
+    public static Optional<Care> care(ServerPlayer player, LivingEntity patient) {
+        MedicalApi medical = MedicalApi.get();
+        if (patient == player || !medical.isDowned(patient)) return medical.treatment(patient).map(t -> new Care(t, false));
+        if (CompanionQuery.get().countedDead(patient.getUUID())) return Optional.empty();
+        return medical.bringingRound(patient).map(t -> new Care(t, true));
     }
 
     @Override
@@ -101,14 +141,33 @@ public final class Treat implements MerchantService {
 
     /** What treating what {@code treatment} lists costs now, by the config. */
     public static long price(MedicalApi.Treatment treatment) {
-        return price(treatment, TradeConfig.rules().services());
+        return price(treatment, false);
     }
 
-    /** What treating what {@code treatment} lists costs by {@code rules}: each point short, each injury, each part at zero, the lethal wound. */
+    /** What treating what {@code treatment} lists, and bringing them round first if {@code round}, costs now, by the config. */
+    public static long price(MedicalApi.Treatment treatment, boolean round) {
+        return price(treatment, round, TradeConfig.rules().services());
+    }
+
+    /**
+     * What treating what {@code treatment} lists costs by {@code rules}: each point short, each injury, each part at zero,
+     * each part short of some of its max health, the lethal wound.
+     */
     public static long price(MedicalApi.Treatment treatment, TradeConfig.ServiceRules rules) {
+        return price(treatment, false, rules);
+    }
+
+    /** As {@link #price(MedicalApi.Treatment, TradeConfig.ServiceRules)}, and, if {@code round}, the charge for bringing them round; rounded up once. */
+    public static long price(MedicalApi.Treatment treatment, boolean round, TradeConfig.ServiceRules rules) {
         double cost = treatment.missing() * rules.treatPoint() + treatment.wounds() * rules.treatWound()
-                + treatment.disabled() * rules.treatDisabled() + (treatment.lethal() ? rules.treatLethal() : 0);
+                + treatment.disabled() * rules.treatDisabled() + treatment.reduced() * rules.treatReduced()
+                + (treatment.lethal() ? rules.treatLethal() : 0) + (round ? rules.treatRound() : 0);
         return (long) Math.ceil(cost - 1e-6);
+    }
+
+    /** The charge for bringing one round by {@code rules}, as the row shows it: whole coins, rounded up. */
+    static long roundCharge(TradeConfig.ServiceRules rules) {
+        return (long) Math.ceil(rules.treatRound() - 1e-6);
     }
 
     /**
