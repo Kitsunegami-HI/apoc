@@ -1,5 +1,8 @@
 {
   "entity.apoc_ark.ferry": "Ferry",
+  "subtitles.apoc_ark.ferry.engine": "Ferry engine pulses",
+  "subtitles.apoc_ark.ferry.touchdown": "Ferry landing gear touches down",
+  "subtitles.apoc_ark.ferry.liftoff": "Ferry lifts off",
   "block.apoc_ark.ferry_desk": "Ferry Desk",
   "apoc_ark.ferry.no_berth": "There is no ferry berth here",
   "apoc_ark.ferry.busy": "The ferry is about to leave",

@@ -29,7 +29,7 @@ public record FerryFlight(long setOut, long down, long opens, long leaves, long 
     /** Ticks after it is down until its doors start to open, and that opening takes. */
     private static final int SETTLING = 8, OPENING = 24;
     /** How hard its thrusters burn while it stands. */
-    private static final float IDLE = 0.2f;
+    public static final float IDLE = 0.2f;
 
     /**
      * Where it is and what it is doing at some moment.

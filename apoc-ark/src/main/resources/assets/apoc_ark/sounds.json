@@ -1,0 +1,17 @@
+{
+  "ferry.engine": {
+    "subtitle": "subtitles.apoc_ark.ferry.engine",
+    "sounds": [{"name": "apoc_ark:ferry/engine", "attenuation_distance": 72}]
+  },
+  "ferry.exhaust": {
+    "sounds": [{"name": "apoc_ark:ferry/exhaust", "attenuation_distance": 36}]
+  },
+  "ferry.touchdown": {
+    "subtitle": "subtitles.apoc_ark.ferry.touchdown",
+    "sounds": [{"name": "apoc_ark:ferry/touchdown", "attenuation_distance": 48}]
+  },
+  "ferry.liftoff": {
+    "subtitle": "subtitles.apoc_ark.ferry.liftoff",
+    "sounds": [{"name": "apoc_ark:ferry/liftoff", "attenuation_distance": 48}]
+  }
+}

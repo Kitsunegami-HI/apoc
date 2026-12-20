@@ -6,7 +6,6 @@ import dev.apoc.ark.ferry.Ferry;
 import dev.apoc.ark.ferry.FerrySeat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.NoopRenderer;
-import net.minecraft.sounds.SoundEvents;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -15,7 +14,7 @@ import net.neoforged.neoforge.client.event.RenderNameTagEvent;
 import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 
-/** The ferry on the client: its model and renderer, and the sounds it makes while it is there (vanilla's, for now). */
+/** The ferry on the client: its model, renderer and continuous engine sounds. */
 @EventBusSubscriber(modid = ApocArk.MODID, value = Dist.CLIENT)
 public final class FerryClient {
     private FerryClient() {}
@@ -42,7 +41,7 @@ public final class FerryClient {
     static void join(EntityJoinLevelEvent event) {
         if (!event.getLevel().isClientSide() || !(event.getEntity() instanceof Ferry ferry)) return;
         var sounds = Minecraft.getInstance().getSoundManager();
-        sounds.queueTickingSound(new FerrySound(ferry, SoundEvents.MINECART_RIDING, 0.3f, 2.5f));
-        sounds.queueTickingSound(new FerrySound(ferry, SoundEvents.BEACON_AMBIENT, 1, 4));
+        sounds.queueTickingSound(new FerrySound(ferry, Ferries.ENGINE.get(), 0.22f, 0.88f));
+        sounds.queueTickingSound(new FerrySound(ferry, Ferries.EXHAUST.get(), 0.07f, 0.63f));
     }
 }
