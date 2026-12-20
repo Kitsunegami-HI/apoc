@@ -38,6 +38,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
@@ -1036,6 +1037,19 @@ public final class GearGameTests {
             gear.set(GearSlot.RIG, ApocGear.D3CRM_RIG.toStack());
             gear.carrier(Carrier.Kind.RIG).setStackInSlot(0, new ItemStack(Items.ARROW, 20));
             gear.carrier(Carrier.Kind.RIG).setStackInSlot(1, new ItemStack(Items.BREAD, 5));
+
+            // 0) A container no longer valid (broken, gone) takes nothing, as a click into it would not.
+            SimpleContainer gone = new SimpleContainer(27) {
+                @Override
+                public boolean stillValid(Player p) {
+                    return false;
+                }
+            };
+            player.openMenu(new SimpleMenuProvider((id, inv, p) -> ChestMenu.threeRows(id, inv, gone),
+                    net.minecraft.network.chat.Component.literal("gone")));
+            h.assertTrue(!CarrierDump.dumpWorn(player, Carrier.Kind.BACKPACK) && gone.isEmpty() && Carrier.full(gear.get(GearSlot.BACKPACK)),
+                    "dumped into a container no longer valid");
+            player.closeContainer();
 
             // 1) Container missing 1 slot of space (needs 3 slots for emptied pack + arrows + apples, only 2 free) -> atomic refuse.
             SimpleContainer tight = new SimpleContainer(27);

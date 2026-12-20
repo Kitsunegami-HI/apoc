@@ -84,10 +84,12 @@ public final class CarrierDump {
 
     /**
      * Unloads {@code player}'s worn rig or backpack of {@code kind} and dumps its emptied shell plus all contents into
-     * their currently open external storage container.
+     * their currently open external storage container. Not into one no longer valid (a chest broken, a ground backpack
+     * gone, before the menu is closed at the player's tick), as a click into it is refused.
      */
     public static boolean dumpWorn(ServerPlayer player, Carrier.Kind kind) {
-        if (!player.isAlive() || player.isSpectator() || !PlayerActionEvent.allowed(player, ACTION)) return false;
+        if (!player.isAlive() || player.isSpectator() || !player.containerMenu.stillValid(player)) return false;
+        if (!PlayerActionEvent.allowed(player, ACTION)) return false;
         Gear gear = Gear.of(player);
         gear.flush();
         GearSlot gearSlot = GearSlot.of(kind);
