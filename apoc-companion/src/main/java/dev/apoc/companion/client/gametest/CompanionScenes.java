@@ -51,7 +51,7 @@ import org.slf4j.Logger;
  * ({@code ./gradlew :apoc-companion:runClient -PcompanionScenes}, with {@code -PcompanionWith=apoc-guns} for the 3D
  * armour). Left to right: the field outfit bare, the shop outfit bare, vanilla iron armour, apoc-guns' armour (if it is
  * there), apoc-gear's rig, backpack, mask and goggles over a helmet and trousers, and a heavy set. Other sets of shots:
- * {@code moves}, {@code guard}, {@code recruit}, {@code ragdoll}, {@code shop}, {@code faces} (each its own {@code setUp…}). Pictures go to
+ * {@code moves}, {@code guard}, {@code recruit}, {@code ragdoll}, {@code shop}, {@code faces}, {@code sidearm} (each its own {@code setUp…}). Pictures go to
  * {@code screenshots/apoc-companion_<shot>.png}; the client quits after the last.
  */
 @EventBusSubscriber(modid = ApocCompanion.MODID, value = Dist.CLIENT)
@@ -121,7 +121,7 @@ public final class CompanionScenes {
                 onServer("moves".equals(which) ? CompanionScenes::setUpMoves : "guard".equals(which) ? CompanionScenes::setUpGuard
                         : "recruit".equals(which) ? CompanionScenes::setUpRecruit : "ragdoll".equals(which) ? CompanionScenes::setUpRagdoll
                         : "shop".equals(which) ? CompanionScenes::setUpShop : "fixes".equals(which) ? CompanionScenes::setUpFixes
-                        : "faces".equals(which) ? CompanionScenes::setUpFaces : CompanionScenes::setUp);
+                        : "faces".equals(which) ? CompanionScenes::setUpFaces : "sidearm".equals(which) ? CompanionScenes::setUpSidearm : CompanionScenes::setUp);
                 next(0);
             }
             default -> {
@@ -646,6 +646,74 @@ public final class CompanionScenes {
             SHOTS.add(new Shot("face_helmet_" + HELMETED[k].name().toLowerCase(java.util.Locale.ROOT), 80 + k * 4 + 0.5, GROUND + nearY[0],
                     rowZ[0] - near[0] - 0.1, 0, 0, p -> {}, () -> {}, 16));
         }
+    }
+
+    /**
+     * {@code -PcompanionScenes=sidearm} (with {@code -PcompanionWith=apoc-guns}: TaCZ's guns): 千两 with an empty AK in her
+     * hands and a loaded Glock in her rig draws it as she does in a fight ({@code body.Holster#draw}: the Glock to her hand,
+     * the AK to the Glock's slot, her draw clip of a pistol), caught halfway, from the front and from her front right; then up
+     * and aiming it; then putting it away (her holster clip of a pistol), halfway. Three of her side by side, one for each angle
+     * of a clip caught halfway.
+     */
+    private static void setUpSidearm(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        Item gunItem = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("tacz:modern_kinetic_gun")).orElse(null);
+        Item rig = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("apoc_gear:d3crm_rig")).orElse(null);
+        if (gunItem == null || rig == null) {
+            LOG.info("apoc-companion scenes: no TaCZ or no rig here, no sidearm shots");
+            return;
+        }
+        double[] xs = {-SPACING, 0, SPACING};
+        for (double x : xs) {
+            CompanionEntity c = ApocCompanion.COMPANION.get().create(level);
+            if (c == null) continue;
+            c.moveTo(x, GROUND, 0, 180, 0);
+            c.setYHeadRot(180);
+            c.setYBodyRot(180);
+            c.setNoAi(true);
+            c.setOutfit(Outfit.FIELD);
+            c.setGun(Doing.Gun.HOLD);
+            c.setItemSlot(EquipmentSlot.MAINHAND, taczGun(gunItem, "tacz:ak47", 0));
+            Gear.of(c).set(GearSlot.RIG, new ItemStack(rig));
+            dev.apoc.companion.Carried.put(c, taczGun(gunItem, "tacz:glock_17", 17));
+            level.addFreshEntity(c);
+            ROW.add(c.getId());
+        }
+        // Drawn on the server as the shot is set up; the picture a few ticks on has her clip of 10 ticks half done.
+        java.util.function.IntFunction<Consumer<ServerPlayer>> draw = i -> p -> {
+            if (!(p.serverLevel().getEntity(ROW.get(i)) instanceof CompanionEntity e)) return;
+            boolean drew = e.body().holster().draw(p.serverLevel().getGameTime());
+            LOG.info("apoc-companion scenes: she drew her sidearm: {}, now {}", drew, e.getMainHandItem());
+        };
+        // The three of them first, from further off (the first shot of a run has nothing in it till the world is drawn).
+        SHOTS.add(new Shot("sidearm_ready", 0, GROUND + 1.6, -6, 0, 10, p -> {}));
+        SHOTS.add(new Shot("sidearm_rifle_front", xs[0], GROUND + EYE, -OFF, 0, 0, p -> {}));
+        SHOTS.add(new Shot("sidearm_draw_front", xs[0], GROUND + EYE, -OFF, 0, 0, draw.apply(0), () -> {}, 6));
+        // From her front right, three quarters on.
+        double q = OFF * 0.75;
+        SHOTS.add(new Shot("sidearm_draw_quarter", xs[1] + q, GROUND + EYE, -q, 45, 0, draw.apply(1), () -> {}, 6));
+        SHOTS.add(new Shot("sidearm_aim_front", xs[0], GROUND + EYE, -OFF, 0, 0, p -> {
+            if (p.serverLevel().getEntity(ROW.get(0)) instanceof CompanionEntity e) e.setGun(Doing.Gun.AIM);
+        }));
+        SHOTS.add(new Shot("sidearm_aim_quarter", xs[1] + q, GROUND + EYE, -q, 45, 0, p -> {
+            if (p.serverLevel().getEntity(ROW.get(1)) instanceof CompanionEntity e) e.setGun(Doing.Gun.AIM);
+        }));
+        SHOTS.add(new Shot("sidearm_holster_quarter", xs[2] + q, GROUND + EYE, -q, 45, 0, p -> {
+            if (!(p.serverLevel().getEntity(ROW.get(2)) instanceof CompanionEntity e)) return;
+            // On her pistol, putting it away: the Glock to her hand at once, then her holster clip of a pistol.
+            e.body().holster().draw(p.serverLevel().getGameTime());
+            e.act(dev.apoc.companion.brain.Sidearms.HOLSTER + "pistol", dev.apoc.companion.brain.Sidearms.PISTOL_TICKS);
+        }, () -> {}, 6));
+    }
+
+    /** A TaCZ gun of {@code id} with {@code rounds} in it. */
+    private static ItemStack taczGun(Item gunItem, String id, int rounds) {
+        ItemStack gun = new ItemStack(gunItem);
+        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA, gun, t -> {
+            t.putString("GunId", id);
+            t.putInt("GunCurrentAmmoCount", rounds);
+        });
+        return gun;
     }
 
     /** The faces the faces scene shows under a helmet as well. */

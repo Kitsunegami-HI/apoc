@@ -133,7 +133,7 @@ public final class MedicalConfig {
         BUILDER.pop();
         BUILDER.comment("What a hurt part does to the player. Heavily hurt: below half (and not full again since); disabled: at zero,",
                 "which counts as heavily hurt too. A fracture doubles its part's debuffs and makes it count as heavily hurt;",
-                "splinted, it counts once. First guesses.").push("debuffs");
+                "splinted, it does neither: it only hurts, and makes falls worse. First guesses.").push("debuffs");
     }
 
     public static final Setting<Double> ARM_HEAVY = number("armHeavy", 0.1, 0.15, 0.2, 0.0, 1.0,
@@ -198,10 +198,10 @@ public final class MedicalConfig {
     public static final Setting<Double> DROP_BOTH_ARMS = number("dropBothArms", 0.2, 0.4, 0.4, 0.0, 1.0,
             "The same chance with both arms disabled.");
     public static final ModConfigSpec.DoubleValue FRACTURE_FALL_FACTOR = BUILDER
-            .comment("Fall damage multiplier with an untreated leg fracture.")
+            .comment("Fall damage multiplier with an untreated leg fracture; a splinted one adds 0.4 of what it adds over 1.")
             .defineInRange("fractureFallFactor", 1.5, 1.0, 5.0);
     public static final ModConfigSpec.DoubleValue FRACTURE_LOUDNESS = BUILDER
-            .comment("How loud a fractured leg shifting on a jump or fall is, in blocks.")
+            .comment("How loud a fractured leg shifting on a jump or fall is, in blocks (a splinted one: only on a fall, 0.4 as loud).")
             .defineInRange("fractureLoudness", 14.0, 0.0, 256.0);
 
     static {

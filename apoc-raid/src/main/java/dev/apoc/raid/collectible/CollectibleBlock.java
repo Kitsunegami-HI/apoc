@@ -40,6 +40,7 @@ public class CollectibleBlock extends HorizontalDirectionalBlock {
                 .strength(0.3f)
                 .sound(SoundType.METAL)
                 .noOcclusion()
+                .lightLevel(state -> state.getValue(ACTIVE) ? spec.activeLight() : spec.baseLight())
                 .pushReaction(PushReaction.DESTROY));
         this.spec = spec;
         this.codec = MapCodec.unit(this);

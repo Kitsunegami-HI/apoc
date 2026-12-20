@@ -39,7 +39,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * one-block crawling pose, forced on land as well, on the server and on every client: {@link #crawl}; a player on two
  * disabled legs crawls the same way without being downed) and bleed out
  * after {@code downedSeconds} (90 by default) unless got up first: someone holds the use key on them for
- * {@code rescueSeconds} ({@link Rescue}), which stops the clock while it lasts. Getting up only stands them up: the
+ * {@code rescueSeconds} ({@link Rescue}), which stops the clock while it lasts; so does anyone else at a use on them, a
+ * treatment or surgery ({@link Treatments#tended}; the lead, 2026-12-19). Getting up only stands them up: the
  * lethal wound stays, the chest a hidden tenth that drains away over {@code lethalWoundSeconds} (about ten minutes), and
  * any new damage that reaches it kills. A surgery kit stops the drain ({@link #stabilize}); a surgery kit used on someone
  * lying on a surgery bed ends the wound ({@link #operate}).
@@ -151,14 +152,16 @@ public final class Downed {
     }
 
     /**
-     * Gets the player up (a rescue, the command), with at least a tenth of the head and chest back; posts
-     * {@link DownedEvent.Revive}. The lethal wound stays, its clock started afresh.
+     * Gets the player up (a rescue, the command, surgery on the chest), with at least a tenth of the head and chest back;
+     * posts {@link DownedEvent.Revive}. The lethal wound stays, its clock started afresh. One held is held no longer:
+     * surgery on its chest as it lies on a surgery bed is the rescue that brings it round.
      *
      * @param rescuer who helped them up; null for on their own
      */
     public static void revive(LivingEntity player, @Nullable Entity rescuer) {
         Body body = Bodies.of(player);
         if (!body.downed()) return;
+        body.setHeld(false);
         body.setDowned(false);
         body.setUnconscious(false);
         body.setFaintTicks(0);
@@ -350,8 +353,8 @@ public final class Downed {
 
     /**
      * Every tick, for every player and non-player with a body: the crawl held (or let go once up again, whatever the way
-     * up), or a non-player held still; for the downed the rescue moved on ({@link Rescue}) and, when nobody is at it, one
-     * tick off the clock; for the fainted the waking moved on and one tick off the faint, both at once, whichever ends it
+     * up), or a non-player held still; for the downed the rescue moved on ({@link Rescue}) and, when nobody is at it nor
+     * treating them ({@link Treatments#tended}), one tick off the clock; for the fainted the waking moved on and one tick off the faint, both at once, whichever ends it
      * first; for the lethally wounded who are up and not stabilized (fainted or not), the chest drained toward zero, a
      * step each second. Whoever runs out bleeds out.
      */
@@ -368,7 +371,8 @@ public final class Downed {
                 continue;
             }
             if (body.downed()) {
-                if (Rescue.tick(player)) continue;
+                boolean helped = Rescue.tick(player);
+                if (helped || Treatments.tended(player)) continue;
                 if (body.tickDowned()) bleedOut(player);
                 continue;
             }

@@ -29,15 +29,15 @@ import net.minecraft.world.level.Level;
  * there is nothing to use it on, the use does not start and the item is kept. An item that has uses (a field kit) loses
  * one per use instead of going.
  *
- * <p>Whether a use is surgery (a surgery kit on oneself lying on a surgery bed, {@link Surgery}) is decided as it begins,
- * with the part, and kept: it ends as that surgery or, if the bed has been left or the part no longer needs it, as
- * nothing, nothing spent. Any other use is a plain one to the end, its part picked when it is done.
+ * <p>Whether a use is surgery (a surgery kit on oneself, on a surgery bed or off one, {@link Surgery}) is decided as it
+ * begins, with the part and where, and kept: it ends as that surgery or, if a bed it began on has been left or the part
+ * no longer needs it, as nothing, nothing spent. Any other use is a plain one to the end, its part picked when it is done.
  */
 public class DrugItem extends Item {
     /** The surgery each player's use in hand began as, by the item: server side, until the use is done or another begins. */
     private static final Map<Player, Operation> OPERATIONS = Collections.synchronizedMap(new WeakHashMap<>());
 
-    private record Operation(Item item, Part part) {}
+    private record Operation(Item item, Part part, Surgery.Site site) {}
 
     public DrugItem(Properties properties) {
         super(properties);
@@ -53,7 +53,7 @@ public class DrugItem extends Item {
             ResourceLocation id = Drugs.idOf(this);
             Drug drug = id == null ? null : Drugs.get(id);
             if (drug == null) return InteractionResultHolder.pass(stack);
-            Drugs.Choice choice = Drugs.choose(Bodies.of(server), id, drug, Lying.is(server));
+            Drugs.Choice choice = Drugs.choose(Bodies.of(server), id, drug, Surgery.Site.of(Lying.is(server)));
             if (choice instanceof Drugs.Nothing nothing) {
                 server.displayClientMessage(nothing.reason(), true);
                 return InteractionResultHolder.fail(stack);
@@ -62,7 +62,7 @@ public class DrugItem extends Item {
                 server.displayClientMessage(Component.translatable("apoc_medical.drug.needs_bed"), true);
                 return InteractionResultHolder.fail(stack);
             }
-            if (choice instanceof Drugs.On on && on.surgery()) OPERATIONS.put(server, new Operation(this, on.part()));
+            if (choice instanceof Drugs.On on && on.surgery()) OPERATIONS.put(server, new Operation(this, on.part(), on.site()));
         }
         player.startUsingItem(hand);
         return InteractionResultHolder.consume(stack);
@@ -111,7 +111,7 @@ public class DrugItem extends Item {
         ResourceLocation id = Drugs.idOf(this);
         if (id == null) return stack;
         Operation operation = OPERATIONS.remove(player);
-        Drugs.Result result = operation != null && operation.item() == this ? Drugs.operate(player, player, id, operation.part())
+        Drugs.Result result = operation != null && operation.item() == this ? Drugs.operate(player, player, id, operation.part(), operation.site())
                 : Drugs.administer(player, id);
         if (result == Drugs.Result.USED && !player.getAbilities().instabuild) {
             if (stack.isDamageableItem()) stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(player.getUsedItemHand()));

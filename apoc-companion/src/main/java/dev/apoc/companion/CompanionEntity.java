@@ -355,8 +355,9 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         // Waiting to be rescued, or for her fee: past harm (apoc-medical's held one too), but what passes all (/kill, the void).
         if (!level().isClientSide() && awaitingRescue() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         boolean hurt = super.hurt(source, amount);
-        // Hit as she lies in a bed awake, she is up (vanilla wakes a sleeper as it is; off a surgery bed too).
-        if (hurt && !level().isClientSide() && lyingAwake()) getUpFromBed();
+        // Hit as she lies in a bed awake, she is up (vanilla wakes a sleeper as it is; off a surgery bed too); not while
+        // someone treats her there (the lead, 2026-12-19: a hit breaks off no treatment).
+        if (hurt && !level().isClientSide() && lyingAwake() && !ApocServices.get(MedicalApi.KEY).tended(this)) getUpFromBed();
         if (hurt && !level().isClientSide() && source.getEntity() instanceof LivingEntity by && by != this && !SquadView.get().sameSquad(this, by)) {
             grudges.put(by.getUUID(), level().getGameTime() + GRUDGE);
             hitBy = by;
@@ -552,6 +553,8 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         if (owned) {
             watchOwner();
             sense();
+            // Her two guns: drawing or putting one away, her own worn out, her primary back once the threat eases (副武器).
+            body.holster().tick(level().getGameTime());
         }
         if (tickCount % 10 != 0) return;
         if (owned) {
@@ -939,6 +942,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         net.minecraft.nbt.ListTag carried = new net.minecraft.nbt.ListTag();
         for (ItemStack s : supplies) if (!s.isEmpty()) carried.add(s.save(registryAccess()));
         tag.put("supplies", carried);
+        body.holster().save(tag);
     }
 
     @Override
@@ -956,6 +960,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         supplies.clear();
         for (net.minecraft.nbt.Tag t : tag.getList("supplies", net.minecraft.nbt.Tag.TAG_COMPOUND)) ItemStack.parse(registryAccess(), t).ifPresent(supplies::add);
         openShopHere = tag.getBoolean("open_shop");
+        body.holster().load(tag);
     }
 
     @Override
