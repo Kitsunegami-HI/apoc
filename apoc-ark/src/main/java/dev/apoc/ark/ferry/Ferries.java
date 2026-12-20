@@ -19,6 +19,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.ChunkPos;
@@ -42,6 +43,16 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  */
 @EventBusSubscriber(modid = ApocArk.MODID)
 public final class Ferries {
+    private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, ApocArk.MODID);
+    public static final Supplier<SoundEvent> ENGINE = sound("ferry.engine");
+    public static final Supplier<SoundEvent> EXHAUST = sound("ferry.exhaust");
+    static final Supplier<SoundEvent> TOUCHDOWN = sound("ferry.touchdown");
+    static final Supplier<SoundEvent> LIFTOFF = sound("ferry.liftoff");
+
+    private static Supplier<SoundEvent> sound(String name) {
+        return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(ApocArk.id(name)));
+    }
+
     private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, ApocArk.MODID);
     public static final Supplier<EntityType<Ferry>> FERRY = TYPES.register("ferry", () -> EntityType.Builder.<Ferry>of(Ferry::new, MobCategory.MISC)
             .sized(9, 3.5f).noSave().noSummon().fireImmune().clientTrackingRange(16).updateInterval(20).setShouldReceiveVelocityUpdates(false)
@@ -62,6 +73,7 @@ public final class Ferries {
 
     public static void register(IEventBus modBus) {
         TYPES.register(modBus);
+        SOUNDS.register(modBus);
     }
 
     /**

@@ -43,6 +43,8 @@ public final class Subtitles {
     private Subtitles() {}
 
     public static void show(SubtitlePayload p) {
+        // A line her character's table does not have (the lead, 2026-12-20: a new character's lines come a few at a time): unsaid.
+        if (!Language.getInstance().has(p.key())) return;
         String text = Language.getInstance().getOrDefault(p.key());
         for (int i = 0; i < p.names().size(); i++) text = text.replace("{" + p.names().get(i) + "}", p.values().get(i).getString());
         long now = Util.getMillis();
