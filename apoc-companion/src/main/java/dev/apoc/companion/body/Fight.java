@@ -9,8 +9,11 @@ import dev.apoc.companion.brain.Bounding;
 import dev.apoc.companion.brain.CombatProfile;
 import dev.apoc.companion.brain.FireControl;
 import dev.apoc.companion.brain.Formation;
+import dev.apoc.companion.brain.Guns;
+import dev.apoc.companion.brain.Jams;
 import dev.apoc.companion.brain.Job;
 import dev.apoc.companion.brain.Positions;
+import dev.apoc.companion.brain.Sidearms;
 import dev.apoc.companion.brain.SquadBrain;
 import dev.apoc.companion.brain.SquadBrains;
 import dev.apoc.companion.brain.Stances;
@@ -51,6 +54,11 @@ import net.minecraft.world.phys.Vec3;
  *   <li>Her player's rule of engagement holds her: on his lead, before the fight begins, she is in cover, gun ready, facing
  *   it; holding fire, only what comes at her point blank.</li>
  *   <li>She reloads when her gun is dry, as the brain lets her (no more than half of them at once), in cover, calling it.</li>
+ *   <li>Her gun jammed, she calls it at once, gets out of their sight and clears it there ({@link Unjamming}), then back to
+ *   her point; one of the squad covers her meanwhile (the brain's).</li>
+ *   <li>Her gun empty or jammed with them on her (or empty with nothing to load it with), she calls it and draws her
+ *   sidearm if she has one, and fights with it; once the threat has eased she takes her primary back and reloads or clears
+ *   it as ever ({@link Holster}).</li>
  *   <li>She throws what she judges to ({@link Throws}): a grenade at those dug in or bunched up, a flashbang before she
  *   closes in (and waits for it to go off), smoke where the brain asks for it.</li>
  *   <li>Dragging one of her squad who is down back in a retreat.</li>
@@ -120,9 +128,20 @@ public final class Fight {
     private final java.util.Map<BlockPos, Long> noWay = new java.util.HashMap<>();
     static final int NO_WAY = 200;
     private String why = "";
+    /** Her gun jammed: where she clears it (null till she knows), since when she makes for it, and whether she has called it. */
+    private final Unjamming unjamming;
+    private @Nullable Vec3 clearAt;
+    private long clearSince;
+    private boolean jamCalled;
+    /** How long she makes for where she clears it before she clears it where she is (ticks). */
+    static final int CLEAR_WAY = 100;
+    /** With no sidearm to draw, she looks again this much later (ticks), and not till then. */
+    static final int LOOK_AGAIN = 10;
+    private long lookAgain;
 
     public Fight(CompanionEntity her) {
         this.her = her;
+        this.unjamming = new Unjamming(her);
     }
 
     public void start() {
@@ -142,6 +161,9 @@ public final class Fight {
             if (brain != null) brain.reloaded(her);
         }
         if (brain != null) brain.board().line(her.getUUID(), null, null);
+        // Clearing a jam cut short: it begins again (she has called it already).
+        unjamming.cancel();
+        clearAt = null;
         Firearm gun = her.firearm();
         if (gun != null && drawn) gun.raise(her, false);
         drawn = false;
@@ -164,6 +186,9 @@ public final class Fight {
             dragging = false;
             pickedAt = LONG_AGO;
             if (pick != null && !inLeash(pick.spot(), j)) pick = null;
+            // Another job (an order): a jam she was clearing begins again, wherever it takes her.
+            unjamming.cancel();
+            clearAt = null;
         }
         Firearm gun = her.firearm();
         if (reloadUntil >= 0 && now >= reloadUntil) finishReload(gun, brain);
@@ -177,21 +202,38 @@ public final class Fight {
         Engagement rule = her.getOwnerUUID() == null ? Engagement.DEFAULT : Squads.orders(her.getOwnerUUID()).engagement();
 
         pinned(now);
+        // Her gun empty or jammed with them on her, or empty with nothing to load it with: her sidearm, if she has one (副武器).
+        if (sidearm(gun, brain, now)) gun = her.firearm();
+        Holster holster = her.body().holster();
+        // Drawing a gun or putting one away, or her gun worn out (it does not fire): no shot, no reload, no throw meanwhile.
+        boolean busy = holster.switching() || gun != null && Guns.wornOut(her.getMainHandItem());
+        boolean jammed = gun != null && Jams.jammed(her);
 
-        // A point to fight from: none yet, no longer good, or now and then a better one.
+        // A point to fight from: none yet, no longer good, or now and then a better one (not while she clears a jam).
         boolean bad = pick != null && (!inLeash(pick.spot(), j) || !Spots.clear(her, brain, Vec3.atBottomCenterOf(pick.spot())));
-        if (pick == null || bad || phase != Phase.UP && reloadUntil < 0 && now - pickedAt >= REPICK && (now + her.getId()) % 5 == 0) {
+        if (pick == null || bad || !jammed && phase != Phase.UP && reloadUntil < 0 && now - pickedAt >= REPICK && (now + her.getId()) % 5 == 0) {
             repick(j, brain, target, rule, now);
         }
 
-        if (now >= nextThrowLook) {
+        // Her gun jammed (lib 1.35.0): that first, nothing else (it does not fire).
+        if (jammed && !holster.switching()) {
+            unjam(j, brain, target, now);
+            return;
+        }
+        if (jamCalled || clearAt != null) {
+            jamCalled = false;
+            clearAt = null;
+            unjamming.cancel();
+        }
+
+        if (now >= nextThrowLook && !busy && !jammed) {
             nextThrowLook = now + THINK_THROW;
             considerThrow(brain, now);
         }
 
         // What is on her, point blank, she fires at whatever the rule.
         LivingEntity close = FireControl.pointBlank(her, brain, now);
-        if (close != null && gun != null && gun.loaded(her) && reloadUntil < 0) {
+        if (close != null && gun != null && !busy && !jammed && gun.loaded(her) && reloadUntil < 0) {
             pointBlank(close, gun, brain, now);
             return;
         }
@@ -204,7 +246,7 @@ public final class Fight {
         }
 
         // Her gun dry: she reloads as the brain lets her, on her way or there.
-        if (gun != null && reloadUntil < 0 && !gun.loaded(her)) reload(gun, brain, now);
+        if (gun != null && !busy && !jammed && reloadUntil < 0 && !gun.loaded(her)) reload(gun, brain, now);
 
         Vec3 spot = pick != null && !holding ? Vec3.atBottomCenterOf(pick.spot()) : her.position();
         boolean leaningOut = phase == Phase.UP && pick != null && pick.leanAt() != null;
@@ -221,7 +263,7 @@ public final class Fight {
         brain.board().line(her.getUUID(), spot.add(0, Positions.EYE_STAND, 0), target == null ? null : Gunhand.point(target, Marksmanship.Part.CHEST));
         takeStance(brain, target, arrived, now);
 
-        if (reloadUntil >= 0 || gun == null) {
+        if (reloadUntil >= 0 || gun == null || busy || jammed) {
             down(target, j);
             return;
         }
@@ -473,6 +515,102 @@ public final class Fight {
         return reloadUntil >= 0;
     }
 
+    // --- her sidearm
+
+    /**
+     * Whether she draws her sidearm now (design doc: 副武器; {@link Holster}): her primary in her hand, empty or jammed, and
+     * things urgent ({@link Sidearms#urgent}: one of them close, or one after her, or a hit on her just now), or empty with
+     * nothing among what she carries to load it with; and a sidearm she can fire ({@link Sidearms#find}). A reload or a
+     * clearing of her primary under way is cut short. She calls it ({@link Lines#SIDEARM}).
+     */
+    private boolean sidearm(@Nullable Firearm gun, SquadBrain brain, long now) {
+        Holster holster = her.body().holster();
+        if (gun == null || now < lookAgain || holster.switching() || holster.onSidearm() || Guns.wornOut(her.getMainHandItem())) return false;
+        boolean jammed = Jams.jammed(her), dry = !gun.loaded(her);
+        if (!jammed && !dry) return false;
+        boolean urgent = Sidearms.urgent(her, brain.board().known(), now);
+        boolean spent = dry && !jammed && reloadUntil < 0 && !gun.hasRounds(her, Carried.of(her));
+        if (!urgent && !spent) return false;
+        if (!holster.draw(now)) {
+            lookAgain = now + LOOK_AGAIN;
+            return false;
+        }
+        her.say(Lines.SIDEARM);
+        return true;
+    }
+
+    /**
+     * Another gun in her hand now (her sidearm drawn, or put away: {@link Holster}): a reload or a clearing of the one before
+     * is cut short, nothing loaded; the new one is brought up anew when she fires.
+     */
+    void switched() {
+        SquadBrain brain = SquadBrains.of(her);
+        if (reloadUntil >= 0) {
+            reloadUntil = -1;
+            her.stopUsingItem();
+            if (brain != null) brain.reloaded(her);
+        }
+        unjamming.cancel();
+        clearAt = null;
+        jamCalled = false;
+        Firearm now = her.firearm();
+        if (drawn && now != null) now.raise(her, false);
+        drawn = false;
+        firedSinceReload = false;
+    }
+
+    // --- a jam
+
+    /**
+     * Her gun jammed in a fight (design doc: 卡壳): she calls it at once, makes for where she clears it ({@link Jams#where}:
+     * where she is, her point, or the nearest place near, out of the sight of the known enemies who shoot), running, and
+     * there, crouched and facing them, clears it ({@link Unjamming}); then back to her point. Not got there in
+     * {@link #CLEAR_WAY}, she clears it where she is. Moved off it (she goes back and begins again), hit hard, or another
+     * job, it begins again.
+     */
+    private void unjam(Job j, SquadBrain brain, @Nullable LivingEntity target, long now) {
+        if (!jamCalled) {
+            jamCalled = true;
+            her.say(Lines.JAMMED);
+        }
+        if (clearAt == null) {
+            clearAt = Jams.where(her.level(), her.position(), pick == null || holding ? null : Vec3.atBottomCenterOf(pick.spot()), brain.board().known());
+            clearSince = now;
+        }
+        if (phase == Phase.UP) phase = Phase.DOWN;
+        her.setLean(Doing.Lean.NONE);
+        brain.board().line(her.getUUID(), null, null);
+        // Within her point's reach of it to begin; once at it, pushed about by less than a hit's knock, she keeps on.
+        if (flat(her.position(), clearAt) > (unjamming.clearing() ? Unjamming.MOVED : THERE)) {
+            if (now - clearSince < CLEAR_WAY) {
+                unjamming.cancel();
+                phase = Phase.MOVE;
+                stance.set(Doing.Stance.STAND, now);
+                her.setStance(Doing.Stance.STAND);
+                her.setGun(Doing.Gun.HOLD);
+                go(clearAt, RUN, now, j);
+                return;
+            }
+            clearAt = her.position();
+        }
+        her.getNavigation().stop();
+        stance.set(Doing.Stance.CROUCH, now);
+        her.setStance(Doing.Stance.CROUCH);
+        her.setGun(Doing.Gun.HOLD);
+        face(target != null ? target.position() : null, j.yaw());
+        if (!unjamming.tick(now)) return;
+        // Cleared: back to her point, down a moment first.
+        clearAt = null;
+        jamCalled = false;
+        phase = Phase.DOWN;
+        phaseUntil = now + 4 + her.getRandom().nextInt(8);
+    }
+
+    /** Whether she is clearing a jam now, there (for tests). */
+    public boolean clearing() {
+        return unjamming.clearing();
+    }
+
     // --- throwing
 
     /** Whether to throw something now, as she judges: smoke the brain asked her for; a grenade at those dug in or bunched up. */
@@ -660,6 +798,7 @@ public final class Fight {
                 + " known " + brain.board().known().size() + " target " + brain.board().target(her.getUUID());
         about += " running " + her.goalsRunning();
         return about + "; fight " + jobKey + " phase " + phase + " pick " + (pick == null ? null : pick.spot() + " " + pick.cover() + " " + pick.peek() + " sees " + pick.sees())
-                + " at " + her.blockPosition() + " stance " + her.stance() + " lean " + her.lean() + " reload " + reloadUntil + " pinned " + pinned + " [" + why + "]";
+                + " at " + her.blockPosition() + " stance " + her.stance() + " lean " + her.lean() + " reload " + reloadUntil + " pinned " + pinned + " clear " + clearAt
+                + " " + unjamming.clearing() + " " + her.body().holster().describe() + " [" + why + "]";
     }
 }

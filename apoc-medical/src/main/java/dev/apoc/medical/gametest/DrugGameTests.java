@@ -87,9 +87,39 @@ public final class DrugGameTests {
         h.succeed();
     }
 
-    /** Using a medical item takes its use time, half as long again while downed; being hurt stops the use. */
+    /**
+     * A hemostatic dressing stops one bleed, heavy or light (the lead, 2026-12-19): a heavy one first, on the part and
+     * across the body; with both on one part, one use takes the heavy one off and the next the light one.
+     */
     @GameTest(template = EMPTY)
-    public static void useTimeAndInterruption(GameTestHelper h) {
+    public static void dressingStopsEitherBleed(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        body.addWound(Part.LEFT_LEG, Injuries.LIGHT_BLEED, 1);
+        ItemStack dressings = new ItemStack(MedicalItems.HEMOSTATIC_DRESSING.get(), 4);
+        dressings.finishUsingItem(h.getLevel(), player);
+        h.assertFalse(body.wounded(), "a dressing did not stop a light bleed: " + body);
+        h.assertTrue(dressings.getCount() == 3, "the dressing was not spent");
+        body.addWound(Part.LEFT_ARM, Injuries.LIGHT_BLEED, 1);
+        body.addWound(Part.RIGHT_ARM, Injuries.HEAVY_BLEED, 0.5f);
+        body.addWound(Part.RIGHT_ARM, Injuries.LIGHT_BLEED, 1);
+        dressings.finishUsingItem(h.getLevel(), player);
+        h.assertTrue(body.wound(Part.RIGHT_ARM, Injuries.HEAVY_BLEED) == null && body.wound(Part.RIGHT_ARM, Injuries.LIGHT_BLEED) != null
+                && body.wound(Part.LEFT_ARM, Injuries.LIGHT_BLEED) != null, "the first dressing should take the heavy bleed alone: " + body);
+        dressings.finishUsingItem(h.getLevel(), player);
+        dressings.finishUsingItem(h.getLevel(), player);
+        h.assertFalse(body.wounded(), "two more dressings did not stop both light bleeds: " + body);
+        h.assertTrue(dressings.isEmpty(), "four dressings should be spent, left " + dressings.getCount());
+        leave(player);
+        h.succeed();
+    }
+
+    /**
+     * Using a medical item takes its use time, half as long again while downed; being hurt does not stop the use (the lead,
+     * 2026-12-19), whatever the drug: a bandage, or a surgery kit on a bed.
+     */
+    @GameTest(template = EMPTY)
+    public static void useTimeAndBeingHurt(GameTestHelper h) {
         ServerPlayer player = survivor(h);
         ItemStack bandage = new ItemStack(MedicalItems.BANDAGE.get());
         h.assertTrue(bandage.getUseDuration(player) == 60, "a bandage should take 60 ticks, takes " + bandage.getUseDuration(player));
@@ -98,7 +128,20 @@ public final class DrugGameTests {
         bandage.use(h.getLevel(), player, InteractionHand.MAIN_HAND);
         h.assertTrue(player.isUsingItem(), "the bandage could not be used on a bleeding leg");
         hurt(player, arrowAt(player, 1.2, -0.5, null), 1);
-        h.assertFalse(player.isUsingItem(), "being hurt did not stop the bandaging");
+        hurt(player, player.damageSources().generic(), 1);
+        h.assertTrue(player.isUsingItem() && player.getUseItem() == bandage, "being hurt stopped the bandaging");
+        player.stopUsingItem();
+        ServerPlayer lying = SurgeryGameTests.lying(h);
+        Bodies.of(lying).set(Part.LEFT_LEG, 0);
+        ItemStack kit = new ItemStack(MedicalItems.SURGERY_KIT.get());
+        lying.setItemInHand(InteractionHand.MAIN_HAND, kit);
+        kit.use(h.getLevel(), lying, InteractionHand.MAIN_HAND);
+        hurt(lying, lying.damageSources().generic(), 1);
+        h.assertTrue(lying.isUsingItem(), "being hurt stopped surgery in hand on the bed");
+        kit.finishUsingItem(h.getLevel(), lying);
+        h.assertTrue(!Bodies.of(lying).disabled(Part.LEFT_LEG) && kit.getDamageValue() == 1, "hurt, the surgery in hand did not bring the leg back: " + Bodies.of(lying));
+        lying.stopUsingItem();
+        leave(lying);
         ServerPlayer downed = survivor(h);
         Downed.enter(downed, Bodies.of(downed), downed.damageSources().generic());
         h.assertTrue(bandage.getUseDuration(downed) == 90, "a downed player's bandage should take 90 ticks, takes " + bandage.getUseDuration(downed));
@@ -172,7 +215,10 @@ public final class DrugGameTests {
         h.succeed();
     }
 
-    /** A splint treats a fracture: still broken, its debuff once instead of twice. Wounds it does not treat stay. */
+    /**
+     * A splint treats a fracture: still broken and still hurting, but its debuffs gone (the lead, 2026-12-19: splinted, it
+     * only hurts and makes falls worse). Wounds it does not treat stay.
+     */
     @GameTest(template = EMPTY)
     public static void splintTreatsAFracture(GameTestHelper h) {
         ServerPlayer player = survivor(h);
@@ -182,7 +228,8 @@ public final class DrugGameTests {
         new ItemStack(MedicalItems.SPLINT.get()).finishUsingItem(h.getLevel(), player);
         h.assertTrue(body.wound(Part.RIGHT_LEG, Injuries.FRACTURE) != null && body.wound(Part.RIGHT_LEG, Injuries.FRACTURE).treated(),
                 "the splint did not treat the fracture: " + body);
-        h.assertTrue(Injuries.debuff(body, Part.RIGHT_LEG) == 1, "a splinted fracture's debuff should be once, is " + Injuries.debuff(body, Part.RIGHT_LEG));
+        h.assertTrue(Injuries.debuff(body, Part.RIGHT_LEG) == 0, "a splinted fracture should have no debuff, has " + Injuries.debuff(body, Part.RIGHT_LEG));
+        h.assertTrue(Injuries.pain(body) > 0 && Injuries.grade(body, Part.RIGHT_LEG) == 0, "a splinted fracture should still hurt, and add no level: " + body);
         h.assertTrue(body.wound(Part.RIGHT_LEG, Injuries.BURN) != null, "the splint took off a burn");
         new ItemStack(MedicalItems.BURN_DRESSING.get()).finishUsingItem(h.getLevel(), player);
         h.assertTrue(body.wound(Part.RIGHT_LEG, Injuries.BURN) == null, "the burn dressing did not take the burn off");

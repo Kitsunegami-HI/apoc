@@ -39,7 +39,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * one-block crawling pose, forced on land as well, on the server and on every client: {@link #crawl}; a player on two
  * disabled legs crawls the same way without being downed) and bleed out
  * after {@code downedSeconds} (90 by default) unless got up first: someone holds the use key on them for
- * {@code rescueSeconds} ({@link Rescue}), which stops the clock while it lasts. Getting up only stands them up: the
+ * {@code rescueSeconds} ({@link Rescue}), which stops the clock while it lasts; so does anyone else at a use on them, a
+ * treatment or surgery ({@link Treatments#tended}; the lead, 2026-12-19). Getting up only stands them up: the
  * lethal wound stays, the chest a hidden tenth that drains away over {@code lethalWoundSeconds} (about ten minutes), and
  * any new damage that reaches it kills. A surgery kit stops the drain ({@link #stabilize}); a surgery kit used on someone
  * lying on a surgery bed ends the wound ({@link #operate}).
@@ -151,14 +152,16 @@ public final class Downed {
     }
 
     /**
-     * Gets the player up (a rescue, the command), with at least a tenth of the head and chest back; posts
-     * {@link DownedEvent.Revive}. The lethal wound stays, its clock started afresh.
+     * Gets the player up (a rescue, the command, surgery on the chest), with at least a tenth of the head and chest back;
+     * posts {@link DownedEvent.Revive}. The lethal wound stays, its clock started afresh. One held is held no longer:
+     * surgery on its chest as it lies on a surgery bed is the rescue that brings it round.
      *
      * @param rescuer who helped them up; null for on their own
      */
     public static void revive(LivingEntity player, @Nullable Entity rescuer) {
         Body body = Bodies.of(player);
         if (!body.downed()) return;
+        body.setHeld(false);
         body.setDowned(false);
         body.setUnconscious(false);
         body.setFaintTicks(0);
@@ -233,6 +236,16 @@ public final class Downed {
 
     /** Up from held or down, without a rescue: every part heavily hurt, no lethal wound; the revival posted, no rescuer. */
     private static void upHeavilyHurt(LivingEntity entity, Body body) {
+        for (Part p : Part.ALL) body.set(p, body.max(p) * RELEASED);
+        broughtRound(entity, body);
+    }
+
+    /**
+     * Up from held or down, without a rescue, its parts as {@code body} has them now (heavily hurt on release or
+     * extraction; whole after the nun's treatment, lib 1.33.0 {@code MedicalApi#bringRound}): not held, not down, no lethal
+     * wound; posts {@link DownedEvent.Revive} with no rescuer. One held is rescued by it.
+     */
+    public static void broughtRound(LivingEntity entity, Body body) {
         body.setHeld(false);
         body.setDowned(false);
         body.setUnconscious(false);
@@ -240,7 +253,6 @@ public final class Downed {
         body.setDownedTicks(0);
         body.setLethal(false);
         body.setStabilized(false);
-        for (Part p : Part.ALL) body.set(p, body.max(p) * RELEASED);
         Rescue.forget(entity);
         Bodies.apply(entity, body);
         pose(entity);
@@ -341,8 +353,8 @@ public final class Downed {
 
     /**
      * Every tick, for every player and non-player with a body: the crawl held (or let go once up again, whatever the way
-     * up), or a non-player held still; for the downed the rescue moved on ({@link Rescue}) and, when nobody is at it, one
-     * tick off the clock; for the fainted the waking moved on and one tick off the faint, both at once, whichever ends it
+     * up), or a non-player held still; for the downed the rescue moved on ({@link Rescue}) and, when nobody is at it nor
+     * treating them ({@link Treatments#tended}), one tick off the clock; for the fainted the waking moved on and one tick off the faint, both at once, whichever ends it
      * first; for the lethally wounded who are up and not stabilized (fainted or not), the chest drained toward zero, a
      * step each second. Whoever runs out bleeds out.
      */
@@ -352,13 +364,15 @@ public final class Downed {
             Body body = Bodies.peek(player);
             if (body == null || player.isDeadOrDying()) continue;
             pose(player);
+            if (!(player instanceof Player)) outOfBed(player, body);
             if (body.held()) {
                 // Out of every clock: only a rescue with a surgery kit on a surgery bed brings one held round.
                 Rescue.tickHeld(player);
                 continue;
             }
             if (body.downed()) {
-                if (Rescue.tick(player)) continue;
+                boolean helped = Rescue.tick(player);
+                if (helped || Treatments.tended(player)) continue;
                 if (body.tickDowned()) bleedOut(player);
                 continue;
             }
@@ -367,6 +381,29 @@ public final class Downed {
                 if (body.tickFaint()) wake(player, body);
             }
             if (body.lethal() && !body.stabilized()) drain(player, body);
+        }
+    }
+
+    /**
+     * Non-players in a bed (an ordinary one, or a surgery bed) who were down or out there at some tick: laid in it so (a
+     * companion carried there). Server side.
+     */
+    private static final Set<LivingEntity> LAID_DOWN = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+
+    /**
+     * A non-player laid in a bed while down or out (an ordinary bed's sleeping, or a surgery bed's seat) gets out of it once
+     * up again, however she came up. One who lay down in it up (her owner carried her there awake, or she lay down on it
+     * herself: {@code MedicalApi#lieOnSurgeryBed}, lib 1.32.0) stays, up, until she gets out or the bed goes.
+     */
+    private static void outOfBed(LivingEntity entity, Body body) {
+        boolean inBed = entity.isSleeping() || Lying.is(entity);
+        if (!inBed) {
+            LAID_DOWN.remove(entity);
+        } else if (body.downed() || body.unconscious() || body.fainted()) {
+            LAID_DOWN.add(entity);
+        } else if (LAID_DOWN.remove(entity)) {
+            if (entity.isSleeping()) entity.stopSleeping();
+            if (Lying.is(entity)) entity.stopRiding();
         }
     }
 
@@ -468,6 +505,10 @@ public final class Downed {
 
     /** Kills the player with {@link #BLEED_OUT}: the final death of a downed player who was not got up in time. */
     public static void bleedOut(LivingEntity player) {
+        // One laid in a bed (a non-player) stays in it if her death is called off: the hurt itself wakes one sleeping.
+        java.util.Optional<net.minecraft.core.BlockPos> bed = player instanceof Player ? java.util.Optional.empty() : player.getSleepingPos();
         player.hurt(new DamageSource(player.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(BLEED_OUT)), Float.MAX_VALUE);
+        if (bed.isPresent() && player.isAlive() && held(player) && !player.isSleeping() && !player.isPassenger()
+                && player.level().getBlockState(bed.get()).isBed(player.level(), bed.get(), player)) player.startSleeping(bed.get());
     }
 }

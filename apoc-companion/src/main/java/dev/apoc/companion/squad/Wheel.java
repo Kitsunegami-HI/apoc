@@ -21,7 +21,8 @@ import javax.annotation.Nullable;
  * </pre>
  *
  * A door offers stacking (or, once he has ordered them to it, the word to go in), the three ways in and holding it; a
- * wall (a block's side) offers blowing a way in through it, or the word once ordered.
+ * wall (a block's side) offers blowing a way in through it, or the word once ordered; a bed, lying down in it (one of
+ * them) and going there to hold.
  */
 public final class Wheel {
     public static final int SLOTS = 13;
@@ -62,6 +63,10 @@ public final class Wheel {
                 s[FIFTH] = WheelEntry.HOLD_DOOR;
             }
             case DOWNED -> s[MAIN] = WheelEntry.HELP_UP;
+            case BED -> {
+                s[MAIN] = WheelEntry.LIE_DOWN;
+                s[SECOND] = WheelEntry.MOVE_THERE;
+            }
             case MINE -> {
                 s[MAIN] = WheelEntry.SELECT;
                 s[SECOND] = WheelEntry.HER_FOLLOW;

@@ -85,15 +85,31 @@ final class PartList extends AbstractWidget {
         }
     }
 
-    /** A part's health as a bar in the colour the HUD gives it, lit along the top. */
+    /** The share of the bar surgery off a surgery bed took: dark, struck through with stripes, out of reach. */
+    private static final int LOST = 0xFF1E1A18, LOST_STRIPE = 0xFF4A3A34;
+
+    /**
+     * A part's health as a bar in the colour the HUD gives it, lit along the top, the bar standing for its whole maximum;
+     * what surgery off a surgery bed took of it at the end, dark and striped ({@link HudMath#lostShare}).
+     */
     static void health(GuiGraphics g, Rect bar, BodyState.PartState part, boolean lethal) {
         UiDraw.sprite(g, UiSprites.PROGRESS_TRACK, bar);
         Rect in = bar.inset(1);
-        Rect left = in.left(Math.round(in.width() * Math.max(0, Math.min(1, part.hp() / Math.max(part.max(), 1e-3f)))));
+        Rect left = in.left(Math.round(in.width() * HudMath.filled(part)));
         int colour = HudMath.partColor(part, lethal, MedicalClientConfig.bodyHudColorBlind());
         UiDraw.fill(g, left, colour);
         UiDraw.fill(g, left.top(1), HudMath.lerp(colour, 0xFFFFFFFF, 0.4f));
         UiDraw.fill(g, left.bottom(1), HudMath.lerp(colour, 0xFF000000, 0.15f));
+        int lost = Math.round(in.width() * HudMath.lostShare(part));
+        if (lost <= 0) return;
+        Rect gone = in.right(lost);
+        UiDraw.fill(g, gone, LOST);
+        for (int x = gone.x() - gone.height(); x < gone.right(); x += 3) {
+            for (int y = 0; y < gone.height(); y++) {
+                int px = x + y;
+                if (px >= gone.x() && px < gone.right()) UiDraw.fill(g, new Rect(px, gone.y() + gone.height() - 1 - y, 1, 1), LOST_STRIPE);
+            }
+        }
     }
 
     @Override

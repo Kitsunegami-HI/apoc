@@ -1,14 +1,18 @@
 package dev.apoc.raid.client;
 
 import dev.apoc.raid.ApocRaid;
+import dev.apoc.raid.arcade.ArcadePayloads;
+import dev.apoc.raid.collectible.NeuralyzerFlash;
 import dev.apoc.raid.corpse.Corpses;
 import dev.apoc.raid.director.SpawnMarkers;
+import dev.apoc.raid.food.RaidFoods;
 import dev.apoc.raid.loot.ContainerLook;
 import dev.apoc.raid.loot.Loot;
 import dev.apoc.raid.search.SearchHints;
 import dev.apoc.raid.search.SearchMenu;
 import dev.apoc.raid.secure.SecureBoxMenu;
 import dev.apoc.raid.sortie.SortieSummary;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -43,17 +47,29 @@ public final class RaidClient {
 
     @SubscribeEvent
     static void layers(RegisterGuiLayersEvent event) {
+        event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, ApocRaid.id("mango_box_overlay"), MangoBoxClient::renderHudOverlay);
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, ApocRaid.id("search_hint"), SearchHintHud::render);
+        event.registerAboveAll(ApocRaid.id("neuralyzer_flash"), NeuralyzerFlashHud::render);
     }
 
     @SubscribeEvent
     static void setup(FMLClientSetupEvent event) {
         SortieSummary.clientHandler = SummaryPopups::receive;
         SearchHints.clientHandler = SearchHintHud::receive;
+        NeuralyzerFlash.clientHandler = NeuralyzerFlashHud::trigger;
+        ArcadePayloads.openConsoleClient = p -> Minecraft.getInstance().setScreen(new TheWorldConsoleScreen(p.pos(), p.world()));
+        ArcadePayloads.openPachinkoClient = p -> Minecraft.getInstance().setScreen(new PachinkoScreen(p));
+        ArcadePayloads.pachinkoResultClient = p -> {
+            if (Minecraft.getInstance().screen instanceof PachinkoScreen screen) screen.onBallsResult(p);
+        };
         // A container item shows the look its block_state names: the item model's overrides go by the look's ordinal.
-        event.enqueueWork(() -> ItemProperties.register(Loot.ITEM.get(), ApocRaid.id("look"), (stack, level, entity, seed) -> {
-            ContainerLook look = Loot.look(stack);
-            return look == null ? 0 : look.ordinal();
-        }));
+        event.enqueueWork(() -> {
+            ItemProperties.register(Loot.ITEM.get(), ApocRaid.id("look"), (stack, level, entity, seed) -> {
+                ContainerLook look = Loot.look(stack);
+                return look == null ? 0 : look.ordinal();
+            });
+            ItemProperties.register(RaidFoods.DOCTOR_KETTLE.get(), ApocRaid.id("kettle_stage"),
+                    (stack, level, entity, seed) -> RaidFoods.kettleStage(stack, entity));
+        });
     }
 }

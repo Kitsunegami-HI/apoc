@@ -201,9 +201,11 @@ public final class CompanionMenu extends AbstractContainerMenu {
             return stack;
         }
 
+        /** Her player putting something in her hands, or taking it: the gun in her main hand is her primary from then on (副武器). */
         @Override
         public void setItem(int slot, ItemStack stack) {
             companion.setItemSlot(WORN[slot], stack);
+            if (WORN[slot].getType() == EquipmentSlot.Type.HAND) companion.body().holster().forget();
         }
 
         @Override

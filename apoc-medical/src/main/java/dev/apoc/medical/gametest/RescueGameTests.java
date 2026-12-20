@@ -203,6 +203,55 @@ public final class RescueGameTests {
         });
     }
 
+    /**
+     * The downed clock stands still while anyone else treats them (the lead, 2026-12-19), as while they are helped up: a
+     * player's bandage from the medical screen on one down, a non-player's use on one out cold (lib 1.38.0
+     * {@code MedicalApi#tend}, each tick); either counts as {@code tended}. Once it is done, or the non-player stops, the
+     * clock runs again. One down using something in hand on himself is not treated by anyone: his clock runs.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 200)
+    public static void treatingPausesTheClock(GameTestHelper h) {
+        ServerPlayer down = downed(h), out = survivor(h), self = downed(h), medic = survivor(h);
+        Body downBody = Bodies.of(down), outBody = Bodies.of(out), selfBody = Bodies.of(self);
+        Downed.enter(out, outBody, out.damageSources().generic(), true);
+        h.assertTrue(outBody.unconscious(), "the second is not out cold");
+        downBody.addWound(Part.LEFT_LEG, Injuries.LIGHT_BLEED, 1);
+        selfBody.addWound(Part.LEFT_LEG, Injuries.LIGHT_BLEED, 1);
+        medic.getInventory().setItem(0, new ItemStack(MedicalItems.BANDAGE.get()));
+        h.assertTrue(Treatments.request(medic, down.getId(), 0, Part.LEFT_LEG) == null, "the medic's bandage did not start");
+        ItemStack own = new ItemStack(MedicalItems.BANDAGE.get());
+        self.setItemInHand(InteractionHand.MAIN_HAND, own);
+        own.use(h.getLevel(), self, InteractionHand.MAIN_HAND);
+        h.assertTrue(self.isUsingItem(), "one down could not use a bandage in hand on himself");
+        net.minecraft.world.entity.animal.Sheep sheep = EntityType.SHEEP.create(h.getLevel());
+        sheep.moveTo(out.getX() + 1, out.getY(), out.getZ(), 0, 0);
+        sheep.setNoAi(true);
+        h.getLevel().addFreshEntity(sheep);
+        dev.apoc.lib.service.MedicalApi api = dev.apoc.lib.service.MedicalApi.get();
+        h.assertFalse(api.tend(down, down), "one tended himself");
+        h.onEachTick(() -> {
+            if (h.getTick() <= 100) api.tend(sheep, out);
+        });
+        int[] was = {downBody.downedTicks(), outBody.downedTicks(), selfBody.downedTicks()};
+        h.runAtTickTime(50, () -> {
+            h.assertTrue(api.tended(down) && api.tended(out) && !api.tended(self) && !api.tended(medic), "who is tended is wrong");
+            h.assertTrue(downBody.downedTicks() == was[0], "the clock ran while a medic bandaged him: " + was[0] + " to " + downBody.downedTicks());
+            h.assertTrue(outBody.downedTicks() == was[1], "the clock ran while one not a player tended him: " + was[1] + " to " + outBody.downedTicks());
+            h.assertTrue(selfBody.downedTicks() <= was[2] - 45, "the clock stood still for one bandaging himself: " + was[2] + " to " + selfBody.downedTicks());
+        });
+        h.runAtTickTime(150, () -> {
+            h.assertTrue(downBody.wound(Part.LEFT_LEG, Injuries.LIGHT_BLEED) == null, "the medic's bandage did not go on");
+            h.assertFalse(api.tended(down) || api.tended(out), "still tended once it was over");
+            int ranDown = was[0] - downBody.downedTicks(), ranOut = was[1] - outBody.downedTicks();
+            h.assertTrue(ranDown >= 80 && ranDown <= 95, "once the bandage was on, the clock should have run some 87 ticks, ran " + ranDown);
+            h.assertTrue(ranOut >= 40 && ranOut <= 55, "once she stopped, the clock should have run some 50 ticks, ran " + ranOut);
+            self.stopUsingItem();
+            sheep.discard();
+            for (ServerPlayer p : List.of(down, out, self, medic)) leave(p);
+            h.succeed();
+        });
+    }
+
     /** A rescue ends with the downed player: dying or leaving clears it, and the rescuer's progress goes with it. */
     @GameTest(template = EMPTY)
     public static void rescueEndsWithTheDowned(GameTestHelper h) {

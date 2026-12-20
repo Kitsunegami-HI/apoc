@@ -70,6 +70,8 @@ public final class Body {
     static final int REPICK = 10, NO_PATH = 20, TRIES = 3;
     /** Following him on the move, how far ahead of her place she picks her spot (ticks of his going): where it will be when she next picks. */
     static final int LEAD = REPICK;
+    /** How near a bed she must be to lie down in it (blocks, flat, from the nearer half's middle). */
+    static final double BED_NEAR = 1.8;
     /** How near someone down she must be to help them up (blocks), and how long it may not count before she gives up (ticks). */
     static final double HELP_NEAR = 2.2;
     static final int HELP_STUCK = 40;
@@ -79,6 +81,10 @@ public final class Body {
     private final CompanionEntity her;
     private final Fight fight;
     private final Care care;
+    private final Mending mending;
+    private final Unjamming unjamming;
+    private final Holster holster;
+    private final Reloading reloading;
     private final Breaching breaching;
     private final Slicing slicing;
     private @Nullable Job job;
@@ -107,6 +113,10 @@ public final class Body {
         this.her = her;
         this.fight = new Fight(her);
         this.care = new Care(her);
+        this.mending = new Mending(her);
+        this.unjamming = new Unjamming(her);
+        this.holster = new Holster(her);
+        this.reloading = new Reloading(her);
         this.breaching = new Breaching(her);
         this.slicing = new Slicing(her);
     }
@@ -114,6 +124,19 @@ public final class Body {
     /** Her body in a fight: at the fighting jobs ({@link Job.Kind#fighting}). */
     public Fight fight() {
         return fight;
+    }
+
+    /** Her two guns, and going from one to the other ({@link Holster}). */
+    public Holster holster() {
+        return holster;
+    }
+
+    /**
+     * Whether she has a treatment under way: something she is putting on someone, a kit held on one held, or one down she
+     * is at helping up. A hit in the open does not break it off ({@link ReflexGoal}; the lead, 2026-12-19).
+     */
+    public boolean tending() {
+        return care.busy() || helping && job().kind() == Job.Kind.HELP_UP;
     }
 
     /** Her job now, as the brain has it (or staying where she is). */
@@ -129,7 +152,7 @@ public final class Body {
         Job j = job();
         if (j.kind() == Job.Kind.STAY || j.kind().fighting()) return false;
         if (j.kind() == Job.Kind.HELP_UP || j.kind() == Job.Kind.TREAT || j.kind() == Job.Kind.RESCUE || j.kind() == Job.Kind.BREACH
-                || j.kind() == Job.Kind.PIE) return true;
+                || j.kind() == Job.Kind.PIE || j.kind() == Job.Kind.BED) return true;
         SquadBrain brain = SquadBrains.of(her);
         if (brain != null && Spots.inLineOfFire(her, brain, true) != null) return true;
         Vec3 to = spot != null && job != null && job.key().equals(j.key()) ? Vec3.atBottomCenterOf(spot) : j.anchor();
@@ -147,6 +170,9 @@ public final class Body {
     public void stop() {
         her.getNavigation().stop();
         care.cancel();
+        mending.cancel();
+        unjamming.cancel();
+        reloading.cancel();
         breaching.stop();
         slicing.stop();
         if (waterFree) her.setPathfindingMalus(PathType.WATER, waterCost);
@@ -172,6 +198,32 @@ public final class Body {
         if (j.kind() != Job.Kind.PIE) slicing.stop();
         // Smoke the brain asked her for (to cover a rescue), if she has it and the rule lets her.
         if (brain != null) Throws.askedSmoke(her, brain, now);
+        // Out of a fight, her jammed gun cleared where she stands (design doc: 卡壳); at any other job it begins again later.
+        if (j.kind() == Job.Kind.CLEAR) {
+            care.cancel();
+            mending.cancel();
+            if (lying || her.stance() == Doing.Stance.SIT) getUp();
+            clear(j, now);
+            return;
+        }
+        unjamming.cancel();
+        // After a fight, her gun topped off where she stands (design doc: 打完补弹); at any other job, nothing loaded.
+        if (j.kind() == Job.Kind.RELOAD) {
+            care.cancel();
+            mending.cancel();
+            if (lying || her.stance() == Doing.Stance.SIT) getUp();
+            reloading.tick(j, now);
+            return;
+        }
+        reloading.cancel();
+        // Her own armour, mended where she is (design doc: 修护甲); at any other job she lets it be, nothing spent.
+        if (j.kind() == Job.Kind.REPAIR) {
+            care.cancel();
+            if (lying || her.stance() == Doing.Stance.SIT) getUp();
+            mending.tick(j, now);
+            return;
+        }
+        mending.cancel();
         if (j.kind() == Job.Kind.HELP_UP) {
             helpUp(j, now);
             return;
@@ -186,6 +238,11 @@ public final class Body {
             return;
         }
         care.cancel();
+        // Sent to a bed: there, and down in it.
+        if (j.kind() == Job.Kind.BED) {
+            bed(j, now);
+            return;
+        }
         // At the door of a way in: her hands at it (design doc: 实际做法：突入).
         if (j.kind() == Job.Kind.BREACH) {
             breaching.tick(j, now);
@@ -481,6 +538,72 @@ public final class Body {
         if (lying) her.act("act_get_up", 20);
         lying = false;
         her.setStance(Doing.Stance.STAND);
+    }
+
+    // --- lying down in a bed
+
+    /**
+     * To the bed she was sent to (its head at the job's anchor), walking, her gun down; there (within {@link #BED_NEAR} of
+     * either half), she lies down in it, awake: on a surgery bed by apoc-medical's way (lib 1.32.0
+     * {@code MedicalApi#lieOnSurgeryBed}), in an ordinary bed as one sleeps in it. Then her player's order is done. With no
+     * way there, after a few tries the brain hears she cannot get there; somebody else in it, the brain sees it.
+     */
+    private void bed(Job j, long now) {
+        dev.apoc.companion.squad.Beds.Bed bed = dev.apoc.companion.squad.Beds.at(her.level(), BlockPos.containing(j.anchor()));
+        her.setGun(Doing.Gun.LOWERED);
+        if (bed == null || bed.taken()) {
+            her.getNavigation().stop();
+            return;
+        }
+        if (her.stance() != Doing.Stance.STAND) her.setStance(Doing.Stance.STAND);
+        if (bed.reach(her.position()) > BED_NEAR || Math.abs(her.getY() - bed.head().getY()) > 1.2) {
+            BlockPos half = flat(her.position(), Vec3.atBottomCenterOf(bed.foot())) < flat(her.position(), Vec3.atBottomCenterOf(bed.head())) ? bed.foot() : bed.head();
+            toBed(j, half, now);
+            return;
+        }
+        her.getNavigation().stop();
+        // Only on her player's order still standing (not a job left over from before she last lay down).
+        if (!(her.getOwner() instanceof ServerPlayer owner) || dev.apoc.companion.squad.Squads.orders(owner).bed(her.getUUID()) == null) return;
+        boolean lies = bed.surgery() ? MedicalApi.get().lieOnSurgeryBed(her, bed.head()) : sleep(bed);
+        if (lies) dev.apoc.companion.squad.Squads.orders(owner).bedDone(her.getUUID());
+    }
+
+    /** In the ordinary bed {@code bed}, as one sleeps in it (its head, the bed taken). Whether she lies there. */
+    private boolean sleep(dev.apoc.companion.squad.Beds.Bed bed) {
+        if (bed.taken() || her.isPassenger()) return false;
+        her.setDeltaMovement(Vec3.ZERO);
+        her.startSleeping(bed.head());
+        return her.isSleeping();
+    }
+
+    /** On her way to {@code half} of the bed: a way to beside it now and then; with none, after a few tries she cannot get there. */
+    private void toBed(Job j, BlockPos half, long now) {
+        if (now < retryAt || !her.onGround() && !her.isInWater()) return;
+        var nav = her.getNavigation();
+        if (!nav.isDone() && now - pathAt < REPICK) return;
+        pathAt = now;
+        Path path = nav.createPath(half, 1);
+        if (path == null || !path.canReach() && (path.getEndNode() == null || path.getEndNode().distanceTo(half) > BED_NEAR + 0.5F)) {
+            retryAt = now + NO_PATH / 4;
+            if (++fails >= TRIES) {
+                SquadBrains.unreachable(her, j);
+                fails = 0;
+            }
+            if (path == null) return;
+        } else {
+            fails = 0;
+        }
+        nav.moveTo(path, JOG);
+    }
+
+    // --- her jammed gun
+
+    /** Out of a fight, her gun jammed: she stops where she stands, her gun to hand, facing her way, and clears it ({@link Unjamming}). */
+    private void clear(Job j, long now) {
+        her.getNavigation().stop();
+        her.setGun(Doing.Gun.HOLD);
+        face(j.yaw());
+        unjamming.tick(now);
     }
 
     // --- helping someone up
