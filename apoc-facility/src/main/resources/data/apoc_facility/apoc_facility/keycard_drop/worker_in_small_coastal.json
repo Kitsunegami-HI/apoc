@@ -1,0 +1,8 @@
+{
+  "card": "apoc_facility:industrial_worker_card",
+  "structures": [
+    "apoc_facility:fishing_pier",
+    "apoc_facility:coastal_lighthouse"
+  ],
+  "chance": 0.04
+}

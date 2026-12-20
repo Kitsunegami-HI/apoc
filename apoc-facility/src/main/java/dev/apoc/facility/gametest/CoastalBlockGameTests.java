@@ -4,6 +4,7 @@ import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.FacilityBlocks;
 import dev.apoc.facility.FacilityItems;
 import dev.apoc.facility.coastal.CoastalBlocks;
+import dev.apoc.facility.coastal.FishingSkiffWreckBlock;
 import dev.apoc.facility.coastal.PortSignBlock;
 import dev.apoc.facility.military.ContainerShellBlockEntity;
 import dev.apoc.facility.military.HeavyBunkerDoorBlock;
@@ -166,18 +167,51 @@ public final class CoastalBlockGameTests {
         h.setBlock(strobePos, CoastalBlocks.PORT_WARNING_STROBE.get().defaultBlockState());
         h.assertTrue(h.getBlockState(strobePos).getLightEmission() == 11, "port warning strobe must emit light 11");
 
-        // shipping_container_door toggles manually
+        // shipping_container_door toggles manually and matches HeavyBunkerDoorBlock orientation (EAST_THICK closed -> SOUTH_THICK open)
         BlockPos doorPos = new BlockPos(8, 2, 14);
         h.setBlock(doorPos, CoastalBlocks.SHIPPING_CONTAINER_DOOR.get().defaultBlockState()
+                .setValue(HeavyBunkerDoorBlock.FACING, Direction.EAST)
+                .setValue(HeavyBunkerDoorBlock.HINGE, net.minecraft.world.level.block.state.properties.DoorHingeSide.LEFT)
                 .setValue(HeavyBunkerDoorBlock.HALF, DoubleBlockHalf.LOWER));
         h.setBlock(doorPos.above(), CoastalBlocks.SHIPPING_CONTAINER_DOOR.get().defaultBlockState()
+                .setValue(HeavyBunkerDoorBlock.FACING, Direction.EAST)
+                .setValue(HeavyBunkerDoorBlock.HINGE, net.minecraft.world.level.block.state.properties.DoorHingeSide.LEFT)
                 .setValue(HeavyBunkerDoorBlock.HALF, DoubleBlockHalf.UPPER));
+        var closedBounds = h.getBlockState(doorPos).getShape(h.getLevel(), h.absolutePos(doorPos)).bounds();
+        h.assertTrue(closedBounds.maxX <= 0.25 + 1e-6 && closedBounds.maxZ >= 0.99,
+                "Closed shipping_container_door facing=east must lie along west edge (EAST_THICK), got " + closedBounds);
         useBlock(h, player, doorPos, ItemStack.EMPTY);
         h.assertTrue(h.getBlockState(doorPos).getValue(DoorBlock.OPEN), "shipping_container_door must open on right-click");
+        var openBounds = h.getBlockState(doorPos).getShape(h.getLevel(), h.absolutePos(doorPos)).bounds();
+        h.assertTrue(openBounds.maxZ <= 0.25 + 1e-6 && openBounds.maxX >= 0.99,
+                "Open shipping_container_door facing=east,hinge=left must swing to north edge (SOUTH_THICK), got " + openBounds);
 
-        // Multi-cell wrecks place all cells and break cleanly together
+        // Multi-cell wrecks place all cells and break cleanly together (plus skiff waterlogging in water)
         placeAndVerifyWreck(h, CoastalBlocks.FORKLIFT_WRECK.get(), new BlockPos(14, 2, 14), 12);
         placeAndVerifyWreck(h, CoastalBlocks.FISHING_SKIFF_WRECK.get(), new BlockPos(20, 2, 14), 16);
+        BlockPos wetOrigin = new BlockPos(20, 2, 20);
+        FishingSkiffWreckBlock skiff = CoastalBlocks.FISHING_SKIFF_WRECK.get();
+        for (int p = 0; p < 16; p++) {
+            BlockPos cell = skiff.cell(wetOrigin, Direction.NORTH, p);
+            if ((p / 2) % 2 == 0) h.setBlock(cell, Blocks.WATER.defaultBlockState());
+            else h.setBlock(cell, Blocks.AIR.defaultBlockState());
+        }
+        h.setBlock(wetOrigin.below(), Blocks.SAND.defaultBlockState());
+        player.setYRot(0f);
+        BlockPos wetFloor = h.absolutePos(wetOrigin.below());
+        ItemStack skiffStack = new ItemStack(skiff.asItem());
+        player.setItemInHand(InteractionHand.MAIN_HAND, skiffStack);
+        skiffStack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(wetFloor).add(0, 0.5, 0), Direction.UP, wetFloor, false)));
+        BlockPos absWet = h.absolutePos(wetOrigin);
+        h.assertTrue(level.getBlockState(absWet).is(skiff)
+                && level.getBlockState(absWet).getValue(FishingSkiffWreckBlock.WATERLOGGED),
+                "Lower fishing_skiff_wreck cells placed in water must be waterlogged");
+        h.assertFalse(level.getBlockState(absWet.above()).getValue(FishingSkiffWreckBlock.WATERLOGGED),
+                "Upper fishing_skiff_wreck cells in air must stay dry");
+        level.destroyBlock(absWet, false);
+        h.assertTrue(level.getBlockState(absWet.south()).is(Blocks.WATER),
+                "Breaking waterlogged fishing_skiff_wreck must restore water in lower cells");
 
         h.succeed();
     }

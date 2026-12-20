@@ -463,13 +463,14 @@ def _export_fishing_skiff(write_tex, write_json) -> None:
         for b in range(b0, b1 + 1):
             for a in range(a0, a1 + 1):
                 n = (h01(seed, a, b) - 0.5) * 0.45
-                if b < 6:
-                    # Oxide-red anti-fouling waterline bottom
+                if b < 15:
+                    # Oxide-red anti-fouling underwater hull below 14.22px water surface
                     t = 2.6 + n - (0.35 if b % 3 == 0 else 0.0)
                     v.put(a, b, ramp_at(GOSHAN_RED, t))
-                elif b == 6:
+                elif b == 15:
+                    # Crisp cream waterline boot-stripe lapping directly at water surface
                     v.put(a, b, PANEL_WARM[4])
-                elif b >= 12:
+                elif b >= 22:
                     # Warm cream sheer band near gunwale
                     t = 3.7 + n - (0.3 if b % 3 == 0 else 0.0)
                     v.put(a, b, ramp_at(PANEL_WARM, t))
@@ -481,28 +482,28 @@ def _export_fishing_skiff(write_tex, write_json) -> None:
     def side(right: bool) -> Canvas:
         v = _VehicleView(L, H, (lambda z: L - 1 - z) if right else (lambda z: z), lambda y: H - 1 - y)
         seed = f'sk-s-{int(right)}'
-        paint_clinker_hull(v, 2, 60, 0, 18, seed)
+        paint_clinker_hull(v, 2, 60, 9, 27, seed)
         # Painted draft/registration stripe & bow badge
-        v.hline(10, 56, 11, SKIFF_BLUE[4])
-        v.rect(12, 16, 8, 10, PANEL_WARM[5])
-        v.hline(13, 15, 9, SKIFF_BLUE[1])
+        v.hline(10, 56, 20, SKIFF_BLUE[4])
+        v.rect(12, 16, 17, 19, PANEL_WARM[5])
+        v.hline(13, 15, 18, SKIFF_BLUE[1])
         # Algae/sea-moss weathering along waterline
-        soft_weather(v.c, 2, H - 7, 60, H - 1, NET_GREEN[0], 0.22, 0.30, seed + '-m', from_top=False)
+        soft_weather(v.c, 2, H - 17, 60, H - 10, NET_GREEN[0], 0.22, 0.30, seed + '-m', from_top=False)
         return v.c
 
     def front() -> Canvas:
         v = _VehicleView(W, H, lambda x: W - 1 - x, lambda y: H - 1 - y)
-        paint_clinker_hull(v, 1, 30, 0, 18, 'sk-f')
-        soft_weather(v.c, 1, H - 7, 30, H - 1, NET_GREEN[0], 0.20, 0.28, 'sk-fm', from_top=False)
+        paint_clinker_hull(v, 1, 30, 9, 27, 'sk-f')
+        soft_weather(v.c, 1, H - 17, 30, H - 10, NET_GREEN[0], 0.20, 0.28, 'sk-fm', from_top=False)
         return v.c
 
     def back() -> Canvas:
         v = _VehicleView(W, H, lambda x: x, lambda y: H - 1 - y)
-        paint_clinker_hull(v, 1, 30, 0, 18, 'sk-b')
+        paint_clinker_hull(v, 1, 30, 9, 27, 'sk-b')
         # Painted transom nameplate stripe
-        v.hline(7, 24, 13, SKIFF_BLUE[2])
-        v.hline(8, 23, 10, PANEL_WARM[4])
-        soft_weather(v.c, 1, H - 7, 30, H - 1, NET_GREEN[0], 0.22, 0.28, 'sk-bm', from_top=False)
+        v.hline(7, 24, 22, SKIFF_BLUE[2])
+        v.hline(8, 23, 19, PANEL_WARM[4])
+        soft_weather(v.c, 1, H - 17, 30, H - 10, NET_GREEN[0], 0.22, 0.28, 'sk-bm', from_top=False)
         return v.c
 
     def top() -> Canvas:
@@ -574,73 +575,73 @@ def _export_fishing_skiff(write_tex, write_json) -> None:
     write_tex('block/fishing_skiff_wreck_particle', part)
 
     boxes = [
-        # Keel spine & midship outer bottom + interior slatted duckboards
-        Box((14.2, 0.0, 5.5), (17.8, 1.45, 55.5), 'keel_dark'),
-        Box((3.5, 1.5, 18.0), (28.5, 3.3, 54.95), 'body', 'nswed'),
-        Box((4.85, 3.35, 18.05), (27.15, 4.1, 54.9), 'panel:deck_planks', 'nsewu'),
+        # Submerged keel spine & hull bottom below 14.22px water surface; dry cockpit duckboards at Y=14.6..15.35
+        Box((14.2, 3.5, 5.5), (17.8, 11.45, 55.5), 'keel_dark'),
+        Box((3.5, 11.5, 18.0), (28.5, 14.55, 54.95), 'body', 'nswed'),
+        Box((4.85, 14.6, 18.05), (27.15, 15.35, 54.9), 'panel:deck_planks', 'nsewu'),
         # Midship port/starboard outer clinker hull & separate interior timber planking
-        Box((2.0, 2.4, 18.0), (3.45, 14.0, 54.95), 'body', 'nswed'),
-        Box((3.5, 4.15, 18.05), (4.8, 14.0, 54.9), 'panel:hull_inner', 'e'),
-        Box((28.55, 2.4, 18.0), (30.0, 14.0, 54.95), 'body', 'nsed'),
-        Box((27.2, 4.15, 18.05), (28.5, 14.0, 54.9), 'panel:hull_inner', 'w'),
+        Box((2.0, 10.5, 18.0), (3.45, 24.5, 54.95), 'body', 'nswed'),
+        Box((3.5, 15.4, 18.05), (4.8, 24.5, 54.9), 'panel:hull_inner', 'e'),
+        Box((28.55, 10.5, 18.0), (30.0, 24.5, 54.95), 'body', 'nsed'),
+        Box((27.2, 15.4, 18.05), (28.5, 24.5, 54.9), 'panel:hull_inner', 'w'),
         # Overhanging wooden gunwale cap rails
-        Box((1.6, 14.05, 17.85), (5.1, 15.5, 55.1), 'panel:gunwale_wood'),
-        Box((26.9, 14.05, 17.85), (30.4, 15.5, 55.1), 'panel:gunwale_wood'),
+        Box((1.6, 24.55, 17.85), (5.1, 26.0, 55.1), 'panel:gunwale_wood'),
+        Box((26.9, 24.55, 17.85), (30.4, 26.0, 55.1), 'panel:gunwale_wood'),
         # Tapered Bow Section B, cockpit bulkhead, foredeck planks & trim caps
-        Box((5.0, 2.0, 10.0), (27.0, 14.4, 17.95), 'body', 'nwed'),
-        Box((5.05, 4.15, 17.88), (26.95, 14.4, 17.94), 'panel:hull_inner', 's'),
-        Box((7.65, 14.45, 10.05), (24.35, 14.9, 17.85), 'panel:deck_planks', 'nsu'),
-        Box((4.6, 14.45, 9.9), (7.6, 15.8, 17.8), 'panel:gunwale_wood'),
-        Box((24.4, 14.45, 9.9), (27.4, 15.8, 17.8), 'panel:gunwale_wood'),
+        Box((5.0, 10.8, 10.0), (27.0, 24.9, 17.95), 'body', 'nwed'),
+        Box((5.05, 15.4, 17.88), (26.95, 24.9, 17.94), 'panel:hull_inner', 's'),
+        Box((7.65, 24.95, 10.05), (24.35, 25.4, 17.85), 'panel:deck_planks', 'nsu'),
+        Box((4.6, 24.95, 9.9), (7.6, 26.3, 17.8), 'panel:gunwale_wood'),
+        Box((24.4, 24.95, 9.9), (27.4, 26.3, 17.8), 'panel:gunwale_wood'),
         # Tapered Bow Section A / prow & overhanging foredeck cap
-        Box((9.0, 2.8, 4.2), (23.0, 15.0, 9.95), 'body', 'nwed'),
-        Box((8.6, 15.05, 4.0), (23.4, 16.2, 9.85), 'panel:gunwale_wood'),
+        Box((9.0, 11.5, 4.2), (23.0, 25.5, 9.95), 'body', 'nwed'),
+        Box((8.6, 25.55, 4.0), (23.4, 26.7, 9.85), 'panel:gunwale_wood'),
         # Raked wooden bow stem post, mooring bitt & coiled bow line
-        Box((14.5, 2.4, 2.3), (17.5, 18.2, 4.8), 'panel:gunwale_wood', rotation=('x', -22.5, (16.0, 10.0, 4.0))),
-        Box((14.8, 16.25, 6.4), (17.2, 19.2, 8.6), 'panel:gunwale_wood'),
-        Box((13.5, 17.4, 7.1), (14.75, 18.3, 7.9), 'panel:dark_metal'),
-        Box((17.25, 17.4, 7.1), (18.5, 18.3, 7.9), 'panel:dark_metal'),
-        Box((10.5, 14.95, 11.8), (16.5, 16.2, 16.8), 'rope_tan'),
+        Box((14.5, 11.2, 2.3), (17.5, 28.0, 4.8), 'panel:gunwale_wood', rotation=('x', -22.5, (16.0, 20.0, 4.0))),
+        Box((14.8, 26.75, 6.4), (17.2, 29.4, 8.6), 'panel:gunwale_wood'),
+        Box((13.5, 27.8, 7.1), (14.75, 28.6, 7.9), 'panel:dark_metal'),
+        Box((17.25, 27.8, 7.1), (18.5, 28.6, 7.9), 'panel:dark_metal'),
+        Box((10.5, 25.45, 11.8), (16.5, 26.7, 16.8), 'rope_tan'),
         # 4 pairs of interior vertical hull framing ribs
-        Box((4.85, 4.15, 20.5), (5.65, 13.95, 21.9), 'panel:gunwale_wood'),
-        Box((26.35, 4.15, 20.5), (27.15, 13.95, 21.9), 'panel:gunwale_wood'),
-        Box((4.85, 4.15, 31.5), (5.65, 13.95, 32.9), 'panel:gunwale_wood'),
-        Box((26.35, 4.15, 31.5), (27.15, 13.95, 32.9), 'panel:gunwale_wood'),
-        Box((4.85, 4.15, 43.2), (5.65, 13.95, 44.6), 'panel:gunwale_wood'),
-        Box((26.35, 4.15, 43.2), (27.15, 13.95, 44.6), 'panel:gunwale_wood'),
-        Box((4.85, 4.15, 51.2), (5.65, 13.95, 52.6), 'panel:gunwale_wood'),
-        Box((26.35, 4.15, 51.2), (27.15, 13.95, 52.6), 'panel:gunwale_wood'),
+        Box((4.85, 15.4, 20.5), (5.65, 24.45, 21.9), 'panel:gunwale_wood'),
+        Box((26.35, 15.4, 20.5), (27.15, 24.45, 21.9), 'panel:gunwale_wood'),
+        Box((4.85, 15.4, 31.5), (5.65, 24.45, 32.9), 'panel:gunwale_wood'),
+        Box((26.35, 15.4, 31.5), (27.15, 24.45, 32.9), 'panel:gunwale_wood'),
+        Box((4.85, 15.4, 43.2), (5.65, 24.45, 44.6), 'panel:gunwale_wood'),
+        Box((26.35, 15.4, 43.2), (27.15, 24.45, 44.6), 'panel:gunwale_wood'),
+        Box((4.85, 15.4, 51.2), (5.65, 24.45, 52.6), 'panel:gunwale_wood'),
+        Box((26.35, 15.4, 51.2), (27.15, 24.45, 52.6), 'panel:gunwale_wood'),
         # 2 thwart rowing benches & center support knees
-        Box((4.9, 8.8, 24.0), (27.1, 10.1, 29.0), 'panel:gunwale_wood'),
-        Box((15.0, 4.15, 25.5), (17.0, 8.75, 27.5), 'panel:gunwale_wood'),
-        Box((4.9, 8.8, 35.8), (27.1, 10.1, 40.8), 'panel:gunwale_wood'),
-        Box((15.0, 4.15, 37.3), (17.0, 8.75, 39.3), 'panel:gunwale_wood'),
+        Box((4.9, 19.6, 24.0), (27.1, 20.9, 29.0), 'panel:gunwale_wood'),
+        Box((15.0, 15.4, 25.5), (17.0, 19.55, 27.5), 'panel:gunwale_wood'),
+        Box((4.9, 19.6, 35.8), (27.1, 20.9, 40.8), 'panel:gunwale_wood'),
+        Box((15.0, 15.4, 37.3), (17.0, 19.55, 39.3), 'panel:gunwale_wood'),
         # Iron oarlocks, stowed wooden oar & orange tackle/buoy crate
-        Box((2.7, 15.55, 31.8), (4.0, 17.3, 33.2), 'panel:dark_metal'),
-        Box((28.0, 15.55, 31.8), (29.3, 17.3, 33.2), 'panel:dark_metal'),
-        Box((21.6, 10.15, 20.5), (22.8, 11.15, 43.5), 'panel:gunwale_wood'),
-        Box((20.8, 10.25, 43.55), (23.6, 11.05, 52.5), 'panel:gunwale_wood'),
-        Box((6.4, 4.15, 44.5), (13.4, 8.2, 52.5), 'panel:fish_crate'),
+        Box((2.7, 26.05, 31.8), (4.0, 27.8, 33.2), 'panel:dark_metal'),
+        Box((28.0, 26.05, 31.8), (29.3, 27.8, 33.2), 'panel:dark_metal'),
+        Box((21.6, 20.95, 20.5), (22.8, 21.95, 43.5), 'panel:gunwale_wood'),
+        Box((20.8, 21.05, 43.55), (23.6, 21.85, 52.5), 'panel:gunwale_wood'),
+        Box((6.4, 15.4, 44.5), (13.4, 19.45, 52.5), 'panel:fish_crate'),
         # Stern transom outer hull, inner planking & notched wooden caps
-        Box((2.4, 2.2, 55.0), (29.6, 15.0, 57.6), 'body', 'sweud'),
-        Box((4.85, 4.15, 54.92), (27.15, 14.8, 54.98), 'panel:hull_inner', 'n'),
-        Box((2.1, 15.05, 54.8), (12.6, 16.2, 57.8), 'panel:gunwale_wood'),
-        Box((19.4, 15.05, 54.8), (29.9, 16.2, 57.8), 'panel:gunwale_wood'),
-        # Detailed outboard motor: clamp saddle, cowling, starter cap, tiller, drive leg, cavitation plate, gearbox, skeg & brass prop
-        Box((13.0, 12.6, 54.1), (19.0, 14.95, 54.85), 'panel:dark_metal'),
-        Box((13.0, 15.05, 54.1), (19.0, 16.1, 57.65), 'panel:dark_metal'),
-        Box((12.2, 15.4, 57.7), (19.8, 21.8, 63.2), 'panel:motor_cowl'),
-        Box((13.2, 21.85, 58.4), (18.8, 22.8, 62.5), 'panel:dark_metal'),
-        Box((10.9, 16.0, 48.8), (12.1, 17.2, 57.4), 'panel:dark_metal', rotation=('x', 22.5, (11.6, 16.6, 57.5))),
-        Box((14.6, 5.85, 58.8), (17.4, 15.35, 61.6), 'panel:dark_metal'),
-        Box((13.4, 5.2, 58.3), (18.6, 5.8, 62.6), 'panel:dark_metal'),
-        Box((14.8, 2.4, 58.2), (17.2, 5.15, 62.5), 'panel:dark_metal'),
-        Box((15.6, 0.9, 59.0), (16.4, 2.35, 61.8), 'panel:dark_metal'),
-        Box((15.3, 3.1, 62.55), (16.7, 4.5, 63.4), 'prop_brass'),
-        Box((15.7, 4.55, 62.75), (16.3, 5.15, 63.2), 'prop_brass'),
-        Box((15.7, 2.45, 62.75), (16.3, 3.05, 63.2), 'prop_brass'),
-        Box((13.7, 3.5, 62.75), (15.25, 4.1, 63.2), 'prop_brass'),
-        Box((16.75, 3.5, 62.75), (18.3, 4.1, 63.2), 'prop_brass'),
+        Box((2.4, 10.8, 55.0), (29.6, 25.5, 57.6), 'body', 'sweud'),
+        Box((4.85, 15.4, 54.92), (27.15, 25.3, 54.98), 'panel:hull_inner', 'n'),
+        Box((2.1, 25.55, 54.8), (12.6, 26.7, 57.8), 'panel:gunwale_wood'),
+        Box((19.4, 25.55, 54.8), (29.9, 26.7, 57.8), 'panel:gunwale_wood'),
+        # Detailed outboard motor: clamp saddle, cowling, starter cap, tiller, submerged drive leg & brass prop
+        Box((13.0, 23.1, 54.1), (19.0, 25.45, 54.85), 'panel:dark_metal'),
+        Box((13.0, 25.55, 54.1), (19.0, 26.6, 57.65), 'panel:dark_metal'),
+        Box((12.2, 25.8, 57.7), (19.8, 31.1, 63.2), 'panel:motor_cowl'),
+        Box((13.2, 31.15, 58.4), (18.8, 31.9, 62.5), 'panel:dark_metal'),
+        Box((10.9, 26.3, 48.8), (12.1, 27.5, 57.4), 'panel:dark_metal', rotation=('x', 22.5, (11.6, 26.9, 57.5))),
+        Box((14.6, 10.85, 58.8), (17.4, 25.75, 61.6), 'panel:dark_metal'),
+        Box((13.4, 10.2, 58.3), (18.6, 10.8, 62.6), 'panel:dark_metal'),
+        Box((14.8, 7.4, 58.2), (17.2, 10.15, 62.5), 'panel:dark_metal'),
+        Box((15.6, 5.9, 59.0), (16.4, 7.35, 61.8), 'panel:dark_metal'),
+        Box((15.3, 8.1, 62.55), (16.7, 9.5, 63.4), 'prop_brass'),
+        Box((15.7, 9.55, 62.75), (16.3, 10.15, 63.2), 'prop_brass'),
+        Box((15.7, 7.45, 62.75), (16.3, 8.05, 63.2), 'prop_brass'),
+        Box((13.7, 8.5, 62.75), (15.25, 9.1, 63.2), 'prop_brass'),
+        Box((16.75, 8.5, 62.75), (18.3, 9.1, 63.2), 'prop_brass'),
     ]
     export_vehicle(write_json, 'fishing_skiff_wreck', (2, 2, 4), boxes, atlas,
                    f'{BLK}fishing_skiff_wreck', f'{BLK}fishing_skiff_wreck_particle', horizontal_y)
@@ -779,10 +780,20 @@ def export(root: Path) -> list[Path]:
     bevel(sc_door_panel, P.IRON, 0, 0, 15, 15, 2, 0)
     write_tex('block/shipping_container_door_tex', sc_door_panel)
     sc_tex = {'p': f'{BLK}shipping_container_door_tex', 'd': f'{BLK}dark_iron'}
-    door_els = [box_el((0, 0, 0), (16, 16, 3.0), 'p', 'd', 'd', 'd', uv=(0, 0, 16, 16))]
+    # HeavyBunkerDoorBlock base (facing=east, open=false, y=0) uses EAST_THICK [0,0,0]..[4,16,16]
+    door_base = [
+        box_el((0, 0, 0), (4.0, 16, 16), 'd', 'p', 'd', 'd', uv_side=(0, 0, 16, 16)),
+        box_el((-0.35, 0.4, 3.6), (4.35, 15.6, 4.7), 'd', 'd', 'd', 'd'),
+        box_el((-0.35, 0.4, 11.3), (4.35, 15.6, 12.4), 'd', 'd', 'd', 'd'),
+    ]
     for suf in ('bottom_left', 'bottom_left_open', 'bottom_right', 'bottom_right_open',
                 'top_left', 'top_left_open', 'top_right', 'top_right_open'):
-        write_json(f'models/block/shipping_container_door_{suf}.json', block_model(sc_tex, door_els))
+        els = list(door_base)
+        if suf.startswith('bottom_left'):
+            els.append(box_el((-0.65, 11.0, 10.5), (4.65, 12.4, 13.5), 'd', 'd', 'd', 'd'))
+        elif suf.startswith('bottom_right'):
+            els.append(box_el((-0.65, 11.0, 2.5), (4.65, 12.4, 5.5), 'd', 'd', 'd', 'd'))
+        write_json(f'models/block/shipping_container_door_{suf}.json', block_model(sc_tex, els))
     rot_table = {
         ('east', 'left', 'false'): ('left', 0), ('east', 'left', 'true'): ('left_open', 90),
         ('east', 'right', 'false'): ('right', 0), ('east', 'right', 'true'): ('right_open', 270),

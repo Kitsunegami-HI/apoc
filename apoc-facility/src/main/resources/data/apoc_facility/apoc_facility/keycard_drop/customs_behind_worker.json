@@ -1,0 +1,11 @@
+{
+  "card": "apoc_facility:industrial_customs_card",
+  "structures": [
+    "apoc_facility:cargo_wharf",
+    "apoc_facility:container_port"
+  ],
+  "behind": [
+    "apoc_facility:industrial_ops"
+  ],
+  "chance": 0.3
+}

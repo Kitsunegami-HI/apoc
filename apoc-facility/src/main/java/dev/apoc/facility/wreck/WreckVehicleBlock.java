@@ -150,7 +150,7 @@ public abstract class WreckVehicleBlock extends Block {
             for (int part = 0; part < cells(); part++) {
                 BlockPos cell = cell(origin, facing, part);
                 if (!cell.equals(pos) && isCell(level.getBlockState(cell), facing, part)) {
-                    level.setBlock(cell, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                    level.setBlock(cell, level.getFluidState(cell).createLegacyBlock(), Block.UPDATE_ALL);
                 }
             }
         }

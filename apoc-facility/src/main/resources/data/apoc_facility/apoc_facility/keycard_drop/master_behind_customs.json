@@ -1,0 +1,10 @@
+{
+  "card": "apoc_facility:industrial_master_card",
+  "structures": [
+    "apoc_facility:container_port"
+  ],
+  "behind": [
+    "apoc_facility:industrial_customs"
+  ],
+  "chance": 0.35
+}

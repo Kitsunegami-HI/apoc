@@ -180,6 +180,13 @@ FULL_CUBE_BLOCKS = {
     "minecraft:coarse_dirt",
     "minecraft:packed_mud",
     "minecraft:gravel",
+    "minecraft:stone_bricks",
+    "minecraft:red_concrete",
+    "minecraft:blue_concrete",
+    "minecraft:yellow_concrete",
+    "minecraft:iron_block",
+    "minecraft:oak_planks",
+    "minecraft:dark_oak_planks",
     "minecraft:sand",
     "minecraft:grass_block",
 }
@@ -812,6 +819,9 @@ LOOT_LOCKS = {
     "apoc_facility:modern_base",
     "apoc_facility:bunker_core",
     "apoc_facility:magitech_containment",
+    "apoc_facility:industrial_ops",
+    "apoc_facility:industrial_customs",
+    "apoc_facility:industrial_director",
 }
 
 
