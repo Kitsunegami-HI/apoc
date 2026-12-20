@@ -13,7 +13,7 @@ import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 /** The shader program that draws {@link LocalLights}. */
 @EventBusSubscriber(modid = ApocFx.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 final class LocalLightShaders {
-    static @Nullable ShaderInstance lights;
+    static @Nullable ShaderInstance lights, flashBurst;
 
     private LocalLightShaders() {}
 
@@ -21,5 +21,7 @@ final class LocalLightShaders {
     static void register(RegisterShadersEvent event) throws IOException {
         event.registerShader(new ShaderInstance(event.getResourceProvider(), ApocFx.id("local_lights"), DefaultVertexFormat.POSITION),
                 s -> lights = s);
+        event.registerShader(new ShaderInstance(event.getResourceProvider(), ApocFx.id("flash_burst"), DefaultVertexFormat.POSITION),
+                s -> flashBurst = s);
     }
 }

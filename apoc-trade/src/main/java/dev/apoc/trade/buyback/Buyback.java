@@ -4,7 +4,7 @@ import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeClock;
 import dev.apoc.trade.TradeConfig;
-import dev.apoc.trade.point.PointMenu;
+import dev.apoc.trade.point.PlayerSlots;
 import dev.apoc.trade.recycler.RecyclerProfile;
 import dev.apoc.trade.recycler.Recycling;
 import dev.apoc.trade.shelf.Shelf;
@@ -23,7 +23,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.levelgen.RandomSupport;
@@ -55,7 +54,7 @@ public final class Buyback {
                 }
             });
             List<BuybackView.Quote> slots = new ArrayList<>();
-            for (int slot = 0; slot < PointMenu.INVENTORY_SLOTS; slot++) slots.add(quote(player.getInventory().getItem(slot), entries, lines));
+            for (int slot = 0; slot < PlayerSlots.COUNT; slot++) slots.add(quote(PlayerSlots.get(player, slot), entries, lines));
             return new BuybackView(TradeConfig.rules().market().lowest(), groups, lines, slots);
         });
     }
@@ -110,8 +109,9 @@ public final class Buyback {
     }
 
     /**
-     * Sells what the player's inventory slots {@code slots} hold to {@code list}, if that fetches {@code expected} (what
-     * the screen showed). What a full group does not take stays where it was.
+     * Sells what the player's slots {@code slots} hold ({@link PlayerSlots}: the inventory's, the rig's, the backpack's) to
+     * {@code list}, if that fetches {@code expected} (what the screen showed). What a full group does not take stays where
+     * it was.
      */
     public static Recycling.Result sell(ServerPlayer player, ResourceLocation list, List<Integer> slots, long expected) {
         PlayerActionEvent check = PlayerActionEvent.check(player, ACTION);
@@ -119,17 +119,16 @@ public final class Buyback {
         if (!Recycling.validSlots(slots)) return Recycling.Result.of(Recycling.Outcome.BAD_SLOTS);
         BuybackList data = BuybackList.LOADER.get(list).orElse(null);
         if (data == null) return Recycling.Result.of(Recycling.Outcome.CHANGED);
-        Inventory inv = player.getInventory();
-        BuybackView.Sale sale = view(player, list).orElseThrow().sale(slots, slot -> inv.getItem(slot).getCount());
+        BuybackView.Sale sale = view(player, list).orElseThrow().sale(slots, slot -> PlayerSlots.get(player, slot).getCount());
         if (sale.money() != expected) return Recycling.Result.of(Recycling.Outcome.CHANGED);
         if (sale.money() == 0) return Recycling.Result.of(Recycling.Outcome.NOTHING);
         if (!TradeWallet.change(player.server, player.getUUID(), sale.money(), ACTION)) return Recycling.Result.of(Recycling.Outcome.FAILED);
         int taken = 0;
         for (int i = 0; i < slots.size(); i++) {
-            inv.removeItem(slots.get(i), sale.take()[i]);
+            PlayerSlots.remove(player, slots.get(i), sale.take()[i]);
             taken += sale.take()[i];
         }
-        inv.setChanged();
+        player.getInventory().setChanged();
         int n = 0;
         for (Map.Entry<String, BuybackList.Group> group : data.groups().entrySet()) {
             if (sale.worth()[n] > 0) Market.get(player.server).add(list, group.getKey(), group.getValue().full(), sale.worth()[n]);
