@@ -1,9 +1,10 @@
 package dev.apoc.raid.secure;
 
 import dev.apoc.lib.event.PlayerActionEvent;
+import dev.apoc.lib.service.CarriedSlots;
 import dev.apoc.raid.ApocRaid;
-import dev.apoc.raid.CarriedSlots;
 import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.Worn;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
 import net.minecraft.core.registries.Registries;
@@ -60,7 +61,7 @@ public final class SecureBoxMenu extends AbstractContainerMenu {
         for (int i = 0; i < BOX_END; i++) addSlot(new BoxSlot(box, i, i * SLOT + 1, 1));
         for (int i = 0; i < 27; i++) addSlot(new Slot(inventory, i + 9, i % 9 * SLOT + 1, INVENTORY_Y + i / 9 * SLOT + 1));
         for (int i = 0; i < 9; i++) addSlot(new Slot(inventory, i, i * SLOT + 1, HOTBAR_Y + 1));
-        carried = CarriedSlots.add(inventory.player, INVENTORY_END, WIDTH, this::addSlot);
+        carried = CarriedSlots.add(Worn.query(), inventory.player, INVENTORY_END, WIDTH, this::addSlot);
     }
 
     /** The rig's and the backpack's slots, after the inventory's. */

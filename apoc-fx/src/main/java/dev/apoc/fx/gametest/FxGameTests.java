@@ -4,8 +4,10 @@ import com.mojang.authlib.GameProfile;
 import dev.apoc.fx.ApocFx;
 import dev.apoc.fx.CameraPoint;
 import dev.apoc.fx.CameraShots;
+import dev.apoc.fx.FlashBursts;
 import dev.apoc.fx.ScreenFlash;
 import dev.apoc.fx.ScreenFx;
+import dev.apoc.fx.ScreenStun;
 import dev.apoc.fx.Smokes;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.UUID;
@@ -122,6 +124,32 @@ public final class FxGameTests {
         } catch (Throwable t) {
             server.getPlayerList().remove(player);
             throw t;
+        }
+    }
+
+    /** ScreenFx.stun and FlashBursts.emit degrade safely for channel-less clients and reject invalid inputs. */
+    @GameTest(template = EMPTY)
+    public static void stunAndFlashBurstNoChannelSafety(GameTestHelper h) {
+        Vec3 at = h.absoluteVec(new Vec3(1.5, 1.0, 1.5));
+        UUID pid = UUID.randomUUID();
+        MinecraftServer server = h.getLevel().getServer();
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(
+                new GameProfile(pid, "stn-" + pid.toString().substring(0, 8)), false);
+        ServerPlayer player = new ServerPlayer(server, h.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+        player.moveTo(at.x, at.y, at.z, 0, 0);
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        try {
+            boolean sentStun = ScreenFx.stun(player, ScreenStun.of(0.9f, 36, 60));
+            h.assertTrue(!sentStun, "ScreenFx.stun should return false when client lacks apoc-fx channel");
+            int sentBurst = FlashBursts.emit(h.getLevel(), at, 11.0f, 1.15f, 5);
+            h.assertTrue(sentBurst == 0, "FlashBursts.emit should skip channel-less clients safely");
+            h.assertTrue(FlashBursts.emit(h.getLevel(), at, 0f, 1.0f, 5) == 0, "zero radius burst rejected");
+            h.assertTrue(FlashBursts.emit(h.getLevel(), new Vec3(Double.NaN, 0, 0), 8f, 1f, 5) == 0, "NaN burst rejected");
+            h.succeed();
+        } finally {
+            server.getPlayerList().remove(player);
         }
     }
 }

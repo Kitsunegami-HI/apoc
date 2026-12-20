@@ -6,5 +6,7 @@
   "apoc.cost.or": " or ",
   "apoc.advancement.root": "The End of Days",
   "apoc.advancement.root.description": "How far you have come in this world",
-  "apoc.squad.none": "There are no squads here (apoc-raid is not installed)"
+  "apoc.squad.none": "There are no squads here (apoc-raid is not installed)",
+  "apoc.carried.rig": "Rig",
+  "apoc.carried.backpack": "Backpack"
 }
