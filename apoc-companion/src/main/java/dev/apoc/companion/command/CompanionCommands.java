@@ -58,6 +58,12 @@ public final class CompanionCommands {
                             c.getSource().sendSuccess(() -> Component.translatable("commands.apoc_companion.recruit", her.getDisplayName(), player.getDisplayName()), true);
                             return 1;
                         }))))
+                .then(Commands.literal("candidates").executes(c -> {
+                    // The characters who join when asked, stood about the operator as they would stand about the ark's arrivals.
+                    var stood = dev.apoc.companion.recruit.Candidates.stand(c.getSource().getLevel(), BlockPos.containing(c.getSource().getPosition()));
+                    c.getSource().sendSuccess(() -> Component.translatable("commands.apoc_companion.candidates", stood.size()), true);
+                    return stood.size();
+                }))
                 .then(Commands.literal("hires").executes(c -> {
                     var server = c.getSource().getServer();
                     var hires = Hires.of(server).all();

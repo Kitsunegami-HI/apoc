@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column_horizontal",
+  "textures": {
+    "end": "apoc_facility:block/pier_piling_top",
+    "side": "apoc_facility:block/pier_piling_side"
+  }
+}

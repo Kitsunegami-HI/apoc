@@ -1,7 +1,8 @@
 {
   "blocks": [
     "apoc_facility:transit_case",
-    "apoc_facility:electronics_shelf[condition=stocked]"
+    "apoc_facility:electronics_shelf[condition=stocked]",
+    "apoc_facility:contraband_case"
   ],
   "type": "apoc_raid:suitcase"
 }

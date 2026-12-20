@@ -74,6 +74,8 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     public static final byte GREET = 101;
 
     private static final EntityDataAccessor<Integer> OUTFIT = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
+    /** Which character she is, her id as text: her clients draw her model by it ({@link Outfit#model(ResourceLocation)}). */
+    private static final EntityDataAccessor<String> CHARACTER = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.STRING);
     /** What she is doing that her clips show ({@link Doing}); a count of rounds fired; the last reload (a count, ticks, dry). */
     private static final EntityDataAccessor<Integer> STANCE = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> GUN = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
@@ -144,8 +146,13 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     private long talkingUntil;
     /** Whether she has said she is out of rounds since she last had any. */
     private boolean saidDry;
-    /** Which character she is ({@link Personas}). */
+    /** Which character she is ({@link Personas}), as {@link #CHARACTER} has it. */
     private net.minecraft.resources.ResourceLocation character = Persona.SENRYOU;
+    /**
+     * Whether she stands waiting for a captain to take her on (design doc: companions, 入队; the lead, 2026-12-20): one of
+     * the characters who join when asked, standing aboard the ark ({@link dev.apoc.companion.recruit.Candidates}).
+     */
+    private boolean candidate;
     /** Her body at her job; whom she aims at this tick (worked out once a tick), and when. */
     private final Body body = new Body(this);
     private @Nullable LivingEntity aimedAt;
@@ -186,6 +193,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(OUTFIT, Outfit.FIELD.ordinal());
+        builder.define(CHARACTER, Persona.SENRYOU.toString());
         builder.define(STANCE, 0);
         builder.define(GUN, 0);
         builder.define(LEAN, 0);
@@ -687,6 +695,30 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
 
     public void setCharacter(net.minecraft.resources.ResourceLocation character) {
         this.character = character;
+        entityData.set(CHARACTER, character.toString());
+    }
+
+    /** Her model in the outfit she wears now ({@link Outfit#model(ResourceLocation)}), on clients as on the server. */
+    public net.minecraft.resources.ResourceLocation model() {
+        return outfit().model(character);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (CHARACTER.equals(key)) {
+            net.minecraft.resources.ResourceLocation who = net.minecraft.resources.ResourceLocation.tryParse(entityData.get(CHARACTER));
+            character = who != null ? who : Persona.SENRYOU;
+        }
+    }
+
+    /** Whether she stands waiting for a captain to ask her along ({@link #candidate}). */
+    public boolean candidate() {
+        return candidate;
+    }
+
+    public void setCandidate(boolean candidate) {
+        this.candidate = candidate;
     }
 
     /** What her weapon is for ({@link Weapons}), read once a tick. */
@@ -876,7 +908,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (player.isSecondaryUseActive() || downed() || awaitingRescue()) return super.mobInteract(player, hand);
         UUID owner = getOwnerUUID();
-        if (owner == null && keepsShop()) {
+        if (owner == null && (keepsShop() || candidate)) {
             if (player instanceof ServerPlayer server) {
                 Recruiting.open(server, this);
                 getLookControl().setLookAt(player, 30, 30);
@@ -913,6 +945,13 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
      */
     @Override
     protected void dropEquipment() {
+        // Waiting aboard to be asked along, what she holds was handed her to stand there with, and another of her stands in
+        // her place with her own a few seconds on ({@link dev.apoc.companion.recruit.Candidates}): it goes with her, or
+        // shooting her would hand out guns for ever.
+        if (candidate) {
+            for (EquipmentSlot slot : EquipmentSlot.values()) setItemSlot(slot, ItemStack.EMPTY);
+            return;
+        }
         super.dropEquipment();
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             ItemStack stack = getItemBySlot(slot);
@@ -939,6 +978,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         UUID owner = getOwnerUUID();
         if (owner != null) tag.putUUID("owner", owner);
         tag.putString("character", character.toString());
+        if (candidate) tag.putBoolean("candidate", true);
         net.minecraft.nbt.ListTag carried = new net.minecraft.nbt.ListTag();
         for (ItemStack s : supplies) if (!s.isEmpty()) carried.add(s.save(registryAccess()));
         tag.put("supplies", carried);
@@ -956,7 +996,9 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         }
         setOwnerUUID(tag.hasUUID("owner") ? tag.getUUID("owner") : null);
         net.minecraft.resources.ResourceLocation who = tag.contains("character") ? net.minecraft.resources.ResourceLocation.tryParse(tag.getString("character")) : null;
-        character = who != null ? who : Persona.SENRYOU;
+        setCharacter(who != null ? who : Persona.SENRYOU);
+        candidate = tag.getBoolean("candidate");
+        if (candidate) restrictTo(blockPosition(), dev.apoc.companion.recruit.Candidates.REACH);
         supplies.clear();
         for (net.minecraft.nbt.Tag t : tag.getList("supplies", net.minecraft.nbt.Tag.TAG_COMPOUND)) ItemStack.parse(registryAccess(), t).ifPresent(supplies::add);
         openShopHere = tag.getBoolean("open_shop");

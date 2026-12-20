@@ -2,7 +2,8 @@
   "blocks": [
     "apoc_facility:tall_locker_bottom",
     "apoc_facility:steel_footlocker",
-    "apoc_facility:steel_wardrobe"
+    "apoc_facility:steel_wardrobe",
+    "apoc_facility:crew_locker"
   ],
   "type": "apoc_raid:locker",
   "parts": [

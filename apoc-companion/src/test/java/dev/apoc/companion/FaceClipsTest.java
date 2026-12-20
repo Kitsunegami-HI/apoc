@@ -28,7 +28,7 @@ import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 /**
- * Her faces' data (the companion spec, 表情), in both outfits: a clip for each face, each keying only bones her model
+ * Her faces' data (the companion spec, 表情), in every character's models, both outfits: a clip for each face, each keying only bones her model
  * has and only her head's (her ears and tail too); {@code face_rest} hides every part hidden by default and nothing of
  * her everyday face; each face shows what it keys; and the parts hidden by default do not move her eyes' height, which
  * goggles are fitted to.
@@ -44,8 +44,8 @@ class FaceClipsTest {
 
     private record Model(Rig rig, Map<String, Clip> clips) {}
 
-    private static Model model(Outfit outfit) throws Exception {
-        return new Model(new Rig(GeoJson.bake(json("geo/" + outfit.model() + ".geo.json"))), Clip.read(json("animations/" + outfit.model() + ".animation.json")));
+    private static Model model(String name) throws Exception {
+        return new Model(new Rig(GeoJson.bake(json("geo/" + name + ".geo.json"))), Clip.read(json("animations/" + name + ".animation.json")));
     }
 
     /** {@code bone} and everything under it. */
@@ -77,7 +77,7 @@ class FaceClipsTest {
 
     @Test
     void everyFaceIsThereAndKeysOnlyHerHead() throws Exception {
-        for (Outfit outfit : Outfit.values()) {
+        for (String outfit : ModelFiles.all()) {
             Model m = model(outfit);
             Set<String> head = under(m.rig(), "Head");
             head.add("Tail");
@@ -104,7 +104,7 @@ class FaceClipsTest {
 
     @Test
     void theEverydayFaceHidesWhatIsHiddenAndNothingElse() throws Exception {
-        for (Outfit outfit : Outfit.values()) {
+        for (String outfit : ModelFiles.all()) {
             Model m = model(outfit);
             Set<String> hidden = m.clips().get(Face.REST).tracks().keySet();
             assertTrue(hidden.size() > 30, outfit + ": only " + hidden.size() + " parts hidden by default");
@@ -128,7 +128,7 @@ class FaceClipsTest {
 
     @Test
     void eachFaceShowsWhatItKeys() throws Exception {
-        for (Outfit outfit : Outfit.values()) {
+        for (String outfit : ModelFiles.all()) {
             Model m = model(outfit);
             for (Face f : Face.values()) {
                 Clip c = m.clips().get(f.clip());
@@ -146,7 +146,7 @@ class FaceClipsTest {
 
     @Test
     void whatIsHiddenDoesNotMoveHerEyes() throws Exception {
-        for (Outfit outfit : Outfit.values()) {
+        for (String outfit : ModelFiles.all()) {
             Model m = model(outfit);
             Set<String> hidden = m.clips().get(Face.REST).tracks().keySet();
             float[] y = {Float.MAX_VALUE, -Float.MAX_VALUE};

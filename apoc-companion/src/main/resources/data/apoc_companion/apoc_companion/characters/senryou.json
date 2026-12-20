@@ -4,5 +4,9 @@
   "specialty": "medic",
   "bravery": 0.6,
   "chattiness": 0.6,
-  "reaction": [0.2, 0.6]
+  "reaction": [
+    0.2,
+    0.6
+  ],
+  "recruit": "hire"
 }

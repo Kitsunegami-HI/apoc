@@ -26,8 +26,10 @@ class Box:
     lo: tuple[float, float, float]
     hi: tuple[float, float, float]
     skin: str
-    """'body' (cut from the pictures), 'decal:<region>' (the region spans the box's sides), or a swatch region's name."""
+    """'body' (cut from the pictures), 'decal:<region>' (the region spans the box's sides), 'panel:<region>' (1:1 per face), or a swatch region's name."""
     faces: str = 'nsewud'
+    rotation: tuple[str, float, tuple[float, float, float]] | None = None
+    """Optional (axis, angle, (ox, oy, oz)) in vehicle pixel coordinates; not sliced across cells."""
 
 
 @dataclass
@@ -97,8 +99,31 @@ def export_vehicle(write_json, name: str, size: tuple[int, int, int], boxes: lis
             return (x + lz - box.lo[2], y + top - hy, x + hz - box.lo[2], y + top - ly)
         return (x + box.hi[2] - hz, y + top - hy, x + box.hi[2] - lz, y + top - ly)
 
+    def panel_uv(face, region, box, lx, hx, ly, hy, lz, hz):
+        """A picture mapped 1:1 per face relative to the box's own bounds."""
+        rx, ry, rw, rh = reg[region]
+        if face == 'north':
+            u0, v0, u1, v1 = box.hi[0] - hx, box.hi[1] - hy, box.hi[0] - lx, box.hi[1] - ly
+        elif face == 'south':
+            u0, v0, u1, v1 = lx - box.lo[0], box.hi[1] - hy, hx - box.lo[0], box.hi[1] - ly
+        elif face == 'west':
+            u0, v0, u1, v1 = lz - box.lo[2], box.hi[1] - hy, hz - box.lo[2], box.hi[1] - ly
+        elif face == 'east':
+            u0, v0, u1, v1 = box.hi[2] - hz, box.hi[1] - hy, box.hi[2] - lz, box.hi[1] - ly
+        else:
+            u0, v0, u1, v1 = lx - box.lo[0], lz - box.lo[2], hx - box.lo[0], hz - box.lo[2]
+        return (rx + u0, ry + v0, rx + min(rw, u1), ry + min(rh, v1))
+
     sides = {'north': (2, 0), 'south': (2, 1), 'west': (0, 0), 'east': (0, 1), 'down': (1, 0), 'up': (1, 1)}
     letters = {'n': 'north', 's': 'south', 'w': 'west', 'e': 'east', 'd': 'down', 'u': 'up'}
+    valid_angles = (-45, -45.0, -22.5, 22.5, 45, 45.0)
+    for box in boxes:
+        if box.rotation is not None:
+            axis, angle, _ = box.rotation
+            if axis not in ('x', 'y', 'z'):
+                raise ValueError(f'{name}: invalid rotation axis {axis!r}')
+            if angle not in valid_angles:
+                raise ValueError(f'{name}: invalid rotation angle {angle!r}; Minecraft allows -45, -22.5, 22.5, 45')
     for cz in range(length):
         for cy in range(height):
             for cx in range(width):
@@ -113,16 +138,26 @@ def export_vehicle(write_json, name: str, size: tuple[int, int, int], boxes: lis
                         hi[axis] += 16
                 elements = []
                 for box in boxes:
-                    a = [max(box.lo[i], lo[i]) for i in range(3)]
-                    b = [min(box.hi[i], hi[i]) for i in range(3)]
-                    if any(a[i] >= b[i] for i in range(3)):
-                        continue
+                    if box.rotation is not None:
+                        owner = tuple(
+                            min(n - 1, max(0, int(((box.lo[i] + box.hi[i]) * 0.5) // 16)))
+                            for i, n in enumerate((width, height, length))
+                        )
+                        if cell != owner:
+                            continue
+                        a = list(box.lo)
+                        b = list(box.hi)
+                    else:
+                        a = [max(box.lo[i], lo[i]) for i in range(3)]
+                        b = [min(box.hi[i], hi[i]) for i in range(3)]
+                        if any(a[i] >= b[i] for i in range(3)):
+                            continue
                     faces = {}
                     for letter in box.faces:
                         face = letters[letter]
                         axis, upper = sides[face]
                         # A face the cell cut through is inside the box: none.
-                        if (b[axis] if upper else a[axis]) != (box.hi[axis] if upper else box.lo[axis]):
+                        if box.rotation is None and (b[axis] if upper else a[axis]) != (box.hi[axis] if upper else box.lo[axis]):
                             continue
                         lx, ly, lz = a
                         hx, hy, hz = b
@@ -130,14 +165,29 @@ def export_vehicle(write_json, name: str, size: tuple[int, int, int], boxes: lis
                             px = body_uv(face, lx, hx, ly, hy, lz, hz)
                         elif box.skin.startswith('decal:'):
                             px = decal_uv(face, box.skin[6:], box, lx, hx, ly, hy, lz, hz)
+                        elif box.skin.startswith('panel:'):
+                            px = panel_uv(face, box.skin[6:], box, lx, hx, ly, hy, lz, hz)
                         else:
                             px = swatch_uv(box.skin)
                         faces[face] = {'texture': '#a', 'uv': _uv(px)}
                     if faces:
                         origin = [16 * c for c in cell]
-                        elements.append({'from': [round(a[i] - origin[i], 4) for i in range(3)],
-                                         'to': [round(b[i] - origin[i], 4) for i in range(3)],
-                                         'faces': faces})
+                        el_from = [round(a[i] - origin[i], 4) for i in range(3)]
+                        el_to = [round(b[i] - origin[i], 4) for i in range(3)]
+                        for i in range(3):
+                            if not (-16.0 <= el_from[i] <= 32.0 and -16.0 <= el_to[i] <= 32.0):
+                                raise ValueError(
+                                    f'{name} cell {cell}: element coord out of [-16, 32]: from={el_from} to={el_to}'
+                                )
+                        el = {'from': el_from, 'to': el_to, 'faces': faces}
+                        if box.rotation is not None:
+                            raxis, rangle, rpivot = box.rotation
+                            el['rotation'] = {
+                                'origin': [round(rpivot[i] - origin[i], 4) for i in range(3)],
+                                'axis': raxis,
+                                'angle': rangle,
+                            }
+                        elements.append(el)
                 index = cx + width * (cy + height * cz)
                 write_json(f'models/block/{name}/part_{index}.json', {
                     'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout',

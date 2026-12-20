@@ -1,0 +1,12 @@
+{
+  "name": "apoc_companion.kosaka_akane",
+  "lines": "apoc_companion.line.kosaka_akane",
+  "specialty": "assault",
+  "bravery": 0.85,
+  "chattiness": 0.8,
+  "reaction": [
+    0.15,
+    0.5
+  ],
+  "recruit": "ask"
+}

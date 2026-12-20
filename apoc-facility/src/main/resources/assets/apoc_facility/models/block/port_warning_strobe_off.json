@@ -1,0 +1,70 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/port_warning_strobe_off",
+    "l": "apoc_facility:block/port_warning_strobe_off",
+    "d": "apoc_facility:block/dark_iron"
+  },
+  "elements": [
+    {
+      "from": [5, 5, 13],
+      "to": [11, 11, 16],
+      "faces": {
+        "north": {
+          "uv": [5, 5, 11, 11],
+          "texture": "#d"
+        },
+        "south": {
+          "uv": [5, 5, 11, 11],
+          "texture": "#d"
+        },
+        "east": {
+          "uv": [0, 5, 3, 11],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [13, 5, 16, 11],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [5, 13, 11, 16],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [5, 0, 11, 3],
+          "texture": "#d"
+        }
+      }
+    },
+    {
+      "from": [6, 6, 9],
+      "to": [10, 10, 13],
+      "faces": {
+        "north": {
+          "uv": [6, 6, 10, 10],
+          "texture": "#l"
+        },
+        "south": {
+          "uv": [6, 6, 10, 10],
+          "texture": "#l"
+        },
+        "east": {
+          "uv": [3, 6, 7, 10],
+          "texture": "#l"
+        },
+        "west": {
+          "uv": [9, 6, 13, 10],
+          "texture": "#l"
+        },
+        "up": {
+          "uv": [6, 9, 10, 13],
+          "texture": "#l"
+        },
+        "down": {
+          "uv": [6, 3, 10, 7],
+          "texture": "#l"
+        }
+      }
+    }
+  ]
+}

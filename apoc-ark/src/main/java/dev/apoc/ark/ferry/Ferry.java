@@ -142,17 +142,14 @@ public final class Ferry extends Entity {
         setPos(at);
     }
 
-    /** The thud as it comes down, its doors, and its lifting off (borrowed from vanilla for now). */
+    /** The landing gear, the doors and the burst of thrust at liftoff. */
     private void noises(FerryFlight flight) {
         boolean flewIn = flight.down() > flight.setOut() && flight.leaves() >= flight.down();
-        if (flewIn && passed(flight.down())) {
-            play(SoundEvents.MACE_SMASH_GROUND_HEAVY, 3, 0.5f);
-            play(SoundEvents.ANVIL_LAND, 1, 0.5f);
-        }
+        if (flewIn && passed(flight.down())) play(Ferries.TOUCHDOWN.get(), 1, 1);
         if (flight.opens() < flight.leaves() && passed(flight.opens())) play(SoundEvents.IRON_DOOR_OPEN, 2, 0.5f);
         if (flight.leaves() != FerryFlight.STAYS && flight.leaves() >= flight.down()) {
             if (passed(flight.leaves())) play(SoundEvents.IRON_DOOR_CLOSE, 2, 0.5f);
-            if (passed(flight.liftsOff())) play(SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 3, 0.5f);
+            if (passed(flight.liftsOff())) play(Ferries.LIFTOFF.get(), 1, 1);
         }
     }
 

@@ -44,6 +44,8 @@
     "apoc_facility:display_showcase",
     "apoc_facility:clothing_rack",
     "apoc_facility:food_court_table",
-    "apoc_facility:mall_trash_bin"
+    "apoc_facility:mall_trash_bin",
+    "apoc_facility:lighthouse_beacon_lamp",
+    "apoc_facility:port_warning_strobe"
   ]
 }

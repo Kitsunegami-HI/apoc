@@ -1,5 +1,8 @@
 {
   "entity.apoc_ark.ferry": "渡舟",
+  "subtitles.apoc_ark.ferry.engine": "渡舟引擎运转",
+  "subtitles.apoc_ark.ferry.touchdown": "渡舟起落架触地",
+  "subtitles.apoc_ark.ferry.liftoff": "渡舟加速升空",
   "block.apoc_ark.ferry_desk": "渡舟泊位台",
   "apoc_ark.ferry.no_berth": "这里没有渡舟的泊位",
   "apoc_ark.ferry.busy": "渡舟马上就走了",
