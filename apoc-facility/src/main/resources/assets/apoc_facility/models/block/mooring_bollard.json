@@ -1,0 +1,130 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/mooring_bollard",
+    "m": "apoc_facility:block/mooring_bollard",
+    "d": "apoc_facility:block/dark_iron"
+  },
+  "elements": [
+    {
+      "from": [2, 0, 2],
+      "to": [14, 3, 14],
+      "faces": {
+        "north": {
+          "uv": [2, 13, 14, 16],
+          "texture": "#d"
+        },
+        "south": {
+          "uv": [2, 13, 14, 16],
+          "texture": "#d"
+        },
+        "east": {
+          "uv": [2, 13, 14, 16],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [2, 13, 14, 16],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [2, 2, 14, 14],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [2, 2, 14, 14],
+          "texture": "#d"
+        }
+      }
+    },
+    {
+      "from": [5, 3, 5],
+      "to": [11, 12, 11],
+      "faces": {
+        "north": {
+          "uv": [5, 4, 11, 13],
+          "texture": "#m"
+        },
+        "south": {
+          "uv": [5, 4, 11, 13],
+          "texture": "#m"
+        },
+        "east": {
+          "uv": [5, 4, 11, 13],
+          "texture": "#m"
+        },
+        "west": {
+          "uv": [5, 4, 11, 13],
+          "texture": "#m"
+        },
+        "up": {
+          "uv": [5, 5, 11, 11],
+          "texture": "#m"
+        },
+        "down": {
+          "uv": [5, 5, 11, 11],
+          "texture": "#d"
+        }
+      }
+    },
+    {
+      "from": [3, 12, 3],
+      "to": [13, 14, 13],
+      "faces": {
+        "north": {
+          "uv": [3, 2, 13, 4],
+          "texture": "#m"
+        },
+        "south": {
+          "uv": [3, 2, 13, 4],
+          "texture": "#m"
+        },
+        "east": {
+          "uv": [3, 2, 13, 4],
+          "texture": "#m"
+        },
+        "west": {
+          "uv": [3, 2, 13, 4],
+          "texture": "#m"
+        },
+        "up": {
+          "uv": [3, 3, 13, 13],
+          "texture": "#m"
+        },
+        "down": {
+          "uv": [3, 3, 13, 13],
+          "texture": "#d"
+        }
+      }
+    },
+    {
+      "from": [1, 8, 6.5],
+      "to": [15, 10.5, 9.5],
+      "faces": {
+        "north": {
+          "uv": [1, 5.5, 15, 8],
+          "texture": "#d"
+        },
+        "south": {
+          "uv": [1, 5.5, 15, 8],
+          "texture": "#d"
+        },
+        "east": {
+          "uv": [6.5, 5.5, 9.5, 8],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [6.5, 5.5, 9.5, 8],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [1, 6.5, 15, 9.5],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [1, 6.5, 15, 9.5],
+          "texture": "#d"
+        }
+      }
+    }
+  ]
+}

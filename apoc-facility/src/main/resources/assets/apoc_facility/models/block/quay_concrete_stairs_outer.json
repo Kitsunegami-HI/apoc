@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "apoc_facility:block/quay_concrete",
+    "top": "apoc_facility:block/quay_concrete",
+    "side": "apoc_facility:block/quay_concrete"
+  }
+}

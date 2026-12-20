@@ -1,0 +1,40 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/contraband_case",
+    "f": "apoc_facility:block/contraband_case",
+    "d": "apoc_facility:block/dark_iron"
+  },
+  "elements": [
+    {
+      "from": [2, 0, 4],
+      "to": [14, 7, 12],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#f"
+        },
+        "south": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#f"
+        },
+        "east": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#f"
+        },
+        "down": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#d"
+        }
+      }
+    }
+  ]
+}

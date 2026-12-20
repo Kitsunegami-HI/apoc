@@ -38,6 +38,7 @@ SECURITY_DOORS = {
 HAND_PASSABLE_DOORS = {
     "apoc_facility:hospital_swing_door",
     "apoc_facility:heavy_bunker_door",
+    "apoc_facility:shipping_container_door",
     "apoc_facility:cleanroom_airlock_door",
     "apoc_facility:hermetic_blast_door",
     "apoc_facility:heavy_bulkhead_door",
@@ -74,6 +75,15 @@ SEARCHABLE_CONTAINERS = {
     "apoc_facility:cash_register_counter",
     "apoc_facility:commercial_safe",
     "apoc_facility:pallet_cargo",
+    "apoc_facility:industrial_toolbox",
+    "apoc_facility:mechanical_parts_crate",
+    "apoc_facility:marine_junction_cabinet",
+    "apoc_facility:shipping_crate",
+    "apoc_facility:export_supply_pallet",
+    "apoc_facility:cargo_rack",
+    "apoc_facility:crew_locker",
+    "apoc_facility:customs_file_cabinet",
+    "apoc_facility:contraband_case",
 }
 
 
@@ -86,6 +96,7 @@ def is_searchable_container(name: str, props: dict[str, str]) -> bool:
         "apoc_facility:supermarket_shelf",
         "apoc_facility:hardware_shelf",
         "apoc_facility:electronics_shelf",
+        "apoc_facility:cargo_rack",
     ):
         return props.get("condition", "stocked") == "stocked"
     return True

@@ -1,0 +1,100 @@
+{
+  "variants": {
+    "facing=north,symbol=anchor": {
+      "model": "apoc_facility:block/port_wayfinding_sign_anchor",
+      "y": 0
+    },
+    "facing=north,symbol=customs": {
+      "model": "apoc_facility:block/port_wayfinding_sign_customs",
+      "y": 0
+    },
+    "facing=north,symbol=crane": {
+      "model": "apoc_facility:block/port_wayfinding_sign_crane",
+      "y": 0
+    },
+    "facing=north,symbol=cargo": {
+      "model": "apoc_facility:block/port_wayfinding_sign_cargo",
+      "y": 0
+    },
+    "facing=north,symbol=hazard": {
+      "model": "apoc_facility:block/port_wayfinding_sign_hazard",
+      "y": 0
+    },
+    "facing=north,symbol=pier": {
+      "model": "apoc_facility:block/port_wayfinding_sign_pier",
+      "y": 0
+    },
+    "facing=east,symbol=anchor": {
+      "model": "apoc_facility:block/port_wayfinding_sign_anchor",
+      "y": 90
+    },
+    "facing=east,symbol=customs": {
+      "model": "apoc_facility:block/port_wayfinding_sign_customs",
+      "y": 90
+    },
+    "facing=east,symbol=crane": {
+      "model": "apoc_facility:block/port_wayfinding_sign_crane",
+      "y": 90
+    },
+    "facing=east,symbol=cargo": {
+      "model": "apoc_facility:block/port_wayfinding_sign_cargo",
+      "y": 90
+    },
+    "facing=east,symbol=hazard": {
+      "model": "apoc_facility:block/port_wayfinding_sign_hazard",
+      "y": 90
+    },
+    "facing=east,symbol=pier": {
+      "model": "apoc_facility:block/port_wayfinding_sign_pier",
+      "y": 90
+    },
+    "facing=south,symbol=anchor": {
+      "model": "apoc_facility:block/port_wayfinding_sign_anchor",
+      "y": 180
+    },
+    "facing=south,symbol=customs": {
+      "model": "apoc_facility:block/port_wayfinding_sign_customs",
+      "y": 180
+    },
+    "facing=south,symbol=crane": {
+      "model": "apoc_facility:block/port_wayfinding_sign_crane",
+      "y": 180
+    },
+    "facing=south,symbol=cargo": {
+      "model": "apoc_facility:block/port_wayfinding_sign_cargo",
+      "y": 180
+    },
+    "facing=south,symbol=hazard": {
+      "model": "apoc_facility:block/port_wayfinding_sign_hazard",
+      "y": 180
+    },
+    "facing=south,symbol=pier": {
+      "model": "apoc_facility:block/port_wayfinding_sign_pier",
+      "y": 180
+    },
+    "facing=west,symbol=anchor": {
+      "model": "apoc_facility:block/port_wayfinding_sign_anchor",
+      "y": 270
+    },
+    "facing=west,symbol=customs": {
+      "model": "apoc_facility:block/port_wayfinding_sign_customs",
+      "y": 270
+    },
+    "facing=west,symbol=crane": {
+      "model": "apoc_facility:block/port_wayfinding_sign_crane",
+      "y": 270
+    },
+    "facing=west,symbol=cargo": {
+      "model": "apoc_facility:block/port_wayfinding_sign_cargo",
+      "y": 270
+    },
+    "facing=west,symbol=hazard": {
+      "model": "apoc_facility:block/port_wayfinding_sign_hazard",
+      "y": 270
+    },
+    "facing=west,symbol=pier": {
+      "model": "apoc_facility:block/port_wayfinding_sign_pier",
+      "y": 270
+    }
+  }
+}

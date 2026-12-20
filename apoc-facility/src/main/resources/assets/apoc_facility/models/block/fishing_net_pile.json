@@ -1,0 +1,69 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/fishing_net_pile",
+    "n": "apoc_facility:block/fishing_net_pile"
+  },
+  "elements": [
+    {
+      "from": [1, 0, 1],
+      "to": [15, 5, 15],
+      "faces": {
+        "north": {
+          "uv": [1, 11, 15, 16],
+          "texture": "#n"
+        },
+        "south": {
+          "uv": [1, 11, 15, 16],
+          "texture": "#n"
+        },
+        "east": {
+          "uv": [1, 11, 15, 16],
+          "texture": "#n"
+        },
+        "west": {
+          "uv": [1, 11, 15, 16],
+          "texture": "#n"
+        },
+        "up": {
+          "uv": [1, 1, 15, 15],
+          "texture": "#n"
+        },
+        "down": {
+          "uv": [1, 1, 15, 15],
+          "texture": "#n"
+        }
+      }
+    },
+    {
+      "from": [3, 5, 3],
+      "to": [13, 8, 12],
+      "faces": {
+        "north": {
+          "uv": [3, 8, 13, 11],
+          "texture": "#n"
+        },
+        "south": {
+          "uv": [3, 8, 13, 11],
+          "texture": "#n"
+        },
+        "east": {
+          "uv": [4, 8, 13, 11],
+          "texture": "#n"
+        },
+        "west": {
+          "uv": [3, 8, 12, 11],
+          "texture": "#n"
+        },
+        "up": {
+          "uv": [3, 3, 13, 12],
+          "texture": "#n"
+        },
+        "down": {
+          "uv": [3, 4, 13, 13],
+          "texture": "#n"
+        }
+      }
+    }
+  ]
+}

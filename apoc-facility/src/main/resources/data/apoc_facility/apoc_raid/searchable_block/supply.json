@@ -1,0 +1,6 @@
+{
+  "blocks": [
+    "apoc_facility:export_supply_pallet"
+  ],
+  "type": "apoc_raid:supply"
+}

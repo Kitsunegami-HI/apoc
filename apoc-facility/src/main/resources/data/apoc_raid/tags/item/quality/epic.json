@@ -1,5 +1,6 @@
 {
   "values": [
-    "apoc_facility:underground_white_keycard"
+    "apoc_facility:underground_white_keycard",
+    "apoc_facility:industrial_worker_card"
   ]
 }

@@ -1,6 +1,7 @@
 package dev.apoc.facility.military;
 
 import dev.apoc.facility.ApocFacility;
+import dev.apoc.facility.coastal.CoastalBlocks;
 import dev.apoc.facility.commercial.CommercialBlocks;
 import dev.apoc.facility.light.LampBlock;
 import dev.apoc.facility.light.LampKind;
@@ -427,7 +428,12 @@ public final class MilitaryBlocks {
                     CommercialBlocks.ELECTRONICS_SHELF.get(), CommercialBlocks.DISPLAY_COOLER.get(),
                     CommercialBlocks.VENDING_MACHINE.get(), CommercialBlocks.CHEST_FREEZER.get(),
                     CommercialBlocks.CASH_REGISTER_COUNTER.get(), CommercialBlocks.COMMERCIAL_SAFE.get(),
-                    CommercialBlocks.PALLET_CARGO.get()).build(null));
+                    CommercialBlocks.PALLET_CARGO.get(),
+                    CoastalBlocks.INDUSTRIAL_TOOLBOX.get(), CoastalBlocks.MECHANICAL_PARTS_CRATE.get(),
+                    CoastalBlocks.MARINE_JUNCTION_CABINET.get(), CoastalBlocks.SHIPPING_CRATE.get(),
+                    CoastalBlocks.EXPORT_SUPPLY_PALLET.get(), CoastalBlocks.CARGO_RACK.get(),
+                    CoastalBlocks.CREW_LOCKER.get(), CoastalBlocks.CUSTOMS_FILE_CABINET.get(),
+                    CoastalBlocks.CONTRABAND_CASE.get()).build(null));
 
     private MilitaryBlocks() {}
 

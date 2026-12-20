@@ -1,0 +1,69 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/coiled_mooring_rope",
+    "r": "apoc_facility:block/coiled_mooring_rope"
+  },
+  "elements": [
+    {
+      "from": [2, 0, 2],
+      "to": [14, 4, 14],
+      "faces": {
+        "north": {
+          "uv": [2, 12, 14, 16],
+          "texture": "#r"
+        },
+        "south": {
+          "uv": [2, 12, 14, 16],
+          "texture": "#r"
+        },
+        "east": {
+          "uv": [2, 12, 14, 16],
+          "texture": "#r"
+        },
+        "west": {
+          "uv": [2, 12, 14, 16],
+          "texture": "#r"
+        },
+        "up": {
+          "uv": [2, 2, 14, 14],
+          "texture": "#r"
+        },
+        "down": {
+          "uv": [2, 2, 14, 14],
+          "texture": "#r"
+        }
+      }
+    },
+    {
+      "from": [3, 4, 3],
+      "to": [13, 6.5, 13],
+      "faces": {
+        "north": {
+          "uv": [3, 9.5, 13, 12],
+          "texture": "#r"
+        },
+        "south": {
+          "uv": [3, 9.5, 13, 12],
+          "texture": "#r"
+        },
+        "east": {
+          "uv": [3, 9.5, 13, 12],
+          "texture": "#r"
+        },
+        "west": {
+          "uv": [3, 9.5, 13, 12],
+          "texture": "#r"
+        },
+        "up": {
+          "uv": [3, 3, 13, 13],
+          "texture": "#r"
+        },
+        "down": {
+          "uv": [3, 3, 13, 13],
+          "texture": "#r"
+        }
+      }
+    }
+  ]
+}
