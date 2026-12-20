@@ -945,6 +945,13 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
      */
     @Override
     protected void dropEquipment() {
+        // Waiting aboard to be asked along, what she holds was handed her to stand there with, and another of her stands in
+        // her place with her own a few seconds on ({@link dev.apoc.companion.recruit.Candidates}): it goes with her, or
+        // shooting her would hand out guns for ever.
+        if (candidate) {
+            for (EquipmentSlot slot : EquipmentSlot.values()) setItemSlot(slot, ItemStack.EMPTY);
+            return;
+        }
         super.dropEquipment();
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             ItemStack stack = getItemBySlot(slot);

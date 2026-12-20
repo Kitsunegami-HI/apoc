@@ -81,7 +81,7 @@ public final class Candidates {
      * ones it stood. Nothing while the place, or what stands there, is not loaded (so none stands twice).
      */
     public static List<CompanionEntity> stand(ServerLevel level, BlockPos at) {
-        if (!level.isLoaded(at) || !level.areEntitiesLoaded(ChunkPos.asLong(at))) return List.of();
+        if (!loaded(level, at)) return List.of();
         Set<String> taken = new HashSet<>();
         for (Hires.Hire hire : Hires.of(level.getServer()).all()) taken.add(hire.who());
         List<CompanionEntity> standing = level.getEntitiesOfClass(CompanionEntity.class, new AABB(at).inflate(LOOK),
@@ -106,6 +106,21 @@ public final class Candidates {
             stood.add(her);
         }
         return stood;
+    }
+
+    /**
+     * Whether every chunk she may stand or keep in about {@code at} is read in, with what stands there: one standing in the
+     * next chunk over, not read in yet, would be missed and another of her stood (and two of her taken on).
+     */
+    static boolean loaded(ServerLevel level, BlockPos at) {
+        int reach = FAR + REACH + 1;
+        ChunkPos from = new ChunkPos(at.offset(-reach, 0, -reach)), to = new ChunkPos(at.offset(reach, 0, reach));
+        for (int x = from.x; x <= to.x; x++) {
+            for (int z = from.z; z <= to.z; z++) {
+                if (!level.areEntitiesLoaded(ChunkPos.asLong(x, z))) return false;
+            }
+        }
+        return level.isLoaded(at);
     }
 
     /** {@code her} as {@code who}, waiting to be asked: her name, her everyday clothes, her gun loaded, keeping to her place. */

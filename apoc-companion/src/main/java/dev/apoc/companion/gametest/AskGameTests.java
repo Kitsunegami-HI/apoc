@@ -16,6 +16,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -70,6 +72,28 @@ public final class AskGameTests {
             h.assertTrue(Recruiting.checkAsk(player, another) == Recruiting.Outcome.HAS_ONE, "a second kotoba may join him");
             CompanionEntity other = candidate(h, "nekoyashiki", 11.5, 8.5);
             h.assertTrue(Recruiting.checkAsk(player, other) == null, "having kotoba keeps another character from him");
+            h.succeed();
+        } finally {
+            RecruitGameTests.leave(player);
+            RecruitGameTests.noHires(h);
+        }
+    }
+
+    /**
+     * Shot dead while she waits, nobody's, she is gone for good and leaves nothing: the gun she stood with goes with her,
+     * since another of her stands in her place a few seconds on with a gun of her own.
+     */
+    @GameTest(template = ARENA, batch = "ask_drops")
+    public static void sheLeavesNothingShotWhileSheWaits(GameTestHelper h) {
+        RecruitGameTests.noHires(h);
+        CompanionEntity her = candidate(h, "nekoyashiki", 8.5, 8.5);
+        ServerPlayer player = RecruitGameTests.player(h, 8.5, 11.5);
+        try {
+            h.assertTrue(!her.getMainHandItem().isEmpty(), "she waits without her gun");
+            her.hurt(h.getLevel().damageSources().playerAttack(player), 10_000);
+            h.assertTrue(!her.isAlive(), "shot, she lives on");
+            List<ItemEntity> left = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(her.blockPosition()).inflate(4));
+            h.assertTrue(left.isEmpty(), "she left " + left.stream().map(i -> i.getItem().toString()).toList());
             h.succeed();
         } finally {
             RecruitGameTests.leave(player);
