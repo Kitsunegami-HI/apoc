@@ -104,7 +104,7 @@ class FormationTest {
 
     @Test
     void whatSheIsGoodAtPicksHerPlace() {
-        assertEquals(SlotKind.CLOSE, best(Specialty.MEDIC, WeaponClass.SMG), "千两 with her MP5 is not close to him");
+        assertEquals(SlotKind.CLOSE, best(Specialty.MEDIC, WeaponClass.SMG), "Kotoba with her MP5 is not close to him");
         assertEquals(SlotKind.FORWARD, best(Specialty.ASSAULT, WeaponClass.RIFLE));
         assertEquals(SlotKind.REAR_HIGH, best(Specialty.MARKSMAN, WeaponClass.RIFLE));
         assertEquals(SlotKind.WIDE, best(Specialty.SUPPORT, WeaponClass.RIFLE));

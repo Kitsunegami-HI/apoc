@@ -25,7 +25,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
  * Where a companion fights from (the squad AI plan, 六: 选位置, after CryEngine's tactical point system). The points looked
  * at are along block edges and by cover (and a sparse grid of open ground), within {@link #REACH} blocks of her, or
  * {@link #REACH_FAR} for a marksman or a support or one with such a weapon. Left out: a point in a squad player's line of
- * fire or way, a doorway, one where a known enemy that shoots would see her chest with no cover beside it, one out of her
+ * fire or way, a doorway, one out of her
  * leash (her player 16 blocks, the marksman 24; a point held, 8), one within {@link PositionScore#APART} of another's or
  * on the line another fires along, or one from which she would fire past one of the squad. The rest are scored
  * ({@link PositionScore}); the best is hers, and she claims it on the blackboard.
@@ -74,12 +74,25 @@ public final class Positions {
      */
     public static @Nullable Pick pick(CompanionEntity her, SquadBrain brain, Job job, @Nullable LivingEntity target, @Nullable BlockPos current,
                                       boolean holdingFire, java.util.function.Predicate<BlockPos> avoid) {
+        List<Pick> best = ranked(her, brain, job, target, current, holdingFire, avoid, 1);
+        return best.isEmpty() ? null : best.getFirst();
+    }
+
+    /**
+     * The {@code most} best points for {@code her}, as {@link #pick} weighs them, each she can stand on and get to, and each
+     * at least {@link PositionScore#APART} from those before it: the choices an outside policy picks among (the squad AI's
+     * learned tactics). The first is the one {@link #pick} gives.
+     */
+    public static List<Pick> ranked(CompanionEntity her, SquadBrain brain, Job job, @Nullable LivingEntity target, @Nullable BlockPos current,
+                                    boolean holdingFire, java.util.function.Predicate<BlockPos> avoid, int most) {
         Level level = her.level();
         double reach = reach(her);
         Vec3 centre = job.anchor();
         double leash = Math.max(1.5, job.leash());
         Vec3 origin = clampFlat(her.position(), centre, leash);
-        Vec3 aim = target != null ? Gunhand.point(target, Marksmanship.Part.CHEST)
+        Blackboard.Known contact = target == null ? null : brain.board().known(target.getUUID());
+        Vec3 aim = contact != null ? contact.at().add(0, target.getBbHeight() * Marksmanship.Part.CHEST.height, 0)
+                : target != null ? Gunhand.point(target, Marksmanship.Part.CHEST)
                 : origin.add(Formation.travel(job.yaw()).scale(16)).add(0, EYE_STAND, 0);
         List<Foe> foes = foes(brain, target, origin);
         boolean shooters = foes.stream().anyMatch(Foe::shoots);
@@ -122,25 +135,30 @@ public final class Positions {
             }
         }
         last = "stand " + n[0] + " leash " + n[1] + " shape " + n[2] + " clear " + n[3] + " apart " + n[4] + " lines " + n[5];
-        if (found.isEmpty()) return null;
+        if (found.isEmpty()) return List.of();
         found.sort(Comparator.comparingDouble(c -> -c.first()));
         PositionScore.Weights weights = PositionScore.weights(shooters, holdingFire);
         List<Pick> rated = new ArrayList<>();
         for (Candidate c : found.subList(0, Math.min(MOST, found.size()))) {
-            Pick p = rate(her, c.pos(), foes, aim, target != null, weights, reach, current, others, middle, foeY);
-            if (p != null) rated.add(p);
+            rated.add(rate(her, c.pos(), foes, aim, target != null, weights, reach, current, others, middle, foeY));
         }
         rated.sort(Comparator.comparingDouble(p -> -p.score()));
         last += " rated " + rated.size() + (rated.isEmpty() ? "" : " best " + rated.getFirst().spot() + " " + rated.getFirst().cover() + " " + rated.getFirst().peek());
         // The best she can stand on and get to (a few tried: a way is costly to look for).
+        List<Pick> out = new ArrayList<>(most);
         int tried = 0;
         for (Pick p : rated) {
             if (!Terrain.standable(her, p.spot())) continue;
-            if (p.spot().equals(current) || p.spot().equals(herPos) || reachable(her, p.spot())) return p;
+            if (out.stream().anyMatch(q -> q.spot().distSqr(p.spot()) < PositionScore.APART * PositionScore.APART)) continue;
+            if (p.spot().equals(current) || p.spot().equals(herPos) || reachable(her, p.spot())) {
+                out.add(p);
+                if (out.size() >= most) break;
+                continue;
+            }
             last += " no way to " + p.spot();
             if (++tried >= TRIES) break;
         }
-        return null;
+        return out;
     }
 
     /** How many of the best points she looks for a way to, at most. */
@@ -152,12 +170,13 @@ public final class Positions {
         return path != null && (path.canReach() || path.getEndNode() != null && path.getEndNode().distanceTo(spot) <= 1.5F);
     }
 
-    /** One point's pick, or null if a known enemy that shoots would see her there with nothing to duck behind. */
-    private static @Nullable Pick rate(CompanionEntity her, BlockPos pos, List<Foe> foes, Vec3 aim, boolean onTarget, PositionScore.Weights weights,
+    /** Exposed ground scores below cover but remains an option on open maps. */
+    private static Pick rate(CompanionEntity her, BlockPos pos, List<Foe> foes, Vec3 aim, boolean onTarget, PositionScore.Weights weights,
                                        double reach, @Nullable BlockPos current, List<Vec3> others, Vec3 middle, double foeY) {
         Level level = her.level();
         Vec3 feet = Vec3.atBottomCenterOf(pos);
         double covered = 0, weight = 0;
+        int exposedTo = 0;
         Stances.Cover main = Stances.Cover.NONE;
         for (int i = 0; i < foes.size(); i++) {
             Foe f = foes.get(i);
@@ -165,7 +184,7 @@ public final class Positions {
             boolean low = high || blocked(level, f.eye(), feet.add(0, HEAD_CROUCH, 0));
             Stances.Cover c = high ? Stances.Cover.HIGH : low ? Stances.Cover.LOW : Stances.Cover.NONE;
             if (i == 0) main = c;
-            if (c == Stances.Cover.NONE && f.shoots() && f.eye().distanceTo(feet) <= SHOOTER_REACH && !coverBeside(level, pos, f.eye())) return null;
+            if (c == Stances.Cover.NONE && f.shoots() && f.eye().distanceTo(feet) <= SHOOTER_REACH && !coverBeside(level, pos, f.eye())) exposedTo++;
             covered += f.weight() * (high ? 1 : low ? 0.8 : 0);
             weight += f.weight();
         }
@@ -206,7 +225,7 @@ public final class Positions {
         };
         PositionScore.Features features = new PositionScore.Features(cover, peekScore, band, specialty, feet.distanceTo(her.position()),
                 PositionScore.spacing(feet, others), feet.y - her.getY(), pos.equals(current));
-        return new Pick(pos, main, peek, leanAt, sees, PositionScore.score(features, weights, reach));
+        return new Pick(pos, main, peek, leanAt, sees, PositionScore.score(features, weights, reach) - 2.5 * exposedTo);
     }
 
     /** The enemies the points are weighed against: her target first, then those that shoot, then the nearest; a few. */

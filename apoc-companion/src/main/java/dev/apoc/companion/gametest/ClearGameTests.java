@@ -1002,7 +1002,7 @@ public final class ClearGameTests {
         CompanionEntity[] c = {
             companion(h, 17.5, 8.5, owner, "gametest/assault", WeaponClass.SMG),
             companion(h, 19.5, 7.5, owner, "gametest/breacher", WeaponClass.RIFLE),
-            companion(h, 21.5, 8.5, owner, null, WeaponClass.RIFLE)};
+            companion(h, 21.5, 8.5, owner, "kotoba", WeaponClass.RIFLE)};
         Vec3 gap = h.absoluteVec(new Vec3(22.5, 0, 22.5));
         StringBuilder log = new StringBuilder();
         timeline(h, owner, c, log);

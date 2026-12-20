@@ -138,7 +138,7 @@ public final class KitRescueGameTests {
     public static void anOrderedRescueBringsHerRoundEvenHoldingFire(GameTestHelper h) {
         clean(h);
         ServerPlayer owner = player(h, 20.5, 6.5, 0);
-        CompanionEntity medic = companion(h, 15.5, 7.5, owner, null, WeaponClass.RIFLE);
+        CompanionEntity medic = companion(h, 15.5, 7.5, owner, "kotoba", WeaponClass.RIFLE);
         CompanionEntity her = hired(h, 22.5, 12.5, owner);
         kit(medic);
         paper(medic, 1);
@@ -252,7 +252,7 @@ public final class KitRescueGameTests {
     public static void orderedOffABedOneSaysSoAndTheyGoOnceSheIsOnOne(GameTestHelper h) {
         clean(h);
         ServerPlayer owner = player(h, 20.5, 6.5, 0);
-        CompanionEntity medic = companion(h, 15.5, 7.5, owner, null, WeaponClass.RIFLE);
+        CompanionEntity medic = companion(h, 15.5, 7.5, owner, "kotoba", WeaponClass.RIFLE);
         CompanionEntity b = companion(h, 25.5, 7.5, owner, "gametest/support", WeaponClass.MG);
         CompanionEntity her = hired(h, 20.5, 12.5, owner);
         kit(medic);
@@ -315,7 +315,7 @@ public final class KitRescueGameTests {
     public static void freeFireTheyGoOnTheirOwnOnceNoEnemySeesHer(GameTestHelper h) {
         clean(h);
         ServerPlayer owner = player(h, 20.5, 6.5, 0);
-        CompanionEntity medic = companion(h, 16.5, 8.5, owner, null, WeaponClass.RIFLE);
+        CompanionEntity medic = companion(h, 16.5, 8.5, owner, "kotoba", WeaponClass.RIFLE);
         CompanionEntity her = hired(h, 20.5, 14.5, owner);
         kit(medic);
         Bandit[] it = {null};
@@ -371,7 +371,7 @@ public final class KitRescueGameTests {
     public static void onHisLeadNobodyGoesOnTheirOwn(GameTestHelper h) {
         clean(h);
         ServerPlayer owner = player(h, 20.5, 6.5, 0);
-        CompanionEntity medic = companion(h, 16.5, 8.5, owner, null, WeaponClass.RIFLE);
+        CompanionEntity medic = companion(h, 16.5, 8.5, owner, "kotoba", WeaponClass.RIFLE);
         CompanionEntity her = hired(h, 18.5, 11.5, owner);
         kit(medic);
         boolean[] free = {false}, went = {false};
@@ -410,7 +410,7 @@ public final class KitRescueGameTests {
     public static void freeFireNotWhileSheIsKeptDown(GameTestHelper h) {
         clean(h);
         ServerPlayer owner = player(h, 20.5, 6.5, 0);
-        CompanionEntity medic = companion(h, 16.5, 8.5, owner, null, WeaponClass.RIFLE);
+        CompanionEntity medic = companion(h, 16.5, 8.5, owner, "kotoba", WeaponClass.RIFLE);
         CompanionEntity her = hired(h, 18.5, 11.5, owner);
         kit(medic);
         boolean[] down = {true}, went = {false};
@@ -451,7 +451,7 @@ public final class KitRescueGameTests {
     public static void freeFireNotFromAfarNorInARetreat(GameTestHelper h) {
         clean(h);
         ServerPlayer owner = player(h, 20.5, 6.5, 0);
-        CompanionEntity medic = companion(h, 20.5, 8.5, owner, null, WeaponClass.RIFLE);
+        CompanionEntity medic = companion(h, 20.5, 8.5, owner, "kotoba", WeaponClass.RIFLE);
         CompanionEntity her = hired(h, 20.5, 30.5, owner);
         kit(medic);
         boolean[] free = {false}, went = {false};
@@ -501,7 +501,7 @@ public final class KitRescueGameTests {
         clean(h);
         ServerPlayer owner = player(h, 20.5, 6.5, 0);
         CompanionEntity near = companion(h, 20.5, 13.5, owner, "gametest/support", WeaponClass.RIFLE);
-        CompanionEntity medic = companion(h, 20.5, 9.5, owner, null, WeaponClass.RIFLE);
+        CompanionEntity medic = companion(h, 20.5, 9.5, owner, "kotoba", WeaponClass.RIFLE);
         CompanionEntity her = hired(h, 20.5, 16.5, owner);
         kit(near);
         kit(medic);
@@ -544,7 +544,7 @@ public final class KitRescueGameTests {
     public static void aPlayerDownIsHelpedBeforeOneHeld(GameTestHelper h) {
         clean(h);
         ServerPlayer owner = player(h, 26.5, 10.5, 0);
-        CompanionEntity medic = companion(h, 12.5, 10.5, owner, null, WeaponClass.RIFLE);
+        CompanionEntity medic = companion(h, 12.5, 10.5, owner, "kotoba", WeaponClass.RIFLE);
         CompanionEntity her = hired(h, 15.5, 10.5, owner);
         kit(medic);
         boolean[] herFirst = {false};

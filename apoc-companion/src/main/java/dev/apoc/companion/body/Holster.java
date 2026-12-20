@@ -45,6 +45,8 @@ public final class Holster {
     private long until;
     /** When things were last urgent for her (game time). */
     private long urgentAt = Long.MIN_VALUE / 2;
+    /** When she last started drawing or holstering a gun (game time). */
+    private long lastSwitchTick = Long.MIN_VALUE / 2;
     /** Whether she has said the gun in her hand is worn out. */
     private boolean saidBroken;
 
@@ -60,6 +62,23 @@ public final class Holster {
     /** Whether she is drawing a gun or putting one away now: it does not fire. */
     public boolean switching() {
         return step != Step.NONE;
+    }
+
+    /** Game time when she last began drawing or holstering a gun. */
+    public long lastSwitchTick() {
+        return lastSwitchTick;
+    }
+
+    /** Whether she can put her sidearm away for her primary now (sidearm not jammed, primary worth taking back). */
+    public boolean canSwitchBack() {
+        if (!onSidearm() || switching()) return false;
+        ItemStack held = her.getMainHandItem();
+        return !(GunWear.get().jammed(held) && !Guns.wornOut(held)) && worth(Sidearms.at(her, primaryAt));
+    }
+
+    /** Whether she is on her sidearm and the threat has eased long enough for the rules to return to her primary. */
+    public boolean eased(long now) {
+        return onSidearm() && now - urgentAt >= Sidearms.EASED;
     }
 
     /** Draws her sidearm now, if she has one she can fire and is not changing guns already. Whether she did. */
@@ -129,7 +148,8 @@ public final class Holster {
         }
         if ((now + her.getId()) % 5 != 0) return;
         boolean spent = !Guns.loaded(held) && !Guns.hasRounds(her, held);
-        if ((now - urgentAt >= Sidearms.EASED || spent) && worth(Sidearms.at(her, primaryAt))) back(now);
+        boolean directed = dev.apoc.companion.brain.TacticalDirective.active(her, now) != null;
+        if (((!directed && now - urgentAt >= Sidearms.EASED) || spent) && worth(Sidearms.at(her, primaryAt))) back(now);
     }
 
     /** Whether her primary is worth taking back: not worn out, and a round in it or for it, or a jam to clear. */
@@ -153,6 +173,7 @@ public final class Holster {
         int ticks = Sidearms.ticks(gun);
         step = s;
         until = now + ticks;
+        lastSwitchTick = now;
         her.act(clip + Sidearms.kind(gun), ticks);
     }
 

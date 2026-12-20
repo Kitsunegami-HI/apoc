@@ -112,12 +112,12 @@ public final class BreachGameTests {
         Squads.wheel(owner, block(h, DOOR.above(), Direction.NORTH), entry);
     }
 
-    /** The three of the research's first bar: an assault with a submachine gun, a breacher with a rifle, 千两 (a medic). */
+    /** The three of the research's first bar: an assault with a submachine gun, a breacher with a rifle, Kotoba (a medic). */
     static CompanionEntity[] three(GameTestHelper h, ServerPlayer owner) {
         return new CompanionEntity[] {
             companion(h, 17.5, 10.5, owner, "gametest/assault", WeaponClass.SMG),
             companion(h, 20.5, 9.5, owner, "gametest/breacher", WeaponClass.RIFLE),
-            companion(h, 23.5, 10.5, owner, null, WeaponClass.RIFLE)};
+            companion(h, 23.5, 10.5, owner, "kotoba", WeaponClass.RIFLE)};
     }
 
     static @Nullable SquadBrain brain(GameTestHelper h, ServerPlayer owner) {
@@ -226,7 +226,7 @@ public final class BreachGameTests {
 
     /**
      * Open and go from the wheel: answered once; the stack against the wall either side of the door, the assault with the
-     * submachine gun first by the door, the breacher by it on the other side, 千两 (a medic) next to the assault; each in
+     * submachine gun first by the door, the breacher by it on the other side, Kotoba (a medic) next to the assault; each in
      * her place, facing the door, none on the door's line; waiting, nobody goes in and the door stays shut.
      */
     @GameTest(template = FIELD, batch = "breach", timeoutTicks = 600)

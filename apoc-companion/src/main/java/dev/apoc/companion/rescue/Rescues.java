@@ -101,6 +101,12 @@ public final class Rescues {
 
     private Rescues() {}
 
+    /** Drops transient tracking for {@code companion} (used by apoc-rltrainer when discarding a simulated companion). */
+    public static void forget(UUID companion) {
+        ASKED.remove(companion);
+        GROUND.remove(companion);
+    }
+
     // --- into 待救
 
     /** apoc-medical is about to let a death go ahead: hers it calls off ({@link #spare}). */

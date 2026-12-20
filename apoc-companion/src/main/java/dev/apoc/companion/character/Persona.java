@@ -17,7 +17,7 @@ import net.minecraft.util.RandomSource;
  * {
  *   "name": "apoc_companion.senryou",        // translation key of her name
  *   "lines": "apoc_companion.line.senryou",  // her lines: <lines>.<event>.<n>, said quietly <lines>.<event>.quiet.<n>
- *   "specialty": "medic",                    // assault, marksman, support, medic, breacher
+ *   "specialty": "support",                  // assault, marksman, support, medic, breacher
  *   "bravery": 0.6,                          // 0-1: how long she keeps to cover once hit, how much she likes the flanks
  *   "chattiness": 0.6,                       // 0-1: how often she talks when nothing is going on
  *   "reaction": [0.2, 0.6],                  // seconds from an order to moving, at random between the two
@@ -36,7 +36,7 @@ import net.minecraft.util.RandomSource;
 public record Persona(String name, String lines, Specialty specialty, float bravery, float chattiness, List<Float> reaction, Recruitment recruit) {
     public static final ResourceLocation SENRYOU = ApocCompanion.id("senryou");
     /** 千两 as her data has her: what a companion is whose character is not in the data. */
-    public static final Persona DEFAULT = new Persona("apoc_companion.senryou", "apoc_companion.line.senryou", Specialty.MEDIC, 0.6F, 0.6F, List.of(0.2F, 0.6F),
+    public static final Persona DEFAULT = new Persona("apoc_companion.senryou", "apoc_companion.line.senryou", Specialty.SUPPORT, 0.6F, 0.6F, List.of(0.2F, 0.6F),
             Recruitment.HIRE);
 
     private static final Codec<Float> SHARE = Codec.floatRange(0, 1);

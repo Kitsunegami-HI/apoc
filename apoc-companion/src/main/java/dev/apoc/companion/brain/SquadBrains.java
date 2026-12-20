@@ -71,8 +71,16 @@ public final class SquadBrains {
     static void left(EntityLeaveLevelEvent event) {
         if (!event.getLevel().isClientSide() && event.getEntity() instanceof CompanionEntity her) {
             COMPANIONS.remove(her);
-            OF.remove(her.getUUID());
+            SquadBrain brain = OF.remove(her.getUUID());
+            if (brain != null) brain.board().forgetMember(her.getUUID());
         }
+    }
+
+    /** Tear down a private squad before its simulated leader ID is reused in the same world tick. */
+    public static void disband(ServerPlayer owner) {
+        SquadBrain brain = BRAINS.remove(squadKey(owner) + "@" + owner.level().dimension().location());
+        if (brain != null) OF.values().removeIf(b -> b == brain);
+        LEADERS.remove(owner.getUUID());
     }
 
     /** The key of {@code player}'s squad: the least UUID of its players online. */
@@ -125,6 +133,9 @@ public final class SquadBrains {
         for (Map.Entry<String, List<CompanionEntity>> e : squads.entrySet()) {
             ServerPlayer owner = anyOwner.get(e.getKey());
             SquadBrain brain = BRAINS.computeIfAbsent(e.getKey(), k -> new SquadBrain(squadKey(owner), owner.serverLevel(), LEADERS));
+            for (CompanionEntity previous : brain.members) {
+                if (!e.getValue().contains(previous)) brain.board().forgetMember(previous.getUUID());
+            }
             brain.members.clear();
             brain.members.addAll(e.getValue());
             brain.members.sort((a, b) -> a.getUUID().compareTo(b.getUUID()));

@@ -17,6 +17,7 @@ import dev.apoc.companion.brain.Sidearms;
 import dev.apoc.companion.brain.SquadBrain;
 import dev.apoc.companion.brain.SquadBrains;
 import dev.apoc.companion.brain.Stances;
+import dev.apoc.companion.brain.TacticalDirective;
 import dev.apoc.companion.brain.Terrain;
 import dev.apoc.companion.brain.Threats;
 import dev.apoc.companion.brain.WeaponClass;
@@ -48,9 +49,8 @@ import net.minecraft.world.phys.Vec3;
  * <ul>
  *   <li>She picks a point to fight from ({@link Positions}), claims it, and goes there, running when it counts.</li>
  *   <li>There she stands, crouches or lies down by the rules ({@link Stances}), not flipping from one to another.</li>
- *   <li>From cover she peeks: rises over low cover, or leans out from a high wall (a step to the side), fires a burst,
- *   and drops back; with rounds coming close (apoc-mobs' suppression) she stays down a while. How well she shoots is
- *   apoc-mobs' marksmanship, in her own profile ({@link CombatProfile}). Never with one of her squad in the way.</li>
+ *   <li>She can track and fire while moving or peeking. The weapon cycles each shot. A sustained trigger
+ *   increases dispersion and releasing it lets the sight settle. She checks sight and friends each shot.</li>
  *   <li>Her player's rule of engagement holds her: on his lead, before the fight begins, she is in cover, gun ready, facing
  *   it; holding fire, only what comes at her point blank.</li>
  *   <li>She reloads when her gun is dry, as the brain lets her (no more than half of them at once), in cover, calling it.</li>
@@ -104,8 +104,10 @@ public final class Fight {
     /** Whom she picked her point against. */
     private @Nullable java.util.UUID pickFor;
     private Phase phase = Phase.MOVE;
-    private long phaseUntil, upAt;
-    private int burstLeft, inBurst, blind, held;
+    private long upAt;
+    private int blind, held;
+    private final AimTracker aim = new AimTracker();
+    private boolean ads, trigger, settling;
     private @Nullable LivingEntity on;
     private long onSince;
     private @Nullable Marksmanship.Part part;
@@ -118,15 +120,14 @@ public final class Fight {
     private long ownThrew = LONG_AGO, waitUntil = LONG_AGO, nextThrowLook;
     /** A flashbang of hers not yet gone off, that she waits for. */
     private @Nullable net.minecraft.world.entity.projectile.Projectile flashing;
-    private long closeNext;
-    private int closeLeft;
     // getting there
     private @Nullable BlockPos pathedTo;
     private long pathAt = LONG_AGO, retryAt;
     private int fails;
-    /** Points she could not get to, until when she does not try them again. */
+    /** Points she could not get to (or see her target from under a directive), until when she does not try them again. */
     private final java.util.Map<BlockPos, Long> noWay = new java.util.HashMap<>();
     static final int NO_WAY = 200;
+    static final int BLIND_WAY = 80;
     private String why = "";
     /** Her gun jammed: where she clears it (null till she knows), since when she makes for it, and whether she has called it. */
     private final Unjamming unjamming;
@@ -138,6 +139,10 @@ public final class Fight {
     /** With no sidearm to draw, she looks again this much later (ticks), and not till then. */
     static final int LOOK_AGAIN = 10;
     private long lookAgain;
+    private long rlMedDone = -1;
+    private int rlMedSlot = -1;
+    private @Nullable net.minecraft.world.item.ItemStack rlMedItem;
+    private long rlLastThrow = LONG_AGO;
 
     public Fight(CompanionEntity her) {
         this.her = her;
@@ -166,11 +171,20 @@ public final class Fight {
         clearAt = null;
         Firearm gun = her.firearm();
         if (gun != null && drawn) gun.raise(her, false);
-        drawn = false;
+        drawn = ads = trigger = settling = false;
+        aim.reset();
+        on = null;
+        part = null;
         dragging = false;
+        rlMedDone = -1;
+        rlMedSlot = -1;
+        rlMedItem = null;
         her.setLean(Doing.Lean.NONE);
         her.setStance(Doing.Stance.STAND);
         her.setGun(Doing.Gun.HOLD);
+        noWay.clear();
+        blind = 0;
+        held = 0;
         pick = null;
         jobKey = null;
     }
@@ -179,10 +193,15 @@ public final class Fight {
         long now = her.level().getGameTime();
         SquadBrain brain = SquadBrains.of(her);
         Job j = her.body().job();
+        trigger = false;
+        aim.cool(now);
         if (brain == null || !j.kind().fighting()) return;
         if (!j.key().equals(jobKey)) {
             jobKey = j.key();
             fails = 0;
+            blind = 0;
+            held = 0;
+            noWay.clear();
             dragging = false;
             pickedAt = LONG_AGO;
             if (pick != null && !inLeash(pick.spot(), j)) pick = null;
@@ -197,86 +216,167 @@ public final class Fight {
             return;
         }
         LivingEntity target = FireControl.engage(her, brain, now);
+        // An outside directive counts at her fighting job only, not in a bound back or the like (see TacticalDirective).
+        TacticalDirective directive = j.kind() == Job.Kind.FIGHT ? TacticalDirective.active(her, now) : null;
+        if (directive != null && directive.targetId() != null && (her.getOwnerUUID() == null
+                || Squads.orders(her.getOwnerUUID()).focus(her.getUUID()) == null)) {
+            Blackboard.Known knownTarget = brain.board().known(directive.targetId());
+            if (knownTarget != null && knownTarget.who().isAlive()) {
+                target = knownTarget.who();
+            }
+        }
         boolean may = FireControl.mayFire(her, brain, now);
         if (target != null && pickFor != null && !target.getUUID().equals(pickFor) && phase != Phase.UP) pickedAt = LONG_AGO; // another target: another point, maybe
         Engagement rule = her.getOwnerUUID() == null ? Engagement.DEFAULT : Squads.orders(her.getOwnerUUID()).engagement();
 
         pinned(now);
-        // Her gun empty or jammed with them on her, or empty with nothing to load it with: her sidearm, if she has one (副武器).
-        if (sidearm(gun, brain, now)) gun = her.firearm();
+        LivingEntity close = FireControl.pointBlank(her, brain, now);
         Holster holster = her.body().holster();
+        if (directive == null) {
+            // Her gun empty or jammed with them on her, or empty with nothing to load it with: her sidearm, if she has one (副武器).
+            if (sidearm(gun, brain, now)) gun = her.firearm();
+        } else if (directive.macro() == TacticalDirective.MacroAction.SWAP_WEAPON && !holster.switching()) {
+            if (!holster.onSidearm()) {
+                if (holster.draw(now)) {
+                    her.say(Lines.SIDEARM);
+                    gun = her.firearm();
+                }
+            } else if (holster.canSwitchBack()) {
+                holster.back(now);
+            }
+        } else if (!holster.switching() && !holster.onSidearm() && gun != null
+                && !Guns.wornOut(her.getMainHandItem()) && !Jams.jammed(her)
+                && !gun.loaded(her) && reloadUntil < 0 && !gun.hasRounds(her, Carried.of(her))) {
+            // Hard safety fallback: primary completely out of ammo with no spare rounds left.
+            if (holster.draw(now)) {
+                her.say(Lines.SIDEARM);
+                gun = her.firearm();
+            }
+        }
         // Drawing a gun or putting one away, or her gun worn out (it does not fire): no shot, no reload, no throw meanwhile.
         boolean busy = holster.switching() || gun != null && Guns.wornOut(her.getMainHandItem());
         boolean jammed = gun != null && Jams.jammed(her);
 
-        // A point to fight from: none yet, no longer good, or now and then a better one (not while she clears a jam).
-        boolean bad = pick != null && (!inLeash(pick.spot(), j) || !Spots.clear(her, brain, Vec3.atBottomCenterOf(pick.spot())));
-        if (pick == null || bad || !jammed && phase != Phase.UP && reloadUntil < 0 && now - pickedAt >= REPICK && (now + her.getId()) % 5 == 0) {
-            repick(j, brain, target, rule, now);
+        // A point to fight from: the directive's (one of those the rules rank best), else none yet, no longer good, or now
+        // and then a better one (not while she clears a jam).
+        noWay.values().removeIf(until -> until <= now);
+        Positions.Pick told = directive == null ? null : directive.pick();
+        boolean stay = directive != null && directive.move() == TacticalDirective.Move.HOLD && inLeash(her.blockPosition(), j);
+        if (stay) {
+            if (pick == null || flat(her.position(), Vec3.atBottomCenterOf(pick.spot())) > THERE && phase != Phase.UP) {
+                pick = new Positions.Pick(her.blockPosition(), Stances.Cover.NONE, Doing.Lean.NONE, null, false, 0);
+                holding = true;
+            }
+            her.getNavigation().stop();
+            brain.board().claim(her.getUUID(), her.position());
+        } else if (told != null && inLeash(told.spot(), j) && !noWay.containsKey(told.spot()) && Spots.clear(her, brain, Vec3.atBottomCenterOf(told.spot()))) {
+            if (pick == null || holding || !told.spot().equals(pick.spot())) {
+                holding = false;
+                blind = 0;
+                held = 0;
+                pick = told;
+                phase = Phase.MOVE;
+                pickedAt = now;
+                pickFor = target == null ? null : target.getUUID();
+                brain.board().claim(her.getUUID(), Vec3.atBottomCenterOf(told.spot()));
+            }
+        } else {
+            boolean bad = pick != null && (!inLeash(pick.spot(), j) || !Spots.clear(her, brain, Vec3.atBottomCenterOf(pick.spot())));
+            if (pick == null || bad || !jammed && phase != Phase.UP && reloadUntil < 0 && now - pickedAt >= REPICK && (now + her.getId()) % 5 == 0) {
+                repick(j, brain, target, rule, now);
+            }
         }
 
-        // Her gun jammed (lib 1.35.0): that first, nothing else (it does not fire).
+        // Her gun jammed (lib 1.35.0): under rules (or CLEAR_JAM directive) clear it in cover immediately; under another
+        // RL directive (move, hunker, throw, medicate) cancel clearing and let the directive run while firing/reloading stay blocked.
         if (jammed && !holster.switching()) {
-            unjam(j, brain, target, now);
-            return;
-        }
-        if (jamCalled || clearAt != null) {
+            if (directive == null || directive.macro() == TacticalDirective.MacroAction.CLEAR_JAM) {
+                if (directive != null && directive.pick() != null && clearAt == null) {
+                    Vec3 toldSpot = Vec3.atBottomCenterOf(directive.pick().spot());
+                    if (!Jams.seen(her.level(), toldSpot, brain.board().known())) {
+                        clearAt = toldSpot;
+                        clearSince = now;
+                    }
+                }
+                unjam(j, brain, target, now);
+                return;
+            }
+            unjamming.cancel();
+            clearAt = null;
+        } else if (jamCalled || clearAt != null) {
             jamCalled = false;
             clearAt = null;
             unjamming.cancel();
         }
 
-        if (now >= nextThrowLook && !busy && !jammed) {
-            nextThrowLook = now + THINK_THROW;
-            considerThrow(brain, now);
+        if (close == null && !busy && !jammed && reloadUntil < 0) {
+            if (directive != null) handleDirectiveThrow(directive, target, brain, now);
+            else if (now >= nextThrowLook) {
+                nextThrowLook = now + THINK_THROW;
+                considerThrow(brain, now);
+            }
         }
-
-        // What is on her, point blank, she fires at whatever the rule.
-        LivingEntity close = FireControl.pointBlank(her, brain, now);
-        if (close != null && gun != null && !busy && !jammed && gun.loaded(her) && reloadUntil < 0) {
-            pointBlank(close, gun, brain, now);
-            return;
+        boolean defend = close != null && gun != null && !busy && !jammed && gun.loaded(her) && reloadUntil < 0;
+        if (defend) {
+            rlMedDone = -1;
+            rlMedItem = null;
+            target = close;
+            may = true;
         }
         // A flashbang of hers on its way: she waits for it to go off before closing in.
-        if (waiting(now)) {
+        if (!defend && waiting(now)) {
             her.getNavigation().stop();
             her.setLean(Doing.Lean.NONE);
-            face(target != null ? target.position() : null, j.yaw());
+            face(knownPoint(target), j.yaw());
             return;
         }
 
-        // Her gun dry: she reloads as the brain lets her, on her way or there.
-        if (gun != null && !busy && !jammed && reloadUntil < 0 && !gun.loaded(her)) reload(gun, brain, now);
+        // Tactical reload directive (even if magazine is not empty) or automatic dry reload.
+        boolean wantTacticalReload = !defend && directive != null && directive.macro() == TacticalDirective.MacroAction.TACTICAL_RELOAD;
+        if (gun != null && !busy && !jammed && reloadUntil < 0 && (!gun.loaded(her) || wantTacticalReload)) {
+            reload(gun, brain, now, wantTacticalReload);
+        }
 
         Vec3 spot = pick != null && !holding ? Vec3.atBottomCenterOf(pick.spot()) : her.position();
         boolean leaningOut = phase == Phase.UP && pick != null && pick.leanAt() != null;
-        if (flat(her.position(), spot) > THERE && !leaningOut) {
+        boolean ready = gun != null && !busy && !jammed && reloadUntil < 0 && gun.loaded(her);
+        if (!stay && flat(her.position(), spot) > THERE && !leaningOut && !waiting(now)) {
             moveTo(spot, j, brain, target, now);
+            if (target != null && may && ready) engage(target, gun, brain, j, now, directive, defend);
             return;
         }
         boolean arrived = phase == Phase.MOVE;
-        if (arrived) {
-            phase = Phase.DOWN;
-            phaseUntil = now + 4 + her.getRandom().nextInt(8);
-        }
+        if (arrived) phase = Phase.DOWN;
         if (pick != null) brain.board().claim(her.getUUID(), spot);
-        brain.board().line(her.getUUID(), spot.add(0, Positions.EYE_STAND, 0), target == null ? null : Gunhand.point(target, Marksmanship.Part.CHEST));
-        takeStance(brain, target, arrived, now);
+        brain.board().line(her.getUUID(), null, null);
+        takeStance(brain, target, arrived, now, directive == null ? null : directive.stance());
 
-        if (reloadUntil >= 0 || gun == null || busy || jammed) {
+        if (!defend && directive != null && directive.macro() == TacticalDirective.MacroAction.SELF_MEDICATE) {
+            down(target, j);
+            tickRlMed(now);
+            return;
+        } else {
+            rlMedDone = -1;
+            rlMedItem = null;
+        }
+        boolean cover = pick != null && pick.cover() != Stances.Cover.NONE;
+        boolean tuck = directive == null ? pinned && cover : !directive.peek() && cover;
+        if (!ready || target == null || !may || !defend && (tuck || wantTacticalReload)) {
             down(target, j);
             return;
         }
-        if (!gun.loaded(her)) {
-            down(target, j);
-            return;
+        if (phase != Phase.UP) {
+            phase = Phase.UP;
+            upAt = now;
         }
-        if (target == null || !may) {
-            // Nothing to fire at, or not yet on his lead (holding fire, not at all): in cover, gun ready, facing it.
-            down(target, j);
-            return;
-        }
-        peek(target, gun, brain, j, now);
+        Doing.Lean lean = pick == null ? Doing.Lean.NONE : pick.peek();
+        if (pick != null && pick.leanAt() != null) {
+            Vec3 out = Vec3.atBottomCenterOf(pick.leanAt());
+            if (flat(her.position(), out) > LEANED) strafe(out);
+            else her.getNavigation().stop();
+        } else her.getNavigation().stop();
+        her.setLean(lean);
+        engage(target, gun, brain, j, now, directive, defend);
     }
 
     // --- her point
@@ -296,7 +396,7 @@ public final class Fight {
         }
         holding = false;
         // Closing in on them: a flashbang first, if she has one and it is hers to throw, and wait for it to go off.
-        if (target != null && !next.spot().equals(was) && Throws.carries(her, Throws.Kind.FLASH)) closingIn(next, target, brain, now);
+        if (TacticalDirective.active(her, now) == null && target != null && !next.spot().equals(was) && Throws.carries(her, Throws.Kind.FLASH)) closingIn(next, target, brain, now);
         pick = next;
         brain.board().claim(her.getUUID(), Vec3.atBottomCenterOf(next.spot()));
     }
@@ -315,13 +415,13 @@ public final class Fight {
         double d = flat(her.position(), spot);
         boolean hurry = j.urgent() || d > 4 || brain.board().known().stream().anyMatch(k -> Threats.shoots(k.who()));
         go(spot, hurry ? RUN : JOG, now, j);
-        if (target != null && d < 6) her.getLookControl().setLookAt(target, 30, 30);
+        if (target != null && d < 6) face(knownPoint(target), j.yaw());
     }
 
     // --- how she stands
 
     /** How she stands there: by the rules, as soon as she gets there (on the way she stood), else not flipping. */
-    private void takeStance(SquadBrain brain, @Nullable LivingEntity target, boolean arrived, long now) {
+    private void takeStance(SquadBrain brain, @Nullable LivingEntity target, boolean arrived, long now, @Nullable Doing.Stance override) {
         double infected = Double.POSITIVE_INFINITY;
         for (Blackboard.Known k : brain.board().known()) {
             if (Threats.kind(k.who()) == Threats.Kind.INFECTED || Threats.kind(k.who()) == Threats.Kind.ELITE) infected = Math.min(infected, k.at().distanceTo(her.position()));
@@ -333,7 +433,11 @@ public final class Fight {
         Stances.Situation s = new Stances.Situation(false, Terrain.roofed(her.level(), her.blockPosition()), infected, cover, leaning, range,
                 target != null && Threats.shoots(target), w == WeaponClass.MARKSMAN || w == WeaponClass.MG, pinned);
         Doing.Stance want = Stances.of(s);
-        boolean forced = arrived || want == Doing.Stance.STAND && infected <= 8 || stance.now() == Doing.Stance.PRONE && !Stances.proneAllowed(s);
+        if (override != null && (override != Doing.Stance.PRONE || Stances.proneAllowed(s))) {
+            want = override;
+        }
+        boolean forced = arrived || override != null && (want != Doing.Stance.PRONE || Stances.proneAllowed(s))
+                || want == Doing.Stance.STAND && infected <= 8 || stance.now() == Doing.Stance.PRONE && !Stances.proneAllowed(s);
         her.setStance(stance.next(want, forced, now));
     }
 
@@ -347,123 +451,106 @@ public final class Fight {
         if (pick != null && pick.cover() != Stances.Cover.NONE && flat(her.position(), Vec3.atBottomCenterOf(pick.spot())) > CENTRE) strafe(Vec3.atBottomCenterOf(pick.spot()));
         else her.getNavigation().stop();
         her.setGun(Doing.Gun.HOLD);
-        face(target != null ? target.position() : null, j.yaw());
+        if (ads && her.firearm() != null) her.firearm().raise(her, false);
+        ads = false;
+        face(knownPoint(target), j.yaw());
     }
 
-    /** The peek: down a while, up (over the cover, or a step out to the side), a burst, and down again. */
-    private void peek(LivingEntity target, Firearm gun, SquadBrain brain, Job j, long now) {
+    private @Nullable Vec3 knownPoint(@Nullable LivingEntity target) {
+        SquadBrain brain = SquadBrains.of(her);
+        Blackboard.Known known = brain == null || target == null ? null : brain.board().known(target.getUUID());
+        return known == null ? null : known.at().add(0, 1, 0);
+    }
+
+    /** The rules choose a trigger, never a mandatory burst length. The policy may keep firing at any range. */
+    public boolean ruleTrigger(double range) {
+        return range <= 24 || aim.multiplier() < (settling ? 1.18 : 1.65);
+    }
+
+    public boolean trigger() { return trigger; }
+    public boolean ads() { return ads; }
+    public double dispersion() { return aim.multiplier(); }
+    public double aimError() { return aim.error(); }
+    public boolean aimed(long now) { return aim.ready(now); }
+
+    /** Common moving, stationary and emergency fire. Gun timers, not policy frames, govern cycling. */
+    private void engage(LivingEntity target, Firearm gun, SquadBrain brain, Job j, long now,
+                        @Nullable TacticalDirective directive, boolean defend) {
         Marksmanship m = CombatProfile.shooting(her.persona().specialty());
-        if (phase != Phase.UP) {
-            down(target, j);
-            if (pinned || now < phaseUntil) return;
-            phase = Phase.UP;
-            upAt = now;
-            burstLeft = Math.max(1, m.burst().sample(her.getRandom()));
-            inBurst = 0;
-            part = null;
-        }
-        if (pinned) {
-            // Rounds close by: down at once, and a while.
-            phase = Phase.DOWN;
-            phaseUntil = now + STAY_DOWN;
-            down(target, j);
-            return;
-        }
-        Doing.Lean lean = pick == null ? Doing.Lean.NONE : pick.peek();
-        if (lean == Doing.Lean.LEFT || lean == Doing.Lean.RIGHT) {
-            Vec3 out = Vec3.atBottomCenterOf(pick.leanAt());
-            if (flat(her.position(), out) > LEANED) {
-                strafe(out);
-                face(target.position(), j.yaw());
-                her.setLean(lean);
-                if (now - upAt > LOOK_MOST * 2) drop(now, m);
-                return;
+        // A stale contact should not monopolize the gun when another known enemy is in plain sight.
+        if (!defend && (directive == null || directive.targetId() == null) && !her.getSensing().hasLineOfSight(target)) {
+            for (Blackboard.Known contact : brain.board().known()) {
+                LivingEntity visible = contact.who();
+                if (visible != target && visible.isAlive() && her.getSensing().hasLineOfSight(visible)
+                        && sees(her.getEyePosition(), Gunhand.point(visible, Marksmanship.Part.CHEST))) {
+                    target = visible;
+                    break;
+                }
             }
-            her.getNavigation().stop();
         }
-        her.setLean(lean);
-        her.setGun(Doing.Gun.AIM);
-        if (!drawn) {
-            gun.taken(her);
-            gun.raise(her, true);
-            drawn = true;
+        if (on != target) {
+            on = target;
+            part = null;
+            held = 0;
         }
         Vec3 eye = her.getEyePosition();
         Vec3 point = aimPoint(target, eye, m);
-        face(point != null ? point : target.position(), j.yaw());
-        if (now - upAt < m.raise()) return;
         if (point == null) {
-            if (now - upAt >= m.raise() + LOOK_MOST) {
-                // Up and nothing to see: down, and after twice, another point.
-                if (++blind >= 2) {
+            face(knownPoint(target), j.yaw());
+            if (phase == Phase.UP && now - upAt >= LOOK_MOST) {
+                if (++blind >= (directive != null && pick != null && !pick.sees() ? 1 : 2)) {
                     blind = 0;
                     pickedAt = LONG_AGO;
+                    if (directive != null && pick != null) noWay.put(pick.spot(), now + BLIND_WAY);
                 }
-                drop(now, m);
+                down(target, j);
             }
             return;
         }
         blind = 0;
-        if (fire(target, point, gun, brain, m, now)) {
-            held = 0;
-            if (--burstLeft <= 0) drop(now, m);
-        } else if (++held >= HELD) {
-            // Up and no shot (one of hers in the way, or not round to it yet): down, and another point.
-            held = 0;
-            pickedAt = LONG_AGO;
-            drop(now, m);
-        }
-    }
-
-    private void drop(long now, Marksmanship m) {
-        phase = Phase.DOWN;
-        phaseUntil = now + Math.max(6, m.pause().sample(her.getRandom()));
-        her.setLean(Doing.Lean.NONE);
-    }
-
-    /** One on her, point blank: standing, she fires at it in short bursts, whatever else. */
-    private void pointBlank(LivingEntity close, Firearm gun, SquadBrain brain, long now) {
-        Marksmanship m = CombatProfile.shooting(her.persona().specialty());
-        her.getNavigation().stop();
-        her.setLean(Doing.Lean.NONE);
-        stance.set(Doing.Stance.STAND, now);
-        her.setStance(Doing.Stance.STAND);
-        her.setGun(Doing.Gun.AIM);
+        upAt = now;
+        Vec3 delta = point.subtract(eye);
+        double range = delta.length();
+        boolean wantAds = !defend && (directive == null ? range >= 9 : directive.ads());
         if (!drawn) {
             gun.taken(her);
-            gun.raise(her, true);
             drawn = true;
         }
-        Vec3 point = Gunhand.point(close, Marksmanship.Part.CHEST);
-        face(point, her.getYRot());
-        if (now < closeNext) return;
-        if (fire(close, point, gun, brain, m, now) && --closeLeft <= 0) {
-            closeLeft = Math.max(1, m.burst().sample(her.getRandom()));
-            closeNext = now + Math.max(4, m.pause().sample(her.getRandom()) / 2);
+        if (ads != wantAds) gun.raise(her, wantAds);
+        ads = wantAds;
+        her.setGun(Doing.Gun.AIM);
+        trigger = defend || (directive == null ? ruleTrigger(range) : directive.trigger());
+        settling = directive == null && !trigger;
+        boolean acquire = aim.acquiring(target.getId(), now);
+        if (acquire) onSince = now;
+        boolean reacted = aim.track(now, target.getId(), her.getYHeadRot(), her.getXRot(),
+                Math.toDegrees(Math.atan2(-delta.x, delta.z)), -Math.toDegrees(Math.atan2(delta.y, delta.horizontalDistance())),
+                acquire ? her.getRandom().nextFloat() : 0);
+        Vec3 sight = eye.add(Vec3.directionFromRotation((float) aim.pitch(), (float) aim.yaw()).scale(range));
+        face(sight, j.yaw());
+        if (!trigger || !reacted || aim.error() > Math.max(3, Math.toDegrees(Math.atan2(0.6, range)))) return;
+        brain.board().line(her.getUUID(), eye, sight);
+        if (!clearOfFriends(brain, target, eye, point) || !clearOfFriends(brain, target, eye, sight)) {
+            if (++held >= HELD && phase == Phase.UP) {
+                held = 0;
+                pickedAt = LONG_AGO;
+                if (directive != null && pick != null) noWay.put(pick.spot(), now + BLIND_WAY / 2);
+                down(target, j);
+            }
+            return;
         }
-    }
-
-    /** Fires a round at {@code point} on {@code target}, if she faces it and none of her squad is in the way. Whether it went. */
-    private boolean fire(LivingEntity target, Vec3 point, Firearm gun, SquadBrain brain, Marksmanship m, long now) {
-        if (target != on) {
-            on = target;
-            onSince = now;
-            part = null;
-        }
-        Vec3 eye = her.getEyePosition();
-        if (her.getViewVector(1).dot(point.subtract(eye).normalize()) < 0.9 || !clearOfFriends(brain, target, eye, point)) return false;
-        double spread = m.spread() * m.straying((now - onSince) / 20.0, inBurst, her.awareness().gait(target), moving(), her.awareness().suppression(),
-                her.getHealth() < her.getMaxHealth() / 2, false);
-        Vec3 aim = Gunhand.aim(eye, point, spread, her.getRandom());
-        if (!gun.fire(her, aim, eye.distanceTo(point))) return false;
+        held = 0;
+        double spread = m.spread() * m.straying((now - onSince) / 20.0, 0, her.awareness().gait(target), moving(),
+                her.awareness().suppression(), her.getHealth() < her.getMaxHealth() / 2, false);
+        Vec3 shot = Gunhand.aim(eye, sight, spread * aim.multiplier() * (ads ? 1 : 1.35), her.getRandom());
+        if (!clearOfFriends(brain, target, eye, eye.add(shot.scale(range))) || !gun.fire(her, shot, range)) return;
         her.fired();
         brain.board().fired();
         firedSinceReload = true;
-        inBurst++;
-        return true;
+        aim.shot(now, m.burstClimb());
     }
 
-    /** Where on {@code target} to aim this round: the part of this burst while in sight, else another in sight. Null for none. */
+    /** Retain a weighted body part only while it remains visible. */
     private @Nullable Vec3 aimPoint(LivingEntity target, Vec3 eye, Marksmanship m) {
         if (part != null && sees(eye, Gunhand.point(target, part))) return Gunhand.point(target, part);
         Set<Marksmanship.Part> sight = EnumSet.noneOf(Marksmanship.Part.class);
@@ -481,7 +568,8 @@ public final class Fight {
     private boolean clearOfFriends(SquadBrain brain, LivingEntity target, Vec3 eye, Vec3 point) {
         AABB along = new AABB(eye, point).inflate(FireGoal.IN_THE_WAY);
         for (Entity e : her.level().getEntities(her, along, e -> e != target && e instanceof LivingEntity && brain.ours(e))) {
-            if (e.getBoundingBox().inflate(FireGoal.IN_THE_WAY).clip(eye, point).isPresent()) return false;
+            AABB danger = e.getBoundingBox().inflate(FireGoal.IN_THE_WAY);
+            if (danger.contains(eye) || danger.contains(point) || danger.clip(eye, point).isPresent()) return false;
         }
         return true;
     }
@@ -490,7 +578,12 @@ public final class Fight {
 
     /** Her gun is dry: she reloads from what she carries, as the brain lets her (half of them at most at once), calling it. */
     private void reload(Firearm gun, SquadBrain brain, long now) {
+        reload(gun, brain, now, false);
+    }
+
+    private void reload(Firearm gun, SquadBrain brain, long now, boolean allowPartial) {
         if (reloadUntil >= 0 || !gun.hasRounds(her, Carried.of(her))) return;
+        if (allowPartial && Guns.full(her)) return;
         if (!brain.mayReload(her, 60, now)) return;
         int ticks = Math.max(1, gun.reload(her));
         brain.reloadingUntil(her, now + ticks);
@@ -499,6 +592,46 @@ public final class Fight {
         // She calls it when she has emptied it at them (not loading up before a shot, not sneaking about holding fire).
         if (firedSinceReload && brain.fighting() && Squads.orders(her.getOwnerUUID()).engagement() != Engagement.HOLD_FIRE) her.say(Lines.RELOADING);
         firedSinceReload = false;
+    }
+
+    private void tickRlMed(long now) {
+        net.neoforged.neoforge.items.IItemHandlerModifiable carried = Carried.of(her);
+        if (rlMedDone >= 0) {
+            if (now < rlMedDone) return;
+            if (rlMedSlot >= 0 && rlMedSlot < carried.getSlots() && rlMedItem != null) {
+                net.minecraft.world.item.ItemStack there = carried.getStackInSlot(rlMedSlot);
+                if (net.minecraft.world.item.ItemStack.isSameItemSameComponents(there, rlMedItem)
+                        && dev.apoc.lib.service.MedicalApi.get().use(her, there)) {
+                    net.minecraft.world.item.ItemStack kind = there.copyWithCount(1);
+                    if (there.isDamageableItem() && there.getDamageValue() + 1 < there.getMaxDamage()) {
+                        net.minecraft.world.item.ItemStack worn = there.copy();
+                        worn.setDamageValue(there.getDamageValue() + 1);
+                        carried.setStackInSlot(rlMedSlot, worn);
+                    } else {
+                        carried.extractItem(rlMedSlot, 1, false);
+                    }
+                    Carried.flush(her);
+                    if (Carried.count(her, kind) == 0) her.say(Lines.LOW_MEDS);
+                }
+            }
+            rlMedDone = -1;
+            rlMedSlot = -1;
+            rlMedItem = null;
+            return;
+        }
+        for (int i = 0; i < carried.getSlots(); i++) {
+            net.minecraft.world.item.ItemStack s = carried.getStackInSlot(i);
+            if (s.isEmpty()) continue;
+            dev.apoc.lib.service.MedicalApi.Use use = dev.apoc.lib.service.MedicalApi.get().plan(her, s);
+            if (use == null) continue;
+            rlMedSlot = i;
+            rlMedItem = s.copy();
+            double pace = her.persona().specialty() == dev.apoc.companion.character.Specialty.MEDIC ? Care.MEDIC_PACE : 1.0;
+            int ticks = Math.max(1, (int) Math.round(use.ticks() * pace));
+            rlMedDone = now + ticks;
+            her.act("act_med_" + use.motion(), ticks);
+            return;
+        }
     }
 
     private void finishReload(@Nullable Firearm gun, SquadBrain brain) {
@@ -553,9 +686,15 @@ public final class Fight {
         unjamming.cancel();
         clearAt = null;
         jamCalled = false;
+        rlMedDone = -1;
+        rlMedSlot = -1;
+        rlMedItem = null;
         Firearm now = her.firearm();
         if (drawn && now != null) now.raise(her, false);
-        drawn = false;
+        drawn = ads = trigger = settling = false;
+        aim.reset();
+        on = null;
+        part = null;
         firedSinceReload = false;
     }
 
@@ -597,13 +736,14 @@ public final class Fight {
         stance.set(Doing.Stance.CROUCH, now);
         her.setStance(Doing.Stance.CROUCH);
         her.setGun(Doing.Gun.HOLD);
-        face(target != null ? target.position() : null, j.yaw());
+        if (ads && her.firearm() != null) her.firearm().raise(her, false);
+        ads = false;
+        face(knownPoint(target), j.yaw());
         if (!unjamming.tick(now)) return;
-        // Cleared: back to her point, down a moment first.
+        // Cleared: resume her fighting job.
         clearAt = null;
         jamCalled = false;
         phase = Phase.DOWN;
-        phaseUntil = now + 4 + her.getRandom().nextInt(8);
     }
 
     /** Whether she is clearing a jam now, there (for tests). */
@@ -612,6 +752,59 @@ public final class Fight {
     }
 
     // --- throwing
+
+    /** Shared by the action mask and execution. The actual trajectory is also checked by Throws.throwAt. */
+    public boolean canThrow(Throws.Kind kind, SquadBrain brain, @Nullable Vec3 at, long now) {
+        if (at == null || reloadUntil >= 0 || her.body().holster().switching() || Jams.jammed(her)
+                || now - rlLastThrow < 20 || now - ownThrew < Throws.OWN_EVERY
+                || now - brain.board().threwAt() < Throws.SQUAD_EVERY || !Throws.allowed(her, brain, now)) return false;
+        double distance = at.distanceTo(her.position());
+        if (kind == Throws.Kind.FRAG && (distance < Throws.FRAG_NEAR || distance > Throws.FRAG_FAR)) return false;
+        if (kind == Throws.Kind.FLASH && (distance < Throws.FLASH_NEAR || distance > Throws.FLASH_FAR)) return false;
+        var carried = Carried.of(her);
+        int slot = Throws.slot(carried, kind);
+        return slot >= 0 && !Throws.catches(at, Throws.burst(carried.getStackInSlot(slot), kind), Throws.friends(her, brain));
+    }
+
+    public @Nullable Vec3 smokePoint(SquadBrain brain) {
+        Vec3 requested = brain.smokeFor(her.getUUID());
+        if (requested != null) return requested;
+        Vec3 anchor = her.position();
+        for (LivingEntity mate : brain.members()) {
+            if (SquadBrain.down(mate)) {
+                anchor = mate.position();
+                break;
+            }
+        }
+        Vec3 threat = null;
+        for (Blackboard.Known k : brain.board().known()) {
+            if (Threats.shoots(k.who()) && (threat == null || k.at().distanceToSqr(anchor) < threat.distanceToSqr(anchor))) {
+                threat = k.at();
+            }
+        }
+        return threat == null ? null : anchor.lerp(threat, 0.4);
+    }
+
+    private void handleDirectiveThrow(TacticalDirective directive, @Nullable LivingEntity target, SquadBrain brain, long now) {
+        Throws.Kind kind = switch (directive.macro()) {
+            case THROW_FRAG -> Throws.Kind.FRAG;
+            case THROW_FLASH_PUSH -> Throws.Kind.FLASH;
+            case THROW_SMOKE -> Throws.Kind.SMOKE;
+            default -> null;
+        };
+        if (kind == null) return;
+        Blackboard.Known k = target == null ? null : brain.board().known(target.getUUID());
+        Vec3 at = kind == Throws.Kind.SMOKE ? smokePoint(brain) : k == null ? null : k.at();
+        if (!canThrow(kind, brain, at, now)) return;
+        rlLastThrow = now;
+        var projectile = Throws.throwAt(her, brain, kind, at, now);
+        if (projectile == null) return;
+        ownThrew = now;
+        if (kind == Throws.Kind.FLASH) {
+            flashing = projectile;
+            waitUntil = now + FLASH_WAIT;
+        } else if (kind == Throws.Kind.SMOKE && brain.smokeFor(her.getUUID()) != null) brain.smoked(her.getUUID());
+    }
 
     /** Whether to throw something now, as she judges: smoke the brain asked her for; a grenade at those dug in or bunched up. */
     private void considerThrow(SquadBrain brain, long now) {
@@ -700,11 +893,15 @@ public final class Fight {
 
     /** Whether rounds keep her down now (apoc-mobs' suppression), from {@link #PINNED} until below {@link #UNPINNED}. */
     private boolean pinned(long now) {
+        return pinned(now, PINNED);
+    }
+
+    private boolean pinned(long now, float threshold) {
         float suppression = her.awareness().suppression();
-        if (suppression >= PINNED) {
+        if (suppression >= threshold) {
             pinned = true;
             pinnedUntil = now + STAY_DOWN;
-        } else if (pinned && suppression < UNPINNED && now >= pinnedUntil) {
+        } else if (pinned && suppression < Math.min(UNPINNED, threshold * 0.5F) && now >= pinnedUntil) {
             pinned = false;
         }
         return pinned;
@@ -782,6 +979,12 @@ public final class Fight {
         return pick;
     }
 
+    /** Whether {@code pos} is temporarily ruled out as unreachable or sightless. */
+    public boolean blockedSpot(BlockPos pos, long now) {
+        Long until = noWay.get(pos);
+        return until != null && until > now;
+    }
+
     /** Whether she is up to fire (over or out from her cover), rather than down in it or on her way. */
     public boolean up() {
         return phase == Phase.UP;
@@ -798,7 +1001,8 @@ public final class Fight {
         String about = brain == null ? "no brain" : "job " + j.kind() + " " + j.key() + " anchor " + BlockPos.containing(j.anchor()) + " leash " + j.leash()
                 + " known " + brain.board().known().size() + " target " + brain.board().target(her.getUUID());
         about += " running " + her.goalsRunning();
-        return about + "; fight " + jobKey + " phase " + phase + " pick " + (pick == null ? null : pick.spot() + " " + pick.cover() + " " + pick.peek() + " sees " + pick.sees())
+        return about + "; fight " + jobKey + " phase " + phase + " blind " + blind + " held " + held
+                + " pick " + (pick == null ? null : pick.spot() + " " + pick.cover() + " " + pick.peek() + " sees " + pick.sees())
                 + " at " + her.blockPosition() + " stance " + her.stance() + " lean " + her.lean() + " reload " + reloadUntil + " pinned " + pinned + " clear " + clearAt
                 + " " + unjamming.clearing() + " " + her.body().holster().describe() + " [" + why + "]";
     }

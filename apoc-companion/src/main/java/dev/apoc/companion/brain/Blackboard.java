@@ -105,7 +105,15 @@ public final class Blackboard {
         hitAt = now;
     }
 
-    /** Forgets the dead, the gone, those no longer {@code enemy}, and those no one has seen for {@link #FORGET} ticks. */
+    void forgetMember(UUID id) {
+        claims.remove(id);
+        watched.remove(id);
+        targets.remove(id);
+        reloading.remove(id);
+        lines.remove(id);
+    }
+
+    /** Forget threats the squad has lost track of. */
     void forget(long now, Predicate<LivingEntity> enemy) {
         for (Iterator<Known> it = threats.values().iterator(); it.hasNext(); ) {
             Known k = it.next();

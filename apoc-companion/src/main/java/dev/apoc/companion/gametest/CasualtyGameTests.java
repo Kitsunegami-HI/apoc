@@ -183,8 +183,8 @@ public final class CasualtyGameTests {
         clean(h);
         wall(h, 10, 14, 30, 14, 1);
         ServerPlayer owner = player(h, 20.5, 6.5, 0);
-        CompanionEntity medic = companion(h, 15.5, 7.5, owner, null, WeaponClass.RIFLE);
-        CompanionEntity gunner = companion(h, 25.5, 7.5, owner, "gametest/support", WeaponClass.MG);
+        CompanionEntity medic = companion(h, 15.5, 7.5, owner, "kotoba", WeaponClass.RIFLE);
+        CompanionEntity gunner = companion(h, 25.5, 7.5, owner, "senryou", WeaponClass.MG);
         CompanionEntity down = companion(h, 20.5, 12.5, owner, "gametest/assault", WeaponClass.RIFLE);
         Bandit[] it = {null};
         boolean[] helped = {false}, covered = {false}, between = {false};
@@ -234,7 +234,7 @@ public final class CasualtyGameTests {
         clean(h);
         forgetUses();
         ServerPlayer owner = player(h, 20.5, 6.5, 0);
-        CompanionEntity medic = companion(h, 15.5, 7.5, owner, null, WeaponClass.RIFLE);
+        CompanionEntity medic = companion(h, 15.5, 7.5, owner, "kotoba", WeaponClass.RIFLE);
         CompanionEntity down = companion(h, 20.5, 12.5, owner, "gametest/assault", WeaponClass.RIFLE);
         paper(medic, 2);
         boolean[] helpedBleeding = {false}, staunched = {false}, tended = {false};
@@ -292,7 +292,7 @@ public final class CasualtyGameTests {
         clean(h);
         wall(h, 6, 3, 34, 3, 3);
         ServerPlayer owner = player(h, 20.5, 5.5, 0);
-        CompanionEntity medic = companion(h, 19.5, 8.5, owner, null, WeaponClass.RIFLE);
+        CompanionEntity medic = companion(h, 19.5, 8.5, owner, "kotoba", WeaponClass.RIFLE);
         CompanionEntity other = companion(h, 24.5, 7.5, owner, "gametest/assault", WeaponClass.RIFLE);
         CompanionEntity down = companion(h, 20.5, 9.5, owner, "gametest/support", WeaponClass.RIFLE);
         net.minecraft.world.entity.animal.Pig pig = h.spawn(net.minecraft.world.entity.EntityType.PIG, new Vec3(20.5, 0, 24.5));
@@ -344,10 +344,10 @@ public final class CasualtyGameTests {
         ServerPlayer one = player(h, 4.5, 4.5, 0), two = player(h, 36.5, 4.5, 0);
         CompanionEntity down1 = companion(h, 8.5, 4.5, one, "gametest/support", WeaponClass.RIFLE);
         CompanionEntity near1 = companion(h, 8.5, 8.5, one, "gametest/assault", WeaponClass.RIFLE);
-        CompanionEntity medic1 = companion(h, 8.5, 13.5, one, null, WeaponClass.RIFLE);
+        CompanionEntity medic1 = companion(h, 8.5, 13.5, one, "kotoba", WeaponClass.RIFLE);
         CompanionEntity down2 = companion(h, 30.5, 4.5, two, "gametest/support", WeaponClass.RIFLE);
         CompanionEntity near2 = companion(h, 30.5, 8.5, two, "gametest/assault", WeaponClass.RIFLE);
-        CompanionEntity medic2 = companion(h, 30.5, 20.5, two, null, WeaponClass.RIFLE);
+        CompanionEntity medic2 = companion(h, 30.5, 20.5, two, "kotoba", WeaponClass.RIFLE);
         TestMedical.DOWN.add(down1);
         TestMedical.DOWN.add(down2);
         h.startSequence()
@@ -376,7 +376,7 @@ public final class CasualtyGameTests {
     public static void thePlayerIsHelpedFirst(GameTestHelper h) {
         clean(h);
         ServerPlayer owner = player(h, 24.5, 10.5, 0);
-        CompanionEntity medic = companion(h, 12.5, 10.5, owner, null, WeaponClass.RIFLE);
+        CompanionEntity medic = companion(h, 12.5, 10.5, owner, "kotoba", WeaponClass.RIFLE);
         CompanionEntity down = companion(h, 16.5, 10.5, owner, "gametest/assault", WeaponClass.RIFLE);
         boolean[] herFirst = {false};
         h.onEachTick(() -> {
@@ -414,7 +414,7 @@ public final class CasualtyGameTests {
         clean(h);
         wall(h, 22, 16, 25, 16, 2);
         ServerPlayer owner = player(h, 20.5, 6.5, 0);
-        CompanionEntity medic = companion(h, 16.5, 8.5, owner, null, WeaponClass.RIFLE);
+        CompanionEntity medic = companion(h, 16.5, 8.5, owner, "kotoba", WeaponClass.RIFLE);
         CompanionEntity down = companion(h, 20.5, 14.5, owner, "gametest/assault", WeaponClass.RIFLE);
         Bandit[] it = {null};
         boolean[] dragged = {false}, helpedInSight = {false};
@@ -460,7 +460,7 @@ public final class CasualtyGameTests {
     public static void holdingFireNoOneGoesWhileSheIsSeen(GameTestHelper h) {
         clean(h);
         ServerPlayer owner = player(h, 20.5, 6.5, 0);
-        CompanionEntity medic = companion(h, 16.5, 8.5, owner, null, WeaponClass.RIFLE);
+        CompanionEntity medic = companion(h, 16.5, 8.5, owner, "kotoba", WeaponClass.RIFLE);
         CompanionEntity other = companion(h, 24.5, 8.5, owner, "gametest/support", WeaponClass.MG);
         CompanionEntity down = companion(h, 20.5, 14.5, owner, "gametest/assault", WeaponClass.RIFLE);
         Bandit[] it = {null};
@@ -564,7 +564,7 @@ public final class CasualtyGameTests {
         clean(h);
         forgetUses();
         ServerPlayer owner = player(h, 20.5, 10.5, 0);
-        CompanionEntity medic = companion(h, 16.5, 8.5, owner, null, WeaponClass.RIFLE);
+        CompanionEntity medic = companion(h, 16.5, 8.5, owner, "kotoba", WeaponClass.RIFLE);
         CompanionEntity hurt = companion(h, 24.5, 8.5, owner, "gametest/assault", WeaponClass.RIFLE);
         boolean[] sent = {false};
         List<LineSpoken> said = new ArrayList<>();
@@ -616,7 +616,7 @@ public final class CasualtyGameTests {
     public static void theirLines(GameTestHelper h) {
         clean(h);
         ServerPlayer owner = player(h, 20.5, 10.5, 0);
-        CompanionEntity medic = companion(h, 16.5, 8.5, owner, null, WeaponClass.RIFLE);
+        CompanionEntity medic = companion(h, 16.5, 8.5, owner, "kotoba", WeaponClass.RIFLE);
         CompanionEntity her = companion(h, 24.5, 8.5, owner, "gametest/assault", WeaponClass.RIFLE);
         Bandit[] it = {null};
         List<LineSpoken> said = new ArrayList<>();

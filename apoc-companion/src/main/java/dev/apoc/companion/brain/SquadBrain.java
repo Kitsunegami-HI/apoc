@@ -152,6 +152,17 @@ public final class SquadBrain {
     final Blackboard board = new Blackboard();
     final Map<UUID, Leader> leaders;
     final Map<UUID, Assignment> assigned = new HashMap<>();
+    /** What kind of non-forced care/support job a directive may put off in favour of fighting. */
+    private enum DeferKind { RESCUE, SELF_TREAT, SUPPORT }
+
+    /** The job the rules gave each this round, before any outside directive ({@link TacticalDirective}). */
+    private final Map<UUID, Job> ruled = new HashMap<>();
+    /**
+     * Those whom the rules gave someone down, self-treatment, or ally support to see to this round, which a directive may
+     * have them put off: each with the fighting job she takes up instead.
+     */
+    private final Map<UUID, Job> deferrable = new HashMap<>();
+    private final Map<UUID, DeferKind> deferKinds = new HashMap<>();
     /** Where each held when told to hold where she stood (her UUID and the order's time), and those still held this round. */
     private final Map<String, Vec3> holds = new HashMap<>();
     private final java.util.Set<String> heldNow = new java.util.HashSet<>();
@@ -639,14 +650,6 @@ public final class SquadBrain {
         }
         int[] chosen = Assign.best(score, kept, KEEP);
 
-        // One treated by another holds still for it once the other is near (she may fire from there all the same).
-        Map<UUID, CompanionEntity> treatedBy = new HashMap<>();
-        for (int m = 0; m < able.size(); m++) {
-            Job j = chosen[m] < 0 ? null : specs.get(chosen[m]).job();
-            if (j != null && j.kind() == Job.Kind.TREAT && j.about() != null && !j.about().equals(able.get(m).getUUID())) treatedBy.put(j.about(), able.get(m));
-        }
-        stills.keySet().retainAll(treatedBy.keySet());
-
         // Indoors: through doorways one at a time, along corridors by bounds (on his following companions, as of this round).
         Map<UUID, List<CompanionEntity>> following = new HashMap<>();
         for (int m = 0; m < able.size(); m++) {
@@ -656,16 +659,47 @@ public final class SquadBrain {
         }
         indoors.round(this, following, now);
 
-        // Who takes up a new job a moment later: an order just heard, or getting up as her player moves on.
-        List<CompanionEntity> delayed = new ArrayList<>();
+        // Compute post-directive jobs first so a deferred ally-treatment never makes the patient hold still.
         Map<UUID, Job> jobs = new HashMap<>(), before = new HashMap<>();
+        ruled.clear();
+        deferrable.clear();
+        deferKinds.clear();
         for (int m = 0; m < able.size(); m++) {
             CompanionEntity c = able.get(m);
             Job job = chosen[m] < 0 ? Job.stay(c.position(), c.getYRot()) : laid(c, specs.get(chosen[m]), halts, now);
+            ruled.put(c.getUUID(), job);
+            DeferKind dk = deferKind(c, job);
+            Job instead = dk != null ? fightingJob(c, specs) : null;
+            if (instead != null) {
+                deferrable.put(c.getUUID(), instead);
+                deferKinds.put(c.getUUID(), dk);
+            }
+            TacticalDirective directive = TacticalDirective.active(c, now);
+            if (directive != null) job = directed(c, job, directive);
             if (job.kind() == Job.Kind.FORMATION) job = indoors.adjust(this, c, job, following.getOrDefault(c.getOwnerUUID(), List.of()), now);
-            CompanionEntity by = treatedBy.get(c.getUUID());
-            if (by != null && by.distanceTo(c) <= STILL_NEAR) job = still(c);
             jobs.put(c.getUUID(), job);
+        }
+
+        // One treated by another holds still for it once the other is near (she may fire from there all the same).
+        Map<UUID, CompanionEntity> treatedBy = new HashMap<>();
+        for (CompanionEntity c : able) {
+            Job j = jobs.get(c.getUUID());
+            if (j != null && j.kind() == Job.Kind.TREAT && j.about() != null && !j.about().equals(c.getUUID())) {
+                treatedBy.put(j.about(), c);
+            }
+        }
+        stills.keySet().retainAll(treatedBy.keySet());
+
+        // Who takes up a new job a moment later: an order just heard, or getting up as her player moves on.
+        List<CompanionEntity> delayed = new ArrayList<>();
+        for (int m = 0; m < able.size(); m++) {
+            CompanionEntity c = able.get(m);
+            Job job = jobs.get(c.getUUID());
+            CompanionEntity by = treatedBy.get(c.getUUID());
+            if (by != null && by.distanceTo(c) <= STILL_NEAR) {
+                job = still(c);
+                jobs.put(c.getUUID(), job);
+            }
             Assignment a = assigned.get(c.getUUID());
             if (a != null) before.put(c.getUUID(), a.now(now));
             Order standing = player(c.getOwnerUUID()) == null ? null : Squads.orders(c.getOwnerUUID()).standing(c.getUUID());
@@ -1886,5 +1920,96 @@ public final class SquadBrain {
     /** {@code her}'s job now; null if she has none from this brain. */
     public @Nullable Assignment assignment(UUID her) {
         return assigned.get(her);
+    }
+
+    // --- an outside directive (TacticalDirective: the squad AI's learned tactics)
+
+    /** The job the rules gave {@code her} this round, before any directive; null if none. */
+    public @Nullable Job ruled(UUID her) {
+        return ruled.get(her);
+    }
+
+    /** Whether the rules gave {@code her} a care or support job this round that a directive may have her put off. */
+    public boolean canPutOff(UUID her) {
+        return deferrable.containsKey(her);
+    }
+
+    /** Whether the rules gave {@code her} someone down to see to this round that a directive may put off. */
+    public boolean canPutOffRescue(UUID her) {
+        return deferKinds.get(her) == DeferKind.RESCUE;
+    }
+
+    /** Whether the rules gave {@code her} self-treatment this round that a directive may put off. */
+    public boolean canPutOffSelfTreat(UUID her) {
+        return deferKinds.get(her) == DeferKind.SELF_TREAT;
+    }
+
+    /** Whether the rules gave {@code her} ally treatment or non-downed cover (treating/jammed) that a directive may put off. */
+    public boolean canPutOffSupport(UUID her) {
+        return deferKinds.get(her) == DeferKind.SUPPORT;
+    }
+
+    /** Her fighting job this round: the one the rules gave her, or the one she takes up if she puts off a casualty; else null. */
+    public @Nullable Job fighting(UUID her) {
+        Job instead = deferrable.get(her);
+        if (instead != null) return instead;
+        Job job = ruled.get(her);
+        return job != null && job.kind() == Job.Kind.FIGHT ? job : null;
+    }
+
+    /**
+     * Classifies {@code c}'s {@code job} if an outside directive may put it off: under free fire, in a fight, not on her
+     * player's order, and not in a retreat. Handles rescuing/dragging/covering someone down ({@link DeferKind#RESCUE}),
+     * treating herself ({@link DeferKind#SELF_TREAT}), and treating or covering a live squadmate (including covering one
+     * whose gun is jammed) ({@link DeferKind#SUPPORT}).
+     */
+    private @Nullable DeferKind deferKind(CompanionEntity c, Job job) {
+        if (!board.anyKnown() || rule(c) != Engagement.FREE_FIRE || bounding() || c.getOwnerUUID() == null) return null;
+        UUID about = job.about();
+        if (about == null) return null;
+        Order help = Squads.orders(c.getOwnerUUID()).help(c.getUUID());
+        if (help != null && help.target() != null && about.equals(help.target().entity())) return null;
+        return switch (job.kind()) {
+            case TREAT -> about.equals(c.getUUID()) ? DeferKind.SELF_TREAT : DeferKind.SUPPORT;
+            case HELP_UP, DRAG -> !about.equals(c.getUUID()) && level.getEntity(about) instanceof LivingEntity who && down(who)
+                    ? DeferKind.RESCUE : null;
+            case COVER -> !about.equals(c.getUUID()) && level.getEntity(about) instanceof LivingEntity who
+                    ? (down(who) ? DeferKind.RESCUE : DeferKind.SUPPORT) : null;
+            default -> null;
+        };
+    }
+
+    /**
+     * What {@code d} makes of {@code c}'s {@code job} this round. Given a deferrable care/support job, she keeps it only
+     * when {@code d}'s macro matches ({@link TacticalDirective.MacroAction#RESCUE_OR_DRAG},
+     * {@link TacticalDirective.MacroAction#SELF_MEDICATE}, or {@link TacticalDirective.MacroAction#SUPPORT_ALLY}); else she
+     * takes up her fighting job and it waits. At her fighting job she fires at the directive's target (one known), from
+     * the same anchor and leash: the point and the rest are her body's ({@code body.Fight}). Any other job is the rules'.
+     */
+    private Job directed(CompanionEntity c, Job job, TacticalDirective d) {
+        Job instead = deferrable.get(c.getUUID());
+        if (instead != null) {
+            DeferKind dk = deferKinds.get(c.getUUID());
+            TacticalDirective.MacroAction m = d.macro();
+            boolean keep = (dk == DeferKind.RESCUE && m == TacticalDirective.MacroAction.RESCUE_OR_DRAG)
+                    || (dk == DeferKind.SELF_TREAT && m == TacticalDirective.MacroAction.SELF_MEDICATE)
+                    || (dk == DeferKind.SUPPORT && m == TacticalDirective.MacroAction.SUPPORT_ALLY);
+            if (keep) return job;
+            job = instead;
+        }
+        if (job.kind() != Job.Kind.FIGHT) return job;
+        UUID t = d.targetId();
+        Blackboard.Known k = t == null ? null : board.known(t);
+        if (k == null) return job;
+        board.targets.put(c.getUUID(), t);
+        return new Job(job.kind(), job.key(), job.leader(), job.anchor(), yawOf(c.position(), k.at()), t, job.slot(), job.high(), job.halt(),
+                job.urgent(), job.leash());
+    }
+
+    /** The fighting job the rules laid out for {@code c} this round (under her standing order, in a fight), if any. */
+    private static @Nullable Job fightingJob(CompanionEntity c, List<Spec> specs) {
+        String mine = "fight|" + c.getUUID() + "|";
+        for (Spec s : specs) if (s.job().kind() == Job.Kind.FIGHT && s.job().key().startsWith(mine)) return s.job();
+        return null;
     }
 }
