@@ -18,6 +18,7 @@ import dev.apoc.fx.client.atmosphere.AtmosphereRenderer;
 import dev.apoc.fx.client.beam.LightBeams;
 import dev.apoc.fx.client.dissolve.DissolveOverlay;
 import dev.apoc.fx.client.dissolve.Dissolves;
+import dev.apoc.fx.client.light.FlashBurstClient;
 import dev.apoc.fx.client.light.LocalLights;
 import dev.apoc.fx.client.smoke.SmokeClouds;
 import dev.apoc.fx.client.view.BrightWorld;
@@ -68,8 +69,8 @@ public final class FxPasses {
     /** What is warm, for a thermal imager ({@link Views}); half the size of the screen. */
     private static @Nullable TextureTarget heat;
     private static final Matrix4f VIEW_PROJ = new Matrix4f(), INV_VIEW_PROJ = new Matrix4f();
-    /** {@code airDepth}: local lights, the atmosphere, the beams or a view need the two copies of the depth. */
-    private static boolean wantDepth, depthValid, dissolving, localLights, atmosphere, beams, smoke, views, airDepth, unwell, flash, flashImpact;
+    /** {@code airDepth}: local lights, flash bursts, the atmosphere, the beams or a view need the two copies of the depth. */
+    private static boolean wantDepth, depthValid, dissolving, localLights, flashBursts, atmosphere, beams, smoke, views, airDepth, unwell, stun, flash, flashImpact;
 
     private FxPasses() {}
 
@@ -79,6 +80,7 @@ public final class FxPasses {
         depthValid = false;
         dissolving = Dissolves.active();
         localLights = FxConfig.localLights() && LocalLights.frame();
+        flashBursts = FlashBurstClient.frame();
         atmosphere = AtmosphereClient.frame() && AtmosphereRenderer.active();
         beams = LightBeams.frame();
         smoke = SmokeClouds.frame();
@@ -87,7 +89,8 @@ public final class FxPasses {
         FlashState.Sample fs = ScreenState.flashSample();
         flash = fs.active();
         flashImpact = fs.stage() > 0;
-        airDepth = localLights || beams || smoke || flashImpact || atmosphere && AtmosphereRenderer.needsDepth() || views && Views.needsDepth();
+        stun = ScreenState.stunSample(fs).visibleAmount() > 1.0e-3f;
+        airDepth = localLights || flashBursts || beams || smoke || flashImpact || atmosphere && AtmosphereRenderer.needsDepth() || views && Views.needsDepth();
         wantDepth = ScreenState.focus() != null || dissolving || airDepth;
         if (!anyActive() && !wantDepth) return;
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
@@ -114,7 +117,7 @@ public final class FxPasses {
     }
 
     private static boolean anyActive() {
-        return localLights || atmosphere || beams || smoke || views || unwell || flash || ScreenState.focus() != null || ScreenState.blur() != null || CameraDirector.has(CameraShot.CINEMA);
+        return localLights || flashBursts || atmosphere || beams || smoke || views || unwell || stun || flash || ScreenState.focus() != null || ScreenState.blur() != null || CameraDirector.has(CameraShot.CINEMA);
     }
 
     private static TextureTarget fit(@Nullable TextureTarget t, int width, int height, boolean withDepth, boolean stencil) {
@@ -145,7 +148,7 @@ public final class FxPasses {
             // Prepare smoke against this frame's actual camera & frustum so teleports from >112m render on frame 1
             // and sightline-blocking clouds are kept over offscreen/peripheral clouds.
             smoke = SmokeClouds.prepare(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition(), VIEW_PROJ, INV_VIEW_PROJ);
-            airDepth = localLights || beams || smoke || flashImpact || atmosphere && AtmosphereRenderer.needsDepth() || views && Views.needsDepth();
+            airDepth = localLights || flashBursts || beams || smoke || flashImpact || atmosphere && AtmosphereRenderer.needsDepth() || views && Views.needsDepth();
         }
         // Something dissolving but nothing of it in sight (no glow drawn so far this frame, no sparks): no copy.
         if (ScreenState.focus() == null && !Dissolves.overlayNeeded() && !airDepth) return;
@@ -174,7 +177,7 @@ public final class FxPasses {
             return;
         }
 
-        if (localLights || atmosphere || beams || smoke || views || flashImpact) {
+        if (localLights || flashBursts || atmosphere || beams || smoke || views || flashImpact) {
             // The depth as it is now: the hand is in it (vanilla and Sodium cleared the depth before drawing the hand).
             boolean nearValid = airDepth && depthValid && near != null && near.width == main.width && near.height == main.height;
             if (nearValid) {
@@ -182,6 +185,7 @@ public final class FxPasses {
                 main.bindWrite(true);
             }
             if (localLights && nearValid) LocalLights.draw(main, copy, depth, near, INV_VIEW_PROJ);
+            if (flashBursts && nearValid) FlashBurstClient.draw(main, copy, depth, near, INV_VIEW_PROJ);
             if (atmosphere) AtmosphereRenderer.drawAir(main, copy, nearValid ? depth : null, nearValid ? near : null, VIEW_PROJ, INV_VIEW_PROJ);
             if (beams && nearValid) LightBeams.draw(main, depth, near, VIEW_PROJ, INV_VIEW_PROJ);
             if (smoke && nearValid) SmokeClouds.draw(main, depth, near, VIEW_PROJ, INV_VIEW_PROJ);
@@ -240,6 +244,20 @@ public final class FxPasses {
         }
 
         FlashState.Sample fs = ScreenState.flashSample();
+        StunState.Sample ss = ScreenState.stunSample(fs);
+        if (ss.visibleAmount() > 1.0e-3f && FxShaders.concussion != null) {
+            float amt = ss.visibleAmount();
+            float ghost = amt * Malaise.distortion();
+            blurHalf(main, null, (0.35f + 0.65f * amt) * MAX_BLUR * 1.25f * main.height);
+            blit(main, copy, GL11.GL_NEAREST);
+            ShaderInstance sh = FxShaders.concussion;
+            sh.setSampler("DiffuseSampler", copy.getColorTextureId());
+            sh.setSampler("BlurSampler", halfA.getColorTextureId());
+            sh.safeGetUniform("OutSize").set((float) main.width, (float) main.height);
+            sh.safeGetUniform("StunParams").set(amt, ghost, (float) ((FxClock.now() / 20.0) % 3600.0), ss.phase());
+            quad(sh, main);
+        }
+
         if (fs.active() && FxShaders.impactFlash != null) {
             float uvX = 0.5f, uvY = 0.5f, lightDepth = 1.0f, hasSource = 0f;
             if (fs.stage() > 0 && fs.source() != null && mc.level != null) {

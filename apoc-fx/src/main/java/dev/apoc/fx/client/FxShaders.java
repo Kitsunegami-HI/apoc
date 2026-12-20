@@ -17,7 +17,7 @@ import net.neoforged.neoforge.client.event.RegisterShadersEvent;
  */
 @EventBusSubscriber(modid = ApocFx.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class FxShaders {
-    static @Nullable ShaderInstance blur, composite, focus, grade, malaise, impactFlash, dissolveGlow;
+    static @Nullable ShaderInstance blur, composite, focus, grade, malaise, concussion, impactFlash, dissolveGlow;
 
     private FxShaders() {}
 
@@ -28,6 +28,7 @@ public final class FxShaders {
         event.registerShader(new ShaderInstance(event.getResourceProvider(), ApocFx.id("focus"), DefaultVertexFormat.POSITION), s -> focus = s);
         event.registerShader(new ShaderInstance(event.getResourceProvider(), ApocFx.id("grade"), DefaultVertexFormat.POSITION), s -> grade = s);
         event.registerShader(new ShaderInstance(event.getResourceProvider(), ApocFx.id("malaise"), DefaultVertexFormat.POSITION), s -> malaise = s);
+        event.registerShader(new ShaderInstance(event.getResourceProvider(), ApocFx.id("concussion"), DefaultVertexFormat.POSITION), s -> concussion = s);
         event.registerShader(new ShaderInstance(event.getResourceProvider(), ApocFx.id("impact_flash"), DefaultVertexFormat.POSITION), s -> impactFlash = s);
         event.registerShader(new ShaderInstance(event.getResourceProvider(), ApocFx.id("dissolve_glow"), DefaultVertexFormat.POSITION_TEX_COLOR),
                 s -> dissolveGlow = s);
