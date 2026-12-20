@@ -132,10 +132,10 @@ def export(assets: Path) -> list[Path]:
             model = {'parent': BASE + '_glass', 'textures': {'glass': texture}}
         write(f'models/block/{name}.json', model)
 
-    parts = [{'apply': panes}]
+    parts = [{'when': {'frame': 'glass|north|east|south|west|north_west|north_east|south_east|south_west'}, 'apply': panes}]
     for angle, edge, corner in ((0, 'north', 'north_west'), (90, 'east', 'north_east'),
                                 (180, 'south', 'south_east'), (270, 'west', 'south_west')):
-        for frame, model in ((edge, BASE), (corner, BASE + '_corner')):
+        for frame, model in ((edge, BASE), (corner, BASE + '_corner'), ('port_' + edge, 'apoc_ark:block/cabin_port')):
             parts.append({'when': {'frame': frame}, 'apply': {'model': model, 'y': angle}})
     write('blockstates/cabin_skylight.json', {'multipart': parts})
     return paths

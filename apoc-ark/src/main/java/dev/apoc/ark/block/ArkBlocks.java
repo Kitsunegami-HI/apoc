@@ -48,7 +48,8 @@ public final class ArkBlocks {
      * explosions and withers leave them, nothing grows or spawns on them. They have no item: the room puts them there.
      */
     public static final DeferredBlock<CabinWallBlock> CABIN_WALL = BLOCKS.register("cabin_wall",
-            () -> new CabinWallBlock(boundary().sound(SoundType.METAL)));
+            () -> new CabinWallBlock(boundary().sound(SoundType.METAL)
+                    .lightLevel(s -> s.getValue(CabinWallBlock.FINISH) == CabinWallBlock.Finish.PENDANT ? 15 : 0)));
     public static final DeferredBlock<CabinSkylightBlock> CABIN_SKYLIGHT = BLOCKS.register("cabin_skylight",
             () -> new CabinSkylightBlock(boundary().sound(SoundType.GLASS).noOcclusion()
                     .lightLevel(s -> s.getValue(CabinSkylightBlock.FRAME).lamp() ? 12 : 0).isRedstoneConductor((s, l, p) -> false)

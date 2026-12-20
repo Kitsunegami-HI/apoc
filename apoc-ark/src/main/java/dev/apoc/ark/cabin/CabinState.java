@@ -2,6 +2,7 @@ package dev.apoc.ark.cabin;
 
 import java.util.Collection;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -30,6 +31,28 @@ public final class CabinState extends SavedData {
         private String name;
         private final CabinPlot plot;
         private CabinTier tier;
+        private final EnumSet<CabinLayout> layouts = EnumSet.noneOf(CabinLayout.class);
+
+        public boolean knows(CabinLayout layout) {
+            return !layout.premium || layouts.contains(layout);
+        }
+
+        private final EnumSet<CabinDesign> chosen = EnumSet.of(CabinDesign.SKY, CabinDesign.LINEN, CabinDesign.IVORY);
+        private final EnumSet<CabinDesign> patterns = EnumSet.noneOf(CabinDesign.class);
+
+        public boolean selected(CabinDesign design) {
+            return chosen.contains(design);
+        }
+
+        public boolean unlocked(CabinDesign design) {
+            return !design.pattern || patterns.contains(design);
+        }
+
+        private void choose(CabinDesign design) {
+            if (design.pattern) patterns.add(design);
+            chosen.removeIf(d -> d.group == design.group);
+            chosen.add(design);
+        }
         /** Who the owner lets in, by id, with the name they had when added. */
         private final Map<UUID, String> guests = new LinkedHashMap<>();
         /** The game time the cabin was last kept loaded (its owner went offline); {@link #NEVER} before that ever happened. */
@@ -123,6 +146,16 @@ public final class CabinState extends SavedData {
         }
     }
 
+    void learn(Cabin cabin, CabinLayout layout) {
+        cabin.layouts.add(layout);
+        setDirty();
+    }
+
+    void choose(Cabin cabin, CabinDesign design) {
+        cabin.choose(design);
+        setDirty();
+    }
+
     public void setTier(Cabin cabin, CabinTier tier) {
         cabin.tier = tier;
         setDirty();
@@ -157,6 +190,9 @@ public final class CabinState extends SavedData {
             c.putString("name", cabin.name);
             c.putInt("plot", cabin.plot.index());
             c.putInt("tier", cabin.tier.number());
+            for (CabinLayout layout : cabin.layouts) c.putBoolean("layout_" + layout.id(), true);
+            for (CabinDesign design : cabin.chosen) c.putString("style_" + design.group, design.id());
+            for (CabinDesign design : cabin.patterns) c.putBoolean("pattern_" + design.id(), true);
             if (cabin.lastSeen != NEVER) c.putLong("last_seen", cabin.lastSeen);
             ListTag guests = new ListTag();
             cabin.guests.forEach((id, name) -> {
@@ -181,6 +217,13 @@ public final class CabinState extends SavedData {
             if (!c.hasUUID("owner")) continue;
             Cabin cabin = new Cabin(c.getUUID("owner"), c.getString("name"), new CabinPlot(Math.max(0, c.getInt("plot"))),
                     CabinTier.of(c.getInt("tier")).orElse(CabinTier.T1));
+            for (CabinLayout layout : CabinLayout.values()) {
+                if (layout.premium && c.getBoolean("layout_" + layout.id())) cabin.layouts.add(layout);
+            }
+            for (CabinDesign design : CabinDesign.values()) {
+                if (design.pattern && c.getBoolean("pattern_" + design.id())) cabin.patterns.add(design);
+                if (design.id().equals(c.getString("style_" + design.group))) cabin.choose(design);
+            }
             cabin.lastSeen = c.contains("last_seen") ? c.getLong("last_seen") : NEVER;
             ListTag guests = c.getList("guests", Tag.TAG_COMPOUND);
             for (int j = 0; j < guests.size(); j++) {

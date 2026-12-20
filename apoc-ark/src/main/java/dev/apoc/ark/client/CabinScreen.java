@@ -1,5 +1,8 @@
 package dev.apoc.ark.client;
 
+import dev.apoc.ark.cabin.CabinBill;
+import dev.apoc.ark.cabin.CabinDesign;
+import dev.apoc.ark.cabin.CabinLayout;
 import dev.apoc.ark.cabin.CabinPayloads;
 import dev.apoc.ark.cabin.CabinPayloads.Act;
 import dev.apoc.ark.cabin.CabinPayloads.CabinAction;
@@ -36,7 +39,11 @@ public final class CabinScreen extends UiScreen {
 
     private CabinView view;
     private int tab;
+    private boolean decorating, furnishing;
+    private CabinLayout picked = CabinLayout.HEARTH;
     private String typed = "";
+    private final List<String> offerings = new ArrayList<>();
+    private int offeringPage = -1;
     private @Nullable UUID pickedCabin, pickedGuest, pickedVisitor;
     private @Nullable EditBox name;
 
@@ -53,6 +60,8 @@ public final class CabinScreen extends UiScreen {
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen instanceof CabinScreen open && (open.view.lift().equals(view.lift()) || view.reply())) {
             open.view = view;
+            open.offeringPage = -1;
+            open.offerings.clear();
             open.rebuildWidgets();
         } else if (!view.reply()) {
             mc.setScreen(new CabinScreen(view));
@@ -76,6 +85,15 @@ public final class CabinScreen extends UiScreen {
         addRenderableWidget(UiButton.close(panel, this::onClose));
         Rect body = panel.content();
         int gap = skin.gap(), button = skin.buttonHeight();
+        if (offeringPage >= 0) {
+            choosePurple(body, gap, button);
+            return;
+        }
+        if (decorating && view.atHome()) {
+            if (furnishing && view.layouts().size() == CabinLayout.values().length) furnishing(body, gap, button);
+            else designs(body, gap, button);
+            return;
+        }
         Rect left = body.left(body.width() * 9 / 20);
         Rect right = body.withoutLeft(left.width() + gap);
 
@@ -85,7 +103,9 @@ public final class CabinScreen extends UiScreen {
         Rect first = buttons.top(button), second = buttons.bottom(button);
         if (view.inCabin()) {
             if (view.atHome()) {
-                addRenderableWidget(new UiButton(first, Component.translatable("apoc_ark.cabin_screen.back"), b -> go(Act.BACK, null)));
+                int half = (first.width() - gap) / 2;
+                addRenderableWidget(new UiButton(first.left(half), Component.translatable("apoc_ark.cabin_screen.back"), b -> go(Act.BACK, null)));
+                addRenderableWidget(new UiButton(first.withoutLeft(half + gap), Component.translatable("apoc_ark.cabin.decor"), b -> showDecor(true)));
             } else {
                 int half = (first.width() - gap) / 2;
                 addRenderableWidget(new UiButton(first.left(half), Component.translatable("apoc_ark.cabin_screen.back"), b -> go(Act.BACK, null)));
@@ -98,7 +118,11 @@ public final class CabinScreen extends UiScreen {
                 ? Component.translatable("apoc_ark.cabin_screen.upgrade", view.tier() + 1) : Component.translatable("apoc_ark.cabin_screen.upgrade_none");
         // The tier the button shows goes with it: pressed twice, only the first grows the cabin.
         int to = view.tier() + 1;
-        addRenderableWidget(new UiButton(second, upgrade, b -> PacketDistributor.sendToServer(CabinAction.upgrade(view.lift(), to))))
+        addRenderableWidget(new UiButton(second, upgrade, b -> {
+            if (to == 5 && !view.materials().isEmpty()) {
+                showPurple();
+            } else PacketDistributor.sendToServer(CabinAction.upgrade(view.lift(), to));
+        }))
                 .enabledUnless(upgradeRefusal());
 
         // ---- The tabs.
@@ -122,6 +146,154 @@ public final class CabinScreen extends UiScreen {
     public void tick() {
         super.tick();
         if (name != null) typed = name.getValue();
+    }
+
+    public void showPurple() {
+        offeringPage = 0;
+        rebuildWidgets();
+    }
+
+    private void choosePurple(Rect body, int gap, int button) {
+        var inventory = Minecraft.getInstance().player.getInventory().items;
+        List<Integer> slots = new ArrayList<>();
+        for (int i = 0; i < inventory.size(); i++) if (CabinBill.purple(inventory.get(i))) slots.add(i);
+        int pages = Math.max(1, (slots.size() + 5) / 6);
+        offeringPage = Math.min(offeringPage, pages - 1);
+        int cell = (body.width() - 2 * gap) / 3;
+        addRenderableWidget(new TextBlock(body.top(26))).lines(List.of(
+                TextBlock.Line.of(Component.translatable("apoc_ark.cabin.choose", offerings.size(), offeringPage + 1, pages), UiSkin.HEADER),
+                TextBlock.Line.of(Component.translatable("apoc_ark.cabin_screen.price", view.price(), view.balance()))));
+        Rect grid = body.withoutTop(28);
+        int half = (body.width() - gap) / 2;
+        for (int i = 0; i < 6 && offeringPage * 6 + i < slots.size(); i++) {
+            int slot = slots.get(offeringPage * 6 + i);
+            var stack = inventory.get(slot);
+            String choice = CabinBill.choice(slot, stack);
+            int count = java.util.Collections.frequency(offerings, choice);
+            Rect bounds = grid.withoutTop((i / 2) * (button + gap)).top(button);
+            Component label = Component.translatable("apoc_ark.cabin.line", count, stack.getCount(), stack.getHoverName());
+            UiButton item = addRenderableWidget(new UiButton(i % 2 == 0 ? bounds.left(half) : bounds.right(half), label, b -> {
+                offerings.add(choice);
+                rebuildWidgets();
+            }));
+            item.tooltip(Component.translatable("apoc_ark.cabin.slot", slot + 1, stack.getHoverName()));
+            if (count >= stack.getCount() || offerings.size() == 4) item.disable(label);
+        }
+        Rect footer = body.bottom(button);
+        Rect nav = body.bottom(2 * button + gap).top(button);
+        if (offeringPage > 0) addRenderableWidget(new UiButton(nav.left(cell), Component.literal("←"), b -> {
+            offeringPage--;
+            rebuildWidgets();
+        }));
+        if (offeringPage + 1 < pages) addRenderableWidget(new UiButton(nav.right(cell), Component.literal("→"), b -> {
+            offeringPage++;
+            rebuildWidgets();
+        }));
+        addRenderableWidget(new UiButton(footer.left(cell), Component.translatable("apoc_ark.cabin.menu"), b -> {
+            offeringPage = -1;
+            offerings.clear();
+            rebuildWidgets();
+        }));
+        addRenderableWidget(new UiButton(footer.withoutLeft(cell + gap).left(cell), Component.translatable("apoc_ark.cabin.reset"), b -> {
+            offerings.clear();
+            rebuildWidgets();
+        }));
+        UiButton confirm = addRenderableWidget(new UiButton(footer.right(cell), Component.translatable("apoc_ark.cabin_screen.upgrade", 5),
+                b -> PacketDistributor.sendToServer(new CabinAction(view.lift(), Act.UPGRADE, new UUID(0, 0), String.join(",", offerings), 5))));
+        if (offerings.size() != 4) confirm.disable(Component.translatable("apoc_ark.cabin.purple"));
+    }
+
+    public void showDecor(boolean show) {
+        decorating = show;
+        furnishing = false;
+        rebuildWidgets();
+    }
+
+    private void designs(Rect body, int gap, int button) {
+        int stride = (body.height() - button - gap) / 3;
+        int cell = (body.width() - 2 * gap) / 3;
+        for (int group = 0; group < 3; group++) {
+            Rect row = body.withoutTop(group * stride).top(stride);
+            addRenderableWidget(new TextBlock(row.top(13))).lines(List.of(TextBlock.Line.of(
+                    Component.translatable("apoc_ark.cabin.group" + group), UiSkin.HEADER)));
+            int col = 0;
+            for (CabinDesign option : CabinDesign.values()) {
+                if (option.group != group) continue;
+                boolean current = (view.chosen() & option.bit()) != 0;
+                boolean locked = (view.unlocked() & option.bit()) == 0;
+                boolean have = (view.carried() & option.bit()) != 0;
+                Component title = Component.translatable("apoc_ark.cabin." + option.id());
+                if (current) title = Component.translatable("apoc_ark.cabin.current", title);
+                else if (locked) title = Component.translatable(have ? "apoc_ark.cabin.learn" : "apoc_ark.cabin.lock", title);
+                Rect slot = row.withoutTop(14).top(button).withoutLeft(col++ * (cell + gap)).left(cell);
+                UiButton choice = addRenderableWidget(new UiButton(slot, title, b -> send(Act.DECORATE, null, option.id())));
+                if (current) choice.disable(Component.translatable("apoc_ark.cabin.applied"));
+                else if (locked && !have) choice.disable(Component.translatable("apoc_ark.cabin.source." + option.id()));
+                else if (locked) choice.tooltip(Component.translatable("apoc_ark.cabin.use_pattern"));
+            }
+        }
+        Rect bottom = body.bottom(button);
+        addRenderableWidget(new UiButton(bottom.left(80), Component.translatable("apoc_ark.cabin.menu"), b -> showDecor(false)));
+        addRenderableWidget(new UiButton(bottom.withoutLeft(80 + gap), Component.translatable("apoc_ark.cabin.layouts"), b -> {
+            furnishing = true;
+            send(Act.PREVIEW, null, "");
+        }));
+    }
+
+    public void showFurniture() {
+        furnishing = true;
+        rebuildWidgets();
+    }
+
+    private void furnishing(Rect body, int gap, int button) {
+        Rect footer = body.bottom(button);
+        Rect area = body.withoutBottom(button + gap);
+        int width = area.width() / 3;
+        Rect list = area.left(width), info = area.withoutLeft(width + gap);
+        for (CabinLayout layout : CabinLayout.values()) {
+            var quote = view.layouts().get(layout.ordinal());
+            Component label = Component.translatable("apoc_ark.cabin." + layout.id());
+            if (!quote.known()) label = Component.translatable("apoc_ark.cabin.lock", label);
+            UiButton item = addRenderableWidget(new UiButton(list.top(button), label, b -> {
+                picked = layout;
+                rebuildWidgets();
+            }));
+            if (layout == picked) item.disable(label);
+            list = list.withoutTop(button + gap);
+        }
+        var q = view.layouts().get(picked.ordinal());
+        List<TextBlock.Line> lines = new ArrayList<>();
+        lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.cabin.about." + picked.id()), UiSkin.HEADER));
+        lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.cabin.groups", q.available(), q.total() - q.available())));
+        lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.cabin.keep"), UiSkin.MUTED));
+        if (view.wallet()) {
+            lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.cabin_screen.price", q.price(), view.balance()),
+                    view.balance() >= q.price() ? UiSkin.PRICE : UiSkin.PRICE_SHORT));
+        } else {
+            lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.cabin_screen.free"), UiSkin.MUTED));
+        }
+        if (!q.known()) lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.cabin.source." + picked.id())));
+        addRenderableWidget(new TextBlock(info)).lines(lines);
+        addRenderableWidget(new UiButton(list.top(button), Component.translatable("apoc_ark.cabin.refresh"),
+                b -> send(Act.PREVIEW, null, "")));
+        int cell = (footer.width() - 2 * gap) / 3;
+        addRenderableWidget(new UiButton(footer.left(cell), Component.translatable("apoc_ark.cabin.decor"), b -> showDecor(true)));
+        Component full = q.available() == 0 ? Component.translatable("apoc_ark.cabin.occupied") : null;
+        UiButton buy = addRenderableWidget(new UiButton(footer.withoutLeft(cell + gap).left(cell),
+                Component.translatable(q.known() ? "apoc_ark.cabin.pay" : "apoc_ark.cabin.unlock_layout"),
+                b -> order(q.known() ? Act.FURNISH : Act.LEARN, q)));
+        if (!q.known()) {
+            if (!q.blueprint()) buy.disable(Component.translatable("apoc_ark.cabin.pattern_needed"));
+            else buy.tooltip(Component.translatable("apoc_ark.cabin.use_blueprint"));
+        } else buy.enabledUnless(full != null ? full
+                : view.wallet() && view.balance() < q.price() ? Component.translatable("apoc_ark.cabin.cannot_pay") : null);
+        addRenderableWidget(new UiButton(footer.right(cell), Component.translatable("apoc_ark.cabin.use_permit"), b -> order(Act.PERMIT, q)))
+                .tooltip(Component.translatable("apoc_ark.cabin.once"))
+                .enabledUnless(full != null ? full : !q.permit() ? Component.translatable("apoc_ark.cabin.need_permit") : null);
+    }
+
+    private void order(Act action, CabinLayout.Quote quote) {
+        PacketDistributor.sendToServer(CabinAction.order(view.lift(), action, picked, quote));
     }
 
     private List<TextBlock.Line> mine() {
@@ -149,12 +321,26 @@ public final class CabinScreen extends UiScreen {
             lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.cabin_screen.price", view.price(), view.balance()),
                     view.balance() >= view.price() ? UiSkin.PRICE : UiSkin.PRICE_SHORT));
         }
+        List<CabinBill.Need> needs = CabinBill.materials(next);
+        if (!view.materials().isEmpty()) lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.cabin.salvage"), UiSkin.HEADER));
+        for (int i = 0; i < view.materials().size(); i++) {
+            CabinBill.Need need = needs.get(i);
+            int held = view.materials().get(i);
+            lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.cabin.line", held, need.count(), need.label()),
+                    held < need.count() ? UiSkin.PRICE_SHORT : UiSkin.PRICE));
+        }
         return lines;
     }
 
     private @Nullable Component upgradeRefusal() {
         if (view.tier() == 0) return Component.translatable("apoc_ark.cabin.none_yet");
         if (view.price() < 0) return Component.translatable("apoc_ark.cabin.top");
+        if (!view.materials().isEmpty()) {
+            List<CabinBill.Need> needs = CabinBill.materials(CabinTier.of(view.tier() + 1).orElseThrow());
+            for (int i = 0; i < needs.size(); i++) {
+                if (view.materials().get(i) < needs.get(i).count()) return Component.translatable("apoc_ark.cabin.short_materials");
+            }
+        }
         if (view.wallet() && view.balance() < view.price()) return Component.translatable("apoc_ark.cabin.cannot_pay");
         return null;
     }

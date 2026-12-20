@@ -21,6 +21,18 @@
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:experience_bottle", "count": 4}},
       "limit": 4,
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:mages", "level": 3}
+    },
+    {
+      "id": "cabin_library",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_ark:cabin_library"}},
+      "limit": 1,
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_ark"}]
+    },
+    {
+      "id": "cabin_stars",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_ark:cabin_stars"}},
+      "limit": 1,
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_ark"}]
     }
   ]
 }

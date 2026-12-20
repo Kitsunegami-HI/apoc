@@ -5,6 +5,7 @@ import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.ArkMilestones;
 import dev.apoc.ark.cabin.Cabins;
 import dev.apoc.ark.landing.Jumps;
+import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.lib.attach.TravelPermit;
 import dev.apoc.lib.data.Milestones;
 import dev.apoc.lib.event.SortieEvent;
@@ -19,6 +20,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -90,13 +93,43 @@ public final class Companions {
     /** The player is leaving for {@code to} with a permit: picks who comes along (nobody with one who jumped off the ark). */
     static void gather(ServerPlayer player, ResourceKey<Level> to) {
         List<Entity> going = new ArrayList<>(2);
-        if (!Jumps.jumping(player)) follower(player).ifPresent(going::add);
+        boolean lift = Cabins.inCabins(player.level()) || ArkDimension.isCabins(to);
+        if (!Jumps.jumping(player)) follower(player).filter(e -> !lift || CompanionQuery.get().ownerOf(e) == null).ifPresent(going::add);
         ArkConfig.Rules rules = ArkConfig.rules();
         if (!Jumps.jumping(player) && (rules.isArk(to) && !rules.isArk(player.level().dimension()) || Cabins.leadsLivestock(player, to))) {
             leashed(player).filter(e -> !going.contains(e)).ifPresent(going::add);
         }
         if (going.isEmpty()) GOING.remove(player.getUUID());
         else GOING.put(player.getUUID(), new Going(going, player.server.getTickCount()));
+    }
+
+    /** The owner's active hires ride the lift as a party. No summoning anyone from the surface or from leave. */
+    public static void rideLift(ServerPlayer player, ServerLevel from) {
+        CompanionQuery query = CompanionQuery.get();
+        ServerLevel to = player.serverLevel();
+        if (!ArkConfig.rules().isArk(from.dimension()) || !ArkConfig.rules().isArk(to.dimension())) return;
+        for (UUID id : query.onDutyOf(player.getUUID())) {
+            Entity member = from.getEntity(id);
+            if (!(member instanceof LivingEntity living) || !living.isAlive() || member.isPassenger() || member.isVehicle()
+                    || !player.getUUID().equals(query.ownerOf(member)) || query.countedDead(id) || MedicalApi.get().isDowned(living)) continue;
+            Vec3 at = player.position();
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                BlockPos spot = player.blockPosition().relative(side);
+                if (Cabins.inCabins(to) && Cabins.roomAt(to, spot).isEmpty()) continue;
+                Vec3 next = Vec3.atBottomCenterOf(spot);
+                if (to.noCollision(member, member.getBoundingBox().move(next.subtract(member.position())))
+                        && to.getBlockState(spot.below()).isFaceSturdy(to, spot.below(), Direction.UP)) {
+                    at = next;
+                    break;
+                }
+            }
+            if (from == to) member.teleportTo(at.x, at.y, at.z);
+            else {
+                TravelPermit.grant(member, to.dimension(), PERMIT_TICKS, ISSUER);
+                member.changeDimension(new DimensionTransition(to, at, Vec3.ZERO, member.getYRot(), member.getXRot(),
+                        DimensionTransition.DO_NOTHING));
+            }
+        }
     }
 
     /** The nearest companion of {@code player}'s that is following them. */

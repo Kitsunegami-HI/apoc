@@ -1,6 +1,9 @@
 {
   "multipart": [
     {
+      "when": {
+        "frame": "glass|north|east|south|west|north_west|north_east|south_east|south_west"
+      },
       "apply": [
         {
           "model": "apoc_ark:block/cabin_skylight_glass",
@@ -48,6 +51,15 @@
     },
     {
       "when": {
+        "frame": "port_north"
+      },
+      "apply": {
+        "model": "apoc_ark:block/cabin_port",
+        "y": 0
+      }
+    },
+    {
+      "when": {
         "frame": "east"
       },
       "apply": {
@@ -61,6 +73,15 @@
       },
       "apply": {
         "model": "apoc_ark:block/cabin_skylight_corner",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "frame": "port_east"
+      },
+      "apply": {
+        "model": "apoc_ark:block/cabin_port",
         "y": 90
       }
     },
@@ -84,6 +105,15 @@
     },
     {
       "when": {
+        "frame": "port_south"
+      },
+      "apply": {
+        "model": "apoc_ark:block/cabin_port",
+        "y": 180
+      }
+    },
+    {
+      "when": {
         "frame": "west"
       },
       "apply": {
@@ -97,6 +127,15 @@
       },
       "apply": {
         "model": "apoc_ark:block/cabin_skylight_corner",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "frame": "port_west"
+      },
+      "apply": {
+        "model": "apoc_ark:block/cabin_port",
         "y": 270
       }
     }

@@ -69,7 +69,11 @@ class SenryouDataTest {
             }
             for (String needed : needs(item)) assertTrue(mods.contains(needed), id + " is there without " + needed);
             String what = item.get("id").getAsString();
-            if (RARE.contains(what)) {
+            if (Set.of("apoc_ark:cabin_twilight", "apoc_ark:cabin_stars", "apoc_ark:cabin_palace").contains(what)) {
+                assertEquals(what.equals("apoc_ark:cabin_palace") ? 0.2 : 0.35, offer.get("chance").getAsDouble(), 1e-9);
+                assertEquals(1, tier);
+                assertEquals(1, limit);
+            } else if (RARE.contains(what)) {
                 assertEquals(0.1, offer.get("chance").getAsDouble(), 1e-9, what + "'s chance");
                 assertEquals(1, limit, what + "'s limit");
                 assertEquals(4, tier, what + "'s tier");
@@ -79,7 +83,7 @@ class SenryouDataTest {
             }
         }
         assertEquals(Set.copyOf(RARE), rare, "the rare four");
-        assertEquals(Map.of(1, 17, 2, 21, 3, 22, 4, 15), perTier, "lines in each tier");
+        assertEquals(Map.of(1, 20, 2, 21, 3, 22, 4, 15), perTier, "lines in each tier");
     }
 
     private static final List<String> RARE = List.of("apoc_guns:maska_helmet", "apoc_guns:heavy_armor", "apoc_optics:thermal", "apoc_optics:white_phosphor");
