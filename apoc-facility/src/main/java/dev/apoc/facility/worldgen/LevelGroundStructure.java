@@ -54,7 +54,7 @@ public final class LevelGroundStructure extends Structure {
     /** The ground is looked at this often, in blocks, and at the building's corners. */
     private static final int STEP = 8;
 
-    private static final DeferredRegister<StructureType<?>> TYPES = DeferredRegister.create(Registries.STRUCTURE_TYPE, ApocFacility.MODID);
+    static final DeferredRegister<StructureType<?>> TYPES = DeferredRegister.create(Registries.STRUCTURE_TYPE, ApocFacility.MODID);
 
     public static final MapCodec<LevelGroundStructure> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             JigsawStructure.CODEC.forGetter(s -> s.building),
@@ -63,6 +63,7 @@ public final class LevelGroundStructure extends Structure {
             Earthwork.Settings.CODEC.optionalFieldOf("earthwork").forGetter(s -> s.earthwork)
     ).apply(i, LevelGroundStructure::new));
     private static final Supplier<StructureType<LevelGroundStructure>> TYPE = TYPES.register("level_ground", () -> () -> CODEC);
+    static final Supplier<StructureType<CoastalStructure>> COASTAL_TYPE = TYPES.register("coastal", () -> () -> CoastalStructure.CODEC);
 
     private final JigsawStructure building;
     private final int maxSlope;
@@ -203,7 +204,7 @@ public final class LevelGroundStructure extends Structure {
      * Moves the building up or down so that its ground floor is level with {@code ground}. The joints between its pieces go
      * with it: the land is shaped round them too ({@code Beardifier}).
      */
-    private static void midway(StructurePiecesBuilder pieces, int ground) {
+    static void midway(StructurePiecesBuilder pieces, int ground) {
         List<StructurePiece> list = pieces.build().pieces();
         int by = ground - groundFloor(list);
         for (StructurePiece piece : list) {

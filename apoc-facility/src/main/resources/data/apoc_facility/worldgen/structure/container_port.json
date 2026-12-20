@@ -1,0 +1,25 @@
+{
+  "type": "apoc_facility:coastal",
+  "land_depth": 98,
+  "max_land_slope": 18,
+  "min_land_share": 0.55,
+  "min_sea_share": 0.50,
+  "room": {
+    "set": "apoc_facility:coastal",
+    "reach": 48
+  },
+  "biomes": "#apoc_facility:has_structure/coastal",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none",
+  "start_pool": "apoc_facility:container_port/start",
+  "start_jigsaw_name": "apoc_facility:port_anchor",
+  "size": 7,
+  "start_height": {
+    "absolute": 0
+  },
+  "project_start_to_heightmap": "WORLD_SURFACE_WG",
+  "max_distance_from_center": 116,
+  "use_expansion_hack": false,
+  "liquid_settings": "ignore_waterlogging"
+}

@@ -1,0 +1,9 @@
+{
+  "values": [
+    "#minecraft:is_beach",
+    "minecraft:stony_shore",
+    "minecraft:ocean",
+    "minecraft:cold_ocean",
+    "minecraft:lukewarm_ocean"
+  ]
+}

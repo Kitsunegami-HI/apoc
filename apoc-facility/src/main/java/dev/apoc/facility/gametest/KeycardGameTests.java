@@ -59,7 +59,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class KeycardGameTests {
     private static final String EMPTY = "gametest/empty", BATCH = "keycards";
     private static final String NONE = "no lock", GREEN = "military_common", YELLOW = "military_hospital", BLUE = "modern_base", RED = "bunker_core",
-            PURPLE = "magitech_containment", STORAGE = "military_storage", ARMORY = "military_armory";
+            PURPLE = "magitech_containment", STORAGE = "military_storage", ARMORY = "military_armory",
+            IND_OPS = "industrial_ops", IND_CUSTOMS = "industrial_customs", IND_DIRECTOR = "industrial_director";
     /** Rolls enough for one in three hundred and thirty-three (the mall's yellow card) to turn up: that it does not is one in 10^26. */
     private static final int ROLLS = 20000;
 
@@ -138,6 +139,37 @@ public final class KeycardGameTests {
         h.succeed();
     }
 
+    /** In the small coastal buildings: the worker card everywhere, including the lighthouse's storeroom. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void theSmallCoastalBuildingsHaveTheWorkerCard(GameTestHelper h) {
+        check(h, 10, "fishing_pier", "fishing_pier/start", null, Map.of(
+                NONE, new Room(11, Map.of(FacilityItems.INDUSTRIAL_WORKER_CARD, 0.04))));
+        check(h, 11, "coastal_lighthouse", "coastal_lighthouse/start", null, Map.of(
+                NONE, new Room(13, Map.of(FacilityItems.INDUSTRIAL_WORKER_CARD, 0.04)),
+                STORAGE, new Room(3, Map.of(FacilityItems.INDUSTRIAL_WORKER_CARD, 0.04))));
+        h.succeed();
+    }
+
+    /** In the cargo wharf: the worker card about it, and the customs card behind the worker door. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void theCargoWharfLeadsFromWorkerToCustoms(GameTestHelper h) {
+        check(h, 12, "cargo_wharf", "cargo_wharf/start", "wharf_anchor", Map.of(
+                NONE, new Room(35, Map.of(FacilityItems.INDUSTRIAL_WORKER_CARD, 0.03)),
+                IND_OPS, new Room(5, Map.of(FacilityItems.INDUSTRIAL_CUSTOMS_CARD, 0.3))));
+        h.succeed();
+    }
+
+    /** In the container port: worker -> customs -> master card, with nothing behind the director door. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void theContainerPortLeadsFromWorkerToMaster(GameTestHelper h) {
+        check(h, 13, "container_port", "container_port/start", "port_anchor", Map.of(
+                NONE, new Room(134, Map.of(FacilityItems.INDUSTRIAL_WORKER_CARD, 0.03)),
+                IND_OPS, new Room(7, Map.of(FacilityItems.INDUSTRIAL_CUSTOMS_CARD, 0.3)),
+                IND_CUSTOMS, new Room(5, Map.of(FacilityItems.INDUSTRIAL_MASTER_CARD, 0.35)),
+                IND_DIRECTOR, room(6)));
+        h.succeed();
+    }
+
     /** In the small ones: the first card, whether the room is locked or not; but none in a safehouse. */
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
     public static void theSmallBuildingsHaveTheFirst(GameTestHelper h) {
@@ -176,7 +208,9 @@ public final class KeycardGameTests {
             for (ResourceLocation kind : drop.structures()) {
                 ResourceLocation twin = kind.withPath(path -> path.endsWith("_desert") ? path.substring(0, path.length() - "_desert".length()) : path + "_desert");
                 h.assertTrue(structures.contains(kind), id + " names no structure: " + kind);
-                h.assertTrue(drop.structures().contains(twin), id + " has " + kind + " but not " + twin);
+                if (structures.contains(twin)) {
+                    h.assertTrue(drop.structures().contains(twin), id + " has " + kind + " but not " + twin);
+                }
             }
         });
         h.succeed();

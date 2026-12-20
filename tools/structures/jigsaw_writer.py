@@ -204,6 +204,24 @@ class VoxelWorld:
     def place_box_truck_wreck(self, ox: int, oy: int, oz: int, facing: str) -> None:
         self._place_vehicle("apoc_facility:box_truck_wreck", 2, 3, 5, ox, oy, oz, facing)
 
+    def place_forklift_wreck(self, ox: int, oy: int, oz: int, facing: str) -> None:
+        self._place_vehicle("apoc_facility:forklift_wreck", 2, 2, 3, ox, oy, oz, facing)
+
+    def place_fishing_skiff_wreck(self, ox: int, oy: int, oz: int, facing: str, waterlogged: bool = True) -> None:
+        vw, vh, vl = 2, 2, 4
+        cw_dx, _, cw_dz = DIR_VEC[CW[facing]]
+        opp_dx, _, opp_dz = DIR_VEC[OPP[facing]]
+        for vz in range(vl):
+            for vy in range(vh):
+                for vx in range(vw):
+                    part = vx + vw * (vy + vh * vz)
+                    px = ox + cw_dx * vx + opp_dx * vz
+                    py = oy + vy
+                    pz = oz + cw_dz * vx + opp_dz * vz
+                    wet = "true" if (waterlogged and vy == 0) else "false"
+                    self.set(px, py, pz, "apoc_facility:fishing_skiff_wreck",
+                             {"facing": facing, "part": str(part), "waterlogged": wet})
+
     def place_reader(self, x: int, y: int, z: int, facing: str, lock_categories: list[str]) -> None:
         nbt = {
             "id": "apoc_facility:security_lock",
@@ -221,6 +239,16 @@ class VoxelWorld:
         self.fill(x0 + 1, y0 + 1, z0 + 1, x1 - 1, y0 + 1, z1 - 1, "apoc_facility:reinforced_floor_plate")
         self.fill(x0 + 1, y1 - 1, z0 + 1, x1 - 1, y1 - 1, z1 - 1, "apoc_facility:reinforced_ceiling_beam")
         self.fill(x0 + 2, y0 + 2, z0 + 2, x1 - 2, y1 - 2, z1 - 2, "minecraft:air")
+
+    def build_architectural_vault(self, x0: int, y0: int, z0: int, x1: int, y1: int, z1: int) -> None:
+        self.fill(x0, y0, z0, x1, y1, z1, "apoc_facility:reinforced_architectural_wall")
+        self.fill(x0 + 1, y0 + 1, z0 + 1, x1 - 1, y1 - 1, z1 - 1, "apoc_facility:reinforced_architectural_panel")
+        self.fill(x0 + 1, y0 + 1, z0 + 1, x1 - 1, y0 + 1, z1 - 1, "apoc_facility:reinforced_architectural_floor")
+        self.fill(x0 + 1, y1 - 1, z0 + 1, x1 - 1, y1 - 1, z1 - 1, "apoc_facility:reinforced_architectural_ceiling")
+        self.fill(x0 + 2, y0 + 2, z0 + 2, x1 - 2, y1 - 2, z1 - 2, "minecraft:air")
+
+    def carve_security_glass_window(self, x0: int, y0: int, z0: int, x1: int, y1: int, z1: int) -> None:
+        self.fill(x0, y0, z0, x1, y1, z1, "apoc_facility:reinforced_security_glass")
 
     def add_roof_railing(
         self, x0: int, y: int, z0: int, x1: int, z1: int, corner_block: str,
@@ -262,6 +290,8 @@ class VoxelWorld:
         if not self.in_bounds(x, y - 1, z):
             return False
         name, _, _ = self.get(x, y - 1, z)
+        if name in ("minecraft:water", "minecraft:lava"):
+            return False
         if y == 1 and name == "minecraft:structure_void":
             return True
         return name not in NON_COLLIDING_PASSABLE
@@ -280,6 +310,27 @@ class VoxelWorld:
             for sdx, sdz in side_dirs
         )
         assert ok_side, f"Generator at {(gx, gy, gz)} needs at least one clear adjacent lateral side"
+
+    def assert_no_floating_blocks(self) -> None:
+        """Assert every placed non-air/non-void block connects in 6 directions to y <= 0 (ground/waterline)."""
+        placed = {
+            pos: name for pos, (name, _props, _nbt) in self.cells.items()
+            if name not in ("minecraft:air", "minecraft:structure_void")
+        }
+        seeds = [pos for pos in placed if pos[1] <= 0]
+        visited = set(seeds)
+        q = deque(seeds)
+        while q:
+            cx, cy, cz = q.popleft()
+            for dx, dy, dz in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
+                nxt = (cx + dx, cy + dy, cz + dz)
+                if nxt in placed and nxt not in visited:
+                    visited.add(nxt)
+                    q.append(nxt)
+        floating = sorted(pos for pos in placed if pos not in visited)
+        if floating:
+            sample = ", ".join(f"{p}={placed[p]}" for p in floating[:20])
+            raise AssertionError(f"Found {len(floating)} floating block(s) disconnected from y<=0: {sample}")
 
     def audit(
         self,
@@ -365,6 +416,7 @@ class VoxelWorld:
         for tgt in unlocked_targets:
             assert tgt in walked, f"Unlocked target {tgt} is unreachable from {entrance_seed}"
 
+        self.assert_no_floating_blocks()
         unlocked_cnt, locked_cnt = 0, 0
         for pos, (name, props, _) in self.cells.items():
             if is_searchable_container(name, props):

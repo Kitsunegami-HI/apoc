@@ -1,0 +1,26 @@
+{
+  "structures": [
+    {
+      "structure": "apoc_facility:fishing_pier",
+      "weight": 8
+    },
+    {
+      "structure": "apoc_facility:coastal_lighthouse",
+      "weight": 6
+    },
+    {
+      "structure": "apoc_facility:cargo_wharf",
+      "weight": 5
+    },
+    {
+      "structure": "apoc_facility:container_port",
+      "weight": 24
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 10,
+    "separation": 6,
+    "salt": 49208173
+  }
+}
