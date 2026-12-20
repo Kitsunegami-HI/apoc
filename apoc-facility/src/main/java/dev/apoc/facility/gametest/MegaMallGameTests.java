@@ -156,7 +156,7 @@ public final class MegaMallGameTests {
         StructureSet set = registries.registryOrThrow(Registries.STRUCTURE_SET).get(room.set());
         for (StructureSet.StructureSelectionEntry entry : set.structures()) {
             Structure structure = entry.structure().value();
-            if (structure instanceof LevelGroundStructure building && building.room().isPresent()) continue;
+            if (makesRoom(structure)) continue;
             ResourceLocation id = registries.registryOrThrow(Registries.STRUCTURE).getKey(structure);
             Set<Rotation> turned = new HashSet<>();
             for (int i = 0; i < 64 && turned.size() < 4; i++) {
@@ -207,7 +207,7 @@ public final class MegaMallGameTests {
                     ChunkPos nearer = new ChunkPos(there.x + Integer.signum(at.x - there.x), there.z + Integer.signum(at.z - there.z));
                     for (StructureSet.StructureSelectionEntry entry : set.structures()) {
                         Structure other = entry.structure().value();
-                        if (other instanceof LevelGroundStructure building && building.room().isPresent()) continue;
+                        if (makesRoom(other)) continue;
                         for (ChunkPos from : List.of(there, nearer)) {
                             StructureStart next = onFlatLand(h, other, from);
                             h.assertTrue(next.isValid(), registries.registryOrThrow(Registries.STRUCTURE).getKey(other) + " does not stand on flat land at " + from);
@@ -227,6 +227,12 @@ public final class MegaMallGameTests {
     }
 
     private static final long FLAT_SEED = 20261217L;
+
+    /** Whether {@code structure} makes room for itself as the mall does (the mall, the container port): it is not one to make room for. */
+    private static boolean makesRoom(Structure structure) {
+        return structure instanceof LevelGroundStructure building && building.room().isPresent()
+                || structure instanceof dev.apoc.facility.worldgen.CoastalStructure coastal && coastal.room().isPresent();
+    }
 
     /** {@code structure} started in {@code at} of the test world, whose land is flat and fits everything, in any biome. */
     private static StructureStart onFlatLand(GameTestHelper h, Structure structure, ChunkPos at) {

@@ -5,7 +5,7 @@
   "min_land_share": 0.55,
   "min_sea_share": 0.50,
   "room": {
-    "set": "apoc_facility:coastal",
+    "set": "apoc_facility:military",
     "reach": 48
   },
   "biomes": "#apoc_facility:has_structure/coastal",
