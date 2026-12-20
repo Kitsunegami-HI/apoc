@@ -74,6 +74,7 @@ NON_COLLIDING_PASSABLE = {
     "apoc_facility:quarantine_strip_curtain",
     "apoc_facility:blood_decal",
     "apoc_facility:security_eas_gate",
+    "apoc_facility:ceiling_rail",
 }
 
 OPEN_DELTA = {
@@ -374,6 +375,100 @@ def auto_connect_cells(cells: dict, in_bounds_fn) -> None:
                 nb, _ = nb_cell(x + dx, y, z + dz)
                 new_props[dname] = "true" if nb == "apoc_facility:blood_decal" else "false"
             cells[(x, y, z)] = (name, new_props, nbt)
+        elif name == "apoc_facility:rail_motor":
+            new_props = dict(props)
+            facing = new_props.get("facing", "north")
+            new_props["facing"] = facing
+            new_props["powered"] = new_props.get("powered", "true")
+            new_props["broken"] = new_props.get("broken", "false")
+            odx, _, odz = DIR_VEC[OPP[facing]]
+            bn, bp = nb_cell(x + odx, y, z + odz)
+            new_props["wall"] = "true" if is_sturdy_face(bn, bp, facing) else "false"
+            cells[(x, y, z)] = (name, new_props, nbt)
+
+    # Second pass: compute ceiling_rail connections, mount mode, and BFS powered state matching CeilingRailBlock/Network.
+    rail_nodes = {"apoc_facility:ceiling_rail", "apoc_facility:rail_motor"}
+
+    def _is_empty_col(px: int, py: int, pz: int) -> bool:
+        n, _ = nb_cell(px, py, pz)
+        return n in NON_COLLIDING_PASSABLE
+
+    def _find_rail_nb(px: int, py: int, pz: int, dx: int, dz: int):
+        sn, _ = nb_cell(px + dx, py, pz + dz)
+        if sn in rail_nodes:
+            return (px + dx, py, pz + dz)
+        an, _ = nb_cell(px, py + 1, pz)
+        un, _ = nb_cell(px + dx, py + 1, pz + dz)
+        if an not in rail_nodes and _is_empty_col(px + dx, py, pz + dz) and un in rail_nodes:
+            return (px + dx, py + 1, pz + dz)
+        bn, _ = nb_cell(px, py - 1, pz)
+        dn, _ = nb_cell(px + dx, py - 1, pz + dz)
+        if bn not in rail_nodes and sn not in rail_nodes and _is_empty_col(px, py - 1, pz) and dn in rail_nodes:
+            return (px + dx, py - 1, pz + dz)
+        return None
+
+    rail_positions: list[tuple[int, int, int]] = []
+    for (x, y, z), (name, props, nbt) in list(cells.items()):
+        if name != "apoc_facility:ceiling_rail":
+            continue
+        rail_positions.append((x, y, z))
+        new_props = dict(props)
+        new_props["broken"] = new_props.get("broken", "false")
+        new_props["powered"] = "false"
+        for dname, dx, dz in dirs:
+            new_props[dname] = "true" if _find_rail_nb(x, y, z, dx, dz) is not None else "false"
+        an, ap = nb_cell(x, y + 1, z)
+        if not is_sturdy_face(an, ap, "north"):
+            a2n, a2p = nb_cell(x, y + 2, z)
+            new_props["mount"] = "suspended" if is_sturdy_face(a2n, a2p, "north") else "flush"
+        else:
+            f4n, f4p = nb_cell(x, y - 4, z)
+            if (
+                _is_empty_col(x, y - 1, z)
+                and _is_empty_col(x, y - 2, z)
+                and _is_empty_col(x, y - 3, z)
+                and is_sturdy_face(f4n, f4p, "north")
+            ):
+                new_props["mount"] = "drop"
+            else:
+                new_props["mount"] = "flush"
+        cells[(x, y, z)] = (name, new_props, nbt)
+
+    if rail_positions:
+        visited: set[tuple[int, int, int]] = set()
+        for start in rail_positions:
+            if start in visited:
+                continue
+            _, sp, _ = cells[start]
+            if sp.get("broken") == "true":
+                continue
+            comp: list[tuple[int, int, int]] = []
+            q = deque([start])
+            visited.add(start)
+            powered = False
+            while q:
+                cx, cy, cz = q.popleft()
+                comp.append((cx, cy, cz))
+                for dname, dx, dz in dirs:
+                    nb_pos = _find_rail_nb(cx, cy, cz, dx, dz)
+                    if nb_pos is None:
+                        continue
+                    nb_name, nb_props, _ = cells[nb_pos]
+                    if nb_name == "apoc_facility:rail_motor":
+                        if nb_props.get("broken") != "true" and nb_props.get("powered") == "true":
+                            powered = True
+                    elif nb_name == "apoc_facility:ceiling_rail" and nb_props.get("broken") != "true":
+                        odx, _, odz = DIR_VEC[OPP[dname]]
+                        if _find_rail_nb(nb_pos[0], nb_pos[1], nb_pos[2], odx, odz) == (cx, cy, cz):
+                            if nb_pos not in visited:
+                                visited.add(nb_pos)
+                                q.append(nb_pos)
+            if powered:
+                for p in comp:
+                    rn, rp, rnbt = cells[p]
+                    rp = dict(rp)
+                    rp["powered"] = "true"
+                    cells[p] = (rn, rp, rnbt)
 
 
 def audit_blockstates(cells: dict, in_bounds_fn) -> None:

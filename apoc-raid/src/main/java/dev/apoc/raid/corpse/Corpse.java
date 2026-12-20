@@ -141,10 +141,15 @@ public abstract class Corpse extends Entity implements Searchable {
     @Override
     public void tick() {
         super.tick();
-        if (!isNoGravity()) setDeltaMovement(getDeltaMovement().add(0, -0.04, 0));
-        move(MoverType.SELF, getDeltaMovement());
-        setDeltaMovement(getDeltaMovement().multiply(0.5, 0.98, 0.5));
-        if (onGround()) setDeltaMovement(getDeltaMovement().multiply(1, 0, 1));
+        // As a dropped item lies: once still on the ground, looked at again only every fourth tick, so it falls once its
+        // ground goes. Many lie about after a fight.
+        boolean still = onGround() && getDeltaMovement().lengthSqr() < 1e-4;
+        if (!still || (tickCount + getId()) % 4 == 0) {
+            if (!isNoGravity()) setDeltaMovement(getDeltaMovement().add(0, -0.04, 0));
+            move(MoverType.SELF, getDeltaMovement());
+            setDeltaMovement(getDeltaMovement().multiply(0.5, 0.98, 0.5));
+            if (onGround()) setDeltaMovement(getDeltaMovement().multiply(1, 0, 1));
+        }
         // Come to rest somewhere new: fallen there, or washed up, or just read from a save of before corpses had poses.
         if (!level().isClientSide && onGround() && getDeltaMovement().lengthSqr() < 1e-4 && (laidAt == null || laidAt.distanceToSqr(position()) > 0.01)) lay();
         placeParts();

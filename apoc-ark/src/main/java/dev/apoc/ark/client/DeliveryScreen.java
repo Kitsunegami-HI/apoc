@@ -31,7 +31,7 @@ public final class DeliveryScreen extends StorageScreen<DeliveryMenu> {
     @Override
     protected void init() {
         super.init();
-        send = addRenderableWidget(new UiButton(leftPos + imageWidth - BUTTON_WIDTH, topPos + DeliveryMenu.BAR_Y, BUTTON_WIDTH, DeliveryMenu.BAR_HEIGHT,
+        send = addRenderableWidget(new UiButton(leftPos + StorageMenu.WIDTH - BUTTON_WIDTH, topPos + DeliveryMenu.BAR_Y, BUTTON_WIDTH, DeliveryMenu.BAR_HEIGHT,
                 Component.translatable("apoc_ark.delivery.send"),
                 b -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, DeliveryMenu.SEND)));
     }

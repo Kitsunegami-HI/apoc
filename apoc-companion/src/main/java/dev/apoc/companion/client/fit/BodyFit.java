@@ -45,15 +45,10 @@ public final class BodyFit {
         try {
             Box head = own(rig, "Head");
             fit.parts.put(PlayerPart.HEAD, List.of(seg("Head", 0, 1, head.maxY, head.minY, head)));
-            // What goes on her head goes over her hair: round the volume her model marks with a bone HelmetFit, or else
-            // round her skull and the bone BaseHair (the bulk of the hair, as TLM's models name it), whichever there is.
+            // What goes on her head goes over her hair: round her skull and the bone BaseHair (the bulk of the hair, as
+            // TLM's models name it), if she has it. Hair that stands out past that is hers to tuck in ({@link Covers#HELMET_FIT}).
             Box hat = head;
-            for (String name : new String[] {"HelmetFit", "BaseHair"}) {
-                if (rig.bone(name) != null && !rig.bone(name).getCubes().isEmpty()) {
-                    hat = head.union(own(rig, name));
-                    break;
-                }
-            }
+            if (rig.bone("BaseHair") != null && !rig.bone("BaseHair").getCubes().isEmpty()) hat = head.union(own(rig, "BaseHair"));
             fit.parts.put(PlayerPart.HAT, List.of(seg("Head", 0, 1, hat.maxY, head.minY, hat)));
             GeoBone eyes = rig.bone("Eyes");
             if (eyes != null) {

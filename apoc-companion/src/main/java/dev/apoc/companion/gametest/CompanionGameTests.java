@@ -9,6 +9,7 @@ import dev.apoc.companion.Outfit;
 import dev.apoc.gear.ApocGear;
 import dev.apoc.gear.Gear;
 import dev.apoc.gear.GearSlot;
+import dev.apoc.gear.ground.GroundBackpackEntity;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.UUID;
 import net.minecraft.gametest.framework.GameTest;
@@ -176,7 +177,7 @@ public final class CompanionGameTests {
         h.succeed();
     }
 
-    /** She drops everything she wears and holds, apoc-gear's too, once; whatever the mob loot rule says. */
+    /** She drops everything she wears and holds, apoc-gear's too (a backpack lies as a ground backpack), once; whatever the mob loot rule says. */
     @GameTest(template = EMPTY)
     public static void sheDropsWhatSheWears(GameTestHelper h) {
         h.getLevel().getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBLOOT).set(false, h.getLevel().getServer());
@@ -190,10 +191,12 @@ public final class CompanionGameTests {
             var drops = h.getLevel().getEntitiesOfClass(ItemEntity.class, around);
             long chest = drops.stream().filter(e -> e.getItem().is(Items.IRON_CHESTPLATE)).count();
             long sword = drops.stream().filter(e -> e.getItem().is(Items.IRON_SWORD)).count();
-            long pack = drops.stream().filter(e -> e.getItem().is(ApocGear.DAYPACK.get())).count();
+            var packs = h.getLevel().getEntitiesOfClass(GroundBackpackEntity.class, around);
+            long pack = packs.stream().filter(e -> e.getBackpack().is(ApocGear.DAYPACK.get())).count();
             h.assertTrue(chest == 1 && sword == 1 && pack == 1, "dropped chest " + chest + ", sword " + sword + ", backpack " + pack);
             h.assertTrue(Gear.of(companion).get(GearSlot.BACKPACK).isEmpty(), "the backpack is still on her as well");
             drops.forEach(ItemEntity::discard);
+            packs.forEach(GroundBackpackEntity::discard);
             h.getLevel().getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBLOOT).set(true, h.getLevel().getServer());
             h.succeed();
         });

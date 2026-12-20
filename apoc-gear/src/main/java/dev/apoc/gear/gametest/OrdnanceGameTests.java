@@ -4,12 +4,12 @@ import com.mojang.authlib.GameProfile;
 import dev.apoc.fx.Smokes;
 import dev.apoc.gear.ApocGear;
 import dev.apoc.gear.Gear;
+import dev.apoc.gear.GearConfig;
 import dev.apoc.gear.GearSlot;
 import dev.apoc.gear.ordnance.C2ChargeBlock;
 import dev.apoc.gear.ordnance.C4ChargeBlock;
 import dev.apoc.gear.ordnance.ClaymoreBlock;
 import dev.apoc.gear.ordnance.ClaymoreBlockEntity;
-import dev.apoc.gear.ordnance.GlowStickBlock;
 import dev.apoc.gear.ordnance.GlowStickBlockEntity;
 import dev.apoc.gear.ordnance.HazardZoneEntity;
 import dev.apoc.gear.ordnance.M57DetonatorItem;
@@ -50,6 +50,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.tags.TagKey;
@@ -800,22 +801,42 @@ public final class OrdnanceGameTests {
                 viewer.setYRot(180.0F);
                 viewer.setYHeadRot(180.0F);
                 int facingHold = OrdnanceBlast.computeFlashHoldTicks(viewer, flashAt, OrdnanceSpec.M84_FLASHBANG);
+                OrdnanceBlast.StunHit facingStun = OrdnanceBlast.computeStun(viewer, flashAt, OrdnanceSpec.M84_FLASHBANG, 1.0F);
                 viewer.setYRot(90.0F);
                 viewer.setYHeadRot(90.0F);
                 int sideHold = OrdnanceBlast.computeFlashHoldTicks(viewer, flashAt, OrdnanceSpec.M84_FLASHBANG);
+                OrdnanceBlast.StunHit sideStun = OrdnanceBlast.computeStun(viewer, flashAt, OrdnanceSpec.M84_FLASHBANG, 1.0F);
                 viewer.setYRot(0.0F);
                 viewer.setYHeadRot(0.0F);
                 int awayFarHold = OrdnanceBlast.computeFlashHoldTicks(viewer, flashAt, OrdnanceSpec.M84_FLASHBANG);
+                OrdnanceBlast.StunHit awayStun = OrdnanceBlast.computeStun(viewer, flashAt, OrdnanceSpec.M84_FLASHBANG, 1.0F);
 
                 viewer.setYRot(180.0F);
                 viewer.setYHeadRot(180.0F);
                 Gear.of(viewer).set(GearSlot.EYES, new ItemStack(ApocGear.TACTICAL_GOGGLES.get()));
                 int gogglesHold = OrdnanceBlast.computeFlashHoldTicks(viewer, flashAt, OrdnanceSpec.M84_FLASHBANG);
+                OrdnanceBlast.StunHit gogglesStun = OrdnanceBlast.computeStun(viewer, flashAt, OrdnanceSpec.M84_FLASHBANG, 1.0F);
+
+                OrdnanceBlast.StunHit zaryaStun = OrdnanceBlast.computeStun(viewer, flashAt, OrdnanceSpec.ZARYA3_FLASHBANG, 1.0F);
+                OrdnanceBlast.StunHit nineBangStun = OrdnanceBlast.computeStun(viewer, flashAt, OrdnanceSpec.NINE_BANG, 0.85F);
+                OrdnanceBlast.StunHit walledStun = OrdnanceBlast.computeStun(
+                        viewer, h.absoluteVec(new Vec3(3.5, 1.25, 7.5)), OrdnanceSpec.M84_FLASHBANG, 1.0F);
 
                 h.assertTrue(facingHold > sideHold && sideHold > awayFarHold && awayFarHold == 0,
                         "expected facing > side > away(0) at 5m, got " + facingHold + "/" + sideHold + "/" + awayFarHold);
                 h.assertTrue(gogglesHold > 0 && gogglesHold < facingHold,
                         "expected eye protection to shorten flash hold (" + gogglesHold + " vs " + facingHold + ")");
+                h.assertTrue(facingStun.active() && facingStun.equals(sideStun) && facingStun.equals(awayStun),
+                        "concussion must NOT diminish when facing away: " + facingStun + " / " + sideStun + " / " + awayStun);
+                h.assertTrue(facingStun.equals(gogglesStun),
+                        "eye protection must NOT diminish acoustic concussion: " + gogglesStun + " vs " + facingStun);
+                h.assertTrue(zaryaStun.strength() > facingStun.strength() && facingStun.strength() > nineBangStun.strength()
+                                && nineBangStun.active(),
+                        "expected Zarya-3 > M84 > 9-Bang concussion strength: "
+                                + zaryaStun + " / " + facingStun + " / " + nineBangStun);
+                h.assertTrue(zaryaStun.holdTicks() > facingStun.holdTicks() && facingStun.holdTicks() > nineBangStun.holdTicks(),
+                        "expected Zarya-3 > M84 > 9-Bang concussion hold ticks");
+                h.assertTrue(!walledStun.active(), "solid wall should block stun concussion");
             } catch (Throwable t) {
                 releaseArena(h);
                 throw t;
@@ -1080,10 +1101,10 @@ public final class OrdnanceGameTests {
 
         h.runAtTickTime(16, () -> {
             try {
-                BlockState spent = h.getBlockState(new BlockPos(5, 1, 3));
-                h.assertTrue(!spent.getValue(GlowStickBlock.LIT)
-                                && spent.getLightEmission(h.getLevel(), h.absolutePos(new BlockPos(5, 1, 3))) == 0,
-                        "burned-out road flare should extinguish to LIT=false and light 0");
+                assertAir(h, 5, 1, 3, "a burned-out road flare should be gone");
+                h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class,
+                                new AABB(h.absoluteVec(new Vec3(0, 0, 0)), h.absoluteVec(new Vec3(16, 6, 16)))).isEmpty(),
+                        "a burned-out road flare leaves no item");
                 h.succeed();
             } finally {
                 releaseArena(h);
@@ -1628,6 +1649,98 @@ public final class OrdnanceGameTests {
                 h.succeed();
             } finally {
                 cleanup.run();
+            }
+        });
+    }
+
+    /**
+     * A chemlight a player puts down or throws glows its time and is gone, as a block (its scheduled tick, which goes with
+     * it if it is picked up first) and lying as an entity; one a structure or a command puts there glows for good; a road
+     * flare is not timed so, it burns out.
+     */
+    @GameTest(template = ARENA, batch = "ordnance_chemlight_time", timeoutTicks = 60)
+    public static void chemlightsGoOutAfterTheirTime(GameTestHelper h) {
+        prepareArena(h);
+        AtomicReference<ThrownGlowStickEntity> lyingRef = new AtomicReference<>();
+        AtomicReference<ThrownGlowStickEntity> flareRef = new AtomicReference<>();
+        BlockPos green = new BlockPos(3, 1, 3), ir = new BlockPos(5, 1, 3), flare = new BlockPos(7, 1, 3);
+        BlockPos thrown = new BlockPos(11, 1, 3);
+        h.runAtTickTime(2, () -> {
+            try {
+                // Set there as a structure or a command sets blocks: not timed.
+                h.setBlock(green, Ordnance.CHEMLIGHT_GREEN_BLOCK.get().defaultBlockState());
+                h.setBlock(flare, Ordnance.ROAD_FLARE_BLOCK.get().defaultBlockState());
+                ServerLevel level = h.getLevel();
+                h.assertTrue(!level.getBlockTicks().hasScheduledTick(h.absolutePos(green), Ordnance.CHEMLIGHT_GREEN_BLOCK.get()),
+                        "a chemlight a structure or a command put there should glow for good");
+                h.assertTrue(!level.getBlockTicks().hasScheduledTick(h.absolutePos(flare), Ordnance.ROAD_FLARE_BLOCK.get()),
+                        "a road flare burns out instead");
+
+                ServerPlayer picker = player(h, 5.5, 1.0, 4.5, 180.0F, 60.0F);
+                try {
+                    // Put down by hand (sneak + right-click on the floor): timed.
+                    picker.setShiftKeyDown(true);
+                    picker.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Ordnance.CHEMLIGHT_IR.get()));
+                    BlockPos floor = h.absolutePos(ir.below());
+                    picker.gameMode.useItemOn(picker, level, picker.getMainHandItem(), InteractionHand.MAIN_HAND,
+                            new BlockHitResult(Vec3.atCenterOf(floor).add(0.0, 0.5, 0.0), Direction.UP, floor, false));
+                    h.assertTrue(h.getBlockState(ir).is(Ordnance.CHEMLIGHT_IR_BLOCK.get()), "sneak + right-click should put the chemlight down");
+                    h.assertTrue(level.getBlockTicks().hasScheduledTick(h.absolutePos(ir), Ordnance.CHEMLIGHT_IR_BLOCK.get()),
+                            "a chemlight put down by hand should have its glow timed");
+                    picker.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+
+                    // Picked up first, its tick goes with it: one put down there again is timed afresh.
+                    BlockState irState = h.getBlockState(ir);
+                    irState.useWithoutItem(level, picker, new BlockHitResult(Vec3.atCenterOf(h.absolutePos(ir)), Direction.UP,
+                            h.absolutePos(ir), false));
+                    assertAir(h, 5, 1, 3, "a picked-up chemlight leaves no block");
+                    h.assertTrue(!level.getBlockTicks().hasScheduledTick(h.absolutePos(ir), Ordnance.CHEMLIGHT_IR_BLOCK.get()),
+                            "a picked-up chemlight's glow should not stay timed where it lay");
+                } finally {
+                    leave(picker);
+                }
+
+                dropStick(h, new ItemStack(Ordnance.CHEMLIGHT_BLUE.get()), new Vec3(11.5, 1.6, 3.5), null);
+                h.setBlock(6, 1, 6, Blocks.STONE_SLAB);
+                lyingRef.set(dropStick(h, new ItemStack(Ordnance.CHEMLIGHT_GREEN.get()), new Vec3(6.5, 2.2, 6.5), null));
+                h.setBlock(9, 1, 6, Blocks.STONE_SLAB);
+                flareRef.set(dropStick(h, new ItemStack(Ordnance.ROAD_FLARE.get()), new Vec3(9.5, 2.2, 6.5), null));
+            } catch (Throwable t) {
+                releaseArena(h);
+                throw t;
+            }
+        });
+        h.runAtTickTime(14, () -> {
+            try {
+                // Thrown onto a floor that holds it: a block, timed; its time comes and it is gone, leaving nothing.
+                ServerLevel level = h.getLevel();
+                h.assertTrue(h.getBlockState(thrown).is(Ordnance.CHEMLIGHT_BLUE_BLOCK.get()), "a thrown chemlight should become a block");
+                h.assertTrue(level.getBlockTicks().hasScheduledTick(h.absolutePos(thrown), Ordnance.CHEMLIGHT_BLUE_BLOCK.get()),
+                        "a thrown chemlight should have its glow timed");
+                h.getBlockState(thrown).tick(level, h.absolutePos(thrown), level.random);
+                assertAir(h, 11, 1, 3, "a chemlight whose glow is spent should be gone");
+                h.assertTrue(h.getBlockState(green).is(Ordnance.CHEMLIGHT_GREEN_BLOCK.get()), "an untimed chemlight should still glow");
+
+                ThrownGlowStickEntity lying = lyingRef.get();
+                h.assertTrue(lying.isAlive() && lying.isResting(), "a chemlight on a slab should lie there as an entity");
+                h.assertTrue(lying.glowedTicks() > 0, "a lying chemlight should count its glow");
+                lying.setGlowedTicks(GearConfig.chemlightTicks() - 3);
+                flareRef.get().setGlowedTicks(GearConfig.chemlightTicks() - 3);
+            } catch (Throwable t) {
+                releaseArena(h);
+                throw t;
+            }
+        });
+        h.runAtTickTime(20, () -> {
+            try {
+                h.assertTrue(lyingRef.get().isRemoved(), "a lying chemlight whose glow is spent should be gone");
+                h.assertTrue(flareRef.get().isAlive(), "a lying road flare goes when it burns out, not on a chemlight's time");
+                h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class,
+                                new AABB(h.absoluteVec(new Vec3(0, 0, 0)), h.absoluteVec(new Vec3(16, 6, 16)))).isEmpty(),
+                        "a spent chemlight leaves no item");
+                h.succeed();
+            } finally {
+                releaseArena(h);
             }
         });
     }

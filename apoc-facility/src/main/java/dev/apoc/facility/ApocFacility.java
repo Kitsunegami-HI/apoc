@@ -4,6 +4,7 @@ import dev.apoc.facility.coastal.CoastalBlocks;
 import dev.apoc.facility.commercial.CommercialBlocks;
 import dev.apoc.facility.light.FacilityLights;
 import dev.apoc.facility.medical.MedicalBlocks;
+import dev.apoc.facility.military.CeilingRailNetwork;
 import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.radiation.RadiationSources;
 import dev.apoc.facility.safehouse.Safehouses;
@@ -51,6 +52,7 @@ public final class ApocFacility {
         LevelGroundStructure.register(modBus);
         SunkPoolElement.register(modBus);
         SiteKeys.register(modBus);
+        CeilingRailNetwork.register();
     }
 
     public static ResourceLocation id(String path) {

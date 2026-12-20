@@ -36,6 +36,10 @@ public final class LampLights {
             lamp(CommercialBlocks.ATM_KIOSK.get(), 0x60E8B8, 0.42f, 0.28f);
             lamp(CoastalBlocks.LIGHTHOUSE_BEACON_LAMP.get(), 0xFFE898, 0.25f, 0.45f);
             lamp(CoastalBlocks.PORT_WARNING_STROBE.get(), 0xFFA820, 0.75f, 0.50f);
+            LocalLights.register(MilitaryBlocks.RAIL_MOTOR.get(), state -> {
+                int reach = state.getLightEmission();
+                return reach == 0 ? null : new LocalLight(0x40FF78, 0.50f, reach, Flicker.STEADY, 0.30f);
+            });
         });
     }
 

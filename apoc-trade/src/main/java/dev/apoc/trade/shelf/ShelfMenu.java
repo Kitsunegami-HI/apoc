@@ -143,7 +143,7 @@ public final class ShelfMenu extends PointMenu<ShelfView> {
         return Trust.risen(viewer, faction.get(), before, text);
     }
 
-    /** Sells inventory slots {@code slots} to the merchant if that fetches {@code expected}, and tells the player how it went. */
+    /** Sells the player's slots {@code slots} to the merchant if that fetches {@code expected}, and tells the player how it went. */
     public Recycling.Result sell(List<Integer> slots, long expected) {
         markDirty();
         if (buyback.isEmpty()) return Recycling.Result.of(Recycling.Outcome.NOTHING);

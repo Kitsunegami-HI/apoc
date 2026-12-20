@@ -8,6 +8,8 @@ import dev.apoc.gear.client.ordnance.ReconClient;
 import dev.apoc.gear.client.ordnance.ThrownGlowStickRenderer;
 import dev.apoc.gear.client.ordnance.ThrownOrdnanceRenderer;
 import dev.apoc.gear.client.ordnance.TripwireTrapRenderer;
+import dev.apoc.gear.ground.GroundBackpackMenu;
+import dev.apoc.gear.ground.GroundBackpacks;
 import dev.apoc.gear.loadout.LoadoutMenu;
 import dev.apoc.gear.loadout.LoadoutPackets;
 import dev.apoc.gear.ordnance.Ordnance;
@@ -35,6 +37,7 @@ public final class GearClient {
     @SubscribeEvent
     static void screens(RegisterMenuScreensEvent event) {
         event.register(LoadoutMenu.TYPE.get(), LoadoutScreen::new);
+        event.register(GroundBackpackMenu.TYPE.get(), GroundBackpackScreen::new);
     }
 
     /**
@@ -59,6 +62,7 @@ public final class GearClient {
 
     @SubscribeEvent
     static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(GroundBackpacks.TYPE.get(), GroundBackpackRenderer::new);
         event.registerEntityRenderer(Ordnance.THROWN_ORDNANCE.get(), ThrownOrdnanceRenderer::new);
         event.registerEntityRenderer(Ordnance.THROWN_GLOW_STICK.get(), ThrownGlowStickRenderer::new);
         event.registerEntityRenderer(Ordnance.HAZARD_ZONE.get(), HazardZoneRenderer::new);
@@ -98,6 +102,8 @@ public final class GearClient {
     @SubscribeEvent
     static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
+            ApocGear.CARRIERS.forEach(item ->
+                    ItemProperties.register(item.get(), Patterns.property(), (stack, level, entity, seed) -> Patterns.index(stack)));
             ApocGear.WEARABLES.forEach(item ->
                     ItemProperties.register(item.get(), Patterns.property(), (stack, level, entity, seed) -> Patterns.index(stack)));
             OrdnanceClientFx.init();

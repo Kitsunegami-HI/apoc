@@ -1,6 +1,7 @@
 package dev.apoc.gear.loadout;
 
 import dev.apoc.gear.ApocGear;
+import dev.apoc.gear.Carrier;
 import dev.apoc.gear.CarrierInventory;
 import dev.apoc.gear.GearSync;
 import io.netty.buffer.ByteBuf;
@@ -29,6 +30,9 @@ public final class LoadoutPackets {
                 .playToServer(Sort.TYPE, Sort.STREAM_CODEC, (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) sort(player);
                 })
+                .playToServer(DumpCarrier.TYPE, DumpCarrier.STREAM_CODEC, (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer player) CarrierDump.dumpWorn(player, payload.kind());
+                })
                 .playToClient(GearSync.TYPE, GearSync.STREAM_CODEC, (payload, context) -> GearSync.received(payload, context.player())));
     }
 
@@ -54,6 +58,18 @@ public final class LoadoutPackets {
 
         @Override
         public Type<Sort> type() {
+            return TYPE;
+        }
+    }
+
+    /** Unload the player's worn rig or backpack and dump its emptied shell plus contents into the open container. */
+    public record DumpCarrier(Carrier.Kind kind) implements CustomPacketPayload {
+        public static final Type<DumpCarrier> TYPE = new Type<>(ApocGear.id("dump_carrier"));
+        public static final StreamCodec<ByteBuf, DumpCarrier> STREAM_CODEC =
+                Carrier.Kind.STREAM_CODEC.map(DumpCarrier::new, DumpCarrier::kind);
+
+        @Override
+        public Type<DumpCarrier> type() {
             return TYPE;
         }
     }

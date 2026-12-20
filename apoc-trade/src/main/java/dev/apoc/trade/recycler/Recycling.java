@@ -4,16 +4,13 @@ import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeClock;
 import dev.apoc.trade.TradeConfig;
-import dev.apoc.trade.point.PointMenu;
+import dev.apoc.trade.point.PlayerSlots;
 import dev.apoc.trade.wallet.TradeWallet;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
 /** Selling scrap to a recycler: what it would fetch, and the sale itself. */
@@ -68,7 +65,7 @@ public final class Recycling {
         CAP_REACHED,
         /** The money could not be paid in (the account would overflow); nothing was taken. */
         FAILED,
-        /** The slots were not 0 to 35, or named one twice. */
+        /** The slots were not the player's ({@link PlayerSlots}), or named one twice. */
         BAD_SLOTS,
         /** The sale would not fetch what the screen showed (the items or prices changed): nothing was sold. */
         CHANGED
@@ -80,15 +77,14 @@ public final class Recycling {
         }
     }
 
-    /** Whether {@code slots} are inventory slots, none of them twice. */
+    /** Whether {@code slots} are the player's slots ({@link PlayerSlots}), none of them twice. */
     public static boolean validSlots(List<Integer> slots) {
-        Set<Integer> seen = new HashSet<>();
-        for (int slot : slots) if (slot < 0 || slot >= PointMenu.INVENTORY_SLOTS || !seen.add(slot)) return false;
-        return true;
+        return PlayerSlots.valid(slots);
     }
 
     /**
-     * Sells what the player's inventory slots {@code slots} hold (in that order, while today's cap lasts), if that
+     * Sells what the player's slots {@code slots} hold ({@link PlayerSlots}: the inventory's, the rig's, the backpack's; in
+     * that order, while today's cap lasts), if that
      * fetches {@code expected} (what the screen showed). The money is paid in first and the items are taken only once it
      * is: both happen or neither does. What is not taken stays where it was.
      */
@@ -96,13 +92,12 @@ public final class Recycling {
         PlayerActionEvent check = PlayerActionEvent.check(player, ACTION);
         if (check.isCanceled()) return new Result(Outcome.REFUSED, 0, 0, Optional.ofNullable(check.reason()));
         if (!validSlots(slots)) return Result.of(Outcome.BAD_SLOTS);
-        Inventory inv = player.getInventory();
         long day = TradeClock.day();
         double[] units = new double[slots.size()];
         int[] counts = new int[slots.size()];
         boolean anySellable = false;
         for (int i = 0; i < slots.size(); i++) {
-            ItemStack stack = inv.getItem(slots.get(i));
+            ItemStack stack = PlayerSlots.get(player, slots.get(i));
             units[i] = profile.appraise(stack).unit();
             counts[i] = stack.getCount();
             anySellable |= units[i] > 0;
@@ -115,10 +110,10 @@ public final class Recycling {
         int taken = 0;
         for (int i = 0; i < take.length; i++) {
             if (take[i] == 0) continue;
-            inv.removeItem(slots.get(i), take[i]);
+            PlayerSlots.remove(player, slots.get(i), take[i]);
             taken += take[i];
         }
-        inv.setChanged();
+        player.getInventory().setChanged();
         RecycleLedger.get(player.server).add(player.getUUID(), day, total);
         return new Result(Outcome.SOLD, total, taken, Optional.empty());
     }

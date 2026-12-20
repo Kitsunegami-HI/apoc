@@ -26,10 +26,14 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * A recycler's screen. The player drags items from their inventory (below) into the bin, or clicks them; the bin lists
- * each with its price and what it fetches, today's cap shows how much more the recycler pays today, and one button sells
- * the lot. Items the recycler does not take are greyed in the inventory with the reason, and refused at the bin. Nothing
- * moves until the sale: the bin holds inventory slot numbers.
+ * A recycler's screen. The player drags items from their slots (below: the inventory's, and the rig's and the
+ * backpack's they wear, {@link PlayerGrids}) into the bin, or clicks them; the bin lists each with its price and what
+ * it fetches, today's cap shows how much more the recycler pays today, and one button sells the lot. Items the recycler
+ * does not take are greyed where they are with the reason, and refused at the bin. Nothing moves until the sale: the
+ * bin holds the player's slot numbers ({@link dev.apoc.trade.point.PlayerSlots}). With a rig or a backpack in a row
+ * beside the inventory, the screen is wider and the buttons go beside the bin, over the notice; with them in a column
+ * right of it all (a narrow window), today's cap, the buttons and the notice go under the bin, and the total is on the
+ * button alone.
  */
 public final class RecyclerScreen extends TradeScreen<RecyclerMenu, RecyclerView> {
     /** One picked slot and what the sale would do with it. */
@@ -39,9 +43,10 @@ public final class RecyclerScreen extends TradeScreen<RecyclerMenu, RecyclerView
         }
     }
 
-    // State kept across layouts: the picked inventory slots, in the order picked.
+    // State kept across layouts: the player's slots picked, in the order picked.
     private final List<Integer> picked = new ArrayList<>();
 
+    private PlayerGrids player;
     private ScrollList<Entry> bin;
     private ProgressBar capBar;
     private UiButton sell;
@@ -67,26 +72,44 @@ public final class RecyclerScreen extends TradeScreen<RecyclerMenu, RecyclerView
 
     @Override
     protected Rect panelRect() {
-        int w = ItemGrid.width(9) + 150 + 2 * UiSkin.get().padding();
+        UiSkin skin = UiSkin.get();
+        int w = ItemGrid.width(9) + 150 + 2 * skin.padding();
+        // With a rig or a backpack, as wide as the window lets them lie in a row with the inventory.
+        PlayerGrids wide = new PlayerGrids(menu, Integer.MAX_VALUE / 2);
+        if (wide.carriers()) w = Math.max(w, wide.width() + 2 * skin.padding());
         return Rect.centred(width, height, Math.min(width - 16, Math.max(w, 340)), Math.min(height - 16, 260));
     }
 
     @Override
     protected void layout(Rect content) {
         UiSkin skin = UiSkin.get();
-        int invWidth = ItemGrid.width(9);
-        Rect bottom = content.bottom(ItemGrid.inventoryHeight());
-        Rect top = content.withoutBottom(ItemGrid.inventoryHeight() + skin.gap());
-        binBox = top.left(invWidth);
-        Rect side = top.withoutLeft(invWidth + skin.gap());
-        Rect buttons = bottom.withoutLeft(invWidth + skin.gap());
-
+        int invWidth = ItemGrid.width(9), barHeight = skin.metric(UiSkin.PROGRESS_HEIGHT);
+        player = new PlayerGrids(menu, content.width());
+        Rect column = content.right(player.columnWidth());
+        Rect area = player.column() ? content.withoutRight(player.columnWidth() + skin.gap()) : content;
+        Rect bottom = area.bottom(player.height());
+        Rect top = area.withoutBottom(player.height() + skin.gap());
+        Rect side, buttons;
+        if (player.column()) {
+            // Under the bin: today's cap and its bar, the buttons side by side, the notice.
+            side = top.bottom(12 + barHeight + skin.gap() + skin.buttonHeight() + skin.gap() + 10);
+            binBox = top.withoutBottom(side.height() + skin.gap());
+            buttons = side.withoutTop(12 + barHeight + skin.gap()).top(skin.buttonHeight());
+            totalText = new Rect(side.x(), side.y(), side.width(), 0);
+        } else {
+            binBox = top.left(invWidth);
+            side = top.withoutLeft(invWidth + skin.gap());
+            // Two buttons under each other beside the inventory; with the bottom row full, side by side at the side's bottom.
+            buttons = player.carriers() ? side.bottom(skin.buttonHeight()) : bottom.withoutLeft(invWidth + skin.gap());
+            if (player.carriers()) side = side.withoutBottom(skin.buttonHeight() + skin.gap());
+            totalText = side.withoutTop(12 + barHeight + skin.gap()).top(22);
+        }
         capText = side.top(10);
-        capBar = addRenderableWidget(new ProgressBar(side.withoutTop(12).top(skin.metric(UiSkin.PROGRESS_HEIGHT))));
-        totalText = side.withoutTop(12 + skin.metric(UiSkin.PROGRESS_HEIGHT) + skin.gap()).top(22);
+        capBar = addRenderableWidget(new ProgressBar(side.withoutTop(12).top(barHeight)));
         noticeBox = side.bottom(10);
         addDrawn((g, mx, my, pt) -> {
             UiDraw.inset(g, binBox);
+            player.drawNames(g);
             drawSide(g, mx, my);
             drawNotice(g, noticeBox);
         });
@@ -106,19 +129,26 @@ public final class RecyclerScreen extends TradeScreen<RecyclerMenu, RecyclerView
                 });
         addDropTarget(DropTarget.region(() -> binBox, this::checkDrop, (drag, rect) -> pick(drag.slot())));
 
-        Rect row = buttons.top(skin.buttonHeight());
+        Rect row = buttons.top(skin.buttonHeight()), clear = row.moved(0, skin.buttonHeight() + skin.gap());
+        if (player.carriers()) {
+            int clearWidth = Math.min(70, row.width() / 3);
+            clear = row.right(clearWidth);
+            row = row.withoutRight(clearWidth + skin.gap());
+        }
         sell = addRenderableWidget(new UiButton(row, Component.translatable("apoc_trade.recycler.recycle"), b -> sell()));
-        addRenderableWidget(new UiButton(row.moved(0, skin.buttonHeight() + skin.gap()), Component.translatable("apoc_trade.recycler.clear"), b -> {
+        addRenderableWidget(new UiButton(clear, Component.translatable("apoc_trade.recycler.clear"), b -> {
             picked.clear();
             update(menu.view());
         }));
 
-        addRenderableWidget(ItemGrid.playerInventory(bottom.x(), bottom.y(), playerInventory))
-                .draggable(true)
-                .onClick(this::pick)
-                .onQuickMove(this::pick)
-                .dimmed(slot -> picked.contains(slot) || menu.view().slot(slot).refusal() != RecyclerProfile.Refusal.NONE)
-                .extraTooltip(this::slotTooltip);
+        for (ItemGrid grid : player.place(bottom.x(), bottom.y(), column.x(), column.y())) {
+            addRenderableWidget(grid)
+                    .draggable(true)
+                    .onClick(this::pick)
+                    .onQuickMove(this::pick)
+                    .dimmed(slot -> picked.contains(slot) || menu.view().slot(slot).refusal() != RecyclerProfile.Refusal.NONE)
+                    .extraTooltip(this::slotTooltip);
+        }
     }
 
     @Override
@@ -128,18 +158,18 @@ public final class RecyclerScreen extends TradeScreen<RecyclerMenu, RecyclerView
 
     /** Works out the bin again from the latest prices; slots that were emptied leave it. */
     private void update(RecyclerView view) {
-        picked.removeIf(slot -> playerInventory.getItem(slot).isEmpty());
+        picked.removeIf(slot -> player.stack(slot).isEmpty());
         double[] units = new double[picked.size()];
         int[] counts = new int[picked.size()];
         for (int i = 0; i < picked.size(); i++) {
             units[i] = view.slot(picked.get(i)).unit();
-            counts[i] = playerInventory.getItem(picked.get(i)).getCount();
+            counts[i] = player.stack(picked.get(i)).getCount();
         }
         int[] take = Recycling.allocate(units, counts, view.capLeft());
         List<Entry> out = new ArrayList<>(picked.size());
         for (int i = 0; i < picked.size(); i++) {
             int slot = picked.get(i);
-            out.add(new Entry(slot, playerInventory.getItem(slot).copy(), units[i], take[i], view.slot(slot).refusal()));
+            out.add(new Entry(slot, player.stack(slot).copy(), units[i], take[i], view.slot(slot).refusal()));
         }
         entries = out;
         bin.rows(out);
@@ -161,17 +191,17 @@ public final class RecyclerScreen extends TradeScreen<RecyclerMenu, RecyclerView
     @Override
     public void tick() {
         super.tick();
-        // The inventory may have changed (a stack used up) before a new view arrives.
+        // The player's slots may have changed (a stack used up) before a new view arrives.
         boolean stale = false;
         for (Entry e : entries) {
-            ItemStack now = playerInventory.getItem(e.slot());
+            ItemStack now = player.stack(e.slot());
             if (now.getCount() != e.stack().getCount() || !ItemStack.isSameItemSameComponents(now, e.stack())) stale = true;
         }
         if (stale) update(menu.view());
     }
 
     private void pick(int slot) {
-        if (picked.contains(slot) || playerInventory.getItem(slot).isEmpty()) return;
+        if (picked.contains(slot) || player.stack(slot).isEmpty()) return;
         if (menu.view().slot(slot).refusal() != RecyclerProfile.Refusal.NONE) return;
         picked.add(slot);
         update(menu.view());
@@ -205,6 +235,8 @@ public final class RecyclerScreen extends TradeScreen<RecyclerMenu, RecyclerView
         Component cap = Component.translatable("apoc_trade.recycler.cap", view.capLeft(), view.cap());
         boolean cut = UiDraw.textIn(g, cap, capText, skin.colour(view.capLeft() == 0 ? UiSkin.LIMIT_OUT : UiSkin.MUTED));
         if (cut && capText.contains(mouseX, mouseY)) ui.tooltip(cap);
+        // Without room for it (a narrow window) the total is on the button alone.
+        if (totalText.height() == 0) return;
         long total = total();
         Component sum = Component.translatable("apoc_trade.recycler.total", Mailbox.money(total));
         UiDraw.textIn(g, sum, totalText.top(11), skin.colour(total > 0 ? UiSkin.PRICE : UiSkin.MUTED));
@@ -222,7 +254,7 @@ public final class RecyclerScreen extends TradeScreen<RecyclerMenu, RecyclerView
     }
 
     private List<Component> slotTooltip(int slot) {
-        ItemStack stack = playerInventory.getItem(slot);
+        ItemStack stack = player.stack(slot);
         if (stack.isEmpty()) return List.of();
         RecyclerView.SlotQuote q = menu.view().slot(slot);
         UiSkin skin = UiSkin.get();

@@ -6,5 +6,7 @@
   "apoc.cost.or": " 或 ",
   "apoc.advancement.root": "末日求生",
   "apoc.advancement.root.description": "在这个世界里走到了哪一步",
-  "apoc.squad.none": "这里没有小队（没装 apoc-raid）"
+  "apoc.squad.none": "这里没有小队（没装 apoc-raid）",
+  "apoc.carried.rig": "胸挂",
+  "apoc.carried.backpack": "背包"
 }

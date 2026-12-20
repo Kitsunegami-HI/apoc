@@ -1,12 +1,16 @@
 package dev.apoc.gear.ordnance;
 
 import com.mojang.serialization.MapCodec;
+import dev.apoc.gear.GearConfig;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -26,6 +30,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -34,7 +39,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * Placed chemical glowstick or burning road flare lying flat on the floor.
  * Visible chemlights emit local colored light (level 9); {@link GlowKind#IR} emits zero vanilla light
  * and only reveals its beacon silhouette when viewed under night vision; {@link GlowKind#FLARE}
- * burns intensely (level 14) for 60 seconds before extinguishing.
+ * burns intensely (level 14) for 60 seconds and is gone. A chemlight a player puts down or throws glows for
+ * {@link GearConfig#chemlightTicks} (a scheduled tick, so counted only while it is loaded) and is gone; one a structure
+ * or a command puts there is not timed, and glows for good.
  */
 public class GlowStickBlock extends BaseEntityBlock {
     public enum GlowKind {
@@ -83,6 +90,36 @@ public class GlowStickBlock extends BaseEntityBlock {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING, LIT);
+    }
+
+    /** Put down by hand: its glow is timed. */
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        startGlow(level, pos);
+    }
+
+    /**
+     * Times the glow of the chemlight a player has just put at {@code pos}, by hand or thrown; a road flare burns out
+     * instead. Structures and commands do not call it, so theirs glow for good.
+     */
+    public void startGlow(Level level, BlockPos pos) {
+        if (!level.isClientSide && kind != GlowKind.FLARE) level.scheduleTick(pos, this, GearConfig.chemlightTicks());
+    }
+
+    /** A chemlight's glow is spent: it is gone. */
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (kind != GlowKind.FLARE) level.removeBlock(pos, false);
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        // Picked up or gone: its glow's tick goes too, else one put down there again would go out when this one would have.
+        if (level instanceof ServerLevel server && !state.is(newState.getBlock())) {
+            server.getBlockTicks().clearArea(new BoundingBox(pos));
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     @Override
