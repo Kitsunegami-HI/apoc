@@ -23,6 +23,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -47,10 +48,27 @@ public final class GroundBackpackEntity extends Entity {
     private ItemStack liveStack = ApocGear.DAYPACK.toStack();
     @Nullable
     private CarrierInventory inventory;
+    /** The item entity it was made from, until it joins the level ({@link GroundBackpacks}); not saved. */
+    @Nullable
+    private ItemEntity from;
 
     public GroundBackpackEntity(EntityType<? extends GroundBackpackEntity> type, Level level) {
         super(type, level);
         blocksBuilding = false;
+    }
+
+    void madeFrom(ItemEntity item) {
+        from = item;
+    }
+
+    /**
+     * Whether the item entity it was made from was made a fake one after that ({@link ItemEntity#makeFakeItem}, gone the
+     * next tick): {@code /give} drops a copy of what it gave only to be seen, the given one is in the inventory. Asked once.
+     */
+    boolean onlyShown() {
+        ItemEntity item = from;
+        from = null;
+        return item != null && item.getAge() >= item.lifespan - 1;
     }
 
     @Override

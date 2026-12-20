@@ -955,6 +955,25 @@ public final class GearGameTests {
         h.succeed();
     }
 
+    /** {@code /give} puts a backpack in the inventory; the copy it drops only to be seen does not lie on the ground as a second one. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void givenBackpackIsNotAlsoOnTheGround(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        try {
+            MinecraftServer server = h.getLevel().getServer();
+            server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(4).withSuppressedOutput(),
+                    "give @s apoc_gear:daypack");
+            while (server.pollTask()) {}
+            h.assertTrue(player.getInventory().countItem(ApocGear.DAYPACK.get()) == 1, "/give did not put the daypack in the inventory");
+            List<GroundBackpackEntity> ground = h.getLevel().getEntitiesOfClass(GroundBackpackEntity.class, new AABB(player.blockPosition()).inflate(4));
+            ground.forEach(GroundBackpackEntity::discard);
+            h.assertTrue(ground.isEmpty(), "/give left a second daypack on the ground");
+        } finally {
+            leave(player);
+        }
+        h.succeed();
+    }
+
     /** Right-click opens GroundBackpackMenu (empty stays 3D); Shift+right-click equips, refuses full if wearing, stows empty. */
     @GameTest(template = EMPTY, batch = BATCH)
     public static void groundBackpackOpenAndPickupRules(GameTestHelper h) {
