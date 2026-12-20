@@ -1,0 +1,20 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "apoc_raid"
+    }
+  ],
+  "marker_only": true,
+  "entries": [
+    {
+      "entity": "apoc_mobs:boss",
+      "weight": 1,
+      "role": "boss",
+      "indoor": "indoors",
+      "nbt": {
+        "tier": "apoc_mobs:greg"
+      }
+    }
+  ]
+}

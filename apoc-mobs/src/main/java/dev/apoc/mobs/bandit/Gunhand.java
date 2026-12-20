@@ -238,7 +238,7 @@ public final class Gunhand {
             bandit.setLaser(null);
         }
         Vec3 look = point != null ? point : (sniperHold ? lastSniperAim : foe.getBoundingBox().getCenter());
-        bandit.getLookControl().setLookAt(look.x, look.y, look.z, 30, 30);
+        bandit.getLookControl().setLookAt(look.x, look.y, look.z, bandit.maxTurnSpeed(), 30);
         switch (doing) {
             case NOTHING -> turn(Doing.RAISING, m.raise());
             case RAISING, WAITING -> {
@@ -268,6 +268,7 @@ public final class Gunhand {
                         suppression, bandit.getHealth() < bandit.getMaxHealth() / 2, blind || seen.hard())
                         * (bandit.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS) ? BLINDED : 1);
                 if (gun.fire(bandit, aim(eye, point, spread, random), blind ? eye.distanceTo(point) : bandit.distanceTo(foe))) {
+                    if (bandit.sidearmOut()) bandit.noteSidearmShot();
                     inBurst++;
                     if (--left <= 0) turn(Doing.WAITING, m.pause().sample(random));
                 }
