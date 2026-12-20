@@ -79,10 +79,11 @@ public final class CompanionScenes {
 
     private static final List<Shot> SHOTS = new ArrayList<>();
     /** The shots of a screen (the GUI shown), and those where she follows the player (not a spectator). */
-    private static final java.util.Set<String> SCREENS = java.util.Set.of("screen", "health", "recruit_screen", "pack_screen", "pack_screen_empty"),
-            FOLLOWED = java.util.Set.of("follow_run", "follow_near", "follow_fight", "follow_fight_after", "follow_fight_log");
+    private static final java.util.Set<String> SCREENS = java.util.Set.of("screen", "health", "recruit_screen", "pack_screen", "pack_screen_empty",
+                    "ask_screen", "ask_joined"),
+            FOLLOWED = java.util.Set.of("follow_run", "follow_near", "follow_fight", "follow_fight_after", "follow_fight_log", "ask_joined", "ask_all");
     /** Shots taken later than the 40th tick, by name. */
-    private static final Map<String, Integer> WAITS = Map.of("follow_fight_after", 360);
+    private static final Map<String, Integer> WAITS = Map.of("follow_fight_after", 360, "ask_joined", 70, "ask_all", 160);
     private static final List<Integer> ROW = new ArrayList<>();
     private static int stage = -3, ticks;
 
@@ -121,7 +122,8 @@ public final class CompanionScenes {
                 onServer("moves".equals(which) ? CompanionScenes::setUpMoves : "guard".equals(which) ? CompanionScenes::setUpGuard
                         : "recruit".equals(which) ? CompanionScenes::setUpRecruit : "ragdoll".equals(which) ? CompanionScenes::setUpRagdoll
                         : "shop".equals(which) ? CompanionScenes::setUpShop : "fixes".equals(which) ? CompanionScenes::setUpFixes
-                        : "faces".equals(which) ? CompanionScenes::setUpFaces : "sidearm".equals(which) ? CompanionScenes::setUpSidearm : CompanionScenes::setUp);
+                        : "faces".equals(which) ? CompanionScenes::setUpFaces : "sidearm".equals(which) ? CompanionScenes::setUpSidearm
+                        : "ask".equals(which) ? CompanionScenes::setUpAsk : CompanionScenes::setUp);
                 next(0);
             }
             default -> {
@@ -401,6 +403,82 @@ public final class CompanionScenes {
                 ShopScenes.pick(11);
             });
         }));
+    }
+
+    /**
+     * {@code -PcompanionScenes=ask} (with {@code -PcompanionWith=apoc-ark}, aboard about the arrivals point; without, about
+     * the field's middle): those who join when asked stand where they wait ({@link dev.apoc.companion.recruit.Candidates}),
+     * seen from above and each from in front; 琴葉's screen when the player talks to her; asked along (its button), she
+     * changes into her field clothes and says so; the other two asked too, the three of them by the player.
+     */
+    private static void setUpAsk(ServerPlayer player) {
+        MinecraftServer server = player.server;
+        java.util.Optional<net.minecraft.core.GlobalPos> ark = dev.apoc.lib.service.ArkQuery.get().returnPoint(server, dev.apoc.lib.service.ArkQuery.Return.EXTRACTED);
+        ServerLevel level = ark.map(a -> server.getLevel(a.dimension())).orElse(player.serverLevel());
+        if (level == null) level = player.serverLevel();
+        net.minecraft.core.BlockPos at = ark.map(net.minecraft.core.GlobalPos::pos).orElse(net.minecraft.core.BlockPos.containing(0.5, GROUND, 0.5));
+        LOG.info("apoc-companion scenes: those who join when asked stand about {} in {}", at, level.dimension().location());
+        if (level != player.serverLevel()) {
+            // Aboard as a player is taken: with a permit the ark lets in (lib's TravelPermit), else its gate turns him back.
+            dev.apoc.lib.attach.TravelPermit.grant(player, level.dimension(), 40, ApocCompanion.id("scenes"));
+            player.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+        }
+        double ax = at.getX() + 0.5, ay = at.getY(), az = at.getZ() + 0.5;
+        SHOTS.add(new Shot("ask_wait", ax, ay + 1.62, az, 0, 0, p -> {}));
+        SHOTS.add(new Shot("ask_top", ax, ay + 12, az, 0, 90, p -> {
+            dev.apoc.companion.recruit.Candidates.stand(p.serverLevel(), at);
+            for (CompanionEntity c : p.serverLevel().getEntitiesOfClass(CompanionEntity.class, new net.minecraft.world.phys.AABB(at).inflate(24), CompanionEntity::candidate)) {
+                LOG.info("apoc-companion scenes: {} stands at {} in {}", c.character(), c.blockPosition(), p.serverLevel().dimension().location());
+            }
+        }));
+        for (String who : List.of("kotoba", "nekoyashiki", "kosaka_akane")) {
+            SHOTS.add(new Shot("ask_" + who, ax, ay + 1.62, az, 0, 0, p -> facing(p, at, who, OFF, EYE)));
+        }
+        SHOTS.add(new Shot("ask_screen", ax, ay + 1.62, az, 0, 0, p -> {
+            CompanionEntity c = facing(p, at, "kotoba", 2.6, 1.62);
+            if (c != null) c.interact(p, InteractionHand.MAIN_HAND);
+        }));
+        // Asked along as the screen's button does: she joins, changes into her field clothes and says so.
+        SHOTS.add(new Shot("ask_joined", ax, ay + 1.62, az, 0, 0, p -> {
+            CompanionEntity c = facing(p, at, "kotoba", 3.5, 1.62);
+            if (c != null) c.interact(p, InteractionHand.MAIN_HAND);
+        }, () -> {
+            if (MC.player != null && MC.gameMode != null && MC.player.containerMenu instanceof dev.apoc.companion.recruit.RecruitMenu m && m.ask()) {
+                MC.gameMode.handleInventoryButtonClick(m.containerId, dev.apoc.companion.recruit.RecruitMenu.JOIN);
+            }
+        }));
+        SHOTS.add(new Shot("ask_all", ax, ay + 1.62, az, 0, 30, p -> {
+            for (CompanionEntity c : p.serverLevel().getEntitiesOfClass(CompanionEntity.class, new net.minecraft.world.phys.AABB(at).inflate(24),
+                    c -> c.candidate() && c.getOwnerUUID() == null)) {
+                LOG.info("apoc-companion scenes: asked {} along: {}", c.character(), dev.apoc.companion.recruit.Recruiting.enlist(p, c));
+            }
+        }));
+        SHOTS.add(new Shot("ask_all_view", ax, ay + 1.62, az, 0, 0, p -> {
+            List<CompanionEntity> his = p.serverLevel().getEntitiesOfClass(CompanionEntity.class, new net.minecraft.world.phys.AABB(at).inflate(24),
+                    c -> p.getUUID().equals(c.getOwnerUUID()));
+            if (his.isEmpty()) return;
+            net.minecraft.world.phys.Vec3 mid = net.minecraft.world.phys.Vec3.ZERO;
+            for (CompanionEntity c : his) mid = mid.add(c.position());
+            mid = mid.scale(1.0 / his.size());
+            // From where players come aboard, looking at them: room for the camera in a hall as on a field.
+            net.minecraft.world.phys.Vec3 eye = net.minecraft.world.phys.Vec3.atBottomCenterOf(at).add(0, 1.62, 0);
+            float yaw = (float) (Math.atan2(mid.z - eye.z, mid.x - eye.x) * 180 / Math.PI) - 90;
+            p.teleportTo(p.serverLevel(), eye.x, eye.y - p.getEyeHeight(), eye.z, yaw, 12);
+            for (CompanionEntity c : his) LOG.info("apoc-companion scenes: {} is his, in her {} clothes, {} blocks from him", c.character(), c.outfit().serialName(),
+                    String.format("%.1f", c.distanceTo(p)));
+        }));
+    }
+
+    /** Puts the camera {@code off} blocks in front of {@code who} (standing about {@code at}), at {@code eye} over her feet, looking at her; her, or null. */
+    private static @org.jetbrains.annotations.Nullable CompanionEntity facing(ServerPlayer p, net.minecraft.core.BlockPos at, String who, double off, double eye) {
+        for (CompanionEntity c : p.serverLevel().getEntitiesOfClass(CompanionEntity.class, new net.minecraft.world.phys.AABB(at).inflate(24),
+                c -> c.character().getPath().equals(who))) {
+            net.minecraft.world.phys.Vec3 look = net.minecraft.world.phys.Vec3.directionFromRotation(0, c.yBodyRot);
+            net.minecraft.world.phys.Vec3 cam = c.position().add(look.scale(off)).add(0, eye, 0);
+            p.teleportTo(p.serverLevel(), cam.x, cam.y - p.getEyeHeight(), cam.z, c.yBodyRot + 180, eye > 1.2 ? 10 : 0);
+            return c;
+        }
+        return null;
     }
 
     /**

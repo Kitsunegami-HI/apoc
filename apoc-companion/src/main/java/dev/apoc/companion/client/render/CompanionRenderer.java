@@ -98,12 +98,12 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
 
     @Override
     public ResourceLocation getTextureLocation(CompanionEntity companion) {
-        return companion.outfit().texture();
+        return dev.apoc.companion.Outfit.texture(CompanionModels.drawn(companion));
     }
 
     @Override
     public void render(CompanionEntity companion, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
-        CompanionModels.Loaded loaded = CompanionModels.of(companion.outfit());
+        CompanionModels.Loaded loaded = CompanionModels.of(companion);
         // Carried by whom the camera is, in first person: not drawn at all.
         if (Carrying.hidden(companion)) return;
         // Invisible, she is not drawn, nor what she wears or holds (her name is, as vanilla's are).

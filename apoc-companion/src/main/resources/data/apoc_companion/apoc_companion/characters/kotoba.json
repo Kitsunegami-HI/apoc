@@ -1,0 +1,12 @@
+{
+  "name": "apoc_companion.kotoba",
+  "lines": "apoc_companion.line.kotoba",
+  "specialty": "medic",
+  "bravery": 0.45,
+  "chattiness": 0.7,
+  "reaction": [
+    0.3,
+    0.8
+  ],
+  "recruit": "ask"
+}

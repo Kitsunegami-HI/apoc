@@ -1,0 +1,12 @@
+{
+  "name": "apoc_companion.nekoyashiki",
+  "lines": "apoc_companion.line.nekoyashiki",
+  "specialty": "marksman",
+  "bravery": 0.7,
+  "chattiness": 0.2,
+  "reaction": [
+    0.15,
+    0.45
+  ],
+  "recruit": "ask"
+}
