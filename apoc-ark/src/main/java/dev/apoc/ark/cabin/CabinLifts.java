@@ -50,6 +50,10 @@ public final class CabinLifts {
 
     /** How things stand for {@code player} at the lift {@code lift}; {@code reply}: in answer to their screen. */
     public static CabinPayloads.CabinView view(ServerPlayer player, BlockPos lift, boolean reply) {
+        return view(player, lift, reply, false);
+    }
+
+    private static CabinPayloads.CabinView view(ServerPlayer player, BlockPos lift, boolean reply, boolean preview) {
         CabinState state = CabinState.get(player.server);
         CabinState.Cabin cabin = state.of(player.getUUID()).orElse(null);
         ServerLevel level = Cabins.level(player.server);
@@ -70,8 +74,19 @@ public final class CabinLifts {
                 .map(c -> new CabinPayloads.Person(c.owner(), c.name(), c.tier().number())).toList();
         Optional<Wallet> wallet = Cabins.wallet();
         boolean atHome = cabin != null && Cabins.in(player, cabin);
+        int chosen = 0, unlocked = 0;
+        if (atHome) {
+            for (CabinDesign design : CabinDesign.values()) {
+                if (cabin.selected(design)) chosen |= design.bit();
+                if (cabin.unlocked(design)) unlocked |= design.bit();
+            }
+        }
         return new CabinPayloads.CabinView(lift, Cabins.inCabins(player.level()), atHome, tier, entities, price, wallet.isPresent(),
-                wallet.map(w -> w.balance(player.getUUID())).orElse(0L), cabins, guests, visitors, reply);
+                wallet.map(w -> w.balance(player.getUUID())).orElse(0L),
+                cabin == null ? List.of() : cabin.tier().next().map(t -> CabinBill.quote(player, t).held()).orElse(List.of()),
+                chosen, unlocked, atHome ? CabinDesign.carried(player) : 0,
+                preview && atHome ? java.util.Arrays.stream(CabinLayout.values()).map(type -> type.preview(player, cabin)).toList() : List.of(),
+                cabins, guests, visitors, reply);
     }
 
     /** Whether {@code player} stands at a cabin lift at {@code lift}, looked at only once it is known to be near them. */
@@ -105,11 +120,13 @@ public final class CabinLifts {
             case HOME -> Cabins.home(player, from);
             case VISIT -> Cabins.visit(player, action.who(), from);
             case BACK -> Cabins.back(player);
-            case UPGRADE -> Cabins.upgrade(player, CabinTier.of(action.tier()).orElseThrow());
+            case UPGRADE -> Cabins.upgrade(player, CabinTier.of(action.tier()).orElseThrow(), action.name());
             case ADD_GUEST -> Cabins.addGuest(player, action.name());
             case REMOVE_GUEST -> Cabins.removeGuest(player, action.who());
             case KICK -> Cabins.kick(player, action.who());
-            case REFRESH -> Optional.empty();
+            case DECORATE -> CabinDesign.apply(player, action.name());
+            case FURNISH, LEARN, PERMIT -> CabinLayout.order(player, action);
+            case PREVIEW, REFRESH -> Optional.empty();
         };
         refused.ifPresent(why -> player.displayClientMessage(why, true));
         boolean went = refused.isEmpty() && (action.act() == CabinPayloads.Act.HOME || action.act() == CabinPayloads.Act.VISIT || action.act() == CabinPayloads.Act.BACK);
@@ -124,7 +141,14 @@ public final class CabinLifts {
                 player.teleportTo(lift.getX() + 0.5, lift.getY() + 1.0 / 16, lift.getZ() + 0.5);
             }
         }
-        if (!went) send(player, lift, true);
+        switch (action.act()) {
+            case PREVIEW, FURNISH, LEARN, PERMIT -> {
+                if (player.connection != null && player.connection.hasChannel(CabinPayloads.CabinView.TYPE)) {
+                    PacketDistributor.sendToPlayer(player, view(player, lift, true, true));
+                }
+            }
+            default -> { if (!went) send(player, lift, true); }
+        }
         return refused;
     }
 }

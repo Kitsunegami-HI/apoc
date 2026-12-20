@@ -91,6 +91,7 @@ def paper(finish: str, variant: int = 0) -> Canvas:
 
 def export(assets: Path) -> list[Path]:
     from .export import model_json
+    from . import cabin_decor as decor
     prefix = 'apoc_ark:block/cabin_wall'
     paths = []
 
@@ -100,18 +101,26 @@ def export(assets: Path) -> list[Path]:
         path.write_text(model_json(data), encoding='utf-8')
         paths.append(path)
 
-    for model, face in [('interior', 'north'), ('deck', 'up')]:
+    for model, face in [('interior', 'north'), ('deck', 'up'), ('overhead', 'down')]:
         base = json.loads((assets / 'models/block/cabin_wall.json').read_text(encoding='utf-8'))
         base['elements'][0]['faces'][face] = {'uv': [0, 0, 16, 16], 'texture': '#finish', 'cullface': face}
         write(f'models/block/cabin_wall_{model}.json', base)
     states = {'finish=plate': {'model': prefix}}
-    for finish, count in [('floor', 6), ('oak', 1), ('rail', 1), ('linen', 2), ('sprout', 4), ('cornice', 1)]:
+    for finish, count in [('floor', 6), ('oak', 1), ('rail', 1), ('linen', 2), ('sprout', 4), ('cornice', 1),
+                          ('sage', 1), ('sage_rail', 1), ('sage_leaf', 1), ('sage_cornice', 1),
+                          ('twilight', 1), ('twilight_rail', 1), ('twilight_star', 1), ('twilight_cornice', 1),
+                          ('ivory', 1), ('maple', 4), ('stars', 4)]:
+        overhead = finish in ('ivory', 'maple', 'stars')
         names = []
-        parent = prefix + ('_deck' if finish == 'floor' else '_interior')
+        parent = prefix + ('_deck' if finish == 'floor' else '_overhead' if overhead else '_interior')
         for i in range(count):
             suffix = '_' + finish + (str(i) if i else '')
             if finish == 'floor':
                 tile = floor(i)
+            elif overhead:
+                tile = decor.ceiling(finish, i)
+            elif finish.startswith(('sage', 'twilight')):
+                tile = decor.fabric(finish)
             elif finish == 'oak':
                 tile = oak()
             else:
@@ -119,11 +128,13 @@ def export(assets: Path) -> list[Path]:
             paths.append(tile.save(assets / f'textures/block/cabin_wall{suffix}.png'))
             write(f'models/block/cabin_wall{suffix}.json', {'parent': parent, 'textures': {'finish': prefix + suffix}})
             names.append(prefix + suffix)
-        if finish == 'floor':
-            states['finish=floor'] = [{'model': name} for name in names]
+        if finish == 'floor' or overhead:
+            states['finish=' + finish] = [{'model': name} for name in names]
             continue
         for index, side in enumerate(('north', 'east', 'south', 'west')):
             variants = [{'model': name, 'y': 90 * index} for name in names]
             states[f'facing={side},finish={finish}'] = variants if count > 1 else variants[0]
+    paths.extend(decor.details(assets))
+    states['finish=pendant'] = {'model': prefix + '_pendant'}
     write('blockstates/cabin_wall.json', {'variants': states})
     return paths

@@ -96,6 +96,18 @@
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:diamond_pickaxe"}},
       "category": "tools",
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "id": "cabin_permit",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_ark:cabin_permit"}},
+      "limit": 1,
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_ark"}]
+    },
+    {
+      "id": "cabin_maple",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_ark:cabin_maple"}},
+      "limit": 1,
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_ark"}]
     }
   ]
 }

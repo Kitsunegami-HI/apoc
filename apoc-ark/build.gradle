@@ -20,7 +20,7 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // -ParkScenes=voyage_weather: the clouds under the deck in clear weather, rain and a storm (VoyageWeatherScenes).
 // -ParkScenes=jump: jumping off the ark and coming down on the surface, a picture every tick (JumpScenes).
 // -ParkScenes=chart: the chart table on the bridge and its screen, a vote, the chat once one has passed (ChartScenes).
-// -ParkScenes=cabins: the cabin lift and its screen, an empty T1, a T3 with things in it (CabinScenes).
+// -ParkScenes=cabins: the cabin lift and its screen, a furnished T1 and a T3. Add raid and trade in run/mods for paid upgrades and decorations.
 // -ParkScenes=repair: the repair station on the bridge and its screen, repairing the engine back into action (RepairScenes).
 // -ParkScenes=raid: an air raid: the warning, raiders over the deck, a hit on a module, a raider close up (RaidScenes).
 // -ParkScenes=style: the ark-style building blocks in a show piece, by day and by night (StyleScenes).

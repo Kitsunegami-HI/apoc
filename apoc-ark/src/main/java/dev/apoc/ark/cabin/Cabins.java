@@ -2,6 +2,7 @@ package dev.apoc.ark.cabin;
 
 import com.mojang.authlib.GameProfile;
 import dev.apoc.ark.ApocArk;
+import dev.apoc.ark.travel.Companions;
 import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.block.ArkBlocks;
 import dev.apoc.ark.block.CabinLiftBlock;
@@ -215,7 +216,8 @@ public final class Cabins {
         CabinState.Cabin cabin = state.of(player.getUUID()).orElse(null);
         if (cabin == null) {
             cabin = state.give(player.getUUID(), player.getGameProfile().getName());
-            CabinRoom.build(level, cabin.plot(), cabin.tier(), null);
+            CabinRoom.build(level, cabin, null);
+            CabinFurnishings.welcome(level, cabin.plot().centre());
             keepLoaded(player.server, cabin, true);
         }
         state.rename(cabin, player.getGameProfile().getName());
@@ -272,15 +274,20 @@ public final class Cabins {
         }
         ArkState ship = ArkState.get(player.server);
         Optional<ArkState.Spot> arrivals = ship.spot(ArkPoint.ARRIVALS);
+        ServerLevel origin = player.serverLevel();
         if (arrivals.isEmpty() || !ship.placedIn(ArkDimension.key()) || !ArkTravel.bringAboard(player, arrivals.get(), ISSUER)) return false;
+        Companions.rideLift(player, origin);
         player.removeData(CAME_FROM);
         return true;
     }
 
     private static boolean travel(ServerPlayer player, ServerLevel to, BlockPos at, float yaw) {
+        ServerLevel origin = player.serverLevel();
         if (player.level() != to) TravelPermit.grant(player, to.dimension(), PERMIT_TICKS, ISSUER);
         player.teleportTo(to, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, Set.of(), yaw, 0);
-        return player.level() == to;
+        if (player.level() != to) return false;
+        Companions.rideLift(player, origin);
+        return true;
     }
 
     /** Whether {@code player}, on their way to {@code to}, leads their livestock along: home to their own cabin by lift. */
@@ -296,6 +303,10 @@ public final class Cabins {
      * not.
      */
     public static Optional<Component> upgrade(ServerPlayer player, CabinTier to) {
+        return upgrade(player, to, "");
+    }
+
+    static Optional<Component> upgrade(ServerPlayer player, CabinTier to, String choices) {
         ServerLevel level = level(player.server);
         if (level == null) return refusal("apoc_ark.cabin.no_dimension");
         CabinState state = CabinState.get(player.server);
@@ -306,10 +317,13 @@ public final class Cabins {
         if (next == null) return refusal("apoc_ark.cabin.top");
         if (next != to) return refusal("apoc_ark.cabin.grown_already");
         if (PlayerActionEvent.check(player, UPGRADE).isCanceled()) return refusal("apoc_ark.cabin.cannot_now");
+        CabinBill bill = CabinBill.quote(player, next);
+        if (!bill.enough() || !bill.select(choices)) return refusal("apoc_ark.cabin.short_materials");
         long price = price(next);
         if (price > 0 && !wallet().orElseThrow().withdraw(player.getUUID(), price, UPGRADE)) return refusal("apoc_ark.cabin.cannot_pay");
+        bill.consume();
         state.setTier(cabin, next);
-        CabinRoom.build(level, cabin.plot(), next, was);
+        CabinRoom.build(level, cabin, was);
         return Optional.empty();
     }
 
@@ -324,14 +338,15 @@ public final class Cabins {
         CabinState.Cabin cabin = state.of(player.getUUID()).orElse(null);
         if (cabin == null) {
             cabin = state.give(player.getUUID(), player.getGameProfile().getName());
-            CabinRoom.build(level, cabin.plot(), cabin.tier(), null);
+            CabinRoom.build(level, cabin, null);
+            CabinFurnishings.welcome(level, cabin.plot().centre());
             keepLoaded(player.server, cabin, true);
         }
         if (tier.compareTo(cabin.tier()) < 0) return false;
         while (cabin.tier() != tier) {
             CabinTier was = cabin.tier(), next = was.next().orElseThrow();
             state.setTier(cabin, next);
-            CabinRoom.build(level, cabin.plot(), next, was);
+            CabinRoom.build(level, cabin, was);
         }
         return true;
     }
