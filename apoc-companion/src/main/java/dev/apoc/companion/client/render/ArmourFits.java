@@ -53,8 +53,8 @@ public final class ArmourFits {
 
     public record Layer(RenderType type, int colour, boolean fullBright) {}
 
-    /** What she wears now and what of her it hides. */
-    public record Worn(List<Piece> pieces, Set<GeoCube> hidden) {}
+    /** What she wears now, what of her it hides, and whether something is drawn on her head (her hair tucked in under it). */
+    public record Worn(List<Piece> pieces, Set<GeoCube> hidden, boolean headGear) {}
 
     private record Body(BodyFit fit, Map<String, Integer> boneIndex, Covers covers) {}
 
@@ -110,7 +110,7 @@ public final class ArmourFits {
      */
     public static Worn worn(CompanionEntity companion, Rig rig) {
         Body body = body(rig);
-        if (body == null || companion.outfit() == dev.apoc.companion.Outfit.SHOP) return new Worn(List.of(), Set.of());
+        if (body == null || companion.outfit() == dev.apoc.companion.Outfit.SHOP) return new Worn(List.of(), Set.of(), false);
         List<Piece> pieces = new ArrayList<>();
         List<Object> key = new ArrayList<>();
         boolean headGear = false;
@@ -120,7 +120,7 @@ public final class ArmourFits {
         boolean ears = headGear;
         Set<GeoCube> hidden = HIDDEN.computeIfAbsent(rig, r -> kept()).computeIfAbsent(List.copyOf(key),
                 k -> body.covers().hidden(coverings(pieces), ears));
-        return new Worn(pieces, hidden);
+        return new Worn(pieces, hidden, headGear);
     }
 
     /** Puts the piece in {@code slot} on her, if it is armour drawn by a humanoid model; whether it did. */

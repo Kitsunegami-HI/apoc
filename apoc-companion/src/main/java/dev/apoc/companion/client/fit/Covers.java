@@ -24,7 +24,8 @@ import org.joml.Vector3f;
  * <ul>
  * <li>Her hair (the bone {@code Hair} and its children), under what is in her head slot: a hair cube that lies across a
  * painted face of it (within the face) and is mostly on the inside of it. So the crown under a helmet goes, and hair
- * hanging out from under the rim stays, even where it touches the rim. A mask or goggles hide no hair.</li>
+ * hanging out from under the rim stays, even where it touches the rim. A mask or goggles hide no hair. Hair under a bone
+ * named {@code HelmetFit…} is her model's own to tuck in ({@link #HELMET_FIT}), and left alone here.</li>
  * <li>Her chest and top (the cubes of {@code UpperBody}'s children, not her arms' or head's), under what is worn on the
  * body: a cube that lies across a painted face of it.</li>
  * <li>Her animal ears (a bone {@code Ear} or {@code Ears} and theirs): whenever something is drawn in her head slot.</li>
@@ -35,6 +36,12 @@ import org.joml.Vector3f;
 public final class Covers {
     private static final Set<String> FACE = Set.of("Eyes", "Eyelid", "Mouth");
     private static final Set<String> EARS = Set.of("Ear", "Ears");
+    /**
+     * The start of the names of the bones her model tucks in under a helmet itself (the companion spec, section 2): hair
+     * that stands out in front of where a helmet goes, moved in or hidden by her clip {@code gear_helmet} while something
+     * is on her head. They and theirs are never hidden here.
+     */
+    public static final String HELMET_FIT = "HelmetFit";
     /** How far a cube must reach past a face's plane, either way, to lie across it, in model units. */
     private static final float MARGIN = 0.05F;
 
@@ -69,7 +76,7 @@ public final class Covers {
         ear |= EARS.contains(name);
         Kind own = kind;
         if (name.equals("Hair")) kind = own = Kind.HAIR;
-        else if (name.equals("Arm") || name.equals("AllHead")) { chest = false; own = kind = null; }
+        else if (name.equals("Arm") || name.equals("AllHead") || name.startsWith(HELMET_FIT)) { chest = false; own = kind = null; }
         else if (name.equals("UpperBody")) { chest = true; own = null; }
         else if (chest && kind == null) own = Kind.CHEST;
         if (chest && !name.equals("UpperBody") && kind == null) kind = Kind.CHEST;
