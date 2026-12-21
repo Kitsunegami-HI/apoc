@@ -67,6 +67,11 @@ public final class Squads {
         return orders(leader.getUUID());
     }
 
+    /** Drops {@code leader}'s orders from memory (used by apoc-rltrainer when cleaning up a simulated leader). */
+    public static void forget(UUID leader) {
+        ORDERS.remove(leader);
+    }
+
     // --- what comes from the client
 
     /** {@code player} tapped the key, aiming at {@code aim}. */

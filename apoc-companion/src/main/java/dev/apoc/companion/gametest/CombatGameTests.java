@@ -23,6 +23,7 @@ import dev.apoc.companion.brain.Positions;
 import dev.apoc.companion.brain.SquadBrain;
 import dev.apoc.companion.brain.SquadBrains;
 import dev.apoc.companion.brain.Stances;
+import dev.apoc.companion.brain.TacticalDirective;
 import dev.apoc.companion.brain.WeaponClass;
 import dev.apoc.companion.speech.LineSpoken;
 import dev.apoc.companion.squad.Squads;
@@ -274,6 +275,74 @@ public final class CombatGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * Hemmed in, her player pressed against her back and the infected on her: he is within the room she keeps about her
+     * squad whichever way she fires, and she fires all the same, away from him.
+     */
+    @GameTest(template = FIELD, batch = "combat_back_to_back", timeoutTicks = 200)
+    public static void hemmedInWithHimAtHerBackSheStillFires(GameTestHelper h) {
+        clean(h);
+        ServerPlayer owner = player(h, 20.5, 19.8, 180);
+        CompanionEntity her = loaded(companion(h, 20.5, 20.5, owner, null, WeaponClass.RIFLE), WeaponClass.RIFLE);
+        her.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        Infected[] it = {null};
+        int[] before = {0};
+        Squads.wheel(owner, sky(), WheelEntry.FREE_FIRE);
+        h.onEachTick(() -> {
+            if (it[0] == null || her.isRemoved()) return;
+            Vec3 away = her.position().subtract(it[0].position()).multiply(1, 0, 1).normalize().scale(0.7);
+            owner.teleportTo(her.getX() + away.x, her.getY(), her.getZ() + away.z);
+        });
+        h.startSequence()
+                .thenIdle(5)
+                .thenExecute(() -> it[0] = standing(h, 20.5, 23.5))
+                // What she fires before the fight is her job goes by FireGoal's check, not this one.
+                .thenWaitUntil(() -> h.assertTrue(job(her) != null && job(her).kind().fighting(), "she does not take up the fight"))
+                .thenExecute(() -> before[0] = her.shots())
+                .thenWaitUntil(() -> h.assertTrue(her.shots() >= before[0] + 3, "with him at her back she does not fire at what is on her: " + fight(her).describe()))
+                .thenExecute(() -> {
+                    leave(owner);
+                    discard(her, it[0]);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = FIELD, batch = "combat_moving_fire", timeoutTicks = 250)
+    public static void sheTracksWithTheTriggerReleasedThenFiresWhileMoving(GameTestHelper h) {
+        clean(h);
+        ServerPlayer owner = player(h, 16.5, 10.5, 0);
+        CompanionEntity her = loaded(companion(h, 20.5, 13.5, owner, null, WeaponClass.RIFLE), WeaponClass.RIFLE);
+        Bandit enemy = shooter(h, 20.5, 28.5);
+        Squads.wheel(owner, sky(), WheelEntry.FREE_FIRE);
+        Squaddies.face(owner, enemy.getEyePosition());
+        TacticalDirective.put(her.getUUID(), new TacticalDirective(TacticalDirective.MacroAction.NONE, null, enemy.getUUID(),
+                Doing.Stance.STAND, TacticalDirective.Move.HOLD, false, true, true, h.getLevel().getGameTime() + 200));
+        Positions.Pick back = new Positions.Pick(h.absolutePos(new BlockPos(20, 0, 4)), Stances.Cover.NONE, Doing.Lean.NONE, null, true, 0);
+        Vec3[] start = {null};
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(fight(her).aimed(h.getLevel().getGameTime()), "not tracking: " + fight(her).describe()))
+                .thenIdle(6)
+                .thenExecute(() -> {
+                    h.assertTrue(her.shots() == 0, "shot with trigger released");
+                    start[0] = her.position();
+                    TacticalDirective.put(her.getUUID(), new TacticalDirective(TacticalDirective.MacroAction.NONE, back, enemy.getUUID(),
+                            Doing.Stance.STAND, TacticalDirective.Move.RETREAT, true, true, true, h.getLevel().getGameTime() + 120));
+                })
+                .thenWaitUntil(() -> h.assertTrue(her.shots() >= 2 && her.position().distanceTo(start[0]) > 0.5,
+                        "no moving shots: " + fight(her).describe()))
+                .thenExecute(() -> {
+                    try {
+                        h.assertTrue(!her.getNavigation().isDone() && flat(her.position(), Vec3.atBottomCenterOf(back.spot())) > 1,
+                                "waited to arrive before firing: " + fight(her).describe());
+                    } finally {
+                        TacticalDirective.clear(her.getUUID());
+                        leave(owner);
+                        discard(her, enemy);
+                    }
+                })
+                .thenSucceed();
+    }
+
     // --- spreading out
 
     /**
@@ -358,7 +427,7 @@ public final class CombatGameTests {
 
     /**
      * One of the infected 24 blocks ahead of him, a mound behind him: the assault with a shotgun goes forward, to its band
-     * of it; the marksman with a marksman's rifle up the mound, behind; 千两, the medic with a submachine gun, stays
+     * of it; the marksman with a marksman's rifle up the mound, behind; Kotoba, the medic with a submachine gun, stays
      * near the middle, by him, the nearest of them.
      */
     @GameTest(template = FIELD, batch = "combat_place", timeoutTicks = 700)
@@ -368,7 +437,7 @@ public final class CombatGameTests {
         ServerPlayer owner = player(h, 20.5, 14.5, 0);
         CompanionEntity assault = companion(h, 17.5, 13.5, owner, "gametest/assault", WeaponClass.SHOTGUN);
         CompanionEntity marksman = companion(h, 23.5, 13.5, owner, "gametest/marksman", WeaponClass.MARKSMAN);
-        CompanionEntity medic = companion(h, 20.5, 12.5, owner, null, WeaponClass.SMG);
+        CompanionEntity medic = companion(h, 20.5, 12.5, owner, "kotoba", WeaponClass.SMG);
         Infected[] it = {null};
         h.startSequence()
                 .thenIdle(10)
@@ -437,9 +506,9 @@ public final class CombatGameTests {
     @GameTest(template = FIELD, batch = "combat_prone", timeoutTicks = 500)
     public static void proneInTheOpenFarOffButNotWithTheInfectedNear(GameTestHelper h) {
         clean(h);
-        // Far enough into the field that her place behind him is in it (out of the test's chunks, she would not move).
-        ServerPlayer owner = player(h, 20.5, 10.5, 0);
-        CompanionEntity her = companion(h, 23.5, 10.5, owner, "gametest/marksman", WeaponClass.MARKSMAN);
+        // Use the diagonal so her preferred 40-block firing position stays inside the ticking test field.
+        ServerPlayer owner = player(h, 10.5, 10.5, -45);
+        CompanionEntity her = companion(h, 13.5, 10.5, owner, "gametest/marksman", WeaponClass.MARKSMAN);
         LivingEntity[] it = {null, null};
         List<String> jobs = new ArrayList<>();
         h.onEachTick(() -> {
@@ -452,7 +521,7 @@ public final class CombatGameTests {
                 .thenIdle(10)
                 .thenExecute(() -> {
                     Squads.wheel(owner, sky(), WheelEntry.FREE_FIRE);
-                    it[0] = shooter(h, 20.5, 38.5);
+                    it[0] = shooter(h, 38.5, 38.5);
                 })
                 .thenWaitUntil(() -> h.assertTrue(her.stance() == Doing.Stance.PRONE, "not prone: " + fight(her).describe() + " " + her.position().subtract(h.absoluteVec(Vec3.ZERO))
                         + " " + jobs))
@@ -506,7 +575,7 @@ public final class CombatGameTests {
 
     /**
      * Behind a low wall, a bandit with a gun beyond it, free fire, a gun with a magazine: down in cover (hidden from it), up
-     * over the wall to fire a burst (more than a round, no more than a burst), down again, more than once; every round from
+     * over the wall for a full magazine, down to reload, up again. Every round comes from
      * up. With rounds coming close she stays down.
      */
     @GameTest(template = FIELD, batch = "combat_peek", timeoutTicks = 900)
@@ -515,7 +584,7 @@ public final class CombatGameTests {
         wall(h, 16, 12, 24, 12, 1);
         ServerPlayer owner = player(h, 20.5, 4.5, 0);
         CompanionEntity her = companion(h, 20.5, 7.5, owner, null, WeaponClass.RIFLE);
-        // A gun with a magazine: a burst is more than one round, and she drops after it, not only to reload.
+        // A gun with a magazine: she can stay up through all eight rounds.
         her.setItemSlot(EquipmentSlot.MAINHAND, TestMagazine.of(WeaponClass.RIFLE));
         Carried.put(her, new ItemStack(Items.ARROW, 48));
         Bandit[] it = {null};
@@ -525,7 +594,7 @@ public final class CombatGameTests {
         int[] shots = {0}, downHidden = {0}, downSeen = {0}, shotsUp = {0}, shotsDown = {0}, shotsPinned = {0};
         h.onEachTick(() -> {
             if (!watching[0]) return;
-            // A round fired as she drops (the last of a burst) shows her down the same tick: up then counts.
+            // Allow one tick for the transition from firing to reloading.
             boolean upNow = fight(her).up() && her.lean() == Doing.Lean.OVER, up = upNow || wasUp[0];
             wasUp[0] = upNow;
             String s = upNow ? "up" : "down";
@@ -562,11 +631,10 @@ public final class CombatGameTests {
                     shots[0] = her.shots();
                     watching[0] = true;
                 })
-                .thenWaitUntil(() -> h.assertTrue(shotsUp[0] >= 3 && bursts.stream().filter(n -> n > 0).count() >= 3, "not up and down enough: " + cycle + ", bursts " + bursts))
+                .thenWaitUntil(() -> h.assertTrue(shotsUp[0] >= 12 && bursts.stream().filter(n -> n > 0).count() >= 2, "not up and down enough: " + cycle + ", bursts " + bursts))
                 .thenExecute(() -> {
                     h.assertTrue(shotsDown[0] == 0, "she fired " + shotsDown[0] + " rounds not up over her cover");
-                    h.assertTrue(bursts.stream().anyMatch(n -> n >= 2), "no burst of more than a round: " + bursts);
-                    h.assertTrue(bursts.stream().allMatch(n -> n <= 5), "she did not drop after a burst: " + bursts);
+                    h.assertTrue(bursts.stream().anyMatch(n -> n >= TestMagazine.SIZE), "never held fire through a magazine: " + bursts);
                     h.assertTrue(downHidden[0] > 0 && downSeen[0] * 10 <= downHidden[0], "down, the bandit saw her " + downSeen[0] + " ticks of " + (downSeen[0] + downHidden[0]));
                     pinnedPhase[0] = true;
                     her.awareness().setSuppression(1);
@@ -590,7 +658,7 @@ public final class CombatGameTests {
         clean(h);
         wall(h, 20, 12, 20, 12, 3);
         ServerPlayer owner = player(h, 24.5, 4.5, 0);
-        CompanionEntity her = companion(h, 22.5, 6.5, owner, null, WeaponClass.RIFLE);
+        CompanionEntity her = companion(h, 22.5, 6.5, owner, "kotoba", WeaponClass.RIFLE);
         Bandit[] it = {null};
         int[] shots = {0}, out = {0};
         boolean[] watching = {false};

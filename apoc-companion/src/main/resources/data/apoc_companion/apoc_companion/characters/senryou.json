@@ -1,7 +1,7 @@
 {
   "name": "apoc_companion.senryou",
   "lines": "apoc_companion.line.senryou",
-  "specialty": "medic",
+  "specialty": "support",
   "bravery": 0.6,
   "chattiness": 0.6,
   "reaction": [

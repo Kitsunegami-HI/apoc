@@ -53,13 +53,13 @@ class SquadRulesTest {
     }
 
     @Test
-    void senryouIsAMedic() throws Exception {
+    void senryouProvidesFireSupport() throws Exception {
         JsonElement json;
         try (Reader r = Files.newBufferedReader(RESOURCES.resolve("data/apoc_companion/apoc_companion/characters/senryou.json"))) {
             json = GsonHelper.parse(r);
         }
         Persona her = Persona.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
-        assertEquals(Specialty.MEDIC, her.specialty(), "the lead: 千两擅长医疗");
+        assertEquals(Specialty.SUPPORT, her.specialty(), "Senryou provides fire support");
         assertEquals(Lines.PREFIX, her.lines() + ".", "her lines are not the lang files' 千两 lines");
         assertEquals("apoc_companion.senryou", her.name());
         assertEquals(Persona.DEFAULT, her, "the stand-in for a character not in the data is not 千两");

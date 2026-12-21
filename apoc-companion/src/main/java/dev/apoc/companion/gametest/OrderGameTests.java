@@ -89,7 +89,8 @@ public final class OrderGameTests {
     @GameTest(template = FIELD, batch = "brain_orders", timeoutTicks = 900)
     public static void holdMoveRegroupFollow(GameTestHelper h) {
         ServerPlayer owner = player(h, 20.5, 10.5, 0);
-        CompanionEntity her = companion(h, 20.5, 7.5, owner, null, WeaponClass.RIFLE);
+        // This geometry assumes the close formation slot.
+        CompanionEntity her = companion(h, 20.5, 7.5, owner, "kotoba", WeaponClass.RIFLE);
         Vec3[] held = {null};
         long[] given = {0};
         h.startSequence()

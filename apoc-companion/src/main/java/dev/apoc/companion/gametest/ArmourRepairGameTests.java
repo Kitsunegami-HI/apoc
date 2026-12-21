@@ -343,8 +343,9 @@ public final class ArmourRepairGameTests {
     @GameTest(template = FIELD, batch = "mend_cut", timeoutTicks = 1600)
     public static void cutShortNothingIsSpent(GameTestHelper h) {
         clean(h);
-        ServerPlayer owner = player(h, 20.5, 6.5, 0);
-        CompanionEntity her = companion(h, 20.5, 9.5, owner, null, WeaponClass.RIFLE);
+        // The support may move to an open firing position. Keep her entire leash inside the active field.
+        ServerPlayer owner = player(h, 20.5, 18.5, 0);
+        CompanionEntity her = companion(h, 20.5, 21.5, owner, null, WeaponClass.RIFLE);
         her.setItemSlot(EquipmentSlot.CHEST, piece(Items.IRON_CHESTPLATE, 0.3, 1));
         Carried.put(her, new ItemStack(Items.BRUSH));
         int bits = (int) Math.round(0.7 / (1 + TestGunWear.LOSS) / TestGunWear.BIT);
@@ -370,7 +371,7 @@ public final class ArmourRepairGameTests {
                     Squads.wheel(owner, sky(), WheelEntry.FOLLOW);
                 })
                 .thenWaitUntil(() -> h.assertTrue(mending(her) && her.actions() != actions[0] && her.action().equals(ArmourRepair.CLIP), "following, she did not begin again: " + what(her)))
-                .thenExecute(() -> bandit[0] = shooter(h, 20.5, 22.5))
+                .thenExecute(() -> bandit[0] = shooter(h, 20.5, 34.5))
                 .thenWaitUntil(() -> h.assertTrue(SquadBrains.of(her) != null && SquadBrains.of(her).fighting(), "the bandit is not known"))
                 .thenIdle(bits * TestGunWear.EVERY)
                 .thenExecute(() -> {

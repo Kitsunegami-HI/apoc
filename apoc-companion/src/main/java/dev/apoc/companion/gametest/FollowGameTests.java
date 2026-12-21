@@ -151,7 +151,8 @@ public final class FollowGameTests {
     @GameTest(template = FIELD, batch = "follow_sprint_jump", timeoutTicks = 400)
     public static void sheKeepsUpAsHeSprintJumps(GameTestHelper h) {
         ServerPlayer owner = player(h, 7.5, 7.5, -45);
-        CompanionEntity her = companion(h, 2.5, 2.5, owner, null, WeaponClass.RIFLE);
+        // This geometry assumes the close formation slot.
+        CompanionEntity her = companion(h, 2.5, 2.5, owner, "kotoba", WeaponClass.RIFLE);
         double[] behind = {0};
         h.startSequence()
                 .thenIdle(10)

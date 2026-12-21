@@ -66,14 +66,14 @@ public final class BrainGameTests {
 
     /**
      * On open ground, walking: a staggered wedge. The assault with a shotgun takes the forward flank, 3 or more out to one
-     * side and a little behind; the support with a machine gun the other flank; 千两, the medic, stays close.
+     * side and a little behind; the support with a machine gun the other flank; Kotoba, the medic, stays close.
      */
     @GameTest(template = FIELD, batch = "brain_formation", timeoutTicks = 400)
     public static void openGroundIsAStaggeredWedge(GameTestHelper h) {
         ServerPlayer owner = player(h, 20.5, 4.5, 0);
-        CompanionEntity medic = companion(h, 18.5, 2.5, owner, null, WeaponClass.SMG);
+        CompanionEntity medic = companion(h, 18.5, 2.5, owner, "kotoba", WeaponClass.SMG);
         CompanionEntity assault = companion(h, 20.5, 1.5, owner, "gametest/assault", WeaponClass.SHOTGUN);
-        CompanionEntity support = companion(h, 22.5, 2.5, owner, "gametest/support", WeaponClass.MG);
+        CompanionEntity support = companion(h, 22.5, 2.5, owner, "senryou", WeaponClass.MG);
         double[] closest = {99};
         h.startSequence()
                 .thenIdle(10)
@@ -104,7 +104,7 @@ public final class BrainGameTests {
         wall(h, 17, 0, 17, 39, 3);
         wall(h, 21, 0, 21, 39, 3);
         ServerPlayer owner = player(h, 19.5, 6.5, 0);
-        CompanionEntity medic = companion(h, 19.5, 3.5, owner, null, WeaponClass.RIFLE);
+        CompanionEntity medic = companion(h, 19.5, 3.5, owner, "kotoba", WeaponClass.RIFLE);
         CompanionEntity breacher = companion(h, 18.5, 1.5, owner, "gametest/breacher", WeaponClass.RIFLE);
         h.startSequence()
                 .thenIdle(10)
@@ -135,7 +135,7 @@ public final class BrainGameTests {
         wall(h, 30, 4, 30, 36, 4);
         Squaddies.fill(h, 10, 4, 4, 30, 4, 36, Blocks.STONE);
         ServerPlayer owner = player(h, 20.5, 12.5, 0);
-        CompanionEntity medic = companion(h, 19.5, 9.5, owner, null, WeaponClass.SMG);
+        CompanionEntity medic = companion(h, 19.5, 9.5, owner, "kotoba", WeaponClass.SMG);
         CompanionEntity breacher = companion(h, 21.5, 8.5, owner, "gametest/breacher", WeaponClass.RIFLE);
         h.startSequence()
                 .thenIdle(10)
@@ -160,11 +160,11 @@ public final class BrainGameTests {
 
     // --- places by what each is good at, and by her gun
 
-    /** 千两 (the medic) and an assault, both with rifles: the medic close to him, the assault on the forward flank. */
+    /** Kotoba (the medic) and an assault, both with rifles: the medic close to him, the assault on the forward flank. */
     @GameTest(template = FIELD, batch = "brain_slots", timeoutTicks = 200)
     public static void whatSheIsGoodAtPicksHerPlace(GameTestHelper h) {
         ServerPlayer owner = player(h, 20.5, 20.5, 0);
-        CompanionEntity medic = companion(h, 20.5, 15.5, owner, null, WeaponClass.RIFLE);
+        CompanionEntity medic = companion(h, 20.5, 15.5, owner, "kotoba", WeaponClass.RIFLE);
         CompanionEntity assault = companion(h, 21.5, 15.5, owner, "gametest/assault", WeaponClass.RIFLE);
         h.startSequence()
                 .thenIdle(50)
@@ -217,11 +217,11 @@ public final class BrainGameTests {
                 .thenSucceed();
     }
 
-    /** What she is good at wins: 千两 with a sniper rifle stays close to him (the lead), but further back in her place. */
+    /** What she is good at wins: Kotoba with a sniper rifle stays close to him (the lead), but further back in her place. */
     @GameTest(template = FIELD, batch = "brain_slots", timeoutTicks = 200)
     public static void aMedicWithASniperRifleStaysClose(GameTestHelper h) {
         ServerPlayer owner = player(h, 20.5, 20.5, 0);
-        CompanionEntity medic = companion(h, 20.5, 15.5, owner, null, WeaponClass.MARKSMAN);
+        CompanionEntity medic = companion(h, 20.5, 15.5, owner, "kotoba", WeaponClass.MARKSMAN);
         CompanionEntity other = companion(h, 14.5, 15.5, null, null, WeaponClass.SMG);
         ServerPlayer elsewhere = player(h, 14.5, 20.5, 0);
         other.setOwnerUUID(elsewhere.getUUID());
@@ -374,7 +374,8 @@ public final class BrainGameTests {
         wall(h, 21, 20, 32, 20, 3);
         // Going south, his right hand is to the west: her place, 1.5 to his right and 2 behind, is the gap.
         ServerPlayer owner = player(h, 22.0, 12.5, 0);
-        CompanionEntity her = companion(h, 20.5, 9.5, owner, null, WeaponClass.RIFLE);
+        // This geometry assumes the close formation slot.
+        CompanionEntity her = companion(h, 20.5, 9.5, owner, "kotoba", WeaponClass.RIFLE);
         BlockPos gap = h.absolutePos(new BlockPos(20, 0, 20));
         int[] run = {0}, most = {0};
         h.onEachTick(() -> {
@@ -458,7 +459,7 @@ public final class BrainGameTests {
     @GameTest(template = FIELD, batch = "brain_halt", timeoutTicks = 1300)
     public static void theHaltsAndGettingUp(GameTestHelper h) {
         ServerPlayer owner = player(h, 20.5, 8.5, 0);
-        CompanionEntity medic = companion(h, 20.5, 5.5, owner, null, WeaponClass.RIFLE);
+        CompanionEntity medic = companion(h, 20.5, 5.5, owner, "kotoba", WeaponClass.RIFLE);
         CompanionEntity breacher = companion(h, 22.5, 5.5, owner, "gametest/breacher", WeaponClass.RIFLE);
         List<CompanionEntity> both = List.of(medic, breacher);
         long[] stopped = {0}, moved = {0};
