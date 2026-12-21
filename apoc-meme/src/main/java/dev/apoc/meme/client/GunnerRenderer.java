@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.apoc.meme.ApocMeme;
 import dev.apoc.meme.Gunner;
+import java.util.WeakHashMap;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
@@ -25,6 +26,7 @@ public final class GunnerRenderer extends EntityRenderer<Gunner> {
     private final ModelPart torso = rig.getChild("torso");
     private final ModelPart aim = torso.getChild("aim");
     private final ModelPart flash = aim.getChild("flash");
+    private final WeakHashMap<Gunner, ShotPose> poses = new WeakHashMap<>();
 
     GunnerRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -39,13 +41,13 @@ public final class GunnerRenderer extends EntityRenderer<Gunner> {
         float lift = ramp * ramp * (3 - 2 * ramp);
         // Integral of a linear speed ramp. Keep the angle unwrapped across the windup boundary.
         float spin = 72 * (22 * ramp * ramp + Math.max(0, age - Gunner.WINDUP));
-        float shot = g.ticksSinceShot() + partial;
-        float kick = Math.clamp(1 - shot / 2, 0, 1);
+        boolean firing = poses.computeIfAbsent(g, ignored -> new ShotPose()).raised(g.shots(), g.tickCount + partial);
         float stride = lift * Mth.sin((age - Gunner.WINDUP) * .31f);
-        torso.xRot = .15f * (1 - lift) + .06f;
-        torso.getChild("head").xRot = .58f * (1 - lift);
-        aim.xRot = 1.14f * (1 - lift) - .06f - kick * .15f - .16f * lift * stride * stride;
-        aim.z = -2.8f + kick * .6f;
+        // Hard cuts: the spin and legs keep moving independently of the two aim poses.
+        torso.xRot = firing ? .05f : .21f;
+        torso.getChild("head").xRot = firing ? -.15f : .98f;
+        aim.xRot = firing ? -.21f : 1.14f;
+        aim.z = firing ? -2.2f : -2.8f;
         rig.getChild("left").xRot = .12f + stride * .65f;
         rig.getChild("right").xRot = -.12f - stride * .65f;
         rig.getChild("left").getChild("shin").xRot = -.1f - Math.max(0, stride) * .64f;
@@ -58,7 +60,7 @@ public final class GunnerRenderer extends EntityRenderer<Gunner> {
         var out = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
         flash.visible = false;
         rig.render(pose, out, light, OverlayTexture.NO_OVERLAY);
-        if (shot < 1.8f) {
+        if (firing) {
             torso.translateAndRotate(pose);
             aim.translateAndRotate(pose);
             flash.visible = true;

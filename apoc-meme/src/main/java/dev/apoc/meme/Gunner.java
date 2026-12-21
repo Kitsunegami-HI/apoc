@@ -29,7 +29,7 @@ public final class Gunner extends Entity {
     private static final byte FIRE = 4;
     private static final TicketType<ChunkPos> ACTIVE = TicketType.create("apoc_meme_dage",
             java.util.Comparator.comparingLong(ChunkPos::toLong), 30);
-    private int flashTick = -100;
+    private int shots;
     private int lastTarget = Integer.MIN_VALUE;
     private double heading;
     private Vec3 home;
@@ -44,10 +44,10 @@ public final class Gunner extends Entity {
     }
 
     public int age() { return (int) Math.clamp(level().getGameTime() - entityData.get(START), 0L, LIFETIME); }
-    public int ticksSinceShot() { return tickCount - flashTick; }
+    public int shots() { return shots; }
 
     @Override public void handleEntityEvent(byte event) {
-        if (event == FIRE) flashTick = tickCount;
+        if (event == FIRE) shots++;
         else super.handleEntityEvent(event);
     }
     @Override public boolean isAttackable() { return false; }
