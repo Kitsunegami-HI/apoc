@@ -87,8 +87,12 @@ public final class Moves {
 
     static float baseSpeed(State s) {
         if (s.whole() || s.airborne || !s.moving()) return 1;
-        double pace = s.stance == Stance.STAND && s.speed() >= RUNNING && s.forward > 0 ? RUN_PACE : WALK_PACE;
-        return (float) Math.max(0.5, Math.min(1.6, s.speed() / pace));
+        boolean hurrying = s.stance == Stance.STAND && s.speed() >= RUNNING;
+        String base = base(s);
+        double pace = hurrying && base.equals("run") ? RUN_PACE : WALK_PACE;
+        // Backing off or going sideways at a run (firing as she goes): steps as quick as her run's quickest, not a walk's.
+        double most = hurrying && !base.equals("run") ? 2.5 : 1.6;
+        return (float) Math.max(0.5, Math.min(most, s.speed() / pace));
     }
 
     static @Nullable String upper(State s) {

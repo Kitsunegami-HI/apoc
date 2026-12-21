@@ -56,7 +56,7 @@ public final class TestMagazine implements Firearm {
     }
 
     /** One of these, of the class {@code kind}, full. */
-    static ItemStack loaded(WeaponClass kind) {
+    public static ItemStack loaded(WeaponClass kind) {
         ItemStack stack = of(kind);
         rounds(stack, SIZE);
         return stack;
