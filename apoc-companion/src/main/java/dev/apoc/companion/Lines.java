@@ -11,7 +11,7 @@ import net.minecraft.util.RandomSource;
  * event's as {@code <prefix>.<event>.<n>} and, said quietly, {@code <prefix>.<event>.quiet.<n>}, n from 1; the prefix is
  * the character's ({@code apoc_companion.line.senryou} for 千两). {@code {clock}}, {@code {name}} and the like are left in
  * them for the game to fill in. Every character's table has as many lines for each event as {@link #COUNT} and {@link
- * #QUIET} say; it may leave an event out (the lead, 2026-12-20: 琴葉's, 猫敷屋's and 狐坂 茜's have only what goes with a
+ * #QUIET} say; it may leave an event out (the lead, 2026-12-20: 琴葉's, 猫屋敷's and 狐坂 茜's have only what goes with a
  * player's doings for now, no resting chat), and a line her table has not goes unsaid (her clients show no subtitle). Who
  * says what, when and to whom is {@link dev.apoc.companion.speech.Speech}'s.
  */
