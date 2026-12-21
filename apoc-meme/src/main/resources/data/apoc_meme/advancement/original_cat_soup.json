@@ -1,0 +1,20 @@
+{
+  "parent": "minecraft:husbandry/root",
+  "display": {
+    "icon": { "id": "apoc_meme:cat_bathwater" },
+    "title": { "translate": "advancements.apoc_meme.original_cat_soup.title" },
+    "description": { "translate": "advancements.apoc_meme.original_cat_soup.description" },
+    "frame": "challenge",
+    "hidden": true,
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "obtain_cat_bathwater": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [{ "items": "apoc_meme:cat_bathwater" }]
+      }
+    }
+  }
+}
