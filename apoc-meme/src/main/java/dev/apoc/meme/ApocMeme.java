@@ -5,6 +5,7 @@ import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.BlockItem;
@@ -30,6 +31,15 @@ public final class ApocMeme {
     private static final DeferredRegister<BlockEntityType<?>> TILES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, MODID);
     private static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(Registries.PARTICLE_TYPE, MODID);
+    private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, MODID);
+
+    public static final DeferredItem<GunnerItem> GUNNER_ITEM = ITEMS.registerItem("dage", GunnerItem::new,
+            new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC));
+    public static final Supplier<EntityType<Gunner>> GUNNER = ENTITIES.register("dage",
+            () -> EntityType.Builder.<Gunner>of(Gunner::new, MobCategory.MISC).sized(.6f, 1.85f)
+                    .fireImmune().noSummon().clientTrackingRange(5).updateInterval(1).build("dage"));
+    public static final Supplier<SoundEvent> TRACK = SOUNDS.register("dage.music", () -> SoundEvent.createVariableRangeEvent(id("dage.music")));
+    public static final Supplier<SoundEvent> SHOT = SOUNDS.register("dage.shot", () -> SoundEvent.createVariableRangeEvent(id("dage.shot")));
 
     public static final DeferredBlock<TubBlock> TUB = BLOCKS.registerBlock("bathtub", TubBlock::new,
             BlockBehaviour.Properties.of().strength(2).noOcclusion().sound(SoundType.CALCITE).pushReaction(PushReaction.BLOCK));
@@ -54,8 +64,10 @@ public final class ApocMeme {
         TILES.register(bus);
         ENTITIES.register(bus);
         PARTICLES.register(bus);
+        SOUNDS.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent event) -> {
             if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) event.accept(TUB_ITEM);
+            if (event.getTabKey() == CreativeModeTabs.COMBAT) event.accept(GUNNER_ITEM);
         });
         bus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1")
                 .playToServer(SkinSample.TYPE, SkinSample.CODEC, (sample, ctx) -> sample.receive(ctx.player())));
