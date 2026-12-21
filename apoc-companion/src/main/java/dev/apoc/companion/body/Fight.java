@@ -196,6 +196,8 @@ public final class Fight {
         trigger = false;
         aim.cool(now);
         if (brain == null || !j.kind().fighting()) return;
+        // Where she fires along is this tick's only: she sets it anew as she fires (engage), or others keep off an old line.
+        brain.board().line(her.getUUID(), null, null);
         if (!j.key().equals(jobKey)) {
             jobKey = j.key();
             fails = 0;
@@ -348,7 +350,6 @@ public final class Fight {
         boolean arrived = phase == Phase.MOVE;
         if (arrived) phase = Phase.DOWN;
         if (pick != null) brain.board().claim(her.getUUID(), spot);
-        brain.board().line(her.getUUID(), null, null);
         takeStance(brain, target, arrived, now, directive == null ? null : directive.stance());
 
         if (!defend && directive != null && directive.macro() == TacticalDirective.MacroAction.SELF_MEDICATE) {
@@ -565,11 +566,17 @@ public final class Fight {
     }
 
     /** Whether none of her squad is within half a block of the line from {@code eye} to {@code point}. */
+    /** How near one of hers pressed up against her a round may pass (blocks). */
+    private static final double BRUSH = 0.1;
+
     private boolean clearOfFriends(SquadBrain brain, LivingEntity target, Vec3 eye, Vec3 point) {
         AABB along = new AABB(eye, point).inflate(FireGoal.IN_THE_WAY);
         for (Entity e : her.level().getEntities(her, along, e -> e != target && e instanceof LivingEntity && brain.ours(e))) {
-            AABB danger = e.getBoundingBox().inflate(FireGoal.IN_THE_WAY);
-            if (danger.contains(eye) || danger.contains(point) || danger.clip(eye, point).isPresent()) return false;
+            AABB body = e.getBoundingBox(), danger = body.inflate(FireGoal.IN_THE_WAY);
+            if (danger.contains(eye)) {
+                // Pressed up against her, they are within the margin whichever way she fires: only a round through them counts.
+                if (body.contains(eye) || body.inflate(BRUSH).clip(eye, point).isPresent()) return false;
+            } else if (danger.contains(point) || danger.clip(eye, point).isPresent()) return false;
         }
         return true;
     }

@@ -275,6 +275,38 @@ public final class CombatGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * Hemmed in, her player pressed against her back and the infected on her: he is within the room she keeps about her
+     * squad whichever way she fires, and she fires all the same, away from him.
+     */
+    @GameTest(template = FIELD, batch = "combat_back_to_back", timeoutTicks = 200)
+    public static void hemmedInWithHimAtHerBackSheStillFires(GameTestHelper h) {
+        clean(h);
+        ServerPlayer owner = player(h, 20.5, 19.8, 180);
+        CompanionEntity her = loaded(companion(h, 20.5, 20.5, owner, null, WeaponClass.RIFLE), WeaponClass.RIFLE);
+        her.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        Infected[] it = {null};
+        int[] before = {0};
+        Squads.wheel(owner, sky(), WheelEntry.FREE_FIRE);
+        h.onEachTick(() -> {
+            if (it[0] == null || her.isRemoved()) return;
+            Vec3 away = her.position().subtract(it[0].position()).multiply(1, 0, 1).normalize().scale(0.7);
+            owner.teleportTo(her.getX() + away.x, her.getY(), her.getZ() + away.z);
+        });
+        h.startSequence()
+                .thenIdle(5)
+                .thenExecute(() -> it[0] = standing(h, 20.5, 23.5))
+                // What she fires before the fight is her job goes by FireGoal's check, not this one.
+                .thenWaitUntil(() -> h.assertTrue(job(her) != null && job(her).kind().fighting(), "she does not take up the fight"))
+                .thenExecute(() -> before[0] = her.shots())
+                .thenWaitUntil(() -> h.assertTrue(her.shots() >= before[0] + 3, "with him at her back she does not fire at what is on her: " + fight(her).describe()))
+                .thenExecute(() -> {
+                    leave(owner);
+                    discard(her, it[0]);
+                })
+                .thenSucceed();
+    }
+
     @GameTest(template = FIELD, batch = "combat_moving_fire", timeoutTicks = 250)
     public static void sheTracksWithTheTriggerReleasedThenFiresWhileMoving(GameTestHelper h) {
         clean(h);
