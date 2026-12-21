@@ -1,4 +1,612 @@
 {
+  "voice.kosaka_akane.ack_follow.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/ack_follow.1",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.kosaka_akane.ack_follow.quiet.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/ack_follow.quiet.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.kosaka_akane.breach_go.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/breach_go.2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.kosaka_akane.downed.3": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/downed.3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.kosaka_akane.enemy_down.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/enemy_down.2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.kosaka_akane.fight_over.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/fight_over.1",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.kosaka_akane.frag_out.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/frag_out.2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.kosaka_akane.healing_other.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/healing_other.2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.kosaka_akane.jammed.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/jammed.1",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.kosaka_akane.out_of_ammo.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/out_of_ammo.1",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.kosaka_akane.player_downed.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/player_downed.2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.kosaka_akane.react.catch_breath.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/react/catch_breath.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.kosaka_akane.react.coma_breath.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/react/coma_breath.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.kosaka_akane.react.coma_breath.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/react/coma_breath.2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.kosaka_akane.react.down_breath.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/react/down_breath.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.kosaka_akane.react.down_breath.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/react/down_breath.2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.kosaka_akane.react.drag.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/react/drag.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.kosaka_akane.react.faint.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/react/faint.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.kosaka_akane.react.fall.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/react/fall.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.kosaka_akane.react.fall.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/react/fall.2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.kosaka_akane.react.flashed.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/react/flashed.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.kosaka_akane.react.got_up.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/react/got_up.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.kosaka_akane.react.hurt.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/react/hurt.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.kosaka_akane.react.hurt.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/react/hurt.2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.kosaka_akane.react.hurt.3": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/react/hurt.3",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.kosaka_akane.react.hurt_hard.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/react/hurt_hard.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.kosaka_akane.react.hurt_hard.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/react/hurt_hard.2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.kosaka_akane.react.hurt_hard.3": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/react/hurt_hard.3",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.kosaka_akane.react.lifted.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/react/lifted.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.kosaka_akane.react.out.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/react/out.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.kosaka_akane.react.rescued.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/react/rescued.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.kosaka_akane.react.set_down.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/react/set_down.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.kosaka_akane.react.treat_sting.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/react/treat_sting.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.kosaka_akane.react.treat_tight.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/react/treat_tight.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.kosaka_akane.react.wake.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/react/wake.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.kosaka_akane.recruited.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/recruited.1",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.kosaka_akane.reloading.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/reloading.1",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.kosaka_akane.revived_thanks.3": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/kosaka_akane/revived_thanks.3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.nekoyashiki.ack_follow.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/ack_follow.1",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.nekoyashiki.ack_follow.quiet.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/ack_follow.quiet.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.nekoyashiki.breach_go.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/breach_go.2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.nekoyashiki.downed.3": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/downed.3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.nekoyashiki.enemy_down.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/enemy_down.2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.nekoyashiki.fight_over.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/fight_over.1",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.nekoyashiki.frag_out.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/frag_out.2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.nekoyashiki.healing_other.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/healing_other.2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.nekoyashiki.jammed.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/jammed.1",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.nekoyashiki.out_of_ammo.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/out_of_ammo.1",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.nekoyashiki.player_downed.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/player_downed.2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.nekoyashiki.react.catch_breath.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/react/catch_breath.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.nekoyashiki.react.coma_breath.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/react/coma_breath.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.nekoyashiki.react.coma_breath.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/react/coma_breath.2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.nekoyashiki.react.down_breath.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/react/down_breath.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.nekoyashiki.react.down_breath.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/react/down_breath.2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.nekoyashiki.react.drag.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/react/drag.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.nekoyashiki.react.faint.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/react/faint.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.nekoyashiki.react.fall.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/react/fall.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.nekoyashiki.react.fall.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/react/fall.2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.nekoyashiki.react.flashed.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/react/flashed.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.nekoyashiki.react.got_up.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/react/got_up.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.nekoyashiki.react.hurt.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/react/hurt.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.nekoyashiki.react.hurt.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/react/hurt.2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.nekoyashiki.react.hurt.3": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/react/hurt.3",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.nekoyashiki.react.hurt_hard.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/react/hurt_hard.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.nekoyashiki.react.hurt_hard.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/react/hurt_hard.2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.nekoyashiki.react.hurt_hard.3": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/react/hurt_hard.3",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.nekoyashiki.react.lifted.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/react/lifted.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.nekoyashiki.react.out.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/react/out.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.nekoyashiki.react.rescued.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/react/rescued.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.nekoyashiki.react.set_down.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/react/set_down.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.nekoyashiki.react.treat_sting.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/react/treat_sting.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.nekoyashiki.react.treat_tight.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/react/treat_tight.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.nekoyashiki.react.wake.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/react/wake.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.nekoyashiki.recruited.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/recruited.1",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.nekoyashiki.reloading.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/reloading.1",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.nekoyashiki.revived_thanks.3": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/nekoyashiki/revived_thanks.3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
   "voice.senryou.ack_follow.4": {
     "sounds": [
       {
