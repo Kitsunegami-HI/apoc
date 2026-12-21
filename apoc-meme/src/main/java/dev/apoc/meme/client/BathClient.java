@@ -22,6 +22,7 @@ public final class BathClient {
     @SubscribeEvent
     static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ApocMeme.SEAT.get(), NoopRenderer::new);
+        event.registerEntityRenderer(ApocMeme.GUNNER.get(), GunnerRenderer::new);
         event.registerBlockEntityRenderer(ApocMeme.TANK.get(), ctx -> new WaterSurface());
     }
 

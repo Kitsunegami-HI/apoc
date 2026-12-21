@@ -1,0 +1,10 @@
+{
+  "dage.music": {
+    "subtitle": "subtitles.apoc_meme.music",
+    "sounds": [{"name": "apoc_meme:dage/music", "stream": true, "attenuation_distance": 32}]
+  },
+  "dage.shot": {
+    "subtitle": "subtitles.apoc_meme.shot",
+    "sounds": [{"name": "apoc_meme:dage/shot", "attenuation_distance": 24}]
+  }
+}

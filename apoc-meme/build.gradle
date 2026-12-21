@@ -9,4 +9,5 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // Optional isolated client smoke test. Creates its own flat world and quits after the screenshots.
 neoForge.runs.named('client') {
     if (project.hasProperty('memeScenes')) systemProperty 'apoc.meme.scenes', 'true'
+    if (project.hasProperty('gunnerScene')) systemProperty 'apoc.meme.gunnerScene', 'true'
 }

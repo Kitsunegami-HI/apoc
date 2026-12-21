@@ -1,6 +1,7 @@
 package dev.apoc.meme.client.gametest;
 
 import dev.apoc.meme.ApocMeme;
+import dev.apoc.meme.Gunner;
 import dev.apoc.meme.SkinSample;
 import dev.apoc.meme.Tub;
 import dev.apoc.meme.TubBlock;
@@ -41,7 +42,8 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
 /** Developer-only visual check for a local skin, a fixed pink sample and a cat. */
 @EventBusSubscriber(modid = ApocMeme.MODID, value = Dist.CLIENT)
 public final class BathScene {
-    private static final boolean ACTIVE = Boolean.getBoolean("apoc.meme.scenes");
+    private static final boolean GUNNER = Boolean.getBoolean("apoc.meme.gunnerScene");
+    private static final boolean ACTIVE = GUNNER || Boolean.getBoolean("apoc.meme.scenes");
     private static final BlockPos FOOT = new BlockPos(1, -60, 0);
     private static final BlockPos HEAD = FOOT.west();
     private static int t = -1;
@@ -86,6 +88,10 @@ public final class BathScene {
                 for (int x = -9; x <= 9; x++) for (int z = -9; z <= 9; z++)
                     level.setBlockAndUpdate(new BlockPos(x, -61, z), Blocks.SMOOTH_QUARTZ.defaultBlockState());
                 p.teleportTo(1, -60, 3.5);
+                if (GUNNER) {
+                    p.setGameMode(GameType.SPECTATOR);
+                    return;
+                }
                 var state = ApocMeme.TUB.get().defaultBlockState().setValue(TubBlock.FACING, Direction.WEST);
                 level.setBlockAndUpdate(FOOT, state);
                 state.getBlock().setPlacedBy(level, FOOT, state, p, ApocMeme.TUB_ITEM.toStack());
@@ -101,6 +107,11 @@ public final class BathScene {
         boolean wide = t >= 356 && t < 386;
         var eye = wide ? new Vec3(3.25, -57.85, 3.85) : new Vec3(1.86, -58.25, 1.89);
         var at = new Vec3(1, wide ? -58.42 : -59.56, .5);
+        if (GUNNER) {
+            double dolly = Math.clamp((t - 78) / 22.0, 0, 1);
+            eye = new Vec3(1.45 + dolly * 3, -58.4 + dolly * 2, 2.45 + dolly * 3);
+            at = new Vec3(0, -59 + dolly * .4, 0);
+        }
         Vec3 v = at.subtract(eye);
         float yaw = (float) Math.toDegrees(Math.atan2(-v.x, v.z));
         float pitch = (float) Math.toDegrees(Math.atan2(-v.y, v.horizontalDistance()));
@@ -112,6 +123,10 @@ public final class BathScene {
         camera.yRotO = yaw;
         camera.xRotO = pitch;
         camera.setYHeadRot(yaw);
+        if (GUNNER) {
+            gunnerScene(mc);
+            return;
+        }
         boolean close = (t >= 326 && t < 356) || t >= 421;
         mc.options.hideGui = !close;
         mc.setCameraEntity(close ? mc.player : camera);
@@ -180,6 +195,25 @@ public final class BathScene {
                     p.getEffect(MobEffects.SATURATION), p.getEffect(MobEffects.REGENERATION)));
             case 518 -> mc.stop();
         }
+    }
+
+    private static void gunnerScene(Minecraft mc) {
+        mc.options.hideGui = t < 1230;
+        mc.setCameraEntity(t < 1230 ? camera : mc.player);
+        if (t == 45) server(p -> {
+            Gunner g = new Gunner(ApocMeme.GUNNER.get(), p.level());
+            g.moveTo(0, -60, 0, 0, 0);
+            p.level().addFreshEntity(g);
+            for (int i = 0; i < 6; i++) {
+                var mob = EntityType.VILLAGER.create(p.level());
+                mob.setNoAi(true);
+                mob.moveTo(-3 + i * 1.3, -60, -3);
+                p.level().addFreshEntity(mob);
+            }
+        });
+        if ((t >= 49 && t <= 190) || t == 1260)
+            Screenshot.grab(mc.gameDirectory, "dage-" + t + ".png", mc.getMainRenderTarget(), c -> {});
+        if (t == 1265) mc.stop();
     }
 
     @SubscribeEvent
