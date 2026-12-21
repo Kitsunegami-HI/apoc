@@ -1,0 +1,7 @@
+{
+  "values": [
+    { "id": "tacz:bullet", "required": false },
+    { "id": "superbwarfare:projectile", "required": false },
+    { "id": "#apoc_meme:gametest/gunfire", "required": false }
+  ]
+}

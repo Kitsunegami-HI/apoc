@@ -11,13 +11,16 @@
       ],
       "conditions": [
         {
-          "condition": "minecraft:survives_explosion"
-        },
-        {
-          "condition": "minecraft:block_state_property",
-          "block": "apoc_meme:bathtub",
-          "properties": {
-            "part": "head"
+          "condition": "minecraft:match_tool",
+          "predicate": {
+            "predicates": {
+              "minecraft:enchantments": [
+                {
+                  "enchantments": "minecraft:silk_touch",
+                  "levels": { "min": 1 }
+                }
+              ]
+            }
           }
         }
       ]
