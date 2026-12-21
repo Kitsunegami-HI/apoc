@@ -19,6 +19,7 @@ import dev.apoc.companion.Doing;
 import dev.apoc.companion.Lines;
 import dev.apoc.companion.body.Fight;
 import dev.apoc.companion.brain.Job;
+import dev.apoc.companion.brain.Formation;
 import dev.apoc.companion.brain.Positions;
 import dev.apoc.companion.brain.SquadBrain;
 import dev.apoc.companion.brain.SquadBrains;
@@ -270,6 +271,61 @@ public final class CombatGameTests {
                     } finally {
                         leave(owner);
                         discard(a, b, it[0]);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Falling back as she fires, over a step up: her body and her head stay turned at it, round after round, and she backs
+     * away as fast as she runs; sideways of it, the same. Where she goes and how fast are not what turns her.
+     */
+    @GameTest(template = FIELD, batch = "combat_facing", timeoutTicks = 300)
+    public static void sheFacesWhatSheFiresAtAsSheFallsBack(GameTestHelper h) {
+        clean(h);
+        // A step up, a block high, across her way back and on to the spot.
+        for (int x = 5; x <= 24; x++) for (int z = 3; z <= 9; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+        ServerPlayer owner = player(h, 16.5, 16.5, 0);
+        CompanionEntity her = loaded(companion(h, 20.5, 18.5, owner, null, WeaponClass.RIFLE), WeaponClass.RIFLE);
+        Bandit enemy = shooter(h, 20.5, 32.5);
+        Squads.wheel(owner, sky(), WheelEntry.FREE_FIRE);
+        Squaddies.face(owner, enemy.getEyePosition());
+        BlockPos[] legs = {new BlockPos(20, 1, 5), new BlockPos(8, 1, 5)};
+        int[] fired = {0, 0}, leg = {0};
+        double[] fastest = {0, 0};
+        Vec3[] was = {her.position()};
+        List<String> off = new ArrayList<>();
+        h.onEachTick(() -> {
+            if (her.isRemoved() || leg[0] >= legs.length) return;
+            // Told to track first, then where to go, firing all the way.
+            boolean aimed = fight(her).aimed(h.getLevel().getGameTime()) || leg[0] > 0 || fired[0] > 0;
+            Positions.Pick to = new Positions.Pick(h.absolutePos(legs[leg[0]]), Stances.Cover.NONE, Doing.Lean.NONE, null, true, 0);
+            TacticalDirective.put(her.getUUID(), new TacticalDirective(TacticalDirective.MacroAction.NONE, aimed ? to : null, enemy.getUUID(),
+                    Doing.Stance.STAND, aimed ? TacticalDirective.Move.RETREAT : TacticalDirective.Move.HOLD, aimed, true, true, h.getLevel().getGameTime() + 2));
+            if (!her.firearm().loaded(her)) loaded(her, WeaponClass.RIFLE);
+            Vec3 step = her.position().subtract(was[0]);
+            was[0] = her.position();
+            if (her.shots() > fired[0] + fired[1] && step.horizontalDistance() > 0.05) {
+                Vec3 d = enemy.position().subtract(her.position());
+                float want = Formation.yaw(d);
+                float body = net.minecraft.util.Mth.degreesDifferenceAbs(her.yBodyRot, want), head = net.minecraft.util.Mth.degreesDifferenceAbs(her.getYHeadRot(), want);
+                if (body > 30 || head > 30) off.add("leg " + leg[0] + " round " + her.shots() + " body " + Math.round(body) + " head " + Math.round(head));
+                fastest[leg[0]] = Math.max(fastest[leg[0]], step.horizontalDistance());
+                fired[leg[0]] = her.shots() - (leg[0] == 0 ? 0 : fired[0]);
+            }
+            if (her.position().distanceTo(h.absoluteVec(Vec3.atBottomCenterOf(legs[leg[0]]))) < 1) leg[0]++;
+        });
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(leg[0] >= legs.length, "she is still on leg " + leg[0] + ": " + fight(her).describe()))
+                .thenExecute(() -> {
+                    TacticalDirective.clear(her.getUUID());
+                    try {
+                        h.assertTrue(fired[0] >= 5 && fired[1] >= 5, "too few rounds on the move: " + fired[0] + " back, " + fired[1] + " across");
+                        h.assertTrue(off.isEmpty(), "turned from what she fired at: " + off);
+                        h.assertTrue(fastest[0] > 0.24 && fastest[1] > 0.24, "slower than she runs: " + fastest[0] + " back, " + fastest[1] + " across");
+                    } finally {
+                        leave(owner);
+                        discard(her, enemy);
                     }
                 })
                 .thenSucceed();

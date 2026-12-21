@@ -108,6 +108,9 @@ public final class Fight {
     private int blind, held;
     private final AimTracker aim = new AimTracker();
     private boolean ads, trigger, settling;
+    /** When she last had something to aim at: on the move her body stays turned to it {@link #KEEP_FACING} ticks more. */
+    private long facedAt = LONG_AGO;
+    static final int KEEP_FACING = 10;
     private @Nullable LivingEntity on;
     private long onSince;
     private @Nullable Marksmanship.Part part;
@@ -345,6 +348,7 @@ public final class Fight {
         if (!stay && flat(her.position(), spot) > THERE && !leaningOut && !waiting(now)) {
             moveTo(spot, j, brain, target, now);
             if (target != null && may && ready) engage(target, gun, brain, j, now, directive, defend);
+            else if (target != null && now - facedAt <= KEEP_FACING) keepFacing(target, j, now);
             return;
         }
         boolean arrived = phase == Phase.MOVE;
@@ -497,7 +501,7 @@ public final class Fight {
         Vec3 eye = her.getEyePosition();
         Vec3 point = aimPoint(target, eye, m);
         if (point == null) {
-            face(knownPoint(target), j.yaw());
+            keepFacing(target, j, now);
             if (phase == Phase.UP && now - upAt >= LOOK_MOST) {
                 if (++blind >= (directive != null && pick != null && !pick.sees() ? 1 : 2)) {
                     blind = 0;
@@ -529,6 +533,8 @@ public final class Fight {
                 acquire ? her.getRandom().nextFloat() : 0);
         Vec3 sight = eye.add(Vec3.directionFromRotation((float) aim.pitch(), (float) aim.yaw()).scale(range));
         face(sight, j.yaw());
+        her.footwork().hold();
+        facedAt = now;
         if (!trigger || !reacted || aim.error() > Math.max(3, Math.toDegrees(Math.atan2(0.6, range)))) return;
         brain.board().line(her.getUUID(), eye, sight);
         if (!clearOfFriends(brain, target, eye, point) || !clearOfFriends(brain, target, eye, sight)) {
@@ -549,6 +555,15 @@ public final class Fight {
         brain.board().fired();
         firedSinceReload = true;
         aim.shot(now, m.burstClimb());
+    }
+
+    /**
+     * Nothing to aim at this tick (out of sight, or she reloads): turned at where it was, and on the move her body with her a
+     * moment longer, so that a tree passed does not spin her round; then she turns to where she goes.
+     */
+    private void keepFacing(LivingEntity target, Job j, long now) {
+        face(knownPoint(target), j.yaw());
+        if (now - facedAt <= KEEP_FACING) her.footwork().hold();
     }
 
     /** Retain a weighted body part only while it remains visible. */

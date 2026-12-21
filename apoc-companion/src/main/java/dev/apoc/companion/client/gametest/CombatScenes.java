@@ -348,6 +348,43 @@ public final class CombatScenes {
             });
         }, at(211.5, 9, 4), at(200.5, 0, 16), 110, () -> smoke && MC.level != null && MC.level.getGameTime() - smokeAt > 50, false));
         SHOTS.add(new Shot("retreat_bound", p -> {}, at(211.5, 9, 4), at(200.5, 0, 12), 70, null, false));
+
+        // Falling back as she fires, turned at it: backwards, then sideways.
+        SHOTS.add(new Shot("backing", p -> {
+            ServerPlayer c = captain(p, 296.5, 20.5, 0);
+            CompanionEntity her = companion(c, 300.5, 26.5, null, WeaponClass.RIFLE);
+            her.setItemSlot(EquipmentSlot.MAINHAND, dev.apoc.companion.gametest.TestMagazine.loaded(WeaponClass.RIFLE));
+            Bandit foe = bandit(level, 300.5, 40.5);
+            Squads.wheel(c, sky(), WheelEntry.FREE_FIRE);
+            later(50, () -> fallBack(her, foe, new BlockPos(300, (int) GROUND, 9)));
+            later(110, () -> {
+                // A full magazine: reloading, she turns and runs.
+                her.setItemSlot(EquipmentSlot.MAINHAND, dev.apoc.companion.gametest.TestMagazine.loaded(WeaponClass.RIFLE));
+                fallBack(her, foe, new BlockPos(288, (int) GROUND, 12));
+            });
+        }, at(306, 1.8, 16.5), at(300.5, 0.8, 17.5), 52, () -> going("walk_back", at(300.5, 0, 17.5)), false));
+        SHOTS.add(new Shot("backing_side", p -> {}, at(296, 1.8, 6), at(294.5, 0.8, 11), 20, () -> going("strafe", at(294.5, 0, 11)), false));
+    }
+
+    /** Tells her to fall back to {@code to}, firing at {@code foe} as she goes. */
+    private static void fallBack(CompanionEntity her, Bandit foe, BlockPos to) {
+        dev.apoc.companion.brain.TacticalDirective.put(her.getUUID(), new dev.apoc.companion.brain.TacticalDirective(
+                dev.apoc.companion.brain.TacticalDirective.MacroAction.NONE, new dev.apoc.companion.brain.Positions.Pick(to,
+                dev.apoc.companion.brain.Stances.Cover.NONE, dev.apoc.companion.Doing.Lean.NONE, null, true, 0), foe.getUUID(),
+                dev.apoc.companion.Doing.Stance.STAND, dev.apoc.companion.brain.TacticalDirective.Move.RETREAT, true, true, true,
+                her.level().getGameTime() + 60));
+    }
+
+    /** Whether one goes at a run about {@code there} now, aiming down the field, by the clip {@code clip} (its start), as this client sees her. */
+    private static boolean going(String clip, Vec3 there) {
+        if (MC.level == null) return false;
+        for (CompanionEntity c : MC.level.getEntitiesOfClass(CompanionEntity.class, new net.minecraft.world.phys.AABB(there, there).inflate(4))) {
+            double dx = c.getX() - c.xo, dz = c.getZ() - c.zo, yaw = Math.toRadians(c.yBodyRot);
+            double forward = -dx * Math.sin(yaw) + dz * Math.cos(yaw), sideways = dx * Math.cos(yaw) + dz * Math.sin(yaw);
+            if (Math.hypot(dx, dz) < 0.2 || c.gun() != dev.apoc.companion.Doing.Gun.AIM || Math.abs(net.minecraft.util.Mth.wrapDegrees(c.yBodyRot)) > 30) continue;
+            if (clip.equals("walk_back") ? forward < -0.2 : Math.abs(sideways) > 0.2) return true;
+        }
+        return false;
     }
 
     /** What the server is to do a number of ticks from now. */

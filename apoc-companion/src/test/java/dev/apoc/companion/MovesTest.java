@@ -81,6 +81,12 @@ class MovesTest {
         assertTrue(Moves.choose(moving(0.13, 0)).baseSpeed() > Moves.choose(moving(0.08, 0)).baseSpeed(), "her walk does not keep pace");
         assertTrue(Moves.choose(moving(0.3, 0)).baseSpeed() > Moves.choose(moving(0.2, 0)).baseSpeed(), "her run does not keep pace");
         assertEquals(1, Moves.choose(still()).baseSpeed(), 1e-6);
+        // Backing off at a run as she fires, she steps as quickly as she runs (0.7 s a cycle, 1.6 times): not gliding in a walk.
+        Moves.Choice back = Moves.choose(moving(-0.48, 0.05)), left = Moves.choose(moving(-0.05, 0.48));
+        assertEquals("walk_back", back.base());
+        assertEquals("strafe_left", left.base());
+        assertEquals(1.6 / 0.7, back.baseSpeed() / 1.13, 0.2, "she glides backwards");
+        assertEquals(1.6 / 0.7, left.baseSpeed() / 1.04, 0.2, "she glides sideways");
     }
 
     @Test

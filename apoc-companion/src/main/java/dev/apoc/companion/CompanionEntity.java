@@ -174,6 +174,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
 
     public CompanionEntity(EntityType<? extends CompanionEntity> type, Level level) {
         super(type, level);
+        moveControl = new dev.apoc.companion.body.Footwork(this);
         setPersistenceRequired();
         for (EquipmentSlot slot : EquipmentSlot.values()) setDropChance(slot, 0);
         // Wooden doors she opens, as villagers do (the squad AI plan, 九).
@@ -721,6 +722,11 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
 
     public void setCandidate(boolean candidate) {
         this.candidate = candidate;
+    }
+
+    /** How she walks: she can keep her body turned at what she fires at as she goes. */
+    public dev.apoc.companion.body.Footwork footwork() {
+        return (dev.apoc.companion.body.Footwork) moveControl;
     }
 
     /** What her weapon is for ({@link Weapons}), read once a tick. */
