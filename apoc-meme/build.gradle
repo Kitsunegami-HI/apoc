@@ -10,3 +10,16 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 neoForge.runs.named('client') {
     if (project.hasProperty('memeScenes')) systemProperty 'apoc.meme.scenes', 'true'
 }
+
+// Keep the real TaCZ projectile test separate from the standalone server.
+if (project.hasProperty('compatTests')) {
+    neoForge.runs.named('gameTestServer') {
+        gameDirectory = file('run/compat')
+        systemProperty 'neoforge.enabledGameTestNamespaces', 'apoc_meme_compat'
+    }
+    processResources {
+        from('src/main/resources/data/apoc_meme/structure/gametest') {
+            into 'data/apoc_meme_compat/structure/gametest'
+        }
+    }
+}

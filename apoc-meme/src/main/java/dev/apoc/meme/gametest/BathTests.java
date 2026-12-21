@@ -8,6 +8,7 @@ import dev.apoc.meme.TubBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
@@ -17,8 +18,10 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Explosion;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.GameType;
@@ -32,6 +35,55 @@ public final class BathTests {
     private static final BlockPos HEAD = new BlockPos(1, 1, 1);
     private static final BlockPos FOOT = HEAD.south();
     private static final int PINK = 0xff9bce;
+
+    @SuppressWarnings("removal")
+    @GameTest(template = "gametest/empty")
+    public static void only_silk_touch_recovers_either_half(GameTestHelper h) {
+        var miner = h.makeMockServerPlayerInLevel();
+        miner.setGameMode(GameType.SURVIVAL);
+        var silkPick = new ItemStack(Items.DIAMOND_PICKAXE);
+        silkPick.enchant(h.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT)
+                .getHolderOrThrow(Enchantments.SILK_TOUCH), 1);
+        for (BlockPos part : new BlockPos[]{HEAD, FOOT}) {
+            for (var tool : new ItemStack[]{ItemStack.EMPTY, new ItemStack(Items.DIAMOND_PICKAXE), silkPick}) {
+                place(h, h.makeMockPlayer(GameType.SURVIVAL));
+                miner.setItemInHand(InteractionHand.MAIN_HAND, tool.copy());
+                h.assertTrue(miner.gameMode.destroyBlock(h.absolutePos(part)), "could not mine tub");
+                h.assertTrue(h.getBlockState(HEAD).isAir() && h.getBlockState(FOOT).isAir(), "orphaned half");
+                var drops = h.getEntities(EntityType.ITEM);
+                h.assertTrue(drops.size() == (tool == silkPick ? 1 : 0), "wrong drops for tool " + tool + " at " + part);
+                for (var drop : drops) {
+                    h.assertTrue(ItemStack.matches(drop.getItem(), ApocMeme.TUB_ITEM.toStack()), "expected one empty tub");
+                    drop.discard();
+                }
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest/empty")
+    public static void bullets_shatter_the_whole_tub(GameTestHelper h) {
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        var level = h.getLevel();
+        for (BlockPos part : new BlockPos[]{HEAD, FOOT}) {
+            place(h, p);
+            BathSeat seat = enter(h, p);
+            seat.tick();
+            var pos = h.absolutePos(part);
+            var hit = new BlockHitResult(pos.getCenter().add(.5, 0, 0), Direction.EAST, pos, false);
+            var state = level.getBlockState(pos);
+            state.onProjectileHit(level, state, hit, EntityType.ARROW.create(level));
+            state.onProjectileHit(level, state, hit, EntityType.SNOWBALL.create(level));
+            h.assertTrue(level.getBlockState(pos).is(ApocMeme.TUB.get()) && p.isPassenger(), "non-bullet shattered tub");
+            // Only the GameTest data pack tags llama spit as gunfire.
+            state.onProjectileHit(level, state, hit, EntityType.LLAMA_SPIT.create(level));
+            h.assertTrue(h.getBlockState(HEAD).isAir() && h.getBlockState(FOOT).isAir(), "shot left part of the tub");
+            h.assertTrue(level.getBlockEntity(h.absolutePos(HEAD)) == null && h.getEntities(EntityType.ITEM).isEmpty(),
+                    "shot left water or loot");
+            h.assertTrue(!p.isPassenger() && seat.isRemoved() && !p.hasEffect(MobEffects.REGENERATION), "still bathing");
+        }
+        h.succeed();
+    }
 
     @SuppressWarnings("removal")
     @GameTest(template = "gametest/empty")

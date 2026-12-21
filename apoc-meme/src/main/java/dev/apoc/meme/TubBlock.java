@@ -5,14 +5,18 @@ import dev.apoc.lib.event.PlayerActionEvent;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.Items;
@@ -36,8 +40,9 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** One head owns both halves' water. The foot has neither storage nor loot. */
+/** The head owns the water. Only the directly mined half receives the player's tool for loot. */
 public final class TubBlock extends HorizontalDirectionalBlock implements EntityBlock {
+    private static final TagKey<EntityType<?>> GUNFIRE = TagKey.create(Registries.ENTITY_TYPE, ApocMeme.id("gunfire"));
     private static final MapCodec<TubBlock> CODEC = simpleCodec(TubBlock::new);
     public static final EnumProperty<BedPart> PART = BlockStateProperties.BED_PART;
     private static final VoxelShape SHAPE = box(0, 0, 0, 16, 12, 16);
@@ -127,14 +132,16 @@ public final class TubBlock extends HorizontalDirectionalBlock implements Entity
     }
 
     @Override
-    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide && player.isCreative() && state.getValue(PART) == BedPart.FOOT) {
-            BlockPos head = pos.relative(state.getValue(FACING));
-            BlockState other = level.getBlockState(head);
-            if (other.is(this) && other.getValue(PART) == BedPart.HEAD && other.getValue(FACING) == state.getValue(FACING))
-                level.setBlock(head, Blocks.AIR.defaultBlockState(), UPDATE_ALL | UPDATE_SUPPRESS_DROPS);
-        }
-        return super.playerWillDestroy(level, pos, state, player);
+    protected void onProjectileHit(Level level, BlockState state, BlockHitResult hit, Projectile projectile) {
+        if (!level.isClientSide && projectile.getType().is(GUNFIRE))
+            level.destroyBlock(hit.getBlockPos(), false, projectile);
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+        if (!level.isClientSide && !next.is(this) && level.getBlockEntity(pos) instanceof Tub tub)
+            BathSeat.empty(tub);
+        super.onRemove(state, level, pos, next, moving);
     }
 
     @Override

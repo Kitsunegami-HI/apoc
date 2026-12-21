@@ -32,7 +32,7 @@ public final class ApocMeme {
     private static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(Registries.PARTICLE_TYPE, MODID);
 
     public static final DeferredBlock<TubBlock> TUB = BLOCKS.registerBlock("bathtub", TubBlock::new,
-            BlockBehaviour.Properties.of().strength(2).noOcclusion().sound(SoundType.CALCITE).pushReaction(PushReaction.BLOCK));
+            BlockBehaviour.Properties.of().strength(.3f).noOcclusion().sound(SoundType.GLASS).pushReaction(PushReaction.BLOCK));
     public static final DeferredItem<BlockItem> TUB_ITEM = ITEMS.registerSimpleBlockItem(TUB);
     public static final DeferredItem<BathBottle> BOTTLE = ITEMS.registerItem("bathwater", BathBottle::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<BathBottle> CAT_BOTTLE = ITEMS.registerItem("cat_bathwater", BathBottle::new,
