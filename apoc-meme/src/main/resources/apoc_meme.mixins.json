@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.apoc.meme.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["BathOrientation"],
+  "client": ["BathHeadPose"],
+  "injectors": { "defaultRequire": 1 }
+}

@@ -1,0 +1,12 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+// Everything the mods share is in gradle/apoc-mod.gradle; this mod's own properties are in gradle.properties beside it.
+apply from: rootProject.file('gradle/apoc-mod.gradle')
+
+// Optional isolated client smoke test. Creates its own flat world and quits after the screenshots.
+neoForge.runs.named('client') {
+    if (project.hasProperty('memeScenes')) systemProperty 'apoc.meme.scenes', 'true'
+}
