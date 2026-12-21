@@ -33,7 +33,6 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -42,13 +41,14 @@ public final class TubBlock extends HorizontalDirectionalBlock implements Entity
     private static final MapCodec<TubBlock> CODEC = simpleCodec(TubBlock::new);
     public static final EnumProperty<BedPart> PART = BlockStateProperties.BED_PART;
     private static final VoxelShape SHAPE = box(0, 0, 0, 16, 12, 16);
-    private static final VoxelShape[] CAT_SHAPES = new VoxelShape[4];
+    /** Hollow to anything solid, by the way to the other half: solid through, it kept every shot and blast off the bather. */
+    private static final VoxelShape[] BASINS = new VoxelShape[4];
 
     static {
         for (Direction join : Direction.Plane.HORIZONTAL) {
             VoxelShape basin = box(join == Direction.WEST ? 0 : 2, 4, join == Direction.NORTH ? 0 : 2,
                     join == Direction.EAST ? 16 : 14, 12, join == Direction.SOUTH ? 16 : 14);
-            CAT_SHAPES[join.get2DDataValue()] = Shapes.join(SHAPE, basin, BooleanOp.ONLY_FIRST);
+            BASINS[join.get2DDataValue()] = Shapes.join(SHAPE, basin, BooleanOp.ONLY_FIRST);
         }
     }
 
@@ -72,12 +72,9 @@ public final class TubBlock extends HorizontalDirectionalBlock implements Entity
 
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        if (context instanceof EntityCollisionContext collision && collision.getEntity() instanceof Cat) {
-            Direction facing = state.getValue(FACING);
-            Direction join = state.getValue(PART) == BedPart.FOOT ? facing : facing.getOpposite();
-            return CAT_SHAPES[join.get2DDataValue()];
-        }
-        return SHAPE;
+        Direction facing = state.getValue(FACING);
+        Direction join = state.getValue(PART) == BedPart.FOOT ? facing : facing.getOpposite();
+        return BASINS[join.get2DDataValue()];
     }
 
     @Override

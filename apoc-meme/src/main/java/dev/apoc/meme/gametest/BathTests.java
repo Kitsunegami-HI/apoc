@@ -17,6 +17,10 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Explosion;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -157,6 +161,24 @@ public final class BathTests {
         h.useBlock(HEAD, p);
         h.assertTrue(p.getVehicle() instanceof BathSeat && p.getPose() == Pose.SLEEPING && !p.isSleeping(), "lie awake");
         return (BathSeat) p.getVehicle();
+    }
+
+    /** The tub hides a bather from the side, no more: one standing over it hits them, and so does a blast above it. */
+    @GameTest(template = "gametest/empty")
+    public static void a_bather_can_be_hit(GameTestHelper h) {
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        place(h, p);
+        enter(h, p);
+        Vec3 body = p.getBoundingBox().getCenter();
+        Vec3 over = body.add(1.5, 1, 0);
+        var shot = EntityType.ARROW.create(h.getLevel());
+        var hit = h.getLevel().clip(new ClipContext(over, body, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, shot));
+        h.assertTrue(hit.getType() == HitResult.Type.MISS, "the tub stops a shot from over it at " + hit.getLocation().subtract(body));
+        h.assertTrue(Explosion.getSeenPercent(body.add(0, 1.5, 0), p) > 0, "the tub keeps a blast off its bather");
+        var low = h.getLevel().clip(new ClipContext(body.add(4, 0, 0), body, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, shot));
+        h.assertTrue(low.getType() == HitResult.Type.BLOCK, "its side stops nothing");
+        p.stopRiding();
+        h.succeed();
     }
 
     @GameTest(template = "gametest/empty")
