@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "apoc_medical:block/purifying_lamp"
+    },
+    "lit=true": {
+      "model": "apoc_medical:block/purifying_lamp_lit"
+    }
+  }
+}
