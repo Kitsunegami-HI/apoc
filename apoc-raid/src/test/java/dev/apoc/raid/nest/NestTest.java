@@ -17,10 +17,10 @@ import org.junit.jupiter.api.Test;
 /** What is kept of a nest with the world. */
 class NestTest {
     private static final ResourceLocation KIND = ResourceLocation.fromNamespaceAndPath("apoc_raid", "building");
-    private static final BlockPos AT = new BlockPos(-20, 5, 33);
+    private static final BlockPos AT = new BlockPos(-20, 5, 33), HOME = new BlockPos(-300, 0, 40);
 
     private static Nest nest() {
-        return new Nest(UUID.randomUUID(), AT, KIND, 7);
+        return new Nest(UUID.randomUUID(), AT, KIND, HOME, 7);
     }
 
     @Test
@@ -37,6 +37,7 @@ class NestTest {
         assertEquals(nest.core(), back.core());
         assertEquals(AT, back.at());
         assertEquals(KIND, back.kindId());
+        assertEquals(HOME, back.home());
         assertEquals(7, back.epoch);
         assertEquals(Nest.State.FADING, back.state());
         assertEquals(Set.of(one, two, three), Set.copyOf(back.all()));

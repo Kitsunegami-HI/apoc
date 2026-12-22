@@ -196,12 +196,13 @@ public final class NestGameTests {
                 .thenExecute(() -> {
                     double near = Double.MAX_VALUE;
                     for (long v : nest.all()) near = Math.min(near, nest.at().distSqr(BlockPos.of(v)));
-                    h.assertTrue(near > 4, "the nearest are not the first to go: one is " + Math.sqrt(near) + " off");
+                    h.assertTrue(nest.size() > 0 && near > 4, "the nearest are not the first to go: of " + nest.size() + " one is " + Math.sqrt(near) + " off");
                 })
+                .thenWaitUntil(() -> h.assertTrue(DoorJams.get().by(level, h.absolutePos(DOOR)).isEmpty(), "the door is still jammed"))
+                .thenExecute(() -> h.assertTrue(there(h, nest) && nest.size() > 0, "the door is let go only with the last of it"))
                 .thenWaitUntil(() -> h.assertTrue(!there(h, nest), "it is not over"))
                 .thenExecuteAfter(30, () -> {
                     h.assertTrue(veins(h) == 0, veins(h) + " veins stay");
-                    h.assertTrue(DoorJams.get().by(level, h.absolutePos(DOOR)).isEmpty(), "the door is still jammed");
                     h.assertTrue(core(h, nest) == null, "its core is still there");
                 })
                 .thenSucceed();
@@ -439,6 +440,8 @@ public final class NestGameTests {
         h.runAfterDelay(5, () -> { // what was left of the last has gone
             try {
                 spawning.set(true, level.getServer());
+                nests.look(level, h.getBlockEntity(CORE));
+                h.assertTrue(at(h).isEmpty(), "with the place clear, another came in the same epoch");
                 Regions.refresh(level, RegionPos.of(h.absolutePos(CORE)));
                 nests.look(level, h.getBlockEntity(CORE));
                 h.assertTrue(at(h).size() == 1, "in the next epoch none came");
