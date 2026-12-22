@@ -25,6 +25,8 @@ public final class RelicItems {
 
     /** 辉光二十面体 */
     public static final DeferredItem<RelicItem> GLOW_ICOSAHEDRON = ITEMS.registerItem("glow_icosahedron", RelicItem::new, new Item.Properties().rarity(Rarity.EPIC));
+    /** 瓶中黑云 */
+    public static final DeferredItem<RelicItem> BOTTLED_CLOUD = ITEMS.registerItem("bottled_cloud", BottledCloudItem::new, new Item.Properties().rarity(Rarity.EPIC));
     /** 螺栓 */
     public static final DeferredItem<BoltItem> BOLT = ITEMS.registerItem("bolt", BoltItem::new);
 

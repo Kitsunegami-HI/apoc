@@ -64,6 +64,14 @@ public interface Behaviour {
     /** Each tick on a client that has it; for what a player's own client has to do to its player (which moves itself). */
     default void clientTick(AnomalyEntity self) {}
 
+    /**
+     * Whether what one remembers ({@link AnomalyEntity#memory}) outlasts its going off, for one that has to know who is in
+     * it all along. Without, it is forgotten once that is over.
+     */
+    default boolean remembers() {
+        return false;
+    }
+
     /** Whether companions keep out of it ({@code mixin.WalkNodeEvaluatorMixin}): one that harms. */
     default boolean harms() {
         return true;

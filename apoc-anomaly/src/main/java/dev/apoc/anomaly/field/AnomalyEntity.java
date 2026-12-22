@@ -199,11 +199,11 @@ public final class AnomalyEntity extends Entity implements IEntityWithComplexSpa
 
     private void over(AnomalyKind k, ServerLevel level) {
         k.behaviour().over(this, level);
-        memory = null;
+        if (!k.behaviour().remembers()) memory = null;
         go(k.recover() > 0 ? Phase.SPENT : Phase.CALM);
     }
 
-    /** What its behaviour has to remember of this one, until it is spent; made with {@code fresh} the first time. Not saved. */
+    /** What its behaviour has to remember of this one, until it is spent or for good ({@link Behaviour#remembers}); made with {@code fresh} the first time. Not saved. */
     @SuppressWarnings("unchecked")
     public <T> T memory(Supplier<T> fresh) {
         if (memory == null) memory = fresh.get();

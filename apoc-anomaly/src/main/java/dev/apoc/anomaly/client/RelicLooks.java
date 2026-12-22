@@ -25,6 +25,7 @@ final class RelicLooks {
 
     static {
         LOOKS.put(RelicItems.GLOW_ICOSAHEDRON, icosahedron());
+        LOOKS.put(RelicItems.BOTTLED_CLOUD, BottledCloudLook.make());
     }
 
     private RelicLooks() {}

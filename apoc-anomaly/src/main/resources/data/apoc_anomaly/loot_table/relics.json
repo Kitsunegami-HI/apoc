@@ -7,6 +7,11 @@
         {
           "type": "minecraft:item",
           "name": "apoc_anomaly:glow_icosahedron"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "apoc_anomaly:bottled_cloud",
+          "weight": 4
         }
       ]
     }

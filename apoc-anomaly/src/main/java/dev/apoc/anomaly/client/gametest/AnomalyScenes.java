@@ -62,6 +62,8 @@ public final class AnomalyScenes {
         GROUPS.put("crusher", CrusherScenes::all);
         GROUPS.put("relics", RelicScenes::all);
         GROUPS.put("spot", SpotScenes::all);
+        GROUPS.put("clouds", CloudScenes::all);
+        GROUPS.put("corridor", CorridorScenes::all);
         GROUPS.put("lightning", LightningScenes::all);
         GROUPS.put("echo", EchoScenes::all);
     }
