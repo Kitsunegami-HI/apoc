@@ -46,7 +46,7 @@ public class EmplacementBlockEntity extends BlockEntity {
     }
 
     void roll(ServerLevel level) {
-        long now = regions.get().at(level, worldPosition).epoch();
+        long now = regions.get().epochAt(level, worldPosition);
         if (rolled && epoch == now) return;
         rolled = true;
         epoch = now;

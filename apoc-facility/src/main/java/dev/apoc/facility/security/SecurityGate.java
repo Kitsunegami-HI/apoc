@@ -42,8 +42,8 @@ import net.minecraft.world.phys.Vec3;
  * part locks all of it, and all of it opens together. A reader or exit button works the gate nearest to it, so each
  * goes beside its own.
  *
- * <p>An opened gate stays open until the sortie of whoever opened it ends ({@link OpenGates}); with an auto-close time
- * it closes after that instead. A gate with no lock and no reader is worked by hand.
+ * <p>An opened gate stays open until the sortie of whoever opened it ends, or the map is refreshed ({@link OpenGates});
+ * with an auto-close time it closes after that instead. A gate with no lock and no reader is worked by hand.
  */
 public final class SecurityGate {
     /** How far from its gate a reader or exit button can be, in blocks along each axis. */

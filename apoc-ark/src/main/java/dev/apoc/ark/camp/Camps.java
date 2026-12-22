@@ -8,6 +8,7 @@ import dev.apoc.ark.landing.LandingArea;
 import dev.apoc.ark.landing.LandingPregen;
 import dev.apoc.ark.ship.ArkState;
 import dev.apoc.lib.attach.SpawnOrigin;
+import dev.apoc.lib.service.BuildingQuery;
 import dev.apoc.map.TerrainSummary;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -86,7 +87,8 @@ public final class Camps {
         for (Coming camp : List.copyOf(COMING)) {
             if (!camp.loaded()) continue;
             COMING.remove(camp);
-            build(camp);
+            // Over a fixed building, too, it stands for good: the map's next refresh does not put the building back there.
+            BuildingQuery.lasting(() -> build(camp));
             camp.letGo();
         }
     }

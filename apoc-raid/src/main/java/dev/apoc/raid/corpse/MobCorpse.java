@@ -143,7 +143,7 @@ public class MobCorpse extends Corpse {
     }
 
     private long epochNow(ServerLevel level) {
-        return RegionQuery.get().at(level, blockPosition()).epoch();
+        return RegionQuery.get().epochAt(level, blockPosition());
     }
 
     @Override

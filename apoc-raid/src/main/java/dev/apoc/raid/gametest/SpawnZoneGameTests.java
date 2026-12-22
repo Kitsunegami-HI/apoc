@@ -3,6 +3,7 @@ package dev.apoc.raid.gametest;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.apoc.lib.attach.SpawnOrigin;
 import dev.apoc.lib.region.RegionPos;
+import dev.apoc.lib.service.BuildingQuery;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.lib.service.SafehouseQuery;
 import dev.apoc.raid.ApocRaid;
@@ -387,6 +388,41 @@ public final class SpawnZoneGameTests {
     }
 
     /**
+     * In a building, it brings them once in each epoch of where that one's time is told, wherever it is itself; and those are
+     * of that epoch: they are taken away, or not let in with their chunk, by the time there alone.
+     */
+    @GameTest(template = ARENA, batch = "spawn_marker_building")
+    public static void aMarkerGoesByTheEpochOfItsBuilding(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer player = playerAt(h, 5.5, CENTRE, WEST);
+        SpawnMarkerBlockEntity marker = marker(h, 1, 2);
+        BlockPos at = h.absolutePos(MARKER);
+        BoundingBox building = new BoundingBox(at);
+        BlockPos home = StandInBuildings.stand(level, building, false);
+        List<Mob> spawned = new ArrayList<>();
+        withMarkers(h, spawned, player, () -> {
+            try {
+                Sorties.start(player, player.blockPosition());
+                Mob first = one(h, marker, spawned, "to begin with");
+                Regions.refresh(level, RegionPos.of(at));
+                none(h, marker, settings(), "in a new epoch where it is, not at its building's home");
+                first = reloaded(level, first);
+                spawned.add(first);
+                h.assertTrue(level.getEntity(first.getUUID()) == first, "in a new epoch where the marker is, not at its building's home, its one did not come back with its chunk");
+                Regions.refresh(level, RegionPos.of(home));
+                Mob second = one(h, marker, spawned, "in its building's next epoch");
+                h.assertTrue(first.isRemoved(), "in its building's next epoch the last one's is still there");
+                Regions.refresh(level, RegionPos.of(home));
+                second = reloaded(level, second);
+                spawned.add(second);
+                h.assertTrue(level.getEntity(second.getUUID()) == null, "one of its building's last epoch came back with its chunk");
+            } finally {
+                StandInBuildings.clear(level, building);
+            }
+        });
+    }
+
+    /**
      * In a new epoch what a marker brought in the last is taken away, unseen, however it is and wherever it has gone, and
      * with it what it summoned; a new one comes, whole and in its place. One a player sees as the marker looks stays, and is
      * this epoch's: none comes till the next, though nobody sees it by then. One dying before their eyes is not counted.
@@ -571,9 +607,10 @@ public final class SpawnZoneGameTests {
         h.assertTrue(Occupations.holder(level, ApocRaid.id("gametest/no_such"), one).isEmpty(), "an occupation there is not has a holder");
         // A building is one from its cellar to its roof.
         BlockPos in = LootValueGameTests.stands(level, h.absolutePos(BlockPos.ZERO).offset(4800, 0, 800), BuiltinStructures.DESERT_PYRAMID);
-        BlockPos home = Occupations.home(level, in);
-        h.assertTrue(home.equals(Occupations.home(level, in.above(9))) && home.equals(Occupations.home(level, in.offset(-9, 4, 5))), "its floors tell the time in different places");
-        h.assertTrue(Occupations.home(level, one).equals(one), "what is in no building does not go by where it is");
+        BuildingQuery buildings = BuildingQuery.get();
+        BlockPos home = buildings.home(level, in);
+        h.assertTrue(home.equals(buildings.home(level, in.above(9))) && home.equals(buildings.home(level, in.offset(-9, 4, 5))), "its floors tell the time in different places");
+        h.assertTrue(buildings.home(level, one).equals(one), "what is in no building does not go by where it is");
         for (int epoch = 0; epoch < 8; epoch++) {
             Optional<String> below = Occupations.holder(level, id, in), above = Occupations.holder(level, id, in.above(9)), beside = Occupations.holder(level, id, in.offset(-9, 4, 5));
             h.assertTrue(below.isPresent() && below.equals(above) && below.equals(beside), "floors of one building, epoch " + epoch + ": " + below + ", " + above + " and " + beside);

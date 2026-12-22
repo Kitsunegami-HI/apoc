@@ -1,6 +1,7 @@
 package dev.apoc.raid;
 
 import dev.apoc.lib.service.ApocServices;
+import dev.apoc.lib.service.BuildingQuery;
 import dev.apoc.lib.service.CorpseQuery;
 import dev.apoc.lib.service.DifficultyQuery;
 import dev.apoc.lib.service.PickupQuery;
@@ -33,6 +34,8 @@ import dev.apoc.raid.loot.world.SearchableBlocks;
 import dev.apoc.raid.region.RegionType;
 import dev.apoc.raid.nest.Nesting;
 import dev.apoc.raid.region.RaidRegionQuery;
+import dev.apoc.raid.renewal.Buildings;
+import dev.apoc.raid.renewal.Renewals;
 import dev.apoc.raid.search.SearchHints;
 import dev.apoc.raid.search.SearchMenu;
 import dev.apoc.raid.secure.OpenSecureBox;
@@ -102,8 +105,11 @@ public final class ApocRaid {
         SpawnMarkers.register(modBus);
         Supplies.register(modBus);
         Nesting.register(modBus);
+        Renewals.register(modBus);
         // raid owns regions; the other mods ask through the lib.
         ApocServices.provide(RegionQuery.KEY, RaidRegionQuery.INSTANCE, MODID);
+        // ...and the buildings the world was made with, whose time those regions tell (lib 1.47.0).
+        ApocServices.provide(BuildingQuery.KEY, new Buildings(Buildings.RENEWED), MODID);
         // ...and players' own difficulty (#87, lib 1.2.0).
         ApocServices.provide(DifficultyQuery.KEY, RaidDifficultyQuery.INSTANCE, MODID);
         // ...and the pads pickups come to (lib 1.5.0).
