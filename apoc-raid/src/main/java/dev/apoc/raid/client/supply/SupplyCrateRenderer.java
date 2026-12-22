@@ -85,11 +85,12 @@ public class SupplyCrateRenderer extends EntityRenderer<SupplyCrate> {
         float sunk = entity.settled(partialTick), fallen = sunk * sunk;
         parachute.visible = sunk < 1;
         parachute.zRot = 1.35f * fallen;
-        parachute.yScale = 1 - 0.85f * fallen;
+        // Neither goes flatter than this: their gores lie so close that, pressed further, they would flicker.
+        parachute.yScale = 1 - 0.65f * fallen;
         parachute.zScale = 1 - 0.4f * fallen;
         cloth.visible = sunk > 0.7f;
         // It spreads out as the parachute comes down on it.
-        cloth.yScale = Mth.clamp((sunk - 0.7f) / 0.3f, 0.05f, 1);
+        cloth.yScale = Mth.clampedLerp(0.5f, 1, (sunk - 0.7f) / 0.3f);
 
         VertexConsumer solid = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
         for (ModelPart part : new ModelPart[]{crate, lid, parachute, cloth}) part.render(pose, solid, light, OverlayTexture.NO_OVERLAY);

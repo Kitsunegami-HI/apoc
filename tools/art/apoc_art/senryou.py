@@ -513,7 +513,8 @@ def wheel(pieces: list, x0: int, cz: int, left: bool) -> None:
     """A wheel round (cz, 6), five wide from x0: an octagon of three boxes."""
     out, inn = ('w', 'e') if left else ('e', 'w')
     sides = {LETTER[out]: wheel_side(cz, 6, True), LETTER[inn]: wheel_side(cz, 6, False), 'all': tread}
-    box(pieces, (x0, 0, cz - 3), (x0 + 5, 12, cz + 3), sides, faces='nswed')        # its top is under the body
+    # A front wheel's top shows beside the cab; a rear one's lies in the cargo floor.
+    box(pieces, (x0, 0, cz - 3), (x0 + 5, 12, cz + 3), sides, faces='nsweud' if cz < BOX_FRONT else 'nswed')
     for s in (-1, 1):
         z0, z1 = (cz - 5, cz - 3) if s < 0 else (cz + 3, cz + 5)
         box(pieces, (x0, 1, z0), (x0 + 5, 11, z1), sides, faces='nsweud'.replace('n' if s > 0 else 's', ''))
@@ -544,7 +545,7 @@ def truck_pieces(open_door: bool = False) -> list[Piece]:
                                                    {'b': INK[2], 'h': ALU[4]}), 'all': shaded(INK, 2)})   # toolbox
     # --- The cab.
     box(p, (2, 8, CAB_FRONT), (46, 30, BOX_FRONT), {'north': paint_body, 'west': paint_body, 'east': paint_body,
-                                                     'up': paint_body, 'down': under}, faces='nweud')
+                                                     'up': paint_body, 'down': under, 'south': under})
     box(p, (3, 30, GLASS_FRONT), (45, CAB_TOP - 2, BOX_FRONT), paint_body, faces='nwe')
     box(p, (3, CAB_TOP - 2, 5), (45, CAB_TOP, BOX_FRONT), paint_body, faces='nweud')
     # Bumper, bull bar, winch, tow hooks.
@@ -581,7 +582,7 @@ def truck_pieces(open_door: bool = False) -> list[Piece]:
     box(p, (5, CAB_TOP + 2, 28), (43, CAB_TOP + 3, 30), bar, faces='nsweud')
     lamp = lens(ALU[5], CREAM[5], (255, 255, 255, 255), INK[1])
     for cx in (10, 19, 29, 38):
-        box(p, (cx - 3, CAB_TOP + 3, 6), (cx + 3, CAB_TOP + 8, 8), {'north': lamp, 'all': flat(INK[1])}, faces='nweu')
+        box(p, (cx - 3, CAB_TOP + 3, 6), (cx + 3, CAB_TOP + 8, 8), {'north': lamp, 'all': flat(INK[1])}, faces='nsweu')
     bag = shaded(ARMY, 4, 'bag', 0.1)
     box(p, (11, CAB_TOP + 3, 13), (37, CAB_TOP + 8, 27), bag)
     box(p, (12, CAB_TOP + 8, 14), (36, CAB_TOP + 9, 26), bag, faces='nsweu')
@@ -590,8 +591,8 @@ def truck_pieces(open_door: bool = False) -> list[Piece]:
 
     # --- The cargo box: floor, front and back walls, the right wall, the roof.
     box(p, (0, 10, BOX_FRONT), (48, FLOOR, BOX_BACK), {'west': paint_body, 'east': paint_body, 'down': under,
-                                                        'up': planks(OAK, 3, 'j', 'floor', 4), 'south': paint_body},
-        faces='weuds')
+                                                        'up': planks(OAK, 3, 'j', 'floor', 4), 'south': paint_body,
+                                                        'north': paint_body})
     box(p, (0, FLOOR, BOX_FRONT), (48, ROOF - 2, BOX_FRONT + 2), {'north': paint_body, 'west': paint_body,
                                                                     'east': paint_body, 'south': inside}, faces='nwes')
     rear_doors(p, open_door, inside)
@@ -699,7 +700,7 @@ def truck_pieces(open_door: bool = False) -> list[Piece]:
     for z0 in (34, 106):
         box(p, (3, ROOF + 2, z0), (45, ROOF + 4, z0 + 2), bar, faces='nsud')
     for z0 in range(49, 109, 10):
-        box(p, (3, ROOF + 1, z0), (45, ROOF + 2, z0 + 2), flat(INK[1]), faces='nsud')
+        box(p, (3, ROOF + 1, z0), (45, ROOF + 2, z0 + 2), flat(INK[1]))
     roof_load(p)
     return p
 

@@ -149,7 +149,7 @@ def cot(b: Block, joint: str, end: tuple[float, float]) -> None:
 def folding_foot(b: Block) -> None:
     cot(b, 'south', (0.5, 1.5))
     legs(b, 2.5)
-    b.box((1.2, 7.2, 9), (14.8, 9.6, 10.5), webbing, skip=('down',))
+    b.box((1.2, 7.2, 9), (14.8, 9.6, 10.5), webbing)
     # The medic's pouch on the east rail: olive, a teal band over its flap, a white tab to pull it open.
     def pouch(tx: Tx) -> Colour:
         if tx.face == 'east' and tx.j == 3 and tx.i in (2, 3):
@@ -161,7 +161,7 @@ def folding_foot(b: Block) -> None:
 def folding_head(b: Block) -> None:
     cot(b, 'north', (14.5, 15.5))
     legs(b, 13.5)
-    b.box((1.2, 7.2, 4), (14.8, 9.6, 5.5), webbing, skip=('down',))
+    b.box((1.2, 7.2, 4), (14.8, 9.6, 5.5), webbing)
     # The rolled blanket for a pillow, tied round twice.
     b.box((3.5, 9, 10.5), (12.5, 11, 14.5), lambda tx: P.LINEN[4 - (tx.face in ('down', 'north')) + (tx.edge == 0 and tx.face == 'up')],
           skip=('down',))

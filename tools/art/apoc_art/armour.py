@@ -1647,7 +1647,8 @@ def _shoulders(m: Model, body: Part, r: Ramp, seed: str, x_in: int = 4, x_out: i
             return r[2]
         return fabric(r, seed + '_str', 4 if padded else 3)(tx)
 
-    _box(m, body, (x_in, x_out), (up_lo, up_hi), (-z_span, z_span), strap, both=True, grow=0.04)
+    # A little wider than the straps of the rigs worn over it, or their sides would lie in one plane.
+    _box(m, body, (x_in, x_out), (up_lo, up_hi), (-z_span, z_span), strap, both=True, grow=(0.3, 0.04, 0.04))
 
 
 def _sapi_plates(m: Model, body: Part, top_paint, main_paint, *,
@@ -2125,7 +2126,7 @@ def model_plate_carrier() -> Model:
     # Side cummerbund pods + rear drag handle (inner touching faces omitted)
     m.box(body, (9, 10), (-22, -14), (-4, 4), fabric(COYOTE, 'pc_side', 3, molle=True),
           faces=('DOWN', 'UP', 'NORTH', 'EAST', 'SOUTH'), both=True)
-    m.box(body, (-3, 3), (-5, -3), (6, 7), fabric(COYOTE, 'pc_drag', 2),
+    m.box(body, (-3, 3), (-5, -3), (5.7, 6.7), fabric(COYOTE, 'pc_drag', 2),
           faces=('DOWN', 'UP', 'WEST', 'EAST', 'SOUTH'))
     return m
 
@@ -2729,7 +2730,7 @@ def model_red_phosphorus_6b23() -> Model:
             return BLACK[2]
         return fabric(AI2_ORANGE, 'rp_ai2', 4)(tx)
 
-    m.box(body, (2, 5), (-6.5, -3.0), (-7, -6), ai2, faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
+    m.box(body, (2.3, 5.3), (-6.5, -3.0), (-7.2, -5.2), ai2, faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
 
     # Twin silver M84 flashbangs clipped on upper-right chest
     def flashbang(tx: Texel) -> Colour:
@@ -2739,11 +2740,11 @@ def model_red_phosphorus_6b23() -> Model:
             return VDV_BLUE[5]
         return metal_trim(P.IRON, 4)(tx)
 
-    for x0, x1 in ((-6, -5), (-4, -3)):
-        m.box(body, (x0, x1), (-7.5, -3.5), (-7, -6), flashbang, faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
+    for x0, x1 in ((-6.3, -5.3), (-4, -3)):
+        m.box(body, (x0, x1), (-7.5, -3.5), (-7.2, -5.2), flashbang, faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
 
-    # Brown leather SVT/AVT magazine pouch on right hip
-    m.box(body, (-11.04, -10.04), (-22.0, -15.5), (-3, 3), fabric(P.LEATHER, 'rp_svt', 3),
+    # Brown leather SVT/AVT magazine pouch on right hip, slim enough to lie under a rig's side panel
+    m.box(body, (-10.74, -9.74), (-22.0, -15.5), (-3, 3), fabric(P.LEATHER, 'rp_svt', 3),
           faces=('DOWN', 'UP', 'WEST', 'NORTH', 'SOUTH'))
     return m
 
@@ -2824,9 +2825,10 @@ def model_juggernaut_plate_armor() -> Model:
     _groin(m, body, [(7, -28, -23), (5, -32, -28)], fabric(BOILER_STEEL, 'jug_g', 3), z_front=-7, z_back=-5, tilt=-0.18)
 
     # Welded rear gantry boom + overhead ceiling-rail trolley & steel hook clearing helmet nape
+    # (its sides clear of the straps and packs worn over it, whose sides are at 4 and 6)
     rust_beam = fabric(RUST_IRON, 'jug_rm', 3)
-    m.box(body, (4, 6), (-14.0, 2.0), (7.0, 9.0), rust_beam, faces=('DOWN', 'UP', 'WEST', 'EAST', 'SOUTH'), both=True)
-    m.box(body, (-6, 6), (-4.0, -2.0), (9.0, 13.0), rust_beam, faces=('DOWN', 'UP', 'WEST', 'EAST', 'SOUTH'))
+    m.box(body, (3.76, 5.76), (-14.0, 2.0), (7.0, 9.0), rust_beam, faces=('DOWN', 'UP', 'WEST', 'EAST', 'SOUTH'), both=True)
+    m.box(body, (-5.5, 5.5), (-4.3, -2.3), (8.3, 13.3), rust_beam, faces=('DOWN', 'UP', 'WEST', 'EAST', 'SOUTH'))
     m.box(body, (3, 5), (-2.0, 17.5), (10.2, 12.2), rust_beam, faces=('DOWN', 'WEST', 'NORTH', 'EAST', 'SOUTH'), both=True)
     m.box(body, (-3, 3), (15.5, 17.5), (10.2, 12.2), rust_beam, faces=('DOWN', 'UP', 'NORTH', 'SOUTH'))
 
@@ -3015,7 +3017,8 @@ def model_nikita_assault_carrier() -> Model:
 
     m.box(body, (-4, 4), (-7.4, -3.4), (-7.0, -6.0), admin_p, faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
     m.box(body, (-6, 6), (-19.5, -11.5), (-7.0, -6.0), mag_shingle, faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
-    m.box(body, (10.08, 11.08), (-20.0, -14.0), (-3, 3), fabric(CARBON_BLACK, 'nik_sd', 2), both=True)
+    # Side pouches, slim enough to lie under a rig's side panels
+    m.box(body, (9.78, 10.78), (-19.7, -13.7), (-3, 3), fabric(CARBON_BLACK, 'nik_sd', 2), both=True)
     # Shoulder PRC radio antenna rising from left back shoulder
     m.box(body, (5.8, 6.8), (-5.8, 5.8), (5.2, 6.2), metal_trim(BLACK, 2))
     return m

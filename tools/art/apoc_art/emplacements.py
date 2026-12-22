@@ -440,7 +440,7 @@ def mortar_tube(b: Block, part: str = '', under=olive) -> None:
     # Lower finned cooling rings (Z = 1..7)
     tube(b, 'z', (8, MORTAR_AXIS), 1.45, 0.55, -2.0, 7.2, coat(3), rim=gunmetal(3), part=part)
     for z in (1.0, 2.8, 4.6, 6.2):
-        tube(b, 'z', (8, MORTAR_AXIS), 1.6, 0.65, z, z + 0.7, gunmetal(3), part=part)
+        tube(b, 'z', (8, MORTAR_AXIS), 1.6, 0.6, z, z + 0.7, gunmetal(3), rim=gunmetal(3), part=part)
     # Upper tube & flared brass-banded muzzle (muzzle at Z = -10 -> barrel = 18/16)
     tube(b, 'z', (8, MORTAR_AXIS), 1.35, 0.5, -10.0, -2.0, coat(4), inside=flat(P.IRON[0]), rim=gunmetal(4), part=part)
     put((6.45, MORTAR_AXIS - 1.55, -9.8), (9.55, MORTAR_AXIS + 1.55, -8.6), flat(BRASS[4]))
