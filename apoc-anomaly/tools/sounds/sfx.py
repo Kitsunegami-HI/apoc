@@ -120,12 +120,117 @@ def crusher_returns():
     return finish(y, 0.5, fade=0.3)
 
 
+# ---- The black clouds: one is a breath, the other a torn wire.
+
+def black_cloud_hum():
+    """Air going round, slowly and evenly, over two soft notes a fifth apart: hardly there."""
+    rng, seconds = np.random.default_rng(83), 8
+    t = clock(seconds)
+    turn = 0.5 + 0.5 * np.sin(TAU * whole(0.25, seconds) * t)
+    y = 0.55 * loop_noise(rng, len(t), 140, 420) * (0.55 + 0.45 * turn)
+    y += 0.22 * loop_noise(rng, len(t), 500, 1300) * (0.3 + 0.7 * turn) ** 2
+    for hz, a in ((73, 0.5), (73.4, 0.42), (110, 0.34), (110.5, 0.28), (220, 0.07)):
+        y += a * np.sin(TAU * whole(hz, seconds) * t + rng.uniform(0, TAU))
+    return finish(y, 0.34, loops=True)
+
+
+def black_cloud_goes_off():
+    """A long breath in, a soft stop, and the same breath let out further off."""
+    rng = np.random.default_rng(29)
+    t = clock(1.5)
+    shut = 0.42
+    into = np.clip(t / shut, 0, 1) ** 2.4 * (t < shut)
+    after = np.clip(t - shut, 0, None)
+    out = np.exp(-after / 0.3) * (1 - np.exp(-after / 0.03)) * (t >= shut)
+    y = 0.8 * noise(rng, len(t), 160, 800) * into + 0.35 * noise(rng, len(t), 800, 2600) * into ** 2
+    y += 0.7 * np.sin(TAU * np.cumsum(150 - 80 * np.clip(t / shut, 0, 1)) / FS) * into
+    y += 1.3 * np.sin(TAU * (52 * after + 1.6 * (1 - np.exp(-after / 0.04)))) * np.exp(-after / 0.16) * (t >= shut)
+    y += 0.45 * noise(rng, len(t), 120, 520) * out
+    return finish(y, 0.6, fade=0.3)
+
+
+def scraps(rng, t, times, into, lo=900, hi=5200, longest=0.03, loops=False):
+    """Adds short torn bits of noise to ``into`` at ``times``, each at a pitch of its own."""
+    for at in times:
+        n = int(FS * rng.uniform(0.003, longest))
+        i = int(at * FS)
+        if not loops and i + n >= len(t):
+            continue
+        k = np.arange(n) / FS
+        bit = (0.55 * np.sign(np.sin(TAU * rng.uniform(70, 420) * k)) * rng.standard_normal(n) + 0.28 * np.sin(TAU * rng.uniform(lo, hi) * k)) * np.sin(np.pi * np.arange(n) / n) ** 0.5
+        into[(i + np.arange(n)) % len(t)] += rng.uniform(0.3, 1.1) * bit
+
+
+def torn_cloud_hum():
+    """A buzz that will not hold: it breaks off, comes back at another pitch, and spits."""
+    rng, seconds = np.random.default_rng(66), 7
+    t = clock(seconds)
+    y = np.zeros_like(t)
+    wander = np.cumsum(loop_noise(rng, len(t), 0.3, 2.2))
+    wander -= np.linspace(0, wander[-1], len(t))
+    wander /= np.max(np.abs(wander))
+    for hz, a in ((58, 0.8), (87, 0.6), (131, 0.42), (197, 0.25)):
+        phase = TAU * whole(hz, seconds) * t + 9 * wander
+        y += a * np.tanh(3 * np.sin(phase))
+    broken = np.clip(1.5 * loop_noise(rng, len(t), 1.2, 9) + 0.55, 0, 1)
+    y *= 0.12 + 0.88 * broken
+    y += 0.85 * loop_noise(rng, len(t), 1500, 6500) * np.clip(loop_noise(rng, len(t), 2, 14) - 0.7, 0, 2)
+    y += 0.4 * loop_noise(rng, len(t), 90, 500)
+    scraps(rng, t, rng.uniform(0, seconds, 150), y, loops=True)
+    return finish(band(np.tile(y, 3), 45, 9000)[len(t):2 * len(t)], 0.55, loops=True)
+
+
+def torn_cloud_goes_off():
+    """It tears from end to end, and what is left of it goes in all directions."""
+    rng = np.random.default_rng(19)
+    t = clock(1.7)
+    rip = np.clip(t / 0.28, 0, 1) ** 1.5 * np.exp(-np.clip(t - 0.28, 0, None) / 0.11)
+    grain = 0.35 + 0.65 * (np.sin(TAU * np.cumsum(38 + 260 * np.clip(t / 0.3, 0, 1) ** 2) / FS) > 0.1)
+    y = 1.5 * noise(rng, len(t), 500, 7500) * rip * grain
+    y += 0.9 * noise(rng, len(t), 120, 700) * rip
+    after = np.clip(t - 0.3, 0, None)
+    y += 1.6 * np.sin(TAU * (44 * after + 2.4 * (1 - np.exp(-after / 0.05)))) * np.exp(-after / 0.2) * (t >= 0.3)
+    scraps(rng, t, 0.3 + rng.exponential(0.3, 90), y, longest=0.05)
+    return finish(y, 0.88, fade=0.3)
+
+
+def torn_cloud_returns():
+    """Scraps, few and then many, and the buzz takes hold under them."""
+    rng = np.random.default_rng(54)
+    t = clock(2.6)
+    up = np.sin(np.pi / 2 * np.clip(t / 2.2, 0, 1)) ** 3 * np.clip((2.6 - t) / 0.35, 0, 1)
+    y = np.zeros_like(t)
+    for hz, a in ((58, 0.8), (87, 0.55), (131, 0.35)):
+        y += a * np.tanh(3 * np.sin(TAU * hz * t)) * up
+    y *= np.clip(noise(rng, len(t), 1.5, 10) * 1.2 + 0.7, 0, 1)
+    y += 0.4 * noise(rng, len(t), 700, 5000) * up ** 2
+    scraps(rng, t, 2.3 * np.sqrt(rng.uniform(0, 1, 80)), y, longest=0.04)
+    return finish(y, 0.5, fade=0.3)
+
+
+def torn_cloud_lets_go():
+    """Spat out: a dull clap, and shreds that fizzle."""
+    rng = np.random.default_rng(37)
+    t = clock(1.2)
+    y = 1.6 * np.sin(TAU * (64 * t + 2.2 * (1 - np.exp(-t / 0.03)))) * np.exp(-t / 0.12)
+    y += 1.0 * noise(rng, len(t), 200, 2400) * np.exp(-t / 0.05)
+    y += 0.4 * noise(rng, len(t), 1500, 6000) * np.exp(-t / 0.22) * (0.4 + 0.6 * (noise(rng, len(t), 20, 90) > 0.2))
+    scraps(rng, t, 0.05 + rng.exponential(0.22, 40), y)
+    return finish(y * (1 - np.exp(-t / 0.004)), 0.7, fade=0.25)
+
+
 SOUNDS = {
     "crusher/hum": crusher_hum,
     "crusher/goes_off": crusher_goes_off,
     "crusher/returns": crusher_returns,
+    "black_cloud/hum": black_cloud_hum,
+    "black_cloud/goes_off": black_cloud_goes_off,
+    "torn_cloud/hum": torn_cloud_hum,
+    "torn_cloud/goes_off": torn_cloud_goes_off,
+    "torn_cloud/returns": torn_cloud_returns,
+    "torn_cloud/lets_go": torn_cloud_lets_go,
 }
-LOOPS = {"crusher/hum"}
+LOOPS = {"crusher/hum", "black_cloud/hum", "torn_cloud/hum"}
 
 
 def write(directory, names):

@@ -26,6 +26,21 @@
           }
         }
       ]
+    },
+    "apoc_anomaly:bottled_cloud": {
+      "does": [
+        {
+          "when": [
+            "held",
+            "lying"
+          ],
+          "effect": {
+            "type": "apoc_anomaly:glow",
+            "level": 4,
+            "tint": "violet"
+          }
+        }
+      ]
     }
   }
 }

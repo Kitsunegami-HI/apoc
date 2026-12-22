@@ -1,5 +1,6 @@
 {
   "values": [
-    "apoc_anomaly:glow_icosahedron"
+    "apoc_anomaly:glow_icosahedron",
+    "apoc_anomaly:bottled_cloud"
   ]
 }

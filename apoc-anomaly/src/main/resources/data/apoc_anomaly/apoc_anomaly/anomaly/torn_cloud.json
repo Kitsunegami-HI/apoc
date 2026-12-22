@@ -1,0 +1,23 @@
+{
+  "behaviour": {
+    "type": "apoc_anomaly:torn_cloud",
+    "near": 0.85,
+    "from": 8,
+    "to": 48,
+    "height": 16,
+    "far": 256
+  },
+  "shape": {
+    "form": "ball",
+    "radius": 1.5
+  },
+  "discharge": 10,
+  "recover": 200,
+  "signs": {
+    "reach": 14,
+    "hum": "apoc_anomaly:torn_cloud.hum",
+    "goes_off": "apoc_anomaly:torn_cloud.goes_off",
+    "returns": "apoc_anomaly:torn_cloud.returns",
+    "pressure": 0.35
+  }
+}

@@ -6,6 +6,8 @@ import com.mojang.serialization.DynamicOps;
 import dev.apoc.anomaly.ApocAnomaly;
 import dev.apoc.anomaly.field.AnomalyEntity;
 import dev.apoc.anomaly.field.AnomalyKind;
+import dev.apoc.anomaly.field.EndlessCorridor;
+import dev.apoc.anomaly.field.Placement;
 import dev.apoc.anomaly.marker.AnomalyMarker;
 import dev.apoc.anomaly.marker.AnomalyMarkerBlockEntity;
 import dev.apoc.anomaly.marker.Markers;
@@ -18,6 +20,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -47,6 +50,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlac
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -112,6 +116,7 @@ public final class PlaceGameTests {
                     AnomalyMarker marker = AnomalyMarker.CODEC.parse(NbtOps.INSTANCE, data).resultOrPartial(e -> wrong.add(where + e)).orElse(AnomalyMarker.NONE);
                     if (marker.anomaly().isEmpty()) wrong.add(where + "a marker for no anomaly");
                     for (AnomalyMarker.One one : marker.anomaly()) if (kinds.get(ResourceKey.create(AnomalyKind.KEY, one.id())).isEmpty()) wrong.add(where + "no anomaly " + one.id());
+                    usable(marker).ifPresent(e -> wrong.add(where + e));
                     CompoundTag again = (CompoundTag) AnomalyMarker.CODEC.encodeStart(NbtOps.INSTANCE, marker).getOrThrow();
                     // What is as without it is not written, so only what nothing reads is looked for.
                     Set<String> known = Set.of("anomaly", "chance", "at", "radius", "height", "area", "route", "exit");
@@ -131,6 +136,20 @@ public final class PlaceGameTests {
         }
         h.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         h.succeed();
+    }
+
+    /** What a marker lacks for one of those it may bring to do anything; empty if nothing. */
+    private static Optional<String> usable(AnomalyMarker marker) {
+        for (AnomalyMarker.One one : marker.anomaly()) {
+            if (one.id().equals(ApocAnomaly.id("black_cloud")) && marker.exit().isEmpty()) return Optional.of("a black cloud without an exit");
+            if (!one.id().equals(ApocAnomaly.id("endless_corridor"))) continue;
+            // As it would be with the marker's own floor at 0.
+            Optional<AABB> area = marker.area().map(c -> new AABB(Vec3.atLowerCornerOf(c.get(0)), Vec3.atLowerCornerOf(c.get(1))).inflate(0.5, 0, 0.5).expandTowards(0, 1, 0));
+            List<String> lacks = new ArrayList<>();
+            EndlessCorridor.Line.of(marker.at(), new Placement(0, 0, area, List.of(), marker.exit()), lacks::add);
+            if (!lacks.isEmpty()) return Optional.of("an endless corridor that " + lacks.getFirst());
+        }
+        return Optional.empty();
     }
 
     /** Those apoc-ark puts down and takes away again are no larger than it can in a moment, and all there. */

@@ -11,8 +11,19 @@
   "item.apoc_anomaly.glow_icosahedron": "辉光二十面体",
   "item.apoc_anomaly.glow_icosahedron.tip.1": "二十个面没有一处磨损，里面的光随心跳明灭",
   "item.apoc_anomaly.glow_icosahedron.tip.2": "离得近的人都会受到辐射",
+  "item.apoc_anomaly.bottled_cloud": "瓶中黑云",
+  "item.apoc_anomaly.bottled_cloud.tip.1": "一小团黑云在瓶里撞来撞去，瓶身摸着是空的，不凉也不热",
+  "item.apoc_anomaly.bottled_cloud.tip.2": "按住使用键捏碎瓶子，它会把你一个人带走，只能用一次",
+  "item.apoc_anomaly.bottled_cloud.tip.3": "没人知道会落在哪",
+  "message.apoc_anomaly.bottled_cloud.aboard": "在方舟上捏不碎它",
   "death.attack.apoc_anomaly.crushed": "%1$s被死亡区压碎了",
   "subtitles.apoc_anomaly.crusher.hum": "死亡区：低鸣",
   "subtitles.apoc_anomaly.crusher.goes_off": "死亡区：合拢",
-  "subtitles.apoc_anomaly.crusher.returns": "死亡区：重新聚拢"
+  "subtitles.apoc_anomaly.crusher.returns": "死亡区：重新聚拢",
+  "subtitles.apoc_anomaly.black_cloud.hum": "黑云：缓缓流动",
+  "subtitles.apoc_anomaly.black_cloud.goes_off": "黑云：吞没",
+  "subtitles.apoc_anomaly.torn_cloud.hum": "撕裂的黑云：杂音",
+  "subtitles.apoc_anomaly.torn_cloud.goes_off": "撕裂的黑云：炸散",
+  "subtitles.apoc_anomaly.torn_cloud.returns": "撕裂的黑云：重新聚拢",
+  "subtitles.apoc_anomaly.torn_cloud.lets_go": "撕裂的黑云：吐出"
 }

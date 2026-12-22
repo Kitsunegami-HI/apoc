@@ -11,8 +11,19 @@
   "item.apoc_anomaly.glow_icosahedron": "Glow Icosahedron",
   "item.apoc_anomaly.glow_icosahedron.tip.1": "Twenty faces without a scratch, and a light inside that beats like a heart",
   "item.apoc_anomaly.glow_icosahedron.tip.2": "Irradiates everyone close to it",
+  "item.apoc_anomaly.bottled_cloud": "Bottled Black Cloud",
+  "item.apoc_anomaly.bottled_cloud.tip.1": "A scrap of black cloud knocks about in it, and the glass feels like nothing, neither cold nor warm",
+  "item.apoc_anomaly.bottled_cloud.tip.2": "Hold use to crush the bottle: it takes you away, you alone, and only once",
+  "item.apoc_anomaly.bottled_cloud.tip.3": "Nobody knows where it lets go",
+  "message.apoc_anomaly.bottled_cloud.aboard": "It will not break aboard the ark",
   "death.attack.apoc_anomaly.crushed": "%1$s was crushed by a death zone",
   "subtitles.apoc_anomaly.crusher.hum": "Death zone hums",
   "subtitles.apoc_anomaly.crusher.goes_off": "Death zone closes",
-  "subtitles.apoc_anomaly.crusher.returns": "Death zone gathers"
+  "subtitles.apoc_anomaly.crusher.returns": "Death zone gathers",
+  "subtitles.apoc_anomaly.black_cloud.hum": "Black cloud drifts",
+  "subtitles.apoc_anomaly.black_cloud.goes_off": "Black cloud swallows",
+  "subtitles.apoc_anomaly.torn_cloud.hum": "Torn cloud crackles",
+  "subtitles.apoc_anomaly.torn_cloud.goes_off": "Torn cloud bursts",
+  "subtitles.apoc_anomaly.torn_cloud.returns": "Torn cloud gathers",
+  "subtitles.apoc_anomaly.torn_cloud.lets_go": "Torn cloud spits something out"
 }
