@@ -35,7 +35,8 @@ public final class Nest {
     /** The cell its core stands in. */
     final BlockPos at;
     final ResourceLocation kind;
-    /** Its region's epoch it came in, or {@link #MOVES}: it does not outlive it. */
+    /** Where its time is told ({@link dev.apoc.raid.director.Occupations#home}): it does not outlive that region's epoch it came in, or goes with its structure ({@link #MOVES}). */
+    final BlockPos home;
     final long epoch;
     State state = State.ALIVE;
     /** Its veins, by chunk ({@link ChunkPos#asLong}). */
@@ -70,10 +71,11 @@ public final class Nest {
     /** The glands about it that are still alight then, by how far off they are. */
     LongArrayList alight = new LongArrayList();
 
-    Nest(UUID core, BlockPos at, ResourceLocation kind, long epoch) {
+    Nest(UUID core, BlockPos at, ResourceLocation kind, BlockPos home, long epoch) {
         this.core = core;
         this.at = at.immutable();
         this.kind = kind;
+        this.home = home.immutable();
         this.epoch = epoch;
     }
 
@@ -83,6 +85,10 @@ public final class Nest {
 
     public BlockPos at() {
         return at;
+    }
+
+    public BlockPos home() {
+        return home;
     }
 
     public ResourceLocation kindId() {
@@ -154,6 +160,7 @@ public final class Nest {
         tag.putUUID("core", core);
         tag.putLong("at", at.asLong());
         tag.putString("kind", kind.toString());
+        tag.putLong("home", home.asLong());
         tag.putLong("epoch", epoch);
         tag.putString("state", state.name());
         tag.putLongArray("veins", all().toLongArray());
@@ -172,7 +179,8 @@ public final class Nest {
     static @Nullable Nest load(CompoundTag tag) {
         if (!tag.hasUUID("core") || !tag.contains("at", Tag.TAG_LONG)) return null;
         ResourceLocation kind = ResourceLocation.tryParse(tag.getString("kind"));
-        Nest nest = new Nest(tag.getUUID("core"), BlockPos.of(tag.getLong("at")), kind == null ? ApocRaid.id("building") : kind, tag.getLong("epoch"));
+        Nest nest = new Nest(tag.getUUID("core"), BlockPos.of(tag.getLong("at")), kind == null ? ApocRaid.id("building") : kind,
+                BlockPos.of(tag.getLong("home")), tag.getLong("epoch"));
         for (State s : State.values()) if (s.name().equals(tag.getString("state"))) nest.state = s;
         for (long vein : tag.getLongArray("veins")) nest.add(vein);
         for (long door : tag.getLongArray("doors")) nest.doors.add(door);

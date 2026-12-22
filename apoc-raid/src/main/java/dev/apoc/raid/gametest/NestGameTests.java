@@ -6,12 +6,12 @@ import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.service.DoorJams;
 import dev.apoc.lib.service.MovingStructures;
-import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.loot.MedicalLoot;
 import dev.apoc.raid.nest.Nest;
 import dev.apoc.raid.nest.NestCore;
+import dev.apoc.raid.nest.NestKind;
 import dev.apoc.raid.nest.NestMarkerBlockEntity;
 import dev.apoc.raid.nest.Nesting;
 import dev.apoc.raid.nest.Nests;
@@ -20,6 +20,7 @@ import dev.apoc.raid.sortie.Sorties;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
+import javax.annotation.Nullable;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -32,11 +33,15 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
@@ -45,9 +50,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -80,7 +87,7 @@ public final class NestGameTests {
 
     private static Nest come(GameTestHelper h) {
         BlockPos at = h.absolutePos(CORE);
-        return Nests.get(h.getLevel()).come(h.getLevel(), SMALL, at, RegionQuery.get().at(h.getLevel(), at).epoch()).orElseThrow();
+        return Nests.get(h.getLevel()).come(h.getLevel(), SMALL, at).orElseThrow();
     }
 
     private static NestCore core(GameTestHelper h, Nest nest) {
@@ -141,7 +148,7 @@ public final class NestGameTests {
     }
 
     /**
-     * It grows over floor, walls and ceiling, no more of it than its kind says, and jams the door it comes to; every vein
+     * It grows over the floor and up the walls, no more of it than its kind says, and jams the door it comes to; every vein
      * is on something, none is in the doorway. With its core dead, that leaves samples, the miasma of its region falls,
      * its veins go, the nearest first, and the door is free.
      */
@@ -166,7 +173,7 @@ public final class NestGameTests {
                 }
                 h.assertTrue(any, "one is on nothing at all");
             }
-            for (Direction d : List.of(Direction.DOWN, Direction.UP, Direction.EAST, Direction.WEST, Direction.SOUTH)) h.assertTrue(on[d.ordinal()] > 0, "none " + d);
+            h.assertTrue(on[0] > 10 && on[1] + on[2] + on[3] + on[4] + on[5] > 10, on[0] + " of them on the floor, " + (on[1] + on[2] + on[3] + on[4] + on[5]) + " on walls and ceiling");
             h.assertTrue(level.getBlockState(door).getBlock() instanceof DoorBlock, "the door is gone");
             h.assertTrue(DoorJams.get().by(level, door.above()).equals(Optional.of(Nests.VEINS)), "the door is not jammed");
             NestCore core = core(h, nest);
@@ -499,10 +506,134 @@ public final class NestGameTests {
         h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(nest.at()).inflate(6), EntitySelector.ENTITY_STILL_ALIVE).isEmpty(), why + ", it left something");
     }
 
-    /** A core whose nest there is no more goes. */
+    /**
+     * Whoever takes away what veins are on, by hand or with an explosion, or builds where they are, has torn them; in
+     * creative, or the infected breaking through, nobody has. With nobody behind it, it is heard as nobody's.
+     */
+    @GameTest(template = ARENA, batch = "nest_torn_by", timeoutTicks = 300)
+    public static void whoeverTakesTheirWallTearsThem(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer[] player = {null};
+        Nest[] nest = {null};
+        grown(h, n -> {
+            nest[0] = n;
+            player[0] = RaidTestPlayers.at(h, 5.5, 0, 5.5);
+            player[0].setGameMode(GameType.SURVIVAL);
+        });
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(player[0] != null, "not grown")).thenExecute(() -> {
+            BlockPos wall = single(h, nest[0]);
+            h.assertTrue(player[0].gameMode.destroyBlock(wall.relative(face(level, wall))) && !nest[0].has(wall), "the wall gone, the vein stays");
+            NoiseTestHooks.forget();
+        }).thenExecuteAfter(2, () -> {
+            torn(h, nest[0], "by hand", player[0], 1);
+            BlockPos wall = single(h, nest[0]);
+            player[0].setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Blocks.DIRT));
+            BlockPos on = wall.relative(face(level, wall));
+            player[0].gameMode.useItemOn(player[0], level, player[0].getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(wall.getCenter(), face(level, wall).getOpposite(), on, false));
+            h.assertTrue(level.getBlockState(wall).is(Blocks.DIRT) && !nest[0].has(wall), "it was not built over: " + level.getBlockState(wall));
+            NoiseTestHooks.forget();
+        }).thenExecuteAfter(2, () -> {
+            torn(h, nest[0], "built over", player[0], 1);
+            level.setBlockAndUpdate(single(h, nest[0]), Blocks.AIR.defaultBlockState());
+            NoiseTestHooks.forget();
+        }).thenExecuteAfter(2, () -> {
+            torn(h, nest[0], "by nobody", null, 1);
+            Husk zombie = h.spawn(EntityType.HUSK, new BlockPos(5, 0, 5));
+            BlockPos wall = single(h, nest[0]), on = wall.relative(face(level, wall));
+            EventHooks.onEntityDestroyBlock(zombie, on, level.getBlockState(on));
+            level.destroyBlock(on, false, zombie);
+            h.assertTrue(!nest[0].has(wall), "its wall broken by a zombie, the vein stays");
+            zombie.discard();
+            NoiseTestHooks.forget();
+        }).thenExecuteAfter(2, () -> {
+            torn(h, nest[0], "by the infected", null, 0);
+            player[0].setGameMode(GameType.CREATIVE);
+            BlockPos wall = single(h, nest[0]);
+            player[0].gameMode.destroyBlock(wall.relative(face(level, wall)));
+            NoiseTestHooks.forget();
+        }).thenExecuteAfter(2, () -> {
+            torn(h, nest[0], "in creative", null, 0);
+            player[0].setGameMode(GameType.SURVIVAL);
+            Vec3 at = single(h, nest[0]).getCenter(); // the last: little of the room is left
+            level.explode(player[0], at.x, at.y, at.z, 2, Level.ExplosionInteraction.BLOCK);
+            NoiseTestHooks.forget();
+        }).thenExecuteAfter(2, () -> {
+            torn(h, nest[0], "blown up", player[0], 1);
+            over(h, nest[0]);
+        });
+    }
+
+    private static void torn(GameTestHelper h, Nest nest, String how, @Nullable Entity by, int times) {
+        List<NoiseEvent> heard = NoiseTestHooks.heard().stream().filter(e -> e.kind().equals(Nests.TEAR) && e.pos().closerThan(nest.at().getCenter(), 24)).toList();
+        h.assertTrue(heard.size() == times && heard.stream().allMatch(e -> e.source() == by), "torn " + how + ", it was heard of " + heard.stream().map(NoiseEvent::source).toList());
+    }
+
+    /** A vein on one side of its block alone, well off the core. */
+    private static BlockPos single(GameTestHelper h, Nest nest) {
+        for (long v : nest.all()) {
+            BlockPos p = BlockPos.of(v);
+            if (inside(h, p) && !p.closerThan(nest.at(), 2.5) && MultifaceBlock.availableFaces(h.getLevel().getBlockState(p)).size() == 1) return p;
+        }
+        throw new GameTestAssertException("no vein on one side alone, of " + nest.size() + ", " + nest.state());
+    }
+
+    private static Direction face(ServerLevel level, BlockPos vein) {
+        return MultifaceBlock.availableFaces(level.getBlockState(vein)).iterator().next();
+    }
+
+    /** Called and refused, as it may be with a full budget, it does not call again before its cooldown is over, and is as roused as before. */
+    @GameTest(template = ARENA, batch = "nest_refused", timeoutTicks = 300)
+    public static void aWaveRefusedDoesNotEndTheCooldown(GameTestHelper h) {
+        Nest[] nest = {null};
+        grown(h, n -> {
+            nest[0] = n;
+            NestCore core = core(h, n);
+            ServerPlayer player = RaidTestPlayers.at(h, 5.5, 0, 5.5);
+            player.setGameMode(GameType.SURVIVAL);
+            look(player, 180);
+            hit(core, player, 11);
+            h.assertTrue(NestTestHooks.calls(n.at(), 4).size() == 1, "past two thirds it did not call");
+            NestTestHooks.grant = false;
+            hit(core, player, 10);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(MedicalLoot.SAMPLING_NEEDLE.get()));
+            player.interactOn(core, InteractionHand.MAIN_HAND);
+            h.assertTrue(NestTestHooks.calls(n.at(), 4).size() == 3 && n.sampled(), "past a third and at the needle it called " + (NestTestHooks.calls(n.at(), 4).size() - 1) + " times");
+        });
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(nest[0] != null, "not grown")).thenExecuteAfter(45, () -> {
+            NestTestHooks.grant = true;
+            h.assertTrue(NestTestHooks.calls(nest[0].at(), 4).size() == 3, "it called again " + (NestTestHooks.calls(nest[0].at(), 4).size() - 3) + " times within its cooldown");
+            h.assertTrue(nest[0].alert() == 100, "nothing came, and it is calmed to " + nest[0].alert());
+            over(h, nest[0]);
+        });
+    }
+
+    /** What its veins were to go on taken away while they wait for someone to look away, none is put on nothing. */
+    @GameTest(template = ARENA, batch = "nest_unheld", timeoutTicks = 300)
+    public static void noVeinIsPutOnNothing(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        room(h);
+        ServerPlayer player = RaidTestPlayers.at(h, 8.5, 0, 4.5);
+        look(player, 180);
+        Nest nest = come(h);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(nest.size() > 0, "it does not begin")).thenExecuteAfter(20, () -> {
+            h.assertTrue(!nest.grown(), "none of it waits for someone who stands there");
+            for (int x = 8; x <= HIGH; x++) for (int y = 0; y < 4; y++) h.setBlock(new BlockPos(x, y, LOW), Blocks.AIR);
+            RaidTestPlayers.leave(player);
+        }).thenWaitUntil(() -> h.assertTrue(nest.grown(), "still growing")).thenExecute(() -> {
+            for (long v : nest.all()) {
+                BlockPos p = BlockPos.of(v);
+                h.assertTrue(level.getBlockState(p).canSurvive(level, p), "one hangs on nothing, at " + rel(h, p));
+            }
+            over(h, nest);
+        });
+    }
+
+    /** A core whose nest there is no more goes. It is of its size before it is told of one, as a client makes it. */
     @GameTest(template = ARENA, batch = "nest_orphan")
     public static void aCoreWithoutANestGoes(GameTestHelper h) {
         NestCore core = h.spawn(Nesting.CORE.get(), CORE);
+        float size = NestKind.DEFAULT.size();
+        h.assertTrue(core.getBbWidth() == size && core.getBoundingBox().getXsize() == size && core.getEyeHeight() == size / 2, "it is " + core.getBbWidth() + " wide");
         h.succeedWhen(() -> h.assertTrue(core.isRemoved(), "it stays"));
     }
 }

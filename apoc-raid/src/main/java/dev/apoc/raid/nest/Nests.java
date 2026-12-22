@@ -13,6 +13,7 @@ import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.service.DoorJams;
 import dev.apoc.lib.service.MovingStructures;
 import dev.apoc.lib.service.RegionQuery;
+import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.director.Director;
@@ -52,6 +53,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.MultifaceBlock;
@@ -60,10 +62,14 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDestroyBlockEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import org.slf4j.Logger;
@@ -126,8 +132,10 @@ public final class Nests extends SavedData {
     private static final Set<Object> MISSING = new HashSet<>();
     /** Set while a nest changes its own veins: that is no tearing. */
     private static boolean own;
-    /** Who breaks a vein just now. */
-    private static @Nullable Player tearer;
+    /** What was done to blocks last, by whom, if anyone, and how far about: a vein torn there in the same tick is their doing. */
+    private static @Nullable Deed deed;
+
+    private record Deed(ServerLevel level, BlockPos at, double reach, long tick, @Nullable Entity by) {}
 
     private final List<Nest> nests = new ArrayList<>();
 
@@ -163,7 +171,7 @@ public final class Nests extends SavedData {
     static void onStopped(ServerStoppedEvent event) {
         LOADED.clear();
         MISSING.clear();
-        tearer = null;
+        deed = null;
     }
 
     @SubscribeEvent
@@ -202,11 +210,11 @@ public final class Nests extends SavedData {
     public void look(ServerLevel level, NestMarkerBlockEntity marker) {
         if (marker.isRemoved() || !Director.mobsSpawn(level)) return;
         BlockPos at = marker.getBlockPos();
-        long epoch = MovingStructures.get().at(level, at).isPresent() ? Nest.MOVES : RegionQuery.get().at(level, at).epoch();
-        if (marker.doneIn(epoch)) return;
         Vec3 feet = Vec3.atBottomCenterOf(at);
         List<ServerPlayer> everyone = Director.activePlayers(level);
         if (everyone.stream().noneMatch(p -> p.position().closerThan(feet, NOTICE) && Sorties.current(p).active())) return;
+        long epoch = epoch(level, at, Occupations.home(level, at));
+        if (marker.doneIn(epoch)) return;
         for (Map.Entry<ResourceLocation, String> e : marker.when().entrySet()) {
             Optional<String> holder = Occupations.holder(level, e.getKey(), at);
             if (holder.isEmpty()) {
@@ -228,8 +236,13 @@ public final class Nests extends SavedData {
         if (!loaded(level, at, kind.reach()) || !level.isPositionEntityTicking(at)) return;
         double off = RaidConfig.director().minDistance();
         for (ServerPlayer p : everyone) if (p.position().closerThan(feet, off) || Director.seenBy(p, feet, kind.size())) return;
-        if (come(level, marker.kind(), at, epoch).isEmpty() && MISSING.add(at)) LOG.warn("No room for a nest's core at {}", at.toShortString());
+        if (come(level, marker.kind(), at).isEmpty() && MISSING.add(at)) LOG.warn("No room for a nest's core at {}", at.toShortString());
         marker.done(epoch);
+    }
+
+    /** The time it is for what is {@code at}, told at {@code home}. */
+    private static long epoch(ServerLevel level, BlockPos at, BlockPos home) {
+        return MovingStructures.get().at(level, at).isPresent() ? Nest.MOVES : RegionQuery.get().at(level, home).epoch();
     }
 
     private static long flat(BlockPos a, BlockPos b) {
@@ -245,13 +258,14 @@ public final class Nests extends SavedData {
     }
 
     /**
-     * A nest of {@code kind} comes with its core at {@code at}, for as long as its region's {@code epoch}, and grows from
-     * now on; empty if its core has no room there.
+     * A nest of {@code kind} comes with its core at {@code at}, for as long as the building's epoch, and grows from now on;
+     * empty if its core has no room there.
      */
-    public Optional<Nest> come(ServerLevel level, ResourceLocation kind, BlockPos at, long epoch) {
+    public Optional<Nest> come(ServerLevel level, ResourceLocation kind, BlockPos at) {
         NestCore core = Nesting.CORE.get().create(level);
         if (core == null) return Optional.empty();
-        Nest nest = new Nest(core.getUUID(), at, kind, epoch);
+        BlockPos home = Occupations.home(level, at);
+        Nest nest = new Nest(core.getUUID(), at, kind, home, epoch(level, at, home));
         core.be(nest.kind());
         core.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, facing(level, at), 0);
         core.setYBodyRot(core.getYRot());
@@ -287,8 +301,8 @@ public final class Nests extends SavedData {
     /** Searches, or puts down some of its veins where nobody sees; those someone sees wait till nobody does. */
     private void grow(ServerLevel level, Nest nest, List<ServerPlayer> everyone) {
         if (nest.seeking) {
+            if (!loaded(level, nest.at, nest.kind().reach())) return; // it goes on once they are back
             if (nest.growth == null) {
-                if (!loaded(level, nest.at, nest.kind().reach())) return;
                 nest.growth = new Growth(new Ground(level), nest.at, nest.kind().reach(), level.getRandom().nextLong());
             }
             if (!nest.growth.search(SEARCHED)) return;
@@ -300,7 +314,7 @@ public final class Nests extends SavedData {
             nest.reaching.addAll(plan.doors());
             return;
         }
-        double sees = nest.kind().reach() + 48;
+        double sees = 2 * nest.kind().reach() + Director.SIGHT_RANGE;
         List<ServerPlayer> near = everyone.stream().filter(p -> p.position().closerThan(Vec3.atCenterOf(nest.at), sees)).toList();
         if (!near.isEmpty() && level.getGameTime() % 5 != 0) return;
         for (int i = Math.min(PUT, nest.growing.size()); i > 0; i--) {
@@ -309,7 +323,9 @@ public final class Nests extends SavedData {
             if (!level.isLoaded(pos) || seen(near, pos)) {
                 nest.growing.add(vein);
             } else if (level.getBlockState(pos).isAir()) {
-                level.setBlock(pos, Nesting.VEINS.get().on(vein.faces()), FLAGS);
+                int faces = held(level, pos, vein.faces());
+                if (faces == 0) continue;
+                level.setBlock(pos, Nesting.VEINS.get().on(faces), FLAGS);
                 nest.add(vein.pos());
             }
         }
@@ -320,6 +336,15 @@ public final class Nests extends SavedData {
             else if (DoorJams.get().jam(level, pos, VEINS, 0)) nest.doors.add(door.pos());
         }
         setDirty();
+    }
+
+    /** Those of {@code faces} there is still something behind to hold a vein at {@code pos}. */
+    private static int held(ServerLevel level, BlockPos pos, int faces) {
+        for (Direction d : Direction.values()) {
+            BlockPos on = pos.relative(d);
+            if ((faces >> d.ordinal() & 1) != 0 && !MultifaceBlock.canAttachTo(level, d, on, level.getBlockState(on))) faces &= ~(1 << d.ordinal());
+        }
+        return faces;
     }
 
     private static boolean seen(List<ServerPlayer> near, BlockPos pos) {
@@ -335,7 +360,7 @@ public final class Nests extends SavedData {
     }
 
     private void keep(ServerLevel level, Nest nest, NestSettings settings, List<ServerPlayer> everyone) {
-        if (nest.epoch != Nest.MOVES && RegionQuery.get().at(level, nest.at).epoch() != nest.epoch) {
+        if (nest.epoch != Nest.MOVES && RegionQuery.get().at(level, nest.home).epoch() != nest.epoch) {
             Vec3 at = Vec3.atCenterOf(nest.at);
             if (everyone.stream().noneMatch(p -> p.position().closerThan(at, LEFT))) gone(level, nest);
             return;
@@ -369,7 +394,7 @@ public final class Nests extends SavedData {
         long now = level.getGameTime(), rest = settings.waveCooldown() * 20L;
         if (!always && now - nest.called < rest) return false;
         ReinforcementEvent call = NeoForge.EVENT_BUS.post(new ReinforcementEvent(level, core.blockPosition(), nest.kind().wave().draw(level.getRandom()), core, target, NEST));
-        nest.called = call.granted() > 0 ? now : now - rest + 20;
+        nest.called = call.granted() > 0 ? now : Math.max(nest.called, now - rest + 20);
         setDirty();
         return call.granted() > 0;
     }
@@ -415,22 +440,47 @@ public final class Nests extends SavedData {
 
     // ---- Its veins are torn.
 
-    /** {@code player} breaks a vein: the next torn is theirs. */
-    static void tears(Player player) {
-        tearer = player;
+    private static void done(LevelAccessor level, BlockPos at, double reach, @Nullable Entity by) {
+        if (level instanceof ServerLevel server) deed = new Deed(server, at.immutable(), reach, server.getGameTime(), by);
     }
 
-    /** The vein at {@code pos} is no more. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onBreak(BlockEvent.BreakEvent event) {
+        done(event.getLevel(), event.getPos(), 1.5, event.getPlayer());
+    }
+
+    /** Something may be put where a vein is. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onUse(PlayerInteractEvent.RightClickBlock event) {
+        done(event.getLevel(), event.getPos(), 3, event.getEntity());
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onMonsterBreaks(LivingDestroyBlockEvent event) {
+        done(event.getEntity().level(), event.getPos(), 1.5, event.getEntity());
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onExplosion(ExplosionEvent.Detonate event) {
+        BlockPos at = BlockPos.containing(event.getExplosion().center());
+        double reach = 0;
+        for (BlockPos p : event.getAffectedBlocks()) reach = Math.max(reach, Math.sqrt(p.distSqr(at)));
+        done(event.getLevel(), at, reach + 1.5, event.getExplosion().getIndirectSourceEntity());
+    }
+
+    /**
+     * The vein at {@code pos} is no more: broken, washed away, built over, or what it was on is gone. Whoever did that tore
+     * it; if that is nobody, nobody did, and it is heard all the same. The infected are at home in it.
+     */
     static void torn(ServerLevel level, BlockPos pos) {
-        Player by = tearer;
-        tearer = null;
         if (own) return;
+        Entity by = deed != null && deed.level == level && deed.tick == level.getGameTime() && deed.at.closerThan(pos, deed.reach) ? deed.by : null;
         Nests all = get(level);
         Nest nest = all.at(pos).orElse(null);
         if (nest == null) return;
         nest.drop(pos.asLong());
         all.setDirty();
-        if (nest.state != Nest.State.ALIVE || by != null && by.isCreative()) return;
+        if (nest.state != Nest.State.ALIVE || by instanceof Player player && player.isCreative() || by != null && by.getType().is(ApocTags.Entities.INFECTED)) return;
         all.told(nest, pos, by);
         for (BlockPos p : BlockPos.withinManhattan(pos, 1, 1, 1)) DoorJams.get().door(level, p).filter(d -> nest.doors.contains(d.asLong())).ifPresent(d -> all.free(level, nest, d));
     }
@@ -550,8 +600,7 @@ public final class Nests extends SavedData {
         level.playSound(null, core, Nesting.SCREAM.get(), SoundSource.HOSTILE, 4, 1);
         NoiseEvent.post(level, core.position(), SCREAM_LOUDNESS, SCREAM, null);
         Nests all = get(level);
-        all.wave(level, nest, core, by, RaidConfig.nests(), true);
-        nest.alert = AFTER_WAVE;
+        if (all.wave(level, nest, core, by, RaidConfig.nests(), true)) nest.alert = AFTER_WAVE;
         all.setDirty();
     }
 

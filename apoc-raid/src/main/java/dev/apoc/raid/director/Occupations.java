@@ -58,13 +58,24 @@ public final class Occupations {
             BoundingBox box = moving.get().box();
             return draw(data.get(), level.getSeed(), BlockPos.asLong(box.minX(), box.minY(), box.minZ()), moving.get().cycle().hashCode(), occupation);
         }
+        Optional<BlockPos> building = building(level, at);
+        RegionPos region = RegionPos.of(building.orElse(at));
+        long key = building.isPresent() ? building.get().asLong() : (long) region.x() << 32 ^ region.z() & 0xFFFFFFFFL;
+        return draw(data.get(), level.getSeed(), key, RegionQuery.get().at(level, home(level, at)).epoch(), occupation);
+    }
+
+    /**
+     * Where the time of the building {@code at} is in is told: in the region it started in, even where it reaches into the
+     * next, whose epochs are not its. {@code at} itself in no building.
+     */
+    public static BlockPos home(ServerLevel level, BlockPos at) {
+        return building(level, at).orElse(at);
+    }
+
+    /** Where the building {@code at} is in started: the same for all of it, whatever floor is asked of. */
+    private static Optional<BlockPos> building(ServerLevel level, BlockPos at) {
         StructureStart start = level.structureManager().getStructureWithPieceAt(at, structure -> true);
-        // Where the building started, the same for all of it, whatever floor is asked of; its region's epoch, even where it reaches into the next.
-        BlockPos building = start.isValid() ? start.getChunkPos().getMiddleBlockPosition(0) : null;
-        RegionPos region = RegionPos.of(building != null ? building : at);
-        long key = building != null ? building.asLong() : (long) region.x() << 32 ^ region.z() & 0xFFFFFFFFL;
-        long epoch = RegionQuery.get().at(level, building != null ? building : at).epoch();
-        return draw(data.get(), level.getSeed(), key, epoch, occupation);
+        return start.isValid() ? Optional.of(start.getChunkPos().getMiddleBlockPosition(0)) : Optional.empty();
     }
 
     /** The side that holds a building whose key is {@code key}, in {@code epoch}, by weight; the same each time for the same. */

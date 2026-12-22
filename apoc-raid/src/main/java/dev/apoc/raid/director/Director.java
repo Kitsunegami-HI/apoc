@@ -94,7 +94,7 @@ public final class Director {
     static final double VIEW_HALF_ANGLE = 70;
     private static final double VIEW_COS = Math.cos(Math.toRadians(VIEW_HALF_ANGLE));
     /** Players farther than this do not count as seeing a spawn. */
-    static final double SIGHT_RANGE = 128;
+    public static final double SIGHT_RANGE = 128;
     /** How far above and below the player a spawn spot is looked for. */
     static final int VERTICAL_REACH = 12;
     /** How often idle director monsters far from everyone are reclaimed. */
