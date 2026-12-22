@@ -30,7 +30,7 @@ import net.minecraft.world.phys.Vec3;
  * again as it recovers.
  */
 final class CrusherLook implements AnomalyLook {
-    private static final int BITS = 14, DOWN = 14, UP = 60;
+    private static final int BITS = 22, DOWN = 14, UP = 60;
 
     /** A bit of ground: how it goes round, and where it lies when it does not. */
     private record Bit(BlockState of, float size, float out, float high, float way, float turns, float tumble, float ground) {}
@@ -58,7 +58,8 @@ final class CrusherLook implements AnomalyLook {
         Vec3 at = one.position();
         List<Bit> all = new ArrayList<>();
         for (int i = 0; i < BITS; i++) {
-            float out = r * (0.35f + 0.65f * random.nextFloat()), way = random.nextFloat() * Mth.TWO_PI;
+            // One in two outside of where space bends, to be seen for what it is.
+            float out = r * (i % 2 == 0 ? 0.35f + 0.5f * random.nextFloat() : 1.15f + 0.4f * random.nextFloat()), way = random.nextFloat() * Mth.TWO_PI;
             BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
             BlockState of = Blocks.GRAVEL.defaultBlockState();
             float ground = -r;
@@ -70,7 +71,7 @@ final class CrusherLook implements AnomalyLook {
                 ground = (float) (p.getY() + there.getCollisionShape(level, p).max(net.minecraft.core.Direction.Axis.Y) - at.y);
                 break;
             }
-            all.add(new Bit(of, 0.07f + 0.15f * random.nextFloat() * random.nextFloat() + 0.02f, out, (random.nextFloat() - 0.45f) * r * 1.1f, way,
+            all.add(new Bit(of, 0.1f + 0.22f * random.nextFloat() * random.nextFloat(), out, (random.nextFloat() - 0.5f) * r * 1.2f, way,
                     (0.25f + 0.5f * random.nextFloat()) * (random.nextInt(5) == 0 ? -1 : 1), 20 + 60 * random.nextFloat(), ground));
         }
         return all;

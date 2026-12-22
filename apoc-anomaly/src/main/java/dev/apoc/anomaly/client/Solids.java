@@ -1,11 +1,14 @@
 package dev.apoc.anomaly.client;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.apoc.anomaly.ApocAnomaly;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiFunction;
+import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -24,8 +27,21 @@ public final class Solids {
     public static final RenderType SOLID = RenderType.entityCutoutNoCull(WHITE);
     /** Seen through, and lit as anything is. */
     public static final RenderType GLASS = RenderType.entityTranslucent(WHITE);
-    /** Its own light: as bright in the dark. */
-    public static final RenderType GLOW = RenderType.entityTranslucentEmissive(WHITE);
+    /** Its own light: as bright in the dark. Unlike the game's own it goes into the depth, or bent space behind it would take it along: draw what is inside it first. */
+    public static final RenderType GLOW = Kinds.glow();
+
+    /** Only for what a render type is made of, which is not to be had from elsewhere. */
+    private static final class Kinds extends RenderStateShard {
+        private Kinds() {
+            super("", () -> {}, () -> {});
+        }
+
+        static RenderType glow() {
+            return RenderType.create("apoc_anomaly_glow", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, true, true,
+                    RenderType.CompositeState.builder().setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER).setTextureState(new TextureStateShard(WHITE, false, false))
+                            .setTransparencyState(TRANSLUCENT_TRANSPARENCY).setCullState(NO_CULL).setOverlayState(OVERLAY).createCompositeState(true));
+        }
+    }
 
     /** @param faces each of three or four corners, going round it */
     public record Solid(List<Vector3f[]> faces) {

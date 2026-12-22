@@ -5,3 +5,28 @@ plugins {
 
 // Everything the mods share is in gradle/apoc-mod.gradle; this mod's own properties are in gradle.properties beside it.
 apply from: rootProject.file('gradle/apoc-mod.gradle')
+
+// -PanomalyScenes=<group>[,<group>...]: the client photographs anomalies and relics and quits (see
+// dev.apoc.anomaly.client.gametest.AnomalyScenes, which names the groups): crusher, relics.
+// -PfxSeed=<dir>: as for apoc-fx (README): run/mods and run/shaderpacks are made to match <dir>/mods and <dir>/shaderpacks,
+// and <dir>/config is copied over run/config, to photograph the same scenes over Sodium and Iris with a shader pack.
+neoForge {
+    runs {
+        client {
+            if (project.hasProperty('anomalyScenes')) systemProperty 'apoc.anomaly.scenes', project.property('anomalyScenes')
+        }
+    }
+}
+if (project.hasProperty('fxSeed')) {
+    def seed = file(project.property('fxSeed'))
+    // A Sync would skip itself for an empty seed and leave the last mods behind, so clear first, then copy.
+    def clearRun = tasks.register('clearSeededClientRun', Delete) {
+        delete fileTree('run') { include 'mods/**', 'shaderpacks/**' }
+    }
+    def seedRun = tasks.register('seedClientRun', Copy) {
+        dependsOn clearRun
+        from(seed) { include 'mods/**', 'shaderpacks/**', 'config/**' }
+        into file('run')
+    }
+    tasks.named('runClient') { dependsOn seedRun }
+}
