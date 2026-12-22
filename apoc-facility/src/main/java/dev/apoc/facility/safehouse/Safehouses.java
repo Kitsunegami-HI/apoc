@@ -47,10 +47,12 @@ public final class Safehouses extends SavedData {
         return new SafehouseQuery.Safehouse(generator, FacilityConfig.safehouseRadius());
     }
 
-    /** The generator at {@code generator} is now on, or is not (any more). */
-    static void note(ServerLevel level, BlockPos generator, boolean isOn) {
+    /** The generator at {@code generator} is now on, or is not (any more). Whether that is news. */
+    static boolean note(ServerLevel level, BlockPos generator, boolean isOn) {
         Safehouses data = of(level);
-        if (isOn ? data.on.add(generator.asLong()) : data.on.remove(generator.asLong())) data.setDirty();
+        if (!(isOn ? data.on.add(generator.asLong()) : data.on.remove(generator.asLong()))) return false;
+        data.setDirty();
+        return true;
     }
 
     static Safehouses load(CompoundTag tag, HolderLookup.Provider registries) {

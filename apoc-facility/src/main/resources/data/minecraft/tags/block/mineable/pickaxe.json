@@ -6,6 +6,8 @@
     "apoc_facility:czech_hedgehog",
     "apoc_facility:razor_wire",
     "apoc_facility:wire_mesh_fence",
+    "apoc_facility:safehouse_gate",
+    "apoc_facility:infected_repeller",
     "apoc_facility:wire_mesh_top",
     "apoc_facility:barrier_gate",
     "apoc_facility:barrier_gate_pole",

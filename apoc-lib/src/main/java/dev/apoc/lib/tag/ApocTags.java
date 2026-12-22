@@ -46,6 +46,12 @@ public final class ApocTags {
     public static final class Blocks {
         /** What monsters and surface explosions may break, within their budgets. */
         public static final TagKey<Block> BREAKABLE = tag("breakable");
+        /**
+         * What monsters take for a door, as they do wooden ones: closed, they path through it and break it down with no
+         * more than it takes to break a door. Each has vanilla's {@code open} property, and is in {@link #BREAKABLE} too.
+         * Lib 1.43.0.
+         */
+        public static final TagKey<Block> DOORLIKE = tag("doorlike");
         /** What a downed player may still use (apoc-medical's whitelist). */
         public static final TagKey<Block> INTERACTABLE_WHILE_DOWNED = tag("interactable_while_downed");
 
