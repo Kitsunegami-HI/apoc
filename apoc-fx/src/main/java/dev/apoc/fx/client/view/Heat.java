@@ -7,7 +7,10 @@ import com.mojang.logging.LogUtils;
 import dev.apoc.fx.ApocFx;
 import dev.apoc.fx.client.dissolve.Dissolves;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Predicate;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -45,9 +48,15 @@ public final class Heat {
     private static final Heatproof HEATPROOF = new Heatproof();
     /** Those whose renderer does not bear being called just then. */
     private static final Set<EntityType<?>> LEFT_OUT = new HashSet<>();
+    private static final List<Predicate<Entity>> HOT = new CopyOnWriteArrayList<>();
     private static long took;
 
     private Heat() {}
+
+    /** Whomever {@code which} says shows as hot as what burns: a client feature that knows of a heat of its own says so here, once. */
+    public static void hot(Predicate<Entity> which) {
+        HOT.add(which);
+    }
 
     /**
      * Into {@code into}, at that: how warm it shows, whether it burns, and that it is there.
@@ -123,6 +132,7 @@ public final class Heat {
     private static float of(Entity entity) {
         if (entity.isInvisible() || entity.isSpectator()) return NONE;
         if (entity.isOnFire()) return FIRE;
+        for (Predicate<Entity> hot : HOT) if (hot.test(entity)) return FIRE;
         return entity instanceof LivingEntity && !entity.getType().is(COLD) ? BODY : NONE;
     }
 
