@@ -121,7 +121,7 @@ def underslung_base() -> Block:
     b.box((0, 26, 2), (2, 27.5, 14), frame, sheet='trim')
     b.box((14, 26, 2), (16, 27.5, 14), frame, sheet='trim')
 
-    for y in (19, 23, 27, 30.5):
+    for y in (19, 22.7, 27, 30.5):      # the second clear of the ball's neck ring, whose underside is at 23
         b.box((4, y, 0.4), (12, y + 1.0, 1.8), gilding, sheet='trim')
     return b
 

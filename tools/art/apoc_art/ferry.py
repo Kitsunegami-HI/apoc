@@ -15,7 +15,7 @@ from dataclasses import dataclass
 
 from .ark_palette import CHAMPAGNE, GRAPHITE, IVORY, JADE, MILK, STONE
 from .palette import ramp
-from .partmodel import BOTTOM, TOP, Lit, Model, Part, Texel, add, cross, mul, sub, unit
+from .partmodel import BOTTOM, TOP, Lit, Model, Part, Texel, add, cross, dot, mul, sub, unit
 from .px import Colour, h01, mix
 
 SIZE = 512
@@ -318,22 +318,27 @@ def frames(m: Model, body: Part) -> None:
         if s not in (TAIL, STERN):
             m.beam(body, s.keel(), s.chine(), 2, 2, lambda tx: STONE[4 - (tx.i > 0)], (1, -1, 0), both=True, over=0.6, share='rib',
                    ends=True)
-    for a, b in zip(STATIONS, STATIONS[1:]):
-        w = 2 if b in (NOSE, FORE) else 3
-        key = dict(share=f'rail{w}', ends=True)
-        m.beam(body, a.shoulder(), b.shoulder(), w, 2, white, (1, 0.4, 0), both=True, over=0.5, **key)
-        if b in (NOSE, FORE):
-            m.beam(body, a.roof(), b.roof(), 2, 2, white, (0.4, 1, 0), both=True, over=0.5, share='rail2', ends=True)
-        else:
-            m.beam(body, a.roof(), b.roof(), 2, 2, lip, (0.4, 1, 0), both=True, over=0.5, share='lip', ends=True)
+
+    def rail(k, p, q, w, d, painter, to, share):
+        """The k-th length of a rail that runs along the hull. The next turns from it by a degree or so, too little to part
+        their sides where they overlap: every other one stands out by ASIDE, both ways across."""
+        if k % 2:
+            e = unit(sub(q, p))
+            n = unit(sub(to, mul(e, dot(to, e))))
+            off = mul(add(n, cross(n, e)), ASIDE)
+            p, q = add(p, off), add(q, off)
+        m.beam(body, p, q, w, d, painter, to, both=True, over=0.5, share=share, ends=True)
+    for k, (a, b) in enumerate(zip(STATIONS, STATIONS[1:])):
+        front = b in (NOSE, FORE)
+        w = 2 if front else 3
+        rail(k, a.shoulder(), b.shoulder(), w, 2, white, (1, 0.4, 0), f'rail{w}')
+        rail(k, a.roof(), b.roof(), 2, 2, white if front else lip, (0.4, 1, 0), 'rail2' if front else 'lip')
         low = (0.2, -0.9, 0)                                # a rubbing strake, just under the side's edge
-        m.beam(body, add(a.chine(), low), add(b.chine(), low), 2, 2, lambda tx: iron(tx, 3), (1, -0.3, 0), both=True, over=0.5,
-               share='rubbing', ends=True)
+        rail(k, add(a.chine(), low), add(b.chine(), low), 2, 2, lambda tx: iron(tx, 3), (1, -0.3, 0), 'rubbing')
         if b not in (TAIL, STERN):
-            m.beam(body, a.keel(), b.keel(), 2, 1, lambda tx: iron(tx, 2), (0.6, -1, 0), both=True, over=0.5, share='keelson',
-                   ends=True)
+            rail(k, a.keel(), b.keel(), 2, 1, lambda tx: iron(tx, 2), (0.6, -1, 0), 'keelson')
         else:
-            m.beam(body, a.keel(), b.keel(), 2, 2, white, (0.6, -1, 0), both=True, over=0.5, share='rail2', ends=True)
+            rail(k, a.keel(), b.keel(), 2, 2, white, (0.6, -1, 0), 'rail2')
 
     def thin(p, q, to, both=False, over=0.5):
         m.beam(body, p, q, 2, 2, white, to, both=both, over=over, share='rail2', ends=True)
@@ -466,17 +471,18 @@ def cabin(m: Model) -> None:
         return mana(tx, 0.42 if i % 4 == 1 or j % 3 == 1 else 0.22)
     m.turned(inside, (0, 30.4, -50.2), (14, 10, 1), (-0.35, 0, 0), panel)
 
-    def wheel(tx: Texel):
-        x, y = tx.i + 0.5 - 5, tx.j + 0.5 - 5
-        r = math.hypot(x, y)
-        if 3 < r < 4.4:
-            return CHAMPAGNE[5]
-        if r < 1.2:
-            return CHAMPAGNE[5]
-        if r < 5 and (abs(x) < 0.8 or abs(y) < 0.8 or abs(abs(x) - abs(y)) < 0.5):
-            return CHAMPAGNE[4]
-        return None
-    m.turned(inside, (9, 31, -46.5), (10, 10, 1), (-0.35, 0, 0), wheel, faces=('NORTH', 'SOUTH'))
+    # The wheel: a rim of eight bars, four spokes through it that end in handles, a hub.
+    hub, lean = (9, 31, -46.5), 0.35
+    up, face = (0, math.cos(lean), math.sin(lean)), (0, -math.sin(lean), math.cos(lean))
+
+    def wheel(r: float, a: float, out: float = 0.0):
+        return add(hub, add(add((r * math.cos(a), 0, 0), mul(up, r * math.sin(a))), mul(face, out)))
+    for k in range(8):
+        a, half = math.tau * k / 8, math.tau / 16
+        m.beam(inside, wheel(4, a - half), wheel(4, a + half), 1, 1, solid(CHAMPAGNE[5]), face, over=0.2, share='wheel_rim', ends=True)
+        if k < 4:
+            m.beam(inside, wheel(-5, a, -0.25), wheel(5, a, -0.25), 1, 1, solid(CHAMPAGNE[4]), face, share='wheel_spoke', ends=True)
+    m.beam(inside, wheel(0, 0, -1.1), wheel(0, 0, 0.9), 3, 3, solid(CHAMPAGNE[5]), up, share='wheel_hub', ends=True)
     # Lamps on the ceiling.
     for z in (-22, 4):
         m.box(inside, (-3, 3), (49.5, 51.5), (z, z + 4),
@@ -583,7 +589,7 @@ def thrusters(m: Model) -> None:
         a = math.pi + math.radians(31) * n
         x, h, z = at(16.4, a, ch + ASIDE * (n % 2))
         m.turned(th, (x, h, z + ASIDE * (n == 0)), (3, 5, 9), (0, -a, 0), white, share='cradle')
-        if n % 2 == 0:
+        if abs(n) == 2:                                        # the one behind the hinge would only stick out of it
             m.turned(th, at(15.3, a), (4, 10, 4), (0, -a, 0), lambda tx: iron(tx, 4), share='roller')
 
     # The ring: twelve runed lengths of enamel and the couplings between them. It turns about the crystal.
@@ -687,9 +693,9 @@ def fins(m: Model, body: Part) -> None:
     tip = [(23, 55, 53), (22, 55, 65)]
 
     def blade(tx: Texel):
-        if abs(tx.x) > 19:
+        if abs(tx.x) > 18:                                     # its tip, of which the rail covers a texel
             return ribbon(tx)
-        if abs(tx.x) > 18:
+        if abs(tx.x) > 17:
             return CHAMPAGNE[4]
         return enamel(tx)
     m.plate(body, [root[0], tip[0], tip[1], root[1]], (0, 50, 50), blade, blade, thick=2, grow=0.3, both=True,
