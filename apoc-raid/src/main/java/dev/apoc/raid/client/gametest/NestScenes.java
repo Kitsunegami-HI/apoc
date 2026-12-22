@@ -119,7 +119,7 @@ public final class NestScenes {
             case BUILDING -> {
                 if (++ticks == REDRAW_AFTER_TICKS) {
                     MinecraftServer server = mc.getSingleplayerServer();
-                    server.execute(() -> nest = Nests.get(server.overworld()).come(server.overworld(), NestMarkerBlockEntity.BUILDING, CORE, Long.MIN_VALUE + 1).orElseThrow());
+                    server.execute(() -> nest = Nests.get(server.overworld()).come(server.overworld(), NestMarkerBlockEntity.BUILDING, CORE).orElseThrow());
                     stage = Stage.GROWING;
                     ticks = 0;
                 }

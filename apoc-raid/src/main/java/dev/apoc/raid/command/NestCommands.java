@@ -4,7 +4,6 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
-import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.nest.Nest;
 import dev.apoc.raid.nest.NestKind;
@@ -57,7 +56,7 @@ public final class NestCommands {
         if (NestKind.LOADER.get(kind).isEmpty()) throw NO_KIND.create(kind.toString());
         ServerLevel level = c.getSource().getLevel();
         BlockPos at = BlockPos.containing(c.getSource().getPosition());
-        if (Nests.get(level).come(level, kind, at, RegionQuery.get().at(level, at).epoch()).isEmpty()) throw NO_ROOM.create();
+        if (Nests.get(level).come(level, kind, at).isEmpty()) throw NO_ROOM.create();
         c.getSource().sendSuccess(() -> Component.translatable("commands.apoc_raid.nest.placed", kind.toString(), at.toShortString()), true);
         return 1;
     }

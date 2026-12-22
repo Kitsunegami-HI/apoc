@@ -356,6 +356,9 @@ public final class SpawnZoneGameTests {
         h.assertTrue(Occupations.holder(level, ApocRaid.id("gametest/no_such"), one).isEmpty(), "an occupation there is not has a holder");
         // A building is one from its cellar to its roof.
         BlockPos in = LootValueGameTests.stands(level, h.absolutePos(BlockPos.ZERO).offset(4800, 0, 800), BuiltinStructures.DESERT_PYRAMID);
+        BlockPos home = Occupations.home(level, in);
+        h.assertTrue(home.equals(Occupations.home(level, in.above(9))) && home.equals(Occupations.home(level, in.offset(-9, 4, 5))), "its floors tell the time in different places");
+        h.assertTrue(Occupations.home(level, one).equals(one), "what is in no building does not go by where it is");
         for (int epoch = 0; epoch < 8; epoch++) {
             Optional<String> below = Occupations.holder(level, id, in), above = Occupations.holder(level, id, in.above(9)), beside = Occupations.holder(level, id, in.offset(-9, 4, 5));
             h.assertTrue(below.isPresent() && below.equals(above) && below.equals(beside), "floors of one building, epoch " + epoch + ": " + below + ", " + above + " and " + beside);

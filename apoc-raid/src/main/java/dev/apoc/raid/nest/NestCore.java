@@ -34,6 +34,7 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -63,6 +64,7 @@ public class NestCore extends Mob implements Enemy {
         setNoGravity(true);
         setPersistenceRequired();
         xpReward = 0;
+        refreshDimensions(); // the client is told of its size only when that is not the usual one
     }
 
     static AttributeSupplier.Builder attributes() {
@@ -156,6 +158,11 @@ public class NestCore extends Mob implements Enemy {
     /** How far its eye is shut, 0–1. */
     public float blink(float partialTick) {
         return blinked >= BLINK ? 0 : Mth.sin(Math.min(1, (blinked + partialTick) / BLINK) * Mth.PI);
+    }
+
+    @Override
+    public PushReaction getPistonPushReaction() {
+        return PushReaction.IGNORE;
     }
 
     /** Its roots run out further than it is hit. */
