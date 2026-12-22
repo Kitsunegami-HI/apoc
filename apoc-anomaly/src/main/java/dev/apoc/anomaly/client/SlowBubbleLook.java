@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.apoc.anomaly.field.About;
 import dev.apoc.anomaly.field.AnomalyEntity;
 import dev.apoc.anomaly.field.SlowBubble;
+import dev.apoc.fx.client.veil.Veil;
 import dev.apoc.fx.client.warp.SpaceWarp;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -13,9 +14,6 @@ import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
@@ -36,9 +34,6 @@ public final class SlowBubbleLook implements AnomalyLook {
     private static final int MOST = 480;
     /** Further off than this none are drawn, in blocks. */
     private static final double SEEN = 40;
-    /** Seen from both sides, by its own light and that of the place, and it hides nothing: it is not in the depth. */
-    private static final RenderType SKIN = RenderType.entityTranslucentEmissive(Solids.WHITE, false);
-
     /** The corners of a square, going round it: across at one, and along at the one before. */
     private static final int[] ACROSS = {1, 1, -1, -1};
 
@@ -80,9 +75,15 @@ public final class SlowBubbleLook implements AnomalyLook {
     }
 
     @Override
-    public void render(AnomalyEntity one, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+    public void veils(AnomalyEntity one, float partialTick, Consumer<Veil> veils) {
         if (one.phase() == AnomalyEntity.Phase.SPENT || !(one.level() instanceof ClientLevel level)) return;
-        Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        veils.accept(new Veil(one.middle(partialTick), one.shape().radius() + 0.2, (eye, thin, light) -> paint(one, level, partialTick, eye, thin)));
+    }
+
+    private void paint(AnomalyEntity one, ClientLevel level, float partialTick, Vec3 eye, VertexConsumer to) {
+        PoseStack pose = new PoseStack();
+        Vec3 here = one.getPosition(partialTick).subtract(eye);
+        pose.translate(here.x, here.y, here.z);
         float r = one.shape().radius();
         if (one.outside(eye) < SEEN) {
             Rain all = rain.get(one.getId());
@@ -90,10 +91,9 @@ public final class SlowBubbleLook implements AnomalyLook {
             float falls = level.getRainLevel(partialTick);
             int shown = (int) (all.drops().size() * Mth.lerp(falls, LEFT / RAIN, 1));
             float bright = bright(level, one.middle(partialTick), partialTick);
-            VertexConsumer to = buffers.getBuffer(SKIN);
             for (int i = 0; i < shown; i++) drop(all.drops().get(i), pose.last(), to, bright);
         }
-        skin(one, level, partialTick, pose, buffers.getBuffer(SKIN), one.middle(partialTick), eye, r);
+        skin(one, level, partialTick, pose, to, one.middle(partialTick), eye, r);
     }
 
     /** How bright it is there, 0–1; never quite dark, or the bubble would not be seen at all by night. */
@@ -151,9 +151,8 @@ public final class SlowBubbleLook implements AnomalyLook {
         corner(to, pose, Ball.X[j][i] * r, Ball.Y[j] * r, Ball.Z[j][i] * r, colors[j * (ROUND + 1) + i]);
     }
 
-    /** Lit from above wherever it faces: how bright it is has been seen to. */
     private static void corner(VertexConsumer to, PoseStack.Pose pose, float x, float y, float z, int color) {
-        to.addVertex(pose, x, y, z).setColor(color).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(pose, 0, 1, 0);
+        to.addVertex(pose, x, y, z).setColor(color);
     }
 
     /** Points of a ball, by how high and how far round. */

@@ -71,7 +71,9 @@
 - 样子由 `one.phase()` 和 `one.age()` 算出来，不另外发包。
 - 触发、放空、恢复这几个阶段要一眼看得出区别：放空的死亡区碎石落在地上，快恢复时才升起来。玩家靠这个判断什么时候能过。
 - 会发光的实体面用 `Solids.GLOW`（它写深度，不会被后面的扭曲抹花）。先画里面，再画外面。
-- 电弧、光晕用 `Arcs`：先画完实的（`Solids.GLOW`），再画光（`Arcs.HALO`），两种缓冲不能交替着用。
+- 薄膜、光晕这类半透明的不要在 `render` 里画，光影包会画坏（Photon 画成不透明的）。实现 `veils`，给出 fx 的 `Veil`：`thin` 盖上去，`light` 加亮。样板是 `SlowBubbleLook`。
+- 发光的黑色在光影下等于没有。黑的部分用 `Solids.GLASS` 画，亮的部分再用 `Solids.GLOW` 画一遍，样板是 `CloudDisc`。
+- 电弧、光晕用 `Arcs`：实的在 `render` 里画进 `Solids.GLOW`，周围的光在 `veils` 里画进 `light`。
 - 不要逐帧新建大量对象；不变的几何算一次存着。
 
 ### 声音

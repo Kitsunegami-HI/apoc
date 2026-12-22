@@ -22,6 +22,7 @@ import dev.apoc.fx.client.light.FlashBurstClient;
 import dev.apoc.fx.client.light.LocalLights;
 import dev.apoc.fx.client.smoke.ColumnRenderer;
 import dev.apoc.fx.client.smoke.SmokeClouds;
+import dev.apoc.fx.client.veil.Veils;
 import dev.apoc.fx.client.view.BrightWorld;
 import dev.apoc.fx.client.view.ViewPass;
 import dev.apoc.fx.client.view.Views;
@@ -46,7 +47,7 @@ import org.lwjgl.opengl.GL30;
  * final image, and before the HUD and screens ({@code GameRendererMixin}). They read only the finished picture and
  * their own copy of the depth, never Iris's or Sodium's classes or a shader pack's buffers, so vanilla, Sodium and Iris
  * take the same path. First the glow and sparks of things dissolving ({@link DissolveOverlay}) are added to the picture,
- * as if the world had drawn them; smoke ({@link ColumnRenderer}, then {@link SmokeClouds}) goes over what is behind it;
+ * as if the world had drawn them; what is thin or shines ({@link Veils}) is laid over that; smoke ({@link ColumnRenderer}, then {@link SmokeClouds}) goes over what is behind it;
  * and all that is bent where space is ({@link SpaceWarps}).
  * Then the passes, in order, each working on what the one before left:
  * <ol>
@@ -75,7 +76,7 @@ public final class FxPasses {
     private static @Nullable TextureTarget heat;
     private static final Matrix4f VIEW_PROJ = new Matrix4f(), INV_VIEW_PROJ = new Matrix4f();
     /** {@code airDepth}: local lights, flash bursts, the atmosphere, the beams or a view need the two copies of the depth. */
-    private static boolean wantDepth, depthValid, dissolving, localLights, flashBursts, atmosphere, beams, columns, smoke, views, warps, airDepth, pressed, unwell, stun, flash, flashImpact;
+    private static boolean wantDepth, depthValid, dissolving, localLights, flashBursts, atmosphere, beams, columns, smoke, views, warps, veils, airDepth, pressed, unwell, stun, flash, flashImpact;
 
     private FxPasses() {}
 
@@ -92,6 +93,7 @@ public final class FxPasses {
         smoke = SmokeClouds.frame();
         views = Views.frame();
         warps = SpaceWarps.frame();
+        veils = Veils.frame();
         pressed = Pressure.drawn();
         unwell = Malaise.drawn();
         FlashState.Sample fs = ScreenState.flashSample();
@@ -126,12 +128,12 @@ public final class FxPasses {
     }
 
     private static boolean needsAirDepth() {
-        return localLights || flashBursts || beams || columns || smoke || warps || flashImpact || atmosphere && AtmosphereRenderer.needsDepth()
+        return localLights || flashBursts || beams || columns || smoke || warps || veils || flashImpact || atmosphere && AtmosphereRenderer.needsDepth()
                 || views && Views.needsDepth();
     }
 
     private static boolean anyActive() {
-        return localLights || flashBursts || atmosphere || beams || columns || smoke || views || warps || pressed || unwell || stun || flash || ScreenState.focus() != null || ScreenState.blur() != null || CameraDirector.has(CameraShot.CINEMA);
+        return localLights || flashBursts || atmosphere || beams || columns || smoke || views || warps || veils || pressed || unwell || stun || flash || ScreenState.focus() != null || ScreenState.blur() != null || CameraDirector.has(CameraShot.CINEMA);
     }
 
     private static TextureTarget fit(@Nullable TextureTarget t, int width, int height, boolean withDepth, boolean stencil) {
@@ -193,7 +195,7 @@ public final class FxPasses {
             return;
         }
 
-        if (localLights || flashBursts || atmosphere || beams || columns || smoke || views || warps || flashImpact) {
+        if (localLights || flashBursts || atmosphere || beams || columns || smoke || views || warps || veils || flashImpact) {
             // The depth as it is now: the hand is in it (vanilla and Sodium cleared the depth before drawing the hand).
             boolean nearValid = airDepth && depthValid && near != null && near.width == main.width && near.height == main.height;
             if (nearValid) {
@@ -204,6 +206,7 @@ public final class FxPasses {
             if (flashBursts && nearValid) FlashBurstClient.draw(main, copy, depth, near, INV_VIEW_PROJ);
             if (atmosphere) AtmosphereRenderer.drawAir(main, copy, nearValid ? depth : null, nearValid ? near : null, VIEW_PROJ, INV_VIEW_PROJ);
             if (beams && nearValid) LightBeams.draw(main, depth, near, VIEW_PROJ, INV_VIEW_PROJ);
+            if (veils && nearValid) Veils.draw(main, depth, near, VIEW_PROJ, INV_VIEW_PROJ);
             if (columns && nearValid) ColumnRenderer.draw(main, depth, near, INV_VIEW_PROJ);
             if (smoke && nearValid) SmokeClouds.draw(main, depth, near, VIEW_PROJ, INV_VIEW_PROJ);
             if (warps && nearValid) SpaceWarps.draw(main, copy, depth, near, VIEW_PROJ, INV_VIEW_PROJ);

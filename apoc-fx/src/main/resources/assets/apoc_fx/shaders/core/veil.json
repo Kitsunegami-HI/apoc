@@ -1,0 +1,15 @@
+{
+  "vertex": "apoc_fx:veil",
+  "fragment": "apoc_fx:veil",
+  "samplers": [{ "name": "DepthSampler" }, { "name": "NearSampler" }],
+  "uniforms": [
+    { "name": "ViewProjMat", "type": "matrix4x4", "count": 16, "values": [1.0,0.0,0.0,0.0, 0.0,1.0,0.0,0.0, 0.0,0.0,1.0,0.0, 0.0,0.0,0.0,1.0] },
+    { "name": "InvViewProjMat", "type": "matrix4x4", "count": 16, "values": [1.0,0.0,0.0,0.0, 0.0,1.0,0.0,0.0, 0.0,0.0,1.0,0.0, 0.0,0.0,0.0,1.0] },
+    { "name": "ScreenSize", "type": "float", "count": 2, "values": [1.0, 1.0] },
+    { "name": "NearHand", "type": "float", "count": 1, "values": [1.5] },
+    { "name": "HazeDensity", "type": "float", "count": 1, "values": [0.0] },
+    { "name": "HazeBase", "type": "float", "count": 1, "values": [0.0] },
+    { "name": "HazeFalloff", "type": "float", "count": 1, "values": [0.0] },
+    { "name": "HazeClear", "type": "float", "count": 1, "values": [0.0] }
+  ]
+}

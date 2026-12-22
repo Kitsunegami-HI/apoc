@@ -4,6 +4,8 @@ import dev.apoc.anomaly.ApocAnomaly;
 import dev.apoc.anomaly.field.About;
 import dev.apoc.anomaly.field.AnomalyEntity;
 import dev.apoc.anomaly.field.AnomalyKind;
+import dev.apoc.fx.client.veil.Veil;
+import dev.apoc.fx.client.veil.Veils;
 import dev.apoc.fx.client.warp.Pressure;
 import dev.apoc.fx.client.warp.SpaceWarp;
 import dev.apoc.fx.client.warp.SpaceWarps;
@@ -52,6 +54,7 @@ public final class AnomalySigns {
 
     static void setup() {
         SpaceWarps.register(AnomalySigns::warps);
+        Veils.register(AnomalySigns::veils);
         Pressure.register(AnomalySigns::felt);
     }
 
@@ -65,6 +68,13 @@ public final class AnomalySigns {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         for (AnomalyEntity one : About.in(mc.level)) AnomalyLooks.of(one).warps(one, partialTick, warps);
+    }
+
+    private static void veils(float partialTick, Consumer<Veil> veils) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
+        for (AnomalyEntity one : About.in(mc.level)) if (one.shouldRender(eye.x, eye.y, eye.z)) AnomalyLooks.of(one).veils(one, partialTick, veils);
     }
 
     private static Pressure.Felt felt() {

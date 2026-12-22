@@ -3,21 +3,18 @@ package dev.apoc.anomaly.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Electric light, drawn: jagged arcs and round glows, always turned to the eye. Two passes, as two kinds of buffer cannot
- * be filled at once: what is bright itself into {@link Solids#GLOW} ({@link #arc}, {@link #disc}), then the light round it
- * into {@link #HALO} ({@link #halo}, {@link #shine}). An arc is the same in both for the same seed. Places are from where
+ * Electric light, drawn: jagged arcs and round glows, always turned to the eye. What is bright itself goes into
+ * {@link Solids#GLOW} ({@link #arc}, {@link #disc}) as the anomaly is rendered, and the light round it into the light of a
+ * {@code Veil} ({@link #halo}, {@link #shine}). An arc is the same in both for the same seed. Places are from where
  * the pose is; the pose is not to be turned. On the render thread only: it has but one set of points.
  */
 final class Arcs {
-    /** Adds to what is behind it, and hides nothing: its shape is by the corners' colours. */
-    static final RenderType HALO = RenderType.dragonRays();
     private static final int MOST = 24, ROUND = 20;
     /** How much nearer the eye than what it is round a light is drawn: in one plane the two would show through each other in stripes. */
     private static final float BEFORE = 0.06f;

@@ -2,6 +2,7 @@ package dev.apoc.anomaly.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.apoc.anomaly.field.AnomalyEntity;
+import dev.apoc.fx.client.veil.Veil;
 import dev.apoc.fx.client.warp.SpaceWarp;
 import java.util.function.Consumer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -18,6 +19,12 @@ public interface AnomalyLook {
 
     /** Where space is bent by it now, in the world, if anywhere (apoc-fx {@code SpaceWarps}). */
     default void warps(AnomalyEntity one, float partialTick, Consumer<SpaceWarp> warps) {}
+
+    /**
+     * What of it is thin or of nothing but light, if anything (apoc-fx {@code Veils}): what {@link #render} draws half seen
+     * through is solid under some shader packs.
+     */
+    default void veils(AnomalyEntity one, float partialTick, Consumer<Veil> veils) {}
 
     /** Each tick, for one within sight: particles. */
     default void tick(AnomalyEntity one) {}
