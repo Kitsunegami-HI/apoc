@@ -8,6 +8,7 @@ import dev.apoc.raid.director.DirectorRoles;
 import dev.apoc.raid.director.DirectorSettings;
 import dev.apoc.raid.director.SpawnZone;
 import dev.apoc.raid.director.SpawnPool;
+import dev.apoc.raid.nest.NestSettings;
 import dev.apoc.raid.noise.NoiseRules;
 import dev.apoc.raid.region.RegionRules;
 import dev.apoc.raid.disaster.DisasterRules;
@@ -758,9 +759,47 @@ public final class RaidConfig {
         BUILDER.pop();
     }
 
+    static {
+        BUILDER.comment("Nests: a core with its veins over the walls of an infected building, brought by the nest markers in it.",
+                "What a nest calls is the director's monsters, within its budget and caps.").push("nests");
+    }
+
+    static final ModConfigSpec.BooleanValue NESTS_ENABLED = BUILDER
+            .comment("Whether nest markers bring any. Those there already stay.")
+            .define("enabled", NestSettings.DEFAULT.enabled());
+
+    static final ModConfigSpec.DoubleValue NESTS_STEP = BUILDER
+            .comment("How loud standing on veins is, heard once a second (a noise event, in blocks); 0 is not heard.")
+            .defineInRange("step", NestSettings.DEFAULT.step(), 0.0, 1024.0);
+
+    static final ModConfigSpec.DoubleValue NESTS_AMPLIFY = BUILDER
+            .comment("How many times as loud whatever else someone standing on veins does is.")
+            .defineInRange("amplify", NestSettings.DEFAULT.amplify(), 0.0, 16.0);
+
+    static final ModConfigSpec.DoubleValue NESTS_TEAR = BUILDER
+            .comment("How loud tearing veins is, by breaking them or pulling a door free (a noise event, in blocks); 0 is not heard.")
+            .defineInRange("tear", NestSettings.DEFAULT.tear(), 0.0, 1024.0);
+
+    /** Public for the GameTests, which set it for a moment. */
+    public static final ModConfigSpec.IntValue NESTS_WAVE_COOLDOWN = BUILDER
+            .comment("The least time between a nest's waves, in seconds. Its core calls whatever the time when it is down to two thirds and",
+                    "a third of its health, and when a living sample is drawn from it.")
+            .defineInRange("waveCooldown", NestSettings.DEFAULT.waveCooldown(), 1, 3600);
+
+    static {
+        BUILDER.pop();
+    }
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private RaidConfig() {}
+
+    /** What nests do; the defaults until the config has loaded. */
+    public static NestSettings nests() {
+        if (!SPEC.isLoaded()) return NestSettings.DEFAULT;
+        return new NestSettings(NESTS_ENABLED.getAsBoolean(), NESTS_STEP.getAsDouble(), NESTS_AMPLIFY.getAsDouble(), NESTS_TEAR.getAsDouble(),
+                NESTS_WAVE_COOLDOWN.getAsInt());
+    }
 
     /** How loud raid's own noises are; the defaults until the config has loaded. */
     public static NoiseRules noise() {

@@ -35,6 +35,13 @@ SPAWN_MARKERS = [
     (52, 8, 38),    # 2F SE Surgical Corridor
     (50, 14, 20),   # 3F NE Pathology
 ]
+# Where an infected building's nest may sit, one of these at a time or none (raid's occupation, even odds of none):
+NEST_MARKERS = [
+    (10, -4, 10, {"when": {"apoc_facility:general_hospital_nest": "morgue"}}),  # B1 Morgue
+    (44, 2, 40, {"when": {"apoc_facility:general_hospital_nest": "trauma"}}),  # 1F East ER Trauma
+    (14, 8, 40, {"when": {"apoc_facility:general_hospital_nest": "ward"}}),  # 2F West Ward
+    (54, 14, 23, {"when": {"apoc_facility:general_hospital_nest": "pathology"}}),  # 3F NE Pathology
+]
 SURGERY_BEDS = [
     (44, 8, 36, "south", "apoc_medical:surgery_bed"),
     (48, 8, 36, "south", "apoc_medical:surgery_bed"),
@@ -474,6 +481,7 @@ def main() -> None:
             pool_prefix=f"apoc_facility:general_hospital/{variant}",
             processor_prefix="apoc_facility:general_hospital",
             spawn_markers=SPAWN_MARKERS,
+            nest_markers=NEST_MARKERS,
             surgery_beds=SURGERY_BEDS,
             ruin_breaches=4,
             write_pools_and_processors=True,

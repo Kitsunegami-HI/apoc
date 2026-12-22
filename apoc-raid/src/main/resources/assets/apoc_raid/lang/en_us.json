@@ -651,5 +651,22 @@
   "commands.apoc_raid.supply.state.emptied": "emptied by bandits",
   "commands.apoc_raid.supply.state.opened": "opened",
   "commands.apoc_raid.supply.no_theme": "No such theme: %s",
-  "commands.apoc_raid.supply.sent": "A crate of %s is on its way"
+  "commands.apoc_raid.supply.sent": "A crate of %s is on its way",
+
+  "block.apoc_raid.nest_marker": "Nest Marker",
+  "block.apoc_raid.nest_veins": "Nest Veins",
+  "entity.apoc_raid.nest_core": "Nest Core",
+  "door_jam.apoc_raid.nest_veins": "a nest's veins",
+  "apoc_raid.nest.sampled": "A sample has already been drawn from it.",
+  "commands.apoc_raid.nest.no_kind": "There is no such nest: %s",
+  "commands.apoc_raid.nest.no_room": "There is no room for a nest's core here.",
+  "commands.apoc_raid.nest.none": "There are no nests in this dimension.",
+  "commands.apoc_raid.nest.placed": "Nest %1$s came to %2$s; its veins grow where nobody looks.",
+  "commands.apoc_raid.nest.info": "%1$s, core at %2$s, %3$s, %4$s blocks of veins, %5$s doors held, alertness %6$s",
+  "commands.apoc_raid.nest.cleared": "The nest at %s is being cleared away.",
+  "subtitles.apoc_raid.nest.heartbeat": "Nest's heart beats",
+  "subtitles.apoc_raid.nest.scream": "Nest screams",
+  "subtitles.apoc_raid.nest.tear": "Veins tear",
+  "subtitles.apoc_raid.nest.hurt": "Nest twitches",
+  "subtitles.apoc_raid.nest.burst": "Nest bursts"
 }

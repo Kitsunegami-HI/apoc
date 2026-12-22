@@ -1,0 +1,4 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
+  "sides": {"laboratory": 3, "ward": 3, "none": 14}
+}

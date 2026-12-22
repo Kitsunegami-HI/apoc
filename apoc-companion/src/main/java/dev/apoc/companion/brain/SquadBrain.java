@@ -19,6 +19,7 @@ import dev.apoc.companion.squad.Squads;
 import dev.apoc.companion.squad.Target;
 import dev.apoc.lib.service.MedicalApi;
 import dev.apoc.lib.service.SquadView;
+import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.mobs.npc.Awareness;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -309,12 +310,24 @@ public final class SquadBrain {
 
     /**
      * Whether {@code e} is an enemy of the squad: hostile of itself or one who hurt one of the squad ({@link
-     * Blackboard#enemy}), or a mob after one of the squad now; never one of the squad.
+     * Blackboard#enemy}), one better let be that it has begun on all the same, or a mob after one of the squad now; never one
+     * of the squad.
      */
     public boolean enemy(LivingEntity e, long now) {
         if (ours(e)) return false;
-        if (board.enemy(e, now)) return true;
+        if (board.enemy(e, now) || e.getType().is(ApocTags.Entities.LET_BE) && e.isAlive() && begunOn(e)) return true;
         return e.isAlive() && e instanceof Mob mob && mob.getTarget() != null && ours(mob.getTarget()) && !MedicalApi.get().isDowned(e);
+    }
+
+    /** Whether the squad has begun on {@code e}, which it would let be of itself: one of it was ordered to fire at it, or has just hurt it. */
+    private boolean begunOn(LivingEntity e) {
+        if (e.getLastHurtByMob() != null && ours(e.getLastHurtByMob())) return true;
+        for (CompanionEntity c : members) {
+            ServerPlayer owner = player(c.getOwnerUUID());
+            Order marked = owner == null ? null : Squads.orders(owner).focus(c.getUUID());
+            if (marked != null && marked.target() != null && e.getUUID().equals(marked.target().entity())) return true;
+        }
+        return false;
     }
 
     /**

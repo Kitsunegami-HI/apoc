@@ -1,0 +1,46 @@
+{
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "apoc_raid:block/nest_veins/2",
+    "veins": "apoc_raid:block/nest_veins/2",
+    "glow": "apoc_raid:block/nest_veins/2_glow"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0.1],
+      "to": [16, 16, 0.1],
+      "shade": true,
+      "faces": {
+        "north": {
+          "uv": [16, 0, 0, 16],
+          "texture": "#veins"
+        },
+        "south": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#veins"
+        }
+      }
+    },
+    {
+      "from": [0, 0, 0.2],
+      "to": [16, 16, 0.2],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [16, 0, 0, 16],
+          "texture": "#glow"
+        },
+        "south": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#glow"
+        }
+      },
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      }
+    }
+  ]
+}
