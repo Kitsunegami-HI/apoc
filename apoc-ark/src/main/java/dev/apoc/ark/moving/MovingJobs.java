@@ -12,6 +12,7 @@ import dev.apoc.ark.moving.MovingKinds.Named;
 import dev.apoc.ark.moving.MovingState.Standing;
 import dev.apoc.lib.attach.SpawnOrigin;
 import dev.apoc.lib.event.MovingStructureEvent;
+import dev.apoc.lib.service.BuildingQuery;
 import dev.apoc.lib.service.MovingStructures;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.map.TerrainSummary;
@@ -122,7 +123,10 @@ public final class MovingJobs {
     static void onTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
         if (job == null && server.getTickCount() % EVERY == 0) job = due(server);
-        if (job != null && job.step()) job = null;
+        // What it puts up or takes away is no damage to a building there ({@link Before} keeps what was).
+        if (job != null) BuildingQuery.lasting(() -> {
+            if (job.step()) job = null;
+        });
     }
 
     @SubscribeEvent

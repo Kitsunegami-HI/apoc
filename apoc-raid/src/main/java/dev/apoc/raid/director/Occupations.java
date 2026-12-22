@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.lib.data.CodecJsonLoader;
 import dev.apoc.lib.region.RegionPos;
+import dev.apoc.lib.service.BuildingQuery;
 import dev.apoc.lib.service.MovingStructures;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
@@ -16,7 +17,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
@@ -28,8 +28,8 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  * alone, so every spawn marker of the building ({@link SpawnMarkerBlockEntity#occupation}) draws the same, nothing is kept,
  * and the next epoch may be another's. A marker brings its monsters only while its side holds the building.
  *
- * <p>The building is the structure the marker is a piece of, by where that started; a marker in none (put by hand) goes by
- * its region, as do all the others there of the same occupation.
+ * <p>The building is the one the marker is in ({@link BuildingQuery}); a marker in none (put by hand) goes by its region, as
+ * do all the others there of the same occupation.
  */
 @EventBusSubscriber(modid = ApocRaid.MODID)
 public final class Occupations {
@@ -58,24 +58,11 @@ public final class Occupations {
             BoundingBox box = moving.get().box();
             return draw(data.get(), level.getSeed(), BlockPos.asLong(box.minX(), box.minY(), box.minZ()), moving.get().cycle().hashCode(), occupation);
         }
-        Optional<BlockPos> building = building(level, at);
-        RegionPos region = RegionPos.of(building.orElse(at));
-        long key = building.isPresent() ? building.get().asLong() : (long) region.x() << 32 ^ region.z() & 0xFFFFFFFFL;
-        return draw(data.get(), level.getSeed(), key, RegionQuery.get().at(level, home(level, at)).epoch(), occupation);
-    }
-
-    /**
-     * Where the time of the building {@code at} is in is told: in the region it started in, even where it reaches into the
-     * next, whose epochs are not its. {@code at} itself in no building.
-     */
-    public static BlockPos home(ServerLevel level, BlockPos at) {
-        return building(level, at).orElse(at);
-    }
-
-    /** Where the building {@code at} is in started: the same for all of it, whatever floor is asked of. */
-    private static Optional<BlockPos> building(ServerLevel level, BlockPos at) {
-        StructureStart start = level.structureManager().getStructureWithPieceAt(at, structure -> true);
-        return start.isValid() ? Optional.of(start.getChunkPos().getMiddleBlockPosition(0)) : Optional.empty();
+        Optional<BuildingQuery.Building> building = BuildingQuery.get().at(level, at);
+        RegionPos region = RegionPos.of(at);
+        long key = building.map(BuildingQuery.Building::key).orElse((long) region.x() << 32 ^ region.z() & 0xFFFFFFFFL);
+        BlockPos home = building.map(BuildingQuery.Building::home).orElse(at);
+        return draw(data.get(), level.getSeed(), key, RegionQuery.get().at(level, home).epoch(), occupation);
     }
 
     /** The side that holds a building whose key is {@code key}, in {@code epoch}, by weight; the same each time for the same. */

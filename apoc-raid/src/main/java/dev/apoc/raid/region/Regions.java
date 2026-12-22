@@ -73,6 +73,14 @@ public final class Regions {
                 Surges.phase(level.getServer()), profile.map(RegionProfile::safeZone).orElse(false), epoch(level.getServer(), s));
     }
 
+    /**
+     * What loot at {@code pos} is rolled by: the region it is in, with the epoch its building goes by
+     * ({@link RegionQuery#epochAt}), so that one over a border has its containers fill together.
+     */
+    public static RegionQuery.Info forLoot(ServerLevel level, BlockPos pos) {
+        return RegionQuery.get().at(level, pos).withEpoch(RegionQuery.get().epochAt(level, pos));
+    }
+
     /** The region at active tick {@code now}, worked out from what it last settled at (its base, if it has no state). */
     public static RegionState stateAt(ServerLevel level, RegionPos region, long now, RegionRules rules) {
         float base = baseMiasma(level, region);
