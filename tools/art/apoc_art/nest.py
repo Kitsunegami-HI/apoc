@@ -32,7 +32,7 @@ LOOKS = {
     'ashen': Look(ramp('nest_ashen', '#17151c', '#26222c', '#38323e', '#4d4552', '#655b66'),
                   ramp('nest_ashen_glow', '#33288a', '#4f44c8', '#6f6ef5', '#98a3ff', '#d5deff'), ('#b9b3b8', '#98a3ff', '#4038a8', '#0a0814')),
 }
-LOOK = 'raw'
+LOOK = 'ashen'
 """Which of them the game has."""
 
 S = 16

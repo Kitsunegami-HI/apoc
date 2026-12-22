@@ -359,10 +359,13 @@ public final class DisasterGameTests {
         double wasCalm = RaidConfig.SURGE_CALM.get();
         double wasJitter = RaidConfig.SURGE_CALM_JITTER.get();
         boolean wasSurge = RaidConfig.SURGE_ENABLED.get();
+        int wasSeason = RaidConfig.SURGE_SEASON.get();
         BlockPos at = h.absolutePos(BlockPos.ZERO);
         try {
             stop(server);
             RaidConfig.SURGE_CALM_JITTER.set(0.0);
+            // No seasons: every calm is as long as set, whichever surge the tests before have come to.
+            RaidConfig.SURGE_SEASON.set(0);
 
             // 20 minutes of calm: over 10 before the surge leaves 10; the ash storm (3 of warning, 4 to clear) fits, cut short.
             RaidConfig.SURGE_CALM.set(20.0);
@@ -408,6 +411,7 @@ public final class DisasterGameTests {
             RaidConfig.SURGE_CALM.set(wasCalm);
             RaidConfig.SURGE_CALM_JITTER.set(wasJitter);
             RaidConfig.SURGE_ENABLED.set(wasSurge);
+            RaidConfig.SURGE_SEASON.set(wasSeason);
             stop(server);
             command(server, "surge stop");
         }
