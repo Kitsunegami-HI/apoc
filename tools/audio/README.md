@@ -32,3 +32,11 @@ uv run --project tools/audio apoc-audio supply
 ```
 
 `supply.py` 用正弦波和噪声合成，不用录音：飞机的四台发动机（`plane`，4 秒，首尾接得上，循环放）、箱子落地（`land`）、撬开箱盖（`open`），方舟补给舱反推下降（`pod_fall`，6.8 秒，长度跟着 `[supply.ark]` 默认的下落时间）、落地（`pod_land`）、开盖（`pod_open`），写到 `apoc-raid/src/main/resources/assets/apoc_raid/sounds/supply/`。随机数的种子是固定的，每次写出同样的字节。能听多远写在 apoc-raid 的 `sounds.json`。
+
+## 安全屋机器的声音
+
+```
+uv run --project tools/audio apoc-audio safehouse
+```
+
+`safehouse.py`，做法同上：闸门升起和落下（`gate_open`、`gate_close`）、电网电人（`shock_1` 到 `shock_3`）、驱赶机的脉冲（`repel`），写到 `apoc-facility/src/main/resources/assets/apoc_facility/sounds/safehouse/`。

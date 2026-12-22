@@ -5,6 +5,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.lib.data.CodecJsonLoader;
 import dev.apoc.trade.service.GunRepair;
+import dev.apoc.trade.service.Insure;
 import dev.apoc.trade.service.MerchantService;
 import dev.apoc.trade.service.Service;
 import dev.apoc.trade.service.Treat;
@@ -32,15 +33,17 @@ import net.minecraft.resources.ResourceLocation;
  * {@code name} and {@code shelf} (a {@link dev.apoc.trade.shelf.Shelf}'s id) are required. {@code skin} is a picture in
  * the layout of a player's skin (wide arms). Trading with a merchant of a {@link dev.apoc.trade.trust.Faction} earns that
  * faction's trust. It buys what its {@link dev.apoc.trade.buyback.BuybackList} lists, and does the
- * {@link Service}s named, {@link Treat} ({@code "treat"}) and {@link GunRepair}. {@code greetings} are text components;
+ * {@link Service}s named, {@link Treat} ({@code "treat"}), {@link Insure} ({@code "insure"}) and {@link GunRepair}. {@code greetings} are text components;
  * using the merchant shows one.
  */
 public record MerchantProfile(Component name, ResourceLocation skin, ResourceLocation shelf, Optional<ResourceLocation> faction,
                               Optional<ResourceLocation> buyback, List<MerchantService> services, List<Component> greetings) {
     static final ResourceLocation DEFAULT_SKIN = ResourceLocation.withDefaultNamespace("textures/entity/player/wide/steve.png");
 
-    private static final Codec<MerchantService> NAMED = Codec.either(Service.CODEC, Treat.CODEC)
-            .xmap(e -> e.map(s -> s, t -> t), s -> s instanceof Treat t ? Either.right(t) : Either.left((Service) s));
+    private static final Codec<MerchantService> OTHERS = Codec.either(Treat.CODEC, Insure.CODEC)
+            .xmap(e -> e.map(t -> t, i -> i), s -> s instanceof Insure i ? Either.right(i) : Either.left((Treat) s));
+    private static final Codec<MerchantService> NAMED = Codec.either(Service.CODEC, OTHERS)
+            .xmap(e -> e.map(s -> s, t -> t), s -> s instanceof Service named ? Either.left(named) : Either.right(s));
     private static final Codec<MerchantService> SERVICE = Codec.either(NAMED, GunRepair.CODEC)
             .xmap(e -> e.map(s -> s, g -> g), s -> s instanceof GunRepair g ? Either.right(g) : Either.left(s));
     public static final Codec<MerchantProfile> CODEC = RecordCodecBuilder.create(i -> i.group(

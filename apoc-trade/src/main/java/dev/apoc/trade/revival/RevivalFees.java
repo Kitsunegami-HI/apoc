@@ -13,7 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
  * The revival fee (design doc: trade, 复苏费; lib 1.27.0 {@link RevivalFee}): a set sum by how far the infirmary's
  * faction trusts the one who pays, from {@code [revival]} in apoc-trade's server config: {@code faction} (the church's
  * clinic by default) and {@code fees}, one for each level of trust from 1 up, the last for every level past it. One
- * schedule for every revival aboard: a companion of his who counted as dead now, he himself when that comes (with its
+ * schedule for every revival aboard: a companion of his who counted as dead, and he himself ({@link Revivals}, with the
  * debt and the newcomer's waiver, which are his alone). An empty list is no fee.
  */
 public final class RevivalFees implements RevivalFee {
@@ -21,8 +21,16 @@ public final class RevivalFees implements RevivalFee {
     /** The infirmary's people: the church's clinic. */
     public static final ResourceLocation CLINIC = ApocTrade.id("clinic");
 
-    /** Whose trust sets the fee, and the fee at each level from 1 up. */
-    public record Schedule(ResourceLocation faction, List<Long> fees) {}
+    /**
+     * Whose trust sets the fee, and the fee at each level from 1 up; whether players pay it for themselves, how many of
+     * their deaths are free first, and how much of what they are paid goes to what they owe.
+     */
+    public record Schedule(ResourceLocation faction, List<Long> fees, boolean players, int free, double debtShare) {
+        /** For companions alone. */
+        public Schedule(ResourceLocation faction, List<Long> fees) {
+            this(faction, fees, false, 0, 0);
+        }
+    }
 
     private static volatile @Nullable Schedule override;
 
@@ -33,7 +41,7 @@ public final class RevivalFees implements RevivalFee {
         Schedule o = override;
         if (o != null) return o;
         ResourceLocation faction = TradeConfig.revivalFaction();
-        return new Schedule(faction != null ? faction : CLINIC, TradeConfig.revivalFees());
+        return new Schedule(faction != null ? faction : CLINIC, TradeConfig.revivalFees(), TradeConfig.revivalPlayers(), TradeConfig.revivalFree(), TradeConfig.debtShare());
     }
 
     /** For GameTests: go by {@code schedule} instead of the config until called again with null. */

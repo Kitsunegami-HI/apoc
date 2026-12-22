@@ -158,6 +158,7 @@ public final class Corpses {
             if (corpse.putExtra(drop.getItem().copy())) it.remove();
         }
         if (!corpse.spawned && !corpse.search().isEmpty()) spawn(player.serverLevel(), corpse);
+        else if (corpse.spawned) CorpseRegistry.get(player.server).moved(corpse);
         note(player, corpse);
     }
 
@@ -214,13 +215,13 @@ public final class Corpses {
 
     /**
      * A corpse from before the list of corpses ({@link CorpseRegistry}) joins it as its chunk loads; an empty one (saved
-     * emptied, its screen still open) does not, and goes off it.
+     * emptied, its screen still open) does not, and goes off it; nor does one whose time is up.
      */
     @SubscribeEvent
     static void onLoaded(EntityJoinLevelEvent event) {
         if (event.loadedFromDisk() && event.getEntity() instanceof CorpseEntity corpse && event.getLevel() instanceof ServerLevel level) {
             if (corpse.search().isEmpty()) CorpseRegistry.get(level.getServer()).remove(corpse.getUUID());
-            else CorpseRegistry.get(level.getServer()).put(corpse);
+            else if (!corpse.timeUp(level)) CorpseRegistry.get(level.getServer()).put(corpse);
         }
     }
 

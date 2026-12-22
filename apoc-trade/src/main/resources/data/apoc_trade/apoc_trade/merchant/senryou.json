@@ -2,5 +2,6 @@
   "name": {"translate": "apoc_trade.merchant.senryou.name"},
   "shelf": "apoc_trade:senryou",
   "faction": "apoc_trade:senryou",
-  "buyback": "apoc_trade:scavengers"
+  "buyback": "apoc_trade:scavengers",
+  "services": ["insure"]
 }

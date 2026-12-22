@@ -227,6 +227,22 @@ public final class TradeScenes {
                         buy(s);
                     });
                 }, s -> new double[] {0, 0}),
+                new Scene("merchant_insurance", TradePoints.Kind.SHELF, ApocTrade.id("scavengers"), p -> {
+                    money(p, 900);
+                    p.getInventory().add(new ItemStack(Items.DIAMOND_SWORD));
+                    ItemStack bow = new ItemStack(Items.CROSSBOW);
+                    bow.setDamageValue(200);
+                    p.getInventory().add(bow);
+                    p.getInventory().add(new ItemStack(Items.SHULKER_BOX));
+                    p.getInventory().add(new ItemStack(Items.GOLDEN_APPLE, 3));
+                    p.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+                }, s -> {
+                    clickTab(s, Integer.MAX_VALUE);
+                    Minecraft.getInstance().tell(() -> {
+                        selectRow(s, 1);
+                        buy(s);
+                    });
+                }, s -> new double[] {0, 0}),
                 new Scene("merchant_treatment", TradePoints.Kind.SHELF, ApocTrade.id("clinic"), TradeScenes::wounded, s -> {
                     clickTab(s, Integer.MAX_VALUE);
                     Minecraft.getInstance().tell(() -> selectRow(s, 1));

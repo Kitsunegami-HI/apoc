@@ -24,7 +24,8 @@ import net.neoforged.neoforge.items.wrapper.CombinedInvWrapper;
 /**
  * apoc-gear's rig and backpack as trade's GameTests and screen scenes need them (lib {@code GearQuery.carrierSlot}),
  * provided when apoc-gear is not there: one given them with {@link #carrying} wears a rig and a backpack of so many
- * slots, which take anything but what holds things, as apoc-gear's; nothing else is worn. By the wearer's id, so on a
+ * slots, which take anything but what holds things, as apoc-gear's; nothing else is worn but the glasses {@link #glasses}
+ * gives. By the wearer's id, so on a
  * single-player client the screen sees what the server's menus do. Not in the jar.
  */
 @SuppressWarnings("removal") // Bus.MOD: a mod-bus event
@@ -32,7 +33,14 @@ import net.neoforged.neoforge.items.wrapper.CombinedInvWrapper;
 public final class TestGear implements GearQuery {
     private static final Map<UUID, ItemStackHandler> RIGS = new ConcurrentHashMap<>(), BACKPACKS = new ConcurrentHashMap<>();
 
+    private static final Map<UUID, ItemStack> GLASSES = new ConcurrentHashMap<>();
+
     private TestGear() {}
+
+    /** Puts {@code glasses} on {@code wearer}'s eyes. */
+    static void glasses(LivingEntity wearer, ItemStack glasses) {
+        GLASSES.put(wearer.getUUID(), glasses);
+    }
 
     /** Not beside apoc-mobs either, whose GameTests stand in for apoc-gear themselves. */
     @SubscribeEvent
@@ -70,7 +78,9 @@ public final class TestGear implements GearQuery {
 
     @Override
     public List<ItemStack> worn(LivingEntity wearer) {
-        return ABSENT.worn(wearer);
+        List<ItemStack> worn = new java.util.ArrayList<>(ABSENT.worn(wearer));
+        worn.set(EYES, GLASSES.getOrDefault(wearer.getUUID(), ItemStack.EMPTY));
+        return worn;
     }
 
     @Override

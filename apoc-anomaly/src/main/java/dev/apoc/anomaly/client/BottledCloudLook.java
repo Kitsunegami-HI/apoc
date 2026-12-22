@@ -27,7 +27,7 @@ final class BottledCloudLook {
             pose.scale(0.05f, 0.36f, 0.05f);
             Solids.draw(spark, pose, buffers.getBuffer(Solids.GLOW), 0xFFC9A6FF, 0.3f, LightTexture.FULL_BRIGHT);
             pose.popPose();
-            // Small ones thick in the middle, wide thin ones over them: smoke, not stones.
+            // Small ones thick in the middle, wide thin ones over them: smoke, not stones. Nothing that glows: shader packs would not show the black (see CloudDisc).
             for (int i = 0; i < LUMPS; i++) {
                 boolean thin = i > LUMPS / 2;
                 float way = i * 2.4f + seconds * (1.8f + 0.13f * i), out = thin ? 0.15f : 0.1f, size = (thin ? 0.19f : 0.11f) + 0.035f * Mth.sin(seconds * 6 + i * 2.4f);
@@ -35,7 +35,7 @@ final class BottledCloudLook {
                 pose.translate(Mth.cos(way) * out, 0.15f * Mth.sin(seconds * 2.7f + i * 1.9f), Mth.sin(way) * out);
                 pose.mulPose(Axis.XP.rotationDegrees(seconds * 80 + i * 50));
                 pose.scale(size, size * 0.8f, size);
-                Solids.draw(lump, pose, buffers.getBuffer(Solids.GLOW), thin ? 0x5A0F0B16 : 0xF20A0710, 0.2f, LightTexture.FULL_BRIGHT);
+                Solids.draw(lump, pose, buffers.getBuffer(Solids.GLASS), thin ? 0x5A0F0B16 : 0xF20A0710, 0.2f, LightTexture.FULL_BRIGHT);
                 pose.popPose();
             }
             pose.popPose();

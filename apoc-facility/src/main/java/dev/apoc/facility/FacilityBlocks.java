@@ -2,8 +2,11 @@ package dev.apoc.facility;
 
 import dev.apoc.facility.radiation.RadiationSourceBlock;
 import dev.apoc.facility.radiation.RadiationSourceBlockEntity;
+import dev.apoc.facility.safehouse.RepellerBlock;
+import dev.apoc.facility.safehouse.SafehouseGateBlock;
 import dev.apoc.facility.safehouse.SafehouseGeneratorBlock;
 import dev.apoc.facility.safehouse.SafehouseGeneratorBlockEntity;
+import dev.apoc.facility.safehouse.SafehouseSounds;
 import dev.apoc.facility.security.EmergencyExitButtonBlock;
 import dev.apoc.facility.security.KeycardReaderBlock;
 import dev.apoc.facility.security.ReinforcedSecurityGlassBlock;
@@ -89,6 +92,16 @@ public final class FacilityBlocks {
     public static final Supplier<BlockEntityType<SafehouseGeneratorBlockEntity>> SAFEHOUSE_GENERATOR_ENTITY = BLOCK_ENTITIES.register(
             "safehouse_generator", () -> BlockEntityType.Builder.of(SafehouseGeneratorBlockEntity::new, SAFEHOUSE_GENERATOR.get()).build(null));
 
+    /** What runs off it: these, and the {@link dev.apoc.facility.military.WireMeshFenceBlock wire mesh fences}. */
+    public static final DeferredBlock<SafehouseGateBlock> SAFEHOUSE_GATE = registerSimple("safehouse_gate",
+            () -> new SafehouseGateBlock(machine(4.0f).noOcclusion()));
+    public static final DeferredBlock<RepellerBlock> INFECTED_REPELLER = registerSimple("infected_repeller",
+            () -> new RepellerBlock(machine(3.0f).noOcclusion().lightLevel(state -> state.getValue(RepellerBlock.POWERED) ? 7 : 0)));
+
+    @SuppressWarnings("DataFlowIssue")
+    public static final Supplier<BlockEntityType<RepellerBlock.Entity>> INFECTED_REPELLER_ENTITY = BLOCK_ENTITIES.register(
+            "infected_repeller", () -> BlockEntityType.Builder.of(RepellerBlock.Entity::new, INFECTED_REPELLER.get()).build(null));
+
     // --- 4. The radiation source (seen only by who builds with it) ---------------------------------------------------
     public static final DeferredBlock<RadiationSourceBlock> RADIATION_SOURCE = registerSimple("radiation_source",
             () -> new RadiationSourceBlock(indestructible(MapColor.NONE, SoundType.STONE).noCollission().noOcclusion()));
@@ -114,6 +127,7 @@ public final class FacilityBlocks {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
+        SafehouseSounds.register(modBus);
         modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
             if (event.getTabKey() == CreativeModeTabs.OP_BLOCKS && event.hasPermissions()) event.accept(RADIATION_SOURCE.get());
         });
@@ -128,6 +142,11 @@ public final class FacilityBlocks {
                 // Or the director would put infected into the locked rooms, which are enclosed floors like any other.
                 .isValidSpawn((state, level, pos, type) -> false)
                 .noLootTable();
+    }
+
+    private static BlockBehaviour.Properties machine(float hardness) {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(hardness, 6.0f).sound(SoundType.METAL)
+                .pushReaction(PushReaction.BLOCK).isValidSpawn((state, level, pos, type) -> false).noLootTable();
     }
 
     private static <T extends Block> DeferredBlock<T> registerSimple(String name, Supplier<T> factory) {
