@@ -294,7 +294,7 @@ def block_the_world_console(active: bool = False) -> Block:
             return AGATE[3 + boost if tx.i % 2 == 0 else 2 + boost]
         return ASH_PILE[3 if tx.i % 2 == 0 else 5]
 
-    b.box((4.0, 2.35, 6.72), (12.0, 6.85, 6.8), lcd_scene, skip=('south',), lit=active, part=psp)
+    b.box((4.0, 2.35, 6.6), (12.0, 6.85, 6.8), lcd_scene, skip=('south',), lit=active, part=psp)
 
     # --- Viewer's LEFT controls (East side: x = 12.1..14.1): D-pad + analog nub ---
     dpad = _metal(PIANO_BLACK, 3, 'dpad')
@@ -464,9 +464,9 @@ def block_pachinko_machine(active: bool = False) -> Block:
             return NEON_PINK[2] if tx.i % 2 == 0 else SKY_BLUE[3]
         return GOLD[7] if tx.i % 3 == 0 else NEON_PINK[5] if tx.i % 3 == 1 else CRIMSON[5]
 
-    b.box((2.4, 5.2, 4.36), (3.1, 16.2, 4.5), side_leds, skip=('south',), lit=active)
-    b.box((12.9, 5.2, 4.36), (13.6, 16.2, 4.5), side_leds, skip=('south',), lit=active)
-    b.box((2.8, 16.7, 4.16), (13.2, 17.45, 4.3), top_marquee, skip=('south',), lit=active)
+    b.box((2.4, 5.2, 4.2), (3.1, 16.2, 4.5), side_leds, skip=('south',), lit=active)
+    b.box((12.9, 5.2, 4.2), (13.6, 16.2, 4.5), side_leds, skip=('south',), lit=active)
+    b.box((2.8, 16.7, 4.0), (13.2, 17.45, 4.3), top_marquee, skip=('south',), lit=active)
 
     return b
 
@@ -880,7 +880,7 @@ def block_gilded_mantel_clock(active: bool = False) -> Block:
 
     # --- Cream porcelain clock face with Roman-style ticks & crisp black hands ---
     # Gold octagonal bezel around the dial
-    b.box((4.65, 7.15, 5.14), (11.35, 12.25, 5.3), gold_trim, skip=('south',))
+    b.box((4.65, 7.15, 5.08), (11.35, 12.25, 5.3), gold_trim, skip=('south',))
 
     # 6x5 cream clock face (x: 5.0..11.0 -> w=6, y: 7.4..12.0 -> h=5)
     def dial_face(tx: Tx) -> Colour:
@@ -904,7 +904,7 @@ def block_gilded_mantel_clock(active: bool = False) -> Block:
             return GOLD[5] if active else PIANO_BLACK[0]
         return CREAM[5 if tx.j < 2 else 4]
 
-    b.box((5.0, 7.4, 5.02), (11.0, 12.0, 5.14), dial_face, skip=('south',))
+    b.box((5.0, 7.4, 4.86), (11.0, 12.0, 5.08), dial_face, skip=('south',))
 
     # --- Golden chime glints when active ---
     if active:
@@ -1224,7 +1224,7 @@ def block_bonfire_bonsai(active: bool = False) -> Block:
     # Miniature ivory skull (front-left)
     b.box((9.7, 2.25, 4.8), (11.0, 3.35, 6.0), skull_paint, skip=('down',))
     # Weathered ivory bone pebble (front-right)
-    b.box((4.6, 2.25, 5.3), (6.2, 2.75, 6.1), _metal(BONE, 4, 'bone_1'), skip=('down',))
+    b.box((4.6, 2.25, 4.9), (6.2, 2.65, 5.9), _metal(BONE, 4, 'bone_1'), skip=('down',))
     # Rear charred bone fragment (sits cleanly on outer ash rim outside tier 1)
     b.box((4.4, 2.25, 9.9), (5.2, 2.82, 11.1), _metal(BONE, 3, 'bone_2'), skip=('down',))
 

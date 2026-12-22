@@ -1,5 +1,8 @@
 {
   "values": [
-    "apoc_guns:nikita_assault_carrier"
+    "apoc_guns:nikita_assault_carrier",
+    "apoc_guns:black_fox_armor",
+    "apoc_guns:kirara_armor",
+    "apoc_guns:juggernaut_plate_armor"
   ]
 }

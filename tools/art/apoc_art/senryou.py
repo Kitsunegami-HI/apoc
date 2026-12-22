@@ -472,13 +472,13 @@ def tread(t: Tx) -> Colour:
     return INK[2] if lug and k not in (0, t.w - 1 if t.face in ('up', 'down') else t.h - 1) else INK[0]
 
 
-def lens(rim: Colour, glass: Colour, shine: Colour) -> Painter:
-    """A round lamp face: a chrome ring, its glass, a glint."""
-    def paint(t: Tx) -> Colour | None:
+def lens(rim: Colour, glass: Colour, shine: Colour, housing: Colour) -> Painter:
+    """A round lamp face: a chrome ring, its glass, a glint; the housing's colour in the corners."""
+    def paint(t: Tx) -> Colour:
         dx, dy = t.i + 0.5 - t.w / 2, t.j + 0.5 - t.h / 2
         r = math.hypot(dx, dy) / (min(t.w, t.h) / 2)
         if r > 1.05:
-            return None
+            return housing
         if r > 0.72:
             return rim
         return shine if dx < 0 and dy < 0 and r > 0.25 else glass
@@ -564,7 +564,7 @@ def truck_pieces(open_door: bool = False) -> list[Piece]:
     for x0 in (8, 38):
         box(p, (x0, 7, 0.5), (x0 + 2, 10, 2), shaded(RED, 3), faces='nsweu')
     # Headlights, as round as boxes go: a cross of two.
-    head = lens(ALU[5], CREAM[6], (255, 255, 255, 255))
+    head = lens(ALU[5], CREAM[6], (255, 255, 255, 255), ALU[3])
     for cx in (8.5, 39.5):
         box(p, (cx - 3.5, 15, 3), (cx + 3.5, 22, CAB_FRONT), {'north': head, 'all': flat(ALU[3])}, faces='nweud')
     # Snorkel up the left pillar, a mirror on each door.
@@ -579,14 +579,14 @@ def truck_pieces(open_door: bool = False) -> list[Piece]:
         box(p, (x0, CAB_TOP + 2, 9), (x0 + 2, CAB_TOP + 3, 28), bar, faces='weud')
     box(p, (5, CAB_TOP + 2, 7), (43, CAB_TOP + 3, 9), bar, faces='nsweud')
     box(p, (5, CAB_TOP + 2, 28), (43, CAB_TOP + 3, 30), bar, faces='nsweud')
-    lamp = lens(ALU[5], CREAM[5], (255, 255, 255, 255))
+    lamp = lens(ALU[5], CREAM[5], (255, 255, 255, 255), INK[1])
     for cx in (10, 19, 29, 38):
         box(p, (cx - 3, CAB_TOP + 3, 6), (cx + 3, CAB_TOP + 8, 8), {'north': lamp, 'all': flat(INK[1])}, faces='nweu')
     bag = shaded(ARMY, 4, 'bag', 0.1)
     box(p, (11, CAB_TOP + 3, 13), (37, CAB_TOP + 8, 27), bag)
     box(p, (12, CAB_TOP + 8, 14), (36, CAB_TOP + 9, 26), bag, faces='nsweu')
     for x0 in (17, 30):
-        box(p, (x0, CAB_TOP + 3, 12.5), (x0 + 1, CAB_TOP + 9.5, 27.5), flat(INK[1]), faces='nsu')
+        box(p, (x0, CAB_TOP + 3, 12.5), (x0 + 1, CAB_TOP + 9.5, 27.5), flat(INK[1]), faces='nsuwe')
 
     # --- The cargo box: floor, front and back walls, the right wall, the roof.
     box(p, (0, 10, BOX_FRONT), (48, FLOOR, BOX_BACK), {'west': paint_body, 'east': paint_body, 'down': under,
@@ -630,7 +630,7 @@ def truck_pieces(open_door: bool = False) -> list[Piece]:
     for x0 in (3, 8):
         box(p, (x0 - 0.5, COUNTER + 3, 41), (x0 + 1.5, COUNTER + 3.5, 44), brass)
     abacus = ['ffffffffff', 'fbybbybbyf', 'ffffffffff', 'fybbybbybf', 'fbybbbybbf', 'ffffffffff']
-    box(p, (4, COUNTER, 70), (10, COUNTER + 1, 80), {'up': art(abacus, {'f': OAK[2], 'b': OAK[5], 'y': RED[3]}),
+    box(p, (4, COUNTER, 70), (10, COUNTER + 1, 80), {'up': art([''.join(row) for row in zip(*abacus)], {'f': OAK[2], 'b': OAK[5], 'y': RED[3]}),
                                                       'all': flat(OAK[2])}, faces='nsweu')
     menu = ['oooooooooo',
             'occccccccc',
@@ -658,9 +658,13 @@ def truck_pieces(open_door: bool = False) -> list[Piece]:
     # --- Dried fish hanging at the back of the opening.
     for k, zc in enumerate((98, 103)):
         box(p, (5, LINTEL - 4, zc), (5.5, LINTEL, zc + 0.5), flat(CREAM[2]), faces='nswe')
-        fish = art(['.ss.', 'ssss', 'sbss', 'ssss', 'ssss', '.ss.', '.ss.', '.tt.', 'tttt'],
-                   {'s': ALU[3] if k else KHAKI[3], 'b': INK[0], 't': ALU[2] if k else KHAKI[2]})
-        box(p, (4.5, LINTEL - 13, zc - 1.5), (6, LINTEL - 4, zc + 2), {'west': fish, 'east': fish, 'all': flat(KHAKI[2])})
+        # A box to each width of it, from the mouth down to the tail.
+        legend, top = {'s': ALU[3] if k else KHAKI[3], 'b': INK[0], 't': ALU[2] if k else KHAKI[2]}, LINTEL - 4
+        for z0, z1, rows in ((-0.5, 1.5, ['ss']), (-1.5, 2, ['ssss', 'sbss', 'ssss', 'ssss']), (-0.5, 1.5, ['ss', 'ss', 'tt']),
+                             (-1.5, 2, ['tttt'])):
+            fish = art(rows, legend)
+            box(p, (4.5, top - len(rows), zc + z0), (6, top, zc + z1), {'west': fish, 'east': fish, 'all': flat(KHAKI[2])})
+            top -= len(rows)
 
     # --- Shelves of goods along the right wall.
     shelves(p)
@@ -720,9 +724,9 @@ def rear_doors(p: list, open_door: bool, inside: Painter) -> None:
         box(p, (DOOR[1] - 2, FLOOR, z1), (DOOR[1], DOOR_TOP, z1 + SWING),
             {'east': lambda t: outer.at(DOOR[1] - (t.z - z1), t.y), 'west': inside, 'all': edge})
     checker = lambda t: ALU[4] if (t.i + t.j) % 3 == 0 else ALU[2]
-    box(p, (4, 5, z0), (44, 9, LENGTH), {'up': checker, 'side': shaded(INK, 1), 'down': flat(INK[1])}, faces='sweud')
+    box(p, (4, 5, z0), (44, 9, LENGTH), {'up': checker, 'side': shaded(INK, 1), 'down': flat(INK[1])})
     plate = art(['yGGyyGyGGy', 'yyGGyGGyGy', 'yyyyyyyyyy'], {'y': (238, 204, 52, 255), 'G': (30, 90, 50, 255)})
-    box(p, (19, 5.5, LENGTH), (29, 8.5, LENGTH + 0.25), {'south': plate, 'all': flat(ALU[3])}, faces='sweud')
+    box(p, (19, 5.5, LENGTH), (29, 8.5, LENGTH + 0.3), {'south': plate, 'all': flat(ALU[3])}, faces='sweud')
     rail = tube(INK, 2)
     for x0 in (41, 46):
         box(p, (x0, 22, z1), (x0 + 1, ROOF, z1 + 1), rail, faces='sweud')
@@ -820,7 +824,7 @@ def roof_load(p: list) -> None:
     box(p, (5, base, 37), (13, base + 6, 47), tarp)
     box(p, (6, base + 6, 37), (12, base + 7, 47), tarp, faces='nsweu')
     for zc in (39, 44):
-        box(p, (4.5, base - 0.5, zc), (13.5, base + 7.5, zc + 1), flat(INK[1]), faces='nswu')
+        box(p, (4.5, base - 0.5, zc), (13.5, base + 7.5, zc + 1), flat(INK[1]), faces='nsweu')
     rope = lambda t: OAK[5] if (t.i + t.j) % 2 else OAK[4]
     box(p, (35, base, 37), (44, base + 2, 39), rope)
     box(p, (35, base, 45), (44, base + 2, 47), rope)
@@ -832,9 +836,9 @@ def roof_load(p: list) -> None:
     box(p, (8, base + 7, 52), (17, base + 8, 62), {'up': lambda t: KHAKI[4] if (t.i + t.j) % 3 else KHAKI[2], 'all': flat(KHAKI[3])})
     # A wooden crate and three jerry cans.
     wood = planks(OAK, 4, 'i', 'crate', 3)
-    box(p, (4, base, 67), (22, base + 9, 83), {'side': wood, 'up': planks(OAK, 5, 'i', 'crate-top', 3)})
+    box(p, (4, base, 67), (22, base + 9, 83), {'side': wood, 'up': planks(OAK, 5, 'i', 'crate-top', 3), 'down': flat(OAK[2])})
     can = {'side': art(['.ggg.', 'gGgGg', 'ggGgg', 'gGgGg', 'ggGgg', 'gGgGg', 'ggggg'],
-                       {'g': ARMY[4], 'G': ARMY[3]}, shaded(ARMY, 4)), 'up': shaded(ARMY, 5)}
+                       {'g': ARMY[4], 'G': ARMY[3]}, shaded(ARMY, 4)), 'up': shaded(ARMY, 5), 'down': flat(ARMY[2])}
     for k, x0 in enumerate((26, 32, 38)):
         box(p, (x0, base, 69), (x0 + 5, base + 9, 77), can)
         box(p, (x0 + 1, base + 9, 70), (x0 + 3, base + 10, 72), flat(INK[2]), faces='nsweu')
@@ -842,9 +846,9 @@ def roof_load(p: list) -> None:
     bundle = shaded(ARMY, 5, 'bundle', 0.14)
     box(p, (4, base, 87), (36, base + 6, 104), bundle)
     for x0 in (9, 20, 31):
-        box(p, (x0, base - 0.5, 86.5), (x0 + 1, base + 6.5, 104.5), flat(OAK[3]), faces='nsu')
-    box(p, (38, base, 90), (44, base + 8, 98), {'side': art(['rrrrrr', 'rwwwwr', 'rrrrrr', 'rrrrrr', 'rrrrrr', 'rrrrrr', 'rrrrrr', 'rrrrrr'],
-                                                            {'r': RED[3], 'w': YELLOW[5]}), 'up': flat(RED[4])})
+        box(p, (x0, base - 0.5, 86.5), (x0 + 1, base + 6.5, 104.5), flat(OAK[3]), faces='nsuwe')
+    red = {'side': lambda t: YELLOW[5] if t.j == 1 and 0 < t.i < t.w - 1 else RED[3], 'up': flat(RED[4]), 'down': flat(RED[2])}
+    box(p, (38, base, 90), (44, base + 8, 98), red)
     box(p, (39, base + 8, 91), (41, base + 9.5, 93), flat(INK[1]), faces='nsweu')
 
 
@@ -1019,7 +1023,7 @@ def maneki_neko() -> Block:
     # The koban in her right paw.
     koban = art(['.yy.', 'ykky', 'yyyy', 'ykky', '.yy.'], {'y': BRASS[5], 'k': BRASS[3]})
     b.box((6.5, 1.5, 5.4), (10.5, 5.5, 6), {'north': koban, 'all': flat(BRASS[4])}, skip=('south',))
-    b.box((9.5, 3.5, 5), (11.5, 5, 5.4), white, skip=('south',))
+    b.box((9.5, 3.5, 5), (11.5, 5, 5.4), white)
     # Head: happy closed eyes, a pink nose and cheeks, the mouth; calico patches.
     face = art(['oowwwww', 'owwwwww', 'wkkwkkw', 'pwwnwwp', 'wwkwkww', 'wwwwwww'],
                {'o': AMBER[3], 'w': SNOW[5], 'k': INK[1], 'p': (240, 160, 170, 255), 'n': (225, 110, 130, 255)})
@@ -1077,8 +1081,8 @@ def chochin() -> Block:
         return paint
     b.box((4, 2, 5), (12, 10, 11), {'north': paper(True), 'south': paper(True), 'side': paper(False),
                                      'up': flat(PAPER[3]), 'down': flat(PAPER[3])}, lit=True)
-    b.box((5, 2, 4), (11, 10, 12), {'side': paper(False), 'up': flat(PAPER[3]), 'down': flat(PAPER[3])}, lit=True,
-          skip=('up', 'down'))
+    for z0, z1, inner in ((4, 5, 'south'), (11, 12, 'north')):
+        b.box((5, 2, z0), (11, 10, z1), {'side': paper(False), 'up': flat(PAPER[3]), 'down': flat(PAPER[3])}, lit=True, skip=(inner,))
     lacquer = shaded(INK, 2)
     b.box((5, 10, 5), (11, 11.5, 11), lacquer)
     b.box((5, 0.5, 5), (11, 2, 11), lacquer)
@@ -1156,15 +1160,16 @@ def _write_json(path: Path, obj) -> Path:
 
 
 def _no_holes(pieces: list[Piece]) -> None:
-    """Refuses a truck whose paint leaves a texel of its body clear: the game would show the sky through it."""
+    """Refuses a truck whose paint leaves a texel clear: the game would show the sky through it."""
     for piece in pieces:
         for letter in piece.faces:
             face = LETTER[letter]
-            if _painter(piece.paint, face) is not body:
+            paint = _painter(piece.paint, face)
+            if paint is None:
                 continue
             dw, dh = Block._dims(face, piece.lo, piece.hi)
             w, h = max(1, math.ceil(dw - 1e-6)), max(1, math.ceil(dh - 1e-6))
-            if Block._tile(face, piece.lo, piece.hi, w, h, body, 0).getchannel('A').getextrema()[0] < 255:
+            if Block._tile(face, piece.lo, piece.hi, w, h, paint, 0).getchannel('A').getextrema()[0] < 255:
                 raise ValueError(f'the {face} face of {piece.lo}..{piece.hi} has holes in its paint')
 
 

@@ -164,13 +164,14 @@ def crate(m: Model) -> None:
     for x in ((-11, -8), (-2, 2), (8, 11)):
         m.box(body, x, (0, 2), (-10, 10), skid, share=f'skid{x[1] - x[0]}')
     m.box(body, (-11, 11), (2, 4), (-9, 9), floor)
-    m.box(body, (-11, 11), (4, LID), (-10, -9), lambda t: side(t) if t.face == 'NORTH' else inside(t), faces=('NORTH', 'SOUTH', TOP))
-    m.box(body, (-11, 11), (4, LID), (9, 10), lambda t: side(t) if t.face == 'SOUTH' else inside(t), faces=('NORTH', 'SOUTH', TOP))
+    # The end boards run through to the corners, where the posts, a little lower than they, let the lid lie on the boards.
+    m.box(body, (-12, 12), (4, LID), (-10, -9), lambda t: side(t) if t.face == 'NORTH' else inside(t), faces=('NORTH', 'SOUTH', TOP))
+    m.box(body, (-12, 12), (4, LID), (9, 10), lambda t: side(t) if t.face == 'SOUTH' else inside(t), faces=('NORTH', 'SOUTH', TOP))
     m.box(body, (11, 12), (4, LID), (-9, 9), lambda t: side(t) if t.face == 'EAST' else inside(t), faces=('WEST', 'EAST', TOP))
     m.box(body, (-12, -11), (4, LID), (-9, 9), lambda t: side(t) if t.face == 'WEST' else inside(t), faces=('WEST', 'EAST', TOP))
-    for x in (-12.5, 9.5):
+    for x in (-12.3, 9.3):
         for z in (-10.5, 7.5):
-            m.box(body, (x, x + 3), (2, LID), (z, z + 3), post, share='post')
+            m.box(body, (x, x + 3), (2, LID - 0.3), (z, z + 3), post, share='post')
     for x in (-7, 5):
         m.box(body, (x, x + 2), (3, LID), (-10.6, -9.6), webbing, faces=('WEST', 'NORTH', 'EAST'), share='strap')
         m.box(body, (x, x + 2), (3, LID), (9.6, 10.6), webbing, faces=('WEST', 'SOUTH', 'EAST'), share='strap_back')
@@ -179,8 +180,8 @@ def crate(m: Model) -> None:
     for x in (-11, 8):
         m.box(top, (x, x + 3), (LID + 2, LID + 3), (-9.5, 9.5), batten, share='batten')
     for x in (-7, 5):
-        m.box(top, (x, x + 2), (LID + 1.3, LID + 2.3), (-10.7, 10.3), webbing, faces=(TOP, 'NORTH'), share='strap_top')
-        m.box(top, (x - 0.5, x + 2.5), (LID - 1, LID + 2), (-11.2, -10.2), buckle, share='buckle')
+        m.box(top, (x, x + 2), (LID + 1.35, LID + 2.35), (-10.8, 10.2), webbing, faces=(TOP, 'NORTH'), share='strap_top')
+        m.box(top, (x - 0.5, x + 2.5), (LID - 1, LID + 1.7), (-11.2, -10.2), buckle, share='buckle')
     for x in (-12, 10):
         for z in (-10, 8):
             m.box(top, (x, x + 2), (LID + 2, LID + 3.5), (z, z + 2), ring, share='ring')
@@ -197,7 +198,8 @@ def parachute(m: Model) -> None:
     for k in range(6):
         for row, (a, b) in enumerate(zip(rings, rings[1:])):
             pts = [canopy(a, 30 * k), canopy(a, 30 * k + 30), canopy(b, 30 * k + 30), canopy(b, 30 * k)]
-            m.plate(part, pts, (0, RIM - 30, 0), cloth(k, f'gore{k}{row}'), grow=0.4, both=True)
+            # Each overlaps the next along the seam: every other gore lies on top there.
+            m.plate(part, pts, (0, RIM - 30, 0), cloth(k, f'gore{k}{row}'), grow=0.9, both=True, proud=0.9 * (k % 2))
     knot = LID + 26
     for k in range(6):
         x, h, z = canopy(90, 30 * k + 15)
@@ -219,10 +221,12 @@ def heap(m: Model) -> None:
         h = 3.0 + 5.5 * h01('high', k) if ring == 1 else 0.15
         return middle[0] + r * math.cos(turn), h, middle[2] + r * math.sin(turn)
     below = (middle[0], -40, middle[2])
+    # Neighbours cross at small angles along their seams: each lies a little higher or lower than those beside it, and
+    # reaches far enough under or over them to leave no slit.
     for k in range(around):
-        m.plate(part, [middle, at(1, k), at(1, k + 1)], below, heaped(f'a{k}', k), grow=0.2)
-        m.plate(part, [at(1, k), at(2, k), at(1, k + 1)], below, heaped(f'b{k}', k), grow=0.2)
-        m.plate(part, [at(2, k), at(2, k + 1), at(1, k + 1)], below, heaped(f'c{k}', k + 1), grow=0.2)
+        m.plate(part, [middle, at(1, k), at(1, k + 1)], below, heaped(f'a{k}', k), grow=1, proud=0.35 * (k % 2))
+        m.plate(part, [at(1, k), at(2, k), at(1, k + 1)], below, heaped(f'b{k}', k), grow=1, proud=0.65 + 0.25 * (k % 2))
+        m.plate(part, [at(2, k), at(2, k + 1), at(1, k + 1)], below, heaped(f'c{k}', k + 1), grow=1)
     for z in (-9, 9):
         m.beam(part, (12, LID - 1, z), (20, 5, z / 3), 1, 1, cord, share='slack')
 

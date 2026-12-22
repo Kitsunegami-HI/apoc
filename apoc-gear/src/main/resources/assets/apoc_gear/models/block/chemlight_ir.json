@@ -53,6 +53,10 @@
           "uv": [11, 0.5, 12.3, 1.5],
           "texture": "#all"
         },
+        "south": {
+          "uv": [11, 0.5, 12.3, 1.5],
+          "texture": "#all"
+        },
         "west": {
           "uv": [2.5, 6, 3, 7],
           "texture": "#all"
@@ -80,6 +84,10 @@
         "angle": 22.5
       },
       "faces": {
+        "north": {
+          "uv": [13.5, 0.5, 14.8, 1.5],
+          "texture": "#all"
+        },
         "south": {
           "uv": [13.5, 0.5, 14.8, 1.5],
           "texture": "#all"

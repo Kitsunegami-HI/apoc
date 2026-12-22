@@ -7,10 +7,12 @@ collars, pauldrons, visors, headsets and face shields read with crisp silhouette
 """
 from __future__ import annotations
 
+import math
+
 from . import palette as P
 from .icons import RED, art, write_items
 from .palette import Ramp, ramp
-from .partmodel import FACES, Model, Part, Texel
+from .partmodel import FACES, Model, Part, Texel, net
 from .px import Canvas, Colour, h01, mix
 
 COYOTE = ramp('coyote', '#2b2418', '#3f3524', '#574a33', '#726145', '#8d7a58', '#a8946e', '#c2ae88')
@@ -1626,10 +1628,10 @@ def _placard(m: Model, body: Part, bg: Colour, ink: Colour, rows: tuple[str, ...
     w, h = len(rows[0]), len(rows)
     half_w = w / 2.0
     painter = placard_face(bg, ink, rows)
-    m.box(placard, (-half_w, half_w), (2 * front_up, 2 * front_up + h), (-2 * z_plate - 0.12, -2 * z_plate + 0.88),
+    m.box(placard, (-half_w, half_w), (2 * front_up, 2 * front_up + h), (-2 * z_plate - 0.6, -2 * z_plate + 0.4),
           painter, faces=('NORTH',), share='placard')
     if back:
-        m.box(placard, (-half_w, half_w), (2 * back_up, 2 * back_up + h), (2 * z_plate - 0.88, 2 * z_plate + 0.12),
+        m.box(placard, (-half_w, half_w), (2 * back_up, 2 * back_up + h), (2 * z_plate - 0.4, 2 * z_plate + 0.6),
               painter, faces=('SOUTH',), share='placard')
 
 
@@ -1814,8 +1816,8 @@ def model_press_helmet() -> Model:
     placard = m.group('placard', parent=head)
     half_w = len(PRESS_ROWS[0]) / 2.0
     painter = placard_face(WHITE[6], BLACK[1], PRESS_ROWS)
-    m.box(placard, (-half_w, half_w), (24.0, 31.0), (-20.28, -19.28), painter, faces=('NORTH',), share='placard')
-    m.box(placard, (-half_w, half_w), (21.0, 28.0), (19.28, 20.28), painter, faces=('SOUTH',), share='placard')
+    m.box(placard, (-half_w, half_w), (24.0, 31.0), (-20.7, -19.7), painter, faces=('NORTH',), share='placard')
+    m.box(placard, (-half_w, half_w), (21.0, 28.0), (19.7, 20.7), painter, faces=('SOUTH',), share='placard')
     return m
 
 
@@ -1925,8 +1927,8 @@ def _armored_visor_helmet(m: Model, head: Part, shell_paint, shield_paint, wing_
     """Heavy assault helmet with extended cheek rim, wrap-around face-shield cheek wings, and an open eye slit."""
     _helmet_shell(m, head, shell_paint, up_brow=11.5, up_nape=2.0, up_ear=2.0, ear_d=16, flare_ear=True)
     # Stepped wrap-around face-shield cheek wings sealing the side gap back past the extended helmet cheek rim
-    m.box(head, (9.12, 10.12), (0.34, 11.4), (-10.8, -4.8), wing_paint, both=True)
-    m.box(head, (10.16, 11.16), (10.3, 12.2), (-10.8, -2.8), hinge_paint, both=True)
+    m.box(head, (9.12, 10.12), (0.6, 11.4), (-10.8, -4.8), wing_paint, both=True)
+    m.box(head, (10.16, 11.16), (10.3, 12.2), (-11.06, -3.06), hinge_paint, both=True)
     if left_radio_paint is not None:
         m.box(head, (11.06, 12.06), (4.5, 8.5), (0.5, 4.5), left_radio_paint,
               faces=('DOWN', 'UP', 'NORTH', 'EAST', 'SOUTH'))
@@ -1956,8 +1958,8 @@ def model_altyn_helmet() -> Model:
     wing = plate_face(P.OLIVE, 'altyn_cw', 4, trim=FORTRESS[1])
     _helmet_shell(m, head, sh, up_brow=11.5, up_nape=2.0, up_ear=2.0, ear_d=16, flare_ear=True)
     # Extended wrap-around cheek wings, hinges, and left comms box
-    m.box(head, (9.12, 10.12), (0.34, 11.4), (-10.8, -4.8), wing, both=True)
-    m.box(head, (10.16, 11.16), (10.3, 12.2), (-10.8, -2.8), metal_trim(P.IRON, 2), both=True)
+    m.box(head, (9.12, 10.12), (0.6, 11.4), (-10.8, -4.8), wing, both=True)
+    m.box(head, (10.16, 11.16), (10.3, 12.2), (-11.06, -3.06), metal_trim(P.IRON, 2), both=True)
     m.box(head, (11.06, 12.06), (4.5, 8.5), (0.5, 4.5), fabric(BLACK, 'altyn_rad', 2),
           faces=('DOWN', 'UP', 'NORTH', 'EAST', 'SOUTH'))
     # Continuous olive titanium face shield base
@@ -2024,7 +2026,7 @@ def model_module_3m() -> Model:
     _sapi_plates(m, body, white_top, white_main, up_top=-3, up_split=-6, up_bot=-14.5,
                  top_hw=5, main_hw=7, z_in=5, z_out=6)
     # Lower cinch band & buckles (inflated slightly to wrap cleanly without overlapping torso)
-    _box(m, body, (-9, 9), (-17, -15), (-5, 5), strap_p, grow=0.04)
+    _box(m, body, (-9, 9), (-17, -15), (-5, 5), strap_p, grow=(0.24, 0.2, 0.24))
     return m
 
 
@@ -2307,7 +2309,7 @@ def _beret_model(wool: Ramp, seed: str, badge_ramp: Ramp) -> Model:
     m.box(head, (-2, 2), (10.0, 11.94), (10.06, 11.06), ribbons, faces=('UP', 'WEST', 'NORTH', 'EAST', 'SOUTH'))
     # Sculpted asymmetrically slouched beret crown overhanging the wearer's right side (-x) with stiffened left brow (+x)
     top = m.child(head, (0, -13.8, 0), (-0.06, 0, 0.22))
-    m.box(top, (-11, 8), (13.6, 17.0), (-10, 10), cloth)
+    _box(m, top, (-11, 8), (13.6, 17.0), (-10, 10), cloth, grow=(0, 0, 0.4))      # it hangs over the band all round
     m.box(top, (-10, 6), (17.0, 18.6), (-9, 9), cloth, faces=('DOWN', 'WEST', 'NORTH', 'EAST', 'SOUTH'))
     m.box(top, (-12, -11), (10.6, 16.4), (-8, 8), cloth, faces=('DOWN', 'UP', 'WEST', 'NORTH', 'SOUTH'))
     # Metallic flash / cockade badge on left front brow
@@ -2360,7 +2362,7 @@ def _ghillie_jacket(a: Ramp, b: Ramp, c: Ramp, seed: str) -> Model:
     m.box(body, (-9, 9), (-22.0, 0.0), (-5, 5), solid)
     # Hunched sniper shoulder yoke & multi-tier back bush hump (grow=0.14 clears hood inner x=±9.06)
     _box(m, body, (-9, 9), (-4.0, 2.2), (-6, 6), solid, grow=0.14)
-    m.box(body, (-9, 9), (-15.0, 2.0), (6.20, 9.20), fringe2)
+    m.box(body, (-9, 9), (-15.0, 2.0), (6.20, 9.20), fringe2, faces=('DOWN', 'UP', 'WEST', 'EAST', 'SOUTH'))
     m.box(body, (-8, 8), (-23.5, -11.5), (5.20, 7.20), fringe3)
     # Staggered ragged chest foliage clusters + side ribcage tufts
     m.box(body, (1, 9), (-18.5, -3.5), (-7.16, -5.16), fringe3)
@@ -2477,7 +2479,7 @@ def _pants(main_r: Ramp, seed: str, belt_r: Ramp, *, base: int = 3,
             min(len(pad_r.hexes) - 1, 3 + (tx.face == 'DOWN') - (tx.face in ('UP', 'WEST', 'EAST')))]
 
     # Pelvis / waistband sitting inside chestplate hems and clear of player outer jacket
-    _box(m, body, (-8.5, 8.5), (-24.60, -21.60), (-4.5, 4.5), waist_paint, grow=(0.28, 0.04, 0.28))
+    _box(m, body, (-8.5, 8.5), (-24.60, -21.60), (-4.5, 4.5), waist_paint, grow=(0.28, 0.04, 0.31))
     if buckle_c is not None:
         m.box(body, (-1.5, 1.5), (-24.2, -22.2), (-5.78, -4.78),
               lambda tx: buckle_c if (tx.face == 'NORTH' and 1 <= tx.i <= tx.w - 2) else belt_p(tx),
@@ -2549,7 +2551,7 @@ def _footwear(upper_r: Ramp, seed: str, top_up: float, *, base: int = 3,
           faces=('DOWN', 'WEST', 'NORTH', 'EAST', 'SOUTH'))
     m.box(ll, (-3.64, 5.36), (-23.4, -20.2 if sneaker else -19.8), (-5.90, -4.90), toe_paint,
           faces=('DOWN', 'WEST', 'NORTH', 'EAST'))
-    _box(m, ll, (-3.64, 5.36), (-24.68, -23.4), (-5.90, 5.10), outsole_paint, grow=(0.14, 0.0, 0.14))
+    _box(m, ll, (-3.64, 5.36), (-24.68, -23.4), (-5.90, 5.10), outsole_paint, grow=(0.14, 0.0, 0.26))
 
     m.mirrored(ll, lambda _: 'right_leg_shell')
     return m
@@ -2675,7 +2677,7 @@ def model_kirara_helmet() -> Model:
         return OFFWHITE[6] if cat_mouth_rows[tx.j][tx.i] == '#' else None
 
     placard = m.group('placard', parent=head)
-    m.box(placard, (-5, 5), (2.6, 10.6), (-22.72, -21.72),
+    m.box(placard, (-5, 5), (2.6, 10.6), (-23.2, -22.2),
           cat_mouth_paint, faces=('NORTH',), share='placard')
     return m
 
@@ -2911,7 +2913,7 @@ def _sniper_cloak(pattern: str | None = None) -> Model:
     fringe2 = ghillie_paint(a, b, c, seed + '_f2', fringe_bottom=2)
     fringe3 = ghillie_paint(a, b, c, seed + '_f3', fringe_bottom=3)
     _box(m, body, (-9, 9), (-4.0, 2.2), (-6, 6), solid, grow=0.14)
-    m.box(body, (-9, 9), (-15.0, 2.0), (6.20, 9.20), fringe2)
+    m.box(body, (-9, 9), (-15.0, 2.0), (6.20, 9.20), fringe2, faces=('DOWN', 'UP', 'WEST', 'EAST', 'SOUTH'))
     m.box(body, (-8, 8), (-23.5, -11.5), (5.20, 7.20), fringe3)
 
     # Asymmetric shoulders: thick fur pelt on left arm, ragged ghillie brush sleeve on right arm
@@ -3509,6 +3511,124 @@ def _patterns(a) -> list:
     return out
 
 
+APART = 0.26
+"""How far one layer of an armour stands out from the one under it, in fine units (0.13 texels): worn armour is drawn on
+both sides and seen from across a street, and faces closer than that flicker."""
+
+PIVOTS = {'left_arm_shell': (10, 4, 0), 'right_arm_shell': (-10, 4, 0)}
+"""Where the arms hang from, from the body's own pivot, in fine units."""
+
+INNER = {'left_leg_shell': -1, 'right_leg_shell': 1}
+"""The side of a leg that is against the other leg: nothing grows that way, or the two would lie in each other."""
+
+
+def _reach(c, axis: int, side: int, at=(0, 0, 0)) -> float:
+    """Where a cube's face lies: the one towards more ({@code side} 1) or less (-1) of an axis, as grown."""
+    g = (getattr(c, 'grow', None) or (0, 0, 0))[axis]
+    return at[axis] + (c.lo[axis] + c.size[axis] + g if side > 0 else c.lo[axis] - g)
+
+
+def _drawn(c, axis: int, side: int) -> bool:
+    """Whether the cube has a face there; a mirrored cube has its west to the east."""
+    if axis == 0 and c.mirror:
+        side = -side
+    return (('WEST', 'EAST'), ('DOWN', 'UP'), ('NORTH', 'SOUTH'))[axis][side > 0] in c.faces
+
+
+def _holed(c, tex: Canvas) -> bool:
+    """Whether a cube is painted with holes, as a fringe is: what is behind its faces shows through them."""
+    w, h, d = (math.ceil(v - 1e-6) for v in c.size)
+    return any(tex.get(u + i, v + j)[3] == 0 for face, u, v, fw, fh in net(c.uv, w, h, d) if face in c.faces
+               for i in range(fw) for j in range(fh))
+
+
+def _apart(m: Model, tex: Canvas) -> None:
+    """Grows (or moves) a layer that lies in, or all but in, the plane of the one under it until it stands clear of it. The
+    outer of two stays the outer; of two in one plane the smaller is; and a sleeve stands out from the trunk. A fringe,
+    whose back shows through its holes, steps off what it lies on."""
+    groups = []
+    for part in m.root.children:
+        flat = [part] + [k for k in part.children if not any((*k.pivot, *k.rot)) and k.name != 'placard']      # of finer units
+        at = PIVOTS.get(part.name, (0, 0, 0))
+        groups.append((part.name, [(c, at) for p in flat for c in p.cubes]))
+    for c, _ in (e for _, cubes in groups for e in cubes):
+        if getattr(c, 'grow', None) is None and c.twin is not None:
+            c.grow = getattr(c.twin, 'grow', None)
+    trunk = next((cubes for name, cubes in groups if name == 'body_shell'), [])
+    sets = [(cubes, [], INNER.get(name, 0)) for name, cubes in groups] + [(cubes, trunk, 0) for name, cubes in groups if name in PIVOTS]
+    was = {id(c): tuple(_reach(c, a, s) for a in range(3) for s in (-1, 1)) for _, cubes in groups for c, _ in cubes}
+    first = lambda c, at, axis, side: at[axis] + was[id(c)][2 * axis + (side > 0)]
+    holed = {id(c) for _, cubes in groups for c, _ in cubes if _holed(c, tex)}
+    for _ in range(12):
+        moved = False
+        for own, under, inner in sets:
+            everything = own + under
+            pairs = [(a, b) for a in own for b in under] if under else [(own[j], own[i]) for j in range(len(own)) for i in range(j)]
+            for (c, at), (d, dat) in pairs + [(b, a) for a, b in pairs]:
+                for axis, side in ((k, s) for k in range(3) for s in (-1, 1)) if id(c) in holed else ():
+                    gap = side * (_reach(c, axis, -side, at) - _reach(d, axis, side, dat))
+                    if (side * _reach(d, axis, side) > 0 and -APART < gap < APART - 1e-3     # c lies outside d
+                            and _drawn(c, axis, -side) and _drawn(d, axis, side)
+                            and _bare(_reach(d, axis, side, dat), axis, side, (c, at), (d, dat), everything)):
+                        moved = True
+                        c.lo = tuple(v + (side * (APART - gap) if k == axis else 0) for k, v in enumerate(c.lo))
+            for (c, at), (d, dat) in pairs:
+                for axis in range(3):
+                    for side in (-1, 1):
+                        if not _drawn(c, axis, side) or not _drawn(d, axis, side) or (axis == 0 and side == inner):
+                            continue
+                        far = side * (first(c, at, axis, side) - first(d, dat, axis, side))
+                        area = lambda q: math.prod(v for k, v in enumerate(q.size) if k != axis)
+                        if far > 1e-3 or (far > -APART if under else far > -1e-3 and area(c) <= area(d)):
+                            out, oat, low, lat = c, at, d, dat
+                        elif under:
+                            continue
+                        else:
+                            out, oat, low, lat = d, dat, c, at
+                        need = APART - side * (_reach(out, axis, side, oat) - _reach(low, axis, side, lat))
+                        if need < 1e-3:
+                            continue
+                        plane = max(side * _reach(out, axis, side, oat), side * _reach(low, axis, side, lat)) * side
+                        if not _bare(plane, axis, side, (out, oat), (low, lat), everything):
+                            continue
+                        back = side * (first(low, lat, axis, -side) - first(out, oat, axis, -side))
+                        steps = -APART < back < -1e-3       # behind it the other is the outer: one of them steps, whole, away
+                        if steps and abs(first(out, oat, axis, side)) < abs(first(low, lat, axis, -side)):      # from the wearer
+                            continue
+                        moved = True
+                        if len(out.faces) == 1 or steps:
+                            out.lo = tuple(v + (side * need if k == axis else 0) for k, v in enumerate(out.lo))
+                        else:
+                            if axis == 0 and inner:             # a cube grows both ways: half of it, and half a step out
+                                need /= 2
+                                out.lo = (out.lo[0] + side * need, *out.lo[1:])
+                            g = getattr(out, 'grow', None) or (0, 0, 0)
+                            out.grow = tuple(round(v + (need if k == axis else 0), 4) for k, v in enumerate(g))
+        if not moved:
+            return
+    raise ValueError('the layers of an armour do not come apart')
+
+
+def _bare(plane: float, axis: int, side: int, a, b, cubes) -> bool:
+    """Whether any of where two faces lie over each other is in sight: no other cube covers it."""
+    u, v = (k for k in range(3) if k != axis)
+    span = []
+    for k in (u, v):
+        lo = max(_reach(a[0], k, -1, a[1]), _reach(b[0], k, -1, b[1]))
+        hi = min(_reach(a[0], k, 1, a[1]), _reach(b[0], k, 1, b[1]))
+        if hi - lo < 0.45:      # an edge, no wider than the layers' own steps
+            return False
+        span.append((lo, hi))
+    steps = [[lo + (hi - lo) * (i + 0.5) / 8 for i in range(8)] for lo, hi in span]
+    for p in steps[0]:
+        for q in steps[1]:
+            spot = {axis: plane + side * 0.02, u: p, v: q}
+            if not any(all(_reach(c, k, -1, at) < spot[k] < _reach(c, k, 1, at) for k in range(3))
+                       for c, at in cubes if c is not a[0] and c is not b[0]):
+                return True
+    return False
+
+
 def export(root) -> list:
     from .export import assets
     a = assets(root, 'guns', 'apoc_guns')
@@ -3517,6 +3637,7 @@ def export(root) -> list:
     for name, fn in MODELS_3D.items():
         m = fn()
         tex, _ = m.paint(MODEL_SIZE)
+        _apart(m, tex)
         built[name] = m
         out.append(tex.save(a / 'textures/models/armor' / f'{name}.png'))
     for name, variants in PATTERNS.items():

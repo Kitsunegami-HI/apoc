@@ -88,6 +88,10 @@
         "west": {
           "uv": [0, 9, 3, 12],
           "texture": "#pipe"
+        },
+        "east": {
+          "uv": [0, 9, 3, 12],
+          "texture": "#pipe"
         }
       }
     },

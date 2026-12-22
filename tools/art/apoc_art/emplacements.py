@@ -440,16 +440,16 @@ def mortar_tube(b: Block, part: str = '', under=olive) -> None:
     # Lower finned cooling rings (Z = 1..7)
     tube(b, 'z', (8, MORTAR_AXIS), 1.45, 0.55, -2.0, 7.2, coat(3), rim=gunmetal(3), part=part)
     for z in (1.0, 2.8, 4.6, 6.2):
-        tube(b, 'z', (8, MORTAR_AXIS), 1.6, 0.45, z, z + 0.7, gunmetal(3), part=part)
+        tube(b, 'z', (8, MORTAR_AXIS), 1.6, 0.65, z, z + 0.7, gunmetal(3), part=part)
     # Upper tube & flared brass-banded muzzle (muzzle at Z = -10 -> barrel = 18/16)
     tube(b, 'z', (8, MORTAR_AXIS), 1.35, 0.5, -10.0, -2.0, coat(4), inside=flat(P.IRON[0]), rim=gunmetal(4), part=part)
-    put((6.4, MORTAR_AXIS - 1.7, -9.8), (9.6, MORTAR_AXIS + 1.7, -8.6), flat(BRASS[4]))
+    put((6.45, MORTAR_AXIS - 1.55, -9.8), (9.55, MORTAR_AXIS + 1.55, -8.6), flat(BRASS[4]))
 
 
 def mortar_wreck(b: Block) -> None:
     slump = (('x', -24, (8, 4.0, 8)), ('z', 16, (8, 4.0, 8)), ('y', 20, (8, 4.0, 8)))
     mortar_tube(b, b.part('tube', *slump), burnt)
-    b.box((10.5, 0, 7.5), (13.2, 1.8, 12.2), burnt(olive(2, 'mshell')), turn=('y', -22.5, (11.8, 0, 9.8)))
+    b.box((10.5, 0, 7.5), (13.2, 2.2, 12.2), burnt(olive(2, 'mshell')), turn=('y', -22.5, (11.8, 0, 9.8)))
 
 
 def mortar(which: str) -> Block:
@@ -466,7 +466,7 @@ def mortar(which: str) -> Block:
 def rr_mount(b: Block) -> None:
     """Reinforced anti-armor tripod + strapped spare conical HEAT round at base."""
     mount(b)
-    b.box((1.5, 0, 10.5), (7.5, 2.4, 13.0), olive(3, 'rr_spare'), turn=('y', 22.5, (4.5, 0, 11.8)))
+    b.box((1.5, 0, 10.5), (7.5, 2.4, 13.0), olive(3, 'rr_spare'), turn=('y', 22.5, (4.5, 0, 11.8)), skip=('down',))
     b.box((0.2, 0.3, 11.0), (1.5, 2.1, 12.5), flat(BRASS[4]), turn=('y', 22.5, (4.5, 0, 11.8)))
 
 
