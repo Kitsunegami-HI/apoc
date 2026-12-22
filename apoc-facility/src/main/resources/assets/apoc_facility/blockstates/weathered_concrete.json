@@ -1,7 +1,1 @@
-{
-  "variants": {
-    "": {
-      "model": "apoc_facility:block/weathered_concrete"
-    }
-  }
-}
+{"variants": {"": {"model": "apoc_facility:block/weathered_concrete"}}}

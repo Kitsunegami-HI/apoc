@@ -1,0 +1,338 @@
+"""apoc-facility's blocks as drawn with {@code Solid} and the big sheets: one file a family, and the hands that write them.
+
+A family is a module of this package; each of its blocks is a function named after what it draws, marked with the ids it
+makes, that puts them out through the {@link Kit} it is given:
+
+    @makes('razor_wire')
+    def razor_wire(k):
+        s = Solid('razor_wire', along='x')
+        ...
+        k.prop('razor_wire', s)
+
+Run from tools/art, once with everything of a family or for some of its functions:
+
+    python -m apoc_art.kits barriers [razor_wire sandbag]
+
+It writes the models, textures, blockstates and item models, says how big each came out, and draws them with tools/preview
+(each block by itself, from the front and from behind) if {@code --look} is given.
+"""
+from __future__ import annotations
+
+import copy
+import json
+import math
+from pathlib import Path
+from typing import Callable, Iterable
+
+import numpy as np
+
+from ..solid import Solid, num
+from ..surface import Paint
+
+FACINGS = {'north': 0, 'east': 90, 'south': 180, 'west': 270}
+FULL = {f: {'texture': '#all', 'cullface': f} for f in ('north', 'south', 'east', 'west', 'up', 'down')}
+
+
+def makes(*ids: str):
+    """Marks a function that draws these blocks."""
+    def mark(fn: Callable) -> Callable:
+        fn.makes = ids
+        return fn
+    return mark
+
+
+def dump(obj: dict) -> str:
+    """A model or blockstate with one element, face or variant a line."""
+    def line(v) -> str:
+        return json.dumps(v, ensure_ascii=False)
+
+    def show(v, pad: str) -> str:
+        if isinstance(v, dict) and v and len(line(v)) > 110:
+            return '{\n' + ',\n'.join(f'{pad}  {line(k)}: {show(x, pad + "  ")}' for k, x in v.items()) + f'\n{pad}}}'
+        if isinstance(v, list) and v and isinstance(v[0], dict):
+            return '[\n' + ',\n'.join(f'{pad}  {show(x, pad + "  ") if "elements" in x or "quads" in x else line(x)}' for x in v) + f'\n{pad}]'
+        return line(v)
+    return show(obj, '') + '\n'
+
+
+class Kit:
+    """Writes blocks into a mod's assets. {@code k.made} has the paths written so far."""
+
+    def __init__(self, root: Path, module: str = 'facility', namespace: str = 'apoc_facility'):
+        self.assets, self.ns = root / f'apoc-{module}/src/main/resources/assets' / namespace, namespace
+        self.made: list[Path] = []
+        self.shows: list[dict] = []                     # what to look at: groups of blocks as they stand in the world
+
+    def show(self, name: str, *blocks) -> None:
+        """Also draw this group of blocks when the family is looked at: {@code ('id[facing=north]', x, y, z), ...}."""
+        self.shows.append({'name': name, 'blocks': [[f'{self.ns}:{b[0]}' if ':' not in b[0] else b[0], *b[1:]] for b in blocks]})
+
+    # -- whole things ---------------------------------------------------------------------------------------------
+    def prop(self, id: str, s: Solid, facing: bool = True, item: Solid | bool = True, model: str | None = None, shape: list | None = None) -> None:
+        """A block with one look. {@code facing}: it has a horizontal facing (the front faces north). {@code shape}: see
+        {@link #shape}; new blocks give it, old ones have theirs in Java."""
+        model = model or id
+        if shape is not None:
+            self.shape(id, shape)
+        self.solid(model, s)
+        self.state(id, {'': model}, facing)
+        self._row(id, '', facing, s)
+        if item:
+            self.item(id, s if item is True else item, model if item is True else None, None if item is True else f'{id}_item')
+            if item is not True:
+                self._png(f'textures/block/{id}_item.png', item)
+
+    def states(self, id: str, looks: dict[str, Solid], facing: bool = True, item: str | None = None, models: dict[str, str] | None = None,
+               shape: list | dict | None = None) -> None:
+        """A block whose look changes with its state: {@code {'condition=empty': solid, ...}}; the first is the item's unless
+        {@code item} names another. Models are called id_value unless {@code models} says otherwise."""
+        if shape is not None:
+            self.shape(id, shape)
+        names = {key: (models or {}).get(key) or '_'.join([id] + [p.split('=')[1] for p in key.split(',')]) for key in looks}
+        for key, s in looks.items():
+            if (s.name, names[key]) not in self._done:
+                self.solid(names[key], s)
+        self.state(id, names, facing)
+        for key, s in looks.items():
+            self._row(id, key, facing, s)
+        key = item or next(iter(looks))
+        self.item(id, looks[key], names[key])
+
+    def _row(self, id: str, key: str, facing: bool, s: Solid) -> None:
+        state = ','.join((['facing=north'] if facing else []) + ([key] if key else []))
+        full = f'{id}[{state}]' if state else id
+        self.show(full, *[(full, x, y, 0) for x in range(4 if 'x' in s.along else 1) for y in range(3 if 'y' in s.along else 1)])
+
+    def big(self, id: str, size: tuple[int, int, int], s: Solid, model: Callable[[int], str] | None = None, states: dict[str, Solid] | None = None,
+            shape: list | None = None) -> None:
+        """A thing of several blocks (wide, high, deep), front to the north: a model a cell, {@code id/part_n} unless said,
+        part = x + wide * (y + high * z). {@code states}: other looks by state, their models under id_value/."""
+        name = model or (lambda n: f'{id}/part_{n}')
+        if shape is not None:
+            self.shape(id, shape)
+        w, h, d = size
+        index = lambda x, y, z: x + w * (y + h * z)
+        variants = {}
+        for key, one in (states or {'': s}).items():
+            to = name if not key else (lambda n, v='_'.join(p.split('=')[1] for p in key.split(',')): f'{id}_{v}/part_{n}')
+            tex = id if not key else f'{id}_{"_".join(p.split("=")[1] for p in key.split(","))}'
+            self._bake(one)
+            self._png(f'textures/block/{tex}.png', one)
+            cells = one.models(f'{self.ns}:block/{tex}', size)
+            for x in range(w):
+                for y in range(h):
+                    for z in range(d):
+                        self._json(f'models/block/{to(index(x, y, z))}.json', cells.get((x, y, z)) or {'textures': {'particle': f'{self.ns}:block/{tex}'}, 'elements': []})
+            for f, turn in FACINGS.items():
+                for n in range(w * h * d):
+                    variants[','.join(sorted([f'facing={f}', f'part={n}'] + ([key] if key else [])))] = self._variant(to(n), turn)
+            self.show(f'{id}[{key}]' if key else id, *[(f'{id}[{",".join(sorted(["facing=north", f"part={index(x, y, z)}"] + ([key] if key else [])))}]', x, y, z)
+                                                      for x in range(w) for y in range(h) for z in range(d)])
+        self._json(f'blockstates/{id}.json', {'variants': variants})
+        self.item(id, s)
+
+    # -- full blocks ----------------------------------------------------------------------------------------------
+    def cube(self, id: str, sheet: Paint | dict[str, Paint], blocks: tuple[int, int] = (4, 4), item: bool = True, facing: bool = False, stairs: bool | str = False,
+             slab: bool | str = False, frame: Paint | None = None, model: str | None = None) -> None:
+        """A full block painted with a sheet {@code blocks} wide and high that goes on over the world; or sheets by face
+        ('side', 'up', 'down', 'north', ..., 'all' for the rest). {@code frame}: a joined set (4 x 4 pictures with holes, see
+        apoc_fx:kit) laid over it, so that a panel has its border where the wall ends. {@code stairs}, {@code slab}: also
+        makes id_stairs and id_slab (or the ids given)."""
+        sheets = sheet if isinstance(sheet, dict) else {'all': sheet}
+        model = model or id
+        textures, laid = {}, {}
+        for key, p in sheets.items():
+            name = model if key in ('all', 'side') else f'{model}_{key}'
+            textures[key] = f'{self.ns}:block/{name}'
+            laid[key] = list(blocks) if not isinstance(blocks, dict) else list(blocks.get(key, (4, 4)))
+            self._image(f'textures/block/{name}.png', p)
+        pick = lambda f: '#' + (f if f in sheets else 'side' if f in ('north', 'south', 'east', 'west') and 'side' in sheets else 'all' if 'all' in sheets else 'side')
+        textures['particle'] = textures.get('side') or textures.get('all') or next(iter(textures.values()))
+        base = {'loader': 'apoc_fx:kit', 'parent': 'minecraft:block/block', 'textures': textures, 'sheets': laid}
+
+        def box(lo, hi):
+            at = {'north': (2, 0), 'south': (2, 16), 'west': (0, 0), 'east': (0, 16), 'down': (1, 0), 'up': (1, 16)}
+            faces = {f: {'texture': pick(f), **({'cullface': f} if (lo, hi)[at[f][1] > 0][at[f][0]] == at[f][1] else {})} for f in FULL}
+            return {'from': list(lo), 'to': list(hi), 'faces': faces}
+        elements = [box((0, 0, 0), (16, 16, 16))]
+        whole = copy.deepcopy(base)
+        if frame is not None:
+            self._image(f'textures/block/{model}_frame.png', frame)
+            whole['textures']['frame'] = f'{self.ns}:block/{model}_frame'
+            whole['sheets']['frame'] = 'joined'
+            whole['render_type'] = 'minecraft:cutout_mipped'
+            e = 0.02
+            elements.append({'from': [-e, -e, -e], 'to': [16 + e] * 3, 'faces': {f: {'texture': '#frame', 'cullface': f} for f in FULL}})
+        self._json(f'models/block/{model}.json', {**whole, 'elements': elements})
+        self.state(id, {'': model}, facing)
+        one = f'{id}[facing=north]' if facing else id
+        self.show(id, *[(one, x, y, z) for x in range(4) for y in range(4) for z in range(3) if z == 0 or x == 0 or x == 3 or y == 3])
+        if item:
+            self._json(f'models/item/{id}.json', {'parent': f'{self.ns}:block/{model}'})
+        if stairs:
+            sid = stairs if isinstance(stairs, str) else f'{id}_stairs'
+            low, up = box((0, 0, 0), (16, 8, 16)), lambda x, z: box((x, 8, z), (16, 16, 16))
+            back = lambda bx: (bx['faces'].pop('down'), bx)[1]
+            for kind, els in (('', [low, back(up(8, 0))]), ('_inner', [low, back(up(8, 0)), self._inner(box)]), ('_outer', [low, back(up(8, 8))])):
+                self._json(f'models/block/{sid}{kind}.json', {**base, 'elements': els})
+            self._json(f'blockstates/{sid}.json', {'variants': self._stairs(sid)})
+            self._json(f'models/item/{sid}.json', {'parent': f'{self.ns}:block/{sid}'})
+        if slab:
+            sid = slab if isinstance(slab, str) else f'{id}_slab'
+            self._json(f'models/block/{sid}.json', {**base, 'elements': [box((0, 0, 0), (16, 8, 16))]})
+            self._json(f'models/block/{sid}_top.json', {**base, 'elements': [box((0, 8, 0), (16, 16, 16))]})
+            self._json(f'blockstates/{sid}.json', {'variants': {'type=bottom': {'model': f'{self.ns}:block/{sid}'}, 'type=top': {'model': f'{self.ns}:block/{sid}_top'},
+                                                                'type=double': {'model': f'{self.ns}:block/{model}'}}})
+            self._json(f'models/item/{sid}.json', {'parent': f'{self.ns}:block/{sid}'})
+
+    @staticmethod
+    def _inner(box) -> dict:
+        el = box((0, 8, 8), (8, 16, 16))
+        el['faces'].pop('down'), el['faces'].pop('east')
+        return el
+
+    def _stairs(self, id: str) -> dict:
+        out = {}
+        turn = {'east': 0, 'south': 90, 'west': 180, 'north': 270}
+        for f, y in turn.items():
+            for half in ('bottom', 'top'):
+                for shape in ('straight', 'inner_left', 'inner_right', 'outer_left', 'outer_right'):
+                    kind, _, side = shape.partition('_')
+                    a = y + ((0 if side == 'right' else -90) if half == 'bottom' else (90 if side == 'right' else 0)) * bool(side)
+                    v = {'model': f'{self.ns}:block/{id}{"" if kind == "straight" else "_" + kind}'}
+                    if half == 'top':
+                        v['x'] = 180
+                    if a % 360:
+                        v['y'] = a % 360
+                    out[f'facing={f},half={half},shape={shape}'] = v
+        return out
+
+    # -- what is bumped into --------------------------------------------------------------------------------------
+    def shape(self, id: str, boxes: list | dict) -> None:
+        """What one bumps into and aims at: a few boxes (x0, y0, z0, x1, y1, z1) in the drawing's own sixteenths, front to the
+        north, over all of a big thing's blocks ([] : walked through, aimed at as a whole). By state if they differ:
+        {@code {'state=open': [...], '': [...]}}. Few, plain and whole numbers: the body, not each knob. The game reads them
+        from {@code assets/<ns>/shapes/<id>.json} (dev.apoc.facility.kit.Shapes)."""
+        by = boxes if isinstance(boxes, dict) else {'': boxes}
+        if any(len(b) != 6 or any(b[i] >= b[i + 3] for i in range(3)) for v in by.values() for b in v):
+            raise ValueError(f'{id}: a shape is a list of (x0, y0, z0, x1, y1, z1)')
+        self._json(f'shapes/{id}.json', {k: [[num(c) for c in b] for b in v] for k, v in by.items()})
+
+    # -- pieces ---------------------------------------------------------------------------------------------------
+    @property
+    def _done(self) -> set:
+        return self.__dict__.setdefault('_solids', set())
+
+    def _bake(self, s: Solid) -> None:
+        if s.sheet is None:
+            s.bake()
+
+    def solid(self, model: str, s: Solid, texture: str | None = None) -> None:
+        """Only a block model (no blockstate, no item) and its texture."""
+        self._bake(s)
+        self._done.add((s.name, model))
+        self._png(f'textures/block/{texture or model}.png', s)
+        self._json(f'models/block/{model}.json', s.models(f'{self.ns}:block/{texture or model}')[0, 0, 0])
+
+    def state(self, id: str, models: dict[str, str | list[str]], facing: bool = True) -> None:
+        """A blockstate file: {@code {'open=true': 'door_open', ...}} ('' for a block with no other state), turned by facing
+        if it has one. A list of models: one of them at random."""
+        out = {}
+        for key, name in models.items():
+            for f, turn in (FACINGS.items() if facing else ((None, 0),)):
+                k = ','.join(sorted(([f'facing={f}'] if f else []) + ([key] if key else [])))
+                out[k] = [self._variant(n, turn) for n in name] if isinstance(name, list) else self._variant(name, turn)
+        self._json(f'blockstates/{id}.json', {'variants': out})
+
+    def raw_state(self, id: str, json_: dict) -> None:
+        """A blockstate file as given (multipart, odd properties); models are 'ns:block/...'."""
+        self._json(f'blockstates/{id}.json', json_)
+
+    def _variant(self, model: str, turn: int = 0) -> dict:
+        return {'model': f'{self.ns}:block/{model}', **({'y': turn} if turn else {})}
+
+    def item(self, id: str, s: Solid, model: str | None = None, texture: str | None = None) -> None:
+        """The item's model: the block's own if it is given and no bigger than a block and a bit, else the whole thing made
+        small; it fills its slot either way."""
+        self._bake(s)
+        lo, hi = s.bounds()
+        if model and max(hi - lo) <= 33 and min(lo) >= -16 and max(hi) <= 32:
+            self._json(f'models/item/{id}.json', {'parent': f'{self.ns}:block/{model}', 'display': s.view()})
+            return
+        tex = texture or model or id
+        cell = s.models(f'{self.ns}:block/{tex}', free=True)[0, 0, 0]
+        k, mid = 16 / max(hi - lo), (lo + hi) / 2
+        fit = lambda p: [num(8 + (c - m) * k) for c, m in zip(p, mid)]
+        quads = cell.get('quads', []) + [q for part in cell.get('parts', []) if not any((part.get('when') or {}).values()) for q in part.get('quads', [])]
+        for q in quads:
+            q['points'] = [fit(p[:3]) + p[3:] for p in q['points']]
+        self._json(f'models/item/{id}.json', {**{a: b for a, b in cell.items() if a not in ('elements', 'quads', 'parts')}, 'quads': quads,
+                                             'display': {'gui': {'rotation': [30, 225, 0], 'scale': [0.62] * 3}, 'ground': {'translation': [0, 3, 0], 'scale': [0.3] * 3},
+                                                         'fixed': {'scale': [0.6] * 3}, 'thirdperson_righthand': {'rotation': [75, 45, 0], 'translation': [0, 2.5, 0], 'scale': [0.375] * 3},
+                                                         'firstperson_righthand': {'rotation': [0, 45, 0], 'scale': [0.4] * 3}}})
+
+    def flat_item(self, id: str, texture: str) -> None:
+        """An item drawn flat: of one of the block's own textures (a decal, a plant)."""
+        self._json(f'models/item/{id}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{self.ns}:{texture}'}})
+
+    def json(self, path: str, obj: dict) -> None:
+        """Any other file under the assets folder."""
+        self._json(path, obj)
+
+    def picture(self, path: str, paint: Paint) -> None:
+        """Any other texture: {@code textures/block/x.png}."""
+        self._image(path, paint)
+
+    def _json(self, path: str, obj: dict) -> None:
+        self._write(path, dump(obj).encode())
+
+    def _png(self, path: str, s: Solid) -> None:
+        to = self.assets / path
+        to.parent.mkdir(parents=True, exist_ok=True)
+        s.sheet.save(to, optimize=True)
+        self.made.append(to)
+
+    def _image(self, path: str, p: Paint) -> None:
+        to = self.assets / path
+        to.parent.mkdir(parents=True, exist_ok=True)
+        p.image(colours=0).save(to, optimize=True)
+        self.made.append(to)
+
+    def _write(self, path: str, data: bytes) -> None:
+        to = self.assets / path
+        to.parent.mkdir(parents=True, exist_ok=True)
+        to.write_bytes(data)
+        self.made.append(to)
+
+
+def family(name: str) -> dict[str, Callable]:
+    """The drawing functions of a family, by name."""
+    from importlib import import_module
+    m = import_module(f'{__name__}.{name}')
+    return {n: f for n, f in vars(m).items() if callable(f) and hasattr(f, 'makes') and f.__module__ == m.__name__}
+
+
+def families() -> list[str]:
+    return sorted(p.stem for p in Path(__file__).parent.glob('*.py') if not p.stem.startswith('_'))
+
+
+def run(root: Path, name: str, only: Iterable[str] = ()) -> list[tuple[str, list[Path], str, list[dict]]]:
+    """Draws a family, several blocks at once; a block that fails says why and leaves the others be."""
+    from concurrent.futures import ProcessPoolExecutor
+    todo = [n for n, f in family(name).items() if not only or n in only or set(f.makes) & set(only)]
+    with ProcessPoolExecutor(min(8, max(1, len(todo)))) as pool:
+        return list(pool.map(_one, [root] * len(todo), [name] * len(todo), todo))
+
+
+def _one(root: Path, name: str, fn: str) -> tuple[str, list[Path], str, list[dict]]:
+    import time
+    import traceback
+    k, t = Kit(root), time.time()
+    try:
+        family(name)[fn](k)
+        faces = sum(p.read_text(encoding='utf-8').count('"texture": "#') for p in k.made if '/models/block/' in p.as_posix())
+        return fn, k.made, f'{len(k.made)} files, {faces} faces, {time.time() - t:.1f} s', k.shows
+    except Exception as e:
+        where = traceback.extract_tb(e.__traceback__)
+        at = next((f for f in reversed(where) if 'kits' in f.filename and not f.filename.endswith('__init__.py')), where[-1])
+        return fn, [], f'FAILED at line {at.lineno}: {type(e).__name__}: {e}', []
