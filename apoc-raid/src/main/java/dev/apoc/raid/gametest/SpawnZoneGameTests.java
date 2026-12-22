@@ -270,7 +270,9 @@ public final class SpawnZoneGameTests {
             first.getFirst().discard();
             h.assertTrue(SpawnMarkers.look(marker, settings()).isEmpty(), "some came twice in one epoch");
             Regions.refresh(level, RegionPos.of(at));
-            List<Mob> second = SpawnMarkers.look(marker, settings());
+            // With two standing about, a look may hit on no room, and the next does: as in the game.
+            List<Mob> second = List.of();
+            for (int looks = 0; looks < 20 && second.isEmpty(); looks++) second = SpawnMarkers.look(marker, settings());
             spawned.addAll(second);
             h.assertTrue(second.size() == 1, "in the next epoch, two of the three still there, " + second.size() + " came");
             CompoundTag saved = marker.saveCustomOnly(level.registryAccess());

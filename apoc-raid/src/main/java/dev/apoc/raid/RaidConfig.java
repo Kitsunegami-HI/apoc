@@ -637,6 +637,18 @@ public final class RaidConfig {
             .comment("The horde a flare asks apoc-mobs for. Without apoc-mobs the director takes three looks around the firer instead.")
             .defineInRange("signalWaveSize", 12, 0, 300);
 
+    static final ModConfigSpec.IntValue BEACON_SECONDS = BUILDER
+            .comment("Seconds an extraction beacon takes, its owner standing by it.")
+            .defineInRange("beaconSeconds", 30, 1, 600);
+
+    static final ModConfigSpec.DoubleValue BEACON_RADIUS = BUILDER
+            .comment("The squadmates within this many blocks of an extraction beacon go along with its owner.")
+            .defineInRange("beaconRadius", 3.0, 1.0, 32.0);
+
+    static final ModConfigSpec.DoubleValue BEACON_LOUDNESS = BUILDER
+            .comment("How loud a burning extraction beacon is, every three seconds (a noise event, in blocks).")
+            .defineInRange("beaconLoudness", 32.0, 0.0, 512.0);
+
     static {
         BUILDER.pop();
     }
@@ -949,6 +961,18 @@ public final class RaidConfig {
 
     public static int signalWaveSize() {
         return SPEC.isLoaded() ? SIGNAL_WAVE_SIZE.getAsInt() : SIGNAL_WAVE_SIZE.getDefault();
+    }
+
+    public static int beaconSeconds() {
+        return SPEC.isLoaded() ? BEACON_SECONDS.getAsInt() : BEACON_SECONDS.getDefault();
+    }
+
+    public static double beaconRadius() {
+        return SPEC.isLoaded() ? BEACON_RADIUS.getAsDouble() : BEACON_RADIUS.getDefault();
+    }
+
+    public static double beaconLoudness() {
+        return SPEC.isLoaded() ? BEACON_LOUDNESS.getAsDouble() : BEACON_LOUDNESS.getDefault();
     }
 
     public static boolean corpsesEnabled() {
