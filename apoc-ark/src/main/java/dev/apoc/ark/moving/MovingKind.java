@@ -46,7 +46,10 @@ public record MovingKind(List<ResourceLocation> templates, Footing footing, Move
 
     /** How a structure sits on the ground. */
     public enum Footing implements StringRepresentable {
-        /** On ground levelled for it, sloped off round it: its bottom layer stands on the ground, or {@code depth} deep in it. */
+        /**
+         * On ground levelled for it, sloped off round it: its bottom layer stands on the ground, which is trodden bare, or
+         * {@code depth} deep in it, and what it leaves of the ground stays as it was.
+         */
         FLAT("flat"),
         /** In the ground as that is, {@code depth} layers deep; the template says what is dug out. Nothing round it changes. */
         DUG("dug"),

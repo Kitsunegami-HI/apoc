@@ -121,7 +121,7 @@ public final class MovingScenes {
         Direction front = s.rotation().rotate(Direction.SOUTH);
         double out = Math.max(box.getXSpan(), box.getZSpan()) / 2.0 * shot.out();
         Vec3 flat = middle.add(Vec3.atLowerCornerOf(front.getNormal()).scale(out)).add(Vec3.atLowerCornerOf(front.getClockWise().getNormal()).scale(out * 0.3));
-        int ground = MC.level == null ? box.minY() : Math.max(box.minY(), MC.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(flat.x), Mth.floor(flat.z)));
+        int ground = MC.level == null ? box.minY() : Math.max(box.minY(), MC.level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(flat.x), Mth.floor(flat.z)));
         Vec3 eye = new Vec3(flat.x, ground + shot.up(), flat.z), to = new Vec3(middle.x, Math.min(ground, box.maxY()) + 1, middle.z).subtract(eye);
         if (ticks % 20 == 0) onServer(p -> p.teleportTo(p.serverLevel(), eye.x, eye.y - p.getEyeHeight(), eye.z, Set.of(), 0, 0));
         fly();

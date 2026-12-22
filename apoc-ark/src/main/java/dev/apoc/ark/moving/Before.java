@@ -51,7 +51,7 @@ public final class Before {
     }
 
     /** Sets {@code pos} to {@code state}, noting what was there if it is the first change there; its contents are gone. */
-    void set(ServerLevel level, BlockPos pos, BlockState state) {
+    public void set(ServerLevel level, BlockPos pos, BlockState state) {
         BlockState was = level.getBlockState(pos);
         if (was == state) return;
         if (noted.add(pos.asLong())) {

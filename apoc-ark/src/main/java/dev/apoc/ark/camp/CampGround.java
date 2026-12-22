@@ -40,7 +40,7 @@ public final class CampGround {
      * @return the y of its floor
      */
     static int level(ServerLevel level, int x, int z, int sizeX, int sizeZ) {
-        return level(level, x, z, sizeX, sizeZ, SLOPE, CampGround::set);
+        return level(level, x, z, sizeX, sizeZ, SLOPE, true, CampGround::set);
     }
 
     /** Puts a block in the world. */
@@ -51,9 +51,9 @@ public final class CampGround {
 
     /**
      * The same, the ground round it sloped {@code slope} blocks out (and the first {@link #LEVEL} of them level), every
-     * block put in by {@code put}.
+     * block put in by {@code put}; {@code bare}: trodden bare where it stands, else what each column had on top stays.
      */
-    public static int level(ServerLevel level, int x, int z, int sizeX, int sizeZ, int slope, Put put) {
+    public static int level(ServerLevel level, int x, int z, int sizeX, int sizeZ, int slope, boolean bare, Put put) {
         int wide = sizeX + 2 * slope, deep = sizeZ + 2 * slope;
         Ground[][] grounds = new Ground[wide][deep];
         int[] floors = new int[sizeX * sizeZ];
@@ -71,7 +71,7 @@ public final class CampGround {
                 int dx = i - slope, dz = j - slope;
                 int out = out(dx, dz, sizeX, sizeZ);
                 BlockPos column = new BlockPos(x + dx, 0, z + dz);
-                if (out == 0) pad(level, column, floor, put);
+                if (out == 0) pad(level, column, floor, bare || grounds[i][j].wet() ? Blocks.COARSE_DIRT.defaultBlockState() : grounds[i][j].top(), put);
                 else if (out <= slope) slope(level, column, grounds[i][j], floor, Math.max(0, out - LEVEL), put);
             }
         }
@@ -85,9 +85,9 @@ public final class CampGround {
     }
 
     /** A column of the camp: nothing over the floor, and something under it. */
-    private static void pad(ServerLevel level, BlockPos column, int floor, Put put) {
+    private static void pad(ServerLevel level, BlockPos column, int floor, BlockState top, Put put) {
         clear(level, column, floor, put);
-        put.set(level, column.atY(floor), Blocks.COARSE_DIRT.defaultBlockState());
+        put.set(level, column.atY(floor), top);
         for (int down = 1, wet = 0; down <= DEEP && floor - down > level.getMinBuildHeight(); down++) {
             BlockPos pos = column.atY(floor - down);
             BlockState there = level.getBlockState(pos);
