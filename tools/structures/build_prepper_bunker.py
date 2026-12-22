@@ -15,7 +15,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from jigsaw_writer import VoxelWorld, export_jigsaw_tiles  # noqa: E402
-from nbt_writer import loot_marks  # noqa: E402
+from nbt_writer import loot_marks, tall_machine  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 STRUCT_BASE = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/structure/prepper_bunker"
@@ -484,8 +484,8 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int], int, int]:
     # West wall bulk shelves & cold storage (x=6)
     for sz in (21, 22, 23, 26, 27, 28, 31, 32):
         w.set(6, -10, sz, "apoc_facility:supermarket_shelf", {"facing": "east", "condition": "stocked"}, loot_marks(base=18))  # Unlocked #20..27
-    w.set(6, -10, 34, "apoc_facility:display_cooler", {"facing": "east", "state": "on"}, loot_marks(base=20))  # Unlocked #28
-    w.set(6, -10, 35, "apoc_facility:display_cooler", {"facing": "east", "state": "on"}, loot_marks(base=20))  # Unlocked #29
+    tall_machine(w, "display_cooler", 6, -10, 34, "east", loot_marks(base=20))  # Unlocked #28
+    tall_machine(w, "display_cooler", 6, -10, 35, "east", loot_marks(base=20))  # Unlocked #29
     w.set(6, -10, 39, "apoc_facility:chest_freezer", {"facing": "north"}, loot_marks(base=20))                 # Unlocked #30
     w.set(8, -10, 39, "apoc_facility:chest_freezer", {"facing": "north"}, loot_marks(base=20))                 # Unlocked #31
     w.set(10, -10, 39, "apoc_facility:chest_freezer", {"facing": "north"}, loot_marks(base=20))                # Unlocked #32
@@ -499,7 +499,7 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int], int, int]:
     w.set(17, -10, 28, "apoc_facility:pallet_cargo", {"facing": "west"}, loot_marks(base=20))                  # Unlocked #42
     w.set(17, -10, 30, "apoc_facility:ration_box", {"facing": "west"}, loot_marks(base=18))                    # Unlocked #43
     w.set(17, -10, 31, "apoc_facility:ration_box", {"facing": "west"}, loot_marks(base=18))                    # Unlocked #44
-    w.set(17, -10, 38, "apoc_facility:display_cooler", {"facing": "west", "state": "on"}, loot_marks(base=20))  # Unlocked #45
+    tall_machine(w, "display_cooler", 17, -10, 38, "west", loot_marks(base=20))  # Unlocked #45
     w.set(14, -10, 39, "apoc_facility:pallet_cargo", {"facing": "north"}, loot_marks(base=20))                 # Unlocked #46
 
     # 6e. Central Juggernaut Heavy Welding & Maintenance Arena (x=23..38, z=22..38, 4-tall)
@@ -543,8 +543,8 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int], int, int]:
 
     # 6g. South-West Prepper Living Quarters, Diner & Hydroponics Bay (x=6..25, z=44..57, 3-tall)
     # Diner & Lounge (x=15..25, z=44..57)
-    w.set(25, -10, 45, "apoc_facility:vending_machine", {"facing": "west", "state": "on"}, loot_marks(base=18))  # Unlocked #68
-    w.set(25, -10, 47, "apoc_facility:display_cooler", {"facing": "west", "state": "on"}, loot_marks(base=18))   # Unlocked #69
+    tall_machine(w, "vending_machine", 25, -10, 45, "west", loot_marks(base=18))  # Unlocked #68
+    tall_machine(w, "display_cooler", 25, -10, 47, "west", loot_marks(base=18))   # Unlocked #69
     w.set(25, -10, 49, "apoc_facility:field_stove", {"facing": "west"})
     w.set(25, -10, 51, "apoc_facility:water_dispenser_military", {"facing": "west"})
     w.set(22, -10, 53, "apoc_facility:mess_table", {"facing": "north"})

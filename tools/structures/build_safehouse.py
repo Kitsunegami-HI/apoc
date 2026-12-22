@@ -16,7 +16,7 @@ Dimensions: 23 x 26 x 21 (X=0..22, Y=0..25, Z=0..20). Flush ground at Y=0.
 from __future__ import annotations
 
 from pathlib import Path
-from nbt_writer import StructureBuilder, THEMES
+from nbt_writer import StructureBuilder, THEMES, long_bed
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/structure/safehouse"
@@ -192,7 +192,7 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(17, 2, 10, "apoc_facility:medicine_cabinet", {"facing": "west"})
     b.set(14, 2, 8, "apoc_facility:first_aid_kit", {"facing": "south"})          # searchable #2
 
-    b.set(17, 2, 12, "apoc_facility:bunk_bed_frame", {"facing": "west"})
+    long_bed(b, "bunk_bed_frame", 17, 2, 11, "north")
     b.set(16, 2, 12, "apoc_facility:steel_footlocker", {"facing": "west"})       # searchable #3
     b.set(17, 2, 14, "apoc_facility:equipment_crate", {"facing": "west"})        # searchable #4
     b.set(15, 2, 14, "apoc_facility:weapon_rack", {"facing": "north", "display": "rifle"})

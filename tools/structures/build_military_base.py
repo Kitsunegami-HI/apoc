@@ -24,17 +24,20 @@ from nbt_writer import (
     DATA_VERSION,
     FORBIDDEN_BLOCKS,
     INDESTRUCTIBLE_BLOCKS,
-    NON_COLLIDING_PASSABLE,
     OPEN_DELTA,
     THEMES,
     audit_blockstates,
     auto_connect_cells,
+    collides,
     encode_root_compound,
+    is_searchable_container,
     light_mast,
+    long_bed,
     nbt_compound,
     nbt_int,
     nbt_list,
     nbt_string,
+    walks_through,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -48,22 +51,6 @@ TILES_PROCESSED = {"tile_0_1_1", "tile_1_1_0", "tile_2_1_1"}
 MIN_X, MAX_X = 0, 95
 MIN_Y, MAX_Y = -16, 31
 MIN_Z, MAX_Z = 0, 95
-
-SEARCHABLE_CONTAINERS = {
-    "apoc_facility:equipment_crate",
-    "apoc_facility:ammo_crate",
-    "apoc_facility:weapon_case_left",
-    "apoc_facility:transit_case",
-    "apoc_facility:tall_locker_bottom",
-    "apoc_facility:steel_footlocker",
-    "apoc_facility:first_aid_kit",
-    "apoc_facility:industrial_shelf",
-    "apoc_facility:ration_box",
-    "apoc_facility:ammo_shelf",
-    "apoc_facility:medicine_cabinet",
-    "apoc_facility:steel_wardrobe",
-}
-
 
 class BaseWorld:
     def __init__(self) -> None:
@@ -160,22 +147,15 @@ class BaseWorld:
     def _is_walkable_space(self, x: int, y: int, z: int) -> bool:
         if not (MIN_X <= x <= MAX_X and MIN_Y <= y <= MAX_Y and MIN_Z <= z <= MAX_Z):
             return False
-        name, props, _ = self.get(x, y, z)
-        if name in NON_COLLIDING_PASSABLE:
-            return True
-        if name == "apoc_facility:barrier_gate_pole" and props.get("open") == "true":
-            return True
-        if name in ("apoc_facility:military_tent_wall", "apoc_facility:desert_tent_wall") and props.get("open") == "true":
-            return True
-        return False
+        return walks_through(self.get, x, y, z)
 
     def _has_support(self, x: int, y: int, z: int) -> bool:
         if not (MIN_X <= x <= MAX_X and MIN_Y <= y - 1 <= MAX_Y and MIN_Z <= z <= MAX_Z):
             return False
-        name = self.get(x, y - 1, z)[0]
+        name, props, _ = self.get(x, y - 1, z)
         if y == 1 and name == "minecraft:structure_void":
             return True
-        return name not in NON_COLLIDING_PASSABLE
+        return collides(name, props)
 
     def audit(
         self,
@@ -439,7 +419,7 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
         b.set(px, 1, 10, "apoc_facility:barrier_gate_pole", {"facing": "north", "open": "false"})
     b.set(50, 1, 10, "apoc_facility:barrier_gate", {"facing": "south", "open": "false", "powered": "false"})
     for px in (48, 49):
-        b.set(px, 1, 10, "apoc_facility:barrier_gate_pole", {"facing": "north", "open": "false"})
+        b.set(px, 1, 10, "apoc_facility:barrier_gate_pole", {"facing": "south", "open": "false"})
     # Approach chicane (keeping X=51, Z=1..10 line cleanly passable!)
     b.set(43, 1, 5, "apoc_facility:czech_hedgehog", {"facing": "north"})
     b.set(52, 1, 5, "apoc_facility:czech_hedgehog", {"facing": "north"})
@@ -593,9 +573,9 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
     b.set(25, 3, 37, "apoc_facility:exit_sign", {"facing": "west", "state": "on"})
 
     # Barracks interior (Z=23..32)
-    b.set(14, 1, 24, "apoc_facility:bunk_bed_frame", {"facing": "east"})
+    long_bed(b, "bunk_bed_frame", 13, 1, 24, "west", high=2)
     b.set(14, 1, 25, "apoc_facility:sleeping_bag", {"facing": "east"})
-    b.set(14, 1, 27, "apoc_facility:bunk_bed_frame", {"facing": "east"})
+    long_bed(b, "bunk_bed_frame", 13, 1, 27, "west", high=2)
     b.set(14, 1, 28, "apoc_facility:steel_footlocker", {"facing": "east"})
     b.set(18, 1, 24, "apoc_facility:steel_footlocker", {"facing": "south"})
     b.set(14, 1, 31, "apoc_facility:tall_locker_bottom", {"facing": "north"})
@@ -690,7 +670,7 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
     b.set(81, 1, 26, "apoc_facility:military_hospital_bed_foot", {"facing": "east"})
     b.set(82, 1, 28, "apoc_facility:iv_stand", {"facing": "west"})
     b.set(80, 1, 28, "apoc_facility:medical_screen", {"facing": "north"})
-    b.set(82, 1, 30, "apoc_facility:field_stretcher", {"facing": "west"})
+    long_bed(b, "field_stretcher", 83, 1, 30, "east")
     b.set(74, 1, 24, "apoc_facility:first_aid_kit", {"facing": "south"})
     b.set(71, 1, 24, "apoc_facility:medicine_cabinet", {"facing": "east"})
     b.set(71, 1, 32, "apoc_facility:steel_footlocker", {"facing": "east"})
@@ -985,7 +965,7 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
         stair_headroom_checks=stair_checks,
     )
 
-    container_count = sum(1 for (name, _p, _n) in b.cells.values() if name in SEARCHABLE_CONTAINERS)
+    container_count = sum(is_searchable_container(name, props) for name, props, _ in b.cells.values())
     assert container_count == 45, f"Expected 45 searchable containers in military_base, found {container_count}"
     hmg_count = sum(1 for (name, _p, _n) in b.cells.values() if name == "apoc_facility:heavy_machine_gun")
     assert hmg_count == 4, f"Expected 4 heavy_machine_guns, found {hmg_count}"

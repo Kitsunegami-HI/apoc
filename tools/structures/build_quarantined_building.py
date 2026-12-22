@@ -141,7 +141,7 @@ def build_variant(variant: str) -> StructureBuilder:
     for cz in (25, 30):
         b.fill(17, 2, cz, 18, 3, cz, "apoc_facility:quarantine_strip_curtain", {"facing": "south"})
     for dz in (26, 28):
-        b.fill(17, 3, dz, 18, 3, dz, "apoc_facility:decon_shower_frame", {"facing": "south"})
+        b.fill(17, 2, dz, 18, 2, dz, "apoc_facility:decon_shower_frame", {"facing": "south"})
 
     # Sturdy entry piers with wayfinding & notice board
     b.fill(14, 1, 30, 14, 4, 30, t["wall_accent"])

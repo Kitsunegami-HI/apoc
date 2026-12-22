@@ -37,7 +37,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from jigsaw_writer import VoxelWorld, export_jigsaw_tiles  # noqa: E402
-from nbt_writer import FULL_CUBE_BLOCKS, INDESTRUCTIBLE_BLOCKS, OPP, THEMES, loot_marks  # noqa: E402
+from nbt_writer import FULL_CUBE_BLOCKS, INDESTRUCTIBLE_BLOCKS, OPP, THEMES, loot_marks, tall_machine  # noqa: E402
 
 STRUCT_BASE = Path(__file__).resolve().parents[2] / "apoc-facility/src/main/resources/data/apoc_facility/structure/mega_mall"
 POOL_BASE = Path(__file__).resolve().parents[2] / "apoc-facility/src/main/resources/data/apoc_facility/worldgen/template_pool/mega_mall"
@@ -392,14 +392,14 @@ def _build_central_mall_1f(w: VoxelWorld) -> None:
     w.set(59, 1, 45, "apoc_facility:folding_table", {"facing": "south"})
     w.set(59, 1, 46, "apoc_facility:folding_chair", {"facing": "north"})
     w.set(59, 1, 55, "apoc_facility:cash_register_counter", {"facing": "west"}, loot_marks(base=16))
-    w.set(51, 1, 55, "apoc_facility:vending_machine", {"facing": "east", "state": "on"}, loot_marks(base=15))
+    tall_machine(w, "vending_machine", 51, 1, 55, "east", loot_marks(base=15))
 
     # --- East Shop Row (X=97..109), opening West into East Promenade (X=87..96) ---
     # 1E: Convenience Mini-Mart (Z=89..101)
     _build_shop_shell(w, 97, 109, 89, 101, 1, 6, "west", (94, 96),
                       "apoc_facility:mall_cladding_red")
     for cz in (91, 93, 95, 97, 99):
-        w.set(108, 1, cz, "apoc_facility:display_cooler", {"facing": "west", "state": "on"}, loot_marks(base=16))
+        tall_machine(w, "display_cooler", 108, 1, cz, "west", loot_marks(base=16))
     _shelf_row_z(w, 103, 91, 98, 1, 2, "east", "apoc_facility:supermarket_shelf", {92, 96}, 15)
     w.set(100, 1, 91, "apoc_facility:chest_freezer", {"facing": "south"}, loot_marks(base=16))
     w.set(100, 1, 99, "apoc_facility:cash_register_counter", {"facing": "west"}, loot_marks(base=18))
@@ -477,8 +477,8 @@ def _build_central_mall_1f(w: VoxelWorld) -> None:
     for kx in range(77, 83):
         w.set(kx, 1, 47, "apoc_facility:canteen_counter", {"facing": "south"})
     w.set(79, 1, 49, "apoc_facility:cash_register_counter", {"facing": "south"}, loot_marks(base=16))
-    w.set(77, 1, 49, "apoc_facility:display_cooler", {"facing": "south", "state": "on"}, loot_marks(base=15))
-    w.set(82, 1, 49, "apoc_facility:vending_machine", {"facing": "south", "state": "on"}, loot_marks(base=15))
+    tall_machine(w, "display_cooler", 77, 1, 49, "south", loot_marks(base=15))
+    tall_machine(w, "vending_machine", 82, 1, 49, "south", loot_marks(base=15))
 
     # Promenade Planters, Benches, Trash Bins & Structural Pilasters (keeping X=63..66 & X=93..96 wide open!)
     for px in (73, 86):
@@ -599,8 +599,8 @@ def _build_hypermarkets_1f(w: VoxelWorld) -> None:
     w.clear_air(34, 1, 20, 38, 3, 20)
     for dx in range(27, 34, 2):
         w.set(dx, 1, 15, "apoc_facility:canteen_counter", {"facing": "south"})
-    w.set(28, 1, 10, "apoc_facility:display_cooler", {"facing": "south", "state": "on"}, loot_marks(base=16))
-    w.set(32, 1, 10, "apoc_facility:display_cooler", {"facing": "south", "state": "on"}, loot_marks(base=16))
+    tall_machine(w, "display_cooler", 28, 1, 10, "south", loot_marks(base=16))
+    tall_machine(w, "display_cooler", 32, 1, 10, "south", loot_marks(base=16))
     w.set(42, 1, 10, "apoc_facility:scrub_sink", {"facing": "west"})
 
     # Bakery & Produce Island Hall (X=8..44, Z=22..41)
@@ -639,8 +639,7 @@ def _build_hypermarkets_1f(w: VoxelWorld) -> None:
         w.set(fx, 1, 23, "apoc_facility:chest_freezer", {"facing": "south"}, loot_marks(base=15))
     # Rear Dairy & Beverage Cooler Wall (Z=9)
     for cx in range(50, 111, 3):
-        w.set(cx, 1, 9, "apoc_facility:display_cooler", {"facing": "south", "state": "on"}, loot_marks(base=16))
-        w.set(cx, 2, 9, "apoc_facility:mall_cladding_ivory")
+        tall_machine(w, "display_cooler", cx, 1, 9, "south", loot_marks(base=16))
 
     # 3. Goshan East Bulk Warehouse & Staff Block (X=115..151, Z=8..41)
     for rx in (118, 125, 132):
@@ -662,7 +661,7 @@ def _build_hypermarkets_1f(w: VoxelWorld) -> None:
     w.set(144, 1, 28, "apoc_facility:medical_file_cabinet", {"facing": "south"}, loot_marks(base=18))
     w.set(144, 1, 14, "apoc_facility:mess_table", {"facing": "east"})
     w.set(143, 1, 14, "apoc_facility:mess_bench", {"facing": "east"})
-    w.set(149, 1, 11, "apoc_facility:vending_machine", {"facing": "west", "state": "on"}, loot_marks(base=15))
+    tall_machine(w, "vending_machine", 149, 1, 11, "west", loot_marks(base=15))
     w.place_tall_locker(149, 1, 19, "west", loot_marks(base=16))
     w.place_tall_locker(149, 1, 21, "west", loot_marks(base=16))
 
@@ -766,7 +765,7 @@ def _build_2f_and_roof(w: VoxelWorld) -> None:
     w.set(53, 9, 95, "apoc_facility:cash_register_counter", {"facing": "east"}, loot_marks(base=18))
     w.set(58, 9, 91, "apoc_facility:food_court_table", {"facing": "south"})
     w.set(58, 9, 99, "apoc_facility:food_court_table", {"facing": "north"})
-    w.set(52, 9, 99, "apoc_facility:display_cooler", {"facing": "east", "state": "on"}, loot_marks(base=17))
+    tall_machine(w, "display_cooler", 52, 9, 99, "east", loot_marks(base=17))
 
     # 2F-2W: Fashion Boutique (Z=81..88; keeps X=50..52, Z=73..75 open beside Vault #5!)
     _build_shop_shell(w, 50, 62, 81, 88, 9, 14, "east", (84, 86), "apoc_facility:mall_cladding_blue")
@@ -793,7 +792,7 @@ def _build_2f_and_roof(w: VoxelWorld) -> None:
         w.set(57, 9, gz, "apoc_facility:folding_table", {"facing": "west"})
         w.set(58, 9, gz, "apoc_facility:folding_chair", {"facing": "west"})
     w.set(53, 9, 64, "apoc_facility:server_rack", {"facing": "east", "state": "on"})
-    w.set(59, 9, 47, "apoc_facility:vending_machine", {"facing": "west", "state": "on"}, loot_marks(base=17))
+    tall_machine(w, "vending_machine", 59, 9, 47, "west", loot_marks(base=17))
     w.set(59, 9, 64, "apoc_facility:cash_register_counter", {"facing": "west"}, loot_marks(base=18))
 
     # East 2F Shop Row (X=97..109)
@@ -838,7 +837,7 @@ def _build_2f_and_roof(w: VoxelWorld) -> None:
     w.set(78, 9, 69, "apoc_facility:canteen_counter", {"facing": "north"})
     w.set(81, 9, 69, "apoc_facility:cash_register_counter", {"facing": "north"}, loot_marks(base=18))
     w.set(78, 9, 72, "apoc_facility:food_court_table", {"facing": "south"})
-    w.set(81, 9, 72, "apoc_facility:vending_machine", {"facing": "south", "state": "on"}, loot_marks(base=17))
+    tall_machine(w, "vending_machine", 81, 9, 72, "south", loot_marks(base=17))
 
     # 2F South Food Court (X=63..96, Z=91..102): 3 walled fast-food kitchens + dining plaza
     for kx0, kx1, accent in ((64, 73, "apoc_facility:mall_cladding_red"),
@@ -850,7 +849,7 @@ def _build_2f_and_roof(w: VoxelWorld) -> None:
         for cx in range(kx0 + 1, kx1):
             w.set(cx, 9, 98, "apoc_facility:canteen_counter", {"facing": "north"})
         w.set(kx0 + 3, 9, 99, "apoc_facility:cash_register_counter", {"facing": "north"}, loot_marks(base=18))
-        w.set(kx0 + 5, 9, 101, "apoc_facility:display_cooler", {"facing": "north", "state": "on"}, loot_marks(base=17))
+        tall_machine(w, "display_cooler", kx0 + 5, 9, 101, "north", loot_marks(base=17))
     w.set(80, 12, 97, "apoc_facility:mall_wayfinding_sign", {"facing": "north", "symbol": "food"})
     for fx in (67, 74, 82, 90):
         w.set(fx, 9, 94, "apoc_facility:food_court_table", {"facing": "south"})
@@ -886,7 +885,7 @@ def _build_2f_and_roof(w: VoxelWorld) -> None:
     for kx in (12, 16, 20, 24, 28):
         w.set(kx, 9, 92, "apoc_facility:canteen_counter", {"facing": "north"})
     w.set(12, 9, 99, "apoc_facility:chest_freezer", {"facing": "south"}, loot_marks(base=18))
-    w.set(16, 9, 99, "apoc_facility:display_cooler", {"facing": "south", "state": "on"}, loot_marks(base=18))
+    tall_machine(w, "display_cooler", 16, 9, 99, "south", loot_marks(base=18))
     w.set(28, 9, 99, "apoc_facility:field_stove", {"facing": "north", "state": "on"})
     # Restaurant Dining Room (X=8..34, Z=68..87)
     for dx in (13, 21, 29):
@@ -896,7 +895,7 @@ def _build_2f_and_roof(w: VoxelWorld) -> None:
     # IDEA Gallery Bridge (X=8..21, Z=43..67) clear of IDEA Well X=23..45, Z=44..59
     w.fill(8, 9, 67, 34, 14, 67, "apoc_facility:mall_cladding_ivory")
     w.clear_air(12, 9, 67, 16, 12, 67)
-    w.set(10, 9, 54, "apoc_facility:vending_machine", {"facing": "east", "state": "on"}, loot_marks(base=16))
+    tall_machine(w, "vending_machine", 10, 9, 54, "east", loot_marks(base=16))
 
     # NW Mall Administration, CCTV Security Control & Public Restrooms (X=8..47, Z=8..41)
     w.fill(8, 9, 41, 47, 14, 41, "apoc_facility:mall_cladding_ivory")

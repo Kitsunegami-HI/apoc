@@ -6,7 +6,7 @@ Layout (32x10x30, <= 48x48x48, Y=0 ground-flush, zero locked rooms):
       retractable_belt_post queue, caution_a_frame, and quarantine_notice_board.
   - Decontamination Shower Tunnel (X=14..17, Z=20..24):
       Galvanized steel_scaffolding ribs, yellow quarantine_tarp & quarantine_tarp_roof,
-      quarantine_strip_curtain ends, overhead decon_shower_frame spray arches, external
+      quarantine_strip_curtain ends, decon_shower_frame spray arches, external
       hepa_air_scrubber (state=on) and vent_duct.
   - West Quarantine Ward Tent (X=4..11, Z=9..17, roof Y=4):
       Two hospital_ward_bed pairs separated by walk-through ward_curtain, vital_monitor,
@@ -98,9 +98,9 @@ def build_variant(variant: str) -> StructureBuilder:
             b.fill(29, 1, z, 29, 2, z, "apoc_facility:wire_mesh_fence")
 
     # Open South barrier gate & triage signage
-    b.set(13, 1, 25, "apoc_facility:barrier_gate", {"facing": "south", "open": "true", "powered": "false"})
+    b.set(13, 1, 25, "apoc_facility:barrier_gate", {"facing": "north", "open": "true", "powered": "false"})
     for gx in range(14, 18):
-        b.set(gx, 1, 25, "apoc_facility:barrier_gate_pole", {"facing": "south", "open": "true"})
+        b.set(gx, 1, 25, "apoc_facility:barrier_gate_pole", {"facing": "north", "open": "true"})
     b.set(18, 2, 26, "apoc_facility:quarantine_notice_board", {"facing": "south"})
     b.set(8, 2, 26, "apoc_facility:hospital_wayfinding_sign", {"facing": "south", "symbol": "biohazard"})
     b.set(13, 1, 27, "apoc_facility:retractable_belt_post", {"facing": "east"})
@@ -117,7 +117,7 @@ def build_variant(variant: str) -> StructureBuilder:
     b.fill(15, 3, 20, 16, 3, 20, "apoc_facility:biohazard_banner_tarp", {"facing": "north"})
     for sz in (20, 24):
         b.fill(15, 1, sz, 16, 2, sz, "apoc_facility:quarantine_strip_curtain", {"facing": "south"})
-    b.fill(15, 2, 22, 16, 2, 22, "apoc_facility:decon_shower_frame", {"facing": "south"})
+    b.fill(15, 1, 22, 16, 1, 22, "apoc_facility:decon_shower_frame", {"facing": "south"})
     b.set(18, 1, 22, "apoc_facility:hepa_air_scrubber", {"facing": "east", "state": "on"})
     b.set(18, 1, 21, "apoc_facility:vent_duct", {"facing": "south"})
 

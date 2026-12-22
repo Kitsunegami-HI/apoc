@@ -9,7 +9,7 @@ Dimensions: 31 x 13 x 19 (X=0..30, Y=0..12, Z=0..18).
 from __future__ import annotations
 
 from pathlib import Path
-from nbt_writer import StructureBuilder, THEMES
+from nbt_writer import StructureBuilder, THEMES, long_bed
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/structure/road_outpost"
@@ -92,10 +92,10 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(9, 3, 7, "apoc_facility:military_sign", {"facing": "north", "symbol": "restricted"})
     b.set(21, 3, 7, "apoc_facility:military_sign", {"facing": "north", "symbol": "hazard"})
 
-    # Barrier gate (X=15, Z=6 facing east -> pole across Z=5..2)
-    b.set(15, 1, 6, "apoc_facility:barrier_gate", {"facing": "east", "open": "false", "powered": "false"})
+    # Barrier gate (X=15, Z=6 facing west -> pole across Z=5..2, to the right of the way it faces)
+    b.set(15, 1, 6, "apoc_facility:barrier_gate", {"facing": "west", "open": "false", "powered": "false"})
     for pz in (5, 4, 3, 2):
-        b.set(15, 1, pz, "apoc_facility:barrier_gate_pole", {"facing": "east", "open": "false"})
+        b.set(15, 1, pz, "apoc_facility:barrier_gate_pole", {"facing": "west", "open": "false"})
 
     b.set(16, 1, 6, "apoc_facility:floodlight", {"facing": "north", "state": "on"})
     b.set(8, 1, 7, "apoc_facility:gabion_barrier", {"facing": "north"})
@@ -137,7 +137,7 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(9, 2, 12, "apoc_facility:folding_table", {"facing": "east"})
     b.set(10, 2, 12, "apoc_facility:folding_chair", {"facing": "west"})
     b.set(9, 2, 14, "apoc_facility:ration_box", {"facing": "east"})
-    b.set(11, 2, 15, "apoc_facility:bunk_bed_frame", {"facing": "north"})
+    long_bed(b, "bunk_bed_frame", 11, 2, 15, "south")
     b.set(12, 2, 15, "apoc_facility:sleeping_bag", {"facing": "north"})
     b.set(13, 2, 15, "apoc_facility:steel_footlocker", {"facing": "north"})
     b.set(13, 2, 11, "apoc_facility:tall_locker_bottom", {"facing": "west"})

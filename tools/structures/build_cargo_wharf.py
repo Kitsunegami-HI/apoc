@@ -277,7 +277,7 @@ def build_cargo_wharf() -> VoxelWorld:
     # Barge stern wheelhouse (X=41..50, Z=44..55, Y=2..7)
     w.fill(41, 2, 44, 50, 6, 55, "minecraft:white_concrete")
     w.clear_air(42, 2, 45, 49, 5, 54)
-    w.place_door(41, 2, 49, "apoc_facility:heavy_bulkhead_door", "west")
+    w.place_door(41, 2, 49, "apoc_facility:ship_door", "west")
     w.set(41, 3, 47, "minecraft:glass_pane")
     w.set(41, 3, 52, "minecraft:glass_pane")
     w.set(50, 3, 49, "minecraft:glass_pane")

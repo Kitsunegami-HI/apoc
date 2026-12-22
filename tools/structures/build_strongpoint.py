@@ -18,25 +18,10 @@ Dimensions: 47 x 14 x 43 (X=0..46, Y=0..13, Z=0..42). Flush ground at Y=0.
 from __future__ import annotations
 
 from pathlib import Path
-from nbt_writer import StructureBuilder, THEMES, light_mast
+from nbt_writer import StructureBuilder, THEMES, is_searchable_container, light_mast, long_bed
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/structure/strongpoint"
-
-SEARCHABLE_CONTAINERS = {
-    "apoc_facility:equipment_crate",
-    "apoc_facility:ammo_crate",
-    "apoc_facility:weapon_case_left",
-    "apoc_facility:transit_case",
-    "apoc_facility:tall_locker_bottom",
-    "apoc_facility:steel_footlocker",
-    "apoc_facility:first_aid_kit",
-    "apoc_facility:industrial_shelf",
-    "apoc_facility:ration_box",
-    "apoc_facility:ammo_shelf",
-    "apoc_facility:medicine_cabinet",
-    "apoc_facility:steel_wardrobe",
-}
 
 
 def build_variant(theme_name: str) -> StructureBuilder:
@@ -199,9 +184,9 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(15, 4, 16, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
 
     # Room 2: Barracks Bunks & Sanitation (X=7..17, Z=20..25)
-    b.set(7, 1, 20, "apoc_facility:bunk_bed_frame", {"facing": "east"})
+    long_bed(b, "bunk_bed_frame", 7, 1, 20, "west", high=2)
     b.set(7, 1, 21, "apoc_facility:steel_footlocker", {"facing": "east"})          # searchable #3
-    b.set(7, 1, 24, "apoc_facility:bunk_bed_frame", {"facing": "east"})
+    long_bed(b, "bunk_bed_frame", 7, 1, 24, "west", high=2)
     b.set(7, 1, 25, "apoc_facility:sleeping_bag", {"facing": "east"})
     b.set(9, 1, 20, "apoc_facility:sleeping_bag", {"facing": "east"})
     b.set(12, 1, 20, "apoc_facility:steel_footlocker", {"facing": "south"})
@@ -226,7 +211,7 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(16, 1, 28, "apoc_facility:military_hospital_bed_head", {"facing": "east"})
     b.set(15, 1, 28, "apoc_facility:military_hospital_bed_foot", {"facing": "east"})
     b.set(14, 1, 29, "apoc_facility:medical_screen", {"facing": "north"})
-    b.set(16, 1, 32, "apoc_facility:field_stretcher", {"facing": "west"})
+    long_bed(b, "field_stretcher", 17, 1, 32, "east")
     b.set(8, 4, 29, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
     b.set(15, 4, 30, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
 
@@ -379,7 +364,7 @@ def build_variant(theme_name: str) -> StructureBuilder:
         allow_weapons=True,
     )
 
-    container_count = sum(1 for (name, _p, _n) in b.cells.values() if name in SEARCHABLE_CONTAINERS)
+    container_count = sum(is_searchable_container(name, props) for name, props, _ in b.cells.values())
     assert container_count == 19, f"Expected 19 searchable containers in strongpoint, found {container_count}"
     hmg_count = sum(1 for (name, _p, _n) in b.cells.values() if name == "apoc_facility:heavy_machine_gun")
     assert hmg_count == 2, f"Expected 2 heavy_machine_guns in strongpoint, found {hmg_count}"

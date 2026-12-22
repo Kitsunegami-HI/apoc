@@ -12,11 +12,14 @@ from __future__ import annotations
 
 from collections import deque
 from dataclasses import dataclass
+from functools import lru_cache
 import gzip
+import json
 from pathlib import Path
 import struct
 
 DATA_VERSION = 3955
+ASSETS = Path(__file__).resolve().parents[2] / "apoc-facility/src/main/resources/assets/apoc_facility"
 
 INDESTRUCTIBLE_BLOCKS = {
     "apoc_facility:radiation_source",
@@ -75,7 +78,48 @@ NON_COLLIDING_PASSABLE = {
     "apoc_facility:blood_decal",
     "apoc_facility:security_eas_gate",
     "apoc_facility:ceiling_rail",
+    # the town's and the rooms': what grows, what is painted or drips on a wall, wires, a shop's curtain, bent rods
+    "apoc_facility:ivy",
+    "apoc_facility:ivy_hanging",
+    "apoc_facility:moss_carpet_patch",
+    "apoc_facility:leaf_litter",
+    "apoc_facility:weeds",
+    "apoc_facility:shrub",
+    "apoc_facility:silver_grass",
+    "apoc_facility:stencil_decal",
+    "apoc_facility:rust_stain_decal",
+    "apoc_facility:overhead_wires",
+    "apoc_facility:service_drop",
+    "apoc_facility:noren",
+    "apoc_facility:rebar_burst",
 }
+
+# Doors one opens by hand (StructureTestHelper.isPassable). Those of several cells only if they are whole: see walks_through.
+HAND_PASSABLE_DOORS = {
+    "apoc_facility:hospital_swing_door",
+    "apoc_facility:heavy_bunker_door",
+    "apoc_facility:shipping_container_door",
+    "apoc_facility:cleanroom_airlock_door",
+    "apoc_facility:hermetic_blast_door",
+    "apoc_facility:heavy_bulkhead_door",
+    "apoc_facility:apartment_door",
+    "apoc_facility:shop_door_glass",
+    "apoc_facility:sliding_door_wood",
+    "apoc_facility:ship_door",
+    "minecraft:spruce_door",
+    "minecraft:acacia_door",
+    "minecraft:oak_door",
+    "minecraft:birch_door",
+    "minecraft:dark_oak_door",
+}
+# Doors three high, by what tells their columns apart, from left to right as one faces them (BulkheadDoorBlock).
+BULKHEAD_DOORS = {
+    "apoc_facility:hermetic_blast_door": ("hinge", ("left", "right")),
+    "apoc_facility:cleanroom_airlock_door": ("hinge", ("left", "right")),
+    "apoc_facility:heavy_bulkhead_door": ("col", ("left", "center", "right")),
+}
+# Walls of cloth, open if their state says so.
+CLOTH_WALLS = {"apoc_facility:military_tent_wall", "apoc_facility:desert_tent_wall", "apoc_facility:quarantine_tarp"}
 
 OPEN_DELTA = {
     "north": (0, 0, -1),
@@ -156,6 +200,46 @@ FULL_CUBE_BLOCKS = {
     "apoc_facility:pier_piling",
     "apoc_facility:shipping_crate",
     "apoc_facility:export_supply_pallet",
+    # the town's and the rooms'
+    "apoc_facility:town_plaster_grey",
+    "apoc_facility:town_plaster_grey_worn",
+    "apoc_facility:town_plaster_ochre",
+    "apoc_facility:town_plaster_ochre_worn",
+    "apoc_facility:town_plaster_white",
+    "apoc_facility:town_plaster_white_worn",
+    "apoc_facility:town_tile_white",
+    "apoc_facility:town_tile_brown",
+    "apoc_facility:town_block_wall",
+    "apoc_facility:town_wood_siding",
+    "apoc_facility:town_corrugated_rust",
+    "apoc_facility:town_corrugated_blue",
+    "apoc_facility:town_roof_felt",
+    "apoc_facility:town_fascia_stripes",
+    "apoc_facility:town_fascia_red",
+    "apoc_facility:roof_tile_grey",
+    "apoc_facility:roof_tin_red",
+    "apoc_facility:sidewalk_paver",
+    "apoc_facility:highway_girder",
+    "apoc_facility:highway_soffit",
+    "apoc_facility:road_cracked",
+    "apoc_facility:road_patched",
+    "apoc_facility:road_manhole",
+    "apoc_facility:road_gravel_shoulder",
+    "apoc_facility:road_line_white",
+    "apoc_facility:road_line_dashed",
+    "apoc_facility:road_line_edge",
+    "apoc_facility:road_line_yellow",
+    "apoc_facility:road_crossing",
+    "apoc_facility:road_stop_line",
+    "apoc_facility:gutter_grate",
+    "apoc_facility:tactile_bars",
+    "apoc_facility:tactile_dots",
+    "apoc_facility:tatami",
+    "apoc_facility:crate_stack",
+    "apoc_facility:tank_shell",
+    "apoc_facility:reefer_wall",
+    "apoc_facility:hull_plating",
+    "apoc_facility:deck_plate",
     "minecraft:gray_concrete",
     "minecraft:black_concrete",
     "minecraft:light_gray_concrete",
@@ -220,7 +304,47 @@ WALL_MOUNTED_BLOCKS = {
     "apoc_facility:life_ring_cabinet",
     "apoc_facility:port_warning_strobe",
     "apoc_facility:port_wayfinding_sign",
+    "apoc_facility:concrete_pilaster",
+    "apoc_facility:cornice",
+    "apoc_facility:awning_red",
+    "apoc_facility:awning_green",
+    "apoc_facility:awning_blue",
+    "apoc_facility:downpipe",
+    "apoc_facility:wall_vent",
+    "apoc_facility:gas_meter",
+    "apoc_facility:electric_meter",
+    "apoc_facility:mailbox_bank",
+    "apoc_facility:window_box_ac",
+    "apoc_facility:caged_ladder",
 }
+
+# Drawn higher than their block: no full block over them.
+TALL_DRAWN = {
+    "apoc_facility:medical_screen",
+    "apoc_facility:field_stove",
+    "apoc_facility:decon_shower_frame",
+    "apoc_facility:road_sign",
+    "apoc_facility:bus_stop_sign",
+    "apoc_facility:post_box",
+    "apoc_facility:tv_antenna",
+    "apoc_facility:laundry_rack",
+    "apoc_facility:helm_wheel",
+    "apoc_facility:crane_seat",
+    "apoc_facility:engine_control_panel",
+    "apoc_facility:izakaya_counter",
+    "apoc_facility:workbench_vise",
+}
+# What hangs from the block over it.
+HANGING_BLOCKS = {
+    "apoc_facility:chain_hoist",
+    "apoc_facility:lantern_red",
+    "apoc_facility:high_bay_lamp",
+    "apoc_facility:ivy_hanging",
+}
+# Two in line, facing the same way, are one bed; its pillow is on the side they face.
+LONG_BEDS = {"apoc_facility:bunk_bed_frame", "apoc_facility:field_stretcher"}
+# Machines two blocks high: half=lower is what is searched, and has the loot marks.
+TALL_MACHINES = {"apoc_facility:display_cooler", "apoc_facility:vending_machine"}
 
 FRONT_FACING_FURNITURE = {
     "apoc_facility:tall_locker_bottom",
@@ -247,6 +371,28 @@ FRONT_FACING_FURNITURE = {
     "apoc_facility:crew_locker",
     "apoc_facility:customs_file_cabinet",
     "apoc_facility:industrial_toolbox",
+    "apoc_facility:display_cooler",
+    "apoc_facility:vending_machine",
+    "apoc_facility:drink_machine_red",
+    "apoc_facility:drink_machine_white",
+    "apoc_facility:drink_machine_blue",
+    "apoc_facility:home_fridge",
+    "apoc_facility:switchgear_cabinet",
+    "apoc_facility:steel_bookshelf",
+    "apoc_facility:tansu",
+    "apoc_facility:shoe_rack",
+    "apoc_facility:washing_machine",
+    "apoc_facility:magazine_rack",
+    "apoc_facility:photocopier",
+    "apoc_facility:cctv_console",
+    "apoc_facility:tv_old",
+    "apoc_facility:kitchen_counter",
+    "apoc_facility:kitchen_sink",
+    "apoc_facility:kitchen_stove",
+    "apoc_facility:toilet_home",
+    "apoc_facility:ship_console",
+    "apoc_facility:engine_control_panel",
+    "apoc_facility:sump_pump",
 }
 
 TABLE_BLOCKS = {
@@ -259,6 +405,7 @@ TABLE_BLOCKS = {
     "apoc_facility:reception_counter",
     "apoc_facility:food_court_table",
     "apoc_facility:cash_register_counter",
+    "apoc_facility:office_desk",
 }
 
 VEHICLE_SPECS = {
@@ -270,10 +417,206 @@ VEHICLE_SPECS = {
 }
 
 
+# Things of several cells: (wide, high, deep), their front to the side they face (BigBlock, WreckVehicleBlock).
+BIG_SPECS = {
+    **VEHICLE_SPECS,
+    **{f"apoc_facility:{name}": size for name, size in {
+        "rooftop_water_tank": (2, 2, 2), "rooftop_ac_unit": (2, 2, 2), "tetrapod": (2, 2, 2),
+        **{f"shop_sign_{kind}": (3, 1, 1) for kind in (
+            "cleaning", "izakaya", "books", "pharmacy", "ramen", "liquor", "electric", "cafe", "conbini", "gas")},
+        **{f"blade_sign_{kind}": (1, 3, 1) for kind in ("snack", "clinic", "hotel", "pachinko")},
+        "gantry_sign_green": (3, 2, 1), "gantry_sign_blue": (3, 2, 1), "checkpoint_sign": (2, 1, 1),
+        "drink_machine_red": (1, 2, 1), "drink_machine_white": (1, 2, 1), "drink_machine_blue": (1, 2, 1),
+        "fuel_pump": (1, 2, 1), "phone_booth": (1, 3, 1), "price_sign": (1, 3, 1), "guard_booth": (2, 3, 2),
+        "bicycle": (2, 1, 1), "level_crossing_signal": (3, 3, 1), "rail_track": (3, 1, 1), "greenhouse_hoop": (5, 3, 1),
+        "kei_car": (2, 2, 4), "kei_van": (2, 2, 4), "kei_truck": (2, 2, 4), "army_truck": (3, 3, 7), "bus_wreck": (3, 3, 9),
+        "silver_grass": (1, 2, 1), "broken_slab": (3, 2, 3), "futon": (1, 1, 2), "home_fridge": (1, 2, 1),
+        "xray_tunnel": (3, 3, 3), "transformer_unit": (2, 2, 1), "switchgear_cabinet": (1, 2, 1), "reefer_unit": (3, 3, 1),
+        "marine_engine": (3, 3, 6), "ct_scanner": (3, 3, 3),
+    }.items()},
+}
+# Which cell of those that are searched is the container.
+BIG_MAIN = {
+    "apoc_facility:drink_machine_red": 0,
+    "apoc_facility:drink_machine_white": 0,
+    "apoc_facility:drink_machine_blue": 0,
+    "apoc_facility:home_fridge": 0,
+    "apoc_facility:kei_car": 12,
+    "apoc_facility:kei_van": 12,
+    "apoc_facility:kei_truck": 12,
+    "apoc_facility:army_truck": 58,
+    "apoc_facility:bus_wreck": 40,
+}
+
+
+def big_cell(name: str, x: int, y: int, z: int, facing: str, part: int) -> tuple[int, int, int]:
+    """Where cell ``part`` of a big thing stands that has its lower front left one at (x, y, z)."""
+    w, h, _ = BIG_SPECS[name]
+    px, py, pz = part % w, part // w % h, part // (w * h)
+    side, back = DIR_VEC[CW[facing]], DIR_VEC[OPP[facing]]
+    return x + side[0] * px + back[0] * pz, y + py, z + side[2] * px + back[2] * pz
+
+
+# What raid's data has players search (data/apoc_facility/apoc_raid/searchable_block).
+SEARCHABLE_CONTAINERS = {
+    "apoc_facility:equipment_crate",
+    "apoc_facility:ammo_crate",
+    "apoc_facility:weapon_case_left",
+    "apoc_facility:transit_case",
+    "apoc_facility:tall_locker_bottom",
+    "apoc_facility:steel_footlocker",
+    "apoc_facility:first_aid_kit",
+    "apoc_facility:industrial_shelf",
+    "apoc_facility:ration_box",
+    "apoc_facility:ammo_shelf",
+    "apoc_facility:medicine_cabinet",
+    "apoc_facility:steel_wardrobe",
+    "apoc_facility:pharmacy_glass_cabinet",
+    "apoc_facility:medical_refrigerator",
+    "apoc_facility:crash_cart",
+    "apoc_facility:medical_file_cabinet",
+    "apoc_facility:supermarket_shelf",
+    "apoc_facility:hardware_shelf",
+    "apoc_facility:electronics_shelf",
+    "apoc_facility:display_cooler",
+    "apoc_facility:vending_machine",
+    "apoc_facility:chest_freezer",
+    "apoc_facility:cash_register_counter",
+    "apoc_facility:commercial_safe",
+    "apoc_facility:pallet_cargo",
+    "apoc_facility:industrial_toolbox",
+    "apoc_facility:mechanical_parts_crate",
+    "apoc_facility:marine_junction_cabinet",
+    "apoc_facility:shipping_crate",
+    "apoc_facility:export_supply_pallet",
+    "apoc_facility:cargo_rack",
+    "apoc_facility:crew_locker",
+    "apoc_facility:customs_file_cabinet",
+    "apoc_facility:contraband_case",
+    # the town's and the rooms'
+    "apoc_facility:mailbox_bank",
+    "apoc_facility:trash_bags",
+    "apoc_facility:trash_cage",
+    "apoc_facility:steel_bookshelf",
+    "apoc_facility:tansu",
+    "apoc_facility:shoe_rack",
+    "apoc_facility:washing_machine",
+    "apoc_facility:cardboard_boxes",
+    "apoc_facility:magazine_rack",
+    *BIG_MAIN,
+}
+
+
+def is_searchable_container(name: str, props: dict[str, str]) -> bool:
+    """Whether raid's data has players search this cell: of a thing of several cells only the one it calls the main one."""
+    if name not in SEARCHABLE_CONTAINERS:
+        return False
+    if name in TALL_MACHINES:
+        return props.get("half", "lower") == "lower"
+    if name in BIG_MAIN:
+        return int(props.get("part", "0")) == BIG_MAIN[name]
+    if name in (
+        "apoc_facility:industrial_shelf",
+        "apoc_facility:pharmacy_glass_cabinet",
+        "apoc_facility:supermarket_shelf",
+        "apoc_facility:hardware_shelf",
+        "apoc_facility:electronics_shelf",
+        "apoc_facility:cargo_rack",
+        "apoc_facility:steel_bookshelf",
+    ):
+        return props.get("condition", "stocked") == "stocked"
+    return True
+
+
+@lru_cache(maxsize=None)
+def _shape(name: str) -> tuple | None:
+    """What the town's or the rooms' block ``name`` is made of, as the game reads it (dev.apoc.facility.kit.Shapes)."""
+    path = ASSETS / "shapes" / f"{name.split(':', 1)[1]}.json"
+    if not name.startswith("apoc_facility:") or not path.exists():
+        return None
+    return tuple((dict(pair.split("=") for pair in key.split(",") if pair), boxes)
+                 for key, boxes in json.loads(path.read_text(encoding="utf-8")).items())
+
+
+@lru_cache(maxsize=None)
+def _boxes(name: str, props: tuple) -> tuple | None:
+    shape, state = _shape(name), dict(props)
+    if shape is None:
+        return None
+    fits = [(when, boxes) for when, boxes in shape if all(state.get(k) == v for k, v in when.items())]
+    if not fits:
+        return ((0, 0, 0, 16, 16, 16),)
+    boxes = max(fits, key=lambda e: len(e[0]))[1]
+    if name in BIG_SPECS:
+        w, h, _ = BIG_SPECS[name]
+        part = int(state.get("part", 0))
+        at = (16 * (part % w), 16 * (part // w % h), 16 * (part // (w * h)))
+        boxes = [[max(0, b[i] - at[i]) for i in range(3)] + [min(16, b[i + 3] - at[i]) for i in range(3)] for b in boxes]
+        boxes = [b for b in boxes if all(b[i] < b[i + 3] for i in range(3))]
+    turn = {
+        "east": lambda b: (16 - b[5], b[1], b[0], 16 - b[2], b[4], b[3]),
+        "south": lambda b: (16 - b[3], b[1], 16 - b[5], 16 - b[0], b[4], 16 - b[2]),
+        "west": lambda b: (b[2], b[1], 16 - b[3], b[5], b[4], 16 - b[0]),
+    }.get(state.get("facing", "north"), tuple)
+    return tuple(tuple(turn(b)) for b in boxes)
+
+
+def boxes_of(name: str, props: dict[str, str]) -> tuple | None:
+    """The boxes one bumps into in a cell of the town's or the rooms' blocks, in sixteenths, as it stands; None for a block
+    whose shape is not told in a file (the older ones, and whole blocks)."""
+    return None if _shape(name) is None else _boxes(name, tuple(sorted(props.items())))
+
+
+def collides(name: str, props: dict[str, str]) -> bool:
+    """Whether there is anything in the cell to bump into, or to stand on: not under a big sign, or in an open shutter."""
+    if name in NON_COLLIDING_PASSABLE:
+        return False
+    boxes = boxes_of(name, props)
+    return boxes is None or bool(boxes)
+
+
+def bulkhead_door_errors(get, x: int, y: int, z: int) -> list[str]:
+    """What the door three high that the cell at (x, y, z) is of lacks to be whole. ``get``: a cell's name and properties."""
+    name, props = get(x, y, z)[:2]
+    key, cols = BULKHEAD_DOORS[name]
+    rows, facing = ("bottom", "middle", "top"), props.get("facing", "north")
+    if props.get(key) not in cols or props.get("row") not in rows:
+        return [f"{name}@{(x, y, z)} is no cell of a door: {props}"]
+    dx, _, dz = DIR_VEC[CW[facing]]
+    col, row = cols.index(props[key]), rows.index(props["row"])
+    errors = []
+    for r, rname in enumerate(rows):
+        for c, cname in enumerate(cols):
+            at = (x + dx * (c - col), y + r - row, z + dz * (c - col))
+            pn, pp = get(*at)[:2]
+            if (pn != name or pp.get("facing") != facing or pp.get(key) != cname or pp.get("row") != rname
+                    or pp.get("open", "false") != props.get("open", "false")):
+                errors.append(f"{name}@{(x, y, z)} f={facing} has no {cname} {rname} at {at}: got {pn} {pp}")
+    return errors
+
+
+def walks_through(get, x: int, y: int, z: int) -> bool:
+    """Whether a player gets through the cell at (x, y, z), opening what opens by hand (StructureTestHelper.isPassable).
+    ``get``: a cell's name and properties."""
+    name, props = get(x, y, z)[:2]
+    if not collides(name, props):
+        return True
+    if name in CLOTH_WALLS or name == "apoc_facility:barrier_gate_pole":
+        return props.get("open") == "true"
+    if name in BULKHEAD_DOORS:
+        return not bulkhead_door_errors(get, x, y, z)
+    return name in HAND_PASSABLE_DOORS
+
+
 def is_sturdy_face(name: str, props: dict[str, str], side_towards_target: str) -> bool:
     """Whether the face of ``name`` pointing toward ``side_towards_target`` is a full sturdy square."""
     if name in FULL_CUBE_BLOCKS:
         return True
+    boxes = boxes_of(name, props)
+    if boxes is not None:
+        axis, low = {"west": (0, True), "east": (0, False), "north": (2, True), "south": (2, False)}[side_towards_target]
+        return any(b[axis if low else axis + 3] == (0 if low else 16)
+                   and all(b[i] <= 0 and b[i + 3] >= 16 for i in range(3) if i != axis) for b in boxes)
     if name in (
         "apoc_facility:industrial_shelf",
         "apoc_facility:pharmacy_glass_cabinet",
@@ -478,6 +821,29 @@ def auto_connect_cells(cells: dict, in_bounds_fn) -> None:
                     cells[p] = (rn, rp, rnbt)
 
 
+@lru_cache(maxsize=None)
+def _states(name: str) -> dict[str, set[str]] | None:
+    """The properties a block of ours is drawn by, with their values; None if there is no such block."""
+    path = ASSETS / "blockstates" / f"{name.split(':', 1)[1]}.json"
+    if not path.exists():
+        return None
+    doc, known = json.loads(path.read_text(encoding="utf-8")), {}
+
+    def add(when: dict) -> None:
+        for key, value in when.items():
+            if key in ("AND", "OR"):
+                for one in value:
+                    add(one)
+            else:
+                known.setdefault(key, set()).update(str(value).split("|"))
+    for key in doc.get("variants", {}):
+        add(dict(pair.split("=") for pair in key.split(",") if pair))
+    # A multipart file may leave out values that show nothing, so it tells only which properties there are.
+    for part in doc.get("multipart", []):
+        add(part.get("when", {}))
+    return {k: (v if "variants" in doc else set()) for k, v in known.items()}
+
+
 def audit_blockstates(cells: dict, in_bounds_fn) -> None:
     """Assert zero orientation, pairing, wall-mounting, railing, or stair-walkability errors across all cells."""
     def nb_cell(px: int, py: int, pz: int) -> tuple[str, dict[str, str]]:
@@ -486,11 +852,24 @@ def audit_blockstates(cells: dict, in_bounds_fn) -> None:
         c = cells.get((px, py, pz))
         return (c[0], c[1]) if c is not None else ("minecraft:structure_void", {})
 
+    def blocked(px: int, py: int, pz: int) -> bool:
+        return collides(*nb_cell(px, py, pz))
+
     errors: list[str] = []
 
     for pos, (name, props, _nbt) in sorted(cells.items()):
         x, y, z = pos
         f = props.get("facing", "north")
+
+        # 0. A block there is, in states it has
+        if name.startswith("apoc_facility:"):
+            known = _states(name)
+            if known is None:
+                errors.append(f"There is no block {name} (at {pos})")
+                continue
+            for key, value in props.items():
+                if known.get(key) and value not in known[key]:
+                    errors.append(f"{name}@{pos} has no {key}={value}, only {sorted(known[key])}")
 
         # 1. Two-part hospital beds
         if name == "apoc_facility:military_hospital_bed_head":
@@ -514,33 +893,27 @@ def audit_blockstates(cells: dict, in_bounds_fn) -> None:
             if hn != "apoc_facility:hospital_ward_bed_head" or hp.get("facing") != f:
                 errors.append(f"Ward bed foot@{pos} facing={f} missing matching head at {(x+dx, y, z+dz)} (got {hn} {hp})")
 
-        # 1b. Multi-cell wrecked vehicles (WreckVehicleBlock)
-        elif name in VEHICLE_SPECS:
-            vw, vh, vl = VEHICLE_SPECS[name]
-            cw_dx, _, cw_dz = DIR_VEC[CW[f]]
-            opp_dx, _, opp_dz = DIR_VEC[OPP[f]]
+        # 1b. Things of several cells
+        elif name in BIG_SPECS:
+            w, h, d = BIG_SPECS[name]
             part = int(props.get("part", "0"))
-            if part == 0:
-                for vz in range(vl):
-                    for vy in range(vh):
-                        for vx in range(vw):
-                            ep = vx + vw * (vy + vh * vz)
-                            px = x + cw_dx * vx + opp_dx * vz
-                            py = y + vy
-                            pz = z + cw_dz * vx + opp_dz * vz
-                            cn, cp = nb_cell(px, py, pz)
-                            if cn != name or cp.get("facing") != f or cp.get("part") != str(ep):
-                                errors.append(f"{name}@{pos} f={f} cell {ep} mismatch at {(px, py, pz)}: got {cn} {cp}")
-            else:
-                vx = part % vw
-                vy = (part // vw) % vh
-                vz = part // (vw * vh)
-                ox = x - cw_dx * vx - opp_dx * vz
-                oy = y - vy
-                oz = z - cw_dz * vx - opp_dz * vz
-                on, op = nb_cell(ox, oy, oz)
-                if on != name or op.get("facing") != f or op.get("part") != "0":
-                    errors.append(f"Orphan {name} cell@{pos} part={part} f={f}: missing origin at {(ox, oy, oz)} (got {on} {op})")
+            (cx, cy, cz) = big_cell(name, 0, 0, 0, f, part)
+            origin = (x - cx, y - cy, z - cz)
+            missing = []
+            for n in range(w * h * d):
+                at = big_cell(name, *origin, f, n)
+                cn, cp = nb_cell(*at)
+                if cn != name or cp.get("facing") != f or cp.get("part") != str(n):
+                    missing.append(f"{n} at {at} (got {cn} {cp})")
+            if missing:
+                errors.append(f"{name}@{pos} f={f} part={part} is not whole: no cell {missing[0]}" + (f" and {len(missing) - 1} more" if missing[1:] else ""))
+
+        # 1c. Bunks and stretchers: two in line, facing the same way
+        elif name in LONG_BEDS:
+            fdx, _, fdz = DIR_VEC[f]
+            row = [k for k in (-2, -1, 1, 2) if nb_cell(x + k * fdx, y, z + k * fdz)[0] == name and nb_cell(x + k * fdx, y, z + k * fdz)[1].get("facing") == f]
+            if len([k for k in row if abs(k) == 1]) != 1 or (-2 in row and -1 in row) or (1 in row and 2 in row):
+                errors.append(f"{name}@{pos} f={f} is not one of two in line")
 
         # 2. Two-part weapon cases
         elif name == "apoc_facility:weapon_case_left":
@@ -563,34 +936,18 @@ def audit_blockstates(cells: dict, in_bounds_fn) -> None:
             bn, bp = nb_cell(x, y - 1, z)
             if bn != "apoc_facility:tall_locker_bottom" or bp.get("facing") != f:
                 errors.append(f"Tall locker top@{pos} facing={f} missing bottom below (got {bn} {bp})")
-        elif name == "apoc_facility:bio_specimen_tank":
+        elif name == "apoc_facility:bio_specimen_tank" or name in TALL_MACHINES:
             lower = props.get("half", "lower") == "lower"
             on, op = nb_cell(x, y + 1 if lower else y - 1, z)
             if (on != name or op.get("half", "lower") != ("upper" if lower else "lower") or op.get("facing", "north") != f
                     or op.get("state", "on") != props.get("state", "on")):
-                errors.append(f"Specimen tank@{pos} half={props.get('half', 'lower')} facing={f} has no matching other half (got {on} {op})")
+                errors.append(f"{name}@{pos} half={props.get('half', 'lower')} facing={f} has no matching other half (got {on} {op})")
+            if name in TALL_MACHINES and not lower and _nbt:
+                errors.append(f"{name}@{pos} has its marks on the upper half")
 
         # 4. Doors & double-door hinge symmetry (1x2) + multi-block bulkhead doors (2x3, 3x3)
-        elif name in ("apoc_facility:hermetic_blast_door", "apoc_facility:cleanroom_airlock_door"):
-            if props.get("hinge") == "left" and props.get("row") == "bottom":
-                dx, _, dz = DIR_VEC[CW[f]]
-                op = props.get("open", "false")
-                for r, rname in enumerate(("bottom", "middle", "top")):
-                    for c, hname in enumerate(("left", "right")):
-                        pn, pp = nb_cell(x + dx * c, y + r, z + dz * c)
-                        if (pn != name or pp.get("facing") != f or pp.get("hinge") != hname
-                                or pp.get("row") != rname or pp.get("open", "false") != op):
-                            errors.append(f"2x3 door {name}@{pos} f={f} mismatch at col={c},row={r}: got {pn} {pp}")
-        elif name == "apoc_facility:heavy_bulkhead_door":
-            if props.get("col") == "left" and props.get("row") == "bottom":
-                dx, _, dz = DIR_VEC[CW[f]]
-                op = props.get("open", "false")
-                for r, rname in enumerate(("bottom", "middle", "top")):
-                    for c, cname in enumerate(("left", "center", "right")):
-                        pn, pp = nb_cell(x + dx * c, y + r, z + dz * c)
-                        if (pn != name or pp.get("facing") != f or pp.get("col") != cname
-                                or pp.get("row") != rname or pp.get("open", "false") != op):
-                            errors.append(f"Heavy bulkhead door@{pos} f={f} mismatch at col={c},row={r}: got {pn} {pp}")
+        elif name in BULKHEAD_DOORS:
+            errors.extend(bulkhead_door_errors(nb_cell, x, y, z)[:1])
         elif name.endswith("_door") and name != "apoc_facility:fallen_door":
             if props.get("half") == "lower":
                 un, up = nb_cell(x, y + 1, z)
@@ -606,23 +963,23 @@ def audit_blockstates(cells: dict, in_bounds_fn) -> None:
         # 5. Walkable bottom stairs
         elif name.endswith("_stairs") and props.get("half", "bottom") == "bottom":
             dx, _, dz = DIR_VEC[f]
-            if nb_cell(x, y + 1, z)[0] not in NON_COLLIDING_PASSABLE or nb_cell(x, y + 2, z)[0] not in NON_COLLIDING_PASSABLE:
+            if blocked(x, y + 1, z) or blocked(x, y + 2, z):
                 errors.append(f"Stair@{pos} f={f} lacks 2-block headroom")
-            en, ep = nb_cell(x - dx, y, z - dz)
+            en, _ = nb_cell(x - dx, y, z - dz)
             en_up, _ = nb_cell(x - dx, y + 1, z - dz)
             en_dn, _ = nb_cell(x - dx, y - 1, z - dz)
             if props.get("shape", "straight") == "straight":
-                if en not in NON_COLLIDING_PASSABLE or en_up not in NON_COLLIDING_PASSABLE:
+                if blocked(x - dx, y, z - dz) or blocked(x - dx, y + 1, z - dz):
                     errors.append(f"Stair@{pos} f={f} entry blocked by {en}/{en_up} at {(x-dx, y, z-dz)}")
-                if en_dn in NON_COLLIDING_PASSABLE and not (y == 1 and en_dn == "minecraft:structure_void"):
+                if not blocked(x - dx, y - 1, z - dz) and not (y == 1 and en_dn == "minecraft:structure_void"):
                     errors.append(f"Stair@{pos} f={f} entry lacks floor support at {(x-dx, y-1, z-dz)} (got {en_dn})")
             nxt_up_n, _ = nb_cell(x + dx, y + 1, z + dz)
             nxt_same_n, _ = nb_cell(x + dx, y, z + dz)
             if nxt_up_n.endswith("_stairs"):
-                if nb_cell(x, y + 3, z)[0] not in NON_COLLIDING_PASSABLE or nb_cell(x + dx, y + 2, z + dz)[0] not in NON_COLLIDING_PASSABLE or nb_cell(x + dx, y + 3, z + dz)[0] not in NON_COLLIDING_PASSABLE:
+                if blocked(x, y + 3, z) or blocked(x + dx, y + 2, z + dz) or blocked(x + dx, y + 3, z + dz):
                     errors.append(f"Stair@{pos} f={f} lacks climbing headroom into {(x+dx, y+1, z+dz)}")
-            elif nxt_same_n not in NON_COLLIDING_PASSABLE and not nxt_same_n.endswith("_stairs"):
-                if nxt_up_n not in NON_COLLIDING_PASSABLE or nb_cell(x + dx, y + 2, z + dz)[0] not in NON_COLLIDING_PASSABLE:
+            elif blocked(x + dx, y, z + dz) and not nxt_same_n.endswith("_stairs"):
+                if blocked(x + dx, y + 1, z + dz) or blocked(x + dx, y + 2, z + dz):
                     errors.append(f"Stair@{pos} f={f} top landing blocked at {(x+dx, y+1, z+dz)}..{(x+dx, y+2, z+dz)}")
             else:
                 errors.append(f"Stair@{pos} f={f} leads into air/void at {(x+dx, y, z+dz)} (fwd y+1={nxt_up_n}, y={nxt_same_n})")
@@ -642,6 +999,25 @@ def audit_blockstates(cells: dict, in_bounds_fn) -> None:
                     errors.append(f"Hazmat rack@{pos} f={f} upper back floating at {(x+bdx, y+1, z+bdz)}")
             if is_sturdy_face(fn, fp, OPP[f]) or fn.endswith("_stairs"):
                 errors.append(f"Wall prop {name}@{pos} f={f} front blocked by {fn} at {(x+fdx, y, z+fdz)}")
+
+        # 6b. What hangs, what is drawn higher than its block, what stands on the floor
+        above, below = nb_cell(x, y + 1, z)[0], nb_cell(x, y - 1, z)[0]
+        if name in HANGING_BLOCKS and above in AIR_LIKE:
+            errors.append(f"{name}@{pos} hangs from nothing")
+        if name in ("apoc_facility:noren", "apoc_facility:cargo_net") and above in AIR_LIKE and nb_cell(x + DIR_VEC[OPP[f]][0], y, z + DIR_VEC[OPP[f]][2])[0] in AIR_LIKE:
+            errors.append(f"{name}@{pos} f={f} hangs from nothing over or behind it")
+        if name in TALL_DRAWN and above in FULL_CUBE_BLOCKS:
+            errors.append(f"{name}@{pos} is drawn higher than its block, into {above}")
+        if name == "apoc_facility:decon_shower_frame" and (below in AIR_LIKE or below == name or above not in AIR_LIKE):
+            errors.append(f"{name}@{pos} stands on {below} with {above} over it: it is two blocks high and stands on the floor")
+        if name == "apoc_facility:barrier_gate_pole":
+            dx, _, dz = DIR_VEC[CCW[f]]
+            k = 1
+            while nb_cell(x + k * dx, y, z + k * dz) == (name, props):
+                k += 1
+            gn, gp = nb_cell(x + k * dx, y, z + k * dz)
+            if gn != "apoc_facility:barrier_gate" or gp.get("facing") != f or gp.get("open") != props.get("open") or k > 4:
+                errors.append(f"{name}@{pos} f={f} has no gate facing the same way within 4 on its left (got {gn} {gp} at {k})")
 
         # 7. Front-facing furniture / appliances
         if name in FRONT_FACING_FURNITURE:
@@ -852,6 +1228,53 @@ def loot_marks(base: int | None = None, lock: str | None = None) -> dict:
     return {"components": nbt_compound({"apoc_raid:loot": nbt_compound(marks)})}
 
 
+def _free(b, name: str, cells: list[tuple[int, int, int]]) -> None:
+    """Asks that nothing stands in the ``cells`` that ``name`` is to have: a box there would be lost without a word."""
+    taken = [f"{b.get(*at)[0]} at {at}" for at in cells if collides(*b.get(*at)[:2]) and b.get(*at)[0] != "minecraft:water"]
+    assert not taken, f"{name} at {cells[0]} runs into {', '.join(taken[:4])}"
+
+
+def big(b, name: str, x: int, y: int, z: int, facing: str, loot: dict | None = None, over: bool = False, **props) -> None:
+    """Every cell of a thing of ``BIG_SPECS`` (``name`` with or without ``apoc_facility:``), front to ``facing``.
+
+    (x, y, z) is its lower front left cell, left as one looks the way it faces: the rest goes to the right of that (north:
+    +x, east: +z, south: -x, west: -z), up, and back. ``loot``: its marks (loot_marks), put on the cell that is searched. What
+    stands in water is told so. It asks for free room; ``over`` lets it take the place of what is there.
+    """
+    name = name if ":" in name else f"apoc_facility:{name}"
+    w, h, d = BIG_SPECS[name]
+    assert loot is None or name in BIG_MAIN, f"{name} is not searched: no loot marks on it"
+    cells = [big_cell(name, x, y, z, facing, part) for part in range(w * h * d)]
+    if not over:
+        _free(b, name, cells)
+    for part, at in enumerate(cells):
+        state = {"facing": facing, "part": str(part), **props}
+        if name not in VEHICLE_SPECS and b.get(*at)[0] == "minecraft:water":
+            state["waterlogged"] = "true"
+        b.set(*at, name, state, loot if part == BIG_MAIN.get(name) else None)
+
+
+def tall_machine(b, name: str, x: int, y: int, z: int, facing: str, loot: dict | None = None, state: str = "on") -> None:
+    """A display_cooler or vending_machine, two blocks up from (x, y, z), with its loot marks on the lower half."""
+    name = name if ":" in name else f"apoc_facility:{name}"
+    assert name in TALL_MACHINES, f"{name} is none of {sorted(TALL_MACHINES)}"
+    _free(b, name, [(x, y, z), (x, y + 1, z)])
+    b.set(x, y, z, name, {"facing": facing, "half": "lower", "state": state}, loot)
+    b.set(x, y + 1, z, name, {"facing": facing, "half": "upper", "state": state})
+
+
+def long_bed(b, name: str, x: int, y: int, z: int, facing: str, high: int = 1) -> None:
+    """A bunk_bed_frame or field_stretcher of two blocks: its pillow at (x, y, z), its foot behind that, away from ``facing``.
+    ``high``: 2 for a bunk with two beds."""
+    name = name if ":" in name else f"apoc_facility:{name}"
+    assert name in LONG_BEDS, f"{name} is none of {sorted(LONG_BEDS)}"
+    dx, _, dz = DIR_VEC[OPP[facing]]
+    cells = [(x + k * dx, y + up, z + k * dz) for up in range(high) for k in (0, 1)]
+    _free(b, name, cells)
+    for at in cells:
+        b.set(*at, name, {"facing": facing})
+
+
 def light_mast(b, x: int, y: int, z: int, poles: int, facing: str) -> None:
     """A light mast from (x, y, z) up: its poles, the lowest on a footing with its cabinet to ``facing``, and its head."""
     for k in range(poles):
@@ -884,7 +1307,7 @@ class StructureBuilder:
         self.cells[(x, y, z)] = (name, norm_props, nbt)
 
     def get(self, x: int, y: int, z: int) -> tuple[str, dict[str, str], dict | None]:
-        return self.cells[(x, y, z)]
+        return self.cells.get((x, y, z), ("minecraft:structure_void", {}, None))
 
     def fill(self, x0: int, y0: int, z0: int, x1: int, y1: int, z1: int, name: str,
              props: dict[str, str] | None = None, nbt: dict | None = None) -> None:
@@ -1052,36 +1475,16 @@ class StructureBuilder:
     def _is_walkable_space(self, x: int, y: int, z: int) -> bool:
         if not (0 <= x < self.sx and 0 <= y < self.sy and 0 <= z < self.sz):
             return False
-        name, props, _ = self.cells[(x, y, z)]
-        if name in NON_COLLIDING_PASSABLE:
-            return True
-        if name == "apoc_facility:barrier_gate_pole" and props.get("open") == "true":
-            return True
-        if name in ("apoc_facility:military_tent_wall", "apoc_facility:desert_tent_wall", "apoc_facility:quarantine_tarp") and props.get("open") == "true":
-            return True
-        if name in (
-            "apoc_facility:hospital_swing_door",
-            "apoc_facility:heavy_bunker_door",
-            "apoc_facility:cleanroom_airlock_door",
-            "apoc_facility:hermetic_blast_door",
-            "apoc_facility:heavy_bulkhead_door",
-            "minecraft:spruce_door",
-            "minecraft:acacia_door",
-            "minecraft:oak_door",
-            "minecraft:birch_door",
-            "minecraft:dark_oak_door",
-        ):
-            return True
-        return False
+        return walks_through(self.get, x, y, z)
 
     def _has_support(self, x: int, y: int, z: int) -> bool:
         if not (0 <= x < self.sx and 0 <= z < self.sz) or y - 1 < 0:
             return False
-        name, _, _ = self.cells[(x, y - 1, z)]
+        name, props, _ = self.cells[(x, y - 1, z)]
         # Native terrain at Y=0 left as structure_void supports standing at Y=1
         if y == 1 and name == "minecraft:structure_void":
             return True
-        return name not in NON_COLLIDING_PASSABLE
+        return collides(name, props)
 
     def assert_generator_clearance(self, gx: int, gy: int, gz: int, front_facing: str) -> None:
         dx, _, dz = OPEN_DELTA[front_facing]

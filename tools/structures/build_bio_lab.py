@@ -162,7 +162,7 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int]]:
     w.fill(12, 5, 21, 15, 5, 24, "apoc_facility:quarantine_tarp_roof", {"facing": "south"})
     w.fill(13, 4, 24, 14, 4, 24, "apoc_facility:biohazard_banner_tarp", {"facing": "south"})
     w.fill(13, 2, 24, 14, 3, 24, "apoc_facility:quarantine_strip_curtain", {"facing": "south"})
-    w.fill(13, 3, 22, 14, 3, 22, "apoc_facility:decon_shower_frame", {"facing": "south"})
+    w.fill(13, 2, 22, 14, 2, 22, "apoc_facility:decon_shower_frame", {"facing": "south"})
     w.set(16, 1, 23, "apoc_facility:hepa_air_scrubber", {"facing": "east", "state": "on"})
     w.set(17, 1, 25, "apoc_facility:caution_a_frame", {"facing": "south"})
 
@@ -223,7 +223,7 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int]]:
         w.place_airlock_2x3(ax, -10, 24, "west")
     # Decon Spine along X=12..24 Z=22..26
     for dx in (14, 18):
-        w.fill(dx, -9, 23, dx, -9, 25, "apoc_facility:decon_shower_frame", {"facing": "east"})
+        w.fill(dx, -10, 23, dx, -10, 25, "apoc_facility:decon_shower_frame", {"facing": "east"})
     w.fill(23, -10, 23, 23, -9, 25, "apoc_facility:quarantine_strip_curtain", {"facing": "east"})
     w.set(10, -10, 26, "apoc_facility:hazmat_rack", {"facing": "north"})
     w.set(12, -10, 26, "apoc_facility:hazmat_rack", {"facing": "north"})

@@ -32,17 +32,20 @@ from nbt_writer import (
     FORBIDDEN_BLOCKS,
     FULL_CUBE_BLOCKS,
     INDESTRUCTIBLE_BLOCKS,
-    NON_COLLIDING_PASSABLE,
     OPEN_DELTA,
     THEMES,
     audit_blockstates,
     auto_connect_cells,
+    collides,
     encode_root_compound,
+    is_searchable_container,
+    long_bed,
     loot_marks,
     nbt_compound,
     nbt_int,
     nbt_list,
     nbt_string,
+    walks_through,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -76,28 +79,6 @@ CW_DELTA = {
 }
 
 CCW_DELTA = {d: (-dx, -dz) for d, (dx, dz) in CW_DELTA.items()}
-
-SEARCHABLE_CONTAINERS = {
-    "apoc_facility:equipment_crate",
-    "apoc_facility:ammo_crate",
-    "apoc_facility:weapon_case_left",
-    "apoc_facility:transit_case",
-    "apoc_facility:tall_locker_bottom",
-    "apoc_facility:steel_footlocker",
-    "apoc_facility:first_aid_kit",
-    "apoc_facility:industrial_shelf",
-    "apoc_facility:ration_box",
-    "apoc_facility:ammo_shelf",
-    "apoc_facility:medicine_cabinet",
-    "apoc_facility:steel_wardrobe",
-}
-
-UNLOCKED_BUNKER_DOORS = {
-    "apoc_facility:heavy_bunker_door",
-    "apoc_facility:hermetic_blast_door",
-    "apoc_facility:heavy_bulkhead_door",
-}
-
 
 class BunkerWorld:
     def __init__(self) -> None:
@@ -266,20 +247,15 @@ class BunkerWorld:
     def _is_walkable_space(self, x: int, y: int, z: int) -> bool:
         if not (MIN_X <= x <= MAX_X and MIN_Y <= y <= MAX_Y and MIN_Z <= z <= MAX_Z):
             return False
-        name, props, _ = self.get(x, y, z)
-        if name in NON_COLLIDING_PASSABLE or name in UNLOCKED_BUNKER_DOORS:
-            return True
-        if name == "apoc_facility:barrier_gate_pole" and props.get("open") == "true":
-            return True
-        return False
+        return walks_through(self.get, x, y, z)
 
     def _has_support(self, x: int, y: int, z: int) -> bool:
         if not (MIN_X <= x <= MAX_X and MIN_Z <= z <= MAX_Z) or y - 1 < MIN_Y:
             return False
-        name, _, _ = self.get(x, y - 1, z)
+        name, props, _ = self.get(x, y - 1, z)
         if y == 1 and name == "minecraft:structure_void":
             return True
-        return name not in NON_COLLIDING_PASSABLE
+        return collides(name, props)
 
 
 def build_variant(theme_name: str) -> tuple[BunkerWorld, list[dict]]:
@@ -525,7 +501,7 @@ def build_variant(theme_name: str) -> tuple[BunkerWorld, list[dict]]:
     b.clear_air(13, -15, 44, 14, -14, 44)
     b.place_heavy_door_2x2(13, -15, 44, "north")
     for bx in (8, 12, 16):
-        b.set(bx, -15, 35, "apoc_facility:bunk_bed_frame", {"facing": "south"})
+        long_bed(b, "bunk_bed_frame", bx, -15, 34, "north", high=2)
     b.set(8, -15, 39, "apoc_facility:steel_footlocker", {"facing": "north"}, loot_marks(base=22))
     b.set(12, -15, 39, "apoc_facility:steel_footlocker", {"facing": "north"}, loot_marks(base=22))
     b.place_tall_locker(19, -15, 36, "west", loot_marks(base=22))
@@ -930,7 +906,7 @@ def _audit_bunker(b: BunkerWorld) -> dict[str, int]:
 
     counts: dict[str, int] = {"NONE": 0, "STORAGE": 0, "ARMORY": 0, "RED": 0, "PURPLE": 0}
     for pos, (name, props, _nbt) in b.cells.items():
-        if name in SEARCHABLE_CONTAINERS and props.get("condition") in (None, "stocked"):
+        if is_searchable_container(name, props):
             assigned = "NONE"
             for label, cells in vault_room_sets.items():
                 if pos in cells:

@@ -30,7 +30,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from jigsaw_writer import VoxelWorld, export_jigsaw_tiles  # noqa: E402
-from nbt_writer import loot_marks  # noqa: E402
+from nbt_writer import loot_marks, tall_machine  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 STRUCT_DIR = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/structure/container_port"
@@ -388,7 +388,7 @@ def build_container_port() -> VoxelWorld:
         w.fill(97, 1, cz, 97, 4, cz, "apoc_facility:gantry_steel_truss")
         w.fill(102, 1, cz, 102, 4, cz, "apoc_facility:gantry_steel_truss")
     w.fill(97, 4, 14, 102, 4, 24, "apoc_facility:quarantine_tarp", {"facing": "south", "open": "false"})
-    w.set(99, 1, 19, "apoc_facility:decon_shower_gantry", {"facing": "south"})
+    w.set(99, 1, 19, "apoc_facility:decon_shower_frame", {"facing": "south"})
 
     # Bunded Twin Cylindrical Fuel Silos (X=131..154, Z=13..29, tile 4,0,0) with upper connecting catwalk & stair
     for fx0 in (133, 145):
@@ -860,7 +860,7 @@ def build_container_port() -> VoxelWorld:
     w.set(145, 1, 56, "apoc_facility:hardware_shelf", {"facing": "north", "condition": "stocked"}, loot_marks(base=24))
     w.set(147, 1, 56, "apoc_facility:electronics_shelf", {"facing": "north", "condition": "stocked"}, loot_marks(base=26))
     w.set(151, 1, 56, "apoc_facility:pallet_cargo", {"facing": "north"}, loot_marks(base=24))
-    w.set(153, 1, 54, "apoc_facility:display_cooler", {"facing": "west", "state": "on"}, loot_marks(base=24))
+    tall_machine(w, "display_cooler", 153, 1, 54, "west", loot_marks(base=24))
 
     # Vault #3: Bonded Seizure Vault (industrial_customs, purple card, tile 4,0,1, 5 locked base=38..42)
     w.build_architectural_vault(141, -1, 35, 154, 6, 46)
@@ -885,7 +885,7 @@ def build_container_port() -> VoxelWorld:
     w.fill(130, 0, 66, 155, 0, 86, "apoc_facility:quay_concrete")
     _container(w, 134, 0, 68, 143, 4, 72, "minecraft:white_concrete", "south")
     w.set(136, 1, 70, "apoc_facility:medical_refrigerator", {"facing": "east"}, loot_marks(base=26))
-    w.set(141, 1, 70, "apoc_facility:display_cooler", {"facing": "west", "state": "on"}, loot_marks(base=24))
+    tall_machine(w, "display_cooler", 141, 1, 70, "west", loot_marks(base=24))
     _container(w, 145, 0, 68, 154, 4, 72, "minecraft:white_concrete", "south")
     w.set(147, 1, 70, "apoc_facility:export_supply_pallet", {"facing": "east"}, loot_marks(base=24))
     w.set(152, 1, 70, "apoc_facility:shipping_crate", {"facing": "west"}, loot_marks(base=24))
@@ -1092,7 +1092,7 @@ def build_container_port() -> VoxelWorld:
     w.clear_air(131, 2, 111, 142, 20, 139)
     for dy in (6, 11, 16):
         w.fill(131, dy, 111, 142, dy, 139, "minecraft:white_concrete")
-    w.place_door(130, 2, 116, "apoc_facility:heavy_bulkhead_door", "west")
+    w.place_bulkhead_3x3(130, 2, 117, "west")
     # 3 Internal deck stairs (climbing north)
     for y_base, z_start, floor_y in ((2, 134, 6), (7, 126, 11), (12, 119, 16)):
         for step in range(5):
