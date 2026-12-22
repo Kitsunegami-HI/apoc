@@ -20,9 +20,9 @@ import net.neoforged.neoforge.registries.datamaps.DataMapType;
 public record Relic(List<Working> does) {
     /** Where a relic is. */
     public enum Where implements StringRepresentable {
-        /** In either hand of somebody. */
+        /** In either hand of a player or a companion. */
         HELD("held"),
-        /** Anywhere on somebody: in a hand, the inventory, the rig or the backpack they wear. */
+        /** Anywhere on a player or a companion: in a hand, the inventory, the rig or the backpack they wear. */
         CARRIED("carried"),
         /** On its own: dropped, or where it was found. */
         LYING("lying");

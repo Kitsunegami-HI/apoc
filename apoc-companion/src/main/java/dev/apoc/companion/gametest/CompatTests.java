@@ -9,7 +9,8 @@ import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 /**
  * The GameTests with another mod installed, a class for each. They are a group of their own ({@link #NAMESPACE}), which the
  * standalone check leaves out: {@code ./gradlew :apoc-companion:runGameTestServer -PcompatTests -PcompanionWith=apoc-trade}
- * runs those with apoc-trade alone, {@code -PcompanionWith=apoc-ark,apoc-map} those with apoc-ark.
+ * runs those with apoc-trade alone, {@code -PcompanionWith=apoc-ark,apoc-map} those with apoc-ark, {@code
+ * -PcompanionWith=apoc-anomaly} those with apoc-anomaly.
  */
 @SuppressWarnings("removal") // Bus.MOD, as apoc-fx does: a mod-bus event
 @EventBusSubscriber(modid = ApocCompanion.MODID, bus = EventBusSubscriber.Bus.MOD)
@@ -22,5 +23,6 @@ final class CompatTests {
     static void register(RegisterGameTestsEvent event) {
         if (ModList.get().isLoaded("apoc_trade")) event.register(TruckGameTests.class);
         if (ModList.get().isLoaded("apoc_ark")) event.register(FerryGameTests.class);
+        if (ModList.get().isLoaded("apoc_anomaly")) event.register(RelicGameTests.class);
     }
 }

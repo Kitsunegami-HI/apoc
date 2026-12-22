@@ -21,6 +21,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Pig;
@@ -102,6 +104,62 @@ public final class RelicGameTests {
     private static void glow(ServerLevel level) {
         Relics.look(level.getServer(), false);
         Glow.follow(level.getServer().getAllLevels());
+    }
+
+    /**
+     * A companion's do what a player's do: what they do to her, to those near her, to the place and the anomalies there; in
+     * hand and not; and nothing once she has none, or is gone. A pig's do nothing.
+     */
+    @GameTest(template = ROOM, batch = "apoc_anomaly_relic_companion")
+    public static void companionsCarryThemToo(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer p = TestPlayers.join(h, new Vec3(5.5, 2, 3.5));
+        // #apoc:gametest/companions: a companion, here.
+        Mob her = h.spawnWithNoFreeWill(EntityType.POLAR_BEAR, new BlockPos(3, 2, 3)), pig = h.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(12, 2, 12));
+        Relic does = new Relic(List.of(
+                new Relic.Working(Set.of(Relic.Where.CARRIED), Relic.Whom.HOLDER, 0, new Effects.Attributed(Attributes.KNOCKBACK_RESISTANCE, 0.25, AttributeModifier.Operation.ADD_VALUE)),
+                new Relic.Working(Set.of(Relic.Where.HELD), Relic.Whom.OTHERS, 5, new Effects.Potion(MobEffects.GLOWING, 0, 60, false)),
+                new Relic.Working(Set.of(Relic.Where.CARRIED), Relic.Whom.ALL, 0, new Effects.Noise(20, 1))));
+        List<NoiseEvent> heard = new java.util.ArrayList<>();
+        java.util.function.Consumer<NoiseEvent> listen = heard::add;
+        NeoForge.EVENT_BUS.addListener(NoiseEvent.class, listen);
+        Relics.setForTests(Items.NETHER_STAR, does);
+        double before = her.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
+        try {
+            ItemStack relic = new ItemStack(RelicItems.GLOW_ICOSAHEDRON.get());
+            pig.setItemSlot(EquipmentSlot.MAINHAND, relic.copy());
+            her.setItemSlot(EquipmentSlot.MAINHAND, relic.copy());
+            glow(level);
+            h.assertTrue(dose(h, her.position()) > 0 && dose(h, p.position()) > 0, "hers: " + dose(h, her.position()) + ", beside her " + dose(h, p.position()));
+            h.assertTrue(h.getBlockState(new BlockPos(3, 2, 3)).is(Glow.LIGHT), "no light in her hand: " + h.getBlockState(new BlockPos(3, 2, 3)));
+            h.assertTrue(dose(h, pig.position()) == 0, "a pig's: " + dose(h, pig.position()));
+            her.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+            her.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.NETHER_STAR));
+            Relics.look(level.getServer(), true);
+            h.assertTrue(dose(h, her.position()) == 0, "put down: " + dose(h, her.position()));
+            h.assertTrue(her.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) == before + 0.25 && !p.hasEffect(MobEffects.GLOWING), "not in hand: " + her.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+            h.assertTrue(heard.size() == 1 && heard.getFirst().source() == her, "it makes a noise, hers: " + heard);
+            her.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+            her.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.NETHER_STAR));
+            Relics.look(level.getServer(), true);
+            h.assertTrue(p.hasEffect(MobEffects.GLOWING) && !her.hasEffect(MobEffects.GLOWING), "in hand: others near, not her");
+            her.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+            Relics.look(level.getServer(), true);
+            h.assertTrue(her.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) == before, "given away: " + her.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+            her.setItemSlot(EquipmentSlot.MAINHAND, relic.copy());
+            Relics.look(level.getServer(), true);
+            Vec3 there = her.position();
+            her.discard();
+            Relics.look(level.getServer(), true);
+            h.assertTrue(dose(h, there) == 0, "she is gone: " + dose(h, there));
+        } finally {
+            Relics.setForTests(Items.NETHER_STAR, null);
+            NeoForge.EVENT_BUS.unregister(listen);
+            her.discard();
+            pig.discard();
+            TestPlayers.leave(p);
+        }
+        h.succeed();
     }
 
     /** What changes an attribute, or keeps an effect on, begins as it is taken up and ends as it is put away. */
