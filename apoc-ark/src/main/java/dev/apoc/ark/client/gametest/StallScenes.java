@@ -3,8 +3,9 @@ package dev.apoc.ark.client.gametest;
 import com.mojang.logging.LogUtils;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
-import dev.apoc.ark.camp.Stalls;
-import dev.apoc.ark.ship.ArkState;
+import dev.apoc.ark.moving.MovingJobs;
+import dev.apoc.ark.moving.MovingKinds;
+import dev.apoc.ark.moving.MovingState;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -52,7 +53,7 @@ public final class StallScenes {
 
     private static Stage stage = Stage.TITLE;
     private static int ticks, index;
-    private static volatile @Nullable ArkState.Stall stall;
+    private static volatile @Nullable MovingState.Standing stall;
 
     private StallScenes() {}
 
@@ -88,7 +89,7 @@ public final class StallScenes {
             }
             case WAITING -> {
                 onServer(p -> {
-                    if (!Stalls.busy()) ArkState.get(p.server).stall().ifPresent(s -> stall = s);
+                    if (!MovingJobs.busy()) MovingState.get(p.server).standing(MovingKinds.STALL).stream().findFirst().ifPresent(s -> stall = s);
                 });
                 fly();
                 if (stall != null) {
@@ -103,7 +104,7 @@ public final class StallScenes {
     }
 
     private static void shot(Shot shot) {
-        ArkState.Stall s = stall;
+        MovingState.Standing s = stall;
         BoundingBox box = s.box();
         // The template's nose is to its north, its shop side (the lane) to its west: turned as the stall is.
         Direction nose = s.rotation().rotate(Direction.NORTH), side = s.rotation().rotate(Direction.WEST);

@@ -1,0 +1,8 @@
+{
+  "templates": ["apoc_ark:camp/sniper_nest"],
+  "footing": "flat",
+  "order": -10,
+  "step": 3,
+  "eased_step": 5,
+  "high_ground": "#apoc_ark:sniper_nest_biomes"
+}

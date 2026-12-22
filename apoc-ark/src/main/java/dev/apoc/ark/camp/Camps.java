@@ -35,6 +35,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.AABB;
@@ -147,27 +148,34 @@ public final class Camps {
         Vec3i size = camp.getSize();
         int west = coming.middle().getX() - size.getX() / 2, north = coming.middle().getZ() - size.getZ() / 2;
         BlockPos corner = new BlockPos(west, CampGround.level(level, west, north, size.getX(), size.getZ()), north);
-        placeWithMarkers(level, coming.template(), camp, corner, new StructurePlaceSettings());
+        StructurePlaceSettings settings = new StructurePlaceSettings();
+        List<StructureTemplate.StructureBlockInfo> markers = markers(camp, corner, settings);
+        camp.placeInWorld(level, corner, corner, settings, level.getRandom(), Block.UPDATE_CLIENTS);
+        put(level, coming.template(), markers, camp.getBoundingBox(settings, corner), Rotation.NONE);
         // apoc-map's map of it would show the ground as it was.
         TerrainSummary.survey(level, coming.chunks().getFirst(), coming.chunks().getLast());
         LOG.info("Placed the camp {} in {} at {}", coming.template(), level.dimension().location(), coming.middle().atY(corner.getY()));
     }
 
+    /** The data markers of {@code template} placed from {@code corner} as {@code settings} has it: what {@link #put} puts in. */
+    public static List<StructureTemplate.StructureBlockInfo> markers(StructureTemplate template, BlockPos corner, StructurePlaceSettings settings) {
+        return template.filterBlocks(corner, settings, Blocks.STRUCTURE_BLOCK);
+    }
+
     /**
-     * Places {@code template} from {@code corner} as {@code settings} has it (turned, perhaps), then puts in what its data
-     * markers name ({@link Camps}), turned with it; a bad marker is logged and left out.
+     * Puts in what the data {@code markers} of a template just placed name ({@link Camps}), turned with it; a bad marker is
+     * logged and left out.
      *
-     * @return the entities its markers put in
+     * @param filled the blocks of the template
+     * @return the entities they put in
      */
-    static List<Entity> placeWithMarkers(ServerLevel level, ResourceLocation id, StructureTemplate template, BlockPos corner, StructurePlaceSettings settings) {
-        List<StructureTemplate.StructureBlockInfo> markers = template.filterBlocks(corner, settings, Blocks.STRUCTURE_BLOCK);
-        template.placeInWorld(level, corner, corner, settings, level.getRandom(), Block.UPDATE_CLIENTS);
-        AABB box = AABB.of(template.getBoundingBox(settings, corner)).inflate(1);
+    public static List<Entity> put(ServerLevel level, ResourceLocation id, List<StructureTemplate.StructureBlockInfo> markers, BoundingBox filled, Rotation rotation) {
+        AABB box = AABB.of(filled).inflate(1);
         List<Entity> put = new ArrayList<>();
         for (StructureTemplate.StructureBlockInfo marker : markers) {
             String metadata = marker.nbt() == null ? "" : marker.nbt().getString("metadata");
             try {
-                Entity entity = mark(level, id, marker.pos(), metadata, box, settings.getRotation());
+                Entity entity = mark(level, id, marker.pos(), metadata, box, rotation);
                 if (entity != null) put.add(entity);
             } catch (CommandSyntaxException | RuntimeException e) {
                 level.setBlock(marker.pos(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);

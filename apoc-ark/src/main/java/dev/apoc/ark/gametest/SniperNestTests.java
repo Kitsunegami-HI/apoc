@@ -2,16 +2,19 @@ package dev.apoc.ark.gametest;
 
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
-import dev.apoc.ark.camp.SniperNestSites;
-import dev.apoc.ark.camp.SniperNests;
-import dev.apoc.ark.camp.StallSites;
 import dev.apoc.ark.landing.LandingArea;
+import dev.apoc.ark.moving.Before;
+import dev.apoc.ark.moving.MovingJobs;
+import dev.apoc.ark.moving.MovingKind;
+import dev.apoc.ark.moving.MovingKinds;
+import dev.apoc.ark.moving.MovingSites;
+import dev.apoc.ark.moving.MovingState;
 import dev.apoc.ark.protect.FreeBuildZone;
-import dev.apoc.ark.ship.ArkState;
 import dev.apoc.ark.ship.Safehouses;
 import dev.apoc.lib.attach.SpawnOrigin;
 import dev.apoc.lib.service.SafehouseQuery;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -54,7 +57,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * The moving high-ground sniper nest in the landing area ({@link SniperNests}, {@link SniperNestSites}), including the
+ * The moving high-ground sniper nest in the landing area ({@link MovingKinds#SNIPER_NEST}, as its data file has it), including the
  * shipped {@code apoc_ark:camp/sniper_nest} template, siting rules, downhill orientation, and epoch + voyage relocation.
  */
 @GameTestHolder(ApocArk.MODID)
@@ -65,9 +68,9 @@ public final class SniperNestTests {
     private static final ResourceLocation SHIPPED = ApocArk.id("camp/sniper_nest");
     private static final int GRASS = -61;
     private static final int TIMEOUT = 12000;
-    private static final int RADIUS = 200, DISTANCE = 128;
+    private static final int RADIUS = 200, DISTANCE = 128, STALL_GAP = 96;
     /** How far from the nest's middle the occupants and summoned ones out of its reach are put: past what is loaded round it. */
-    private static final int AWAY = SniperNests.OCCUPANT_REACH + 64;
+    private static final int AWAY = MovingJobs.OCCUPANT_REACH + 64;
     private static final AtomicLong TEST_EPOCH = new AtomicLong(0);
 
     private SniperNestTests() {}
@@ -76,7 +79,7 @@ public final class SniperNestTests {
         return h.getLevel().getServer().getLevel(Level.OVERWORLD);
     }
 
-    private record Ground(LandingArea area, StallSites.Site site) {}
+    private record Ground(LandingArea area, MovingSites.Site site) {}
 
     private static Ground ground(GameTestHelper h, Rotation rotation) {
         ServerLevel level = surface(h);
@@ -85,28 +88,25 @@ public final class SniperNestTests {
         for (int tries = 0; ; tries++) {
             int x = 1_500_000 + random.nextInt(2_000_000), z = 1_500_000 + random.nextInt(2_000_000);
             LandingArea area = new LandingArea(Level.OVERWORLD, x, z, RADIUS);
-            StallSites.Site site = StallSites.site(template, x + 150, GRASS + 1, z, rotation);
+            MovingSites.Site site = MovingSites.site(template, MovingKind.Footing.FLAT, x + 150, GRASS + 1, z, rotation);
             site.chunks().forEach(c -> level.getChunk(c.x, c.z));
             // Preload lookout samples too so high-ground checks never cross unloaded chunks.
             for (Direction d : Direction.Plane.HORIZONTAL) {
-                level.getChunk((site.centerX() + d.getStepX() * SniperNestSites.FAR_LOOKOUT) >> 4,
-                        (site.centerZ() + d.getStepZ() * SniperNestSites.FAR_LOOKOUT) >> 4);
+                level.getChunk((site.centerX() + d.getStepX() * MovingSites.FAR_LOOKOUT) >> 4,
+                        (site.centerZ() + d.getStepZ() * MovingSites.FAR_LOOKOUT) >> 4);
             }
             Ground g = new Ground(area, site);
             if (why(h, null, g, false).isEmpty() || tries == 8) return g;
         }
     }
 
-    private static SniperNestSites.Rules rules(boolean eased) {
-        return new SniperNestSites.Rules(DISTANCE, eased);
+    private static Optional<String> why(GameTestHelper h, @Nullable MovingState.Standing stall, Ground g, boolean eased) {
+        MovingKind kind = StallTests.like(MovingKinds.SNIPER_NEST, SHIPPED);
+        return MovingSites.far(surface(h), g.area(), kind, g.site(), stall == null ? List.of() : List.of(stall), false)
+                .or(() -> MovingSites.ground(surface(h), kind, g.site(), eased).reason());
     }
 
-    private static Optional<String> why(GameTestHelper h, @Nullable ArkState.Stall stall, Ground g, boolean eased) {
-        return SniperNestSites.far(surface(h), g.area(), stall, g.site(), rules(eased))
-                .or(() -> SniperNestSites.ground(surface(h), g.site(), rules(eased)));
-    }
-
-    private static void expect(GameTestHelper h, @Nullable ArkState.Stall stall, Ground g, @Nullable String reason, boolean eased, String what) {
+    private static void expect(GameTestHelper h, @Nullable MovingState.Standing stall, Ground g, @Nullable String reason, boolean eased, String what) {
         Optional<String> why = why(h, stall, g, eased);
         h.assertTrue(reason == null ? why.isEmpty() : why.equals(Optional.of(reason)),
                 what + ": the site " + (reason == null ? "will not do: " + why : "will do, or for another reason: " + why));
@@ -147,16 +147,8 @@ public final class SniperNestTests {
         Ground g = ground(h, Rotation.NONE);
         LandingArea nearAnchor = new LandingArea(Level.OVERWORLD, g.site().centerX() - DISTANCE + 2, g.site().centerZ(), RADIUS);
         expect(h, null, new Ground(nearAnchor, g.site()), "anchor", false, "near anchor");
-        ArkState.Stall nearbyStall = new ArkState.Stall(g.area().key(), Level.OVERWORLD,
-                new BlockPos(g.site().centerX(), GRASS, g.site().centerZ() + SniperNestSites.STALL_GAP - 4),
-                Rotation.NONE, new BoundingBox(g.site().centerX(), GRASS, g.site().centerZ() + SniperNestSites.STALL_GAP - 4,
-                        g.site().centerX() + 2, GRASS + 3, g.site().centerZ() + SniperNestSites.STALL_GAP - 2), List.of());
-        expect(h, nearbyStall, g, "stall", false, "near stall");
-        ArkState.Stall farStall = new ArkState.Stall(g.area().key(), Level.OVERWORLD,
-                new BlockPos(g.site().centerX(), GRASS, g.site().centerZ() + SniperNestSites.STALL_GAP + 6),
-                Rotation.NONE, new BoundingBox(g.site().centerX(), GRASS, g.site().centerZ() + SniperNestSites.STALL_GAP + 6,
-                        g.site().centerX() + 2, GRASS + 3, g.site().centerZ() + SniperNestSites.STALL_GAP + 8), List.of());
-        expect(h, farStall, g, null, false, "far from stall");
+        expect(h, stallAt(g, STALL_GAP - 4), g, "standing", false, "near stall");
+        expect(h, stallAt(g, STALL_GAP + 6), g, null, false, "far from stall");
         try {
             Safehouses.setTestQuery(new SafehouseQuery() {
                 @Override
@@ -176,6 +168,13 @@ public final class SniperNestTests {
         h.succeed();
     }
 
+    /** A shop standing {@code south} blocks south of the site's middle. */
+    private static MovingState.Standing stallAt(Ground g, int south) {
+        int x = g.site().centerX(), z = g.site().centerZ() + south;
+        return new MovingState.Standing(MovingKinds.STALL, g.area().key(), Level.OVERWORLD, SHIPPED, new BlockPos(x, GRASS, z), Rotation.NONE,
+                new BoundingBox(x, GRASS, z, x + 2, GRASS + 3, z + 2), List.of(), new Before(), true);
+    }
+
     /** Rejects sites near surface structures (within 32 blocks) while ignoring underground structures. */
     @GameTest(template = ROOM, timeoutTicks = TIMEOUT)
     public static void notNearAStructure(GameTestHelper h) {
@@ -183,7 +182,7 @@ public final class SniperNestTests {
         Ground g = ground(h, Rotation.NONE);
         Structure village = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getOrThrow(BuiltinStructures.VILLAGE_PLAINS);
         Structure mineshaft = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getOrThrow(BuiltinStructures.MINESHAFT);
-        int gap = SniperNestSites.STRUCTURE_GAP;
+        int gap = MovingSites.STRUCTURE_GAP;
         withStart(level, village, g.site().pad().maxX() + gap - 1, g.site().centerZ(),
                 () -> expect(h, null, g, "structure", false, "near village"));
         withStart(level, mineshaft, g.site().pad().maxX() + gap - 1, g.site().centerZ(),
@@ -225,7 +224,7 @@ public final class SniperNestTests {
         ServerLevel level = surface(h);
         Ground g = ground(h, Rotation.NONE);
         int cx = g.site().centerX(), cz = g.site().centerZ();
-        int look = SniperNestSites.LOOKOUT;
+        int look = MovingSites.LOOKOUT;
 
         // Build a tall hill 12 blocks north of the flat site: facing north is uphill; eased allows it.
         BlockPos hill = new BlockPos(cx, GRASS + 3, cz - look);
@@ -234,10 +233,10 @@ public final class SniperNestTests {
         try {
             expect(h, null, g, "uphill", false, "facing north toward hill");
             expect(h, null, g, null, true, "eased ignores uphill");
-            // On a raised mound on the south flank while north is lower, rotationsDownhill must not pick SOUTH (uphill).
-            List<Rotation> order = SniperNestSites.rotationsDownhill(level, cx, cz, true, level.getRandom());
+            // On a raised mound on the south flank while north is lower, downhill must not pick SOUTH (uphill).
+            List<Rotation> order = MovingSites.downhill(level, cx, cz, level.getRandom());
             h.assertTrue(!order.getFirst().rotate(Direction.NORTH).equals(Direction.NORTH),
-                    "rotationsDownhill put uphill first: " + order);
+                    "downhill put uphill first: " + order);
 
             // Add hills to the east and south too: now the site sits in a hollow.
             for (Direction d : new Direction[] {Direction.EAST, Direction.SOUTH}) {
@@ -245,10 +244,10 @@ public final class SniperNestTests {
                 level.setBlock(sideHill.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
                 level.setBlock(sideHill, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
-            Ground facingWest = new Ground(g.area(), StallSites.site(level.getStructureManager().getOrCreate(SHIPPED), cx, GRASS + 1, cz, Rotation.COUNTERCLOCKWISE_90));
+            Ground facingWest = new Ground(g.area(), MovingSites.site(level.getStructureManager().getOrCreate(SHIPPED), MovingKind.Footing.FLAT, cx, GRASS + 1, cz, Rotation.COUNTERCLOCKWISE_90));
             expect(h, null, facingWest, "hollow", false, "surrounded by higher terrain");
-            h.assertTrue(SniperNestSites.rotationsDownhill(level, cx, cz, true, level.getRandom()).getFirst() == Rotation.COUNTERCLOCKWISE_90,
-                    "rotationsDownhill should pick west when N/E/S are higher");
+            h.assertTrue(MovingSites.downhill(level, cx, cz, level.getRandom()).getFirst() == Rotation.COUNTERCLOCKWISE_90,
+                    "downhill should pick west when N/E/S are higher");
         } finally {
             for (Direction d : new Direction[] {Direction.NORTH, Direction.EAST, Direction.SOUTH}) {
                 for (int dy = 1; dy <= 3; dy++) {
@@ -287,23 +286,6 @@ public final class SniperNestTests {
         h.succeed();
     }
 
-    /** Sniper nest record and cycle survive ArkState NBT round-trips, and so do who the nests taken away had put in. */
-    @GameTest(template = ROOM)
-    public static void theSniperNestIsKept(GameTestHelper h) {
-        ArkState state = ArkState.load(new CompoundTag(), h.getLevel().registryAccess());
-        ArkState.SniperNest nest = new ArkState.SniperNest("minecraft:overworld 100 200 256 @2", Level.OVERWORLD,
-                new BlockPos(330, 64, 210), Rotation.CLOCKWISE_180, new BoundingBox(330, 64, 210, 336, 67, 216),
-                List.of(UUID.randomUUID()));
-        state.noteSniperNest(nest.cycle(), nest);
-        UUID gone = UUID.randomUUID();
-        state.noteSniperNestGone(List.of(gone));
-        ArkState again = ArkState.load(state.save(new CompoundTag(), h.getLevel().registryAccess()), h.getLevel().registryAccess());
-        h.assertTrue(again.sniperNest().equals(Optional.of(nest)) && again.sniperNestCycle().equals(Optional.of(nest.cycle())),
-                "read back: " + again.sniperNest());
-        h.assertTrue(again.sniperNestGone(gone) && !again.sniperNestGone(nest.occupants().getFirst()), "who went is not read back as it was");
-        h.succeed();
-    }
-
     // ---- Automatic placement & relocation on epoch advance and ark voyage.
 
     @BeforeBatch(batch = NEST_BATCH)
@@ -311,30 +293,32 @@ public final class SniperNestTests {
         RandomSource random = level.getRandom();
         int x = -4_000_000 - random.nextInt(2_000_000), z = 4_000_000 + random.nextInt(2_000_000);
         TEST_EPOCH.set(0);
-        SniperNests.setTestEpoch(TEST_EPOCH::get);
+        MovingJobs.setTestEpoch(TEST_EPOCH::get);
+        MovingJobs.forgetAll(level.getServer());
         ArkConfig.override(new ArkConfig.Rules(Set.of(Level.NETHER), false, true, List.of(new FreeBuildZone(Level.NETHER, 0, 0, 20))));
         ArkConfig.overrideShip(ArkConfig.Ship.DEFAULT.inDimension(Level.NETHER).over(Level.OVERWORLD, x, z, RADIUS));
         ArkConfig.overridePregen(ArkConfig.Pregen.OFF);
-        ArkConfig.overrideStall(new ArkConfig.Stall(Optional.empty(), DISTANCE));
-        ArkConfig.overrideSniperNest(new ArkConfig.SniperNest(Optional.of(SHIPPED), DISTANCE));
+        MovingKinds.override(Map.of(MovingKinds.SNIPER_NEST, StallTests.like(MovingKinds.SNIPER_NEST, SHIPPED)));
     }
 
     @AfterBatch(batch = NEST_BATCH)
     public static void afterSniperNest(ServerLevel level) {
-        SniperNests.setTestEpoch(null);
+        MovingJobs.setTestEpoch(null);
         TEST_EPOCH.set(0);
-        ArkConfig.overrideSniperNest(null);
-        ArkConfig.overrideStall(null);
+        MovingKinds.override(null);
         ArkConfig.overridePregen(null);
         ArkConfig.overrideShip(null);
         ArkConfig.override(null);
     }
 
-    private static Optional<ArkState.SniperNest> nest(MinecraftServer server) {
-        return ArkState.get(server).sniperNest();
+    /** The one that stands, whole, if one does; never more than one. */
+    private static Optional<MovingState.Standing> nest(MinecraftServer server) {
+        List<MovingState.Standing> all = MovingState.get(server).standing(MovingKinds.SNIPER_NEST);
+        if (all.size() > 1) throw new IllegalStateException("more than one: " + all);
+        return all.stream().filter(MovingState.Standing::whole).findFirst();
     }
 
-    private static void stands(GameTestHelper h, LandingArea area, ArkState.SniperNest n) {
+    private static void stands(GameTestHelper h, LandingArea area, MovingState.Standing n) {
         ServerLevel level = surface(h);
         BoundingBox box = n.box();
         long dx = (box.minX() + box.maxX()) / 2 - area.centerX(), dz = (box.minZ() + box.maxZ()) / 2 - area.centerZ();
@@ -361,7 +345,7 @@ public final class SniperNestTests {
         MinecraftServer server = h.getLevel().getServer();
         ServerLevel level = surface(h);
         LandingArea first = LandingArea.current(server).orElseThrow();
-        ArkState.SniperNest[] placed = new ArkState.SniperNest[3];
+        MovingState.Standing[] placed = new MovingState.Standing[3];
         UUID[] companionIds = new UUID[2]; // [0] synthetic occupant, [1] its summoned child; bystander spared
         // [0] an occupant away from the nest, [1] what it summoned, [2] a bystander there; [3] what [0] of companionIds
         // summoned, loaded but as far away.
@@ -371,7 +355,7 @@ public final class SniperNestTests {
 
         h.startSequence()
                 .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(nest(server).filter(n -> n.cycle().equals(first.key())).isPresent()
-                        && !SniperNests.busy(), "no sniper nest in initial area")))
+                        && !MovingJobs.busy(), "no sniper nest in initial area")))
                 .thenExecute(() -> {
                     placed[0] = nest(server).orElseThrow();
                     stands(h, first, placed[0]);
@@ -402,15 +386,16 @@ public final class SniperNestTests {
                     away[2] = armorStand(level, there.offset(-2, 0, 0), null).getUUID();
                     away[3] = armorStand(level, middle[0].offset(0, 0, AWAY), occupant.getUUID()).getUUID();
                     level.setChunkForced(awayChunks[0].x, awayChunks[0].z, false);
-                    // Add the synthetic occupants into ArkState.SniperNest so SniperNests.take clears them & their summoned children.
-                    ArkState.get(server).noteSniperNest(placed[0].cycle(), new ArkState.SniperNest(placed[0].cycle(), placed[0].dimension(),
-                            placed[0].origin(), placed[0].rotation(), placed[0].box(), List.of(occupant.getUUID(), awayOccupant.getUUID())));
+                    // The synthetic occupants came with it, too: they and whom they summoned go as it does.
+                    MovingState.Standing one = placed[0];
+                    MovingState.get(server).replace(one, new MovingState.Standing(one.kind(), one.cycle(), one.dimension(), one.template(), one.origin(),
+                            one.rotation(), one.box(), List.of(occupant.getUUID(), awayOccupant.getUUID()), one.before(), true));
                 })
                 .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(level.getEntity(away[0]) == null && level.getEntity(away[1]) == null
                         && level.getEntity(away[2]) == null, "the ones away from the nest did not unload")))
                 .thenExecute(() -> TEST_EPOCH.set(1))
                 .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(nest(server).filter(n -> n.cycle().equals(first.key() + " @1")).isPresent()
-                        && !SniperNests.busy(), "sniper nest did not move on region epoch advance")))
+                        && !MovingJobs.busy(), "sniper nest did not move on region epoch advance")))
                 .thenExecute(() -> {
                     placed[1] = nest(server).orElseThrow();
                     stands(h, first, placed[1]);
@@ -443,7 +428,7 @@ public final class SniperNestTests {
                             .over(Level.OVERWORLD, first.centerX() + 5000, first.centerZ(), RADIUS));
                 })
                 .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(nest(server).filter(n -> !n.cycle().startsWith(first.key())).isPresent()
-                        && !SniperNests.busy(), "sniper nest did not move with the ark")))
+                        && !MovingJobs.busy(), "sniper nest did not move with the ark")))
                 .thenExecute(() -> {
                     stands(h, LandingArea.current(server).orElseThrow(), nest(server).orElseThrow());
                     BoundingBox oldBox = placed[1].box();
@@ -452,11 +437,11 @@ public final class SniperNestTests {
                     }
                     // No template: the nest goes as the cycle turns, and none comes.
                     placed[2] = nest(server).orElseThrow();
-                    ArkConfig.overrideSniperNest(new ArkConfig.SniperNest(Optional.empty(), DISTANCE));
+                    MovingKinds.override(Map.of(MovingKinds.SNIPER_NEST, StallTests.like(MovingKinds.SNIPER_NEST)));
                     TEST_EPOCH.set(2);
                 })
                 .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(nest(server).isEmpty()
-                        && ArkState.get(server).sniperNestCycle().filter(c -> c.endsWith(" @2")).isPresent() && !SniperNests.busy(),
+                        && MovingState.get(server).done(MovingKinds.SNIPER_NEST).filter(c -> c.endsWith(" @2")).isPresent() && !MovingJobs.busy(),
                         "the sniper nest stayed with no template")))
                 .thenExecute(() -> {
                     BoundingBox oldBox = placed[2].box();
