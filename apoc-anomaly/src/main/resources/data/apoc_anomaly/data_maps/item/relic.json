@@ -27,6 +27,278 @@
         }
       ]
     },
+    "apoc_anomaly:calling_ring": {
+      "does": [
+        {
+          "when": [
+            "carried",
+            "lying"
+          ],
+          "effect": {
+            "type": "apoc_anomaly:noise",
+            "loudness": 40,
+            "every": 6,
+            "sound": "apoc_anomaly:calling_ring.toll"
+          }
+        },
+        {
+          "when": [
+            "held",
+            "lying"
+          ],
+          "effect": {
+            "type": "apoc_anomaly:glow",
+            "level": 6,
+            "tint": "gold"
+          }
+        }
+      ]
+    },
+    "apoc_anomaly:hush_polyhedron": {
+      "does": [
+        {
+          "when": [
+            "carried",
+            "lying"
+          ],
+          "radius": 6,
+          "effect": {
+            "type": "apoc_anomaly:quiet",
+            "by": 0.5
+          }
+        },
+        {
+          "when": [
+            "carried",
+            "lying"
+          ],
+          "whom": "people",
+          "radius": 6,
+          "effect": {
+            "type": "apoc_anomaly:muffle",
+            "left": 0.35
+          }
+        }
+      ]
+    },
+    "apoc_anomaly:evergreen_spiral": {
+      "does": [
+        {
+          "when": [
+            "carried",
+            "lying"
+          ],
+          "whom": "people",
+          "radius": 5,
+          "effect": {
+            "type": "apoc_anomaly:mend",
+            "health": 0.15,
+            "exhaustion": 0.3
+          }
+        },
+        {
+          "when": [
+            "held",
+            "lying"
+          ],
+          "effect": {
+            "type": "apoc_anomaly:glow",
+            "level": 7,
+            "tint": "green"
+          }
+        }
+      ]
+    },
+    "apoc_anomaly:inverted_top": {
+      "does": [
+        {
+          "when": [
+            "carried"
+          ],
+          "effect": {
+            "type": "apoc_anomaly:attribute",
+            "attribute": "minecraft:generic.jump_strength",
+            "amount": 0.2,
+            "operation": "add_multiplied_base"
+          }
+        },
+        {
+          "when": [
+            "carried"
+          ],
+          "effect": {
+            "type": "apoc_anomaly:attribute",
+            "attribute": "minecraft:generic.gravity",
+            "amount": -0.45,
+            "operation": "add_multiplied_base"
+          }
+        },
+        {
+          "when": [
+            "carried"
+          ],
+          "effect": {
+            "type": "apoc_anomaly:attribute",
+            "attribute": "minecraft:generic.fall_damage_multiplier",
+            "amount": -0.5,
+            "operation": "add_multiplied_base"
+          }
+        },
+        {
+          "when": [
+            "carried"
+          ],
+          "effect": {
+            "type": "apoc_anomaly:tossed",
+            "by": 2
+          }
+        },
+        {
+          "when": [
+            "held",
+            "lying"
+          ],
+          "effect": {
+            "type": "apoc_anomaly:glow",
+            "level": 8,
+            "tint": "violet"
+          }
+        }
+      ]
+    },
+    "apoc_anomaly:thunder_core": {
+      "does": [
+        {
+          "when": [
+            "carried"
+          ],
+          "effect": {
+            "type": "apoc_anomaly:discharge",
+            "damage": 8,
+            "sound": "apoc_anomaly:thunder_core.strike"
+          }
+        },
+        {
+          "when": [
+            "carried"
+          ],
+          "effect": {
+            "type": "apoc_anomaly:shock",
+            "damage": 2,
+            "every": 2,
+            "sound": "apoc_anomaly:thunder_core.shock"
+          }
+        },
+        {
+          "when": [
+            "held",
+            "lying"
+          ],
+          "effect": {
+            "type": "apoc_anomaly:glow",
+            "level": 10,
+            "tint": "blue"
+          }
+        }
+      ]
+    },
+    "apoc_anomaly:seeking_cone": {
+      "does": [
+        {
+          "when": [
+            "held",
+            "lying"
+          ],
+          "radius": 64,
+          "effect": {
+            "type": "apoc_anomaly:seek"
+          }
+        },
+        {
+          "when": [
+            "carried",
+            "lying"
+          ],
+          "radius": 12,
+          "effect": {
+            "type": "apoc_anomaly:chime",
+            "loudness": 24,
+            "every": 3,
+            "sound": "apoc_anomaly:seeking_cone.chime"
+          }
+        },
+        {
+          "when": [
+            "held",
+            "lying"
+          ],
+          "effect": {
+            "type": "apoc_anomaly:glow",
+            "level": 4,
+            "tint": "white"
+          }
+        }
+      ]
+    },
+    "apoc_anomaly:thermostatic_prism": {
+      "does": [
+        {
+          "when": [
+            "carried",
+            "lying"
+          ],
+          "whom": "people",
+          "radius": 6,
+          "effect": {
+            "type": "apoc_anomaly:warmth",
+            "celsius": 20
+          }
+        },
+        {
+          "when": [
+            "carried"
+          ],
+          "effect": {
+            "type": "apoc_anomaly:beacon"
+          }
+        },
+        {
+          "when": [
+            "held",
+            "lying"
+          ],
+          "effect": {
+            "type": "apoc_anomaly:glow",
+            "level": 9,
+            "tint": "red"
+          }
+        }
+      ]
+    },
+    "apoc_anomaly:zero_crystal": {
+      "does": [
+        {
+          "when": [
+            "carried"
+          ],
+          "radius": 10,
+          "effect": {
+            "type": "apoc_anomaly:rouse"
+          }
+        },
+        {
+          "when": [
+            "held",
+            "lying"
+          ],
+          "effect": {
+            "type": "apoc_anomaly:glow",
+            "level": 13,
+            "tint": "white"
+          }
+        }
+      ]
+    },
     "apoc_anomaly:bottled_cloud": {
       "does": [
         {

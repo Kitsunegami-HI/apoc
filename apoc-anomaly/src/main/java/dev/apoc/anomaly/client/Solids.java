@@ -8,6 +8,7 @@ import dev.apoc.anomaly.ApocAnomaly;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiFunction;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -112,7 +113,8 @@ public final class Solids {
         }
         for (int i = 0; i < sides; i++) {
             int j = (i + 1) % sides;
-            faces.add(new Vector3f[] {bottom[i], top[i], top[j], bottom[j]});
+            // To a point it is triangles: with two corners in one place a face has no way it looks, and is not drawn.
+            faces.add(head <= 0 ? new Vector3f[] {bottom[i], top[i], bottom[j]} : foot <= 0 ? new Vector3f[] {bottom[i], top[i], top[j]} : new Vector3f[] {bottom[i], top[i], top[j], bottom[j]});
             if (head > 0) faces.add(new Vector3f[] {v(0, half, 0), top[j], top[i]});
             if (foot > 0) faces.add(new Vector3f[] {v(0, -half, 0), bottom[i], bottom[j]});
         }
@@ -212,7 +214,21 @@ public final class Solids {
      * where nothing lights them (what glows by itself).
      */
     public static void draw(Solid solid, PoseStack pose, VertexConsumer into, int argb, float facets, int light) {
+        draw(solid, pose, into, argb, facets, light, false);
+    }
+
+    /**
+     * The same for what shines, into a buffer of {@link #GLOW}: as bright whichever way a face looks. {@link #draw} has it
+     * darker where the game's light does not fall on it, by which even what glows looks dull from below.
+     */
+    public static void shine(Solid solid, PoseStack pose, VertexConsumer into, int argb, float facets) {
+        draw(solid, pose, into, argb, facets, LightTexture.FULL_BRIGHT, true);
+    }
+
+    private static void draw(Solid solid, PoseStack pose, VertexConsumer into, int argb, float facets, int light, boolean shines) {
         PoseStack.Pose last = pose.last();
+        // The light comes from above, in the world and in a slot; and a slot's pose is upside down.
+        float up = shines ? last.pose().determinant3x3() < 0 ? -1 : 1 : 0;
         for (Vector3f[] f : solid.faces()) {
             Vector3f normal = new Vector3f(f[1]).sub(f[0]).cross(new Vector3f(f[2]).sub(f[0]));
             if (normal.lengthSquared() < 1.0e-12f) continue;
@@ -228,10 +244,10 @@ public final class Solids {
             }
             // As quads, each one or two of the fan's triangles.
             for (int i = 1; i + 1 < f.length; i += 2) {
-                corner(into, last, f[0], normal, color, light);
-                corner(into, last, f[i], normal, color, light);
-                corner(into, last, f[i + 1], normal, color, light);
-                corner(into, last, f[Math.min(i + 2, f.length - 1)], normal, color, light);
+                corner(into, last, f[0], normal, up, color, light);
+                corner(into, last, f[i], normal, up, color, light);
+                corner(into, last, f[i + 1], normal, up, color, light);
+                corner(into, last, f[Math.min(i + 2, f.length - 1)], normal, up, color, light);
             }
         }
     }
@@ -240,7 +256,10 @@ public final class Solids {
         return Mth.clamp((int) (part * by), 0, 255);
     }
 
-    private static void corner(VertexConsumer into, PoseStack.Pose pose, Vector3f at, Vector3f normal, int color, int light) {
-        into.addVertex(pose, at.x, at.y, at.z).setColor(color).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, normal.x, normal.y, normal.z);
+    /** @param up not 0: it is lit from there, whatever {@code normal} is */
+    private static void corner(VertexConsumer into, PoseStack.Pose pose, Vector3f at, Vector3f normal, float up, int color, int light) {
+        VertexConsumer on = into.addVertex(pose, at.x, at.y, at.z).setColor(color).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light);
+        if (up != 0) on.setNormal(0, up, 0);
+        else on.setNormal(pose, normal.x, normal.y, normal.z);
     }
 }

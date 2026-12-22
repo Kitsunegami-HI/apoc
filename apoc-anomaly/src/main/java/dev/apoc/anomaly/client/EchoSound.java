@@ -1,7 +1,7 @@
 package dev.apoc.anomaly.client;
 
 import dev.apoc.anomaly.ApocAnomaly;
-import dev.apoc.anomaly.mixin.ChannelSource;
+import dev.apoc.anomaly.mixin.client.ChannelAccessor;
 import net.minecraft.client.resources.sounds.AbstractSoundInstance;
 import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -67,7 +67,7 @@ final class EchoSound extends AbstractSoundInstance {
         static void plays(PlaySoundSourceEvent event) {
             if (!(event.getSound() instanceof EchoSound) || !built()) return;
             // The source is the sound's alone, and gone with it.
-            int source = ((ChannelSource) event.getChannel()).apoc_anomaly$source();
+            int source = ((ChannelAccessor) event.getChannel()).apoc_anomaly$source();
             AL10.alSourcei(source, EXTEfx.AL_DIRECT_FILTER, dull);
             AL11.alSource3i(source, EXTEfx.AL_AUXILIARY_SEND_FILTER, hall, 0, EXTEfx.AL_FILTER_NULL);
             AL10.alGetError();

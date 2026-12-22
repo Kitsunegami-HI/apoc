@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "apoc_anomaly:item/sealing_case_full",
+    "layer1": "apoc_anomaly:item/sealing_case_light"
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "message_id": "apoc_anomaly.thunder_core",
+  "scaling": "never",
+  "exhaustion": 0.1
+}
