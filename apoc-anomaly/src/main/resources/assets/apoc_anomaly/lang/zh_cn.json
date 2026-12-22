@@ -70,5 +70,11 @@
   "subtitles.apoc_anomaly.ball_lightning.hum": "球状闪电：噼啪作响",
   "subtitles.apoc_anomaly.ball_lightning.goes_off": "球状闪电：落雷",
   "subtitles.apoc_anomaly.ball_lightning.returns": "球状闪电：重新聚起",
-  "subtitles.apoc_anomaly.echo.again": "回声：刚才的动静"
+  "subtitles.apoc_anomaly.echo.again": "回声：刚才的动静",
+  "apoc_anomaly.black_well.log": "沾灰的笔记本",
+  "apoc_anomaly.black_well.log.1": "第一天\n\n墙边那团黑的，手伸进去没事，我就整个人进去了。\n\n出来是间屋子，四面都是墙，没有门。进来的地方什么也没留下，回不去。",
+  "apoc_anomaly.black_well.log.2": "第二天\n\n屋里还有一团，和外头那团一个样，只有中间不同。外头那团中间是亮的，我记得清楚。\n\n这一团中间是灰的。",
+  "apoc_anomaly.black_well.log.3": "第五天\n\n一直守着它。还是灰的。\n\n亮的那头是好地方，灰的那头能是什么地方？\n\n等它亮。",
+  "apoc_anomaly.black_well.log.4": "第九天\n\n水没了。\n\n敲墙，没有人敲回来。",
+  "apoc_anomaly.black_well.log.5": "第十一天\n\n还是灰的。\n\n我不进去。"
 }
