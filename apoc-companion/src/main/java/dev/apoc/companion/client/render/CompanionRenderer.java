@@ -64,6 +64,11 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
     private static final float STANCE_FADE = 0.25F, GUN_FADE = 0.15F, FIRE_FADE = 0.05F, RELOAD_FADE = 0.1F, FACE_FADE = 0.12F;
     /** Between her blinks (seconds): at least, and at most this much more. */
     private static final float BLINK_GAP = 2.5F, BLINK_GAP_MORE = 3.5F;
+    /**
+     * How far up she is drawn on a seat, in blocks: vanilla has a rider's hips 0.7 over their feet, sitting or not; her
+     * sitting clip has her sit on something low, her feet on the ground.
+     */
+    private static final float SEATED_UP = 0.3F;
     /** For the screenshot scenes: no blinking (a shot may catch her eyes shut). */
     public static volatile boolean blinks = true;
 
@@ -130,6 +135,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         } else {
             pose.mulPose(Axis.YP.rotationDegrees(180 - bodyYaw));
         }
+        if (seated(companion)) pose.translate(0, SEATED_UP, 0);
         if (companion.deathTime > 0 && !Ragdolls.limp(companion)) {
             float fall = Mth.sqrt((companion.deathTime + partialTick - 1) / 20F * 1.6F);
             pose.mulPose(Axis.ZP.rotationDegrees(Math.min(fall, 1) * 90));
@@ -153,6 +159,11 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         super.render(companion, yaw, partialTick, pose, buffers, light);
     }
 
+    /** Whether she sits on something that has its riders sit: a ferry's bench, a boat. Not carried, nor in a bed. */
+    private static boolean seated(CompanionEntity companion) {
+        return companion.getVehicle() != null && companion.getVehicle().shouldRiderSit() && Carrying.carrier(companion) == null && !Carrying.inBed(companion);
+    }
+
     /**
      * Her clips, from what she is doing ({@link Moves}): her body's on the base layer, at the speed she goes; how she holds
      * a gun on the upper layer, a round's kick and a reload over it until they are done; a lean; one-off actions over all.
@@ -166,8 +177,9 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
 
         // Her horizontal speed along where her body faces, and to her left (blocks a tick).
         float bodyYaw = Mth.rotLerp(partialTick, companion.yBodyRotO, companion.yBodyRot) * Mth.DEG_TO_RAD;
-        boolean carried = Carrying.carrier(companion) != null, bed = Carrying.inBed(companion);
-        double dx = companion.getX() - companion.xo, dz = companion.getZ() - companion.zo;
+        boolean carried = Carrying.carrier(companion) != null, bed = Carrying.inBed(companion), riding = companion.isPassenger();
+        // On a seat her legs do nothing, however fast it goes.
+        double dx = riding ? 0 : companion.getX() - companion.xo, dz = riding ? 0 : companion.getZ() - companion.zo;
         double fx = -Mth.sin(bodyYaw), fz = Mth.cos(bodyYaw);
         double forward = dx * fx + dz * fz, sideways = dx * fz - dz * fx;
         // Down, or limp (out cold, waiting to be rescued): her clips have her lying ({@code downed}), under her ragdoll if she has one.
@@ -186,7 +198,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         }
         boolean reloading = seen.reloadStart >= 0 && now - seen.reloadStart < seen.reloadLength;
         Moves.State state = new Moves.State(downed, climbing, swimming, airborne, dy > 0.01,
-                companion.stance(), forward, sideways, companion.keepsShop(), kind, companion.gun(), reloading, companion.reloadDry(), companion.lean(), carried, bed);
+                seated(companion) ? dev.apoc.companion.Doing.Stance.SIT : companion.stance(), forward, sideways, companion.keepsShop(), kind, companion.gun(), reloading, companion.reloadDry(), companion.lean(), carried, bed);
         Moves.Choice choice = Moves.choose(state);
 
         // Base: her stance and gait; a landing plays out where she stands.
