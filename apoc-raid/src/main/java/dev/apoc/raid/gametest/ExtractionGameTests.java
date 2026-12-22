@@ -14,7 +14,9 @@ import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.director.Director;
 import dev.apoc.raid.director.DirectorSettings;
 import dev.apoc.raid.extraction.ExtractionPoints;
+import dev.apoc.raid.extraction.ExtractionBeacons;
 import dev.apoc.raid.extraction.Extractions;
+import dev.apoc.raid.extraction.LitBeacon;
 import dev.apoc.raid.sortie.Intel;
 import dev.apoc.raid.sortie.Sorties;
 import dev.apoc.raid.squad.Squads;
@@ -463,6 +465,99 @@ public final class ExtractionGameTests {
             Extractions.tick(player, h.getLevel().getGameTime() + RaidConfig.signalSeconds() * 20L);
             h.assertTrue(Sorties.current(player).active(), "picked up far from the flare");
             h.assertFalse(Extractions.signalling(player), "the lost signal still burns");
+        } finally {
+            SortieTestHooks.refuse = null;
+            cleanUp(squads, player, idle);
+        }
+        h.succeed();
+    }
+
+    /**
+     * A beacon needs a sortie, but no open sky; set down, it is used up, hums, and after beaconSeconds extracts its owner
+     * and the squadmates by it.
+     */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void beaconExtracts(GameTestHelper h) {
+        Squads squads = Squads.of(h.getLevel().getServer());
+        BlockPos landing = h.absolutePos(MARKER);
+        ServerPlayer player = onSortie(h, landing, 1.5, 0, 1.5);
+        ServerPlayer mate = onSortie(h, landing, 2.5, 0, 1.5);
+        ServerPlayer farMate = onSortie(h, landing, 1.5, 0, 1.5);
+        ServerPlayer stranger = onSortie(h, landing, 0.5, 0, 1.5);
+        try {
+            squad(squads, player, mate);
+            squad(squads, player, farMate);
+            Vec3 at = player.position();
+            farMate.moveTo(at.x + RaidConfig.beaconRadius() + 0.5, at.y, at.z);
+            h.setBlock(1, 2, 1, Blocks.STONE);
+            player.setGameMode(GameType.SURVIVAL);
+            player.setOnGround(true);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ExtractionBeacons.ITEM.get()));
+            player.getMainHandItem().use(h.getLevel(), player, InteractionHand.MAIN_HAND);
+            h.assertTrue(ExtractionBeacons.burning(player) && player.getMainHandItem().isEmpty(), "not set down, or not used up");
+            LitBeacon beacon = ExtractionBeacons.of(player);
+            h.assertTrue(beacon.position().distanceTo(at) < 0.01, "it is at " + beacon.position() + ", not at " + at);
+            long now = h.getLevel().getGameTime(), ticks = RaidConfig.beaconSeconds() * 20L;
+            SortieTestHooks.recordNoise();
+            Extractions.tick(player, now + 1);
+            Extractions.tick(player, now + 20);
+            List<NoiseEvent> noises = SortieTestHooks.stopNoise();
+            h.assertTrue(noises.stream().filter(n -> n.kind().equals(ExtractionBeacons.BEACON) && n.loudness() == (float) RaidConfig.beaconLoudness()).count() == 1, "its hum: " + noises);
+            Extractions.tick(player, now + ticks - 1);
+            h.assertTrue(Sorties.current(player).active() && ExtractionBeacons.burning(player), "it did not wait its " + RaidConfig.beaconSeconds() + " s");
+            Extractions.tick(player, now + ticks);
+            h.assertFalse(Sorties.current(player).active(), "its owner was not extracted");
+            h.assertFalse(Sorties.current(mate).active(), "the squadmate by it was not extracted");
+            h.assertTrue(Sorties.current(farMate).active(), "a squadmate away from it was extracted");
+            h.assertTrue(Sorties.current(stranger).active(), "a stranger was extracted");
+            h.assertTrue(beacon.isRemoved() && !ExtractionBeacons.burning(player), "it still burns");
+        } finally {
+            SortieTestHooks.stopNoise();
+            cleanUp(squads, player, mate, farMate, stranger);
+        }
+        h.succeed();
+    }
+
+    /**
+     * No beacon off a sortie, in the air, twice, or when a mod refuses apoc_raid:light_beacon, and then it is not used up.
+     * A shove does not put it out, walking off does, for good; so does being down as it ends.
+     */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void beaconRefusalsAndLoss(GameTestHelper h) {
+        Squads squads = Squads.of(h.getLevel().getServer());
+        ServerPlayer player = onSortie(h, h.absolutePos(MARKER), 1.5, 0, 1.5);
+        ServerPlayer idle = RaidTestPlayers.at(h, 1.5, 0, 1.5);
+        try {
+            Sorties.abandon(idle);
+            idle.setOnGround(true);
+            h.assertFalse(ExtractionBeacons.light(idle), "one was lit off a sortie");
+            player.setGameMode(GameType.SURVIVAL);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ExtractionBeacons.ITEM.get()));
+            player.setOnGround(false);
+            player.getMainHandItem().use(h.getLevel(), player, InteractionHand.MAIN_HAND);
+            h.assertTrue(!ExtractionBeacons.burning(player) && !player.getMainHandItem().isEmpty(), "one was lit in the air, or used up");
+            player.setOnGround(true);
+            SortieTestHooks.refuse = ExtractionBeacons.LIGHT_BEACON;
+            h.assertFalse(ExtractionBeacons.light(player), "a refused beacon was lit");
+            SortieTestHooks.refuse = null;
+            h.assertTrue(ExtractionBeacons.light(player), "it was not lit");
+            h.assertFalse(ExtractionBeacons.light(player), "a second was lit while the first burns");
+            LitBeacon first = ExtractionBeacons.of(player);
+            Vec3 at = player.position();
+            long now = h.getLevel().getGameTime(), ticks = RaidConfig.beaconSeconds() * 20L;
+            player.moveTo(at.x + 0.9, at.y, at.z);
+            Extractions.tick(player, now + 10);
+            h.assertTrue(ExtractionBeacons.burning(player), "a shove put it out");
+            player.moveTo(at.x + 1.2, at.y, at.z);
+            Extractions.tick(player, now + 20);
+            h.assertTrue(!ExtractionBeacons.burning(player) && first.isRemoved(), "walked off it, it still burns");
+            player.moveTo(at);
+            Extractions.tick(player, now + ticks);
+            h.assertTrue(Sorties.current(player).active(), "extracted by a beacon that had gone out");
+            h.assertTrue(ExtractionBeacons.light(player), "no second one after the first went out");
+            SortieTestHooks.refuse = ExtractionBeacons.LIGHT_BEACON;
+            Extractions.tick(player, now + ticks);
+            h.assertTrue(Sorties.current(player).active() && !ExtractionBeacons.burning(player), "down as it ended, still extracted by it");
         } finally {
             SortieTestHooks.refuse = null;
             cleanUp(squads, player, idle);
