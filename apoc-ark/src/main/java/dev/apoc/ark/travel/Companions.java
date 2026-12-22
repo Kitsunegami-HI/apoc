@@ -4,6 +4,7 @@ import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.ArkMilestones;
 import dev.apoc.ark.cabin.Cabins;
+import dev.apoc.ark.ferry.FerryCabin;
 import dev.apoc.ark.landing.Jumps;
 import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.lib.attach.TravelPermit;
@@ -11,14 +12,17 @@ import dev.apoc.lib.data.Milestones;
 import dev.apoc.lib.event.SortieEvent;
 import dev.apoc.lib.service.ArkQuery;
 import dev.apoc.lib.service.CompanionQuery;
+import dev.apoc.lib.service.CraftCabin;
 import dev.apoc.lib.service.MedicalApi;
 import dev.apoc.lib.tag.ApocTags;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -35,12 +39,15 @@ import net.minecraft.world.entity.Leashable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.horse.AbstractChestedHorse;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -50,7 +57,9 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
  * Who comes along when a player changes dimension with a travel permit (a landing pod, an extraction, the beacon):
  *
  * <ul>
- *   <li>one companion: the nearest entity in {@code #apoc:companion} that the player owns, on duty (lib 1.25.0), within
+ *   <li>the companions they have taken on ({@link CompanionQuery#ownerOf}) that are on duty (lib 1.25.0): leaving an ark
+ *   dimension, all who can go, wherever in it; from anywhere else, those within {@value #FOLLOW_RANGE} blocks;</li>
+ *   <li>one pet: the nearest other entity in {@code #apoc:companion} that the player owns, within
  *   {@value #FOLLOW_RANGE} blocks and following them: on their lead, or else neither told to sit nor kept to a home area
  *   (a maid in home mode);</li>
  *   <li>coming back aboard (into an ark dimension from outside it), and going home to one's own cabin by lift, also one
@@ -67,7 +76,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
  * comes as carried (apoc-companion takes her aboard with whoever carries her).
  *
  * The gate gathers them as the player leaves ({@link TravelGate}); once the player has arrived, each gets a permit of
- * its own and follows to where the player stands. A change of dimension rebuilds the entity from its saved data, so its
+ * its own and follows: into a place in the ferry the player arrives in ({@link FerryCabin}), else beside them. A change of dimension rebuilds the entity from its saved data, so its
  * owner, inventory, attachments and lead come with it; the lead is tied again on the animal's first tick there. Players
  * without a permit (an operator's {@code /tp}, a portal) take nobody, nor does one who jumps off the ark
  * ({@code Jumps}).
@@ -92,9 +101,13 @@ public final class Companions {
 
     /** The player is leaving for {@code to} with a permit: picks who comes along (nobody with one who jumped off the ark). */
     static void gather(ServerPlayer player, ResourceKey<Level> to) {
-        List<Entity> going = new ArrayList<>(2);
+        List<Entity> going = new ArrayList<>();
+        // By lift the hires go as a party of their own ({@link #rideLift}).
         boolean lift = Cabins.inCabins(player.level()) || ArkDimension.isCabins(to);
-        if (!Jumps.jumping(player)) follower(player).filter(e -> !lift || CompanionQuery.get().ownerOf(e) == null).ifPresent(going::add);
+        if (!Jumps.jumping(player)) {
+            if (!lift) going.addAll(hires(player));
+            follower(player).ifPresent(going::add);
+        }
         ArkConfig.Rules rules = ArkConfig.rules();
         if (!Jumps.jumping(player) && (rules.isArk(to) && !rules.isArk(player.level().dimension()) || Cabins.leadsLivestock(player, to))) {
             leashed(player).filter(e -> !going.contains(e)).ifPresent(going::add);
@@ -108,21 +121,12 @@ public final class Companions {
         CompanionQuery query = CompanionQuery.get();
         ServerLevel to = player.serverLevel();
         if (!ArkConfig.rules().isArk(from.dimension()) || !ArkConfig.rules().isArk(to.dimension())) return;
+        Set<BlockPos> taken = new HashSet<>();
         for (UUID id : query.onDutyOf(player.getUUID())) {
             Entity member = from.getEntity(id);
             if (!(member instanceof LivingEntity living) || !living.isAlive() || member.isPassenger() || member.isVehicle()
                     || !player.getUUID().equals(query.ownerOf(member)) || query.countedDead(id) || MedicalApi.get().isDowned(living)) continue;
-            Vec3 at = player.position();
-            for (Direction side : Direction.Plane.HORIZONTAL) {
-                BlockPos spot = player.blockPosition().relative(side);
-                if (Cabins.inCabins(to) && Cabins.roomAt(to, spot).isEmpty()) continue;
-                Vec3 next = Vec3.atBottomCenterOf(spot);
-                if (to.noCollision(member, member.getBoundingBox().move(next.subtract(member.position())))
-                        && to.getBlockState(spot.below()).isFaceSturdy(to, spot.below(), Direction.UP)) {
-                    at = next;
-                    break;
-                }
-            }
+            Vec3 at = beside(player, member, taken);
             if (from == to) member.teleportTo(at.x, at.y, at.z);
             else {
                 TravelPermit.grant(member, to.dimension(), PERMIT_TICKS, ISSUER);
@@ -132,10 +136,58 @@ public final class Companions {
         }
     }
 
-    /** The nearest companion of {@code player}'s that is following them. */
+    /**
+     * A free spot for {@code member} to stand beside {@code player}, where they are: a block of floor near them, in their
+     * sight, none of {@code taken}, which it joins; where they stand if there is none.
+     */
+    private static Vec3 beside(ServerPlayer player, Entity member, Set<BlockPos> taken) {
+        ServerLevel level = player.serverLevel();
+        BlockPos at = player.blockPosition();
+        for (BlockPos p : BlockPos.withinManhattan(at, 2, 1, 2)) {
+            if (p.getX() == at.getX() && p.getZ() == at.getZ() || taken.contains(p)) continue;
+            if (Cabins.inCabins(level) && Cabins.roomAt(level, p).isEmpty()) continue;
+            Vec3 spot = Vec3.atBottomCenterOf(p);
+            if (!level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP)
+                    || !level.noCollision(member, member.getDimensions(Pose.STANDING).makeBoundingBox(spot))
+                    || level.clip(new ClipContext(player.getEyePosition(), spot.add(0, 1, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getType() != HitResult.Type.MISS) continue;
+            taken.add(p.immutable());
+            return spot;
+        }
+        return player.position();
+    }
+
+    /**
+     * The companions {@code player} has taken on who go where they go, the nearest first: on duty, in their world, and
+     * leaving the ark, all who are up and about, not lying in a bed nor on anyone's shoulder or mount but a ferry's seat;
+     * from anywhere else, those who follow them ({@link #isFollowing}), down or not.
+     */
+    public static List<Entity> hires(ServerPlayer player) {
+        CompanionQuery query = CompanionQuery.get();
+        boolean ark = ArkConfig.rules().isArk(player.level().dimension());
+        return query.onDutyOf(player.getUUID()).stream().map(player.serverLevel()::getEntity)
+                .filter(e -> e != null && player.getUUID().equals(query.ownerOf(e)) && !query.countedDead(e.getUUID()) && (ark ? able(e) : isFollowing(e, player)))
+                .sorted(Comparator.comparingDouble(e -> e.distanceToSqr(player))).toList();
+    }
+
+    /** Whether {@code entity} is up and about: alive, not down, not in a bed, on nothing but a ferry's seat, carrying nobody. */
+    private static boolean able(Entity entity) {
+        return entity instanceof LivingEntity living && living.isAlive() && !living.isSleeping() && !MedicalApi.get().isDowned(living)
+                && !entity.isVehicle() && (!entity.isPassenger() || CraftCabin.get().placed(entity));
+    }
+
+    /** {@code players}, and after them their companions who go with them ({@link #hires}) and can sit up: who sits in a ferry that takes them. */
+    public static List<LivingEntity> withThem(List<ServerPlayer> players) {
+        List<LivingEntity> all = new ArrayList<>(players);
+        for (ServerPlayer player : players) {
+            for (Entity hire : hires(player)) if (able(hire) && !all.contains(hire)) all.add((LivingEntity) hire);
+        }
+        return all;
+    }
+
+    /** The nearest pet of {@code player}'s that is following them: a companion, but none they have taken on ({@link #hires}). */
     public static Optional<Entity> follower(ServerPlayer player) {
         AABB around = player.getBoundingBox().inflate(FOLLOW_RANGE);
-        return player.level().getEntities(player, around, e -> isFollowing(e, player)).stream()
+        return player.level().getEntities(player, around, e -> isFollowing(e, player) && CompanionQuery.get().ownerOf(e) == null).stream()
                 .min(Comparator.comparingDouble(e -> e.distanceToSqr(player)));
     }
 
@@ -185,6 +237,7 @@ public final class Companions {
         ServerLevel there = player.serverLevel();
         Integer extracted = EXTRACTING.remove(player.getUUID());
         boolean extraction = extracted != null && extracted == player.server.getTickCount();
+        Set<BlockPos> taken = new HashSet<>();
         for (Entity entity : going.entities) {
             if (entity.isRemoved() || !entity.isAlive() || entity.level() == there) continue;
             // A full cabin turns it away at the door, and it would be lost on the way (the old one is gone by then).
@@ -193,12 +246,14 @@ public final class Companions {
             boolean down = extraction && entity instanceof LivingEntity l && MedicalApi.get().isDowned(l);
             Optional<GlobalPos> infirmary = down ? ArkQuery.get().returnPoint(player, ArkQuery.Return.CASUALTY) : Optional.empty();
             ServerLevel to = infirmary.map(p -> player.server.getLevel(p.dimension())).orElse(there);
-            Vec3 at = infirmary.isPresent() && to != null ? Vec3.atBottomCenterOf(infirmary.get().pos()) : player.position();
+            boolean casualty = infirmary.isPresent() && to != null;
+            Vec3 at = casualty ? Vec3.atBottomCenterOf(infirmary.get().pos()) : beside(player, entity, taken);
             if (to == null) to = there;
             TravelPermit.grant(entity, to.dimension(), PERMIT_TICKS, ISSUER);
             Entity arrived = entity.level() == to ? entity : entity.changeDimension(new DimensionTransition(to, at, Vec3.ZERO, entity.getYRot(), entity.getXRot(),
                     DimensionTransition.DO_NOTHING));
             if (arrived != null && arrived.level() == to && arrived.position().distanceToSqr(at) > 1e-4) arrived.teleportTo(at.x, at.y, at.z);
+            if (arrived instanceof LivingEntity living && !casualty && able(living) && CompanionQuery.get().ownerOf(arrived) != null) FerryCabin.arrive(player, arrived);
             if (arrived != null && ArkConfig.rules().isArk(there.dimension())) Milestones.grant(player, ArkMilestones.COMPANION);
             // Extracted with him: no lethal wound, no bleeding; one down brought round (apoc-medical).
             if (extraction && arrived instanceof LivingEntity companion) MedicalApi.get().extracted(companion);

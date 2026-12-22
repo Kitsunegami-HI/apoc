@@ -22,6 +22,7 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // -ParkScenes=chart: the chart table on the bridge and its screen, a vote, the chat once one has passed (ChartScenes).
 // -ParkScenes=cabins: the cabin lift and its screen, a furnished T1 and a T3. Add raid and trade in run/mods for paid upgrades and decorations.
 // -ParkScenes=repair: the repair station on the bridge and its screen, repairing the engine back into action (RepairScenes).
+// -ParkScenes=aboard: at the ferry's helm, on its benches, and the take-off (AboardScenes; with companions, from apoc-companion).
 // -ParkScenes=raid: an air raid: the warning, raiders over the deck, a hit on a module, a raider close up (RaidScenes).
 // -ParkScenes=style: the ark-style building blocks in a show piece, by day and by night (StyleScenes).
 // -ParkScenes=stall, with the jars of apoc-trade, apoc-companion, apoc-gear and apoc-mobs in run/mods: 千両屋 put in the

@@ -1,5 +1,6 @@
 package dev.apoc.ark.ferry;
 
+import dev.apoc.ark.travel.Companions;
 import dev.apoc.fx.CameraPoint;
 import dev.apoc.fx.CameraShot;
 import dev.apoc.fx.CameraShots;
@@ -10,7 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * What those a ferry fetches see as it leaves: they sit on its benches, its doors shutting, and the camera goes up with
+ * What those a ferry fetches see as it leaves: they sit on its benches, their companions with them, its doors shutting, and the camera goes up with
  * it, looking down past it at the pad, until the screen goes white.
  */
 final class FerryAscent {
@@ -27,9 +28,8 @@ final class FerryAscent {
     /** It is about to leave, with {@code passengers} in it. */
     static void start(Ferry ferry, List<ServerPlayer> passengers) {
         CameraShot shot = CameraShot.of(CameraPoint.on(ferry, SPOT), CameraPoint.on(ferry, LOOKS)).timing(0, OVER + WHITE_HOLD, 0).letterbox().cinema();
-        for (int i = 0; i < passengers.size(); i++) {
-            ServerPlayer passenger = passengers.get(i);
-            FerrySeat.seat(ferry, passenger, i);
+        FerrySeat.all(ferry, Companions.withThem(passengers));
+        for (ServerPlayer passenger : passengers) {
             // An open screen would hide it all.
             passenger.closeContainer();
             CameraShots.play(passenger, shot);

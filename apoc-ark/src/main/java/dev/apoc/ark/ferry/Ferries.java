@@ -20,9 +20,11 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -61,7 +63,7 @@ public final class Ferries {
             .sized(1, 1).noSave().noSummon().fireImmune().clientTrackingRange(16).updateInterval(Integer.MAX_VALUE).setShouldReceiveVelocityUpdates(false)
             .build("ferry_hull"));
     public static final Supplier<EntityType<FerrySeat>> SEAT = TYPES.register("ferry_seat", () -> EntityType.Builder.<FerrySeat>of(FerrySeat::new, MobCategory.MISC)
-            .sized(0.5f, 0.5f).noSave().noSummon().fireImmune().clientTrackingRange(16).updateInterval(Integer.MAX_VALUE).setShouldReceiveVelocityUpdates(false)
+            .sized(0.5f, 0.5f).noSummon().fireImmune().clientTrackingRange(16).updateInterval(Integer.MAX_VALUE).setShouldReceiveVelocityUpdates(false)
             .build("ferry_seat"));
 
     /** How long a ferry waits at most for those it has brought to see themselves arrive. */
@@ -114,10 +116,10 @@ public final class Ferries {
             if (ferry != null) ferry.fly(flight);
         }
 
-        /** Whether {@code player} is in it: in its cabin, or once it leaves, in their seat. */
-        boolean aboard(ServerPlayer player, long now) {
-            if (now < flight.leaves()) return flight.stands(now) && FerryHull.inside(player.position(), beacon.pos(), Direction.fromYRot(facing));
-            return ferry != null && player.getVehicle() instanceof FerrySeat seat && seat.in(ferry);
+        /** Whether {@code who}, in its dimension, is in it: in its cabin, or once it leaves, in their seat. */
+        boolean aboard(Entity who, long now) {
+            if (now < flight.leaves()) return flight.stands(now) && FerryHull.inside(who.position(), beacon.pos(), Direction.fromYRot(facing));
+            return ferry != null && who.getVehicle() instanceof FerrySeat seat && seat.in(ferry);
         }
     }
 
@@ -204,6 +206,27 @@ public final class Ferries {
     public static boolean aboard(PickupQuery.Pad pad, ServerPlayer player) {
         GlobalPos beacon = key(player.serverLevel(), pad);
         return VISITS.stream().anyMatch(v -> v.beacon.equals(beacon) && v.kind == Kind.PICKUP && v.aboard(player, player.level().getGameTime()));
+    }
+
+    /** The ferry {@code who} is in ({@link Visit#aboard}), if it is loaded. On the server. */
+    static Optional<Ferry> with(Entity who) {
+        long now = who.level().getGameTime();
+        return VISITS.stream().filter(v -> v.beacon.dimension().equals(who.level().dimension()) && v.aboard(who, now)).map(v -> v.ferry)
+                .filter(f -> f != null && !f.isRemoved()).findFirst();
+    }
+
+    /** The ferries that stand on pads in {@code level}, as mobs find their way about them; none on a client. */
+    static List<FerryWays> ways(Level level) {
+        if (VISITS.isEmpty() || !(level instanceof ServerLevel there) || !there.getServer().isSameThread()) return List.of();
+        long now = level.getGameTime();
+        List<FerryWays> ways = List.of();
+        for (Visit visit : VISITS) {
+            if (visit.beacon.dimension().equals(level.dimension()) && visit.flight.stands(now)) {
+                if (ways.isEmpty()) ways = new ArrayList<>();
+                ways.add(new FerryWays(visit.beacon.pos().above(), Direction.fromYRot(visit.facing), visit.flight.doorsShut(now)));
+            }
+        }
+        return ways;
     }
 
     /** Takes away any ferry there at once. */

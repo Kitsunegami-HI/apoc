@@ -4,6 +4,7 @@ import dev.apoc.ark.block.ArkBlocks;
 import dev.apoc.ark.block.ArkStyleBlocks;
 import dev.apoc.ark.cabin.Cabins;
 import dev.apoc.ark.ferry.Ferries;
+import dev.apoc.ark.ferry.FerryCabin;
 import dev.apoc.ark.item.ArkItems;
 import dev.apoc.ark.moving.MovingJobs;
 import dev.apoc.ark.raid.ArkRaids;
@@ -15,6 +16,7 @@ import dev.apoc.ark.warehouse.Warehouse;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.ArkQuery;
 import dev.apoc.lib.service.MovingStructures;
+import dev.apoc.lib.service.CraftCabin;
 import dev.apoc.lib.service.PickupCraft;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
@@ -45,6 +47,7 @@ public final class ApocArk {
         ApocServices.provide(ArkQuery.KEY, new ArkQueryImpl(), MODID);
         ApocServices.provide(MovingStructures.KEY, MovingJobs::standing, MODID);
         ApocServices.provide(PickupCraft.KEY, Ferries::aboard, MODID);
+        ApocServices.provide(CraftCabin.KEY, new FerryCabin(), MODID);
     }
 
     public static ResourceLocation id(String path) {

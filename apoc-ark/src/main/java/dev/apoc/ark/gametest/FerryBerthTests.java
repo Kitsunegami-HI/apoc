@@ -199,7 +199,7 @@ public final class FerryBerthTests {
         afterCamp(level);
     }
 
-    private static ServerLevel surface(GameTestHelper h) {
+    static ServerLevel surface(GameTestHelper h) {
         return h.getLevel().getServer().getLevel(Level.OVERWORLD);
     }
 
@@ -209,7 +209,7 @@ public final class FerryBerthTests {
     }
 
     /** The berth numbered {@code index + 1}. */
-    private static ArkState.Spot berth(GameTestHelper h, int index) {
+    static ArkState.Spot berth(GameTestHelper h, int index) {
         List<ArkState.Spot> berths = FerryBerth.berths(h.getLevel().getServer());
         if (index >= berths.size()) throw new IllegalStateException("no berth " + (index + 1));
         return berths.get(index);
@@ -230,7 +230,7 @@ public final class FerryBerthTests {
     }
 
     /** A player aboard, {@code dx, dz} from the middle of berth {@code index + 1}, facing the way its ferry does. */
-    private static ServerPlayer atBerth(GameTestHelper h, int index, int dx, int dz) {
+    static ServerPlayer atBerth(GameTestHelper h, int index, int dx, int dz) {
         ServerPlayer player = TestPlayers.join(h.getLevel(), p -> {});
         if (!ArkTravel.bringAboard(player, berth(h, index), ApocArk.id("gametest"))) throw new IllegalStateException("could not bring the player aboard");
         BlockPos at = berth(h, index).pos().offset(dx, 0, dz);
@@ -257,7 +257,7 @@ public final class FerryBerthTests {
     }
 
     /** Fails until a ferry stands at berth {@code index + 1}. */
-    private static void waitsAt(GameTestHelper h, int index) {
+    static void waitsAt(GameTestHelper h, int index) {
         h.assertTrue(standsAt(h, index), "no ferry stands at berth " + (index + 1));
     }
 
@@ -282,7 +282,7 @@ public final class FerryBerthTests {
     }
 
     /** Those left standing on the berths by tests before (that run in any order) log out: they would go along. */
-    private static void clearBerths(GameTestHelper h) {
+    static void clearBerths(GameTestHelper h) {
         List<ArkState.Spot> berths = FerryBerth.berths(h.getLevel().getServer());
         for (ServerPlayer p : List.copyOf(h.getLevel().getServer().getLevel(Level.NETHER).players())) {
             boolean on = berths.stream().anyMatch(b -> Math.abs(p.getX() - b.pos().getX() - 0.5) <= 3.5 && Math.abs(p.getZ() - b.pos().getZ() - 0.5) <= 3.5);
@@ -291,9 +291,11 @@ public final class FerryBerthTests {
     }
 
     /** What has been sent to {@code player} since the last call: the berth each ferry screen showed, and the keys of the lines on their action bar. */
-    private record Sent(List<Integer> screens, List<String> lines) {}
+    record Sent(List<Integer> screens, List<String> lines) {}
 
-    private static Sent sent(ServerPlayer player) {
+    static Sent sent(ServerPlayer player) {
+        // While the server ticks it holds back what it sends to those who were there before.
+        player.connection.resumeFlushing();
         EmbeddedChannel channel = (EmbeddedChannel) player.connection.getConnection().channel();
         List<Integer> screens = new ArrayList<>();
         List<String> lines = new ArrayList<>();
@@ -304,7 +306,7 @@ public final class FerryBerthTests {
         return new Sent(screens, lines);
     }
 
-    private static void landedAt(GameTestHelper h, ServerPlayer player, ResourceLocation to) {
+    static void landedAt(GameTestHelper h, ServerPlayer player, ResourceLocation to) {
         LandingEvent landed = LANDED.get(player);
         h.assertTrue(landed != null, "someone has not landed");
         h.assertTrue(player.level() == surface(h) && player.blockPosition().equals(landed.landing()) && landed.pod().equals(to),
@@ -362,7 +364,11 @@ public final class FerryBerthTests {
                     h.assertTrue(dead.isDeadOrDying(), "could not kill them");
                     TestPlayers.leave(gone);
                     staying.addAll(List.of(out, teleported, dead.server.getPlayerList().respawn(dead, false, Entity.RemovalReason.KILLED), TestPlayers.rejoin(gone)));
-                    for (ServerPlayer p : staying) h.assertTrue(p.getVehicle() == null, "someone is still in the ferry who has left it");
+                    for (ServerPlayer p : staying) h.assertFalse(p.getVehicle() instanceof FerrySeat seat && seat.bound(), "someone is still in the ferry who has left it");
+                })
+                // One who logs in again comes back on the seat they had, which is in no ferry now.
+                .thenExecuteAfter(2, () -> {
+                    for (ServerPlayer p : staying) h.assertTrue(p.getVehicle() == null, "someone still sits who has left the ferry");
                 })
                 .thenWaitUntil(() -> {
                     for (ServerPlayer p : going) landedAt(h, p, PodLaunches.CAMP);
@@ -748,13 +754,13 @@ public final class FerryBerthTests {
     }
 
     /** A pad at the camp, raised, clear of anyone set down there before. */
-    private static final BlockPos CAMP_PAD = new BlockPos(ArkDimensionTests.ANCHOR, FEET + 5, ArkDimensionTests.ANCHOR);
+    static final BlockPos CAMP_PAD = new BlockPos(ArkDimensionTests.ANCHOR, FEET + 5, ArkDimensionTests.ANCHOR);
 
     /**
      * Builds the pad at {@link #CAMP_PAD} and has it be one, those left standing on it by tests before logging out; or
      * takes it away again.
      */
-    private static void campPad(ServerLevel surface, boolean there) {
+    static void campPad(ServerLevel surface, boolean there) {
         surface.getChunk(SectionPos.blockToSectionCoord(CAMP_PAD.getX()), SectionPos.blockToSectionCoord(CAMP_PAD.getZ()));
         for (ServerPlayer p : List.copyOf(surface.players())) {
             boolean on = Math.abs(p.getX() - CAMP_PAD.getX() - 0.5) <= 3.5 && Math.abs(p.getZ() - CAMP_PAD.getZ() - 0.5) <= 3.5

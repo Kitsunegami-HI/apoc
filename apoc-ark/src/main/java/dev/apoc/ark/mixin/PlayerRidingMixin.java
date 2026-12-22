@@ -9,8 +9,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * A crouch in a ferry's seat. Nobody has the controls in it, but a crouch held as one sits, or one toggled on (that
- * outlasts the locked controls), stays: vanilla would get the rider off on their next tick, the ferry flying off without
+ * A crouch in a ferry's seat. Those it takes along ({@link FerrySeat#bound}) have no controls, but a crouch held as one
+ * sits, or one toggled on (that outlasts the locked controls), stays: vanilla would get the rider off on their next tick, the ferry flying off without
  * them, and would have them sit hunched. Neither: only what it does is set aside, not the crouch itself, which stays as
  * the client says, so that the two agree once the rider is off.
  */
@@ -20,7 +20,7 @@ abstract class PlayerRidingMixin {
     @Inject(method = "wantsToStopRiding", at = @At("HEAD"), cancellable = true)
     private void apoc_ark$stayInFerrySeat(CallbackInfoReturnable<Boolean> cir) {
         Player self = (Player) (Object) this;
-        if (!self.level().isClientSide() && self.getVehicle() instanceof FerrySeat) cir.setReturnValue(false);
+        if (!self.level().isClientSide() && self.getVehicle() instanceof FerrySeat seat && seat.bound()) cir.setReturnValue(false);
     }
 
     /** Their pose, on both sides: the server's goes to everyone else, the client's is their own. */
