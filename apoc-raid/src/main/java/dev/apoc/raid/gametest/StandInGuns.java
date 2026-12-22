@@ -35,7 +35,8 @@ final class StandInGuns implements GunLoot {
     @SubscribeEvent
     static void onConstruct(FMLConstructModEvent event) {
         LootByValue.guns(new StandInGuns());
-        if (ModList.get().isLoaded("apoc_guns")) return;
+        // apoc-mobs has its own.
+        if (ModList.get().isLoaded("apoc_guns") || ModList.get().isLoaded("apoc_mobs")) return;
         ApocServices.provide(GunRounds.KEY, new GunRounds() {
             @Override
             public void fill(ItemStack gun, ResourceLocation round) {}

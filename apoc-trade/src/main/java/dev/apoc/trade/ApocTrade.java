@@ -4,6 +4,7 @@ import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.ItemValues;
 import dev.apoc.lib.service.Wallet;
 import dev.apoc.trade.compat.GunMods;
+import dev.apoc.trade.insurance.Insured;
 import dev.apoc.trade.merchant.Merchant;
 import dev.apoc.trade.net.TradePayloads;
 import dev.apoc.trade.point.TradeIcon;
@@ -45,6 +46,7 @@ public final class ApocTrade {
         TrustCondition.register(modBus);
         UnlockTypes.register(modBus);
         Service.register(modBus);
+        Insured.register(modBus);
         modBus.addListener(TradePayloads::register);
         modBus.addListener((FMLCommonSetupEvent event) -> GunMods.init(FMLEnvironment.dist.isClient()));
         ApocServices.provide(Wallet.KEY, new TradeWallet(), MODID);

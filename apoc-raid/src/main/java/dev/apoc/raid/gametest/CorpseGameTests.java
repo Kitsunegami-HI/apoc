@@ -1,5 +1,6 @@
 package dev.apoc.raid.gametest;
 
+import dev.apoc.raid.corpse.CorpseRegistry;
 import dev.apoc.lib.event.CorpseEvent;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
@@ -11,6 +12,7 @@ import dev.apoc.raid.sortie.Sortie;
 import dev.apoc.raid.sortie.Sorties;
 import java.util.List;
 import javax.annotation.Nullable;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.registries.Registries;
@@ -20,6 +22,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -228,12 +231,46 @@ public final class CorpseGameTests {
             CorpseTestHooks.record();
             corpse.kill();
             List<CorpseEvent> events = CorpseTestHooks.stop();
-            h.assertTrue(events.stream().anyMatch(e -> e instanceof CorpseEvent.Expired x && x.corpseId().equals(corpse.getUUID())),
-                    "a corpse killed with things on it went without a word: " + events);
+            h.assertTrue(events.stream().anyMatch(e -> e instanceof CorpseEvent.Expired x && x.corpseId().equals(corpse.getUUID()) && x.left().size() == 1 && x.left().get(0).is(Items.STONE)),
+                    "a corpse killed with things on it went without a word, or not of what was on it: " + events);
         } finally {
             RaidTestPlayers.leave(player);
         }
         h.succeed();
+    }
+
+    /**
+     * Its time up where nothing is loaded, it is told of all the same, with what was on it when it was last seen, after a
+     * restart too; and not again when its chunk loads: it is just gone then.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 100, batch = "apoc_raid_corpse_expiry_unloaded")
+    public static void goneWhereNothingIsLoaded(GameTestHelper h) {
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        player.getInventory().setItem(0, new ItemStack(Items.STONE));
+        player.getInventory().setItem(1, new ItemStack(Items.IRON_SWORD));
+        CorpseEntity corpse = die(player);
+        RaidTestPlayers.leave(player);
+        h.assertTrue(corpse != null, "no corpse");
+        corpse.search().setItem(0, ItemStack.EMPTY);
+        corpse.searchChanged();
+        corpse.backdate(RaidConfig.corpseLifetimeMinutes() * 60L * 20L);
+        CompoundTag saved = new CompoundTag();
+        corpse.save(saved);
+        corpse.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+        CorpseRegistry.reloadForTests(h.getLevel().getServer());
+        CorpseTestHooks.record();
+        CorpseEntity[] back = new CorpseEntity[1];
+        h.runAfterDelay(5, () -> CorpseRegistry.expireForTests(h.getLevel().getServer()));
+        h.runAfterDelay(20, () -> {
+            back[0] = (CorpseEntity) EntityType.create(saved, h.getLevel()).orElseThrow();
+            h.getLevel().addWorldGenChunkEntities(java.util.stream.Stream.of(back[0]));
+        });
+        h.runAfterDelay(60, () -> {
+            List<CorpseEvent> told = CorpseTestHooks.stop().stream().filter(e -> e.corpseId().equals(corpse.getUUID())).toList();
+            h.assertTrue(told.size() == 1 && told.get(0) instanceof CorpseEvent.Expired x && x.left().size() == 1 && x.left().get(0).is(Items.IRON_SWORD), "told: " + told);
+            h.assertTrue(back[0].isRemoved(), "the body lies there still");
+            h.succeed();
+        });
     }
 
     /** Dead in the void, the corpse lies where the player last stood on the ground. */

@@ -1,9 +1,11 @@
 package dev.apoc.lib.event;
 
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.Event;
 
 /**
@@ -64,10 +66,21 @@ public abstract class CorpseEvent extends Event {
         }
     }
 
-    /** The corpse ran out its time and is gone, with whatever was left on it. */
+    /**
+     * The corpse is gone with whatever was left on it: its time ran out, or it was destroyed. Told of one whose time runs
+     * out where nothing is loaded as well (lib 1.44.0), once.
+     */
     public static class Expired extends CorpseEvent {
-        public Expired(ServerLevel level, BlockPos pos, UUID corpseId, UUID owner) {
+        private final List<ItemStack> left;
+
+        public Expired(ServerLevel level, BlockPos pos, UUID corpseId, UUID owner, List<ItemStack> left) {
             super(level, pos, corpseId, owner);
+            this.left = List.copyOf(left);
+        }
+
+        /** What was still on it, slot by slot, the empty ones left out: a rig or a backpack with what is in it. Not to be changed. Lib 1.44.0. */
+        public List<ItemStack> left() {
+            return left;
         }
     }
 }
