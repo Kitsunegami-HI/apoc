@@ -1,6 +1,7 @@
 package dev.apoc.facility.military;
 
 import dev.apoc.lib.event.AreaStrikeEvent;
+import dev.apoc.lib.event.BuildingRenewedEvent;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -41,6 +42,7 @@ public final class CeilingRailNetwork {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(CeilingRailNetwork::onExplosionDetonate);
+        NeoForge.EVENT_BUS.addListener(CeilingRailNetwork::onRenewed);
         NeoForge.EVENT_BUS.addListener(CeilingRailNetwork::onAreaStrike);
     }
 
@@ -156,6 +158,12 @@ public final class CeilingRailNetwork {
         if (!toBreak.isEmpty()) {
             breakAllFromBlast(level, toBreak);
         }
+    }
+
+    /** Its building is as it was built: motors run and rails are whole, and which of them have power goes by what of the network is back. */
+    private static void onRenewed(BuildingRenewedEvent event) {
+        List<BlockPos> rails = event.places().stream().filter(pos -> CeilingRailBlock.isRailOrMotor(event.level().getBlockState(pos))).toList();
+        if (!rails.isEmpty()) refreshAround(event.level(), rails);
     }
 
     private static void onAreaStrike(AreaStrikeEvent event) {

@@ -10,13 +10,10 @@ import dev.apoc.facility.weapon.MachineGun;
 import dev.apoc.facility.weapon.MachineGunBlockEntity;
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.event.PlayerActionEvent;
-import dev.apoc.lib.region.SurgePhase;
-import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.lib.tag.ApocTags;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
@@ -365,16 +362,20 @@ public final class MachineGunGameTests {
         });
     }
 
-    /** It is found with 60 to 200 rounds, rolled as it is first manned and again after a surge (a new epoch); saved with it. */
+    /**
+     * It is found with 60 to 200 rounds, rolled as it is first manned and again after a surge (a new epoch, told where its
+     * building's time is); saved with it.
+     */
     @GameTest(template = RANGE, batch = "gun-ammo")
     public static void itsAmmunitionIsRolled(GameTestHelper h) {
         place(h, false);
         ServerPlayer gunner = player(h);
         Set<Integer> found = new HashSet<>();
+        StandInBuilding.at(h.absolutePos(GUN));
         try {
             for (long epoch = 0; epoch < 12; epoch++) {
                 long now = epoch;
-                MachineGunBlockEntity.setRegionsForTests((level, pos) -> new RegionQuery.Info(0, 0, 1, Optional.empty(), SurgePhase.CALM, false, now));
+                MachineGunBlockEntity.setRegionsForTests(StandInBuilding.regions(() -> now, () -> 0));
                 use(h, gunner);
                 int ammo = gun(h).ammo();
                 h.assertTrue(ammo >= 60 && ammo <= 200, "it was found with " + ammo);
@@ -394,6 +395,7 @@ public final class MachineGunGameTests {
             h.assertTrue(gun(h).ammo() == ammo, "loaded and manned it rolled again");
         } finally {
             MachineGunBlockEntity.setRegionsForTests(null);
+            StandInBuilding.at(null);
             leave(gunner);
         }
         h.succeed();
