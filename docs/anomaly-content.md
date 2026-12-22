@@ -87,12 +87,14 @@ python apoc-anomaly/tools/sounds/sfx.py check
 一件 = 一个 `RelicItem` + 一段数据 + 一个外形。每件都有一利一弊，都看得出是人做不出来的几何体。
 
 1. `relic/RelicItems` 里登记，注释写中文名。
-2. `data/apoc_anomaly/data_maps/item/relic.json`：它做什么。`when`（`held` 拿在手里、`carried` 在身上任何地方、`lying` 在地上）、`whom`（`holder` 带着它的人、`all`、`others`、`people` 玩家和同伴、`other_people`、`creatures`）、`radius`、`effect`。带在身上包括背包、胸挂、快捷栏；装在封印匣里不算。
-3. 现成的 `effect`：`radiation`（放射）、`mob_effect`（药水效果）、`attribute`（改属性）、`noise`（发出噪声）、`quiet`（周围的噪声变小）、`rouse`（惊动异象）、`glow`（照亮周围：`level` 1 到 15，`tint` 是 `white`、`green`、`blue`、`violet`、`gold`、`red`，一般写 `held` 和 `lying`）。不够用就在 `relic/` 加一种，实现 `RelicEffect`，登记进 `Effects`：对人的写 `begin`、`second`、`end`，对地方的写 `source`，两样都不合适的（比如要改别人发出的声音）从事件里问 `Relics.working(...)`。只在客户端起作用的（指北锥、恒温棱镜在热成像里发亮），客户端用 `Relics.of(stack)` 自己看。
-4. 外形：`client/RelicLooks` 登记，用 `Solids` 的几何体拼；`models/item/<名字>.json` 只有一行 `"parent": "apoc_anomaly:item/relic"`。离中心不超过 1。
+2. `data/apoc_anomaly/data_maps/item/relic.json`：它做什么。`when`（`held` 拿在手里、`carried` 在身上任何地方、`lying` 在地上）、`whom`（`holder` 带着它的人、`all`、`others`、`people` 玩家和同伴、`other_people`、`creatures`）、`radius`、`effect`。带在身上包括背包、胸挂、快捷栏；装在封印匣里不算。`whom` 不写就是 `holder`。
+3. 现成的 `effect`：`radiation`（放射）、`mob_effect`（药水效果）、`attribute`（改属性）、`noise`（隔几秒发出噪声，`sound` 是人听到的声音）、`quiet`（周围的噪声变小）、`rouse`（惊动异象）、`mend`（回血、变饿）、`warmth`（暖和几度）、`muffle`（听到的声音变闷）、`beacon`（夜视仪、热成像里发亮）、`tossed`（被推得更远）、`discharge` 和 `shock`（电打你的人、湿了电自己）、`seek`（指着异象，只管画）、`chime`（附近有异象时才发出噪声）、`glow`（照亮周围：`level` 1 到 15，`tint` 是 `white`、`green`、`blue`、`violet`、`gold`、`red`，一般写 `held` 和 `lying`）。不够用就在 `relic/` 加一种，实现 `RelicEffect`，登记进 `Effects`：对人的写 `begin`、`second`、`end`，对地方的写 `source`，两样都不合适的从事件里问：和地方有关的（比如要改别人发出的声音）用 `Relics.working(...)`，和人有关的（比如他挨打时）用 `Relics.on(谁, 类型)`。只看手里这一件就够的（指北锥），客户端用 `Relics.of(stack)` 自己看；要知道别人身上有什么的（恒温棱镜在热成像里发亮），客户端看不到别人的背包，要照 `relic/Shown` 加一份不存盘的同步数据。
+4. 外形：`client/RelicLooks` 登记，用 `Solids` 的几何体拼；`models/item/<名字>.json` 只有一行 `"parent": "apoc_anomaly:item/relic"`。离中心不超过 1。发光的面用 `Solids.shine`，不受朝向影响；一次只能拿着一个 `buffers.getBuffer(...)`，拿了下一个，上一个就不能再用。
 5. 名字和 `tip.1`（要几行就几行，从 `tip.1` 连着数），两种语言。提示写看得到、摸得到的，再写清代价，不写数字。
 6. 进 `#apoc:relic`；品质 `data/apoc_raid/tags/item/quality/<rare|epic|legendary|mythic>.json`；价值 `data/apoc_anomaly/apoc_trade/value/relics.json`。蓝约 60，紫约 160，金 300 到 500，红 700 以上，和 raid 的 `goods.json` 对得上。魔术结社按 `#apoc:relic` 收购，不用另加。
-7. 进战利品表 `data/apoc_anomaly/loot_table/relics.json`，权重大致按品质：紫 10，金 4，红 1。
+7. 进战利品表 `data/apoc_anomaly/loot_table/relics.json`，权重按品质：紫 10，金 4，红 1，`RelicDataTest` 会查。
+
+不是遗物的东西（封印匣、螺栓）不进 `#apoc:relic` 和品质标签，价值另放一个文件。装着别的东西的物品，内容用自己的数据组件，不用原版的 `container`：背包、胸挂和安全箱都不收那一种。
 
 ## 四、加一座异象结构
 
