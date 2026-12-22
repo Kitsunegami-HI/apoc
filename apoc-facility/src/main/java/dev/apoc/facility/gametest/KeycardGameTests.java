@@ -4,6 +4,7 @@ import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.FacilityItems;
 import dev.apoc.facility.coastal.CoastalBlocks;
 import dev.apoc.facility.commercial.CommercialBlocks;
+import dev.apoc.facility.commercial.TallMachineBlock;
 import dev.apoc.facility.kit.BigContainerBlock;
 import dev.apoc.facility.kit.ContainerBlock;
 import dev.apoc.facility.kit.Look;
@@ -38,6 +39,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -300,6 +302,7 @@ public final class KeycardGameTests {
                 || state.is(CoastalBlocks.CARGO_RACK.get())) {
             return state.getValue(IndustrialShelfBlock.CONDITION) == IndustrialShelfBlock.Condition.STOCKED;
         }
+        if (state.getBlock() instanceof TallMachineBlock) return state.getValue(TallMachineBlock.HALF) == DoubleBlockHalf.LOWER;
         if (state.getBlock() instanceof BigContainerBlock big) return state.getValue(big.part()) == big.main();
         if (state.getBlock() instanceof ContainerBlock) {
             return !state.hasProperty(Look.SHELF.property()) || state.getValue(Look.SHELF.property()) == Look.Condition.STOCKED;
@@ -308,7 +311,7 @@ public final class KeycardGameTests {
                 MilitaryBlocks.TRANSIT_CASE, MilitaryBlocks.TALL_LOCKER_BOTTOM, MilitaryBlocks.STEEL_FOOTLOCKER, MilitaryBlocks.FIRST_AID_KIT,
                 MilitaryBlocks.RATION_BOX, MilitaryBlocks.AMMO_SHELF, MilitaryBlocks.MEDICINE_CABINET,
                 MilitaryBlocks.STEEL_WARDROBE, MedicalBlocks.MEDICAL_REFRIGERATOR, MedicalBlocks.CRASH_CART,
-                MedicalBlocks.MEDICAL_FILE_CABINET, CommercialBlocks.DISPLAY_COOLER, CommercialBlocks.VENDING_MACHINE,
+                MedicalBlocks.MEDICAL_FILE_CABINET,
                 CommercialBlocks.CHEST_FREEZER, CommercialBlocks.CASH_REGISTER_COUNTER, CommercialBlocks.COMMERCIAL_SAFE,
                 CommercialBlocks.PALLET_CARGO, CoastalBlocks.INDUSTRIAL_TOOLBOX, CoastalBlocks.MECHANICAL_PARTS_CRATE,
                 CoastalBlocks.MARINE_JUNCTION_CABINET, CoastalBlocks.SHIPPING_CRATE, CoastalBlocks.EXPORT_SUPPLY_PALLET,

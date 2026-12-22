@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.io.Reader;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -37,6 +38,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -126,6 +128,28 @@ public final class ContainerPropGameTests {
         };
     }
 
+    /** Whether {@code state} is what the data names: a block, or one in the states written behind it ({@code id[half=lower]}). */
+    private static boolean fits(String name, BlockState state) {
+        int at = name.indexOf('[');
+        if (!state.is(block(name))) return false;
+        if (at < 0) return true;
+        for (String pair : name.substring(at + 1, name.length() - 1).split(",")) {
+            String[] sides = pair.split("=");
+            Property<?> property = state.getBlock().getStateDefinition().getProperty(sides[0]);
+            if (property == null || !value(state, property).equals(sides[1])) return false;
+        }
+        return true;
+    }
+
+    private static <T extends Comparable<T>> String value(BlockState state, Property<T> property) {
+        return property.getName(state.getValue(property));
+    }
+
+    /** The block the data names, without the states it is named in. */
+    private static Block block(String name) {
+        return BuiltInRegistries.BLOCK.get(ResourceLocation.parse(name.split("\\[")[0]));
+    }
+
     /**
      * Every part facility's searchable-block data names stands, in every structure facility has, where the data says its
      * main block is ({@code side}, as written): the block its {@code main} names, which is one of the blocks of the same
@@ -150,31 +174,29 @@ public final class ContainerPropGameTests {
                 entry = JsonParser.parseReader(reader).getAsJsonObject();
             }
             if (!entry.has("parts")) continue;
-            // The blocks of the file, without the states some are named in.
-            List<Block> mains = new ArrayList<>();
-            for (JsonElement block : entry.getAsJsonArray("blocks")) mains.add(BuiltInRegistries.BLOCK.get(ResourceLocation.parse(block.getAsString().split("\\[")[0])));
+            List<String> mains = new ArrayList<>();
+            for (JsonElement block : entry.getAsJsonArray("blocks")) mains.add(block.getAsString());
             for (JsonElement p : entry.getAsJsonArray("parts")) {
                 parts++;
-                Block part = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(p.getAsJsonObject().get("block").getAsString().split("\\[")[0]));
+                String part = p.getAsJsonObject().get("block").getAsString(), named = p.getAsJsonObject().get("main").getAsString();
                 // One block of several cells: those are where they are by its own doing (KitBlockGameTests).
-                if (part instanceof BigContainerBlock) continue;
-                Block named = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(p.getAsJsonObject().get("main").getAsString()));
+                if (block(part) instanceof BigContainerBlock) continue;
                 String side = p.getAsJsonObject().get("side").getAsString();
                 h.assertTrue(mains.contains(named), part + "'s main block " + named + " is none of its file's blocks " + mains);
                 for (StructureTemplate template : templates) {
                     Map<BlockPos, BlockState> states = new HashMap<>();
-                    for (Block block : mains.contains(part) ? mains : java.util.stream.Stream.concat(mains.stream(), java.util.stream.Stream.of(part)).toList()) {
+                    for (Block block : new HashSet<>(List.of(block(part), block(named)))) {
                         for (StructureTemplate.StructureBlockInfo info : template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), block)) {
                             states.put(info.pos(), info.state());
                         }
                     }
                     for (Map.Entry<BlockPos, BlockState> e : states.entrySet()) {
-                        if (!e.getValue().is(part)) continue;
+                        if (!fits(part, e.getValue())) continue;
                         found++;
                         Direction facing = e.getValue().getValue(BlockStateProperties.HORIZONTAL_FACING);
                         BlockPos main = main(e.getKey(), facing, side);
                         BlockState there = main == null ? null : states.get(main);
-                        h.assertTrue(there != null && there.is(named)
+                        h.assertTrue(there != null && fits(named, there)
                                 && there.getValue(BlockStateProperties.HORIZONTAL_FACING) == facing, part + " at " + e.getKey() + " facing " + facing
                                 + " has no main block " + side + " of it, but " + there);
                     }
