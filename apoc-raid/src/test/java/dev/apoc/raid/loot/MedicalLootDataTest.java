@@ -74,11 +74,29 @@ class MedicalLootDataTest {
         }
         Set<String> tagged = tag(RAID.resolve("tags/worldgen/structure/medical.json"));
         assertEquals(wanted, tagged);
-        // Facility's own list: a building renamed there would quietly lose its instruments.
-        for (JsonElement e : read(MODULES.resolve("apoc-facility/src/main/resources/data/apoc_facility/worldgen/structure_set/military.json")).getAsJsonArray("structures")) {
-            tagged.remove(e.getAsJsonObject().get("structure").getAsString());
-        }
+        tagged.removeAll(buildings());
         assertEquals(Set.of(), tagged, "tagged, but apoc-facility puts none in the world");
+    }
+
+    /** What apoc-facility puts in the world, by its own list: a building renamed there would quietly lose its instruments. */
+    private static Set<String> buildings() throws IOException {
+        Set<String> all = new TreeSet<>();
+        for (JsonElement e : read(MODULES.resolve("apoc-facility/src/main/resources/data/apoc_facility/worldgen/structure_set/military.json")).getAsJsonArray("structures")) {
+            all.add(e.getAsJsonObject().get("structure").getAsString());
+        }
+        return all;
+    }
+
+    @Test
+    void poolsAndPrizesNameRealBuildings() throws IOException {
+        Set<String> named = new TreeSet<>();
+        for (String file : List.of("loot_pool/medical/cabinets", "loot_pool/medical/cases", "loot_pool/biological/bio_lab_cabinets", "loot_pool/biological/bio_lab_cases", "loot_prize/medical_devices")) {
+            read(RAID.resolve("apoc_raid/" + file + ".json")).getAsJsonArray("structures").forEach(e -> named.add(e.getAsString()));
+        }
+        assertTrue(named.remove("#apoc_raid:medical"), "none is for the medical buildings");
+        assertTrue(named.containsAll(List.of("apoc_facility:bio_lab", "apoc_facility:bio_lab_desert", "apoc_facility:military_base", "apoc_facility:military_base_desert")), "only for " + named);
+        named.removeAll(buildings());
+        assertEquals(Set.of(), named, "apoc-facility puts none in the world");
     }
 
     @Test
