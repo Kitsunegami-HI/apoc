@@ -93,5 +93,166 @@
         "pitch": 0.6
       }
     ]
+  },
+  "geiger.click": {
+    "subtitle": "subtitles.apoc_medical.geiger",
+    "sounds": [
+      {
+        "name": "apoc_medical:geiger/click_1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "apoc_medical:geiger/click_2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "apoc_medical:geiger/click_3",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "apoc_medical:geiger/click_4",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "apoc_medical:geiger/click_5",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "apoc_medical:geiger/click_6",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "apoc_medical:geiger/click_7",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "apoc_medical:geiger/click_8",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "apoc_medical:geiger/click_9",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "apoc_medical:geiger/click_10",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "apoc_medical:geiger/click_11",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "apoc_medical:geiger/click_12",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "geiger.crackle": {
+    "subtitle": "subtitles.apoc_medical.geiger",
+    "sounds": [
+      {
+        "name": "apoc_medical:geiger/crackle_1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "apoc_medical:geiger/crackle_2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "apoc_medical:geiger/crackle_3",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "apoc_medical:geiger/crackle_4",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "apoc_medical:geiger/crackle_5",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "apoc_medical:geiger/crackle_6",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "apoc_medical:geiger/crackle_7",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "apoc_medical:geiger/crackle_8",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "apoc_medical:geiger/crackle_9",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "apoc_medical:geiger/crackle_10",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "geiger.roar": {
+    "subtitle": "subtitles.apoc_medical.geiger",
+    "sounds": [
+      {
+        "name": "apoc_medical:geiger/roar_1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "apoc_medical:geiger/roar_2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "apoc_medical:geiger/roar_3",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "apoc_medical:geiger/roar_4",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "apoc_medical:geiger/roar_5",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "apoc_medical:geiger/roar_6",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "apoc_medical:geiger/roar_7",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "apoc_medical:geiger/roar_8",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "apoc_medical:geiger/roar_9",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "apoc_medical:geiger/roar_10",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "geiger.switch_on": {
+    "subtitle": "subtitles.apoc_medical.geiger.switch",
+    "sounds": [
+      {
+        "name": "apoc_medical:geiger/switch_on",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "geiger.switch_off": {
+    "subtitle": "subtitles.apoc_medical.geiger.switch",
+    "sounds": [
+      {
+        "name": "apoc_medical:geiger/switch_off",
+        "attenuation_distance": 12
+      }
+    ]
   }
 }

@@ -1,4 +1,4 @@
-# tools/audio：同伴配音的转换、空投的声音
+# tools/audio：同伴配音的转换，用代码合成的声音
 
 策划案“同伴”一章“台词”的“配音”：配音录音（整合包文件夹 `配音/`，原始 MP3 不进仓库）由这里转成游戏里的声音。转好的产物提交入库，正常构建（`./gradlew build`）不跑它。
 
@@ -40,3 +40,11 @@ uv run --project tools/audio apoc-audio safehouse
 ```
 
 `safehouse.py`，做法同上：闸门升起和落下（`gate_open`、`gate_close`）、电网电人（`shock_1` 到 `shock_3`）、驱赶机的脉冲（`repel`），写到 `apoc-facility/src/main/resources/assets/apoc_facility/sounds/safehouse/`。
+
+## 盖革计数器的声音
+
+```
+uv run --project tools/audio apoc-audio geiger
+```
+
+`geiger.py`，做法同上：每个文件是游戏里一刻（0.05 秒）的声音，`click` 里有一下咔嗒，`crackle` 四下，`roar` 十下，落在这一刻里的哪里都不一样，各有十来个；另有开和关的旋钮声（`switch_on`、`switch_off`）。写到 `apoc-medical/src/main/resources/assets/apoc_medical/sounds/geiger/`。一刻响几下由客户端按辐射强弱随机抽（`client/GeigerClicks`），再用这三种凑出来，所以听不出节拍。

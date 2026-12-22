@@ -5,6 +5,7 @@ import dev.apoc.medical.miasma.MiasmaMeterItem;
 import dev.apoc.medical.miasma.PurifyingLampBlock;
 import dev.apoc.medical.miasma.PurifyingLampBlockEntity;
 import dev.apoc.medical.miasma.PurifyingLampItem;
+import dev.apoc.medical.radiation.GeigerCounterItem;
 import dev.apoc.medical.radiation.HazmatItem;
 import dev.apoc.medical.scan.ScannerItem;
 import dev.apoc.medical.temperature.ThermometerItem;
@@ -92,6 +93,8 @@ public final class MedicalItems {
     public static final DeferredItem<ThermometerItem> THERMOMETER = ITEMS.registerItem("thermometer", ThermometerItem::new, new Item.Properties().stacksTo(1));
     /** Tells how foul the air is, and the dose of miasma breathed. */
     public static final DeferredItem<MiasmaMeterItem> MIASMA_METER = ITEMS.registerItem("miasma_meter", MiasmaMeterItem::new, new Item.Properties().stacksTo(1));
+    /** Switched on, clicks where there is radiation, wherever on somebody it is. */
+    public static final DeferredItem<GeigerCounterItem> GEIGER_COUNTER = ITEMS.registerItem("geiger_counter", GeigerCounterItem::new, new Item.Properties().stacksTo(1));
 
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ApocMedical.MODID);
     /** Surgery on whoever uses it ({@link Surgery}). Placeholder looks. */
@@ -149,6 +152,7 @@ public final class MedicalItems {
             event.accept(HEALTH_SCANNER);
             event.accept(THERMOMETER);
             event.accept(MIASMA_METER);
+            event.accept(GEIGER_COUNTER);
         }
         if (event.getTabKey() == CreativeModeTabs.COMBAT) HAZMAT.forEach(event::accept);
         if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {

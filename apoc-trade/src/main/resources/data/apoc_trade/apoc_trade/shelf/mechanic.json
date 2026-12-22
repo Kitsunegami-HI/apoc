@@ -59,6 +59,13 @@
       "category": "sortie"
     },
     {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+      "id": "geiger_counter",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:geiger_counter"}},
+      "limit": 1,
+      "category": "sortie"
+    },
+    {
       "id": "torches",
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:torch", "count": 16}},
       "category": "sortie"

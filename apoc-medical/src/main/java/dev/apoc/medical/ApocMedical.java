@@ -5,6 +5,7 @@ import dev.apoc.lib.service.MedicalApi;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.client.BodyHud;
 import dev.apoc.medical.client.DrugHands;
+import dev.apoc.medical.client.GeigerDial;
 import dev.apoc.medical.compat.tacz.TaczCompat;
 import dev.apoc.medical.drug.DrugSounds;
 import dev.apoc.medical.drug.MedicalItems;
@@ -16,6 +17,7 @@ import dev.apoc.medical.temperature.Temperature;
 import dev.apoc.medical.infection.Biting;
 import dev.apoc.medical.injury.Limbs;
 import dev.apoc.medical.net.BodySync;
+import dev.apoc.medical.radiation.Geiger;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -43,6 +45,7 @@ public final class ApocMedical {
         Limbs.register(modBus);
         Biting.register(modBus);
         UseClock.register(modBus);
+        Geiger.register(modBus);
         modBus.addListener(BodySync::register);
         modBus.addListener(Temperature::register);
         modBus.addListener(MiasmaProtection::register);
@@ -51,6 +54,8 @@ public final class ApocMedical {
             modBus.addListener(BodyHud::register);
             modBus.addListener(BodyHud::registerReload);
             modBus.addListener(DrugHands::registerExtensions);
+            modBus.addListener(GeigerDial::register);
+            modBus.addListener(GeigerDial::setup);
         }
         if (ModList.get().isLoaded("tacz")) {
             TaczCompat.register();
