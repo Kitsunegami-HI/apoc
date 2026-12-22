@@ -74,7 +74,8 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import org.slf4j.Logger;
 
 /**
- * Supply drops (design doc: apoc-raid, supply drops): survivors' supplies, which come by themselves ({@link DropSchedule})
+ * Supply drops (design doc: apoc-raid, supply drops): the ark's pods, which its flares call for ({@link #fireArkFlare},
+ * {@link SupplyKit}), and survivors' supplies, which come by themselves ({@link DropSchedule})
  * or to a survivors' flare. A plane is heard, a crate comes down under a parachute, loud enough to draw the infected, and
  * red smoke stands over it until it is opened. Left alone, bandits come to it, and later have emptied it.
  *
@@ -87,6 +88,9 @@ public final class Supplies {
     /** The cause of a crate's landing, and of the wave it calls. */
     public static final ResourceLocation LANDED = ApocRaid.id("supply_drop");
     public static final ResourceLocation FIRE_FLARE = ApocRaid.id("fire_survivor_flare");
+    /** The cause of an ark pod's landing. */
+    public static final ResourceLocation POD_LANDED = ApocRaid.id("supply_pod");
+    public static final ResourceLocation FIRE_ARK_FLARE = ApocRaid.id("fire_supply_flare");
     /** The spawn pool the bandits by a crate are from; without it, or its mobs, none come. */
     public static final ResourceLocation GUARDS = ApocRaid.id("supply_guards");
     /** Drops on the ground are looked at this often (ticks); those in the air every tick. */
@@ -99,6 +103,10 @@ public final class Supplies {
     private static final int LATE = 200;
     private static final int SMOKE = 0xB8281F;
     private static final float SMOKE_RADIUS = 9;
+    private static final int WHITE_SMOKE = 0xDADDE0;
+    private static final float POD_SMOKE_RADIUS = 5;
+    /** The smoke where an ark flare was fired. */
+    private static final float FLARE_SMOKE_HEIGHT = 24, FLARE_SMOKE_RADIUS = 3;
 
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, ApocRaid.MODID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ApocRaid.MODID);
@@ -110,9 +118,15 @@ public final class Supplies {
                     .sized(1.5f, 1.25f).clientTrackingRange(16).updateInterval(20).fireImmune().build("supply_crate"));
     public static final DeferredItem<SurvivorFlareItem> SURVIVOR_FLARE = ITEMS.registerItem("survivor_flare", SurvivorFlareItem::new,
             new Item.Properties().stacksTo(4).rarity(Rarity.RARE));
+    /** The ark's flares, from the least to the most. */
+    public static final List<DeferredItem<SupplyFlareItem>> ARK_FLARES = List.of(arkFlare("green", Rarity.UNCOMMON), arkFlare("blue", Rarity.RARE),
+            arkFlare("gold", Rarity.EPIC));
     public static final DeferredHolder<SoundEvent, SoundEvent> PLANE = sound("supply.plane");
     public static final DeferredHolder<SoundEvent, SoundEvent> LAND = sound("supply.land");
     public static final DeferredHolder<SoundEvent, SoundEvent> OPEN = sound("supply.open");
+    public static final DeferredHolder<SoundEvent, SoundEvent> POD_FALL = sound("supply.pod_fall");
+    public static final DeferredHolder<SoundEvent, SoundEvent> POD_LAND = sound("supply.pod_land");
+    public static final DeferredHolder<SoundEvent, SoundEvent> POD_OPEN = sound("supply.pod_open");
     /** On the bandits by a crate: its drop's number. Saved with them. */
     public static final Supplier<AttachmentType<Integer>> GUARD = ATTACHMENTS.register("supply_guard",
             () -> AttachmentType.builder(() -> 0).serialize(Codec.INT).build());
@@ -127,6 +141,10 @@ public final class Supplies {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(ApocRaid.id(name)));
     }
 
+    private static DeferredItem<SupplyFlareItem> arkFlare(String kit, Rarity rarity) {
+        return ITEMS.registerItem("supply_flare_" + kit, properties -> new SupplyFlareItem(ApocRaid.id(kit), properties), new Item.Properties().stacksTo(4).rarity(rarity));
+    }
+
     public static void register(IEventBus modBus) {
         ENTITIES.register(modBus);
         ITEMS.register(modBus);
@@ -134,7 +152,9 @@ public final class Supplies {
         ATTACHMENTS.register(modBus);
         modBus.addListener(Flyover::register);
         modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
-            if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) event.accept(SURVIVOR_FLARE.get());
+            if (event.getTabKey() != CreativeModeTabs.TOOLS_AND_UTILITIES) return;
+            ARK_FLARES.forEach(flare -> event.accept(flare.get()));
+            event.accept(SURVIVOR_FLARE.get());
         });
     }
 
@@ -154,17 +174,21 @@ public final class Supplies {
         }
     }
 
-    /** Begins a new round if the map has been refreshed: what the last one left is gone. */
+    /** Begins a new round if the map has been refreshed: what the last one left is gone, but for what was called for and is still to come down. */
     public static void refresh(MinecraftServer server, SupplyDrops all, SupplyRules rules) {
         if (!all.schedule().look(Regions.now(server), Regions.surgeEpochs(server), RaidConfig.surge().enabled(), rules, server.overworld().getRandom())) return;
         all.setDirty();
-        for (Drop drop : all.all()) if (drop.round() != all.schedule().round()) end(server, all, drop);
+        for (Drop drop : all.all()) {
+            if (drop.round() == all.schedule().round()) continue;
+            if (drop.called() && drop.phase() != Drop.Phase.LANDED) drop.carryInto(all.schedule().round());
+            else end(server, all, drop);
+        }
     }
 
     /** Makes the roll that is due, if anybody is outside: one at a time, so two crates do not come down together. */
     public static Optional<Drop> roll(MinecraftServer server, SupplyDrops all, SupplyRules rules) {
         OptionalInt due = all.schedule().due(Regions.now(server));
-        if (due.isEmpty() || all.any(d -> d.phase() != Drop.Phase.LANDED)) return Optional.empty();
+        if (due.isEmpty() || all.any(d -> d.kind() == SupplyCrate.Kind.SURVIVORS && d.phase() != Drop.Phase.LANDED)) return Optional.empty();
         List<ServerPlayer> outside = outside(server);
         if (outside.isEmpty()) return Optional.empty();
         RandomSource random = server.overworld().getRandom();
@@ -211,21 +235,9 @@ public final class Supplies {
      * @return whether it fired (the caller uses the flare up)
      */
     public static boolean fireFlare(ServerPlayer player) {
+        if (!mayFire(player, FIRE_FLARE)) return false;
         MinecraftServer server = player.server;
-        if (!outside(server).contains(player)) {
-            tell(player, "no_sortie");
-            return false;
-        }
-        PlayerActionEvent action = PlayerActionEvent.check(player, FIRE_FLARE);
-        if (action.isCanceled()) {
-            if (action.reason() != null) player.displayClientMessage(action.reason(), true);
-            return false;
-        }
         ServerLevel level = player.serverLevel();
-        if (!openSky(player)) {
-            tell(player, "no_sky");
-            return false;
-        }
         SupplyRules rules = RaidConfig.supplies();
         SupplyDrops all = SupplyDrops.of(server);
         refresh(server, all, rules);
@@ -236,6 +248,63 @@ public final class Supplies {
         launch(level, player.getEyePosition(), 0xFF4A20, 0xFFC060);
         tell(player, "fired");
         return true;
+    }
+
+    /** Whether {@code player} may fire a flare now; tells them if not. */
+    private static boolean mayFire(ServerPlayer player, ResourceLocation what) {
+        if (!outside(player.server).contains(player)) {
+            tell(player, "no_sortie");
+            return false;
+        }
+        PlayerActionEvent action = PlayerActionEvent.check(player, what);
+        if (action.isCanceled()) {
+            if (action.reason() != null) player.displayClientMessage(action.reason(), true);
+            return false;
+        }
+        if (openSky(player)) return true;
+        tell(player, "no_sky");
+        return false;
+    }
+
+    /**
+     * Fires one of the ark's flares for {@code player}, under the same rules ({@code apoc_raid:fire_supply_flare}): a pod
+     * with {@code kit} comes down nearby, packed for their squad by what each of them carries now.
+     *
+     * @return whether it fired (the caller uses the flare up)
+     */
+    public static boolean fireArkFlare(ServerPlayer player, ResourceLocation kit) {
+        SupplyKit of = SupplyKit.LOADER.entries().get(kit);
+        if (of == null || !mayFire(player, FIRE_ARK_FLARE)) return false;
+        ServerLevel level = player.serverLevel();
+        PodRules rules = RaidConfig.pods();
+        callPod(player, kit, of, rules);
+        NoiseEvent.post(level, player.position(), (float) rules.flareLoudness(), FIRE_ARK_FLARE, player);
+        launch(level, player.getEyePosition(), of.colour().getValue(), 0xFFFFFF);
+        markFlare(level, player.position(), of, rules);
+        tell(player, "ark_fired");
+        return true;
+    }
+
+    /** The smoke in the kit's colour where its flare was fired, until its pod is down. */
+    public static void markFlare(ServerLevel level, Vec3 at, SupplyKit kit, PodRules rules) {
+        long now = level.getGameTime();
+        SmokeColumns.light(level, at, FLARE_SMOKE_HEIGHT, FLARE_SMOKE_RADIUS, kit.colour().getValue(), now, now + Math.round(20 * rules.delaySeconds()));
+    }
+
+    /** Has a pod with {@code kit} sent to {@code player}, for their squad. */
+    public static Drop callPod(ServerPlayer player, ResourceLocation kit, SupplyKit of, PodRules rules) {
+        SupplyDrops all = SupplyDrops.of(player.server);
+        refresh(player.server, all, RaidConfig.supplies());
+        Drop drop = all.add(SupplyCrate.Kind.ARK, player.level().dimension(), player.blockPosition(), rules.radius(), kit);
+        drop.call();
+        drop.cargo().addAll(of.fill(SupplyAmmo.squad(player), rules.spread(), player.getRandom()));
+        all.setDirty();
+        return drop;
+    }
+
+    /** What is in one of {@code kind}, in words. */
+    public static Component contentsName(SupplyCrate.Kind kind, ResourceLocation id) {
+        return kind == SupplyCrate.Kind.ARK ? SupplyKit.name(id) : SupplyTheme.name(id);
     }
 
     /** Nothing that stops movement over their head (the heightmap, not sky light, which updates late). */
@@ -322,6 +391,10 @@ public final class Supplies {
 
     /** The plane sets out for {@code site}. */
     static void comeTo(ServerLevel level, Drop drop, BlockPos site, SupplyRules rules, long now) {
+        if (drop.kind() == SupplyCrate.Kind.ARK) {
+            drop.inbound(site, now + RaidConfig.pods().inboundTicks());
+            return;
+        }
         List<Vec3> people = outside(level.getServer()).stream().filter(p -> p.level() == level).map(Entity::position).toList();
         Flight flight = Flight.over(people, Vec3.atBottomCenterOf(site), rules.planeSpeed(), level.getRandom());
         drop.inbound(site, now + flight.site());
@@ -338,14 +411,20 @@ public final class Supplies {
     /** The plane is over the site: the crate is under its parachute. */
     private static void release(ServerLevel level, Drop drop, SupplyRules rules, long now) {
         SupplyCrate crate = pack(level, drop, rules);
-        crate.setPos(Vec3.atBottomCenterOf(drop.pos()).add(0, rules.fallHeight(), 0));
+        boolean ark = drop.kind() == SupplyCrate.Kind.ARK;
+        crate.setPos(Vec3.atBottomCenterOf(drop.pos()).add(0, ark ? RaidConfig.pods().fallHeight() : rules.fallHeight(), 0));
         level.addFreshEntity(crate);
-        drop.falling(crate.getUUID(), now + Math.round(20 * rules.fallHeight() / rules.fallSpeed()) + LATE);
+        if (ark) level.playSound(null, drop.pos().getX() + 0.5, drop.pos().getY() + 24, drop.pos().getZ() + 0.5, POD_FALL.get(), SoundSource.NEUTRAL, 1, 1);
+        drop.falling(crate.getUUID(), now + (ark ? RaidConfig.pods().fallTicks() : Math.round(20 * rules.fallHeight() / rules.fallSpeed())) + LATE);
     }
 
     /** Its crate, full. */
     private static SupplyCrate pack(ServerLevel level, Drop drop, SupplyRules rules) {
         RandomSource random = level.getRandom();
+        if (drop.kind() == SupplyCrate.Kind.ARK) {
+            SupplyKit kit = SupplyKit.LOADER.entries().get(drop.theme());
+            return SupplyCrate.pod(level, drop, drop.cargo(), kit == null ? 0xFFFFFF : kit.colour().getValue(), RaidConfig.pods().fallSpeed(), random);
+        }
         SupplyTheme theme = SupplyTheme.LOADER.entries().get(drop.theme());
         return SupplyCrate.of(level, drop, theme == null ? List.of() : theme.fill(rules.jackpot(), random), theme == null ? 1 : theme.rows(),
                 theme == null ? 1 : theme.searchTime(), rules.fallSpeed(), random);
@@ -369,14 +448,16 @@ public final class Supplies {
         Drop drop = all.get(crate.drop()).orElse(null);
         if (drop == null) return;
         SupplyRules rules = RaidConfig.supplies();
+        boolean ark = drop.kind() == SupplyCrate.Kind.ARK;
         drop.landed(crate.getUUID(), crate.blockPosition(), Regions.now(server), level.getGameTime());
+        drop.cargo().clear();
         all.setDirty();
-        level.playSound(null, crate, LAND.get(), SoundSource.BLOCKS, 1, 1);
+        level.playSound(null, crate, ark ? POD_LAND.get() : LAND.get(), SoundSource.BLOCKS, 1, 1);
         BlockState ground = level.getBlockState(crate.blockPosition().below());
         if (ground.getRenderShape() != RenderShape.INVISIBLE) {
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground), crate.getX(), crate.getY() + 0.1, crate.getZ(), 60, 0.9, 0.1, 0.9, 0.15);
         }
-        NoiseEvent.post(level, crate.position(), (float) rules.loudness(), LANDED, null);
+        NoiseEvent.post(level, crate.position(), (float) (ark ? RaidConfig.pods().loudness() : rules.loudness()), ark ? POD_LANDED : LANDED, null);
         smoke(level, drop, rules);
         tend(level, all, drop, rules, Regions.now(server));
     }
@@ -433,10 +514,15 @@ public final class Supplies {
 
     /** Smoke over it while there should be, none once there should not. */
     private static void smoke(ServerLevel level, Drop drop, SupplyRules rules) {
-        if (drop.smokes() && !SmokeColumns.burning(drop.smoke)) {
+        boolean ark = drop.kind() == SupplyCrate.Kind.ARK;
+        PodRules pods = RaidConfig.pods();
+        long until = drop.smokesUntil(pods);
+        boolean smokes = drop.smokes() && level.getGameTime() < until;
+        if (smokes && !SmokeColumns.burning(drop.smoke)) {
             // Lit again after a restart, it stands there as high as it was.
-            drop.smoke = SmokeColumns.light(level, Vec3.atBottomCenterOf(drop.pos()).add(0, 1.1, 0), rules.smokeHeight(), SMOKE_RADIUS, SMOKE, drop.landedAt(), SmokeColumns.NEVER);
-        } else if (!drop.smokes() && drop.smoke != 0) {
+            drop.smoke = SmokeColumns.light(level, Vec3.atBottomCenterOf(drop.pos()).add(0, 1.1, 0), ark ? pods.smokeHeight() : rules.smokeHeight(),
+                    ark ? POD_SMOKE_RADIUS : SMOKE_RADIUS, ark ? WHITE_SMOKE : SMOKE, drop.landedAt(), until);
+        } else if (!smokes && drop.smoke != 0) {
             SmokeColumns.putOut(drop.smoke);
             drop.smoke = 0;
         }
@@ -455,7 +541,7 @@ public final class Supplies {
     public static void open(SupplyCrate crate) {
         if (!(crate.level() instanceof ServerLevel level) || crate.state() != SupplyCrate.State.SHUT) return;
         crate.setState(SupplyCrate.State.OPEN);
-        level.playSound(null, crate, OPEN.get(), SoundSource.BLOCKS, 1, 0.95f + level.getRandom().nextFloat() * 0.1f);
+        level.playSound(null, crate, crate.kind() == SupplyCrate.Kind.ARK ? POD_OPEN.get() : OPEN.get(), SoundSource.BLOCKS, 1, 0.95f + level.getRandom().nextFloat() * 0.1f);
         SupplyDrops all = SupplyDrops.of(level.getServer());
         all.get(crate.drop()).ifPresent(drop -> {
             drop.open();

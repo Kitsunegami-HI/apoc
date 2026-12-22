@@ -1,5 +1,8 @@
 {
   "values": {
-    "apoc_raid:survivor_flare": 260
+    "apoc_raid:survivor_flare": 260,
+    "apoc_raid:supply_flare_green": 420,
+    "apoc_raid:supply_flare_blue": 820,
+    "apoc_raid:supply_flare_gold": 1700
   }
 }

@@ -58,5 +58,23 @@
     "sounds": [
       "apoc_raid:supply/open"
     ]
+  },
+  "supply.pod_fall": {
+    "subtitle": "subtitles.apoc_raid.supply.pod_fall",
+    "sounds": [
+      { "name": "apoc_raid:supply/pod_fall", "attenuation_distance": 160 }
+    ]
+  },
+  "supply.pod_land": {
+    "subtitle": "subtitles.apoc_raid.supply.pod_land",
+    "sounds": [
+      { "name": "apoc_raid:supply/pod_land", "attenuation_distance": 64 }
+    ]
+  },
+  "supply.pod_open": {
+    "subtitle": "subtitles.apoc_raid.supply.pod_open",
+    "sounds": [
+      "apoc_raid:supply/pod_open"
+    ]
   }
 }

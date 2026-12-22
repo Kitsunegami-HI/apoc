@@ -80,7 +80,7 @@ public final class SupplyGameTests {
 
     private SupplyGameTests() {}
 
-    private static void on(ServerLevel level) {
+    static void on(ServerLevel level) {
         ExtractionGameTests.layerOn(level);
         GameRules.BooleanValue spawning = level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
         spawningWas = spawning.get();
@@ -88,7 +88,7 @@ public final class SupplyGameTests {
         Supplies.guards = ApocRaid.id("gametest/supply_guards");
     }
 
-    private static void off(ServerLevel level) {
+    static void off(ServerLevel level) {
         ExtractionGameTests.layerOff(level);
         level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(spawningWas, level.getServer());
         Supplies.guards = Supplies.GUARDS;
@@ -128,18 +128,18 @@ public final class SupplyGameTests {
     }
 
     /** The defaults, but with both of a round's rolls due at once and this {@code chance}. */
-    private static SupplyRules due(double chance) {
+    static SupplyRules due(double chance) {
         SupplyRules d = SupplyRules.DEFAULT;
         return new SupplyRules(true, d.roundMinutes(), 0, 0, 0, 0, chance, 0, d.siteRadius(), d.flareRadius(), d.flareLoudness(), d.loudness(),
                 d.waveSize(), d.planeSpeed(), d.fallHeight(), d.fallSpeed(), d.aloneRange(), d.guardMinutes(), d.emptyMinutes(), d.taken(),
                 d.jackpot(), d.smokeHeight());
     }
 
-    private static Optional<SupplyCrate> crate(ServerLevel level, Drop drop) {
+    static Optional<SupplyCrate> crate(ServerLevel level, Drop drop) {
         return drop.crate().map(level::getEntity).filter(SupplyCrate.class::isInstance).map(SupplyCrate.class::cast);
     }
 
-    private static List<ItemStack> contents(SearchState search) {
+    static List<ItemStack> contents(SearchState search) {
         List<ItemStack> all = new ArrayList<>();
         for (int i = 0; i < search.size(); i++) if (!search.item(i).isEmpty()) all.add(search.item(i).copy());
         return all;
@@ -163,7 +163,7 @@ public final class SupplyGameTests {
     }
 
     /** Makes the plane be there, and the crate be down, next to at once. */
-    private static void hurry(ServerLevel level, Drop drop) {
+    static void hurry(ServerLevel level, Drop drop) {
         if (drop.phase() == Drop.Phase.INBOUND && drop.until() > Regions.now(level.getServer())) drop.backdate(drop.until() - Regions.now(level.getServer()));
         if (drop.phase() != Drop.Phase.FALLING) return;
         crate(level, drop).ifPresent(crate -> {
@@ -172,7 +172,7 @@ public final class SupplyGameTests {
         });
     }
 
-    private static boolean down(ServerLevel level, Drop drop) {
+    static boolean down(ServerLevel level, Drop drop) {
         hurry(level, drop);
         return drop.phase() == Drop.Phase.LANDED;
     }
@@ -181,7 +181,7 @@ public final class SupplyGameTests {
         return level.isPositionEntityTicking(drop.pos());
     }
 
-    private static void end(GameTestHelper h, Drop... drops) {
+    static void end(GameTestHelper h, Drop... drops) {
         SupplyDrops all = SupplyDrops.of(h.getLevel().getServer());
         for (Drop drop : drops) if (drop != null) Supplies.end(h.getLevel().getServer(), all, drop);
     }

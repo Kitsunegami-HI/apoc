@@ -27,6 +27,20 @@ class DropTest {
         return new Drop(3, SupplyCrate.Kind.SURVIVORS, OVERWORLD, 2, BlockPos.ZERO, 256, ResourceLocation.parse("apoc_raid:food"));
     }
 
+    /** The ark's smoke is out five minutes after it landed, a survivors' crate's only once somebody has been in it. */
+    @Test
+    void theArksSmokeEnds() {
+        Drop pod = new Drop(4, SupplyCrate.Kind.ARK, OVERWORLD, 2, BlockPos.ZERO, 12, ResourceLocation.parse("apoc_raid:green")), crate = fresh();
+        for (Drop one : new Drop[]{pod, crate}) one.landed(UUID.randomUUID(), BlockPos.ZERO, 0, 1000);
+        assertEquals(1000 + 5 * 60 * 20, pod.smokesUntil(PodRules.DEFAULT));
+        assertEquals(Long.MAX_VALUE, crate.smokesUntil(PodRules.DEFAULT));
+        assertTrue(pod.smokes() && crate.smokes());
+        // Bandits want nothing of the ark's, and no wave comes for it.
+        assertEquals(Due.NOTHING, pod.look(60 * MINUTE, false, true, R));
+        assertFalse(pod.waveOwed());
+        assertTrue(crate.waveOwed());
+    }
+
     /** One that landed at active tick 0. */
     private static Drop landed() {
         Drop drop = fresh();

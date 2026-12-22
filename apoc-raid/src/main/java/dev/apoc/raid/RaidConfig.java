@@ -12,6 +12,7 @@ import dev.apoc.raid.noise.NoiseRules;
 import dev.apoc.raid.region.RegionRules;
 import dev.apoc.raid.disaster.DisasterRules;
 import dev.apoc.raid.secure.SecureBox;
+import dev.apoc.raid.supply.PodRules;
 import dev.apoc.raid.supply.SupplyRules;
 import dev.apoc.raid.surge.SurgeRules;
 import java.util.EnumMap;
@@ -755,6 +756,36 @@ public final class RaidConfig {
             .defineInRange("smokeHeight", SupplyRules.DEFAULT.smokeHeight(), 4, 160);
 
     static {
+        BUILDER.comment("The ark's supply pods, which its flares call for. What is in them is data (supply_kit).").push("ark");
+    }
+
+    static final ModConfigSpec.DoubleValue POD_DELAY = BUILDER
+            .comment("How many seconds after its flare was fired a pod is down, and how far from there at most, in blocks along x and along z.")
+            .defineInRange("delaySeconds", PodRules.DEFAULT.delaySeconds(), 0, 3600);
+    static final ModConfigSpec.IntValue POD_RADIUS = BUILDER.defineInRange("radius", PodRules.DEFAULT.radius(), 0, 256);
+
+    static final ModConfigSpec.DoubleValue POD_FLARE_LOUDNESS = BUILDER
+            .comment("How loud the flare is as it is fired, and a pod as it lands (noise events, in blocks). A pod calls no wave.")
+            .defineInRange("flareLoudness", PodRules.DEFAULT.flareLoudness(), 0, 512);
+    static final ModConfigSpec.DoubleValue POD_LOUDNESS = BUILDER.defineInRange("loudness", PodRules.DEFAULT.loudness(), 0, 512);
+
+    static final ModConfigSpec.IntValue POD_FALL_HEIGHT = BUILDER
+            .comment("How high over the ground a pod is first seen, and how fast it comes down, in blocks a second; it brakes to a third of that",
+                    "near the ground.")
+            .defineInRange("fallHeight", PodRules.DEFAULT.fallHeight(), 8, 512);
+    static final ModConfigSpec.DoubleValue POD_FALL_SPEED = BUILDER.defineInRange("fallSpeed", PodRules.DEFAULT.fallSpeed(), 1, 60);
+
+    static final ModConfigSpec.IntValue POD_SMOKE_HEIGHT = BUILDER
+            .comment("How high the white smoke over a pod stands, in blocks, and for how many minutes if nobody opens it.")
+            .defineInRange("smokeHeight", PodRules.DEFAULT.smokeHeight(), 4, 160);
+    static final ModConfigSpec.DoubleValue POD_SMOKE_MINUTES = BUILDER.defineInRange("smokeMinutes", PodRules.DEFAULT.smokeMinutes(), 0, 1000);
+
+    static final ModConfigSpec.DoubleValue POD_SPREAD = BUILDER
+            .comment("How much more or less of each thing there may be in one, as a share of it. What is for each of the squad is exact.")
+            .defineInRange("spread", PodRules.DEFAULT.spread(), 0, 1);
+
+    static {
+        BUILDER.pop();
         BUILDER.pop();
     }
 
@@ -942,6 +973,14 @@ public final class RaidConfig {
                 SUPPLY_LOUDNESS.getAsDouble(), SUPPLY_WAVE_SIZE.getAsInt(), SUPPLY_PLANE_SPEED.getAsDouble(), SUPPLY_FALL_HEIGHT.getAsInt(),
                 SUPPLY_FALL_SPEED.getAsDouble(), SUPPLY_ALONE_RANGE.getAsInt(), SUPPLY_GUARD_MINUTES.getAsDouble(), SUPPLY_EMPTY_MINUTES.getAsDouble(),
                 SUPPLY_TAKEN.getAsInt(), SUPPLY_JACKPOT.getAsDouble(), SUPPLY_SMOKE_HEIGHT.getAsInt());
+    }
+
+    /** The ark's supply pods' numbers from the config; the defaults until it has loaded. */
+    public static PodRules pods() {
+        if (!SPEC.isLoaded()) return PodRules.DEFAULT;
+        return new PodRules(POD_DELAY.getAsDouble(), POD_RADIUS.getAsInt(), POD_FLARE_LOUDNESS.getAsDouble(), POD_LOUDNESS.getAsDouble(),
+                POD_FALL_HEIGHT.getAsInt(), POD_FALL_SPEED.getAsDouble(), POD_SMOKE_HEIGHT.getAsInt(), POD_SMOKE_MINUTES.getAsDouble(),
+                POD_SPREAD.getAsDouble());
     }
 
     /** The disaster schedule's numbers from the config; the defaults until it has loaded. */

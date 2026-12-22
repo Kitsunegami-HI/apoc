@@ -1,5 +1,6 @@
 """The supply drops' sounds (design doc: apoc-raid, supply drops), made here from nothing: a cargo plane's engines, a crate
-of supplies hitting the ground, its lid prised open. Mono, as the game needs of a sound with a place in the world.
+of supplies hitting the ground, its lid prised open; and the ark's pod, coming down on its rockets, landing, letting its
+cap up. Mono, as the game needs of a sound with a place in the world.
 
 Noise is drawn from a fixed seed, so the same code writes the same bytes.
 """
@@ -104,8 +105,65 @@ def opened() -> np.ndarray:
     return settled(out, 0.7)
 
 
+POD_FALLS = 6.3
+"""How long a pod is in the air with the numbers in the config (PodRules.fallTicks), in seconds."""
+
+
+def pod_fall() -> np.ndarray:
+    """Rockets coming nearer: a far roar that swells, and harder for the last two seconds, as they brake; cut off as it is down."""
+    seconds = POD_FALLS + 0.5
+    rng = np.random.default_rng(2031)
+    t = np.arange(int(seconds * RATE)) / RATE
+    near = np.clip(t / POD_FALLS, 0, 1)
+    brake = np.clip((t - (POD_FALLS - 2)) / 0.12, 0, 1)
+    end = np.exp(-np.maximum(t - POD_FALLS, 0) * 14)
+    crackle = 1 + 0.5 * np.clip(band(seconds, 8, 40, rng), -1.5, 1.5) * (0.4 + 0.6 * brake)
+    roar = band(seconds, 45, 420, rng, 4) * (0.12 + 0.5 * near ** 2 + 0.55 * brake)
+    hiss = band(seconds, 700, 5200, rng, 5) * (0.02 + 0.16 * near ** 3 + 0.3 * brake)
+    whistle = 0.05 * tone(1500 - 700 * near, seconds) * near * (1 - brake)
+    return settled((roar * crackle + hiss + whistle) * end * np.clip(t / 0.4, 0, 1), 0.9)
+
+
+def metal(seconds: float, freqs, by: float, start: float = 0.0) -> np.ndarray:
+    """A plate struck: its tones, the higher the sooner gone."""
+    out = np.zeros(int(seconds * RATE))
+    for i, freq in enumerate(freqs):
+        out += (0.8 ** i) * tone(freq, seconds, i) * fall(seconds, by * (freqs[0] / freq) ** 0.5, start)
+    return out
+
+
+def pod_land() -> np.ndarray:
+    """Four steel feet on the ground, the legs taking it up, the last of the rockets blown off as steam."""
+    seconds = 1.7
+    rng = np.random.default_rng(404)
+    t = np.arange(int(seconds * RATE)) / RATE
+    out = 1.0 * tone(52 + 40 * np.exp(-t * 30), seconds) * fall(seconds, 0.4)
+    out += 0.6 * band(seconds, 60, 400, rng, 5) * fall(seconds, 0.25)
+    for at, level in ((0.0, 0.5), (0.018, 0.35), (0.05, 0.25)):
+        out += level * metal(seconds, (236 + 700 * at, 611, 1042, 1730, 2590), 0.5, at)
+        out += 0.5 * level * band(seconds, 900, 5000, rng, 3) * fall(seconds, 0.04, at)
+    out += 0.3 * metal(seconds, (148, 402, 730), 0.3, 0.16)
+    out += 0.3 * band(seconds, 1800, 8500, rng, 3) * fall(seconds, 1.3, 0.12, 0.05)
+    return settled(out, 0.85)
+
+
+def pod_open() -> np.ndarray:
+    """The lock turns, the air goes out, the cap swings up on its strut and stops."""
+    seconds = 1.2
+    rng = np.random.default_rng(808)
+    t = np.arange(int(seconds * RATE)) / RATE
+    out = np.zeros_like(t)
+    for at in (0.0, 0.09):
+        out += 0.6 * metal(seconds, (890, 1720, 3150), 0.09, at) + 0.4 * band(seconds, 1500, 7000, rng, 2) * fall(seconds, 0.03, at)
+    out += 0.55 * band(seconds, 1600, 9000, rng, 3) * fall(seconds, 0.75, 0.13, 0.02)
+    lift = np.clip((t - 0.2) / 0.5, 0, 1)
+    out += 0.12 * tone(210 + 190 * lift, seconds) * np.where((t > 0.2) & (t < 0.75), np.sin(np.pi * np.clip((t - 0.2) / 0.55, 0, 1)), 0)
+    out += 0.7 * metal(seconds, (265, 590, 1180), 0.22, 0.75) + 0.4 * band(seconds, 200, 1500, rng, 4) * fall(seconds, 0.06, 0.75)
+    return settled(out, 0.65)
+
+
 def sounds() -> dict[str, np.ndarray]:
-    return {"plane": plane(), "land": land(), "open": opened()}
+    return {"plane": plane(), "land": land(), "open": opened(), "pod_fall": pod_fall(), "pod_land": pod_land(), "pod_open": pod_open()}
 
 
 def write(resources: Path, save) -> list[Path]:

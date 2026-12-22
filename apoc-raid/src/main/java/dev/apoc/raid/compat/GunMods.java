@@ -82,6 +82,36 @@ public final class GunMods {
                 }
             }
 
+            @Override
+            public ItemStack round(ItemStack gun) {
+                try {
+                    return off ? ItemStack.EMPTY : loot.round(gun);
+                } catch (LinkageError e) {
+                    stop(e);
+                    return ItemStack.EMPTY;
+                }
+            }
+
+            @Override
+            public ItemStack magazine(ItemStack gun, ItemStack round) {
+                try {
+                    return off ? ItemStack.EMPTY : loot.magazine(gun, round);
+                } catch (LinkageError e) {
+                    stop(e);
+                    return ItemStack.EMPTY;
+                }
+            }
+
+            @Override
+            public int holds(ItemStack magazine) {
+                try {
+                    return off ? 0 : loot.holds(magazine);
+                } catch (LinkageError e) {
+                    stop(e);
+                    return 0;
+                }
+            }
+
             private void stop(LinkageError e) {
                 off = true;
                 unlinked(mod, e);
