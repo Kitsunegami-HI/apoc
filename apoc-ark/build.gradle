@@ -36,6 +36,7 @@ neoForge {
             if (project.hasProperty('arkScenes')) systemProperty 'apoc.ark.scenes', (project.property('arkScenes') ?: 'pods').toString()
             if (project.hasProperty('arkPregen')) systemProperty 'apoc.ark.scenes.pregen', project.property('arkPregen').toString()
             if (project.hasProperty('arkMoving')) systemProperty 'apoc.ark.scenes.moving', project.property('arkMoving').toString()
+            if (project.hasProperty('arkSeed')) systemProperty 'apoc.ark.scenes.seed', project.property('arkSeed').toString()
         }
         // A second client beside it, with a run directory of its own.
         guest {

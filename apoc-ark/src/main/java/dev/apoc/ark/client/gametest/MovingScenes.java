@@ -4,6 +4,8 @@ import com.mojang.logging.LogUtils;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.moving.MovingJobs;
+import dev.apoc.ark.moving.MovingKind;
+import dev.apoc.ark.moving.MovingKinds;
 import dev.apoc.ark.moving.MovingState;
 import dev.apoc.lib.event.LandingEvent;
 import java.util.ArrayList;
@@ -33,7 +35,7 @@ import org.slf4j.Logger;
 
 /**
  * Development only (not in the jar): structures that change place, of whatever kinds are asked for, put into the landing
- * area of a default world (seed 1) by themselves as ever, and photographed from their south side and from above
+ * area of a default world (seed 1, or {@code -ParkSeed}) by themselves as ever (one of those that share a {@code one_of}), and photographed from their south side and from above
  * ({@code ./gradlew :apoc-ark:runClient -ParkScenes=moving -ParkMoving=apoc_raid:nest_mound,apoc_raid:nest_pit}, with the
  * jars of whichever mods have them in run/mods). The player is on a sortie by then, if apoc-raid is there. Saves {@code
  * apoc-ark-moving_<kind>_<number>_<shot>.png}.
@@ -45,7 +47,7 @@ public final class MovingScenes {
     private static final boolean ENABLED = MODE.equals(System.getProperty("apoc.ark.scenes"));
     private static final List<ResourceLocation> KINDS = Stream.of(System.getProperty("apoc.ark.scenes.moving", "").split(",")).filter(s -> !s.isBlank()).map(ResourceLocation::parse).toList();
     /** What is to come of itself as somebody comes near has this long to; and the longest all of them are waited for. */
-    private static final int SETTLE_TICKS = 160, LONGEST = 20 * 150;
+    private static final int SETTLE_TICKS = 160, LONGEST = 20 * 400;
     private static final Minecraft MC = Minecraft.getInstance();
 
     /** Out from its middle by so many times half its width, and so high over its lowest layer in the open. */
@@ -98,11 +100,12 @@ public final class MovingScenes {
                 onServer(p -> {
                     List<MovingState.Standing> found = new ArrayList<>();
                     for (ResourceLocation kind : KINDS) found.addAll(MovingState.get(p.server).standing(kind));
-                    if (MovingJobs.busy() || !late && KINDS.stream().anyMatch(k -> found.stream().noneMatch(s -> s.kind().equals(k)))) return;
+                    if (MovingJobs.busy() || !late && KINDS.stream().anyMatch(k -> found.stream().noneMatch(s -> slot(s.kind()).equals(slot(k))))) return;
                     all = found;
                 });
                 fly();
-                if (late || !all.isEmpty()) {
+                // The server's answer comes a little after it is asked.
+                if (ticks >= LONGEST + 40 || !all.isEmpty()) {
                     all.forEach(s -> LOG.info("apoc-ark moving scenes: {} at {}, turned {}, {}", s.kind(), s.origin(), s.rotation(), s.box()));
                     if (all.isEmpty()) LOG.warn("apoc-ark moving scenes: none of {} came", KINDS);
                     stage = all.isEmpty() ? Stage.DONE : Stage.SHOTS;
@@ -141,6 +144,11 @@ public final class MovingScenes {
             LOG.info("apoc-ark moving scenes done");
             MC.stop();
         }));
+    }
+
+    /** What only one of comes at a time stands for the others of it. */
+    private static ResourceLocation slot(ResourceLocation kind) {
+        return MovingKinds.loaded(kind).flatMap(MovingKind::oneOf).orElse(kind);
     }
 
     private static void onServer(Consumer<ServerPlayer> act) {
