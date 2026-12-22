@@ -1,4 +1,4 @@
-# tools/audio：同伴配音的转换
+# tools/audio：同伴配音的转换、空投的声音
 
 策划案“同伴”一章“台词”的“配音”：配音录音（整合包文件夹 `配音/`，原始 MP3 不进仓库）由这里转成游戏里的声音。转好的产物提交入库，正常构建（`./gradlew build`）不跑它。
 
@@ -24,3 +24,11 @@ uv run --project tools/audio apoc-audio voices "<录音文件夹>" [--character 
 
 - 新角色：照 `voices/senryou.toml` 写一份 `voices/<角色 id 的路径>.toml`，跑一遍，然后 `./gradlew :apoc-companion:test` 查（`VoicesTest`：表、声音事件、文件、台词键对得上，文件是单声道、长度和表一致）。
 - 台词键必须是她台词表里有的句子（中英两份都在）；字幕显示的就是这一句，录音和字幕要对得上。
+
+## 空投的声音
+
+```
+uv run --project tools/audio apoc-audio supply
+```
+
+`supply.py` 用正弦波和噪声合成，不用录音：飞机的四台发动机（`plane`，4 秒，首尾接得上，循环放）、箱子落地（`land`）、撬开箱盖（`open`），方舟补给舱反推下降（`pod_fall`，6.8 秒，长度跟着 `[supply.ark]` 默认的下落时间）、落地（`pod_land`）、开盖（`pod_open`），写到 `apoc-raid/src/main/resources/assets/apoc_raid/sounds/supply/`。随机数的种子是固定的，每次写出同样的字节。能听多远写在 apoc-raid 的 `sounds.json`。

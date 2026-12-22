@@ -27,12 +27,15 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // -ParkScenes=stall, with the jars of apoc-trade, apoc-companion, apoc-gear and apoc-mobs in run/mods: 千両屋 put in the
 // landing area of a default world by itself, from afar and at its counter (StallScenes). -ParkScenes=sniper_nest, with
 // the jars of apoc-mobs, apoc-guns, apoc-gear, apoc-medical, apoc-raid and apoc-facility in run/mods: Alpha Wolf's
-// moving high-ground sniper nest sited and built in a default world (SniperNestScenes).
+// moving high-ground sniper nest sited and built in a default world (SniperNestScenes). -ParkScenes=moving
+// -ParkMoving=apoc_raid:nest_mound,apoc_raid:nest_pit, with the jars that have them in run/mods: any structures that change
+// place, sited by themselves in a default world (MovingScenes).
 neoForge {
     runs {
         client {
             if (project.hasProperty('arkScenes')) systemProperty 'apoc.ark.scenes', (project.property('arkScenes') ?: 'pods').toString()
             if (project.hasProperty('arkPregen')) systemProperty 'apoc.ark.scenes.pregen', project.property('arkPregen').toString()
+            if (project.hasProperty('arkMoving')) systemProperty 'apoc.ark.scenes.moving', project.property('arkMoving').toString()
         }
         // A second client beside it, with a run directory of its own.
         guest {

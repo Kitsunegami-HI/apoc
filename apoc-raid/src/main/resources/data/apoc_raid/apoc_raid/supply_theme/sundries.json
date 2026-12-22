@@ -1,0 +1,14 @@
+{
+  "weight": 10,
+  "rows": 4,
+  "rolls": [
+    {"times": 5, "from": [
+      {"weight": 3, "budget": 50, "pools": ["apoc_raid:military/household"]},
+      {"weight": 3, "budget": 80, "pools": ["apoc_raid:military/goods"]},
+      {"weight": 2, "budget": 50, "pools": ["apoc_raid:military/food"]},
+      {"weight": 2, "budget": 80, "pools": ["apoc_raid:military/arcane_goods"]},
+      {"weight": 2, "budget": 80, "pools": ["apoc_raid:military/valuables"]},
+      {"weight": 1, "budget": 60, "pools": ["apoc_raid:military/weapon_gear"]}
+    ]}
+  ]
+}

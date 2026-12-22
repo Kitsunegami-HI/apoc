@@ -23,8 +23,10 @@ import java.util.Deque;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
@@ -251,6 +253,8 @@ public final class MovingJobs {
         private final List<ResourceLocation> templateIds = new ArrayList<>();
         /** The template drawn for the next one, and how many sites were looked at for it. */
         private int drawn = -1, tried;
+        /** What the sites tried for this one were turned down for, and how many. */
+        private final Map<String, Integer> turnedDown = new TreeMap<>();
         private @Nullable List<BlockPos> ranked;
         private @Nullable MovingSites.Site site;
         private @Nullable Building building;
@@ -304,7 +308,7 @@ public final class MovingJobs {
             if (site == null) {
                 site = next(surface);
                 if (site == null) {
-                    LOG.warn("No place for {} in the landing area {} after {} tries", id, cycle, tried);
+                    LOG.warn("No place for {} in the landing area {} after {} tries, turned down for {}", id, cycle, tried, turnedDown);
                     nextOne();
                     return false;
                 }
@@ -321,6 +325,7 @@ public final class MovingJobs {
             left--;
             drawn = -1;
             tried = 0;
+            turnedDown.clear();
             ranked = null;
             site = null;
         }
@@ -419,6 +424,7 @@ public final class MovingJobs {
                     MovingSites.Site candidate = MovingSites.site(template, kind.footing(), x, 0, z, rotation);
                     if (MovingSites.far(surface, area, kind, candidate, others, asked).isEmpty()) return candidate;
                 }
+                turnedDown.merge("where they are", 1, Integer::sum);
             }
             return null;
         }
@@ -454,6 +460,7 @@ public final class MovingJobs {
                 why = look.reason().orElse("height");
             }
             LOG.debug("{} will not stand at {} {}: {}", id, at.centerX(), at.centerZ(), why);
+            turnedDown.merge(why, 1, Integer::sum);
             letGo(false);
             site = null;
         }
@@ -483,9 +490,10 @@ public final class MovingJobs {
                 this.chunks = new ArrayDeque<>(MovingSites.chunksOf(at.box()));
                 this.unjoined = kind.asSaved() ? new ArrayDeque<>() : new ArrayDeque<>(chunks);
                 Before before = new Before();
+                if (kind.footing() != Footing.FLOATING) Trees.fell(level, at.pad(), before::set);
                 if (kind.footing() == Footing.FLAT) {
                     BoundingBox pad = at.pad();
-                    CampGround.level(level, pad.minX(), pad.minZ(), pad.getXSpan(), pad.getZSpan(), MovingSites.SLOPE, before::set);
+                    CampGround.level(level, pad.minX(), pad.minZ(), pad.getXSpan(), pad.getZSpan(), MovingSites.SLOPE, kind.depth() == 0, before::set);
                 }
                 before.take(level, at.box());
                 // Noted before its first block: if the server stops now, it goes again.

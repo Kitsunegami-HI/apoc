@@ -10,4 +10,19 @@ public interface GunLoot {
 
     /** {@code stack} has been found. If it is a gun of the mod's, some of the magazine is gone. */
     void found(ItemStack stack, RandomSource random);
+
+    /** One ordinary round of what {@code gun} fires; empty if it is no gun of the mod's. */
+    default ItemStack round(ItemStack gun) {
+        return ItemStack.EMPTY;
+    }
+
+    /** A magazine {@code gun} takes, the standard one, full of {@code round}; empty if it takes none, or the mod knows of none. */
+    default ItemStack magazine(ItemStack gun, ItemStack round) {
+        return ItemStack.EMPTY;
+    }
+
+    /** How many rounds are in {@code magazine}; 0 if it is none of the mod's. */
+    default int holds(ItemStack magazine) {
+        return 0;
+    }
 }

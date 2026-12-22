@@ -1,0 +1,12 @@
+{
+  "weight": 14,
+  "rows": 3,
+  "rolls": [
+    {"times": 2, "from": [
+      {"budget": 170, "pools": ["apoc_raid:military/gear_guns"]},
+      {"fallback": true, "budget": 90, "pools": ["apoc_raid:military/gear"]}
+    ]},
+    {"from": [{"budget": 90, "pools": ["apoc_raid:military/gear_gear"]}]},
+    {"chance": 0.35, "from": [{"budget": 170, "pools": ["apoc_raid:optics/gear", "apoc_raid:optics/weapon"]}]}
+  ]
+}

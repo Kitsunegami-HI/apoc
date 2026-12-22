@@ -134,7 +134,7 @@ public final class Surges {
         return testHordes != null || ApocServices.present(HordeService.KEY);
     }
 
-    static HordeService hordes() {
+    public static HordeService hordes() {
         HordeService h = testHordes;
         return h != null ? h : HordeService.get();
     }

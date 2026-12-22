@@ -35,6 +35,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -44,7 +46,7 @@ import org.slf4j.Logger;
 
 /**
  * Development only (not in the jar): photographs a nest that has grown in a ward, a corridor and a room of a building, lit
- * and dark, its core close to, and its end. Runs with {@code ./gradlew :apoc-raid:runClient -PraidScenes=nest} (and {@code
+ * and dark, its core close to, and its end; and the wild ones, a mound and a pit. Runs with {@code ./gradlew :apoc-raid:runClient -PraidScenes=nest} (and {@code
  * -PfxSeed=<dir>}, README); saves {@code screenshots/apoc-raid-nest-<scene>.png} and quits.
  */
 @EventBusSubscriber(modid = ApocRaid.MODID, value = Dist.CLIENT)
@@ -62,7 +64,10 @@ public final class NestScenes {
 
     private static Stage stage = Stage.TITLE;
     private static int ticks, frames, sceneTicks, index = -1;
-    private static volatile Nest nest;
+    /** Where the wild ones are put down: the mound's lowest layer is the ground, the pit's eleventh. */
+    private static final BlockPos MOUND = new BlockPos(X + 50, Y - 1, Z + 10), PIT = new BlockPos(X - 80, Y, Z + 10);
+    private static final int DEEP = 11;
+    private static volatile Nest nest, mound, pit;
     private static final List<Scene> SCENES = new ArrayList<>();
 
     static {
@@ -78,6 +83,17 @@ public final class NestScenes {
         scene("dying", s -> s.overworld().getEntity(nest.core()).kill(), 9);
         scene("fading", s -> lamps(s.overworld(), true), 45);
         scene("over", s -> {}, 220);
+        scene("mound", s -> {
+            s.overworld().setDayTime(1000);
+            stand(s, MOUND, 15.5, 1, 32.5, 164, 0);
+        }, 80);
+        scene("mound-in", s -> stand(s, MOUND, 9.5, 1, 14.5, 180, 0), 30);
+        scene("mound-side", s -> stand(s, MOUND, 12.5, 1, 7.5, 80, 5), 30);
+        scene("pit", s -> stand(s, PIT, 6.5, DEEP + 5, 31.5, 180, 38), 40);
+        scene("pit-ledge", s -> stand(s, PIT, 4.5, DEEP - 1, 18.5, -120, 40), 30);
+        scene("pit-foot", s -> stand(s, PIT, 8.5, 1, 17.5, -160, 0), 30);
+        scene("pit-core", s -> stand(s, PIT, 11.2, 1, 8.6, -98, 2), 30);
+        scene("pit-dead", s -> s.overworld().getEntity(pit.core()).kill(), 260);
     }
 
     private NestScenes() {}
@@ -88,6 +104,28 @@ public final class NestScenes {
 
     private static void stand(MinecraftServer server, double x, double z, float yaw, float pitch) {
         for (ServerPlayer p : server.getPlayerList().getPlayers()) p.teleportTo(server.overworld(), x, Y, z, yaw, pitch);
+    }
+
+    private static void stand(MinecraftServer server, BlockPos in, double x, double y, double z, float yaw, float pitch) {
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            p.teleportTo(server.overworld(), in.getX() + x, in.getY() + y, in.getZ() + z, yaw, pitch);
+        }
+    }
+
+    /** One of the wild ones, as apoc-ark puts it down, and its nest. */
+    private static Nest wild(ServerLevel level, String kind, BlockPos at) {
+        StructureTemplate template = level.getStructureManager().get(ApocRaid.id("nest/" + kind + "_0")).orElseThrow();
+        template.placeInWorld(level, at, at, new StructurePlaceSettings(), level.getRandom(), Block.UPDATE_CLIENTS);
+        for (BlockPos p : BlockPos.betweenClosed(at, at.offset(template.getSize()))) {
+            if (level.getBlockEntity(p) instanceof NestMarkerBlockEntity) {
+                BlockPos core = p.immutable();
+                level.setBlockAndUpdate(core, Blocks.AIR.defaultBlockState());
+                return Nests.get(level).come(level, ApocRaid.id(kind), core).orElseThrow();
+            }
+        }
+        throw new IllegalStateException("no nest in " + kind);
     }
 
     @SubscribeEvent
@@ -119,14 +157,19 @@ public final class NestScenes {
             case BUILDING -> {
                 if (++ticks == REDRAW_AFTER_TICKS) {
                     MinecraftServer server = mc.getSingleplayerServer();
-                    server.execute(() -> nest = Nests.get(server.overworld()).come(server.overworld(), NestMarkerBlockEntity.BUILDING, CORE).orElseThrow());
+                    server.execute(() -> {
+                        ServerLevel level = server.overworld();
+                        nest = Nests.get(level).come(level, NestMarkerBlockEntity.BUILDING, CORE).orElseThrow();
+                        mound = wild(level, "mound", MOUND);
+                        pit = wild(level, "pit", PIT);
+                    });
                     stage = Stage.GROWING;
                     ticks = 0;
                 }
             }
             case GROWING -> {
-                Nest n = nest;
-                if (n == null || !n.grown() || ++ticks < WARM_UP_TICKS) return;
+                Nest n = nest, last = pit;
+                if (last == null || !n.grown() || !mound.grown() || !last.grown() || ++ticks < WARM_UP_TICKS) return;
                 LOG.info("apoc-raid nest: {} veins, {} doors", n.size(), n.doors().size());
                 mc.levelRenderer.allChanged();
                 stage = Stage.SCENES;
@@ -196,6 +239,9 @@ public final class NestScenes {
             for (int x : new int[] {X - 5, X + 5}) for (int y = Y; y < Y + 4; y++) level.setBlockAndUpdate(new BlockPos(x, y, z), Blocks.SMOOTH_QUARTZ.defaultBlockState());
         }
         lamps(level, true);
+        for (BlockPos p : BlockPos.betweenClosed(PIT.offset(-12, 0, -12), PIT.offset(35, DEEP - 1, 38))) {
+            level.setBlock(p, (p.getY() == PIT.getY() + DEEP - 1 ? Blocks.GRASS_BLOCK : Blocks.DIRT).defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
     }
 
     private static void box(ServerLevel level, int x0, int z0, int x1, int z1) {

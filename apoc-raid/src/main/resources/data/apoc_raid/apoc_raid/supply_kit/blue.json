@@ -1,0 +1,19 @@
+{
+  "colour": "#3A78C9",
+  "ammo": {"worth": 280, "magazines": 3, "special": 0.5, "rounds": ["apoc_guns:hollow_point", "apoc_guns:armor_piercing", "apoc_guns:overpressure", "apoc_guns:slug"]},
+  "crate": [
+    {"item": "apoc_gear:m67_grenade", "count": 4},
+    {"item": "apoc_gear:m84_flashbang", "count": 3},
+    {"item": "apoc_medical:bandage", "count": 8},
+    {"item": "apoc_medical:hemostatic_dressing", "count": 3},
+    {"item": "apoc_medical:tourniquet", "count": 2},
+    {"item": "apoc_medical:painkiller", "count": 3},
+    {"item": "apoc_medical:field_kit", "count": 1},
+    {"item": "apoc_medical:splint", "count": 3},
+    {"item": "apoc_guns:armor_repair_kit", "count": 1},
+    {"item": "apoc_raid:gun_oil", "count": 2}
+  ],
+  "person": [
+    {"item": "apoc_raid:mre_ration", "count": 1}
+  ]
+}

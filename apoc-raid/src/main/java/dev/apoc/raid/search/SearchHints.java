@@ -2,7 +2,6 @@ package dev.apoc.raid.search;
 
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
-import dev.apoc.raid.corpse.Corpse;
 import dev.apoc.raid.loot.ContainerType;
 import dev.apoc.raid.loot.LootContainerBlockEntity;
 import dev.apoc.raid.loot.LootMarks;
@@ -60,7 +59,9 @@ public final class SearchHints {
         /** Searched: there is nothing left they cannot see in it. */
         SEARCHED,
         /** For creative players only: a container data makes searchable, but not here (out of the risk zone, a player's). */
-        ELSEWHERE
+        ELSEWHERE,
+        /** Shut, and all there is to it: nothing in it needs searching. */
+        OPEN
     }
 
     /**
@@ -196,13 +197,13 @@ public final class SearchHints {
         return new Hint(searched, Optional.of(ContainerType.name(kind.get())), marks);
     }
 
-    /** What {@code player} is told of {@code entity}: a corpse (or a piece of one) they may open now. */
+    /** What {@code player} is told of {@code entity}: a corpse (or a piece of one) or a supply crate they may open now. */
     public static Hint of(ServerPlayer player, @Nullable Entity entity) {
         if (entity instanceof PartEntity<?> part) entity = part.getParent();
-        if (player.isSpectator() || !(entity instanceof Corpse corpse) || !corpse.isAlive() || corpse.level() != player.level()
-                || !player.canInteractWithEntity(corpse, SLACK)) return Hint.NONE;
-        Component title = corpse.searchTitle(player);
+        if (player.isSpectator() || !(entity instanceof SearchableEntity lying) || !entity.isAlive() || entity.level() != player.level()
+                || !player.canInteractWithEntity(entity, SLACK)) return Hint.NONE;
+        Component title = lying.searchTitle(player);
         if (title == null) return Hint.NONE;
-        return new Hint(corpse.search().searchedFor(player) ? State.SEARCHED : State.SEARCH, Optional.of(title), Optional.empty());
+        return new Hint(lying.hint(player), Optional.of(title), Optional.empty());
     }
 }

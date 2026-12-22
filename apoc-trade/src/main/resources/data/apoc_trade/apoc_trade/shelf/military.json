@@ -802,6 +802,32 @@
       "limit": 4,
       "category": "sortie",
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
+      "id": "supply_flare_green",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_raid:supply_flare_green"}},
+      "multiplier": 1.2,
+      "limit": 3,
+      "category": "sortie"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
+      "id": "supply_flare_blue",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_raid:supply_flare_blue"}},
+      "multiplier": 1.2,
+      "limit": 2,
+      "category": "sortie",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
+      "id": "supply_flare_gold",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_raid:supply_flare_gold"}},
+      "multiplier": 1.2,
+      "limit": 1,
+      "category": "sortie",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
     }
   ]
 }

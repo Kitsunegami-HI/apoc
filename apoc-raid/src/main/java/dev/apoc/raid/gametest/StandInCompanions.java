@@ -16,7 +16,7 @@ import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
 
 /**
  * apoc-companion's {@link CompanionQuery} (lib 1.24.0) as raid's GameTests need it, provided when apoc-companion is not
- * there: a player owns the companions {@link #give} gave him (by UUID; none is in the world), until {@link #clear}; they
+ * there: a player owns the companions {@link #give} gave him (by UUID; whatever is in the world by it), until {@link #clear}; they
  * are on duty until {@link #offDuty} (lib 1.25.0).
  */
 @SuppressWarnings("removal") // Bus.MOD, as apoc-fx does: a mod-bus event
@@ -35,6 +35,11 @@ final class StandInCompanions implements CompanionQuery {
     /** {@code player} owns {@code count} companions from now on. */
     static void give(UUID player, int count) {
         OWNED.put(player, java.util.stream.Stream.generate(UUID::randomUUID).limit(count).toList());
+    }
+
+    /** {@code player} owns those from now on. */
+    static void give(UUID player, List<UUID> companions) {
+        OWNED.put(player, List.copyOf(companions));
     }
 
     static void clear(UUID player) {

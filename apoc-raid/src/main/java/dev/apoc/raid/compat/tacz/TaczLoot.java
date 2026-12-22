@@ -4,10 +4,13 @@ import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.item.IAmmo;
 import com.tacz.guns.api.item.IAttachment;
 import com.tacz.guns.api.item.IGun;
+import com.tacz.guns.api.item.builder.AmmoItemBuilder;
 import com.tacz.guns.resource.index.CommonGunIndex;
+import com.tacz.guns.resource.pojo.data.gun.FeedType;
 import com.tacz.guns.resource.pojo.data.gun.GunData;
 import dev.apoc.raid.loot.GunLoot;
 import java.util.Optional;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 
@@ -17,6 +20,28 @@ public final class TaczLoot implements GunLoot {
     public static Optional<GunData> data(ItemStack stack) {
         IGun gun = IGun.getIGunOrNull(stack);
         return gun == null ? Optional.empty() : TimelessAPI.getCommonGunIndex(gun.getGunId(stack)).map(CommonGunIndex::getGunData);
+    }
+
+    /** The calibre and the kind of {@code gun}, as its gun pack says, if it most likely takes magazines: as apoc-guns guesses it. */
+    public static Optional<Fed> magazineFed(ItemStack stack) {
+        IGun gun = IGun.getIGunOrNull(stack);
+        return gun == null ? Optional.empty() : TimelessAPI.getCommonGunIndex(gun.getGunId(stack)).map(index -> {
+            GunData data = index.getGunData();
+            int[] extended = data.getExtendedMagAmmoAmount();
+            boolean loose = data.getScriptParam() != null && data.getScriptParam().containsKey("loop");
+            boolean fed = data.getReloadData().getType() == FeedType.MAGAZINE && !data.getReloadData().isInfinite() && !loose
+                    && extended != null && extended.length > 0 && extended[extended.length - 1] > data.getAmmoAmount();
+            return new Fed(data.getAmmoId(), index.getType(), fed);
+        });
+    }
+
+    /** @param magazine whether it most likely takes magazines */
+    public record Fed(ResourceLocation ammo, String kind, boolean magazine) {}
+
+    @Override
+    public ItemStack round(ItemStack gun) {
+        return data(gun).filter(data -> data.getAmmoId() != null && TimelessAPI.getCommonAmmoIndex(data.getAmmoId()).isPresent())
+                .map(data -> AmmoItemBuilder.create().setId(data.getAmmoId()).setCount(1).build()).orElse(ItemStack.EMPTY);
     }
 
     @Override

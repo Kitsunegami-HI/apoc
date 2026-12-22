@@ -28,8 +28,8 @@ final class CrusherScenes {
                     level.setDayTime(18000);
                     AnomalyScenes.stand(level, 1.5, 0, 4.5, 168, 4);
                 }, 40),
+                new Scene("day_again", level -> level.setDayTime(6000), 40),
                 new Scene("going_off", level -> {
-                    level.setDayTime(6000);
                     AnomalyScenes.stand(level, 3.5, 0, 3.5, 150, 6);
                     EntityType.PIG.spawn(level, BlockPos.containing(one.position().add(1, -1, 0)), MobSpawnType.COMMAND);
                 }, 9),

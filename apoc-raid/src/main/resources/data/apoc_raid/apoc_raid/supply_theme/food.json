@@ -1,0 +1,12 @@
+{
+  "weight": 20,
+  "rows": 3,
+  "rolls": [
+    {"times": 3, "from": [{"budget": 90, "pools": ["apoc_raid:military/food"]}]},
+    {"from": [{"budget": 60, "items": [
+      {"item": "apoc_raid:ration_can", "max": 4, "weight": 8, "worth": 8},
+      {"item": "apoc_raid:mre_ration", "max": 3, "weight": 6, "worth": 22},
+      {"item": "apoc_raid:iskra_ration", "max": 2, "weight": 4, "worth": 32}
+    ]}]}
+  ]
+}

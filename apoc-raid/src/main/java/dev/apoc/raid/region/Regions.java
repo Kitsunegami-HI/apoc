@@ -109,6 +109,11 @@ public final class Regions {
         clock(server).endSurge();
     }
 
+    /** How many surges have ended: each time, every region's epoch has ticked over, and the map is new. */
+    public static long surgeEpochs(MinecraftServer server) {
+        return clock(server).surgeEpochs();
+    }
+
     /** The world's active time, in ticks. */
     public static long now(MinecraftServer server) {
         return clock(server).activeTicks();

@@ -19,6 +19,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,6 +33,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -58,6 +61,7 @@ public final class AnomalyScenes {
     static {
         GROUPS.put("crusher", CrusherScenes::all);
         GROUPS.put("relics", RelicScenes::all);
+        GROUPS.put("spot", SpotScenes::all);
     }
 
     static final int X = 256, Y = -60, Z = 256;
@@ -83,6 +87,16 @@ public final class AnomalyScenes {
             p.onUpdateAbilities();
             p.teleportTo(level, X + x, Y + y, Z + z, yaw, pitch);
         }
+    }
+
+    /**
+     * Puts a structure into the ground of the yard, its middle in the yard's, with {@code depth} of its layers under it; its
+     * markers have drawn already, whoever is near.
+     */
+    static void place(ServerLevel level, ResourceLocation id, int depth) {
+        StructureTemplate template = level.getStructureManager().get(id).orElseThrow(() -> new IllegalStateException("no structure " + id));
+        BlockPos at = new BlockPos(X - template.getSize().getX() / 2, Y - depth, Z - template.getSize().getZ() / 2);
+        template.placeInWorld(level, at, at, new StructurePlaceSettings(), level.getRandom(), Block.UPDATE_ALL);
     }
 
     /** Whether the hand, the hotbar and what is over them is in the pictures from now on. */
@@ -181,8 +195,8 @@ public final class AnomalyScenes {
                 new TitleScreen());
     }
 
-    /** The yard as it was at first, for the next group. */
-    private static void clear(ServerLevel level) {
+    /** The yard as it was at first: between groups, or for a scene that wants it empty. */
+    static void clear(ServerLevel level) {
         for (Entity e : level.getAllEntities()) if (e != null && !(e instanceof ServerPlayer)) e.discard();
         for (BlockPos p : BlockPos.betweenClosed(new BlockPos(X - 10, Y, Z - 10), new BlockPos(X + 10, Y + 24, Z + 10))) if (!level.getBlockState(p).isAir()) level.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState());
         level.getServer().getPlayerList().getPlayers().forEach(p -> p.getInventory().clearContent());
@@ -195,6 +209,7 @@ public final class AnomalyScenes {
         level.setDayTime(6000);
         stand(level, 0.5, 0, 9.5, 180, 0);
         for (int x = -10; x <= 10; x++) for (int z = -10; z <= 10; z++) {
+            for (int down = 2; down <= 3; down++) level.setBlockAndUpdate(new BlockPos(X + x, Y - down, Z + z), Blocks.DIRT.defaultBlockState());
             boolean paved = Math.floorMod(x * 7 + z * 13, 11) > 2;
             level.setBlockAndUpdate(new BlockPos(X + x, Y - 1, Z + z), (paved ? (x + z) % 2 == 0 ? Blocks.STONE_BRICKS : Blocks.CRACKED_STONE_BRICKS : Blocks.COARSE_DIRT).defaultBlockState());
             if (z != -10 && Math.abs(x) != 10 || z == 10) continue;

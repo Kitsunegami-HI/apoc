@@ -3,6 +3,7 @@ package dev.apoc.anomaly.client;
 import dev.apoc.anomaly.ApocAnomaly;
 import dev.apoc.anomaly.field.Anomalies;
 import dev.apoc.anomaly.marker.Markers;
+import dev.apoc.anomaly.place.FloatingPiece;
 import dev.apoc.anomaly.relic.RelicItems;
 import net.minecraft.client.renderer.entity.ItemEntityRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
@@ -27,6 +28,7 @@ public final class AnomalyClient {
     @SubscribeEvent
     static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(Anomalies.ENTITY.get(), AnomalyRenderer::new);
+        event.registerEntityRenderer(FloatingPiece.TYPE.get(), FloatingPieceRenderer::new);
         event.registerEntityRenderer(RelicItems.LYING.get(), ItemEntityRenderer::new);
         event.registerEntityRenderer(RelicItems.THROWN_BOLT.get(), context -> new ThrownItemRenderer<>(context, 0.7f, false));
         event.registerBlockEntityRenderer(Markers.ANOMALY_ENTITY.get(), context -> new MarkerRenderer<>(Markers.ANOMALY_ITEM, 0.3f, 1, 0.9f));

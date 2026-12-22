@@ -40,7 +40,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  * pad is the ground under that, for one on levelled ground with a block all round it (the shop's customers, the room its
  * truck's doors swing out into). A site will do when:
  * <ol>
- *   <li>its pad, and the ground sloped round it, is inside the landing area and the world border;</li>
+ *   <li>its pad, and the ground sloped round it, is inside the landing area and the world border, and its middle, unless it
+ *   is to hang in the air, not in water by the terrain surveyed;</li>
  *   <li>its middle is the kind's {@code distance} at least from the anchor (where the camp is) and from every safehouse,
  *   measured flat: those that are on ({@link SafehouseQuery}), and the safehouse buildings the chart has noted, which
  *   are the structures in {@code #apoc_ark:far_from_stall};</li>
@@ -158,7 +159,8 @@ public final class MovingSites {
             boolean safehouse = registry.getHolder(ResourceKey.create(Registries.STRUCTURE, m.structure())).map(h -> h.is(FAR_FROM_STALL)).orElse(false);
             if (safehouse && flat(site, m.x(), m.z()) < far) return Optional.of("safehouse");
         }
-        if (kind.highGround().isPresent() && TerrainSummary.sampleAt(level, site.centerX(), site.centerZ()).filter(TerrainSample::wet).isPresent()) {
+        // As surveyed: a landing area by the sea has most of its tries on land so.
+        if (kind.footing() != Footing.FLOATING && TerrainSummary.sampleAt(level, site.centerX(), site.centerZ()).filter(TerrainSample::wet).isPresent()) {
             return Optional.of("water");
         }
         return Optional.empty();
@@ -254,7 +256,7 @@ public final class MovingSites {
         // Filling up hollows goes deeper: gone through as it would be done, nothing put in.
         BoundingBox pad = site.pad();
         boolean[] found = {false};
-        CampGround.level(level, pad.minX(), pad.minZ(), pad.getXSpan(), pad.getZSpan(), SLOPE, (l, pos, state) -> found[0] |= l.getBlockEntity(pos) != null);
+        CampGround.level(level, pad.minX(), pad.minZ(), pad.getXSpan(), pad.getZSpan(), SLOPE, kind.depth() == 0, (l, pos, state) -> found[0] |= l.getBlockEntity(pos) != null);
         return found[0];
     }
 

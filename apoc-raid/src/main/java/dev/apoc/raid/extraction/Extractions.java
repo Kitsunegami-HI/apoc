@@ -4,14 +4,12 @@ import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.service.HordeService;
-import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.lib.service.SquadView;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.Worn;
 import dev.apoc.raid.disaster.Disasters;
-import dev.apoc.raid.director.Director;
-import dev.apoc.raid.director.SpawnPools;
+import dev.apoc.raid.director.Waves;
 import dev.apoc.raid.sortie.Intel;
 import dev.apoc.raid.sortie.Sortie;
 import dev.apoc.raid.sortie.Sorties;
@@ -20,7 +18,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -36,7 +33,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.Difficulty;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.items.wrapper.CombinedInvWrapper;
 import net.neoforged.neoforge.items.wrapper.InvWrapper;
@@ -49,7 +45,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.FireworkExplosion;
 import net.minecraft.world.item.component.Fireworks;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -101,8 +96,6 @@ public final class Extractions {
     /** The light over points is shown this often (ticks), to players on a sortie within {@link #LIGHT_RANGE} blocks. */
     private static final int LIGHT_EVERY = 40;
     private static final double LIGHT_RANGE = 160;
-    /** Director looks a flare calls when there is no horde service. */
-    private static final int DIRECTOR_WAVE_LOOKS = 3;
 
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ApocRaid.MODID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ApocRaid.MODID);
@@ -384,28 +377,17 @@ public final class Extractions {
         SIGNALS.put(player.getUUID(), new Signal(GlobalPos.of(level.dimension(), player.blockPosition()), now + seconds * 20L));
         NoiseEvent.post(level, player.position(), (float) RaidConfig.signalLoudness(), SIGNAL, player);
         launch(level, player.getEyePosition());
-        callWave(level, player);
+        Waves.call(level, player.blockPosition(), List.of(player), RaidConfig.signalWaveSize(), SIGNAL);
         player.displayClientMessage(Component.translatable("apoc_raid.extraction.signal.fired", seconds, RaidConfig.signalRadius()), false);
         return true;
     }
 
+    /** The flare itself, seen and heard as a firework is. */
     private static void launch(ServerLevel level, Vec3 at) {
         ItemStack rocket = new ItemStack(Items.FIREWORK_ROCKET);
         rocket.set(DataComponents.FIREWORKS, new Fireworks(3, List.of(
                 new FireworkExplosion(FireworkExplosion.Shape.LARGE_BALL, IntList.of(0xFF3020), IntList.of(0xFFAA00), true, false))));
         level.addFreshEntity(new FireworkRocketEntity(level, at.x, at.y, at.z, rocket));
-    }
-
-    /** A horde from apoc-mobs if it takes the request; otherwise a few looks of the director around the firer. */
-    private static void callWave(ServerLevel level, ServerPlayer player) {
-        int tier = RegionQuery.get().at(level, player.blockPosition()).tier();
-        Optional<UUID> horde = HordeService.get().request(level,
-                new HordeService.Request(player.blockPosition(), RaidConfig.signalWaveSize(), tier, Optional.empty(), SIGNAL));
-        // The director's own rules: nothing while mob spawning is off or the difficulty is peaceful.
-        if (horde.isPresent() || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING) || level.getDifficulty() == Difficulty.PEACEFUL) return;
-        for (int i = 0; i < DIRECTOR_WAVE_LOOKS; i++) {
-            Director.evaluate(level, List.of(player), RaidConfig.director(), SpawnPools.all(), level.getRandom());
-        }
     }
 
     private static void tickSignal(ServerPlayer player, long now) {
