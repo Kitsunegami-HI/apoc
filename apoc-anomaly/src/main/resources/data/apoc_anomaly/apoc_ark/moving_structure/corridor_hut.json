@@ -1,0 +1,13 @@
+{
+  "templates": [
+    "apoc_anomaly:corridor_hut_0",
+    "apoc_anomaly:corridor_hut_1"
+  ],
+  "footing": "dug",
+  "depth": 41,
+  "count": 1,
+  "order": 5,
+  "step": 3,
+  "eased_step": 4,
+  "one_of": "apoc_anomaly:structure"
+}
