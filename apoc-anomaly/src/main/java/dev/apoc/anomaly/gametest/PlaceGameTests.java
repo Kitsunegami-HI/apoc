@@ -8,6 +8,7 @@ import dev.apoc.anomaly.field.AnomalyEntity;
 import dev.apoc.anomaly.field.AnomalyKind;
 import dev.apoc.anomaly.field.EndlessCorridor;
 import dev.apoc.anomaly.field.Placement;
+import dev.apoc.anomaly.field.Shape;
 import dev.apoc.anomaly.marker.AnomalyMarker;
 import dev.apoc.anomaly.marker.AnomalyMarkerBlockEntity;
 import dev.apoc.anomaly.marker.Markers;
@@ -18,6 +19,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -35,6 +37,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -124,9 +127,10 @@ public final class PlaceGameTests {
                     if (marker.anomaly().isEmpty()) wrong.add(where + "a marker for no anomaly");
                     for (AnomalyMarker.One one : marker.anomaly()) if (kinds.get(ResourceKey.create(AnomalyKind.KEY, one.id())).isEmpty()) wrong.add(where + "no anomaly " + one.id());
                     usable(marker).ifPresent(e -> wrong.add(where + e));
+                    if (marker.grounded()) onTheGround(marker, kinds, blocks(saved), pos(b)).ifPresent(e -> wrong.add(where + e));
                     CompoundTag again = (CompoundTag) AnomalyMarker.CODEC.encodeStart(NbtOps.INSTANCE, marker).getOrThrow();
                     // What is as without it is not written, so only what nothing reads is looked for.
-                    Set<String> known = Set.of("anomaly", "chance", "at", "radius", "height", "area", "route", "exit");
+                    Set<String> known = Set.of("anomaly", "chance", "at", "radius", "height", "area", "route", "exit", "grounded");
                     for (String key : data.getAllKeys()) if (!known.contains(key) && !again.contains(key)) wrong.add(where + "nothing reads " + key);
                 } else if (data.getString("id").equals("apoc_anomaly:relic_marker")) {
                     ResourceLocation loot = ResourceLocation.parse(data.contains("loot") ? data.getString("loot") : RelicMarkerBlockEntity.RELICS);
@@ -157,6 +161,33 @@ public final class PlaceGameTests {
             if (!lacks.isEmpty()) return Optional.of("an endless corridor that " + lacks.getFirst());
         }
         return Optional.empty();
+    }
+
+    /**
+     * Why a grounded one could not stand on the ground under its building: it is no column, or something of the building's own
+     * is straight below it, which is where it would stand.
+     */
+    private static Optional<String> onTheGround(AnomalyMarker marker, HolderLookup.RegistryLookup<AnomalyKind> kinds, Map<BlockPos, BlockState> blocks, BlockPos at) {
+        for (AnomalyMarker.One one : marker.anomaly()) {
+            if (kinds.get(ResourceKey.create(AnomalyKind.KEY, one.id())).filter(k -> k.value().shape().form() == Shape.Form.COLUMN).isEmpty()) return Optional.of(one.id() + " is grounded, and no column");
+        }
+        // Its foot goes straight down, whichever way the building is turned: only one over its own marker is still over it then.
+        if (marker.at().x != 0 || marker.at().z != 0) return Optional.of("a grounded column beside its marker");
+        for (int y = 0; y < at.getY(); y++) if (blocks.containsKey(at.atY(y)) && AnomalyMarkerBlockEntity.stops(blocks.get(at.atY(y)))) return Optional.of("a grounded column over " + blocks.get(at.atY(y)) + " of its own");
+        return Optional.empty();
+    }
+
+    private static BlockPos pos(Tag block) {
+        ListTag pos = ((CompoundTag) block).getList("pos", Tag.TAG_INT);
+        return new BlockPos(pos.getInt(0), pos.getInt(1), pos.getInt(2));
+    }
+
+    /** All the blocks in the file of a structure. */
+    private static Map<BlockPos, BlockState> blocks(CompoundTag saved) {
+        List<BlockState> palette = saved.getList("palette", Tag.TAG_COMPOUND).stream().map(s -> NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), (CompoundTag) s)).toList();
+        Map<BlockPos, BlockState> blocks = new HashMap<>();
+        for (Tag b : saved.getList("blocks", Tag.TAG_COMPOUND)) blocks.put(pos(b), palette.get(((CompoundTag) b).getInt("state")));
+        return blocks;
     }
 
     /** Those apoc-ark puts down and takes away again are no larger than it can in a moment, and all there. */

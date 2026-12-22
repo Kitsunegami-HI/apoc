@@ -54,6 +54,11 @@ public final class TestPlayers {
         return player;
     }
 
+    /** One a test still waits with, for what takes as long as it takes: their {@link #LIFETIME} begins again. */
+    static void stays(ServerPlayer player) {
+        JOINED.replace(player, player.server.getTickCount());
+    }
+
     static void leave(ServerPlayer player) {
         JOINED.remove(player);
         if (player.server.getPlayerList().getPlayers().contains(player)) player.server.getPlayerList().remove(player);

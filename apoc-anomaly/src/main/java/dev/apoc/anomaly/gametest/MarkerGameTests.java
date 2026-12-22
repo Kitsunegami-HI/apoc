@@ -12,6 +12,7 @@ import dev.apoc.anomaly.relic.LyingRelic;
 import dev.apoc.anomaly.relic.Relics;
 import dev.apoc.lib.region.SurgePhase;
 import dev.apoc.lib.service.RegionQuery;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
@@ -24,9 +25,12 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -99,6 +103,38 @@ public final class MarkerGameTests {
             for (AnomalyMarkerBlockEntity m : markers) h.assertTrue(m.one() == null, "its marker gone, it is still there");
             h.succeed();
         });
+    }
+
+    /**
+     * A grounded column stands on what is straight below its marker, under leaves but on water, and its top is where its marker
+     * has it, whatever is below; and takes whoever is at its foot up there.
+     */
+    @GameTest(template = ROOM, skyAccess = true, timeoutTicks = 160)
+    public static void aGroundedColumnReachesTheGround(GameTestHelper h) {
+        ServerPlayer p = TestPlayers.join(h, new Vec3(1.5, 2, 14.5));
+        h.setBlock(new BlockPos(4, 4, 4), Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
+        h.setBlock(new BlockPos(12, 1, 4), Blocks.WATER);
+        h.setBlock(new BlockPos(4, 2, 12), Blocks.STONE);
+        String column = "{anomaly:\"apoc_anomaly:inverted_column\",at:[0.0d,0.0d,0.0d],radius:1.2f,height:2.0f,grounded:1b}";
+        BlockState state = Markers.ANOMALY.get().defaultBlockState();
+        AnomalyMarkerBlockEntity leaves = put(h, new BlockPos(4, 12, 4), state, column), water = put(h, new BlockPos(12, 12, 4), state, column),
+                stone = put(h, new BlockPos(4, 12, 12), state, column.replace("height:2.0f,", "")), not = put(h, new BlockPos(12, 12, 12), state, column.replace(",grounded:1b", ""));
+        Pig pig = h.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(12, 2, 4));
+        double floor = h.absoluteVec(new Vec3(0, 2, 0)).y;
+        h.startSequence()
+                .thenExecuteAfter(3, () -> {
+                    float own = stone.one().kind().shape().height();
+                    h.assertTrue(leaves.one().getY() == floor && leaves.one().bounds().maxY == floor + 12, "under leaves it goes from " + (leaves.one().getY() - floor) + " to " + (leaves.one().bounds().maxY - floor));
+                    h.assertTrue(water.one().getY() == floor && water.one().bounds().maxY == floor + 12, "over water it goes from " + (water.one().getY() - floor) + " to " + (water.one().bounds().maxY - floor));
+                    h.assertTrue(stone.one().getY() == floor + 1 && stone.one().bounds().maxY == floor + 10 + own, "as high as its kind it goes from " + (stone.one().getY() - floor) + " to " + (stone.one().bounds().maxY - floor));
+                    h.assertTrue(not.one().getY() == floor + 10 && not.one().bounds().maxY == floor + 12, "not grounded it goes from " + (not.one().getY() - floor) + " to " + (not.one().bounds().maxY - floor));
+                })
+                .thenExecuteAfter(80, () -> {
+                    h.assertTrue(Math.abs(pig.getY() - floor - 11.5) < 0.1, "at its foot a pig is up by " + (pig.getY() - floor));
+                    for (AnomalyMarkerBlockEntity m : List.of(leaves, water, stone, not)) h.getLevel().setBlockAndUpdate(m.getBlockPos(), Blocks.AIR.defaultBlockState());
+                    TestPlayers.leave(p);
+                })
+                .thenSucceed();
     }
 
     private static boolean near(Vec3 a, Vec3 b) {

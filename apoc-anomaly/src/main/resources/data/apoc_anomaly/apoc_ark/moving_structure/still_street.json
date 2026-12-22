@@ -1,0 +1,16 @@
+{
+  "templates": [
+    "apoc_anomaly:still_street_0",
+    "apoc_anomaly:still_street_1",
+    "apoc_anomaly:still_street_2"
+  ],
+  "footing": "floating",
+  "height": {
+    "type": "minecraft:uniform",
+    "min_inclusive": 4,
+    "max_inclusive": 8
+  },
+  "count": 1,
+  "order": 5,
+  "one_of": "apoc_anomaly:structure"
+}

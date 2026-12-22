@@ -23,9 +23,11 @@ import net.minecraft.world.phys.Vec3;
  * @param area    for a kind whose shape is an area: two opposite corners, as blocks from the marker's, both in it
  * @param route   where one that moves goes, from point to point and from the last back to the first
  * @param exit    where one that carries off whoever walks in takes them: where their feet are then
+ * @param grounded a column's foot is on the ground straight below it instead, however far down that is, and its top where it
+ *                would be: for a building in the air, which does not know how high it hangs
  */
 public record AnomalyMarker(List<One> anomaly, float chance, Vec3 at, float radius, float height, Optional<List<BlockPos>> area, List<Vec3> route,
-                            Optional<Placement.Exit> exit) {
+                            Optional<Placement.Exit> exit, boolean grounded) {
     /** One it may be. */
     public record One(ResourceLocation id, int weight) {
         public static final Codec<One> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -43,9 +45,10 @@ public record AnomalyMarker(List<One> anomaly, float chance, Vec3 at, float radi
             Codec.floatRange(0, 64).optionalFieldOf("height", 0f).forGetter(AnomalyMarker::height),
             BlockPos.CODEC.listOf(2, 2).optionalFieldOf("area").forGetter(AnomalyMarker::area),
             Vec3.CODEC.listOf().optionalFieldOf("route", List.of()).forGetter(AnomalyMarker::route),
-            Placement.Exit.CODEC.optionalFieldOf("exit").forGetter(AnomalyMarker::exit)
+            Placement.Exit.CODEC.optionalFieldOf("exit").forGetter(AnomalyMarker::exit),
+            Codec.BOOL.optionalFieldOf("grounded", false).forGetter(AnomalyMarker::grounded)
     ).apply(i, AnomalyMarker::new));
-    public static final AnomalyMarker NONE = new AnomalyMarker(List.of(), 1, new Vec3(0, 0.5, 0), 0, 0, Optional.empty(), List.of(), Optional.empty());
+    public static final AnomalyMarker NONE = new AnomalyMarker(List.of(), 1, new Vec3(0, 0.5, 0), 0, 0, Optional.empty(), List.of(), Optional.empty(), false);
 
     /** Which it is this time; empty for none. */
     Optional<ResourceLocation> draw(RandomSource random) {

@@ -1,0 +1,16 @@
+{
+  "templates": [
+    "apoc_anomaly:floating_tower_0",
+    "apoc_anomaly:floating_tower_1",
+    "apoc_anomaly:floating_tower_2"
+  ],
+  "footing": "floating",
+  "height": {
+    "type": "minecraft:uniform",
+    "min_inclusive": 8,
+    "max_inclusive": 14
+  },
+  "count": 1,
+  "order": 5,
+  "one_of": "apoc_anomaly:structure"
+}
