@@ -41,38 +41,6 @@ public final class ArkState extends SavedData {
     public record Spot(BlockPos pos, float yaw) {}
 
     /**
-     * The stall in the landing area ({@code Stalls}).
-     *
-     * @param area      the landing area it belongs to ({@code LandingArea.key})
-     * @param dimension where it stands
-     * @param origin    where its template was placed from, turned {@code rotation}
-     * @param box       the blocks its template filled: what goes when it does
-     * @param keepers   who its markers put in: its shopkeeper
-     */
-    public record Stall(String area, ResourceKey<Level> dimension, BlockPos origin, Rotation rotation, BoundingBox box, List<UUID> keepers) {
-        public Stall {
-            origin = origin.immutable();
-            keepers = List.copyOf(keepers);
-        }
-    }
-
-    /**
-     * The moving sniper nest in the landing area ({@code SniperNests}).
-     *
-     * @param cycle     the placement cycle ({@code <areaKey>} or {@code <areaKey> @<epoch>}) it belongs to
-     * @param dimension where it stands
-     * @param origin    where its template was placed from, turned {@code rotation}
-     * @param box       the blocks its template filled: what goes when it does
-     * @param occupants who its markers put in (Alpha Wolf)
-     */
-    public record SniperNest(String cycle, ResourceKey<Level> dimension, BlockPos origin, Rotation rotation, BoundingBox box, List<UUID> occupants) {
-        public SniperNest {
-            origin = origin.immutable();
-            occupants = List.copyOf(occupants);
-        }
-    }
-
-    /**
      * The order the berths are numbered in, from 1: north to south; those as far north, west to east; then bottom to
      * top.
      */
@@ -94,22 +62,6 @@ public final class ArkState extends SavedData {
     private final Set<String> readyLandingAreas = new HashSet<>();
     /** The anchors a camp has been put at, as {@code <surface> <x> <z>}: each gets one once. */
     private final Set<String> camps = new HashSet<>();
-    /** The landing area the stall was last put in (or looked for and not found a place in); null before the first. */
-    private @Nullable String stallArea;
-    /** The stall standing, if one does. */
-    private @Nullable Stall stall;
-    /** The cycle (landing area + optional region epoch) the sniper nest was last placed or attempted for. */
-    private @Nullable String sniperNestCycle;
-    /** The sniper nest standing, if one does. */
-    private @Nullable SniperNest sniperNest;
-    /**
-     * Who the markers of the sniper nests taken away put in, the last {@value #SNIPER_NEST_GONE}: one not loaded as its nest
-     * went (Alpha Wolf keeps far wider than the chunks loaded round it then), and what it summoned, goes as it comes back.
-     */
-    private final LinkedHashSet<UUID> sniperNestGone = new LinkedHashSet<>();
-    /** How many of those are kept: one a move. */
-    public static final int SNIPER_NEST_GONE = 1024;
-
     public static ArkState get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
     }
@@ -189,75 +141,6 @@ public final class ArkState extends SavedData {
         if (camps.remove(key)) setDirty();
     }
 
-    /** The landing area the stall was last put in, or looked for in: one comes in each once. */
-    public Optional<String> stallArea() {
-        return Optional.ofNullable(stallArea);
-    }
-
-    /** The stall that stands, if one does. */
-    public Optional<Stall> stall() {
-        return Optional.ofNullable(stall);
-    }
-
-    /** Notes the landing area {@code area} as done: {@code placed} stands there, or none could. */
-    public void noteStall(String area, @Nullable Stall placed) {
-        stallArea = area;
-        stall = placed;
-        setDirty();
-    }
-
-    /** Forgets the stall, which is gone; its area stays done. */
-    public void forgetStall() {
-        if (stall == null) return;
-        stall = null;
-        setDirty();
-    }
-
-    /** The cycle the sniper nest was last placed or attempted for. */
-    public Optional<String> sniperNestCycle() {
-        return Optional.ofNullable(sniperNestCycle);
-    }
-
-    /** The sniper nest that stands, if one does. */
-    public Optional<SniperNest> sniperNest() {
-        return Optional.ofNullable(sniperNest);
-    }
-
-    /** Notes the cycle {@code cycle} as done: {@code placed} stands there, or none could. */
-    public void noteSniperNest(String cycle, @Nullable SniperNest placed) {
-        sniperNestCycle = cycle;
-        sniperNest = placed;
-        setDirty();
-    }
-
-    /** Forgets the sniper nest, which is gone; its cycle stays done. */
-    public void forgetSniperNest() {
-        if (sniperNest == null) return;
-        sniperNest = null;
-        setDirty();
-    }
-
-    /** Whether {@code id} was put in by a sniper nest since taken away. */
-    public boolean sniperNestGone(UUID id) {
-        return sniperNestGone.contains(id);
-    }
-
-    /** Whether any sniper nest has been taken away with someone its markers put in. */
-    public boolean anySniperNestGone() {
-        return !sniperNestGone.isEmpty();
-    }
-
-    /** Notes who a sniper nest taken away had put in; the oldest go past {@value #SNIPER_NEST_GONE}. */
-    public void noteSniperNestGone(Collection<UUID> ids) {
-        if (ids.isEmpty()) return;
-        for (UUID id : ids) {
-            sniperNestGone.remove(id);
-            sniperNestGone.add(id);
-        }
-        while (sniperNestGone.size() > SNIPER_NEST_GONE) sniperNestGone.removeFirst();
-        setDirty();
-    }
-
     /** Records a freshly placed hull, forgetting the last one's points and berths. */
     void placed(ResourceLocation template, ResourceKey<Level> where, BoundingBox hullBox, Map<ArkPoint, Spot> spots, List<Spot> berthSpots,
                 @Nullable BoundingBox infirmaryBox) {
@@ -293,65 +176,7 @@ public final class ArkState extends SavedData {
         tag.put("camps", camped);
         if (box != null) tag.putIntArray("box", ints(box));
         if (infirmary != null) tag.putIntArray("infirmary", ints(infirmary));
-        if (stallArea != null) tag.putString("stall_area", stallArea);
-        if (stall != null) tag.put("stall", save(stall));
-        if (sniperNestCycle != null) tag.putString("sniper_nest_cycle", sniperNestCycle);
-        if (sniperNest != null) tag.put("sniper_nest", save(sniperNest));
-        if (!sniperNestGone.isEmpty()) {
-            ListTag gone = new ListTag();
-            sniperNestGone.forEach(id -> gone.add(NbtUtils.createUUID(id)));
-            tag.put("sniper_nest_gone", gone);
-        }
         return tag;
-    }
-
-    private static CompoundTag save(SniperNest n) {
-        CompoundTag t = new CompoundTag();
-        t.putString("cycle", n.cycle());
-        t.putString("dimension", n.dimension().location().toString());
-        t.putLong("origin", n.origin().asLong());
-        t.putString("rotation", n.rotation().getSerializedName());
-        t.putIntArray("box", ints(n.box()));
-        ListTag occupants = new ListTag();
-        n.occupants().forEach(id -> occupants.add(NbtUtils.createUUID(id)));
-        t.put("occupants", occupants);
-        return t;
-    }
-
-    private static @Nullable SniperNest sniperNest(CompoundTag t) {
-        ResourceLocation dimension = ResourceLocation.tryParse(t.getString("dimension"));
-        BoundingBox box = box(t.getIntArray("box"));
-        if (dimension == null || box == null || t.getString("cycle").isEmpty()) return null;
-        Rotation rotation = Rotation.NONE;
-        for (Rotation r : Rotation.values()) if (r.getSerializedName().equals(t.getString("rotation"))) rotation = r;
-        List<UUID> occupants = new ArrayList<>();
-        for (Tag id : t.getList("occupants", Tag.TAG_INT_ARRAY)) occupants.add(NbtUtils.loadUUID(id));
-        return new SniperNest(t.getString("cycle"), ResourceKey.create(Registries.DIMENSION, dimension), BlockPos.of(t.getLong("origin")), rotation, box,
-                occupants);
-    }
-
-    private static CompoundTag save(Stall s) {
-        CompoundTag t = new CompoundTag();
-        t.putString("area", s.area());
-        t.putString("dimension", s.dimension().location().toString());
-        t.putLong("origin", s.origin().asLong());
-        t.putString("rotation", s.rotation().getSerializedName());
-        t.putIntArray("box", ints(s.box()));
-        ListTag keepers = new ListTag();
-        s.keepers().forEach(k -> keepers.add(NbtUtils.createUUID(k)));
-        t.put("keepers", keepers);
-        return t;
-    }
-
-    private static @Nullable Stall stall(CompoundTag t) {
-        ResourceLocation dimension = ResourceLocation.tryParse(t.getString("dimension"));
-        BoundingBox box = box(t.getIntArray("box"));
-        if (dimension == null || box == null || t.getString("area").isEmpty()) return null;
-        Rotation rotation = Rotation.NONE;
-        for (Rotation r : Rotation.values()) if (r.getSerializedName().equals(t.getString("rotation"))) rotation = r;
-        List<UUID> keepers = new ArrayList<>();
-        for (Tag k : t.getList("keepers", Tag.TAG_INT_ARRAY)) keepers.add(NbtUtils.loadUUID(k));
-        return new Stall(t.getString("area"), ResourceKey.create(Registries.DIMENSION, dimension), BlockPos.of(t.getLong("origin")), rotation, box, keepers);
     }
 
     private static CompoundTag save(Spot spot) {
@@ -400,11 +225,6 @@ public final class ArkState extends SavedData {
         for (int i = 0; i < camped.size(); i++) state.camps.add(camped.getString(i));
         state.box = box(tag.getIntArray("box"));
         state.infirmary = box(tag.getIntArray("infirmary"));
-        if (!tag.getString("stall_area").isEmpty()) state.stallArea = tag.getString("stall_area");
-        if (tag.contains("stall", Tag.TAG_COMPOUND)) state.stall = stall(tag.getCompound("stall"));
-        if (!tag.getString("sniper_nest_cycle").isEmpty()) state.sniperNestCycle = tag.getString("sniper_nest_cycle");
-        if (tag.contains("sniper_nest", Tag.TAG_COMPOUND)) state.sniperNest = sniperNest(tag.getCompound("sniper_nest"));
-        for (Tag id : tag.getList("sniper_nest_gone", Tag.TAG_INT_ARRAY)) state.sniperNestGone.add(NbtUtils.loadUUID(id));
         return state;
     }
 }

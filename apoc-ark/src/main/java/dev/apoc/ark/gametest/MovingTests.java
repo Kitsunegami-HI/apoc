@@ -1,0 +1,348 @@
+package dev.apoc.ark.gametest;
+
+import dev.apoc.ark.ApocArk;
+import dev.apoc.ark.ArkConfig;
+import dev.apoc.ark.landing.LandingArea;
+import dev.apoc.ark.moving.Before;
+import dev.apoc.ark.moving.MovingJobs;
+import dev.apoc.ark.moving.MovingKind;
+import dev.apoc.ark.moving.MovingKind.Footing;
+import dev.apoc.ark.moving.MovingKind.MovesWith;
+import dev.apoc.ark.moving.MovingKinds;
+import dev.apoc.ark.moving.MovingSites;
+import dev.apoc.ark.moving.MovingState;
+import dev.apoc.ark.moving.MovingState.Standing;
+import dev.apoc.ark.protect.FreeBuildZone;
+import dev.apoc.lib.event.MovingStructureEvent;
+import dev.apoc.lib.service.MovingStructures;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import javax.annotation.Nullable;
+import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.BeforeBatch;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.DoubleTag;
+import net.minecraft.nbt.IntTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * The structures that change place ({@link MovingJobs}) that other mods bring by data: dug into the ground and in the
+ * air, more than one of a kind, what was there put back as it was, and a server stopping part-way. On the flat
+ * overworld, whose grass is at y {@value #GRASS}. The shop and the sniper nest have tests of their own.
+ */
+@GameTestHolder(ApocArk.MODID)
+@PrefixGameTestTemplate(false)
+public final class MovingTests {
+    private static final String ROOM = "gametest/room";
+    static final String BATCH = "apoc_ark.moving";
+    private static final int GRASS = -61;
+    private static final int TIMEOUT = 12000;
+    private static final int RADIUS = 256;
+    /** A pit, its two lowest layers in the ground, wider than a chunk; and a rock in the air with one who came with it. */
+    private static final ResourceLocation PIT = ApocArk.id("gametest/pit"), ROCK = ApocArk.id("gametest/rock");
+    private static final int PIT_WIDE = 20, PIT_HIGH = 4, DEPTH = 2, ROCK_WIDE = 6, LOW = 10, HIGH = 20;
+    private static final AtomicLong EPOCH = new AtomicLong();
+
+    private MovingTests() {}
+
+    private static ServerLevel surface(GameTestHelper h) {
+        return h.getLevel().getServer().getLevel(Level.OVERWORLD);
+    }
+
+    /** A template of {@code size}, each block as {@code block} says: null leaves what is there. */
+    private static void template(ServerLevel level, ResourceLocation id, BlockPos size, Function<BlockPos, BlockState> block, @Nullable EntityType<?> with) {
+        CompoundTag nbt = new CompoundTag();
+        nbt.putInt("DataVersion", SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+        nbt.put("size", ints(size));
+        ListTag palette = new ListTag(), blocks = new ListTag();
+        List<BlockState> states = new ArrayList<>();
+        for (BlockPos p : BlockPos.betweenClosed(BlockPos.ZERO, size.offset(-1, -1, -1))) {
+            BlockState state = block.apply(p);
+            if (state == null) continue;
+            if (!states.contains(state)) {
+                states.add(state);
+                palette.add(NbtUtils.writeBlockState(state));
+            }
+            CompoundTag b = new CompoundTag();
+            b.put("pos", ints(p));
+            b.putInt("state", states.indexOf(state));
+            blocks.add(b);
+        }
+        nbt.put("palette", palette);
+        nbt.put("blocks", blocks);
+        ListTag entities = new ListTag();
+        if (with != null) {
+            CompoundTag e = new CompoundTag(), its = new CompoundTag();
+            BlockPos at = new BlockPos(size.getX() / 2, size.getY() - 1, size.getZ() / 2);
+            ListTag pos = new ListTag();
+            for (double d : new double[] {at.getX() + 0.5, at.getY(), at.getZ() + 0.5}) pos.add(DoubleTag.valueOf(d));
+            e.put("pos", pos);
+            e.put("blockPos", ints(at));
+            its.putString("id", EntityType.getKey(with).toString());
+            its.putBoolean("Invulnerable", true);
+            its.putBoolean("NoGravity", true);
+            e.put("nbt", its);
+            entities.add(e);
+        }
+        nbt.put("entities", entities);
+        level.getStructureManager().getOrCreate(id).load(level.registryAccess().lookupOrThrow(Registries.BLOCK), nbt);
+    }
+
+    private static ListTag ints(BlockPos p) {
+        ListTag list = new ListTag();
+        for (int i : new int[] {p.getX(), p.getY(), p.getZ()}) list.add(IntTag.valueOf(i));
+        return list;
+    }
+
+    private static final Function<BlockPos, BlockState> PIT_BLOCKS = p -> {
+        boolean rim = p.getX() == 0 || p.getZ() == 0 || p.getX() == PIT_WIDE - 1 || p.getZ() == PIT_WIDE - 1;
+        if (p.getY() == 0) return Blocks.OBSIDIAN.defaultBlockState();
+        // The rim keeps the ground as it is; fences over the middle, saved unjoined, over the edges of chunks.
+        if (rim) return null;
+        return p.getY() == DEPTH && p.getZ() == PIT_WIDE / 2 ? Blocks.OAK_FENCE.defaultBlockState() : Blocks.AIR.defaultBlockState();
+    };
+    /** Bedrock, a lone torch hanging on nothing on top. */
+    private static final Function<BlockPos, BlockState> ROCK_BLOCKS = p -> p.getY() < 2 ? Blocks.CRYING_OBSIDIAN.defaultBlockState()
+            : p.equals(new BlockPos(1, 3, 1)) ? Blocks.TORCH.defaultBlockState() : Blocks.AIR.defaultBlockState();
+
+    private static MovingKind kind(ResourceLocation template, Footing footing, int count, int depth, boolean asSaved) {
+        return new MovingKind(List.of(template), footing, MovesWith.MAP, count, 0, 64, 48, 32, 2, 4, depth, UniformInt.of(LOW, HIGH), Optional.empty(),
+                Optional.empty(), Optional.empty(), asSaved);
+    }
+
+    // ---- What is kept.
+
+    /** All that is noted of one, the ground it stood on with it, and what each kind was done for, survives being saved. */
+    @GameTest(template = ROOM)
+    public static void whatStandsIsKept(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        MovingState state = new MovingState();
+        Standing one = new Standing(PIT, "minecraft:overworld 100 200 256 @2", Level.OVERWORLD, PIT, new BlockPos(330, 64, 210), Rotation.CLOCKWISE_90,
+                new BoundingBox(330, 64, 210, 336, 68, 213), List.of(UUID.randomUUID(), UUID.randomUUID()), new Before(), true);
+        UUID gone = UUID.randomUUID();
+        state.add(one);
+        state.noteGone(List.of(gone));
+        CompoundTag saved = state.save(new CompoundTag(), level.registryAccess());
+        MovingState again = MovingState.load(saved, level.registryAccess());
+        h.assertTrue(again.save(new CompoundTag(), level.registryAccess()).equals(saved), "not read back as it was saved");
+        Standing read = again.standing(PIT).getFirst();
+        h.assertTrue(read.cycle().equals(one.cycle()) && read.origin().equals(one.origin()) && read.rotation() == one.rotation() && read.box().equals(one.box())
+                && read.occupants().equals(one.occupants()) && read.whole() && read.template().equals(PIT), "read back: " + read);
+        h.assertTrue(again.isGone(gone) && !again.isGone(one.occupants().getFirst()), "who went is not read back as it was");
+        h.succeed();
+    }
+
+    /** A place somebody has built in (a chest in what would be dug out, or where the ground would be levelled) will not do. */
+    @GameTest(template = ROOM, timeoutTicks = TIMEOUT)
+    public static void notWhereSomebodyBuilt(GameTestHelper h) {
+        ServerLevel level = surface(h);
+        template(level, PIT, new BlockPos(PIT_WIDE, PIT_HIGH, PIT_WIDE), PIT_BLOCKS, null);
+        StructureTemplate pit = level.getStructureManager().get(PIT).orElseThrow();
+        MovingKind dug = kind(PIT, Footing.DUG, 1, DEPTH, false);
+        RandomSource random = h.getLevel().getRandom();
+        MovingSites.Site site = null;
+        for (int tries = 0; tries < 9 && (site == null || MovingSites.ground(level, dug, site, false).reason().isPresent()); tries++) {
+            site = MovingSites.site(pit, Footing.DUG, 6_000_000 + random.nextInt(2_000_000), 0, 6_000_000 + random.nextInt(2_000_000), Rotation.NONE);
+            site.chunks().forEach(c -> level.getChunk(c.x, c.z));
+        }
+        MovingSites.Look look = MovingSites.ground(level, dug, site, false);
+        h.assertTrue(look.reason().isEmpty() && look.floor() == GRASS, "level ground will not do: " + look);
+        BlockPos in = new BlockPos(site.centerX(), GRASS - 1, site.centerZ()), under = in.below();
+        level.setBlock(in, Blocks.CHEST.defaultBlockState(), Block.UPDATE_CLIENTS);
+        look = MovingSites.ground(level, dug, site, true);
+        h.assertTrue(look.reason().equals(Optional.of("built")), "a chest in what would be dug out: " + look);
+        level.setBlock(in, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(under, Blocks.CHEST.defaultBlockState(), Block.UPDATE_CLIENTS);
+        look = MovingSites.ground(level, dug, site, true);
+        h.assertTrue(look.reason().isEmpty(), "a chest under what would be dug out: " + look);
+        level.setBlock(under, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+        h.succeed();
+    }
+
+    // ---- By themselves, once.
+
+    private static final List<MovingStructureEvent> TOLD = new ArrayList<>();
+    private static final Consumer<MovingStructureEvent.Placed> PLACED = TOLD::add;
+    private static final Consumer<MovingStructureEvent.Leaving> LEAVING = TOLD::add;
+
+    @BeforeBatch(batch = BATCH)
+    public static void before(ServerLevel level) {
+        RandomSource random = level.getRandom();
+        template(level, PIT, new BlockPos(PIT_WIDE, PIT_HIGH, PIT_WIDE), PIT_BLOCKS, null);
+        template(level, ROCK, new BlockPos(ROCK_WIDE, 5, ROCK_WIDE), ROCK_BLOCKS, EntityType.ARMOR_STAND);
+        EPOCH.set(0);
+        MovingJobs.setTestEpoch(EPOCH::get);
+        TOLD.clear();
+        NeoForge.EVENT_BUS.addListener(MovingStructureEvent.Placed.class, PLACED);
+        NeoForge.EVENT_BUS.addListener(MovingStructureEvent.Leaving.class, LEAVING);
+        ArkConfig.override(new ArkConfig.Rules(Set.of(Level.NETHER), false, true, List.of(new FreeBuildZone(Level.NETHER, 0, 0, 20))));
+        ArkConfig.overrideShip(ArkConfig.Ship.DEFAULT.inDimension(Level.NETHER)
+                .over(Level.OVERWORLD, -7_000_000 - random.nextInt(2_000_000), 7_000_000 + random.nextInt(2_000_000), RADIUS));
+        ArkConfig.overridePregen(ArkConfig.Pregen.OFF);
+        MovingKinds.override(Map.of(PIT, kind(PIT, Footing.DUG, 2, DEPTH, false), ROCK, kind(ROCK, Footing.FLOATING, 1, 0, true)));
+    }
+
+    @AfterBatch(batch = BATCH)
+    public static void after(ServerLevel level) {
+        NeoForge.EVENT_BUS.unregister(PLACED);
+        NeoForge.EVENT_BUS.unregister(LEAVING);
+        TOLD.clear();
+        MovingJobs.setTestEpoch(null);
+        MovingKinds.override(null);
+        ArkConfig.overridePregen(null);
+        ArkConfig.overrideShip(null);
+        ArkConfig.override(null);
+    }
+
+    private static boolean done(MinecraftServer server, String cycle) {
+        MovingState state = MovingState.get(server);
+        return !MovingJobs.busy() && state.done(PIT).equals(Optional.of(cycle)) && state.done(ROCK).equals(Optional.of(cycle));
+    }
+
+    /** Two pits and a rock stand, each as its template has it, apart from each other; and the other mods are told of them. */
+    private static void stand(GameTestHelper h, List<Standing> all, String cycle) {
+        ServerLevel level = surface(h);
+        h.assertTrue(all.size() == 3 && all.stream().allMatch(Standing::whole) && all.stream().filter(s -> s.kind().equals(PIT)).count() == 2, "stand: " + all);
+        for (Standing s : all) {
+            BoundingBox b = s.box();
+            h.assertTrue(s.cycle().equals(cycle), "of another cycle: " + s.cycle());
+            for (Standing o : all) if (o != s) h.assertTrue(!o.box().intersects(b.inflatedBy(47).minX(), b.inflatedBy(47).minZ(), b.inflatedBy(47).maxX(), b.inflatedBy(47).maxZ()), "too near: " + b + " " + o.box());
+            boolean pit = s.kind().equals(PIT);
+            h.assertTrue(pit ? b.minY() == GRASS + 1 - DEPTH : b.minY() >= GRASS + 1 + LOW && b.minY() <= GRASS + 1 + HIGH, "at a wrong height: " + b);
+            int solid = 0, joined = 0, torches = 0;
+            for (BlockPos p : BlockPos.betweenClosed(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ())) {
+                BlockState state = level.getBlockState(p);
+                if (state.is(pit ? Blocks.OBSIDIAN : Blocks.CRYING_OBSIDIAN)) solid++;
+                if (state.is(Blocks.OAK_FENCE) && state.getValues().values().stream().filter(Boolean.TRUE::equals).count() == 2) joined++;
+                if (state.is(Blocks.TORCH)) torches++;
+            }
+            if (pit) h.assertTrue(solid == PIT_WIDE * PIT_WIDE && joined == PIT_WIDE - 4, "the pit has " + solid + " of its floor and " + joined + " fences joined up both ways");
+            else h.assertTrue(solid == 2 * ROCK_WIDE * ROCK_WIDE && torches == 1 && s.occupants().size() == 1, "the rock has " + solid + " blocks, " + torches + " torches and brought " + s.occupants());
+            // The rim of a pit is the ground as it was.
+            if (pit) h.assertTrue(level.getBlockState(new BlockPos(b.minX(), GRASS, b.minZ())).is(Blocks.GRASS_BLOCK), "the rim is " + level.getBlockState(new BlockPos(b.minX(), GRASS, b.minZ())));
+            h.assertTrue(MovingStructures.get().at(level, b.getCenter()).filter(t -> t.kind().equals(s.kind()) && t.box().equals(b) && t.cycle().equals(cycle)).isPresent(), "the service does not know of " + s);
+        }
+        h.assertTrue(MovingStructures.get().standing(level).size() == 3, "the service has " + MovingStructures.get().standing(level));
+    }
+
+    /** The flat world's ground as it is generated, all round where {@code s} stood. */
+    private static void pristine(GameTestHelper h, Standing s) {
+        ServerLevel level = surface(h);
+        BoundingBox b = s.box();
+        for (int x = b.minX() - 4; x <= b.maxX() + 4; x++) {
+            for (int z = b.minZ() - 4; z <= b.maxZ() + 4; z++) {
+                for (int y = GRASS - 3; y <= Math.max(b.maxY(), GRASS + 1) + 1; y++) {
+                    BlockState state = level.getBlockState(new BlockPos(x, y, z));
+                    Block should = y == GRASS - 3 ? Blocks.BEDROCK : y < GRASS ? Blocks.DIRT : y == GRASS ? Blocks.GRASS_BLOCK : Blocks.AIR;
+                    // What grows on the grass was put back with it, and is not looked at.
+                    h.assertTrue(state.is(should) || y == GRASS + 1 && state.canBeReplaced(), s.kind() + " left " + state + " at " + x + " " + y + " " + z + ", not " + should);
+                }
+            }
+        }
+    }
+
+    private static void force(ServerLevel level, BoundingBox box, boolean on) {
+        ChunkPos.rangeClosed(new ChunkPos(new BlockPos(box.minX() - 8, 0, box.minZ() - 8)), new ChunkPos(new BlockPos(box.maxX() + 8, 0, box.maxZ() + 8)))
+                .forEach(c -> level.setChunkForced(c.x, c.z, on));
+    }
+
+    /**
+     * Two pits and a rock come. With the map made anew they go, the ground under them as if they had never stood, one who
+     * stood in a pit set on top of it and the rock's own gone, and three more come. The server stopping while one is half
+     * built (its ground dug, its blocks partly there), the half goes and a whole one stands; and with their kinds gone,
+     * so do they, and leave nothing.
+     */
+    @GameTest(template = ROOM, batch = BATCH, timeoutTicks = TIMEOUT)
+    public static void theyComeAndGoAndLeaveNoTrace(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        ServerLevel level = surface(h);
+        LandingArea area = LandingArea.current(server).orElseThrow();
+        MovingState state = MovingState.get(server);
+        List<Standing> first = new ArrayList<>(), second = new ArrayList<>(), half = new ArrayList<>();
+        ArmorStand[] fallen = new ArmorStand[1];
+        h.startSequence()
+                .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(done(server, area.key()), "they have not all come")))
+                .thenExecute(() -> {
+                    first.addAll(state.standing());
+                    first.forEach(s -> force(level, s.box(), true));
+                })
+                .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(first.stream().allMatch(s -> level.areEntitiesLoaded(ChunkPos.asLong(s.box().getCenter()))), "not loaded")))
+                .thenExecute(() -> {
+                    stand(h, first, area.key());
+                    h.assertTrue(TOLD.size() == 3 && TOLD.stream().allMatch(e -> e instanceof MovingStructureEvent.Placed), "told of " + TOLD);
+                    // One who stands on the floor of a pit, in ground that will be put back.
+                    BoundingBox pit = first.stream().filter(s -> s.kind().equals(PIT)).findFirst().orElseThrow().box();
+                    fallen[0] = EntityType.ARMOR_STAND.create(level);
+                    fallen[0].moveTo(pit.getCenter().getX() + 2.5, pit.minY() + 1, pit.minZ() + 3.5);
+                    level.addFreshEntity(fallen[0]);
+                    TOLD.clear();
+                    EPOCH.set(1);
+                })
+                // Stopped as the next first pit is being built: noted, not whole.
+                .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(state.standing(PIT).stream().anyMatch(s -> !s.whole() && s.cycle().endsWith("@1")
+                        && level.getBlockState(new BlockPos(s.box().minX(), s.box().minY(), s.box().minZ())).is(Blocks.OBSIDIAN)), "none is half built")))
+                .thenExecute(() -> {
+                    half.addAll(state.standing(PIT).stream().filter(s -> !s.whole()).toList());
+                    force(level, half.getFirst().box(), true);
+                    MovingJobs.interrupt();
+                    h.assertTrue(MovingStructures.get().standing(level).stream().noneMatch(s -> s.box().equals(half.getFirst().box())), "one half built is told of");
+                })
+                .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(done(server, area.key() + " @1"), "they have not all come again")))
+                .thenExecute(() -> {
+                    second.addAll(state.standing());
+                    second.forEach(s -> force(level, s.box(), true));
+                    for (Standing s : first) if (second.stream().noneMatch(o -> o.box().inflatedBy(8).intersects(s.box()))) pristine(h, s);
+                    h.assertTrue(fallen[0].isAlive() && Math.abs(fallen[0].getY() - (GRASS + 1)) < 0.1, "the one in the pit is at y " + fallen[0].getY());
+                    UUID brought = first.stream().filter(s -> s.kind().equals(ROCK)).findFirst().orElseThrow().occupants().getFirst();
+                    h.assertTrue(level.getEntity(brought) == null, "the one the rock brought stayed");
+                    h.assertTrue(TOLD.stream().filter(e -> e instanceof MovingStructureEvent.Leaving).count() == 3, "told of " + TOLD);
+                })
+                .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(second.stream().allMatch(s -> level.areEntitiesLoaded(ChunkPos.asLong(s.box().getCenter()))), "not loaded")))
+                .thenExecute(() -> {
+                    stand(h, second, area.key() + " @1");
+                    MovingKinds.override(Map.of());
+                })
+                .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(state.standing().isEmpty() && !MovingJobs.busy(), "those of a kind there is no more of stayed")))
+                .thenExecute(() -> {
+                    second.forEach(s -> pristine(h, s));
+                    half.forEach(s -> pristine(h, s));
+                    first.forEach(s -> force(level, s.box(), false));
+                    second.forEach(s -> force(level, s.box(), false));
+                    half.forEach(s -> force(level, s.box(), false));
+                    fallen[0].discard();
+                })
+                .thenSucceed();
+    }
+}
