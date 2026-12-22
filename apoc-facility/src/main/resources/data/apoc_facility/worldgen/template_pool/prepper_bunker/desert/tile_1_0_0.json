@@ -7,7 +7,7 @@
         "element_type": "minecraft:single_pool_element",
         "location": "apoc_facility:prepper_bunker/desert/tile_1_0_0",
         "projection": "rigid",
-        "processors": "apoc_facility:prepper_bunker/tile_1_0_0"
+        "processors": "minecraft:empty"
       }
     }
   ]

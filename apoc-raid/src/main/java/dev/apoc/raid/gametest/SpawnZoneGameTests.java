@@ -1,7 +1,9 @@
 package dev.apoc.raid.gametest;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.apoc.lib.attach.SpawnOrigin;
 import dev.apoc.lib.region.RegionPos;
+import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.lib.service.SafehouseQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.director.Director;
@@ -21,9 +23,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -32,17 +36,32 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.random.WeightedRandomList;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.MobSpawnSettings;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
+import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
+import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
+import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
+import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -203,6 +222,85 @@ public final class SpawnZoneGameTests {
         h.succeed();
     }
 
+    // ---- quiet undergrounds ----
+
+    /**
+     * Runs {@code test} with a building round the arena whose ground floor is the arena's floor (level with a player's feet
+     * there), ten blocks of it under that and ten over it: a desert pyramid by name, for that is one of those that are to be
+     * quiet underground (GameTest data, not in the jar).
+     */
+    private static void inABuilding(GameTestHelper h, Runnable test) {
+        ServerLevel level = h.getLevel();
+        BlockPos low = h.absolutePos(new BlockPos(0, -10, 0)), high = h.absolutePos(new BlockPos(16, 10, 16));
+        Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getOrThrow(BuiltinStructures.DESERT_PYRAMID);
+        PoolElementStructurePiece piece = new PoolElementStructurePiece(level.getStructureManager(), StructurePoolElement.empty().apply(StructureTemplatePool.Projection.RIGID),
+                low, 11, Rotation.NONE, BoundingBox.fromCorners(low, high), LiquidSettings.IGNORE_WATERLOGGING);
+        ChunkPos first = new ChunkPos(low);
+        List<ChunkPos> chunks = ChunkPos.rangeClosed(first, new ChunkPos(high)).toList();
+        level.getChunk(first.x, first.z).setStartForStructure(structure, new StructureStart(structure, first, 0, new PiecesContainer(List.of(piece))));
+        chunks.forEach(c -> level.getChunk(c.x, c.z).addReferenceForStructure(structure, first.toLong()));
+        try {
+            test.run();
+        } finally {
+            chunks.forEach(c -> level.getChunk(c.x, c.z).setAllReferences(Map.of()));
+            level.getChunk(first.x, first.z).setAllStarts(Map.of());
+        }
+    }
+
+    /**
+     * In a building that is to be quiet underground the director may place nothing from the ground floor down, and may right
+     * over it and beside the building; a visit to somebody down there is not turned away, and a spawn zone an admin set
+     * outranks it. The world spawns no monsters down there either, and what is no monster as ever.
+     */
+    @GameTest(template = ARENA, batch = "spawn_zone_underground")
+    public static void someUndergroundsAreQuiet(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos floor = h.absolutePos(new BlockPos(8, 0, 8)), over = floor.above(), beside = floor.offset(9, 0, 0);
+        DirectorSettings none = settings();
+        veto(h, Director.Veto.NONE, none, floor, "with no building there");
+        inABuilding(h, () -> {
+            for (BlockPos at : List.of(floor, floor.below(), floor.below(10))) {
+                veto(h, Director.Veto.NO_SPAWN_ZONE, none, at, (floor.getY() - at.getY()) + " under the ground floor");
+                veto(h, Director.Veto.NONE, none.withSpawnZones(List.of(SpawnZone.column("test", Level.OVERWORLD, at, 2))), at, "in a spawn zone down there");
+                h.assertTrue(Director.visitVeto(true, none, level, at) == Director.Veto.NONE, "visits to somebody down there are turned away");
+                h.assertTrue(natural(level, MobCategory.MONSTER, at).isEmpty(), "monsters spawn naturally " + (floor.getY() - at.getY()) + " under the ground floor");
+            }
+            h.assertFalse(natural(level, MobCategory.AMBIENT, floor).isEmpty(), "what is no monster does not spawn down there");
+            for (BlockPos at : List.of(over, beside)) {
+                veto(h, Director.Veto.NONE, none, at, at == over ? "right over the ground floor" : "beside the building");
+                h.assertFalse(natural(level, MobCategory.MONSTER, at).isEmpty(), "no monsters spawn naturally " + (at == over ? "over the ground floor" : "beside the building"));
+            }
+        });
+        h.succeed();
+    }
+
+    /** What may spawn naturally at {@code at}, of the one kind the biome would have. */
+    private static WeightedRandomList<MobSpawnSettings.SpawnerData> natural(ServerLevel level, MobCategory category, BlockPos at) {
+        return EventHooks.getPotentialSpawns(level, category, at, WeightedRandomList.create(new MobSpawnSettings.SpawnerData(EntityType.ZOMBIE, 1, 1, 1)));
+    }
+
+    /** Down there, round a player, the director finds no place for what it brings elsewhere; the building's own marker brings its boss. */
+    @GameTest(template = ARENA, batch = "spawn_marker_underground")
+    public static void aMarkerBringsItsOwnToAQuietUnderground(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer player = playerAt(h, 5.5, CENTRE, WEST);
+        SpawnMarkerBlockEntity marker = marker(h, 1, 0);
+        pool(h, marker, "apoc_raid:gametest/squad");
+        List<Mob> spawned = new ArrayList<>();
+        withMarkers(h, spawned, player, () -> {
+            List<Mob> elsewhere = Director.evaluate(level, List.of(player), settings(), SKELETONS, level.getRandom());
+            discard(elsewhere);
+            h.assertFalse(elsewhere.isEmpty(), "with no building there, the director brought nothing");
+            Sorties.start(player, player.blockPosition());
+            inABuilding(h, () -> {
+                for (int look = 0; look < 4; look++) spawned.addAll(Director.evaluate(level, List.of(player), settings(), SKELETONS, level.getRandom()));
+                h.assertTrue(spawned.isEmpty(), "the director brought some down there: " + spawned);
+                spawned.addAll(SpawnMarkers.look(marker, settings()));
+            });
+            h.assertTrue(!spawned.isEmpty() && spawned.getFirst().blockPosition().equals(h.absolutePos(MARKER)), "the marker brought " + spawned);
+        });
+    }
+
     // ---- markers ----
 
     /** A marker at {@link #MARKER} that brings {@code count} out of {@link #POOL} within {@code radius}. */
@@ -235,8 +333,9 @@ public final class SpawnZoneGameTests {
 
     /**
      * Once someone on a sortie is about, a marker brings as many as it says, out of its pool, near it; once in each of its
-     * region's epochs, those still there counting. They are the director's and come as its own, but stay: it does not
-     * reclaim them, nor count them to what it may have round a player or in a region. They count to the server's cap.
+     * region's epochs, all of them, those of the last still there or not; or, with one of those before a player's eyes, as many
+     * as are missing of them. They are the director's and come as its own, but stay: it does not reclaim them, nor count them
+     * to what it may have round a player or in a region. They count to the server's cap.
      */
     @GameTest(template = ARENA, batch = "spawn_marker_epoch")
     public static void aMarkerBringsItsMonstersOnceAnEpoch(GameTestHelper h) {
@@ -256,7 +355,7 @@ public final class SpawnZoneGameTests {
                 BlockPos off = mob.blockPosition().subtract(at);
                 h.assertTrue(mob.getType() == EntityType.SKELETON && DirectorIndex.isDirectors(mob), "it brought " + mob);
                 h.assertTrue(Math.max(Math.abs(off.getX()), Math.abs(off.getZ())) <= 2 && Math.abs(off.getY()) <= 2, "one came " + off + " from it");
-                h.assertTrue(mob.isPersistenceRequired() && at.equals(mob.getData(SpawnMarkers.FROM)), "one would not stay: " + mob);
+                h.assertTrue(mob.isPersistenceRequired() && at.equals(mob.getData(SpawnMarkers.FROM).marker()), "one would not stay: " + mob);
             }
             Director.reclaim(level, settings(30, 60, 300, 1));
             h.assertTrue(first.stream().noneMatch(Mob::isRemoved), "the director reclaimed some");
@@ -270,16 +369,129 @@ public final class SpawnZoneGameTests {
             first.getFirst().discard();
             h.assertTrue(SpawnMarkers.look(marker, settings()).isEmpty(), "some came twice in one epoch");
             Regions.refresh(level, RegionPos.of(at));
-            // With two standing about, a look may hit on no room, and the next does: as in the game.
-            List<Mob> second = List.of();
-            for (int looks = 0; looks < 20 && second.isEmpty(); looks++) second = SpawnMarkers.look(marker, settings());
+            List<Mob> second = SpawnMarkers.look(marker, settings());
             spawned.addAll(second);
-            h.assertTrue(second.size() == 1, "in the next epoch, two of the three still there, " + second.size() + " came");
+            h.assertTrue(second.size() == 3 && first.stream().allMatch(Mob::isRemoved), "in the next epoch, two of the three still there, " + second.size() + " came, and there are " + first);
+            second.getFirst().discard();
+            second.get(1).moveTo(player.getX() - 3, player.getY(), player.getZ(), 0, 0);
+            Regions.refresh(level, RegionPos.of(at));
+            List<Mob> third = SpawnMarkers.look(marker, settings());
+            spawned.addAll(third);
+            h.assertTrue(third.size() == 1 && second.stream().filter(Mob::isRemoved).count() == 1, "with two of the last epoch's there, one of them seen, "
+                    + third.size() + " came, and of the last there are " + second);
             CompoundTag saved = marker.saveCustomOnly(level.registryAccess());
             marker.loadCustomOnly(saved, level.registryAccess());
             discard(spawned);
             h.assertTrue(SpawnMarkers.look(marker, settings()).isEmpty(), "loaded again, it has forgotten it brought some in this epoch");
         });
+    }
+
+    /**
+     * In a new epoch what a marker brought in the last is taken away, unseen, however it is and wherever it has gone, and
+     * with it what it summoned; a new one comes, whole and in its place. One a player sees as the marker looks stays, and is
+     * this epoch's: none comes till the next, though nobody sees it by then. One dying before their eyes is not counted.
+     */
+    @GameTest(template = ARENA, batch = "spawn_marker_renews")
+    public static void aMarkerBringsItsMonstersAnew(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer player = playerAt(h, 5.5, CENTRE, WEST);
+        SpawnMarkerBlockEntity marker = marker(h, 1, 0);
+        BlockPos at = h.absolutePos(MARKER);
+        List<Mob> spawned = new ArrayList<>();
+        withMarkers(h, spawned, player, () -> {
+            Sorties.start(player, player.blockPosition());
+            Mob first = one(h, marker, spawned, "to begin with");
+            first.setHealth(1);
+            first.moveTo(at.getX() + 0.5, at.getY(), at.getZ() - 4.5, 0, 0);
+            Mob its = h.spawn(EntityType.SILVERFISH, new BlockPos(13, 0, 13)), anothers = h.spawn(EntityType.SILVERFISH, new BlockPos(13, 0, 12));
+            spawned.addAll(List.of(its, anothers));
+            SpawnOrigin.mark(its, SpawnOrigin.of(SpawnOrigin.Kind.SUMMONED, ApocRaid.id("gametest"), first.getUUID()));
+            SpawnOrigin.mark(anothers, SpawnOrigin.of(SpawnOrigin.Kind.SUMMONED, ApocRaid.id("gametest"), player.getUUID()));
+            none(h, marker, settings(), "with its one still there");
+            h.assertFalse(first.isRemoved() || its.isRemoved(), "in the epoch it came in, it was taken away");
+
+            Regions.refresh(level, RegionPos.of(at));
+            Mob second = one(h, marker, spawned, "with the last epoch's still there");
+            h.assertTrue(first.isRemoved() && its.isRemoved() && !anothers.isRemoved(), "of the last epoch's and what it and another summoned are left: "
+                    + first.isAlive() + ", " + its.isAlive() + " and " + anothers.isAlive());
+            h.assertTrue(second.getHealth() == second.getMaxHealth() && second.blockPosition().equals(at), "the new one is hurt, or not in its place: " + second);
+
+            Regions.refresh(level, RegionPos.of(at));
+            turn(player, EAST);
+            none(h, marker, settings(), "before a player's eyes");
+            turn(player, WEST);
+            none(h, marker, settings(), "with the one a player saw still there");
+            h.assertFalse(second.isRemoved(), "one was taken away before a player's eyes, or in the epoch they saw it in");
+            Mob seen = reloaded(level, second);
+            spawned.add(seen);
+            h.assertTrue(level.getEntity(seen.getUUID()) == seen, "the one a player saw did not come back with its chunk in that epoch");
+            Regions.refresh(level, RegionPos.of(at));
+            Mob third = one(h, marker, spawned, "with the one a player saw an epoch ago still there");
+            h.assertTrue(seen.isRemoved(), "the one a player saw an epoch ago is still there");
+
+            third.moveTo(player.getX() - 3, player.getY(), player.getZ(), 0, 0);
+            third.setHealth(0);
+            Regions.refresh(level, RegionPos.of(at));
+            one(h, marker, spawned, "with the last epoch's dying before a player's eyes");
+        });
+    }
+
+    /**
+     * One out of the loaded chunks as its marker looks in a new epoch is not known of, and another comes; loaded after that,
+     * it is not let in, so there is one all the same, and the boat it was in is empty. One of this epoch comes back with its
+     * chunk.
+     */
+    @GameTest(template = ARENA, batch = "spawn_marker_unloaded")
+    public static void oneOfALastEpochDoesNotLoad(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer player = playerAt(h, 5.5, CENTRE, WEST);
+        SpawnMarkerBlockEntity marker = marker(h, 1, 0);
+        List<Mob> spawned = new ArrayList<>();
+        withMarkers(h, spawned, player, () -> {
+            Sorties.start(player, player.blockPosition());
+            Mob first = reloaded(level, one(h, marker, spawned, "to begin with"));
+            spawned.add(first);
+            h.assertTrue(level.getEntity(first.getUUID()) == first, "one of this epoch did not come back with its chunk");
+            Entity boat = h.spawn(EntityType.BOAT, new BlockPos(13, 0, 13));
+            CompoundTag unloaded = new CompoundTag();
+            h.assertTrue(first.startRiding(boat, true) && boat.save(unloaded), "it is not in the boat");
+            first.discard();
+            boat.discard();
+            Regions.refresh(level, RegionPos.of(h.absolutePos(MARKER)));
+            Mob second = one(h, marker, spawned, "with the last epoch's not loaded");
+            List<Entity> loaded = EntityType.loadEntitiesRecursive(List.of(unloaded), level).toList();
+            level.addLegacyChunkEntities(loaded.stream());
+            Entity late = loaded.getLast();
+            boolean afloat = level.getEntity(loaded.getFirst().getUUID()) == loaded.getFirst(), empty = loaded.getFirst().getPassengers().isEmpty();
+            loaded.forEach(Entity::discard);
+            h.assertTrue(loaded.size() == 2 && late.getUUID().equals(first.getUUID()) && level.getEntity(late.getUUID()) == null
+                    && !DirectorIndex.in(level.dimension()).contains(late), "one of the last epoch came back with its chunk: " + loaded);
+            h.assertTrue(afloat && empty, "the boat is " + (afloat ? "there" : "gone") + " and " + (empty ? "empty" : "holds one that is not there"));
+            h.assertFalse(second.isRemoved(), "the new one went");
+        });
+    }
+
+    /** The one {@code marker} brings now, which is to be one. */
+    private static Mob one(GameTestHelper h, SpawnMarkerBlockEntity marker, List<Mob> spawned, String when) {
+        List<Mob> came = SpawnMarkers.look(marker, settings());
+        spawned.addAll(came);
+        h.assertTrue(came.size() == 1, when + ", " + came.size() + " came");
+        return came.getFirst();
+    }
+
+    /** {@code mob} as it is after its chunk was unloaded and loaded again. */
+    private static Mob reloaded(ServerLevel level, Mob mob) {
+        CompoundTag saved = mob.saveWithoutId(new CompoundTag());
+        mob.discard();
+        return load(level, saved);
+    }
+
+    /** Adds a skeleton saved as {@code saved} the way a chunk read from the save does. */
+    private static Mob load(ServerLevel level, CompoundTag saved) {
+        Mob mob = EntityType.SKELETON.create(level);
+        mob.load(saved);
+        level.addLegacyChunkEntities(Stream.of(mob));
+        return mob;
     }
 
     /**
@@ -372,7 +584,7 @@ public final class SpawnZoneGameTests {
 
     /**
      * A marker of a side brings its monsters while its side holds the building, and not while another does; then those it
-     * brought go, as nobody sees them. One of an occupation there is not brings nothing. Its occupation and side are kept as
+     * brought go, once nobody sees them. One of an occupation there is not brings nothing. Its occupation and side are kept as
      * it is saved.
      */
     @GameTest(template = ARENA, batch = "spawn_marker_side")
@@ -394,7 +606,11 @@ public final class SpawnZoneGameTests {
             CompoundTag saved = marker.saveCustomOnly(level.registryAccess());
             h.assertTrue(saved.getString("occupation").equals("apoc_raid:gametest/held") && saved.getString("side").equals("a"), "it is saved as " + saved);
             side(h, marker, "apoc_raid:gametest/held", "b");
-            h.assertTrue(SpawnMarkers.look(marker, settings()).isEmpty(), "another side holds it, and some came");
+            turn(player, EAST);
+            none(h, marker, settings(), "before a player's eyes, while another side holds it");
+            h.assertFalse(came.getFirst().isRemoved(), "another side holds it, and what came for the first went before a player's eyes");
+            turn(player, WEST);
+            none(h, marker, settings(), "while another side holds it");
             h.assertTrue(came.getFirst().isRemoved(), "another side holds it, and what came for the first is still there");
         });
     }
@@ -409,8 +625,9 @@ public final class SpawnZoneGameTests {
 
     /**
      * An entry with others brings them all at once, about it, as one: all of the marker's, of the entry's role, with their
-     * own data. While any of them is still there it brings none. Bosses are not held to one a region: another marker's
-     * squad of bosses comes in the same region.
+     * own data. With one of them left, the next epoch brings all of them again, and that one goes; with one of them before a
+     * player's eyes, all stay, those nobody sees too, and are the next epoch's. Bosses are not held to one a region: another
+     * marker's squad of bosses comes in the same region.
      */
     @GameTest(template = ARENA, batch = "spawn_marker_squad")
     public static void aMarkerBringsASquadAsOne(GameTestHelper h) {
@@ -429,7 +646,7 @@ public final class SpawnZoneGameTests {
                 h.assertTrue(came.size() == 3, "a squad of three, " + came.size() + " came: " + came);
                 h.assertTrue(came.stream().map(Mob::getType).toList().equals(List.of(EntityType.SKELETON, EntityType.ZOMBIE, EntityType.HUSK)), "came " + came);
                 for (Mob mob : came) {
-                    h.assertTrue(at.equals(mob.getData(SpawnMarkers.FROM)) && DirectorIndex.is(mob, SpawnPool.Role.BOSS), "one is not the marker's boss: " + mob);
+                    h.assertTrue(at.equals(mob.getData(SpawnMarkers.FROM).marker()) && DirectorIndex.is(mob, SpawnPool.Role.BOSS), "one is not the marker's boss: " + mob);
                     h.assertTrue(mob.blockPosition().closerThan(came.getFirst().blockPosition(), 9), "one came far from the first: " + mob);
                 }
                 h.assertTrue(came.get(2).isLeftHanded(), "one came without its data");
@@ -446,8 +663,19 @@ public final class SpawnZoneGameTests {
                 h.assertTrue(theirs.size() == 3, "with one squad of bosses in the region, another marker brought " + theirs.size());
                 came.get(0).discard();
                 came.get(1).discard();
+                none(h, marker, settings(), "with one of its squad left in the same epoch");
                 Regions.refresh(level, RegionPos.of(at));
-                none(h, marker, settings(), "with one of its squad still there");
+                List<Mob> anew = SpawnMarkers.look(marker, settings());
+                spawned.addAll(anew);
+                h.assertTrue(anew.size() == 3 && came.get(2).isRemoved(), "in the next epoch, with one of its squad left, " + anew.size() + " came: " + anew);
+                h.assertTrue(theirs.stream().noneMatch(Mob::isRemoved), "another marker's went with them");
+                anew.get(1).moveTo(player.getX() - 3, player.getY(), player.getZ(), 0, 0);
+                Regions.refresh(level, RegionPos.of(at));
+                none(h, marker, settings(), "with one of the last epoch's squad before a player's eyes");
+                h.assertTrue(anew.stream().noneMatch(Mob::isRemoved), "one of the squad was before a player's eyes, and of the three are left "
+                        + anew.stream().filter(Mob::isAlive).toList());
+                long now = RegionQuery.get().at(level, at).epoch();
+                h.assertTrue(anew.stream().allMatch(m -> m.getData(SpawnMarkers.FROM).epoch() == now), "those nobody saw are not the new epoch's");
             } finally {
                 h.setBlock(second, Blocks.AIR);
             }

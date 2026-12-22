@@ -9,12 +9,14 @@ import dev.apoc.facility.military.CeilingRailBlock.Mount;
 import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.military.PowerState;
 import dev.apoc.facility.military.RailMotorBlock;
+import dev.apoc.facility.worldgen.LevelGroundStructure;
 import dev.apoc.facility.worldgen.OtherModsProcessor;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -23,11 +25,17 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pools.DimensionPadding;
 import net.minecraft.world.level.levelgen.structure.pools.JigsawPlacement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
@@ -70,6 +78,32 @@ public final class PrepperBunkerGameTests {
     public static void prepperBunkerDesertValidates(GameTestHelper h) {
         validateVariant(h, "desert", "prepper_bunker_desert", Blocks.SAND,
                 new BlockPos(5400, 64, 4000), 540);
+        h.succeed();
+    }
+
+    /**
+     * One the world puts somewhere has its ground floor, the yard, 15 over the lowest of it, and all of the bunker under that: from there
+     * down apoc-raid lets nothing spawn (its {@code #apoc_raid:no_spawns_underground}), and the yard over it is as any land.
+     */
+    @GameTest(template = "gametest/empty", batch = "sites", timeoutTicks = 400)
+    public static void allOfTheBunkerIsUnderItsGroundFloor(GameTestHelper h) {
+        RegistryAccess registries = h.getLevel().registryAccess();
+        ChunkGenerator land = registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.NORMAL).value().overworld().orElseThrow().generator();
+        LevelHeightAccessor heights = LevelHeightAccessor.create(-64, 384);
+        RandomState random = RandomState.create(((NoiseBasedChunkGenerator) land).generatorSettings().value(), registries.lookupOrThrow(Registries.NOISE), 7);
+        for (String id : List.of("prepper_bunker", "prepper_bunker_desert")) {
+            Structure structure = registries.registryOrThrow(Registries.STRUCTURE).get(ApocFacility.id(id));
+            StructureStart start = StructureStart.INVALID_START;
+            for (int x = -30; x <= 30 && !start.isValid(); x += 20) {
+                for (int z = -30; z <= 30 && !start.isValid(); z += 20) {
+                    start = structure.generate(registries, land, land.getBiomeSource(), random, h.getLevel().getStructureManager(), 7, new ChunkPos(x, z), 0, heights, biome -> true);
+                }
+            }
+            h.assertTrue(start.isValid(), "nowhere for a " + id);
+            int low = start.getPieces().stream().map(StructurePiece::getBoundingBox).mapToInt(b -> b.minY()).min().orElseThrow();
+            int floor = LevelGroundStructure.groundFloor(start.getPieces());
+            h.assertTrue(start.getPieces().size() == TILE_GRID.size() && floor == low + 15, id + ": the ground floor is " + (floor - low) + " over the lowest of its " + start.getPieces().size() + " pieces");
+        }
         h.succeed();
     }
 
@@ -229,7 +263,7 @@ public final class PrepperBunkerGameTests {
                     gp(41, -10, 54)  // Outside Vault #3
             ));
 
-            // Verify other_mods processor lists carry 5 spawn_markers (including Old Greg's boss marker at [31,5,30])
+            // Verify other_mods processor lists carry 1 spawn_marker (Old Greg's boss marker at [31,5,30]: nobody else is down there)
             // + 2 folding_surgery_bed blocks (head+foot)
             var lists = level.registryAccess().lookupOrThrow(Registries.PROCESSOR_LIST);
             int markerSwaps = 0;
@@ -259,7 +293,7 @@ public final class PrepperBunkerGameTests {
                     }
                 }
             }
-            h.assertTrue(markerSwaps == 5, "Expected 5 spawn_marker swaps across prepper_bunker tiles, found " + markerSwaps);
+            h.assertTrue(markerSwaps == 1, "Expected 1 spawn_marker swap across prepper_bunker tiles, found " + markerSwaps);
             h.assertTrue(foundBossMarker, "Missing Old Greg boss spawn_marker (apoc_mobs:bosses/greg, radius=0) at tile_0_0_0 [31,5,30]");
             h.assertTrue(bedSwaps == 2, "Expected 2 folding_surgery_bed (head+foot) swaps in prepper_bunker, found " + bedSwaps);
         } finally {

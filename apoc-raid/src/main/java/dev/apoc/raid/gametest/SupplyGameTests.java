@@ -34,6 +34,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.stream.Stream;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -50,6 +51,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -636,6 +638,11 @@ public final class SupplyGameTests {
             h.assertTrue(!SmokeColumns.burning(smoke), "it smokes on");
             h.assertTrue(level.getEntity(crates.getFirst()) == null, "the crate is still there");
             for (UUID guard : squad) h.assertTrue(level.getEntity(guard) == null, "one of its squad is still there");
+            Mob late = EntityType.ZOMBIE.create(level);
+            late.setData(Supplies.GUARD, away.id());
+            late.moveTo(here.pos(), 0, 0);
+            level.addLegacyChunkEntities(Stream.of(late));
+            h.assertTrue(late.isRemoved() && level.getEntity(late.getUUID()) == null, "one of its squad, loaded after that, is not discarded");
             level.setChunkForced(away.pos().getX() >> 4, away.pos().getZ() >> 4, true);
         }).then(() -> loaded(level, away) && level.areEntitiesLoaded(ChunkPos.asLong(away.pos())) && ++ticked[0] > 45,
                 "the other crate's chunk does not load", () -> {

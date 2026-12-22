@@ -582,11 +582,13 @@ public final class Supplies {
 
     // ---- the squad
 
-    /** One of a drop's squad that is over does not come back with its chunk. */
+    /** One of a drop's squad that is over does not come back with its chunk; discarded, as {@code SpawnMarkers} does its own. */
     @SubscribeEvent
     static void onJoin(EntityJoinLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level) || !event.loadedFromDisk() || !event.getEntity().hasData(GUARD)) return;
-        if (SupplyDrops.of(level.getServer()).get(event.getEntity().getData(GUARD)).isEmpty()) event.setCanceled(true);
+        if (SupplyDrops.of(level.getServer()).get(event.getEntity().getData(GUARD)).isPresent()) return;
+        event.getEntity().discard();
+        event.setCanceled(true);
     }
 
     private static @Nullable Drop guarding(Entity entity) {
