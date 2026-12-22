@@ -33,6 +33,8 @@ public final class DugGameTests {
     /** They are larger than a test's room: over it, where there is nothing, and in a batch of their own. */
     private static final String BATCH = "apoc_anomaly_dug";
     private static final int OVER = 60;
+    /** A test's server does a tick in under a millisecond, and chunks take a tenth of a second to tick, longer on a busy machine. */
+    private static final int TIMEOUT = 12000;
 
     private DugGameTests() {}
 
@@ -68,8 +70,9 @@ public final class DugGameTests {
             return level.getEntitiesOfClass(AnomalyEntity.class, box(), e -> e.kindId().equals(ApocAnomaly.MODID + ":" + kind));
         }
 
-        /** Chunks take as long as they take to be there and tick, in which a test's server has done many a tick. */
-        void goesOn(GameTestHelper h, int anomalies) {
+        /** Chunks take as long as they take to be there and tick, in which a test's server has done many a tick; and none goes on with nobody about. */
+        void goesOn(GameTestHelper h, ServerPlayer p, int anomalies) {
+            TestPlayers.stays(p);
             List<AnomalyEntity> all = level.getEntitiesOfClass(AnomalyEntity.class, box());
             h.assertTrue(all.size() == anomalies && all.stream().allMatch(AnomalyEntity::watched), all.stream().filter(AnomalyEntity::watched).count() + " of its " + anomalies + " anomalies are going");
         }
@@ -105,7 +108,7 @@ public final class DugGameTests {
     }
 
     /** Over the line under the hut one is a loop further up each time; behind the odd door, and from the bottom, a cloud leads on. */
-    @GameTest(template = "gametest/empty", batch = BATCH, timeoutTicks = 550)
+    @GameTest(template = "gametest/empty", batch = BATCH, timeoutTicks = TIMEOUT)
     public static void underTheHutThereIsNoEnd(GameTestHelper h) {
         GameTestSequence sequence = h.startSequence();
         ServerPlayer p = TestPlayers.join(h, new Vec3(0.5, OVER, 0.5));
@@ -118,7 +121,7 @@ public final class DugGameTests {
             sequence.thenExecute(() -> {
                 built[0] = Built.of(h, name, turn);
                 go(p, built[0].at(x, 13, 11.5));
-            }).thenWaitUntil(() -> built[0].goesOn(h, 5));
+            }).thenWaitUntil(() -> built[0].goesOn(h, p, 5));
             for (int round = 0; round < 2; round++) {
                 sequence.thenExecute(() -> go(p, built[0].at(x, 13, 9.3))).thenExecuteAfter(3, () -> go(p, built[0].at(x, 13, 8.8))).thenExecuteAfter(3, () ->
                         h.assertTrue(p.position().distanceTo(built[0].at(x, 21, 8.8)) < 1.0e-3, name + " turned " + turn + ": over the line one is at " + p.position().subtract(built[0].at(x, 13, 8.8)) + " from where one went"));
@@ -132,7 +135,7 @@ public final class DugGameTests {
     }
 
     /** Into the well's walled-up rooms, and out of them. */
-    @GameTest(template = "gametest/empty", batch = BATCH + "_well", timeoutTicks = 550)
+    @GameTest(template = "gametest/empty", batch = BATCH + "_well", timeoutTicks = TIMEOUT)
     public static void intoTheWellsRoomsAndOut(GameTestHelper h) {
         GameTestSequence sequence = h.startSequence();
         ServerPlayer p = TestPlayers.join(h, new Vec3(0.5, OVER, 0.5));
@@ -143,7 +146,7 @@ public final class DugGameTests {
             sequence.thenExecute(() -> {
                 built[0] = Built.of(h, name, turn);
                 go(p, built[0].at(-0.5, 47, -0.5));
-            }).thenWaitUntil(() -> built[0].goesOn(h, 7));
+            }).thenWaitUntil(() -> built[0].goesOn(h, p, 7));
             clouds(h, sequence, p, built, name, 4);
             sequence.thenExecute(() -> built[0].away()).thenIdle(2);
         }
