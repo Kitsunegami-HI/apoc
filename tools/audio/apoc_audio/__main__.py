@@ -72,7 +72,7 @@ def main() -> None:
     sub.add_parser("geiger", help="make the Geiger counter's clicks in apoc-medical")
     args = parser.parse_args()
     if args.command == "geiger":
-        for path in geiger.write(ROOT / "apoc-medical/src/main/resources", write):
+        for path in geiger.write(ROOT / "apoc-medical/src/main/resources", lambda *sound: write(*sound, geiger.QUALITY)):
             print(path.relative_to(ROOT).as_posix())
         return
     if args.command == "safehouse":
@@ -188,11 +188,11 @@ def ticks(audio: np.ndarray, rate: int) -> int:
     return math.ceil(len(audio) / rate * 20)
 
 
-def write(path: Path, audio: np.ndarray, rate: int) -> None:
+def write(path: Path, audio: np.ndarray, rate: int, quality: float = QUALITY) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     samples = audio.astype(np.float32)
     # In blocks: libsndfile's Vorbis encoder overflows the stack on Windows given a long clip at once.
-    with sf.SoundFile(path, "w", rate, 1, format="OGG", subtype="VORBIS", compression_level=1 - QUALITY) as f:
+    with sf.SoundFile(path, "w", rate, 1, format="OGG", subtype="VORBIS", compression_level=1 - quality) as f:
         for i in range(0, len(samples), BLOCK):
             f.write(samples[i:i + BLOCK])
     # The path within its mod's assets, two folders up from sounds/.

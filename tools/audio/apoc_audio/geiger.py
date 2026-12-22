@@ -1,5 +1,9 @@
 """What a Geiger counter sounds like (design doc: apoc-medical, radiation), made here from nothing: each ray that goes through
-its tube is a click of its small loudspeaker, and the rays come when they will. Mono; noise from a fixed seed, as in supply.py.
+its tube is a pulse into its small loudspeaker, and the rays come when they will. Mono; random numbers from a fixed seed, as
+in supply.py.
+
+The loudspeaker is measured from a recording of an old counter that the lead gave as the sound to have (2026-12-23): where it
+rings, for how long and how loud. Nothing of the recording is in here or in the game.
 
 A file is what one tick of the game (a twentieth of a second) may hold: one click somewhere in it, or a few, or a great
 many. The game draws how many there are in each tick and plays files to that number, so that no rhythm is heard.
@@ -18,32 +22,56 @@ TICK = 0.05
 FILES = {"click": (1, 12), "crackle": (4, 10), "roar": (10, 10)}
 # As loud as each other: one click, however many there are.
 PEAK = 0.62
+# Vorbis quality: with less, a click is heard coming, a few thousandths of a second before it is there.
+QUALITY = 0.7
+
+
+# The loudspeaker: where it rings (hertz), for how long (seconds to a third), how loud, and from where in the wave. The high
+# ones are the crack, gone in two thousandths of a second; the first is its box, the hollow "tock" that stays after it.
+SPEAKER = ((420, 0.0146, 0.134, 2.78), (1408, 0.00037, 0.151, 2.96), (2653, 0.00012, 0.437, 1.01), (2911, 0.0008, 0.453, 0.26),
+           (3262, 0.00099, 0.986, -0.12), (3961, 0.00009, 0.262, 2.24), (4767, 0.00131, 0.215, -1.51), (5538, 0.00016, 0.042, -2.18))
+# How long a click is heard, and the closest two of them come, in seconds.
+TAIL, APART = 0.07, 0.0025
+
+
+def push(t: np.ndarray, off: float) -> np.ndarray:
+    """What the loudspeaker does when its coil is pushed once, at 0."""
+    since = np.maximum(t, 0)
+    out = np.zeros(len(t))
+    for hertz, by, level, phase in SPEAKER:
+        out += level * np.exp(-since / by) * np.sin(TAU * hertz * (off if hertz > 1000 else 1) * since + phase)
+    return out * np.clip(t / 0.0001, 0, 1)
 
 
 def click(rng: np.random.Generator) -> np.ndarray:
-    """The pulse, and the little cone ringing after it: over within six thousandths of a second."""
-    seconds = 0.012
-    t = np.arange(int(seconds * RATE)) / RATE
-    off = rng.uniform(0.95, 1.05)
-    out = np.zeros(len(t))
-    for hertz, level, by in ((1150, 0.45, 0.0075), (2300, 1.0, 0.0055), (3900, 0.8, 0.004), (6400, 0.45, 0.0025)):
-        out += level * np.sin(TAU * hertz * off * t + rng.uniform(0, 0.4)) * fall(seconds, by, 0, 0.00005)
-    out += 0.55 * band(seconds, 2500, 14000, rng) * fall(seconds, 0.0018, 0, 0.00002)
-    return out / np.abs(out).max() * rng.uniform(0.72, 1.0)
+    """A pulse of the tube: it pushes the coil, and lets it go again when it is over, half a thousandth of a second later or a
+    little more. That is all that differs from click to click. Some push it a third time."""
+    t = np.arange(int(TAIL * RATE)) / RATE
+    off = rng.uniform(0.985, 1.015)
+    wide = rng.uniform(0.00045, 0.00079)
+    out = push(t, off) - rng.uniform(0.6, 2.1) * push(t - wide, off)
+    if rng.random() < 0.25:
+        out += rng.uniform(0.5, 0.9) * push(t - wide - rng.uniform(0.0003, 0.0006), off)
+    # The rest of the case, hardly heard.
+    out += 0.022 * band(TAIL, 700, 7000, rng) * np.exp(-t / 0.01) * np.clip(t / 0.0003, 0, 1)
+    out *= np.clip((TAIL - t) / 0.01, 0, 1)
+    return out / np.abs(out).max() * rng.uniform(0.85, 1.0)
 
 
 def ticks(name: str, n: int) -> np.ndarray:
     """The {@code n}th file of {@code name}: its clicks are anywhere in the tick, one of each stretch of it, so that no two are at once."""
     clicks, files = FILES[name]
     rng = np.random.default_rng([1928, clicks, n])
-    out = np.zeros(int((TICK + 0.012) * RATE) + 1)
+    out = np.zeros(int((TICK + TAIL) * RATE) + 1)
+    last = -1.0
     for i in range(clicks):
         # A single one goes through the tick from file to file.
         at = TICK * (n + rng.uniform(0, 1)) / files if clicks == 1 else TICK * (i + rng.uniform(0, 1)) / clicks
+        at = last = max(at, last + APART)
         one = click(rng)
         start = int(at * RATE)
         out[start:start + len(one)] += one[:len(out) - start]
-    return np.clip(out, -1, 1) * PEAK
+    return np.clip(out * PEAK, -0.98, 0.98)
 
 
 def switch(on: bool) -> np.ndarray:
