@@ -18,6 +18,7 @@ import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.lib.event.ReinforcementEvent;
 import dev.apoc.lib.hook.FunctionHooks;
 import dev.apoc.lib.service.ApocServices;
+import dev.apoc.lib.service.Belongings;
 import dev.apoc.lib.service.CompanionQuery;
 import dev.apoc.lib.service.DifficultyQuery;
 import dev.apoc.lib.service.HordeService;
@@ -40,11 +41,15 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.Objective;
@@ -390,6 +395,42 @@ public final class LibGameTests {
             cow.discard();
         }
         h.succeed();
+    }
+
+    /** Players in the game and companions are looked through, and nobody else; each thing on them once, in hand or not. */
+    @GameTest(template = EMPTY)
+    public static void whatPeopleHaveOnThem(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        ServerPlayer player = named(h, "has"), watching = named(h, "watches");
+        watching.setGameMode(GameType.SPECTATOR);
+        // #apoc:gametest/companions: a companion, here.
+        Mob her = h.spawnWithNoFreeWill(EntityType.POLAR_BEAR, new BlockPos(1, 1, 1)), pig = h.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(1, 1, 1));
+        try {
+            List<LivingEntity> people = Belongings.people(server);
+            h.assertTrue(people.contains(player) && people.contains(her) && !people.contains(watching) && !people.contains(pig), "people: " + people);
+            player.getInventory().setItem(player.getInventory().selected, new ItemStack(Items.APPLE, 2));
+            player.getInventory().setItem(20, new ItemStack(Items.BREAD));
+            player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+            player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+            player.containerMenu.setCarried(new ItemStack(Items.CARROT));
+            has(h, player, "carrot false", "2 apple true", "bread false", "iron_helmet false", "shield true");
+            her.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.APPLE));
+            her.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+            has(h, her, "apple true", "iron_chestplate false");
+            her.kill();
+            h.assertFalse(Belongings.people(server).contains(her), "she is dead");
+        } finally {
+            for (ServerPlayer p : List.of(player, watching)) server.getPlayerList().remove(p);
+            her.discard();
+            pig.discard();
+        }
+        h.succeed();
+    }
+
+    private static void has(GameTestHelper h, LivingEntity who, String... things) {
+        List<String> are = Belongings.of(who).stream().map(t -> (t.stack().getCount() > 1 ? t.stack().getCount() + " " : "")
+                + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(t.stack().getItem()).getPath() + " " + t.held()).sorted().toList();
+        h.assertTrue(are.equals(java.util.stream.Stream.of(things).sorted().toList()), "has " + are);
     }
 
     /** A player of the test's own, by a name no other has (the scoreboard goes by names). */

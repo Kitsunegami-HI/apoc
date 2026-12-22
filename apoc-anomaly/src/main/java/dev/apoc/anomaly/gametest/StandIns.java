@@ -44,9 +44,11 @@ final class StandIns {
 
     @SubscribeEvent
     static void onConstruct(FMLConstructModEvent event) {
+        // Run beside apoc-companion, it is her tests' (dev.apoc.companion.gametest.CompatTests), which stand in for the same.
+        if (ModList.get().isLoaded("apoc_companion")) return;
         if (!ModList.get().isLoaded("apoc_ark")) ApocServices.provide(ArkQuery.KEY, new Ark(), ApocAnomaly.MODID);
         if (!ModList.get().isLoaded("apoc_facility")) ApocServices.provide(LockQuery.KEY, (level, pos) -> locked.test(pos) ? Set.of(ApocAnomaly.id("a_lock")) : Set.of(), ApocAnomaly.MODID);
-        if (!ModList.get().isLoaded("apoc_companion")) ApocServices.provide(CompanionQuery.KEY, new Companions(), ApocAnomaly.MODID);
+        ApocServices.provide(CompanionQuery.KEY, new Companions(), ApocAnomaly.MODID);
     }
 
     private static final class Ark implements ArkQuery {

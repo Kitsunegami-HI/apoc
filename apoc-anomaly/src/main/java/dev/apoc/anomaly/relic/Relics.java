@@ -1,7 +1,7 @@
 package dev.apoc.anomaly.relic;
 
 import dev.apoc.anomaly.ApocAnomaly;
-import dev.apoc.lib.service.GearQuery;
+import dev.apoc.lib.service.Belongings;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -15,7 +15,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -28,11 +27,11 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.items.IItemHandler;
 
 /**
- * Has relics do what they do. Twice a second it looks where they are: on players (hands, inventory, the rig and backpack
- * they wear) and lying about. One inside another thing (the sealing case) is not looked for, and does nothing.
+ * Has relics do what they do. Twice a second it looks where they are: on players and companions (hands, inventory, the
+ * rig and backpack they wear: {@link Belongings}) and lying about. One inside another thing (the sealing case) is not
+ * looked for, and does nothing.
  */
 @EventBusSubscriber(modid = ApocAnomaly.MODID)
 public final class Relics {
@@ -114,7 +113,7 @@ public final class Relics {
     /** Looks where they all are now, and has them do it; {@code second}: another has gone by. Public for GameTests. */
     public static void look(MinecraftServer server, boolean second) {
         List<Source> found = new ArrayList<>();
-        for (ServerPlayer p : server.getPlayerList().getPlayers()) if (p.isAlive() && !p.isSpectator()) on(p, found);
+        for (LivingEntity who : Belongings.people(server)) for (Belongings.Thing has : Belongings.of(who)) add(found, who, has.stack(), has.held());
         for (ItemEntity e : LYING) add(found, e, e.getItem(), false);
         sources = List.copyOf(found);
         Map<LivingEntity, Map<ResourceLocation, Under>> now = new IdentityHashMap<>();
@@ -150,17 +149,6 @@ public final class Relics {
             });
         });
         under = now;
-    }
-
-    private static void on(ServerPlayer p, List<Source> found) {
-        for (int slot = 0; slot < p.getInventory().getContainerSize(); slot++) {
-            ItemStack stack = p.getInventory().getItem(slot);
-            add(found, p, stack, stack == p.getMainHandItem() || stack == p.getOffhandItem());
-        }
-        IItemHandler worn = GearQuery.get().carried(p);
-        for (int slot = 0; slot < worn.getSlots(); slot++) add(found, p, worn.getStackInSlot(slot), false);
-        // In hand on the inventory screen, it is on them still.
-        add(found, p, p.containerMenu.getCarried(), false);
     }
 
     private static void add(List<Source> found, Entity at, ItemStack stack, boolean held) {
