@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.registries.DeferredBlock;
 
 /**
@@ -64,7 +65,7 @@ public final class TownBlocks {
     public static final DeferredBlock<SlabBlock> SIDEWALK_PAVER_SLAB = TOWN.slab("sidewalk_paver_slab", Stuff.WALL, MapColor.STONE);
     public static final DeferredBlock<Block> HIGHWAY_GIRDER = TOWN.cube("highway_girder", Stuff.STEEL, MapColor.COLOR_GREEN);
     public static final DeferredBlock<Block> HIGHWAY_SOFFIT = TOWN.cube("highway_soffit", Stuff.CONCRETE, MapColor.STONE);
-    public static final DeferredBlock<DirectionalFullBlock> HIGHWAY_PARAPET = TOWN.face("highway_parapet", Stuff.CONCRETE, MapColor.STONE);
+    public static final DeferredBlock<PropBlock> HIGHWAY_PARAPET = TOWN.prop("highway_parapet", Stuff.CONCRETE, MapColor.STONE);
     public static final DeferredBlock<PropBlock> CONCRETE_CANOPY = TOWN.prop("concrete_canopy", Stuff.WALL, MapColor.STONE);
     public static final DeferredBlock<PropBlock> PARAPET_CAP = TOWN.prop("parapet_cap", Stuff.WALL, MapColor.STONE);
     public static final DeferredBlock<PropBlock> CONCRETE_PILASTER = TOWN.panel("concrete_pilaster", Stuff.WALL, MapColor.STONE);
@@ -81,7 +82,7 @@ public final class TownBlocks {
     public static final DeferredBlock<DirectionalFullBlock> ROAD_LINE_YELLOW = TOWN.face("road_line_yellow", Stuff.ROAD, MapColor.COLOR_BLACK);
     public static final DeferredBlock<DirectionalFullBlock> ROAD_CROSSING = TOWN.face("road_crossing", Stuff.ROAD, MapColor.COLOR_LIGHT_GRAY);
     public static final DeferredBlock<DirectionalFullBlock> ROAD_STOP_LINE = TOWN.face("road_stop_line", Stuff.ROAD, MapColor.COLOR_LIGHT_GRAY);
-    public static final DeferredBlock<DirectionalFullBlock> ROAD_CURB = TOWN.face("road_curb", Stuff.WALL, MapColor.STONE);
+    public static final DeferredBlock<PropBlock> ROAD_CURB = TOWN.prop("road_curb", Stuff.WALL, MapColor.STONE);
     public static final DeferredBlock<DirectionalFullBlock> GUTTER_GRATE = TOWN.face("gutter_grate", Stuff.WALL, MapColor.STONE);
     public static final DeferredBlock<DirectionalFullBlock> TACTILE_BARS = TOWN.face("tactile_bars", Stuff.WALL, MapColor.COLOR_YELLOW);
     public static final DeferredBlock<DirectionalFullBlock> TACTILE_DOTS = TOWN.face("tactile_dots", Stuff.WALL, MapColor.COLOR_YELLOW);
@@ -106,7 +107,8 @@ public final class TownBlocks {
     public static final DeferredBlock<PropBlock> WINDOW_BOX_AC = TOWN.panel("window_box_ac", Stuff.TIN, MapColor.QUARTZ);
     public static final DeferredBlock<DoorBlock> APARTMENT_DOOR = TOWN.door("apartment_door", METAL_DOOR, Stuff.TIN, MapColor.COLOR_CYAN);
     public static final DeferredBlock<DoorBlock> SHOP_DOOR_GLASS = TOWN.door("shop_door_glass", GLASS_DOOR, Stuff.GLASS, MapColor.COLOR_LIGHT_BLUE);
-    public static final DeferredBlock<DoorBlock> SLIDING_DOOR_WOOD = TOWN.door("sliding_door_wood", BlockSetType.OAK, Stuff.WOOD, MapColor.WOOD);
+    public static final DeferredBlock<SlidingDoorBlock> SLIDING_DOOR_WOOD = TOWN.add("sliding_door_wood",
+            () -> new SlidingDoorBlock(BlockSetType.OAK, BlockSet.thing(Stuff.WOOD, MapColor.WOOD).pushReaction(PushReaction.DESTROY)));
     public static final DeferredBlock<DoorBlock> SHIP_DOOR = TOWN.door("ship_door", METAL_DOOR, Stuff.STEEL, MapColor.METAL);
     public static final DeferredBlock<PropBlock> AC_OUTDOOR_UNIT = TOWN.prop("ac_outdoor_unit", Stuff.TIN, MapColor.QUARTZ);
     public static final DeferredBlock<PropBlock> TV_ANTENNA = TOWN.prop("tv_antenna", Stuff.LIGHT, MapColor.METAL);

@@ -723,22 +723,31 @@ def _steer(p: Paint) -> None:
 def blades(p: Paint, key, dry: float) -> None:
     """Grass from one root: long blades that arch over to both sides, short ones thick about the foot, straw among them."""
     r, a = p.rng('blades', key), np.zeros((p.H, p.W))
-    n = max(9, int(p.w * .82))
+    n = max(7, int(p.w * .54))
+    first = r.random()
     for k in range(n):
         short = k % 5 < 2
-        u = float(np.clip(r.normal(0, .62), -1, 1))                     # how far over it goes, and which way
-        x = p.w * (.5 + .13 * r.normal() + .06 * u)
+        u = float(np.clip((first + k * .618) % 1 * 2 - 1 + r.normal(0, .12), -1, 1))     # how far over it goes, and which way
+        x = p.w * (.5 + .3 * u + .03 * r.normal())
         tall = p.h * ((.16 + .26 * r.random()) if short else (.42 + .56 * r.random() ** .8) * (1 - .34 * abs(u)))
-        run, turn = p.w * (.38 * u + .04 * r.normal()) * (.5 if short else 1), .8 + 1.5 * abs(u)
+        run, turn = p.w * (.2 * u + .07 * r.normal()) * (.5 if short else 1), .7 + 1.4 * abs(u)
         t = np.linspace(0, 1, 8)
         px, py = x + run * (1 - np.cos(t * turn)) / (1 - math.cos(turn)), p.h - tall * np.sin(t * turn) / math.sin(min(turn, math.pi / 2))
         half = .56 - .16 * t
         m = p.draw(lambda d, at: d.polygon([at(i - q, j) for i, j, q in zip(px, py, half)] + [at(i + q, j) for i, j, q in zip(px[::-1], py[::-1], half[::-1])], fill=255))
         straw = not short and r.random() < dry
-        light = (.2 if straw else .1) + .22 * k / n + .55 * np.clip(1 - p.y / p.h, 0, 1) + r.normal(0, .07)
+        light = (.2 if straw else .1) + .22 * k / n + .5 * np.clip(1 - p.y / p.h, 0, 1) + r.normal(0, .12)
         p.lay(STRAW if straw else GRASS, m, np.clip(light, 0, 1))
         a = np.maximum(a, m)
     p.alpha = a
+
+
+def damp(p: Paint) -> None:
+    """Card that has stood in an open car: grey, dark from the foot, a tide line where the wet stopped."""
+    f = 1 - p.y / p.h + (p.cloud(10, 'wet', octaves=4) - .5) * .5
+    p.lay('#857a66', np.ones_like(p.x) * .5)
+    p.lay('#4f463a', step(f, .5, .3) * .5)
+    p.lay('#3f382f', step(np.abs(f - .48), .05, .01) * .3)
 
 
 def low_grass(p: Paint, key, dry: float) -> None:
@@ -747,10 +756,10 @@ def low_grass(p: Paint, key, dry: float) -> None:
     thick = p.cloud(14, 'low', key, 'c', octaves=2)[0]
     for k in range(int(p.w * 1.1)):
         x = p.w * r.random()
-        full = thick[min(p.W - 1, int(x * SS))] * min(1, 3.2 * min(x, p.w - x) / p.w + .1)
-        if r.random() > .25 + full:
+        full = (.25 + .75 * thick[min(p.W - 1, int(x * SS))]) * min(1, 3.2 * min(x, p.w - x) / p.w + .15)
+        if r.random() > .3 + full:
             continue
-        tall, lean = p.h * (.25 + .7 * full * r.random() + .1 * r.random()), r.normal(0, .26)
+        tall, lean = p.h * (.3 + .68 * full * r.random() ** .7), r.normal(0, .3)
         t = np.linspace(0, 1, 4)
         px, py = x + lean * p.h * t ** 1.8, p.h - tall * t
         half = .62 - .2 * t
@@ -962,8 +971,8 @@ def _kei(s):
             p.lift(step(np.abs(p.x - X(x)), 1.6, 0) * p.box(*p.R(0, 3, 24, 11), .5) * .035)
         p.lay('#2b2f2f', p.box(*p.R(2, 10.2, 22, 13), .3) * .9)
         crown(p, 2.4, 18.6, 21.6, 51.6)
-        rust(p, np.maximum(p.near([(8, 4), (13, 5.4), (12, 8.6)], 3.2) * .85, p.near([(1, 10.8), (23, 10.8)], 1.5) * .6), 't', .5)
-        wash(p, ((5, 20.4, 5), (18.4, 24, 4.4), (12, 47, 5), (17, 6.4, 3)), 'tw', .5)
+        rust(p, np.maximum(p.near([(10, 3.6), (12.4, 4.6)], 2.8) * .8, p.near([(1, 10.8), (23, 10.8)], 1.5) * .6), 't', .5)
+        wash(p, ((5, 20.4, 5), (18.4, 24, 4.4), (12, 47, 5), (11.4, 3.8, 4.4)), 'tw', .5)
         grow(p, np.maximum(p.near([(4, 49), (3, 34)], 7) * .8, p.near([(4, 11), (20, 11)], 1.5)), key='m')
         ivy(p, (2, 47), (12, 33), 't', 5, 4, 1.9)
         ivy(p, (20.5, 1), (19.4, 9), 't3', 3, 2)
@@ -1063,7 +1072,7 @@ def _van(s):
         weep(p, [p.X(v) for v in (27, 34, 45)], y(11.7), (4, 11), (.8, 1.8), strength=.5)
         splash(p, 8.5)
         if not left:
-            ivy(p, (31, 3), (28, 20), 'r', 5, 4)
+            ivy(p, (37.4, 3), (37.0, 20), 'r', 5, 2.4)
             ivy(p, (51, 3), (50, 15), 'r2', 3, 2)
         arches(p, (A, B))
         window(p, front_w, gone=False)
@@ -1139,18 +1148,20 @@ def _van(s):
     s.rim([cab.lift('left', *q) for q in high], [cab.lift('left', *q, by=-1) for q in high], '#5b5d56', skip=(3,))
     # inside: seats, and what is left of the load
     s.body((1.5, 3.2, 3), (W - 1.5, 6, L - 2)); s.body((2, 6, 3), (W - 2, 13, 9))
-    _floor(s, W, 8, 53, 7.2, 17.2, step_=True)
+    _floor(s, W, 8, 53, 7.2, 17.2, step_=True, under=L - 2)
     cab_inside(s, W, 8, 10.5, 17.4, 25, deep=5)
     s.box((1.2, 6, 23.6), (W - 1.2, 17, 24.2), 'plastic:dark', only=('north', 'south', 'up'))
-    s.box((3, 7.2, 27), (12.4, 14.4, 35), 'card', loose=True, skip=('down',), on={'up': lambda p: (seam(p, 0, p.h / 2, p.w, p.h / 2), patch(p, 0, p.h / 2 - 1.6, p.w, p.h / 2 + 1.6, 'sand', .1, .5))})
+    s.box((3, 7.2, 27), (12.4, 14.4, 35), 'card', loose=True, skip=('down',), on={'side': damp, 'up': lambda p: (damp(p), seam(p, 0, p.h / 2, p.w, p.h / 2), patch(p, 0, p.h / 2 - 1.6, p.w, p.h / 2 + 1.6, 'sand', .1, .5))})
     s.box((13.4, 7.2, 30), (21.6, 13, 38), 'plastic:blue', loose=True, skip=('down',), on=lambda p: (vent(p, 2, 3, p.w - 2, p.h - 3, 3.2), frame(p, .8, .8, p.w - .8, p.h - .8)))
     with s.turned(('y', 14, (8, 0, 44))):
-        s.box((3.6, 7.2, 39.6), (12.6, 12.4, 48), 'card', loose=True, skip=('down',), on={'up': lambda p: panel(p, 1.5, 1.5, p.w - 1.5, p.h - 1.5, 'dark', -.15)})
+        s.box((3.6, 7.2, 39.6), (12.6, 12.4, 48), 'card', loose=True, skip=('down',), on={'side': damp, 'up': lambda p: panel(p, 1.5, 1.5, p.w - 1.5, p.h - 1.5, 'dark', -.15)})
     s.lined(cab)
     axles(s, W, (A, B), steel_hub('#8d918c', 6, '#6c706d', .6), 4.4, 4.4, {(1, A): 1.3, (-1, B): .9}, top=11)
     s.mirror(.6, 17.6, 12.2, -1); s.mirror(W - .6, 17.6, 12.2, 1)
-    for x, z, h, w, t in ((-1.6, 16.6, 6, 7, 100), (-1.0, 49.4, 8, 8, 60), (W + 1.4, 4.6, 7, 7, 60), (W + 1.8, 17, 7, 8, 100), (W + 1.2, 31, 9, 9, 80), (W + .8, 50.6, 8, 8, 40), (9, -1.4, 6, 8, 10), (5, L + 1.6, 6, 8, 5)):
+    s.silt(W + .8, 39, 11, 20); s.silt(-.8, 14, 10, 14, .3)
+    for x, z, h, w, t in ((-1.6, 16.6, 7, 8, 100), (-1.2, 4.6, 5, 7, 60), (-1.0, 49.0, 6, 8, 60), (W + 1.6, 36.6, 9, 9, 80), (W + 1.2, 48.6, 11, 9, 50), (W + 2.4, 33, 6, 7, 110), (W + 1.4, 4.6, 5, 7, 60), (5, L + 1.6, 6, 8, 5)):
         s.tuft(x, z, h, w, t)
+    s.verge((W - .3, 16.6), (W - .3, 33), 3.6); s.verge((2, -1.2), (18, -1.1), 2.8); s.verge((-.2, 39), (-.2, 19), 2.6)
 
 
 @makes('kei_truck')
@@ -1255,10 +1266,7 @@ def _keitora(s):
         p.lift(p.box(0, p.h * .3, p.w, p.h * .42, .4) * .06 - p.box(0, p.h * .42, p.w, p.h * .5, .4) * .1)
         for x in np.arange(p.w / 6, p.w, p.w / 6):
             p.emboss(p.box(x - .9, p.h * .12, x + .9, p.h * .88, .2), .06, .07)
-        n = p.cloud(8, 'foot', octaves=5)
-        r_ = step(n * .6 + (p.y / p.h) ** 2 * .6, .66, .74)
-        p.lay('#a9835c', step(n * .6 + (p.y / p.h) ** 2 * .6, .54, .68) * .4)
-        p.lay(RUST, r_ * .92, .3 + n * .4)
+        rust(p, np.maximum(step(p.y, p.h * .45, p.h) * .97, step(np.minimum(p.x, p.w - p.x), 5, 0) * .7), 'foot', .5, 8)
         weep(p, [p.w * v for v in (.12, .31, .52, .69, .9)], 0, (4, 11), strength=.55)
     for x0, x1, way in ((0, 1, 'west'), (W - 1, W, 'east')):
         s.box((x0, y0, 23), (x1, y1, L), m, on={'west': boards, 'east': boards, 'up': lambda p: grow(p, np.full_like(p.x, .5), DUST, 'd', .5)}, skip=('down',))
@@ -1304,8 +1312,10 @@ def _keitora(s):
         s.box((11.6, y0 + .5, 26), (20.4, y0 + 5.6, 34), 'plastic:#7d6a3a', loose=True, skip=('down',), on=lambda p: (vent(p, 2, 3, p.w - 2, p.h - 3, 3.2), frame(p, .8, .8, p.w - .8, p.h - .8)))
     for x, z, h, w, t in ((5, 29, 7, 8, 30), (6.5, 38, 5.5, 7, 80)):
         s.tuft(x, z, h, w, t, y=y0 + .5)
-    for x, z, h, w, t in ((-1.4, 4, 6, 7, 60), (-1.6, 16.6, 7, 7, 100), (-.6, 37, 8, 9, 80), (-1, 50.5, 7, 7, 50), (W + 1.4, 17.4, 8, 8, 100), (W + 1.4, 36.5, 7, 7, 80), (W + .8, 50, 9, 8, 40), (16, -1.2, 6, 8, 10)):
+    s.silt(-.4, 47, 11, 17); s.silt(W + .4, 15, 10, 15, .3)
+    for x, z, h, w, t in ((-1.4, 49.8, 11, 9, 50), (-1.8, 37.4, 7, 8, 100), (-1.2, 16.8, 5, 7, 80), (-1.4, 3.6, 5, 7, 60), (W + 1.4, 17.4, 9, 9, 100), (W + 1.2, 4.2, 6, 7, 40), (W + .8, 50.4, 7, 8, 40), (16, -1.2, 5, 7, 10)):
         s.tuft(x, z, h, w, t)
+    s.verge((1.4, 24), (1.4, 36), 4); s.verge((W - .2, 22), (W - 1, 38), 3)
 
 
 def _handle(p: Skin, z: float, y: float, colour: str) -> None:
@@ -1358,7 +1368,7 @@ def sedan_wreck(k):
 
 def _sedan(s):
     W, L = 30, 63
-    colour = '#7e6a5b'
+    colour = '#566760'
     path = [(2.4, 4.2), (1.6, 9.8), (2.6, 12.4), (19.0, 15.6)]
     tail = [(49.4, 15.6), (59.4, 15.2), (60.8, 13.4), (60.4, 4.2)]
     A, B = 12.2, 49.6
@@ -1381,7 +1391,7 @@ def _sedan(s):
         p.lay('#2a2c2c', p.box(*p.R(3, 9.0, 60, 7.9), .3) * .9)          # the rubbing strip
         p.lift(p.box(*p.R(3, 9.0, 60, 8.7), .2) * .1)
         for z in (34.8, 45.4):
-            _handle(p, z, 13.4, '#5f5046')
+            _handle(p, z, 13.4, '#43524d')
         p.lay('#a4623a', p.box(*p.R(3.0, 12.0, 5.4, 10.4), .3) * .9)
         p.lay(tone('#7d3a30'), p.box(*p.R(58.4, 13.6, 61, 10.4), .3) * .9)
         w = _arch_rust(p, (A, B), 6.2, 4.6)
@@ -1390,8 +1400,9 @@ def _sedan(s):
         w = np.maximum(w, p.near([(30, 24.4), (43, 24.4)], 1.4) * .8)
         w = np.maximum(w, p.near([(37.2, 5), (37.2, 12)], 1.4) * .7)
         rust(p, w, 'left' if left else 'right', .5)
-        p.lay('#a5968a', step(p.y, y(16), y(14)) * p.patches(.4, 12, 'fade', edge=.4) * .3)
-        weep(p, [p.X(v) for v in (25, 31, 39, 45, 53)], y(15.9), (4, 13), (.8, 2), strength=.35, colour='#4b3a33')
+        p.lay('#849187', step(p.y, y(16), y(13)) * p.patches(.45, 18, 'fade', edge=.6) * .34)
+        wash(p, ((24, 15.4, 3), (40.6, 14.6, 3.4), (20, 8, 3.4)) if left else ((9, 13.6, 3.4), (57, 13.8, 3), (44.6, 8.4, 3.2)), 'w' + p.view, .5)
+        weep(p, [p.X(v) for v in (25, 31, 39, 45, 53)], y(15.9), (4, 13), (.8, 2), strength=.35)
         splash(p, 8)
         if left:
             ivy(p, (55, 3), (47, 21), 'l', 6, 4.5)
@@ -1448,7 +1459,7 @@ def _sedan(s):
         w = np.maximum(p.near([(8, 5), (14, 8), (12, 14)], 4) * .85, p.near([(4, 4), (26, 4)], 1.8) * .7)
         w = np.maximum(w, p.near([(18, 56), (24, 58)], 3.5) * .85)
         rust(p, w, 't', .55)
-        p.lay('#b3a597', p.patches(.34, 14, 'bare', edge=.35) * .34)     # the lacquer has gone from what faces the sky
+        p.lay('#97a198', p.patches(.34, 16, 'bare', edge=.5) * .4)     # the lacquer has gone from what faces the sky
         grow(p, np.maximum(p.near([(4, 52), (26, 52)], 2.4), p.near([(4, 19), (26, 19)], 1.8)) * .9, key='m')
         grow(p, p.near([(5, 40), (8, 30)], 6) * .75, key='m2')
         ivy(p, (1, 47), (13, 36), 't', 5, 4, 1.9)
@@ -1472,7 +1483,7 @@ def _sedan(s):
     with s.turned(('y', 15, (W, 0, 22.3))):
         s.door(doors['right'], 'right', door_low, W, cab, door_high, trim='#54504a')
         s.mirror(W - .6, 16.2, 24.2, 1)
-    s.rim([(W, y, z) for z, y in door_low], [(W - .9, y, z) for z, y in door_low], '#5f5046', skip=(4,))
+    s.rim([(W, y, z) for z, y in door_low], [(W - .9, y, z) for z, y in door_low], '#43524d', skip=(4,))
     high = [(min(z, 37.1), y) for z, y in door_high]
     s.rim([cab.lift('right', *q) for q in high], [cab.lift('right', *q, by=-1) for q in high], '#4a4642', skip=(3,))
     s.mirror(.6, 16.2, 24.2, -1)
@@ -1486,8 +1497,10 @@ def _sedan(s):
     s.box((2.4, 15, 46), (W - 2.4, 15.9, 49), 'cloth:#4a4c48', only=('up',))
     s.lined(cab)
     axles(s, W, (A, B), steel_hub('#8f918b', 10, '#a3a69f', .55), 4.8, 4.8, {(-1, A): 1.4, (1, A): .8}, 6.6, 11.2, .7)
-    for x, z, h, w, t in ((-1.2, 5.4, 7, 7, 60), (-1.6, 19.6, 6, 8, 100), (-1.2, 33, 8, 8, 80), (-.8, 57.4, 9, 9, 50), (W + 1.2, 5.4, 7, 8, 60), (W + 1.4, 42.6, 8, 8, 90), (W + .8, 58, 8, 8, 50), (8, -1.2, 5.5, 8, 10), (21, L + 1, 7, 9, 5)):
+    s.silt(.2, 55, 11, 18); s.silt(W - .4, 14, 11, 18, .3)
+    for x, z, h, w, t in ((-1.0, 41.4, 6, 8, 82), (-1.8, 56.2, 11, 9, 50), (-.4, 60.6, 7, 8, 100), (-1.0, 18.8, 5, 7, 100), (W + 1.4, 6.0, 8, 9, 60), (W + 1.2, 19.4, 6, 8, 100), (W + .8, 57, 5, 7, 50), (21, L + .8, 7, 9, 5), (5.4, -1.0, 5, 7, 10)):
         s.tuft(x, z, h, w, t)
+    s.verge((.4, 20), (.4, 41), 3.8); s.verge((9, L + .6), (28, L + .4), 3); s.verge((8, -.8), (27, -.7), 2.8)
 
 
 @makes('ambulance')
@@ -1506,13 +1519,13 @@ def _star(p: Skin, x: float, y: float, r: float, colour: str) -> None:
     for a in (90, 30, 150):
         c, s_ = math.cos(math.radians(a)), math.sin(math.radians(a))
         u, v = (p.x - X) * c + (p.y - Y) * s_, -(p.x - X) * s_ + (p.y - Y) * c
-        m = np.maximum(m, step(np.abs(u), k, k - .6) * step(np.abs(v), k * .24 + .3, k * .24 - .3))
-    p.lay(colour, m * (1 - p.patches(.24, 8, 'worn', edge=.12) * .85) * .92)
+        m = np.maximum(m, step(np.abs(u), k, k - .6) * step(np.abs(v), k * .2 + .3, k * .2 - .3))
+    p.lay(colour, m * (1 - p.patches(.08, 8, 'worn', edge=.2) * .8) * .92)
 
 
 def _ambulance(s):
     W, L, X0, X1 = 32, 80, 1, 31
-    white, blue, red = '#b9bab0', '#46698a', '#93493c'
+    white, blue, red = '#b4b5aa', '#4d667e', '#864e43'
     path = [(3.0, 5.4), (2.4, 12.8), (4.6, 17.4), (15.0, 20)]
     A, B, R = 14.2, 63.4, 5.8
     door_w = [(20.6, 21.4), (24.6, 32.8), (31.4, 32.8), (31.4, 21.4)]
@@ -1523,7 +1536,7 @@ def _ambulance(s):
     doors = {}
 
     def bands(p, a, b):
-        worn = 1 - p.patches(.2, 9, 'band', edge=.12) * .9
+        worn = 1 - p.patches(.28, 13, 'band', edge=.2) * .85
         p.lay(blue, p.box(*p.R(a, 23.6, b, 19.6), .2) * worn * .88)
         p.lay(red, p.box(*p.R(a, 18.9, b, 17.7), .2) * worn * .88)
 
@@ -1542,11 +1555,11 @@ def _ambulance(s):
             p.line([(38.4, 8), (38.4, 39.6), (49.6, 39.6), (49.6, 8)], 1, .19, True)
             p.line([(49.6, 25.4), (62, 25.4)], 1.4, .14)
             _handle(p, 41, 24.8, white)
-            _star(p, 60.6, 32.8, 5.2, blue)
+            _star(p, 73.4, 33, 5.2, blue)
         else:
             p.line([(38, 9.4), (38, 26), (50, 26), (50, 9.4)], .8, .14, True)       # a locker
             _handle(p, 48, 14.6, white)
-            _star(p, 72.6, 33, 4.4, blue)
+            _star(p, 73.4, 33, 5.2, blue)
         for z in (43.5, 56, 68, 77.5):
             p.line([(z, 41.6), (z, 39)], .6, .08)
         p.lay('#a5603a', p.box(*p.R(35.4, 40.8, 38, 39.4), .3) * .85)
@@ -1556,6 +1569,8 @@ def _ambulance(s):
         w = np.maximum(w, p.near([(34, 41.6), (79, 41.6)], 1.6) * .75)
         w = np.maximum(w, p.near([(33.8, 7), (33.8, 41)], 1.4) * .68)
         rust(p, w, 'l' if left else 'r', .5)
+        wash(p, ((37, 40, 5), (52, 26.4, 5), (66, 41, 5), (24, 20, 4), (34, 12, 4)) if left else ((36, 40.6, 5), (60, 40.8, 5), (69, 28.4, 4), (28, 20.6, 4), (76, 12, 5)), 'w' + p.view, .5)
+        grow(p, step(p.y, y(41.6), y(34)) * .5 + .12, GRIME, 'film', .22)
         p.lay('#6a5a48', p.runs('gutter', count=20, top=y(41.4), length=(10, 46), width=(1, 5)) * .32)
         weep(p, [X(v) for v in (36, 40, 48, 57, 66, 74)], y(41.2), (8, 26), (.8, 2.2), strength=.45)
         weep(p, [X(v) for v in (22, 27, 31)], y(20.8), (6, 16), (.8, 2), strength=.4)
@@ -1629,11 +1644,11 @@ def _ambulance(s):
     for v, fn in (('left', side), ('right', side), ('front', front), ('back', back), ('top', top)):
         s.skin(v, fn)
     # cab
-    tail = [(BZ0 + .4, 20), (BZ0 + .4, 5.4)]
+    tail = [(BZ0 + .9, 20), (BZ0 + .9, 5.4)]                           # on behind the box's cut corner
     for x, way in ((X0, -1), (X1, 1)):
         s.face([(x, y, z) for z, y in path + tail], 'left' if way < 0 else 'right', (way, 0, 0))
     s.ring(path, (1.6, 1.4, .7), X0, X1, 2.8, ('front', 'front', 'top'))
-    cab = s.cabin((X0, 15, X1, BZ0 + .4), (X0 + 1.8, 21.4, X1 - 1.8, BZ0 + .4), 20, 34.4, (2.0, 2.0), (0, 0), skip=('back',))
+    cab = s.cabin((X0, 15, X1, BZ0 + .9), (X0 + 1.8, 21.4, X1 - 1.8, BZ0 + .9), 20, 34.4, (2.0, 2.0), (0, 0), skip=('back',))
     s.roof(cab, 1.0, 2.6)
     s.lined(cab)
     pane3(cab, 'left', door_w, 'whole', 5, behind=((.45, .25, .9, 1),))
@@ -1718,8 +1733,10 @@ def _ambulance(s):
     with s.turned(('z', 5, (3, 5, L)), ('x', -5, (3, 6, 78))):
         s.box((2, 4.4, BZ1 - .6), (W - 2, 6.4, BZ1 + 3.4), 'zinc', on={'up': lambda p: (bolts(p, 1.6), [seam(p, 2, y, p.w - 2, y, .8, .1) for y in (2.4, 4.2, 6)]), 'south': lambda p: stripes(p, 1, .6, p.w - 1, p.h - .6, 'white', 'red', 10, worn=.5)})
     s.plate([(5.0, 8.8, BZ1 + .2), (5.0, 12.0, BZ1 + .2), (11.8, 12.0, BZ1 + .2), (11.8, 8.8, BZ1 + .2)], (0, 0, 1), '汐見 800', 'す 11-19', **WHITE_PLATE)
-    for x, z, h, w, t in ((-1.0, 5.6, 7, 8, 60), (-1.2, 24, 7, 8, 95), (-1.2, 47, 8, 10, 85), (-1.0, 74, 9, 9, 60), (W + .8, 24.6, 9, 8, 100), (W + 1, 45, 7, 9, 80), (9, -1.4, 6, 8, 10), (8, L + 1.6, 7, 9, 5)):
+    s.silt(-.6, 69, 12, 20); s.silt(W + .4, 20, 11, 18, .3)
+    for x, z, h, w, t in ((-1.2, 72.6, 12, 10, 60), (-2.0, 66.6, 7, 8, 100), (-1.2, 24, 6, 8, 95), (-1.2, 5.6, 5, 7, 60), (W + .8, 24.6, 10, 9, 100), (W + 1.4, 18, 6, 7, 40), (W + 1.0, 72, 6, 8, 80), (8, L + 1.6, 7, 9, 5)):
         s.tuft(x, z, h, w, t)
+    s.verge((.6, 28), (.6, 55), 4); s.verge((W - .4, 30), (W - .4, 54), 3); s.verge((4, -1.2), (24, -1.1), 3)
 
 
 def soil_(p: Paint) -> None:
@@ -1741,7 +1758,7 @@ def box_truck_wreck(k):
 
 def _box_truck(s):
     W, L, X0, X1 = 32, 80, 1, 31
-    colour, white = '#7a8f99', '#b3b2a5'
+    colour, white = '#7b8b8d', '#b1afa1'
     path = [(3.2, 5.4), (2.6, 13), (4.0, 17.6), (8.8, 20)]
     tail = [(28.6, 20), (28.6, 5.4)]
     A, B, R = 14.4, 62, 6.0
@@ -1776,7 +1793,7 @@ def _box_truck(s):
         p.lay('#486a86', p.box(*p.R(30, 21.4, 80, 18.4), .2) * (1 - p.patches(.22, 9, 'worn', edge=.1) * .9) * .85)
         p.lay('#486a86', p.box(*p.R(30, 17.6, 80, 16.9), .2) * (1 - p.patches(.22, 9, 'worn', edge=.1) * .9) * .85)
         words(p, 'ミナト運輸', X(53), y(36.6), 17, '#3d5f7d', not left, worn=.26, strength=.9, gap=.8)
-        words(p, '汐見港 23-0471', X(53), y(27), 6.4, '#3d5f7d', not left, worn=.3, strength=.7, bold=False)
+        words(p, '汐見港 23-0471', X(56 if left else 53), y(27), 8.6, '#3d5f7d', not left, worn=.14, strength=.82, bold=False)
         p.lay('#5b5648', p.runs('soot', count=26, top=y(45), length=(12, 52), width=(1.4, 6)) * .34)
         p.lay('#5b5648', p.runs('soot2', count=9, top=y(23), length=(6, 20), width=(1.2, 3)) * .22)
         rust(p, np.maximum(p.near([(30, 12.4), (80, 12.4)], 3) * .85, p.near([(30, 45.6), (80, 45.6)], 1.4) * .6), 'box', .5)
@@ -1932,8 +1949,10 @@ def _box_truck(s):
     for x in (1.2, W - 6.4):
         s.box((x, 8, L - 1.8), (x + 5.2, 10.4, L - .8), 'plastic:#7d3a30', skip=('north',), on={'south': lambda p, x=x: (p.lay('#b77b46', p.box(*((0, 0, 3.4, 9) if x < 9 else (p.w - 3.4, 0, p.w, 9)), .2) * .8), p.lay('#b9b6a6', p.box(*((3.4, 0, 5.6, 9) if x < 9 else (p.w - 5.6, 0, p.w - 3.4, 9)), .2) * .7), frame(p, .3, .3, p.w - .3, p.h - .3))})
     s.plate([(12.6, 7.2, L - 1), (12.6, 10.4, L - 1), (19.4, 10.4, L - 1), (19.4, 7.2, L - 1)], (0, 0, 1), '汐見 100', 'か 30-51', **GREEN_PLATE)
-    for x, z, h, w, t in ((-1.0, 6, 7, 8, 60), (-1.2, 24, 7, 8, 95), (-1.2, 40, 9, 10, 80), (-1.0, 70.5, 9, 9, 60), (W + .8, 24, 8, 8, 100), (W + 1, 44, 7, 9, 80), (W + .8, 72, 8, 9, 50), (9, -1.2, 6, 8, 10), (23, L + 1.4, 7, 9, 5)):
+    s.silt(-.6, 66, 12, 20); s.silt(W + .4, 20, 11, 18, .3)
+    for x, z, h, w, t in ((-1.0, 70.5, 11, 10, 60), (-1.8, 64.4, 6, 8, 95), (-1.2, 40, 8, 10, 80), (-1.2, 24, 5, 7, 95), (W + .8, 24, 9, 9, 100), (W + 1.2, 6, 5, 7, 60), (W + .8, 72, 7, 9, 50), (23, L + 1.4, 7, 9, 5)):
         s.tuft(x, z, h, w, t)
+    s.verge((3, -1.2), (22, -1.1), 3); s.verge((W - 1, 28), (W - 1, 50), 3.4)
 
 
 def creeper(s: Wreck, view: str, *strands, key: str = 'v') -> Skin:
@@ -1956,7 +1975,7 @@ def forklift_wreck(k):
 
 
 def _forklift(s):
-    colour, X0, X1 = '#9a8751', 5, 27
+    colour, X0, X1 = '#93825a', 5, 27
     A, B, R, Q = 22.6, 40.2, 5.7, 4.5
     hood = [(28.4, 8.0), (27.6, 14.8), (29.4, 17.0), (38.2, 17.2)]
     mass = [(38.2, 18.8), (43.6, 18.2), (46.4, 14.4), (46.0, 5.6), (44.0, 4.2)]
@@ -1977,9 +1996,10 @@ def _forklift(s):
             vent(p, *p.R(31.6, 14.4, 36, 11.2), 2.2)
         # a black flash with the maker's plate over it, half worn away
         p.lay('#3a3c39', p.area([(39, 14.8), (45.4, 14.8), (45.8, 13.4), (39, 13.4)], .1) * (1 - p.patches(.3, 8, 'worn', edge=.1) * .9) * .85)
-        w = np.maximum(p.near([(38.2, 18), (38.2, 5)], 1.6) * .8, p.near([(28.6, 8.6), (45.6, 5)], 3.2) * .95)
+        w = np.maximum(p.near([(38.2, 18), (38.2, 12)], 1.4) * .74, p.near([(28.6, 8.6), (45.6, 5)], 3.2) * .95)
         w = np.maximum(w, np.maximum(p.near([(29, 17), (38, 17)], 1.6) * .8, p.near([(43.8, 18), (46.4, 14)], 1.8) * .85))
         w = np.maximum(w, p.near([(18, 6), (28, 6)], 3) * .9)
+        wash(p, ((33.6, 16.2, 3), (41.4, 17, 4), (44.6, 9, 3.4)) if p.view == 'left' else ((29.6, 14, 2.6), (42.6, 15, 4), (40, 7, 3)), 'w' + p.view, .5)
         rust(p, w, 'l' if p.view == 'left' else 'r', .55, 8)
         weep(p, [X(v) for v in (29.4, 33, 36.6, 40, 43)], y(16.6), (6, 17), (.8, 2.2), strength=.5)
         splash(p, 9, 3)
@@ -1994,7 +2014,8 @@ def _forklift(s):
         vent(p, *p.R(9.6, 13.8, 22.4, 10.2), 3)
         stripes(p, *p.R(4, 8.2, 28, 5.8), '#948351', '#30322f', 13, 1, .45)
         rust(p, np.maximum(p.near([(4, 5.4), (28, 5.4)], 3.4) * .95, p.near([(4, 17.6), (28, 17.6)], 2) * .85), 'b', .6, 8)
-        weep(p, [X(v) for v in (6, 9.5, 14, 19, 22.6, 26)], Y(16.6), (6, 18), (1, 2.6), strength=.5)
+        wash(p, ((8, 16, 4), (24, 15.4, 3.6), (15, 9, 3.4)), 'w', .5)
+        weep(p, [X(v) for v in (6, 9.5, 14, 19, 22.6, 26)], Y(16.6), (6, 18), (1, 2.6), strength=.4)
         dent(p, X(22), Y(7), 7, .13)
 
     def top(p):
@@ -2017,14 +2038,14 @@ def _forklift(s):
     for q, o in (([(X1 - 5, 9.0, 29.4), (X1 - 5, 9.0, 38.1), (X1 - .4, 9.0, 38.1), (X1 - .4, 9.0, 29.4)], UP), ([(X1 - 5, 9, 29.4), (X1 - 5, 16, 29.4), (X1 - .4, 16, 29.4), (X1 - .4, 9, 29.4)], (0, 0, 1)), ([(X1 - 5, 15.9, 29.4), (X1 - 5, 15.9, 38.1), (X1 - .4, 15.9, 38.1), (X1 - .4, 15.9, 29.4)], (0, -1, 0))):
         s.face(q, dark, o, 'iron', cut=False, detail=.5)
     s.face([(X1 - 5, 9, 29), (X1 - 5, 16, 29), (X1 - 5, 16, 38), (X1 - 5, 9, 38)], lambda p: p.fill('#24251f'), (1, 0, 0), 'iron', cut=False)
-    s.box((X1 - 4.6, 9.4, 31), (X1 - 1.4, 13.0, 36.4), 'iron', only=('east', 'up', 'north', 'south'), on={'east': lambda p: (ribs(p, 3, 1.2, 'x'), rust(p, np.full_like(p.x, .55), 'e', .5, 6), bolts(p, 1.2))})
+    s.box((X1 - 4.6, 9.4, 31), (X1 - 1.4, 13.0, 36.4), 'iron', only=('east', 'up', 'north', 'south'), on={'east': lambda p: (ribs(p, 3, 1.2, 'x'), rust(p, step(p.y, p.h * .5, p.h) * .9, 'e', .5, 6), bolts(p, 1.2))})
     s.cyl('x', (13.6, 32.6), 1.2, X1 - 3.4, X1 - .9, 'paint:#7a4336', sides=6)
     s.tube([(X1 - 1.6, 11.4, 35.8), (X1 - .7, 12.6, 36.4), (X1 - .5, 9, 36.6), (X1 + .5, 5.4, 36), (X1 + .8, 3.6, 35.2)], .28, 'rubber', sides=3, ends=False)
     # chassis, step, floor, cowl
-    s.box((X0, 4.2, 17), (X1, 8.0, 38.2), f'paint:{colour}', skip=('up', 'south'), on={'west': lambda p: _sill(p), 'east': lambda p: _sill(p), 'north': lambda p: rust(p, np.full_like(p.x, .6), 'n', .5)})
+    s.box((X0, 4.2, 17), (X1, 8.0, 38.2), f'paint:{colour}', skip=('up', 'south'), on={'west': lambda p: _sill(p), 'east': lambda p: _sill(p), 'north': lambda p: rust(p, step(p.y, 0, p.h) * .95, 'n', .5)})
     s.box((X0 - .6, 7.6, 24.4), (X1 + .6, 8.4, 28.6), 'steel', on={'up': lambda p: (treads(p), grow(p, np.full_like(p.x, .6), DUST, 'd', .5))}, skip=('south',))
     s.box((X0, 7.8, 20), (X1, 8.4, 24.4), 'steel', on={'up': treads}, only=('up',))
-    s.box((X0 + .6, 8.0, 16.8), (X1 - .6, 17.4, 19.6), f'paint:{colour}', skip=('down',), on={'south': lambda p: (p.lay('#3c3e3b', p.box(3, 3, p.w - 3, p.h, .5)), rust(p, step(p.y, p.h * .5, p.h) * .8, 's', .5)), 'side': lambda p: rust(p, step(p.y, p.h * .4, p.h) * .9, 'c', .55)})
+    s.box((X0 + .6, 8.0, 16.8), (X1 - .6, 17.4, 19.6), f'paint:{colour}', skip=('down',), on={'south': lambda p: (p.lay('#3c3e3b', p.box(3, 3, p.w - 3, p.h, .5)), rust(p, step(p.y, p.h * .5, p.h) * .8, 's', .5)), 'side': lambda p: rust(p, step(p.y, p.h * .62, p.h) * .9, 'c', .5)})
     with s.turned(('x', -28, (16, 17.4, 19.6))):
         s.box((X0 + 3, 16.2, 17.6), (X1 - 3, 18.4, 21.0), 'plastic:dark', skip=('down',), on={'up': _dials, 'south': lambda p: None})
     s.steering(16, 20.0, 22.4, 2.8, 38)
@@ -2038,7 +2059,7 @@ def _forklift(s):
         s.box((11.0, 19.4, 35.8), (21.0, 26.6, 37.8), 'vinyl:#3f4442', skip=('down',), on={'north': torn, 'south': torn})
     # the guard over the driver's head
     g = 'paint:#3b3f3d'
-    worn = lambda p: rust(p, np.full_like(p.x, .5), 'g', .45, 9)
+    worn = ends('g', 8)
     for x in (X0 + 1.4, X1 - 1.4):
         s.tube([(x, 17.2, 18.4), (x, 29.4, 22.4)], .85, g)
         s.tube([(x, 17.8, 41.4), (x, 29.4, 38.6)], .85, g)
@@ -2052,7 +2073,7 @@ def _forklift(s):
 
     # -- the mast, sagging forwards ----------------------------------------------------------------------------------
     m = 'paint:#4a4b44'
-    rail = lambda p: (p.lift(-p.box(p.w * .3, 0, p.w * .7, p.h, .3) * .1), rust(p, step(p.y, p.h * .55, p.h) * .8 + .25, 'm', .5, 8), p.lay('#24251f', p.box(p.w * .3, 0, p.w * .7, p.h * .6, .3) * p.patches(.5, 9, 'grease', edge=.3) * .5))
+    rail = lambda p: (p.lift(-p.box(p.w * .3, 0, p.w * .7, p.h, .3) * .1), ends('m', 15, .98, .66)(p), p.lay('#24251f', p.box(p.w * .3, 0, p.w * .7, p.h * .72, .3) * p.patches(.6, 14, 'grease', edge=.5) * .55))
     with s.turned(('x', 3.5, (16, 5, 16.4))):
         for a, b in ((7.6, 9.8), (22.2, 24.4)):
             s.box((a, 2.0, 13.6), (b, 29.6, 16.4), m, on=rail)
@@ -2076,7 +2097,11 @@ def _forklift(s):
         s.box((6.5, 20.5, 11.7), (25.6, 21.5, 12.8), c, on=worn)
         for x in (11.2, 15.6, 20.0):
             s.box((x, 10.8, 12.0), (x + .8, 20.6, 12.6), c, skip=('down', 'up'), on=worn)
-    tip = lambda p: (p.lift(.03), rust(p, np.full_like(p.x, .62), 'fork', .55, 9), p.lay('#7f827c', p.box(p.w * .2, 0, p.w * .8, p.h * .5, 1.6) * .3))
+    def tip(p):                                                         # forged: brown all over, bright where pallets have slid
+        p.fill('#5b5048')
+        p.lift((p.cloud(6, 'forged', octaves=4) - .5) * .12)
+        p.lay('#7a5236', step(p.cloud(9, 'fork', octaves=4), .46, .7) * .6)
+        p.lay('#8b8b84', p.box(p.w * .16, 0, p.w * .84, p.h * .6, 2) * step(p.cloud(8, 'bright', octaves=3, stretch=3), .42, .62) * .5)
     for x, dy, turn in ((7.4, -.4, 0), (21.6, .9, 0)):
         with s.turned(('y', 4 if x < 9 else 0, (x + 1.5, 0, 11)), move=(0, dy, 0)):
             s.box((x, 2.0, 10.2), (x + 3, 10.4, 11.3), 'steel', on=tip, skip=('down',))
@@ -2093,16 +2118,31 @@ def _forklift(s):
         s.wheel(x - way * 5.4, x - way * 1.4, B, Q, hub, 0, 10, turn=14)
         a, b = sorted((x, X0 if way < 0 else X1))
         for (z0, y0), (z1, y1) in (((16.4, 9.0), (18.6, 12.4)), ((18.6, 12.4), (26.2, 12.4)), ((26.2, 12.4), (28.0, 9.4))):
-            s.face([(a, y0, z0), (a, y1, z1), (b, y1, z1), (b, y0, z0)], lambda p: (coat(p, colour, 'g'), rust(p, np.full_like(p.x, .5), 'gd', .5, 8)), (0, abs(z1 - z0), (y0 - y1) * (1 if z1 > z0 else -1) if y0 != y1 else 0), both=True, cut=False)
+            s.face([(a, y0, z0), (a, y1, z1), (b, y1, z1), (b, y0, z0)], lambda p: (coat(p, colour, 'g'), rust(p, np.maximum(step(p.y, 4, 0), step(p.h - p.y, 4, 0)) * .8, 'gd', .5, 8)), (0, abs(z1 - z0), (y0 - y1) * (1 if z1 > z0 else -1) if y0 != y1 else 0), both=True, cut=False)
+            s.face([(x, y0 - 1.1, z0), (x, y0, z0), (x, y1, z1), (x, y1 - 1.1, z1)], lambda p: (coat(p, colour, 'g2'), rust(p, step(p.y, 0, p.h) * .8, 'lip', .5, 8)), (way, 0, 0), both=True, cut=False)
     # oil, and what has come up round it
     s.face([(17, .06, 27), (31, .06, 27), (31, .06, 41), (17, .06, 41)], _oil, UP, 'plastic:black', cut=False, shade=False)
     s.face([(X0 - .1, 17, 16), (X0 - .1, 31, 16), (X0 - .1, 31, 44), (X0 - .1, 17, 44)], creeper(s, 'left', ((41, 17), (39, 31), 3, 1.0, 1.0), ((39, 30.4), (25, 30.4), 3, .8, 1.0)), (-1, 0, 0), 'leaf', both=True, cut=False)
-    for x, z, h, w, t in ((.8, 15.4, 7, 8, 60), (1.4, 31.4, 8, 9, 85), (2.6, 46, 8, 8, 50), (30.6, 30.6, 7, 8, 100), (29, 46, 6, 8, 130), (16, 5, 6, 7, 20)):
+    s.silt(1.4, 34, 11, 20); s.silt(29.6, 43, 11, 12, .2)
+    for x, z, h, w, t in ((.6, 30.4, 7, 8, 85), (1.0, 35.4, 10, 9, 60), (3.2, 45.6, 7, 8, 40), (29.8, 45, 9, 9, 120), (30.8, 34.6, 5, 7, 90), (14.4, 9.4, 5, 7, 20)):
         s.tuft(x, z, h, w, t)
+    s.verge((8, 46.6), (24, 46.4), 3.4)
 
 
 def _sill(p: Paint) -> None:
     rust(p, step(p.y, 0, p.h) * .9, 'sill', .6, 8)
+
+
+def ends(key: str = 'e', deep: float = 9, foot: float = .98, head: float = .8, film: float = .22, much: float = .5):
+    """How a member of a frame rusts: from the welds at its ends, its foot most, with a brown film along the rest."""
+    def on(p: Paint) -> None:
+        along = p.w >= p.h
+        t, end = (p.x, p.w) if along else (p.y, p.h)
+        p.lay('#6d4d38', step(p.cloud(14, 'film', key, octaves=4, stretch=.4 if along else 2.5), .35, .8) * film * 2)
+        rust(p, np.maximum(step(t, deep, 0) * (foot if along else head), step(end - t, deep, 0) * foot), key, much, 7)
+        if along and p.h < 6:
+            p.lift(step(p.y, 1.4, .4) * .05)                            # worn bright, dusty, on its upper edge
+    return on
 
 
 def treads(p: Paint) -> None:
@@ -2180,7 +2220,7 @@ def _skiff(s):
         left = p.view == 'left'
         X, Y = p.X, p.Y
         p.fill(WOOD, .5)
-        grain = p.cloud(5, 'grain', octaves=5, stretch=9)
+        grain = p.cloud(5, 'grain', octaves=5, stretch=.12)
         p.lift((grain - .5) * .22)
         wood = p.lab.copy()
         coat(p, white, 'hull', .3)
@@ -2190,7 +2230,7 @@ def _skiff(s):
         p.lay(tone(band), step(y, 10.8 + soft, 11.1 + soft) * step(y, 13.7 + soft, 13.4 + soft) * .95)
         p.lay(tone(red), step(y, 9.4 + soft, 9.1 + soft) * .95)
         # paint that has come off: most where the sun and the shingle are, along the planks
-        n = p.cloud(11, 'peel', octaves=5, stretch=2.6, rough=.62)
+        n = p.cloud(11, 'peel', octaves=5, stretch=.36, rough=.62)
         where = .16 + .2 * step(y, 17, 20) + .22 * step(y, 9, 4) + .16 * p.near([(1, 24), (12, 14)], 9)
         if not left:
             where = where + .3 * p.near(hole, 9, True)
@@ -2205,9 +2245,9 @@ def _skiff(s):
         p.lay('#c0bba6', step(p.cloud(2.4, 'shells', octaves=2), .74, .8) * step(y, 8, 5) * .7)
         weep(p, [X(v) for v in (9, 16, 25, 33, 52, 57)], Y(19.4), (6, 18), (.8, 2.2), strength=.5)
         words(p, '汐丸', X(26), Y(19.7), 12, '#2f4247', not left, worn=.08, strength=.95, gap=3)
-        words(p, 'KN3-20471', X(50), Y(19.6), 5.6, '#3f5458', not left, worn=.3, strength=.8, bold=False)
+        words(p, 'KN3-20471', X(48.4), Y(18.6), 7.6, '#2f4247', not left, worn=.08, strength=.92, bold=False)
         if left:
-            ivy(p, (55, 3), (49, 20), 'l', 5, 4, 1.7)
+            ivy(p, (57, 3), (59, 15), 'l', 5, 3, 1.7)
             crack = [(27, 12.6), (30.6, 12.9), (32, 12.3), (36.4, 12.6)]
             p.line(crack, 1.6, .34)
         else:
@@ -2217,12 +2257,12 @@ def _skiff(s):
     def back(p):
         X, Y = p.X, p.Y
         p.fill(WOOD, .5)
-        p.lift((p.cloud(5, 'grain', octaves=5, stretch=9) - .5) * .22)
+        p.lift((p.cloud(5, 'grain', octaves=5, stretch=.12) - .5) * .22)
         wood = p.lab.copy()
         coat(p, white, 'tr', .3)
         p.lay(tone(band), p.box(0, Y(13.7), p.w, Y(10.8), .4) * .95)
         p.lay(tone(red), p.box(0, Y(9.4), p.w, p.h, .4) * .95)
-        bare = step(p.cloud(11, 'peel', octaves=5, stretch=2.6, rough=.62) * .8 + .22, .74, .78)
+        bare = step(p.cloud(11, 'peel', octaves=5, stretch=.36, rough=.62) * .8 + .22, .74, .78)
         p.lift(np.clip(p.shift(bare, -.7, -.7) - bare, 0, 1) * .09)
         p.lab = p.lab * (1 - bare[..., None]) + wood * bare[..., None]
         for v in (8, 12.4, 16.6):
@@ -2233,11 +2273,11 @@ def _skiff(s):
 
     def inside(p):
         p.fill(WOOD, .38)
-        p.lift((p.cloud(5, 'grain in', octaves=5, stretch=9) - .5) * .2)
+        p.lift((p.cloud(5, 'grain in', octaves=5, stretch=.12) - .5) * .2)
         _boat_planks(p, 5.0, 21.4, 5, 'in' + p.view)
         p.lay('#3b392f', step(p.y, p.Y(13), p.Y(5)) * .55)
         grow(p, step(p.y, p.Y(15), p.Y(7)) * .8, key='m', strength=.7)
-        p.lay('#8a9a98', step(p.cloud(12, 'old paint', octaves=5, stretch=2), .62, .68) * .25)
+        p.lay('#8a9a98', step(p.cloud(12, 'old paint', octaves=5, stretch=.4), .62, .68) * .25)
 
     s.skin('left', side); s.skin('right', side); s.skin('back', back)
     ins = {}
@@ -2248,8 +2288,11 @@ def _skiff(s):
     with s.turned(('z', -6.5, (C + 8, 1.0, 32)), ('x', .8, (C, 0, 60)), move=(0, .3, 0)):
         _hull(s, st, C, ins)
         _fit_out(s, st, C)
-    for x, z, h, w, t in ((8.6, 12, 8, 8, 70), (6.0, 30, 7, 9, 95), (6.4, 45, 9, 9, 80), (5, 61.5, 8, 8, 40), (28.6, 20, 8, 9, 100), (30.4, 37, 9, 9, 85), (28, 58, 8, 8, 60), (14, 1.6, 7, 8, 10)):
-        s.tuft(x, z, h, w, t, dry=.35)
+    # it lies in its own drift: sand and weed along the low side, grass in that
+    s.silt(6, 50, 12, 24, .7); s.silt(27, 24, 10, 26, .3)
+    for x, z, h, w, t in ((4.6, 41, 8, 8, 80), (5.4, 47.6, 11, 9, 60), (3.6, 53.6, 9, 9, 100), (6.6, 60.4, 6, 8, 40), (27, 15.6, 6, 8, 100), (28.4, 28.4, 9, 9, 85), (29.6, 34, 6, 8, 60), (13, 4.4, 5, 7, 10)):
+        s.tuft(x, z, h, w, t, dry=.4)
+    s.verge((7.4, 14), (4.6, 36), 3.6, .5); s.verge((28.6, 38), (28, 58), 3.4, .5)
 
 
 def _hull(s, st, C, ins):
@@ -2292,7 +2335,7 @@ def _hull(s, st, C, ins):
     z, a, h, b, c, k = st[-1]
     out = [(C - a, h, z), (C - b, c, z), (C, k, z), (C + b, c, z), (C + a, h, z), (C + 4.6, h, z), (C + 3.8, h - 3, z), (C - 3.8, h - 3, z), (C - 4.6, h, z)]
     s.face(out, 'back', (0, 0, 1), 'wood')
-    s.face([(x, max(y, c + .4), z - 1.4) for x, y, z in out if y > k + .1], lambda p: (p.fill(WOOD, .36), p.lift((p.cloud(5, 'g', octaves=5, stretch=9) - .5) * .2), grow(p, step(p.y, p.h * .5, p.h) * .8, key='m')), (0, 0, -1), 'wood', cut=False)
+    s.face([(x, max(y, c + .4), z - 1.4) for x, y, z in out if y > k + .1], lambda p: (p.fill(WOOD, .36), p.lift((p.cloud(5, 'g', octaves=5, stretch=.12) - .5) * .2), grow(p, step(p.y, p.h * .5, p.h) * .8, key='m')), (0, 0, -1), 'wood', cut=False)
     for x0, y0, x1, y1 in ((-a, h, -4.6, h), (-4.6, h, -3.8, h - 3), (-3.8, h - 3, 3.8, h - 3), (3.8, h - 3, 4.6, h), (4.6, h, a, h)):
         s.face([(C + x0, y0, z), (C + x1, y1, z), (C + x1, y1, z - 1.4), (C + x0, y0, z - 1.4)], _rail, (-(y1 - y0), x1 - x0, 0), 'wood', cut=False)
     s.body((C - 5, 4, 14), (C + 5, 7, 57))
@@ -2301,8 +2344,12 @@ def _hull(s, st, C, ins):
 def _rail(p: Paint) -> None:
     """Bleached wood, split along its grain, flecks of the old varnish left."""
     along = p.w >= p.h
-    p.lay(WOOD, np.ones_like(p.x), np.clip(.62 + (p.cloud(4, 'rail', octaves=5, stretch=6 if along else .16) - .5) * 1.1, 0, 1))
-    p.lay('#6f5337', p.patches(.22, 7, 'varnish', edge=.1) * .5)
+    p.lay(WOOD, np.ones_like(p.x), np.clip(.6 + (p.cloud(4, 'rail', octaves=5, stretch=.12 if along else 8) - .5) * .7, 0, 1))
+    v, end = (p.y, p.h) if along else (p.x, p.w)
+    for at_ in (.36, .7):                                               # two splits that come and go
+        if end > 2:
+            p.lift(-step(np.abs(v - end * at_ - (p.cloud(16, 'way', at_, octaves=2) - .5) * 1.6), .7, .2) * step(p.cloud(12, 'split', at_, octaves=2, stretch=.3 if along else 3), .5, .62) * .2)
+    p.lay('#6f5337', p.patches(.18, 9, 'varnish', edge=.2) * .35)
     n = p.cloud(9, 'm', octaves=5)
     p.lay('#5d6640', step(n, .62, .76) * .5)
 
@@ -2313,10 +2360,11 @@ def _fit_out(s, st, C):
     floor = 7.4
 
     def boards(p):
+        p.fill(WOOD, .4)
         for i in range(1, 6):
             x = p.w * i / 6
             p.lift(-step(np.abs(p.x - x), .8, .3) * .3)
-        p.lift((p.cloud(5, 'gr', octaves=5, stretch=.12) - .5) * .16)
+        p.lift((p.cloud(5, 'gr', octaves=5, stretch=8) - .5) * .18)
         grow(p, step(p.cloud(14, 'silt', octaves=4), .42, .62), DUST, 'silt', .7)
         grow(p, step(p.x, p.w * .4, 0) * .9, key='m')
         gone = p.box(p.w * 3 / 6 + .5, p.h * .42, p.w * 4 / 6 - .5, p.h * .8, .1)
@@ -2338,7 +2386,7 @@ def _fit_out(s, st, C):
     dz = [(z, max(at(z)[1] - .6, .15), at(z)[2] - 1.0) for z in (2.0, 7.5, 14.4)]
     s.face([(C - w, dz[2][2] + (z - dz[2][0]) * (dz[0][2] - dz[2][2]) / (dz[0][0] - dz[2][0]), z) for z, w, y in dz] + [(C + w, dz[2][2] + (z - dz[2][0]) * (dz[0][2] - dz[2][2]) / (dz[0][0] - dz[2][0]), z) for z, w, y in dz[::-1]], _deck, UP, 'wood', cut=False)
     w, y = dz[2][1], dz[2][2]
-    s.face([(C - w, y, 14.4), (C + w, y, 14.4), (C + w * .86, floor, 14.4), (C - w * .86, floor, 14.4)], lambda p: (_deck(p), p.lay('#1c1f1d', p.box(p.w * .3, p.h * .3, p.w * .7, p.h * .86, .5) * .95), frame(p, p.w * .3 - 1.5, p.h * .3 - 1.5, p.w * .7 + 1.5, p.h * .86 + 1.5, 1.2)), (0, 0, 1), 'wood', cut=False)
+    s.face([(C - w, y, 14.4), (C + w, y, 14.4), (C + at(14.4)[3] - .6, floor, 14.4), (C - at(14.4)[3] + .6, floor, 14.4)], lambda p: (_deck(p), p.lay('#1c1f1d', p.box(p.w * .3, p.h * .3, p.w * .7, p.h * .86, .5) * .95), frame(p, p.w * .3 - 1.5, p.h * .3 - 1.5, p.w * .7 + 1.5, p.h * .86 + 1.5, 1.2)), (0, 0, 1), 'wood', cut=False)
     s.box((C - 1, 23, 8.4), (C + 1, 28.4, 10.4), 'wood', on=_rail, skip=('down',))
     s.box((C - 2.4, 26.4, 8.9), (C + 2.4, 27.4, 9.9), 'wood', on=_rail)
     s.cyl('y', (C, 9.4), 1.7, 24.0, 25.6, 'cloth:#8f8467', sides=6, on=lambda p: p.lift(p.every(1.6, .7, 'y') * -.12))
@@ -2384,12 +2432,12 @@ def _fit_out(s, st, C):
                 s.face([(C - .9, 5.4, z + 4.8), (C - 1.3, 7.4, z + 4.8), (C + .9, 7.6, z + 4.8), (C + .9, 5.4, z + 4.8)], lambda p: rust(p, np.full_like(p.x, .5), 'pr', .5, 5), (0, 0, 1), 'steel', both=True, cut=False)
         # the engine's head: the cowl, faded, one side stove in
         cowl = lambda p: (p.lay('#a9aba0', p.box(0, p.h * .56, p.w, p.h * .72, .2) * (1 - p.patches(.3, 6, 'worn', edge=.1)) * .85), rust(p, step(p.y, p.h * .6, p.h) * .7, 'c', .5, 7), weep(p, (4, 9), p.h * .3, (3, 7)))
-        s.box((C - 3.4, 19.6, z - 1.6), (C + 3.4, 24.4, z + 5.4), 'paint:#54707a', on=cowl, skip=('down', 'up'))
+        s.box((C - 3.4, 19.6, z - 1.6), (C + 3.4, 24.4, z + 5.4), 'paint:#5a6b70', on=cowl, skip=('down', 'up'))
         a, b, c, d, e = 3.4, 2.4, 24.4, 26.2, .9
-        s.face([(C - b, d, z - 1.6 + e), (C + b, d, z - 1.6 + e), (C + b, d, z + 5.4 - e), (C - b, d, z + 5.4 - e)], lambda p: (coat(p, '#54707a'), grow(p, np.full_like(p.x, .55), key='m')), UP, cut=False)
+        s.face([(C - b, d, z - 1.6 + e), (C + b, d, z - 1.6 + e), (C + b, d, z + 5.4 - e), (C - b, d, z + 5.4 - e)], lambda p: (coat(p, '#5a6b70'), grow(p, np.full_like(p.x, .55), key='m')), UP, cut=False)
         for q, o in (([(C - a, c, z - 1.6), (C + a, c, z - 1.6), (C + b, d, z - 1.6 + e), (C - b, d, z - 1.6 + e)], (0, 1, -1)), ([(C - a, c, z + 5.4), (C + a, c, z + 5.4), (C + b, d, z + 5.4 - e), (C - b, d, z + 5.4 - e)], (0, 1, 1)),
                      ([(C - a, c, z - 1.6), (C - a, c, z + 5.4), (C - b, d, z + 5.4 - e), (C - b, d, z - 1.6 + e)], (-1, 1, 0)), ([(C + a, c, z - 1.6), (C + a, c, z + 5.4), (C + b, d, z + 5.4 - e), (C + b, d, z - 1.6 + e)], (1, 1, 0))):
-            s.face(q, lambda p: coat(p, '#54707a'), o, cut=False)
+            s.face(q, lambda p: coat(p, '#5a6b70'), o, cut=False)
         s.tube([(C - .5, 20.4, z - 1.4), (C - .9, 21.4, z - 6), (C - 1.1, 21.7, z - 9.6)], .5, 'plastic:black')
 
 
@@ -2472,7 +2520,7 @@ def _army(s):
         for v in (20, 18.6, 17.2, 15.8, 14.4, 13.0):
             p.lay(tone(OLIVE), p.box(*p.R(15.2, v + .42, 32.8, v - .36), .2) * .95, .55)
             p.lift(p.box(*p.R(15.2, v + .42, 32.8, v + .1), .2) * .06)
-        rust(p, p.near([(15, 20.8), (33, 20.8)], 2.4) * .95, 'gr', .6, 7)
+        rust(p, p.near([(15, 20.8), (33, 20.8)], 2.2) * .74, 'gr', .5, 8)
         p.line([(12.6, 26.4), (12.0, 10)], 1, .17)
         p.line([(35.4, 26.4), (36, 10)], 1, .17)
         for a, way in ((9.2, 1), (38.8, -1)):                           # twin lamps, side by side
@@ -2483,7 +2531,8 @@ def _army(s):
                     continue
                 p.lay(Tone('#6e7a78', '#a3ada7', '#d3d5c8'), p.disc(X(x), Y(12.9), 2.6), .5)
                 p.lift(p.disc(X(x) - .6, Y(12.9) - .8, 1.0, .8) * .12 - step(np.abs(np.hypot(p.x - X(x), p.y - Y(12.9)) - 2.6), .7, .2) * .15)
-        w = np.maximum(p.near([(5, 9.6), (43, 9.6)], 3) * .92, p.near([(5, 26.6), (43, 26.6)], 1.8) * .75)
+        w = np.maximum(p.near([(5, 9.6), (43, 9.6)], 3) * .8, p.near([(5, 26.6), (43, 26.6)], 1.8) * .6)
+        wash(p, ((9, 24.6, 5), (39, 22, 6), (20, 26, 4)), 'w', .5)
         w = np.maximum(w, p.near([(37, 23), (41, 20)], 4) * .85)
         rust(p, w, 'f', .55)
         weep(p, [X(v) for v in (8, 12, 18, 25, 31, 36, 41)], Y(21), (6, 18), (1, 2.6), strength=.5)
@@ -2590,7 +2639,7 @@ def _army(s):
         for x in np.arange(p.w / 5, p.w - 2, p.w / 5):
             p.emboss(p.box(x - 1.4, 1.5, x + 1.4, p.h - .5, .3), .07, .08)
         p.emboss(p.box(0, 0, p.w, 2.2, .4), .06, .07)
-        rust(p, np.maximum(step(p.y, p.h * .55, p.h) * .95, step(p.y, 2.4, 0) * .6), 'bd', .5)
+        rust(p, np.maximum(step(p.y, p.h * .55, p.h) * .85, step(p.y, 2.4, 0) * .55), 'bd', .5)
         weep(p, [p.w * v for v in (.07, .22, .41, .6, .83)], 2, (5, 13), (.8, 2.2), strength=.5)
     third = (BZ1 - BZ0) / 3
     for x0, x1, way in ((X0 - .6, X0 + .7, -1), (X1 - .7, X1 + .6, 1)):
@@ -2634,8 +2683,8 @@ def _army(s):
         p.lift((p.cloud(9, 'weave', octaves=5) - .5) * .1)
         for i, z in enumerate(bows[:4]):                                # stretched over each bow, hanging between
             p.lift(step(np.abs(p.x - p.X(z)) if view != 'top' else np.abs(p.y - p.Y(z)), 2.6, .4) * .07)
-        long_ = p.cloud(22, 'folds', octaves=4, stretch=.2) if view != 'top' else p.cloud(9, 'folds', octaves=4, stretch=2.5)
-        p.lift((long_ - .5) * .34)
+        long_ = p.cloud(14, 'folds', octaves=4, stretch=3.2) if view != 'top' else p.cloud(14, 'folds', octaves=3, stretch=.5)
+        p.lift((long_ - .5) * (.17 if view == 'top' else .34))
         p.lay('#8e8c6d', p.patches(.34, 22, 'sun', edge=.5) * .4)
         p.lay('#4c4e3c', p.patches(.3, 26, 'wet', edge=.5) * .35)
         if view == 'top':
@@ -2684,7 +2733,7 @@ def _army(s):
             for part in parts:
                 s.face(part, hang[v], o, 'canvas', cut=False)
                 s.face(part, hang[v], -o, 'canvas', cut=False, detail=.5, lift=-.05)
-    ends = lambda p: (p.lift((p.cloud(8, 'folds', octaves=4, stretch=.2) - .5) * .3), weep(p, [p.w * v for v in (.2, .46, .7)], 0, (12, 30), (2, 6), '#4d4f3e', .3))
+    ends = lambda p: (p.lift((p.cloud(10, 'folds', octaves=4, stretch=2.6) - .5) * .28), weep(p, [p.w * v for v in (.2, .46, .7)], 0, (12, 30), (2, 6), '#4d4f3e', .3))
     s.face([(x, max(y, 27), BZ0 + .4) for x, y in over], ends, (0, 0, -1), 'cloth:#75765b', cut=False)
     s.face([(x, max(y, 33), BZ0 + .4) for x, y in over], ends, (0, 0, 1), 'cloth:#5d5e49', cut=False, detail=.5)
     # -- wheels, flaps, the tail ---------------------------------------------------------------------------------------
@@ -2703,8 +2752,10 @@ def _army(s):
     s.box((22.6, 9.6, BZ1 - 1.6), (25.4, 12.6, BZ1 + 1.6), 'iron', skip=('north',))
     for x in (X0 + .6, X1 - 6.4):
         s.box((x, 14.6, BZ1 - 2.6), (x + 5.8, 17.0, BZ1 - 1.4), 'plastic:#7d3a30', skip=('north',), on={'south': lambda p, x=x: (p.lay('#b77b46', p.box(*((0, 0, 3.4, 9) if x < 9 else (p.w - 3.4, 0, p.w, 9)), .2) * .8), frame(p, .3, .3, p.w - .3, p.h - .3))})
-    for x, z, h, w, t in ((2.6, 5, 9, 9, 60), (2.2, 31, 9, 9, 95), (3.0, 62, 11, 10, 80), (3.6, 85, 9, 9, 95), (3.4, 107, 10, 10, 50), (45, 31, 10, 9, 100), (45.2, 60, 9, 10, 90), (45, 106, 11, 10, 130), (17, -.6, 7, 9, 10)):
+    s.silt(4, 86, 14, 34); s.silt(44, 30, 13, 22, .3); s.silt(44.4, 104, 12, 14, .5)
+    for x, z, h, w, t in ((2.4, 85, 13, 11, 80), (2.6, 104.4, 10, 10, 50), (1.6, 78.6, 7, 9, 110), (2.2, 31, 7, 9, 95), (2.6, 7, 6, 8, 60), (45, 31, 12, 10, 100), (46, 24.6, 7, 8, 60), (45, 105, 12, 11, 130), (45.6, 85.4, 7, 9, 90), (17, -.6, 6, 9, 10)):
         s.tuft(x, z, h, w, t)
+    s.verge((5.6, 38), (5.4, 64), 5); s.verge((43, 40), (43, 65), 4)
 
 
 def _army_bumper(p: Paint) -> None:
@@ -2737,7 +2788,9 @@ def _army_hub(p: Paint, cx: float, cy: float, r: float) -> None:
         bolt(p, cx + math.cos(t + .52) * r * .29, cy + math.sin(t + .52) * r * .29, .9)
     p.lay(tone(OLIVE), p.disc(cx, cy, r * .19, .5), .66)
     p.lift(p.disc(cx - .8, cy - .8, r * .1, 1) * .1 - step(np.abs(d - r * .2), .8, .2) * .16)
-    rust(p, rim * (.45 + .4 * step(np.abs(d - r * .55), r * .14, 0)), 'hub', .5, 7)
+    n = p.cloud(7, 'hub', octaves=4)
+    p.lay('#7d5a3f', rim * (.14 + .5 * step(n + .3 * step(np.abs(d - r * .55), r * .16, 0), .45, .85)) * .8)
+    p.lay(RUST, rim * step(n + .3 * step(np.abs(d - r * .55), r * .16, 0), .84, 1.0) * .8, .2 + n * .35)
     p.lay(DUST, step(p.y, cy + r * .2, cy + r) * .35, .3)
 
 
@@ -2768,7 +2821,7 @@ def _slats(p: Paint, i: int) -> None:
         m = np.maximum(m, r)
     for x in (.2, .8):
         m = np.maximum(m, p.box(p.w * x - .8 * k, 0, p.w * x + .8 * k, p.h, .1))
-    p.lift((p.cloud(5, 'gr', octaves=4, stretch=6) - .5) * .2)
+    p.lift((p.cloud(5, 'gr', octaves=4, stretch=.15) - .5) * .2)
     p.cut(1 - m)
 
 
@@ -2832,8 +2885,9 @@ def _bus(s):
         w = np.maximum(_arch_rust(p, (A, B), 9.2, 7.0) * .95, p.near([(4, 5.4), (140, 5.4)], 3.0) * .85)
         w = np.maximum(w, np.maximum(p.near([(4, 38.4), (140, 38.4)], 1.4) * .74, p.near([(22, 21.6), (136, 21.6)], 1.2) * .66))
         for z in (41.5, 80.4, 99.6):
-            w = np.maximum(w, p.near([(z, 22), (z, 20), (z + 3, 18)], 2.6) * .8)
+            w = np.maximum(w, p.near([(z - .8, 21.8), (z + .8, 21.8)], 2.4) * .82)
         rust(p, w, 'l' if left else 'r', .5)
+        wash(p, ((41.5, 21, 5), (80.4, 21.4, 4), (99.6, 20.6, 5.4), (15, 12, 5), (118.6, 11, 5), (56, 38, 4), (92, 38.4, 5)) if left else ((41.5, 20.6, 5), (80.4, 21, 5), (99.6, 21, 4), (18, 20.6, 5), (120, 20, 5), (70, 38, 5)), 'w' + p.view, .5)
         p.lay('#6a5a48', p.runs('gutter', count=34, top=y(38), length=(10, 48), width=(1, 5)) * .3)
         weep(p, [X(v) for v in (23, 40, 44, 59, 65, 77, 83, 97, 102, 116, 121, 133)], y(21.4), (6, 22), (.8, 2.4), strength=.45)
         splash(p, 14, 5, .7)
@@ -3021,8 +3075,10 @@ def _bus(s):
         for x, way in ((X0, -1), (X1, 1)):
             s.well(x - way * 9, x, z - 9.4, z + 9.4, 5, 16.4)
             s.wheel(x - way * 8, x - way * .7, z, R, hub, {(-1, A): 2.0, (1, B): 2.2}.get((way, z), 0), 10)
-    for x, z, h, w, t in ((2.4, 5, 9, 9, 60), (2.0, 50, 9, 10, 90), (2.2, 90, 10, 10, 95), (2.4, 117, 9, 9, 70), (2.0, 138, 12, 11, 60), (45.8, 20, 9, 9, 100), (46, 58, 9, 10, 80), (45.6, 91, 12, 11, 100), (46, 122, 9, 9, 80), (14, .4, 7, 9, 10), (36, 143.6, 10, 11, 5)):
+    s.silt(3.2, 116, 14, 26); s.silt(45, 40, 13, 24, .3); s.silt(45.4, 92, 12, 16, .6)
+    for x, z, h, w, t in ((2.0, 118.6, 13, 11, 70), (1.8, 112, 7, 9, 100), (2.2, 138, 11, 11, 60), (2.0, 43, 7, 9, 90), (2.6, 6, 6, 8, 60), (45.6, 41, 10, 10, 100), (46.2, 89.6, 13, 11, 100), (45.4, 97, 8, 9, 60), (46, 117.6, 8, 9, 80), (36, 143.4, 9, 11, 5)):
         s.tuft(x, z, h, w, t)
+    s.verge((3.8, 83), (3.8, 98), 4.6); s.verge((44.2, 46), (44.2, 84), 4.6); s.verge((9, .6), (30, .6), 3.4); s.verge((3.8, 122), (3.8, 136), 4)
 
 
 def _board(p: Paint) -> None:

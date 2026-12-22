@@ -316,6 +316,10 @@ public final class KitBlockGameTests {
             BlockPos upper = h.absolutePos(at.above());
             h.getLevel().getBlockState(upper).useWithoutItem(h.getLevel(), player, new BlockHitResult(Vec3.atCenterOf(upper), Direction.NORTH, upper, false));
             h.assertTrue(h.getBlockState(at).getValue(DoorBlock.OPEN) && h.getBlockState(at.above()).getValue(DoorBlock.OPEN), door + " does not open");
+            if (door == TownBlocks.SLIDING_DOOR_WOOD.get()) {
+                AABB leaf = h.getBlockState(at).getCollisionShape(h.getLevel(), h.absolutePos(at)).bounds();
+                h.assertTrue(leaf.getXsize() < 0.2 && leaf.getZsize() < 0.2, "the open leaf did not slide away: " + leaf);
+            }
             // That wooden doors may be broken is in the data of the mods that break them.
             h.assertTrue(below.is(BlockTags.DOORS) && below.is(BlockTags.MOB_INTERACTABLE_DOORS)
                     && (below.is(BlockTags.WOODEN_DOORS) || below.is(ApocTags.Blocks.DOORLIKE) && below.is(ApocTags.Blocks.BREAKABLE)), door + " is not a door to all by its tags");

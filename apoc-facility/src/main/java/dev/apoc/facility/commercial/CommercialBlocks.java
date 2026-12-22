@@ -94,7 +94,7 @@ public final class CommercialBlocks {
                     prop(MapColor.COLOR_BLACK, 4.0f, 12.0f, SoundType.NETHERITE_BLOCK).noOcclusion()));
     public static final DeferredBlock<ContainerPropBlock> PALLET_CARGO = reg("pallet_cargo",
             () -> new ContainerPropBlock(HorizontalPropBlock.ShapePreset.FULL,
-                    prop(MapColor.WOOD, 2.0f, 5.0f, SoundType.WOOD)));
+                    prop(MapColor.WOOD, 2.0f, 5.0f, SoundType.WOOD).noOcclusion()));
 
     // --- 3. Retail & mall props (10 IDs) -----------------------------------------------------------------------------
     public static final DeferredBlock<HorizontalPropBlock> SHOPPING_CART = reg("shopping_cart",
