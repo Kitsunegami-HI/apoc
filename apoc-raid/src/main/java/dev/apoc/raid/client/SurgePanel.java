@@ -61,12 +61,15 @@ public final class SurgePanel implements StatusPanel {
         }
     }
 
-    /** The phase; how long until the next step, if the clock runs; whether the surge does not reach the player. */
+    /** The phase; how long until the next step, if the clock runs; how far the season is; whether the surge does not reach the player. */
     static List<Component> lines(SurgeSky.Clock clock) {
-        List<Component> out = new ArrayList<>(3);
-        String phase = clock.phase().name().toLowerCase(Locale.ROOT);
+        List<Component> out = new ArrayList<>(4);
+        String phase = clock.peace() ? "peace" : clock.phase().name().toLowerCase(Locale.ROOT);
         out.add(Component.translatable("apoc_raid.panel.surge." + phase));
         if (clock.ticksLeft() > 0) out.add(Component.translatable("apoc_raid.panel.surge.next." + phase, duration(clock.ticksLeft())));
+        if (clock.season() > 0 && !clock.peace()) {
+            out.add(Component.translatable("apoc_raid.panel.surge.season" + (clock.phase() == SurgePhase.CALM ? ".calm" : ""), clock.inSeason(), clock.season()));
+        }
         if (!clock.here()) out.add(Component.translatable("apoc_raid.panel.surge.not_here"));
         return out;
     }

@@ -3,6 +3,7 @@ package dev.apoc.raid.director;
 import com.mojang.logging.LogUtils;
 import dev.apoc.lib.attach.SpawnOrigin;
 import dev.apoc.lib.region.RegionPos;
+import dev.apoc.lib.region.SurgePhase;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
@@ -11,6 +12,7 @@ import dev.apoc.raid.difficulty.DifficultyRules;
 import dev.apoc.raid.difficulty.RegionalDifficulty;
 import dev.apoc.raid.disaster.DisasterEffect;
 import dev.apoc.raid.disaster.Disasters;
+import dev.apoc.raid.surge.Surges;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -363,7 +365,9 @@ public final class Director {
         long now = level.getServer().getTickCount();
         double reach = settings.maxDistance() + COUNT_MARGIN;
         double heat = NoiseHeat.heatNear(level.dimension(), centre, settings.clusterRadius() / 2 + settings.maxDistance(), now);
-        int target = budget(settings, pressure.count(), pressure.capacity(), night, region, heat, weather.budget());
+        // Where the surge reaches: its later waves in a season are larger.
+        double season = region.surge() == SurgePhase.WAVE ? Surges.scale(level.getServer()) : 1;
+        int target = budget(settings, pressure.count(), pressure.capacity(), night, region, heat, weather.budget() * season);
 
         int near = 0;
         Map<Long, Integer> perRegion = new HashMap<>();

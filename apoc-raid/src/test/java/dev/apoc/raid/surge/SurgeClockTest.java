@@ -75,10 +75,10 @@ class SurgeClockTest {
     void theAftermathLastsTenToFifteenMinutes() {
         RandomSource random = RandomSource.create(3);
         for (int i = 0; i < 200; i++) {
-            long length = R.length(SurgePhase.AFTERMATH, random);
+            long length = R.length(SurgePhase.AFTERMATH, 1, random);
             assertTrue(length >= 10 * MINUTE && length <= 15 * MINUTE, length / MINUTE + " minutes");
         }
-        assertEquals(5 * MINUTE, R.length(SurgePhase.WARNING, random));
+        assertEquals(5 * MINUTE, R.length(SurgePhase.WARNING, 1, random));
         assertEquals(900, R.waveIntervalTicks());
     }
 
@@ -106,7 +106,7 @@ class SurgeClockTest {
     /** Waves due more than an interval ago are dropped: one late call brings the latest only. */
     @Test
     void aWaveMoreThanAnIntervalLateIsDropped() {
-        SurgeRules quick = new SurgeRules(true, 100, 15, 5, 10, 0.25, 2, 10, 15, 0.5, 0.5, 4);
+        SurgeRules quick = new SurgeRules(true, 100, 15, 5, 10, 0.25, 2, 10, 15, 0.5, 0.5, 4, R.season());
         SurgeClock clock = new SurgeClock();
         RandomSource random = RandomSource.create(7);
         clock.force(SurgePhase.WAVE, 1000, quick, random);
@@ -195,18 +195,18 @@ class SurgeClockTest {
     @Test
     void theFogThickensThroughTheWarningAndClearsInTheAftermath() {
         List<ResourceLocation> dims = List.of(ResourceLocation.withDefaultNamespace("overworld"));
-        SurgeSync warning = new SurgeSync(SurgePhase.WARNING, 0, 6000, dims);
+        SurgeSync warning = new SurgeSync(SurgePhase.WARNING, 0, 6000, 2, 6, dims);
         assertEquals(0, warning.intensity(0), 1e-6);
         assertEquals(0.5, warning.intensity(3000), 1e-6);
         assertEquals(1, warning.intensity(6000), 1e-6);
         assertEquals(1, warning.intensity(9000), 1e-6);
-        assertEquals(0.5, new SurgeSync(SurgePhase.WARNING, 2000, 6000, dims).intensity(1000), 1e-6);
-        assertEquals(1, new SurgeSync(SurgePhase.WAVE, 0, 12000, dims).intensity(5), 1e-6);
-        assertEquals(1, new SurgeSync(SurgePhase.EBB, 0, 2400, dims).intensity(5), 1e-6);
-        SurgeSync after = new SurgeSync(SurgePhase.AFTERMATH, 0, 15000, dims);
+        assertEquals(0.5, new SurgeSync(SurgePhase.WARNING, 2000, 6000, 2, 6, dims).intensity(1000), 1e-6);
+        assertEquals(1, new SurgeSync(SurgePhase.WAVE, 0, 12000, 2, 6, dims).intensity(5), 1e-6);
+        assertEquals(1, new SurgeSync(SurgePhase.EBB, 0, 2400, 2, 6, dims).intensity(5), 1e-6);
+        SurgeSync after = new SurgeSync(SurgePhase.AFTERMATH, 0, 15000, 2, 6, dims);
         assertEquals(1, after.intensity(0), 1e-6);
         assertEquals(0, after.intensity(SurgeSync.CLEAR_TICKS), 1e-6);
-        assertEquals(0, new SurgeSync(SurgePhase.CALM, 0, 100, dims).intensity(50), 1e-6);
+        assertEquals(0, new SurgeSync(SurgePhase.CALM, 0, 100, 2, 6, dims).intensity(50), 1e-6);
         // Never a jump: one tick moves it by a tiny step at most.
         for (int t = 0; t < 6000; t++) assertTrue(Math.abs(warning.intensity(t + 1) - warning.intensity(t)) < 0.001);
     }
@@ -230,10 +230,47 @@ class SurgeClockTest {
 
     @Test
     void theSyncSurvivesTheWire() {
-        SurgeSync sync = new SurgeSync(SurgePhase.EBB, 123, 2400, List.of(ResourceLocation.withDefaultNamespace("overworld"),
+        SurgeSync sync = new SurgeSync(SurgePhase.EBB, 123, 2400, 2, 6, List.of(ResourceLocation.withDefaultNamespace("overworld"),
                 ResourceLocation.fromNamespaceAndPath("pack", "surface")));
         var buf = Unpooled.buffer();
         SurgeSync.STREAM_CODEC.encode(buf, sync);
         assertEquals(sync, SurgeSync.STREAM_CODEC.decode(buf));
+    }
+
+    /** A season has six surges, each larger than the last and sooner after it; then a long calm, and the next begins anew. */
+    @Test
+    void aSeasonGrowsAndThenThereIsPeace() {
+        SurgeRules even = new SurgeRules(true, 100, 0, 5, 10, 45, 2, 10, 10, 0.5, 0.5, 4, R.season());
+        SurgeClock clock = new SurgeClock();
+        RandomSource random = RandomSource.create(7);
+        clock.advance(0, even, random);
+        long now = 0;
+        List<Double> calms = new ArrayList<>();
+        for (int surge = 1; surge <= 8; surge++) {
+            assertEquals(SurgePhase.CALM, clock.phase());
+            calms.add((double) clock.length() / MINUTE);
+            // Tick by tick would take long: from each phase's end to the next's.
+            for (int phase = 0; phase < 5; phase++) {
+                now += clock.left(now);
+                clock.advance(now - SurgeClock.PAUSE_TICKS / 2, even, random);
+                clock.force(SurgeRules.next(clock.phase()), now, even, random);
+            }
+            assertEquals(surge, clock.surge());
+        }
+        double[] expected = {100, 93, 86.49, 80.44, 74.81, 69.57, 150, 93};
+        for (int i = 0; i < expected.length; i++) assertEquals(expected[i], calms.get(i), 0.01, "the calm before surge " + (i + 1));
+        assertEquals(List.of(1, 2, 6, 1, 2), java.util.stream.Stream.of(1, 2, 6, 7, 8).map(R::inSeason).toList());
+        assertEquals(1, R.scale(1));
+        assertEquals(1.05, R.scale(2), 1e-9);
+        assertEquals(Math.pow(1.05, 5), R.scale(6), 1e-9);
+        assertEquals(1, R.scale(7));
+        assertTrue(R.peaceAfter(6) && !R.peaceAfter(0) && !R.peaceAfter(5) && !R.peaceAfter(7));
+        SurgeRules without = new SurgeRules(true, 100, 0, 5, 10, 45, 2, 10, 10, 0.5, 0.5, 4, new SurgeRules.Season(0, 2, 0.5, 1000));
+        assertEquals(100 * MINUTE, without.length(SurgePhase.CALM, 6, random));
+        assertEquals(1, without.scale(9));
+        assertEquals(9, without.inSeason(9));
+        assertTrue(!without.peaceAfter(9));
+        assertTrue(new SurgeSync(SurgePhase.CALM, 0, 100, 6, 6, List.of()).peace() && !new SurgeSync(SurgePhase.CALM, 0, 100, 5, 6, List.of()).peace()
+                && !new SurgeSync(SurgePhase.WAVE, 0, 100, 6, 6, List.of()).peace() && !new SurgeSync(SurgePhase.CALM, 0, 100, 0, 0, List.of()).peace());
     }
 }

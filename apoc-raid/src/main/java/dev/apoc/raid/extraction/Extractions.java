@@ -75,6 +75,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * <li><b>Signal</b>: a flare fired during a sortie under open sky makes a great noise and calls a wave (a horde from
  *     apoc-mobs' {@link HordeService}, or else a few looks of the director), and after {@code signalSeconds} extracts the
  *     firer, if still within {@code signalRadius} of where they fired it.
+ * <li><b>Beacon</b>: set down anywhere, it wants its owner to stand by it ({@link ExtractionBeacons}).
  * </ul>
  * Either way, as the countdown ends the squadmates on a sortie in the circle (or near the flare) go along, the downed
  * ones too ({@link Sorties#extract} for each). Starting a countdown and firing a flare post the lib's
@@ -130,6 +131,7 @@ public final class Extractions {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
+        ExtractionBeacons.register(modBus);
         modBus.addListener(Extractions::addToCreativeTab);
     }
 
@@ -141,6 +143,7 @@ public final class Extractions {
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             event.accept(SIGNAL_FLARE.get());
             event.accept(EXTRACTION_KEY.get());
+            event.accept(ExtractionBeacons.ITEM.get());
         }
     }
 
@@ -199,6 +202,7 @@ public final class Extractions {
         }
         tickFixed(player, now);
         tickSignal(player, now);
+        ExtractionBeacons.tick(player, now);
         if (now % LIGHT_EVERY < TICK_EVERY) showLights(player);
     }
 
@@ -226,12 +230,13 @@ public final class Extractions {
         }
     }
 
-    private static void forget(UUID player) {
+    static void forget(UUID player) {
         COUNTDOWNS.remove(player);
         SIGNALS.remove(player);
+        ExtractionBeacons.forget(player);
     }
 
-    private static void tell(ServerPlayer player, String key, Object... args) {
+    static void tell(ServerPlayer player, String key, Object... args) {
         player.displayClientMessage(Component.translatable("apoc_raid.extraction." + key, args), true);
     }
 
@@ -299,7 +304,7 @@ public final class Extractions {
     }
 
     /** Posts {@code action} for the player; true (and the reason shown) if a mod refused it. */
-    private static boolean refused(ServerPlayer player, ResourceLocation action) {
+    static boolean refused(ServerPlayer player, ResourceLocation action) {
         PlayerActionEvent event = PlayerActionEvent.check(player, action);
         if (!event.isCanceled()) return false;
         if (event.reason() != null) player.displayClientMessage(event.reason(), true);
@@ -335,7 +340,7 @@ public final class Extractions {
     }
 
     /** {@code player}, and their online squadmates on a sortie for whom {@code with} holds, downed or not. */
-    private static List<ServerPlayer> group(ServerPlayer player, Predicate<ServerPlayer> with) {
+    static List<ServerPlayer> group(ServerPlayer player, Predicate<ServerPlayer> with) {
         List<ServerPlayer> group = new ArrayList<>();
         group.add(player);
         for (ServerPlayer member : SquadView.get().onlineSquad(player)) {
