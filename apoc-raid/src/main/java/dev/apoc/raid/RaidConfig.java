@@ -328,7 +328,7 @@ public final class RaidConfig {
             .comment("Miasma each withdrawn monster leaves in its region.")
             .defineInRange("miasmaPerWithdrawn", SurgeRules.DEFAULT.miasmaPerWithdrawn(), 0.0, 100.0);
 
-    static final ModConfigSpec.IntValue SURGE_SEASON = BUILDER
+    public static final ModConfigSpec.IntValue SURGE_SEASON = BUILDER
             .comment("How many surges a season has; after the last comes the peace, a long calm. 0: no seasons, every surge is like the first.")
             .defineInRange("seasonSurges", SurgeRules.DEFAULT.season().surges(), 0, 1000);
 

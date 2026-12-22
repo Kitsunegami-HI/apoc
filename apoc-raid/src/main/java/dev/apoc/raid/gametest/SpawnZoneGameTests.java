@@ -347,9 +347,10 @@ public final class SpawnZoneGameTests {
         }
         h.assertTrue(a > 150 && a < 250, "half and half, one held it " + a + " times in 400");
         h.assertTrue(Occupations.draw(new Occupations.Occupation(Map.of("a", 0)), 1, 1, 1, id).isEmpty(), "with no weight at all, one held it");
-        // Two places in one region, the arena's corner and one 13 blocks off it, whichever way stays in the region.
+        // Two places in one region, the arena's corner and one 13 blocks off it each way, whichever way stays in the region.
         BlockPos one = h.absolutePos(new BlockPos(1, 1, 1));
-        BlockPos other = RegionPos.of(one.offset(13, 0, 13)).equals(RegionPos.of(one)) ? one.offset(13, 0, 13) : one.offset(-13, 0, -13);
+        RegionPos region = RegionPos.of(one);
+        BlockPos other = one.offset(RegionPos.of(one.offset(13, 0, 0)).equals(region) ? 13 : -13, 0, RegionPos.of(one.offset(0, 0, 13)).equals(region) ? 13 : -13);
         for (int epoch = 0; epoch < 8; epoch++) {
             Optional<String> first = Occupations.holder(level, id, one), second = Occupations.holder(level, id, other);
             h.assertTrue(first.isPresent() && first.equals(second), "two markers of a region, epoch " + epoch + ": " + first + " and " + second);
