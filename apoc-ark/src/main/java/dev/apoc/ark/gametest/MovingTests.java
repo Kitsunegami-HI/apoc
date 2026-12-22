@@ -3,6 +3,7 @@ package dev.apoc.ark.gametest;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.landing.LandingArea;
+import dev.apoc.ark.camp.CampGround;
 import dev.apoc.ark.moving.Before;
 import dev.apoc.ark.moving.MovingJobs;
 import dev.apoc.ark.moving.MovingKind;
@@ -11,12 +12,14 @@ import dev.apoc.ark.moving.MovingKind.MovesWith;
 import dev.apoc.ark.moving.MovingKinds;
 import dev.apoc.ark.moving.MovingSites;
 import dev.apoc.ark.moving.MovingState;
+import dev.apoc.ark.moving.Trees;
 import dev.apoc.ark.moving.MovingState.Standing;
 import dev.apoc.ark.protect.FreeBuildZone;
 import dev.apoc.lib.event.MovingStructureEvent;
 import dev.apoc.lib.service.MovingStructures;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -56,7 +59,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CocoaBlock;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -177,6 +183,87 @@ public final class MovingTests {
         h.assertTrue(read.cycle().equals(one.cycle()) && read.origin().equals(one.origin()) && read.rotation() == one.rotation() && read.box().equals(one.box())
                 && read.occupants().equals(one.occupants()) && read.staysWithout().equals(one.staysWithout()) && read.whole() && read.template().equals(PIT), "read back: " + read);
         h.assertTrue(again.isGone(gone) && !again.isGone(one.occupants().getFirst()), "who went is not read back as it was");
+        h.succeed();
+    }
+
+    /**
+     * A tree with a trunk where one is to stand is felled whole, its bough and leaves outside too. The tree beside it, whose
+     * trunk is not there, stays, and so do leaves someone put there and a wall of logs that runs on outside.
+     */
+    @GameTest(template = ROOM, batch = BATCH + "_trees", skyAccess = true)
+    public static void theirTreesAreFelledWhole(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockState log = Blocks.OAK_LOG.defaultBlockState(), leaf = Blocks.OAK_LEAVES.defaultBlockState();
+        BlockPos in = h.absolutePos(new BlockPos(2, 1, 2));
+        level.setBlockAndUpdate(in.below(), Blocks.STONE.defaultBlockState());
+        Map<BlockPos, BlockState> all = new LinkedHashMap<>();
+        // Its trunk, a bough askew, and leaves one and two steps off; all but the trunk outside the one column.
+        for (int y = 0; y < 3; y++) all.put(in.above(y), log);
+        List<BlockPos> goes = new ArrayList<>(List.of(in, in.above(), in.above(2), in.offset(1, 3, 1), in.offset(2, 3, 1), in.offset(3, 3, 1)));
+        all.put(goes.get(3), log);
+        all.put(goes.get(4), leaf.setValue(LeavesBlock.DISTANCE, 1));
+        all.put(goes.get(5), leaf.setValue(LeavesBlock.DISTANCE, 2));
+        // Next to it, another's: nearer that one's trunk than this one's. And one put there by hand.
+        BlockPos other = in.offset(4, 3, 1), byHand = in.offset(-1, 2, 0);
+        all.put(other, leaf.setValue(LeavesBlock.DISTANCE, 1));
+        all.put(other.above(), log);
+        all.put(byHand, leaf.setValue(LeavesBlock.DISTANCE, 1).setValue(LeavesBlock.PERSISTENT, true));
+        all.forEach((p, s) -> level.setBlock(p, s, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
+        List<BlockPos> felled = new ArrayList<>();
+        Trees.fell(level, new BoundingBox(in), (l, p, s) -> {
+            h.assertTrue(s.isAir(), "puts in " + s);
+            felled.add(p.immutable());
+        });
+        h.assertTrue(Set.copyOf(felled).equals(Set.copyOf(goes)) && felled.size() == goes.size(), "felled " + felled + ", not " + goes);
+        // Without a leaf of its own it is something built: only what is in the way goes.
+        level.setBlock(goes.get(4), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        felled.clear();
+        Trees.fell(level, new BoundingBox(in), (l, p, s) -> felled.add(p.immutable()));
+        h.assertTrue(Set.copyOf(felled).equals(Set.of(in, in.above(), in.above(2))), "of a wall it took " + felled);
+        all.keySet().forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
+        h.succeed();
+    }
+
+    /** What grew on a tree goes with it, to the end of what hung from that; what something else holds stays. */
+    @GameTest(template = ROOM, batch = BATCH + "_trees", skyAccess = true)
+    public static void whatGrewOnATreeGoesWithIt(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos in = h.absolutePos(new BlockPos(2, 1, 2)), leaf = in.above(4).east(), vine = leaf.east(), stone = vine.below(2).east();
+        BlockState vines = Blocks.VINE.defaultBlockState().setValue(VineBlock.WEST, true);
+        Map<BlockPos, BlockState> all = new LinkedHashMap<>();
+        all.put(in.below(), Blocks.STONE.defaultBlockState());
+        for (int y = 0; y < 5; y++) all.put(in.above(y), Blocks.JUNGLE_LOG.defaultBlockState());
+        all.put(leaf, Blocks.JUNGLE_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 1));
+        all.put(leaf.above(), Blocks.SNOW.defaultBlockState());
+        all.put(in.above().north(), Blocks.COCOA.defaultBlockState().setValue(CocoaBlock.FACING, Direction.SOUTH));
+        // Three long: under the leaf's own, two that hang from it, the last held by a stone beside it as well.
+        all.put(vine, vines);
+        all.put(vine.below(), vines);
+        all.put(stone, Blocks.STONE.defaultBlockState());
+        all.put(vine.below(2), vines.setValue(VineBlock.EAST, true));
+        all.forEach((p, s) -> level.setBlock(p, s, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
+        Trees.fell(level, new BoundingBox(in), (l, p, s) -> l.setBlock(p, s, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
+        BlockState last = level.getBlockState(vine.below(2));
+        List<BlockPos> left = all.keySet().stream().filter(p -> !level.getBlockState(p).isAir()).toList();
+        all.keySet().forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
+        h.assertTrue(Set.copyOf(left).equals(Set.of(in.below(), stone, vine.below(2))), "left: " + left.stream().map(p -> p.subtract(in).toShortString()).toList());
+        h.assertTrue(last.getValue(VineBlock.EAST) && !last.getValue(VineBlock.WEST), "the vine the stone holds is " + last);
+        h.succeed();
+    }
+
+    /** On levelled ground, one that brings its own ground leaves the rest of it as it was; one that stands on it treads it bare. */
+    @GameTest(template = ROOM, batch = BATCH + "_trees", skyAccess = true)
+    public static void groundStaysAsItWas(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos in = h.absolutePos(new BlockPos(2, 0, 2));
+        level.setBlockAndUpdate(in, Blocks.GRASS_BLOCK.defaultBlockState());
+        for (boolean bare : new boolean[] {true, false}) {
+            List<BlockState> put = new ArrayList<>();
+            CampGround.level(level, in.getX(), in.getZ(), 1, 1, 0, bare, (l, p, s) -> {
+                if (p.equals(in)) put.add(s);
+            });
+            h.assertTrue(put.equals(List.of((bare ? Blocks.COARSE_DIRT : Blocks.GRASS_BLOCK).defaultBlockState())), "bare " + bare + ": " + put);
+        }
         h.succeed();
     }
 

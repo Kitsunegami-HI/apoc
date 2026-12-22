@@ -1,0 +1,10 @@
+{
+  "templates": [
+    "apoc_raid:nest/mound_0",
+    "apoc_raid:nest/mound_1"
+  ],
+  "footing": "flat",
+  "depth": 1,
+  "step": 3,
+  "eased_step": 6
+}

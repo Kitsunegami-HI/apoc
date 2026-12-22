@@ -69,7 +69,8 @@ public final class Loot {
             new Shipped(ApocRaid.id("suitcase"), BLOCK, ContainerLook.SUITCASE),
             new Shipped(ApocRaid.id("sack"), BLOCK, ContainerLook.SACK),
             new Shipped(ApocRaid.id("medical_cabinet"), WALL_BLOCK, ContainerLook.FIRST_AID),
-            new Shipped(ApocRaid.id("large_crate"), LARGE_BLOCK, ContainerLook.LARGE_CRATE));
+            new Shipped(ApocRaid.id("large_crate"), LARGE_BLOCK, ContainerLook.LARGE_CRATE),
+            new Shipped(ApocRaid.id("egg_sac"), BLOCK, ContainerLook.EGG_SAC));
 
     /** A shipped kind, the block it goes on and its look. */
     public record Shipped(ResourceLocation type, DeferredBlock<? extends SearchContainerBlock> block, ContainerLook look) {

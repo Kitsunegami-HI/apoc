@@ -168,6 +168,10 @@ public final class LootValueGameTests {
         h.assertTrue(LootValues.at(level, in.offset(-40, 0, 0)).value() == 0.7, "beside a structure it is " + LootValues.at(level, in.offset(-40, 0, 0)));
         LootValues.Place village = LootValues.at(level, stands(level, at.offset(4400, 0, 0), BuiltinStructures.VILLAGE_PLAINS));
         h.assertTrue(village.value() == 4 && village.theme().equals(ApocRaid.id("gametest/village")), "in a structure with a tag it is " + village);
+        // Those that change place are none to the world.
+        LootValues.Placed moving = LootValues.placed(level, at, Optional.of(ApocRaid.id("nest_pit")));
+        h.assertTrue(moving.place().value() == 2 && moving.structure().equals(Optional.of(ApocRaid.id("nest_pit"))), "in a wild nest it is " + moving);
+        h.assertTrue(LootValues.placed(level, at, Optional.of(ApocRaid.id("nothing_said"))).place().value() == 0.7, "one nothing is said of counts");
 
         ContainerType safe = ContainerTypes.get(ApocRaid.id("safe")).orElseThrow();
         double budget = LootByValue.budget(level, at, safe, 1);

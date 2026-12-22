@@ -77,7 +77,7 @@ public final class PodScenes {
             && !MODE.equals(TripScenes.HOST) && !MODE.equals(TripScenes.GUEST) && !MODE.startsWith(TakeOffScenes.SQUAD) && !MODE.startsWith(VoyageScenes.SQUAD)
             && !MODE.equals(JumpScenes.MODE) && !MODE.equals(ChartScenes.MODE) && !MODE.equals(CabinScenes.MODE) && !MODE.equals(RaidScenes.MODE) && !MODE.equals(RepairScenes.MODE)
             && !MODE.equals(StyleScenes.MODE) && !MODE.equals(StallScenes.MODE)
-            && !MODE.equals(SniperNestScenes.MODE);
+            && !MODE.equals(SniperNestScenes.MODE) && !MODE.equals(MovingScenes.MODE);
     private static final boolean LANDING = "landing".equals(MODE);
     /** Frames to let a scene settle before the picture. */
     private static final int SETTLE_FRAMES = 30;

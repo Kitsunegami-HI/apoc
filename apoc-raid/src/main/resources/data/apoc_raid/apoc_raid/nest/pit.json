@@ -1,0 +1,12 @@
+{
+  "reach": 24,
+  "veins": 900,
+  "thick": 8,
+  "strands": 14,
+  "doors": 0,
+  "loot": 450,
+  "wave": {
+    "least": 5,
+    "most": 7
+  }
+}

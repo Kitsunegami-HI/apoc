@@ -9,6 +9,7 @@ import dev.apoc.lib.service.MovingStructures;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.loot.MedicalLoot;
+import dev.apoc.raid.nest.GlandBlock;
 import dev.apoc.raid.nest.Nest;
 import dev.apoc.raid.nest.NestCore;
 import dev.apoc.raid.nest.NestKind;
@@ -582,6 +583,63 @@ public final class NestGameTests {
 
     private static Direction face(ServerLevel level, BlockPos vein) {
         return MultifaceBlock.availableFaces(level.getBlockState(vein)).iterator().next();
+    }
+
+    /** The skin over a way through a nest torn, that is heard and answered as for its veins; not one that is no nest's, or torn in creative. */
+    @GameTest(template = ARENA, batch = "nest_skin", timeoutTicks = 300)
+    public static void aSkinTornIsHeard(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer[] player = {null};
+        Nest[] nest = {null};
+        BlockPos skin = h.absolutePos(new BlockPos(10, 1, 6)), far = h.absolutePos(CORE).above(12);
+        grown(h, n -> {
+            nest[0] = n;
+            player[0] = RaidTestPlayers.at(h, 5.5, 0, 5.5);
+            player[0].setGameMode(GameType.SURVIVAL);
+            look(player[0], 180);
+            for (BlockPos p : List.of(skin, far)) level.setBlockAndUpdate(p, Nesting.MEMBRANE.get().defaultBlockState());
+        });
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(player[0] != null, "not grown")).thenExecute(() -> {
+            level.destroyBlock(far, false, player[0]);
+            NoiseTestHooks.forget();
+        }).thenExecuteAfter(2, () -> {
+            torn(h, nest[0], "far from any nest", null, 0);
+            level.destroyBlock(skin, false, player[0]); // as a bullet does
+        }).thenExecuteAfter(2, () -> {
+            torn(h, nest[0], "by a bullet", null, 1);
+            h.assertTrue(NestTestHooks.calls(nest[0].at(), 4).size() == 1, "nothing was called: " + NestTestHooks.CALLS.size());
+            level.setBlockAndUpdate(skin, Nesting.MEMBRANE.get().defaultBlockState());
+            NoiseTestHooks.forget();
+            player[0].gameMode.destroyBlock(skin);
+        }).thenExecuteAfter(2, () -> {
+            torn(h, nest[0], "by hand", player[0], 1);
+            level.setBlockAndUpdate(skin, Nesting.MEMBRANE.get().defaultBlockState());
+            NoiseTestHooks.forget();
+            player[0].setGameMode(GameType.CREATIVE);
+            player[0].gameMode.destroyBlock(skin);
+        }).thenExecuteAfter(2, () -> {
+            torn(h, nest[0], "in creative", null, 0);
+            over(h, nest[0]);
+        });
+    }
+
+    /** The glands in its reach go out as its veins go, the nearest first; one out of its reach does not. */
+    @GameTest(template = ARENA, batch = "nest_glands", timeoutTicks = 400)
+    public static void itsGlandsGoOut(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos near = new BlockPos(9, 3, 9), off = new BlockPos(LOW + 1, 2, LOW + 1), out = CORE.above(12);
+        grown(h, n -> {
+            for (BlockPos p : List.of(near, off, out)) h.setBlock(p, Nesting.GLAND.get().defaultBlockState().setValue(GlandBlock.FACING, Direction.DOWN));
+            core(h, n).hurt(level.damageSources().genericKill(), Float.MAX_VALUE);
+        });
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(h.getBlockState(near).is(Nesting.GLAND.get()) && !h.getBlockState(near).getValue(GlandBlock.LIT), "the nearest is alight"))
+                .thenExecute(() -> h.assertTrue(h.getBlockState(off).getValue(GlandBlock.LIT), "all go out at once"))
+                .thenWaitUntil(() -> h.assertTrue(!h.getBlockState(off).getValue(GlandBlock.LIT), "one in its reach is alight"))
+                .thenWaitUntil(() -> h.assertTrue(Nests.get(level).all().stream().noneMatch(n -> n.at().equals(h.absolutePos(CORE))), "it is not over"))
+                .thenExecute(() -> {
+                    h.assertTrue(h.getBlockState(out).getValue(GlandBlock.LIT), "one out of its reach went out");
+                    for (BlockPos p : List.of(near, off, out)) h.setBlock(p, Blocks.AIR);
+                }).thenSucceed();
     }
 
     /** Called and refused, as it may be with a full budget, it does not call again before its cooldown is over, and is as roused as before. */

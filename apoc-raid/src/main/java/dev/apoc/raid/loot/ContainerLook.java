@@ -16,7 +16,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * ones on {@link LargeContainerBlock}. What it rolls is the block entity's {@code type}, apart from the look.
  *
  * <p>The box is the look's collision and outline in pixels, facing north (its front towards -z); the small ones are at
- * most 9 pixels high, so a player steps onto them, and the wall one has no collision. The large crate's runs from its
+ * most 9 pixels high, so a player steps onto them, but for a nest's egg sac, and the wall one has no collision. The large crate's runs from its
  * main block (the front left one, seen from the front) to the right and back: -x and +z when facing north; each of its
  * four blocks draws its own quarter, {@code container/large_crate_<part>.json}.
  */
@@ -31,12 +31,13 @@ public enum ContainerLook implements StringRepresentable {
     SUITCASE("suitcase", 1, 0, 4, 15, 6, 12),
     SACK("sack", 3, 0, 3, 13, 9, 13),
     AMMO_BOX("ammo_box", 2, 0, 5, 14, 8, 11),
+    EGG_SAC("egg_sac", 3, 0, 3, 13, 13, 13),
     FIRST_AID("first_aid", 3, 3, 12, 13, 13, 16),
     LARGE_CRATE("large_crate", -16, 0, 0, 16, 16, 32);
 
     /** The looks of the free-standing block. */
     public static final List<ContainerLook> FREE_STANDING = List.of(CRATE, LOCKER, SUPPLY, FILE_CABINET, WEAPON_CRATE, SAFE, WRECKAGE,
-            SUITCASE, SACK, AMMO_BOX);
+            SUITCASE, SACK, AMMO_BOX, EGG_SAC);
     /** The looks that hang on a wall. */
     public static final List<ContainerLook> WALL = List.of(FIRST_AID);
     /** The 2x2 looks. */

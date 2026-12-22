@@ -139,7 +139,7 @@ public final class ContainerBlockGameTests {
     }
 
     /**
-     * Each look has its box, turned with the facing; the small ones are low enough to step onto and let light through,
+     * Each look has its box, turned with the facing; the small ones are low enough to step onto (but a nest's egg sac) and let light through,
      * the whole ones hide their neighbours' faces.
      */
     @GameTest(template = EMPTY)
@@ -157,7 +157,7 @@ public final class ContainerBlockGameTests {
                     h.assertTrue(state.isSolidRender(level, at), look + " does not hide its neighbours");
                     h.assertTrue(state.getLightBlock(level, at) == 15, look + " lets light through");
                 } else {
-                    h.assertTrue(box.maxY <= 9 / 16.0 + EPS, look + " is too high to step onto: " + box.maxY);
+                    h.assertTrue(look == ContainerLook.EGG_SAC || box.maxY <= 9 / 16.0 + EPS, look + " is too high to step onto: " + box.maxY);
                     h.assertFalse(state.isSolidRender(level, at), look + " hides its neighbours");
                     h.assertTrue(state.getLightBlock(level, at) == 0 && state.propagatesSkylightDown(level, at), look + " blocks light");
                 }

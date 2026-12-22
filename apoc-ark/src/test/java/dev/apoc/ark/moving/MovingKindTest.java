@@ -71,10 +71,11 @@ class MovingKindTest {
         assertEquals(List.of(1, 128, 96, 128, 0), List.of(kind.count(), kind.distance(), kind.gap(), kind.quiet(), kind.depth()));
     }
 
-    /** Only one dug in has a depth. */
+    /** One that floats has no depth. */
     @Test
-    void onlyOneDugInHasADepth() {
-        assertTrue(parse("{\"templates\": [\"a:b\"], \"footing\": \"flat\", \"depth\": 3}").isError());
+    void onlyOneInTheGroundHasADepth() {
+        assertTrue(parse("{\"templates\": [\"a:b\"], \"footing\": \"floating\", \"depth\": 3}").isError());
+        assertEquals(1, parse("{\"templates\": [\"a:b\"], \"footing\": \"flat\", \"depth\": 1}").getOrThrow().depth());
         assertEquals(3, parse("{\"templates\": [\"a:b\"], \"footing\": \"dug\", \"depth\": 3}").getOrThrow().depth());
     }
 }

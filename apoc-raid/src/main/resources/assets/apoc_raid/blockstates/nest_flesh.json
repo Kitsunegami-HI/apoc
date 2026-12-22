@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "apoc_raid:block/nest_flesh/0"
+      },
+      {
+        "model": "apoc_raid:block/nest_flesh/1"
+      },
+      {
+        "model": "apoc_raid:block/nest_flesh/2"
+      },
+      {
+        "model": "apoc_raid:block/nest_flesh/3"
+      }
+    ]
+  }
+}

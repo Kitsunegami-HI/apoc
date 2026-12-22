@@ -149,6 +149,21 @@
     "facing=west,look=ammo_box": {
       "model": "apoc_raid:block/container/ammo_box",
       "y": 270
+    },
+    "facing=north,look=egg_sac": {
+      "model": "apoc_raid:block/container/egg_sac"
+    },
+    "facing=east,look=egg_sac": {
+      "model": "apoc_raid:block/container/egg_sac",
+      "y": 90
+    },
+    "facing=south,look=egg_sac": {
+      "model": "apoc_raid:block/container/egg_sac",
+      "y": 180
+    },
+    "facing=west,look=egg_sac": {
+      "model": "apoc_raid:block/container/egg_sac",
+      "y": 270
     }
   }
 }

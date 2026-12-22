@@ -1,0 +1,10 @@
+{
+  "templates": [
+    "apoc_raid:nest/pit_0",
+    "apoc_raid:nest/pit_1"
+  ],
+  "footing": "dug",
+  "depth": 11,
+  "step": 3,
+  "eased_step": 4
+}
