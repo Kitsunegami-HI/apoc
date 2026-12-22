@@ -1,12 +1,15 @@
 """apoc-medical's hazmat suit (防化服): its four icons, and how it looks worn. It is the suit on apoc-facility's rack (see
-{@code hazmat}): yellow rubbered cloth with pale bands, black gloves and boots, a hood with a visor and a mask.
+{@code hazmat_rack} in {@code kits/power}): yellow rubbered cloth with pale bands, black gloves and boots, a hood with a visor and a mask.
 """
 from __future__ import annotations
 
 from . import palette as P
-from .hazmat import GLASS, SUIT
 from .icons import art, keys, write_items
+from .palette import ramp
 from .px import Canvas, h01, mix
+
+SUIT = ramp('hazmat', '#43300a', '#6d4f10', '#9a761b', '#c79b2a', '#e3bb41', '#f3d873', '#fbecab')
+GLASS = ramp('visor', '#0d1416', '#17242a', '#26404a', '#4a7684', '#a9d2da')
 
 LEGEND = keys(SUIT, W=P.CALCITE[6], w=P.CALCITE[4], k=P.CHARCOAL[3], K=P.CHARCOAL[5], j=P.CHARCOAL[1], Y=P.IRON[6], S=P.IRON[6], s=P.IRON[4],
             V=GLASS[4], v=GLASS[3], u=GLASS[2], t=GLASS[1])
