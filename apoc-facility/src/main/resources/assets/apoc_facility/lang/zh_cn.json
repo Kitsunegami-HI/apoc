@@ -287,7 +287,7 @@
   "apoc_facility.tooltip.keycard_single_use": "一次性门票，进入地下设施时用掉",
   "apoc_facility.tooltip.facility_id": "专属设施：%s",
   "apoc_facility.tooltip.categories": "通行权限：%s",
-  "apoc_facility.door_jam": "门打不开：被%s卡住了。",
+  "apoc_facility.door_jam": "门动不了：被%s卡住了。",
   "door_jam.apoc_facility.command": "指令",
   "apoc_facility.security.locked": "已上锁，需要匹配的钥匙或磁卡。",
   "apoc_facility.security.use_reader": "请使用门旁的电子刷卡终端开门。",

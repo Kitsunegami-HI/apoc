@@ -33,6 +33,19 @@ class JamDataTest {
     }
 
     @Test
+    void itsTimeIsUpOnceItIsLetGoOfUnseen() {
+        JamData data = new JamData();
+        assertFalse(data.expire(A, VEINS));
+        assertTrue(data.isEmpty());
+        data.jam(A, VEINS, 0);
+        data.jam(A, WEDGE, 0);
+        assertTrue(data.expire(A, VEINS));
+        assertEquals(List.of(new JamData.Held(A, VEINS)), data.over(1));
+        data.forget(A);
+        assertTrue(data.isEmpty());
+    }
+
+    @Test
     void keepsNothingOfAFreedDoor() {
         JamData data = new JamData();
         assertFalse(data.free(A, VEINS));

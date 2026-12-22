@@ -71,6 +71,12 @@ public final class JamOverlay {
         used.forEach(buffers::endBatch);
     }
 
+    /** What is told of a chunk comes after it: what was known before is over. A chunk left far behind at once is never said to be unloaded. */
+    @SubscribeEvent
+    static void onChunkLoad(ChunkEvent.Load event) {
+        if (event.getLevel().isClientSide()) JamPayloads.forget(event.getChunk().getPos());
+    }
+
     @SubscribeEvent
     static void onChunkUnload(ChunkEvent.Unload event) {
         if (event.getLevel().isClientSide()) JamPayloads.forget(event.getChunk().getPos());

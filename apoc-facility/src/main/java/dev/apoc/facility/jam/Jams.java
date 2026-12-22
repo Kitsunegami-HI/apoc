@@ -52,8 +52,10 @@ public final class Jams implements DoorJams {
     public static final ResourceLocation COMMAND = ApocFacility.id("command");
     /** Those who break a door in their way: a jammed one does not turn them away. */
     public static final TagKey<EntityType<?>> BREAKS_DOORS = TagKey.create(Registries.ENTITY_TYPE, ApocFacility.id("breaks_doors"));
-    /** How often it is looked whether one's time is up, in ticks. */
+    /** How often it is looked whether one's time is up, or its door gone, in ticks. */
     private static final int EVERY = 10;
+    /** No door reaches further than this from the block it goes by. */
+    private static final int WIDEST = 4;
 
     private Jams() {}
 
@@ -102,12 +104,19 @@ public final class Jams implements DoorJams {
     @Override
     public boolean free(ServerLevel level, BlockPos pos, ResourceLocation cause) {
         JamData data = JamData.get(level);
-        // Its door may be gone, or its chunk not loaded: it lets go all the same.
-        BlockPos door = level.isLoaded(pos) ? door(level, pos).orElse(pos) : pos;
+        // Its chunk not loaded, its time is up: it lets go once that is, and the door does as redstone has it by then.
+        if (!loaded(level, pos)) return data.expire(pos, cause);
+        // The door may be gone, or this block part of another by now: what is held by this very block comes first.
+        BlockPos door = data.holds(pos, cause) ? pos.immutable() : door(level, pos).orElse(pos);
         if (!data.free(door, cause)) return false;
         tell(level, new ChunkPos(door));
-        if (data.by(door).isEmpty() && level.isLoaded(door)) moves(level, door);
+        if (data.by(door).isEmpty()) moves(level, door);
         return true;
+    }
+
+    /** Whether all of a door that goes by {@code door} is loaded, so that asking about it loads nothing. */
+    private static boolean loaded(ServerLevel level, BlockPos door) {
+        return level.hasChunksAt(door.offset(-WIDEST, 0, -WIDEST), door.offset(WIDEST, 0, WIDEST));
     }
 
     /** The door at {@code door} moves again: as redstone has it by now, or shut, for a gate that was to close meanwhile. */
@@ -137,7 +146,15 @@ public final class Jams implements DoorJams {
     @SubscribeEvent
     static void onLevelTick(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level) || level.getGameTime() % EVERY != 0) return;
-        for (JamData.Held h : JamData.get(level).over(level.getGameTime())) INSTANCE.free(level, h.door(), h.cause());
+        JamData data = JamData.get(level);
+        if (data.isEmpty()) return;
+        // What held a door that is gone holds nothing: the next door there is not jammed.
+        for (BlockPos door : data.doors()) {
+            if (!loaded(level, door) || INSTANCE.door(level, door).filter(door::equals).isPresent()) continue;
+            data.forget(door);
+            tell(level, new ChunkPos(door));
+        }
+        for (JamData.Held h : data.over(level.getGameTime())) if (loaded(level, h.door())) INSTANCE.free(level, h.door(), h.cause());
     }
 
     /** The door is not worked: what is in the hand still is (a charge stuck on it). Both sides. */

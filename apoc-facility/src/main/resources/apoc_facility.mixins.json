@@ -6,8 +6,10 @@
   "mixins": [
     "DoorBlockMixin",
     "LevelMixin",
+    "PistonBaseBlockMixin",
     "RedstoneDoorMixin",
-    "WalkNodeEvaluatorMixin"
+    "WalkNodeEvaluatorMixin",
+    "WindChargeMixin"
   ],
   "injectors": {
     "defaultRequire": 1
