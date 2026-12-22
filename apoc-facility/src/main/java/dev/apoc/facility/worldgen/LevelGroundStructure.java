@@ -5,6 +5,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.facility.ApocFacility;
+import dev.apoc.lib.service.TownQuery;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +43,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * round that one; and if none will, the structure set tries another of its structures.
  *
  * <p>So a building may stand a chunk nearer to the next than the set's {@code separation} says, and so may that one.
+ *
+ * <p>Never in a town ({@link TownQuery}), whose streets and houses are there before it and would be under it; nor so near
+ * one that the land made to meet the building would bury them.
  *
  * <p>A building bigger than a cell of its structure set says so with {@code room} ({@link Room}): the buildings round it
  * would otherwise stand on it.
@@ -171,6 +175,7 @@ public final class LevelGroundStructure extends Structure {
             }
             BoundingBox box = reach[0].moved(chunk.getMinBlockX(), 0, chunk.getMinBlockZ());
             if (room.isPresent() && !room.get().clear(c, box)) return Optional.empty();
+            if (TownQuery.get().touches(c.chunkGenerator(), adjustBoundingBox(box))) return Optional.empty();
             int[] ground = ground(c, box, looked);
             if (ground == null) return Optional.empty();
             if (earthwork.isEmpty()) return Optional.of(pieces == null ? stub : new GenerationStub(stub.position(), Either.right(pieces)));

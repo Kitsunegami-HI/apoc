@@ -5,6 +5,7 @@ import dev.apoc.facility.worldgen.Earthwork;
 import dev.apoc.facility.worldgen.LevelGroundStructure;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
@@ -70,6 +71,36 @@ public final class LevelGroundGameTests {
             }
         }
         h.assertTrue(stand > 0 && none > 0, stand + " stand, and there is no place for " + none);
+        h.succeed();
+    }
+
+    /** Where a strongpoint would stand, one chunk of it is town land: it stands beside the town, or nowhere. With no land but the town's there is none at all. */
+    @GameTest(template = "gametest/empty", batch = "sites", timeoutTicks = 400)
+    public static void buildingsKeepOutOfTowns(GameTestHelper h) {
+        RegistryAccess registries = h.getLevel().registryAccess();
+        ChunkGenerator land = registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.NORMAL).value().overworld().orElseThrow().generator();
+        Structure structure = registries.registryOrThrow(Registries.STRUCTURE).get(ApocFacility.id("strongpoint"));
+        LevelHeightAccessor heights = LevelHeightAccessor.create(-64, 384);
+        RandomState random = RandomState.create(((NoiseBasedChunkGenerator) land).generatorSettings().value(), registries.lookupOrThrow(Registries.NOISE), 7);
+        Function<ChunkPos, StructureStart> site = at -> structure.generate(registries, land, land.getBiomeSource(), random, h.getLevel().getStructureManager(), 7, at, 0, heights, biome -> true);
+        int stand = 0;
+        for (int x = -30; x <= 30; x += 20) {
+            for (int z = -30; z <= 30; z += 20) {
+                ChunkPos at = new ChunkPos(x, z);
+                StructureStart start = site.apply(at);
+                if (!start.isValid()) continue;
+                stand++;
+                BoundingBox box = start.getBoundingBox();
+                ChunkPos town = new ChunkPos(box.maxX() >> 4, box.minZ() >> 4);
+                StandInTowns.with(land, town::equals, () -> {
+                    StructureStart moved = site.apply(at);
+                    h.assertTrue(!moved.isValid() || !moved.getBoundingBox().intersects(town.getMinBlockX(), town.getMinBlockZ(), town.getMaxBlockX(), town.getMaxBlockZ()),
+                            "it stands on the town at " + town + ": " + (moved.isValid() ? moved.getBoundingBox() : ""));
+                });
+                StandInTowns.with(land, c -> true, () -> h.assertTrue(!site.apply(at).isValid(), "it stands in the middle of a town at " + at));
+            }
+        }
+        h.assertTrue(stand > 0, "none stands, town or not");
         h.succeed();
     }
 
