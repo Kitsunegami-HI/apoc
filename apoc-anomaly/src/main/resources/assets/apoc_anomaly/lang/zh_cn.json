@@ -2,6 +2,7 @@
   "block.apoc_anomaly.anomaly_marker": "异象标记",
   "block.apoc_anomaly.relic_marker": "遗物标记",
   "entity.apoc_anomaly.anomaly": "异象",
+  "entity.apoc_anomaly.floating_piece": "漂浮的碎块",
   "entity.apoc_anomaly.lying_relic": "遗物",
   "entity.apoc_anomaly.bolt": "螺栓",
   "item.apoc_anomaly.bolt": "螺栓",

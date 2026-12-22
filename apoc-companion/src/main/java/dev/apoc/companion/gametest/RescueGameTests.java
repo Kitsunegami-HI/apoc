@@ -22,6 +22,7 @@ import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.lib.service.CompanionQuery;
 import dev.apoc.lib.service.SquadControl;
 import dev.apoc.lib.service.SquadView;
+import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.mobs.bandit.Bandit;
 import dev.apoc.mobs.bandit.Bandits;
 import dev.apoc.mobs.entity.Infected;
@@ -40,8 +41,10 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -355,6 +358,42 @@ public final class RescueGameTests {
             clean(h);
             RecruitGameTests.leave(owner);
             there.discard();
+        }).thenSucceed();
+    }
+
+    /**
+     * Dying of what leaves nothing to save ({@code #apoc:beyond_rescue}), she does not wait to be rescued: she counts as dead
+     * at once, with the map as it was, her things in a corpse where she fell, and she lies in the infirmary for her fee.
+     */
+    @GameTest(template = ARENA, batch = "rescue_beyond", timeoutTicks = 400)
+    public static void beyondRescueSheIsDeadAtOnce(GameTestHelper h) {
+        clean(h);
+        MinecraftServer server = h.getLevel().getServer();
+        ServerPlayer owner = RecruitGameTests.player(h, 8.5, 11.5);
+        CompanionEntity her = hired(h, 8.5, 8.5, owner.getUUID());
+        UUID id = her.getUUID();
+        ServerLevel nether = server.getLevel(Level.NETHER);
+        BlockPos bed = new BlockPos(8, 200, 8);
+        TestRescue.floor(nether, bed);
+        TestRescue.INFIRMARY = GlobalPos.of(Level.NETHER, bed);
+        BlockPos fell = her.blockPosition();
+        // The tag's entries are other mods': an anomaly's damage, here any that says it is of it.
+        h.assertTrue(fall(her, new DamageSource(her.damageSources().generic().typeHolder()) {
+            @Override
+            public boolean is(TagKey<DamageType> tag) {
+                return tag.equals(ApocTags.DamageTypes.BEYOND_RESCUE) || super.is(tag);
+            }
+        }), "it was not called off: her hire would be over");
+        h.assertTrue(hire(h, her).plight() == Plight.INFIRMARY && CompanionQuery.get().countedDead(id), "she does not count as dead: " + hire(h, her));
+        h.startSequence().thenWaitUntil(() -> {
+            RecruitGameTests.rest();
+            h.assertTrue(nether.getEntity(id) instanceof CompanionEntity, "she is not in the infirmary: " + Hires.of(server).of(id));
+        }).thenExecute(() -> {
+            h.assertTrue(TestRescue.LEFT.size() == 1 && same(TestRescue.LEFT.getFirst().at().pos(), fell)
+                    && TestRescue.LEFT.getFirst().items().stream().anyMatch(s -> s.is(Items.CROSSBOW)), "her corpse, from " + fell + ": " + TestRescue.LEFT);
+            clean(h);
+            RecruitGameTests.leave(owner);
+            nether.getEntity(id).discard();
         }).thenSucceed();
     }
 

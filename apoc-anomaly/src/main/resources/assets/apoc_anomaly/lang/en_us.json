@@ -2,6 +2,7 @@
   "block.apoc_anomaly.anomaly_marker": "Anomaly Marker",
   "block.apoc_anomaly.relic_marker": "Relic Marker",
   "entity.apoc_anomaly.anomaly": "Anomaly",
+  "entity.apoc_anomaly.floating_piece": "Floating Piece",
   "entity.apoc_anomaly.lying_relic": "Relic",
   "entity.apoc_anomaly.bolt": "Bolt",
   "item.apoc_anomaly.bolt": "Bolt",

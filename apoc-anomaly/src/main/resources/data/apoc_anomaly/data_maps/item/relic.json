@@ -11,7 +11,7 @@
           "radius": 4,
           "effect": {
             "type": "apoc_anomaly:radiation",
-            "dose": 2.0
+            "dose": 0.5
           }
         }
       ]
