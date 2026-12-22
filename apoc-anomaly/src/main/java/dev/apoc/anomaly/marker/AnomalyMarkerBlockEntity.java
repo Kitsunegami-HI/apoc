@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -17,6 +18,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
@@ -54,12 +56,15 @@ public class AnomalyMarkerBlockEntity extends MarkerBlockEntity {
     @Override
     protected void keep(ServerLevel level) {
         if (drawn.isEmpty() || one != null && !one.isRemoved()) return;
-        if (!level.registryAccess().registryOrThrow(AnomalyKind.KEY).containsKey(drawn.get())) {
+        AnomalyKind kind = level.registryAccess().registryOrThrow(AnomalyKind.KEY).get(drawn.get());
+        if (kind == null) {
             LOG.warn("The anomaly marker at {} asks for {}, which there is none of", worldPosition, drawn.get());
             drawn = Optional.empty();
             return;
         }
-        one = AnomalyEntity.of(level, drawn.get(), there(data.at()), placement(), this);
+        Vec3 at = there(data.at()), foot = data.grounded() ? ground(level, at) : at;
+        float height = data.height() > 0 || foot == at ? data.height() : kind.shape().height();
+        one = AnomalyEntity.of(level, drawn.get(), foot, placement(height + (float) (at.y - foot.y)), this);
         level.addFreshEntity(one);
     }
 
@@ -71,8 +76,23 @@ public class AnomalyMarkerBlockEntity extends MarkerBlockEntity {
         one = null;
     }
 
-    private Placement placement() {
-        return new Placement(data.radius(), data.height(), data.area().map(this::blocks), data.route().stream().map(this::there).toList(),
+    /**
+     * Straight below {@code at}, the top of what stops a fall there: through leaves, but not into water, where nobody walks
+     * up to it; {@code at} itself over nothing at all. Its building has none of its own blocks between them (PlaceGameTests).
+     */
+    private static Vec3 ground(ServerLevel level, Vec3 at) {
+        BlockPos.MutableBlockPos p = BlockPos.containing(at).mutable();
+        while (p.getY() > level.getMinBuildHeight()) if (stops(level.getBlockState(p.move(Direction.DOWN)))) return new Vec3(at.x, p.getY() + 1, at.z);
+        return at;
+    }
+
+    /** Whether a grounded one ({@link AnomalyMarker#grounded}) stands on such a block. */
+    public static boolean stops(BlockState state) {
+        return Heightmap.Types.MOTION_BLOCKING_NO_LEAVES.isOpaque().test(state);
+    }
+
+    private Placement placement(float height) {
+        return new Placement(data.radius(), height, data.area().map(this::blocks), data.route().stream().map(this::there).toList(),
                 data.exit().map(e -> new Placement.Exit(there(e.at()), e.turn())));
     }
 

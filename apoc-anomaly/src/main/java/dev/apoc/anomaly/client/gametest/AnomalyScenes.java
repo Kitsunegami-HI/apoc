@@ -69,6 +69,8 @@ public final class AnomalyScenes {
         GROUPS.put("corridor", CorridorScenes::all);
         GROUPS.put("lightning", LightningScenes::all);
         GROUPS.put("echo", EchoScenes::all);
+        GROUPS.put("floating_tower", TowerScenes::all);
+        GROUPS.put("still_street", StreetScenes::all);
     }
 
     static final int X = 256, Y = -60, Z = 256;
