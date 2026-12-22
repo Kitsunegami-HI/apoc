@@ -92,10 +92,10 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   got.</li>
  *   <li>{@code landing prepare}: prepares the landing area again from the start, ready or not.</li>
  *   <li>{@code camp place}: puts a camp under the ark again, over what is there.</li>
- *   <li>{@code stall place}: moves the stall ({@link Stalls}) into the landing area now, as when the ark moves: the old
+ *   <li>{@code stall place}: moves the stall ({@link MovingKinds#STALL}) into the landing area now, as when the ark moves: the old
  *   one goes, wherever it is, and a new one comes. {@code stall remove} takes it away, and none comes in this landing
  *   area by itself; {@code stall where} says where it stands.</li>
- *   <li>{@code sniper_nest place}: moves the high-ground sniper nest ({@link SniperNests}) into the landing area now;
+ *   <li>{@code sniper_nest place}: moves the high-ground sniper nest ({@link MovingKinds#SNIPER_NEST}) into the landing area now;
  *   {@code sniper_nest remove} takes it away; {@code sniper_nest where} says where it stands.</li>
  *   <li>{@code voyage to <x> <z>}: sails the ark there ({@link Voyages}): it sets off after the countdown. The captain's
  *   order: no vote, no wait after mooring, no fuel burnt.</li>

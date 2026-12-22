@@ -172,7 +172,7 @@ public final class SniperNestTests {
     private static MovingState.Standing stallAt(Ground g, int south) {
         int x = g.site().centerX(), z = g.site().centerZ() + south;
         return new MovingState.Standing(MovingKinds.STALL, g.area().key(), Level.OVERWORLD, SHIPPED, new BlockPos(x, GRASS, z), Rotation.NONE,
-                new BoundingBox(x, GRASS, z, x + 2, GRASS + 3, z + 2), List.of(), new Before(), true);
+                new BoundingBox(x, GRASS, z, x + 2, GRASS + 3, z + 2), List.of(), Optional.empty(), new Before(), true);
     }
 
     /** Rejects sites near surface structures (within 32 blocks) while ignoring underground structures. */
@@ -389,7 +389,7 @@ public final class SniperNestTests {
                     // The synthetic occupants came with it, too: they and whom they summoned go as it does.
                     MovingState.Standing one = placed[0];
                     MovingState.get(server).replace(one, new MovingState.Standing(one.kind(), one.cycle(), one.dimension(), one.template(), one.origin(),
-                            one.rotation(), one.box(), List.of(occupant.getUUID(), awayOccupant.getUUID()), one.before(), true));
+                            one.rotation(), one.box(), List.of(occupant.getUUID(), awayOccupant.getUUID()), one.staysWithout(), one.before(), true));
                 })
                 .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(level.getEntity(away[0]) == null && level.getEntity(away[1]) == null
                         && level.getEntity(away[2]) == null, "the ones away from the nest did not unload")))

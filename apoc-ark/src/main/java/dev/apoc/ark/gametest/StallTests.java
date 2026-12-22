@@ -436,8 +436,13 @@ public final class StallTests {
                 .thenExecuteAfter(40, () -> h.assertTrue(stall(server).equals(Optional.of(old[0])) && !MovingJobs.busy(), "the stall moved by itself in the same area"))
                 .thenWaitUntil(Waits.eachTick(() -> h.assertFalse(level.getChunkSource().hasChunk(old[0].origin().getX() >> 4, old[0].origin().getZ() >> 4),
                         "the old stall's chunk is still loaded")))
-                .thenExecute(() -> ArkConfig.overrideShip(ArkConfig.Ship.DEFAULT.inDimension(Level.NETHER)
-                        .over(Level.OVERWORLD, first.centerX() + 5000, first.centerZ(), RADIUS)))
+                .thenExecute(() -> {
+                    // Whom it takes along goes by what its data said as it came: a data pack may have put its own over that.
+                    MovingKind k = like(MovingKinds.STALL, STAND_IN);
+                    MovingKinds.override(Map.of(MovingKinds.STALL, new MovingKind(k.templates(), k.footing(), k.movesWith(), k.count(), k.order(), k.distance(), k.gap(),
+                            k.quiet(), k.step(), k.easedStep(), k.depth(), k.height(), k.highGround(), Optional.empty(), k.processors(), k.asSaved())));
+                    ArkConfig.overrideShip(ArkConfig.Ship.DEFAULT.inDimension(Level.NETHER).over(Level.OVERWORLD, first.centerX() + 5000, first.centerZ(), RADIUS));
+                })
                 .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(stall(server).filter(s -> !s.cycle().equals(first.key())).isPresent() && !MovingJobs.busy(),
                         "no stall in the new landing area")))
                 .thenExecute(() -> {

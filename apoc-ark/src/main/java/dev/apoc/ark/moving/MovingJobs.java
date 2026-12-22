@@ -355,7 +355,7 @@ public final class MovingJobs {
             }
             if (!restoring.step(level, BLOCKS)) return;
             restoring = null;
-            setOnTop(level, one.box());
+            setOnTop(level, one.before().reach());
             survey(level, one.before().reach());
             state.forget(one);
             old.removeFirst();
@@ -364,7 +364,7 @@ public final class MovingJobs {
         }
 
         private void takeOccupants(ServerLevel level, Standing one) {
-            Optional<String> only = kind.staysWithout();
+            Optional<String> only = one.staysWithout();
             if (only.isEmpty()) state.noteGone(one.occupants());
             for (UUID who : one.occupants()) {
                 Entity occupant = level.getEntity(who);
@@ -489,8 +489,9 @@ public final class MovingJobs {
                 }
                 before.take(level, at.box());
                 // Noted before its first block: if the server stops now, it goes again.
-                this.standing = new Standing(id, cycle, level.dimension(), templateId, at.origin(), at.rotation(), at.box(), List.of(), before, false);
+                this.standing = new Standing(id, cycle, level.dimension(), templateId, at.origin(), at.rotation(), at.box(), List.of(), kind.staysWithout(), before, false);
                 state.add(standing);
+                state.keep(server);
             }
 
             boolean step() {
@@ -499,7 +500,9 @@ public final class MovingJobs {
                     BoundingBox part = new BoundingBox(c.getMinBlockX(), level.getMinBuildHeight(), c.getMinBlockZ(), c.getMaxBlockX(), level.getMaxBuildHeight(), c.getMaxBlockZ());
                     coming = brought;
                     try {
-                        template.placeInWorld(level, at.origin(), at.origin(), settings.setBoundingBox(part), level.getRandom(), Block.UPDATE_CLIENTS);
+                        template.placeInWorld(level, at.origin(), at.origin(), settings.setBoundingBox(part), level.getRandom(),
+                                // What stands beside it is not told: it would change (a torch fall off, grass break) and not be put back.
+                                Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
                     } finally {
                         coming = null;
                     }
@@ -517,6 +520,7 @@ public final class MovingJobs {
                 Camps.put(level, standing.template(), markers, at.box(), at.rotation()).forEach(e -> brought.add(e.getUUID()));
                 Standing whole = standing.whole(List.copyOf(brought));
                 state.replace(standing, whole);
+                state.keep(server);
                 survey(level, whole.before().reach());
                 NeoForge.EVENT_BUS.post(new MovingStructureEvent.Placed(level, told(whole)));
                 LOG.info("Placed {} ({}) in {} at {}, turned {}, with {} it brought{}", id, whole.template(), level.dimension().location(), at.origin(),
