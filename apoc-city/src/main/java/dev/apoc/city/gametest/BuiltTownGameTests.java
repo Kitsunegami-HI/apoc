@@ -8,11 +8,15 @@ import dev.apoc.city.lost.TownProfile;
 import dev.apoc.city.lost.Towns;
 import dev.apoc.city.town.TownSigns;
 import dev.apoc.lib.service.TownQuery;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import mcjty.lostcities.data.LostData;
 import mcjty.lostcities.setup.Registration;
 import mcjty.lostcities.varia.ChunkCoord;
@@ -21,15 +25,18 @@ import mcjty.lostcities.worldgen.lost.BuildingInfo;
 import mcjty.lostcities.worldgen.street.PlannedRoadType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -52,6 +59,13 @@ public final class BuiltTownGameTests {
     private static final String EMPTY = "gametest/empty";
     /** Half the side, in chunks, of what is generated of the town. */
     private static final int LOOK = 5;
+    /** How far from the edge of a chunk what grows may have to do with the next, in blocks. */
+    private static final int FAR = 3;
+    /** The heights at which two towns are held against each other. */
+    private static final int LOW = 60, HIGH = 130;
+    private static final TagKey<Block> NO_WALL = TagKey.create(Registries.BLOCK, ApocCity.id("no_wall"));
+    /** What the towns are dressed with here ({@link StandInGrowth}), and nothing else puts in a town. */
+    private static final Set<Block> GROWN = Set.of(Blocks.VINE, Blocks.MOSS_CARPET, Blocks.BROWN_CARPET, Blocks.TUFF_SLAB);
 
     /** Where the service says a building stands there is one, where it says town land and a road is there is a road, and out of town is neither. */
     @GameTest(template = EMPTY, timeoutTicks = 6000)
@@ -163,6 +177,46 @@ public final class BuiltTownGameTests {
         h.assertTrue(litter > 200, litter + " pieces of litter");
         h.assertTrue(rubble > 5, rubble + " heaps of rubble");
         h.succeed();
+    }
+
+    /**
+     * What grows by the edge of a chunk is the same whichever of the two is made first, and is not built over. The Lost
+     * Cities itself throws for a crack here and a pane there as it goes, and an ore or a tree of the next chunk is under
+     * a house or in front of it, so only where the two came out alike; and a few may still have to do with what is further off.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    public static void theSameGrowsWhicheverChunkIsFirst(GameTestHelper h) {
+        ServerLevel one = TestTown.level(h.getLevel().getServer()), other = TestTown.again(h.getLevel().getServer());
+        // Another town than the rest look at, so that this order is the one it is made in.
+        TownQuery.Town town = TownQuery.get().towns(one, ChunkPos.ZERO, 200).get(1);
+        List<ChunkPos> chunks = ChunkPos.rangeClosed(town.centre(), LOOK).toList();
+        chunks.forEach(c -> one.getChunk(c.x, c.z));
+        chunks.reversed().forEach(c -> other.getChunk(c.x, c.z));
+        chunks.forEach(c -> h.assertValueEqual(TownQuery.get().building(other, c), TownQuery.get().building(one, c), "the building at chunk " + c));
+        Map<BlockPos, Boolean> alike = new HashMap<>();
+        int columns = 0, same = 0;
+        List<String> not = new ArrayList<>();
+        for (BlockPos at : BlockPos.betweenClosed(new ChunkPos(town.centre().x - LOOK + 1, town.centre().z - LOOK + 1).getBlockAt(0, 0, 0), new ChunkPos(town.centre().x + LOOK - 1, town.centre().z + LOOK - 1).getBlockAt(15, 0, 15))) {
+            if ((at.getX() + FAR & 15) >= 2 * FAR && (at.getZ() + FAR & 15) >= 2 * FAR) continue;
+            if (!BlockPos.betweenClosedStream(at.offset(-1, 0, -1), at.offset(1, 0, 1)).allMatch(p -> alike.computeIfAbsent(p.immutable(), c -> bare(one, c).equals(bare(other, c))))) continue;
+            columns++;
+            for (int y = LOW; y <= HIGH; y++) {
+                BlockState here = one.getBlockState(at.atY(y)), there = other.getBlockState(at.atY(y));
+                if (GROWN.contains(here.getBlock()) != GROWN.contains(there.getBlock())) not.add(at.atY(y).toShortString() + ": " + here.getBlock() + ", the other way round " + there.getBlock());
+                else if (GROWN.contains(here.getBlock())) same++;
+            }
+        }
+        LOG.info("Made both ways round: {} columns by the edge of a chunk came out alike; {} things are grown there, and {} only the one way: {}", columns, same, not.size(), not);
+        h.assertTrue(columns > 1500 && same > 200 && not.size() * 100 < same, columns + " columns alike, " + same + " things grown there, " + not.size() + " only the one way: " + not);
+        h.succeed();
+    }
+
+    /** What a column is made of, but for what we grew, and one sort of whole block for another in the walls. */
+    private static List<Block> bare(BlockGetter level, BlockPos column) {
+        return IntStream.rangeClosed(LOW, HIGH).mapToObj(column::atY).map(at -> {
+            BlockState state = level.getBlockState(at);
+            return GROWN.contains(state.getBlock()) ? Blocks.AIR : state.isCollisionShapeFullBlock(level, at) && !state.is(NO_WALL) ? Blocks.BRICKS : state.getBlock();
+        }).toList();
     }
 
     /** A house with brothers that face other ways faces a road where one runs by; so does one of several chunks. */

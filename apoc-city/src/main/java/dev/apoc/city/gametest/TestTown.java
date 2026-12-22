@@ -11,6 +11,7 @@ import java.util.concurrent.Executor;
 import mcjty.lostcities.config.LostCityProfile;
 import mcjty.lostcities.config.ProfileSetup;
 import mcjty.lostcities.setup.Config;
+import mcjty.lostcities.worldgen.DefaultDimensionInfo;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -41,7 +42,25 @@ final class TestTown {
 
     /** With the towns of the profile we ship. */
     static ServerLevel level(MinecraftServer server) {
-        return level(server, "gametest/town", TownProfile.NAME);
+        return level(server, "gametest/town_ap", TownProfile.NAME);
+    }
+
+    /**
+     * The same once more, with nothing of it generated yet. The Lost Cities goes by the dimension's name as well as the
+     * seed: this one's has the same hash, and it is given the first one's plans of streets and highways.
+     */
+    static ServerLevel again(MinecraftServer server) {
+        ServerLevel level = level(server, "gametest/town_c2", TownProfile.NAME);
+        try {
+            for (String planner : List.of("streetPlanner", "highwayPlanner", "highwayPlanningService")) {
+                Field plan = DefaultDimensionInfo.class.getDeclaredField(planner);
+                plan.setAccessible(true);
+                plan.set(Towns.of(level), plan.get(Towns.of(level(server))));
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        return level;
     }
 
     /** With those of a profile of its own: ours, but for its world style, {@code apoc_city:gametest/<style>}. */

@@ -32,7 +32,7 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 public final class TownDressing extends Feature<Dressing> {
     /** What nothing grows up, though it is a wall by its shape: the ground, a tree. */
     static final TagKey<Block> NO_WALL = TagKey.create(Registries.BLOCK, ApocCity.id("no_wall"));
-    /** How far from a building that has come down its rubble lies. */
+    /** How far from a building that has come down its rubble lies; and the furthest that a column is looked round from. */
     private static final int RUBBLE = 3;
     /** The lowest and the highest that something may jut out over the ground to have anything hang from it. */
     private static final int LEAST_ROOM = 3, MOST_ROOM = 24;
@@ -48,7 +48,7 @@ public final class TownDressing extends Feature<Dressing> {
         if (!work.town()) return false;
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         boolean any = false;
-        for (int x = here.getMinBlockX() - 1; x <= here.getMaxBlockX() + 1; x++) for (int z = here.getMinBlockZ() - 1; z <= here.getMaxBlockZ() + 1; z++) if (work.mine(x, z)) any |= work.dress(at.set(x, 0, z));
+        for (int x = here.getMinBlockX() - RUBBLE; x <= here.getMaxBlockX() + RUBBLE; x++) for (int z = here.getMinBlockZ() - RUBBLE; z <= here.getMaxBlockZ() + RUBBLE; z++) if (work.mine(x, z)) any |= work.dress(at.set(x, 0, z));
         return any;
     }
 
@@ -80,18 +80,10 @@ public final class TownDressing extends Feature<Dressing> {
             return lot(new ChunkPos(pos));
         }
 
-        /** Whether the column is in town, has to do with this chunk, and with no other that is still to be made. */
+        /** Whether the column is in town, near enough to this chunk to have to do with it, and to no other that is still to be made. */
         boolean mine(int x, int z) {
-            ChunkPos own = new ChunkPos(x >> 4, z >> 4);
-            if (!lot(own).town()) return false;
-            boolean ours = own.equals(here);
-            if (!ours && !done(own)) return false;
-            for (Direction side : Direction.Plane.HORIZONTAL) {
-                ChunkPos next = new ChunkPos(x + side.getStepX() >> 4, z + side.getStepZ() >> 4);
-                if (next.equals(here)) ours = true;
-                else if (!next.equals(own) && !done(next)) return false;
-            }
-            return ours;
+            if (!lot(new ChunkPos(x >> 4, z >> 4)).town()) return false;
+            return ChunkPos.rangeClosed(new ChunkPos(x - RUBBLE >> 4, z - RUBBLE >> 4), new ChunkPos(x + RUBBLE >> 4, z + RUBBLE >> 4)).allMatch(c -> c.equals(here) || done(c));
         }
 
         private boolean done(ChunkPos chunk) {
