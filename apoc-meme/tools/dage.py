@@ -1,4 +1,4 @@
-"""Generate the gunner's material atlas, item badge and original mono sounds. Pillow, NumPy and FFmpeg."""
+"""Generate the gunner's material atlas, item badge and gunshot. Keep the bundled DJ track intact. Pillow, NumPy and FFmpeg."""
 from pathlib import Path
 import random
 import subprocess
@@ -55,52 +55,3 @@ t = time(.32)
 blast = noise.normal(size=t.size)
 save("shot",.77*np.tanh(1.6*blast*np.exp(-49*t)+sin(94*t+1.7*(1-np.exp(-150*t)))*np.exp(-27*t)
                         +np.convolve(blast,np.ones(15)/8,"same")*np.exp(-13*t)))
-# 144 BPM: the six-beat rise ends exactly when the gun comes up at 2.5 seconds.
-beat = 60/144
-track = np.zeros(60*rate)
-def mix(b,wave):
-    start = round(b*beat*rate)
-    chunk = track[start:start+len(wave)]
-    chunk += wave[:len(chunk)]
-def key(note):
-    return 440*2**((note-69)/12)
-def pluck(b,note,dur,vol):
-    t = time(dur*beat)
-    f = key(note)
-    env = np.minimum(1,t*220)*np.exp(-t*6)*np.minimum(1,(dur*beat-t)*50)
-    mix(b,vol*env*(sin(f*t+.11*sin(2*f*t))+ .48*sin(f*1.006*t)+ .23*sin(f*3*t)))
-t = time(2.5)
-mix(0,.16*(.4+t/2.5)*sin(155*t+82*t*t+.25*sin(4*t)))
-for i in range(18):
-    pluck(i/3, [62,65,69,72,74,77][i//3],.32,.1)
-for b in range(144):
-    bar = ((b-6)//4)%8
-    bass = [38,38,34,36,38,41,34,33][bar]
-    part = (b-6)//32
-    t = time(.35)
-    if b<6 or not (65<=b-6<71):
-        mix(b,.68*sin(53*t+2.7*(1-np.exp(-48*t)))*np.exp(-13*t))
-    if b<6:
-        continue
-    if b%2:
-        t = time(.17)
-        mix(b,.14*noise.normal(size=t.size)*np.exp(-22*t))
-    for off in [.25,.5,.75]:
-        t = time(.09)
-        mix(b+off,(.09 if off==.5 else .035)*np.diff(noise.normal(size=t.size+1))*np.exp(-48*t))
-    if part!=2 or b>76:
-        t = time(.2)
-        f = key(bass)
-        mix(b+.48,.26*(sin(f*t)+.28*sin(2*f*t)+.15*sin(3*f*t))*np.minimum(1,t*110)*np.minimum(1,(.2-t)*40))
-    melody = [[74,69,72,77,76,72,69,65],[70,65,69,72,76,79,76,72],
-              [74,77,81,79,77,76,72,69],[70,74,77,81,76,73,69,73]][bar//2]
-    i = (b-6)%8
-    note = melody[i]
-    pluck(b,note,.85,.135)
-    pluck(b+.75,note,.6,.042)
-    if i in (1,3,6) or part in (1,3):
-        pluck(b+.5,note-12,.43,.1)
-    if part in (1,3,4):
-        pluck(b+.25,bass+24,.66,.085)
-track[-rate//2:] *= np.linspace(1,0,rate//2)
-save("music",.83*np.tanh(1.26*track))
