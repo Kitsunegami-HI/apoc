@@ -72,7 +72,8 @@ public final class Collectibles {
 
     private Collectibles() {}
 
-    private static Entry add(CollectibleSpec spec) {
+    /** Before {@link #register}. */
+    static Entry add(CollectibleSpec spec) {
         DeferredBlock<CollectibleBlock> block = BLOCKS.register(spec.id(), () -> new CollectibleBlock(spec));
         DeferredItem<CollectibleItem> item = ITEMS.register(spec.id(),
                 () -> new CollectibleItem(block.get(), new Item.Properties().rarity(spec.rarity()).stacksTo(1)));

@@ -21,6 +21,10 @@
     "apoc_raid:ripe_mango_box",
     "apoc_raid:gilded_mantel_clock",
     "apoc_raid:bonfire_bonsai",
+    "apoc_raid:patient_zero_csf",
+    "apoc_raid:portable_ventilator",
+    "apoc_raid:vein_finder",
+    "apoc_raid:living_sample",
     { "id": "apoc_optics:quad", "required": false },
     { "id": "apoc_optics:white_phosphor", "required": false },
     { "id": "apoc_optics:thermal", "required": false }

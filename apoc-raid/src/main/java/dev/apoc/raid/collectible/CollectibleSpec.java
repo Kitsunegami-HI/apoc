@@ -70,14 +70,14 @@ public record CollectibleSpec(
         }
     }
 
-    private static void broadcastNearby(ServerLevel level, Vec3 pos, Component message) {
+    static void broadcastNearby(ServerLevel level, Vec3 pos, Component message) {
         List<ServerPlayer> near = level.getEntitiesOfClass(ServerPlayer.class, AABB.ofSize(pos, 16, 10, 16));
         for (ServerPlayer p : near) {
             p.displayClientMessage(message, true);
         }
     }
 
-    private static void tell(Player player, Component message) {
+    static void tell(Player player, Component message) {
         if (player instanceof ServerPlayer server) {
             server.displayClientMessage(message, true);
         }

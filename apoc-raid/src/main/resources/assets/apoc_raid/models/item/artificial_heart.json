@@ -1,0 +1,27 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_raid:item/artificial_heart"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_raid:item/artificial_heart"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_raid:item/collectible/artificial_heart"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/artificial_heart"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_raid:item/collectible/artificial_heart"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/artificial_heart"
+    }
+  }
+}

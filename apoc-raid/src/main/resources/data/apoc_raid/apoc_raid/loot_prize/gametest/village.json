@@ -1,0 +1,6 @@
+{
+  "structures": ["#minecraft:village"],
+  "sort": "gametest",
+  "chance": 1,
+  "items": [{ "item": "minecraft:wet_sponge" }]
+}

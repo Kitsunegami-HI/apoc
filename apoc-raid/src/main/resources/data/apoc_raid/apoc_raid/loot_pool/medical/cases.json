@@ -1,0 +1,16 @@
+{
+  "structures": ["#apoc_raid:medical"],
+  "sort": "goods",
+  "items": [
+    {"item": "apoc_raid:pulse_oximeter", "max": 2, "weight": 8, "worth": 26},
+    {"item": "apoc_raid:blood_pressure_monitor", "weight": 8, "worth": 29},
+    {"item": "apoc_raid:ophthalmoscope_set", "weight": 12, "worth": 72},
+    {"item": "apoc_raid:portable_centrifuge", "weight": 12, "worth": 88},
+    {"item": "apoc_raid:infusion_pump", "weight": 14, "worth": 155},
+    {"item": "apoc_raid:portable_ultrasound", "weight": 14, "worth": 190},
+    {"item": "apoc_raid:portable_ventilator", "weight": 14, "worth": 380},
+    {"item": "apoc_raid:vein_finder", "weight": 12, "worth": 460},
+    {"item": "apoc_raid:artificial_heart", "weight": 6, "worth": 780},
+    {"item": "apoc_raid:ecmo_machine", "weight": 5, "worth": 1250}
+  ]
+}
