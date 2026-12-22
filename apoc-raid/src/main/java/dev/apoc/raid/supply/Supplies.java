@@ -384,6 +384,11 @@ public final class Supplies {
     // ---- on the ground
 
     private static void tend(ServerLevel level, SupplyDrops all, Drop drop, SupplyRules rules, long now) {
+        // Opened, and the server went down before that was written; its chunk was, with the crate open.
+        if (!drop.opened() && !drop.stripped() && crate(level, drop).filter(c -> c.state() == SupplyCrate.State.OPEN).isPresent()) {
+            drop.open();
+            all.setDirty();
+        }
         List<ServerPlayer> near = near(level, drop.pos(), rules.aloneRange());
         Drop.Due due = drop.look(now, !near.isEmpty(), SpawnSquads.any(level, guards), rules);
         // The infected its landing drew: there once somebody is.
@@ -435,7 +440,8 @@ public final class Supplies {
     private static void smoke(ServerLevel level, Drop drop, SupplyRules rules) {
         if (drop.smokes() && !SmokeColumns.burning(drop.smoke)) {
             // Lit again after a restart, it stands there as high as it was.
-            drop.smoke = SmokeColumns.light(level, Vec3.atBottomCenterOf(drop.pos()).add(0, 1.1, 0), rules.smokeHeight(), SMOKE_RADIUS, SMOKE, drop.landedAt(), SmokeColumns.NEVER);
+            Vec3 foot = crate(level, drop).map(Entity::position).orElse(Vec3.atBottomCenterOf(drop.pos()));
+            drop.smoke = SmokeColumns.light(level, foot.add(0, 1.1, 0), rules.smokeHeight(), SMOKE_RADIUS, SMOKE, drop.landedAt(), SmokeColumns.NEVER);
         } else if (!drop.smokes() && drop.smoke != 0) {
             SmokeColumns.putOut(drop.smoke);
             drop.smoke = 0;
@@ -451,17 +457,22 @@ public final class Supplies {
         return SupplyDrops.of(level.getServer()).get(crate.drop()).flatMap(Drop::crate).filter(crate.getUUID()::equals).isPresent();
     }
 
-    /** Somebody opens {@code crate}. */
+    /** Somebody opens {@code crate}: as they find it, with what was due before they came done. */
     public static void open(SupplyCrate crate) {
         if (!(crate.level() instanceof ServerLevel level) || crate.state() != SupplyCrate.State.SHUT) return;
-        crate.setState(SupplyCrate.State.OPEN);
-        level.playSound(null, crate, OPEN.get(), SoundSource.BLOCKS, 1, 0.95f + level.getRandom().nextFloat() * 0.1f);
         SupplyDrops all = SupplyDrops.of(level.getServer());
-        all.get(crate.drop()).ifPresent(drop -> {
-            drop.open();
-            smoke(level, drop, RaidConfig.supplies());
-            all.setDirty();
-        });
+        SupplyRules rules = RaidConfig.supplies();
+        Drop drop = all.get(crate.drop()).orElse(null);
+        if (drop != null) settle(level, drop, rules);
+        // Unless the squad has been at it.
+        if (crate.state() == SupplyCrate.State.SHUT) {
+            crate.setState(SupplyCrate.State.OPEN);
+            level.playSound(null, crate, OPEN.get(), SoundSource.BLOCKS, 1, 0.95f + level.getRandom().nextFloat() * 0.1f);
+            if (drop != null) drop.open();
+        }
+        if (drop == null) return;
+        smoke(level, drop, rules);
+        all.setDirty();
     }
 
     /** {@code crate} was taken away by hand: its drop is over. */

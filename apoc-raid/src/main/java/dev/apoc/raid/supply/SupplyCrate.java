@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.Util;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -27,7 +28,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * A crate of supplies: it comes down out of the sky, stands where it lands, and is searched. What becomes of it is its
@@ -62,6 +65,8 @@ public class SupplyCrate extends Entity implements SearchableEntity {
     public static final int SETTLE_TICKS = 40;
     /** How long its lid takes to open. */
     private static final int OPEN_TICKS = 8;
+    /** How deep it lies in water, and how fast it comes up to that from under it, in blocks a tick. */
+    private static final double DRAUGHT = 0.35, RISE = 0.1;
 
     private final SearchState search = new SearchState();
     private int drop;
@@ -180,12 +185,35 @@ public class SupplyCrate extends Entity implements SearchableEntity {
             // At a steady pace, on the client too: it is told where the crate is only now and then.
             setDeltaMovement(0, -entityData.get(SPEED), 0);
             move(MoverType.SELF, getDeltaMovement());
-            if (level() instanceof ServerLevel level && (onGround() || getY() <= level.getMinBuildHeight())) land(level);
-        } else if (!onGround() || (tickCount + getId()) % 4 == 0) {
+            boolean down = floats(Double.MAX_VALUE) || onGround() || getY() <= level().getMinBuildHeight();
+            if (down && level() instanceof ServerLevel level) land(level);
+        } else if (!floats(RISE) && (!onGround() || (tickCount + getId()) % 4 == 0)) {
             // Its ground dug away, it falls on.
             setDeltaMovement(0, onGround() ? -0.04 : getDeltaMovement().y * 0.98 - 0.04, 0);
             move(MoverType.SELF, getDeltaMovement());
         }
+    }
+
+    /** Whether it is borne by the water (or lava) its foot is in: then it comes up to float there, by {@code most} at once. */
+    private boolean floats(double most) {
+        double line = waterline() - DRAUGHT;
+        // A hair over it is still on it: the client is told where it is less exactly.
+        if (getY() > line + 0.01) return false;
+        setPos(getX(), Math.min(line, getY() + most), getZ());
+        setDeltaMovement(Vec3.ZERO);
+        return true;
+    }
+
+    /** How high what its foot is in reaches there, if that is a fluid; else lower than anything. */
+    private double waterline() {
+        BlockPos at = blockPosition();
+        FluidState fluid = level().getFluidState(at);
+        if (fluid.isEmpty()) return Double.NEGATIVE_INFINITY;
+        for (FluidState over = level().getFluidState(at.above()); !over.isEmpty(); over = level().getFluidState(at.above())) {
+            at = at.above();
+            fluid = over;
+        }
+        return at.getY() + fluid.getHeight(level(), at);
     }
 
     void land(ServerLevel level) {

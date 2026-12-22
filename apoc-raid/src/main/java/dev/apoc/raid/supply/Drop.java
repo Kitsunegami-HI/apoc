@@ -223,8 +223,10 @@ public final class Drop {
         waveOwed = kind == SupplyCrate.Kind.SURVIVORS;
     }
 
+    /** Somebody has opened it. If the squad was to have emptied it by then and has not, they came too late. */
     void open() {
         opened = true;
+        if (!stripped) emptied = false;
     }
 
     void waveCame() {
