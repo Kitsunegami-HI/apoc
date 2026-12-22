@@ -445,7 +445,7 @@ def cabin_lift() -> Block:
     b = Block(NS + 'cabin_lift')
     b.box((0, 0, 0), (16, 1, 16), {'up': rosette, 'side': flat(CHAMPAGNE[4]), 'down': stone()})
     b.box((0, 31, 0), (16, 32, 16), {'up': rosette, 'side': flat(CHAMPAGNE[5]), 'down': ivory(5)})
-    b.plane((4, 30.96, 4), (12, 30.96, 12), 'down', lambda t: MILK[4 + min(2, t.edge)], lit=True)
+    b.plane((4, 30.7, 4), (12, 30.7, 12), 'down', lambda t: MILK[4 + min(2, t.edge)], lit=True)
 
     def panel(t: Tx) -> Colour:
         # Slim flutes and a continuous chair rail, with a fan of gold leaves at its centre.
@@ -469,8 +469,9 @@ def cabin_lift() -> Block:
                     return CHAMPAGNE[5 if y in (4, 28) else 3]
                 return IVORY[5 + (t.i == 0)] if 4 < y < 26 else STONE[4]
             b.box((x, lo, 0), (x + 2, hi, 2), post, skip=('up', 'down', 'south'))
-            face, edge = ('east', 2.03) if x == 0 else ('west', 13.97)
-            b.plane((edge, max(4, lo), 2), (edge, min(hi, 26), 3), face, flat(MILK[4]), lit=True)
+            edge = 2 if x == 0 else 13.7
+            b.box((edge, max(4, lo), 2), (edge + 0.3, min(hi, 26), 3), flat(MILK[4]), lit=True,
+                  skip=('west' if x == 0 else 'east', 'up' if lo == 1 else 'down'))
     # The arch springs from the side posts. Keep the central ten texels clear for a standing player.
     for x in (2, 13):
         b.box((x, 27, 0), (x + 1, 31, 2), trimmed(ivory(5)), skip=('up',))

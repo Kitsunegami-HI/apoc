@@ -135,11 +135,15 @@ def build() -> Model:
     wall, low = octagon(11, 4), octagon(8, 3)
     for k in range(8):
         (ax, az), (bx, bz) = wall[k], wall[(k + 1) % 8]
-        m.plate(pod, [(ax, FLOOR, az), (bx, FLOOR, bz), (bx, RIM, bz), (ax, RIM, az)], (0, 12, 0), front if k == 0 else hull, inside, grow=0.1)
+        side = [(ax, FLOOR, az), (bx, FLOOR, bz), (bx, RIM, bz), (ax, RIM, az)]
+        m.plate(pod, side, (0, 12, 0), front if k == 0 else hull, grow=0.1)
+        # Its inside is a sheet of its own, a little behind the inner sides of the rim's bars and not in one plane with them.
+        m.plate(pod, side, (0, 12, 0), None, inside, grow=0.1, proud=0.3)
         (cx, cz), (dx, dz) = low[k], low[(k + 1) % 8]
         m.plate(pod, [(ax, FLOOR, az), (bx, FLOOR, bz), (dx, 2, dz), (cx, 2, cz)], (0, 12, 0), belly, grow=0.3)
         m.beam(pod, (ax, FLOOR - 0.5, az), (ax, RIM, az), 2, 2, rib, towards=(ax, 0, az), share='rib')
-        m.beam(pod, (ax, RIM - 0.5, az), (bx, RIM - 0.5, bz), 2, 2, rim, share='rim' if k % 2 else 'rim_flat')
+        h = RIM - 0.5 + 0.3 * (k % 2)              # every other bar a little higher, for they cross at the corners
+        m.beam(pod, (ax, h, az), (bx, h, bz), 2, 2, rim, share='rim' if k % 2 else 'rim_flat')
     m.plate(pod, [(x, 2, z) for x, z in low], (0, 12, 0), belly, grow=0.3)
     m.plate(pod, [(x, 9, z) for x, z in wall], (0, 0, 0), inside, grow=0)
     # What is seen of its load with the cap up: ammunition, a case of medicine, rations.

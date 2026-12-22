@@ -256,8 +256,8 @@ def block_btx_pro_9000(active: bool = False) -> Block:
             return OBSIDIAN[1]  # subtle engraved lettering rhythm
         return GOLD[6 if tx.face == 'up' else 5 if tx.j == 0 else 4]
 
-    b.box((2.2, 6.75, 4.35), (13.8, 7.2, 4.5), blackout_strip, skip=('south',))
-    b.box((1.35, 3.6, 5.4), (1.5, 5.3, 10.6), _gold(5, 'gpu_west_trim'), skip=('east',))
+    b.box((2.2, 6.75, 4.2), (13.8, 7.2, 4.5), blackout_strip, skip=('south',))
+    b.box((1.2, 3.6, 5.4), (1.5, 5.3, 10.6), _gold(5, 'gpu_west_trim'), skip=('east',))
 
     # Brushed dark-steel PCIe IO bracket on the east side
     def io_bracket(tx: Tx) -> Colour:
@@ -265,7 +265,7 @@ def block_btx_pro_9000(active: bool = False) -> Block:
             return OBSIDIAN[0]  # DisplayPort / HDMI vents
         return P.IRON[4 if tx.j == 0 else 3 if tx.face == 'east' else 2]
 
-    b.box((14.5, 1.3, 4.8), (14.85, 7.6, 11.2), io_bracket, skip=('west',))
+    b.box((14.5, 1.3, 4.8), (14.85, 7.7, 11.2), io_bracket)
 
     # Crimson/amber LED status bar along top-front edge (lit=True vibrant #FF2A3C when active)
     def led_bar(tx: Tx) -> Colour:
@@ -279,8 +279,8 @@ def block_btx_pro_9000(active: bool = False) -> Block:
     if active:
         hub_paint = lambda tx: CRIMSON[5 if tx.edge == 0 else 6]
         for fcx in (4.0, 8.0, 12.0):
-            b.box((fcx - 0.35, 3.85, 4.38), (fcx + 0.35, 4.55, 4.5), hub_paint, skip=('south',), lit=True)
-        b.box((2.8, 1.75, 4.38), (13.2, 2.05, 4.5), lambda tx: CRIMSON[4], skip=('south',), lit=True)
+            b.box((fcx - 0.35, 3.85, 4.2), (fcx + 0.35, 4.55, 4.5), hub_paint, skip=('south',), lit=True)
+        b.box((2.8, 1.75, 4.2), (13.2, 2.05, 4.5), lambda tx: CRIMSON[4], skip=('south',), lit=True)
 
     return b
 
@@ -374,7 +374,7 @@ def block_golden_phonograph(active: bool = False) -> Block:
     b.box((10.5, 4.0, 10.5), (12.1, 5.8, 12.1), _brass(4, 'horn_base'), skip=('down',))
     arm = b.part('tonearm', ('y', 28, (11.3, 5.1, 11.3)))
     b.box((11.0, 4.9, 7.3), (11.6, 5.35, 11.3), _brass(5, 'arm_tube'), part=arm)
-    b.box((10.65, 4.65, 6.6), (11.95, 5.45, 7.3), _gold(5, 'reproducer'), skip=('south',), part=arm)
+    b.box((10.65, 4.65, 6.6), (11.95, 5.45, 7.3), _gold(5, 'reproducer'), part=arm)
     b.box((11.2, 4.35, 6.85), (11.4, 4.65, 7.05), _metal(P.IRON, 5, 'needle'), skip=('up',), part=arm)
 
     # --- Multi-segment flared pure-gold gramophone horn (angled forward-left via b.part) ---
@@ -385,13 +385,13 @@ def block_golden_phonograph(active: bool = False) -> Block:
     horn_inside = _gold(2, 'horn_inner')
 
     b.box((10.7, 5.6, 10.7), (11.9, 7.2, 11.9), horn_gold, skip=('up',), part=horn)
-    b.box((10.3, 7.2, 10.3), (12.3, 8.9, 12.3), horn_gold, skip=('down', 'up'), part=horn)
-    b.box((9.6, 8.9, 9.6), (13.0, 10.6, 13.0), horn_gold, skip=('down', 'up'), part=horn)
+    b.box((10.3, 7.2, 10.3), (12.3, 8.9, 12.3), horn_gold, skip=('up',), part=horn)
+    b.box((9.6, 8.9, 9.6), (13.0, 10.6, 13.0), horn_gold, skip=('up',), part=horn)
     # Upper flare: its 'up' face forms the deep shadowed bell throat visible inside the hollow mouth
     b.box(
         (8.7, 10.6, 8.7), (13.9, 12.1, 13.9),
         {'up': _gold(1, 'horn_throat'), 'all': horn_gold},
-        skip=('down',), part=horn,
+        part=horn,
     )
 
     # Hollow morning-glory bell mouth: 4 thick fluted golden rim petals (zero overlap)
@@ -478,15 +478,15 @@ def block_golden_lion_statue(active: bool = False) -> Block:
         return GOLD[i]
 
     # Neck & chest rise
-    b.box((4.8, 2.5, 5.5), (11.2, 5.2, 11.0), mane_paint, skip=('down', 'up'))
+    b.box((4.8, 2.5, 5.5), (11.2, 5.2, 11.0), mane_paint, skip=('down',))
     # Lower chest mane ruff cascading forward under the chin
-    b.box((4.6, 3.6, 4.5), (11.4, 5.6, 5.5), mane_paint, skip=('south',))
+    b.box((4.6, 3.6, 4.5), (11.4, 5.6, 5.5), mane_paint)
     # Grand outer mane halo
     b.box((2.8, 5.2, 6.4), (13.2, 11.8, 11.2), mane_paint)
     # Upper crown mane crest
     b.box((4.0, 11.8, 6.8), (12.0, 13.0, 10.8), mane_paint, skip=('down',))
     # Rear mane volume
-    b.box((3.8, 4.6, 11.2), (12.2, 11.2, 12.4), mane_paint, skip=('north',))
+    b.box((3.8, 4.6, 11.2), (12.2, 11.2, 12.4), mane_paint)
     # Cheek mane ruffs framing both sides of the face
     b.box((3.3, 5.6, 5.2), (4.9, 10.8, 6.4), mane_paint, skip=('south',))
     b.box((11.1, 5.6, 5.2), (12.7, 10.8, 6.4), mane_paint, skip=('south',))
@@ -514,11 +514,11 @@ def block_golden_lion_statue(active: bool = False) -> Block:
     b.box((4.7, 9.2, 3.7), (11.3, 10.4, 4.4), brow_paint, skip=('south',))
 
     # Sculpted ears peeking through the crown mane
-    b.box((4.2, 10.8, 5.4), (5.6, 12.2, 6.4), _gold(5, 'ear_w'), skip=('down', 'south'))
-    b.box((10.4, 10.8, 5.4), (11.8, 12.2, 6.4), _gold(5, 'ear_e'), skip=('down', 'south'))
+    b.box((4.2, 10.8, 5.4), (5.6, 12.2, 6.4), _gold(5, 'ear_w'))
+    b.box((10.4, 10.8, 5.4), (11.8, 12.2, 6.4), _gold(5, 'ear_e'))
 
     # Nose bridge, broad muzzle with dark lion nose & whisker dimples, lower jaw
-    b.box((6.6, 7.6, 3.1), (9.4, 9.2, 4.4), _gold(5, 'nose_bridge'), skip=('south', 'up'))
+    b.box((6.6, 7.6, 3.1), (9.4, 9.2, 4.4), _gold(5, 'nose_bridge'), skip=('south',))
 
     def muzzle_paint(tx: Tx) -> Colour:
         if tx.face == 'north':
@@ -682,14 +682,14 @@ def block_jeweled_music_egg(active: bool = False) -> Block:
     b = Block(_model_path('jeweled_music_egg', active))
 
     # --- Golden tripod stand (y = 0..2.2) ---
-    b.box((5.2, 0.0, 5.2), (10.8, 0.55, 10.8), _gold(4, 'egg_ring'))
+    b.box((5.2, 0.15, 5.2), (10.8, 0.55, 10.8), _gold(4, 'egg_ring'))
     b.box((6.4, 1.5, 6.4), (9.6, 2.2, 9.6), _gold(5, 'egg_cup'))
 
     leg_gold = _gold(5, 'egg_leg')
     for idx, deg in enumerate((0, 120, 240)):
         leg = b.part(f'tripod_{idx}', ('y', deg, (8.0, 0.0, 8.0)))
-        b.box((7.45, 0.0, 4.4), (8.55, 0.6, 5.6), leg_gold, part=leg)
-        b.box((7.55, 0.6, 5.0), (8.45, 2.0, 6.4), leg_gold, skip=('down',), part=leg)
+        b.box((7.45, 0.0, 4.4), (8.55, 0.7, 5.6), leg_gold, part=leg)
+        b.box((7.55, 0.7, 5.0), (8.45, 2.0, 6.4), leg_gold, part=leg)
 
     # --- Royal-blue enamel & gold filigree painter with pale diamond glints ---
     def enamel_filigree(tx: Tx) -> Colour:
@@ -712,8 +712,8 @@ def block_jeweled_music_egg(active: bool = False) -> Block:
         return GOLD[6 if tx.face == 'up' else 5 if tx.j == 0 else 3]
 
     # Lower half of the Fabergé egg (y = 2.2..6.8)
-    b.box((5.6, 2.2, 5.6), (10.4, 3.4, 10.4), enamel_filigree, skip=('down', 'up'))
-    b.box((4.7, 3.4, 4.7), (11.3, 5.8, 11.3), enamel_filigree, skip=('down', 'up'))
+    b.box((5.6, 2.2, 5.6), (10.4, 3.4, 10.4), enamel_filigree, skip=('up',))
+    b.box((4.7, 3.4, 4.7), (11.3, 5.8, 11.3), enamel_filigree, skip=('up',))
     b.box((4.5, 5.8, 4.5), (11.5, 6.8, 11.5), jewel_band)
 
     # --- Upper egg dome: 4 hinged golden-blue petals that tilt outward when active ---
@@ -764,17 +764,17 @@ def block_jeweled_music_egg(active: bool = False) -> Block:
                 return OBSIDIAN[0]
             return GOLD[7 if tx.face == 'up' else 6]
 
-        b.box((7.4, 9.1, 6.6), (8.6, 10.1, 7.8), bird_head, skip=('down',), lit=True)
+        b.box((7.4, 9.1, 6.6), (8.6, 10.1, 7.8), bird_head, lit=True)
         # Tiny sparkling diamond-gold beak pointing north
         b.box((7.75, 9.3, 6.0), (8.25, 9.7, 6.6), lambda tx: DIAMOND[5], skip=('south',), lit=True)
         # Upturned golden tail feather
-        b.box((7.5, 8.6, 9.2), (8.5, 9.7, 10.2), bird_glow, skip=('north',), lit=True)
+        b.box((7.5, 8.6, 9.2), (8.5, 9.7, 10.2), bird_glow, lit=True)
 
         # Two spread singing wings angled upward via b.part
         ww = b.part('wing_w', ('z', 28, (7.1, 8.8, 8.1)))
         we = b.part('wing_e', ('z', -28, (8.9, 8.8, 8.1)))
-        b.box((5.6, 8.5, 7.3), (7.1, 9.0, 9.0), bird_glow, skip=('east',), lit=True, part=ww)
-        b.box((8.9, 8.5, 7.3), (10.4, 9.0, 9.0), bird_glow, skip=('west',), lit=True, part=we)
+        b.box((5.6, 8.5, 7.3), (7.1, 9.0, 9.0), bird_glow, lit=True, part=ww)
+        b.box((8.9, 8.5, 7.3), (10.4, 9.0, 9.0), bird_glow, lit=True, part=we)
 
     return b
 

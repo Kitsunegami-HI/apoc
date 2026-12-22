@@ -304,8 +304,8 @@
       }
     },
     {
-      "from": [4, 23, 0.4],
-      "to": [12, 24, 1.8],
+      "from": [4, 22.7, 0.4],
+      "to": [12, 23.7, 1.8],
       "neoforge_data": {
         "ambient_occlusion": false
       },

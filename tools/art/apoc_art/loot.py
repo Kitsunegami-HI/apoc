@@ -22,10 +22,35 @@ from .px import Canvas, h01, mix
 VERSIONS = (('A', '铜箍木箱'), ('B', '铁皮储物柜'), ('C', '方舟补给箱'))
 
 
+def proud_lid(front: str, side: str, top: str, bottom: str) -> list[dict]:
+    """The lid of a box a block wide: it fills its block from 13 up, with a ledge half a texel proud along each side. The
+    ledges lie a little under the top and stop short of the corners, for what stands beside the box has faces in the
+    planes of its top and its corners, and two faces in one plane flicker."""
+    a, b, h = 0.3, 15.7, 15.7
+
+    def f(tex: str, *uv, **cull) -> dict:
+        return {'uv': list(uv), 'texture': '#' + tex, **cull}
+    on = lambda d: {'cullface': d}
+    ends = lambda *faces: {d: f(side, 0, 0.3, 0.5, 3) for d in faces}
+    return [
+        {'from': [0, 13, 0], 'to': [16, 16, 16], 'faces': {
+            'north': f(front, 0, 0, 16, 3, **on('north')), 'south': f(side, 0, 0, 16, 3, **on('south')),
+            'east': f(side, 0, 0, 16, 3, **on('east')), 'west': f(side, 0, 0, 16, 3, **on('west')),
+            'up': f(top, 0, 0, 16, 16, **on('up'))}},
+        {'from': [a, 13, -0.5], 'to': [b, h, 0], 'faces': {
+            'north': f(front, a, 0.3, b, 3), 'up': f(top, a, 0, b, 0.5), 'down': f(bottom, a, 15.5, b, 16), **ends('west', 'east')}},
+        {'from': [a, 13, 16], 'to': [b, h, 16.5], 'faces': {
+            'south': f(side, a, 0.3, b, 3), 'up': f(top, a, 15.5, b, 16), 'down': f(bottom, a, 0, b, 0.5), **ends('west', 'east')}},
+        {'from': [-0.5, 13, a], 'to': [0, h, b], 'faces': {
+            'west': f(side, a, 0.3, b, 3), 'up': f(top, 0, a, 0.5, b), 'down': f(bottom, 0, a, 0.5, b), **ends('north', 'south')}},
+        {'from': [16, 13, a], 'to': [16.5, h, b], 'faces': {
+            'east': f(side, a, 0.3, b, 3), 'up': f(top, 15.5, a, 16, b), 'down': f(bottom, 15.5, a, 16, b), **ends('north', 'south')}},
+    ]
+
+
 def model(textures: dict[str, str]) -> dict:
     """The block model; {@code textures} maps front, side, top, bottom to texture ids."""
     body_uv = [0, 3, 16, 16]
-    lid_uv = [0, 0, 16, 3]
     hasp_side = [6, 3, 7, 8]
     return {
         'parent': 'minecraft:block/block',
@@ -38,14 +63,7 @@ def model(textures: dict[str, str]) -> dict:
                 'west': {'uv': body_uv, 'texture': '#side', 'cullface': 'west'},
                 'down': {'uv': [0, 0, 16, 16], 'texture': '#bottom', 'cullface': 'down'},
             }},
-            {'from': [-0.5, 13, -0.5], 'to': [16.5, 16, 16.5], 'faces': {
-                'north': {'uv': lid_uv, 'texture': '#front'},
-                'south': {'uv': lid_uv, 'texture': '#side'},
-                'east': {'uv': lid_uv, 'texture': '#side'},
-                'west': {'uv': lid_uv, 'texture': '#side'},
-                'up': {'uv': [0, 0, 16, 16], 'texture': '#top', 'cullface': 'up'},
-                'down': {'uv': [0, 0, 16, 16], 'texture': '#bottom'},
-            }},
+            *proud_lid('front', 'side', 'top', 'bottom'),
             # The hasp: the same texels as the front behind it, a texel proud of the body.
             {'from': [6, 8, -1], 'to': [10, 13, 0], 'faces': {
                 'north': {'uv': [6, 3, 10, 8], 'texture': '#front'},

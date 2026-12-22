@@ -732,7 +732,7 @@ def model_molotov(b: Block) -> None:
     # Bottle lower body + upper taper + neck.
     b.box((5.4, 0.8, 5.4), (10.6, 7.4, 10.6), glass)
     # Visible golden fuel band wrap inside mid-section (no coplanar face with body).
-    b.box((5.35, 2.0, 5.35), (10.65, 5.2, 10.65), _speckle(HAZARD, 2, 'fuel'))
+    b.box((5.2, 2.0, 5.2), (10.8, 5.2, 10.8), _speckle(HAZARD, 2, 'fuel'))
     b.box((6.1, 7.4, 6.1), (9.9, 9.6, 9.9), glass, skip=('down',))
     b.box((6.8, 9.6, 6.8), (9.2, 12.2, 9.2), glass, skip=('down',))
     b.box((6.5, 11.7, 6.5), (9.5, 12.3, 9.5), glass)
@@ -746,8 +746,8 @@ def model_thermite(b: Block) -> None:
     body = _speckle(THERMITE_SLATE, 2, 'therm')
     b.box((5.3, 1.0, 5.3), (10.7, 10.6, 10.7), body)
     # Distinct violet + red thermite hazard bands.
-    b.box((5.2, 7.2, 5.2), (10.8, 8.8, 10.8), _flat(VIOLET[3]))
-    b.box((5.2, 5.8, 5.2), (10.8, 6.8, 10.8), _flat(RED[3]))
+    b.box((5.1, 7.2, 5.1), (10.9, 8.8, 10.9), _flat(VIOLET[3]))
+    b.box((5.1, 5.8, 5.1), (10.9, 6.8, 10.9), _flat(RED[3]))
     b.box((6.0, 10.6, 6.0), (10.0, 11.4, 10.0), _flat(P.IRON[4]), skip=('down',))
     _uzrgm_fuze(b, 11.4, P.IRON, P.CHARCOAL)
 
@@ -764,7 +764,7 @@ def model_c4_item(b: Block) -> None:
     putty = _speckle(C4_PUTTY, 3, 'c4')
     b.box((4.0, 5.2, 5.2), (12.0, 8.8, 10.8), putty)
     for xx in (5.0, 10.0):
-        b.box((xx, 5.1, 5.1), (xx + 1.0, 8.9, 10.9), _flat(OLIVE_DARK[2]))
+        b.box((xx, 5.0, 5.0), (xx + 1.0, 9.0, 11.0), _flat(OLIVE_DARK[2]))
     b.box((6.4, 8.8, 6.4), (9.6, 10.3, 9.6), _flat(P.CHARCOAL[2]), skip=('down',))
     b.box((8.6, 10.3, 6.8), (9.2, 10.8, 7.4), _flat(LED_ON), skip=('down',), lit=True)
     b.box((6.8, 10.3, 8.6), (7.3, 14.2, 9.1), _flat(P.IRON[5]), skip=('down',))
@@ -829,7 +829,7 @@ def model_nine_bang(b: Block) -> None:
         return P.CHARCOAL[2]
 
     b.box((5.0, 1.2, 5.0), (11.0, 10.8, 11.0), paint)
-    b.box((4.85, 8.2, 4.85), (11.15, 9.3, 11.15), _flat(HAZARD[3]))
+    b.box((4.8, 8.2, 4.8), (11.2, 9.3, 11.2), _flat(HAZARD[3]))
     b.box((5.7, 10.8, 5.7), (10.3, 11.4, 10.3), _flat(P.IRON[4]), skip=('down',))
     _uzrgm_fuze(b, 11.4, P.IRON, P.CHARCOAL)
 
@@ -845,25 +845,25 @@ def model_stinger(b: Block) -> None:
 
 def model_cs_gas(b: Block) -> None:
     b.box((5.1, 1.0, 5.1), (10.9, 10.8, 10.9), _speckle(ALUMINUM, 2, 'cs'))
-    b.box((4.95, 6.9, 4.95), (11.05, 8.9, 11.05), _flat(RED[3]))
-    b.box((5.0, 0.95, 5.0), (11.0, 1.8, 11.0), _flat(ALUMINUM[1]))
+    b.box((4.9, 6.9, 4.9), (11.1, 8.9, 11.1), _flat(RED[3]))
+    b.box((4.9, 0.8, 4.9), (11.1, 1.8, 11.1), _flat(ALUMINUM[1]))
     b.box((5.8, 10.8, 5.8), (10.2, 11.5, 10.2), _flat(P.CHARCOAL[2]), skip=('down',))
     _uzrgm_fuze(b, 11.5, P.IRON, P.CHARCOAL)
 
 
 def _model_m18(b: Block, band_ramp) -> None:
     b.box((5.2, 1.0, 5.2), (10.8, 10.8, 10.8), _speckle(OLIVE_LIGHT, 2, 'm18'))
-    b.box((5.05, 9.0, 5.05), (10.95, 10.85, 10.95), _flat(band_ramp[3]))
-    b.box((5.05, 6.4, 5.05), (10.95, 7.6, 10.95), _flat(band_ramp[4]))
-    b.box((6.0, 10.85, 6.0), (10.0, 11.4, 10.0), _flat(P.IRON[4]), skip=('down',))
+    b.box((5.0, 9.0, 5.0), (11.0, 11.0, 11.0), _flat(band_ramp[3]))
+    b.box((5.0, 6.4, 5.0), (11.0, 7.6, 11.0), _flat(band_ramp[4]))
+    b.box((6.0, 11.0, 6.0), (10.0, 11.4, 10.0), _flat(P.IRON[4]), skip=('down',))
     _uzrgm_fuze(b, 11.4, P.IRON, OLIVE_DARK)
 
 
 def model_rdg2b(b: Block) -> None:
-    b.box((5.9, 0.9, 5.9), (10.1, 13.8, 10.1), _speckle(KRAFT_TAN, 2, 'rdg'))
+    b.box((5.9, 0.95, 5.9), (10.1, 13.7, 10.1), _speckle(KRAFT_TAN, 2, 'rdg'))
     b.box((5.7, 0.75, 5.7), (10.3, 2.2, 10.3), _flat(P.CHARCOAL[2]))
     b.box((5.7, 12.4, 5.7), (10.3, 13.9, 10.3), _flat(P.CHARCOAL[2]))
-    b.box((5.8, 6.8, 5.8), (10.2, 8.2, 10.2), _flat(P.CHARCOAL[3]))
+    b.box((5.7, 6.8, 5.7), (10.3, 8.2, 10.3), _flat(P.CHARCOAL[3]))
     b.box((6.8, 13.9, 6.8), (9.2, 14.8, 9.2), _flat(P.IRON[4]), skip=('down',))
 
 
@@ -876,8 +876,8 @@ def _model_chemlight(b: Block, tube_ramp, glow: bool, ring_color=None) -> None:
 
 def model_road_flare(b: Block) -> None:
     b.box((6.7, 1.0, 6.7), (9.3, 13.2, 9.3), _speckle(RED, 2, 'flare'))
-    b.box((6.55, 8.6, 6.55), (9.45, 9.9, 9.45), _flat(P.CALCITE[4]))
-    b.box((6.55, 0.8, 6.55), (9.45, 2.3, 9.45), _flat(P.CHARCOAL[2]))
+    b.box((6.5, 8.6, 6.5), (9.5, 9.9, 9.5), _flat(P.CALCITE[4]))
+    b.box((6.5, 0.8, 6.5), (9.5, 2.3, 9.5), _flat(P.CHARCOAL[2]))
     b.box((7.0, 13.2, 7.0), (9.0, 14.6, 9.0), _flat(FLAME[3]), skip=('down',), lit=True)
     b.box((7.4, 14.6, 7.4), (8.6, 15.6, 8.6), _flat(FLAME[4]), skip=('down',), lit=True)
 
@@ -967,9 +967,9 @@ def _block_c2(armed: bool) -> Block:
 def _block_c4(armed: bool) -> Block:
     b = Block('apoc_gear:block/c4_charge_armed' if armed else 'apoc_gear:block/c4_charge')
     # Facing=up base: sits flush at y=0 against floor/clicked face.
-    b.box((3.8, 0.04, 5.0), (12.2, 3.2, 11.0), _speckle(C4_PUTTY, 3, 'c4_blk'))
+    b.box((3.8, 0.2, 5.0), (12.2, 3.2, 11.0), _speckle(C4_PUTTY, 3, 'c4_blk'))
     for xx in (4.8, 10.2):
-        b.box((xx, 0.0, 4.9), (xx + 1.0, 3.3, 11.1), _flat(OLIVE_DARK[2]))
+        b.box((xx, 0.0, 4.8), (xx + 1.0, 3.4, 11.2), _flat(OLIVE_DARK[2]))
     b.box((6.2, 3.2, 6.2), (9.8, 4.7, 9.8), _flat(P.CHARCOAL[2]), skip=('down',))
     b.box((8.5, 4.7, 6.6), (9.2, 5.3, 7.3), _flat(LED_ON if armed else LED_OFF), skip=('down',), lit=armed)
     b.box((6.6, 4.7, 8.6), (7.1, 8.6, 9.1), _flat(P.IRON[5]), skip=('down',))
@@ -991,8 +991,8 @@ def _block_claymore() -> Block:
 
     # Center convex panel slightly forward of flanking angled wings.
     b.box((5.2, 3.4, 6.4), (10.8, 9.6, 8.4), paint_center)
-    b.box((2.4, 3.4, 6.8), (5.2, 9.6, 8.8), paint_wing, skip=('east',))
-    b.box((10.8, 3.4, 6.8), (13.6, 9.6, 8.8), paint_wing, skip=('west',))
+    b.box((2.4, 3.4, 6.8), (5.2, 9.6, 8.8), paint_wing)
+    b.box((10.8, 3.4, 6.8), (13.6, 9.6, 8.8), paint_wing)
     # Detonator wells + peep sight on top.
     b.box((4.0, 9.6, 7.1), (5.4, 10.6, 8.4), _flat(OLIVE_DARK[4]), skip=('down',))
     b.box((10.6, 9.6, 7.1), (12.0, 10.6, 8.4), _flat(OLIVE_DARK[4]), skip=('down',))
@@ -1037,9 +1037,9 @@ def _block_chemlight(name: str, tube_ramp, glow: bool, ring_color=None) -> Block
     b.box((6.9, 0.0, 3.4), (9.1, 1.8, 12.2), _flat(tube_ramp[3 if glow else 2]),
           turn=('y', 22.5, (8.0, 0.9, 8.0)), lit=glow)
     b.box((6.7, 0.0, 2.4), (9.3, 2.0, 3.4), _flat(tube_ramp[1]),
-          turn=('y', 22.5, (8.0, 0.9, 8.0)), skip=('south',))
+          turn=('y', 22.5, (8.0, 0.9, 8.0)))
     b.box((6.7, 0.0, 12.2), (9.3, 2.0, 13.2), _flat(ring_color if ring_color else tube_ramp[1]),
-          turn=('y', 22.5, (8.0, 0.9, 8.0)), skip=('north',))
+          turn=('y', 22.5, (8.0, 0.9, 8.0)))
     b.box((7.3, 0.4, 13.2), (8.7, 1.6, 14.0), _flat(P.IRON[5]),
           turn=('y', 22.5, (8.0, 0.9, 8.0)), skip=('north',))
     return b
@@ -1047,12 +1047,12 @@ def _block_chemlight(name: str, tube_ramp, glow: bool, ring_color=None) -> Block
 
 def _block_road_flare(lit: bool) -> Block:
     b = Block('apoc_gear:block/road_flare' if lit else 'apoc_gear:block/road_flare_spent')
-    b.box((6.8, 0.05, 3.2), (9.2, 2.0, 12.6), _speckle(RED, 2, 'flare_b'),
+    b.box((6.8, 0.2, 3.2), (9.2, 2.0, 12.6), _speckle(RED, 2, 'flare_b'),
           turn=('y', -22.5, (8.0, 1.0, 8.0)))
-    b.box((6.65, 0.0, 4.6), (9.35, 2.15, 5.8), _flat(P.CALCITE[4]),
+    b.box((6.6, 0.0, 4.6), (9.4, 2.2, 5.8), _flat(P.CALCITE[4]),
           turn=('y', -22.5, (8.0, 1.0, 8.0)))
-    b.box((6.65, 0.0, 12.6), (9.35, 2.15, 13.8), _flat(P.CHARCOAL[2]),
-          turn=('y', -22.5, (8.0, 1.0, 8.0)), skip=('north',))
+    b.box((6.6, 0.0, 12.6), (9.4, 2.2, 13.8), _flat(P.CHARCOAL[2]),
+          turn=('y', -22.5, (8.0, 1.0, 8.0)))
     if lit:
         b.box((7.1, 0.3, 2.0), (8.9, 1.9, 3.2), _flat(FLAME[3]),
               turn=('y', -22.5, (8.0, 1.0, 8.0)), skip=('south',), lit=True)

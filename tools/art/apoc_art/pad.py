@@ -66,16 +66,16 @@ def pickup_beacon() -> Block:
     b = Block('apoc_raid:block/pickup_beacon')
     b.box((0, 0, 0), (16, 16, 16), {'up': plate, 'side': side, 'down': side})
     b.sheet('light', frames=FRAMES, ticks=TICKS, blend=True)
-    b.plane((0, 16, 0), (16, 16.1, 16), 'up', ring, sheet='light', lit=True)
+    b.plane((0, 16, 0), (16, 16.3, 16), 'up', ring, sheet='light', lit=True)
     b.box((6, 16, 6), (10, 17, 10), lens, sheet='light', lit=True, skip=('down',))
     # The column: four sheets of light, seen from both sides.
     b.sheet('beam', frames=FRAMES, ticks=TICKS, layer='minecraft:translucent')
     lo, hi = 5, 11
     for at in (lo, hi):
         for face in ('north', 'south'):
-            b.plane((lo, 16.2, at), (hi, 32, at), face, light, sheet='beam', lit=True)
+            b.plane((lo, 16.3, at), (hi, 32, at), face, light, sheet='beam', lit=True)
         for face in ('west', 'east'):
-            b.plane((at, 16.2, lo), (at, 32, hi), face, light, sheet='beam', lit=True)
+            b.plane((at, 16.3, lo), (at, 32, hi), face, light, sheet='beam', lit=True)
     return b
 
 

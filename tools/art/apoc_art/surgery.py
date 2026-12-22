@@ -59,7 +59,7 @@ def foot(b: Block) -> None:
     b.box((1, 4.5, 0), (15, 6.5, 16), {'side': white(), 'up': white(), 'down': iron(2)}, skip=('south',))
     for z in (0.5, 8.5):
         b.box((2, 6.5, z), (14, 9, z + 7.5), pad(), skip=('down',))
-    b.box((1.7, 7, 0.2), (14.3, 9.4, 8), linen, skip=('down',))
+    b.box((1.7, 7, 0.2), (14.3, 9.4, 8.2), linen, skip=('down',))
     strap(b, 9)
     # The instruments, on an arm over the bed's edge.
     b.box((0.3, 6, 6.2), (1.3, 11, 7.2), iron(4), skip=('up', 'down'))
@@ -71,7 +71,8 @@ def foot(b: Block) -> None:
 
 def head(b: Block) -> None:
     base(b)
-    b.box((1, 4.5, 0), (15, 6.5, 16), {'side': white(), 'up': white(), 'down': iron(2)}, skip=('north',))
+    # Its end is a little in of the block's, for the lamp's post and the collar round it to stand out from, each more.
+    b.box((1, 4.5, 0), (15, 6.5, 15.6), {'side': white(), 'up': white(), 'down': iron(2)}, skip=('north',))
     b.box((2, 6.5, 0.5), (14, 9, 8), pad(), skip=('down',))
     b.box((2, 6.5, 8.5), (14, 9, 15.5), pad(), skip=('down',))
     strap(b, 3)
@@ -81,14 +82,14 @@ def head(b: Block) -> None:
         for z in (1.5, 6, 10.7):
             b.box((x, 6, z), (x + 0.8, 10, z + 0.8), white(4), skip=('up', 'down'))
     # The lamp over the chest, on an arm from the corner.
-    b.box((13.5, 0, 14), (15.5, 27, 16), white(), skip=('down',))
-    b.box((13.2, 4, 13.7), (15.8, 6, 16), brass(3))
+    b.box((13.5, 0, 13.8), (15.5, 27, 15.8), white(), skip=('down',))
+    b.box((13.2, 4, 13.5), (15.8, 6, 16), brass(3))
     b.box((7.3, 27, 14.2), (15.5, 28.5, 15.8), white(5))
     b.box((7.3, 27.2, 3), (8.7, 28.4, 14.2), white(4))
     lamp(b, 8, 24.5, 3)
     b.box((7.5, 27, 2.5), (8.5, 27.2, 3.5), brass(4), skip=('down', 'up'))
     # The flask, on a stand at the other corner, its tube down to the pillow.
-    b.box((1, 0, 14.5), (2, 23, 15.5), white(4), skip=('down',))
+    b.box((0.8, 0, 14.5), (1.8, 22.7, 15.5), white(4), skip=('down',))
     b.box((0.3, 17, 13.8), (2.7, 18, 16), brass(3))
     b.box((0.5, 18, 14), (2.5, 22, 16), lambda tx: P.MANA[5 if tx.j == 0 else 3 if tx.j < 3 else 4], lit=True)
     b.box((0.3, 22, 13.8), (2.7, 23, 16), brass(4))
@@ -140,7 +141,7 @@ def cot(b: Block, joint: str, end: tuple[float, float]) -> None:
     for x in (1.5, 13.5):
         b.box((x, 7.5, 0), (x + 1, 9.3, 16), tube(), skip=(joint,))
     z0, z1 = end
-    b.box((2.5, 7.6, z0), (13.5, 9.1, z1), tube(5))
+    b.box((2.5, 7.6, z0), (13.5, 9.3, z1), tube(5))
     lo, hi = (z1, 16) if joint == 'south' else (0, z0)
     b.box((2.5, 8.2, lo), (13.5, 9, hi), {'up': canvas(), 'side': canvas(3), 'down': canvas(2)}, skip=('west', 'east', joint))
 
@@ -148,7 +149,7 @@ def cot(b: Block, joint: str, end: tuple[float, float]) -> None:
 def folding_foot(b: Block) -> None:
     cot(b, 'south', (0.5, 1.5))
     legs(b, 2.5)
-    b.box((1.3, 7.3, 9), (14.7, 9.5, 10.5), webbing, skip=('down',))
+    b.box((1.2, 7.2, 9), (14.8, 9.6, 10.5), webbing)
     # The medic's pouch on the east rail: olive, a teal band over its flap, a white tab to pull it open.
     def pouch(tx: Tx) -> Colour:
         if tx.face == 'east' and tx.j == 3 and tx.i in (2, 3):
@@ -160,12 +161,12 @@ def folding_foot(b: Block) -> None:
 def folding_head(b: Block) -> None:
     cot(b, 'north', (14.5, 15.5))
     legs(b, 13.5)
-    b.box((1.3, 7.3, 4), (14.7, 9.5, 5.5), webbing, skip=('down',))
+    b.box((1.2, 7.2, 4), (14.8, 9.6, 5.5), webbing)
     # The rolled blanket for a pillow, tied round twice.
     b.box((3.5, 9, 10.5), (12.5, 11, 14.5), lambda tx: P.LINEN[4 - (tx.face in ('down', 'north')) + (tx.edge == 0 and tx.face == 'up')],
           skip=('down',))
     for x in (5, 10.5):
-        b.box((x, 8.9, 10.4), (x + 0.5, 11.1, 14.6), flat(P.CHARCOAL[4]), skip=('down',))
+        b.box((x, 8.9, 10.2), (x + 0.5, 11.3, 14.8), flat(P.CHARCOAL[4]), skip=('down',))
 
 
 def models(make_foot=foot, make_head=head, path: str = PATH) -> tuple[dict[str, dict], dict]:

@@ -199,10 +199,7 @@ def weapon_crate():
             'north': face('front', (0, 3, 16, 16), 'north'), 'south': face('side', (0, 3, 16, 16), 'south'),
             'east': face('side', (0, 3, 16, 16), 'east'), 'west': face('side', (0, 3, 16, 16), 'west'),
             'down': face('top', (0, 0, 16, 16), 'down')}),
-        el((-0.5, 13, -0.5), (16.5, 16, 16.5), {
-            'north': face('front', (0, 0, 16, 3)), 'south': face('side', (0, 0, 16, 3)),
-            'east': face('side', (0, 0, 16, 3)), 'west': face('side', (0, 0, 16, 3)),
-            'up': face('top', (0, 0, 16, 16), 'up'), 'down': face('top', (0, 0, 16, 16))}),
+        *loot.proud_lid('front', 'side', 'top', 'top'),
     ]
     for x0 in (3, 11):                                               # two latches over the lid's edge
         els.append(el((x0, 10, -1), (x0 + 2, 14, 0), {
@@ -313,7 +310,8 @@ def wreckage():
             ('up', (2, 2, 11, 10)))}),
         # A length of copper pipe along the back.
         el((6, 4, 11), (16, 7, 14), {k: face('pipe', uv) for k, uv in (
-            ('north', (0, 0, 10, 3)), ('south', (2, 0, 12, 3)), ('up', (0, 1, 10, 4)), ('west', (0, 9, 3, 12)))}),
+            ('north', (0, 0, 10, 3)), ('south', (2, 0, 12, 3)), ('up', (0, 1, 10, 4)), ('west', (0, 9, 3, 12)),
+            ('east', (0, 9, 3, 12)))}),
         # A loose chunk of stone.
         el((11, 4, 2), (15, 7, 7), {k: face('rubble', uv) for k, uv in (
             ('north', (2, 2, 6, 5)), ('south', (8, 6, 12, 9)), ('east', (1, 9, 6, 12)), ('west', (9, 1, 14, 4)),
@@ -423,7 +421,7 @@ def sack():
     sides = ('north', 'south', 'east', 'west')
     els = [
         el((3, 0, 3), (13, 5, 13), {k: face('side', (0, 0, 10, 5)) for k in sides}
-           | {'down': face('top', (0, 0, 9, 9), 'down')}),
+           | {'down': face('top', (0, 0, 9, 9), 'down'), 'up': face('top', (0, 0, 9, 9))}),
         el((3.5, 5, 3.5), (12.5, 7, 12.5), {k: face('side', (0, 6, 9, 8)) for k in sides}
            | {'up': face('top', (0, 0, 9, 9))}),
         el((5, 7, 5), (11, 9, 11), {k: face('neck', (0, 0, 6, 2)) for k in sides}
