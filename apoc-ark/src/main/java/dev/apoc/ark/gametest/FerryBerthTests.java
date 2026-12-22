@@ -364,7 +364,11 @@ public final class FerryBerthTests {
                     h.assertTrue(dead.isDeadOrDying(), "could not kill them");
                     TestPlayers.leave(gone);
                     staying.addAll(List.of(out, teleported, dead.server.getPlayerList().respawn(dead, false, Entity.RemovalReason.KILLED), TestPlayers.rejoin(gone)));
-                    for (ServerPlayer p : staying) h.assertTrue(p.getVehicle() == null, "someone is still in the ferry who has left it");
+                    for (ServerPlayer p : staying) h.assertFalse(p.getVehicle() instanceof FerrySeat seat && seat.bound(), "someone is still in the ferry who has left it");
+                })
+                // One who logs in again comes back on the seat they had, which is in no ferry now.
+                .thenExecuteAfter(2, () -> {
+                    for (ServerPlayer p : staying) h.assertTrue(p.getVehicle() == null, "someone still sits who has left the ferry");
                 })
                 .thenWaitUntil(() -> {
                     for (ServerPlayer p : going) landedAt(h, p, PodLaunches.CAMP);

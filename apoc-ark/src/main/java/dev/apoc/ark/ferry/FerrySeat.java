@@ -33,6 +33,9 @@ import net.neoforged.neoforge.event.entity.EntityInvulnerabilityCheckEvent;
  * <p>Whoever sits down in a ferry that stands ({@link #sit}, {@link #follow}) gets up as from any seat, and
  * has to as it shuts its doors. Those it takes along ({@link #all}) are bound to theirs: they do not get off, and nothing
  * hurts them.
+ *
+ * <p>Saved with the chunk, though the ferry is not: vanilla saves those who ride only with what they ride, so a companion
+ * who sat there would be gone. Read back it is in no ferry, and lets its rider off on its first tick.
  */
 @EventBusSubscriber(modid = ApocArk.MODID)
 public final class FerrySeat extends Entity {
@@ -157,6 +160,11 @@ public final class FerrySeat extends Entity {
     /** Those of {@code passengers} who sit in {@code ferry} already stay there from now on, as it is about to leave with them. */
     static void bind(Ferry ferry, List<? extends Entity> passengers) {
         seats(ferry).stream().filter(seat -> seat.getPassengers().stream().anyMatch(passengers::contains)).forEach(seat -> seat.entityData.set(BOUND, true));
+    }
+
+    /** Everyone still in {@code ferry} gets out of their seat, taken along or not: it goes nowhere with them. */
+    static void clear(Ferry ferry) {
+        seats(ferry).forEach(FerrySeat::empty);
     }
 
     private static void put(Ferry ferry, Entity who, int place, boolean bound) {

@@ -63,7 +63,7 @@ public final class Ferries {
             .sized(1, 1).noSave().noSummon().fireImmune().clientTrackingRange(16).updateInterval(Integer.MAX_VALUE).setShouldReceiveVelocityUpdates(false)
             .build("ferry_hull"));
     public static final Supplier<EntityType<FerrySeat>> SEAT = TYPES.register("ferry_seat", () -> EntityType.Builder.<FerrySeat>of(FerrySeat::new, MobCategory.MISC)
-            .sized(0.5f, 0.5f).noSave().noSummon().fireImmune().clientTrackingRange(16).updateInterval(Integer.MAX_VALUE).setShouldReceiveVelocityUpdates(false)
+            .sized(0.5f, 0.5f).noSummon().fireImmune().clientTrackingRange(16).updateInterval(Integer.MAX_VALUE).setShouldReceiveVelocityUpdates(false)
             .build("ferry_seat"));
 
     /** How long a ferry waits at most for those it has brought to see themselves arrive. */
