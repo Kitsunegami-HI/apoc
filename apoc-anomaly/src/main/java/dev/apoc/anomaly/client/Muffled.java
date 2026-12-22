@@ -63,7 +63,8 @@ final class Muffled {
     }
 
     private static boolean ofTheWorld(SoundInstance sound) {
-        return sound.getSource() != SoundSource.MUSIC && sound.getSource() != SoundSource.MASTER;
+        // What the echo gives back is as dull already, by a filter of its own.
+        return sound.getSource() != SoundSource.MUSIC && sound.getSource() != SoundSource.MASTER && !(sound instanceof EchoSound);
     }
 
     /** On the sound engine's thread. */

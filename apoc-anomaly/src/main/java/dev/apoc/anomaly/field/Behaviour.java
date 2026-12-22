@@ -51,7 +51,8 @@ public interface Behaviour {
 
     /**
      * Where it is at game time {@code time}, for one that moves; null for one that does not. Asked on both sides, each
-     * tick, so it has to be the same on both: of nothing but the time and its placement.
+     * tick, so it has to be the same on both: of nothing but the time, its placement and where it was put
+     * ({@link AnomalyEntity#home}).
      */
     default @Nullable Vec3 at(AnomalyEntity self, long time) {
         return null;
@@ -62,6 +63,14 @@ public interface Behaviour {
 
     /** Each tick on a client that has it; for what a player's own client has to do to its player (which moves itself). */
     default void clientTick(AnomalyEntity self) {}
+
+    /**
+     * Whether what one remembers ({@link AnomalyEntity#memory}) outlasts its going off, for one that has to know who is in
+     * it all along. Without, it is forgotten once that is over.
+     */
+    default boolean remembers() {
+        return false;
+    }
 
     /** Whether companions keep out of it ({@code mixin.WalkNodeEvaluatorMixin}): one that harms. */
     default boolean harms() {

@@ -24,7 +24,7 @@ public class AnomalyRenderer extends EntityRenderer<AnomalyEntity> {
 
     @Override
     public boolean shouldRender(AnomalyEntity one, Frustum frustum, double x, double y, double z) {
-        return one.shouldRender(x, y, z) && frustum.isVisible(one.bounds().inflate(1));
+        return one.shouldRender(x, y, z) && frustum.isVisible(one.bounds().inflate(AnomalyLooks.of(one).reach(one)));
     }
 
     @Override

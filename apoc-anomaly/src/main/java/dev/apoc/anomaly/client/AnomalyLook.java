@@ -22,6 +22,11 @@ public interface AnomalyLook {
     /** Each tick, for one within sight: particles. */
     default void tick(AnomalyEntity one) {}
 
+    /** How far past its edge, in blocks, what is drawn of it now may be: with all of that out of view it is not drawn. */
+    default double reach(AnomalyEntity one) {
+        return 1;
+    }
+
     /** {@code one} is no longer there: whatever was kept for it goes. */
     default void gone(AnomalyEntity one) {}
 }

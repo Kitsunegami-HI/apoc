@@ -156,7 +156,7 @@ public final class MarkerGameTests {
                     h.assertTrue(one != null && h.getLevel().getEntitiesOfClass(LyingRelic.class, new AABB(one.blockPosition()).inflate(4)).size() == 1, "loaded again, there is " + one);
                     h.assertTrue(near(one.position(), Vec3.atBottomCenterOf(h.absolutePos(at)).add(0, 0.35, 0)), "it does not hang still: " + one.position());
                     one.playerTouch(p);
-                    h.assertTrue(p.getInventory().items.stream().anyMatch(s -> Relics.of(s) != null) && one.isRemoved(), "it cannot be picked up");
+                    h.assertTrue(p.getInventory().contains(s -> Relics.of(s) != null) && one.isRemoved(), "it cannot be picked up");
                     marker[0] = again(h, at, marker[0]);
                 })
                 .thenExecuteAfter(25, () -> {

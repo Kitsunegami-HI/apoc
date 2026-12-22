@@ -8,7 +8,9 @@ import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -23,6 +25,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
 
 /**
  * One anomaly, of any kind ({@link AnomalyKind}): something that is there only to be felt. It cannot be hit, pushed, seen
@@ -33,7 +36,7 @@ import net.minecraft.world.phys.Vec3;
  * <p>Those of a building come and go with its marker ({@link AnomalyMarkerBlockEntity}) and are not saved; one summoned
  * ({@code /summon apoc_anomaly:anomaly ~ ~ ~ {Kind:"apoc_anomaly:crusher"}}) is.
  */
-public final class AnomalyEntity extends Entity {
+public final class AnomalyEntity extends Entity implements IEntityWithComplexSpawn {
     /** What it is doing. */
     public enum Phase { CALM, DISCHARGING, SPENT }
 
@@ -42,6 +45,8 @@ public final class AnomalyEntity extends Entity {
     /** One that is spent for no longer than this, in ticks, is as good as calm to whoever means to walk through. */
     public static final int SOON = 60;
     private static final int LOOK = 10;
+    /** By how many ticks at most a client's clock is set right; more is another time altogether. */
+    private static final int RIGHTED = 20;
 
     private static final EntityDataAccessor<String> KIND = SynchedEntityData.defineId(AnomalyEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<CompoundTag> PLACEMENT = SynchedEntityData.defineId(AnomalyEntity.class, EntityDataSerializers.COMPOUND_TAG);
@@ -51,8 +56,12 @@ public final class AnomalyEntity extends Entity {
     private @Nullable AnomalyKind kind;
     private @Nullable Placement placement;
     private @Nullable Object memory;
+    private @Nullable Vec3 home;
     private @Nullable AnomalyMarkerBlockEntity marker;
     private boolean watched;
+    /** On a client: when it last moved, and how far from where the clock has it that left it. */
+    private long clock;
+    private Vec3 behind = Vec3.ZERO;
 
     public AnomalyEntity(EntityType<?> type, Level level) {
         super(type, level);
@@ -114,6 +123,11 @@ public final class AnomalyEntity extends Entity {
         return (k == null ? new Shape(Shape.Form.BALL, 1, 1) : k.shape()).with(placement().radius(), placement().height());
     }
 
+    /** Where it was put: for one that moves ({@link Behaviour#at}), and is elsewhere by now. The same on both sides. */
+    public Vec3 home() {
+        return home == null ? position() : home;
+    }
+
     private AABB area() {
         return placement().area().orElseGet(() -> new AABB(blockPosition()));
     }
@@ -143,6 +157,11 @@ public final class AnomalyEntity extends Entity {
     }
 
     // ---- What it is doing.
+
+    /** Whether a player is about ({@link #WATCHED}), as of the last half second; on the server. For what a {@link Behaviour} is told of outside its own ticks. */
+    public boolean watched() {
+        return watched;
+    }
 
     public Phase phase() {
         return Phase.values()[Math.clamp(entityData.get(PHASE), 0, Phase.values().length - 1)];
@@ -180,11 +199,11 @@ public final class AnomalyEntity extends Entity {
 
     private void over(AnomalyKind k, ServerLevel level) {
         k.behaviour().over(this, level);
-        memory = null;
+        if (!k.behaviour().remembers()) memory = null;
         go(k.recover() > 0 ? Phase.SPENT : Phase.CALM);
     }
 
-    /** What its behaviour has to remember of this one, until it is spent; made with {@code fresh} the first time. Not saved. */
+    /** What its behaviour has to remember of this one, until it is spent or for good ({@link Behaviour#remembers}); made with {@code fresh} the first time. Not saved. */
     @SuppressWarnings("unchecked")
     public <T> T memory(Supplier<T> fresh) {
         if (memory == null) memory = fresh.get();
@@ -254,8 +273,32 @@ public final class AnomalyEntity extends Entity {
     }
 
     private void moveAlong(AnomalyKind k) {
-        Vec3 at = k.behaviour().at(this, level().getGameTime());
-        if (at != null) setPos(at);
+        long now = level().getGameTime();
+        Vec3 at = k.behaviour().at(this, now);
+        if (at == null) return;
+        if (home == null) home = position();
+        if (level().isClientSide()) {
+            // Once a second the server sets a client's clock right, a tick or so on or back: made up for little by little, or it would be seen to twitch.
+            long due = clock + 1;
+            if (now != due && Math.abs(now - due) <= RIGHTED) behind = behind.add(k.behaviour().at(this, due)).subtract(at);
+            behind = behind.scale(0.8);
+            clock = now;
+            at = at.add(behind);
+        }
+        setPos(at);
+        // From where it was put to where it goes it does not fly: it is there.
+        if (tickCount <= 1) setOldPosAndRot();
+    }
+
+    /** Where it was put is not to be told from where it is, for one a client comes upon as it moves. */
+    @Override
+    public void writeSpawnData(RegistryFriendlyByteBuf buffer) {
+        buffer.writeVec3(home());
+    }
+
+    @Override
+    public void readSpawnData(RegistryFriendlyByteBuf buffer) {
+        home = buffer.readVec3();
     }
 
     /** One that goes by the clock is where the clock says on every client, not where the server last said. */
@@ -322,6 +365,7 @@ public final class AnomalyEntity extends Entity {
         tag.put("Placement", entityData.get(PLACEMENT));
         tag.putByte("Phase", entityData.get(PHASE));
         tag.putLong("Since", entityData.get(SINCE));
+        if (home != null) Vec3.CODEC.encodeStart(NbtOps.INSTANCE, home).result().ifPresent(at -> tag.put("Home", at));
     }
 
     @Override
@@ -330,5 +374,6 @@ public final class AnomalyEntity extends Entity {
         entityData.set(PLACEMENT, tag.getCompound("Placement"));
         entityData.set(PHASE, tag.getByte("Phase"));
         if (tag.contains("Since", Tag.TAG_ANY_NUMERIC)) entityData.set(SINCE, tag.getLong("Since"));
+        home = tag.contains("Home") ? Vec3.CODEC.parse(NbtOps.INSTANCE, tag.get("Home")).result().orElse(null) : null;
     }
 }

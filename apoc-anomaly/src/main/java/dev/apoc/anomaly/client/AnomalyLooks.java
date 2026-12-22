@@ -14,6 +14,10 @@ public final class AnomalyLooks {
 
     static {
         LOOKS.put(ApocAnomaly.id("crusher"), new CrusherLook());
+        LOOKS.put(ApocAnomaly.id("black_cloud"), new BlackCloudLook());
+        LOOKS.put(ApocAnomaly.id("torn_cloud"), new TornCloudLook());
+        LOOKS.put(ApocAnomaly.id("ball_lightning"), new BallLightningLook());
+        LOOKS.put(ApocAnomaly.id("echo"), new EchoLook());
     }
 
     private AnomalyLooks() {}

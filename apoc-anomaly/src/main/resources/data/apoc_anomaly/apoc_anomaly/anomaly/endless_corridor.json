@@ -1,0 +1,8 @@
+{
+  "behaviour": {
+    "type": "apoc_anomaly:endless_corridor"
+  },
+  "shape": {
+    "form": "area"
+  }
+}

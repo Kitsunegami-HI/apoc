@@ -52,5 +52,21 @@
   "subtitles.apoc_anomaly.thunder_core.shock": "Thunder core leaks",
   "subtitles.apoc_anomaly.seeking_cone.chime": "Seeking cone chimes",
   "subtitles.apoc_anomaly.sealing_case.open": "Sealing case opens",
-  "subtitles.apoc_anomaly.sealing_case.close": "Sealing case closes"
+  "subtitles.apoc_anomaly.sealing_case.close": "Sealing case closes",
+  "item.apoc_anomaly.bottled_cloud": "Bottled Black Cloud",
+  "item.apoc_anomaly.bottled_cloud.tip.1": "A scrap of black cloud knocks about in it, and the glass feels like nothing, neither cold nor warm",
+  "item.apoc_anomaly.bottled_cloud.tip.2": "Hold use to crush the bottle: it takes you away, you alone, and only once",
+  "item.apoc_anomaly.bottled_cloud.tip.3": "Nobody knows where it lets go",
+  "message.apoc_anomaly.bottled_cloud.aboard": "It will not break aboard the ark",
+  "subtitles.apoc_anomaly.black_cloud.hum": "Black cloud drifts",
+  "subtitles.apoc_anomaly.black_cloud.goes_off": "Black cloud swallows",
+  "subtitles.apoc_anomaly.torn_cloud.hum": "Torn cloud crackles",
+  "subtitles.apoc_anomaly.torn_cloud.goes_off": "Torn cloud bursts",
+  "subtitles.apoc_anomaly.torn_cloud.returns": "Torn cloud gathers",
+  "subtitles.apoc_anomaly.torn_cloud.lets_go": "Torn cloud spits something out",
+  "death.attack.apoc_anomaly.struck": "%1$s was struck by ball lightning",
+  "subtitles.apoc_anomaly.ball_lightning.hum": "Ball lightning crackles",
+  "subtitles.apoc_anomaly.ball_lightning.goes_off": "Ball lightning strikes",
+  "subtitles.apoc_anomaly.ball_lightning.returns": "Ball lightning gathers",
+  "subtitles.apoc_anomaly.echo.again": "Something from before echoes"
 }

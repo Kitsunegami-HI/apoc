@@ -1,6 +1,7 @@
 {
   "values": [
     "apoc_anomaly:crushed",
-    "apoc_anomaly:thunder_core"
+    "apoc_anomaly:thunder_core",
+    "apoc_anomaly:struck"
   ]
 }

@@ -43,6 +43,8 @@ public final class RelicItems {
     public static final DeferredItem<RelicItem> ZERO_CRYSTAL = ITEMS.registerItem("zero_crystal", RelicItem::new, new Item.Properties().rarity(Rarity.EPIC));
     /** 封印匣 */
     public static final DeferredItem<SealingCaseItem> SEALING_CASE = ITEMS.registerItem("sealing_case", SealingCaseItem::new, new Item.Properties().rarity(Rarity.UNCOMMON));
+    /** 瓶中黑云 */
+    public static final DeferredItem<RelicItem> BOTTLED_CLOUD = ITEMS.registerItem("bottled_cloud", BottledCloudItem::new, new Item.Properties().rarity(Rarity.EPIC));
     /** 螺栓 */
     public static final DeferredItem<BoltItem> BOLT = ITEMS.registerItem("bolt", BoltItem::new);
 

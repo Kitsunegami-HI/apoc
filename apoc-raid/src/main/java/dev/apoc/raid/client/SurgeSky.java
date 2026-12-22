@@ -56,11 +56,14 @@ public final class SurgeSky {
         ClientLevel level = Minecraft.getInstance().level;
         if (s == null || level == null) return null;
         long since = receivedAt < 0 ? 0 : Math.max(0, level.getGameTime() - receivedAt);
-        return new Clock(s.phase(), Math.max(0, s.length() - s.elapsed() - since), s.dimensions().contains(level.dimension().location()));
+        return new Clock(s.phase(), Math.max(0, s.length() - s.elapsed() - since), s.inSeason(), s.season(), s.peace(), s.dimensions().contains(level.dimension().location()));
     }
 
-    /** Where the surge clock stands: {@code ticksLeft} of {@code phase} to go; {@code here}, whether it reaches the player. */
-    public record Clock(SurgePhase phase, long ticksLeft, boolean here) {}
+    /**
+     * Where the surge clock stands: {@code ticksLeft} of {@code phase} to go; which surge of its {@code season} it is, or the
+     * last was; {@code peace}, whether this is the calm between two seasons; {@code here}, whether it reaches the player.
+     */
+    public record Clock(SurgePhase phase, long ticksLeft, int inSeason, int season, boolean peace, boolean here) {}
 
     /** How thick the server says the surge's fog is right now where the player is, 0-1. */
     static float target() {

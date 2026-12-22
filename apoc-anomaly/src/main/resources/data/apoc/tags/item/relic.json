@@ -8,6 +8,7 @@
     "apoc_anomaly:thunder_core",
     "apoc_anomaly:seeking_cone",
     "apoc_anomaly:thermostatic_prism",
-    "apoc_anomaly:zero_crystal"
+    "apoc_anomaly:zero_crystal",
+    "apoc_anomaly:bottled_cloud"
   ]
 }

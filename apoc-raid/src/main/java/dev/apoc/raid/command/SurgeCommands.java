@@ -52,7 +52,7 @@ public final class SurgeCommands {
             return 0;
         }
         Surges.Status s = Surges.status(server);
-        c.getSource().sendSuccess(() -> Component.translatable("commands.apoc_raid.surge.info", s.surge(), s.phase().getSerializedName(),
+        c.getSource().sendSuccess(() -> Component.translatable("commands.apoc_raid.surge.info", s.surge(), s.inSeason(), s.phase().getSerializedName(),
                 StringUtil.formatTickDuration((int) Math.min(Integer.MAX_VALUE, s.left()), 20), s.wave(), s.debt()), false);
         return 1;
     }

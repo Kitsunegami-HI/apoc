@@ -52,5 +52,21 @@
   "subtitles.apoc_anomaly.thunder_core.shock": "雷核：漏电",
   "subtitles.apoc_anomaly.seeking_cone.chime": "指北锥：鸣响",
   "subtitles.apoc_anomaly.sealing_case.open": "封印匣：打开",
-  "subtitles.apoc_anomaly.sealing_case.close": "封印匣：合上"
+  "subtitles.apoc_anomaly.sealing_case.close": "封印匣：合上",
+  "item.apoc_anomaly.bottled_cloud": "瓶中黑云",
+  "item.apoc_anomaly.bottled_cloud.tip.1": "一小团黑云在瓶里撞来撞去，瓶身摸着是空的，不凉也不热",
+  "item.apoc_anomaly.bottled_cloud.tip.2": "按住使用键捏碎瓶子，它会把你一个人带走，只能用一次",
+  "item.apoc_anomaly.bottled_cloud.tip.3": "没人知道会落在哪",
+  "message.apoc_anomaly.bottled_cloud.aboard": "在方舟上捏不碎它",
+  "subtitles.apoc_anomaly.black_cloud.hum": "黑云：缓缓流动",
+  "subtitles.apoc_anomaly.black_cloud.goes_off": "黑云：吞没",
+  "subtitles.apoc_anomaly.torn_cloud.hum": "撕裂的黑云：杂音",
+  "subtitles.apoc_anomaly.torn_cloud.goes_off": "撕裂的黑云：炸散",
+  "subtitles.apoc_anomaly.torn_cloud.returns": "撕裂的黑云：重新聚拢",
+  "subtitles.apoc_anomaly.torn_cloud.lets_go": "撕裂的黑云：吐出",
+  "death.attack.apoc_anomaly.struck": "%1$s被球状闪电击中了",
+  "subtitles.apoc_anomaly.ball_lightning.hum": "球状闪电：噼啪作响",
+  "subtitles.apoc_anomaly.ball_lightning.goes_off": "球状闪电：落雷",
+  "subtitles.apoc_anomaly.ball_lightning.returns": "球状闪电：重新聚起",
+  "subtitles.apoc_anomaly.echo.again": "回声：刚才的动静"
 }

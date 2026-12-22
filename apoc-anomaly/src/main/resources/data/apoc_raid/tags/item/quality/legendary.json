@@ -3,6 +3,7 @@
     "apoc_anomaly:glow_icosahedron",
     "apoc_anomaly:hush_polyhedron",
     "apoc_anomaly:evergreen_spiral",
-    "apoc_anomaly:thunder_core"
+    "apoc_anomaly:thunder_core",
+    "apoc_anomaly:bottled_cloud"
   ]
 }
