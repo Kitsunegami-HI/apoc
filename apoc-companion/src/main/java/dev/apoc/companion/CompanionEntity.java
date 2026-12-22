@@ -228,6 +228,9 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         goalSelector.addGoal(2, new dev.apoc.companion.body.FightGoal(this));
         goalSelector.addGoal(3, new FireGoal(this));
         goalSelector.addGoal(4, new TreatSelfGoal(this));
+        // Up from her place in the ferry when she is to be out of it; into it after her player.
+        goalSelector.addGoal(0, new dev.apoc.companion.body.BoardGoal.GettingUp(this));
+        goalSelector.addGoal(4, new dev.apoc.companion.body.BoardGoal(this));
         goalSelector.addGoal(5, new JobGoal(this, false));
         goalSelector.addGoal(5, new dev.apoc.companion.rescue.WaitGoal(this));
         goalSelector.addGoal(6, new OpenDoorGoal(this, true));

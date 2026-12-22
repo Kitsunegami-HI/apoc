@@ -51,6 +51,8 @@ neoForge {
     runs {
         client {
             if (project.hasProperty('companionScenes')) systemProperty 'apoc.companion.scenes', (project.property('companionScenes') ?: 'all').toString()
+            // apoc-ark's, with her there (-PcompanionWith=apoc-ark,apoc-map -ParkScenes=aboard: dev.apoc.ark.client.gametest.AboardScenes).
+            if (project.hasProperty('arkScenes')) systemProperty 'apoc.ark.scenes', project.property('arkScenes').toString()
         }
         // -PfollowTrace: the follow GameTests log her, tick by tick (dev.apoc.companion.gametest.FollowGameTests).
         gameTestServer {
@@ -61,7 +63,7 @@ neoForge {
 
 // -PcompatTests: runGameTestServer runs the GameTests with another mod there, and only those (namespace
 // apoc_companion_compat; dev.apoc.companion.gametest.CompatTests), in run/compat: with -PcompanionWith=apoc-trade, her in
-// its truck.
+// its truck; with -PcompanionWith=apoc-ark,apoc-map, her in its ferry.
 if (project.hasProperty('compatTests')) {
     neoForge.runs.named('gameTestServer') {
         gameDirectory = file('run/compat')

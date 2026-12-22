@@ -5,6 +5,7 @@ import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.recruit.Hires;
 import dev.apoc.companion.rescue.Plight;
 import dev.apoc.companion.rescue.Rescues;
+import dev.apoc.lib.service.CraftCabin;
 import dev.apoc.lib.service.MedicalApi;
 import dev.apoc.lib.service.SquadControl;
 import dev.apoc.lib.service.SquadView;
@@ -61,10 +62,11 @@ public final class Duty {
 
     /**
      * Whether {@code her} can act ({@link #canAct}) and is free to: not lying in a bed nor carried on a shoulder
-     * ({@link CompanionEntity#laidUp}), where she takes no job, fires at nothing and keeps still.
+     * ({@link CompanionEntity#laidUp}), nor taken along in a ferry's seat ({@link CraftCabin#takenAlong}), where she takes no
+     * job, fires at nothing and keeps still.
      */
     public static boolean free(CompanionEntity her) {
-        return canAct(her) && !her.laidUp();
+        return canAct(her) && !her.laidUp() && !CraftCabin.get().takenAlong(her);
     }
 
     /**
