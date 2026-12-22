@@ -2,11 +2,23 @@ package dev.apoc.fx.client.kit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
+import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.renderer.FaceInfo;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.ItemOverrides;
+import net.minecraft.client.renderer.block.model.ItemTransforms;
 import net.minecraft.client.resources.model.BlockModelRotation;
+import net.minecraft.client.resources.model.SimpleBakedModel;
 import net.minecraft.core.Direction;
+import net.minecraft.world.item.ItemDisplayContext;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 class KitModelTest {
@@ -72,5 +84,51 @@ class KitModelTest {
         assertFalse(end.shows(bit(Direction.NORTH), 0, 0, 0));
         assertTrue(end.shows(bit(Direction.WEST), 1, 0, 0));
         assertFalse(end.shows(bit(Direction.WEST), 0, 0, 1));
+    }
+
+    @Test
+    void anOffsetCountsFromEitherEnd() {
+        assertTrue(when("{\"every\": [\"x\", 3, 3]}").shows(0, 0, 0, 0));
+        assertTrue(when("{\"every\": [\"x\", 3, -1]}").shows(0, 2, 0, 0));
+    }
+
+    /** What the game asks an item's model to draw must be the kit model: the one inside it lays no sheet and has no parts. */
+    @Test
+    void anItemIsDrawnFromTheKitModelItself() {
+        Map<Direction, List<BakedQuad>> none = new EnumMap<>(Direction.class);
+        for (Direction side : Direction.values()) none.put(side, List.of());
+        KitModel model = new KitModel(new SimpleBakedModel(List.of(), none, true, true, true, null, ItemTransforms.NO_TRANSFORMS, ItemOverrides.EMPTY),
+                Map.of(), List.of());
+        assertSame(model, model.applyTransform(ItemDisplayContext.GUI, new PoseStack(), false));
+        assertEquals(List.of(model), model.getRenderPasses(null, false));
+    }
+
+    /** A face with corners given in any order begins where the game's own face of that side does. */
+    @Test
+    void aFreeFaceBeginsWhereTheGamesOwnDoes() {
+        for (Direction side : Direction.values()) {
+            Vector3f[] own = new Vector3f[4];
+            for (int k = 0; k < 4; k++) {
+                FaceInfo.VertexInfo corner = FaceInfo.fromFacing(side).getVertexInfo(k);
+                own[k] = new Vector3f(corner.xFace == FaceInfo.Constants.MAX_X ? 0.9f : 0.2f, corner.yFace == FaceInfo.Constants.MAX_Y ? 0.7f : 0.1f,
+                        corner.zFace == FaceInfo.Constants.MAX_Z ? 0.8f : 0.3f);
+            }
+            for (int by = 0; by < 4; by++) {
+                Vector3f[] given = new Vector3f[4];
+                for (int k = 0; k < 4; k++) given[k] = own[k + by & 3];
+                assertEquals(own[0], given[KitGeometry.first(given, side)], side + " given from corner " + by);
+            }
+        }
+    }
+
+    /** Two like facets of a beam turned another way are lit the same: neither goes by the last bit of a number. */
+    @Test
+    void aFacetAtHalfARightAngleIsLitAsWhatItFacesUpOrDown() {
+        float half = (float) Math.sqrt(0.5);
+        for (float by : new float[] {-1e-6f, 0, 1e-6f}) {
+            assertEquals(Direction.DOWN, KitGeometry.facing(new Vector3f(half + by, -half, 0)));
+            assertEquals(Direction.UP, KitGeometry.facing(new Vector3f(0, half, half + by)));
+            assertEquals(Direction.NORTH, KitGeometry.facing(new Vector3f(half + by, 0, -half)));
+        }
     }
 }

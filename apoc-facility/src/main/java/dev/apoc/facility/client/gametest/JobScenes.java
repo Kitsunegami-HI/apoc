@@ -36,6 +36,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.slf4j.Logger;
 
 /**
@@ -85,6 +86,7 @@ public final class JobScenes {
             shots.add(new Shot(vec(o.get("eye")), vec(o.get("look")), o.has("fov") ? o.get("fov").getAsDouble() : 70, o.has("time") ? o.get("time").getAsLong() : 6000,
                     o.has("settle") ? o.get("settle").getAsInt() : 60, Path.of(o.get("out").getAsString())));
         }
+        if (shots.isEmpty()) throw new IllegalStateException("No shot with an eye, a look and an out in " + JOB);
     }
 
     @SubscribeEvent
@@ -163,11 +165,16 @@ public final class JobScenes {
         if (ENABLED && stage == Stage.SHOTS) look(Minecraft.getInstance(), shots.get(shot));
     }
 
+    /** The angle of the job, as the previewer has it: any at all, and no wider for flying. */
+    @SubscribeEvent
+    static void angle(ViewportEvent.ComputeFov event) {
+        if (ENABLED && stage == Stage.SHOTS) event.setFOV(shots.get(shot).fov());
+    }
+
     private static void turn(Minecraft mc, int to) {
         shot = to;
         t = 0;
         Shot s = shots.get(to);
-        mc.options.fov().set((int) s.fov());
         MinecraftServer server = mc.getSingleplayerServer();
         if (server != null) server.execute(() -> go(server, s));
     }
@@ -216,7 +223,8 @@ public final class JobScenes {
                     put(level, at.offset(a.get(1).getAsInt(), a.get(2).getAsInt(), a.get(3).getAsInt()), a.get(0).getAsString());
                 }
             } else if (o.has("template")) {
-                StructureTemplate template = level.getStructureManager().getOrCreate(ResourceLocation.parse(o.get("template").getAsString()));
+                ResourceLocation id = ResourceLocation.parse(o.get("template").getAsString());
+                StructureTemplate template = level.getStructureManager().get(id).orElseThrow(() -> new IllegalStateException("No template " + id));
                 Rotation turn = Rotation.values()[o.has("turn") ? o.get("turn").getAsInt() / 90 & 3 : 0];
                 template.placeInWorld(level, at, at, new StructurePlaceSettings().setRotation(turn), level.random, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             } else LOG.warn("apoc-facility job: the game cannot put up {}", o);

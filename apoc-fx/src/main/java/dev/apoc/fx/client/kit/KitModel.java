@@ -3,6 +3,7 @@ package dev.apoc.fx.client.kit;
 import dev.apoc.fx.client.kit.KitGeometry.BakedPart;
 import dev.apoc.fx.client.kit.KitGeometry.Sheet;
 import dev.apoc.fx.client.kit.KitGeometry.When;
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -15,6 +16,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -111,7 +114,20 @@ final class KitModel extends BakedModelWrapper<BakedModel> {
 
     @Override
     public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) {
-        return data.derive().with(AT, new At(pos.getX(), pos.getY(), pos.getZ(), joins ? joins(level, pos, state) : 0)).build();
+        At at = new At(pos.getX(), pos.getY(), pos.getZ(), joins ? joins(level, pos, state) : 0);
+        return data == ModelData.EMPTY ? ModelData.of(AT, at) : data.derive().with(AT, at).build();
+    }
+
+    /** An item is drawn from what this hands back: this model, not the plain one inside it that knows no sheets or parts. */
+    @Override
+    public BakedModel applyTransform(ItemDisplayContext context, PoseStack pose, boolean leftHand) {
+        super.applyTransform(context, pose, leftHand);
+        return this;
+    }
+
+    @Override
+    public List<BakedModel> getRenderPasses(ItemStack stack, boolean fabulous) {
+        return List.of(this);
     }
 
     private static int joins(BlockAndTintGetter level, BlockPos pos, BlockState state) {
