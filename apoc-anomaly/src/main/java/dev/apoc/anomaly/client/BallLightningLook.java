@@ -7,9 +7,11 @@ import dev.apoc.anomaly.field.AnomalyEntity;
 import dev.apoc.anomaly.field.AnomalyEntity.Phase;
 import dev.apoc.anomaly.field.BallLightning;
 import dev.apoc.fx.client.light.FlashBurstClient;
+import dev.apoc.fx.client.veil.Veil;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.particles.ParticleTypes;
@@ -88,10 +90,21 @@ final class BallLightningLook implements AnomalyLook {
         ball(one, at, glow, true, size, time, more, eye);
         sparks(one, partialTick, at, glow, true, eye);
         bolts(one, partialTick, here, at, glow, true, more, eye);
-        VertexConsumer halo = buffers.getBuffer(Arcs.HALO);
-        ball(one, at, halo, false, size, time, more, eye);
-        sparks(one, partialTick, at, halo, false, eye);
-        bolts(one, partialTick, here, at, halo, false, more, eye);
+    }
+
+    /** The light round all of that. */
+    @Override
+    public void veils(AnomalyEntity one, float partialTick, Consumer<Veil> veils) {
+        veils.accept(new Veil(one.middle(partialTick), one.shape().radius() + reach(one), (camera, thin, light) -> {
+            Vec3 here = one.getPosition(partialTick), eye = camera.subtract(here);
+            PoseStack pose = new PoseStack();
+            pose.translate(-eye.x, -eye.y, -eye.z);
+            PoseStack.Pose at = pose.last();
+            Drawn more = drawn.get(one.getId());
+            ball(one, at, light, false, size(one, partialTick), one.level().getGameTime() % 24000 + partialTick, more, eye);
+            sparks(one, partialTick, at, light, false, eye);
+            bolts(one, partialTick, here, at, light, false, more, eye);
+        }));
     }
 
     private static void ball(AnomalyEntity one, PoseStack.Pose pose, VertexConsumer into, boolean glow, float size, float time, Drawn more, Vec3 eye) {

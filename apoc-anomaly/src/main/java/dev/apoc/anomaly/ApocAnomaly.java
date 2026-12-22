@@ -1,6 +1,7 @@
 package dev.apoc.anomaly;
 
 import dev.apoc.anomaly.field.Anomalies;
+import dev.apoc.anomaly.field.Held;
 import dev.apoc.anomaly.marker.Markers;
 import dev.apoc.anomaly.place.FloatingPiece;
 import dev.apoc.anomaly.relic.RelicItems;
@@ -20,6 +21,7 @@ public final class ApocAnomaly {
 
     public ApocAnomaly(IEventBus modBus) {
         Anomalies.register(modBus);
+        Held.register(modBus);
         Markers.register(modBus);
         RelicItems.register(modBus);
         FloatingPiece.register(modBus);
