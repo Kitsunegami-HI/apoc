@@ -67,8 +67,8 @@ public final class Squad {
         IN_WORLD.clear();
     }
 
-    /** {@code bandit}'s squad, while any of it is in the world. */
-    static @Nullable Squad of(Bandit bandit) {
+    /** {@code bandit}'s squad, while any of it is in the world. Public for GameTests. */
+    public static @Nullable Squad of(Bandit bandit) {
         return bandit.squad() == null ? null : IN_WORLD.get(bandit.squad());
     }
 

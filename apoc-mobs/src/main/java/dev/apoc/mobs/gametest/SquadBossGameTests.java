@@ -9,13 +9,17 @@ import dev.apoc.mobs.bandit.Squad;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -23,6 +27,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -75,6 +80,41 @@ public final class SquadBossGameTests {
         nikita.kill();
         h.assertTrue(Squad.crewLead(anton) == vyacheslav, "with Nikita dead, the first of the rest does not lead");
         gone(before, vyacheslav, anton, after);
+        h.succeed();
+    }
+
+    /**
+     * One saved with its chunk is of the squad again as that loads. One discarded as it was to join (a marker's, of an epoch
+     * gone by) is not, though it is told it was added: with the rest gone, nothing is kept of the squad.
+     */
+    @GameTest(template = MobsGameTests.ARENA, batch = "squad-boss-dropped")
+    public static void oneNotLetInIsInNoSquad(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        Bandit nikita = BossGameTests.boss(h, new Vec3(7.5, 0, 8.5), NIKITA);
+        Bandit anton = BossGameTests.boss(h, new Vec3(9.5, 0, 8.5), ANTON);
+        CompoundTag saved = new CompoundTag();
+        nikita.save(saved);
+        nikita.discard();
+        Bandit back = (Bandit) EntityType.loadEntityRecursive(saved, level, e -> e);
+        level.addLegacyChunkEntities(Stream.of(back));
+        Bandit with = Squad.crewLead(anton);
+        back.discard();
+        Bandit dropped = (Bandit) EntityType.loadEntityRecursive(saved, level, e -> e);
+        Consumer<EntityJoinLevelEvent> drop = event -> {
+            if (event.getEntity() != dropped) return;
+            dropped.discard();
+            event.setCanceled(true);
+        };
+        NeoForge.EVENT_BUS.addListener(drop);
+        try {
+            level.addLegacyChunkEntities(Stream.of(dropped));
+        } finally {
+            NeoForge.EVENT_BUS.unregister(drop);
+        }
+        boolean kept = Squad.of(anton) != null;
+        gone(anton);
+        h.assertTrue(with == back, "loaded with her chunk, Nikita does not lead again, but " + with);
+        h.assertTrue(level.getEntity(dropped.getUUID()) == null && kept && Squad.of(anton) == null, "one not let in is kept in the squad, or the rest are not");
         h.succeed();
     }
 
