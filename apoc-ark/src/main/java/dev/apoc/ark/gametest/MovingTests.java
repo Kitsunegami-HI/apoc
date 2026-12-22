@@ -59,8 +59,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CocoaBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -219,6 +221,33 @@ public final class MovingTests {
         Trees.fell(level, new BoundingBox(in), (l, p, s) -> felled.add(p.immutable()));
         h.assertTrue(Set.copyOf(felled).equals(Set.of(in, in.above(), in.above(2))), "of a wall it took " + felled);
         all.keySet().forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
+        h.succeed();
+    }
+
+    /** What grew on a tree goes with it, to the end of what hung from that; what something else holds stays. */
+    @GameTest(template = ROOM, batch = BATCH + "_trees", skyAccess = true)
+    public static void whatGrewOnATreeGoesWithIt(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos in = h.absolutePos(new BlockPos(2, 1, 2)), leaf = in.above(4).east(), vine = leaf.east(), stone = vine.below(2).east();
+        BlockState vines = Blocks.VINE.defaultBlockState().setValue(VineBlock.WEST, true);
+        Map<BlockPos, BlockState> all = new LinkedHashMap<>();
+        all.put(in.below(), Blocks.STONE.defaultBlockState());
+        for (int y = 0; y < 5; y++) all.put(in.above(y), Blocks.JUNGLE_LOG.defaultBlockState());
+        all.put(leaf, Blocks.JUNGLE_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 1));
+        all.put(leaf.above(), Blocks.SNOW.defaultBlockState());
+        all.put(in.above().north(), Blocks.COCOA.defaultBlockState().setValue(CocoaBlock.FACING, Direction.SOUTH));
+        // Three long: under the leaf's own, two that hang from it, the last held by a stone beside it as well.
+        all.put(vine, vines);
+        all.put(vine.below(), vines);
+        all.put(stone, Blocks.STONE.defaultBlockState());
+        all.put(vine.below(2), vines.setValue(VineBlock.EAST, true));
+        all.forEach((p, s) -> level.setBlock(p, s, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
+        Trees.fell(level, new BoundingBox(in), (l, p, s) -> l.setBlock(p, s, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
+        BlockState last = level.getBlockState(vine.below(2));
+        List<BlockPos> left = all.keySet().stream().filter(p -> !level.getBlockState(p).isAir()).toList();
+        all.keySet().forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
+        h.assertTrue(Set.copyOf(left).equals(Set.of(in.below(), stone, vine.below(2))), "left: " + left.stream().map(p -> p.subtract(in).toShortString()).toList());
+        h.assertTrue(last.getValue(VineBlock.EAST) && !last.getValue(VineBlock.WEST), "the vine the stone holds is " + last);
         h.succeed();
     }
 

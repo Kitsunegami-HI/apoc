@@ -10,22 +10,25 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /** The trees where a structure that changes place is to stand. Public for GameTests. */
 public final class Trees {
-    /** How far from where it stands a tree reaches, and how many blocks of trunk it has at most: past that it is no tree. */
+    /** How far from where it stands a tree reaches, and how many blocks of trunk are followed: what is joined on past those is left. */
     private static final int REACH = 12, MOST = 400;
 
     private Trees() {}
 
     /**
      * Cuts down each tree with a trunk in the columns of {@code area}, whole: what of its trunk, branches and leaves is
-     * outside them too, or they would hang in the air. Leaves someone put there stay, and so does a trunk with none of its
+     * outside them too, and what grew or lay on those, or they would hang in the air. {@code put} is to put it there at
+     * once. Leaves someone put there stay, and so does a trunk with none of its
      * own outside the area: that is something built.
      */
     public static void fell(ServerLevel level, BoundingBox area, CampGround.Put put) {
@@ -64,12 +67,28 @@ public final class Trees {
                 next.add(p);
             }
         }
-        for (BlockPos p : wood) if (!leaves.isEmpty() || inColumns(area, p)) put.set(level, p, Blocks.AIR.defaultBlockState());
-        for (BlockPos p : leaves) {
-            put.set(level, p, Blocks.AIR.defaultBlockState());
-            // What lay on it.
-            if (level.getBlockState(p.above()).is(Blocks.SNOW)) put.set(level, p.above(), Blocks.AIR.defaultBlockState());
+        Deque<BlockPos> bared = new ArrayDeque<>();
+        for (BlockPos p : wood) if (!leaves.isEmpty() || inColumns(area, p)) bared.add(p);
+        bared.addAll(leaves);
+        for (BlockPos p : bared) put.set(level, p, Blocks.AIR.defaultBlockState());
+        // What was held by it alone: vines, to their ends, cocoa, snow. Nothing tells them so but this.
+        while (!bared.isEmpty()) {
+            BlockPos at = bared.removeFirst();
+            for (Direction side : Direction.values()) {
+                BlockPos p = at.relative(side);
+                BlockState there = level.getBlockState(p), left = held(level, p, there);
+                if (left == there) continue;
+                put.set(level, p, left);
+                bared.add(p);
+            }
         }
+    }
+
+    /** What is left of {@code there} with nothing to hold it but what is about it now. */
+    private static BlockState held(ServerLevel level, BlockPos p, BlockState there) {
+        if (there.isAir() || there.hasBlockEntity()) return there;
+        if (!there.canSurvive(level, p)) return Blocks.AIR.defaultBlockState();
+        return there.getBlock() instanceof VineBlock ? Block.updateFromNeighbourShapes(there, level, p) : there;
     }
 
     /** How far a leaf is from its trunk, as it is saved in it; 0 for a trunk. */

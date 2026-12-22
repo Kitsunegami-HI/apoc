@@ -644,8 +644,9 @@ public final class Nests extends SavedData {
         if (nest.order == null) {
             nest.order = nest.all();
             nest.order.sort(nearestLast(nest));
-            nest.alight = alight(level, nest);
         }
+        // Loaded again as it was fading, it may be there before all that is about it.
+        if (nest.alight == null && level.hasChunksAt(nest.at.offset(-nest.kind().reach(), 0, -nest.kind().reach()), nest.at.offset(nest.kind().reach(), 0, nest.kind().reach()))) nest.alight = alight(level, nest);
         if (++nest.faded < FADE_DELAY || nest.faded % FADE_EVERY != 0) return;
         double out = Mth.square((nest.faded - FADE_DELAY) * FADE_SPEED);
         List<BlockPos> now = new ArrayList<>();
@@ -665,17 +666,18 @@ public final class Nests extends SavedData {
         }
         for (BlockPos p : now) nest.drop(p.asLong());
         for (long door : nest.doors.toLongArray()) if (nest.at.distSqr(BlockPos.of(door)) <= out) free(level, nest, BlockPos.of(door));
-        LongArrayList alight = nest.alight;
-        while (!alight.isEmpty()) {
-            BlockPos pos = BlockPos.of(alight.getLong(alight.size() - 1));
-            if (nest.at.distSqr(pos) > out) break;
-            alight.removeLong(alight.size() - 1);
-            BlockState gland = level.getBlockState(pos);
-            if (level.isLoaded(pos) && gland.is(Nesting.GLAND.get())) level.setBlock(pos, gland.setValue(GlandBlock.LIT, false), Block.UPDATE_CLIENTS);
+        if (nest.alight != null) {
+            nest.alight.removeIf(gland -> {
+                BlockPos pos = BlockPos.of(gland);
+                if (nest.at.distSqr(pos) > out || !level.isLoaded(pos)) return false;
+                BlockState state = level.getBlockState(pos);
+                if (state.is(Nesting.GLAND.get())) level.setBlock(pos, state.setValue(GlandBlock.LIT, false), Block.UPDATE_CLIENTS);
+                return true;
+            });
         }
         setDirty();
         // All that is in loaded chunks has gone: the rest goes as they are loaded.
-        if (order.isEmpty() && alight.isEmpty()) gone(level, nest);
+        if (order.isEmpty() && nest.alight != null && nest.alight.isEmpty()) gone(level, nest);
     }
 
     private static LongComparator nearestLast(Nest nest) {
@@ -698,7 +700,6 @@ public final class Nests extends SavedData {
                 }
             }
         }
-        all.sort(nearestLast(nest));
         return all;
     }
 

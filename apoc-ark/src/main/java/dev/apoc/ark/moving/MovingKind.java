@@ -51,7 +51,7 @@ public record MovingKind(List<ResourceLocation> templates, Footing footing, Move
          * {@code depth} deep in it, and what it leaves of the ground stays as it was.
          */
         FLAT("flat"),
-        /** In the ground as that is, {@code depth} layers deep; the template says what is dug out. Nothing round it changes. */
+        /** In the ground as that is, {@code depth} layers deep; the template says what is dug out. The ground round it stays as it is. */
         DUG("dug"),
         /** In the air, {@code height} over the ground, which stays as it is. */
         FLOATING("floating");

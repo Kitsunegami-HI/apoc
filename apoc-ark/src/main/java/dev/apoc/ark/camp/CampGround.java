@@ -1,6 +1,7 @@
 package dev.apoc.ark.camp;
 
 import java.util.Arrays;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
@@ -133,8 +134,11 @@ public final class CampGround {
         return new Ground(pos.getY(), Blocks.DIRT.defaultBlockState(), false);
     }
 
+    /** Plants as solid as ground is. */
+    private static final Set<Block> PLANTS = Set.of(Blocks.CACTUS, Blocks.MELON, Blocks.PUMPKIN, Blocks.BAMBOO);
+
     /** Whether it is ground: not a plant, a trunk, or something someone put there. */
     private static boolean solid(BlockState state) {
-        return state.blocksMotion() && state.getFluidState().isEmpty() && !state.hasBlockEntity() && !state.is(BlockTags.LOGS) && !state.is(BlockTags.LEAVES);
+        return state.blocksMotion() && !PLANTS.contains(state.getBlock()) && state.getFluidState().isEmpty() && !state.hasBlockEntity() && !state.is(BlockTags.LOGS) && !state.is(BlockTags.LEAVES);
     }
 }

@@ -26,9 +26,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.PipeBlock;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -60,19 +62,22 @@ public final class WildNestGameTests {
             h.assertTrue(file.has("depth") && file.get("depth").getAsInt() == GROUND.get(kind) + 1, kind + " is " + file.get("depth") + " deep");
             h.assertTrue(NestKind.LOADER.entries().containsKey(ApocRaid.id(kind)), "no kind of nest " + kind);
             h.assertTrue(file.getAsJsonArray("templates").size() == 2, kind + " has " + file.get("templates"));
-            for (var one : file.getAsJsonArray("templates")) {
+            // Turned as it comes, too.
+            for (var one : file.getAsJsonArray("templates")) for (Rotation turn : Rotation.values()) {
                 at = at.offset(0, 0, 64);
-                stands(h, level, kind, ResourceLocation.parse(one.getAsString()), at);
+                stands(h, level, kind, ResourceLocation.parse(one.getAsString()), at, turn);
             }
         }
         h.succeed();
     }
 
-    private static void stands(GameTestHelper h, ServerLevel level, String kind, ResourceLocation id, BlockPos at) {
+    private static void stands(GameTestHelper h, ServerLevel level, String kind, ResourceLocation id, BlockPos origin, Rotation turn) {
         StructureTemplate template = level.getStructureManager().get(id).orElseThrow(() -> new GameTestAssertException("no template " + id));
-        BlockPos to = at.offset(template.getSize()).offset(-1, -1, -1);
+        StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(turn);
+        BoundingBox box = template.getBoundingBox(settings, origin);
+        BlockPos at = new BlockPos(box.minX(), box.minY(), box.minZ()), to = new BlockPos(box.maxX(), box.maxY(), box.maxZ());
         for (int x = at.getX() >> 4; x <= to.getX() >> 4; x++) for (int z = at.getZ() >> 4; z <= to.getZ() >> 4; z++) level.getChunk(x, z);
-        template.placeInWorld(level, at, at, new StructurePlaceSettings(), level.getRandom(), Block.UPDATE_CLIENTS);
+        template.placeInWorld(level, origin, origin, settings, level.getRandom(), Block.UPDATE_CLIENTS);
         Set<BlockPos> nests = new HashSet<>();
         int sacs = 0, monsters = 0, glands = 0;
         for (BlockPos p : BlockPos.betweenClosed(at, to)) {
@@ -93,7 +98,7 @@ public final class WildNestGameTests {
                         && skin.getValue(PipeBlock.PROPERTY_BY_DIRECTION.get(front.getCounterClockWise())), id + ": a membrane hangs loose: " + skin);
             } else if (state.is(Nesting.GLAND.get())) {
                 glands++;
-                h.assertTrue(state.getValue(GlandBlock.LIT) && level.getBlockState(p.relative(state.getValue(GlandBlock.FACING).getOpposite())).is(Nesting.FLESH.get()), id + ": a gland on nothing, or out");
+                h.assertTrue(state.getValue(GlandBlock.LIT) && level.getBlockState(p.relative(state.getValue(GlandBlock.FACING).getOpposite())).is(Nesting.FLESH.get()), id + " turned " + turn + ": a gland on nothing, or out");
             } else {
                 h.assertTrue(state.isAir() || state.getBlock().builtInRegistryHolder().key().location().getNamespace().equals(ApocRaid.MODID), id + ": " + state);
             }
