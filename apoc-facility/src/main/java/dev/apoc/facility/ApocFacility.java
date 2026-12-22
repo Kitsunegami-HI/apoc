@@ -2,6 +2,7 @@ package dev.apoc.facility;
 
 import dev.apoc.facility.coastal.CoastalBlocks;
 import dev.apoc.facility.commercial.CommercialBlocks;
+import dev.apoc.facility.jam.Jams;
 import dev.apoc.facility.light.FacilityLights;
 import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.military.CeilingRailNetwork;
@@ -15,6 +16,7 @@ import dev.apoc.facility.worldgen.FacilityProcessors;
 import dev.apoc.facility.worldgen.LevelGroundStructure;
 import dev.apoc.facility.worldgen.SunkPoolElement;
 import dev.apoc.lib.service.ApocServices;
+import dev.apoc.lib.service.DoorJams;
 import dev.apoc.lib.service.FixedWeaponQuery;
 import dev.apoc.lib.service.LockQuery;
 import dev.apoc.lib.service.RadiationQuery;
@@ -35,6 +37,7 @@ public final class ApocFacility {
 
     public ApocFacility(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, FacilityConfig.SPEC);
+        ApocServices.provide(DoorJams.KEY, Jams.INSTANCE, MODID);
         ApocServices.provide(SafehouseQuery.KEY, Safehouses.QUERY, MODID);
         ApocServices.provide(LockQuery.KEY, SiteKeys::categoriesRound, MODID);
         ApocServices.provide(RadiationQuery.KEY, RadiationSources.QUERY, MODID);
