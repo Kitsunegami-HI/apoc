@@ -1,7 +1,9 @@
 package dev.apoc.ark.client.ferry;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ferry.Ferry;
@@ -14,6 +16,7 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -27,6 +30,19 @@ import org.joml.Vector3f;
 public final class FerryRenderer extends EntityRenderer<Ferry> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(ApocArk.id("ferry"), "main");
     private static final ResourceLocation TEXTURE = ApocArk.id("textures/entity/ferry.png"), GLOW = ApocArk.id("textures/entity/ferry_glow.png");
+    /**
+     * The windows: vanilla's translucent entities, but that they hide nothing drawn after them. Water, clouds and people are,
+     * and those aboard look out at them through these panes (which have a fainter inner side, so each side is culled).
+     */
+    private static final RenderType GLASS = RenderType.create(ApocArk.MODID + ":ferry_glass", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS,
+            1536, false, true, RenderType.CompositeState.builder()
+                    .setShaderState(RenderStateShard.RENDERTYPE_ENTITY_TRANSLUCENT_CULL_SHADER)
+                    .setTextureState(new RenderStateShard.TextureStateShard(TEXTURE, false, false))
+                    .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
+                    .setLightmapState(RenderStateShard.LIGHTMAP)
+                    .setOverlayState(RenderStateShard.OVERLAY)
+                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+                    .createCompositeState(false));
     /** How far a door slides back, in the model's pixels (16 a block); how far the ramp folds down, in degrees. */
     private static final float DOOR_BACK = 21, RAMP = 59;
     /** How small the legs draw in as it flies: across, and up. */
@@ -107,7 +123,7 @@ public final class FerryRenderer extends EntityRenderer<Ferry> {
         cabin.render(stack, solid, inside, OverlayTexture.NO_OVERLAY);
         root.render(stack, buffers.getBuffer(RenderType.eyes(GLOW)), light, OverlayTexture.NO_OVERLAY);
         glass.visible = true;
-        glass.render(stack, buffers.getBuffer(RenderType.entityTranslucentCull(TEXTURE)), light, OverlayTexture.NO_OVERLAY);
+        glass.render(stack, buffers.getBuffer(GLASS), light, OverlayTexture.NO_OVERLAY);
         for (Vector3f nozzle : nozzles) {
             stack.pushPose();
             stack.translate(nozzle.x, nozzle.y, nozzle.z);

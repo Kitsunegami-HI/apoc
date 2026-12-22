@@ -15,7 +15,7 @@ from dataclasses import dataclass
 
 from .ark_palette import CHAMPAGNE, GRAPHITE, IVORY, JADE, MILK, STONE
 from .palette import ramp
-from .partmodel import BOTTOM, TOP, Lit, Model, Part, Texel, add
+from .partmodel import BOTTOM, TOP, Lit, Model, Part, Texel, add, cross, mul, sub, unit
 from .px import Colour, h01, mix
 
 SIZE = 512
@@ -82,7 +82,7 @@ def planks(tx: Texel) -> Colour:
 
 def lining(tx: Texel, bulkhead: bool = False) -> Colour | Lit:
     """Stone wainscot, gilt rail and a warm line of light under the eaves."""
-    if 43 <= tx.up < 44 and -34 < tx.z < 30:
+    if 43 <= tx.up < 44 and -34 < tx.z < 30 and not bulkhead:
         return Lit(MILK[4], MILK[2])
     if 26 <= tx.up < 27 or 41 <= tx.up < 42:
         return CHAMPAGNE[4]
@@ -111,6 +111,12 @@ def glass(tx: Texel) -> Colour:
     t = min(1.0, max(0.0, (tx.up - 18) / 26))
     r, g, b = (round(a + (c - a) * t) for a, c in zip((36, 83, 88), (128, 202, 196)))
     return r, g, b, 118
+
+
+def pane(tx: Texel) -> Colour:
+    """The same glass from inside, where one looks out through it: a fainter tint."""
+    r, g, b, a = glass(tx)
+    return r, g, b, {118: 54, 90: 48, 150: 72}[a]
 
 
 def rune(tx: Texel, seed: str) -> bool:
@@ -181,6 +187,17 @@ STERN = Station(62, 10, 37, 16, 46, 11)
 STATIONS = (TIP, NOSE, FORE, AFT, TAIL, STERN)
 
 FLOOR = 16
+LINING = 0.88                           # how far the cabin's lining lies behind the hull's outside
+
+
+def across(up: float, z: float) -> float:
+    """Half the hull's width at a height and a place along it: where what hangs on it, or stands in it, has to end."""
+    a, b = next((a, b) for a, b in zip(STATIONS, STATIONS[1:]) if z <= b.z or b is STERN)
+    t = (z - a.z) / (b.z - a.z)
+    kx, kh, cx, ch, sh = (getattr(a, k) + (getattr(b, k) - getattr(a, k)) * t for k in ('kx', 'kh', 'cx', 'ch', 'sh'))
+    return cx - (up - sh) if up > sh else cx if up > ch else kx + (up - kh) / 0.75
+
+
 DOOR = (-31, -11, 18, 41)               # from, to (z), sill, lintel (h)
 PORTHOLES = (0, 12, 24)                # along the cabin
 WING = 4                                # where the wing and the thrusters sit along the hull
@@ -227,16 +244,20 @@ def hull(m: Model) -> Part:
     middle = (0, 28, 0)
 
     def skin(pts, outside, hole=None, both=False, lined=True):
-        """A plate of the hull, and its lining, which belongs to the cabin: that is lit by its own lamps."""
+        """A plate of the hull, and its lining, which belongs to the cabin: that is lit by its own lamps. The lining lies
+        a little behind the frames' inner faces, not in one plane with them."""
         m.plate(body, pts, middle, outside, hole=hole, both=both)
         if lined:
-            m.plate(inside, pts, middle, None, lining, hole=hole, both=both)
+            m.plate(inside, pts, middle, None, lining, hole=hole, both=both, proud=1 - LINING)
+
+    def glaze(pts, hole=None, both=False):
+        m.plate(glazing, pts, middle, glass, pane, thick=0, hole=hole, both=both)
     for a, b in zip(STATIONS, STATIONS[1:]):
         nose, cockpit, cabin, tail = b is NOSE, b is FORE, b is AFT, b in (TAIL, STERN)
         # Below: the keel (the tail's is the ramp's hole) and the chines, armoured.
         if not tail:
             skin([a.keel(), b.keel(), b.keel(-1), a.keel(-1)], keel, lined=False)
-        skin([a.keel(), a.chine(), b.chine(), b.keel()], keel, both=True)
+            skin([a.keel(), a.chine(), b.chine(), b.keel()], keel, both=True)
         # The sides.
         wall = [a.chine(), a.shoulder(), b.shoulder(), b.chine()]
         if cabin:
@@ -246,24 +267,27 @@ def hull(m: Model) -> Part:
         elif nose or cockpit:
             sill = 23 if nose else 29
             skin(wall, side, hole=lambda x, up, z, sill=sill: up > sill, both=True)
-            m.plate(glazing, wall, middle, glass, hole=lambda x, up, z, sill=sill: up < sill, both=True)
+            glaze(wall, hole=lambda x, up, z, sill=sill: up <= sill, both=True)
         else:
             skin(wall, side, both=True)
         # The shoulders and the roof.
         shoulder = [a.shoulder(), a.roof(), b.roof(), b.shoulder()]
         top = [a.roof(), b.roof(), b.roof(-1), a.roof(-1)]
         if nose or cockpit:
-            m.plate(glazing, shoulder, middle, glass, both=True)
+            glaze(shoulder, both=True)
         else:
             skin(shoulder, lambda tx: enamel(tx), both=True)
         if nose:
-            m.plate(glazing, top, middle, glass)
+            glaze(top)
         else:
             skin(top, lambda tx: enamel(tx))
+    # The tail's chines lie in one plane: a plate each side, from end to end.
+    skin([AFT.keel(), AFT.chine(), TAIL.chine(), STERN.chine(), STERN.keel()], keel, both=True)
     # The ends: a glazed nose over an ivory bow plate, a stern over the ramp's mouth, the transom below it.
     skin(TIP.outline(), side, hole=lambda x, up, z: up > 22.5)
-    m.plate(glazing, TIP.outline(), middle, glass, hole=lambda x, up, z: up < 22.5)
+    glaze(TIP.outline(), hole=lambda x, up, z: up <= 22.5)
     skin(STERN.outline(), stern)
+    m.box(body, (-10, 10), (36, 37), (STERN.z - 1, STERN.z), solid(STONE[4]), faces=(BOTTOM,))      # its lower edge, over the ramp
     skin([(-12, 8, 30), (12, 8, 30), (20, 14, 30), (-20, 14, 30)], keel, lined=False)
     frames(m, body)
     return body
@@ -280,57 +304,65 @@ def stern(tx: Texel) -> Colour | Lit:
     return enamel(tx, at=(tx.x, tx.up))
 
 
+ASIDE = 0.3
+
+
 def frames(m: Model, body: Part) -> None:
-    """Gilt rails along the hull's edges."""
-    bar = dict(share='bar3')
+    """Gilt rails along the hull's edges. Where two of a size meet, one is set off by ASIDE, so that no two sides lie in
+    one plane (they would flicker)."""
+    bar = dict(share='bar3', ends=True)
     for s in STATIONS:
-        for p, q, to in ((s.chine(), s.shoulder(), (1, 0, 0)), (s.shoulder(), s.roof(), (1, 1, 0))):
-            m.beam(body, p, q, 3, 2, white, to, both=True, over=0.6, **bar)
+        m.beam(body, s.chine(), s.shoulder(), 3, 2, white, (1, 0, 0), both=True, over=0.6, **bar)
+        m.beam(body, add(s.shoulder(), (0, 0, ASIDE)), add(s.roof(), (0, 0, ASIDE)), 3, 2, white, (1, 1, 0), both=True, over=0.6, **bar)
         m.beam(body, s.roof(), s.roof(-1), 3, 2, white, (0, 1, 0), over=0.6, **bar)
         if s not in (TAIL, STERN):
-            m.beam(body, s.keel(), s.chine(), 2, 2, lambda tx: STONE[4 - (tx.i > 0)], (1, -1, 0), both=True, over=0.6, share='rib')
+            m.beam(body, s.keel(), s.chine(), 2, 2, lambda tx: STONE[4 - (tx.i > 0)], (1, -1, 0), both=True, over=0.6, share='rib',
+                   ends=True)
     for a, b in zip(STATIONS, STATIONS[1:]):
         w = 2 if b in (NOSE, FORE) else 3
-        key = dict(share=f'rail{w}')
+        key = dict(share=f'rail{w}', ends=True)
         m.beam(body, a.shoulder(), b.shoulder(), w, 2, white, (1, 0.4, 0), both=True, over=0.5, **key)
         if b in (NOSE, FORE):
-            m.beam(body, a.roof(), b.roof(), 2, 2, white, (0.4, 1, 0), both=True, over=0.5, share='rail2')
+            m.beam(body, a.roof(), b.roof(), 2, 2, white, (0.4, 1, 0), both=True, over=0.5, share='rail2', ends=True)
         else:
-            m.beam(body, a.roof(), b.roof(), 2, 2, lip, (0.4, 1, 0), both=True, over=0.5, share='lip')
+            m.beam(body, a.roof(), b.roof(), 2, 2, lip, (0.4, 1, 0), both=True, over=0.5, share='lip', ends=True)
         low = (0.2, -0.9, 0)                                # a rubbing strake, just under the side's edge
         m.beam(body, add(a.chine(), low), add(b.chine(), low), 2, 2, lambda tx: iron(tx, 3), (1, -0.3, 0), both=True, over=0.5,
-               share='rubbing')
+               share='rubbing', ends=True)
         if b not in (TAIL, STERN):
-            m.beam(body, a.keel(), b.keel(), 2, 1, lambda tx: iron(tx, 2), (0.6, -1, 0), both=True, over=0.5, share='keelson')
+            m.beam(body, a.keel(), b.keel(), 2, 1, lambda tx: iron(tx, 2), (0.6, -1, 0), both=True, over=0.5, share='keelson',
+                   ends=True)
         else:
-            m.beam(body, a.keel(), b.keel(), 2, 2, white, (0.6, -1, 0), both=True, over=0.5, share='rail2')
+            m.beam(body, a.keel(), b.keel(), 2, 2, white, (0.6, -1, 0), both=True, over=0.5, share='rail2', ends=True)
 
     def thin(p, q, to, both=False, over=0.5):
-        m.beam(body, p, q, 2, 2, white, to, both=both, over=over, share='rail2')
+        m.beam(body, p, q, 2, 2, white, to, both=both, over=over, share='rail2', ends=True)
     # The glazing bars: one down the middle of the windscreen and the bow, sills under the glass, one abreast the pilots.
     thin((0, TIP.rh, TIP.z), (0, NOSE.rh, NOSE.z), (0, 1, -1))
-    thin((0, 22, TIP.z), (0, TIP.rh, TIP.z), (0, 0, -1))
-    thin((TIP.cx, 23, TIP.z), (-TIP.cx, 23, TIP.z), (0, 0, -1), over=0.8)
-    thin((TIP.cx, 23, TIP.z), (NOSE.cx, 23, NOSE.z), (1, 0, -0.5), True)
+    thin((ASIDE, 22, TIP.z), (ASIDE, TIP.rh, TIP.z), (0, 0, -1))
+    thin((TIP.cx, 23, TIP.z + ASIDE), (-TIP.cx, 23, TIP.z + ASIDE), (0, 0, -1), over=0.8)
+    thin((TIP.cx, 23 + ASIDE, TIP.z), (NOSE.cx, 23 + ASIDE, NOSE.z), (1, 0, -0.5), True)
     thin((NOSE.cx, 29, NOSE.z), (FORE.cx, 29, FORE.z), (1, 0, -0.3), True)
     mid = -41.5
     t = (mid - NOSE.z) / (FORE.z - NOSE.z)
     mx, msh, mrx = (getattr(NOSE, k) + (getattr(FORE, k) - getattr(NOSE, k)) * t for k in ('cx', 'sh', 'rx'))
     thin((mx, 29, mid), (mx, msh, mid), (1, 0, 0), True)
-    thin((mx, msh, mid), (mrx, msh + mx - mrx, mid), (1, 1, 0), True)
+    thin((mx, msh, mid + ASIDE), (mrx, msh + mx - mrx, mid + ASIDE), (1, 1, 0), True)
     # The stem and the keel: a boat's backbone under it all.
     line = [(0, 7.5, 30), (0, 7.5, FORE.z), (0, 10.5, NOSE.z), (0, 15.5, TIP.z - 0.5), (0, 22, TIP.z - 1)]
-    for p, q in zip(line, line[1:]):
-        m.beam(body, p, q, 4, 3, white, (0, -1, -0.4), over=0.8, share='keel')
+    for k, (p, q) in enumerate(zip(line, line[1:])):
+        aside = (ASIDE * (k % 2 - 0.5), 0, 0)
+        m.beam(body, add(p, aside), add(q, aside), 4, 3, white, (0, -1, -0.4), over=0.8, share='keel', ends=True)
 
 
 # --- What hangs on the hull -------------------------------------------------------------------------------------------------
 
-def rim(m: Model, part: Part, x: float, z: float, both: bool = False) -> None:
-    """A porthole's rim: small bars set round a circle."""
+def rim(m: Model, part: Part, x: float, z: float, both: bool = False, r: float = 4.7) -> None:
+    """A porthole's rim: small bars set round a circle of radius {@code r}, every other one standing out a little."""
     for k in range(8):
         a = math.tau * k / 8
-        m.turned(part, (x, 35 + 4.7 * math.sin(a), z + 4.7 * math.cos(a)), (2, 4, 2), (a, 0, 0), white, share='rim', both=both)
+        m.turned(part, (x + ASIDE * (k % 2), 35 + r * math.sin(a), z + r * math.cos(a)), (2, 4, 2), (a, 0, 0), white, share='rim',
+                 both=both)
 
 
 def m_glass(m: Model) -> Part:
@@ -339,21 +371,21 @@ def m_glass(m: Model) -> Part:
 
 def portholes(m: Model, body: Part) -> None:
     for at in PORTHOLES:
-        rim(m, body, 24.6, at, True)
-        m.plate(m_glass(m), [(23.5, 30, at - 5), (23.5, 40, at - 5), (23.5, 40, at + 5), (23.5, 30, at + 5)], (0, 35, at), glass,
-                hole=lambda x, up, z, at=at: not porthole(z, up, at, 4.8), both=True)
+        rim(m, body, 24.45, at, True)
+        m.plate(m_glass(m), [(23.6, 30, at - 5), (23.6, 40, at - 5), (23.6, 40, at + 5), (23.6, 30, at + 5)], (0, 35, at), glass, pane,
+                thick=0, hole=lambda x, up, z, at=at: not porthole(z, up, at, 4.8), both=True)
 
 
 def doors(m: Model, body: Part) -> None:
     z0, z1, h0, h1 = DOOR
     mid = (z0 + z1) / 2
     # The door's frame, and the rails it slides along, aft under the wing.
-    for h in (h0 - 0.1, h1 + 0.5):
-        m.beam(body, (24.4, h, z0 - 1), (24.4, h, z1 + 1), 2, 2, white, (1, 0, 0), both=True, share='rail2')
+    for h in (h0 + 0.2, h1 + 0.5):
+        m.beam(body, (24.4, h, z0 - 1), (24.4, h, z1 + 1), 2, 2, white, (1, 0, 0), both=True, share='rail2', ends=True)
     for z in (z0 - 0.5, z1 + 0.5):
-        m.beam(body, (24.4, h0, z), (24.4, h1, z), 2, 2, white, (1, 0, 0), both=True, share='rail2')
+        m.beam(body, (24.6, h0 - ASIDE, z), (24.6, h1 + ASIDE, z), 2, 2, white, (1, 0, 0), both=True, share='rail2', ends=True)
     for h in (h0 - 0.6, h1 + 1.9):
-        m.beam(body, (25.7, h, z0 - 2), (25.7, h, z1 + 23), 1, 1, lambda tx: iron(tx, 4), (1, 0, 0), both=True, share='runner')
+        m.beam(body, (25.7, h, z0 - 2), (25.7, h, z1 + 23), 1, 1, lambda tx: iron(tx, 4), (1, 0, 0), both=True, share='runner', ends=True)
     # A step below it.
     m.box(body, (21, 28), (13, 14), (z0 + 3, z1 - 3), lambda tx: GRAPHITE[2 if tx.face == TOP and (tx.i + tx.j) % 2 else 4], both=True)
     left = m.group('door_left', (25.5, (h0 + h1) / 2, mid))
@@ -369,7 +401,7 @@ def doors(m: Model, body: Part) -> None:
             return lining(tx)
         return band(tx) or enamel(tx)
     m.box(left, (25, 26), (h0, h1), (z0, z1), leaf)
-    rim(m, left, 26, mid)
+    rim(m, left, 26.3, mid, r=4.4)           # not the hull's own size: slid open, it lies over one of those
     m.mirrored(left, lambda n: n.replace('left', 'right'))
 
 
@@ -379,13 +411,19 @@ def cabin(m: Model) -> None:
 
     def deck(tx: Texel):
         return planks(tx) if tx.face == TOP else STONE[2]
-    m.box(inside, (-21, 21), (FLOOR - 2, FLOOR), (-50, 30), deck, faces=(TOP, 'NORTH', 'SOUTH'))
+    # Its end stands a little out of the plate under the stern; from the bulkhead on it narrows with the hull.
+    step = -33.7
+    m.box(inside, (-21, 21), (FLOOR - 2, FLOOR), (step, step + 64), deck, faces=(TOP, 'SOUTH'))
+    m.plate(inside, [(-20.6, FLOOR, step), (20.6, FLOOR, step), (14.8, FLOOR, step - 16), (-14.8, FLOOR, step - 16)], (0, 0, -40), planks,
+            hole=lambda x, up, z: not step - 16 < z < step)
     # The bulkhead behind the pilots, with its doorway.
     def partition(tx: Texel):
         return lining(tx, bulkhead=True)
-    m.plate(inside, [(8, FLOOR, -35), (22.5, FLOOR, -35), (24, 17, -35), (24, 44, -35), (16, 52, -35), (8, 52, -35)], (0, 30, 0),
+    at = -34.7
+    m.plate(inside, [(8, FLOOR, at), (22, FLOOR, at), (23.4, 17, at), (23.4, 43.7, at), (15.7, 51.4, at), (8, 51.4, at)], (0, 30, 0),
             partition, partition, both=True)
-    m.box(inside, (-8, 8), (46, 52), (-36, -35), lining, faces=('NORTH', 'SOUTH'))
+    m.box(inside, (7.2, 8.2), (FLOOR, 46), (at, at + 1), partition, faces=('WEST',), both=True)
+    m.box(inside, (-8, 8), (46, 52), (-36, -34), lining, faces=(BOTTOM, *walls))
 
     def cushion(tx: Texel):
         k = (tx.z + 8) % 9
@@ -408,7 +446,9 @@ def cabin(m: Model) -> None:
         if tx.face == TOP and tx.i % 7 in (2, 3, 4) and tx.j % 4 in (1, 2):
             return mana(tx, 0.55) if h01('ferry', 'dial', tx.i // 7, tx.j // 4) < 0.6 else Lit(AMBER[3], AMBER[1])
         return STONE[4 if tx.face == TOP else 3] if tx.j else CHAMPAGNE[4]
-    m.box(inside, (-15, 15), (FLOOR, 26), (-53, -48), desk, faces=(TOP, 'SOUTH', 'WEST', 'EAST'))
+    # Its foot is not as deep: the bow's plates close in under it.
+    m.box(inside, (-15, 15), (19, 26), (-53, -48), desk, faces=(TOP, 'SOUTH', 'WEST', 'EAST'))
+    m.box(inside, (-15, 15), (FLOOR, 19), (-50, -48), solid(STONE[3]), faces=('SOUTH', 'WEST', 'EAST'))
 
     # The panel between the pilots, leaning back on the desk: a lit chart of the way down, keys under it.
     def panel(tx: Texel):
@@ -446,18 +486,16 @@ def cabin(m: Model) -> None:
 def spine(m: Model, body: Part) -> None:
     """The reactor, laid along the roof: a lit core in an iron trough, cooling fins across it, pipes either side."""
     walls = ('WEST', 'EAST', 'NORTH', 'SOUTH')
-    m.box(body, (-8, 8), (51.5, 53), (-28, 50), lambda tx: iron(tx, 2) if tx.face != TOP else GRAPHITE[2 - (tx.i % 4 == 0)],
+    m.box(body, (-8, 8), (51.5, 53.3), (-28, 50), lambda tx: iron(tx, 2) if tx.face != TOP else GRAPHITE[2 - (tx.i % 4 == 0)],
           faces=(TOP, *walls))
 
     def core(tx: Texel):
         wave = 0.62 + 0.38 * math.sin(tx.z * 0.55) * (1 if tx.face == TOP else 0.6)
         return mana(tx, wave - 0.25 * (h01('ferry', 'core', tx.i, tx.j) < 0.25))
-    m.box(body, (-3, 3), (53, 57), (-25, 47), core, faces=(TOP, *walls))
+    m.box(body, (-3, 3), (53, 57), (-25.4, 46.6), core, faces=(TOP, *walls))
 
     def fin(tx: Texel):
         if tx.face in ('NORTH', 'SOUTH'):
-            if tx.j < 3 and (tx.i < 3 - tx.j or tx.i >= tx.w - 3 + tx.j):
-                return None
             return STONE[5] if tx.j == 0 else GRAPHITE[4 - (tx.i % 3 == 0)]
         return STONE[5 if tx.face == TOP else 4]
     def vent(tx: Texel):
@@ -468,12 +506,12 @@ def spine(m: Model, body: Part) -> None:
         m.box(body, (-9, 9), (51.5, 58.5), (z, z + 2), fin, share='fin')
     # Caps at either end.
     for z0 in (-32, 50):
-        m.box(body, (-6, 6), (51, 57), (z0, z0 + 4), vent, share='cap')
+        m.box(body, (-6, 6), (51.6, 57), (z0, z0 + 4), vent, share='cap')
     # Pipes along the roof, and over the shoulders into the wings.
     m.box(body, (11, 14), (52, 55), (-26, 48), pipe, faces=(TOP, *walls), both=True)
     for dz in (-4, 6):
-        m.beam(body, (12.5, 54, WING + dz), (25, 49.5, WING + dz), 3, 3, pipe, (0, 1, 0), both=True, share='pipe3')
-        m.beam(body, (8, 55, WING + dz), (13, 54, WING + dz), 3, 3, pipe, (0, 1, 0), both=True, share='pipe3')
+        m.beam(body, (12.5, 54, WING + dz), (25, 49.5, WING + dz), 3, 3, pipe, (0, 1, 0), both=True, share='pipe3', ends=True)
+        m.beam(body, (8, 55, WING + dz + ASIDE), (13, 54, WING + dz + ASIDE), 3, 3, pipe, (0, 1, 0), both=True, share='pipe3', ends=True)
 
 
 def wings(m: Model) -> None:
@@ -489,16 +527,20 @@ def wings(m: Model) -> None:
         if int(abs(tx.x)) in (33, 37):
             return CHAMPAGNE[4]
         return enamel(tx, at=(tx.x, tx.z))
-    for (za, ha), (zb, hb) in edges:
-        m.plate(wing, [(x0, ha, za), (x1, ha, za), (x1, hb, zb), (x0, hb, zb)], (30, LIFT, WING), skin, both=True)
-        m.beam(wing, (40, ha, za), (40, hb, zb), 2, 2, white, (0, (ha + hb) / 2 - LIFT, (za + zb) / 2 - WING), both=True,
-               over=0.6, share='rail2')
-    m.plate(wing, [(x1, h, z) for z, h in prof], (30, LIFT, WING), lambda tx: white(tx, 3), both=True)
+    tip = x1 - 0.2                          # its end plate; the rails round it stand out of that, by turns
+    for k, ((za, ha), (zb, hb)) in enumerate(edges):
+        m.plate(wing, [(x0, ha, za), (x1, ha, za), (x1, hb, zb), (x0, hb, zb)], (30, LIFT, WING), skin, both=True,
+                hole=lambda x, up, z: not across(up, z) - 0.45 < abs(x) < tip)      # it starts in the hull's side, not in the cabin
+        x = 40.2 + ASIDE * (k % 2)
+        m.beam(wing, (x, ha, za), (x, hb, zb), 2, 2, white, (0, (ha + hb) / 2 - LIFT, (za + zb) / 2 - WING), both=True,
+               over=0.6, share='rail2', ends=True)
+    m.plate(wing, [(tip, h, z) for z, h in prof], (30, LIFT, WING), lambda tx: white(tx, 3), both=True)
     for z, h in (prof[0], prof[3]):
-        m.beam(wing, (20, h, z), (x1, h, z), 2, 2, lip, (0, 0.2, z - WING), both=True, share='lip')
+        m.beam(wing, (21.3, h, z), (tip - 0.3, h, z), 2, 2, lip, (0, 0.2, z - WING), both=True, share='lip', ends=True)
     # A brace from the hull up to the wing, forked, aft of where the door slides.
     for z in (-2, 18):
-        m.beam(wing, (23.5, 24, 18), (37, LIFT - 3, z), 3, 3, pipe, (1, -1, 0), both=True, share='pipe3')
+        m.beam(wing, (23.5, 24, 18), (37, LIFT - 3, z), 3, 3, pipe, (1, -1, 0), both=True, share='pipe3',
+               ends=True)
 
 
 def crystal(m: Model, part: Part, centre: tuple) -> None:
@@ -518,7 +560,7 @@ def crystal(m: Model, part: Part, centre: tuple) -> None:
                     [(xa, h + waist, za), (xb, h + waist, zb), (xb, h - waist, zb), (xa, h - waist, za)],
                     [(xa, h - waist, za), (xb, h - waist, zb), (x, h - waist - down, z)]):
             m.plate(part, pts, (x, h, z), lambda tx, level=level: light(level, tx), grow=0.1)
-    for w, lo, hi in ((4, -6, 4), (2, -11, 7)):
+    for w, lo, hi in ((5, -3, 2.7), (4, -6, 4), (3, -7.5, 5.6), (2, -11, 7), (1, -12.5, 9)):
         m.turned(part, (x, h + (lo + hi) / 2, z), (w, hi - lo, w), (0, 0.3, 0), lambda tx: light(0.35, tx),
                  share=f'core{w}')
 
@@ -533,14 +575,16 @@ def thrusters(m: Model) -> None:
         return cx + r * math.cos(a), h, cz + r * math.sin(a)
 
     # The hinge, a drum on the wing's tip; a cradle that holds the ring by its inner half.
-    for a in (0, math.pi / 4):
-        m.turned(th, (43, ch, cz), (6, 9, 9), (a, 0, 0),
+    # Heights and places differ a little all through here, so that no two faces lie in one plane.
+    for a, x in ((0, 43.3), (math.pi / 4, 42.9)):
+        m.turned(th, (x, ch, cz), (6, 9.5, 9), (a, 0, 0),
                  lambda tx: CHAMPAGNE[4 - (tx.i + tx.j) % 2] if tx.face in ('EAST', 'WEST') else white(tx, 3), share='drum')
     for n in range(-2, 3):
         a = math.pi + math.radians(31) * n
-        m.turned(th, at(16.4, a), (3, 5, 9), (0, -a, 0), white, share='cradle')
+        x, h, z = at(16.4, a, ch + ASIDE * (n % 2))
+        m.turned(th, (x, h, z + ASIDE * (n == 0)), (3, 5, 9), (0, -a, 0), white, share='cradle')
         if n % 2 == 0:
-            m.turned(th, at(15.6, a), (4, 9, 4), (0, -a, 0), lambda tx: iron(tx, 4), share='roller')
+            m.turned(th, at(15.3, a), (4, 10, 4), (0, -a, 0), lambda tx: iron(tx, 4), share='roller')
 
     # The ring: twelve runed lengths of enamel and the couplings between them. It turns about the crystal.
     ring = m.group('ring_left', (cx, ch, cz), th)
@@ -565,7 +609,7 @@ def thrusters(m: Model) -> None:
         return white(tx)
     for n in range(12):
         a = math.tau * n / 12
-        m.turned(ring, at(11.8, a), (4, 7, 8), (0, -a, 0), tube, share='tube')
+        m.turned(ring, at(11.8, a), (4, 7 - 2 * ASIDE * (n % 2), 8), (0, -a, 0), tube, share='tube')
         a = math.tau * (n + 0.5) / 12
         big = n % 3 == 0
         m.turned(ring, at(12.2, a), (6, 9, 4) if big else (5, 8, 2), (0, -a, 0), lambda tx, big=big: coupling(tx, big),
@@ -584,11 +628,11 @@ def thrusters(m: Model) -> None:
 
 def lantern(m: Model, body: Part) -> None:
     z = TIP.z - 5
-    m.beam(body, (0, 21, TIP.z), (0, 22, z - 1), 2, 2, lambda tx: iron(tx, 4), (0, 1, 0), share='arm')
-    m.beam(body, (0, 16, TIP.z), (0, 21, z + 1), 1, 1, lambda tx: iron(tx, 4), (0, 1, 0), share='runner')
+    m.beam(body, (0, 21, TIP.z), (0, 22, z - 1), 2, 2, lambda tx: iron(tx, 4), (0, 1, 0), share='arm', ends=True)
+    m.beam(body, (0, 16, TIP.z), (0, 21, z + 1), 1, 1, lambda tx: iron(tx, 4), (0, 1, 0), share='runner', ends=True)
     lamp = m.group('lantern', (0, 21, z))
 
-    def pane(tx: Texel):
+    def light(tx: Texel):
         if tx.face in (TOP, BOTTOM):
             return CHAMPAGNE[3]
         if tx.i in (0, tx.w - 1):
@@ -596,9 +640,9 @@ def lantern(m: Model, body: Part) -> None:
         hot = 1 - abs(tx.i + 0.5 - tx.w / 2) / tx.w - abs(tx.j + 0.5 - tx.h / 2) / tx.h
         k = 2 + (hot > 0.35) + (hot > 0.7)
         return Lit(AMBER[k], mix((0, 0, 0, 255), AMBER[k], 0.55))
-    m.box(lamp, (-1, 1), (19, 21), (z - 1, z + 1), lambda tx: iron(tx, 4))
+    m.box(lamp, (-1.5, 1.5), (19, 21), (z - 1, z + 1), lambda tx: iron(tx, 4))
     m.box(lamp, (-3, 3), (17, 19), (z - 3, z + 3), lambda tx: CHAMPAGNE[4 if tx.face == TOP else 3], share='hood')
-    m.box(lamp, (-2, 2), (11, 17), (z - 2, z + 2), pane)
+    m.box(lamp, (-2, 2), (11, 17), (z - 2, z + 2), light)
     m.box(lamp, (-3, 3), (10, 11), (z - 3, z + 3), solid(CHAMPAGNE[3]), share='base')
 
 
@@ -606,11 +650,11 @@ def legs(m: Model) -> None:
     for name, z in (('front', -24), ('back', 23)):
         leg = m.group(f'leg_{name}_left', (19, 14, z))
         m.beam(leg, (18, 15, z), (27, 2, z), 4, 4, lambda tx: iron(tx, 3), (1, 1, 0), share='strut')
-        m.beam(leg, (20, 12.5, z), (25, 5, z), 5, 5, white, (1, 1, 0), share='sleeve', ends=True)
+        m.beam(leg, (19.8, 12.4, z), (24.93, 4.99, z), 5, 5, white, (1, 1, 0), share='sleeve', ends=True)      # about the strut
         for dz in (-4, 4):
-            m.beam(leg, (18, 13, z + dz), (26, 3, z + dz * 0.4), 1, 1, lambda tx: iron(tx, 4), (1, 1, 0), share='runner')
+            m.beam(leg, (18, 13, z + dz), (26, 3, z + dz * 0.4), 1, 1, lambda tx: iron(tx, 4), (1, 1, 0), share='runner', ends=True)
         m.box(leg, (24, 32), (0, 2), (z - 4, z + 4), lambda tx: keel(tx) if tx.face == TOP else white(tx, 3), share='foot')
-        m.box(leg, (26, 30), (2, 4), (z - 2, z + 2), lambda tx: iron(tx, 4), share='ankle')
+        m.box(leg, (26, 30), (2, 4), (z - 2.5, z + 2.5), lambda tx: iron(tx, 4), share='ankle')
         m.mirrored(leg, lambda n: n.replace('left', 'right'))
 
 
@@ -619,15 +663,22 @@ def ramp_(m: Model) -> None:
     a, b = (14, 31), (STERN.kh + 0.5, STERN.z)
     part = m.group('ramp', (0, a[0], a[1]))
 
-    def outer(tx: Texel):
+    def side(tx: Texel):
+        if tx.face == 'NORTH':
+            return tread(tx)
+        if tx.face != 'SOUTH':
+            return white(tx, 3)
         return white(tx, 3) if tx.i in (0, 1, tx.w - 1, tx.w - 2) or tx.j in (0, tx.h - 1) else enamel(tx)
 
     def tread(tx: Texel):
         if tx.i in (0, 1, tx.w - 1, tx.w - 2):
             return CHAMPAGNE[3]
         return GRAPHITE[5] if tx.j % 5 == 2 else planks(tx)
-    m.plate(part, [(-10, a[0], a[1]), (10, a[0], a[1]), (10, b[0], b[1]), (-10, b[0], b[1])], (0, 50, 35), outer, tread,
-            thick=2, grow=0)
+    # A slab two thick, its outer face from hinge to stern plate.
+    up, back = b[0] - a[0], b[1] - a[1]
+    long = math.hypot(up, back)
+    m.turned(part, (0, (a[0] + b[0]) / 2 + back / long, (a[1] + b[1]) / 2 - up / long), (20, math.ceil(long), 2),
+             (-math.atan2(back, up), 0, 0), side)
 
 
 def fins(m: Model, body: Part) -> None:
@@ -641,9 +692,16 @@ def fins(m: Model, body: Part) -> None:
         if abs(tx.x) > 18:
             return CHAMPAGNE[4]
         return enamel(tx)
-    m.plate(body, [root[0], tip[0], tip[1], root[1]], (0, 50, 50), blade, blade, thick=2, both=True)
-    for p, q in ((root[0], tip[0]), (tip[0], tip[1]), (tip[1], root[1])):
-        m.beam(body, p, q, 2, 3, white, (1, 0, 0), both=True, over=0.7, share='rail23')
+    m.plate(body, [root[0], tip[0], tip[1], root[1]], (0, 50, 50), blade, blade, thick=2, grow=0.3, both=True,
+            hole=lambda x, up, z: abs(x) < across(up, z) - 0.5)
+    # Rails round its edges, about the middle of its thickness, from the hull's side on.
+    n = unit(cross(sub(root[1], root[0]), sub(tip[0], root[0])))
+
+    def from_hull(p, q):
+        t = next(t for t in (k / 200 for k in range(200)) if p[0] + (q[0] - p[0]) * t > across(*(p[i] + (q[i] - p[i]) * t for i in (1, 2))))
+        return add(p, mul(sub(q, p), t))
+    for p, q, deep in ((from_hull(root[0], tip[0]), tip[0], 0.85), (tip[0], tip[1], 0.85 + ASIDE), (from_hull(root[1], tip[1]), tip[1], 0.85)):
+        m.beam(body, add(p, mul(n, deep)), add(q, mul(n, deep)), 2, 3, white, n, both=True, over=0.7, share='rail23', ends=True)
 
 
 def build() -> Model:
