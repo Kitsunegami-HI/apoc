@@ -198,6 +198,7 @@ public final class FxScenes {
         SCENES.add(new Scene("view_dazzle_lamp", () -> ViewScenes.dazzledByLamp("new_binocular"), ViewScenes.WAIT, ViewScenes::tick));
         TacticalFxScenes.addTo(SCENES);
         ColumnScenes.addTo(SCENES);
+        WarpScenes.addTo(SCENES);
         // -PfxScenes=<prefix>: only the scenes whose names start with it.
         String only = System.getProperty("apoc.fx.scenes", "all");
         if (!only.isEmpty() && !only.equals("all") && !only.equals("true")) SCENES.removeIf(s -> !s.name().startsWith(only));
@@ -345,6 +346,7 @@ public final class FxScenes {
         BeamScenes.clear();
         TacticalFxScenes.clear();
         ColumnScenes.clear();
+        WarpScenes.clear();
         LightScenes.clear();
         ViewScenes.clear();
         FxClock.hold(null);
