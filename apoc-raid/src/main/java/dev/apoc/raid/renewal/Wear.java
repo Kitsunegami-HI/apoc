@@ -27,7 +27,7 @@ public final class Wear {
     /** What was at a place before anything changed there, and what its block entity held. */
     record Was(BlockState state, @Nullable CompoundTag entity) {}
 
-    /** What has changed of one building since the epoch it was in at the first change. */
+    /** What has changed of one building in one epoch, and since then in no later one. */
     static final class Part {
         final long key;
         final BlockPos home;
@@ -115,21 +115,31 @@ public final class Wear {
 
     /** Whether {@code pos} has changed. */
     public boolean has(BlockPos pos) {
-        for (Part part : parts) if (part.places.containsKey(pos.asLong())) return true;
-        return false;
+        return of(pos) != null;
+    }
+
+    /** What {@code pos} is noted with; null if it has not changed. */
+    @Nullable Part of(BlockPos pos) {
+        for (Part part : parts) if (part.places.containsKey(pos.asLong())) return part;
+        return null;
     }
 
     List<Part> parts() {
         return List.copyOf(parts);
     }
 
-    @Nullable Part part(long key) {
-        for (Part part : parts) if (part.key == key) return part;
-        return null;
+    /** What has changed in {@code epoch} of the building {@code key}, whose time is told at {@code home}. */
+    Part part(long key, BlockPos home, long epoch) {
+        for (Part part : parts) if (part.key == key && part.epoch == epoch) return part;
+        Part part = new Part(key, home, epoch);
+        parts.add(part);
+        return part;
     }
 
-    void add(Part part) {
-        parts.add(part);
+    /** {@code pos}, noted in {@code from}, changes again in {@code epoch}, a later one: it is put back with what else does then. */
+    void move(BlockPos pos, Part from, long epoch) {
+        part(from.key, from.home, epoch).note(pos, from.places.remove(pos.asLong()));
+        if (from.places.isEmpty()) parts.remove(from);
     }
 
     void remove(Part part) {

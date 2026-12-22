@@ -1,5 +1,6 @@
 package dev.apoc.raid.gametest;
 
+import dev.apoc.lib.event.BuildingRenewedEvent;
 import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.service.BuildingQuery;
 import dev.apoc.raid.ApocRaid;
@@ -40,6 +41,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
@@ -127,10 +129,14 @@ public final class RenewalGameTests {
 
     /** What a test goes on with, once the chunks round the hut have come in: before that nothing is put back there. */
     private static GameTestSequence onceLoaded(GameTestHelper h) {
+        return onceLoaded(h, hut(h));
+    }
+
+    private static GameTestSequence onceLoaded(GameTestHelper h, BoundingBox box) {
         ServerLevel level = h.getLevel();
         return h.startSequence().thenWaitUntil(TestWaits.resting(() -> {
-            StandInBuildings.chunks(level, hut(h).inflatedBy(16)); // asked for, they come
-            for (LevelChunk chunk : StandInBuildings.chunks(level, hut(h))) h.assertTrue(level.areEntitiesLoaded(chunk.getPos().toLong()), "its chunks are not loaded");
+            StandInBuildings.chunks(level, box.inflatedBy(16)); // asked for, they come
+            for (LevelChunk chunk : StandInBuildings.chunks(level, box)) h.assertTrue(level.areEntitiesLoaded(chunk.getPos().toLong()), "its chunks are not loaded");
         }));
     }
 
@@ -236,6 +242,73 @@ public final class RenewalGameTests {
         }).thenExecuteAfter(WHILE, () -> {
             is(h, GLASS, Blocks.GLASS, "with someone watching");
             over(h);
+        }).thenSucceed();
+    }
+
+    /**
+     * What is done to a building after a refresh, while it waits for someone in it to leave, is of the new epoch: once they
+     * have left, what was done before goes back and that stays, and it goes with the next. So does a barrel opened in the
+     * first and broken in the second.
+     */
+    @GameTest(template = ARENA, batch = "renewal_meanwhile", timeoutTicks = TestWaits.TIMEOUT)
+    public static void whatIsDoneAsItWaitsGoesWithTheNext(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        Map<BlockPos, BlockState> built = build(h);
+        BlockPos home = StandInBuildings.stand(level, hut(h), true);
+        ServerPlayer player = RaidTestPlayers.at(h, 6.5, 0, 6.5);
+        level.destroyBlock(h.absolutePos(GLASS), false);
+        h.setBlock(BARREL, h.getBlockState(BARREL).setValue(BarrelBlock.OPEN, true));
+        onceLoaded(h).thenExecute(() -> Regions.refresh(level, RegionPos.of(home))).thenExecuteAfter(WHILE, () -> {
+            is(h, GLASS, Blocks.AIR, "with someone inside");
+            for (BlockPos p : List.of(HOLE, CRATE, BARREL)) level.destroyBlock(h.absolutePos(p), false);
+            h.setBlock(CHEST, Blocks.CHEST);
+            h.<ChestBlockEntity>getBlockEntity(CHEST).setItem(0, new ItemStack(Items.DIAMOND));
+            RaidTestPlayers.leave(player);
+        }).thenExecuteAfter(WHILE, () -> {
+            is(h, GLASS, Blocks.GLASS, "of the last epoch");
+            for (BlockPos p : List.of(HOLE, CRATE, BARREL)) is(h, p, Blocks.AIR, "broken in this epoch");
+            is(h, CHEST, Blocks.CHEST, "set down in this epoch");
+            h.assertTrue(h.<ChestBlockEntity>getBlockEntity(CHEST).getItem(0).is(Items.DIAMOND), "the chest set down in this epoch has been emptied");
+            Regions.refresh(level, RegionPos.of(home));
+        }).thenExecuteAfter(WHILE, () -> {
+            blocks(h).forEach((pos, state) -> h.assertTrue(state == built.get(pos), "in the next, at " + h.relativePos(pos) + " there is " + state + ", not " + built.get(pos)));
+            h.assertTrue(worn(h) == 0, "its chunks keep notes of nothing");
+            over(h);
+        }).thenSucceed();
+    }
+
+    /**
+     * What putting back a chunk's part sets off in the next chunk does not have that forget what is due there: a lamp back in
+     * its place may light a hole before it is filled.
+     */
+    @GameTest(template = ARENA, batch = "renewal_next", timeoutTicks = TestWaits.TIMEOUT)
+    public static void aHoleLitByWhatIsBackIsFilled(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        RaidTestPlayers.leaveAll();
+        BlockPos in = h.absolutePos(new BlockPos(0, 12, 6)), hole = new BlockPos((in.getX() >> 4) + 1 << 4, in.getY(), in.getZ()), lamp = hole.west();
+        BoundingBox box = BoundingBox.fromCorners(lamp, hole);
+        StandInBuildings.clear(level, box);
+        for (BlockPos p : List.of(lamp, hole)) level.setBlock(p, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+        BlockPos home = StandInBuildings.stand(level, box, true);
+        boolean[] lit = {false};
+        Consumer<BuildingRenewedEvent> light = e -> {
+            if (!e.places().contains(lamp) || !level.getBlockState(hole).isAir()) return;
+            level.setBlock(hole, Nesting.VEINS.get().defaultBlockState().setValue(MultifaceBlock.getFaceProperty(Direction.EAST), true), Block.UPDATE_CLIENTS);
+            lit[0] = true;
+        };
+        NeoForge.EVENT_BUS.addListener(BuildingRenewedEvent.class, light);
+        onceLoaded(h, box).thenExecute(() -> {
+            // The first to change is the first to be put back.
+            for (BlockPos p : List.of(lamp, hole)) level.destroyBlock(p, false);
+            Regions.refresh(level, RegionPos.of(home));
+        }).thenExecuteAfter(WHILE, () -> {
+            NeoForge.EVENT_BUS.unregister(light);
+            BlockState there = level.getBlockState(hole);
+            boolean back = level.getBlockState(lamp).is(Blocks.STONE), due = StandInBuildings.chunks(level, box).stream().anyMatch(c -> c.hasData(Renewals.WEAR));
+            StandInBuildings.clear(level, box);
+            for (BlockPos p : List.of(lamp, hole)) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            h.assertTrue(back && lit[0], "the lamp is " + (back ? "back, and lit nothing" : "not back"));
+            h.assertTrue(there.is(Blocks.STONE) && !due, "where the hole was there is " + there + (due ? ", still due" : ""));
         }).thenSucceed();
     }
 

@@ -55,9 +55,11 @@ import org.slf4j.Logger;
  * nobody is within {@value #NEAR} blocks of it. What a block held is as it was at the first change, but for things in it,
  * which are not brought back: a container was filled in an epoch gone by, so it rolls anew.
  *
+ * <p>What is done while a building waits for people to leave is of the epoch it is done in, and goes with the next refresh.
+ *
  * <p>Not noted are blocks somebody else sees to ({@link #NOT_RENEWED}: a nest's veins, the light of lamps and relics, the
- * gates with a lock, which close by themselves), and what is changed for good ({@link BuildingQuery#lasting(Runnable)}:
- * the last of making a chunk, a camp put down by the ark, and all this does itself).
+ * gates with a lock, which close by themselves), what is changed for good ({@link BuildingQuery#lasting(Runnable)}: the
+ * last of making a chunk, a camp put down by the ark), and all this does itself, with whatever that sets off.
  */
 @EventBusSubscriber(modid = ApocRaid.MODID)
 public final class Renewals {
@@ -84,6 +86,8 @@ public final class Renewals {
     /** The chunks loaded that have any wear; those of them nobody can have seen yet; and those to be looked at this second. */
     private static final Set<LevelChunk> WORN = new ReferenceLinkedOpenHashSet<>(), UNSEEN = new ReferenceLinkedOpenHashSet<>();
     private static final Deque<LevelChunk> NEXT = new ArrayDeque<>();
+    /** While something is put back. */
+    private static boolean restoring;
 
     private Renewals() {}
 
@@ -116,6 +120,8 @@ public final class Renewals {
 
     /** The block at {@code pos} in {@code chunk}, which holds some of a renewed building, is about to be {@code state}. */
     public static void changing(LevelChunk chunk, BlockPos pos, BlockState state) {
+        // Neither noted nor forgotten: a lamp back in its place may light a hole that is still to be filled.
+        if (restoring) return;
         Wear wear = chunk.getExistingDataOrNull(WEAR.get());
         if (BuildingQuery.lasting()) {
             if (wear == null) return;
@@ -123,21 +129,31 @@ public final class Renewals {
             if (wear.isEmpty()) whole(chunk);
             return;
         }
-        if (wear != null && wear.has(pos)) return;
         BlockState was = built(chunk.getBlockState(pos));
         if (was == built(state)) return;
         ServerLevel level = (ServerLevel) chunk.getLevel();
+        Wear.Part noted = wear == null ? null : wear.of(pos);
+        if (noted != null) {
+            long epoch = epoch(level, noted.home);
+            if (noted.epoch == epoch) return;
+            wear.move(pos, noted, epoch);
+            chunk.setUnsaved(true);
+            return;
+        }
         BuildingQuery.Building building = building(level, pos);
         if (building == null) return;
         if (wear == null) {
             wear = chunk.getData(WEAR);
             WORN.add(chunk);
         }
-        Wear.Part part = wear.part(building.key());
-        if (part == null) wear.add(part = new Wear.Part(building.key(), building.home(), RegionQuery.get().at(level, building.home()).epoch()));
         BlockEntity entity = was.hasBlockEntity() ? chunk.getBlockEntity(pos) : null;
-        part.note(pos, new Wear.Was(was, entity == null ? null : entity.saveWithoutMetadata(level.registryAccess())));
+        wear.part(building.key(), building.home(), epoch(level, building.home()))
+                .note(pos, new Wear.Was(was, entity == null ? null : entity.saveWithoutMetadata(level.registryAccess())));
         chunk.setUnsaved(true);
+    }
+
+    private static long epoch(ServerLevel level, BlockPos home) {
+        return RegionQuery.get().at(level, home).epoch();
     }
 
     /** The renewed building {@code pos} is in, or in the ground right under; null if in none. */
@@ -195,10 +211,15 @@ public final class Renewals {
         Wear wear = chunk.getData(WEAR);
         int blocks = 0;
         for (Wear.Part part : wear.parts()) {
-            if (RegionQuery.get().at(level, part.home).epoch() == part.epoch) continue;
+            if (epoch(level, part.home) == part.epoch) continue;
             if (!unseen && Director.activePlayers(level).stream().anyMatch(p -> part.box().distanceToSqr(p.position()) < NEAR * NEAR)) continue;
             wear.remove(part);
-            BuildingQuery.lasting(() -> putBack(level, part));
+            restoring = true;
+            try {
+                BuildingQuery.lasting(() -> putBack(level, part));
+            } finally {
+                restoring = false;
+            }
             blocks += part.size();
         }
         if (wear.isEmpty()) whole(chunk);

@@ -8,8 +8,8 @@ import net.neoforged.bus.api.Event;
 
 /**
  * What of a building is in one chunk has been put back as it was built ({@link BuildingQuery.Building#renewed}): for
- * whoever has to work out anew what goes by the blocks round it, such as what is powered. What a listener changes is
- * changed for good ({@link BuildingQuery#lasting(Runnable)}). The rest of the building may follow in a later tick, or once
+ * whoever has to work out anew what goes by the blocks round it, such as what is powered. What a listener changes is no
+ * damage to be put right later ({@link BuildingQuery#lasting()}). The rest of the building may follow in a later tick, or once
  * its chunks load. Posted by apoc-raid, on the server thread, on the game bus; not cancellable. Lib 1.47.0.
  */
 public class BuildingRenewedEvent extends Event {
