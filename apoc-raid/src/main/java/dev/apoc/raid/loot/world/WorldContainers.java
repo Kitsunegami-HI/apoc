@@ -104,6 +104,12 @@ public final class WorldContainers {
         return changed;
     }
 
+    /** The same, and it is no player's, whatever block it is. */
+    boolean dropPlaced(BlockPos pos, BlockState state) {
+        boolean theirs = placed.remove(pos.asLong()) != null;
+        return dropStale(pos, state) || theirs;
+    }
+
     /**
      * The loot of one world container: rolled on opening, by its kind's table against the region it stands in, again once
      * the region's epoch changed (or its kind did), and searched slot by slot, as a loot container's.

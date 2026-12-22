@@ -6,6 +6,7 @@ import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.region.Regions;
 import dev.apoc.raid.search.Quality;
 import dev.apoc.raid.search.SearchMenu;
 import dev.apoc.raid.search.SearchState;
@@ -90,7 +91,7 @@ public class LootContainerBlockEntity extends BlockEntity implements Container, 
 
     /** Rolls if it must, then opens it for {@code player}. */
     public void open(ServerPlayer player) {
-        prepare(RegionQuery.get().at(player.serverLevel(), worldPosition), player);
+        prepare(Regions.forLoot(player.serverLevel(), worldPosition), player);
         SearchMenu.open(player, this, ContainerType.name(type));
     }
 

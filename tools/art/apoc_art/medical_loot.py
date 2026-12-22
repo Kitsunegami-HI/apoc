@@ -648,7 +648,7 @@ def block_progenitor_strain_case(active: bool = False) -> Block:
     def foam(tx: Tx) -> Colour:
         return RUBBER[1 if (tx.i + tx.j) % 2 else 2]
 
-    b.box((x0 + 0.7, rim, z0 + 0.7), (x1 - 0.7, rim + 0.05, z1 - 0.7), foam, only=('up',))
+    b.box((x0 + 0.7, rim, z0 + 0.7), (x1 - 0.7, rim + 0.3, z1 - 0.7), foam, skip=('down',))
 
     # The ampoules on the foam, their tips to the back; each has a paper label.
     for at, col, dark, seed in AMPOULES:
@@ -708,7 +708,7 @@ def block_artificial_heart(active: bool = False) -> Block:
     b = Block(_path('artificial_heart', active))
     b.box((2.6, 0.0, 2.6), (13.4, 1.0, 13.4), _solid(RUBBER, 2, 'plinth'))
     b.box((3.2, 1.0, 3.2), (12.8, 1.3, 12.8), _solid(TITANIUM, 4, 'plate'), skip=('down',))
-    b.box((5.2, 0.25, 2.45), (10.8, 0.8, 2.6), _solid(BRASS, 4, 'name'), only=('north', 'up', 'west', 'east'))
+    b.box((5.2, 0.25, 2.3), (10.8, 0.8, 2.6), _solid(BRASS, 4, 'name'), only=('north', 'up', 'west', 'east'))
     b.box((7.3, 1.3, 7.6), (8.7, 4.2, 9.0), _solid(TITANIUM, 3, 'stem'), skip=('down', 'up'))
 
     # The heart hangs a little to one side, as in a chest: every box of it is in one part.
@@ -809,7 +809,7 @@ def block_ecmo_machine(active: bool = False) -> Block:
     monitor = b.part('monitor', ('x', 10, (8, 11.4, 9.8)))
     b.box((3.0, 10.4, 8.8), (13.0, 15.6, 10.2), {'north': _trace(active), 'all': _solid(PLASTIC, 4, 'monitor')}, part=monitor, lit=False)
     if active:
-        b.plane((3.9, 11.3, 8.75), (12.1, 14.7, 8.75), 'north', _glow_trace, lit=True, part=monitor)
+        b.plane((3.9, 11.3, 8.6), (12.1, 14.7, 8.6), 'north', _glow_trace, lit=True, part=monitor)
 
     # The centrifugal pump, right of the middle: a drive with a clear head on it, the rotor inside.
     b.box((3.6, 3.0, 4.0), (6.8, 6.2, 6.2), _solid(TITANIUM, 3, 'drive'), skip=('south',))

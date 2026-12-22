@@ -121,7 +121,7 @@ def underslung_base() -> Block:
     b.box((0, 26, 2), (2, 27.5, 14), frame, sheet='trim')
     b.box((14, 26, 2), (16, 27.5, 14), frame, sheet='trim')
 
-    for y in (19, 23, 27, 30.5):
+    for y in (19, 22.7, 27, 30.5):      # the second clear of the ball's neck ring, whose underside is at 23
         b.box((4, y, 0.4), (12, y + 1.0, 1.8), gilding, sheet='trim')
     return b
 
@@ -187,8 +187,8 @@ def upright_ball() -> Block:
     b.box((-7, 25, -5.5), (-4.5, 27, 18), rib, sheet='ribs')
     b.box((20.5, 25, -5.5), (23, 27, 18), rib, sheet='ribs')
     b.box((-4.5, 24.8, 15.8), (20.5, 26.8, 18.2), rib, sheet='ribs')
-    # Central brow framing bar above the wide front gun viewport
-    b.box((-7, 16.5, -10.8), (23, 18.2, -9.2), gold, sheet='ribs')
+    # Central brow framing bar above the wide front gun viewport, standing out of the glass on both sides
+    b.box((-7.2, 16.5, -10.8), (23.2, 18.2, -8.9), gold, sheet='ribs')
 
     # Translucent cyan armored glass dome panes
     b.box((-7, 12.5, -10.2), (23, 23.0, -9.2), armored_glass, sheet='glass')
@@ -212,7 +212,7 @@ def underslung_ball() -> Block:
     gold = gilding
 
     # Upper ivory collar/hemisphere (Y = 7..25) around open top hatch (X=1..15, Z=1..15)
-    b.box((-11, 7, -11), (27, 23, 0), hull, sheet='armor')
+    b.box((-11, 6.75, -11), (27, 23, 0), hull, sheet='armor')    # between the undersides of the barrels and their jackets
     b.box((-11, 7, 16), (27, 23, 27), hull, sheet='armor')
     b.box((-11, 7, 0), (-1, 23, 16), hull, sheet='armor')
     b.box((17, 7, 0), (27, 23, 16), hull, sheet='armor')
@@ -234,8 +234,8 @@ def underslung_ball() -> Block:
     b.box((-9, -13.5, -9), (-7.2, -11.5, 20), rib, sheet='ribs')
     b.box((23.2, -13.5, -9), (25, -11.5, 20), rib, sheet='ribs')
     b.box((-9, -13.5, -11), (25, -11.5, -9), rib, sheet='ribs')
-    b.box((-9, -11.5, -11.5), (-7.2, 7, -9.5), gold, sheet='ribs')
-    b.box((23.2, -11.5, -11.5), (25, 7, -9.5), gold, sheet='ribs')
+    b.box((-9.2, -11.8, -11.5), (-7.2, 7, -9.5), gold, sheet='ribs')
+    b.box((23.2, -11.8, -11.5), (25.2, 7, -9.5), gold, sheet='ribs')
 
     # Panoramic lower armored-glass dome & bottom observation floor (so gunner sees below the Ark)
     b.box((-7.2, -13.2, -9), (23.2, -12.0, 18), armored_glass, sheet='glass')
@@ -256,13 +256,13 @@ def trunnion() -> Block:
 
     # Transverse elevation axle passing through the sphere pivot (Y=8, Z=8)
     b.box((-8, 6.8, 6.8), (24, 9.2, 9.2), steel_dark, sheet='cradle')
-    b.box((-6, 6.2, 6.2), (-0.5, 9.8, 9.8), gold, sheet='cradle')
-    b.box((16.5, 6.2, 6.2), (22, 9.8, 9.8), gold, sheet='cradle')
+    b.box((-6, 6.2, 6.2), (-0.8, 9.8, 9.8), gold, sheet='cradle')
+    b.box((16.8, 6.2, 6.2), (22, 9.8, 9.8), gold, sheet='cradle')
 
     # Left and right armored gun cradles (centered on X = -3 and X = +19)
     for cx in (-3.0, 19.0):
         b.box((cx - 2.6, 5.2, 1.5), (cx + 2.6, 10.8, 14.5), rib, sheet='cradle')
-        b.box((cx - 2.0, 10.8, 4.0), (cx + 2.0, 12.2, 12.5), steel_dark, sheet='cradle')
+        b.box((cx - 1.7, 10.8, 4.0), (cx + 1.7, 12.2, 12.5), steel_dark, sheet='cradle')     # clear of the ball's armour, 2 off
         b.box((cx - 1.2, 12.2, 6.0), (cx + 1.2, 13.0, 11.5), lambda t: JADE[4 + min(t.edge, 2)], lit=True, sheet='cradle')
     return b
 

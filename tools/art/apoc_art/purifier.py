@@ -32,13 +32,14 @@ def shard(lit: bool):
 def lamp(b: Block, lit: bool) -> None:
     # The foot: what it burns goes in here. A teal band, the medics' own.
     b.box((3, 0, 4), (13, 1, 12), {'all': iron(3), 'down': iron(1)})
-    b.box((4, 0, 3), (12, 1, 13), {'all': iron(3), 'down': iron(1)})
+    b.box((4, 0, 3), (12, 1, 4), {'all': iron(3), 'down': iron(1)}, skip=('south',))
+    b.box((4, 0, 12), (12, 1, 13), {'all': iron(3), 'down': iron(1)}, skip=('north',))
     b.box((4, 1, 4), (12, 4, 12), banded(white(4), 2, 3), skip=('down',))
-    b.box((3.8, 2, 3.8), (12.2, 3, 12.2), lambda tx: P.TEAL[4 + (tx.j == 0)], skip=('up', 'down'))
+    b.box((3.8, 2, 3.8), (12.2, 3, 12.2), lambda tx: P.TEAL[4 + (tx.j == 0)])
     b.box((6.5, 1.4, 3.4), (9.5, 3.6, 4), brass(4), skip=('south',))
     b.box((4.5, 4, 4.5), (11.5, 4.7, 11.5), brass(4), skip=('down',))
     # The shard, standing on a claw.
-    b.box((7, 4.7, 7), (9, 5.5, 9), brass(3), skip=('down', 'up'))
+    b.box((7, 4.7, 7), (9, 5.5, 9), brass(3), skip=('down',))
     b.box((7, 5.5, 7), (9, 10.5, 9), shard(lit), lit=lit, turn=('y', 45, (8, 8, 8)))
     b.box((7.4, 10.5, 7.4), (8.6, 11.5, 8.6), shard(lit), lit=lit, turn=('y', 45, (8, 8, 8)))
     # Bars round it, and a hoop. The glass is left out: under shaders it would hide what it is there to show.
@@ -53,7 +54,8 @@ def lamp(b: Block, lit: bool) -> None:
     # The bail, up.
     for x in (3.4, 12):
         b.box((x, 11.8, 7.6), (x + 0.6, 15.4, 8.4), iron(5), skip=('up',))
-    b.box((3.4, 15.4, 7.6), (12.6, 16, 8.4), iron(5))
+    b.box((3.4, 15.4, 7.6), (6.4, 16, 8.4), iron(5), skip=('east',))
+    b.box((9.6, 15.4, 7.6), (12.6, 16, 8.4), iron(5), skip=('west',))
     b.box((6.4, 15.2, 7.4), (9.6, 16, 8.6), flat(P.CHARCOAL[3]))
 
 

@@ -1,0 +1,7 @@
+{
+  "values": [
+    { "id": "apoc_facility:prepper_bunker", "required": false },
+    { "id": "apoc_facility:prepper_bunker_desert", "required": false },
+    { "id": "#apoc_raid:gametest/no_spawns_underground", "required": false }
+  ]
+}

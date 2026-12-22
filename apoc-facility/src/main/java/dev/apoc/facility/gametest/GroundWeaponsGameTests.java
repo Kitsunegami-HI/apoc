@@ -11,12 +11,9 @@ import dev.apoc.facility.weapon.EmplacementSeat;
 import dev.apoc.facility.weapon.FixedWeapons;
 import dev.apoc.facility.weapon.OrdnanceProjectile;
 import dev.apoc.lib.event.PlayerActionEvent;
-import dev.apoc.lib.region.SurgePhase;
-import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.lib.tag.ApocTags;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.HashSet;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -86,11 +83,12 @@ public final class GroundWeaponsGameTests {
                 NeoForge.EVENT_BUS.unregister(refuse);
             }
 
+            // The epoch is told where the time of its building is.
             Set<Integer> rolled = new HashSet<>();
+            StandInBuilding.at(h.absolutePos(GUN));
             for (long epoch = 1; epoch <= 10; epoch++) {
                 long e = epoch;
-                EmplacementBlockEntity.setRegionsForTests(
-                        (lvl, pos) -> new RegionQuery.Info(0, 0, 1, Optional.empty(), SurgePhase.CALM, false, e));
+                EmplacementBlockEntity.setRegionsForTests(StandInBuilding.regions(() -> e, () -> 0));
                 use(h, player);
                 h.assertTrue(player.getVehicle() instanceof EmplacementSeat, "expected player on EmplacementSeat");
                 EmplacementBlockEntity be = h.getBlockEntity(GUN);
@@ -103,6 +101,7 @@ public final class GroundWeaponsGameTests {
             h.assertTrue(rolled.size() >= 2, "ammo should vary across surges: " + rolled);
         } finally {
             EmplacementBlockEntity.setRegionsForTests(null);
+            StandInBuilding.at(null);
             leave(player);
         }
         h.succeed();

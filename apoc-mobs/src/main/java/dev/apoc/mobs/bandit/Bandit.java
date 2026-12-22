@@ -738,11 +738,14 @@ public class Bandit extends Monster {
 
     // --- gear
 
-    /** However it was spawned, it has what its tier has as it comes into the world, and stays about there. */
+    /**
+     * However it was spawned, it has what its tier has as it comes into the world, and stays about there. One of a chunk that
+     * was discarded as it was to join (its time is over) is told of here too, and is in no squad.
+     */
     @Override
     public void onAddedToLevel() {
         super.onAddedToLevel();
-        if (level().isClientSide()) return;
+        if (level().isClientSide() || isRemoved()) return;
         BanditTier data = tier();
         if (squad == null) {
             // One that keeps to itself is a squad of one.

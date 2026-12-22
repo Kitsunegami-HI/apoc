@@ -5,9 +5,12 @@ import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.block.ArkBlocks;
 import dev.apoc.ark.camp.Camps;
 import dev.apoc.ark.protect.FreeBuildZone;
+import dev.apoc.lib.service.BuildingQuery;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.IntUnaryOperator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -30,6 +33,8 @@ import net.minecraft.world.level.block.entity.StructureBlockEntity;
 import net.minecraft.world.level.block.state.properties.StructureMode;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -197,7 +202,7 @@ public final class CampTests {
         });
     }
 
-    /** What its markers name goes in, if its mod is there; put there again, nobody stands there twice. */
+    /** What its markers name goes in, if its mod is there; put there again, nobody stands there twice. All of it is there for good. */
     @GameTest(template = ROOM, timeoutTicks = TIMEOUT)
     public static void markersBringWhatIsThere(GameTestHelper h) {
         ServerLevel level = h.getLevel(), surface = surface(h);
@@ -217,6 +222,11 @@ public final class CampTests {
         // Kept loaded, to see who stands there.
         List<ChunkPos> chunks = ChunkPos.rangeClosed(new ChunkPos(at.offset(-8, 0, -8)), new ChunkPos(at.offset(8, 0, 8))).toList();
         chunks.forEach(c -> surface.setChunkForced(c.x, c.z, true));
+        List<Boolean> lasting = new ArrayList<>();
+        Consumer<EntityJoinLevelEvent> joins = e -> {
+            if (e.getLevel() == surface && e.getEntity() instanceof ArmorStand stand && stand.blockPosition().closerThan(at, 16)) lasting.add(BuildingQuery.lasting());
+        };
+        NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, joins);
         h.assertTrue(Camps.place(surface, id, at.getX(), at.getZ()), "there is no such camp");
         h.startSequence()
                 .thenWaitUntil(Waits.eachTick(() -> h.assertFalse(Camps.coming(at.getX(), at.getZ()), "it is still on its way")))
@@ -229,6 +239,8 @@ public final class CampTests {
                     h.assertTrue(stands.size() == 1 && stands.getFirst().blockPosition().equals(first.east(2)) && stands.getFirst().getDirection() == Direction.EAST
                             && stands.getFirst().isInvulnerable(), "the one who should stand there: " + stands);
                     for (int i = 2; i < markers.size(); i++) h.assertTrue(surface.getBlockState(first.east(i)).isAir(), "marker " + i + " left " + surface.getBlockState(first.east(i)));
+                    NeoForge.EVENT_BUS.unregister(joins);
+                    h.assertTrue(!lasting.isEmpty() && !lasting.contains(false), "a building under it would take the camp for damage: " + lasting);
                     level.getStructureManager().remove(id);
                     chunks.forEach(c -> surface.setChunkForced(c.x, c.z, false));
                 })

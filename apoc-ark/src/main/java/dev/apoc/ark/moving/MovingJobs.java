@@ -12,6 +12,7 @@ import dev.apoc.ark.moving.MovingKinds.Named;
 import dev.apoc.ark.moving.MovingState.Standing;
 import dev.apoc.lib.attach.SpawnOrigin;
 import dev.apoc.lib.event.MovingStructureEvent;
+import dev.apoc.lib.service.BuildingQuery;
 import dev.apoc.lib.service.MovingStructures;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.map.TerrainSummary;
@@ -122,7 +123,10 @@ public final class MovingJobs {
     static void onTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
         if (job == null && server.getTickCount() % EVERY == 0) job = due(server);
-        if (job != null && job.step()) job = null;
+        // What it puts up or takes away is no damage to a building there ({@link Before} keeps what was).
+        if (job != null) BuildingQuery.lasting(() -> {
+            if (job.step()) job = null;
+        });
     }
 
     @SubscribeEvent
@@ -138,8 +142,9 @@ public final class MovingJobs {
 
     /**
      * Whom a structure taken away had brought, and what they summoned, does not come back: a boss may have been out of the
-     * chunks loaded round it as it went, and would come in again as his chunk loads. Nothing here touches the world (this
-     * may come before the chunk is ready).
+     * chunks loaded round it as it went, and would come in again as his chunk loads. He is discarded besides being kept out,
+     * so that what he rides lets him go and he knows he is not there, for he is told he was added all the same. Nothing here
+     * touches the world (this may come before the chunk is ready).
      */
     @SubscribeEvent
     static void onJoin(EntityJoinLevelEvent event) {
@@ -148,7 +153,9 @@ public final class MovingJobs {
         MovingState state = MovingState.get(level.getServer());
         if (!state.anyGone()) return;
         Entity entity = event.getEntity();
-        if (state.isGone(entity.getUUID()) || summonedBy(entity, state::isGone)) event.setCanceled(true);
+        if (!state.isGone(entity.getUUID()) && !summonedBy(entity, state::isGone)) return;
+        entity.discard();
+        event.setCanceled(true);
     }
 
     /** Whether {@code entity} came from (was summoned or turned by) one of {@code whom}. */

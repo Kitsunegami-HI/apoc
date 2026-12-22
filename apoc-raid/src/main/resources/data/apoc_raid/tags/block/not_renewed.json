@@ -1,0 +1,12 @@
+{
+  "values": [
+    "apoc_raid:nest_veins",
+    { "id": "apoc_facility:light_point", "required": false },
+    { "id": "apoc_anomaly:relic_light", "required": false },
+    { "id": "apoc_facility:armory_grate_door", "required": false },
+    { "id": "apoc_facility:vault_steel_door", "required": false },
+    { "id": "apoc_facility:blast_airlock_door", "required": false },
+    { "id": "apoc_facility:security_shutter_top", "required": false },
+    { "id": "apoc_facility:security_shutter", "required": false }
+  ]
+}

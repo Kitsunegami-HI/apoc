@@ -1,12 +1,12 @@
 package dev.apoc.raid.loot.world;
 
 import dev.apoc.lib.data.CodecJsonLoader;
-import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.loot.ContainerType;
 import dev.apoc.raid.loot.LootMarks;
 import dev.apoc.raid.loot.SearchContainerBlock;
+import dev.apoc.raid.region.Regions;
 import dev.apoc.raid.search.SearchMenu;
 import dev.apoc.raid.search.SearchState;
 import io.netty.buffer.ByteBuf;
@@ -340,7 +340,7 @@ public final class SearchableBlocks {
         LevelChunk chunk = level.getChunkAt(at);
         if (!chunk.hasData(DATA)) return false;
         WorldContainers.Pile pile = chunk.getData(DATA).pile(at, level.getBlockState(at));
-        return pile != null && pile.searchedBy(player, found.kind(), RegionQuery.get().at(level, at));
+        return pile != null && pile.searchedBy(player, found.kind(), Regions.forLoot(level, at));
     }
 
     /**
@@ -373,7 +373,7 @@ public final class SearchableBlocks {
         if (other != null) clearOwnLoot(level.getBlockEntity(other));
         LevelChunk chunk = level.getChunkAt(at);
         WorldContainers.Pile pile = chunk.getData(DATA).pileFor(at, atState);
-        pile.prepare(level, at, found.kind(), other != null ? 2 : 1, RegionQuery.get().at(level, at), player, marksAt(level, pos, state));
+        pile.prepare(level, at, found.kind(), other != null ? 2 : 1, Regions.forLoot(level, at), player, marksAt(level, pos, state));
         chunk.setUnsaved(true);
         boolean first = pile.search().searchers().isEmpty();
         SearchMenu.open(player, new WorldContainer(level, at, atState.getBlock(), pile.search()), ContainerType.name(found.kind()));
@@ -553,6 +553,12 @@ public final class SearchableBlocks {
         if (!level.isLoaded(pos)) return;
         LevelChunk chunk = level.getChunkAt(pos);
         if (chunk.hasData(DATA) && chunk.getData(DATA).dropStale(pos, event.getState())) chunk.setUnsaved(true);
+    }
+
+    /** The block at {@code pos} is the world's again, whoever placed one there: its building has been put back. */
+    public static void backInPlace(ServerLevel level, BlockPos pos) {
+        LevelChunk chunk = level.getChunkAt(pos);
+        if (chunk.hasData(DATA) && chunk.getData(DATA).dropPlaced(pos, level.getBlockState(pos))) chunk.setUnsaved(true);
     }
 
     /**

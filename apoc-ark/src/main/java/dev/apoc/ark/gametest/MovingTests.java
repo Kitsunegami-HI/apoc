@@ -16,6 +16,7 @@ import dev.apoc.ark.moving.Trees;
 import dev.apoc.ark.moving.MovingState.Standing;
 import dev.apoc.ark.protect.FreeBuildZone;
 import dev.apoc.lib.event.MovingStructureEvent;
+import dev.apoc.lib.service.BuildingQuery;
 import dev.apoc.lib.service.MovingStructures;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -188,6 +189,25 @@ public final class MovingTests {
         h.succeed();
     }
 
+    /** One who went with the structure it came with is not let in as its chunk loads, and the boat it was in is empty. */
+    @GameTest(template = ROOM, batch = BATCH + "_gone")
+    public static void whoWentLeavesTheBoatTheyWereIn(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        Entity boat = h.spawn(EntityType.BOAT, new BlockPos(1, 1, 1)), one = h.spawn(EntityType.ARMOR_STAND, new BlockPos(1, 1, 1));
+        CompoundTag unloaded = new CompoundTag();
+        h.assertTrue(one.startRiding(boat, true) && boat.save(unloaded), "it is not in the boat");
+        one.discard();
+        boat.discard();
+        MovingState.get(level.getServer()).noteGone(List.of(one.getUUID()));
+        List<Entity> loaded = EntityType.loadEntitiesRecursive(List.of(unloaded), level).toList();
+        level.addLegacyChunkEntities(loaded.stream());
+        boolean afloat = level.getEntity(boat.getUUID()) != null, back = level.getEntity(one.getUUID()) != null, empty = loaded.getFirst().getPassengers().isEmpty();
+        loaded.forEach(Entity::discard);
+        h.assertTrue(loaded.size() == 2 && afloat && !back && empty, "of the two loaded " + loaded + ", the boat is " + (afloat ? "there" : "gone") + ", who went is "
+                + (back ? "back" : "not") + ", and the boat is " + (empty ? "empty" : "not empty"));
+        h.succeed();
+    }
+
     /**
      * A tree with a trunk where one is to stand is felled whole, its bough and leaves outside too. The tree beside it, whose
      * trunk is not there, stays, and so do leaves someone put there and a wall of logs that runs on outside.
@@ -339,8 +359,15 @@ public final class MovingTests {
     // ---- By themselves, once.
 
     private static final List<MovingStructureEvent> TOLD = new ArrayList<>();
-    private static final Consumer<MovingStructureEvent.Placed> PLACED = TOLD::add;
-    private static final Consumer<MovingStructureEvent.Leaving> LEAVING = TOLD::add;
+    /** Whether, told of each, what was changed was for good: no damage to a building there. */
+    private static final List<Boolean> LASTING = new ArrayList<>();
+    private static final Consumer<MovingStructureEvent.Placed> PLACED = MovingTests::told;
+    private static final Consumer<MovingStructureEvent.Leaving> LEAVING = MovingTests::told;
+
+    private static void told(MovingStructureEvent event) {
+        TOLD.add(event);
+        LASTING.add(BuildingQuery.lasting());
+    }
 
     @BeforeBatch(batch = BATCH)
     public static void before(ServerLevel level) {
@@ -351,6 +378,7 @@ public final class MovingTests {
         MovingJobs.setTestEpoch(EPOCH::get);
         MovingJobs.forgetAll(level.getServer());
         TOLD.clear();
+        LASTING.clear();
         NeoForge.EVENT_BUS.addListener(MovingStructureEvent.Placed.class, PLACED);
         NeoForge.EVENT_BUS.addListener(MovingStructureEvent.Leaving.class, LEAVING);
         ArkConfig.override(new ArkConfig.Rules(Set.of(Level.NETHER), false, true, List.of(new FreeBuildZone(Level.NETHER, 0, 0, 20))));
@@ -498,6 +526,7 @@ public final class MovingTests {
                     UUID brought = first.stream().filter(s -> s.kind().equals(ROCK)).findFirst().orElseThrow().occupants().getFirst();
                     h.assertTrue(level.getEntity(brought) == null, "the one the rock brought stayed");
                     h.assertTrue(TOLD.stream().filter(e -> e instanceof MovingStructureEvent.Leaving).count() == 3, "told of " + TOLD);
+                    h.assertTrue(!LASTING.contains(false), "a building there would take them for damage: " + LASTING);
                 })
                 .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(second.stream().allMatch(s -> level.areEntitiesLoaded(ChunkPos.asLong(s.box().getCenter()))), "not loaded")))
                 .thenExecute(() -> {

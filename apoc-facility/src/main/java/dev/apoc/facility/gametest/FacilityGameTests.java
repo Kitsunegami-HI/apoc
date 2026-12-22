@@ -22,6 +22,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -33,6 +34,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
@@ -280,6 +282,45 @@ public final class FacilityGameTests {
             h.assertFalse(isOpen(h, doorPos), "the door did not close as it loaded");
             h.assertTrue(gates.opener(at) == null, "the closed door is still on the list");
         });
+    }
+
+    /**
+     * A door stands open no longer than the map stays as it is, whoever opened it and wherever they are: with a new epoch
+     * it closes, at once or, not loaded then, as it loads. One in a building goes by the epoch at that one's home.
+     */
+    @GameTest(template = "gametest/empty", batch = "open_gates_epoch", timeoutTicks = 300)
+    public static void closesWithTheNextRefresh(GameTestHelper h) {
+        BlockPos building = new BlockPos(1, 2, 2), alone = new BlockPos(3, 2, 2);
+        for (BlockPos door : List.of(building, alone)) {
+            placeDoor(h, door, FacilityBlocks.VAULT_STEEL_DOOR.get(), Direction.NORTH);
+            setLock(h, door, new AccessLock(Optional.of(FAC_TEST), List.of(), LockMode.KEY_ONLY, 0));
+        }
+        AtomicLong home = new AtomicLong(), elsewhere = new AtomicLong();
+        StandInBuilding.at(h.absolutePos(building));
+        OpenGates.setRegionsForTests(StandInBuilding.regions(home::get, elsewhere::get));
+        Player player = h.makeMockPlayer(GameType.SURVIVAL);
+        for (BlockPos door : List.of(building, alone)) useBlockWithItem(h, player, door, key());
+        ServerLevel level = h.getLevel();
+        OpenGates gates = OpenGates.get(level.getServer());
+        h.startSequence().thenExecuteAfter(45, () -> {
+            h.assertTrue(isOpen(h, building) && isOpen(h, alone), "a door closed with no refresh");
+            elsewhere.set(1);
+        }).thenExecuteAfter(45, () -> {
+            h.assertTrue(isOpen(h, building), "a door of a building closed by the epoch where it is, not at its home");
+            h.assertFalse(isOpen(h, alone), "a door stayed open after a refresh");
+            h.assertTrue(gates.opener(GlobalPos.of(level.dimension(), h.absolutePos(alone))) == null, "the closed door is still on the list");
+        }).thenWaitUntil(() -> h.assertTrue(level.getServer().getTickCount() % 20 == 5, "those loaded are about to be looked at")).thenExecute(() -> {
+            // As it loads after a restart.
+            OpenGates saved = OpenGates.load(gates.save(new CompoundTag(), level.registryAccess()), level.registryAccess());
+            saved.loaded(level, h.absolutePos(building));
+            h.assertFalse(level.getBlockTicks().hasScheduledTick(h.absolutePos(building), FacilityBlocks.VAULT_STEEL_DOOR.get()), "one that loads with no refresh is to close");
+            home.set(1);
+            saved.loaded(level, h.absolutePos(building));
+        }).thenExecuteAfter(4, () -> {
+            h.assertFalse(isOpen(h, building), "a door did not close as it loaded after a refresh");
+            OpenGates.setRegionsForTests(null);
+            StandInBuilding.at(null);
+        }).thenSucceed();
     }
 
     /** A key wears only by opening: on an open door, or one it does not fit, it keeps its uses. */

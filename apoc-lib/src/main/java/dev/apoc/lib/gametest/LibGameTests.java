@@ -17,8 +17,10 @@ import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.lib.event.ReinforcementEvent;
 import dev.apoc.lib.hook.FunctionHooks;
+import dev.apoc.lib.region.SurgePhase;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.Belongings;
+import dev.apoc.lib.service.BuildingQuery;
 import dev.apoc.lib.service.CompanionQuery;
 import dev.apoc.lib.service.DifficultyQuery;
 import dev.apoc.lib.service.HordeService;
@@ -38,6 +40,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -49,8 +52,10 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.PlayerTeam;
@@ -111,6 +116,81 @@ public final class LibGameTests {
             h.assertTrue(info.equals(RegionQuery.Info.NEUTRAL), "expected a neutral region, got " + info);
         }
         h.succeed();
+    }
+
+    /**
+     * What is in a building goes by the epoch at the building's home, whatever region it is in itself, and what is in none
+     * by its own (lib 1.47.0). Of two buildings in one place the one that is renewed counts, whoever knows it.
+     */
+    @GameTest(template = EMPTY)
+    public static void aBuildingGoesByTheTimeAtItsHome(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos in = h.absolutePos(BlockPos.ZERO), home = in.offset(1000, 0, 0), beside = in.above();
+        RegionQuery regions = (l, pos) -> new RegionQuery.Info(0, 0, 1, Optional.empty(), SurgePhase.CALM, false, pos.getX() == home.getX() ? 7 : 3);
+        BuildingQuery.Building kept = new BuildingQuery.Building(ApocLib.id("gametest/kept"), in, 1, false), renewed = new BuildingQuery.Building(ApocLib.id("gametest/renewed"), home, 2, true);
+        try {
+            BUILDINGS.addAll(List.of(new Stands(in, kept), new Stands(in, renewed)));
+            h.assertTrue(BuildingQuery.get().at(level, in).equals(Optional.of(renewed)), "there is " + BuildingQuery.get().at(level, in));
+            h.assertTrue(BuildingQuery.get().home(level, in).equals(home) && BuildingQuery.get().home(level, beside).equals(beside), "its time is told elsewhere");
+            h.assertTrue(regions.epochAt(level, in) == 7, "in the building it is epoch " + regions.epochAt(level, in));
+            h.assertTrue(regions.epochAt(level, beside) == 3, "beside it, it is epoch " + regions.epochAt(level, beside));
+            h.assertTrue(BuildingQuery.get().renewedIn(level, level.getChunkAt(in)), "its chunk holds none that is renewed");
+            BUILDINGS.removeLast();
+            h.assertFalse(BuildingQuery.get().renewedIn(level, level.getChunkAt(in)), "its chunk holds one that is renewed");
+        } finally {
+            BUILDINGS.clear();
+        }
+        h.succeed();
+    }
+
+    /** A building at one place, for the test above. */
+    private record Stands(BlockPos at, BuildingQuery.Building building) implements BuildingQuery {
+        @Override
+        public Optional<Building> at(ServerLevel level, BlockPos pos) {
+            return pos.equals(at) ? Optional.of(building) : Optional.empty();
+        }
+
+        @Override
+        public boolean renewedIn(ServerLevel level, ChunkAccess chunk) {
+            return building.renewed() && new ChunkPos(at).equals(chunk.getPos());
+        }
+    }
+
+    private static final List<Stands> BUILDINGS = new ArrayList<>();
+
+    static {
+        for (int i = 0; i < 2; i++) {
+            int one = i;
+            BuildingQuery.add(new BuildingQuery() {
+                @Override
+                public Optional<Building> at(ServerLevel level, BlockPos pos) {
+                    return one < BUILDINGS.size() ? BUILDINGS.get(one).at(level, pos) : Optional.empty();
+                }
+
+                @Override
+                public boolean renewedIn(ServerLevel level, ChunkAccess chunk) {
+                    return one < BUILDINGS.size() && BUILDINGS.get(one).renewedIn(level, chunk);
+                }
+            });
+        }
+    }
+
+    /** What is changed for good is so only while it is changed, even if that goes wrong. */
+    @GameTest(template = EMPTY)
+    public static void aChangeForGoodEnds(GameTestHelper h) {
+        h.assertFalse(BuildingQuery.lasting(), "all changes are for good");
+        BuildingQuery.lasting(() -> {
+            BuildingQuery.lasting(() -> {});
+            h.assertTrue(BuildingQuery.lasting(), "one within another ended both");
+        });
+        try {
+            BuildingQuery.lasting(() -> {
+                throw new IllegalStateException();
+            });
+        } catch (IllegalStateException e) {
+            h.assertFalse(BuildingQuery.lasting(), "one gone wrong has not ended");
+            h.succeed();
+        }
     }
 
     /** A milestone is granted whole, and once; one that no data pack has is not. */

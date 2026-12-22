@@ -19,6 +19,15 @@ public interface RegionQuery {
     Info at(ServerLevel level, BlockPos pos);
 
     /**
+     * The epoch what stands at {@code pos} goes by: that of the building it is in ({@link BuildingQuery#home}), so that all
+     * of it refreshes at once wherever a region ends; in no building that of its own region. The rest (tier, miasma,
+     * depletion) goes by the place. Lib 1.47.0.
+     */
+    default long epochAt(ServerLevel level, BlockPos pos) {
+        return at(level, BuildingQuery.get().home(level, pos)).epoch();
+    }
+
+    /**
      * The disasters on at {@code pos} (not the surge, which is in {@link Info#surge()}), each with its phase and its
      * strength there. None by default. Lib 1.2.0, contract request #111.
      */
@@ -40,10 +49,16 @@ public interface RegionQuery {
      * @param regionType the region type (a key of the {@code apoc:region_type} registry), if the region has one
      * @param surge      where the surge clock stands
      * @param safeZone   inside a safe zone: no spawns, no combat
-     * @param epoch      bumps when a surge ends or the region stands empty long enough; containers and extraction points reset by it
+     * @param epoch      bumps when a surge ends or the region stands empty long enough; containers and extraction points
+     *                   reset by it. For what may stand in a building ask {@link RegionQuery#epochAt}
      */
     record Info(float miasma, float depletion, int tier, Optional<ResourceLocation> regionType, SurgePhase surge,
                 boolean safeZone, long epoch) {
+        /** The same, but in {@code epoch}. Lib 1.47.0. */
+        public Info withEpoch(long epoch) {
+            return new Info(miasma, depletion, tier, regionType, surge, safeZone, epoch);
+        }
+
         public static final Info NEUTRAL = new Info(0, 0, 1, Optional.empty(), SurgePhase.CALM, false, 0);
         public static final Codec<Info> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.FLOAT.fieldOf("miasma").forGetter(Info::miasma),

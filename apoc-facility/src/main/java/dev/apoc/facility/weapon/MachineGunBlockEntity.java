@@ -23,7 +23,7 @@ public class MachineGunBlockEntity extends BlockEntity {
     private static Supplier<RegionQuery> regions = RegionQuery::get;
 
     private boolean rolled;
-    /** The region's epoch when it was rolled. */
+    /** The epoch it was rolled in, its building's or its region's. */
     private long epoch;
     private int ammo;
     /** Whoever mans it sits here, so to speak; on clients too. */
@@ -38,7 +38,7 @@ public class MachineGunBlockEntity extends BlockEntity {
 
     /** Someone mans it: rolls what is in it, unless it has been since the region's last epoch. */
     void roll(ServerLevel level) {
-        long now = regions.get().at(level, worldPosition).epoch();
+        long now = regions.get().epochAt(level, worldPosition);
         if (rolled && epoch == now) return;
         rolled = true;
         epoch = now;

@@ -31,6 +31,10 @@
           "uv": [0, 0, 9, 9],
           "texture": "#top",
           "cullface": "down"
+        },
+        "up": {
+          "uv": [0, 0, 9, 9],
+          "texture": "#top"
         }
       }
     },

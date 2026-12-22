@@ -43,7 +43,7 @@ public final class ApocGear {
     /** On a face or eye piece: its pattern ({@link Pattern}). */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> PATTERN = COMPONENTS.registerComponentType("pattern",
             type -> type.persistent(Pattern.CODEC).networkSynchronized(Pattern.STREAM_CODEC));
-    /** Heavy ballistic body armours (6B45, IOTV, 6B43) that select the {@code _heavy} fit. */
+    /** Body armours too thick for the usual fit (6B45, IOTV, 6B43, apoc-guns' plate carriers with deep plates) that select the {@code _heavy} fit. */
     public static final TagKey<Item> HEAVY_CHEST_ARMOR = TagKey.create(Registries.ITEM, id("heavy_chest_armor"));
     /** Extra-bulky camouflage coats and ghillie jackets that select the {@code _bulky} fit. */
     public static final TagKey<Item> BULKY_CHEST_ARMOR = TagKey.create(Registries.ITEM, id("bulky_chest_armor"));

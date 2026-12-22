@@ -1,12 +1,12 @@
 package dev.apoc.raid.search;
 
-import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.loot.ContainerType;
 import dev.apoc.raid.loot.LootContainerBlockEntity;
 import dev.apoc.raid.loot.LootMarks;
 import dev.apoc.raid.loot.SearchContainerBlock;
 import dev.apoc.raid.loot.world.SearchableBlocks;
+import dev.apoc.raid.region.Regions;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
 import java.util.Map;
@@ -180,7 +180,7 @@ public final class SearchHints {
             LootContainerBlockEntity container = block.container(level, pos, state);
             if (container == null || !level.mayInteract(player, container.getBlockPos())) return Hint.NONE;
             BlockPos at = container.getBlockPos();
-            State searched = container.searchedBy(player, RegionQuery.get().at(level, at)) ? State.SEARCHED : State.SEARCH;
+            State searched = container.searchedBy(player, Regions.forLoot(level, at)) ? State.SEARCHED : State.SEARCH;
             return new Hint(searched, Optional.of(ContainerType.name(container.type())),
                     creative ? Optional.of(container.marks().describe(level, at)) : Optional.empty());
         }

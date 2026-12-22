@@ -571,8 +571,8 @@ def block_brass_spinner(active: bool = False) -> Block:
         b.box((6.0, 0.55, 1.0), (10.0, 1.95, 3.6), _metal(BRASS, 5), part=lobe)
         b.box((6.6, 0.65, 0.6), (9.4, 1.85, 1.0), _metal(BRASS, 4), skip=('south',), part=lobe)
         # Steel bearing rings top & bottom
-        b.box((6.8, 0.45, 1.5), (9.2, 0.55, 3.1), bearing_paint, skip=('up',), part=lobe)
-        b.box((6.8, 1.95, 1.5), (9.2, 2.05, 3.1), bearing_paint, skip=('down',), part=lobe)
+        b.box((6.8, 0.25, 1.5), (9.2, 0.55, 3.1), bearing_paint, skip=('up',), part=lobe)
+        b.box((6.8, 1.95, 1.5), (9.2, 2.25, 3.1), bearing_paint, skip=('down',), part=lobe)
     return b
 
 
@@ -809,8 +809,8 @@ def block_toy_revolver(active: bool = False) -> Block:
 
     # Dark mahogany display stand flush on y=0
     b.box((2.5, 0, 5.5), (13.5, 1.2, 10.5), stand_base)
-    b.box((4.4, 1.2, 7.2), (5.6, 4.4, 8.8), _wood(MAHOGANY, 3), skip=('down', 'up'))
-    b.box((9.4, 1.2, 7.2), (10.6, 3.6, 8.8), _wood(MAHOGANY, 3), skip=('down', 'up'))
+    b.box((4.4, 1.2, 7.2), (5.6, 4.4, 8.8), _wood(MAHOGANY, 3), skip=('down',))
+    b.box((9.4, 1.2, 7.2), (10.6, 3.6, 8.8), _wood(MAHOGANY, 3), skip=('down',))
 
     # Gilded revolver body (profile along X, muzzle west)
     b.box((2.0, 5.0, 7.4), (7.4, 6.2, 8.6), barrel_paint)
@@ -831,10 +831,10 @@ def block_toy_revolver(active: bool = False) -> Block:
 
     # Angled ivory-inlaid mahogany grip (bottom tilts east/+x away from muzzle)
     grip = b.part('grip', ('z', 22.5, (10.6, 4.8, 8.0)))
-    b.box((10.6, 1.6, 7.2), (12.4, 5.2, 8.8),
+    b.box((10.6, 1.6, 7.0), (12.4, 5.2, 9.0),
           lambda tx: IVORY[5] if (tx.face in ('north', 'south') and tx.edge > 0) else MAHOGANY[3 + _face_step(tx.face)],
           part=grip)
-    b.box((10.5, 1.2, 7.1), (12.5, 1.6, 8.9), _metal(GOLD, 5), skip=('up',), part=grip)
+    b.box((10.5, 1.2, 6.8), (12.5, 1.6, 9.2), _metal(GOLD, 5), part=grip)
     return b
 
 
@@ -1073,7 +1073,7 @@ def block_gilded_rooster(active: bool = False) -> Block:
     # Layered arched golden tail plumes sweeping gracefully back (+z)
     t1 = b.part('tail1', ('x', 22.5, (8.0, 8.4, 10.4)))
     b.box((7.4, 8.0, 10.2), (8.6, 12.4, 11.8), _metal(GOLD, 5), part=t1)
-    b.box((7.5, 11.4, 11.8), (8.5, 12.6, 13.4), _metal(GOLD, 6), skip=('north',), part=t1)
+    b.box((7.5, 11.4, 11.8), (8.5, 12.6, 13.4), _metal(GOLD, 6), part=t1)
 
     t2 = b.part('tail2', ('x', 35, (8.0, 7.6, 10.6)))
     b.box((6.8, 7.4, 10.4), (9.2, 11.2, 11.6), _metal(GOLD, 4), part=t2)
@@ -1099,12 +1099,12 @@ def block_silver_samovar(active: bool = False) -> Block:
     # 4 footed base legs & square plinth flush on y=0
     for fx in (4.4, 10.4):
         for fz in (4.4, 10.4):
-            b.box((fx, 0, fz), (fx + 1.2, 0.8, fz + 1.2), _metal(SILVER, 4), skip=('up',))
+            b.box((fx, 0, fz), (fx + 1.2, 0.8, fz + 1.2), _metal(SILVER, 4))
     b.box((4.6, 0.8, 4.6), (11.4, 1.8, 11.4), _metal(SILVER, 4))
     b.box((6.4, 1.8, 6.4), (9.6, 3.6, 9.6), _metal(SILVER, 4), skip=('down', 'up'))
 
     # Stepped tall silver urn body, crown & finial
-    b.box((5.4, 3.6, 5.4), (10.6, 5.4, 10.6), _metal(SILVER, 4), skip=('down', 'up'))
+    b.box((5.4, 3.6, 5.4), (10.6, 5.4, 10.6), _metal(SILVER, 4), skip=('up',))
     b.box((4.8, 5.4, 4.8), (11.2, 9.8, 11.2), urn_belly)
     b.box((5.5, 9.8, 5.5), (10.5, 11.2, 10.5), _metal(SILVER, 5), skip=('down',))
     b.box((6.2, 11.2, 6.2), (9.8, 12.4, 9.8), gallery_paint, skip=('down',))
@@ -1188,8 +1188,8 @@ def block_brass_astrolabe(active: bool = False) -> Block:
 
     # Turned brass stand flush on y=0
     b.box((4.8, 0, 4.8), (11.2, 1.0, 11.2), _metal(BRASS, 3))
-    b.box((7.0, 1.0, 7.0), (9.0, 3.2, 9.0), _metal(BRASS, 4), skip=('down', 'up'))
-    b.box((6.4, 3.2, 7.4), (9.6, 3.9, 8.6), _metal(BRASS, 5), skip=('down',))
+    b.box((7.0, 1.0, 7.0), (9.0, 3.2, 9.0), _metal(BRASS, 4), skip=('down',))
+    b.box((6.4, 3.2, 7.4), (9.6, 3.9, 8.6), _metal(BRASS, 5))
 
     cy = 8.6
     # Three nested tilted brass celestial rings
