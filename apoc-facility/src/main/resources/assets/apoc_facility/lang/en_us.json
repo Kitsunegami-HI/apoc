@@ -287,6 +287,8 @@
   "apoc_facility.tooltip.keycard_single_use": "One trip to the underground facility",
   "apoc_facility.tooltip.facility_id": "Facility: %s",
   "apoc_facility.tooltip.categories": "Access: %s",
+  "apoc_facility.door_jam": "The door will not move: jammed by %s.",
+  "door_jam.apoc_facility.command": "a command",
   "apoc_facility.security.locked": "Locked. Requires a matching key or keycard.",
   "apoc_facility.security.use_reader": "Use the electronic keycard reader beside this door.",
   "apoc_facility.security.keycard_required": "Access denied. Electronic keycard required.",

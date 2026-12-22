@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.FacilityItems;
+import dev.apoc.facility.jam.Jams;
 import dev.apoc.facility.security.AccessLock;
 import dev.apoc.facility.security.LockMode;
 import dev.apoc.facility.security.SecurityDoorBlock;
@@ -74,6 +75,17 @@ public final class FacilityCommands {
                                         .executes(c -> clearLock(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "pos"))))
                                 .then(Commands.literal("info")
                                         .executes(c -> infoLock(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "pos"))))))
+                .then(Commands.literal("door")
+                        .then(Commands.argument("pos", BlockPosArgument.blockPos())
+                                .then(Commands.literal("jam")
+                                        .executes(c -> jamDoor(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "pos"), 0))
+                                        .then(Commands.argument("seconds", IntegerArgumentType.integer(1, 86400))
+                                                .executes(c -> jamDoor(
+                                                        c.getSource(),
+                                                        BlockPosArgument.getLoadedBlockPos(c, "pos"),
+                                                        IntegerArgumentType.getInteger(c, "seconds")))))
+                                .then(Commands.literal("free")
+                                        .executes(c -> freeDoor(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "pos"))))))
                 .then(Commands.literal("givekey")
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .then(Commands.argument("type", StringArgumentType.word())
@@ -111,6 +123,30 @@ public final class FacilityCommands {
                                                                 StringArgumentType.getString(c, "tier"),
                                                                 StringArgumentType.getString(c, "facilityId"),
                                                                 ResourceLocationArgument.getId(c, "category")))))))));
+    }
+
+    private static int jamDoor(CommandSourceStack source, BlockPos pos, int seconds) {
+        if (!Jams.INSTANCE.jam(source.getLevel(), pos, Jams.COMMAND, seconds * 20)) {
+            source.sendFailure(Component.literal("No door at " + pos.toShortString()));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("Jammed the door at " + pos.toShortString() + (seconds == 0 ? "" : " for " + seconds + " s")), true);
+        return 1;
+    }
+
+    /** Lets go of it, whatever jams it. */
+    private static int freeDoor(CommandSourceStack source, BlockPos pos) {
+        int causes = 0;
+        for (Optional<ResourceLocation> by = Jams.INSTANCE.by(source.getLevel(), pos); by.isPresent(); by = Jams.INSTANCE.by(source.getLevel(), pos)) {
+            if (!Jams.INSTANCE.free(source.getLevel(), pos, by.get())) break;
+            causes++;
+        }
+        if (causes == 0) {
+            source.sendFailure(Component.literal("No jammed door at " + pos.toShortString()));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("The door at " + pos.toShortString() + " moves again"), true);
+        return causes;
     }
 
     private static SecurityLockBlockEntity resolveLockEntity(ServerLevel level, BlockPos pos) {
