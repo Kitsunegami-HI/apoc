@@ -1,0 +1,21 @@
+{
+  "vertex": "apoc_fx:fullscreen",
+  "fragment": "apoc_fx:smoke_column",
+  "samplers": [{ "name": "DepthSampler" }, { "name": "NearSampler" }],
+  "uniforms": [
+    { "name": "InvViewProjMat", "type": "matrix4x4", "count": 16, "values": [1.0,0.0,0.0,0.0, 0.0,1.0,0.0,0.0, 0.0,0.0,1.0,0.0, 0.0,0.0,0.0,1.0] },
+    { "name": "NearHand", "type": "float", "count": 1, "values": [1.5] },
+    { "name": "Eye", "type": "float", "count": 3, "values": [0.0, 0.0, 0.0] },
+    { "name": "ColumnBase", "type": "float", "count": 3, "values": [0.0, 0.0, 0.0] },
+    { "name": "ColumnShape", "type": "float", "count": 4, "values": [70.0, 1.0, 6.0, 0.0] },
+    { "name": "ColumnSpan", "type": "float", "count": 4, "values": [0.0, 70.0, 1.0, 0.0] },
+    { "name": "ColumnLean", "type": "float", "count": 2, "values": [0.0, 0.0] },
+    { "name": "ColumnColor", "type": "float", "count": 4, "values": [1.0, 1.0, 1.0, 1.0] },
+    { "name": "ColumnGlow", "type": "float", "count": 3, "values": [0.0, 0.0, 0.0] },
+    { "name": "SunSide", "type": "float", "count": 3, "values": [0.0, 0.0, 0.0] },
+    { "name": "HazeDensity", "type": "float", "count": 1, "values": [0.0] },
+    { "name": "HazeBase", "type": "float", "count": 1, "values": [0.0] },
+    { "name": "HazeFalloff", "type": "float", "count": 1, "values": [0.0] },
+    { "name": "HazeClear", "type": "float", "count": 1, "values": [0.0] }
+  ]
+}
