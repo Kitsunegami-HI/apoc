@@ -4,7 +4,7 @@
 
 ## 一、共同的规矩
 
-1. **异象不改方块**，玩家的和世界的都不改。结构里要变的方块，做成异象自己画的东西或实体。
+1. **异象不改方块**，玩家的和世界的都不改。结构里要变的方块，做成异象自己画的东西或实体。唯一的例外是遗物的光（`relic_light`）：看不见摸不着，只占空气，没人要了自己灭。
 2. **对怪和对人一样有效**，土匪、动物也是。异象能当陷阱用，伤害记在异象头上，不算触发它的人。
 3. **不护着玩家**。会死人的就让它死人；机制写直白，不加“第一次不算”“快死了就停”。该给的是征兆：走进去之前看得到、听得到。
 4. **附近 64 格没有玩家就什么都不发生**（`AnomalyEntity.WATCHED`，底子已经管了）。自己写的逐刻逻辑不要绕开它。
@@ -79,7 +79,7 @@ python apoc-anomaly/tools/sounds/sfx.py install <名字>   # 要 numpy、scipy�
 python apoc-anomaly/tools/sounds/sfx.py check
 ```
 
-单声道，48 kHz，`.ogg`。再在 `assets/apoc_anomaly/sounds.json` 加一条（带 `subtitle`），`field/Anomalies` 的声音名单里加名字，两种语言各写一条字幕。字幕写“异象名：声音”，如“死亡区：低鸣”。
+单声道，48 kHz，`.ogg`。再在 `assets/apoc_anomaly/sounds.json` 加一条（带 `subtitle`），`field/Anomalies` 里加一行 `sounds("<名字>", "hum", …)`，两种语言各写一条字幕。字幕写“异象名：声音”，如“死亡区：低鸣”。
 
 ## 三、加一件异象物品
 
@@ -87,7 +87,7 @@ python apoc-anomaly/tools/sounds/sfx.py check
 
 1. `relic/RelicItems` 里登记，注释写中文名。
 2. `data/apoc_anomaly/data_maps/item/relic.json`：它做什么。`when`（`held` 拿在手里、`carried` 在身上任何地方、`lying` 在地上）、`whom`（`holder` 带着它的人、`all`、`others`、`people` 玩家和同伴、`other_people`、`creatures`）、`radius`、`effect`。带在身上包括背包、胸挂、快捷栏；装在封印匣里不算。
-3. 现成的 `effect`：`radiation`（放射）、`mob_effect`（药水效果）、`attribute`（改属性）、`noise`（发出噪声）、`quiet`（周围的噪声变小）、`rouse`（惊动异象）。不够用就在 `relic/` 加一种，实现 `RelicEffect`，登记进 `Effects`：对人的写 `begin`、`second`、`end`，对地方的写 `source`，两样都不合适的（比如要改别人发出的声音）从事件里问 `Relics.working(...)`。只在客户端起作用的（指北锥、恒温棱镜在热成像里发亮），客户端用 `Relics.of(stack)` 自己看。
+3. 现成的 `effect`：`radiation`（放射）、`mob_effect`（药水效果）、`attribute`（改属性）、`noise`（发出噪声）、`quiet`（周围的噪声变小）、`rouse`（惊动异象）、`glow`（照亮周围：`level` 1 到 15，`tint` 是 `white`、`green`、`blue`、`violet`、`gold`、`red`，一般写 `held` 和 `lying`）。不够用就在 `relic/` 加一种，实现 `RelicEffect`，登记进 `Effects`：对人的写 `begin`、`second`、`end`，对地方的写 `source`，两样都不合适的（比如要改别人发出的声音）从事件里问 `Relics.working(...)`。只在客户端起作用的（指北锥、恒温棱镜在热成像里发亮），客户端用 `Relics.of(stack)` 自己看。
 4. 外形：`client/RelicLooks` 登记，用 `Solids` 的几何体拼；`models/item/<名字>.json` 只有一行 `"parent": "apoc_anomaly:item/relic"`。离中心不超过 1。
 5. 名字和 `tip.1`（要几行就几行，从 `tip.1` 连着数），两种语言。提示写看得到、摸得到的，再写清代价，不写数字。
 6. 进 `#apoc:relic`；品质 `data/apoc_raid/tags/item/quality/<rare|epic|legendary|mythic>.json`；价值 `data/apoc_anomaly/apoc_trade/value/relics.json`。蓝约 60，紫约 160，金 300 到 500，红 700 以上，和 raid 的 `goods.json` 对得上。魔术结社按 `#apoc:relic` 收购，不用另加。

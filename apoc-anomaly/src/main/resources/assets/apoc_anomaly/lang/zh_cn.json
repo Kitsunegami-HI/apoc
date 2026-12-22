@@ -1,5 +1,6 @@
 {
   "block.apoc_anomaly.anomaly_marker": "异象标记",
+  "block.apoc_anomaly.relic_light": "遗物的光",
   "block.apoc_anomaly.relic_marker": "遗物标记",
   "entity.apoc_anomaly.anomaly": "异象",
   "entity.apoc_anomaly.floating_piece": "漂浮的碎块",

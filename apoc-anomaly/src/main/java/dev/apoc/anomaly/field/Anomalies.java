@@ -24,14 +24,14 @@ public final class Anomalies {
 
     static {
         BEHAVIOURS.register("crusher", () -> Crusher.TYPE);
-        // Named in the kinds' files (signs), so nothing else holds on to them.
-        for (String sound : new String[] {"crusher.hum", "crusher.goes_off", "crusher.returns"}) sound(sound);
+        sounds("crusher", "hum", "goes_off", "returns");
     }
 
     private Anomalies() {}
 
-    private static Supplier<SoundEvent> sound(String name) {
-        return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(ApocAnomaly.id(name)));
+    /** The sounds of {@code of}: {@code of.hum} and so on. Named in the kinds' files (signs), so nothing holds on to them here. */
+    private static void sounds(String of, String... each) {
+        for (String one : each) SOUNDS.register(of + "." + one, () -> SoundEvent.createVariableRangeEvent(ApocAnomaly.id(of + "." + one)));
     }
 
     public static void register(IEventBus modBus) {

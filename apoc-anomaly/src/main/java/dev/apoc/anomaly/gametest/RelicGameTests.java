@@ -4,6 +4,7 @@ import dev.apoc.anomaly.ApocAnomaly;
 import dev.apoc.anomaly.field.AnomalyEntity;
 import dev.apoc.anomaly.field.Placement;
 import dev.apoc.anomaly.relic.Effects;
+import dev.apoc.anomaly.relic.Glow;
 import dev.apoc.anomaly.relic.Relic;
 import dev.apoc.anomaly.relic.RelicItems;
 import dev.apoc.anomaly.relic.Relics;
@@ -11,10 +12,13 @@ import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.service.RadiationQuery;
 import java.util.List;
 import java.util.Set;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -24,6 +28,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -65,6 +70,38 @@ public final class RelicGameTests {
         h.assertTrue(dose(h, there) == 0, "gone: " + dose(h, there));
         TestPlayers.leave(p);
         h.succeed();
+    }
+
+    /**
+     * 辉光二十面体 lights up where it lies and whoever holds it, wherever they go; put away it does not, and nothing is left
+     * of the light where it was. It takes no block's place but air's, and one nothing asks for goes out by itself.
+     */
+    @GameTest(template = ROOM, batch = "apoc_anomaly_relic_glow", timeoutTicks = 80)
+    public static void theIcosahedronLightsUpWhereItIs(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer p = TestPlayers.join(h, new Vec3(3.5, 2, 3.5));
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RelicItems.GLOW_ICOSAHEDRON.get()));
+        glow(level);
+        BlockPos by = new BlockPos(3, 2, 3), then = new BlockPos(9, 2, 3), left = new BlockPos(14, 3, 14);
+        h.assertTrue(h.getBlockState(by).is(Glow.LIGHT) && h.getBlockState(by).getLightEmission() == 10, "in hand: " + h.getBlockState(by));
+        Vec3 to = h.absoluteVec(new Vec3(9.5, 2, 3.5));
+        p.moveTo(to.x, to.y, to.z);
+        h.setBlock(then, Blocks.SHORT_GRASS);
+        glow(level);
+        h.assertBlockPresent(Blocks.SHORT_GRASS, then);
+        h.assertTrue(h.getBlockState(by).isAir() && h.getBlockState(then.above()).is(Glow.LIGHT), "gone on: " + h.getBlockState(by) + ", over the grass " + h.getBlockState(then.above()));
+        p.getInventory().setItem(20, p.getMainHandItem().copy());
+        p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        glow(level);
+        h.assertTrue(h.getBlockState(then.above()).isAir(), "put away: " + h.getBlockState(then.above()));
+        TestPlayers.leave(p);
+        h.setBlock(left, Glow.LIGHT.get());
+        h.succeedWhen(() -> h.assertTrue(h.getBlockState(left).isAir(), "one nothing asks for is still alight"));
+    }
+
+    private static void glow(ServerLevel level) {
+        Relics.look(level.getServer(), false);
+        Glow.follow(level.getServer().getAllLevels());
     }
 
     /** What changes an attribute, or keeps an effect on, begins as it is taken up and ends as it is put away. */

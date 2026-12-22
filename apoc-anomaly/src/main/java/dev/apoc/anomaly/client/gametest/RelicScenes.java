@@ -14,7 +14,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-/** Every relic there is: all of them lying in a row by day and by night, in the slots, and each in hand; and the markers. */
+/** Every relic there is: all of them lying in a row by day and by night, in the slots, and each in hand, by day and by night; and the markers. */
 final class RelicScenes {
     private RelicScenes() {}
 
@@ -50,6 +50,11 @@ final class RelicScenes {
                 p.getInventory().clearContent();
                 p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(relic));
             }), 30));
+            all.add(new Scene(BuiltInRegistries.ITEM.getKey(relic).getPath() + "_in_hand_at_night", level -> level.setDayTime(18000), 40));
+            all.add(new Scene(BuiltInRegistries.ITEM.getKey(relic).getPath() + "_put_away", level -> {
+                level.setDayTime(6000);
+                each(level, p -> p.getInventory().clearContent());
+            }, 40));
         }
         all.add(new Scene("markers", level -> {
             level.setBlockAndUpdate(new BlockPos(AnomalyScenes.X - 1, AnomalyScenes.Y, AnomalyScenes.Z + 3), Markers.ANOMALY.get().defaultBlockState());

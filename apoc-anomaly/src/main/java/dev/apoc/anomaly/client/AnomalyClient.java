@@ -4,7 +4,11 @@ import dev.apoc.anomaly.ApocAnomaly;
 import dev.apoc.anomaly.field.Anomalies;
 import dev.apoc.anomaly.marker.Markers;
 import dev.apoc.anomaly.place.FloatingPiece;
+import dev.apoc.anomaly.relic.Glow;
 import dev.apoc.anomaly.relic.RelicItems;
+import dev.apoc.fx.client.light.Flicker;
+import dev.apoc.fx.client.light.LocalLight;
+import dev.apoc.fx.client.light.LocalLights;
 import net.minecraft.client.renderer.entity.ItemEntityRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.neoforged.api.distmarker.Dist;
@@ -23,6 +27,8 @@ public final class AnomalyClient {
     @SubscribeEvent
     static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(AnomalySigns::setup);
+        LocalLights.register(Glow.LIGHT.get(), state -> new LocalLight(state.getValue(Glow.Light.TINT).color, state.getValue(Glow.Light.TINT) == Glow.Tint.WHITE ? 0 : 0.38f,
+                Math.max(1, state.getValue(Glow.Light.LEVEL)), Flicker.STEADY, 0.2f));
     }
 
     @SubscribeEvent

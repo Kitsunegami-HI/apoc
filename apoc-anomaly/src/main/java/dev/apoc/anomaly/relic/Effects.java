@@ -37,12 +37,14 @@ public final class Effects {
         TYPES.register("noise", () -> Noise.TYPE);
         TYPES.register("quiet", () -> Quiet.TYPE);
         TYPES.register("rouse", () -> Rouse.TYPE);
+        TYPES.register("glow", () -> Glow.TYPE);
     }
 
     private Effects() {}
 
     static void register(IEventBus modBus) {
         TYPES.register(modBus);
+        Glow.register(modBus);
         RadiationQuery.add(Effects::radiation);
     }
 
