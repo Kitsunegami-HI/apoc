@@ -76,7 +76,7 @@ public final class StallTests {
     static MovingKind like(ResourceLocation id, ResourceLocation... templates) {
         MovingKind k = MovingKinds.loaded(id).orElseThrow();
         return new MovingKind(List.of(templates), k.footing(), k.movesWith(), k.count(), k.order(), k.distance(), k.gap(), k.quiet(), k.step(), k.easedStep(),
-                k.depth(), k.height(), k.highGround(), k.staysWithout(), k.processors(), k.asSaved());
+                k.depth(), k.height(), k.highGround(), k.staysWithout(), k.processors(), k.asSaved(), k.oneOf());
     }
 
     private static ServerLevel surface(GameTestHelper h) {
@@ -440,7 +440,7 @@ public final class StallTests {
                     // Whom it takes along goes by what its data said as it came: a data pack may have put its own over that.
                     MovingKind k = like(MovingKinds.STALL, STAND_IN);
                     MovingKinds.override(Map.of(MovingKinds.STALL, new MovingKind(k.templates(), k.footing(), k.movesWith(), k.count(), k.order(), k.distance(), k.gap(),
-                            k.quiet(), k.step(), k.easedStep(), k.depth(), k.height(), k.highGround(), Optional.empty(), k.processors(), k.asSaved())));
+                            k.quiet(), k.step(), k.easedStep(), k.depth(), k.height(), k.highGround(), Optional.empty(), k.processors(), k.asSaved(), k.oneOf())));
                     ArkConfig.overrideShip(ArkConfig.Ship.DEFAULT.inDimension(Level.NETHER).over(Level.OVERWORLD, first.centerX() + 5000, first.centerZ(), RADIUS));
                 })
                 .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(stall(server).filter(s -> !s.cycle().equals(first.key())).isPresent() && !MovingJobs.busy(),

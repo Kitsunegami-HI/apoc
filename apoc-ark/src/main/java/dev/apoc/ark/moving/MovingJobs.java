@@ -76,7 +76,10 @@ import org.slf4j.Logger;
  *   data markers are put in last, as the camp's are ({@link Camps}).</li>
  * </ol>
  *
- * If the server stops part-way, the chunks held are let go and the kind starts over next time, the half-built one going
+ * Of kinds only one of which comes at a time ({@link MovingKind#oneOf}) each waits for those tried before it, and none comes
+ * once one of them stands.
+ *
+ * <p>If the server stops part-way, the chunks held are let go and the kind starts over next time, the half-built one going
  * first. Nothing protects one but its own blocks, and nothing brings back whoever was killed in it before the next move.
  */
 @EventBusSubscriber(modid = ApocArk.MODID)
@@ -188,7 +191,10 @@ public final class MovingJobs {
             List<Standing> standing = state.standing(n.id());
             // Done, with one half gone: it was being taken away as the server stopped, and that is seen through.
             if (done && standing.stream().allMatch(Standing::whole)) continue;
-            if (standing.stream().allMatch(s -> unwatched(server, s, n.kind().quiet()))) return new Job(server, area, n, cycle, false, done);
+            List<Named> before = done ? List.of() : triedBefore(server, area, kinds, n, cycle);
+            if (before.stream().anyMatch(b -> state.done(b.id()).filter(cycle::equals).isEmpty())) continue;
+            boolean another = before.stream().anyMatch(b -> state.standing(b.id()).stream().anyMatch(s -> s.cycle().equals(cycle)));
+            if (standing.stream().allMatch(s -> unwatched(server, s, n.kind().quiet()))) return new Job(server, area, n, cycle, false, done || another);
         }
         // Of a kind there is no more (its mod or data gone): what stands goes.
         for (Standing s : state.standing()) {
@@ -197,9 +203,15 @@ public final class MovingJobs {
         return null;
     }
 
+    /** Those of {@link MovingKinds#tried} before {@code n}. */
+    private static List<Named> triedBefore(MinecraftServer server, LandingArea area, List<Named> kinds, Named n, String cycle) {
+        ServerLevel surface = server.getLevel(area.surface());
+        return MovingKinds.tried(kinds, n, surface == null ? 0 : surface.getSeed(), cycle).stream().takeWhile(k -> !k.id().equals(n.id())).toList();
+    }
+
     /** A kind none come of. */
     private static final MovingKind NONE = new MovingKind(List.of(), Footing.FLOATING, MovesWith.ARK, 0, 0, 0, 0, 0, 0, 0, 0,
-            ConstantInt.of(0), Optional.empty(), Optional.empty(), Optional.empty(), false);
+            ConstantInt.of(0), Optional.empty(), Optional.empty(), Optional.empty(), false, Optional.empty());
 
     private static boolean unwatched(MinecraftServer server, Standing s, int quiet) {
         ServerLevel level = server.getLevel(s.dimension());
