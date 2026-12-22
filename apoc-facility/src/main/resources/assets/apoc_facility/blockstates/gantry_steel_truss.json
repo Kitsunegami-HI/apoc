@@ -1,7 +1,1 @@
-{
-  "variants": {
-    "": {
-      "model": "apoc_facility:block/gantry_steel_truss"
-    }
-  }
-}
+{"variants": {"": {"model": "apoc_facility:block/gantry_steel_truss"}}}

@@ -1,76 +1,14 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "apoc_facility:block/ceiling_rail_steel",
-    "steel": "apoc_facility:block/ceiling_rail_steel",
-    "bus": "apoc_facility:block/ceiling_rail_busbar_off",
-    "brk": "apoc_facility:block/ceiling_rail_broken"
+    "particle": "apoc_facility:block/ceiling_rail_hub_flush_broken",
+    "all": "apoc_facility:block/ceiling_rail_hub_flush_broken"
   },
   "elements": [
-    {
-      "from": [5, 14.8, 5],
-      "to": [11, 16.0, 11],
-      "faces": {
-        "north": {
-          "uv": [5, 5, 11, 11],
-          "texture": "#brk"
-        },
-        "south": {
-          "uv": [5, 5, 11, 11],
-          "texture": "#brk"
-        },
-        "east": {
-          "uv": [5, 5, 11, 11],
-          "texture": "#brk"
-        },
-        "west": {
-          "uv": [5, 5, 11, 11],
-          "texture": "#brk"
-        },
-        "up": {
-          "uv": [5, 5, 11, 11],
-          "texture": "#brk"
-        },
-        "down": {
-          "uv": [5, 5, 11, 11],
-          "texture": "#brk"
-        }
-      }
-    },
-    {
-      "from": [5.5, 12.4, 5.5],
-      "to": [10.5, 14.8, 10.5],
-      "faces": {
-        "north": {
-          "uv": [4, 4, 12, 12],
-          "texture": "#brk"
-        },
-        "south": {
-          "uv": [4, 4, 12, 12],
-          "texture": "#brk"
-        },
-        "east": {
-          "uv": [4, 4, 12, 12],
-          "texture": "#brk"
-        },
-        "west": {
-          "uv": [4, 4, 12, 12],
-          "texture": "#brk"
-        },
-        "up": {
-          "uv": [4, 4, 12, 12],
-          "texture": "#brk"
-        },
-        "down": {
-          "uv": [4, 4, 12, 12],
-          "texture": "#brk"
-        }
-      },
-      "rotation": {
-        "origin": [8, 14.5, 8],
-        "axis": "z",
-        "angle": 22.5
-      }
-    }
+    {"from": [5, 15.1, 5], "to": [11, 15.98, 11], "faces": {"north": {"uv": [8.75, 7.75, 11.75, 8.19], "texture": "#all"}, "south": {"uv": [12.25, 7.75, 15.25, 8.19], "texture": "#all"}, "west": {"uv": [0.25, 9, 3.25, 9.44], "texture": "#all"}, "east": {"uv": [3.75, 9, 6.75, 9.44], "texture": "#all"}, "up": {"uv": [8.25, 0.25, 11.25, 3.25], "texture": "#all"}, "down": {"uv": [11.75, 0.25, 14.75, 3.25], "texture": "#all"}}},
+    {"from": [5, 13, 5], "to": [11, 13.8, 11], "faces": {"north": {"uv": [7.25, 9, 10.25, 9.4], "texture": "#all"}, "south": {"uv": [10.75, 9, 13.75, 9.4], "texture": "#all"}, "west": {"uv": [0.25, 10, 3.25, 10.4], "texture": "#all"}, "east": {"uv": [3.75, 10, 6.75, 10.4], "texture": "#all"}, "up": {"uv": [0.25, 4.25, 3.25, 7.25], "texture": "#all"}}},
+    {"from": [7.4, 13.8, 5], "to": [8.6, 15.1, 11], "faces": {"north": {"uv": [3.75, 7.75, 4.35, 8.4], "texture": "#all"}, "south": {"uv": [5, 7.75, 5.6, 8.4], "texture": "#all"}, "west": {"uv": [3.75, 4.25, 6.75, 4.9], "texture": "#all"}, "east": {"uv": [7.25, 4.25, 10.25, 4.9], "texture": "#all"}}},
+    {"from": [5, 13.8, 7.4], "to": [11, 15.1, 8.6], "faces": {"north": {"uv": [10.75, 4.25, 13.75, 4.9], "texture": "#all"}, "south": {"uv": [0.25, 7.75, 3.25, 8.4], "texture": "#all"}, "west": {"uv": [6.25, 7.75, 6.85, 8.4], "texture": "#all"}, "east": {"uv": [7.5, 7.75, 8.1, 8.4], "texture": "#all"}}},
+    {"from": [4.6, 12.6, 4.6], "to": [11.4, 13, 11.4], "faces": {"north": {"uv": [7.25, 10, 10.65, 10.2], "texture": "#all"}, "south": {"uv": [11.25, 10, 14.65, 10.2], "texture": "#all"}, "west": {"uv": [0.25, 11, 3.65, 11.2], "texture": "#all"}, "east": {"uv": [4.25, 11, 7.65, 11.2], "texture": "#all"}, "up": {"uv": [0.25, 0.25, 3.65, 3.65], "texture": "#all"}, "down": {"uv": [4.25, 0.25, 7.65, 3.65], "texture": "#all"}}}
   ]
 }

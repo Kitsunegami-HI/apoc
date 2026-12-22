@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north,state=open": {"model": "apoc_facility:block/roller_shutter_open"},
+    "facing=east,state=open": {"model": "apoc_facility:block/roller_shutter_open", "y": 90},
+    "facing=south,state=open": {"model": "apoc_facility:block/roller_shutter_open", "y": 180},
+    "facing=west,state=open": {"model": "apoc_facility:block/roller_shutter_open", "y": 270},
+    "facing=north,state=half": {"model": "apoc_facility:block/roller_shutter_half"},
+    "facing=east,state=half": {"model": "apoc_facility:block/roller_shutter_half", "y": 90},
+    "facing=south,state=half": {"model": "apoc_facility:block/roller_shutter_half", "y": 180},
+    "facing=west,state=half": {"model": "apoc_facility:block/roller_shutter_half", "y": 270},
+    "facing=north,state=closed": {"model": "apoc_facility:block/roller_shutter_closed"},
+    "facing=east,state=closed": {"model": "apoc_facility:block/roller_shutter_closed", "y": 90},
+    "facing=south,state=closed": {"model": "apoc_facility:block/roller_shutter_closed", "y": 180},
+    "facing=west,state=closed": {"model": "apoc_facility:block/roller_shutter_closed", "y": 270},
+    "facing=north,state=bent": {"model": "apoc_facility:block/roller_shutter_bent"},
+    "facing=east,state=bent": {"model": "apoc_facility:block/roller_shutter_bent", "y": 90},
+    "facing=south,state=bent": {"model": "apoc_facility:block/roller_shutter_bent", "y": 180},
+    "facing=west,state=bent": {"model": "apoc_facility:block/roller_shutter_bent", "y": 270}
+  }
+}

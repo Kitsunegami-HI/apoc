@@ -1,7 +1,1 @@
-{
-  "variants": {
-    "": {
-      "model": "apoc_facility:block/mall_terrazzo_tile"
-    }
-  }
-}
+{"variants": {"": {"model": "apoc_facility:block/mall_terrazzo_tile"}}}

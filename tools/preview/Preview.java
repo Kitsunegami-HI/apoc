@@ -1296,6 +1296,8 @@ public final class Preview {
         Quad source = q.source != null ? q.source : q;
         long home = q.source != null ? q.home : cell(x, y, z);
         if (source == hit.source && home == hit.home) return;                // one face met twice: in its own block and in one it reaches into
+        // A face that reaches out of its block is met in another's cell, but its sheet is laid from its own.
+        if (q.source != null) { x = (int) (home >> 42) - 0x100000; y = (int) (home >> 21 & 0x1FFFFF) - 0x100000; z = (int) (home & 0x1FFFFF) - 0x100000; ox -= x; oy -= y; oz -= z; }
         if (!q.tex.opaque && ((q.wide != 0 ? q.laid(sc, x, y, z, ox + dx * t, oy + dy * t, oz + dz * t) : q.texel(s, r)) >>> 24) < 26) return;
         if (hit.quad != null && Math.abs(t - hit.t) < 1e-3 && !back && !hit.back) {
             // Two faces in one place that look the same way.

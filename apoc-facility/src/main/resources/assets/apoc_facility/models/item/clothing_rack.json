@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/clothing_rack"
+  "parent": "apoc_facility:block/clothing_rack",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.0, 0.22, 0], "scale": [0.69, 0.69, 0.69]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 3.1, 0.0], "scale": [0.26, 0.26, 0.26]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, 0.19, 0.0], "scale": [0.53, 0.53, 0.53]}
+  }
 }

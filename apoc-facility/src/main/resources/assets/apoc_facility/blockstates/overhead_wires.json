@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "apoc_facility:block/overhead_wires"},
+    "facing=south": {"model": "apoc_facility:block/overhead_wires"},
+    "facing=west": {"model": "apoc_facility:block/overhead_wires", "y": 270},
+    "facing=east": {"model": "apoc_facility:block/overhead_wires", "y": 270}
+  }
+}

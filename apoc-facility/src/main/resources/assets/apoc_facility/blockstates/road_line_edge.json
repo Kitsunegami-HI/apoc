@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "apoc_facility:block/road_line_edge"},
+    "facing=east": {"model": "apoc_facility:block/road_line_edge_east"},
+    "facing=south": {"model": "apoc_facility:block/road_line_edge_south"},
+    "facing=west": {"model": "apoc_facility:block/road_line_edge_west"}
+  }
+}

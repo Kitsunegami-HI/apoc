@@ -4,6 +4,9 @@ import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.FacilityItems;
 import dev.apoc.facility.coastal.CoastalBlocks;
 import dev.apoc.facility.commercial.CommercialBlocks;
+import dev.apoc.facility.kit.BigContainerBlock;
+import dev.apoc.facility.kit.ContainerBlock;
+import dev.apoc.facility.kit.Look;
 import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.military.IndustrialShelfBlock;
 import dev.apoc.facility.military.MilitaryBlocks;
@@ -296,6 +299,10 @@ public final class KeycardGameTests {
                 || state.is(CommercialBlocks.ELECTRONICS_SHELF.get())
                 || state.is(CoastalBlocks.CARGO_RACK.get())) {
             return state.getValue(IndustrialShelfBlock.CONDITION) == IndustrialShelfBlock.Condition.STOCKED;
+        }
+        if (state.getBlock() instanceof BigContainerBlock big) return state.getValue(big.part()) == big.main();
+        if (state.getBlock() instanceof ContainerBlock) {
+            return !state.hasProperty(Look.SHELF.property()) || state.getValue(Look.SHELF.property()) == Look.Condition.STOCKED;
         }
         return List.<Supplier<? extends Block>>of(MilitaryBlocks.EQUIPMENT_CRATE, MilitaryBlocks.AMMO_CRATE, MilitaryBlocks.WEAPON_CASE_LEFT,
                 MilitaryBlocks.TRANSIT_CASE, MilitaryBlocks.TALL_LOCKER_BOTTOM, MilitaryBlocks.STEEL_FOOTLOCKER, MilitaryBlocks.FIRST_AID_KIT,

@@ -1,20 +1,8 @@
 {
   "variants": {
-    "facing=north": {
-      "model": "apoc_facility:block/military_tent_roof",
-      "y": 0
-    },
-    "facing=east": {
-      "model": "apoc_facility:block/military_tent_roof",
-      "y": 90
-    },
-    "facing=south": {
-      "model": "apoc_facility:block/military_tent_roof",
-      "y": 180
-    },
-    "facing=west": {
-      "model": "apoc_facility:block/military_tent_roof",
-      "y": 270
-    }
+    "facing=north": {"model": "apoc_facility:block/military_tent_roof"},
+    "facing=south": {"model": "apoc_facility:block/military_tent_roof_south", "y": 180},
+    "facing=east": {"model": "apoc_facility:block/military_tent_roof_east", "y": 90},
+    "facing=west": {"model": "apoc_facility:block/military_tent_roof_west", "y": 270}
   }
 }

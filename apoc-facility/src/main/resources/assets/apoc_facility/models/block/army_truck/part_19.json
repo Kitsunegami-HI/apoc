@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/army_truck", "all": "apoc_facility:block/army_truck"},
+  "elements": [
+    {"from": [0, 7.9, 0], "to": [16, 9.4, 1], "faces": {"down": {"uv": [8.9688, 9.8438, 9.2188, 9.8594], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
+  ]
+}

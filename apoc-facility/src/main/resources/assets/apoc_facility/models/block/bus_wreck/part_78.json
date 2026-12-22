@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/bus_wreck", "all": "apoc_facility:block/bus_wreck"},
+  "quads": [
+    {"texture": "#all", "points": [[5.2, 9.4, 0, 5.2812, 13.1769], [5.2, 9.4, 10.6, 5.9437, 13.1769], [10.2, 12.4, 7.2, 5.7312, 12.8125], [10.2, 12.4, 0, 5.2812, 12.8125]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[5.2, 9.4, 10.6, 7.4688, 12.3034], [7.6, 9.4, 12.2, 7.649, 12.3034], [10.2, 12.4, 7.2, 7.6109, 11.9062], [10.2, 12.4, 7.2, 7.6109, 11.9062]], "ambientocclusion": false}
+  ]
+}

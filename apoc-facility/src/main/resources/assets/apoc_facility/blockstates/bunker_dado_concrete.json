@@ -1,7 +1,1 @@
-{
-  "variants": {
-    "": {
-      "model": "apoc_facility:block/bunker_dado_concrete"
-    }
-  }
-}
+{"variants": {"": {"model": "apoc_facility:block/bunker_dado_concrete"}}}

@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "apoc_facility:block/tv_antenna"},
+    "facing=east": {"model": "apoc_facility:block/tv_antenna", "y": 90},
+    "facing=south": {"model": "apoc_facility:block/tv_antenna", "y": 180},
+    "facing=west": {"model": "apoc_facility:block/tv_antenna", "y": 270}
+  }
+}

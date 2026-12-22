@@ -1,0 +1,19 @@
+{
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/quay_hazard_curb_front",
+    "up": "apoc_facility:block/quay_hazard_curb_top_z",
+    "front": "apoc_facility:block/quay_hazard_curb_front",
+    "side": "apoc_facility:block/quay_concrete"
+  },
+  "sheets": {"up": [8, 8], "front": [8, 8], "side": [8, 8]},
+  "elements": [
+    {"from": [0, 16, 0], "to": [16, 16, 16], "faces": {"up": {"texture": "#up", "cullface": "up"}}},
+    {"from": [0, 0, 0], "to": [16, 0, 16], "faces": {"down": {"texture": "#side", "cullface": "down"}}},
+    {"from": [0, 0, 0], "to": [0, 16, 16], "faces": {"west": {"texture": "#front", "cullface": "west"}}},
+    {"from": [16, 0, 0], "to": [16, 16, 16], "faces": {"east": {"texture": "#front", "cullface": "east"}}},
+    {"from": [0, 0, 0], "to": [16, 16, 0], "faces": {"north": {"texture": "#side", "cullface": "north"}}},
+    {"from": [0, 0, 16], "to": [16, 16, 16], "faces": {"south": {"texture": "#side", "cullface": "south"}}}
+  ]
+}

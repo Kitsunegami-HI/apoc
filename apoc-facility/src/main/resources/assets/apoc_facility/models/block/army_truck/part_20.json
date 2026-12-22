@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/army_truck", "all": "apoc_facility:block/army_truck"},
+  "elements": [
+    {"from": [0, 7.9, 0], "to": [10, 9.4, 1], "faces": {"down": {"uv": [9.2188, 9.8438, 9.375, 9.8594], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
+    {"from": [0.6, 10.6, 3], "to": [3, 15.4, 16], "faces": {"west": {"uv": [3.6875, 14.2188, 4.0938, 14.3688], "texture": "#all"}, "east": {"uv": [5.6562, 14.2188, 6.0625, 14.3688], "texture": "#all"}, "down": {"uv": [14.125, 0.7812, 14.2, 1.1875], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
+    {"from": [1.4, 5.6, 8], "to": [10.2, 15, 16], "faces": {"north": {"uv": [6.5, 7.3438, 7.05, 7.9313], "texture": "#all"}, "west": {"uv": [5.125, 7.3438, 5.625, 7.9313], "texture": "#all"}, "east": {"uv": [5.9375, 7.3438, 6.4375, 7.9313], "texture": "#all"}, "up": {"uv": [0.6875, 7.3438, 1.2375, 7.8438], "texture": "#all"}, "down": {"uv": [1.3125, 7.4688, 1.8625, 7.9688], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
+  ]
+}

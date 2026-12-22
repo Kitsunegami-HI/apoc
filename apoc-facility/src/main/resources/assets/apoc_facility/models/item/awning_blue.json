@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/awning_blue",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-0.51, -0.54, 0], "scale": [0.52, 0.52, 0.52]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 2.63, 0.29], "scale": [0.21, 0.21, 0.21]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, -0.75, 0.59], "scale": [0.43, 0.43, 0.43]}
+  }
+}

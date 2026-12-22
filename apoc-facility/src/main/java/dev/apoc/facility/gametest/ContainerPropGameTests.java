@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.commercial.CommercialBlocks;
+import dev.apoc.facility.kit.BigContainerBlock;
 import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.military.ContainerShellBlockEntity;
 import dev.apoc.facility.military.IndustrialShelfBlock;
@@ -113,7 +114,7 @@ public final class ContainerPropGameTests {
     }
 
     /** Where a part's main block is, by the data's word (raid's {@code SearchableBlock.Side}); null for a word it does not know. */
-    private static BlockPos main(BlockPos part, Direction facing, String side) {
+    static BlockPos main(BlockPos part, Direction facing, String side) {
         return switch (side) {
             case "up" -> part.above();
             case "down" -> part.below();
@@ -154,7 +155,9 @@ public final class ContainerPropGameTests {
             for (JsonElement block : entry.getAsJsonArray("blocks")) mains.add(BuiltInRegistries.BLOCK.get(ResourceLocation.parse(block.getAsString().split("\\[")[0])));
             for (JsonElement p : entry.getAsJsonArray("parts")) {
                 parts++;
-                Block part = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(p.getAsJsonObject().get("block").getAsString()));
+                Block part = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(p.getAsJsonObject().get("block").getAsString().split("\\[")[0]));
+                // One block of several cells: those are where they are by its own doing (KitBlockGameTests).
+                if (part instanceof BigContainerBlock) continue;
                 Block named = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(p.getAsJsonObject().get("main").getAsString()));
                 String side = p.getAsJsonObject().get("side").getAsString();
                 h.assertTrue(mains.contains(named), part + "'s main block " + named + " is none of its file's blocks " + mains);

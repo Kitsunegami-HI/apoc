@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/ballistic_shield_wall"
+  "parent": "apoc_facility:block/ballistic_shield_wall",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [1.06, -0.47, 0], "scale": [0.65, 0.65, 0.65]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 3.03, -0.58], "scale": [0.25, 0.25, 0.25]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, 0.05, -1.17], "scale": [0.51, 0.51, 0.51]}
+  }
 }

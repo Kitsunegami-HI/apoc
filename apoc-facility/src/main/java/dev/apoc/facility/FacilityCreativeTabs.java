@@ -2,8 +2,10 @@ package dev.apoc.facility;
 
 import dev.apoc.facility.coastal.CoastalBlocks;
 import dev.apoc.facility.commercial.CommercialBlocks;
+import dev.apoc.facility.interior.InteriorBlocks;
 import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.military.MilitaryBlocks;
+import dev.apoc.facility.town.TownBlocks;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
@@ -87,6 +89,10 @@ public final class FacilityCreativeTabs {
     /** Coastal ports, fishing villages, shipping containers, industrial cargo, and reusable factory props. */
     public static final Supplier<CreativeModeTab> COASTAL = tab("coastal", () -> CoastalBlocks.SHIPPING_CONTAINER_RED.get(),
             CoastalBlocks::acceptAll);
+    /** A Japanese town in ruins, out of doors: houses, roads, signs, poles, vehicles, what has grown over it. */
+    public static final Supplier<CreativeModeTab> STREET = tab("street", () -> TownBlocks.SHOP_SIGN_IZAKAYA.get(), TownBlocks.TOWN::acceptAll);
+    /** What is in the rooms: offices, warehouses, homes, shops, ships. */
+    public static final Supplier<CreativeModeTab> INTERIOR = tab("interior", () -> InteriorBlocks.TANSU.get(), InteriorBlocks.INTERIOR::acceptAll);
 
     private static Supplier<CreativeModeTab> tab(String name, Supplier<ItemLike> icon, Consumer<CreativeModeTab.Output> items) {
         return TABS.register(name, () -> CreativeModeTab.builder()

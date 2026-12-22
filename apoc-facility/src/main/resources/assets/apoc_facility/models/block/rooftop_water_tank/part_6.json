@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "apoc_facility:block/rooftop_water_tank", "all": "apoc_facility:block/rooftop_water_tank"},
+  "elements": [
+    {"from": [3, 0, 0], "to": [16, 12, 13], "faces": {"south": {"uv": [13.9062, 0.0625, 14.7188, 1.5625], "texture": "#all"}, "west": {"uv": [0.8438, 4, 1.6562, 5.5], "texture": "#all"}}},
+    {"from": [2.4, 0.35, 0], "to": [16, 1.25, 13.6], "faces": {"south": {"uv": [5.375, 7.8125, 6.225, 7.925], "texture": "#all"}, "west": {"uv": [8.0062, 7.8125, 8.8562, 7.925], "texture": "#all"}, "up": {"uv": [5.0938, 1.7625, 5.9437, 3.4625], "texture": "#all"}, "down": {"uv": [6.875, 0.0625, 7.725, 1.7625], "texture": "#all"}}},
+    {"from": [2.4, 11.3, 0], "to": [16, 12.2, 13.6], "faces": {"south": {"uv": [12.5, 7.8125, 13.35, 7.925], "texture": "#all"}, "west": {"uv": [0.8812, 8.0625, 1.7313, 8.175], "texture": "#all"}, "up": {"uv": [8.6562, 1.7625, 9.5062, 3.4625], "texture": "#all"}, "down": {"uv": [10.4375, 0.0625, 11.2875, 1.7625], "texture": "#all"}}},
+    {"from": [2.5, 0, 12.6], "to": [3.4, 11.3, 13.5], "faces": {"north": {"uv": [4.4062, 4, 4.4625, 5.4125], "texture": "#all"}, "south": {"uv": [4.5312, 4, 4.5875, 5.4125], "texture": "#all"}, "west": {"uv": [4.6562, 4, 4.7125, 5.4125], "texture": "#all"}, "east": {"uv": [4.7812, 4, 4.8375, 5.4125], "texture": "#all"}}},
+    {"from": [15.5, 0, 12.6], "to": [16, 11.3, 13.5], "faces": {"south": {"uv": [5.7812, 4, 5.8125, 5.4125], "texture": "#all"}, "west": {"uv": [5.9062, 4, 5.9625, 5.4125], "texture": "#all"}}},
+    {"from": [2.5, 0, 0], "to": [3.4, 11.3, 0.5], "faces": {"south": {"uv": [6.2812, 4, 6.3375, 5.4125], "texture": "#all"}, "west": {"uv": [6.4375, 4, 6.4688, 5.4125], "texture": "#all"}}}
+  ]
+}

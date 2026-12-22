@@ -1,7 +1,1 @@
-{
-  "variants": {
-    "": {
-      "model": "apoc_facility:block/cleanroom_wall_panel"
-    }
-  }
-}
+{"variants": {"": {"model": "apoc_facility:block/cleanroom_wall_panel"}}}

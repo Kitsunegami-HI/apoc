@@ -1,52 +1,48 @@
 {
   "variants": {
-    "facing=north,condition=empty": {
-      "model": "apoc_facility:block/hardware_shelf_empty",
-      "y": 0
-    },
-    "facing=north,condition=stocked": {
-      "model": "apoc_facility:block/hardware_shelf_stocked",
-      "y": 0
-    },
-    "facing=north,condition=collapsed": {
-      "model": "apoc_facility:block/hardware_shelf_collapsed",
-      "y": 0
-    },
-    "facing=east,condition=empty": {
-      "model": "apoc_facility:block/hardware_shelf_empty",
-      "y": 90
-    },
-    "facing=east,condition=stocked": {
-      "model": "apoc_facility:block/hardware_shelf_stocked",
-      "y": 90
-    },
-    "facing=east,condition=collapsed": {
-      "model": "apoc_facility:block/hardware_shelf_collapsed",
-      "y": 90
-    },
-    "facing=south,condition=empty": {
-      "model": "apoc_facility:block/hardware_shelf_empty",
-      "y": 180
-    },
-    "facing=south,condition=stocked": {
-      "model": "apoc_facility:block/hardware_shelf_stocked",
-      "y": 180
-    },
-    "facing=south,condition=collapsed": {
-      "model": "apoc_facility:block/hardware_shelf_collapsed",
-      "y": 180
-    },
-    "facing=west,condition=empty": {
-      "model": "apoc_facility:block/hardware_shelf_empty",
-      "y": 270
-    },
-    "facing=west,condition=stocked": {
-      "model": "apoc_facility:block/hardware_shelf_stocked",
-      "y": 270
-    },
-    "facing=west,condition=collapsed": {
-      "model": "apoc_facility:block/hardware_shelf_collapsed",
-      "y": 270
-    }
+    "condition=empty,facing=north": [
+      {"model": "apoc_facility:block/hardware_shelf_empty"},
+      {"model": "apoc_facility:block/hardware_shelf_empty_b"},
+      {"model": "apoc_facility:block/hardware_shelf_empty_c"},
+      {"model": "apoc_facility:block/hardware_shelf_empty_d"},
+      {"model": "apoc_facility:block/hardware_shelf_empty_e"},
+      {"model": "apoc_facility:block/hardware_shelf_empty_e"},
+      {"model": "apoc_facility:block/hardware_shelf_empty_e"}
+    ],
+    "condition=empty,facing=east": [
+      {"model": "apoc_facility:block/hardware_shelf_empty", "y": 90},
+      {"model": "apoc_facility:block/hardware_shelf_empty_b", "y": 90},
+      {"model": "apoc_facility:block/hardware_shelf_empty_c", "y": 90},
+      {"model": "apoc_facility:block/hardware_shelf_empty_d", "y": 90},
+      {"model": "apoc_facility:block/hardware_shelf_empty_e", "y": 90},
+      {"model": "apoc_facility:block/hardware_shelf_empty_e", "y": 90},
+      {"model": "apoc_facility:block/hardware_shelf_empty_e", "y": 90}
+    ],
+    "condition=empty,facing=south": [
+      {"model": "apoc_facility:block/hardware_shelf_empty", "y": 180},
+      {"model": "apoc_facility:block/hardware_shelf_empty_b", "y": 180},
+      {"model": "apoc_facility:block/hardware_shelf_empty_c", "y": 180},
+      {"model": "apoc_facility:block/hardware_shelf_empty_d", "y": 180},
+      {"model": "apoc_facility:block/hardware_shelf_empty_e", "y": 180},
+      {"model": "apoc_facility:block/hardware_shelf_empty_e", "y": 180},
+      {"model": "apoc_facility:block/hardware_shelf_empty_e", "y": 180}
+    ],
+    "condition=empty,facing=west": [
+      {"model": "apoc_facility:block/hardware_shelf_empty", "y": 270},
+      {"model": "apoc_facility:block/hardware_shelf_empty_b", "y": 270},
+      {"model": "apoc_facility:block/hardware_shelf_empty_c", "y": 270},
+      {"model": "apoc_facility:block/hardware_shelf_empty_d", "y": 270},
+      {"model": "apoc_facility:block/hardware_shelf_empty_e", "y": 270},
+      {"model": "apoc_facility:block/hardware_shelf_empty_e", "y": 270},
+      {"model": "apoc_facility:block/hardware_shelf_empty_e", "y": 270}
+    ],
+    "condition=stocked,facing=north": {"model": "apoc_facility:block/hardware_shelf_stocked"},
+    "condition=stocked,facing=east": {"model": "apoc_facility:block/hardware_shelf_stocked", "y": 90},
+    "condition=stocked,facing=south": {"model": "apoc_facility:block/hardware_shelf_stocked", "y": 180},
+    "condition=stocked,facing=west": {"model": "apoc_facility:block/hardware_shelf_stocked", "y": 270},
+    "condition=collapsed,facing=north": {"model": "apoc_facility:block/hardware_shelf_collapsed"},
+    "condition=collapsed,facing=east": {"model": "apoc_facility:block/hardware_shelf_collapsed", "y": 90},
+    "condition=collapsed,facing=south": {"model": "apoc_facility:block/hardware_shelf_collapsed", "y": 180},
+    "condition=collapsed,facing=west": {"model": "apoc_facility:block/hardware_shelf_collapsed", "y": 270}
   }
 }

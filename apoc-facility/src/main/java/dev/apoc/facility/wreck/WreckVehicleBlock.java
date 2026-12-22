@@ -31,7 +31,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * A wrecked vehicle as big as the real one. One item puts up every cell of it; each cell is a block of its own that shows
  * its piece of the model and has its piece of the body to bump into. Taking out any cell takes the whole vehicle, and
- * nothing drops.
+ * nothing drops. Whatever else is of several cells is one of these too ({@link dev.apoc.facility.kit.BigBlock}).
  *
  * <p>Cells: x across to the vehicle's right, y up, z back from the nose; {@code part} is x + width * (y + height * z). The
  * nose faces {@link #FACING}, so facing north the vehicle runs south from its nose and east from its left side. Its body is
@@ -77,6 +77,16 @@ public abstract class WreckVehicleBlock extends Block {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return shapes.get(state);
+    }
+
+    /** The piece of the body that is in the cell {@code state}. */
+    protected VoxelShape shape(BlockState state) {
+        return shapes.get(state);
+    }
+
+    /** The cell {@code state} as it is to stand at {@code cell}. */
+    protected BlockState inCell(Level level, BlockPos cell, BlockState state) {
+        return state;
     }
 
     /** Where the cell {@code part} of a vehicle whose nose-left-bottom cell is at {@code origin} stands. */
@@ -138,7 +148,8 @@ public abstract class WreckVehicleBlock extends Block {
         if (level.isClientSide) return;
         Direction facing = state.getValue(FACING);
         for (int part = 1; part < cells(); part++) {
-            level.setBlock(cell(pos, facing, part), state.setValue(part(), part), Block.UPDATE_ALL);
+            BlockPos cell = cell(pos, facing, part);
+            level.setBlock(cell, inCell(level, cell, state.setValue(part(), part)), Block.UPDATE_ALL);
         }
     }
 

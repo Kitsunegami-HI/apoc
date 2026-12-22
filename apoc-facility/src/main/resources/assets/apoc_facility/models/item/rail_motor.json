@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/rail_motor_on"
+  "parent": "apoc_facility:block/rail_motor_off",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-0.32, -1.26, 0], "scale": [0.63, 0.63, 0.63]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 2.41, 0.16], "scale": [0.23, 0.23, 0.23]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, -1.19, 0.33], "scale": [0.46, 0.46, 0.46]}
+  }
 }

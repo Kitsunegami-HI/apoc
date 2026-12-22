@@ -1,0 +1,35 @@
+{
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/town_trim_top",
+    "top": "apoc_facility:block/town_trim_top",
+    "cap": "apoc_facility:block/town_wall_top",
+    "under": "apoc_facility:block/town_wall_under"
+  },
+  "sheets": {"top": [8, 8], "cap": [8, 8], "under": [4, 4]},
+  "quads": [
+    {"texture": "#under", "points": [[0, 0, -1, 0, 0], [16, 0, -1, 0, 0], [16, 0, 17, 0, 0], [0, 0, 17, 0, 0]], "cullface": "down", "ambientocclusion": false},
+    {"texture": "#top", "points": [[0, 2.2, -1, 0, 0], [16, 2.2, -1, 0, 0], [16, 0, -1, 0, 0], [0, 0, -1, 0, 0]]},
+    {"texture": "#cap", "points": [[0, 3, 1.5, 0, 0], [16, 3, 1.5, 0, 0], [16, 2.2, -1, 0, 0], [0, 2.2, -1, 0, 0]], "ambientocclusion": false},
+    {"texture": "#cap", "points": [[0, 3, 14.5, 0, 0], [16, 3, 14.5, 0, 0], [16, 3, 1.5, 0, 0], [0, 3, 1.5, 0, 0]]},
+    {"texture": "#cap", "points": [[0, 2.2, 17, 0, 0], [16, 2.2, 17, 0, 0], [16, 3, 14.5, 0, 0], [0, 3, 14.5, 0, 0]], "ambientocclusion": false},
+    {"texture": "#top", "points": [[0, 0, 17, 0, 0], [16, 0, 17, 0, 0], [16, 2.2, 17, 0, 0], [0, 2.2, 17, 0, 0]]}
+  ],
+  "parts": [
+    {
+      "when": {"west": false},
+      "quads": [
+        {"texture": "#top", "points": [[0, 2.2, 17, 0, 0], [0, 3, 14.5, 0, 0], [0, 3, 1.5, 0, 0], [0, 2.2, -1, 0, 0]], "cullface": "west", "ambientocclusion": false},
+        {"texture": "#top", "points": [[0, 2.2, 17, 0, 0], [0, 2.2, -1, 0, 0], [0, 0, -1, 0, 0], [0, 0, 17, 0, 0]], "cullface": "west", "ambientocclusion": false}
+      ]
+    },
+    {
+      "when": {"east": false},
+      "quads": [
+        {"texture": "#top", "points": [[16, 0, 17, 0, 0], [16, 0, -1, 0, 0], [16, 2.2, -1, 0, 0], [16, 3, 1.5, 0, 0]], "cullface": "east", "ambientocclusion": false},
+        {"texture": "#top", "points": [[16, 0, 17, 0, 0], [16, 3, 1.5, 0, 0], [16, 3, 14.5, 0, 0], [16, 2.2, 17, 0, 0]], "cullface": "east", "ambientocclusion": false}
+      ]
+    }
+  ]
+}

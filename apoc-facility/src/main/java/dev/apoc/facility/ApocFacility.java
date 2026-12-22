@@ -2,6 +2,7 @@ package dev.apoc.facility;
 
 import dev.apoc.facility.coastal.CoastalBlocks;
 import dev.apoc.facility.commercial.CommercialBlocks;
+import dev.apoc.facility.interior.InteriorBlocks;
 import dev.apoc.facility.jam.Jams;
 import dev.apoc.facility.light.FacilityLights;
 import dev.apoc.facility.medical.MedicalBlocks;
@@ -10,6 +11,7 @@ import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.radiation.RadiationSources;
 import dev.apoc.facility.safehouse.Safehouses;
 import dev.apoc.facility.site.SiteKeys;
+import dev.apoc.facility.town.TownBlocks;
 import dev.apoc.facility.weapon.FixedWeapons;
 import dev.apoc.facility.weapon.Gunners;
 import dev.apoc.facility.worldgen.FacilityProcessors;
@@ -48,6 +50,8 @@ public final class ApocFacility {
         MedicalBlocks.register(modBus);
         CommercialBlocks.register(modBus);
         CoastalBlocks.register(modBus);
+        TownBlocks.TOWN.register(modBus);
+        InteriorBlocks.INTERIOR.register(modBus);
         FacilityLights.register(modBus);
         FixedWeapons.register(modBus);
         FacilityCreativeTabs.register(modBus);

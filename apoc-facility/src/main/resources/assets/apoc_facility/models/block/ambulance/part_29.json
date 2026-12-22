@@ -1,28 +1,17 @@
 {
   "parent": "minecraft:block/block",
-  "render_type": "minecraft:cutout",
-  "textures": {
-    "particle": "apoc_facility:block/ambulance_particle",
-    "a": "apoc_facility:block/ambulance"
-  },
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/ambulance", "all": "apoc_facility:block/ambulance"},
   "elements": [
-    {
-      "from": [0, 0, 0],
-      "to": [16, 12, 16],
-      "faces": {
-        "south": {
-          "texture": "#a",
-          "uv": [13.375, 0.25, 14.375, 1.0]
-        },
-        "east": {
-          "texture": "#a",
-          "uv": [5.125, 0.25, 6.125, 1.0]
-        },
-        "up": {
-          "texture": "#a",
-          "uv": [1.0, 7.125, 2.0, 8.125]
-        }
-      }
-    }
+    {"from": [11.8, 10.2, 11], "to": [14.2, 12, 13.6], "faces": {"north": {"uv": [3.25, 12.1875, 3.4, 12.3], "texture": "#all"}, "south": {"uv": [3.4688, 12.1875, 3.6187, 12.3], "texture": "#all"}, "west": {"uv": [2.3125, 12.1875, 2.475, 12.3], "texture": "#all"}, "east": {"uv": [2.5625, 12.1875, 2.725, 12.3], "texture": "#all"}, "up": {"uv": [13.3438, 11.7188, 13.4938, 11.8812], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
+  ],
+  "quads": [
+    {"texture": "#all", "points": [[14, 11.2, -6, 5.4062, 5.625], [-14, 11.2, -6, 3.6562, 5.625], [-14, 11.2, 13, 3.6562, 6.8125], [14, 11.2, 13, 5.4062, 6.8125]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[16, 9.6, -6, 3.9938, 11.8788], [14, 11.2, -6, 3.9938, 11.7188], [14, 11.2, 13, 2.8063, 11.7188], [16, 9.6, 13.4, 2.7812, 11.8788]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[16, 9.6, 13.4, 5.0789, 12.1145], [14, 11.2, 13, 5.0082, 11.9688], [14, 11.2, 13, 5.0082, 11.9688], [14.4, 9.6, 15, 4.9375, 12.1145]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[-14.4, 9.6, 15, 11.8125, 11.5976], [14.4, 9.6, 15, 13.6125, 11.5976], [14, 11.2, 13, 13.5875, 11.4375], [-14, 11.2, 13, 11.8375, 11.4375]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[0.2, 7.8, 15, 4.0625, 12.1875], [0.2, 7.8, 13.9, 4.0625, 12.2562], [13.8, 7.8, 13.9, 4.9125, 12.2562], [13.8, 7.8, 15, 4.9125, 12.1875]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[15.0122, 7.7, 28.747, 5.9062, 12.275], [13.6115, 7.7, 15.4204, 6.7438, 12.275], [12.2192, 7.7, 15.5667, 6.7438, 12.1875], [13.6199, 7.7, 28.8933, 5.9062, 12.1875]], "ambientocclusion": false}
   ]
 }

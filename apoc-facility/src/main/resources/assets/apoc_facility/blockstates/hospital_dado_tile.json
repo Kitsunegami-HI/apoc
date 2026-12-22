@@ -1,7 +1,8 @@
 {
   "variants": {
-    "": {
-      "model": "apoc_facility:block/hospital_dado_tile"
-    }
+    "": [
+      {"model": "apoc_facility:block/hospital_dado_tile", "weight": 17},
+      {"model": "apoc_facility:block/hospital_dado_tile_broken"}
+    ]
   }
 }

@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "apoc_facility:block/planter"},
+    "facing=east": {"model": "apoc_facility:block/planter", "y": 90},
+    "facing=south": {"model": "apoc_facility:block/planter", "y": 180},
+    "facing=west": {"model": "apoc_facility:block/planter", "y": 270}
+  }
+}

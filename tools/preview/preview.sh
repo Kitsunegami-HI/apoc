@@ -15,5 +15,5 @@ if [ ! -f "$out/$stamp/Preview.class" ]; then
   javac -encoding UTF-8 -cp "$(win "$gson")" -d "$(win "$out/$stamp")" "$(win "$here/Preview.java")"
 fi
 sep=':'; command -v cygpath >/dev/null && sep=';'
-exec java -Xmx3g -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dpreview.root="$(win "$root")" -Dpreview.game="$(win "$game")" \
+exec java -Xmx${PREVIEW_MEM:-3g} -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dpreview.root="$(win "$root")" -Dpreview.game="$(win "$game")" \
   -cp "$(win "$out/$stamp")$sep$(win "$gson")" Preview "$(win "$1")"

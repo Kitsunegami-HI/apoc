@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/caution_a_frame"
+  "parent": "apoc_facility:block/caution_a_frame",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.0, 0.6, 0], "scale": [0.76, 0.76, 0.76]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 3.27, 0.0], "scale": [0.3, 0.3, 0.3]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, 0.54, 0.0], "scale": [0.59, 0.59, 0.59]}
+  }
 }

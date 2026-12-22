@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/tv_antenna",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-0.39, -2.54, 0], "scale": [0.35, 0.35, 0.35]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.24, 2.03, -0.04], "scale": [0.13, 0.13, 0.13]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.48, -1.93, -0.08], "scale": [0.26, 0.26, 0.26]}
+  }
+}

@@ -1,7 +1,1 @@
-{
-  "variants": {
-    "": {
-      "model": "apoc_facility:block/reinforced_armor_lining"
-    }
-  }
-}
+{"variants": {"": {"model": "apoc_facility:block/reinforced_armor_lining"}}}

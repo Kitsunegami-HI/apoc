@@ -1,9 +1,1 @@
-{
-  "parent": "minecraft:block/block",
-  "render_type": "minecraft:cutout",
-  "textures": {
-    "particle": "apoc_facility:block/sedan_wreck_particle",
-    "a": "apoc_facility:block/sedan_wreck"
-  },
-  "elements": []
-}
+{"textures": {"particle": "apoc_facility:block/sedan_wreck"}, "elements": []}

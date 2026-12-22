@@ -1,7 +1,1 @@
-{
-  "variants": {
-    "": {
-      "model": "apoc_facility:block/shipping_container_red"
-    }
-  }
-}
+{"variants": {"": {"model": "apoc_facility:block/shipping_container_red"}}}

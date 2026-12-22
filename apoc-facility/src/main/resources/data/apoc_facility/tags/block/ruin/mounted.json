@@ -18,6 +18,16 @@
     "apoc_facility:cleanroom_light_panel",
     "apoc_facility:mall_ceiling_light",
     "apoc_facility:mall_wayfinding_sign",
-    "apoc_facility:mall_neon_sign"
+    "apoc_facility:mall_neon_sign",
+    "apoc_facility:concrete_pilaster",
+    "apoc_facility:cornice",
+    "apoc_facility:balcony_railing",
+    "apoc_facility:balcony_panel",
+    "apoc_facility:downpipe",
+    "apoc_facility:wall_vent",
+    "apoc_facility:gas_meter",
+    "apoc_facility:electric_meter",
+    "apoc_facility:window_box_ac",
+    "apoc_facility:high_bay_lamp"
   ]
 }

@@ -1,0 +1,21 @@
+{
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/highway_soffit",
+    "trim": "apoc_facility:block/town_trim",
+    "cap": "apoc_facility:block/town_wall_top",
+    "deck": "apoc_facility:block/highway_soffit"
+  },
+  "sheets": {"trim": [8, 8], "cap": [8, 8], "deck": [8, 8]},
+  "elements": [
+    {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"up": {"texture": "#cap", "cullface": "up"}, "down": {"texture": "#deck", "cullface": "down"}}}
+  ],
+  "parts": [
+    {
+      "elements": [
+        {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"north": {"texture": "#trim", "cullface": "north"}, "south": {"texture": "#trim", "cullface": "south"}, "west": {"texture": "#trim", "cullface": "west"}, "east": {"texture": "#trim", "cullface": "east"}}}
+      ]
+    }
+  ]
+}

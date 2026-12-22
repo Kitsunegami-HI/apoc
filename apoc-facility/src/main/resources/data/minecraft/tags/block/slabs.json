@@ -3,6 +3,9 @@
   "values": [
     "apoc_facility:weathered_concrete_slab",
     "apoc_facility:clinical_tile_slab",
-    "apoc_facility:mall_terrazzo_slab"
+    "apoc_facility:mall_terrazzo_slab",
+    "apoc_facility:roof_tile_grey_slab",
+    "apoc_facility:roof_tin_red_slab",
+    "apoc_facility:sidewalk_paver_slab"
   ]
 }

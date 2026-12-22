@@ -1,20 +1,8 @@
 {
   "variants": {
-    "facing=north": {
-      "model": "apoc_facility:block/fuel_pipe_manifold",
-      "y": 0
-    },
-    "facing=east": {
-      "model": "apoc_facility:block/fuel_pipe_manifold",
-      "y": 90
-    },
-    "facing=south": {
-      "model": "apoc_facility:block/fuel_pipe_manifold",
-      "y": 180
-    },
-    "facing=west": {
-      "model": "apoc_facility:block/fuel_pipe_manifold",
-      "y": 270
-    }
+    "facing=north": {"model": "apoc_facility:block/fuel_pipe_manifold"},
+    "facing=east": {"model": "apoc_facility:block/fuel_pipe_manifold", "y": 90},
+    "facing=south": {"model": "apoc_facility:block/fuel_pipe_manifold", "y": 180},
+    "facing=west": {"model": "apoc_facility:block/fuel_pipe_manifold", "y": 270}
   }
 }

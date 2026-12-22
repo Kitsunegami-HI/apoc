@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/military_tent_wall_closed"
+  "parent": "apoc_facility:block/military_tent_wall_closed",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-0.01, 0.16, 0], "scale": [0.55, 0.55, 0.55]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 3.08, 0.01], "scale": [0.24, 0.24, 0.24]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, 0.16, 0.01], "scale": [0.47, 0.47, 0.47]}
+  }
 }

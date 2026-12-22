@@ -1,3 +1,1 @@
-{
-  "parent": "apoc_facility:block/hospital_dado_tile"
-}
+{"parent": "apoc_facility:block/hospital_dado_tile"}

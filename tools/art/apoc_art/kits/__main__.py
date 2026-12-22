@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -22,7 +23,7 @@ def look(shows: list[dict], out: Path) -> None:
         for side, yaw in (('front', 30), ('back', 220)):
             path = out / f'{side}{n // 24 or ""}.json'
             path.write_text(json.dumps({'sets': part, 'cell': 300, 'cols': min(6, max(3, len(part))), 'yaw': yaw, 'pitch': 20, 'out': path.with_suffix('.png').as_posix()}), encoding='utf-8')
-            subprocess.run([BASH, (ROOT / 'tools/preview/preview.sh').as_posix(), path.as_posix()], check=False)
+            subprocess.run([BASH, (ROOT / 'tools/preview/preview.sh').as_posix(), path.as_posix()], check=False, env={**os.environ, 'PREVIEW_MEM': '1200m'})
 
 
 def main() -> int:

@@ -1,7 +1,1 @@
-{
-  "variants": {
-    "": {
-      "model": "apoc_facility:block/mall_cladding_ivory"
-    }
-  }
-}
+{"variants": {"": {"model": "apoc_facility:block/mall_cladding_ivory"}}}

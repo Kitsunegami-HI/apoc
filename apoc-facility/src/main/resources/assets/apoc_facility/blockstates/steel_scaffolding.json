@@ -1,7 +1,1 @@
-{
-  "variants": {
-    "": {
-      "model": "apoc_facility:block/steel_scaffolding"
-    }
-  }
-}
+{"variants": {"": {"model": "apoc_facility:block/steel_scaffolding"}}}

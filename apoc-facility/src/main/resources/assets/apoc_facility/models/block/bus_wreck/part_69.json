@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/bus_wreck", "all": "apoc_facility:block/bus_wreck"},
+  "quads": [
+    {"texture": "#all", "points": [[5.2, 9.4, -16, 2.1562, 12.7394], [5.2, 9.4, 16, 4.1562, 12.7394], [10.2, 12.4, 16, 4.1562, 12.375], [10.2, 12.4, -16, 2.1562, 12.375]], "ambientocclusion": false}
+  ]
+}

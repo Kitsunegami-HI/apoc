@@ -1,20 +1,8 @@
 {
   "parent": "minecraft:block/block",
-  "render_type": "minecraft:cutout",
-  "textures": {
-    "particle": "apoc_facility:block/ambulance_particle",
-    "a": "apoc_facility:block/ambulance"
-  },
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/ambulance", "all": "apoc_facility:block/ambulance"},
   "elements": [
-    {
-      "from": [0, 0, 0],
-      "to": [16, 16, 16],
-      "faces": {
-        "west": {
-          "texture": "#a",
-          "uv": [3.0, 1.0, 4.0, 2.0]
-        }
-      }
-    }
+    {"from": [1.2, 0, 0], "to": [8.4, 3.4, 16], "faces": {"east": {"uv": [9.6562, 10.125, 10.6562, 10.3375], "texture": "#all"}, "up": {"uv": [5.8125, 0.5312, 6.2625, 1.5312], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
   ]
 }

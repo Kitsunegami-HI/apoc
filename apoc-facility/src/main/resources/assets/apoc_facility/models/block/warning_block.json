@@ -1,45 +1,15 @@
 {
+  "loader": "apoc_fx:kit",
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "apoc_facility:block/hazard",
-    "all": "apoc_facility:block/hazard"
+    "all": "apoc_facility:block/warning_block",
+    "particle": "apoc_facility:block/warning_block",
+    "frame": "apoc_facility:block/warning_block_frame"
   },
+  "sheets": {"all": [4, 4], "frame": "joined"},
+  "render_type": "minecraft:cutout_mipped",
   "elements": [
-    {
-      "from": [0, 0, 0],
-      "to": [16, 16, 16],
-      "faces": {
-        "north": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#all",
-          "cullface": "north"
-        },
-        "south": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#all",
-          "cullface": "south"
-        },
-        "east": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#all",
-          "cullface": "east"
-        },
-        "west": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#all",
-          "cullface": "west"
-        },
-        "up": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#all",
-          "cullface": "up"
-        },
-        "down": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#all",
-          "cullface": "down"
-        }
-      }
-    }
+    {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"north": {"texture": "#all", "cullface": "north"}, "south": {"texture": "#all", "cullface": "south"}, "east": {"texture": "#all", "cullface": "east"}, "west": {"texture": "#all", "cullface": "west"}, "up": {"texture": "#all", "cullface": "up"}, "down": {"texture": "#all", "cullface": "down"}}},
+    {"from": [-0.06, -0.06, -0.06], "to": [16.06, 16.06, 16.06], "faces": {"north": {"texture": "#frame", "cullface": "north"}, "south": {"texture": "#frame", "cullface": "south"}, "east": {"texture": "#frame", "cullface": "east"}, "west": {"texture": "#frame", "cullface": "west"}, "up": {"texture": "#frame", "cullface": "up"}, "down": {"texture": "#frame", "cullface": "down"}}}
   ]
 }

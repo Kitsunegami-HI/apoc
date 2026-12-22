@@ -6,8 +6,6 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -75,19 +73,11 @@ public final class FishingSkiffWreckBlock extends WreckVehicleBlock implements S
     @Override
     public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockState state = super.getStateForPlacement(context);
-        if (state == null) return null;
-        boolean wet = context.getLevel().getFluidState(context.getClickedPos()).getType() == Fluids.WATER;
-        return state.setValue(WATERLOGGED, wet);
+        return state == null ? null : inCell(context.getLevel(), context.getClickedPos(), state);
     }
 
     @Override
-    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
-        if (level.isClientSide) return;
-        Direction facing = state.getValue(FACING);
-        for (int part = 1; part < cells(); part++) {
-            BlockPos cellPos = cell(pos, facing, part);
-            boolean wet = level.getFluidState(cellPos).getType() == Fluids.WATER;
-            level.setBlock(cellPos, state.setValue(part(), part).setValue(WATERLOGGED, wet), Block.UPDATE_ALL);
-        }
+    protected BlockState inCell(Level level, BlockPos cell, BlockState state) {
+        return state.setValue(WATERLOGGED, level.getFluidState(cell).getType() == Fluids.WATER);
     }
 }

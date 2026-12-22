@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "apoc_facility:block/laundry_rack"},
+    "facing=east": {"model": "apoc_facility:block/laundry_rack", "y": 90},
+    "facing=south": {"model": "apoc_facility:block/laundry_rack", "y": 180},
+    "facing=west": {"model": "apoc_facility:block/laundry_rack", "y": 270}
+  }
+}
