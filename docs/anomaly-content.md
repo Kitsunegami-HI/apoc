@@ -115,9 +115,11 @@ python apoc-anomaly/tools/sounds/sfx.py check
 - 标记里的坐标都从标记自己的地面中心算起，按结构写的方向，放进世界时跟着转。标记方块看不见、挡不住人。
 - 标记每次地图刷新重抽一次，附近 64 格有人时不换。
 - **踩得住的才用方块，只看的用 `piece`**。玩家要走的路不许靠 `piece`。
-- 刷怪、搜刮箱照其他建筑的做法放 `apoc_raid:spawn_marker` 和容器，战利品标记用 `nbt_writer.loot_marks`。
+- **停住不动、歪着的东西**（塌到一半的墙、正在倒的树）也用 `piece`：`turn`、`bob` 写 0，`lean` 能到 180 度，水平方向写实体的 `Rotation`，超过 128 块的分几块拼。照 `build_anomaly_spots.py` 的 `still`。`piece` 里的半透明方块（染色玻璃、冰）会画成不透明的，要透就用普通玻璃。
+- **嵌进地里的外沿**：地面按占地里最常见的高度算，周围可能高出或低下去 2 到 3 格。最外两圈不写死，高低差大了才切一格、垫一格，照同一个脚本的 `scar`；立在外圈的东西往下写到最底一层，免得悬着。截图场景 `spot` 的 `<名字>_slope` 就是放在这样的坡上。
+- 刷怪、搜刮箱照其他建筑的做法放 `apoc_raid:spawn_marker` 和容器，战利品标记用 `nbt_writer.loot_marks`。别的模块的方块没装时会变成空气，不能拿来当墙、当承重；测试服里没有它们，名字写错测不出来，要在脚本里用 `assert` 对着那个模块的 `blockstates` 查。
 
-会换位置的结构还要一个 `data/apoc_anomaly/apoc_ark/moving_structure/<名字>.json`：
+会换位置的结构还要一个 `data/apoc_anomaly/apoc_ark/moving_structure/<名字>.json`。大的几座都写 `"one_of": "apoc_anomaly:structure"`，每次刷新只来其中一座：
 
 | 落法 `footing` | 最宽 | 用在 |
 | --- | --- | --- |

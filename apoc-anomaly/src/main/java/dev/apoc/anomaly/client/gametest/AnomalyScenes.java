@@ -1,5 +1,6 @@
 package dev.apoc.anomaly.client.gametest;
 
+import com.google.common.collect.Lists;
 import com.mojang.logging.LogUtils;
 import dev.apoc.anomaly.ApocAnomaly;
 import java.io.IOException;
@@ -204,8 +205,9 @@ public final class AnomalyScenes {
 
     /** The yard as it was at first: between groups, or for a scene that wants it empty. */
     static void clear(ServerLevel level) {
-        for (Entity e : level.getAllEntities()) if (e != null && !(e instanceof ServerPlayer)) e.discard();
         for (BlockPos p : BlockPos.betweenClosed(new BlockPos(X - 10, Y, Z - 10), new BlockPos(X + 10, Y + 24, Z + 10))) if (!level.getBlockState(p).isAir()) level.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState());
+        // After the blocks, some of which drop; and listed first: some would be passed over, or it would fail, as they go while it is gone through.
+        for (Entity e : Lists.newArrayList(level.getAllEntities())) if (e != null && !(e instanceof ServerPlayer)) e.discard();
         level.getServer().getPlayerList().getPlayers().forEach(p -> p.getInventory().clearContent());
         hud(false);
         build(level);
