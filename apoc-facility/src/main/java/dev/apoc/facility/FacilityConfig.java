@@ -318,6 +318,22 @@ public final class FacilityConfig {
             .comment("How much damage from mobs a safehouse generator takes before it breaks and the safehouse falls.")
             .defineInRange("generatorDurability", 200, 1, 1_000_000);
 
+    public static final ModConfigSpec.DoubleValue FENCE_DAMAGE = BUILDER
+            .comment("What a wire mesh fence in a safehouse does to whoever touches it, every half second.")
+            .defineInRange("fenceDamage", 1.0, 0, 1000);
+
+    public static final ModConfigSpec.IntValue REPELLER_RADIUS = BUILDER
+            .comment("How far a repeller's pulse reaches, in blocks.")
+            .defineInRange("repellerRadius", 20, 1, 128);
+
+    public static final ModConfigSpec.IntValue REPELLER_SECONDS = BUILDER
+            .comment("Seconds from one pulse of a repeller to the next.")
+            .defineInRange("repellerSeconds", 30, 1, 3600);
+
+    public static final ModConfigSpec.IntValue REPELLED_SECONDS = BUILDER
+            .comment("Seconds the infected run from a pulse; then they come back.")
+            .defineInRange("repelledSeconds", 5, 0, 3600);
+
     static {
         BUILDER.pop();
         BUILDER.comment("The keys to a building's own locked rooms.").push("keys");
@@ -621,6 +637,22 @@ public final class FacilityConfig {
 
     public static float recoillessNoise() {
         return (float) (SPEC.isLoaded() ? RECOILLESS_NOISE.get() : 110.0);
+    }
+
+    public static float fenceDamage() {
+        return SPEC.isLoaded() ? FENCE_DAMAGE.get().floatValue() : 1;
+    }
+
+    public static int repellerRadius() {
+        return SPEC.isLoaded() ? REPELLER_RADIUS.get() : 20;
+    }
+
+    public static int repellerSeconds() {
+        return SPEC.isLoaded() ? REPELLER_SECONDS.get() : 30;
+    }
+
+    public static int repelledSeconds() {
+        return SPEC.isLoaded() ? REPELLED_SECONDS.get() : 5;
     }
 
     public static int safehouseGeneratorDurability() {

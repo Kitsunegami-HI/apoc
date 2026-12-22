@@ -2,6 +2,7 @@
 
     uv run --project tools/audio apoc-audio voices <recordings folder> [--character senryou]
     uv run --project tools/audio apoc-audio supply      # the supply drops' (supply.py) -> apoc-raid's sounds/supply
+    uv run --project tools/audio apoc-audio safehouse   # a safehouse's machines (safehouse.py) -> apoc-facility's sounds/safehouse
 
 For each character in tools/audio/voices/<id>.toml (or the one named), reads its recordings (MP3 or WAV, as delivered)
 from the folder given and writes, in apoc-companion's resources:
@@ -28,7 +29,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from . import supply
+from . import safehouse, supply
 
 ROOT = Path(__file__).resolve().parents[3]
 TABLES = Path(__file__).resolve().parents[1] / "voices"
@@ -66,7 +67,12 @@ def main() -> None:
     voices.add_argument("recordings", type=Path, help="the folder of the delivered recordings")
     voices.add_argument("--character", help="only this character (its table's name, as senryou)")
     sub.add_parser("supply", help="make the supply drops' sounds in apoc-raid")
+    sub.add_parser("safehouse", help="make the sounds of a safehouse's machines in apoc-facility")
     args = parser.parse_args()
+    if args.command == "safehouse":
+        for path in safehouse.write(ROOT / "apoc-facility/src/main/resources", write):
+            print(f"wrote {path.relative_to(ROOT)}")
+        return
     if args.command == "supply":
         for path in supply.write(ROOT / "apoc-raid/src/main/resources", write):
             print(path.relative_to(ROOT).as_posix())

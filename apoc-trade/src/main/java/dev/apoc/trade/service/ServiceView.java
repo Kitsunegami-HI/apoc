@@ -11,6 +11,7 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * A service a merchant could do now to something the player has, or to someone.
@@ -22,9 +23,15 @@ import net.minecraft.server.level.ServerPlayer;
  * @param costs   {@code price}, and what the player has of it
  * @param wanting why it cannot be done or paid
  * @param who     whom it is done to, by name; empty for a thing
+ * @param worn    the thing, where it is not in the inventory but worn in one of apoc-gear's slots; else empty
  */
 public record ServiceView(String service, int slot, List<Component> outcome, long price, List<ShelfView.CostLine> costs, Optional<Component> wanting,
-                          Optional<Component> who) {
+                          Optional<Component> who, ItemStack worn) {
+    /** For a thing in the inventory, or for someone. */
+    public ServiceView(String service, int slot, List<Component> outcome, long price, List<ShelfView.CostLine> costs, Optional<Component> wanting, Optional<Component> who) {
+        this(service, slot, outcome, price, costs, wanting, who, ItemStack.EMPTY);
+    }
+
     /** What {@code seller} could do for {@code player}, one service after another. */
     public static List<ServiceView> build(ServerPlayer player, Seller seller) {
         List<ServiceView> out = new ArrayList<>();
@@ -44,6 +51,7 @@ public record ServiceView(String service, int slot, List<Component> outcome, lon
         COSTS.encode(buf, v.costs());
         TEXT.encode(buf, v.wanting());
         TEXT.encode(buf, v.who());
+        ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, v.worn());
     }, buf -> new ServiceView(ByteBufCodecs.STRING_UTF8.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), LINES.decode(buf), ByteBufCodecs.VAR_LONG.decode(buf),
-            COSTS.decode(buf), TEXT.decode(buf), TEXT.decode(buf)));
+            COSTS.decode(buf), TEXT.decode(buf), TEXT.decode(buf), ItemStack.OPTIONAL_STREAM_CODEC.decode(buf)));
 }

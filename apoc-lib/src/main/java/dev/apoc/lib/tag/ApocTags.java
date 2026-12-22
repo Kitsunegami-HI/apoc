@@ -1,6 +1,7 @@
 package dev.apoc.lib.tag;
 
 import dev.apoc.lib.ApocLib;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageType;
@@ -46,6 +47,12 @@ public final class ApocTags {
     public static final class Blocks {
         /** What monsters and surface explosions may break, within their budgets. */
         public static final TagKey<Block> BREAKABLE = tag("breakable");
+        /**
+         * What monsters take for a door, as they do wooden ones: closed, they path through it and break it down with no
+         * more than it takes to break a door. Each has vanilla's {@code open} property, and is in {@link #BREAKABLE} too.
+         * Lib 1.43.0.
+         */
+        public static final TagKey<Block> DOORLIKE = tag("doorlike");
         /** What a downed player may still use (apoc-medical's whitelist). */
         public static final TagKey<Block> INTERACTABLE_WHILE_DOWNED = tag("interactable_while_downed");
 
@@ -117,5 +124,16 @@ public final class ApocTags {
         private static TagKey<DamageType> tag(String path) {
             return TagKey.create(Registries.DAMAGE_TYPE, ApocLib.id(path));
         }
+    }
+
+    /** Tags on kinds of data component. */
+    public static final class Components {
+        /**
+         * What an item has other items in it by, besides the game's own container and bundle: a component whose value is an
+         * {@code ItemContainerContents}, there only while something is in it ({@code dev.apoc.lib.data.Contents}). Lib 1.44.0.
+         */
+        public static final TagKey<DataComponentType<?>> HOLDS_ITEMS = TagKey.create(Registries.DATA_COMPONENT_TYPE, ApocLib.id("holds_items"));
+
+        private Components() {}
     }
 }

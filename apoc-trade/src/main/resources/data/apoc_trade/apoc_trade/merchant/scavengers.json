@@ -4,6 +4,7 @@
   "shelf": "apoc_trade:scavengers",
   "faction": "apoc_trade:scavengers",
   "buyback": "apoc_trade:scavengers",
+  "services": ["insure"],
   "greetings": [
     {"translate": "apoc_trade.merchant.scavengers.greeting.1"},
     {"translate": "apoc_trade.merchant.scavengers.greeting.2"},

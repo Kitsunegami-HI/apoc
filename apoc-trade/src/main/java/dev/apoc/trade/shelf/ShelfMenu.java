@@ -111,7 +111,7 @@ public final class ShelfMenu extends PointMenu<ShelfView> {
             return new ShelfTrade.Result(ShelfTrade.Outcome.NO_SUCH_OFFER, 0, Optional.empty());
         }
         int index = current.indexOf(key);
-        long balance = Accounts.get(viewer.server).total(viewer.getUUID());
+        long balance = Accounts.get(viewer.server).net(viewer.getUUID());
         ShelfTrade.Result r = ShelfTrade.buy(viewer, shelf, current, index, count, seller.restock());
         Component text = switch (r.outcome()) {
             case BOUGHT -> Component.translatable("apoc_trade.shelf.bought", r.count(), GunMods.name(current.offers().get(index).iconStack()));
@@ -138,7 +138,7 @@ public final class ShelfMenu extends PointMenu<ShelfView> {
         Milestones.grant(viewer, TradeMilestones.TRADE);
         if (faction.isEmpty()) return text;
         int before = Trust.level(viewer, faction.get());
-        long moved = Accounts.get(viewer.server).total(viewer.getUUID()) - balance;
+        long moved = Accounts.get(viewer.server).net(viewer.getUUID()) - balance;
         Trust.get(viewer.server).add(viewer.getUUID(), faction.get(), Faction.earnedBy(faction.get(), moved));
         return Trust.risen(viewer, faction.get(), before, text);
     }
@@ -147,7 +147,7 @@ public final class ShelfMenu extends PointMenu<ShelfView> {
     public Recycling.Result sell(List<Integer> slots, long expected) {
         markDirty();
         if (buyback.isEmpty()) return Recycling.Result.of(Recycling.Outcome.NOTHING);
-        long balance = Accounts.get(viewer.server).total(viewer.getUUID());
+        long balance = Accounts.get(viewer.server).net(viewer.getUUID());
         Recycling.Result r = Buyback.sell(viewer, buyback.get(), slots, expected);
         Component text = switch (r.outcome()) {
             case SOLD -> traded(balance, Component.translatable("apoc_trade.recycler.sold", r.taken(), Mailbox.money(r.paid())));
@@ -172,7 +172,7 @@ public final class ShelfMenu extends PointMenu<ShelfView> {
     public void research(ResourceLocation id) {
         if (faction.isEmpty()) return;
         markDirty();
-        long balance = Accounts.get(viewer.server).total(viewer.getUUID());
+        long balance = Accounts.get(viewer.server).net(viewer.getUUID());
         Optional<Component> refused = Unlocks.research(viewer, faction.get(), id);
         TradePayloads.notice(viewer, this, refused.isEmpty(),
                 refused.orElseGet(() -> traded(balance, Component.translatable("apoc_trade.research.begun", Unlock.title(id)))));
@@ -186,7 +186,7 @@ public final class ShelfMenu extends PointMenu<ShelfView> {
         MerchantService service = services.stream().filter(s -> s.id().equals(id)).findFirst().orElse(null);
         if (service == null) return;
         markDirty();
-        long balance = Accounts.get(viewer.server).total(viewer.getUUID());
+        long balance = Accounts.get(viewer.server).net(viewer.getUUID());
         Optional<Component> refused = service.serve(viewer, seller, slot, expected);
         TradePayloads.notice(viewer, this, refused.isEmpty(), refused.orElseGet(() -> traded(balance,
                 Component.translatable("apoc_trade.service.done", MerchantService.title(id), service.doneTo(viewer, slot)))));

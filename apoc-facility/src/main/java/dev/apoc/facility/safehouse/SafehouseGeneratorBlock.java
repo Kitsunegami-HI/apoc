@@ -89,12 +89,12 @@ public class SafehouseGeneratorBlock extends PowerStateBlock implements EntityBl
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
         super.onPlace(state, level, pos, old, moved);
-        if (level instanceof ServerLevel server) Safehouses.note(server, pos, state.getValue(STATE) == PowerState.ON);
+        if (level instanceof ServerLevel server && Safehouses.note(server, pos, state.getValue(STATE) == PowerState.ON)) SafehousePower.tell(server, pos);
     }
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
-        if (!now.is(this) && level instanceof ServerLevel server) Safehouses.note(server, pos, false);
+        if (!now.is(this) && level instanceof ServerLevel server && Safehouses.note(server, pos, false)) SafehousePower.tell(server, pos);
         super.onRemove(state, level, pos, now, moved);
     }
 }
