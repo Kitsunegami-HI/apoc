@@ -85,7 +85,7 @@ public final class FxClientEvents {
         FxClient.reset();
         AtmosphereClient.reset();
         Dissolves.clear();
-        SmokeClouds.clear();
+        FxClient.clearSmokes();
         FlashBurstClient.clear();
         LocalLights.reset();
         Views.reset();
@@ -100,7 +100,7 @@ public final class FxClientEvents {
     static void loggingIn(ClientPlayerNetworkEvent.LoggingIn event) {
         FxClient.reset();
         AtmosphereClient.reset();
-        SmokeClouds.clear();
+        FxClient.clearSmokes();
         FlashBurstClient.clear();
         LocalLights.reset();
         CameraView.restore();
@@ -117,7 +117,7 @@ public final class FxClientEvents {
             FxClient.reset();
             // The server forgets whom it sent its smoke to on a respawn and sends again to whoever is near: a cloud
             // kept here past that would never hear that it was taken away early.
-            SmokeClouds.clear();
+            FxClient.clearSmokes();
             FlashBurstClient.clear();
         } else {
             FxClient.changeLevel();
