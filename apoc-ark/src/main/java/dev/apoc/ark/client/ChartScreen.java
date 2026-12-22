@@ -38,7 +38,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The chart (design doc: ark, voyages: the chart): the map of the regions round the ark ({@code [voyage] chartRadius}
- * each way), each one's biome, how much of it has been surveyed, the structures on surveyed ground, and with apoc-raid
+ * each way), each one's biome, how much of it has been surveyed, the structures and towns on surveyed ground, and with apoc-raid
  * its tier and miasma (all on hovering); who is down on the surface and where corpses lie, on the map and in the list.
  * Beside it the tank, the vote running or how long the ark still stays, and for the region picked how far it is, how
  * long the flight takes and what it burns. Proposing and voting are buttons; the server checks again, so what the
@@ -46,7 +46,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 public final class ChartScreen extends UiScreen {
     private static final int WIDTH = 480, HEIGHT = 300, BESIDE = 150, ASK_EVERY = 20;
-    private static final int ARK = 0xFFE8F4FF, DESTINATION = 0xFFFFB040, PERSON = 0xFF60B0FF, CORPSE = 0xFFE04040, STRUCTURE = 0xFFC8A0FF;
+    private static final int ARK = 0xFFE8F4FF, DESTINATION = 0xFFFFB040, PERSON = 0xFF60B0FF, CORPSE = 0xFFE04040, STRUCTURE = 0xFFC8A0FF, TOWN = 0xFFFFE890;
     private static final int RANGE = 0xFFE8F4FF, HOME = 0x5060B0FF, PICKED = 0x50FFFFFF, VOTED = 0x60FFB040, OUT = 0x90000000;
 
     /** A line of the list beside the map: someone on the surface, or a corpse. */
@@ -259,9 +259,19 @@ public final class ChartScreen extends UiScreen {
             // The map says itself where nothing has been surveyed.
             if (r.surveyed() > 0) lines.add(surveyed(r));
             if (chart.raid() && r.tier() > 0) lines.add(Component.translatable("apoc_ark.chart.tier", r.tier(), Math.round(r.miasma())));
+            if (!r.towns().isEmpty()) lines.add(towns(r));
             if (!r.structures().isEmpty()) lines.add(Component.translatable("apoc_ark.chart.structures_count", r.structures().size()));
             return lines;
         }
+    }
+
+    private static Component towns(ChartPayloads.Region r) {
+        MutableComponent names = Component.empty();
+        for (ChartPayloads.Town t : r.towns()) {
+            if (!names.getSiblings().isEmpty()) names.append(Component.translatable("apoc_ark.chart.list_separator"));
+            names.append(t.name());
+        }
+        return Component.translatable("apoc_ark.chart.towns", names);
     }
 
     private static Component surveyed(ChartPayloads.Region r) {
@@ -272,6 +282,7 @@ public final class ChartScreen extends UiScreen {
         List<MapOverlays.Marker> all = new ArrayList<>();
         for (ChartPayloads.Region r : chart.regions()) {
             for (ChartStructures.Mark m : r.structures()) all.add(new MapOverlays.Marker(m.x() + 0.5, m.z() + 0.5, STRUCTURE, structure(m.structure())));
+            for (ChartPayloads.Town t : r.towns()) all.add(new MapOverlays.Marker(t.x() + 0.5, t.z() + 0.5, TOWN, t.name()));
         }
         for (ChartPayloads.Person p : status.corpses()) {
             all.add(new MapOverlays.Marker(p.x() + 0.5, p.z() + 0.5, CORPSE, Component.translatable("apoc_ark.chart.corpse", p.name())));
@@ -360,6 +371,7 @@ public final class ChartScreen extends UiScreen {
         lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.chart.region", r.x(), r.z(), biome(r.biome())), UiSkin.TITLE));
         lines.add(TextBlock.Line.of(surveyed(r), r.surveyed() > 0 ? UiSkin.BODY : UiSkin.MUTED));
         if (chart.raid() && r.tier() > 0) lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.chart.tier", r.tier(), Math.round(r.miasma()))));
+        if (!r.towns().isEmpty()) lines.add(TextBlock.Line.of(towns(r)));
         if (!r.structures().isEmpty()) {
             Map<ResourceLocation, Integer> counts = new LinkedHashMap<>();
             for (ChartStructures.Mark m : r.structures()) counts.merge(m.structure(), 1, Integer::sum);

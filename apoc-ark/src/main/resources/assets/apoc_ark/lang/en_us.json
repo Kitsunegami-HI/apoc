@@ -182,6 +182,7 @@
   "apoc_ark.chart.tier": "Tier %s · miasma %s",
   "apoc_ark.chart.structures_count": "%s structures",
   "apoc_ark.chart.structures": "Structures: %s",
+  "apoc_ark.chart.towns": "Towns: %s",
   "apoc_ark.chart.structure_times": "%s ×%s",
   "apoc_ark.chart.list_separator": ", ",
   "apoc_ark.chart.here": "The ark is over this region",

@@ -13,6 +13,7 @@ import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.CorpseQuery;
 import dev.apoc.lib.service.RegionQuery;
+import dev.apoc.lib.service.TownQuery;
 import dev.apoc.map.TerrainSummary;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -41,8 +42,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The chart table (design doc: ark, voyages: the chart): using one opens the chart, the regions round the ark with
- * their biome, how much of each has been surveyed, the structures on the surveyed ground, and with apoc-raid each one's
- * tier and miasma; beside them the tank, the vote running, how long the ark still stays, and who is on the surface and
+ * their biome, how much of each has been surveyed, the structures on the surveyed ground and the towns ({@link
+ * TownQuery}), and with apoc-raid each one's tier and miasma; beside them the tank, the vote running, how long the ark still stays, and who is on the surface and
  * where corpses lie. There a player proposes where the ark goes next and votes ({@link Votes}). Fuel goes in by using it
  * on the table ({@code Fuel#refuel}). Anyone may use one, builder or not; the screen does what the server allows.
  */
@@ -177,6 +178,7 @@ public final class ChartTables {
         boolean raid = ApocServices.present(RegionQuery.KEY);
         int chunks = RegionPos.sizeChunks();
         ChartStructures structures = ChartStructures.of(surface);
+        Map<RegionPos, List<ChartPayloads.Town>> towns = towns(surface, home, radius);
         List<ChartPayloads.Region> out = new ArrayList<>();
         for (int dz = -radius; dz <= radius; dz++) {
             for (int dx = -radius; dx <= radius; dx++) {
@@ -189,8 +191,21 @@ public final class ChartTables {
                 BlockPos middle = region.center(surface.getSeaLevel());
                 RegionQuery.Info info = raid ? RegionQuery.get().at(surface, middle) : RegionQuery.Info.NEUTRAL;
                 out.add(new ChartPayloads.Region(region.x(), region.z(), biome(surface, region), surveyed, raid ? info.tier() : 0, raid ? info.miasma() : 0,
-                        coverage > 0 ? structures.in(region) : List.of()));
+                        coverage > 0 ? structures.in(region) : List.of(), towns.getOrDefault(region, List.of())));
             }
+        }
+        return out;
+    }
+
+    /** The towns {@code radius} regions out each way from {@code home}, by the region each has its middle in: those surveyed in part, near enough to it to know it for a town. */
+    private static Map<RegionPos, List<ChartPayloads.Town>> towns(ServerLevel surface, RegionPos home, int radius) {
+        Map<RegionPos, List<ChartPayloads.Town>> out = new HashMap<>();
+        for (TownQuery.Town town : TownQuery.get().towns(surface, new ChunkPos(home.center(0)), (2 * radius + 1) * RegionPos.sizeChunks() / 2)) {
+            ChunkPos c = town.centre();
+            int half = town.radius() / 32;
+            if (TerrainSummary.coverage(surface, new ChunkPos(c.x - half, c.z - half), new ChunkPos(c.x + half, c.z + half)) == 0) continue;
+            BlockPos middle = town.middle(0);
+            out.computeIfAbsent(RegionPos.of(c), r -> new ArrayList<>()).add(new ChartPayloads.Town(town.name(), middle.getX(), middle.getZ()));
         }
         return out;
     }

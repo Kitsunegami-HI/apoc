@@ -182,6 +182,7 @@
   "apoc_ark.chart.tier": "等级 %s · 浊气 %s",
   "apoc_ark.chart.structures_count": "遗迹 %s 处",
   "apoc_ark.chart.structures": "遗迹：%s",
+  "apoc_ark.chart.towns": "城镇：%s",
   "apoc_ark.chart.structure_times": "%s ×%s",
   "apoc_ark.chart.list_separator": "、",
   "apoc_ark.chart.here": "方舟就在这个区域上空",
