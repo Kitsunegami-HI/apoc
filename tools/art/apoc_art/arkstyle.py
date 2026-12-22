@@ -515,10 +515,60 @@ def _turns(name: str) -> dict:
             for f, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270))}
 
 
+def _export_stairs(write_json, name: str, tex_map: dict[str, str]) -> None:
+    from .facility import item_block
+    for suffix, parent in (('', 'minecraft:block/stairs'),
+                           ('_inner', 'minecraft:block/inner_stairs'),
+                           ('_outer', 'minecraft:block/outer_stairs')):
+        write_json(f'models/block/{name}{suffix}.json', {'parent': parent, 'textures': tex_map})
+
+    def stair_variant(facing: str, half: str, shape: str) -> dict:
+        base_y = {'east': 0, 'south': 90, 'west': 180, 'north': 270}[facing]
+        if shape == 'straight':
+            sub, y = '', base_y
+        elif shape in ('inner_left', 'outer_left'):
+            sub = '_inner' if shape == 'inner_left' else '_outer'
+            y = (base_y + (270 if half == 'bottom' else 0)) % 360
+        else:
+            sub = '_inner' if shape == 'inner_right' else '_outer'
+            y = (base_y + (0 if half == 'bottom' else 90)) % 360
+        entry = {'model': f'{NS}{name}{sub}'}
+        if half == 'top':
+            entry['x'] = 180
+        if y:
+            entry['y'] = y
+        if half == 'top' or y:
+            entry['uvlock'] = True
+        return entry
+
+    write_json(f'blockstates/{name}.json', {
+        'variants': {
+            f'facing={f},half={h},shape={sh}': stair_variant(f, h, sh)
+            for f in ('east', 'west', 'south', 'north')
+            for h in ('bottom', 'top')
+            for sh in ('straight', 'inner_left', 'inner_right', 'outer_left', 'outer_right')
+        }
+    })
+    write_json(f'models/item/{name}.json', item_block(f'{NS}{name}'))
+
+
+def _export_slab(write_json, name: str, full_model: str, tex_map: dict[str, str]) -> None:
+    from .facility import item_block
+    write_json(f'models/block/{name}.json', {'parent': 'minecraft:block/slab', 'textures': tex_map})
+    write_json(f'models/block/{name}_top.json', {'parent': 'minecraft:block/slab_top', 'textures': tex_map})
+    write_json(f'blockstates/{name}.json', {
+        'variants': {
+            'type=bottom': {'model': f'{NS}{name}'},
+            'type=double': {'model': f'{NS}{full_model}'},
+            'type=top': {'model': f'{NS}{name}_top'},
+        }
+    })
+    write_json(f'models/item/{name}.json', item_block(f'{NS}{name}'))
+
+
 def export(root: Path) -> list[Path]:
     from .export import assets, model_json
     from .facility import item_block, item_generated
-    from .medical_facility_kit import _export_slab, _export_stairs
     a = assets(root, 'ark', 'apoc_ark')
     written = []
 
@@ -576,9 +626,9 @@ def export(root: Path) -> list[Path]:
                 c.hline(0, 15, y + 7, STONE[3])
         write_tex(side, c)
         textures = {'top': NS + base, 'bottom': NS + base, 'side': NS + side}
-        _export_slab(write_json, base + '_slab', base, textures, NS)
+        _export_slab(write_json, base + '_slab', base, textures)
         if base != polished:
-            _export_stairs(write_json, base + '_stairs', textures, NS)
+            _export_stairs(write_json, base + '_stairs', textures)
 
     for name in ('ark_stone_tiles_inlaid', 'ark_stone_tiles_corner'):
         write_tex(name, _inlaid(name.endswith('_corner')))
