@@ -33,7 +33,7 @@ import org.slf4j.Logger;
 
 /**
  * Development only (not in the jar): structures that change place, of whatever kinds are asked for, put into the landing
- * area of a default world (seed 1) by themselves as ever, and photographed from their south side and from above
+ * area of a default world (seed 1, or {@code -ParkSeed}) by themselves as ever, and photographed from their south side and from above
  * ({@code ./gradlew :apoc-ark:runClient -ParkScenes=moving -ParkMoving=apoc_raid:nest_mound,apoc_raid:nest_pit}, with the
  * jars of whichever mods have them in run/mods). The player is on a sortie by then, if apoc-raid is there. Saves {@code
  * apoc-ark-moving_<kind>_<number>_<shot>.png}.
@@ -45,7 +45,7 @@ public final class MovingScenes {
     private static final boolean ENABLED = MODE.equals(System.getProperty("apoc.ark.scenes"));
     private static final List<ResourceLocation> KINDS = Stream.of(System.getProperty("apoc.ark.scenes.moving", "").split(",")).filter(s -> !s.isBlank()).map(ResourceLocation::parse).toList();
     /** What is to come of itself as somebody comes near has this long to; and the longest all of them are waited for. */
-    private static final int SETTLE_TICKS = 160, LONGEST = 20 * 150;
+    private static final int SETTLE_TICKS = 160, LONGEST = 20 * 400;
     private static final Minecraft MC = Minecraft.getInstance();
 
     /** Out from its middle by so many times half its width, and so high over its lowest layer in the open. */
@@ -102,7 +102,8 @@ public final class MovingScenes {
                     all = found;
                 });
                 fly();
-                if (late || !all.isEmpty()) {
+                // The server's answer comes a little after it is asked.
+                if (ticks >= LONGEST + 40 || !all.isEmpty()) {
                     all.forEach(s -> LOG.info("apoc-ark moving scenes: {} at {}, turned {}, {}", s.kind(), s.origin(), s.rotation(), s.box()));
                     if (all.isEmpty()) LOG.warn("apoc-ark moving scenes: none of {} came", KINDS);
                     stage = all.isEmpty() ? Stage.DONE : Stage.SHOTS;
