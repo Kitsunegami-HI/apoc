@@ -29,7 +29,7 @@ final class TowerScenes {
         all.add(a.view("top", new Vec3(18, 38, 24), new Vec3(30, 38, 24)));
         all.add(a.view("vault", new Vec3(4.5, 41, 9.5), new Vec3(8, 42, 9)));
         all.add(a.view("roof", new Vec3(20, 42, 26), new Vec3(6, 42, 9)));
-        all.add(a.view("down", new Vec3(28, 43, 27), new Vec3(37, 24, 22)));
+        all.add(a.view("down", new Vec3(29.5, 48.6, 24.5), new Vec3(21.3, 42.9, 24.5)));
         all.add(a.view("above", new Vec3(60, 64, 60), new Vec3(24, 22, 24)));
         all.add(a.view("night", new Vec3(58, 20, 66), new Vec3(24, 22, 24), level -> {
             level.setDayTime(18000);
