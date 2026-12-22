@@ -1,0 +1,9 @@
+{
+  "values": [
+    "minecraft:armor_stand",
+    {
+      "id": "apoc_raid:nest_core",
+      "required": false
+    }
+  ]
+}

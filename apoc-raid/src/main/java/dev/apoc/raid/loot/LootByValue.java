@@ -123,7 +123,7 @@ public final class LootByValue {
 
     /** How many times as much there is to be had for the danger of the place: its radiation. */
     private static double danger(ServerLevel level, BlockPos pos) {
-        RadiationQuery radiation = testRadiation != null ? testRadiation : RadiationQuery.get();
+        RadiationQuery radiation = testRadiation != null ? testRadiation : RadiationQuery.places();
         return LootValues.radiated(radiation.at(level, Vec3.atCenterOf(pos)));
     }
 

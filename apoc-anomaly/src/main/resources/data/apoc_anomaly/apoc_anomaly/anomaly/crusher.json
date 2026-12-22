@@ -1,0 +1,18 @@
+{
+  "behaviour": {
+    "type": "apoc_anomaly:crusher"
+  },
+  "shape": {
+    "form": "ball",
+    "radius": 1.6
+  },
+  "discharge": 12,
+  "recover": 160,
+  "signs": {
+    "reach": 12,
+    "hum": "apoc_anomaly:crusher.hum",
+    "goes_off": "apoc_anomaly:crusher.goes_off",
+    "returns": "apoc_anomaly:crusher.returns",
+    "pressure": 0.9
+  }
+}

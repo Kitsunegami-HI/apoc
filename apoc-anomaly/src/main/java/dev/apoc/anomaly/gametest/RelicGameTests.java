@@ -1,0 +1,139 @@
+package dev.apoc.anomaly.gametest;
+
+import dev.apoc.anomaly.ApocAnomaly;
+import dev.apoc.anomaly.field.AnomalyEntity;
+import dev.apoc.anomaly.field.Placement;
+import dev.apoc.anomaly.relic.Effects;
+import dev.apoc.anomaly.relic.Relic;
+import dev.apoc.anomaly.relic.RelicItems;
+import dev.apoc.anomaly.relic.Relics;
+import dev.apoc.lib.event.NoiseEvent;
+import dev.apoc.lib.service.RadiationQuery;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** What relics do, by where they are. Each alone in its batch: they all look at the whole server's. */
+@GameTestHolder(ApocAnomaly.MODID)
+@PrefixGameTestTemplate(false)
+public final class RelicGameTests {
+    private static final String ROOM = "gametest/field";
+
+    private static double dose(GameTestHelper h, Vec3 at) {
+        return RadiationQuery.get().at(h.getLevel(), at);
+    }
+
+    /** 辉光二十面体 gives off radiation on whoever has it and lying about, less further off, and none from inside a box. */
+    @GameTest(template = ROOM, batch = "apoc_anomaly_relic_radiation")
+    public static void theIcosahedronRadiates(GameTestHelper h) {
+        ServerPlayer p = TestPlayers.join(h, new Vec3(3.5, 2, 3.5));
+        ItemStack relic = new ItemStack(RelicItems.GLOW_ICOSAHEDRON.get());
+        Relics.look(h.getLevel().getServer(), true);
+        h.assertTrue(dose(h, p.position()) == 0, "radiation without it");
+        p.getInventory().setItem(20, relic.copy());
+        Relics.look(h.getLevel().getServer(), true);
+        double most = dose(h, p.position()), near = dose(h, p.position().add(2, 0, 0)), far = dose(h, p.position().add(4.1, 0, 0));
+        h.assertTrue(most > 0 && near > 0 && near < most && far == 0, "in the pack: " + most + ", " + near + ", " + far);
+        ItemStack box = new ItemStack(Items.SHULKER_BOX);
+        box.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(relic.copy())));
+        p.getInventory().setItem(20, box);
+        Relics.look(h.getLevel().getServer(), true);
+        h.assertTrue(dose(h, p.position()) == 0, "through a box");
+        Vec3 there = h.absoluteVec(new Vec3(12.5, 2, 12.5));
+        ItemEntity lies = new ItemEntity(h.getLevel(), there.x, there.y, there.z, relic.copy(), 0, 0, 0);
+        h.getLevel().addFreshEntity(lies);
+        Relics.look(h.getLevel().getServer(), true);
+        h.assertTrue(dose(h, there) == most, "lying: " + dose(h, there));
+        lies.discard();
+        Relics.look(h.getLevel().getServer(), true);
+        h.assertTrue(dose(h, there) == 0, "gone: " + dose(h, there));
+        TestPlayers.leave(p);
+        h.succeed();
+    }
+
+    /** What changes an attribute, or keeps an effect on, begins as it is taken up and ends as it is put away. */
+    @GameTest(template = ROOM, batch = "apoc_anomaly_relic_holder")
+    public static void whatItDoesEndsWithIt(GameTestHelper h) {
+        var server = h.getLevel().getServer();
+        ServerPlayer p = TestPlayers.join(h, new Vec3(3.5, 2, 3.5));
+        Relic does = new Relic(List.of(
+                new Relic.Working(Set.of(Relic.Where.HELD), Relic.Whom.HOLDER, 0, new Effects.Attributed(Attributes.JUMP_STRENGTH, 0.5, AttributeModifier.Operation.ADD_VALUE)),
+                new Relic.Working(Set.of(Relic.Where.CARRIED), Relic.Whom.OTHERS, 5, new Effects.Potion(MobEffects.GLOWING, 0, 60, false))));
+        Pig pig = h.spawnWithNoFreeWill(EntityType.PIG, new net.minecraft.core.BlockPos(5, 2, 3)), away = h.spawnWithNoFreeWill(EntityType.PIG, new net.minecraft.core.BlockPos(12, 2, 12));
+        double before = p.getAttributeValue(Attributes.JUMP_STRENGTH);
+        Relics.setForTests(Items.NETHER_STAR, does);
+        try {
+            p.getInventory().setItem(20, new ItemStack(Items.NETHER_STAR));
+            Relics.look(server, true);
+            h.assertTrue(p.getAttributeValue(Attributes.JUMP_STRENGTH) == before, "in the pack it does what it does in hand");
+            h.assertTrue(pig.hasEffect(MobEffects.GLOWING) && !p.hasEffect(MobEffects.GLOWING) && !away.hasEffect(MobEffects.GLOWING), "others near, not its holder, not those far off");
+            p.getInventory().setItem(20, ItemStack.EMPTY);
+            p.getInventory().setItem(p.getInventory().selected, new ItemStack(Items.NETHER_STAR, 2));
+            Relics.look(server, false);
+            h.assertTrue(p.getAttributeValue(Attributes.JUMP_STRENGTH) == before + 0.5, "in hand: " + p.getAttributeValue(Attributes.JUMP_STRENGTH));
+            p.getInventory().setItem(20, new ItemStack(Items.NETHER_STAR));
+            Relics.look(server, true);
+            h.assertTrue(p.getAttributeValue(Attributes.JUMP_STRENGTH) == before + 0.5, "two are twice one: " + p.getAttributeValue(Attributes.JUMP_STRENGTH));
+            p.getInventory().clearContent();
+            Relics.look(server, false);
+            h.assertTrue(p.getAttributeValue(Attributes.JUMP_STRENGTH) == before, "put away: " + p.getAttributeValue(Attributes.JUMP_STRENGTH));
+        } finally {
+            Relics.setForTests(Items.NETHER_STAR, null);
+        }
+        TestPlayers.leave(p);
+        h.succeed();
+    }
+
+    /** One makes noises near it quieter; one makes some itself; one rouses the anomalies near. */
+    @GameTest(template = ROOM, batch = "apoc_anomaly_relic_place")
+    public static void whatItDoesToThePlace(GameTestHelper h) {
+        var server = h.getLevel().getServer();
+        Vec3 at = h.absoluteVec(new Vec3(8.5, 2, 8.5));
+        Relic does = new Relic(List.of(
+                new Relic.Working(Set.of(Relic.Where.LYING), Relic.Whom.ALL, 4, new Effects.Quiet(0.5f)),
+                new Relic.Working(Set.of(Relic.Where.LYING), Relic.Whom.ALL, 0, new Effects.Noise(20, 1)),
+                new Relic.Working(Set.of(Relic.Where.LYING), Relic.Whom.ALL, 3, new Effects.Rouse())));
+        List<NoiseEvent> heard = new java.util.ArrayList<>();
+        java.util.function.Consumer<NoiseEvent> listen = heard::add;
+        NeoForge.EVENT_BUS.addListener(NoiseEvent.class, listen);
+        AnomalyEntity near = AnomalyEntity.of(h.getLevel(), ApocAnomaly.id("crusher"), at.add(4, 1, 0), Placement.NONE, null), far = AnomalyEntity.of(h.getLevel(), ApocAnomaly.id("crusher"), at.add(-6, 1, 0), Placement.NONE, null);
+        h.getLevel().addFreshEntity(near);
+        h.getLevel().addFreshEntity(far);
+        Relics.setForTests(Items.NETHER_STAR, does);
+        ItemEntity lies = new ItemEntity(h.getLevel(), at.x, at.y, at.z, new ItemStack(Items.NETHER_STAR), 0, 0, 0);
+        try {
+            h.getLevel().addFreshEntity(lies);
+            Relics.look(server, true);
+            h.assertTrue(heard.size() == 1 && heard.getFirst().loudness() == 10, "its own noise, itself halved: " + heard.stream().map(NoiseEvent::loudness).toList());
+            heard.clear();
+            NoiseEvent.post(h.getLevel(), at.add(3, 0, 0), 40, ApocAnomaly.id("gametest"), null);
+            NoiseEvent.post(h.getLevel(), at.add(7, 0, 0), 40, ApocAnomaly.id("gametest"), null);
+            h.assertTrue(heard.get(0).loudness() == 20 && heard.get(1).loudness() == 40, "near and far: " + heard.stream().map(NoiseEvent::loudness).toList());
+            h.assertTrue(near.phase() == AnomalyEntity.Phase.DISCHARGING && far.phase() == AnomalyEntity.Phase.CALM, "roused: " + near.phase() + ", " + far.phase());
+        } finally {
+            Relics.setForTests(Items.NETHER_STAR, null);
+            NeoForge.EVENT_BUS.unregister(listen);
+            lies.discard();
+            near.discard();
+            far.discard();
+            Relics.look(server, false);
+        }
+        h.succeed();
+    }
+}

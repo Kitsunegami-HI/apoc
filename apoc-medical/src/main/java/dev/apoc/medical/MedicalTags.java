@@ -22,7 +22,7 @@ public final class MedicalTags {
     public static final TagKey<DamageType> PASSTHROUGH = tag("passthrough");
     /**
      * Deaths with no downed state first (design doc: direct deaths): emptying the chest kills instead of downing, and a
-     * downed player taking it dies outright. Falls, drowning, lava.
+     * downed player taking it dies outright. Falls, drowning, lava, and all that is {@code #apoc:beyond_rescue}.
      */
     public static final TagKey<DamageType> DIRECT_DEATH = tag("direct_death");
     /**

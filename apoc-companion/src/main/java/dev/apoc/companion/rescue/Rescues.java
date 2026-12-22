@@ -18,6 +18,7 @@ import dev.apoc.lib.service.RevivalFee;
 import dev.apoc.lib.service.SquadControl;
 import dev.apoc.lib.service.SquadView;
 import dev.apoc.lib.service.Wallet;
+import dev.apoc.lib.tag.ApocTags;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -58,7 +59,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *   hired companion the answer is no: she is held where she lies (apoc-medical: still, out of every clock, past harm, not
  *   got up by hand), limp, a ragdoll on her clients. Nothing goes for her, nothing hurts her; what she carries stays on
  *   her. Not with {@code [rescue] permadeath} on (she dies as before, and her hire with her), not for {@code /kill}, not
- *   for one nobody has taken on. One who falls out of the world lies where she last stood on the ground.</li>
+ *   for one nobody has taken on. One who falls out of the world lies where she last stood on the ground. What leaves
+ *   nothing to save ({@code #apoc:beyond_rescue}: crushed by an anomaly) makes her count as dead at once.</li>
  *   <li><b>Saved.</b> Anyone (as apoc-medical's rescue rule has it) holding a surgery kit on her, or her lying on a surgery
  *   bed, brings her round where she is, up with a lethal wound ({@code DownedEvent.Revive}): she is well again, and back
  *   on duty if her owner's squad has a place for her.</li>
@@ -130,7 +132,10 @@ public final class Rescues {
         if (!hire.plight().limp()) {
             GlobalPos at = GlobalPos.of(her.level().dimension(), her.blockPosition());
             hires.seen(her.getUUID(), at);
-            hires.setPlight(her.getUUID(), Plight.AWAITING, epoch(server, at), 0, false);
+            // Nothing of her left to save: she counts as dead at once, as if the map had refreshed where she lies.
+            boolean beyond = cause.is(ApocTags.DamageTypes.BEYOND_RESCUE);
+            if (beyond) hires.setWaiting(her.getUUID(), Optional.empty());
+            hires.setPlight(her.getUUID(), beyond ? Plight.INFIRMARY : Plight.AWAITING, beyond ? 0 : epoch(server, at), 0, false);
             hires.setLies(her.getUUID(), at, epoch(server, at));
         }
         her.getNavigation().stop();
