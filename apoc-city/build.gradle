@@ -1,0 +1,19 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+// Everything the mods share is in gradle/apoc-mod.gradle; this mod's own properties are in gradle.properties beside it.
+apply from: rootProject.file('gradle/apoc-mod.gradle')
+
+// The Lost Cities 1.21-8.4.12 (MIT), from Modrinth's maven, by version id: to compile against, and in the runs and tests,
+// which need it. Nothing of it is bundled.
+repositories {
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+dependencies {
+    implementation 'maven.modrinth:the-lost-cities:rUEZYuNv'
+}
