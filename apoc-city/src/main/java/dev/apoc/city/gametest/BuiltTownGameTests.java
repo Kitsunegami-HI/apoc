@@ -3,6 +3,7 @@ package dev.apoc.city.gametest;
 import com.mojang.authlib.GameProfile;
 import com.mojang.logging.LogUtils;
 import dev.apoc.city.ApocCity;
+import dev.apoc.city.lost.Lot;
 import dev.apoc.city.lost.TownProfile;
 import dev.apoc.city.lost.Towns;
 import dev.apoc.city.town.TownSigns;
@@ -29,9 +30,13 @@ import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.VineBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkPyramid;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
@@ -116,6 +121,47 @@ public final class BuiltTownGameTests {
         }
         h.assertTrue(its > 30, "it has " + its + " chunks");
         h.assertValueEqual(names, Set.of(town.name().getString()), "what its land is called");
+        h.succeed();
+    }
+
+    /** Vines and what lies about are in town, out of doors, on walls that hold them, and never in the air. */
+    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    public static void aTownIsOvergrown(GameTestHelper h) {
+        ServerLevel level = TestTown.level(h.getLevel().getServer());
+        TownQuery.Town town = TestTown.nearest(level);
+        int vines = 0, litter = 0, rubble = 0;
+        for (ChunkPos c : look(level, town)) {
+            boolean land = TownQuery.get().isTown(level, c);
+            for (int x = c.getMinBlockX(); x <= c.getMaxBlockX(); x++) {
+                for (int z = c.getMinBlockZ(); z <= c.getMaxBlockZ(); z++) {
+                    int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+                    for (int y = 60; y <= top; y++) {
+                        BlockPos at = new BlockPos(x, y, z);
+                        BlockState state = level.getBlockState(at);
+                        if (state.is(Blocks.VINE)) {
+                            if (!land) continue; // a jungle's, or a swamp's
+                            vines++;
+                            boolean held = false;
+                            for (Direction side : Direction.Plane.HORIZONTAL) held |= state.getValue(VineBlock.getPropertyForFace(side)) && level.getBlockState(at.relative(side)).isFaceSturdy(level, at.relative(side), side.getOpposite());
+                            h.assertTrue(held, "a vine on no wall at " + at);
+                        } else if (state.is(Blocks.TUFF_SLAB)) {
+                            rubble++;
+                            h.assertTrue(ChunkPos.rangeClosed(c, 1).anyMatch(n -> Lot.of(Towns.of(level), n).ruined()), "rubble by no broken building at " + at);
+                        } else if (state.is(Blocks.MOSS_CARPET) || state.is(Blocks.BROWN_CARPET)) {
+                            litter++;
+                            h.assertTrue(land, "litter out of town at " + at);
+                            h.assertTrue(!level.getBlockState(at.below()).isAir(), "litter in the air at " + at);
+                            int roof = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+                            if (TownQuery.get().building(level, c).isPresent()) h.assertTrue(roof <= y, "litter indoors at " + at + ", under " + level.getBlockState(at.atY(roof - 1)));
+                        }
+                    }
+                }
+            }
+        }
+        LOG.info("Growth: {} vines, {} of litter, {} of rubble", vines, litter, rubble);
+        h.assertTrue(vines > 200, vines + " vines");
+        h.assertTrue(litter > 200, litter + " pieces of litter");
+        h.assertTrue(rubble > 5, rubble + " heaps of rubble");
         h.succeed();
     }
 

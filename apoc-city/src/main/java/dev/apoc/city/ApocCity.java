@@ -1,5 +1,6 @@
 package dev.apoc.city;
 
+import dev.apoc.city.dressing.TownDressing;
 import dev.apoc.city.lost.Fronts;
 import dev.apoc.city.lost.Hook;
 import dev.apoc.city.lost.KeepOff;
@@ -7,8 +8,10 @@ import dev.apoc.city.lost.TownProfile;
 import dev.apoc.city.lost.Towns;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.TownQuery;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.levelgen.feature.Feature;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -16,13 +19,19 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 /** Ruined towns, made by The Lost Cities from this mod's streets and buildings, and what the other mods ask of them. */
 @Mod(ApocCity.MODID)
 public final class ApocCity {
     public static final String MODID = "apoc_city";
 
+    private static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, MODID);
+    public static final DeferredHolder<Feature<?>, TownDressing> TOWN_DRESSING = FEATURES.register("town_dressing", TownDressing::new);
+
     public ApocCity(IEventBus modBus, ModContainer container) {
+        FEATURES.register(modBus);
         container.registerConfig(ModConfig.Type.SERVER, CityConfig.SPEC);
         Hook.start();
         TownProfile.register();

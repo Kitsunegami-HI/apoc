@@ -1,0 +1,200 @@
+{
+  "type": "apoc_city:town_dressing",
+  "config": {
+    "rules": [
+      {
+        "where": "wall_up",
+        "things": [
+          {
+            "block": "apoc_facility:ivy"
+          }
+        ],
+        "chance": 0.22,
+        "patch": 9,
+        "length": [
+          2,
+          14
+        ],
+        "north": 2.2,
+        "corner": 1.8
+      },
+      {
+        "where": "wall_down",
+        "things": [
+          {
+            "block": "apoc_facility:ivy"
+          }
+        ],
+        "chance": 0.16,
+        "patch": 8,
+        "length": [
+          1,
+          7
+        ],
+        "north": 1.8,
+        "corner": 1.4
+      },
+      {
+        "where": "overhang",
+        "things": [
+          {
+            "block": "apoc_facility:ivy_hanging"
+          }
+        ],
+        "chance": 0.3,
+        "patch": 7,
+        "fill": 0.6,
+        "length": [
+          1,
+          4
+        ]
+      },
+      {
+        "where": "ruin",
+        "things": [
+          {
+            "block": "apoc_facility:concrete_rubble",
+            "weight": 3,
+            "with": {
+              "size": "small"
+            },
+            "any": [
+              "facing"
+            ]
+          },
+          {
+            "block": "apoc_facility:concrete_rubble",
+            "weight": 2,
+            "with": {
+              "size": "medium"
+            },
+            "any": [
+              "facing"
+            ]
+          },
+          {
+            "block": "apoc_facility:concrete_rubble",
+            "weight": 1,
+            "with": {
+              "size": "large"
+            },
+            "any": [
+              "facing"
+            ]
+          }
+        ],
+        "chance": 0.7,
+        "patch": 6,
+        "fill": 0.6
+      },
+      {
+        "where": "corner",
+        "things": [
+          {
+            "block": "apoc_facility:leaf_litter"
+          }
+        ],
+        "chance": 0.8,
+        "patch": 4,
+        "fill": 1.0
+      },
+      {
+        "where": "wall_foot",
+        "things": [
+          {
+            "block": "apoc_facility:weeds",
+            "weight": 6,
+            "any": [
+              "variant"
+            ]
+          },
+          {
+            "block": "apoc_facility:silver_grass",
+            "weight": 1,
+            "any": [
+              "facing"
+            ],
+            "cells": [
+              {
+                "part": "0"
+              },
+              {
+                "part": "1"
+              }
+            ]
+          },
+          {
+            "block": "apoc_facility:shrub",
+            "weight": 1
+          },
+          {
+            "block": "apoc_facility:moss_carpet_patch",
+            "weight": 2
+          }
+        ],
+        "chance": 0.45,
+        "patch": 6,
+        "fill": 0.7,
+        "north": 1.3,
+        "corner": 1.5
+      },
+      {
+        "where": "road_edge",
+        "things": [
+          {
+            "block": "apoc_facility:weeds",
+            "weight": 4,
+            "any": [
+              "variant"
+            ]
+          },
+          {
+            "block": "apoc_facility:leaf_litter",
+            "weight": 2
+          },
+          {
+            "block": "apoc_facility:silver_grass",
+            "weight": 1,
+            "any": [
+              "facing"
+            ],
+            "cells": [
+              {
+                "part": "0"
+              },
+              {
+                "part": "1"
+              }
+            ]
+          }
+        ],
+        "chance": 0.3,
+        "patch": 6,
+        "fill": 0.6
+      },
+      {
+        "where": "open",
+        "things": [
+          {
+            "block": "apoc_facility:weeds",
+            "weight": 5,
+            "any": [
+              "variant"
+            ]
+          },
+          {
+            "block": "apoc_facility:leaf_litter",
+            "weight": 2
+          },
+          {
+            "block": "apoc_facility:moss_carpet_patch",
+            "weight": 2
+          }
+        ],
+        "chance": 0.12,
+        "patch": 7,
+        "fill": 0.3
+      }
+    ]
+  }
+}

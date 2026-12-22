@@ -1,0 +1,42 @@
+package dev.apoc.city.lost;
+
+import javax.annotation.Nullable;
+import mcjty.lostcities.setup.Registration;
+import mcjty.lostcities.varia.ChunkCoord;
+import mcjty.lostcities.worldgen.IDimensionInfo;
+import mcjty.lostcities.worldgen.lost.BuildingInfo;
+import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+
+/**
+ * What The Lost Cities made of a chunk, for what goes over it afterwards.
+ *
+ * @param town     whether it is town land, and built as such
+ * @param building whether a building stands on it
+ * @param ground   the height of its streets and ground floors: the first block one stands in is over it
+ * @param ruined   whether the building has come down in part
+ */
+public record Lot(boolean town, boolean building, int ground, boolean ruined) {
+    private static final Lot NONE = new Lot(false, false, 0, false);
+
+    /** The lot at {@code chunk}, asked as the world is generated; no town where The Lost Cities builds nothing. */
+    public static Lot of(@Nullable IDimensionInfo of, ChunkPos chunk) {
+        if (of == null || !Towns.land(of, chunk.x, chunk.z)) return NONE;
+        BuildingInfo info = BuildingInfo.getBuildingInfo(new ChunkCoord(of.getType(), chunk.x, chunk.z), of);
+        if (!info.isCity) return NONE;
+        return new Lot(true, info.hasBuilding, info.getCityGroundLevel(), info.hasBuilding && (info.getRuinLevel() >= 0 || !info.getExplosions().isEmpty()));
+    }
+
+    /** What The Lost Cities has of the level a chunk is generated in; null where it builds nothing. */
+    @Nullable
+    public static IDimensionInfo info(WorldGenLevel level) {
+        return Registration.LOSTCITY_FEATURE.get().getDimensionInfo(level);
+    }
+
+    /** Whether all that is generated in {@code chunk} before anybody walks there is there already. */
+    public static boolean done(WorldGenRegion region, ChunkPos chunk) {
+        return region.getChunk(chunk.x, chunk.z, ChunkStatus.EMPTY).getPersistedStatus().isOrAfter(ChunkStatus.FEATURES);
+    }
+}
