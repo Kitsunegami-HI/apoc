@@ -16,16 +16,20 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 /**
- * A supply crate: swinging under its parachute as it comes down; the parachute falls to one side as it lands, and lies
- * there; the lid stands open once somebody has been in it.
+ * A supply crate. The survivors' swings under its parachute as it comes down; the parachute falls to one side as it
+ * lands, and lies there. The ark's comes down on its rockets, shaking, its band in its kit's colour. The lid of either
+ * stands open once somebody has been in it.
  */
 public class SupplyCrateRenderer extends EntityRenderer<SupplyCrate> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(ApocRaid.id("supply_crate"), "main");
+    public static final ModelLayerLocation POD_LAYER = new ModelLayerLocation(ApocRaid.id("supply_pod"), "main");
     private static final ResourceLocation TEXTURE = ApocRaid.id("textures/entity/supply_crate.png");
+    private static final ResourceLocation POD_TEXTURE = ApocRaid.id("textures/entity/supply_pod.png");
     /** How high over the ground its parachute's middle is, which it swings about, in blocks. */
     private static final float HANGS_FROM = 6.5f;
 
     private final ModelPart crate, lid, parachute, cloth;
+    private final ModelPart pod, band, cap;
 
     public SupplyCrateRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -35,17 +39,26 @@ public class SupplyCrateRenderer extends EntityRenderer<SupplyCrate> {
         lid = root.getChild("lid");
         parachute = root.getChild("parachute");
         cloth = root.getChild("cloth");
+        ModelPart ark = context.bakeLayer(POD_LAYER);
+        pod = ark.getChild("pod");
+        band = ark.getChild("band");
+        cap = ark.getChild("lid");
     }
 
     @Override
     public ResourceLocation getTextureLocation(SupplyCrate crate) {
-        return TEXTURE;
+        return crate.kind() == SupplyCrate.Kind.ARK ? POD_TEXTURE : TEXTURE;
     }
 
     @Override
     public void render(SupplyCrate entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        boolean ark = entity.kind() == SupplyCrate.Kind.ARK;
         pose.pushPose();
-        if (entity.state() == SupplyCrate.State.FALLING) {
+        if (ark && entity.state() == SupplyCrate.State.FALLING) {
+            float time = entity.tickCount + partialTick;
+            pose.mulPose(Axis.ZP.rotationDegrees(1.2f * Mth.sin(time * 1.3f)));
+            pose.mulPose(Axis.XP.rotationDegrees(1.2f * Mth.sin(time * 1.7f + 1)));
+        } else if (entity.state() == SupplyCrate.State.FALLING) {
             float time = entity.tickCount + partialTick;
             pose.translate(0, HANGS_FROM, 0);
             pose.mulPose(Axis.ZP.rotationDegrees(5 * Mth.sin(time * 0.07f)));
@@ -58,6 +71,16 @@ public class SupplyCrateRenderer extends EntityRenderer<SupplyCrate> {
         pose.translate(0, -1.5f, 0);
 
         float open = entity.opened(partialTick);
+        if (ark) {
+            cap.xRot = -1.75f * open;
+            VertexConsumer steel = buffers.getBuffer(RenderType.entityCutoutNoCull(POD_TEXTURE));
+            pod.render(pose, steel, light, OverlayTexture.NO_OVERLAY);
+            cap.render(pose, steel, light, OverlayTexture.NO_OVERLAY);
+            band.render(pose, steel, light, OverlayTexture.NO_OVERLAY, 0xFF000000 | entity.colour());
+            pose.popPose();
+            super.render(entity, yaw, partialTick, pose, buffers, light);
+            return;
+        }
         lid.xRot = -1.9f * open;
         float sunk = entity.settled(partialTick), fallen = sunk * sunk;
         parachute.visible = sunk < 1;

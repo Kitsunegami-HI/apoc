@@ -13,6 +13,7 @@ import dev.apoc.raid.loot.LootPool;
 import dev.apoc.raid.loot.LootPrize;
 import dev.apoc.raid.region.Regions;
 import dev.apoc.raid.search.Quality;
+import dev.apoc.raid.search.SearchHints;
 import dev.apoc.raid.search.SearchMenu;
 import dev.apoc.raid.search.SearchState;
 import dev.apoc.raid.sortie.Sorties;
@@ -32,6 +33,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -74,7 +76,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(ApocRaid.MODID)
 @PrefixGameTestTemplate(false)
 public final class SupplyGameTests {
-    private static final String EMPTY = "gametest/empty", ARENA = "gametest/arena";
+    static final String EMPTY = "gametest/empty", ARENA = "gametest/arena";
     private static final String BATCH = "apoc_raid_supply", NOBODY = "apoc_raid_supply_nobody", REFRESH = "apoc_raid_supply_refresh";
     private static final ResourceLocation FOOD = ApocRaid.id("food");
     private static final long MINUTE = 20 * 60;
@@ -82,7 +84,7 @@ public final class SupplyGameTests {
 
     private SupplyGameTests() {}
 
-    private static void on(ServerLevel level) {
+    static void on(ServerLevel level) {
         ExtractionGameTests.layerOn(level);
         GameRules.BooleanValue spawning = level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
         spawningWas = spawning.get();
@@ -90,7 +92,7 @@ public final class SupplyGameTests {
         Supplies.guards = ApocRaid.id("gametest/supply_guards");
     }
 
-    private static void off(ServerLevel level) {
+    static void off(ServerLevel level) {
         ExtractionGameTests.layerOff(level);
         level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(spawningWas, level.getServer());
         Supplies.guards = Supplies.GUARDS;
@@ -130,18 +132,18 @@ public final class SupplyGameTests {
     }
 
     /** The defaults, but with both of a round's rolls due at once and this {@code chance}. */
-    private static SupplyRules due(double chance) {
+    static SupplyRules due(double chance) {
         SupplyRules d = SupplyRules.DEFAULT;
         return new SupplyRules(true, d.roundMinutes(), 0, 0, 0, 0, chance, 0, d.siteRadius(), d.flareRadius(), d.flareLoudness(), d.loudness(),
                 d.waveSize(), d.planeSpeed(), d.fallHeight(), d.fallSpeed(), d.aloneRange(), d.guardMinutes(), d.emptyMinutes(), d.taken(),
                 d.jackpot(), d.smokeHeight());
     }
 
-    private static Optional<SupplyCrate> crate(ServerLevel level, Drop drop) {
+    static Optional<SupplyCrate> crate(ServerLevel level, Drop drop) {
         return drop.crate().map(level::getEntity).filter(SupplyCrate.class::isInstance).map(SupplyCrate.class::cast);
     }
 
-    private static List<ItemStack> contents(SearchState search) {
+    static List<ItemStack> contents(SearchState search) {
         List<ItemStack> all = new ArrayList<>();
         for (int i = 0; i < search.size(); i++) if (!search.item(i).isEmpty()) all.add(search.item(i).copy());
         return all;
@@ -165,7 +167,7 @@ public final class SupplyGameTests {
     }
 
     /** Makes the plane be there, and the crate be down, next to at once. */
-    private static void hurry(ServerLevel level, Drop drop) {
+    static void hurry(ServerLevel level, Drop drop) {
         if (drop.phase() == Drop.Phase.INBOUND && drop.until() > Regions.now(level.getServer())) drop.backdate(drop.until() - Regions.now(level.getServer()));
         if (drop.phase() != Drop.Phase.FALLING) return;
         crate(level, drop).ifPresent(crate -> {
@@ -174,7 +176,7 @@ public final class SupplyGameTests {
         });
     }
 
-    private static boolean down(ServerLevel level, Drop drop) {
+    static boolean down(ServerLevel level, Drop drop) {
         hurry(level, drop);
         return drop.phase() == Drop.Phase.LANDED;
     }
@@ -183,7 +185,7 @@ public final class SupplyGameTests {
         return level.isPositionEntityTicking(drop.pos());
     }
 
-    private static void end(GameTestHelper h, Drop... drops) {
+    static void end(GameTestHelper h, Drop... drops) {
         SupplyDrops all = SupplyDrops.of(h.getLevel().getServer());
         for (Drop drop : drops) if (drop != null) Supplies.end(h.getLevel().getServer(), all, drop);
     }
@@ -329,6 +331,7 @@ public final class SupplyGameTests {
             Supplies.advance(level.getServer(), all, drop, rules);
             h.assertTrue(waves.stream().filter(w -> w.cause().equals(Supplies.LANDED) && w.target().equals(at)).count() == 1, "it called twice");
 
+            h.assertTrue(SearchHints.of(player, crate).state() == SearchHints.State.SEARCH, "shut, one is told " + SearchHints.of(player, crate));
             crate.interact(player, InteractionHand.MAIN_HAND);
             h.assertTrue(player.containerMenu instanceof SearchMenu, "it is not searched");
             h.assertTrue(drop.opened() && crate.state() == SupplyCrate.State.OPEN, "it is not open");
@@ -517,6 +520,12 @@ public final class SupplyGameTests {
     /** Come down on water, a crate floats there, with its smoke over the water, and is opened there; put on the bottom, it comes up. */
     @GameTest(template = ARENA, batch = BATCH, skyAccess = true, timeoutTicks = 3 * TestWaits.TIMEOUT)
     public static void onWaterItFloats(GameTestHelper h) {
+        floats(h, player -> Supplies.send(player.server, SupplyDrops.of(player.server), new Supplies.Area(player.serverLevel(), player.blockPosition(), 0), Optional.of(FOOD),
+                player.getRandom()).orElseThrow());
+    }
+
+    /** In {@link #ARENA}: the drop {@code send} sends to a player comes down on water. */
+    static void floats(GameTestHelper h, Function<ServerPlayer, Drop> send) {
         ServerLevel level = h.getLevel();
         BlockPos middle = new BlockPos(4, 1, 4), surface = middle.above(3);
         for (BlockPos p : BlockPos.betweenClosed(middle.offset(-3, 0, -3), middle.offset(3, 3, 3))) {
@@ -525,10 +534,9 @@ public final class SupplyGameTests {
         }
         BlockPos at = h.absolutePos(surface);
         double line = at.getY() + level.getFluidState(at).getHeight(level, at);
-        SupplyDrops all = SupplyDrops.of(level.getServer());
-        Drop drop = Supplies.send(level.getServer(), all, new Supplies.Area(level, at, 0), Optional.of(FOOD), level.getRandom()).orElseThrow();
-        Supplies.comeHere(level, drop, at, RaidConfig.supplies());
         ServerPlayer player = RaidTestPlayers.at(h, 4.5, 5, 4.5);
+        Drop drop = send.apply(player);
+        Supplies.comeHere(level, drop, at, RaidConfig.supplies());
         Runnable tidy = () -> {
             RaidTestPlayers.leave(player);
             end(h, drop);

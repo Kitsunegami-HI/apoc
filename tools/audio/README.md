@@ -31,4 +31,4 @@ uv run --project tools/audio apoc-audio voices "<录音文件夹>" [--character 
 uv run --project tools/audio apoc-audio supply
 ```
 
-`supply.py` 用正弦波和噪声合成，不用录音：飞机的四台发动机（`plane`，4 秒，首尾接得上，循环放）、箱子落地（`land`）、撬开箱盖（`open`），写到 `apoc-raid/src/main/resources/assets/apoc_raid/sounds/supply/`。随机数的种子是固定的，每次写出同样的字节。能听多远写在 apoc-raid 的 `sounds.json`。
+`supply.py` 用正弦波和噪声合成，不用录音：飞机的四台发动机（`plane`，4 秒，首尾接得上，循环放）、箱子落地（`land`）、撬开箱盖（`open`），方舟补给舱反推下降（`pod_fall`，6.8 秒，长度跟着 `[supply.ark]` 默认的下落时间）、落地（`pod_land`）、开盖（`pod_open`），写到 `apoc-raid/src/main/resources/assets/apoc_raid/sounds/supply/`。随机数的种子是固定的，每次写出同样的字节。能听多远写在 apoc-raid 的 `sounds.json`。

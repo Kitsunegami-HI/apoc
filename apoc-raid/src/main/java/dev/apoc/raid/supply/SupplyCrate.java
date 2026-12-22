@@ -1,5 +1,6 @@
 package dev.apoc.raid.supply;
 
+import dev.apoc.raid.search.SearchHints;
 import dev.apoc.raid.search.SearchMenu;
 import dev.apoc.raid.search.SearchState;
 import dev.apoc.raid.search.SearchableEntity;
@@ -8,6 +9,7 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -28,6 +30,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -40,7 +43,9 @@ public class SupplyCrate extends Entity implements SearchableEntity {
     /** Whose it is, and so how it looks and comes down. */
     public enum Kind implements StringRepresentable {
         /** Survivors' supplies: a wooden crate under a parachute. */
-        SURVIVORS("survivors");
+        SURVIVORS("survivors"),
+        /** The ark's: a steel pod that brakes with its own rockets. */
+        ARK("ark");
 
         public static final StringRepresentable.EnumCodec<Kind> CODEC = StringRepresentable.fromEnum(Kind::values);
         private final String name;
@@ -61,6 +66,8 @@ public class SupplyCrate extends Entity implements SearchableEntity {
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(SupplyCrate.class, EntityDataSerializers.INT);
     /** How fast it comes down, in blocks a tick. */
     private static final EntityDataAccessor<Float> SPEED = SynchedEntityData.defineId(SupplyCrate.class, EntityDataSerializers.FLOAT);
+    /** The band round one of the ark's: its kit's colour. */
+    private static final EntityDataAccessor<Integer> COLOUR = SynchedEntityData.defineId(SupplyCrate.class, EntityDataSerializers.INT);
     /** How long after landing the parachute sinks, as the client sees it. */
     public static final int SETTLE_TICKS = 40;
     /** How long its lid takes to open. */
@@ -76,9 +83,22 @@ public class SupplyCrate extends Entity implements SearchableEntity {
     /** The same for its lid, seen to open. */
     private int openedAt = -1;
     private State was = State.OPEN;
+    /** On the server: one of the ark's is near the ground, and slower. */
+    private boolean braked;
 
     public SupplyCrate(EntityType<? extends SupplyCrate> type, Level level) {
         super(type, level);
+    }
+
+    /** One of the ark's for {@code drop}, with {@code contents} in order in as many rows as they take, seen without a search. */
+    static SupplyCrate pod(ServerLevel level, Drop drop, List<ItemStack> contents, int colour, double blocksASecond, RandomSource random) {
+        SupplyCrate crate = of(level, drop, List.of(), 1, 1, blocksASecond, random);
+        crate.entityData.set(COLOUR, colour);
+        List<ItemStack> slots = new ArrayList<>(contents.size() > SearchState.MAX_SLOTS ? contents.subList(0, SearchState.MAX_SLOTS) : contents);
+        while (slots.size() % 9 != 0 || slots.size() < 27) slots.add(ItemStack.EMPTY);
+        crate.search.fill(slots, 1);
+        crate.search.reveal();
+        return crate;
     }
 
     /** One for {@code drop}, holding {@code contents} in {@code rows} rows, each somewhere in them; in the air unless put down. */
@@ -102,10 +122,16 @@ public class SupplyCrate extends Entity implements SearchableEntity {
         builder.define(KIND, 0);
         builder.define(STATE, State.FALLING.ordinal());
         builder.define(SPEED, 0.3f);
+        builder.define(COLOUR, 0xFFFFFF);
     }
 
     public Kind kind() {
         return Kind.values()[Math.clamp(entityData.get(KIND), 0, Kind.values().length - 1)];
+    }
+
+    /** The band round one of the ark's. */
+    public int colour() {
+        return entityData.get(COLOUR);
     }
 
     public State state() {
@@ -126,6 +152,11 @@ public class SupplyCrate extends Entity implements SearchableEntity {
     }
 
     @Override
+    protected Component getTypeName() {
+        return kind() == Kind.ARK ? Component.translatable("entity.apoc_raid.supply_pod") : super.getTypeName();
+    }
+
+    @Override
     public SearchState search() {
         return search;
     }
@@ -133,7 +164,14 @@ public class SupplyCrate extends Entity implements SearchableEntity {
     /** Anyone may, once it is down. */
     @Override
     public @Nullable Component searchTitle(ServerPlayer player) {
-        return state() == State.FALLING ? null : Component.translatable("apoc_raid.supply.crate." + kind().getSerializedName(), SupplyTheme.name(theme));
+        return state() == State.FALLING ? null : Component.translatable("apoc_raid.supply.crate." + kind().getSerializedName(), Supplies.contentsName(kind(), theme));
+    }
+
+    /** One of the ark's has nothing to be searched for: shut, it is there to be opened. */
+    @Override
+    public SearchHints.State hint(ServerPlayer player) {
+        SearchHints.State hint = SearchableEntity.super.hint(player);
+        return state() == State.SHUT && hint == SearchHints.State.SEARCHED ? SearchHints.State.OPEN : hint;
     }
 
     @Override
@@ -183,7 +221,16 @@ public class SupplyCrate extends Entity implements SearchableEntity {
         }
         if (falling) {
             // At a steady pace, on the client too: it is told where the crate is only now and then.
-            setDeltaMovement(0, -entityData.get(SPEED), 0);
+            float speed = entityData.get(SPEED);
+            if (kind() == Kind.ARK) {
+                if (level().isClientSide) burn(speed);
+                else if (!braked && getY() - level().getHeight(Heightmap.Types.MOTION_BLOCKING, getBlockX(), getBlockZ()) <= PodRules.BRAKE) {
+                    braked = true;
+                    speed *= (float) PodRules.BRAKED;
+                    entityData.set(SPEED, speed);
+                }
+            }
+            setDeltaMovement(0, -speed, 0);
             move(MoverType.SELF, getDeltaMovement());
             boolean down = floats(Double.MAX_VALUE) || onGround() || getY() <= level().getMinBuildHeight();
             if (down && level() instanceof ServerLevel level) land(level);
@@ -191,6 +238,15 @@ public class SupplyCrate extends Entity implements SearchableEntity {
             // Its ground dug away, it falls on.
             setDeltaMovement(0, onGround() ? -0.04 : getDeltaMovement().y * 0.98 - 0.04, 0);
             move(MoverType.SELF, getDeltaMovement());
+        }
+    }
+
+    /** The rockets under it, as the client sees them: their flames go ahead of it, faster than it falls. */
+    private void burn(float speed) {
+        for (int i = 0; i < 6; i++) {
+            double x = getX() + (random.nextInt(2) - 0.5) * 0.62, z = getZ() + (random.nextInt(2) - 0.5) * 0.62;
+            level().addAlwaysVisibleParticle(i < 4 ? ParticleTypes.FLAME : ParticleTypes.LARGE_SMOKE, true, x, getY() - 0.1, z,
+                    random.nextGaussian() * 0.03, -speed - 0.25 - 0.2 * random.nextFloat(), random.nextGaussian() * 0.03);
         }
     }
 
@@ -276,6 +332,8 @@ public class SupplyCrate extends Entity implements SearchableEntity {
         if (kind != null) entityData.set(KIND, kind.ordinal());
         entityData.set(STATE, Math.clamp(tag.getInt("state"), 0, State.values().length - 1));
         entityData.set(SPEED, tag.getFloat("speed"));
+        braked = tag.getBoolean("braked");
+        entityData.set(COLOUR, tag.getInt("colour"));
         if (tag.contains("search")) search.load(tag.getCompound("search"), registryAccess());
     }
 
@@ -286,6 +344,8 @@ public class SupplyCrate extends Entity implements SearchableEntity {
         tag.putString("kind", kind().getSerializedName());
         tag.putInt("state", state().ordinal());
         tag.putFloat("speed", entityData.get(SPEED));
+        tag.putBoolean("braked", braked);
+        tag.putInt("colour", colour());
         CompoundTag items = new CompoundTag();
         search.save(items, registryAccess());
         tag.put("search", items);

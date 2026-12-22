@@ -83,6 +83,11 @@ public final class SearchState {
         resetSearch();
     }
 
+    /** Everything in it is seen without a search. */
+    public void reveal() {
+        revealed.set(0, items.size());
+    }
+
     /** Puts {@code stack} in a slot as {@code placer}'s: they and their squad see it without searching. */
     public void place(int slot, ItemStack stack, UUID placer) {
         items.set(slot, stack);

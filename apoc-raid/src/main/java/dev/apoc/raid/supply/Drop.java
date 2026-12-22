@@ -47,15 +47,17 @@ public final class Drop {
     private final int id;
     private final SupplyCrate.Kind kind;
     private final ResourceKey<Level> dimension;
-    private final int round;
+    private int round;
     /** Where it is meant to come down: the middle and how far from it, each way. */
     private final BlockPos centre;
     private final int reach;
-    /** What is in it: a theme's id. */
+    /** What is in it: a theme's id ({@link SupplyTheme}), or for the ark's a kit's ({@link SupplyKit}). */
     private final ResourceLocation theme;
 
     /** Somebody called for it: it comes, whatever the ground is like. */
     private boolean called;
+    /** What the ark sends in it, as it was called for; until it is in the pod. */
+    private final List<ItemStack> cargo = new ArrayList<>();
     private Phase phase = Phase.SEEKING;
     /** Where it stands, or is to: the block over the ground. */
     private BlockPos pos;
@@ -137,6 +139,16 @@ public final class Drop {
         called = true;
     }
 
+    /** What the ark sends in it ({@link SupplyKit#fill}); nothing once that is in the pod. */
+    public List<ItemStack> cargo() {
+        return cargo;
+    }
+
+    /** The map has been refreshed with it on its way: it is of the new round. */
+    void carryInto(int round) {
+        this.round = round;
+    }
+
     public Phase phase() {
         return phase;
     }
@@ -197,6 +209,11 @@ public final class Drop {
     /** Whether smoke rises from it: from its landing until it is opened, or emptied. */
     public boolean smokes() {
         return phase == Phase.LANDED && !opened && !emptied;
+    }
+
+    /** The game time its smoke is out at, whoever comes or not: for one of the survivors' never. */
+    long smokesUntil(PodRules pods) {
+        return kind == SupplyCrate.Kind.ARK ? landedAt + pods.smokeTicks() : Long.MAX_VALUE;
     }
 
     /** A place was found at {@code site}; it is over it at {@code at}. */
@@ -309,6 +326,9 @@ public final class Drop {
         tag.putInt("reach", reach);
         tag.putString("theme", theme.toString());
         tag.putBoolean("called", called);
+        ListTag sent = new ListTag();
+        for (ItemStack stack : cargo) if (!stack.isEmpty()) sent.add(stack.save(registries));
+        tag.put("cargo", sent);
         tag.putString("phase", phase.name().toLowerCase(Locale.ROOT));
         tag.put("pos", NbtUtils.writeBlockPos(pos));
         tag.putLong("until", until);
@@ -342,6 +362,7 @@ public final class Drop {
         Drop drop = new Drop(tag.getInt("id"), kind, ResourceKey.create(Registries.DIMENSION, dimension), tag.getInt("round"), centre.get(),
                 tag.getInt("reach"), theme);
         drop.called = tag.getBoolean("called");
+        for (Tag item : tag.getList("cargo", Tag.TAG_COMPOUND)) ItemStack.parse(registries, item).ifPresent(drop.cargo::add);
         drop.phase = phase;
         drop.pos = pos.get();
         drop.until = tag.getLong("until");

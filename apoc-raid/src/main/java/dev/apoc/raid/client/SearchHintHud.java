@@ -166,7 +166,7 @@ public final class SearchHintHud {
         int x = g.guiWidth() / 2, y = g.guiHeight() / 2 + BELOW;
         MutableComponent line = Component.empty();
         shown.name().ifPresent(name -> line.append(name.copy().withColor(skin.colour(UiSkin.TITLE) & 0xFFFFFF)).append(" · "));
-        line.append(action(mc, shown.state()).withColor(skin.colour(shown.state() == SearchHints.State.SEARCH ? UiSkin.BODY : UiSkin.MUTED) & 0xFFFFFF));
+        line.append(action(mc, shown.state()).withColor(skin.colour(shown.state() == SearchHints.State.SEARCH || shown.state() == SearchHints.State.OPEN ? UiSkin.BODY : UiSkin.MUTED) & 0xFFFFFF));
         int colour = a << 24 | skin.colour(UiSkin.BODY) & 0xFFFFFF;
         UiDraw.text(g, line.getVisualOrderText(), x - font.width(line) / 2, y, colour);
         shown.marks().ifPresent(marks -> {
@@ -179,6 +179,7 @@ public final class SearchHintHud {
         return switch (state) {
             case SEARCHED -> Component.translatable("apoc_raid.search_hint.searched");
             case ELSEWHERE -> Component.translatable("apoc_raid.search_hint.elsewhere");
+            case OPEN -> Component.translatable("apoc_raid.search_hint.open", mc.options.keyUse.getTranslatedKeyMessage());
             default -> Component.translatable("apoc_raid.search_hint.search", mc.options.keyUse.getTranslatedKeyMessage());
         };
     }

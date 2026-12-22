@@ -8,6 +8,7 @@ import dev.apoc.raid.supply.Drop;
 import dev.apoc.raid.supply.Supplies;
 import dev.apoc.raid.supply.SupplyCrate;
 import dev.apoc.raid.supply.SupplyDrops;
+import dev.apoc.raid.supply.SupplyKit;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
@@ -17,10 +18,13 @@ import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -32,13 +36,15 @@ import org.slf4j.Logger;
 
 /**
  * Development only (not in the jar): photographs supply crates: in the air, as their parachute falls, on the ground, open,
- * and from far off by their smoke. Runs with {@code ./gradlew :apoc-raid:runClient -PraidScenes=supply}; saves
+ * from far off by their smoke, and on water; and the ark's pods ({@code -PraidScenes=supply_pods}), one of each colour. Runs with
+ * {@code ./gradlew :apoc-raid:runClient -PraidScenes=supply}; saves
  * {@code screenshots/apoc-raid-supply-<scene>.png} and quits.
  */
 @EventBusSubscriber(modid = ApocRaid.MODID, value = Dist.CLIENT)
 public final class SupplyScenes {
     private static final Logger LOG = LogUtils.getLogger();
-    private static final boolean ENABLED = "supply".equals(System.getProperty("apoc.raid.scenes"));
+    private static final boolean PODS = "supply_pods".equals(System.getProperty("apoc.raid.scenes"));
+    private static final boolean ENABLED = PODS || "supply".equals(System.getProperty("apoc.raid.scenes"));
     /** Farther apart than smoke is seen. */
     private static final int GROUND = -60, APART = 1600;
     private static final int WARM_UP = 100, GIVE_UP = 1200;
@@ -54,14 +60,24 @@ public final class SupplyScenes {
     private record Scene(String name, Vec3 camera, Vec3 target, double from, boolean open, Predicate<SupplyCrate> ready, int after, int time) {}
 
     private static final Predicate<SupplyCrate> DOWN = crate -> crate.state() != SupplyCrate.State.FALLING, OPEN = crate -> crate.state() == SupplyCrate.State.OPEN;
-    private static final List<Scene> SCENES = List.of(
+    /** The ark's: the scene's kit is by its turn. */
+    private static final List<Scene> POD_SCENES = List.of(
+            new Scene("pod_falling", new Vec3(4, 2, -7), new Vec3(0, 6.5, 0), 12, false, crate -> crate.getY() < GROUND + 6, 0, 5000),
+            new Scene("pod_shut", new Vec3(1.9, 1.7, -2.6), new Vec3(-0.3, 0.7, 0), 2, false, DOWN, 270, 5000),
+            new Scene("pod_open", new Vec3(1.6, 2.5, -2.1), new Vec3(-0.1, 0.7, 0), 2, true, OPEN, 60, 5000),
+            new Scene("pod_near", new Vec3(9, 1.7, -26), new Vec3(0, 14, 0), 2, false, DOWN, 270, 5000),
+            new Scene("pod_flare", new Vec3(9, 1.7, -20), new Vec3(0, 10, 0), 120, false, crate -> crate.getY() < GROUND + 90, 0, 5000),
+            new Scene("pod_afloat", new Vec3(3.2, 2.2, -4.4), new Vec3(-0.2, 0.6, 0), 2, false, DOWN, 270, 5000));
+    private static final List<ResourceLocation> KITS = List.of(ApocRaid.id("green"), ApocRaid.id("blue"), ApocRaid.id("gold"), ApocRaid.id("green"), ApocRaid.id("blue"), ApocRaid.id("gold"));
+    private static final List<Scene> SCENES = PODS ? POD_SCENES : List.of(
             new Scene("falling", new Vec3(5, 2, -9), new Vec3(0, 11.5, 0), 20, false, crate -> crate.getY() < GROUND + 8, 0, 5000),
             new Scene("landing", new Vec3(4, 2.6, -8), new Vec3(-1, 2.2, 0), 3, false, crate -> DOWN.test(crate) && crate.settled(0) > 0.5f, 0, 5000),
             new Scene("shut", new Vec3(2.2, 1.9, -3), new Vec3(-0.6, 0.6, 0), 2, false, DOWN, 270, 5000),
             new Scene("shut_back", new Vec3(-3.4, 2.4, 3.4), new Vec3(0.4, 0.5, 0), 2, false, DOWN, 60, 5000),
             new Scene("open", new Vec3(1.6, 2.3, -2.4), new Vec3(-0.2, 0.6, 0), 2, true, OPEN, 40, 5000),
             new Scene("near", new Vec3(9, 1.7, -26), new Vec3(0, 14, 0), 2, false, DOWN, 270, 5000),
-            new Scene("far", new Vec3(60, 1.7, -300), new Vec3(0, 30, 0), 2, false, DOWN, 270, 5000));
+            new Scene("far", new Vec3(60, 1.7, -300), new Vec3(0, 30, 0), 2, false, DOWN, 270, 5000),
+            new Scene("afloat", new Vec3(3.2, 2.2, -4.4), new Vec3(-0.2, 0.6, 0), 2, false, DOWN, 270, 5000));
 
     private static int step = -2, ticks, since;
     private static boolean shoot;
@@ -75,7 +91,7 @@ public final class SupplyScenes {
         if (!ENABLED || drop == null || step < 0 || step >= SCENES.size()) return;
         ServerLevel level = event.getServer().overworld();
         Scene scene = SCENES.get(step);
-        if (drop.phase() == Drop.Phase.INBOUND) drop.backdate(Math.max(0, drop.until() - Regions.now(event.getServer())));
+        if (drop.phase() == Drop.Phase.INBOUND && !scene.name().equals("pod_flare")) drop.backdate(Math.max(0, drop.until() - Regions.now(event.getServer())));
         drop.crate().map(level::getEntity).ifPresent(entity -> {
             if (drop.phase() == Drop.Phase.FALLING && entity.getY() > GROUND + scene.from()) entity.moveTo(entity.getX(), GROUND + scene.from(), entity.getZ(), 180, 0);
             if (scene.open() && drop.phase() == Drop.Phase.LANDED) Supplies.open((SupplyCrate) entity);
@@ -160,6 +176,21 @@ public final class SupplyScenes {
             for (Drop old : all.all()) Supplies.end(server, all, old);
             SummaryScenes.player(server).teleportTo(level, eye.x, eye.y - 1.62, eye.z, yaw, pitch);
             level.getChunk(at);
+            if (scene.name().endsWith("afloat")) {
+                for (BlockPos p : BlockPos.betweenClosed(at.offset(-7, -3, -7), at.offset(7, -1, 7))) level.setBlockAndUpdate(p, Blocks.WATER.defaultBlockState());
+            }
+            if (PODS) {
+                ServerPlayer player = SummaryScenes.player(server);
+                Drop pod = Supplies.callPod(player, KITS.get(step), SupplyKit.LOADER.entries().get(KITS.get(step)), RaidConfig.pods());
+                Supplies.comeHere(level, pod, at, RaidConfig.supplies());
+                if (scene.name().equals("pod_flare")) {
+                    // The smoke of the flare, as the one who fired it has it: well up by the time the pod is seen.
+                    SupplyKit kit = SupplyKit.LOADER.entries().get(KITS.get(step));
+                    Supplies.markFlare(level, Vec3.atBottomCenterOf(at), kit, RaidConfig.pods());
+                }
+                drop = pod;
+                return;
+            }
             Drop one = Supplies.send(server, all, new Supplies.Area(level, at, 0), Optional.of(ApocRaid.id("weapons")), level.getRandom()).orElseThrow();
             Supplies.comeHere(level, one, at, RaidConfig.supplies());
             drop = one;

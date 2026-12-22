@@ -1,0 +1,16 @@
+{
+  "colour": "#3FA34D",
+  "ammo": {"worth": 120, "magazines": 2},
+  "crate": [
+    {"item": "apoc_gear:m67_grenade", "count": 2},
+    {"item": "apoc_gear:m84_flashbang", "count": 2},
+    {"item": "apoc_medical:bandage", "count": 6},
+    {"item": "apoc_medical:hemostatic_dressing", "count": 2},
+    {"item": "apoc_medical:tourniquet", "count": 1},
+    {"item": "apoc_medical:painkiller", "count": 2},
+    {"item": "apoc_guns:armor_repair_kit", "count": 1}
+  ],
+  "person": [
+    {"item": "apoc_raid:ration_can", "count": 1}
+  ]
+}

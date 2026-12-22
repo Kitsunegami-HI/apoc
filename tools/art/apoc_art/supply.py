@@ -274,17 +274,11 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.core.Direction;
 
 /**
- * The survivors' supply crate. Written by tools/art (supply.py): change that, not this.
- *
- * <p>As vanilla's entity models are: its front towards -z, the ground at y = 24. {@link SupplyCrateRenderer} moves its
- * parts by name: {@code crate}; {@code lid}, hinged at the back ({@code xRot}); {@code parachute}, held by the lid, in the
- * air; {@code cloth}, the parachute on the ground beside it.
+ * @DOC@
  */
-public final class SupplyCrateModel {
-    private static final Set<Direction> SIDES = EnumSet.of(Direction.WEST, Direction.NORTH, Direction.EAST, Direction.SOUTH);
-    private static final Set<Direction> FRONT = EnumSet.of(Direction.NORTH);
-
-    private SupplyCrateModel() {}
+public final class @CLASS@ {
+@SETS@
+    private @CLASS@() {}
 
     public static LayerDefinition createBodyLayer() {
         MeshDefinition mesh = new MeshDefinition();
@@ -296,13 +290,30 @@ public final class SupplyCrateModel {
 '''
 
 
+FACE_SETS = {'SIDES': 'Direction.WEST, Direction.NORTH, Direction.EAST, Direction.SOUTH', 'FRONT': 'Direction.NORTH', 'BACK': 'Direction.SOUTH'}
+
+
+def model_class(root, name: str, m: Model, size: int, doc: str):
+    """Writes a model's Java class."""
+    java = root / f'apoc-raid/src/main/java/dev/apoc/raid/client/supply/{name}.java'
+    java.parent.mkdir(parents=True, exist_ok=True)
+    body = '\n'.join('        ' + line for line in m.java())
+    sets = ''.join(f'    private static final Set<Direction> {k} = EnumSet.of({v});\n' for k, v in FACE_SETS.items() if f', {k})' in body)
+    text = JAVA
+    for key, value in (('DOC', doc), ('CLASS', name), ('SETS', sets), ('BODY', body), ('SIZE', str(size))):
+        text = text.replace(f'@{key}@', value)
+    java.write_text(text, encoding='utf-8', newline='\n')
+    return java
+
+
 def export(root) -> list:
     from .export import assets
     m = build()
     texture, _ = m.paint(SIZE)
     out = assets(root, 'raid', 'apoc_raid')
-    java = root / 'apoc-raid/src/main/java/dev/apoc/raid/client/supply/SupplyCrateModel.java'
-    java.parent.mkdir(parents=True, exist_ok=True)
-    body = '\n'.join('        ' + line for line in m.java())
-    java.write_text(JAVA.replace('@BODY@', body).replace('@SIZE@', str(SIZE)), encoding='utf-8', newline='\n')
+    java = model_class(root, 'SupplyCrateModel', m, SIZE, '''The survivors' supply crate. Written by tools/art (supply.py): change that, not this.
+ *
+ * <p>As vanilla's entity models are: its front towards -z, the ground at y = 24. {@link SupplyCrateRenderer} moves its
+ * parts by name: {@code crate}; {@code lid}, hinged at the back ({@code xRot}); {@code parachute}, held by the lid, in the
+ * air; {@code cloth}, the parachute on the ground beside it.''')
     return [texture.save(out / 'textures/entity/supply_crate.png'), java, *write_items(out, [('survivor_flare', survivor_flare)])]

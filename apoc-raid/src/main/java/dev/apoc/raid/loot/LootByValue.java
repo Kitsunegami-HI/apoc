@@ -178,6 +178,21 @@ public final class LootByValue {
         return value > 0 ? value : guess(stack) * stack.getCount();
     }
 
+    /** One ordinary round of what {@code gun} fires; empty if no gun mod knows it. */
+    public static ItemStack round(ItemStack gun) {
+        return GUNS.stream().map(guns -> guns.round(gun)).filter(stack -> !stack.isEmpty()).findFirst().orElse(ItemStack.EMPTY);
+    }
+
+    /** A magazine for {@code gun}, full of {@code round}; empty if it takes none. */
+    public static ItemStack magazine(ItemStack gun, ItemStack round) {
+        return GUNS.stream().map(guns -> guns.magazine(gun, round)).filter(stack -> !stack.isEmpty()).findFirst().orElse(ItemStack.EMPTY);
+    }
+
+    /** How many rounds are in {@code magazine}. */
+    public static int holds(ItemStack magazine) {
+        return GUNS.stream().mapToInt(guns -> guns.holds(magazine)).max().orElse(0);
+    }
+
     private static List<LootPool.Entry> known(List<LootPool.Entry> items) {
         return items.stream().filter(e -> GUNS.stream().allMatch(guns -> guns.known(e.item()))).toList();
     }

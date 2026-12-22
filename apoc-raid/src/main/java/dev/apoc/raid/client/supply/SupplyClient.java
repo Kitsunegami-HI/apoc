@@ -14,6 +14,7 @@ public final class SupplyClient {
 
     public static void models(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(SupplyCrateRenderer.LAYER, SupplyCrateModel::createBodyLayer);
+        event.registerLayerDefinition(SupplyCrateRenderer.POD_LAYER, SupplyPodModel::createBodyLayer);
     }
 
     public static void setup() {
