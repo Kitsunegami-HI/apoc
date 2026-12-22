@@ -63,6 +63,8 @@ public final class AnomalyScenes {
         GROUPS.put("relics", RelicScenes::all);
         GROUPS.put("relic_effects", RelicEffectScenes::all);
         GROUPS.put("spot", SpotScenes::all);
+        GROUPS.put("column", ColumnScenes::all);
+        GROUPS.put("bubble", BubbleScenes::all);
         GROUPS.put("clouds", CloudScenes::all);
         GROUPS.put("corridor", CorridorScenes::all);
         GROUPS.put("lightning", LightningScenes::all);

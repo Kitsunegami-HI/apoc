@@ -178,6 +178,14 @@ public final class AnomalyEntity extends Entity implements IEntityWithComplexSpa
         return k == null || phase() != Phase.SPENT ? 0 : Math.max(0, k.recover() - age());
     }
 
+    /**
+     * Whether it does anything at all to who is in it: it is of a kind there is, is not spent, and a player is about
+     * ({@link #WATCHED}). For what is not done from here but as each of them ticks, on either side.
+     */
+    public boolean awake() {
+        return watched && phase() != Phase.SPENT && kind() != null;
+    }
+
     private void go(Phase phase) {
         entityData.set(PHASE, (byte) phase.ordinal());
         entityData.set(SINCE, level().getGameTime());
@@ -234,6 +242,7 @@ public final class AnomalyEntity extends Entity implements IEntityWithComplexSpa
         About.here(this);
         AnomalyKind k = kind();
         if (k != null) moveAlong(k);
+        if (tickCount % LOOK == 1) watched = level().hasNearbyAlivePlayer(getX(), getY(), getZ(), WATCHED);
         if (!(level() instanceof ServerLevel server)) {
             if (k != null) k.behaviour().clientTick(this);
             return;
@@ -242,7 +251,6 @@ public final class AnomalyEntity extends Entity implements IEntityWithComplexSpa
             discard();
             return;
         }
-        if (tickCount % LOOK == 1) watched = server.hasNearbyAlivePlayer(getX(), getY(), getZ(), WATCHED);
         if (!watched) return;
         k.behaviour().tick(this, server);
         switch (phase()) {

@@ -24,7 +24,11 @@ public final class Anomalies {
 
     static {
         BEHAVIOURS.register("crusher", () -> Crusher.TYPE);
+        BEHAVIOURS.register("inverted_column", () -> InvertedColumn.TYPE);
+        BEHAVIOURS.register("slow_bubble", () -> SlowBubble.TYPE);
         sounds("crusher", "hum", "goes_off", "returns");
+        sounds("inverted_column", "hum");
+        sounds("slow_bubble", "hum");
         sounds("calling_ring", "toll");
         sounds("thunder_core", "strike", "shock");
         sounds("seeking_cone", "chime");
