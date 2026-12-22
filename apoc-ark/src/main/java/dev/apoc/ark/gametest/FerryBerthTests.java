@@ -86,9 +86,9 @@ public final class FerryBerthTests {
     static final String PICKUP_PAD = "apoc_ark.ferry_pickup_pad", LATE_PAD = "apoc_ark.ferry_late_pad";
     private static final int TIMEOUT = 2400;
     /** The flat overworld's ground: where one's feet are, standing on it. */
-    static final int FEET = -60;
+    private static final int FEET = -60;
     private static final List<SafehouseQuery.Safehouse> ON = new CopyOnWriteArrayList<>();
-    static final List<PickupQuery.Pad> PADS = new CopyOnWriteArrayList<>();
+    private static final List<PickupQuery.Pad> PADS = new CopyOnWriteArrayList<>();
     /** Who has landed, and how. */
     private static final Map<ServerPlayer, LandingEvent> LANDED = new HashMap<>();
     private static final Consumer<LandingEvent> LISTENER = e -> LANDED.put(e.player(), e);
@@ -750,13 +750,13 @@ public final class FerryBerthTests {
     }
 
     /** A pad at the camp, raised, clear of anyone set down there before. */
-    private static final BlockPos CAMP_PAD = new BlockPos(ArkDimensionTests.ANCHOR, FEET + 5, ArkDimensionTests.ANCHOR);
+    static final BlockPos CAMP_PAD = new BlockPos(ArkDimensionTests.ANCHOR, FEET + 5, ArkDimensionTests.ANCHOR);
 
     /**
      * Builds the pad at {@link #CAMP_PAD} and has it be one, those left standing on it by tests before logging out; or
      * takes it away again.
      */
-    private static void campPad(ServerLevel surface, boolean there) {
+    static void campPad(ServerLevel surface, boolean there) {
         surface.getChunk(SectionPos.blockToSectionCoord(CAMP_PAD.getX()), SectionPos.blockToSectionCoord(CAMP_PAD.getZ()));
         for (ServerPlayer p : List.copyOf(surface.players())) {
             boolean on = Math.abs(p.getX() - CAMP_PAD.getX() - 0.5) <= 3.5 && Math.abs(p.getZ() - CAMP_PAD.getZ() - 0.5) <= 3.5

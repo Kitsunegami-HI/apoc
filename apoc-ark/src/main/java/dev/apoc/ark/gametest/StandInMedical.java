@@ -35,7 +35,8 @@ final class StandInMedical implements MedicalApi {
 
     @SubscribeEvent
     static void onConstruct(FMLConstructModEvent event) {
-        if (!ModList.get().isLoaded("apoc_medical")) ApocServices.provide(MedicalApi.KEY, new StandInMedical(), ApocArk.MODID);
+        // apoc-companion has a stand-in of its own, for its tests with the ferry.
+        if (!ModList.get().isLoaded("apoc_medical") && !ModList.get().isLoaded("apoc_companion")) ApocServices.provide(MedicalApi.KEY, new StandInMedical(), ApocArk.MODID);
     }
 
     static void down(LivingEntity entity, boolean down) {
