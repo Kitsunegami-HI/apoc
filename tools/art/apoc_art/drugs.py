@@ -1,5 +1,5 @@
 """apoc-medical's other items, in the look of the first ten (see {@code medical}): the drugs for illnesses and radiation, what
-the infection is fought with, the health scanner, the thermometer and the miasma meter. Each drug has a colour of its own: blue for colds,
+the infection is fought with, the health scanner, the thermometer, the miasma meter and the Geiger counter. Each drug has a colour of its own: blue for colds,
 green for the stomach, yellow and black for radiation, red for infections, violet for miasma.
 """
 from __future__ import annotations
@@ -272,6 +272,63 @@ def miasma_meter() -> Canvas:
          'R': RED[3], 'g': JADE[3]})
 
 
+# The Geiger counter's needle over its dial, from the pin at the middle of the bottom edge: at rest, and at more and more.
+NEEDLES = {'rest': ((6, 9), (5, 8), (4, 8)), 'low': ((6, 8), (5, 7)), 'mid': ((7, 8), (8, 7)), 'high': ((8, 9), (9, 8), (10, 8))}
+
+
+def geiger(needle: str, on: bool) -> Canvas:
+    """A yellow metal box by its handle: a dial from green to red behind glass, a lamp and a knob beside it, and the slots of
+    its loudspeaker under them. On, the dial and the lamp are lit, and the needle is at what it reads."""
+    y, k, w = HAZARD, P.IRON, P.CALCITE
+    c = art("""
+................
+....kkkkkkkk....
+....k......k....
+..YYYYYYYYYYYYY.
+..YybbbbbbbyyyO.
+..YbGGGGGGGbyLO.
+..YbjjvvoRRbyyO.
+..YbGGGGGGGbyyO.
+..YbGGGGGGGbyhO.
+..YbGGGpGGGbyHO.
+..YybbbbbbbyyyO.
+..YyyyyyyyyyyyO.
+..YybybybybybyO.
+..OOOOOOOOOOOOO.
+...kk......kk...
+................
+""", {'k': k[2], 'Y': y[5], 'y': y[4], 'O': y[2], 'b': P.CHARCOAL[1], 'G': w[6] if on else w[4], 'j': JADE[3] if on else JADE[2],
+         'v': y[5] if on else y[3], 'o': AI2[4] if on else AI2[3], 'R': RED[3] if on else RED[2], 'p': P.CHARCOAL[0],
+         'L': (255, 90, 60, 255) if on else RED[0], 'h': P.CHARCOAL[1], 'H': P.CHARCOAL[3]})
+    for x, row in NEEDLES[needle]:
+        c.put(x, row, RED[1] if on else P.CHARCOAL[0])
+    return c
+
+
+def geiger_counter() -> Canvas:
+    return geiger('rest', False)
+
+
+def geiger_counter_on() -> Canvas:
+    return geiger('rest', True)
+
+
+def geiger_counter_low() -> Canvas:
+    return geiger('low', True)
+
+
+def geiger_counter_mid() -> Canvas:
+    return geiger('mid', True)
+
+
+def geiger_counter_high() -> Canvas:
+    return geiger('high', True)
+
+
+# What the counter shows (client/GeigerDial, the item property apoc_medical:geiger), from each value on.
+GEIGER_LOOKS = ((0.2, 'on'), (0.4, 'low'), (0.6, 'mid'), (0.8, 'high'))
+
+
 def inhibitor() -> Canvas:
     b, g, r, w = BRASS, GOLD, RED, P.CALCITE
     return art("""
@@ -390,9 +447,15 @@ def chelating_injector() -> Canvas:
 
 
 ITEMS = (cold_medicine, stomach_medicine, iodine_tablets, rad_kit, radiation_medicine, chelating_injector, iv_bag, miasma_medicine,
-         antibiotics, disinfectant, health_scanner, thermometer, miasma_meter, inhibitor, purifying_core, warding_charm)
+         antibiotics, disinfectant, health_scanner, thermometer, miasma_meter, geiger_counter, geiger_counter_on, geiger_counter_low,
+         geiger_counter_mid, geiger_counter_high, inhibitor, purifying_core, warding_charm)
 
 
 def export(root) -> list:
-    from .export import assets
-    return write_items(assets(root, 'medical', 'apoc_medical'), [(f.__name__, f) for f in ITEMS])
+    from .export import assets, model_json
+    into = assets(root, 'medical', 'apoc_medical')
+    out = write_items(into, [(f.__name__, f) for f in ITEMS])
+    (into / 'models/item/geiger_counter.json').write_text(model_json({
+        'parent': 'minecraft:item/generated', 'textures': {'layer0': 'apoc_medical:item/geiger_counter'},
+        'overrides': [{'predicate': {'apoc_medical:geiger': at}, 'model': f'apoc_medical:item/geiger_counter_{look}'} for at, look in GEIGER_LOOKS]}), encoding='utf-8')
+    return out

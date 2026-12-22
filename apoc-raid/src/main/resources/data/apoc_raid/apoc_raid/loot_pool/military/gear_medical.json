@@ -6,6 +6,7 @@
     {"item": "apoc_medical:hazmat_chestplate", "weight": 2, "worth": 40},
     {"item": "apoc_medical:hazmat_leggings", "weight": 2, "worth": 35},
     {"item": "apoc_medical:hazmat_boots", "weight": 2, "worth": 20},
+    {"item": "apoc_medical:geiger_counter", "weight": 3, "worth": 20},
     {"item": "apoc_medical:folding_surgery_bed", "weight": 1, "worth": 250}
   ]
 }

@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "apoc_medical:item/geiger_counter"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "apoc_medical:geiger": 0.2
+      },
+      "model": "apoc_medical:item/geiger_counter_on"
+    },
+    {
+      "predicate": {
+        "apoc_medical:geiger": 0.4
+      },
+      "model": "apoc_medical:item/geiger_counter_low"
+    },
+    {
+      "predicate": {
+        "apoc_medical:geiger": 0.6
+      },
+      "model": "apoc_medical:item/geiger_counter_mid"
+    },
+    {
+      "predicate": {
+        "apoc_medical:geiger": 0.8
+      },
+      "model": "apoc_medical:item/geiger_counter_high"
+    }
+  ]
+}

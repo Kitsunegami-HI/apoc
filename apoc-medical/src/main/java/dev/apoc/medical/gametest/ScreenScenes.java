@@ -73,7 +73,7 @@ import org.slf4j.Logger;
 public final class ScreenScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final String SCENES = System.getProperty("apoc.medical.scenes", "");
-    private static final boolean ENABLED = SCENES.equals("screen") || SCENES.equals("lamp");
+    private static final boolean ENABLED = SCENES.equals("screen") || SCENES.equals("lamp") || SCENES.equals("geiger");
     /** Ticks to let things settle, and to wait for anything before giving up on the run. */
     private static final int SETTLE = 20, PATIENCE = 600;
     private static final int GROUND = -60;
@@ -181,7 +181,37 @@ public final class ScreenScenes {
             }, mc -> mc.screen == null && mc.player.getMainHandItem().is(MedicalItems.PURIFYING_LAMP_ITEM.get()), "lamps"),
             new Step(mc -> onServer(mc, p -> p.serverLevel().setDayTime(18000)), mc -> mc.level.getDayTime() % 24000 >= 18000, "lamps-night"),
             new Step(mc -> mc.setScreen(new InventoryScreen(mc.player)), mc -> mc.screen instanceof InventoryScreen, "lamps-inventory"))).toList();
-    private static final List<Step> STEPS = SCENES.equals("lamp") ? LAMP : SCREEN;
+    /**
+     * {@code -PmedicalScenes=geiger}: the Geiger counter instead, off, on, and in more and more radiation; then only in the
+     * inventory; in someone's hand. Each stands for some seconds, and the clicks played are counted ({@link GeigerScenes}).
+     */
+    private static final List<Step> GEIGER = Stream.concat(SCREEN.stream().limit(3), Stream.of(
+            new Step(mc -> {
+                mc.getTutorial().setStep(TutorialSteps.NONE);
+                mc.options.pauseOnLostFocus = false;
+                window(mc, 1600, 900, 3);
+                onServer(mc, p -> GeigerScenes.set(p, false, true, 1));
+            }, mc -> mc.screen == null && GeigerScenes.stood("off", 0), "geiger-off"),
+            geiger("on", 0, true),
+            geiger("low", 0.1, true),
+            geiger("mid", 1, true),
+            geiger("high", 8, true),
+            geiger("pack", 1, false),
+            new Step(mc -> mc.setScreen(new InventoryScreen(mc.player)), mc -> mc.screen instanceof InventoryScreen, "geiger-inventory"),
+            new Step(mc -> {
+                mc.screen.onClose();
+                mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+                onServer(mc, p -> GeigerScenes.set(p, true, true, 3));
+            }, mc -> GeigerScenes.stood("third", 3), "geiger-third"))).toList();
+    private static final List<Step> STEPS = switch (SCENES) {
+        case "lamp" -> LAMP;
+        case "geiger" -> GEIGER;
+        default -> SCREEN;
+    };
+
+    private static Step geiger(String name, double dose, boolean held) {
+        return new Step(mc -> onServer(mc, p -> GeigerScenes.set(p, true, held, dose)), mc -> GeigerScenes.stood(name, dose), "geiger-" + name);
+    }
 
     private static int step = -1, ticks;
     private static boolean shoot;

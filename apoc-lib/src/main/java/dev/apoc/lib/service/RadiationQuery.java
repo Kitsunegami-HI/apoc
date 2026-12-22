@@ -10,7 +10,8 @@ import net.minecraft.world.phys.Vec3;
  * Where there is radiation, and how much (decided item 57). That of places is provided by apoc-facility, whose radiation
  * sources it comes from; what else gives it off, wherever it is taken, is {@link #add added} (apoc-anomaly's relics, lib
  * 1.42.0). Without either there is none. apoc-medical has people take it in; apoc-raid has more to find where it is. Nobody
- * is told of it: what says so is a sign at the entrance, and falling ill. Asked on the server thread. Lib 1.11.0.
+ * is told of it: what says so is a sign at the entrance, a Geiger counter (apoc-medical) if they have one switched on,
+ * and falling ill. Asked on the server thread. Lib 1.11.0.
  */
 public interface RadiationQuery {
     /**

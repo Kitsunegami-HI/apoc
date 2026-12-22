@@ -122,6 +122,7 @@
     "apoc_medical:health_scanner": 40,
     "apoc_medical:thermometer": 6,
     "apoc_medical:miasma_meter": 8,
+    "apoc_medical:geiger_counter": 20,
     "apoc_medical:purifying_lamp": 90,
     "apoc_medical:surgery_kit": 50,
     "apoc_medical:civilian_kit": 12,
