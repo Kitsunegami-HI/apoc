@@ -25,6 +25,10 @@ public final class Anomalies {
     static {
         BEHAVIOURS.register("crusher", () -> Crusher.TYPE);
         sounds("crusher", "hum", "goes_off", "returns");
+        sounds("calling_ring", "toll");
+        sounds("thunder_core", "strike", "shock");
+        sounds("seeking_cone", "chime");
+        sounds("sealing_case", "open", "close");
     }
 
     private Anomalies() {}

@@ -120,10 +120,102 @@ def crusher_returns():
     return finish(y, 0.5, fade=0.3)
 
 
+def struck(t, partials, rng):
+    """What rings after a blow: (Hz, how loud, how long it lasts in s) each, all of them setting off together."""
+    y = np.zeros_like(t)
+    for hz, a, lasts in partials:
+        y += a * np.sin(TAU * hz * t + rng.uniform(0, 0.6)) * np.exp(-t / lasts)
+    return y * np.clip(t / 0.0015, 0, 1)
+
+
+def calling_ring_toll():
+    """A bead against a bronze ring. A ring's tones are no bell's: 1, 2.8, 5.4 and 8.8 times the lowest; each is two a little apart, so it wavers as it dies away."""
+    rng = np.random.default_rng(21)
+    t = clock(3.6)
+    low, each = 294, []
+    for times, a, lasts in ((1, 1, 1.5), (2.83, 0.75, 0.95), (5.42, 0.4, 0.45), (8.77, 0.22, 0.2)):
+        each += [(low * times, a, lasts), (low * times * 1.0045 + 0.7, 0.7 * a, lasts * 0.9)]
+    y = struck(t, each, rng)
+    y += 0.5 * noise(rng, len(t), 1800, 7000) * np.exp(-t / 0.006)
+    return finish(y * np.clip((3.6 - t) / 0.8, 0, 1), 0.85, fade=0.01)
+
+
+def arc(rng, t, rate, lasts):
+    """An electric arc: a crackle that comes and goes `rate` times a second, dying away over `lasts`."""
+    phase = np.cumsum(rate * (1 + 0.25 * band(rng.standard_normal(len(t)), 0, 18) * 40)) / FS
+    teeth = np.clip(1 - (phase % 1) * 3.2, 0, 1)
+    return (0.8 * noise(rng, len(t), 900, 9000) + 0.5 * noise(rng, len(t), 250, 1200)) * teeth * np.exp(-t / lasts)
+
+
+def thunder_core_strike():
+    """A crack like a whip's, the arc buzzing after it and a low thump under both."""
+    rng = np.random.default_rng(31)
+    t = clock(0.95)
+    y = 2.2 * noise(rng, len(t), 1200, 12000) * np.exp(-t / 0.012) + 1.1 * arc(rng, t, 96, 0.16)
+    y += 1.3 * np.sin(TAU * np.cumsum(48 + 90 * np.exp(-t / 0.04)) / FS) * np.exp(-t / 0.13)
+    # It leaps over once more.
+    late = np.clip(t - 0.21, 0, None)
+    y += 0.8 * noise(rng, len(t), 1600, 10000) * np.exp(-late / 0.01) * (t > 0.21)
+    # A breath before it: the ogg smears so hard a start a little forwards, and that is not to be cut off.
+    return finish(np.concatenate([np.zeros(FS // 50), y]), 0.9, fade=0.004)
+
+
+def thunder_core_shock():
+    """The same core getting at its own holder: no crack, only a wet, short buzz."""
+    rng = np.random.default_rng(32)
+    t = clock(0.55)
+    y = arc(rng, t, 118, 0.14) + 0.45 * noise(rng, len(t), 900, 6000) * np.exp(-t / 0.01)
+    y += 0.35 * sig.square(TAU * 100 * t, 0.3) * np.exp(-t / 0.12)
+    return finish(np.concatenate([np.zeros(FS // 50), band(y, 120, 9000)]), 0.7, fade=0.004)
+
+
+def seeking_cone_chime():
+    """Glass touched twice, high and clear, the second a fourth above the first."""
+    rng = np.random.default_rng(41)
+    t = clock(1.9)
+    y = np.zeros_like(t)
+    for at, hz, a in ((0, 1180, 0.8), (0.17, 1573, 1)):
+        after = np.clip(t - at, 0, None)
+        y += a * (t >= at) * struck(after, ((hz, 1, 0.5), (hz * 1.004, 0.6, 0.45), (hz * 2.76, 0.3, 0.16), (hz * 5.4, 0.12, 0.05)), rng)
+    return finish(y * np.clip((1.9 - t) / 0.5, 0, 1), 0.7, fade=0.005)
+
+
+def latch(rng, t, at, low):
+    """A steel latch falling to."""
+    after = np.clip(t - at, 0, None)
+    ring = struck(after, ((low, 0.8, 0.03), (low * 2.3, 0.5, 0.02), (low * 4.1, 0.3, 0.012)), rng)
+    return (t >= at) * (ring + 0.5 * noise(rng, len(t), 1500, 8000) * np.exp(-after / 0.004))
+
+
+def sealing_case_open():
+    """Two latches, and air let in."""
+    rng = np.random.default_rng(51)
+    t = clock(0.75)
+    y = latch(rng, t, 0.005, 620) + 0.8 * latch(rng, t, 0.075, 700)
+    late = np.clip(t - 0.1, 0, None)
+    y += 0.22 * noise(rng, len(t), 1200, 6500) * (t > 0.1) * np.clip(late / 0.03, 0, 1) * np.exp(-late / 0.14)
+    return finish(y, 0.55, fade=0.004)
+
+
+def sealing_case_close():
+    """The lid down on its lining, then the latches."""
+    rng = np.random.default_rng(52)
+    t = clock(0.6)
+    y = 1.4 * np.sin(TAU * np.cumsum(95 + 70 * np.exp(-t / 0.02)) / FS) * np.exp(-t / 0.05) * np.clip(t / 0.002, 0, 1)
+    y += 0.4 * noise(rng, len(t), 200, 1500) * np.exp(-t / 0.02) + latch(rng, t, 0.12, 560) + 0.8 * latch(rng, t, 0.19, 640)
+    return finish(y, 0.6, fade=0.004)
+
+
 SOUNDS = {
     "crusher/hum": crusher_hum,
     "crusher/goes_off": crusher_goes_off,
     "crusher/returns": crusher_returns,
+    "calling_ring/toll": calling_ring_toll,
+    "thunder_core/strike": thunder_core_strike,
+    "thunder_core/shock": thunder_core_shock,
+    "seeking_cone/chime": seeking_cone_chime,
+    "sealing_case/open": sealing_case_open,
+    "sealing_case/close": sealing_case_close,
 }
 LOOPS = {"crusher/hum"}
 

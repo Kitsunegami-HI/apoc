@@ -9,7 +9,6 @@ import dev.apoc.anomaly.marker.MarkerBlockEntity;
 import dev.apoc.anomaly.marker.Markers;
 import dev.apoc.anomaly.marker.RelicMarkerBlockEntity;
 import dev.apoc.anomaly.relic.LyingRelic;
-import dev.apoc.anomaly.relic.RelicItems;
 import dev.apoc.anomaly.relic.Relics;
 import dev.apoc.lib.region.SurgePhase;
 import dev.apoc.lib.service.RegionQuery;
@@ -148,7 +147,7 @@ public final class MarkerGameTests {
         h.startSequence()
                 .thenExecuteAfter(3, () -> {
                     LyingRelic one = marker[0].one();
-                    h.assertTrue(one != null && one.getItem().is(RelicItems.GLOW_ICOSAHEDRON.get()) && !one.shouldBeSaved(), "there is " + one);
+                    h.assertTrue(one != null && Relics.of(one.getItem()) != null && !one.shouldBeSaved(), "there is " + one);
                     // As when its chunk is loaded again.
                     marker[0] = again(h, at, marker[0]);
                 })
@@ -157,7 +156,7 @@ public final class MarkerGameTests {
                     h.assertTrue(one != null && h.getLevel().getEntitiesOfClass(LyingRelic.class, new AABB(one.blockPosition()).inflate(4)).size() == 1, "loaded again, there is " + one);
                     h.assertTrue(near(one.position(), Vec3.atBottomCenterOf(h.absolutePos(at)).add(0, 0.35, 0)), "it does not hang still: " + one.position());
                     one.playerTouch(p);
-                    h.assertTrue(p.getInventory().contains(new net.minecraft.world.item.ItemStack(RelicItems.GLOW_ICOSAHEDRON.get())) && one.isRemoved(), "it cannot be picked up");
+                    h.assertTrue(p.getInventory().items.stream().anyMatch(s -> Relics.of(s) != null) && one.isRemoved(), "it cannot be picked up");
                     marker[0] = again(h, at, marker[0]);
                 })
                 .thenExecuteAfter(25, () -> {

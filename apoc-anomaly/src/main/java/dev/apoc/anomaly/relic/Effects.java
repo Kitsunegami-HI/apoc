@@ -8,10 +8,13 @@ import dev.apoc.anomaly.field.About;
 import dev.apoc.anomaly.field.AnomalyEntity;
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.service.RadiationQuery;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -20,9 +23,11 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.VanillaGameEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /** What relics can do that more than one of them does. What only one does is best in a file of its own. */
@@ -38,6 +43,15 @@ public final class Effects {
         TYPES.register("quiet", () -> Quiet.TYPE);
         TYPES.register("rouse", () -> Rouse.TYPE);
         TYPES.register("glow", () -> Glow.TYPE);
+        TYPES.register("mend", () -> Mend.TYPE);
+        TYPES.register("muffle", () -> Muffle.TYPE);
+        TYPES.register("tossed", () -> Tossed.TYPE);
+        TYPES.register("discharge", () -> Thunder.Discharge.TYPE);
+        TYPES.register("shock", () -> Thunder.Shock.TYPE);
+        TYPES.register("seek", () -> Seek.TYPE);
+        TYPES.register("chime", () -> Chime.TYPE);
+        TYPES.register("warmth", () -> Warmth.TYPE);
+        TYPES.register("beacon", () -> Beacon.TYPE);
     }
 
     private Effects() {}
@@ -45,6 +59,7 @@ public final class Effects {
     static void register(IEventBus modBus) {
         TYPES.register(modBus);
         Glow.register(modBus);
+        Shown.register(modBus);
         RadiationQuery.add(Effects::radiation);
     }
 
@@ -118,12 +133,17 @@ public final class Effects {
         }
     }
 
-    /** Makes a noise every {@code every} seconds, so loud. */
-    public record Noise(float loudness, int every) implements RelicEffect {
+    /** Makes a noise every {@code every} seconds, so loud; with a {@code sound}, players hear it as far as it carries. */
+    public record Noise(float loudness, int every, Optional<Holder<SoundEvent>> sound) implements RelicEffect {
         public static final MapCodec<Noise> TYPE = RecordCodecBuilder.mapCodec(i -> i.group(
                 Codec.floatRange(0, 256).fieldOf("loudness").forGetter(Noise::loudness),
-                ExtraCodecs.POSITIVE_INT.optionalFieldOf("every", 5).forGetter(Noise::every)
+                ExtraCodecs.POSITIVE_INT.optionalFieldOf("every", 5).forGetter(Noise::every),
+                SoundEvent.CODEC.optionalFieldOf("sound").forGetter(Noise::sound)
         ).apply(i, Noise::new));
+
+        public Noise(float loudness, int every) {
+            this(loudness, every, Optional.empty());
+        }
 
         @Override
         public MapCodec<Noise> codec() {
@@ -132,9 +152,15 @@ public final class Effects {
 
         @Override
         public void source(ServerLevel level, Relics.Source source, Relic.Working working) {
-            if (level.getServer().getTickCount() / 20 % every == 0) {
-                NoiseEvent.post(level, source.pos(), loudness, ApocAnomaly.id("relic"), source.at() instanceof LivingEntity who ? who : null);
-            }
+            if (level.getServer().getTickCount() / 20 % every == 0) make(level, source, loudness, sound);
+        }
+
+        /** {@code source} makes a noise, once. */
+        static void make(ServerLevel level, Relics.Source source, float loudness, Optional<Holder<SoundEvent>> sound) {
+            NoiseEvent.post(level, source.pos(), loudness, ApocAnomaly.id("relic"), source.at() instanceof LivingEntity who ? who : null);
+            // A sound of volume 1 is heard for 16 blocks, and one of more for as many times that.
+            Vec3 at = source.pos();
+            sound.ifPresent(s -> level.playSound(null, at.x, at.y, at.z, s, SoundSource.PLAYERS, Math.max(1, loudness / 16), 1));
         }
     }
 
@@ -148,15 +174,29 @@ public final class Effects {
         }
     }
 
-    @SubscribeEvent
-    static void making(NoiseEvent.Making event) {
+    private static float quiet(ServerLevel level, Vec3 at) {
         // Of several, the one that does the most: they are no quieter together.
         AtomicReference<Float> most = new AtomicReference<>(1f);
-        Relics.working(event.level(), Quiet.class, (source, working) -> {
+        Relics.working(level, Quiet.class, (source, working) -> {
             float by = ((Quiet) working.effect()).by();
-            if (source.pos().distanceTo(event.pos()) <= working.radius() + 1 && Math.abs(by - 1) > Math.abs(most.get() - 1)) most.set(by);
+            if (source.pos().distanceTo(at) <= working.radius() + 1 && Math.abs(by - 1) > Math.abs(most.get() - 1)) most.set(by);
         });
-        if (most.get() != 1) event.scale(most.get());
+        return most.get();
+    }
+
+    @SubscribeEvent
+    static void making(NoiseEvent.Making event) {
+        float by = quiet(event.level(), event.pos());
+        if (by != 1) event.scale(by);
+    }
+
+    /**
+     * The game's own vibrations (a door, a block broken) carry as far as their kind does, which nobody can change, and
+     * apoc-mobs hears those as well: where it is quiet they do not go out at all, or half a noise would be heard whole.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void vibration(VanillaGameEvent event) {
+        if (event.getLevel() instanceof ServerLevel level && quiet(level, event.getEventPosition()) < 1) event.setCanceled(true);
     }
 
     /** Sets off the anomalies within the working's radius of it, each as it comes near. */

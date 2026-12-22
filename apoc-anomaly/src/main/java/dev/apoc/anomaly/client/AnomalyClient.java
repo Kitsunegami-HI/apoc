@@ -16,6 +16,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.client.event.sound.SoundEngineLoadEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 
 /** apoc-anomaly's client side: its renderers, and what tells of an anomaly near ({@link AnomalySigns}). */
@@ -27,6 +29,8 @@ public final class AnomalyClient {
     @SubscribeEvent
     static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(AnomalySigns::setup);
+        event.enqueueWork(SealingCases::setup);
+        Beacons.setup();
         LocalLights.register(Glow.LIGHT.get(), state -> new LocalLight(state.getValue(Glow.Light.TINT).color, state.getValue(Glow.Light.TINT) == Glow.Tint.WHITE ? 0 : 0.38f,
                 Math.max(1, state.getValue(Glow.Light.LEVEL)), Flicker.STEADY, 0.2f));
     }
@@ -44,5 +48,15 @@ public final class AnomalyClient {
     @SubscribeEvent
     static void extensions(RegisterClientExtensionsEvent event) {
         RelicLooks.register(event);
+    }
+
+    @SubscribeEvent
+    static void colors(RegisterColorHandlersEvent.Item event) {
+        SealingCases.colors(event);
+    }
+
+    @SubscribeEvent
+    static void sounds(SoundEngineLoadEvent event) {
+        Muffled.loaded(event);
     }
 }

@@ -1,5 +1,5 @@
 """apoc-anomaly's textures. Relics are not drawn here: they are worked out as they are shown (``client/Solids.java``), all
-of one white pixel. What lies flat is: the bolt."""
+of one white pixel. What lies flat is: the bolt, and the case they are shut away in."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -31,6 +31,76 @@ def bolt() -> Canvas:
 """, keys(P.IRON, Q=P.COPPER[2], R=P.COPPER[4], S=P.COPPER[5]))
 
 
+CASE = keys(P.IRON, None, P.CHARCOAL, P=P.COPPER[2], Q=P.COPPER[3], R=P.COPPER[5], S=P.COPPER[6])
+
+
+def sealing_case() -> Canvas:
+    """A case of lead with nothing in it: open, a round hollow in its lining."""
+    return art("""
+................
+..efffffffffff..
+..e3333333333d..
+..e3444444443d..
+..e3444444443d..
+..e3333333333d..
+..QbbbbbbbbbbQ..
+..e2222222222d..
+..e2200000022d..
+..e2211111122d..
+..gggggggggggg..
+..feeReeeeReee..
+..eddQddddQddd..
+..eddPddddPddd..
+..bccccccccccb..
+................
+""", CASE)
+
+
+def sealing_case_full() -> Canvas:
+    """The same shut, a round window in it."""
+    return art("""
+.....baaaab.....
+.....b....b.....
+..efffffffffff..
+..fggQRSSRQggf..
+..feQ000000Qed..
+..eQ00000000Pd..
+..eR00000000Qd..
+..bR00000000Qb..
+..eR00000000Qd..
+..eQ00000000Pd..
+..edQ000000Pdd..
+..eddPQQQQPddd..
+..eddddddddddd..
+..cdcdcdcdcdcd..
+..bccccccccccb..
+................
+""", CASE)
+
+
+def sealing_case_light() -> Canvas:
+    """What is seen through the window, in greys: the item's colour is the relic's light."""
+    grey = {ch: (v, v, v, 255) for ch, v in (('1', 0x54), ('2', 0x86), ('3', 0xB8), ('4', 0xE6), ('5', 0xFF))}
+    return art("""
+................
+................
+................
+................
+.....112211.....
+....11233211....
+....12344321....
+....23455432....
+....23455432....
+....12344321....
+.....123321.....
+................
+................
+................
+................
+................
+""", grey, outlined=False)
+
+
 def white() -> Canvas:
     c = Canvas(16, 16)
     for y in range(16):
@@ -44,4 +114,7 @@ def export(root: Path) -> list[Path]:
     entity = assets / 'textures/entity'
     entity.mkdir(parents=True, exist_ok=True)
     (assets / 'textures/item').mkdir(parents=True, exist_ok=True)
-    return write_items(assets, (('bolt', bolt),)) + [white().save(entity / 'white.png')]
+    case = assets / 'textures/item'
+    # Its models are written by hand: which of the two it is goes by what is in it.
+    cases = [draw().save(case / f'{name}.png') for name, draw in (('sealing_case', sealing_case), ('sealing_case_full', sealing_case_full), ('sealing_case_light', sealing_case_light))]
+    return write_items(assets, (('bolt', bolt),)) + cases + [white().save(entity / 'white.png')]

@@ -6,6 +6,11 @@
   "mixins": [
     "WalkNodeEvaluatorMixin"
   ],
+  "client": [
+    "client.ChannelAccessor",
+    "client.SoundEngineAccessor",
+    "client.SoundManagerAccessor"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

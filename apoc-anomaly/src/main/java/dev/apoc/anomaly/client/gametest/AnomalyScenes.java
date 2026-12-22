@@ -61,6 +61,7 @@ public final class AnomalyScenes {
     static {
         GROUPS.put("crusher", CrusherScenes::all);
         GROUPS.put("relics", RelicScenes::all);
+        GROUPS.put("relic_effects", RelicEffectScenes::all);
         GROUPS.put("spot", SpotScenes::all);
     }
 

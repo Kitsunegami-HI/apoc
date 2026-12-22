@@ -1,5 +1,13 @@
 {
   "values": {
-    "apoc_anomaly:glow_icosahedron": 480
+    "apoc_anomaly:glow_icosahedron": 480,
+    "apoc_anomaly:calling_ring": 170,
+    "apoc_anomaly:hush_polyhedron": 420,
+    "apoc_anomaly:evergreen_spiral": 450,
+    "apoc_anomaly:inverted_top": 210,
+    "apoc_anomaly:thunder_core": 380,
+    "apoc_anomaly:seeking_cone": 190,
+    "apoc_anomaly:thermostatic_prism": 200,
+    "apoc_anomaly:zero_crystal": 1000
   }
 }
