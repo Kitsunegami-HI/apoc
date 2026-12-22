@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import javax.annotation.Nullable;
+import net.minecraft.client.renderer.FaceInfo;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.BlockElement;
 import net.minecraft.client.renderer.block.model.BlockModel;
@@ -61,7 +62,10 @@ import org.joml.Vector3f;
  * (true) or must not be (false), {@code every} shows it at each so many blocks along an axis, from an offset. So a railing
  * has its post where it ends and a tarpaulin its bar at the top. Sides and axes turn with the model.</li>
  * </ul>
- * In a weighted list of models, the first must be one of these for the others to know where they stand.
+ * On a texture of {@code sheets}, a face shows what lies where it is in the block: its own uv and rotation count for
+ * nothing, so a decal or a brace needs a texture of its own. An item shows the sheet's first piece, with no neighbours.
+ * "Facing the same way" is the horizontal facing alone. In a weighted list of models only the first is asked where it
+ * stands: it must be one of these, and one that joins (a joined sheet or a {@code when}) if any other in the list does.
  */
 public record KitGeometry(List<BlockElement> elements, List<Free> quads, List<Part> parts, Map<String, Sheet> sheets) implements IUnbakedGeometry<KitGeometry> {
 
@@ -109,7 +113,8 @@ public record KitGeometry(List<BlockElement> elements, List<Free> quads, List<Pa
             JsonArray every = json.getAsJsonArray("every");
             Direction.Axis axis = Direction.Axis.byName(every.get(0).getAsString());
             if (axis == null) throw new JsonParseException("Not an axis: " + every.get(0));
-            return new When(joined, apart, axis, every.get(1).getAsInt(), every.size() > 2 ? every.get(2).getAsInt() : 0);
+            int step = every.get(1).getAsInt(), offset = every.size() > 2 ? every.get(2).getAsInt() : 0;
+            return new When(joined, apart, axis, step, step > 1 ? Math.floorMod(offset, step) : 0);
         }
     }
 
@@ -124,7 +129,10 @@ public record KitGeometry(List<BlockElement> elements, List<Free> quads, List<Pa
         SimpleBakedModel.Builder builder = new SimpleBakedModel.Builder(context.useAmbientOcclusion(), context.useBlockLight(), context.isGui3d(),
                 context.getTransforms(), overrides).particle(particle);
         Map<TextureAtlasSprite, Sheet> laid = new HashMap<>();
-        sheets.forEach((name, sheet) -> laid.put(sprites.apply(context.getMaterial("#" + name)), sheet));
+        sheets.forEach((name, sheet) -> {
+            if (!context.hasMaterial(name)) throw new IllegalArgumentException("No texture " + name + " for the sheet of that name, in " + context.getModelName());
+            laid.put(sprites.apply(context.getMaterial("#" + name)), sheet);
+        });
         bake(elements, quads, context, sprites, turned, (cull, quad) -> {
             if (cull == null) builder.addUnculledFace(quad);
             else builder.addCulledFace(cull, quad);
@@ -164,13 +172,50 @@ public record KitGeometry(List<BlockElement> elements, List<Free> quads, List<Pa
         normal.normalize();
         QuadBakingVertexConsumer out = new QuadBakingVertexConsumer();
         out.setSprite(sprite);
-        out.setDirection(Direction.getNearest(normal.x, normal.y, normal.z));
+        Direction side = facing(normal);
+        out.setDirection(side);
         out.setShade(free.shade);
         out.setHasAmbientOcclusion(free.ambientOcclusion);
-        for (int k = 0; k < 4; k++)
+        int first = first(at, side);
+        for (int n = 0; n < 4; n++) {
+            int k = first + n & 3;
             out.addVertex(at[k].x, at[k].y, at[k].z).setColor(255, 255, 255, 255).setUv(sprite.getU(free.points[k * 5 + 3]), sprite.getV(free.points[k * 5 + 4]))
                     .setUv2(free.light << 4, free.light << 4).setNormal(normal.x, normal.y, normal.z);
+        }
         return out.bakeQuad();
+    }
+
+    /** The side a face is lit as. One at exactly 45 degrees goes up or down before across: rounding must not pick, facet by facet. */
+    static Direction facing(Vector3f normal) {
+        return Direction.getNearest(normal.x, normal.y * 1.002f, normal.z * 1.001f);
+    }
+
+    /**
+     * Which corner to begin a face with. The game hands out its soft shadows by a corner's number, in the order its own
+     * faces of that side have, so a face must begin where they do.
+     */
+    static int first(Vector3f[] at, Direction side) {
+        Vector3f low = new Vector3f(at[0]), high = new Vector3f(at[0]);
+        for (Vector3f corner : at) {
+            low.min(corner);
+            high.max(corner);
+        }
+        float[] box = {low.y, high.y, low.z, high.z, low.x, high.x};
+        FaceInfo order = FaceInfo.fromFacing(side);
+        int best = 0;
+        float least = Float.MAX_VALUE;
+        for (int first = 0; first < 4; first++) {
+            float off = 0;
+            for (int n = 0; n < 4; n++) {
+                FaceInfo.VertexInfo corner = order.getVertexInfo(n);
+                off += at[first + n & 3].distanceSquared(box[corner.xFace], box[corner.yFace], box[corner.zFace]);
+            }
+            if (off < least - 1e-6f) {
+                least = off;
+                best = first;
+            }
+        }
+        return best;
     }
 
     static KitGeometry read(JsonObject json, JsonDeserializationContext context) {
