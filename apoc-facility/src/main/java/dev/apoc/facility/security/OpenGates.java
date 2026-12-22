@@ -25,7 +25,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 
 /**
  * The gates standing open, and who opened each. When that player's sortie ends, by extraction or by death, the gates
- * they opened close; one whose chunk is not loaded then closes when it loads. Whoever is inside finds their own way out.
+ * they opened close; one whose chunk is not loaded then closes when it loads, one that is jammed when it moves again. Whoever is inside finds their own way out.
  */
 @EventBusSubscriber(modid = ApocFacility.MODID)
 public final class OpenGates extends SavedData {
@@ -38,7 +38,7 @@ public final class OpenGates extends SavedData {
         ).apply(i, Entry::new));
     }
 
-    /** Who opened each gate; {@link Util#NIL_UUID} for one that is to close as it loads. */
+    /** Who opened each gate; {@link Util#NIL_UUID} for one that is to close as it loads, or moves again. */
     private final Map<GlobalPos, UUID> openers = new HashMap<>();
 
     public static OpenGates get(MinecraftServer server) {
@@ -54,8 +54,8 @@ public final class OpenGates extends SavedData {
         if (openers.remove(GlobalPos.of(level.dimension(), gate)) != null) setDirty();
     }
 
-    /** A gate's block entity loaded: if it is to close, it does so next tick. */
-    void loaded(ServerLevel level, BlockPos gate) {
+    /** A gate's block entity loaded, or it moves again: if it is to close, it does so next tick. */
+    public void loaded(ServerLevel level, BlockPos gate) {
         if (!Util.NIL_UUID.equals(openers.get(GlobalPos.of(level.dimension(), gate)))) return;
         level.scheduleTick(gate, level.getBlockState(gate).getBlock(), 1);
     }

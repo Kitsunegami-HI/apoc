@@ -12,6 +12,7 @@ import dev.apoc.gear.ordnance.C2ChargeBlock;
 import dev.apoc.gear.ordnance.Ordnance;
 import dev.apoc.gear.ordnance.OrdnanceBlast;
 import dev.apoc.gear.ordnance.PlacedChargeBlockEntity;
+import dev.apoc.lib.service.DoorJams;
 import dev.apoc.mobs.bandit.Throwing;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -30,8 +31,8 @@ import net.neoforged.neoforge.items.IItemHandler;
 
 /**
  * A companion's hands at the door of a way in (design doc: 实际做法：突入), as her brain gives her the work
- * ({@link Breach.Work}): she opens the door (a wooden one: an iron one she cannot, as villagers cannot); throws a
- * flashbang in from just before it, crouched, to come down inside where it blinds none of the squad (as apoc-gear's
+ * ({@link Breach.Work}): she opens the door (a wooden one: an iron one she cannot, as villagers cannot, nor a jammed
+ * one); throws a flashbang in from just before it, crouched, to come down inside where it blinds none of the squad (as apoc-gear's
  * flashbangs blind: within their reach and in sight of it); sticks a charge on it, her player's, so his detonator sets it
  * off too; sets it off, with a detonator from where she is, else by hand on its own fuse, and gets away. Until the
  * signal and action clips come (the companion spec's 第四批, proposed), the nearest she has stands in.
@@ -96,13 +97,13 @@ final class Breaching {
         her.getNavigation().stop();
         face(foot);
         BlockState state = level.getBlockState(w.door());
+        if (DoorJams.jammed(level, w.door()) || state.getBlock() instanceof DoorBlock d && !d.type().canOpenByHand()) {
+            // Jammed, or an iron door: no hand opens it. She says she cannot get through.
+            if (!saidNoWay) her.say(dev.apoc.companion.Lines.CANT_REACH);
+            saidNoWay = true;
+            return;
+        }
         if (state.getBlock() instanceof DoorBlock door) {
-            if (!door.type().canOpenByHand()) {
-                // An iron door: no hand opens it. She says she cannot get through.
-                if (!saidNoWay) her.say(dev.apoc.companion.Lines.CANT_REACH);
-                saidNoWay = true;
-                return;
-            }
             door.setOpen(her, level, state, w.door(), true);
         } else if (state.hasProperty(BlockStateProperties.OPEN)) {
             level.setBlock(w.door(), state.setValue(BlockStateProperties.OPEN, true), Block.UPDATE_CLIENTS | Block.UPDATE_IMMEDIATE);

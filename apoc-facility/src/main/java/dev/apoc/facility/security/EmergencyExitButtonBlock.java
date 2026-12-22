@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.FacilityConfig;
 import dev.apoc.facility.VoxelShapes;
+import dev.apoc.facility.jam.Jams;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -78,7 +79,10 @@ public class EmergencyExitButtonBlock extends Block {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level instanceof ServerLevel server && SecurityGate.allowed(player, ACTION_EXIT)) {
             SecurityGate gate = SecurityGate.nearest(server, pos);
-            if (gate != null) gate.open(FacilityConfig.defaultAutoCloseSeconds(), player);
+            if (gate != null) {
+                gate.jam().ifPresent(jam -> Jams.tried(server, pos, player, jam));
+                gate.open(FacilityConfig.defaultAutoCloseSeconds(), player);
+            }
             server.setBlock(pos, state.setValue(POWERED, true), Block.UPDATE_ALL);
             server.playSound(null, pos, SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.8f, 1.1f);
             server.scheduleTick(pos, this, 20);

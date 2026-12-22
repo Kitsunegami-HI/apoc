@@ -34,6 +34,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.BeforeBatch;
@@ -569,8 +570,10 @@ public final class SupplyGameTests {
             // On the roof of one that changes place; beside it, or far over it, is open ground.
             StandInMovingStructures.stand(level, new BoundingBox(at.below(2)));
             h.assertTrue(!DropSites.fits(level, at, 0, true) && DropSites.fits(level, at, 0, false), "on one that changes place");
-            StandInMovingStructures.stand(level, new BoundingBox(at.below(2).east()));
-            h.assertTrue(DropSites.fits(level, at, 0, true), "beside one that changes place");
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                StandInMovingStructures.stand(level, new BoundingBox(at.below(2).relative(side)));
+                h.assertTrue(DropSites.fits(level, at, 0, true), "one that changes place is to the " + side);
+            }
             StandInMovingStructures.stand(level, new BoundingBox(at.below(7)));
             h.assertTrue(DropSites.fits(level, at, 0, true), "far over one that changes place");
         } finally {

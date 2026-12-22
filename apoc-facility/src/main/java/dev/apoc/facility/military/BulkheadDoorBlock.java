@@ -3,6 +3,8 @@ package dev.apoc.facility.military;
 import com.mojang.serialization.MapCodec;
 import dev.apoc.facility.VoxelShapes;
 import dev.apoc.lib.event.PlayerActionEvent;
+import java.util.ArrayList;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -209,8 +211,15 @@ public abstract class BulkheadDoorBlock extends Block {
     }
 
     /** The bottom left cell of the door the cell at {@code pos} is part of, as it is seen from in front. */
-    private BlockPos origin(BlockPos pos, BlockState state) {
+    public BlockPos origin(BlockPos pos, BlockState state) {
         return pos.relative(state.getValue(FACING).getCounterClockWise(), colIndex(state)).below(state.getValue(ROW).ordinal());
+    }
+
+    /** Every cell of the whole door whose bottom left cell is at {@code origin}. */
+    public List<BlockPos> cells(BlockPos origin, BlockState state) {
+        List<BlockPos> cells = new ArrayList<>();
+        for (int r = 0; r < 3; r++) for (int c = 0; c < width; c++) cells.add(origin.relative(state.getValue(FACING).getClockWise(), c).above(r));
+        return cells;
     }
 
     /** Whether {@code state} is the cell of a door facing {@code facing} that is in column {@code col} and row {@code row}. */

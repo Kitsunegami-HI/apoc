@@ -1,0 +1,7 @@
+{
+  "values": [
+    {"id": "#apoc:infected", "required": false},
+    "#minecraft:zombies",
+    "minecraft:vindicator"
+  ]
+}

@@ -4,17 +4,20 @@ import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.FacilityConfig;
 import dev.apoc.facility.FacilityItems;
 import dev.apoc.facility.FacilityMilestones;
+import dev.apoc.facility.jam.Jams;
 import dev.apoc.facility.site.Site;
 import dev.apoc.facility.site.SiteKeys;
 import dev.apoc.facility.site.Sites;
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.event.PlayerActionEvent;
+import dev.apoc.lib.service.DoorJams;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -65,6 +68,20 @@ public final class SecurityGate {
         return block instanceof SecurityDoorBlock || block instanceof SecurityShutterTopBlock || block instanceof SecurityShutterBlock;
     }
 
+    /** The housing over the shutter with a block at {@code pos}, either side; empty if it is no shutter, or has none left. */
+    public static Optional<BlockPos> housing(Level level, BlockPos pos) {
+        BlockPos at = pos.immutable();
+        for (int i = 0; i < PANELS && level.getBlockState(at).getBlock() instanceof SecurityShutterBlock; i++) at = at.above();
+        return level.getBlockState(at).getBlock() instanceof SecurityShutterTopBlock ? Optional.of(at) : Optional.empty();
+    }
+
+    /** The blocks of the shutter under {@code housing}, which is one of them. */
+    public static List<BlockPos> shutter(Level level, BlockPos housing) {
+        List<BlockPos> blocks = new ArrayList<>(List.of(housing));
+        for (int i = 1; i <= PANELS && level.getBlockState(housing.below(i)).getBlock() instanceof SecurityShutterBlock; i++) blocks.add(housing.below(i));
+        return blocks;
+    }
+
     /** The gate with a block at {@code pos}; null if there is none (or it is a shutter panel or an upper half left alone). */
     public static @Nullable SecurityGate at(ServerLevel level, BlockPos pos) {
         BlockPos at = pos.immutable();
@@ -109,7 +126,17 @@ public final class SecurityGate {
         if (gate != null && allowed(player, USE)) gate.use(player);
     }
 
+    /** What jams it: any part of it jammed holds all of it. */
+    public Optional<ResourceLocation> jam() {
+        return parts.stream().flatMap(p -> DoorJams.get().by(level, p).stream()).findFirst();
+    }
+
     private void use(Player player) {
+        Optional<ResourceLocation> jam = jam();
+        if (jam.isPresent()) {
+            Jams.tried(level, parts.getFirst(), player, jam.get());
+            return;
+        }
         AccessLock lock = lock();
         boolean device = level.getBlockState(parts.getFirst()).getBlock() instanceof SecurityDoorBlock door && door.needsDevice()
                 || lock.isLocked() && lock.mode() == LockMode.KEYCARD_ONLY;
@@ -194,7 +221,7 @@ public final class SecurityGate {
 
     /** Opens it, loudly, for {@code by}: for {@code seconds}, or if 0 until the sortie of {@code by} ends. */
     public void open(int seconds, Player by) {
-        if (isOpen()) return;
+        if (isOpen() || jam().isPresent()) return;
         setOpen(true);
         BlockPos at = parts.getFirst();
         float loudness = isHeavy() ? FacilityConfig.blastDoorNoise() : FacilityConfig.keyDoorNoise();
@@ -203,7 +230,12 @@ public final class SecurityGate {
         else OpenGates.get(level.getServer()).opened(level, at, by);
     }
 
+    /** Shuts it; jammed, as soon as it moves again. */
     public void close() {
+        if (jam().isPresent()) {
+            for (BlockPos part : parts) OpenGates.get(level.getServer()).closeAsItLoads(GlobalPos.of(level.dimension(), part));
+            return;
+        }
         setOpen(false);
         for (BlockPos part : parts) OpenGates.get(level.getServer()).closed(level, part);
     }
