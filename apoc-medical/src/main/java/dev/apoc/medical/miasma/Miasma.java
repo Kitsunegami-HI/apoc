@@ -22,14 +22,17 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * Miasma (design doc, medical: body, temperature and miasma). The air where a player is is as foul as apoc-raid says
- * the region's miasma is ({@link RegionQuery}; clean without it), and outdoors during a surge's waves fouler still. Each
- * second, each point of it above a mark is breathed in as a dose. What is worn on the head or the face keeps out its
+ * the region's miasma is ({@link RegionQuery}; clean without it), and outdoors during a surge's waves fouler still; near a
+ * lit purifying lamp it is a tenth of that ({@link PurifyingLamps}).
+ *
+ * <p>Each second, each point of it above a mark is breathed in as a dose. What is worn on the head or the face keeps out its
  * share, the best of them ({@link MiasmaProtection}); a mask with a filter spends the filter by as much as it keeps out.
  * The hazmat suit keeps out its share of the rest, as it does radiation. Each second nothing is breathed in, the dose
  * goes down a little. Past three marks the player is sicker, with what being data ({@code illness/miasma.json}); past
@@ -43,11 +46,14 @@ public final class Miasma {
 
     private Miasma() {}
 
-    /** How foul the air is where {@code player} breathes. */
+    /** How foul the air is where {@code player} breathes: what a purifying lamp leaves of it, near one. */
     public static float air(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
-        BlockPos eyes = BlockPos.containing(player.getEyePosition());
-        return air(RegionQuery.get().at(level, eyes), Temperature.openAbove(level, eyes));
+        return air(player.serverLevel(), player.getEyePosition(), RegionQuery.get().at(player.serverLevel(), BlockPos.containing(player.getEyePosition())));
+    }
+
+    /** The same at {@code eyes}, in a region that is as {@code here}. */
+    public static float air(ServerLevel level, Vec3 eyes, RegionQuery.Info here) {
+        return air(here, Temperature.openAbove(level, BlockPos.containing(eyes))) * PurifyingLamps.leaves(level, eyes);
     }
 
     /** How foul the air is in a region as {@code here} has it: its miasma, and more under the open sky ({@code open}) during a surge's waves. */

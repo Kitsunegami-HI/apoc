@@ -2,6 +2,9 @@ package dev.apoc.medical.drug;
 
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.miasma.MiasmaMeterItem;
+import dev.apoc.medical.miasma.PurifyingLampBlock;
+import dev.apoc.medical.miasma.PurifyingLampBlockEntity;
+import dev.apoc.medical.miasma.PurifyingLampItem;
 import dev.apoc.medical.radiation.HazmatItem;
 import dev.apoc.medical.scan.ScannerItem;
 import dev.apoc.medical.temperature.ThermometerItem;
@@ -14,6 +17,7 @@ import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -105,6 +109,16 @@ public final class MedicalItems {
     public static final DeferredItem<BlockItem> FOLDING_SURGERY_BED_ITEM = ITEMS.registerItem("folding_surgery_bed",
             properties -> new BlockItem(FOLDING_SURGERY_BED.get(), properties), new Item.Properties().stacksTo(1));
 
+    /** The purifying lamp ({@link PurifyingLampBlock}): its durability is what it has left to burn. */
+    public static final DeferredBlock<PurifyingLampBlock> PURIFYING_LAMP = BLOCKS.registerBlock("purifying_lamp", PurifyingLampBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(0.8f).sound(SoundType.LANTERN).noOcclusion().pushReaction(PushReaction.DESTROY)
+                    .lightLevel(state -> state.getValue(PurifyingLampBlock.LIT) ? 12 : 0));
+    public static final DeferredItem<BlockItem> PURIFYING_LAMP_ITEM = ITEMS.registerItem("purifying_lamp",
+            properties -> new PurifyingLampItem(PURIFYING_LAMP.get(), properties), new Item.Properties().durability(PurifyingLampBlock.FULL).setNoRepair());
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, ApocMedical.MODID);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PurifyingLampBlockEntity>> PURIFYING_LAMP_ENTITY = BLOCK_ENTITIES.register("purifying_lamp",
+            () -> BlockEntityType.Builder.of(PurifyingLampBlockEntity::new, PURIFYING_LAMP.get()).build(null));
+
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, ApocMedical.MODID);
     public static final DeferredHolder<EntityType<?>, EntityType<SurgeryBedSeat>> SURGERY_BED_SEAT = ENTITIES.register("surgery_bed_seat",
             () -> EntityType.Builder.<SurgeryBedSeat>of(SurgeryBedSeat::new, MobCategory.MISC).sized(0.1f, 0.1f).noSummon().fireImmune()
@@ -123,6 +137,7 @@ public final class MedicalItems {
     public static void register(IEventBus modBus) {
         HazmatItem.register(modBus);
         BLOCKS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
         ITEMS.register(modBus);
         ENTITIES.register(modBus);
         modBus.addListener(MedicalItems::creativeTab);
@@ -139,6 +154,7 @@ public final class MedicalItems {
         if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
             event.accept(SURGERY_BED_ITEM);
             event.accept(FOLDING_SURGERY_BED_ITEM);
+            event.accept(PURIFYING_LAMP_ITEM);
         }
     }
 }

@@ -14,21 +14,34 @@ import dev.apoc.medical.drug.MedicalItems;
 import dev.apoc.medical.illness.Symptom;
 import dev.apoc.medical.miasma.Miasma;
 import dev.apoc.medical.miasma.MiasmaProtection;
+import dev.apoc.medical.miasma.PurifyingLampBlock;
+import dev.apoc.medical.miasma.PurifyingLampBlockEntity;
 import dev.apoc.medical.net.BodySync;
 import dev.apoc.medical.scan.Scan;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.Unbreakable;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -163,6 +176,87 @@ public final class MiasmaGameTests {
         body.drugs().clear();
         new ItemStack(MedicalItems.MIASMA_MEDICINE.get()).finishUsingItem(h.getLevel(), player);
         has(h, body, 0);
+        leave(player);
+        h.succeed();
+    }
+
+    private static final BlockPos LAMP = new BlockPos(1, 1, 1);
+
+    private static PurifyingLampBlockEntity lamp(GameTestHelper h, int left) {
+        ServerPlayer player = survivor(h);
+        // Out of its way.
+        player.setPos(player.position().add(0, 3, 0));
+        ItemStack stack = new ItemStack(MedicalItems.PURIFYING_LAMP_ITEM.get());
+        stack.setDamageValue(PurifyingLampBlock.FULL - left);
+        BlockPos under = h.absolutePos(LAMP.below());
+        h.getLevel().setBlockAndUpdate(under, Blocks.STONE.defaultBlockState());
+        ((BlockItem) stack.getItem()).place(new BlockPlaceContext(player, InteractionHand.MAIN_HAND, stack, new BlockHitResult(under.getCenter().add(0, 0.5, 0), Direction.UP, under, false)));
+        leave(player);
+        h.assertTrue(stack.isEmpty(), "the lamp was not set down");
+        return (PurifyingLampBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(LAMP));
+    }
+
+    private static boolean lit(GameTestHelper h) {
+        return h.getBlockState(LAMP).getValue(PurifyingLampBlock.LIT);
+    }
+
+    private static void click(GameTestHelper h, ServerPlayer player, ItemStack with) {
+        BlockPos at = h.absolutePos(LAMP);
+        player.setItemInHand(InteractionHand.MAIN_HAND, with);
+        player.gameMode.useItemOn(player, h.getLevel(), with, InteractionHand.MAIN_HAND, new BlockHitResult(at.getCenter(), Direction.UP, at, false));
+    }
+
+    /** Set down it is lit, and the air within six blocks a tenth as foul; put out or gone, it does nothing. */
+    @GameTest(template = EMPTY)
+    public static void theLamp(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        lamp(h, 600);
+        Vec3 at = h.absolutePos(LAMP).getCenter(), near = at.add(0, 5.9, 0), far = at.add(0, 6.1, 0);
+        RegionQuery.Info foul = region(60, SurgePhase.EBB);
+        // The game lets it know that it is there a tick later.
+        h.runAfterDelay(2, () -> {
+            h.assertTrue(lit(h) && Math.abs(Miasma.air(level, near, foul) - 6) < 1e-4 && Miasma.air(level, far, foul) == 60,
+                    "lit " + lit(h) + ", near it " + Miasma.air(level, near, foul) + ", further off " + Miasma.air(level, far, foul));
+            ServerPlayer player = survivor(h);
+            click(h, player, ItemStack.EMPTY);
+            h.assertTrue(!lit(h) && Miasma.air(level, near, foul) == 60, "put out, the air is " + Miasma.air(level, near, foul));
+            click(h, player, ItemStack.EMPTY);
+            h.assertTrue(lit(h) && Miasma.air(level, near, foul) < 10, "not lit again");
+            level.removeBlock(h.absolutePos(LAMP), false);
+            h.assertTrue(Miasma.air(level, near, foul) == 60, "gone, it still clears the air");
+            leave(player);
+            h.succeed();
+        });
+    }
+
+    /** It burns a second each second and goes out with the last; charcoal gives it a minute, and it holds ten at most. */
+    @GameTest(template = EMPTY, timeoutTicks = 100)
+    public static void theLampBurnsDown(GameTestHelper h) {
+        PurifyingLampBlockEntity lamp = lamp(h, 2);
+        ServerPlayer player = survivor(h);
+        h.startSequence().thenIdle(15).thenExecute(() -> h.assertTrue(lit(h) && lamp.left() >= 1, "out after 15 ticks, with " + lamp.left())).thenIdle(26).thenExecute(() -> {
+            h.assertTrue(!lit(h) && lamp.left() == 0, "lit still, with " + lamp.left());
+            click(h, player, ItemStack.EMPTY);
+            h.assertFalse(lit(h), "lit with nothing in it");
+            ItemStack coal = new ItemStack(Items.CHARCOAL, 20);
+            click(h, player, coal);
+            h.assertTrue(lit(h) && lamp.left() == 60 && coal.getCount() == 19, "with charcoal: " + lit(h) + ", " + lamp.left() + ", " + coal.getCount() + " left over");
+            for (int i = 0; i < 15; i++) click(h, player, coal);
+            h.assertTrue(lamp.left() == 600 && coal.getCount() == 10, "full: " + lamp.left() + ", " + coal.getCount() + " left over");
+            leave(player);
+        }).thenSucceed();
+    }
+
+    /** Taken up it has what it had left, and set down again as well. */
+    @GameTest(template = EMPTY)
+    public static void theLampTakenUp(GameTestHelper h) {
+        lamp(h, 123);
+        ServerPlayer player = survivor(h);
+        player.setPos(player.position().add(0, 3, 0));
+        player.gameMode.destroyBlock(h.absolutePos(LAMP));
+        ItemStack drop = h.getEntities(EntityType.ITEM).stream().map(ItemEntity::getItem).filter(s -> s.is(MedicalItems.PURIFYING_LAMP_ITEM.get())).findFirst().orElse(ItemStack.EMPTY);
+        h.assertTrue(!drop.isEmpty() && drop.getDamageValue() == 600 - 123, "it dropped " + drop + ", " + drop.getDamageValue() + " burnt");
+        h.assertTrue(lamp(h, 600 - drop.getDamageValue()).left() == 123, "set down again it has another amount left");
         leave(player);
         h.succeed();
     }
