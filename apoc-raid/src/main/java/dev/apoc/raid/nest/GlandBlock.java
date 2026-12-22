@@ -21,7 +21,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class GlandBlock extends DirectionalBlock {
     public static final MapCodec<GlandBlock> CODEC = simpleCodec(GlandBlock::new);
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
-    static final int LIGHT = 9;
+    static final int LIGHT = 12;
     private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Map.of(
             Direction.UP, Block.box(2, 0, 2, 14, 8, 14), Direction.DOWN, Block.box(2, 8, 2, 14, 16, 14),
             Direction.NORTH, Block.box(2, 2, 8, 14, 14, 16), Direction.SOUTH, Block.box(2, 2, 0, 14, 14, 8),

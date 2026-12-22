@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.lib.data.CodecJsonLoader;
 import dev.apoc.lib.service.LockQuery;
+import dev.apoc.lib.service.MovingStructures;
 import dev.apoc.raid.ApocRaid;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -28,7 +29,7 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  * How much more there is to be had in some places than in others ({@link LootByValue}), from
  * {@code data/<namespace>/apoc_raid/loot_value/}; of files that say different things of the same, the last by id holds.
  *
- * @param structures by structure, an id or a {@code #tag}
+ * @param structures by structure, an id or a {@code #tag}; one that changes place ({@link MovingStructures}) by the id of its kind
  * @param elsewhere  in any other, and in none
  * @param locks      behind a lock, by its category ({@link LockQuery}); behind several the best of them counts
  * @param radiation  where there is radiation, by how much ({@link Radiated})
@@ -106,8 +107,14 @@ public record LootValues(Map<String, Place> structures, Optional<Place> elsewher
 
     /** What sort of place {@code pos} is, and which structure makes it so: the best of those it is in, or none. */
     public static Placed placed(ServerLevel level, BlockPos pos) {
+        return placed(level, pos, MovingStructures.get().at(level, pos).map(MovingStructures.Standing::kind));
+    }
+
+    /** The same with {@code moving} the one of those that change place that {@code pos} is in: no structure to the world, so by its id alone. */
+    public static Placed placed(ServerLevel level, BlockPos pos, Optional<ResourceLocation> moving) {
         LootValues values = all;
-        Place best = null;
+        Place best = moving.map(id -> values.structures.get(id.toString())).orElse(null);
+        if (best != null) return new Placed(moving, best);
         Holder<Structure> in = null;
         for (Holder<Structure> structure : structures(level, pos)) {
             Place place = values.of(structure);

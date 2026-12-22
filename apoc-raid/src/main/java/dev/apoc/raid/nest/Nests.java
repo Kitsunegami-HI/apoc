@@ -474,25 +474,33 @@ public final class Nests extends SavedData {
      */
     static void torn(ServerLevel level, BlockPos pos) {
         if (own) return;
-        Entity by = deed != null && deed.level == level && deed.tick == level.getGameTime() && deed.at.closerThan(pos, deed.reach) ? deed.by : null;
+        Entity by = tearer(level, pos);
         Nests all = get(level);
         Nest nest = all.at(pos).orElse(null);
         if (nest == null) return;
         nest.drop(pos.asLong());
         all.setDirty();
-        if (nest.state != Nest.State.ALIVE || by instanceof Player player && player.isCreative() || by != null && by.getType().is(ApocTags.Entities.INFECTED)) return;
+        if (nest.state != Nest.State.ALIVE || unheard(by)) return;
         all.told(nest, pos, by);
         for (BlockPos p : BlockPos.withinManhattan(pos, 1, 1, 1)) DoorJams.get().door(level, p).filter(d -> nest.doors.contains(d.asLong())).ifPresent(d -> all.free(level, nest, d));
     }
 
     /** The skin over a way through a nest, at {@code pos}, is no more: the nearest it can be of answers as for its veins. */
     static void skinTorn(ServerLevel level, BlockPos pos) {
-        Player by = tearer;
-        tearer = null;
-        if (by != null && by.isCreative()) return;
+        Entity by = tearer(level, pos);
+        if (unheard(by)) return;
         Nests all = get(level);
         all.nests.stream().filter(n -> n.state == Nest.State.ALIVE && n.at.closerThan(pos, n.kind().reach())).min(Comparator.comparingDouble(n -> n.at.distSqr(pos)))
                 .ifPresent(n -> all.told(n, pos, by));
+    }
+
+    /** Whose doing it is that what was at {@code pos} is gone, just now. */
+    private static @Nullable Entity tearer(ServerLevel level, BlockPos pos) {
+        return deed != null && deed.level == level && deed.tick == level.getGameTime() && deed.at.closerThan(pos, deed.reach) ? deed.by : null;
+    }
+
+    private static boolean unheard(@Nullable Entity by) {
+        return by instanceof Player player && player.isCreative() || by != null && by.getType().is(ApocTags.Entities.INFECTED);
     }
 
     private void told(Nest nest, BlockPos pos, @Nullable Entity by) {

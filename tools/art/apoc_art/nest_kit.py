@@ -13,7 +13,7 @@ from .px import Canvas, h01, mix
 
 FLESH, GROUND = 4, 3
 """How many pictures of each: which one a block shows is drawn by where it is."""
-BONE = ramp('nest_bone', '#3a2c25', '#5e4a3c', '#86705a', '#ab9678', '#cbb999', '#e2d6bb')
+BONE = ramp('nest_bone', '#6b5f52', '#8f8372', '#b3a893', '#d0c7b3', '#e6dfcf', '#f4f0e4')
 
 
 def _far(a: tuple[float, float], b: tuple[float, float]) -> tuple[float, float, float]:
@@ -95,13 +95,14 @@ def bone() -> tuple[Canvas, Canvas]:
     for y in range(S):
         for x in range(S):
             round_ = 4 - round(abs(x - 6.5) / 2.2)
-            i = round_ - (h01('kit', 'bone', x, y // 3) < 0.2)
+            i = round_ + 1 - (h01('kit', 'bone', x, y // 5) < 0.15)
             side.put(x, y, BONE[max(1, min(5, i))])
-            if h01('kit', 'gristle', x // 2, y // 2) < 0.1:
-                side.put(x, y, flesh_[3])
-    for x, y0, n in ((5, 2, 5), (9, 8, 6)):                                   # cracks along it
+    for x, y0, n in ((5, 2, 4), (9, 9, 5)):                                   # hairlines along it, a shade under what is beside them
         for y in range(y0, y0 + n):
-            side.put(x + (h01('kit', 'crack', y) < 0.3), y, BONE[0])
+            side.put(x, y, BONE[2])
+    for x in range(S):                                                        # what holds it: gristle, up one end of it
+        for y in range(S - 1 - round(2.5 * h01('kit', 'gristle', x // 2)), S):
+            side.put(x, y, flesh_[2 if y == S - 1 or h01('kit', 'gristle', x, y) < 0.4 else 3])
     for y in range(S):
         for x in range(S):
             d = math.dist((x + 0.5, y + 0.5), (8, 8))

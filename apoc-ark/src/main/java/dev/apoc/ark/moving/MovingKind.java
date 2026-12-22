@@ -29,7 +29,8 @@ import net.minecraft.world.level.biome.Biome;
  *                     and comes elsewhere
  * @param step         how much the ground under it may rise and fall
  * @param easedStep    the same, once no such ground was found; trees are then cut down as well
- * @param depth        {@link Footing#DUG}: how many of its template's layers are under the ground
+ * @param depth        how many of its template's layers are in the ground: of one {@link Footing#FLAT}, those take its place
+ *                     (1: its bottom layer is the ground); one {@link Footing#FLOATING} has none
  * @param height       {@link Footing#FLOATING}: how high its bottom is over the highest ground under it
  * @param highGround   it looks for a ridge or hilltop in biomes of this tag, its north side looking downhill
  * @param staysWithout whoever its markers put in stays behind as it goes, unless they bear this scoreboard tag then
@@ -45,7 +46,7 @@ public record MovingKind(List<ResourceLocation> templates, Footing footing, Move
 
     /** How a structure sits on the ground. */
     public enum Footing implements StringRepresentable {
-        /** On ground levelled for it, sloped off round it: its bottom layer stands on the ground. */
+        /** On ground levelled for it, sloped off round it: its bottom layer stands on the ground, or {@code depth} deep in it. */
         FLAT("flat"),
         /** In the ground as that is, {@code depth} layers deep; the template says what is dug out. Nothing round it changes. */
         DUG("dug"),
@@ -102,8 +103,8 @@ public record MovingKind(List<ResourceLocation> templates, Footing footing, Move
             Codec.STRING.optionalFieldOf("stays_without").forGetter(MovingKind::staysWithout),
             ResourceLocation.CODEC.optionalFieldOf("processors").forGetter(MovingKind::processors),
             Codec.BOOL.optionalFieldOf("as_saved", false).forGetter(MovingKind::asSaved)
-    ).apply(i, MovingKind::new)).validate(k -> k.depth() > 0 && k.footing() != Footing.DUG
-            ? DataResult.error(() -> "only a structure that is dug in has a depth") : DataResult.success(k));
+    ).apply(i, MovingKind::new)).validate(k -> k.depth() > 0 && k.footing() == Footing.FLOATING
+            ? DataResult.error(() -> "a structure that floats has no depth") : DataResult.success(k));
 
     public MovingKind {
         templates = List.copyOf(templates);

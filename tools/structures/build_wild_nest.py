@@ -103,7 +103,7 @@ class Nest:
             assert self.inside(p), f'the pocket at {mouth} leaves the template at {p}'
             if a == 0 and b in (0, 1) and c < 3:
                 self.put(p, MEMBRANE if c == 0 else AIR)
-            elif c and self.at(p) != AIR or self.at(p) == VOID:
+            elif c and self.at(p) != AIR or c == 0 and b in (0, 1) or self.at(p) == VOID:   # what the membrane hangs on, too
                 self.put(p, GROUND if b == -1 and a == 0 else FLESH)
         sac = (x + 2 * dx, y, z + 2 * dz)
         facing = {'west': 'east', 'east': 'west', 'north': 'south', 'south': 'north'}[side]
@@ -237,7 +237,7 @@ def mound(seed: int) -> Nest:
         n.rib([(x, 1, 19), (x, 4, 19), (x - lean, 6, 20)])
     n.core(core, 'mound')
     n.monsters((9, 1, 12), 1, 3)
-    n.glands(4, lambda p: 2 <= p[1] and p[2] < 14 and blob(p, hollow, (6.0, 6.5, 6.1)) > 0, 'in')
+    n.glands(6, lambda p: 2 <= p[1] and p[2] < 14 and blob(p, hollow, (6.0, 6.5, 6.1)) > 0, 'in')
     n.glands(2, lambda p: p[1] >= 2 and p[2] >= 15, 'mouth', 3)
     n.check((9, 1, 20), core, sacs, lambda p: p[2] < 15 and blob(p, hollow, (6.0, 6.5, 6.1)) > 0)
     return n
@@ -322,7 +322,7 @@ def pit(seed: int) -> Nest:
     n.core(core, 'pit')
     n.monsters((7, low, 18), 1, 3)
     n.monsters((11, low, 10), 1, 3)
-    n.glands(5, lambda p: 2 <= p[1] < DEEP - 2 and blob(p, room, (7.8, 6.2, 6.5)) > 0 and flat(p) > wide + 0.5, 'room')
+    n.glands(7, lambda p: 2 <= p[1] < DEEP - 2 and blob(p, room, (7.8, 6.2, 6.5)) > 0 and flat(p) > wide + 0.5, 'room')
     n.glands(3, lambda p: 3 <= p[1] < DEEP and flat(p) <= wide + 0.5 and (p[0], p[2]) not in treads, 'shaft', 3)
     n.check((6, DEEP, 23), core, sacs, lambda p: p[1] < DEEP - 2)
     return n
