@@ -3,6 +3,7 @@ package dev.apoc.raid.region;
 import com.mojang.logging.LogUtils;
 import dev.apoc.lib.data.CodecJsonLoader;
 import dev.apoc.lib.region.RegionPos;
+import dev.apoc.lib.service.TownQuery;
 import dev.apoc.raid.ApocRaid;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -10,11 +11,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.DoubleSupplier;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -28,7 +32,7 @@ import org.slf4j.Logger;
 /**
  * The region profiles the data packs carry ({@code data/<namespace>/apoc_raid/region_profile/}), and which one each
  * region has: the one an admin pinned to it ({@code /apoc_raid region profile}), or else the best match for the surface
- * biome at the region's centre ({@link #biomeAt}). Reading a biome never loads a chunk (an unloaded one is asked of the biome source).
+ * biome at the region's centre ({@link #biomeAt}) and for how much of it is town ({@link #townShare}). Reading a biome never loads a chunk (an unloaded one is asked of the biome source).
  * Each region's answer is kept in memory until the profiles are read again or its pin changes.
  */
 @EventBusSubscriber(modid = ApocRaid.MODID)
@@ -56,11 +60,12 @@ public final class RegionProfiles {
         return List.copyOf(list);
     }
 
-    /** The first of {@code ordered} that applies in {@code dimension} and matches {@code biome}. */
+    /** The first of {@code ordered} that applies in {@code dimension}, matches {@code biome} and asks for no more town than there is; that is only looked at if one asks. */
     public static Optional<ResourceLocation> match(List<Map.Entry<ResourceLocation, RegionProfile>> ordered, ResourceKey<Level> dimension,
-                                                   Holder<Biome> biome) {
+                                                   Holder<Biome> biome, DoubleSupplier town) {
         for (Map.Entry<ResourceLocation, RegionProfile> e : ordered) {
-            if (e.getValue().appliesIn(dimension) && e.getValue().matches(biome)) return Optional.of(e.getKey());
+            RegionProfile profile = e.getValue();
+            if (profile.appliesIn(dimension) && profile.matches(biome) && (profile.townShare() == 0 || town.getAsDouble() >= profile.townShare())) return Optional.of(e.getKey());
         }
         return Optional.empty();
     }
@@ -76,9 +81,25 @@ public final class RegionProfiles {
         Optional<ResourceLocation> known = cache.get(region.asLong());
         if (known != null) return known;
         Optional<ResourceLocation> pinned = Regions.store(level).pin(region).filter(id -> LOADER.get(id).isPresent());
-        Optional<ResourceLocation> id = pinned.isPresent() ? pinned : match(ordered, level.dimension(), biomeAt(level, region));
+        Optional<ResourceLocation> id = pinned.isPresent() ? pinned : match(ordered, level.dimension(), biomeAt(level, region), () -> townShare(level, region));
         cache.put(region.asLong(), id);
         return id;
+    }
+
+    /** One chunk in so many each way is looked at for how much of a region is town. */
+    private static final int TOWN_STEP = 4;
+
+    /** How much of the region is town land, 0-1: of one chunk in sixteen. */
+    public static double townShare(ServerLevel level, RegionPos region) {
+        int size = RegionPos.sizeChunks(), looked = 0, town = 0;
+        ChunkPos corner = new ChunkPos(new BlockPos(region.minBlockX(), 0, region.minBlockZ()));
+        for (int x = TOWN_STEP / 2; x < size; x += TOWN_STEP) {
+            for (int z = TOWN_STEP / 2; z < size; z += TOWN_STEP) {
+                looked++;
+                if (TownQuery.get().isTown(level, new ChunkPos(corner.x + x, corner.z + z))) town++;
+            }
+        }
+        return looked == 0 ? 0 : (double) town / looked;
     }
 
     /** Heights from the top of the world down, in blocks, at which a region's centre is sampled until a surface biome turns up. */

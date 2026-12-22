@@ -1,0 +1,16 @@
+{
+  "theme": "apoc_raid:civil",
+  "sort": "valuables",
+  "chance": 0.03,
+  "items": [
+    {"item": "apoc_raid:gold_commemorative_coin", "weight": 4},
+    {"item": "apoc_raid:golden_pocket_watch", "weight": 4},
+    {"item": "apoc_raid:silver_samovar", "weight": 4},
+    {"item": "apoc_raid:vintage_radio", "weight": 4},
+    {"item": "apoc_raid:velvet_music_box", "weight": 4},
+    {"item": "apoc_raid:blue_white_bowl", "weight": 3},
+    {"item": "apoc_raid:gilded_mantel_clock", "weight": 3},
+    {"item": "apoc_raid:bonfire_bonsai", "weight": 2},
+    {"item": "apoc_raid:golden_phonograph", "weight": 1}
+  ]
+}

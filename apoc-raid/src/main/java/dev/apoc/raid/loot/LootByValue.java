@@ -131,36 +131,39 @@ public final class LootByValue {
     /** What a container of {@code kind} at {@code pos}, marked {@code marks}, holds: what its budget buys, and prizes behind its lock. */
     public static List<ItemStack> roll(ServerLevel level, BlockPos pos, ContainerType kind, int tier, LootMarks marks, RandomSource random) {
         if (kind.value() <= 0 || kind.sorts().isEmpty()) return List.of();
-        List<ItemStack> all = new ArrayList<>(roll(level, pos, budget(level, pos, kind, tier, marks), kind.sorts(), random));
+        List<ItemStack> all = new ArrayList<>(buy(budget(level, pos, kind, tier, marks), LootPool.at(level, pos, kind.sorts()), random));
         all.addAll(prizes(level, pos, kind.sorts(), marks.locks(level, pos), random));
         return all;
     }
 
     /** What turns up besides, whatever it is worth, in a container of these {@code sorts} at {@code pos} behind {@code locks}. */
     public static List<ItemStack> prizes(ServerLevel level, BlockPos pos, List<String> sorts, Set<ResourceLocation> locks, RandomSource random) {
-        return prizes(sorts, locks, LootValues.structures(level, pos), random);
+        return prizes(sorts, locks, LootValues.at(level, pos).theme(), LootValues.structures(level, pos), random);
     }
 
-    /** The same in no structure. */
+    /** The same in no structure and out of town. */
     public static List<ItemStack> prizes(List<String> sorts, Set<ResourceLocation> locks, RandomSource random) {
-        return prizes(sorts, locks, List.of(), random);
+        return prizes(sorts, locks, LootPool.MILITARY, List.of(), random);
     }
 
-    private static List<ItemStack> prizes(List<String> sorts, Set<ResourceLocation> locks, List<Holder<Structure>> in, RandomSource random) {
+    private static List<ItemStack> prizes(List<String> sorts, Set<ResourceLocation> locks, ResourceLocation theme, List<Holder<Structure>> in, RandomSource random) {
         List<ItemStack> prizes = new ArrayList<>();
-        for (LootPrize prize : LootPrize.of(sorts, locks, in)) {
+        for (LootPrize prize : LootPrize.of(sorts, locks, theme, in)) {
             List<LootPool.Entry> items = known(prize.items());
             if (!items.isEmpty() && random.nextDouble() < prize.chance()) prizes.add(found(pick(items, LootPool.Entry::weight, random).item().copy(), KEPT, NEW, random));
         }
         return prizes;
     }
 
-    /** What {@code budget} buys of these {@code sorts} at {@code pos}, whatever holds it: a nest's core has a budget of its own. */
+    /**
+     * What {@code budget} buys of these {@code sorts} at {@code pos} for what is no container of the place's: a corpse, or a
+     * nest's core, which has a budget of its own. Neither has it from there, so the place's theme does not matter.
+     */
     public static List<ItemStack> roll(ServerLevel level, BlockPos pos, double budget, List<String> sorts, RandomSource random) {
-        return spend(budget, known(LootPool.at(level, pos, sorts)), random).stream().map(stack -> found(stack, WORN, USED, random)).toList();
+        return buy(budget, LootPool.at(level, pos, LootPool.MILITARY, sorts), random);
     }
 
-    /** What {@code budget} buys of {@code pool}, used as things found are: for what is not in a container (a supply crate). */
+    /** What {@code budget} buys of {@code pool}, used as things found are. */
     public static List<ItemStack> buy(double budget, List<LootPool.Entry> pool, RandomSource random) {
         return spend(budget, known(pool), random).stream().map(stack -> found(stack, WORN, USED, random)).toList();
     }

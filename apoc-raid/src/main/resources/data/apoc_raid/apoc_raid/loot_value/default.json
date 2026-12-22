@@ -35,6 +35,7 @@
     "apoc_raid:nest_mound": 1.5,
     "apoc_raid:nest_pit": 2
   },
+  "town": { "value": 1, "theme": "apoc_raid:civil" },
   "elsewhere": 0.7,
   "locks": {
     "apoc_facility:military_storage": 1.5,

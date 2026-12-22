@@ -1,0 +1,21 @@
+{
+  "neoforge:conditions": [{ "type": "neoforge:mod_loaded", "modid": "apoc_medical" }],
+  "theme": "apoc_raid:civil",
+  "sort": "medicine",
+  "items": [
+    {"item": "apoc_medical:bandage", "max": 4, "weight": 14, "worth": 3},
+    {"item": "apoc_medical:cold_medicine", "max": 3, "weight": 14, "worth": 8},
+    {"item": "apoc_medical:stomach_medicine", "max": 3, "weight": 14, "worth": 8},
+    {"item": "apoc_medical:painkiller", "max": 3, "weight": 12, "worth": 8},
+    {"item": "apoc_medical:disinfectant", "max": 2, "worth": 8},
+    {"item": "apoc_medical:thermometer", "weight": 8, "worth": 6},
+    {"item": "apoc_medical:herbal_tea", "max": 2, "weight": 6, "worth": 4},
+    {"item": "apoc_medical:herbal_dressing", "max": 3, "weight": 4, "worth": 3},
+    {"item": "apoc_medical:burn_dressing", "max": 2, "weight": 5, "worth": 6},
+    {"item": "apoc_medical:civilian_kit", "max": 2, "worth": 12},
+    {"item": "apoc_medical:wooden_splint", "weight": 2, "worth": 2},
+    {"item": "apoc_medical:antibiotics", "weight": 2, "worth": 25},
+    {"item": "apoc_medical:iodine_tablets", "weight": 1, "worth": 12},
+    {"item": "apoc_medical:warding_charm", "weight": 0.5, "worth": 60}
+  ]
+}

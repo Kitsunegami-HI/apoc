@@ -13,6 +13,7 @@ import dev.apoc.facility.worldgen.CoastalStructure;
 import dev.apoc.facility.worldgen.LevelGroundStructure;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
@@ -145,6 +146,28 @@ public final class CoastalStructureGameTests {
         assertFindsValidShore(h, registries, land, random, heights, seaLevel, wharf, "cargo_wharf", false);
         CoastalStructure port = (CoastalStructure) structures.get(ApocFacility.id("container_port"));
         assertFindsValidShore(h, registries, land, random, heights, seaLevel, port, "container_port", true);
+        h.succeed();
+    }
+
+    /** A pier whose shore is town land stands on another, or nowhere. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void coastalStructuresKeepOutOfTowns(GameTestHelper h) {
+        RegistryAccess registries = h.getLevel().registryAccess();
+        ChunkGenerator land = registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.NORMAL).value().overworld().orElseThrow().generator();
+        Structure pier = registries.registryOrThrow(Registries.STRUCTURE).get(ApocFacility.id("fishing_pier"));
+        RandomState random = RandomState.create(((NoiseBasedChunkGenerator) land).generatorSettings().value(), registries.lookupOrThrow(Registries.NOISE), WORLD_SEED);
+        LevelHeightAccessor heights = LevelHeightAccessor.create(-64, 384);
+        // The first chunk of the search above that has one.
+        ChunkPos at = new ChunkPos(-36, 6);
+        Supplier<StructureStart> site = () -> pier.generate(registries, land, land.getBiomeSource(), random, h.getLevel().getStructureManager(), WORLD_SEED, at, 0, heights, biome -> true);
+        StructureStart start = site.get();
+        h.assertTrue(start.isValid(), "no pier stands at " + at + ", town or not");
+        ChunkPos town = new ChunkPos(start.getBoundingBox().getCenter());
+        StandInTowns.with(land, town::equals, () -> {
+            StructureStart moved = site.get();
+            h.assertTrue(!moved.isValid() || !moved.getBoundingBox().intersects(town.getMinBlockX(), town.getMinBlockZ(), town.getMaxBlockX(), town.getMaxBlockZ()), "a pier stands on the town at " + town);
+        });
+        StandInTowns.with(land, c -> true, () -> h.assertTrue(!site.get().isValid(), "a pier stands in the middle of a town at " + at));
         h.succeed();
     }
 

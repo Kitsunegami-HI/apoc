@@ -19,6 +19,8 @@ include 'apoc-raid', 'apoc-medical', 'apoc-mobs', 'apoc-ark', 'apoc-trade', 'apo
 // decision (2026-12-16); it carries the part of GeckoLib it needs (MIT) in its own package.
 include 'apoc-companion'
 include 'apoc-meme'
+// Ruined towns: it hooks into The Lost Cities, as apoc-guns does into TaCZ.
+include 'apoc-city'
 
 // Test only: which embedded apoc-lib NeoForge picks when mods carry different versions (see its build.gradle).
 include 'apoc-jijtest'

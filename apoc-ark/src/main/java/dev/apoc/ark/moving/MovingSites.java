@@ -7,6 +7,7 @@ import dev.apoc.ark.landing.LandingArea;
 import dev.apoc.ark.moving.MovingKind.Footing;
 import dev.apoc.ark.ship.Safehouses;
 import dev.apoc.lib.service.SafehouseQuery;
+import dev.apoc.lib.service.TownQuery;
 import dev.apoc.map.TerrainSample;
 import dev.apoc.map.TerrainSummary;
 import java.util.ArrayList;
@@ -48,6 +49,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *   measured flat: those that are on ({@link SafehouseQuery}), and the safehouse buildings the chart has noted, which
  *   are the structures in {@code #apoc_ark:far_from_stall};</li>
  *   <li>no other that changes place is within its {@code gap}, and nobody within its {@code quiet};</li>
+ *   <li>none of that ground is town land ({@link TownQuery}): what looks for level ground would take a roof for it, and
+ *   what is dug in would be dug through a house;</li>
  *   <li>no structure's bounding box comes within {@value #STRUCTURE_GAP} blocks of its pad, along x and along z; those
  *   underground ({@code #apoc_ark:not_charted}) do not count;</li>
  *   <li>nobody has built there: nothing with contents or a working of its own (a block entity) is where it would be;</li>
@@ -55,7 +58,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *   tree on it;</li>
  *   <li>looking for high ground, it is in one of the biomes, not in a hollow, and its front looks downhill.</li>
  * </ol>
- * The first three are looked at with nothing loaded ({@link #far}); the rest read the ground, whose chunks must be
+ * The first four are looked at with nothing loaded ({@link #far}); the rest read the ground, whose chunks must be
  * loaded ({@link #ground}). Where a landing area has no such place it is eased: up to {@code eased_step} blocks, {@value
  * #EASED_STRUCTURE_GAP} blocks from the pieces of a structure, trees are cut down, and high ground need not be.
  */
@@ -65,7 +68,7 @@ public final class MovingSites {
     /** The same once it is eased, to each of the structure's own pieces: between buildings that stand close there is room for it so. */
     public static final int EASED_STRUCTURE_GAP = 8;
     /** How far out the ground round a levelled pad is sloped to it. */
-    static final int SLOPE = 3;
+    public static final int SLOPE = 3;
     /** How far round a site its height is compared, to know a ridge from a hollow, and which way is down. */
     public static final int LOOKOUT = 12, FAR_LOOKOUT = 24;
     /** The structures all keep {@code distance} from, as from a safehouse that is on: the safehouses. */
@@ -149,6 +152,7 @@ public final class MovingSites {
                 || !border.isWithinBounds(pad.minX() - out, pad.minZ() - out) || !border.isWithinBounds(pad.maxX() + out, pad.maxZ() + out)) {
             return Optional.of("outside");
         }
+        if (TownQuery.get().touches(level, pad.inflatedBy(out))) return Optional.of("town");
         long d = kind.distance(), far = d * d;
         if (flat(site, area.centerX(), area.centerZ()) < far) return Optional.of("anchor");
         for (SafehouseQuery.Safehouse s : Safehouses.query().active(level)) {

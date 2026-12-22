@@ -7,6 +7,8 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -37,14 +39,15 @@ public final class ChartPayloads {
      * @param tier       its tier with apoc-raid (1–5); 0 without
      * @param miasma     its miasma with apoc-raid (0–100)
      * @param structures what stands there, where it has been surveyed
+     * @param towns      the towns with their middle there, once any of them has been surveyed
      */
-    public record Region(int x, int z, ResourceLocation biome, int surveyed, int tier, float miasma, List<ChartStructures.Mark> structures) {
+    public record Region(int x, int z, ResourceLocation biome, int surveyed, int tier, float miasma, List<ChartStructures.Mark> structures, List<Town> towns) {
         static final StreamCodec<ByteBuf, ChartStructures.Mark> MARK = StreamCodec.composite(
                 ResourceLocation.STREAM_CODEC, ChartStructures.Mark::structure,
                 ByteBufCodecs.VAR_INT, ChartStructures.Mark::x,
                 ByteBufCodecs.VAR_INT, ChartStructures.Mark::z,
                 ChartStructures.Mark::new);
-        static final StreamCodec<ByteBuf, Region> STREAM_CODEC = StreamCodec.of((buf, r) -> {
+        public static final StreamCodec<ByteBuf, Region> STREAM_CODEC = StreamCodec.of((buf, r) -> {
             FriendlyByteBuf out = new FriendlyByteBuf(buf);
             out.writeVarInt(r.x);
             out.writeVarInt(r.z);
@@ -53,11 +56,21 @@ public final class ChartPayloads {
             out.writeVarInt(r.tier);
             out.writeFloat(r.miasma);
             MARK.apply(ByteBufCodecs.list()).encode(buf, r.structures);
+            Town.STREAM_CODEC.apply(ByteBufCodecs.list()).encode(buf, r.towns);
         }, buf -> {
             FriendlyByteBuf in = new FriendlyByteBuf(buf);
             return new Region(in.readVarInt(), in.readVarInt(), in.readResourceLocation(), in.readVarInt(), in.readVarInt(), in.readFloat(),
-                    MARK.apply(ByteBufCodecs.list()).decode(buf));
+                    MARK.apply(ByteBufCodecs.list()).decode(buf), Town.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buf));
         });
+    }
+
+    /** A town, and where its middle is. */
+    public record Town(Component name, int x, int z) {
+        static final StreamCodec<ByteBuf, Town> STREAM_CODEC = StreamCodec.composite(
+                ComponentSerialization.TRUSTED_CONTEXT_FREE_STREAM_CODEC, Town::name,
+                ByteBufCodecs.VAR_INT, Town::x,
+                ByteBufCodecs.VAR_INT, Town::z,
+                Town::new);
     }
 
     /**
@@ -243,8 +256,8 @@ public final class ChartPayloads {
     /** The client handlers reach the client classes inside a lambda, so a dedicated server never loads them. */
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
-        // 3: a chart sent again says so.
-        PayloadRegistrar r = event.registrar("3");
+        // 4: the towns.
+        PayloadRegistrar r = event.registrar("4");
         r.playToClient(OpenChart.TYPE, OpenChart.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.ark.client.ChartScreen.open(p)));
         r.playToClient(ChartStatus.TYPE, ChartStatus.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.ark.client.ChartScreen.receive(p)));
         r.playToServer(Ask.TYPE, Ask.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> ChartTables.ask((ServerPlayer) ctx.player(), p.table(), p.whole())));

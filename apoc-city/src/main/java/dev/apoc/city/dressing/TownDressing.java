@@ -1,0 +1,234 @@
+package dev.apoc.city.dressing;
+
+import dev.apoc.city.ApocCity;
+import dev.apoc.city.lost.Lot;
+import it.unimi.dsi.fastutil.HashCommon;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import mcjty.lostcities.worldgen.IDimensionInfo;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+
+/**
+ * Grows ivy and weeds over a town and litters it, by the rules of its config, once The Lost Cities has built it. A wall is
+ * most often the edge of its chunk and what grows on it is in the next one, which may not be built yet, and would be built
+ * over it; so a column is dressed by whichever of the chunks it has to do with is made last. What grows where comes from
+ * the place alone ({@link Patches}), so that it does not matter which that is.
+ */
+public final class TownDressing extends Feature<Dressing> {
+    /** What nothing grows up, though it is a wall by its shape: the ground, a tree. */
+    static final TagKey<Block> NO_WALL = TagKey.create(Registries.BLOCK, ApocCity.id("no_wall"));
+    /** How far from a building that has come down its rubble lies; and the furthest that a column is looked round from. */
+    private static final int RUBBLE = 3;
+    /** The lowest and the highest that something may jut out over the ground to have anything hang from it. */
+    private static final int LEAST_ROOM = 3, MOST_ROOM = 24;
+
+    public TownDressing() {
+        super(Dressing.CODEC);
+    }
+
+    @Override
+    public boolean place(FeaturePlaceContext<Dressing> context) {
+        ChunkPos here = new ChunkPos(context.origin());
+        Work work = new Work(context.level(), context.config(), here);
+        if (!work.town()) return false;
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        boolean any = false;
+        for (int x = here.getMinBlockX() - RUBBLE; x <= here.getMaxBlockX() + RUBBLE; x++) for (int z = here.getMinBlockZ() - RUBBLE; z <= here.getMaxBlockZ() + RUBBLE; z++) if (work.mine(x, z)) any |= work.dress(at.set(x, 0, z));
+        return any;
+    }
+
+    /** One chunk's turn. */
+    static final class Work {
+        private final WorldGenLevel level;
+        private final Dressing dressing;
+        private final ChunkPos here;
+        private final IDimensionInfo of;
+        private final Map<ChunkPos, Lot> lots = new HashMap<>();
+        private final Map<ChunkPos, Boolean> done = new HashMap<>();
+
+        Work(WorldGenLevel level, Dressing dressing, ChunkPos here) {
+            this.level = level;
+            this.dressing = dressing;
+            this.here = here;
+            this.of = Lot.info(level);
+        }
+
+        boolean town() {
+            return of != null && ChunkPos.rangeClosed(here, 1).anyMatch(c -> lot(c).town());
+        }
+
+        private Lot lot(ChunkPos chunk) {
+            return lots.computeIfAbsent(chunk, c -> Lot.of(level, of, c));
+        }
+
+        private Lot lot(BlockPos pos) {
+            return lot(new ChunkPos(pos));
+        }
+
+        /** Whether the column is in town, near enough to this chunk to have to do with it, and to no other that is still to be made. */
+        boolean mine(int x, int z) {
+            if (!lot(new ChunkPos(x >> 4, z >> 4)).town()) return false;
+            return ChunkPos.rangeClosed(new ChunkPos(x - RUBBLE >> 4, z - RUBBLE >> 4), new ChunkPos(x + RUBBLE >> 4, z + RUBBLE >> 4)).allMatch(c -> c.equals(here) || done(c));
+        }
+
+        private boolean done(ChunkPos chunk) {
+            return done.computeIfAbsent(chunk, c -> !(level instanceof WorldGenRegion region) || Lot.done(region, c));
+        }
+
+        /** Dresses the column: what is on its walls, then one thing on its ground. */
+        boolean dress(BlockPos column) {
+            Lot lot = lot(column);
+            BlockPos foot = foot(column, lot.ground());
+            // Under a roof one is indoors, but not on a street: there it is an awning, or a highway.
+            if (foot == null || lot.building() && level.getHeight(Heightmap.Types.MOTION_BLOCKING, foot.getX(), foot.getZ()) > foot.getY()) return false;
+            Set<Direction> walls = EnumSet.noneOf(Direction.class);
+            for (Direction side : Direction.Plane.HORIZONTAL) if (wall(foot, side)) walls.add(side);
+            boolean corner = walls.stream().anyMatch(w -> walls.contains(w.getClockWise()));
+            boolean any = false, taken = false;
+            for (int i = 0; i < dressing.rules().size(); i++) {
+                Rule rule = dressing.rules().get(i);
+                long seed = HashCommon.murmurHash3(level.getSeed() + i);
+                if (rule.where() == Rule.Where.OVERHANG) {
+                    any |= hang(rule, seed, foot);
+                } else if (rule.where().onWall()) {
+                    for (Direction wall : walls) any |= rule.where() == Rule.Where.WALL_UP ? up(rule, seed, foot, wall) : down(rule, seed, foot, wall);
+                } else if (!taken && here(rule, foot, walls, corner)) {
+                    taken = lie(rule, seed, foot, walls, corner);
+                    any |= taken;
+                }
+            }
+            return any;
+        }
+
+        /** The first block over the ground one could stand in; null if there is none near the town's level. */
+        private BlockPos foot(BlockPos column, int ground) {
+            for (int y = ground - 2; y <= ground + 5; y++) {
+                BlockPos pos = column.atY(y);
+                if (Growth.free(level, pos) && Growth.free(level, pos.above()) && level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)) return pos;
+            }
+            return null;
+        }
+
+        /** Whether {@code pos} is at a wall on that side. */
+        private boolean wall(BlockPos pos, Direction side) {
+            BlockPos at = pos.relative(side);
+            BlockState state = level.getBlockState(at);
+            return state.isFaceSturdy(level, at, side.getOpposite()) && !state.is(NO_WALL);
+        }
+
+        private float thick(Rule rule, long seed, BlockPos pos, Direction wall) {
+            boolean alongX = wall.getAxis() == Direction.Axis.Z;
+            long line = (long) (alongX ? pos.getZ() : pos.getX()) << 3 | wall.get2DDataValue();
+            return Patches.along(seed, line, alongX ? pos.getX() : pos.getZ(), rule.patch(), rule.chance(wall, byCorner(pos, wall)));
+        }
+
+        /** Whether the wall ends or turns within two blocks. */
+        private boolean byCorner(BlockPos pos, Direction wall) {
+            for (Direction along : List.of(wall.getClockWise(), wall.getCounterClockWise())) for (int i = 1; i <= 2; i++) if (wall(pos.relative(along, i - 1), along) || !wall(pos.relative(along, i), wall)) return true;
+            return false;
+        }
+
+        private boolean up(Rule rule, long seed, BlockPos foot, Direction wall) {
+            float thick = thick(rule, seed, foot, wall);
+            long dice = Patches.dice(seed, foot.getX(), wall.get2DDataValue(), foot.getZ());
+            Optional<Growth> thing = thick > 0 ? rule.pick(dice >>> 48) : Optional.empty();
+            return thing.isPresent() && grow(thing.get(), foot, wall, Direction.UP, rule.length(thick, Patches.roll(dice, 0)), dice);
+        }
+
+        private boolean down(Rule rule, long seed, BlockPos foot, Direction wall) {
+            BlockPos over = foot.relative(wall);
+            int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, over.getX(), over.getZ()) - 1;
+            // Past a railing, or the slabs along the edge of a roof.
+            for (int i = 0; i < 3 && !wall(foot.atY(top), wall); i++) top--;
+            if (top < foot.getY() + LEAST_ROOM || !wall(foot.atY(top), wall)) return false;
+            float thick = thick(rule, seed, foot.atY(top), wall);
+            long dice = Patches.dice(seed, foot.getX(), 4 + wall.get2DDataValue(), foot.getZ());
+            Optional<Growth> thing = thick > 0 ? rule.pick(dice >>> 48) : Optional.empty();
+            return thing.isPresent() && grow(thing.get(), foot.atY(top), wall, Direction.DOWN, rule.length(thick, Patches.roll(dice, 0)), dice);
+        }
+
+        /** Along a wall, until it ends or something is in the way. */
+        private boolean grow(Growth thing, BlockPos from, Direction wall, Direction way, int length, long dice) {
+            int i = 0;
+            while (i < length && wall(from.relative(way, i), wall) && thing.place(level, from.relative(way, i), wall, dice)) i++;
+            return i > 0;
+        }
+
+        private boolean hang(Rule rule, long seed, BlockPos foot) {
+            int room = 0;
+            while (room < MOST_ROOM && Growth.free(level, foot.above(room))) room++;
+            BlockPos under = foot.above(room);
+            if (room < LEAST_ROOM || room == MOST_ROOM || !level.getBlockState(under).isFaceSturdy(level, under, Direction.DOWN) || !edge(under)) return false;
+            long dice = Patches.dice(seed, foot.getX(), 8, foot.getZ());
+            float thick = Patches.across(seed, foot.getX(), foot.getZ(), rule.patch(), rule.chance(null, false));
+            Optional<Growth> thing = thick > 0 && Patches.roll(dice, 1) < rule.fill() ? rule.pick(dice >>> 48) : Optional.empty();
+            if (thing.isEmpty()) return false;
+            int length = Math.min(room - 2, rule.length(thick, Patches.roll(dice, 0))), i = 0;
+            while (i < length && thing.get().place(level, under.below(i + 1), null, dice)) i++;
+            return i > 0;
+        }
+
+        /** Whether what is overhead ends here: next to it is open sky. */
+        private boolean edge(BlockPos over) {
+            for (Direction side : Direction.Plane.HORIZONTAL) if (level.getHeight(Heightmap.Types.MOTION_BLOCKING, over.getX() + side.getStepX(), over.getZ() + side.getStepZ()) <= over.getY()) return true;
+            return false;
+        }
+
+        /** Whether the ground here is of the kind of place the rule is for. */
+        private boolean here(Rule rule, BlockPos foot, Set<Direction> walls, boolean corner) {
+            BlockState ground = level.getBlockState(foot.below());
+            if (rule.on().isPresent() && !ground.is(rule.on().get())) return false;
+            return switch (rule.where()) {
+                case WALL_FOOT -> !walls.isEmpty();
+                case CORNER -> corner;
+                case OPEN -> walls.isEmpty();
+                case ROAD_EDGE -> kerb(foot, ground);
+                case RUIN -> rubble(foot);
+                case WALL_UP, WALL_DOWN, OVERHANG -> false;
+            };
+        }
+
+        private boolean kerb(BlockPos foot, BlockState ground) {
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                BlockState next = level.getBlockState(foot.below().relative(side));
+                if (!next.isAir() && !next.is(ground.getBlock()) && !wall(foot, side)) return true;
+            }
+            return false;
+        }
+
+        private boolean rubble(BlockPos foot) {
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                for (int i = 1; i <= RUBBLE; i++) {
+                    if (!wall(foot.relative(side, i - 1), side)) continue;
+                    if (lot(foot.relative(side, i)).ruined()) return true;
+                    break;
+                }
+            }
+            return false;
+        }
+
+        private boolean lie(Rule rule, long seed, BlockPos foot, Set<Direction> walls, boolean corner) {
+            float chance = walls.isEmpty() ? rule.chance(null, false) : 0;
+            for (Direction wall : walls) chance = Math.max(chance, rule.chance(wall, corner));
+            float thick = Patches.across(seed, foot.getX(), foot.getZ(), rule.patch(), chance);
+            long dice = Patches.dice(seed, foot.getX(), 12, foot.getZ());
+            if (thick <= 0 || Patches.roll(dice, 0) >= rule.fill() * (0.35f + 0.65f * thick)) return false;
+            return rule.pick(dice >>> 48).filter(t -> t.place(level, foot, null, dice)).isPresent();
+        }
+    }
+}

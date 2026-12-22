@@ -1,0 +1,29 @@
+{
+  "theme": "apoc_raid:civil",
+  "sort": "goods",
+  "items": [
+    {"item": "apoc_raid:dry_batteries", "max": 4, "weight": 16, "worth": 8},
+    {"item": "apoc_raid:screw_tin", "max": 2, "weight": 5, "worth": 6},
+    {"item": "apoc_raid:duct_tape", "max": 3, "weight": 6, "worth": 6},
+    {"item": "apoc_raid:super_glue", "max": 2, "weight": 5, "worth": 7},
+    {"item": "apoc_raid:electronic_parts", "max": 2, "weight": 5, "worth": 20},
+    {"item": "apoc_raid:radio_parts", "weight": 3, "worth": 25},
+    {"item": "apoc_raid:gas_canister", "max": 2, "weight": 5, "worth": 26},
+    {"item": "apoc_raid:optical_lens", "weight": 2, "worth": 45},
+    {"item": "apoc_raid:tool_set", "weight": 4, "worth": 50},
+    {"item": "apoc_raid:vintage_radio", "weight": 0.5, "worth": 315},
+    {"item": "minecraft:candle", "max": 8, "weight": 5, "worth": 1},
+    {"item": "minecraft:book", "max": 3, "weight": 6, "worth": 4},
+    {"item": "minecraft:writable_book", "max": 2, "weight": 4, "worth": 5},
+    {"item": "minecraft:name_tag", "weight": 3, "worth": 12},
+    {"item": "minecraft:firework_rocket", "max": 6, "weight": 4, "worth": 1.5},
+    {"item": "minecraft:fishing_rod", "weight": 4, "worth": 2},
+    {"item": "minecraft:bucket", "weight": 3, "worth": 13},
+    {"item": "minecraft:compass", "weight": 3, "worth": 19},
+    {"item": "minecraft:clock", "weight": 4, "worth": 28},
+    {"item": "minecraft:spyglass", "weight": 3, "worth": 5},
+    {"item": "minecraft:music_disc_cat", "weight": 1.5, "worth": 15},
+    {"item": "minecraft:music_disc_blocks", "weight": 1.5, "worth": 18},
+    {"item": "minecraft:music_disc_mall", "weight": 1.5, "worth": 18}
+  ]
+}

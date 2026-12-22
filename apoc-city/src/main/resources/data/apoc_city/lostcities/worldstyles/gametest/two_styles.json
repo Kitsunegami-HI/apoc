@@ -1,0 +1,44 @@
+{
+  "outsidestyle": "outside",
+  "bridgesupport": "v",
+  "highwaysupport": "v",
+  "settings": {
+    "railwayavoidance": "ignore",
+    "railpartheight6": 1
+  },
+  "multisettings": {
+    "areasize": 10,
+    "minimum": 1,
+    "maximum": 5,
+    "correctstylefactor": 0.8,
+    "attempts": 50
+  },
+  "citybiomemultipliers": [
+    {
+      "multiplier": 0.1,
+      "biomes": {
+        "if_any": [
+          "#minecraft:is_ocean"
+        ]
+      }
+    },
+    {
+      "multiplier": 0.3,
+      "biomes": {
+        "if_any": [
+          "#minecraft:is_river"
+        ]
+      }
+    }
+  ],
+  "citystyles": [
+    {
+      "factor": 1.0,
+      "citystyle": "citystyle_standard"
+    },
+    {
+      "factor": 1.0,
+      "citystyle": "citystyle_desert"
+    }
+  ]
+}

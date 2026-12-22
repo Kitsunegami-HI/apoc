@@ -24,12 +24,18 @@ import dev.apoc.ark.voyage.Voyages;
 import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.CorpseQuery;
+import dev.apoc.lib.service.TownQuery;
+import dev.apoc.map.SurveyReport;
+import dev.apoc.map.TerrainSummary;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.IntStream;
 import javax.annotation.Nullable;
@@ -585,6 +591,34 @@ public final class ChartTests {
         h.assertTrue(status.surface().equals(surface) && status.corpses().equals(corpses), "the chart's status leaves them out: " + status);
         ChartTables.corpsesForTests(null);
         h.succeed();
+    }
+
+    /**
+     * The chart names a town in the region its middle is in, once some of it near the middle has been surveyed; one nobody
+     * has been near is not on it. It goes over the wire with its name.
+     */
+    @GameTest(template = ROOM, timeoutTicks = TIMEOUT)
+    public static void theChartShowsTownsThatHaveBeenSurveyed(GameTestHelper h) {
+        ServerLevel level = h.getLevel().getServer().overworld();
+        RegionPos home = RegionPos.of(new ChunkPos(40_000, 40_000));
+        ChunkPos seen = new ChunkPos(home.center(0)), unseen = new ChunkPos(home.offset(1, 0).center(0));
+        Component name = Component.translatable("apoc_city.town.town", "Shiomi");
+        ChunkPos corner = new ChunkPos(seen.x + 3, seen.z);
+        level.getChunk(corner.x, corner.z);
+        CompletableFuture<SurveyReport> surveyed = TerrainSummary.survey(level, corner, corner);
+        BlockPos middle = seen.getMiddleBlockPosition(0);
+        h.succeedWhen(() -> {
+            h.assertTrue(surveyed.isDone(), "the chunk is still being surveyed");
+            StandInTowns.with(List.of(new TownQuery.Town(seen, 150, name), new TownQuery.Town(unseen, 150, Component.literal("Nobody's"))), () -> {
+                for (ChartPayloads.Region r : ChartTables.regions(level, home, 1)) {
+                    List<ChartPayloads.Town> want = r.x() == home.x() && r.z() == home.z() ? List.of(new ChartPayloads.Town(name, middle.getX(), middle.getZ())) : List.of();
+                    h.assertTrue(r.towns().equals(want), "region " + r.x() + " " + r.z() + " has the towns " + r.towns());
+                    ByteBuf buf = Unpooled.buffer();
+                    ChartPayloads.Region.STREAM_CODEC.encode(buf, r);
+                    h.assertTrue(ChartPayloads.Region.STREAM_CODEC.decode(buf).equals(r), "a region comes out of the wire changed");
+                }
+            });
+        });
     }
 
     /**

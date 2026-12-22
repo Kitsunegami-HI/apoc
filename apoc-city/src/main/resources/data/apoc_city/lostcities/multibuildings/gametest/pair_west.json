@@ -1,0 +1,14 @@
+{
+  "dimx": 2,
+  "dimz": 2,
+  "buildings": [
+    [
+      "apoc_city:gametest/house_west",
+      "apoc_city:gametest/house_west"
+    ],
+    [
+      "apoc_city:gametest/house_west",
+      "apoc_city:gametest/house_west"
+    ]
+  ]
+}

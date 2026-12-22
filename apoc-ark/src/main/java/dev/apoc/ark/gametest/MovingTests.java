@@ -18,6 +18,7 @@ import dev.apoc.ark.protect.FreeBuildZone;
 import dev.apoc.lib.event.MovingStructureEvent;
 import dev.apoc.lib.service.BuildingQuery;
 import dev.apoc.lib.service.MovingStructures;
+import dev.apoc.lib.service.TownQuery;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -47,6 +48,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -328,6 +330,25 @@ public final class MovingTests {
         h.assertTrue(look.reason().equals(Optional.of("built")), "a chest in the hollow under it: " + look);
         level.setBlock(deep, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         sheet.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
+        h.succeed();
+    }
+
+    /** None goes where any of its ground, or what is sloped round it, is town land: beside a town it may. */
+    @GameTest(template = ROOM, timeoutTicks = TIMEOUT)
+    public static void notInATown(GameTestHelper h) {
+        ServerLevel level = surface(h);
+        template(level, ROCK, new BlockPos(ROCK_WIDE, 5, ROCK_WIDE), ROCK_BLOCKS, null);
+        for (Footing footing : Footing.values()) {
+            MovingKind rock = kind(ROCK, footing, 1, 0, true);
+            int x = 9_000_000 + h.getLevel().getRandom().nextInt(1_000_000), z = x;
+            LandingArea area = new LandingArea(Level.OVERWORLD, x, z, RADIUS);
+            MovingSites.Site site = MovingSites.site(level.getStructureManager().get(ROCK).orElseThrow(), footing, x + 100, 0, z, Rotation.NONE);
+            ChunkPos last = new ChunkPos(new BlockPos(site.pad().maxX() + MovingSites.SLOPE, 0, site.centerZ()));
+            StandInTowns.with(List.of(new TownQuery.Town(last, 0, Component.literal("one chunk"))), () ->
+                    h.assertTrue(MovingSites.far(level, area, rock, site, List.of(), true).equals(Optional.of("town")), footing + ": with its last chunk in a town it will do"));
+            StandInTowns.with(List.of(new TownQuery.Town(new ChunkPos(last.x + 1, last.z), 0, Component.literal("one chunk"))), () ->
+                    h.assertTrue(MovingSites.far(level, area, rock, site, List.of(), true).isEmpty(), footing + ": beside a town it will not do"));
+        }
         h.succeed();
     }
 

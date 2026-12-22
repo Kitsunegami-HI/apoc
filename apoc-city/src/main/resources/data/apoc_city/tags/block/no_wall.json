@@ -1,0 +1,10 @@
+{
+  "values": [
+    "#minecraft:dirt",
+    "#minecraft:sand",
+    "#minecraft:base_stone_overworld",
+    "#minecraft:logs",
+    "#minecraft:leaves",
+    "minecraft:gravel"
+  ]
+}

@@ -5,6 +5,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.facility.coastal.CoastalBlocks;
+import dev.apoc.lib.service.TownQuery;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
@@ -48,6 +49,7 @@ import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
  * for a genuine shoreline (dry land + sea-level ocean water), tries candidate rotations until the landward half sits on
  * dry gently-sloped shore and the seaward half extends over sea-level water, aligns the template's {@code groundFloor}
  * with the waterline ({@code seaLevel - 1}), and extends pilings/quay walls downward to the seabed in {@link #afterPlace}.
+ * A shore that is town land ({@link TownQuery}) is none for it.
  */
 public final class CoastalStructure extends Structure {
     private static final int STEP = 8;
@@ -189,6 +191,7 @@ public final class CoastalStructure extends Structure {
             if (!seen.add(rot)) continue;
             BoundingBox box = built.getBoundingBox();
             if (!ignoreRoom && room.isPresent() && !room.get().clear(c, box)) continue;
+            if (TownQuery.get().touches(c.chunkGenerator(), box)) continue;
             if (!fitsShore(c, box, rot, seaLevel, looked)) continue;
             LevelGroundStructure.midway(built, seaLevel - 1);
             return Optional.of(new GenerationStub(cand.get().position(), Either.right(built)));

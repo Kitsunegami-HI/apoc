@@ -26,10 +26,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -74,8 +76,8 @@ public final class RegionProfileGameTests {
         Holder<Biome> snowy = biomes.getHolderOrThrow(Biomes.SNOWY_PLAINS);
         Holder<Biome> desert = biomes.getHolderOrThrow(Biomes.DESERT);
         List<Map.Entry<ResourceLocation, RegionProfile>> shipped = RegionProfiles.order(RegionProfiles.LOADER.entries());
-        h.assertTrue(RegionProfiles.match(shipped, Level.OVERWORLD, plains).equals(Optional.of(WILDS)), "plains are not the wilds");
-        h.assertTrue(RegionProfiles.match(shipped, Level.OVERWORLD, snowy).equals(Optional.of(FROZEN)), "snowy plains are not frozen");
+        h.assertTrue(RegionProfiles.match(shipped, Level.OVERWORLD, plains, () -> 0).equals(Optional.of(WILDS)), "plains are not the wilds");
+        h.assertTrue(RegionProfiles.match(shipped, Level.OVERWORLD, snowy, () -> 0).equals(Optional.of(FROZEN)), "snowy plains are not frozen");
 
         ResourceLocation hot = ApocRaid.id("test_hot"), any = ApocRaid.id("test_any"), nether = ApocRaid.id("test_nether");
         Map<ResourceLocation, RegionProfile> made = Map.of(
@@ -85,10 +87,36 @@ public final class RegionProfileGameTests {
                         List.of(Level.NETHER.location()), 10));
         List<Map.Entry<ResourceLocation, RegionProfile>> ordered = RegionProfiles.order(made);
         h.assertTrue(ordered.get(0).getKey().equals(nether) && ordered.get(2).getKey().equals(any), "not ordered by priority: " + ordered);
-        h.assertTrue(RegionProfiles.match(ordered, Level.OVERWORLD, desert).equals(Optional.of(hot)), "the desert did not get its own profile");
-        h.assertTrue(RegionProfiles.match(ordered, Level.OVERWORLD, plains).equals(Optional.of(any)), "plains did not fall back");
-        h.assertTrue(RegionProfiles.match(ordered, Level.NETHER, plains).equals(Optional.of(nether)), "a tag did not match in its dimension");
-        h.assertTrue(RegionProfiles.match(List.of(), Level.OVERWORLD, plains).isEmpty(), "no profiles still gave one");
+        h.assertTrue(RegionProfiles.match(ordered, Level.OVERWORLD, desert, () -> 0).equals(Optional.of(hot)), "the desert did not get its own profile");
+        h.assertTrue(RegionProfiles.match(ordered, Level.OVERWORLD, plains, () -> 0).equals(Optional.of(any)), "plains did not fall back");
+        h.assertTrue(RegionProfiles.match(ordered, Level.NETHER, plains, () -> 0).equals(Optional.of(nether)), "a tag did not match in its dimension");
+        h.assertTrue(RegionProfiles.match(List.of(), Level.OVERWORLD, plains, () -> 0).isEmpty(), "no profiles still gave one");
+        h.succeed();
+    }
+
+    /** A region with enough town in it is a city, unless it is a snowy one; one with less, or none, is not. A profile that asks for no town does not look for any. */
+    @GameTest(template = EMPTY)
+    public static void aRegionThatIsMostlyTownIsACity(GameTestHelper h) {
+        ResourceLocation city = ApocRaid.id("city");
+        Registry<Biome> biomes = h.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        Holder<Biome> plains = biomes.getHolderOrThrow(Biomes.PLAINS), snowy = biomes.getHolderOrThrow(Biomes.SNOWY_PLAINS);
+        List<Map.Entry<ResourceLocation, RegionProfile>> shipped = RegionProfiles.order(RegionProfiles.LOADER.entries());
+        h.assertTrue(RegionProfiles.match(shipped, Level.OVERWORLD, plains, () -> 0.2).equals(Optional.of(city)), "a fifth of it town, it is no city");
+        h.assertTrue(RegionProfiles.match(shipped, Level.OVERWORLD, plains, () -> 0.19).equals(Optional.of(WILDS)), "less of it town, it is a city");
+        h.assertTrue(RegionProfiles.match(shipped, Level.OVERWORLD, snowy, () -> {
+            throw new IllegalStateException("looked for a town");
+        }).equals(Optional.of(FROZEN)), "with a town in it, snowy plains are not frozen");
+
+        ServerLevel level = h.getLevel();
+        RegionPos region = new RegionPos(9500, -9500);
+        int half = new ChunkPos(region.center(0)).x;
+        StandInTowns.with(c -> RegionPos.of(c).equals(region) && c.x < half, () -> {
+            double share = RegionProfiles.townShare(level, region);
+            h.assertTrue(Math.abs(share - 0.5) < 0.01, "half of it town, its share is " + share);
+            h.assertTrue(RegionProfiles.townShare(level, region.offset(1, 0)) == 0, "the next region has a town");
+            h.assertTrue(level.registryAccess().registryOrThrow(RegionType.KEY).containsKey(city), "no region type " + city);
+            if (!RegionProfiles.biomeAt(level, region).is(Tags.Biomes.IS_SNOWY)) h.assertTrue(RegionQuery.get().at(level, region.center(64)).regionType().equals(Optional.of(city)), "a region half town is " + RegionQuery.get().at(level, region.center(64)));
+        });
         h.succeed();
     }
 
@@ -135,6 +163,6 @@ public final class RegionProfileGameTests {
     }
 
     private static RegionProfile profile(List<ExtraCodecs.TagOrElementLocation> biomes, List<ResourceLocation> dimensions, int priority) {
-        return new RegionProfile(ApocRaid.id("test"), dimensions, biomes, priority, 0, 0, false);
+        return new RegionProfile(ApocRaid.id("test"), dimensions, biomes, 0, priority, 0, 0, false);
     }
 }

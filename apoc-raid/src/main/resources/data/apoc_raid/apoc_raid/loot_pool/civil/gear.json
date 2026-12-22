@@ -1,0 +1,19 @@
+{
+  "theme": "apoc_raid:civil",
+  "sort": "gear",
+  "items": [
+    {"item": "minecraft:leather_boots", "weight": 8, "worth": 13},
+    {"item": "minecraft:leather_helmet", "weight": 8, "worth": 16},
+    {"item": "minecraft:leather_leggings", "weight": 8, "worth": 22},
+    {"item": "minecraft:leather_chestplate", "weight": 8, "worth": 26},
+    {"item": "minecraft:torch", "max": 8, "weight": 5, "worth": 0.3},
+    {"item": "minecraft:flint_and_steel", "weight": 5, "worth": 5},
+    {"item": "minecraft:shears", "weight": 4, "worth": 9},
+    {"item": "minecraft:fishing_rod", "weight": 4, "worth": 2},
+    {"item": "minecraft:lead", "max": 2, "weight": 3, "worth": 4},
+    {"item": "minecraft:compass", "weight": 3, "worth": 19},
+    {"item": "minecraft:clock", "weight": 3, "worth": 28},
+    {"item": "minecraft:spyglass", "weight": 2, "worth": 5},
+    {"item": "minecraft:saddle", "weight": 0.5, "worth": 12}
+  ]
+}

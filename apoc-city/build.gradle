@@ -1,0 +1,34 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+// Everything the mods share is in gradle/apoc-mod.gradle; this mod's own properties are in gradle.properties beside it.
+apply from: rootProject.file('gradle/apoc-mod.gradle')
+
+// The Lost Cities 1.21-8.4.12 (MIT), from Modrinth's maven, by version id: to compile against, and in the runs and tests,
+// which need it. Nothing of it is bundled.
+repositories {
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+dependencies {
+    implementation 'maven.modrinth:the-lost-cities:rUEZYuNv'
+}
+
+// -PcityScenes=<seed>[,<seed>...]: the client makes an ordinary world of each seed, photographs the town nearest its spawn
+// from the air and along its streets, logs how long its chunks took to make, and quits. -PcityOut=<dir>: where the pictures
+// go (run/screenshots). -PcityTowns=false -PcityAt=<chunk x>,<chunk z>: no towns and no pictures, only the time, round that
+// chunk. Jars in run/mods are there too: apoc-facility's for its ivy and weeds. See CityScenes.
+neoForge {
+    runs {
+        client {
+            if (project.hasProperty('cityScenes')) systemProperty 'apoc.city.scenes', project.property('cityScenes').toString()
+            if (project.hasProperty('cityOut')) systemProperty 'apoc.city.scenes.out', project.file(project.property('cityOut')).toString()
+            if (project.hasProperty('cityTowns')) systemProperty 'apoc.city.scenes.towns', project.property('cityTowns').toString()
+            if (project.hasProperty('cityAt')) systemProperty 'apoc.city.scenes.at', project.property('cityAt').toString()
+        }
+    }
+}
