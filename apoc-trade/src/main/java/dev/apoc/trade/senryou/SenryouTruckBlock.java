@@ -49,7 +49,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * <p>The box has two doors at the back, between fixed panels and under a header ({@link #OPEN}, the same in every cell).
  * Using the back of the truck, from outside or in, swings them open (out to stand square to the back) or shut, as a
  * wooden door sounds; open, the doorway is clear and a step under it leads up onto the box's floor, to the aisle and the
- * shelves. The doors open and shut; nothing about them lets the truck come apart.
+ * shelves. Mobs' ways lead through it too, and through nothing else of the truck; one in the box with the doors shut on it
+ * gets them opened by {@link #letOut}. The doors open and shut; nothing about them lets the truck come apart.
  */
 public final class SenryouTruckBlock extends Block {
     public static final MapCodec<SenryouTruckBlock> CODEC = simpleCodec(SenryouTruckBlock::new);
@@ -80,6 +81,8 @@ public final class SenryouTruckBlock extends Block {
     /** The rear doors, shut. Open, they stand out behind the truck, out of its cells, and nobody bumps into them. */
     private static final AABB DOORS = new AABB(8, 12, 108, 40, 60, 110);
     private static final List<AABB> SHUT = Stream.concat(BODY.stream(), Stream.of(DOORS)).toList();
+    /** The room in the box, from its front wall to its doors and from the counter to the shelves (from a little under its floor). */
+    private static final AABB ROOM = new AABB(16, 8, 33, 34, 62, 110);
     /** Using the truck this near its back (in pixels from the nose), and under its roof, works its doors. */
     private static final double BACK = 107.5, ROOF = 64;
 
@@ -145,6 +148,19 @@ public final class SenryouTruckBlock extends Block {
                 level.getRandom().nextFloat() * 0.1f + 0.9f);
         level.gameEvent(who, open ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
         return true;
+    }
+
+    /**
+     * Opens the rear doors for {@code who}, standing in the box of a truck with them shut: the way out for one who cannot use
+     * a block, as the shopkeeper once a player has taken her on (apoc-companion asks). False, and nothing done, if it stands
+     * in no truck's box, or the doors are open.
+     */
+    public static boolean letOut(Level level, Entity who) {
+        // Feet on the box's floor are three quarters of the way up the cell the floor is in.
+        BlockPos pos = who.blockPosition();
+        BlockState state = level.getBlockState(pos);
+        return state.getBlock() instanceof SenryouTruckBlock && ROOM.contains(local(origin(pos, state), state.getValue(FACING), who.position()))
+                && setOpen(level, pos, state, true, who);
     }
 
     /** The nose-left-bottom corner of the truck whose nose-left-bottom cell is at {@code origin}, in the world. */
@@ -215,9 +231,14 @@ public final class SenryouTruckBlock extends Block {
         return state.setValue(FACING, mirror.mirror(state.getValue(FACING))).setValue(PART, WIDTH - 1 - x + WIDTH * rest);
     }
 
+    /**
+     * The doorway is a way through with its doors open: the cells that nothing but the doors is in. No other cell is, though
+     * nobody bumps into the goods on the counter: over it is no way for a mob.
+     */
     @Override
     protected boolean isPathfindable(BlockState state, PathComputationType type) {
-        return false;
+        return type != PathComputationType.WATER && state.getValue(OPEN) && shapes.get(state).isEmpty()
+                && !shapes.get(state.setValue(OPEN, false)).isEmpty();
     }
 
     @Override

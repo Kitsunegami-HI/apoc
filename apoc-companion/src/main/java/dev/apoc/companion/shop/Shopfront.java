@@ -7,7 +7,8 @@ import net.neoforged.fml.ModList;
 
 /**
  * 千两's shop, which apoc-trade keeps (千両屋's shelf, her trust, what she buys; design doc: the trader): asking her to trade
- * at her stall opens it. Without apoc-trade there is no shop ({@link #NONE}); with it, {@code compat.trade}.
+ * at her stall opens it, and once she is someone's it lets her out ({@link #letOut}). Without apoc-trade there is no shop
+ * ({@link #NONE}); with it, {@code compat.trade}.
  */
 public interface Shopfront {
     /** Whether there is a shop to open. */
@@ -15,6 +16,12 @@ public interface Shopfront {
 
     /** Opens her shop for {@code player} at the stall {@code her} keeps, while he may go on dealing with her there ({@link #dealing}). */
     void open(ServerPlayer player, CompanionEntity her);
+
+    /**
+     * Opens the doors of the stall {@code her} stands in, if she stands in one with them shut: no longer its keeper, she goes
+     * where her player does. She leaves them open.
+     */
+    default void letOut(CompanionEntity her) {}
 
     /** No shop: nothing to open. */
     Shopfront NONE = new Shopfront() {

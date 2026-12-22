@@ -17,6 +17,10 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.StructureBlock;
@@ -24,6 +28,7 @@ import net.minecraft.world.level.block.state.properties.StructureMode;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -34,12 +39,13 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * 千両屋, the shopkeeper's truck with its stall open ({@code apoc_trade:senryou_ya}): the template has the truck and every
  * fixture, and placed (as it is, and turned) the truck holds together, faces where the template turned it, and has its
  * maneki-neko on the counter, its noren reading 千 両 屋 from the nose back, its lanterns lit and an aisle for the
- * shopkeeper; none of it breaks in survival. Its rear doors open and shut from the back, and open, one walks in.
+ * shopkeeper; none of it breaks in survival. Its rear doors open and shut from the back, and open, one walks in; a mob in
+ * the aisle finds its way out through them, whichever way the truck faces, and nowhere else.
  */
 @GameTestHolder(ApocTrade.MODID)
 @PrefixGameTestTemplate(false)
 public final class SenryouTests {
-    private static final String TEMPLATE = "senryou_ya";
+    private static final String TEMPLATE = "senryou_ya", FIELD = "gametest/field";
 
     private SenryouTests() {}
 
@@ -147,6 +153,93 @@ public final class SenryouTests {
         h.assertTrue(!open(level, cell), "the doors are not shut");
         h.assertTrue(!level.noCollision(doorway), "the doors shut again leave the doorway clear");
         h.succeed();
+    }
+
+    @GameTest(template = FIELD, timeoutTicks = 400)
+    public static void theOpenDoorsAreTheWayOut(GameTestHelper h) {
+        wayOut(h);
+    }
+
+    @GameTest(template = FIELD, rotationSteps = 1, timeoutTicks = 400)
+    public static void theOpenDoorsAreTheWayOutEast(GameTestHelper h) {
+        wayOut(h);
+    }
+
+    @GameTest(template = FIELD, rotationSteps = 2, timeoutTicks = 400)
+    public static void theOpenDoorsAreTheWayOutSouth(GameTestHelper h) {
+        wayOut(h);
+    }
+
+    @GameTest(template = FIELD, rotationSteps = 3, timeoutTicks = 400)
+    public static void theOpenDoorsAreTheWayOutWest(GameTestHelper h) {
+        wayOut(h);
+    }
+
+    /**
+     * A mob going by vanilla's ways, as big as the shopkeeper, at her post in the aisle: with the doors shut it has no way
+     * out, neither to behind the truck nor over the counter to where the customers stand. {@link SenryouTruckBlock#letOut}
+     * does nothing for one outside (behind the doors, on the step, at the counter, on it, on the roof) and opens them for
+     * it; then its way to the customers' side leads through the doorway, and it walks it: down behind the truck and round.
+     */
+    private static void wayOut(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        StructureTemplate template = level.getStructureManager().get(ApocTrade.id(TEMPLATE)).orElseThrow(() -> new AssertionError("no template " + TEMPLATE));
+        BlockPos corner = h.absolutePos(new BlockPos(10, 0, 8));
+        template.placeInWorld(level, corner, corner, new StructurePlaceSettings().setRotation(h.getTestRotation()), level.getRandom(), Block.UPDATE_CLIENTS);
+        // The truck's own first cell is past the shop lane.
+        BlockPos origin = h.absolutePos(new BlockPos(11, 0, 8));
+        Direction facing = h.getTestRotation().rotate(Direction.NORTH);
+        BlockState cell = level.getBlockState(origin);
+        h.assertTrue(cell.is(SenryouBlocks.TRUCK.get()) && SenryouTruckBlock.origin(origin, cell).equals(origin) && cell.getValue(SenryouTruckBlock.FACING) == facing,
+                "the truck does not stand at " + origin + " facing " + facing + ": " + cell);
+        level.setBlock(at(origin, facing, 1, 1, 4), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS); // the shopkeeper's marker
+        Vec3 behind = SenryouTruckBlock.world(origin, facing, 24, 0, 136), customers = SenryouTruckBlock.world(origin, facing, -8, 0, 72);
+        Husk mob = h.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(12.5, 0.75, 12.5));
+        boolean[] through = {false};
+        h.onEachTick(() -> through[0] |= SenryouTruckBlock.local(origin, facing, mob.position()).z > 112);
+        h.startSequence()
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    Vec3 stands = SenryouTruckBlock.local(origin, facing, mob.position());
+                    h.assertTrue(mob.onGround() && Math.abs(stands.y - 12) < 0.01, "it does not stand in the aisle: " + stands);
+                    for (Vec3 to : List.of(behind, customers)) {
+                        Path none = way(mob, to);
+                        h.assertTrue(none != null && !none.canReach(), "with the doors shut it has a way to " + to + ": " + nodes(none, origin, facing));
+                    }
+                    Entity outside = EntityType.HUSK.create(level);
+                    for (Vec3 at : List.of(new Vec3(24, 0, 118), new Vec3(24, 9, 111), new Vec3(-8, 0, 72), new Vec3(8, 24, 72), new Vec3(24, 72, 72))) {
+                        outside.setPos(SenryouTruckBlock.world(origin, facing, at.x, at.y, at.z));
+                        h.assertTrue(!SenryouTruckBlock.letOut(level, outside) && !open(level, origin), "the doors opened for one outside, at " + at);
+                    }
+                    h.assertTrue(SenryouTruckBlock.letOut(level, mob) && open(level, origin), "the doors did not open for it");
+                    h.assertTrue(!SenryouTruckBlock.letOut(level, mob) && open(level, origin), "open, the doors were opened again, or shut");
+                    Path out = way(mob, behind), round = way(mob, customers);
+                    h.assertTrue(out != null && out.canReach(), "with the doors open it has no way out behind the truck: " + nodes(out, origin, facing));
+                    h.assertTrue(round != null && round.canReach(), "with the doors open it has no way to the customers' side: " + nodes(round, origin, facing));
+                    h.assertTrue(nodes(round, origin, facing).contains(new BlockPos(1, 1, 6)), "its way out is not by the doors: " + nodes(round, origin, facing));
+                    mob.getNavigation().moveTo(round, 1);
+                })
+                .thenWaitUntil(() -> {
+                    Vec3 at = SenryouTruckBlock.local(origin, facing, mob.position());
+                    h.assertTrue(through[0], "it has not come out behind the truck: it is at " + at + " of the truck's pixels");
+                    h.assertTrue(mob.position().distanceTo(customers) < 1, "it has not come round to the customers' side: it is at " + at);
+                })
+                .thenSucceed();
+    }
+
+    /** {@code mob}'s way to {@code to}, as its navigation makes it. */
+    private static Path way(Mob mob, Vec3 to) {
+        return mob.getNavigation().createPath(BlockPos.containing(to), 0);
+    }
+
+    /** The truck's cells {@code path} leads through (x = -1 the shop lane, z = 7 behind it, and so on). */
+    private static List<BlockPos> nodes(Path path, BlockPos origin, Direction facing) {
+        List<BlockPos> cells = new ArrayList<>();
+        for (int i = 0; path != null && i < path.getNodeCount(); i++) {
+            Vec3 at = SenryouTruckBlock.local(origin, facing, Vec3.atCenterOf(path.getNodePos(i)));
+            cells.add(BlockPos.containing(at.scale(1 / 16.0)));
+        }
+        return cells;
     }
 
     private static boolean open(ServerLevel level, BlockPos cell) {
