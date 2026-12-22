@@ -120,7 +120,7 @@ public final class Nests extends SavedData {
     /** Its veins fall away this long after its core's end (ticks), this fast (blocks a tick), each over so many ticks. */
     private static final int FADE_DELAY = 12, FADE_TICKS = 24, FADE_EVERY = 4;
     private static final double FADE_SPEED = 0.25;
-    private static final int FADE_COLOR = 0xD8323C;
+    private static final int FADE_COLOR = 0x7A78FF;
     /** The part of the veins in a fire that burns off each time it is told of. */
     private static final float BURNS = 0.35f;
     /** Nothing round it is told, and light stays: hundreds are put in or taken away at once. */

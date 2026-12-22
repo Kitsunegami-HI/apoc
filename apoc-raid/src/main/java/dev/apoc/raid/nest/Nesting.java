@@ -34,7 +34,7 @@ public final class Nesting {
 
     /** Breaks at a blow, gives nothing, and does not burn as wood does: fire is told of by {@link dev.apoc.lib.event.FireEvent}. */
     public static final DeferredBlock<VeinBlock> VEINS = BLOCKS.register("nest_veins",
-            () -> new VeinBlock(BlockBehaviour.Properties.of().mapColor(MapColor.CRIMSON_NYLIUM).noCollission().noOcclusion().strength(0.2f)
+            () -> new VeinBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_BLUE).noCollission().noOcclusion().strength(0.2f)
                     .sound(SoundType.HONEY_BLOCK).noLootTable().pushReaction(PushReaction.DESTROY)));
     public static final DeferredItem<BlockItem> VEINS_ITEM = ITEMS.registerSimpleBlockItem(VEINS);
 
@@ -66,7 +66,7 @@ public final class Nesting {
     private Nesting() {}
 
     private static BlockBehaviour.Properties tissue() {
-        return BlockBehaviour.Properties.of().mapColor(MapColor.CRIMSON_NYLIUM).sound(SoundType.HONEY_BLOCK).noLootTable();
+        return BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_BLUE).sound(SoundType.HONEY_BLOCK).noLootTable();
     }
 
     private static <B extends Block> DeferredBlock<B> part(String name, Supplier<B> block) {
