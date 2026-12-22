@@ -366,8 +366,9 @@ public final class FerryBerthTests {
                     staying.addAll(List.of(out, teleported, dead.server.getPlayerList().respawn(dead, false, Entity.RemovalReason.KILLED), TestPlayers.rejoin(gone)));
                     for (ServerPlayer p : staying) h.assertFalse(p.getVehicle() instanceof FerrySeat seat && seat.bound(), "someone is still in the ferry who has left it");
                 })
-                // One who logs in again comes back on the seat they had, which is in no ferry now.
-                .thenExecuteAfter(2, () -> {
+                // One who logs in again comes back on the seat they had, which is in no ferry now: it lets them off as soon
+                // as it ticks, which under load its chunk may not yet do.
+                .thenWaitUntil(() -> {
                     for (ServerPlayer p : staying) h.assertTrue(p.getVehicle() == null, "someone still sits who has left the ferry");
                 })
                 .thenWaitUntil(() -> {

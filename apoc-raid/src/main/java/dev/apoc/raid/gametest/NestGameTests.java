@@ -18,6 +18,7 @@ import dev.apoc.raid.nest.Nesting;
 import dev.apoc.raid.nest.Nests;
 import dev.apoc.raid.region.Regions;
 import dev.apoc.raid.sortie.Sorties;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -338,24 +339,33 @@ public final class NestGameTests {
     public static void fireBurnsItsVeinsUnheard(GameTestHelper h) {
         Nest[] nest = {null};
         long[] before = {0};
-        int[] had = {0};
         grown(h, n -> {
             nest[0] = n;
             before[0] = heard(n.at(), Nests.TEAR, 0);
-            had[0] = n.size();
+            int in = inFire(n).size();
+            h.assertTrue(in > 0, "it has no veins about its core");
             FireEvent.post(h.getLevel(), Vec3.atBottomCenterOf(n.at()), 3, 2, null);
-            h.assertTrue(n.size() < had[0] && n.size() > had[0] - 45, "of " + had[0] + " veins, " + n.size() + " are left after one burst");
+            // Each of them burns off by itself, about one in three: of a few, one burst may take none, or all.
+            h.assertTrue(in < 8 || !inFire(n).isEmpty(), "one burst took all " + in + " veins in the fire");
             for (int i = 0; i < 40; i++) FireEvent.post(h.getLevel(), Vec3.atBottomCenterOf(n.at()), 3, 2, null);
-            for (long v : n.all()) {
-                Vec3 off = BlockPos.of(v).getCenter().subtract(Vec3.atBottomCenterOf(n.at()));
-                h.assertTrue(off.horizontalDistance() > 3 || off.y > 3 || off.y < -1, "one in the fire is left, at " + rel(h, BlockPos.of(v)));
-            }
+            h.assertTrue(inFire(n).isEmpty(), "some in the fire are left: " + inFire(n).stream().map(p -> rel(h, p)).toList());
             h.assertTrue(veins(h) == n.size(), "it knows of " + n.size() + ", there are " + veins(h));
         });
         h.startSequence().thenWaitUntil(() -> h.assertTrue(nest[0] != null, "not grown")).thenExecuteAfter(3, () -> {
             h.assertTrue(heard(nest[0].at(), Nests.TEAR, before[0]) == 0 && NestTestHooks.calls(nest[0].at(), 4).isEmpty(), "it was heard");
             over(h, nest[0]);
         });
+    }
+
+    /** Its veins in a fire of 3 blocks about its foot. */
+    private static List<BlockPos> inFire(Nest nest) {
+        Vec3 foot = Vec3.atBottomCenterOf(nest.at());
+        List<BlockPos> in = new ArrayList<>();
+        for (long v : nest.all()) {
+            Vec3 off = BlockPos.of(v).getCenter().subtract(foot);
+            if (off.horizontalDistance() <= 3 && off.y <= 3 && off.y >= -1) in.add(BlockPos.of(v));
+        }
+        return in;
     }
 
     /**
