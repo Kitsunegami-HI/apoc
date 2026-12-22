@@ -1,0 +1,31 @@
+{
+  "values": {
+    "apoc_anomaly:glow_icosahedron": {
+      "does": [
+        {
+          "when": [
+            "carried",
+            "lying"
+          ],
+          "whom": "all",
+          "radius": 4,
+          "effect": {
+            "type": "apoc_anomaly:radiation",
+            "dose": 0.5
+          }
+        },
+        {
+          "when": [
+            "held",
+            "lying"
+          ],
+          "effect": {
+            "type": "apoc_anomaly:glow",
+            "level": 10,
+            "tint": "green"
+          }
+        }
+      ]
+    }
+  }
+}

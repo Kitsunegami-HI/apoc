@@ -1,0 +1,14 @@
+{
+  "vertex": "apoc_fx:fullscreen",
+  "fragment": "apoc_fx:pressure",
+  "samplers": [
+    { "name": "DiffuseSampler" }
+  ],
+  "uniforms": [
+    { "name": "OutSize", "type": "float", "count": 2, "values": [1.0, 1.0] },
+    { "name": "Centre", "type": "float", "count": 2, "values": [0.5, 0.5] },
+    { "name": "Amount", "type": "float", "count": 1, "values": [0.0] },
+    { "name": "Beat", "type": "float", "count": 1, "values": [0.5] },
+    { "name": "Draw", "type": "float", "count": 1, "values": [1.0] }
+  ]
+}

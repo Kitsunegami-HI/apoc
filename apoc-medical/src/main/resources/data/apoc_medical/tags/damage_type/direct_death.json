@@ -2,6 +2,7 @@
   "values": [
     "#minecraft:is_fall",
     "#minecraft:is_drowning",
-    "minecraft:lava"
+    "minecraft:lava",
+    { "id": "#apoc:beyond_rescue", "required": false }
   ]
 }

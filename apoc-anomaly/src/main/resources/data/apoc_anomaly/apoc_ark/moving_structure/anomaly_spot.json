@@ -1,0 +1,13 @@
+{
+  "templates": [
+    "apoc_anomaly:spot/crusher_0",
+    "apoc_anomaly:spot/crusher_1",
+    "apoc_anomaly:spot/crusher_2"
+  ],
+  "footing": "dug",
+  "depth": 3,
+  "count": 2,
+  "order": 10,
+  "step": 2,
+  "eased_step": 3
+}

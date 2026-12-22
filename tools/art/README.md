@@ -24,6 +24,7 @@
 | `suit.py` | apoc-medical 的防化服：四件的图标，穿在身上的两张贴图 |
 | `goods.py` | apoc-raid 的物品图标：24 样军用物资，四样造弹药的（军用火药、雷酸汞、白磷、钨芯），灰晶、撤离钥匙、情报笔记、信号弹 |
 | `medical_loot.py` | apoc-raid 的生物和医疗战利品：21 个物品图标，三件能摆能把玩的（始祖毒株三联安瓿箱、人工心脏、体外膜肺机）的图标和方块模型 |
+| `anomaly.py` | apoc-anomaly 的螺栓图标和一张白像素；遗物不画贴图，是客户端现算的几何体（`client/Solids.java`、`RelicLooks.java`） |
 | `optics.py`、`optics_sheet.py` | apoc-optics 夜里的装备：九件的图标，戴在头上、拿在手里的模型；给负责人看的样张 |
 | `hud.py` | apoc-medical 身体状态 HUD 的 GUI 精灵：部位遮罩、明暗层、轮廓、伤势记号、九宫格底板、进度条 |
 | `blockfig.py` | HUD 小人：原版玩家模型正面的方块人，镜像（玩家左臂在画面左边），细线描边（#131 样张 A）；两套状态色的记录 |

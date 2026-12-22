@@ -25,6 +25,8 @@ import dev.apoc.fx.client.smoke.SmokeClouds;
 import dev.apoc.fx.client.view.BrightWorld;
 import dev.apoc.fx.client.view.ViewPass;
 import dev.apoc.fx.client.view.Views;
+import dev.apoc.fx.client.warp.Pressure;
+import dev.apoc.fx.client.warp.SpaceWarps;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -44,7 +46,8 @@ import org.lwjgl.opengl.GL30;
  * final image, and before the HUD and screens ({@code GameRendererMixin}). They read only the finished picture and
  * their own copy of the depth, never Iris's or Sodium's classes or a shader pack's buffers, so vanilla, Sodium and Iris
  * take the same path. First the glow and sparks of things dissolving ({@link DissolveOverlay}) are added to the picture,
- * as if the world had drawn them; and smoke ({@link ColumnRenderer}, then {@link SmokeClouds}) goes over what is behind it.
+ * as if the world had drawn them; smoke ({@link ColumnRenderer}, then {@link SmokeClouds}) goes over what is behind it;
+ * and all that is bent where space is ({@link SpaceWarps}).
  * Then the passes, in order, each working on what the one before left:
  * <ol>
  *     <li>the atmosphere ({@link AtmosphereRenderer}): haze and flashes, particles, its grade and lens surface; and
@@ -52,7 +55,7 @@ import org.lwjgl.opengl.GL30;
  *     <li>how the player sees ({@link Views}): in the dark, by a lamp, or through goggles or a thermal imager;</li>
  *     <li>depth of field ({@link ScreenFocus}): needs the depth, copied just before translucent terrain;</li>
  *     <li>blur ({@link ScreenBlur});</li>
- *     <li>how it looks to a player who is unwell ({@link Malaise});</li>
+ *     <li>how it looks to a player close to what is wrong ({@link Pressure}), or who is unwell ({@link Malaise});</li>
  *     <li>the film grade of a camera shot ({@link CameraShot#cinema()}).</li>
  * </ol>
  * A new pass goes in by what it should work on: dimming and colour changes before glowing effects, stylising after
@@ -72,7 +75,7 @@ public final class FxPasses {
     private static @Nullable TextureTarget heat;
     private static final Matrix4f VIEW_PROJ = new Matrix4f(), INV_VIEW_PROJ = new Matrix4f();
     /** {@code airDepth}: local lights, flash bursts, the atmosphere, the beams or a view need the two copies of the depth. */
-    private static boolean wantDepth, depthValid, dissolving, localLights, flashBursts, atmosphere, beams, columns, smoke, views, airDepth, unwell, stun, flash, flashImpact;
+    private static boolean wantDepth, depthValid, dissolving, localLights, flashBursts, atmosphere, beams, columns, smoke, views, warps, airDepth, pressed, unwell, stun, flash, flashImpact;
 
     private FxPasses() {}
 
@@ -88,13 +91,16 @@ public final class FxPasses {
         columns = ColumnRenderer.frame();
         smoke = SmokeClouds.frame();
         views = Views.frame();
+        warps = SpaceWarps.frame();
+        pressed = Pressure.drawn();
         unwell = Malaise.drawn();
         FlashState.Sample fs = ScreenState.flashSample();
         flash = fs.active();
         flashImpact = fs.stage() > 0;
         stun = ScreenState.stunSample(fs).visibleAmount() > 1.0e-3f;
         airDepth = needsAirDepth();
-        wantDepth = ScreenState.focus() != null || dissolving || airDepth;
+        // The pressure needs no depth, only where on the screen it comes from (the matrices taken with the depth).
+        wantDepth = ScreenState.focus() != null || dissolving || airDepth || pressed;
         if (!anyActive() && !wantDepth) return;
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         if (anyActive()) {
@@ -120,12 +126,12 @@ public final class FxPasses {
     }
 
     private static boolean needsAirDepth() {
-        return localLights || flashBursts || beams || columns || smoke || flashImpact || atmosphere && AtmosphereRenderer.needsDepth()
+        return localLights || flashBursts || beams || columns || smoke || warps || flashImpact || atmosphere && AtmosphereRenderer.needsDepth()
                 || views && Views.needsDepth();
     }
 
     private static boolean anyActive() {
-        return localLights || flashBursts || atmosphere || beams || columns || smoke || views || unwell || stun || flash || ScreenState.focus() != null || ScreenState.blur() != null || CameraDirector.has(CameraShot.CINEMA);
+        return localLights || flashBursts || atmosphere || beams || columns || smoke || views || warps || pressed || unwell || stun || flash || ScreenState.focus() != null || ScreenState.blur() != null || CameraDirector.has(CameraShot.CINEMA);
     }
 
     private static TextureTarget fit(@Nullable TextureTarget t, int width, int height, boolean withDepth, boolean stencil) {
@@ -187,7 +193,7 @@ public final class FxPasses {
             return;
         }
 
-        if (localLights || flashBursts || atmosphere || beams || columns || smoke || views || flashImpact) {
+        if (localLights || flashBursts || atmosphere || beams || columns || smoke || views || warps || flashImpact) {
             // The depth as it is now: the hand is in it (vanilla and Sodium cleared the depth before drawing the hand).
             boolean nearValid = airDepth && depthValid && near != null && near.width == main.width && near.height == main.height;
             if (nearValid) {
@@ -200,6 +206,7 @@ public final class FxPasses {
             if (beams && nearValid) LightBeams.draw(main, depth, near, VIEW_PROJ, INV_VIEW_PROJ);
             if (columns && nearValid) ColumnRenderer.draw(main, depth, near, INV_VIEW_PROJ);
             if (smoke && nearValid) SmokeClouds.draw(main, depth, near, VIEW_PROJ, INV_VIEW_PROJ);
+            if (warps && nearValid) SpaceWarps.draw(main, copy, depth, near, VIEW_PROJ, INV_VIEW_PROJ);
             if (atmosphere) AtmosphereRenderer.drawGrade(main, copy);
             if (views) ViewPass.draw(main, copy, nearValid ? depth : null, nearValid ? near : null, heat, VIEW_PROJ, INV_VIEW_PROJ);
         }
@@ -236,6 +243,8 @@ public final class FxPasses {
                 quad(sh, main);
             }
         }
+
+        if (pressed) Pressure.draw(main, copy, VIEW_PROJ);
 
         if (unwell && FxShaders.malaise != null) {
             Malaise m = Malaise.now();

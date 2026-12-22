@@ -1,0 +1,137 @@
+# 异象内容规范
+
+给 `apoc-anomaly` 加异象、异象物品和异象结构的人看的：东西放哪、按什么接口写、做到什么算完。设计（有哪些、各干什么）见策划案“异象与遗物 Mod（apoc-anomaly）”一章，这里不重复。样板是**死亡区**（`crusher`）、**辉光二十面体**（`glow_icosahedron`）和**异象点**（`spot/crusher_*`），拿不准时照着它们做。
+
+## 一、共同的规矩
+
+1. **异象不改方块**，玩家的和世界的都不改。结构里要变的方块，做成异象自己画的东西或实体。唯一的例外是遗物的光（`relic_light`）：看不见摸不着，只占空气，没人要了自己灭。
+2. **对怪和对人一样有效**，土匪、动物也是。异象能当陷阱用，伤害记在异象头上，不算触发它的人。
+3. **不护着玩家**。会死人的就让它死人；机制写直白，不加“第一次不算”“快死了就停”。该给的是征兆：走进去之前看得到、听得到。
+4. **附近 64 格没有玩家就什么都不发生**（`AnomalyEntity.WATCHED`，底子已经管了）。自己写的逐刻逻辑不要绕开它。
+5. **征兆全在客户端**：声音、粒子、扭曲、画面。服务端只算谁在里面、把他怎么样。
+6. **数字写进数据**：范围、伤害、时间、声音都从 JSON 读，代码里不写死。
+7. **画面守 `apoc-fx` 的规矩**（策划案“共通规矩”）：全屏明暗交替每秒不超过 3 次，不贴固定在屏幕上的纹理。要弯曲空间用 `SpaceWarp`，压迫感用 `signs.pressure`，不要自己写后期。
+8. **碰别的 mod 只走 lib 的事件和服务**。噪声发 `NoiseEvent`，辐射用 `RadiationQuery`，背包和胸挂用 `GearQuery`，区域和刷新用 `RegionQuery`。lib 里没有要用的东西，先在 PR 或 issue 里提，不自己改 lib 和 fx。
+9. **贴图、模型、声音用代码做**：贴图在 `tools/art/apoc_art/anomaly.py`，遗物的外形在 `client/RelicLooks`，声音在 `apoc-anomaly/tools/sounds/sfx.py`。不放来路不明的素材。
+
+## 二、加一种异象
+
+一种异象 = 一个行为（代码）+ 一个外观（客户端代码）+ 一个种类（JSON）。行为和外观按行为的类型名对应；同一个行为可以有好几个种类（大小、伤害不同）。
+
+### 行为 `field/<名字>.java`
+
+一个 `record`，实现 `Behaviour`，字段就是它的设置，附 `MapCodec`。在 `field/Anomalies` 里登记一行 `BEHAVIOURS.register("<名字>", () -> <类>.TYPE)`。
+
+| 方法 | 什么时候调 |
+| --- | --- |
+| `within(self, level, inside)` | 平静时，里面有东西的每一刻。返回真就触发 |
+| `discharging(self, level, tick)` | 触发以后的每一刻，从 0 数起，共 `discharge` 刻 |
+| `over(self, level)` | 触发完了，接下来放空 `recover` 刻，这段时间谁进去都没事 |
+| `tick(self, level)` | 每一刻，不管在干什么，先于上面几个 |
+| `at(self, time)` | 会动的才写：游戏时间 `time` 时它在哪。两端每一刻各算各的，不发包，所以只能用时间和 `placement()` 算，不能用随机数或别的状态。放空时也照走 |
+| `clientTick(self)` | 每个客户端上每一刻。只用来推这个客户端自己的玩家（玩家的移动归客户端算） |
+| `harms()` | 会伤人的返回真（默认），同伴的寻路会绕开；传送门、倒悬柱这类返回假 |
+
+- **一直起作用、不“触发”的**（倒悬柱、时滞泡）：`discharge` 和 `recover` 写 0，`within` 里直接做事，返回假。
+- **这一个异象要记的东西**放 `self.memory(...)`，不放 `record` 字段（同种类共用一份），也不放静态表。触发完（`over` 之后）自动清掉，不存盘。`discharge` 写 0、`within` 一直返回假的那种永远走不到 `over`，要自己清：里面没人时 `within` 不调用，所以清理写在 `tick` 里。
+- **谁算在里面**只用 `self.felt(多出来几格)` 和 `AnomalyEntity.feels(e)`，不要自己写筛选：旁观者、尸体、掉落物、`#apoc_anomaly:unfelt` 里的实体已经去掉，螺栓（`#apoc_anomaly:sets_off`）已经算上。要管掉落物、箭、子弹的（倒悬柱、时滞泡）用 `self.inside(条件)`，它不做这层筛选。
+- **还要被别的东西触发**（被打中、隔着距离）：调 `self.goOff()`，它自己判断能不能触发。
+- **位置和范围**用 `self.middle()`、`self.shape()`、`self.outside(点)`、`self.bounds()`，不要用实体的碰撞箱。标记可以改大小，这几个方法已经算进去了。画东西时用 `self.middle(partialTick)`，会动的才不会一顿一顿。
+- **路线和出口**在 `self.placement().route()`、`.exit()`，已经是世界坐标，跟着结构转过方向（四个方向都行；不支持镜像摆放，ark 也不会镜像）。出口的 `turn` 是人出来以后朝向转多少度，相对进去时。
+- **直接死、救不了**的伤害：伤害类型进 `data/apoc/tags/damage_type/beyond_rescue.json`。玩家不倒地，同伴当场算阵亡。同时让尸体落在边上：`Edge.of(...)`，照 `Crusher.over` 写。
+- 玩家的速度要改，改完设 `hurtMarked = true`；飞着的创造玩家不动。
+
+### 种类 `data/apoc_anomaly/apoc_anomaly/anomaly/<名字>.json`
+
+```json
+{
+  "behaviour": { "type": "apoc_anomaly:crusher", "damage": 10000 },
+  "shape": { "form": "ball", "radius": 1.6 },
+  "discharge": 12,
+  "recover": 160,
+  "signs": {
+    "reach": 12,
+    "hum": "apoc_anomaly:crusher.hum",
+    "goes_off": "apoc_anomaly:crusher.goes_off",
+    "returns": "apoc_anomaly:crusher.returns",
+    "pressure": 0.9
+  }
+}
+```
+
+- `shape.form`：`ball`（球，`radius`）、`column`（竖着的柱子，位置是脚下，`radius`、`height`）、`area`（一块方的，范围由标记的 `area` 给）。
+- `signs`：`reach` 是离边缘多远开始有征兆，越近越响；`pressure` 是贴着它时画面收得多紧，0 到 1，不危险的写 0 或不写。放空的时候没有声音也没有压迫感。
+
+### 外观 `client/<名字>Look.java`
+
+实现 `AnomalyLook`，在 `client/AnomalyLooks` 里登记一行。`render` 画东西，`warps` 给出哪里的空间是弯的，`tick` 放粒子（只对 48 格内的调），`gone` 把给它存的东西清掉。
+
+- 样子由 `one.phase()` 和 `one.age()` 算出来，不另外发包。
+- 触发、放空、恢复这几个阶段要一眼看得出区别：放空的死亡区碎石落在地上，快恢复时才升起来。玩家靠这个判断什么时候能过。
+- 会发光的实体面用 `Solids.GLOW`（它写深度，不会被后面的扭曲抹花）。先画里面，再画外面。
+- 不要逐帧新建大量对象；不变的几何算一次存着。
+
+### 声音
+
+`apoc-anomaly/tools/sounds/sfx.py` 里加一个函数，登记进 `SOUNDS`；循环的（`hum`）还要进 `LOOPS`，首尾要接得上。然后：
+
+```sh
+python apoc-anomaly/tools/sounds/sfx.py install <名字>   # 要 numpy、scipy、soundfile
+python apoc-anomaly/tools/sounds/sfx.py check
+```
+
+单声道，48 kHz，`.ogg`。再在 `assets/apoc_anomaly/sounds.json` 加一条（带 `subtitle`），`field/Anomalies` 里加一行 `sounds("<名字>", "hum", …)`，两种语言各写一条字幕。字幕写“异象名：声音”，如“死亡区：低鸣”。
+
+## 三、加一件异象物品
+
+一件 = 一个 `RelicItem` + 一段数据 + 一个外形。每件都有一利一弊，都看得出是人做不出来的几何体。
+
+1. `relic/RelicItems` 里登记，注释写中文名。
+2. `data/apoc_anomaly/data_maps/item/relic.json`：它做什么。`when`（`held` 拿在手里、`carried` 在身上任何地方、`lying` 在地上）、`whom`（`holder` 带着它的人、`all`、`others`、`people` 玩家和同伴、`other_people`、`creatures`）、`radius`、`effect`。带在身上包括背包、胸挂、快捷栏；装在封印匣里不算。
+3. 现成的 `effect`：`radiation`（放射）、`mob_effect`（药水效果）、`attribute`（改属性）、`noise`（发出噪声）、`quiet`（周围的噪声变小）、`rouse`（惊动异象）、`glow`（照亮周围：`level` 1 到 15，`tint` 是 `white`、`green`、`blue`、`violet`、`gold`、`red`，一般写 `held` 和 `lying`）。不够用就在 `relic/` 加一种，实现 `RelicEffect`，登记进 `Effects`：对人的写 `begin`、`second`、`end`，对地方的写 `source`，两样都不合适的（比如要改别人发出的声音）从事件里问 `Relics.working(...)`。只在客户端起作用的（指北锥、恒温棱镜在热成像里发亮），客户端用 `Relics.of(stack)` 自己看。
+4. 外形：`client/RelicLooks` 登记，用 `Solids` 的几何体拼；`models/item/<名字>.json` 只有一行 `"parent": "apoc_anomaly:item/relic"`。离中心不超过 1。
+5. 名字和 `tip.1`（要几行就几行，从 `tip.1` 连着数），两种语言。提示写看得到、摸得到的，再写清代价，不写数字。
+6. 进 `#apoc:relic`；品质 `data/apoc_raid/tags/item/quality/<rare|epic|legendary|mythic>.json`；价值 `data/apoc_anomaly/apoc_trade/value/relics.json`。蓝约 60，紫约 160，金 300 到 500，红 700 以上，和 raid 的 `goods.json` 对得上。魔术结社按 `#apoc:relic` 收购，不用另加。
+7. 进战利品表 `data/apoc_anomaly/loot_table/relics.json`，权重大致按品质：紫 10，金 4，红 1。
+
+## 四、加一座异象结构
+
+结构文件用脚本生成，脚本和生成的 `.nbt` 一起提交。脚本放 `tools/structures/build_anomaly_<名字>.py`，公用的部分在 `tools/structures/anomaly_parts.py`：
+
+| 函数 | 放什么 |
+| --- | --- |
+| `anomaly_marker(b, x, y, z, 种类, …)` | 异象标记。`chance` 出现的概率，`at` 异象在哪，`radius`、`height`、`area` 改大小，`route` 路线，`exit_at`、`exit_turn` 出口。`种类` 可以给一串带权重的 |
+| `relic_marker(b, x, y, z, chance=…)` | 可能有一件遗物。危险的地方概率高 |
+| `piece(b, x, y, z, 方块, turn=…, lean=…, bob=…)` | 悬在空中慢慢转的一块（`FloatingPiece`），只能看，踩不住也打不掉。每块最多 128 个方块 |
+| `lump(种子, 半径, 选方块)` | 一团不规则的东西 |
+
+- 标记里的坐标都从标记自己的地面中心算起，按结构写的方向，放进世界时跟着转。标记方块看不见、挡不住人。
+- 标记每次地图刷新重抽一次，附近 64 格有人时不换。
+- **踩得住的才用方块，只看的用 `piece`**。玩家要走的路不许靠 `piece`。
+- 刷怪、搜刮箱照其他建筑的做法放 `apoc_raid:spawn_marker` 和容器，战利品标记用 `nbt_writer.loot_marks`。
+
+会换位置的结构还要一个 `data/apoc_anomaly/apoc_ark/moving_structure/<名字>.json`：
+
+| 落法 `footing` | 最宽 | 用在 |
+| --- | --- | --- |
+| `flat` 占平地 | 16 | 小屋 |
+| `dug` 嵌进地里，`depth` 是地面以下几层 | 24 | 井、坑、异象点 |
+| `floating` 悬空，`height` 离地多高 | 48 | 碎楼、街区 |
+
+高度都不超过 48。三种最宽是按自然地形里找得到多大的平地定的，不要改大。
+
+脚本自己要检查的（用 `assert`）：从外面走得到主要的地方，每次上下不超过一格（靠倒悬柱、传送门的地方除外，要写明）；每个遗物标记拿得到；异象标记的范围没有整个埋在墙里；没有哪条必经之路只能硬闯会死人的异象。
+
+## 五、做到什么算完
+
+- [ ] `./gradlew :apoc-anomaly:test :apoc-anomaly:runGameTestServer` 全过。素材检查（`AnomalyAssetsTest`）和建筑检查（`PlaceGameTests`）会自动查到新加的东西：缺模型、缺名字、缺字幕、标记写错字段、结构太大都会失败。
+- [ ] 每种异象至少测：什么会触发它、什么不会（旁观者、尸体）、对人和对怪各做了什么、触发完能不能安全通过、恢复以后又起作用。每件遗物至少测它的利和它的弊，以及不在身上时都没有。
+- [ ] 每种在 `client/gametest/` 加一组截图场景，登记进 `AnomalyScenes.GROUPS`：白天、夜里、触发时、放空时，遗物再加拿在手里和物品栏里。跑 `./gradlew :apoc-anomaly:runClient -PanomalyScenes=<组名>`，**自己看过图**。结构用 `AnomalyScenes.place` 放进院子拍；会换位置的再用 `:apoc-ark:runClient -ParkScenes=moving -ParkMoving=apoc_anomaly:<名字>`（把本 mod 的 jar 放进 `apoc-ark/run/mods`）在真实地形里拍。
+- [ ] 策划案本 mod 那一章的“实际做法”更新了：和原计划不同的写清楚。
+
+测试的几条经验：
+
+- 测试房间 `gametest/field`（17×7×17，石头地面）的地面在相对高度 1，站在上面是 2。
+- 新加的假玩家有出生保护，用 `TestPlayers` 放，它会去掉。
+- 要“附近没人”的测试单独一个批次，开头调 `TestPlayers.leaveAll(server)`。
+- 触发时长、恢复时长从 `one.kind()` 读，不要照抄数字，不然改数据就红。

@@ -1,12 +1,15 @@
 package dev.apoc.lib.service;
 
 import dev.apoc.lib.ApocLib;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Where there is radiation, and how much (decided item 57). Provided by apoc-facility, whose radiation sources it comes
- * from; without it there is none. apoc-medical has people take it in; apoc-raid has more to find where it is. Nobody
+ * Where there is radiation, and how much (decided item 57). That of places is provided by apoc-facility, whose radiation
+ * sources it comes from; what else gives it off, wherever it is taken, is {@link #add added} (apoc-anomaly's relics, lib
+ * 1.42.0). Without either there is none. apoc-medical has people take it in; apoc-raid has more to find where it is. Nobody
  * is told of it: what says so is a sign at the entrance, and falling ill. Asked on the server thread. Lib 1.11.0.
  */
 public interface RadiationQuery {
@@ -19,8 +22,30 @@ public interface RadiationQuery {
     RadiationQuery ABSENT = (level, pos) -> 0;
     ServiceKey<RadiationQuery> KEY = new ServiceKey<>(ApocLib.id("radiation"), RadiationQuery.class, ABSENT);
 
-    /** Whoever provides it. */
+    /** All of it: that of places, and all that is added to it. */
     static RadiationQuery get() {
+        RadiationQuery places = places();
+        return Added.ALL.isEmpty() ? places : (level, pos) -> {
+            double all = places.at(level, pos);
+            for (RadiationQuery one : Added.ALL) all += one.at(level, pos);
+            return all;
+        };
+    }
+
+    /** That of places alone, which stays where it is: for what goes by the place (what is found there). Lib 1.42.0. */
+    static RadiationQuery places() {
         return ApocServices.get(KEY);
+    }
+
+    /** Adds what gives off radiation beside the places that do. In a mod's constructor. Lib 1.42.0. */
+    static void add(RadiationQuery more) {
+        Added.ALL.add(more);
+    }
+
+    /** What {@link #add} was given. */
+    final class Added {
+        private static final List<RadiationQuery> ALL = new CopyOnWriteArrayList<>();
+
+        private Added() {}
     }
 }
