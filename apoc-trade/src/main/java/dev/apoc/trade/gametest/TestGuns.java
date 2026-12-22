@@ -22,7 +22,8 @@ public final class TestGuns implements GunWear {
 
     @SubscribeEvent
     static void onConstruct(FMLConstructModEvent event) {
-        if (!ModList.get().isLoaded("apoc_guns")) ApocServices.provide(GunWear.KEY, new TestGuns(), ApocTrade.MODID);
+        // Beside apoc-companion (its pictures of the integrated screen) that has its own.
+        if (!ModList.get().isLoaded("apoc_guns") && !ModList.get().isLoaded("apoc_companion")) ApocServices.provide(GunWear.KEY, new TestGuns(), ApocTrade.MODID);
     }
 
     /** A gun the value table says is worth 300, worn as {@link #worn} has it. */

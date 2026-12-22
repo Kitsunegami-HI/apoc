@@ -75,9 +75,9 @@ final class ServicePane extends ShelfPane {
         updateDetails();
     }
 
-    /** The thing itself, which the client has too. */
+    /** The thing itself, which the client has too, but for what is worn in apoc-gear's slots. */
     private ItemStack item(ServiceView s) {
-        return screen.inventory().getItem(s.slot());
+        return !s.worn().isEmpty() ? s.worn() : screen.inventory().getItem(s.slot());
     }
 
     /** The thing, or whom it is done to as the client sees them: from the chest up, facing out. */

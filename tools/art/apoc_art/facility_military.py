@@ -276,6 +276,11 @@ def export(root: Path) -> list[Path]:
             {'when': {'east': 'true'}, 'apply': {'model': f'{BLK}wire_mesh_fence_side', 'y': 90}},
             {'when': {'south': 'true'}, 'apply': {'model': f'{BLK}wire_mesh_fence_side', 'y': 180}},
             {'when': {'west': 'true'}, 'apply': {'model': f'{BLK}wire_mesh_fence_side', 'y': 270}},
+            # In a safehouse that is on (safehouse_kit.py).
+            {'when': {'north': 'true', 'live': 'true'}, 'apply': {'model': f'{BLK}wire_mesh_fence_live'}},
+            {'when': {'east': 'true', 'live': 'true'}, 'apply': {'model': f'{BLK}wire_mesh_fence_live', 'y': 90}},
+            {'when': {'south': 'true', 'live': 'true'}, 'apply': {'model': f'{BLK}wire_mesh_fence_live', 'y': 180}},
+            {'when': {'west': 'true', 'live': 'true'}, 'apply': {'model': f'{BLK}wire_mesh_fence_live', 'y': 270}},
         ]
     })
     write_tex('item/wire_mesh_fence', mesh)

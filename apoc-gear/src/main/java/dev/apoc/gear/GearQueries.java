@@ -26,6 +26,11 @@ final class GearQueries implements GearQuery {
     }
 
     @Override
+    public void changed(LivingEntity wearer) {
+        GearSync.send(wearer);
+    }
+
+    @Override
     public IItemHandlerModifiable carried(LivingEntity wearer) {
         Gear gear = Gear.of(wearer);
         CarrierInventory rig = gear.carrier(Carrier.Kind.RIG), backpack = gear.carrier(Carrier.Kind.BACKPACK);

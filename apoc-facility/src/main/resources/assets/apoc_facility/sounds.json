@@ -75,6 +75,32 @@
       "apoc_facility:ordnance/flyby_3"
     ]
   },
+  "safehouse.gate_open": {
+    "subtitle": "subtitles.apoc_facility.safehouse.gate_open",
+    "sounds": [
+      {"name": "apoc_facility:safehouse/gate_open", "attenuation_distance": 24}
+    ]
+  },
+  "safehouse.gate_close": {
+    "subtitle": "subtitles.apoc_facility.safehouse.gate_close",
+    "sounds": [
+      {"name": "apoc_facility:safehouse/gate_close", "attenuation_distance": 24}
+    ]
+  },
+  "safehouse.shock": {
+    "subtitle": "subtitles.apoc_facility.safehouse.shock",
+    "sounds": [
+      "apoc_facility:safehouse/shock_1",
+      "apoc_facility:safehouse/shock_2",
+      "apoc_facility:safehouse/shock_3"
+    ]
+  },
+  "safehouse.repel": {
+    "subtitle": "subtitles.apoc_facility.safehouse.repel",
+    "sounds": [
+      {"name": "apoc_facility:safehouse/repel", "attenuation_distance": 40}
+    ]
+  },
   "rail_motor.shutoff": {
     "subtitle": "subtitles.apoc_facility.rail_motor.shutoff",
     "sounds": [

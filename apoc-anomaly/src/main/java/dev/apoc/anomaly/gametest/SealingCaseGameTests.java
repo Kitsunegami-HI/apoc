@@ -3,6 +3,7 @@ package dev.apoc.anomaly.gametest;
 import dev.apoc.anomaly.ApocAnomaly;
 import dev.apoc.anomaly.relic.RelicItems;
 import dev.apoc.anomaly.relic.SealingCaseItem;
+import dev.apoc.lib.data.Contents;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -88,6 +89,10 @@ public final class SealingCaseGameTests {
         menu.clicked(A, LEFT, ClickType.PICKUP, p);
         h.assertTrue(holds(menu.getCarried()) && menu.getSlot(A).getItem().is(RelicItems.ZERO_CRYSTAL), "a full one and another relic change places: " + menu.getCarried());
         TestPlayers.leave(p);
+        // Whoever buys it or insures it is told that there is something in it.
+        ItemStack emptied = box.copy();
+        Contents.clear(emptied);
+        h.assertTrue(Contents.of(box).toList().size() == 1 && Contents.any(box) && !Contents.any(box()) && empty(emptied), "what is in it is not known: " + Contents.of(box).toList());
         // What is in it is saved with it, and is no inventory for others to look into, which would keep it out of a backpack.
         ItemStack again = ItemStack.parseOptional(h.getLevel().registryAccess(), (net.minecraft.nbt.CompoundTag) box.save(h.getLevel().registryAccess()));
         h.assertTrue(holds(again), "saved and read: " + again);

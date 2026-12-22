@@ -15,6 +15,9 @@ import org.joml.Vector3f;
 /**
  * What both black clouds are made of: a round of quads that always faces the eye, drawn in towards its middle like a
  * funnel, each corner of a colour of its own. From any side one looks into it.
+ *
+ * <p>It is drawn twice over: all of it as a thing like any other, then what is bright on it once more as shining by
+ * itself. Shader packs only ever add what shines to what is behind it, so that black which shines is nothing at all.
  */
 final class CloudDisc {
     static final int RINGS = 20, ROUND = 72;
@@ -34,6 +37,8 @@ final class CloudDisc {
     private final Corner corner = new Corner();
     private final Vector3f[] at = new Vector3f[(RINGS + 1) * ROUND];
     private final int[] color = new int[(RINGS + 1) * ROUND];
+    /** How much nearer the eye what is bright is drawn, in blocks. */
+    private static final float OVER = 0.01f;
 
     CloudDisc() {
         for (int i = 0; i < at.length; i++) at[i] = new Vector3f();
@@ -66,8 +71,21 @@ final class CloudDisc {
                 color[i * ROUND + j] = corner.color;
             }
         }
-        VertexConsumer into = buffers.getBuffer(Solids.GLOW);
         PoseStack.Pose last = pose.last();
+        round(buffers.getBuffer(Solids.GLASS), last, n);
+        for (int i = 0; i < at.length; i++) {
+            at[i].add(n.x * OVER, n.y * OVER, n.z * OVER);
+            color[i] = FastColor.ARGB32.color((int) (FastColor.ARGB32.alpha(color[i]) * bright(color[i])), color[i]);
+        }
+        round(buffers.getBuffer(Solids.GLOW), last, n);
+    }
+
+    /** How much of a colour shines: nothing of what is as good as black. */
+    private static float bright(int color) {
+        return smooth(0.03f, 0.2f, Math.max(FastColor.ARGB32.red(color), Math.max(FastColor.ARGB32.green(color), FastColor.ARGB32.blue(color))) / 255f);
+    }
+
+    private void round(VertexConsumer into, PoseStack.Pose last, Vector3f n) {
         for (int i = 0; i < RINGS; i++) {
             for (int j = 0; j < ROUND; j++) {
                 int a = i * ROUND + j, b = i * ROUND + (j + 1) % ROUND;

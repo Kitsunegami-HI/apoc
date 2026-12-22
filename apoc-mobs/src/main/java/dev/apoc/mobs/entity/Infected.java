@@ -11,6 +11,7 @@ import dev.apoc.mobs.ai.GeneratorGoal;
 import dev.apoc.mobs.ai.HuntGoal;
 import dev.apoc.mobs.ai.InvestigateGoal;
 import dev.apoc.mobs.ai.PlayerSide;
+import dev.apoc.mobs.ai.RepelledGoal;
 import dev.apoc.mobs.ai.Targets;
 import dev.apoc.mobs.anatomy.Anatomies;
 import dev.apoc.mobs.anatomy.Anatomy;
@@ -153,6 +154,9 @@ public class Infected extends Monster {
     /** Where it means to go and look, and until when; null when nowhere. Not saved. */
     private @Nullable Vec3 lead;
     private long leadUntil;
+    /** What it runs from, until then ({@link #repel}). */
+    private @Nullable Vec3 repelledFrom;
+    private long repelledUntil;
     /** The lead it last dropped, and until when it would have run: not taken up again from the herd before then. */
     private @Nullable Vec3 dropped;
     private long droppedUntil;
@@ -192,6 +196,7 @@ public class Infected extends Monster {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(0, new RepelledGoal(this, 1.2));
         goalSelector.addGoal(1, new BreachGoal(this));
         goalSelector.addGoal(2, generatorGoal = new GeneratorGoal(this, 1.0));
         goalSelector.addGoal(3, new LeapAtTargetGoal(this, 0.4F) {
@@ -461,6 +466,22 @@ public class Infected extends Monster {
         dropped = lead;
         droppedUntil = leadUntil;
         lead = null;
+    }
+
+    /**
+     * Driven off by something at {@code from} for {@code ticks} ({@link RepelledGoal}); it has forgotten what it was going to
+     * look at by then. Not an elite, nor a boss, nor one asleep.
+     */
+    public void repel(Vec3 from, int ticks) {
+        if (isElite() || getType().is(ApocTags.Entities.BOSS) || isDormant()) return;
+        repelledFrom = from;
+        repelledUntil = level().getGameTime() + ticks;
+        dropLead();
+    }
+
+    /** What it is running from, if anything. */
+    public @Nullable Vec3 repelledFrom() {
+        return repelledFrom != null && level().getGameTime() < repelledUntil ? repelledFrom : null;
     }
 
     /** It heard something at {@code where} ({@link Ability#HEAR}). */

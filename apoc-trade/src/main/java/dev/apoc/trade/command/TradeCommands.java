@@ -27,7 +27,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   <li>{@code balance get <players>}: the balance, and what waits in the mailbox of a player who is offline.</li>
  *   <li>{@code balance add|remove <players> <amount>}: pays in or takes out, as the reason {@code apoc_trade:admin}.
  *   Works for players who are offline (through their mailbox) and wherever the player stands. Taking out more than a
- *   player has takes nothing from them.</li>
+ *   player has takes nothing from them, and what is added goes to no debt of theirs.</li>
+ *   <li>{@code debt set <players> <amount>}: what they owe, of revival fees.</li>
  *   <li>{@code recycler ...}, {@code shelf ...}, {@code points ...}: trade points, see {@link PointCommands}.</li>
  *   <li>{@code merchant ...}: merchants, see {@link MerchantCommands}.</li>
  *   <li>{@code unlock ...}, {@code notes ...}: what players have unlocked, see {@link UnlockCommands}.</li>
@@ -63,6 +64,10 @@ public final class TradeCommands {
                                 .then(Commands.argument("amount", LongArgumentType.longArg(1))
                                         .executes(c -> change(c.getSource(), GameProfileArgument.getGameProfiles(c, "players"),
                                                 -LongArgumentType.getLong(c, "amount")))))));
+        root.then(Commands.literal("debt").then(Commands.literal("set")
+                .then(Commands.argument("players", GameProfileArgument.gameProfile())
+                        .then(Commands.argument("amount", LongArgumentType.longArg(0))
+                                .executes(c -> debt(c.getSource(), GameProfileArgument.getGameProfiles(c, "players"), LongArgumentType.getLong(c, "amount")))))));
         root.then(PointCommands.recycler());
         root.then(PointCommands.shelf());
         root.then(PointCommands.points());
@@ -91,6 +96,17 @@ public final class TradeCommands {
                     : Component.translatable("apoc_trade.command.balance.get_pending", profile.getName(), Mailbox.money(balance),
                     Mailbox.signed(pending), accounts.mail(profile.getId()).size());
             source.sendSuccess(() -> line, false);
+            long debt = accounts.debt(profile.getId());
+            if (debt > 0) source.sendSuccess(() -> Component.translatable("apoc_trade.command.debt", profile.getName(), Mailbox.money(debt)), false);
+        }
+        return players.size();
+    }
+
+    private static int debt(CommandSourceStack source, Collection<GameProfile> players, long amount) {
+        Accounts accounts = Accounts.get(source.getServer());
+        for (GameProfile profile : players) {
+            accounts.owe(profile.getId(), amount - accounts.debt(profile.getId()));
+            source.sendSuccess(() -> Component.translatable("apoc_trade.command.debt", profile.getName(), Mailbox.money(amount)), true);
         }
         return players.size();
     }
@@ -98,7 +114,7 @@ public final class TradeCommands {
     private static int change(CommandSourceStack source, Collection<GameProfile> players, long delta) {
         int changed = 0;
         for (GameProfile profile : players) {
-            if (TradeWallet.change(source.getServer(), profile.getId(), delta, ADMIN_REASON)) {
+            if (TradeWallet.put(source.getServer(), profile.getId(), delta, ADMIN_REASON)) {
                 changed++;
                 long now = Accounts.get(source.getServer()).total(profile.getId());
                 source.sendSuccess(() -> Component.translatable("apoc_trade.command.balance.changed", profile.getName(),

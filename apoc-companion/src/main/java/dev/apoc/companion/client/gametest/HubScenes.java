@@ -59,7 +59,7 @@ import org.slf4j.Logger;
  * a fracture), has money, leads a squad with another player (Kitsune, off to one side) and has taken 千两 on; a third
  * player (Mika) is in no squad. Shots: each tab; the squad with an invitation held, and its list of whom to invite; her
  * equipment screen opened from the companions tab; 千两 off duty and away; then the three tabs at the smallest size
- * (320 × 240). Pictures go to
+ * (320 × 240), the player in debt. Pictures go to
  * {@code screenshots/apoc-companion_hub_<shot>.png}; the client quits after the last.
  */
 @EventBusSubscriber(modid = ApocCompanion.MODID, value = Dist.CLIENT)
@@ -227,6 +227,7 @@ public final class HubScenes {
         SHOTS.add(new Shot("status_small", p -> {
             Hires.of(p.server).setOnDuty(senryou, true);
             if (p.serverLevel().getEntity(senryou) instanceof CompanionEntity c) c.teleportTo(2.5, GROUND, -2.5);
+            p.server.getCommands().performPrefixedCommand(p.server.createCommandSourceStack(), "apoc_trade debt set " + p.getGameProfile().getName() + " 1800");
         }, HubScreen.Tab.STATUS, s -> {}, true));
         SHOTS.add(new Shot("squad_small", p -> {}, HubScreen.Tab.SQUAD, s -> s.stagePick(senryou), true));
         SHOTS.add(new Shot("companions_small", p -> {}, HubScreen.Tab.COMPANIONS, s -> {}, true));

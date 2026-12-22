@@ -1,5 +1,6 @@
 package dev.apoc.mobs.ai;
 
+import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.threat.Ability;
 import java.util.ArrayList;
@@ -21,9 +22,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Breaks what stands between it and its target, or the generator it is going for ({@link GeneratorGoal}) (design doc,
- * mobs: breaching only with a target and a blocked path). With
- * {@link Ability#BREAK_DOORS}, closed wooden doors; with {@link Ability#BREACH}, anything in {@code #apoc:breakable}. It
- * hits the block for a while (longer the harder it is), showing the cracks, then breaks it if {@link Breaking} still
+ * mobs: breaching only with a target and a blocked path). With {@link Ability#BREAK_DOORS}, closed wooden doors and
+ * {@code #apoc:doorlike}; with {@link Ability#BREACH}, anything in {@code #apoc:breakable}. It hits the block for a while (longer the harder it is), showing the cracks, then breaks it if {@link Breaking} still
  * allows and the budget has room; while the budget is spent it keeps hitting. Never without arms.
  */
 public class BreachGoal extends Goal {
@@ -145,8 +145,8 @@ public class BreachGoal extends Goal {
         for (BlockPos pos : candidates) {
             BlockState s = mob.level().getBlockState(pos);
             if (s.isAir() || !(mob.level() instanceof ServerLevel)) continue;
-            boolean door = s.is(BlockTags.WOODEN_DOORS);
-            if (door && (!mob.has(Ability.BREAK_DOORS) || s.getValue(DoorBlock.OPEN))) continue;
+            boolean door = s.is(BlockTags.WOODEN_DOORS) || s.is(ApocTags.Blocks.DOORLIKE);
+            if (door && (!mob.has(Ability.BREAK_DOORS) || s.getOptionalValue(DoorBlock.OPEN).orElse(false))) continue;
             if (!door && !mob.has(Ability.BREACH)) continue;
             if (Breaking.allowed(mob, pos, s)) return pos;
         }

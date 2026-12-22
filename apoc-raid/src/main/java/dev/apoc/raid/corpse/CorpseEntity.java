@@ -218,6 +218,7 @@ public class CorpseEntity extends Corpse {
         // As closing a container would: intel of the sortie they died in takes their stamp again.
         Intel.stampInventory(player);
         if (search().isEmpty()) end();
+        else CorpseRegistry.get(player.server).moved(this);
     }
 
     @Override
@@ -253,8 +254,8 @@ public class CorpseEntity extends Corpse {
     /** Gone for good (emptied, its time up, destroyed), it leaves the list of corpses; unloaded with its chunk, it stays. */
     @Override
     public void remove(RemovalReason reason) {
-        if (reason.shouldDestroy() && level() instanceof ServerLevel server) CorpseRegistry.get(server.getServer()).remove(getUUID());
         super.remove(reason);
+        if (reason.shouldDestroy() && level() instanceof ServerLevel server) CorpseRegistry.get(server.getServer()).remove(getUUID());
     }
 
     @Override
@@ -262,10 +263,12 @@ public class CorpseEntity extends Corpse {
         return age(level.getServer()) >= RaidConfig.corpseLifetimeMinutes() * 60L * 20L;
     }
 
-    /** Insurance and quests hear of it. */
+    /** Insurance and quests hear of it, once: not again of one that was off the list already, its time up while it was not loaded. */
     @Override
     void lost(ServerLevel level) {
-        owner().ifPresent(o -> NeoForge.EVENT_BUS.post(new CorpseEvent.Expired(level, blockPosition(), getUUID(), o)));
+        if (CorpseRegistry.get(level.getServer()).remove(getUUID())) {
+            owner().ifPresent(o -> NeoForge.EVENT_BUS.post(new CorpseEvent.Expired(level, blockPosition(), getUUID(), o, Corpses.items(this))));
+        }
     }
 
     @Override
