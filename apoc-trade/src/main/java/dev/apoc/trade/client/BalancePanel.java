@@ -25,7 +25,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * The player's account on the integrated screen's status tab (lib 1.25.0 {@link StatusPanel}). The balance is not on
  * the client otherwise, so while the panel is up it asks the server about once a second ({@link BalanceShown}). Where
  * the pack keeps the account to some places ({@code [account] usableIn}) and he stands elsewhere, the money shows with a
- * line that he cannot spend it here. Nothing until the server has answered (none without apoc-trade).
+ * line that he cannot spend it here, and what he owes with one of its own. Nothing until the server has answered (none without apoc-trade).
  */
 @EventBusSubscriber(modid = ApocTrade.MODID, value = Dist.CLIENT)
 public final class BalancePanel implements StatusPanel {
@@ -73,7 +73,7 @@ public final class BalancePanel implements StatusPanel {
     @Override
     public int height(int width) {
         BalanceShown shown = last;
-        return shown == null ? 0 : Math.max(UiIcon.SIZE, LINE) + (shown.usableHere() ? 0 : LINE + 2);
+        return shown == null ? 0 : Math.max(UiIcon.SIZE, LINE) + (shown.usableHere() ? 0 : LINE + 2) + (shown.debt() == 0 ? 0 : LINE + 2);
     }
 
     @Override
@@ -87,6 +87,10 @@ public final class BalancePanel implements StatusPanel {
                 skin.colour(shown.usableHere() ? UiSkin.PRICE : UiSkin.MUTED));
         if (!shown.usableHere()) {
             UiDraw.textIn(g, Component.translatable("apoc_trade.panel.not_here"), new Rect(x, y + UiIcon.SIZE + 2, width, LINE), skin.colour(UiSkin.WARNING));
+            y += LINE + 2;
+        }
+        if (shown.debt() > 0) {
+            UiDraw.textIn(g, Component.translatable("apoc_trade.panel.debt", Mailbox.money(shown.debt())), new Rect(x, y + UiIcon.SIZE + 2, width, LINE), skin.colour(UiSkin.NEGATIVE));
         }
     }
 }

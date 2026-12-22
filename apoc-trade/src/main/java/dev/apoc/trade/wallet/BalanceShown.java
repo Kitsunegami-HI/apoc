@@ -22,12 +22,14 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  *
  * @param balance    what is in his account
  * @param usableHere whether he can spend from it where he stands
+ * @param debt       what he owes
  */
 @EventBusSubscriber(modid = ApocTrade.MODID)
-public record BalanceShown(long balance, boolean usableHere) implements CustomPacketPayload {
+public record BalanceShown(long balance, boolean usableHere, long debt) implements CustomPacketPayload {
     public static final Type<BalanceShown> TYPE = new Type<>(ApocTrade.id("balance"));
     public static final StreamCodec<ByteBuf, BalanceShown> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.VAR_LONG, BalanceShown::balance, ByteBufCodecs.BOOL, BalanceShown::usableHere, BalanceShown::new);
+            ByteBufCodecs.VAR_LONG, BalanceShown::balance, ByteBufCodecs.BOOL, BalanceShown::usableHere,
+            ByteBufCodecs.VAR_LONG, BalanceShown::debt, BalanceShown::new);
     /** The fewest ticks between two answers to one player: a client asking more often is answered no more often. */
     static final int ANSWER_TICKS = 10;
     private static final Map<ServerPlayer, Integer> ANSWERED = new WeakHashMap<>();
@@ -50,7 +52,8 @@ public record BalanceShown(long balance, boolean usableHere) implements CustomPa
 
     /** What {@code player}'s panel is told now. */
     public static BalanceShown of(ServerPlayer player) {
-        return new BalanceShown(Accounts.get(player.server).total(player.getUUID()), TradeWallet.canSpendHere(player));
+        Accounts accounts = Accounts.get(player.server);
+        return new BalanceShown(accounts.total(player.getUUID()), TradeWallet.canSpendHere(player), accounts.debt(player.getUUID()));
     }
 
     /** {@code player} asked: he is told, unless he was within {@link #ANSWER_TICKS}. */

@@ -3,17 +3,15 @@ package dev.apoc.trade.recycler;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.lib.data.CodecJsonLoader;
+import dev.apoc.lib.data.Contents;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeConfig;
 import dev.apoc.trade.buyback.BuybackList;
 import dev.apoc.trade.value.Values;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.BundleContents;
-import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.crafting.Ingredient;
 
 /**
@@ -106,11 +104,8 @@ public record RecyclerProfile(Optional<Double> defaultPrice, List<Price> prices)
         return price < SCRAP ? 0 : price;
     }
 
-    /** Whether it has other items in it (a filled shulker box or bundle). */
+    /** Whether it has other items in it (a filled shulker box, bundle, rig, or a mod's own box: {@link Contents}). */
     public static boolean holdsItems(ItemStack stack) {
-        ItemContainerContents container = stack.get(DataComponents.CONTAINER);
-        if (container != null && container.nonEmptyStream().findAny().isPresent()) return true;
-        BundleContents bundle = stack.get(DataComponents.BUNDLE_CONTENTS);
-        return bundle != null && !bundle.isEmpty();
+        return Contents.any(stack);
     }
 }

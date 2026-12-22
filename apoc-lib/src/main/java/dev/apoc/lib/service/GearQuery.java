@@ -27,6 +27,12 @@ public interface GearQuery {
     List<ItemStack> worn(LivingEntity wearer);
 
     /**
+     * Says that one of the stacks {@link #worn} gave was itself changed (a component put on it), so that whoever sees
+     * {@code wearer} is sent it. Lib 1.44.0.
+     */
+    default void changed(LivingEntity wearer) {}
+
+    /**
      * What the rig and the backpack worn hold, as one item handler over them as they are now, live: what is changed
      * through it, or on the stacks it gives, stays. Ask again after anything is put on or taken off.
      */
