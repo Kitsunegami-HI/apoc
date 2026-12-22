@@ -3,7 +3,9 @@ package dev.apoc.facility.security;
 import com.mojang.serialization.MapCodec;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.VoxelShapes;
+import dev.apoc.facility.jam.Jams;
 import dev.apoc.facility.site.Sites;
+import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -121,11 +123,19 @@ public class KeycardReaderBlock extends BaseEntityBlock {
     private void swipe(ServerLevel level, BlockPos pos, BlockState state, Player player) {
         if (!(level.getBlockEntity(pos) instanceof SecurityLockBlockEntity be)) return;
         AccessLock lock = be.lock();
+        SecurityGate gate = SecurityGate.nearest(level, pos);
+        Optional<ResourceLocation> jam = gate == null ? Optional.empty() : gate.jam();
+        if (jam.isPresent()) {
+            // Nothing it could take would move the gate: the card keeps its use.
+            level.setBlock(pos, state.setValue(STATUS, Status.DENIED), Block.UPDATE_ALL);
+            level.scheduleTick(pos, this, SHOW_DENIED_TICKS);
+            Jams.tried(level, pos, player, jam.get());
+            return;
+        }
         boolean taken = !lock.isLocked() || SecurityGate.present(player, lock, Sites.at(level, pos));
         level.setBlock(pos, state.setValue(STATUS, taken ? Status.UNLOCKED : Status.DENIED), Block.UPDATE_ALL);
         level.scheduleTick(pos, this, taken ? SHOW_TICKS : SHOW_DENIED_TICKS);
         if (taken) {
-            SecurityGate gate = SecurityGate.nearest(level, pos);
             if (gate != null) gate.open(lock.autoCloseSeconds(), player);
             level.playSound(null, pos, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.BLOCKS, 0.8f, 1.4f);
             player.displayClientMessage(Component.translatable("apoc_facility.security.unlocked"), true);

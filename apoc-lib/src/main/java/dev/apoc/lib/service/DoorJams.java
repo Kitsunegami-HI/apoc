@@ -31,7 +31,10 @@ public interface DoorJams {
      */
     boolean jam(ServerLevel level, BlockPos pos, ResourceLocation cause, int ticks);
 
-    /** {@code cause} lets go of the door at {@code pos}. Whether it held it. */
+    /**
+     * {@code cause} lets go of the door at {@code pos}. Whether it held it. A door whose chunk is not loaded is known only by
+     * the block it goes by ({@link #door}): keep that. It lets go of it as the chunk is loaded.
+     */
     boolean free(ServerLevel level, BlockPos pos, ResourceLocation cause);
 
     /** Whether the door at {@code pos} is jammed. */
