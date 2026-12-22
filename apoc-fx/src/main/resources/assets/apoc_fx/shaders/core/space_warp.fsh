@@ -10,10 +10,11 @@ uniform sampler2D NearSampler;
 
 uniform mat4 ViewProjMat;
 uniform mat4 InvViewProjMat;
+uniform vec3 Eye;        // where the eye is: as the player walks, the view bobs it a tenth of a block off the camera
 uniform float NearHand;
 uniform float Time;
 uniform float WarpCount;
-// Of each: where it is from the eye, its radius, pull, twist, ripple and dimness.
+// Of each: where it is from the camera, its radius, pull, twist, ripple and dimness.
 uniform float Warps[64];
 
 in vec2 texCoord;
@@ -28,7 +29,7 @@ vec3 unproject(vec2 at, float rawDepth) {
 }
 
 vec2 onScreen(vec3 way) {
-    vec4 clip = ViewProjMat * vec4(way * 64.0, 1.0);
+    vec4 clip = ViewProjMat * vec4(Eye + way * 64.0, 1.0);
     return clip.w <= 0.0 ? texCoord : clip.xy / clip.w * 0.5 + 0.5;
 }
 
@@ -40,12 +41,12 @@ vec2 within(vec2 at) {
 
 float distanceAt(vec2 at) {
     float raw = texture(DepthSampler, at).r;
-    return raw >= 1.0 ? FAR : length(unproject(at, raw));
+    return raw >= 1.0 ? FAR : length(unproject(at, raw) - Eye);
 }
 
 bool hand(vec2 at) {
     float raw = texture(NearSampler, at).r;
-    return raw < 1.0 && length(unproject(at, raw)) < NearHand;
+    return raw < 1.0 && length(unproject(at, raw) - Eye) < NearHand;
 }
 
 void main() {
@@ -54,7 +55,7 @@ void main() {
     if (hand(texCoord)) return;
 
     float seen = distanceAt(texCoord);
-    vec3 ray = normalize(unproject(texCoord, 0.5));
+    vec3 ray = normalize(unproject(texCoord, 0.5) - Eye);
     vec3 bent = ray;
     float front = 0.0;
     float light = 1.0;
@@ -62,7 +63,7 @@ void main() {
     for (int i = 0; i < 8; i++) {
         if (float(i) >= WarpCount) break;
         int at = i * 8;
-        vec3 centre = vec3(Warps[at], Warps[at + 1], Warps[at + 2]);
+        vec3 centre = vec3(Warps[at], Warps[at + 1], Warps[at + 2]) - Eye;
         float radius = Warps[at + 3];
         float along = dot(centre, ray);
         float away = length(centre);

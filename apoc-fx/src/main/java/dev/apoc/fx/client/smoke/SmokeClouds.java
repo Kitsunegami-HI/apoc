@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.apoc.fx.client.FxClock;
+import dev.apoc.fx.client.FxPasses;
 import dev.apoc.fx.client.atmosphere.AtmosphereRenderer;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -28,7 +29,6 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.FrustumIntersection;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
-import org.joml.Vector4f;
 
 /**
  * Localized world-space volumetric smoke and chemical mist clouds, rendered in {@code FxPasses} over the finished scene
@@ -234,7 +234,7 @@ public final class SmokeClouds {
         if (!prepare(cam, viewProj, invViewProj)) return;
         float pt = mc.getTimer().getGameTimeDeltaPartialTick(false);
         float skyLight = Mth.clamp(level.getSkyDarken(pt), 0f, 1f);
-        Vector3f seeing = eye(invViewProj);
+        Vector3f seeing = FxPasses.eye(invViewProj);
 
         main.bindWrite(true);
         RenderSystem.disableDepthTest();
@@ -281,12 +281,5 @@ public final class SmokeClouds {
         float blockLight = level.getBrightness(LightLayer.BLOCK, bp) / 15f;
         float skyFactor = level.getBrightness(LightLayer.SKY, bp) / 15f * skyBright;
         return Mth.clamp(Math.max(skyFactor, blockLight), 0.2f, 1.0f);
-    }
-
-    static Vector3f eye(Matrix4f invViewProj) {
-        Vector4f eye = invViewProj.transform(new Vector4f(0, 0, 1, 0));
-        if (!(Math.abs(eye.w) > 1.0e-12f)) return new Vector3f();
-        Vector3f out = new Vector3f(eye.x / eye.w, eye.y / eye.w, eye.z / eye.w);
-        return out.isFinite() ? out : new Vector3f();
     }
 }

@@ -38,6 +38,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.joml.Vector4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -178,6 +179,20 @@ public final class FxPasses {
         GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
         depthValid = true;
+    }
+
+    /**
+     * Where the eye is, relative to the camera, by the inverse of the view and projection: the point every line of sight
+     * goes through. Off the camera by as much as the view bobs (vanilla bobs the projection, Iris with a shader pack
+     * the model-view), up to a tenth of a block as the player walks; and a line of sight worked out from the camera
+     * instead, through a point as near as the one the shader takes, goes off by tens of degrees.
+     */
+    public static Vector3f eye(Matrix4f invViewProj) {
+        // A perspective projection takes the eye, and nothing else, to x = y = w = 0.
+        Vector4f eye = invViewProj.transform(new Vector4f(0, 0, 1, 0));
+        if (!(Math.abs(eye.w) > 1e-12f)) return new Vector3f();
+        Vector3f out = new Vector3f(eye.x / eye.w, eye.y / eye.w, eye.z / eye.w);
+        return out.isFinite() ? out : new Vector3f();
     }
 
     /** Draws the passes over the main target. Called with the main target bound and its viewport set. */

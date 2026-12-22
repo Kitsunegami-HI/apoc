@@ -6,6 +6,7 @@ import dev.apoc.fx.client.warp.SpaceWarp;
 import dev.apoc.fx.client.warp.SpaceWarps;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
@@ -33,6 +34,10 @@ final class WarpScenes {
         scenes.add(new FxScenes.Scene("warp_behind", () -> corridor(8.5, new SpaceWarp(new Vec3(40.5, -57.6, 17.5), 2, 0.7f, 0, 0, 0.5f)), WAIT));
         scenes.add(new FxScenes.Scene("warp_inside", () -> corridor(8.5, new SpaceWarp(new Vec3(40.5, -57.6, 8.5), 2.2f, 0.55f, 0, 0, 0.5f)), WAIT));
         scenes.add(new FxScenes.Scene("warp_two", () -> corridor(2.5, new SpaceWarp(new Vec3(39.5, -57.6, 8.5), 1.6f, 0.55f, 0, 0, 0.3f), new SpaceWarp(new Vec3(41.3, -58, 11.5), 1.6f, 0.3f, 1.5f, 0, 0)), WAIT));
+        // Half way through a step the view is off to a side, between two it is down: what is bent stays where it is, and joins on at its edge.
+        for (float step : new float[] {0, 0.5f}) {
+            scenes.add(new FxScenes.Scene("warp_walking_" + (step == 0 ? "down" : "aside"), () -> corridor(2.5, new SpaceWarp(new Vec3(40.5, -57.6, 8.5), 2.2f, 0.3f, 1.6f, 0, 0.5f)), WAIT, t -> walk(step)));
+        }
         scenes.add(new FxScenes.Scene("warp_pressure_half", () -> press(0.5f, null), WAIT));
         scenes.add(new FxScenes.Scene("warp_pressure_full", () -> press(1, new SpaceWarp(new Vec3(40.5, -57.6, 8.5), 2.2f, 0.55f, 0, 0, 0.5f)), WAIT));
         scenes.add(new FxScenes.Scene("warp_timed", () -> press(1, new SpaceWarp(new Vec3(40.5, -57.6, 5.5), 3, 0.55f, 0, 0, 0.5f)), TIMED_END + 4, t -> {
@@ -49,6 +54,14 @@ final class WarpScenes {
         warps = List.of();
         felt = Pressure.Felt.NONE;
         if (registered) Pressure.jump();
+    }
+
+    /** As far into a step as {@code step}, at the most a walking view bobs, while the player stands. */
+    private static void walk(float step) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) return;
+        player.walkDist = player.walkDistO = step;
+        player.bob = player.oBob = 0.1f;
     }
 
     private static void press(float amount, SpaceWarp warp) {

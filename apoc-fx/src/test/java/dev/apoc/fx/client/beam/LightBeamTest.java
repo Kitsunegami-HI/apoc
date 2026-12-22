@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.apoc.fx.client.FxPasses;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -72,13 +73,13 @@ class LightBeamTest {
     /** While the player walks, the eye is off the camera; seen from it, a beam's every point is where the picture has it. */
     @Test
     void theLineOfSightStartsAtTheEye() {
-        assertTrue(LightBeams.eye(walking(0, 0).invert(new Matrix4f())).length() < 1e-4f, "standing, the eye is the camera");
+        assertTrue(FxPasses.eye(walking(0, 0).invert(new Matrix4f())).length() < 1e-4f, "standing, the eye is the camera");
         Matrix4f turn = VIEW.invert(new Matrix4f());
         Vector3f ahead = turn.transformDirection(new Vector3f(0, 0, -1)), right = turn.transformDirection(new Vector3f(1, 0, 0));
         Vector3f up = turn.transformDirection(new Vector3f(0, 1, 0));
         for (int i = 0; i < 8; i++) {
             Matrix4f viewProj = walking(0.1f, i / 8f);
-            Vector3f eye = LightBeams.eye(viewProj.invert(new Matrix4f()));
+            Vector3f eye = FxPasses.eye(viewProj.invert(new Matrix4f()));
             assertTrue(eye.length() > 0.04f && eye.length() < 0.12f, "a walking eye is " + eye.length() + " off the camera");
             Vector4f at = viewProj.transform(new Vector4f(eye, 1));
             assertEquals(0, Math.max(Math.max(Math.abs(at.x), Math.abs(at.y)), Math.abs(at.w)) / Math.abs(at.z), 1e-4, "only the eye goes to x = y = w = 0");
