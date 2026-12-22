@@ -14,6 +14,7 @@ import dev.apoc.raid.director.DirectorSettings;
 import dev.apoc.raid.director.SpawnZone;
 import dev.apoc.raid.director.SpawnPool;
 import dev.apoc.raid.region.Regions;
+import dev.apoc.raid.surge.SurgeRules;
 import dev.apoc.raid.surge.Surges;
 import java.util.ArrayList;
 import java.util.List;
@@ -127,9 +128,36 @@ public final class SurgeGameTests {
             h.assertTrue(phases.equals(List.of(SurgePhase.WARNING, SurgePhase.WAVE, SurgePhase.EBB, SurgePhase.AFTERMATH, SurgePhase.CALM)),
                     "the phases posted were " + phases);
             h.assertTrue(heard.stream().anyMatch(e -> e instanceof SurgeEvent.Wave w && w.index() == 1), "Wave 1 was not posted");
-            int number = Surges.status(server).surge();
+            int number = Surges.status(server).inSeason();
             h.assertTrue(heard.stream().allMatch(e -> !(e instanceof SurgeEvent.PhaseChanged p) || p.season() == number),
                     "the phases did not all carry surge number " + number);
+        } finally {
+            surge(server, "stop");
+        }
+        h.succeed();
+    }
+
+    /** The last surge of a season is the largest; after it comes the peace, and then a season begins anew. */
+    @GameTest(template = EMPTY, batch = "surge_season")
+    public static void aSeasonEndsInPeace(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        SurgeRules rules = RaidConfig.surge();
+        int last = rules.season().surges();
+        try {
+            surge(server, "stop");
+            do {
+                surge(server, "stop");
+                surge(server, "start");
+            } while (Surges.status(server).inSeason() != last);
+            h.assertTrue(Surges.scale(server) == 1, "a warning is as large as " + Surges.scale(server));
+            surge(server, "next");
+            h.assertTrue(Math.abs(Surges.scale(server) - Math.pow(rules.season().growth(), last - 1)) < 1.0e-9, "the last one's waves are as large as " + Surges.scale(server));
+            for (int i = 0; i < 3; i++) surge(server, "next");
+            double minutes = Surges.status(server).left() / (double) SurgeRules.TICKS_PER_MINUTE;
+            h.assertTrue(Surges.phase(server) == SurgePhase.CALM && Math.abs(minutes - rules.season().peaceMinutes()) <= rules.calmJitterMinutes() + 1, "a peace of " + minutes + " minutes");
+            surge(server, "start");
+            surge(server, "next");
+            h.assertTrue(Surges.status(server).inSeason() == 1 && Surges.scale(server) == 1, "the next season does not begin anew");
         } finally {
             surge(server, "stop");
         }

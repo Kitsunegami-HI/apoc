@@ -25,5 +25,10 @@
   "subtitles.apoc_anomaly.torn_cloud.hum": "Torn cloud crackles",
   "subtitles.apoc_anomaly.torn_cloud.goes_off": "Torn cloud bursts",
   "subtitles.apoc_anomaly.torn_cloud.returns": "Torn cloud gathers",
-  "subtitles.apoc_anomaly.torn_cloud.lets_go": "Torn cloud spits something out"
+  "subtitles.apoc_anomaly.torn_cloud.lets_go": "Torn cloud spits something out",
+  "death.attack.apoc_anomaly.struck": "%1$s was struck by ball lightning",
+  "subtitles.apoc_anomaly.ball_lightning.hum": "Ball lightning crackles",
+  "subtitles.apoc_anomaly.ball_lightning.goes_off": "Ball lightning strikes",
+  "subtitles.apoc_anomaly.ball_lightning.returns": "Ball lightning gathers",
+  "subtitles.apoc_anomaly.echo.again": "Something from before echoes"
 }

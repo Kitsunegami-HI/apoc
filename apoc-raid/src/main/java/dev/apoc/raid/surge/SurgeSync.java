@@ -18,14 +18,18 @@ import net.minecraft.util.Mth;
  * @param phase      the phase
  * @param elapsed    ticks of it gone when this was sent
  * @param length     ticks it lasts in all
+ * @param inSeason   which surge of its season it is, or the last was, from 1; 0 before the first
+ * @param season     how many a season has; 0: there are no seasons
  * @param dimensions the dimensions the surge reaches (those cut into regions)
  */
-public record SurgeSync(SurgePhase phase, long elapsed, long length, List<ResourceLocation> dimensions) implements CustomPacketPayload {
+public record SurgeSync(SurgePhase phase, long elapsed, long length, int inSeason, int season, List<ResourceLocation> dimensions) implements CustomPacketPayload {
     public static final Type<SurgeSync> TYPE = new Type<>(ApocRaid.id("surge"));
     public static final StreamCodec<ByteBuf, SurgeSync> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.idMapper(i -> SurgePhase.values()[i], SurgePhase::ordinal), SurgeSync::phase,
             ByteBufCodecs.VAR_LONG, SurgeSync::elapsed,
             ByteBufCodecs.VAR_LONG, SurgeSync::length,
+            ByteBufCodecs.VAR_INT, SurgeSync::inSeason,
+            ByteBufCodecs.VAR_INT, SurgeSync::season,
             ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.list()), SurgeSync::dimensions,
             SurgeSync::new);
 
@@ -54,6 +58,11 @@ public record SurgeSync(SurgePhase phase, long elapsed, long length, List<Resour
             case WAVE, EBB -> 1;
             case AFTERMATH -> (float) (1 - smooth(at / Math.max(1, Math.min(length, CLEAR_TICKS))));
         };
+    }
+
+    /** Whether this is the peace between two seasons. */
+    public boolean peace() {
+        return phase == SurgePhase.CALM && season > 0 && inSeason == season;
     }
 
     /** One tick's step from what is drawn, {@code shown}, towards {@code target}: {@code 1 / FADE_TICKS} at most. */

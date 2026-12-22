@@ -19,19 +19,53 @@ import net.minecraft.util.RandomSource;
  * @param carryOver           the share of withdrawn surge monsters that come back with the next surge's waves
  * @param miasmaPerWithdrawn  miasma each withdrawn monster leaves in the region it withdrew from
  * @param waveSpawnsPerPlayer monsters each wave adds around each player, on top of the director's own looks
+ * @param season              how surges grow within a season, and the peace after it
  */
 public record SurgeRules(boolean enabled, double calmMinutes, double calmJitterMinutes, double warningMinutes, double waveMinutes,
                          double waveIntervalSeconds, double ebbMinutes, double aftermathMinMinutes, double aftermathMaxMinutes,
-                         double carryOver, double miasmaPerWithdrawn, int waveSpawnsPerPlayer) {
+                         double carryOver, double miasmaPerWithdrawn, int waveSpawnsPerPlayer, Season season) {
     public static final long TICKS_PER_MINUTE = 1200;
 
     /** The design doc's numbers. */
-    public static final SurgeRules DEFAULT = new SurgeRules(true, 100, 15, 5, 10, 45, 2, 10, 15, 0.5, 0.5, 4);
+    public static final SurgeRules DEFAULT = new SurgeRules(true, 100, 15, 5, 10, 45, 2, 10, 15, 0.5, 0.5, 4, new Season(6, 1.05, 0.93, 150));
 
-    /** How long a phase entered now lasts, in active ticks; calm and aftermath vary, by {@code random}. At least one tick. */
-    public long length(SurgePhase phase, RandomSource random) {
+    /**
+     * A season: so many surges, each one larger than the last and sooner after it, and then a long calm, the peace.
+     *
+     * @param surges       how many; 0: no seasons, every surge is like the first
+     * @param growth       each is as large as the one before times this
+     * @param calmFactor   the calm before each is as long as the one before times this
+     * @param peaceMinutes how long the calm after the last of a season is
+     */
+    public record Season(int surges, double growth, double calmFactor, double peaceMinutes) {}
+
+    /** Which surge of its season the {@code surge}th of all is, from 1; without seasons, which of all; 0 before the first. */
+    public int inSeason(int surge) {
+        return season.surges() <= 0 || surge <= 0 ? Math.max(0, surge) : (surge - 1) % season.surges() + 1;
+    }
+
+    /** Whether the calm after the {@code surge}th surge of all is the peace between two seasons. */
+    public boolean peaceAfter(int surge) {
+        return season.surges() > 0 && surge > 0 && surge % season.surges() == 0;
+    }
+
+    /** How large the {@code surge}th surge of all is, next to the first of a season. */
+    public double scale(int surge) {
+        return season.surges() <= 0 ? 1 : Math.pow(season.growth(), Math.max(0, inSeason(surge) - 1));
+    }
+
+    /**
+     * How long a phase entered now lasts, in active ticks; calm and aftermath vary, by {@code random}. At least one tick.
+     *
+     * @param surge how many surges there have been, this one with them
+     */
+    public long length(SurgePhase phase, int surge, RandomSource random) {
         double minutes = switch (phase) {
-            case CALM -> calmMinutes + (random.nextDouble() * 2 - 1) * calmJitterMinutes;
+            case CALM -> {
+                double jitter = (random.nextDouble() * 2 - 1) * calmJitterMinutes;
+                if (peaceAfter(surge)) yield season.peaceMinutes() + jitter;
+                yield (calmMinutes + jitter) * (season.surges() <= 0 ? 1 : Math.pow(season.calmFactor(), Math.max(0, surge) % season.surges()));
+            }
             case WARNING -> warningMinutes;
             case WAVE -> waveMinutes;
             case EBB -> ebbMinutes;

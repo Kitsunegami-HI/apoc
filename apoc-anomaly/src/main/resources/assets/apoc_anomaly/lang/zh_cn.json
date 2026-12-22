@@ -25,5 +25,10 @@
   "subtitles.apoc_anomaly.torn_cloud.hum": "撕裂的黑云：杂音",
   "subtitles.apoc_anomaly.torn_cloud.goes_off": "撕裂的黑云：炸散",
   "subtitles.apoc_anomaly.torn_cloud.returns": "撕裂的黑云：重新聚拢",
-  "subtitles.apoc_anomaly.torn_cloud.lets_go": "撕裂的黑云：吐出"
+  "subtitles.apoc_anomaly.torn_cloud.lets_go": "撕裂的黑云：吐出",
+  "death.attack.apoc_anomaly.struck": "%1$s被球状闪电击中了",
+  "subtitles.apoc_anomaly.ball_lightning.hum": "球状闪电：噼啪作响",
+  "subtitles.apoc_anomaly.ball_lightning.goes_off": "球状闪电：落雷",
+  "subtitles.apoc_anomaly.ball_lightning.returns": "球状闪电：重新聚起",
+  "subtitles.apoc_anomaly.echo.again": "回声：刚才的动静"
 }

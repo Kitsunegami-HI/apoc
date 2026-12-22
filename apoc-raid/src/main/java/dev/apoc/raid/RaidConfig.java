@@ -328,6 +328,22 @@ public final class RaidConfig {
             .comment("Miasma each withdrawn monster leaves in its region.")
             .defineInRange("miasmaPerWithdrawn", SurgeRules.DEFAULT.miasmaPerWithdrawn(), 0.0, 100.0);
 
+    static final ModConfigSpec.IntValue SURGE_SEASON = BUILDER
+            .comment("How many surges a season has; after the last comes the peace, a long calm. 0: no seasons, every surge is like the first.")
+            .defineInRange("seasonSurges", SurgeRules.DEFAULT.season().surges(), 0, 1000);
+
+    static final ModConfigSpec.DoubleValue SURGE_GROWTH = BUILDER
+            .comment("Each surge of a season is larger than the one before by this factor: the waves, and the director's budget during them.")
+            .defineInRange("seasonGrowth", SurgeRules.DEFAULT.season().growth(), 0.1, 10.0);
+
+    static final ModConfigSpec.DoubleValue SURGE_CALM_FACTOR = BUILDER
+            .comment("The calm before each surge of a season is this much of the one before.")
+            .defineInRange("seasonCalmFactor", SurgeRules.DEFAULT.season().calmFactor(), 0.1, 10.0);
+
+    static final ModConfigSpec.DoubleValue SURGE_PEACE = BUILDER
+            .comment("Minutes of peace between two seasons, give or take calmJitterMinutes.")
+            .defineInRange("peaceMinutes", SurgeRules.DEFAULT.season().peaceMinutes(), 1.0, 100_000.0);
+
     static {
         BUILDER.pop();
     }
@@ -636,6 +652,18 @@ public final class RaidConfig {
     static final ModConfigSpec.IntValue SIGNAL_WAVE_SIZE = BUILDER
             .comment("The horde a flare asks apoc-mobs for. Without apoc-mobs the director takes three looks around the firer instead.")
             .defineInRange("signalWaveSize", 12, 0, 300);
+
+    static final ModConfigSpec.IntValue BEACON_SECONDS = BUILDER
+            .comment("Seconds an extraction beacon takes, its owner standing by it.")
+            .defineInRange("beaconSeconds", 30, 1, 600);
+
+    static final ModConfigSpec.DoubleValue BEACON_RADIUS = BUILDER
+            .comment("The squadmates within this many blocks of an extraction beacon go along with its owner.")
+            .defineInRange("beaconRadius", 3.0, 1.0, 32.0);
+
+    static final ModConfigSpec.DoubleValue BEACON_LOUDNESS = BUILDER
+            .comment("How loud a burning extraction beacon is, every three seconds (a noise event, in blocks).")
+            .defineInRange("beaconLoudness", 32.0, 0.0, 512.0);
 
     static {
         BUILDER.pop();
@@ -951,6 +979,18 @@ public final class RaidConfig {
         return SPEC.isLoaded() ? SIGNAL_WAVE_SIZE.getAsInt() : SIGNAL_WAVE_SIZE.getDefault();
     }
 
+    public static int beaconSeconds() {
+        return SPEC.isLoaded() ? BEACON_SECONDS.getAsInt() : BEACON_SECONDS.getDefault();
+    }
+
+    public static double beaconRadius() {
+        return SPEC.isLoaded() ? BEACON_RADIUS.getAsDouble() : BEACON_RADIUS.getDefault();
+    }
+
+    public static double beaconLoudness() {
+        return SPEC.isLoaded() ? BEACON_LOUDNESS.getAsDouble() : BEACON_LOUDNESS.getDefault();
+    }
+
     public static boolean corpsesEnabled() {
         return SPEC.isLoaded() ? CORPSES_ENABLED.getAsBoolean() : CORPSES_ENABLED.getDefault();
     }
@@ -1000,7 +1040,8 @@ public final class RaidConfig {
         return new SurgeRules(SURGE_ENABLED.getAsBoolean(), SURGE_CALM.getAsDouble(), SURGE_CALM_JITTER.getAsDouble(),
                 SURGE_WARNING.getAsDouble(), SURGE_WAVES.getAsDouble(), SURGE_WAVE_INTERVAL.getAsDouble(), SURGE_EBB.getAsDouble(),
                 aftermathMin, Math.max(aftermathMin, SURGE_AFTERMATH_MAX.getAsDouble()), SURGE_CARRY_OVER.getAsDouble(),
-                SURGE_DEBT_MIASMA.getAsDouble(), SURGE_WAVE_SPAWNS.getAsInt());
+                SURGE_DEBT_MIASMA.getAsDouble(), SURGE_WAVE_SPAWNS.getAsInt(),
+                new SurgeRules.Season(SURGE_SEASON.getAsInt(), SURGE_GROWTH.getAsDouble(), SURGE_CALM_FACTOR.getAsDouble(), SURGE_PEACE.getAsDouble()));
     }
 
     /** The supply drops' numbers from the config; the defaults until it has loaded. */

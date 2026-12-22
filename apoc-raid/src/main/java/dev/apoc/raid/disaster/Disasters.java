@@ -186,7 +186,7 @@ public final class Disasters {
         Storm s = c.storm;
         long notBefore = s == null ? now : Math.max(now, s.end());
         return c.calm(now, surge.enabled(), surge.enabled() ? Surges.calm(server) : Optional.empty(),
-                () -> surge.length(SurgePhase.CALM, server.overworld().getRandom()), notBefore);
+                () -> surge.length(SurgePhase.CALM, 0, server.overworld().getRandom()), notBefore);
     }
 
     /** When what is under way in {@code calm} has to be over: before the next surge, so never while the surge is off. */

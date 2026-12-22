@@ -31,14 +31,20 @@ class SurgePanelTest {
 
     @Test
     void eachPhaseSaysWhatComesNextAndWhetherItReachesHere() {
-        List<Component> calm = SurgePanel.lines(new SurgeSky.Clock(SurgePhase.CALM, 20 * 60 * 30, true));
+        List<Component> calm = SurgePanel.lines(new SurgeSky.Clock(SurgePhase.CALM, 20 * 60 * 30, 2, 0, false, true));
         assertEquals(2, calm.size());
         says(calm.get(0), "apoc_raid.panel.surge.calm");
         assertEquals("apoc_raid.panel.surge.next.calm", words(calm.get(1)).getKey());
-        List<Component> ebb = SurgePanel.lines(new SurgeSky.Clock(SurgePhase.EBB, 20 * 30, false));
+        List<Component> ebb = SurgePanel.lines(new SurgeSky.Clock(SurgePhase.EBB, 20 * 30, 3, 6, false, false));
         assertEquals("apoc_raid.panel.surge.next.ebb", words(ebb.get(1)).getKey());
-        says(ebb.get(2), "apoc_raid.panel.surge.not_here");
+        says(ebb.get(2), "apoc_raid.panel.surge.season", 3, 6);
+        says(ebb.get(3), "apoc_raid.panel.surge.not_here");
+        says(SurgePanel.lines(new SurgeSky.Clock(SurgePhase.CALM, 0, 4, 6, false, true)).get(1), "apoc_raid.panel.surge.season.calm", 4, 6);
+        List<Component> peace = SurgePanel.lines(new SurgeSky.Clock(SurgePhase.CALM, 20 * 60 * 180, 6, 6, true, true));
+        assertEquals(2, peace.size());
+        says(peace.get(0), "apoc_raid.panel.surge.peace");
+        assertEquals("apoc_raid.panel.surge.next.peace", words(peace.get(1)).getKey());
         // The clock stopped (the surge switched off): the phase alone.
-        assertEquals(1, SurgePanel.lines(new SurgeSky.Clock(SurgePhase.CALM, 0, true)).size());
+        assertEquals(1, SurgePanel.lines(new SurgeSky.Clock(SurgePhase.CALM, 0, 0, 0, false, true)).size());
     }
 }

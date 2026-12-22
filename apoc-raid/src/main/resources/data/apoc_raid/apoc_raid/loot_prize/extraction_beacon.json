@@ -1,0 +1,19 @@
+{
+  "locks": [
+    "apoc_facility:military_storage",
+    "apoc_facility:military_armory",
+    "apoc_facility:military_common",
+    "apoc_facility:military_hospital",
+    "apoc_facility:modern_base",
+    "apoc_facility:bunker_core",
+    "apoc_facility:magitech_containment",
+    "apoc_facility:industrial_ops",
+    "apoc_facility:industrial_customs",
+    "apoc_facility:industrial_director"
+  ],
+  "sort": "gear",
+  "chance": 0.02,
+  "items": [
+    {"item": "apoc_raid:extraction_beacon"}
+  ]
+}

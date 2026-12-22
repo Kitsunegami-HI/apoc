@@ -22,6 +22,15 @@
       "category": "sortie"
     },
     {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
+      "id": "extraction_beacon",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_raid:extraction_beacon"}},
+      "multiplier": 1.2,
+      "limit": 1,
+      "category": "sortie",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
       "id": "hazmat_helmet",
       "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:hazmat_helmet"}},

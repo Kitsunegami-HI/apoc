@@ -30,6 +30,10 @@ public final class Anomalies {
         BEHAVIOURS.register("torn_cloud", () -> TornCloud.TYPE);
         sounds("torn_cloud", "hum", "goes_off", "returns", "lets_go");
         BEHAVIOURS.register("endless_corridor", () -> EndlessCorridor.TYPE);
+        BEHAVIOURS.register("ball_lightning", () -> BallLightning.TYPE);
+        sounds("ball_lightning", "hum", "goes_off", "returns");
+        BEHAVIOURS.register("echo", () -> Echo.TYPE);
+        sounds("echo", "again");
     }
 
     private Anomalies() {}
