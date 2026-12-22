@@ -33,8 +33,57 @@ public class NoiseEvent extends Event {
         this.source = source;
     }
 
+    /** Posts a noise, as loud as {@link Making} leaves it; one nothing is left of is not posted. */
     public static void post(ServerLevel level, Vec3 pos, float loudness, ResourceLocation kind, @Nullable Entity source) {
-        NeoForge.EVENT_BUS.post(new NoiseEvent(level, pos, loudness, kind, source));
+        Making making = NeoForge.EVENT_BUS.post(new Making(level, pos, loudness, kind, source));
+        if (making.loudness() > 0) NeoForge.EVENT_BUS.post(new NoiseEvent(level, pos, making.loudness(), kind, source));
+    }
+
+    /**
+     * A noise about to be made: whatever makes the noises made somewhere, or by someone, louder or quieter says so here
+     * (a nest's veins underfoot, a relic carried nearby). Each {@link #scale} multiplies with the others', so the order
+     * they come in does not matter. Posted before every noise; server side, on {@link NeoForge#EVENT_BUS}. Lib 1.40.0.
+     */
+    public static class Making extends Event {
+        private final ServerLevel level;
+        private final Vec3 pos;
+        private final ResourceLocation kind;
+        private final @Nullable Entity source;
+        private float loudness;
+
+        public Making(ServerLevel level, Vec3 pos, float loudness, ResourceLocation kind, @Nullable Entity source) {
+            this.level = level;
+            this.pos = pos;
+            this.loudness = loudness;
+            this.kind = kind;
+            this.source = source;
+        }
+
+        /** Makes it {@code by} times as loud: 1.5 is half as loud again, 0 is not heard at all. */
+        public void scale(float by) {
+            loudness *= Math.max(0, by);
+        }
+
+        public ServerLevel level() {
+            return level;
+        }
+
+        public Vec3 pos() {
+            return pos;
+        }
+
+        /** How loud it is so far. */
+        public float loudness() {
+            return loudness;
+        }
+
+        public ResourceLocation kind() {
+            return kind;
+        }
+
+        public @Nullable Entity source() {
+            return source;
+        }
     }
 
     public ServerLevel level() {

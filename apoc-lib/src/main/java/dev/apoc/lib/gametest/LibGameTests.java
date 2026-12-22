@@ -12,36 +12,31 @@ import dev.apoc.lib.data.Cost;
 import dev.apoc.lib.data.Costs;
 import dev.apoc.lib.data.Milestones;
 import dev.apoc.lib.data.Reward;
-import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.lib.event.DisasterEvent;
+import dev.apoc.lib.event.NoiseEvent;
+import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.lib.event.ReinforcementEvent;
+import dev.apoc.lib.hook.FunctionHooks;
+import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.CompanionQuery;
 import dev.apoc.lib.service.DifficultyQuery;
 import dev.apoc.lib.service.HordeService;
+import dev.apoc.lib.service.RegionQuery;
+import dev.apoc.lib.service.SquadView;
+import dev.apoc.lib.service.Wallet;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.scores.Objective;
-import net.minecraft.world.scores.PlayerTeam;
-import net.minecraft.world.scores.ReadOnlyScoreInfo;
-import net.minecraft.world.scores.ScoreHolder;
-import net.minecraft.world.scores.Scoreboard;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.neoforge.common.NeoForge;
-import dev.apoc.lib.hook.FunctionHooks;
-import dev.apoc.lib.service.ApocServices;
-import dev.apoc.lib.service.RegionQuery;
-import dev.apoc.lib.service.SquadView;
-import dev.apoc.lib.service.Wallet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -51,7 +46,15 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.scores.Objective;
+import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.world.scores.ReadOnlyScoreInfo;
+import net.minecraft.world.scores.ScoreHolder;
+import net.minecraft.world.scores.Scoreboard;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -68,6 +71,30 @@ public final class LibGameTests {
     @GameTest(template = EMPTY)
     public static void loads(GameTestHelper h) {
         h.assertTrue(ModList.get().isLoaded(ApocLib.MODID), "apoc-lib is not loaded");
+        h.succeed();
+    }
+
+    /** A noise comes out as loud as those asked first leave it, and one nothing is left of is not heard of (lib 1.40.0). */
+    @GameTest(template = EMPTY)
+    public static void aNoiseIsAsLoudAsItIsMade(GameTestHelper h) {
+        ResourceLocation twice = ApocLib.id("gametest/twice"), never = ApocLib.id("gametest/never"), plain = ApocLib.id("gametest/plain");
+        List<String> heard = new ArrayList<>();
+        Consumer<NoiseEvent.Making> making = e -> {
+            if (e.kind().equals(twice)) e.scale(2);
+            if (e.kind().equals(never)) e.scale(0);
+        };
+        Consumer<NoiseEvent> noise = e -> {
+            if (e.kind().getPath().startsWith("gametest/")) heard.add(e.kind().getPath() + " " + e.loudness());
+        };
+        NeoForge.EVENT_BUS.addListener(NoiseEvent.Making.class, making);
+        NeoForge.EVENT_BUS.addListener(NoiseEvent.class, noise);
+        try {
+            for (ResourceLocation kind : List.of(plain, twice, never)) NoiseEvent.post(h.getLevel(), Vec3.ZERO, 8, kind, null);
+        } finally {
+            NeoForge.EVENT_BUS.unregister(making);
+            NeoForge.EVENT_BUS.unregister(noise);
+        }
+        h.assertTrue(heard.equals(List.of("gametest/plain 8.0", "gametest/twice 16.0")), "heard " + heard);
         h.succeed();
     }
 
