@@ -60,14 +60,7 @@ public final class SmokeClouds {
     private static final List<SmokeCloud> CANDIDATES = new ArrayList<>();
     private static final List<Shown> SHOWN = new ArrayList<>();
     private static boolean prepared;
-    /**
-     * The world time the clouds were last drawn at. The client counts world time on by itself and the server sets it back
-     * when it runs slow (each second): clouds then stand still until it catches up, instead of jumping back.
-     */
-    private static long shownTick = Long.MIN_VALUE;
-    private static float shownPartial;
-    /** A set-back longer than this is not lag (a new world): the clouds go by the new time at once. */
-    private static final long LONGEST_HOLD = 60;
+    private static final SteadyTime TIME = new SteadyTime();
 
     private SmokeClouds() {}
 
@@ -123,7 +116,7 @@ public final class SmokeClouds {
         CANDIDATES.clear();
         SHOWN.clear();
         prepared = false;
-        shownTick = Long.MIN_VALUE;
+        TIME.reset();
     }
 
     /** Smooth grow-and-fade curve for synced smoke timelines without sudden pop-in/out. */
@@ -145,16 +138,9 @@ public final class SmokeClouds {
         }
         if (SOURCES.isEmpty() && SYNCED.isEmpty()) return false;
         float pt = mc.getTimer().getGameTimeDeltaPartialTick(false);
-        long tick = mc.level.getGameTime();
-        if (shownTick != Long.MIN_VALUE && (tick < shownTick || tick == shownTick && pt < shownPartial)
-                && shownTick - tick <= LONGEST_HOLD) {
-            tick = shownTick;
-            pt = shownPartial;
-        }
-        shownTick = tick;
-        shownPartial = pt;
+        TIME.read(mc.level.getGameTime(), pt);
         for (Synced s : SYNCED.values()) {
-            double age = age(tick, pt, s.startGameTime);
+            double age = TIME.since(s.startGameTime);
             if (age < 0.0 || age >= s.durationTicks) continue;
             SmokeCloud cloud = SmokeCloud.grown(s.center, s.radius, s.height, s.color, s.density, s.seed, age, s.durationTicks);
             if (cloud != null && cloud.sound()) CANDIDATES.add(cloud);
@@ -175,11 +161,6 @@ public final class SmokeClouds {
         if (CANDIDATES.isEmpty()) return false;
         SHOWN.addAll(selectShown(CANDIDATES, cam, forward(invViewProj), viewProj));
         return !SHOWN.isEmpty();
-    }
-
-    /** Ticks since {@code start}, in whole ticks first: a long plus a float is worked out in floats, 8 ticks apart by day 39. */
-    static double age(long tick, float partial, long start) {
-        return (tick - start) + (double) partial;
     }
 
     /**
@@ -302,7 +283,7 @@ public final class SmokeClouds {
         return Mth.clamp(Math.max(skyFactor, blockLight), 0.2f, 1.0f);
     }
 
-    private static Vector3f eye(Matrix4f invViewProj) {
+    static Vector3f eye(Matrix4f invViewProj) {
         Vector4f eye = invViewProj.transform(new Vector4f(0, 0, 1, 0));
         if (!(Math.abs(eye.w) > 1.0e-12f)) return new Vector3f();
         Vector3f out = new Vector3f(eye.x / eye.w, eye.y / eye.w, eye.z / eye.w);

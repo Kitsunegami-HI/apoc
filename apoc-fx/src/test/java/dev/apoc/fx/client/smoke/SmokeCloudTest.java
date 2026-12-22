@@ -111,8 +111,8 @@ class SmokeCloudTest {
     @Test
     void ageKeepsWholeTicksLateInAWorld() {
         long start = 67_108_864L; // 39 days of world time: floats there are 8 ticks apart
-        assertEquals(0.5, SmokeClouds.age(start, 0.5f, start), 1e-9);
-        assertEquals(3.25, SmokeClouds.age(start + 3, 0.25f, start), 1e-9);
+        assertEquals(0.5, SteadyTime.since(start, 0.5f, start), 1e-9);
+        assertEquals(3.25, SteadyTime.since(start + 3, 0.25f, start), 1e-9);
     }
 
     @Test

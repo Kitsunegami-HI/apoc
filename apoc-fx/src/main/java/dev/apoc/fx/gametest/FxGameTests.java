@@ -8,6 +8,7 @@ import dev.apoc.fx.FlashBursts;
 import dev.apoc.fx.ScreenFlash;
 import dev.apoc.fx.ScreenFx;
 import dev.apoc.fx.ScreenStun;
+import dev.apoc.fx.SmokeColumns;
 import dev.apoc.fx.Smokes;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.UUID;
@@ -17,6 +18,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.entity.EntityType;
@@ -125,6 +127,34 @@ public final class FxGameTests {
             server.getPlayerList().remove(player);
             throw t;
         }
+    }
+
+    /**
+     * A column of smoke burns until it is put out, or its time is over; where it stands need not be loaded, and one that was
+     * lit before the world was loaded can be lit again. A column is a mark: mobs see through it.
+     */
+    @GameTest(template = EMPTY)
+    public static void smokeColumnsBurnUntilPutOut(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        Vec3 at = h.absoluteVec(new Vec3(1.5, 1, 1.5)), away = at.add(200_000, 0, 0);
+        long now = level.getGameTime();
+        h.assertTrue(!level.isLoaded(BlockPos.containing(away)), "the test needs a place that is not loaded");
+        h.assertTrue(SmokeColumns.light(level, at, 0, 6, 0xC42B22) == 0, "a column of no height was lit");
+        h.assertTrue(SmokeColumns.light(level, at, 70, 6, 0xC42B22, now - 100, now) == 0, "one whose time is over was lit");
+        int marked = SmokeColumns.light(level, away, 70, 6, 0xC42B22), again = SmokeColumns.light(level, at, 70, 6, 0xC42B22, now - 90_000, SmokeColumns.NEVER);
+        int timed = SmokeColumns.light(level, at, 40, 5, 0xDADDE0, now, now + 6);
+        h.assertTrue(marked > 0 && again > 0 && timed > 0 && marked != again && again != timed, "handles: " + marked + " " + again + " " + timed);
+        h.assertTrue(SmokeColumns.burning(marked) && SmokeColumns.burning(again) && SmokeColumns.burning(timed), "one just lit does not burn");
+        h.assertTrue(Smokes.clearance(level, at.add(-5, 2, 0), at.add(5, 2, 0)) == 1, "a column hides what is behind it from mobs");
+        h.assertTrue(SmokeColumns.putOut(again) && !SmokeColumns.burning(again), "it still burns, put out");
+        h.assertTrue(!SmokeColumns.putOut(again), "one that does not burn was put out");
+        h.runAfterDelay(5, () -> h.assertTrue(SmokeColumns.burning(timed), "gone before its time"));
+        h.runAfterDelay(8, () -> {
+            h.assertTrue(!SmokeColumns.burning(timed), "still there after its time");
+            h.assertTrue(!SmokeColumns.putOut(timed), "one that is over was put out");
+            h.assertTrue(SmokeColumns.burning(marked) && SmokeColumns.putOut(marked), "one that burns until it is put out is gone by itself");
+            h.succeed();
+        });
     }
 
     /** ScreenFx.stun and FlashBursts.emit degrade safely for channel-less clients and reject invalid inputs. */

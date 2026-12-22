@@ -11,7 +11,9 @@ import dev.apoc.fx.ScreenStun;
 import dev.apoc.fx.client.atmosphere.AtmosphereState;
 import dev.apoc.fx.client.dissolve.Dissolves;
 import dev.apoc.fx.client.light.FlashBurstClient;
+import dev.apoc.fx.client.smoke.ColumnRenderer;
 import dev.apoc.fx.client.smoke.SmokeClouds;
+import dev.apoc.fx.client.smoke.SmokeColumn;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
@@ -112,9 +114,10 @@ public final class FxClient {
         AtmosphereState.clear(source, ticks, FxClock.now());
     }
 
-    /** Clears all active synced smoke clouds on the client. */
+    /** Clears all active synced smoke clouds and columns on the client. */
     public static void clearSmokes() {
         SmokeClouds.clear();
+        ColumnRenderer.clear();
     }
 
     /** Adds a server-synced smoke cloud timeline. */
@@ -130,6 +133,16 @@ public final class FxClient {
     /** Removes a synced smoke cloud early. */
     public static void removeSmoke(int id) {
         SmokeClouds.removeSynced(id);
+    }
+
+    /** A tall column of smoke, burning from one game time to another ({@link dev.apoc.fx.SmokeColumns}). */
+    public static void addColumn(int id, double x, double y, double z, float height, float radius, int color, float seed, long since, long until) {
+        ColumnRenderer.add(id, new SmokeColumn(new Vec3(x, y, z), height, radius, color, seed), since, until);
+    }
+
+    /** A column of smoke is put out at the game time {@code until}. */
+    public static void endColumn(int id, long until) {
+        ColumnRenderer.end(id, until);
     }
 
     /**
@@ -150,7 +163,7 @@ public final class FxClient {
      */
     public static void changeLevel() {
         ScreenState.changeLevel();
-        SmokeClouds.clear();
+        clearSmokes();
         FlashBurstClient.clear();
         CameraDirector.reset();
     }

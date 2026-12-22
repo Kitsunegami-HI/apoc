@@ -306,6 +306,50 @@ public final class FxPayloads {
         }
     }
 
+    /** A tall column of smoke is lit, or was a while ago ({@link dev.apoc.fx.SmokeColumns}). */
+    public record AddColumn(int id, double x, double y, double z, float height, float radius, int color, float seed, long since, long until)
+            implements CustomPacketPayload {
+        public static final Type<AddColumn> TYPE = new Type<>(ApocFx.id("add_column"));
+        public static final StreamCodec<ByteBuf, AddColumn> STREAM_CODEC = StreamCodec.of(AddColumn::write, AddColumn::read);
+
+        private static void write(ByteBuf buf, AddColumn p) {
+            VarInt.write(buf, p.id);
+            buf.writeDouble(p.x);
+            buf.writeDouble(p.y);
+            buf.writeDouble(p.z);
+            buf.writeFloat(p.height);
+            buf.writeFloat(p.radius);
+            buf.writeInt(p.color);
+            buf.writeFloat(p.seed);
+            buf.writeLong(p.since);
+            buf.writeLong(p.until);
+        }
+
+        private static AddColumn read(ByteBuf buf) {
+            return new AddColumn(VarInt.read(buf), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readFloat(), buf.readFloat(),
+                    buf.readInt(), buf.readFloat(), buf.readLong(), buf.readLong());
+        }
+
+        @Override
+        public Type<AddColumn> type() {
+            return TYPE;
+        }
+    }
+
+    /** A column of smoke is put out at the game time {@code until}. */
+    public record EndColumn(int id, long until) implements CustomPacketPayload {
+        public static final Type<EndColumn> TYPE = new Type<>(ApocFx.id("end_column"));
+        public static final StreamCodec<ByteBuf, EndColumn> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, EndColumn::id,
+                ByteBufCodecs.VAR_LONG, EndColumn::until,
+                EndColumn::new);
+
+        @Override
+        public Type<EndColumn> type() {
+            return TYPE;
+        }
+    }
+
     /**
      * Sends {@code payload} to those of {@code players} whose client has the channel; returns how many. A connection
      * without it (a vanilla client, a test's mock player) must not be sent the payload at all: that throws.
@@ -325,8 +369,8 @@ public final class FxPayloads {
      * dedicated server never loads them.
      */
     public static void register(RegisterPayloadHandlersEvent event) {
-        // "3" since 0.11.0: adds Stun concussion post-processing and transient world-space FlashBurst illumination.
-        PayloadRegistrar r = event.registrar("3");
+        // "4" since 0.12.0: adds tall columns of smoke.
+        PayloadRegistrar r = event.registrar("4");
         r.playToClient(PlayShot.TYPE, PlayShot.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.play(p.shot())));
         r.playToClient(StopShot.TYPE, StopShot.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(FxClient::stopShot));
         r.playToClient(Cover.TYPE, Cover.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.cover(p.cover())));
@@ -351,5 +395,8 @@ public final class FxPayloads {
                 p.id(), p.x(), p.y(), p.z(), p.radius(), p.height(), p.color(),
                 p.density(), p.seed(), p.startGameTime(), p.durationTicks())));
         r.playToClient(RemoveSmoke.TYPE, RemoveSmoke.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.removeSmoke(p.id())));
+        r.playToClient(AddColumn.TYPE, AddColumn.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.addColumn(
+                p.id(), p.x(), p.y(), p.z(), p.height(), p.radius(), p.color(), p.seed(), p.since(), p.until())));
+        r.playToClient(EndColumn.TYPE, EndColumn.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.endColumn(p.id(), p.until())));
     }
 }
