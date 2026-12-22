@@ -1,0 +1,17 @@
+{
+  "structures": ["apoc_facility:bio_lab", "apoc_facility:bio_lab_desert"],
+  "sort": "medicine",
+  "items": [
+    {"item": "apoc_raid:contaminated_swab", "max": 3, "weight": 4, "worth": 6},
+    {"item": "apoc_raid:tissue_slide_box", "max": 2, "weight": 4, "worth": 11},
+    {"item": "apoc_raid:infected_serum", "max": 2, "weight": 4, "worth": 24},
+    {"item": "apoc_raid:vein_culture_dish", "max": 2, "weight": 4, "worth": 31},
+    {"item": "apoc_raid:gland_fluid_ampoule", "weight": 4, "worth": 58},
+    {"item": "apoc_raid:mutant_nerve_cord", "weight": 4, "worth": 85},
+    {"item": "apoc_raid:nest_stem_cells", "weight": 4, "worth": 165},
+    {"item": "apoc_raid:strain_cryotube", "weight": 4, "worth": 210},
+    {"item": "apoc_raid:pathogen_sample", "weight": 3, "worth": 350},
+    {"item": "apoc_raid:patient_zero_csf", "weight": 2, "worth": 420},
+    {"item": "apoc_raid:progenitor_strain_case", "weight": 1, "worth": 900}
+  ]
+}

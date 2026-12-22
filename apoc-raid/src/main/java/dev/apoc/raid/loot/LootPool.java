@@ -67,11 +67,12 @@ public record LootPool(ResourceLocation theme, List<ExtraCodecs.TagOrElementLoca
     public static List<Entry> at(ServerLevel level, BlockPos pos, List<String> sorts) {
         ResourceLocation theme = LootValues.at(level, pos).theme();
         List<Holder<Structure>> in = LootValues.structures(level, pos);
-        return LOADER.entries().values().stream().filter(pool -> pool.theme.equals(theme) && sorts.contains(pool.sort) && pool.isFor(in))
+        return LOADER.entries().values().stream().filter(pool -> pool.theme.equals(theme) && sorts.contains(pool.sort) && among(pool.structures, in))
                 .flatMap(pool -> pool.items.stream()).toList();
     }
 
-    private boolean isFor(List<Holder<Structure>> in) {
+    /** Whether one of the structures {@code in} is among {@code structures}, ids and {@code #tags}, or those name none. */
+    static boolean among(List<ExtraCodecs.TagOrElementLocation> structures, List<Holder<Structure>> in) {
         return structures.isEmpty() || structures.stream().anyMatch(wanted -> in.stream().anyMatch(structure ->
                 wanted.tag() ? structure.is(TagKey.create(Registries.STRUCTURE, wanted.id())) : structure.is(wanted.id())));
     }

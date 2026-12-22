@@ -69,6 +69,27 @@
     "apoc_raid:sealed_mercury",
     "apoc_raid:cracked_prism",
     "apoc_raid:arcane_capacitor",
-    "apoc_raid:dormant_core"
+    "apoc_raid:dormant_core",
+    "apoc_raid:contaminated_swab",
+    "apoc_raid:tissue_slide_box",
+    "apoc_raid:infected_serum",
+    "apoc_raid:vein_culture_dish",
+    "apoc_raid:gland_fluid_ampoule",
+    "apoc_raid:mutant_nerve_cord",
+    "apoc_raid:nest_stem_cells",
+    "apoc_raid:strain_cryotube",
+    "apoc_raid:patient_zero_csf",
+    "apoc_raid:infusion_set",
+    "apoc_raid:glass_thermometers",
+    "apoc_raid:pulse_oximeter",
+    "apoc_raid:blood_pressure_monitor",
+    "apoc_raid:ophthalmoscope_set",
+    "apoc_raid:portable_centrifuge",
+    "apoc_raid:infusion_pump",
+    "apoc_raid:portable_ultrasound",
+    "apoc_raid:portable_ventilator",
+    "apoc_raid:vein_finder",
+    "apoc_raid:sampling_needle",
+    "apoc_raid:living_sample"
   ]
 }

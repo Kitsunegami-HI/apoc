@@ -1,0 +1,27 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_raid:item/progenitor_strain_case"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_raid:item/progenitor_strain_case"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_raid:item/collectible/progenitor_strain_case"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/progenitor_strain_case"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_raid:item/collectible/progenitor_strain_case"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_raid:item/collectible/progenitor_strain_case"
+    }
+  }
+}

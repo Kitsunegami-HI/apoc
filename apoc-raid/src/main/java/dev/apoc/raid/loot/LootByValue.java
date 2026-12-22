@@ -13,10 +13,12 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.ToDoubleFunction;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -129,22 +131,31 @@ public final class LootByValue {
     public static List<ItemStack> roll(ServerLevel level, BlockPos pos, ContainerType kind, int tier, LootMarks marks, RandomSource random) {
         if (kind.value() <= 0 || kind.sorts().isEmpty()) return List.of();
         List<ItemStack> all = new ArrayList<>(roll(level, pos, budget(level, pos, kind, tier, marks), kind.sorts(), random));
-        all.addAll(prizes(kind.sorts(), marks.locks(level, pos), random));
+        all.addAll(prizes(level, pos, kind.sorts(), marks.locks(level, pos), random));
         return all;
     }
 
-    /** What turns up besides, whatever it is worth, in a container of these {@code sorts} behind {@code locks}. */
+    /** What turns up besides, whatever it is worth, in a container of these {@code sorts} at {@code pos} behind {@code locks}. */
+    public static List<ItemStack> prizes(ServerLevel level, BlockPos pos, List<String> sorts, Set<ResourceLocation> locks, RandomSource random) {
+        return prizes(sorts, locks, LootValues.structures(level, pos), random);
+    }
+
+    /** The same in no structure. */
     public static List<ItemStack> prizes(List<String> sorts, Set<ResourceLocation> locks, RandomSource random) {
+        return prizes(sorts, locks, List.of(), random);
+    }
+
+    private static List<ItemStack> prizes(List<String> sorts, Set<ResourceLocation> locks, List<Holder<Structure>> in, RandomSource random) {
         List<ItemStack> prizes = new ArrayList<>();
-        for (LootPrize prize : LootPrize.of(sorts, locks)) {
+        for (LootPrize prize : LootPrize.of(sorts, locks, in)) {
             List<LootPool.Entry> items = known(prize.items());
             if (!items.isEmpty() && random.nextDouble() < prize.chance()) prizes.add(found(pick(items, LootPool.Entry::weight, random).item().copy(), KEPT, NEW, random));
         }
         return prizes;
     }
 
-    /** What {@code budget} buys of these {@code sorts} at {@code pos}. */
-    static List<ItemStack> roll(ServerLevel level, BlockPos pos, double budget, List<String> sorts, RandomSource random) {
+    /** What {@code budget} buys of these {@code sorts} at {@code pos}, whatever holds it: a nest's core has a budget of its own. */
+    public static List<ItemStack> roll(ServerLevel level, BlockPos pos, double budget, List<String> sorts, RandomSource random) {
         return spend(budget, known(LootPool.at(level, pos, sorts)), random).stream().map(stack -> found(stack, WORN, USED, random)).toList();
     }
 

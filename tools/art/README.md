@@ -23,6 +23,7 @@
 | `medical.py`、`drugs.py` | apoc-medical 的物品图标，选定的 A 制式（已决第 34 条）：`medical.py` 画外伤包扎、夹板和手术器材，`drugs.py` 画内服药、辐射药剂、抗感染药和扫描仪 |
 | `suit.py` | apoc-medical 的防化服：四件的图标，穿在身上的两张贴图 |
 | `goods.py` | apoc-raid 的物品图标：24 样军用物资，四样造弹药的（军用火药、雷酸汞、白磷、钨芯），灰晶、撤离钥匙、情报笔记、信号弹 |
+| `medical_loot.py` | apoc-raid 的生物和医疗战利品：21 个物品图标，三件能摆能把玩的（始祖毒株三联安瓿箱、人工心脏、体外膜肺机）的图标和方块模型 |
 | `optics.py`、`optics_sheet.py` | apoc-optics 夜里的装备：九件的图标，戴在头上、拿在手里的模型；给负责人看的样张 |
 | `hud.py` | apoc-medical 身体状态 HUD 的 GUI 精灵：部位遮罩、明暗层、轮廓、伤势记号、九宫格底板、进度条 |
 | `blockfig.py` | HUD 小人：原版玩家模型正面的方块人，镜像（玩家左臂在画面左边），细线描边（#131 样张 A）；两套状态色的记录 |
@@ -71,6 +72,7 @@ uv run --project tools/art apoc-art export medical    # 只写一个 mod
 | apoc-mobs | 首领的皮肤：`textures/entity/boss/<名字>.png`，玩家皮肤的排法（宽手臂，外层留空），名字是首领档次 `apoc_mobs:<名字>` 的；现在有绮良 `kirara`（黑运动服、袖子和裤腿三道白杠、黑手套、黑白运动鞋） | `boss.py` |
 | apoc-optics | 手电、头灯、枪灯、五种夜视仪、热成像仪：图标 `textures/item/<名字>.png`（手电、头灯、枪灯亮着时另一张 `_on`）；枪灯只有图标，别的还有模型 `models/item/gear/<名字>.json`（关：掀起、没亮）、`<名字>_on.json`（开：放下、亮着），两个共用 `textures/item/gear/<名字>.png`；物品模型 `models/item/<名字>.json`、`<名字>_on.json` 用 `neoforge:separate_transforms`，头上（手电是手里）换成模型，别处都是图标，开没开看物品属性 `apoc_optics:on`（0、1） | `optics.py` |
 | apoc-raid | 32 种物品的图标和物品模型：24 样军用物资（名单在策划案“M2.4 实际做法：战利品按价值”）、军用火药、雷酸汞、白磷、钨芯、灰晶、撤离钥匙、情报笔记、信号弹 | `goods.py` |
+| apoc-raid | 生物和医疗战利品：21 种物品的图标和物品模型（名单在策划案“实际做法：生物和医疗战利品”）；三件收藏品的 `models/block/collectible/<名字>.json`、`<名字>_active.json`（把玩时的样子：箱盖打开、转子发光、屏幕亮起）、`textures/block/collectible/`、方块状态、拿在手里的模型 | `medical_loot.py`，由 `raid_loot_export.py` 一起导出 |
 | apoc-raid | 搜刮容器 `crate` 外观 A 铜箍木箱：`models/block/container/crate.json`、`textures/block/loot_container/` | `loot.py` |
 | apoc-raid | 其余 11 种外观（#86，尺寸见 #83）：`models/block/container/<外观>.json`、`textures/block/container/<外观>/`；大型容器四格各一个模型 `container/large_crate_0`–`3`，贴图 `textures/block/container/large_crate/` | `containers.py` |
 | apoc-medical | 手术床和折叠手术床，都是两格长：`models/block/<床>_foot.json`、`<床>_head.json`、`textures/block/<床>.png`、`blockstates/<床>.json`（`facing` 是从床尾到床头的方向，`part` 是 `foot`、`head`，同原版的床）、物品模型；`<床>` 是 `surgery_bed`、`folding_surgery_bed` | `surgery.py` |

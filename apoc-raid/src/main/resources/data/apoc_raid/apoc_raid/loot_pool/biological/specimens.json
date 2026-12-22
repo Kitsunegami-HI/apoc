@@ -1,0 +1,16 @@
+{
+  "sort": "biological",
+  "items": [
+    {"item": "apoc_raid:contaminated_swab", "max": 4, "weight": 12, "worth": 6},
+    {"item": "apoc_raid:tissue_slide_box", "max": 3, "weight": 11, "worth": 11},
+    {"item": "apoc_raid:infected_serum", "max": 3, "weight": 10, "worth": 24},
+    {"item": "apoc_raid:vein_culture_dish", "max": 2, "weight": 10, "worth": 31},
+    {"item": "apoc_raid:gland_fluid_ampoule", "max": 2, "weight": 9, "worth": 58},
+    {"item": "apoc_raid:mutant_nerve_cord", "weight": 8, "worth": 85},
+    {"item": "apoc_raid:nest_stem_cells", "weight": 7, "worth": 165},
+    {"item": "apoc_raid:strain_cryotube", "weight": 6, "worth": 210},
+    {"item": "apoc_raid:pathogen_sample", "weight": 5, "worth": 350},
+    {"item": "apoc_raid:patient_zero_csf", "weight": 4, "worth": 420},
+    {"item": "apoc_raid:progenitor_strain_case", "weight": 2, "worth": 900}
+  ]
+}

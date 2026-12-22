@@ -1,0 +1,12 @@
+{
+  "structures": ["#apoc_raid:medical", "apoc_facility:military_base", "apoc_facility:military_base_desert"],
+  "locks": ["apoc_facility:military_hospital", "apoc_facility:modern_base", "apoc_facility:bunker_core", "apoc_facility:magitech_containment"],
+  "sort": "medicine",
+  "chance": 0.05,
+  "items": [
+    {"item": "apoc_raid:portable_ventilator", "weight": 4},
+    {"item": "apoc_raid:vein_finder", "weight": 4},
+    {"item": "apoc_raid:artificial_heart", "weight": 1},
+    {"item": "apoc_raid:ecmo_machine", "weight": 1}
+  ]
+}
