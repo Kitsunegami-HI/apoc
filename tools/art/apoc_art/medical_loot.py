@@ -276,7 +276,7 @@ def glass_thermometers() -> Canvas:
 ..dccccccccccb..
 ................
 ................
-""", keys(P.TEAL, PLASTIC, BRIGHT_RED, r=BRIGHT_RED[3]))
+""", keys(P.TEAL, PLASTIC, None, r=BRIGHT_RED[3], **{'3': SCREEN[3]}))
 
 
 def pulse_oximeter() -> Canvas:
