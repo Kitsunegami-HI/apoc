@@ -2,7 +2,7 @@ package dev.apoc.raid.corpse;
 
 import dev.apoc.raid.region.Regions;
 import dev.apoc.raid.search.SearchState;
-import dev.apoc.raid.search.Searchable;
+import dev.apoc.raid.search.SearchableEntity;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
@@ -29,7 +29,7 @@ import net.neoforged.neoforge.entity.PartEntity;
  * ({@link MobCorpse}). It is gone once it is emptied, and after a while with whatever is left. It lies in one of a few
  * poses ({@link CorpsePose}): where it comes to rest it lies as it has room to ({@link CorpseLie}).
  */
-public abstract class Corpse extends Entity implements Searchable {
+public abstract class Corpse extends Entity implements SearchableEntity {
     private static final EntityDataAccessor<Integer> POSE = SynchedEntityData.defineId(Corpse.class, EntityDataSerializers.INT);
 
     private final SearchState search = new SearchState();
@@ -114,7 +114,7 @@ public abstract class Corpse extends Entity implements Searchable {
         return search;
     }
 
-    /** What its search is called for {@code player}; null if they may not open it now. */
+    @Override
     public abstract @Nullable Component searchTitle(ServerPlayer player);
 
     @Override

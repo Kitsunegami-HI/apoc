@@ -138,6 +138,15 @@
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}]
     },
     {
+      "id": "survivor_flare",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_raid:survivor_flare"}},
+      "multiplier": 2.2,
+      "chance": 0.2,
+      "limit": 1,
+      "category": "sortie",
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}]
+    },
+    {
       "id": "cabin_palace",
       "reward": {"type": "apoc:item", "item": {"id": "apoc_ark:cabin_palace"}},
       "limit": 1,

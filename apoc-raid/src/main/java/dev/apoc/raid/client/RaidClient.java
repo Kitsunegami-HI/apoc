@@ -2,6 +2,7 @@ package dev.apoc.raid.client;
 
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.arcade.ArcadePayloads;
+import dev.apoc.raid.client.supply.SupplyClient;
 import dev.apoc.raid.collectible.NeuralyzerFlash;
 import dev.apoc.raid.corpse.Corpses;
 import dev.apoc.raid.director.SpawnMarkers;
@@ -42,7 +43,13 @@ public final class RaidClient {
     static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(Corpses.TYPE.get(), CorpseRenderer::new);
         event.registerEntityRenderer(Corpses.MOB.get(), MobCorpseRenderer::new);
+        SupplyClient.renderers(event);
         event.registerBlockEntityRenderer(SpawnMarkers.ENTITY.get(), context -> new SpawnMarkerRenderer());
+    }
+
+    @SubscribeEvent
+    static void models(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        SupplyClient.models(event);
     }
 
     @SubscribeEvent
@@ -56,6 +63,7 @@ public final class RaidClient {
     static void setup(FMLClientSetupEvent event) {
         SortieSummary.clientHandler = SummaryPopups::receive;
         SearchHints.clientHandler = SearchHintHud::receive;
+        SupplyClient.setup();
         NeuralyzerFlash.clientHandler = NeuralyzerFlashHud::trigger;
         ArcadePayloads.openConsoleClient = p -> Minecraft.getInstance().setScreen(new TheWorldConsoleScreen(p.pos(), p.world()));
         ArcadePayloads.openPachinkoClient = p -> Minecraft.getInstance().setScreen(new PachinkoScreen(p));

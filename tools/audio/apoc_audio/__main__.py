@@ -1,6 +1,7 @@
-"""apoc-audio: turns recorded voice lines into the game's sounds.
+"""apoc-audio: turns recorded voice lines into the game's sounds, and makes some that nobody recorded.
 
     uv run --project tools/audio apoc-audio voices <recordings folder> [--character senryou]
+    uv run --project tools/audio apoc-audio supply      # the supply drops' (supply.py) -> apoc-raid's sounds/supply
 
 For each character in tools/audio/voices/<id>.toml (or the one named), reads its recordings (MP3 or WAV, as delivered)
 from the folder given and writes, in apoc-companion's resources:
@@ -26,6 +27,8 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
+
+from . import supply
 
 ROOT = Path(__file__).resolve().parents[3]
 TABLES = Path(__file__).resolve().parents[1] / "voices"
@@ -62,7 +65,11 @@ def main() -> None:
     voices = sub.add_parser("voices", help="convert characters' recordings into the game's voice sounds")
     voices.add_argument("recordings", type=Path, help="the folder of the delivered recordings")
     voices.add_argument("--character", help="only this character (its table's name, as senryou)")
+    sub.add_parser("supply", help="make the supply drops' sounds in apoc-raid")
     args = parser.parse_args()
+    if args.command == "supply":
+        for path in supply.write(ROOT / "apoc-raid/src/main/resources", write):
+            print(path.relative_to(ROOT).as_posix())
     if args.command == "voices":
         tables = sorted(TABLES.glob("*.toml"))
         if args.character:
@@ -176,7 +183,9 @@ def write(path: Path, audio: np.ndarray, rate: int) -> None:
     with sf.SoundFile(path, "w", rate, 1, format="OGG", subtype="VORBIS", compression_level=1 - QUALITY) as f:
         for i in range(0, len(samples), BLOCK):
             f.write(samples[i:i + BLOCK])
-    serial = zlib.crc32(path.relative_to(ASSETS).as_posix().encode()) & 0x7FFFFFFF
+    # The path within its mod's assets, two folders up from sounds/.
+    assets = next(p for p in path.parents if p.name == "sounds").parent
+    serial = zlib.crc32(path.relative_to(assets).as_posix().encode()) & 0x7FFFFFFF
     path.write_bytes(fixed_serial(bytearray(path.read_bytes()), serial))
 
 

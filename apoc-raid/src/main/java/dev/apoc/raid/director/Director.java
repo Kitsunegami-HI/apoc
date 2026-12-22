@@ -531,7 +531,7 @@ public final class Director {
     }
 
     /** Whether a no-spawn zone or a safe zone keeps {@code at} free. */
-    private static boolean forbidden(ServerLevel level, BlockPos at, DirectorSettings settings) {
+    static boolean forbidden(ServerLevel level, BlockPos at, DirectorSettings settings) {
         Veto veto = veto(true, settings, level, MobCategory.MONSTER, at);
         return veto == Veto.NO_SPAWN_ZONE || veto == Veto.SAFE_ZONE;
     }
