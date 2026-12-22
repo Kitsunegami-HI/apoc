@@ -41,6 +41,42 @@
       { "name": "minecraft:item/elytra/elytra_loop", "pitch": 0.6 }
     ]
   },
+  "supply.plane": {
+    "subtitle": "subtitles.apoc_raid.supply.plane",
+    "sounds": [
+      { "name": "apoc_raid:supply/plane", "attenuation_distance": 640 }
+    ]
+  },
+  "supply.land": {
+    "subtitle": "subtitles.apoc_raid.supply.land",
+    "sounds": [
+      { "name": "apoc_raid:supply/land", "attenuation_distance": 96 }
+    ]
+  },
+  "supply.open": {
+    "subtitle": "subtitles.apoc_raid.supply.open",
+    "sounds": [
+      "apoc_raid:supply/open"
+    ]
+  },
+  "supply.pod_fall": {
+    "subtitle": "subtitles.apoc_raid.supply.pod_fall",
+    "sounds": [
+      { "name": "apoc_raid:supply/pod_fall", "attenuation_distance": 160 }
+    ]
+  },
+  "supply.pod_land": {
+    "subtitle": "subtitles.apoc_raid.supply.pod_land",
+    "sounds": [
+      { "name": "apoc_raid:supply/pod_land", "attenuation_distance": 64 }
+    ]
+  },
+  "supply.pod_open": {
+    "subtitle": "subtitles.apoc_raid.supply.pod_open",
+    "sounds": [
+      "apoc_raid:supply/pod_open"
+    ]
+  },
   "nest.heartbeat": {
     "subtitle": "subtitles.apoc_raid.nest.heartbeat",
     "sounds": [

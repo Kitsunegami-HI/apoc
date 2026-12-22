@@ -1,0 +1,20 @@
+{
+  "weight": 18,
+  "rows": 3,
+  "search_time": 1.25,
+  "rolls": [
+    {"times": 2, "from": [
+      {"weight": 80, "budget": 170, "pools": ["apoc_raid:tacz/old_guns"]},
+      {"weight": 18, "budget": 300, "pools": ["apoc_raid:tacz/cold_war_guns"]},
+      {"weight": 2, "budget": 450, "pools": ["apoc_raid:tacz/modern_guns"]},
+      {"fallback": true, "budget": 80, "pools": ["apoc_raid:military/weapon"]}
+    ]},
+    {"times": 2, "from": [
+      {"weight": 80, "budget": 50, "pools": ["apoc_raid:tacz/old_ammo", "apoc_raid:magazines/old_ammo"]},
+      {"weight": 18, "budget": 60, "pools": ["apoc_raid:tacz/cold_war_ammo", "apoc_raid:magazines/cold_war_ammo"]},
+      {"weight": 2, "budget": 70, "pools": ["apoc_raid:tacz/modern_ammo", "apoc_raid:magazines/modern_ammo"]},
+      {"fallback": true, "budget": 30, "pools": ["apoc_raid:military/ammo"]}
+    ]},
+    {"from": [{"budget": 80, "pools": ["apoc_raid:military/weapon_gear"]}]}
+  ]
+}

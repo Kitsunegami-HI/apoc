@@ -77,4 +77,44 @@ final class TestWaits {
     static void waitThen(GameTestHelper h, BooleanSupplier ready, String what, Runnable giveUp, Runnable body) {
         waitFor(h, ready, what, giveUp, body).thenSucceed();
     }
+
+    /**
+     * Several waits one after the other in one test, each with what is done once it is over. When a step fails (or the wait
+     * for it is given up after {@link #TICKS}) the rest is not run; either way {@code tidy} is, once, at the end.
+     */
+    static final class Steps {
+        private final Runnable tidy;
+        private final GameTestSequence sequence;
+        private boolean failed;
+
+        Steps(GameTestHelper h, Runnable tidy) {
+            this.tidy = tidy;
+            sequence = h.startSequence();
+        }
+
+        Steps then(BooleanSupplier ready, String what, Runnable step) {
+            int[] waited = {0};
+            sequence.thenWaitUntil(resting(() -> {
+                if (!failed && !ready.getAsBoolean() && ++waited[0] < TICKS) throw new GameTestAssertException("still waiting: " + what);
+            })).thenExecute(() -> {
+                if (failed) return;
+                try {
+                    if (waited[0] >= TICKS) throw new GameTestAssertException(what + " after " + TICKS + " ticks");
+                    step.run();
+                } catch (RuntimeException e) {
+                    failed = true;
+                    tidy.run();
+                    // Anything else would take the whole server down.
+                    throw e instanceof GameTestAssertException ? e : new GameTestAssertException(e.toString());
+                }
+            });
+            return this;
+        }
+
+        void succeed() {
+            sequence.thenExecute(() -> {
+                if (!failed) tidy.run();
+            }).thenSucceed();
+        }
+    }
 }

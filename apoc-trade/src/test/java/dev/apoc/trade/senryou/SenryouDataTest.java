@@ -22,9 +22,10 @@ import org.junit.jupiter.api.Test;
  * 千両屋's data in the jar, as the shelf proposal the lead looked over has it (most of it is other mods' goods, which the
  * standalone GameTests do not have): four tiers, each line with its multiplier and its limit for each restock; tiers 2 to
  * 4 behind her trust; every line of another mod's goods there only with that mod; the four rare ones of tier 4 (the
- * lead, 2026-12-19: stocked only now and then) at a chance of one in ten, one each, and no other line left to chance. And
- * the values the black market prices itself by: the explosives that had none, and apoc-guns' special rounds, each what
- * pressing it on the bench takes (tools/values/special_rounds.py).
+ * lead, 2026-12-19: stocked only now and then) at a chance of one in ten, one each; one survivors' flare (the lead,
+ * 2026-12-22: now and then) at one in five, and no other line left to chance but the cabins. And the values the black
+ * market prices itself by: the explosives that had none, and apoc-guns' special rounds, each what pressing it on the bench
+ * takes (tools/values/special_rounds.py).
  */
 class SenryouDataTest {
     private static final Path DATA = Path.of(System.getProperty("apoc.resources", "src/main/resources")).resolve("data/apoc_trade/apoc_trade");
@@ -73,6 +74,10 @@ class SenryouDataTest {
                 assertEquals(what.equals("apoc_ark:cabin_palace") ? 0.2 : 0.35, offer.get("chance").getAsDouble(), 1e-9);
                 assertEquals(1, tier);
                 assertEquals(1, limit);
+            } else if (what.equals("apoc_raid:survivor_flare")) {
+                assertEquals(0.2, offer.get("chance").getAsDouble(), 1e-9);
+                assertEquals(1, tier);
+                assertEquals(1, limit);
             } else if (RARE.contains(what)) {
                 assertEquals(0.1, offer.get("chance").getAsDouble(), 1e-9, what + "'s chance");
                 assertEquals(1, limit, what + "'s limit");
@@ -83,7 +88,7 @@ class SenryouDataTest {
             }
         }
         assertEquals(Set.copyOf(RARE), rare, "the rare four");
-        assertEquals(Map.of(1, 20, 2, 21, 3, 22, 4, 15), perTier, "lines in each tier");
+        assertEquals(Map.of(1, 21, 2, 21, 3, 22, 4, 15), perTier, "lines in each tier");
     }
 
     private static final List<String> RARE = List.of("apoc_guns:maska_helmet", "apoc_guns:heavy_armor", "apoc_optics:thermal", "apoc_optics:white_phosphor");

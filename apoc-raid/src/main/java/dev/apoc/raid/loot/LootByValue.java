@@ -8,6 +8,7 @@ import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.search.Quality;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.ToDoubleFunction;
@@ -157,6 +158,39 @@ public final class LootByValue {
     /** What {@code budget} buys of these {@code sorts} at {@code pos}, whatever holds it: a nest's core has a budget of its own. */
     public static List<ItemStack> roll(ServerLevel level, BlockPos pos, double budget, List<String> sorts, RandomSource random) {
         return spend(budget, known(LootPool.at(level, pos, sorts)), random).stream().map(stack -> found(stack, WORN, USED, random)).toList();
+    }
+
+    /** What {@code budget} buys of {@code pool}, used as things found are: for what is not in a container (a supply crate). */
+    public static List<ItemStack> buy(double budget, List<LootPool.Entry> pool, RandomSource random) {
+        return spend(budget, known(pool), random).stream().map(stack -> found(stack, WORN, USED, random)).toList();
+    }
+
+    /** One of {@code items} by their weights, as good as new, as a prize is; empty if there is none. */
+    public static Optional<ItemStack> prize(List<LootPool.Entry> items, RandomSource random) {
+        List<LootPool.Entry> known = known(items);
+        return known.isEmpty() ? Optional.empty() : Optional.of(found(pick(known, LootPool.Entry::weight, random).item().copy(), KEPT, NEW, random));
+    }
+
+    /** What {@code stack} is worth, all of it: where nobody knows, a guess by its quality. */
+    public static double worth(ItemStack stack) {
+        if (stack.isEmpty()) return 0;
+        double value = ItemValues.of(stack);
+        return value > 0 ? value : guess(stack) * stack.getCount();
+    }
+
+    /** One ordinary round of what {@code gun} fires; empty if no gun mod knows it. */
+    public static ItemStack round(ItemStack gun) {
+        return GUNS.stream().map(guns -> guns.round(gun)).filter(stack -> !stack.isEmpty()).findFirst().orElse(ItemStack.EMPTY);
+    }
+
+    /** A magazine for {@code gun}, full of {@code round}; empty if it takes none. */
+    public static ItemStack magazine(ItemStack gun, ItemStack round) {
+        return GUNS.stream().map(guns -> guns.magazine(gun, round)).filter(stack -> !stack.isEmpty()).findFirst().orElse(ItemStack.EMPTY);
+    }
+
+    /** How many rounds are in {@code magazine}. */
+    public static int holds(ItemStack magazine) {
+        return GUNS.stream().mapToInt(guns -> guns.holds(magazine)).max().orElse(0);
     }
 
     private static List<LootPool.Entry> known(List<LootPool.Entry> items) {
