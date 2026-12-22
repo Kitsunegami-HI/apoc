@@ -1,0 +1,252 @@
+package dev.apoc.city.gametest;
+
+import com.mojang.authlib.GameProfile;
+import com.mojang.logging.LogUtils;
+import dev.apoc.city.ApocCity;
+import dev.apoc.city.lost.TownProfile;
+import dev.apoc.city.lost.Towns;
+import dev.apoc.city.town.TownSigns;
+import dev.apoc.lib.service.TownQuery;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import mcjty.lostcities.data.LostData;
+import mcjty.lostcities.setup.Registration;
+import mcjty.lostcities.varia.ChunkCoord;
+import mcjty.lostcities.worldgen.IDimensionInfo;
+import mcjty.lostcities.worldgen.lost.BuildingInfo;
+import mcjty.lostcities.worldgen.street.PlannedRoadType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.status.ChunkPyramid;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.slf4j.Logger;
+
+/** A town as it is built ({@link TestTown}): what the service says of it, which way its houses face, what grows on it. */
+@GameTestHolder(ApocCity.MODID)
+@PrefixGameTestTemplate(false)
+public final class BuiltTownGameTests {
+    private static final Logger LOG = LogUtils.getLogger();
+    private static final String EMPTY = "gametest/empty";
+    /** Half the side, in chunks, of what is generated of the town. */
+    private static final int LOOK = 5;
+
+    /** Where the service says a building stands there is one, where it says town land and a road is there is a road, and out of town is neither. */
+    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    public static void aTownIsWhereTheServiceSays(GameTestHelper h) {
+        ServerLevel level = TestTown.level(h.getLevel().getServer());
+        TownQuery towns = TownQuery.get();
+        TownQuery.Town town = TestTown.nearest(level);
+        IDimensionInfo of = Towns.of(level);
+        int buildings = 0, roads = 0, wild = 0;
+        for (ChunkPos c : look(level, town)) {
+            Optional<TownQuery.Building> building = towns.building(level, c);
+            boolean land = towns.isTown(level, c);
+            h.assertValueEqual(towns.isTown(level.getChunkSource().getGenerator(), c), land, "what world generation is told of chunk " + c);
+            BuildingInfo built = BuildingInfo.getBuildingInfo(new ChunkCoord(of.getType(), c.x, c.z), of);
+            int over = built.getCityGroundLevel() + 1;
+            if (building.isPresent()) {
+                buildings++;
+                h.assertTrue(land, "a building out of town at chunk " + c);
+                int solid = solid(level, c, over, 20);
+                h.assertTrue(solid > 16 * 16, "the " + building.get().id() + " at chunk " + c + " has " + solid + " blocks over the ground");
+                h.assertTrue(c.x >= building.get().corner().x && c.x < building.get().corner().x + building.get().width() && c.z >= building.get().corner().z
+                        && c.z < building.get().corner().z + building.get().depth(), "chunk " + c + " is not of the lot of " + building.get());
+                for (int dx = 0; dx < building.get().width(); dx++) for (int dz = 0; dz < building.get().depth(); dz++)
+                    h.assertValueEqual(towns.building(level, new ChunkPos(building.get().corner().x + dx, building.get().corner().z + dz)), building, "the building on another chunk of its lot");
+            } else if (road(of, c.x, c.z)) {
+                if (built.getMaxHighwayLevel() >= 0) continue; // it passes over the road, or is the road
+                roads++;
+                // At most a flight of steps up to a higher part of town, half as wide as the chunk.
+                int solid = solid(level, c, over, 5);
+                h.assertTrue(solid < 5 * 16 * 8, "a road at chunk " + c + " with " + solid + " blocks on it");
+                h.assertTrue(level.getBlockState(new BlockPos(c.getMiddleBlockX(), built.getCityGroundLevel(), c.getMiddleBlockZ())).isSolid(), "no road at chunk " + c);
+            } else if (!land) {
+                wild++;
+                h.assertTrue(towns.town(level, c).isEmpty(), "a town out of town at chunk " + c);
+            }
+            if (land) h.assertTrue(towns.town(level, c).isPresent(), "town land of no town at chunk " + c);
+        }
+        LOG.info("Of {} chunks: {} with a building, {} of road, {} out of town", (2 * LOOK + 1) * (2 * LOOK + 1), buildings, roads, wild);
+        h.assertTrue(buildings > 20 && roads > 20, buildings + " chunks of buildings and " + roads + " of roads");
+        h.succeed();
+    }
+
+    /** The blocks one would run into in {@code high} layers. */
+    private static int solid(BlockGetter level, ChunkPos c, int from, int high) {
+        int solid = 0;
+        for (BlockPos at : BlockPos.betweenClosed(c.getMinBlockX(), from, c.getMinBlockZ(), c.getMaxBlockX(), from + high - 1, c.getMaxBlockZ())) if (level.getBlockState(at).isSolid()) solid++;
+        return solid;
+    }
+
+    /** The middle of the town is listed once, and its land bears its name. */
+    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    public static void aTownIsOneTown(GameTestHelper h) {
+        ServerLevel level = TestTown.level(h.getLevel().getServer());
+        TownQuery towns = TownQuery.get();
+        TownQuery.Town town = TestTown.nearest(level);
+        h.assertValueEqual(towns.towns(level, town.centre(), 0).stream().map(TownQuery.Town::id).toList(), List.of(town.id()), "the towns with their centre at its centre");
+        int its = 0;
+        Set<String> names = new HashSet<>();
+        for (int dx = -town.radius() / 16; dx <= town.radius() / 16; dx++) {
+            for (int dz = -town.radius() / 16; dz <= town.radius() / 16; dz++) {
+                Optional<TownQuery.Town> here = towns.town(level, new ChunkPos(town.centre().x + dx, town.centre().z + dz));
+                if (here.isEmpty() || !here.get().id().equals(town.id())) continue;
+                its++;
+                names.add(here.get().name().getString());
+                h.assertTrue(Math.hypot(dx, dz) * 16 < town.radius(), "its land reaches further than it does");
+            }
+        }
+        h.assertTrue(its > 30, "it has " + its + " chunks");
+        h.assertValueEqual(names, Set.of(town.name().getString()), "what its land is called");
+        h.succeed();
+    }
+
+    /** A house with brothers that face other ways faces a road where one runs by; so does one of several chunks. */
+    @GameTest(template = EMPTY, timeoutTicks = 2400)
+    public static void housesFaceTheStreet(GameTestHelper h) {
+        ServerLevel level = TestTown.styled(h.getLevel().getServer(), "fronts");
+        IDimensionInfo of = Towns.of(level);
+        int single = 0, several = 0, off = 0;
+        Set<String> fronts = new HashSet<>();
+        for (TownQuery.Town town : TownQuery.get().towns(level, ChunkPos.ZERO, 200).subList(0, 4)) {
+            for (int dx = -10; dx <= 10; dx++) {
+                for (int dz = -10; dz <= 10; dz++) {
+                    ChunkPos c = new ChunkPos(town.centre().x + dx, town.centre().z + dz);
+                    Optional<TownQuery.Building> found = TownQuery.get().building(level, c);
+                    if (found.isEmpty()) continue;
+                    TownQuery.Building b = found.get();
+                    String side = b.id().getPath().substring(b.id().getPath().lastIndexOf('_') + 1);
+                    boolean any = false;
+                    for (Direction d : Direction.Plane.HORIZONTAL) any |= road(of, b, d);
+                    if (!any) {
+                        off++;
+                        h.assertValueEqual(side, "south", "the front of a building on no road, as it was picked");
+                        continue;
+                    }
+                    fronts.add(side);
+                    h.assertTrue(road(of, b, Direction.byName(side)), b + " does not face the road");
+                    if (b.width() == 1) single++;
+                    else {
+                        several++;
+                        String part = BuildingInfo.getBuildingInfo(new ChunkCoord(of.getType(), c.x, c.z), of).getBuildingId().getPath();
+                        h.assertTrue(part.equals("gametest/house_" + side), "a part of " + b + " is " + part);
+                    }
+                }
+            }
+        }
+        LOG.info("Facing a road: {} houses, {} chunks of bigger ones; {} on no road", single, several, off);
+        h.assertTrue(single > 20 && several > 0, single + " houses and " + several + " chunks of bigger ones");
+        h.assertValueEqual(fronts, Set.of("north", "east", "south", "west"), "the fronts seen");
+        h.succeed();
+    }
+
+    /** Of several chunks made in one region, as Distant Horizons makes them, each gets what is its own: the one the feature is placed in, not the region's middle. */
+    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    public static void aChunkIsBuiltWhereTheFeatureIsPlaced(GameTestHelper h) {
+        ServerLevel level = TestTown.level(h.getLevel().getServer());
+        // Of another town than the other tests look at: nothing of it is made yet.
+        TownQuery.Town town = TownQuery.get().towns(level, ChunkPos.ZERO, 200).get(3);
+        ChunkPos lot = ChunkPos.rangeClosed(town.centre(), town.radius() / 16).filter(c -> TownQuery.get().building(level, c).isPresent()).findFirst().orElseThrow();
+        ChunkPos middle = new ChunkPos(lot.x + 2, lot.z - 2);
+        WorldGenRegion region = new WorldGenRegion(level, null, ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.FEATURES), level.getChunk(middle.x, middle.z, ChunkStatus.CARVERS)) {
+            @Override
+            public ChunkAccess getChunk(int x, int z, ChunkStatus status, boolean must) {
+                return level.getChunk(x, z, ChunkStatus.CARVERS, must);
+            }
+
+            @Override
+            public boolean hasChunk(int x, int z) {
+                return true;
+            }
+
+            @Override
+            public boolean ensureCanWrite(BlockPos pos) {
+                return true;
+            }
+        };
+        int over = BuildingInfo.getBuildingInfo(new ChunkCoord(level.dimension(), lot.x, lot.z), Towns.of(level)).getCityGroundLevel() + 1;
+        int before = solid(region, lot, over, 20), inTheMiddle = solid(region, middle, 40, 120);
+        Registration.LOSTCITY_FEATURE.get().place(NoneFeatureConfiguration.INSTANCE, region, level.getChunkSource().getGenerator(), RandomSource.create(1), lot.getWorldPosition());
+        int after = solid(region, lot, over, 20);
+        h.assertTrue(after > before + 256, "the lot had " + before + " blocks over its ground and has " + after);
+        h.assertValueEqual(solid(region, middle, 40, 120), inTheMiddle, "the blocks in the chunk in the region's middle");
+        h.succeed();
+    }
+
+    /** One is told of a town as one walks into it, once, and again after having been far away. */
+    @GameTest(template = EMPTY, timeoutTicks = 2400)
+    public static void aTownsNameIsToldOnTheWayIn(GameTestHelper h) {
+        ServerLevel level = TestTown.level(h.getLevel().getServer());
+        TownQuery.Town town = TestTown.nearest(level);
+        ChunkPos in = ChunkPos.rangeClosed(town.centre(), 6).filter(c -> TownQuery.get().town(level, c).filter(t -> t.id().equals(town.id())).isPresent()).findFirst().orElseThrow();
+        ServerPlayer player = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "[Townsfolk]"));
+        player.setPos(in.getMiddleBlockPosition(80).getCenter());
+        h.assertValueEqual(TownSigns.look(player).map(Component::getString), Optional.of(town.name().getString()), "what one is told in town");
+        h.assertTrue(TownSigns.look(player).isEmpty(), "told of again though one never left");
+        player.setPos(new Vec3((town.centre().x - town.radius() / 16 - 3) * 16, 80, in.getMinBlockZ()));
+        TownSigns.look(player);
+        player.setPos(in.getMiddleBlockPosition(80).getCenter());
+        h.assertTrue(TownSigns.look(player).isPresent(), "not told of on coming back");
+        h.succeed();
+    }
+
+    /** Nobody chose The Lost Cities' profile for this server's world: it has ours, and is built by it. */
+    @GameTest(template = EMPTY)
+    public static void theOverworldGetsOurProfile(GameTestHelper h) {
+        ServerLevel overworld = h.getLevel().getServer().overworld();
+        h.assertValueEqual(LostData.getData(overworld).getSelectedProfile(), TownProfile.NAME, "the profile kept with the world");
+        h.assertValueEqual(Towns.of(overworld).getProfile().getName(), TownProfile.NAME, "the profile it is built by");
+        h.succeed();
+    }
+
+    private static boolean road(IDimensionInfo of, TownQuery.Building b, Direction side) {
+        for (int i = 0; i < b.width(); i++) {
+            int x = b.corner().x + (side.getAxis() == Direction.Axis.Z ? i : side == Direction.WEST ? -1 : b.width());
+            int z = b.corner().z + (side.getAxis() == Direction.Axis.X ? i : side == Direction.NORTH ? -1 : b.depth());
+            if (road(of, x, z)) return true;
+        }
+        return false;
+    }
+
+    /** Whether The Lost Cities builds a road there, whatever it planned. */
+    private static boolean road(IDimensionInfo of, int x, int z) {
+        return BuildingInfo.getChunkCharacteristics(new ChunkCoord(of.getType(), x, z), of).plannedRoadType != PlannedRoadType.NONE;
+    }
+
+    /** The chunks looked at, round a place between the town's centre and its edge, off the camp in the middle of its region; made if they are not. */
+    private static Iterable<ChunkPos> look(ServerLevel level, TownQuery.Town town) {
+        ChunkPos best = town.centre();
+        int most = -1;
+        for (int dx = -8; dx <= 8; dx += 4) {
+            for (int dz = -8; dz <= 8; dz += 4) {
+                ChunkPos c = new ChunkPos(town.centre().x + dx, town.centre().z + dz);
+                int land = (int) ChunkPos.rangeClosed(c, LOOK).filter(n -> TownQuery.get().isTown(level, n)).count();
+                if (land > most) {
+                    most = land;
+                    best = c;
+                }
+            }
+        }
+        // One more all round: what is on the edge is dressed when its neighbour is made.
+        ChunkPos.rangeClosed(best, LOOK + 1).forEach(c -> level.getChunk(c.x, c.z));
+        return ChunkPos.rangeClosed(best, LOOK).toList();
+    }
+}
