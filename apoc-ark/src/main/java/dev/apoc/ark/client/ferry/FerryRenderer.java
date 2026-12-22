@@ -8,6 +8,7 @@ import com.mojang.math.Axis;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ferry.Ferry;
 import dev.apoc.ark.ferry.FerryFlight;
+import dev.apoc.map.client.FarTerrain;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -32,7 +33,7 @@ public final class FerryRenderer extends EntityRenderer<Ferry> {
     private static final ResourceLocation TEXTURE = ApocArk.id("textures/entity/ferry.png"), GLOW = ApocArk.id("textures/entity/ferry_glow.png");
     /**
      * The windows: vanilla's translucent entities, but that they hide nothing drawn after them. Water, clouds and people are,
-     * and those aboard look out at them through these panes (which have a fainter inner side, so each side is culled).
+     * and those aboard look out at them through these windows. Each side of them is a face of its own, the inner one fainter.
      */
     private static final RenderType GLASS = RenderType.create(ApocArk.MODID + ":ferry_glass", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS,
             1536, false, true, RenderType.CompositeState.builder()
@@ -61,7 +62,7 @@ public final class FerryRenderer extends EntityRenderer<Ferry> {
     private final ModelPart root;
     private final List<ModelPart> rings, thrusters, doors, ramps, legs, crystals, lanterns;
     /** The inside, lit by its own lamps, and the windows, see-through: each is drawn on its own. */
-    private final ModelPart cabin, glass;
+    private final ModelPart cabin, glass, panes;
     /** Where the thrusters blow from, in the model's blocks. */
     private final List<Vector3f> nozzles;
 
@@ -79,6 +80,7 @@ public final class FerryRenderer extends EntityRenderer<Ferry> {
         legs = parts(names.stream().filter(n -> n.startsWith("leg_")).toArray(String[]::new));
         cabin = root.getChild("cabin");
         glass = root.getChild("glass");
+        panes = root.getChild("panes");
         nozzles = List.of(nozzle("ring_left"), nozzle("ring_right"));
     }
 
@@ -115,8 +117,7 @@ public final class FerryRenderer extends EntityRenderer<Ferry> {
         stack.scale(-1, -1, 1);
         stack.translate(0, -1.5f, 0);
         VertexConsumer solid = buffers.getBuffer(RenderType.entityCutout(TEXTURE));
-        glass.visible = false;
-        cabin.visible = false;
+        glass.visible = panes.visible = cabin.visible = false;
         root.render(stack, solid, light, OverlayTexture.NO_OVERLAY);
         cabin.visible = true;
         int inside = LightTexture.pack(Math.max(LightTexture.block(light), CABIN_LIGHT), LightTexture.sky(light));
@@ -124,6 +125,12 @@ public final class FerryRenderer extends EntityRenderer<Ferry> {
         root.render(stack, buffers.getBuffer(RenderType.eyes(GLOW)), light, OverlayTexture.NO_OVERLAY);
         glass.visible = true;
         glass.render(stack, buffers.getBuffer(GLASS), light, OverlayTexture.NO_OVERLAY);
+        // A shader pack may paint a see-through entity as if it were solid: then there is no glass from inside, or no one
+        // could look out.
+        if (!FarTerrain.shaderPackInUse()) {
+            panes.visible = true;
+            panes.render(stack, buffers.getBuffer(GLASS), light, OverlayTexture.NO_OVERLAY);
+        }
         for (Vector3f nozzle : nozzles) {
             stack.pushPose();
             stack.translate(nozzle.x, nozzle.y, nozzle.z);

@@ -239,7 +239,7 @@ def in_door(z: float, up: float) -> bool:
 
 def hull(m: Model) -> Part:
     body = m.group('hull')
-    glazing = m.group('glass')
+    glazing, panes = m.group('glass'), m.group('panes')
     inside = m.group('cabin')
     middle = (0, 28, 0)
 
@@ -251,7 +251,8 @@ def hull(m: Model) -> Part:
             m.plate(inside, pts, middle, None, lining, hole=hole, both=both, proud=1 - LINING)
 
     def glaze(pts, hole=None, both=False):
-        m.plate(glazing, pts, middle, glass, pane, thick=0, hole=hole, both=both)
+        m.plate(glazing, pts, middle, glass, thick=0, hole=hole, both=both)
+        m.plate(panes, pts, middle, None, pane, thick=0, hole=hole, both=both)
     for a, b in zip(STATIONS, STATIONS[1:]):
         nose, cockpit, cabin, tail = b is NOSE, b is FORE, b is AFT, b in (TAIL, STERN)
         # Below: the keel (the tail's is the ramp's hole) and the chines, armoured.
@@ -370,15 +371,16 @@ def rim(m: Model, part: Part, x: float, z: float, both: bool = False, r: float =
                  both=both)
 
 
-def m_glass(m: Model) -> Part:
-    return next(p for p in m.root.walk() if p.name == 'glass')
+def m_glass(m: Model, side: str = 'glass') -> Part:
+    return next(p for p in m.root.walk() if p.name == side)
 
 
 def portholes(m: Model, body: Part) -> None:
     for at in PORTHOLES:
         rim(m, body, 24.45, at, True)
-        m.plate(m_glass(m), [(23.6, 30, at - 5), (23.6, 40, at - 5), (23.6, 40, at + 5), (23.6, 30, at + 5)], (0, 35, at), glass, pane,
-                thick=0, hole=lambda x, up, z, at=at: not porthole(z, up, at, 4.8), both=True)
+        for side, out, back in (('glass', glass, None), ('panes', None, pane)):
+            m.plate(m_glass(m, side), [(23.6, 30, at - 5), (23.6, 40, at - 5), (23.6, 40, at + 5), (23.6, 30, at + 5)], (0, 35, at), out, back,
+                    thick=0, hole=lambda x, up, z, at=at: not porthole(z, up, at, 4.8), both=True)
 
 
 def doors(m: Model, body: Part) -> None:
@@ -724,9 +726,9 @@ def build() -> Model:
     ramp_(m)
     fins(m, body)
     # See-through, so it comes last.
-    glazing = m_glass(m)
-    m.root.children.remove(glazing)
-    m.root.children.append(glazing)
+    for glazing in (m_glass(m), m_glass(m, 'panes')):
+        m.root.children.remove(glazing)
+        m.root.children.append(glazing)
     return m
 
 
@@ -753,7 +755,8 @@ import net.minecraft.core.Direction;
  *   <li>{@code ramp}: an {@code xRot} of -59 degrees puts its end on the ground.</li>
  *   <li>{@code leg_front_left} and the other three: drawn in by scaling, {@code xScale} to 0.45 and {@code yScale} to 0.2.</li>
  *   <li>{@code lantern}: hung by its top, to swing.</li>
- *   <li>{@code glass}: see-through, so it needs a translucent render type, after the rest.</li>
+ *   <li>{@code glass}: see-through, so it needs a translucent render type, after the rest; {@code panes}: the same glass
+ *       from inside.</li>
  *   <li>{@code cabin}: the inside, which may be lit by its own lamps.</li>
  * </ul>
  */

@@ -551,8 +551,8 @@ public final class FarTerrain {
         return false;
     }
 
-    /** On NeoForge 1.21.1 only Iris runs shader packs: without it, none is on. */
-    private static boolean shaderPackInUse() {
+    /** Whether a shader pack draws the world now. On NeoForge 1.21.1 only Iris runs them: without it, none is on. */
+    public static boolean shaderPackInUse() {
         return FarSetup.IRIS && IrisCompat.shaderPackInUse();
     }
 
