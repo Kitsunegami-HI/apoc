@@ -19,5 +19,35 @@
     "sounds": [
       "apoc_anomaly:crusher/returns"
     ]
+  },
+  "ball_lightning.hum": {
+    "subtitle": "subtitles.apoc_anomaly.ball_lightning.hum",
+    "sounds": [
+      "apoc_anomaly:ball_lightning/hum"
+    ]
+  },
+  "ball_lightning.goes_off": {
+    "subtitle": "subtitles.apoc_anomaly.ball_lightning.goes_off",
+    "sounds": [
+      {
+        "name": "apoc_anomaly:ball_lightning/goes_off",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "ball_lightning.returns": {
+    "subtitle": "subtitles.apoc_anomaly.ball_lightning.returns",
+    "sounds": [
+      "apoc_anomaly:ball_lightning/returns"
+    ]
+  },
+  "echo.again": {
+    "subtitle": "subtitles.apoc_anomaly.echo.again",
+    "sounds": [
+      {
+        "name": "apoc_anomaly:echo/again",
+        "attenuation_distance": 32
+      }
+    ]
   }
 }

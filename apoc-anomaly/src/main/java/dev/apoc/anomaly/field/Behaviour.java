@@ -51,7 +51,8 @@ public interface Behaviour {
 
     /**
      * Where it is at game time {@code time}, for one that moves; null for one that does not. Asked on both sides, each
-     * tick, so it has to be the same on both: of nothing but the time and its placement.
+     * tick, so it has to be the same on both: of nothing but the time, its placement and where it was put
+     * ({@link AnomalyEntity#home}).
      */
     default @Nullable Vec3 at(AnomalyEntity self, long time) {
         return null;
