@@ -20,11 +20,16 @@ import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
@@ -43,7 +48,8 @@ import org.slf4j.Logger;
  * Development only: photographs what a job file of tools/preview puts up, in the game itself, with
  * {@code -PfacilityScenes=job:<file.json>}. Of its {@code scene} it takes block, fill, blocks and template; of its
  * {@code shots} those with an eye, a look and an out. A shot may say its {@code time} of day (6000), and {@code settle}
- * ticks to wait before it is taken. y = 0 of the job is the first block above the ground.
+ * ticks to wait before it is taken; with {@code items}, up to 54 ids, those are shown in a chest's screen. y = 0 of the
+ * job is the first block above the ground.
  */
 @EventBusSubscriber(modid = ApocFacility.MODID, value = Dist.CLIENT)
 public final class JobScenes {
@@ -52,7 +58,7 @@ public final class JobScenes {
     private static final boolean ENABLED = JOB.startsWith("job:");
     private static final int GROUND = -60;
 
-    private record Shot(Vec3 eye, Vec3 look, double fov, long time, int settle, Path out) {}
+    private record Shot(Vec3 eye, Vec3 look, double fov, long time, int settle, List<ItemStack> items, Path out) {}
 
     private enum Stage { TITLE, LOADING, BUILDING, SHOTS, DONE }
 
@@ -84,9 +90,15 @@ public final class JobScenes {
             JsonObject o = e.getAsJsonObject();
             if (!o.has("eye") || !o.has("out")) continue;
             shots.add(new Shot(vec(o.get("eye")), vec(o.get("look")), o.has("fov") ? o.get("fov").getAsDouble() : 70, o.has("time") ? o.get("time").getAsLong() : 6000,
-                    o.has("settle") ? o.get("settle").getAsInt() : 60, Path.of(o.get("out").getAsString())));
+                    o.has("settle") ? o.get("settle").getAsInt() : 60, items(o), Path.of(o.get("out").getAsString())));
         }
         if (shots.isEmpty()) throw new IllegalStateException("No shot with an eye, a look and an out in " + JOB);
+    }
+
+    private static List<ItemStack> items(JsonObject shot) {
+        List<ItemStack> items = new ArrayList<>();
+        if (shot.has("items")) for (JsonElement id : shot.getAsJsonArray("items")) items.add(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id.getAsString()))));
+        return items;
     }
 
     @SubscribeEvent
@@ -186,6 +198,11 @@ public final class JobScenes {
             p.getAbilities().mayfly = p.getAbilities().flying = true;
             p.onUpdateAbilities();
             p.teleportTo(server.overworld(), s.eye().x, s.eye().y - p.getEyeHeight(), s.eye().z, yaw(way), pitch(way));
+            p.closeContainer();
+            if (s.items().isEmpty()) continue;
+            SimpleContainer chest = new SimpleContainer(54);
+            for (int i = 0; i < Math.min(54, s.items().size()); i++) chest.setItem(i, s.items().get(i).copy());
+            p.openMenu(new SimpleMenuProvider((id, inventory, player) -> ChestMenu.sixRows(id, inventory, chest), Component.literal("Items")));
         }
     }
 
@@ -205,12 +222,16 @@ public final class JobScenes {
         return (float) -(Mth.atan2(way.y, way.horizontalDistance()) * Mth.RAD_TO_DEG);
     }
 
-    private static void put(ServerLevel level, BlockPos at, String state) throws CommandSyntaxException {
-        BlockState s = BlockStateParser.parseForBlock(level.registryAccess().lookupOrThrow(BuiltInRegistries.BLOCK.key()), state, false).blockState();
-        level.setBlock(at, s, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+    private static void put(ServerLevel level, BlockPos at, String state) {
+        try {
+            BlockState s = BlockStateParser.parseForBlock(level.registryAccess().lookupOrThrow(BuiltInRegistries.BLOCK.key()), state, false).blockState();
+            level.setBlock(at, s, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        } catch (CommandSyntaxException e) {
+            LOG.error("apoc-facility job: no such block at {}: {}", at.toShortString(), e.getMessage());
+        }
     }
 
-    private static void build(ServerLevel level) throws CommandSyntaxException {
+    private static void build(ServerLevel level) {
         for (JsonElement e : job.getAsJsonArray("scene")) {
             JsonObject o = e.getAsJsonObject();
             BlockPos at = o.has("at") ? pos(o.get("at")) : new BlockPos(0, GROUND, 0);

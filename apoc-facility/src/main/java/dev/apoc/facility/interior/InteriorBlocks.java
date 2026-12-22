@@ -74,7 +74,7 @@ public final class InteriorBlocks {
     public static final DeferredBlock<Block> TANK_SHELL = INTERIOR.cube("tank_shell", Stuff.STEEL, MapColor.QUARTZ);
     public static final DeferredBlock<Block> REEFER_WALL = INTERIOR.cube("reefer_wall", Stuff.TIN, MapColor.QUARTZ);
     public static final DeferredBlock<PropBlock> BUFFER_STOP = INTERIOR.prop("buffer_stop", Stuff.STEEL, MapColor.COLOR_RED);
-    public static final DeferredBlock<Block> HULL_PLATING = INTERIOR.cube("hull_plating", Stuff.STEEL, MapColor.COLOR_RED);
+    public static final DeferredBlock<Block> HULL_PLATING = INTERIOR.cube("hull_plating", Stuff.STEEL, MapColor.METAL);
     public static final DeferredBlock<Block> DECK_PLATE = INTERIOR.cube("deck_plate", Stuff.STEEL, MapColor.METAL);
     public static final DeferredBlock<PropBlock> PORTHOLE = INTERIOR.prop("porthole", Stuff.STEEL, MapColor.METAL);
     public static final DeferredBlock<PropBlock> SHIP_CONSOLE = INTERIOR.prop("ship_console", Stuff.TIN, MapColor.METAL);

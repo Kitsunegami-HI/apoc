@@ -600,7 +600,7 @@ class Solid:
             p.uv = (x, y, x + p.size[0], y + p.size[1])
         self.clear = clear
         if not clear:
-            self.sheet = self.sheet.convert('RGB').quantize(255, Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGBA')
+            self.sheet = self.sheet.convert('RGB').convert('RGBA')
 
     def _cells(self, size, free: bool = False) -> dict[tuple, tuple[list, list]]:
         """The model's boxes and free faces, by the block they belong to and when they show; plain boxes are cut at the borders."""

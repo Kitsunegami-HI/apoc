@@ -98,7 +98,7 @@ public final class MilitaryBlocks {
     // --- 2. Military containers (appearance & facing only; 2-long weapon_case uses 2 distinct IDs) -------------------
     public static final DeferredBlock<ContainerPropBlock> EQUIPMENT_CRATE = reg("equipment_crate",
             () -> new ContainerPropBlock(HorizontalPropBlock.ShapePreset.FULL,
-                    prop(MapColor.COLOR_GREEN, 2.0f, 6.0f, SoundType.METAL)));
+                    prop(MapColor.COLOR_GREEN, 2.0f, 6.0f, SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<ContainerPropBlock> AMMO_CRATE = reg("ammo_crate",
             () -> new ContainerPropBlock(HorizontalPropBlock.ShapePreset.AMMO_CRATE,
                     prop(MapColor.COLOR_GREEN, 2.0f, 6.0f, SoundType.METAL).noOcclusion()));

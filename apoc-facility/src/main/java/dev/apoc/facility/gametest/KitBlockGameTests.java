@@ -82,7 +82,7 @@ public final class KitBlockGameTests {
      * Whether every block of the kit has its pictures and its shape. Until then {@link #eachIsDrawn} only says in the log
      * which do not; set it once they are in, and one without fails.
      */
-    private static final boolean ALL_DRAWN = false;
+    private static final boolean ALL_DRAWN = true;
 
     private KitBlockGameTests() {}
 
