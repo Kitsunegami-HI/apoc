@@ -62,8 +62,8 @@ import org.slf4j.Logger;
  * <p>What it brings are the director's monsters and come as its own do (infected dormant, as any natural spawn), but
  * stay: they do not despawn and are not reclaimed, and they count to the server's cap alone, not to what the director
  * may have round a player or in a region. They are its epoch's: in the next, those it brought are taken away as it looks,
- * or as they load, and it brings all of them anew, whole and in their place; one a player sees then, or is near, stays and
- * counts as one of the new.
+ * or as they load, and it brings all of them anew, whole and in their place; if a player sees one of them then, or is near
+ * it, all of them that are there stay and count as the new.
  *
  * <p>Markers are looked at only while their chunks are loaded, a few numbers each; nothing scans for them.
  */
@@ -140,11 +140,15 @@ public final class SpawnMarkers {
 
     /**
      * One brought in an epoch gone by does not come back with its chunk: it may have been out of the chunks loaded round the
-     * marker as that looked. Nothing here touches the world (this may come before the chunk is ready).
+     * marker as that looked. It is discarded besides being kept out, so that what it rides lets it go and it knows it is not
+     * there, for it is told it was added all the same. Nothing here touches the world (this may come before the chunk is
+     * ready).
      */
     @SubscribeEvent
     static void onJoin(EntityJoinLevelEvent event) {
-        if (event.loadedFromDisk() && event.getLevel() instanceof ServerLevel level && stale(level, event.getEntity())) event.setCanceled(true);
+        if (!event.loadedFromDisk() || !(event.getLevel() instanceof ServerLevel level) || !stale(level, event.getEntity())) return;
+        event.getEntity().discard();
+        event.setCanceled(true);
     }
 
     /** Whether a marker brought {@code entity} in an epoch gone by. */
@@ -171,20 +175,20 @@ public final class SpawnMarkers {
                 return List.of();
             }
             if (!holder.get().equals(marker.side())) {
-                // Another side holds the building now: what this one brought for its own goes.
-                takeAway(level, at, mob -> true, everyone, settings);
+                // Another side holds the building now: what this one brought for its own goes, each as nobody sees it.
+                takeAway(level, brought(level, at).stream().filter(unseen(level, everyone, settings)).toList());
                 return List.of();
             }
         }
         if (marker.cameIn(region.epoch())) return List.of();
-        // Those of the epoch before go; the ones in somebody's sight are this one's, so that no fight is had twice over.
-        for (Mob mob : takeAway(level, at, mob -> stale(level, mob), everyone, settings)) mob.setData(FROM, new From(at, region.epoch()));
+        // Those of the epoch before go, all of them; with one in somebody's sight all are this one's, so that no fight is had
+        // twice over, nor half of those in it gone.
+        List<Mob> before = brought(level, at).stream().filter(mob -> stale(level, mob)).toList();
+        if (before.stream().allMatch(unseen(level, everyone, settings))) takeAway(level, before);
+        else before.forEach(mob -> mob.setData(FROM, new From(at, region.epoch())));
 
         RandomSource random = level.getRandom();
-        int wanted = Mth.randomBetweenInclusive(random, marker.least(), marker.most());
-        for (Mob mob : DirectorIndex.in(level.dimension())) {
-            if (broughtBy(mob, at)) wanted--;
-        }
+        int wanted = Mth.randomBetweenInclusive(random, marker.least(), marker.most()) - brought(level, at).size();
         if (wanted <= 0) {
             marker.came(region.epoch());
             return List.of();
@@ -202,35 +206,24 @@ public final class SpawnMarkers {
         return came;
     }
 
-    /** Whether the marker at {@code marker} brought {@code mob}. One that is dying is none of its any more. */
-    private static boolean broughtBy(Mob mob, BlockPos marker) {
-        return mob.isAlive() && mob.hasData(FROM) && mob.getData(FROM).marker().equals(marker);
+    /** Those there that the marker at {@code at} brought. One that is dying is none of its any more. */
+    private static List<Mob> brought(ServerLevel level, BlockPos at) {
+        return DirectorIndex.in(level.dimension()).stream().filter(mob -> mob.isAlive() && mob.hasData(FROM) && mob.getData(FROM).marker().equals(at)).toList();
     }
 
-    /**
-     * Takes away, as nobody sees them, those of {@code which} that the marker at {@code at} brought, each with what it
-     * summoned; returns the ones left there, which somebody sees.
-     */
-    private static List<Mob> takeAway(ServerLevel level, BlockPos at, Predicate<Mob> which, List<ServerPlayer> everyone, DirectorSettings settings) {
-        ToDoubleFunction<Player> sight = Director.sightOf(level);
-        List<Mob> left = new ArrayList<>();
+    /** Takes {@code mobs} away, each with what it summoned. */
+    private static void takeAway(ServerLevel level, List<Mob> mobs) {
+        if (mobs.isEmpty()) return;
         Set<UUID> gone = new HashSet<>();
-        for (Mob mob : List.copyOf(DirectorIndex.in(level.dimension()))) {
-            if (!broughtBy(mob, at) || !which.test(mob)) continue;
-            if (hidden(mob.blockPosition(), mob.getType(), everyone, settings, sight)) {
-                gone.add(mob.getUUID());
-                mob.discard();
-            } else {
-                left.add(mob);
-            }
+        for (Mob mob : mobs) {
+            gone.add(mob.getUUID());
+            mob.discard();
         }
-        if (gone.isEmpty()) return left;
         List<Entity> summoned = new ArrayList<>();
         for (Entity e : level.getAllEntities()) {
             if (e != null && SpawnOrigin.marked(e) && SpawnOrigin.get(e).parent().filter(gone::contains).isPresent()) summoned.add(e);
         }
         summoned.forEach(Entity::discard);
-        return left;
     }
 
     private static List<Mob> bring(ServerLevel level, SpawnMarkerBlockEntity marker, DirectorSettings settings, RegionQuery.Info region,
@@ -335,6 +328,12 @@ public final class SpawnMarkers {
             if (p.position().closerThan(feet, settings.minDistance()) || Director.seenBy(p, feet, type.getHeight(), sight.applyAsDouble(p))) return false;
         }
         return true;
+    }
+
+    /** {@link #hidden}, of a monster that is there, where it is. */
+    private static Predicate<Mob> unseen(ServerLevel level, List<ServerPlayer> everyone, DirectorSettings settings) {
+        ToDoubleFunction<Player> sight = Director.sightOf(level);
+        return mob -> hidden(mob.blockPosition(), mob.getType(), everyone, settings, sight);
     }
 
     @SubscribeEvent

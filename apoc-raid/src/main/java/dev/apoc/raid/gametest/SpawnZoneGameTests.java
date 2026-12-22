@@ -3,6 +3,7 @@ package dev.apoc.raid.gametest;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.apoc.lib.attach.SpawnOrigin;
 import dev.apoc.lib.region.RegionPos;
+import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.lib.service.SafehouseQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.director.Director;
@@ -37,6 +38,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.random.WeightedRandomList;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
@@ -331,9 +333,9 @@ public final class SpawnZoneGameTests {
 
     /**
      * Once someone on a sortie is about, a marker brings as many as it says, out of its pool, near it; once in each of its
-     * region's epochs, all of them, those of the last still there or not. They are the director's and come as its own, but
-     * stay: it does not reclaim them, nor count them to what it may have round a player or in a region. They count to the
-     * server's cap.
+     * region's epochs, all of them, those of the last still there or not; or, with one of those before a player's eyes, as many
+     * as are missing of them. They are the director's and come as its own, but stay: it does not reclaim them, nor count them
+     * to what it may have round a player or in a region. They count to the server's cap.
      */
     @GameTest(template = ARENA, batch = "spawn_marker_epoch")
     public static void aMarkerBringsItsMonstersOnceAnEpoch(GameTestHelper h) {
@@ -370,6 +372,13 @@ public final class SpawnZoneGameTests {
             List<Mob> second = SpawnMarkers.look(marker, settings());
             spawned.addAll(second);
             h.assertTrue(second.size() == 3 && first.stream().allMatch(Mob::isRemoved), "in the next epoch, two of the three still there, " + second.size() + " came, and there are " + first);
+            second.getFirst().discard();
+            second.get(1).moveTo(player.getX() - 3, player.getY(), player.getZ(), 0, 0);
+            Regions.refresh(level, RegionPos.of(at));
+            List<Mob> third = SpawnMarkers.look(marker, settings());
+            spawned.addAll(third);
+            h.assertTrue(third.size() == 1 && second.stream().filter(Mob::isRemoved).count() == 1, "with two of the last epoch's there, one of them seen, "
+                    + third.size() + " came, and of the last there are " + second);
             CompoundTag saved = marker.saveCustomOnly(level.registryAccess());
             marker.loadCustomOnly(saved, level.registryAccess());
             discard(spawned);
@@ -429,7 +438,8 @@ public final class SpawnZoneGameTests {
 
     /**
      * One out of the loaded chunks as its marker looks in a new epoch is not known of, and another comes; loaded after that,
-     * it is not let in, so there is one all the same. One of this epoch comes back with its chunk.
+     * it is not let in, so there is one all the same, and the boat it was in is empty. One of this epoch comes back with its
+     * chunk.
      */
     @GameTest(template = ARENA, batch = "spawn_marker_unloaded")
     public static void oneOfALastEpochDoesNotLoad(GameTestHelper h) {
@@ -442,13 +452,21 @@ public final class SpawnZoneGameTests {
             Mob first = reloaded(level, one(h, marker, spawned, "to begin with"));
             spawned.add(first);
             h.assertTrue(level.getEntity(first.getUUID()) == first, "one of this epoch did not come back with its chunk");
-            CompoundTag unloaded = first.saveWithoutId(new CompoundTag());
+            Entity boat = h.spawn(EntityType.BOAT, new BlockPos(13, 0, 13));
+            CompoundTag unloaded = new CompoundTag();
+            h.assertTrue(first.startRiding(boat, true) && boat.save(unloaded), "it is not in the boat");
             first.discard();
+            boat.discard();
             Regions.refresh(level, RegionPos.of(h.absolutePos(MARKER)));
             Mob second = one(h, marker, spawned, "with the last epoch's not loaded");
-            Mob late = load(level, unloaded);
-            spawned.add(late);
-            h.assertTrue(level.getEntity(late.getUUID()) == null && !DirectorIndex.in(level.dimension()).contains(late), "one of the last epoch came back with its chunk");
+            List<Entity> loaded = EntityType.loadEntitiesRecursive(List.of(unloaded), level).toList();
+            level.addLegacyChunkEntities(loaded.stream());
+            Entity late = loaded.getLast();
+            boolean afloat = level.getEntity(loaded.getFirst().getUUID()) == loaded.getFirst(), empty = loaded.getFirst().getPassengers().isEmpty();
+            loaded.forEach(Entity::discard);
+            h.assertTrue(loaded.size() == 2 && late.getUUID().equals(first.getUUID()) && level.getEntity(late.getUUID()) == null
+                    && !DirectorIndex.in(level.dimension()).contains(late), "one of the last epoch came back with its chunk: " + loaded);
+            h.assertTrue(afloat && empty, "the boat is " + (afloat ? "there" : "gone") + " and " + (empty ? "empty" : "holds one that is not there"));
             h.assertFalse(second.isRemoved(), "the new one went");
         });
     }
@@ -566,7 +584,7 @@ public final class SpawnZoneGameTests {
 
     /**
      * A marker of a side brings its monsters while its side holds the building, and not while another does; then those it
-     * brought go, as nobody sees them. One of an occupation there is not brings nothing. Its occupation and side are kept as
+     * brought go, once nobody sees them. One of an occupation there is not brings nothing. Its occupation and side are kept as
      * it is saved.
      */
     @GameTest(template = ARENA, batch = "spawn_marker_side")
@@ -588,7 +606,11 @@ public final class SpawnZoneGameTests {
             CompoundTag saved = marker.saveCustomOnly(level.registryAccess());
             h.assertTrue(saved.getString("occupation").equals("apoc_raid:gametest/held") && saved.getString("side").equals("a"), "it is saved as " + saved);
             side(h, marker, "apoc_raid:gametest/held", "b");
-            h.assertTrue(SpawnMarkers.look(marker, settings()).isEmpty(), "another side holds it, and some came");
+            turn(player, EAST);
+            none(h, marker, settings(), "before a player's eyes, while another side holds it");
+            h.assertFalse(came.getFirst().isRemoved(), "another side holds it, and what came for the first went before a player's eyes");
+            turn(player, WEST);
+            none(h, marker, settings(), "while another side holds it");
             h.assertTrue(came.getFirst().isRemoved(), "another side holds it, and what came for the first is still there");
         });
     }
@@ -603,8 +625,9 @@ public final class SpawnZoneGameTests {
 
     /**
      * An entry with others brings them all at once, about it, as one: all of the marker's, of the entry's role, with their
-     * own data. With one of them left, the next epoch brings all of them again, and that one goes. Bosses are not held to one
-     * a region: another marker's squad of bosses comes in the same region.
+     * own data. With one of them left, the next epoch brings all of them again, and that one goes; with one of them before a
+     * player's eyes, all stay, those nobody sees too, and are the next epoch's. Bosses are not held to one a region: another
+     * marker's squad of bosses comes in the same region.
      */
     @GameTest(template = ARENA, batch = "spawn_marker_squad")
     public static void aMarkerBringsASquadAsOne(GameTestHelper h) {
@@ -646,6 +669,13 @@ public final class SpawnZoneGameTests {
                 spawned.addAll(anew);
                 h.assertTrue(anew.size() == 3 && came.get(2).isRemoved(), "in the next epoch, with one of its squad left, " + anew.size() + " came: " + anew);
                 h.assertTrue(theirs.stream().noneMatch(Mob::isRemoved), "another marker's went with them");
+                anew.get(1).moveTo(player.getX() - 3, player.getY(), player.getZ(), 0, 0);
+                Regions.refresh(level, RegionPos.of(at));
+                none(h, marker, settings(), "with one of the last epoch's squad before a player's eyes");
+                h.assertTrue(anew.stream().noneMatch(Mob::isRemoved), "one of the squad was before a player's eyes, and of the three are left "
+                        + anew.stream().filter(Mob::isAlive).toList());
+                long now = RegionQuery.get().at(level, at).epoch();
+                h.assertTrue(anew.stream().allMatch(m -> m.getData(SpawnMarkers.FROM).epoch() == now), "those nobody saw are not the new epoch's");
             } finally {
                 h.setBlock(second, Blocks.AIR);
             }
