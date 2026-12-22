@@ -31,6 +31,9 @@
     "apoc_raid:neuralyzer_pen",
     "apoc_raid:bonfire_bonsai",
     "apoc_raid:the_world_console",
-    "apoc_raid:pachinko_machine"
+    "apoc_raid:pachinko_machine",
+    "apoc_raid:progenitor_strain_case",
+    "apoc_raid:artificial_heart",
+    "apoc_raid:ecmo_machine"
   ]
 }

@@ -15,6 +15,10 @@
     "apoc_raid:doctor_kettle",
     "apoc_raid:steel_plate_45",
     "apoc_raid:neuralyzer_pen",
+    "apoc_raid:nest_stem_cells",
+    "apoc_raid:strain_cryotube",
+    "apoc_raid:infusion_pump",
+    "apoc_raid:portable_ultrasound",
     { "id": "apoc_optics:new_binocular", "required": false },
     { "id": "apoc_medical:folding_surgery_bed", "required": false }
   ]

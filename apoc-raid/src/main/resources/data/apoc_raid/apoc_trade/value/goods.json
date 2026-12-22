@@ -118,6 +118,34 @@
     "apoc_raid:divergence_meter": 1100,
     "apoc_raid:heart_of_the_world": 1400,
     "apoc_raid:pachinko_machine": 1800,
-    "apoc_raid:the_world_console": 90515
+    "apoc_raid:the_world_console": 90515,
+
+    "apoc_raid:contaminated_swab": 6,
+    "apoc_raid:tissue_slide_box": 11,
+    "apoc_raid:infected_serum": 24,
+    "apoc_raid:vein_culture_dish": 31,
+    "apoc_raid:gland_fluid_ampoule": 58,
+    "apoc_raid:mutant_nerve_cord": 85,
+    "apoc_raid:nest_stem_cells": 165,
+    "apoc_raid:strain_cryotube": 210,
+    "apoc_raid:patient_zero_csf": 420,
+
+    "apoc_raid:infusion_set": 9,
+    "apoc_raid:glass_thermometers": 12,
+    "apoc_raid:pulse_oximeter": 26,
+    "apoc_raid:blood_pressure_monitor": 29,
+    "apoc_raid:ophthalmoscope_set": 72,
+    "apoc_raid:portable_centrifuge": 88,
+    "apoc_raid:infusion_pump": 155,
+    "apoc_raid:portable_ultrasound": 190,
+    "apoc_raid:portable_ventilator": 380,
+    "apoc_raid:vein_finder": 460,
+
+    "apoc_raid:progenitor_strain_case": 900,
+    "apoc_raid:artificial_heart": 780,
+    "apoc_raid:ecmo_machine": 1250,
+
+    "apoc_raid:sampling_needle": 30,
+    "apoc_raid:living_sample": 500
   }
 }

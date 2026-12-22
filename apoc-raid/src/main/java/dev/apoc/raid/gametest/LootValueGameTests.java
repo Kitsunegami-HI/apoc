@@ -244,7 +244,7 @@ public final class LootValueGameTests {
     }
 
     /** Has the chunks remember a structure at {@code at}; returns a place in it. */
-    private static BlockPos stands(ServerLevel level, BlockPos at, net.minecraft.resources.ResourceKey<Structure> kind) {
+    static BlockPos stands(ServerLevel level, BlockPos at, net.minecraft.resources.ResourceKey<Structure> kind) {
         Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getOrThrow(kind);
         ChunkPos chunk = new ChunkPos(at);
         // Any piece will do: it is only asked where it is.

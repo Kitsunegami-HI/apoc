@@ -1,0 +1,12 @@
+{
+  "structures": ["apoc_facility:bio_lab", "apoc_facility:bio_lab_desert"],
+  "sort": "goods",
+  "items": [
+    {"item": "apoc_raid:gland_fluid_ampoule", "max": 2, "weight": 5, "worth": 58},
+    {"item": "apoc_raid:mutant_nerve_cord", "weight": 5, "worth": 85},
+    {"item": "apoc_raid:nest_stem_cells", "weight": 6, "worth": 165},
+    {"item": "apoc_raid:strain_cryotube", "weight": 6, "worth": 210},
+    {"item": "apoc_raid:patient_zero_csf", "weight": 5, "worth": 420},
+    {"item": "apoc_raid:progenitor_strain_case", "weight": 4, "worth": 900}
+  ]
+}
