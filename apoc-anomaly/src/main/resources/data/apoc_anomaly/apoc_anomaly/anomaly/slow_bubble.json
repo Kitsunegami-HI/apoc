@@ -1,0 +1,23 @@
+{
+  "behaviour": {
+    "type": "apoc_anomaly:slow_bubble",
+    "pace": 0.25,
+    "fastest": 0.4,
+    "people": {
+      "minecraft:generic.movement_speed": 0.25,
+      "minecraft:generic.jump_strength": 0.3,
+      "minecraft:generic.gravity": 0.0625,
+      "minecraft:generic.attack_speed": 0.25,
+      "minecraft:player.block_break_speed": 0.25,
+      "neoforge:swim_speed": 0.25
+    }
+  },
+  "shape": {
+    "form": "ball",
+    "radius": 4
+  },
+  "signs": {
+    "reach": 12,
+    "hum": "apoc_anomaly:slow_bubble.hum"
+  }
+}

@@ -14,6 +14,8 @@ public final class AnomalyLooks {
 
     static {
         LOOKS.put(ApocAnomaly.id("crusher"), new CrusherLook());
+        LOOKS.put(ApocAnomaly.id("inverted_column"), new InvertedColumnLook());
+        LOOKS.put(ApocAnomaly.id("slow_bubble"), new SlowBubbleLook());
     }
 
     private AnomalyLooks() {}

@@ -120,12 +120,59 @@ def crusher_returns():
     return finish(y, 0.5, fade=0.3)
 
 
+# ---- The inverted column.
+
+def inverted_column_hum():
+    """Air drawn upwards, and a chord under it that always rises and never gets any higher: each voice of it is an octave up
+    after the eight seconds, where the next one was at first, and those at either end are not heard."""
+    rng, seconds = np.random.default_rng(23), 8
+    t = clock(seconds)
+    y = np.zeros_like(t)
+    for start, loud in ((41.0, 1.0), (61.6, 0.7)):
+        phase = rng.uniform(0, TAU)
+        for octave in range(6):
+            hz = start * 2 ** (octave + t / seconds)
+            y += loud * np.exp(-0.5 * ((np.log2(hz) - np.log2(230)) / 0.95) ** 2) * np.sin(phase + TAU * start * 2 ** octave * seconds / np.log(2) * (2 ** (t / seconds) - 1))
+            # The next takes over from where this one ends.
+            phase += TAU * start * 2 ** octave * seconds / np.log(2)
+    bands = ((160, 320), (320, 640), (640, 1300), (1300, 2600), (2600, 5200))
+    for i, (lo, hi) in enumerate(bands):
+        swell = np.clip(np.cos(TAU * (2 * t / seconds - i / len(bands))), 0, 1) ** 1.5
+        y += 0.62 * 0.72 ** i * loop_noise(rng, len(t), lo, hi) * (0.22 + swell)
+    return finish(y, 0.5, loops=True)
+
+
+# ---- The slow bubble.
+
+def slow_bubble_hum():
+    """Drops that fall on water, drawn out to a second or two each, over a drone that hardly moves."""
+    rng, seconds = np.random.default_rng(58), 10
+    t = clock(seconds)
+    y = np.zeros_like(t)
+    for hz, a in ((58, 1.0), (87.3, 0.55), (116.4, 0.5), (174.8, 0.2), (233.4, 0.12)):
+        slow = 1 + 0.5 * np.sin(TAU * whole(rng.uniform(0.1, 0.3), seconds) * t + rng.uniform(0, TAU))
+        y += 0.5 * a * slow * np.sin(TAU * whole(hz, seconds) * t + rng.uniform(0, TAU))
+    y += 0.22 * loop_noise(rng, len(t), 90, 420) * (0.6 + 0.4 * np.sin(TAU * whole(0.2, seconds) * t))
+    for i in range(9):
+        n = int(FS * rng.uniform(1.6, 2.6))
+        s = np.arange(n) / n
+        hz = rng.uniform(250, 520) * (1 + 0.75 * s ** 2)
+        drop = np.sin(TAU * np.cumsum(hz) / FS) + 0.3 * np.sin(TAU * np.cumsum(hz * 2.01) / FS)
+        drop *= np.clip(s / 0.06, 0, 1) ** 2 * np.exp(-4.2 * s) * np.clip((1 - s) / 0.2, 0, 1)
+        # Round the end and on from the start.
+        at = (int((i + rng.uniform(0, 0.8)) / 9 * len(t)) + np.arange(n)) % len(t)
+        y[at] += rng.uniform(0.7, 1.3) * drop
+    return finish(y, 0.5, loops=True)
+
+
 SOUNDS = {
     "crusher/hum": crusher_hum,
     "crusher/goes_off": crusher_goes_off,
     "crusher/returns": crusher_returns,
+    "inverted_column/hum": inverted_column_hum,
+    "slow_bubble/hum": slow_bubble_hum,
 }
-LOOPS = {"crusher/hum"}
+LOOPS = {"crusher/hum", "inverted_column/hum", "slow_bubble/hum"}
 
 
 def write(directory, names):

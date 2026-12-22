@@ -19,5 +19,17 @@
     "sounds": [
       "apoc_anomaly:crusher/returns"
     ]
+  },
+  "inverted_column.hum": {
+    "subtitle": "subtitles.apoc_anomaly.inverted_column.hum",
+    "sounds": [
+      "apoc_anomaly:inverted_column/hum"
+    ]
+  },
+  "slow_bubble.hum": {
+    "subtitle": "subtitles.apoc_anomaly.slow_bubble.hum",
+    "sounds": [
+      "apoc_anomaly:slow_bubble/hum"
+    ]
   }
 }

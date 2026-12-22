@@ -14,5 +14,7 @@
   "death.attack.apoc_anomaly.crushed": "%1$s was crushed by a death zone",
   "subtitles.apoc_anomaly.crusher.hum": "Death zone hums",
   "subtitles.apoc_anomaly.crusher.goes_off": "Death zone closes",
-  "subtitles.apoc_anomaly.crusher.returns": "Death zone gathers"
+  "subtitles.apoc_anomaly.crusher.returns": "Death zone gathers",
+  "subtitles.apoc_anomaly.inverted_column.hum": "Inverted column draws upwards",
+  "subtitles.apoc_anomaly.slow_bubble.hum": "Slow bubble drones"
 }

@@ -1,0 +1,19 @@
+{
+  "behaviour": {
+    "type": "apoc_anomaly:inverted_column",
+    "rise": 0.4,
+    "sink": 0.15,
+    "pull": 1,
+    "hang": 0.5,
+    "still": 0.15
+  },
+  "shape": {
+    "form": "column",
+    "radius": 1.5,
+    "height": 16
+  },
+  "signs": {
+    "reach": 12,
+    "hum": "apoc_anomaly:inverted_column.hum"
+  }
+}

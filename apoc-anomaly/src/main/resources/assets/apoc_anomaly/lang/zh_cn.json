@@ -14,5 +14,7 @@
   "death.attack.apoc_anomaly.crushed": "%1$s被死亡区压碎了",
   "subtitles.apoc_anomaly.crusher.hum": "死亡区：低鸣",
   "subtitles.apoc_anomaly.crusher.goes_off": "死亡区：合拢",
-  "subtitles.apoc_anomaly.crusher.returns": "死亡区：重新聚拢"
+  "subtitles.apoc_anomaly.crusher.returns": "死亡区：重新聚拢",
+  "subtitles.apoc_anomaly.inverted_column.hum": "倒悬柱：上升的风声",
+  "subtitles.apoc_anomaly.slow_bubble.hum": "时滞泡：拖长的滴水声"
 }
