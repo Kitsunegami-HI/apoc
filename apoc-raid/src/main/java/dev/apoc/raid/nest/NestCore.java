@@ -2,7 +2,8 @@ package dev.apoc.raid.nest;
 
 import dev.apoc.raid.loot.MedicalLoot;
 import java.util.Optional;
-import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
@@ -33,6 +34,7 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -51,6 +53,10 @@ public class NestCore extends Mob implements Enemy {
 
     /** On the client: how far its heart has beaten, in beats. */
     private float beats = random.nextFloat(), beatsBefore = beats;
+    /** On the client: which way its eye looks, off from the way it faces (degrees); how long until it blinks, and since it did. */
+    private float eyeYaw, eyeYawBefore, eyePitch, eyePitchBefore;
+    private int blinksIn = 60, blinked = BLINK;
+    private static final int BLINK = 6;
 
     public NestCore(EntityType<? extends NestCore> type, Level level) {
         super(type, level);
@@ -111,10 +117,51 @@ public class NestCore extends Mob implements Enemy {
         super.tick();
         if (level().isClientSide) {
             beatsBefore = beats;
-            if (isAlive()) beats += 1 / Mth.lerp(alert() / 100f, SLOW, FAST);
+            eyeYawBefore = eyeYaw;
+            eyePitchBefore = eyePitch;
+            if (!isAlive()) return;
+            beats += 1 / Mth.lerp(alert() / 100f, SLOW, FAST);
+            if (beat()) level().playLocalSound(getX(), getY(0.5), getZ(), Nesting.HEARTBEAT.get(), getSoundSource(), 1.5f, 0.9f + 0.3f * alert() / 100, false);
+            look();
         } else if (tickCount % 20 == 1 && isAlive() && Nests.of(this).isEmpty()) {
             discard();
         }
+    }
+
+    /** Its eye follows whoever is nearest, and blinks now and then. */
+    private void look() {
+        Player near = level().getNearestPlayer(this, 24);
+        float yaw = 0, pitch = 0;
+        if (near != null) {
+            Vec3 to = near.getEyePosition().subtract(getEyePosition());
+            yaw = Mth.clamp(Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-to.x, to.z)) - getYRot()), -50, 50);
+            pitch = Mth.clamp((float) Math.toDegrees(Math.atan2(-to.y, to.horizontalDistance())), -35, 35);
+        }
+        eyeYaw = Mth.lerp(0.3f, eyeYaw, yaw);
+        eyePitch = Mth.lerp(0.3f, eyePitch, pitch);
+        if (blinked < BLINK) blinked++;
+        if (--blinksIn > 0) return;
+        blinksIn = 50 + random.nextInt(110);
+        blinked = 0;
+    }
+
+    public float eyeYaw(float partialTick) {
+        return Mth.lerp(partialTick, eyeYawBefore, eyeYaw);
+    }
+
+    public float eyePitch(float partialTick) {
+        return Mth.lerp(partialTick, eyePitchBefore, eyePitch);
+    }
+
+    /** How far its eye is shut, 0–1. */
+    public float blink(float partialTick) {
+        return blinked >= BLINK ? 0 : Mth.sin(Math.min(1, (blinked + partialTick) / BLINK) * Mth.PI);
+    }
+
+    /** Its roots run out further than it is hit. */
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        return getBoundingBox().inflate(size(), 0.5, size());
     }
 
     /** On the client: how far its heart has beaten, in beats; a beat begins at each whole one. */
@@ -153,8 +200,9 @@ public class NestCore extends Mob implements Enemy {
     protected void tickDeath() {
         deathTime++;
         if (deathTime < BURST_TICKS || isRemoved()) return;
-        if (level() instanceof ServerLevel) {
-            level().broadcastEntityEvent(this, net.minecraft.world.entity.EntityEvent.POOF);
+        if (level() instanceof ServerLevel level) {
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Nesting.VEINS.get().defaultBlockState()), getX(), getY(0.5), getZ(), 120, size() / 3, size() / 3,
+                    size() / 3, 0.2);
             remove(RemovalReason.KILLED);
         }
     }
@@ -276,10 +324,5 @@ public class NestCore extends Mob implements Enemy {
         if (tag.contains("size", Tag.TAG_ANY_NUMERIC)) entityData.set(SIZE, Mth.clamp(tag.getFloat("size"), 0.5f, 4));
         setNoGravity(true);
         refreshDimensions();
-    }
-
-    /** The cell it stands in. */
-    BlockPos root() {
-        return blockPosition();
     }
 }

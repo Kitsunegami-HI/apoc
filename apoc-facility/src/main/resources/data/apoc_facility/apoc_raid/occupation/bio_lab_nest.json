@@ -1,0 +1,4 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
+  "sides": {"isolation": 1, "incubators": 1, "synthesis": 1, "specimens": 1, "none": 4}
+}

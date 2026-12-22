@@ -56,6 +56,8 @@ public final class Growth {
     private static final Direction[] SIDES = Direction.values();
     /** How much longer than it is a step may count, by chance; and a step over open air. */
     private static final float ROUGH = 2.2f, GAP = 2.5f;
+    /** How many times as far as over floors it lies thick over walls and ceilings. */
+    private static final float HIGH = 1.8f;
     /** Cells beyond this many are not searched, however far the reach. */
     private static final int MOST_SEARCHED = 60_000;
 
@@ -174,6 +176,7 @@ public final class Growth {
             double apart = -1;
             for (int i = 0; i < 16; i++) {
                 long pos = places.getLong(random.nextInt(places.size()));
+                if (i % 4 != 0 && !wall(pos)) continue; // most run out over the walls
                 double nearest = costs.get(pos);
                 for (long end : ends) nearest = Math.min(nearest, Math.sqrt(BlockPos.of(end).distSqr(BlockPos.of(pos))));
                 if (nearest > apart) {
@@ -197,9 +200,11 @@ public final class Growth {
         for (long pos : places) {
             if (chosen.size() >= shape.most()) break;
             if (taken.contains(pos)) continue;
-            float cost = costs.get(pos);
-            boolean mass = cost <= shape.thick() && blot(pos) > 0.62f * cost / shape.thick();
-            boolean beside = !mass && beside(pos, strand) && chance(pos, 3) < 0.45f * (1 - 0.8f * cost / far);
+            // Over walls and ceilings it spreads further than over floors, which are left with ways between.
+            boolean high = wall(pos);
+            float cost = costs.get(pos), thick = high ? shape.thick() * HIGH : shape.thick();
+            boolean mass = cost <= thick && blot(pos) > 0.62f * cost / thick;
+            boolean beside = !mass && beside(pos, strand) && chance(pos, 3) < (high ? 0.6f : 0.35f) * (1 - 0.8f * cost / far);
             if ((mass || beside) && taken.add(pos)) chosen.add(pos);
         }
         chosen.sort((a, b) -> Float.compare(costs.get(a), costs.get(b)));
@@ -207,6 +212,11 @@ public final class Growth {
         for (long pos : chosen) veins.add(new Vein(pos, on(pos, strand.contains(pos), costs.get(pos) <= shape.thick())));
         held.sort(Comparator.comparingDouble(Door::cost));
         return new Plan(veins, held);
+    }
+
+    /** Whether there is a wall or a ceiling for a vein in this cell. */
+    private boolean wall(long pos) {
+        return (faces(BlockPos.of(pos)) & ~(1 << Direction.DOWN.ordinal())) != 0;
     }
 
     private boolean beside(long pos, LongLinkedOpenHashSet strand) {

@@ -47,17 +47,20 @@ public final class Nest {
     /** The game time its last wave came. */
     long called = Long.MIN_VALUE / 2;
 
+    /** It grows: first the search where to, then what it is still to put down (as nobody sees). */
+    boolean seeking;
+    final Deque<Growth.Vein> growing = new ArrayDeque<>();
+    final Deque<Growth.Door> reaching = new ArrayDeque<>();
+
     // Not kept.
 
+    /** The search; begun afresh if the world is loaded in the middle of it, nothing being put down before its end. */
+    @Nullable Growth growth;
     /** How roused it is, 0–100; the game time something last roused it. */
     float alert;
     long roused = Long.MIN_VALUE / 2;
     /** The game time a loud noise near last did. */
     long heard = Long.MIN_VALUE / 2;
-    /** It grows: the search, then what it is still to put down (as nobody sees). */
-    @Nullable Growth growth;
-    final Deque<Growth.Vein> growing = new ArrayDeque<>();
-    final Deque<Growth.Door> reaching = new ArrayDeque<>();
     /** Torn this tick: where, and by whom. */
     @Nullable BlockPos torn;
     @Nullable UUID tornBy;
@@ -107,7 +110,7 @@ public final class Nest {
 
     /** Whether all of it is there that is to be. */
     public boolean grown() {
-        return growth == null && growing.isEmpty() && reaching.isEmpty();
+        return !seeking && growing.isEmpty() && reaching.isEmpty();
     }
 
     public boolean has(BlockPos vein) {
@@ -155,6 +158,12 @@ public final class Nest {
         tag.putLongArray("doors", doors.toLongArray());
         tag.putBoolean("sampled", sampled);
         tag.putLong("called", called);
+        if (seeking) tag.putBoolean("seeking", true);
+        if (!growing.isEmpty()) {
+            tag.putLongArray("growing", growing.stream().mapToLong(Growth.Vein::pos).toArray());
+            tag.putIntArray("faces", growing.stream().mapToInt(Growth.Vein::faces).toArray());
+        }
+        if (!reaching.isEmpty()) tag.putLongArray("reaching", reaching.stream().mapToLong(Growth.Door::pos).toArray());
         return tag;
     }
 
@@ -167,6 +176,11 @@ public final class Nest {
         for (long door : tag.getLongArray("doors")) nest.doors.add(door);
         nest.sampled = tag.getBoolean("sampled");
         nest.called = tag.getLong("called");
+        nest.seeking = tag.getBoolean("seeking");
+        long[] growing = tag.getLongArray("growing");
+        int[] faces = tag.getIntArray("faces");
+        for (int i = 0; i < Math.min(growing.length, faces.length); i++) nest.growing.add(new Growth.Vein(growing[i], faces[i]));
+        for (long door : tag.getLongArray("reaching")) nest.reaching.add(new Growth.Door(door, 0));
         return nest;
     }
 }

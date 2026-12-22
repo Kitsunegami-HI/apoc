@@ -69,6 +69,13 @@ BOSS_AT = (80, 1, 54)
 BOSS = {"pool": "apoc_mobs:bosses/kirara", "count": 1, "radius": 3, "reach": 96, "occupation": MALL, "side": "bandits"}
 BANDITS = {"pool": "apoc_mobs:bandits/mall", "count": [1, 2], "occupation": MALL, "side": "bandits"}
 INFECTED = {"occupation": MALL, "side": "infected"}
+# Where its nest may sit while the infected hold it, one of these at a time or none, even odds (apoc_facility:mega_mall_nest).
+NEST_MARKERS = [
+    (31, 1, 64, {"when": {MALL: "infected", "apoc_facility:mega_mall_nest": "west"}}),  # 1F West IDEA
+    (116, 1, 10, {"when": {MALL: "infected", "apoc_facility:mega_mall_nest": "north"}}),  # 1F East, north side
+    (149, 9, 83, {"when": {MALL: "infected", "apoc_facility:mega_mall_nest": "upstairs"}}),  # 2F East
+    (70, -5, 10, {"when": {MALL: "infected", "apoc_facility:mega_mall_nest": "garage"}}),  # B1 garage, north end
+]
 BESIDE = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1), (2, 0), (-2, 0), (0, 2), (0, -2)]
 
 
@@ -1227,6 +1234,7 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int]]:
             (43, 9, 74),    # Vault #5 2F Chain Pharmacy
         ],
         entrance_seed=(80, 1, 108),
+        hanging=80,
         unlocked_targets=[
             # 1F Central Promenade & inside 1F Shops + backrooms
             (74, 1, 84), (86, 1, 58), (80, 1, 77),
@@ -1278,6 +1286,7 @@ def main() -> None:
             pool_prefix=f"apoc_facility:mega_mall/{variant}",
             processor_prefix="apoc_facility:mega_mall",
             spawn_markers=markers,
+            nest_markers=NEST_MARKERS,
             surgery_beds=SURGERY_BEDS,
             # A light ruin (lead, 2026-12-17): no holes in the walls, only what the ruin does to the rest.
             ruin_breaches=0,

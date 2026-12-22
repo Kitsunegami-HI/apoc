@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.lib.data.CodecJsonLoader;
 import dev.apoc.lib.region.RegionPos;
+import dev.apoc.lib.service.MovingStructures;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import java.util.List;
@@ -14,6 +15,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -51,9 +53,14 @@ public final class Occupations {
     public static Optional<String> holder(ServerLevel level, ResourceLocation occupation, BlockPos at) {
         Optional<Occupation> data = LOADER.get(occupation);
         if (data.isEmpty()) return Optional.empty();
+        Optional<MovingStructures.Standing> moving = MovingStructures.get().at(level, at);
+        if (moving.isPresent()) { // each time it stands is a time of its own
+            BoundingBox box = moving.get().box();
+            return draw(data.get(), level.getSeed(), BlockPos.asLong(box.minX(), box.minY(), box.minZ()), moving.get().cycle().hashCode(), occupation);
+        }
         StructureStart start = level.structureManager().getStructureWithPieceAt(at, structure -> true);
-        // Where the building started, the same for all of it; its region's epoch, even where it reaches into the next.
-        BlockPos building = start.isValid() ? start.getChunkPos().getMiddleBlockPosition(at.getY()) : null;
+        // Where the building started, the same for all of it, whatever floor is asked of; its region's epoch, even where it reaches into the next.
+        BlockPos building = start.isValid() ? start.getChunkPos().getMiddleBlockPosition(0) : null;
         RegionPos region = RegionPos.of(building != null ? building : at);
         long key = building != null ? building.asLong() : (long) region.x() << 32 ^ region.z() & 0xFFFFFFFFL;
         long epoch = RegionQuery.get().at(level, building != null ? building : at).epoch();

@@ -81,10 +81,10 @@ public final class Blackboard {
         return hostile(e);
     }
 
-    /** Whether {@code e} is hostile of itself: the infected (awake), elites, bosses, monsters but the neutral; no player, nothing owned. */
+    /** Whether {@code e} is hostile of itself: the infected (awake), elites, bosses, monsters but the neutral; no player, nothing owned, nothing better let be. */
     static boolean hostile(LivingEntity e) {
         if (e instanceof Player || e instanceof OwnableEntity owned && owned.getOwnerUUID() != null || e instanceof NeutralMob) return false;
-        if (e instanceof Infected i && i.isDormant()) return false;
+        if (e instanceof Infected i && i.isDormant() || e.getType().is(ApocTags.Entities.LET_BE)) return false;
         return e.getType().is(ApocTags.Entities.INFECTED) || e.getType().is(ApocTags.Entities.ELITE) || e.getType().is(ApocTags.Entities.BOSS)
                 || e instanceof Enemy;
     }

@@ -38,7 +38,7 @@ public record NestKind(double health, float size, int reach, int veins, float th
         }
     }
 
-    public static final NestKind DEFAULT = new NestKind(150, 2, 32, 1300, 7, 12, 0.6, 300, new Wave(4, 6), -15);
+    public static final NestKind DEFAULT = new NestKind(150, 2, 32, 1300, 10, 20, 0.6, 300, new Wave(4, 6), -15);
 
     public static final Codec<NestKind> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.doubleRange(1, 1024).optionalFieldOf("health", DEFAULT.health).forGetter(NestKind::health),

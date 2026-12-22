@@ -30,6 +30,11 @@ public final class ApocTags {
         public static final TagKey<EntityType<?>> INTERACTABLE_WHILE_DOWNED = tag("interactable_while_downed");
         /** What a downed player may ride (nothing else): seats they are put in, which take them where others go. Lib 1.8.0. */
         public static final TagKey<EntityType<?>> CARRIES_DOWNED = tag("carries_downed");
+        /**
+         * Hostile, but dangerous to wake: companions do not open fire on one of themselves, only once ordered to or once one
+         * of their squad has hurt it (a nest's core). Lib 1.41.0.
+         */
+        public static final TagKey<EntityType<?>> LET_BE = tag("let_be");
 
         private Entities() {}
 

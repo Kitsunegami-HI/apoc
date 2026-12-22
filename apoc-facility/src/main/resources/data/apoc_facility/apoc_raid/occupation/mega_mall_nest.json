@@ -1,0 +1,4 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
+  "sides": {"west": 1, "north": 1, "upstairs": 1, "garage": 1, "none": 4}
+}

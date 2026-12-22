@@ -193,7 +193,8 @@ public final class Nests extends SavedData {
 
     // ---- One comes.
 
-    private void look(ServerLevel level, NestMarkerBlockEntity marker) {
+    /** {@code marker} brings its nest, if it is time and nobody sees; public for the GameTests, as markers are looked at by themselves. */
+    public void look(ServerLevel level, NestMarkerBlockEntity marker) {
         if (marker.isRemoved() || !Director.mobsSpawn(level)) return;
         BlockPos at = marker.getBlockPos();
         long epoch = MovingStructures.get().at(level, at).isPresent() ? Nest.MOVES : RegionQuery.get().at(level, at).epoch();
@@ -252,13 +253,13 @@ public final class Nests extends SavedData {
         core.setYHeadRot(core.getYRot());
         if (!level.noBlockCollision(core, core.getBoundingBox().deflate(0.1))) return Optional.empty();
         SpawnOrigin.mark(core, SpawnOrigin.of(SpawnOrigin.Kind.STRUCTURE, NEST));
+        nest.seeking = true;
         nests.add(nest); // before its core comes in, which looks for it
         setDirty();
         if (!level.addFreshEntity(core)) {
             nests.remove(nest);
             return Optional.empty();
         }
-        nest.growth = new Growth(new Ground(level), at, nest.kind().reach(), level.getRandom().nextLong());
         LOG.debug("A nest ({}) at {} in {}", kind, at.toShortString(), level.dimension().location());
         return Optional.of(nest);
     }
@@ -280,10 +281,16 @@ public final class Nests extends SavedData {
 
     /** Searches, or puts down some of its veins where nobody sees; those someone sees wait till nobody does. */
     private void grow(ServerLevel level, Nest nest, List<ServerPlayer> everyone) {
-        if (nest.growth != null) {
+        if (nest.seeking) {
+            if (nest.growth == null) {
+                if (!loaded(level, nest.at, nest.kind().reach())) return;
+                nest.growth = new Growth(new Ground(level), nest.at, nest.kind().reach(), level.getRandom().nextLong());
+            }
             if (!nest.growth.search(SEARCHED)) return;
             Growth.Plan plan = nest.growth.lay(nest.kind().shape());
             nest.growth = null;
+            nest.seeking = false;
+            setDirty();
             nest.growing.addAll(plan.veins());
             nest.reaching.addAll(plan.doors());
             return;
@@ -554,6 +561,7 @@ public final class Nests extends SavedData {
 
     private static void still(Nest nest) {
         nest.growth = null;
+        nest.seeking = false;
         nest.growing.clear();
         nest.reaching.clear();
         nest.torn = null;

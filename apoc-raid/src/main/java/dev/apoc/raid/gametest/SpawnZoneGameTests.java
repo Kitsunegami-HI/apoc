@@ -38,6 +38,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -353,6 +354,13 @@ public final class SpawnZoneGameTests {
             Regions.refresh(level, RegionPos.of(one));
         }
         h.assertTrue(Occupations.holder(level, ApocRaid.id("gametest/no_such"), one).isEmpty(), "an occupation there is not has a holder");
+        // A building is one from its cellar to its roof.
+        BlockPos in = LootValueGameTests.stands(level, h.absolutePos(BlockPos.ZERO).offset(4800, 0, 800), BuiltinStructures.DESERT_PYRAMID);
+        for (int epoch = 0; epoch < 8; epoch++) {
+            Optional<String> below = Occupations.holder(level, id, in), above = Occupations.holder(level, id, in.above(9)), beside = Occupations.holder(level, id, in.offset(-9, 4, 5));
+            h.assertTrue(below.isPresent() && below.equals(above) && below.equals(beside), "floors of one building, epoch " + epoch + ": " + below + ", " + above + " and " + beside);
+            Regions.refresh(level, RegionPos.of(in));
+        }
         h.succeed();
     }
 
