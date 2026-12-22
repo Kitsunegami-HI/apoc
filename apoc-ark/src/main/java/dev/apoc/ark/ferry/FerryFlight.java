@@ -88,6 +88,11 @@ public record FerryFlight(long setOut, long down, long opens, long leaves, long 
         return time >= down && time < liftsOff;
     }
 
+    /** Whether its doors are shut at {@code time}, or nearly. */
+    boolean doorsShut(double time) {
+        return at(time).doors() < 0.5f;
+    }
+
     public Pose at(double time) {
         double coming = toGo(Math.min(time, leaves));
         double up = up(coming), on = -BEHIND * coming * coming;

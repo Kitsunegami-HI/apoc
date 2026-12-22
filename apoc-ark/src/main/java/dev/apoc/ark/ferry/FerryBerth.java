@@ -11,6 +11,7 @@ import dev.apoc.ark.ship.ArkState;
 import dev.apoc.ark.ship.HullModule;
 import dev.apoc.ark.ship.HullModules;
 import dev.apoc.ark.ship.Safehouses;
+import dev.apoc.ark.travel.Companions;
 import dev.apoc.ark.voyage.Voyages;
 import dev.apoc.lib.data.Milestones;
 import dev.apoc.lib.event.LandingEvent;
@@ -25,6 +26,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -50,7 +52,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 /**
  * The ferry berths aboard ({@link ArkPoint#BERTH}, each a {@value #SIDE} by {@value #SIDE} square, numbered as
  * {@link ArkState#berths} has them), and going down from them (#222). A ferry stands on each. Someone picks where to at a
- * ferry desk, which sends off the berth nearest it ({@link #deskBerth}): the camp under the ark or a safehouse that is
+ * ferry desk, which sends off the berth nearest it ({@link #deskBerth}), or at the panel in the ferry itself ({@link FerryDesks}): the camp under the ark or a safehouse that is
  * on; {@link #COUNTDOWN} ticks later everyone who stands on that berth goes, for free, whoever picked: not in squads,
  * and whoever has stepped off stays. Each is asked for as a pod launch is ({@link PodLaunches#LAUNCH_ACTION}); one
  * refused stays. They watch themselves take off ({@link FerryTakeOff}), and whoever is still in their seat as the
@@ -59,7 +61,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * <p>They are set down on the pad there ({@link PickupQuery}), a block each, aboard a ferry that stands there for a moment
  * before it flies off, or beside it once that is full; and watch themselves arrive ({@link FerryArrival}). One that has
  * come there for a pickup, or with people from another berth, does for both. With no pad it is where a pod would come
- * down: at the camp, or by the safehouse's generator. Nobody is set down where someone stands already while there is
+ * down: at the camp, or by the safehouse's generator. Their companions come with them ({@link Companions}). Nobody is set down where someone stands already while there is
  * room elsewhere. The berth's ferry flies off meanwhile, and comes back; nobody leaves from there while it is away.
  *
  * <p>Each berth goes its own way: one trip at a time from each, whatever the others do.
@@ -182,6 +184,12 @@ public final class FerryBerth {
             }
         }
         return found < 0 ? OptionalInt.empty() : OptionalInt.of(found);
+    }
+
+    /** The berth whose ferry is kept over the block at {@code beacon} aboard, by its index in {@link #berths}; empty if that is none. */
+    static OptionalInt berthOf(MinecraftServer server, BlockPos beacon) {
+        List<ArkState.Spot> berths = berths(server);
+        return IntStream.range(0, berths.size()).filter(i -> berths.get(i).pos().below().equals(beacon)).findFirst();
     }
 
     /** The berths, as the hull has them now: those still where they were stay as they are; a ferry at one gone goes too. */
@@ -331,6 +339,8 @@ public final class FerryBerth {
         for (ServerPlayer player : going) trip.aboard.add(player.getUUID());
         trip.leftAt = now + 1;
         long time = ArkDimension.level(server).getGameTime() + 1;
+        // Those who sit there already stay where they sit; whoever else does gets out as it shuts its doors.
+        Ferries.ferry(berth.ferry).ifPresent(ferry -> FerrySeat.bind(ferry, Companions.withThem(going)));
         Ferries.takeOff(berth.ferry, time, time + FerryTakeOff.LIFTS_OFF);
         berth.away = true;
     }

@@ -17,6 +17,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
@@ -91,7 +93,17 @@ public final class Ferry extends Entity {
 
     /** Whether its doors are shut, or nearly. */
     boolean shut() {
-        return flight().at(now()).doors() < 0.5f;
+        return flight().doorsShut(now());
+    }
+
+    /** Whether it stands and has not begun to leave: people sit down and get up as they like. */
+    boolean stays() {
+        return stands() && now() < flight().leaves();
+    }
+
+    /** Whether {@code who} is in its cabin, as it stands on its pad: their feet are. */
+    boolean inside(Entity who) {
+        return who.level() == level() && FerryHull.inside(who.position(), BlockPos.containing(pad()).below(), getDirection());
     }
 
     private double now() {
@@ -102,6 +114,7 @@ public final class Ferry extends Entity {
     public void tick() {
         if (!level().isClientSide()) {
             keepHull();
+            if (stands()) level().getEntities(this, getBoundingBox(), Ferry::lifts).forEach(this::lift);
             return;
         }
         // The server sets a client's game time right once a second, by a tick or so: followed to the letter, the ferry
@@ -125,14 +138,18 @@ public final class Ferry extends Entity {
     }
 
     /**
-     * On a client: {@code player}, whom it moves, stands on the floor if they are where that is: it came down round
-     * them, or was seen too late.
+     * {@code who} stands on the floor if they are where that is: it came down round them, or was seen too late. A client
+     * does so with the player it moves, the server with mobs and what lies about ({@link #lifts}).
      */
-    public void lift(Player player) {
-        if (player.isSpectator() || player.isPassenger()) return;
+    public void lift(Entity who) {
+        if (who.isSpectator() || who.isPassenger()) return;
         for (AABB floor : FerryHull.floors(this)) {
-            if (floor.deflate(0.05).intersects(player.getBoundingBox())) player.setPos(player.getX(), floor.maxY, player.getZ());
+            if (floor.deflate(0.05).intersects(who.getBoundingBox())) who.setPos(who.getX(), floor.maxY, who.getZ());
         }
+    }
+
+    private static boolean lifts(Entity who) {
+        return (who instanceof LivingEntity || who instanceof ItemEntity) && FerryHull.movesItself(who);
     }
 
     /** On a client: puts it where {@code pose} says. */

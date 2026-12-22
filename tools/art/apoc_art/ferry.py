@@ -410,6 +410,22 @@ def cabin(m: Model) -> None:
         return STONE[4 if tx.face == TOP else 3] if tx.j else CHAMPAGNE[4]
     m.box(inside, (-15, 15), (FLOOR, 26), (-53, -48), desk, faces=(TOP, 'SOUTH', 'WEST', 'EAST'))
 
+    # The panel between the pilots, leaning back on the desk: a lit chart of the way down, keys under it.
+    def panel(tx: Texel):
+        if tx.face != 'SOUTH':
+            return CHAMPAGNE[4 if tx.face == TOP else 3]
+        i, j = tx.i, tx.j
+        if i in (0, 13) or j in (0, 9):
+            return CHAMPAGNE[5 if j == 0 else 4]
+        if j == 8:
+            return Lit(AMBER[3], AMBER[1]) if i in (3, 6, 7, 10) else STONE[2]
+        if (i, j) in ((3, 2), (10, 6)):
+            return Lit(AMBER[4], AMBER[2])
+        if (i, j) in ((4, 3), (6, 4), (8, 5)):
+            return Lit(MILK[5], MILK[2])
+        return mana(tx, 0.42 if i % 4 == 1 or j % 3 == 1 else 0.22)
+    m.turned(inside, (0, 30.4, -50.2), (14, 10, 1), (-0.35, 0, 0), panel)
+
     def wheel(tx: Texel):
         x, y = tx.i + 0.5 - 5, tx.j + 0.5 - 5
         r = math.hypot(x, y)

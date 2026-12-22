@@ -20,8 +20,16 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Vindicator;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -43,7 +51,7 @@ public final class FerryHullTests {
     private FerryHullTests() {}
 
     /** A ferry on its pad, or on its way there, and someone to walk round it. */
-    private record Scene(GameTestHelper h, PickupQuery.Pad pad, Direction facing, ServerPlayer player) {
+    record Scene(GameTestHelper h, PickupQuery.Pad pad, Direction facing, ServerPlayer player) {
         /** Calls a ferry, to be down in {@code in} ticks; the player stands in the middle of the pad. */
         static Scene call(GameTestHelper h, Direction facing, int in) {
             BlockPos beacon = h.absolutePos(new BlockPos(3, 40, 3));
@@ -105,6 +113,33 @@ public final class FerryHullTests {
 
         void at(String what, double left, double up, double stern) {
             h.assertTrue(at().closerThan(new Vec3(left, up, stern), NEAR), what + ": at " + at() + " instead of " + left + " " + up + " " + stern);
+        }
+
+        /** A place so far to the left, up and to the stern from the middle of the pad. */
+        Vec3 place(double left, double up, double stern) {
+            return middle().add(left().scale(left)).add(0, up, 0).add(stern().scale(stern));
+        }
+
+        /** Where {@code who} is from the middle of the pad: left, up, stern. */
+        Vec3 off(Entity who) {
+            Vec3 off = who.position().subtract(middle());
+            return new Vec3(off.dot(left()), off.y, off.dot(stern()));
+        }
+
+        /** A mob with no will of its own, there. */
+        <M extends Mob> M mob(EntityType<M> type, double left, double up, double stern) {
+            M mob = h.spawnWithNoFreeWill(type, h.relativeVec(place(left, up, stern)));
+            mob.setPersistenceRequired();
+            return mob;
+        }
+
+        /** The player is out of the way and goes with {@code mob}: past the test's own chunks, only the one a player is in has mobs move. */
+        void watch(Mob mob) {
+            player.setGameMode(GameType.SPECTATOR);
+            h.onEachTick(() -> {
+                player.moveTo(mob.position());
+                h.getLevel().getChunkSource().move(player);
+            });
         }
 
         void leave() {
@@ -283,6 +318,103 @@ public final class FerryHullTests {
             s.leave();
             h.succeed();
         });
+    }
+
+    // ---- Mobs, which the server moves.
+
+    @GameTest(template = ROOM, timeoutTicks = 600)
+    public static void mobsFindTheirWayInAndOutFacingNorth(GameTestHelper h) {
+        mobsFindTheirWay(h, Direction.NORTH);
+    }
+
+    @GameTest(template = ROOM, timeoutTicks = 600)
+    public static void mobsFindTheirWayInAndOutFacingEast(GameTestHelper h) {
+        mobsFindTheirWay(h, Direction.EAST);
+    }
+
+    /**
+     * To the middle of the cabin from beside its wall, by the side door, up the step without a jump; out over the other
+     * side's; in again by the ramp and through to the pilots; and past the ferry, round it.
+     */
+    private static void mobsFindTheirWay(GameTestHelper h, Direction facing) {
+        Scene s = Scene.call(h, facing, 0);
+        Vindicator[] mob = new Vindicator[1];
+        double[] highest = {0};
+        h.onEachTick(() -> {
+            if (mob[0] != null) highest[0] = Math.max(highest[0], s.off(mob[0]).y);
+        });
+        h.startSequence()
+                .thenExecuteAfter(DOWN, () -> {
+                    mob[0] = s.mob(EntityType.VINDICATOR, 4, 0, 1);
+                    s.watch(mob[0]);
+                })
+                .thenWaitUntil(() -> h.assertTrue(mob[0].onGround(), "it does not stand yet"))
+                .thenExecute(() -> goes(s, mob[0], 0, 1, 0))
+                .thenWaitUntil(() -> isAt(s, mob[0], 0, 1, 0))
+                .thenExecute(() -> goes(s, mob[0], -4, 0, 1))
+                .thenWaitUntil(() -> isAt(s, mob[0], -4, 0, 1))
+                .thenExecute(() -> {
+                    h.assertTrue(highest[0] < 1.05, "it jumped: " + highest[0] + " over the pad");
+                    mob[0].moveTo(s.place(0, 0, 6));
+                    goes(s, mob[0], 0, 1, -2);
+                })
+                .thenWaitUntil(() -> isAt(s, mob[0], 0, 1, -2))
+                .thenExecute(() -> {
+                    h.assertTrue(highest[0] < 1.05, "it jumped on the ramp: " + highest[0] + " over the pad");
+                    mob[0].moveTo(s.place(4, 0, 0));
+                    highest[0] = 0;
+                    goes(s, mob[0], -4, 0, 2);
+                })
+                .thenWaitUntil(() -> isAt(s, mob[0], -4, 0, 2))
+                .thenExecute(s::leave)
+                .thenSucceed();
+    }
+
+    private static void goes(Scene s, Mob mob, double left, double up, double stern) {
+        Vec3 to = s.place(left, up, stern);
+        Path path = mob.getNavigation().createPath(to.x, to.y, to.z, 0);
+        s.h.assertTrue(path != null && path.canReach(), "no way to " + left + " " + up + " " + stern + " from " + s.off(mob) + ": " + path);
+        mob.getNavigation().moveTo(path, 1);
+    }
+
+    private static void isAt(Scene s, Mob mob, double left, double up, double stern) {
+        s.h.assertTrue(s.off(mob).closerThan(new Vec3(left, up, stern), 0.6) && Math.abs(s.off(mob).y - up) < NEAR, "at " + s.off(mob) + " instead of " + left + " " + up + " " + stern);
+    }
+
+    /**
+     * The server holds mobs, and what is dropped, to its floor and walls; it lifts them onto its floor as it comes down
+     * round them. Shut, there is no way in or out for them.
+     */
+    @GameTest(template = ROOM, timeoutTicks = 200)
+    public static void mobsAndThingsAreHeldToIt(GameTestHelper h) {
+        Scene s = Scene.call(h, Direction.NORTH, 20);
+        Vindicator under = s.mob(EntityType.VINDICATOR, 0, 0, 1), beside = s.mob(EntityType.VINDICATOR, 4, 0, 1);
+        s.watch(beside);
+        h.startSequence()
+                .thenExecuteAfter(24, () -> {
+                    h.assertTrue(Math.abs(s.off(under).y - 1) < NEAR, "one under it is at " + s.off(under));
+                    under.move(MoverType.SELF, s.left().scale(4));
+                    h.assertTrue(Math.abs(s.off(under).x - (23 / 16.0 - 0.3)) < NEAR, "one inside went through the wall: " + s.off(under));
+                    beside.move(MoverType.SELF, s.left().scale(-4));
+                    h.assertTrue(Math.abs(s.off(beside).x - (25 / 16.0 + 0.3)) < NEAR, "one outside went through the wall: " + s.off(beside));
+                    Vec3 in = s.place(0, 1, 0);
+                    Path path = beside.getNavigation().createPath(in.x, in.y, in.z, 0);
+                    h.assertFalse(path != null && path.canReach(), "there is a way in though it is shut");
+                })
+                .thenExecuteAfter(30, () -> {
+                    Vec3 in = s.place(0, 1, 0);
+                    Path path = beside.getNavigation().createPath(in.x, in.y, in.z, 0);
+                    h.assertTrue(path != null && path.canReach(), "there is no way in though it is open");
+                    ItemEntity dropped = new ItemEntity(h.getLevel(), in.x, in.y + 1, in.z, new ItemStack(Items.APPLE), 0, 0, 0);
+                    h.getLevel().addFreshEntity(dropped);
+                    h.runAfterDelay(20, () -> {
+                        h.assertTrue(Math.abs(s.off(dropped).y - 1) < NEAR, "what is dropped in it is at " + s.off(dropped));
+                        dropped.discard();
+                        s.leave();
+                    });
+                })
+                .thenExecuteAfter(20 + FerryFlight.SHUTTING + 10, () -> h.assertTrue(Math.abs(s.off(under).y) < NEAR, "one it leaves behind is at " + s.off(under)))
+                .thenSucceed();
     }
 
     /** Standing on its floor is standing on the ground: the server does not throw people out for flying. */

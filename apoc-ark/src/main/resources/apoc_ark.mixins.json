@@ -9,16 +9,20 @@
     "EntityMixin",
     "FireBlockMixin",
     "FlowingFluidMixin",
+    "GroundPathNavigationMixin",
     "LevelMixin",
     "LevelWeatherMixin",
     "NetherPortalBlockMixin",
+    "PathNavigationMixin",
+    "PathfindingContextMixin",
     "PistonBaseBlockMixin",
     "PlayerMixin",
     "PlayerRidingMixin",
     "ServerGamePacketListenerImplMixin",
     "ServerLevelMixin",
     "ServerLevelWeatherMixin",
-    "ServerPlayerMixin"
+    "ServerPlayerMixin",
+    "WalkNodeEvaluatorMixin"
   ],
   "client": [
     "LevelRendererCloudsMixin"

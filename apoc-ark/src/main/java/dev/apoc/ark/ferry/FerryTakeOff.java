@@ -1,5 +1,6 @@
 package dev.apoc.ark.ferry;
 
+import dev.apoc.ark.travel.Companions;
 import dev.apoc.fx.CameraPoint;
 import dev.apoc.fx.CameraShot;
 import dev.apoc.fx.CameraShots;
@@ -13,6 +14,7 @@ import net.minecraft.world.phys.Vec3;
  * What the passengers see as the ferry takes them off: the screen goes black, and they sit on its benches, its doors
  * shutting; the camera goes along the left bench's faces from the stern to the bow, where it turns round to them all;
  * then it stands outside and watches the ferry lift off and fly away, until the screen goes white. Everyone else sees them sit there and fly off.
+ * Their companions sit with them ({@link Companions#withThem}).
  */
 final class FerryTakeOff {
     /** The black: ticks until it is full, full, and until it is gone. */
@@ -40,7 +42,7 @@ final class FerryTakeOff {
         if (tick == 0) {
             passengers.forEach(p -> ScreenFx.cover(p, ScreenCover.black(BLACK_IN, BLACK_HOLD, BLACK_OUT)));
         } else if (tick == SITS) {
-            for (int i = 0; i < passengers.size(); i++) FerrySeat.seat(ferry, passengers.get(i), i);
+            FerrySeat.all(ferry, Companions.withThem(passengers));
             // An open screen would hide it all.
             passengers.forEach(ServerPlayer::closeContainer);
             play(passengers, aboard(ferry, STERN, STERN_LOOKS).timing(0, 2 * WAIT, 0));

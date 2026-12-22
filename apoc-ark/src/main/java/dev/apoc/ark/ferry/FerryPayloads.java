@@ -27,7 +27,7 @@ public final class FerryPayloads {
     /**
      * Opens the ferry screen.
      *
-     * @param desk       the desk used, sent back with the choice
+     * @param desk       the desk used, or the block under a ferry whose panel was, sent back with the choice
      * @param berth      the number of the berth it sends off, to show; 0 when the ark has only the one
      * @param area       the landing area: the map is centred on its anchor, where the camp is
      * @param safehouses the safehouses it flies to, by their generators
@@ -49,7 +49,7 @@ public final class FerryPayloads {
 
     /**
      * Where the player sends the ferry: {@link PodLaunches#CAMP}, or {@link FerryBerth#SAFEHOUSE} with its generator.
-     * Which ferry is the desk's: the server looks that up again ({@link FerryBerth#deskBerth}).
+     * Which ferry is the desk's, or the one they are in: the server looks that up again ({@link FerryDesks#choose}).
      */
     public record FerryChoice(BlockPos desk, ResourceLocation to, BlockPos target) implements CustomPacketPayload {
         public static final Type<FerryChoice> TYPE = new Type<>(ApocArk.id("ferry_choice"));
