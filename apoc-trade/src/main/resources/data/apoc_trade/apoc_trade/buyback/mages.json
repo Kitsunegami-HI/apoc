@@ -12,6 +12,13 @@
         {"ingredient": {"item": "minecraft:glowstone_dust"}},
         {"ingredient": {"item": "minecraft:lapis_lazuli"}}
       ]
+    },
+    "relics": {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_anomaly"}],
+      "full": 3000,
+      "items": [
+        {"ingredient": {"tag": "apoc:relic"}}
+      ]
     }
   }
 }

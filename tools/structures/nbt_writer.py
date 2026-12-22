@@ -753,6 +753,8 @@ def _infer_tag(val) -> tuple[int, object]:
         return 1, 1 if val else 0
     if isinstance(val, int):
         return 3, val
+    if isinstance(val, float):
+        return 6, val
     if isinstance(val, str):
         return 8, val
     if isinstance(val, dict):
@@ -779,6 +781,8 @@ def _encode_payload(tag_type: int, val) -> bytes:
         return struct.pack(">i", int(val))
     if tag_type == 4:
         return struct.pack(">q", int(val))
+    if tag_type == 6:
+        return struct.pack(">d", float(val))
     if tag_type == 8:
         return _encode_str(str(val))
     if tag_type == 9:
@@ -864,7 +868,14 @@ class StructureBuilder:
         self.sy = sy
         self.sz = sz
         self.cells: dict[tuple[int, int, int], tuple[str, dict[str, str], dict | None]] = {}
+        self.entities: list[tuple[tuple[float, float, float], dict]] = []
         self.fill(0, 0, 0, sx - 1, sy - 1, sz - 1, "minecraft:structure_void")
+
+    def entity(self, x: float, y: float, z: float, nbt: dict) -> None:
+        """An entity with its feet at (x, y, z), in blocks from the structure's corner; nbt with its id, without Pos."""
+        if not (0 <= x < self.sx and 0 <= y < self.sy and 0 <= z < self.sz):
+            raise IndexError(f"Entity out of structure bounds {(x, y, z)} in {(self.sx, self.sy, self.sz)}")
+        self.entities.append(((x, y, z), nbt))
 
     def set(self, x: int, y: int, z: int, name: str, props: dict[str, str] | None = None, nbt: dict | None = None) -> None:
         if not (0 <= x < self.sx and 0 <= y < self.sy and 0 <= z < self.sz):
@@ -1240,7 +1251,11 @@ class StructureBuilder:
             "size": nbt_list(3, [self.sx, self.sy, self.sz]),
             "palette": nbt_list(10, palette_tags),
             "blocks": nbt_list(10, blocks),
-            "entities": nbt_list(10, []),
+            "entities": nbt_list(10, [{
+                "pos": nbt_list(6, [float(v) for v in at]),
+                "blockPos": nbt_list(3, [int(v) for v in at]),
+                "nbt": nbt_compound(nbt),
+            } for at, nbt in self.entities]),
         }
         raw = encode_root_compound(root)
         with gzip.GzipFile(filename=out_path, mode="wb", mtime=0) as f:

@@ -106,6 +106,11 @@ public final class ApocTags {
         public static final TagKey<DamageType> BLUNT = tag("blunt");
         /** Bites: infection. */
         public static final TagKey<DamageType> BITE = tag("bite");
+        /**
+         * Leaves nothing to save: a player dies of it outright, never downed, and a hired companion counts as dead at once
+         * rather than waiting to be rescued (crushed by an anomaly). Lib 1.42.0.
+         */
+        public static final TagKey<DamageType> BEYOND_RESCUE = tag("beyond_rescue");
 
         private DamageTypes() {}
 

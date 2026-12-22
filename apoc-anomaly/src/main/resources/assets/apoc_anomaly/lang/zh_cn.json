@@ -1,0 +1,18 @@
+{
+  "block.apoc_anomaly.anomaly_marker": "异象标记",
+  "block.apoc_anomaly.relic_light": "遗物的光",
+  "block.apoc_anomaly.relic_marker": "遗物标记",
+  "entity.apoc_anomaly.anomaly": "异象",
+  "entity.apoc_anomaly.floating_piece": "漂浮的碎块",
+  "entity.apoc_anomaly.lying_relic": "遗物",
+  "entity.apoc_anomaly.bolt": "螺栓",
+  "item.apoc_anomaly.bolt": "螺栓",
+  "item.apoc_anomaly.bolt.tip.1": "扔出去探路，异象会对它起反应",
+  "item.apoc_anomaly.glow_icosahedron": "辉光二十面体",
+  "item.apoc_anomaly.glow_icosahedron.tip.1": "二十个面没有一处磨损，里面的光随心跳明灭",
+  "item.apoc_anomaly.glow_icosahedron.tip.2": "离得近的人都会受到辐射",
+  "death.attack.apoc_anomaly.crushed": "%1$s被死亡区压碎了",
+  "subtitles.apoc_anomaly.crusher.hum": "死亡区：低鸣",
+  "subtitles.apoc_anomaly.crusher.goes_off": "死亡区：合拢",
+  "subtitles.apoc_anomaly.crusher.returns": "死亡区：重新聚拢"
+}
