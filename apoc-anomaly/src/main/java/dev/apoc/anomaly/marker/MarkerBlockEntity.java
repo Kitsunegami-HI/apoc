@@ -1,6 +1,7 @@
 package dev.apoc.anomaly.marker;
 
 import dev.apoc.anomaly.field.AnomalyEntity;
+import dev.apoc.lib.service.BuildingQuery;
 import dev.apoc.lib.service.RegionQuery;
 import java.util.OptionalLong;
 import javax.annotation.Nullable;
@@ -16,8 +17,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * What an anomaly's and a relic's marker have in common: what it brings is drawn once for every refresh of the map (its
- * region's epoch), with nobody near to see it change, and stays with the marker: it is not saved itself, but brought
+ * What an anomaly's and a relic's marker have in common: what it brings is drawn once for every refresh of the map (the
+ * epoch its building or region is in), with nobody near to see it change, and stays with the marker: it is not saved itself, but brought
  * again as the marker loads, and gone when the marker is.
  */
 public abstract class MarkerBlockEntity extends BlockEntity {
@@ -25,6 +26,8 @@ public abstract class MarkerBlockEntity extends BlockEntity {
     private static @Nullable RegionQuery testRegions;
 
     private OptionalLong epoch = OptionalLong.empty();
+    /** Where the time of the building it is in is told; null until first asked. */
+    private @Nullable BlockPos home;
     private int ticks;
 
     protected MarkerBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
@@ -45,7 +48,8 @@ public abstract class MarkerBlockEntity extends BlockEntity {
     void tick() {
         // At once as it loads: whoever comes finds it there already.
         if (ticks++ % LOOK != 0 || !(level instanceof ServerLevel server)) return;
-        long now = (testRegions != null ? testRegions : RegionQuery.get()).at(server, worldPosition).epoch();
+        if (home == null) home = BuildingQuery.get().home(server, worldPosition);
+        long now = (testRegions != null ? testRegions : RegionQuery.get()).at(server, home).epoch();
         if (epoch.isEmpty() || epoch.getAsLong() != now && !server.hasNearbyAlivePlayer(worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, AnomalyEntity.WATCHED)) {
             epoch = OptionalLong.of(now);
             redraw(server);
