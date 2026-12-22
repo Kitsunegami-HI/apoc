@@ -41,7 +41,7 @@ public record LootPool(ResourceLocation theme, List<ExtraCodecs.TagOrElementLoca
      * @param worth  what one is worth where nobody knows better ({@link LootByValue#worth}): without apoc-trade, say
      */
     public record Entry(ItemStack item, int max, double weight, Optional<Double> worth) {
-        static final Codec<Entry> CODEC = RecordCodecBuilder.create(i -> i.group(
+        public static final Codec<Entry> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.withAlternative(ItemStack.SINGLE_ITEM_CODEC, BuiltInRegistries.ITEM.byNameCodec(), ItemStack::new).fieldOf("item").forGetter(Entry::item),
                 Codec.intRange(1, 64).optionalFieldOf("max", 1).forGetter(Entry::max),
                 Codec.doubleRange(0.001, 1000).optionalFieldOf("weight", 10.0).forGetter(Entry::weight),

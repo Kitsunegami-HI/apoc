@@ -69,9 +69,9 @@ public final class SpawnMarkers {
     /** Places tried for each monster in one look. */
     private static final int ATTEMPTS = 16;
     /** How far from the first of a squad, each way, those with it come. */
-    private static final int WITH = 4;
+    static final int WITH = 4;
     /** How many spots one that comes with another tries, those it finds refused. */
-    private static final int MEMBER_TRIES = 4;
+    static final int MEMBER_TRIES = 4;
 
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ApocRaid.MODID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ApocRaid.MODID);
@@ -253,7 +253,7 @@ public final class SpawnMarkers {
     }
 
     /** Somewhere within {@code radius} blocks of {@code at} (each way) that {@code place} takes, its height first; null if none was found. */
-    private static @Nullable BlockPos spot(ServerLevel level, EntityType<?> type, BlockPos at, int radius, RandomSource random, Predicate<BlockPos> place) {
+    static @Nullable BlockPos spot(ServerLevel level, EntityType<?> type, BlockPos at, int radius, RandomSource random, Predicate<BlockPos> place) {
         for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
             BlockPos column = at.offset(Mth.randomBetweenInclusive(random, -radius, radius), 0, Mth.randomBetweenInclusive(random, -radius, radius));
             if (!level.isPositionEntityTicking(column)) continue;

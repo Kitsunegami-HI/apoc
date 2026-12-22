@@ -13,6 +13,7 @@ import dev.apoc.raid.noise.NoiseRules;
 import dev.apoc.raid.region.RegionRules;
 import dev.apoc.raid.disaster.DisasterRules;
 import dev.apoc.raid.secure.SecureBox;
+import dev.apoc.raid.supply.SupplyRules;
 import dev.apoc.raid.surge.SurgeRules;
 import java.util.EnumMap;
 import java.util.List;
@@ -680,6 +681,85 @@ public final class RaidConfig {
     }
 
     static {
+        BUILDER.comment("Supply drops. Survivors' supplies come by themselves, up to twice between one refresh of the map and the next, or to a",
+                "survivors' flare: a plane flies over, a crate comes down under a parachute, and red smoke stands over it until it is",
+                "opened. Minutes are of active time (time with someone online).").push("supply");
+    }
+
+    static final ModConfigSpec.BooleanValue SUPPLY_SCHEDULED = BUILDER
+            .comment("Survivors' supplies come by themselves. Off, only flares and commands bring them.")
+            .define("scheduled", true);
+
+    static final ModConfigSpec.DoubleValue SUPPLY_ROUND_MINUTES = BUILDER
+            .comment("With the surge off (surge.enabled), nothing refreshes the map: then a new round of drops begins this often, and",
+                    "what the last one left is gone.")
+            .defineInRange("roundMinutes", SupplyRules.DEFAULT.roundMinutes(), 1, 100_000);
+
+    static final ModConfigSpec.DoubleValue SUPPLY_FIRST_FROM = BUILDER
+            .comment("The first roll of a round comes between firstFrom and firstTo minutes after the refresh, the second between secondFrom",
+                    "and secondTo. One that comes due while nobody is outside waits until somebody is.")
+            .defineInRange("firstFrom", SupplyRules.DEFAULT.firstFrom(), 0, 100_000);
+    static final ModConfigSpec.DoubleValue SUPPLY_FIRST_TO = BUILDER.defineInRange("firstTo", SupplyRules.DEFAULT.firstTo(), 0, 100_000);
+    static final ModConfigSpec.DoubleValue SUPPLY_SECOND_FROM = BUILDER.defineInRange("secondFrom", SupplyRules.DEFAULT.secondFrom(), 0, 100_000);
+    static final ModConfigSpec.DoubleValue SUPPLY_SECOND_TO = BUILDER.defineInRange("secondTo", SupplyRules.DEFAULT.secondTo(), 0, 100_000);
+
+    static final ModConfigSpec.DoubleValue SUPPLY_CHANCE = BUILDER
+            .comment("The chance that a roll brings a crate, give or take up to chanceSpread, drawn anew for each roll.")
+            .defineInRange("chance", SupplyRules.DEFAULT.chance(), 0, 1);
+    static final ModConfigSpec.DoubleValue SUPPLY_CHANCE_SPREAD = BUILDER.defineInRange("chanceSpread", SupplyRules.DEFAULT.chanceSpread(), 0, 1);
+
+    static final ModConfigSpec.IntValue SUPPLY_SITE_RADIUS = BUILDER
+            .comment("How far from the ark's anchorage they come down, in blocks along x and along z: as far as its pods land, by default.",
+                    "Without an ark, from someone who is outside.")
+            .defineInRange("siteRadius", SupplyRules.DEFAULT.siteRadius(), 16, 4096);
+
+    static final ModConfigSpec.IntValue SUPPLY_FLARE_RADIUS = BUILDER
+            .comment("How far from where a survivors' flare was fired its crate comes down.")
+            .defineInRange("flareRadius", SupplyRules.DEFAULT.flareRadius(), 8, 1024);
+
+    static final ModConfigSpec.DoubleValue SUPPLY_FLARE_LOUDNESS = BUILDER
+            .comment("How loud a survivors' flare is as it is fired (a noise event, in blocks).")
+            .defineInRange("flareLoudness", SupplyRules.DEFAULT.flareLoudness(), 0, 512);
+
+    static final ModConfigSpec.DoubleValue SUPPLY_LOUDNESS = BUILDER
+            .comment("How loud a crate is as it lands: it draws the director's spawns, and calls a wave to whoever is there first.")
+            .defineInRange("loudness", SupplyRules.DEFAULT.loudness(), 0, 512);
+
+    static final ModConfigSpec.IntValue SUPPLY_WAVE_SIZE = BUILDER
+            .comment("The horde it asks apoc-mobs for. Without one, the director takes three looks around those there instead.")
+            .defineInRange("waveSize", SupplyRules.DEFAULT.waveSize(), 0, 300);
+
+    static final ModConfigSpec.DoubleValue SUPPLY_PLANE_SPEED = BUILDER
+            .comment("How fast the plane flies, in blocks a second. It is heard for about ten seconds before it is overhead.")
+            .defineInRange("planeSpeed", SupplyRules.DEFAULT.planeSpeed(), 5, 400);
+
+    static final ModConfigSpec.IntValue SUPPLY_FALL_HEIGHT = BUILDER
+            .comment("How high over the ground a crate's parachute opens, and how fast it comes down, in blocks a second.")
+            .defineInRange("fallHeight", SupplyRules.DEFAULT.fallHeight(), 8, 512);
+    static final ModConfigSpec.DoubleValue SUPPLY_FALL_SPEED = BUILDER.defineInRange("fallSpeed", SupplyRules.DEFAULT.fallSpeed(), 0.5, 60);
+
+    static final ModConfigSpec.IntValue SUPPLY_ALONE_RANGE = BUILDER
+            .comment("A crate nobody has opened, with no player within aloneRange blocks for guardMinutes, has a squad of bandits by it",
+                    "(apoc-mobs); after emptyMinutes they have emptied it, and their leader has the few (taken) dearest things in it.",
+                    "Somebody coming near starts the time over.")
+            .defineInRange("aloneRange", SupplyRules.DEFAULT.aloneRange(), 8, 512);
+    static final ModConfigSpec.DoubleValue SUPPLY_GUARD_MINUTES = BUILDER.defineInRange("guardMinutes", SupplyRules.DEFAULT.guardMinutes(), 0, 100_000);
+    static final ModConfigSpec.DoubleValue SUPPLY_EMPTY_MINUTES = BUILDER.defineInRange("emptyMinutes", SupplyRules.DEFAULT.emptyMinutes(), 0, 100_000);
+    static final ModConfigSpec.IntValue SUPPLY_TAKEN = BUILDER.defineInRange("taken", SupplyRules.DEFAULT.taken(), 0, 54);
+
+    static final ModConfigSpec.DoubleValue SUPPLY_JACKPOT = BUILDER
+            .comment("The chance that there is a mythic item in a survivors' crate.")
+            .defineInRange("jackpot", SupplyRules.DEFAULT.jackpot(), 0, 1);
+
+    static final ModConfigSpec.IntValue SUPPLY_SMOKE_HEIGHT = BUILDER
+            .comment("How high the red smoke over a crate stands, in blocks.")
+            .defineInRange("smokeHeight", SupplyRules.DEFAULT.smokeHeight(), 4, 160);
+
+    static {
+        BUILDER.pop();
+    }
+
+    static {
         BUILDER.comment("Nests: a core with its veins over the walls of an infected building, brought by the nest markers in it.",
                 "What a nest calls is the director's monsters, within its budget and caps.").push("nests");
     }
@@ -890,6 +970,17 @@ public final class RaidConfig {
                 SURGE_WARNING.getAsDouble(), SURGE_WAVES.getAsDouble(), SURGE_WAVE_INTERVAL.getAsDouble(), SURGE_EBB.getAsDouble(),
                 aftermathMin, Math.max(aftermathMin, SURGE_AFTERMATH_MAX.getAsDouble()), SURGE_CARRY_OVER.getAsDouble(),
                 SURGE_DEBT_MIASMA.getAsDouble(), SURGE_WAVE_SPAWNS.getAsInt());
+    }
+
+    /** The supply drops' numbers from the config; the defaults until it has loaded. */
+    public static SupplyRules supplies() {
+        if (!SPEC.isLoaded()) return SupplyRules.DEFAULT;
+        return new SupplyRules(SUPPLY_SCHEDULED.getAsBoolean(), SUPPLY_ROUND_MINUTES.getAsDouble(), SUPPLY_FIRST_FROM.getAsDouble(),
+                SUPPLY_FIRST_TO.getAsDouble(), SUPPLY_SECOND_FROM.getAsDouble(), SUPPLY_SECOND_TO.getAsDouble(), SUPPLY_CHANCE.getAsDouble(),
+                SUPPLY_CHANCE_SPREAD.getAsDouble(), SUPPLY_SITE_RADIUS.getAsInt(), SUPPLY_FLARE_RADIUS.getAsInt(), SUPPLY_FLARE_LOUDNESS.getAsDouble(),
+                SUPPLY_LOUDNESS.getAsDouble(), SUPPLY_WAVE_SIZE.getAsInt(), SUPPLY_PLANE_SPEED.getAsDouble(), SUPPLY_FALL_HEIGHT.getAsInt(),
+                SUPPLY_FALL_SPEED.getAsDouble(), SUPPLY_ALONE_RANGE.getAsInt(), SUPPLY_GUARD_MINUTES.getAsDouble(), SUPPLY_EMPTY_MINUTES.getAsDouble(),
+                SUPPLY_TAKEN.getAsInt(), SUPPLY_JACKPOT.getAsDouble(), SUPPLY_SMOKE_HEIGHT.getAsInt());
     }
 
     /** The disaster schedule's numbers from the config; the defaults until it has loaded. */

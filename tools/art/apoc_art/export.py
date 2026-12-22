@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 
 from . import (arkkit, arkstyle, armour, gear, ordnance, ball_turret, bench, boss, bunker_kit, coastal_kit, commercial_kit, containers, drugs, emplacements, facility, facility_military, ferry, generator, goods, hazmat, hud,
-               infected, loot, mags, medical, medical_facility_kit, merchants, nest, optics, pad, pod, prepper_kit, raid_loot_export, raider, rounds, senryou, suit, surgery, trade, ui)
+               infected, loot, mags, medical, medical_facility_kit, merchants, nest, optics, pad, pod, prepper_kit, raid_loot_export, raider, rounds, senryou, suit, supply, surgery, trade, ui)
 
 SOURCES = {
     'ark': (pod, ferry, arkkit, arkstyle, raider),
@@ -22,7 +22,7 @@ SOURCES = {
     'mobs': (infected, boss),
     'optics': (optics,),
     'gear': (gear, ordnance),
-    'raid': (loot, containers, pad, goods, raid_loot_export, nest),
+    'raid': (loot, containers, pad, goods, raid_loot_export, nest, supply),
     'trade': (trade, merchants, senryou),
     'ui': (ui,),
 }

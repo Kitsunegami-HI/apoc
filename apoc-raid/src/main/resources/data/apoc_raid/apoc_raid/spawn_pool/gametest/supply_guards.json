@@ -1,0 +1,6 @@
+{
+  "marker_only": true,
+  "entries": [
+    {"entity": "minecraft:husk", "role": "scavenger", "with": [{"entity": "minecraft:husk"}, {"entity": "minecraft:husk"}]}
+  ]
+}

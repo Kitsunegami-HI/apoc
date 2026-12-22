@@ -45,6 +45,7 @@ import dev.apoc.raid.sortie.SortieSummary;
 import dev.apoc.raid.sortie.Sorties;
 import dev.apoc.raid.squad.RaidSquadControl;
 import dev.apoc.raid.squad.RaidSquadView;
+import dev.apoc.raid.supply.Supplies;
 import dev.apoc.raid.surge.Surges;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
@@ -99,6 +100,7 @@ public final class ApocRaid {
         Disasters.register(modBus);
         DirectorIndex.register(modBus);
         SpawnMarkers.register(modBus);
+        Supplies.register(modBus);
         Nesting.register(modBus);
         // raid owns regions; the other mods ask through the lib.
         ApocServices.provide(RegionQuery.KEY, RaidRegionQuery.INSTANCE, MODID);

@@ -1,0 +1,11 @@
+{
+  "weight": 16,
+  "rows": 3,
+  "rolls": [
+    {"times": 2, "from": [
+      {"budget": 150, "pools": ["apoc_raid:military/medicine_medical"]},
+      {"fallback": true, "budget": 60, "pools": ["apoc_raid:military/medicine"]}
+    ]},
+    {"from": [{"budget": 120, "pools": ["apoc_raid:military/medical_goods"]}]}
+  ]
+}

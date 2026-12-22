@@ -1,0 +1,12 @@
+{
+  "weight": 14,
+  "rows": 3,
+  "rolls": [
+    {"times": 2, "from": [
+      {"budget": 130, "pools": ["apoc_raid:military/mechanical"]},
+      {"budget": 150, "pools": ["apoc_raid:military/electronics"]}
+    ]},
+    {"from": [{"budget": 130, "pools": ["apoc_raid:military/goods"]}]},
+    {"from": [{"budget": 50, "pools": ["apoc_raid:military/household"]}]}
+  ]
+}

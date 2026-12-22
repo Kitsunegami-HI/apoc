@@ -2,10 +2,10 @@ package dev.apoc.raid.client;
 
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidClientConfig;
-import dev.apoc.raid.corpse.Corpse;
 import dev.apoc.raid.loot.SearchContainerBlock;
 import dev.apoc.raid.loot.world.SearchableBlocks;
 import dev.apoc.raid.search.SearchHints;
+import dev.apoc.raid.search.SearchableEntity;
 import dev.apoc.ui.client.UiDraw;
 import dev.apoc.ui.client.UiSkin;
 import java.util.HashMap;
@@ -41,7 +41,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * with {@code searchHints} off in the client config.
  *
  * <p>When the crosshair comes onto a block that may be a container (raid's own; one the server's data names, wherever it
- * is) or onto a corpse, the client asks the server once and keeps the answer a few seconds; it asks again after a screen
+ * is) or onto a corpse or a supply crate, the client asks the server once and keeps the answer a few seconds; it asks again after a screen
  * closes (the player may have searched it) and when their game mode changes.
  */
 @EventBusSubscriber(modid = ApocRaid.MODID, value = Dist.CLIENT)
@@ -83,7 +83,7 @@ public final class SearchHintHud {
         } else if (hit instanceof EntityHitResult on && hit.getType() == HitResult.Type.ENTITY) {
             Entity entity = on.getEntity();
             if (entity instanceof PartEntity<?> part) entity = part.getParent();
-            if (entity instanceof Corpse) return SearchHints.Target.entity(entity.getId());
+            if (entity instanceof SearchableEntity) return SearchHints.Target.entity(entity.getId());
         }
         return null;
     }

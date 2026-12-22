@@ -41,6 +41,24 @@
       { "name": "minecraft:item/elytra/elytra_loop", "pitch": 0.6 }
     ]
   },
+  "supply.plane": {
+    "subtitle": "subtitles.apoc_raid.supply.plane",
+    "sounds": [
+      { "name": "apoc_raid:supply/plane", "attenuation_distance": 640 }
+    ]
+  },
+  "supply.land": {
+    "subtitle": "subtitles.apoc_raid.supply.land",
+    "sounds": [
+      { "name": "apoc_raid:supply/land", "attenuation_distance": 96 }
+    ]
+  },
+  "supply.open": {
+    "subtitle": "subtitles.apoc_raid.supply.open",
+    "sounds": [
+      "apoc_raid:supply/open"
+    ]
+  },
   "nest.heartbeat": {
     "subtitle": "subtitles.apoc_raid.nest.heartbeat",
     "sounds": [

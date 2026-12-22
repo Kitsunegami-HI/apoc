@@ -1,0 +1,14 @@
+{
+  "weight": 8,
+  "rows": 1,
+  "rolls": [
+    {"times": 2, "from": [
+      {"budget": 160, "pools": ["apoc_raid:supply/vaccine"]},
+      {"fallback": true, "budget": 60, "pools": ["apoc_raid:military/medicine"]}
+    ]},
+    {"from": [{"budget": 70, "items": [
+      {"item": "apoc_raid:blood_cooler", "weight": 6, "worth": 65},
+      {"item": "apoc_raid:syringe_pack", "max": 3, "weight": 10, "worth": 7}
+    ]}]}
+  ]
+}
