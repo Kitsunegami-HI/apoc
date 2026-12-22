@@ -89,7 +89,7 @@ public final class SurgeScenes {
 
     /** Hands the client a state as if the server had sent it. */
     private static void receive(SurgePhase phase, long elapsed, long length) {
-        SurgeSky.receive(new SurgeSync(phase, elapsed, length, List.of(ResourceLocation.withDefaultNamespace("overworld"))));
+        SurgeSky.receive(new SurgeSync(phase, elapsed, length, 1, 6, List.of(ResourceLocation.withDefaultNamespace("overworld"))));
     }
 
     private static void command(String... commands) {

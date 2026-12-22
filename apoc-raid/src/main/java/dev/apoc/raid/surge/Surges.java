@@ -148,14 +148,21 @@ public final class Surges {
     /**
      * Where the clock stands, for commands and tests.
      *
-     * @param left active ticks left in the phase
+     * @param inSeason which surge of its season it is, or the last was, from 1
+     * @param left     active ticks left in the phase
      */
-    public record Status(SurgePhase phase, int surge, int wave, int debt, long left) {}
+    public record Status(SurgePhase phase, int surge, int inSeason, int wave, int debt, long left) {}
 
     public static Status status(MinecraftServer server) {
         SurgeClock c = clock(server);
-        if (c == null) return new Status(SurgePhase.CALM, 0, 0, 0, 0);
-        return new Status(phase(server), c.surge(), c.wave(), c.debt(), c.left(Regions.now(server)));
+        if (c == null) return new Status(SurgePhase.CALM, 0, 0, 0, 0, 0);
+        return new Status(phase(server), c.surge(), RaidConfig.surge().inSeason(c.surge()), c.wave(), c.debt(), c.left(Regions.now(server)));
+    }
+
+    /** How large the waves are now, next to those of a season's first surge; 1 while there are none. */
+    public static double scale(MinecraftServer server) {
+        SurgeClock c = clock(server);
+        return c == null || phase(server) != SurgePhase.WAVE ? 1 : RaidConfig.surge().scale(c.surge());
     }
 
     /**
@@ -212,7 +219,7 @@ public final class Surges {
         for (SurgeClock.Step step : steps) {
             if (step instanceof SurgeClock.Step.Phase p) {
                 enter(server, p);
-                NeoForge.EVENT_BUS.post(new SurgeEvent.PhaseChanged(server, p.from(), p.to(), p.surge()));
+                NeoForge.EVENT_BUS.post(new SurgeEvent.PhaseChanged(server, p.from(), p.to(), RaidConfig.surge().inSeason(p.surge())));
                 sync(server, null);
                 LOG.info("Surge {}: {} -> {}", p.surge(), p.from().getSerializedName(), p.to().getSerializedName());
             } else if (step instanceof SurgeClock.Step.Wave w) {
@@ -230,6 +237,7 @@ public final class Surges {
                 for (ServerPlayer player : surfacePlayers(server)) {
                     if (player.isSleeping()) player.stopSleepInBed(true, true);
                     player.sendSystemMessage(Component.translatable("apoc_raid.surge.warning"));
+                    if (rules.peaceAfter(p.surge())) player.sendSystemMessage(Component.translatable("apoc_raid.surge.last"));
                     player.playNotifySound(SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 64, 1);
                 }
             }
@@ -238,7 +246,7 @@ public final class Surges {
             case AFTERMATH -> {
                 if (p.from() == SurgePhase.EBB) withdraw(server, rules);
                 Regions.endSurge(server);
-                tell(server, "apoc_raid.surge.aftermath");
+                tell(server, rules.peaceAfter(p.surge()) ? "apoc_raid.surge.peace" : "apoc_raid.surge.aftermath");
             }
             case CALM -> {}
         }
@@ -250,7 +258,7 @@ public final class Surges {
 
     /**
      * One wave: each cluster of players in the dimensions cut into regions where natural spawning runs gets a visit of
-     * {@code waveSpawnsPerPlayer} per player, each player weighed by their difficulty, how long they have stayed out and
+     * {@code waveSpawnsPerPlayer} per player, times how large this surge is in its season, each player weighed by their difficulty, how long they have stayed out and
      * the world's setting ({@link Pressure#factor}), plus what earlier surges carried over in the region it stands in: at
      * most {@code waveSpawnsPerPlayer} per player in it (times their difficulty's count factor) each wave, the clusters of
      * one region taking it in turn. The first {@link #VISITS_PER_TICK} come now, the rest over the next ticks; what the
@@ -260,7 +268,7 @@ public final class Surges {
         VISITS.clear();
         SurgeClock c = clock(server);
         double radius = settings.clusterRadius();
-        int perPlayer = RaidConfig.surge().waveSpawnsPerPlayer();
+        double perPlayer = RaidConfig.surge().waveSpawnsPerPlayer() * scale(server);
         DifficultyRules rules = RaidConfig.difficulty();
         // What each region still owes to this wave's visits, as they take it.
         Map<ResourceKey<Level>, Map<Long, Integer>> owed = new HashMap<>();
@@ -470,8 +478,8 @@ public final class Surges {
         if (c == null) return;
         long now = Regions.now(server);
         boolean on = RaidConfig.surge().enabled();
-        SurgeSync payload = on ? new SurgeSync(c.phase(), c.elapsed(now), c.length(), RaidConfig.regions().dimensions())
-                : new SurgeSync(SurgePhase.CALM, 0, 1, RaidConfig.regions().dimensions());
+        SurgeSync payload = on ? new SurgeSync(c.phase(), c.elapsed(now), c.length(), RaidConfig.surge().inSeason(c.surge()), RaidConfig.surge().season().surges(), RaidConfig.regions().dimensions())
+                : new SurgeSync(SurgePhase.CALM, 0, 1, 0, 0, RaidConfig.regions().dimensions());
         // Only to clients that have apoc-raid: the payload is optional, so others joined without it.
         for (ServerPlayer player : only != null ? List.of(only) : server.getPlayerList().getPlayers()) {
             if (player.connection != null && player.connection.hasChannel(SurgeSync.TYPE)) PacketDistributor.sendToPlayer(player, payload);

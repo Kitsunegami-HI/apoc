@@ -144,7 +144,7 @@ public final class SurgeClock extends SavedData {
         if (phaseEnd < 0) {
             phase = SurgePhase.CALM;
             phaseStart = now;
-            phaseEnd = now + rules.length(SurgePhase.CALM, random);
+            phaseEnd = now + rules.length(SurgePhase.CALM, surge, random);
         }
         while (steps.size() < MAX_STEPS) {
             if (phase == SurgePhase.WAVE && nextWaveAt <= now && nextWaveAt < phaseEnd) {
@@ -191,7 +191,7 @@ public final class SurgeClock extends SavedData {
         if (from == SurgePhase.CALM && to != SurgePhase.CALM) surge++;
         phase = to;
         phaseStart = at;
-        phaseEnd = at + rules.length(to, random);
+        phaseEnd = at + rules.length(to, surge, random);
         if (to == SurgePhase.WAVE) {
             wave = 0;
             nextWaveAt = at;
