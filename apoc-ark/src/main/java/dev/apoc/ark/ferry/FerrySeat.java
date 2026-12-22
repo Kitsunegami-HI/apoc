@@ -62,9 +62,9 @@ public final class FerrySeat extends Entity {
             return at(ferry, left, up());
         }
 
-        /** Where one stands who gets off it, or is about to sit down: on the floor between the benches. */
+        /** Where one stands who gets off it, or is about to sit down: on the floor between the benches, in the blocks along its middle. */
         Vec3 before(Ferry ferry) {
-            return at(ferry, bench ? Math.signum(left) * 0.5 : left, 1);
+            return at(ferry, bench ? Math.signum(left) * 0.4 : left, 1);
         }
 
         private Vec3 at(Ferry ferry, double left, double up) {
@@ -114,14 +114,13 @@ public final class FerrySeat extends Entity {
 
     /**
      * The places in {@code ferry} for those who come with someone, in order: on the benches, as long as that leaves one for
-     * each player in the cabin who stands; then on the floor by the doors.
+     * each player in the cabin who stands; only then on the floor by the doors.
      */
     private static List<Integer> forFollowers(Ferry ferry) {
         List<Integer> free = free(ferry);
         long benches = free.stream().filter(place -> place < BENCHES).count();
         long stand = ferry.level().players().stream().filter(p -> !p.isSpectator() && !(p.getVehicle() instanceof FerrySeat) && ferry.inside(p)).count();
-        long theirs = Math.max(0, benches - stand);
-        return IntStream.range(0, free.size()).filter(i -> i < theirs || free.get(i) >= BENCHES).mapToObj(free::get).toList();
+        return benches > stand ? free.subList(0, (int) (benches - stand)) : free.stream().filter(place -> place >= BENCHES).toList();
     }
 
     /** Where someone who comes with another walks to in {@code ferry} to take a place ({@link #follow}); empty if it is about to leave, or full. */

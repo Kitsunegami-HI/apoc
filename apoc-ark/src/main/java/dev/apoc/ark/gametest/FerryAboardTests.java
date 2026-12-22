@@ -1,6 +1,7 @@
 package dev.apoc.ark.gametest;
 
 import dev.apoc.ark.ApocArk;
+import dev.apoc.ark.ferry.Ferries;
 import dev.apoc.ark.ferry.Ferry;
 import dev.apoc.ark.ferry.FerryBerth;
 import dev.apoc.ark.ferry.FerryDesks;
@@ -11,13 +12,13 @@ import dev.apoc.ark.landing.PodLaunches;
 import dev.apoc.lib.event.PickupEvent;
 import dev.apoc.lib.service.CompanionQuery;
 import dev.apoc.lib.service.CraftCabin;
-import dev.apoc.lib.service.PickupQuery;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
@@ -35,7 +36,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.monster.Vindicator;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -54,8 +54,6 @@ public final class FerryAboardTests {
     /** Each has a berth, and those on both, to itself. */
     static final String CREW = "apoc_ark.ferry_crew", PANEL = "apoc_ark.ferry_panel";
     private static final int DOWN = 8;
-    /** Where the pad at the camp is. */
-    private static final BlockPos CAMP_PAD = new BlockPos(258, FerryBerthTests.FEET - 1, 252);
 
     private FerryAboardTests() {}
 
@@ -239,9 +237,7 @@ public final class FerryAboardTests {
                 .thenWaitUntil(() -> FerryBerthTests.waitsAt(h, 0))
                 .thenExecute(() -> {
                     FerryBerthTests.clearBerths(h);
-                    ServerLevel surface = FerryBerthTests.surface(h);
-                    for (BlockPos p : BlockPos.betweenClosed(CAMP_PAD.offset(-3, 0, -3), CAMP_PAD.offset(3, 0, 3))) surface.setBlock(p, Blocks.STONE.defaultBlockState(), 2);
-                    FerryBerthTests.PADS.add(new PickupQuery.Pad(CAMP_PAD, 3));
+                    FerryBerthTests.campPad(FerryBerthTests.surface(h), true);
                     him[0] = aboard(h, 0);
                 })
                 .thenWaitUntil(() -> ferryAt(him[0].serverLevel(), FerryBerthTests.berth(h, 0).pos()))
@@ -278,9 +274,11 @@ public final class FerryAboardTests {
                         StandInDuty.hire(w, null);
                         w.discard();
                     });
-                    FerryBerthTests.PADS.clear();
                     TestPlayers.leave(neighbour[0]);
+                    Ferries.arrived(him[0]);
                 })
+                .thenWaitUntil(() -> h.assertTrue(Ferries.visiting(GlobalPos.of(Level.OVERWORLD, FerryBerthTests.CAMP_PAD)).isEmpty(), "the ferry is still at the pad"))
+                .thenExecute(() -> FerryBerthTests.campPad(FerryBerthTests.surface(h), false))
                 .thenWaitUntil(() -> FerryBerthTests.waitsAt(h, 0))
                 .thenSucceed();
     }
