@@ -57,6 +57,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -564,8 +565,17 @@ public final class SupplyGameTests {
             floor.run();
             Safehouses.setTestQuery(ExtractionGameTests.safehouses(level, List.of(new SafehouseQuery.Safehouse(at, 20))));
             h.assertTrue(!DropSites.fits(level, at, 3, false), "in a safehouse");
+            Safehouses.setTestQuery(null);
+            // On the roof of one that changes place; beside it, or far over it, is open ground.
+            StandInMovingStructures.stand(level, new BoundingBox(at.below(2)));
+            h.assertTrue(!DropSites.fits(level, at, 0, true) && DropSites.fits(level, at, 0, false), "on one that changes place");
+            StandInMovingStructures.stand(level, new BoundingBox(at.below(2).east()));
+            h.assertTrue(DropSites.fits(level, at, 0, true), "beside one that changes place");
+            StandInMovingStructures.stand(level, new BoundingBox(at.below(7)));
+            h.assertTrue(DropSites.fits(level, at, 0, true), "far over one that changes place");
         } finally {
             Safehouses.setTestQuery(null);
+            StandInMovingStructures.clear();
         }
         h.succeed();
     }
