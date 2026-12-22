@@ -1,7 +1,1 @@
-{
-  "variants": {
-    "": {
-      "model": "apoc_facility:block/warning_block"
-    }
-  }
-}
+{"variants": {"": {"model": "apoc_facility:block/warning_block"}}}

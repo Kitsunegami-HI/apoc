@@ -11,11 +11,13 @@ import dev.apoc.anomaly.marker.RelicMarkerBlockEntity;
 import dev.apoc.anomaly.relic.LyingRelic;
 import dev.apoc.anomaly.relic.Relics;
 import dev.apoc.lib.region.SurgePhase;
+import dev.apoc.lib.service.BuildingQuery;
 import dev.apoc.lib.service.RegionQuery;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.AfterBatch;
@@ -44,9 +46,18 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class MarkerGameTests {
     private static final String ROOM = "gametest/field", DRAWN = "apoc_anomaly_drawn", TAKEN = "apoc_anomaly_taken";
 
+    /** A building of one block, as apoc-raid would tell of it, and where its time is told. */
+    private static final BlockPos HOME = new BlockPos(20_000, 0, 20_000);
+    private static @Nullable BlockPos building;
+
+    static {
+        BuildingQuery.add((level, pos) -> pos.equals(building) ? Optional.of(new BuildingQuery.Building(ApocAnomaly.id("gametest"), HOME, HOME.asLong(), false)) : Optional.empty());
+    }
+
     @AfterBatch(batch = DRAWN)
     public static void restoreDrawn(ServerLevel level) {
         MarkerBlockEntity.setRegionsForTests(null);
+        building = null;
     }
 
     @AfterBatch(batch = TAKEN)
@@ -141,12 +152,13 @@ public final class MarkerGameTests {
         return a.distanceToSqr(b) < 1.0e-6;
     }
 
-    /** What a marker brings is drawn anew once the map has refreshed, but not with somebody near. */
-    @GameTest(template = ROOM, batch = DRAWN, timeoutTicks = 200)
+    /** What a marker brings is drawn anew once the map has refreshed where the time of its building is told, but not with somebody near. */
+    @GameTest(template = ROOM, batch = DRAWN, timeoutTicks = 250)
     public static void drawnAnewEachRefresh(GameTestHelper h) {
         TestPlayers.leaveAll(h.getLevel().getServer());
-        AtomicLong epoch = new AtomicLong(5);
-        MarkerBlockEntity.setRegionsForTests((level, pos) -> new RegionQuery.Info(0, 0, 1, Optional.empty(), SurgePhase.CALM, false, epoch.get()));
+        AtomicLong epoch = new AtomicLong(5), elsewhere = new AtomicLong(5);
+        MarkerBlockEntity.setRegionsForTests((level, pos) -> new RegionQuery.Info(0, 0, 1, Optional.empty(), SurgePhase.CALM, false, (pos.equals(HOME) ? epoch : elsewhere).get()));
+        building = h.absolutePos(new BlockPos(8, 2, 8));
         AnomalyMarkerBlockEntity marker = put(h, new BlockPos(8, 2, 8), Markers.ANOMALY.get().defaultBlockState(),
                 "{anomaly:[{id:\"apoc_anomaly:crusher\",weight:1}]}");
         AnomalyMarkerBlockEntity never = put(h, new BlockPos(3, 2, 3), Markers.ANOMALY.get().defaultBlockState(), "{anomaly:\"apoc_anomaly:crusher\",chance:0.0f}");
@@ -160,6 +172,10 @@ public final class MarkerGameTests {
                 })
                 .thenExecuteAfter(45, () -> {
                     h.assertTrue(marker.one() == first.get(), "another came with no refresh");
+                    elsewhere.set(6);
+                })
+                .thenExecuteAfter(45, () -> {
+                    h.assertTrue(marker.one() == first.get(), "another came with a refresh where it is, not at its building's home");
                     player.set(TestPlayers.join(h, new Vec3(14.5, 2, 14.5)));
                     epoch.set(6);
                 })

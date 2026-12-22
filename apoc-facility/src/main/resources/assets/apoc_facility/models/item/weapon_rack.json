@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/weapon_rack_rifle"
+  "parent": "apoc_facility:block/weapon_rack_rifle",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [2.47, -1.11, 0], "scale": [0.7, 0.7, 0.7]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 3.05, -1.27], "scale": [0.26, 0.26, 0.26]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, 0.1, -2.54], "scale": [0.51, 0.51, 0.51]}
+  }
 }

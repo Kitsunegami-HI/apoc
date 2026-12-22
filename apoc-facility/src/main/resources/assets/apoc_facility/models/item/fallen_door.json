@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/fallen_door"
+  "parent": "apoc_facility:block/fallen_door",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.23, 1.86, 0], "scale": [0.39, 0.39, 0.39]},
+    "ground": {"rotation": [0, 0, 0], "translation": [-0.05, 3.78, -0.07], "scale": [0.14, 0.14, 0.14]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [-0.09, 1.56, -0.14], "scale": [0.28, 0.28, 0.28]}
+  }
 }

@@ -11,13 +11,15 @@ import json
 import re
 from pathlib import Path
 
-from . import (anomaly, arkkit, arkstyle, armour, gear, ordnance, ball_turret, beacon, bench, boss, bunker_kit, coastal_kit, commercial_kit, containers, drugs, emplacements, facility, facility_military, ferry, generator, goods, hazmat, hud,
-               infected, loot, mags, medical, medical_facility_kit, merchants, nest, nest_kit, optics, pad, pod, prepper_kit, purifier, raid_loot_export, raider, safehouse_kit, rounds, senryou, suit, supply, supply_pod, surgery, trade, ui)
+from . import (anomaly, arkkit, arkstyle, armour, ball_turret, beacon, bench, boss, containers, drugs, emplacements,
+               facility, ferry, gear, goods, hud, infected, live_wire, loot, mags, medical, merchants, nest, nest_kit,
+               optics, ordnance, pad, pod, purifier, raid_loot_export, raider, rounds, senryou, suit, supply,
+               supply_pod, surgery, trade, ui)
 
 SOURCES = {
     'anomaly': (anomaly,),
     'ark': (pod, ferry, arkkit, arkstyle, raider),
-    'facility': (facility, facility_military, bunker_kit, prepper_kit, medical_facility_kit, commercial_kit, coastal_kit, generator, hazmat, emplacements, ball_turret, safehouse_kit),
+    'facility': (facility, emplacements, ball_turret, live_wire),
     'guns': (bench, rounds, mags, armour),
     'medical': (medical, drugs, suit, hud, surgery, purifier),
     'mobs': (infected, boss),
@@ -27,7 +29,7 @@ SOURCES = {
     'trade': (trade, merchants, senryou),
     'ui': (ui,),
 }
-"""Which generators draw each mod's art."""
+"""Which generators draw each mod's art. The facility's blocks are not here: {@code kits} draws them (KIT.md)."""
 
 
 def assets(root: Path, module: str, namespace: str) -> Path:

@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/army_truck", "all": "apoc_facility:block/army_truck"},
+  "elements": [
+    {"from": [0, 1.8, 9], "to": [16, 2.6, 16], "faces": {"up": {"uv": [8.5625, 4.8125, 9.0625, 5.0312], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
+    {"from": [0, 4, 11], "to": [16, 11.2, 15.4], "faces": {"south": {"uv": [12.7875, 9.6875, 13.7875, 10.1375], "texture": "#all"}, "up": {"uv": [6.8812, 13.75, 7.8812, 14.025], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
+  ],
+  "quads": [
+    {"texture": "#all", "points": [[-8.4, 0.5594, 2.6194, 4.5812, 6.3988], [-8.4, 10.6, 8.9717, 4.5812, 5.6562], [24.4, 10.6, 8.9717, 2.5312, 5.6562], [24.4, 0.5594, 2.6194, 2.5312, 6.3988]], "ambientocclusion": false}
+  ]
+}

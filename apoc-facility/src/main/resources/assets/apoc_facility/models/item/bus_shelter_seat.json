@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/bus_shelter_seat",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.17, -0.17, 0], "scale": [0.61, 0.61, 0.61]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 2.96, -0.1], "scale": [0.24, 0.24, 0.24]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, -0.07, -0.19], "scale": [0.48, 0.48, 0.48]}
+  }
+}

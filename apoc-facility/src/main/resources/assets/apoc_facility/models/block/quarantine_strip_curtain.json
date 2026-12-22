@@ -1,70 +1,99 @@
 {
   "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
   "textures": {
-    "particle": "apoc_facility:block/quarantine_strip_curtain",
-    "s": "apoc_facility:block/quarantine_strip_curtain",
-    "m": "apoc_facility:block/brushed_aluminum"
+    "particle": "apoc_facility:block/quarantine_strip_curtain_body",
+    "all": "apoc_facility:block/quarantine_strip_curtain",
+    "body": "apoc_facility:block/quarantine_strip_curtain_body",
+    "foot": "apoc_facility:block/quarantine_strip_curtain_foot"
   },
-  "elements": [
+  "sheets": {"body": [2, 8], "foot": [2, 1]},
+  "parts": [
     {
-      "from": [0, 15, 6.5],
-      "to": [16, 16, 9.5],
-      "faces": {
-        "north": {
-          "uv": [0, 0, 16, 1],
-          "texture": "#m"
-        },
-        "south": {
-          "uv": [0, 0, 16, 1],
-          "texture": "#m"
-        },
-        "east": {
-          "uv": [6.5, 0, 9.5, 1],
-          "texture": "#m"
-        },
-        "west": {
-          "uv": [6.5, 0, 9.5, 1],
-          "texture": "#m"
-        },
-        "up": {
-          "uv": [0, 6.5, 16, 9.5],
-          "texture": "#m"
-        },
-        "down": {
-          "uv": [0, 6.5, 16, 9.5],
-          "texture": "#m"
-        }
-      }
+      "when": {"up": false},
+      "elements": [
+        {"from": [0, 14.7, 6.6], "to": [16, 16, 7.25], "faces": {"north": {"uv": [3.25, 0.25, 11.25, 0.9], "texture": "#all"}, "south": {"uv": [0.25, 2.25, 8.25, 2.9], "texture": "#all"}, "up": {"uv": [5.25, 3.5, 13.25, 3.825], "texture": "#all", "cullface": "up"}, "down": {"uv": [0.25, 4.75, 8.25, 5.075], "texture": "#all"}}},
+        {"from": [0, 14.9, 8.75], "to": [16, 15.9, 9.3], "faces": {"north": {"uv": [0.25, 5.75, 8.25, 6.25], "texture": "#all"}, "south": {"uv": [0.25, 6.75, 8.25, 7.25], "texture": "#all"}, "up": {"uv": [0.25, 7.75, 8.25, 8.025], "texture": "#all"}, "down": {"uv": [0.25, 8.75, 8.25, 9.025], "texture": "#all"}}}
+      ]
     },
     {
-      "from": [0, 0, 7.5],
-      "to": [16, 15, 8.5],
-      "faces": {
-        "north": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#s"
-        },
-        "south": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#s"
-        },
-        "east": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#s"
-        },
-        "west": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#s"
-        },
-        "up": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#s"
-        },
-        "down": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#s"
-        }
-      }
+      "when": {"west": false, "up": false},
+      "elements": [
+        {"from": [0, 14.6, 6.5], "to": [0.3, 16, 9.4], "faces": {"north": {"uv": [2.25, 3.5, 2.4, 4.2], "texture": "#all"}, "south": {"uv": [3, 3.5, 3.15, 4.2], "texture": "#all"}, "west": {"uv": [8.75, 2.25, 10.2, 2.95], "texture": "#all", "cullface": "west"}, "east": {"uv": [10.75, 2.25, 12.2, 2.95], "texture": "#all"}, "up": {"uv": [0.25, 0.25, 0.4, 1.7], "texture": "#all", "cullface": "up"}, "down": {"uv": [1, 0.25, 1.15, 1.7], "texture": "#all"}}}
+      ]
+    },
+    {
+      "when": {"east": false, "up": false},
+      "elements": [
+        {"from": [15.7, 14.6, 6.5], "to": [16, 16, 9.4], "faces": {"north": {"uv": [3.75, 3.5, 3.9, 4.2], "texture": "#all"}, "south": {"uv": [4.5, 3.5, 4.65, 4.2], "texture": "#all"}, "west": {"uv": [12.75, 2.25, 14.2, 2.95], "texture": "#all"}, "east": {"uv": [0.25, 3.5, 1.7, 4.2], "texture": "#all", "cullface": "east"}, "up": {"uv": [1.75, 0.25, 1.9, 1.7], "texture": "#all", "cullface": "up"}, "down": {"uv": [2.5, 0.25, 2.65, 1.7], "texture": "#all"}}}
+      ]
+    },
+    {
+      "when": {"down": true},
+      "quads": [
+        {"texture": "#body", "points": [[3.55, 16, 8.5, 0, 0], [3.55, 0, 8.5, 0, 16], [0, 0, 8.5, 16, 16], [0, 16, 8.5, 16, 0]], "ambientocclusion": false},
+        {"texture": "#body", "points": [[0, 16, 8.5, 0, 0], [0, 0, 8.5, 0, 16], [3.55, 0, 8.5, 16, 16], [3.55, 16, 8.5, 16, 0]], "ambientocclusion": false},
+        {"texture": "#body", "points": [[6.75, 16, 7.5, 0, 0], [6.75, 0, 7.5, 0, 16], [2.85, 0, 7.5, 16, 16], [2.85, 16, 7.5, 16, 0]], "ambientocclusion": false},
+        {"texture": "#body", "points": [[2.85, 16, 7.5, 0, 0], [2.85, 0, 7.5, 0, 16], [6.75, 0, 7.5, 16, 16], [6.75, 16, 7.5, 16, 0]], "ambientocclusion": false},
+        {"texture": "#body", "points": [[9.95, 16, 8.5, 0, 0], [9.95, 0, 8.5, 0, 16], [6.05, 0, 8.5, 16, 16], [6.05, 16, 8.5, 16, 0]], "ambientocclusion": false},
+        {"texture": "#body", "points": [[6.05, 16, 8.5, 0, 0], [6.05, 0, 8.5, 0, 16], [9.95, 0, 8.5, 16, 16], [9.95, 16, 8.5, 16, 0]], "ambientocclusion": false},
+        {"texture": "#body", "points": [[13.15, 16, 7.5, 0, 0], [13.15, 0, 7.5, 0, 16], [9.25, 0, 7.5, 16, 16], [9.25, 16, 7.5, 16, 0]], "ambientocclusion": false},
+        {"texture": "#body", "points": [[9.25, 16, 7.5, 0, 0], [9.25, 0, 7.5, 0, 16], [13.15, 0, 7.5, 16, 16], [13.15, 16, 7.5, 16, 0]], "ambientocclusion": false},
+        {"texture": "#body", "points": [[16, 16, 8.1, 0, 0], [16, 0, 8.1, 0, 16], [12.45, 0, 8.1, 16, 16], [12.45, 16, 8.1, 16, 0]], "ambientocclusion": false},
+        {"texture": "#body", "points": [[12.45, 16, 8.1, 0, 0], [12.45, 0, 8.1, 0, 16], [16, 0, 8.1, 16, 16], [16, 16, 8.1, 16, 0]], "ambientocclusion": false}
+      ]
+    },
+    {
+      "when": {"down": false},
+      "every": ["x", 2, 0],
+      "quads": [
+        {"texture": "#foot", "points": [[3.55, 16, 8.5, 0, 0], [3.55, 8, 8.6138, 0, 16], [0, 8, 8.6138, 16, 16], [0, 16, 8.5, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[0, 16, 8.5, 0, 0], [0, 8, 8.6138, 0, 16], [3.55, 8, 8.6138, 16, 16], [3.55, 16, 8.5, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[3.55, 8, 8.6138, 0, 0], [3.9472, 0.6, 8.8252, 0, 16], [0.3972, 0.6, 8.8252, 16, 16], [0, 8, 8.6138, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[0, 8, 8.6138, 0, 0], [0.3972, 0.6, 8.8252, 0, 16], [3.9472, 0.6, 8.8252, 16, 16], [3.55, 8, 8.6138, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[6.75, 16, 7.5, 0, 0], [6.75, 8, 7.3425, 0, 16], [2.85, 8, 7.3425, 16, 16], [2.85, 16, 7.5, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[2.85, 16, 7.5, 0, 0], [2.85, 8, 7.3425, 0, 16], [6.75, 8, 7.3425, 16, 16], [6.75, 16, 7.5, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[6.75, 8, 7.3425, 0, 0], [7.2373, 1.1, 7.0501, 0, 16], [3.3373, 1.1, 7.0501, 16, 16], [2.85, 8, 7.3425, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[2.85, 8, 7.3425, 0, 0], [3.3373, 1.1, 7.0501, 0, 16], [7.2373, 1.1, 7.0501, 16, 16], [6.75, 8, 7.3425, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[9.95, 16, 8.5, 0, 0], [9.95, 8, 8.8369, 0, 16], [6.05, 8, 8.8369, 16, 16], [6.05, 16, 8.5, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[6.05, 16, 8.5, 0, 0], [6.05, 8, 8.8369, 0, 16], [9.95, 8, 8.8369, 16, 16], [9.95, 16, 8.5, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[9.95, 8, 8.8369, 0, 0], [9.7368, 7.8, 9.4626, 0, 16], [5.8368, 6.4, 9.4626, 16, 16], [6.05, 8, 8.8369, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[6.05, 8, 8.8369, 0, 0], [5.8368, 6.4, 9.4626, 0, 16], [9.7368, 7.8, 9.4626, 16, 16], [9.95, 8, 8.8369, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[13.15, 16, 7.5, 0, 0], [13.15, 8, 7.915, 0, 16], [9.25, 8, 7.915, 16, 16], [9.25, 16, 7.5, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[9.25, 16, 7.5, 0, 0], [9.25, 8, 7.915, 0, 16], [13.15, 8, 7.915, 16, 16], [13.15, 16, 7.5, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[13.15, 8, 7.915, 0, 0], [12.8577, 0.5, 8.6856, 0, 16], [8.9577, 0.5, 8.6856, 16, 16], [9.25, 8, 7.915, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[9.25, 8, 7.915, 0, 0], [8.9577, 0.5, 8.6856, 0, 16], [12.8577, 0.5, 8.6856, 16, 16], [13.15, 8, 7.915, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[16, 16, 8.1, 0, 0], [16, 8, 7.762, 0, 16], [12.45, 8, 7.762, 16, 16], [12.45, 16, 8.1, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[12.45, 16, 8.1, 0, 0], [12.45, 8, 7.762, 0, 16], [16, 8, 7.762, 16, 16], [16, 16, 8.1, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[16, 8, 7.762, 0, 0], [15.9993, 0.9, 7.1343, 0, 16], [12.4493, 0.9, 7.1343, 16, 16], [12.45, 8, 7.762, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[12.45, 8, 7.762, 0, 0], [12.4493, 0.9, 7.1343, 0, 16], [15.9993, 0.9, 7.1343, 16, 16], [16, 8, 7.762, 16, 0]], "ambientocclusion": false}
+      ]
+    },
+    {
+      "when": {"down": false},
+      "every": ["x", 2, 1],
+      "quads": [
+        {"texture": "#foot", "points": [[3.55, 16, 8.5, 0, 0], [3.55, 8, 8.814, 0, 16], [0, 8, 8.814, 16, 16], [0, 16, 8.5, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[0, 16, 8.5, 0, 0], [0, 8, 8.814, 0, 16], [3.55, 8, 8.814, 16, 16], [3.55, 16, 8.5, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[3.55, 8, 8.814, 0, 0], [3.211, 0.8, 9.3972, 0, 16], [0, 0.8, 9.3972, 16, 16], [0, 8, 8.814, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[0, 8, 8.814, 0, 0], [0, 0.8, 9.3972, 0, 16], [3.211, 0.8, 9.3972, 16, 16], [3.55, 8, 8.814, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[6.75, 16, 7.5, 0, 0], [6.75, 8, 7.4084, 0, 16], [2.85, 8, 7.4084, 16, 16], [2.85, 16, 7.5, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[2.85, 16, 7.5, 0, 0], [2.85, 8, 7.4084, 0, 16], [6.75, 8, 7.4084, 16, 16], [6.75, 16, 7.5, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[6.75, 8, 7.4084, 0, 0], [6.9674, 0.5, 7.2382, 0, 16], [3.0674, 0.5, 7.2382, 16, 16], [2.85, 8, 7.4084, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[2.85, 8, 7.4084, 0, 0], [3.0674, 0.5, 7.2382, 0, 16], [6.9674, 0.5, 7.2382, 16, 16], [6.75, 8, 7.4084, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[9.95, 16, 8.5, 0, 0], [9.95, 8, 8.4275, 0, 16], [6.05, 8, 8.4275, 16, 16], [6.05, 16, 8.5, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[6.05, 16, 8.5, 0, 0], [6.05, 8, 8.4275, 0, 16], [9.95, 8, 8.4275, 16, 16], [9.95, 16, 8.5, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[9.95, 8, 8.4275, 0, 0], [10.3759, 0.9, 8.293, 0, 16], [6.4759, 0.9, 8.293, 16, 16], [6.05, 8, 8.4275, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[6.05, 8, 8.4275, 0, 0], [6.4759, 0.9, 8.293, 0, 16], [10.3759, 0.9, 8.293, 16, 16], [9.95, 8, 8.4275, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[13.15, 16, 7.5, 0, 0], [13.15, 8, 7.2999, 0, 16], [9.25, 8, 7.2999, 16, 16], [9.25, 16, 7.5, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[9.25, 16, 7.5, 0, 0], [9.25, 8, 7.2999, 0, 16], [13.15, 8, 7.2999, 16, 16], [13.15, 16, 7.5, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[13.15, 8, 7.2999, 0, 0], [13.1111, 1.2, 6.9282, 0, 16], [9.2111, 1.2, 6.9282, 16, 16], [9.25, 8, 7.2999, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[9.25, 8, 7.2999, 0, 0], [9.2111, 1.2, 6.9282, 0, 16], [13.1111, 1.2, 6.9282, 16, 16], [13.15, 8, 7.2999, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[16, 16, 8.1, 0, 0], [16, 8, 8.3558, 0, 16], [12.45, 8, 8.3558, 16, 16], [12.45, 16, 8.1, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[12.45, 16, 8.1, 0, 0], [12.45, 8, 8.3558, 0, 16], [16, 8, 8.3558, 16, 16], [16, 16, 8.1, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[16, 8, 8.3558, 0, 0], [16, 0.6, 8.8309, 0, 16], [12.5558, 0.6, 8.8309, 16, 16], [12.45, 8, 8.3558, 16, 0]], "ambientocclusion": false},
+        {"texture": "#foot", "points": [[12.45, 8, 8.3558, 0, 0], [12.5558, 0.6, 8.8309, 0, 16], [16, 0.6, 8.8309, 16, 16], [16, 8, 8.3558, 16, 0]], "ambientocclusion": false}
+      ]
     }
   ],
   "render_type": "minecraft:translucent"

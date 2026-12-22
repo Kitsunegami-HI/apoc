@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "apoc_facility:block/tactile_dots"},
+    "facing=east": {"model": "apoc_facility:block/tactile_dots"},
+    "facing=south": {"model": "apoc_facility:block/tactile_dots"},
+    "facing=west": {"model": "apoc_facility:block/tactile_dots"}
+  }
+}

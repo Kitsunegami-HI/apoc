@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/morgue_locker"
+  "parent": "apoc_facility:block/morgue_locker",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-1.18, 0.58, 0], "scale": [0.47, 0.47, 0.47]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.01, 3.0, 0.61], "scale": [0.17, 0.17, 0.17]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.01, 0.0, 1.22], "scale": [0.35, 0.35, 0.35]}
+  }
 }

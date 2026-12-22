@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/paper_box_stack",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.61, -0.41, 0], "scale": [0.62, 0.62, 0.62]},
+    "ground": {"rotation": [0, 0, 0], "translation": [-0.03, 2.93, -0.31], "scale": [0.24, 0.24, 0.24]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [-0.06, -0.14, -0.61], "scale": [0.48, 0.48, 0.48]}
+  }
+}

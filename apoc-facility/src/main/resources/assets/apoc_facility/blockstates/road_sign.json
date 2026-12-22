@@ -1,0 +1,24 @@
+{
+  "variants": {
+    "facing=north,kind=stop": {"model": "apoc_facility:block/road_sign_stop"},
+    "facing=east,kind=stop": {"model": "apoc_facility:block/road_sign_stop", "y": 90},
+    "facing=south,kind=stop": {"model": "apoc_facility:block/road_sign_stop", "y": 180},
+    "facing=west,kind=stop": {"model": "apoc_facility:block/road_sign_stop", "y": 270},
+    "facing=north,kind=speed": {"model": "apoc_facility:block/road_sign_speed"},
+    "facing=east,kind=speed": {"model": "apoc_facility:block/road_sign_speed", "y": 90},
+    "facing=south,kind=speed": {"model": "apoc_facility:block/road_sign_speed", "y": 180},
+    "facing=west,kind=speed": {"model": "apoc_facility:block/road_sign_speed", "y": 270},
+    "facing=north,kind=no_parking": {"model": "apoc_facility:block/road_sign_no_parking"},
+    "facing=east,kind=no_parking": {"model": "apoc_facility:block/road_sign_no_parking", "y": 90},
+    "facing=south,kind=no_parking": {"model": "apoc_facility:block/road_sign_no_parking", "y": 180},
+    "facing=west,kind=no_parking": {"model": "apoc_facility:block/road_sign_no_parking", "y": 270},
+    "facing=north,kind=crossing": {"model": "apoc_facility:block/road_sign_crossing"},
+    "facing=east,kind=crossing": {"model": "apoc_facility:block/road_sign_crossing", "y": 90},
+    "facing=south,kind=crossing": {"model": "apoc_facility:block/road_sign_crossing", "y": 180},
+    "facing=west,kind=crossing": {"model": "apoc_facility:block/road_sign_crossing", "y": 270},
+    "facing=north,kind=one_way": {"model": "apoc_facility:block/road_sign_one_way"},
+    "facing=east,kind=one_way": {"model": "apoc_facility:block/road_sign_one_way", "y": 90},
+    "facing=south,kind=one_way": {"model": "apoc_facility:block/road_sign_one_way", "y": 180},
+    "facing=west,kind=one_way": {"model": "apoc_facility:block/road_sign_one_way", "y": 270}
+  }
+}

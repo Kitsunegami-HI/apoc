@@ -19,6 +19,7 @@ import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -184,13 +185,19 @@ public final class Preview {
         double u0, v0, u1, v1;
         int rot, tint = -1, cull = -1, lit;
         boolean shade = true, ao = true, blend, twoSided;
+        double[] poly;                                                   // a face that is no parallelogram: its corners in (s, t)
+        double[] free;                                                   // a free face's texture: its corner, and how u and v go along s and t
+        int wide, high;                                                  // a sheet laid over the world, so many blocks; wide < 0: joined pictures
+        When when;                                                       // a part that shows only beside some neighbours
+        Quad source;                                                     // of a copy moved into the scene: the face it is of, and its block
+        long home;
         String from = "";
 
         Quad copy() {
             Quad q = new Quad();
             q.px = px; q.py = py; q.pz = pz; q.ux = ux; q.uy = uy; q.uz = uz; q.vx = vx; q.vy = vy; q.vz = vz;
             q.tex = tex; q.u0 = u0; q.v0 = v0; q.u1 = u1; q.v1 = v1; q.rot = rot; q.tint = tint; q.cull = cull; q.lit = lit;
-            q.shade = shade; q.ao = ao; q.blend = blend; q.twoSided = twoSided; q.from = from;
+            q.shade = shade; q.ao = ao; q.blend = blend; q.twoSided = twoSided; q.poly = poly; q.free = free; q.wide = wide; q.high = high; q.when = when; q.from = from;
             return q;
         }
 
@@ -211,6 +218,7 @@ public final class Preview {
         }
 
         int texel(double s, double t) {
+            if (free != null) return tex.at((free[0] + s * free[2] + t * free[4]) / 16, (free[1] + s * free[3] + t * free[5]) / 16);
             double a, b;
             switch (rot) {
                 case 90 -> { a = t; b = 1 - s; }
@@ -221,18 +229,103 @@ public final class Preview {
             return tex.at((u0 + a * (u1 - u0)) / 16, (v0 + b * (v1 - v0)) / 16);
         }
 
+        /** The texel of a sheet laid over the world, where the ray met the face: (hx, hy, hz) in the block at (x, y, z). */
+        int laid(Scene sc, int x, int y, int z, double hx, double hy, double hz) {
+            double ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz);
+            double a, b;
+            int side;                                                    // as FACES
+            if (ay >= ax && ay >= az) { side = ny > 0 ? 1 : 0; a = hx; b = ny > 0 ? hz : 1 - hz; }
+            else if (az >= ax) { side = nz > 0 ? 3 : 2; a = nz > 0 ? hx : 1 - hx; b = 1 - hy; }
+            else { side = nx > 0 ? 5 : 4; a = nx > 0 ? 1 - hz : hz; b = 1 - hy; }
+            a = Math.min(.9999, Math.max(0, a));
+            b = Math.min(.9999, Math.max(0, b));
+            if (wide < 0) {
+                int n = sc == null ? 0 : sc.joined(x, y, z, side);
+                return tex.at((n % 4 + a) / 4, (n / 4 + b) / 4);
+            }
+            int column = side == 2 ? -1 - x : side == 4 ? z : side == 5 ? -1 - z : x, row = side == 1 ? z : side == 0 ? -1 - z : -1 - y;
+            return tex.at((Math.floorMod(column, wide) + a) / wide, (Math.floorMod(row, high) + b) / high);
+        }
+
+        boolean inside(double s, double t) {
+            if (poly == null) return s >= 0 && s <= 1 && t >= 0 && t <= 1;
+            boolean in = false;
+            for (int i = 0, j = poly.length - 2; i < poly.length; j = i, i += 2)
+                if (poly[i + 1] > t != poly[j + 1] > t && s < (poly[j] - poly[i]) * (t - poly[i + 1]) / (poly[j + 1] - poly[i + 1]) + poly[i]) in = !in;
+            return in;
+        }
+
         double[] lo() {
+            if (poly != null) return bound(false);
             return new double[] {px + Math.min(0, ux) + Math.min(0, vx), py + Math.min(0, uy) + Math.min(0, vy), pz + Math.min(0, uz) + Math.min(0, vz)};
         }
 
         double[] hi() {
+            if (poly != null) return bound(true);
             return new double[] {px + Math.max(0, ux) + Math.max(0, vx), py + Math.max(0, uy) + Math.max(0, vy), pz + Math.max(0, uz) + Math.max(0, vz)};
+        }
+
+        private double[] bound(boolean most) {
+            double[] out = null;
+            for (int i = 0; i < poly.length; i += 2) {
+                double[] c = {px + ux * poly[i] + vx * poly[i + 1], py + uy * poly[i] + vy * poly[i + 1], pz + uz * poly[i] + vz * poly[i + 1]};
+                if (out == null) out = c;
+                else for (int k = 0; k < 3; k++) out[k] = most ? Math.max(out[k], c[k]) : Math.min(out[k], c[k]);
+            }
+            return out;
         }
 
         Quad moved(double x, double y, double z) {
             Quad q = copy();
             q.px += x; q.py += y; q.pz += z;
+            q.source = this;
+            q.home = cell((int) x, (int) y, (int) z);
             return q.done();
+        }
+    }
+
+    static long cell(int x, int y, int z) {
+        return (long) (x + 0x100000) << 42 | (long) (y + 0x100000) << 21 | (z + 0x100000);
+    }
+
+    /**
+     * When a part of an {@code apoc_fx:kit} model shows: with the same block on each side in {@code need} and not on those in
+     * {@code not} (a bit a side, as FACES), every {@code every}th block along an axis (0 x, 1 y, 2 z).
+     */
+    record When(int need, int not, int axis, int every, int offset) {
+        boolean shows(int joins, int x, int y, int z) {
+            return (joins & need) == need && (joins & not) == 0 && (every < 2 || Math.floorMod(axis == 0 ? x : axis == 1 ? y : z, every) == offset);
+        }
+
+        /** Whether two parts can show at once. */
+        static boolean meet(When a, When b) {
+            return a == null || b == null || (a.need & b.not) == 0 && (b.need & a.not) == 0
+                    && (a.every < 2 || b.every != a.every || a.axis != b.axis || a.offset == b.offset);
+        }
+
+        static When read(JsonObject part, int x, int y) {
+            int need = 0, not = 0, axis = 0, every = 0, offset = 0;
+            if (part.has("when")) for (Map.Entry<String, JsonElement> e : part.getAsJsonObject("when").entrySet()) {
+                int side = 1 << turn(FACES.indexOf(e.getKey()), x, y);
+                if (e.getValue().getAsBoolean()) need |= side;
+                else not |= side;
+            }
+            if (part.has("every")) {
+                JsonArray a = part.getAsJsonArray("every");
+                axis = turn(new int[] {5, 1, 3}["xyz".indexOf(a.get(0).getAsString())], x, y);
+                axis = axis >= 4 ? 0 : axis >= 2 ? 2 : 1;
+                every = a.get(1).getAsInt();
+                offset = a.size() > 2 ? a.get(2).getAsInt() : 0;
+            }
+            return new When(need, not, axis, every, offset);
+        }
+
+        /** Where a blockstate's x and y turn a side to. */
+        static int turn(int side, int x, int y) {
+            double[] p = about('x', -x, DIRS[side][0], DIRS[side][1], DIRS[side][2]);
+            p = about('y', -y, p[0], p[1], p[2]);
+            for (int i = 0; i < 6; i++) if (Math.abs(p[0] - DIRS[i][0]) + Math.abs(p[1] - DIRS[i][1]) + Math.abs(p[2] - DIRS[i][2]) < 0.1) return i;
+            return side;
         }
     }
 
@@ -260,6 +353,7 @@ public final class Preview {
 
     /** A state's model as the game would bake it, in blocks from the cell's corner. */
     static final class Baked {
+        boolean empty;                  // its model says it has nothing to show (elements: [])
         final String state;
         final String name;
         final Map<String, String> props;
@@ -300,6 +394,28 @@ public final class Preview {
                 if (q.lit > glow) glow = q.lit;
             }
             solid = side[0] && side[1] && side[2] && side[3] && side[4] && side[5];
+        }
+
+        private final Map<BitSet, Baked> shown = new HashMap<>();
+
+        /** The block with the parts that show where it stands. */
+        synchronized Baked at(int joins, int x, int y, int z) {
+            BitSet on = new BitSet();
+            boolean any = false;
+            for (int i = 0; i < quads.size(); i++) {
+                When c = quads.get(i).when;
+                any |= c != null;
+                if (c == null || c.shows(joins, x, y, z)) on.set(i);
+            }
+            if (!any) return this;
+            return shown.computeIfAbsent(on, k -> {
+                Baked b = new Baked(state);
+                for (int i = on.nextSetBit(0); i >= 0; i = on.nextSetBit(i + 1)) b.quads.add(quads.get(i));
+                b.glassy = glassy; b.fluid = fluid; b.models = models;
+                b.finish();
+                b.glow = glow;
+                return b;
+            });
         }
     }
 
@@ -377,7 +493,7 @@ public final class Preview {
                 box(b, "minecraft:block/pink_wool");
                 MISSING.add("blockstate " + b.name);
             }
-            if (b.quads.isEmpty() && !b.models.isEmpty()) {
+            if (b.quads.isEmpty() && !b.models.isEmpty() && !b.empty) {
                 // Nothing in the model: the game draws it from a block entity (a chest, a bed, a sign). Stand in for it.
                 String particle = particle(b.models.get(0));
                 if (particle != null) box(b, particle);
@@ -459,14 +575,20 @@ public final class Preview {
 
         /** Reads a model and its parents: textures from the child win, elements come from the first that has any. */
         void resolve(Baked b, JsonObject top, Map<String, String> tex, String renderType, Turn part, int x, int y, boolean uvlock, String id, int depth) {
-            JsonArray elements = null;
-            JsonObject children = null;
+            JsonArray elements = null, free = null, parts = null;
+            JsonObject children = null, sheets = null;
             Boolean ao = null;
             for (JsonObject o = top; o != null; ) {
                 if (o.has("textures")) for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("textures").entrySet()) tex.putIfAbsent(e.getKey(), e.getValue().getAsString());
                 if (renderType.isEmpty() && o.has("render_type")) renderType = o.get("render_type").getAsString();
                 if (ao == null && o.has("ambientocclusion")) ao = o.get("ambientocclusion").getAsBoolean();
-                if (elements == null && o.has("elements")) elements = o.getAsJsonArray("elements");
+                boolean kit = o.has("loader") && o.get("loader").getAsString().equals("apoc_fx:kit");
+                if (elements == null && free == null && parts == null) {
+                    if (kit && o.has("quads")) free = o.getAsJsonArray("quads");
+                    if (kit && o.has("parts")) parts = o.getAsJsonArray("parts");
+                    if (kit && o.has("sheets")) sheets = o.getAsJsonObject("sheets");
+                    if (o.has("elements")) elements = o.getAsJsonArray("elements");
+                }
                 if (children == null && o.has("children") && o.has("loader") && o.get("loader").getAsString().equals("neoforge:composite")) children = o.getAsJsonObject("children");
                 if (o.has("transform")) {
                     Turn t = transform(o.getAsJsonObject("transform")), before = part;
@@ -482,9 +604,58 @@ public final class Preview {
                 for (Map.Entry<String, JsonElement> e : children.entrySet()) resolve(b, e.getValue().getAsJsonObject(), new HashMap<>(tex), renderType, part, x, y, uvlock, id + "#" + e.getKey(), depth + 1);
                 return;
             }
-            if (elements == null) return;
-            int k = 0;
-            for (JsonElement el : elements) element(b, el.getAsJsonObject(), tex, renderType, ao == null || ao, part, x, y, uvlock, id + "/" + k++);
+            int k = 0, first = b.quads.size();
+            if (elements != null && elements.isEmpty() && free == null && parts == null) b.empty = true;
+            if (elements != null) for (JsonElement el : elements) element(b, el.getAsJsonObject(), tex, renderType, ao == null || ao, part, x, y, uvlock, id + "/" + k++);
+            k = 0;
+            if (free != null) for (JsonElement el : free) free(b, el.getAsJsonObject(), tex, renderType, ao == null || ao, part, x, y, id + "/quad" + k++);
+            k = 0;
+            if (parts != null) for (JsonElement el : parts) {
+                JsonObject one = el.getAsJsonObject();
+                int from = b.quads.size(), n = 0;
+                if (one.has("elements")) for (JsonElement e : one.getAsJsonArray("elements")) element(b, e.getAsJsonObject(), tex, renderType, ao == null || ao, part, x, y, uvlock, id + "/part" + k + "/" + n++);
+                n = 0;
+                if (one.has("quads")) for (JsonElement e : one.getAsJsonArray("quads")) free(b, e.getAsJsonObject(), tex, renderType, ao == null || ao, part, x, y, id + "/part" + k + "/quad" + n++);
+                When when = When.read(one, x, y);
+                for (Quad q : b.quads.subList(from, b.quads.size())) q.when = when;
+                k++;
+            }
+            if (sheets != null) for (Map.Entry<String, JsonElement> e : sheets.entrySet()) {
+                String name = tex.get(e.getKey());
+                for (int i = 0; i < 10 && name != null && name.startsWith("#"); i++) name = tex.get(name.substring(1));
+                if (name == null) continue;
+                for (Quad q : b.quads.subList(first, b.quads.size())) if (q.tex.id.equals(full(name))) {
+                    boolean joined = e.getValue().isJsonPrimitive();
+                    q.wide = joined ? -1 : e.getValue().getAsJsonArray().get(0).getAsInt();
+                    q.high = joined ? -1 : e.getValue().getAsJsonArray().get(1).getAsInt();
+                }
+            }
+        }
+
+        /** A face with corners anywhere ({@code apoc_fx:kit}): the texture lies on it as its first, second and fourth corner say. */
+        void free(Baked b, JsonObject o, Map<String, String> tex, String renderType, boolean ao, Turn part, int x, int y, String from) {
+            double[][] p = new double[4][5];
+            for (int i = 0; i < 4; i++) for (int j = 0; j < 5; j++) p[i][j] = o.getAsJsonArray("points").get(i).getAsJsonArray().get(j).getAsDouble();
+            Quad q = new Quad();
+            // Corner 0 is the texture's top left, 1 its bottom left, 3 its top right (counter-clockwise from the front).
+            set(q, p[0][0] / 16, p[0][1] / 16, p[0][2] / 16, (p[3][0] - p[0][0]) / 16, (p[3][1] - p[0][1]) / 16, (p[3][2] - p[0][2]) / 16,
+                    (p[1][0] - p[0][0]) / 16, (p[1][1] - p[0][1]) / 16, (p[1][2] - p[0][2]) / 16);
+            Quad n = q.copy().done();
+            if (n == null) return;
+            double cx = p[2][0] / 16 - q.px, cy = p[2][1] / 16 - q.py, cz = p[2][2] / 16 - q.pz;
+            double s = cx * n.ax + cy * n.ay + cz * n.az, t = cx * n.bx + cy * n.by + cz * n.bz;
+            if (Math.abs(s - 1) > 1e-3 || Math.abs(t - 1) > 1e-3) q.poly = new double[] {0, 0, 0, 1, s, t, 1, 0};
+            q.free = new double[] {p[0][3], p[0][4], p[3][3] - p[0][3], p[3][4] - p[0][4], p[1][3] - p[0][3], p[1][4] - p[0][4]};
+            q.cull = o.has("cullface") ? FACES.indexOf(o.get("cullface").getAsString()) : -1;
+            q.shade = !o.has("shade") || o.get("shade").getAsBoolean();
+            q.ao = ao && (!o.has("ambientocclusion") || o.get("ambientocclusion").getAsBoolean());
+            q.lit = o.has("light") ? o.get("light").getAsInt() : 0;
+            q.from = from;
+            String name = o.get("texture").getAsString();
+            for (int i = 0; i < 10 && name != null && name.startsWith("#"); i++) name = tex.get(name.substring(1));
+            q.tex = assets.texture(full(name == null ? "missing" : name));
+            q.blend = renderType.contains("translucent");
+            b.quads.add(place(q, part, x, y, false));
         }
 
         static Turn transform(JsonObject t) {
@@ -550,26 +721,30 @@ public final class Preview {
                         return new double[] {p[0] + o[0] / 16, p[1] + o[1] / 16, p[2] + o[2] / 16};
                     });
                 }
-                if (part != null) q = turned(q, part);
-                if (x != 0 || y != 0) {
-                    Turn whole = (px, py, pz) -> {
-                        double[] p = about('x', -x, px - .5, py - .5, pz - .5);
-                        p = about('y', -y, p[0], p[1], p[2]);
-                        return new double[] {p[0] + .5, p[1] + .5, p[2] + .5};
-                    };
-                    q = turned(q, whole);
-                    if (q.cull >= 0) {
-                        int[] d = DIRS[q.cull];
-                        double[] p = whole.apply(d[0] + .5, d[1] + .5, d[2] + .5);
-                        for (int i = 0; i < 6; i++) if (Math.abs(p[0] - .5 - DIRS[i][0]) + Math.abs(p[1] - .5 - DIRS[i][1]) + Math.abs(p[2] - .5 - DIRS[i][2]) < 0.1) {
-                            q.cull = i;
-                            break;
-                        }
-                    }
-                    if (uvlock) lock(q);
-                }
-                b.quads.add(q);
+                b.quads.add(place(q, part, x, y, uvlock));
             }
+        }
+
+        /** Turns a face with its part, then as the block state turns the whole model. */
+        static Quad place(Quad q, Turn part, int x, int y, boolean uvlock) {
+            if (part != null) q = turned(q, part);
+            if (x == 0 && y == 0) return q;
+            Turn whole = (px, py, pz) -> {
+                double[] p = about('x', -x, px - .5, py - .5, pz - .5);
+                p = about('y', -y, p[0], p[1], p[2]);
+                return new double[] {p[0] + .5, p[1] + .5, p[2] + .5};
+            };
+            q = turned(q, whole);
+            if (q.cull >= 0) {
+                int[] d = DIRS[q.cull];
+                double[] p = whole.apply(d[0] + .5, d[1] + .5, d[2] + .5);
+                for (int i = 0; i < 6; i++) if (Math.abs(p[0] - .5 - DIRS[i][0]) + Math.abs(p[1] - .5 - DIRS[i][1]) + Math.abs(p[2] - .5 - DIRS[i][2]) < 0.1) {
+                    q.cull = i;
+                    break;
+                }
+            }
+            if (uvlock) lock(q);
+            return q;
         }
 
         static void set(Quad q, double px, double py, double pz, double ux, double uy, double uz, double vx, double vy, double vz) {
@@ -934,8 +1109,14 @@ public final class Preview {
                 int x = (int) (k >>> 42) - 0x100000, y = (int) (k >>> 21 & 0x1FFFFF) - 0x100000, z = (int) (k & 0x1FFFFF) - 0x100000;
                 if (x + .5 < clipLo[0] || x + .5 > clipHi[0] || y + .5 < clipLo[1] || y + .5 > clipHi[1] || z + .5 < clipLo[2] || z + .5 > clipHi[2]) continue;
                 Baked b = baker.bake(e.getValue());
-                if (b.air) continue;
-                grid[at(x, y, z)] = b;
+                if (!b.air) grid[at(x, y, z)] = b;
+            }
+            for (int x = x0; x <= x1; x++) for (int y = y0; y <= y1; y++) for (int z = z0; z <= z1; z++) {
+                Baked b = grid[at(x, y, z)];
+                if (b == null || b.quads.isEmpty()) continue;
+                int joins = 0;
+                for (int i = 0; i < 6; i++) joins |= joins(x, y, z, DIRS[i][0], DIRS[i][1], DIRS[i][2]) << i;
+                b = grid[at(x, y, z)] = b.at(joins, x, y, z);
                 if (b.lo[0] >= -1e-6 && b.lo[1] >= -1e-6 && b.lo[2] >= -1e-6 && b.hi[0] <= 1 + 1e-6 && b.hi[1] <= 1 + 1e-6 && b.hi[2] <= 1 + 1e-6) continue;
                 for (Quad q : b.quads) spread(q.moved(x, y, z), x, y, z, more);
             }
@@ -959,6 +1140,18 @@ public final class Preview {
 
         Baked get(int x, int y, int z) {
             return x < x0 || x > x1 || y < y0 || y > y1 || z < z0 || z > z1 ? null : grid[at(x, y, z)];
+        }
+
+        /** Which picture of a joined set a face shows (KitModel.joined): 1 for the same block above, 2 to the right, 4 below, 8 to the left. */
+        int joined(int x, int y, int z, int side) {
+            int[][] up = {{0, 0, 1}, {0, 0, -1}, {0, 1, 0}, {0, 1, 0}, {0, 1, 0}, {0, 1, 0}}, right = {{1, 0, 0}, {1, 0, 0}, {-1, 0, 0}, {1, 0, 0}, {0, 0, 1}, {0, 0, -1}};
+            int[] u = up[side], r = right[side];
+            return joins(x, y, z, u[0], u[1], u[2]) | joins(x, y, z, r[0], r[1], r[2]) << 1 | joins(x, y, z, -u[0], -u[1], -u[2]) << 2 | joins(x, y, z, -r[0], -r[1], -r[2]) << 3;
+        }
+
+        private int joins(int x, int y, int z, int dx, int dy, int dz) {
+            Baked a = get(x, y, z), b = get(x + dx, y + dy, z + dz);
+            return a != null && b != null && a.name.equals(b.name) && java.util.Objects.equals(a.props.get("facing"), b.props.get("facing")) ? 1 : 0;
         }
 
         boolean solid(int x, int y, int z) {
@@ -1034,6 +1227,8 @@ public final class Preview {
 
     static final class Hit {
         double t, s, r, rival;
+        Quad source;
+        long home;
         Quad quad, other;
         int x, y, z;
         Baked block;
@@ -1045,6 +1240,7 @@ public final class Preview {
     /** The nearest face along a ray past {@code tMin}. With {@code anySide} the backs of faces count too. */
     static Hit trace(Scene sc, double ox, double oy, double oz, double dx, double dy, double dz, double tMin, double tMax, boolean anySide, Hit hit) {
         hit.quad = null;
+        hit.source = null;
         hit.other = null;
         hit.t = tMax;
         // Into the grid.
@@ -1091,14 +1287,18 @@ public final class Preview {
         if (t <= tMin || t > hit.t + 1e-3) return;
         double hx = ox + dx * t - q.px, hy = oy + dy * t - q.py, hz = oz + dz * t - q.pz;
         double s = hx * q.ax + hy * q.ay + hz * q.az, r = hx * q.bx + hy * q.by + hz * q.bz;
-        if (s < 0 || s > 1 || r < 0 || r > 1) return;
+        if (!q.inside(s, r)) return;
         if (q.cull >= 0 && b != null) {
             int[] c = DIRS[q.cull];
             Baked n = sc.get(x + c[0], y + c[1], z + c[2]);
-            if (n != null && (n.solid || n == b && b.glassy || b.fluid && n.fluid)) return;
+            if (n != null && (n.solid || n.state.equals(b.state) && b.glassy || b.fluid && n.fluid)) return;
         }
-        if (q == hit.quad) return;
-        if (!q.tex.opaque && (q.texel(s, r) >>> 24) < 26) return;
+        Quad source = q.source != null ? q.source : q;
+        long home = q.source != null ? q.home : cell(x, y, z);
+        if (source == hit.source && home == hit.home) return;                // one face met twice: in its own block and in one it reaches into
+        // A face that reaches out of its block is met in another's cell, but its sheet is laid from its own.
+        if (q.source != null) { x = (int) (home >> 42) - 0x100000; y = (int) (home >> 21 & 0x1FFFFF) - 0x100000; z = (int) (home & 0x1FFFFF) - 0x100000; ox -= x; oy -= y; oz -= z; }
+        if (!q.tex.opaque && ((q.wide != 0 ? q.laid(sc, x, y, z, ox + dx * t, oy + dy * t, oz + dz * t) : q.texel(s, r)) >>> 24) < 26) return;
         if (hit.quad != null && Math.abs(t - hit.t) < 1e-3 && !back && !hit.back) {
             // Two faces in one place that look the same way.
             if (hit.quad.nx * q.nx + hit.quad.ny * q.ny + hit.quad.nz * q.nz > 0.999) {
@@ -1109,7 +1309,7 @@ public final class Preview {
             hit.other = hit.quad;
         } else if (t >= hit.t) return;
         else hit.other = null;
-        hit.t = t; hit.s = s; hit.r = r; hit.quad = q; hit.x = x; hit.y = y; hit.z = z; hit.block = b; hit.back = back;
+        hit.t = t; hit.s = s; hit.r = r; hit.quad = q; hit.source = source; hit.home = home; hit.x = x; hit.y = y; hit.z = z; hit.block = b; hit.back = back;
     }
 
     static final class View {
@@ -1172,7 +1372,7 @@ public final class Preview {
             Quad q = hit.quad;
             t = hit.t + 1e-5;
             double hx = ox + dx * hit.t, hy = oy + dy * hit.t, hz = oz + dz * hit.t;
-            int c = q.texel(hit.s, hit.r);
+            int c = q.wide != 0 ? q.laid(sc, hit.x, hit.y, hit.z, hx - hit.x, hy - hit.y, hz - hit.z) : q.texel(hit.s, hit.r);
             double r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255, alpha = q.blend ? (c >>> 24) / 255.0 : 1;
             int k = tint(v, q, hit.block);
             r *= (k >> 16 & 255) / 255.0; g *= (k >> 8 & 255) / 255.0; b *= (k & 255) / 255.0;
@@ -1235,7 +1435,7 @@ public final class Preview {
         List<double[]> pts = new ArrayList<>();
         for (int y = sc.y0; y <= sc.y1; y++) for (int z = sc.z0; z <= sc.z1; z++) for (int x = sc.x0; x <= sc.x1; x++) {
             Baked b = sc.grid[sc.at(x, y, z)];
-            if (b == null) continue;
+            if (b == null || b.quads.isEmpty()) continue;
             if (b.solid && sc.solid(x + 1, y, z) && sc.solid(x - 1, y, z) && sc.solid(x, y + 1, z) && sc.solid(x, y - 1, z)) continue;
             double[] lo = {1e9, 1e9, 1e9}, hi = {-1e9, -1e9, -1e9};
             for (Quad q : b.quads) for (int i = 0; i < 3; i++) {
@@ -1313,7 +1513,7 @@ public final class Preview {
     static List<Clash> clashes(List<Quad> quads, double near) {
         List<Clash> out = new ArrayList<>();
         for (int i = 0; i < quads.size(); i++) for (int j = i + 1; j < quads.size(); j++) {
-            Clash c = clash(quads.get(i), quads.get(j), near);
+            Clash c = When.meet(quads.get(i).when, quads.get(j).when) ? clash(quads.get(i), quads.get(j), near) : null;
             if (c != null) out.add(c);
         }
         return out;
@@ -1333,7 +1533,7 @@ public final class Preview {
             double s = (i + .5) / n, t = (j + .5) / n;
             double x = a.px + a.ux * s + a.vx * t, y = a.py + a.uy * s + a.vy * t, z = a.pz + a.uz * s + a.vz * t;
             double hx = x - b.px, hy = y - b.py, hz = z - b.pz, p = hx * b.ax + hy * b.ay + hz * b.az, q = hx * b.bx + hy * b.by + hz * b.bz;
-            if (p <= 0.001 || p >= .999 || q <= 0.001 || q >= .999) continue;
+            if (b.poly == null && (p <= 0.001 || p >= .999 || q <= 0.001 || q >= .999) || !a.inside(s, t) || !b.inside(p, q)) continue;
             int ca = a.texel(s, t), cb = b.texel(p, q);
             if ((ca >>> 24) < 26 || (cb >>> 24) < 26) continue;
             hits++;
@@ -1492,7 +1692,7 @@ public final class Preview {
                 if (dx == 0 && dy == 0 && dz == 0 || !big && Math.abs(dx) + Math.abs(dy) + Math.abs(dz) > 1) continue;
                 Baked n = sc.get(x + dx, y + dy, z + dz);
                 if (n == null || n.fluid) continue;
-                String key = b.name + b.models + " | " + n.name + n.models + " | " + dx + " " + dy + " " + dz;
+                String key = b.name + b.models + b.quads.size() + " | " + n.name + n.models + n.quads.size() + " | " + dx + " " + dy + " " + dz;
                 JsonObject had = seen.get(key);
                 if (had != null) {
                     if (had.has("times")) had.addProperty("times", had.get("times").getAsInt() + 1);
@@ -1537,7 +1737,13 @@ public final class Preview {
         int cell = job.has("cell") ? job.get("cell").getAsInt() : 200, cols = job.has("cols") ? job.get("cols").getAsInt() : 8, text = 30;
         Baker baker = new Baker(assets);
         List<String[]> items = new ArrayList<>();
-        if (job.has("states")) for (JsonElement e : job.getAsJsonArray("states")) items.add(new String[] {e.getAsString(), e.getAsString()});
+        // "sets": [{"name": ..., "blocks": [["state", x, y, z], ...]}]: small groups of blocks, one a cell.
+        List<JsonArray> sets = new ArrayList<>();
+        if (job.has("sets")) for (JsonElement e : job.getAsJsonArray("sets")) {
+            items.add(new String[] {"", e.getAsJsonObject().get("name").getAsString()});
+            sets.add(e.getAsJsonObject().getAsJsonArray("blocks"));
+        }
+        else if (job.has("states")) for (JsonElement e : job.getAsJsonArray("states")) items.add(new String[] {e.getAsString(), e.getAsString()});
         else for (String b : blocks(assets, job.get("blocks").getAsString())) {
             Map<String, String> looks = looks(assets, b);
             for (Map.Entry<String, String> l : looks.entrySet()) items.add(new String[] {l.getValue(), l.getValue()});
@@ -1554,7 +1760,11 @@ public final class Preview {
         g.setFont(new Font("Microsoft YaHei", Font.PLAIN, 11));
         for (int i = 0; i < items.size(); i++) {
             Scene sc = new Scene(assets, baker);
-            sc.put(0, 0, 0, items.get(i)[0]);
+            if (sets.isEmpty()) sc.put(0, 0, 0, items.get(i)[0]);
+            else for (JsonElement e : sets.get(from + i)) {
+                JsonArray a = e.getAsJsonArray();
+                sc.put(a.get(1).getAsInt(), a.get(2).getAsInt(), a.get(3).getAsInt(), a.get(0).getAsString());
+            }
             sc.freeze(false);
             View v = view(job);
             v.width = v.height = cell;

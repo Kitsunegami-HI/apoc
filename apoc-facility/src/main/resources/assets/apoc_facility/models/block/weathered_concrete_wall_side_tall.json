@@ -1,6 +1,14 @@
 {
-  "parent": "minecraft:block/template_wall_side_tall",
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
+  "sheets": {"wall": [8, 8], "low": [8, 8], "cap": [4, 4]},
   "textures": {
-    "wall": "apoc_facility:block/weathered_concrete"
-  }
+    "particle": "apoc_facility:block/weathered_concrete",
+    "wall": "apoc_facility:block/weathered_concrete",
+    "low": "apoc_facility:block/weathered_concrete",
+    "cap": "apoc_facility:block/weathered_concrete_wall_cap"
+  },
+  "elements": [
+    {"from": [5, 0, 0], "to": [11, 16, 8], "faces": {"north": {"texture": "#wall", "cullface": "north"}, "west": {"texture": "#wall"}, "east": {"texture": "#wall"}, "down": {"texture": "#wall", "cullface": "down"}, "up": {"texture": "#wall", "cullface": "up"}}}
+  ]
 }

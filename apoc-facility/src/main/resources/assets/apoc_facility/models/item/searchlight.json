@@ -1,32 +1,14 @@
 {
   "parent": "minecraft:block/block",
   "loader": "neoforge:composite",
-  "textures": {
-    "particle": "apoc_facility:block/searchlight_base"
-  },
+  "textures": {"particle": "apoc_facility:block/searchlight_base"},
   "children": {
-    "searchlight_base": {
-      "parent": "apoc_facility:block/searchlight_base"
-    },
-    "searchlight_head_on": {
-      "parent": "apoc_facility:block/searchlight_head_on"
-    }
+    "searchlight_base": {"parent": "apoc_facility:block/searchlight_base"},
+    "searchlight_head_off": {"parent": "apoc_facility:block/searchlight_head_off"}
   },
   "display": {
-    "gui": {
-      "rotation": [30, 225, 0],
-      "translation": [-0.1, -1.3, 0],
-      "scale": [0.49, 0.49, 0.49]
-    },
-    "ground": {
-      "rotation": [0, 0, 0],
-      "translation": [0.0, 2.43, 0.05],
-      "scale": [0.18, 0.18, 0.18]
-    },
-    "fixed": {
-      "rotation": [0, 0, 0],
-      "translation": [0.0, -1.13, 0.11],
-      "scale": [0.36, 0.36, 0.36]
-    }
+    "gui": {"rotation": [22, 225, 0], "translation": [-0.1, -2.2, 0], "scale": [0.52, 0.52, 0.52]},
+    "ground": {"rotation": [0, 0, 0], "translation": [-0.02, 1.32, 0.14], "scale": [0.24, 0.24, 0.24]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [-0.05, -3.36, 0.27], "scale": [0.48, 0.48, 0.48]}
   }
 }

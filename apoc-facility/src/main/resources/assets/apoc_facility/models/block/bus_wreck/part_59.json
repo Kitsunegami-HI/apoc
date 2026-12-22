@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/bus_wreck", "all": "apoc_facility:block/bus_wreck"},
+  "elements": [
+    {"from": [2.8, 0, 0], "to": [11.1, 0.8, 16], "faces": {"west": {"uv": [6.0187, 15.4688, 6.5187, 15.4938], "texture": "#all"}, "up": {"uv": [3.625, 9.8313, 3.8844, 10.3313], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
+  ],
+  "quads": [
+    {"texture": "#all", "points": [[11.5575, 5.6404, 3.66, 12.48, 6.244], [10.7231, 20.5204, 3.66, 12.48, 5.3125], [10.7231, 20.5204, 22.34, 11.3125, 5.3125], [11.5575, 5.6404, 22.34, 11.3125, 6.244]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[3, 0.4, -0.4, 5, 10.4], [12, 0.4, -0.4, 5.2812, 10.4], [12, 0.4, 18.4, 5.2812, 9.8125], [3, 0.4, 18.4, 5, 9.8125]], "ambientocclusion": false}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/ct_scanner", "all": "apoc_facility:block/ct_scanner"},
+  "quads": [
+    {"texture": "#all", "points": [[17.5326, 6.0136, 9.25, 2.875, 8.0625], [12.0499, 2.3501, 9.25, 2.875, 8.8868], [13.6762, 0.7238, 9.25, 3.0187, 8.7746], [18.4128, 3.8886, 9.25, 3.0187, 8.0625]], "ambientocclusion": false}
+  ]
+}

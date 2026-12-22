@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/soviet_gauge_panel_on"
+  "parent": "apoc_facility:block/soviet_gauge_panel_on",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [3.72, -1.86, 0], "scale": [0.78, 0.78, 0.78]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 3.0, -1.7], "scale": [0.25, 0.25, 0.25]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, 0.0, -3.39], "scale": [0.5, 0.5, 0.5]}
+  }
 }

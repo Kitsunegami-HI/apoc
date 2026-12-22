@@ -1,20 +1,9 @@
 {
   "parent": "minecraft:block/block",
-  "render_type": "minecraft:cutout",
-  "textures": {
-    "particle": "apoc_facility:block/box_truck_wreck_particle",
-    "a": "apoc_facility:block/box_truck_wreck"
-  },
-  "elements": [
-    {
-      "from": [0, 0, 0],
-      "to": [16, 16, 16],
-      "faces": {
-        "east": {
-          "texture": "#a",
-          "uv": [7.125, 1.0, 8.125, 2.0]
-        }
-      }
-    }
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/box_truck_wreck", "all": "apoc_facility:block/box_truck_wreck"},
+  "quads": [
+    {"texture": "#all", "points": [[15.6, 29.4, 0, 12.2812, 0.0312], [15.6, 29.4, 24, 10.7812, 0.0312], [15.6, -4.4, 24, 10.7812, 2.1437], [15.6, -4.4, 0, 12.2812, 2.1437]], "ambientocclusion": false}
   ]
 }

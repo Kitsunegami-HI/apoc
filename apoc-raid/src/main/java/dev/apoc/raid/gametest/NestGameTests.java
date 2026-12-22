@@ -4,6 +4,7 @@ import dev.apoc.lib.event.FireEvent;
 import dev.apoc.lib.event.MovingStructureEvent;
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.region.RegionPos;
+import dev.apoc.lib.service.BuildingQuery;
 import dev.apoc.lib.service.DoorJams;
 import dev.apoc.lib.service.MovingStructures;
 import dev.apoc.raid.ApocRaid;
@@ -250,7 +251,8 @@ public final class NestGameTests {
 
     /**
      * Veins torn are heard far off, and with nobody seeing its core a wave of its kind's size comes for who tore them; torn
-     * again within the cooldown, or with the core in someone's sight, none does. Someone in creative tears them unheard.
+     * again within the cooldown, or with the core in someone's sight, none does. Someone in creative tears them unheard,
+     * and so does the building they grow in as it is put back.
      */
     @GameTest(template = ARENA, batch = "nest_tear", timeoutTicks = 300)
     public static void tornVeinsCallAWave(GameTestHelper h) {
@@ -287,6 +289,11 @@ public final class NestGameTests {
             player[0].gameMode.destroyBlock(floorVein(h, nest[0]));
         }).thenExecuteAfter(3, () -> {
             h.assertTrue(heard(nest[0].at(), Nests.TEAR, before[0]) == 3 && NestTestHooks.calls(nest[0].at(), 4).size() == 1, "someone in creative was heard");
+            BlockPos vein = floorVein(h, nest[0]);
+            BuildingQuery.lasting(() -> level.removeBlock(vein, false));
+            h.assertFalse(nest[0].has(vein), "with a building put back over it, it still has it");
+        }).thenExecuteAfter(3, () -> {
+            h.assertTrue(heard(nest[0].at(), Nests.TEAR, before[0]) == 3 && NestTestHooks.calls(nest[0].at(), 4).size() == 1, "a building put back was heard");
             player[0].setGameMode(GameType.SURVIVAL);
             player[0].gameMode.destroyBlock(floorVein(h, nest[0]));
         }).thenExecuteAfter(3, () -> {

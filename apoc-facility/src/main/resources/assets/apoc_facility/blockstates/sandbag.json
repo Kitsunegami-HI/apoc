@@ -1,100 +1,28 @@
 {
   "variants": {
-    "damaged=false,facing=north,layers=1": {
-      "model": "apoc_facility:block/sandbag_1",
-      "y": 0
-    },
-    "damaged=false,facing=north,layers=2": {
-      "model": "apoc_facility:block/sandbag_2",
-      "y": 0
-    },
-    "damaged=false,facing=north,layers=3": {
-      "model": "apoc_facility:block/sandbag_3",
-      "y": 0
-    },
-    "damaged=false,facing=east,layers=1": {
-      "model": "apoc_facility:block/sandbag_1",
-      "y": 90
-    },
-    "damaged=false,facing=east,layers=2": {
-      "model": "apoc_facility:block/sandbag_2",
-      "y": 90
-    },
-    "damaged=false,facing=east,layers=3": {
-      "model": "apoc_facility:block/sandbag_3",
-      "y": 90
-    },
-    "damaged=false,facing=south,layers=1": {
-      "model": "apoc_facility:block/sandbag_1",
-      "y": 180
-    },
-    "damaged=false,facing=south,layers=2": {
-      "model": "apoc_facility:block/sandbag_2",
-      "y": 180
-    },
-    "damaged=false,facing=south,layers=3": {
-      "model": "apoc_facility:block/sandbag_3",
-      "y": 180
-    },
-    "damaged=false,facing=west,layers=1": {
-      "model": "apoc_facility:block/sandbag_1",
-      "y": 270
-    },
-    "damaged=false,facing=west,layers=2": {
-      "model": "apoc_facility:block/sandbag_2",
-      "y": 270
-    },
-    "damaged=false,facing=west,layers=3": {
-      "model": "apoc_facility:block/sandbag_3",
-      "y": 270
-    },
-    "damaged=true,facing=north,layers=1": {
-      "model": "apoc_facility:block/sandbag_1_damaged",
-      "y": 0
-    },
-    "damaged=true,facing=north,layers=2": {
-      "model": "apoc_facility:block/sandbag_2_damaged",
-      "y": 0
-    },
-    "damaged=true,facing=north,layers=3": {
-      "model": "apoc_facility:block/sandbag_3_damaged",
-      "y": 0
-    },
-    "damaged=true,facing=east,layers=1": {
-      "model": "apoc_facility:block/sandbag_1_damaged",
-      "y": 90
-    },
-    "damaged=true,facing=east,layers=2": {
-      "model": "apoc_facility:block/sandbag_2_damaged",
-      "y": 90
-    },
-    "damaged=true,facing=east,layers=3": {
-      "model": "apoc_facility:block/sandbag_3_damaged",
-      "y": 90
-    },
-    "damaged=true,facing=south,layers=1": {
-      "model": "apoc_facility:block/sandbag_1_damaged",
-      "y": 180
-    },
-    "damaged=true,facing=south,layers=2": {
-      "model": "apoc_facility:block/sandbag_2_damaged",
-      "y": 180
-    },
-    "damaged=true,facing=south,layers=3": {
-      "model": "apoc_facility:block/sandbag_3_damaged",
-      "y": 180
-    },
-    "damaged=true,facing=west,layers=1": {
-      "model": "apoc_facility:block/sandbag_1_damaged",
-      "y": 270
-    },
-    "damaged=true,facing=west,layers=2": {
-      "model": "apoc_facility:block/sandbag_2_damaged",
-      "y": 270
-    },
-    "damaged=true,facing=west,layers=3": {
-      "model": "apoc_facility:block/sandbag_3_damaged",
-      "y": 270
-    }
+    "damaged=false,layers=1,facing=north": {"model": "apoc_facility:block/sandbag_1"},
+    "damaged=false,layers=1,facing=east": {"model": "apoc_facility:block/sandbag_1", "y": 90},
+    "damaged=false,layers=1,facing=south": {"model": "apoc_facility:block/sandbag_1", "y": 180},
+    "damaged=false,layers=1,facing=west": {"model": "apoc_facility:block/sandbag_1", "y": 270},
+    "damaged=false,layers=2,facing=north": {"model": "apoc_facility:block/sandbag_2"},
+    "damaged=false,layers=2,facing=east": {"model": "apoc_facility:block/sandbag_2", "y": 90},
+    "damaged=false,layers=2,facing=south": {"model": "apoc_facility:block/sandbag_2", "y": 180},
+    "damaged=false,layers=2,facing=west": {"model": "apoc_facility:block/sandbag_2", "y": 270},
+    "damaged=false,layers=3,facing=north": {"model": "apoc_facility:block/sandbag_3"},
+    "damaged=false,layers=3,facing=east": {"model": "apoc_facility:block/sandbag_3", "y": 90},
+    "damaged=false,layers=3,facing=south": {"model": "apoc_facility:block/sandbag_3", "y": 180},
+    "damaged=false,layers=3,facing=west": {"model": "apoc_facility:block/sandbag_3", "y": 270},
+    "damaged=true,layers=1,facing=north": {"model": "apoc_facility:block/sandbag_1_damaged"},
+    "damaged=true,layers=1,facing=east": {"model": "apoc_facility:block/sandbag_1_damaged", "y": 90},
+    "damaged=true,layers=1,facing=south": {"model": "apoc_facility:block/sandbag_1_damaged", "y": 180},
+    "damaged=true,layers=1,facing=west": {"model": "apoc_facility:block/sandbag_1_damaged", "y": 270},
+    "damaged=true,layers=2,facing=north": {"model": "apoc_facility:block/sandbag_2_damaged"},
+    "damaged=true,layers=2,facing=east": {"model": "apoc_facility:block/sandbag_2_damaged", "y": 90},
+    "damaged=true,layers=2,facing=south": {"model": "apoc_facility:block/sandbag_2_damaged", "y": 180},
+    "damaged=true,layers=2,facing=west": {"model": "apoc_facility:block/sandbag_2_damaged", "y": 270},
+    "damaged=true,layers=3,facing=north": {"model": "apoc_facility:block/sandbag_3_damaged"},
+    "damaged=true,layers=3,facing=east": {"model": "apoc_facility:block/sandbag_3_damaged", "y": 90},
+    "damaged=true,layers=3,facing=south": {"model": "apoc_facility:block/sandbag_3_damaged", "y": 180},
+    "damaged=true,layers=3,facing=west": {"model": "apoc_facility:block/sandbag_3_damaged", "y": 270}
   }
 }

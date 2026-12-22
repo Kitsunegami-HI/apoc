@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/field_stove_on"
+  "parent": "apoc_facility:block/field_stove_off",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-0.06, -1.1, 0], "scale": [0.5, 0.5, 0.5]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 2.51, 0.03], "scale": [0.19, 0.19, 0.19]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, -0.98, 0.06], "scale": [0.37, 0.37, 0.37]}
+  }
 }

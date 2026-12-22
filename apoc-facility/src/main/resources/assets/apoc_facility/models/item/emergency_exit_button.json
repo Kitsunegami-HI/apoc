@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/emergency_exit_button"
+  "parent": "apoc_facility:block/emergency_exit_button",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [4.7, -4.34, 0], "scale": [1.0, 1.0, 1.0]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 2.19, -2.33], "scale": [0.35, 0.35, 0.35]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, -1.61, -4.67], "scale": [0.7, 0.7, 0.7]}
+  }
 }

@@ -1,0 +1,14 @@
+{
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
+  "textures": {
+    "side": "apoc_facility:block/reefer_wall",
+    "up": "apoc_facility:block/reefer_wall_up",
+    "down": "apoc_facility:block/reefer_wall_down",
+    "particle": "apoc_facility:block/reefer_wall"
+  },
+  "sheets": {"side": [8, 8], "up": [4, 4], "down": [4, 4]},
+  "elements": [
+    {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"north": {"texture": "#side", "cullface": "north"}, "south": {"texture": "#side", "cullface": "south"}, "east": {"texture": "#side", "cullface": "east"}, "west": {"texture": "#side", "cullface": "west"}, "up": {"texture": "#up", "cullface": "up"}, "down": {"texture": "#down", "cullface": "down"}}}
+  ]
+}

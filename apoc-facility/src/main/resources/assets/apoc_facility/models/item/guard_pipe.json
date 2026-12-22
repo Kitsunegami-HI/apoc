@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/guard_pipe",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-0.24, 0.52, 0], "scale": [0.66, 0.66, 0.66]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 3.13, 0.09], "scale": [0.18, 0.18, 0.18]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, 0.25, 0.19], "scale": [0.36, 0.36, 0.36]}
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/balcony_panel",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [3.34, -1.48, 0], "scale": [0.73, 0.73, 0.73]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 3.08, -1.62], "scale": [0.25, 0.25, 0.25]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, 0.15, -3.25], "scale": [0.5, 0.5, 0.5]}
+  }
+}

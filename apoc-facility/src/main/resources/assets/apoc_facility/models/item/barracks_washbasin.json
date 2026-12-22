@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/barracks_washbasin"
+  "parent": "apoc_facility:block/barracks_washbasin",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.3, -0.73, 0], "scale": [0.61, 0.61, 0.61]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 2.73, -0.17], "scale": [0.25, 0.25, 0.25]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, -0.55, -0.35], "scale": [0.5, 0.5, 0.5]}
+  }
 }

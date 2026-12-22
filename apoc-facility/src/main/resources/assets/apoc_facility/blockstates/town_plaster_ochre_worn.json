@@ -1,0 +1,9 @@
+{
+  "variants": {
+    "": [
+      {"model": "apoc_facility:block/town_plaster_ochre_worn"},
+      {"model": "apoc_facility:block/town_plaster_ochre_worn_2"},
+      {"model": "apoc_facility:block/town_plaster_ochre_worn_3"}
+    ]
+  }
+}

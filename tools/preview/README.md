@@ -1,6 +1,6 @@
 # tools/preview：不开游戏看方块和建筑
 
-`Preview.java` 用仓库里的模型、贴图、结构模板直接画图：单个方块的样张、一座建筑、一整条街，几秒一张。它按游戏的规则读模型（父模型、方块状态、转过的长方体、NeoForge 的组合模型、贴着实心方块的面不画、角落阴影），也用来找两种毛病：
+`Preview.java` 用仓库里的模型、贴图、结构模板直接画图：单个方块的样张、一座建筑、一整条街，几秒一张。它按游戏的规则读模型（父模型、方块状态、转过的长方体、NeoForge 的组合模型、`apoc_fx:kit` 的大贴图和按邻居显示的部分、贴着实心方块的面不画、角落阴影），也用来找两种毛病：
 
 - **闪烁**：两个面朝同一边、贴在同一个平面上（或只差一丝），游戏里会一闪一闪。
 - **看穿**：模型少了一面，从外面看进去是对面那块板的背面，也就是透明的洞。
@@ -19,7 +19,7 @@ bash tools/preview/preview.sh <任务.json>
 {"blocks": "apoc_facility:*", "cell": 170, "cols": 12, "skip": 0, "limit": 144, "yaw": 30, "pitch": 25, "out": "C:/…/sheet.png"}
 ```
 
-`blocks` 是用逗号分开的名字，可以带 `*`；同一个模型只画一次，不重复画转过方向的。也可以写 `"states": ["apoc_facility:sandbag[layers=2]", …]` 点名。`yaw` 按游戏的算法：正面朝北的方块用 30 或 -30。
+`blocks` 是用逗号分开的名字，可以带 `*`；同一个模型只画一次，不重复画转过方向的。也可以写 `"states": ["apoc_facility:sandbag[layers=2]", …]` 点名。或者 `"sets": [{"name": "…", "blocks": [["状态", x, y, z], …]}, …]`，一格画一小组方块（连成一排的栏杆、拼成整件的车）。`yaw` 按游戏的算法：正面朝北的方块用 30 或 -30。
 
 ## 场景
 
@@ -54,3 +54,11 @@ bash tools/preview/preview.sh <任务.json>
 逐个方块列出闪烁的面（哪两面、差多少、多大一块）和看穿的比例。多格的车每格只有几面，单看都是洞，要拼成整车再看。
 
 任务里都可以写 `"roots": ["C:/…/另一个工作树"]` 换成别处的资源，`"jars": […]` 加别的 mod。
+
+## 在真游戏里拍同一个场景
+
+```
+./gradlew :apoc-facility:runClient -PfacilityScenes=job:C:/…/job.json
+```
+
+读同一份任务：`scene` 里的 `block`、`fill`、`blocks`、`template`，`shots` 里带 `eye`、`look`、`out` 的（可加 `time` 一天里的时刻、`settle` 等多少刻）。平地上 y = 0 是地面上第一格。加 `-PfacilitySeed=<目录>` 换上 Sodium、Iris 再拍。

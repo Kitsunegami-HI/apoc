@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": [
+      {"model": "apoc_facility:block/bar_stool"},
+      {"model": "apoc_facility:block/bar_stool_b"}
+    ],
+    "facing=east": [
+      {"model": "apoc_facility:block/bar_stool", "y": 90},
+      {"model": "apoc_facility:block/bar_stool_b", "y": 90}
+    ],
+    "facing=south": [
+      {"model": "apoc_facility:block/bar_stool", "y": 180},
+      {"model": "apoc_facility:block/bar_stool_b", "y": 180}
+    ],
+    "facing=west": [
+      {"model": "apoc_facility:block/bar_stool", "y": 270},
+      {"model": "apoc_facility:block/bar_stool_b", "y": 270}
+    ]
+  }
+}

@@ -1,20 +1,20 @@
 {
   "variants": {
-    "facing=north": {
-      "model": "apoc_facility:block/shopping_cart",
-      "y": 0
-    },
-    "facing=east": {
-      "model": "apoc_facility:block/shopping_cart",
-      "y": 90
-    },
-    "facing=south": {
-      "model": "apoc_facility:block/shopping_cart",
-      "y": 180
-    },
-    "facing=west": {
-      "model": "apoc_facility:block/shopping_cart",
-      "y": 270
-    }
+    "facing=north": [
+      {"model": "apoc_facility:block/shopping_cart"},
+      {"model": "apoc_facility:block/shopping_cart_b"}
+    ],
+    "facing=east": [
+      {"model": "apoc_facility:block/shopping_cart", "y": 90},
+      {"model": "apoc_facility:block/shopping_cart_b", "y": 90}
+    ],
+    "facing=south": [
+      {"model": "apoc_facility:block/shopping_cart", "y": 180},
+      {"model": "apoc_facility:block/shopping_cart_b", "y": 180}
+    ],
+    "facing=west": [
+      {"model": "apoc_facility:block/shopping_cart", "y": 270},
+      {"model": "apoc_facility:block/shopping_cart_b", "y": 270}
+    ]
   }
 }

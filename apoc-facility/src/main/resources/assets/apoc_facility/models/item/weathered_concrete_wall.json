@@ -1,3 +1,22 @@
 {
-  "parent": "apoc_facility:block/weathered_concrete_wall_inventory"
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
+  "sheets": {"wall": [8, 8], "low": [8, 8], "cap": [4, 4]},
+  "textures": {
+    "particle": "apoc_facility:block/weathered_concrete",
+    "wall": "apoc_facility:block/weathered_concrete",
+    "low": "apoc_facility:block/weathered_concrete",
+    "cap": "apoc_facility:block/weathered_concrete_wall_cap"
+  },
+  "elements": [
+    {"from": [5, 0, 0], "to": [11, 12.4, 16], "faces": {"north": {"texture": "#wall", "cullface": "north"}, "south": {"texture": "#wall", "cullface": "south"}, "west": {"texture": "#wall"}, "east": {"texture": "#wall"}, "down": {"texture": "#wall", "cullface": "down"}}},
+    {"from": [4.5, 12.4, 0], "to": [11.5, 14, 3.4], "faces": {"north": {"texture": "#cap", "cullface": "north"}, "south": {"texture": "#cap"}, "west": {"texture": "#cap"}, "east": {"texture": "#cap"}, "down": {"texture": "#cap"}, "up": {"texture": "#cap"}}},
+    {"from": [4.5, 12.4, 12.6], "to": [11.5, 14, 16], "faces": {"north": {"texture": "#cap"}, "south": {"texture": "#cap", "cullface": "south"}, "west": {"texture": "#cap"}, "east": {"texture": "#cap"}, "down": {"texture": "#cap"}, "up": {"texture": "#cap"}}},
+    {"from": [4, 0, 4], "to": [12, 14.2, 12], "faces": {"north": {"texture": "#wall"}, "south": {"texture": "#wall"}, "west": {"texture": "#wall"}, "east": {"texture": "#wall"}, "down": {"texture": "#wall", "cullface": "down"}}},
+    {"from": [3.4, 14.2, 3.4], "to": [12.6, 16, 12.6], "faces": {"north": {"texture": "#cap"}, "south": {"texture": "#cap"}, "west": {"texture": "#cap"}, "east": {"texture": "#cap"}, "down": {"texture": "#cap"}, "up": {"texture": "#cap", "cullface": "up"}}}
+  ],
+  "display": {
+    "gui": {"rotation": [30, 135, 0], "scale": [0.625, 0.625, 0.625]},
+    "fixed": {"rotation": [0, 90, 0], "scale": [0.5, 0.5, 0.5]}
+  }
 }

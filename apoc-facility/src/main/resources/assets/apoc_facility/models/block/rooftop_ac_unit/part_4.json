@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/rooftop_ac_unit", "all": "apoc_facility:block/rooftop_ac_unit"},
+  "elements": [
+    {"from": [1.5, 0, 9], "to": [16, 2.2, 12], "faces": {"north": {"uv": [1.875, 8.375, 3.6875, 8.65], "texture": "#all"}, "south": {"uv": [3.8125, 8.375, 5.625, 8.65], "texture": "#all"}, "west": {"uv": [8.5625, 8.375, 8.9375, 8.65], "texture": "#all"}}},
+    {"from": [1.6, 2.2, 0], "to": [16, 16, 12], "faces": {"south": {"uv": [6.9375, 1.1875, 8.7375, 2.9125], "texture": "#all"}, "west": {"uv": [5.1875, 4.625, 6.6875, 6.35], "texture": "#all"}}}
+  ]
+}

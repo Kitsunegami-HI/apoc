@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/toilet_home",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-0.27, -0.4, 0], "scale": [0.55, 0.55, 0.55]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.06, 2.8, 0.09], "scale": [0.22, 0.22, 0.22]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.13, -0.4, 0.18], "scale": [0.45, 0.45, 0.45]}
+  }
+}

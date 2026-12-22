@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/guard_booth", "all": "apoc_facility:block/guard_booth"},
+  "quads": [
+    {"texture": "#all", "points": [[3.683, 10.384, 1.3938, 13.1562, 8.6875], [4.68, -0.5675, 1.1261, 13.1562, 10.0625], [-3.2871, -1.2923, 1.1084, 13.6562, 10.0625], [-4.2841, 9.6591, 1.376, 13.6562, 8.6875]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[-4.2841, 9.6591, 1.376, 13.7188, 8.6875], [-3.2871, -1.2923, 1.1084, 13.7188, 10.0625], [4.68, -0.5675, 1.1261, 14.2188, 10.0625], [3.683, 10.384, 1.3938, 14.2188, 8.6875]], "ambientocclusion": false}
+  ]
+}

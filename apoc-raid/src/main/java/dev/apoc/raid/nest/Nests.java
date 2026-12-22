@@ -10,6 +10,7 @@ import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.event.RegionImpactEvent;
 import dev.apoc.lib.event.ReinforcementEvent;
 import dev.apoc.lib.region.RegionPos;
+import dev.apoc.lib.service.BuildingQuery;
 import dev.apoc.lib.service.DoorJams;
 import dev.apoc.lib.service.MovingStructures;
 import dev.apoc.lib.service.RegionQuery;
@@ -213,7 +214,7 @@ public final class Nests extends SavedData {
         Vec3 feet = Vec3.atBottomCenterOf(at);
         List<ServerPlayer> everyone = Director.activePlayers(level);
         if (everyone.stream().noneMatch(p -> p.position().closerThan(feet, NOTICE) && Sorties.current(p).active())) return;
-        long epoch = epoch(level, at, Occupations.home(level, at));
+        long epoch = epoch(level, at, BuildingQuery.get().home(level, at));
         if (marker.doneIn(epoch)) return;
         for (Map.Entry<ResourceLocation, String> e : marker.when().entrySet()) {
             Optional<String> holder = Occupations.holder(level, e.getKey(), at);
@@ -264,7 +265,7 @@ public final class Nests extends SavedData {
     public Optional<Nest> come(ServerLevel level, ResourceLocation kind, BlockPos at) {
         NestCore core = Nesting.CORE.get().create(level);
         if (core == null) return Optional.empty();
-        BlockPos home = Occupations.home(level, at);
+        BlockPos home = BuildingQuery.get().home(level, at);
         Nest nest = new Nest(core.getUUID(), at, kind, home, epoch(level, at, home));
         core.be(nest.kind());
         core.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, facing(level, at), 0);
@@ -470,7 +471,8 @@ public final class Nests extends SavedData {
 
     /**
      * The vein at {@code pos} is no more: broken, washed away, built over, or what it was on is gone. Whoever did that tore
-     * it; if that is nobody, nobody did, and it is heard all the same. The infected are at home in it.
+     * it; if that is nobody, nobody did, and it is heard all the same. The infected are at home in it, and a building put
+     * back over it ({@link BuildingQuery#lasting()}) is not heard either.
      */
     static void torn(ServerLevel level, BlockPos pos) {
         if (own) return;
@@ -480,7 +482,7 @@ public final class Nests extends SavedData {
         if (nest == null) return;
         nest.drop(pos.asLong());
         all.setDirty();
-        if (nest.state != Nest.State.ALIVE || unheard(by)) return;
+        if (nest.state != Nest.State.ALIVE || BuildingQuery.lasting() || unheard(by)) return;
         all.told(nest, pos, by);
         for (BlockPos p : BlockPos.withinManhattan(pos, 1, 1, 1)) DoorJams.get().door(level, p).filter(d -> nest.doors.contains(d.asLong())).ifPresent(d -> all.free(level, nest, d));
     }

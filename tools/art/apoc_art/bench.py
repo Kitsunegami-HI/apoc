@@ -13,8 +13,7 @@ from __future__ import annotations
 from . import palette as P
 from .arkkit import banded, bevelled, brass, copper, flat, iron, navy, white
 from .blockmodel import Block, Painter, Tx, turned
-from .emplacements import TURNS, gunmetal, steel, tube
-from .generator import hazard, olive
+from .emplacements import TURNS, gunmetal, hazard, olive, steel, tube
 from .icons import RED
 from .merchants import BRASS
 from .px import Colour, h01

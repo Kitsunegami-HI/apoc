@@ -1,0 +1,44 @@
+{
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "apoc_facility:block/town_plaster_ochre_worn_side",
+    "side": "apoc_facility:block/town_plaster_ochre_worn_side",
+    "cap": "apoc_facility:block/town_wall_top",
+    "under": "apoc_facility:block/town_wall_under",
+    "flake": "apoc_facility:block/town_plaster_ochre_worn_3",
+    "flake2": "apoc_facility:block/town_plaster_ochre_worn_f"
+  },
+  "sheets": {"side": [8, 8], "cap": [8, 8], "under": [4, 4], "flake": "joined", "flake2": "joined"},
+  "elements": [
+    {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"up": {"texture": "#cap", "cullface": "up"}, "down": {"texture": "#under", "cullface": "down"}}},
+    {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"north": {"texture": "#side", "cullface": "north"}, "south": {"texture": "#side", "cullface": "south"}, "west": {"texture": "#side", "cullface": "west"}, "east": {"texture": "#side", "cullface": "east"}}}
+  ],
+  "parts": [
+    {
+      "every": ["x", 2, 0],
+      "elements": [
+        {"from": [-0.1, -0.1, -0.1], "to": [16.1, 16.1, 16.1], "faces": {"north": {"texture": "#flake", "cullface": "north"}, "south": {"texture": "#flake", "cullface": "south"}}}
+      ]
+    },
+    {
+      "every": ["z", 2, 0],
+      "elements": [
+        {"from": [-0.1, -0.1, -0.1], "to": [16.1, 16.1, 16.1], "faces": {"west": {"texture": "#flake", "cullface": "west"}, "east": {"texture": "#flake", "cullface": "east"}}}
+      ]
+    },
+    {
+      "every": ["x", 2, 1],
+      "elements": [
+        {"from": [-0.1, -0.1, -0.1], "to": [16.1, 16.1, 16.1], "faces": {"north": {"texture": "#flake2", "cullface": "north"}, "south": {"texture": "#flake2", "cullface": "south"}}}
+      ]
+    },
+    {
+      "every": ["z", 2, 1],
+      "elements": [
+        {"from": [-0.1, -0.1, -0.1], "to": [16.1, 16.1, 16.1], "faces": {"west": {"texture": "#flake2", "cullface": "west"}, "east": {"texture": "#flake2", "cullface": "east"}}}
+      ]
+    }
+  ]
+}

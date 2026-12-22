@@ -9,7 +9,7 @@ import net.minecraft.world.phys.AABB;
 
 /**
  * A wrecked ambulance, 2 cells wide, 3 high (it stands 2.75 blocks) and 5 long: a cab with a short hood and the patient
- * box behind it. Its art is drawn whole and cut into its cells by tools/art (medical_facility_kit.py, vehicle.py).
+ * box behind it. Its art is drawn whole and cut into its cells by tools/art (kits/vehicles.py).
  */
 public final class AmbulanceBlock extends WreckVehicleBlock {
     public static final MapCodec<AmbulanceBlock> CODEC = simpleCodec(AmbulanceBlock::new);

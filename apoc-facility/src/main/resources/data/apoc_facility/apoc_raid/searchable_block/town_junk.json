@@ -1,0 +1,7 @@
+{
+  "blocks": [
+    "apoc_facility:steel_bookshelf[condition=stocked]",
+    "apoc_facility:cardboard_boxes"
+  ],
+  "type": "apoc_raid:junk"
+}

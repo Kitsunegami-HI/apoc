@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/lantern_red",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.0, 0.22, 0], "scale": [0.67, 0.67, 0.67]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 3.09, 0.0], "scale": [0.24, 0.24, 0.24]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, 0.18, 0.0], "scale": [0.48, 0.48, 0.48]}
+  }
+}

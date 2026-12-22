@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/barber_chair",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-0.43, -0.89, 0], "scale": [0.51, 0.51, 0.51]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.08, 2.57, 0.15], "scale": [0.2, 0.2, 0.2]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.16, -0.86, 0.31], "scale": [0.39, 0.39, 0.39]}
+  }
+}

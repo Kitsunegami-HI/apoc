@@ -1,7 +1,1 @@
-{
-  "variants": {
-    "": {
-      "model": "apoc_facility:block/parking_bumper_column"
-    }
-  }
-}
+{"variants": {"": {"model": "apoc_facility:block/parking_bumper_column"}}}

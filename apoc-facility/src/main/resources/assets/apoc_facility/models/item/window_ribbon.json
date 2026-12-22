@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/window_ribbon_whole",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-0.04, 0.02, 0], "scale": [0.55, 0.55, 0.55]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 3.0, 0.02], "scale": [0.23, 0.23, 0.23]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, 0.0, 0.05], "scale": [0.47, 0.47, 0.47]}
+  }
+}

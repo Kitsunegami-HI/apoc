@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": [
+      {"model": "apoc_facility:block/cctv_console"},
+      {"model": "apoc_facility:block/cctv_console_b"}
+    ],
+    "facing=east": [
+      {"model": "apoc_facility:block/cctv_console", "y": 90},
+      {"model": "apoc_facility:block/cctv_console_b", "y": 90}
+    ],
+    "facing=south": [
+      {"model": "apoc_facility:block/cctv_console", "y": 180},
+      {"model": "apoc_facility:block/cctv_console_b", "y": 180}
+    ],
+    "facing=west": [
+      {"model": "apoc_facility:block/cctv_console", "y": 270},
+      {"model": "apoc_facility:block/cctv_console_b", "y": 270}
+    ]
+  }
+}

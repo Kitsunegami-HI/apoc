@@ -1,42 +1,15 @@
 {
   "parent": "minecraft:block/block",
-  "render_type": "minecraft:cutout",
-  "textures": {
-    "particle": "apoc_facility:block/ambulance_particle",
-    "a": "apoc_facility:block/ambulance"
-  },
-  "elements": [
-    {
-      "from": [0, 0, 0],
-      "to": [15, 4, 2],
-      "faces": {
-        "east": {
-          "texture": "#a",
-          "uv": [8.0, 0.75, 8.125, 1.0]
-        },
-        "up": {
-          "texture": "#a",
-          "uv": [1.0, 5.125, 1.9375, 5.25]
-        }
-      }
-    },
-    {
-      "from": [0, 0, 2],
-      "to": [16, 12, 16],
-      "faces": {
-        "north": {
-          "texture": "#a",
-          "uv": [10.25, 0.25, 11.25, 1.0]
-        },
-        "east": {
-          "texture": "#a",
-          "uv": [7.125, 0.25, 8.0, 1.0]
-        },
-        "up": {
-          "texture": "#a",
-          "uv": [1.0, 5.25, 2.0, 6.125]
-        }
-      }
-    }
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/ambulance", "all": "apoc_facility:block/ambulance"},
+  "quads": [
+    {"texture": "#all", "points": [[13.2, 2.4, 2, 11.5915, 11.125], [12.3, 2.7462, 2, 11.5312, 11.125], [12.3, 2.7462, 2, 11.5312, 11.125], [13.2, 2.4, 2.9, 11.5915, 11.1813]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[12.3, 2.7462, 2, 5.1937, 11.0513], [10.6, 3.4, 0.3, 5.0875, 10.9375], [-10.6, 3.4, 0.3, 3.7625, 10.9375], [-12.3, 2.7462, 2, 3.6562, 11.0513]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[-13.2, 2.4, 2.9, 2.9062, 11.1853], [13.2, 2.4, 2.9, 4.5563, 11.1853], [12.3, 2.7462, 2, 4.5, 11.125], [-12.3, 2.7462, 2, 2.9625, 11.125]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[-14, 11.2, 5.2, 7.1562, 4.1875], [-14, 11.2, 26, 7.1562, 5.4875], [14, 11.2, 26, 8.9062, 5.4875], [14, 11.2, 5.2, 8.9062, 4.1875]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[16, 9.6, 3.6, 15.5875, 10.5976], [14, 11.2, 5.2, 15.4875, 10.4375], [14, 11.2, 26, 14.1875, 10.4375], [16, 9.6, 26, 14.1875, 10.5976]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[16, 9.6, 3.6, 10.9375, 10.3754], [14.4, 9.6, 2, 11.0789, 10.3754], [14, 11.2, 5.2, 10.9552, 10.1875], [14, 11.2, 5.2, 10.9552, 10.1875]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[-14.4, 9.6, 2, 5.6437, 10.0674], [-14, 11.2, 5.2, 5.6188, 9.8438], [14, 11.2, 5.2, 3.8687, 9.8438], [14.4, 9.6, 2, 3.8438, 10.0674]], "ambientocclusion": false}
   ]
 }

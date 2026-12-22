@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/helm_wheel",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.33, -1.52, 0], "scale": [0.47, 0.47, 0.47]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 2.42, -0.18], "scale": [0.18, 0.18, 0.18]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, -1.17, -0.35], "scale": [0.35, 0.35, 0.35]}
+  }
+}

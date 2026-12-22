@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/quarantine_tarp_roof"
+  "parent": "apoc_facility:block/quarantine_tarp_roof_item",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.0, 0.65, 0], "scale": [0.54, 0.54, 0.54]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 3.32, 0.0], "scale": [0.23, 0.23, 0.23]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, 0.64, 0.0], "scale": [0.46, 0.46, 0.46]}
+  }
 }

@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/ct_scanner", "all": "apoc_facility:block/ct_scanner"},
+  "elements": [
+    {"from": [0, 0, 0], "to": [12, 1.5, 8], "faces": {"south": {"uv": [11.5938, 11.25, 12.3438, 11.4375], "texture": "#all"}, "east": {"uv": [3.0938, 11.625, 3.5938, 11.8125], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
+  ],
+  "quads": [
+    {"texture": "#all", "points": [[2.3238, 12.0762, 9.25, 10.4062, 8.0625], [5.4886, 16.8128, 9.25, 10.4062, 8.7746], [2.3475, 18.1139, 4.6, 10.7663, 8.6088], [-0.0804, 14.4804, 4.6, 10.7663, 8.0625]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[-1.5326, 6.7864, 9.25, 1.125, 8.0625], [3.9501, 10.4499, 9.25, 1.125, 8.8868], [2.3238, 12.0762, 9.25, 1.2687, 8.7746], [-2.4128, 8.9114, 9.25, 1.2688, 8.0625]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[3.9501, 10.4499, 9.25, 1.3438, 8.0625], [7.6136, 15.9326, 9.25, 1.3438, 8.8868], [5.4886, 16.8128, 9.25, 1.4875, 8.7746], [2.3238, 12.0762, 9.25, 1.4875, 8.0625]], "ambientocclusion": false}
+  ]
+}

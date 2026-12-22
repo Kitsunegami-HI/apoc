@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "apoc_facility:block/road_crossing"},
+    "facing=east": {"model": "apoc_facility:block/road_crossing_x"},
+    "facing=south": {"model": "apoc_facility:block/road_crossing"},
+    "facing=west": {"model": "apoc_facility:block/road_crossing_x"}
+  }
+}

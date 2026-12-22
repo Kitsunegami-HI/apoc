@@ -5,6 +5,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.lib.attach.SpawnOrigin;
 import dev.apoc.lib.region.RegionPos;
+import dev.apoc.lib.service.BuildingQuery;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
@@ -52,10 +53,10 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import org.slf4j.Logger;
 
 /**
- * Spawn markers ({@link SpawnMarkerBlock}), which say where in a building monsters are: once in each of its region's
- * epochs, as someone on a sortie comes within its reach ({@link #REACH} blocks, unless it says otherwise), each brings a
- * few out of a spawn pool, on floors round it that nobody sees or is near; one that says how likely it is to, as likely
- * as that, drawn once in the epoch; one of a side, only while its side holds the building ({@link Occupations}), and
+ * Spawn markers ({@link SpawnMarkerBlock}), which say where in a building monsters are: once in each epoch it goes by
+ * ({@link RegionQuery#epochAt}), as someone on a sortie comes within its reach ({@link #REACH} blocks, unless it says
+ * otherwise), each brings a few out of a spawn pool, on floors round it that nobody sees or is near; one that says how
+ * likely it is to, as likely as that, drawn once in the epoch; one of a side, only while its side holds the building ({@link Occupations}), and
  * while another does, it takes those it brought away as nobody sees them. It is a spawn zone of its own: no-spawn zones do not stop it, the director's
  * switches and what stops all spawning do.
  *
@@ -93,17 +94,18 @@ public final class SpawnMarkers {
     public static final Supplier<BlockEntityType<SpawnMarkerBlockEntity>> ENTITY = BLOCK_ENTITIES.register("spawn_marker",
             () -> BlockEntityType.Builder.of(SpawnMarkerBlockEntity::new, BLOCK.get()).build(null));
 
-    /** Where the marker is that brought a monster, and in which of its region's epochs it did. */
-    public record From(BlockPos marker, long epoch) {
+    /** Where the marker is that brought a monster, where the time of the building it is in is told, and in which epoch there it did. */
+    public record From(BlockPos marker, BlockPos home, long epoch) {
         static final Codec<From> CODEC = RecordCodecBuilder.create(i -> i.group(
                 BlockPos.CODEC.fieldOf("marker").forGetter(From::marker),
+                BlockPos.CODEC.fieldOf("home").forGetter(From::home),
                 Codec.LONG.fieldOf("epoch").forGetter(From::epoch)
         ).apply(i, From::new));
     }
 
     /** On a monster a marker brought. Saved with it. */
     public static final Supplier<AttachmentType<From>> FROM = ATTACHMENTS.register("spawn_marker",
-            () -> AttachmentType.builder(() -> new From(BlockPos.ZERO, 0)).serialize(From.CODEC).build());
+            () -> AttachmentType.builder(() -> new From(BlockPos.ZERO, BlockPos.ZERO, 0)).serialize(From.CODEC).build());
 
     /** The markers in loaded chunks. */
     private static final Set<SpawnMarkerBlockEntity> LOADED = new LinkedHashSet<>();
@@ -155,7 +157,7 @@ public final class SpawnMarkers {
     private static boolean stale(ServerLevel level, Entity entity) {
         if (!entity.hasData(FROM)) return false;
         From from = entity.getData(FROM);
-        return from.epoch() != RegionQuery.get().at(level, from.marker()).epoch();
+        return from.epoch() != RegionQuery.get().at(level, from.home()).epoch();
     }
 
     /** One look at {@code marker}: what it brings now, if anything. */
@@ -167,6 +169,8 @@ public final class SpawnMarkers {
         List<ServerPlayer> near = everyone.stream().filter(p -> p.position().closerThan(centre, marker.reach()) && Sorties.current(p).active()).toList();
         if (near.isEmpty() || !Director.mobsSpawn(level) || !level.isPositionEntityTicking(at)) return List.of();
         RegionQuery.Info region = RegionQuery.get().at(level, at);
+        BlockPos home = BuildingQuery.get().home(level, at);
+        From now = new From(at, home, RegionQuery.get().at(level, home).epoch());
         if (marker.occupation().isPresent()) {
             ResourceLocation occupation = marker.occupation().get();
             Optional<String> holder = Occupations.holder(level, occupation, at);
@@ -180,29 +184,29 @@ public final class SpawnMarkers {
                 return List.of();
             }
         }
-        if (marker.cameIn(region.epoch())) return List.of();
+        if (marker.cameIn(now.epoch())) return List.of();
         // Those of the epoch before go, all of them; with one in somebody's sight all are this one's, so that no fight is had
         // twice over, nor half of those in it gone.
         List<Mob> before = brought(level, at).stream().filter(mob -> stale(level, mob)).toList();
         if (before.stream().allMatch(unseen(level, everyone, settings))) takeAway(level, before);
-        else before.forEach(mob -> mob.setData(FROM, new From(at, region.epoch())));
+        else before.forEach(mob -> mob.setData(FROM, now));
 
         RandomSource random = level.getRandom();
         int wanted = Mth.randomBetweenInclusive(random, marker.least(), marker.most()) - brought(level, at).size();
         if (wanted <= 0) {
-            marker.came(region.epoch());
+            marker.came(now.epoch());
             return List.of();
         }
         // Not there this time: not till the next epoch. Drawn once, for room to bring them may take a while.
-        if (marker.chance() < 1 && !marker.drewIn(region.epoch())) {
+        if (marker.chance() < 1 && !marker.drewIn(now.epoch())) {
             if (random.nextFloat() >= marker.chance()) {
-                marker.came(region.epoch());
+                marker.came(now.epoch());
                 return List.of();
             }
-            marker.drew(region.epoch());
+            marker.drew(now.epoch());
         }
-        List<Mob> came = bring(level, marker, settings, region, near, everyone, wanted, random);
-        if (!came.isEmpty()) marker.came(region.epoch());
+        List<Mob> came = bring(level, marker, now, settings, region, near, everyone, wanted, random);
+        if (!came.isEmpty()) marker.came(now.epoch());
         return came;
     }
 
@@ -226,7 +230,7 @@ public final class SpawnMarkers {
         summoned.forEach(Entity::discard);
     }
 
-    private static List<Mob> bring(ServerLevel level, SpawnMarkerBlockEntity marker, DirectorSettings settings, RegionQuery.Info region,
+    private static List<Mob> bring(ServerLevel level, SpawnMarkerBlockEntity marker, From now, DirectorSettings settings, RegionQuery.Info region,
                                    List<ServerPlayer> near, List<ServerPlayer> everyone, int wanted, RandomSource random) {
         BlockPos at = marker.getBlockPos();
         boolean night = level.isNight();
@@ -277,7 +281,7 @@ public final class SpawnMarkers {
                 }
             }
             for (Mob mob : stack) {
-                mob.setData(FROM, new From(at, region.epoch()));
+                mob.setData(FROM, now);
                 mob.setPersistenceRequired();
             }
             came.addAll(stack);

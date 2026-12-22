@@ -1,20 +1,8 @@
 {
   "variants": {
-    "facing=north": {
-      "model": "apoc_facility:block/metal_catwalk",
-      "y": 0
-    },
-    "facing=east": {
-      "model": "apoc_facility:block/metal_catwalk",
-      "y": 90
-    },
-    "facing=south": {
-      "model": "apoc_facility:block/metal_catwalk",
-      "y": 180
-    },
-    "facing=west": {
-      "model": "apoc_facility:block/metal_catwalk",
-      "y": 270
-    }
+    "facing=north": {"model": "apoc_facility:block/metal_catwalk"},
+    "facing=east": {"model": "apoc_facility:block/metal_catwalk", "y": 90},
+    "facing=south": {"model": "apoc_facility:block/metal_catwalk", "y": 180},
+    "facing=west": {"model": "apoc_facility:block/metal_catwalk", "y": 270}
   }
 }

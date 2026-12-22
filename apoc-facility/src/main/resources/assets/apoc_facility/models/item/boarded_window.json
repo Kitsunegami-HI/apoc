@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/boarded_window"
+  "parent": "apoc_facility:block/boarded_window",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-0.3, 0.11, 0], "scale": [0.66, 0.66, 0.66]},
+    "ground": {"rotation": [0, 0, 0], "translation": [-0.07, 2.93, 0.22], "scale": [0.24, 0.24, 0.24]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [-0.14, -0.14, 0.44], "scale": [0.48, 0.48, 0.48]}
+  }
 }

@@ -3,10 +3,16 @@ package dev.apoc.facility.gametest;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.military.CeilingRailBlock;
 import dev.apoc.facility.military.CeilingRailBlock.Mount;
+import dev.apoc.facility.military.CeilingRailNetwork;
 import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.military.RailMotorBlock;
 import dev.apoc.lib.event.AreaStrikeEvent;
+import dev.apoc.lib.event.BuildingRenewedEvent;
 import dev.apoc.lib.event.PlayerActionEvent;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -26,6 +32,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -178,6 +185,44 @@ public final class CeilingRailGameTests {
                 "far rail must de-energize when last motor shuts off");
 
         h.succeed();
+    }
+
+    /**
+     * A building put back has its rails working again. It is put back a chunk at a time: rails that come back before
+     * their motor have no power, and get it with that.
+     */
+    @GameTest(template = AREA, batch = BATCH)
+    public static void railsRunOnceTheirBuildingIsPutBack(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockState rail = MilitaryBlocks.CEILING_RAIL.get().defaultBlockState();
+        List<BlockPos> rails = new ArrayList<>();
+        for (int x = 10; x <= 14; x++) h.setBlock(new BlockPos(x, 4, 10), rail);
+        BlockPos motor = h.absolutePos(new BlockPos(9, 4, 10));
+        level.setBlockAndUpdate(motor, MilitaryBlocks.RAIL_MOTOR.get().defaultBlockState());
+        Map<BlockPos, BlockState> built = new LinkedHashMap<>();
+        for (int x = 10; x <= 14; x++) {
+            BlockPos at = h.absolutePos(new BlockPos(x, 4, 10));
+            rails.add(at);
+            built.put(at, level.getBlockState(at));
+        }
+        built.put(motor, level.getBlockState(motor));
+        h.assertTrue(built.values().stream().allMatch(s -> s.getValue(BlockStateProperties.POWERED)), "the rails had no power to begin with");
+
+        CeilingRailNetwork.applyBlast(level, Vec3.atCenterOf(motor.above()), 4.2F, null);
+        h.assertTrue(level.getBlockState(motor).getValue(RailMotorBlock.BROKEN) && level.getBlockState(rails.getFirst()).getValue(CeilingRailBlock.BROKEN), "the blast broke nothing");
+        h.assertFalse(level.getBlockState(rails.getLast()).getValue(CeilingRailBlock.POWERED), "with its motor broken the last rail has power");
+
+        putBack(level, built, rails.subList(0, 3));
+        h.assertTrue(rails.stream().noneMatch(p -> level.getBlockState(p).getValue(CeilingRailBlock.POWERED)), "rails without a motor have power");
+        putBack(level, built, List.of(rails.get(3), motor));
+        for (BlockPos p : built.keySet()) h.assertTrue(level.getBlockState(p) == built.get(p), "at " + h.relativePos(p) + " there is " + level.getBlockState(p) + ", not " + built.get(p));
+        h.succeed();
+    }
+
+    /** Puts {@code places} back as apoc-raid does. */
+    private static void putBack(ServerLevel level, Map<BlockPos, BlockState> built, List<BlockPos> places) {
+        for (BlockPos p : places) level.setBlock(p, built.get(p), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        NeoForge.EVENT_BUS.post(new BuildingRenewedEvent(level, places.getFirst(), places));
     }
 
     @GameTest(template = AREA, batch = BATCH)

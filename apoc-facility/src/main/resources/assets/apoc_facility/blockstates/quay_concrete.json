@@ -1,7 +1,1 @@
-{
-  "variants": {
-    "": {
-      "model": "apoc_facility:block/quay_concrete"
-    }
-  }
-}
+{"variants": {"": {"model": "apoc_facility:block/quay_concrete"}}}

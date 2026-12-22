@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/level_crossing_signal", "all": "apoc_facility:block/level_crossing_signal"},
+  "quads": [
+    {"texture": "#all", "points": [[3.6468, 15.9095, 7.05, 1.5625, 10.3125], [5.9095, 13.6468, 7.05, 1.5625, 10.7125], [5.9095, 13.6468, 6.5, 1.6313, 10.7125], [3.6468, 15.9095, 6.5, 1.6313, 10.3125]]}
+  ]
+}

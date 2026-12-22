@@ -1,0 +1,13 @@
+{
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/roof_tile_grey_south",
+    "flat": "apoc_facility:block/roof_tile_grey_south",
+    "wood": "apoc_facility:block/town_roof_boards"
+  },
+  "sheets": {"flat": [8, 8], "wood": [4, 4]},
+  "elements": [
+    {"from": [0, 8, 0], "to": [16, 16, 16], "faces": {"north": {"texture": "#wood", "cullface": "north"}, "south": {"texture": "#wood", "cullface": "south"}, "west": {"texture": "#wood", "cullface": "west"}, "east": {"texture": "#wood", "cullface": "east"}, "up": {"texture": "#flat", "cullface": "up"}, "down": {"texture": "#wood"}}}
+  ]
+}

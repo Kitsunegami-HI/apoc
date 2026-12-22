@@ -1,20 +1,24 @@
 {
   "variants": {
-    "facing=north": {
-      "model": "apoc_facility:block/customs_file_cabinet",
-      "y": 0
-    },
-    "facing=east": {
-      "model": "apoc_facility:block/customs_file_cabinet",
-      "y": 90
-    },
-    "facing=south": {
-      "model": "apoc_facility:block/customs_file_cabinet",
-      "y": 180
-    },
-    "facing=west": {
-      "model": "apoc_facility:block/customs_file_cabinet",
-      "y": 270
-    }
+    "facing=north": [
+      {"model": "apoc_facility:block/customs_file_cabinet"},
+      {"model": "apoc_facility:block/customs_file_cabinet_b"},
+      {"model": "apoc_facility:block/customs_file_cabinet_c"}
+    ],
+    "facing=east": [
+      {"model": "apoc_facility:block/customs_file_cabinet", "y": 90},
+      {"model": "apoc_facility:block/customs_file_cabinet_b", "y": 90},
+      {"model": "apoc_facility:block/customs_file_cabinet_c", "y": 90}
+    ],
+    "facing=south": [
+      {"model": "apoc_facility:block/customs_file_cabinet", "y": 180},
+      {"model": "apoc_facility:block/customs_file_cabinet_b", "y": 180},
+      {"model": "apoc_facility:block/customs_file_cabinet_c", "y": 180}
+    ],
+    "facing=west": [
+      {"model": "apoc_facility:block/customs_file_cabinet", "y": 270},
+      {"model": "apoc_facility:block/customs_file_cabinet_b", "y": 270},
+      {"model": "apoc_facility:block/customs_file_cabinet_c", "y": 270}
+    ]
   }
 }

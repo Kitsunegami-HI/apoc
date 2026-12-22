@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/keycard_reader_locked"
+  "parent": "apoc_facility:block/keycard_reader_locked",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [4.61, -3.59, 0], "scale": [0.99, 0.99, 0.99]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 2.54, -2.03], "scale": [0.31, 0.31, 0.31]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, -0.92, -4.06], "scale": [0.62, 0.62, 0.62]}
+  }
 }

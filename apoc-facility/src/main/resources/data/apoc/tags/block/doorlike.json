@@ -1,5 +1,8 @@
 {
   "values": [
-    "apoc_facility:safehouse_gate"
+    "apoc_facility:safehouse_gate",
+    "apoc_facility:apartment_door",
+    "apoc_facility:shop_door_glass",
+    "apoc_facility:ship_door"
   ]
 }

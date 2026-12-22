@@ -1,44 +1,10 @@
 {
   "multipart": [
-    {
-      "apply": {
-        "model": "apoc_facility:block/rusted_iron_grate_post"
-      }
-    },
-    {
-      "when": {
-        "north": "true"
-      },
-      "apply": {
-        "model": "apoc_facility:block/rusted_iron_grate_side"
-      }
-    },
-    {
-      "when": {
-        "east": "true"
-      },
-      "apply": {
-        "model": "apoc_facility:block/rusted_iron_grate_side",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "south": "true"
-      },
-      "apply": {
-        "model": "apoc_facility:block/rusted_iron_grate_side",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "west": "true"
-      },
-      "apply": {
-        "model": "apoc_facility:block/rusted_iron_grate_side",
-        "y": 270
-      }
-    }
+    {"when": {"north": "true", "east": "true", "south": "true", "west": "true"}, "apply": {"model": "apoc_facility:block/rusted_iron_grate_cover"}},
+    {"when": {"OR": [{"north": "false", "east": "false", "south": "false", "west": "false"}, {"north": "true", "east": "false", "south": "false", "west": "false"}, {"north": "false", "east": "true", "south": "false", "west": "false"}, {"north": "true", "east": "true", "south": "false", "west": "false"}, {"north": "false", "east": "false", "south": "true", "west": "false"}, {"north": "false", "east": "true", "south": "true", "west": "false"}, {"north": "true", "east": "true", "south": "true", "west": "false"}, {"north": "false", "east": "false", "south": "false", "west": "true"}, {"north": "true", "east": "false", "south": "false", "west": "true"}, {"north": "true", "east": "true", "south": "false", "west": "true"}, {"north": "false", "east": "false", "south": "true", "west": "true"}, {"north": "true", "east": "false", "south": "true", "west": "true"}, {"north": "false", "east": "true", "south": "true", "west": "true"}]}, "apply": {"model": "apoc_facility:block/rusted_iron_grate_post"}},
+    {"when": {"OR": [{"north": "true", "east": "false"}, {"north": "true", "south": "false"}, {"north": "true", "west": "false"}]}, "apply": [{"model": "apoc_facility:block/rusted_iron_grate_side", "weight": 7}, {"model": "apoc_facility:block/rusted_iron_grate_side_bent", "weight": 1}]},
+    {"when": {"OR": [{"east": "true", "north": "false"}, {"east": "true", "south": "false"}, {"east": "true", "west": "false"}]}, "apply": [{"model": "apoc_facility:block/rusted_iron_grate_side", "y": 90, "weight": 7}, {"model": "apoc_facility:block/rusted_iron_grate_side_bent", "y": 90, "weight": 1}]},
+    {"when": {"OR": [{"south": "true", "north": "false"}, {"south": "true", "east": "false"}, {"south": "true", "west": "false"}]}, "apply": [{"model": "apoc_facility:block/rusted_iron_grate_side", "y": 180, "weight": 7}, {"model": "apoc_facility:block/rusted_iron_grate_side_bent", "y": 180, "weight": 1}]},
+    {"when": {"OR": [{"west": "true", "north": "false"}, {"west": "true", "east": "false"}, {"west": "true", "south": "false"}]}, "apply": [{"model": "apoc_facility:block/rusted_iron_grate_side", "y": 270, "weight": 7}, {"model": "apoc_facility:block/rusted_iron_grate_side_bent", "y": 270, "weight": 1}]}
   ]
 }

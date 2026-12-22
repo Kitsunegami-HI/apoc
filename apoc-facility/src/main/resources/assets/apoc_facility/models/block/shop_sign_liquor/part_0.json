@@ -1,0 +1,16 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/shop_sign_liquor", "all": "apoc_facility:block/shop_sign_liquor"},
+  "elements": [
+    {"from": [2.8, 9.7, 13], "to": [16, 13.6, 14], "faces": {"south": {"uv": [10.25, 6.3125, 11.9, 6.8], "texture": "#all"}, "west": {"uv": [10.625, 7.4375, 10.75, 7.925], "texture": "#all"}, "up": {"uv": [0.0625, 8.4375, 1.7125, 8.5625], "texture": "#all"}}},
+    {"from": [0.5, 9.7, 13], "to": [16, 13.6, 14], "faces": {"north": {"uv": [7.8875, 4.0625, 11.7625, 5.0375], "texture": "#all"}}},
+    {"from": [3.2, 5.8, 13], "to": [16, 9.7, 14], "faces": {"south": {"uv": [0.0625, 7.4375, 1.6625, 7.925], "texture": "#all"}, "west": {"uv": [11.125, 7.4375, 11.25, 7.925], "texture": "#all"}, "down": {"uv": [5.75, 8.4375, 7.35, 8.5625], "texture": "#all"}}},
+    {"from": [0.9, 5.8, 13], "to": [16, 9.7, 14], "faces": {"north": {"uv": [7.8875, 5.1875, 11.6625, 6.1625], "texture": "#all"}}},
+    {"from": [9.5, 1.9, 13], "to": [16, 5.8, 14], "faces": {"south": {"uv": [5.75, 7.4375, 6.5625, 7.925], "texture": "#all"}, "west": {"uv": [11.625, 7.4375, 11.75, 7.925], "texture": "#all"}, "down": {"uv": [0.0625, 8.6875, 0.875, 8.8125], "texture": "#all"}}},
+    {"from": [7.2, 1.9, 13], "to": [16, 5.8, 14], "faces": {"north": {"uv": [7.8875, 6.3125, 10.0875, 7.2875], "texture": "#all"}}},
+    {"from": [3.2, 1.2, 12.7], "to": [4.6, 14.2, 13], "faces": {"north": {"uv": [8.0625, 0.0625, 8.2375, 1.6875], "texture": "#all"}, "west": {"uv": [8.6875, 0.0625, 8.725, 1.6875], "texture": "#all"}, "east": {"uv": [8.875, 0.0625, 8.9125, 1.6875], "texture": "#all"}, "up": {"uv": [7.1875, 8.6875, 7.3625, 8.725], "texture": "#all"}, "down": {"uv": [7.5, 8.6875, 7.675, 8.725], "texture": "#all"}}},
+    {"from": [3.2, 4.6, 14], "to": [4.6, 6, 16], "faces": {"north": {"uv": [13.875, 8.0625, 14.05, 8.2375], "texture": "#all"}, "south": {"uv": [14.1875, 8.0625, 14.3625, 8.2375], "texture": "#all", "cullface": "south"}, "west": {"uv": [9.375, 8.0625, 9.625, 8.2375], "texture": "#all"}, "east": {"uv": [9.75, 8.0625, 10, 8.2375], "texture": "#all"}, "up": {"uv": [12.5, 7.4375, 12.675, 7.6875], "texture": "#all"}, "down": {"uv": [12.8125, 7.4375, 12.9875, 7.6875], "texture": "#all"}}},
+    {"from": [3.2, 11, 14], "to": [4.6, 12.4, 16], "faces": {"south": {"uv": [14.5, 8.0625, 14.675, 8.2375], "texture": "#all", "cullface": "south"}, "west": {"uv": [10.125, 8.0625, 10.375, 8.2375], "texture": "#all"}, "east": {"uv": [10.5, 8.0625, 10.75, 8.2375], "texture": "#all"}, "up": {"uv": [13.125, 7.4375, 13.3, 7.6875], "texture": "#all"}, "down": {"uv": [13.4375, 7.4375, 13.6125, 7.6875], "texture": "#all"}}}
+  ]
+}

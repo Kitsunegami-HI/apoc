@@ -1,20 +1,20 @@
 {
   "variants": {
-    "facing=north": {
-      "model": "apoc_facility:block/ash_scorch_decal",
-      "y": 0
-    },
-    "facing=east": {
-      "model": "apoc_facility:block/ash_scorch_decal",
-      "y": 90
-    },
-    "facing=south": {
-      "model": "apoc_facility:block/ash_scorch_decal",
-      "y": 180
-    },
-    "facing=west": {
-      "model": "apoc_facility:block/ash_scorch_decal",
-      "y": 270
-    }
+    "facing=north": [
+      {"model": "apoc_facility:block/ash_scorch_decal_0"},
+      {"model": "apoc_facility:block/ash_scorch_decal_1"}
+    ],
+    "facing=east": [
+      {"model": "apoc_facility:block/ash_scorch_decal_0", "y": 90},
+      {"model": "apoc_facility:block/ash_scorch_decal_1", "y": 90}
+    ],
+    "facing=south": [
+      {"model": "apoc_facility:block/ash_scorch_decal_0", "y": 180},
+      {"model": "apoc_facility:block/ash_scorch_decal_1", "y": 180}
+    ],
+    "facing=west": [
+      {"model": "apoc_facility:block/ash_scorch_decal_0", "y": 270},
+      {"model": "apoc_facility:block/ash_scorch_decal_1", "y": 270}
+    ]
   }
 }

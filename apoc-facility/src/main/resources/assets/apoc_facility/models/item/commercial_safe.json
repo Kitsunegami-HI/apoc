@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/commercial_safe"
+  "parent": "apoc_facility:block/commercial_safe",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-0.14, 0.63, 0], "scale": [0.65, 0.65, 0.65]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 3.27, 0.08], "scale": [0.27, 0.27, 0.27]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, 0.55, 0.16], "scale": [0.55, 0.55, 0.55]}
+  }
 }

@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/vital_monitor_on"
+  "parent": "apoc_facility:block/vital_monitor_on",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.51, 0.63, 0], "scale": [0.74, 0.74, 0.74]},
+    "ground": {"rotation": [0, 0, 0], "translation": [-0.16, 3.26, -0.11], "scale": [0.29, 0.29, 0.29]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [-0.33, 0.52, -0.23], "scale": [0.57, 0.57, 0.57]}
+  }
 }

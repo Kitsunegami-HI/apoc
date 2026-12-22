@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/vent_grate"
+  "parent": "apoc_facility:block/vent_grate",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [3.46, -1.73, 0], "scale": [0.74, 0.74, 0.74]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 3.0, -1.74], "scale": [0.26, 0.26, 0.26]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, 0.0, -3.47], "scale": [0.53, 0.53, 0.53]}
+  }
 }

@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/traffic_light_car",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-1.75, 1.58, 0], "scale": [0.55, 0.55, 0.55]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 3.28, 0.85], "scale": [0.19, 0.19, 0.19]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, 0.56, 1.7], "scale": [0.38, 0.38, 0.38]}
+  }
+}

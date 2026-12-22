@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/body_bag"
+  "parent": "apoc_facility:block/body_bag",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.78, 1.84, 0], "scale": [0.44, 0.44, 0.44]},
+    "ground": {"rotation": [0, 0, 0], "translation": [-0.06, 3.81, -0.31], "scale": [0.15, 0.15, 0.15]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [-0.12, 1.62, -0.62], "scale": [0.29, 0.29, 0.29]}
+  }
 }

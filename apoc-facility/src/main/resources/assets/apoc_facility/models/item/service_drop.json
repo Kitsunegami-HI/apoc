@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/service_drop",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-0.57, 1.74, 0], "scale": [0.63, 0.63, 0.63]},
+    "ground": {"rotation": [0, 0, 0], "translation": [-0.26, 3.28, 0.5], "scale": [0.19, 0.19, 0.19]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [-0.52, 0.56, 1.0], "scale": [0.37, 0.37, 0.37]}
+  }
+}

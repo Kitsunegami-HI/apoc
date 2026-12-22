@@ -1,9 +1,1 @@
-{
-  "parent": "minecraft:block/block",
-  "render_type": "minecraft:cutout",
-  "textures": {
-    "particle": "apoc_facility:block/ambulance_particle",
-    "a": "apoc_facility:block/ambulance"
-  },
-  "elements": []
-}
+{"textures": {"particle": "apoc_facility:block/ambulance"}, "elements": []}

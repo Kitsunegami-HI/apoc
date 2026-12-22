@@ -1,0 +1,14 @@
+{
+  "blocks": [
+    "apoc_facility:army_truck[part=58]"
+  ],
+  "type": "apoc_raid:large_crate",
+  "parts": [
+    { "block": "apoc_facility:army_truck[part=57]", "main": "apoc_facility:army_truck[part=58]", "side": "left" },
+    { "block": "apoc_facility:army_truck[part=59]", "main": "apoc_facility:army_truck[part=58]", "side": "right" },
+    { "block": "apoc_facility:army_truck[part=55]", "main": "apoc_facility:army_truck[part=58]", "side": "up" },
+    { "block": "apoc_facility:army_truck[part=61]", "main": "apoc_facility:army_truck[part=58]", "side": "down" },
+    { "block": "apoc_facility:army_truck[part=49]", "main": "apoc_facility:army_truck[part=58]", "side": "back" },
+    { "block": "apoc_facility:army_truck", "main": "apoc_facility:army_truck[part=58]", "side": "down" }
+  ]
+}

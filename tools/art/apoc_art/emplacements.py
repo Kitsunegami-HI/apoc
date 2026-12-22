@@ -1,10 +1,10 @@
-"""apoc-facility's emplacements: the heavy machine gun (重机枪), the mast lamp (高杆灯) and the searchlight (探照灯).
+"""apoc-facility's emplacements: the heavy machine gun (重机枪), the grenade launcher, the mortar, the recoilless
+rifle and their rounds, and the mast lamp (高杆灯).
 
   heavy machine gun   the classic heavy gun on its tripod: a long barrel in a pierced sleeve, a square receiver, two spade
                       grips, an ammunition box on its left. The barrel lies at y 19.6, over the two courses of sandbags in
                       the block before it. Mount and gun are two models: the gun turns (AXIS)
   mast lamp           poles to stack, and a head whose ring of lamps, looking down and out, fills 3 by 1 by 3
-  searchlight         a drum with a glass at one end and fins at the other, so its way is plain
 """
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ import math
 from . import palette as P
 from .arkkit import bevelled, flat
 from .blockmodel import Block, Painter, Tx, turned
-from .generator import hazard, olive
+from .facility import HAZARD
 from .merchants import BRASS
 from .px import Colour, h01, mix
 
@@ -23,6 +23,19 @@ HOT = (255, 253, 244, 255)
 
 
 # --- Surfaces ------------------------------------------------------------------------------------------------------------
+
+def olive(base: int = 3, seed: str = 'ol') -> Painter:
+    """Painted plate: a light edge, a few scratches."""
+    def paint(tx: Tx) -> Colour:
+        r = h01('gen', seed, tx.face, tx.i, tx.j)
+        return P.OLIVE[base + bevelled(tx) - (r < 0.06) + (r > 0.96)]
+    return paint
+
+
+def hazard(tx: Tx) -> Colour:
+    """Warning stripes."""
+    return HAZARD[3 if tx.j == 0 else 2] if (tx.i + tx.j) % 6 < 3 else P.CHARCOAL[1]
+
 
 def gunmetal(base: int = 2) -> Painter:
     """Blued steel, worn bright along its edges."""
@@ -303,69 +316,6 @@ def mast_head(st: str) -> Block:
     return b
 
 
-# --- The searchlight --------------------------------------------------------------------------------------------------------
-
-RISE = 6
-"""How far the searchlight stands up on its post: it looks out over two courses of sandbags, as the gun does."""
-
-
-def searchlight_base() -> Block:
-    b = Block('apoc_facility:block/searchlight_base')
-    b.box((2.5, 0, 2.5), (13.5, 1.6, 13.5), gunmetal(3))
-    b.box((4.5, 1.6, 4.5), (11.5, 3.2, 11.5), olive(2, 'turn'), skip=('down',))
-    tube(b, 'y', (8, 8), 1.8, 0.6, 3.2, RISE + 3.2, lambda tx: P.IRON[4 if tx.j == tx.h - 1 else 3])
-    b.box((5, RISE + 1.6, 5), (11, RISE + 3.2, 11), gunmetal(3))
-    return b
-
-
-def searchlight_head(st: str) -> Block:
-    b = Block('apoc_facility:block/searchlight_head_' + st)
-    broken = st == 'broken'
-    coat = burnt(olive(3, 'drum')) if broken else olive(3, 'drum')
-    # The yoke.
-    b.box((1, RISE + 3.2, 6.6), (15, RISE + 4.8, 9.4), gunmetal(3))
-    for x in (1, 13.4):
-        b.box((x, RISE + 4.8, 6.8), (x + 1.6, RISE + 12, 9.2), gunmetal(3), skip=('down',))
-    middle = (8, RISE + 10.6)
-    part = b.part('drum', ('x', -24, (8, RISE + 10.6, 8)), ('z', 7, (8, RISE + 10.6, 8))) if broken else ''
-    put = lambda *a, **k: b.box(*a, part=part, **k)
-    for x in (2.2, 12.4):
-        put((x, RISE + 9.8, 7.2), (x + 1.4, RISE + 11.4, 8.8), gunmetal(4))     # the pins it tips on
-
-    def drum(tx: Tx) -> Colour:
-        return coat(Tx(tx.face, 1, 1, 4, 4, tx.x, tx.y, tx.z)) if int(tx.z) not in (5, 10) else P.OLIVE[1]
-    tube(b, 'z', middle, 4.6, 0.6, 3, 12, drum, inside=flat(P.IRON[0]), part=part)
-    tube(b, 'z', middle, 5, 0.7, 0.6, 3, lambda tx: P.IRON[4 if tx.z < 1.6 else 3], inside=flat(P.IRON[1]), rim=gunmetal(4), part=part)  # the hood
-    tube(b, 'z', middle, 3.2, 0.6, 12, 13.6, gunmetal(3), part=part)
-
-    def disc(r: float, face: Painter) -> Painter:
-        def paint(tx: Tx) -> Colour | None:
-            dx, dy = abs(tx.i - (tx.w - 1) / 2), abs(tx.j - (tx.h - 1) / 2)
-            return face(tx) if max(dx, dy, (dx + dy) * 0.7071) <= r else None
-        return paint
-
-    def glass(tx: Tx) -> Colour:
-        dx, dy = tx.i - (tx.w - 1) / 2, tx.j - (tx.h - 1) / 2
-        r = math.hypot(dx, dy)
-        if st == 'on':
-            return HOT if r < 3 else WARM
-        if st == 'off':
-            return P.CALCITE[4] if tx.i - tx.j in (1, 2) else P.IRON[4] if r > 3.5 else P.IRON[5] if r < 1.5 else P.IRON[3]
-        return P.CHARCOAL[0] if h01('emp', 'lens', tx.i, tx.j) < 0.5 or abs(dx - dy) < 0.8 else P.IRON[4]
-    b.plane((3, RISE + 5.6, 2.8), (13, RISE + 15.6, 2.9), 'north', disc(5, glass), part=part, lit=st == 'on')
-    b.plane((3, RISE + 5.6, 3), (13, RISE + 15.6, 3.1), 'south', disc(5, flat(P.IRON[0])), part=part)
-    cx, cy = middle
-    for k, (w, h) in enumerate(((5, 2.1), (2.1, 5), (3.6, 3.6))):       # its back, closed
-        put((cx - w, cy - h, 11.4), (cx + w, cy + h, 12 + 0.1 * k), {'south': coat})
-    for k in range(4):                                                  # fins on its back
-        y = RISE + 8.2 + k * 1.4
-        put((5.4, y, 12), (10.6, y + 0.6, 14.4), gunmetal(4))
-    if not broken:
-        for x in (3.6, 11.6):
-            put((x, RISE + 8.4, 12.2), (x + 0.8, RISE + 12.8, 14.8), gunmetal(2))     # its handles
-    return b
-
-
 # --- Automatic grenade launcher, field mortar, recoilless rifle, and ordnance projectiles -----------------------
 
 MORTAR_AXIS = 4.0
@@ -591,15 +541,6 @@ def export(root) -> list:
 
     for proj in ('grenade', 'mortar_shell', 'recoilless_round'):
         out.extend(projectile_model(proj).write(a, 'ordnance_' + proj))
-
-    out.extend(searchlight_base().write(a, 'searchlight_base'))
-    for st in STATES:
-        out.extend(searchlight_head(st).write(a, 'searchlight_head_' + st))
-    state('searchlight', {'multipart': [{'when': {'facing': f}, 'apply': _applied('searchlight_base', f)} for f in TURNS]
-                          + [{'when': {'facing': f, 'state': st}, 'apply': _applied('searchlight_head_' + st, f)} for st in STATES for f in TURNS]})
-    whole = searchlight_head('on')
-    whole.elements += searchlight_base().elements
-    item('searchlight', ['searchlight_base', 'searchlight_head_on'], whole.view())
 
     for st in STATES:
         out.extend(mast_head(st).write(a, 'mast_head_' + st, item='mast_head' if st == 'on' else ''))

@@ -2,39 +2,29 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "apoc_facility:block/corrugated_sheet",
-    "c": "apoc_facility:block/corrugated_sheet",
-    "d": "apoc_facility:block/dark_iron"
+    "all": "apoc_facility:block/corrugated_sheet_battens",
+    "sheet": "apoc_facility:block/corrugated_sheet"
   },
   "elements": [
-    {
-      "from": [0, 0, 6],
-      "to": [16, 16, 10],
-      "faces": {
-        "north": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#c"
-        },
-        "south": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#c"
-        },
-        "east": {
-          "uv": [6, 0, 10, 16],
-          "texture": "#d"
-        },
-        "west": {
-          "uv": [6, 0, 10, 16],
-          "texture": "#d"
-        },
-        "up": {
-          "uv": [0, 6, 16, 10],
-          "texture": "#d"
-        },
-        "down": {
-          "uv": [0, 6, 16, 10],
-          "texture": "#d"
-        }
-      }
-    }
-  ]
+    {"from": [0, 1.4, 8.8], "to": [16, 3.6, 10], "faces": {"north": {"uv": [0.25, 0.25, 8.25, 1.35], "texture": "#all"}, "south": {"uv": [0.25, 2, 8.25, 3.1], "texture": "#all"}, "up": {"uv": [0.25, 7.25, 8.25, 7.85], "texture": "#all"}, "down": {"uv": [0.25, 8.5, 8.25, 9.1], "texture": "#all"}}},
+    {"from": [0, 12.4, 8.8], "to": [16, 14.6, 10], "faces": {"north": {"uv": [0.25, 3.75, 8.25, 4.85], "texture": "#all"}, "south": {"uv": [0.25, 5.5, 8.25, 6.6], "texture": "#all"}, "up": {"uv": [0.25, 9.75, 8.25, 10.35], "texture": "#all"}, "down": {"uv": [0.25, 11, 8.25, 11.6], "texture": "#all"}}},
+    {"from": [13.9, 0, 8.5], "to": [16, 16, 8.8], "faces": {"north": {"texture": "#sheet"}, "south": {"texture": "#sheet"}, "up": {"texture": "#sheet"}, "down": {"texture": "#sheet"}}},
+    {"from": [12, 0, 7.3], "to": [14, 16, 7.6], "faces": {"north": {"texture": "#sheet"}, "south": {"texture": "#sheet"}, "up": {"texture": "#sheet"}, "down": {"texture": "#sheet"}}},
+    {"from": [12, 0, 7.3], "to": [12.25, 16, 8.6], "faces": {"west": {"texture": "#sheet"}, "east": {"texture": "#sheet"}, "south": {"texture": "#sheet"}}},
+    {"from": [13.75, 0, 7.3], "to": [14.0, 16, 8.6], "faces": {"west": {"texture": "#sheet"}, "east": {"texture": "#sheet"}, "south": {"texture": "#sheet"}}},
+    {"from": [9.9, 0, 8.5], "to": [12.1, 16, 8.8], "faces": {"north": {"texture": "#sheet"}, "south": {"texture": "#sheet"}, "up": {"texture": "#sheet"}, "down": {"texture": "#sheet"}}},
+    {"from": [8, 0, 7.3], "to": [10, 16, 7.6], "faces": {"north": {"texture": "#sheet"}, "south": {"texture": "#sheet"}, "up": {"texture": "#sheet"}, "down": {"texture": "#sheet"}}},
+    {"from": [8, 0, 7.3], "to": [8.25, 16, 8.6], "faces": {"west": {"texture": "#sheet"}, "east": {"texture": "#sheet"}, "south": {"texture": "#sheet"}}},
+    {"from": [9.75, 0, 7.3], "to": [10.0, 16, 8.6], "faces": {"west": {"texture": "#sheet"}, "east": {"texture": "#sheet"}, "south": {"texture": "#sheet"}}},
+    {"from": [5.9, 0, 8.5], "to": [8.1, 16, 8.8], "faces": {"north": {"texture": "#sheet"}, "south": {"texture": "#sheet"}, "up": {"texture": "#sheet"}, "down": {"texture": "#sheet"}}},
+    {"from": [4, 0, 7.3], "to": [6, 16, 7.6], "faces": {"north": {"texture": "#sheet"}, "south": {"texture": "#sheet"}, "up": {"texture": "#sheet"}, "down": {"texture": "#sheet"}}},
+    {"from": [4, 0, 7.3], "to": [4.25, 16, 8.6], "faces": {"west": {"texture": "#sheet"}, "east": {"texture": "#sheet"}, "south": {"texture": "#sheet"}}},
+    {"from": [5.75, 0, 7.3], "to": [6.0, 16, 8.6], "faces": {"west": {"texture": "#sheet"}, "east": {"texture": "#sheet"}, "south": {"texture": "#sheet"}}},
+    {"from": [1.9, 0, 8.5], "to": [4.1, 16, 8.8], "faces": {"north": {"texture": "#sheet"}, "south": {"texture": "#sheet"}, "up": {"texture": "#sheet"}, "down": {"texture": "#sheet"}}},
+    {"from": [0, 0, 7.3], "to": [2, 16, 7.6], "faces": {"north": {"texture": "#sheet"}, "south": {"texture": "#sheet"}, "up": {"texture": "#sheet"}, "down": {"texture": "#sheet"}}},
+    {"from": [0, 0, 7.3], "to": [0.25, 16, 8.6], "faces": {"west": {"texture": "#sheet"}, "east": {"texture": "#sheet"}, "south": {"texture": "#sheet"}}},
+    {"from": [1.75, 0, 7.3], "to": [2.0, 16, 8.6], "faces": {"west": {"texture": "#sheet"}, "east": {"texture": "#sheet"}, "south": {"texture": "#sheet"}}}
+  ],
+  "loader": "apoc_fx:kit",
+  "sheets": {"sheet": [16, 8]}
 }

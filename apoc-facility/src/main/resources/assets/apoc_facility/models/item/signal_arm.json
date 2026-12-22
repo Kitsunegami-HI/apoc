@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/signal_arm",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-2.12, 1.62, 0], "scale": [0.54, 0.54, 0.54]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.81, 3.83, 0.0], "scale": [0.15, 0.15, 0.15]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [1.61, 1.67, 0.0], "scale": [0.29, 0.29, 0.29]}
+  }
+}

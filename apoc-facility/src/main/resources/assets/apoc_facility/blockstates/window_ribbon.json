@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "condition=whole,facing=north": {"model": "apoc_facility:block/window_ribbon_whole"},
+    "condition=whole,facing=east": {"model": "apoc_facility:block/window_ribbon_whole", "y": 90},
+    "condition=whole,facing=south": {"model": "apoc_facility:block/window_ribbon_whole", "y": 180},
+    "condition=whole,facing=west": {"model": "apoc_facility:block/window_ribbon_whole", "y": 270},
+    "condition=broken,facing=north": {"model": "apoc_facility:block/window_ribbon_broken"},
+    "condition=broken,facing=east": {"model": "apoc_facility:block/window_ribbon_broken", "y": 90},
+    "condition=broken,facing=south": {"model": "apoc_facility:block/window_ribbon_broken", "y": 180},
+    "condition=broken,facing=west": {"model": "apoc_facility:block/window_ribbon_broken", "y": 270},
+    "condition=boarded,facing=north": {"model": "apoc_facility:block/window_ribbon_boarded"},
+    "condition=boarded,facing=east": {"model": "apoc_facility:block/window_ribbon_boarded", "y": 90},
+    "condition=boarded,facing=south": {"model": "apoc_facility:block/window_ribbon_boarded", "y": 180},
+    "condition=boarded,facing=west": {"model": "apoc_facility:block/window_ribbon_boarded", "y": 270}
+  }
+}

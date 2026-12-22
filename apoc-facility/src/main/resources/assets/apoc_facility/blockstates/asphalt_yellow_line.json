@@ -1,20 +1,8 @@
 {
   "variants": {
-    "facing=north": {
-      "model": "apoc_facility:block/asphalt_yellow_line",
-      "y": 0
-    },
-    "facing=east": {
-      "model": "apoc_facility:block/asphalt_yellow_line",
-      "y": 90
-    },
-    "facing=south": {
-      "model": "apoc_facility:block/asphalt_yellow_line",
-      "y": 180
-    },
-    "facing=west": {
-      "model": "apoc_facility:block/asphalt_yellow_line",
-      "y": 270
-    }
+    "facing=north": {"model": "apoc_facility:block/asphalt_yellow_line"},
+    "facing=east": {"model": "apoc_facility:block/asphalt_yellow_line_x"},
+    "facing=south": {"model": "apoc_facility:block/asphalt_yellow_line"},
+    "facing=west": {"model": "apoc_facility:block/asphalt_yellow_line_x"}
   }
 }

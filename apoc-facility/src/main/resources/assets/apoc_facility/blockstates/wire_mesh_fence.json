@@ -1,83 +1,17 @@
 {
   "multipart": [
-    {
-      "apply": {
-        "model": "apoc_facility:block/wire_mesh_fence_post"
-      }
-    },
-    {
-      "when": {
-        "north": "true"
-      },
-      "apply": {
-        "model": "apoc_facility:block/wire_mesh_fence_side"
-      }
-    },
-    {
-      "when": {
-        "east": "true"
-      },
-      "apply": {
-        "model": "apoc_facility:block/wire_mesh_fence_side",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "south": "true"
-      },
-      "apply": {
-        "model": "apoc_facility:block/wire_mesh_fence_side",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "west": "true"
-      },
-      "apply": {
-        "model": "apoc_facility:block/wire_mesh_fence_side",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "north": "true",
-        "live": "true"
-      },
-      "apply": {
-        "model": "apoc_facility:block/wire_mesh_fence_live"
-      }
-    },
-    {
-      "when": {
-        "east": "true",
-        "live": "true"
-      },
-      "apply": {
-        "model": "apoc_facility:block/wire_mesh_fence_live",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "south": "true",
-        "live": "true"
-      },
-      "apply": {
-        "model": "apoc_facility:block/wire_mesh_fence_live",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "west": "true",
-        "live": "true"
-      },
-      "apply": {
-        "model": "apoc_facility:block/wire_mesh_fence_live",
-        "y": 270
-      }
-    }
+    {"when": {"OR": [{"north": "false", "east": "false", "south": "false", "west": "false"}, {"north": "true", "east": "false", "south": "false", "west": "false"}, {"north": "false", "east": "true", "south": "false", "west": "false"}, {"north": "true", "east": "true", "south": "false", "west": "false"}, {"north": "false", "east": "false", "south": "true", "west": "false"}, {"north": "false", "east": "true", "south": "true", "west": "false"}, {"north": "true", "east": "true", "south": "true", "west": "false"}, {"north": "false", "east": "false", "south": "false", "west": "true"}, {"north": "true", "east": "false", "south": "false", "west": "true"}, {"north": "true", "east": "true", "south": "false", "west": "true"}, {"north": "false", "east": "false", "south": "true", "west": "true"}, {"north": "true", "east": "false", "south": "true", "west": "true"}, {"north": "false", "east": "true", "south": "true", "west": "true"}, {"north": "true", "east": "true", "south": "true", "west": "true"}]}, "apply": {"model": "apoc_facility:block/wire_mesh_fence_post"}},
+    {"when": {"north": "true", "east": "false", "south": "true", "west": "false"}, "apply": {"model": "apoc_facility:block/wire_mesh_fence_post_run"}},
+    {"when": {"north": "true", "east": "false", "south": "true", "west": "false"}, "apply": {"model": "apoc_facility:block/wire_mesh_fence_sign"}},
+    {"when": {"north": "false", "east": "true", "south": "false", "west": "true"}, "apply": {"model": "apoc_facility:block/wire_mesh_fence_post_run", "y": 90}},
+    {"when": {"north": "false", "east": "true", "south": "false", "west": "true"}, "apply": {"model": "apoc_facility:block/wire_mesh_fence_sign", "y": 90}},
+    {"when": {"north": "true"}, "apply": [{"model": "apoc_facility:block/wire_mesh_fence_side", "weight": 14}, {"model": "apoc_facility:block/wire_mesh_fence_side_ivy", "weight": 3}, {"model": "apoc_facility:block/wire_mesh_fence_side_torn", "weight": 1}]},
+    {"when": {"east": "true"}, "apply": [{"model": "apoc_facility:block/wire_mesh_fence_side", "y": 90, "weight": 14}, {"model": "apoc_facility:block/wire_mesh_fence_side_ivy", "y": 90, "weight": 3}, {"model": "apoc_facility:block/wire_mesh_fence_side_torn", "y": 90, "weight": 1}]},
+    {"when": {"south": "true"}, "apply": [{"model": "apoc_facility:block/wire_mesh_fence_side", "y": 180, "weight": 14}, {"model": "apoc_facility:block/wire_mesh_fence_side_ivy", "y": 180, "weight": 3}, {"model": "apoc_facility:block/wire_mesh_fence_side_torn", "y": 180, "weight": 1}]},
+    {"when": {"west": "true"}, "apply": [{"model": "apoc_facility:block/wire_mesh_fence_side", "y": 270, "weight": 14}, {"model": "apoc_facility:block/wire_mesh_fence_side_ivy", "y": 270, "weight": 3}, {"model": "apoc_facility:block/wire_mesh_fence_side_torn", "y": 270, "weight": 1}]},
+    {"when": {"north": "true", "live": "true"}, "apply": {"model": "apoc_facility:block/wire_mesh_fence_live"}},
+    {"when": {"east": "true", "live": "true"}, "apply": {"model": "apoc_facility:block/wire_mesh_fence_live", "y": 90}},
+    {"when": {"south": "true", "live": "true"}, "apply": {"model": "apoc_facility:block/wire_mesh_fence_live", "y": 180}},
+    {"when": {"west": "true", "live": "true"}, "apply": {"model": "apoc_facility:block/wire_mesh_fence_live", "y": 270}}
   ]
 }

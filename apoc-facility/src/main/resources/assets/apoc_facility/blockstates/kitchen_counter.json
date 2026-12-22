@@ -1,0 +1,24 @@
+{
+  "variants": {
+    "facing=north": [
+      {"model": "apoc_facility:block/kitchen_counter"},
+      {"model": "apoc_facility:block/kitchen_counter_b"},
+      {"model": "apoc_facility:block/kitchen_counter_c"}
+    ],
+    "facing=east": [
+      {"model": "apoc_facility:block/kitchen_counter", "y": 90},
+      {"model": "apoc_facility:block/kitchen_counter_b", "y": 90},
+      {"model": "apoc_facility:block/kitchen_counter_c", "y": 90}
+    ],
+    "facing=south": [
+      {"model": "apoc_facility:block/kitchen_counter", "y": 180},
+      {"model": "apoc_facility:block/kitchen_counter_b", "y": 180},
+      {"model": "apoc_facility:block/kitchen_counter_c", "y": 180}
+    ],
+    "facing=west": [
+      {"model": "apoc_facility:block/kitchen_counter", "y": 270},
+      {"model": "apoc_facility:block/kitchen_counter_b", "y": 270},
+      {"model": "apoc_facility:block/kitchen_counter_c", "y": 270}
+    ]
+  }
+}

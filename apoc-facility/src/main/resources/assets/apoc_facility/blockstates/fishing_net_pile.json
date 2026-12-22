@@ -1,20 +1,8 @@
 {
   "variants": {
-    "facing=north": {
-      "model": "apoc_facility:block/fishing_net_pile",
-      "y": 0
-    },
-    "facing=east": {
-      "model": "apoc_facility:block/fishing_net_pile",
-      "y": 90
-    },
-    "facing=south": {
-      "model": "apoc_facility:block/fishing_net_pile",
-      "y": 180
-    },
-    "facing=west": {
-      "model": "apoc_facility:block/fishing_net_pile",
-      "y": 270
-    }
+    "facing=north": {"model": "apoc_facility:block/fishing_net_pile"},
+    "facing=east": {"model": "apoc_facility:block/fishing_net_pile", "y": 90},
+    "facing=south": {"model": "apoc_facility:block/fishing_net_pile", "y": 180},
+    "facing=west": {"model": "apoc_facility:block/fishing_net_pile", "y": 270}
   }
 }
