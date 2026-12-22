@@ -3,8 +3,9 @@ package dev.apoc.ark.client.gametest;
 import com.mojang.logging.LogUtils;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
-import dev.apoc.ark.camp.SniperNests;
-import dev.apoc.ark.ship.ArkState;
+import dev.apoc.ark.moving.MovingJobs;
+import dev.apoc.ark.moving.MovingKinds;
+import dev.apoc.ark.moving.MovingState;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -51,7 +52,7 @@ public final class SniperNestScenes {
 
     private static Stage stage = Stage.TITLE;
     private static int ticks, index;
-    private static volatile @Nullable ArkState.SniperNest nest;
+    private static volatile @Nullable MovingState.Standing nest;
 
     private SniperNestScenes() {}
 
@@ -89,7 +90,7 @@ public final class SniperNestScenes {
             }
             case WAITING -> {
                 onServer(p -> {
-                    if (!SniperNests.busy()) ArkState.get(p.server).sniperNest().ifPresent(n -> {
+                    if (!MovingJobs.busy()) MovingState.get(p.server).standing(MovingKinds.SNIPER_NEST).stream().findFirst().ifPresent(n -> {
                         nest = n;
                         var level = p.server.getLevel(n.dimension());
                         if (level != null) {
@@ -110,7 +111,7 @@ public final class SniperNestScenes {
     }
 
     private static void shot(Shot shot) {
-        ArkState.SniperNest n = nest;
+        MovingState.Standing n = nest;
         BoundingBox box = n.box();
         Direction front = n.rotation().rotate(Direction.NORTH);
         Direction right = front.getClockWise();

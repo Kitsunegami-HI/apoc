@@ -2,11 +2,13 @@ package dev.apoc.ark.gametest;
 
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
-import dev.apoc.ark.camp.StallSites;
-import dev.apoc.ark.camp.Stalls;
 import dev.apoc.ark.landing.LandingArea;
+import dev.apoc.ark.moving.MovingJobs;
+import dev.apoc.ark.moving.MovingKind;
+import dev.apoc.ark.moving.MovingKinds;
+import dev.apoc.ark.moving.MovingSites;
+import dev.apoc.ark.moving.MovingState;
 import dev.apoc.ark.protect.FreeBuildZone;
-import dev.apoc.ark.ship.ArkState;
 import dev.apoc.ark.ship.Safehouses;
 import dev.apoc.lib.service.SafehouseQuery;
 import java.util.HashMap;
@@ -14,7 +16,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
@@ -50,7 +51,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * The stall in the landing area ({@link Stalls}), with a stand-in template ({@value #STAND_IN_PATH}: a yellow slab
+ * The shop in the landing area ({@link MovingKinds#STALL}, as its data file has it), with a stand-in template ({@value #STAND_IN_PATH}: a yellow slab
  * three wide and seven long on the lane of a fourth, two data markers, an armor stand that keeps shop and one that does
  * not), on the flat overworld, whose grass is at y {@value #GRASS}; each test has ground of its own, far out. Neither
  * apoc-trade nor apoc-companion is here.
@@ -70,6 +71,13 @@ public final class StallTests {
     private static final BlockPos KEEPER = new BlockPos(2, 1, 4), BYSTANDER = new BlockPos(2, 1, 2);
 
     private StallTests() {}
+
+    /** The kind {@code id} as its data file has it, of other templates. */
+    static MovingKind like(ResourceLocation id, ResourceLocation... templates) {
+        MovingKind k = MovingKinds.loaded(id).orElseThrow();
+        return new MovingKind(List.of(templates), k.footing(), k.movesWith(), k.count(), k.order(), k.distance(), k.gap(), k.quiet(), k.step(), k.easedStep(),
+                k.depth(), k.height(), k.highGround(), k.staysWithout(), k.processors(), k.asSaved());
+    }
 
     private static ServerLevel surface(GameTestHelper h) {
         return h.getLevel().getServer().getLevel(Level.OVERWORLD);
@@ -107,7 +115,7 @@ public final class StallTests {
                         marker.putString("id", "minecraft:structure_block");
                         marker.putString("mode", "DATA");
                         marker.putString("metadata", p.equals(KEEPER)
-                                ? "apoc_ark:entity minecraft:armor_stand west {Tags:[\"" + Stalls.KEEPS_SHOP + "\"],Invulnerable:1b}"
+                                ? "apoc_ark:entity minecraft:armor_stand west {Tags:[\"" + MovingKinds.KEEPS_SHOP + "\"],Invulnerable:1b}"
                                 : "apoc_ark:entity minecraft:armor_stand west {Invulnerable:1b}");
                         b.put("nbt", marker);
                     }
@@ -138,26 +146,23 @@ public final class StallTests {
      * A landing area far out, elsewhere each run (the test world is kept), and a site 150 blocks east of its anchor that
      * will do: the flat world has villages, so a spot near one is passed over.
      */
-    private record Ground(LandingArea area, StallSites.Site site) {}
+    private record Ground(LandingArea area, MovingSites.Site site) {}
 
     private static Ground ground(GameTestHelper h, Rotation rotation) {
         RandomSource random = h.getLevel().getRandom();
         for (int tries = 0; ; tries++) {
             int x = 500_000 + random.nextInt(2_000_000), z = 500_000 + random.nextInt(2_000_000);
             LandingArea area = new LandingArea(Level.OVERWORLD, x, z, RADIUS);
-            StallSites.Site site = StallSites.site(standIn(h.getLevel()), x + 150, GRASS + 1, z, rotation);
+            MovingSites.Site site = MovingSites.site(standIn(h.getLevel()), MovingKind.Footing.FLAT, x + 150, GRASS + 1, z, rotation);
             site.chunks().forEach(c -> surface(h).getChunk(c.x, c.z));
             Ground g = new Ground(area, site);
             if (why(h, g, false).isEmpty() || tries == 8) return g;
         }
     }
 
-    private static StallSites.Rules rules(boolean eased) {
-        return new StallSites.Rules(DISTANCE, eased);
-    }
-
     private static Optional<String> why(GameTestHelper h, Ground g, boolean eased) {
-        return StallSites.far(surface(h), g.area(), g.site(), rules(eased)).or(() -> StallSites.ground(surface(h), g.site(), rules(eased)));
+        MovingKind kind = like(MovingKinds.STALL, STAND_IN);
+        return MovingSites.far(surface(h), g.area(), kind, g.site(), List.of(), false).or(() -> MovingSites.ground(surface(h), kind, g.site(), eased).reason());
     }
 
     private static void expect(GameTestHelper h, Ground g, @Nullable String reason, boolean eased) {
@@ -183,7 +188,7 @@ public final class StallTests {
         h.succeed();
     }
 
-    /** Nearer the anchor than stallDistance it will not do; outside the landing area, nor. */
+    /** Nearer the anchor than its distance it will not do; outside the landing area, nor. */
     @GameTest(template = ROOM, timeoutTicks = TIMEOUT)
     public static void notNearTheAnchor(GameTestHelper h) {
         Ground g = ground(h, Rotation.NONE);
@@ -196,7 +201,7 @@ public final class StallTests {
         h.succeed();
     }
 
-    /** Nearer a safehouse that is on than stallDistance it will not do. */
+    /** Nearer a safehouse that is on than its distance it will not do. */
     @GameTest(template = ROOM, timeoutTicks = TIMEOUT)
     public static void notNearASafehouse(GameTestHelper h) {
         Ground g = ground(h, Rotation.NONE);
@@ -237,7 +242,7 @@ public final class StallTests {
         Ground g = ground(h, Rotation.NONE);
         Structure village = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getOrThrow(BuiltinStructures.VILLAGE_PLAINS);
         Structure mineshaft = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getOrThrow(BuiltinStructures.MINESHAFT);
-        int gap = StallSites.STRUCTURE_GAP;
+        int gap = MovingSites.STRUCTURE_GAP;
         // A structure whose bounding box's west edge is (gap - 1) blocks east of the pad, then (gap + 1).
         expect(h, g, null, false, "with none");
         withStart(level, village, g.site().pad().maxX() + gap - 1, g.site().centerZ(), () -> expect(h, g, "structure", false, "a village near"));
@@ -355,21 +360,6 @@ public final class StallTests {
         h.succeed();
     }
 
-    /** The stall's record survives the world's ark data being saved and read back. */
-    @GameTest(template = ROOM)
-    public static void theStallIsKept(GameTestHelper h) {
-        ArkState state = ArkState.load(new CompoundTag(), h.getLevel().registryAccess());
-        ArkState.Stall stall = new ArkState.Stall("minecraft:overworld 100 200 256", Level.OVERWORLD, new BlockPos(330, 64, 210), Rotation.CLOCKWISE_90,
-                new BoundingBox(330, 64, 210, 336, 68, 213), List.of(UUID.randomUUID(), UUID.randomUUID()));
-        state.noteStall(stall.area(), stall);
-        ArkState again = ArkState.load(state.save(new CompoundTag(), h.getLevel().registryAccess()), h.getLevel().registryAccess());
-        h.assertTrue(again.stall().equals(Optional.of(stall)) && again.stallArea().equals(Optional.of(stall.area())), "read back: " + again.stall());
-        state.noteStall("minecraft:overworld 9 9 256", null);
-        again = ArkState.load(state.save(new CompoundTag(), h.getLevel().registryAccess()), h.getLevel().registryAccess());
-        h.assertTrue(again.stall().isEmpty() && again.stallArea().equals(Optional.of("minecraft:overworld 9 9 256")), "an area with none, read back: " + again.stall());
-        h.succeed();
-    }
-
     // ---- By itself, once.
 
     @BeforeBatch(batch = STALL)
@@ -377,26 +367,30 @@ public final class StallTests {
         RandomSource random = level.getRandom();
         int x = -3_000_000 - random.nextInt(2_000_000), z = 3_000_000 + random.nextInt(2_000_000);
         standIn(level);
+        MovingJobs.forgetAll(level.getServer());
         ArkConfig.override(new ArkConfig.Rules(Set.of(Level.NETHER), false, true, List.of(new FreeBuildZone(Level.NETHER, 0, 0, 20))));
         ArkConfig.overrideShip(ArkConfig.Ship.DEFAULT.inDimension(Level.NETHER).over(Level.OVERWORLD, x, z, RADIUS));
         ArkConfig.overridePregen(ArkConfig.Pregen.OFF);
-        ArkConfig.overrideStall(new ArkConfig.Stall(Optional.of(STAND_IN), DISTANCE));
+        MovingKinds.override(Map.of(MovingKinds.STALL, like(MovingKinds.STALL, STAND_IN)));
     }
 
     @AfterBatch(batch = STALL)
     public static void afterStall(ServerLevel level) {
-        ArkConfig.overrideStall(null);
+        MovingKinds.override(null);
         ArkConfig.overridePregen(null);
         ArkConfig.overrideShip(null);
         ArkConfig.override(null);
     }
 
-    private static Optional<ArkState.Stall> stall(MinecraftServer server) {
-        return ArkState.get(server).stall();
+    /** The one that stands, whole, if one does; never more than one. */
+    private static Optional<MovingState.Standing> stall(MinecraftServer server) {
+        List<MovingState.Standing> all = MovingState.get(server).standing(MovingKinds.STALL);
+        if (all.size() > 1) throw new IllegalStateException("more than one: " + all);
+        return all.stream().filter(MovingState.Standing::whole).findFirst();
     }
 
     /** The stand-in stands as the record says: on level ground, far enough from the anchor, its keepers in, the pad clear. */
-    private static void stands(GameTestHelper h, LandingArea area, ArkState.Stall s) {
+    private static void stands(GameTestHelper h, LandingArea area, MovingState.Standing s) {
         ServerLevel level = surface(h);
         BoundingBox box = s.box();
         long dx = (box.minX() + box.maxX()) / 2 - area.centerX(), dz = (box.minZ() + box.maxZ()) / 2 - area.centerZ();
@@ -418,7 +412,7 @@ public final class StallTests {
                 }
             }
         }
-        h.assertTrue(s.keepers().size() == 2, "its markers did not put in two: " + s.keepers());
+        h.assertTrue(s.occupants().size() == 2, "its markers did not put in two: " + s.occupants());
     }
 
     /**
@@ -431,20 +425,25 @@ public final class StallTests {
         MinecraftServer server = h.getLevel().getServer();
         ServerLevel level = surface(h);
         LandingArea first = LandingArea.current(server).orElseThrow();
-        ArkState.Stall[] old = new ArkState.Stall[1];
+        MovingState.Standing[] old = new MovingState.Standing[1];
         h.startSequence()
-                .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(stall(server).filter(s -> s.area().equals(first.key())).isPresent() && !Stalls.busy(),
+                .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(stall(server).filter(s -> s.cycle().equals(first.key())).isPresent() && !MovingJobs.busy(),
                         "no stall in the landing area")))
                 .thenExecute(() -> {
                     old[0] = stall(server).orElseThrow();
                     stands(h, first, old[0]);
                 })
-                .thenExecuteAfter(40, () -> h.assertTrue(stall(server).equals(Optional.of(old[0])) && !Stalls.busy(), "the stall moved by itself in the same area"))
+                .thenExecuteAfter(40, () -> h.assertTrue(stall(server).equals(Optional.of(old[0])) && !MovingJobs.busy(), "the stall moved by itself in the same area"))
                 .thenWaitUntil(Waits.eachTick(() -> h.assertFalse(level.getChunkSource().hasChunk(old[0].origin().getX() >> 4, old[0].origin().getZ() >> 4),
                         "the old stall's chunk is still loaded")))
-                .thenExecute(() -> ArkConfig.overrideShip(ArkConfig.Ship.DEFAULT.inDimension(Level.NETHER)
-                        .over(Level.OVERWORLD, first.centerX() + 5000, first.centerZ(), RADIUS)))
-                .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(stall(server).filter(s -> !s.area().equals(first.key())).isPresent() && !Stalls.busy(),
+                .thenExecute(() -> {
+                    // Whom it takes along goes by what its data said as it came: a data pack may have put its own over that.
+                    MovingKind k = like(MovingKinds.STALL, STAND_IN);
+                    MovingKinds.override(Map.of(MovingKinds.STALL, new MovingKind(k.templates(), k.footing(), k.movesWith(), k.count(), k.order(), k.distance(), k.gap(),
+                            k.quiet(), k.step(), k.easedStep(), k.depth(), k.height(), k.highGround(), Optional.empty(), k.processors(), k.asSaved())));
+                    ArkConfig.overrideShip(ArkConfig.Ship.DEFAULT.inDimension(Level.NETHER).over(Level.OVERWORLD, first.centerX() + 5000, first.centerZ(), RADIUS));
+                })
+                .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(stall(server).filter(s -> !s.cycle().equals(first.key())).isPresent() && !MovingJobs.busy(),
                         "no stall in the new landing area")))
                 .thenExecute(() -> {
                     stands(h, LandingArea.current(server).orElseThrow(), stall(server).orElseThrow());
@@ -452,12 +451,19 @@ public final class StallTests {
                     for (BlockPos p : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
                         h.assertTrue(level.getBlockState(p).isAir(), "the old stall left " + level.getBlockState(p) + " at " + p);
                     }
+                    // The ground levelled for it is as it was, too.
+                    for (int x = box.minX() - 4; x <= box.maxX() + 4; x++) {
+                        for (int z = box.minZ() - 4; z <= box.maxZ() + 4; z++) {
+                            BlockPos p = new BlockPos(x, GRASS, z);
+                            h.assertTrue(level.getBlockState(p).is(Blocks.GRASS_BLOCK), "the ground it stood on is " + level.getBlockState(p) + " at " + p);
+                        }
+                    }
                     keep(level, box, true);
                 })
                 .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(entitiesIn(level, old[0].box()), "the old stall's entities have not loaded")))
                 .thenExecute(() -> {
-                    List<Entity> left = level.getEntities((Entity) null, net.minecraft.world.phys.AABB.of(old[0].box()).inflate(4), e -> old[0].keepers().contains(e.getUUID()));
-                    h.assertTrue(left.size() == 1 && !left.getFirst().getTags().contains(Stalls.KEEPS_SHOP),
+                    List<Entity> left = level.getEntities((Entity) null, net.minecraft.world.phys.AABB.of(old[0].box()).inflate(4), e -> old[0].occupants().contains(e.getUUID()));
+                    h.assertTrue(left.size() == 1 && !left.getFirst().getTags().contains(MovingKinds.KEEPS_SHOP),
                             "not only the one who does not keep shop stayed: " + left.stream().map(Entity::getTags).toList());
                     keep(level, old[0].box(), false);
                 })

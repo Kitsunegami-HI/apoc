@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
@@ -14,11 +15,12 @@ import dev.apoc.ark.cabin.CabinState;
 import dev.apoc.ark.cabin.CabinTier;
 import dev.apoc.ark.cabin.Cabins;
 import dev.apoc.ark.camp.Camps;
-import dev.apoc.ark.camp.SniperNests;
-import dev.apoc.ark.camp.Stalls;
 import dev.apoc.ark.landing.LandingArea;
 import dev.apoc.ark.landing.LandingPregen;
 import dev.apoc.ark.landing.PodLaunches;
+import dev.apoc.ark.moving.MovingJobs;
+import dev.apoc.ark.moving.MovingKinds;
+import dev.apoc.ark.moving.MovingState;
 import dev.apoc.ark.protect.ArkBuilders;
 import dev.apoc.ark.raid.ArkRaids;
 import dev.apoc.ark.ship.ArkHull;
@@ -32,9 +34,9 @@ import dev.apoc.ark.voyage.ArkVoyage;
 import dev.apoc.ark.voyage.Votes;
 import dev.apoc.ark.voyage.VoyagePlan;
 import dev.apoc.ark.voyage.Voyages;
-import dev.apoc.map.Silhouette;
 import dev.apoc.lib.attach.TravelPermit;
 import dev.apoc.lib.service.ArkQuery;
+import dev.apoc.map.Silhouette;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
@@ -43,14 +45,16 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.commands.arguments.coordinates.ColumnPosArgument;
 import net.minecraft.commands.arguments.DimensionArgument;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.GameProfileArgument;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.coordinates.ColumnPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -88,10 +92,10 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   got.</li>
  *   <li>{@code landing prepare}: prepares the landing area again from the start, ready or not.</li>
  *   <li>{@code camp place}: puts a camp under the ark again, over what is there.</li>
- *   <li>{@code stall place}: moves the stall ({@link Stalls}) into the landing area now, as when the ark moves: the old
+ *   <li>{@code stall place}: moves the stall ({@link MovingKinds#STALL}) into the landing area now, as when the ark moves: the old
  *   one goes, wherever it is, and a new one comes. {@code stall remove} takes it away, and none comes in this landing
  *   area by itself; {@code stall where} says where it stands.</li>
- *   <li>{@code sniper_nest place}: moves the high-ground sniper nest ({@link SniperNests}) into the landing area now;
+ *   <li>{@code sniper_nest place}: moves the high-ground sniper nest ({@link MovingKinds#SNIPER_NEST}) into the landing area now;
  *   {@code sniper_nest remove} takes it away; {@code sniper_nest where} says where it stands.</li>
  *   <li>{@code voyage to <x> <z>}: sails the ark there ({@link Voyages}): it sets off after the countdown. The captain's
  *   order: no vote, no wait after mooring, no fuel burnt.</li>
@@ -186,20 +190,14 @@ public final class ArkCommands {
                 .then(Commands.literal("camp").requires(ArkCommands::op)
                         .then(Commands.literal("place")
                                 .executes(c -> placeCamp(c.getSource()))))
-                .then(Commands.literal("stall").requires(ArkCommands::op)
-                        .then(Commands.literal("place")
-                                .executes(c -> placeStall(c.getSource())))
-                        .then(Commands.literal("remove")
-                                .executes(c -> removeStall(c.getSource())))
-                        .then(Commands.literal("where")
-                                .executes(c -> whereStall(c.getSource()))))
-                .then(Commands.literal("sniper_nest").requires(ArkCommands::op)
-                        .then(Commands.literal("place")
-                                .executes(c -> placeSniperNest(c.getSource())))
-                        .then(Commands.literal("remove")
-                                .executes(c -> removeSniperNest(c.getSource())))
-                        .then(Commands.literal("where")
-                                .executes(c -> whereSniperNest(c.getSource()))))
+                .then(moving(Commands.literal("stall"), c -> MovingKinds.STALL))
+                .then(moving(Commands.literal("sniper_nest"), c -> MovingKinds.SNIPER_NEST))
+                .then(Commands.literal("moving").requires(ArkCommands::op)
+                        .executes(c -> listMoving(c.getSource()))
+                        .then(moving(Commands.argument("kind", ResourceLocationArgument.id())
+                                        .suggests((c, builder) -> SharedSuggestionProvider.suggestResource(
+                                                MovingKinds.all(c.getSource().getServer()).stream().map(MovingKinds.Named::id), builder)),
+                                c -> ResourceLocationArgument.getId(c, "kind"))))
                 .then(Commands.literal("voyage").requires(ArkCommands::op)
                         .then(Commands.literal("to")
                                 .then(Commands.argument("destination", ColumnPosArgument.columnPos())
@@ -521,106 +519,66 @@ public final class ArkCommands {
         return 1;
     }
 
-    private static int placeStall(CommandSourceStack source) {
+    /** The commands for one kind of structure that changes place, under {@code node}. */
+    private static <T extends ArgumentBuilder<CommandSourceStack, T>> T moving(T node, Function<CommandContext<CommandSourceStack>, ResourceLocation> kind) {
+        return node.requires(ArkCommands::op)
+                .then(Commands.literal("place").executes(c -> placeMoving(c.getSource(), kind.apply(c))))
+                .then(Commands.literal("remove").executes(c -> removeMoving(c.getSource(), kind.apply(c))))
+                .then(Commands.literal("where").executes(c -> whereMoving(c.getSource(), kind.apply(c))));
+    }
+
+    /** What a kind of structure that changes place is called, or its id. */
+    private static Component movingName(ResourceLocation kind) {
+        return Component.translatableWithFallback("apoc_ark.moving." + kind.toLanguageKey(), kind.toString());
+    }
+
+    private static int placeMoving(CommandSourceStack source, ResourceLocation kind) {
         MinecraftServer server = source.getServer();
-        Optional<ResourceLocation> template = ArkConfig.stall().template();
         Optional<LandingArea> area = LandingArea.current(server);
-        if (template.isEmpty()) {
-            source.sendFailure(Component.translatable("apoc_ark.command.stall.no_template_set"));
+        String wrong = area.isEmpty() ? "no_area" : MovingKinds.byId(server, kind).isEmpty() ? "unknown" : MovingJobs.place(server, kind) ? null : "busy";
+        if (wrong != null) {
+            source.sendFailure(Component.translatable("apoc_ark.command.moving." + wrong, movingName(kind)));
             return 0;
         }
-        if (area.isEmpty() || server.getLevel(area.get().surface()) == null) {
-            source.sendFailure(Component.translatable("apoc_ark.command.stall.no_area"));
-            return 0;
-        }
-        if (server.getLevel(area.get().surface()).getStructureManager().get(template.get()).isEmpty()) {
-            source.sendFailure(Component.translatable("apoc_ark.command.stall.no_template", template.get().toString()));
-            return 0;
-        }
-        if (!Stalls.place(server)) {
-            source.sendFailure(Component.translatable("apoc_ark.command.stall.busy"));
-            return 0;
-        }
-        source.sendSuccess(() -> Component.translatable("apoc_ark.command.stall.placing", area.get().centerX(), area.get().centerZ()), true);
+        source.sendSuccess(() -> Component.translatable("apoc_ark.command.moving.placing", movingName(kind), area.get().centerX(), area.get().centerZ()), true);
         return 1;
     }
 
-    private static int removeStall(CommandSourceStack source) {
+    private static int removeMoving(CommandSourceStack source, ResourceLocation kind) {
         MinecraftServer server = source.getServer();
-        if (ArkState.get(server).stall().isEmpty()) {
-            source.sendFailure(Component.translatable("apoc_ark.command.stall.none"));
+        String wrong = MovingState.get(server).standing(kind).isEmpty() ? "none" : MovingJobs.remove(server, kind) ? null : "busy";
+        if (wrong != null) {
+            source.sendFailure(Component.translatable("apoc_ark.command.moving." + wrong, movingName(kind)));
             return 0;
         }
-        if (!Stalls.remove(server)) {
-            source.sendFailure(Component.translatable("apoc_ark.command.stall.busy"));
-            return 0;
-        }
-        source.sendSuccess(() -> Component.translatable("apoc_ark.command.stall.removing"), true);
+        source.sendSuccess(() -> Component.translatable("apoc_ark.command.moving.removing", movingName(kind)), true);
         return 1;
     }
 
-    private static int whereStall(CommandSourceStack source) {
-        Optional<ArkState.Stall> stall = ArkState.get(source.getServer()).stall();
-        if (stall.isEmpty()) {
-            source.sendFailure(Component.translatable(Stalls.busy() ? "apoc_ark.command.stall.busy" : "apoc_ark.command.stall.none"));
+    private static int whereMoving(CommandSourceStack source, ResourceLocation kind) {
+        List<MovingState.Standing> standing = MovingState.get(source.getServer()).standing(kind);
+        if (standing.isEmpty()) {
+            source.sendFailure(Component.translatable("apoc_ark.command.moving." + (MovingJobs.busy() ? "busy" : "none"), movingName(kind)));
             return 0;
         }
-        ArkState.Stall s = stall.get();
+        for (MovingState.Standing s : standing) source.sendSuccess(() -> describe(s), false);
+        return standing.size();
+    }
+
+    private static int listMoving(CommandSourceStack source) {
+        List<MovingState.Standing> standing = MovingState.get(source.getServer()).standing();
+        if (standing.isEmpty()) {
+            source.sendFailure(Component.translatable("apoc_ark.command.moving.none_at_all"));
+            return 0;
+        }
+        for (MovingState.Standing s : standing) source.sendSuccess(() -> describe(s), false);
+        return standing.size();
+    }
+
+    private static Component describe(MovingState.Standing s) {
         BlockPos at = s.origin();
-        source.sendSuccess(() -> Component.translatable("apoc_ark.command.stall.where", s.dimension().location().toString(), at.getX(), at.getY(), at.getZ(),
-                s.rotation().getSerializedName(), s.keepers().size()), false);
-        return 1;
-    }
-
-    private static int placeSniperNest(CommandSourceStack source) {
-        MinecraftServer server = source.getServer();
-        Optional<ResourceLocation> template = ArkConfig.sniperNest().template();
-        Optional<LandingArea> area = LandingArea.current(server);
-        if (template.isEmpty()) {
-            source.sendFailure(Component.translatable("apoc_ark.command.sniper_nest.no_template_set"));
-            return 0;
-        }
-        if (area.isEmpty() || server.getLevel(area.get().surface()) == null) {
-            source.sendFailure(Component.translatable("apoc_ark.command.sniper_nest.no_area"));
-            return 0;
-        }
-        if (server.getLevel(area.get().surface()).getStructureManager().get(template.get()).isEmpty()) {
-            source.sendFailure(Component.translatable("apoc_ark.command.sniper_nest.no_template", template.get().toString()));
-            return 0;
-        }
-        if (!SniperNests.place(server)) {
-            source.sendFailure(Component.translatable("apoc_ark.command.sniper_nest.busy"));
-            return 0;
-        }
-        source.sendSuccess(() -> Component.translatable("apoc_ark.command.sniper_nest.placing", area.get().centerX(), area.get().centerZ()), true);
-        return 1;
-    }
-
-    private static int removeSniperNest(CommandSourceStack source) {
-        MinecraftServer server = source.getServer();
-        if (ArkState.get(server).sniperNest().isEmpty()) {
-            source.sendFailure(Component.translatable("apoc_ark.command.sniper_nest.none"));
-            return 0;
-        }
-        if (!SniperNests.remove(server)) {
-            source.sendFailure(Component.translatable("apoc_ark.command.sniper_nest.busy"));
-            return 0;
-        }
-        source.sendSuccess(() -> Component.translatable("apoc_ark.command.sniper_nest.removing"), true);
-        return 1;
-    }
-
-    private static int whereSniperNest(CommandSourceStack source) {
-        Optional<ArkState.SniperNest> nest = ArkState.get(source.getServer()).sniperNest();
-        if (nest.isEmpty()) {
-            source.sendFailure(Component.translatable(SniperNests.busy() ? "apoc_ark.command.sniper_nest.busy" : "apoc_ark.command.sniper_nest.none"));
-            return 0;
-        }
-        ArkState.SniperNest n = nest.get();
-        BlockPos at = n.origin();
-        source.sendSuccess(() -> Component.translatable("apoc_ark.command.sniper_nest.where", n.dimension().location().toString(), at.getX(), at.getY(),
-                at.getZ(), n.rotation().getSerializedName(), n.occupants().size(), n.cycle()), false);
-        return 1;
+        return Component.translatable("apoc_ark.command.moving.where", movingName(s.kind()), s.dimension().location().toString(), at.getX(), at.getY(), at.getZ(),
+                s.rotation().getSerializedName(), s.occupants().size(), s.cycle());
     }
 
     private static int placeHull(CommandSourceStack source) {

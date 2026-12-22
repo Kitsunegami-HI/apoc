@@ -1,0 +1,7 @@
+{
+  "templates": ["apoc_trade:senryou_ya"],
+  "footing": "flat",
+  "moves_with": "ark",
+  "order": -20,
+  "stays_without": "apoc.keeps_shop"
+}
