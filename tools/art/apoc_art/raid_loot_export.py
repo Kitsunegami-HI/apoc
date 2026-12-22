@@ -1,10 +1,12 @@
-"""Exports all expanded apoc-raid loot assets: 47 material/food icons and 22 collectible icons, 3D block models,
-blockstates, and separate_transforms item models (2D icon in GUI/search slots, 3D model in hands)."""
+"""Exports all expanded apoc-raid loot assets: 47 material/food icons and 22 collectible icons, the biological and
+medical loot (21 icons and three collectibles), 3D block models, blockstates, and separate_transforms item models (2D
+icon in GUI/search slots, 3D model in hands)."""
 from __future__ import annotations
 
 from pathlib import Path
 
 from . import (
+    medical_loot,
     raid_batch2_collectibles,
     raid_batch2_wearables_foods,
     raid_collectibles,
@@ -196,4 +198,7 @@ def export(root: Path) -> list[Path]:
     out.extend(_export_collectible_set(a, raid_batch2_collectibles.BATCH2_IDS, raid_batch2_collectibles.ICONS,
                                        raid_batch2_collectibles.BLOCKS, raid_batch2_collectibles.HAS_ACTIVE))
     out.extend(_export_batch2_specials(a))
+    out.extend(write_items(a, medical_loot.ITEMS))
+    out.extend(_export_collectible_set(a, medical_loot.COLLECTIBLE_IDS, medical_loot.ICONS,
+                                       medical_loot.BLOCKS, medical_loot.HAS_ACTIVE))
     return out

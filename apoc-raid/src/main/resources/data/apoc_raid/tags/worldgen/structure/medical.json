@@ -1,0 +1,14 @@
+{
+  "values": [
+    { "id": "apoc_facility:clinic", "required": false },
+    { "id": "apoc_facility:clinic_desert", "required": false },
+    { "id": "apoc_facility:triage_camp", "required": false },
+    { "id": "apoc_facility:triage_camp_desert", "required": false },
+    { "id": "apoc_facility:quarantined_building", "required": false },
+    { "id": "apoc_facility:quarantined_building_desert", "required": false },
+    { "id": "apoc_facility:general_hospital", "required": false },
+    { "id": "apoc_facility:general_hospital_desert", "required": false },
+    { "id": "apoc_facility:bio_lab", "required": false },
+    { "id": "apoc_facility:bio_lab_desert", "required": false }
+  ]
+}

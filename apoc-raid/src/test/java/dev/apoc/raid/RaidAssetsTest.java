@@ -30,6 +30,13 @@ class RaidAssetsTest {
             "mre_ration", "iskra_ration", "condensed_milk", "unstoppable_water", "moonshine",
             "explosive_dish", "doctor_kettle");
 
+    private static final List<String> MEDICAL_LOOT = List.of(
+            "contaminated_swab", "tissue_slide_box", "infected_serum", "vein_culture_dish", "gland_fluid_ampoule",
+            "mutant_nerve_cord", "nest_stem_cells", "strain_cryotube", "patient_zero_csf",
+            "infusion_set", "glass_thermometers", "pulse_oximeter", "blood_pressure_monitor", "ophthalmoscope_set",
+            "portable_centrifuge", "infusion_pump", "portable_ultrasound", "portable_ventilator", "vein_finder",
+            "sampling_needle", "living_sample");
+
     private static final List<String> COLLECTIBLES = List.of(
             "chrome_lighter", "brass_spinner", "windup_frog", "ivory_dice", "storm_glass",
             "golden_pocket_watch", "arcane_puzzle_cube", "toy_revolver", "velvet_music_box", "vintage_radio",
@@ -37,7 +44,8 @@ class RaidAssetsTest {
             "brass_astrolabe", "btx_pro_9000", "golden_phonograph", "golden_lion_statue", "arcane_orrery",
             "jeweled_music_egg", "amber_reliquary",
             "blue_white_bowl", "steel_plate_45", "gilded_mantel_clock", "heart_of_the_world",
-            "divergence_meter", "neuralyzer_pen", "bonfire_bonsai", "the_world_console", "pachinko_machine");
+            "divergence_meter", "neuralyzer_pen", "bonfire_bonsai", "the_world_console", "pachinko_machine",
+            "progenitor_strain_case", "artificial_heart", "ecmo_machine");
 
     private static JsonObject read(String rel) throws IOException {
         return JsonParser.parseString(Files.readString(RESOURCES.resolve(rel))).getAsJsonObject();
@@ -53,6 +61,7 @@ class RaidAssetsTest {
 
         for (String id : MATERIALS) checkFlatItem(id, zh, values);
         for (String id : FOODS) checkFlatItem(id, zh, values);
+        for (String id : MEDICAL_LOOT) checkFlatItem(id, zh, values);
         for (String id : COLLECTIBLES) checkCollectible(id, zh, values);
         checkTwoTallCollectible("ripe_mango_box", zh, values);
 

@@ -138,7 +138,43 @@
         {"ingredient": {"item": "apoc_raid:gilded_mantel_clock"}},
         {"ingredient": {"item": "apoc_raid:divergence_meter"}},
         {"ingredient": {"item": "apoc_raid:heart_of_the_world"}},
-        {"ingredient": {"item": "apoc_raid:pachinko_machine"}}
+        {"ingredient": {"item": "apoc_raid:pachinko_machine"}},
+        {"ingredient": {"item": "apoc_raid:progenitor_strain_case"}},
+        {"ingredient": {"item": "apoc_raid:artificial_heart"}},
+        {"ingredient": {"item": "apoc_raid:ecmo_machine"}}
+      ]
+    },
+    "medical_equipment": {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
+      "full": 12000,
+      "items": [
+        {"ingredient": {"item": "apoc_raid:infusion_set"}},
+        {"ingredient": {"item": "apoc_raid:glass_thermometers"}},
+        {"ingredient": {"item": "apoc_raid:pulse_oximeter"}},
+        {"ingredient": {"item": "apoc_raid:blood_pressure_monitor"}},
+        {"ingredient": {"item": "apoc_raid:ophthalmoscope_set"}},
+        {"ingredient": {"item": "apoc_raid:portable_centrifuge"}},
+        {"ingredient": {"item": "apoc_raid:infusion_pump"}},
+        {"ingredient": {"item": "apoc_raid:portable_ultrasound"}},
+        {"ingredient": {"item": "apoc_raid:portable_ventilator"}},
+        {"ingredient": {"item": "apoc_raid:vein_finder"}},
+        {"ingredient": {"item": "apoc_raid:sampling_needle"}}
+      ]
+    },
+    "specimens": {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
+      "full": 12000,
+      "items": [
+        {"ingredient": {"item": "apoc_raid:contaminated_swab"}},
+        {"ingredient": {"item": "apoc_raid:tissue_slide_box"}},
+        {"ingredient": {"item": "apoc_raid:infected_serum"}},
+        {"ingredient": {"item": "apoc_raid:vein_culture_dish"}},
+        {"ingredient": {"item": "apoc_raid:gland_fluid_ampoule"}},
+        {"ingredient": {"item": "apoc_raid:mutant_nerve_cord"}},
+        {"ingredient": {"item": "apoc_raid:nest_stem_cells"}},
+        {"ingredient": {"item": "apoc_raid:strain_cryotube"}},
+        {"ingredient": {"item": "apoc_raid:patient_zero_csf"}},
+        {"ingredient": {"item": "apoc_raid:living_sample"}}
       ]
     },
     "old_world_relics": {

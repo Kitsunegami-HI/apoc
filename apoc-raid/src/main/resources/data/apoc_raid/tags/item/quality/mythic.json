@@ -9,6 +9,9 @@
     "apoc_raid:heart_of_the_world",
     "apoc_raid:divergence_meter",
     "apoc_raid:the_world_console",
-    "apoc_raid:pachinko_machine"
+    "apoc_raid:pachinko_machine",
+    "apoc_raid:progenitor_strain_case",
+    "apoc_raid:artificial_heart",
+    "apoc_raid:ecmo_machine"
   ]
 }

@@ -1,0 +1,25 @@
+{
+  "structures": ["#apoc_raid:medical", "apoc_facility:military_base", "apoc_facility:military_base_desert"],
+  "sort": "medicine",
+  "items": [
+    {"item": "apoc_raid:syringe_pack", "max": 3, "weight": 8, "worth": 7},
+    {"item": "apoc_raid:medical_alcohol", "max": 2, "weight": 8, "worth": 8},
+    {"item": "apoc_raid:infusion_set", "max": 3, "weight": 10, "worth": 9},
+    {"item": "apoc_raid:glass_thermometers", "max": 2, "weight": 8, "worth": 12},
+    {"item": "apoc_raid:latex_tubing", "max": 2, "weight": 6, "worth": 18},
+    {"item": "apoc_raid:saline_bag", "max": 2, "weight": 7, "worth": 20},
+    {"item": "apoc_raid:pulse_oximeter", "max": 2, "weight": 8, "worth": 26},
+    {"item": "apoc_raid:blood_pressure_monitor", "weight": 8, "worth": 29},
+    {"item": "apoc_raid:sampling_needle", "max": 2, "weight": 5, "worth": 30},
+    {"item": "apoc_raid:blood_cooler", "weight": 8, "worth": 65},
+    {"item": "apoc_raid:ophthalmoscope_set", "weight": 12, "worth": 72},
+    {"item": "apoc_raid:portable_centrifuge", "weight": 12, "worth": 88},
+    {"item": "apoc_raid:defib_module", "weight": 8, "worth": 140},
+    {"item": "apoc_raid:infusion_pump", "weight": 14, "worth": 155},
+    {"item": "apoc_raid:portable_ultrasound", "weight": 14, "worth": 190},
+    {"item": "apoc_raid:portable_ventilator", "weight": 10, "worth": 380},
+    {"item": "apoc_raid:vein_finder", "weight": 8, "worth": 460},
+    {"item": "apoc_raid:artificial_heart", "weight": 4, "worth": 780},
+    {"item": "apoc_raid:ecmo_machine", "weight": 3, "worth": 1250}
+  ]
+}

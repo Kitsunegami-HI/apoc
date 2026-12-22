@@ -11,11 +11,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
- * Makes level ground for a camp, and for the stall ({@link Stalls}). Its floor goes at the height the ground there mostly has, a block over water; what
+ * Makes level ground for a camp, and for the structures that change place ({@code MovingJobs}). Its floor goes at the height the ground there mostly has, a block over water; what
  * stands higher is cut away, what lies lower is filled up (over water, to a platform). Round it the ground is cut and
  * filled to a slope, so the camp stands neither in a pit nor on a pillar; but a platform in the water stands alone.
  */
-final class CampGround {
+public final class CampGround {
     /** How far out the ground is sloped, and how far of that is level still. */
     static final int SLOPE = 12, LEVEL = 2;
     /** How deep it fills under the floor at most, and how thick a platform over water is. */
@@ -26,9 +26,9 @@ final class CampGround {
     private CampGround() {}
 
     /** The ground of a column: its top block, and whether that is under water (or lava). */
-    record Ground(int y, BlockState top, boolean wet) {
+    public record Ground(int y, BlockState top, boolean wet) {
         /** Where a floor flush with it would be: over water, a block up. */
-        int floor() {
+        public int floor() {
             return wet ? y + 1 : y;
         }
     }
@@ -40,11 +40,20 @@ final class CampGround {
      * @return the y of its floor
      */
     static int level(ServerLevel level, int x, int z, int sizeX, int sizeZ) {
-        return level(level, x, z, sizeX, sizeZ, SLOPE);
+        return level(level, x, z, sizeX, sizeZ, SLOPE, CampGround::set);
     }
 
-    /** The same, the ground round it sloped {@code slope} blocks out (and the first {@link #LEVEL} of them level). */
-    static int level(ServerLevel level, int x, int z, int sizeX, int sizeZ, int slope) {
+    /** Puts a block in the world. */
+    @FunctionalInterface
+    public interface Put {
+        void set(ServerLevel level, BlockPos pos, BlockState state);
+    }
+
+    /**
+     * The same, the ground round it sloped {@code slope} blocks out (and the first {@link #LEVEL} of them level), every
+     * block put in by {@code put}.
+     */
+    public static int level(ServerLevel level, int x, int z, int sizeX, int sizeZ, int slope, Put put) {
         int wide = sizeX + 2 * slope, deep = sizeZ + 2 * slope;
         Ground[][] grounds = new Ground[wide][deep];
         int[] floors = new int[sizeX * sizeZ];
@@ -62,8 +71,8 @@ final class CampGround {
                 int dx = i - slope, dz = j - slope;
                 int out = out(dx, dz, sizeX, sizeZ);
                 BlockPos column = new BlockPos(x + dx, 0, z + dz);
-                if (out == 0) pad(level, column, floor);
-                else if (out <= slope) slope(level, column, grounds[i][j], floor, Math.max(0, out - LEVEL));
+                if (out == 0) pad(level, column, floor, put);
+                else if (out <= slope) slope(level, column, grounds[i][j], floor, Math.max(0, out - LEVEL), put);
             }
         }
         return floor;
@@ -76,34 +85,34 @@ final class CampGround {
     }
 
     /** A column of the camp: nothing over the floor, and something under it. */
-    private static void pad(ServerLevel level, BlockPos column, int floor) {
-        clear(level, column, floor);
-        set(level, column.atY(floor), Blocks.COARSE_DIRT.defaultBlockState());
+    private static void pad(ServerLevel level, BlockPos column, int floor, Put put) {
+        clear(level, column, floor, put);
+        put.set(level, column.atY(floor), Blocks.COARSE_DIRT.defaultBlockState());
         for (int down = 1, wet = 0; down <= DEEP && floor - down > level.getMinBuildHeight(); down++) {
             BlockPos pos = column.atY(floor - down);
             BlockState there = level.getBlockState(pos);
             if (solid(there)) return;
             if (!there.getFluidState().isEmpty() && ++wet > PLATFORM) return;
-            set(level, pos, (down <= 3 ? Blocks.DIRT : Blocks.COBBLESTONE).defaultBlockState());
+            put.set(level, pos, (down <= 3 ? Blocks.DIRT : Blocks.COBBLESTONE).defaultBlockState());
         }
     }
 
     /** A column beside the camp: no higher over its floor than {@code by}, and no lower under it, but for the water. */
-    private static void slope(ServerLevel level, BlockPos column, Ground ground, int floor, int by) {
+    private static void slope(ServerLevel level, BlockPos column, Ground ground, int floor, int by, Put put) {
         if (ground.y() > floor + by) {
-            clear(level, column, floor + by);
-            set(level, column.atY(floor + by), ground.wet() ? Blocks.DIRT.defaultBlockState() : ground.top());
+            clear(level, column, floor + by, put);
+            put.set(level, column.atY(floor + by), ground.wet() ? Blocks.DIRT.defaultBlockState() : ground.top());
         } else if (ground.floor() < floor - by) {
-            set(level, column.atY(floor - by), ground.wet() ? Blocks.SAND.defaultBlockState() : ground.top());
+            put.set(level, column.atY(floor - by), ground.wet() ? Blocks.SAND.defaultBlockState() : ground.top());
             BlockState fill = (ground.wet() ? Blocks.SAND : Blocks.DIRT).defaultBlockState();
-            for (int down = 1; down <= DEEP && !solid(level.getBlockState(column.atY(floor - by - down))); down++) set(level, column.atY(floor - by - down), fill);
+            for (int down = 1; down <= DEEP && !solid(level.getBlockState(column.atY(floor - by - down))); down++) put.set(level, column.atY(floor - by - down), fill);
         }
     }
 
     /** Clears a column of everything over {@code y}, to the sky. */
-    private static void clear(ServerLevel level, BlockPos column, int y) {
+    private static void clear(ServerLevel level, BlockPos column, int y, Put put) {
         for (int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, column.getX(), column.getZ()) - 1; top > y; top--) {
-            set(level, column.atY(top), Blocks.AIR.defaultBlockState());
+            put.set(level, column.atY(top), Blocks.AIR.defaultBlockState());
         }
     }
 
@@ -113,7 +122,7 @@ final class CampGround {
     }
 
     /** The ground of a column: under the trees and the grass. */
-    static Ground ground(ServerLevel level, int x, int z) {
+    public static Ground ground(ServerLevel level, int x, int z) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
         while (pos.getY() > level.getMinBuildHeight()) {
             BlockState state = level.getBlockState(pos);
