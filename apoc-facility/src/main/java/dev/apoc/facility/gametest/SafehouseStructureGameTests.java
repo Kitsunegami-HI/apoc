@@ -9,6 +9,8 @@ import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.military.PowerState;
 import dev.apoc.facility.military.PowerStateBlock;
 import dev.apoc.facility.military.WireMeshFenceBlock;
+import dev.apoc.facility.safehouse.RepellerBlock;
+import dev.apoc.facility.safehouse.SafehouseGateBlock;
 import dev.apoc.facility.worldgen.OtherModsProcessor;
 import java.util.List;
 import java.util.Map;
@@ -199,6 +201,22 @@ public final class SafehouseStructureGameTests {
         return new OtherModsProcessor.Swap(at, state);
     }
 
+    private static void assertPowered(GameTestHelper h, BlockPos origin, boolean on) {
+        for (BlockPos panel : BlockPos.betweenClosed(7, 1, 2, 8, 2, 2)) {
+            var gate = h.getBlockState(origin.offset(panel));
+            h.assertTrue(gate.is(FacilityBlocks.SAFEHOUSE_GATE.get()) && gate.getValue(SafehouseGateBlock.OPEN) != on
+                    && gate.getValue(SafehouseGateBlock.TOP) == (panel.getY() == 2), "power " + on + ", the gate at " + panel + " is " + gate);
+        }
+        for (BlockPos fence : List.of(new BlockPos(3, 1, 2), new BlockPos(20, 2, 19), new BlockPos(1, 2, 5), new BlockPos(21, 1, 18))) {
+            var state = h.getBlockState(origin.offset(fence));
+            h.assertTrue(state.is(MilitaryBlocks.WIRE_MESH_FENCE.get()) && state.getValue(WireMeshFenceBlock.LIVE) == on,
+                    "power " + on + ", the fence at " + fence + " is " + state);
+        }
+        var repeller = h.getBlockState(origin.offset(14, 7, 8));
+        h.assertTrue(repeller.is(FacilityBlocks.INFECTED_REPELLER.get()) && repeller.getValue(RepellerBlock.POWERED) == on,
+                "power " + on + ", the repeller is " + repeller);
+    }
+
     private static void validateVariant(
             GameTestHelper h, String variant, String structureName, Block groundFill, Block expectedCamo) {
         StructureTestHelper.assertWorldgenRegistered(h, ApocFacility.id(structureName));
@@ -269,6 +287,13 @@ public final class SafehouseStructureGameTests {
                 }
             }
         }
+
+        // The gate stands open, and the fence and the repeller are dead, until the generator is started
+        assertPowered(h, origin, false);
+        h.setBlock(origin.offset(GENERATOR_POS), genState.setValue(PowerStateBlock.STATE, PowerState.ON));
+        assertPowered(h, origin, true);
+        h.setBlock(origin.offset(GENERATOR_POS), genState);
+        assertPowered(h, origin, false);
 
         // Generator clearance (front + lateral side open) & locked sanctuary vault checks
         StructureTestHelper.assertGeneratorClearance(h, origin, GENERATOR_POS, Direction.WEST);

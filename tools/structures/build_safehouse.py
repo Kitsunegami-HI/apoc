@@ -5,7 +5,8 @@ Design per 建筑结构 对接要点.md & anti-infected worldbuilding:
   that would lure infected: high-altitude tethered orange/white rescue balloon, tall fluttering lime/white safe-zone
   flag, unlit safe-green exterior fascia & shield gatehouse, and rooftop 'H' drop/extraction helipad.
 - Full destructible perimeter enclosure (wire_mesh_fence + wire_mesh_top + destructible piers + outer gabions).
-- Double wooden perimeter compound gate (in #apoc:breakable).
+- Barred compound gate and mesh fence run by the generator: the gate stands open and the fence is dead until it is started
+  (gate and fence are in #apoc:breakable); an infected repeller on the vault's roof.
 - 1st-floor unlocked hall (floor flush at Y=1) housing apoc_facility:safehouse_generator at (8, 1, 11) with full front &
   lateral clearance and ZERO indestructible obstacles on two breachable entrances (wooden main door + stacked boarded_window).
 - Separate 6-sided 2-layer indestructible sanctuary & infirmary vault locked by military_storage key + exit button.
@@ -75,8 +76,9 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(9, 3, 2, "minecraft:green_terracotta")
     b.set(7, 3, 2, "minecraft:white_concrete")
     b.set(8, 3, 2, "minecraft:white_concrete")
-    b.place_wood_door(7, 1, 2, t["door"], "north", hinge="left")
-    b.place_wood_door(8, 1, 2, t["door"], "north", hinge="right")
+    for gx in (7, 8):
+        b.set(gx, 1, 2, "apoc_facility:safehouse_gate", {"facing": "north", "open": "true", "top": "false"})
+        b.set(gx, 2, 2, "apoc_facility:safehouse_gate", {"facing": "north", "open": "true", "top": "true"})
     b.set(6, 2, 1, "apoc_facility:military_sign", {"facing": "north", "symbol": "shield"})
     b.set(9, 2, 1, "apoc_facility:military_sign", {"facing": "north", "symbol": "shield"})
     b.set(1, 1, 1, "apoc_facility:razor_wire", {"facing": "north"})
@@ -229,6 +231,9 @@ def build_variant(theme_name: str) -> StructureBuilder:
 
     # Unified outer-rim perimeter railing at Y=7 (stair landing opening at (12, 7, 16))
     b.add_roof_railing(3, 7, 6, 19, 16, t["wall_accent"], skip_cells={(12, 16), (13, 16)})
+
+    # Infected repeller on the vault's roof, dead until the generator is started
+    b.set(14, 7, 8, "apoc_facility:infected_repeller", {"facing": "north", "powered": "false"})
 
     # Quiet comms antenna at SE roof corner (18, 7, 15)
     b.set(18, 7, 15, "apoc_facility:comms_antenna", {"facing": "north"})
