@@ -24,6 +24,7 @@ import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -52,7 +53,7 @@ import net.neoforged.neoforge.network.registration.ChannelAttributes;
 public final class FerryAboardTests {
     private static final String ROOM = "gametest/room";
     /** Each has a berth, and those on both, to itself. */
-    static final String CREW = "apoc_ark.ferry_crew", PANEL = "apoc_ark.ferry_panel";
+    static final String CREW = "apoc_ark.ferry_crew", PANEL = "apoc_ark.ferry_panel", LEFT = "apoc_ark.ferry_left";
     private static final int DOWN = 8;
 
     private FerryAboardTests() {}
@@ -75,6 +76,16 @@ public final class FerryAboardTests {
     @BeforeBatch(batch = PANEL)
     public static void beforePanel(ServerLevel level) {
         FerryBerthTests.beforeCamp(level);
+    }
+
+    @BeforeBatch(batch = LEFT)
+    public static void beforeLeft(ServerLevel level) {
+        FerryBerthTests.beforeCamp(level);
+    }
+
+    @AfterBatch(batch = LEFT)
+    public static void afterLeft(ServerLevel level) {
+        FerryBerthTests.afterCamp(level);
     }
 
     /** What {@code ferry} has to use that says {@code key}: a bench has a piece for each place, in their order. */
@@ -171,6 +182,37 @@ public final class FerryAboardTests {
                 })
                 .thenExecuteAfter(3, () -> h.assertTrue(all.stream().noneMatch(Entity::isPassenger), "someone it leaves without is still in it"))
                 .thenExecute(() -> all.forEach(Entity::discard))
+                .thenSucceed();
+    }
+
+    /**
+     * The world is saved and read back with one sitting there: they are saved with their seat, which the ferry is not, and
+     * back in the world they are off it at once.
+     */
+    @GameTest(template = ROOM, timeoutTicks = 200)
+    public static void whoeverSitsThereIsSaved(GameTestHelper h) {
+        FerryHullTests.Scene s = FerryHullTests.Scene.call(h, Direction.SOUTH, 0);
+        Vindicator[] mob = new Vindicator[1];
+        h.startSequence()
+                .thenExecuteAfter(DOWN, () -> {
+                    s.put(0, 1, 0);
+                    mob[0] = s.mob(EntityType.VINDICATOR, 0, 1, 0);
+                    mob[0].moveTo(CraftCabin.get().placeWith(s.player()).orElseThrow());
+                    h.assertTrue(CraftCabin.get().takePlace(s.player(), mob[0]), "it could not sit down");
+                    Entity seat = mob[0].getVehicle();
+                    CompoundTag saved = new CompoundTag();
+                    h.assertTrue(seat.shouldBeSaved() && seat.save(saved), "its seat is not saved, nor is it");
+                    seat.getSelfAndPassengers().toList().forEach(Entity::discard);
+                    Entity back = EntityType.loadEntityRecursive(saved, h.getLevel(), e -> e);
+                    h.assertTrue(back != null && h.getLevel().tryAddFreshEntityWithPassengers(back), "its seat did not come back");
+                    h.assertTrue(h.getLevel().getEntity(mob[0].getUUID()) instanceof Vindicator there && there.getVehicle() == back, "it did not come back in it");
+                })
+                .thenExecuteAfter(3, () -> {
+                    Entity there = h.getLevel().getEntity(mob[0].getUUID());
+                    h.assertTrue(there != null && there.isAlive() && !there.isPassenger() && CraftCabin.get().aboard(there), "it is not up again in the cabin");
+                    there.discard();
+                    s.leave();
+                })
                 .thenSucceed();
     }
 
@@ -279,6 +321,39 @@ public final class FerryAboardTests {
                 })
                 .thenWaitUntil(() -> h.assertTrue(Ferries.visiting(GlobalPos.of(Level.OVERWORLD, FerryBerthTests.CAMP_PAD)).isEmpty(), "the ferry is still at the pad"))
                 .thenExecute(() -> FerryBerthTests.campPad(FerryBerthTests.surface(h), false))
+                .thenWaitUntil(() -> FerryBerthTests.waitsAt(h, 0))
+                .thenSucceed();
+    }
+
+    /** Nobody it took is left to go down: his companion is off its seat too, on the ark, and not flown away with the ferry. */
+    @GameTest(template = ROOM, batch = LEFT, timeoutTicks = 1200)
+    public static void companionsOfOneWhoLeavesItStay(GameTestHelper h) {
+        ServerPlayer[] him = new ServerPlayer[1];
+        Wolf[] wolf = new Wolf[1];
+        BlockPos berth = FerryBerthTests.berth(h, 0).pos();
+        h.startSequence()
+                .thenWaitUntil(() -> FerryBerthTests.waitsAt(h, 0))
+                .thenExecute(() -> {
+                    FerryBerthTests.clearBerths(h);
+                    him[0] = aboard(h, 0);
+                })
+                .thenWaitUntil(() -> ferryAt(him[0].serverLevel(), berth))
+                .thenExecute(() -> {
+                    wolf[0] = wolf(him[0], berth);
+                    h.assertTrue(FerryBerth.depart(him[0], 0, PodLaunches.CAMP, BlockPos.ZERO), "the ferry did not leave");
+                })
+                .thenWaitUntil(() -> h.assertTrue(CraftCabin.get().takenAlong(wolf[0]) && CraftCabin.get().takenAlong(him[0]), "they are not seated"))
+                .thenExecute(() -> {
+                    him[0].stopRiding();
+                    him[0].teleportTo(berth.getX() + 0.5, berth.getY(), berth.getZ() + 5.5);
+                })
+                .thenWaitUntil(() -> h.assertFalse(CraftCabin.get().placed(wolf[0]), "his companion is still in its seat"))
+                .thenExecute(() -> {
+                    h.assertFalse(him[0].serverLevel().getEntitiesOfClass(Ferry.class, new AABB(berth).inflate(1)).isEmpty(), "it was let off only once the ferry had gone");
+                    h.assertTrue(wolf[0].isAlive() && wolf[0].level() == him[0].level() && wolf[0].distanceToSqr(Vec3.atBottomCenterOf(berth)) < 9, "his companion is not on the berth");
+                    StandInDuty.hire(wolf[0], null);
+                    wolf[0].discard();
+                })
                 .thenWaitUntil(() -> FerryBerthTests.waitsAt(h, 0))
                 .thenSucceed();
     }

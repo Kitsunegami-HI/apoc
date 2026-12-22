@@ -370,7 +370,7 @@ public final class FerryBerth {
         boolean underWay = Voyages.underWay(server);
         List<BlockPos> places = surface == null || area == null || underWay ? List.of() : places(surface, area, trip, passengers.size());
         if (places.isEmpty()) {
-            passengers.forEach(ServerPlayer::stopRiding);
+            Ferries.ferry(berth.ferry).ifPresent(FerrySeat::clear);
             callOff(server, berth, passengers.isEmpty() ? null : Component.translatable(underWay ? "apoc_ark.voyage.no_deploy" : "apoc_ark.ferry.no_site"));
             return;
         }
@@ -391,6 +391,8 @@ public final class FerryBerth {
             Milestones.grant(player, ArkMilestones.FERRY);
             if (trip.safehouse()) Milestones.grant(player, ArkMilestones.SAFEHOUSE);
         }
+        // Their companions went with them; those of someone who did not get this far stay on the ark.
+        Ferries.ferry(berth.ferry).ifPresent(FerrySeat::clear);
         end(server, berth);
     }
 
