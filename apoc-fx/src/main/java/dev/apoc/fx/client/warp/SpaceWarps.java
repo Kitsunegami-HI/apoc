@@ -22,6 +22,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
 
 /**
@@ -87,10 +88,10 @@ public final class SpaceWarps {
         ShaderInstance sh = shader;
         Minecraft mc = Minecraft.getInstance();
         if (sh == null || mc.level == null || SHOWN.isEmpty()) return;
-        Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
+        Vec3 camera = mc.gameRenderer.getMainCamera().getPosition();
         for (int i = 0; i < SHOWN.size(); i++) {
             SpaceWarp w = SHOWN.get(i);
-            float[] each = {(float) (w.centre().x - eye.x), (float) (w.centre().y - eye.y), (float) (w.centre().z - eye.z), w.radius(), w.pull(), w.twist(), w.ripple(), w.dim()};
+            float[] each = {(float) (w.centre().x - camera.x), (float) (w.centre().y - camera.y), (float) (w.centre().z - camera.z), w.radius(), w.pull(), w.twist(), w.ripple(), w.dim()};
             System.arraycopy(each, 0, DATA, i * FLOATS, FLOATS);
         }
         TIMER.begin();
@@ -100,6 +101,8 @@ public final class SpaceWarps {
         sh.setSampler("NearSampler", near.getDepthTextureId());
         sh.safeGetUniform("ViewProjMat").set(viewProj);
         sh.safeGetUniform("InvViewProjMat").set(invViewProj);
+        Vector3f seeing = FxPasses.eye(invViewProj);
+        sh.safeGetUniform("Eye").set(seeing.x, seeing.y, seeing.z);
         sh.safeGetUniform("NearHand").set(AtmosphereRenderer.NEAR_HAND);
         sh.safeGetUniform("WarpCount").set((float) SHOWN.size());
         sh.safeGetUniform("Warps").set(DATA);

@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import dev.apoc.fx.client.FxPasses;
 import dev.apoc.fx.client.atmosphere.AtmosphereRenderer;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -169,7 +170,7 @@ public final class ColumnRenderer {
         float pt = mc.getTimer().getGameTimeDeltaPartialTick(false);
         float day = Mth.clamp((level.getSkyDarken(pt) - 0.2f) / 0.8f, 0, 1);
         Vector2f lean = lean();
-        Vector3f eye = SmokeClouds.eye(invViewProj);
+        Vector3f eye = FxPasses.eye(invViewProj);
 
         main.bindWrite(true);
         RenderSystem.disableDepthTest();
