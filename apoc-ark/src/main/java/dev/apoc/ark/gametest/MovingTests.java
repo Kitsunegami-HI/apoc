@@ -27,6 +27,7 @@ import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.BeforeBatch;
@@ -40,17 +41,21 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.neoforge.common.NeoForge;
@@ -72,7 +77,7 @@ public final class MovingTests {
     private static final int RADIUS = 256;
     /** A pit, its two lowest layers in the ground, wider than a chunk; and a rock in the air with one who came with it. */
     private static final ResourceLocation PIT = ApocArk.id("gametest/pit"), ROCK = ApocArk.id("gametest/rock");
-    private static final int PIT_WIDE = 20, PIT_HIGH = 4, DEPTH = 2, ROCK_WIDE = 6, LOW = 10, HIGH = 20;
+    private static final int PIT_WIDE = 20, PIT_HIGH = 4, DEPTH = 2, BEDS = 8, ROCK_WIDE = 6, LOW = 10, HIGH = 20;
     private static final AtomicLong EPOCH = new AtomicLong();
 
     private MovingTests() {}
@@ -131,6 +136,13 @@ public final class MovingTests {
         if (p.getY() == 0) return Blocks.OBSIDIAN.defaultBlockState();
         // The rim keeps the ground as it is; fences over the middle, saved unjoined, over the edges of chunks.
         if (rim) return null;
+        // Beds the length of it, in two rows half a bed apart: wherever a chunk ends, one lies over the edge.
+        if (p.getY() == 1 && (p.getZ() == 5 || p.getZ() == 7)) {
+            int along = p.getX() - (p.getZ() == 5 ? 1 : 2);
+            if (along >= 0 && along < BEDS * 2) {
+                return Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.EAST).setValue(BedBlock.PART, along % 2 == 0 ? BedPart.FOOT : BedPart.HEAD);
+            }
+        }
         return p.getY() == DEPTH && p.getZ() == PIT_WIDE / 2 ? Blocks.OAK_FENCE.defaultBlockState() : Blocks.AIR.defaultBlockState();
     };
     /** Bedrock, a lone torch hanging on nothing on top. */
@@ -191,6 +203,31 @@ public final class MovingTests {
         h.succeed();
     }
 
+    /** Nobody may be within its {@code quiet} where one would come, but spectators; asked for, it does not mind. */
+    @GameTest(template = ROOM, timeoutTicks = TIMEOUT)
+    public static void notWhereSomebodyIs(GameTestHelper h) {
+        ServerLevel level = surface(h);
+        template(level, ROCK, new BlockPos(ROCK_WIDE, 5, ROCK_WIDE), ROCK_BLOCKS, null);
+        MovingKind rock = kind(ROCK, Footing.FLOATING, 1, 0, true);
+        int x = 9_000_000 + h.getLevel().getRandom().nextInt(1_000_000), z = x;
+        LandingArea area = new LandingArea(Level.OVERWORLD, x, z, RADIUS);
+        MovingSites.Site site = MovingSites.site(level.getStructureManager().get(ROCK).orElseThrow(), Footing.FLOATING, x + 100, 0, z, Rotation.NONE);
+        ServerPlayer player = TestPlayers.join(level, p -> {});
+        try {
+            player.moveTo(site.box().maxX() + 31 + 0.5, 200, z);
+            h.assertTrue(MovingSites.far(level, area, rock, site, List.of(), false).equals(Optional.of("watched")), "with a player 31 blocks off it will do");
+            h.assertTrue(MovingSites.far(level, area, rock, site, List.of(), true).isEmpty(), "asked for, it minds a player 31 blocks off");
+            player.setGameMode(GameType.SPECTATOR);
+            h.assertTrue(MovingSites.far(level, area, rock, site, List.of(), false).isEmpty(), "it minds a spectator");
+            player.setGameMode(GameType.SURVIVAL);
+            player.moveTo(site.box().maxX() + 32 + 0.5, 200, z);
+            h.assertTrue(MovingSites.far(level, area, rock, site, List.of(), false).isEmpty(), "with a player 32 blocks off it will not do");
+        } finally {
+            TestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
     // ---- By themselves, once.
 
     private static final List<MovingStructureEvent> TOLD = new ArrayList<>();
@@ -241,15 +278,17 @@ public final class MovingTests {
             for (Standing o : all) if (o != s) h.assertTrue(!o.box().intersects(b.inflatedBy(47).minX(), b.inflatedBy(47).minZ(), b.inflatedBy(47).maxX(), b.inflatedBy(47).maxZ()), "too near: " + b + " " + o.box());
             boolean pit = s.kind().equals(PIT);
             h.assertTrue(pit ? b.minY() == GRASS + 1 - DEPTH : b.minY() >= GRASS + 1 + LOW && b.minY() <= GRASS + 1 + HIGH, "at a wrong height: " + b);
-            int solid = 0, joined = 0, torches = 0;
+            int solid = 0, joined = 0, torches = 0, beds = 0;
             for (BlockPos p : BlockPos.betweenClosed(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ())) {
                 BlockState state = level.getBlockState(p);
                 if (state.is(pit ? Blocks.OBSIDIAN : Blocks.CRYING_OBSIDIAN)) solid++;
                 if (state.is(Blocks.OAK_FENCE) && state.getValues().values().stream().filter(Boolean.TRUE::equals).count() == 2) joined++;
                 if (state.is(Blocks.TORCH)) torches++;
+                if (state.is(Blocks.RED_BED)) beds++;
             }
             if (pit) h.assertTrue(solid == PIT_WIDE * PIT_WIDE && joined == PIT_WIDE - 4, "the pit has " + solid + " of its floor and " + joined + " fences joined up both ways");
-            else h.assertTrue(solid == 2 * ROCK_WIDE * ROCK_WIDE && torches == 1 && s.occupants().size() == 1, "the rock has " + solid + " blocks, " + torches + " torches and brought " + s.occupants());
+            if (pit) h.assertTrue(beds == 4 * BEDS, "the pit has " + beds + " halves of beds: some lay over the edge of a chunk");
+            if (!pit) h.assertTrue(solid == 2 * ROCK_WIDE * ROCK_WIDE && torches == 1 && s.occupants().size() == 1, "the rock has " + solid + " blocks, " + torches + " torches and brought " + s.occupants());
             // The rim of a pit is the ground as it was.
             if (pit) h.assertTrue(level.getBlockState(new BlockPos(b.minX(), GRASS, b.minZ())).is(Blocks.GRASS_BLOCK), "the rim is " + level.getBlockState(new BlockPos(b.minX(), GRASS, b.minZ())));
             h.assertTrue(MovingStructures.get().at(level, b.getCenter()).filter(t -> t.kind().equals(s.kind()) && t.box().equals(b) && t.cycle().equals(cycle)).isPresent(), "the service does not know of " + s);
@@ -279,8 +318,9 @@ public final class MovingTests {
     }
 
     /**
-     * Two pits and a rock come. With the map made anew they go, the ground under them as if they had never stood, one who
-     * stood in a pit set on top of it and the rock's own gone, and three more come. The server stopping while one is half
+     * Two pits and a rock come. With the map made anew the rock goes and another comes, while the pits wait for one who is
+     * near one of them; once he has left they go, the ground under them as if they had never stood, one who
+     * stood in a pit set on top of it and the rock's own gone, and two more come. The server stopping while one is half
      * built (its ground dug, its blocks partly there), the half goes and a whole one stands; and with their kinds gone,
      * so do they, and leave nothing.
      */
@@ -292,6 +332,7 @@ public final class MovingTests {
         MovingState state = MovingState.get(server);
         List<Standing> first = new ArrayList<>(), second = new ArrayList<>(), half = new ArrayList<>();
         ArmorStand[] fallen = new ArmorStand[1];
+        ServerPlayer[] near = new ServerPlayer[1];
         h.startSequence()
                 .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(done(server, area.key()), "they have not all come")))
                 .thenExecute(() -> {
@@ -307,8 +348,16 @@ public final class MovingTests {
                     fallen[0] = EntityType.ARMOR_STAND.create(level);
                     fallen[0].moveTo(pit.getCenter().getX() + 2.5, pit.minY() + 1, pit.minZ() + 3.5);
                     level.addFreshEntity(fallen[0]);
+                    near[0] = TestPlayers.join(level, p -> {});
+                    near[0].setGameMode(GameType.CREATIVE);
+                    near[0].moveTo(pit.maxX() + 20, GRASS + 1, pit.minZ());
                     TOLD.clear();
                     EPOCH.set(1);
+                })
+                .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(state.done(ROCK).equals(Optional.of(area.key() + " @1")) && !MovingJobs.busy(), "the rock waits, too")))
+                .thenExecuteAfter(30, () -> {
+                    h.assertTrue(!MovingJobs.busy() && state.standing(PIT).equals(first.stream().filter(s -> s.kind().equals(PIT)).toList()), "the pits did not wait for him to leave");
+                    TestPlayers.leave(near[0]);
                 })
                 // Stopped as the next first pit is being built: noted, not whole.
                 .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(state.standing(PIT).stream().anyMatch(s -> !s.whole() && s.cycle().endsWith("@1")
