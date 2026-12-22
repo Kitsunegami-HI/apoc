@@ -2,7 +2,17 @@
   "templates": [
     "apoc_anomaly:spot/crusher_0",
     "apoc_anomaly:spot/crusher_1",
-    "apoc_anomaly:spot/crusher_2"
+    "apoc_anomaly:spot/crusher_2",
+    "apoc_anomaly:spot/lightning_0",
+    "apoc_anomaly:spot/lightning_1",
+    "apoc_anomaly:spot/cloud_0",
+    "apoc_anomaly:spot/cloud_1",
+    "apoc_anomaly:spot/column_0",
+    "apoc_anomaly:spot/column_1",
+    "apoc_anomaly:spot/bubble_0",
+    "apoc_anomaly:spot/bubble_1",
+    "apoc_anomaly:spot/echo_0",
+    "apoc_anomaly:spot/echo_1"
   ],
   "footing": "dug",
   "depth": 3,

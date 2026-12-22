@@ -51,6 +51,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -80,12 +81,18 @@ public final class PlaceGameTests {
 
     private static boolean isOne(Registry<?> registry, String id) {
         ResourceLocation name = ResourceLocation.tryParse(id);
-        return name != null && registry.containsKey(name);
+        return name != null && (registry.containsKey(name) || elsewhere(name));
+    }
+
+    /** Another mod of the pack's that is not here: the script that built it has to see to its names itself. */
+    private static boolean elsewhere(ResourceLocation name) {
+        return name.getNamespace().startsWith("apoc_") && !ModList.get().isLoaded(name.getNamespace());
     }
 
     /** Whether there is such a block, with such properties. */
     private static boolean isOne(CompoundTag state) {
         if (!isOne(BuiltInRegistries.BLOCK, state.getString("Name"))) return false;
+        if (elsewhere(ResourceLocation.parse(state.getString("Name")))) return true;
         StateDefinition<Block, BlockState> of = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(state.getString("Name"))).getStateDefinition();
         CompoundTag properties = state.getCompound("Properties");
         return properties.getAllKeys().stream().allMatch(key -> of.getProperty(key) != null && of.getProperty(key).getValue(properties.getString(key)).isPresent());

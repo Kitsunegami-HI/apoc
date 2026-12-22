@@ -248,6 +248,10 @@ public final class StallTests {
         withStart(level, village, g.site().pad().maxX() + gap - 1, g.site().centerZ(), () -> expect(h, g, "structure", false, "a village near"));
         withStart(level, mineshaft, g.site().pad().maxX() + gap - 1, g.site().centerZ(), () -> expect(h, g, null, false, "a mineshaft near"));
         withStart(level, village, g.site().pad().maxX() + gap + 1, g.site().centerZ(), () -> expect(h, g, null, false, "a village further off"));
+        // Eased: by its houses, whose edge is 12 blocks further in than its box's.
+        int near = MovingSites.EASED_STRUCTURE_GAP - 12;
+        withStart(level, village, g.site().pad().maxX() + near - 1, g.site().centerZ(), () -> expect(h, g, "structure", true, "a village beside it, eased"));
+        withStart(level, village, g.site().pad().maxX() + near + 1, g.site().centerZ(), () -> expect(h, g, null, true, "a village near, eased"));
         h.succeed();
     }
 

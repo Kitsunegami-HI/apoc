@@ -70,5 +70,11 @@
   "subtitles.apoc_anomaly.ball_lightning.hum": "Ball lightning crackles",
   "subtitles.apoc_anomaly.ball_lightning.goes_off": "Ball lightning strikes",
   "subtitles.apoc_anomaly.ball_lightning.returns": "Ball lightning gathers",
-  "subtitles.apoc_anomaly.echo.again": "Something from before echoes"
+  "subtitles.apoc_anomaly.echo.again": "Something from before echoes",
+  "apoc_anomaly.black_well.log": "Dusty Notebook",
+  "apoc_anomaly.black_well.log.1": "Day 1\n\nI put a hand into the black thing by the wall and nothing happened, so I walked in.\n\nCame out in a room. Four walls, no door. Nothing where I came in. No way back.",
+  "apoc_anomaly.black_well.log.2": "Day 2\n\nThere is another one in here, just like the one outside, except for its middle. The one outside was bright in the middle. I am sure of that.\n\nThis one is grey.",
+  "apoc_anomaly.black_well.log.3": "Day 5\n\nStill watching it. Still grey.\n\nBright means somewhere good. So what does grey mean?\n\nI will wait until it is bright.",
+  "apoc_anomaly.black_well.log.4": "Day 9\n\nOut of water.\n\nKnocked on the walls. Nobody knocks back.",
+  "apoc_anomaly.black_well.log.5": "Day 11\n\nStill grey.\n\nI am not going in."
 }

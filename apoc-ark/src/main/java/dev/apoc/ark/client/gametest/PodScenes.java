@@ -335,7 +335,7 @@ public final class PodScenes {
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
         LevelSettings settings = new LevelSettings(name, GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT);
         ResourceKey<WorldPreset> preset = normal ? WorldPresets.NORMAL : WorldPresets.FLAT;
-        mc.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(1L, normal, false),
+        mc.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(Long.getLong("apoc.ark.scenes.seed", 1), normal, false),
                 access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(preset).value().createWorldDimensions(),
                 new TitleScreen());
     }
