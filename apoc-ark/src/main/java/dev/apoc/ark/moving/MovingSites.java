@@ -14,6 +14,7 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.QuartPos;
@@ -31,6 +32,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -54,12 +56,14 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *   <li>looking for high ground, it is in one of the biomes, not in a hollow, and its front looks downhill.</li>
  * </ol>
  * The first three are looked at with nothing loaded ({@link #far}); the rest read the ground, whose chunks must be
- * loaded ({@link #ground}). Where a landing area has no such place it is eased: up to {@code eased_step} blocks, trees are
- * cut down, and high ground need not be.
+ * loaded ({@link #ground}). Where a landing area has no such place it is eased: up to {@code eased_step} blocks, {@value
+ * #EASED_STRUCTURE_GAP} blocks from the pieces of a structure, trees are cut down, and high ground need not be.
  */
 public final class MovingSites {
     /** How near a pad may come to a structure's bounding box, in blocks. */
     public static final int STRUCTURE_GAP = 32;
+    /** The same once it is eased, to each of the structure's own pieces: between buildings that stand close there is room for it so. */
+    public static final int EASED_STRUCTURE_GAP = 8;
     /** How far out the ground round a levelled pad is sloped to it. */
     static final int SLOPE = 3;
     /** How far round a site its height is compared, to know a ridge from a hollow, and which way is down. */
@@ -191,7 +195,7 @@ public final class MovingSites {
             if (!level.getBiome(new BlockPos(site.centerX(), y, site.centerZ())).is(kind.highGround().get())) return Look.no("biome");
         }
         BoundingBox pad = site.pad();
-        if (structureNear(level, pad)) return Look.no("structure");
+        if (structureNear(level, pad, eased)) return Look.no("structure");
         int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE, count = 0;
         int[] floors = new int[pad.getXSpan() * pad.getZSpan()];
         for (int x = pad.minX() - 1; x <= pad.maxX() + 1; x++) {
@@ -225,12 +229,13 @@ public final class MovingSites {
         return new Look(Optional.empty(), floor);
     }
 
-    private static boolean structureNear(ServerLevel level, BoundingBox pad) {
+    private static boolean structureNear(ServerLevel level, BoundingBox pad, boolean eased) {
         Registry<Structure> registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
-        BoundingBox near = pad.inflatedBy(STRUCTURE_GAP);
+        BoundingBox near = pad.inflatedBy(eased ? EASED_STRUCTURE_GAP : STRUCTURE_GAP);
         for (ChunkPos c : chunksOf(near)) {
             for (StructureStart start : level.structureManager().startsForStructure(c, s -> !registry.wrapAsHolder(s).is(ChartStructures.NOT_CHARTED))) {
-                if (start.getBoundingBox().intersects(near.minX(), near.minZ(), near.maxX(), near.maxZ())) return true;
+                Stream<BoundingBox> boxes = eased ? start.getPieces().stream().map(StructurePiece::getBoundingBox) : Stream.of(start.getBoundingBox());
+                if (boxes.anyMatch(b -> b.intersects(near.minX(), near.minZ(), near.maxX(), near.maxZ()))) return true;
             }
         }
         return false;

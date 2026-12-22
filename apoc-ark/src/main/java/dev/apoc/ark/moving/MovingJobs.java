@@ -267,6 +267,8 @@ public final class MovingJobs {
         private int drawn = -1, tried;
         /** What the sites tried for this one were turned down for, and how many. */
         private final Map<String, Integer> turnedDown = new TreeMap<>();
+        /** Why the places drawn would not do by where they are, over all the draws of all the tries. */
+        private final Map<String, Integer> whereTheyAre = new TreeMap<>();
         private @Nullable List<BlockPos> ranked;
         private @Nullable MovingSites.Site site;
         private @Nullable Building building;
@@ -320,7 +322,7 @@ public final class MovingJobs {
             if (site == null) {
                 site = next(surface);
                 if (site == null) {
-                    LOG.warn("No place for {} in the landing area {} after {} tries, turned down for {}", id, cycle, tried, turnedDown);
+                    LOG.warn("No place for {} in the landing area {} after {} tries, turned down for {}; where they are: {}", id, cycle, tried, turnedDown, whereTheyAre);
                     nextOne();
                     return false;
                 }
@@ -338,6 +340,7 @@ public final class MovingJobs {
             drawn = -1;
             tried = 0;
             turnedDown.clear();
+            whereTheyAre.clear();
             ranked = null;
             site = null;
         }
@@ -434,7 +437,9 @@ public final class MovingJobs {
                     Rotation rotation = Rotation.values()[random.nextInt(4)];
                     int x = area.minX() + random.nextInt(side), z = area.minZ() + random.nextInt(side);
                     MovingSites.Site candidate = MovingSites.site(template, kind.footing(), x, 0, z, rotation);
-                    if (MovingSites.far(surface, area, kind, candidate, others, asked).isEmpty()) return candidate;
+                    Optional<String> far = MovingSites.far(surface, area, kind, candidate, others, asked);
+                    if (far.isEmpty()) return candidate;
+                    whereTheyAre.merge(far.get(), 1, Integer::sum);
                 }
                 turnedDown.merge("where they are", 1, Integer::sum);
             }
