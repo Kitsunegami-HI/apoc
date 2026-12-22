@@ -1,0 +1,14 @@
+{
+  "templates": [
+    "apoc_anomaly:black_well_0",
+    "apoc_anomaly:black_well_1",
+    "apoc_anomaly:black_well_2"
+  ],
+  "footing": "dug",
+  "depth": 42,
+  "count": 1,
+  "order": 5,
+  "step": 3,
+  "eased_step": 4,
+  "one_of": "apoc_anomaly:structure"
+}
