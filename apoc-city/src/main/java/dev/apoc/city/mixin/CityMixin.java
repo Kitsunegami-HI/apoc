@@ -18,7 +18,8 @@ import org.spongepowered.asm.mixin.Unique;
 abstract class CityMixin {
     @WrapMethod(method = "isCityCenter")
     private static boolean apoc_city$centre(ChunkCoord chunk, IDimensionInfo of, Operation<Boolean> original) {
-        return apoc_city$ours(chunk, of) ? Seeds.centre(of.getSeed(), chunk.chunkX(), chunk.chunkZ(), of.getProfile().CITY_CHANCE) : original.call(chunk, of);
+        LostCityProfile profile = of.getProfile();
+        return apoc_city$ours(chunk, of) ? Seeds.centre(of.getSeed(), chunk.chunkX(), chunk.chunkZ(), profile.CITY_CHANCE, Seeds.apart(profile)) : original.call(chunk, of);
     }
 
     @WrapMethod(method = "getCityRadius")

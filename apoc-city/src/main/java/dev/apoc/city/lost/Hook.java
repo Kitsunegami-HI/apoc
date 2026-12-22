@@ -10,6 +10,7 @@ import mcjty.lostcities.worldgen.IDimensionInfo;
 import mcjty.lostcities.worldgen.LostCityFeature;
 import mcjty.lostcities.worldgen.highway.ApproximateCityPotential;
 import mcjty.lostcities.worldgen.highway.IntercityHighwayPlanner;
+import mcjty.lostcities.worldgen.lost.BuildingInfo;
 import mcjty.lostcities.worldgen.lost.City;
 import mcjty.lostcities.worldgen.lost.MultiChunk;
 import net.minecraft.resources.ResourceKey;
@@ -50,6 +51,9 @@ public enum Hook {
     /** A town is of one style. */
     STYLE("every chunk of a town has a style of its own",
             new Into(City.class, "CityMixin", t -> t.getDeclaredMethod("getCityStyleInt", ChunkCoord.class, IDimensionInfo.class, LostCityProfile.class))),
+    /** Buildings face the street ({@link Fronts}). */
+    FRONTS("buildings do not turn to the street",
+            new Into(BuildingInfo.class, "BuildingInfoMixin", t -> t.getDeclaredMethod("computeChunkCharacteristics", ChunkCoord.class, IDimensionInfo.class))),
     /** A chunk is built where the feature is placed, not in the middle of the area being generated. */
     ORIGIN("a mod that generates many chunks at once (Distant Horizons) gets its towns wrong",
             new Into(LostCityFeature.class, "LostCityFeatureMixin", t -> {

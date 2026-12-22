@@ -63,7 +63,10 @@ public interface TownQuery {
     /** The town {@code chunk} is land of; where two of them meet, the one that reaches it more strongly. */
     Optional<Town> town(ServerLevel level, ChunkPos chunk);
 
-    /** The building on {@code chunk}; none on a street, on an empty lot or out of town. */
+    /**
+     * The building on {@code chunk}; none on a street, on an empty lot or out of town. Of a chunk that is not made yet, the
+     * one planned for it, which gives way to a village found there.
+     */
     Optional<Building> building(ServerLevel level, ChunkPos chunk);
 
     /** The towns with their centre within {@code chunks} chunks of {@code around} each way, but for those left without land near it (in the sea, on a mountain); the nearest first. */

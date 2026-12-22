@@ -8,6 +8,9 @@ import dev.apoc.city.lost.TownProfile;
 import dev.apoc.city.lost.Towns;
 import dev.apoc.city.town.TownSigns;
 import dev.apoc.lib.service.TownQuery;
+import it.unimi.dsi.fastutil.longs.LongSet;
+import java.lang.reflect.Field;
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -16,11 +19,17 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.stream.IntStream;
 import mcjty.lostcities.data.LostData;
+import mcjty.lostcities.setup.Config;
 import mcjty.lostcities.setup.Registration;
 import mcjty.lostcities.varia.ChunkCoord;
 import mcjty.lostcities.worldgen.IDimensionInfo;
+import mcjty.lostcities.worldgen.LostCityFeature;
 import mcjty.lostcities.worldgen.lost.BuildingInfo;
 import mcjty.lostcities.worldgen.street.PlannedRoadType;
 import net.minecraft.core.BlockPos;
@@ -36,6 +45,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.VineBlock;
@@ -45,8 +55,13 @@ import net.minecraft.world.level.chunk.status.ChunkPyramid;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.slf4j.Logger;
@@ -162,7 +177,7 @@ public final class BuiltTownGameTests {
                             h.assertTrue(held, "a vine on no wall at " + at);
                         } else if (state.is(Blocks.TUFF_SLAB)) {
                             rubble++;
-                            h.assertTrue(ChunkPos.rangeClosed(c, 1).anyMatch(n -> Lot.of(Towns.of(level), n).ruined()), "rubble by no broken building at " + at);
+                            h.assertTrue(ChunkPos.rangeClosed(c, 1).anyMatch(n -> Lot.of(level, Towns.of(level), n).ruined()), "rubble by no broken building at " + at);
                         } else if (state.is(Blocks.MOSS_CARPET) || state.is(Blocks.BROWN_CARPET)) {
                             litter++;
                             h.assertTrue(land, "litter out of town at " + at);
@@ -260,6 +275,73 @@ public final class BuiltTownGameTests {
         h.succeed();
     }
 
+    /**
+     * A player leaves while a chunk of a town is being made: The Lost Cities is to throw away what it has of the levels, for
+     * which it waits until no chunk is being made, and that one must not wait for it in turn.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 2400)
+    public static void aPlayerMayLeaveWhileATownIsMade(GameTestHelper h) throws Exception {
+        ServerLevel level = TestTown.level(h.getLevel().getServer());
+        ChunkPos lot = lot(level);
+        LostCityFeature feature = Registration.LOSTCITY_FEATURE.get();
+        BuildingInfo.cleanCache();
+        CompletableFuture<Boolean> made = new CompletableFuture<>();
+        Thread maker = new Thread(() -> feature.runWithDimensionInfo(level, of -> {
+            LostCityFeature.globalDimensionInfoDirtyCounter++; // as the player is gone
+            return made.complete(Lot.of(level, of, lot).building());
+        }), "A chunk of a town being made");
+        maker.setDaemon(true);
+        maker.start();
+        try {
+            h.assertTrue(made.get(20, TimeUnit.SECONDS), "no building at chunk " + lot);
+        } catch (TimeoutException e) {
+            // It waits for good, with what the other tests need in its hands: they get a new one.
+            Field lock = LostCityFeature.class.getDeclaredField("lifecycleLock");
+            lock.setAccessible(true);
+            lock.set(feature, new ReentrantReadWriteLock());
+            BuildingInfo.cleanCache();
+            h.fail("chunk " + lot + " is not made: it waits to be done itself");
+        }
+        h.succeed();
+    }
+
+    /** What a building's data asks of the world is asked where the lot is, wherever another thread is at work. */
+    @GameTest(template = EMPTY, timeoutTicks = 2400)
+    public static void aLotIsLookedUpInItsOwnWorld(GameTestHelper h) {
+        ServerLevel level = TestTown.styled(h.getLevel().getServer(), "fronts");
+        ChunkPos lot = lot(level);
+        IDimensionInfo of = Towns.of(level);
+        BuildingInfo.cleanCache();
+        // Its houses have a storey for the plains (house_south.json); a region can tell the biome of its own chunks only.
+        of.setWorld(new WorldGenRegion(level, null, ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.FEATURES), level.getChunk(lot.x + 100, lot.z, ChunkStatus.EMPTY)));
+        h.assertTrue(Lot.of(level, of, lot).building(), "no building at chunk " + lot);
+        h.succeed();
+    }
+
+    /** A chunk of a town with a building on it. */
+    private static ChunkPos lot(ServerLevel level) {
+        TownQuery.Town town = TownQuery.get().towns(level, ChunkPos.ZERO, 200).getFirst();
+        return ChunkPos.rangeClosed(town.centre(), town.radius() / 16).filter(c -> TownQuery.get().building(level, c).isPresent()).findFirst().orElseThrow();
+    }
+
+    /** The Lost Cities builds nothing in a village or next to one: the service names no building there, long after it was made as well. */
+    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    public static void noBuildingStandsInAVillage(GameTestHelper h) {
+        ServerLevel level = TestTown.level(h.getLevel().getServer());
+        TownQuery towns = TownQuery.get();
+        ChunkPos lot = null;
+        for (ChunkPos c : look(level, TestTown.nearest(level))) if (towns.building(level, c).filter(b -> b.width() == 1).isPresent()) lot = c;
+        ChunkAccess next = level.getChunk(lot.x + 1, lot.z + 1);
+        Map<Structure, LongSet> there = new HashMap<>(next.getAllReferences());
+        next.addReferenceForStructure(level.registryAccess().registryOrThrow(Registries.STRUCTURE).getOrThrow(BuiltinStructures.VILLAGE_PLAINS), lot.toLong());
+        boolean named = towns.building(level, lot).isPresent(), land = towns.isTown(level, lot);
+        next.setAllReferences(there);
+        h.assertTrue(!named, "a building next to the village at chunk " + next.getPos());
+        h.assertTrue(land, "the village's chunks are not of the town any more");
+        h.assertTrue(towns.building(level, lot).isPresent(), "no building without the village");
+        h.succeed();
+    }
+
     /** Of several chunks made in one region, as Distant Horizons makes them, each gets what is its own: the one the feature is placed in, not the region's middle. */
     @GameTest(template = EMPTY, timeoutTicks = 6000)
     public static void aChunkIsBuiltWhereTheFeatureIsPlaced(GameTestHelper h) {
@@ -316,6 +398,57 @@ public final class BuiltTownGameTests {
         ServerLevel overworld = h.getLevel().getServer().overworld();
         h.assertValueEqual(LostData.getData(overworld).getSelectedProfile(), TownProfile.NAME, "the profile kept with the world");
         h.assertValueEqual(Towns.of(overworld).getProfile().getName(), TownProfile.NAME, "the profile it is built by");
+        h.succeed();
+    }
+
+    /** A player who made a world and left The Lost Cities' screen on none has no towns in it, the next time either; in a world that was there before it says nothing. */
+    @GameTest(template = EMPTY)
+    public static void whoWantsNoTownsGetsNone(GameTestHelper h) {
+        ServerLevel overworld = h.getLevel().getServer().overworld();
+        ServerLevelData world = h.getLevel().getServer().getWorldData().overworldData();
+        LostData kept = LostData.getData(overworld);
+        List<String> found = new ArrayList<>();
+        try {
+            TownProfile.none(true);
+            for (boolean there : new boolean[] {true, false}) {
+                world.setInitialized(there);
+                kept.setProfile("", "");
+                TownProfile.choose(overworld);
+                found.add(profile(overworld));
+            }
+            // The world is opened again, by a game that knows nothing of how it was made.
+            TownProfile.none(false);
+            world.setInitialized(true);
+            TownProfile.choose(overworld);
+            found.add(profile(overworld));
+        } finally {
+            TownProfile.none(false);
+            world.setInitialized(true);
+            kept.setProfile(TownProfile.NAME, "");
+            Config.resetProfileCache();
+        }
+        h.assertValueEqual(found, List.of(TownProfile.NAME, "none", "none"), "the profile of a world there was, of the one made, and of that one opened again");
+        h.succeed();
+    }
+
+    private static String profile(ServerLevel level) {
+        Config.resetProfileCache();
+        String profile = Config.getProfileForDimension(level, level.dimension());
+        return profile == null ? "none" : profile;
+    }
+
+    /** The Lost Cities still has the overworld of the world played before, with its seed: as the next is opened it is thrown away. */
+    @GameTest(template = EMPTY)
+    public static void nothingOfTheLastWorldIsKept(GameTestHelper h) {
+        ServerLevel overworld = h.getLevel().getServer().overworld();
+        long last = overworld.getSeed() + 1;
+        WorldGenLevel before = (WorldGenLevel) Proxy.newProxyInstance(WorldGenLevel.class.getClassLoader(), new Class<?>[] {WorldGenLevel.class},
+                (level, method, args) -> method.getName().equals("getSeed") ? last : method.invoke(overworld, args));
+        Registration.LOSTCITY_FEATURE.get().cleanUp();
+        h.assertValueEqual(Registration.LOSTCITY_FEATURE.get().getDimensionInfo(before).getSeed(), last, "the seed of the last world");
+        h.assertValueEqual(Towns.of(overworld).getSeed(), last, "the seed it goes on with by itself");
+        NeoForge.EVENT_BUS.post(new LevelEvent.Load(overworld));
+        h.assertValueEqual(Towns.of(overworld).getSeed(), overworld.getSeed(), "the seed the towns of this world follow");
         h.succeed();
     }
 

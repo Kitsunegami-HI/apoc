@@ -7,9 +7,9 @@ import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import mcjty.lostcities.api.ILostCityMultiBuilding;
 import mcjty.lostcities.api.LostChunkCharacteristics;
-import mcjty.lostcities.api.LostCityEvent;
 import mcjty.lostcities.api.MultiPos;
 import mcjty.lostcities.setup.CustomRegistries;
+import mcjty.lostcities.varia.ChunkCoord;
 import mcjty.lostcities.worldgen.IDimensionInfo;
 import mcjty.lostcities.worldgen.lost.cityassets.AssetRegistries;
 import mcjty.lostcities.worldgen.street.PlannedRoadType;
@@ -31,26 +31,27 @@ public final class Fronts {
 
     private Fronts() {}
 
-    /** As The Lost Cities has made up its mind on a chunk, before anybody is told. */
-    public static void turn(LostCityEvent.CharacteristicsEvent event) {
-        LostChunkCharacteristics c = event.getCharacteristics();
+    /**
+     * As The Lost Cities has made up its mind on a chunk. It does in the midst of building one, when its feature must not be
+     * asked for anything: it could have to wait for this very chunk to be done ({@code LostCityFeature.getDimensionInfo}).
+     */
+    public static void turn(LostChunkCharacteristics c, ChunkCoord chunk, IDimensionInfo of) {
         if (!c.isCity || !c.couldHaveBuilding || c.buildingType == null) return;
-        IDimensionInfo of = Towns.of(event.getWorld().getLevel());
-        if (of == null) return;
+        WorldGenLevel level = of.getWorld();
         if (c.multiPos == null || c.multiPos.isSingle() || c.multiBuilding == null) {
-            ResourceLocation turned = facing(of, c.buildingType.getId(), event.getChunkX(), event.getChunkZ(), 1, 1, id -> known(event.getWorld(), CustomRegistries.BUILDING_REGISTRY_KEY, id));
-            if (turned != null) c.buildingType = AssetRegistries.BUILDINGS.getOrThrow(event.getWorld(), turned.toString());
+            ResourceLocation turned = facing(of, c.buildingType.getId(), chunk.chunkX(), chunk.chunkZ(), 1, 1, id -> known(level, CustomRegistries.BUILDING_REGISTRY_KEY, id));
+            if (turned != null) c.buildingType = AssetRegistries.BUILDINGS.getOrThrow(level, turned.toString());
         } else {
             MultiPos part = c.multiPos;
-            ResourceLocation turned = facing(of, c.multiBuilding.getId(), event.getChunkX() - part.x(), event.getChunkZ() - part.z(), part.w(), part.h(), id -> {
-                if (!known(event.getWorld(), CustomRegistries.MULTIBUILDINGS_REGISTRY_KEY, id)) return false;
-                ILostCityMultiBuilding other = AssetRegistries.MULTI_BUILDINGS.getOrThrow(event.getWorld(), id.toString());
+            ResourceLocation turned = facing(of, c.multiBuilding.getId(), chunk.chunkX() - part.x(), chunk.chunkZ() - part.z(), part.w(), part.h(), id -> {
+                if (!known(level, CustomRegistries.MULTIBUILDINGS_REGISTRY_KEY, id)) return false;
+                ILostCityMultiBuilding other = AssetRegistries.MULTI_BUILDINGS.getOrThrow(level, id.toString());
                 return other.getDimX() == part.w() && other.getDimZ() == part.h();
             });
             if (turned != null) {
-                ILostCityMultiBuilding other = AssetRegistries.MULTI_BUILDINGS.getOrThrow(event.getWorld(), turned.toString());
+                ILostCityMultiBuilding other = AssetRegistries.MULTI_BUILDINGS.getOrThrow(level, turned.toString());
                 c.multiBuilding = other;
-                c.buildingType = AssetRegistries.BUILDINGS.getOrThrow(event.getWorld(), other.getBuilding(part.x(), part.z()));
+                c.buildingType = AssetRegistries.BUILDINGS.getOrThrow(level, other.getBuilding(part.x(), part.z()));
             }
         }
     }

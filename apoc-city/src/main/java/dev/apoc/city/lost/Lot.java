@@ -3,6 +3,7 @@ package dev.apoc.city.lost;
 import javax.annotation.Nullable;
 import mcjty.lostcities.setup.Registration;
 import mcjty.lostcities.varia.ChunkCoord;
+import mcjty.lostcities.worldgen.GenerationContext;
 import mcjty.lostcities.worldgen.IDimensionInfo;
 import mcjty.lostcities.worldgen.lost.BuildingInfo;
 import net.minecraft.server.level.WorldGenRegion;
@@ -21,12 +22,22 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 public record Lot(boolean town, boolean building, int ground, boolean ruined) {
     private static final Lot NONE = new Lot(false, false, 0, false);
 
-    /** The lot at {@code chunk}, asked as the world is generated; no town where The Lost Cities builds nothing. */
-    public static Lot of(@Nullable IDimensionInfo of, ChunkPos chunk) {
+    /** The lot at {@code chunk}, asked as {@code level} is generated; no town where The Lost Cities builds nothing. */
+    public static Lot of(WorldGenLevel level, @Nullable IDimensionInfo of, ChunkPos chunk) {
         if (of == null || !Towns.land(of, chunk.x, chunk.z)) return NONE;
-        BuildingInfo info = BuildingInfo.getBuildingInfo(new ChunkCoord(of.getType(), chunk.x, chunk.z), of);
+        BuildingInfo info = plan(level, of, chunk);
         if (!info.isCity) return NONE;
         return new Lot(true, info.hasBuilding, info.getCityGroundLevel(), info.hasBuilding && (info.getRuinLevel() >= 0 || !info.getExplosions().isEmpty()));
+    }
+
+    /**
+     * What The Lost Cities means to put on the chunk. A building's data may go by the biome, which is looked up in {@code
+     * level}, as it does itself while it builds; else it would be in whatever level any thread was last at.
+     */
+    static BuildingInfo plan(WorldGenLevel level, IDimensionInfo of, ChunkPos chunk) {
+        try (GenerationContext.Scope ignored = GenerationContext.open(level, of.getSeed(), of.getType(), chunk.x, chunk.z)) {
+            return BuildingInfo.getBuildingInfo(new ChunkCoord(of.getType(), chunk.x, chunk.z), of);
+        }
     }
 
     /** What The Lost Cities has of the level a chunk is generated in; null where it builds nothing. */

@@ -21,15 +21,17 @@ abstract class ApproximateCityPotentialMixin {
     @Shadow @Final private int cityMinRadius;
     @Shadow @Final private int cityMaxRadius;
     @Unique private long apoc_city$seed;
+    @Unique private int apoc_city$apart;
 
     @Inject(method = "<init>(JLmcjty/lostcities/config/LostCityProfile;Lmcjty/lostcities/worldgen/highway/ApproximateCityPotential$Modifier;F)V", at = @At("RETURN"))
-    private void apoc_city$keepSeed(long seed, LostCityProfile profile, ApproximateCityPotential.Modifier modifier, float most, CallbackInfo ci) {
+    private void apoc_city$keep(long seed, LostCityProfile profile, ApproximateCityPotential.Modifier modifier, float most, CallbackInfo ci) {
         apoc_city$seed = seed;
+        apoc_city$apart = Seeds.apart(profile);
     }
 
     @WrapMethod(method = "isCityCenter")
     private boolean apoc_city$centre(int x, int z, Operation<Boolean> original) {
-        return Hook.SEED.on() ? Seeds.centre(apoc_city$seed, x, z, cityChance) : original.call(x, z);
+        return Hook.SEED.on() ? Seeds.centre(apoc_city$seed, x, z, cityChance, apoc_city$apart) : original.call(x, z);
     }
 
     @WrapMethod(method = "getCityRadius")

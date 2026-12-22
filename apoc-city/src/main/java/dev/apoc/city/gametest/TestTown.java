@@ -63,7 +63,11 @@ final class TestTown {
         return level;
     }
 
-    /** With those of a profile of its own: ours, but for its world style, {@code apoc_city:gametest/<style>}. */
+    /**
+     * With those of a profile of its own: ours, but for its world style, {@code apoc_city:gametest/<style>}. That of the
+     * fronts is for planning only: its houses go by the biome, which The Lost Cities 8.4.12 fails at as it makes a chunk (it
+     * asks about the lots two chunks on, where there are no biomes yet).
+     */
     static ServerLevel styled(MinecraftServer server, String style) {
         LostCityProfile profile = new LostCityProfile("gametest_" + style, ProfileSetup.STANDARD_PROFILES.get(TownProfile.NAME).toJson(false).toString());
         profile.setWorldStyle(ApocCity.id("gametest/" + style).toString());
@@ -73,8 +77,15 @@ final class TestTown {
 
     private static ServerLevel level(MinecraftServer server, String name, String profile) {
         ResourceKey<Level> dimension = ResourceKey.create(Registries.DIMENSION, ApocCity.id(name));
-        ServerLevel made = server.getLevel(dimension);
-        if (made != null) return made;
+        ServerLevel level = server.getLevel(dimension);
+        if (level == null) level = make(server, dimension);
+        // The Lost Cities forgets it with all else it has of its levels, which it does once it is asked again after a test had it told to.
+        Towns.of(server.overworld());
+        Config.registerLostCityDimension(level, dimension, profile);
+        return level;
+    }
+
+    private static ServerLevel make(MinecraftServer server, ResourceKey<Level> dimension) {
         RegistryAccess access = server.registryAccess();
         NoiseBasedChunkGenerator land = new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(access.registryOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
                 .getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), access.registryOrThrow(Registries.NOISE_SETTINGS).getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD));
@@ -84,7 +95,6 @@ final class TestTown {
                 LoggerChunkProgressListener.createFromGameruleRadius(0), false, 0, List.of(), false, null);
         server.forgeGetWorldMap().put(dimension, level);
         server.markWorldsDirty();
-        Config.registerLostCityDimension(level, dimension, profile);
         Towns.loaded(level);
         return level;
     }

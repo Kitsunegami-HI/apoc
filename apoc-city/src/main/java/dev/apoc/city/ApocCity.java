@@ -1,7 +1,6 @@
 package dev.apoc.city;
 
 import dev.apoc.city.dressing.TownDressing;
-import dev.apoc.city.lost.Fronts;
 import dev.apoc.city.lost.Hook;
 import dev.apoc.city.lost.KeepOff;
 import dev.apoc.city.lost.TownProfile;
@@ -38,7 +37,6 @@ public final class ApocCity {
         ApocServices.provide(TownQuery.KEY, new Towns(), MODID);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, ApocCity::onLevelLoad);
         NeoForge.EVENT_BUS.addListener(ApocCity::onLevelUnload);
-        NeoForge.EVENT_BUS.addListener(Fronts::turn);
     }
 
     /** Before the level's spawn is looked for, which is the first that is generated of it. */

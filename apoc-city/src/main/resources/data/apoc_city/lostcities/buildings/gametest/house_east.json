@@ -36,7 +36,8 @@
     },
     {
       "top": false,
-      "part": "building1_9"
+      "part": "building1_9",
+      "inbiome": "minecraft:plains"
     },
     {
       "top": true,

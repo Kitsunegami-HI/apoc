@@ -16,6 +16,7 @@ import java.util.Set;
 import mcjty.lostcities.config.LostCityProfile;
 import mcjty.lostcities.config.ProfileSetup;
 import mcjty.lostcities.varia.ChunkCoord;
+import mcjty.lostcities.worldgen.highway.ApproximateCityPotential;
 import mcjty.lostcities.worldgen.highway.HighwayHub;
 import mcjty.lostcities.worldgen.highway.HighwayRoute;
 import mcjty.lostcities.worldgen.highway.HighwaySegment;
@@ -114,21 +115,38 @@ public final class TownGameTests {
         h.succeed();
     }
 
-    /** What asks for how strongly a chunk is town, and what asks whether it is, get one answer, and get it again. */
-    @GameTest(template = EMPTY)
+    /**
+     * The two that throw for the towns, the one that builds them and the one that plans the highways, find the same ones,
+     * by our profile and by one a player may pick; and what is land is, in whatever order the chunks are asked about.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 2400)
     public static void everybodyGetsTheSameAnswer(GameTestHelper h) {
-        NoiseWorld world = new NoiseWorld(h.getLevel(), SEEDS[0], profile());
-        int town = 0;
-        for (int x = -60; x < 60; x++) {
-            for (int z = -60; z < 60; z++) {
-                boolean land = Towns.land(world, x, z);
-                float factor = City.getCityFactor(new ChunkCoord(world.getType(), x, z), world, profile());
-                h.assertValueEqual(factor > profile().CITY_THRESHOLD, land, "town land at chunk " + x + " " + z);
-                h.assertTrue(!land || Land.strongest(world, x, z) != null, "town land of no town at chunk " + x + " " + z);
-                if (land) town++;
+        for (LostCityProfile profile : List.of(profile(), ProfileSetup.STANDARD_PROFILES.get("default"))) {
+            NoiseWorld world = new NoiseWorld(h.getLevel(), SEEDS[0], profile), again = new NoiseWorld(h.getLevel(), SEEDS[0], profile);
+            ApproximateCityPotential planner = new ApproximateCityPotential(SEEDS[0], profile);
+            Set<ChunkPos> town = new HashSet<>();
+            for (int x = -40; x < 40; x++) {
+                for (int z = -40; z < 40; z++) {
+                    h.assertValueEqual(planner.getPotential(x, z) > 0, !Land.reaching(world, x, z).isEmpty(), "a town for the highways at chunk " + x + " " + z);
+                    if (!Towns.land(world, x, z)) continue;
+                    town.add(new ChunkPos(x, z));
+                    h.assertTrue(Land.strongest(world, x, z) != null, "town land of no town at chunk " + x + " " + z);
+                }
             }
+            for (int x = 39; x >= -40; x--) for (int z = 39; z >= -40; z--)
+                h.assertValueEqual(Towns.land(again, x, z), town.contains(new ChunkPos(x, z)), "town land at chunk " + x + " " + z + " asked from the other end");
+            h.assertTrue(!town.isEmpty(), "no town at all here by " + profile.getName());
         }
-        h.assertTrue(town > 0, "no town at all here");
+        h.succeed();
+    }
+
+    /** By another profile there are as many towns as it says: they are kept apart by ours alone. */
+    @GameTest(template = EMPTY)
+    public static void anotherProfileKeepsItsTowns(GameTestHelper h) {
+        LostCityProfile theirs = ProfileSetup.STANDARD_PROFILES.get("default");
+        int side = 2 * HALF + 1, found = Land.centres(new NoiseWorld(h.getLevel(), SEEDS[0], theirs), -HALF, -HALF, HALF, HALF).size();
+        double said = side * side * theirs.CITY_CHANCE;
+        h.assertTrue(Math.abs(found - said) < 0.2 * said, found + " towns where the profile has " + Math.round(said));
         h.succeed();
     }
 

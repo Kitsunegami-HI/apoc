@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 class SeedsTest {
     private static List<ChunkPos> centres(long seed, double chance) {
         List<ChunkPos> found = new ArrayList<>();
-        for (int x = -200; x < 200; x++) for (int z = -200; z < 200; z++) if (Seeds.centre(seed, x, z, chance)) found.add(new ChunkPos(x, z));
+        for (int x = -200; x < 200; x++) for (int z = -200; z < 200; z++) if (Seeds.centre(seed, x, z, chance, Seeds.APART)) found.add(new ChunkPos(x, z));
         return found;
     }
 

@@ -73,7 +73,7 @@ public final class TownDressing extends Feature<Dressing> {
         }
 
         private Lot lot(ChunkPos chunk) {
-            return lots.computeIfAbsent(chunk, c -> Lot.of(of, c));
+            return lots.computeIfAbsent(chunk, c -> Lot.of(level, of, c));
         }
 
         private Lot lot(BlockPos pos) {

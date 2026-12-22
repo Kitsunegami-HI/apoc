@@ -2,6 +2,7 @@ package dev.apoc.city.lost;
 
 import it.unimi.dsi.fastutil.HashCommon;
 import java.util.Random;
+import mcjty.lostcities.config.LostCityProfile;
 
 /**
  * The dice The Lost Cities throws for a town, with the world's seed in them. It throws them by the chunk alone, so every
@@ -11,7 +12,7 @@ import java.util.Random;
 public final class Seeds {
     private static final long CENTRE = 0x7C1D, RADIUS = 0x7C2D, STYLE = 0x7C3D, BUILDINGS = 0x7C4D;
 
-    /** The nearest two towns' centres may be, in chunks: thrown by themselves, every third town would lie half in another. */
+    /** The nearest two towns' centres may be by our profile, in chunks: thrown by themselves, every third town would lie half in another. */
     public static final int APART = 16;
 
     private Seeds() {}
@@ -22,11 +23,16 @@ public final class Seeds {
         return new Random(HashCommon.murmurHash3(h ^ z * 0xABC98388FB8FAC03L));
     }
 
-    /** Whether a town grows round this chunk; {@code chance} is for each chunk that has no better one within {@link #APART}. */
-    public static boolean centre(long seed, int x, int z, double chance) {
+    /** How far apart the centres of a profile's towns are: as they fall in all but ours, which have as many as they say. */
+    public static int apart(LostCityProfile profile) {
+        return profile.getName().equals(TownProfile.NAME) ? APART : 0;
+    }
+
+    /** Whether a town grows round this chunk; {@code chance} is for each chunk that has no better one nearer than {@code apart}. */
+    public static boolean centre(long seed, int x, int z, double chance, int apart) {
         double roll = roll(seed, x, z);
         if (roll >= chance) return false;
-        for (int dx = -APART; dx <= APART; dx++) for (int dz = -APART; dz <= APART; dz++) if (dx * dx + dz * dz < APART * APART && roll(seed, x + dx, z + dz) < roll) return false;
+        for (int dx = -apart; dx <= apart; dx++) for (int dz = -apart; dz <= apart; dz++) if (dx * dx + dz * dz < apart * apart && roll(seed, x + dx, z + dz) < roll) return false;
         return true;
     }
 
