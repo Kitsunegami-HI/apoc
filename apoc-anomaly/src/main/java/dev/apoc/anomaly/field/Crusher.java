@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.anomaly.ApocAnomaly;
+import dev.apoc.lib.tag.ApocTags;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +18,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingUseTotemEvent;
 
 /**
  * The death zone (死亡区): whoever walks in sets it off, and it draws all in it to its middle and crushes them. Dead
@@ -26,6 +30,7 @@ import net.minecraft.world.phys.Vec3;
  * @param grip   how hard it draws them in as it goes off, in blocks a tick at a block's distance
  * @param damage dealt to all in it at the end
  */
+@EventBusSubscriber(modid = ApocAnomaly.MODID)
 public record Crusher(float grip, float damage) implements Behaviour {
     public static final MapCodec<Crusher> TYPE = RecordCodecBuilder.mapCodec(i -> i.group(
             Codec.floatRange(0, 2).optionalFieldOf("grip", 0.35f).forGetter(Crusher::grip),
@@ -34,6 +39,12 @@ public record Crusher(float grip, float damage) implements Behaviour {
     public static final ResourceKey<DamageType> CRUSHED = ResourceKey.create(Registries.DAMAGE_TYPE, ApocAnomaly.id("crushed"));
     /** Beyond its edge by this it still has whoever it drew in, at the end. */
     private static final double HOLD = 0.75;
+
+    /** Nor does a totem save from what is beyond rescue. */
+    @SubscribeEvent
+    static void totem(LivingUseTotemEvent event) {
+        if (event.getSource().is(ApocTags.DamageTypes.BEYOND_RESCUE)) event.setCanceled(true);
+    }
 
     @Override
     public MapCodec<Crusher> codec() {

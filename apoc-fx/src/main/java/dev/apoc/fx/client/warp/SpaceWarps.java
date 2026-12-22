@@ -14,6 +14,8 @@ import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -62,8 +64,10 @@ public final class SpaceWarps {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || SOURCES.isEmpty()) return false;
         float partial = mc.getTimer().getGameTimeDeltaPartialTick(false);
+        // The last frame's, as this one's is not known yet: with room for how far the view turns between the two.
+        Frustum view = mc.levelRenderer.getFrustum();
         for (Source source : SOURCES) source.collect(partial, w -> {
-            if (w.sound()) SHOWN.add(w);
+            if (w.sound() && (view == null || view.isVisible(AABB.ofSize(w.centre(), 2, 2, 2).inflate(w.radius())))) SHOWN.add(w);
         });
         if (SHOWN.isEmpty()) return false;
         List<SpaceWarp> kept = foremost(SHOWN, mc.gameRenderer.getMainCamera().getPosition());

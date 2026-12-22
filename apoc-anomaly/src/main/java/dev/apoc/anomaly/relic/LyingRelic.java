@@ -40,7 +40,14 @@ public final class LyingRelic extends ItemEntity {
     @Override
     public void tick() {
         baseTick();
+        Relics.here(this);
         if (!level().isClientSide && (getItem().isEmpty() || marker == null || marker.isRemoved())) leave();
+    }
+
+    /** Its age stands still, as it does not go bad, but a client turns it by this. */
+    @Override
+    public int getAge() {
+        return level().isClientSide ? tickCount : super.getAge();
     }
 
     @Override

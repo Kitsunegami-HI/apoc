@@ -36,7 +36,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * A marker for building templates: an anomaly is to be here, or a relic. As vanilla's light block, it is there only for
  * whoever holds one: to anyone else it cannot be seen, touched or hit, and a block goes in its place. It turns with the
- * building ({@link #FACING}: north as it was written), and what its data says of other places turns with it.
+ * building ({@link #FACING}: north as it was written), and what its data says of other places turns with it. It cannot be
+ * put in a mirror: what is on its left stays there.
  */
 public class MarkerBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;

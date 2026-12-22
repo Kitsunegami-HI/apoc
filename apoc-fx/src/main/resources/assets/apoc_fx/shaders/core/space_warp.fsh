@@ -83,7 +83,7 @@ void main() {
         vec3 there = (outwards * cos(turn) + side * sin(turn)) * (miss + Warps[at + 4] * fall * rings * radius);
         bent += normalize(centre + there) - normalize(centre + aside);
         front = max(front, along - radius);
-        light *= 1.0 - Warps[at + 7] * smoothstep(0.6, 0.0, t) * how;
+        light *= 1.0 - Warps[at + 7] * (1.0 - smoothstep(0.0, 0.6, t)) * how;
         moved = max(moved, fall);
     }
     if (moved <= 0.0) return;

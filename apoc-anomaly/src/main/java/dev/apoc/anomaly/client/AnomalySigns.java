@@ -39,6 +39,7 @@ public final class AnomalySigns {
     private static final class Noted {
         AnomalyEntity.Phase phase;
         Hum hum;
+        int next;
 
         Noted(AnomalyEntity.Phase phase) {
             this.phase = phase;
@@ -102,9 +103,12 @@ public final class AnomalySigns {
                 else if (phase == AnomalyEntity.Phase.CALM && noted.phase == AnomalyEntity.Phase.SPENT) play(one, kind.signs().returns());
                 noted.phase = phase;
             }
-            if (phase != AnomalyEntity.Phase.SPENT && kind.signs().hum().isPresent() && nearness(one, kind, ear) > 0 && (noted.hum == null || noted.hum.isStopped())) {
+            if (phase != AnomalyEntity.Phase.SPENT && kind.signs().hum().isPresent() && nearness(one, kind, ear) > 0 && one.tickCount >= noted.next
+                    // The engine may have dropped it without a word: no free channel, sounds loaded again, the volume at 0.
+                    && (noted.hum == null || noted.hum.isStopped() || !mc.getSoundManager().isActive(noted.hum))) {
                 noted.hum = new Hum(one, kind.signs().hum().get().value());
                 mc.getSoundManager().play(noted.hum);
+                noted.next = one.tickCount + 20;
             }
             if (one.outside(ear) < SEEN) AnomalyLooks.of(one).tick(one);
         }

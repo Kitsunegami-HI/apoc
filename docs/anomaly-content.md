@@ -27,16 +27,17 @@
 | `within(self, level, inside)` | 平静时，里面有东西的每一刻。返回真就触发 |
 | `discharging(self, level, tick)` | 触发以后的每一刻，从 0 数起，共 `discharge` 刻 |
 | `over(self, level)` | 触发完了，接下来放空 `recover` 刻，这段时间谁进去都没事 |
-| `tick(self, level)` | 每一刻，不管在干什么，先于上面几个。会动的在这里挪自己（`self.setPos`） |
+| `tick(self, level)` | 每一刻，不管在干什么，先于上面几个 |
+| `at(self, time)` | 会动的才写：游戏时间 `time` 时它在哪。两端每一刻各算各的，不发包，所以只能用时间和 `placement()` 算，不能用随机数或别的状态。放空时也照走 |
 | `clientTick(self)` | 每个客户端上每一刻。只用来推这个客户端自己的玩家（玩家的移动归客户端算） |
 | `harms()` | 会伤人的返回真（默认），同伴的寻路会绕开；传送门、倒悬柱这类返回假 |
 
 - **一直起作用、不“触发”的**（倒悬柱、时滞泡）：`discharge` 和 `recover` 写 0，`within` 里直接做事，返回假。
-- **这一个异象要记的东西**放 `self.memory(...)`，不放 `record` 字段（同种类共用一份），也不放静态表。触发完自动清掉，不存盘。
-- **谁算在里面**只用 `self.felt(多出来几格)` 和 `AnomalyEntity.feels(e)`，不要自己写筛选：旁观者、尸体、掉落物、`#apoc_anomaly:unfelt` 里的实体已经去掉，螺栓（`#apoc_anomaly:sets_off`）已经算上。
+- **这一个异象要记的东西**放 `self.memory(...)`，不放 `record` 字段（同种类共用一份），也不放静态表。触发完（`over` 之后）自动清掉，不存盘。`discharge` 写 0、`within` 一直返回假的那种永远走不到 `over`，要自己清：里面没人时 `within` 不调用，所以清理写在 `tick` 里。
+- **谁算在里面**只用 `self.felt(多出来几格)` 和 `AnomalyEntity.feels(e)`，不要自己写筛选：旁观者、尸体、掉落物、`#apoc_anomaly:unfelt` 里的实体已经去掉，螺栓（`#apoc_anomaly:sets_off`）已经算上。要管掉落物、箭、子弹的（倒悬柱、时滞泡）用 `self.inside(条件)`，它不做这层筛选。
 - **还要被别的东西触发**（被打中、隔着距离）：调 `self.goOff()`，它自己判断能不能触发。
-- **位置和范围**用 `self.middle()`、`self.shape()`、`self.outside(点)`、`self.bounds()`，不要用实体的碰撞箱。标记可以改大小，这几个方法已经算进去了。
-- **路线和出口**在 `self.placement().route()`、`.exit()`，已经是世界坐标，跟着结构转过方向。出口的 `turn` 是人出来以后朝向转多少度，相对进去时。
+- **位置和范围**用 `self.middle()`、`self.shape()`、`self.outside(点)`、`self.bounds()`，不要用实体的碰撞箱。标记可以改大小，这几个方法已经算进去了。画东西时用 `self.middle(partialTick)`，会动的才不会一顿一顿。
+- **路线和出口**在 `self.placement().route()`、`.exit()`，已经是世界坐标，跟着结构转过方向（四个方向都行；不支持镜像摆放，ark 也不会镜像）。出口的 `turn` 是人出来以后朝向转多少度，相对进去时。
 - **直接死、救不了**的伤害：伤害类型进 `data/apoc/tags/damage_type/beyond_rescue.json`。玩家不倒地，同伴当场算阵亡。同时让尸体落在边上：`Edge.of(...)`，照 `Crusher.over` 写。
 - 玩家的速度要改，改完设 `hurtMarked = true`；飞着的创造玩家不动。
 

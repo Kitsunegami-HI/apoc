@@ -3,6 +3,7 @@ package dev.apoc.anomaly.field;
 import dev.apoc.anomaly.AnomalyTags;
 import dev.apoc.anomaly.marker.AnomalyMarkerBlockEntity;
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -17,6 +18,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.AABB;
@@ -37,6 +39,8 @@ public final class AnomalyEntity extends Entity {
 
     /** With no player this near nothing happens in it, in blocks. */
     public static final double WATCHED = 64;
+    /** One that is spent for no longer than this, in ticks, is as good as calm to whoever means to walk through. */
+    public static final int SOON = 60;
     private static final int LOOK = 10;
 
     private static final EntityDataAccessor<String> KIND = SynchedEntityData.defineId(AnomalyEntity.class, EntityDataSerializers.STRING);
@@ -124,6 +128,11 @@ public final class AnomalyEntity extends Entity {
         return shape().middle(position(), area());
     }
 
+    /** Its middle as it is drawn. */
+    public Vec3 middle(float partialTick) {
+        return shape().middle(getPosition(partialTick), area());
+    }
+
     /** How far {@code p} is outside it: 0 in it. */
     public double outside(Vec3 p) {
         return shape().outside(position(), area(), p);
@@ -142,6 +151,12 @@ public final class AnomalyEntity extends Entity {
     /** Ticks since it began to do what it does now. */
     public long age() {
         return Math.max(0, level().getGameTime() - entityData.get(SINCE));
+    }
+
+    /** How many ticks it is spent for yet: 0 if it is not. */
+    public long spentFor() {
+        AnomalyKind k = kind();
+        return k == null || phase() != Phase.SPENT ? 0 : Math.max(0, k.recover() - age());
     }
 
     private void go(Phase phase) {
@@ -190,9 +205,16 @@ public final class AnomalyEntity extends Entity {
         return level().getEntities(this, bounds().inflate(more), e -> feels(e) && (more > 0 ? outside(e.getBoundingBox().getCenter()) <= more || touches(e) : touches(e)));
     }
 
+    /** All in it of which {@code which} holds, felt or not: for one that has to do with dropped items or bullets. */
+    public List<Entity> inside(Predicate<Entity> which) {
+        return level().getEntities(this, bounds(), e -> !e.isSpectator() && touches(e) && which.test(e));
+    }
+
     @Override
     public void tick() {
+        About.here(this);
         AnomalyKind k = kind();
+        if (k != null) moveAlong(k);
         if (!(level() instanceof ServerLevel server)) {
             if (k != null) k.behaviour().clientTick(this);
             return;
@@ -215,9 +237,32 @@ public final class AnomalyEntity extends Entity {
                 else if (tick > 0) k.behaviour().discharging(this, server, tick);
             }
             case SPENT -> {
-                if (age() >= k.recover()) go(Phase.CALM);
+                long left = spentFor();
+                if (left == 0) go(Phase.CALM);
+                else if (left <= SOON && left % 20 == 0 && k.behaviour().harms()) warn(server);
             }
         }
+    }
+
+    /** Those who know it for what it is, and are in it, walk out before it is itself again. */
+    private void warn(ServerLevel level) {
+        for (Entity e : felt(0)) {
+            // All the way there, not to within a block of it, which is at its edge yet.
+            if (e instanceof Mob mob && AnomalyTags.wary(mob)) Edge.of(level, this, mob, mob.position())
+                    .ifPresent(at -> mob.getNavigation().moveTo(mob.getNavigation().createPath(BlockPos.containing(at), 0), 1.2));
+        }
+    }
+
+    private void moveAlong(AnomalyKind k) {
+        Vec3 at = k.behaviour().at(this, level().getGameTime());
+        if (at != null) setPos(at);
+    }
+
+    /** One that goes by the clock is where the clock says on every client, not where the server last said. */
+    @Override
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+        AnomalyKind k = kind();
+        if (k == null || k.behaviour().at(this, level().getGameTime()) == null) super.lerpTo(x, y, z, yRot, xRot, steps);
     }
 
     // ---- Only there to be felt.

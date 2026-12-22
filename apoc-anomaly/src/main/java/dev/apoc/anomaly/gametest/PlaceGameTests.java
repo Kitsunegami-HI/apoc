@@ -12,6 +12,7 @@ import dev.apoc.anomaly.marker.Markers;
 import dev.apoc.anomaly.marker.RelicMarkerBlockEntity;
 import dev.apoc.anomaly.place.FloatingPiece;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -20,12 +21,16 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Registry;
 import net.minecraft.core.Vec3i;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
@@ -37,6 +42,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -62,12 +68,31 @@ public final class PlaceGameTests {
                 .filter(p -> !p.getPath().startsWith("gametest/")).sorted().toList();
     }
 
+    private static CompoundTag file(MinecraftServer server, ResourceLocation structure) throws IOException {
+        try (InputStream in = server.getResourceManager().open(structure.withPath(p -> "structure/" + p + ".nbt"))) {
+            return NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap());
+        }
+    }
+
+    private static boolean isOne(Registry<?> registry, String id) {
+        ResourceLocation name = ResourceLocation.tryParse(id);
+        return name != null && registry.containsKey(name);
+    }
+
+    /** Whether there is such a block, with such properties. */
+    private static boolean isOne(CompoundTag state) {
+        if (!isOne(BuiltInRegistries.BLOCK, state.getString("Name"))) return false;
+        StateDefinition<Block, BlockState> of = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(state.getString("Name"))).getStateDefinition();
+        CompoundTag properties = state.getCompound("Properties");
+        return properties.getAllKeys().stream().allMatch(key -> of.getProperty(key) != null && of.getProperty(key).getValue(properties.getString(key)).isPresent());
+    }
+
     /**
      * What each says can be done: its blocks are all of the game's, its anomaly markers ask for anomalies there are, its relic
      * markers for loot tables there are, both with nothing misspelt, and its floating pieces can be read.
      */
     @GameTest(template = "gametest/empty")
-    public static void allTheirDataWillDo(GameTestHelper h) {
+    public static void allTheirDataWillDo(GameTestHelper h) throws IOException {
         ServerLevel level = h.getLevel();
         DynamicOps<Tag> ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
         HolderLookup.RegistryLookup<AnomalyKind> kinds = level.registryAccess().lookupOrThrow(AnomalyKind.KEY);
@@ -75,14 +100,13 @@ public final class PlaceGameTests {
         List<ResourceLocation> all = structures(level.getServer());
         h.assertTrue(!all.isEmpty(), "no structures found");
         for (ResourceLocation id : all) {
-            CompoundTag saved = level.getStructureManager().get(id).orElseThrow().save(new CompoundTag());
-            for (Tag of : saved.getList("palette", Tag.TAG_COMPOUND)) {
-                BlockState read = BlockState.CODEC.parse(ops, of).result().orElse(null);
-                if (read == null || read.is(Blocks.AIR) && !((CompoundTag) of).getString("Name").equals("minecraft:air")) wrong.add(id + ": block " + of);
-            }
+            // As it is in the file: read as a structure, a block there is none of is air already.
+            CompoundTag saved = file(level.getServer(), id);
+            for (Tag of : saved.getList("palette", Tag.TAG_COMPOUND)) if (!isOne((CompoundTag) of)) wrong.add(id + ": block " + of);
             for (Tag b : saved.getList("blocks", Tag.TAG_COMPOUND)) {
                 CompoundTag data = ((CompoundTag) b).getCompound("nbt").copy();
                 String where = id + " at " + ((CompoundTag) b).getList("pos", Tag.TAG_INT) + ": ";
+                if (!data.isEmpty() && !isOne(BuiltInRegistries.BLOCK_ENTITY_TYPE, data.getString("id"))) wrong.add(where + "data of " + data.getString("id"));
                 if (data.getString("id").equals("apoc_anomaly:anomaly_marker")) {
                     data.remove("id");
                     AnomalyMarker marker = AnomalyMarker.CODEC.parse(NbtOps.INSTANCE, data).resultOrPartial(e -> wrong.add(where + e)).orElse(AnomalyMarker.NONE);
@@ -100,6 +124,7 @@ public final class PlaceGameTests {
             }
             for (Tag e : saved.getList("entities", Tag.TAG_COMPOUND)) {
                 CompoundTag data = ((CompoundTag) e).getCompound("nbt");
+                if (!isOne(BuiltInRegistries.ENTITY_TYPE, data.getString("id"))) wrong.add(id + ": entity " + data.getString("id"));
                 if (data.getString("id").equals("apoc_anomaly:floating_piece"))
                     FloatingPiece.Piece.CODEC.parse(ops, data.getCompound("Piece")).error().ifPresent(m -> wrong.add(id + " at " + ((CompoundTag) e).get("pos") + ": " + m.message()));
             }

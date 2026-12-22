@@ -58,7 +58,7 @@ public final class FieldGameTests {
     }
 
     /**
-     * Whoever walks into the death zone, whatever they wear, is dead at the end of it and lies outside it; it is spent then,
+     * Whoever walks into the death zone, whatever they wear and with a totem in hand, is dead at the end of it and lies outside it; it is spent then,
      * and who walks in is let alone, until it has recovered.
      */
     @GameTest(template = ROOM, timeoutTicks = 260)
@@ -66,6 +66,7 @@ public final class FieldGameTests {
         AnomalyEntity one = crusher(h, MIDDLE);
         ServerPlayer p = TestPlayers.join(h, new Vec3(3.5, 2, 8.5));
         p.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.NETHERITE_CHESTPLATE));
+        p.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.TOTEM_OF_UNDYING));
         Pig pig = h.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(3, 2, 3));
         Vec3 from = h.absoluteVec(new Vec3(7.5, 2, 8.5));
         h.startSequence()
@@ -172,11 +173,39 @@ public final class FieldGameTests {
             h.assertTrue(goesThrough(walker, to, one), "one that knows nothing of it goes round it");
             walker.addTag(AnomalyTags.WARY_TAG);
             h.assertFalse(goesThrough(walker, to, one), "one wary of it goes through it");
-            h.assertTrue(About.harmful(h.getLevel(), h.absolutePos(new BlockPos(8, 2, 8))) && !About.harmful(h.getLevel(), h.absolutePos(new BlockPos(12, 2, 8))), "where it is harmful");
+            h.assertTrue(About.harmful(h.getLevel(), h.absolutePos(new BlockPos(8, 2, 8)), null) && !About.harmful(h.getLevel(), h.absolutePos(new BlockPos(12, 2, 8)), null), "where it is harmful");
             one.goOff();
         }).thenExecuteAfter(kind(h).discharge() + 2, () -> {
             h.assertTrue(one.phase() == Phase.SPENT && goesThrough(walker, to, one), "spent, it is still gone round");
             TestPlayers.leave(p);
+            one.discard();
+        }).thenSucceed();
+    }
+
+    /** One who is wary and in it all the same finds the way out; and one who stands in it while it is spent is out before it is itself again. */
+    @GameTest(template = ROOM, timeoutTicks = 300)
+    public static void theWaryGetOut(GameTestHelper h) {
+        ServerPlayer p = TestPlayers.join(h, new Vec3(1.5, 2, 1.5));
+        AnomalyEntity one = crusher(h, new Vec3(8.5, 3, 8.5));
+        one.goOff();
+        Pig walker = h.spawn(EntityType.PIG, new BlockPos(13, 2, 13));
+        walker.setNoAi(true);
+        walker.addTag(AnomalyTags.WARY_TAG);
+        Vec3 in = h.absoluteVec(new Vec3(8.5, 2, 8.5));
+        h.startSequence().thenExecuteAfter(kind(h).discharge() + 2, () -> {
+            h.assertTrue(one.phase() == Phase.SPENT, "it is " + one.phase());
+            walker.moveTo(in.x, in.y, in.z);
+            walker.setOnGround(true);
+        }).thenExecuteAfter(kind(h).recover() - AnomalyEntity.SOON + 2, () -> {
+            h.assertTrue(one.spentFor() > 0 && one.spentFor() <= AnomalyEntity.SOON, "spent for " + one.spentFor());
+            h.assertTrue(goesThrough(walker, h.absolutePos(new BlockPos(13, 2, 8)), one), "it cannot get out");
+            h.assertTrue(About.harmful(h.getLevel(), h.absolutePos(new BlockPos(8, 2, 8)), null), "nearly itself again, it is walked into");
+            walker.goalSelector.removeAllGoals(g -> true);
+            walker.setNoAi(false);
+        }).thenExecuteAfter(AnomalyEntity.SOON + kind(h).discharge() + 5, () -> {
+            h.assertTrue(one.phase() == Phase.CALM && walker.isAlive() && !one.touches(walker), "it stood there: " + one.phase() + ", at " + walker.position().subtract(in));
+            TestPlayers.leave(p);
+            walker.discard();
             one.discard();
         }).thenSucceed();
     }

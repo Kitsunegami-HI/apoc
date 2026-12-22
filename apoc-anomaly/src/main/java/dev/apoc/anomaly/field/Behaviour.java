@@ -4,11 +4,13 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import dev.apoc.anomaly.ApocAnomaly;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.registries.RegistryBuilder;
 
 /**
@@ -47,7 +49,15 @@ public interface Behaviour {
     /** It has gone off, and is spent from now on. */
     default void over(AnomalyEntity self, ServerLevel level) {}
 
-    /** Each tick, whatever it is doing, before the others: one that moves does so here. */
+    /**
+     * Where it is at game time {@code time}, for one that moves; null for one that does not. Asked on both sides, each
+     * tick, so it has to be the same on both: of nothing but the time and its placement.
+     */
+    default @Nullable Vec3 at(AnomalyEntity self, long time) {
+        return null;
+    }
+
+    /** Each tick, whatever it is doing, before the others. */
     default void tick(AnomalyEntity self, ServerLevel level) {}
 
     /** Each tick on a client that has it; for what a player's own client has to do to its player (which moves itself). */

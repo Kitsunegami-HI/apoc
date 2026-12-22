@@ -63,6 +63,14 @@ public class AnomalyMarkerBlockEntity extends MarkerBlockEntity {
         level.addFreshEntity(one);
     }
 
+    /** As its chunk is unloaded, too: what it brought is not saved, and would be left there to see, with nobody's. */
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (one != null) one.discard();
+        one = null;
+    }
+
     private Placement placement() {
         return new Placement(data.radius(), data.height(), data.area().map(this::blocks), data.route().stream().map(this::there).toList(),
                 data.exit().map(e -> new Placement.Exit(there(e.at()), e.turn())));

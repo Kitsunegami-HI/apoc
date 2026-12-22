@@ -18,6 +18,6 @@ abstract class WalkNodeEvaluatorMixin extends NodeEvaluator {
     @Inject(method = "getPathType(Lnet/minecraft/world/level/pathfinder/PathfindingContext;III)Lnet/minecraft/world/level/pathfinder/PathType;", at = @At("RETURN"), cancellable = true)
     private void apoc_anomaly$wary(PathfindingContext context, int x, int y, int z, CallbackInfoReturnable<PathType> cir) {
         if (mob != null && cir.getReturnValue() != PathType.BLOCKED && !About.in(mob.level()).isEmpty() && AnomalyTags.wary(mob)
-                && About.harmful(mob.level(), new BlockPos(x, y, z))) cir.setReturnValue(PathType.BLOCKED);
+                && About.harmful(mob.level(), new BlockPos(x, y, z), mob)) cir.setReturnValue(PathType.BLOCKED);
     }
 }

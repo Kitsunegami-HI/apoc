@@ -167,6 +167,11 @@ public final class Relics {
         if (!event.getLevel().isClientSide && event.getEntity() instanceof ItemEntity e && of(e.getItem()) != null) LYING.add(e);
     }
 
+    /** Says each itself as it ticks: as {@link dev.apoc.anomaly.field.About} has it, one that is not saved does not join again. */
+    static void here(LyingRelic one) {
+        if (!one.level().isClientSide && of(one.getItem()) != null) LYING.add(one);
+    }
+
     @SubscribeEvent
     static void went(EntityLeaveLevelEvent event) {
         if (!event.getLevel().isClientSide && event.getEntity() instanceof ItemEntity e) LYING.remove(e);

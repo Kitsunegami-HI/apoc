@@ -75,6 +75,14 @@ public class RelicMarkerBlockEntity extends MarkerBlockEntity {
         level.addFreshEntity(one);
     }
 
+    /** As {@link AnomalyMarkerBlockEntity#setRemoved}. */
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (one != null) one.leave();
+        one = null;
+    }
+
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);

@@ -106,7 +106,7 @@ final class CrusherLook implements AnomalyLook {
         // Let go all at once: space springs back a little past itself.
         if (one.phase() == AnomalyEntity.Phase.SPENT && one.age() < 6) pull = -0.35f * (1 - (one.age() + partialTick) / 6);
         if (Math.abs(pull) < 0.02f) return;
-        warps.accept(new SpaceWarp(one.middle(), one.shape().radius() * 1.45f, pull, 0.25f * risen, 0.12f * risen, 0.35f * risen + 0.4f * grip));
+        warps.accept(new SpaceWarp(one.middle(partialTick), one.shape().radius() * 1.45f, pull, 0.25f * risen, 0.12f * risen, 0.35f * risen + 0.4f * grip));
     }
 
     @Override
