@@ -24,6 +24,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -35,7 +36,7 @@ import org.slf4j.Logger;
 
 /**
  * Development only (not in the jar): photographs supply crates: in the air, as their parachute falls, on the ground, open,
- * and from far off by their smoke; and the ark's pods ({@code -PraidScenes=supply_pods}), one of each colour. Runs with
+ * from far off by their smoke, and on water; and the ark's pods ({@code -PraidScenes=supply_pods}), one of each colour. Runs with
  * {@code ./gradlew :apoc-raid:runClient -PraidScenes=supply}; saves
  * {@code screenshots/apoc-raid-supply-<scene>.png} and quits.
  */
@@ -65,8 +66,9 @@ public final class SupplyScenes {
             new Scene("pod_shut", new Vec3(1.9, 1.7, -2.6), new Vec3(-0.3, 0.7, 0), 2, false, DOWN, 270, 5000),
             new Scene("pod_open", new Vec3(1.6, 2.5, -2.1), new Vec3(-0.1, 0.7, 0), 2, true, OPEN, 60, 5000),
             new Scene("pod_near", new Vec3(9, 1.7, -26), new Vec3(0, 14, 0), 2, false, DOWN, 270, 5000),
-            new Scene("pod_flare", new Vec3(9, 1.7, -20), new Vec3(0, 10, 0), 120, false, crate -> crate.getY() < GROUND + 90, 0, 5000));
-    private static final List<ResourceLocation> KITS = List.of(ApocRaid.id("green"), ApocRaid.id("blue"), ApocRaid.id("gold"), ApocRaid.id("green"), ApocRaid.id("blue"));
+            new Scene("pod_flare", new Vec3(9, 1.7, -20), new Vec3(0, 10, 0), 120, false, crate -> crate.getY() < GROUND + 90, 0, 5000),
+            new Scene("pod_afloat", new Vec3(3.2, 2.2, -4.4), new Vec3(-0.2, 0.6, 0), 2, false, DOWN, 270, 5000));
+    private static final List<ResourceLocation> KITS = List.of(ApocRaid.id("green"), ApocRaid.id("blue"), ApocRaid.id("gold"), ApocRaid.id("green"), ApocRaid.id("blue"), ApocRaid.id("gold"));
     private static final List<Scene> SCENES = PODS ? POD_SCENES : List.of(
             new Scene("falling", new Vec3(5, 2, -9), new Vec3(0, 11.5, 0), 20, false, crate -> crate.getY() < GROUND + 8, 0, 5000),
             new Scene("landing", new Vec3(4, 2.6, -8), new Vec3(-1, 2.2, 0), 3, false, crate -> DOWN.test(crate) && crate.settled(0) > 0.5f, 0, 5000),
@@ -74,7 +76,8 @@ public final class SupplyScenes {
             new Scene("shut_back", new Vec3(-3.4, 2.4, 3.4), new Vec3(0.4, 0.5, 0), 2, false, DOWN, 60, 5000),
             new Scene("open", new Vec3(1.6, 2.3, -2.4), new Vec3(-0.2, 0.6, 0), 2, true, OPEN, 40, 5000),
             new Scene("near", new Vec3(9, 1.7, -26), new Vec3(0, 14, 0), 2, false, DOWN, 270, 5000),
-            new Scene("far", new Vec3(60, 1.7, -300), new Vec3(0, 30, 0), 2, false, DOWN, 270, 5000));
+            new Scene("far", new Vec3(60, 1.7, -300), new Vec3(0, 30, 0), 2, false, DOWN, 270, 5000),
+            new Scene("afloat", new Vec3(3.2, 2.2, -4.4), new Vec3(-0.2, 0.6, 0), 2, false, DOWN, 270, 5000));
 
     private static int step = -2, ticks, since;
     private static boolean shoot;
@@ -173,6 +176,9 @@ public final class SupplyScenes {
             for (Drop old : all.all()) Supplies.end(server, all, old);
             SummaryScenes.player(server).teleportTo(level, eye.x, eye.y - 1.62, eye.z, yaw, pitch);
             level.getChunk(at);
+            if (scene.name().endsWith("afloat")) {
+                for (BlockPos p : BlockPos.betweenClosed(at.offset(-7, -3, -7), at.offset(7, -1, 7))) level.setBlockAndUpdate(p, Blocks.WATER.defaultBlockState());
+            }
             if (PODS) {
                 ServerPlayer player = SummaryScenes.player(server);
                 Drop pod = Supplies.callPod(player, KITS.get(step), SupplyKit.LOADER.entries().get(KITS.get(step)), RaidConfig.pods());
