@@ -367,6 +367,7 @@ public final class StallTests {
         RandomSource random = level.getRandom();
         int x = -3_000_000 - random.nextInt(2_000_000), z = 3_000_000 + random.nextInt(2_000_000);
         standIn(level);
+        MovingJobs.forgetAll(level.getServer());
         ArkConfig.override(new ArkConfig.Rules(Set.of(Level.NETHER), false, true, List.of(new FreeBuildZone(Level.NETHER, 0, 0, 20))));
         ArkConfig.overrideShip(ArkConfig.Ship.DEFAULT.inDimension(Level.NETHER).over(Level.OVERWORLD, x, z, RADIUS));
         ArkConfig.overridePregen(ArkConfig.Pregen.OFF);

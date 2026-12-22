@@ -294,6 +294,7 @@ public final class SniperNestTests {
         int x = -4_000_000 - random.nextInt(2_000_000), z = 4_000_000 + random.nextInt(2_000_000);
         TEST_EPOCH.set(0);
         MovingJobs.setTestEpoch(TEST_EPOCH::get);
+        MovingJobs.forgetAll(level.getServer());
         ArkConfig.override(new ArkConfig.Rules(Set.of(Level.NETHER), false, true, List.of(new FreeBuildZone(Level.NETHER, 0, 0, 20))));
         ArkConfig.overrideShip(ArkConfig.Ship.DEFAULT.inDimension(Level.NETHER).over(Level.OVERWORLD, x, z, RADIUS));
         ArkConfig.overridePregen(ArkConfig.Pregen.OFF);

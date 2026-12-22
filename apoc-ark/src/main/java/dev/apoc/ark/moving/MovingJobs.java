@@ -106,6 +106,13 @@ public final class MovingJobs {
         testEpoch = epoch;
     }
 
+    /** For GameTests: forgets every structure standing, where a test that failed left them, so that none is taken away in the next. */
+    public static void forgetAll(MinecraftServer server) {
+        interrupt();
+        MovingState state = MovingState.get(server);
+        state.standing().forEach(state::forget);
+    }
+
     @SubscribeEvent
     static void onTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();

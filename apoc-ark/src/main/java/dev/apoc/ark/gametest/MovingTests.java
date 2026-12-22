@@ -241,6 +241,7 @@ public final class MovingTests {
         template(level, ROCK, new BlockPos(ROCK_WIDE, 5, ROCK_WIDE), ROCK_BLOCKS, EntityType.ARMOR_STAND);
         EPOCH.set(0);
         MovingJobs.setTestEpoch(EPOCH::get);
+        MovingJobs.forgetAll(level.getServer());
         TOLD.clear();
         NeoForge.EVENT_BUS.addListener(MovingStructureEvent.Placed.class, PLACED);
         NeoForge.EVENT_BUS.addListener(MovingStructureEvent.Leaving.class, LEAVING);
