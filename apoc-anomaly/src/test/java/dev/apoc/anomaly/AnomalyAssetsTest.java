@@ -83,12 +83,13 @@ class AnomalyAssetsTest {
                 if (file.startsWith(OWN) && !has("assets/apoc_anomaly/sounds/" + file.substring(OWN.length()) + ".ogg")) missing.add("file " + file);
             }
         }
-        // What an anomaly's file has it sound like: a sound nobody has is silence, and no error.
+        // What an anomaly's file, or a relic's data, has it sound like: a sound nobody has is silence, and no error.
         Set<String> asked = new HashSet<>();
         try (Stream<Path> kinds = Files.list(RESOURCES.resolve("data/apoc_anomaly/apoc_anomaly/anomaly"))) {
             for (Path p : kinds.toList()) named(JsonParser.parseString(Files.readString(p)), Set.of("hum", "goes_off", "returns", "sound"), asked);
         }
-        for (String name : asked) if (name.startsWith(OWN) && !sounds.has(name.substring(OWN.length()))) missing.add("sound an anomaly asks for: " + name);
+        named(read("data/apoc_anomaly/data_maps/item/relic.json"), Set.of("sound"), asked);
+        for (String name : asked) if (name.startsWith(OWN) && !sounds.has(name.substring(OWN.length()))) missing.add("sound an anomaly or a relic asks for: " + name);
         assertTrue(missing.isEmpty(), missing.toString());
     }
 

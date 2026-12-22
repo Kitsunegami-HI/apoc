@@ -1,0 +1,8 @@
+{
+  "values": [
+    "apoc_anomaly:calling_ring",
+    "apoc_anomaly:inverted_top",
+    "apoc_anomaly:seeking_cone",
+    "apoc_anomaly:thermostatic_prism"
+  ]
+}

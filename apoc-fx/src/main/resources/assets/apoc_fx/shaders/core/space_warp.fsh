@@ -92,7 +92,9 @@ void main() {
     vec2 shift = to - texCoord;
     // The colours part a little, as in cheap glass.
     vec2 red = within(texCoord + shift * 1.07), green = within(texCoord + shift), blue = within(texCoord + shift * 0.93);
+    // Each its own look for the hand: something bright in it would leave a red and a blue outline of itself beside it.
+    vec3 mid = texture(DiffuseSampler, green).rgb;
     vec3 got = distanceAt(green) < front || hand(green) ? here
-            : vec3(texture(DiffuseSampler, red).r, texture(DiffuseSampler, green).g, texture(DiffuseSampler, blue).b);
+            : vec3(hand(red) ? mid.r : texture(DiffuseSampler, red).r, mid.g, hand(blue) ? mid.b : texture(DiffuseSampler, blue).b);
     fragColor = vec4(got * light, 1.0);
 }

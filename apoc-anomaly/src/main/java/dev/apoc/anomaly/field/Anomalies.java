@@ -29,6 +29,19 @@ public final class Anomalies {
         sounds("crusher", "hum", "goes_off", "returns");
         sounds("inverted_column", "hum");
         sounds("slow_bubble", "hum");
+        sounds("calling_ring", "toll");
+        sounds("thunder_core", "strike", "shock");
+        sounds("seeking_cone", "chime");
+        sounds("sealing_case", "open", "close");
+        BEHAVIOURS.register("black_cloud", () -> BlackCloud.TYPE);
+        sounds("black_cloud", "hum", "goes_off");
+        BEHAVIOURS.register("torn_cloud", () -> TornCloud.TYPE);
+        sounds("torn_cloud", "hum", "goes_off", "returns", "lets_go");
+        BEHAVIOURS.register("endless_corridor", () -> EndlessCorridor.TYPE);
+        BEHAVIOURS.register("ball_lightning", () -> BallLightning.TYPE);
+        sounds("ball_lightning", "hum", "goes_off", "returns");
+        BEHAVIOURS.register("echo", () -> Echo.TYPE);
+        sounds("echo", "again");
     }
 
     private Anomalies() {}

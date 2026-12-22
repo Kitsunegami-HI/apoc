@@ -19,6 +19,7 @@
     "apoc_raid:strain_cryotube",
     "apoc_raid:infusion_pump",
     "apoc_raid:portable_ultrasound",
+    "apoc_raid:extraction_beacon",
     { "id": "apoc_optics:new_binocular", "required": false },
     { "id": "apoc_medical:folding_surgery_bed", "required": false }
   ]

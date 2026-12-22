@@ -31,5 +31,113 @@
     "sounds": [
       "apoc_anomaly:slow_bubble/hum"
     ]
+  },
+  "calling_ring.toll": {
+    "subtitle": "subtitles.apoc_anomaly.calling_ring.toll",
+    "sounds": [
+      "apoc_anomaly:calling_ring/toll"
+    ]
+  },
+  "thunder_core.strike": {
+    "subtitle": "subtitles.apoc_anomaly.thunder_core.strike",
+    "sounds": [
+      {
+        "name": "apoc_anomaly:thunder_core/strike",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "thunder_core.shock": {
+    "subtitle": "subtitles.apoc_anomaly.thunder_core.shock",
+    "sounds": [
+      "apoc_anomaly:thunder_core/shock"
+    ]
+  },
+  "seeking_cone.chime": {
+    "subtitle": "subtitles.apoc_anomaly.seeking_cone.chime",
+    "sounds": [
+      "apoc_anomaly:seeking_cone/chime"
+    ]
+  },
+  "sealing_case.open": {
+    "subtitle": "subtitles.apoc_anomaly.sealing_case.open",
+    "sounds": [
+      "apoc_anomaly:sealing_case/open"
+    ]
+  },
+  "sealing_case.close": {
+    "subtitle": "subtitles.apoc_anomaly.sealing_case.close",
+    "sounds": [
+      "apoc_anomaly:sealing_case/close"
+    ]
+  },
+  "black_cloud.hum": {
+    "subtitle": "subtitles.apoc_anomaly.black_cloud.hum",
+    "sounds": [
+      "apoc_anomaly:black_cloud/hum"
+    ]
+  },
+  "black_cloud.goes_off": {
+    "subtitle": "subtitles.apoc_anomaly.black_cloud.goes_off",
+    "sounds": [
+      "apoc_anomaly:black_cloud/goes_off"
+    ]
+  },
+  "torn_cloud.hum": {
+    "subtitle": "subtitles.apoc_anomaly.torn_cloud.hum",
+    "sounds": [
+      "apoc_anomaly:torn_cloud/hum"
+    ]
+  },
+  "torn_cloud.goes_off": {
+    "subtitle": "subtitles.apoc_anomaly.torn_cloud.goes_off",
+    "sounds": [
+      {
+        "name": "apoc_anomaly:torn_cloud/goes_off",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "torn_cloud.returns": {
+    "subtitle": "subtitles.apoc_anomaly.torn_cloud.returns",
+    "sounds": [
+      "apoc_anomaly:torn_cloud/returns"
+    ]
+  },
+  "torn_cloud.lets_go": {
+    "subtitle": "subtitles.apoc_anomaly.torn_cloud.lets_go",
+    "sounds": [
+      "apoc_anomaly:torn_cloud/lets_go"
+    ]
+  },
+  "ball_lightning.hum": {
+    "subtitle": "subtitles.apoc_anomaly.ball_lightning.hum",
+    "sounds": [
+      "apoc_anomaly:ball_lightning/hum"
+    ]
+  },
+  "ball_lightning.goes_off": {
+    "subtitle": "subtitles.apoc_anomaly.ball_lightning.goes_off",
+    "sounds": [
+      {
+        "name": "apoc_anomaly:ball_lightning/goes_off",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "ball_lightning.returns": {
+    "subtitle": "subtitles.apoc_anomaly.ball_lightning.returns",
+    "sounds": [
+      "apoc_anomaly:ball_lightning/returns"
+    ]
+  },
+  "echo.again": {
+    "subtitle": "subtitles.apoc_anomaly.echo.again",
+    "sounds": [
+      {
+        "name": "apoc_anomaly:echo/again",
+        "attenuation_distance": 32
+      }
+    ]
   }
 }

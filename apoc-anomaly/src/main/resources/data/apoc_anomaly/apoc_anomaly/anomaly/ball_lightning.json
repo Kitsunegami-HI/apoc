@@ -1,0 +1,24 @@
+{
+  "behaviour": {
+    "type": "apoc_anomaly:ball_lightning",
+    "speed": 1.8,
+    "sway": 1.0,
+    "damage": 40,
+    "leaps": 3,
+    "leap": 5,
+    "leap_damage": 26,
+    "wet": 1.5
+  },
+  "shape": {
+    "form": "ball",
+    "radius": 0.9
+  },
+  "discharge": 8,
+  "recover": 240,
+  "signs": {
+    "reach": 14,
+    "hum": "apoc_anomaly:ball_lightning.hum",
+    "goes_off": "apoc_anomaly:ball_lightning.goes_off",
+    "returns": "apoc_anomaly:ball_lightning.returns"
+  }
+}

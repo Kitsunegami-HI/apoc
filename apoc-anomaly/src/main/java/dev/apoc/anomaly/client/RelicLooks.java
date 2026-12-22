@@ -25,6 +25,15 @@ final class RelicLooks {
 
     static {
         LOOKS.put(RelicItems.GLOW_ICOSAHEDRON, icosahedron());
+        LOOKS.put(RelicItems.CALLING_RING, RelicBodies.callingRing());
+        LOOKS.put(RelicItems.HUSH_POLYHEDRON, RelicBodies.hushPolyhedron());
+        LOOKS.put(RelicItems.EVERGREEN_SPIRAL, RelicBodies.evergreenSpiral());
+        LOOKS.put(RelicItems.INVERTED_TOP, RelicBodies.invertedTop());
+        LOOKS.put(RelicItems.THUNDER_CORE, RelicBodies.thunderCore());
+        LOOKS.put(RelicItems.SEEKING_CONE, new SeekerLook());
+        LOOKS.put(RelicItems.THERMOSTATIC_PRISM, RelicBodies.thermostaticPrism());
+        LOOKS.put(RelicItems.ZERO_CRYSTAL, RelicBodies.zeroCrystal());
+        LOOKS.put(RelicItems.BOTTLED_CLOUD, BottledCloudLook.make());
     }
 
     private RelicLooks() {}

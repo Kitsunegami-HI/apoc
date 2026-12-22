@@ -6,7 +6,53 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "apoc_anomaly:glow_icosahedron"
+          "name": "apoc_anomaly:glow_icosahedron",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "apoc_anomaly:calling_ring",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "apoc_anomaly:hush_polyhedron",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "apoc_anomaly:evergreen_spiral",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "apoc_anomaly:inverted_top",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "apoc_anomaly:thunder_core",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "apoc_anomaly:seeking_cone",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "apoc_anomaly:thermostatic_prism",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "apoc_anomaly:zero_crystal",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "apoc_anomaly:bottled_cloud",
+          "weight": 4
         }
       ]
     }

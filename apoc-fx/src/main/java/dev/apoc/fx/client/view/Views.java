@@ -127,6 +127,11 @@ public final class Views {
         return shown != null && shown.kind() == kind;
     }
 
+    /** Whether this frame is seen through goggles: for what only they show. */
+    public static boolean goggles() {
+        return is(View.Kind.GOGGLES);
+    }
+
     static boolean lamp() {
         return is(View.Kind.LAMP);
     }

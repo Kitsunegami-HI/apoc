@@ -16,6 +16,10 @@ public final class AnomalyLooks {
         LOOKS.put(ApocAnomaly.id("crusher"), new CrusherLook());
         LOOKS.put(ApocAnomaly.id("inverted_column"), new InvertedColumnLook());
         LOOKS.put(ApocAnomaly.id("slow_bubble"), new SlowBubbleLook());
+        LOOKS.put(ApocAnomaly.id("black_cloud"), new BlackCloudLook());
+        LOOKS.put(ApocAnomaly.id("torn_cloud"), new TornCloudLook());
+        LOOKS.put(ApocAnomaly.id("ball_lightning"), new BallLightningLook());
+        LOOKS.put(ApocAnomaly.id("echo"), new EchoLook());
     }
 
     private AnomalyLooks() {}

@@ -25,6 +25,26 @@ public final class RelicItems {
 
     /** 辉光二十面体 */
     public static final DeferredItem<RelicItem> GLOW_ICOSAHEDRON = ITEMS.registerItem("glow_icosahedron", RelicItem::new, new Item.Properties().rarity(Rarity.EPIC));
+    /** 呼唤之环 */
+    public static final DeferredItem<RelicItem> CALLING_RING = ITEMS.registerItem("calling_ring", RelicItem::new, new Item.Properties().rarity(Rarity.EPIC));
+    /** 静默多面体 */
+    public static final DeferredItem<RelicItem> HUSH_POLYHEDRON = ITEMS.registerItem("hush_polyhedron", RelicItem::new, new Item.Properties().rarity(Rarity.EPIC));
+    /** 常青螺旋 */
+    public static final DeferredItem<RelicItem> EVERGREEN_SPIRAL = ITEMS.registerItem("evergreen_spiral", RelicItem::new, new Item.Properties().rarity(Rarity.EPIC));
+    /** 倒置陀螺 */
+    public static final DeferredItem<RelicItem> INVERTED_TOP = ITEMS.registerItem("inverted_top", RelicItem::new, new Item.Properties().rarity(Rarity.EPIC));
+    /** 雷核 */
+    public static final DeferredItem<RelicItem> THUNDER_CORE = ITEMS.registerItem("thunder_core", RelicItem::new, new Item.Properties().rarity(Rarity.EPIC));
+    /** 指北锥 */
+    public static final DeferredItem<RelicItem> SEEKING_CONE = ITEMS.registerItem("seeking_cone", RelicItem::new, new Item.Properties().rarity(Rarity.EPIC));
+    /** 恒温棱镜 */
+    public static final DeferredItem<RelicItem> THERMOSTATIC_PRISM = ITEMS.registerItem("thermostatic_prism", RelicItem::new, new Item.Properties().rarity(Rarity.EPIC));
+    /** 零点晶体 */
+    public static final DeferredItem<RelicItem> ZERO_CRYSTAL = ITEMS.registerItem("zero_crystal", RelicItem::new, new Item.Properties().rarity(Rarity.EPIC));
+    /** 封印匣 */
+    public static final DeferredItem<SealingCaseItem> SEALING_CASE = ITEMS.registerItem("sealing_case", SealingCaseItem::new, new Item.Properties().rarity(Rarity.UNCOMMON));
+    /** 瓶中黑云 */
+    public static final DeferredItem<RelicItem> BOTTLED_CLOUD = ITEMS.registerItem("bottled_cloud", BottledCloudItem::new, new Item.Properties().rarity(Rarity.EPIC));
     /** 螺栓 */
     public static final DeferredItem<BoltItem> BOLT = ITEMS.registerItem("bolt", BoltItem::new);
 
@@ -40,13 +60,17 @@ public final class RelicItems {
         modBus.addListener((NewRegistryEvent event) -> event.register(RelicEffect.TYPES));
         modBus.addListener((RegisterDataMapTypesEvent event) -> event.register(Relic.MAP));
         Effects.register(modBus);
+        SealingCaseItem.register(modBus);
         ITEMS.register(modBus);
         ENTITIES.register(modBus);
         modBus.addListener(RelicItems::tabs);
     }
 
     private static void tabs(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) event.accept(BOLT.get());
+        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+            event.accept(BOLT.get());
+            event.accept(SEALING_CASE.get());
+        }
         if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) ITEMS.getEntries().stream().map(Supplier::get).filter(i -> i instanceof RelicItem).forEach(event::accept);
         if (event.getTabKey() == CreativeModeTabs.OP_BLOCKS && event.hasPermissions()) {
             event.accept(Markers.ANOMALY_ITEM.get());

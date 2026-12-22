@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "apoc_anomaly:item/sealing_case"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "apoc_anomaly:full": 1
+      },
+      "model": "apoc_anomaly:item/sealing_case_full"
+    }
+  ]
+}

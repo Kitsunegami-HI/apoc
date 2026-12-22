@@ -98,6 +98,12 @@ public final class Relics {
         }
     }
 
+    /** The effects of the kind {@code effect} that {@code who} is under now, as last looked: for what changes something that befalls them. */
+    public static <E extends RelicEffect> List<E> on(LivingEntity who, Class<E> effect) {
+        Map<ResourceLocation, Under> here = under.get(who);
+        return here == null ? List.of() : here.values().stream().map(u -> u.working().effect()).filter(effect::isInstance).map(effect::cast).toList();
+    }
+
     @SubscribeEvent
     static void tick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();

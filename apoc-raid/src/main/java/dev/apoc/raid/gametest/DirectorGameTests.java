@@ -326,6 +326,7 @@ public final class DirectorGameTests {
         boolean spawningWas = spawning.get();
         DirectorSettings s = RaidConfig.director();
         boolean[] nightAtStart = new boolean[1];
+        double[] heatAtStart = new double[1];
         ServerPlayer[] made = new ServerPlayer[1];
         // Spawning goes on only once the chunks the director spawns into are running (on a loaded machine that can
         // take long), and the player comes then; from then on the director has 160 ticks. Given up waiting, nothing
@@ -336,6 +337,7 @@ public final class DirectorGameTests {
             DirectorTestHooks.recordJoins();
             spawning.set(true, server);
             nightAtStart[0] = level.isNight();
+            heatAtStart[0] = NoiseHeat.heatNear(level.dimension(), made[0].position(), s.clusterRadius() / 2 + s.maxDistance(), server.getTickCount());
         }).thenExecuteAfter(160, () -> {
             ServerPlayer player = made[0];
             spawning.set(spawningWas, server);
@@ -343,7 +345,9 @@ public final class DirectorGameTests {
             List<Mob> ours = DirectorIndex.in(level.dimension()).stream().filter(m -> m.distanceToSqr(player) <= reach * reach).toList();
             double heat = NoiseHeat.heatNear(level.dimension(), player.position(), s.clusterRadius() / 2 + s.maxDistance(), server.getTickCount());
             RegionQuery.Info region = RegionQuery.get().at(level, player.blockPosition());
-            int budget = Math.max(Director.budget(s, 1, 1, nightAtStart[0], region, heat), Director.budget(s, 1, 1, level.isNight(), region, heat));
+            // What an earlier test's noises left here cools meanwhile: the budget was larger to begin with.
+            double hottest = Math.max(heat, heatAtStart[0]);
+            int budget = Math.max(Director.budget(s, 1, 1, nightAtStart[0], region, hottest), Director.budget(s, 1, 1, level.isNight(), region, hottest));
             try {
                 h.assertTrue(!ours.isEmpty(), "the director spawned nothing around the player in 160 ticks");
                 // (Not their distance: they have been walking about for 160 ticks. Spawn distances are checked as they spawn.)

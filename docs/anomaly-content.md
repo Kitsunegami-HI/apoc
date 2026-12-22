@@ -28,13 +28,14 @@
 | `discharging(self, level, tick)` | 触发以后的每一刻，从 0 数起，共 `discharge` 刻 |
 | `over(self, level)` | 触发完了，接下来放空 `recover` 刻，这段时间谁进去都没事 |
 | `tick(self, level)` | 每一刻，不管在干什么，先于上面几个 |
-| `at(self, time)` | 会动的才写：游戏时间 `time` 时它在哪。两端每一刻各算各的，不发包，所以只能用时间和 `placement()` 算，不能用随机数或别的状态。放空时也照走 |
+| `at(self, time)` | 会动的才写：游戏时间 `time` 时它在哪。两端每一刻各算各的，不发包，所以只能用时间、`placement()` 和 `self.home()`（原来放在哪，会动的不能拿现在的位置当原点）算，不能用随机数或别的状态。放空时也照走。样板是 `BallLightning` |
 | `clientTick(self)` | 每个客户端上每一刻。只用来推这个客户端自己的玩家（玩家的移动归客户端算） |
-| `harms()` | 会伤人的返回真（默认），同伴的寻路会绕开；传送门、倒悬柱这类返回假。不伤人、但同伴走进去就等于被扣住的（时滞泡）也返回真 |
+| `remembers()` | 返回真，`memory` 里记的触发完也不清（默认清）。要一直知道谁在里面的才用，如稳定的黑云 |
+| `harms()` | 会伤人的返回真（默认），同伴的寻路会绕开；稳定的黑云、倒悬柱这类返回假。不稳定的黑云不伤人，也返回真：同伴碰了会走丢；时滞泡也一样，走进去等于被扣住 |
 
 - **一直起作用、不“触发”的**（倒悬柱、时滞泡）：`discharge` 和 `recover` 写 0，`within` 里直接做事，返回假。
 - **要赶在实体自己动之前改它的**（重力、速度、少走几刻）不写在 `within` 里：它只在服务端调，又排在实体后面，玩家会一顿一顿。监听 `EntityTickEvent.Pre`，先问 `Held.holds(实体)`（去掉旁观者和 `#apoc_anomaly:unfelt`），再用 `Held.in(实体, 行为的类)` 问它在哪一个里面（附近没人的不算，`AnomalyEntity.awake()`），两端各算各的，照 `InvertedColumn` 写。玩家的移动只有他自己的客户端算得对，服务端不要改他的速度。记在实体身上的东西用 `Held` 里那种不存盘的附件，离开时删掉。
-- **这一个异象要记的东西**放 `self.memory(...)`，不放 `record` 字段（同种类共用一份），也不放静态表。触发完（`over` 之后）自动清掉，不存盘。`discharge` 写 0、`within` 一直返回假的那种永远走不到 `over`，要自己清：里面没人时 `within` 不调用，所以清理写在 `tick` 里。
+- **这一个异象要记的东西**放 `self.memory(...)`，不放 `record` 字段（同种类共用一份），也不放静态表。触发完（`over` 之后）自动清掉（除非 `remembers()`），不存盘。`discharge` 写 0、`within` 一直返回假的那种永远走不到 `over`，要自己清：里面没人时 `within` 不调用，所以清理写在 `tick` 里。
 - **谁算在里面**只用 `self.felt(多出来几格)` 和 `AnomalyEntity.feels(e)`，不要自己写筛选：旁观者、尸体、掉落物、`#apoc_anomaly:unfelt` 里的实体已经去掉，螺栓（`#apoc_anomaly:sets_off`）已经算上。要管掉落物、箭、子弹的（倒悬柱、时滞泡）用 `self.inside(条件)`，它不做这层筛选。
 - **还要被别的东西触发**（被打中、隔着距离）：调 `self.goOff()`，它自己判断能不能触发。
 - **位置和范围**用 `self.middle()`、`self.shape()`、`self.outside(点)`、`self.bounds()`，不要用实体的碰撞箱。标记可以改大小，这几个方法已经算进去了。画东西时用 `self.middle(partialTick)`，会动的才不会一顿一顿。
@@ -65,11 +66,12 @@
 
 ### 外观 `client/<名字>Look.java`
 
-实现 `AnomalyLook`，在 `client/AnomalyLooks` 里登记一行。`render` 画东西，`warps` 给出哪里的空间是弯的，`tick` 放粒子（只对 48 格内的调），`gone` 把给它存的东西清掉。
+实现 `AnomalyLook`，在 `client/AnomalyLooks` 里登记一行。`render` 画东西，`warps` 给出哪里的空间是弯的，`tick` 放粒子（只对 48 格内的调），`gone` 把给它存的东西清掉。画到范围外面去的（球状闪电落下来的雷），用 `reach` 说出去多远，不然看不到它本体时会整个不画。
 
 - 样子由 `one.phase()` 和 `one.age()` 算出来，不另外发包。
 - 触发、放空、恢复这几个阶段要一眼看得出区别：放空的死亡区碎石落在地上，快恢复时才升起来。玩家靠这个判断什么时候能过。
 - 会发光的实体面用 `Solids.GLOW`（它写深度，不会被后面的扭曲抹花）。先画里面，再画外面。
+- 电弧、光晕用 `Arcs`：先画完实的（`Solids.GLOW`），再画光（`Arcs.HALO`），两种缓冲不能交替着用。
 - 不要逐帧新建大量对象；不变的几何算一次存着。
 
 ### 声音
@@ -88,12 +90,14 @@ python apoc-anomaly/tools/sounds/sfx.py check
 一件 = 一个 `RelicItem` + 一段数据 + 一个外形。每件都有一利一弊，都看得出是人做不出来的几何体。
 
 1. `relic/RelicItems` 里登记，注释写中文名。
-2. `data/apoc_anomaly/data_maps/item/relic.json`：它做什么。`when`（`held` 拿在手里、`carried` 在身上任何地方、`lying` 在地上）、`whom`（`holder` 带着它的人、`all`、`others`、`people` 玩家和同伴、`other_people`、`creatures`）、`radius`、`effect`。带在身上包括背包、胸挂、快捷栏；装在封印匣里不算。
-3. 现成的 `effect`：`radiation`（放射）、`mob_effect`（药水效果）、`attribute`（改属性）、`noise`（发出噪声）、`quiet`（周围的噪声变小）、`rouse`（惊动异象）、`glow`（照亮周围：`level` 1 到 15，`tint` 是 `white`、`green`、`blue`、`violet`、`gold`、`red`，一般写 `held` 和 `lying`）。不够用就在 `relic/` 加一种，实现 `RelicEffect`，登记进 `Effects`：对人的写 `begin`、`second`、`end`，对地方的写 `source`，两样都不合适的（比如要改别人发出的声音）从事件里问 `Relics.working(...)`。只在客户端起作用的（指北锥、恒温棱镜在热成像里发亮），客户端用 `Relics.of(stack)` 自己看。
-4. 外形：`client/RelicLooks` 登记，用 `Solids` 的几何体拼；`models/item/<名字>.json` 只有一行 `"parent": "apoc_anomaly:item/relic"`。离中心不超过 1。
+2. `data/apoc_anomaly/data_maps/item/relic.json`：它做什么。`when`（`held` 拿在手里、`carried` 在身上任何地方、`lying` 在地上）、`whom`（`holder` 带着它的人、`all`、`others`、`people` 玩家和同伴、`other_people`、`creatures`）、`radius`、`effect`。带在身上包括背包、胸挂、快捷栏；装在封印匣里不算。`whom` 不写就是 `holder`。
+3. 现成的 `effect`：`radiation`（放射）、`mob_effect`（药水效果）、`attribute`（改属性）、`noise`（隔几秒发出噪声，`sound` 是人听到的声音）、`quiet`（周围的噪声变小）、`rouse`（惊动异象）、`mend`（回血、变饿）、`warmth`（暖和几度）、`muffle`（听到的声音变闷）、`beacon`（夜视仪、热成像里发亮）、`tossed`（被推得更远）、`discharge` 和 `shock`（电打你的人、湿了电自己）、`seek`（指着异象，只管画）、`chime`（附近有异象时才发出噪声）、`glow`（照亮周围：`level` 1 到 15，`tint` 是 `white`、`green`、`blue`、`violet`、`gold`、`red`，一般写 `held` 和 `lying`）。不够用就在 `relic/` 加一种，实现 `RelicEffect`，登记进 `Effects`：对人的写 `begin`、`second`、`end`，对地方的写 `source`，两样都不合适的从事件里问：和地方有关的（比如要改别人发出的声音）用 `Relics.working(...)`，和人有关的（比如他挨打时）用 `Relics.on(谁, 类型)`。只看手里这一件就够的（指北锥），客户端用 `Relics.of(stack)` 自己看；要知道别人身上有什么的（恒温棱镜在热成像里发亮），客户端看不到别人的背包，要照 `relic/Shown` 加一份不存盘的同步数据。
+4. 外形：`client/RelicLooks` 登记，用 `Solids` 的几何体拼；`models/item/<名字>.json` 只有一行 `"parent": "apoc_anomaly:item/relic"`。离中心不超过 1。发光的面用 `Solids.shine`，不受朝向影响；一次只能拿着一个 `buffers.getBuffer(...)`，拿了下一个，上一个就不能再用。
 5. 名字和 `tip.1`（要几行就几行，从 `tip.1` 连着数），两种语言。提示写看得到、摸得到的，再写清代价，不写数字。
 6. 进 `#apoc:relic`；品质 `data/apoc_raid/tags/item/quality/<rare|epic|legendary|mythic>.json`；价值 `data/apoc_anomaly/apoc_trade/value/relics.json`。蓝约 60，紫约 160，金 300 到 500，红 700 以上，和 raid 的 `goods.json` 对得上。魔术结社按 `#apoc:relic` 收购，不用另加。
-7. 进战利品表 `data/apoc_anomaly/loot_table/relics.json`，权重大致按品质：紫 10，金 4，红 1。
+7. 进战利品表 `data/apoc_anomaly/loot_table/relics.json`，权重按品质：紫 10，金 4，红 1，`RelicDataTest` 会查。
+
+不是遗物的东西（封印匣、螺栓）不进 `#apoc:relic` 和品质标签，价值另放一个文件。装着别的东西的物品，内容用自己的数据组件，不用原版的 `container`：背包、胸挂和安全箱都不收那一种。
 
 ## 四、加一座异象结构
 
@@ -121,7 +125,40 @@ python apoc-anomaly/tools/sounds/sfx.py check
 
 高度都不超过 48。三种最宽是按自然地形里找得到多大的平地定的，不要改大。
 
-倒悬柱和时滞泡怎么摆：
+### 黑云怎么摆
+
+稳定的黑云 `apoc_anomaly:black_cloud` 是半径 1.3 的球，标记要写出口 `exit_at`，不写就只是看的（日志里提一句，`PlaceGameTests` 会报错）。来回两头各放一个，出口互指。
+
+- **出口放在另一朵的外面**：离它中心 2 格以上，那格要站得下人。放在里面也不会来回弹（刚送到的人要先走出去、再走进来才算），只是难看。
+- `exit_turn` 是转多少度，不是朝哪边：进这头时朝北、从那头出来该朝东，写 90；该朝南，写 180。
+- 出口跟着标记转方向，所以两头要在同一个结构里。中心的光取自出口那一格的亮度，那边亮着灯，这边看得出来。
+
+不稳定的 `apoc_anomaly:torn_cloud` 不用出口。它不管落点安不安全，只保证有地面、站得下、不在锁着的房间里。
+
+### 走不完的走廊怎么摆
+
+标记放在走廊地上，线的前面。要写两样：
+
+- `area`：从线开始往前的那一段走廊，左右到墙、上下到顶，深 3 格以上。**线就是它朝着标记的那一面**，从标记往它的方向就是“前”。
+- `exit_at`：退回去以后标记该在的地方，也就是往回几段、看起来和标记这里一模一样的那个点，脚下的高度。退多远 = 标记到出口，三个方向都要是整格，可以带高度（一圈圈往下的走廊，退回上一层）。`exit_turn` 不用。
+
+例：走廊往北走，每段 12 格，退两段，净宽 5、净高 4。标记和线之间隔一格：
+
+```python
+anomaly_marker(b, x, y, z, 'apoc_anomaly:endless_corridor', area=((-2, 0, -5), (2, 3, -2)), exit_at=(0, 0, 24))
+```
+
+`PlaceGameTests` 会查：缺 `area` 或 `exit`、标记站在 `area` 里、退的不是整格，都算错。画面上看不出来要靠结构：
+
+1. **按“退多远”重复，不是每段都要一样**。退两段，两段里可以挂 101、102 两块门牌，下两段再来一遍；玩家靠这个发现不对。
+2. **线的前后都要接着修**：线往前至少再修一段（网络慢的人会多冲几格才被退回来），退回去的地方往后也至少还有一段，不然一退就看见了入口。
+3. **一眼看不到头**：每段放两道错开的半墙，或者拐弯，视线不超过一段。直通的走廊，退回前后远处的尽头大小不一样。
+4. **不用按坐标随机转贴图的方块**：石头、深板岩、泥土、草方块、灰化土、菌丝、土径、沙子、红沙、混凝土粉末、下界岩、基岩、幽匿块、荷叶；花草会随机挪位置，也不行。混凝土、陶瓦、砖、磨制石头都可以。
+5. 灯也按这个距离重复，不开窗：两处的光要一样。
+
+谁过线就退谁，连同看得见他的（32 格内、隔墙不算，一个看见一个地传下去）：跟着的同伴、追来的怪，还有已经扔过线、飞过线的东西。线这边地上的东西、尸体、箱子不动，再走到时会看见自己扔下的东西。回头走永远不退。
+
+### 倒悬柱和时滞泡怎么摆
 
 - **倒悬柱** `apoc_anomaly:inverted_column`：标记放在柱脚的地面，`radius` 1 到 2。`height` = 出口那层地面比柱脚高多少 + 1：人停在柱顶下面半格，正好比出口地面高半格，平着走就出去了。柱顶往上再留 2 格空，不然头顶着天花板到不了位。柱子里别放梯子和半路的平台。下去是蹲着慢慢沉，直接走出柱子就是真摔。东西和怪上去以后停在顶上，不会自己走开。
 - **时滞泡** `apoc_anomaly:slow_bubble`：位置是球心，不是地面，标记里用 `at` 抬高。`radius` 3 到 6，球心离地 2 格左右，地上才走得进去。同伴会绕开它，所以不要把唯一的路堵在泡里。
@@ -139,5 +176,7 @@ python apoc-anomaly/tools/sounds/sfx.py check
 
 - 测试房间 `gametest/field`（17×7×17，石头地面）的地面在相对高度 1，站在上面是 2。
 - 新加的假玩家有出生保护，用 `TestPlayers` 放，它会去掉。
+- 会动的异象在哪取决于测试开始时的游戏时间：要它待在一处就给一个点的路线，写完多跑几遍。
+- 截图里改了白天黑夜，客户端最多一秒后才知道，等不到一秒的场景要在前一个场景里改。
 - 要“附近没人”的测试单独一个批次，开头调 `TestPlayers.leaveAll(server)`。
 - 触发时长、恢复时长从 `one.kind()` 读，不要照抄数字，不然改数据就红。
