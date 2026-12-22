@@ -1,5 +1,6 @@
 package dev.apoc.raid.supply;
 
+import dev.apoc.lib.service.MovingStructures;
 import dev.apoc.raid.director.SpawnSquads;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -11,6 +12,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 
 /**
@@ -67,14 +69,17 @@ public final class DropSites {
         return !SpawnSquads.keptFree(level, at);
     }
 
-    /** Whether {@code at} is over, in or on a piece of any structure. */
+    /** Whether {@code at} is over, in or on a piece of any structure, those that change place too ({@link MovingStructures}). */
     private static boolean building(ServerLevel level, BlockPos at) {
         for (StructureStart start : level.structureManager().startsForStructure(new ChunkPos(at), structure -> true)) {
-            if (start.getPieces().stream().anyMatch(p -> p.getBoundingBox().minX() <= at.getX() && at.getX() <= p.getBoundingBox().maxX()
-                    && p.getBoundingBox().minZ() <= at.getZ() && at.getZ() <= p.getBoundingBox().maxZ()
-                    // Not what lies deep under it: a mineshaft, a stronghold.
-                    && p.getBoundingBox().maxY() >= at.getY() - 6)) return true;
+            if (start.getPieces().stream().anyMatch(p -> over(p.getBoundingBox(), at))) return true;
         }
-        return false;
+        return MovingStructures.get().standing(level).stream().anyMatch(s -> over(s.box(), at));
+    }
+
+    private static boolean over(BoundingBox box, BlockPos at) {
+        return box.minX() <= at.getX() && at.getX() <= box.maxX() && box.minZ() <= at.getZ() && at.getZ() <= box.maxZ()
+                // Not what lies deep under it: a mineshaft, a stronghold.
+                && box.maxY() >= at.getY() - 6;
     }
 }
