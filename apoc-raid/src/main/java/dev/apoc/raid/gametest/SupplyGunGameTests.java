@@ -7,10 +7,12 @@ import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.item.IAmmo;
 import com.tacz.guns.api.item.IGun;
 import dev.apoc.lib.service.GunRounds;
+import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.compat.guns.MagazineLoot;
 import dev.apoc.raid.loot.LootByValue;
 import dev.apoc.raid.loot.LootPool;
 import dev.apoc.raid.supply.SupplyKit;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -71,6 +73,16 @@ public final class SupplyGunGameTests {
         try {
             for (Map.Entry<String, ItemStack> one : guns.entrySet()) {
                 gunner.setItemInHand(InteractionHand.MAIN_HAND, one.getValue().copy());
+                for (int several = 1; several <= 8; several++) {
+                    int last = 0;
+                    for (String name : List.of("green", "blue", "gold")) {
+                        SupplyKit kit = SupplyKit.LOADER.entries().get(ApocRaid.id(name));
+                        int magazines = new SupplyKit(kit.colour(), kit.ammo(), List.of(), List.of()).fill(Collections.nCopies(several, gunner), 0, random).stream()
+                                .filter(stack -> !(stack.getItem() instanceof IAmmo)).mapToInt(ItemStack::getCount).sum();
+                        h.assertTrue(magazines >= last, name + " has " + magazines + " magazines for " + several + " of " + one.getKey() + ", the one below " + last);
+                        last = magazines;
+                    }
+                }
                 for (Map.Entry<ResourceLocation, SupplyKit> kit : SupplyKit.LOADER.entries().entrySet()) {
                     String which = kit.getKey().getPath() + " for " + one.getKey();
                     SupplyKit only = new SupplyKit(kit.getValue().colour(), kit.getValue().ammo(), List.of(), List.of());

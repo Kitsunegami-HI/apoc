@@ -252,6 +252,7 @@
   "apoc_raid.search_hint.search": "%s to search",
   "apoc_raid.search_hint.searched": "Searched",
   "apoc_raid.search_hint.elsewhere": "Not searchable here",
+  "apoc_raid.search_hint.open": "%s to open",
   "apoc_raid.loot_marks": "Base %s · Lock %s",
   "apoc_raid.loot_marks.default": "%s (default)",
   "apoc_raid.loot_marks.auto": "%s (auto)",

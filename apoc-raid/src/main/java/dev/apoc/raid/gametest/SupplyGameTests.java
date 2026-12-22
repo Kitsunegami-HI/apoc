@@ -13,6 +13,7 @@ import dev.apoc.raid.loot.LootPool;
 import dev.apoc.raid.loot.LootPrize;
 import dev.apoc.raid.region.Regions;
 import dev.apoc.raid.search.Quality;
+import dev.apoc.raid.search.SearchHints;
 import dev.apoc.raid.search.SearchMenu;
 import dev.apoc.raid.search.SearchState;
 import dev.apoc.raid.sortie.Sorties;
@@ -32,6 +33,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -74,7 +76,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(ApocRaid.MODID)
 @PrefixGameTestTemplate(false)
 public final class SupplyGameTests {
-    private static final String EMPTY = "gametest/empty", ARENA = "gametest/arena";
+    static final String EMPTY = "gametest/empty", ARENA = "gametest/arena";
     private static final String BATCH = "apoc_raid_supply", NOBODY = "apoc_raid_supply_nobody", REFRESH = "apoc_raid_supply_refresh";
     private static final ResourceLocation FOOD = ApocRaid.id("food");
     private static final long MINUTE = 20 * 60;
@@ -329,6 +331,7 @@ public final class SupplyGameTests {
             Supplies.advance(level.getServer(), all, drop, rules);
             h.assertTrue(waves.stream().filter(w -> w.cause().equals(Supplies.LANDED) && w.target().equals(at)).count() == 1, "it called twice");
 
+            h.assertTrue(SearchHints.of(player, crate).state() == SearchHints.State.SEARCH, "shut, one is told " + SearchHints.of(player, crate));
             crate.interact(player, InteractionHand.MAIN_HAND);
             h.assertTrue(player.containerMenu instanceof SearchMenu, "it is not searched");
             h.assertTrue(drop.opened() && crate.state() == SupplyCrate.State.OPEN, "it is not open");
@@ -457,6 +460,108 @@ public final class SupplyGameTests {
             for (ItemStack stack : taken) h.assertTrue(dropped.stream().anyMatch(d -> ItemStack.matches(d, stack)), "their leader did not drop " + stack + ": " + dropped);
             h.assertTrue(drop.loot().isEmpty(), "the leader's things are still to be had");
             level.getEntitiesOfClass(ItemEntity.class, about).forEach(Entity::discard);
+        }).succeed();
+    }
+
+    /**
+     * Somebody there before the crate is as its time alone has made it (its chunk loaded only now), and opening it at once:
+     * the squad has been at it all the same, and has what it took. Nothing goes from an open crate.
+     */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 2 * TestWaits.TIMEOUT)
+    public static void openedAtOnceItIsAsTheyLeftIt(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        SupplyRules rules = RaidConfig.supplies();
+        Drop drop = far(h, 5);
+        new TestWaits.Steps(h, () -> end(h, drop)).then(() -> down(level, drop), "the crate is not down", () -> {
+            SupplyCrate crate = crate(level, drop).orElseThrow();
+            crate.search().fill(List.of(new ItemStack(Items.DIAMOND, 9), new ItemStack(Items.STICK), new ItemStack(Items.NETHER_STAR),
+                    new ItemStack(Items.DIRT), new ItemStack(Items.IRON_INGOT, 3)), 1);
+            // Looked at only, as long as its chunk is not loaded.
+            long now = Regions.now(level.getServer()) + 30 * MINUTE;
+            h.assertTrue(drop.look(now, false, true, rules) == Drop.Due.GUARDS && drop.look(now, false, true, rules) == Drop.Due.EMPTIED && !drop.stripped(), "it is not due to be emptied");
+            ServerPlayer player = RaidTestPlayers.at(h, 0, 0, 0);
+            try {
+                player.moveTo(crate.getX(), crate.getY(), crate.getZ() + 2);
+                crate.interact(player, InteractionHand.MAIN_HAND);
+                h.assertTrue(player.containerMenu instanceof SearchMenu && crate.state() == SupplyCrate.State.OPEN, "it does not open");
+                h.assertTrue(contents(crate.search()).isEmpty() && drop.stripped(), "there is still in it: " + contents(crate.search()));
+                h.assertTrue(drop.guards().size() == 3 && drop.loot().size() == rules.taken(), drop.guards().size() + " of a squad have " + drop.loot());
+                h.assertTrue(!SmokeColumns.burning(drop.smoke()), "it smokes");
+            } finally {
+                RaidTestPlayers.leave(player);
+            }
+        }).succeed();
+    }
+
+    /** The server went down with the crate's chunk saved, open, but not that it was opened: it is known for open once seen. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 2 * TestWaits.TIMEOUT)
+    public static void afterACrashAnOpenOneDoesNotSmoke(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        SupplyDrops all = SupplyDrops.of(level.getServer());
+        Drop drop = far(h, 3);
+        new TestWaits.Steps(h, () -> end(h, drop)).then(() -> down(level, drop), "the crate is not down", () -> {
+            SupplyCrate crate = crate(level, drop).orElseThrow();
+            Supplies.advance(level.getServer(), all, drop, RaidConfig.supplies());
+            h.assertTrue(!drop.opened() && SmokeColumns.burning(drop.smoke()), "shut, it does not smoke");
+            CompoundTag saved = crate.saveWithoutId(new CompoundTag());
+            saved.putInt("state", SupplyCrate.State.OPEN.ordinal());
+            crate.load(saved);
+            // Its time alone was up as well: what is in it is not taken from whoever opened it.
+            long now = Regions.now(level.getServer()) + 30 * MINUTE;
+            drop.look(now, false, true, RaidConfig.supplies());
+            drop.look(now, false, true, RaidConfig.supplies());
+            int inside = contents(crate.search()).size();
+            Supplies.advance(level.getServer(), all, drop, RaidConfig.supplies());
+            h.assertTrue(drop.opened() && !SmokeColumns.burning(drop.smoke()), "open, it smokes");
+            h.assertTrue(drop.guards().isEmpty() && !drop.stripped() && contents(crate.search()).size() == inside, "open, it was emptied");
+        }).succeed();
+    }
+
+    /** Come down on water, a crate floats there, with its smoke over the water, and is opened there; put on the bottom, it comes up. */
+    @GameTest(template = ARENA, batch = BATCH, skyAccess = true, timeoutTicks = 3 * TestWaits.TIMEOUT)
+    public static void onWaterItFloats(GameTestHelper h) {
+        floats(h, player -> Supplies.send(player.server, SupplyDrops.of(player.server), new Supplies.Area(player.serverLevel(), player.blockPosition(), 0), Optional.of(FOOD),
+                player.getRandom()).orElseThrow());
+    }
+
+    /** In {@link #ARENA}: the drop {@code send} sends to a player comes down on water. */
+    static void floats(GameTestHelper h, Function<ServerPlayer, Drop> send) {
+        ServerLevel level = h.getLevel();
+        BlockPos middle = new BlockPos(4, 1, 4), surface = middle.above(3);
+        for (BlockPos p : BlockPos.betweenClosed(middle.offset(-3, 0, -3), middle.offset(3, 3, 3))) {
+            boolean wall = p.getY() == middle.getY() || Math.abs(p.getX() - middle.getX()) == 3 || Math.abs(p.getZ() - middle.getZ()) == 3;
+            h.setBlock(p, wall ? Blocks.STONE : Blocks.WATER);
+        }
+        BlockPos at = h.absolutePos(surface);
+        double line = at.getY() + level.getFluidState(at).getHeight(level, at);
+        ServerPlayer player = RaidTestPlayers.at(h, 4.5, 5, 4.5);
+        Drop drop = send.apply(player);
+        Supplies.comeHere(level, drop, at, RaidConfig.supplies());
+        Runnable tidy = () -> {
+            RaidTestPlayers.leave(player);
+            end(h, drop);
+            for (BlockPos p : BlockPos.betweenClosed(middle.offset(-3, 0, -3), middle.offset(3, 3, 3))) h.setBlock(p, Blocks.AIR);
+        };
+        int[] ticks = new int[2];
+        double[] low = {Double.MAX_VALUE}, high = {-Double.MAX_VALUE};
+        new TestWaits.Steps(h, tidy).then(() -> down(level, drop), "the crate is not down", () -> {
+            SupplyCrate crate = crate(level, drop).orElseThrow();
+            h.assertTrue(crate.state() == SupplyCrate.State.SHUT && drop.pos().equals(at), "down at " + drop.pos() + ", not " + at);
+            h.assertTrue(SmokeColumns.burning(drop.smoke()), "it does not smoke");
+        }).then(() -> {
+            SupplyCrate crate = crate(level, drop).orElseThrow();
+            low[0] = Math.min(low[0], crate.getY());
+            high[0] = Math.max(high[0], crate.getY());
+            return ++ticks[0] > 60;
+        }, "it is gone", () -> {
+            h.assertTrue(high[0] - low[0] < 0.02 && low[0] > line - 0.5 && high[0] < line, "it goes between " + low[0] + " and " + high[0] + ", with the water at " + line);
+            crate(level, drop).orElseThrow().setPos(at.getX() + 0.5, at.getY() - 2, at.getZ() + 0.5);
+        }).then(() -> ++ticks[1] > 60, "it is gone", () -> {
+            SupplyCrate crate = crate(level, drop).orElseThrow();
+            h.assertTrue(Math.abs(crate.getY() - low[0]) < 0.02, "from the bottom it came up to " + crate.getY() + ", not " + low[0]);
+            player.moveTo(crate.getX(), crate.getY() + 1, crate.getZ() + 1);
+            crate.interact(player, InteractionHand.MAIN_HAND);
+            h.assertTrue(player.containerMenu instanceof SearchMenu && drop.opened() && !SmokeColumns.burning(drop.smoke()), "it does not open");
         }).succeed();
     }
 

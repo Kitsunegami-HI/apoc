@@ -71,15 +71,18 @@ class SupplyKitDataTest {
     void eachIsMoreThanTheLast() throws IOException {
         Map<String, Integer> last = Map.of();
         double worth = 0, special = -1;
+        int magazines = 0;
         for (String name : KITS) {
             JsonObject kit = kit(name);
             Map<String, Integer> crate = lines(kit, "crate");
             last.forEach((item, count) -> assertTrue(crate.getOrDefault(item, 0) >= count, name + " has less of " + item));
             JsonObject ammo = kit.getAsJsonObject("ammo");
-            assertTrue(ammo.get("worth").getAsDouble() > worth, name + "'s ammunition");
+            assertTrue(ammo.get("worth").getAsDouble() >= 2 * worth, name + "'s ammunition: with less than twice as much it may have fewer magazines");
+            assertTrue(ammo.get("magazines").getAsInt() > magazines, name + "'s magazines");
             double share = ammo.has("special") ? ammo.get("special").getAsDouble() : 0;
             assertTrue(share > special, name + "'s special rounds");
             worth = ammo.get("worth").getAsDouble();
+            magazines = ammo.get("magazines").getAsInt();
             special = share;
             last = crate;
         }
@@ -89,6 +92,46 @@ class SupplyKitDataTest {
         assertEquals(Map.of("apoc_raid:ration_can", 1), lines(kit("green"), "person"));
         assertEquals(Map.of("apoc_raid:mre_ration", 1), lines(kit("blue"), "person"));
         assertEquals(Map.of("apoc_raid:mre_ration", 2), lines(kit("gold"), "person"));
+    }
+
+    /** A gun as the pack prices its ammunition: a full magazine, how many are in it, an ordinary round, the dearest special one. */
+    private record Gun(String name, double magazine, int holds, double each, double special) {}
+
+    private static final List<Gun> GUNS = List.of(new Gun("glock_17", 10.91, 17, 0.39, 4.62), new Gun("ak47", 15.57, 30, 0.83, 4.62), new Gun("sks_tactical", 19.77, 10, 0.83, 4.62),
+            new Gun("m249", 23.78, 75, 0.65, 4.62), new Gun("deagle", 12.37, 8, 1.78, 11.55), new Gun("aa12", 21.66, 8, 2.63, 13.86), new Gun("m107", 28.53, 10, 9.17, 17.33));
+
+    /**
+     * However many share it, a better kit has no fewer magazines for the same gun; all of the money goes on something; and
+     * of the best kit's, half or more goes on special rounds, never more than their share.
+     */
+    @Test
+    void aBetterOneHasNoFewerMagazines() throws IOException {
+        for (Gun gun : GUNS) {
+            for (int guns = 1; guns <= 12; guns++) {
+                int last = 0;
+                for (String name : KITS) {
+                    JsonObject ammo = kit(name).getAsJsonObject("ammo");
+                    double money = ammo.get("worth").getAsDouble() / guns, special = ammo.has("special") ? ammo.get("special").getAsDouble() : 0;
+                    int most = ammo.get("magazines").getAsInt();
+                    for (double each : new double[]{gun.special, gun.each, 0}) {
+                        SupplyAmmo.Share share = SupplyAmmo.Share.of(money, special, most, gun.holds, gun.magazine, gun.each, each);
+                        String which = name + " for " + guns + " of " + gun.name + ", a special round at " + each + ": " + share;
+                        assertTrue(share.magazines() >= last && share.magazines() <= most && share.special() <= share.magazines(), which + ", the one below " + last);
+                        assertTrue(share.forSpecial() >= 0 && share.forRest() >= 0, which);
+                        double full = Math.max(gun.magazine, gun.holds * gun.each), inside = share.special() * gun.holds * each;
+                        assertEquals(money, share.magazines() * full + share.special() * gun.holds * (each - gun.each) + share.forSpecial() + share.forRest(), 1e-6, which);
+                        assertTrue(inside + share.forSpecial() <= money * special + 1e-6, which + ", more for special rounds than there is");
+                        if (special > 0.9 && each == gun.special) assertTrue(inside + share.forSpecial() >= money / 2 - 1e-6, which + ", less than half for special rounds");
+                    }
+                    last = SupplyAmmo.Share.of(money, special, most, gun.holds, gun.magazine, gun.each, gun.special).magazines();
+                }
+            }
+        }
+        // Money for one magazine and hardly more: the magazine itself is not for the ordinary rounds' money alone to pay.
+        assertEquals(1, SupplyAmmo.Share.of(66, 0.95, 4, 10, 19.77, 0.83, 4.62).magazines());
+        // None for a gun that takes none; a magazine is never bought for less than what is in it.
+        assertEquals(new SupplyAmmo.Share(0, 0, 57, 3), SupplyAmmo.Share.of(60, 0.95, 0, 0, 0, 0.83, 4.62));
+        assertEquals(2, SupplyAmmo.Share.of(59, 0, 4, 30, 15, 0.8, 0).magazines());
     }
 
     /** A flare is worth what its pod brings two, within a twentieth; the quartermaster asks a fifth more, and trust for the better two. */

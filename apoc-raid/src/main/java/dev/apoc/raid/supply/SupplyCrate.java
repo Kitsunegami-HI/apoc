@@ -1,5 +1,6 @@
 package dev.apoc.raid.supply;
 
+import dev.apoc.raid.search.SearchHints;
 import dev.apoc.raid.search.SearchMenu;
 import dev.apoc.raid.search.SearchState;
 import dev.apoc.raid.search.SearchableEntity;
@@ -7,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.Util;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -29,7 +31,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * A crate of supplies: it comes down out of the sky, stands where it lands, and is searched. What becomes of it is its
@@ -68,6 +72,8 @@ public class SupplyCrate extends Entity implements SearchableEntity {
     public static final int SETTLE_TICKS = 40;
     /** How long its lid takes to open. */
     private static final int OPEN_TICKS = 8;
+    /** How deep it lies in water, and how fast it comes up to that from under it, in blocks a tick. */
+    private static final double DRAUGHT = 0.35, RISE = 0.1;
 
     private final SearchState search = new SearchState();
     private int drop;
@@ -161,6 +167,13 @@ public class SupplyCrate extends Entity implements SearchableEntity {
         return state() == State.FALLING ? null : Component.translatable("apoc_raid.supply.crate." + kind().getSerializedName(), Supplies.contentsName(kind(), theme));
     }
 
+    /** One of the ark's has nothing to be searched for: shut, it is there to be opened. */
+    @Override
+    public SearchHints.State hint(ServerPlayer player) {
+        SearchHints.State hint = SearchableEntity.super.hint(player);
+        return state() == State.SHUT && hint == SearchHints.State.SEARCHED ? SearchHints.State.OPEN : hint;
+    }
+
     @Override
     public boolean stillValid(Player player) {
         return isAlive() && player.canInteractWithEntity(this, 4.0);
@@ -219,8 +232,9 @@ public class SupplyCrate extends Entity implements SearchableEntity {
             }
             setDeltaMovement(0, -speed, 0);
             move(MoverType.SELF, getDeltaMovement());
-            if (level() instanceof ServerLevel level && (onGround() || getY() <= level.getMinBuildHeight())) land(level);
-        } else if (!onGround() || (tickCount + getId()) % 4 == 0) {
+            boolean down = floats(Double.MAX_VALUE) || onGround() || getY() <= level().getMinBuildHeight();
+            if (down && level() instanceof ServerLevel level) land(level);
+        } else if (!floats(RISE) && (!onGround() || (tickCount + getId()) % 4 == 0)) {
             // Its ground dug away, it falls on.
             setDeltaMovement(0, onGround() ? -0.04 : getDeltaMovement().y * 0.98 - 0.04, 0);
             move(MoverType.SELF, getDeltaMovement());
@@ -234,6 +248,28 @@ public class SupplyCrate extends Entity implements SearchableEntity {
             level().addAlwaysVisibleParticle(i < 4 ? ParticleTypes.FLAME : ParticleTypes.LARGE_SMOKE, true, x, getY() - 0.1, z,
                     random.nextGaussian() * 0.03, -speed - 0.25 - 0.2 * random.nextFloat(), random.nextGaussian() * 0.03);
         }
+    }
+
+    /** Whether it is borne by the water (or lava) its foot is in: then it comes up to float there, by {@code most} at once. */
+    private boolean floats(double most) {
+        double line = waterline() - DRAUGHT;
+        // A hair over it is still on it: the client is told where it is less exactly.
+        if (getY() > line + 0.01) return false;
+        setPos(getX(), Math.min(line, getY() + most), getZ());
+        setDeltaMovement(Vec3.ZERO);
+        return true;
+    }
+
+    /** How high what its foot is in reaches there, if that is a fluid; else lower than anything. */
+    private double waterline() {
+        BlockPos at = blockPosition();
+        FluidState fluid = level().getFluidState(at);
+        if (fluid.isEmpty()) return Double.NEGATIVE_INFINITY;
+        for (FluidState over = level().getFluidState(at.above()); !over.isEmpty(); over = level().getFluidState(at.above())) {
+            at = at.above();
+            fluid = over;
+        }
+        return at.getY() + fluid.getHeight(level(), at);
     }
 
     void land(ServerLevel level) {

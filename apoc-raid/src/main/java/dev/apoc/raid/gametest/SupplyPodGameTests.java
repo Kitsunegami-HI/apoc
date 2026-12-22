@@ -8,6 +8,7 @@ import dev.apoc.raid.loot.LootByValue;
 import dev.apoc.raid.region.Regions;
 import dev.apoc.raid.sortie.Sorties;
 import dev.apoc.raid.squad.Squads;
+import dev.apoc.raid.search.SearchHints;
 import dev.apoc.raid.supply.Drop;
 import dev.apoc.raid.supply.PodRules;
 import dev.apoc.raid.supply.Supplies;
@@ -175,10 +176,19 @@ public final class SupplyPodGameTests {
             h.assertTrue(drop.cargo().isEmpty(), "it is kept twice");
             for (int i = 0; i < pod.search().size(); i++) h.assertTrue(pod.search().revealed(i), "slot " + i + " is to be searched");
 
+            player.moveTo(pod.getX(), pod.getY(), pod.getZ() + 2);
+            h.assertTrue(SearchHints.of(player, pod).state() == SearchHints.State.OPEN, "shut, one is told " + SearchHints.of(player, pod));
             int smoke = drop.smoke();
             Supplies.open(pod);
             h.assertTrue(pod.state() == SupplyCrate.State.OPEN && !SmokeColumns.burning(smoke), "opened, it is " + pod.state() + ", or smokes on");
+            h.assertTrue(SearchHints.of(player, pod).state() == SearchHints.State.SEARCHED, "open, one is told " + SearchHints.of(player, pod));
         }).succeed();
+    }
+
+    /** Come down on water, a pod floats there as a crate does. */
+    @GameTest(template = SupplyGameTests.ARENA, batch = BATCH, skyAccess = true, timeoutTicks = 3 * TestWaits.TIMEOUT)
+    public static void onWaterAPodFloats(GameTestHelper h) {
+        SupplyGameTests.floats(h, player -> Supplies.callPod(player, GREEN, SupplyKit.LOADER.entries().get(GREEN), RaidConfig.pods()));
     }
 
     /** No ark's flare off a sortie, under a roof, or when a mod refuses it; and none is used up. */

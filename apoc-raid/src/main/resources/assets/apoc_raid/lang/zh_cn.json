@@ -252,6 +252,7 @@
   "apoc_raid.search_hint.search": "%s搜",
   "apoc_raid.search_hint.searched": "搜过了",
   "apoc_raid.search_hint.elsewhere": "这里不能搜",
+  "apoc_raid.search_hint.open": "%s打开",
   "apoc_raid.loot_marks": "基数 %s · 锁 %s",
   "apoc_raid.loot_marks.default": "%s（默认）",
   "apoc_raid.loot_marks.auto": "%s（自动）",

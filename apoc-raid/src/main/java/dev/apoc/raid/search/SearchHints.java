@@ -59,7 +59,9 @@ public final class SearchHints {
         /** Searched: there is nothing left they cannot see in it. */
         SEARCHED,
         /** For creative players only: a container data makes searchable, but not here (out of the risk zone, a player's). */
-        ELSEWHERE
+        ELSEWHERE,
+        /** Shut, and all there is to it: nothing in it needs searching. */
+        OPEN
     }
 
     /**
@@ -202,6 +204,6 @@ public final class SearchHints {
                 || !player.canInteractWithEntity(entity, SLACK)) return Hint.NONE;
         Component title = lying.searchTitle(player);
         if (title == null) return Hint.NONE;
-        return new Hint(lying.search().searchedFor(player) ? State.SEARCHED : State.SEARCH, Optional.of(title), Optional.empty());
+        return new Hint(lying.hint(player), Optional.of(title), Optional.empty());
     }
 }

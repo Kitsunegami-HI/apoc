@@ -95,6 +95,25 @@ class DropTest {
         assertFalse(drop.guarded() || drop.emptied());
     }
 
+    /** Opened before the squad that was due by then has emptied it, it is whoever opened it's: nothing goes from it any more. */
+    @Test
+    void whoeverOpensItFirstHasIt() {
+        Drop drop = landed();
+        drop.look(60 * MINUTE, false, true, R);
+        drop.look(60 * MINUTE, false, true, R);
+        assertTrue(drop.emptied() && !drop.stripped());
+        drop.open();
+        assertFalse(drop.emptied(), "it is still to be emptied");
+        assertTrue(drop.opened() && !drop.smokes());
+
+        Drop late = landed();
+        late.look(60 * MINUTE, false, true, R);
+        late.look(60 * MINUTE, false, true, R);
+        late.strip(List.of());
+        late.open();
+        assertTrue(late.emptied(), "emptied long before, it is not any more");
+    }
+
     @Test
     void withoutBanditsNobodyComes() {
         Drop drop = landed();

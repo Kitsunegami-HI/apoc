@@ -69,33 +69,58 @@ final class SupplyAmmo {
     }
 
     /**
-     * Ammunition for {@code gun} worth {@code share}: some of it special, {@code magazines} full ones first if it takes them, with
-     * special rounds in them as long as there are enough, and the rest loose.
+     * What one gun's money goes on.
+     *
+     * @param magazines  full ones, {@code special} of them with special rounds in them
+     * @param forSpecial what is left for loose special rounds, and {@code forRest} for ordinary ones
      */
-    static List<ItemStack> buy(ItemStack gun, double share, int magazines, SupplyKit.Ammo of, RandomSource random) {
-        ItemStack round = round(gun), special = special(round, of.rounds(), random), magazine = LootByValue.magazine(gun, round);
-        double each = LootByValue.worth(round), eachSpecial = LootByValue.worth(special);
-        double forSpecial = special.isEmpty() ? 0 : share * of.special(), rest = share - forSpecial;
-        List<ItemStack> all = new ArrayList<>();
-        if (!magazine.isEmpty()) {
-            int holds = LootByValue.holds(magazine);
-            // Never for less than what is in it.
-            double full = Math.max(LootByValue.worth(magazine), holds * each), shell = full - holds * each;
-            for (int i = 0; i < magazines; i++) {
-                if (forSpecial >= holds * eachSpecial && holds * eachSpecial > 0 && rest >= shell) {
-                    all.add(LootByValue.magazine(gun, special));
+    record Share(int magazines, int special, double forSpecial, double forRest) {
+        /**
+         * How {@code money} is shared out. First come as many full magazines of ordinary rounds as half of it buys: so a
+         * better kit, with twice the money or more, never has fewer. Then, with up to {@code special} of the money, those are
+         * filled with special rounds instead; then there are more magazines, if there may be; the rest is loose.
+         *
+         * @param most        as many magazines as there may be; 0 if the gun takes none
+         * @param magazine    what a full magazine costs, whatever is in it; never less than ordinary rounds for it do
+         * @param each        what an ordinary round costs
+         * @param eachSpecial what a special one costs; 0 if there is none
+         */
+        static Share of(double money, double special, int most, int holds, double magazine, double each, double eachSpecial) {
+            double full = Math.max(magazine, holds * each), dearer = holds * (eachSpecial - each);
+            double forSpecial = eachSpecial > 0 ? money * special : 0;
+            int magazines = most > 0 ? (int) Math.min(most, money / 2 / full) : 0, filled = 0;
+            double left = money - magazines * full;
+            while (filled < magazines && forSpecial > 0 && forSpecial >= holds * eachSpecial && left >= dearer) {
+                filled++;
+                forSpecial -= holds * eachSpecial;
+                left -= dearer;
+            }
+            while (magazines < most) {
+                if (forSpecial > 0 && forSpecial >= holds * eachSpecial && left >= full + dearer) {
+                    filled++;
                     forSpecial -= holds * eachSpecial;
-                    rest -= shell;
-                } else if (rest >= full) {
-                    all.add(magazine.copy());
-                    rest -= full;
+                    left -= full + dearer;
+                } else if (left - forSpecial >= full) {
+                    left -= full;
                 } else {
                     break;
                 }
+                magazines++;
             }
+            forSpecial = Math.min(forSpecial, left);
+            return new Share(magazines, filled, forSpecial, left - forSpecial);
         }
-        if (forSpecial > 0) all.addAll(SupplyKit.split(special, (int) Math.round(forSpecial / eachSpecial)));
-        all.addAll(SupplyKit.split(round, (int) Math.round(rest / each)));
+    }
+
+    /** Ammunition for {@code gun} worth {@code money}, in {@code magazines} full ones at most if it takes them, and loose ({@link Share}). */
+    static List<ItemStack> buy(ItemStack gun, double money, int magazines, SupplyKit.Ammo of, RandomSource random) {
+        ItemStack round = round(gun), special = special(round, of.rounds(), random), magazine = LootByValue.magazine(gun, round);
+        double each = LootByValue.worth(round), eachSpecial = special.isEmpty() ? 0 : LootByValue.worth(special);
+        Share share = Share.of(money, of.special(), magazine.isEmpty() ? 0 : magazines, LootByValue.holds(magazine), LootByValue.worth(magazine), each, eachSpecial);
+        List<ItemStack> all = new ArrayList<>();
+        for (int i = 0; i < share.magazines(); i++) all.add(i < share.special() ? LootByValue.magazine(gun, special) : magazine.copy());
+        if (share.forSpecial() > 0) all.addAll(SupplyKit.split(special, (int) Math.round(share.forSpecial() / eachSpecial)));
+        all.addAll(SupplyKit.split(round, (int) Math.round(share.forRest() / each)));
         return all;
     }
 
