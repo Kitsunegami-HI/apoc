@@ -1,5 +1,6 @@
 package dev.apoc.ark.moving;
 
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -37,10 +38,13 @@ import net.minecraft.world.level.biome.Biome;
  * @param processors   the structure processors its template goes through
  * @param asSaved      its blocks stay exactly as its template has them; else they join up with those beside them once it
  *                     stands (fences, panes), and what nothing holds falls
+ * @param oneOf        of the kinds that name the same here only one comes at a time ({@link MovingKinds#tried}), whatever
+ *                     their footings; they must move with the same
  */
 public record MovingKind(List<ResourceLocation> templates, Footing footing, MovesWith movesWith, int count, int order, int distance, int gap,
                          int quiet, int step, int easedStep, int depth, IntProvider height, Optional<TagKey<Biome>> highGround,
-                         Optional<String> staysWithout, Optional<ResourceLocation> processors, boolean asSaved) {
+                         Optional<String> staysWithout, Optional<ResourceLocation> processors, boolean asSaved,
+                         Optional<ResourceLocation> oneOf) {
     /** The most blocks one is along any way: more are neither placed in a moment nor found room for. */
     public static final int MAX_SIZE = 48;
 
@@ -105,8 +109,12 @@ public record MovingKind(List<ResourceLocation> templates, Footing footing, Move
             TagKey.hashedCodec(Registries.BIOME).optionalFieldOf("high_ground").forGetter(MovingKind::highGround),
             Codec.STRING.optionalFieldOf("stays_without").forGetter(MovingKind::staysWithout),
             ResourceLocation.CODEC.optionalFieldOf("processors").forGetter(MovingKind::processors),
-            Codec.BOOL.optionalFieldOf("as_saved", false).forGetter(MovingKind::asSaved)
-    ).apply(i, MovingKind::new)).validate(k -> k.depth() > 0 && k.footing() == Footing.FLOATING
+            // Two as one: a group has sixteen at most.
+            Codec.mapPair(Codec.BOOL.optionalFieldOf("as_saved", false), ResourceLocation.CODEC.optionalFieldOf("one_of"))
+                    .forGetter(k -> Pair.of(k.asSaved(), k.oneOf()))
+    ).apply(i, (templates, footing, movesWith, count, order, distance, gap, quiet, step, easedStep, depth, height, highGround, staysWithout, processors, last) ->
+            new MovingKind(templates, footing, movesWith, count, order, distance, gap, quiet, step, easedStep, depth, height, highGround, staysWithout,
+                    processors, last.getFirst(), last.getSecond()))).validate(k -> k.depth() > 0 && k.footing() == Footing.FLOATING
             ? DataResult.error(() -> "a structure that floats has no depth") : DataResult.success(k));
 
     public MovingKind {

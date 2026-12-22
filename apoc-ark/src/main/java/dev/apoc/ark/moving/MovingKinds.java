@@ -2,14 +2,17 @@ package dev.apoc.ark.moving;
 
 import dev.apoc.ark.ApocArk;
 import dev.apoc.lib.data.CodecJsonLoader;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import javax.annotation.Nullable;
+import net.minecraft.Util;
 import net.minecraft.gametest.framework.GameTestServer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.RandomSource;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
@@ -63,6 +66,20 @@ public final class MovingKinds {
 
     public static Optional<Named> byId(MinecraftServer server, ResourceLocation id) {
         return all(server).stream().filter(n -> n.id().equals(id)).findFirst();
+    }
+
+    /**
+     * {@code n} and those of {@code kinds} it shares its {@link MovingKind#oneOf} with, in the order they are tried in
+     * {@code cycle}, drawn from the world's seed: the first that finds a place comes, the others do not. Those a data pack
+     * has none come of are left out. Alone, if it shares none. Public for GameTests.
+     */
+    public static List<Named> tried(List<Named> kinds, Named n, long seed, String cycle) {
+        ResourceLocation one = n.kind().oneOf().orElse(null);
+        if (one == null) return List.of(n);
+        List<Named> all = new ArrayList<>(kinds.stream()
+                .filter(k -> k.kind().oneOf().filter(one::equals).isPresent() && k.kind().count() > 0 && !k.kind().templates().isEmpty()).toList());
+        Util.shuffle(all, RandomSource.create(seed ^ (cycle + " " + one).hashCode() * 0x9E3779B97F4A7C15L));
+        return all;
     }
 
     /** As its data file has it, whatever a test has set. */

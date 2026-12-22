@@ -12,7 +12,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.SharedConstants;
 import net.minecraft.resources.ResourceLocation;
@@ -77,5 +80,24 @@ class MovingKindTest {
         assertTrue(parse("{\"templates\": [\"a:b\"], \"footing\": \"floating\", \"depth\": 3}").isError());
         assertEquals(1, parse("{\"templates\": [\"a:b\"], \"footing\": \"flat\", \"depth\": 1}").getOrThrow().depth());
         assertEquals(3, parse("{\"templates\": [\"a:b\"], \"footing\": \"dug\", \"depth\": 3}").getOrThrow().depth());
+    }
+
+    /** Each of those that share a turn is first on some maps, on the same one always the same; one that shares none is alone. */
+    @Test
+    void eachHasItsTurn() {
+        MovingKind shares = parse("{\"templates\": [\"a:b\"], \"footing\": \"floating\", \"one_of\": \"a:shared\"}").getOrThrow();
+        MovingKind alone = parse("{\"templates\": [\"a:b\"], \"footing\": \"dug\"}").getOrThrow();
+        MovingKind off = parse("{\"templates\": [], \"footing\": \"dug\", \"one_of\": \"a:shared\"}").getOrThrow();
+        List<MovingKinds.Named> all = new ArrayList<>(List.of(new MovingKinds.Named(ResourceLocation.parse("a:alone"), alone), new MovingKinds.Named(ResourceLocation.parse("a:off"), off)));
+        for (int i = 0; i < 4; i++) all.add(new MovingKinds.Named(ResourceLocation.parse("a:n" + i), shares));
+        assertEquals(List.of(all.getFirst()), MovingKinds.tried(all, all.getFirst(), 7, "here"));
+        Map<ResourceLocation, Integer> first = new HashMap<>();
+        for (int epoch = 0; epoch < 400; epoch++) {
+            List<MovingKinds.Named> tried = MovingKinds.tried(all, all.getLast(), 7, "here @" + epoch);
+            assertEquals(4, tried.size());
+            assertEquals(tried, MovingKinds.tried(all, all.get(2), 7, "here @" + epoch));
+            first.merge(tried.getFirst().id(), 1, Integer::sum);
+        }
+        assertTrue(first.size() == 4 && first.values().stream().allMatch(n -> n > 60), "first are " + first);
     }
 }

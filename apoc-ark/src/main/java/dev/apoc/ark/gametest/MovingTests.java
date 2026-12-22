@@ -19,6 +19,7 @@ import dev.apoc.lib.event.MovingStructureEvent;
 import dev.apoc.lib.service.MovingStructures;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,6 +38,7 @@ import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.IntTag;
@@ -161,7 +163,7 @@ public final class MovingTests {
 
     private static MovingKind kind(ResourceLocation template, Footing footing, int count, int depth, boolean asSaved) {
         return new MovingKind(List.of(template), footing, MovesWith.MAP, count, 0, 64, 48, 32, 2, 4, depth, UniformInt.of(LOW, HIGH), Optional.empty(),
-                Optional.empty(), Optional.empty(), asSaved);
+                Optional.empty(), Optional.empty(), asSaved, Optional.empty());
     }
 
     // ---- What is kept.
@@ -512,5 +514,57 @@ public final class MovingTests {
                     fallen[0].discard();
                 })
                 .thenSucceed();
+    }
+
+    // ---- One of several.
+
+    private static final String ONE_OF = BATCH + "_one_of";
+
+    @BeforeBatch(batch = ONE_OF)
+    public static void beforeOneOf(ServerLevel level) {
+        before(level);
+        MovingKind rock = kind(ROCK, Footing.FLOATING, 1, 0, true);
+        Map<ResourceLocation, MovingKind> kinds = new HashMap<>();
+        // Nothing is as far from the camp as "nowhere" would have to be; "none" has none come.
+        kinds.put(ApocArk.id("nowhere"), shared(rock, 1, 10 * RADIUS));
+        kinds.put(ApocArk.id("none"), shared(rock, 0, rock.distance()));
+        for (String name : List.of("one", "another")) kinds.put(ApocArk.id(name), shared(rock, 1, rock.distance()));
+        MovingKinds.override(kinds);
+    }
+
+    private static MovingKind shared(MovingKind k, int count, int distance) {
+        return new MovingKind(k.templates(), k.footing(), k.movesWith(), count, k.order(), distance, k.gap(), k.quiet(), k.step(), k.easedStep(), k.depth(),
+                k.height(), k.highGround(), k.staysWithout(), k.processors(), k.asSaved(), Optional.of(ApocArk.id("shared")));
+    }
+
+    @AfterBatch(batch = ONE_OF)
+    public static void afterOneOf(ServerLevel level) {
+        MovingJobs.forgetAll(level.getServer());
+        after(level);
+    }
+
+    /** Of kinds only one of which comes at a time one stands, on each map the first tried that finds a place, and the last map's is gone. */
+    @GameTest(template = ROOM, batch = ONE_OF, timeoutTicks = TIMEOUT)
+    public static void onlyOneOfThemComes(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        LandingArea area = LandingArea.current(server).orElseThrow();
+        MovingState state = MovingState.get(server);
+        GameTestSequence then = h.startSequence();
+        for (int epoch = 0; epoch < 5; epoch++) {
+            int e = epoch;
+            String cycle = area.key() + (e == 0 ? "" : " @" + e);
+            then.thenExecute(() -> EPOCH.set(e))
+                    .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(!MovingJobs.busy() && MovingKinds.all(server).stream()
+                            .allMatch(n -> state.done(n.id()).equals(Optional.of(cycle))), "not all are done with " + cycle)))
+                    .thenExecute(() -> {
+                        List<MovingKinds.Named> all = MovingKinds.all(server);
+                        ResourceLocation first = MovingKinds.tried(all, all.getFirst(), surface(h).getSeed(), cycle).stream().map(MovingKinds.Named::id)
+                                .filter(id -> !id.getPath().equals("nowhere")).findFirst().orElseThrow();
+                        List<Standing> standing = state.standing();
+                        h.assertTrue(standing.size() == 1 && standing.getFirst().whole() && standing.getFirst().cycle().equals(cycle)
+                                && standing.getFirst().kind().equals(first), "for " + cycle + " there stand " + standing + ", not one " + first);
+                    });
+        }
+        then.thenSucceed();
     }
 }
