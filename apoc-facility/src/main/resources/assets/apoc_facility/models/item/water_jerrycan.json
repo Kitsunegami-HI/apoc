@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/water_jerrycan"
+  "parent": "apoc_facility:block/water_jerrycan",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-0.07, 2.5, 0], "scale": [1.0, 1.0, 1.0]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 4.11, 0.04], "scale": [0.39, 0.39, 0.39]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, 2.21, 0.08], "scale": [0.78, 0.78, 0.78]}
+  }
 }

@@ -4,11 +4,11 @@
   "render_type": "minecraft:cutout_mipped",
   "textures": {"particle": "apoc_facility:block/bus_wreck", "all": "apoc_facility:block/bus_wreck"},
   "elements": [
-    {"from": [0, 5.6, 0], "to": [16, 6.2, 16], "faces": {"down": {"uv": [8.4917, 4.1463, 8.6118, 4.2662], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
-    {"from": [15.2, 15.9, 2], "to": [16, 16, 9.6], "faces": {"north": {"uv": [4.8813, 14.4, 4.9313, 14.4062], "texture": "#all"}, "west": {"uv": [5, 14.4, 5.475, 14.4062], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
-    {"from": [13.4, 13, 11.4], "to": [16, 16, 12.2], "faces": {"north": {"uv": [15.0938, 12.2188, 15.175, 12.3125], "texture": "#all"}, "south": {"uv": [15.25, 12.2188, 15.3313, 12.3125], "texture": "#all"}, "west": {"uv": [15.75, 12.2188, 15.775, 12.3125], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
+    {"from": [0, 5.6, 0], "to": [16, 6.2, 16], "faces": {"down": {"uv": [0.9605, 4.3025, 1.0805, 4.4225], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
+    {"from": [15.2, 15.9, 2], "to": [16, 16, 9.6], "faces": {"north": {"uv": [9.2875, 15.4, 9.3375, 15.4062], "texture": "#all"}, "west": {"uv": [9.4062, 15.4, 9.8812, 15.4062], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
+    {"from": [13.4, 13, 11.4], "to": [16, 16, 12.2], "faces": {"north": {"uv": [15.6875, 12.4688, 15.7688, 12.5625], "texture": "#all"}, "south": {"uv": [11.9688, 12.5, 12.05, 12.5938], "texture": "#all"}, "west": {"uv": [15.8438, 11.9375, 15.8688, 12.0312], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
   ],
   "quads": [
-    {"texture": "#all", "points": [[-2.8, 13, 4.4, 15.0625, 10.7812], [-2.8, 13, 24.6, 15.0625, 11.2863], [18.8, 13, 24.6, 15.6025, 11.2863], [18.8, 13, 4.4, 15.6025, 10.7812]], "ambientocclusion": false}
+    {"texture": "#all", "points": [[-2.8, 13, 4.4, 8.6562, 10.4688], [-2.8, 13, 24.6, 8.6562, 10.9738], [18.8, 13, 24.6, 9.1962, 10.9738], [18.8, 13, 4.4, 9.1962, 10.4688]], "ambientocclusion": false}
   ]
 }

@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/mess_table"
+  "parent": "apoc_facility:block/mess_table",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-0.03, -0.04, 0], "scale": [0.57, 0.57, 0.57]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.02, 2.99, 0.0], "scale": [0.25, 0.25, 0.25]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.04, -0.03, 0.0], "scale": [0.5, 0.5, 0.5]}
+  }
 }

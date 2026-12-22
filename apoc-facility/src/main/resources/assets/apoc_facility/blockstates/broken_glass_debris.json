@@ -1,20 +1,24 @@
 {
   "variants": {
-    "facing=north": {
-      "model": "apoc_facility:block/broken_glass_debris",
-      "y": 0
-    },
-    "facing=east": {
-      "model": "apoc_facility:block/broken_glass_debris",
-      "y": 90
-    },
-    "facing=south": {
-      "model": "apoc_facility:block/broken_glass_debris",
-      "y": 180
-    },
-    "facing=west": {
-      "model": "apoc_facility:block/broken_glass_debris",
-      "y": 270
-    }
+    "facing=north": [
+      {"model": "apoc_facility:block/broken_glass_debris_0"},
+      {"model": "apoc_facility:block/broken_glass_debris_1"},
+      {"model": "apoc_facility:block/broken_glass_debris_2"}
+    ],
+    "facing=east": [
+      {"model": "apoc_facility:block/broken_glass_debris_0", "y": 90},
+      {"model": "apoc_facility:block/broken_glass_debris_1", "y": 90},
+      {"model": "apoc_facility:block/broken_glass_debris_2", "y": 90}
+    ],
+    "facing=south": [
+      {"model": "apoc_facility:block/broken_glass_debris_0", "y": 180},
+      {"model": "apoc_facility:block/broken_glass_debris_1", "y": 180},
+      {"model": "apoc_facility:block/broken_glass_debris_2", "y": 180}
+    ],
+    "facing=west": [
+      {"model": "apoc_facility:block/broken_glass_debris_0", "y": 270},
+      {"model": "apoc_facility:block/broken_glass_debris_1", "y": 270},
+      {"model": "apoc_facility:block/broken_glass_debris_2", "y": 270}
+    ]
   }
 }

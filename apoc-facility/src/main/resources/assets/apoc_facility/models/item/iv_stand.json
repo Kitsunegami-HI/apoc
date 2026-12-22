@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/iv_stand"
+  "parent": "apoc_facility:block/iv_stand",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.11, -2.17, 0], "scale": [0.5, 0.5, 0.5]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.01, 2.25, -0.06], "scale": [0.16, 0.16, 0.16]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.02, -1.5, -0.12], "scale": [0.31, 0.31, 0.31]}
+  }
 }

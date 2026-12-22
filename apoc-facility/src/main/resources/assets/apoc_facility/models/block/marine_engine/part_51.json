@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/marine_engine", "all": "apoc_facility:block/marine_engine"},
+  "elements": [
+    {"from": [9, 0, 6], "to": [16, 2.8, 13], "faces": {"north": {"uv": [7.8438, 7.3438, 8.2812, 7.5187], "texture": "#all"}, "south": {"uv": [8.3438, 7.3438, 8.7812, 7.5187], "texture": "#all"}, "west": {"uv": [11.9375, 7.3438, 12.375, 7.5187], "texture": "#all"}, "up": {"uv": [2.875, 10.2188, 3.3125, 10.6562], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
+  ]
+}

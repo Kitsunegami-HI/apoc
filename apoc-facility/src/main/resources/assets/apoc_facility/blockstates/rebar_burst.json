@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "facing=north": {"model": "apoc_facility:block/rebar_burst"},
+    "facing=east": {"model": "apoc_facility:block/rebar_burst", "y": 90},
+    "facing=south": {"model": "apoc_facility:block/rebar_burst", "y": 180},
+    "facing=west": {"model": "apoc_facility:block/rebar_burst", "y": 270},
+    "facing=up": {"model": "apoc_facility:block/rebar_burst", "x": 270},
+    "facing=down": {"model": "apoc_facility:block/rebar_burst", "x": 90}
+  }
+}

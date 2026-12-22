@@ -4,9 +4,9 @@
   "render_type": "minecraft:cutout_mipped",
   "textures": {"particle": "apoc_facility:block/bus_wreck", "all": "apoc_facility:block/bus_wreck"},
   "elements": [
-    {"from": [0, 5.6, 0], "to": [16, 6.2, 16], "faces": {"down": {"uv": [8.4917, 3.4263, 8.6118, 3.5463], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
+    {"from": [0, 5.6, 0], "to": [16, 6.2, 16], "faces": {"down": {"uv": [0.9605, 3.5825, 1.0805, 3.7025], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
   ],
   "quads": [
-    {"texture": "#all", "points": [[-11.2, 13, 2.6, 3.625, 8.9375], [-11.2, 13, 27, 3.625, 9.5475], [27.2, 13, 27, 4.585, 9.5475], [27.2, 13, 2.6, 4.585, 8.9375]], "ambientocclusion": false}
+    {"texture": "#all", "points": [[-11.2, 13, 2.6, 9.4375, 9.75], [-11.2, 13, 27, 9.4375, 10.36], [27.2, 13, 27, 10.3975, 10.36], [27.2, 13, 2.6, 10.3975, 9.75]], "ambientocclusion": false}
   ]
 }

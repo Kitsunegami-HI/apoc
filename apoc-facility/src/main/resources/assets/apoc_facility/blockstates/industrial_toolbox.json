@@ -1,20 +1,20 @@
 {
   "variants": {
-    "facing=north": {
-      "model": "apoc_facility:block/industrial_toolbox",
-      "y": 0
-    },
-    "facing=east": {
-      "model": "apoc_facility:block/industrial_toolbox",
-      "y": 90
-    },
-    "facing=south": {
-      "model": "apoc_facility:block/industrial_toolbox",
-      "y": 180
-    },
-    "facing=west": {
-      "model": "apoc_facility:block/industrial_toolbox",
-      "y": 270
-    }
+    "facing=north": [
+      {"model": "apoc_facility:block/industrial_toolbox"},
+      {"model": "apoc_facility:block/industrial_toolbox_b"}
+    ],
+    "facing=east": [
+      {"model": "apoc_facility:block/industrial_toolbox", "y": 90},
+      {"model": "apoc_facility:block/industrial_toolbox_b", "y": 90}
+    ],
+    "facing=south": [
+      {"model": "apoc_facility:block/industrial_toolbox", "y": 180},
+      {"model": "apoc_facility:block/industrial_toolbox_b", "y": 180}
+    ],
+    "facing=west": [
+      {"model": "apoc_facility:block/industrial_toolbox", "y": 270},
+      {"model": "apoc_facility:block/industrial_toolbox_b", "y": 270}
+    ]
   }
 }

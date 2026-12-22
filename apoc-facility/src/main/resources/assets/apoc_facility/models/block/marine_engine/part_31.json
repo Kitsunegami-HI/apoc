@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/marine_engine", "all": "apoc_facility:block/marine_engine"},
+  "elements": [
+    {"from": [0, 0, 0], "to": [16, 1.4, 1], "faces": {"south": {"uv": [2.2188, 7.3438, 3.2188, 7.4313], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
+    {"from": [0, 0, 11], "to": [16, 1.4, 16], "faces": {"north": {"uv": [3.9062, 7.3438, 4.9062, 7.4313], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
+    {"from": [2, 0, 1], "to": [16, 1.4, 11], "faces": {"west": {"uv": [10.5625, 7.3438, 11.1875, 7.4313], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
+    {"from": [0, 1.4, 0], "to": [16, 2.8, 16], "faces": {"up": {"uv": [5.4688, 2.5938, 6.4688, 3.5937], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
+    {"from": [0, 2.8, 0], "to": [16, 12, 16], "faces": {"up": {"uv": [8, 2.3438, 9, 3.3438], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
+    {"from": [0, 12, 0.7], "to": [16, 16, 11.3], "faces": {"north": {"uv": [4.2812, 12.3125, 5.2812, 12.5625], "texture": "#all"}, "south": {"uv": [5.3438, 12.3125, 6.3438, 12.5625], "texture": "#all"}, "west": {"uv": [15.1562, 12.3125, 15.8187, 12.5625], "texture": "#all", "cullface": "west"}, "east": {"uv": [0.0312, 12.625, 0.6937, 12.875], "texture": "#all", "cullface": "east"}, "up": {"uv": [1.0938, 8.1875, 2.0938, 8.85], "texture": "#all", "cullface": "up"}}, "neoforge_data": {"ambient_occlusion": false}},
+    {"from": [0, 12, 12.7], "to": [16, 16, 16], "faces": {"north": {"uv": [6.4062, 12.3125, 7.4062, 12.5625], "texture": "#all"}, "west": {"uv": [0.7812, 12.625, 0.9875, 12.875], "texture": "#all", "cullface": "west"}, "east": {"uv": [1.9875, 12.625, 2.1937, 12.875], "texture": "#all", "cullface": "east"}, "up": {"uv": [2.1562, 8.1875, 3.1562, 8.3937], "texture": "#all", "cullface": "up"}}, "neoforge_data": {"ambient_occlusion": false}}
+  ]
+}

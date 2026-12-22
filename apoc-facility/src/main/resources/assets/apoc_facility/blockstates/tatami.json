@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "apoc_facility:block/tatami"},
+    "facing=east": {"model": "apoc_facility:block/tatami_x"},
+    "facing=south": {"model": "apoc_facility:block/tatami"},
+    "facing=west": {"model": "apoc_facility:block/tatami_x"}
+  }
+}

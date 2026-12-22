@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/port_warning_strobe_on"
+  "parent": "apoc_facility:block/port_warning_strobe_on",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [3.06, -0.84, 0], "scale": [1.0, 1.0, 1.0]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 3.32, -1.73], "scale": [0.4, 0.4, 0.4]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, 0.64, -3.47], "scale": [0.8, 0.8, 0.8]}
+  }
 }

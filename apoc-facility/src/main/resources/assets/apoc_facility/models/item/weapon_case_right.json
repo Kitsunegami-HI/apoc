@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/weapon_case_right"
+  "parent": "apoc_facility:block/weapon_case_right",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-0.1, 1.94, 0], "scale": [0.71, 0.71, 0.71]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 3.85, 0.06], "scale": [0.28, 0.28, 0.28]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [-0.01, 1.7, 0.12], "scale": [0.55, 0.55, 0.55]}
+  }
 }

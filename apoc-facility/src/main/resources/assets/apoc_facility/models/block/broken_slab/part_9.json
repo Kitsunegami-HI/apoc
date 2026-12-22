@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/broken_slab", "all": "apoc_facility:block/broken_slab"},
+  "quads": [
+    {"texture": "#all", "points": [[13.6371, -0.8114, 12.2889, 0.75, 13.8125], [13.138, -0.5384, 12.1365, 0.75, 13.8861], [12.8278, 0.9885, 15.8998, 1.2591, 13.8858], [13.3289, 0.6951, 15.9978, 1.2519, 13.8125]], "ambientocclusion": false}
+  ]
+}

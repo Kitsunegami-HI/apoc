@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/contraband_case"
+  "parent": "apoc_facility:block/contraband_case",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-0.12, 2.06, 0], "scale": [0.72, 0.72, 0.72]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 3.93, 0.07], "scale": [0.29, 0.29, 0.29]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, 1.87, 0.13], "scale": [0.58, 0.58, 0.58]}
+  }
 }

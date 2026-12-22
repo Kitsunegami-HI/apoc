@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "apoc_facility:block/bus_stop_sign"},
+    "facing=east": {"model": "apoc_facility:block/bus_stop_sign", "y": 90},
+    "facing=south": {"model": "apoc_facility:block/bus_stop_sign", "y": 180},
+    "facing=west": {"model": "apoc_facility:block/bus_stop_sign", "y": 270}
+  }
+}

@@ -1,20 +1,8 @@
 {
   "parent": "apoc_facility:block/safehouse_gate",
   "display": {
-    "gui": {
-      "rotation": [30, 225, 0],
-      "translation": [0.0, 0.0, 0],
-      "scale": [0.7, 0.7, 0.7]
-    },
-    "ground": {
-      "rotation": [0, 0, 0],
-      "translation": [0.0, 3.0, 0.0],
-      "scale": [0.25, 0.25, 0.25]
-    },
-    "fixed": {
-      "rotation": [0, 0, 0],
-      "translation": [0.0, 0.0, 0.0],
-      "scale": [0.5, 0.5, 0.5]
-    }
+    "gui": {"rotation": [30, 225, 0], "translation": [-0.3, 0.15, 0], "scale": [0.69, 0.69, 0.69]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 3.0, 0.15], "scale": [0.25, 0.25, 0.25]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, 0.0, 0.31], "scale": [0.5, 0.5, 0.5]}
   }
 }

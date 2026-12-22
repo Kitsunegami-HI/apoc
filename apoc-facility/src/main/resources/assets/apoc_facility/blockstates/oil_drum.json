@@ -1,20 +1,28 @@
 {
   "variants": {
-    "facing=north": {
-      "model": "apoc_facility:block/oil_drum",
-      "y": 0
-    },
-    "facing=east": {
-      "model": "apoc_facility:block/oil_drum",
-      "y": 90
-    },
-    "facing=south": {
-      "model": "apoc_facility:block/oil_drum",
-      "y": 180
-    },
-    "facing=west": {
-      "model": "apoc_facility:block/oil_drum",
-      "y": 270
-    }
+    "facing=north": [
+      {"model": "apoc_facility:block/oil_drum"},
+      {"model": "apoc_facility:block/oil_drum_b"},
+      {"model": "apoc_facility:block/oil_drum_c"},
+      {"model": "apoc_facility:block/oil_drum_d"}
+    ],
+    "facing=east": [
+      {"model": "apoc_facility:block/oil_drum", "y": 90},
+      {"model": "apoc_facility:block/oil_drum_b", "y": 90},
+      {"model": "apoc_facility:block/oil_drum_c", "y": 90},
+      {"model": "apoc_facility:block/oil_drum_d", "y": 90}
+    ],
+    "facing=south": [
+      {"model": "apoc_facility:block/oil_drum", "y": 180},
+      {"model": "apoc_facility:block/oil_drum_b", "y": 180},
+      {"model": "apoc_facility:block/oil_drum_c", "y": 180},
+      {"model": "apoc_facility:block/oil_drum_d", "y": 180}
+    ],
+    "facing=west": [
+      {"model": "apoc_facility:block/oil_drum", "y": 270},
+      {"model": "apoc_facility:block/oil_drum_b", "y": 270},
+      {"model": "apoc_facility:block/oil_drum_c", "y": 270},
+      {"model": "apoc_facility:block/oil_drum_d", "y": 270}
+    ]
   }
 }

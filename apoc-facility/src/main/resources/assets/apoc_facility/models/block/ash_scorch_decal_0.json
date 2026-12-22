@@ -1,0 +1,30 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:translucent",
+  "textures": {"particle": "apoc_facility:block/ash_scorch_decal_0", "all": "apoc_facility:block/ash_scorch_decal_0"},
+  "quads": [
+    {"texture": "#all", "points": [[0, 0.1, 0, 0.25, 0.25], [0, 0.1, 16, 0.25, 8.25], [16, 0.1, 16, 8.25, 8.25], [16, 0.1, 0, 8.25, 0.25]], "shade": false}
+  ],
+  "parts": [
+    {
+      "when": {"east": true},
+      "quads": [
+        {"texture": "#all", "points": [[9, 0.16, 0.8, 8.75, 0.25], [9, 0.16, 15.2, 8.75, 7.45], [23, 0.16, 15.2, 15.75, 7.45], [23, 0.16, 0.8, 15.75, 0.25]], "shade": false}
+      ]
+    },
+    {
+      "when": {"south": true},
+      "quads": [
+        {"texture": "#all", "points": [[0.8, 0.22, 9, 0.25, 8.75], [0.8, 0.22, 23, 0.25, 15.75], [15.2, 0.22, 23, 7.45, 15.75], [15.2, 0.22, 9, 7.45, 8.75]], "shade": false}
+      ]
+    },
+    {
+      "when": {"south": true, "east": true},
+      "quads": [
+        {"texture": "#all", "points": [[10, 0.28, 10, 8, 8.75], [10, 0.28, 22, 8, 14.75], [22, 0.28, 22, 14, 14.75], [22, 0.28, 10, 14, 8.75]], "shade": false}
+      ]
+    }
+  ],
+  "ambientocclusion": false
+}

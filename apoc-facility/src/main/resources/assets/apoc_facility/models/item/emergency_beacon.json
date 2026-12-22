@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/emergency_beacon_on"
+  "parent": "apoc_facility:block/emergency_beacon_on",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [3.59, -3.66, 0], "scale": [1.0, 1.0, 1.0]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 2.15, -2.01], "scale": [0.4, 0.4, 0.4]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, -1.7, -4.02], "scale": [0.79, 0.79, 0.79]}
+  }
 }

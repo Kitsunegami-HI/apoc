@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "apoc_facility:block/pipe_valve"},
+    "facing=east": {"model": "apoc_facility:block/pipe_valve", "y": 90},
+    "facing=south": {"model": "apoc_facility:block/pipe_valve", "y": 180},
+    "facing=west": {"model": "apoc_facility:block/pipe_valve", "y": 270}
+  }
+}

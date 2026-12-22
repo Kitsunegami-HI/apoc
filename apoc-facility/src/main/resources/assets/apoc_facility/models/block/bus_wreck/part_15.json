@@ -4,6 +4,6 @@
   "render_type": "minecraft:cutout_mipped",
   "textures": {"particle": "apoc_facility:block/bus_wreck", "all": "apoc_facility:block/bus_wreck"},
   "quads": [
-    {"texture": "#all", "points": [[5.2, 9.4, -8.6, 6.2812, 12.7394], [5.2, 9.4, 16, 7.8187, 12.7394], [10.2, 12.4, 16, 7.8187, 12.375], [10.2, 12.4, -2.6, 6.6562, 12.375]], "ambientocclusion": false}
+    {"texture": "#all", "points": [[5.2, 9.4, -8.6, 8.2812, 13.4582], [5.2, 9.4, 16, 9.8187, 13.4582], [10.2, 12.4, 16, 9.8187, 13.0938], [10.2, 12.4, -2.6, 8.6562, 13.0938]], "ambientocclusion": false}
   ]
 }

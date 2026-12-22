@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/marine_engine", "all": "apoc_facility:block/marine_engine"},
+  "elements": [
+    {"from": [0, 0, 0], "to": [8.5, 5, 16], "faces": {"east": {"uv": [2.6562, 11.1875, 3.6562, 11.5], "texture": "#all"}, "up": {"uv": [4.5, 1.6562, 5.0312, 2.6562], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
+    {"from": [0, 5, 0], "to": [5, 16, 16], "faces": {"east": {"uv": [11.2188, 5.8063, 12.2188, 6.4938], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
+    {"from": [5, 7, 0], "to": [5.8, 15.6, 2.6], "faces": {"south": {"uv": [4.8125, 9.5938, 4.8625, 10.1312], "texture": "#all"}, "east": {"uv": [12.4375, 8.9375, 12.6, 9.475], "texture": "#all"}, "up": {"uv": [8.2188, 9.35, 8.2688, 9.5125], "texture": "#all"}, "down": {"uv": [8.3438, 8.9375, 8.3938, 9.1], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
+    {"from": [5, 7, 5.4], "to": [5.8, 15.6, 14.6], "faces": {"north": {"uv": [5.1875, 9.5938, 5.2375, 10.1312], "texture": "#all"}, "south": {"uv": [5.3125, 9.5938, 5.3625, 10.1312], "texture": "#all"}, "east": {"uv": [13.75, 8.9375, 14.325, 9.475], "texture": "#all"}, "up": {"uv": [8.7188, 8.9375, 8.7688, 9.5125], "texture": "#all"}, "down": {"uv": [8.8438, 8.9375, 8.8938, 9.5125], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
+  ]
+}

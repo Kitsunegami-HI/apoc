@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/hospital_wayfinding_sign_clinic"
+  "parent": "apoc_facility:block/hospital_wayfinding_sign_clinic",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [4.8, -2.4, 0], "scale": [0.92, 0.92, 0.92]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 3.0, -2.11], "scale": [0.29, 0.29, 0.29]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, 0.0, -4.23], "scale": [0.57, 0.57, 0.57]}
+  }
 }

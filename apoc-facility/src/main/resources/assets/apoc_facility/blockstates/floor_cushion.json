@@ -1,0 +1,24 @@
+{
+  "variants": {
+    "facing=north": [
+      {"model": "apoc_facility:block/floor_cushion"},
+      {"model": "apoc_facility:block/floor_cushion_b"},
+      {"model": "apoc_facility:block/floor_cushion_c"}
+    ],
+    "facing=east": [
+      {"model": "apoc_facility:block/floor_cushion", "y": 90},
+      {"model": "apoc_facility:block/floor_cushion_b", "y": 90},
+      {"model": "apoc_facility:block/floor_cushion_c", "y": 90}
+    ],
+    "facing=south": [
+      {"model": "apoc_facility:block/floor_cushion", "y": 180},
+      {"model": "apoc_facility:block/floor_cushion_b", "y": 180},
+      {"model": "apoc_facility:block/floor_cushion_c", "y": 180}
+    ],
+    "facing=west": [
+      {"model": "apoc_facility:block/floor_cushion", "y": 270},
+      {"model": "apoc_facility:block/floor_cushion_b", "y": 270},
+      {"model": "apoc_facility:block/floor_cushion_c", "y": 270}
+    ]
+  }
+}

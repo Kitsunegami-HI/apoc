@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "apoc_facility:block/porthole"},
+    "facing=east": {"model": "apoc_facility:block/porthole", "y": 90},
+    "facing=south": {"model": "apoc_facility:block/porthole", "y": 180},
+    "facing=west": {"model": "apoc_facility:block/porthole", "y": 270}
+  }
+}

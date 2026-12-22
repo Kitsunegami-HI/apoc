@@ -1,0 +1,9 @@
+{
+  "variants": {
+    "": [
+      {"model": "apoc_facility:block/crate_stack"},
+      {"model": "apoc_facility:block/crate_stack_b"},
+      {"model": "apoc_facility:block/crate_stack_c"}
+    ]
+  }
+}

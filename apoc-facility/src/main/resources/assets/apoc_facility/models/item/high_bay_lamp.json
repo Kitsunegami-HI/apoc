@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/high_bay_lamp_on",
+  "display": {
+    "gui": {"rotation": [-24, 225, 0], "translation": [0, -0.6, 0], "scale": [0.72, 0.72, 0.72]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 2.53, 0.0], "scale": [0.28, 0.28, 0.28]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, -0.94, 0.0], "scale": [0.55, 0.55, 0.55]}
+  }
+}

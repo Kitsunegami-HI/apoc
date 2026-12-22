@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "apoc_facility:block/crane_seat"},
+    "facing=east": {"model": "apoc_facility:block/crane_seat", "y": 90},
+    "facing=south": {"model": "apoc_facility:block/crane_seat", "y": 180},
+    "facing=west": {"model": "apoc_facility:block/crane_seat", "y": 270}
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/cable_reel",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-0.48, 0.33, 0], "scale": [0.6, 0.6, 0.6]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.02, 3.06, 0.26], "scale": [0.25, 0.25, 0.25]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.04, 0.13, 0.52], "scale": [0.51, 0.51, 0.51]}
+  }
+}

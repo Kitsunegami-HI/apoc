@@ -1,100 +1,36 @@
 {
   "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
   "textures": {
-    "particle": "apoc_facility:block/mall_glass_pane",
-    "g": "apoc_facility:block/mall_glass_pane",
-    "p": "apoc_facility:block/brushed_aluminum"
+    "particle": "apoc_facility:block/mall_storefront_glass_side",
+    "all": "apoc_facility:block/mall_storefront_glass_side",
+    "pane": "apoc_facility:block/mall_glass_sheet"
   },
-  "elements": [
+  "ambientocclusion": false,
+  "sheets": {"pane": [8, 8]},
+  "quads": [
+    {"texture": "#pane", "points": [[8, 16, 0, 0, 0], [8, 0, 0, 0, 16], [8, 0, 8, 16, 16], [8, 16, 8, 16, 0]], "ambientocclusion": false},
+    {"texture": "#pane", "points": [[8, 16, 8, 0, 0], [8, 0, 8, 0, 16], [8, 0, 0, 16, 16], [8, 16, 0, 16, 0]], "ambientocclusion": false}
+  ],
+  "parts": [
     {
-      "from": [7.2, 1.5, 0],
-      "to": [8.8, 14.5, 8],
-      "faces": {
-        "north": {
-          "uv": [7.2, 1.5, 8.8, 14.5],
-          "texture": "#g"
-        },
-        "south": {
-          "uv": [7.2, 1.5, 8.8, 14.5],
-          "texture": "#g"
-        },
-        "east": {
-          "uv": [8, 1.5, 16, 14.5],
-          "texture": "#g"
-        },
-        "west": {
-          "uv": [0, 1.5, 8, 14.5],
-          "texture": "#g"
-        },
-        "up": {
-          "uv": [7.2, 0, 8.8, 8],
-          "texture": "#p"
-        },
-        "down": {
-          "uv": [7.2, 8, 8.8, 16],
-          "texture": "#p"
-        }
-      }
+      "when": {"north": false},
+      "elements": [
+        {"from": [6.9, 0, 0], "to": [9.1, 16, 1.1], "faces": {"north": {"uv": [0.25, 0.25, 1.35, 8.25], "texture": "#all", "cullface": "north"}, "south": {"uv": [2, 0.25, 3.1, 8.25], "texture": "#all"}, "west": {"uv": [3.75, 0.25, 4.3, 8.25], "texture": "#all"}, "east": {"uv": [5, 0.25, 5.55, 8.25], "texture": "#all"}}}
+      ]
     },
     {
-      "from": [7, 0, 0],
-      "to": [9, 1.5, 8],
-      "faces": {
-        "north": {
-          "uv": [7, 14.5, 9, 16],
-          "texture": "#p"
-        },
-        "south": {
-          "uv": [7, 14.5, 9, 16],
-          "texture": "#p"
-        },
-        "east": {
-          "uv": [8, 14.5, 16, 16],
-          "texture": "#p"
-        },
-        "west": {
-          "uv": [0, 14.5, 8, 16],
-          "texture": "#p"
-        },
-        "up": {
-          "uv": [7, 0, 9, 8],
-          "texture": "#p"
-        },
-        "down": {
-          "uv": [7, 8, 9, 16],
-          "texture": "#p"
-        }
-      }
+      "when": {"up": false},
+      "elements": [
+        {"from": [6.8, 14.7, 0], "to": [9.2, 16, 6.9], "faces": {"west": {"uv": [8.25, 8.75, 11.7, 9.4], "texture": "#all"}, "east": {"uv": [12.25, 8.75, 15.7, 9.4], "texture": "#all"}, "up": {"uv": [8.75, 0.25, 9.95, 3.7], "texture": "#all", "cullface": "up"}, "down": {"uv": [10.5, 0.25, 11.7, 3.7], "texture": "#all"}}}
+      ]
     },
     {
-      "from": [7, 14.5, 0],
-      "to": [9, 16, 8],
-      "faces": {
-        "north": {
-          "uv": [7, 0, 9, 1.5],
-          "texture": "#p"
-        },
-        "south": {
-          "uv": [7, 0, 9, 1.5],
-          "texture": "#p"
-        },
-        "east": {
-          "uv": [8, 0, 16, 1.5],
-          "texture": "#p"
-        },
-        "west": {
-          "uv": [0, 0, 8, 1.5],
-          "texture": "#p"
-        },
-        "up": {
-          "uv": [7, 0, 9, 8],
-          "texture": "#p"
-        },
-        "down": {
-          "uv": [7, 8, 9, 16],
-          "texture": "#p"
-        }
-      }
+      "when": {"down": false},
+      "elements": [
+        {"from": [6.2, 0, 0], "to": [9.8, 2.6, 6.9], "faces": {"west": {"uv": [0.25, 8.75, 3.7, 10.05], "texture": "#all"}, "east": {"uv": [4.25, 8.75, 7.7, 10.05], "texture": "#all"}, "up": {"uv": [6.25, 0.25, 8.05, 3.7], "texture": "#all"}}},
+        {"from": [6.9, 2.6, 0], "to": [9.1, 3.3, 6.9], "faces": {"west": {"uv": [0.25, 10.75, 3.7, 11.1], "texture": "#all"}, "east": {"uv": [4.25, 10.75, 7.7, 11.1], "texture": "#all"}, "up": {"uv": [12.25, 0.25, 13.35, 3.7], "texture": "#all"}}}
+      ]
     }
   ],
   "render_type": "minecraft:translucent"

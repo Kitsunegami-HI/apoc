@@ -1,20 +1,20 @@
 {
   "variants": {
-    "facing=north": {
-      "model": "apoc_facility:block/autoclave_sterilizer",
-      "y": 0
-    },
-    "facing=east": {
-      "model": "apoc_facility:block/autoclave_sterilizer",
-      "y": 90
-    },
-    "facing=south": {
-      "model": "apoc_facility:block/autoclave_sterilizer",
-      "y": 180
-    },
-    "facing=west": {
-      "model": "apoc_facility:block/autoclave_sterilizer",
-      "y": 270
-    }
+    "facing=north": [
+      {"model": "apoc_facility:block/autoclave_sterilizer"},
+      {"model": "apoc_facility:block/autoclave_sterilizer_b"}
+    ],
+    "facing=east": [
+      {"model": "apoc_facility:block/autoclave_sterilizer", "y": 90},
+      {"model": "apoc_facility:block/autoclave_sterilizer_b", "y": 90}
+    ],
+    "facing=south": [
+      {"model": "apoc_facility:block/autoclave_sterilizer", "y": 180},
+      {"model": "apoc_facility:block/autoclave_sterilizer_b", "y": 180}
+    ],
+    "facing=west": [
+      {"model": "apoc_facility:block/autoclave_sterilizer", "y": 270},
+      {"model": "apoc_facility:block/autoclave_sterilizer_b", "y": 270}
+    ]
   }
 }

@@ -1,5 +1,1 @@
-{
-  "textures": {
-    "particle": "apoc_facility:block/safehouse_gate"
-  }
-}
+{"textures": {"particle": "apoc_facility:block/safehouse_gate"}, "elements": []}

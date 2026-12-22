@@ -4,10 +4,10 @@
   "render_type": "minecraft:cutout_mipped",
   "textures": {"particle": "apoc_facility:block/ambulance", "all": "apoc_facility:block/ambulance"},
   "elements": [
-    {"from": [1.8, 10.2, 11], "to": [4.2, 12, 13.6], "faces": {"north": {"uv": [2.8125, 12.1875, 2.9625, 12.3], "texture": "#all"}, "south": {"uv": [3.0312, 12.1875, 3.1812, 12.3], "texture": "#all"}, "west": {"uv": [1.8125, 12.1875, 1.975, 12.3], "texture": "#all"}, "east": {"uv": [2.0625, 12.1875, 2.225, 12.3], "texture": "#all"}, "up": {"uv": [13.125, 11.7188, 13.275, 11.8812], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
+    {"from": [1.8, 10.2, 11], "to": [4.2, 12, 13.6], "faces": {"north": {"uv": [12.5, 10.9375, 12.65, 11.05], "texture": "#all"}, "south": {"uv": [12.7188, 10.9375, 12.8688, 11.05], "texture": "#all"}, "west": {"uv": [8.5312, 10.9375, 8.6937, 11.05], "texture": "#all"}, "east": {"uv": [11.75, 10.9375, 11.9125, 11.05], "texture": "#all"}, "up": {"uv": [15.6562, 10.4375, 15.8063, 10.6], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
   ],
   "quads": [
-    {"texture": "#all", "points": [[0, 9.6, -6, 1.5, 11.8788], [0, 9.6, 13.4, 2.7125, 11.8788], [2, 11.2, 13, 2.6875, 11.7188], [2, 11.2, -6, 1.5, 11.7188]], "ambientocclusion": false},
-    {"texture": "#all", "points": [[0, 9.6, 13.4, 4.7188, 12.1145], [1.6, 9.6, 15, 4.8602, 12.1145], [2, 11.2, 13, 4.7895, 11.9688], [2, 11.2, 13, 4.7895, 11.9688]], "ambientocclusion": false}
+    {"texture": "#all", "points": [[0, 9.6, -6, 4.9688, 10.6288], [0, 9.6, 13.4, 6.1813, 10.6288], [2, 11.2, 13, 6.1562, 10.4688], [2, 11.2, -6, 4.9688, 10.4688]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[0, 9.6, 13.4, 2.4688, 10.8645], [1.6, 9.6, 15, 2.6102, 10.8645], [2, 11.2, 13, 2.5395, 10.7188], [2, 11.2, 13, 2.5395, 10.7188]], "ambientocclusion": false}
   ]
 }

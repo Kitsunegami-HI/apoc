@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north,size=medium": {"model": "apoc_facility:block/concrete_rubble_medium"},
+    "facing=east,size=medium": {"model": "apoc_facility:block/concrete_rubble_medium", "y": 90},
+    "facing=south,size=medium": {"model": "apoc_facility:block/concrete_rubble_medium", "y": 180},
+    "facing=west,size=medium": {"model": "apoc_facility:block/concrete_rubble_medium", "y": 270},
+    "facing=north,size=small": {"model": "apoc_facility:block/concrete_rubble_small"},
+    "facing=east,size=small": {"model": "apoc_facility:block/concrete_rubble_small", "y": 90},
+    "facing=south,size=small": {"model": "apoc_facility:block/concrete_rubble_small", "y": 180},
+    "facing=west,size=small": {"model": "apoc_facility:block/concrete_rubble_small", "y": 270},
+    "facing=north,size=large": {"model": "apoc_facility:block/concrete_rubble_large"},
+    "facing=east,size=large": {"model": "apoc_facility:block/concrete_rubble_large", "y": 90},
+    "facing=south,size=large": {"model": "apoc_facility:block/concrete_rubble_large", "y": 180},
+    "facing=west,size=large": {"model": "apoc_facility:block/concrete_rubble_large", "y": 270}
+  }
+}

@@ -1,7 +1,15 @@
 {
-  "parent": "minecraft:block/cube_all",
-  "render_type": "minecraft:translucent",
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
   "textures": {
-    "all": "apoc_facility:block/reinforced_security_glass"
-  }
+    "all": "apoc_facility:block/reinforced_security_glass",
+    "particle": "apoc_facility:block/reinforced_security_glass",
+    "frame": "apoc_facility:block/reinforced_security_glass_frame"
+  },
+  "sheets": {"all": [8, 8], "frame": "joined"},
+  "render_type": "minecraft:translucent",
+  "elements": [
+    {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"north": {"texture": "#all", "cullface": "north"}, "south": {"texture": "#all", "cullface": "south"}, "east": {"texture": "#all", "cullface": "east"}, "west": {"texture": "#all", "cullface": "west"}, "up": {"texture": "#all", "cullface": "up"}, "down": {"texture": "#all", "cullface": "down"}}},
+    {"from": [-0.06, -0.06, -0.06], "to": [16.06, 16.06, 16.06], "faces": {"north": {"texture": "#frame", "cullface": "north"}, "south": {"texture": "#frame", "cullface": "south"}, "east": {"texture": "#frame", "cullface": "east"}, "west": {"texture": "#frame", "cullface": "west"}, "up": {"texture": "#frame", "cullface": "up"}, "down": {"texture": "#frame", "cullface": "down"}}}
+  ]
 }

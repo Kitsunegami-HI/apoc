@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/marine_engine", "all": "apoc_facility:block/marine_engine"},
+  "elements": [
+    {"from": [0, 0, 0], "to": [16, 5, 16], "faces": {"up": {"uv": [3.5, 3.6562, 4.5, 4.6562], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
+  ]
+}

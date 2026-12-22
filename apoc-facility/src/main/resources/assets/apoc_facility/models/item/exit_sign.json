@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/exit_sign_on"
+  "parent": "apoc_facility:block/exit_sign_on",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [4.63, -3.0, 0], "scale": [0.93, 0.93, 0.93]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 2.72, -2.29], "scale": [0.33, 0.33, 0.33]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, -0.55, -4.59], "scale": [0.65, 0.65, 0.65]}
+  }
 }

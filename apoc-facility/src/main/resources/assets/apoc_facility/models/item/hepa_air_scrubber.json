@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/hepa_air_scrubber_on"
+  "parent": "apoc_facility:block/hepa_air_scrubber_on",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.42, 0.3, 0], "scale": [0.66, 0.66, 0.66]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 3.25, -0.25], "scale": [0.28, 0.28, 0.28]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, 0.51, -0.51], "scale": [0.56, 0.56, 0.56]}
+  }
 }

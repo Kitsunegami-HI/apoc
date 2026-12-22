@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/xray_tunnel", "all": "apoc_facility:block/xray_tunnel"},
+  "elements": [
+    {"from": [1.6, 11, 0], "to": [16, 12.4, 16], "faces": {"west": {"uv": [11.5563, 14, 12.5563, 14.175], "texture": "#all"}, "up": {"uv": [10.9062, 1.2375, 11.8063, 3.2375], "texture": "#all"}, "down": {"uv": [13.4688, 1.2375, 14.3688, 3.2375], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
+  ],
+  "quads": [
+    {"texture": "#all", "points": [[2, 8, -5, 3.7812, 13], [9, 8, -5, 3.7812, 13.875], [9, 8, 9, 4.6562, 13.875], [2, 8, 9, 4.6562, 13]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[-11.2495, 8.4, 3.3166, 3.875, 10.5], [1.6931, 8.4, 9.6292, 3.875, 12.3], [2, 8.4, 9, 3.9188, 12.3], [-10.9426, 8.4, 2.6875, 3.9188, 10.5]], "ambientocclusion": false}
+  ]
+}
