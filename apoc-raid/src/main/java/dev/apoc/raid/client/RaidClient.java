@@ -2,12 +2,14 @@ package dev.apoc.raid.client;
 
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.arcade.ArcadePayloads;
+import dev.apoc.raid.client.nest.NestCoreRenderer;
 import dev.apoc.raid.collectible.NeuralyzerFlash;
 import dev.apoc.raid.corpse.Corpses;
 import dev.apoc.raid.director.SpawnMarkers;
 import dev.apoc.raid.food.RaidFoods;
 import dev.apoc.raid.loot.ContainerLook;
 import dev.apoc.raid.loot.Loot;
+import dev.apoc.raid.nest.Nesting;
 import dev.apoc.raid.search.SearchHints;
 import dev.apoc.raid.search.SearchMenu;
 import dev.apoc.raid.secure.SecureBoxMenu;
@@ -42,7 +44,9 @@ public final class RaidClient {
     static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(Corpses.TYPE.get(), CorpseRenderer::new);
         event.registerEntityRenderer(Corpses.MOB.get(), MobCorpseRenderer::new);
-        event.registerBlockEntityRenderer(SpawnMarkers.ENTITY.get(), context -> new SpawnMarkerRenderer());
+        event.registerEntityRenderer(Nesting.CORE.get(), NestCoreRenderer::new);
+        event.registerBlockEntityRenderer(SpawnMarkers.ENTITY.get(), context -> new MarkerRenderer<>(SpawnMarkers.ITEM, 1, 0.15f, 0.15f));
+        event.registerBlockEntityRenderer(Nesting.MARKER_ENTITY.get(), context -> new MarkerRenderer<>(Nesting.MARKER_ITEM, 0.8f, 0.2f, 1));
     }
 
     @SubscribeEvent

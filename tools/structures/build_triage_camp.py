@@ -194,6 +194,7 @@ def build_variant(variant: str) -> StructureBuilder:
             (21, 1, 15),   # East pathology lab tent (spawn_marker #1)
             (18, 1, 6),    # North staging beside ambulance (spawn_marker #2)
             (21, 1, 6),    # Front of field_generator
+            (24, 1, 15), (9, 1, 14),  # Where a nest may sit (nest_marker, triage_camp_nest)
             (6, 1, 4),     # North morgue / gurney area
         ],
         allow_weapons=False,

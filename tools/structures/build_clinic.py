@@ -293,6 +293,7 @@ def build_variant(variant: str) -> StructureBuilder:
         unlocked_targets=[
             (15, 2, 13),   # Triage lobby interior
             (8, 2, 11),    # SW exam & X-ray lab
+            (10, 2, 10), (26, 2, 10), (9, 2, 6),  # Where a nest may sit (nest_marker, clinic_nest)
             (8, 2, 5),     # NW staff corridor (spawn_marker #2)
             (16, 2, 5),    # Unlocked pharmacy interior
             (26, 2, 5),    # NE observation ward (spawn_marker #1)

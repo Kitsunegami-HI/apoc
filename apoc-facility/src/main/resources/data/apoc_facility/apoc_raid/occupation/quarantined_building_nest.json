@@ -1,0 +1,4 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
+  "sides": {"sampling": 1, "triage": 1, "hazmat": 1, "flat": 1, "none": 1}
+}

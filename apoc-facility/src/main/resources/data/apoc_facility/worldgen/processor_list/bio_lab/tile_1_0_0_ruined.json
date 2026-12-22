@@ -2,7 +2,8 @@
   "processors": [
     {"processor_type": "apoc_facility:ruin", "breaches": 3},
     {"processor_type": "apoc_facility:other_mods", "blocks": [
-      {"at": [16, 7, 22], "state": {"Name": "apoc_raid:spawn_marker"}}
+      {"at": [16, 7, 22], "state": {"Name": "apoc_raid:spawn_marker"}},
+      {"at": [4, 7, 24], "state": {"Name": "apoc_raid:nest_marker"}, "nbt": {"when": {"apoc_facility:bio_lab_nest": "specimens"}}}
     ]}
   ]
 }

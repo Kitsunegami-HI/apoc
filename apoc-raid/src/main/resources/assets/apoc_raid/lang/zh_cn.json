@@ -618,5 +618,21 @@
   "apoc_raid.collectible.strain_case.open": "箱温 -80 ℃。三支安瓿，没有一支结冰。",
   "apoc_raid.collectible.artificial_heart.reading": "左心室 %s 转/分，右心室 %s 转/分。没有脉搏。",
   "apoc_raid.collectible.ecmo.reading": "血流量 %s L/min，膜后血氧饱和度 %s%%。",
-  "apoc_raid.collectible.ecmo.no_patient": "报警：未检测到患者。"
+  "apoc_raid.collectible.ecmo.no_patient": "报警：未检测到患者。",
+  "block.apoc_raid.nest_marker": "巢穴标记",
+  "block.apoc_raid.nest_veins": "巢穴脉络",
+  "entity.apoc_raid.nest_core": "巢穴核心",
+  "door_jam.apoc_raid.nest_veins": "巢穴的脉络",
+  "apoc_raid.nest.sampled": "已经从它身上取过样了。",
+  "commands.apoc_raid.nest.no_kind": "没有这种巢穴：%s",
+  "commands.apoc_raid.nest.no_room": "这里放不下巢穴核心。",
+  "commands.apoc_raid.nest.none": "这个维度里没有巢穴。",
+  "commands.apoc_raid.nest.placed": "巢穴 %1$s 来到了 %2$s，脉络会在没人看着的地方长出来。",
+  "commands.apoc_raid.nest.info": "%1$s，核心在 %2$s，%3$s，脉络 %4$s 格，卡住 %5$s 扇门，警觉 %6$s",
+  "commands.apoc_raid.nest.cleared": "%s 的巢穴正在清掉。",
+  "subtitles.apoc_raid.nest.heartbeat": "巢穴心跳",
+  "subtitles.apoc_raid.nest.scream": "巢穴尖啸",
+  "subtitles.apoc_raid.nest.tear": "脉络被扯断",
+  "subtitles.apoc_raid.nest.hurt": "巢穴抽搐",
+  "subtitles.apoc_raid.nest.burst": "巢穴爆开"
 }

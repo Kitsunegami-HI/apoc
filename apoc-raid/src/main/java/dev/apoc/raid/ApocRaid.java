@@ -31,6 +31,7 @@ import dev.apoc.raid.loot.MedicalLoot;
 import dev.apoc.raid.loot.MilitaryGoods;
 import dev.apoc.raid.loot.world.SearchableBlocks;
 import dev.apoc.raid.region.RegionType;
+import dev.apoc.raid.nest.Nesting;
 import dev.apoc.raid.region.RaidRegionQuery;
 import dev.apoc.raid.search.SearchHints;
 import dev.apoc.raid.search.SearchMenu;
@@ -98,6 +99,7 @@ public final class ApocRaid {
         Disasters.register(modBus);
         DirectorIndex.register(modBus);
         SpawnMarkers.register(modBus);
+        Nesting.register(modBus);
         // raid owns regions; the other mods ask through the lib.
         ApocServices.provide(RegionQuery.KEY, RaidRegionQuery.INSTANCE, MODID);
         // ...and players' own difficulty (#87, lib 1.2.0).

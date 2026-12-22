@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
@@ -37,8 +38,13 @@ public class SpawnMarkerBlock extends BaseEntityBlock implements SimpleWaterlogg
     }
 
     @Override
-    protected MapCodec<SpawnMarkerBlock> codec() {
+    protected MapCodec<? extends SpawnMarkerBlock> codec() {
         return CODEC;
+    }
+
+    /** What one holds to see and touch it. */
+    protected Item held() {
+        return SpawnMarkers.ITEM.get();
     }
 
     @Override
@@ -58,7 +64,7 @@ public class SpawnMarkerBlock extends BaseEntityBlock implements SimpleWaterlogg
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return context.isHoldingItem(SpawnMarkers.ITEM.get()) ? Shapes.block() : Shapes.empty();
+        return context.isHoldingItem(held()) ? Shapes.block() : Shapes.empty();
     }
 
     @Override

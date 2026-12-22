@@ -1,0 +1,4 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
+  "sides": {"morgue": 1, "trauma": 1, "ward": 1, "pathology": 1, "none": 4}
+}

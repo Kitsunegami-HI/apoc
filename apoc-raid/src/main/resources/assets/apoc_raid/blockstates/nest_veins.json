@@ -1,0 +1,598 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "north": "true"
+      },
+      "apply": [
+        {
+          "model": "apoc_raid:block/nest_veins/0"
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/0_90"
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/0_180"
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/0_270"
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/1"
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/1_90"
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/1_180"
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/1_270"
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/2"
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/2_90"
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/2_180"
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/2_270"
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/3"
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/3_90"
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/3_180"
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/3_270"
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/4"
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/4_90"
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/4_180"
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/4_270"
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/5"
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/5_90"
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/5_180"
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/5_270"
+        }
+      ]
+    },
+    {
+      "when": {
+        "east": "true"
+      },
+      "apply": [
+        {
+          "model": "apoc_raid:block/nest_veins/0",
+          "y": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/0_90",
+          "y": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/0_180",
+          "y": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/0_270",
+          "y": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/1",
+          "y": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/1_90",
+          "y": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/1_180",
+          "y": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/1_270",
+          "y": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/2",
+          "y": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/2_90",
+          "y": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/2_180",
+          "y": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/2_270",
+          "y": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/3",
+          "y": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/3_90",
+          "y": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/3_180",
+          "y": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/3_270",
+          "y": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/4",
+          "y": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/4_90",
+          "y": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/4_180",
+          "y": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/4_270",
+          "y": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/5",
+          "y": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/5_90",
+          "y": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/5_180",
+          "y": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/5_270",
+          "y": 90
+        }
+      ]
+    },
+    {
+      "when": {
+        "south": "true"
+      },
+      "apply": [
+        {
+          "model": "apoc_raid:block/nest_veins/0",
+          "y": 180
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/0_90",
+          "y": 180
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/0_180",
+          "y": 180
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/0_270",
+          "y": 180
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/1",
+          "y": 180
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/1_90",
+          "y": 180
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/1_180",
+          "y": 180
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/1_270",
+          "y": 180
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/2",
+          "y": 180
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/2_90",
+          "y": 180
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/2_180",
+          "y": 180
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/2_270",
+          "y": 180
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/3",
+          "y": 180
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/3_90",
+          "y": 180
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/3_180",
+          "y": 180
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/3_270",
+          "y": 180
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/4",
+          "y": 180
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/4_90",
+          "y": 180
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/4_180",
+          "y": 180
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/4_270",
+          "y": 180
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/5",
+          "y": 180
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/5_90",
+          "y": 180
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/5_180",
+          "y": 180
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/5_270",
+          "y": 180
+        }
+      ]
+    },
+    {
+      "when": {
+        "west": "true"
+      },
+      "apply": [
+        {
+          "model": "apoc_raid:block/nest_veins/0",
+          "y": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/0_90",
+          "y": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/0_180",
+          "y": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/0_270",
+          "y": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/1",
+          "y": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/1_90",
+          "y": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/1_180",
+          "y": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/1_270",
+          "y": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/2",
+          "y": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/2_90",
+          "y": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/2_180",
+          "y": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/2_270",
+          "y": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/3",
+          "y": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/3_90",
+          "y": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/3_180",
+          "y": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/3_270",
+          "y": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/4",
+          "y": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/4_90",
+          "y": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/4_180",
+          "y": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/4_270",
+          "y": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/5",
+          "y": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/5_90",
+          "y": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/5_180",
+          "y": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/5_270",
+          "y": 270
+        }
+      ]
+    },
+    {
+      "when": {
+        "up": "true"
+      },
+      "apply": [
+        {
+          "model": "apoc_raid:block/nest_veins/0",
+          "x": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/0_90",
+          "x": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/0_180",
+          "x": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/0_270",
+          "x": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/1",
+          "x": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/1_90",
+          "x": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/1_180",
+          "x": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/1_270",
+          "x": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/2",
+          "x": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/2_90",
+          "x": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/2_180",
+          "x": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/2_270",
+          "x": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/3",
+          "x": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/3_90",
+          "x": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/3_180",
+          "x": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/3_270",
+          "x": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/4",
+          "x": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/4_90",
+          "x": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/4_180",
+          "x": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/4_270",
+          "x": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/5",
+          "x": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/5_90",
+          "x": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/5_180",
+          "x": 270
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/5_270",
+          "x": 270
+        }
+      ]
+    },
+    {
+      "when": {
+        "down": "true"
+      },
+      "apply": [
+        {
+          "model": "apoc_raid:block/nest_veins/0",
+          "x": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/0_90",
+          "x": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/0_180",
+          "x": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/0_270",
+          "x": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/1",
+          "x": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/1_90",
+          "x": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/1_180",
+          "x": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/1_270",
+          "x": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/2",
+          "x": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/2_90",
+          "x": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/2_180",
+          "x": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/2_270",
+          "x": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/3",
+          "x": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/3_90",
+          "x": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/3_180",
+          "x": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/3_270",
+          "x": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/4",
+          "x": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/4_90",
+          "x": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/4_180",
+          "x": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/4_270",
+          "x": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/5",
+          "x": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/5_90",
+          "x": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/5_180",
+          "x": 90
+        },
+        {
+          "model": "apoc_raid:block/nest_veins/5_270",
+          "x": 90
+        }
+      ]
+    }
+  ]
+}

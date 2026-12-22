@@ -311,6 +311,7 @@ def build_variant(variant: str) -> StructureBuilder:
         unlocked_targets=[
             (17, 2, 27),   # Inside decon shower tunnel
             (17, 2, 18),   # 1F lobby
+            (11, 2, 11), (25, 2, 8), (25, 8, 8), (15, 8, 20),  # Where a nest may sit (nest_marker, quarantined_building_nest)
             (11, 2, 17),   # 1F rapid sampling lab
             (24, 2, 15),   # 1F triage ward (spawn_marker #1)
             (17, 8, 10),   # 2F outside rare isolation vault door

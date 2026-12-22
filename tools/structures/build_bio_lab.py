@@ -45,6 +45,13 @@ SPAWN_MARKERS = [
     (48, -26, 22),  # B2 cryo synthesis approach
     (23, -26, 48),  # B2 purple containment approach
 ]
+# Where an infected building's nest may sit, one of these at a time or none (raid's occupation, even odds of none):
+NEST_MARKERS = [
+    (9, -10, 47, {"when": {"apoc_facility:bio_lab_nest": "isolation"}}),  # B1 medical isolation bay
+    (35, -10, 53, {"when": {"apoc_facility:bio_lab_nest": "incubators"}}),  # B1 south hall
+    (13, -26, 12, {"when": {"apoc_facility:bio_lab_nest": "synthesis"}}),  # B2 northwest hall
+    (36, -26, 24, {"when": {"apoc_facility:bio_lab_nest": "specimens"}}),  # B2 middle hall
+]
 SURGERY_BEDS = [
     (10, -10, 49, "east", "apoc_medical:surgery_bed"),
 ]
@@ -438,6 +445,7 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int]]:
         ],
         allow_weapons=False,
         allow_radiation=True,
+        hanging=2,
     )
     return w, (unlocked_cnt, locked_cnt)
 
@@ -460,6 +468,7 @@ def main() -> None:
             pool_prefix=f"apoc_facility:bio_lab/{variant}",
             processor_prefix="apoc_facility:bio_lab",
             spawn_markers=SPAWN_MARKERS,
+            nest_markers=NEST_MARKERS,
             surgery_beds=SURGERY_BEDS,
             ruin_breaches=3,
             write_pools_and_processors=True,

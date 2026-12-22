@@ -7,7 +7,7 @@
         "element_type": "minecraft:single_pool_element",
         "location": "apoc_facility:bio_lab/desert/tile_0_0_0",
         "projection": "rigid",
-        "processors": "apoc_facility:ruined"
+        "processors": "apoc_facility:bio_lab/tile_0_0_0_ruined"
       }
     }
   ]

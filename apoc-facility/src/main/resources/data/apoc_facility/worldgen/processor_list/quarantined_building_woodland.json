@@ -11,6 +11,10 @@
         {"at": [24, 2, 15], "state": {"Name": "apoc_raid:spawn_marker"}},
         {"at": [13, 8, 17], "state": {"Name": "apoc_raid:spawn_marker"}},
         {"at": [23, 8, 18], "state": {"Name": "apoc_raid:spawn_marker"}},
+        {"at": [11, 2, 11], "state": {"Name": "apoc_raid:nest_marker"}, "nbt": {"when": {"apoc_facility:quarantined_building_nest": "sampling"}}},
+        {"at": [25, 2, 8], "state": {"Name": "apoc_raid:nest_marker"}, "nbt": {"when": {"apoc_facility:quarantined_building_nest": "triage"}}},
+        {"at": [25, 8, 8], "state": {"Name": "apoc_raid:nest_marker"}, "nbt": {"when": {"apoc_facility:quarantined_building_nest": "hazmat"}}},
+        {"at": [15, 8, 20], "state": {"Name": "apoc_raid:nest_marker"}, "nbt": {"when": {"apoc_facility:quarantined_building_nest": "flat"}}},
         {"at": [11, 8, 22], "state": {"Name": "apoc_medical:folding_surgery_bed", "Properties": {"facing": "south", "part": "head"}}},
         {"at": [11, 8, 21], "state": {"Name": "apoc_medical:folding_surgery_bed", "Properties": {"facing": "south", "part": "foot"}}}
       ]
