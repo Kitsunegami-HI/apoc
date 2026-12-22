@@ -6,6 +6,7 @@ import dev.apoc.fx.ScreenCover;
 import dev.apoc.fx.ScreenFx;
 import dev.apoc.fx.Smokes;
 import dev.apoc.gear.ApocGear;
+import dev.apoc.lib.event.FireEvent;
 import dev.apoc.lib.event.NoiseEvent;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -245,6 +246,7 @@ public class HazardZoneEntity extends Entity {
                 target.hurt(OrdnanceDamage.hazard(serverLevel, OrdnanceDamage.MOLOTOV_FIRE, owner), damagePerPulse);
                 target.igniteForSeconds(5);
             }
+            FireEvent.post(serverLevel, center, r, 2.4, owner);
         }
         if (age % 20 == 1) {
             serverLevel.playSound(null, getX(), getY(), getZ(),

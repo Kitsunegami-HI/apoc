@@ -1,0 +1,4 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
+  "sides": {"exam": 1, "surgery": 1, "corridor": 1, "none": 7}
+}

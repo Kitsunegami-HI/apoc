@@ -14,7 +14,8 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // -PraidScenes=corpse: corpses in each pose, and how they lie where there is little room (CorpseScenes);
 // -PraidScenes=pickup: a pickup called to its pad, waiting there, and gone (PickupScenes);
 // -PraidScenes=hint: the hint under the crosshair of what may be searched, and a container's marks in creative (HintScenes);
-// -PraidScenes=supply: a supply crate in the air, landing, on the ground, open, and its smoke from far off (SupplyScenes).
+// -PraidScenes=supply: a supply crate in the air, landing, on the ground, open, and its smoke from far off (SupplyScenes);
+// -PraidScenes=nest: a nest grown in a building, its core, and its end (NestScenes).
 // -PfxSeed=<dir>: as for apoc-fx (README): run/mods and run/shaderpacks are made to match <dir>/mods and <dir>/shaderpacks,
 // and <dir>/config is copied over run/config, to photograph the same scenes over Sodium and Iris with a shader pack.
 neoForge {

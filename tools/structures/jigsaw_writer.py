@@ -311,8 +311,9 @@ class VoxelWorld:
         )
         assert ok_side, f"Generator at {(gx, gy, gz)} needs at least one clear adjacent lateral side"
 
-    def assert_no_floating_blocks(self) -> None:
-        """Assert every placed non-air/non-void block connects in 6 directions to y <= 0 (ground/waterline)."""
+    def assert_no_floating_blocks(self, hanging: int = 0) -> None:
+        """Assert every placed non-air/non-void block connects in 6 directions to y <= 0 (ground/waterline), but for as many as
+        ``hanging``, which are known to hang free (older buildings, from before this was looked at)."""
         placed = {
             pos: name for pos, (name, _props, _nbt) in self.cells.items()
             if name not in ("minecraft:air", "minecraft:structure_void")
@@ -328,7 +329,7 @@ class VoxelWorld:
                     visited.add(nxt)
                     q.append(nxt)
         floating = sorted(pos for pos in placed if pos not in visited)
-        if floating:
+        if len(floating) > hanging:
             sample = ", ".join(f"{p}={placed[p]}" for p in floating[:20])
             raise AssertionError(f"Found {len(floating)} floating block(s) disconnected from y<=0: {sample}")
 
@@ -339,6 +340,7 @@ class VoxelWorld:
         unlocked_targets: list[tuple[int, int, int]],
         allow_weapons: bool = False,
         allow_radiation: bool = False,
+        hanging: int = 0,
     ) -> tuple[int, int]:
         """Run full namespace, blockstate, vault seal, keycard reader, walkability, and container count checks."""
         self.auto_connect_blocks()
@@ -416,7 +418,7 @@ class VoxelWorld:
         for tgt in unlocked_targets:
             assert tgt in walked, f"Unlocked target {tgt} is unreachable from {entrance_seed}"
 
-        self.assert_no_floating_blocks()
+        self.assert_no_floating_blocks(hanging)
         unlocked_cnt, locked_cnt = 0, 0
         for pos, (name, props, _) in self.cells.items():
             if is_searchable_container(name, props):
@@ -497,6 +499,7 @@ def export_jigsaw_tiles(
     ruin_breaches: int,
     write_pools_and_processors: bool = True,
     include_ruined: bool = True,
+    nest_markers: list[tuple[int, int, int, dict]] = (),
 ) -> list[dict]:
     """Slice global VoxelWorld into <=48^3 Jigsaw tiles, stitch seams, and optionally emit pools & processor_lists."""
     raw: dict[tuple[int, int, int], tuple[dict, dict, tuple[int, int, int]]] = {}
@@ -621,6 +624,17 @@ def export_jigsaw_tiles(
         if data:
             swap["nbt"] = data
         swaps_by_tile.setdefault(f"tile_{tk[0]}_{tk[1]}_{tk[2]}", []).append(swap)
+
+    for x, y, z, data in nest_markers:
+        # Where raid's nest may sit (巢穴), and when: a core two blocks across needs room all round, and floor under it.
+        for dx in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                assert all(world.get(x + dx, y + dy, z + dz)[0] == "minecraft:air" for dy in (0, 1)), f"No room for a nest at {(x, y, z)}"
+        assert world.get(x, y - 1, z)[0] in FULL_CUBE_BLOCKS, f"Nest marker {(x, y, z)} stands on {world.get(x, y - 1, z)[0]}"
+        tk = tile_of_fn(x, y, z)
+        ox, oy, oz, _, _, _ = tile_bounds_fn(*tk)
+        swaps_by_tile.setdefault(f"tile_{tk[0]}_{tk[1]}_{tk[2]}", []).append(
+            {"at": [x - ox, y - oy, z - oz], "state": {"Name": "apoc_raid:nest_marker"}, "nbt": data})
 
     for hx, hy, hz, facing, bed_id in surgery_beds:
         fdx, _, fdz = OPEN_DELTA[OPP[facing]]

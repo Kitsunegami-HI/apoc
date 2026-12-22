@@ -1,5 +1,6 @@
 package dev.apoc.gear.ordnance;
 
+import dev.apoc.lib.event.FireEvent;
 import dev.apoc.lib.event.NoiseEvent;
 import java.util.Comparator;
 import java.util.Optional;
@@ -397,6 +398,7 @@ public class ThrownOrdnanceEntity extends Projectile implements ItemSupplier {
                 target.hurt(OrdnanceDamage.hazard(serverLevel, OrdnanceDamage.THERMITE_FIRE, getOwner()), spec.maxDamage);
                 target.igniteForSeconds(4);
             }
+            FireEvent.post(serverLevel, center, spec.radius, spec.radius, getOwner());
         }
         if ((activeTicks - 1) % 25 == 0) {
             OrdnanceBlast.breakBreakables(serverLevel, ownerInfo(), center, 1.8);

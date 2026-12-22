@@ -5,7 +5,8 @@
       {"at": [28, 2, 16], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"occupation": "apoc_facility:mega_mall", "side": "infected"}},
       {"at": [18, 8, 8], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"occupation": "apoc_facility:mega_mall", "side": "infected"}},
       {"at": [29, 2, 16], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"pool": "apoc_mobs:bandits/mall", "count": [1, 2], "occupation": "apoc_facility:mega_mall", "side": "bandits"}},
-      {"at": [19, 8, 8], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"pool": "apoc_mobs:bandits/mall", "count": [1, 2], "occupation": "apoc_facility:mega_mall", "side": "bandits"}}
+      {"at": [19, 8, 8], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"pool": "apoc_mobs:bandits/mall", "count": [1, 2], "occupation": "apoc_facility:mega_mall", "side": "bandits"}},
+      {"at": [31, 8, 0], "state": {"Name": "apoc_raid:nest_marker"}, "nbt": {"when": {"apoc_facility:mega_mall": "infected", "apoc_facility:mega_mall_nest": "west"}}}
     ]}
   ]
 }

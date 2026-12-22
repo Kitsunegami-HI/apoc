@@ -29,6 +29,11 @@ final class NoiseTestHooks {
         return List.copyOf(HEARD);
     }
 
+    /** What is heard from here on is counted alone; only for a test in a batch of its own. */
+    static synchronized void forget() {
+        HEARD.clear();
+    }
+
     @SubscribeEvent
     static synchronized void hear(NoiseEvent event) {
         HEARD.add(event);

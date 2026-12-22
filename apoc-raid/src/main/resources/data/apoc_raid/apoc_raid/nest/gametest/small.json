@@ -1,0 +1,11 @@
+{
+  "health": 30,
+  "reach": 10,
+  "veins": 220,
+  "thick": 6,
+  "strands": 4,
+  "doors": 1,
+  "loot": 300,
+  "wave": {"least": 3, "most": 3},
+  "miasma": -7
+}
