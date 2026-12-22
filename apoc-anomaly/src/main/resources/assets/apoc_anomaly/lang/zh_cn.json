@@ -12,7 +12,12 @@
   "item.apoc_anomaly.glow_icosahedron.tip.1": "二十个面没有一处磨损，里面的光随心跳明灭",
   "item.apoc_anomaly.glow_icosahedron.tip.2": "离得近的人都会受到辐射",
   "death.attack.apoc_anomaly.crushed": "%1$s被死亡区压碎了",
+  "death.attack.apoc_anomaly.struck": "%1$s被球状闪电击中了",
   "subtitles.apoc_anomaly.crusher.hum": "死亡区：低鸣",
   "subtitles.apoc_anomaly.crusher.goes_off": "死亡区：合拢",
-  "subtitles.apoc_anomaly.crusher.returns": "死亡区：重新聚拢"
+  "subtitles.apoc_anomaly.crusher.returns": "死亡区：重新聚拢",
+  "subtitles.apoc_anomaly.ball_lightning.hum": "球状闪电：噼啪作响",
+  "subtitles.apoc_anomaly.ball_lightning.goes_off": "球状闪电：落雷",
+  "subtitles.apoc_anomaly.ball_lightning.returns": "球状闪电：重新聚起",
+  "subtitles.apoc_anomaly.echo.again": "回声：刚才的动静"
 }

@@ -6,6 +6,9 @@
   "mixins": [
     "WalkNodeEvaluatorMixin"
   ],
+  "client": [
+    "ChannelSource"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

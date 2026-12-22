@@ -62,6 +62,8 @@ public final class AnomalyScenes {
         GROUPS.put("crusher", CrusherScenes::all);
         GROUPS.put("relics", RelicScenes::all);
         GROUPS.put("spot", SpotScenes::all);
+        GROUPS.put("lightning", LightningScenes::all);
+        GROUPS.put("echo", EchoScenes::all);
     }
 
     static final int X = 256, Y = -60, Z = 256;

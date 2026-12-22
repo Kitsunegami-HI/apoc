@@ -1,0 +1,11 @@
+{
+  "behaviour": {
+    "type": "apoc_anomaly:echo",
+    "delay": 240,
+    "volume": 0.6
+  },
+  "shape": {
+    "form": "ball",
+    "radius": 14
+  }
+}

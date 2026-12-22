@@ -120,12 +120,106 @@ def crusher_returns():
     return finish(y, 0.5, fade=0.3)
 
 
+# ---- Ball lightning.
+
+def snaps(rng, x, when, loud, low=1500, high=9000):
+    """Adds to x a small electric snap at each of the times in when, in seconds, as loud as loud says; round its end if it runs over."""
+    for at, a in zip(when, loud):
+        n = int(FS * rng.uniform(0.002, 0.014))
+        t = np.arange(n) / FS
+        snap = rng.standard_normal(n) * np.exp(-t / (n / FS) * 6) + 0.6 * np.sin(TAU * rng.uniform(low, high) * t) * np.exp(-t / 0.0015)
+        i = np.arange(int(at * FS), int(at * FS) + n) % len(x)
+        x[i] += a * snap
+
+
+def ball_lightning_hum():
+    """The hum of a mains transformer, uneven, and snaps over it: singly, and now and then a run of them."""
+    rng, seconds = np.random.default_rng(63), 7
+    t = clock(seconds)
+    y = np.zeros_like(t)
+    uneven = 1 + 0.45 * loop_noise(rng, len(t), 0.5, 6)
+    for k, a in ((1, 0.5), (2, 1.0), (3, 0.35), (4, 0.6), (6, 0.34), (8, 0.22), (10, 0.15), (14, 0.09)):
+        y += 0.2 * a * uneven * np.sin(TAU * whole(50.4, seconds) * k * t + rng.uniform(0, TAU))
+    # What air sounds like with too much in it: a hiss that comes and goes with the hum.
+    y += 0.09 * loop_noise(rng, len(t), 2600, 9500) * (0.55 + 0.45 * np.sin(TAU * whole(50.4, seconds) * 2 * t)) * np.clip(uneven, 0, 2)
+    crackle = np.zeros_like(t)
+    singly = np.cumsum(rng.exponential(0.055, 400))
+    singly = singly[singly < seconds]
+    snaps(rng, crackle, singly, rng.uniform(0.15, 1, len(singly)) ** 2)
+    for start in (0.7, 2.2, 3.1, 4.9, 6.2):
+        run = start + np.cumsum(rng.exponential(0.011, rng.integers(9, 26)))
+        snaps(rng, crackle, run, rng.uniform(0.4, 1.3, len(run)))
+    y += 0.5 * crackle
+    return finish(y, 0.6, loops=True)
+
+
+def ball_lightning_goes_off():
+    """The crack of a bolt right there, torn a little, and its thunder going off round the walls."""
+    rng = np.random.default_rng(17)
+    t = clock(3.0)
+    y = np.zeros_like(t)
+    # Not one crack but a few hard on each other, as each length of the bolt is as far off as it is.
+    for at, a, long in ((0.0, 1.0, 0.012), (0.017, 0.7, 0.02), (0.048, 0.85, 0.016), (0.081, 0.5, 0.03), (0.13, 0.35, 0.03)):
+        on = t >= at
+        y += 3.2 * a * noise(rng, len(t), 500, 14000) * np.exp(-np.clip(t - at, 0, None) / long) * on
+        y += 2.4 * a * np.sin(TAU * (70 * (t - at) + 5 * (1 - np.exp(-np.clip(t - at, 0, None) / 0.03)))) * np.exp(-np.clip(t - at, 0, None) / 0.09) * on
+    tear = np.exp(-t / 0.16) * (0.5 + 0.5 * np.sign(noise(rng, len(t), 30, 160)))
+    y += 1.2 * noise(rng, len(t), 900, 7000) * tear
+    rolls = np.exp(-t / 0.75) * (0.6 + 0.4 * np.clip(noise(rng, len(t), 1.5, 7), -1.4, 2)) * np.clip(t / 0.05, 0, 1)
+    y += 1.3 * noise(rng, len(t), 35, 190) * rolls
+    y += 0.4 * noise(rng, len(t), 190, 900) * rolls * np.exp(-t / 0.5)
+    late = np.sort(rng.exponential(0.35, 70))
+    late = late[(late > 0.05) & (late < 2)]
+    fizz = np.zeros_like(t)
+    snaps(rng, fizz, late, 0.9 * np.exp(-late / 0.6))
+    return finish(y + fizz, 0.95, fade=0.5)
+
+
+def ball_lightning_returns():
+    """Snaps, few and then many, running together into the hum."""
+    rng = np.random.default_rng(29)
+    t = clock(2.6)
+    y = np.zeros_like(t)
+    up = np.clip(t / 2.0, 0, 1) ** 2 * np.clip((2.6 - t) / 0.55, 0, 1)
+    # As many by any time as its square.
+    when = np.sqrt(np.sort(rng.uniform(0, 1, 230))) * 2.15
+    snaps(rng, y, when, 0.25 + 0.75 * (when / 2.15) ** 2 * rng.uniform(0.3, 1, len(when)))
+    for k, a in ((1, 0.4), (2, 1.0), (4, 0.6), (6, 0.35), (8, 0.2)):
+        y += 0.35 * a * up * np.sin(TAU * k * np.cumsum(34 + 16.4 * np.clip(t / 2.0, 0, 1)) / FS)
+    y += 0.12 * noise(rng, len(t), 2600, 9500) * up
+    return finish(y, 0.6, fade=0.3)
+
+
+# ---- The echo.
+
+def echo_again():
+    """A breath in a great hall and a soft knock at the end of it: something is heard again. What it was is played beside it."""
+    rng = np.random.default_rng(5)
+    t = clock(2.2)
+    at = 0.12
+    swell = np.where(t < at, (t / at) ** 2, np.exp(-np.clip(t - at, 0, None) / 0.38))
+    y = 0.6 * noise(rng, len(t), 160, 620) * swell
+    y += 0.16 * noise(rng, len(t), 620, 1900) * swell ** 2
+    after = np.clip(t - at, 0, None)
+    y += 1.4 * np.sin(TAU * (62 * after + 1.6 * (1 - np.exp(-after / 0.04)))) * np.exp(-after / 0.16) * (t >= at)
+    # The hall: the same again and again from its walls, duller each time.
+    wet = np.zeros_like(y)
+    for i, back in enumerate((0.083, 0.131, 0.197, 0.283, 0.389, 0.521, 0.68)):
+        n = int(back * FS)
+        wet[n:] += 0.62 ** i * band(y, hi=900 - 90 * i)[:-n]
+    return finish(y + 0.8 * wet, 0.5, fade=0.5)
+
+
 SOUNDS = {
     "crusher/hum": crusher_hum,
     "crusher/goes_off": crusher_goes_off,
     "crusher/returns": crusher_returns,
+    "ball_lightning/hum": ball_lightning_hum,
+    "ball_lightning/goes_off": ball_lightning_goes_off,
+    "ball_lightning/returns": ball_lightning_returns,
+    "echo/again": echo_again,
 }
-LOOPS = {"crusher/hum"}
+LOOPS = {"crusher/hum", "ball_lightning/hum"}
 
 
 def write(directory, names):

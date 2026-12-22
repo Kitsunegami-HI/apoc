@@ -12,7 +12,12 @@
   "item.apoc_anomaly.glow_icosahedron.tip.1": "Twenty faces without a scratch, and a light inside that beats like a heart",
   "item.apoc_anomaly.glow_icosahedron.tip.2": "Irradiates everyone close to it",
   "death.attack.apoc_anomaly.crushed": "%1$s was crushed by a death zone",
+  "death.attack.apoc_anomaly.struck": "%1$s was struck by ball lightning",
   "subtitles.apoc_anomaly.crusher.hum": "Death zone hums",
   "subtitles.apoc_anomaly.crusher.goes_off": "Death zone closes",
-  "subtitles.apoc_anomaly.crusher.returns": "Death zone gathers"
+  "subtitles.apoc_anomaly.crusher.returns": "Death zone gathers",
+  "subtitles.apoc_anomaly.ball_lightning.hum": "Ball lightning crackles",
+  "subtitles.apoc_anomaly.ball_lightning.goes_off": "Ball lightning strikes",
+  "subtitles.apoc_anomaly.ball_lightning.returns": "Ball lightning gathers",
+  "subtitles.apoc_anomaly.echo.again": "Something from before echoes"
 }
