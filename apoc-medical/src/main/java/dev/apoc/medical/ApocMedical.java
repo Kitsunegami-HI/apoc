@@ -10,6 +10,7 @@ import dev.apoc.medical.drug.DrugSounds;
 import dev.apoc.medical.drug.MedicalItems;
 import dev.apoc.medical.drug.UseClock;
 import dev.apoc.medical.illness.Suffering;
+import dev.apoc.medical.miasma.LampFuel;
 import dev.apoc.medical.miasma.MiasmaProtection;
 import dev.apoc.medical.temperature.Temperature;
 import dev.apoc.medical.infection.Biting;
@@ -45,6 +46,7 @@ public final class ApocMedical {
         modBus.addListener(BodySync::register);
         modBus.addListener(Temperature::register);
         modBus.addListener(MiasmaProtection::register);
+        modBus.addListener(LampFuel::register);
         if (FMLEnvironment.dist == Dist.CLIENT) {
             modBus.addListener(BodyHud::register);
             modBus.addListener(BodyHud::registerReload);

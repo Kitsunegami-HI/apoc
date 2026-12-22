@@ -384,6 +384,12 @@ public final class MedicalConfig {
     public static final ModConfigSpec.DoubleValue MIASMA_CLEARS = BUILDER
             .comment("Dose that goes down each second nothing is breathed in.")
             .defineInRange("clears", 0.05, 0.0, 1000.0);
+    public static final ModConfigSpec.DoubleValue LAMP_RADIUS = BUILDER
+            .comment("How far a purifying lamp reaches, in blocks.")
+            .defineInRange("lampRadius", 6.0, 0.0, 64.0);
+    public static final ModConfigSpec.DoubleValue LAMP_LEAVES = BUILDER
+            .comment("What share of the miasma is left there while it burns.")
+            .defineInRange("lampLeaves", 0.1, 0.0, 1.0);
     public static final Setting<Double> MIASMA_SICK = number("doseSick", 75.0, 50.0, 50.0, 0.0, 1000000.0,
             "Dose from which the player coughs (and the cough draws monsters).");
     public static final Setting<Double> MIASMA_BAD = number("doseBad", 225.0, 150.0, 150.0, 0.0, 1000000.0,

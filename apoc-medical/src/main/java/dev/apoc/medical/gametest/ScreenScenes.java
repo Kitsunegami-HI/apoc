@@ -16,12 +16,15 @@ import dev.apoc.medical.drug.MedicalItems;
 import dev.apoc.medical.drug.SurgeryBedBlock;
 import dev.apoc.medical.infection.Infection;
 import dev.apoc.medical.injury.Injuries;
+import dev.apoc.medical.miasma.PurifyingLampBlock;
+import dev.apoc.medical.miasma.PurifyingLampBlockEntity;
 import dev.apoc.ui.client.ItemGrid;
 import dev.apoc.ui.client.Rect;
 import dev.apoc.ui.client.UiButton;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
@@ -37,6 +40,7 @@ import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
@@ -68,7 +72,8 @@ import org.slf4j.Logger;
 @EventBusSubscriber(modid = ApocMedical.MODID, value = Dist.CLIENT)
 public final class ScreenScenes {
     private static final Logger LOG = LogUtils.getLogger();
-    private static final boolean ENABLED = "screen".equals(System.getProperty("apoc.medical.scenes"));
+    private static final String SCENES = System.getProperty("apoc.medical.scenes", "");
+    private static final boolean ENABLED = SCENES.equals("screen") || SCENES.equals("lamp");
     /** Ticks to let things settle, and to wait for anything before giving up on the run. */
     private static final int SETTLE = 20, PATIENCE = 600;
     private static final int GROUND = -60;
@@ -80,7 +85,7 @@ public final class ScreenScenes {
     /** What to do, what to wait for then, and the picture to take once it has settled (null for none). */
     private record Step(Consumer<Minecraft> act, Predicate<Minecraft> ready, @Nullable String shot) {}
 
-    private static final List<Step> STEPS = List.of(
+    private static final List<Step> SCREEN = List.of(
             new Step(mc -> {}, mc -> {
                 if (mc.screen instanceof AccessibilityOnboardingScreen) {
                     mc.options.onboardAccessibility = false;
@@ -166,6 +171,17 @@ public final class ScreenScenes {
                 });
             }, mc -> mc.screen == null && Downed.is(mc.player), null),
             new Step(mc -> KeyMapping.click(MedicalKeys.OPEN.getKey()), mc -> mc.screen instanceof MedicalScreen, "downed"));
+    /** {@code -PmedicalScenes=lamp}: the purifying lamp instead, lit and out, by day and by night. */
+    private static final List<Step> LAMP = Stream.concat(SCREEN.stream().limit(3), Stream.of(
+            new Step(mc -> {
+                mc.getTutorial().setStep(TutorialSteps.NONE);
+                mc.options.pauseOnLostFocus = false;
+                window(mc, 1600, 900, 3);
+                onServer(mc, ScreenScenes::lamps);
+            }, mc -> mc.screen == null && mc.player.getMainHandItem().is(MedicalItems.PURIFYING_LAMP_ITEM.get()), "lamps"),
+            new Step(mc -> onServer(mc, p -> p.serverLevel().setDayTime(18000)), mc -> mc.level.getDayTime() % 24000 >= 18000, "lamps-night"),
+            new Step(mc -> mc.setScreen(new InventoryScreen(mc.player)), mc -> mc.screen instanceof InventoryScreen, "lamps-inventory"))).toList();
+    private static final List<Step> STEPS = SCENES.equals("lamp") ? LAMP : SCREEN;
 
     private static int step = -1, ticks;
     private static boolean shoot;
@@ -280,6 +296,20 @@ public final class ScreenScenes {
         for (ServerPlayer other : player.getServer().getPlayerList().getPlayers()) {
             if (other != player) player.serverLevel().getBlockState(BED).useWithoutItem(player.serverLevel(), other, new BlockHitResult(Vec3.atCenterOf(BED), Direction.WEST, BED, false));
         }
+    }
+
+    /** A purifying lamp lit, another out, and one in the hand with half of it burnt. */
+    private static void lamps(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        BlockPos at = new BlockPos(20, GROUND, 3);
+        BlockState lamp = MedicalItems.PURIFYING_LAMP.get().defaultBlockState();
+        level.setBlockAndUpdate(at, lamp.setValue(PurifyingLampBlock.LIT, true));
+        ((PurifyingLampBlockEntity) level.getBlockEntity(at)).fill(PurifyingLampBlock.FULL);
+        level.setBlockAndUpdate(at.east(2), lamp);
+        ItemStack held = new ItemStack(MedicalItems.PURIFYING_LAMP_ITEM.get());
+        held.setDamageValue(PurifyingLampBlock.FULL / 2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, held);
+        player.teleportTo(level, 21.2, GROUND, 1.2, 0, 32);
     }
 
     // --- at the client

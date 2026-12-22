@@ -85,6 +85,13 @@
     },
     {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+      "id": "purifying_lamp",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:purifying_lamp"}},
+      "limit": 1,
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:clinic", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
       "id": "chelating_injector",
       "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:chelating_injector"}},
       "limit": 2,
