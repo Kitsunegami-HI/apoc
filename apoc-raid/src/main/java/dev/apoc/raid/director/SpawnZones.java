@@ -21,7 +21,8 @@ import org.slf4j.Logger;
 /**
  * The no-spawn zones and the spawn zones admins set with {@code /apoc_raid nospawn} and {@code spawnzone}, kept with the
  * world (in the overworld's saved data, for every dimension). The config's come in through {@link DirectorSettings}; the
- * camp under the ark ({@link Camps#noSpawnAt}) and the safehouses ({@link Safehouses#covers}) are no-spawn zones too.
+ * camp under the ark ({@link Camps#noSpawnAt}), the safehouses ({@link Safehouses#covers}) and the undergrounds of some
+ * buildings ({@link NoSpawnsUnderground}) are no-spawn zones too.
  * Where they overlap, spawn zones win: they name the places in a no-spawn zone where monsters are to come all the same.
  */
 public final class SpawnZones extends SavedData {
@@ -98,11 +99,12 @@ public final class SpawnZones extends SavedData {
     }
 
     /**
-     * Whether a no-spawn zone, from the config or the world, covers {@code pos}, or with {@code camp} the camp under the ark
-     * or a safehouse.
+     * Whether a no-spawn zone, from the config or the world, covers {@code pos}, or with {@code camp} the camp under the ark,
+     * a safehouse or the underground of a building that is to be quiet there.
      */
     static boolean forbid(ServerLevel level, BlockPos pos, List<SpawnZone> fromConfig, boolean camp) {
-        return covers(Kind.NO_SPAWN, level, pos, fromConfig) || camp && (Camps.noSpawnAt(level, pos) || Safehouses.covers(level, pos));
+        return covers(Kind.NO_SPAWN, level, pos, fromConfig)
+                || camp && (Camps.noSpawnAt(level, pos) || Safehouses.covers(level, pos) || NoSpawnsUnderground.covers(level, pos));
     }
 
     /** Whether a spawn zone, from the config or the world, covers {@code pos}. */
