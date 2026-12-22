@@ -61,6 +61,8 @@ public final class BuiltTownGameTests {
     private static final int LOOK = 5;
     /** How far from the edge of a chunk what grows may have to do with the next, in blocks. */
     private static final int FAR = 3;
+    /** What a flight of steps up to a higher part of town takes in its lowest five layers, all of the road wide; and what else may stand on a road. */
+    private static final int STEPS = 14 * (14 + 12 + 10 + 8 + 6), STREET = 64;
     /** The heights at which two towns are held against each other. */
     private static final int LOW = 60, HIGH = 130;
     private static final TagKey<Block> NO_WALL = TagKey.create(Registries.BLOCK, ApocCity.id("no_wall"));
@@ -93,9 +95,9 @@ public final class BuiltTownGameTests {
             } else if (road(of, c.x, c.z)) {
                 if (built.getMaxHighwayLevel() >= 0) continue; // it passes over the road, or is the road
                 roads++;
-                // At most a flight of steps up to a higher part of town, half as wide as the chunk.
+                boolean steps = Direction.Plane.HORIZONTAL.stream().anyMatch(side -> BuildingInfo.getBuildingInfo(new ChunkCoord(of.getType(), c.x + side.getStepX(), c.z + side.getStepZ()), of).getCityGroundLevel() >= over);
                 int solid = solid(level, c, over, 5);
-                h.assertTrue(solid < 5 * 16 * 8, "a road at chunk " + c + " with " + solid + " blocks on it");
+                h.assertTrue(solid <= (steps ? STEPS : 0) + STREET, "a road at chunk " + c + " with " + solid + " blocks on it" + (steps ? " beside a higher part of town" : ""));
                 h.assertTrue(level.getBlockState(new BlockPos(c.getMiddleBlockX(), built.getCityGroundLevel(), c.getMiddleBlockZ())).isSolid(), "no road at chunk " + c);
             } else if (!land) {
                 wild++;

@@ -132,6 +132,31 @@ public final class TownGameTests {
         h.succeed();
     }
 
+    /** A chunk too high or too low for the town it is by stays out of it when the ground there has been levelled. */
+    @GameTest(template = EMPTY, timeoutTicks = 2400)
+    public static void aChunkIsTheSameAllItsLife(GameTestHelper h) {
+        int high = 0, low = 0, town = 0;
+        for (long seed : SEEDS) {
+            NoiseWorld asked = new NoiseWorld(h.getLevel(), seed, profile()), first = new NoiseWorld(h.getLevel(), seed, profile());
+            for (int x = -HALF; x < HALF; x++) {
+                for (int z = -HALF; z < HALF; z++) {
+                    int height = asked.getHeightmap(x, z).getHeight();
+                    if (height >= profile().CITY_MINHEIGHT && height <= profile().CITY_MAXHEIGHT || Land.reaching(asked, x, z).isEmpty()) continue;
+                    if (height > profile().CITY_MAXHEIGHT) high++;
+                    else low++;
+                    h.assertTrue(!Towns.land(asked, x, z), "town land at chunk " + x + " " + z + ", at height " + height);
+                    asked.flatten(x, z);
+                    h.assertTrue(!Towns.land(asked, x, z), "chunk " + x + " " + z + " is town land since it was levelled");
+                    first.flatten(x, z);
+                    if (Towns.land(first, x, z)) town++;
+                }
+            }
+        }
+        LOG.info("By the towns {} chunks are too high and {} too low; {} of them would be town if they were levelled before anybody asked", high, low, town);
+        h.assertTrue(town > 0, "none of " + (high + low) + " chunks too high or low would be town if it were level: this test shows nothing");
+        h.succeed();
+    }
+
     /** All of a town is of the style of its centre; two towns may differ. */
     @GameTest(template = EMPTY, timeoutTicks = 2400)
     public static void aTownIsOfOneStyle(GameTestHelper h) {

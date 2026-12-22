@@ -98,6 +98,11 @@ final class NoiseWorld implements IDimensionInfo, Land.Keeper {
         return map;
     }
 
+    /** Brings the ground down to that of a town, as The Lost Cities does round one in the table it goes by itself. */
+    void flatten(int x, int z) {
+        heights.put((long) (Math.floorDiv(x, 3) * 3 + 1) << 32 ^ (Math.floorDiv(z, 3) * 3 + 1) & 0xFFFFFFFFL, profile.GROUNDLEVEL);
+    }
+
     @Override
     public ChunkHeightmap getHeightmap(ChunkCoord chunk) {
         return getHeightmap(chunk.chunkX(), chunk.chunkZ());

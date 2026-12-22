@@ -21,7 +21,7 @@ import net.minecraft.world.level.ChunkPos;
  * each level it keeps, for as long as The Lost Cities keeps the level's own things, where the towns' centres are and how
  * strongly each chunk asked about is town. The Lost Cities works that out anew each time it is asked, from every chunk a
  * centre could reach it from, and it does change its mind: it flattens the ground round a town in the same table of
- * heights it goes by, after which a chunk too high for a town may no longer be. Kept, a chunk is the same all its life.
+ * heights it goes by, after which a chunk too high or low for a town may no longer be. Kept, a chunk is the same all its life.
  */
 public final class Land {
     /** Of each level's things that keep one ({@code DefaultDimensionInfoMixin}). */
