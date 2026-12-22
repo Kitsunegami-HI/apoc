@@ -881,7 +881,8 @@ public final class Director {
                 && !(mob instanceof OwnableEntity owned && owned.getOwnerUUID() != null);
     }
 
-    static List<ServerPlayer> activePlayers(ServerLevel level) {
+    /** Those in {@code level} alive and not spectating. */
+    public static List<ServerPlayer> activePlayers(ServerLevel level) {
         List<ServerPlayer> players = new ArrayList<>();
         for (ServerPlayer p : level.players()) if (p.isAlive() && !p.isSpectator()) players.add(p);
         return players;
