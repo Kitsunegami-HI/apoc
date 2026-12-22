@@ -63,7 +63,7 @@ neoForge {
 
 // -PcompatTests: runGameTestServer runs the GameTests with another mod there, and only those (namespace
 // apoc_companion_compat; dev.apoc.companion.gametest.CompatTests), in run/compat: with -PcompanionWith=apoc-trade, her in
-// its truck; with -PcompanionWith=apoc-ark, her in its ferry.
+// its truck; with -PcompanionWith=apoc-ark,apoc-map, her in its ferry.
 if (project.hasProperty('compatTests')) {
     neoForge.runs.named('gameTestServer') {
         gameDirectory = file('run/compat')
