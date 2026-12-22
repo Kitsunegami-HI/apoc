@@ -1,0 +1,78 @@
+{
+  "lines": {
+    "ack_follow.1": 128,
+    "ack_follow.quiet.1": 87,
+    "breach_go.2": 97,
+    "downed.3": 234,
+    "enemy_down.2": 125,
+    "fight_over.1": 147,
+    "frag_out.2": 88,
+    "healing_other.2": 151,
+    "jammed.1": 63,
+    "out_of_ammo.1": 19,
+    "player_downed.2": 104,
+    "recruited.1": 168,
+    "reloading.1": 84,
+    "revived_thanks.3": 176
+  },
+  "reactions": {
+    "catch_breath": [
+      114
+    ],
+    "coma_breath": [
+      212,
+      163
+    ],
+    "down_breath": [
+      194,
+      218
+    ],
+    "drag": [
+      38
+    ],
+    "faint": [
+      40
+    ],
+    "fall": [
+      23,
+      23
+    ],
+    "flashed": [
+      32
+    ],
+    "got_up": [
+      82
+    ],
+    "hurt": [
+      7,
+      21,
+      9
+    ],
+    "hurt_hard": [
+      21,
+      33,
+      27
+    ],
+    "lifted": [
+      25
+    ],
+    "out": [
+      19
+    ],
+    "rescued": [
+      165
+    ],
+    "set_down": [
+      15
+    ],
+    "treat_sting": [
+      6
+    ],
+    "treat_tight": [
+      19
+    ],
+    "wake": [
+      57
+    ]
+  }
+}

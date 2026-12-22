@@ -1,0 +1,40 @@
+# 琴葉（kotoba）的配音：游戏里的台词键或反应种类 → 交付的录音文件名（不带扩展名）。
+# 录音和清单在整合包的 配音/琴葉首批配音/、配音/琴葉首批配音清单.md。
+#
+# [lines]：键去掉前缀 apoc_companion.line.kotoba.，字幕就是这一句（Lines）。
+# T01 初次搭话（greeting.1）只在界面里显示、当前不播放语音，先不放进表里。
+[lines]
+"recruited.1" = "T02"
+"ack_follow.1" = "T03"
+"ack_follow.quiet.1" = "T04"
+"breach_go.2" = "T05"
+"frag_out.2" = "T06"
+"reloading.1" = "T07"
+"jammed.1" = "T08"
+"out_of_ammo.1" = "T09"
+"enemy_down.2" = "T10"
+"player_downed.2" = "T11"
+"downed.3" = "T12"
+"healing_other.2" = "T13"
+"revived_thanks.3" = "T14"
+"fight_over.1" = "T15"
+
+# [reactions]：没有字幕的声音，种类见 speech.Reactions；同一种的几版随机轮换。
+[reactions]
+hurt = ["R01_01", "R01_02", "R01_03"]
+hurt_hard = ["R02_01", "R02_02", "R02_03"]
+fall = ["R03_01", "R03_02"]
+down_breath = ["R04_01", "R04_02"]
+lifted = ["R05_01"]
+set_down = ["R05_02"]
+treat_tight = ["R06_01"]
+treat_sting = ["R06_02"]
+faint = ["R07_01"]
+coma_breath = ["R08_01", "R08_02"]
+out = ["R09_01"]
+wake = ["R10_01"]
+rescued = ["R10_02"]
+got_up = ["R11_01"]
+flashed = ["R12_01"]
+drag = ["R13_01"]
+catch_breath = ["R14_01"]
