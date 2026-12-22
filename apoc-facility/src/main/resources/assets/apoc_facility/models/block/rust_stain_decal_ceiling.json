@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "particle": "apoc_facility:block/rust_stain_decal_ceiling",
+    "d": "apoc_facility:block/rust_stain_decal_ceiling"
+  },
+  "elements": [
+    {"from": [0, 15.8, 0], "to": [16, 15.8, 16], "faces": {"down": {"uv": [0, 0, 16, 16], "texture": "#d"}}}
+  ]
+}

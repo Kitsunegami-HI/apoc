@@ -1,20 +1,8 @@
 {
   "variants": {
-    "facing=north": {
-      "model": "apoc_facility:block/dock_cargo_winch",
-      "y": 0
-    },
-    "facing=east": {
-      "model": "apoc_facility:block/dock_cargo_winch",
-      "y": 90
-    },
-    "facing=south": {
-      "model": "apoc_facility:block/dock_cargo_winch",
-      "y": 180
-    },
-    "facing=west": {
-      "model": "apoc_facility:block/dock_cargo_winch",
-      "y": 270
-    }
+    "facing=north": {"model": "apoc_facility:block/dock_cargo_winch"},
+    "facing=east": {"model": "apoc_facility:block/dock_cargo_winch", "y": 90},
+    "facing=south": {"model": "apoc_facility:block/dock_cargo_winch", "y": 180},
+    "facing=west": {"model": "apoc_facility:block/dock_cargo_winch", "y": 270}
   }
 }

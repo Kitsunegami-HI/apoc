@@ -10,6 +10,11 @@
     "apoc_facility:quarantine_tarp_roof",
     "apoc_facility:biohazard_banner_tarp",
     "apoc_facility:ward_curtain",
-    "apoc_facility:quarantine_strip_curtain"
+    "apoc_facility:quarantine_strip_curtain",
+    "apoc_facility:awning_red",
+    "apoc_facility:awning_green",
+    "apoc_facility:awning_blue",
+    "apoc_facility:noren",
+    "apoc_facility:cargo_net"
   ]
 }

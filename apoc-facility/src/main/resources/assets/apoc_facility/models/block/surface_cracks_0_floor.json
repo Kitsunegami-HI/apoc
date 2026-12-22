@@ -1,0 +1,10 @@
+{
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:translucent",
+  "textures": {"particle": "apoc_facility:block/surface_cracks_0", "d": "apoc_facility:block/surface_cracks_0"},
+  "elements": [
+    {"from": [0, 0.2, 0], "to": [16, 0.2, 16], "faces": {"up": {"uv": [0, 0, 16, 16], "texture": "#d"}}}
+  ],
+  "sheets": {"d": "joined"}
+}

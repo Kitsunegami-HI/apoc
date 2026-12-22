@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/biohazard_banner_tarp"
+  "parent": "apoc_facility:block/biohazard_banner_tarp",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-0.2, 0.13, 0], "scale": [0.67, 0.67, 0.67]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 3.01, 0.09], "scale": [0.22, 0.22, 0.22]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, 0.02, 0.19], "scale": [0.45, 0.45, 0.45]}
+  }
 }

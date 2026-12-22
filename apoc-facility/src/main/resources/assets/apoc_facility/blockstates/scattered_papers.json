@@ -1,20 +1,24 @@
 {
   "variants": {
-    "facing=north": {
-      "model": "apoc_facility:block/scattered_papers",
-      "y": 0
-    },
-    "facing=east": {
-      "model": "apoc_facility:block/scattered_papers",
-      "y": 90
-    },
-    "facing=south": {
-      "model": "apoc_facility:block/scattered_papers",
-      "y": 180
-    },
-    "facing=west": {
-      "model": "apoc_facility:block/scattered_papers",
-      "y": 270
-    }
+    "facing=north": [
+      {"model": "apoc_facility:block/scattered_papers_0"},
+      {"model": "apoc_facility:block/scattered_papers_1"},
+      {"model": "apoc_facility:block/scattered_papers_2"}
+    ],
+    "facing=east": [
+      {"model": "apoc_facility:block/scattered_papers_0", "y": 90},
+      {"model": "apoc_facility:block/scattered_papers_1", "y": 90},
+      {"model": "apoc_facility:block/scattered_papers_2", "y": 90}
+    ],
+    "facing=south": [
+      {"model": "apoc_facility:block/scattered_papers_0", "y": 180},
+      {"model": "apoc_facility:block/scattered_papers_1", "y": 180},
+      {"model": "apoc_facility:block/scattered_papers_2", "y": 180}
+    ],
+    "facing=west": [
+      {"model": "apoc_facility:block/scattered_papers_0", "y": 270},
+      {"model": "apoc_facility:block/scattered_papers_1", "y": 270},
+      {"model": "apoc_facility:block/scattered_papers_2", "y": 270}
+    ]
   }
 }

@@ -1,0 +1,21 @@
+{
+  "blocks": [
+    "apoc_facility:drink_machine_red[part=0]",
+    "apoc_facility:drink_machine_white[part=0]",
+    "apoc_facility:drink_machine_blue[part=0]",
+    "apoc_facility:home_fridge[part=0]",
+    "apoc_facility:trash_bags",
+    "apoc_facility:trash_cage",
+    "apoc_facility:mailbox_bank",
+    "apoc_facility:shoe_rack",
+    "apoc_facility:washing_machine",
+    "apoc_facility:magazine_rack"
+  ],
+  "type": "apoc_raid:sack",
+  "parts": [
+    { "block": "apoc_facility:drink_machine_red[part=1]", "main": "apoc_facility:drink_machine_red[part=0]", "side": "down" },
+    { "block": "apoc_facility:drink_machine_white[part=1]", "main": "apoc_facility:drink_machine_white[part=0]", "side": "down" },
+    { "block": "apoc_facility:drink_machine_blue[part=1]", "main": "apoc_facility:drink_machine_blue[part=0]", "side": "down" },
+    { "block": "apoc_facility:home_fridge[part=1]", "main": "apoc_facility:home_fridge[part=0]", "side": "down" }
+  ]
+}

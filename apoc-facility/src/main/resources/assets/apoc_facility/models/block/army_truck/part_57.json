@@ -1,0 +1,18 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/army_truck", "all": "apoc_facility:block/army_truck"},
+  "elements": [
+    {"from": [4.4, 1.6, 0], "to": [16, 2.4, 13.6], "faces": {"down": {"uv": [14.9375, 0.0312, 15.1188, 0.2437], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
+    {"from": [4.4, 1.6, 0], "to": [16, 3.4, 13.6], "faces": {"south": {"uv": [2.5625, 15.1562, 3.2875, 15.2688], "texture": "#all"}, "west": {"uv": [8.2438, 14.9688, 9.0938, 15.0813], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
+    {"from": [4.3, 2.4, 12.8], "to": [5.8, 10.9, 13.7], "faces": {"north": {"uv": [8.5625, 8.5312, 8.6562, 9.0625], "texture": "#all"}, "south": {"uv": [8.7188, 8.5312, 8.8125, 9.0625], "texture": "#all"}, "west": {"uv": [14.6562, 8.5, 14.7125, 9.0312], "texture": "#all"}, "east": {"uv": [10.125, 8.5312, 10.1812, 9.0625], "texture": "#all"}, "up": {"uv": [9.0938, 15.875, 9.1875, 15.9312], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
+    {"from": [5.6, 0, 11], "to": [11.4, 1, 12.2], "faces": {"south": {"uv": [2.2812, 14.8438, 2.6437, 14.9062], "texture": "#all"}, "west": {"uv": [15.8125, 14.7188, 15.8875, 14.7812], "texture": "#all"}, "up": {"uv": [15.0625, 15.2188, 15.425, 15.2937], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
+  ],
+  "quads": [
+    {"texture": "#all", "points": [[4.4626, 2.6049, 13.3, 9.0312, 0.0312], [4.4626, 2.6049, -10.4333, 9.0312, 1.5146], [3.1786, 2.4016, -10.4333, 9.1125, 1.5146], [3.1786, 2.4016, 13.3, 9.1125, 0.0312]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[6.5, 3.4, 12.95, 9.4375, 15.625], [6.9763, 3.4, 12.125, 9.4375, 15.6845], [6.973, 22.2878, 12.1308, 10.618, 15.6841], [6.5, 22.4, 12.95, 10.625, 15.625]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[6.0237, 3.4, 12.125, 11.875, 15.5], [6.5, 3.4, 12.95, 11.875, 15.5595], [6.51, 22.4, 12.9442, 13.0625, 15.5591], [6.0371, 22.5122, 12.125, 13.0695, 15.5]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[6.9763, 3.4, 12.125, 10.6875, 15.625], [6.0237, 3.4, 12.125, 10.6875, 15.6845], [6.0371, 22.5122, 12.125, 11.882, 15.6829], [6.9629, 22.2878, 12.125, 11.868, 15.625]], "ambientocclusion": false}
+  ]
+}

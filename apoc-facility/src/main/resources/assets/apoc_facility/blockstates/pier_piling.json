@@ -1,16 +1,7 @@
 {
   "variants": {
-    "axis=x": {
-      "model": "apoc_facility:block/pier_piling_horizontal",
-      "x": 90,
-      "y": 90
-    },
-    "axis=y": {
-      "model": "apoc_facility:block/pier_piling"
-    },
-    "axis=z": {
-      "model": "apoc_facility:block/pier_piling_horizontal",
-      "x": 90
-    }
+    "axis=x": {"model": "apoc_facility:block/pier_piling_horizontal", "x": 90, "y": 90},
+    "axis=y": {"model": "apoc_facility:block/pier_piling"},
+    "axis=z": {"model": "apoc_facility:block/pier_piling_horizontal", "x": 90}
   }
 }

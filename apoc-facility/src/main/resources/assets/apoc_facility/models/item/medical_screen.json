@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/medical_screen"
+  "parent": "apoc_facility:block/medical_screen",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.1, -2.27, 0], "scale": [0.48, 0.48, 0.48]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 2.19, -0.04], "scale": [0.15, 0.15, 0.15]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, -1.61, -0.09], "scale": [0.3, 0.3, 0.3]}
+  }
 }

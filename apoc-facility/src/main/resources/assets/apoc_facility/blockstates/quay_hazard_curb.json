@@ -1,20 +1,8 @@
 {
   "variants": {
-    "facing=north": {
-      "model": "apoc_facility:block/quay_hazard_curb",
-      "y": 0
-    },
-    "facing=east": {
-      "model": "apoc_facility:block/quay_hazard_curb",
-      "y": 90
-    },
-    "facing=south": {
-      "model": "apoc_facility:block/quay_hazard_curb",
-      "y": 180
-    },
-    "facing=west": {
-      "model": "apoc_facility:block/quay_hazard_curb",
-      "y": 270
-    }
+    "facing=north": {"model": "apoc_facility:block/quay_hazard_curb"},
+    "facing=east": {"model": "apoc_facility:block/quay_hazard_curb_z"},
+    "facing=south": {"model": "apoc_facility:block/quay_hazard_curb"},
+    "facing=west": {"model": "apoc_facility:block/quay_hazard_curb_z"}
   }
 }

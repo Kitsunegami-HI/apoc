@@ -1,20 +1,20 @@
 {
   "variants": {
-    "facing=north": {
-      "model": "apoc_facility:block/chest_freezer",
-      "y": 0
-    },
-    "facing=east": {
-      "model": "apoc_facility:block/chest_freezer",
-      "y": 90
-    },
-    "facing=south": {
-      "model": "apoc_facility:block/chest_freezer",
-      "y": 180
-    },
-    "facing=west": {
-      "model": "apoc_facility:block/chest_freezer",
-      "y": 270
-    }
+    "facing=north": [
+      {"model": "apoc_facility:block/chest_freezer"},
+      {"model": "apoc_facility:block/chest_freezer_b"}
+    ],
+    "facing=east": [
+      {"model": "apoc_facility:block/chest_freezer", "y": 90},
+      {"model": "apoc_facility:block/chest_freezer_b", "y": 90}
+    ],
+    "facing=south": [
+      {"model": "apoc_facility:block/chest_freezer", "y": 180},
+      {"model": "apoc_facility:block/chest_freezer_b", "y": 180}
+    ],
+    "facing=west": [
+      {"model": "apoc_facility:block/chest_freezer", "y": 270},
+      {"model": "apoc_facility:block/chest_freezer_b", "y": 270}
+    ]
   }
 }

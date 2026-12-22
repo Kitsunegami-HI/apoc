@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/infrared_sensor_on"
+  "parent": "apoc_facility:block/infrared_sensor_on",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [4.4, -3.28, 0], "scale": [1.0, 1.0, 1.0]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 2.5, -2.49], "scale": [0.4, 0.4, 0.4]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, -1.0, -4.98], "scale": [0.8, 0.8, 0.8]}
+  }
 }

@@ -1,84 +1,16 @@
 {
   "parent": "minecraft:block/block",
-  "render_type": "minecraft:cutout",
-  "textures": {
-    "particle": "apoc_facility:block/ambulance_particle",
-    "a": "apoc_facility:block/ambulance"
-  },
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/ambulance", "all": "apoc_facility:block/ambulance"},
   "elements": [
-    {
-      "from": [1, 0, 0],
-      "to": [16, 4, 16],
-      "faces": {
-        "north": {
-          "texture": "#a",
-          "uv": [11.25, 0.75, 12.1875, 1.0]
-        },
-        "west": {
-          "texture": "#a",
-          "uv": [1.0, 0.75, 2.0, 1.0]
-        },
-        "up": {
-          "texture": "#a",
-          "uv": [0.0625, 4.125, 1.0, 5.125]
-        }
-      }
-    },
-    {
-      "from": [6, 4, 6],
-      "to": [16, 5, 10],
-      "faces": {
-        "north": {
-          "texture": "#a",
-          "uv": [4.1562, 3.1562, 4.3438, 3.3438]
-        },
-        "south": {
-          "texture": "#a",
-          "uv": [4.1562, 3.1562, 4.3438, 3.3438]
-        },
-        "west": {
-          "texture": "#a",
-          "uv": [4.1562, 3.1562, 4.3438, 3.3438]
-        },
-        "up": {
-          "texture": "#a",
-          "uv": [4.1562, 3.1562, 4.3438, 3.3438]
-        },
-        "down": {
-          "texture": "#a",
-          "uv": [4.1562, 3.1562, 4.3438, 3.3438]
-        }
-      }
-    },
-    {
-      "from": [6, 5, 6],
-      "to": [15, 7, 10],
-      "faces": {
-        "north": {
-          "texture": "#a",
-          "uv": [4.9062, 3.1562, 5.0938, 3.3438]
-        },
-        "south": {
-          "texture": "#a",
-          "uv": [4.9062, 3.1562, 5.0938, 3.3438]
-        },
-        "east": {
-          "texture": "#a",
-          "uv": [4.9062, 3.1562, 5.0938, 3.3438]
-        },
-        "west": {
-          "texture": "#a",
-          "uv": [4.9062, 3.1562, 5.0938, 3.3438]
-        },
-        "up": {
-          "texture": "#a",
-          "uv": [4.9062, 3.1562, 5.0938, 3.3438]
-        },
-        "down": {
-          "texture": "#a",
-          "uv": [4.9062, 3.1562, 5.0938, 3.3438]
-        }
-      }
-    }
+    {"from": [7, 3.4, 9], "to": [16, 4.4, 14.4], "faces": {"north": {"uv": [5.1875, 11.125, 5.75, 11.1875], "texture": "#all"}, "south": {"uv": [5.8125, 11.125, 6.375, 11.1875], "texture": "#all"}, "west": {"uv": [7, 11.125, 7.3375, 11.1875], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
+    {"from": [13, 4.4, 8.9], "to": [16, 7.7, 14.5], "faces": {"north": {"uv": [11.8125, 9.875, 12, 10.0813], "texture": "#all"}, "south": {"uv": [12.0625, 9.875, 12.25, 10.0813], "texture": "#all"}, "west": {"uv": [12.5, 9.875, 12.85, 10.0813], "texture": "#all"}, "up": {"uv": [15.4062, 8.9688, 15.5938, 9.3187], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
+    {"from": [6.6, 4.4, 9.1], "to": [13, 5.6, 14.3], "faces": {"north": {"uv": [14.5625, 11.0938, 14.9625, 11.1687], "texture": "#all"}, "south": {"uv": [15.0312, 11.0938, 15.4313, 11.1687], "texture": "#all"}, "west": {"uv": [15.5, 11.0938, 15.825, 11.1687], "texture": "#all"}, "up": {"uv": [2.9688, 9.4688, 3.3687, 9.7937], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
+  ],
+  "quads": [
+    {"texture": "#all", "points": [[2.8, 2.4, 7.1, 11.9688, 6.4375], [2.8, 2.4, 18, 11.9688, 7.1188], [3.7, 2.7462, 18, 12.029, 7.1188], [5.4, 3.4, 16.3, 12.1429, 7.0125]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[2.8, 2.4, 7.1, 11.9688, 6.4375], [5.4, 3.4, 16.3, 12.1429, 7.0125], [5.4, 3.4, 9.56, 12.1429, 6.5913], [5.4, 3.4, 9.56, 12.1429, 6.5913]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[2.8, 2.4, 7.1, 10.6875, 9.573], [5.4, 3.4, 9.56, 10.853, 9.7359], [5.4, 3.4, 9.56, 10.853, 9.7359], [4.5, 2.4, 5.4, 10.7957, 9.4688]], "ambientocclusion": false}
   ]
 }

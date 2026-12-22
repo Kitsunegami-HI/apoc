@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/bus_stop_sign",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.03, -2.54, 0], "scale": [0.39, 0.39, 0.39]},
+    "ground": {"rotation": [0, 0, 0], "translation": [-0.04, 2.01, 0.02], "scale": [0.13, 0.13, 0.13]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [-0.07, -1.97, 0.04], "scale": [0.25, 0.25, 0.25]}
+  }
+}

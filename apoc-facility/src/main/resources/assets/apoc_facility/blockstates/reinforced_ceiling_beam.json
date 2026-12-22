@@ -1,7 +1,1 @@
-{
-  "variants": {
-    "": {
-      "model": "apoc_facility:block/reinforced_ceiling_beam"
-    }
-  }
-}
+{"variants": {"": {"model": "apoc_facility:block/reinforced_ceiling_beam"}}}

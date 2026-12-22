@@ -1,0 +1,24 @@
+{
+  "variants": {
+    "facing=north": [
+      {"model": "apoc_facility:block/tansu"},
+      {"model": "apoc_facility:block/tansu_b"},
+      {"model": "apoc_facility:block/tansu_c"}
+    ],
+    "facing=east": [
+      {"model": "apoc_facility:block/tansu", "y": 90},
+      {"model": "apoc_facility:block/tansu_b", "y": 90},
+      {"model": "apoc_facility:block/tansu_c", "y": 90}
+    ],
+    "facing=south": [
+      {"model": "apoc_facility:block/tansu", "y": 180},
+      {"model": "apoc_facility:block/tansu_b", "y": 180},
+      {"model": "apoc_facility:block/tansu_c", "y": 180}
+    ],
+    "facing=west": [
+      {"model": "apoc_facility:block/tansu", "y": 270},
+      {"model": "apoc_facility:block/tansu_b", "y": 270},
+      {"model": "apoc_facility:block/tansu_c", "y": 270}
+    ]
+  }
+}

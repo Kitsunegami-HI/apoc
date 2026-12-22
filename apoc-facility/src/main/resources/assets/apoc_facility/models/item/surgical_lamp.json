@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/surgical_lamp_on"
+  "parent": "apoc_facility:block/surgical_lamp_on",
+  "display": {
+    "gui": {"rotation": [-34, 225, 0], "translation": [0, -3, 0], "scale": [0.77, 0.77, 0.77]},
+    "ground": {"rotation": [0, 0, 0], "translation": [-0.07, 1.55, 0.09], "scale": [0.3, 0.3, 0.3]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [-0.13, -2.91, 0.17], "scale": [0.61, 0.61, 0.61]}
+  }
 }

@@ -1,7 +1,8 @@
 {
   "variants": {
-    "": {
-      "model": "apoc_facility:block/cleanroom_floor_tile"
-    }
+    "": [
+      {"model": "apoc_facility:block/cleanroom_floor_tile", "weight": 44},
+      {"model": "apoc_facility:block/cleanroom_floor_tile_burst"}
+    ]
   }
 }

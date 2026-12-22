@@ -1,46 +1,86 @@
 {
+  "loader": "apoc_fx:kit",
   "parent": "minecraft:block/block",
   "textures": {
+    "side": "apoc_facility:block/parking_bumper_column",
+    "top": "apoc_facility:block/parking_bumper_column_top",
+    "name": "apoc_facility:block/parking_bumper_column_name",
+    "foot": "apoc_facility:block/parking_bumper_column_foot",
     "particle": "apoc_facility:block/parking_bumper_column",
-    "s": "apoc_facility:block/parking_bumper_column",
-    "t": "apoc_facility:block/weathered_concrete"
+    "up": "apoc_facility:block/weathered_concrete_up",
+    "down": "apoc_facility:block/weathered_concrete_down"
   },
+  "sheets": {"side": [8, 8], "top": [8, 8], "name": [8, 8], "foot": [8, 8], "up": [8, 8], "down": [8, 8]},
   "elements": [
+    {"from": [0, 16, 0], "to": [16, 16, 16], "faces": {"up": {"texture": "#up", "cullface": "up"}}},
+    {"from": [0, 0, 0], "to": [16, 0, 16], "faces": {"down": {"texture": "#down", "cullface": "down"}}}
+  ],
+  "parts": [
     {
-      "from": [0, 0, 0],
-      "to": [16, 16, 16],
-      "faces": {
-        "north": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#s",
-          "cullface": "north"
-        },
-        "south": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#s",
-          "cullface": "south"
-        },
-        "east": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#s",
-          "cullface": "east"
-        },
-        "west": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#s",
-          "cullface": "west"
-        },
-        "up": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#t",
-          "cullface": "up"
-        },
-        "down": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#t",
-          "cullface": "down"
-        }
-      }
+      "when": {"up": true, "down": true},
+      "elements": [
+        {"from": [0, 0, 0], "to": [16, 16, 0], "faces": {"north": {"texture": "#side", "cullface": "north"}}},
+        {"from": [0, 0, 16], "to": [16, 16, 16], "faces": {"south": {"texture": "#side", "cullface": "south"}}},
+        {"from": [0, 0, 0], "to": [0, 16, 16], "faces": {"west": {"texture": "#side", "cullface": "west"}}},
+        {"from": [16, 0, 0], "to": [16, 16, 16], "faces": {"east": {"texture": "#side", "cullface": "east"}}}
+      ]
+    },
+    {
+      "when": {"down": false},
+      "elements": [
+        {"from": [0, 0, 0], "to": [16, 16, 0], "faces": {"north": {"texture": "#foot", "cullface": "north"}}},
+        {"from": [0, 0, 16], "to": [16, 16, 16], "faces": {"south": {"texture": "#foot", "cullface": "south"}}},
+        {"from": [0, 0, 0], "to": [0, 16, 16], "faces": {"west": {"texture": "#foot", "cullface": "west"}}},
+        {"from": [16, 0, 0], "to": [16, 16, 16], "faces": {"east": {"texture": "#foot", "cullface": "east"}}}
+      ]
+    },
+    {
+      "when": {"up": false, "down": true, "east": false},
+      "elements": [
+        {"from": [0, 0, 0], "to": [16, 16, 0], "faces": {"north": {"texture": "#name", "cullface": "north"}}}
+      ]
+    },
+    {
+      "when": {"up": false, "down": true, "east": true},
+      "elements": [
+        {"from": [0, 0, 0], "to": [16, 16, 0], "faces": {"north": {"texture": "#top", "cullface": "north"}}}
+      ]
+    },
+    {
+      "when": {"up": false, "down": true, "west": false},
+      "elements": [
+        {"from": [0, 0, 16], "to": [16, 16, 16], "faces": {"south": {"texture": "#name", "cullface": "south"}}}
+      ]
+    },
+    {
+      "when": {"up": false, "down": true, "west": true},
+      "elements": [
+        {"from": [0, 0, 16], "to": [16, 16, 16], "faces": {"south": {"texture": "#top", "cullface": "south"}}}
+      ]
+    },
+    {
+      "when": {"up": false, "down": true, "north": false},
+      "elements": [
+        {"from": [0, 0, 0], "to": [0, 16, 16], "faces": {"west": {"texture": "#name", "cullface": "west"}}}
+      ]
+    },
+    {
+      "when": {"up": false, "down": true, "north": true},
+      "elements": [
+        {"from": [0, 0, 0], "to": [0, 16, 16], "faces": {"west": {"texture": "#top", "cullface": "west"}}}
+      ]
+    },
+    {
+      "when": {"up": false, "down": true, "south": false},
+      "elements": [
+        {"from": [16, 0, 0], "to": [16, 16, 16], "faces": {"east": {"texture": "#name", "cullface": "east"}}}
+      ]
+    },
+    {
+      "when": {"up": false, "down": true, "south": true},
+      "elements": [
+        {"from": [16, 0, 0], "to": [16, 16, 16], "faces": {"east": {"texture": "#top", "cullface": "east"}}}
+      ]
     }
   ]
 }

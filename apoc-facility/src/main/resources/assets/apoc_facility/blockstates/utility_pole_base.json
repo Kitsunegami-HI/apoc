@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "apoc_facility:block/utility_pole_base"},
+    "facing=east": {"model": "apoc_facility:block/utility_pole_base", "y": 90},
+    "facing=south": {"model": "apoc_facility:block/utility_pole_base", "y": 180},
+    "facing=west": {"model": "apoc_facility:block/utility_pole_base", "y": 270}
+  }
+}

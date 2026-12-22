@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/fuel_jerrycan"
+  "parent": "apoc_facility:block/fuel_jerrycan",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-0.1, 2.34, 0], "scale": [1.0, 1.0, 1.0]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 3.99, 0.05], "scale": [0.37, 0.37, 0.37]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, 1.98, 0.1], "scale": [0.75, 0.75, 0.75]}
+  }
 }

@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/ship_console",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.04, -1.8, 0], "scale": [0.43, 0.43, 0.43]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 2.26, -0.02], "scale": [0.16, 0.16, 0.16]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, -1.49, -0.04], "scale": [0.31, 0.31, 0.31]}
+  }
+}

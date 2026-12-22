@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/electric_breaker_on"
+  "parent": "apoc_facility:block/electric_breaker_on",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [3.29, -2.19, 0], "scale": [0.79, 0.79, 0.79]},
+    "ground": {"rotation": [0, 0, 0], "translation": [-0.01, 2.77, -1.62], "scale": [0.28, 0.28, 0.28]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [-0.01, -0.45, -3.24], "scale": [0.55, 0.55, 0.55]}
+  }
 }

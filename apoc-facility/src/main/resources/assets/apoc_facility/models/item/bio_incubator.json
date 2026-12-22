@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/bio_incubator_on"
+  "parent": "apoc_facility:block/bio_incubator_on",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.02, 0.04, 0], "scale": [0.61, 0.61, 0.61]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.03, 3.05, -0.04], "scale": [0.26, 0.26, 0.26]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.06, 0.1, -0.08], "scale": [0.51, 0.51, 0.51]}
+  }
 }

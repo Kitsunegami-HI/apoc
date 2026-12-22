@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/bus_wreck", "all": "apoc_facility:block/bus_wreck"},
+  "elements": [
+    {"from": [3, 12.2, 4], "to": [13, 13.4, 13], "faces": {"north": {"uv": [14.1562, 15.4688, 14.7812, 15.5437], "texture": "#all"}, "south": {"uv": [0.0312, 15.5, 0.6562, 15.575], "texture": "#all"}, "west": {"uv": [13.3438, 15.625, 13.9062, 15.7], "texture": "#all"}, "east": {"uv": [13.9688, 15.625, 14.5312, 15.7], "texture": "#all"}, "up": {"uv": [6.3438, 9.8125, 6.9688, 10.375], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/noren",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [3.5, -2.62, 0], "scale": [0.77, 0.77, 0.77]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 2.71, -1.44], "scale": [0.22, 0.22, 0.22]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, -0.58, -2.87], "scale": [0.45, 0.45, 0.45]}
+  }
+}

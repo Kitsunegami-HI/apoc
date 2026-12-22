@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/customs_file_cabinet"
+  "parent": "apoc_facility:block/customs_file_cabinet",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-1.43, 0.39, 0], "scale": [0.48, 0.48, 0.48]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 2.87, 0.69], "scale": [0.16, 0.16, 0.16]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, -0.25, 1.38], "scale": [0.33, 0.33, 0.33]}
+  }
 }

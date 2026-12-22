@@ -1,100 +1,28 @@
 {
   "variants": {
-    "facing=north,symbol=anchor_blue": {
-      "model": "apoc_facility:block/mall_wayfinding_sign_anchor_blue",
-      "y": 0
-    },
-    "facing=north,symbol=anchor_red": {
-      "model": "apoc_facility:block/mall_wayfinding_sign_anchor_red",
-      "y": 0
-    },
-    "facing=north,symbol=anchor_green": {
-      "model": "apoc_facility:block/mall_wayfinding_sign_anchor_green",
-      "y": 0
-    },
-    "facing=north,symbol=electronics": {
-      "model": "apoc_facility:block/mall_wayfinding_sign_electronics",
-      "y": 0
-    },
-    "facing=north,symbol=food": {
-      "model": "apoc_facility:block/mall_wayfinding_sign_food",
-      "y": 0
-    },
-    "facing=north,symbol=parking": {
-      "model": "apoc_facility:block/mall_wayfinding_sign_parking",
-      "y": 0
-    },
-    "facing=east,symbol=anchor_blue": {
-      "model": "apoc_facility:block/mall_wayfinding_sign_anchor_blue",
-      "y": 90
-    },
-    "facing=east,symbol=anchor_red": {
-      "model": "apoc_facility:block/mall_wayfinding_sign_anchor_red",
-      "y": 90
-    },
-    "facing=east,symbol=anchor_green": {
-      "model": "apoc_facility:block/mall_wayfinding_sign_anchor_green",
-      "y": 90
-    },
-    "facing=east,symbol=electronics": {
-      "model": "apoc_facility:block/mall_wayfinding_sign_electronics",
-      "y": 90
-    },
-    "facing=east,symbol=food": {
-      "model": "apoc_facility:block/mall_wayfinding_sign_food",
-      "y": 90
-    },
-    "facing=east,symbol=parking": {
-      "model": "apoc_facility:block/mall_wayfinding_sign_parking",
-      "y": 90
-    },
-    "facing=south,symbol=anchor_blue": {
-      "model": "apoc_facility:block/mall_wayfinding_sign_anchor_blue",
-      "y": 180
-    },
-    "facing=south,symbol=anchor_red": {
-      "model": "apoc_facility:block/mall_wayfinding_sign_anchor_red",
-      "y": 180
-    },
-    "facing=south,symbol=anchor_green": {
-      "model": "apoc_facility:block/mall_wayfinding_sign_anchor_green",
-      "y": 180
-    },
-    "facing=south,symbol=electronics": {
-      "model": "apoc_facility:block/mall_wayfinding_sign_electronics",
-      "y": 180
-    },
-    "facing=south,symbol=food": {
-      "model": "apoc_facility:block/mall_wayfinding_sign_food",
-      "y": 180
-    },
-    "facing=south,symbol=parking": {
-      "model": "apoc_facility:block/mall_wayfinding_sign_parking",
-      "y": 180
-    },
-    "facing=west,symbol=anchor_blue": {
-      "model": "apoc_facility:block/mall_wayfinding_sign_anchor_blue",
-      "y": 270
-    },
-    "facing=west,symbol=anchor_red": {
-      "model": "apoc_facility:block/mall_wayfinding_sign_anchor_red",
-      "y": 270
-    },
-    "facing=west,symbol=anchor_green": {
-      "model": "apoc_facility:block/mall_wayfinding_sign_anchor_green",
-      "y": 270
-    },
-    "facing=west,symbol=electronics": {
-      "model": "apoc_facility:block/mall_wayfinding_sign_electronics",
-      "y": 270
-    },
-    "facing=west,symbol=food": {
-      "model": "apoc_facility:block/mall_wayfinding_sign_food",
-      "y": 270
-    },
-    "facing=west,symbol=parking": {
-      "model": "apoc_facility:block/mall_wayfinding_sign_parking",
-      "y": 270
-    }
+    "facing=north,symbol=anchor_blue": {"model": "apoc_facility:block/mall_wayfinding_sign_anchor_blue"},
+    "facing=east,symbol=anchor_blue": {"model": "apoc_facility:block/mall_wayfinding_sign_anchor_blue", "y": 90},
+    "facing=south,symbol=anchor_blue": {"model": "apoc_facility:block/mall_wayfinding_sign_anchor_blue", "y": 180},
+    "facing=west,symbol=anchor_blue": {"model": "apoc_facility:block/mall_wayfinding_sign_anchor_blue", "y": 270},
+    "facing=north,symbol=anchor_red": {"model": "apoc_facility:block/mall_wayfinding_sign_anchor_red"},
+    "facing=east,symbol=anchor_red": {"model": "apoc_facility:block/mall_wayfinding_sign_anchor_red", "y": 90},
+    "facing=south,symbol=anchor_red": {"model": "apoc_facility:block/mall_wayfinding_sign_anchor_red", "y": 180},
+    "facing=west,symbol=anchor_red": {"model": "apoc_facility:block/mall_wayfinding_sign_anchor_red", "y": 270},
+    "facing=north,symbol=anchor_green": {"model": "apoc_facility:block/mall_wayfinding_sign_anchor_green"},
+    "facing=east,symbol=anchor_green": {"model": "apoc_facility:block/mall_wayfinding_sign_anchor_green", "y": 90},
+    "facing=south,symbol=anchor_green": {"model": "apoc_facility:block/mall_wayfinding_sign_anchor_green", "y": 180},
+    "facing=west,symbol=anchor_green": {"model": "apoc_facility:block/mall_wayfinding_sign_anchor_green", "y": 270},
+    "facing=north,symbol=electronics": {"model": "apoc_facility:block/mall_wayfinding_sign_electronics"},
+    "facing=east,symbol=electronics": {"model": "apoc_facility:block/mall_wayfinding_sign_electronics", "y": 90},
+    "facing=south,symbol=electronics": {"model": "apoc_facility:block/mall_wayfinding_sign_electronics", "y": 180},
+    "facing=west,symbol=electronics": {"model": "apoc_facility:block/mall_wayfinding_sign_electronics", "y": 270},
+    "facing=north,symbol=food": {"model": "apoc_facility:block/mall_wayfinding_sign_food"},
+    "facing=east,symbol=food": {"model": "apoc_facility:block/mall_wayfinding_sign_food", "y": 90},
+    "facing=south,symbol=food": {"model": "apoc_facility:block/mall_wayfinding_sign_food", "y": 180},
+    "facing=west,symbol=food": {"model": "apoc_facility:block/mall_wayfinding_sign_food", "y": 270},
+    "facing=north,symbol=parking": {"model": "apoc_facility:block/mall_wayfinding_sign_parking"},
+    "facing=east,symbol=parking": {"model": "apoc_facility:block/mall_wayfinding_sign_parking", "y": 90},
+    "facing=south,symbol=parking": {"model": "apoc_facility:block/mall_wayfinding_sign_parking", "y": 180},
+    "facing=west,symbol=parking": {"model": "apoc_facility:block/mall_wayfinding_sign_parking", "y": 270}
   }
 }

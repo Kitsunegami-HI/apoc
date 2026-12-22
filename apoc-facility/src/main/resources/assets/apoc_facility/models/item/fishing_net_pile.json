@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/fishing_net_pile"
+  "parent": "apoc_facility:block/fishing_net_pile",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-0.32, 1.82, 0], "scale": [0.49, 0.49, 0.49]},
+    "ground": {"rotation": [0, 0, 0], "translation": [-0.01, 3.79, 0.2], "scale": [0.21, 0.21, 0.21]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [-0.03, 1.58, 0.4], "scale": [0.41, 0.41, 0.41]}
+  }
 }

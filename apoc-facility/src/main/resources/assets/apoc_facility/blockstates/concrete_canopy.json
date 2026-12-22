@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "apoc_facility:block/concrete_canopy"},
+    "facing=east": {"model": "apoc_facility:block/concrete_canopy", "y": 90},
+    "facing=south": {"model": "apoc_facility:block/concrete_canopy", "y": 180},
+    "facing=west": {"model": "apoc_facility:block/concrete_canopy", "y": 270}
+  }
+}

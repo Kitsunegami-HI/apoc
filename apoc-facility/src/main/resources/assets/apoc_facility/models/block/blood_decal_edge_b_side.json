@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "apoc_facility:block/blood_decal", "b": "apoc_facility:block/blood_decal"},
+  "elements": [
+    {"from": [5.36, 0.55, 0.0], "to": [10.09, 0.55, 6.82], "faces": {"up": {"uv": [0, 8, 8, 16], "texture": "#b"}}},
+    {"from": [3.48, 0.6, 0.2], "to": [7.34, 0.6, 5.88], "faces": {"up": {"uv": [0, 0, 8, 8], "texture": "#b"}}, "rotation": {"origin": [5.41, 0.6, 3.04], "axis": "y", "angle": -22.5}},
+    {"from": [9.75, 0.65, 0.1], "to": [13.85, 0.65, 5.4], "faces": {"up": {"uv": [8, 0, 16, 8], "texture": "#b"}}, "rotation": {"origin": [11.8, 0.65, 2.75], "axis": "y", "angle": 45.0}}
+  ],
+  "render_type": "minecraft:cutout"
+}

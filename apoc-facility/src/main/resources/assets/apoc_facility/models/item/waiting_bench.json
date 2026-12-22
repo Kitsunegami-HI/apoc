@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/waiting_bench"
+  "parent": "apoc_facility:block/waiting_bench",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.14, 0.31, 0], "scale": [0.65, 0.65, 0.65]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 3.17, -0.08], "scale": [0.25, 0.25, 0.25]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, 0.33, -0.15], "scale": [0.5, 0.5, 0.5]}
+  }
 }

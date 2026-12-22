@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "apoc_facility:block/traffic_cone"},
+    "facing=east": {"model": "apoc_facility:block/traffic_cone", "y": 90},
+    "facing=south": {"model": "apoc_facility:block/traffic_cone", "y": 180},
+    "facing=west": {"model": "apoc_facility:block/traffic_cone", "y": 270}
+  }
+}

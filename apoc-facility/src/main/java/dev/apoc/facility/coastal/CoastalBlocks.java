@@ -113,10 +113,10 @@ public final class CoastalBlocks {
                     prop(MapColor.COLOR_LIGHT_GRAY, 2.5f, 6.0f, SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<ContainerPropBlock> SHIPPING_CRATE = reg("shipping_crate",
             () -> new ContainerPropBlock(HorizontalPropBlock.ShapePreset.FULL,
-                    prop(MapColor.WOOD, 2.0f, 5.0f, SoundType.WOOD)));
+                    prop(MapColor.WOOD, 2.0f, 5.0f, SoundType.WOOD).noOcclusion()));
     public static final DeferredBlock<ContainerPropBlock> EXPORT_SUPPLY_PALLET = reg("export_supply_pallet",
             () -> new ContainerPropBlock(HorizontalPropBlock.ShapePreset.FULL,
-                    prop(MapColor.COLOR_BLUE, 2.0f, 5.0f, SoundType.WOOD)));
+                    prop(MapColor.COLOR_BLUE, 2.0f, 5.0f, SoundType.WOOD).noOcclusion()));
     public static final DeferredBlock<IndustrialShelfBlock> CARGO_RACK = reg("cargo_rack",
             () -> new IndustrialShelfBlock(prop(MapColor.COLOR_ORANGE, 2.2f, 6.0f, SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<ContainerPropBlock> CREW_LOCKER = reg("crew_locker",

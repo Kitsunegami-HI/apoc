@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/xray_tunnel", "all": "apoc_facility:block/xray_tunnel"},
+  "elements": [
+    {"from": [2.6, 10, 0], "to": [13.4, 11, 16], "faces": {"up": {"uv": [0.0312, 2.0125, 0.7062, 4.0125], "texture": "#all"}, "down": {"uv": [0.7812, 2.0125, 1.4562, 4.0125], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
+    {"from": [1.2, 10.5, 0], "to": [2.6, 11.7, 16], "faces": {"west": {"uv": [0.5938, 14.5, 1.5938, 14.65], "texture": "#all"}, "east": {"uv": [2.7812, 14.5, 3.7812, 14.65], "texture": "#all"}, "up": {"uv": [1.1562, 7.25, 1.2438, 9.25], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
+    {"from": [13.4, 10.5, 0], "to": [14.8, 11.7, 16], "faces": {"west": {"uv": [4.9688, 14.5, 5.9688, 14.65], "texture": "#all"}, "east": {"uv": [7.1562, 14.5, 8.1562, 14.65], "texture": "#all"}, "up": {"uv": [1.3125, 7.25, 1.4, 9.25], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
+    {"from": [0, 10.5, 0], "to": [16, 10.55, 16], "faces": {"up": {"uv": [0.0625, 7.25, 1.0625, 9.25], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
+  ]
+}

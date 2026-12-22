@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/crew_locker"
+  "parent": "apoc_facility:block/crew_locker",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-0.67, 0.3, 0], "scale": [0.55, 0.55, 0.55]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.02, 3.0, 0.34], "scale": [0.21, 0.21, 0.21]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.03, 0.0, 0.68], "scale": [0.42, 0.42, 0.42]}
+  }
 }

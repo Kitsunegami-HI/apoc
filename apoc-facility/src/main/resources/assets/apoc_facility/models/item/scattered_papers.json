@@ -1,6 +1,1 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "apoc_facility:item/scattered_papers"
-  }
-}
+{"parent": "minecraft:item/generated", "textures": {"layer0": "apoc_facility:item/scattered_papers"}}

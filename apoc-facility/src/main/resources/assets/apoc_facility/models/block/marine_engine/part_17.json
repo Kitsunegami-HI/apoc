@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/marine_engine", "all": "apoc_facility:block/marine_engine"},
+  "quads": [
+    {"texture": "#all", "points": [[10.8184, 0.8159, 34, 10.0312, 0.0312], [10.8184, 0.8159, -4, 10.0312, 2.4062], [8.8159, 2.8184, -4, 10.2082, 2.4062], [8.8159, 2.8184, 34, 10.2082, 0.0312]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[8.8159, 2.8184, 34, 10.2812, 0.0312], [8.8159, 2.8184, -4, 10.2812, 2.4062], [5.9841, 2.8184, -4, 10.4582, 2.4062], [5.9841, 2.8184, 34, 10.4582, 0.0312]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[5.9841, 2.8184, 34, 10.5312, 0.0312], [5.9841, 2.8184, -4, 10.5312, 2.4062], [3.9816, 0.8159, -4, 10.7082, 2.4062], [3.9816, 0.8159, 34, 10.7082, 0.0312]], "ambientocclusion": false}
+  ]
+}

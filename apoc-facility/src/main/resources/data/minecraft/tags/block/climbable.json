@@ -1,6 +1,9 @@
 {
   "replace": false,
   "values": [
-    "apoc_facility:steel_scaffolding"
+    "apoc_facility:steel_scaffolding",
+    "apoc_facility:caged_ladder",
+    "apoc_facility:ivy",
+    "apoc_facility:ivy_hanging"
   ]
 }

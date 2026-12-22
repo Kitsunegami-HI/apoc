@@ -1,0 +1,44 @@
+{
+  "variants": {
+    "condition=stocked,facing=north": [
+      {"model": "apoc_facility:block/steel_bookshelf_stocked"},
+      {"model": "apoc_facility:block/steel_bookshelf_stocked_b"},
+      {"model": "apoc_facility:block/steel_bookshelf_stocked_c"}
+    ],
+    "condition=stocked,facing=east": [
+      {"model": "apoc_facility:block/steel_bookshelf_stocked", "y": 90},
+      {"model": "apoc_facility:block/steel_bookshelf_stocked_b", "y": 90},
+      {"model": "apoc_facility:block/steel_bookshelf_stocked_c", "y": 90}
+    ],
+    "condition=stocked,facing=south": [
+      {"model": "apoc_facility:block/steel_bookshelf_stocked", "y": 180},
+      {"model": "apoc_facility:block/steel_bookshelf_stocked_b", "y": 180},
+      {"model": "apoc_facility:block/steel_bookshelf_stocked_c", "y": 180}
+    ],
+    "condition=stocked,facing=west": [
+      {"model": "apoc_facility:block/steel_bookshelf_stocked", "y": 270},
+      {"model": "apoc_facility:block/steel_bookshelf_stocked_b", "y": 270},
+      {"model": "apoc_facility:block/steel_bookshelf_stocked_c", "y": 270}
+    ],
+    "condition=empty,facing=north": [
+      {"model": "apoc_facility:block/steel_bookshelf_empty"},
+      {"model": "apoc_facility:block/steel_bookshelf_empty_b"},
+      {"model": "apoc_facility:block/steel_bookshelf_empty_c"}
+    ],
+    "condition=empty,facing=east": [
+      {"model": "apoc_facility:block/steel_bookshelf_empty", "y": 90},
+      {"model": "apoc_facility:block/steel_bookshelf_empty_b", "y": 90},
+      {"model": "apoc_facility:block/steel_bookshelf_empty_c", "y": 90}
+    ],
+    "condition=empty,facing=south": [
+      {"model": "apoc_facility:block/steel_bookshelf_empty", "y": 180},
+      {"model": "apoc_facility:block/steel_bookshelf_empty_b", "y": 180},
+      {"model": "apoc_facility:block/steel_bookshelf_empty_c", "y": 180}
+    ],
+    "condition=empty,facing=west": [
+      {"model": "apoc_facility:block/steel_bookshelf_empty", "y": 270},
+      {"model": "apoc_facility:block/steel_bookshelf_empty_b", "y": 270},
+      {"model": "apoc_facility:block/steel_bookshelf_empty_c", "y": 270}
+    ]
+  }
+}

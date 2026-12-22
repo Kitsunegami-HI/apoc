@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Draws apoc's art in code: textures, block models, GUI sprites, sample sheets and preview resource packs."
 requires-python = ">=3.12"
 dependencies = [
+    "numpy>=2.0",
     "pillow>=11.0",
 ]
 

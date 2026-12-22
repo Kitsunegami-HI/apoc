@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/gantry_sign_blue", "all": "apoc_facility:block/gantry_sign_blue"},
+  "elements": [
+    {"from": [0, 0.7, 9.6], "to": [16, 16, 10], "faces": {"down": {"uv": [11.0625, 11.5, 12.0625, 11.55], "texture": "#all"}}},
+    {"from": [0, 0.7, 9.6], "to": [16, 16, 10], "faces": {"north": {"uv": [1.9687, 3.8875, 3.9688, 7.7125], "texture": "#all"}}},
+    {"from": [0, 0.7, 9.6], "to": [16, 16, 10], "faces": {"south": {"uv": [7.9062, 3.8875, 9.9062, 7.7125], "texture": "#all"}}},
+    {"from": [1.4, 1.6, 10], "to": [2.6, 16, 11.4], "faces": {"south": {"uv": [13.25, 1.9, 13.325, 3.7], "texture": "#all"}, "west": {"uv": [13.4062, 1.9, 13.4938, 3.7], "texture": "#all"}, "east": {"uv": [13.5625, 1.9, 13.65, 3.7], "texture": "#all"}, "down": {"uv": [9.3125, 11.5, 9.3875, 11.675], "texture": "#all"}}},
+    {"from": [13, 1.6, 10], "to": [14.2, 16, 11.4], "faces": {"south": {"uv": [13.7188, 1.9, 13.7937, 3.7], "texture": "#all"}, "west": {"uv": [13.875, 1.9, 13.9625, 3.7], "texture": "#all"}, "east": {"uv": [14.0312, 1.9, 14.1188, 3.7], "texture": "#all"}, "down": {"uv": [9.625, 11.5, 9.7, 11.675], "texture": "#all"}}},
+    {"from": [0, 8, 11.4], "to": [16, 9.6, 13], "faces": {"north": {"uv": [0.8438, 11.125, 1.8438, 11.325], "texture": "#all"}, "south": {"uv": [3.5312, 11.125, 4.5312, 11.325], "texture": "#all"}, "up": {"uv": [6.2188, 11.125, 7.2188, 11.325], "texture": "#all"}, "down": {"uv": [8.9062, 11.125, 9.9062, 11.325], "texture": "#all"}}}
+  ]
+}

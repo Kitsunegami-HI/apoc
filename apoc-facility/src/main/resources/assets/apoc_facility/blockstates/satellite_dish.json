@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "apoc_facility:block/satellite_dish"},
+    "facing=east": {"model": "apoc_facility:block/satellite_dish", "y": 90},
+    "facing=south": {"model": "apoc_facility:block/satellite_dish", "y": 180},
+    "facing=west": {"model": "apoc_facility:block/satellite_dish", "y": 270}
+  }
+}

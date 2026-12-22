@@ -1,0 +1,6 @@
+{
+  "blocks": [
+    "apoc_facility:tansu"
+  ],
+  "type": "apoc_raid:locker"
+}

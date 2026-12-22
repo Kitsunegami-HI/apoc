@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/cargo_net",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [2.63, -0.97, 0], "scale": [0.61, 0.61, 0.61]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 3.14, -1.27], "scale": [0.21, 0.21, 0.21]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, 0.27, -2.53], "scale": [0.41, 0.41, 0.41]}
+  }
+}

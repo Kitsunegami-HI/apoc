@@ -3,6 +3,7 @@ package dev.apoc.facility.client;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.coastal.CoastalBlocks;
 import dev.apoc.facility.commercial.CommercialBlocks;
+import dev.apoc.facility.interior.InteriorBlocks;
 import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.military.PowerState;
@@ -36,6 +37,7 @@ public final class LampLights {
             lamp(CommercialBlocks.ATM_KIOSK.get(), 0x60E8B8, 0.42f, 0.28f);
             lamp(CoastalBlocks.LIGHTHOUSE_BEACON_LAMP.get(), 0xFFE898, 0.25f, 0.45f);
             lamp(CoastalBlocks.PORT_WARNING_STROBE.get(), 0xFFA820, 0.75f, 0.50f);
+            lamp(InteriorBlocks.HIGH_BAY_LAMP.get(), 0xFFF0D0, 0.20f, 0.20f);
             LocalLights.register(MilitaryBlocks.RAIL_MOTOR.get(), state -> {
                 int reach = state.getLightEmission();
                 return reach == 0 ? null : new LocalLight(0x40FF78, 0.50f, reach, Flicker.STEADY, 0.30f);

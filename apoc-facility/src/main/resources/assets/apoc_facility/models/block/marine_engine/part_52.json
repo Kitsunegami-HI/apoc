@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/marine_engine", "all": "apoc_facility:block/marine_engine"},
+  "elements": [
+    {"from": [0, 0, 6], "to": [14, 2.8, 13], "faces": {"north": {"uv": [6.9688, 7.3438, 7.8438, 7.5187], "texture": "#all"}, "south": {"uv": [8.7812, 7.3438, 9.6562, 7.5187], "texture": "#all"}, "east": {"uv": [12.4375, 7.3438, 12.875, 7.5187], "texture": "#all"}, "up": {"uv": [3.3125, 10.2188, 4.1875, 10.6562], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
+  ],
+  "quads": [
+    {"texture": "#all", "points": [[14.4, 0, 2.2, 3.5312, 10.7812], [13, 4.8, 1.2, 3.5312, 11.0999], [3, 4.8, 1.2, 4.1562, 11.0999], [1.6, 0, 2.2, 4.3312, 10.7812]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[-1.4446, 0.9144, 0.9807, 10.625, 14.125], [-1.1089, 0.5442, 0.5008, 10.625, 14.1683], [2.8535, 1.4541, -0.8849, 10.8892, 14.176], [2.8686, 1.9929, -0.4564, 10.917, 14.125]], "ambientocclusion": false}
+  ]
+}

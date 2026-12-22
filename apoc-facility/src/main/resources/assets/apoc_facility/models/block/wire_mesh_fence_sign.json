@@ -1,0 +1,16 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "textures": {"particle": "apoc_facility:block/wire_mesh_fence_sign", "all": "apoc_facility:block/wire_mesh_fence_sign"},
+  "parts": [
+    {
+      "when": {"up": false},
+      "every": ["z", 12, 4],
+      "elements": [
+        {"from": [7.1, 5.2, 2.6], "to": [7.35, 11.8, 13], "faces": {"north": {"uv": [13.25, 0.5, 13.375, 7.1], "texture": "#all"}, "south": {"uv": [14, 0.5, 14.125, 7.1], "texture": "#all"}, "west": {"uv": [1.75, 0.5, 6.95, 7.1], "texture": "#all"}, "east": {"uv": [7.5, 0.5, 12.7, 7.1], "texture": "#all"}, "up": {"uv": [0.25, 0.5, 0.375, 10.9], "texture": "#all"}, "down": {"uv": [1, 0.5, 1.125, 10.9], "texture": "#all"}}},
+        {"from": [7.35, 10.8, 3.4], "to": [8.3, 11.2, 3.8], "faces": {"north": {"uv": [14.75, 0.5, 15.225, 0.9], "texture": "#all"}, "south": {"uv": [0.25, 12, 0.725, 12.4], "texture": "#all"}, "east": {"uv": [7.25, 12, 7.45, 12.4], "texture": "#all"}, "up": {"uv": [1.25, 12, 1.725, 12.4], "texture": "#all"}, "down": {"uv": [2.25, 12, 2.725, 12.4], "texture": "#all"}}},
+        {"from": [7.35, 10.8, 11.8], "to": [8.3, 11.2, 12.2], "faces": {"north": {"uv": [3.25, 12, 3.725, 12.4], "texture": "#all"}, "south": {"uv": [4.25, 12, 4.725, 12.4], "texture": "#all"}, "east": {"uv": [8, 12, 8.2, 12.4], "texture": "#all"}, "up": {"uv": [5.25, 12, 5.725, 12.4], "texture": "#all"}, "down": {"uv": [6.25, 12, 6.725, 12.4], "texture": "#all"}}}
+      ]
+    }
+  ]
+}

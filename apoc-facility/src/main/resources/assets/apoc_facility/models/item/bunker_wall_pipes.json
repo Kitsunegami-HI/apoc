@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/bunker_wall_pipes"
+  "parent": "apoc_facility:block/bunker_wall_pipes",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [2.44, -1.48, 0], "scale": [0.73, 0.73, 0.73]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.12, 3.0, -1.23], "scale": [0.24, 0.24, 0.24]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.24, 0.0, -2.45], "scale": [0.47, 0.47, 0.47]}
+  }
 }

@@ -3,9 +3,11 @@ package dev.apoc.facility.military;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.coastal.CoastalBlocks;
 import dev.apoc.facility.commercial.CommercialBlocks;
+import dev.apoc.facility.interior.InteriorBlocks;
 import dev.apoc.facility.light.LampBlock;
 import dev.apoc.facility.light.LampKind;
 import dev.apoc.facility.medical.MedicalBlocks;
+import dev.apoc.facility.town.TownBlocks;
 import dev.apoc.facility.weapon.BallTurretBlock;
 import dev.apoc.facility.weapon.BallTurretItem;
 import dev.apoc.facility.weapon.BallTurretPartBlock;
@@ -16,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.sounds.SoundEvent;
@@ -95,7 +98,7 @@ public final class MilitaryBlocks {
     // --- 2. Military containers (appearance & facing only; 2-long weapon_case uses 2 distinct IDs) -------------------
     public static final DeferredBlock<ContainerPropBlock> EQUIPMENT_CRATE = reg("equipment_crate",
             () -> new ContainerPropBlock(HorizontalPropBlock.ShapePreset.FULL,
-                    prop(MapColor.COLOR_GREEN, 2.0f, 6.0f, SoundType.METAL)));
+                    prop(MapColor.COLOR_GREEN, 2.0f, 6.0f, SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<ContainerPropBlock> AMMO_CRATE = reg("ammo_crate",
             () -> new ContainerPropBlock(HorizontalPropBlock.ShapePreset.AMMO_CRATE,
                     prop(MapColor.COLOR_GREEN, 2.0f, 6.0f, SoundType.METAL).noOcclusion()));
@@ -418,7 +421,7 @@ public final class MilitaryBlocks {
      */
     @SuppressWarnings("DataFlowIssue") // the block entity type's data fixer type is null, as for every modded one
     public static final Supplier<BlockEntityType<ContainerShellBlockEntity>> CONTAINER_ENTITY = BLOCK_ENTITIES.register("container",
-            () -> BlockEntityType.Builder.of(ContainerShellBlockEntity::new, EQUIPMENT_CRATE.get(), AMMO_CRATE.get(), WEAPON_CASE_LEFT.get(),
+            () -> BlockEntityType.Builder.of(ContainerShellBlockEntity::new, containers(EQUIPMENT_CRATE.get(), AMMO_CRATE.get(), WEAPON_CASE_LEFT.get(),
                     WEAPON_CASE_RIGHT.get(), TRANSIT_CASE.get(), TALL_LOCKER_BOTTOM.get(), TALL_LOCKER_TOP.get(), RATION_BOX.get(),
                     FIRST_AID_KIT.get(), STEEL_FOOTLOCKER.get(), AMMO_SHELF.get(), MEDICINE_CABINET.get(), STEEL_WARDROBE.get(),
                     INDUSTRIAL_SHELF.get(),
@@ -433,7 +436,12 @@ public final class MilitaryBlocks {
                     CoastalBlocks.MARINE_JUNCTION_CABINET.get(), CoastalBlocks.SHIPPING_CRATE.get(),
                     CoastalBlocks.EXPORT_SUPPLY_PALLET.get(), CoastalBlocks.CARGO_RACK.get(),
                     CoastalBlocks.CREW_LOCKER.get(), CoastalBlocks.CUSTOMS_FILE_CABINET.get(),
-                    CoastalBlocks.CONTRABAND_CASE.get()).build(null));
+                    CoastalBlocks.CONTRABAND_CASE.get())).build(null));
+
+    /** {@code named}, and those of the sets that know their own. */
+    private static Block[] containers(Block... named) {
+        return Stream.of(Stream.of(named), TownBlocks.TOWN.containers(), InteriorBlocks.INTERIOR.containers()).flatMap(all -> all).toArray(Block[]::new);
+    }
 
     private MilitaryBlocks() {}
 

@@ -1,20 +1,24 @@
 {
   "variants": {
-    "facing=north": {
-      "model": "apoc_facility:block/transit_case",
-      "y": 0
-    },
-    "facing=east": {
-      "model": "apoc_facility:block/transit_case",
-      "y": 90
-    },
-    "facing=south": {
-      "model": "apoc_facility:block/transit_case",
-      "y": 180
-    },
-    "facing=west": {
-      "model": "apoc_facility:block/transit_case",
-      "y": 270
-    }
+    "facing=north": [
+      {"model": "apoc_facility:block/transit_case"},
+      {"model": "apoc_facility:block/transit_case_b"},
+      {"model": "apoc_facility:block/transit_case_c"}
+    ],
+    "facing=east": [
+      {"model": "apoc_facility:block/transit_case", "y": 90},
+      {"model": "apoc_facility:block/transit_case_b", "y": 90},
+      {"model": "apoc_facility:block/transit_case_c", "y": 90}
+    ],
+    "facing=south": [
+      {"model": "apoc_facility:block/transit_case", "y": 180},
+      {"model": "apoc_facility:block/transit_case_b", "y": 180},
+      {"model": "apoc_facility:block/transit_case_c", "y": 180}
+    ],
+    "facing=west": [
+      {"model": "apoc_facility:block/transit_case", "y": 270},
+      {"model": "apoc_facility:block/transit_case_b", "y": 270},
+      {"model": "apoc_facility:block/transit_case_c", "y": 270}
+    ]
   }
 }

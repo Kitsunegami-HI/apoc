@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/mall_wayfinding_sign_anchor_blue"
+  "parent": "apoc_facility:block/mall_wayfinding_sign_anchor_blue",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [4.89, -2.45, 0], "scale": [0.92, 0.92, 0.92]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 3.0, -2.14], "scale": [0.29, 0.29, 0.29]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, 0.0, -4.29], "scale": [0.57, 0.57, 0.57]}
+  }
 }

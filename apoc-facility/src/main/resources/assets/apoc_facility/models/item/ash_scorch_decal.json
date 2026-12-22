@@ -1,6 +1,1 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "apoc_facility:item/ash_scorch_decal"
-  }
-}
+{"parent": "minecraft:item/generated", "textures": {"layer0": "apoc_facility:item/ash_scorch_decal"}}

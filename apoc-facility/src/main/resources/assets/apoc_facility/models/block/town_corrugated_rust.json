@@ -1,0 +1,35 @@
+{
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/town_corrugated_rust",
+    "side": "apoc_facility:block/town_corrugated_rust",
+    "cap": "apoc_facility:block/town_corrugated_up",
+    "under": "apoc_facility:block/town_wall_under",
+    "foot": "apoc_facility:block/town_corrugated_rust_foot"
+  },
+  "sheets": {"side": [16, 8], "cap": [4, 4], "under": [4, 4], "foot": [16, 8]},
+  "elements": [
+    {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"up": {"texture": "#cap", "cullface": "up"}, "down": {"texture": "#under", "cullface": "down"}}}
+  ],
+  "parts": [
+    {
+      "when": {"up": true, "down": true},
+      "elements": [
+        {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"north": {"texture": "#side", "cullface": "north"}, "south": {"texture": "#side", "cullface": "south"}, "west": {"texture": "#side", "cullface": "west"}, "east": {"texture": "#side", "cullface": "east"}}}
+      ]
+    },
+    {
+      "when": {"up": false},
+      "elements": [
+        {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"north": {"texture": "#side", "cullface": "north"}, "south": {"texture": "#side", "cullface": "south"}, "west": {"texture": "#side", "cullface": "west"}, "east": {"texture": "#side", "cullface": "east"}}}
+      ]
+    },
+    {
+      "when": {"up": true, "down": false},
+      "elements": [
+        {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"north": {"texture": "#foot", "cullface": "north"}, "south": {"texture": "#foot", "cullface": "south"}, "west": {"texture": "#foot", "cullface": "west"}, "east": {"texture": "#foot", "cullface": "east"}}}
+      ]
+    }
+  ]
+}

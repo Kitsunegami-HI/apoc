@@ -1,0 +1,30 @@
+{
+  "blocks": [
+    "apoc_facility:kei_car[part=12]",
+    "apoc_facility:kei_van[part=12]",
+    "apoc_facility:kei_truck[part=12]",
+    "apoc_facility:bus_wreck[part=40]"
+  ],
+  "type": "apoc_raid:wreckage",
+  "parts": [
+    { "block": "apoc_facility:kei_car[part=13]", "main": "apoc_facility:kei_car[part=12]", "side": "right" },
+    { "block": "apoc_facility:kei_car[part=14]", "main": "apoc_facility:kei_car[part=12]", "side": "down" },
+    { "block": "apoc_facility:kei_car[part=8]", "main": "apoc_facility:kei_car[part=12]", "side": "back" },
+    { "block": "apoc_facility:kei_car", "main": "apoc_facility:kei_car[part=12]", "side": "down" },
+    { "block": "apoc_facility:kei_van[part=13]", "main": "apoc_facility:kei_van[part=12]", "side": "right" },
+    { "block": "apoc_facility:kei_van[part=14]", "main": "apoc_facility:kei_van[part=12]", "side": "down" },
+    { "block": "apoc_facility:kei_van[part=8]", "main": "apoc_facility:kei_van[part=12]", "side": "back" },
+    { "block": "apoc_facility:kei_van", "main": "apoc_facility:kei_van[part=12]", "side": "down" },
+    { "block": "apoc_facility:kei_truck[part=13]", "main": "apoc_facility:kei_truck[part=12]", "side": "right" },
+    { "block": "apoc_facility:kei_truck[part=14]", "main": "apoc_facility:kei_truck[part=12]", "side": "down" },
+    { "block": "apoc_facility:kei_truck[part=8]", "main": "apoc_facility:kei_truck[part=12]", "side": "back" },
+    { "block": "apoc_facility:kei_truck", "main": "apoc_facility:kei_truck[part=12]", "side": "down" },
+    { "block": "apoc_facility:bus_wreck[part=39]", "main": "apoc_facility:bus_wreck[part=40]", "side": "left" },
+    { "block": "apoc_facility:bus_wreck[part=41]", "main": "apoc_facility:bus_wreck[part=40]", "side": "right" },
+    { "block": "apoc_facility:bus_wreck[part=37]", "main": "apoc_facility:bus_wreck[part=40]", "side": "up" },
+    { "block": "apoc_facility:bus_wreck[part=43]", "main": "apoc_facility:bus_wreck[part=40]", "side": "down" },
+    { "block": "apoc_facility:bus_wreck[part=31]", "main": "apoc_facility:bus_wreck[part=40]", "side": "back" },
+    { "block": "apoc_facility:bus_wreck[part=49]", "main": "apoc_facility:bus_wreck[part=40]", "side": "front" },
+    { "block": "apoc_facility:bus_wreck", "main": "apoc_facility:bus_wreck[part=40]", "side": "down" }
+  ]
+}

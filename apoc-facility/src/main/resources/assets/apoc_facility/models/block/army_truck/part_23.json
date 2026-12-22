@@ -1,0 +1,22 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/army_truck", "all": "apoc_facility:block/army_truck"},
+  "elements": [
+    {"from": [0, 1.8, 0], "to": [10, 2.6, 1.4], "faces": {"up": {"uv": [9.0625, 5.5312, 9.375, 5.575], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
+    {"from": [0, 1.6, 4.6], "to": [11.6, 2.4, 16], "faces": {"down": {"uv": [15.3688, 0.9938, 15.55, 1.1719], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
+    {"from": [0, 1.6, 4.6], "to": [11.6, 3.4, 16], "faces": {"north": {"uv": [0.0312, 15.0625, 0.7563, 15.175], "texture": "#all"}, "east": {"uv": [13.0062, 15.0312, 13.7188, 15.1438], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
+    {"from": [10.2, 2.4, 4.5], "to": [11.7, 10.9, 5.4], "faces": {"north": {"uv": [8.875, 8.5312, 8.9688, 9.0625], "texture": "#all"}, "south": {"uv": [9.0312, 8.5312, 9.125, 9.0625], "texture": "#all"}, "west": {"uv": [10.25, 8.5312, 10.3063, 9.0625], "texture": "#all"}, "east": {"uv": [10.375, 8.5312, 10.4313, 9.0625], "texture": "#all"}, "up": {"uv": [9.25, 15.875, 9.3438, 15.9313], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
+    {"from": [0, 3.4, 4.7], "to": [10.2, 16, 5.8], "faces": {"north": {"uv": [2.625, 3.9062, 3.2625, 4.6937], "texture": "#all"}, "south": {"uv": [8.825, 3.9375, 9.4625, 4.725], "texture": "#all"}, "east": {"uv": [15.7188, 4.5, 15.7875, 5.2875], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
+    {"from": [0, 3.4, 14], "to": [7, 12.4, 16], "faces": {"north": {"uv": [11.9375, 7.875, 12.375, 8.4375], "texture": "#all"}, "east": {"uv": [8.5938, 7.9062, 8.7188, 8.4688], "texture": "#all"}, "up": {"uv": [2.3438, 7.2188, 2.7812, 7.3438], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
+  ],
+  "quads": [
+    {"texture": "#all", "points": [[11, 10.6, 0, 15.9688, 2.375], [11, 10.6, 2, 15.8438, 2.375], [11, -5, 2, 15.8438, 3.35], [11, -6.1765, 0, 15.9688, 3.4235]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[10.2, 11, 0, 15.7188, 11.6875], [10.2, -2, 0, 15.7188, 12.0938], [10.2, -2, 1.4, 15.7625, 12.0938], [10.2, 11, 1.4, 15.7625, 11.6875]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[11.4, 23, 5, 10.1813, 1.4688], [11.6, 5.6, 13.4, 9.6562, 2.5563], [11.6, 5.6, 13.4, 9.6562, 2.5563], [11.6, 5.6, 5, 10.1813, 2.5563]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[11.4, 23, 5, 2.625, 8.5312], [11.6, 5.6, 5, 2.625, 9.075], [11.6, 5.6, 13.4, 2.8875, 9.075], [11.6, 5.6, 13.4, 2.8875, 9.075]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[10.333, 22.56, 13.4, 14.0062, 2.4688], [11.6, 5.6, 21, 13.5312, 3.5317], [11.6, 5.6, 21, 13.5312, 3.5317], [11.6, 5.6, 13.4, 14.0062, 3.5317]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[10.333, 22.56, 13.4, 3.9375, 8.5312], [11.6, 5.6, 13.4, 3.9375, 9.0627], [11.6, 5.6, 21, 4.175, 9.0627], [11.6, 5.6, 21, 4.175, 9.0627]], "ambientocclusion": false}
+  ]
+}

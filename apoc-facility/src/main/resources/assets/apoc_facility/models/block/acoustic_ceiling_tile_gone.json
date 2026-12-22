@@ -1,0 +1,28 @@
+{
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/acoustic_ceiling_tile_down",
+    "side": "apoc_facility:block/acoustic_ceiling_tile",
+    "up": "apoc_facility:block/weathered_concrete_up",
+    "down": "apoc_facility:block/acoustic_ceiling_tile_down",
+    "void": "apoc_facility:block/acoustic_ceiling_tile_void"
+  },
+  "sheets": {"side": [8, 8], "up": [8, 8], "down": [8, 8], "void": [2, 2]},
+  "elements": [
+    {"from": [0, 16, 0], "to": [16, 16, 16], "faces": {"up": {"texture": "#up", "cullface": "up"}}},
+    {"from": [0, 0, 0], "to": [16, 16, 0], "faces": {"north": {"texture": "#side", "cullface": "north"}}},
+    {"from": [0, 0, 16], "to": [16, 16, 16], "faces": {"south": {"texture": "#side", "cullface": "south"}}},
+    {"from": [0, 0, 0], "to": [0, 16, 16], "faces": {"west": {"texture": "#side", "cullface": "west"}}},
+    {"from": [16, 0, 0], "to": [16, 16, 16], "faces": {"east": {"texture": "#side", "cullface": "east"}}},
+    {"from": [0, 0, 0], "to": [16, 0, 0.7], "faces": {"down": {"texture": "#down", "cullface": "down"}}},
+    {"from": [0, 0, 15.3], "to": [16, 0, 16], "faces": {"down": {"texture": "#down", "cullface": "down"}}},
+    {"from": [0, 0, 0.7], "to": [0.7, 0, 15.3], "faces": {"down": {"texture": "#down", "cullface": "down"}}},
+    {"from": [15.3, 0, 0.7], "to": [16, 0, 15.3], "faces": {"down": {"texture": "#down", "cullface": "down"}}},
+    {"from": [0.7, 0, 0.7], "to": [15.3, 6.0, 0.7], "faces": {"south": {"texture": "#void"}}},
+    {"from": [0.7, 0, 15.3], "to": [15.3, 6.0, 15.3], "faces": {"north": {"texture": "#void"}}},
+    {"from": [0.7, 0, 0.7], "to": [0.7, 6.0, 15.3], "faces": {"east": {"texture": "#void"}}},
+    {"from": [15.3, 0, 0.7], "to": [15.3, 6.0, 15.3], "faces": {"west": {"texture": "#void"}}},
+    {"from": [0.7, 6.0, 0.7], "to": [15.3, 6.0, 15.3], "faces": {"down": {"texture": "#void"}}}
+  ]
+}

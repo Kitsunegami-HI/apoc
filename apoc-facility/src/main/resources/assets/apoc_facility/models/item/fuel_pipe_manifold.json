@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/fuel_pipe_manifold"
+  "parent": "apoc_facility:block/fuel_pipe_manifold",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.09, -0.36, 0], "scale": [0.61, 0.61, 0.61]},
+    "ground": {"rotation": [0, 0, 0], "translation": [-0.05, 2.82, 0.0], "scale": [0.23, 0.23, 0.23]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [-0.09, -0.35, 0.0], "scale": [0.46, 0.46, 0.46]}
+  }
 }

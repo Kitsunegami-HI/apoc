@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/planter",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.01, -0.8, 0], "scale": [0.54, 0.54, 0.54]},
+    "ground": {"rotation": [0, 0, 0], "translation": [-0.05, 2.62, 0.04], "scale": [0.2, 0.2, 0.2]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [-0.1, -0.77, 0.08], "scale": [0.4, 0.4, 0.4]}
+  }
+}

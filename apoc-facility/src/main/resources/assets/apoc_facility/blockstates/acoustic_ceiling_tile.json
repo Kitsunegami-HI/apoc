@@ -1,7 +1,9 @@
 {
   "variants": {
-    "": {
-      "model": "apoc_facility:block/acoustic_ceiling_tile"
-    }
+    "": [
+      {"model": "apoc_facility:block/acoustic_ceiling_tile", "weight": 46},
+      {"model": "apoc_facility:block/acoustic_ceiling_tile_gone"},
+      {"model": "apoc_facility:block/acoustic_ceiling_tile_pushed"}
+    ]
   }
 }

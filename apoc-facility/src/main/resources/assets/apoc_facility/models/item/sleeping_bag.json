@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/sleeping_bag"
+  "parent": "apoc_facility:block/sleeping_bag",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.0, 3.83, 0], "scale": [0.67, 0.67, 0.67]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 4.71, 0.0], "scale": [0.26, 0.26, 0.26]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, 3.42, 0.0], "scale": [0.52, 0.52, 0.52]}
+  }
 }

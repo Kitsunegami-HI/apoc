@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/bunker_cable_tray"
+  "parent": "apoc_facility:block/bunker_cable_tray",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.01, -0.82, 0], "scale": [0.57, 0.57, 0.57]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 2.59, 0.0], "scale": [0.25, 0.25, 0.25]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, -0.83, 0.0], "scale": [0.5, 0.5, 0.5]}
+  }
 }

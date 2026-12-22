@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/cardboard_boxes",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-0.17, 1.29, 0], "scale": [0.52, 0.52, 0.52]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.26, 3.79, -0.15], "scale": [0.22, 0.22, 0.22]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.51, 1.58, -0.31], "scale": [0.43, 0.43, 0.43]}
+  }
+}

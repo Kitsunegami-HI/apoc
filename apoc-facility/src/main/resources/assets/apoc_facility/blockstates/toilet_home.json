@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": [
+      {"model": "apoc_facility:block/toilet_home"},
+      {"model": "apoc_facility:block/toilet_home_b"}
+    ],
+    "facing=east": [
+      {"model": "apoc_facility:block/toilet_home", "y": 90},
+      {"model": "apoc_facility:block/toilet_home_b", "y": 90}
+    ],
+    "facing=south": [
+      {"model": "apoc_facility:block/toilet_home", "y": 180},
+      {"model": "apoc_facility:block/toilet_home_b", "y": 180}
+    ],
+    "facing=west": [
+      {"model": "apoc_facility:block/toilet_home", "y": 270},
+      {"model": "apoc_facility:block/toilet_home_b", "y": 270}
+    ]
+  }
+}

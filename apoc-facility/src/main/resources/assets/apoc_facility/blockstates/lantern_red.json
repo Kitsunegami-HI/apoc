@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "apoc_facility:block/lantern_red"},
+    "facing=east": {"model": "apoc_facility:block/lantern_red", "y": 90},
+    "facing=south": {"model": "apoc_facility:block/lantern_red", "y": 180},
+    "facing=west": {"model": "apoc_facility:block/lantern_red", "y": 270}
+  }
+}

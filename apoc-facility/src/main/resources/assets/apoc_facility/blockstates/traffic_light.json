@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "facing=north,kind=car": {"model": "apoc_facility:block/traffic_light_car"},
+    "facing=east,kind=car": {"model": "apoc_facility:block/traffic_light_car", "y": 90},
+    "facing=south,kind=car": {"model": "apoc_facility:block/traffic_light_car", "y": 180},
+    "facing=west,kind=car": {"model": "apoc_facility:block/traffic_light_car", "y": 270},
+    "facing=north,kind=walk": {"model": "apoc_facility:block/traffic_light_walk"},
+    "facing=east,kind=walk": {"model": "apoc_facility:block/traffic_light_walk", "y": 90},
+    "facing=south,kind=walk": {"model": "apoc_facility:block/traffic_light_walk", "y": 180},
+    "facing=west,kind=walk": {"model": "apoc_facility:block/traffic_light_walk", "y": 270}
+  }
+}

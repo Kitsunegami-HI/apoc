@@ -1,72 +1,28 @@
 {
   "parent": "minecraft:block/block",
-  "textures": {
-    "particle": "apoc_facility:block/heavy_bulkhead_panel",
-    "panel": "apoc_facility:block/heavy_bulkhead_panel",
-    "frame": "apoc_facility:block/iron_frame",
-    "dark": "apoc_facility:block/dark_iron",
-    "haz": "apoc_facility:block/hazard"
-  },
+  "loader": "apoc_fx:kit",
+  "textures": {"particle": "apoc_facility:block/heavy_bulkhead_door", "all": "apoc_facility:block/heavy_bulkhead_door"},
   "elements": [
-    {
-      "from": [0, 0, 0],
-      "to": [4, 16, 15.5],
-      "faces": {
-        "north": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#dark"
-        },
-        "south": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#dark"
-        },
-        "east": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#panel"
-        },
-        "west": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#panel"
-        },
-        "up": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#dark"
-        },
-        "down": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#dark"
-        }
-      }
-    },
-    {
-      "from": [0, 0, 5],
-      "to": [16, 1, 11],
-      "faces": {
-        "north": {
-          "uv": [0, 15, 16, 16],
-          "texture": "#haz"
-        },
-        "south": {
-          "uv": [0, 15, 16, 16],
-          "texture": "#haz"
-        },
-        "east": {
-          "uv": [5, 15, 11, 16],
-          "texture": "#dark"
-        },
-        "west": {
-          "uv": [5, 15, 11, 16],
-          "texture": "#dark"
-        },
-        "up": {
-          "uv": [0, 5, 16, 11],
-          "texture": "#haz"
-        },
-        "down": {
-          "uv": [0, 5, 16, 11],
-          "texture": "#dark"
-        }
-      }
-    }
-  ]
+    {"from": [0, 0, 4], "to": [3.2, 16, 5.6], "faces": {"north": {"uv": [1.9062, 4.0625, 2.1063, 6.0625], "texture": "#all"}, "south": {"uv": [2.1875, 4.0625, 2.3875, 6.0625], "texture": "#all"}, "west": {"uv": [3.7812, 4.0625, 3.8813, 6.0625], "texture": "#all", "cullface": "west"}, "east": {"uv": [3.9688, 4.0625, 4.0687, 6.0625], "texture": "#all"}}},
+    {"from": [0, 0, 10.4], "to": [3.2, 16, 12], "faces": {"north": {"uv": [2.4688, 4.0625, 2.6688, 6.0625], "texture": "#all"}, "south": {"uv": [2.75, 4.0625, 2.95, 6.0625], "texture": "#all"}, "west": {"uv": [4.1562, 4.0625, 4.2562, 6.0625], "texture": "#all", "cullface": "west"}, "east": {"uv": [4.3438, 4.0625, 4.4437, 6.0625], "texture": "#all"}}},
+    {"from": [0, 0, 5.6], "to": [0.5, 16, 10.4], "faces": {"east": {"uv": [0.4062, 4.0625, 0.7063, 6.0625], "texture": "#all"}}},
+    {"from": [2.4, 6, 3.4], "to": [4.6, 8.6, 4], "faces": {"north": {"uv": [14.0312, 7.375, 14.1687, 7.7], "texture": "#all"}, "south": {"uv": [14.25, 7.375, 14.3875, 7.7], "texture": "#all"}, "west": {"uv": [3.5, 7.875, 3.5375, 8.2], "texture": "#all"}, "east": {"uv": [3.625, 7.875, 3.6625, 8.2], "texture": "#all"}, "up": {"uv": [13.5, 9.375, 13.6375, 9.45], "texture": "#all"}, "down": {"uv": [13.7188, 9.375, 13.8562, 9.45], "texture": "#all"}}},
+    {"from": [0, 0, 3.8], "to": [16, 0.45, 12.2], "faces": {"north": {"uv": [8.0312, 9.625, 9.0312, 9.6813], "texture": "#all"}, "south": {"uv": [9.0938, 9.625, 10.0938, 9.6813], "texture": "#all"}, "up": {"uv": [6.1562, 6.1875, 7.1562, 7.2375], "texture": "#all"}}}
+  ],
+  "quads": [
+    {"texture": "#all", "points": [[0.6, 0.6, 6.6, 12.0062, 7.75], [3.75, 0.6, 6.6, 12.2031, 7.75], [3.75, 0.6, 9.6, 12.2031, 7.375], [0.6, 0.6, 9.6, 12.0062, 7.375]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[1.2, 0.6, 6.6, 8.875, 9.375], [1.2, 0.6, 6, 8.875, 9.45], [3.75, 0.6, 6, 9.0344, 9.45], [3.75, 0.6, 6.6, 9.0344, 9.375]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[1.2, 3, 6, 11.4375, 7.875], [1.2, 0.6, 6, 11.4375, 8.175], [0.6, 0.6, 6, 11.475, 8.175], [0.6, 3, 6, 11.475, 7.875]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[0.6, 3, 6.6, 15.1438, 9.1375], [1.2, 3, 6.6, 15.1813, 9.1375], [1.2, 3, 6, 15.1813, 9.0625], [0.6, 3, 6, 15.1438, 9.0625]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[0.6, 0.6, 6, 1.0187, 9.45], [1.2, 0.6, 6, 1.0562, 9.45], [1.2, 0.6, 6.6, 1.0562, 9.375], [0.6, 0.6, 6.6, 1.0188, 9.375]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[1.2, 13.9, 5.3, 3.3125, 8.375], [1.2, 12.1, 5.3, 3.3125, 8.6], [0.6, 12.1, 5.3, 3.35, 8.6], [0.6, 13.9, 5.3, 3.35, 8.375]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[1.2, 13.9, 6.6, 9.7812, 8.375], [1.2, 12.1, 6.6, 9.7812, 8.6], [1.2, 12.1, 5.3, 9.8625, 8.6], [1.2, 13.9, 5.3, 9.8625, 8.375]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[0.6, 13.9, 6.6, 3.2062, 8.9125], [1.2, 13.9, 6.6, 3.2437, 8.9125], [1.2, 13.9, 5.3, 3.2437, 8.75], [0.6, 13.9, 5.3, 3.2062, 8.75]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[0.6, 12.1, 5.3, 4.3, 8.9125], [1.2, 12.1, 5.3, 4.3375, 8.9125], [1.2, 12.1, 6.6, 4.3375, 8.75], [0.6, 12.1, 6.6, 4.3, 8.75]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[0.6, 12, 10.2, 7.925, 8.15], [1.8, 12, 10.2, 8, 8.15], [1.8, 14.2, 10.2, 8, 7.875], [0.6, 14.2, 10.2, 7.925, 7.875]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[1.8, 14.2, 10.2, 15.0312, 7.875], [1.8, 12, 10.2, 15.0312, 8.15], [1.8, 12, 9.6, 15.0687, 8.15], [1.8, 14.2, 9.6, 15.0687, 7.875]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[0.6, 14.2, 10.2, 6.0812, 9.1375], [1.8, 14.2, 10.2, 6.1562, 9.1375], [1.8, 14.2, 9.6, 6.1562, 9.0625], [0.6, 14.2, 9.6, 6.0812, 9.0625]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[0.6, 12, 9.6, 7.2687, 9.1375], [1.8, 12, 9.6, 7.3438, 9.1375], [1.8, 12, 10.2, 7.3438, 9.0625], [0.6, 12, 10.2, 7.2687, 9.0625]], "ambientocclusion": false}
+  ],
+  "ambientocclusion": false
 }

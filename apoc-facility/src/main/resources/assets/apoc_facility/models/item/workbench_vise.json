@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/workbench_vise",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.0, -0.67, 0], "scale": [0.53, 0.53, 0.53]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 2.69, 0.0], "scale": [0.21, 0.21, 0.21]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, -0.62, 0.0], "scale": [0.42, 0.42, 0.42]}
+  }
+}

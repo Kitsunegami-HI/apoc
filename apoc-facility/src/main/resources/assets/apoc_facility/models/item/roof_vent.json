@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/roof_vent",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-0.03, 0.28, 0], "scale": [0.67, 0.67, 0.67]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.04, 3.16, -0.02], "scale": [0.27, 0.27, 0.27]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.08, 0.31, -0.04], "scale": [0.54, 0.54, 0.54]}
+  }
+}

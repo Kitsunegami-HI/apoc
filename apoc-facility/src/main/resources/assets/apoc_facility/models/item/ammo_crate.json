@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/ammo_crate"
+  "parent": "apoc_facility:block/ammo_crate",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-0.07, 0.83, 0], "scale": [0.56, 0.56, 0.56]},
+    "ground": {"rotation": [0, 0, 0], "translation": [-0.01, 3.39, 0.05], "scale": [0.24, 0.24, 0.24]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [-0.01, 0.78, 0.09], "scale": [0.48, 0.48, 0.48]}
+  }
 }

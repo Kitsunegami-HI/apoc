@@ -1,7 +1,1 @@
-{
-  "variants": {
-    "": {
-      "model": "apoc_facility:block/reinforced_door_frame"
-    }
-  }
-}
+{"variants": {"": {"model": "apoc_facility:block/reinforced_door_frame"}}}

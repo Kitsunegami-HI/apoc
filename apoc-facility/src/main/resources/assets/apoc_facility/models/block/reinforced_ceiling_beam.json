@@ -1,45 +1,19 @@
 {
+  "loader": "apoc_fx:kit",
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "apoc_facility:block/reinforced_ceiling_beam",
-    "all": "apoc_facility:block/reinforced_ceiling_beam"
+    "side": "apoc_facility:block/reinforced_armor_lining",
+    "up": "apoc_facility:block/reinforced_armor_lining",
+    "down": "apoc_facility:block/reinforced_ceiling_beam_down",
+    "particle": "apoc_facility:block/reinforced_armor_lining"
   },
+  "sheets": {"side": [8, 8], "up": [8, 8], "down": [8, 8]},
   "elements": [
-    {
-      "from": [0, 0, 0],
-      "to": [16, 16, 16],
-      "faces": {
-        "north": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#all",
-          "cullface": "north"
-        },
-        "south": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#all",
-          "cullface": "south"
-        },
-        "east": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#all",
-          "cullface": "east"
-        },
-        "west": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#all",
-          "cullface": "west"
-        },
-        "up": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#all",
-          "cullface": "up"
-        },
-        "down": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#all",
-          "cullface": "down"
-        }
-      }
-    }
+    {"from": [0, 16, 0], "to": [16, 16, 16], "faces": {"up": {"texture": "#up", "cullface": "up"}}},
+    {"from": [0, 0, 0], "to": [16, 0, 16], "faces": {"down": {"texture": "#down", "cullface": "down"}}},
+    {"from": [0, 0, 0], "to": [16, 16, 0], "faces": {"north": {"texture": "#side", "cullface": "north"}}},
+    {"from": [0, 0, 16], "to": [16, 16, 16], "faces": {"south": {"texture": "#side", "cullface": "south"}}},
+    {"from": [0, 0, 0], "to": [0, 16, 16], "faces": {"west": {"texture": "#side", "cullface": "west"}}},
+    {"from": [16, 0, 0], "to": [16, 16, 16], "faces": {"east": {"texture": "#side", "cullface": "east"}}}
   ]
 }

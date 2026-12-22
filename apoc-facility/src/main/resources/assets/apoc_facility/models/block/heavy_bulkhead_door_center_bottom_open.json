@@ -1,11 +1,8 @@
 {
   "parent": "minecraft:block/block",
-  "textures": {
-    "particle": "apoc_facility:block/heavy_bulkhead_panel",
-    "panel": "apoc_facility:block/heavy_bulkhead_panel",
-    "frame": "apoc_facility:block/iron_frame",
-    "dark": "apoc_facility:block/dark_iron",
-    "haz": "apoc_facility:block/hazard"
-  },
-  "elements": []
+  "textures": {"particle": "apoc_facility:block/heavy_bulkhead_door", "all": "apoc_facility:block/heavy_bulkhead_door"},
+  "elements": [
+    {"from": [0, 0, 3.8], "to": [16, 0.45, 12.2], "faces": {"north": {"uv": [7.0312, 9.625, 8.0312, 9.6813], "texture": "#all"}, "south": {"uv": [10.0938, 9.625, 11.0938, 9.6813], "texture": "#all"}, "up": {"uv": [7.1562, 6.1875, 8.1562, 7.2375], "texture": "#all"}}}
+  ],
+  "ambientocclusion": false
 }

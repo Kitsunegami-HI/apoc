@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "apoc_facility:block/kitchen_stove"},
+    "facing=east": {"model": "apoc_facility:block/kitchen_stove", "y": 90},
+    "facing=south": {"model": "apoc_facility:block/kitchen_stove", "y": 180},
+    "facing=west": {"model": "apoc_facility:block/kitchen_stove", "y": 270}
+  }
+}

@@ -1,3 +1,8 @@
 {
-  "parent": "apoc_facility:block/bunker_wall_clock_on"
+  "parent": "apoc_facility:block/bunker_wall_clock_on",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [5.15, -3.7, 0], "scale": [1.0, 1.0, 1.0]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 2.56, -2.46], "scale": [0.34, 0.34, 0.34]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, -0.88, -4.92], "scale": [0.68, 0.68, 0.68]}
+  }
 }

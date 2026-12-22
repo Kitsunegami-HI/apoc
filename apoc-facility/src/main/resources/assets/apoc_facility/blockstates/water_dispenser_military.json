@@ -1,20 +1,8 @@
 {
   "variants": {
-    "facing=north": {
-      "model": "apoc_facility:block/water_dispenser_military",
-      "y": 0
-    },
-    "facing=east": {
-      "model": "apoc_facility:block/water_dispenser_military",
-      "y": 90
-    },
-    "facing=south": {
-      "model": "apoc_facility:block/water_dispenser_military",
-      "y": 180
-    },
-    "facing=west": {
-      "model": "apoc_facility:block/water_dispenser_military",
-      "y": 270
-    }
+    "facing=north": {"model": "apoc_facility:block/water_dispenser_military"},
+    "facing=east": {"model": "apoc_facility:block/water_dispenser_military", "y": 90},
+    "facing=south": {"model": "apoc_facility:block/water_dispenser_military", "y": 180},
+    "facing=west": {"model": "apoc_facility:block/water_dispenser_military", "y": 270}
   }
 }

@@ -1,6 +1,1 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "apoc_facility:item/bullet_holes"
-  }
-}
+{"parent": "minecraft:item/generated", "textures": {"layer0": "apoc_facility:block/bullet_holes_1"}}
