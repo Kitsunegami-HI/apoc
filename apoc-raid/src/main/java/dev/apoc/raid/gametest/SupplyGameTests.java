@@ -688,6 +688,12 @@ public final class SupplyGameTests {
             }
             StandInMovingStructures.stand(level, new BoundingBox(at.below(7)));
             h.assertTrue(DropSites.fits(level, at, 0, true), "far over one that changes place");
+            StandInMovingStructures.clear();
+            // In a town the streets will do and the roofs will not, until nothing better has been found.
+            ChunkPos here = new ChunkPos(at);
+            StandInTowns.with(here::equals, () -> h.assertTrue(DropSites.fits(level, at, 0, true), "in a town's street"));
+            StandInTowns.with(here::equals, here::equals, ApocRaid.id("gametest"), () ->
+                    h.assertTrue(!DropSites.fits(level, at, 0, true) && DropSites.fits(level, at, 0, false), "on a town's roof"));
         } finally {
             Safehouses.setTestQuery(null);
             StandInMovingStructures.clear();

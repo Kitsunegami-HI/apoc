@@ -1,0 +1,6 @@
+{
+  "theme": "apoc_raid:civil",
+  "sort": "gametest_civil",
+  "chance": 1,
+  "items": [{ "item": "minecraft:sponge" }]
+}

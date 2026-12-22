@@ -1,0 +1,31 @@
+{
+  "theme": "apoc_raid:civil",
+  "sort": "household",
+  "items": [
+    {"item": "minecraft:candle", "max": 4, "weight": 8, "worth": 1},
+    {"item": "minecraft:string", "max": 4, "weight": 6, "worth": 0.75},
+    {"item": "minecraft:white_wool", "max": 2, "weight": 5, "worth": 1},
+    {"item": "minecraft:bowl", "max": 2, "weight": 5, "worth": 0.2},
+    {"item": "minecraft:flower_pot", "weight": 4, "worth": 1},
+    {"item": "minecraft:painting", "weight": 4, "worth": 3},
+    {"item": "minecraft:item_frame", "weight": 3, "worth": 3.5},
+    {"item": "minecraft:torch", "max": 6, "weight": 5, "worth": 0.3},
+    {"item": "minecraft:bucket", "weight": 5, "worth": 13},
+    {"item": "minecraft:shears", "weight": 6, "worth": 9},
+    {"item": "minecraft:flint_and_steel", "weight": 5, "worth": 5},
+    {"item": "minecraft:iron_shovel", "weight": 3, "worth": 5},
+    {"item": "minecraft:iron_axe", "weight": 2, "worth": 14},
+    {"item": "minecraft:fishing_rod", "weight": 3, "worth": 2},
+    {"item": "apoc_raid:nail_box", "max": 2, "weight": 8, "worth": 5},
+    {"item": "apoc_raid:duct_tape", "max": 2, "worth": 6},
+    {"item": "apoc_raid:super_glue", "max": 2, "worth": 7},
+    {"item": "apoc_raid:lighter_fluid", "max": 2, "weight": 8, "worth": 7},
+    {"item": "apoc_raid:bleach_bottle", "max": 2, "weight": 12, "worth": 8},
+    {"item": "apoc_raid:sewing_kit", "worth": 18},
+    {"item": "apoc_raid:gas_canister", "max": 2, "worth": 26},
+    {"item": "apoc_raid:brass_valve", "weight": 3, "worth": 24},
+    {"item": "apoc_raid:silicone_tube", "weight": 3, "worth": 20},
+    {"item": "apoc_raid:tool_set", "weight": 3, "worth": 50},
+    {"item": "apoc_raid:water_filter", "weight": 2, "worth": 55}
+  ]
+}

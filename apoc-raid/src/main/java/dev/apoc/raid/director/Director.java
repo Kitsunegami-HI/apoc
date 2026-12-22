@@ -5,6 +5,7 @@ import dev.apoc.lib.attach.SpawnOrigin;
 import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.region.SurgePhase;
 import dev.apoc.lib.service.RegionQuery;
+import dev.apoc.lib.service.TownQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.RaidSounds;
@@ -17,6 +18,7 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -516,14 +518,14 @@ public final class Director {
             double angle = angle(weather, anchor.getViewVector(1), hotspot == null ? null : hotspot.subtract(anchor.position()), random);
             double distance = settings.minDistance() + random.nextDouble() * (settings.maxDistance() - settings.minDistance());
             BlockPos ground = groundNear(level, type, Mth.floor(anchor.getX() + Math.cos(angle) * distance), anchor.getBlockY(),
-                    Mth.floor(anchor.getZ() + Math.sin(angle) * distance), place);
+                    Mth.floor(anchor.getZ() + Math.sin(angle) * distance), place, random);
             List<SpawnZone> zones = spawnZonesNear(level, anchor, settings);
             if (zones.isEmpty()) {
                 if (safe) continue;
             } else if (ground != null && (safe ? !SpawnZones.allow(level, ground, settings.spawnZones()) : forbidden(level, ground, settings))) {
                 SpawnZone zone = zones.get(random.nextInt(zones.size()));
                 BlockPos in = zone.somewhere(anchor.blockPosition(), Mth.ceil(settings.maxDistance()), random);
-                ground = groundNear(level, type, in.getX(), in.getY(), in.getZ(), place.and(spot -> zone.covers(level.dimension(), spot)));
+                ground = groundNear(level, type, in.getX(), in.getY(), in.getZ(), place.and(spot -> zone.covers(level.dimension(), spot)), random);
             }
             if (ground != null && fits(level, type, ground, cluster, everyone, settings, sight, cells)) return Optional.of(ground);
         }
@@ -592,7 +594,7 @@ public final class Director {
         List<ServerPlayer> everyone = activePlayers(level);
         ToDoubleFunction<Player> sight = sightOf(level);
         for (int attempt = 0; attempt < 4; attempt++) {
-            BlockPos ground = groundNear(level, type, first.getX() + random.nextInt(5) - 2, first.getY(), first.getZ() + random.nextInt(5) - 2, place);
+            BlockPos ground = groundNear(level, type, first.getX() + random.nextInt(5) - 2, first.getY(), first.getZ() + random.nextInt(5) - 2, place, null);
             if (ground != null && fits(level, type, ground, List.of(), everyone, settings, sight, cells)) return ground;
         }
         return null;
@@ -601,18 +603,24 @@ public final class Director {
     /**
      * The highest spot within {@link #VERTICAL_REACH} of {@code y} in this column where {@code type} can stand and that
      * {@code place} allows, or null. A spot {@code place} turns down does not end the search: under a roof, the floor
-     * below the roof's top is tried too.
+     * below the roof's top is tried too. In a town ({@link TownQuery}), where one floor stands over another and the highest
+     * would be an upper one everywhere, it is any of those spots, as {@code random} has it; without it, for one that keeps
+     * with others, the nearest to {@code y}.
      */
-    private static @Nullable BlockPos groundNear(ServerLevel level, EntityType<?> type, int x, int y, int z, Predicate<BlockPos> place) {
+    private static @Nullable BlockPos groundNear(ServerLevel level, EntityType<?> type, int x, int y, int z, Predicate<BlockPos> place, @Nullable RandomSource random) {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, y, z);
         if (!level.isPositionEntityTicking(at)) return null; // never load or spawn into chunks that are not running
         int top = Math.min(y + VERTICAL_REACH, level.getMaxBuildHeight() - 2);
         int bottom = Math.max(y - VERTICAL_REACH, level.getMinBuildHeight() + 1);
+        List<BlockPos> levels = TownQuery.get().isTown(level, at) ? new ArrayList<>() : null;
         for (int ay = top; ay >= bottom; ay--) {
             at.setY(ay);
-            if (place.test(at) && canStand(level, type, at)) return at.immutable();
+            if (!place.test(at) || !canStand(level, type, at)) continue;
+            if (levels == null) return at.immutable();
+            levels.add(at.immutable());
         }
-        return null;
+        if (levels == null || levels.isEmpty()) return null;
+        return random == null ? Collections.min(levels, Comparator.comparingInt(spot -> Math.abs(spot.getY() - y))) : levels.get(random.nextInt(levels.size()));
     }
 
     /** Whether {@code type} can stand at {@code at}, in a chunk that is running. */

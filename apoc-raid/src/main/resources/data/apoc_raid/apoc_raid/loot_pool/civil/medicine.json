@@ -1,0 +1,13 @@
+{
+  "theme": "apoc_raid:civil",
+  "sort": "medicine",
+  "items": [
+    {"item": "minecraft:glass_bottle", "max": 3, "weight": 3, "worth": 0.5},
+    {"item": "minecraft:honey_bottle", "max": 2, "weight": 5, "worth": 3},
+    {"item": {"id": "minecraft:potion", "components": {"minecraft:potion_contents": {"potion": "minecraft:healing"}}}, "weight": 2, "worth": 10},
+    {"item": "apoc_raid:medical_alcohol", "max": 2, "worth": 8},
+    {"item": "apoc_raid:glass_thermometers", "weight": 6, "worth": 12},
+    {"item": "apoc_raid:pulse_oximeter", "weight": 3, "worth": 26},
+    {"item": "apoc_raid:blood_pressure_monitor", "weight": 5, "worth": 29}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "neoforge:conditions": [{ "type": "neoforge:mod_loaded", "modid": "apoc_guns" }],
+  "theme": "apoc_raid:civil",
+  "sort": "gear",
+  "items": [
+    {"item": "apoc_guns:tactical_cap", "weight": 6, "worth": 4},
+    {"item": "apoc_guns:backwards_cap", "weight": 5, "worth": 4},
+    {"item": "apoc_guns:ushanka_hat", "weight": 3, "worth": 12},
+    {"item": "apoc_guns:tactical_sneakers", "weight": 8, "worth": 10},
+    {"item": "apoc_guns:work_boots", "weight": 6, "worth": 14},
+    {"item": "apoc_guns:tracksuit_pants", "weight": 8, "worth": 12},
+    {"item": "apoc_guns:tactical_jeans", "weight": 6, "worth": 20},
+    {"item": "apoc_guns:bump_helmet", "weight": 1, "worth": 20}
+  ]
+}

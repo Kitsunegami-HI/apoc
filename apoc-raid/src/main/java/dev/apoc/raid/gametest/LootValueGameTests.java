@@ -14,6 +14,7 @@ import dev.apoc.raid.loot.ContainerTypes;
 import dev.apoc.raid.loot.CorpseLoot;
 import dev.apoc.raid.loot.LootByValue;
 import dev.apoc.raid.loot.LootContainerBlockEntity;
+import dev.apoc.raid.loot.LootMarks;
 import dev.apoc.raid.loot.LootPool;
 import dev.apoc.raid.loot.LootValues;
 import dev.apoc.raid.loot.MilitaryGoods;
@@ -32,6 +33,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -184,6 +186,62 @@ public final class LootValueGameTests {
         h.succeed();
     }
 
+    /** A town is a sort of place of its own, but for the structures in it and those of its buildings something is said of. */
+    @GameTest(template = EMPTY)
+    public static void aTownIsAPlaceOfItsOwn(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos at = h.absolutePos(BlockPos.ZERO), pyramid = stands(level, at.offset(4000, 0, 800), BuiltinStructures.DESERT_PYRAMID);
+        ContainerType safe = ContainerTypes.get(ApocRaid.id("safe")).orElseThrow();
+        Predicate<ChunkPos> there = Set.of(new ChunkPos(at), new ChunkPos(pyramid))::contains;
+        double wild = LootByValue.budget(level, at, safe, 1);
+        StandInTowns.with(there, () -> {
+            LootValues.Placed street = LootValues.placed(level, at);
+            h.assertTrue(street.structure().isEmpty() && street.place().equals(new LootValues.Place(1, LootPool.CIVIL)), "in a street it is " + street);
+            h.assertTrue(LootValues.at(level, pyramid).value() == 3 && LootValues.at(level, pyramid).theme().equals(LootPool.MILITARY), "in a structure in a town it is " + LootValues.at(level, pyramid));
+            h.assertTrue(LootValues.at(level, at.offset(64, 0, 0)).value() == 0.7, "beside a town it is " + LootValues.at(level, at.offset(64, 0, 0)));
+            h.assertTrue(Math.abs(LootByValue.budget(level, at, safe, 1) - wild / 0.7) < 1e-6, "a safe in a town has " + LootByValue.budget(level, at, safe, 1));
+        });
+        ResourceLocation station = ApocRaid.id("gametest/station");
+        StandInTowns.with(there, there, station, () -> h.assertTrue(LootValues.placed(level, at).equals(
+                new LootValues.Placed(Optional.of(station), new LootValues.Place(2.5, LootPool.MILITARY))), "in a building something is said of it is " + LootValues.placed(level, at)));
+        StandInTowns.with(there, there, ApocRaid.id("gametest/house"), () -> h.assertTrue(LootValues.at(level, at).equals(new LootValues.Place(1, LootPool.CIVIL)), "in another it is " + LootValues.at(level, at)));
+        h.succeed();
+    }
+
+    /**
+     * In a town every kind of container but an egg sac holds what people had at home and at work, and nothing the army had;
+     * of what they had none of (weapons, say) there is what there is elsewhere. A corpse has the same in it as out of town.
+     */
+    @GameTest(template = EMPTY)
+    public static void inATownThereAreCivilThings(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos at = h.absolutePos(BlockPos.ZERO);
+        RandomSource random = RandomSource.create(1);
+        List<LootPool.Entry> anywhere = LootPool.at(level, at, List.of("weapon")), wildFood = LootPool.at(level, at, List.of("food")), wildGoods = LootPool.at(level, at, List.of("goods"));
+        StandInTowns.with(c -> true, () -> {
+            h.assertTrue(!anywhere.isEmpty() && LootPool.at(level, at, List.of("weapon")).equals(anywhere), "weapons in a town are others");
+            h.assertTrue(!LootPool.at(level, at, List.of("food")).equals(wildFood), "the food in a town is the army's");
+            List<LootPool.Entry> goods = LootPool.at(level, at, List.of("goods"));
+            h.assertTrue(has(goods, "dry_batteries") && !has(goods, "guidance_chip"), "in a town's shops there are " + goods);
+            ContainerTypes.LOADER.entries().forEach((id, kind) -> {
+                if (kind.value() <= 0 || kind.sorts().isEmpty() || id.getPath().startsWith("gametest")) return;
+                int full = 0;
+                for (int i = 0; i < 100; i++) if (!LootByValue.roll(level, at, kind, 1, LootMarks.NONE, random).isEmpty()) full++;
+                h.assertTrue(full > 90, "in a town " + (100 - full) + " in 100 have nothing: " + id);
+            });
+            for (int i = 0; i < 50; i++) {
+                for (ItemStack s : LootByValue.roll(level, at, 200, List.of("goods"), random)) {
+                    h.assertTrue(wildGoods.stream().anyMatch(e -> e.item().is(s.getItem())), "a corpse in a town has " + s);
+                }
+            }
+        });
+        h.succeed();
+    }
+
+    private static boolean has(List<LootPool.Entry> goods, String item) {
+        return goods.stream().anyMatch(e -> BuiltInRegistries.ITEM.getKey(e.item().getItem()).equals(ApocRaid.id(item)));
+    }
+
     /** A pool that names structures, an id or a tag, is for those alone. */
     @GameTest(template = EMPTY)
     public static void somePoolsAreForSomeStructures(GameTestHelper h) {
@@ -244,6 +302,18 @@ public final class LootValueGameTests {
             h.assertTrue(LootByValue.prizes(List.of("gametest"), Set.of(), random).isEmpty(), "a prize behind no lock");
         }
         h.assertTrue(won > 60 && won < 140, won + " prizes in 200 containers, where there is one in two");
+        h.succeed();
+    }
+
+    /** A prize for places of one theme turns up in those and nowhere else. */
+    @GameTest(template = EMPTY)
+    public static void somePrizesAreForSomeThemes(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos at = h.absolutePos(BlockPos.ZERO);
+        RandomSource random = RandomSource.create(1);
+        List<String> sort = List.of("gametest_civil");
+        h.assertTrue(LootByValue.prizes(level, at, sort, Set.of(), random).isEmpty() && LootByValue.prizes(sort, Set.of(), random).isEmpty(), "a town's prize out of town");
+        StandInTowns.with(c -> true, () -> h.assertTrue(LootByValue.prizes(level, at, sort, Set.of(), random).size() == 1, "no prize in a town"));
         h.succeed();
     }
 

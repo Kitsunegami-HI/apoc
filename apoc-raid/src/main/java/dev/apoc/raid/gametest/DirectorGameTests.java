@@ -44,6 +44,7 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
@@ -678,6 +679,56 @@ public final class DirectorGameTests {
             for (int x = 0; x <= 16; x++) for (int z = 0; z <= 16; z++) h.setBlock(x, 0, z, Blocks.AIR);
         }
         h.succeed();
+    }
+
+    /**
+     * Under a floor, what the director brings stands on the floor, the highest place there is; in a town as often under it.
+     * Those that come together stand on the same.
+     */
+    @GameTest(template = ARENA, batch = "director_town", skyAccess = true)
+    public static void inATownTheyComeOnAnyFloor(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        for (int x = 0; x <= 16; x++) for (int z = 0; z <= 16; z++) h.setBlock(x, 3, z, Blocks.STONE);
+        ServerPlayer player = playerAt(h, CENTRE, CENTRE, 0);
+        int street = h.absolutePos(BlockPos.ZERO).getY(), floor = street + 4;
+        BoundingBox under = BoundingBox.fromCorners(h.absolutePos(BlockPos.ZERO), h.absolutePos(new BlockPos(16, 8, 16)));
+        SpawnPool.Entry four = new SpawnPool.Entry(ResourceLocation.withDefaultNamespace("skeleton"), 1, SpawnPool.Role.MAIN, SpawnPool.Time.ANY, 0, 100, 4, 4, List.of(), SpawnPool.Indoor.ANY, Optional.empty());
+        List<Mob> spawned = new ArrayList<>();
+        try {
+            int[] out = floors(h, player, street, floor);
+            h.assertTrue(out[0] == 0 && out[1] > 0, "out of town " + out[0] + " places are under the floor, " + out[1] + " on it");
+            StandInTowns.with(c -> true, () -> {
+                int[] in = floors(h, player, street, floor);
+                h.assertTrue(in[0] >= 10 && in[1] >= 10, "in a town " + in[0] + " places are under the floor, " + in[1] + " on it");
+                int apart = 0;
+                for (int look = 0; look < 40; look++) {
+                    List<Mob> group = Director.evaluate(level, List.of(player), settings(4, 50, 60, 300, 96), List.of(new SpawnPool(List.of(), List.of(), 1, 5, List.of(four))), level.getRandom());
+                    spawned.addAll(group);
+                    // Past the edge of the floor there is only the street. And one that found no place by the first leaves room for another group.
+                    if (group.stream().map(Mob::blockPosition).filter(under::isInside).map(BlockPos::getY).distinct().count() > 1) apart++;
+                    group.forEach(DirectorGameTests::discard);
+                }
+                h.assertTrue(apart < 20, "of forty groups " + apart + " are on two floors");
+            });
+            h.assertTrue(spawned.size() > 80, "only " + spawned.size() + " came in forty looks");
+        } finally {
+            leave(h, player);
+            spawned.forEach(DirectorGameTests::discard);
+            for (int x = 0; x <= 16; x++) for (int z = 0; z <= 16; z++) h.setBlock(x, 3, z, Blocks.AIR);
+        }
+        h.succeed();
+    }
+
+    /** Of a hundred places found round the player, how many are at {@code street} and how many at {@code floor}. */
+    private static int[] floors(GameTestHelper h, ServerPlayer player, int street, int floor) {
+        int[] found = new int[2];
+        for (int i = 0; i < 100; i++) {
+            Director.findSpawnPos(h.getLevel(), List.of(player), EntityType.SKELETON, settings(50, 50, 60, 300, 96), h.getLevel().getRandom(), null).ifPresent(at -> {
+                if (at.getY() == street) found[0]++;
+                else if (at.getY() == floor) found[1]++;
+            });
+        }
+        return found;
     }
 
     /** The mod's own pool loads, names installed monsters, and applies in the overworld only. */

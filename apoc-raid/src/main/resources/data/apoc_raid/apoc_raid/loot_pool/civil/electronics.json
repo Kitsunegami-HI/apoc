@@ -1,0 +1,16 @@
+{
+  "theme": "apoc_raid:civil",
+  "sort": "electronics",
+  "items": [
+    {"item": "apoc_raid:dry_batteries", "max": 4, "weight": 12, "worth": 8},
+    {"item": "apoc_raid:thermal_paste", "max": 2, "weight": 6, "worth": 18},
+    {"item": "apoc_raid:electronic_parts", "max": 3, "worth": 20},
+    {"item": "apoc_raid:radio_parts", "max": 2, "weight": 6, "worth": 25},
+    {"item": "apoc_raid:server_psu", "weight": 6, "worth": 28},
+    {"item": "apoc_raid:ssd_drive", "weight": 6, "worth": 65},
+    {"item": "apoc_raid:computing_card", "weight": 3, "worth": 160},
+    {"item": "apoc_raid:vintage_radio", "weight": 1, "worth": 315},
+    {"item": "apoc_raid:btx_pro_9000", "weight": 0.3, "worth": 680},
+    {"item": "minecraft:clock", "weight": 6, "worth": 28}
+  ]
+}

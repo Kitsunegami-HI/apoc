@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.lib.data.CodecJsonLoader;
 import dev.apoc.lib.service.LockQuery;
 import dev.apoc.lib.service.MovingStructures;
+import dev.apoc.lib.service.TownQuery;
 import dev.apoc.raid.ApocRaid;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -29,13 +30,15 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  * How much more there is to be had in some places than in others ({@link LootByValue}), from
  * {@code data/<namespace>/apoc_raid/loot_value/}; of files that say different things of the same, the last by id holds.
  *
- * @param structures by structure, an id or a {@code #tag}; one that changes place ({@link MovingStructures}) by the id of its kind
+ * @param structures by structure, an id or a {@code #tag}; one that changes place ({@link MovingStructures}) by the id of its
+ *                   kind, a town's building ({@link TownQuery}) by its own
+ * @param town       in a town, in no such structure or building
  * @param elsewhere  in any other, and in none
  * @param locks      behind a lock, by its category ({@link LockQuery}); behind several the best of them counts
  * @param radiation  where there is radiation, by how much ({@link Radiated})
  */
 @EventBusSubscriber(modid = ApocRaid.MODID)
-public record LootValues(Map<String, Place> structures, Optional<Place> elsewhere, Map<ResourceLocation, Double> locks, List<Radiated> radiation) {
+public record LootValues(Map<String, Place> structures, Optional<Place> town, Optional<Place> elsewhere, Map<ResourceLocation, Double> locks, List<Radiated> radiation) {
     /**
      * A sort of place.
      *
@@ -43,6 +46,8 @@ public record LootValues(Map<String, Place> structures, Optional<Place> elsewher
      * @param theme what it is ({@link LootPool})
      */
     public record Place(double value, ResourceLocation theme) {
+        /** Where nothing is said of a place. */
+        static final Place PLAIN = new Place(1, LootPool.MILITARY);
         private static final Codec<Double> VALUE = Codec.doubleRange(0, 1000);
         static final Codec<Place> CODEC = Codec.withAlternative(RecordCodecBuilder.create(i -> i.group(
                 VALUE.fieldOf("value").forGetter(Place::value),
@@ -63,28 +68,30 @@ public record LootValues(Map<String, Place> structures, Optional<Place> elsewher
 
     public static final Codec<LootValues> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.unboundedMap(Codec.STRING, Place.CODEC).optionalFieldOf("structures", Map.of()).forGetter(LootValues::structures),
+            Place.CODEC.optionalFieldOf("town").forGetter(LootValues::town),
             Place.CODEC.optionalFieldOf("elsewhere").forGetter(LootValues::elsewhere),
             Codec.unboundedMap(ResourceLocation.CODEC, Place.VALUE).optionalFieldOf("locks", Map.of()).forGetter(LootValues::locks),
             Radiated.CODEC.listOf().optionalFieldOf("radiation", List.of()).forGetter(LootValues::radiation)
     ).apply(i, LootValues::new));
 
     /** What all the files say together. */
-    private static volatile LootValues all = new LootValues(Map.of(), Optional.empty(), Map.of(), List.of());
+    private static volatile LootValues all = new LootValues(Map.of(), Optional.empty(), Optional.empty(), Map.of(), List.of());
 
     public static final CodecJsonLoader<LootValues> LOADER = new CodecJsonLoader<>("apoc_raid/loot_value", CODEC) {
         @Override
         protected void onLoaded(Map<ResourceLocation, LootValues> entries) {
             Map<String, Place> structures = new HashMap<>();
-            Place[] elsewhere = {null};
+            Place[] town = {null}, elsewhere = {null};
             Map<ResourceLocation, Double> locks = new HashMap<>();
             Map<Double, Radiated> radiation = new HashMap<>();
             entries.entrySet().stream().sorted(Map.Entry.comparingByKey()).map(Map.Entry::getValue).forEach(file -> {
                 structures.putAll(file.structures);
+                file.town.ifPresent(place -> town[0] = place);
                 file.elsewhere.ifPresent(place -> elsewhere[0] = place);
                 locks.putAll(file.locks);
                 file.radiation.forEach(r -> radiation.put(r.dose, r));
             });
-            all = new LootValues(Map.copyOf(structures), Optional.ofNullable(elsewhere[0]), Map.copyOf(locks), List.copyOf(radiation.values()));
+            all = new LootValues(Map.copyOf(structures), Optional.ofNullable(town[0]), Optional.ofNullable(elsewhere[0]), Map.copyOf(locks), List.copyOf(radiation.values()));
         }
     };
 
@@ -93,7 +100,7 @@ public record LootValues(Map<String, Place> structures, Optional<Place> elsewher
         event.addListener(LOADER);
     }
 
-    /** What sort of place {@code pos} is: the structure it is in, the best if several, or elsewhere. */
+    /** What sort of place {@code pos} is: the structure it is in, the best if several, or the town, or elsewhere. */
     public static Place at(ServerLevel level, BlockPos pos) {
         return placed(level, pos).place();
     }
@@ -101,7 +108,7 @@ public record LootValues(Map<String, Place> structures, Optional<Place> elsewher
     /**
      * The sort of place {@code pos} is, and the structure that makes it so.
      *
-     * @param structure the structure it counts as being in; empty elsewhere
+     * @param structure the structure or the town's building it counts as being in; empty elsewhere, a town's other places too
      */
     public record Placed(Optional<ResourceLocation> structure, Place place) {}
 
@@ -123,8 +130,16 @@ public record LootValues(Map<String, Place> structures, Optional<Place> elsewher
                 in = structure;
             }
         }
-        if (best == null) return new Placed(Optional.empty(), values.elsewhere.orElse(new Place(1, LootPool.MILITARY)));
+        if (best == null) return outside(level, new ChunkPos(pos), values);
         return new Placed(in.unwrapKey().map(key -> key.location()), best);
+    }
+
+    /** What sort of place {@code chunk} is where no structure makes it one: a town's building, a town, or elsewhere. */
+    private static Placed outside(ServerLevel level, ChunkPos chunk, LootValues values) {
+        TownQuery towns = TownQuery.get();
+        if (!towns.isTown(level, chunk)) return new Placed(Optional.empty(), values.elsewhere.orElse(Place.PLAIN));
+        Optional<ResourceLocation> building = towns.building(level, chunk).map(TownQuery.Building::id).filter(id -> values.structures.containsKey(id.toString()));
+        return new Placed(building, building.map(id -> values.structures.get(id.toString())).orElse(values.town.orElse(Place.PLAIN)));
     }
 
     /** The structures {@code pos} is in. */

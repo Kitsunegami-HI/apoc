@@ -1,0 +1,26 @@
+{
+  "neoforge:conditions": [{ "type": "neoforge:mod_loaded", "modid": "apoc_gear" }],
+  "theme": "apoc_raid:civil",
+  "sort": "gear",
+  "items": [
+    {"item": "apoc_gear:face_cloth", "weight": 4, "worth": 4},
+    {"item": "apoc_gear:neoprene_mask", "weight": 2, "worth": 8},
+    {"item": "apoc_gear:round_glasses", "weight": 3, "worth": 8},
+    {"item": "apoc_gear:aviator_glasses", "weight": 2, "worth": 15},
+    {"item": "apoc_gear:hockey_mask", "weight": 1, "worth": 10},
+    {"item": "apoc_gear:welding_goggles", "weight": 1, "worth": 12},
+    {"item": "apoc_gear:high_vis_vest", "weight": 2, "worth": 15},
+    {"item": "apoc_gear:filter", "weight": 2, "worth": 15},
+    {"item": "apoc_gear:half_respirator", "weight": 1.5, "worth": 30},
+    {"item": "apoc_gear:chemlight_green", "max": 3, "weight": 3, "worth": 2},
+    {"item": "apoc_gear:road_flare", "max": 2, "weight": 3, "worth": 6},
+    {"item": "apoc_gear:sling_pack", "weight": 3, "worth": 20},
+    {"item": "apoc_gear:plush_bear_pack", "weight": 2, "worth": 30},
+    {"item": "apoc_gear:daypack", "weight": 3, "worth": 40},
+    {"item": "apoc_gear:ita_bag", "weight": 1.5, "worth": 45},
+    {"item": "apoc_gear:randoseru_pack", "weight": 3, "worth": 60},
+    {"item": "apoc_gear:delivery_pack", "weight": 1, "worth": 80},
+    {"item": "apoc_gear:camper_pack", "weight": 0.6, "worth": 120},
+    {"item": "apoc_gear:hiking_pack", "weight": 0.4, "worth": 160}
+  ]
+}

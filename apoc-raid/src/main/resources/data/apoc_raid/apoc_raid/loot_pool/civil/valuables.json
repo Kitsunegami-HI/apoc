@@ -1,0 +1,29 @@
+{
+  "theme": "apoc_raid:civil",
+  "sort": "valuables",
+  "items": [
+    {"item": "minecraft:gold_nugget", "max": 8, "weight": 8, "worth": 0.7},
+    {"item": "minecraft:gold_ingot", "max": 3, "worth": 6},
+    {"item": "minecraft:emerald", "max": 5, "weight": 12, "worth": 10},
+    {"item": "minecraft:diamond", "max": 2, "weight": 5, "worth": 25},
+    {"item": "minecraft:lapis_lazuli", "max": 6, "weight": 4, "worth": 0.5},
+    {"item": "minecraft:quartz", "max": 6, "weight": 4, "worth": 3},
+    {"item": "minecraft:amethyst_shard", "max": 4, "weight": 4, "worth": 2},
+    {"item": "minecraft:clock", "weight": 6, "worth": 28},
+    {"item": "minecraft:experience_bottle", "max": 3, "weight": 2, "worth": 8},
+    {"item": "apoc_raid:brass_spinner", "weight": 2, "worth": 125},
+    {"item": "apoc_raid:chrome_lighter", "weight": 3, "worth": 130},
+    {"item": "apoc_raid:windup_frog", "weight": 3, "worth": 135},
+    {"item": "apoc_raid:ivory_dice", "weight": 3, "worth": 140},
+    {"item": "apoc_raid:storm_glass", "weight": 2, "worth": 150},
+    {"item": "apoc_raid:gold_commemorative_coin", "weight": 2, "worth": 300},
+    {"item": "apoc_raid:golden_pocket_watch", "weight": 2, "worth": 310},
+    {"item": "apoc_raid:silver_samovar", "weight": 2, "worth": 310},
+    {"item": "apoc_raid:vintage_radio", "weight": 2, "worth": 315},
+    {"item": "apoc_raid:velvet_music_box", "weight": 2, "worth": 330},
+    {"item": "apoc_raid:toy_revolver", "weight": 1, "worth": 360},
+    {"item": "apoc_raid:blue_white_bowl", "weight": 2, "worth": 340},
+    {"item": "apoc_raid:ripe_mango_box", "weight": 1, "worth": 380},
+    {"item": "apoc_raid:gilded_mantel_clock", "weight": 1, "worth": 480}
+  ]
+}

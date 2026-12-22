@@ -25,7 +25,8 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  * the ammunition, the food. Any number of files may add to a sort; one for another mod's things carries
  * {@code neoforge:conditions}.
  *
- * @param theme      the places it is for ({@link LootValues} says which is which)
+ * @param theme      the places it is for ({@link LootValues} says which is which); of a sort that a place's theme has
+ *                   nothing of, there is what there is at {@link #MILITARY} ones
  * @param structures of those, only these structures, ids and {@code #tags}; none: all of them
  * @param sort       what sort they are, as the kinds of container name them ({@link ContainerType#sorts})
  */
@@ -33,6 +34,8 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
 public record LootPool(ResourceLocation theme, List<ExtraCodecs.TagOrElementLocation> structures, String sort, List<Entry> items) {
     /** What places are like that nothing else is said of. */
     public static final ResourceLocation MILITARY = ApocRaid.id("military");
+    /** Homes, shops and offices: the towns. */
+    public static final ResourceLocation CIVIL = ApocRaid.id("civil");
 
     /**
      * @param item   one of it
@@ -65,10 +68,20 @@ public record LootPool(ResourceLocation theme, List<ExtraCodecs.TagOrElementLoca
 
     /** Everything of these {@code sorts} that there may be at {@code pos}. */
     public static List<Entry> at(ServerLevel level, BlockPos pos, List<String> sorts) {
-        ResourceLocation theme = LootValues.at(level, pos).theme();
+        return at(level, pos, LootValues.at(level, pos).theme(), sorts);
+    }
+
+    /** The same if it were a place of {@code theme}. */
+    static List<Entry> at(ServerLevel level, BlockPos pos, ResourceLocation theme, List<String> sorts) {
         List<Holder<Structure>> in = LootValues.structures(level, pos);
-        return LOADER.entries().values().stream().filter(pool -> pool.theme.equals(theme) && sorts.contains(pool.sort) && among(pool.structures, in))
-                .flatMap(pool -> pool.items.stream()).toList();
+        return sorts.stream().flatMap(sort -> {
+            List<LootPool> own = of(theme, sort, in);
+            return (own.isEmpty() ? of(MILITARY, sort, in) : own).stream();
+        }).flatMap(pool -> pool.items.stream()).toList();
+    }
+
+    private static List<LootPool> of(ResourceLocation theme, String sort, List<Holder<Structure>> in) {
+        return LOADER.entries().values().stream().filter(pool -> pool.theme.equals(theme) && pool.sort.equals(sort) && among(pool.structures, in)).toList();
     }
 
     /** Whether one of the structures {@code in} is among {@code structures}, ids and {@code #tags}, or those name none. */

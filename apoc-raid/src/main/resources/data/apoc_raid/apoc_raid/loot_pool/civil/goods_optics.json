@@ -1,0 +1,9 @@
+{
+  "neoforge:conditions": [{ "type": "neoforge:mod_loaded", "modid": "apoc_optics" }],
+  "theme": "apoc_raid:civil",
+  "sort": "goods",
+  "items": [
+    {"item": "apoc_optics:flashlight", "worth": 25},
+    {"item": "apoc_optics:headlamp", "weight": 4, "worth": 60}
+  ]
+}

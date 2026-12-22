@@ -1,0 +1,18 @@
+{
+  "theme": "apoc_raid:civil",
+  "sort": "papers",
+  "items": [
+    {"item": "minecraft:paper", "max": 8, "worth": 0.3},
+    {"item": "minecraft:book", "max": 4, "weight": 14, "worth": 4},
+    {"item": "minecraft:writable_book", "max": 2, "weight": 8, "worth": 5},
+    {"item": "minecraft:map", "weight": 4, "worth": 5},
+    {"item": "minecraft:ink_sac", "max": 4, "weight": 3, "worth": 0.5},
+    {"item": "minecraft:name_tag", "weight": 4, "worth": 12},
+    {"item": "minecraft:clock", "weight": 3, "worth": 28},
+    {"item": "minecraft:compass", "weight": 1, "worth": 19},
+    {"item": "minecraft:experience_bottle", "max": 3, "weight": 4, "worth": 8},
+    {"item": "minecraft:gold_nugget", "max": 8, "weight": 4, "worth": 0.7},
+    {"item": "minecraft:emerald", "max": 2, "weight": 4, "worth": 10},
+    {"item": "apoc_raid:chrome_lighter", "weight": 0.5, "worth": 130}
+  ]
+}
