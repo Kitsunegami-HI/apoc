@@ -32,10 +32,13 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoorHingeSide;
@@ -168,6 +171,7 @@ public final class JamGameTests {
             use(h, player, plain, stone);
             h.assertBlockPresent(Blocks.STONE, plain.north());
 
+            free(h, plain, VEINS);
             free(h, keyed, VEINS);
             free(h, carded, VEINS);
             use(h, player, keyed, key);
@@ -208,10 +212,10 @@ public final class JamGameTests {
         });
     }
 
-    /** Each cause holds it on its own, one for a time only; the door gone or broken, its cause lets go all the same. */
+    /** Each cause holds it on its own, one for a time only; the door broken, its cause lets go all the same, asked to or not. */
     @GameTest(template = AREA)
     public static void itHoldsUntilTheLastLetsGo(GameTestHelper h) {
-        BlockPos door = new BlockPos(3, 2, 3), broken = new BlockPos(9, 2, 3);
+        BlockPos door = new BlockPos(3, 2, 3), broken = new BlockPos(9, 2, 3), gone = new BlockPos(13, 2, 3);
         door(h, door, Blocks.OAK_DOOR);
         door(h, broken, Blocks.OAK_DOOR);
         jam(h, door, VEINS, 0);
@@ -223,6 +227,13 @@ public final class JamGameTests {
         h.assertTrue(Jams.INSTANCE.free(h.getLevel(), h.absolutePos(broken), VEINS), "what jammed a door that is gone did not let go");
         door(h, broken, Blocks.OAK_DOOR);
         h.assertTrue(Jams.INSTANCE.by(h.getLevel(), h.absolutePos(broken)).isEmpty(), "a new door is jammed");
+        door(h, gone, Blocks.OAK_DOOR);
+        jam(h, gone, VEINS, 0);
+        for (BlockPos p : List.of(gone, gone.above())) h.setBlock(p, Blocks.AIR);
+        h.runAfterDelay(12, () -> {
+            door(h, gone, Blocks.OAK_DOOR);
+            h.assertTrue(Jams.INSTANCE.by(h.getLevel(), h.absolutePos(gone)).isEmpty(), "the next door there is jammed by what jammed the one before");
+        });
         h.runAfterDelay(5, () -> {
             free(h, door, VEINS);
             h.assertTrue(Jams.INSTANCE.by(h.getLevel(), h.absolutePos(door)).filter(WEDGE::equals).isPresent(), "the second cause let go with the first");
@@ -233,6 +244,63 @@ public final class JamGameTests {
             h.assertTrue(Jams.INSTANCE.by(h.getLevel(), h.absolutePos(door)).isEmpty(), "its time over, it holds the door still");
             h.succeed();
         });
+    }
+
+    /** A piston does not push a jammed trapdoor or gate out of its jam, and a gust of wind neither moves nor sounds it. */
+    @GameTest(template = AREA)
+    public static void neitherPistonNorWindMovesIt(GameTestHelper h) {
+        BlockPos trap = new BlockPos(4, 2, 4), gate = new BlockPos(8, 2, 4);
+        h.setBlock(trap, Blocks.OAK_TRAPDOOR);
+        h.setBlock(gate, Blocks.OAK_FENCE_GATE);
+        ServerLevel level = h.getLevel();
+        for (BlockPos p : List.of(trap, gate)) {
+            BlockPos at = h.absolutePos(p);
+            Vec3 by = Vec3.atCenterOf(at.above());
+            jam(h, p, VEINS, 0);
+            h.assertFalse(PistonBaseBlock.isPushable(h.getBlockState(p), level, at, Direction.EAST, true, Direction.EAST), "a piston pushes a jammed " + h.getBlockState(p).getBlock());
+            quiet(h, "the wind", () -> level.explode(null, by.x, by.y, by.z, 1.2f, false, Level.ExplosionInteraction.TRIGGER));
+            h.assertFalse(open(h, p), "the wind opened a jammed " + h.getBlockState(p).getBlock());
+            free(h, p, VEINS);
+            h.assertTrue(PistonBaseBlock.isPushable(h.getBlockState(p), level, at, Direction.EAST, true, Direction.EAST), "freed, it is not pushed");
+            level.explode(null, by.x, by.y, by.z, 1.2f, false, Level.ExplosionInteraction.TRIGGER);
+            h.assertTrue(open(h, p), "freed, the wind does not open the " + h.getBlockState(p).getBlock());
+        }
+        h.succeed();
+    }
+
+    /** Freed, or its time up, while its chunk is not loaded, a door does as redstone has it once that is. */
+    @GameTest(template = AREA, timeoutTicks = 2400)
+    public static void freedOutOfSightItCatchesUp(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos freed = h.absolutePos(new BlockPos(0, 40, 0)).offset(16 * 40, 0, 16 * 40), timed = freed.offset(4, 0, 0);
+        ChunkPos chunk = new ChunkPos(freed);
+        level.setChunkForced(chunk.x, chunk.z, true);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(near(level, freed), "its chunks do not load")).thenExecute(() -> {
+            for (BlockPos p : List.of(freed, timed)) {
+                level.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState());
+                level.setBlockAndUpdate(p.north(), Blocks.AIR.defaultBlockState());
+                level.setBlockAndUpdate(p, Blocks.IRON_TRAPDOOR.defaultBlockState());
+                h.assertTrue(Jams.INSTANCE.jam(level, p, VEINS, p == timed ? 40 : 0), "no door to jam");
+                level.setBlockAndUpdate(p.north(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+                h.assertFalse(level.getBlockState(p).getValue(BlockStateProperties.OPEN), "redstone opened a jammed one");
+            }
+            level.setChunkForced(chunk.x, chunk.z, false);
+        }).thenWaitUntil(() -> h.assertFalse(near(level, freed), "its chunks stay loaded")).thenExecuteAfter(45, () -> {
+            h.assertTrue(Jams.INSTANCE.free(level, freed, VEINS), "it was not let go of");
+            level.setChunkForced(chunk.x, chunk.z, true);
+        }).thenWaitUntil(() -> h.assertTrue(near(level, freed), "its chunks do not load again")).thenExecuteAfter(25, () -> {
+            for (BlockPos p : List.of(freed, timed)) {
+                h.assertTrue(level.getBlockState(p).getValue(BlockStateProperties.OPEN), (p == freed ? "freed" : "its time up") + " out of sight, it is shut with redstone by it");
+                level.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState());
+                level.setBlockAndUpdate(p.north(), Blocks.AIR.defaultBlockState());
+            }
+            level.setChunkForced(chunk.x, chunk.z, false);
+        }).thenSucceed();
+    }
+
+    /** Whether the chunks about {@code pos} are loaded; does not load them. */
+    private static boolean near(ServerLevel level, BlockPos pos) {
+        return level.hasChunksAt(pos.offset(-4, 0, -4), pos.offset(8, 0, 8));
     }
 
     /** One who opens doors finds no way through a jammed one, and one who breaks them does. */

@@ -49,6 +49,32 @@ final class JamData extends SavedData {
         setDirty();
     }
 
+    boolean holds(BlockPos door, ResourceLocation cause) {
+        Map<BlockPos, Map<ResourceLocation, Long>> doors = chunks.get(new ChunkPos(door));
+        return doors != null && doors.containsKey(door) && doors.get(door).containsKey(cause);
+    }
+
+    /** {@code cause}'s time with it is up. Whether it held it. */
+    boolean expire(BlockPos door, ResourceLocation cause) {
+        if (!holds(door, cause)) return false;
+        jam(door, cause, 1);
+        return true;
+    }
+
+    /** Every door held. */
+    List<BlockPos> doors() {
+        return chunks.values().stream().flatMap(doors -> doors.keySet().stream()).toList();
+    }
+
+    /** Nothing holds it any more. */
+    void forget(BlockPos door) {
+        ChunkPos chunk = new ChunkPos(door);
+        Map<BlockPos, Map<ResourceLocation, Long>> doors = chunks.get(chunk);
+        if (doors == null || doors.remove(door) == null) return;
+        if (doors.isEmpty()) chunks.remove(chunk);
+        setDirty();
+    }
+
     /** Whether {@code cause} held it. */
     boolean free(BlockPos door, ResourceLocation cause) {
         ChunkPos chunk = new ChunkPos(door);
