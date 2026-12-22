@@ -250,7 +250,12 @@ public final class MovingSites {
         for (ChunkPos c : chunksOf(at)) {
             for (BlockPos p : level.getChunk(c.x, c.z).getBlockEntities().keySet()) if (at.isInside(p)) return true;
         }
-        return false;
+        if (kind.footing() != Footing.FLAT) return false;
+        // Filling up hollows goes deeper: gone through as it would be done, nothing put in.
+        BoundingBox pad = site.pad();
+        boolean[] found = {false};
+        CampGround.level(level, pad.minX(), pad.minZ(), pad.getXSpan(), pad.getZSpan(), SLOPE, (l, pos, state) -> found[0] |= l.getBlockEntity(pos) != null);
+        return found[0];
     }
 
     // ---- High ground.

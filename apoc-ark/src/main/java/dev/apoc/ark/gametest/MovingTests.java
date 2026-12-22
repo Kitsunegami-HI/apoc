@@ -15,6 +15,7 @@ import dev.apoc.ark.moving.MovingState.Standing;
 import dev.apoc.ark.protect.FreeBuildZone;
 import dev.apoc.lib.event.MovingStructureEvent;
 import dev.apoc.lib.service.MovingStructures;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -37,6 +38,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -58,6 +61,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -162,7 +166,7 @@ public final class MovingTests {
         ServerLevel level = h.getLevel();
         MovingState state = new MovingState();
         Standing one = new Standing(PIT, "minecraft:overworld 100 200 256 @2", Level.OVERWORLD, PIT, new BlockPos(330, 64, 210), Rotation.CLOCKWISE_90,
-                new BoundingBox(330, 64, 210, 336, 68, 213), List.of(UUID.randomUUID(), UUID.randomUUID()), new Before(), true);
+                new BoundingBox(330, 64, 210, 336, 68, 213), List.of(UUID.randomUUID(), UUID.randomUUID()), Optional.of("keeps"), new Before(), true);
         UUID gone = UUID.randomUUID();
         state.add(one);
         state.noteGone(List.of(gone));
@@ -171,7 +175,7 @@ public final class MovingTests {
         h.assertTrue(again.save(new CompoundTag(), level.registryAccess()).equals(saved), "not read back as it was saved");
         Standing read = again.standing(PIT).getFirst();
         h.assertTrue(read.cycle().equals(one.cycle()) && read.origin().equals(one.origin()) && read.rotation() == one.rotation() && read.box().equals(one.box())
-                && read.occupants().equals(one.occupants()) && read.whole() && read.template().equals(PIT), "read back: " + read);
+                && read.occupants().equals(one.occupants()) && read.staysWithout().equals(one.staysWithout()) && read.whole() && read.template().equals(PIT), "read back: " + read);
         h.assertTrue(again.isGone(gone) && !again.isGone(one.occupants().getFirst()), "who went is not read back as it was");
         h.succeed();
     }
@@ -200,6 +204,21 @@ public final class MovingTests {
         look = MovingSites.ground(level, dug, site, true);
         h.assertTrue(look.reason().isEmpty(), "a chest under what would be dug out: " + look);
         level.setBlock(under, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+        // Ground only a block thick, hollow under it: a chest far down in the hollow is where it would be filled up.
+        MovingKind flat = kind(PIT, Footing.FLAT, 1, 0, false);
+        BoundingBox pad = site.pad().inflatedBy(3);
+        int roof = GRASS + 12;
+        List<BlockPos> sheet = new ArrayList<>();
+        for (int x = pad.minX(); x <= pad.maxX(); x++) for (int z = pad.minZ(); z <= pad.maxZ(); z++) sheet.add(new BlockPos(x, roof, z));
+        sheet.forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS));
+        look = MovingSites.ground(level, flat, site, true);
+        h.assertTrue(look.reason().isEmpty() && look.floor() == roof, "ground hollow under it will not do: " + look);
+        BlockPos deep = new BlockPos(site.centerX(), GRASS + 1, site.centerZ());
+        level.setBlock(deep, Blocks.CHEST.defaultBlockState(), Block.UPDATE_CLIENTS);
+        look = MovingSites.ground(level, flat, site, true);
+        h.assertTrue(look.reason().equals(Optional.of("built")), "a chest in the hollow under it: " + look);
+        level.setBlock(deep, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        sheet.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
         h.succeed();
     }
 
@@ -313,6 +332,16 @@ public final class MovingTests {
         }
     }
 
+    /** Those standing by what is on the disk. */
+    private static List<Standing> written(MinecraftServer server) {
+        try {
+            CompoundTag file = NbtIo.readCompressed(server.getWorldPath(LevelResource.ROOT).resolve("data/apoc_ark_moving.dat"), NbtAccounter.unlimitedHeap());
+            return MovingState.load(file.getCompound("data"), server.registryAccess()).standing();
+        } catch (IOException e) {
+            return List.of();
+        }
+    }
+
     private static void force(ServerLevel level, BoundingBox box, boolean on) {
         ChunkPos.rangeClosed(new ChunkPos(new BlockPos(box.minX() - 8, 0, box.minZ() - 8)), new ChunkPos(new BlockPos(box.maxX() + 8, 0, box.maxZ() + 8)))
                 .forEach(c -> level.setChunkForced(c.x, c.z, on));
@@ -369,6 +398,8 @@ public final class MovingTests {
                     MovingJobs.interrupt();
                     h.assertTrue(MovingStructures.get().standing(level).stream().noneMatch(s -> s.box().equals(half.getFirst().box())), "one half built is told of");
                 })
+                // A server killed now would know of it: it is written, the next autosave being far off.
+                .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(written(server).stream().anyMatch(s -> !s.whole() && s.cycle().endsWith("@1")), "one half built is not written")))
                 .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(done(server, area.key() + " @1"), "they have not all come again")))
                 .thenExecute(() -> {
                     second.addAll(state.standing());

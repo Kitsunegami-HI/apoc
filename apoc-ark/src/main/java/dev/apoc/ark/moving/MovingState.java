@@ -23,6 +23,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.storage.LevelResource;
 import org.slf4j.Logger;
 
 /** The structures that change place now standing, and what each kind was last done for; kept with the world. */
@@ -42,26 +43,27 @@ public final class MovingState extends SavedData {
      * @param template  what it was placed from, at {@code origin}, turned {@code rotation}
      * @param box       the blocks of its template
      * @param occupants whom it brought: put in by its markers, or in the template
+     * @param staysWithout as its kind had it as it came ({@link MovingKind#staysWithout}): its data may be gone since
      * @param before    what was there before it
      * @param whole     it is all there; one that is not is being built or going, or was as the server stopped: it goes
      */
     public record Standing(ResourceLocation kind, String cycle, ResourceKey<Level> dimension, ResourceLocation template, BlockPos origin,
-                           Rotation rotation, BoundingBox box, List<UUID> occupants, Before before, boolean whole) {
+                           Rotation rotation, BoundingBox box, List<UUID> occupants, Optional<String> staysWithout, Before before, boolean whole) {
         public Standing {
             origin = origin.immutable();
             occupants = List.copyOf(occupants);
         }
 
         Standing whole(List<UUID> brought) {
-            return new Standing(kind, cycle, dimension, template, origin, rotation, box, brought, before, true);
+            return new Standing(kind, cycle, dimension, template, origin, rotation, box, brought, staysWithout, before, true);
         }
 
         Standing with(List<UUID> brought) {
-            return new Standing(kind, cycle, dimension, template, origin, rotation, box, brought, before, whole);
+            return new Standing(kind, cycle, dimension, template, origin, rotation, box, brought, staysWithout, before, whole);
         }
 
         Standing going() {
-            return new Standing(kind, cycle, dimension, template, origin, rotation, box, occupants, before, false);
+            return new Standing(kind, cycle, dimension, template, origin, rotation, box, occupants, staysWithout, before, false);
         }
     }
 
@@ -76,6 +78,14 @@ public final class MovingState extends SavedData {
 
     public static MovingState get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+    }
+
+    /**
+     * Writes it now, if anything changed, not at the next autosave: a chunk a structure came in may be written long before
+     * that, and a server killed in between would keep the structure and know nothing of it.
+     */
+    void keep(MinecraftServer server) {
+        save(server.getWorldPath(LevelResource.ROOT).resolve("data").resolve(NAME + ".dat").toFile(), server.registryAccess());
     }
 
     public List<Standing> standing() {
@@ -148,6 +158,7 @@ public final class MovingState extends SavedData {
             BoundingBox b = s.box();
             t.putIntArray("box", new int[] {b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ()});
             t.put("occupants", ids(s.occupants()));
+            s.staysWithout().ifPresent(tagged -> t.putString("stays_without", tagged));
             t.put("before", s.before().save());
             t.putBoolean("whole", s.whole());
             list.add(t);
@@ -185,7 +196,7 @@ public final class MovingState extends SavedData {
             for (Rotation r : Rotation.values()) if (r.getSerializedName().equals(t.getString("rotation"))) rotation = r;
             state.standing.add(new Standing(kind, t.getString("cycle"), ResourceKey.create(Registries.DIMENSION, dimension), template,
                     BlockPos.of(t.getLong("origin")), rotation, new BoundingBox(b[0], b[1], b[2], b[3], b[4], b[5]),
-                    ids(t.getList("occupants", Tag.TAG_INT_ARRAY)), Before.load(t.getCompound("before"), registries.lookupOrThrow(Registries.BLOCK)),
+                    ids(t.getList("occupants", Tag.TAG_INT_ARRAY)), Optional.of(t.getString("stays_without")).filter(s -> !s.isEmpty()), Before.load(t.getCompound("before"), registries.lookupOrThrow(Registries.BLOCK)),
                     t.getBoolean("whole")));
         }
         CompoundTag cycles = tag.getCompound("done");
