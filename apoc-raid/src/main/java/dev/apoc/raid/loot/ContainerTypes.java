@@ -18,7 +18,7 @@ public final class ContainerTypes {
     public static final List<ResourceLocation> BUILT_IN = List.of(DEFAULT, ApocRaid.id("locker"), ApocRaid.id("supply"),
             ApocRaid.id("file_cabinet"), ApocRaid.id("weapon_crate"), ApocRaid.id("safe"), ApocRaid.id("wreckage"),
             ApocRaid.id("ammo_box"), ApocRaid.id("suitcase"), ApocRaid.id("sack"), ApocRaid.id("medical_cabinet"),
-            ApocRaid.id("large_crate"));
+            ApocRaid.id("large_crate"), ApocRaid.id("egg_sac"));
 
     public static final CodecJsonLoader<ContainerType> LOADER = new CodecJsonLoader<>("apoc_raid/container_type", ContainerType.CODEC) {};
 

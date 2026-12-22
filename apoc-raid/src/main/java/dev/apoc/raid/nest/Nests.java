@@ -22,8 +22,10 @@ import dev.apoc.raid.loot.MedicalLoot;
 import dev.apoc.raid.noise.PlayerSide;
 import dev.apoc.raid.sortie.Sorties;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongComparator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -35,6 +37,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -53,6 +56,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.MultifaceBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -78,7 +83,7 @@ import org.slf4j.Logger;
  * <li>all this rouses it, and quiet calms it; fully roused it calls a wave of itself;
  * <li>its core hurt calls as torn veins do, and screams at two thirds and at a third of its health: a wave each time.
  * </ul>
- * With its core dead the veins fall away, outward from there, and the doors are free. Fire burns veins off without a sound.
+ * With its core dead the veins fall away, outward from there, the doors are free, and the glands of a wild nest go out. Fire burns veins off without a sound.
  */
 @EventBusSubscriber(modid = ApocRaid.MODID)
 public final class Nests extends SavedData {
@@ -430,6 +435,16 @@ public final class Nests extends SavedData {
         for (BlockPos p : BlockPos.withinManhattan(pos, 1, 1, 1)) DoorJams.get().door(level, p).filter(d -> nest.doors.contains(d.asLong())).ifPresent(d -> all.free(level, nest, d));
     }
 
+    /** The skin over a way through a nest, at {@code pos}, is no more: the nearest it can be of answers as for its veins. */
+    static void skinTorn(ServerLevel level, BlockPos pos) {
+        Player by = tearer;
+        tearer = null;
+        if (by != null && by.isCreative()) return;
+        Nests all = get(level);
+        all.nests.stream().filter(n -> n.state == Nest.State.ALIVE && n.at.closerThan(pos, n.kind().reach())).min(Comparator.comparingDouble(n -> n.at.distSqr(pos)))
+                .ifPresent(n -> all.told(n, pos, by));
+    }
+
     private void told(Nest nest, BlockPos pos, @Nullable Entity by) {
         nest.torn = pos.immutable();
         nest.tornBy = by == null ? null : by.getUUID();
@@ -571,7 +586,8 @@ public final class Nests extends SavedData {
     private void fade(ServerLevel level, Nest nest) {
         if (nest.order == null) {
             nest.order = nest.all();
-            nest.order.sort((a, b) -> Double.compare(nest.at.distSqr(BlockPos.of(b)), nest.at.distSqr(BlockPos.of(a)))); // the nearest last
+            nest.order.sort(nearestLast(nest));
+            nest.alight = alight(level, nest);
         }
         if (++nest.faded < FADE_DELAY || nest.faded % FADE_EVERY != 0) return;
         double out = Mth.square((nest.faded - FADE_DELAY) * FADE_SPEED);
@@ -592,9 +608,45 @@ public final class Nests extends SavedData {
         }
         for (BlockPos p : now) nest.drop(p.asLong());
         for (long door : nest.doors.toLongArray()) if (nest.at.distSqr(BlockPos.of(door)) <= out) free(level, nest, BlockPos.of(door));
+        LongArrayList alight = nest.alight;
+        while (!alight.isEmpty()) {
+            BlockPos pos = BlockPos.of(alight.getLong(alight.size() - 1));
+            if (nest.at.distSqr(pos) > out) break;
+            alight.removeLong(alight.size() - 1);
+            BlockState gland = level.getBlockState(pos);
+            if (level.isLoaded(pos) && gland.is(Nesting.GLAND.get())) level.setBlock(pos, gland.setValue(GlandBlock.LIT, false), Block.UPDATE_CLIENTS);
+        }
         setDirty();
         // All that is in loaded chunks has gone: the rest goes as they are loaded.
-        if (order.isEmpty()) gone(level, nest);
+        if (order.isEmpty() && alight.isEmpty()) gone(level, nest);
+    }
+
+    private static LongComparator nearestLast(Nest nest) {
+        return (a, b) -> Double.compare(nest.at.distSqr(BlockPos.of(b)), nest.at.distSqr(BlockPos.of(a)));
+    }
+
+    /** The glands alight in its reach, in loaded chunks. */
+    private static LongArrayList alight(ServerLevel level, Nest nest) {
+        LongArrayList all = new LongArrayList();
+        int reach = nest.kind().reach();
+        BoundingBox in = new BoundingBox(nest.at).inflatedBy(reach);
+        for (int cx = in.minX() >> 4; cx <= in.maxX() >> 4; cx++) {
+            for (int cz = in.minZ() >> 4; cz <= in.maxZ() >> 4; cz++) {
+                LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) continue;
+                for (int cy = Math.max(level.getMinSection(), in.minY() >> 4); cy <= Math.min(level.getMaxSection() - 1, in.maxY() >> 4); cy++) {
+                    if (!chunk.getSection(level.getSectionIndexFromSectionY(cy)).maybeHas(Nests::alight)) continue;
+                    BlockPos from = SectionPos.of(cx, cy, cz).origin();
+                    for (BlockPos p : BlockPos.betweenClosed(from, from.offset(15, 15, 15))) if (alight(chunk.getBlockState(p))) all.add(p.asLong());
+                }
+            }
+        }
+        all.sort(nearestLast(nest));
+        return all;
+    }
+
+    private static boolean alight(BlockState state) {
+        return state.is(Nesting.GLAND.get()) && state.getValue(GlandBlock.LIT);
     }
 
     // ---- Its time is over.

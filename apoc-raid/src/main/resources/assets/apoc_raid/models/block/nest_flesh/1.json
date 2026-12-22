@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "apoc_raid:block/nest_flesh/1"
+  }
+}

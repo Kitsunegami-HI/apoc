@@ -67,6 +67,8 @@ public final class Nest {
     /** Fading: for how long, and its veins and doors by how far off they are. */
     int faded;
     @Nullable LongArrayList order;
+    /** The glands about it that are still alight then, by how far off they are. */
+    LongArrayList alight = new LongArrayList();
 
     Nest(UUID core, BlockPos at, ResourceLocation kind, long epoch) {
         this.core = core;

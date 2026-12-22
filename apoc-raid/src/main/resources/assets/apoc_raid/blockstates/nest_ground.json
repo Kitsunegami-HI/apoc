@@ -1,0 +1,51 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "apoc_raid:block/nest_ground/0"
+      },
+      {
+        "model": "apoc_raid:block/nest_ground/0",
+        "y": 90
+      },
+      {
+        "model": "apoc_raid:block/nest_ground/0",
+        "y": 180
+      },
+      {
+        "model": "apoc_raid:block/nest_ground/0",
+        "y": 270
+      },
+      {
+        "model": "apoc_raid:block/nest_ground/1"
+      },
+      {
+        "model": "apoc_raid:block/nest_ground/1",
+        "y": 90
+      },
+      {
+        "model": "apoc_raid:block/nest_ground/1",
+        "y": 180
+      },
+      {
+        "model": "apoc_raid:block/nest_ground/1",
+        "y": 270
+      },
+      {
+        "model": "apoc_raid:block/nest_ground/2"
+      },
+      {
+        "model": "apoc_raid:block/nest_ground/2",
+        "y": 90
+      },
+      {
+        "model": "apoc_raid:block/nest_ground/2",
+        "y": 180
+      },
+      {
+        "model": "apoc_raid:block/nest_ground/2",
+        "y": 270
+      }
+    ]
+  }
+}

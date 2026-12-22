@@ -54,6 +54,12 @@
         "apoc_raid:look": 9
       },
       "model": "apoc_raid:block/container/ammo_box"
+    },
+    {
+      "predicate": {
+        "apoc_raid:look": 10
+      },
+      "model": "apoc_raid:block/container/egg_sac"
     }
   ]
 }

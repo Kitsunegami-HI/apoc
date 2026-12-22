@@ -13,6 +13,7 @@ north (front to -z) that the blockstate turns by facing, with its own textures u
   sack          a burlap sack tied at the neck
   ammo_box      an olive ammunition can with a hinged lid
   first_aid     a white first-aid cabinet on the wall (its back to the wall, south), a red band, no cross
+  egg_sac       a leathery sac in a wild nest, its mouth shut, in the nest's own colours (nest.py)
   large_crate   a 2x2 cargo crate, one block high: four parts, each drawing only its own block (#86 §3), so each is
                 lit where it stands
 
@@ -25,7 +26,7 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-from . import loot
+from . import loot, nest
 from . import palette as P
 from .blocks import bevel, metal, planks, rivet, weather
 from .palette import ramp
@@ -432,6 +433,49 @@ def sack():
     return model('sack', list(tex), els, 'side'), tex
 
 
+# --- egg_sac (10x13x10 at 3,0,3) -----------------------------------------------------------------------------------------
+
+
+def egg_sac():
+    look = nest.LOOKS[nest.LOOK]
+    fl, gl = look.flesh, look.glow
+    side = Canvas(16, 16)                                            # its skin, 10 wide, from the mouth down: folds, a vein or two
+    for y in range(16):
+        for x in range(16):
+            i = 3 - (h01('egg', x // 2, 'fold') < 0.4) - (y > 10) + (y < 2)
+            if h01('egg', x, y) < 0.15:
+                i -= 1
+            side.put(x, y, fl[max(0, min(4, i))])
+    for x0, k in ((2, 0), (6, 1), (12, 2)):
+        for y in range(3, 14):
+            side.put((x0 + round(1.3 * math.sin(y * 0.7 + k))) % 16, y, gl[1 if y % 3 else 0])
+    side.put(5, 5, P.AMETHYST[5])                                    # what is in it shows through
+    side.put(5, 6, P.AMETHYST[4])
+    top = Canvas(16, 16)                                             # 10x10: four lips shut over the mouth
+    for y in range(10):
+        for x in range(10):
+            d = max(abs(x - 4.5), abs(y - 4.5))
+            top.put(x, y, fl[4 if d > 3 else 3 if d > 1 else 2])
+    for k in range(10):
+        for x, y in ((k, k), (9 - k, k)):
+            top.put(x, y, fl[0] if 2 < k < 7 else fl[1])
+    top.put(4, 4, gl[2])
+    top.put(5, 5, gl[2])
+    foot = Canvas(16, 16)                                            # what it stands in
+    for y in range(16):
+        for x in range(16):
+            foot.put(x, y, fl[1 + (h01('egg', 'foot', x, y) < 0.4) + (y == 0)])
+    sides = ('north', 'south', 'east', 'west')
+    els = [
+        el((3, 0, 3), (13, 2, 13), {k: face('foot', (0, 0, 10, 2)) for k in sides} | {'up': face('foot', (0, 2, 10, 12)), 'down': face('foot', (0, 2, 10, 12), 'down')}),
+        el((3.5, 2, 3.5), (12.5, 8, 12.5), {k: face('side', (0, 6, 9, 12)) for k in sides} | {'up': face('side', (0, 0, 9, 9))}),
+        el((4.5, 8, 4.5), (11.5, 11, 11.5), {k: face('side', (2, 3, 9, 6)) for k in sides} | {'up': face('top', (1, 1, 9, 9))}),
+        el((5.5, 11, 5.5), (10.5, 13, 10.5), {k: face('side', (3, 0, 8, 2)) for k in sides} | {'up': face('top', (0, 0, 10, 10))}),
+    ]
+    tex = {'side': side, 'top': top, 'foot': foot}
+    return model('egg_sac', list(tex), els, 'side'), tex
+
+
 # --- ammo_box (12x8x6 at 2,0,5) ------------------------------------------------------------------------------------------
 
 
@@ -621,6 +665,7 @@ LOOKS = {
     'sack': sack,
     'ammo_box': ammo_box,
     'first_aid': first_aid,
+    'egg_sac': egg_sac,
 }
 """Every look but the crate (loot.py) and the large crate: name -> (model, textures)."""
 
@@ -704,6 +749,6 @@ def display(m: dict, gui_turn=GUI_TURN) -> dict:
     return {'gui': gui, 'ground': ground, 'fixed': fixed}
 
 
-SMALL = {'suitcase': GUI_TURN, 'sack': GUI_TURN, 'ammo_box': GUI_TURN, 'first_aid': (25, 200, 0)}
+SMALL = {'suitcase': GUI_TURN, 'sack': GUI_TURN, 'ammo_box': GUI_TURN, 'egg_sac': GUI_TURN, 'first_aid': (25, 200, 0)}
 """The looks that get their own transforms, with the turn they show in a slot: the wall box turns more of its front
 (with the red band) to you."""
