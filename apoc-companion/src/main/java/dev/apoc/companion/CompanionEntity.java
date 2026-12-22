@@ -570,6 +570,8 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         if (tickCount % 10 != 0) return;
         if (owned) {
             checkRounds();
+            // Shut in a stall (just taken on at it, say), she opens its doors: her ways lead out of it then.
+            if (dev.apoc.companion.hub.Duty.free(this)) dev.apoc.companion.shop.Shopfront.get().letOut(this);
             if (SquadBrains.of(this) == null && gun() != Doing.Gun.AIM) setGun(calm() ? Doing.Gun.LOWERED : Doing.Gun.HOLD);
             return;
         }

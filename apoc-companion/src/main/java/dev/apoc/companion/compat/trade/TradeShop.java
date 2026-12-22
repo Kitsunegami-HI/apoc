@@ -3,6 +3,7 @@ package dev.apoc.companion.compat.trade;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.shop.Shopfront;
 import dev.apoc.trade.senryou.SenryouShop;
+import dev.apoc.trade.senryou.SenryouTruckBlock;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -24,5 +25,11 @@ public final class TradeShop implements Shopfront {
     @Override
     public void open(ServerPlayer player, CompanionEntity her) {
         SenryouShop.open(player, her.getDisplayName(), her.shopOr(her.blockPosition()), p -> Shopfront.dealing(p, her));
+    }
+
+    /** Her stall is a truck, its box shut by its rear doors. */
+    @Override
+    public void letOut(CompanionEntity her) {
+        SenryouTruckBlock.letOut(her.level(), her);
     }
 }

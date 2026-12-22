@@ -58,3 +58,18 @@ neoForge {
         }
     }
 }
+
+// -PcompatTests: runGameTestServer runs the GameTests with another mod there, and only those (namespace
+// apoc_companion_compat; dev.apoc.companion.gametest.CompatTests), in run/compat: with -PcompanionWith=apoc-trade, her in
+// its truck.
+if (project.hasProperty('compatTests')) {
+    neoForge.runs.named('gameTestServer') {
+        gameDirectory = file('run/compat')
+        systemProperty 'neoforge.enabledGameTestNamespaces', 'apoc_companion_compat'
+    }
+    processResources {
+        from('src/main/resources/data/apoc_companion/structure/gametest') {
+            into 'data/apoc_companion_compat/structure/gametest'
+        }
+    }
+}
