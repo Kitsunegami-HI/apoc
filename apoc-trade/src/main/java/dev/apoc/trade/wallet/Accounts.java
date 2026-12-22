@@ -19,7 +19,8 @@ import net.minecraft.world.level.saveddata.SavedData;
  *
  * <p>An account has a settled balance and a mailbox. What is paid into or out of the account of a player who is offline
  * waits in the mailbox, oldest first, and is settled into the balance when they next log in, so they are told what
- * happened while they were away. Amounts are in the currency's smallest unit and never go below 0.
+ * happened while they were away. Amounts are in the currency's smallest unit and never go below 0: what a player could not
+ * pay of a revival fee is a debt of its own ({@link #debt}), beside what he has.
  */
 public final class Accounts extends SavedData {
     private static final String NAME = "apoc_trade_accounts";
@@ -29,14 +30,18 @@ public final class Accounts extends SavedData {
     public record Mail(long amount, ResourceLocation reason, long epochMillis) {}
 
     /** One account as it stood, to put back if a trade fails part way. */
-    public record Snapshot(UUID player, long balance, List<Mail> mail) {}
+    public record Snapshot(UUID player, long balance, List<Mail> mail, long debt) {}
 
     private static final class Account {
         long balance;
         final List<Mail> mail = new ArrayList<>();
+        /** What he owes. */
+        long debt;
+        /** How many times he has been revived for a fee, or free of one. */
+        int revived;
 
         boolean isEmpty() {
-            return balance == 0 && mail.isEmpty();
+            return balance == 0 && mail.isEmpty() && debt == 0 && revived == 0;
         }
     }
 
@@ -64,6 +69,31 @@ public final class Accounts extends SavedData {
     /** What the player owns: the balance once the mailbox is settled. */
     public long total(UUID player) {
         return saturatedAdd(balance(player), pending(player));
+    }
+
+    /** What the player owes, of revival fees he could not pay. */
+    public long debt(UUID player) {
+        Account a = accounts.get(player);
+        return a == null ? 0 : a.debt;
+    }
+
+    /** What the player owns less what he owes: how it moves is what he was paid or paid, whatever of it went to his debt. */
+    public long net(UUID player) {
+        return saturatedAdd(total(player), -debt(player));
+    }
+
+    /** Adds {@code amount} to what the player owes, or, negative, takes it off; never below nothing. */
+    public void owe(UUID player, long amount) {
+        Account a = account(player);
+        a.debt = Math.max(0, saturatedAdd(a.debt, amount));
+        clean(player);
+        setDirty();
+    }
+
+    /** The player is revived once more; how many times that makes. */
+    public int revived(UUID player) {
+        setDirty();
+        return ++account(player).revived;
     }
 
     public List<Mail> mail(UUID player) {
@@ -126,13 +156,14 @@ public final class Accounts extends SavedData {
     }
 
     public Snapshot snapshot(UUID player) {
-        return new Snapshot(player, balance(player), mail(player));
+        return new Snapshot(player, balance(player), mail(player), debt(player));
     }
 
     /** Puts an account back as {@link #snapshot} found it. */
     public void restore(Snapshot snapshot) {
         Account a = account(snapshot.player());
         a.balance = snapshot.balance();
+        a.debt = snapshot.debt();
         a.mail.clear();
         a.mail.addAll(snapshot.mail());
         clean(snapshot.player());
@@ -162,6 +193,8 @@ public final class Accounts extends SavedData {
             if (a.isEmpty()) return;
             CompoundTag t = new CompoundTag();
             t.putLong("balance", a.balance);
+            if (a.debt != 0) t.putLong("debt", a.debt);
+            if (a.revived != 0) t.putInt("revived", a.revived);
             if (!a.mail.isEmpty()) {
                 ListTag mail = new ListTag();
                 for (Mail m : a.mail) {
@@ -193,6 +226,8 @@ public final class Accounts extends SavedData {
             CompoundTag t = all.getCompound(key);
             Account a = new Account();
             a.balance = Math.max(0, t.getLong("balance"));
+            a.debt = Math.max(0, t.getLong("debt"));
+            a.revived = t.getInt("revived");
             for (Tag e : t.getList("mail", Tag.TAG_COMPOUND)) {
                 CompoundTag m = (CompoundTag) e;
                 ResourceLocation reason = ResourceLocation.tryParse(m.getString("reason"));

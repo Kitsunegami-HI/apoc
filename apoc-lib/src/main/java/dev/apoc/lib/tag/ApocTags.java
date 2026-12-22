@@ -1,6 +1,7 @@
 package dev.apoc.lib.tag;
 
 import dev.apoc.lib.ApocLib;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageType;
@@ -123,5 +124,16 @@ public final class ApocTags {
         private static TagKey<DamageType> tag(String path) {
             return TagKey.create(Registries.DAMAGE_TYPE, ApocLib.id(path));
         }
+    }
+
+    /** Tags on kinds of data component. */
+    public static final class Components {
+        /**
+         * What an item has other items in it by, besides the game's own container and bundle: a component whose value is an
+         * {@code ItemContainerContents}, there only while something is in it ({@code dev.apoc.lib.data.Contents}). Lib 1.44.0.
+         */
+        public static final TagKey<DataComponentType<?>> HOLDS_ITEMS = TagKey.create(Registries.DATA_COMPONENT_TYPE, ApocLib.id("holds_items"));
+
+        private Components() {}
     }
 }

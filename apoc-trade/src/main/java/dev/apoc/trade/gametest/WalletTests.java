@@ -149,9 +149,9 @@ public final class WalletTests {
         ServerPlayer player = TestPlayers.join(h);
         try {
             Wallet.get().deposit(player.getUUID(), 120, REASON);
-            h.assertTrue(BalanceShown.of(player).equals(new BalanceShown(120, true)), "anywhere, the panel is told " + BalanceShown.of(player));
+            h.assertTrue(BalanceShown.of(player).equals(new BalanceShown(120, true, 0)), "anywhere, the panel is told " + BalanceShown.of(player));
             TradeConfig.override(TradeConfig.Rules.DEFAULT.withAccountDimensions(Set.of(Level.NETHER)));
-            h.assertTrue(BalanceShown.of(player).equals(new BalanceShown(120, false)), "away from the account's places, the panel is told " + BalanceShown.of(player));
+            h.assertTrue(BalanceShown.of(player).equals(new BalanceShown(120, false, 0)), "away from the account's places, the panel is told " + BalanceShown.of(player));
             TradeConfig.override(TradeConfig.Rules.DEFAULT.withAccountDimensions(Set.of(Level.NETHER, h.getLevel().dimension())));
             h.assertTrue(BalanceShown.of(player).usableHere(), "in a listed dimension, the panel is told it cannot be spent");
         } finally {

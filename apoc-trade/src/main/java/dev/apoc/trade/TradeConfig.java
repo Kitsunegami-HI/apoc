@@ -1,5 +1,6 @@
 package dev.apoc.trade;
 
+import dev.apoc.trade.insurance.Insurance;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -134,6 +135,31 @@ public final class TradeConfig {
             .comment("Server: the revival fee at each level of that trust, from level 1 up; the last stands for every level past it.",
                     "Paid aboard for a companion who counted as dead (her owner pays, on his integrated screen). Empty: no fee.")
             .defineListAllowEmpty("fees", List.<Number>of(3000L, 2400L, 1800L, 1200L), () -> 0L, o -> o instanceof Number n && n.longValue() >= 0);
+    private static final ModConfigSpec.BooleanValue REVIVAL_PLAYERS = BUILDER
+            .comment("Server: whether players pay the revival fee too, when they die for good; what they have not got they owe.")
+            .define("players", false);
+    private static final ModConfigSpec.IntValue REVIVAL_FREE = BUILDER
+            .comment("Server: how many of a player's deaths are free before that.")
+            .defineInRange("freeDeaths", 3, 0, Integer.MAX_VALUE);
+    private static final ModConfigSpec.DoubleValue DEBT_SHARE = BUILDER
+            .comment("Server: the share of everything a player is paid that goes to what he owes, until he owes nothing.")
+            .defineInRange("debtShare", 0.5, 0.0, 1.0);
+
+    static {
+        BUILDER.pop();
+        BUILDER.push("insurance");
+    }
+
+    private static final ModConfigSpec.DoubleValue PREMIUM = BUILDER
+            .comment("Server: insurance, at the merchants who do it (\"insure\" among their services): what insuring a thing costs, as a share of what it is worth.",
+                    "It holds until the player extracts or dies. Insured things still on his corpse when that is gone may come back.")
+            .defineInRange("premium", 0.1, 0.0, 1000.0);
+    private static final ModConfigSpec.ConfigValue<List<? extends Integer>> INSURED_MOST = BUILDER
+            .comment("Server: how many things a player can have insured at once, and how likely each comes back (0 to 1), at each level of the",
+                    "merchant's faction's trust from level 1 up; the last stands for every level past it.")
+            .defineListAllowEmpty("most", List.of(3, 5, 8, 12), () -> 0, o -> o instanceof Integer n && n >= 0);
+    private static final ModConfigSpec.ConfigValue<List<? extends Number>> INSURED_CHANCES = BUILDER
+            .defineListAllowEmpty("chances", List.<Number>of(0.5, 0.6, 0.7, 0.8), () -> 0.0, o -> o instanceof Number n && n.doubleValue() >= 0 && n.doubleValue() <= 1);
 
     static {
         BUILDER.pop();
@@ -149,6 +175,28 @@ public final class TradeConfig {
     /** {@code [revival] fees}: the revival fee at each level of trust from 1 up. */
     public static List<Long> revivalFees() {
         return (SPEC.isLoaded() ? REVIVAL_FEES.get() : REVIVAL_FEES.getDefault()).stream().map(Number::longValue).toList();
+    }
+
+    /** {@code [revival] players}: whether players pay the fee for themselves. */
+    public static boolean revivalPlayers() {
+        return SPEC.isLoaded() ? REVIVAL_PLAYERS.get() : REVIVAL_PLAYERS.getDefault();
+    }
+
+    /** {@code [revival] freeDeaths}: how many of a player's deaths are free first. */
+    public static int revivalFree() {
+        return SPEC.isLoaded() ? REVIVAL_FREE.get() : REVIVAL_FREE.getDefault();
+    }
+
+    /** {@code [revival] debtShare}: how much of what a player is paid goes to what he owes. */
+    public static double debtShare() {
+        return SPEC.isLoaded() ? DEBT_SHARE.get() : DEBT_SHARE.getDefault();
+    }
+
+    /** {@code [insurance]}. */
+    public static Insurance.Terms insurance() {
+        boolean loaded = SPEC.isLoaded();
+        return new Insurance.Terms(loaded ? PREMIUM.get() : PREMIUM.getDefault(), List.copyOf(loaded ? INSURED_MOST.get() : INSURED_MOST.getDefault()),
+                (loaded ? INSURED_CHANCES.get() : INSURED_CHANCES.getDefault()).stream().map(Number::doubleValue).toList());
     }
 
     /** What apoc-trade goes by: the config as loaded, or what a GameTest put in its place. */

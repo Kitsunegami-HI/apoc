@@ -10,8 +10,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * What a merchant does for money: to a thing the player has ({@link ItemService}: a {@link Service}, {@link GunRepair}), or
- * to someone ({@link Treat}).
+ * What a merchant does for money: to a thing the player has ({@link ItemService}: a {@link Service}, {@link GunRepair};
+ * {@link Insure}), or to someone ({@link Treat}).
  */
 public interface MerchantService {
     /** The action posted as a {@link PlayerActionEvent} before a service. */
