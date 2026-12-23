@@ -40,16 +40,22 @@ final class SupplyAmmo {
         return all;
     }
 
-    /** What {@code who} has on them to shoot with, in hand, in the inventory, the rig or the backpack: one for each kind of ammunition. */
-    static List<ItemStack> guns(LivingEntity who) {
+    /** Everything {@code who} has on them to shoot with: in hand first, then in the inventory, the rig and the backpack. */
+    static List<ItemStack> carried(LivingEntity who) {
         List<ItemStack> all = new ArrayList<>(List.of(who.getMainHandItem(), who.getOffhandItem()));
         if (who instanceof Player player) all.addAll(player.getInventory().items);
         else add(all, who.getCapability(Capabilities.ItemHandler.ENTITY));
         add(all, Worn.query().carried(who));
+        all.removeIf(stack -> round(stack).isEmpty());
+        return all;
+    }
+
+    /** What the ark buys ammunition for: of what {@code who} {@linkplain #carried carries}, one gun for each kind of ammunition. */
+    static List<ItemStack> guns(LivingEntity who) {
         List<ItemStack> guns = new ArrayList<>(), fed = new ArrayList<>();
-        for (ItemStack gun : all) {
+        for (ItemStack gun : carried(who)) {
             ItemStack round = round(gun);
-            if (round.isEmpty() || fed.stream().anyMatch(other -> ItemStack.isSameItemSameComponents(other, round))) continue;
+            if (fed.stream().anyMatch(other -> ItemStack.isSameItemSameComponents(other, round))) continue;
             guns.add(gun);
             fed.add(round);
             if (guns.size() == GUNS) break;
