@@ -39,27 +39,32 @@ import org.slf4j.Logger;
 public final class HighwayGameTests {
     private static final Logger LOG = LogUtils.getLogger();
     private static final String EMPTY = "gametest/empty";
-    /** How far from the middle of the world, in chunks. */
+    /** How far to each side of the place looked at, in chunks. */
     private static final int LOOK = 96;
+    /** The middle of land no other test asks about: no highway is planned there yet. */
+    private static final ChunkPos FAR = new ChunkPos(3000, 3000);
     /** How many places along the highways each building is tried at. */
     private static final int PLACES = 8;
 
     private HighwayGameTests() {}
 
-    /** Every chunk a highway is planned through from there or from further off. */
-    private static Set<ChunkPos> planned(ServerLevel level) {
+    /** Every chunk round {@code middle} that a highway is planned through, from there or from further off. */
+    private static Set<ChunkPos> planned(ServerLevel level, ChunkPos middle) {
         IntercityHighwayPlanner planner = Towns.of(level).getHighwayPlanner();
-        HubKey first = planner.getPlanningCell(-LOOK, -LOOK), last = planner.getPlanningCell(LOOK, LOOK);
+        HubKey first = planner.getPlanningCell(middle.x - LOOK, middle.z - LOOK), last = planner.getPlanningCell(middle.x + LOOK, middle.z + LOOK);
         int more = planner.settings().hubSearchRadiusCells();
         Set<ChunkPos> chunks = new HashSet<>();
         for (int x = first.planningCellX() - more; x <= last.planningCellX() + more; x++) for (int z = first.planningCellZ() - more; z <= last.planningCellZ() + more; z++)
             for (HighwayRoute route : planner.getOwnedRoutes(new HubKey(x, z)))
                 route.segments().forEach(s -> ChunkPos.rangeClosed(new ChunkPos(s.startX(), s.startZ()), new ChunkPos(s.endX(), s.endZ())).forEach(chunks::add));
-        chunks.removeIf(c -> c.getChessboardDistance(ChunkPos.ZERO) > LOOK);
+        chunks.removeIf(c -> c.getChessboardDistance(middle) > LOOK);
         return chunks;
     }
 
-    /** World generation is told of a highway where one is planned, in town and out, and nowhere else; on its own threads, many asking at once. */
+    /**
+     * World generation is told of a highway where one is planned, in town and out, and nowhere else; on its own threads, many
+     * asking at once, and before anything is planned there, so that the planning is done for many at once too.
+     */
     @GameTest(template = EMPTY, timeoutTicks = 2400)
     public static void aHighwayIsKnownWhereItRuns(GameTestHelper h) {
         ServerLevel level = TestTown.level(h.getLevel().getServer());
@@ -68,13 +73,13 @@ public final class HighwayGameTests {
         long began = System.nanoTime();
         List<CompletableFuture<List<ChunkPos>>> rows = new ArrayList<>();
         for (int row = -LOOK; row <= LOOK; row++) {
-            int z = row;
-            rows.add(CompletableFuture.supplyAsync(() -> ChunkPos.rangeClosed(new ChunkPos(-LOOK, z), new ChunkPos(LOOK, z)).filter(c -> towns.isRoad(generator, c)).toList(), Util.backgroundExecutor()));
+            int z = FAR.z + row;
+            rows.add(CompletableFuture.supplyAsync(() -> ChunkPos.rangeClosed(new ChunkPos(FAR.x - LOOK, z), new ChunkPos(FAR.x + LOOK, z)).filter(c -> towns.isRoad(generator, c)).toList(), Util.backgroundExecutor()));
         }
         Set<ChunkPos> told = new HashSet<>();
         rows.forEach(r -> told.addAll(r.join()));
         long took = System.nanoTime() - began;
-        Set<ChunkPos> planned = planned(level);
+        Set<ChunkPos> planned = planned(level, FAR);
         long out = planned.stream().filter(c -> !towns.isTown(level, c)).count();
         LOG.info("Highways through {} of {} chunks, {} of them out of town; asked in {} ms", told.size(), (2 * LOOK + 1) * (2 * LOOK + 1), out, took / 1_000_000);
         h.assertTrue(out > 0 && out < planned.size(), "of " + planned.size() + " chunks with a highway " + out + " are out of town");
@@ -93,7 +98,7 @@ public final class HighwayGameTests {
         RegistryAccess access = level.registryAccess();
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         LevelHeightAccessor heights = LevelHeightAccessor.create(level.getMinBuildHeight(), level.getHeight());
-        Set<ChunkPos> planned = planned(level);
+        Set<ChunkPos> planned = planned(level, ChunkPos.ZERO);
         // Out on dry land, some way from each other.
         List<ChunkPos> places = new ArrayList<>();
         planned.stream().sorted((a, b) -> a.x != b.x ? a.x - b.x : a.z - b.z)
