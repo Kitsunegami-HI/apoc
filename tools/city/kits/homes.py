@@ -8,7 +8,7 @@ Homes are lower than shops: a storey takes `UP` = 4, three clear and the floor o
               :  a gap two high in a wall    =  a paper screen, two high under a beam          -  the gap in such a line
   floors      .  boards    ,  mats    '  tiles    _  bare concrete (where one takes off the shoes)    ~  deck (a verandah)    o  a hole for stairs
   in rooms    k s v f  counter, sink, stove, fridge      b c w  tub, toilet, washing machine       t h x m B  tansu, shoe rack, boxes, magazines, books
-              q q  futon, two cells      l u n  low table, cushion, television      K  packed papers     E G W  papers, broken glass, broken wood
+              q q  futon, two cells      l u n  low table, cushion, television      K Z  packed papers, a crate     E G W R  papers, broken glass, wood, plaster
   outside     (space) earth    p  pavers    /  gravel of a drive    P  the pavement      H  garden wall    J  hedge    N  wire fence    I  post, to the roof
               T  tree    y Y  shrub, tall grass      A e L O F C r  air conditioner, gas meter, washing rack, drum, planter, crate, rubbish bags
               U  a step
@@ -23,13 +23,13 @@ BOARDS, BEAM = "pier_timber_planks", "pier_timber_planks"
 THINGS = {"k": "kitchen_counter", "s": "kitchen_sink", "v": "kitchen_stove", "f": "home_fridge", "b": "bathtub_home", "c": "toilet_home", "w": "washing_machine",
           "t": "tansu", "h": "shoe_rack", "x": "cardboard_boxes", "m": "magazine_rack", "B": "steel_bookshelf[condition=stocked]", "l": "low_table", "u": "floor_cushion",
           "n": "tv_old", "K": "paper_box_stack", "E": "scattered_papers", "G": "broken_glass_debris", "W": "wood_debris", "R": "roof_debris",
-          "A": "ac_outdoor_unit", "e": "gas_meter", "L": "laundry_rack", "O": "oil_drum", "F": "planter", "C": "crate_stack", "r": "trash_bags", "y": "shrub", "Y": "silver_grass"}
-LOOSE = "luEGWR"                    # no back
+          "A": "ac_outdoor_unit", "e": "gas_meter", "L": "laundry_rack", "O": "oil_drum", "F": "planter", "C": "crate_stack", "Z": "crate_stack", "r": "trash_bags", "y": "shrub", "Y": "silver_grass"}
+LOOSE = "luEGWRZC"                    # no back
 WALLS = "#%1230DdSi:=-"
 SOLID = "#%1230=H"                  # what a thing may stand against
 OUTSIDE = " p/PHJNITyYAeLOFCrU~"
 # how the people left: letters that become others ("`" is bare floor of whatever lies round it)
-LEFT = {"lived": {}, "packed": {"q": "`", "n": "`", "l": "K", "B": "K", "m": "`", "u": "`", "t": "x"}, "held": {"l": "C", "u": "`"}}
+LEFT = {"lived": {}, "packed": {"q": "`", "n": "`", "l": "K", "B": "K", "m": "`", "u": "`", "t": "x"}, "held": {"l": "Z", "u": "`"}}
 FLOORS = {".": BOARDS, ",": None, "'": "clinical_tile", "_": "weathered_concrete"}
 FATE = ((5, "whole"), (4, "broken"), (1, "boarded"))
 
@@ -48,10 +48,10 @@ def weed(r):
 class Home(Canvas):
     """A lot, or a piece of one, with a house on it."""
 
-    def __init__(self, w=16, d=16, seed=0, wall="town_plaster_grey", inner="town_plaster_white", base=0, fate=FATE, earth="road_gravel_shoulder", fence=("town_block_wall",), hedge="dark_oak_leaves", left="lived"):
+    def __init__(self, w=16, d=16, seed=0, wall="town_plaster_grey", inner="town_plaster_white", base=0, fate=FATE, earth="road_gravel_shoulder", fence=("town_block_wall",), hedge="dark_oak_leaves", left="lived", boards=BOARDS):
         super().__init__(w, d, seed)
         self.wall, self.inner, self.base, self.fate, self.earth, self.fence, self.hedge, self.left = wall, inner, base, fate, earth, fence, hedge, left
-        self.trees = []
+        self.boards, self.trees = boards, []
 
     worn = property(lambda self: self.wall + "_worn" if "plaster" in self.wall else self.wall)
 
@@ -74,7 +74,7 @@ class Home(Canvas):
                     out = [s for s, c in near(x, z) if c in OUTSIDE]
                     outer = bool(out) or ch in "#1230"
                     mine = wall if outer else inner
-                    if y: self.fill(cx, 1 if ground else y, cz, cx, y, cz, ("weathered_concrete" if ground else wall) if outer else BOARDS)
+                    if y: self.fill(cx, 1 if ground else y, cz, cx, y, cz, ("weathered_concrete" if ground else wall) if outer else self.boards)
                     else: self.put(cx, 0, cz, "weathered_concrete")
                     if ch in ":Dd-Si" and y == self.base and not y: self.put(cx, 0, cz, "weathered_concrete")
                     top = BEAM if ch in "=-" else mine
@@ -132,7 +132,7 @@ class Home(Canvas):
 
     def floor(self, x, y, z, ch):
         if ch == ",": what = f"tatami[facing={(S, E)[(x // 2 + z) % 2]}]"
-        else: what = FLOORS[ch]
+        else: what = self.boards if ch == "." else FLOORS[ch]
         for h in range(1 if y == self.base else y, y): self.put(x, h, z, "weathered_concrete")
         self.put(x, y, z, what)
 
@@ -166,7 +166,7 @@ class Home(Canvas):
             if n > most: best, most = s, n
         return best
 
-    def lid(self, art, y, what=BOARDS, x0=0, z0=0, wall=None):
+    def lid(self, art, y, what=None, x0=0, z0=0, wall=None):
         """The ceiling over a storey, and the top course of its walls."""
         art = rows(art)
         at = lambda x, z: art[z][x] if 0 <= z < len(art) and 0 <= x < len(art[0]) else " "
@@ -174,7 +174,7 @@ class Home(Canvas):
             for x, ch in enumerate(row):
                 if ch in OUTSIDE or ch == "o": continue
                 edge = ch in WALLS and any(at(x + dx, z + dz) in OUTSIDE for dx in (-1, 0, 1) for dz in (-1, 0, 1))
-                self.put(x + x0, y, z + z0, (wall or self.wall) if edge else what)
+                self.put(x + x0, y, z + z0, (wall or self.wall) if edge else what or self.boards)
 
     def up(self, x, z, toward=N, y=None, n=UP, under=BOARDS, block=None):
         """A flight from the floor at y to the next."""
