@@ -23,6 +23,7 @@ import static dev.apoc.companion.gametest.Squaddies.step;
 import static dev.apoc.companion.gametest.Squaddies.wall;
 
 import dev.apoc.companion.ApocCompanion;
+import dev.apoc.companion.Carried;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Lines;
 import dev.apoc.companion.brain.Breach;
@@ -31,6 +32,7 @@ import dev.apoc.companion.brain.WeaponClass;
 import dev.apoc.companion.speech.LineSpoken;
 import dev.apoc.companion.squad.Squads;
 import dev.apoc.companion.squad.WheelEntry;
+import dev.apoc.gear.ordnance.Ordnance;
 import dev.apoc.mobs.entity.Infected;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -59,6 +61,43 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class ClearGameTests {
     private ClearGameTests() {}
+
+    private static int sticks(CompanionEntity[] team) {
+        int count = 0;
+        for (var her : team) {
+            var bag = Carried.of(her);
+            for (int i = 0; i < bag.getSlots(); i++) {
+                var stack = bag.getStackInSlot(i);
+                if (stack.is(Ordnance.CHEMLIGHT_GREEN.get())) count += stack.getCount();
+            }
+        }
+        return count;
+    }
+
+    @GameTest(template = FIELD, batch = "breach_green", timeoutTicks = 900)
+    public static void aSingleGreenLightInsideAfterClear(GameTestHelper h) {
+        room(h);
+        var owner = player(h, 20.5, 12.5, 0);
+        var team = three(h, owner);
+        for (var her : team) Carried.put(her, Ordnance.CHEMLIGHT_GREEN.toStack(2));
+        h.startSequence().thenIdle(20).thenExecute(() -> wheel(h, owner, WheelEntry.GO))
+                .thenWaitUntil(() -> waitPhase(h, owner, Breach.Phase.IN, team))
+                .thenExecute(() -> h.assertTrue(sticks(team) == 6, "spent a light before clear"))
+                .thenWaitUntil(() -> h.assertTrue(breach(h, owner).clear(), "not clear yet"))
+                .thenIdle(80).thenExecute(() -> {
+                    try {
+                        h.assertTrue(sticks(team) == 5, "one light per room, not per entrant");
+                        int found = 0;
+                        for (int x = 15; x <= 25; x++) for (int z = 21; z <= 29; z++) {
+                            if (h.getBlockState(new BlockPos(x, 0, z)).is(Ordnance.CHEMLIGHT_GREEN_BLOCK.get())) found++;
+                        }
+                        h.assertTrue(found == 1, "expected one lit green stick on the room floor, got " + found);
+                    } finally {
+                        leave(owner);
+                        discard(team);
+                    }
+                }).thenSucceed();
+    }
 
     /** An empty room: in, the two in the corners call their sides (left and right), then one calls the room clear, once. */
     @GameTest(template = FIELD, batch = "breach_clear", timeoutTicks = 900)

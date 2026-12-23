@@ -622,9 +622,7 @@ final class Breaches {
         if (b.quietSince == Long.MIN_VALUE / 2) b.quietSince = now;
         // Quiet a good while all the same (a corner she cannot quite get to, say): the room is called clear.
         if (now - b.quietSince >= QUIET_MOST) {
-            CompanionEntity caller = first(b, group);
-            if (caller != null) Signals.say(caller, Lines.ROOM_CLEAR, Map.of(), Signals.Signal.REGROUP);
-            b.clear = true;
+            callClear(b, group);
             return;
         }
         boolean sides = true;
@@ -642,9 +640,14 @@ final class Breaches {
             b.sides.add(e.getKey());
         }
         if (!sides || now - b.inAt < ROOM_AFTER || now - b.quietSince < SIDE_AFTER) return;
+        callClear(b, group);
+    }
+
+    private static void callClear(Breach b, List<CompanionEntity> group) {
+        b.clear = true;
         CompanionEntity caller = first(b, group);
         if (caller != null) Signals.say(caller, Lines.ROOM_CLEAR, Map.of(), Signals.Signal.REGROUP);
-        b.clear = true;
+        RoomMarker.toss(b, group);
     }
 
     /**
