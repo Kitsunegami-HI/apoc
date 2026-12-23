@@ -1075,7 +1075,7 @@ def tree_root(k):
         end = lambda j, g: (j[0] + g * dive - (0, ROOT_TOP + .8, 0), j[1], ROOT_BACK * .7, ROOT_FOOT * .6, -.9, 0)
         if entry: joints = [end(joints[0], -go[0])] + joints
         if leave: joints.append(end(joints[-1], go[-1]))
-        tube(s, joints, bark, name, u, 0, mark=s.name[:-2])             # looks of one kind share their pictures
+        tube(s, joints, bark, name, u, 0, mark=s.name[:-2], bend=.015)  # looks of one kind share their pictures
 
     def finger(s, name, at, way_, long, thick=.42, high=2.4) -> None:
         a, g = np.array(at, float), np.array((math.sin(math.radians(way_)), 0, -math.cos(math.radians(way_))))
@@ -1210,6 +1210,7 @@ def fern(k):
     on_one(k, 'fern', looks, [])
 
     def held(g, r):
+        g.p.be('leaf')
         frond(g, r, ((13, 33), (9, 18), (2, 7)), 6, FROND, (.14, .7), .08); frond(g, r, ((19, 33), (24, 20), (30, 10)), 6, FROND, (.14, .7), .06)
         frond(g, r, ((16, 33), (15, 16), (18, 1)), 7.4, FROND, (.16, .86))
     icon(k, 'fern', held)
