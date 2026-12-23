@@ -4,6 +4,8 @@ A great tree is a skin over a net of corners ({@link Grown#face}). Its bark is p
 of that, at 32 texels to a block however it lies; so the furrows run from the roots into the trunk and on into the top. Light, damp and moss are not on the
 unrolled bark but are laid on face by face, by where a place is and which way it looks ({@link Place}). The game gives none of it a shade by side: sixteen
 sides would come out as four, and the trunk as a box.
+
+MISSING: cedar_trunk and a bough in the cedar's bark (they come later). Until then town_trunk and town_branch go on from great_trunk_top; they are greyer.
 """
 from __future__ import annotations
 
@@ -875,11 +877,12 @@ def great_trunk_top(k):
         r = np.random.default_rng(seed_of('great_trunk_top', kind))
         a = np.arange(SIDES) / SIDES * 2 * math.pi - math.pi * (1 if kind == 'dead' else 1.5)
         tall = 31 + 28 * np.clip(np.cos(a), 0, 1) ** 2 + 7 * np.clip(np.cos(3 * a + 1), 0, 1) + r.uniform(-7, 5, SIDES)
+        tall = np.where(np.arange(SIDES) % 4 == 0, tall, np.minimum(tall, 50 - 5 * (np.arange(SIDES) % 4 == 2)))      # none of it in the uppermost corners: branches and leaves may be there
         rings = [ring(FLAT - lumps(r, much), y, (24, 24)) for y, much in ((0, 0), (12, 2.4), (23, 3))]
         shell(s, rings, [128, 104, 82], coat[kind], 'bark')
         snag(s, rings[-1], 82, coat[kind], rotten(tn, .55 if kind == 'dead' else .5), np.clip(tall, 30, 63), np.random.default_rng(seed_of('snag', kind)))
     for s in looks.values(): s.bake()
-    k.big('great_trunk_top', (3, 4, 3), None, states=looks, shape=[(0, 0, 16, 48, 28, 32), (16, 0, 0, 32, 28, 48), (6, 0, 6, 42, 28, 42), (10, 28, 10, 38, 44, 38), (15, 44, 15, 33, 62, 33)],
+    k.big('great_trunk_top', (3, 4, 3), None, states=looks, shape=[(0, 0, 16, 48, 28, 32), (16, 0, 0, 32, 28, 48), (6, 0, 6, 42, 28, 42), (10, 28, 10, 38, 44, 38), (16, 44, 16, 32, 62, 32)],
           hollow=True)
 
 
