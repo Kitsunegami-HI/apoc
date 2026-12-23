@@ -36,9 +36,9 @@
           "weight": 1
         }
       ],
-      "chance": 0.7,
-      "patch": 9,
-      "fill": 0.5
+      "chance": 1.0,
+      "patch": 6,
+      "fill": 0.9
     }
   }
 }
