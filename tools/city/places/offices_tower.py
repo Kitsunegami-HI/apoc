@@ -48,7 +48,7 @@ def places():
         (site_ground if site else lobby)(p, look, i)
         O.unblock(p)
         top(p, look)
-        O.flanks(p, 1, 1, 14, 12, clad, wall, band=RAW if site else None)
+        O.flanks(p, 1, 1, 14, 12, clad, wall, (W, E, N) if site else (W, N), band=RAW if site else None)
         if site: scaffold(p, n if i else 7, i)
         else:
             y = 6 * n

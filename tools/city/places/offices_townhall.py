@@ -162,7 +162,7 @@ def aid(p):
     for z in (24, 25, 26, 27): p.put(14, 1, z, "retractable_belt_post[facing=south]"); p.put(17, 1, z, "retractable_belt_post[facing=south]")
     for x in (12, 13, 18, 19): p.put(x, 1, 20, "sandbag[facing=south,layers=3]")
     p.put(12, 2, 20, "sandbag[facing=south,layers=2]"); p.put(19, 2, 20, "sandbag[facing=south,layers=2]")
-    p.put(21, 1, 27, "jersey_barrier[facing=south]"); p.put(20, 1, 27, "jersey_barrier[facing=south]"); p.put(11, 1, 28, "jersey_barrier[facing=south]"); p.put(16, 1, 28, "caution_a_frame[facing=south]"); p.put(18, 1, 22, "trash_bags[facing=south]"); p.put(22, 1, 23, "field_generator[facing=west,state=broken]"); p.put(21, 1, 21, "floodlight[facing=south]"); p.back(13, 2, 19, N, "quarantine_notice_board"); p.back(18, 2, 19, N, "quarantine_notice_board"); p.put(8, 1, 28, "body_bag[facing=east]")
+    p.put(21, 1, 27, "jersey_barrier[facing=south]"); p.put(20, 1, 27, "jersey_barrier[facing=south]"); p.put(11, 1, 28, "jersey_barrier[facing=south]"); p.put(16, 1, 28, "caution_a_frame[facing=south]"); p.put(18, 1, 22, "trash_bags[facing=south]"); p.put(22, 1, 23, "field_generator[facing=west,state=broken]"); p.put(21, 1, 21, "floodlight[facing=south,state=off]"); p.back(13, 2, 19, N, "quarantine_notice_board"); p.back(18, 2, 19, N, "quarantine_notice_board"); p.put(8, 1, 28, "body_bag[facing=east]")
 
 
 def cars(p):

@@ -141,7 +141,7 @@ def flanks(c, x0, z0, x1, z1, n, wall, sides=(W, E, N), band=None, advert=None, 
     """What the sides and the back show to a street that runs past them. Call it when the rooms are in: windows go one over the other
     wherever the wall is blind and nothing stands before it inside. `band` draws the edge of each floor in the wall, `advert` leaves
     a painted hoarding on one side, its colour gone in places."""
-    r = c.rng
+    r = random.Random(f"sides of {wall} {x1} {z1} {n}")      # dice of its own: what is broken off afterwards stays as it was
     walls, blind = (wall, wall + "_worn"), (wall, wall + "_worn", "window_frosted")
     for side in sides:
         dx, dz = B.STEP[side]
@@ -158,6 +158,14 @@ def flanks(c, x0, z0, x1, z1, n, wall, sides=(W, E, N), band=None, advert=None, 
             for i in range(a + 3, a + 8):
                 for y in range(6 * n - 8, 6 * n - 2):
                     if name_at(i, y) in walls and r.random() < .93: c.put(at(i)[0], y, at(i)[1], advert[1])
+        for i in range(a, b + 1):          # a plinth, and small windows high up in the ground floor
+            if name_at(i, 1) in walls: c.put(at(i)[0], 1, at(i)[1], "quay_concrete" if "concrete" in wall else "weathered_concrete")
+        i = a + 2 + r.randrange(2)
+        while i < b - 2:
+            clear = all(name_at(j, 3) in walls for j in range(i - 1, i + 3)) and all((at(j)[0] - dx, 3, at(j)[1] - dz) not in c.cells for j in (i, i + 1))
+            if clear and r.random() < .7: c.window(*((fix, 3, i) if lane else (i, 3, fix)), side, 2, 1, "window_frosted", [r.choice(("whole", "broken")) for _ in range(2)]); i += 3
+            i += 1
+
         def fits(i, k):
             for j in (i, i + 1):
                 x, z = at(j)

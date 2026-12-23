@@ -56,7 +56,7 @@ def places():
         p.big(15 if i != 1 else 0, 8, 15, "blade_sign_hotel", S)
         O.flanks(p, 0, 2, 15, 14, n, wall, band=("weathered_concrete", None, None)[i], advert=(None, (W, "mall_cladding_ivory"), (E, "mall_cladding_green"))[i])
         if look.get("ruin"):
-            O.ruin(p, 15, y - 2, 14, 6.4); p.rubble(11, 9, 14, 13, y=y - 11, much=.5, big=.15); p.rubble(8, 15, 15, 15, much=.7, big=.4)
+            O.ruin(p, 15, y - 3, 14, 6.4); p.rubble(11, 9, 14, 13, y=y - 11, much=.5, big=.15); p.rubble(8, 15, 15, 15, much=.7, big=.4)
         p.marker(9, 13, 7, chance=.25)
         O.trim(p, 7)
         yield p
