@@ -54,6 +54,7 @@ public final class Wheel {
                 s[MAIN] = WheelEntry.MOVE_THERE;
                 if (wall) s[SECOND] = ordered ? WheelEntry.GO : WheelEntry.WALL_CHARGE;
             }
+            case SUPPLY -> s[MAIN] = WheelEntry.RESUPPLY;
             case ENEMY -> s[MAIN] = WheelEntry.FOCUS_FIRE;
             case DOOR -> {
                 s[MAIN] = ordered ? WheelEntry.GO : WheelEntry.STACK;

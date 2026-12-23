@@ -9,6 +9,7 @@ import dev.apoc.companion.brain.Job;
 import dev.apoc.companion.brain.Leader;
 import dev.apoc.companion.brain.SquadBrain;
 import dev.apoc.companion.brain.SquadBrains;
+import dev.apoc.companion.squad.Squads;
 import dev.apoc.companion.brain.Terrain;
 import dev.apoc.lib.service.MedicalApi;
 import javax.annotation.Nullable;
@@ -242,6 +243,19 @@ public final class Body {
             return;
         }
         care.cancel();
+        if (j.kind() == Job.Kind.RESUPPLY && her.getOwner() instanceof ServerPlayer owner
+                && Squads.orders(owner).supplies().collect(owner, her, j, brain)) {
+            her.getNavigation().stop();
+            return;
+        }
+        // On her way to a supply pod: straight there, whatever he aims at and whoever stands by it; it takes a moment.
+        if (j.kind() == Job.Kind.RESUPPLY) {
+            if (lying || her.stance() == Doing.Stance.SIT) getUp();
+            her.setStance(Doing.Stance.STAND);
+            her.setGun(Doing.Gun.LOWERED);
+            go(j.anchor(), RUN, now);
+            return;
+        }
         // Sent to a bed: there, and down in it.
         if (j.kind() == Job.Kind.BED) {
             bed(j, now);

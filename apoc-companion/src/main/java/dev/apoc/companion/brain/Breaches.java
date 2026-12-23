@@ -818,7 +818,11 @@ final class Breaches {
                 job = new Job(Job.Kind.STACK, key + "stack|" + place.asLong() + "|" + id, pid, spot, SquadBrain.yawOf(spot, doorMiddle), null, null, false, Halt.MOVING, true);
             }
             Job mine = job;
-            specs.add(new SquadBrain.Spec(mine, other -> other == c ? SquadBrain.ORDERED + 2 : Assign.CANNOT, true, null));
+            // The word given, what she is to do at the door comes before a supply trip she is on (not before covering her player
+            // whose gun is jammed), and so does getting out of the way of the charge she has set off.
+            boolean first = w != null ? w.task() != Breach.Task.PLACE : b.phase == Breach.Phase.BLAST && id.equals(b.placer);
+            double weight = SquadBrain.ORDERED + (first ? 3.5 : 2);
+            specs.add(new SquadBrain.Spec(mine, other -> other == c ? weight : Assign.CANNOT, true, null));
         }
     }
 

@@ -25,7 +25,9 @@ public enum PingKind {
     /** Any other block, or a thing that is none of the above: go there and hold. */
     GROUND,
     /** Nothing (the sky): follow. */
-    NOTHING;
+    NOTHING,
+    /** A landed ark supply pod. */
+    SUPPLY;
 
     /**
      * What a ping on it orders: null for none (a mark only; pinging one's own companion selects her, which is not an
@@ -33,6 +35,7 @@ public enum PingKind {
      */
     public @Nullable OrderKind defaultOrder() {
         return switch (this) {
+            case SUPPLY -> OrderKind.RESUPPLY;
             case GROUND -> OrderKind.MOVE_TO;
             case ENEMY -> OrderKind.FOCUS_FIRE;
             case DOOR -> OrderKind.STACK;
