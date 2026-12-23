@@ -8,6 +8,9 @@ MOST_A_LOT, FEWEST_A_LOT = 12, 2
 OUT_OF_PLACE = re.compile(r"^(white|light_gray|gray|black)_concrete$|quartz|^iron_bars$|^glass(_pane)?$|_stained_glass|diamond|gold_block|purpur|prismarine"
                           r"|^(dark_)?oak_|^spruce_|^birch_|^stripped_|^grass_block$|^(coarse_)?dirt$|^mud$|^soul_soil$|^coal_block$|terracotta|blackstone|basalt|^cobblestone|stone_brick")
 FLOOR, CEILING, WALL = B.FLOOR, B.CEILING, B.WALL
+PINNED = {"briefing_board", "military_bulletin_board", "quarantine_notice_board", "bunker_wall_clock", "fire_extinguisher"}        # they hang on a wall, and `WALL` has none of them
+POSTS = {"timber_post", "steel_post"}
+MAY_BE_THERE = re.compile("railing$|^balcony_panel$|^concrete_rubble$")         # right before a door: the edge of a narrow balcony, what fell down
 
 
 class Report:
@@ -81,6 +84,31 @@ def holds(c, r):
     if loose:
         names = sorted({B.short(c.get(*p)) for p in loose})
         r.error(f"{len(loose)} blocks hang in the air: {', '.join(names[:6])} from {loose[0]} to {loose[-1]}")
+
+
+def slips(c, r):
+    """What holds and yet looks wrong: a board in the air before a doorway; a post in the place of a wall's block, with a slot on each side of it one sees through;
+    a door with a thing right before it; an advertisement painted over two walls, or over a window."""
+    full, posts, adverts = lambda x, y, z: (s := c.get(x, y, z)) is not None and B.is_full(s), {}, {}
+    for (x, y, z), l in sorted(c.cells.items()):
+        name, p = B.short(l.state), B.split(l.state)[1]
+        if name in PINNED:
+            dx, dz = B.STEP[B.opposite(p["facing"])]; behind = c.get(x + dx, y, z + dz)
+            if 0 <= x + dx < c.w and 0 <= z + dz < c.d and (behind is None or behind not in B.NOTHING and "hinge=" in behind): r.note(f"{name} at {x},{y},{z}, facing {p['facing']}, has no wall behind it: it hangs in the air, or in a doorway")
+        elif name in POSTS and p.get("axis", "y") == "y":
+            if any(full(x + a, y, z + b) and full(x - a, y, z - b) and not full(x + b, y, z + a) and not full(x - b, y, z - a) for a, b in ((1, 0), (0, 1))): posts.setdefault((name, x, z), y)
+        elif "hinge" in p and p.get("half") == "lower" and p.get("facing") in B.STEP:
+            for dx, dz in (B.STEP[p["facing"]], B.STEP[B.opposite(p["facing"])]):
+                before = c.get(x + dx, y, z + dz)
+                if before and not B.is_full(before) and "hinge=" not in before and B.kind(before) != "stairs" and not MAY_BE_THERE.search(B.short(before)) and any(b[4] > 8 for b in B.boxes(before)):
+                    r.note(f"{name} at {x},{y},{z} opens on to {B.short(before)} at {x + dx},{y},{z + dz}")
+        elif name.startswith("wall_advert_"):
+            w, h, d = B.BIG[name]; part = int(p["part"]); dx, dz = B.STEP[B.opposite(p["facing"])]
+            nx, nz = turned_xz(part % w, part // w // h, w, d, B.SIDES.index(p["facing"]))
+            if 0 <= x + dx < c.w and 0 <= z + dz < c.d: adverts.setdefault((name, x - nx, y - part // w % h, z - nz), set()).add(B.short(c.get(x + dx, y, z + dz) or "air").removesuffix("_worn"))
+    for (name, x, y, z), on in adverts.items():
+        if len(on - {"weathered_concrete"}) > 1: r.note(f"{name} at {x},{y},{z} is painted over {' and '.join(sorted(on))}: it belongs on one wall")
+    for (name, x, z), y in posts.items(): r.note(f"{name} at {x},{y},{z} stands in the line of a wall in place of its block: one sees through on both sides of it")
 
 
 def ways(c, r, apron=3):
@@ -191,6 +219,7 @@ def place(c, r=None):
         if OUT_OF_PLACE.search(name): r.note(f"{name} looks out of place in these towns")
     things(c, r)
     holds(c, r)
+    slips(c, r)
     mine, _ = ways(c, r)
     finds(c, r, mine, lots)
     return r
