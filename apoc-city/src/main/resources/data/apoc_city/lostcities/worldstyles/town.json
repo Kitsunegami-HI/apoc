@@ -1,0 +1,109 @@
+{
+ "outsidestyle": "apoc_city:town",
+ "bridgesupport": "$",
+ "highwaysupport": "$",
+ "highwaysupportpart": "apoc_city:highway/piers",
+ "settings": {
+  "railwayavoidance": "ignore",
+  "railpartheight6": 1
+ },
+ "multisettings": {
+  "areasize": 10,
+  "minimum": 2,
+  "maximum": 8,
+  "correctstylefactor": 0.8,
+  "attempts": 60
+ },
+ "parts": {
+  "highways": {
+   "bridge": [
+    "apoc_city:highway/bridge_left_behind_1",
+    "apoc_city:highway/bridge_left_behind_1",
+    "apoc_city:highway/bridge_left_behind_2",
+    "apoc_city:highway/bridge_left_behind_2",
+    "apoc_city:highway/bridge_hatch_1",
+    "apoc_city:highway/bridge_hatch_2",
+    "apoc_city:highway/bridge_camp",
+    "apoc_city:highway/bridge_exit_sign",
+    "apoc_city:highway/bridge_green_deck_1",
+    "apoc_city:highway/bridge_green_deck_2",
+    "apoc_city:highway/bridge_broken_1",
+    "apoc_city:highway/bridge_broken_1",
+    "apoc_city:highway/bridge_broken_2",
+    "apoc_city:highway/bridge_broken_2",
+    "apoc_city:highway/bridge_broken_3",
+    "apoc_city:highway/bridge_broken_3"
+   ],
+   "bridge_bi": [
+    "apoc_city:highway/bridge_bi_junction_1",
+    "apoc_city:highway/bridge_bi_junction_2"
+   ],
+   "bridge_bend": [
+    "apoc_city:highway/bridge_bend_curve_1",
+    "apoc_city:highway/bridge_bend_curve_2"
+   ],
+   "bridge_t": [
+    "apoc_city:highway/bridge_t_fork_1",
+    "apoc_city:highway/bridge_t_fork_2"
+   ],
+   "open": [
+    "apoc_city:highway/open_level_1",
+    "apoc_city:highway/open_level_2"
+   ],
+   "open_bi": [
+    "apoc_city:highway/open_bi_level"
+   ],
+   "open_bend": [
+    "apoc_city:highway/open_bend_level"
+   ],
+   "open_t": [
+    "apoc_city:highway/open_t_level"
+   ],
+   "tunnel": [
+    "apoc_city:highway/tunnel_under_1",
+    "apoc_city:highway/tunnel_under_2"
+   ],
+   "tunnel_bi": [
+    "apoc_city:highway/tunnel_bi_under"
+   ],
+   "tunnel_bend": [
+    "apoc_city:highway/tunnel_bend_under"
+   ],
+   "tunnel_t": [
+    "apoc_city:highway/tunnel_t_under"
+   ]
+  }
+ },
+ "citybiomemultipliers": [
+  {
+   "multiplier": 0.0,
+   "biomes": {
+    "if_any": [
+     "#minecraft:is_ocean"
+    ]
+   }
+  },
+  {
+   "multiplier": 0.2,
+   "biomes": {
+    "if_any": [
+     "#minecraft:is_river"
+    ]
+   }
+  }
+ ],
+ "citystyles": [
+  {
+   "factor": 5.0,
+   "citystyle": "apoc_city:shops"
+  },
+  {
+   "factor": 4.0,
+   "citystyle": "apoc_city:homes"
+  },
+  {
+   "factor": 2.0,
+   "citystyle": "apoc_city:centre"
+  }
+ ]
+}
