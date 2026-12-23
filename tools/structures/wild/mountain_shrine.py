@@ -178,9 +178,8 @@ def hall(b: Wild, broken: bool) -> None:
         b.set(x, e, 9, "heavy_timber[axis=z]")
     # A ceiling of boards over the room.
     b.fill(10, e, 3, 16, e, 7, "town_wood_slab[type=top]")
-    # A board kicked in on the west side: the other way in.
-    b.set(9, f + 1, 5, AIR)
-    b.set(9, f + 2, 5, AIR)
+    # Boards kicked in on the west side: the other way in. Three high, for right behind it one steps up on to bedding.
+    b.fill(9, f + 1, 5, 9, f + 3, 5, AIR)
     b.set(8, f + 1, 6, "wood_debris[facing=west]")
     # One corner came down, the one the picture shows; its beam still sticks out.
     gone = {(x, z) for x in range(17, 21) for z in range(7, 12) if (x - 16) + (z - 6) >= 5} if broken else set()
@@ -340,8 +339,10 @@ def growth(b: Wild, n: int) -> None:
                 continue
             beside = sum(1 for dx, _, dz in DIR_VEC.values() if b.inside(x + dx, z + dz) and collides(b, x + dx, y + 1, z + dz))
             if under in stone:
-                if luck < .3:
-                    b.strew("leaf_litter" if luck < .17 else "moss_carpet_patch", x, z)
+                # Thick on both sides of what is swept, thin elsewhere.
+                much = .8 if 11 <= x <= 15 and 12 <= z <= 30 else .3
+                if luck < much:
+                    b.strew("leaf_litter" if luck < .6 * much else "moss_carpet_patch", x, z)
                 continue
             if any((x + dx, z + dz) in clear for dx in (-1, 0, 1) for dz in (-1, 0, 1)):
                 luck = .2 + luck * .13              # low things only round the lanterns
