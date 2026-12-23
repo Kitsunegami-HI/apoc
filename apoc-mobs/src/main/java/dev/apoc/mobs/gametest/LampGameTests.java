@@ -44,7 +44,7 @@ public final class LampGameTests {
     public static void theInfectedGoToTheLamp(GameTestHelper h) {
         Infected s = h.spawn(InfectedTypes.SHAMBLER.get(), new Vec3(8.5, 0, 2.5));
         s.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(8);
-        ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 14));
+        ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 12.5));
         long time = h.getLevel().getDayTime();
         Predicate<LivingEntity> was = Targets.setLitForTests(e -> e == p);
         h.getLevel().setDayTime(MIDNIGHT);
