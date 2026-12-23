@@ -1536,14 +1536,14 @@ def border(t: float, wild: float = 1) -> float:
 
 def rim(look: str = '#road', by: float = 1.0, wild: float = 1) -> list[dict]:
     """The road itself, laid over the border of such a block wherever another kind of road goes on beside it: strips with a ragged edge that take
-    their paint from the road's own sheet, so that nothing shows where they begin."""
+    their paint from the road's own sheet, so that nothing shows where they begin. They lie flat: the game lights a face that leans, however
+    little, from within the block it lies on, and that is black."""
     at_ = [0, 2.2, 4.1, 6.4, 8.3, 10.2, 12.5, 14.2, 16]
     out = []
     for n, side in enumerate(('north', 'east', 'south', 'west')):
         quads = []
         for a, b in zip(at_, at_[1:]):
-            low = 16 + OVER * .62                                      # down to the road beside it, or one sees under it
-            f = Face([(a, low, 0), (a, 16 + OVER, border(a, wild) * by), (b, 16 + OVER, border(b, wild) * by), (b, low, 0)], look[1:], (0, 1, 0), 'up')
+            f = Face([(a, 16 + OVER, 0), (a, 16 + OVER, border(a, wild) * by), (b, 16 + OVER, border(b, wild) * by), (b, 16 + OVER, 0)], look[1:], (0, 1, 0), 'up')
             quads += f.turned(n).quads()
         out.append({'when': {side: False}, 'quads': quads})
     return out
