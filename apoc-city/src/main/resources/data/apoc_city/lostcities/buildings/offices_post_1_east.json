@@ -1,0 +1,34 @@
+{
+ "refpalette": "apoc_city:offices_post_east",
+ "filler": "#",
+ "rubble": "}",
+ "minfloors": 4,
+ "maxfloors": 4,
+ "mincellars": 0,
+ "maxcellars": 0,
+ "overrideFloors": true,
+ "allowDoors": false,
+ "allowFillers": false,
+ "parts": [
+  {
+   "top": true,
+   "part": "apoc_city:air"
+  },
+  {
+   "floor": 0,
+   "part": "apoc_city:offices_post_1/east_0"
+  },
+  {
+   "floor": 1,
+   "part": "apoc_city:offices_post_1/east_1"
+  },
+  {
+   "floor": 2,
+   "part": "apoc_city:offices_post_1/east_2"
+  },
+  {
+   "floor": 3,
+   "part": "apoc_city:air"
+  }
+ ]
+}
