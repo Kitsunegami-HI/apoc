@@ -122,9 +122,9 @@ public final class AtmosphereRenderer {
         Vec3 eye = camera.getPosition();
         float pt = mc.getTimer().getGameTimeDeltaPartialTick(false);
         float light = light(mc, m);
-        float indoor = AtmosphereClient.indoor(pt), inAir = AtmosphereClient.inAir(pt);
+        float indoor = AtmosphereClient.hazeIndoor(pt), inAir = AtmosphereClient.inAir(pt);
         // Flashes light the sky and the distance: not indoors, underground or under water.
-        float flash = AtmosphereClient.flash() * m.flashBrightness * (1 - indoor) * inAir;
+        float flash = AtmosphereClient.flash() * m.flashBrightness * (1 - AtmosphereClient.indoor(pt)) * inAir;
         boolean withDepth = depth != null && near != null;
 
         if (withDepth && (m.haze || flash > 0) && AtmosphereShaders.haze != null) {
@@ -191,7 +191,7 @@ public final class AtmosphereRenderer {
         Minecraft mc = Minecraft.getInstance();
         float pt = mc.getTimer().getGameTimeDeltaPartialTick(false);
         AtmosphereMix.Mixed m = AtmosphereClient.mixed();
-        hazeUniforms(sh, m, mc.gameRenderer.getMainCamera().getPosition(), light(mc, m), AtmosphereClient.indoor(pt), AtmosphereClient.inAir(pt));
+        hazeUniforms(sh, m, mc.gameRenderer.getMainCamera().getPosition(), light(mc, m), AtmosphereClient.hazeIndoor(pt), AtmosphereClient.inAir(pt));
     }
 
     /** The haze's uniforms ({@code shaders/include/haze.glsl}), shared by the haze pass and the particles. */
