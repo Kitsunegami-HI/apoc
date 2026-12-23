@@ -181,7 +181,7 @@ written as `front/on/<place>_<side>_<lot>` (meta `wall_e`), which is laid beside
 A deck names its piers (`piers`), one with a hatch those with the ladder.
 
 A road has at most `MOST_SOLID` (110) solid blocks in its lowest five layers; a fuller version is drawn, reported and left out of the data. It has at most
-`MOST_FINDS` (2) things to search, a frontage 1, cars and drink machines first: of the rest some are made such as nobody searches.
+`MOST_FINDS` (2) things to search, a frontage 1 (or a pair of drink machines), cars and drink machines first: of the rest some are made such as nobody searches.
 
 **Levels**: a town climbs by 6 from one street to the next at most. A street climbs all along its lot (`slope`), or a flight of steps goes up the wall
 (`flight`). A house is as high as the street before its door: what is left of a drop is behind the houses.

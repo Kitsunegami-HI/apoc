@@ -359,7 +359,7 @@
   },
   {
    "char": "¦",
-   "block": "apoc_facility:searchlight[facing=south]"
+   "block": "apoc_facility:searchlight[facing=south,state=off]"
   },
   {
    "char": "§",

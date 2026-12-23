@@ -386,7 +386,7 @@
   },
   {
    "char": "¯",
-   "block": "apoc_facility:industrial_lamp[facing=east]"
+   "block": "apoc_facility:industrial_lamp[facing=east,state=off]"
   },
   {
    "char": "°",

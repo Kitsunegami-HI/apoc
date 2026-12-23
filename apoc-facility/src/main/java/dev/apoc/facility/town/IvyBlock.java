@@ -10,7 +10,10 @@ import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 
-/** Ivy. As a world is made it stays where its wall is to be the next chunk's, which may not be built yet; who builds there clears away what has none in the end. */
+/**
+ * Ivy. As a world is made it stays whatever is laid beside it, for its wall may be laid after it, or be the next chunk's and not built yet;
+ * who builds there clears away what has none in the end.
+ */
 final class IvyBlock extends VineBlock {
     IvyBlock(Properties properties) {
         super(properties);
@@ -23,7 +26,7 @@ final class IvyBlock extends VineBlock {
 
     @Override
     protected BlockState updateShape(BlockState state, Direction side, BlockState there, LevelAccessor level, BlockPos pos, BlockPos next) {
-        return waits(state, level, pos) ? state : super.updateShape(state, side, there, level, pos, next);
+        return level instanceof WorldGenRegion ? state : super.updateShape(state, side, there, level, pos, next);
     }
 
     private static boolean waits(BlockState state, LevelReader level, BlockPos pos) {

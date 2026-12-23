@@ -947,7 +947,7 @@
   },
   {
    "char": "Ḻ",
-   "block": "apoc_facility:searchlight[facing=east]"
+   "block": "apoc_facility:searchlight[facing=east,state=off]"
   },
   {
    "char": "ḻ",

@@ -57,9 +57,27 @@
       "on": [
         {
           "block": "apoc_facility:tetrapod",
-          "any": ["facing"],
+          "with": {"facing": "north"},
           "cells": [{"part": "0"}, {"part": "1"}, {"part": "2"}, {"part": "3"}, {"part": "4"}, {"part": "5"}, {"part": "6"}, {"part": "7"}],
           "at": [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]]
+        },
+        {
+          "block": "apoc_facility:tetrapod",
+          "with": {"facing": "east"},
+          "cells": [{"part": "0"}, {"part": "1"}, {"part": "2"}, {"part": "3"}, {"part": "4"}, {"part": "5"}, {"part": "6"}, {"part": "7"}],
+          "at": [[1, 0, 0], [1, 0, 1], [1, 1, 0], [1, 1, 1], [0, 0, 0], [0, 0, 1], [0, 1, 0], [0, 1, 1]]
+        },
+        {
+          "block": "apoc_facility:tetrapod",
+          "with": {"facing": "south"},
+          "cells": [{"part": "0"}, {"part": "1"}, {"part": "2"}, {"part": "3"}, {"part": "4"}, {"part": "5"}, {"part": "6"}, {"part": "7"}],
+          "at": [[1, 0, 1], [0, 0, 1], [1, 1, 1], [0, 1, 1], [1, 0, 0], [0, 0, 0], [1, 1, 0], [0, 1, 0]]
+        },
+        {
+          "block": "apoc_facility:tetrapod",
+          "with": {"facing": "west"},
+          "cells": [{"part": "0"}, {"part": "1"}, {"part": "2"}, {"part": "3"}, {"part": "4"}, {"part": "5"}, {"part": "6"}, {"part": "7"}],
+          "at": [[0, 0, 1], [0, 0, 0], [0, 1, 1], [0, 1, 0], [1, 0, 1], [1, 0, 0], [1, 1, 1], [1, 1, 0]]
         }
       ],
       "chance": 0.6,

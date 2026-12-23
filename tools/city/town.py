@@ -80,6 +80,9 @@ GROUND = {
 }
 
 
+STREETS = f"{X.NS}:streets"
+
+
 def street_parts():
     """Everything of the streets, for pictures and for the check: (road or group, shape or group, canvas)."""
     out = [(k, shape, s) for k, shape, _, s in roads.streets()]
@@ -177,7 +180,7 @@ class Town:
         if swept: slices[1] = [r.replace(X.SPACE, X.NOTHING) for r in slices[1]]
         sort = lambda v: "boolean" if isinstance(v, bool) else "integer" if isinstance(v, int) else "char" if len(v) == 1 else "string"
         meta = [{"key": k, sort(v): v} for k, v in getattr(s, "meta", {}).items()]
-        return self.pack.part(s.id, slices, meta=meta)
+        return self.pack.part(s.id, slices, palette=STREETS, meta=meta)
 
     def highways(self):
         # two of the piers may have come out alike, and then are one part
@@ -227,7 +230,7 @@ class Town:
 
     def wayside(self, wild):
         """The lone buildings between the towns: at most one in a square of `areasize` chunks, on ground that is level enough."""
-        earth = self.pack.part("wild/earth", [[self.street.char(look("dirt")) * 16] * 16])
+        earth = self.pack.part("wild/earth", [[self.street.char(look("dirt")) * 16] * 16], palette=STREETS)
         dry = {"excluding": ["#minecraft:is_ocean", "#minecraft:is_river", "#minecraft:is_beach"]}
         return {"areasize": 12, "chance": 0.5, "weightnone": 0, "list": [
             {"name": self.pack.add("scattered", name, {"buildings": sorted(made.values()), "supportpart": earth, "terrainheight": "average", "terrainfix": "repeatslice", "heightoffset": -1}),
@@ -266,8 +269,11 @@ class Town:
                     "stairs": pick([(1, flight)]), "fronts": pick([(1, flight)]), "fountains": pick([(1, flight)]), "raildungeons": [],
                 }})
             if kind in TOWNS: styles.append({"factor": float(TOWNS[kind]["often"]), "citystyle": f"{X.NS}:{kind}"})
+        # The engine copies a style's palette for every chunk it plans, in the wilds too, and keeps it for minutes: it has only what the engine asks
+        # for itself. The parts of the streets name the other, which is many hundred characters long.
+        self.pack.add("palettes", "town", {"palette": list(self.street.fixed.values())})
         self.pack.add("palettes", "streets", self.street.data())
-        self.pack.add("styles", "town", {"randompalettes": [[{"factor": 1.0, "palette": f"{X.NS}:streets"}]]})
+        self.pack.add("styles", "town", {"randompalettes": [[{"factor": 1.0, "palette": f"{X.NS}:town"}]]})
         self.pack.add("worldstyles", "town", {
             "outsidestyle": f"{X.NS}:town", "bridgesupport": X.PIER, "highwaysupport": X.PIER, "highwaysupportpart": piers,
             "settings": {"railwayavoidance": "ignore", "railpartheight6": 1},

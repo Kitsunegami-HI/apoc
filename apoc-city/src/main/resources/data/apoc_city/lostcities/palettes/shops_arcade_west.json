@@ -446,7 +446,7 @@
   },
   {
    "char": "¾",
-   "block": "apoc_facility:industrial_lamp[facing=south]"
+   "block": "apoc_facility:industrial_lamp[facing=south,state=off]"
   },
   {
    "char": "¿",

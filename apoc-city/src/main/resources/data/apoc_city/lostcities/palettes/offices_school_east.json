@@ -628,7 +628,7 @@
    "char": "ë",
    "block": "apoc_raid:spawn_marker",
    "tag": {
-    "chance": 0.3,
+    "chance": 0.25,
     "count": 1,
     "pool": "apoc_mobs:infected"
    }

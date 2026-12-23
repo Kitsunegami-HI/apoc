@@ -63,7 +63,7 @@ public record Ways(BlockState road, BlockState track, BlockState half, BlockStat
             int sum = 0;
             for (int along = FIRST; along <= LAST; along++) {
                 BlockPos at = column(here, town, out, along);
-                int top = level.getHeight(Heightmap.Types.OCEAN_FLOOR, at.getX(), at.getZ()) - 1;
+                int top = TownBanks.top(level, at.getX(), at.getZ());
                 sum += top;
                 if (!level.getFluidState(at.atY(top + 1)).isEmpty()) {
                     wet[out] = true;
@@ -87,7 +87,7 @@ public record Ways(BlockState road, BlockState track, BlockState half, BlockStat
         if (end < 0) return false;
         for (int out = 0; out <= end; out++) for (int along = 0; along < 16; along++) {
             BlockPos at = column(here, town, out, along);
-            int beside = Math.max(0, Math.max(FIRST - along, along - LAST)), full = Math.floorDiv(way[out], 2), top = level.getHeight(Heightmap.Types.OCEAN_FLOOR, at.getX(), at.getZ()) - 1;
+            int beside = Math.max(0, Math.max(FIRST - along, along - LAST)), full = Math.floorDiv(way[out], 2), top = TownBanks.top(level, at.getX(), at.getZ());
             long dice = Patches.dice(level.getSeed(), at.getX(), 21, at.getZ());
             if (beside == 0) {
                 BlockState paved = wet[out] ? slip : Patches.roll(dice, 0) * (out + 1) < WORN / 2f ? road : track;

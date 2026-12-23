@@ -694,7 +694,11 @@ public final class SupplyGameTests {
             StandInTowns.with(here::equals, () -> h.assertTrue(DropSites.fits(level, at, 0, true), "in a town's street"));
             StandInTowns.with(here::equals, here::equals, ApocRaid.id("gametest"), () ->
                     h.assertTrue(!DropSites.fits(level, at, 0, true) && DropSites.fits(level, at, 0, false), "on a town's roof"));
+            // The same of a house that stands by itself.
+            StandInBuildings.stand(level, new BoundingBox(at.below()), true);
+            h.assertTrue(!DropSites.fits(level, at, 0, true) && DropSites.fits(level, at, 0, false), "on a lone house's roof");
         } finally {
+            StandInBuildings.clear(level, new BoundingBox(at.below()));
             Safehouses.setTestQuery(null);
             StandInMovingStructures.clear();
         }

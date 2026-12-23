@@ -156,7 +156,7 @@ def finds(c, r, mine, lots):
         pool = re.search(r'"pool":"([^"]+)"', l.tag or "")
         if not pool or pool[1] not in B.pools(): r.error(f"spawn marker at {p}: no pool {pool and pool[1]}")
         chance = re.search(r'"chance":([\d.]+)', l.tag or "")
-        if not chance or float(chance[1]) > .5: r.error(f"spawn marker at {p}: chance over 0.5")
+        if not chance or float(chance[1]) > .25: r.error(f"spawn marker at {p}: chance over a quarter")
         if not any(abs((a[0] + 1.5) / SUB - p[0] - .5) < 1 and abs((a[1] + 1.5) / SUB - p[2] - .5) < 1 and abs(a[2] / UP - p[1]) < .6 for a in mine):
             r.error(f"spawn marker at {p} is where no one can stand")
     if len(marks) > 1: r.error(f"{len(marks)} spawn markers: one at most")
@@ -243,6 +243,14 @@ def street(s):
             most = max(most, gap)
         r.facts["longest stretch without cover"] = most
         if most > 8: r.note(f"{most} blocks without cover")
+    if s.road.key != "main" and level == 1:          # the frontage lies over the outer four rows of a narrow road, where nothing leads out
+        rows = {"n": lambda x, z: z < 4, "s": lambda x, z: z > 11, "w": lambda x, z: x < 4, "e": lambda x, z: x > 11}
+        for (x, y, z), l in s.cells.items():
+            name, part = B.short(l.state), B.split(l.state)[1].get("part")
+            if not part or name not in B.BIG: continue
+            for side in set("nsew") - set(s.open):
+                beside = [(x + dx, z + dz) for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)) if (o := s.get(x + dx, y, z + dz)) and B.short(o) == name]
+                if rows[side](x, z) and any(not rows[side](*b) for b in beside): r.error(f"{name} at {x},{y},{z} is half under the frontage in the {side}")
     marks = [p for p in s.cells if s.name(*p) == "spawn_marker"]
     if marks: r.error("spawn markers in a street: they belong in buildings")
     r.facts["to search"] = sum(1 for l in s.cells.values() if B.searchable(l.state))

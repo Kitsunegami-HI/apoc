@@ -224,9 +224,11 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
         return chunk.equals(here) || done.computeIfAbsent(chunk, c -> !(level instanceof WorldGenRegion region) || Lot.done(region, c));
     }
 
-    /** The highest block of the ground, be it under water. */
-    private static int top(WorldGenLevel level, int x, int z) {
-        return level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z) - 1;
+    /** The highest block of the ground, be it under water, or under a tree that the next chunk has already. */
+    static int top(WorldGenLevel level, int x, int z) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z) - 1, z);
+        for (BlockState state = level.getBlockState(at); at.getY() > level.getMinBuildHeight() && (!state.blocksMotion() || state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS)); state = level.getBlockState(at)) at.move(Direction.DOWN);
+        return at.getY();
     }
 
     private static boolean earth(BlockState state) {

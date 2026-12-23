@@ -32,7 +32,7 @@ def tower(c, x, z):
     c.fill(x, 6, z, x + 2, 6, z + 2, "metal_catwalk[facing=north]")
     for dx, dz in ((0, 0), (2, 0), (0, 2), (2, 2)): c.put(x + dx, 6, z + dz, "gantry_steel_truss")
     for dx, dz, f in ((0, 0, N), (1, 0, N), (2, 0, N), (2, 1, E), (2, 2, S), (1, 2, S), (0, 2, S)): c.put(x + dx, 7, z + dz, f"sandbag[damaged=false,facing={f},layers=3]")
-    c.put(x + 2, 8, z + 2, "searchlight[facing=south]")
+    c.put(x + 2, 8, z + 2, "searchlight[facing=south,state=off]")
 
 
 def checkpoint(i):

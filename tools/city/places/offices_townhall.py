@@ -58,7 +58,7 @@ def places():
             y = 6 * n
             O.ruin(p, 30, y - 2, 17, 10.5, rag=.5, bars=.5); O.ruin(p, 24, y + 1, 19, 6.5, rag=.5, bars=.4)
             p.rubble(22, 12, 29, 17, y=1, much=.35, big=.15); p.rubble(19, 19, 31, 24, much=.55, big=.45); p.rubble(31, 8, 31, 18, much=.8, big=.6); p.big(25, 1, 20, "broken_slab", S); p.big(28, 1, 23, "broken_slab", E)
-        p.marker(16, 13, 13, chance=.35)
+        p.marker(16, 13, 13, chance=.25)
         O.trim(p, 22)
         yield p
 
@@ -119,7 +119,7 @@ def ground(p, look, i):
     for x in range(10, 22): p.put(x, 7, 23, "parapet_cap[facing=south]")
     for z in range(Z1 + 2, 23): p.put(10, 7, z, "parapet_cap[facing=west]"); p.put(21, 7, z, "parapet_cap[facing=east]")
     p.clear(15, 7, Z1, 16, 8, Z1); p.doors(15, 7, Z1, S, "shop_door_glass", open=True)
-    p.put(12, 7, 21, "sandbag[facing=south,layers=3]"); p.put(13, 7, 21, "sandbag[facing=south,layers=3]"); p.put(18, 7, 21, "sandbag[facing=south,layers=3]"); p.put(19, 7, 21, "searchlight[facing=south]"); p.put(12, 7, 20, "folding_chair[facing=south]")
+    p.put(12, 7, 21, "sandbag[facing=south,layers=3]"); p.put(13, 7, 21, "sandbag[facing=south,layers=3]"); p.put(18, 7, 21, "sandbag[facing=south,layers=3]"); p.put(19, 7, 21, "searchlight[facing=south,state=off]"); p.put(12, 7, 20, "folding_chair[facing=south]")
     p.back(4, 1, 2, S, "ac_outdoor_unit"); p.back(6, 1, 2, S, "ac_outdoor_unit"); p.back(8, 1, 2, S, "gas_meter"); p.put(22, 1, 1, "trash_cage[facing=north]"); p.put(24, 1, 1, "trash_cage[facing=north]"); p.big(13, 1, 1, "transformer_unit", N); p.put(17, 1, 1, "crate_stack"); p.put(29, 1, 1, "weeds[variant=2]")
 
 

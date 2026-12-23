@@ -536,19 +536,19 @@
   },
   {
    "char": "Ŷ",
-   "block": "apoc_facility:bicycle[facing=east,part=0]"
-  },
-  {
-   "char": "ŷ",
    "block": "apoc_facility:bicycle[facing=west,part=1]"
   },
   {
+   "char": "ŷ",
+   "block": "apoc_facility:bicycle[facing=east,part=0]"
+  },
+  {
    "char": "Ÿ",
-   "block": "apoc_facility:bicycle[facing=east,part=1]"
+   "block": "apoc_facility:bicycle[facing=west,part=0]"
   },
   {
    "char": "Ź",
-   "block": "apoc_facility:bicycle[facing=west,part=0]"
+   "block": "apoc_facility:bicycle[facing=east,part=1]"
   },
   {
    "char": "ź",
@@ -8088,39 +8088,39 @@
   },
   {
    "char": "勘",
-   "block": "apoc_facility:nobori[facing=east,part=0,text=1]"
-  },
-  {
-   "char": "務",
-   "block": "apoc_facility:nobori[facing=east,part=1,text=1]"
-  },
-  {
-   "char": "勚",
-   "block": "apoc_facility:roller_shutter[facing=east,state=half]"
-  },
-  {
-   "char": "勛",
-   "block": "apoc_facility:blade_sign_books[facing=east,part=0]"
-  },
-  {
-   "char": "勜",
-   "block": "apoc_facility:blade_sign_books[facing=east,part=1]"
-  },
-  {
-   "char": "勝",
-   "block": "apoc_facility:blade_sign_books[facing=east,part=2]"
-  },
-  {
-   "char": "勞",
    "block": "apoc_facility:blade_sign_pharmacy[facing=east,part=0]"
   },
   {
-   "char": "募",
+   "char": "務",
    "block": "apoc_facility:blade_sign_pharmacy[facing=east,part=1]"
   },
   {
-   "char": "勠",
+   "char": "勚",
    "block": "apoc_facility:blade_sign_pharmacy[facing=east,part=2]"
+  },
+  {
+   "char": "勛",
+   "block": "apoc_facility:nobori[facing=east,part=0,text=1]"
+  },
+  {
+   "char": "勜",
+   "block": "apoc_facility:nobori[facing=east,part=1,text=1]"
+  },
+  {
+   "char": "勝",
+   "block": "apoc_facility:roller_shutter[facing=east,state=half]"
+  },
+  {
+   "char": "勞",
+   "block": "apoc_facility:blade_sign_books[facing=east,part=0]"
+  },
+  {
+   "char": "募",
+   "block": "apoc_facility:blade_sign_books[facing=east,part=1]"
+  },
+  {
+   "char": "勠",
+   "block": "apoc_facility:blade_sign_books[facing=east,part=2]"
   },
   {
    "char": "勡",

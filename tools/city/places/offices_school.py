@@ -39,7 +39,7 @@ def places():
             y = 6 * n
             O.ruin(p, X1, y, Z1, 8.6, rag=.5, bars=.5)
             p.rubble(24, 7, 29, 11, y=7, much=.5, big=.2); p.rubble(23, 13, 31, 14, much=.8, big=.6)
-        p.marker(14, 7, 7, chance=.3)
+        p.marker(14, 7, 7, chance=.25)
         O.trim(p, 20)
         yield p
 

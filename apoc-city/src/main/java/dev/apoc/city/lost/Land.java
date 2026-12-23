@@ -40,13 +40,14 @@ public final class Land {
     }
 
     private static final int CELL = 16;
-    private static final int KEPT = 1 << 20;
+    /** Chunks a table holds at most: then it begins anew. */
+    static final int KEPT = 1 << 20;
 
     private final Map<Long, List<Centre>> centres = new ConcurrentHashMap<>();
     /** The building picked for each lot asked about ({@link Lots}). */
     final Map<Long, String> lots = new ConcurrentHashMap<>();
     /** How high each chunk asked about lies, in levels: the land as The Lost Cities found it first, without its bumps, and the streets ({@link Levels}). */
-    final Map<Long, Integer> heights = new ConcurrentHashMap<>(), smooth = new ConcurrentHashMap<>(), streets = new ConcurrentHashMap<>();
+    final Levels.Kept heights = new Levels.Kept(), smooth = new Levels.Kept(), streets = new Levels.Kept();
     /** The parts there are to stand before what is no house, by the beginning of their names ({@link Frontage}). */
     final Map<String, List<String>> fronts = new ConcurrentHashMap<>();
     private final Long2FloatOpenHashMap factors = new Long2FloatOpenHashMap();

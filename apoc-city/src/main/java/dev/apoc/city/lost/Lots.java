@@ -103,7 +103,10 @@ public final class Lots {
         Land land = ((Land.Keeper) of).apoc_city$land();
         long key = ChunkPos.asLong(x, z);
         String known = land.lots.get(key);
-        if (known == null) land.lots.put(key, known = pick(of, x, z));
+        if (known != null) return known;
+        known = pick(of, x, z);
+        if (land.lots.size() >= Land.KEPT >> 3) land.lots.clear();
+        land.lots.put(key, known);
         return known;
     }
 

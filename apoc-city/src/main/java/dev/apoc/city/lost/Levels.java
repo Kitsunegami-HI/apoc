@@ -3,6 +3,7 @@ package dev.apoc.city.lost;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
 import java.util.function.IntBinaryOperator;
 import mcjty.lostcities.api.LostChunkCharacteristics;
 import mcjty.lostcities.api.MultiPos;
@@ -46,20 +47,36 @@ public final class Levels {
     }
 
     /** The level of a chunk, a street's or a lot's; {@code land}: what The Lost Cities makes of one. */
-    public static int of(IDimensionInfo of, IntBinaryOperator land, int x, int z) {
-        Land kept = of instanceof Land.Keeper keeper ? keeper.apoc_city$land() : null;
-        IntBinaryOperator raw = kept == null ? land : (a, b) -> known(kept.heights, land, a, b);
-        IntBinaryOperator smooth = kept == null ? (a, b) -> smooth(raw, a, b) : (a, b) -> known(kept.smooth, (c, d) -> smooth(raw, c, d), a, b);
-        IntBinaryOperator street = kept == null ? (a, b) -> eased(smooth, a, b) : (a, b) -> known(kept.streets, (c, d) -> eased(smooth, c, d), a, b);
+    public static int of(IDimensionInfo of, Land kept, IntBinaryOperator land, int x, int z) {
+        IntBinaryOperator raw = (a, b) -> kept.heights.get(land, a, b);
+        IntBinaryOperator smooth = (a, b) -> kept.smooth.get((c, d) -> smooth(raw, c, d), a, b);
+        IntBinaryOperator street = (a, b) -> kept.streets.get((c, d) -> eased(smooth, c, d), a, b);
         return Fronts.planned(of, x, z) ? street.applyAsInt(x, z) : lot(of, street, x, z, 1, 1);
     }
 
-    /** Not with {@code computeIfAbsent}: what works one out asks for others. */
-    private static int known(Map<Long, Integer> kept, IntBinaryOperator of, int x, int z) {
-        Long key = ChunkPos.asLong(x, z);
-        Integer level = kept.get(key);
-        if (level == null) kept.put(key, level = of.applyAsInt(x, z));
-        return level;
+    /** A level for each chunk asked about, small: every chunk of the world that is made comes by. Whoever is first with one is right. */
+    static final class Kept {
+        private static final byte NONE = Byte.MIN_VALUE;
+        private final Long2ByteOpenHashMap levels = new Long2ByteOpenHashMap();
+
+        Kept() {
+            levels.defaultReturnValue(NONE);
+        }
+
+        /** Not worked out with the table locked: what does that asks for others. */
+        int get(IntBinaryOperator of, int x, int z) {
+            long key = ChunkPos.asLong(x, z);
+            synchronized (levels) {
+                byte known = levels.get(key);
+                if (known != NONE) return known;
+            }
+            byte level = (byte) of.applyAsInt(x, z);
+            synchronized (levels) {
+                if (levels.size() >= Land.KEPT) levels.clear();
+                byte first = levels.putIfAbsent(key, level);
+                return first == NONE ? level : first;
+            }
+        }
     }
 
     /** The level of a lot of so many chunks: that of the widest road by it, and of several as wide the one that is nearest to the land's there. */

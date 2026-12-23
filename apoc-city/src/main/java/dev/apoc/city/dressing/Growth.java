@@ -26,7 +26,7 @@ import net.minecraft.world.level.block.state.properties.Property;
  * @param any    properties that may be anything: {@code ["variant", "facing"]}
  * @param cells  for one of several blocks one over the other, what each has besides, from the lowest: {@code
  *               [{"half": "lower"}, {"half": "upper"}]}
- * @param at     where each of those is, from the first, if they are not one over the other
+ * @param at     where each of those is, if they are not one over the other: as they are for the way it faces, nothing turns them
  */
 public record Growth(ResourceLocation block, int weight, Map<String, String> with, List<String> any, List<Map<String, String>> cells, List<BlockPos> at) {
     private static final Codec<Map<String, String>> PROPERTIES = Codec.unboundedMap(Codec.STRING, Codec.STRING);
@@ -64,7 +64,7 @@ public record Growth(ResourceLocation block, int weight, Map<String, String> wit
             if (!(property(state, wall.getName()) instanceof BooleanProperty)) state = set(state, "facing", wall.getOpposite().getName());
         }
         if (!there.is(block.get()) && !free(level, pos) || !state.canSurvive(level, pos)) return false;
-        for (int i = 1; i < cells.size(); i++) if (!free(level, cell(pos, i))) return false;
+        for (int i = at.isEmpty() ? 1 : 0; i < cells.size(); i++) if (!free(level, cell(pos, i))) return false;
         for (int up = 0; up < cells.size(); up++) {
             BlockState cell = state;
             for (Map.Entry<String, String> p : cells.get(up).entrySet()) cell = set(cell, p.getKey(), p.getValue());

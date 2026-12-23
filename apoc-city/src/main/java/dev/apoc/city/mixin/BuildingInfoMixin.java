@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import dev.apoc.city.lost.Climbs;
 import dev.apoc.city.lost.Fronts;
 import dev.apoc.city.lost.Hook;
+import dev.apoc.city.lost.Land;
 import dev.apoc.city.lost.Levels;
 import dev.apoc.city.lost.Lots;
 import mcjty.lostcities.api.LostChunkCharacteristics;
@@ -29,8 +30,9 @@ abstract class BuildingInfoMixin {
 
     @WrapMethod(method = "computeCityLevel")
     private static int apoc_city$level(ChunkCoord chunk, IDimensionInfo of, Operation<Integer> original) {
-        if (!Hook.LEVELS.on() || !of.getProfile().isDefault()) return original.call(chunk, of);
-        return Levels.of(of, (x, z) -> original.call(new ChunkCoord(chunk.dimension(), x, z), of), chunk.chunkX(), chunk.chunkZ());
+        // The map shown as a world is made keeps nothing, and wants no levels.
+        if (!Hook.LEVELS.on() || !of.getProfile().isDefault() || !(of instanceof Land.Keeper keeper)) return original.call(chunk, of);
+        return Levels.of(of, keeper.apoc_city$land(), (x, z) -> original.call(new ChunkCoord(chunk.dimension(), x, z), of), chunk.chunkX(), chunk.chunkZ());
     }
 
     /**

@@ -47,7 +47,7 @@ def places():
         if look.get("ruin"):
             O.ruin(p, 0, 16, 14, 8.4, rag=.5); p.rubble(1, 5, 9, 13, y=1, much=.5, big=.25); p.rubble(0, 15, 9, 15, much=.7, big=.5)
             for x, y, z in ((2, 1, 11), (4, 1, 7)): p.big(x, y, z, "broken_slab", S)
-        p.marker(20, HIGH * 2 + 1, 7, chance=.3)
+        p.marker(20, HIGH * 2 + 1, 7, chance=.25)
         O.trim(p, 12)
         yield p
 

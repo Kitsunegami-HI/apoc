@@ -33,12 +33,13 @@ import org.slf4j.Logger;
 import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
 
 /**
- * What this mod changes in The Lost Cities, each by mixins ({@code dev.apoc.city.mixin}) that go round whole methods. None
+ * What this mod changes in The Lost Cities, each by mixins ({@code dev.apoc.city.mixin}) that go round whole methods or, in a few places, round one call in a method. None
  * is required to go in: a version without a method, or another mod at odds with one, leaves it out. A change works only
  * as a whole (towns that follow the seed while the highways between them do not would lead nowhere), so each is looked at
  * once as the game starts: every method it goes round must be there, and each of its mixins must have gone in, which a
  * method of it in the other mod's class tells ({@link MixinMerged}). One that is not whole is off, The Lost Cities does
- * that as it does without this mod, and a line in the log says so.
+ * that as it does without this mod, and a line in the log says so. That a method no longer makes the call one goes round
+ * is not seen here (highway decks, their piers and what lies under them, the ground of open lots, the wires).
  */
 public enum Hook {
     /** Where towns are, how far they reach and how their big buildings lie follow the world's seed. */
@@ -93,7 +94,10 @@ public enum Hook {
             new Into(LostCityTerrainFeature.class, "LostCityTerrainFeatureMixin", t -> t.getDeclaredMethod("generateFrontPart", BuildingInfo.class, int.class, BuildingInfo.class, Transform.class))),
     /** An open lot comes with its own ground: paths, a yard, a pavement. */
     LOTS("open lots have one ground, whatever stands on them",
-            new Into(LostCityTerrainFeature.class, "LostCityTerrainFeatureMixin", t -> t.getDeclaredMethod("generateStreet", BuildingInfo.class, ChunkHeightmap.class))),
+            new Into(LostCityTerrainFeature.class, "LostCityTerrainFeatureMixin", t -> {
+                t.getDeclaredMethod("generateStreet", BuildingInfo.class, ChunkHeightmap.class);
+                t.getDeclaredMethod("generateBorder", BuildingInfo.class, boolean.class, int.class, int.class, BuildingInfo.class, ChunkHeightmap.class);
+            })),
     /** The wires over the streets come together where these do ({@link Lines}). */
     LINES("there are no wires over the crossroads",
             new Into(LostCityTerrainFeature.class, "LostCityTerrainFeatureMixin", t -> {

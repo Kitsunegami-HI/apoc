@@ -165,7 +165,7 @@ def bus_stop(s, i):
 @road(MINOR, "straight", 1, 2)
 def bicycles(s, i):
     minor(s)
-    for k, x in enumerate(((4, 7, 9), (8, 10, 13))[i]): s.big(x, 1, 11 if k != 1 else 10, "bicycle", E if k else W)
+    for k, x in enumerate(((4, 7, 9), (8, 10, 13))[i]): s.big(x, 1, 10, "bicycle", E if k else W)
     s.car("n", (10, 3)[i], ("kei_car", "kei_truck")[i]); s.put((13, 2)[i], 1, 11, "traffic_cone")
     s.lamp(); s.green(3)
 
@@ -241,7 +241,7 @@ def delivery(s, i):
     r = minor(s)
     s.car("n", (8, 3)[i], "box_truck_wreck", W, 4)
     s.put((7, 9)[i], 1, 5, "crate_stack"); s.put((6, 10)[i], 1, 6, "cardboard_boxes[facing=south]"); s.put((6, 10)[i], 1, 5, "paper_box_stack[facing=south]")
-    s.put((3, 13)[i], 1, 11, "road_sign[kind=no_parking,facing=west]"); s.big((9, 4)[i], 1, 11, "bicycle", E)
+    s.put((3, 13)[i], 1, 11, "road_sign[kind=no_parking,facing=west]"); s.big((9, 4)[i], 1, 10, "bicycle", E)
     s.lamp(); s.green(3)
 
 
@@ -524,7 +524,7 @@ def lane_of_things(s, i):
     r = alley(s, holes=2)
     for x, z, what in (((3, 11, "washing_machine[facing=north]"), (4, 11, "crate_stack"), (9, 4, "standing_board[facing=south]"), (12, 5, "wood_debris[facing=east]"), (7, 10, "oil_drum")),
                        ((11, 11, "crate_stack"), (12, 11, "oil_drum"), (5, 4, "planter[facing=south]"), (6, 5, "paper_box_stack[facing=south]"), (3, 10, "wood_debris[facing=west]")))[i]: s.put(x, 1, z, what)
-    s.big((13, 8)[i], 1, (11, 5)[i], "bicycle", E); s.heap((14, 2)[i], 7, 1)
+    s.big((13, 8)[i], 1, (10, 5)[i], "bicycle", E); s.heap((14, 2)[i], 7, 1)
     s.lamp(high=5); s.green(4)
 
 
@@ -575,7 +575,7 @@ def yard(s, i):
     """A bit of ground between houses that no lane leads to."""
     s.bed(pavement="road_gravel_shoulder")
     for x, z in ((3, 4), (12, 3), (4, 12)): s.put(x, 1, z, "shrub")
-    s.put(7, 1, 7, "laundry_rack"); s.put(8, 1, 4, "washing_machine[facing=south]"); s.put(11, 1, 10, "crate_stack"); s.put(5, 1, 9, "trash_bags[facing=east]"); s.big(9, 1, 12, "bicycle", N)
+    s.put(7, 1, 7, "laundry_rack"); s.put(8, 1, 4, "washing_machine[facing=south]"); s.put(11, 1, 10, "crate_stack"); s.put(5, 1, 9, "trash_bags[facing=east]"); s.big(9, 1, 11, "bicycle", N)
     for _ in range(14):
         x, z = s.rng.randrange(16), s.rng.randrange(16)
         if (x, 1, z) not in s.cells: s.put(x, 1, z, weed(s.rng))

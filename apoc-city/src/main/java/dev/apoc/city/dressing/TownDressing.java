@@ -113,9 +113,8 @@ public final class TownDressing extends Feature<Dressing> {
             return any;
         }
 
-        /** Clears away the ivy of a building that was to be on a wall of the next chunk, where that has none. */
+        /** Clears away the ivy of a building that has no wall in the end: the next chunk has none there, or it has come down. */
         private boolean loose(BlockPos column, int ground) {
-            if ((column.getX() + 1 & 15) > 1 && (column.getZ() + 1 & 15) > 1) return false;
             boolean any = false;
             for (int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, column.getX(), column.getZ()); y >= ground - 2; y--) {
                 BlockPos pos = column.atY(y);

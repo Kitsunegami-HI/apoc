@@ -3,6 +3,8 @@ package dev.apoc.city.gametest;
 import com.mojang.authlib.GameProfile;
 import com.mojang.logging.LogUtils;
 import dev.apoc.city.ApocCity;
+import dev.apoc.city.dressing.Growth;
+import dev.apoc.city.dressing.TownBanks;
 import dev.apoc.city.lost.Lot;
 import dev.apoc.city.lost.TownProfile;
 import dev.apoc.city.lost.Towns;
@@ -35,6 +37,9 @@ import mcjty.lostcities.varia.ChunkCoord;
 import mcjty.lostcities.worldgen.IDimensionInfo;
 import mcjty.lostcities.worldgen.LostCityFeature;
 import mcjty.lostcities.worldgen.lost.BuildingInfo;
+import mcjty.lostcities.worldgen.lost.cityassets.BuildingPart;
+import mcjty.lostcities.worldgen.lost.cityassets.CompiledPalette;
+import mcjty.lostcities.worldgen.lost.cityassets.Palette;
 import mcjty.lostcities.worldgen.street.PlannedRoadType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -43,6 +48,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -212,6 +218,55 @@ public final class BuiltTownGameTests {
         h.assertTrue(ivy > 200 && loose * 50 < ivy, ivy + " of ivy, " + loose + " of it on no wall");
         h.assertTrue(litter > 200, litter + " pieces of litter");
         h.assertTrue(rubble > 5, rubble + " heaps of rubble");
+        h.succeed();
+    }
+
+    /** What ivy a building is drawn with is there, wherever the wall it is on still stands. */
+    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    public static void theIvyDrawnOnAHouseIsThere(GameTestHelper h) {
+        ServerLevel level = TestTown.level(h.getLevel().getServer());
+        IDimensionInfo of = Towns.of(level);
+        int there = 0;
+        List<String> lost = new ArrayList<>();
+        for (ChunkPos c : look(level, TestTown.nearest(level))) {
+            if (TownQuery.get().building(level, c).isEmpty()) continue;
+            BuildingInfo house = BuildingInfo.getBuildingInfo(new ChunkCoord(of.getType(), c.x, c.z), of);
+            for (int storey = 0; storey < house.getNumFloors(); storey++) {
+                BuildingPart part = house.getFloor(storey);
+                if (part == null) continue;
+                Palette own = part.getLocalPalette(level);
+                CompiledPalette palette = own == null ? house.getCompiledPalette() : new CompiledPalette(house.getCompiledPalette(), own);
+                for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) for (int y = 0; y < part.getSliceCount(); y++) {
+                    BlockState drawn = palette.get(part.getPaletteChar(x, y, z));
+                    if (drawn == null || !drawn.is(IVY)) continue;
+                    BlockPos at = c.getBlockAt(x, house.getCityGroundLevel() + 6 * storey + y, z);
+                    if (level.getBlockState(at).is(IVY)) there++;
+                    else if (level.getBlockState(at).isAir() && Direction.Plane.HORIZONTAL.stream().anyMatch(side -> drawn.getValue(PipeBlock.PROPERTY_BY_DIRECTION.get(side)) && level.getBlockState(at.relative(side)).isFaceSturdy(level, at.relative(side), side.getOpposite())))
+                        lost.add(at.toShortString());
+                }
+            }
+        }
+        LOG.info("Ivy drawn on the houses: {} there, {} gone from walls that stand: {}", there, lost.size(), lost.stream().limit(5).toList());
+        h.assertTrue(there > 100 && lost.size() * 50 < there, there + " of ivy, " + lost.size() + " gone: " + lost.stream().limit(5).toList());
+        h.succeed();
+    }
+
+    /** What is of several blocks not one over the other has each where it belongs for the way it faces: across to the right of who looks out of it, up, and back. */
+    @GameTest(template = EMPTY)
+    public static void whatLiesByTheShoreIsWhole(GameTestHelper h) {
+        TownBanks.Banks banks = (TownBanks.Banks) h.getLevel().registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).getOrThrow(ResourceKey.create(Registries.CONFIGURED_FEATURE, ApocCity.id("town_banks"))).config();
+        Set<Direction> ways = new HashSet<>();
+        for (Growth thing : banks.shore().on()) {
+            Direction front = Direction.byName(thing.with().get("facing"));
+            ways.add(front);
+            h.assertTrue(thing.at().size() == 8 && thing.cells().size() == 8, "not eight blocks: " + thing);
+            for (int i = 0; i < 8; i++) {
+                int part = Integer.parseInt(thing.cells().get(i).get("part"));
+                BlockPos place = BlockPos.ZERO.relative(front.getClockWise(), part & 1).above(part >> 1 & 1).relative(front.getOpposite(), part >> 2);
+                h.assertTrue(thing.at().get(i).subtract(thing.at().getFirst()).equals(place), front + ": part " + part + " is at " + thing.at().get(i));
+            }
+        }
+        h.assertTrue(ways.size() == 4, "it faces " + ways);
         h.succeed();
     }
 

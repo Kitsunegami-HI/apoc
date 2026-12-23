@@ -166,7 +166,7 @@
   },
   {
    "char": "Q",
-   "block": "apoc_facility:searchlight[facing=north]"
+   "block": "apoc_facility:searchlight[facing=north,state=off]"
   },
   {
    "char": "R",
@@ -412,7 +412,7 @@
    "char": "µ",
    "block": "apoc_raid:spawn_marker",
    "tag": {
-    "chance": 0.35,
+    "chance": 0.25,
     "count": 1,
     "pool": "apoc_mobs:infected"
    }

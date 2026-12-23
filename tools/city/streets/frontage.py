@@ -160,24 +160,25 @@ def carport(s, z0, z1):
     """Two sheets on two posts, and what they kept the rain from."""
     r = s.rng
     s.fill(0, 0, z0, 3, 0, z1, "weathered_concrete")
-    s.big(1, 1, z0 + r.randint(0, z1 - z0 - 3), r.choice(("kei_car", "kei_car", "kei_van", "kei_truck")), r.choice((N, S)))
+    at, car, way = z0 + r.randint(0, z1 - z0 - 3), r.choice(("kei_car", "kei_car", "kei_van", "kei_truck")), r.choice((N, S))
+    if s.finds < MOST_FINDS: s.big(1, 1, at, car, way); s.finds += 1
+    else: s.put(1, 1, at, "crate_stack"); s.put(1, 1, at + 2, "oil_drum")
     for z in (z0, z1): s.fill(3, 1, z, 3, 3, z, "steel_post")
     roof(s, z0, z1, 4, gone=.3)
-    s.finds += 1
 
 
 def machines(s, z0, z1, many=2):
     """Drink machines with their backs to a cupboard of tin, a bin beside them."""
     r = s.rng
-    many = min(many, z1 - z0 + 1)
+    many = min(many, z1 - z0 + 1) if s.finds < MOST_FINDS else 0           # a pair of them is one thing to go to
     s.fill(0, 0, z0, 3, 0, z1, "weathered_concrete")
     s.fill(0, 1, z0, 1, 3, z1, r.choice((RUST, WOOD, "town_plaster_grey_worn")))
     roof(s, z0, z1, 4, 0, 2, gone=.1)
     for i, z in enumerate(range(z0, z1 + 1)):
-        if i < many and i < MOST_FINDS + 1: s.big(2, 1, z, f"drink_machine_{r.choice(('red', 'white', 'blue'))}", E)
+        if i < many: s.big(2, 1, z, f"drink_machine_{r.choice(('red', 'white', 'blue'))}", E)
         elif i == many: s.put(2, 1, z, "mall_trash_bin[facing=east]")
         elif r.random() < .6: s.put(2, 1, z, r.choice(("crate_stack", "planter[facing=east]")))
-    s.finds += min(many, 2)
+    s.finds += many
 
 
 def annex(s, z0, z1):
@@ -442,7 +443,7 @@ def corner(s, i):
         for z in range(6):
             if not keep(x, z): continue
             s.put(x, 0, z, r.choice((TURF, TURF, SOIL, "road_gravel_shoulder")) if x <= 3 and z <= 3 or min(x, z) < 3 else "sidewalk_paver")
-            for y in range(1, 9): s.put(x, y, z, "cave_air")
+            for y in range(1, 9 if x and z else 5): s.put(x, y, z, "cave_air")          # what hangs on the walls higher up stays
     if i == 0: s.put(1, 1, 1, None); bough_at(s, 1, 1)
     elif i == 1:
         s.fill(0, 1, 0, 1, 3, 1, "town_plaster_grey_worn"); s.fill(0, 4, 0, 2, 4, 1, f"{SLAB}[type=bottom]"); s.big(2, 1, 0, "drink_machine_red", E); s.big(2, 1, 1, "drink_machine_white", E)
@@ -604,3 +605,5 @@ def check(s, r):
                 got = s.get(x, y, z)
                 if got and B.boxes(got): r.error(f"{s.id}: {B.short(got)} in the way out at {x},{y},{z}")
     if any(y > 8 for _, y, _ in s.cells): r.error(f"{s.id} is higher than eight")
+    got = [B.short(l.state) for l in s.cells.values() if B.searchable(l.state)]
+    if len(got) > MOST_FINDS and not (len(got) == 2 and all(n.startswith("drink_machine") for n in got)): r.error(f"{s.id} has {len(got)} things to search: {', '.join(got)}")

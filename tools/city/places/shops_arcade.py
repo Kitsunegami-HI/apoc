@@ -42,7 +42,7 @@ def lane(p, west, east, corner_w, corner_e, band, seed):
         for x in range(A + 1, Z):
             if r.random() < .3 and (x, TOP - 1, z) not in p.cells:
                 for k in range(r.randint(1, 3)): p.put(x, TOP - 1 - k, z, "ivy_hanging[facing=south]")
-    for z in range(5, 30, 8): p.put(15, TOP - 1, z, f"industrial_lamp[facing={E}]") if (15, TOP - 1, z) not in p.cells else None
+    for z in range(5, 30, 8): p.put(15, TOP - 1, z, f"industrial_lamp[facing={E},state=off]") if (15, TOP - 1, z) not in p.cells else None
     # the gate to the street, and the ladder up its post
     for x in (A, Z): p.fill(x, 1, 30, x, TOP, 30, "weathered_concrete")
     p.fill(A, 7, 31, Z, 9, 31, band); p.fill(A + 1, 8, 31, Z - 1, 8, 31, "mall_cladding_ivory"); p.fill(A, 6, 31, Z, 6, 31, "gantry_steel_truss")
