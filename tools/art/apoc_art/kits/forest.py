@@ -1127,9 +1127,9 @@ class Leafy(Grown):
         return out
 
 
-def frond(g: Growth, r, pts, wide: float, tn: Tone, t=(.2, .8), back: float = 0) -> None:
+def frond(g: Growth, r, pts, wide: float, tn: Tone, t=(.2, .8), back: float = 0, every: float = 2.35) -> None:
     """A fern's leaf along a curve of the sheet, from its stalk to its tip: leaflets in pairs, longest a third of the way up, each toothed and drooping a little, those on the
-    side to the light the lighter ones. {@code wide}: how far the longest reach."""
+    side to the light the lighter ones. {@code wide}: how far the longest reach; {@code every}: from one pair to the next."""
     pts = np.array(pts, float)
     f = np.linspace(0, 1, 40)[:, None]
     line = (1 - f) ** 2 * pts[0] + 2 * f * (1 - f) * pts[1] + f ** 2 * pts[2]
@@ -1139,7 +1139,7 @@ def frond(g: Growth, r, pts, wide: float, tn: Tone, t=(.2, .8), back: float = 0)
     go = np.gradient(line, axis=0)
     way_ = lambda q: math.atan2(np.interp(q * long, run, go[:, 1]), np.interp(q * long, run, go[:, 0]))
     g.stalk([tuple(at(q)) for q in np.linspace(0, .97, 9)], .75, tn, .22 - back * .1)
-    n = max(8, round(long / 2.35))
+    n = max(6, round(long / every))
     for i in range(n):
         q = .13 + .86 * (i + .3) / n
         o, a = at(q), way_(q)
@@ -1150,7 +1150,7 @@ def frond(g: Growth, r, pts, wide: float, tn: Tone, t=(.2, .8), back: float = 0)
             tone_ = t[0] + (t[1] - t[0]) * (.2 + .8 * q) + (.09 if side * math.cos(a) > 0 else -.07) + r.normal(0, .035) - back
             c, d = math.cos(b), math.sin(b)
             hang = np.array((0, .13 * z))
-            w = 1.1 * min(1, z / 4 + .35)
+            w = .47 * every * min(1, z / 4 + .35)
             p, m, e = o, o + np.array((c, d)) * z * .5 + hang * .2, o + np.array((c, d)) * z + hang
             across = np.array((-d, c)) * w
             g.poly([tuple(p + across * .8), tuple(m + across), tuple(e), tuple(m)], g.colour(tn, tone_ + .06))
@@ -1177,7 +1177,7 @@ def fern(k):
             old = name == 'old'
             for i, pts in enumerate(pictures[name][::-1]):
                 last = i == len(pictures[name]) - 1
-                frond(g, g.r, pts, 7.8 if last else 6.6, WITHER if old else FROND, (.2, .7) if old else (.12, .84), back=0 if last else .09)
+                frond(g, g.r, pts, 7.8 if last else 6.6, WITHER if old else FROND, (.2, .7) if old else (.1, .95), back=0 if last else .1)
             g.done()
             u, v = np.clip(c.u / wide * q.W, 0, q.W - 1).astype(int), np.clip(c.v / tall * q.H, 0, q.H - 1).astype(int)
             p.lab, p.alpha = q.lab[v, u].copy(), q.alpha[v, u].copy()
@@ -1211,6 +1211,6 @@ def fern(k):
 
     def held(g, r):
         g.p.be('leaf')
-        frond(g, r, ((13, 33), (9, 18), (2, 7)), 6, FROND, (.14, .7), .08); frond(g, r, ((19, 33), (24, 20), (30, 10)), 6, FROND, (.14, .7), .06)
-        frond(g, r, ((16, 33), (15, 16), (18, 1)), 7.4, FROND, (.16, .86))
+        frond(g, r, ((11, 34), (5, 22), (3, 9)), 6, FROND, (.1, .6), .08, 4.2)
+        frond(g, r, ((13, 34), (16, 16), (29, 3)), 10.5, FROND, (.16, .9), every=4.2)
     icon(k, 'fern', held)
