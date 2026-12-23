@@ -1,0 +1,22 @@
+{
+  "type": "apoc_land:land",
+  "biomes": "#apoc_land:wild_grass",
+  "climate": {
+    "rain": true,
+    "temperature": 0.75,
+    "downfall": 0.5
+  },
+  "colours": {
+    "sky": "#a3b0b4",
+    "fog": "#b7bfbc",
+    "water": "#5b6d64",
+    "water_fog": "#27312c",
+    "grass": "#7f8a68",
+    "foliage": "#74805f"
+  },
+  "wind": "apoc_land:air.wild_grass",
+  "without": [
+    "creature"
+  ],
+  "strip": "#apoc_land:bright"
+}

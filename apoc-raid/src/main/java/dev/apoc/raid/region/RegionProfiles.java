@@ -1,5 +1,6 @@
 package dev.apoc.raid.region;
 
+import com.google.common.base.Suppliers;
 import com.mojang.logging.LogUtils;
 import dev.apoc.lib.data.CodecJsonLoader;
 import dev.apoc.lib.region.RegionPos;
@@ -12,8 +13,12 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.DoubleSupplier;
+import java.util.function.IntFunction;
+import java.util.function.Supplier;
+import java.util.function.ToDoubleFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.QuartPos;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -32,7 +37,8 @@ import org.slf4j.Logger;
 /**
  * The region profiles the data packs carry ({@code data/<namespace>/apoc_raid/region_profile/}), and which one each
  * region has: the one an admin pinned to it ({@code /apoc_raid region profile}), or else the best match for the surface
- * biome at the region's centre ({@link #biomeAt}) and for how much of it is town ({@link #townShare}). Reading a biome never loads a chunk (an unloaded one is asked of the biome source).
+ * biome at the region's centre ({@link #biomeAt}) or all over it ({@link #biomes}), and for how much of it is town
+ * ({@link #townShare}). Reading a biome never loads a chunk (an unloaded one is asked of the biome source).
  * Each region's answer is kept in memory until the profiles are read again or its pin changes.
  */
 @EventBusSubscriber(modid = ApocRaid.MODID)
@@ -60,12 +66,21 @@ public final class RegionProfiles {
         return List.copyOf(list);
     }
 
-    /** The first of {@code ordered} that applies in {@code dimension}, matches {@code biome} and asks for no more town than there is; that is only looked at if one asks. */
+    /**
+     * The first of {@code ordered} that applies in {@code dimension}, whose biomes are there, and that asks for no more
+     * town than there is.
+     *
+     * @param centre the biome at the region's centre
+     * @param share  how much of the region is of a profile's biomes; only looked at for one with a {@code biome_share}
+     * @param town   how much of it is town; only looked at for one with a {@code town_share}
+     */
     public static Optional<ResourceLocation> match(List<Map.Entry<ResourceLocation, RegionProfile>> ordered, ResourceKey<Level> dimension,
-                                                   Holder<Biome> biome, DoubleSupplier town) {
+                                                   Holder<Biome> centre, ToDoubleFunction<RegionProfile> share, DoubleSupplier town) {
         for (Map.Entry<ResourceLocation, RegionProfile> e : ordered) {
             RegionProfile profile = e.getValue();
-            if (profile.appliesIn(dimension) && profile.matches(biome) && (profile.townShare() == 0 || town.getAsDouble() >= profile.townShare())) return Optional.of(e.getKey());
+            if (!profile.appliesIn(dimension)) continue;
+            if (profile.biomeShare() == 0 ? !profile.matches(centre) : share.applyAsDouble(profile) < profile.biomeShare()) continue;
+            if (profile.townShare() == 0 || town.getAsDouble() >= profile.townShare()) return Optional.of(e.getKey());
         }
         return Optional.empty();
     }
@@ -81,28 +96,41 @@ public final class RegionProfiles {
         Optional<ResourceLocation> known = cache.get(region.asLong());
         if (known != null) return known;
         Optional<ResourceLocation> pinned = Regions.store(level).pin(region).filter(id -> LOADER.get(id).isPresent());
-        Optional<ResourceLocation> id = pinned.isPresent() ? pinned : match(ordered, level.dimension(), biomeAt(level, region), () -> townShare(level, region));
+        Supplier<List<Holder<Biome>>> land = Suppliers.memoize(() -> biomes(level, region));
+        Optional<ResourceLocation> id = pinned.isPresent() ? pinned : match(ordered, level.dimension(), biomeAt(level, region), p -> share(land.get(), p), () -> townShare(level, region));
         cache.put(region.asLong(), id);
         return id;
     }
 
-    /** One chunk in so many each way is looked at for how much of a region is town. */
-    private static final int TOWN_STEP = 4;
+    /** One chunk in so many each way is looked at for how much of a region is something. */
+    private static final int STEP = 4;
+
+    /** One chunk in sixteen of the region. */
+    private static List<ChunkPos> looked(RegionPos region) {
+        int size = RegionPos.sizeChunks();
+        ChunkPos corner = new ChunkPos(new BlockPos(region.minBlockX(), 0, region.minBlockZ()));
+        List<ChunkPos> out = new ArrayList<>();
+        for (int x = STEP / 2; x < size; x += STEP) for (int z = STEP / 2; z < size; z += STEP) out.add(new ChunkPos(corner.x + x, corner.z + z));
+        return out;
+    }
 
     /** How much of the region is town land, 0-1: of one chunk in sixteen. */
     public static double townShare(ServerLevel level, RegionPos region) {
-        int size = RegionPos.sizeChunks(), looked = 0, town = 0;
-        ChunkPos corner = new ChunkPos(new BlockPos(region.minBlockX(), 0, region.minBlockZ()));
-        for (int x = TOWN_STEP / 2; x < size; x += TOWN_STEP) {
-            for (int z = TOWN_STEP / 2; z < size; z += TOWN_STEP) {
-                looked++;
-                if (TownQuery.get().isTown(level, new ChunkPos(corner.x + x, corner.z + z))) town++;
-            }
-        }
-        return looked == 0 ? 0 : (double) town / looked;
+        List<ChunkPos> looked = looked(region);
+        return looked.isEmpty() ? 0 : (double) looked.stream().filter(c -> TownQuery.get().isTown(level, c)).count() / looked.size();
     }
 
-    /** Heights from the top of the world down, in blocks, at which a region's centre is sampled until a surface biome turns up. */
+    /** The surface biomes all over the region, sea and rivers with them: of one chunk in sixteen, asked of the biome source, which looks at no chunk. */
+    public static List<Holder<Biome>> biomes(ServerLevel level, RegionPos region) {
+        return looked(region).stream().map(c -> surface(level, y -> level.getUncachedNoiseBiome(QuartPos.fromSection(c.x), QuartPos.fromBlock(y), QuartPos.fromSection(c.z)))).toList();
+    }
+
+    /** How much of {@code land} is of {@code profile}'s biomes, 0-1. */
+    public static double share(List<Holder<Biome>> land, RegionProfile profile) {
+        return land.isEmpty() ? 0 : (double) land.stream().filter(profile::matches).count() / land.size();
+    }
+
+    /** Heights from the top of the world down, in blocks, at which a column is sampled until a surface biome turns up. */
     private static final int[] SAMPLE_DEPTHS = {16, 64, 128};
 
     /**
@@ -112,13 +140,17 @@ public final class RegionProfiles {
      * caves).
      */
     public static Holder<Biome> biomeAt(ServerLevel level, RegionPos region) {
+        return surface(level, y -> level.getBiome(region.center(y)));
+    }
+
+    /** The surface's of what a column has at each height. */
+    private static Holder<Biome> surface(ServerLevel level, IntFunction<Holder<Biome>> column) {
         int top = level.getMaxBuildHeight() - 1;
         for (int depth : SAMPLE_DEPTHS) {
-            int y = Math.max(level.getSeaLevel(), top - depth);
-            Holder<Biome> biome = level.getBiome(region.center(y));
+            Holder<Biome> biome = column.apply(Math.max(level.getSeaLevel(), top - depth));
             if (!biome.is(Tags.Biomes.IS_CAVE)) return biome;
         }
-        return level.getBiome(region.center(level.getSeaLevel()));
+        return column.apply(level.getSeaLevel());
     }
 
     /** Forgets the region's answer, so the next question works it out again (after its pin changed). */

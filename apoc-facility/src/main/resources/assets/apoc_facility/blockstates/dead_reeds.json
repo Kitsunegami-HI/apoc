@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "half=lower": [
+      {"model": "apoc_facility:block/dead_reeds_0"},
+      {"model": "apoc_facility:block/dead_reeds_0", "y": 90},
+      {"model": "apoc_facility:block/dead_reeds_0", "y": 180},
+      {"model": "apoc_facility:block/dead_reeds_0", "y": 270},
+      {"model": "apoc_facility:block/dead_reeds_1"},
+      {"model": "apoc_facility:block/dead_reeds_1", "y": 90},
+      {"model": "apoc_facility:block/dead_reeds_1", "y": 180},
+      {"model": "apoc_facility:block/dead_reeds_1", "y": 270},
+      {"model": "apoc_facility:block/dead_reeds_2"},
+      {"model": "apoc_facility:block/dead_reeds_2", "y": 90},
+      {"model": "apoc_facility:block/dead_reeds_2", "y": 180},
+      {"model": "apoc_facility:block/dead_reeds_2", "y": 270}
+    ],
+    "half=upper": {"model": "apoc_facility:block/dead_reeds_top"}
+  }
+}

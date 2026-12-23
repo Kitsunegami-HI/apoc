@@ -1,0 +1,17 @@
+{
+  "values": [
+    "apoc_facility:town_turf",
+    "apoc_facility:town_soil",
+    "apoc_facility:ash_ground",
+    "apoc_facility:burnt_soil",
+    "apoc_facility:cracked_mud",
+    "minecraft:grass_block",
+    "minecraft:dirt",
+    "minecraft:coarse_dirt",
+    "minecraft:podzol",
+    "minecraft:gravel",
+    "minecraft:tuff",
+    "minecraft:packed_mud",
+    "minecraft:mud"
+  ]
+}

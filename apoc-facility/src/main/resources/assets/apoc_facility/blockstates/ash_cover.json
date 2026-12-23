@@ -1,0 +1,24 @@
+{
+  "variants": {
+    "facing=north": [
+      {"model": "apoc_facility:block/ash_cover_0"},
+      {"model": "apoc_facility:block/ash_cover_1"},
+      {"model": "apoc_facility:block/ash_cover_2"}
+    ],
+    "facing=east": [
+      {"model": "apoc_facility:block/ash_cover_0", "y": 90},
+      {"model": "apoc_facility:block/ash_cover_1", "y": 90},
+      {"model": "apoc_facility:block/ash_cover_2", "y": 90}
+    ],
+    "facing=south": [
+      {"model": "apoc_facility:block/ash_cover_0", "y": 180},
+      {"model": "apoc_facility:block/ash_cover_1", "y": 180},
+      {"model": "apoc_facility:block/ash_cover_2", "y": 180}
+    ],
+    "facing=west": [
+      {"model": "apoc_facility:block/ash_cover_0", "y": 270},
+      {"model": "apoc_facility:block/ash_cover_1", "y": 270},
+      {"model": "apoc_facility:block/ash_cover_2", "y": 270}
+    ]
+  }
+}

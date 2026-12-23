@@ -3,6 +3,7 @@ package dev.apoc.facility;
 import dev.apoc.facility.coastal.CoastalBlocks;
 import dev.apoc.facility.commercial.CommercialBlocks;
 import dev.apoc.facility.interior.InteriorBlocks;
+import dev.apoc.facility.land.LandBlocks;
 import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.town.TownBlocks;
@@ -91,6 +92,8 @@ public final class FacilityCreativeTabs {
             CoastalBlocks::acceptAll);
     /** A Japanese town in ruins, out of doors: houses, roads, signs, poles, vehicles, what has grown over it. */
     public static final Supplier<CreativeModeTab> STREET = tab("street", () -> TownBlocks.SHOP_SIGN_IZAKAYA.get(), TownBlocks.TOWN::acceptAll);
+    /** The country between the towns: ash, mud, dry grass, dead trees. */
+    public static final Supplier<CreativeModeTab> LAND = tab("land", () -> LandBlocks.TALL_DRY_GRASS.get(), LandBlocks.LAND::acceptAll);
     /** What is in the rooms: offices, warehouses, homes, shops, ships. */
     public static final Supplier<CreativeModeTab> INTERIOR = tab("interior", () -> InteriorBlocks.TANSU.get(), InteriorBlocks.INTERIOR::acceptAll);
 

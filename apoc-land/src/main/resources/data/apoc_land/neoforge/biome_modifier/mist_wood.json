@@ -1,0 +1,26 @@
+{
+  "type": "apoc_land:land",
+  "biomes": "#apoc_land:mist_wood",
+  "climate": {
+    "rain": true,
+    "temperature": 0.7,
+    "downfall": 0.8
+  },
+  "colours": {
+    "sky": "#9fabac",
+    "fog": "#aeb8b4",
+    "water": "#5b6d64",
+    "water_fog": "#27312c",
+    "grass": "#7f8a68",
+    "foliage": "#74805f"
+  },
+  "wind": "apoc_land:air.mist_wood",
+  "sound": {
+    "sound": "apoc_land:drip",
+    "tick_chance": 0.012
+  },
+  "without": [
+    "creature"
+  ],
+  "strip": "#apoc_land:bright"
+}

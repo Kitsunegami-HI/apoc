@@ -4,6 +4,7 @@ import dev.apoc.facility.coastal.CoastalBlocks;
 import dev.apoc.facility.commercial.CommercialBlocks;
 import dev.apoc.facility.interior.InteriorBlocks;
 import dev.apoc.facility.jam.Jams;
+import dev.apoc.facility.land.LandBlocks;
 import dev.apoc.facility.light.FacilityLights;
 import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.military.CeilingRailNetwork;
@@ -51,6 +52,7 @@ public final class ApocFacility {
         CommercialBlocks.register(modBus);
         CoastalBlocks.register(modBus);
         TownBlocks.TOWN.register(modBus);
+        LandBlocks.LAND.register(modBus);
         InteriorBlocks.INTERIOR.register(modBus);
         FacilityLights.register(modBus);
         FixedWeapons.register(modBus);

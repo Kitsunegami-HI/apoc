@@ -295,7 +295,7 @@
   "commands.apoc_raid.loot.not_here": "这里不能搜（不在风险区，或是玩家放的）",
   "commands.apoc_raid.loot.no_structure": "不在结构里",
   "commands.apoc_raid.loot.town": "在城镇里",
-  "commands.apoc_raid.loot.budget": "预算 %10$s = 基数 %1$s × 锁 %3$s（%2$s）× 结构 %5$s（%4$s）× 容器 %6$s × 危险 %7$s × 区域等级 %9$s（%8$s 级）",
+  "commands.apoc_raid.loot.budget": "预算 %10$s = 基数 %1$s × 锁 %3$s（%2$s）× 结构 %5$s（%4$s）× 容器 %6$s × 危险 %7$s × 区域 %9$s（%8$s 级）",
   "commands.apoc_raid.squad.declined": "你拒绝了 %s 的邀请",
   "commands.apoc_raid.squad.declined_by": "%s 拒绝了你的小队邀请",
   "apoc_raid.panel.surge": "浊潮",

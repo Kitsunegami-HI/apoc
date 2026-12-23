@@ -1,0 +1,26 @@
+{
+  "type": "apoc_land:land",
+  "biomes": "#apoc_land:cedar_hills",
+  "climate": {
+    "rain": true,
+    "temperature": 0.7,
+    "downfall": 0.8
+  },
+  "colours": {
+    "sky": "#98a5a8",
+    "fog": "#a9b4b1",
+    "water": "#5b6d64",
+    "water_fog": "#27312c",
+    "grass": "#7f8a68",
+    "foliage": "#74805f"
+  },
+  "wind": "apoc_land:air.cedar_hills",
+  "sound": {
+    "sound": "apoc_land:wood",
+    "tick_chance": 0.003
+  },
+  "without": [
+    "creature"
+  ],
+  "strip": "#apoc_land:bright"
+}

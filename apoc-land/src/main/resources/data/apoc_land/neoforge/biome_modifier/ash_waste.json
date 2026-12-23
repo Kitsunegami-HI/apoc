@@ -1,0 +1,22 @@
+{
+  "type": "apoc_land:land",
+  "biomes": "#apoc_land:ash_waste",
+  "climate": {
+    "rain": false,
+    "temperature": 0.95,
+    "downfall": 0
+  },
+  "colours": {
+    "sky": "#b0a888",
+    "fog": "#b3aa8d",
+    "water": "#54534c",
+    "water_fog": "#242320",
+    "grass": "#7d7666",
+    "foliage": "#766d5b"
+  },
+  "wind": "apoc_land:air.ash_waste",
+  "without": [
+    "creature"
+  ],
+  "strip": "#apoc_land:bright"
+}

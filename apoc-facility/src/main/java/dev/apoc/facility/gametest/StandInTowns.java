@@ -25,7 +25,8 @@ final class StandInTowns implements TownQuery {
 
     @SubscribeEvent
     static void onConstruct(FMLConstructModEvent event) {
-        if (!ModList.get().isLoaded("apoc_city")) ApocServices.provide(TownQuery.KEY, new StandInTowns(), ApocFacility.MODID);
+        // In apoc-land's runs, which have this mod in them, the towns are that one's.
+        if (!ModList.get().isLoaded("apoc_city") && !ModList.get().isLoaded("apoc_land")) ApocServices.provide(TownQuery.KEY, new StandInTowns(), ApocFacility.MODID);
     }
 
     /** Runs {@code test} with town land where {@code town} says in the world {@code generator} makes, and nowhere else. */

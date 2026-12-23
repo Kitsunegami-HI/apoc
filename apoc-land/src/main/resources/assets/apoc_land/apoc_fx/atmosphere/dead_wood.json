@@ -1,0 +1,16 @@
+{
+  "grade": {
+    "saturation": 0.8,
+    "wash": "#8b8894",
+    "wash_amount": 0.06
+  },
+  "haze": {
+    "color": "#aaa6af",
+    "visibility": 170,
+    "falloff": 40,
+    "sky": 0.93,
+    "indoor": 8,
+    "indoor_density": 0.4
+  },
+  "night": 0.1
+}

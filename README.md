@@ -18,6 +18,7 @@
 | `apoc-anomaly` | `apoc_anomaly` | 异象与遗物 |
 | `apoc-facility` | `apoc_facility` | 设施：搭军事基地用的方块，锁着的房间的墙、门、钥匙和磁卡 |
 | `apoc-city` | `apoc_city` | 城镇：The Lost Cities 的附属，废弃的镇子在哪、叫什么、朝哪边、长什么草 |
+| `apoc-land` | `apoc_land` | 荒野：城镇以外的地，主世界自己的群系换上末世的样子，地面、草木、天色 |
 | `apoc-guns` | `apoc_guns` | 枪：TaCZ 的附属，弹匣、特种弹、复装台、耐久 |
 | `apoc-optics` | `apoc_optics` | 夜：真的黑，和手电、头灯、夜视仪、热成像 |
 | `apoc-meme` | `apoc_meme` | 抽象：社区和互联网的梗都收在这一个模块里。现在有浴缸和洗澡水 |

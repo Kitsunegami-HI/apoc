@@ -94,6 +94,7 @@ public final class AlphaWolfGameTests {
         h.assertTrue("snow".equals(Bandit.camoFor(biomes.getHolderOrThrow(Biomes.FROZEN_PEAKS), pos)), "frozen peaks not snow");
         h.assertTrue("desert".equals(Bandit.camoFor(biomes.getHolderOrThrow(Biomes.DESERT), pos)), "desert not desert");
         h.assertTrue("desert".equals(Bandit.camoFor(biomes.getHolderOrThrow(Biomes.BADLANDS), pos)), "badlands not desert");
+        h.assertTrue("desert".equals(Bandit.camoFor(biomes.getHolderOrThrow(Biomes.SAVANNA), pos)), "the game's own savanna not desert");
         h.assertTrue(Bandit.camoFor(biomes.getHolderOrThrow(Biomes.PLAINS), pos) == null, "plains not woodland");
         h.assertTrue(Bandit.camoFor(biomes.getHolderOrThrow(Biomes.WINDSWEPT_HILLS), pos) == null, "hills not woodland");
         h.succeed();
