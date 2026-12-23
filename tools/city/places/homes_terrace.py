@@ -67,7 +67,7 @@ def nagaya(k, who=("lived", "bare", "packed"), wall="town_wood_siding", walls=No
         c.burn(x + 1, 2, x + 4, 12, (x + 3, 4, 8), 8, 5.5)
     if fell: c.crumble(*fell); c.fall(int(fell[0]) - 3, 3, min(14, int(fell[0]) + 3), 13, 1, .45); c.fall(int(fell[0]) - 3, 3, min(14, int(fell[0]) + 3), 11, 5, .3)
     c.creep(0, 2, 15, 12, N, 7, 3, 16)
-    c.age(12); c.litter((0, 4)); c.grow(.5)
+    c.age(12); c.litter((0, 4)); c.grow(.5); c.flanks((0, 4))
     return c
 
 
@@ -118,7 +118,7 @@ def blocks(k, who=("lived", "bare", "packed"), wall="town_block_wall", front="to
     if fell: c.crumble(*fell); c.rubble(max(0, int(fell[0]) - 3), 9, min(14, int(fell[0]) + 3), 13, 1, .5, .3); c.fall(max(1, int(fell[0]) - 4), 4, min(14, int(fell[0]) + 3), 8, 1, .3)
     for x, z in c.trees: c.clear(x, 1, z, x, 3, z); c.tree(x, z, 6, 2)
     c.creep(0, 2, 15, 8, N, 7, 3, 16)
-    c.age(10); c.litter((0, 4)); c.grow(.6, .2)
+    c.age(10); c.litter((0, 4)); c.grow(.6, .2); c.flanks((0, 4))
     return c
 
 

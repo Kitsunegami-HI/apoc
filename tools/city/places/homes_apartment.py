@@ -89,7 +89,7 @@ def along(k, wall="town_plaster_ochre", tile=TIN, ground=("lived", "back", "pack
     if fell:
         c.crumble(*fell); c.clear(12, 8, 7, 15, 11, 11); c.fall(int(fell[0]) - 4, 1, min(15, int(fell[0]) + 4), 12, 1, .55); c.fall(int(fell[0]) - 4, 1, min(15, int(fell[0]) + 4), 9, 5, .35)
     c.creep(0, 1, 15, 8, N, 7, 3, 16); c.creep(0, 1, 15, 8, W if stair == E else E, 7, 2, 14)
-    c.age(12); c.litter((0, 4)); c.grow(.5)
+    c.age(12); c.litter((0, 4)); c.grow(.5); c.flanks((0, 4), long=3)
     return c
 
 
@@ -129,7 +129,7 @@ def across(k, wall="town_plaster_white", tile=TILE, rooms=("lived", "back", "tv"
     else:
         c.big(12, 1, 7, "kei_truck", S); c.put(14, 1, 3, "oil_drum"); c.put(13, 1, 2, "wood_debris[facing=south]")
     c.put(12, 1, 13, None); c.creep(0, 1, 7, 13, N, 7, 2, 18); c.creep(0, 1, 7, 13, S, 6, 1, 14)
-    c.age(12); c.litter((0, 4)); c.grow(.5)
+    c.age(12); c.litter((0, 4)); c.grow(.5); c.flanks((0, 4))
     return c
 
 

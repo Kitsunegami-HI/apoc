@@ -38,7 +38,7 @@ PPPPPPPPPPPPPPPP"""
         c.crumble(8, 8, 6, 4.3); c.note("closed", 1, 5, 2, 14, 11, 11)
         c.fall(6, 7, 10, 9, 2, .45, ("wood_debris", "roof_debris", "roof_debris", "concrete_rubble[size=small]")); c.tree(9, 8, 8, 3)
     c.tree(1, 13, 5, 2)
-    c.age(10); c.litter((1,)); c.grow(.5)
+    c.age(10); c.litter((1,)); c.grow(.5); c.flanks((1,))
     for side, y in ((W, 4), (N, 4)): c.creep(1, 2, 14, 10, side, y, 2)
     return c
 
@@ -95,7 +95,7 @@ PPPPPPPPPPPPPPPP"""
     c.put(12, 1, 3, "wood_debris[facing=north]"); c.put(13, 1, 2, "shrub"); c.big(12, 1, 5, "bicycle", E); c.put(14, 1, 6, "cardboard_boxes[facing=south]")
     if burnt: c.burn(1, 3, 10, 12, (5, 3, 9), 8, 8)
     else: c.creep(1, 3, 7, 12, W, 9, 3, 24); c.creep(1, 3, 7, 12, N, 8, 1, 14)
-    c.age(12); c.litter((0, 4)); c.grow(.5)
+    c.age(12); c.litter((0, 4)); c.grow(.5); c.flanks((0, 4))
     return c
 
 
@@ -163,7 +163,7 @@ PPPPPPP""")
     h.put(4, 9, 14, "laundry_rack[facing=south]"); h.put(0, 5, 14, "ac_outdoor_unit[facing=east]"); h.put(5, 5, 14, "planter[facing=south]")
     h.pipe(6, 14, 1, 3); h.back(4, 2, 14, N, "electric_meter")
     h.big(2, 13, 5, "rooftop_water_tank", S); h.put(5, 13, 10, "tv_antenna[facing=south]"); h.put(1, 13, 11, "laundry_rack[facing=north]")
-    h.age(6, 5, 13); h.litter((0, 4, 8)); h.grow(.5)
+    h.age(6, 5, 13); h.litter((0, 4, 8)); h.grow(.5); h.flanks((0, 4, 8))
     return h
 
 
@@ -314,7 +314,7 @@ PPPPPPPPPPPPPPPP"""
         c.put(3, 5, 10, "sleeping_bag[facing=south]"); c.put(5, 5, 9, "field_stove[facing=south,state=off]"); c.put(4, 5, 8, "water_jerrycan"); c.put(2, 5, 8, "ration_box"); c.put(6, 1, 13, "razor_wire")
     c.tree(1, 13, 6, 2)
     c.creep(1, 3, 10, 11, W, 7, 2, 18); c.creep(1, 3, 10, 11, E, 7, 2, 12)
-    c.age(10); c.litter((0, 4)); c.grow(.5)
+    c.age(10); c.litter((0, 4)); c.grow(.5); c.flanks((0, 4))
     return c
 
 
@@ -366,7 +366,7 @@ PPPPPPPPPPPPPPPP"""
     c.carport(3, 6, 4, 9, 8, tile)
     c.back(4, 6, 8, E, "electric_meter"); c.put(4, 5, 6, "washing_machine[facing=south]")
     c.pent(8, 12, 4, 12, tile); c.pipe(5, 12, 1, 7); c.back(12, 6, 12, N, "window_box_ac"); c.put(1, 1, 4, "oil_drum"); c.put(1, 1, 5, "trash_bags[facing=east]"); c.big(1, 1, 8, "bicycle", E)
-    c.creep(5, 3, 14, 11, E, 7, 3, 20); c.age(12); c.litter((0, 4)); c.grow(.55, .16)
+    c.creep(5, 3, 14, 11, E, 7, 3, 20); c.age(12); c.litter((0, 4)); c.grow(.55, .16); c.flanks((0, 4), long=3)
     return c
 
 

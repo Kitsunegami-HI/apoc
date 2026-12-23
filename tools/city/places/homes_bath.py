@@ -126,14 +126,15 @@ PPPPPPPPPPPPPPPP"""
     for x in (5, 10): c.fill(x, 1, 28, x, 4, 28, "dark_oak_fence")
     for x in (5, 6, 9, 10): c.back(x, 3, 26, N, "noren")
     c.big(1, 1, 29, "bicycle", E); c.put(12, 1, 29, "street_bench[facing=south]"); c.put(13, 1, 27, "trash_bags[facing=south]"); c.put(2, 1, 27, "shrub"); c.put(14, 1, 26, "ac_outdoor_unit[facing=south]") if (14, 1, 26) not in c.cells else None
-    c.tree(1, 27, 5, 1); c.tree(14, 28, 5, 1, "spruce_leaves")
+    c.put(1, 1, 27, "shrub")
     c.pipe(1, 26, 1, 4); c.pipe(14, 26, 1, 4)
     if broken:          # the chimney came down through the roof of the hall
-        c.crumble(9, 9, 9, 4.6, rag=.6); c.rubble(6, 8, 12, 13, 1, .45, .3)
+        painted = {at: b for at, b in c.cells.items() if at[2] in (4, 5) and at[1] < 9}
+        c.crumble(9, 9, 9, 4.6, rag=.6); c.cells.update(painted); c.rubble(6, 8, 12, 13, 1, .45, .3)
         for i, (x, z) in enumerate(((10, 9), (10, 10), (9, 12), (11, 9))): c.put(x, 1, z, STONE)
         c.put(10, 2, 9, STONE)
     c.creep(1, 5, 14, 15, W, 7, 2, 20); c.creep(1, 1, 14, 25, E, 6, 3, 18)
-    c.age(14, 6, 9); c.litter((0,), .04); c.grow(.5)
+    c.age(14, 6, 9); c.litter((0,), .04); c.grow(.5); c.tree(14, 28, 6, 2, "spruce_leaves")
     return c
 
 

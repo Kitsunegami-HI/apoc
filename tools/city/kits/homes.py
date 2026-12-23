@@ -13,6 +13,8 @@ Homes are lower than shops: a storey takes `UP` = 4, three clear and the floor o
               T  tree    y Y  shrub, tall grass      A e L O F C r  air conditioner, gas meter, washing rack, drum, planter, crate, rubbish bags
               U  a step
 Things stand with their back to the nearest wall; `turn` says otherwise, by letter or by cell."""
+import random
+
 from lib import blocks as B
 from lib.canvas import E, N, S, W, Canvas, Place
 
@@ -367,6 +369,26 @@ class Home(Canvas):
                     if k < .3: self.put(x, y, z, f"ash_scorch_decal[facing={q.choice(B.SIDES)}]")
                     elif k < .4: self.put(x, y, z, f"wood_debris[facing={q.choice(B.SIDES)}]")
                     elif k < .46 and y == 1: self.put(x, y, z, f"roof_debris[facing={q.choice(B.SIDES)}]")
+
+    def flanks(self, levels=(0, UP, 2 * UP), sides=(E, W), much=.85, long=4):
+        """Windows in the long blank stretches of the side walls: on a corner lot the street sees them. Its own dice, so that nothing else moves."""
+        q, own = random.Random(self.w * 31 + self.d * 7 + len(self.cells)), {self.wall, self.worn}
+        for side in sides:
+            dx = B.STEP[side][0]
+            for y in levels:
+                run = []
+                for z in range(self.d + 1):
+                    x = next((i for i in (range(self.w) if side == W else range(self.w - 1, -1, -1)) if (i, y + 2, z) in self.cells and B.is_full(self.get(i, y + 2, z))), None) if z < self.d else None
+                    good = x is not None and all(self.name(x, h, z) in own for h in (y + 1, y + 2, y + 3)) and (x + dx, y + 2, z) not in self.cells
+                    good = good and not self.cells.get((x - dx, y + 2, z)) and bool(self.get(x - dx, y, z)) and any((x - dx, h, z) in self.cells for h in range(y + 3, y + 6))
+                    if good and (not run or run[-1][0] == x): run.append((x, z)); continue
+                    for a in range(0, len(run) - long + 1, long + 1):
+                        if q.random() > much: continue
+                        wx, wz = run[min(len(run) - 2, a + q.randint(1, max(1, long - 3)))]
+                        wet = self.name(wx - dx, y, wz) == "clinical_tile"
+                        how = q.choices([c for _, c in self.fate], [k for k, _ in self.fate])[0]
+                        for k in range(1 if wet or q.random() < .4 else 2): self.put(wx, y + 2, wz + k, f"{'window_frosted' if wet else 'window_sliding'}[facing={side},condition={how}]")
+                    run = [(x, z)] if good else []
 
     def age(self, spots=8, size=5, y1=9):
         """Patches of plaster off the walls."""
