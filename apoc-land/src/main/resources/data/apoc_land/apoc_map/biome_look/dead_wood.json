@@ -9,7 +9,7 @@
     "apoc_facility:town_soil": 9,
     "apoc_facility:town_turf": 1
   },
-  "trees": 0.07,
+  "trees": 0.04,
   "canopy": 7,
   "leaves": {
     "apoc_facility:town_leaves_withered": 1

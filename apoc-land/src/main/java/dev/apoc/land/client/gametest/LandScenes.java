@@ -23,12 +23,16 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.tutorial.TutorialSteps;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BiomeTags;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.ChunkPos;
@@ -37,6 +41,10 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
@@ -51,19 +59,23 @@ import org.slf4j.Logger;
 
 /**
  * Development only (excluded from jar): each look of the land nearest the spawn of a fresh ordinary world, at eye height four
- * ways and from the air. {@code ./gradlew :apoc-land:runClient -PlandScenes=<seed>[,...]}; the pictures are {@code
- * <seed>-<look>-<shot>.png} in {@code -PlandOut=<dir>}. The log has how much of the land each look is, how long its chunks
- * took to make and how fast each picture is drawn. {@code -PlandPlain}: the game's own land, looked at from the same places.
+ * ways out in the open, three where its trees are thickest, before one that fell, and from the air. {@code ./gradlew :apoc-land:runClient
+ * -PlandScenes=<seed>[,...]}; the pictures are {@code <seed>-<look>-<shot>.png} in {@code -PlandOut=<dir>}. The log has how
+ * much of the land each look is, how long its chunks took to make, what grows on one and how far one sees between it, and
+ * how fast each picture is drawn. {@code -PlandTime=<ticks>}: the time of day, 5000 if not said. {@code -PlandPlain}: the
+ * game's own land, looked at from the same places.
  */
 @EventBusSubscriber(modid = ApocLand.MODID, value = Dist.CLIENT)
 public final class LandScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final @Nullable String SEEDS = System.getProperty("apoc.land.scenes"), OUT = System.getProperty("apoc.land.out"), ONLY = System.getProperty("apoc.land.only");
+    private static final long TIME = Long.getLong("apoc.land.time", 5000);
     private static final boolean PLAIN = System.getProperty("apoc.land.plain") != null;
     /** How far round the spawn the land is counted, how far a look is searched for, and how fine, in blocks. */
     private static final int COUNTED = 4096, STEP = 32;
     /** Chunks each way that are made and timed; and that must have reached the client before a picture. */
     private static final int SQUARE = 6, SEEN = 7;
+    private static final TagKey<Block> TREES = TagKey.create(Registries.BLOCK, ApocLand.id("trees"));
     private static final int SETTLE_FRAMES = 60, SCENE_TICKS = 60, WAIT_TICKS = 1200, TIMED_FRAMES = 200;
 
     private record Shot(String name, Vec3 eye, Vec3 look) {}
@@ -194,7 +206,7 @@ public final class LandScenes {
         Place to = place;
         server.execute(() -> {
             ServerLevel level = server.overworld();
-            level.setDayTime(5000L);
+            level.setDayTime(TIME);
             level.setWeatherParameters(12000, 0, false, false);
             ChunkPos at = new ChunkPos(to.x() >> 4, to.z() >> 4);
             long from = System.nanoTime();
@@ -202,8 +214,11 @@ public final class LandScenes {
             int made = (2 * SQUARE + 1) * (2 * SQUARE + 1);
             LOG.info(String.format(Locale.ROOT, "Land scenes %d: %s at %d, %d: %d chunks, %.1f ms each", seed, to.look(), to.x(), to.z(), made, (System.nanoTime() - from) / 1e6 / made));
             List<Shot> list = new ArrayList<>();
-            Vec3 eye = eye(level, to.x(), to.z());
+            measure(level, at, to.look());
+            Vec3 eye = eye(level, to.x(), to.z()), among = among(level, to.x(), to.z()), fell = fallen(level, to.x(), to.z());
             for (int i = 0; i < 4; i++) list.add(new Shot(String.valueOf(i + 1), eye, eye.add(20 * Math.cos(0.4 + i * Math.PI / 2), 0.6, 20 * Math.sin(0.4 + i * Math.PI / 2))));
+            if (among != null) for (int i = 0; i < 3; i++) list.add(new Shot("in" + (i + 1), among, among.add(20 * Math.cos(1.2 + i * Math.PI * 2 / 3), 3.2, 20 * Math.sin(1.2 + i * Math.PI * 2 / 3))));
+            if (fell != null) list.add(new Shot("fallen", fell.add(5, 3.4, 5), fell));
             list.add(new Shot("air", eye.add(-46, 42, -46), eye.add(10, -6, 10)));
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                 p.setGameMode(GameType.SPECTATOR);
@@ -220,14 +235,101 @@ public final class LandScenes {
         for (int dx = -24; dx <= 24; dx += 3) for (int dz = -24; dz <= 24; dz += 3) {
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz), worse = level.getHeight(Heightmap.Types.WORLD_SURFACE, x + dx, z + dz) > y + 2 ? 20 : 0;
             for (int a = -4; a <= 4; a += 2) for (int b = -4; b <= 4; b += 2) worse += Math.min(4, Math.abs(level.getHeight(Heightmap.Types.MOTION_BLOCKING, x + dx + a, z + dz + b) - y));
-            if (!level.getFluidState(new net.minecraft.core.BlockPos(x + dx, y - 1, z + dz)).isEmpty()) worse += 100;
+            if (!level.getFluidState(new BlockPos(x + dx, y - 1, z + dz)).isEmpty()) worse += 100;
             // Not in the middle of high grass.
-            for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) if (!level.isEmptyBlock(new net.minecraft.core.BlockPos(x + dx + a, y + 1, z + dz + b))) worse += a == 0 && b == 0 ? 60 : 6;
+            for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) if (!level.isEmptyBlock(new BlockPos(x + dx + a, y + 1, z + dz + b))) worse += a == 0 && b == 0 ? 60 : 6;
             if (worse >= least) continue;
             least = worse;
             best = new Vec3(x + dx + 0.5, y + 1.62, z + dz + 0.5);
         }
         return best;
+    }
+
+    /** The first block over the ground of a column, whatever tree stands on it. */
+    private static int ground(ServerLevel level, int x, int z) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
+        while (at.getY() > level.getMinBuildHeight() && (level.getBlockState(at).is(TREES) || !level.getBlockState(at).blocksMotion())) at.move(0, -1, 0);
+        return at.getY() + 1;
+    }
+
+    /** Where most trunks stand round one within twelve blocks, with room to look between them; null where there are none. */
+    private static @Nullable Vec3 among(ServerLevel level, int x, int z) {
+        Vec3 best = null;
+        int most = 2;
+        for (int dx = -40; dx <= 40; dx += 4) for (int dz = -40; dz <= 40; dz += 4) {
+            int y = ground(level, x + dx, z + dz), trunks = 0;
+            if (!level.getFluidState(new BlockPos(x + dx, y, z + dz)).isEmpty()) continue;
+            for (int a = -12; a <= 12; a++) for (int b = -12; b <= 12; b++) {
+                BlockState there = level.getBlockState(new BlockPos(x + dx + a, y + 2, z + dz + b));
+                boolean near = Math.abs(a) < 3 && Math.abs(b) < 3;
+                if (there.is(BlockTags.LOGS)) trunks += near ? -20 : 1;
+                else if (near && there.blocksMotion()) trunks -= 20;
+            }
+            if (trunks <= most) continue;
+            most = trunks;
+            best = new Vec3(x + dx + 0.5, y + 1.62, z + dz + 0.5);
+        }
+        return best;
+    }
+
+    /** Where a trunk lies with most of it and of its branches about; null if none does near there. */
+    private static @Nullable Vec3 fallen(ServerLevel level, int x, int z) {
+        Vec3 best = null;
+        int most = 4;
+        for (int dx = -60; dx <= 60; dx++) for (int dz = -60; dz <= 60; dz++) {
+            BlockPos at = new BlockPos(x + dx, ground(level, x + dx, z + dz), z + dz);
+            if (!lies(level.getBlockState(at))) continue;
+            int all = 0;
+            for (BlockPos p : BlockPos.betweenClosed(at.offset(-3, -1, -3), at.offset(3, 2, 3))) {
+                BlockState there = level.getBlockState(p);
+                if (lies(there)) all++;
+                else if (there.is(TREES)) all += there.is(BlockTags.LOGS) || there.is(BlockTags.LEAVES) ? -3 : 1;
+            }
+            // From where it is looked at there is to be nothing in the way.
+            if (all <= most || !level.isEmptyBlock(at.offset(5, 3, 5)) || !level.isEmptyBlock(at.offset(3, 2, 3)) || !level.isEmptyBlock(at.offset(4, 3, 4))) continue;
+            most = all;
+            best = at.getCenter();
+        }
+        return best;
+    }
+
+    private static boolean lies(BlockState state) {
+        return state.is(TREES) && state.is(BlockTags.LOGS) && state.getOptionalValue(BlockStateProperties.AXIS).filter(Direction.Axis::isHorizontal).isPresent();
+    }
+
+    /** Logs what trees there are on a chunk, and how far one sees at eye height before a trunk, leaves or the land is in the way. */
+    private static void measure(ServerLevel level, ChunkPos middle, String look) {
+        int[] of = new int[3];
+        ChunkPos.rangeClosed(middle, SQUARE).forEach(c -> {
+            for (LevelChunkSection section : level.getChunk(c.x, c.z).getSections()) section.getStates().count((state, n) -> {
+                if (state.is(TREES)) of[state.is(BlockTags.LEAVES) ? 0 : state.is(BlockTags.LOGS) ? 1 : 2] += n;
+            });
+        });
+        double chunks = (2 * SQUARE + 1) * (2 * SQUARE + 1);
+        List<Double> seen = new ArrayList<>();
+        int[] by = new int[3];
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int dx = -48; dx <= 48; dx += 6) for (int dz = -48; dz <= 48; dz += 6) {
+            int x = middle.getMiddleBlockX() + dx, z = middle.getMiddleBlockZ() + dz;
+            double y = ground(level, x, z) + 1.62;
+            if (!level.getFluidState(at.set(x, y - 1, z)).isEmpty() || level.getBlockState(at).blocksMotion()) continue;
+            for (int i = 0; i < 16; i++) {
+                double far = 1, a = i * Math.PI / 8;
+                for (; far < 64; far += 0.25) {
+                    double px = x + 0.5 + far * Math.cos(a), pz = z + 0.5 + far * Math.sin(a);
+                    BlockState there = level.getBlockState(at.set(px, y, pz));
+                    // A trunk is thinner than its block; a branch hides nothing.
+                    if (there.is(BlockTags.LOGS) ? Math.hypot(px - at.getX() - 0.5, pz - at.getZ() - 0.5) < 0.3 : there.blocksMotion() && (!there.is(TREES) || there.is(BlockTags.LEAVES))) {
+                        if (far <= 40) by[there.is(BlockTags.LEAVES) ? 0 : there.is(BlockTags.LOGS) ? 1 : 2]++;
+                        break;
+                    }
+                }
+                seen.add(far);
+            }
+        }
+        seen.sort(null);
+        LOG.info(String.format(Locale.ROOT, "Land scenes %d: %s has %.0f leaves, %.1f of trunk and %.1f of branch a chunk; sight: %.0f blocks at the median, past 40 in %.0f%% of all directions, before that leaves are in the way in %.0f%%, a trunk in %.0f%%, the land in %.0f%%", seed, look, of[0] / chunks, of[1] / chunks, of[2] / chunks,
+                seen.isEmpty() ? 0 : seen.get(seen.size() / 2), 100.0 * seen.stream().filter(s -> s > 40).count() / Math.max(1, seen.size()), 100.0 * by[0] / Math.max(1, seen.size()), 100.0 * by[1] / Math.max(1, seen.size()), 100.0 * by[2] / Math.max(1, seen.size())));
     }
 
     private static void next(Minecraft mc) {

@@ -90,6 +90,38 @@
   ],
   "trees": [
     {
+      "shape": "spar",
+      "trunk": {
+        "Name": "apoc_facility:bare_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:bare_branch"
+      },
+      "leaves": [],
+      "every": 11,
+      "chance": 0.4,
+      "rest": 0.0,
+      "wide": 48,
+      "lowest": 11,
+      "highest": 18
+    },
+    {
+      "shape": "leaning",
+      "trunk": {
+        "Name": "apoc_facility:bare_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:bare_branch"
+      },
+      "leaves": [],
+      "every": 16,
+      "chance": 0.3,
+      "rest": 0.0,
+      "wide": 48,
+      "lowest": 7,
+      "highest": 11
+    },
+    {
       "shape": "dead",
       "trunk": {
         "Name": "apoc_facility:bare_trunk"
@@ -102,8 +134,8 @@
           "Name": "apoc_facility:town_leaves_withered"
         }
       ],
-      "every": 5,
-      "chance": 0.85,
+      "every": 6,
+      "chance": 0.8,
       "rest": 0.35,
       "wide": 44,
       "lowest": 5,
@@ -119,11 +151,27 @@
       },
       "leaves": [],
       "every": 9,
-      "chance": 0.45,
+      "chance": 0.225,
       "rest": 0.0,
       "wide": 48,
       "lowest": 3,
       "highest": 6
+    },
+    {
+      "shape": "fallen",
+      "trunk": {
+        "Name": "apoc_facility:bare_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:bare_branch"
+      },
+      "leaves": [],
+      "every": 9,
+      "chance": 0.225,
+      "rest": 0.0,
+      "wide": 48,
+      "lowest": 5,
+      "highest": 9
     },
     {
       "shape": "stump",

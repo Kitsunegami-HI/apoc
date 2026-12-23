@@ -30,6 +30,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
@@ -181,14 +182,14 @@ public final class MadeLandGameTests {
     }
 
     /**
-     * A wood made from one end and from the other is the same wood, over the edges of its chunks too: but for a few leaves
-     * where two crowns grow into each other, the first that is there keeping its place, and the game's own mushrooms.
+     * A wood made from one end and from the other is the same wood, over the edges of its chunks too: no block of a tree is
+     * another one. Of what grows below them a few are, where the game has put its mushrooms and its lumps of dirt.
      */
     @GameTest(template = EMPTY, timeoutTicks = 6000)
     public static void theSameLandWhicheverChunkIsFirst(GameTestHelper h) {
         ServerLevel one = TestLand.level(h.getLevel().getServer(), TestLand.ONE), other = TestLand.level(h.getLevel().getServer(), TestLand.OTHER);
         List<String> wrong = new ArrayList<>();
-        for (String name : List.of("mist_wood", "cedar_hills", "dead_wood")) {
+        for (String name : List.of("wild_grass", "mist_wood", "cedar_hills", "dead_wood", "cracked_flats", "ash_waste")) {
             Look look = TestLand.look(one, name);
             ChunkPos middle = TestLand.nearest(one, look.biomes()::contains, 48).orElseThrow();
             List<ChunkPos> chunks = ChunkPos.rangeClosed(middle, LOOK + 1).toList();
@@ -196,7 +197,7 @@ public final class MadeLandGameTests {
             chunks.reversed().forEach(c -> other.getChunk(c.x, c.z));
             int same = 0;
             Map<String, Integer> not = new TreeMap<>();
-            List<BlockPos> where = new ArrayList<>();
+            List<BlockPos> where = new ArrayList<>(), trees = new ArrayList<>();
             for (BlockPos p : BlockPos.betweenClosed(new ChunkPos(middle.x - LOOK, middle.z - LOOK).getBlockAt(0, 0, 0), new ChunkPos(middle.x + LOOK, middle.z + LOOK).getBlockAt(15, 0, 15))) {
                 int low = Math.min(one.getHeight(Heightmap.Types.OCEAN_FLOOR, p.getX(), p.getZ()), other.getHeight(Heightmap.Types.OCEAN_FLOOR, p.getX(), p.getZ())) - 25;
                 for (int y = low; y < low + 60; y++) {
@@ -206,11 +207,13 @@ public final class MadeLandGameTests {
                     else {
                         not.merge(BuiltInRegistries.BLOCK.getKey(a.getBlock()).getPath() + "/" + BuiltInRegistries.BLOCK.getKey(b.getBlock()).getPath(), 1, Integer::sum);
                         where.add(p.atY(y));
+                        if (Stream.of(a, b).anyMatch(s -> wood(s) || LEAVES.contains(s.getBlock()))) trees.add(p.atY(y));
                     }
                 }
             }
             LOG.info("{} made both ways round: {} of our blocks alike, {} not: {}, at {}", name, same, where.size(), not, few(where));
             if (same < 5000 || where.size() * 400 > same) wrong.add(name + ": " + where.size() + " of " + same + " blocks are not the same the other way round: " + not + " at " + few(where));
+            if (!trees.isEmpty()) wrong.add(name + ": its trees are not the same the other way round: " + not + " at " + few(trees));
         }
         h.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         h.succeed();
@@ -218,6 +221,28 @@ public final class MadeLandGameTests {
 
     private static boolean our(BlockState state) {
         return wood(state) || LEAVES.contains(state.getBlock()) || PLANTS.contains(state.getBlock()) || BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace().equals("apoc_facility");
+    }
+
+    /** On the cracked flats reeds stand by water, there are some, and none on dry mud away from it. */
+    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    public static void reedsStandByWater(GameTestHelper h) {
+        ServerLevel level = TestLand.level(h.getLevel().getServer(), TestLand.ONE);
+        Look look = TestLand.look(level, "cracked_flats");
+        ChunkPos middle = TestLand.nearest(level, look.biomes()::contains, 48).orElseThrow();
+        // Far enough round for there to be both.
+        make(level, middle, 7);
+        Block reeds = ours("dead_reeds");
+        int by = 0;
+        List<BlockPos> dry = new ArrayList<>();
+        for (BlockPos p : BlockPos.betweenClosed(new ChunkPos(middle.x - 6, middle.z - 6).getBlockAt(0, 0, 0), new ChunkPos(middle.x + 6, middle.z + 6).getBlockAt(15, 0, 15))) {
+            BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p);
+            if (!level.getBlockState(at).is(reeds)) continue;
+            if (BlockPos.betweenClosedStream(at.offset(-5, -3, -5), at.offset(5, 0, 5)).anyMatch(w -> level.getFluidState(w).is(FluidTags.WATER))) by++;
+            else dry.add(at);
+        }
+        LOG.info("{} reeds by water, {} away from it", by, dry.size());
+        h.assertTrue(by > 20 && dry.isEmpty(), by + " reeds stand by water, and away from it " + few(dry));
+        h.succeed();
     }
 
     /**
