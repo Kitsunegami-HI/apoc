@@ -3,6 +3,7 @@ package dev.apoc.raid.supply;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.lib.data.CodecJsonLoader;
+import dev.apoc.lib.service.SupplyPod;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.search.SearchState;
 import java.util.ArrayList;
@@ -81,18 +82,36 @@ public record SupplyKit(TextColor colour, Ammo ammo, List<Line> crate, List<Line
      * @param spread how much more or less of each thing there may be, as a share of it; what is for each of them is exact
      */
     public List<ItemStack> fill(List<? extends LivingEntity> squad, double spread, RandomSource random) {
-        List<ItemStack> rest = new ArrayList<>();
+        return pack(squad, spread, random, new PodManifest());
+    }
+
+    List<ItemStack> pack(List<? extends LivingEntity> squad, double spread, RandomSource random, PodManifest manifest) {
         List<List<ItemStack>> armed = squad.stream().map(SupplyAmmo::guns).filter(guns -> !guns.isEmpty()).toList();
         double share = armed.isEmpty() ? 0 : ammo.worth * about(spread, random) / armed.size();
+        manifest.recipients(squad);
+        List<ItemStack> rest = new ArrayList<>();
         for (Line line : crate) {
             double count = line.count * about(spread, random);
             int whole = (int) count;
-            rest.addAll(stacks(line.item, Math.max(1, whole + (random.nextDouble() < count - whole ? 1 : 0))));
+            int amount = Math.max(1, whole + (random.nextDouble() < count - whole ? 1 : 0));
+            var stacks = stacks(line.item, amount);
+            rest.addAll(stacks);
+            if (!stacks.isEmpty()) manifest.add(SupplyPod.Kind.SHARED, stacks.getFirst(), ItemStack.EMPTY, amount);
         }
-        for (Line line : person) rest.addAll(stacks(line.item, line.count * squad.size()));
+        for (Line line : person) {
+            var stacks = stacks(line.item, line.count * squad.size());
+            rest.addAll(stacks);
+            if (!stacks.isEmpty()) manifest.add(SupplyPod.Kind.PERSONAL, stacks.getFirst(), ItemStack.EMPTY, line.count * squad.size());
+        }
         for (int magazines = ammo.magazines; ; magazines--) {
+            // Only the last packing attempt is shipped. Keep quotas separate from merged stacks.
+            manifest.resetAmmo();
             List<ItemStack> all = new ArrayList<>();
-            for (List<ItemStack> guns : armed) for (ItemStack gun : guns) all.addAll(SupplyAmmo.buy(gun, share / guns.size(), magazines, ammo, random));
+            for (List<ItemStack> guns : armed) for (ItemStack gun : guns) {
+                var bought = SupplyAmmo.buy(gun, share / guns.size(), magazines, ammo, random);
+                manifest.ammo(gun, bought);
+                all.addAll(bought);
+            }
             rest.forEach(stack -> all.add(stack.copy()));
             List<ItemStack> packed = together(all);
             if (packed.size() <= SearchState.MAX_SLOTS || magazines == 0) return packed;
