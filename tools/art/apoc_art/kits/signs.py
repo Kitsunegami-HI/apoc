@@ -83,11 +83,11 @@ def _verdigris() -> Paint:
 
 def _keysteel() -> Paint:
     """Plate steel painted yellow, most of it still."""
-    p = Paint(3, 3, 'keysteel').fill(tone('#b09a5c'), .52)
+    p = Paint(3, 3, 'keysteel').fill(tone('#96875f'), .50)
     p.lift((p.cloud(18, 'b', octaves=3) - .5) * .07)
     n = p.cloud(9, 'rust', octaves=5, rough=.6)
-    m = step(n, .60, .62)
-    p.lay(RUST, step(n, .48, .61) * .3, .6)
+    m = step(n, .55, .57)
+    p.lay(RUST, step(n, .42, .56) * .34, .6)
     p.lay(RUST, m * .92, np.clip(.42 + (p.cloud(3, 'rl', octaves=3) - .5) * .8, 0, 1))
     p.lift(np.clip(p.shift(m, -.7, -.7) - m, 0, 1) * .10)
     return p
@@ -104,7 +104,7 @@ def _trim() -> Paint:
 
 
 def _oldbrass() -> Paint:
-    p = Paint(3, 3, 'oldbrass').fill(Tone('#2f2919', '#5a5034', '#8a7c54', '#b3a474', '#cdbf96'), .6)
+    p = Paint(3, 3, 'oldbrass').fill(Tone('#2f2919', '#5a5034', '#8a7c54', '#b3a474', '#cdbf96'), .70)
     p.lift((p.cloud(14, 'b', octaves=3) - .5) * .09)
     return p
 
@@ -142,7 +142,7 @@ def _glyph(ch: str, face: str) -> Image.Image:
     im = Image.new('L', (max(8, round(font.getlength(ch))), 84), 0)
     ImageDraw.Draw(im).text((0, 74), ch, font=font, fill=255, anchor='ls')
     im.quantize(16).save(f, optimize=True)
-    return im
+    return Image.open(f).convert('L')                                   # as it is kept, or the first drawing would differ from the next
 
 
 def letters(p, words: str, x: float, y: float, size: float, face: str = 'k', down: bool = False, gap: float = 0, squeeze: float = 1, fit: float = 0, anchor: str = 'middle',
@@ -848,7 +848,7 @@ def shop_sign_barber(k):
         striped = step(side, ends, ends - .6)
         p.lay(tone('#92493f'), step(np.abs(v - 4.5), 4.6, 4.2) * striped * .93, .5)
         p.lay(tone('#465a70'), step(np.abs(v - 17.5), 4.6, 4.2) * striped * .95, .48)
-        p.lay(tone('#38466a'), worn(p, letters(p, '理容', w / 2, m - 23, 40, 'm', gap=16, fat=.5), .04, 'a', 7), .42)
+        p.lay(tone('#38466a'), worn(p, letters(p, '理容', w / 2, m - 21, 36, 'm', gap=7, fat=.4), .04, 'a', 7), .42)
         p.lay(tone('#9b4439'), worn(p, letters(p, 'カット・パーマ・顔そり', w / 2, m + 18.6, 9.6, 'g', fit=82), .04, 'b', 5), .42)
         p.lift((1 - np.abs(p.y / h * 2 - .62)).clip(0, 1) * .05 - step(p.y, h * .72, h) * .10)
         bleach(p, .34, 'top')
@@ -892,7 +892,7 @@ def shop_sign_greengrocer(k):
         w, h = p.w, p.h
         p.lay(tone('#c6bd9b'), .55, .56)
         green = tone('#3f6a48')
-        m = brush(p, letters(p, '青果', 52, 2.2, 39, 'g', gap=5), 'a', .15)
+        m = brush(p, letters(p, '青果', 52, 2.2, 39, 'g', gap=5, fat=-.25), 'a', .06)
         p.lay(green, worn(p, m, .06, 'a', 6) * .97, .46)
         p.lay(tone('#a34a38'), worn(p, brush(p, letters(p, 'やさい', 119, 3.6, 14.4, 'k', soft=.8), 'b', .3), .06, 'b', 5) * .95, .5)
         # a white radish, carrots, a tomato, a cabbage
@@ -947,9 +947,8 @@ def shop_sign_ironmonger(k):
         p.lift((p.cloud(26, 'spangle', octaves=3) - .5) * .06)
         p.lay(tone('#8b9290'), .35, .5)
         ink = tone('#8f3c30')
-        name = letters(p, '金物', 54, 3.6, 46, 'k', gap=4, fat=.3)
+        name = letters(p, '金物', 47, 3.0, 42, 'k', gap=3, fat=.2)
         p.lay(tone('#c4beaa'), worn(p, grow(name, 1.5), .16, 'line', 6) * .85, .55), p.lay(ink, worn(p, name, .06, 'a', 7) * .97, .5)
-        p.lay(tone('#c4beaa'), worn(p, letters(p, '大工道具・錠前', 150, 41, 9.6, 'k', fit=62), .12, 'c', 5) * .9, .6)
         f = p.cloud(17, 'rust', octaves=5, rough=.6) * .7 + step(p.y, 12, 0) * .10 + step(p.h - p.y, 9, 0) * .18
         q = np.quantile(f, .80)
         p.lay(Tone('#6d4a36', '#94694d', '#b18a6b'), step(f, q - .12, q) * .30, .5)
@@ -965,29 +964,28 @@ def shop_sign_ironmonger(k):
     for x in (3, 23.2, 43.4): s.box((x, 1.6, 14.2), (x + 1.6, 14.6, 15), 'plank:#7a6d58', skip=('north',)), s.box((x + .1, 3, 15), (x + 1.5, 4.6, 16), 'browned'), s.box((x + .1, 11.6, 15), (x + 1.5, 13.2, 16), 'browned')
     s.box((.4, 14.8, 11.3), (47.6, 15.3, 14.6), 'tin:#6c6f6a', on={'up': lambda p: mossy(p, .2, 'right'), 'north': lambda p: None})
 
-    def enamel(words, ground, ink, key, small=None):
+    def enamel(words, ground, ink, key, chips=.34, spot=6):
         def on(p):
             w, h = p.w, p.h
             p.lay(tone(ink), np.clip(p.box(1.6, 1.6, w - 1.6, h - 1.6, .2) - p.box(2.8, 2.8, w - 2.8, h - 2.8, .2), 0, 1) * .8, .5)
-            p.lay(tone(ink), worn(p, letters(p, words, w / 2, 4 if small else h / 2 - 8.4, 16.8, 'k', fit=w - 10), .03, key), .5)
-            if small: p.lay(tone(ink), letters(p, small, w / 2, h - 9.6, 7, 'g', fit=w - 10) * .85, .45)
-            flake(p, 6, .34, key, [(4, h / 2, 6), (w - 4, h / 2, 6)], under=Tone('#1f1b19', '#3a302a', '#5b473a'))
+            p.lay(tone(ink), worn(p, letters(p, words, w / 2, h / 2 - 8.4, 16.8, 'k', fit=w - 10), .03, key), .5)
+            flake(p, 5, chips, key, [(4, h / 2, spot), (w - 4, h / 2, spot)], under=Tone('#1f1b19', '#3a302a', '#5b473a'))
             for x in (3.6, w - 3.6): bolt(p, x, h / 2, 1.1, '#77736a')
             weep(p, (3.6, w - 3.6), h / 2, (6, 14), (1, 2.6), strength=.6)
         return on
     s.box((12.2, 7.8, 11.3), (20.4, 13.4, 11.6), {'north': 'enamel:#3f5877', 'all': 'iron'}, on={'north': enamel('合鍵', '#3f5877', '#cfcab4', 'k1')}, detail=2)
     with s.turned(('z', 19, (4.0, 12.8, 11.3)), move=(0, -.2, 0)):       # held by one screw
-        s.box((3.2, 8.2, 11.1), (10.4, 13.6, 11.4), {'north': 'enamel:#c4bca2', 'all': 'iron'}, on={'north': enamel('刃物', '#c4bca2', '#8f3c30', 'k2', '研ぎます')}, detail=2)
+        s.box((3.2, 8.2, 11.1), (10.4, 13.6, 11.4), {'north': 'enamel:#c4bca2', 'all': 'iron'}, on={'north': enamel('刃物', '#c4bca2', '#8f3c30', 'k2', .12, 2.4)}, detail=2)
     # the key: a ring, its stem and bit, in plate steel; it stands off the sheet on two bolts
     z0, z1 = 9.6, 10.2
-    cx, cy = 23.6, 4.3
+    cx, cy = 20.9, 4.3
     def link(poly, name, out=0.0): s.plate(poly, z0 - out, z1 + out, 'keysteel', 'keysteel', behind='browned', solid=False)
     outer, inner = ring(cx, cy, 3.4, 12), ring(cx, cy, 1.9, 12)
     for i in range(12): link([outer[i], outer[(i + 1) % 12], inner[(i + 1) % 12], inner[i]], f'ring {i}')
-    link([(cx - 3.36, cy + .75), (cx - 3.36, cy - .75), (4.4, cy - .75), (4.4, cy + .75)], 'stem')
+    link([(cx - 3.36, cy + .75), (cx - 3.36, cy - .75), (2.6, cy - .75), (2.6, cy + .75)], 'stem')
     link([(cx - 4.0, cy + 1.4), (cx - 4.0, cy - 1.4), (cx - 5.2, cy - 1.4), (cx - 5.2, cy + 1.4)], 'collar', .15)
-    for a, b, d in ((4.8, 6.6, 3.4), (7.3, 8.7, 2.5), (9.4, 11.2, 3.2)): link([(b, cy - .75), (b, cy - d), (a, cy - d), (a, cy - .75)], 'bit')
-    for x in (cx - 2.65, 13): s.cyl('z', (x, cy), .45, 9.3, 12.6, 'iron', sides=6, caps=(True, False))
+    for a, b, d in ((3.0, 4.8, 3.4), (5.5, 6.9, 2.5), (7.6, 9.4, 3.2)): link([(b, cy - .75), (b, cy - d), (a, cy - d), (a, cy - .75)], 'bit')
+    for x in (cx - 2.65, 11.2): s.cyl('z', (x, cy), .45, 9.3, 12.6, 'iron', sides=6, caps=(True, False))
     k.big('shop_sign_ironmonger', (3, 1, 1), s, shape=[(0, 1, 11, 48, 15, 16)])
 
 
@@ -1007,7 +1005,7 @@ def shop_sign_clothes(k):
         p.lay('#a69a93', step(p.cloud(44, 'faded', octaves=3), .3, .8) * .45)
         ghost = row(p, xs[2], '店')
         for x_, ch in zip(xs[:2], '洋品'):                              # the letters' shadows; the wall kept its colour behind them
-            p.lift(-np.clip(p.shift(row(p, x_, ch), 2.2, 3.4), 0, 1) * .16)
+            p.lift(-np.clip(p.shift(row(p, x_, ch), 1.8, 2.8), 0, 1) * .09)
         halo = grow(ghost, 1.0)
         p.lay(tone('#7a4350'), halo * .8, .44)                          # what the letter kept from the sun
         p.lay('#4e463f', np.clip(halo - ghost, 0, 1) * .55)
@@ -1016,10 +1014,9 @@ def shop_sign_clothes(k):
             x_, y_ = (X1 - xs[2]) * K + 7 + g.random() * 25, (Y1 - top) * K + 7 + g.random() * 26
             p.lay('#1c1816', p.disc(x_, y_, 1.1, .3)), p.lay(RUST, p.runs('pin', q, count=1, xs=[x_], top=[y_], length=(8, 20), width=(1, 2)) * .7, .5)
         small = tone('#d0c5ae')
-        p.lay(small, worn(p, letters(p, '婦人服', 158, 4.6, 14, 'm', gap=3, fat=.35), .04, 's1', 5), .6)
-        p.lay(small, worn(p, letters(p, '紳士服', 158, 20, 14, 'm', gap=3, fat=.35), .04, 's2', 5), .6)
-        p.lay(small, worn(p, letters(p, '学生服・ふとん', 158, 37, 8.6, 'g', fit=50), .08, 's3', 5), .5)
-        p.lay(small, worn(p, p.box(130, 4, 131, h - 5, .2), .2, 'rule'), .5)
+        p.lay(small, worn(p, letters(p, '婦人服', 158, 4.4, 18.4, 'm', gap=.6, fat=.2), .04, 's1', 5), .6)
+        p.lay(small, worn(p, letters(p, '紳士服', 158, 27, 18.4, 'm', gap=.6, fat=.2), .04, 's2', 5), .6)
+        p.lay(small, worn(p, p.box(127, 4, 128, h - 5, .2), .2, 'rule'), .5)
         weep(p, (14, 47, 76, 118, 140, 176), 0, (14, 46), (2, 6), '#4d4242', .5); bleach(p, .30)
         flake(p, 7, .30, 'edge', sides=(.6, .9, 1.1, .8))
         seam(p, 94, 0, 94, h, .9, .18)
