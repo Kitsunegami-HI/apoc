@@ -111,7 +111,7 @@ def roof_house(c, x0, z0, x1, z1, y, wall, door, high=4):
 RAILS = ("balcony_railing", "balcony_panel", "catwalk_railing", "mall_glass_railing", "parapet_cap")
 
 
-HUNG = RAILS + ("window_box_ac", "awning_red", "awning_green", "awning_blue", "blade_sign_snack", "blade_sign_clinic", "blade_sign_hotel", "blade_sign_pachinko")
+HUNG = RAILS + ("concrete_pilaster", "window_box_ac", "awning_red", "awning_green", "awning_blue", "blade_sign_snack", "blade_sign_clinic", "blade_sign_hotel", "blade_sign_pachinko")
 
 
 def ruin(c, x, y, z, r, rag=.5, bars=.4):
@@ -159,6 +159,7 @@ def billboard(c, x0, x1, y, z, high, sheet, gone=()):
         for i in range(high):
             if x not in gone: c.put(x, y + 1 + i, z, sheet)
     for i in (1, high): c.fill(x0, y + i, z - 1, x1, y + i, z - 1, "gantry_steel_truss")
+    c.note("closed", x0, y + 1, z - 1, x1, y + high, z)
 
 
 def parapet(c, x0, z0, x1, z1, y, wall, cap=True, rail=None):
@@ -519,7 +520,7 @@ def cafe(w, d, r, find=1, on=0):
 
 EMPTIED = {"steel_bookshelf": "steel_bookshelf[condition=empty]", "medical_file_cabinet": "paper_box_stack", "customs_file_cabinet": "paper_box_stack", "crew_locker": "steel_bookshelf[condition=empty]",
            "magazine_rack": "steel_bookshelf[condition=empty]", "supermarket_shelf": "supermarket_shelf[condition=collapsed]", "cardboard_boxes": "wood_debris", "ration_box": None, "mailbox_bank": None,
-           "shoe_rack": None, "trash_bags": "leaf_litter"}
+           "transit_case": "scattered_papers", "shoe_rack": None, "trash_bags": "leaf_litter"}
 
 
 def trim(p, most):
