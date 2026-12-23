@@ -14,12 +14,12 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
 
-/** The towns, as facility's GameTests need them when there is no apoc-city: land in the world of one generator, as a test says. */
+/** The towns, as facility's GameTests need them when there is no apoc-city: land and highways in the world of one generator, as a test says. */
 @SuppressWarnings("removal") // Bus.MOD, as apoc-fx does: a mod-bus event
 @EventBusSubscriber(modid = ApocFacility.MODID, bus = EventBusSubscriber.Bus.MOD)
 final class StandInTowns implements TownQuery {
     private static ChunkGenerator in;
-    private static Predicate<ChunkPos> land = c -> false;
+    private static Predicate<ChunkPos> land = c -> false, roads = c -> false;
 
     private StandInTowns() {}
 
@@ -29,15 +29,30 @@ final class StandInTowns implements TownQuery {
         if (!ModList.get().isLoaded("apoc_city") && !ModList.get().isLoaded("apoc_land")) ApocServices.provide(TownQuery.KEY, new StandInTowns(), ApocFacility.MODID);
     }
 
-    /** Runs {@code test} with town land where {@code town} says in the world {@code generator} makes, and nowhere else. */
+    /** Runs {@code test} with some chunks taken in the world {@code generator} makes, those {@code taken} says and no others: {@link #with} or {@link #withRoad}. */
+    interface Taking {
+        void with(ChunkGenerator generator, Predicate<ChunkPos> taken, Runnable test);
+    }
+
+    /** By a town. */
     static void with(ChunkGenerator generator, Predicate<ChunkPos> town, Runnable test) {
+        with(generator, town, c -> false, test);
+    }
+
+    /** By a highway. */
+    static void withRoad(ChunkGenerator generator, Predicate<ChunkPos> road, Runnable test) {
+        with(generator, c -> false, road, test);
+    }
+
+    private static void with(ChunkGenerator generator, Predicate<ChunkPos> town, Predicate<ChunkPos> road, Runnable test) {
         in = generator;
         land = town;
+        roads = road;
         try {
             test.run();
         } finally {
             in = null;
-            land = c -> false;
+            land = roads = c -> false;
         }
     }
 
@@ -49,6 +64,11 @@ final class StandInTowns implements TownQuery {
     @Override
     public boolean isTown(ChunkGenerator generator, ChunkPos chunk) {
         return generator == in && land.test(chunk);
+    }
+
+    @Override
+    public boolean isRoad(ChunkGenerator generator, ChunkPos chunk) {
+        return generator == in && roads.test(chunk);
     }
 
     @Override

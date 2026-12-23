@@ -80,6 +80,17 @@ public final class LevelGroundGameTests {
     /** Where a strongpoint would stand, one chunk of it is town land: it stands beside the town, or nowhere. With no land but the town's there is none at all. */
     @GameTest(template = "gametest/empty", batch = "sites", timeoutTicks = 400)
     public static void buildingsKeepOutOfTowns(GameTestHelper h) {
+        keepsOff(h, "a town", StandInTowns::with, StructureStart::getBoundingBox);
+    }
+
+    /** The same where that chunk has a highway, but that the land round the building may reach there. */
+    @GameTest(template = "gametest/empty", batch = "sites", timeoutTicks = 400)
+    public static void buildingsKeepOffHighways(GameTestHelper h) {
+        keepsOff(h, "a highway", StandInTowns::withRoad, start -> BoundingBox.encapsulatingBoxes(start.getPieces().stream().map(StructurePiece::getBoundingBox).toList()).orElseThrow());
+    }
+
+    /** @param all what is to be kept off: the building, or that and the land made to meet it */
+    private static void keepsOff(GameTestHelper h, String what, StandInTowns.Taking taking, Function<StructureStart, BoundingBox> all) {
         RegistryAccess registries = h.getLevel().registryAccess();
         ChunkGenerator land = registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.NORMAL).value().overworld().orElseThrow().generator();
         Structure structure = registries.registryOrThrow(Registries.STRUCTURE).get(ApocFacility.id("strongpoint"));
@@ -93,17 +104,21 @@ public final class LevelGroundGameTests {
                 StructureStart start = site.apply(at);
                 if (!start.isValid()) continue;
                 stand++;
-                BoundingBox box = start.getBoundingBox();
-                ChunkPos town = new ChunkPos(box.maxX() >> 4, box.minZ() >> 4);
-                StandInTowns.with(land, town::equals, () -> {
+                BoundingBox box = all.apply(start);
+                ChunkPos taken = new ChunkPos(box.maxX() >> 4, box.minZ() >> 4), beside = new ChunkPos(taken.x + 1, taken.z);
+                taking.with(land, taken::equals, () -> {
                     StructureStart moved = site.apply(at);
-                    h.assertTrue(!moved.isValid() || !moved.getBoundingBox().intersects(town.getMinBlockX(), town.getMinBlockZ(), town.getMaxBlockX(), town.getMaxBlockZ()),
-                            "it stands on the town at " + town + ": " + (moved.isValid() ? moved.getBoundingBox() : ""));
+                    h.assertTrue(!moved.isValid() || !all.apply(moved).intersects(taken.getMinBlockX(), taken.getMinBlockZ(), taken.getMaxBlockX(), taken.getMaxBlockZ()),
+                            "it stands on " + what + " at " + taken + ": " + (moved.isValid() ? all.apply(moved) : ""));
                 });
-                StandInTowns.with(land, c -> true, () -> h.assertTrue(!site.apply(at).isValid(), "it stands in the middle of a town at " + at));
+                taking.with(land, beside::equals, () -> {
+                    StructureStart same = site.apply(at);
+                    h.assertTrue(same.isValid() && all.apply(same).equals(box), "with " + what + " beside it at " + beside + " it does not stand at " + box);
+                });
+                taking.with(land, c -> true, () -> h.assertTrue(!site.apply(at).isValid(), "with nothing round it but " + what + " it stands at " + at));
             }
         }
-        h.assertTrue(stand > 0, "none stands, town or not");
+        h.assertTrue(stand > 0, "none stands, with or without " + what);
         h.succeed();
     }
 

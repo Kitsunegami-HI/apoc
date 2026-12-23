@@ -45,7 +45,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * <p>So a building may stand a chunk nearer to the next than the set's {@code separation} says, and so may that one.
  *
  * <p>Never in a town ({@link TownQuery}), whose streets and houses are there before it and would be under it; nor so near
- * one that the land made to meet the building would bury them.
+ * one that the land made to meet the building would bury them. Nor where a highway runs from town to town; beside one it
+ * may be, for a highway's deck is no land and stays as it is.
  *
  * <p>A building bigger than a cell of its structure set says so with {@code room} ({@link Room}): the buildings round it
  * would otherwise stand on it.
@@ -175,7 +176,7 @@ public final class LevelGroundStructure extends Structure {
             }
             BoundingBox box = reach[0].moved(chunk.getMinBlockX(), 0, chunk.getMinBlockZ());
             if (room.isPresent() && !room.get().clear(c, box)) return Optional.empty();
-            if (TownQuery.get().touches(c.chunkGenerator(), adjustBoundingBox(box))) return Optional.empty();
+            if (TownQuery.get().touches(c.chunkGenerator(), adjustBoundingBox(box)) || TownQuery.get().touchesRoad(c.chunkGenerator(), box)) return Optional.empty();
             int[] ground = ground(c, box, looked);
             if (ground == null) return Optional.empty();
             if (earthwork.isEmpty()) return Optional.of(pieces == null ? stub : new GenerationStub(stub.position(), Either.right(pieces)));
