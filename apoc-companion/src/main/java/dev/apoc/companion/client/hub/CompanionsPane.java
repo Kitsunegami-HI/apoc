@@ -1,5 +1,6 @@
 package dev.apoc.companion.client.hub;
 
+import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Outfit;
 import dev.apoc.companion.hub.HubActions;
@@ -26,8 +27,8 @@ import net.minecraft.world.entity.Entity;
  * client has her (a plain card otherwise), her name and specialty, how she is and her health, on duty or off, what she
  * holds and what kind of gun it is, the rounds in it and those she carries for it, the medicine she carries, where she is
  * (with him, so far that way, in another dimension, or where she was last seen), her order and what she wears; waiting to
- * be rescued, what that means; in the infirmary, her revival fee; resting, how long is left. Buttons: her other outfit, on
- * or off duty, her equipment screen when she is near; giving up her rescue (while she waits for it) and paying her revival
+ * be rescued, what that means; in the infirmary, her revival fee; resting, how long is left. Buttons: her outfits, to pick
+ * one from, on or off duty, her equipment screen when she is near; giving up her rescue (while she waits for it) and paying her revival
  * fee (while she lies in the infirmary for it, and he can pay), each greyed with why otherwise.
  */
 final class CompanionsPane {
@@ -63,6 +64,7 @@ final class CompanionsPane {
                 .dimmed(m -> !m.onDuty() || m.state() == HubView.State.AWAY)
                 .onSelect(m -> {
                     selected = m.id();
+                    screen.outfits().shut();
                     refresh();
                 }));
         Rect later = right.bottom(bh), now = right.withoutBottom(bh + gap).bottom(bh);
@@ -70,7 +72,14 @@ final class CompanionsPane {
         figure = top.left(Math.min(64, top.width() / 3));
         info = top.withoutLeft(figure.width() + gap);
         Rect[] three = SquadPane.row(now, 3, gap), two = SquadPane.row(later, 2, gap);
-        outfit = screen.add(new UiButton(three[0], Component.translatable("apoc_companion.outfit"), b -> act(HubActions.Kind.OUTFIT))
+        // Where it opens upwards, beside her figure, so she is seen.
+        int above = info.x();
+        outfit = screen.add(new UiButton(three[0], Component.translatable("apoc_companion.outfit"), b -> {
+            HubView.Mate m = mate();
+            if (m == null) return;
+            CompanionEntity her = seen(m);
+            screen.outfits().toggle(three[0], above, her != null ? her.character() : ApocCompanion.id(m.who()), () -> worn(m), o -> HubClient.wear(m.id(), o));
+        })
                 .tooltip(Component.translatable("apoc_companion.outfit.tooltip")));
         duty = screen.add(new UiButton(three[1], Component.translatable("apoc_companion.hub.duty.on"), b -> {
             HubView.Mate m = mate();
@@ -105,8 +114,15 @@ final class CompanionsPane {
         list.rows(v.mates());
         HubView.Mate pick = list.rows().stream().filter(m -> m.id().equals(selected)).findFirst().orElse(list.rows().getFirst());
         list.select(pick);
+        if (!pick.id().equals(selected)) screen.outfits().shut();
         selected = pick.id();
         refresh();
+    }
+
+    /** What {@code m} wears as the last view has it. */
+    private static Outfit worn(HubView.Mate m) {
+        HubView v = HubClient.view();
+        return v == null ? m.outfit() : v.mate(m.id()).orElse(m).outfit();
     }
 
     private @Nullable HubView.Mate mate() {
@@ -124,6 +140,7 @@ final class CompanionsPane {
         revive.enabledUnless(m.state() != HubView.State.INFIRMARY ? Component.translatable("apoc_companion.hub.revive.not_dead")
                 : m.canPay() ? null : Component.translatable("apoc_companion.hub.revive.poor", m.fee()));
         outfit.enabledUnless(cannot);
+        if (cannot != null) screen.outfits().shut();
         duty.setMessage(Component.translatable(m.onDuty() ? "apoc_companion.hub.duty.off" : "apoc_companion.hub.duty.on"));
         duty.enabledUnless(cannot != null ? cannot : !m.onDuty() && v.room() == 0 ? Component.translatable("apoc_companion.duty.full", m.name()) : null);
         equipment.enabledUnless(m.inReach() ? null : Component.translatable("apoc_companion.hub.equipment.far", m.name()));
@@ -154,7 +171,7 @@ final class CompanionsPane {
         Rect inside = figure.inset(2);
         if (her != null) {
             InventoryScreen.renderEntityInInventoryFollowsMouse(g, inside.x(), inside.y(), inside.right(), inside.bottom(),
-                    Math.max(16, inside.height() / 2), 0.0625F, mouseX, mouseY, her);
+                    Math.max(16, inside.height() / 2), 0.0625F, screen.pointerX(), screen.pointerY(), her);
         } else {
             // A plain card: her name, and that she is not here to see.
             UiDraw.textIn(g, m.name(), new Rect(inside.x(), inside.centreY() - LINE, inside.width(), LINE), skin.colour(UiSkin.TITLE), UiDraw.Align.CENTRE);

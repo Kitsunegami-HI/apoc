@@ -41,8 +41,8 @@ import net.neoforged.neoforge.items.SlotItemHandler;
  * apoc-gear's ({@link CarrierSlot}), so her owner's client is sent what is in them while he has this open.
  */
 public final class CompanionMenu extends AbstractContainerMenu {
-    /** Menu button: put her other outfit on. */
-    public static final int CHANGE_OUTFIT = 0;
+    /** Menu buttons from this one on: put an outfit on her, one button each ({@link #outfitButton}). */
+    private static final int CHANGE_OUTFIT = 0;
 
     static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET,
             EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND};
@@ -117,12 +117,17 @@ public final class CompanionMenu extends AbstractContainerMenu {
         return (owner == null || owner.equals(player.getUUID())) && player.distanceToSqr(companion) < 8 * 8;
     }
 
+    /** The menu button that puts {@code outfit} on her. */
+    public static int outfitButton(Outfit outfit) {
+        return CHANGE_OUTFIT + outfit.ordinal();
+    }
+
     /** Her look (the outfit) is her owner's to choose: only he has her screen ({@link #stillValid}). */
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (id != CHANGE_OUTFIT || companion == null || !stillValid(player)) return false;
-        companion.setOutfit(companion.outfit().next());
-        companion.say(companion.outfit() == Outfit.SHOP ? Lines.OUTFIT_SHOP : Lines.OUTFIT_FIELD);
+        int outfit = id - CHANGE_OUTFIT;
+        if (outfit < 0 || outfit >= Outfit.values().length || companion == null || !stillValid(player)) return false;
+        Outfit.values()[outfit].putOn(companion);
         return true;
     }
 

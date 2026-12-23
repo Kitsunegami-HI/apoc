@@ -1,5 +1,6 @@
 package dev.apoc.companion.client.hub;
 
+import dev.apoc.companion.client.OutfitList;
 import dev.apoc.lib.client.StatusPanel;
 import dev.apoc.lib.event.StatusPanelsEvent;
 import dev.apoc.ui.client.Panel;
@@ -53,6 +54,10 @@ public final class HubScreen extends UiScreen {
     private @Nullable Tab laidOut;
     private int ticks;
     private @Nullable Rect noticeBox;
+    /** The companions tab's list of outfits, over everything while it is open. */
+    private final OutfitList outfits = new OutfitList();
+    /** Where the mouse is, also while the list keeps it from what is under it. */
+    private int pointerX, pointerY;
 
     public HubScreen() {
         super(Component.translatable("apoc_companion.hub.title"));
@@ -78,6 +83,7 @@ public final class HubScreen extends UiScreen {
 
     @Override
     protected void init() {
+        outfits.shut();
         UiSkin skin = UiSkin.get();
         Panel panel = addPanel(new Panel(Rect.centred(width, height, Math.min(width - 16, WIDTH), Math.min(height - 16, HEIGHT)), title));
         addRenderableWidget(UiButton.close(panel, this::onClose));
@@ -99,6 +105,25 @@ public final class HubScreen extends UiScreen {
             case COMPANIONS -> companions.layout(area);
         }
         addDrawn((g, mouseX, mouseY, partialTick) -> drawNotice(g));
+        addDrawn((g, mouseX, mouseY, partialTick) -> outfits.render(g, pointerX, pointerY));
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        pointerX = mouseX;
+        pointerY = mouseY;
+        boolean listed = outfits.isOver(mouseX, mouseY);
+        super.render(g, listed ? -1 : mouseX, listed ? -1 : mouseY, partialTick);
+    }
+
+    @Override
+    public boolean mouseClicked(double x, double y, int button) {
+        return outfits.mouseClicked(x, y, button) || super.mouseClicked(x, y, button);
+    }
+
+    @Override
+    public boolean mouseReleased(double x, double y, int button) {
+        return outfits.mouseReleased() || super.mouseReleased(x, y, button);
     }
 
     /** A new view from the server. */
@@ -122,6 +147,7 @@ public final class HubScreen extends UiScreen {
 
     @Override
     public boolean keyPressed(int key, int scanCode, int modifiers) {
+        if (outfits.keyPressed(key)) return true;
         if (!typing() && HubKey.KEY.matches(key, scanCode)) {
             onClose();
             return true;
@@ -146,6 +172,18 @@ public final class HubScreen extends UiScreen {
 
     <T extends GuiEventListener & Renderable & NarratableEntry> T add(T widget) {
         return addRenderableWidget(widget);
+    }
+
+    OutfitList outfits() {
+        return outfits;
+    }
+
+    int pointerX() {
+        return pointerX;
+    }
+
+    int pointerY() {
+        return pointerY;
     }
 
     void draw(Renderable drawn) {

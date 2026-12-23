@@ -3,7 +3,6 @@ package dev.apoc.companion.hub;
 import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.CompanionMenu;
-import dev.apoc.companion.Lines;
 import dev.apoc.companion.Outfit;
 import dev.apoc.companion.rescue.Rescues;
 import dev.apoc.lib.event.PlayerActionEvent;
@@ -21,7 +20,7 @@ import net.minecraft.world.SimpleMenuProvider;
  * What the integrated screen's buttons do, on the server. Each posts the lib's {@code PlayerActionEvent} first
  * ({@code apoc_companion:hub/<action>}; apoc-medical refuses them all to a player who is down or out cold), then: the
  * squad's through the lib's {@link SquadControl} (apoc-raid's rules); a companion's only for her owner: on or off duty
- * ({@link Duty}), her other outfit (while she can act), her equipment screen (near her, as her own screen keeps to), giving
+ * ({@link Duty}), the outfit he picks for her (while she can act), her equipment screen (near her, as her own screen keeps to), giving
  * up her rescue while she waits for it, and paying her revival fee while she lies in the infirmary for it ({@link Rescues}).
  */
 public final class HubActions {
@@ -40,8 +39,16 @@ public final class HubActions {
 
     private HubActions() {}
 
-    /** {@code player} pressed {@code kind}, about {@code target} (a player or a companion) where it is about one. */
+    /** {@link #act(ServerPlayer, Kind, Optional, Optional)}, for every button but the outfits'. */
     public static SquadControl.Outcome act(ServerPlayer player, Kind kind, Optional<UUID> target) {
+        return act(player, kind, target, Optional.empty());
+    }
+
+    /**
+     * {@code player} pressed {@code kind}, about {@code target} (a player or a companion) where it is about one; {@code outfit}
+     * is the one picked, for {@link Kind#OUTFIT}.
+     */
+    public static SquadControl.Outcome act(ServerPlayer player, Kind kind, Optional<UUID> target, Optional<Outfit> outfit) {
         if (!player.isAlive() || player.isSpectator()) return no("apoc_companion.hub.refused");
         PlayerActionEvent check = PlayerActionEvent.check(player, kind.action());
         if (check.isCanceled()) return SquadControl.Outcome.no(check.reason() != null ? check.reason() : Component.translatable("apoc_companion.hub.refused"));
@@ -56,21 +63,20 @@ public final class HubActions {
             case LEAVE -> squads.leave(player);
             case KICK -> target.isEmpty() ? no("apoc_companion.hub.refused") : squads.kick(player, target.get());
             case DUTY_ON, DUTY_OFF -> target.isEmpty() ? no("apoc_companion.hub.refused") : Duty.set(player, target.get(), kind == Kind.DUTY_ON);
-            case OUTFIT -> outfit(player, target);
+            case OUTFIT -> outfit.isEmpty() ? no("apoc_companion.hub.refused") : outfit(player, target, outfit.get());
             case EQUIPMENT -> equipment(player, target);
             case GIVE_UP -> target.isEmpty() ? no("apoc_companion.hub.refused") : Rescues.giveUp(player, target.get());
             case REVIVE -> target.isEmpty() ? no("apoc_companion.hub.refused") : Rescues.pay(player, target.get());
         };
     }
 
-    /** Her other outfit, as her equipment screen's button does: hers, loaded and able to act. */
-    private static SquadControl.Outcome outfit(ServerPlayer player, Optional<UUID> target) {
+    /** {@code outfit} on her, as her equipment screen's list does: hers, loaded and able to act. */
+    private static SquadControl.Outcome outfit(ServerPlayer player, Optional<UUID> target, Outfit outfit) {
         CompanionEntity her = his(player, target);
         if (her == null) return no("apoc_companion.duty.not_yours");
         if (!Duty.canAct(her)) return SquadControl.Outcome.no(Component.translatable("apoc_companion.duty.cannot_act", her.getDisplayName()));
-        her.setOutfit(her.outfit().next());
-        her.say(her.outfit() == Outfit.SHOP ? Lines.OUTFIT_SHOP : Lines.OUTFIT_FIELD);
-        return SquadControl.Outcome.done(Component.translatable("apoc_companion.hub.outfit.changed", her.getDisplayName(), her.outfit().label(her.character().getPath())));
+        outfit.putOn(her);
+        return SquadControl.Outcome.done(Component.translatable("apoc_companion.hub.outfit.changed", her.getDisplayName(), outfit.label(her.character().getPath())));
     }
 
     /** Her equipment screen, if she is near enough for it ({@link HubViews#inReach}). */

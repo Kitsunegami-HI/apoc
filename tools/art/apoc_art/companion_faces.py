@@ -1376,7 +1376,7 @@ def build(src: dict, outfit: str, game_animations: dict):
     # clips: the resident one that hides what is hidden, then the faces
     anims = OrderedDict(game_animations['animations'])
     new = [('face_rest', rest_keys(hidden), 1.0)] + [(n, clip_keys(s, k), s['length']) for n, s in FACES.items()]
-    if outfit == 'field':  # only her field clothes take gear (the companion spec, section 4)
+    if outfit == 'field':  # her trader's clothes take no gear (the companion spec, section 4)
         new.append((HELMET_CLIP, helmet_fit(p), 1.0))
     names = {g['name'] for g in d['groups']}
     for name, keys, length in new:
