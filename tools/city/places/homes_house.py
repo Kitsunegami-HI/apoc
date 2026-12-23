@@ -103,9 +103,9 @@ def pencil(c, k, wall, x0=0, left="lived"):
     """The eighties: seven wide, three storeys, flat on top; the car lives in the ground floor behind a shutter."""
     h = Home(7, 16, f"pencil {k}", wall, left=left, fence=("town_block_wall",))
     h.plan("""
-  A e  
+  A    
        
-       
+     e 
 ##0#D##
 #b'%..#
 #w'%..#
@@ -163,7 +163,7 @@ PPPPPPP""")
     h.put(4, 9, 14, "laundry_rack[facing=south]"); h.put(0, 5, 14, "ac_outdoor_unit[facing=east]"); h.put(5, 5, 14, "planter[facing=south]")
     h.pipe(6, 14, 1, 3); h.back(4, 2, 14, N, "electric_meter")
     h.big(2, 13, 5, "rooftop_water_tank", S); h.put(5, 13, 10, "tv_antenna[facing=south]"); h.put(1, 13, 11, "laundry_rack[facing=north]")
-    h.age(6, 5, 13); h.litter((0, 4, 8)); h.grow(.5); h.flanks((0, 4, 8))
+    h.age(6, 5, 13); h.litter((0, 4, 8)); h.grow(.5); h.flanks((0, 4, 8), much=1, long=3)
     return h
 
 
@@ -172,9 +172,9 @@ def shack(c, k, wall, tile, x0=8, left="lived"):
     h = Home(8, 16, f"shack {k}", wall, left=left, inner="pier_timber_planks", fence=("town_corrugated_rust",))
     h.plan("""
 HHHH  HH
-    e   
- A      
         
+ A      
+    e   
 ##0##D##
 #b'%..k#
 #c'%..s#
@@ -208,6 +208,7 @@ PPPPPPPP""")
     h.up(1, 11, N)
     h.roof(0, 4, 7, 13, 8, "low", tile, courses=3, ends=0)
     for x in range(0, 8): h.put(x, 4, 14, f"{tile}_stairs[facing=north]")
+    h.flanks((0, 4), long=3)
     h.swap(5, 1, 4, 7, 8, 13, wall, "town_corrugated_rust") if k % 2 else h.swap(0, 5, 13, 7, 8, 13, wall, "town_corrugated_blue")
     h.back(4, 7, 14, N, "window_box_ac"); h.put(3, 1, 14, "planter[facing=south]"); h.back(6, 5, 14, S, "balcony_railing"); h.back(5, 5, 14, S, "balcony_railing")
     h.litter((0, 4)); h.grow(.55)
