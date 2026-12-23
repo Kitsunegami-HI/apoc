@@ -566,7 +566,7 @@ def tube(s: Grown, joints: list[tuple], paint, name: str, u0: float, v0: float, 
 
 ARMS = [Arm((-59, -21.8), 43.08, 40, .98, True, -2, wall=True), Arm((57, 42), 44, 43, 1.1, sway=3, wall=True), Arm((84, 90), 40, 47, 1.2, True, -4), Arm((125, 134), 47, 38, 1.0, sway=5),
         Arm((168, 180), 40, 47, 1.2, True, 4), Arm((212, 207), 41, 36, .95, sway=-4), Arm((256, 270), 40, 45, 1.12, True, 4), Arm((298, 311), 48, 41, 1.05, sway=-5),
-        Arm((50, 66), 43, 11, 1.0, from_=29), Arm((131, 112), 44, 9, .95, from_=31), Arm((174, 158), 44, 11, 1.0, from_=30), Arm((303, 290), 43, 10, .9, from_=30), Arm((209, 226), 43, 8, .85, from_=30)]
+        Arm((52, 68), 43, 10.4, 1.0, from_=29), Arm((131, 112), 44, 9, .95, from_=31), Arm((174, 158), 44, 11, 1.0, from_=30), Arm((303, 290), 43, 10, .9, from_=30), Arm((209, 226), 43, 8, .85, from_=30)]
 
 
 def hollow(s: Grown, rings, bark, inside, **kw) -> None:
@@ -749,7 +749,7 @@ def tassel(s: Grown, at, way_, name: str, long: float = 9.5) -> None:
 def girdle(s: Grown) -> None:
     """The thick straw rope of a tree that is a god's, white paper and straw hanging from it: put on every new year, the last time thirty years ago."""
     high = lambda a: 27.5 + 2.4 * math.cos(a + 2.6) + .7 * math.cos(3 * a)
-    rope(s, SIDES, 24, (24, 0, 24), high, ((-3.6, 4.2), (2.9, 2.2), (3.1, -1.8), (-3.6, -4)), 32)
+    rope(s, SIDES, 24.12, (24, 0, 24), high, ((-3.6, 4.2), (2.9, 2.2), (3.1, -1.8), (-3.6, -4)), 32)
     r = np.random.default_rng(seed_of('girdle'))
     for i, turn in enumerate((8, 41, 83, 128, 171, 214, 256, 300, 334)):
         a = math.radians(turn + r.uniform(-5, 5))
