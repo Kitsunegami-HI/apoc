@@ -961,7 +961,7 @@ def audit_blockstates(cells: dict, in_bounds_fn) -> None:
                             errors.append(f"Double door@{pos} and {(x+sdx, y, z+sdz)} share same hinge={props.get('hinge')}")
 
         # 5. Walkable bottom stairs
-        elif name.endswith("_stairs") and props.get("half", "bottom") == "bottom":
+        elif name.endswith("_stairs") and props.get("half", "bottom") == "bottom" and not name.startswith("apoc_facility:roof_"):
             dx, _, dz = DIR_VEC[f]
             if blocked(x, y + 1, z) or blocked(x, y + 2, z):
                 errors.append(f"Stair@{pos} f={f} lacks 2-block headroom")

@@ -14,7 +14,8 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from jigsaw_writer import VoxelWorld, _write_sparse_nbt  # noqa: E402
-from nbt_writer import FULL_CUBE_BLOCKS, INDESTRUCTIBLE_BLOCKS, loot_marks  # noqa: E402
+from coast_rooms import pier  # noqa: E402
+from nbt_writer import FULL_CUBE_BLOCKS, INDESTRUCTIBLE_BLOCKS  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 STRUCT_PATH = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/structure/fishing_pier/main.nbt"
@@ -38,7 +39,7 @@ def build_fishing_pier() -> VoxelWorld:
     # Cobblestone/gravel village lane running south to the pier
     for z in range(0, 16):
         for x in range(14, 21):
-            w.set(x, 0, z, "minecraft:cobblestone" if (x + z) % 3 != 0 else "minecraft:gravel")
+            w.set(x, 0, z, "minecraft:gravel" if x in (14, 20) and (x + z) % 3 else "apoc_facility:sidewalk_paver")
         w.fill(14, 1, z, 20, 12, z, "minecraft:air")
     # Shore path branches to cottage & market stall
     w.fill(12, 0, 7, 14, 0, 10, "minecraft:gravel")
@@ -47,89 +48,65 @@ def build_fishing_pier() -> VoxelWorld:
     w.fill(0, 1, 15, 35, 10, 15, "minecraft:air")
 
     # --- 2. West Fisherman's Cottage (X=3..12, Z=3..12, Y=0..9) ---
-    w.fill(3, -6, 3, 12, 0, 12, "minecraft:cobblestone")
+    w.fill(3, -6, 3, 12, 0, 12, "apoc_facility:town_block_wall")
     w.fill(4, 0, 4, 11, 0, 11, "minecraft:spruce_planks")
-    # Stone plinth + spruce plank walls
-    w.fill(3, 1, 3, 12, 1, 12, "minecraft:stone_bricks")
-    w.fill(3, 2, 3, 12, 4, 12, "minecraft:spruce_planks")
+    # Block plinth, boarded walls
+    w.fill(3, 1, 3, 12, 1, 12, "apoc_facility:town_block_wall")
+    w.fill(3, 2, 3, 12, 4, 12, "apoc_facility:town_wood_siding")
     w.clear_air(4, 1, 4, 11, 4, 11)
     # Corner log pillars
     for cx in (3, 12):
         for cz in (3, 12):
             w.fill(cx, 1, cz, cx, 4, cz, "minecraft:spruce_log", {"axis": "y"})
-    # Pitched gable roof along Z
+    # Gables; the tiles are laid with the rooms
     for step in range(5):
         y = 5 + step
-        w.fill(2 + step, y, 2, 2 + step, y, 13, "minecraft:dark_oak_planks")
-        w.fill(13 - step, y, 2, 13 - step, y, 13, "minecraft:dark_oak_planks")
         if step < 4:
-            w.fill(3 + step, y, 3, 12 - step, y, 3, "minecraft:spruce_planks")
-            w.fill(3 + step, y, 12, 12 - step, y, 12, "minecraft:spruce_planks")
+            w.fill(3 + step, y, 3, 12 - step, y, 3, "apoc_facility:town_wood_siding")
+            w.fill(3 + step, y, 12, 12 - step, y, 12, "apoc_facility:town_wood_siding")
     # Ceiling planks & warm hanging lantern
     w.fill(4, 5, 4, 11, 5, 11, "minecraft:spruce_planks")
     w.set(8, 4, 8, "minecraft:lantern", {"hanging": "true", "waterlogged": "false"})
-    # Windows & front door facing east onto village lane
-    w.set(7, 2, 12, "minecraft:glass_pane")
-    w.set(8, 2, 12, "minecraft:glass_pane")
-    w.set(7, 2, 3, "minecraft:glass_pane")
-    w.set(3, 2, 8, "minecraft:glass_pane")
+    # Front door facing east onto the lane
     w.place_door(12, 1, 8, "minecraft:spruce_door", "east")
-    w.set(13, 0, 8, "minecraft:cobblestone")
+    w.set(13, 0, 8, "apoc_facility:sidewalk_paver")
     # Brick chimney hearth
-    w.fill(4, 1, 4, 5, 9, 5, "minecraft:cobblestone")
+    w.fill(4, 1, 4, 5, 9, 5, "apoc_facility:town_block_wall")
     w.set(5, 1, 5, "minecraft:campfire", {"facing": "east", "lit": "true", "signal_fire": "false", "waterlogged": "false"})
     w.set(5, 2, 5, "minecraft:air")
-    # Cottage table & chairs
-    w.set(8, 1, 6, "apoc_facility:mess_table", {"facing": "south"})
-    w.set(8, 1, 7, "apoc_facility:mess_bench", {"facing": "north"})
-    # Cottage unlocked containers (3)
-    w.set(4, 1, 10, "apoc_facility:crew_locker", {"facing": "east"}, loot_marks(base=14))
-    w.set(10, 1, 4, "apoc_facility:ration_box", {"facing": "west"}, loot_marks(base=12))
-    w.set(10, 1, 11, "apoc_facility:first_aid_kit", {"facing": "north"}, loot_marks(base=15))
     # Exterior signage & life ring on south cottage wall (Z=12)
     w.set(10, 3, 13, "apoc_facility:port_wayfinding_sign", {"facing": "south", "symbol": "pier"})
     w.set(5, 2, 13, "apoc_facility:life_ring_cabinet", {"facing": "south"})
-    # Yard drying racks & nets
-    w.set(6, 1, 14, "apoc_facility:fish_drying_rack", {"facing": "south"})
-    w.set(9, 1, 14, "apoc_facility:fishing_net_pile", {"facing": "south"})
 
     # --- 3. East Fishmonger Stall & Tackle Repair Shed (X=22..32, Z=3..13) ---
-    w.fill(22, -6, 3, 32, 0, 13, "minecraft:cobblestone")
+    w.fill(22, -6, 3, 32, 0, 13, "apoc_facility:quay_concrete")
     w.fill(26, 0, 4, 31, 0, 12, "apoc_facility:pier_timber_planks")
     # Open market stall (X=22..25, Z=4..12) with spruce posts & slab awning
     for pz in (4, 8, 12):
         w.fill(22, 1, pz, 22, 3, pz, "minecraft:spruce_fence")
     w.fill(22, 4, 3, 25, 4, 13, "apoc_facility:pier_timber_slab", {"type": "bottom"})
-    w.set(23, 1, 5, "apoc_facility:fish_drying_rack", {"facing": "west"})
-    w.set(23, 1, 7, "apoc_facility:fish_drying_rack", {"facing": "west"})
-    w.set(23, 1, 10, "apoc_facility:fish_drying_rack", {"facing": "west"})
-    w.set(24, 1, 12, "apoc_facility:fishing_net_pile", {"facing": "west"})
-    w.set(24, 1, 4, "apoc_facility:coiled_mooring_rope", {"facing": "west"})
-    w.set(22, 4, 6, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    w.set(23, 3, 8, "minecraft:lantern", {"hanging": "true", "waterlogged": "false"})
     # Enclosed Tackle & Repair Shed (X=25..32, Z=3..13)
-    w.fill(25, 1, 3, 32, 1, 13, "minecraft:stone_bricks")
-    w.fill(25, 2, 3, 32, 4, 13, "minecraft:spruce_planks")
+    w.fill(25, 1, 3, 32, 1, 13, "apoc_facility:town_block_wall")
+    w.fill(25, 2, 3, 32, 5, 13, "apoc_facility:town_corrugated_rust")
     w.clear_air(26, 1, 4, 31, 4, 12)
-    # Sloped shed roof (face-connected with riser trim at each step)
-    for i in range(8):
-        y = 5 + (i // 3)
-        w.fill(25 + i, y, 2, 25 + i, y, 14, "minecraft:dark_oak_planks")
-        if i > 0 and (i // 3) > ((i - 1) // 3):
-            w.fill(25 + i, y - 1, 2, 25 + i, y - 1, 14, "minecraft:dark_oak_planks")
+    # A tin roof that falls to the west, over a boarded ceiling
+    for i in range(10):
+        y = 6 + i // 4
+        w.fill(24 + i, y, 2, 24 + i, y, 14, "apoc_facility:roof_tin_red")
+        for z in (3, 13):
+            w.fill(24 + i, 6, z, 24 + i, y, z, "apoc_facility:town_corrugated_rust" if y > 6 else "apoc_facility:roof_tin_red")
+        w.set(24 + i, y, 3, "apoc_facility:roof_tin_red")
+        w.set(24 + i, y, 13, "apoc_facility:roof_tin_red")
+        if i % 4 == 0 and i:
+            w.fill(24 + i, y - 1, 2, 24 + i, y - 1, 14, "apoc_facility:roof_tin_red")
     w.fill(26, 5, 4, 31, 5, 12, "minecraft:spruce_planks")
     w.set(28, 4, 8, "minecraft:lantern", {"hanging": "true", "waterlogged": "false"})
     w.place_door(25, 1, 8, "minecraft:spruce_door", "west")
-    w.set(29, 2, 13, "minecraft:glass_pane")
-    w.set(29, 2, 3, "minecraft:glass_pane")
-    # Shed unlocked containers (4)
-    w.set(31, 1, 5, "apoc_facility:industrial_toolbox", {"facing": "west"}, loot_marks(base=16))
-    w.set(31, 1, 7, "apoc_facility:mechanical_parts_crate", {"facing": "west"}, loot_marks(base=16))
-    w.set(31, 1, 10, "apoc_facility:cargo_rack", {"facing": "west", "condition": "stocked"}, loot_marks(base=14))
-    w.set(28, 1, 12, "apoc_facility:shipping_crate", {"facing": "north"}, loot_marks(base=18))
 
     # --- 4. Seaward Wooden T-Pier (Z=16..42) ---
     # Shore ramp transitioning from walk=1 (Y=0) to pier deck walk=2 (Y=1)
-    w.fill(15, -6, 15, 20, 0, 16, "minecraft:cobblestone")
+    w.fill(15, -6, 15, 20, 0, 16, "apoc_facility:quay_concrete")
     w.fill(16, 1, 16, 19, 1, 16, "apoc_facility:pier_timber_slab", {"type": "bottom"})
     w.fill(15, 1, 17, 20, 1, 33, "apoc_facility:pier_timber_planks")
     # Clear air above pier deck
@@ -172,22 +149,18 @@ def build_fishing_pier() -> VoxelWorld:
         w.set(fx, 1, 41, "apoc_facility:dock_rubber_fender", {"facing": "south"})
     w.set(11, 2, 38, "apoc_facility:dock_cargo_winch", {"facing": "north"})
     w.set(25, 2, 38, "apoc_facility:coiled_mooring_rope", {"facing": "north"})
-    w.set(14, 2, 35, "apoc_facility:fishing_net_pile", {"facing": "south"})
     # End strobe piling on SE corner
     w.fill(27, 2, 34, 27, 4, 34, "apoc_facility:pier_piling", {"axis": "y"})
     w.set(27, 4, 35, "apoc_facility:port_warning_strobe", {"facing": "south", "state": "on"})
     w.set(27, 5, 34, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
-    # Pier T-head unlocked containers (4) -> 11 total
-    w.set(9, 2, 35, "apoc_facility:export_supply_pallet", {"facing": "south"}, loot_marks(base=18))
-    w.set(25, 2, 35, "apoc_facility:shipping_crate", {"facing": "south"}, loot_marks(base=20))
-    w.set(12, 2, 36, "apoc_facility:industrial_toolbox", {"facing": "south"}, loot_marks(base=16))
-    w.set(22, 2, 36, "apoc_facility:ration_box", {"facing": "south"}, loot_marks(base=14))
 
     # --- 5. Two moored fishing skiffs floating at waterline Y=0 ---
     # West skiff beside lower stage (X=7..8, Z=25..28)
     w.place_fishing_skiff_wreck(8, 0, 28, "south")
     # East skiff alongside main pier (X=23..24, Z=28..31)
     w.place_fishing_skiff_wreck(23, 0, 28, "north")
+
+    pier(w, SPAWN_MARKERS)
 
     # Verify spawn markers sit on full-cube solid blocks with 2 air headroom
     for mx, my, mz in SPAWN_MARKERS:
@@ -206,6 +179,7 @@ def build_fishing_pier() -> VoxelWorld:
             (17, 2, 37),  # Pier T-head (spawn marker)
             (10, 2, 37),  # T-head west winch area
             (25, 2, 37),  # T-head east crate area
+            (23, 1, 9),   # Behind the stall's counters
         ],
     )
     print(f"fishing_pier audited: unlocked={unlocked}, locked={locked}")
