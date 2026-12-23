@@ -43,10 +43,13 @@ def looks(k, id: str, by: dict[str, list[Solid | tuple[Solid, int]] | Solid], fa
 def run(s: Solid, lo, hi, mat, on=None, skip=(), end: float = 0, **kw) -> None:
     """A box that goes on through a row: its ends are there only where the row ends, {@code end} in from the block's side."""
     s.box(lo, hi, mat, on, skip=('west', 'east', *skip), **kw)
+    own = s.patches[-1].hull
     for side in ('west', 'east'):
         if side not in skip:
             with s.only(**{side: False}):
-                s.box((lo[0] + end, *lo[1:]), (hi[0] - end, *hi[1:]), mat, on if isinstance(on, dict) else None, only=(side,), **kw)
+                s.box((lo[0] + end, *lo[1:]), (hi[0] - end, *hi[1:]), mat, on if isinstance(on, dict) else None, only=(side,), **{**kw, 'hollow': True})
+            if s.patches[-1].face == side:
+                s.patches[-1].hull = own                                # or it would hide its own end
 
 
 def loop(s: Solid, points, r: float, mat: str, sides: int = 4) -> None:
@@ -218,7 +221,7 @@ def _gondola(name: str, upper: bool = True, shadows=((), ()), seed: int = 0, los
     def back(p):
         for y in (.5, 16): seam(p, 0, y, p.w, y, .8, .12)
         dent(p, 21, 23, 5, .05)
-    run(s, (0, 0, 14.2), (16, 16, 15), {'north': CREAM, 'all': SHEET}, {'north': front, 'south': back}, skip=('up', 'down'), end=.3)
+    run(s, (0, 0, 14.2), (16, 16, 15), {'north': CREAM, 'all': SHEET}, {'north': front, 'south': back}, skip=('up', 'down'), end=.05)
     with s.only(up=False):
         run(s, (0, 14.9, 12.9), (16, 16, 15.8), RED, skip=('down',))
     with s.only(down=False):
@@ -335,7 +338,9 @@ def _market_down(n: int = 0) -> Solid:
         line = 3.2 + 2.4 * np.abs(((p.x / 8) % 2) - 1) + (p.cloud(5, 'tear', octaves=3) - .5) * 3
         p.cut(p.y < line)
         p.lay(RUST, step(p.y - line, 2.2, 0) * .6, .5)
-    run(s, (0, 0, 14.2), (16, 8, 15), {'north': CREAM, 'all': SHEET}, {'north': torn, 'south': torn}, skip=('up', 'down'), end=.3)
+    run(s, (0, 0, 14.2), (16, 8, 15), {'north': CREAM, 'all': SHEET}, {'north': torn}, skip=('up', 'down', 'south'), hollow=True, end=.15)
+    s.quad([(0, 8, 15), (0, 0, 15), (16, 0, 15), (16, 8, 15)], SHEET, torn, both=True)       # torn lower in front than behind: one sees its inner side
+    s.box((0, 4.2, 14.2 + .05), (16, 4.4, 15 - .05), SHEET, only=('up',), hollow=True, keep=True)        # and no slot between the two
     run(s, (0, 0, 3), (16, 1.3, 14.2), 'enamel:#4a4c49', skip=('up',))
     run(s, (0, 1.3, 1.5), (16, 2, 14.2), SHEET, {'up': dust})
     run(s, (0, .7, 1), (16, 2.6, 1.5), LIP, {'north': rail(3, .6)})
@@ -580,6 +585,7 @@ def _slatwall(name: str, seed: int = 0, shadows=(), ajar: bool = False) -> Solid
     with s.only(down=True):
         run(s, (0, 5, 4.4), (16, 5.7, 13.7), LAMINATE, {'up': lambda p: dust(p, *shadows), 'north': rail(seed, .6)})
     with s.only(up=False):
+        s.box((0, 15.9, 13.65), (16, 16, 14.6), 'timber_up:#8b8270', only=('up',))        # the back's own edge, behind it
         run(s, (0, 12.6, 11.4), (16, 16, 13.6), 'enamel:#50697a', {'north': lambda p: band(p, p.h - 1, p.h, '#b3a06a', .3)})
         with s.only(every=('x', 3)):
             s.quad([(15.6, 15.9, 11.28), (15.6, 13.1, 11.28), (.4, 13.1, 11.28), (.4, 15.9, 11.28)], 'enamel:#50697a', on=lambda p: text(p, '家電・パソコン', p.w / 2, .2, 10.6, 'cream', anchor='middle', squeeze=.8, worn=.1), detail=2)
@@ -642,7 +648,9 @@ def _electric_down() -> Solid:
         p.lift(-p.every(4, .9, 'y', 2) * .13), p.lift(p.every(4, .7, 'y', 2.8) * .07)
         line = 2.5 + 3 * np.abs(((p.x / 11) % 2) - 1) + (p.cloud(4, 'tear', octaves=3) - .5) * 3
         p.cut(p.y < line), p.lay('#a08a62', step(p.y - line, 1.8, .6) * .8)
-    run(s, (0, 0, 13.7), (16, 8, 14.6), {'north': NIGHT, 'all': 'timber_up:#8b8270'}, {'north': torn, 'south': torn}, skip=('up', 'down'), end=.3)
+    run(s, (0, 0, 13.7), (16, 8, 14.6), {'north': NIGHT, 'all': 'timber_up:#8b8270'}, {'north': torn}, skip=('up', 'down', 'south'), hollow=True, end=.15)
+    s.quad([(0, 8, 14.6), (0, 0, 14.6), (16, 0, 14.6), (16, 8, 14.6)], 'timber_up:#8b8270', torn, both=True)       # torn lower in front than behind: one sees its inner side
+    s.box((0, 4.2, 13.7 + .05), (16, 4.4, 14.6 - .05), 'timber_up:#8b8270', only=('up',), hollow=True, keep=True)        # and no slot between the two
     run(s, (0, 0, 3.6), (16, .9, 13.7), 'plastic:dark', skip=('up',))
     s.box((.1, .9, 2.8), (8, 5, 13.7), LAMINATE, {'north': lambda p: panel(p, 2, 3, 3.4, 4.6, 'silver', .1)})
     s.box((8, .9, 12.6), (15.9, 5, 13.7), LAMINATE), s.box((15.2, .9, 2.8), (15.9, 4.9, 12.6), LAMINATE), s.box((8, .9, 3), (15.2, 1.3, 12.6), LAMINATE)
@@ -1477,8 +1485,8 @@ def _showcase(smashed: bool) -> Solid:
         if smashed: scratch(p, 4, 3, 9, 7), scratch(p, 5, 8, 11, 7)
     s.box((1, 0, 1), (15, 1, 15), 'plastic:dark', skip=('up',))
     s.box((.3, 1, .3), (15.7, 7, 15.7), wood, {'north': drawers, 'south': lambda p: (seam(p, p.w / 2, 0, p.w / 2, p.h), frame(p, 3, 2, p.w / 2 - 2, p.h - 2)), 'west': lambda p: weep(p, (6, 20), 0, (4, 9), colour=GRIME, strength=.4), 'east': lambda p: weep(p, (11,), 0, (4, 9), colour=GRIME, strength=.4)}, skip=('up',))
-    s.box((0, 7, 0), (16, 7.8, 16), 'zinc', skip=('up',))
-    s.box((.6, 7.4, .6), (15.4, 7.8, 15.4), 'cloth:#46505c', {'up': lambda p: (p.lay(DUST, (p.cloud(12, 'd', octaves=3)) * .4, .5), [p.lay('#33404e', p.box(x, y, x + 5, y + 4.4, .8) * .5) for x, y in ((4, 18), (13, 19), (21, 17))])}, only=('up',))
+    s.box((0, 7, 0), (16, 7.8, 16), 'zinc')
+    s.box((.6, 7.4, .6), (15.4, 7.92, 15.4), 'cloth:#46505c', {'up': lambda p: (p.lay(DUST, (p.cloud(12, 'd', octaves=3)) * .4, .5), [p.lay('#33404e', p.box(x, y, x + 5, y + 4.4, .8) * .5) for x, y in ((4, 18), (13, 19), (21, 17))])}, only=('up',))
     for x in (.1, 15.4):
         for z in (.1, 15.4): s.box((x, 7.8, z), (x + .5, 13.5, z + .5), 'chrome', skip=('up', 'down'))
     for z in (.1, 15.4): s.box((.1, 13.5, z), (15.9, 14, z + .5), 'chrome')

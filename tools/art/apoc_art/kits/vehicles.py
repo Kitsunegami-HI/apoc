@@ -1187,6 +1187,7 @@ def _van(s):
     s.body((1.5, 3.2, 3), (W - 1.5, 6, L - 2)); s.body((2, 6, 3), (W - 2, 13, 9))
     _floor(s, W, 8, 53, 7.2, 17.2, step_=True, under=L - 2)
     cab_inside(s, W, 8, 10.5, 17.4, 25, deep=5)
+    s.quad([(1.6, 17.1, 52.4), (1.6, 7.2, 52.4), (W - 1.6, 7.2, 52.4), (W - 1.6, 17.1, 52.4)][::-1], 'plastic:dark', name='tail within')
     s.box((1.2, 6, 23.6), (W - 1.2, 17, 24.2), 'plastic:dark', only=('north', 'south', 'up'))
     s.box((3, 7.2, 27), (12.4, 14.4, 35), 'card', loose=True, skip=('down',), on={'side': damp, 'up': lambda p: (damp(p), seam(p, 0, p.h / 2, p.w, p.h / 2), patch(p, 0, p.h / 2 - 1.6, p.w, p.h / 2 + 1.6, 'sand', .1, .5))})
     s.box((13.4, 7.2, 30), (21.6, 13, 38), 'plastic:blue', loose=True, skip=('down',), on=lambda p: (vent(p, 2, 3, p.w - 2, p.h - 3, 3.2), frame(p, .8, .8, p.w - .8, p.h - .8)))

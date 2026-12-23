@@ -47,7 +47,7 @@ import org.joml.Vector3f;
  * {"loader": "apoc_fx:kit", "parent": "minecraft:block/block", "textures": {"all": "...", "frame": "..."},
  *  "sheets": {"all": [4, 4], "frame": "joined"},
  *  "elements": [ ...as in any block model... ],
- *  "quads": [{"texture": "#skin", "points": [[x, y, z, u, v], four of them], "cullface": "north"}],
+ *  "quads": [{"texture": "#skin", "points": [[x, y, z, u, v], four of them], "cullface": "north"}], "alike": ["layers"],
  *  "parts": [{"when": {"up": false, "east": true}, "every": ["x", 3, 0], "elements": [...], "quads": [...]}]}
  * }</pre>
  * <ul>
@@ -61,13 +61,15 @@ import org.joml.Vector3f;
  * <li>{@code parts} show only in some places: {@code when} says on which sides the same block (facing the same way) must be
  * (true) or must not be (false), {@code every} shows it at each so many blocks along an axis, from an offset. So a railing
  * has its post where it ends and a tarpaulin its bar at the top. Sides and axes turn with the model.</li>
+ * <li>{@code alike} names properties of the block a neighbour must have the same value of to be the same block: a wall of
+ * sandbags ends where the next one is lower.</li>
  * </ul>
  * On a texture of {@code sheets}, a face shows what lies where it is in the block: its own uv and rotation count for
  * nothing, so a decal or a brace needs a texture of its own. An item shows the sheet's first piece, with no neighbours.
  * "Facing the same way" is the horizontal facing alone. In a weighted list of models only the first is asked where it
  * stands: it must be one of these, and one that joins (a joined sheet or a {@code when}) if any other in the list does.
  */
-public record KitGeometry(List<BlockElement> elements, List<Free> quads, List<Part> parts, Map<String, Sheet> sheets) implements IUnbakedGeometry<KitGeometry> {
+public record KitGeometry(List<BlockElement> elements, List<Free> quads, List<Part> parts, Map<String, Sheet> sheets, List<String> alike) implements IUnbakedGeometry<KitGeometry> {
 
     /** How a texture is laid out: so many blocks wide and high over the world, or a set of joined pictures. */
     record Sheet(int wide, int high, boolean joined) {
@@ -147,7 +149,7 @@ public record KitGeometry(List<BlockElement> elements, List<Free> quads, List<Pa
         var hint = context.getRenderTypeHint();
         RenderTypeGroup types = hint != null ? context.getRenderType(hint) : RenderTypeGroup.EMPTY;
         BakedModel model = builder.build(types);
-        return laid.isEmpty() && shown.isEmpty() ? model : new KitModel(model, laid, shown);
+        return laid.isEmpty() && shown.isEmpty() ? model : new KitModel(model, laid, shown, alike);
     }
 
     private static void bake(List<BlockElement> elements, List<Free> quads, IGeometryBakingContext context, Function<Material, TextureAtlasSprite> sprites,
@@ -229,7 +231,9 @@ public record KitGeometry(List<BlockElement> elements, List<Free> quads, List<Pa
         if (elements.isEmpty() && quads.isEmpty() && parts.isEmpty()) throw new JsonParseException("A kit model needs elements, quads or parts");
         Map<String, Sheet> sheets = new HashMap<>();
         for (var entry : GsonHelper.getAsJsonObject(json, "sheets", new JsonObject()).entrySet()) sheets.put(entry.getKey(), sheet(entry.getValue()));
-        return new KitGeometry(elements, quads, List.copyOf(parts), Map.copyOf(sheets));
+        List<String> alike = new ArrayList<>();
+        for (JsonElement e : GsonHelper.getAsJsonArray(json, "alike", new JsonArray())) alike.add(e.getAsString());
+        return new KitGeometry(elements, quads, List.copyOf(parts), Map.copyOf(sheets), List.copyOf(alike));
     }
 
     private static List<BlockElement> elements(JsonObject json, JsonDeserializationContext context) {

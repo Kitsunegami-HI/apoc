@@ -1158,7 +1158,7 @@ def mailbox_bank(k):
         x0, x1, y0, y1, b = cols[i] + .4, cols[i] + w - .4, rows[j] + .4, rows[j] + h - .4, 15
         dim = lambda hue: lambda p: p.lay(hue, np.full_like(p.x, .94))
         s.quad([(x1, y1, b), (x1, y0, b), (x0, y0, b), (x0, y1, b)], m, on=dim('#34332f'), shade=False)
-        s.quad([(x0, y0, b), (x0, y0, z), (x1, y0, z), (x1, y0, b)], m, on=dim('#65645b'), shade=False)
+        s.quad([(x1, y0, b), (x1, y0, z), (x0, y0, z), (x0, y0, b)], m, on=dim('#65645b'), shade=False)
         s.quad([(x1, y1, z), (x1, y0, z), (x1, y0, b), (x1, y1, b)], m, on=dim('#4a4943'), shade=False)
         s.quad([(x0, y1, b), (x0, y0, b), (x0, y0, z), (x0, y1, z)], m, on=dim('#504f49'), shade=False)
         s.quad([(x1, y1, b), (x0, y1, b), (x0, y1, z), (x1, y1, z)], m, on=dim('#3a3934'), shade=False)
@@ -1447,7 +1447,7 @@ def ac_outdoor_unit(k):
     s.quad([(15, 12.8, 4.4), (15, 1.5, 4.4), (1, 1.5, 4.4), (1, 12.8, 4.4)], m, on=lambda p: (shell(p), _round(p, 17.6, 11.2, 9.3)))
     s.box((1, 12.3, 4.4), (15, 12.8, 6), m, only=('up', 'down'))
     s.box((1, 1.5, 4.4), (15, 2, 6), m, only=('up',))
-    for x, face in ((1, 'west'), (14.5, 'east')): s.box((x, 1.5, 4.4), (x + .5, 12.8, 6), m, only=(face,), hollow=True)
+    for x, face in ((1, 'west'), (14.5, 'east')): s.box((x, 1.5, 4.4), (x + .5, 12.8, 6), m, only=('west', 'east'), hollow=True)
     s.quad([(11, 12.2, 4), (11, 2.2, 4), (1.4, 2.2, 4), (1.4, 12.2, 4)], 'zinc', on=lambda p: _wires(p, p.w / 2, p.h / 2, 19, 6, 8, 4, 1.1), detail=2)
     # the service cover and the pipes
     s.box((15, 3, 7), (15.9, 8, 10.6), 'plastic:grey', on=lambda p: seam(p, 0, 2, p.w, 2, .6, .1))
@@ -1647,8 +1647,11 @@ def rooftop_ac_unit(k):
     with s.turned(('x', 17, (0, 0, 1.6)), ('y', 6, (24, 0, 2))):        # and the panel itself, leaning on the doors
         s.box((9.4, 0, 1.6), (18.4, 12.2, 2.2), m, on={'north': lambda p: (_coil(p, 3, 3, p.w - 3, 13), bolts(p, 1.6, r=.7), leaves(p, .16, 'foot'))})
     for x, y in ((9, 16.5), (23, 16.5)):
-        s.cyl('y', (x, y), 6.6, 25, 28.6, m, sides=12, caps=(False, False), on=lambda p: (weep(p, tuple(range(5, 80, 16)), 0, (3, 6), strength=.4), seam(p, 0, 1.2, p.around, 1.2, .6, .1)))
+        s.cyl('y', (x, y), 6.6, 25, 28.6, m, sides=12, caps=(False, False), hollow=True, on=lambda p: (weep(p, tuple(range(5, 80, 16)), 0, (3, 6), strength=.4), seam(p, 0, 1.2, p.around, 1.2, .6, .1)))
         s.cyl('y', (x, y), 6.4, 26, 27, 'dark', sides=12, caps=(False, True), cap=lambda p, x=x: _fan(p, p.w / 2, p.h / 2, p.w / 2, 4, x))
+        for a, b in ((math.pi * (i + .5) / 6, math.pi * (i + 1.5) / 6) for i in range(12)):      # its ring from within, through the grille
+            (xa, za), (xb, zb) = ((x + 6.45 * math.cos(q), y + 6.45 * math.sin(q)) for q in (a, b))
+            s.quad([(xa, 28.6, za), (xa, 26.9, za), (xb, 26.9, zb), (xb, 28.6, zb)], 'dark', name='ring within')
         s.quad([(x - 6.6, 28.8, y - 6.6), (x - 6.6, 28.8, y + 6.6), (x + 6.6, 28.8, y + 6.6), (x + 6.6, 28.8, y - 6.6)], 'zinc', on=lambda p: _wires(p, p.w / 2, p.h / 2, 26, 7, 8, 5, 1.2), detail=2)
     for y, r in ((8, 1.3), (12, 1)):
         s.tube([(30.2, y, 20), (31.2, y, 20), (31.3, y - 1.6, 20.4), (31.3, 1.4, 20.4), (31, .8, 22), (31, .8, 32)], r * .55, 'cloth:#aca791' if y == 8 else 'zinc', sides=5, ends=False)

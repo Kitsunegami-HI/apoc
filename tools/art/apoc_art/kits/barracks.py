@@ -771,8 +771,9 @@ def canteen_counter(k):
     run(s, (0, 1.6, 3), (16, 14.2, 4), {'north': lam, 'all': 'stainless'}, {'north': front}, skip=('up',), end=0)
     for side, x in (('west', 0), ('east', 15.4)):
         with s.only(**{side: False}):
-            s.box((x, 1.6, 4), (x + .6, 14.2, 14.2), 'stainless', {'side': lambda p: (dent(p, 9, 14, 5, .08), weep(p, (4, 15), 1, (6, 12), (1, 3), GRIME, .4))}, skip=('up', 'north', 'south'))
+            s.box((x, 1.6, 4), (x + .6, 14.2, 14.2), 'stainless', {'side': lambda p: (dent(p, 9, 14, 5, .08), weep(p, (4, 15), 1, (6, 12), (1, 3), GRIME, .4))}, skip=('up', 'north'))
             s.box((0, 1.6, 14.2), (16, 14.2, 15), 'stainless', only=(side,))
+            with s.only(every=('x', 3, 2)): s.box((x, 2.6, 14.2), (x + .6, 13.2, 15), 'stainless', only=('south', 'east' if side == 'west' else 'west'))
     for i in (0, 1):
         with s.only(every=('x', 3, i)): s.box((0, 1.6, 14.2), (16, 14.2, 15), 'stainless', {'south': rear(i)}, skip=('up', 'west', 'east', 'north'))
     with s.only(every=('x', 3, 2)):                                     # doors gone: a shelf, a pot, plates
@@ -1138,7 +1139,7 @@ def tall_locker(k):
     inner = lambda p: (p.emboss(p.box(3, 3, p.w - 3, p.h - 3, .4), .05, .07), vent(p, 7, 4, p.w - 6, 11, 2.4, depth=.2), patch(p, 8, 20, 14.6, 28.6, '#a8a18a', .05, .6), p.lay('#5a6a60', p.box(8.8, 20.8, 13.8, 25, .2) * .8), p.lay('#a07a62', p.disc(11.4, 23.4, 1.2, .3) * .8), patch(p, 12, 30, 17, 34, '#8f9ba0', .05, .6))
 
     def leaf(number, kind, gone=False):
-        s.box((1.7, 2.4, 1), (14.3, 31, 1.6), ('coat:#6d7672' if kind == 2 else c), {'north': door(number, kind), 'south': inner if kind == 1 else None}, skip=() if kind == 1 else ('south',))
+        s.box((1.7, 2.4, 1), (14.3, 31, 1.6), ('coat:#6d7672' if kind == 2 else c), {'north': door(number, kind), 'south': inner if kind == 1 else None}, skip=() if kind else ('south',))
         if gone: return
         s.box((2.5, 14.6, .7), (4.1, 18.4, 1), 'steel', skip=('south',)), s.box((2.8, 15.6, .1), (3.5, 17.8, .7), 'chrome', skip=('south',))
     for i in range(3):

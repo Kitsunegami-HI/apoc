@@ -913,7 +913,7 @@ def pipe_valve(k):
     s.cyl('x', (8, 8), 6.7, 5.0, 11.0, b, sides=10, caps=(False, False), on=belly)
     s.cyl('x', (8, 8), 6.7, 11.0, 14.5, b, sides=10, r2=R - .2, caps=(False, False), on=_pipe_coat)
     # the bonnet
-    s.cyl('z', (8, 8), 4.6, -.9, 1.5, b, sides=8, caps=(True, False), on=lambda p: (_flange_rim(p), p.lift(-step(np.abs(p.y - p.h * .5), .8, .3) * .2)), cap=ringed(.55, bolts_=8, at=.8, colour=GRIME))
+    s.cyl('z', (8, 8), 4.6, -.9, 3.4, b, sides=8, caps=(True, False), on=lambda p: (_flange_rim(p), p.lift(-step(np.abs(p.y - p.h * .5), .8, .3) * .2)), cap=ringed(.55, bolts_=8, at=.8, colour=GRIME))
     s.cyl('z', (8, 8), 2.1, -3.0, -.9, b, sides=6, r2=2.9, caps=(True, False), cap=lambda p: rusty(p, near(p, 6), .5))
     s.cyl('z', (8, 8), .55, -5.4, -3.0, 'zinc', sides=4, caps=(True, False))
     handwheel(s, 'z', (8, 8, -4.6), 5.2, thick=.5, n=10)
@@ -1032,9 +1032,9 @@ def buffer_stop(k):
         s.box((x - 1.2, 1.7, -.4), (x + 1.2, 2.7, 6.4), rail, skip=('down',), on={'up': lambda p: p.lay(STEEL, step(np.abs(p.x - p.w / 2), 2, 1) * .5, .7)})
         s.box((x - .5, 0, -.4), (x + .5, 1.7, 14.6), rail, skip=('down',))
         s.box((x - 1.12, 1.6, 5.5), (x + 1.12, 14.4, 6.3), rail)
-        s.box((x - .45, 1.7, 6.3), (x + .45, 14.1, 8.0), rail, only=('west', 'east', 'up'))
+        s.box((x - .45, 1.7, 6.3), (x + .45, 14.1, 8.0), rail, skip=('north', 'down'))
         with s.turned(('x', -33, (x, 0, 15.2))):
-            s.box((x - .8, .4, 14.2), (x + .8, 11.2, 15.8), rail, skip=('down', 'up'))
+            s.box((x - .8, .4, 14.2), (x + .8, 11.2, 15.8), rail, skip=('down',))
         s.box((x - 2.2, 0, 12.8), (x + 2.2, .8, 16), rail, skip=('down',), on={'up': lambda p: bolts(p, 1.6, r=.9)})
     bent(0)
     with s.only(east=False):
