@@ -969,8 +969,10 @@ def join(b, cells) -> None:
 # ---------------------------------------------------------------- places and their data
 
 def views(shots: dict) -> list[dict]:
-    """What of the images is one of the place's views: into those the land puts no stem and no crown."""
-    return [{"from": list(s["eye"]), "to": list(s["look"]), "wide": s["wide"]} for s in shots.values() if s.get("wide")]
+    """The place's views: between the eye of an image and what one is to see, the land puts no tree that would stand over the line of sight.
+    An image's ``wide`` is that of the fan to what it looks at; ``fans`` are more of them from the same eye, each (to, wide): to a gate at one
+    side, or past a ridge, so that there is sky behind it."""
+    return [{"from": list(s["eye"]), "to": list(to), "wide": wide} for s in shots.values() for to, wide in [*([(s["look"], s["wide"])] if s.get("wide") else []), *s.get("fans", [])]]
 
 
 def templates(id: str, scene) -> list[tuple[dict, str, Wild, int]]:
@@ -1085,13 +1087,13 @@ class Country:
         if (x, z) in self.h or 0 <= x < self.b.w and 0 <= z < self.b.d and self.b.cells.get((x, y - self.b.low, z), (AIR,))[0] in AIR_LIKE:
             self.cells[(x, y, z)] = (full(name), {str(k): str(v) for k, v in (props or {}).items()}, nbt)
 
-    def seen(self, x: float, z: float) -> bool:
-        """Whether that column lies in a view, before its end."""
-        for v in views(self.place.get("shots", {})) or self.place.get("views", []):
-            (ax, _, az), (bx, _, bz) = v["from"], v["to"]
+    def seen(self, x: float, z: float, top: float) -> bool:
+        """Whether a tree there that high would stand in a view."""
+        for v in self.place.get("views", []):
+            (ax, ay, az), (bx, by, bz) = v["from"], v["to"]
             long = math.hypot(bx - ax, bz - az)
             t = ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / long ** 2
-            if 0 < t < 1 and abs((x - ax) * (bz - az) - (z - az) * (bx - ax)) / long <= 1.5 + t * v["wide"] / 2:
+            if 0 < t < 1 and abs((x - ax) * (bz - az) - (z - az) * (bx - ax)) / long <= 1.5 + t * v["wide"] / 2 and top > ay + t * (by - ay):
                 return True
         return False
 
@@ -1105,7 +1107,7 @@ class Country:
                         continue
                     x, z = i * every + int(every * roll(luck, 1)), k * every + int(every * roll(luck, 2))
                     off = max(-x, x - self.b.w + 1, -z, z - self.b.d + 1)
-                    if (x, z) not in self.h or off < (2 if under else 6) or self.seen(x + .5, z + .5) or any((x + p, z + q) in self.path for p in (-1, 0, 1) for q in (-1, 0, 1)):
+                    if (x, z) not in self.h or off < (2 if under else 6) or self.seen(x + .5, z + .5, self.h[(x, z)] + low + int((high - low + 1) * roll(luck, 0))) or any((x + p, z + q) in self.path for p in (-1, 0, 1) for q in (-1, 0, 1)):
                         continue
                     if any(self.cells.get((x + p, y, z + q), (AIR,))[0] in TRUNKS for p in (-2, -1, 0, 1, 2) for q in (-2, -1, 0, 1, 2) for y in range(self.h[(x, z)] + 1, self.h[(x, z)] + 3)):
                         continue
@@ -1189,7 +1191,7 @@ def pictures(id: str, scene, out: Path, n: int = 0, look: str | None = None, see
         if only and key not in only:
             continue
         s = dict(s)
-        s.pop("wide", None)
+        s.pop("wide", None), s.pop("fans", None)
         if "eye" in s:
             # One stands on the ground there is, not where the plan thought it.
             foot = (math.floor(s["eye"][0]), math.floor(s["eye"][2]))

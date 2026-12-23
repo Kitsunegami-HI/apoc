@@ -45,8 +45,10 @@ PLACE = {
     "quiet": True,
     "air": {"atmosphere": "apoc_land:shrine", "full": 24, "none": 72},
 }
-# From the last bend of the way up. One stands there on ground about as high as the front edge, or one or two lower.
-SHOTS = {"gate": {"eye": (20, 1.6, 54), "look": (13, 14, 8), "wide": 16, "fov": 70}}
+# From the last bend of the way up: one stands there on ground about as high as the front edge, or one or two lower. Its fans: to the gate,
+# and on behind the ridge, so that the roof stands against the sky. The second: seven blocks on, gate and hall as large as in the picture (U4).
+SHOTS = {"gate": {"eye": (20, 1.6, 54), "look": (13, 14, 8), "wide": 24, "fans": [((11, 5, 40), 12), ((8, 31, -24), 18)], "fov": 70},
+         "near": {"eye": (18.4, 1.6, 47.5), "look": (12.5, 7, 32), "wide": 8, "fov": 70}}
 WAY_IN = [(13, 1, 43)]
 DRESSINGS = 3
 LOOK = "cedar_hills"
@@ -155,7 +157,7 @@ def hall(b: Wild, broken: bool) -> None:
                 b.set(x, y, 8, "heavy_timber[axis=y]")
             elif x in (10, 16) and y == f + 1:
                 b.set(x, y, 8, "town_wood_siding")
-            elif x in (10, 16) or y == e - 1:
+            elif x in (10, 14, 16) or y == e - 1:   # the right leaf of the door is shut
                 b.set(x, y, 8, "lattice_panel", {"facing": "south", "condition": "broken" if (x, y) == (16, f + 2) else "whole"})
     for y in (f + 2, f + 3):
         for x, z, way in ((17, 5, "east"), (17, 6, "east"), (9, 7, "west")):
@@ -323,6 +325,7 @@ def strips(b: Wild) -> None:
 
 def growth(b: Wild, n: int) -> None:
     """Thirty years: moss on what is level, fern in the corners, leaves where nobody sweeps."""
+    clear = {(17, 37), (9, 31), (18, 30), (19, 30), (10, 15), (16, 15), (19, 41), (20, 42), (19, 43), (17, 42)}
     stone = {F + "shrine_stone", F + "dry_stone_wall", F + "flagstone_path"}
     for z in range(b.d):
         for x in range(b.w):
@@ -341,17 +344,19 @@ def growth(b: Wild, n: int) -> None:
                 if luck < .3:
                     b.strew("leaf_litter" if luck < .17 else "moss_carpet_patch", x, z)
                 continue
-            if beside and luck < .5 or luck < .10:
+            if any((x + dx, z + dz) in clear for dx in (-1, 0, 1) for dz in (-1, 0, 1)):
+                luck = .2 + luck * .13              # low things only round the lanterns
+            if beside and luck < .5 or luck < .13:
                 b.strew("fern", x, z, variant=int(4 * b.roll(x, z, 2)))
             elif luck < .26:
                 b.strew("leaf_litter", x, z)
-            elif luck < .33:
+            elif luck < .36:
                 b.strew("moss_carpet_patch", x, z)
-            elif luck < .36 and z > 17:
+            elif luck < .40 and z > 17:
                 b.strew("shrub", x, z)
-            elif luck < .40:
-                b.strew("twigs", x, z)
             elif luck < .43:
+                b.strew("twigs", x, z)
+            elif luck < (.56 if z > 17 else .47):
                 b.strew("weeds", x, z, variant=int(4 * b.roll(x, z, 3)))
 
 
@@ -363,7 +368,7 @@ def build(n: int) -> Wild:
     b = Wild(28, 44, 32, -1, dice=1207 + 31 * n)
     other = 13.5 if n == 1 else None      # stump and storehouse change sides
 
-    b.ground(lambda x, z: ground_at(b, x, z), top=lambda x, z, y: "moss_ground" if waves(b.dice ^ 7, x, z, 6) > (.46 if z < 18 else .58) else "town_soil")
+    b.ground(lambda x, z: ground_at(b, x, z), top=lambda x, z, y: "moss_ground" if waves(b.dice ^ 7, x, z, 6) > (.46 if z < 18 else .5) else "town_soil")
     # The terrace, and the wall that holds it.
     for x in range(28):
         for y in range(6, 10):
@@ -384,12 +389,12 @@ def build(n: int) -> Wild:
     with b.flipped(other):
         felled(b)
         # A path up behind the trees comes out beside the storehouse.
-        for z in range(18, 42):
+        for z in range(18, 41):
             x = 25 if z < 29 else 24 if z < 31 else 22 if z < 33 else 20 if z < 35 else 19
             for k in range(3 if z in (29, 31, 33, 35) else 1):
                 b.lay(x + k, z, "town_soil")
-        for x in (17, 18):
-            b.lay(x, 41, "town_soil")
+        for x in (17, 18, 19):
+            b.lay(x, 40, "town_soil")
         for x in (25, 26):
             b.set(x, 9, 17, AIR)
             b.set(x, 8, 17, "town_soil")
@@ -415,7 +420,8 @@ def build(n: int) -> Wild:
     b.great(22, 1, 37, bodies=3, crown=9, own=2, facing="east")
 
     # In front, near the eye: a tree that fell since, and what the frost broke off the lowest curb
-    b.thing("great_log", 22, 1, 41, "east", over=True, kind="mossy")
+    b.thing("great_log", 23, 1, 42, "east", over=True, kind="mossy")
+    b.thing("stone_lantern_fallen", 19, 1, 41, "west", over=True)
     for x, z, size in ((8, 39, "large"), (7, 40, "medium"), (18, 40, "medium"), (8, 41, "small"), (17, 39, "small")):
         b.set(x, 1, z, "stone_rubble", {"size": size, "facing": HORIZONTAL[(x + z) % 4]})
     b.thing("boulder", 5, b.floor(6, 34, 12) + 1, 33, "south", over=True, make="mossy")
