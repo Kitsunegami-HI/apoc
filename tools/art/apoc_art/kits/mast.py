@@ -474,7 +474,7 @@ def halves(whole: Solid) -> tuple[Solid, Solid]:
 def back() -> tuple[list, list]:
     """What one climbs on: its back in steps, and up to that the heap before its feet."""
     foot_, head_ = [(72, 0, 4, 92, 14, 46), (36, 0, 4, 72, 27, 44)], []
-    for z in range(16, 384, 16):
+    for z in range(16, 368, 16):
         y, w = along(z + 8)
         w, y, first = max(5, round(w)), round(y), z < HALF[0]
         lo, hi = (72 - w, y - 9), (72 + w, y)
