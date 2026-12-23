@@ -106,7 +106,6 @@ public class Bandit extends Monster {
     private static final TagKey<Biome> IS_DESERT = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("c", "is_desert"));
     private static final TagKey<Biome> IS_SANDY = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("c", "is_sandy"));
     private static final TagKey<Biome> IS_BADLANDS = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("c", "is_badlands"));
-    private static final TagKey<Biome> IS_SAVANNA = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("c", "is_savanna"));
     private static final ResourceLocation GUNS_PATTERN = ResourceLocation.fromNamespaceAndPath("apoc_guns", "pattern");
 
     private static final EntityDataAccessor<Integer> SKIN = SynchedEntityData.defineId(Bandit.class, EntityDataSerializers.INT);
@@ -499,10 +498,13 @@ public class Bandit extends Monster {
         return null;
     }
 
-    /** Chooses {@code "snow"}, {@code "desert"}, or {@code null} (woodland) for {@code biome} at {@code pos}. */
+    /**
+     * Chooses {@code "snow"}, {@code "desert"}, or {@code null} (woodland) for {@code biome} at {@code pos}. A savanna goes by
+     * its weather: hot and dry as the game has it, not where a mod has made it misty grassland.
+     */
     public static @Nullable String camoFor(Holder<Biome> biome, BlockPos pos) {
         if (biome.is(IS_SNOWY) || biome.is(IS_ICY) || biome.value().coldEnoughToSnow(pos)) return "snow";
-        if (biome.is(IS_DESERT) || biome.is(IS_SANDY) || biome.is(IS_BADLANDS) || biome.is(IS_SAVANNA)
+        if (biome.is(IS_DESERT) || biome.is(IS_SANDY) || biome.is(IS_BADLANDS)
                 || (!biome.value().hasPrecipitation() && biome.value().getBaseTemperature() >= 1.0F)) return "desert";
         return null;
     }
