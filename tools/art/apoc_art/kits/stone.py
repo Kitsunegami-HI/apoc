@@ -13,6 +13,7 @@ import math
 import numpy as np
 
 from .. import materials
+from ..few import fresh
 from ..solid import Mat, Solid, num
 from ..surface import SS, Paint, Tone, seed_of, step
 from . import makes
@@ -737,10 +738,13 @@ def spread(p: Paint) -> None:
     p.cut(1 - m)
 
 
-def _ends(k) -> None:
-    """What all walls of stone end in, drawn once by each family run that needs it (the same bytes every time)."""
-    k.picture('textures/block/stone_lip.png', lip())
-    k.picture('textures/block/stone_foot.png', foot())
+def shared(k, **pictures) -> None:
+    """Sheets that several blocks have. Each of them draws them, before its own and by themselves: their few colours must not hang on what was drawn before, or
+    the last to be done would decide."""
+    for name, p in pictures.items():
+        fresh()
+        k.picture(f'textures/block/{name}.png', p)
+    fresh()
 
 
 @makes('dry_stone_wall', 'dry_stone_wall_stairs', 'dry_stone_wall_slab')
@@ -751,8 +755,8 @@ def dry_stone_wall(k):
     stones = coping(top)
     top = top.crop(0, 0, 256, 16, 'dry_stone_wall', 'coping')
     top.wrap = (False, True)
+    shared(k, stone_lip=lip(), stone_foot=foot())
     k.picture('textures/block/dry_stone_wall_coping.png', top)
-    _ends(k)
     parts = standing_out('#coping', stones, 8, 16, {'up': False}) + laid_on('#lip', 1.8, {'up': False}) + laid_on('#foot', .2, {'down': False})
     stone_block(k, 'dry_stone_wall', {'side': side, 'up': up, 'coping': 'dry_stone_wall_coping', 'lip': 'stone_lip', 'foot': 'stone_foot'},
                 {'side': (8, 6), 'up': (6, 4), 'lip': (8, 1), 'foot': (8, 1)}, parts, True, True)
@@ -763,6 +767,7 @@ def rough_rock(k):
     """The living rock: great slanting blocks. Where it ends above, turf hangs over it and now and then a fern."""
     side, up = Paint(8, 8, 'rough_rock'), Paint(8, 6, 'rough_rock', 'up')
     rock_face(side), rock_top(up)
+    shared(k, stone_lip=lip(), stone_foot=foot())
     fronds(k)
     parts = laid_on('#lip', .1, {'up': False}) + laid_on('#foot', .2, {'down': False})
     for n, side_ in enumerate(SIDES):
@@ -887,7 +892,7 @@ def shrine_stone(k):
     """The dressed granite of an approach: plinth, paving and steps, each step of its own stones."""
     side, up = Paint(8, 3, 'shrine_stone'), Paint(6, 4, 'shrine_stone', 'up')
     shrine_side(side), shrine_top(up)
-    k.picture('textures/block/stone_foot.png', foot())
+    shared(k, stone_foot=foot())
     sizes, id = {'side': (8, 3), 'up': (6, 4), 'foot': (8, 1)}, 'shrine_stone_stairs'
     r = np.random.default_rng(seed_of(id))
     low, high = step_stones(r, 128), step_stones(r, 128)
@@ -964,6 +969,7 @@ def tufts_down(q: Paint, count: int = 300, long=(3, 11), t=(.14, .64), straw: fl
 @makes('flagstone_path')
 def flagstone_path(k):
     """A path of flat stones in moss and earth: none is square, some are half under, and the last ones lie out in the grass."""
+    mossy_side(k)
     p = Paint(8, 6, 'flagstone_path')
     flag_top(p)
     q = Paint(4, 1.25, 'flagstone_path', 'rim')
@@ -979,7 +985,6 @@ def flagstone_path(k):
     tufts_down(h, 260)
     h.cut(h.y > 27)
     earth_block(k, 'flagstone_path', p, 6, 'moss_ground_side', 'town_soil_side', rim(k, 'flagstone_path', q, h), [None, _litter(.16, 1), _tussock(1, SEDGE, .14, size=(4, 6.5))], (0, 0, 0, 1, 0, 2, 1, 0))
-    mossy_side(k)
 
 
 def mossy_side(k) -> None:
@@ -997,7 +1002,7 @@ def mossy_side(k) -> None:
     side.lift(-np.clip(side.shift(m, .4, 2.2) - m, 0, 1) * .14)
     side.lab = side.lab * (1 - m[..., None]) + over.lab * m[..., None]
     side.lift(-m * step(high - side.y, 6, 0) * .07, flat=True)
-    k.picture('textures/block/moss_ground_side.png', side)
+    shared(k, moss_ground_side=side)
 
 
 @makes('moss_ground')
