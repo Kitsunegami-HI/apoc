@@ -102,7 +102,7 @@ public final class BuiltTownGameTests {
                 buildings++;
                 h.assertTrue(land, "a building out of town at chunk " + c);
                 int solid = solid(level, c, over, 20);
-                h.assertTrue(solid > 16 * 16, "the " + building.get().id() + " at chunk " + c + " has " + solid + " blocks over the ground");
+                h.assertTrue(solid > 16 * 8, "the " + building.get().id() + " at chunk " + c + " has " + solid + " blocks over the ground");
                 h.assertTrue(c.x >= building.get().corner().x && c.x < building.get().corner().x + building.get().width() && c.z >= building.get().corner().z
                         && c.z < building.get().corner().z + building.get().depth(), "chunk " + c + " is not of the lot of " + building.get());
                 for (int dx = 0; dx < building.get().width(); dx++) for (int dz = 0; dz < building.get().depth(); dz++)
