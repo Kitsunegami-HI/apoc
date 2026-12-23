@@ -79,10 +79,11 @@ class Grown(Solid):
     def __init__(self, name: str, **kw):
         super().__init__(name, **{'ground': False, 'dirt': 0, 'wear': 0, **kw})
 
-    def face(self, pts, paint, uv=None, n=None, more=None, m: str = 'greatbark', both: bool = False, detail: float = 1.0, name: str = 'face', mark=None) -> None:
+    def face(self, pts, paint, uv=None, n=None, more=None, m: str = 'greatbark', both: bool = False, detail: float = 1.0, name: str = 'face', mark=None, bend: float = .06) -> None:
         """A face by its three or four corners; {@code paint(p, place)} paints it. {@code uv}: where they are on the unrolled skin; {@code n}: which way the
         surface looks there, which also says on which side the face is (else its corners go counter-clockwise from the front); {@code more}: numbers to be
-        spread over it. {@code mark}: faces of this name in several looks are one picture ({@link share})."""
+        spread over it. {@code mark}: faces of this name in several looks are one picture ({@link share}).
+        {@code bend}: how far its corners may be from one plane before it is split."""
         turn, move = self.stack[-1]
         P = np.array([turn @ np.array(q, float) + move for q in pts])
         keep = [i for i in range(len(P)) if np.linalg.norm(P[i] - P[i - 1]) > 1e-3]
@@ -133,7 +134,7 @@ class Grown(Solid):
                 for j, c in enumerate(t): w[..., c] += mine[..., j] * where
             paint(p, Place(w @ uv, w @ P, w @ N, w @ more))
         first = None
-        for t in ([None] if np.abs(off).max() < .06 else tris):
+        for t in ([None] if np.abs(off).max() < bend else tris):
             corners = list(range(count)) if t is None else list(t)
             if t is None: p0, pu, pv, look = P.mean(0) + u * (a.min() - a.mean()) + v * (b.min() - b.mean()), u * wide, v * high, geo
             else:
@@ -153,13 +154,14 @@ class Grown(Solid):
         return self
 
     def _seen(self) -> None:
-        area = lambda pa: abs(sum(a[0] * b[1] - a[1] * b[0] for a, b in zip(pa.poly, pa.poly[1:] + pa.poly[:1]))) / 2
+        area = lambda pa: 1 if not pa.poly else abs(sum(a[0] * b[1] - a[1] * b[0] for a, b in zip(pa.poly, pa.poly[1:] + pa.poly[:1]))) / 2
         all_, self.patches = self.patches, [pa for pa in self.patches if area(pa) > .3]          # a splinter has none of the places where it is looked for
         super()._seen()
         there = {id(pa) for pa in self.patches}
         self.patches = [pa for pa in all_ if id(pa) in there or area(pa) <= .3]
 
     def _bake(self, pa, mats) -> None:
+        if not isinstance(pa, Bent): return super()._bake(pa, mats)     # a plain Solid's
         real = pa.u, pa.v                                               # of a bent face the picture lies as the whole of it does
         pa.u, pa.v = real[0] / np.linalg.norm(real[0]) * pa.long[0], real[1] / np.linalg.norm(real[1]) * pa.long[1]
         super()._bake(pa, mats)
@@ -222,10 +224,11 @@ def share(*looks: Grown, mats=None) -> None:
         s._seen()
         for pa in s.patches:
             if pa.twin is not None: continue
-            if pa.mark is not None and (pa.mark, pa.name) in known:
-                pa.twin = known[pa.mark, pa.name]
+            mark = getattr(pa, 'mark', None)
+            if mark is not None and (mark, pa.name) in known:
+                pa.twin = known[mark, pa.name]
                 continue
-            known[pa.mark, pa.name] = pa
+            known[mark, pa.name] = pa
             s._bake(pa, mats or mat)
             whole.patches.append(pa)
     whole._pack()
@@ -500,10 +503,11 @@ class Arm:
     """A root as it leaves the trunk, runs down and out over the ground and into it. {@code turn}: where it points as it leaves and where its end is seen from the
     middle of the tree, in degrees from north by east; {@code far}: how far its end is; {@code high}: how far up it begins; {@code stout}: how thick it is.
     {@code out}: over the edge of the thing it is as thick and as high as a {@code tree_root}, which may go on from there; where none does, it goes into the ground
-    just beyond. {@code from_}: how far from the middle it begins, if it leaves another root."""
+    just beyond. {@code from_}: how far from the middle it begins, if it leaves another root. {@code wall}: all
+    of its foot is on the ground, for there is no trunk behind it."""
 
-    def __init__(self, turn, far: float, high: float = 44, stout: float = 1.0, out: bool = False, sway: float = 0, from_: float = 0):
-        self.turn, self.far, self.high, self.stout, self.out, self.sway, self.from_ = turn, far, high, stout, out, sway, from_
+    def __init__(self, turn, far: float, high: float = 44, stout: float = 1.0, out: bool = False, sway: float = 0, from_: float = 0, wall: bool = False):
+        self.turn, self.far, self.high, self.stout, self.out, self.sway, self.from_, self.wall = turn, far, high, stout, out, sway, from_, wall
 
     def joints(self) -> list[tuple]:
         """At each of them: the middle of its back, across it to the right, half its width there and at its foot, how high that is and how much nearer to the tree."""
@@ -519,6 +523,7 @@ class Arm:
         # Where it is steep its foot lies as far in as below, square to it, or its sides would be long slivers; from the middle on that is on the ground.
         low, in_ = np.maximum(y - 9, -.5), np.zeros(len(y))
         if not self.from_: low, in_ = np.array((y[0] - 4, y[1] - 7, -.5, -.5, -.5 if not self.out else -.5)), np.array((8, 9.5, 9, 3.2, 0))
+        if self.wall: low, in_ = np.full(len(y), -.5), np.array((2, 3, 4, 2, 0))
         t = (r - r[0]) / (r[-1] - r[0])
         a = np.radians(self.turn[0] + (self.turn[1] - self.turn[0]) * t ** 1.3 + self.sway * np.sin(t * 2 * math.pi) * t)
         at = np.stack([r * np.sin(a), y, -r * np.cos(a)], 1)
@@ -559,7 +564,7 @@ def tube(s: Grown, joints: list[tuple], paint, name: str, u0: float, v0: float, 
             s.face([f[0] for f in four], paint, [f[1] for f in four], [f[2] for f in four], [f[3] for f in four], name=f'{name} {k} {i}', detail=.76 if i != 1 and middle is not None else 1, **kw)
 
 
-ARMS = [Arm((-55, -21.8), 43.08, 40, .98, True, -3), Arm((55, 42), 44, 43, 1.1, sway=3), Arm((84, 90), 40, 47, 1.2, True, -4), Arm((125, 134), 47, 38, 1.0, sway=5),
+ARMS = [Arm((-59, -21.8), 43.08, 40, .98, True, -2, wall=True), Arm((57, 42), 44, 43, 1.1, sway=3, wall=True), Arm((84, 90), 40, 47, 1.2, True, -4), Arm((125, 134), 47, 38, 1.0, sway=5),
         Arm((168, 180), 40, 47, 1.2, True, 4), Arm((212, 207), 41, 36, .95, sway=-4), Arm((256, 270), 40, 45, 1.12, True, 4), Arm((298, 311), 48, 41, 1.05, sway=-5),
         Arm((50, 66), 43, 11, 1.0, from_=29), Arm((131, 112), 44, 9, .95, from_=31), Arm((174, 158), 44, 11, 1.0, from_=30), Arm((303, 290), 43, 10, .9, from_=30), Arm((209, 226), 43, 8, .85, from_=30)]
 
@@ -585,7 +590,8 @@ def hollow(s: Grown, rings, bark, inside, **kw) -> None:
     mid, n = np.array((39.5, 6, 0)), np.array((0, 0, -1.))
     away = [(p - mid) * (1, 1, 0) / np.linalg.norm((p - mid) * (1, 1, 0)) for p in rim]
     lip = lambda by, up: [p + w * by * e + n * up * e for p, w, e in zip(rim, away, (.7, 1.1, .8, 1.3, .9, .6))]
-    outer, top, inner = lip(8.5, -2.2), lip(3.2, 2.2), lip(-1, .8)
+    outer, top, inner = lip(8.5, 0), lip(3.2, 2.2), lip(-1, .8)
+    outer = [np.array((x, y, 41.4 - math.sqrt(np.interp(y, (-.5, 13, 30), (27.4, 25.4, 24)) ** 2 - (x - 40) ** 2))) for x, y, _ in outer]      # just within the bark all round
     for i in range(5):
         for j, (a, b, up, low) in enumerate(((outer, top, .75, .15), (top, inner, .1, -.9))):
             q = [a[i], a[i + 1], b[i + 1], b[i]]
@@ -708,7 +714,7 @@ def rope(s: Grown, n: int, far: float, middle, high, profile, turns: float, name
         for j in range(3):
             v = (0, 9, 17, 26)
             s.face([at(a, j), at(b, j), at(b, j + 1), at(a, j + 1)], paint, [(-a / 6.2832 * round_, v[j]), (-b / 6.2832 * round_, v[j]), (-b / 6.2832 * round_, v[j + 1]), (-a / 6.2832 * round_, v[j + 1])],
-                   [look(a, j), look(b, j), look(b, j + 1), look(a, j + 1)], m='greatrope', name=f'{name} {i} {j}')
+                   [look(a, j), look(b, j), look(b, j + 1), look(a, j + 1)], m='greatrope', bend=.02, name=f'{name} {i} {j}')
 
 
 def zigzag(which: int):
@@ -743,7 +749,7 @@ def tassel(s: Grown, at, way_, name: str, long: float = 9.5) -> None:
 def girdle(s: Grown) -> None:
     """The thick straw rope of a tree that is a god's, white paper and straw hanging from it: put on every new year, the last time thirty years ago."""
     high = lambda a: 27.5 + 2.4 * math.cos(a + 2.6) + .7 * math.cos(3 * a)
-    rope(s, SIDES, 24, (24, 0, 24), high, ((-1.4, 3.8), (2.9, 2.2), (3.1, -1.8), (-1.4, -3.6)), 32)
+    rope(s, SIDES, 24, (24, 0, 24), high, ((-3.6, 4.2), (2.9, 2.2), (3.1, -1.8), (-3.6, -4)), 32)
     r = np.random.default_rng(seed_of('girdle'))
     for i, turn in enumerate((8, 41, 83, 128, 171, 214, 256, 300, 334)):
         a = math.radians(turn + r.uniform(-5, 5))
@@ -927,7 +933,7 @@ def great_log(k):
                             snag(s, np.roll(turned, 1, 0), 22, paint, inner, 11 + tall, r, 'head', LOG, 4.6, .62, 4, .55, mark=of)
         if kind == 'roped':
             with s.turned(('x', 90, (0, 0, 0)), move=(16, 12.3, 0)):
-                rope(s, n, 11.9, (0, 0, 0), lambda a: 33 + 2.2 * math.sin(a) + 1.5 * math.cos(a), ((-1, 3.2), (2.4, 1.9), (2.4, -1.7), (-1, -3.2)), 17)
+                rope(s, n, 11.9, (0, 0, 0), lambda a: 33 + 2.2 * math.sin(a) + 1.5 * math.cos(a), ((-2.2, 3.5), (2.4, 1.9), (2.4, -1.7), (-2.2, -3.5)), 17)
             for i, (x, y, z, turn, tall, lean) in enumerate(((1.2, 14, 32, -90, 11.5, .1), (30.9, 13.5, 35, 90, 12, -.12))):
                 a = math.radians(turn)
                 out, side = np.array((math.sin(a), 0, -math.cos(a))), np.array((math.cos(a), 0, math.sin(a)))

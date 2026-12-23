@@ -6,10 +6,10 @@ import math
 import numpy as np
 
 from .. import materials
-from ..solid import Mat, Solid
+from ..solid import Mat
 from ..surface import SS, Paint, Tone, seed_of, step
 from . import makes
-from .forest import MOSSY, even
+from .forest import MOSSY, Grown, even
 from .nature import Growth
 
 BOARD = Tone('#2e2923', '#453e35', '#5f564a', '#7a7061', '#958a79', '#aca18e', of='wood')                    # wood that has lain in the rain: grey, a little brown left in it
@@ -36,15 +36,6 @@ for _n, _s in (('bridgeboard', lambda: planed(BOARD, 'board')), ('bridgebeam', l
 materials.PLAIN.setdefault('bridgebeard', lambda: Mat(lambda: Paint(1, 1, 'village').fill('#4b5a3b'), edge=0, grime=0, ao=0, of='moss'))
 
 
-class Timbers(Solid):
-    """Carpentry over several blocks. The game's own soft corners are left out: they are worked out within one block, and come out black where a board goes on into the next."""
-
-    def models(self, texture, size=None, free=False):
-        out = super().models(texture, size, free)
-        for m in out.values(): m['ambientocclusion'] = False
-        return out
-
-
 def green(p: Paint, key, much: float, sides: float = .5) -> None:
     """Moss on what looks up: over a share {@code much} of it, more towards its ends, where nobody treads."""
     end = np.clip(np.abs(p.x / p.w * 2 - 1) ** 3, 0, 1)
@@ -58,7 +49,7 @@ def green(p: Paint, key, much: float, sides: float = .5) -> None:
 def wooden_footbridge(k):
     """A footbridge over a brook, arched: two bent beams, boards across them, a rail on short posts. Moss has closed over what nobody treads on and hangs from the edges; one board is gone,
     another has broken through, and a length of the rail has come down."""
-    s = Timbers('wooden_footbridge', ground=False, dirt=.7)
+    s = Grown('wooden_footbridge', dirt=.7, wear=1)
     r = np.random.default_rng(seed_of('wooden_footbridge'))
     high = lambda z: 2.6 + 13.4 * (1 - ((z - 56) / 56) ** 2)            # how high one walks
     slope = lambda z: -math.degrees(math.atan(-2 * 13.4 * (z - 56) / 56 ** 2))
@@ -68,7 +59,8 @@ def wooden_footbridge(k):
         """A piece that lies along the arch at {@code at}, so far above it."""
         c = ((x0 + x1) / 2, high(at) + up, at)
         with s.turned(('z', roll, c), ('y', yaw, c), ('x', slope(at), c)):
-            s.box((x0, c[1] - thick, at - wide / 2), (x1, c[1], at + wide / 2), m, on, **kw)
+            for only, detail in ((('north', 'south', 'west', 'east', 'up') if m == 'bridgeboard' else ('north', 'south', 'west', 'east'), 1), (('down',) if m == 'bridgeboard' else ('up', 'down'), .66)):       # from below one sees it from the brook, and in the dark
+                s.box((x0, c[1] - thick, at - wide / 2), (x1, c[1], at + wide / 2), m, on, only=only, detail=detail, hollow=detail < 1, **kw)
     # The beams, each hewn from one crooked trunk.
     cut = np.linspace(-3, 115, 8)
     for x in (9.5, 34.5):
@@ -76,7 +68,7 @@ def wooden_footbridge(k):
             at, long = (a + b) / 2, math.hypot(b - a, high(b) - high(a)) + 1.1
             sag = max(0, abs(at - 56) - 40) * .06
             w = .14 * (j % 2)                                           # one hewn a little stouter than the next, or their sides would lie in one plane
-            across(at, x - w, x + 4 + w, -1.7 - sag, 4.6, long, {'side': 'bridgebeam', 'down': 'bridgebeam', 'all': 'bridgebeam'}, skip=('up',), name=f'beam {x} {at}', loose=True)
+            across(at, x - w, x + 4 + w, -1.7 - sag, 4.6, long, 'bridgebeam', name=f'beam {x} {at}', loose=True)
     for z in (2.4, 109.6):                                              # what they lie on
         s.box((3, -1, z - 2.6), (45, 1.1, z + 2.6), 'bridgebeam', {'up': lambda p: green(p, 'sill', .5)}, skip=('down',), name=f'sill {z}')
     gone, through = 12, 6
@@ -111,7 +103,7 @@ def wooden_footbridge(k):
                 elif side > 0 and j == 2: continue
                 over = (q - p) / np.linalg.norm(q - p) * 1.6
                 bow = (p + q) / 2 + (0, .5 if not low else .2, 0)
-                s.tube([p - over, bow, q + over], thick, 'bridgerail', sides=5, hollow=False)
+                s.tube([p - over, bow, q + over], thick, 'bridgerail', sides=4 if low else 5)
 
     def beard(key, thick: float):
         """Moss that hangs from an edge in tufts, long ones and short ones."""
@@ -129,7 +121,7 @@ def wooden_footbridge(k):
         for i, (z0, z1) in enumerate(((1, 19), (19, 37), (37, 55), (60, 77), (77, 94), (94, 111))):
             y0, y1, long = high(z0) - .9, high(z1) - .9, r.uniform(5, 9)
             t0, t1, b1, b0 = (x, y0, z0), (x, y1, z1), (x + out * .7, y1 - long, z1), (x + out * .7, y0 - long, z0)
-            s.quad([t0, b0, b1, t1] if out < 0 else [t1, b1, b0, t0], 'bridgebeard', beard((x, i), 1.0), both=True, detail=1.5, shade=False, name=f'beard {x} {i}')
+            s.face([t0, b0, b1, t1], lambda p, c, on=beard((x, i), 1.0): on(p), n=[(out, 0, 0)] * 4, m='bridgebeard', both=True, detail=1.25, name=f'beard {x} {i}')
     walk = [(7, max(0, math.floor(high(z + 4) - 2)), z, 41, max(2, round(high(z + 4))), z + 8) for z in range(0, 112, 8) if z != 64]
     rail = [(x, max(0, math.floor(high(z + 8)) - 2), z, x + 3, round(high(z + 8)) + 13, z + 16) for x in (3, 42) for z in range(0, 112, 16)]
     k.big('wooden_footbridge', (3, 3, 7), s, shape=[(a, b, c, d, max(e, b + 2), f) for a, b, c, d, e, f in walk] + rail, hollow=True)
