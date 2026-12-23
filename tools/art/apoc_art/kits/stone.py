@@ -612,8 +612,41 @@ def hanging_fern(side: str, a: float, high: float = 15.6, seed: int = 0) -> list
     return out
 
 
-def stone_block(k, id: str, sheets: dict[str, Paint | str], sizes: dict[str, tuple[int, int]], parts: list[dict], stairs: bool = False, slab: bool = False, over: tuple = (), order: tuple = (0,)) -> None:
-    """A full block with a sheet for its sides and its top, and what shows only where it ends; {@code over}: what lies on the top of one or another."""
+def edging(stones: list, row: int, top: float, when: dict) -> list[dict]:
+    """The stones along the free edges of a plinth, a landing, a slab: each a little higher or further out than the next, its upper edge worn off. They are
+    the ones of the steps ({@link step_stones}): {@code row} says of which; 8 sixteenths high up to {@code top}."""
+    n, ch, deep = 8, .7, 3.6
+    wide, parts = n * 16, []
+    for s_, side in enumerate(SIDES):
+        left, right = {'north': ('east', 'west'), 'south': ('west', 'east'), 'west': ('north', 'south'), 'east': ('south', 'north')}[side]
+        g = lambda a, y, o: side_at(side, a, y, o)
+        for i in range(n):
+            quads, ends_ = [], {left: [], right: []}
+            u, v = (lambda x: num((i * 16 + x) / 8)), (lambda t: num((t + 32 * row) / 4))
+            for a, b, ha, oa, hb, ob in stones:
+                for way in (0, -wide):
+                    x0, x1 = max(a + .25 + way, i * 16) - i * 16, min(b - .25 + way, i * 16 + 16) - i * 16
+                    if x1 - x0 < .05: continue
+                    at = lambda x, p, q: p + (q - p) * (x + i * 16 - a - way) / (b - a)
+                    (h0, o0), (h1, o1) = ((top + .06 + .3 * (s_ > 1) + abs(at(x, ha, hb)) * .6, .24 + .55 * at(x, oa, ob)) for x in (x0, x1))        # where two sides meet, one lies over the other
+                    y = top - 8
+                    quads += [quad('#edge', (g(x0, h0 - ch, o0), g(x0, y, o0), g(x1, y, o1), g(x1, h1 - ch, o1)), ((u(x0), v(17)), (u(x0), v(32)), (u(x1), v(32)), (u(x1), v(17)))),
+                              quad('#edge', (g(x0, h0, o0 - ch), g(x0, h0 - ch, o0), g(x1, h1 - ch, o1), g(x1, h1, o1 - ch)), ((u(x0), v(15)), (u(x0), v(17)), (u(x1), v(17)), (u(x1), v(15))), None, ambientocclusion=False),
+                              quad('#edge', (g(x0, h0, -deep), g(x0, h0, o0 - ch), g(x1, h1, o1 - ch), g(x1, h1, -deep)), ((u(x0), v(8)), (u(x0), v(15)), (u(x1), v(15)), (u(x1), v(8))), None, ambientocclusion=False),
+                              quad('#edge', (g(x1, h1, -deep), g(x1, top - .1, -deep), g(x0, top - .1, -deep), g(x0, h0, -deep)), ((u(x1), v(18)), (u(x1), v(19)), (u(x0), v(19)), (u(x0), v(18))), None, ambientocclusion=False)]
+                    for x, h, o, to in ((x0, h0, o0, left), (x1, h1, o1, right)):
+                        for q in ((g(x, h, -deep), g(x, top - .1, -deep), g(x, top - .1, o - .2), g(x, h, o - .2)), (g(x, h - ch, -.1), g(x, y, -.1), g(x, y, o), g(x, h - ch, o))):
+                            c = quad('#edge', q if to == left else q[::-1], ((u(x), v(17)), (u(x), v(31)), (u(x) + .02, v(31)), (u(x) + .02, v(17))), None, ambientocclusion=False)
+                            (ends_[to] if x < .01 or x > 15.99 else quads).append(c)
+            parts.append({'when': {**when, side: False}, 'every': every(side, i, n), 'quads': quads})
+            for to, q in ends_.items():
+                if q: parts.append({'when': {**when, side: False, to: False}, 'every': every(side, i, n), 'quads': q})
+    return parts
+
+
+def stone_block(k, id: str, sheets: dict[str, Paint | str], sizes: dict[str, tuple[int, int]], parts: list[dict], stairs: bool = False, slab: bool = False, over: tuple = (), order: tuple = (0,), edge: tuple | None = None) -> None:
+    """A full block with a sheet for its sides and its top, and what shows only where it ends; {@code over}: what lies on the top of one or another;
+    {@code edge}: of a slab, the sheet of {@link edging} and its stones."""
     from .surfaces import _face, _stairs
     tex = {}
     for key, p in sheets.items():
@@ -645,7 +678,11 @@ def stone_block(k, id: str, sheets: dict[str, Paint | str], sizes: dict[str, tup
     if slab:
         sid = f'{id}_slab'
         half = lambda lo, hi: [_face('up', '#up', lo, hi), _face('down', '#side', lo, hi), *(_face(f, '#side', lo, hi) for f in SIDES)]
-        k.json(f'models/block/{sid}.json', solid_kit(k, plain, sizes, half((0, 0, 0), (16, 8, 16))))
+        low = solid_kit(k, plain, sizes, half((0, 0, 0), (16, 8, 16)))
+        if edge:
+            low['textures']['edge'] = f'{k.ns}:block/{edge[0]}'
+            low['parts'] = edging(edge[1], 0, 8, {})
+        k.json(f'models/block/{sid}.json', low)
         k.json(f'models/block/{sid}_top.json', solid_kit(k, plain, sizes, half((0, 8, 0), (16, 16, 16))))
         k.raw_state(sid, {'variants': {'type=bottom': {'model': f'{k.ns}:block/{sid}'}, 'type=top': {'model': f'{k.ns}:block/{sid}_top'}, 'type=double': {'model': f'{k.ns}:block/{id}'}}})
         k.json(f'models/item/{sid}.json', {'parent': f'{k.ns}:block/{sid}'})
@@ -818,12 +855,13 @@ def shrine_stone(k):
     shrine_side(side), shrine_top(up)
     k.picture('textures/block/stone_foot.png', foot())
     sizes = {'side': (8, 4), 'up': (8, 4), 'foot': (8, 1)}
-    stone_block(k, 'shrine_stone', {'side': side, 'up': up, 'foot': 'stone_foot'}, sizes, laid_on('#foot', .2, {'down': False}), True, True, (spread, _litter(.24, 1), spread), (0, 0, 1, 0, 2, 0, 3, 0, 0))
     r = p.rng('stones')
     low, high = step_stones(r, 128), step_stones(r, 128)
     risers_and_treads(p, low, high)
     id = 'shrine_stone_stairs'
     k.picture(f'textures/block/{id}.png', p)
+    stone_block(k, 'shrine_stone', {'side': side, 'up': up, 'foot': 'stone_foot', 'edge': id}, sizes, laid_on('#foot', .2, {'down': False}) + edging(high, 1, 16, {'up': False}), True, True,
+                (spread, _litter(.24, 1), spread), (0, 0, 1, 0, 2, 0, 3, 0, 0), edge=(id, low))
     _steps(k, id, low, high, sizes, {'side': 'shrine_stone', 'up': 'shrine_stone_up'}, [drift(k, id, n) for n in range(3)])
 
 
