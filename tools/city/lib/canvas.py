@@ -464,9 +464,10 @@ class Place(Canvas):
     """A building on one lot or several, front to the south, with its yard and the strip of pavement before its door.
 
     `lots` is (wide, deep) in lots of 16. `towns` says how often it comes in which kind of town (see town.py), as weights:
-    {"shops": 4, "homes": 1}. The whole of y 0 is given ground at once (`ground`): nothing under a building may be open."""
+    {"shops": 4, "homes": 1}. The whole of y 0 is given ground at once (`ground`): nothing under a building may be open.
+    `fronts` False: the engine hangs nothing out before it (streets/fronts.py), as for a house behind a garden."""
 
-    def __init__(self, name, lots=(1, 1), towns=None, seed=0, ground="sidewalk_paver", about=""):
+    def __init__(self, name, lots=(1, 1), towns=None, seed=0, ground="sidewalk_paver", about="", fronts=True):
         super().__init__(16 * lots[0], 16 * lots[1], f"{name}/{seed}")
-        self.id, self.lots, self.towns, self.about = name, lots, towns or {}, about
+        self.id, self.lots, self.towns, self.about, self.fronts = name, lots, towns or {}, about, fronts
         self.fill(0, 0, 0, self.w - 1, 0, self.d - 1, ground)

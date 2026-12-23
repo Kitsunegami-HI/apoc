@@ -208,7 +208,7 @@ def district(args, places, out):
             else: continue
             taken |= set(spots); lay(p, x, z, front[side]); houses.append((p, x, z, spots))
     for p, x, z, spots in houses:
-        if r.random() > town.KINDS[args.town]["fronts"]: continue
+        if r.random() > town.KINDS[args.town]["fronts"] or not p.fronts: continue
         f = draw_one([(q, c) for q, kinds, c in fronts.fronts() if args.town in kinds])
         for hx, hz in spots:
             for q, k in enumerate("ensw"):

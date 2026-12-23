@@ -102,6 +102,9 @@ It walks the place in quarter blocks, as one 2 high, from the pavement. A player
 It knows a block of ours by its file under `assets/apoc_facility/shapes`, or by `lib/shapes.json`: a new block without such a file, or one of several
 cells, has to be added there (its boxes in sixteenths, front to the north; width, height, depth). What it does not know it takes for a full block.
 
+**What the engine hangs out before a house** (`streets/fronts.py`: tin roofs, galleries) wants a wall at the pavement. A place that stands back
+behind a garden or a yard says `Place(…, fronts=False)`.
+
 ## Several lots
 
 `Place(name, lots=(2, 1))`, up to 3 by 3, drawn as one canvas. The engine places them first, single lots fill the rest. It has no street

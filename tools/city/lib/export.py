@@ -127,6 +127,7 @@ def building(pack, place, palettes, group):
     made = {}
     floors = (place.height + STOREY - 1) // STOREY + 1
     top = air_part(pack)
+    alone = None if getattr(place, "fronts", True) else [{"key": "dontconnect", "boolean": True}]      # nothing hung out over the street
     for q, side in enumerate(("south", "west", "north", "east")):
         cells, (w, d) = turned(place, q)
         pal = palettes.setdefault((group, side), Palette())
@@ -140,7 +141,7 @@ def building(pack, place, palettes, group):
                     while len(s) > 1 and all(r.strip() == "" for r in s[-1]): s.pop()
                     spot = f"/{lx}{lz}" if place.lots != (1, 1) else ""
                     empty = all(r.strip() == "" for r in s[0]) and len(s) == 1
-                    parts.append({"floor": f, "part": top if empty else pack.part(f"{place.id}/{side}{spot}_{f}", s)})
+                    parts.append({"floor": f, "part": top if empty else pack.part(f"{place.id}/{side}{spot}_{f}", s, meta=alone)})
                 data = {"refpalette": f"{NS}:{name}", "filler": FILLER, "rubble": RUBBLE, "minfloors": floors, "maxfloors": floors,
                         "mincellars": 0, "maxcellars": 0, "overrideFloors": True, "allowDoors": False, "allowFillers": False,
                         "parts": [{"top": True, "part": top}] + parts}
