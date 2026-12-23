@@ -1,0 +1,5 @@
+{"xsize": 16, "zsize": 16, "meta": [{"key": "dontconnect", "boolean": true}],
+ "slices": [
+  ["                ", "      uuuuuuuu  ", "             u  ", "             u  ", "             u  ", "             u  ", "  u          u  ", "  u          u  ", "  u          u  ", "?              ?", "I              I", "D              I", "D xy           I", "D z{           I", "DDIIIIIII IIIIII", "                "],
+  ["                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "¡              ¡", "¢              £", "¢              £", "¢ ¤¥           £", "¢ ¦§           £", "¨¨¨¨¨¨¨¨¨ ¨¨¨¨¨¨", "                "]
+ ]}
