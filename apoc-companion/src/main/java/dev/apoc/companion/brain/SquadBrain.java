@@ -661,7 +661,10 @@ public final class SquadBrain {
             kept[m] = -1;
             for (int j = 0; j < specs.size(); j++) {
                 Spec s = specs.get(j);
-                Long until = unreachable.get(c.getUUID() + "|" + s.job().key());
+                String way = c.getUUID() + "|" + s.job().key();
+                // A place about him that she could not get to while he stood is hers to go after as soon as he moves on.
+                if (s.job().kind() == Job.Kind.FORMATION && !s.job().halt().halted()) unreachable.remove(way);
+                Long until = unreachable.get(way);
                 score[m][j] = until != null && until > now ? Assign.CANNOT : s.score().applyAsDouble(c);
                 if (a != null && a.job.key().equals(s.job().key())) kept[m] = j;
             }
@@ -818,7 +821,8 @@ public final class SquadBrain {
             if (now - known.seen() < 40 || away.lengthSqr() < 16 * 16 || away.dot(leader.going()) <= 0) return false;
         }
         for (CompanionEntity c : group) {
-            if (c.body().fight().sinceShot(now) < 40 || c.body().fight().pinned()
+            // Going now would cut her reload short, and she would go with an empty gun. (Whose turn is next begins as it ends.)
+            if (c.body().fight().sinceShot(now) < 40 || c.body().fight().pinned() || board.reloading(c.getUUID(), now)
                     || Squads.orders(owner).focus(c.getUUID()) != null) return false;
         }
         return true;

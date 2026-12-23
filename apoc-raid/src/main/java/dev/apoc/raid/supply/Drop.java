@@ -58,6 +58,7 @@ public final class Drop {
     private boolean called;
     /** What the ark sends in it, as it was called for; until it is in the pod. */
     private final List<ItemStack> cargo = new ArrayList<>();
+    final PodManifest manifest = new PodManifest();
     private Phase phase = Phase.SEEKING;
     /** Where it stands, or is to: the block over the ground. */
     private BlockPos pos;
@@ -329,6 +330,7 @@ public final class Drop {
         ListTag sent = new ListTag();
         for (ItemStack stack : cargo) if (!stack.isEmpty()) sent.add(stack.save(registries));
         tag.put("cargo", sent);
+        if (kind == SupplyCrate.Kind.ARK) tag.put("manifest", manifest.save(registries));
         tag.putString("phase", phase.name().toLowerCase(Locale.ROOT));
         tag.put("pos", NbtUtils.writeBlockPos(pos));
         tag.putLong("until", until);
@@ -362,6 +364,7 @@ public final class Drop {
         Drop drop = new Drop(tag.getInt("id"), kind, ResourceKey.create(Registries.DIMENSION, dimension), tag.getInt("round"), centre.get(),
                 tag.getInt("reach"), theme);
         drop.called = tag.getBoolean("called");
+        if (kind == SupplyCrate.Kind.ARK) drop.manifest.load(tag.getCompound("manifest"), registries);
         for (Tag item : tag.getList("cargo", Tag.TAG_COMPOUND)) ItemStack.parse(registries, item).ifPresent(drop.cargo::add);
         drop.phase = phase;
         drop.pos = pos.get();

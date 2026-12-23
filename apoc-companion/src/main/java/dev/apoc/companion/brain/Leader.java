@@ -2,6 +2,7 @@ package dev.apoc.companion.brain;
 
 import java.util.ArrayDeque;
 import java.util.UUID;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
@@ -38,13 +39,16 @@ public final class Leader {
     private final ArrayDeque<Vec3> trail = new ArrayDeque<>();
     private @Nullable ResourceKey<Level> dimension;
 
-    /** The newest nearby trail point ahead of a stranded follower. */
-    public @Nullable Vec3 waypoint(Vec3 from) {
+    /**
+     * The newest point of his trail near a stranded follower at {@code from} that is clearly nearer to him and that she can
+     * stand at or beside ({@code footing}): where he swam, sailed or was in the air there is none. Null without one.
+     */
+    public @Nullable Vec3 waypoint(Vec3 from, Predicate<Vec3> footing) {
         if (last == null) return null;
-        double gap = from.distanceToSqr(last);
+        double gap = from.distanceTo(last) - 3;
         for (Vec3 p : trail) {
             double d = p.distanceToSqr(from);
-            if (d >= 4 && d <= 12 * 12 && p.distanceToSqr(last) < gap) return p;
+            if (d >= 4 && d <= 12 * 12 && p.distanceTo(last) < gap && footing.test(p)) return p;
         }
         return null;
     }

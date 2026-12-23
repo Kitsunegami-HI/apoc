@@ -28,6 +28,12 @@ class CompanionQueryTest {
     }
 
     @Test
+    void aQueryThatKeepsNoOrdersHasThemAllFollowing() {
+        assertTrue(CompanionQuery.ABSENT.follows(UUID.randomUUID()));
+        assertTrue(query(Set.of()).follows(A));
+    }
+
+    @Test
     void aQueryThatKeepsNoDutyHasThemAllOnDuty() {
         CompanionQuery all = new CompanionQuery() {
             @Override

@@ -8,8 +8,10 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.PathNavigationRegion;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.PathfindingContext;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -134,6 +136,17 @@ public final class Terrain {
     /** Whether one can stand at {@code feet}: the way a mob's paths have it, walkable. */
     public static boolean standable(Mob mob, BlockPos feet) {
         return WalkNodeEvaluator.getPathTypeStatic(mob, feet) == PathType.WALKABLE;
+    }
+
+    /** As {@link #standable}, asked the way her own paths ask it: nothing they keep out of either, such as an anomaly that harms. */
+    public static boolean safe(Mob mob, BlockPos feet) {
+        WalkNodeEvaluator nodes = new WalkNodeEvaluator();
+        nodes.prepare(new PathNavigationRegion(mob.level(), feet, feet), mob);
+        try {
+            return nodes.getPathType(new PathfindingContext(mob.level(), mob), feet.getX(), feet.getY(), feet.getZ()) == PathType.WALKABLE;
+        } finally {
+            nodes.done();
+        }
     }
 
     static boolean solid(BlockGetter level, BlockPos pos) {
