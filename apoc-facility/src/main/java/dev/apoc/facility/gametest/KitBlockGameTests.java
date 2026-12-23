@@ -59,6 +59,7 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
@@ -351,13 +352,29 @@ public final class KitBlockGameTests {
         });
     }
 
+    /** Beams and posts are as long as their block and as thin as they look, whichever way they run. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void postsAreAsThinAsTheyLook(GameTestHelper h) {
+        Map<Block, Double> thick = Map.of(TownBlocks.BURNT_BEAM.get(), 10.0, TownBlocks.TIMBER_POST.get(), 4.0, TownBlocks.STEEL_POST.get(), 3.0);
+        thick.forEach((block, width) -> {
+            for (Direction.Axis axis : Direction.Axis.values()) {
+                AABB body = block.defaultBlockState().setValue(BlockStateProperties.AXIS, axis).getCollisionShape(h.getLevel(), h.absolutePos(new BlockPos(1, 2, 1))).bounds();
+                for (Direction.Axis of : Direction.Axis.values()) {
+                    double size = 16 * (body.max(of) - body.min(of));
+                    h.assertTrue(Math.abs(size - (of == axis ? 16 : width)) < 1e-6, block + " along " + axis + " is " + size + " in " + of);
+                }
+            }
+        });
+        h.succeed();
+    }
+
     /** None drops anything; each has a name in both languages. */
     @GameTest(template = EMPTY, batch = BATCH)
     public static void eachHasItsNameAndDropsNothing(GameTestHelper h) throws IOException {
         JsonObject english = file("lang/en_us.json"), chinese = file("lang/zh_cn.json");
         Player player = h.makeMockPlayer(GameType.SURVIVAL);
         List<Block> all = all();
-        h.assertTrue(all.size() == 201, all.size() + " blocks");
+        h.assertTrue(all.size() == 207, all.size() + " blocks");
         for (Block block : all) {
             h.assertTrue(english.has(block.getDescriptionId()) && chinese.has(block.getDescriptionId()), block + " has no name");
             h.assertTrue(Block.getDrops(block.defaultBlockState(), h.getLevel(), h.absolutePos(BlockPos.ZERO), null, player, new ItemStack(Items.NETHERITE_PICKAXE)).isEmpty(), block + " drops something");

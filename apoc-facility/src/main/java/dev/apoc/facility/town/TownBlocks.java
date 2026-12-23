@@ -1,6 +1,7 @@
 package dev.apoc.facility.town;
 
 import dev.apoc.facility.commercial.DirectionalFullBlock;
+import dev.apoc.facility.kit.AxisBlock;
 import dev.apoc.facility.kit.BigBlock;
 import dev.apoc.facility.kit.BigContainerBlock;
 import dev.apoc.facility.kit.BlockSet;
@@ -38,7 +39,7 @@ public final class TownBlocks {
                 iron.buttonClickOff(), iron.buttonClickOn()));
     }
 
-    // --- 1. Walls and roofs (31) ---
+    // --- 1. Walls, roofs and timbers (37) ---
     public static final DeferredBlock<Block> TOWN_PLASTER_GREY = TOWN.cube("town_plaster_grey", Stuff.WALL, MapColor.STONE);
     public static final DeferredBlock<Block> TOWN_PLASTER_GREY_WORN = TOWN.cube("town_plaster_grey_worn", Stuff.WALL, MapColor.STONE);
     public static final DeferredBlock<Block> TOWN_PLASTER_OCHRE = TOWN.cube("town_plaster_ochre", Stuff.WALL, MapColor.SAND);
@@ -49,6 +50,9 @@ public final class TownBlocks {
     public static final DeferredBlock<Block> TOWN_TILE_BROWN = TOWN.cube("town_tile_brown", Stuff.WALL, MapColor.COLOR_BROWN);
     public static final DeferredBlock<Block> TOWN_BLOCK_WALL = TOWN.cube("town_block_wall", Stuff.WALL, MapColor.STONE);
     public static final DeferredBlock<Block> TOWN_WOOD_SIDING = TOWN.cube("town_wood_siding", Stuff.TIMBER, MapColor.WOOD);
+    public static final DeferredBlock<StairBlock> TOWN_WOOD_STAIRS = TOWN.stairs("town_wood_stairs", TOWN_WOOD_SIDING, Stuff.TIMBER, MapColor.WOOD);
+    public static final DeferredBlock<SlabBlock> TOWN_WOOD_SLAB = TOWN.slab("town_wood_slab", Stuff.TIMBER, MapColor.WOOD);
+    public static final DeferredBlock<Block> BURNT_SIDING = TOWN.cube("burnt_siding", Stuff.TIMBER, MapColor.COLOR_BLACK);
     public static final DeferredBlock<Block> TOWN_CORRUGATED_RUST = TOWN.cube("town_corrugated_rust", Stuff.TIN, MapColor.COLOR_BROWN);
     public static final DeferredBlock<Block> TOWN_CORRUGATED_BLUE = TOWN.cube("town_corrugated_blue", Stuff.TIN, MapColor.COLOR_BLUE);
     public static final DeferredBlock<Block> TOWN_ROOF_FELT = TOWN.cube("town_roof_felt", Stuff.WALL, MapColor.COLOR_GRAY);
@@ -70,6 +74,9 @@ public final class TownBlocks {
     public static final DeferredBlock<PropBlock> PARAPET_CAP = TOWN.prop("parapet_cap", Stuff.WALL, MapColor.STONE);
     public static final DeferredBlock<PropBlock> CONCRETE_PILASTER = TOWN.panel("concrete_pilaster", Stuff.WALL, MapColor.STONE);
     public static final DeferredBlock<PropBlock> CORNICE = TOWN.panel("cornice", Stuff.WALL, MapColor.STONE);
+    public static final DeferredBlock<AxisBlock> BURNT_BEAM = TOWN.add("burnt_beam", () -> new AxisBlock("burnt_beam", BlockSet.thing(Stuff.TIMBER, MapColor.COLOR_BLACK)));
+    public static final DeferredBlock<AxisBlock> TIMBER_POST = TOWN.add("timber_post", () -> new AxisBlock("timber_post", BlockSet.thing(Stuff.TIMBER, MapColor.WOOD)));
+    public static final DeferredBlock<AxisBlock> STEEL_POST = TOWN.add("steel_post", () -> new AxisBlock("steel_post", BlockSet.thing(Stuff.STEEL, MapColor.METAL)));
 
     // --- 2. Roads (14) ---
     public static final DeferredBlock<Block> ROAD_CRACKED = TOWN.cube("road_cracked", Stuff.ROAD, MapColor.COLOR_BLACK);

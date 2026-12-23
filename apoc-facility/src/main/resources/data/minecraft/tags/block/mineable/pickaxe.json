@@ -352,6 +352,7 @@
     "apoc_facility:switchgear_cabinet",
     "apoc_facility:sump_pump",
     "apoc_facility:pipe_large",
+    "apoc_facility:steel_post",
     "apoc_facility:pipe_large_elbow",
     "apoc_facility:pipe_valve",
     "apoc_facility:chain_hoist",

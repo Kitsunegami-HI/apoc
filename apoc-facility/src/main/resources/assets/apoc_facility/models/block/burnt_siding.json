@@ -1,0 +1,86 @@
+{
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "apoc_facility:block/burnt_siding",
+    "side": "apoc_facility:block/burnt_siding",
+    "foot": "apoc_facility:block/burnt_siding_foot",
+    "cap": "apoc_facility:block/burnt_siding_up",
+    "under": "apoc_facility:block/town_wall_under",
+    "rim0": "apoc_facility:block/burnt_siding_rim",
+    "rim1": "apoc_facility:block/burnt_siding_rim_2"
+  },
+  "sheets": {"side": [8, 8], "foot": [8, 8], "cap": [4, 4], "under": [4, 4], "rim0": "joined", "rim1": "joined"},
+  "elements": [
+    {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"up": {"texture": "#cap", "cullface": "up"}, "down": {"texture": "#under", "cullface": "down"}}}
+  ],
+  "parts": [
+    {
+      "when": {"up": true, "down": true},
+      "elements": [
+        {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"north": {"texture": "#side", "cullface": "north"}, "south": {"texture": "#side", "cullface": "south"}, "west": {"texture": "#side", "cullface": "west"}, "east": {"texture": "#side", "cullface": "east"}}}
+      ]
+    },
+    {
+      "when": {"up": false},
+      "elements": [
+        {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"north": {"texture": "#side", "cullface": "north"}, "south": {"texture": "#side", "cullface": "south"}, "west": {"texture": "#side", "cullface": "west"}, "east": {"texture": "#side", "cullface": "east"}}}
+      ]
+    },
+    {
+      "when": {"up": true, "down": false},
+      "elements": [
+        {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"north": {"texture": "#foot", "cullface": "north"}, "south": {"texture": "#foot", "cullface": "south"}, "west": {"texture": "#foot", "cullface": "west"}, "east": {"texture": "#foot", "cullface": "east"}}}
+      ]
+    },
+    {
+      "every": ["x", 2, 1],
+      "elements": [
+        {"from": [-0.1, -0.1, -0.1], "to": [16.1, 16.1, 16.1], "faces": {"north": {"texture": "#rim0", "cullface": "north"}}}
+      ]
+    },
+    {
+      "every": ["x", 2, 0],
+      "elements": [
+        {"from": [-0.1, -0.1, -0.1], "to": [16.1, 16.1, 16.1], "faces": {"south": {"texture": "#rim0", "cullface": "south"}}}
+      ]
+    },
+    {
+      "every": ["z", 2, 0],
+      "elements": [
+        {"from": [-0.1, -0.1, -0.1], "to": [16.1, 16.1, 16.1], "faces": {"west": {"texture": "#rim0", "cullface": "west"}}}
+      ]
+    },
+    {
+      "every": ["z", 2, 1],
+      "elements": [
+        {"from": [-0.1, -0.1, -0.1], "to": [16.1, 16.1, 16.1], "faces": {"east": {"texture": "#rim0", "cullface": "east"}}}
+      ]
+    },
+    {
+      "every": ["x", 2, 0],
+      "elements": [
+        {"from": [-0.1, -0.1, -0.1], "to": [16.1, 16.1, 16.1], "faces": {"north": {"texture": "#rim1", "cullface": "north"}}}
+      ]
+    },
+    {
+      "every": ["x", 2, 1],
+      "elements": [
+        {"from": [-0.1, -0.1, -0.1], "to": [16.1, 16.1, 16.1], "faces": {"south": {"texture": "#rim1", "cullface": "south"}}}
+      ]
+    },
+    {
+      "every": ["z", 2, 1],
+      "elements": [
+        {"from": [-0.1, -0.1, -0.1], "to": [16.1, 16.1, 16.1], "faces": {"west": {"texture": "#rim1", "cullface": "west"}}}
+      ]
+    },
+    {
+      "every": ["z", 2, 0],
+      "elements": [
+        {"from": [-0.1, -0.1, -0.1], "to": [16.1, 16.1, 16.1], "faces": {"east": {"texture": "#rim1", "cullface": "east"}}}
+      ]
+    }
+  ]
+}

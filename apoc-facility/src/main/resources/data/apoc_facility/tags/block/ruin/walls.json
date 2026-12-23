@@ -48,6 +48,7 @@
     "apoc_facility:town_tile_brown",
     "apoc_facility:town_block_wall",
     "apoc_facility:town_wood_siding",
+    "apoc_facility:burnt_siding",
     "apoc_facility:town_corrugated_rust",
     "apoc_facility:town_corrugated_blue",
     "apoc_facility:town_roof_felt",
