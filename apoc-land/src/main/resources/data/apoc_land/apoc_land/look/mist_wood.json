@@ -134,5 +134,6 @@
       "lowest": 3,
       "highest": 6
     }
-  ]
+  ],
+  "air": "apoc_land:mist_wood"
 }

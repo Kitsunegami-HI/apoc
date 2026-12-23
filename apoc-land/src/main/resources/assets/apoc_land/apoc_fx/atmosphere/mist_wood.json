@@ -1,0 +1,11 @@
+{
+  "haze": {
+    "color": "#b8c3be",
+    "visibility": 190,
+    "falloff": 44,
+    "sky": 0.6,
+    "indoor": 8,
+    "indoor_density": 0.4
+  },
+  "night": 0.1
+}

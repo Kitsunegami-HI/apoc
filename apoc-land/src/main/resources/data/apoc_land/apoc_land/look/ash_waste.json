@@ -58,5 +58,6 @@
       "lowest": 1,
       "highest": 2
     }
-  ]
+  ],
+  "air": "apoc_land:ash_waste"
 }

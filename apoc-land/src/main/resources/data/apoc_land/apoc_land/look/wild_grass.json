@@ -105,5 +105,6 @@
       "lowest": 4,
       "highest": 7
     }
-  ]
+  ],
+  "air": "apoc_land:wild_grass"
 }

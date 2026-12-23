@@ -17,9 +17,5 @@
   "without": [
     "creature"
   ],
-  "strip": "#apoc_land:bright",
-  "add": {
-    "local_modifications": "apoc_land:ground",
-    "vegetal_decoration": "apoc_land:cover"
-  }
+  "strip": "#apoc_land:bright"
 }
