@@ -182,7 +182,8 @@ def hall(b: Wild, broken: bool) -> None:
     b.set(9, f + 1, 5, AIR)
     b.set(9, f + 2, 5, AIR)
     b.set(8, f + 1, 6, "wood_debris[facing=west]")
-    gone = {(x, z) for x in range(16, 21) for z in range(0, 5) if (x - 16) + (4 - z) >= 4} if broken else set()
+    # One corner came down, the one the picture shows; its beam still sticks out.
+    gone = {(x, z) for x in range(17, 21) for z in range(7, 12) if (x - 16) + (z - 6) >= 5} if broken else set()
     roof(b, 6, 20, 0, 10, e, 5, 2, gone)
     # Over the steps the eave comes down another half step.
     for x in range(10, 17):
@@ -204,8 +205,8 @@ def hall(b: Wild, broken: bool) -> None:
     for x in (12, 13, 14):
         b.set(x, e + 2, 8, "town_wood_siding")
     if broken:
-        for x, z in ((17, 1), (18, 1), (18, 2)):
-            b.set(x, f + 1, z, "roof_debris", {"facing": HORIZONTAL[(x + z) % 4]})
+        for x, y, z, name in ((17, f + 1, 9, "roof_debris"), (18, f + 1, 10, "roof_debris"), (18, f + 1, 8, "wood_debris"), (19, 10, 10, "roof_debris"), (19, 10, 11, "wood_debris"), (18, 10, 11, "roof_debris")):
+            b.set(x, y, z, name, {"facing": HORIZONTAL[(x + z) % 4]})
 
 
 def inside(b: Wild) -> None:
@@ -246,11 +247,9 @@ def storehouse(b: Wild) -> None:
     b.set(24, 12, 2, "lattice_panel[facing=north,condition=broken]")
     # Its roof: the ridge from north to south.
     for z in range(1, 8):
-        for x, y, way in ((22, 13, "east"), (23, 14, "east"), (25, 14, "west"), (26, 13, "west")):
+        for x, y, way in ((21, 12, "east"), (22, 13, "east"), (23, 14, "east"), (25, 14, "west"), (26, 13, "west"), (27, 12, "west")):
             b.set(x, y, z, "bark_roof_stairs", {"facing": way, "half": "bottom"})
         b.set(24, 15, z, "bark_roof_slab[type=bottom]")
-        for x in (21, 27):
-            b.set(x, 12, z, "bark_roof_slab[type=top]")
     for z in (2, 6):
         for x in (23, 24, 25):
             b.set(x, 13, z, "town_wood_siding")
@@ -313,14 +312,14 @@ def felled(b: Wild) -> None:
         b.thing("great_log", 3, y, z, "north", over=True, kind="roped" if k == 1 else "mossy")
 
 
-def strips(b: Wild) -> None:
+def strips(b: Wild, other: float | None) -> None:
     """White cloth at breast height: this way up. One where one comes in, one where the way behind the trees leaves the landing, two further up."""
     for y in (1, 2, 3):
         b.set(8, y, 42, "bare_trunk[axis=y]")
     b.set(8, 2, 43, "white_strip[facing=south]")
-    for x, z in ((8, 27), (21, 28), (20, 7)):
-        y = b.floor(x, z, 12)
-        b.set(x, max(y, b.floor(x, z - 1, 12)) + 2, z, "white_strip[facing=south]")
+    with b.flipped(other):
+        for x, z in ((8, 27), (21, 28), (21, 21)):
+            b.set(x, b.floor(x, z, 12) + 2, z, "white_strip[facing=south]")
 
 
 def growth(b: Wild, n: int) -> None:
@@ -457,9 +456,9 @@ def build(n: int) -> Wild:
     with b.flipped(other):
         for k, (x, z, high) in enumerate(((7, 25, 17), (21, 26, 18), (20, 19, 16), (7, 19, 16))):
             b.pillar(x, z, b.floor(x, z, 12) + 1, high, own=20 + k)
-        for k, (x, z) in enumerate(((20, 6), (4, 3), (23, 11), (21, 22), (8, 32), (23, 30), (5, 32) if n else (8, 22))):
-            b.tree(x, b.floor(x, z, 12) + 1, z, "cedar", 9, 17, own=40 + k)
-    strips(b)
+        for k, (x, z) in enumerate(((3, 2), (23, 11), (25, 9), (21, 22), (8, 32), (23, 30), (5, 32) if n else (8, 22))):
+            assert b.tree(x, b.floor(x, z, 12) + 1, z, "cedar", 9, 17, own=40 + k), f"no room for the tree at {(x, z)}"
+    strips(b, other)
     b.banks(but={(x, z) for x in range(9, 18) for z in range(b.d)})
     growth(b, n)
 
@@ -485,5 +484,6 @@ MORE = {
     "store_in": {"eye": (22.6, 11.7, 4.6), "look": (25.5, 10.8, 4), "fov": 95},
     "path": {"eye": (19.5, 4.2, 39), "look": (23, 6, 26), "fov": 75},
     "wall": {"eye": (20.5, 9, 24), "look": (22, 9, 16), "fov": 75},
+    "corner": {"eye": (21.5, 11.6, 14.5), "look": (17, 15, 8), "fov": 80},
     "down": {"eye": (13.5, 11.6, 17), "look": (13, 3, 44), "fov": 80},
 }
