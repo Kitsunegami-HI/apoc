@@ -86,11 +86,8 @@ public final class WildBlocks {
     public static final DeferredBlock<BigBlock> PYLON_BASE = WILD.big("pylon_base", 7, 8, 7, Stuff.STEEL, MapColor.COLOR_BROWN);
     public static final DeferredBlock<BigBlock> PYLON_BODY = WILD.big("pylon_body", 3, 4, 3, Stuff.STEEL, MapColor.COLOR_BROWN);
     public static final DeferredBlock<BigBlock> PYLON_HEAD = WILD.big("pylon_head", 9, 5, 3, Stuff.STEEL, MapColor.COLOR_BROWN);
-    /**
-     * It runs along its facing, and rises towards the side it faces: {@code level} lies on the floor of its cell, {@code low}
-     * goes from there to the middle, {@code high} from the middle to the top, {@code full} all the way.
-     */
-    public static final DeferredBlock<PropBlock> STEEL_CABLE = WILD.loose("steel_cable", false, Stuff.LIGHT, MapColor.NONE, Look.RISE);
+    /** It says itself how it goes and where on a mast it begins. */
+    public static final DeferredBlock<RopeBlock> STEEL_CABLE = WILD.add("steel_cable", () -> new RopeBlock(BlockSet.thing(Stuff.LIGHT, MapColor.NONE).noCollission()));
     /** The mast leans away from its feet, which are at the front; the head half goes on behind it, 12 back and 8 up. */
     public static final DeferredBlock<BigBlock> PYLON_FALLEN_FOOT = WILD.big("pylon_fallen_foot", 9, 8, 12, Stuff.STEEL, MapColor.COLOR_BROWN);
     public static final DeferredBlock<BigBlock> PYLON_FALLEN_HEAD = WILD.big("pylon_fallen_head", 9, 8, 12, Stuff.STEEL, MapColor.COLOR_BROWN);

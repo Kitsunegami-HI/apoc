@@ -126,11 +126,6 @@ public record Look<T extends Comparable<T>>(Property<T> property, T usual, boole
         CUP, FLOWERS, TANGERINES, CUCUMBER, LUNCH
     }
 
-    /** How a rope goes through its block, towards the side it faces: along its floor, from there to its middle, from its middle to its top, from its floor to its top. */
-    public enum Rise implements Named {
-        LEVEL, LOW, HIGH, FULL
-    }
-
     public static final Look<Condition> WINDOW = condition(Condition.WHOLE, Condition.WHOLE, Condition.BROKEN, Condition.BOARDED);
     public static final Look<Condition> PANE = condition(Condition.WHOLE, Condition.WHOLE, Condition.BROKEN);
     public static final Look<Condition> SHELF = condition(Condition.STOCKED, Condition.EMPTY, Condition.STOCKED);
@@ -167,7 +162,6 @@ public record Look<T extends Comparable<T>>(Property<T> property, T usual, boole
     public static final Look<RootRun> ROOT_RUN = kind("run", RootRun.STRAIGHT);
     public static final Look<Thing> THING = kind("thing", Thing.SANDALS);
     public static final Look<Offering> OFFERING = kind("kind", Offering.CUP);
-    public static final Look<Rise> RISE = kind("rise", Rise.LEVEL);
 
     /** One of all those there are of a sort, {@code usual} when it is put down. */
     private static <T extends Enum<T> & StringRepresentable> Look<T> kind(String property, T usual) {
