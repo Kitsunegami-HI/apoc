@@ -349,7 +349,7 @@ FLOOR = set("""office_desk swivel_chair cubicle_partition photocopier paper_box_
  cash_register_counter vending_machine display_cooler chest_freezer reception_counter supermarket_shelf hardware_shelf clothing_rack oil_drum
  jersey_barrier sandbag traffic_barrier tall_locker_bottom steel_footlocker steel_wardrobe crew_locker medical_file_cabinet commercial_safe
  highway_parapet stencil_decal rust_stain_decal scattered_papers broken_glass_debris spawn_marker""".split())
-CEILING = set("lantern_red ivy_hanging high_bay_lamp industrial_lamp".split())
+CEILING = set("lantern_red ivy_hanging high_bay_lamp industrial_lamp mall_ceiling_light cleanroom_light_panel".split())
 WALL = set("""awning_red awning_green awning_blue downpipe wall_vent gas_meter electric_meter mailbox_bank window_box_ac caged_ladder noren
  shop_sign_cleaning shop_sign_izakaya shop_sign_books shop_sign_pharmacy shop_sign_ramen shop_sign_liquor shop_sign_electric shop_sign_cafe
  shop_sign_conbini shop_sign_gas cornice concrete_pilaster exit_sign security_camera electric_breaker""".split())
