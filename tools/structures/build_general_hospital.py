@@ -2,13 +2,14 @@
 
 Global Bounds: 64 x 28 x 64 (X=0..63, Y=-6..21, Z=0..63), sliced into 4 tiles 32x28x32 (<= 48^3):
   - Start tile tile_0_0_1 (SW, sunk_pool_element, ground_level=6)
-  - B1 (walk Y=-4): Underground Morgue, Autopsy, Central Sterilization, Vault #1 (ARMORY key)
-  - 1F (walk Y=2):  South Forecourt w/ 2x 30-cell ambulances, Grand Atrium, Radiology, ER Trauma,
-                    Outpatient Clinic, Vault #2 (STORAGE key)
-  - 2F (walk Y=8):  Inpatient Wards, Sterile Operating Theater w/ 2x apoc_medical:surgery_bed,
+  - B1 (walk Y=-4): Morgue, Sterile Supply, the overflow morgue's tarps, Kitchen, Laundry, Vault #1 (ARMORY key)
+  - 1F (walk Y=2):  South Forecourt w/ 2x 30-cell ambulances, Atrium with its triage corner, X-ray, CT and its control room,
+                    vaccination hall, ER Trauma, Outpatients and Pharmacy, Vault #2 (STORAGE key)
+  - 2F (walk Y=8):  Wards, the ward nailed shut, Intensive Care, day room, Operating Theatre w/ 2x apoc_medical:surgery_bed,
                     Vault #3 (Yellow Keycard: military_hospital)
-  - 3F (walk Y=14): ICU, Pathology Lab, Director Office, Vault #4 (Blue Keycard: modern_base)
-  - Roof (walk Y=19): Medevac 'H' Helipad, HVAC HEPA Scrubber bank, Searchlights, Transit Cases
+  - 3F (walk Y=14): the staff's last camp and their barricade, Laboratory, Pathology, Director's Office,
+                    Vault #4 (Blue Keycard: modern_base)
+  - Roof (walk Y=19): Helipad with those who waited there, plant, Searchlights, Transit Case
 """
 from __future__ import annotations
 
@@ -17,7 +18,9 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from jigsaw_writer import VoxelWorld, export_jigsaw_tiles  # noqa: E402
+from hospital_rooms import TILE_FOOT, TILE_WALL, cellar, first_floor, roof, second_floor, third_floor  # noqa: E402
 from nbt_writer import THEMES, loot_marks  # noqa: E402
+from room_plans import partition, put  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 STRUCT_BASE = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/structure/general_hospital"
@@ -43,8 +46,8 @@ NEST_MARKERS = [
     (54, 14, 23, {"when": {"apoc_facility:general_hospital_nest": "pathology"}}),  # 3F NE Pathology
 ]
 SURGERY_BEDS = [
-    (44, 8, 36, "south", "apoc_medical:surgery_bed"),
-    (48, 8, 36, "south", "apoc_medical:surgery_bed"),
+    (50, 8, 34, "south", "apoc_medical:surgery_bed"),
+    (54, 8, 34, "south", "apoc_medical:surgery_bed"),
 ]
 
 
@@ -69,6 +72,28 @@ def _add_stair_flight(w: VoxelWorld, x: int, z_start: int, y_start: int, steps: 
         w.set(x, sy, sz, stair_block, {"facing": direction, "half": "bottom", "shape": "straight"})
 
 
+def _windows(w: VoxelWorld) -> None:
+    """The windows, two high: nailed up on the first floor, and more of them broken the higher the fighting went."""
+    spans = [("x", (10, 11, 12)), ("x", (20, 21)), ("x", (39, 40)), ("x", (50, 51, 52)), ("z", (10, 11)), ("z", (19, 20)), ("z", (37, 38))]
+    looks = {2: ("boarded", "boarded", "boarded", "broken"), 8: ("whole", "broken", "whole", "boarded"), 14: ("boarded", "whole", "broken", "whole")}
+    for walk_y, conditions in looks.items():
+        for n, (axis, span) in enumerate(spans):
+            for side in (0, 1):
+                condition = conditions[(n * 3 + side * 2 + n // 2) % 4]
+                for at in span:
+                    x, z, facing = (at, (6, 43)[side], ("north", "south")[side]) if axis == "x" else ((6, 57)[side], at, ("west", "east")[side])
+                    for y in (walk_y + 1, walk_y + 2):
+                        w.set(x, y, z, "apoc_facility:window_sliding", {"facing": facing, "condition": condition})
+
+
+def _well_rails(w: VoxelWorld, x: int, y: int, z0: int, z1: int, open_end: str) -> None:
+    """Railings round the hole a stair comes up through (one wide, z0 to z1), but for the end one steps off at."""
+    for z in range(z0, z1 + 1):
+        put(w, x - 1, y, z, "catwalk_railing west")
+        put(w, x + 1, y, z, "catwalk_railing east")
+    put(w, x, y, z1 + 1 if open_end == "north" else z0 - 1, "catwalk_railing south" if open_end == "north" else "catwalk_railing north")
+
+
 def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int]]:
     t = THEMES[variant]
     w = VoxelWorld(0, 63, -6, 21, 0, 63)
@@ -84,9 +109,9 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int]]:
                 w.set(x, 0, z, tile)
                 w.fill(x, -6, z, x, -1, z, t["ground_native"] if variant == "desert" else "minecraft:dirt")
     # South asphalt ER forecourt (Z=44..61, X=5..58) + driveway entrance (X=22..41, Z=62)
-    w.fill(5, 0, 44, 58, 0, 60, "minecraft:gray_concrete")
-    w.fill(7, 0, 48, 56, 0, 48, "minecraft:black_concrete")
-    w.fill(7, 0, 56, 56, 0, 56, "minecraft:black_concrete")
+    w.fill(5, 0, 44, 58, 0, 60, "apoc_facility:asphalt_road")
+    w.fill(7, 0, 48, 56, 0, 48, "apoc_facility:road_line_white", {"facing": "east"})
+    w.fill(7, 0, 56, 56, 0, 56, "apoc_facility:road_line_dashed", {"facing": "east"})
     w.fill(22, 0, 61, 41, 0, 62, t["path_main"])
 
     # --- 2. Hospital Superstructure (X=6..57, Z=6..43; B1=-6..-1, 1F=0..5, 2F=6..11, 3F=12..17, Roof=18..21) ---
@@ -110,13 +135,13 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int]]:
         for px in (6, 57):
             w.fill(px, 0, pz, px, 18, pz, t["wall_accent"])
 
-    for walk_y in (2, 8, 14):
-        for wx in (10, 11, 12, 20, 21, 39, 40, 50, 51, 52):
-            w.fill(wx, walk_y + 1, 43, wx, walk_y + 2, 43, "minecraft:glass_pane")
-            w.fill(wx, walk_y + 1, 6, wx, walk_y + 2, 6, "minecraft:glass_pane")
-        for wz in (10, 11, 19, 20, 37, 38):
-            w.fill(6, walk_y + 1, wz, 6, walk_y + 2, wz, "minecraft:glass_pane")
-            w.fill(57, walk_y + 1, wz, 57, walk_y + 2, wz, "minecraft:glass_pane")
+    _windows(w)
+    # What stands between a vault and the outer wall is wall
+    partition(w, 7, 7, 7, 15, 2, 5, TILE_FOOT, TILE_WALL)
+    partition(w, 8, 7, 16, 7, 2, 5, TILE_FOOT, TILE_WALL)
+    partition(w, 7, 18, 7, 25, 8, 11, TILE_FOOT, TILE_WALL)
+    for ceiling in (6, 12):
+        w.fill(7, ceiling, 7, 56, ceiling, 42, "apoc_facility:acoustic_ceiling_tile")
 
     # Main Entrance Porch, Canopy, Forecourt Ambulances & Power Pad
     w.fill(25, 0, 44, 31, 0, 44, t["wall_accent"])
@@ -182,13 +207,16 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int]]:
         w.place_double_swing_door(42, walk_y, 35, "east")
         w.clear_air(34, walk_y, 16, 34, walk_y + 1, 17)
         w.place_double_swing_door(34, walk_y, 16, "east")
-        # Cleanroom ceiling lights along spine
-        for lx in (11, 20, 30, 39, 48, 54):
-            w.set(lx, ceil_top, 28, "apoc_facility:cleanroom_light_panel", {"facing": "east", "state": "on"})
+        # Fire doors across the spine
+        for fx in (19, 43):
+            partition(w, fx, 27, fx, 30, walk_y, ceil_top, TILE_FOOT, TILE_WALL)
+            w.place_double_swing_door(fx, walk_y, 28, "east")
 
     # --- 4. Basement B1 (X=7..56, Z=7..30, walk Y=-4, ceiling Y=0..1) --------------------------------------------
     w.fill(7, -6, 7, 56, -5, 30, t["wall_accent"])
-    w.fill(8, -5, 8, 55, -5, 29, "minecraft:gray_concrete")
+    w.fill(8, -5, 8, 55, -5, 29, "apoc_facility:weathered_concrete")
+    for x0, z0, x1, z1 in ((8, 8, 18, 17), (8, 24, 22, 29), (40, 22, 55, 29), (49, 8, 55, 17)):
+        w.fill(x0, -5, z0, x1, -5, z1, "apoc_facility:clinical_tile")
     w.clear_air(8, -4, 8, 55, -1, 29)
     for y in range(-4, 0):
         wb = "apoc_facility:bunker_dado_concrete" if y == -4 else "apoc_facility:weathered_concrete"
@@ -204,27 +232,6 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int]]:
     w.place_double_swing_door(19, -4, 13, "east")
     w.clear_air(14, -4, 23, 14, -3, 23)
     w.place_door(14, -4, 23, "apoc_facility:heavy_bunker_door", "south", hinge="left")
-
-    # B1 Morgue props & containers
-    for mz in (9, 10, 11, 12):
-        w.set(8, -4, mz, "apoc_facility:morgue_locker", {"facing": "east"})
-    w.set(14, -4, 11, "apoc_facility:field_operating_table", {"facing": "west"})
-    w.set(14, -1, 11, "apoc_facility:surgical_lamp", {"facing": "west", "state": "on"})
-    w.set(10, -4, 16, "apoc_facility:body_bag", {"facing": "east"})
-    w.set(15, -4, 9, "apoc_facility:medical_refrigerator", {"facing": "south"}, loot_marks(base=20))    # Unlocked #4
-    w.set(18, -4, 10, "apoc_facility:medical_file_cabinet", {"facing": "west"}, loot_marks(base=18))   # Unlocked #5
-    w.set(13, -1, 14, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-    # B1 Mechanical & Sterilization
-    for ax in (9, 11, 13):
-        w.set(ax, -4, 28, "apoc_facility:autoclave_sterilizer", {"facing": "north"})
-    w.set(18, -4, 28, "apoc_facility:hepa_air_scrubber", {"facing": "north", "state": "on"})
-    w.set(19, -4, 28, "apoc_facility:vent_duct", {"facing": "west"})
-    w.set(9, -4, 24, "apoc_facility:industrial_shelf", {"facing": "south", "condition": "stocked"}, loot_marks(base=18))  # #6
-    w.set(21, -4, 27, "apoc_facility:steel_wardrobe", {"facing": "west"}, loot_marks(base=18))          # Unlocked #7
-    for lx in (12, 24, 36, 48):
-        w.set(lx, -1, 20, "apoc_facility:industrial_lamp", {"facing": "south", "state": "on"})
-    for px in (24, 32, 36):
-        w.set(px, -2, 8, "apoc_facility:bunker_wall_pipes", {"facing": "south"})
 
     # Vault #1: B1 Hospital Security Armory (tile_1_0_0: X=40..48, Y=-6..0, Z=10..17, ARMORY key)
     w.build_locked_vault(40, -6, 10, 48, 0, 17)
@@ -250,65 +257,25 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int]]:
     # 1F (2) -> 2F (8): X=27, Z=38..33 north, lands on (27, 7, 32)
     w.clear_air(27, 2, 39, 27, 11, 39)
     _add_stair_flight(w, 27, 38, 2, 6, "north", t["stairs"], t["wall_accent"], head_clear_top=11)
-    w.fill(26, 6, 32, 28, 7, 32, "apoc_facility:clinical_tile")
     w.clear_air(26, 8, 32, 28, 11, 32)
     # 2F (8) -> 3F (14): X=26, Z=23..28 south, lands on (26, 13, 29)
     w.clear_air(26, 8, 22, 26, 17, 22)
     _add_stair_flight(w, 26, 23, 8, 6, "south", t["stairs"], t["wall_accent"], head_clear_top=17)
-    w.fill(25, 12, 29, 27, 13, 29, "apoc_facility:clinical_tile")
     w.clear_air(25, 14, 29, 27, 17, 29)
     # 3F (14) -> Roof (19): X=27, Z=16..20 south, lands on (27, 18, 21)
     w.clear_air(27, 14, 15, 27, 17, 15)
     _add_stair_flight(w, 27, 16, 14, 5, "south", t["stairs"], t["wall_accent"], head_clear_top=21)
     w.set(27, 18, 21, t["wall_accent"])
+    # The third floor's ceiling hangs a block under the roof, but for where the stair goes through
+    for z in range(7, 43):
+        for x in range(7, 57):
+            if w.get(x, 17, z)[0] == "minecraft:air" and not (x == 27 and 15 <= z <= 20):
+                w.set(x, 17, z, "apoc_facility:acoustic_ceiling_tile")
+    _well_rails(w, 25, 2, 13, 19, "south")
+    _well_rails(w, 27, 8, 34, 39, "north")
+    _well_rails(w, 26, 14, 22, 27, "south")
 
-    # --- 6. 1F Rooms + Vault #2 (walk Y=2..5) ------------------------------------------------------------------
-    # Atrium & Registration
-    w.set(31, 2, 39, "apoc_facility:reception_counter", {"facing": "south"})
-    w.set(32, 2, 39, "apoc_facility:reception_counter", {"facing": "south"})
-    w.set(33, 2, 39, "apoc_facility:reception_counter", {"facing": "south"})
-    w.set(32, 3, 39, "apoc_facility:rugged_terminal", {"facing": "north", "state": "on"})
-    w.set(32, 2, 38, "apoc_facility:folding_chair", {"facing": "south"})
-    w.set(21, 2, 40, "apoc_facility:waiting_bench", {"facing": "north"})
-    w.set(23, 2, 40, "apoc_facility:waiting_bench", {"facing": "north"})
-    w.set(20, 2, 38, "apoc_facility:wheelchair", {"facing": "east"})
-    w.set(35, 2, 39, "apoc_facility:medical_file_cabinet", {"facing": "south"}, loot_marks(base=16))     # Unlocked #8
-    w.set(36, 2, 39, "apoc_facility:medical_file_cabinet", {"facing": "south"}, loot_marks(base=16))     # Unlocked #9
-    w.set(22, 2, 34, "apoc_facility:first_aid_kit", {"facing": "east"}, loot_marks(base=16))             # Unlocked #10
-
-    # 1F West Radiology (X=7..16, Z=32..42)
-    for rx in (9, 11, 13):
-        w.set(rx, 3, 42, "apoc_facility:xray_lightbox", {"facing": "north", "state": "on"})
-    w.place_ward_bed(8, 2, 33, "south")
-    w.set(7, 2, 42, "apoc_facility:scrub_sink", {"facing": "north"})
-    w.set(15, 2, 33, "apoc_facility:medicine_cabinet", {"facing": "south"}, loot_marks(base=18))         # Unlocked #11
-    w.set(15, 2, 42, "apoc_facility:medical_file_cabinet", {"facing": "north"}, loot_marks(base=16))     # Unlocked #12
-
-    # 1F East ER Trauma & Side Decon Intake (X=43..56, Z=32..42)
-    w.fill(43, 1, 32, 56, 1, 42, "apoc_facility:cleanroom_floor_tile")
-    w.clear_air(46, 2, 43, 47, 3, 43)
-    w.place_double_swing_door(46, 2, 43, "north")
-    w.set(46, 2, 42, "apoc_facility:decon_shower_frame", {"facing": "north"})
-    w.set(47, 2, 42, "apoc_facility:decon_shower_frame", {"facing": "north"})
-    w.set(49, 2, 35, "apoc_facility:field_operating_table", {"facing": "west"})
-    w.set(49, 5, 35, "apoc_facility:surgical_lamp", {"facing": "west", "state": "on"})
-    w.set(53, 2, 35, "apoc_facility:field_operating_table", {"facing": "west"})
-    w.set(53, 5, 35, "apoc_facility:surgical_lamp", {"facing": "west", "state": "on"})
-    w.set(50, 2, 35, "apoc_facility:crash_cart", {"facing": "west"}, loot_marks(base=18))                # Unlocked #13
-    w.set(54, 2, 35, "apoc_facility:crash_cart", {"facing": "west"}, loot_marks(base=18))                # Unlocked #14
-    w.set(56, 2, 41, "apoc_facility:first_aid_kit", {"facing": "west"}, loot_marks(base=18))             # Unlocked #15
-    w.set(46, 2, 37, "apoc_facility:blood_decal", {"amount": "3"})
-
-    # 1F NE Outpatient Clinic (X=35..56, Z=7..25)
-    w.set(48, 2, 9, "apoc_facility:reception_counter", {"facing": "south"})
-    w.set(49, 2, 9, "apoc_facility:reception_counter", {"facing": "south"})
-    w.set(48, 3, 9, "apoc_facility:lab_microscope_set", {"facing": "south"})
-    w.set(49, 3, 9, "apoc_facility:lab_centrifuge", {"facing": "south"})
-    w.set(40, 2, 9, "apoc_facility:waiting_bench", {"facing": "south"})
-    w.set(55, 2, 12, "apoc_facility:medicine_cabinet", {"facing": "west"}, loot_marks(base=18))          # Unlocked #16
-    w.set(55, 2, 20, "apoc_facility:pharmacy_glass_cabinet", {"facing": "west", "condition": "stocked"}, loot_marks(base=18))  # #17
-    w.set(36, 2, 23, "apoc_facility:medicine_cabinet", {"facing": "east"}, loot_marks(base=18))          # Unlocked #18
-
+    # --- 6. Vaults of the upper floors ----------------------------------------------------------------------------
     # Vault #2: 1F Logistics Storeroom (tile_0_0_0: X=8..16, Y=0..6, Z=8..15, STORAGE key)
     w.build_locked_vault(8, 0, 8, 16, 6, 15)
     w.set(12, 3, 15, "apoc_facility:reinforced_viewport", {"facing": "south"})
@@ -326,37 +293,6 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int]]:
     w.set(11, 2, 10, "apoc_facility:pharmacy_glass_cabinet", {"facing": "south", "condition": "stocked"}, loot_marks(base=24, lock="apoc_facility:military_storage")) # L6
     w.set(10, 2, 13, "apoc_facility:medical_refrigerator", {"facing": "north"}, loot_marks(base=24, lock="apoc_facility:military_storage"))                       # L7
     w.set(13, 2, 13, "apoc_facility:transit_case", {"facing": "north"}, loot_marks(base=22, lock="apoc_facility:military_storage"))                               # L8
-
-    # --- 7. 2F Wards, Surgery Suite (apoc_medical:surgery_bed) & Vault #3 (walk Y=8..11) -----------------------
-    # 2F West Inpatient Ward (X=7..16, Z=32..42)
-    w.place_ward_bed(8, 8, 33, "south")
-    w.place_ward_bed(11, 8, 33, "south")
-    w.set(10, 8, 33, "apoc_facility:ward_curtain", {"facing": "east"})
-    w.set(10, 9, 33, "apoc_facility:ward_curtain", {"facing": "east"})
-    w.set(9, 8, 33, "apoc_facility:vital_monitor", {"facing": "south", "state": "on"})
-    w.set(12, 8, 33, "apoc_facility:iv_stand", {"facing": "south"})
-    w.set(8, 8, 42, "apoc_facility:crash_cart", {"facing": "north"}, loot_marks(base=20))              # Unlocked #19
-    w.set(15, 8, 42, "apoc_facility:medicine_cabinet", {"facing": "north"}, loot_marks(base=20))        # Unlocked #20
-
-    # 2F North Ward (tile_0_0_0: X=18..33, Z=7..16)
-    w.place_ward_bed(20, 8, 8, "north")
-    w.place_ward_bed(23, 8, 8, "north")
-    w.set(22, 8, 8, "apoc_facility:ward_curtain", {"facing": "east"})
-    w.set(22, 9, 8, "apoc_facility:ward_curtain", {"facing": "east"})
-    w.set(32, 8, 9, "apoc_facility:medicine_cabinet", {"facing": "west"}, loot_marks(base=20))          # Unlocked #21
-    w.set(20, 8, 15, "apoc_facility:crash_cart", {"facing": "east"}, loot_marks(base=20))               # Unlocked #22
-
-    # 2F SE Sterile Surgical Operating Theater (tile_1_0_1: X=43..56, Z=32..42)
-    w.fill(43, 7, 32, 56, 7, 42, "apoc_facility:cleanroom_floor_tile")
-    w.place_military_bed(44, 8, 36, "south")  # -> apoc_medical:surgery_bed
-    w.place_military_bed(48, 8, 36, "south")  # -> apoc_medical:surgery_bed
-    w.set(44, 11, 36, "apoc_facility:surgical_lamp", {"facing": "south", "state": "on"})
-    w.set(48, 11, 36, "apoc_facility:surgical_lamp", {"facing": "south", "state": "on"})
-    w.set(43, 8, 42, "apoc_facility:scrub_sink", {"facing": "north"})
-    w.set(44, 8, 42, "apoc_facility:scrub_sink", {"facing": "north"})
-    w.set(46, 8, 36, "apoc_facility:vital_monitor", {"facing": "south", "state": "on"})
-    w.set(55, 8, 36, "apoc_facility:crash_cart", {"facing": "west"}, loot_marks(base=20))               # Unlocked #23
-    w.set(55, 8, 41, "apoc_facility:autoclave_sterilizer", {"facing": "west"})
 
     # Vault #3: 2F Central Pharmacy & Blood Bank (tile_0_0_0: X=8..16, Y=6..12, Z=18..25, Yellow Keycard)
     w.build_locked_vault(8, 6, 18, 16, 12, 25)
@@ -378,26 +314,6 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int]]:
     w.set(11, 8, 23, "apoc_facility:medical_refrigerator", {"facing": "north"}, loot_marks(base=32, lock="apoc_facility:military_hospital"))                        # L12
     w.set(13, 8, 23, "apoc_facility:first_aid_kit", {"facing": "north"}, loot_marks(base=28, lock="apoc_facility:military_hospital"))                               # L13
 
-    # --- 8. 3F ICU, Pathology Lab, Director Office & Vault #4 (walk Y=14..17) ----------------------------------
-    # 3F West ICU & Lab (tile_0_0_1: X=7..16, Z=32..42)
-    w.set(8, 14, 33, "apoc_facility:biosafety_cabinet", {"facing": "south", "state": "on"})
-    w.set(10, 14, 33, "apoc_facility:bio_incubator", {"facing": "south", "state": "on"})
-    w.set(12, 14, 33, "apoc_facility:reception_counter", {"facing": "south"})
-    w.set(13, 14, 33, "apoc_facility:reception_counter", {"facing": "south"})
-    w.set(12, 15, 33, "apoc_facility:lab_microscope_set", {"facing": "south"})
-    w.set(13, 15, 33, "apoc_facility:lab_centrifuge", {"facing": "south"})
-    w.set(8, 14, 41, "apoc_facility:cryo_dewar", {"facing": "north"})
-    w.set(10, 14, 41, "apoc_facility:medical_refrigerator", {"facing": "north"}, loot_marks(base=24))    # Unlocked #24
-    w.set(15, 14, 41, "apoc_facility:pharmacy_glass_cabinet", {"facing": "north", "condition": "stocked"}, loot_marks(base=22))  # #25
-
-    # 3F Chief Medical Director Office (tile_1_0_1: X=43..56, Z=32..42)
-    w.set(49, 14, 38, "apoc_facility:tactical_map_table", {"facing": "south"})
-    w.set(49, 14, 37, "apoc_facility:folding_chair", {"facing": "south"})
-    w.set(55, 14, 33, "apoc_facility:medical_file_cabinet", {"facing": "west"}, loot_marks(base=22))    # Unlocked #26
-    w.place_tall_locker(55, 14, 35, "west", loot_marks(base=22))                                        # Unlocked #27
-    w.set(55, 14, 41, "apoc_facility:transit_case", {"facing": "north"}, loot_marks(base=24))           # Unlocked #28
-    w.set(52, 14, 20, "apoc_facility:first_aid_kit", {"facing": "west"}, loot_marks(base=20))          # Unlocked #29
-
     # Vault #4: 3F Epidemic Research & Serum Vault (tile_1_0_0: X=40..48, Y=12..18, Z=10..17, Blue Keycard)
     w.build_locked_vault(40, 12, 10, 48, 18, 17)
     w.clear_air(40, 14, 13, 40, 15, 13)
@@ -416,14 +332,21 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int]]:
     w.set(46, 14, 15, "apoc_facility:transit_case", {"facing": "north"}, loot_marks(base=36, lock="apoc_facility:modern_base"))                  # L16
     w.set(43, 14, 12, "apoc_facility:medical_refrigerator", {"facing": "south"}, loot_marks(base=32, lock="apoc_facility:modern_base"))          # L17
 
-    # --- 9. Roof Helipad & HVAC Bank (Y=19) ---------------------------------------------------------------------
+    # --- 7. The rooms -------------------------------------------------------------------------------------------------
+    cellar(w)
+    first_floor(w)
+    second_floor(w)
+    third_floor(w)
+
+    # --- 8. Roof Helipad & HVAC Bank (Y=19) ---------------------------------------------------------------------
     w.add_roof_railing(6, 19, 6, 57, 43, t["wall_accent"])
-    w.set(27, 19, 15, "apoc_facility:catwalk_railing", {"facing": "north"})
-    for rz in range(16, 21):
-        w.set(26, 19, rz, "apoc_facility:catwalk_railing", {"facing": "west"})
-        w.set(28, 19, rz, "apoc_facility:catwalk_railing", {"facing": "east"})
+    # The stairs come up into a hut
+    for x, z in [(x, z) for x in (26, 28) for z in range(14, 23)] + [(27, 14), (27, 22)]:
+        w.fill(x, 19, z, x, 20, z, "apoc_facility:weathered_concrete")
+    w.fill(26, 21, 14, 28, 21, 22, t["wall_accent"])
+    w.place_door(27, 19, 22, "apoc_facility:heavy_bunker_door", "south", hinge="left")
     # Helipad 'H' marking on East Roof (X=38..50, Z=19..31, avoid Z=31/32 seam by placing in tile_1_0_0 Z=18..29)
-    w.fill(38, 18, 18, 50, 18, 29, "minecraft:gray_concrete")
+    w.fill(38, 18, 18, 50, 18, 29, "apoc_facility:asphalt_road")
     for z in range(20, 28):
         w.set(41, 18, z, "minecraft:white_concrete")
         w.set(47, 18, z, "minecraft:white_concrete")
@@ -437,7 +360,9 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int]]:
     w.set(20, 19, 10, "apoc_facility:comms_antenna", {"facing": "south"})
     w.set(12, 19, 35, "apoc_facility:transit_case", {"facing": "north"}, loot_marks(base=22))          # Unlocked #30
 
-    # --- 10. Audit Whole 64x28x64 Hospital Before Jigsaw Slicing ------------------------------------------------
+    roof(w)
+
+    # --- 9. Audit Whole 64x28x64 Hospital Before Jigsaw Slicing ------------------------------------------------
     unlocked_cnt, locked_cnt = w.audit(
         locked_seeds=[(44, -4, 13), (12, 2, 11), (12, 8, 21), (44, 14, 13)],
         entrance_seed=(28, 1, 58),
