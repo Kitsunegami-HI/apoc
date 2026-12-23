@@ -8,8 +8,8 @@ third night the light went over them and on to the summit.
 Six pairs of shoes stand before the steps, toes outward, as one leaves them when one goes in. Inside, six beds, and nobody.
 Clean: a strip one wide from the foot of the upper steps to the hall, without leaves or moss.
 
-Dressings: 0 as the plan; 1 stump, trunk and rack of wishes on the east side, the storehouse on the west; 2 as the plan with a
-corner of the hall's roof come down, and other trees. In all three the lower steps, the gate, the upper steps, the hall and the two
+Dressings: 0 as the plan; 1 stump, trunk and rack of wishes on the east side, the storehouse on the west, the hall's inside in a mirror;
+2 as the plan with a corner of the hall's roof come down, other things lying about in it, and other trees. In all three the lower steps, the gate, the upper steps, the hall and the two
 great cedars stand where the image wants them.
 """
 from __future__ import annotations
@@ -86,7 +86,7 @@ def ground_at(b: Wild, x: int, z: int) -> int:
     if 18 <= z <= 22 and edge <= 2:
         h = max(h, {18: 8, 19: 8, 20: 8 if edge < 1 else 7, 21: 7, 22: 7 if edge < 1 else 6}[z])
     # Hummocks, a block at most, where nothing has to be level.
-    if 21 <= z <= 29 and (3 <= x <= 8 or 18 <= x <= 23) and waves(b.dice ^ 40, x, z, 5) > .74:
+    if 23 <= z <= 29 and (3 <= x <= 8 or 18 <= x <= 23) and waves(b.dice ^ 40, x, z, 5) > .74:
         h += 1
     return h
 
@@ -208,21 +208,30 @@ def hall(b: Wild, broken: bool) -> None:
             b.set(x, y, z, name, {"facing": HORIZONTAL[(x + z) % 4]})
 
 
-def inside(b: Wild) -> None:
-    """Bedding for six side by side, its pillows to the god; what they were given to eat; what they had with them."""
+# What they had with them, where it lies in each dressing: (x, z, what, the side it faces).
+LEFT = [
+    [(11, 7, "bowl", "north"), (12, 6, "flask", "west"), (14, 6, "notebook", "south"), (16, 6, "doll", "west"), (10, 6, "blanket", "east"), (11, 3, "photograph", "south"), (15, 7, "lantern", "north"), (15, 3, "rucksack", "south")],
+    [(11, 7, "lantern", "east"), (12, 7, "bowl", "west"), (14, 7, "notebook", "north"), (10, 6, "doll", "north"), (16, 6, "blanket", "west"), (11, 3, "rucksack", "south"), (15, 3, "photograph", "south"), (15, 6, "flask", "east")],
+    [(12, 6, "bowl", "east"), (11, 6, "bowl", "south"), (14, 7, "flask", "south"), (15, 6, "photograph", "north"), (16, 6, "lantern", "west"), (10, 6, "notebook", "west"), (11, 3, "sun_hat", "south"), (15, 3, "bedding", "south")],
+]
+
+
+def inside(b: Wild, n: int) -> None:
+    """Bedding for six side by side, its pillows to the god; what they were given to eat; what they had with them. The second is the first in a mirror."""
     y = FLOOR + 1
-    for x in (10, 11, 12, 14, 15, 16):
-        b.thing("futon", x, y, 4, "north")
-    b.fill(12, y, 3, 13, y, 3, "pier_timber_planks")
-    for x, kind in ((12, "cup"), (13, "flowers")):
-        b.set(x, y + 1, 3, "offering_set", {"facing": "south", "kind": kind})
-    b.find(14, 3, y, "loot_container[look=safe]", "safe", 20, "south", "the shrine's own chest, beside the altar")
-    b.find(10, 3, y, "tansu", "locker", 20, "south")
-    b.find(16, 7, y, "loot_container[look=suitcase]", "suitcase", 20, "west")
-    b.find(10, 7, y, "cardboard_boxes", "junk", 20, "east", "food they were given")
-    for x, z, what, facing in ((11, 7, "left_behind[thing=bowl]", "north"), (12, 6, "left_behind[thing=flask]", "west"), (14, 6, "left_behind[thing=notebook]", "south"), (16, 6, "left_behind[thing=doll]", "west"),
-                               (10, 6, "left_behind[thing=blanket]", "east"), (11, 3, "left_behind[thing=photograph]", "south"), (15, 7, "left_behind[thing=lantern]", "north"), (15, 3, "left_behind[thing=rucksack]", "south")):
-        b.set(x, y, z, what, {"facing": facing})
+    with b.flipped(MIDDLE if n == 1 else None):
+        for x in (10, 11, 12, 14, 15, 16):
+            b.thing("futon", x, y, 4, "south")
+        b.fill(12, y, 3, 13, y, 3, "pier_timber_planks")
+        for x, kind in ((12, "cup"), (13, "flowers")):
+            b.set(x, y + 1, 3, "offering_set", {"facing": "south", "kind": kind})
+        b.find(14, 3, y, "loot_container[look=safe]", "safe", 20, "south", "the shrine's own chest, beside the altar")
+        b.find(10, 3, y, "tansu", "locker", 20, "south")
+        b.find(16, 7, y, "loot_container[look=suitcase]", "suitcase", 20, "west")
+        b.find(10, 7, y, "cardboard_boxes", "junk", 20, "east", "food they were given")
+        for x, z, what, facing in LEFT[n]:
+            assert b.free(x, y, z), f"{what} at {(x, y, z)}: {b.get(x, y, z)[0]} is there"
+            b.set(x, y, z, "left_behind", {"facing": facing, "thing": what})
     b.find(14, 9, y, "offering_box", "junk", 15, "south", "under the bell rope, the candles beside it")
     b.candle(13, y, 9, 4, .25)
     b.set(16, y, 9, "leaf_litter[facing=north]")
@@ -324,6 +333,8 @@ def strips(b: Wild, other: float | None) -> None:
 def growth(b: Wild, n: int) -> None:
     """Thirty years: moss on what is level, fern in the corners, leaves where nobody sweeps."""
     clear = {(17, 37), (9, 31), (18, 30), (19, 30), (10, 15), (16, 15), (19, 41), (20, 42), (19, 43), (17, 42)}
+    # And beside the length of the trunk that has the rope: one is to see it from the steps.
+    clear |= {(27 - x if n == 1 else x, z) for x in (2, 5, 6) for z in (18, 20, 21)}
     stone = {F + "shrine_stone", F + "dry_stone_wall", F + "flagstone_path"}
     for z in range(b.d):
         for x in range(b.w):
@@ -402,7 +413,7 @@ def build(n: int) -> Wild:
     hall(b, n == 2)
     with b.flipped(other):
         storehouse(b)
-    inside(b)
+    inside(b, n)
 
     # Gate and stones
     b.thing("torii", 10, 1, 40, "south", make="red")
@@ -457,7 +468,7 @@ def build(n: int) -> Wild:
     with b.flipped(other):
         for k, (x, z, high) in enumerate(((7, 25, 17), (21, 26, 18), (20, 19, 16), (7, 19, 16))):
             b.pillar(x, z, b.floor(x, z, 12) + 1, high, own=20 + k)
-        for k, (x, z) in enumerate(((3, 2), (23, 11), (25, 9), (21, 22), (8, 32), (23, 30), (5, 32) if n else (8, 22))):
+        for k, (x, z) in enumerate(((3, 2), (23, 11), (25, 9), (21, 22), (8, 32), (23, 30), (6, 31))):
             assert b.tree(x, b.floor(x, z, 12) + 1, z, "cedar", 9, 17, own=40 + k), f"no room for the tree at {(x, z)}"
     strips(b, other)
     b.banks(but={(x, z) for x in range(9, 18) for z in range(b.d)})
@@ -479,6 +490,9 @@ MORE = {
     "gate_up": {"eye": (13.5, 2.6, 46), "look": (13, 8, 20), "fov": 75},
     "eaves": {"eye": (5.5, 11.6, 12.5), "look": (9, 16, 7), "fov": 70},
     "eaves_back": {"eye": (4, 11.6, 0.5), "look": (10, 16, 3), "fov": 70},
+    "trunk": {"eye": (8.4, 9.4, 23.2), "look": (3.4, 8.2, 18.6), "fov": 70},
+    "trunk_top": {"eye": (7.5, 11.6, 16.5), "look": (4, 8, 20), "fov": 75},
+    "trunk_west": {"eye": (0.6, 10, 26), "look": (4, 8, 19), "fov": 80},
     "store": {"eye": (19.5, 12.6, 12), "look": (24, 13, 5), "fov": 70},
     "front_near": {"eye": (15.5, 11.6, 16.5), "look": (12.5, 14, 8), "fov": 75},
     "stump": {"eye": (8.5, 11.6, 9.5), "look": (3, 9.5, 14), "fov": 75},

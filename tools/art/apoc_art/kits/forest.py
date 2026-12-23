@@ -4,6 +4,8 @@ A great tree is a skin over a net of corners ({@link Grown#face}). Its bark is p
 of that, at 32 texels to a block however it lies; so the furrows run from the roots into the trunk and on into the top. Light, damp and moss are not on the
 unrolled bark but are laid on face by face, by where a place is and which way it looks ({@link Place}). The game gives none of it a shade by side: sixteen
 sides would come out as four, and the trunk as a box.
+
+MISSING: cedar_trunk and a bough in the cedar's bark (they come later). Until then town_trunk and town_branch go on from great_trunk_top; they are greyer.
 """
 from __future__ import annotations
 
@@ -24,8 +26,8 @@ from .land import apart
 from .nature import Growth, icon
 
 CRUST = Tone('#3a3d33', '#4d5145', '#64695b', '#7c8171', '#969a88', of='moss')                    # dry grey moss
-CEDAR = Tone('#241b17', '#392c25', '#524036', '#6b5548', '#85705f', '#a08b79', of='wood')
-INNER = Tone('#33221a', '#4c3327', '#654637', '#7d5c4a', '#927261', of='wood')                    # where a strip has come off: redder, younger
+CEDAR = Tone('#251d17', '#3a2e25', '#544437', '#6e5b4a', '#887461', '#a38f7b', of='wood')
+INNER = Tone('#34251b', '#4e382a', '#684c3a', '#80634d', '#957963', of='wood')                    # where a strip has come off: redder, younger
 ROT = Tone('#29211a', '#413328', '#5a4838', '#756049', '#91795f', of='wood')                          # the wood inside
 WEATHER = Tone('#5b554b', '#78715f', '#948c7a', of='wood')
 SILVER = Tone('#35312b', '#4d483f', '#676156', '#807a6d', '#999385', '#aea899', of='wood')
@@ -37,7 +39,7 @@ SCAR = Tone('#2c211b', '#443329', '#5f493b', '#776050', of='wood')
 HEMP = Tone('#3b3427', '#574d3a', '#756a51', '#92866a', '#aca083', of='straw')
 PAPER = Tone('#7d796b', '#a09b8a', '#bdb8a6', '#d0cbb9', of='paper')
 FRESH = Tone('#4d3f30', '#6c5a46', '#8b765d', '#a69076', '#bba68c', of='wood')                      # sawn not long ago
-HEART = Tone('#402c22', '#5b4132', '#765645', '#8d6c58', '#a08069', of='wood')
+HEART = Tone('#3e2d22', '#594333', '#745846', '#8a6e5a', '#9e826b', of='wood')
 EARTH = Tone('#26221b', '#393329', '#4d4538', '#635a49', of='soil')
 FROND = Tone('#242918', '#363f23', '#4d5635', '#646f4b', '#7d8660', '#989e78', of='leaf')
 WITHER = Tone('#2d271a', '#453c28', '#5e5338', '#796c4b', '#94875f', of='leaf')
@@ -875,11 +877,12 @@ def great_trunk_top(k):
         r = np.random.default_rng(seed_of('great_trunk_top', kind))
         a = np.arange(SIDES) / SIDES * 2 * math.pi - math.pi * (1 if kind == 'dead' else 1.5)
         tall = 31 + 28 * np.clip(np.cos(a), 0, 1) ** 2 + 7 * np.clip(np.cos(3 * a + 1), 0, 1) + r.uniform(-7, 5, SIDES)
+        tall = np.where(np.arange(SIDES) % 4 == 0, tall, np.minimum(tall, 50 - 5 * (np.arange(SIDES) % 4 == 2)))      # none of it in the uppermost corners: branches and leaves may be there
         rings = [ring(FLAT - lumps(r, much), y, (24, 24)) for y, much in ((0, 0), (12, 2.4), (23, 3))]
         shell(s, rings, [128, 104, 82], coat[kind], 'bark')
         snag(s, rings[-1], 82, coat[kind], rotten(tn, .55 if kind == 'dead' else .5), np.clip(tall, 30, 63), np.random.default_rng(seed_of('snag', kind)))
     for s in looks.values(): s.bake()
-    k.big('great_trunk_top', (3, 4, 3), None, states=looks, shape=[(0, 0, 16, 48, 28, 32), (16, 0, 0, 32, 28, 48), (6, 0, 6, 42, 28, 42), (10, 28, 10, 38, 44, 38), (15, 44, 15, 33, 62, 33)],
+    k.big('great_trunk_top', (3, 4, 3), None, states=looks, shape=[(0, 0, 16, 48, 28, 32), (16, 0, 0, 32, 28, 48), (6, 0, 6, 42, 28, 42), (10, 28, 10, 38, 44, 38), (16, 44, 16, 32, 62, 32)],
           hollow=True)
 
 
@@ -1037,7 +1040,7 @@ def great_stump(k):
                 dx, dy = (p.x - x_) * math.cos(turn) + (p.y - y_) * math.sin(turn), -(p.x - x_) * math.sin(turn) + (p.y - y_) * math.cos(turn)
                 m = step(np.maximum(np.abs(dx) / long, np.abs(dy) / wide), 1.05, .95)
                 p.lift(-np.clip(np.roll(m, (3, 2), (0, 1)) - m, 0, 1) * .12, flat=True)
-                p.lay(FRESH if g.random() < .7 else HEART, m, np.clip(g.uniform(.4, .95) + dy / wide * .12, 0, 1))
+                p.lay(FRESH, m, np.clip(g.uniform(.42, .98) + dy / wide * .12, 0, 1))
                 there = np.maximum(there, m)
             shaded(p, np.full(c.x.shape, .92))
             p.cut(1 - there)
@@ -1127,9 +1130,9 @@ class Leafy(Grown):
         return out
 
 
-def frond(g: Growth, r, pts, wide: float, tn: Tone, t=(.2, .8), back: float = 0) -> None:
+def frond(g: Growth, r, pts, wide: float, tn: Tone, t=(.2, .8), back: float = 0, every: float = 2.35) -> None:
     """A fern's leaf along a curve of the sheet, from its stalk to its tip: leaflets in pairs, longest a third of the way up, each toothed and drooping a little, those on the
-    side to the light the lighter ones. {@code wide}: how far the longest reach."""
+    side to the light the lighter ones. {@code wide}: how far the longest reach; {@code every}: from one pair to the next."""
     pts = np.array(pts, float)
     f = np.linspace(0, 1, 40)[:, None]
     line = (1 - f) ** 2 * pts[0] + 2 * f * (1 - f) * pts[1] + f ** 2 * pts[2]
@@ -1139,7 +1142,7 @@ def frond(g: Growth, r, pts, wide: float, tn: Tone, t=(.2, .8), back: float = 0)
     go = np.gradient(line, axis=0)
     way_ = lambda q: math.atan2(np.interp(q * long, run, go[:, 1]), np.interp(q * long, run, go[:, 0]))
     g.stalk([tuple(at(q)) for q in np.linspace(0, .97, 9)], .75, tn, .22 - back * .1)
-    n = max(8, round(long / 2.35))
+    n = max(6, round(long / every))
     for i in range(n):
         q = .13 + .86 * (i + .3) / n
         o, a = at(q), way_(q)
@@ -1150,7 +1153,7 @@ def frond(g: Growth, r, pts, wide: float, tn: Tone, t=(.2, .8), back: float = 0)
             tone_ = t[0] + (t[1] - t[0]) * (.2 + .8 * q) + (.09 if side * math.cos(a) > 0 else -.07) + r.normal(0, .035) - back
             c, d = math.cos(b), math.sin(b)
             hang = np.array((0, .13 * z))
-            w = 1.1 * min(1, z / 4 + .35)
+            w = .47 * every * min(1, z / 4 + .35)
             p, m, e = o, o + np.array((c, d)) * z * .5 + hang * .2, o + np.array((c, d)) * z + hang
             across = np.array((-d, c)) * w
             g.poly([tuple(p + across * .8), tuple(m + across), tuple(e), tuple(m)], g.colour(tn, tone_ + .06))
@@ -1177,7 +1180,7 @@ def fern(k):
             old = name == 'old'
             for i, pts in enumerate(pictures[name][::-1]):
                 last = i == len(pictures[name]) - 1
-                frond(g, g.r, pts, 7.8 if last else 6.6, WITHER if old else FROND, (.2, .7) if old else (.12, .84), back=0 if last else .09)
+                frond(g, g.r, pts, 7.8 if last else 6.6, WITHER if old else FROND, (.2, .7) if old else (.1, .95), back=0 if last else .1)
             g.done()
             u, v = np.clip(c.u / wide * q.W, 0, q.W - 1).astype(int), np.clip(c.v / tall * q.H, 0, q.H - 1).astype(int)
             p.lab, p.alpha = q.lab[v, u].copy(), q.alpha[v, u].copy()
@@ -1211,6 +1214,6 @@ def fern(k):
 
     def held(g, r):
         g.p.be('leaf')
-        frond(g, r, ((13, 33), (9, 18), (2, 7)), 6, FROND, (.14, .7), .08); frond(g, r, ((19, 33), (24, 20), (30, 10)), 6, FROND, (.14, .7), .06)
-        frond(g, r, ((16, 33), (15, 16), (18, 1)), 7.4, FROND, (.16, .86))
+        frond(g, r, ((11, 34), (5, 22), (3, 9)), 6, FROND, (.1, .6), .08, 4.2)
+        frond(g, r, ((13, 34), (16, 16), (29, 3)), 10.5, FROND, (.16, .9), every=4.2)
     icon(k, 'fern', held)
