@@ -143,6 +143,6 @@ public final class Views {
 
     /** Whether what is drawn goes by where things are. */
     public static boolean needsDepth() {
-        return shown != null && (lamp() || thermal() || shown.picture().range() > 0);
+        return shown != null && (lamp() || thermal() || shown.picture().range() > 0) || nightShown > 0 && darkShown.lit() > 0 && ViewPass.lamps();
     }
 }

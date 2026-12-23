@@ -14,6 +14,7 @@
     { "name": "NearHand", "type": "float", "count": 1, "values": [1.5] },
     { "name": "Turn", "type": "float", "count": 1, "values": [0.0] },
     { "name": "Night", "type": "float", "count": 3, "values": [0.0, 0.38, 0.02] },
+    { "name": "Lit", "type": "float", "count": 1, "values": [0.0] },
     { "name": "Kind", "type": "float", "count": 1, "values": [0.0] },
     { "name": "Gloom", "type": "float", "count": 1, "values": [0.0] },
     { "name": "Circles", "type": "float", "count": 1, "values": [1.0] },

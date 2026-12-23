@@ -9,6 +9,7 @@ uniform sampler2D DiffuseSampler;
 uniform sampler2D BlurSampler;  // goggles: what dazzles in the picture, blurred; otherwise: the picture, blurred
 
 uniform vec3 Night;     // the dark: how hard it presses (0: not at all), below what brightness, what it leaves
+uniform float Lit;      // from how much light of lamps on (0..1) nothing is pressed; 0: only the picture counts
 uniform float Kind;     // 0: the bare eye, 1: a lamp, 2: goggles
 uniform float Gloom;    // 0..1, what there is for a lamp to do
 uniform float Circles;
@@ -31,11 +32,13 @@ float brightness(vec3 c) {
     return 0.5 * dot(c, LUMA) + 0.5 * max(c.r, max(c.g, c.b));
 }
 
-// The darker it is, here and round here, the harder it is pressed.
+// The darker it is, here and round here, the harder it is pressed; the less so the more light of lamps falls on it.
 vec3 inDark(vec3 c, float bright) {
     if (Night.x <= 0.0) return c;
     float left = pow(max(smoothstep(0.0, Night.y, bright), 1e-4), Night.x);
-    return c * mix(left, 1.0, Night.z);
+    left = mix(left, 1.0, Night.z);
+    if (Lit > 0.0) left = mix(left, 1.0, clamp(lampsAt(texCoord) / Lit, 0.0, 1.0));
+    return c * left;
 }
 
 float specksAt(vec2 at) {
