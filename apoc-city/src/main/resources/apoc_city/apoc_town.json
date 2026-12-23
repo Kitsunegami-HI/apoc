@@ -51,7 +51,9 @@
     "cityChance": 0.0006,
     "cityMinRadius": 110,
     "cityMaxRadius": 240,
-    "cityThreshold": 0.2
+    "cityThreshold": 0.2,
+    "cityStyleThreshold": 0.33,
+    "cityStyleAlternative": "apoc_city:edge"
   },
   "explosions": {
     "explosionChance": 0.0,

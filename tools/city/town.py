@@ -13,7 +13,21 @@ KINDS = {
     "shops": dict(often=5, built=.88, fronts=.6),       # a street of shops with dwellings over them
     "homes": dict(often=4, built=.8, fronts=.25),       # houses with gardens
     "centre": dict(often=2, built=.92, fronts=.5),      # offices, hotels, the station front
+    # no town of its own but the ring round every one (cityStyleAlternative in apoc_town.json): works, yards and fields among the last houses
+    "edge": dict(often=0, built=.8, fronts=0., borrows=("homes", .5)),
 }
+
+
+def share(kind, towns):
+    """How often a place comes in a kind of town: what it says itself, or else a part of what it says of the kind this one borrows from."""
+    other, part = KINDS[kind].get("borrows", (kind, 1))
+    return towns[kind] if kind in towns else towns.get(other, 0) * part
+
+
+def fits(kind, towns):
+    """Whether what lies on the street or an open lot of these kinds of town belongs in this one."""
+    return kind in towns or KINDS[kind].get("borrows", (kind,))[0] in towns
+
 
 # what the engine asks for by character
 GROUND = {
@@ -106,8 +120,11 @@ class Town:
         one, more, palettes = [], [], {}
         for p in self.places:
             made = X.building(self.pack, p, palettes, p.group)
-            for kind, w in p.towns.items():
+            for kind in p.towns:
                 if kind not in KINDS: raise SystemExit(f"{p.id}: there is no kind of town {kind}")
+            for kind in KINDS:
+                w = share(kind, p.towns)
+                if not w: continue
                 if p.lots == (1, 1): one.append((kind, w, made["south"]))
                 elif p.lots[0] == p.lots[1]: more.append((kind, w, made["south"]))
                 else: more += [(kind, w / 2, made[s]) for s in ("south", "east")]       # the engine turns one only to a side where it takes the same lots
@@ -145,11 +162,11 @@ class Town:
                     "buildings": pick(here),
                     "multibuildings": pick(wide_ones),
                     "bridges": pick([(1, v) for v in small]), "largebridges": pick([(1, v) for v in wide]),
-                    "fronts": pick([(w, v) for w, towns, v in out if kind in towns]),
-                    "parks": pick([(w, v) for w, towns, v in bare if kind in towns]),
+                    "fronts": pick([(w, v) for w, towns, v in out if fits(kind, towns)]),
+                    "parks": pick([(w, v) for w, towns, v in bare if fits(kind, towns)]),
                     "stairs": pick([(1, flight)]), "fountains": pick([(1, flight)]), "raildungeons": [],
                 }})
-            styles.append({"factor": float(k["often"]), "citystyle": f"{X.NS}:{kind}"})
+            if k["often"]: styles.append({"factor": float(k["often"]), "citystyle": f"{X.NS}:{kind}"})
         self.pack.add("palettes", "streets", self.street.data())
         self.pack.add("styles", "town", {"randompalettes": [[{"factor": 1.0, "palette": f"{X.NS}:streets"}]]})
         self.pack.add("worldstyles", "town", {
