@@ -259,7 +259,7 @@ O.lay(p, O.islands, 2, 8, 13, 13, 6 * k + 1, N)      # storey k: the room fills 
 - **全部房间放完，最后依次调 `O.unblock(p)` 和 `O.trim(p, 7)`。** 前一个拿走堵在门洞前的东西；后一个只留 7 件能搜的，多出来的多数换成翻空了的样子（空书架、纸堆、碎木头），屋子还是满的。
 - 一层没东西可搜，就用 `stripped`：从门口就看得出是空的。
 
-**灯和机器都写明状态。** 城镇没有电，灯写 `state=off`，一间屋最多一盏 `state=broken`（会闪）。办公楼的房间已经这样写：全灭，`lay(…, on=2)` 是第 2 盏还在闪。带 `state` 的方块不写就是亮的（`PowerStateBlock` 的 `defaultOn` 默认是真），检查器不查。容易忘的：`vending_machine`、`display_cooler`、`atm_kiosk`、`radio_station`、`xray_lightbox`、`broadcast_speaker`。
+**灯和机器都写明状态。** 城镇没有电，灯写 `state=off`，一间屋最多一盏 `state=broken`（现在照样亮，不闪）。办公楼的房间已经这样写：全灭，`lay(…, on=2)` 是第 2 盏还亮着。带 `state` 的方块不写就是亮的（`PowerStateBlock` 的 `defaultOn` 默认是真），检查器不查。容易忘的：`vending_machine`、`display_cooler`、`atm_kiosk`、`radio_station`、`xray_lightbox`、`broadcast_speaker`。
 
 **书架、货架、药房的玻璃柜一定写 `condition`**：`stocked` 有货、能搜，`empty` 空的，`collapsed` 塌的。不写的话，游戏里当有货，检查器却数不到它。
 
@@ -267,7 +267,7 @@ O.lay(p, O.islands, 2, 8, 13, 13, 6 * k + 1, N)      # storey k: the room fills 
 
 | | |
 | --- | --- |
-| 地 | `town_turf`、`town_soil`、`road_gravel_shoulder`，成片地铺（`kits/outskirts.py` 的 `yard`、`patch`，`kits/homes.py` 的 `sod`）。世界生成不会在它们上面种东西。只有野外那些楼的最外一圈留一点 `grass_block`，好过渡到野地 |
+| 地 | `town_turf`、`town_soil`、`road_gravel_shoulder`，成片地铺（`kits/outskirts.py` 的 `yard`、`patch`，`kits/homes.py` 的 `sod`）。城镇里，世界生成不在它们上面种东西；野外由 apoc-land 种，草木会长到楼的边上来。野外的楼最外一圈不用自己画，`wild()` 会铺成草皮夹一点泥，接上野地。不用原版的 `grass_block` |
 | 树 | 两套 kit 都有 `tree()`：`town_trunk[axis]` 粗 10/16，外面 `town_leaves`，偶尔 `town_leaves_withered`，神社用 `town_leaves_pine`。靠边的树冠会往里收：越过地界的方块直接没有，会切成一面平的。地上的原木用 `pier_piling[axis=x]` |
 | 绿篱 | `garden_hedge`，最下一格放在地上 |
 | 柱、梁 | `timber_post[axis]`、`steel_post[axis]`，烧过的 `burnt_beam[axis]`。每一种都会和**旁边所有**同类连上：梁就是两根立柱之间横放的柱；不相干的两个架子中间要隔一格 |

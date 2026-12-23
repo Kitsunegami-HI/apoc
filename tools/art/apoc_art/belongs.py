@@ -53,8 +53,9 @@ KINDS = (
     ('tin', r'town_corrugated_[a-z]+(_foot)?|corrugated_sheet|roof_tin_red_(ns|ew)', ((.45, .54), (.014, .038), (.11, .30), (0, 0), (.37, .77))),
     ('roof', r'roof_tile_grey(_north|_south|_east|_west)?|town_roof_felt', ((.48, .53), (.006, .012), (.15, .24), (0, 0), (.37, .68))),
     ('ground', r'asphalt_road_up|road_(cracked|patched|gravel_shoulder|crossing|stop_line|line_[a-z]+)|sidewalk_paver_up|(weathered|quay)_concrete_up|(mall_terrazzo|clinical|cleanroom_floor)_tile_up'
-               r'|reinforced_architectural_floor_up|pier_timber_planks_up|tactile_(bars|dots)|tatami|town_soil', ((.44, .71), (.010, .035), (.07, .27), (0, 0), (.37, .88))),
+               r'|reinforced_architectural_floor_up|pier_timber_planks_up|tactile_(bars|dots)|tatami|town_soil|(ash_ground|cracked_mud)_up|burnt_soil', ((.41, .71), (.010, .035), (.07, .27), (0, 0), (.37, .88))),
     ('green', r'town_turf|town_leaves|town_leaves_pine|town_leaves_withered|garden_hedge|(ivy|ivy_hanging|weeds|shrub)_\d|silver_grass', ((.44, .48), (.031, .041), (.14, .24), (0, 0), (.33, .57))),
+    ('dry plants', r'(tall_dry_grass|dry_grass|dead_reeds|dry_bush|twigs)_\d', ((.50, .55), (.017, .031), (.07, .20), (0, 0), (.42, .66))),
     ('sign', r'(shop|blade|koban|gantry|checkpoint|price|bus_stop|road)_sign.*|(standing_board|wall_advert|nobori|noren|lantern_red|awning|drink_machine|vending_machine|fuel_pump|post_box|barber_pole'
              r'|traffic_cone|traffic_barrier|warning_post|barrier_gate).*', ((.41, .64), (.011, .049), (.17, .51), (0, .47), (.60, .85))),
     ('thing', r'.*', ((.33, .71), (.007, .034), (.07, .48), (0, .11), (.40, .88))),

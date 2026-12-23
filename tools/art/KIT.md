@@ -240,7 +240,7 @@ def crash_barrier(k):
 | 整扇的门 | `doors.Leaf` | 门扇一整张画，开的时候整扇走 |
 | 灰尘和拿走东西留下的印 | `retail.dust` | |
 | 细杆用的安静的铁、绳 | `steelwork._quiet`、`_rope` | `works.py` 里另有差不多的一份 |
-| 叶、草、藤 | `nature.Growth`、`mass`、`shoot`、`tuft`、`sheet`、`lapped` | 不抄 `street.py` 的 `_tuft`、`_ivy`，也不用 `marks.leaves` |
+| 叶、草、藤 | `nature.Growth`、`mass`、`shoot`、`tuft`、`sheet`、`lapped` | 不抄 `street.py` 的 `_tuft`、`_ivy`，也不用 `marks.leaves`。铺满一片地的草和枯木照 `land.py`：面少，任何两丛挨着都没有两张面贴在同一平面 |
 | 招牌的字、磨损、掉漆 | `signs.letters`、`worn`、`brush`、`flake`、`board` | 印刷小字用 `marks.text` |
 | 墙上往下的水痕 | `town.drips`（任意处）、`surfaces.drips`（从一条边） | 参数顺序不同 |
 | 每块板一个随机数 | `surfaces.cells(p, 宽, 高)` | `town.cells` 是另一回事：一格一格地走 |
@@ -311,7 +311,7 @@ def crash_barrier(k):
 
 先写定编号、大小、类别、状态和取值、能不能搜、要几个样子。编号定了不改：结构模板和生成器存的是编号。样板是一次加 15 种的提交：`git show --stat acaac26fd`。
 
-**1. 登记**（`apoc-facility/src/main/java/dev/apoc/facility/`）：街上的写在 `town/TownBlocks.java`，屋里的写在 `interior/InteriorBlocks.java`，一行一种。物品、创造栏、“没有掉落”自动有。
+**1. 登记**（`apoc-facility/src/main/java/dev/apoc/facility/`）：街上的写在 `town/TownBlocks.java`，屋里的写在 `interior/InteriorBlocks.java`，野外的写在 `land/LandBlocks.java`，一行一种。物品、创造栏、“没有掉落”自动有。
 
 | 方法 | 给什么 | 图里要写的状态 |
 | --- | --- | --- |
@@ -351,7 +351,7 @@ def crash_barrier(k):
 
 **4. 能搜的**：`data/apoc_facility/apoc_raid/searchable_block/town_*.json` 里加进 `blocks`；占多格的写主格（`kei_car[part=12]`），再在 `parts` 里给挨着主格的每一格写主格在它哪边，最后一行不带 `part` 的管其余各格。分空和有货的架子只写有货的那种（`steel_bookshelf[condition=stocked]`）。漏了 GameTest 报错。
 
-**5. 灯**：`client/LampLights.java` 一行：颜色、染多少、光晕多大。不加就只有方块亮度，没有光色和坏灯的闪。
+**5. 灯**：`client/LampLights.java` 一行：颜色、染多少、光晕多大。不加就只有方块亮度，没有光色。
 
 **6. 画**：`kits/` 里一个 `@makes('编号')` 的函数，`shape=` 给碰撞箱。新的 `Tone`、材质名在 `stuff.py` 里登记。用了新字，`glyphs/` 里多出来的 png 一起提交。生成的贴图、模型、`blockstates`、`shapes` 全部提交。
 
@@ -359,7 +359,7 @@ def crash_barrier(k):
 
 **8. 城镇生成器** `tools/city/lib/`：占多格的把大小写进 `shapes.json` 的 `big`；一定要站在地上、挂在顶上、贴着墙的，加进 `blocks.py` 的 `FLOOR`、`CEILING`、`WALL`；两格高、分上下半的加进 `TALL`。漏了大小，每一格都按整件的碰撞箱算，走不走得过去就算错；漏了另外几张，悬空的、没贴墙的不报。
 
-**9. 测试里写死的数**（`gametest/KitBlockGameTests.java`）：全部 232 种、占多格的 60 种、多格能搜的 9 种、门 4 种。加了就改。策划案“设施”一章里“占多格的（……60 种）”和能搜的名单也改。
+**9. 测试里写死的数**（`gametest/KitBlockGameTests.java`）：全部 246 种、占多格的 60 种、多格能搜的 9 种、门 4 种。加了就改。策划案“设施”一章里“占多格的（……60 种）”和能搜的名单也改。
 
 **10. 跑**：`kits`、`audit`、查漏、四个朝向的 `clashes`（都在“画完怎么看”），再跑本模块的 GameTest（命令见 [CONTRIBUTING](../../CONTRIBUTING.md)）。`KitBlockGameTests.eachIsDrawn` 会报缺图、缺箱、状态多一个少一个；`eachHasItsNameAndDropsNothing` 报缺名字。
 
@@ -393,7 +393,7 @@ def crash_barrier(k):
 | `barriers` | `barriers barracks doors medical power` |
 | `retail` | `retail barracks medical power rooms stores` |
 | `street` | `street medical signs` |
-| `nature` | `nature signs` |
+| `nature` | `nature signs land` |
 | `facade`、`steelwork`、`power` | 各自，加 `doors` |
 | `barracks` | `barracks stores` |
 | `solid.py`、`surface.py`、`few.py`、`stuff.py`、`materials.py`、`marks.py` | 全部；不是 `kits` 的方块也用前几个，见 [README](README.md) |
