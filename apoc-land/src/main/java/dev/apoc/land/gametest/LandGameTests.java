@@ -1,12 +1,20 @@
 package dev.apoc.land.gametest;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import dev.apoc.land.ApocLand;
 import dev.apoc.land.LandCondition;
 import dev.apoc.land.LandConfig;
 import dev.apoc.land.look.LandModifier;
 import dev.apoc.land.look.Look;
 import dev.apoc.land.look.Nowhere;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -86,11 +94,12 @@ public final class LandGameTests {
         h.succeed();
     }
 
-    /** The biomes are changed as the files say: weather, colours, no animals, none of the game's bright plants, ours instead; all others are as they were. */
+    /** The biomes are changed as the files say: weather, colours, what is heard, no animals, none of the game's bright plants, ours instead; all others are as they were. */
     @GameTest(template = EMPTY)
     public static void theBiomesAreChanged(GameTestHelper h) {
         ResourceLocation ground = ApocLand.id("ground"), cover = ApocLand.id("cover");
         TagKey<PlacedFeature> bright = TagKey.create(Registries.PLACED_FEATURE, ApocLand.id("bright"));
+        Set<ResourceLocation> heard = new HashSet<>();
         for (LandModifier m : modifiers(h)) if (m.climate().isPresent()) for (Holder<Biome> b : m.biomes()) {
             String id = b.unwrapKey().orElseThrow().location().toString();
             Biome biome = b.value();
@@ -100,16 +109,37 @@ public final class LandGameTests {
             h.assertValueEqual(biome.getModifiedSpecialEffects().getFoliageColorOverride().orElse(-1), m.colours().get("foliage"), "the leaves of " + id);
             h.assertTrue(biome.getModifiedSpecialEffects().getFogColor() == m.colours().get("fog") && biome.getModifiedSpecialEffects().getSkyColor() == m.colours().get("sky")
                     && biome.getModifiedSpecialEffects().getWaterColor() == m.colours().get("water"), id + " has another sky, fog or water");
+            h.assertTrue(m.wind().isPresent() && biome.getModifiedSpecialEffects().getAmbientLoopSoundEvent().equals(m.wind()) && biome.getModifiedSpecialEffects().getAmbientAdditionsSettings().equals(m.sound()), id + " sounds otherwise");
+            heard.add(m.wind().get().value().getLocation());
+            m.sound().ifPresent(s -> heard.add(s.getSoundEvent().value().getLocation()));
             h.assertTrue(biome.getMobSettings().getMobs(MobCategory.CREATURE).isEmpty(), "animals in " + id);
             h.assertTrue(biome.getGenerationSettings().features().stream().flatMap(HolderSet::stream).noneMatch(f -> f.is(bright)), "bright plants in " + id);
             h.assertTrue(biome.getGenerationSettings().features().get(GenerationStep.Decoration.LOCAL_MODIFICATIONS.ordinal()).stream().anyMatch(f -> f.is(ground))
                     && biome.getGenerationSettings().features().get(GenerationStep.Decoration.VEGETAL_DECORATION.ordinal()).stream().anyMatch(f -> f.is(cover)), id + " has no ground or cover of ours");
         }
+        everySoundIsThere(h, heard);
         for (ResourceKey<Biome> key : List.of(Biomes.OCEAN, Biomes.RIVER, Biomes.BEACH, Biomes.SNOWY_PLAINS)) {
             ModifiableBiomeInfo info = biomes(h).getOrThrow(key).modifiableBiomeInfo();
             h.assertTrue(same(info.get(), info.getOriginalBiomeInfo()), key.location() + " is changed");
         }
         h.succeed();
+    }
+
+    /** Each of these sounds is listed, and so is each file it is of. */
+    private static void everySoundIsThere(GameTestHelper h, Set<ResourceLocation> heard) {
+        JsonObject listed;
+        try (Reader in = new InputStreamReader(LandGameTests.class.getResourceAsStream("/assets/apoc_land/sounds.json"), StandardCharsets.UTF_8)) {
+            listed = JsonParser.parseReader(in).getAsJsonObject();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        for (ResourceLocation sound : heard) {
+            h.assertTrue(sound.getNamespace().equals(ApocLand.MODID) && listed.has(sound.getPath()), "nobody knows how " + sound + " sounds");
+            listed.getAsJsonObject(sound.getPath()).getAsJsonArray("sounds").forEach(s -> {
+                String file = s.getAsJsonObject().get("name").getAsString().replace(ApocLand.MODID + ":", "/assets/" + ApocLand.MODID + "/sounds/") + ".ogg";
+                h.assertTrue(LandGameTests.class.getResource(file) != null, sound + " is of a file that is not there: " + file);
+            });
+        }
     }
 
     /**
@@ -152,6 +182,7 @@ public final class LandGameTests {
     private static boolean same(ModifiableBiomeInfo.BiomeInfo a, ModifiableBiomeInfo.BiomeInfo b) {
         return a.climateSettings().equals(b.climateSettings()) && a.effects().getSkyColor() == b.effects().getSkyColor() && a.effects().getFogColor() == b.effects().getFogColor()
                 && a.effects().getGrassColorOverride().equals(b.effects().getGrassColorOverride()) && a.effects().getFoliageColorOverride().equals(b.effects().getFoliageColorOverride())
+                && a.effects().getAmbientLoopSoundEvent().equals(b.effects().getAmbientLoopSoundEvent()) && a.effects().getAmbientAdditionsSettings().equals(b.effects().getAmbientAdditionsSettings())
                 && a.mobSpawnSettings().getMobs(MobCategory.CREATURE).unwrap().equals(b.mobSpawnSettings().getMobs(MobCategory.CREATURE).unwrap()) && features(a).equals(features(b));
     }
 
@@ -191,7 +222,7 @@ public final class LandGameTests {
     @GameTest(template = EMPTY)
     public static void noLandIsColdByDay(GameTestHelper h) {
         int high = 160;
-        Map<Holder<Biome>, String> cold = new java.util.HashMap<>();
+        Map<Holder<Biome>, String> cold = new HashMap<>();
         for (LandModifier m : modifiers(h)) for (Holder<Biome> b : m.biomes()) {
             float t = b.value().getBaseTemperature() - (high - 80 + 8) * 0.05f / 40, felt = SCALE * t + OFFSET;
             if (felt < COMFORT) cold.put(b, b.unwrapKey().orElseThrow().location() + " at y " + high + ": " + felt);
