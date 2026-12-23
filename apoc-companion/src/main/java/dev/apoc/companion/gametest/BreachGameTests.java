@@ -724,6 +724,52 @@ public final class BreachGameTests {
     }
 
     /**
+     * The same without a detonator: she has to walk back to light the fuse, and then gets out of the way of it before she
+     * thinks of the pod; unhurt, she fetches her things once it has gone off.
+     */
+    @GameTest(template = FIELD, batch = "breach_supply_fuse", timeoutTicks = 1600)
+    public static void herFuseLitSheTakesCoverBeforeThePod(GameTestHelper h) {
+        room(h);
+        ServerPlayer owner = player(h, 20.5, 11.5, 0);
+        CompanionEntity[] c = three(h, owner);
+        for (CompanionEntity her : c) Recruiting.join(her, owner.getUUID());
+        give(c[1], new ItemStack(Ordnance.C2_CHARGE.get()));
+        Entity pod = TestSupplyPod.put(h, 4.5, 2.5, List.of(owner, c[1]), new ItemStack(Items.BREAD, 2));
+        ItemStack bread = new ItemStack(Items.BREAD);
+        float[] health = {0};
+        int[] blast = {0};
+        h.onEachTick(() -> {
+            if (!c[1].isAlive() || phase(h, owner) != Breach.Phase.BLAST || job(c[1]) == null) return;
+            blast[0]++;
+            h.assertTrue(job(c[1]).kind() != Job.Kind.RESUPPLY, "off to the pod with her fuse burning");
+        });
+        h.startSequence()
+                .thenIdle(20)
+                .thenExecute(() -> wheel(h, owner, WheelEntry.CHARGE_GO))
+                .thenWaitUntil(() -> waitPhase(h, owner, Breach.Phase.READY, c))
+                .thenExecute(() -> Squads.ping(owner, Squaddies.at(pod)))
+                .thenWaitUntil(() -> h.assertTrue(job(c[1]).kind() == Job.Kind.RESUPPLY, "she does not go to the pod: " + bodies(h, owner, c)))
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    health[0] = c[1].getHealth();
+                    tap(h, owner);
+                })
+                .thenWaitUntil(() -> h.assertTrue(!(h.getBlockState(DOOR).getBlock() instanceof DoorBlock), "the door is not blown: " + bodies(h, owner, c)))
+                .thenExecute(() -> {
+                    h.assertTrue(blast[0] > 10, "her fuse was not seen burning: " + blast[0]);
+                    h.assertTrue(Carried.count(c[1], bread) == 0, "she fetched her things first");
+                    h.assertTrue(c[1].getHealth() >= health[0], "her own charge hurt her: " + c[1].body().describe());
+                })
+                .thenWaitUntil(() -> h.assertTrue(Carried.count(c[1], bread) == 1, "she never fetched them: " + bodies(h, owner, c)))
+                .thenExecute(() -> {
+                    leave(owner);
+                    discard(c);
+                    discard(pod);
+                })
+                .thenSucceed();
+    }
+
+    /**
      * A wall of planks blown in: the breacher sticks C2 on the wall where he aimed, low on it; all back off; a tap on the
      * wall is the word, and by hand (no detonator) she primes it and gets away; the hole is the way in, none hurt.
      */

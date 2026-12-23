@@ -168,6 +168,8 @@ public final class SquadBrain {
     private final Map<String, Vec3> holds = new HashMap<>();
     private final java.util.Set<String> heldNow = new java.util.HashSet<>();
     private final Map<UUID, Order> lastStanding = new HashMap<>(), lastHelp = new HashMap<>();
+    /** The last supply trip each took up (its job's key): going on with it is nothing new to her. */
+    private final Map<UUID, String> lastTrip = new HashMap<>();
     private final Map<UUID, Halt> lastHalt = new HashMap<>();
     private final Map<UUID, Answer> answers = new LinkedHashMap<>();
     final List<Scheduled> lines = new ArrayList<>();
@@ -726,7 +728,7 @@ public final class SquadBrain {
             Order standing = player(c.getOwnerUUID()) == null ? null : Squads.orders(c.getOwnerUUID()).standing(c.getUUID());
             Order help = player(c.getOwnerUUID()) == null ? null : Squads.orders(c.getOwnerUUID()).help(c.getUUID());
             boolean heard = a != null && (standing != null && !standing.equals(lastStanding.get(c.getUUID())) || help != null && !help.equals(lastHelp.get(c.getUUID()))
-                    || job.kind() == Job.Kind.RESUPPLY && !a.job.key().equals(job.key()));
+                    || job.kind() == Job.Kind.RESUPPLY && !job.key().equals(lastTrip.get(c.getUUID())));
             Halt was = lastHalt.get(c.getUUID());
             boolean gettingUp = job.kind() == Job.Kind.FORMATION && job.halt() == Halt.MOVING && was != null && was.halted();
             if (a == null) {
@@ -748,6 +750,7 @@ public final class SquadBrain {
             if (standing != null) lastStanding.put(c.getUUID(), standing);
             if (help != null) lastHelp.put(c.getUUID(), help);
             else lastHelp.remove(c.getUUID());
+            if (job.kind() == Job.Kind.RESUPPLY) lastTrip.put(c.getUUID(), job.key());
             lastHalt.put(c.getUUID(), job.kind() == Job.Kind.FORMATION ? job.halt() : Halt.MOVING);
             // Her watch is the way she watched before she saw to anyone: hers to hand over as she treats herself.
             if (!caring(job)) board.watched.put(c.getUUID(), job.yaw());
@@ -1785,6 +1788,8 @@ public final class SquadBrain {
             if (order.kind().slot() == OrderKind.Slot.STANDING) given.put(leader.getUUID(), new Given(leader.position(), leader.getYRot()));
             for (CompanionEntity c : members) {
                 if (!leader.getUUID().equals(c.getOwnerUUID()) || order.to() != null && !order.to().equals(c.getUUID()) || !c.lyingAwake()) continue;
+                // To a supply pod only those go who have something there: the rest lie on.
+                if (order.kind() == OrderKind.RESUPPLY && !Squads.orders(leader).supplies().going(c.getUUID())) continue;
                 CompanionEntity.InBed in = c.bed();
                 Beds.Bed there = order.kind() == OrderKind.LIE_DOWN && order.target() != null && order.target().block() != null
                         ? Beds.at(level, order.target().block()) : null;

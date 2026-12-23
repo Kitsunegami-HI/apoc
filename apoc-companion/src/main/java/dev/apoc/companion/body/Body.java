@@ -244,7 +244,7 @@ public final class Body {
         }
         care.cancel();
         if (j.kind() == Job.Kind.RESUPPLY && her.getOwner() instanceof ServerPlayer owner
-                && Squads.orders(owner).supplies().collect(owner, her, j, brain, now)) {
+                && Squads.orders(owner).supplies().collect(owner, her, j, brain)) {
             her.getNavigation().stop();
             return;
         }

@@ -134,7 +134,10 @@ public final class SupplyTripGameTests {
                 .thenSucceed();
     }
 
-    /** The errand is over once the pod is gone, once no way leads to it, and after a minute; her order to follow stands. */
+    /**
+     * The errand is over once the pod is gone, once no way leads to it, and after a minute on her way, a fight not counting;
+     * her order to follow stands.
+     */
     @GameTest(template = FIELD, batch = "supply_over", timeoutTicks = 900)
     public static void itIsOverWithoutAPodAWayOrTime(GameTestHelper h) {
         clean(h);
@@ -149,7 +152,8 @@ public final class SupplyTripGameTests {
                 .thenExecute(() -> Squads.ping(owner, at(first)))
                 .thenWaitUntil(() -> h.assertTrue(going(her), "not on her way: " + what(her)))
                 .thenExecute(() -> {
-                    h.assertTrue(orders.supplies().job(owner, her, now(h) + 1100, false) != null, "given up before a minute is over");
+                    for (int t = 20; t <= 2000; t += 20) orders.supplies().job(owner, her, now(h) + t, true);
+                    for (int t = 2020; t <= 3000; t += 20) h.assertTrue(orders.supplies().job(owner, her, now(h) + t, false) != null, "given up before a minute is over: " + t);
                     first.discard();
                 })
                 .thenWaitUntil(() -> h.assertTrue(!going(her) && !orders.supplies().going(her.getUUID()), "still off to a pod that is gone"))
@@ -161,6 +165,7 @@ public final class SupplyTripGameTests {
                 .thenExecute(() -> {
                     h.assertTrue(has(her, Items.BREAD) == 0 && TestSupplyPod.due(second, her) == 1, "her share is not left for her");
                     Squads.ping(owner, at(second));
+                    for (int t = 20; t < 1200; t += 20) h.assertTrue(orders.supplies().job(owner, her, now(h) + t, false) != null, "given up too soon: " + t);
                     h.assertTrue(orders.supplies().job(owner, her, now(h) + 1200, false) == null && !orders.supplies().going(her.getUUID()), "not given up after a minute");
                     h.assertTrue(orders.standing(her.getUUID()).kind() == OrderKind.FOLLOW, "her order to follow is gone");
                     end(h, owner, her, second);
@@ -293,7 +298,38 @@ public final class SupplyTripGameTests {
                 .thenSucceed();
     }
 
-    /** A pod that has nothing for them does not call back those on their way to another. */
+    /** Lying awake in a bed with nothing for her in the pod, she lies on as another is sent there. */
+    @GameTest(template = FIELD, batch = "supply_bed_on", timeoutTicks = 900)
+    public static void oneWithNothingThereLiesOn(GameTestHelper h) {
+        clean(h);
+        BlockPos surgery = new BlockPos(20, 0, 12);
+        h.setBlock(surgery, TestMedical.SURGERY_BED.defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, Direction.SOUTH));
+        ServerPlayer owner = player(h, 20.5, 4.5, 0);
+        CompanionEntity lies = hired(h, 18.5, 6.5, owner, "gametest/assault"), goes = hired(h, 22.5, 6.5, owner, "gametest/support");
+        TestMedical.DISABLED.add(lies);
+        Entity pod = TestSupplyPod.put(h, 10.5, 16.5, List.of(owner, goes), new ItemStack(Items.BREAD, 2));
+        h.startSequence()
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    Squads.orders(owner).select(lies.getUUID());
+                    Squads.ping(owner, Squaddies.block(h, surgery, Direction.UP));
+                    Squads.orders(owner).select(null);
+                })
+                .thenWaitUntil(() -> h.assertTrue(lies.lyingAwake(), "she does not lie down: " + what(lies)))
+                .thenIdle(10)
+                .thenExecute(() -> Squads.ping(owner, at(pod)))
+                .thenWaitUntil(() -> {
+                    h.assertTrue(lies.lyingAwake() && lies.bed() != null, "she got up, with nothing there for her");
+                    h.assertTrue(has(goes, Items.BREAD) == 1, "the other has not fetched hers: " + what(goes));
+                })
+                .thenExecute(() -> {
+                    h.assertTrue(lies.lyingAwake() && lies.bed() != null, "she got up, with nothing there for her");
+                    end(h, owner, lies, goes, pod);
+                })
+                .thenSucceed();
+    }
+
+    /** A pod that has nothing for them does not call back those on their way to another, nor does the same pod pinged again. */
     @GameTest(template = FIELD, batch = "supply_two", timeoutTicks = 200)
     public static void anEmptyPodCallsNobodyBack(GameTestHelper h) {
         clean(h);
@@ -309,6 +345,10 @@ public final class SupplyTripGameTests {
                 .thenIdle(20)
                 .thenExecute(() -> {
                     h.assertTrue(going(her) && full.getUUID().equals(job(her).about()), "called back: " + what(her));
+                    String key = job(her).key();
+                    Squads.ping(owner, at(full));
+                    var still = Squads.orders(owner).supplies().job(owner, her, now(h), false);
+                    h.assertTrue(still != null && still.key().equals(key), "pinged again, it is another errand");
                     end(h, owner, her, full, empty);
                 })
                 .thenSucceed();

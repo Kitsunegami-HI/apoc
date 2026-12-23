@@ -39,10 +39,34 @@ import net.neoforged.neoforge.items.wrapper.PlayerMainInvWrapper;
 
 /** A temporary errand per recipient. Only the raid module has access to actual pod stock. */
 public final class Resupply {
-    private static final int TIMEOUT = 20 * 60;
-    private record Trip(UUID pod, long started, Vec3 position, Map<Integer, Integer> amounts) {
+    /** How long she may be on her way (ticks); and the longest between two rounds of the squad's brain, with time to spare. */
+    private static final int TIMEOUT = 20 * 60, ROUND = 40;
+
+    private static final class Trip {
+        final UUID pod;
+        final long started;
+        final Vec3 position;
+        final Map<Integer, Integer> amounts;
+        /** Ticks she has been on her way, and when she was last seen to be. A fight does not count, nor being down. */
+        long under, seen;
+
+        Trip(UUID pod, long started, Vec3 position, Map<Integer, Integer> amounts) {
+            this.pod = pod;
+            this.started = started;
+            this.position = position;
+            this.amounts = amounts;
+            seen = started;
+        }
+
         String key(UUID id) { return "supply|" + pod + "|" + id + "|" + started; }
+
+        void time(long now, boolean combat) {
+            long since = now - seen;
+            if (!combat && since > 0 && since <= ROUND) under += since;
+            seen = now;
+        }
     }
+
     private final Map<UUID, Trip> trips = new HashMap<>();
 
     public void cancel(@Nullable UUID to) {
@@ -195,6 +219,12 @@ public final class Resupply {
                 if (member.getUUID().equals(offer.intended())) amounts.put(offer.index(), offer.amount());
             }
             if (amounts.isEmpty()) continue;
+            // On her way there already: the same errand.
+            var old = trips.get(member.getUUID());
+            if (old != null && old.pod.equals(pod.getUUID())) {
+                sent++;
+                continue;
+            }
             var position = approach(member, pod, sent);
             if (position == null) continue;
             trips.put(member.getUUID(), new Trip(pod.getUUID(), now, position, Map.copyOf(amounts)));
@@ -229,14 +259,15 @@ public final class Resupply {
         UUID id = c.getUUID();
         var trip = trips.get(id);
         if (trip == null) return null;
-        Entity pod = owner.serverLevel().getEntity(trip.pod());
-        if (now - trip.started() >= TIMEOUT || pod == null || !SupplyPod.get().landed(pod)) {
+        Entity pod = owner.serverLevel().getEntity(trip.pod);
+        trip.time(now, combat);
+        if (trip.under >= TIMEOUT || pod == null || !SupplyPod.get().landed(pod)) {
             trips.remove(id);
             owner.displayClientMessage(Component.translatable("apoc_companion.supply.failed", c.getDisplayName()), true);
             return null;
         }
         if (combat) return null;
-        return new Job(Job.Kind.RESUPPLY, trip.key(id), owner.getUUID(), trip.position(), 0, trip.pod(), null, false, Halt.MOVING, true);
+        return new Job(Job.Kind.RESUPPLY, trip.key(id), owner.getUUID(), trip.position, 0, trip.pod, null, false, Halt.MOVING, true);
     }
 
     public void failed(ServerPlayer owner, CompanionEntity her, Job job) {
@@ -248,12 +279,12 @@ public final class Resupply {
     }
 
     /** Returns true when this job no longer needs to walk. A superseded job must not take a new trip's stock. */
-    public boolean collect(ServerPlayer owner, CompanionEntity her, Job job, @Nullable SquadBrain brain, long now) {
+    public boolean collect(ServerPlayer owner, CompanionEntity her, Job job, @Nullable SquadBrain brain) {
         var trip = trips.get(her.getUUID());
         if (trip == null || !trip.key(her.getUUID()).equals(job.key())) return true;
         if (brain == null || brain.fighting() || !Duty.free(her)) return true;
-        Entity pod = owner.serverLevel().getEntity(trip.pod());
-        if (now - trip.started() >= TIMEOUT || pod == null || !SupplyPod.get().landed(pod)) {
+        Entity pod = owner.serverLevel().getEntity(trip.pod);
+        if (pod == null || !SupplyPod.get().landed(pod)) {
             failed(owner, her, job);
             return true;
         }
@@ -261,7 +292,7 @@ public final class Resupply {
         trips.remove(her.getUUID());
         int received = 0;
         var storage = Carried.of(her);
-        for (var entry : trip.amounts().entrySet()) {
+        for (var entry : trip.amounts.entrySet()) {
             received += SupplyPod.get().collect(owner, pod, her, entry.getKey(), entry.getValue(), storage);
         }
         if (received > 0) {
