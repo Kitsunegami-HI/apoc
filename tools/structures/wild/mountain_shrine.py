@@ -30,6 +30,7 @@ MISSING = {
     "shelf_fungus": "left out",
     "beard_lichen": "left out",
     "cedar_trunk": "town_trunk",
+    "a burnt drum": "oil_drum with ash and scorch marks round it; none of its four looks is burnt",
     "hand_tools[kind=saw_axes]": "left out: the second cut has only its chips",
 }
 
@@ -426,6 +427,9 @@ def build(n: int) -> Wild:
                     b.lay(x + dx, z + dz, "burnt_soil", 12)
             y = b.floor(x, z, 12) + 1
             b.set(x, y, z, "oil_drum", {"facing": HORIZONTAL[int(4 * b.roll(x, z, 1))]})
+            out = 1 if x > MIDDLE else -1
+            for name, dx, dz in (("ash_cover", out, 0), ("ash_scorch_decal", 0, 1), ("ash_scorch_decal", 0, -1)):
+                b.strew(name, x + dx, z + dz, 12)
     with b.flipped(other):
         b.thing("ema_rack", 3, 10, 7, "south")
         b.thing("ema_rack", 5, 10, 7, "south")
@@ -468,7 +472,8 @@ MORE = {
     "store": {"eye": (19.5, 12.6, 12), "look": (24, 13, 5), "fov": 70},
     "front_near": {"eye": (15.5, 11.6, 16.5), "look": (12.5, 14, 8), "fov": 75},
     "stump": {"eye": (8.5, 11.6, 9.5), "look": (3, 9.5, 14), "fov": 75},
-    "path": {"eye": (19.5, 2.8, 37), "look": (24, 6, 24), "fov": 75},
+    "store_in": {"eye": (22.6, 11.7, 4.6), "look": (25.5, 10.8, 4), "fov": 95},
+    "path": {"eye": (19.5, 4.2, 39), "look": (23, 6, 26), "fov": 75},
     "wall": {"eye": (20.5, 9, 24), "look": (22, 9, 16), "fov": 75},
     "down": {"eye": (13.5, 11.6, 17), "look": (13, 3, 44), "fov": 80},
 }
