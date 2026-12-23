@@ -11,7 +11,7 @@
     "buildingMaxFloors": 12,
     "buildingMaxCellars": 0,
     "buildingFrontChance": 0.5,
-    "openLotParkChance": 0.3,
+    "openLotParkChance": 1.0,
     "corridorChance": 0.0,
     "fountainChance": 0.0,
     "ruinChance": 0.05,
@@ -45,7 +45,7 @@
     "highwayMinimumHubDistance": 24,
     "highwayMaximumHubDistance": 160,
     "highwayMinimumRouteLength": 24,
-    "scatteredChanceMultiplier": 0.0
+    "scatteredChanceMultiplier": 1.0
   },
   "cities": {
     "cityChance": 0.0006,

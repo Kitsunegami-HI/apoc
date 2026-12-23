@@ -5,14 +5,19 @@ import java.lang.reflect.Method;
 import java.util.List;
 import mcjty.lostcities.config.LostCityProfile;
 import mcjty.lostcities.varia.ChunkCoord;
+import mcjty.lostcities.worldgen.ChunkHeightmap;
 import mcjty.lostcities.worldgen.DefaultDimensionInfo;
 import mcjty.lostcities.worldgen.IDimensionInfo;
 import mcjty.lostcities.worldgen.LostCityFeature;
+import mcjty.lostcities.worldgen.LostCityTerrainFeature;
+import mcjty.lostcities.worldgen.gen.Highways;
+import mcjty.lostcities.worldgen.gen.Scattered;
 import mcjty.lostcities.worldgen.highway.ApproximateCityPotential;
 import mcjty.lostcities.worldgen.highway.IntercityHighwayPlanner;
 import mcjty.lostcities.worldgen.lost.BuildingInfo;
 import mcjty.lostcities.worldgen.lost.City;
 import mcjty.lostcities.worldgen.lost.MultiChunk;
+import mcjty.lostcities.worldgen.lost.regassets.data.ScatteredSettings;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import org.slf4j.Logger;
@@ -54,6 +59,18 @@ public enum Hook {
     /** Buildings face the street ({@link Fronts}). */
     FRONTS("buildings do not turn to the street",
             new Into(BuildingInfo.class, "BuildingInfoMixin", t -> t.getDeclaredMethod("computeChunkCharacteristics", ChunkCoord.class, IDimensionInfo.class))),
+    /** An open lot comes with its own ground: paths, a yard, a pavement. */
+    LOTS("open lots have one ground, whatever stands on them",
+            new Into(LostCityTerrainFeature.class, "LostCityTerrainFeatureMixin", t -> t.getDeclaredMethod("generateStreet", BuildingInfo.class, ChunkHeightmap.class))),
+    /** What fell from a highway lies on the street ({@link Under}). */
+    UNDER("nothing lies under a broken highway",
+            new Into(Highways.class, "HighwaysMixin", t -> {
+                for (Method m : t.getDeclaredMethods()) if (m.getName().equals("generateHighwayPart")) return;
+                throw new NoSuchMethodException("Highways.generateHighwayPart");
+            })),
+    /** Lone buildings between the towns keep off everything else ({@link Wayside}). */
+    WAYSIDE("lone buildings may stand on other structures and where the ark's camp is set up",
+            new Into(Scattered.class, "ScatteredMixin", t -> t.getDeclaredMethod("generateScattered", LostCityTerrainFeature.class, BuildingInfo.class, ScatteredSettings.class))),
     /** A chunk is built where the feature is placed, not in the middle of the area being generated. */
     ORIGIN("a mod that generates many chunks at once (Distant Horizons) gets its towns wrong",
             new Into(LostCityFeature.class, "LostCityFeatureMixin", t -> {
