@@ -320,6 +320,9 @@ def build_variant(theme_name: str) -> tuple[BunkerWorld, list[dict]]:
     b.set(23, 2, 10, "apoc_facility:soviet_gauge_panel", {"facing": "west", "state": "on"})
 
     # Surface perimeter defenses & brutalist vent tower/camo net (NO HMG / NO Mortar)
+    for x in (*range(6, 13), *range(18, 26)):
+        for z in range(4, 7):
+            b.set(x, 0, z, t["path_edge"] if (x + z) % 4 else t["gravel"])
     for x in (8, 9, 10, 11, 19, 20, 21, 22):
         b.set(x, 1, 5, "apoc_facility:sandbag", {"facing": "north", "layers": "2", "damaged": "false"})
     for x in (6, 25):

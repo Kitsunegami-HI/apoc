@@ -66,6 +66,8 @@ def build_variant(theme_name: str) -> StructureBuilder:
             b.set(x, 2, 2, "apoc_facility:wire_mesh_fence")
             b.set(x, 3, 2, "apoc_facility:wire_mesh_top", {"facing": "north"})
 
+    for x in (1, 4, 5, 11, 12, 21):
+        b.set(x, 0, 1, t["gravel"])
     b.set(4, 1, 1, "apoc_facility:gabion_barrier", {"facing": "north"})
     b.set(5, 1, 1, "apoc_facility:gabion_barrier", {"facing": "north"})
     b.set(11, 1, 1, "apoc_facility:gabion_barrier", {"facing": "north"})

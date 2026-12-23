@@ -365,6 +365,12 @@ def build_variant(theme_name: str) -> StructureBuilder:
     for x0, z0, x1, z1, facing in ((19, 27, 21, 27, "north"), (25, 30, 27, 30, "north"), (12, 37, 14, 37, "south"), (30, 37, 32, 37, "south"), (12, 8, 14, 8, "north"), (33, 9, 35, 9, "north")):
         r.row(f"sandbag {facing} layers=2 damaged=false", x0, 1, z0, x1, z1)
     r.things(1, ("crate_stack north", 13, 9), ("crate_stack north", 31, 36), ("supply_pallet east", 6, 37), ("oil_drum east", 3, 25), ("oil_drum east", 3, 26), ("crate_stack west", 43, 26), ("cable_reel south", 38, 18), ("crate_stack south", 37, 18))
+    # The lanes along the fence and the yard behind: held one after another, and each left behind in its turn.
+    for x0, z0, x1, z1, facing in ((3, 14, 4, 14, "north"), (4, 31, 5, 31, "south"), (42, 15, 43, 15, "north"), (41, 31, 42, 31, "south"), (20, 38, 20, 39, "west"), (36, 35, 36, 36, "east")):
+        r.row(f"sandbag {facing} layers=3 damaged=false", x0, 1, z0, x1, z1)
+    r.things(1, ("crate_stack east", 3, 15), ("jersey_barrier west", 5, 19), ("body_bag north", 4, 29), ("gabion_barrier east", 3, 34), ("concrete_rubble north", 9, 36), ("cable_reel east", 16, 36), ("oil_drum north", 17, 36),
+             ("czech_hedgehog north", 24, 39), ("crate_stack north", 21, 39), ("folding_table south + rugged_terminal south state=broken", 27, 35), ("folding_chair north", 27, 36), ("oil_drum west", 43, 16), ("gabion_barrier west", 43, 20), ("crate_stack west", 41, 30),
+             ("body_bag west", 40, 36), ("jersey_barrier north", 41, 39), ("field_generator west", 43, 34), ("fuel_jerrycan west", 43, 35))
     for x, z in ((24, 28), (22, 25), (20, 28), (23, 33)):
         r.set("blood_decal", x, 1, z, None)
     r.done()

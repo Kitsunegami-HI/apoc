@@ -439,6 +439,18 @@ def transit_shed(f: Fitter) -> None:
     f.put("crate_stack", (19, 20), 5, 11)
     f.put("scattered_papers", 18, 5, 11, "north")
     f.put("catwalk_railing", 28, 5, 12, "north")
+    # On the strong room's roof, which sees every door: somebody waited there for days
+    f.put("sandbag", (8, 10), 7, 17, "south", layers="3", damaged="false")
+    f.put("sandbag", 7, 7, 17, "south", layers="2", damaged="true")
+    f.put("crate_stack", (11, 12), 7, 17)
+    f.put("sleeping_bag", 5, 7, 10, "west")
+    f.put("bar_stool", 9, 7, 15, "north")
+    f.put("water_jerrycan", 5, 7, 11, "east")
+    f.put("mall_trash_bin", 4, 7, 16, "east")
+    f.put("paper_box_stack", 4, 7, 13, "east")
+    f.put("supply_pallet", 10, 7, 10, "south")
+    f.put("crate_stack", 11, 7, 10)
+    f.put("scattered_papers", 7, 7, 13, "north")
 
 
 def shed_vault(f: Fitter) -> None:
