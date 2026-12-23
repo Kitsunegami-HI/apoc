@@ -23,6 +23,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -245,6 +246,33 @@ public final class MovingTests {
         Trees.fell(level, new BoundingBox(in), (l, p, s) -> felled.add(p.immutable()));
         h.assertTrue(Set.copyOf(felled).equals(Set.of(in, in.above(), in.above(2))), "of a wall it took " + felled);
         all.keySet().forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
+        h.succeed();
+    }
+
+    /** One whose limbs are blocks of their own goes with those and with what leaves they hold; the next tree's, a corner off, stay; and a bare one is a tree too. */
+    @GameTest(template = ROOM, batch = BATCH + "_trees", skyAccess = true)
+    public static void aTreeWithBranchesIsFelledWhole(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockState log = Blocks.OAK_LOG.defaultBlockState(), limb = Blocks.OAK_FENCE.defaultBlockState(), leaf = Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 1);
+        BlockPos in = h.absolutePos(new BlockPos(2, 1, 2)), out = in.offset(2, 3, 0), next = out.offset(1, 1, 0);
+        level.setBlockAndUpdate(in.below(), Blocks.STONE.defaultBlockState());
+        List<BlockPos> goes = new ArrayList<>(List.of(in, in.above(), in.above(2), in.offset(1, 2, 0), in.offset(2, 2, 0), out, out.above()));
+        for (BlockPos p : goes) level.setBlock(p, p.getX() == in.getX() ? log : p.equals(out.above()) ? leaf : limb, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        level.setBlock(next, limb, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        Trees.setTestBranch(Blocks.OAK_FENCE);
+        try {
+            Set<BlockPos> felled = new HashSet<>();
+            Trees.fell(level, new BoundingBox(in), (l, p, s) -> felled.add(p.immutable()));
+            h.assertTrue(felled.equals(Set.copyOf(goes)), "felled " + felled + ", not " + goes);
+            level.setBlock(goes.removeLast(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            felled.clear();
+            Trees.fell(level, new BoundingBox(in), (l, p, s) -> felled.add(p.immutable()));
+            h.assertTrue(felled.equals(Set.copyOf(goes)), "of a bare one it felled " + felled + ", not " + goes);
+        } finally {
+            Trees.setTestBranch(null);
+        }
+        goes.add(next);
+        goes.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
         h.succeed();
     }
 

@@ -127,7 +127,8 @@ GROUND = ["town_turf", "town_soil", "ash_ground", "burnt_soil", "cracked_mud"] +
 
 # On top of the game's own land, as the yards of buildings have it too; and all that nature has on top: what else is there was built.
 TOPS = "grass_block podzol mycelium sand red_sand".split()
-NATURAL = ["#minecraft:" + t for t in "overworld_carver_replaceables logs leaves".split()] + ["#apoc_land:ground"] + ["minecraft:" + b for b in "ice blue_ice snow_block moss_block clay lava magma_block obsidian mossy_cobblestone cactus melon pumpkin bamboo brown_mushroom_block red_mushroom_block mushroom_stem".split()]
+TREES = ["#minecraft:logs", "#minecraft:leaves"] + [F + b for b in ("town_branch", "bare_branch", "charred_branch")]
+NATURAL = ["#minecraft:overworld_carver_replaceables", "#apoc_land:trees", "#apoc_land:ground"] + ["minecraft:" + b for b in "ice blue_ice snow_block moss_block clay lava magma_block obsidian mossy_cobblestone cactus melon pumpkin bamboo brown_mushroom_block red_mushroom_block mushroom_stem".split()]
 
 
 def write(path, data):
@@ -158,6 +159,7 @@ def main():
     n += write(f"{D}tags/block/earth.json", {"values": ["#minecraft:" + b[1:] if b[0] == "#" else "minecraft:" + b for b in EARTH]})
     n += write(f"{D}tags/block/tops.json", {"values": ["minecraft:" + b for b in TOPS]})
     n += write(f"{D}tags/block/natural.json", {"values": NATURAL})
+    n += write(f"{D}tags/block/trees.json", {"values": TREES})
     n += write(f"{D}tags/block/ground.json", {"values": [b if ":" in b else F + b for b in GROUND]})
     for f in ("ground", "cover"):
         n += write(f"{D}worldgen/configured_feature/{f}.json", {"type": f"apoc_land:{f}", "config": {}})

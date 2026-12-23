@@ -1,8 +1,7 @@
 {
   "values": [
     "#minecraft:overworld_carver_replaceables",
-    "#minecraft:logs",
-    "#minecraft:leaves",
+    "#apoc_land:trees",
     "#apoc_land:ground",
     "minecraft:ice",
     "minecraft:blue_ice",

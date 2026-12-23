@@ -80,7 +80,9 @@ public final class CoverFeature extends Feature<NoneFeatureConfiguration> {
     /** Puts {@code at} on the open ground of a column and says what the land is there; null if there is none of ours. */
     private static Look ground(WorldGenLevel level, Look.Here here, BlockPos.MutableBlockPos at, int x, int z) {
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-        if (!level.getBlockState(at.set(x, y - 1, z)).is(GROUND)) return null;
+        // A tree of the next chunk may hang over it already.
+        while (level.getBlockState(at.set(x, y - 1, z)).is(Trees.TREES) || y > level.getMinBuildHeight() + 1 && !level.getBlockState(at).blocksMotion() && level.getFluidState(at).isEmpty()) y--;
+        if (!level.getBlockState(at).is(GROUND)) return null;
         at.set(x, y, z);
         return here.at(x, y - 1, z);
     }

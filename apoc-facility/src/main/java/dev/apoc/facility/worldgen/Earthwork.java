@@ -3,6 +3,7 @@ package dev.apoc.facility.worldgen;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.facility.ApocFacility;
+import dev.apoc.facility.land.BranchBlock;
 import dev.apoc.facility.town.TownBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -126,7 +127,7 @@ public final class Earthwork {
     private static boolean loose(BlockState s) {
         if (s.isAir()) return true;
         if (!s.getFluidState().isEmpty()) return false;
-        return s.canBeReplaced() || s.is(BlockTags.LEAVES) || s.is(BlockTags.LOGS) || s.getBlock() instanceof BushBlock
+        return s.canBeReplaced() || s.is(BlockTags.LEAVES) || s.is(BlockTags.LOGS) || s.getBlock() instanceof BranchBlock || s.getBlock() instanceof BushBlock
                 || s.is(Blocks.CACTUS) || s.is(Blocks.SUGAR_CANE) || s.is(Blocks.BAMBOO);
     }
 

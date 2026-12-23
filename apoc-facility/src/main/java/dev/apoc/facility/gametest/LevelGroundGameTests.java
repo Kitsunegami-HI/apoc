@@ -1,6 +1,7 @@
 package dev.apoc.facility.gametest;
 
 import dev.apoc.facility.ApocFacility;
+import dev.apoc.facility.land.LandBlocks;
 import dev.apoc.facility.town.TownBlocks;
 import dev.apoc.facility.worldgen.Earthwork;
 import dev.apoc.facility.worldgen.LevelGroundStructure;
@@ -186,6 +187,7 @@ public final class LevelGroundGameTests {
         int ground = 14, bank = 12, low = 4, high = 22;
         BoundingBox building = new BoundingBox(18, ground - 7, 19, 29, ground + 5, 28);
         BlockPos water = new BlockPos(building.minX() - 4, low, 23), wall = new BlockPos(building.maxX() + 3, high, 21), tree = new BlockPos(building.maxX() + 5, high, 25);
+        List<BlockPos> limbs = List.of(new BlockPos(building.minX() - 3, low + 9, 21), new BlockPos(building.maxX() + 2, high + 6, 26));
         for (int x = 1; x < 47; x++) {
             for (int z = 1; z < 47; z++) {
                 int top = x < 24 ? low : high;
@@ -203,6 +205,8 @@ public final class LevelGroundGameTests {
         h.setBlock(water, Blocks.WATER);
         for (int y = 1; y <= 4; y++) h.setBlock(wall.above(y), Blocks.BRICKS);
         for (int y = 1; y <= 4; y++) h.setBlock(tree.above(y), Blocks.OAK_LOG);
+        // Limbs of trees further off, over the low side and the high.
+        for (BlockPos limb : limbs) h.setBlock(limb, LandBlocks.BARE_BRANCH.get());
 
         BlockPos origin = h.absolutePos(BlockPos.ZERO);
         Earthwork.shape(level, building.moved(origin.getX(), origin.getY(), origin.getZ()), origin.getY() + ground, bank,

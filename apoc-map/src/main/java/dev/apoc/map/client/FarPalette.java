@@ -35,12 +35,15 @@ final class FarPalette {
             case 12 -> WATER[2];  // WATER without a depth
             case 13 -> 0x8A7B60;  // WOOD: planks
             case 15 -> 0x916445;  // COLOR_ORANGE: red sand
+            case 22 -> 0x938F89;  // COLOR_LIGHT_GRAY: ash
             case 26 -> 0x4C473A;  // COLOR_BROWN: soil, withered leaves
             case 34 -> 0x564632;  // PODZOL
+            case 36 -> 0x918878;  // TERRACOTTA_WHITE: cracked mud
             case 41 -> 0x5C6246;  // TERRACOTTA_LIGHT_GREEN: turf and what grows on it
             case 43 -> 0x656561;  // TERRACOTTA_GRAY: tuff
             case 44 -> 0x6E695B;  // TERRACOTTA_LIGHT_GRAY: dead wood
             case 49 -> 0x4A533D;  // TERRACOTTA_GREEN: leaves of the pack's trees
+            case 51 -> 0x544E47;  // TERRACOTTA_BLACK: burnt soil
             case 0 -> 0x101014;   // NONE: nothing (void)
             default -> scale(MapColor.byId(colour).col, 220 / 255f);
         };
@@ -61,16 +64,16 @@ final class FarPalette {
      */
     static int deep(int colour) {
         return switch (colour) {
-            case 1, 8, 10, 34, 24, 26, 41 -> MapColor.STONE.id; // grass, snow, dirt, podzol, mycelium, soil, turf
+            case 1, 8, 10, 34, 24, 26, 36, 41, 51 -> MapColor.STONE.id; // grass, snow, dirt, podzol, mycelium, soil, cracked mud, turf, burnt soil
             case 2 -> MapColor.SAND.id;                 // sandstone
             case 15 -> MapColor.TERRACOTTA_ORANGE.id;   // red sand over terracotta
             default -> colour;
         };
     }
 
-    /** What a wall shows in its top {@link #SOIL} blocks: the dirt under grass and the soil under turf, the rest as their top. */
+    /** What a wall shows in its top {@link #SOIL} blocks: the dirt under grass, the soil under turf and cracked mud, the rest as their top. */
     static int side(int colour) {
-        if (colour == MapColor.TERRACOTTA_LIGHT_GREEN.id) return MapColor.COLOR_BROWN.id;
+        if (colour == MapColor.TERRACOTTA_LIGHT_GREEN.id || colour == MapColor.TERRACOTTA_WHITE.id) return MapColor.COLOR_BROWN.id;
         return colour == MapColor.GRASS.id || colour == MapColor.PODZOL.id || colour == MapColor.COLOR_PURPLE.id ? MapColor.DIRT.id : colour;
     }
 

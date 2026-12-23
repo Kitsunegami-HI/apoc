@@ -1,0 +1,7 @@
+{
+  "values": [
+    "apoc_facility:town_branch",
+    "apoc_facility:bare_branch",
+    "apoc_facility:charred_branch"
+  ]
+}

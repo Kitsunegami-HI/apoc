@@ -230,4 +230,17 @@ public final class LandBlockGameTests {
         h.assertTrue(branch.maxX == 1 && branch.minX == 6 / 16.0 && branch.getYsize() == 0.25, "a branch to the east is " + branch);
         h.succeed();
     }
+
+    /** What trees are good for: a log of the trunk of a live or a dead one, charcoal of a burnt one, a stick of a branch. */
+    @GameTest(template = "gametest/empty")
+    public static void treesGiveWood(GameTestHelper h) {
+        java.util.Map<Block, net.minecraft.world.item.Item> gives = java.util.Map.of(dev.apoc.facility.town.TownBlocks.TOWN_TRUNK.get(), Items.SPRUCE_LOG, LandBlocks.BARE_TRUNK.get(), Items.OAK_LOG, LandBlocks.CHARRED_TRUNK.get(), Items.CHARCOAL,
+                LandBlocks.TOWN_BRANCH.get(), Items.STICK, LandBlocks.BARE_BRANCH.get(), Items.STICK);
+        gives.forEach((block, item) -> {
+            var drops = Block.getDrops(block.defaultBlockState(), h.getLevel(), h.absolutePos(BlockPos.ZERO), null);
+            h.assertTrue(drops.size() == 1 && drops.getFirst().is(item) && drops.getFirst().getCount() == 1, block + " gives " + drops);
+        });
+        h.assertTrue(Block.getDrops(LandBlocks.CHARRED_BRANCH.get().defaultBlockState(), h.getLevel(), h.absolutePos(BlockPos.ZERO), null).isEmpty(), "a burnt branch gives something");
+        h.succeed();
+    }
 }

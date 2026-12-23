@@ -460,7 +460,7 @@ public final class KitBlockGameTests {
         h.assertTrue(all.size() == 246, all.size() + " blocks");
         for (Block block : all) {
             h.assertTrue(english.has(block.getDescriptionId()) && chinese.has(block.getDescriptionId()), block + " has no name");
-            if (!(block instanceof TownGroundBlock)) h.assertTrue(Block.getDrops(block.defaultBlockState(), h.getLevel(), h.absolutePos(BlockPos.ZERO), null, player, new ItemStack(Items.NETHERITE_PICKAXE)).isEmpty(), block + " drops something");
+            if (!(block instanceof TownGroundBlock) && block != TownBlocks.TOWN_TRUNK.get()) h.assertTrue(Block.getDrops(block.defaultBlockState(), h.getLevel(), h.absolutePos(BlockPos.ZERO), null, player, new ItemStack(Items.NETHERITE_PICKAXE)).isEmpty(), block + " drops something");
         }
         h.succeed();
     }

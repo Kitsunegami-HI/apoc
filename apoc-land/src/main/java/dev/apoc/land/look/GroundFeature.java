@@ -23,7 +23,7 @@ public final class GroundFeature extends Feature<NoneFeatureConfiguration> {
     /** What of the game's own is replaced. */
     static final TagKey<Block> EARTH = TagKey.create(Registries.BLOCK, ApocLand.id("earth"));
     /** How far down a slope or a cliff what shows is seen to. */
-    private static final int MOST = 24;
+    private static final int MOST = 128;
 
     public GroundFeature() {
         super(NoneFeatureConfiguration.CODEC);

@@ -8,6 +8,7 @@ import dev.apoc.lib.region.RegionPos;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.region.RegionProfile;
 import dev.apoc.raid.region.RegionProfiles;
+import dev.apoc.raid.region.Regions;
 import dev.apoc.raid.search.Quality;
 import java.util.ArrayList;
 import java.util.List;
@@ -68,7 +69,7 @@ public final class LootByValue {
 
     /** What the region makes it worth: its tier, and what its profile says there is to find. */
     private static double region(ServerLevel level, BlockPos pos, int tier) {
-        return (1 + PER_TIER * (tier - 1)) * RegionProfiles.of(level, RegionPos.of(pos)).map(RegionProfile::loot).orElse(1.0);
+        return (1 + PER_TIER * (tier - 1)) * (Regions.tracks(level) ? RegionProfiles.of(level, RegionPos.of(pos)).map(RegionProfile::loot).orElse(1.0) : 1);
     }
 
     /**
