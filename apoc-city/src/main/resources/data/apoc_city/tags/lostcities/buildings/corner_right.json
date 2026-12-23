@@ -1,0 +1,12 @@
+{
+ "values": [
+  "apoc_city:shops_corner_2_east",
+  "apoc_city:shops_corner_2_north",
+  "apoc_city:shops_corner_2_south",
+  "apoc_city:shops_corner_2_west",
+  "apoc_city:shops_corner_4_east",
+  "apoc_city:shops_corner_4_north",
+  "apoc_city:shops_corner_4_south",
+  "apoc_city:shops_corner_4_west"
+ ]
+}

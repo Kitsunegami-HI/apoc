@@ -1,8 +1,12 @@
 {
   "variants": {
-    "facing=north": {"model": "apoc_facility:block/utility_pole_base"},
-    "facing=east": {"model": "apoc_facility:block/utility_pole_base", "y": 90},
-    "facing=south": {"model": "apoc_facility:block/utility_pole_base", "y": 180},
-    "facing=west": {"model": "apoc_facility:block/utility_pole_base", "y": 270}
+    "band=false,facing=north": {"model": "apoc_facility:block/utility_pole_base_false"},
+    "band=false,facing=east": {"model": "apoc_facility:block/utility_pole_base_false", "y": 90},
+    "band=false,facing=south": {"model": "apoc_facility:block/utility_pole_base_false", "y": 180},
+    "band=false,facing=west": {"model": "apoc_facility:block/utility_pole_base_false", "y": 270},
+    "band=true,facing=north": {"model": "apoc_facility:block/utility_pole_base_true"},
+    "band=true,facing=east": {"model": "apoc_facility:block/utility_pole_base_true", "y": 90},
+    "band=true,facing=south": {"model": "apoc_facility:block/utility_pole_base_true", "y": 180},
+    "band=true,facing=west": {"model": "apoc_facility:block/utility_pole_base_true", "y": 270}
   }
 }

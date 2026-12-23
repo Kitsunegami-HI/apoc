@@ -5,7 +5,6 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -27,26 +26,21 @@ import net.minecraft.world.level.block.state.properties.Property;
  * @param any    properties that may be anything: {@code ["variant", "facing"]}
  * @param cells  for one of several blocks one over the other, what each has besides, from the lowest: {@code
  *               [{"half": "lower"}, {"half": "upper"}]}
+ * @param at     where each of those is, if they are not one over the other: as they are for the way it faces, nothing turns them
  */
-public record Growth(ResourceLocation block, int weight, Map<String, String> with, List<String> any, List<Map<String, String>> cells) {
+public record Growth(ResourceLocation block, int weight, Map<String, String> with, List<String> any, List<Map<String, String>> cells, List<BlockPos> at) {
     private static final Codec<Map<String, String>> PROPERTIES = Codec.unboundedMap(Codec.STRING, Codec.STRING);
     public static final Codec<Growth> CODEC = RecordCodecBuilder.create(i -> i.group(
             ResourceLocation.CODEC.fieldOf("block").forGetter(Growth::block),
             ExtraCodecs.POSITIVE_INT.optionalFieldOf("weight", 1).forGetter(Growth::weight),
             PROPERTIES.optionalFieldOf("with", Map.of()).forGetter(Growth::with),
             Codec.STRING.listOf().optionalFieldOf("any", List.of()).forGetter(Growth::any),
-            ExtraCodecs.nonEmptyList(PROPERTIES.listOf()).optionalFieldOf("cells", List.of(Map.of())).forGetter(Growth::cells)
+            ExtraCodecs.nonEmptyList(PROPERTIES.listOf()).optionalFieldOf("cells", List.of(Map.of())).forGetter(Growth::cells),
+            BlockPos.CODEC.listOf().optionalFieldOf("at", List.of()).forGetter(Growth::at)
     ).apply(i, Growth::new));
 
-    private static volatile Function<ResourceLocation, Optional<Block>> known = BuiltInRegistries.BLOCK::getOptional;
-
-    /** For the GameTests and the scenes: which block an id is, that others may stand in for those of mods they run without. */
-    public static void standIn(Function<ResourceLocation, Optional<Block>> blocks) {
-        known = blocks;
-    }
-
     Optional<Block> known() {
-        return known.apply(block);
+        return BuiltInRegistries.BLOCK.getOptional(block);
     }
 
     /**
@@ -70,13 +64,17 @@ public record Growth(ResourceLocation block, int weight, Map<String, String> wit
             if (!(property(state, wall.getName()) instanceof BooleanProperty)) state = set(state, "facing", wall.getOpposite().getName());
         }
         if (!there.is(block.get()) && !free(level, pos) || !state.canSurvive(level, pos)) return false;
-        for (int up = 1; up < cells.size(); up++) if (!free(level, pos.above(up))) return false;
+        for (int i = at.isEmpty() ? 1 : 0; i < cells.size(); i++) if (!free(level, cell(pos, i))) return false;
         for (int up = 0; up < cells.size(); up++) {
             BlockState cell = state;
             for (Map.Entry<String, String> p : cells.get(up).entrySet()) cell = set(cell, p.getKey(), p.getValue());
-            level.setBlock(pos.above(up), cell, Block.UPDATE_CLIENTS);
+            level.setBlock(cell(pos, up), cell, Block.UPDATE_CLIENTS);
         }
         return true;
+    }
+
+    private BlockPos cell(BlockPos pos, int i) {
+        return i < at.size() ? pos.offset(at.get(i)) : pos.above(i);
     }
 
     static boolean free(WorldGenLevel level, BlockPos pos) {

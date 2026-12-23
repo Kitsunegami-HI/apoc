@@ -52,6 +52,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
@@ -205,6 +206,46 @@ public final class LootValueGameTests {
         StandInTowns.with(there, there, station, () -> h.assertTrue(LootValues.placed(level, at).equals(
                 new LootValues.Placed(Optional.of(station), new LootValues.Place(2.5, LootPool.MILITARY))), "in a building something is said of it is " + LootValues.placed(level, at)));
         StandInTowns.with(there, there, ApocRaid.id("gametest/house"), () -> h.assertTrue(LootValues.at(level, at).equals(new LootValues.Place(1, LootPool.CIVIL)), "in another it is " + LootValues.at(level, at)));
+        h.succeed();
+    }
+
+    /** A house by the road, out of any town, is what is said of it, as one in a town is; beside it, and of one nothing is said of, it is as elsewhere. */
+    @GameTest(template = EMPTY)
+    public static void aLoneHouseIsAPlaceOfItsOwn(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos at = h.absolutePos(BlockPos.ZERO).offset(0, 0, 1200);
+        BoundingBox house = BoundingBox.fromCorners(at, at.offset(8, 5, 8)), other = BoundingBox.fromCorners(at.offset(40, 0, 0), at.offset(48, 5, 8));
+        ResourceLocation station = ApocRaid.id("gametest/station");
+        StandInBuildings.stand(level, house, station, false);
+        StandInBuildings.stand(level, other, false);
+        try {
+            h.assertValueEqual(LootValues.placed(level, at), new LootValues.Placed(Optional.of(station), new LootValues.Place(2.5, LootPool.MILITARY)), "what it is in a house by the road");
+            LootValues.Placed wild = LootValues.placed(level, at.offset(-20, 0, 0));
+            h.assertTrue(wild.structure().isEmpty() && wild.place().value() == 0.7, "beside it it is " + wild);
+            h.assertValueEqual(LootValues.placed(level, at.offset(40, 0, 0)), wild, "what it is in one nothing is said of");
+        } finally {
+            StandInBuildings.clear(level, house);
+            StandInBuildings.clear(level, other);
+        }
+        h.succeed();
+    }
+
+    /** What is in a car is what people had in it, be it in a town or by a road between two; other wreckage out there is the army's. */
+    @GameTest(template = EMPTY)
+    public static void aCarIsACarAnywhere(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos at = h.absolutePos(BlockPos.ZERO);
+        RandomSource random = RandomSource.create(1);
+        ContainerType car = ContainerTypes.get(ApocRaid.id("vehicle")).orElseThrow(), wreckage = ContainerTypes.get(ApocRaid.id("wreckage")).orElseThrow();
+        h.assertValueEqual(LootValues.at(level, at).theme(), LootPool.MILITARY, "the sort of place out of town");
+        Set<Item> civil = LootPool.at(level, at, LootPool.CIVIL, car.sorts()).stream().map(e -> e.item().getItem()).collect(Collectors.toSet());
+        Set<Item> found = new HashSet<>(), others = new HashSet<>();
+        for (int i = 0; i < 300; i++) {
+            LootByValue.roll(level, at, car, 1, LootMarks.NONE, random).forEach(s -> found.add(s.getItem()));
+            LootByValue.roll(level, at, wreckage, 1, LootMarks.NONE, random).forEach(s -> others.add(s.getItem()));
+        }
+        h.assertTrue(!found.isEmpty() && civil.containsAll(found), "in a car out of town there is " + found);
+        h.assertFalse(civil.containsAll(others), "all of the wreckage out of town is of a town: this test shows nothing");
         h.succeed();
     }
 

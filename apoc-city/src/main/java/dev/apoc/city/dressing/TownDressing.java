@@ -12,13 +12,19 @@ import java.util.Set;
 import mcjty.lostcities.worldgen.IDimensionInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
@@ -36,6 +42,7 @@ public final class TownDressing extends Feature<Dressing> {
     private static final int RUBBLE = 3;
     /** The lowest and the highest that something may jut out over the ground to have anything hang from it. */
     private static final int LEAST_ROOM = 3, MOST_ROOM = 24;
+    private static final ResourceLocation IVY = ResourceLocation.fromNamespaceAndPath("apoc_facility", "ivy");
 
     public TownDressing() {
         super(Dressing.CODEC);
@@ -47,7 +54,7 @@ public final class TownDressing extends Feature<Dressing> {
         Work work = new Work(context.level(), context.config(), here);
         if (!work.town()) return false;
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-        boolean any = false;
+        boolean any = work.vines();
         for (int x = here.getMinBlockX() - RUBBLE; x <= here.getMaxBlockX() + RUBBLE; x++) for (int z = here.getMinBlockZ() - RUBBLE; z <= here.getMaxBlockZ() + RUBBLE; z++) if (work.mine(x, z)) any |= work.dress(at.set(x, 0, z));
         return any;
     }
@@ -90,16 +97,47 @@ public final class TownDressing extends Feature<Dressing> {
             return done.computeIfAbsent(chunk, c -> !(level instanceof WorldGenRegion region) || Lot.done(region, c));
         }
 
+        /** In a jungle the land's own vines, of a bright green, are up every wall before we come: they become what grows here. */
+        boolean vines() {
+            if (!lot(here).town() || !(BuiltInRegistries.BLOCK.get(IVY) instanceof VineBlock ivy)) return false;
+            ChunkAccess chunk = level.getChunk(here.x, here.z);
+            boolean any = false;
+            for (int i = 0; i < chunk.getSectionsCount(); i++) {
+                if (!chunk.getSection(i).maybeHas(state -> state.is(Blocks.VINE))) continue;
+                BlockPos low = here.getBlockAt(0, SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(i)), 0);
+                for (BlockPos pos : BlockPos.betweenClosed(low, low.offset(15, 15, 15))) {
+                    BlockState vine = level.getBlockState(pos);
+                    if (vine.is(Blocks.VINE)) any |= level.setBlock(pos, ivy.withPropertiesOf(vine), Block.UPDATE_CLIENTS);
+                }
+            }
+            return any;
+        }
+
+        /** Clears away the ivy of a building that has no wall in the end: the next chunk has none there, or it has come down. */
+        private boolean loose(BlockPos column, int ground) {
+            boolean any = false;
+            for (int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, column.getX(), column.getZ()); y >= ground - 2; y--) {
+                BlockPos pos = column.atY(y);
+                BlockState ivy = level.getBlockState(pos), over = level.getBlockState(pos.above());
+                if (ivy.getBlock() instanceof VineBlock && BuiltInRegistries.BLOCK.getKey(ivy.getBlock()).equals(IVY) && Direction.stream().filter(side -> side != Direction.DOWN && ivy.getValue(VineBlock.getPropertyForFace(side)))
+                        .noneMatch(side -> VineBlock.isAcceptableNeighbour(level, pos.relative(side), side) || side != Direction.UP && over.is(ivy.getBlock()) && over.getValue(VineBlock.getPropertyForFace(side)))) {
+                    any |= level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+            }
+            return any;
+        }
+
         /** Dresses the column: what is on its walls, then one thing on its ground. */
         boolean dress(BlockPos column) {
             Lot lot = lot(column);
+            boolean cleared = loose(column, lot.ground());
             BlockPos foot = foot(column, lot.ground());
             // Under a roof one is indoors, but not on a street: there it is an awning, or a highway.
-            if (foot == null || lot.building() && level.getHeight(Heightmap.Types.MOTION_BLOCKING, foot.getX(), foot.getZ()) > foot.getY()) return false;
+            if (foot == null || lot.building() && level.getHeight(Heightmap.Types.MOTION_BLOCKING, foot.getX(), foot.getZ()) > foot.getY()) return cleared;
             Set<Direction> walls = EnumSet.noneOf(Direction.class);
             for (Direction side : Direction.Plane.HORIZONTAL) if (wall(foot, side)) walls.add(side);
             boolean corner = walls.stream().anyMatch(w -> walls.contains(w.getClockWise()));
-            boolean any = false, taken = false;
+            boolean any = cleared, taken = false;
             for (int i = 0; i < dressing.rules().size(); i++) {
                 Rule rule = dressing.rules().get(i);
                 long seed = HashCommon.murmurHash3(level.getSeed() + i);
@@ -134,7 +172,13 @@ public final class TownDressing extends Feature<Dressing> {
         private float thick(Rule rule, long seed, BlockPos pos, Direction wall) {
             boolean alongX = wall.getAxis() == Direction.Axis.Z;
             long line = (long) (alongX ? pos.getZ() : pos.getX()) << 3 | wall.get2DDataValue();
-            return Patches.along(seed, line, alongX ? pos.getX() : pos.getZ(), rule.patch(), rule.chance(wall, byCorner(pos, wall)));
+            return Patches.along(seed, line, alongX ? pos.getX() : pos.getZ(), rule.patch(), rule.chance(wall, byCorner(pos, wall)) * (bank(pos, wall) ? rule.bank() : 1));
+        }
+
+        /** Whether what is behind the wall is ground: a street or a lot of the town that lies higher. */
+        private boolean bank(BlockPos pos, Direction wall) {
+            Lot behind = lot(pos.relative(wall));
+            return behind.town() && behind.ground() > lot(pos).ground() && pos.getY() <= behind.ground() + 1;
         }
 
         /** Whether the wall ends or turns within two blocks. */

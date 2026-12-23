@@ -1,0 +1,6 @@
+{"xsize": 16, "zsize": 16,
+ "slices": [
+  ["    ḻḻḻḻḻ       ", "                ", "  vvvvvvvv      ", "  vvvvvvvv      ", "  vvvvvvvv      ", "  vvvvvvvv      ", "  vvvvvvvv      ", "  vvvvvvvv      ", "  vvvvvvvv      ", "  ,,,,,,,,      ", "  ,      ,      ", " 9,      ,      ", "  ,      ,      ", "  ,      ,      ", "  ,      ,      ", "  ,,,,,,,,      "],
+  ["    ,,,,,       ", "                ", "  w      x      ", "  w      x      ", "  w      x      ", "  w      x      ", "  w yz   x      ", "  w {¡   x      ", "  w      x      ", "  vvvvvvvv      ", "  vvvvvvvv      ", " 9vvvvvvvv      ", "  vvvvvvvv      ", "  vvvvvvvv      ", "  vvvvvvvv      ", "  vvvvvvvv      "],
+  ["                ", "                ", "                ", "                ", "                ", "                ", "    £¤          ", "    ¥¦          ", "                ", "         x      ", "         x      ", "         x      ", "    ¢    x      ", "         x      ", "         x      ", "         x      "]
+ ]}

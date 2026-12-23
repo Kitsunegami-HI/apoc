@@ -1,0 +1,12 @@
+{
+ "dimx": 2,
+ "dimz": 1,
+ "buildings": [
+  [
+   "apoc_city:offices_carpark_2_north/lot_00"
+  ],
+  [
+   "apoc_city:offices_carpark_2_north/lot_10"
+  ]
+ ]
+}

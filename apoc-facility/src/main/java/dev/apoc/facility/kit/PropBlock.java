@@ -45,7 +45,7 @@ public class PropBlock extends HorizontalPropBlock {
 
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return hasCollision ? shapes.collision(state) : net.minecraft.world.phys.shapes.Shapes.empty();
+        return bare(state) ? net.minecraft.world.phys.shapes.Shapes.empty() : shapes.collision(state);
     }
 
     @Override
@@ -57,7 +57,12 @@ public class PropBlock extends HorizontalPropBlock {
     /** As with every prop, not into what one would bump into; through the rest. */
     @Override
     protected boolean isPathfindable(BlockState state, PathComputationType type) {
-        return !hasCollision || shapes.collision(state).isEmpty();
+        return bare(state) || shapes.collision(state).isEmpty();
+    }
+
+    /** Whether nothing holds up what comes this way: one climbs and shoots through a window whose glass is out. */
+    private boolean bare(BlockState state) {
+        return !hasCollision || look != null && state.getValue(look.property()) == Look.Condition.BROKEN;
     }
 
     @Override

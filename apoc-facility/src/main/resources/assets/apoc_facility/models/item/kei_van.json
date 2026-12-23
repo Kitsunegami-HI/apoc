@@ -2,7 +2,7 @@
   "parent": "minecraft:block/block",
   "loader": "apoc_fx:kit",
   "render_type": "minecraft:cutout_mipped",
-  "textures": {"particle": "apoc_facility:block/kei_van", "all": "apoc_facility:block/kei_van"},
+  "textures": {"particle": "apoc_facility:block/kei_van_0", "all": "apoc_facility:block/kei_van_0"},
   "quads": [
     {"texture": "#all", "points": [[4.8196, 5.1604, 0.7228, 13.4625, 1.6875], [4.8196, 8.5163, 2.2201, 13.825, 0.0625], [4.8196, 7.8967, 1.0842, 13.55, 0.3625], [4.8196, 7.2256, 0.6196, 13.4375, 0.6875]], "ambientocclusion": false},
     {"texture": "#all", "points": [[4.8196, 5.1604, 0.7228, 13.4625, 1.6875], [4.8196, 5.1604, 8.5705, 15.3625, 1.6875], [4.8196, 8.5163, 8.5705, 15.3625, 0.0625], [4.8196, 8.5163, 2.2201, 13.825, 0.0625]], "ambientocclusion": false},

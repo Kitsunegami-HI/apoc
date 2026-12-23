@@ -18,10 +18,45 @@ dependencies {
     implementation 'maven.modrinth:the-lost-cities:rUEZYuNv'
 }
 
+// The towns' data names blocks of apoc-facility and apoc-raid, and a chunk with a block nobody knows is not made at all:
+// both have to be there, in the game (neoforge.mods.toml) as in every run and test, with the library they embed and this mod
+// does not. Only their blocks: no class of theirs is used here.
+List<String> blocksOf = ['apoc-facility', 'apoc-raid']
+List<String> theirs = ['apoc-ui']
+(blocksOf + theirs).each { evaluationDependsOn(":${it}") }
+configurations.configureEach {
+    resolutionStrategy.dependencySubstitution { theirs.each { substitute module("${mod_group_id}:${it}") using project(":${it}") } }
+}
+dependencies {
+    (blocksOf + theirs).each { runtimeOnly project(":${it}") }
+}
+neoForge {
+    mods {
+        (blocksOf + theirs).each { String name -> create(project(":${name}").property('mod_id').toString()) { sourceSet(project(":${name}").sourceSets.main) } }
+    }
+}
+tasks.named('generateModMetadata') {
+    String needed = blocksOf.collect { """
+[[dependencies.${mod_id}]]
+    modId="${project(":${it}").property('mod_id')}"
+    type="required"
+    versionRange="[${project(":${it}").version},)"
+    ordering="AFTER"
+    side="BOTH"
+""" }.join('')
+    File made = layout.buildDirectory.file('generated/sources/modMetadata/META-INF/neoforge.mods.toml').get().asFile
+    inputs.property 'needed', needed
+    doLast { made.append(needed, 'UTF-8') }
+}
+
 // -PcityScenes=<seed>[,<seed>...]: the client makes an ordinary world of each seed, photographs the town nearest its spawn
 // from the air and along its streets, logs how long its chunks took to make, and quits. -PcityOut=<dir>: where the pictures
 // go (run/screenshots). -PcityTowns=false -PcityAt=<chunk x>,<chunk z>: no towns and no pictures, only the time, round that
-// chunk. Jars in run/mods are there too: apoc-facility's for its ivy and weeds. See CityScenes.
+// chunk. -PcityAt=highway: round the nearest piece of a town under a highway. -PcityLook=<x,y,z,x,y,z>[;...]: from and to
+// where you like, instead of the usual pictures. -PcityFind=<part of a name>[,...]: the nearest buildings and open lots so
+// called, instead of the usual pictures. -PcityKind=<style>: the nearest town of that kind, as `station`.
+// -PcityWorld=<world style>: the towns of what another world style has, `standard` being The Lost Cities' own. Jars in run/mods
+// are there too. See CityScenes.
 neoForge {
     runs {
         client {
@@ -29,6 +64,10 @@ neoForge {
             if (project.hasProperty('cityOut')) systemProperty 'apoc.city.scenes.out', project.file(project.property('cityOut')).toString()
             if (project.hasProperty('cityTowns')) systemProperty 'apoc.city.scenes.towns', project.property('cityTowns').toString()
             if (project.hasProperty('cityAt')) systemProperty 'apoc.city.scenes.at', project.property('cityAt').toString()
+            if (project.hasProperty('cityKind')) systemProperty 'apoc.city.scenes.kind', project.property('cityKind').toString()
+            if (project.hasProperty('cityWorld')) systemProperty 'apoc.city.scenes.world', project.property('cityWorld').toString()
+            if (project.hasProperty('cityFind')) systemProperty 'apoc.city.scenes.find', project.property('cityFind').toString()
+            if (project.hasProperty('cityLook')) systemProperty 'apoc.city.scenes.look', project.property('cityLook').toString()
         }
     }
 }

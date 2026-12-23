@@ -126,12 +126,20 @@ public final class BlockSet {
     // --- Things of several cells ---
 
     public DeferredBlock<BigBlock> big(String id, int width, int height, int depth, Stuff stuff, MapColor color) {
-        return add(id, () -> new BigBlock(id, width, height, depth, big(stuff, color)));
+        return big(id, width, height, depth, stuff, color, null);
+    }
+
+    public DeferredBlock<BigBlock> big(String id, int width, int height, int depth, Stuff stuff, MapColor color, @Nullable Look<?> look) {
+        return add(id, () -> new BigBlock(id, width, height, depth, look, big(stuff, color)));
     }
 
     /** One that is searched, as one: {@code main} is the cell its loot is in. */
     public DeferredBlock<BigContainerBlock> bigContainer(String id, int width, int height, int depth, int main, Stuff stuff, MapColor color) {
-        return add(id, () -> new BigContainerBlock(id, width, height, depth, main, big(stuff, color)));
+        return bigContainer(id, width, height, depth, main, stuff, color, null);
+    }
+
+    public DeferredBlock<BigContainerBlock> bigContainer(String id, int width, int height, int depth, int main, Stuff stuff, MapColor color, @Nullable Look<?> look) {
+        return add(id, () -> new BigContainerBlock(id, width, height, depth, main, look, big(stuff, color)));
     }
 
     // --- What grows, and marks ---

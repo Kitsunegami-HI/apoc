@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "apoc_facility:block/koban_sign", "all": "apoc_facility:block/koban_sign"},
+  "elements": [
+    {"from": [0, 14.2, 11.4], "to": [16, 15, 15.8], "faces": {"north": {"uv": [2.0125, 12.375, 4.0125, 12.575], "texture": "#all"}, "south": {"uv": [8.075, 12.375, 10.075, 12.575], "texture": "#all"}, "up": {"uv": [2.0125, 9.625, 4.0125, 10.725], "texture": "#all"}, "down": {"uv": [8.075, 9.625, 10.075, 10.725], "texture": "#all"}}},
+    {"from": [0, 1.4, 11.4], "to": [16, 2.2, 15.8], "faces": {"north": {"uv": [2.0125, 12.875, 4.0125, 13.075], "texture": "#all"}, "south": {"uv": [8.075, 12.875, 10.075, 13.075], "texture": "#all"}, "up": {"uv": [2.0125, 11, 4.0125, 12.1], "texture": "#all"}, "down": {"uv": [8.075, 11, 10.075, 12.1], "texture": "#all"}}},
+    {"from": [0, 2.2, 15.3], "to": [16, 14.2, 15.7], "faces": {"north": {"uv": [1.9125, 6.375, 3.9125, 9.375], "texture": "#all"}, "south": {"uv": [7.7875, 6.375, 9.7875, 9.375], "texture": "#all"}}},
+    {"from": [0, 2.2, 11.7], "to": [16, 14.2, 12], "faces": {"north": {"uv": [3.7625, 0.125, 7.7625, 6.125], "texture": "#all"}}}
+  ]
+}

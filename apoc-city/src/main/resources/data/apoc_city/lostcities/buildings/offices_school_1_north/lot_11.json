@@ -1,0 +1,38 @@
+{
+ "refpalette": "apoc_city:offices_school_north",
+ "filler": "#",
+ "rubble": "}",
+ "minfloors": 5,
+ "maxfloors": 5,
+ "mincellars": 0,
+ "maxcellars": 0,
+ "overrideFloors": true,
+ "allowDoors": false,
+ "allowFillers": false,
+ "parts": [
+  {
+   "top": true,
+   "part": "apoc_city:air"
+  },
+  {
+   "floor": 0,
+   "part": "apoc_city:offices_school_1/north/11_0"
+  },
+  {
+   "floor": 1,
+   "part": "apoc_city:offices_school_1/north/11_1"
+  },
+  {
+   "floor": 2,
+   "part": "apoc_city:offices_school_1/north/11_2"
+  },
+  {
+   "floor": 3,
+   "part": "apoc_city:offices_school_1/north/11_3"
+  },
+  {
+   "floor": 4,
+   "part": "apoc_city:air"
+  }
+ ]
+}

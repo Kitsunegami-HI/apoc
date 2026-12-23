@@ -1,0 +1,15 @@
+{
+ "dimx": 3,
+ "dimz": 1,
+ "buildings": [
+  [
+   "apoc_city:homes_danchi_4_north/lot_00"
+  ],
+  [
+   "apoc_city:homes_danchi_4_north/lot_10"
+  ],
+  [
+   "apoc_city:homes_danchi_4_north/lot_20"
+  ]
+ ]
+}

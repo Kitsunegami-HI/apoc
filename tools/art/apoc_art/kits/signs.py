@@ -6,7 +6,7 @@ read from the west and the east. Fronts are painted twice as fine as the rest, 6
 from __future__ import annotations
 
 import math
-from functools import lru_cache
+from functools import lru_cache, partial
 
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
@@ -1436,6 +1436,148 @@ def blade_sign_pachinko(k):
 # --- By the road --------------------------------------------------------------------------------------------------
 
 
+def _blade(k, id: str, colour: str, says: str, small: str, ink: str = '#d2cebf', frame_: str = 'zinc', band: str | None = None, hurt: str = '', face_: str = 'k', size: float = 34, gap: float = 2) -> None:
+    """A plain lamp box off a wall, its trade down both sides, a smaller word under it. {@code hurt}: what became of it: 'low' has
+    lost the foot of its plastic, 'split' is cracked across, '' only bleached."""
+    s = Sign(id)
+    z0, z1, y0, y1, rim = 1.2, 13.2, 3.2, 46, .7
+
+    def face(side):
+        def on(p):
+            w, h, c = p.w, p.h, p.w / 2
+            p.lay(tone(colour), 1, np.clip(.5 + (p.cloud(30, 'b', octaves=2) - .5) * .3, 0, 1))
+            if band: p.lay(tone(band), p.box(0, h - 38, w, h, .2) * .95, .5)
+            p.lay(tone(ink), p.box(3, 3, w - 3, h - 3, .5) - p.box(4.4, 4.4, w - 4.4, h - 4.4, .5), .5)
+            p.lay(tone(ink), worn(p, letters(p, says, c, 9, size, face_, soft=.5, down=True, gap=gap, fat=.2), .06, side), .62)
+            p.lay(tone(ink), worn(p, letters(p, small, c, h - 33, 13, 'g', down=len(small) < 3, gap=1, fit=w - 8), .06, side + 'b'), .6)
+            out = side == 'west'
+            bleach(p, .42, 'left' if out else 'right'); dregs(p, 11, .6)
+            weep(p, (7, c + 3, w - 8), 0, (30, 80), (2, 6), '#4e4b42', .42)
+            f = (lambda x: x) if out else (lambda x: w - x)
+            if hurt == 'low' and out: split(p, 15, h - 44, (300, 350, 25), 36, side); gone(p, ((-2, h - 50), (8, h - 45), (12, h - 32), (21, h - 26), (17, h - 15), (26, h - 8), (24, h + 2), (-2, h + 2)))
+            elif hurt == 'split': split(p, f(12), h * .42, (10, 60, 130, 200, 320), 46, side)
+            elif hurt == 'low': split(p, 30, h - 30, (200, 260, 320), 30, side)
+        return on
+    for lo, hi, skip in (((5.5, y1 - rim, z0), (10.5, y1, z1), ()), ((5.5, y0, z0), (10.5, y0 + rim, z1), ()), ((5.5, y0 + rim, z0), (10.5, y1 - rim, z0 + rim), ('up', 'down')), ((5.5, y0 + rim, z1 - rim), (10.5, y1 - rim, z1), ('up', 'down'))): s.box(lo, hi, frame_, skip=skip)
+    for side, x in (('west', 5.8), ('east', 9.9)):
+        s.box((x, y0 + rim, z0 + rim), (x + .3, y1 - rim, z1 - rim), f'acrylic:{colour}', only=(side,), on={side: face(side)}, detail=2, hollow=True, name=side)
+    s.box((7.6, y0 + rim, z0 + rim), (8.4, y1 - rim, z1 - rim), 'inside', only=('west', 'east')); lamp(s, (6.8, y0 + 3, 4), (6.8, y0 + 20, 4), 'y', .5, .7)
+
+    def brow(p):
+        p.lay(tone(ink), worn(p, letters(p, says, p.w / 2, 8, 12.4, face_, down=True, gap=max(2, gap)), .05, 'brow'), .62)
+        bleach(p, .34); weep(p, (3, p.w - 4), 0, (24, 70), (2, 4), strength=.35); flake(p, 3, .14, 'brow', sides=(.5, 1, .5, 1.4))
+    s.box((6.2, y0 + 2, z0 - .2), (9.8, y1 - 2, z0 + .1), f'tin:{colour}', skip=('south',), on={'north': brow}, detail=2)
+    arms(s, (12, 38), z1 - .3, stay=y1 - 2.4, reach=6)
+    k.big(id, (1, 3, 1), s, shape=[(5, 3, 1, 11, 46, 14)])
+
+
+@makes('blade_sign_cleaning')
+def blade_sign_cleaning(k): _blade(k, 'blade_sign_cleaning', '#5f8a8a', 'クリーニング', '早い', band='#8d5a4c', hurt='split', size=20.5, gap=1)
+
+
+@makes('blade_sign_izakaya')
+def blade_sign_izakaya(k): _blade(k, 'blade_sign_izakaya', '#8f4b40', '居酒屋', 'よし乃', ink='#d8c9a4', frame_='browned', hurt='low', face_='m', size=36, gap=4)
+
+
+@makes('blade_sign_pharmacy')
+def blade_sign_pharmacy(k): _blade(k, 'blade_sign_pharmacy', '#bdbba8', 'くすり', '処方箋', ink='#40715a', hurt='split', size=35, gap=5)
+
+
+@makes('blade_sign_books')
+def blade_sign_books(k): _blade(k, 'blade_sign_books', '#b09a5e', '本・文具', '汐見堂', ink='#3a3f45', hurt='low', size=28, gap=2)
+
+
+@makes('koban_sign')
+def koban_sign(k):
+    """The board over a police box: white plastic, 交番 and KOBAN in black, a thin red line under it."""
+    s = Sign('koban_sign')
+
+    def face(p):
+        w, h = p.w, p.h
+        p.lay(INK, worn(p, letters(p, '交番', w * .32, 5, 41, 'k', gap=8), .04, 'a'), .4)
+        p.lay(INK, worn(p, letters(p, 'KOBAN', w * .74, 19, 19, 'g', gap=2), .05, 'b'), .4)
+        p.lay(tone('#8d4438'), p.box(4, h - 4.6, w - 4, h - 2.4, .2) * .9, .5)
+        bleach(p, .22, 'right'); dregs(p, 6, .5); seam(p, w / 2, 0, w / 2, h, .9, .16)
+        weep(p, (26, 70, 118, 166), 0, (10, 36), (2, 5), strength=.45)
+        split(p, 170, 8, (120, 160, 210), 26, 4)
+    lampbox(s, .4, 1.4, 47.6, 15, 11.4, 15.8, face, 'acrylic:#cfcdbf')
+    k.big('koban_sign', (3, 1, 1), s, shape=[(0, 1, 11, 48, 15, 16)])
+
+
+def _advert(k, id: str, wide: int, high: int, paint_) -> None:
+    """Paint on a bare house side: only what is left of it, so that the wall shows through and round it."""
+    p = Paint(wide, high, 'advert', id)
+    paint_(p)
+    lost = p.cloud(26, 'lost', id, octaves=5, rough=.62) * .75 + p.cloud(5, 'fleck', id, octaves=3) * .3
+    q = np.quantile(lost, .7)
+    p.cut((lost > q) * 1.0)
+    k.picture(f'textures/block/{id}.png', p)
+    tex, u, v = f'{k.ns}:block/{id}', 16 / wide, 16 / high
+    part = lambda x, y: {'elements': [{'from': [0, 0, 15.85], 'to': [16, 16, 15.95], 'faces': {'north': {'uv': [round(n, 4) for n in ((wide - 1 - x) * u, (high - 1 - y) * v, (wide - x) * u, (high - y) * v)], 'texture': '#all'}}}]}
+    for x in range(wide):
+        for y in range(high): k.json(f'models/block/{id}/part_{x + wide * y}.json', {'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout_mipped', 'textures': {'particle': tex, 'all': tex}, **part(x, y)})
+    k.state(id, {f'part={n}': f'{id}/part_{n}' for n in range(wide * high)})
+    k.shape(id, [])
+    k.flat_item(id, f'block/{id}')
+    k.show(id, *[(f'{id}[facing=north,part={x + wide * y}]', x, y, 0) for x in range(wide) for y in range(high)], *[('town_plaster_white', x, y, 1) for x in range(wide) for y in range(high)])
+
+
+@makes('wall_advert_soy')
+def wall_advert_soy(k):
+    """A soy sauce maker's, brown ground, cream letters, as tall as a floor."""
+    def paint_(p):
+        w, h = p.w, p.h
+        p.fill(tone('#6f4a3a'), .5); p.lift((p.cloud(30, 'b', octaves=3) - .5) * .1)
+        p.lay(tone('#b7a98a'), p.box(3, 3, w - 3, h - 3, .6) - p.box(5.4, 5.4, w - 5.4, h - 5.4, .6), .5)
+        p.lay(tone('#b7a98a'), letters(p, '汐見', w / 2, 9, 40, 'm', gap=4, fit=w - 26), .6)
+        p.lay(tone('#b7a98a'), letters(p, '醤油', w / 2, 54, 56, 'k', gap=4, fit=w - 20), .6)
+        p.lay(tone('#a55a45'), p.disc(w / 2, h - 27, 17, .5), .5); p.lay(tone('#b7a98a'), letters(p, '○上', w / 2, h - 38, 21, 'm', gap=0, fit=30), .6)
+        bleach(p, .5, 'left')
+    _advert(k, 'wall_advert_soy', 4, 5, paint_)
+
+
+@makes('wall_advert_ramune')
+def wall_advert_ramune(k):
+    """A soft drink's: blue ground, white letters on the slant, a bottle at its left."""
+    def paint_(p):
+        w, h = p.w, p.h
+        p.fill(tone('#5c7f8a'), .5); p.lift((p.cloud(30, 'b', octaves=3) - .5) * .1)
+        bottle = area(p, ((18, 12), (24, 12), (24, 24), (29, 34), (29, h - 12), (13, h - 12), (13, 34), (18, 24)))
+        p.lay(tone('#b9bba9'), bottle, .6); p.lay(tone('#87a49b'), area(p, ((14.6, 48), (27.4, 48), (27.4, h - 14), (14.6, h - 14))), .5)
+        p.lay(tone('#b9bba9'), letters(p, 'ラムネ', w * .6, 14, 44, 'k', lean=.18, fit=w - 54), .6)
+        p.lay(tone('#b98a5c'), letters(p, '冷えてます', w * .6, h - 29, 17, 'k', fit=w - 62), .6)
+        bleach(p, .5, 'right')
+    _advert(k, 'wall_advert_ramune', 5, 3, paint_)
+
+
+NOBORI = (('#8f4a40', '営業中', '#cfc7b2'), ('#4f6f7d', '大売出し', '#cfcab8'), ('#a8935a', 'ラーメン', '#7c3d33'))
+
+
+@makes('nobori')
+def nobori(k):
+    """A banner on a pole in a block of concrete: faded cloth, its foot in rags; three things one could say."""
+    k.big('nobori', (1, 2, 1), None, states={f'text={i}': _nobori(i, *n) for i, n in enumerate(NOBORI)}, shape=[])
+
+
+def _nobori(i: int, colour: str, says: str, ink: str) -> Sign:
+    s = Sign('nobori')
+    s.box((5.4, 0, 6.4), (10.4, 2, 11.4), 'concrete')
+    s.tube([(6.2, 1.6, 8.8), (6.0, 16, 8.9), (5.2 + i * .3, 31, 9.4)], .34, 'plastic:white', sides=5)
+    s.tube([(5.3 + i * .3, 30.4, 9.4), (13.6, 30.0 - i * .5, 8.6)], .26, 'plastic:white', sides=4)
+
+    def cloth(p):
+        w, h = p.w, p.h
+        p.fill(tone(colour), .5); p.lift((p.cloud(16, 'slack', i, octaves=3, stretch=2.4) - .5) * .12)
+        for y in (.08, .92): p.lay(tone(ink), p.box(0, h * y - 1, w, h * y + 1, .3) * .7, .5)
+        p.lay(tone(ink), worn(p, letters(p, says, w / 2, h * .11, min(24, h * .74 / len(says) - 1), 'k', down=True, gap=1.4), .08, i), .6)
+        bleach(p, .5, 'top'); weep(p, (6, w - 7), 0, (30, 80), (2, 5), '#55513f', .4)
+        rag = h * (.86 + .04 * i) + (p.cloud(5, 'rag', i, octaves=3) - .5) * h * .3
+        p.cut((p.y > rag) * 1.0)
+    a, b, d = (13.4, 29.5, 8.6), (13.2, 5.0, 7.2 + i * .5), (6.2, 29.5, 9.2)
+    s.quad([a, b, tuple(np.array(b) + d - np.array(a)), d], f'awn:{colour}', on=cloth, both=True, detail=2)
+    return s
+
+
 def post(s: Sign, top: float = 31.4, r: float = .62, seed='post', coat: str = 'zinc') -> None:
     """A sign's pipe in its footing, a cap on it, weeds at its foot."""
     s.cyl('y', (8, 8), 2.6, 0, .7, 'concrete', sides=8, name='footing')
@@ -1721,7 +1863,12 @@ def _planks(p, pitch: float) -> None:
     for y in np.arange(pitch, p.h - 1, pitch): seam(p, 0, y, p.w, y, .8, .11)
 
 
-def _gantry(k, id: str, colour: str, paint_, y1: float, bent, ivy=(), high: bool = False) -> None:
+def _gantry(k, id: str, colour: str, paints, y1: float, bent, ivy=(), high: bool = False) -> None:
+    """The same sign with one text of three."""
+    k.big(id, (3, 2, 1), None, states={f'text={i}': _gantry_sign(id, colour, paint_, y1, bent, ivy, high) for i, paint_ in enumerate(paints)}, shape=[(1, 1, 9, 47, 31, 16)])
+
+
+def _gantry_sign(id: str, colour: str, paint_, y1: float, bent, ivy=(), high: bool = False) -> Sign:
     """A big sign for a gantry: planks on uprights, clamped to what stands behind it; {@code bent}: a corner on the
     right folded over, the low one forward, or with {@code high} the upper one right down over the face; {@code ivy}: from x to x, how far
     down, and how that goes along the way (never over a letter)."""
@@ -1757,46 +1904,48 @@ def _gantry(k, id: str, colour: str, paint_, y1: float, bent, ivy=(), high: bool
         for y in (8, 23): s.box((x, y - .6, 13), (x + 2.4, y + 2.2, 16), 'browned', on={'side': lambda p: bolts(p, 1.4, r=.7)})
     for n, (a, b, h, far_) in enumerate(ivy): vine(s, (b, y1 + .2, 9.2), (a, y1 + .2, 9.2), h, n, far_)
     if ivy and ivy[0][1] > 46: vine(s, (47.9, y1 + .2, 13.4), (47.9, y1 + .2, 9), 19, 'side', (.5, 1), roll=False)
-    k.big(id, (3, 2, 1), s, shape=[(1, 1, 9, 47, 31, 16)])
+    return s
 
 
 @makes('gantry_sign_green')
 def gantry_sign_green(k):
     """An expressway's: the way out, its number, how far."""
-    def paint_(p):
+    def paint_(number, town, roman, far, p):
         w, h, white = p.w, p.h, tone('#c5c8bb')
         _planks(p, 5.1 * K)
         p.lay(white, p.box(2.4, 2.4, w - 2.4, h - 2.4, 5) - p.box(4.4, 4.4, w - 4.4, h - 4.4, 4), .55)
-        p.lay(white, p.box(10, 10, 36, 32, 3), .6); p.lay(tone('#4a6b58'), letters(p, '12', 23, 11.6, 19, 'k', squeeze=.92), .35)
-        p.lay(white, letters(p, '緑ヶ丘', 98, 9, 41, 'k', fit=112), .62)
-        p.lay(white, letters(p, 'Midorigaoka', 98, 51.4, 15.4, 'g', fit=88), .55)
+        p.lay(white, p.box(10, 10, 36, 32, 3), .6); p.lay(tone('#4a6b58'), letters(p, number, 23, 11.6, 19, 'k', squeeze=.92), .35)
+        p.lay(white, letters(p, town, 98, 9, 41, 'k', fit=112), .62)
+        p.lay(white, letters(p, roman, 98, 51.4, 15.4, 'g', fit=88), .55)
         p.lay(white, p.box(10, 71, w - 10, 72.8, .3), .5)
-        p.lay(white, letters(p, '出口', 40, 80, 31, 'k', gap=2), .6); p.lay(white, letters(p, '1', 86, 77, 36, 'k'), .6); p.lay(white, letters(p, 'km', 113, 90, 20, 'g'), .6)
+        p.lay(white, letters(p, '出口', 40, 80, 31, 'k', gap=2), .6); p.lay(white, letters(p, far, 86, 77, 36, 'k'), .6); p.lay(white, letters(p, 'km', 113, 90, 20, 'g'), .6)
         x, y = 160, 97                                                  # up and off to the left
         p.lay(white, area(p, ((x - 16, y - 16), (x + 4, y - 16), (x - 2.4, y - 9.6), (x + 14, y + 8), (x + 14, y + 18), (x + 5, y + 18), (x + 5, y + 11), (x - 9.6, y - 2.4), (x - 16, y + 4))), .6)
         bleach(p, .34, 'left')
         flake(p, 9, .3, 'green', [(24, 41, 8), (162, 41, 9), (70, 122, 9), (162, 61, 7)], sides=(1, .6, 1.2, 1.4))
         weep(p, (24, 70, 116, 162, 140, 50), 0, (30, 90), (3, 7), strength=.42); weep(p, (90, 130, 176), 0, (40, 100), (4, 9), '#4a4c40', .42)
-    _gantry(k, 'gantry_sign_green', 'tin:#4a6b58', paint_, 31.3, (17, 9.5), ((-.2, 14.6, 18, (.1, .12, .3, 1, .8)),))
+    ways = (('12', '緑ヶ丘', 'Midorigaoka', '1'), ('13', '汐見港', 'Shiomi Port', '2'), ('14', '白波', 'Shiranami', '4'))
+    _gantry(k, 'gantry_sign_green', 'tin:#4a6b58', [partial(paint_, *w) for w in ways], 31.3, (17, 9.5), ((-.2, 14.6, 18, (.1, .12, .3, 1, .8)),))
 
 
 @makes('gantry_sign_blue')
 def gantry_sign_blue(k):
     """A town road's: the crossing ahead and where each way goes."""
-    def paint_(p):
+    def paint_(ahead, left, right, a, b, number, p):
         w, h, white = p.w, p.h, tone('#c3c8c4')
         _planks(p, 5.1 * K)
         p.lay(white, p.box(2.4, 2.4, w - 2.4, h - 2.4, 5) - p.box(4.4, 4.4, w - 4.4, h - 4.4, 4), .55)
         c = 94
         ways = p.box(c - 5.5, 48, c + 5.5, h - 12, .3) + area(p, ((c, 34), (c + 13, 51), (c - 13, 51))) + p.box(34, 78, 156, 87, .3) + area(p, ((22, 82.5), (38, 70.5), (38, 94.5)), ((w - 22, 82.5), (w - 38, 70.5), (w - 38, 94.5)))
         p.lay(white, np.clip(ways, 0, 1), .6)
-        for words, x, y, size, fit in (('日ノ出町', c, 8, 24, 96), ('港町', 39, 41, 26, 54), ('駅前', w - 39, 41, 26, 54)): p.lay(white, letters(p, words, x, y, size, 'k', fit=fit), .62)
-        for words, x, y, f in (('Minatomachi', 39, 99, 58), ('Ekimae', w - 39, 99, 38)): p.lay(white, letters(p, words, x, y, 12, 'g', fit=f), .52)
-        p.lay(tone('#46617a'), p.disc(c, 82.5, 11.4, .4), .4); p.lay(white, area(p, ((c - 8.4, 74.6), (c + 8.4, 74.6), (c + 7, 85), (c, 92.6), (c - 7, 85))), .6); p.lay(tone('#46617a'), letters(p, '4', c, 74.4, 14, 'k'), .35)
+        for words, x, y, size, fit in ((ahead, c, 8, 24, 96), (left, 39, 41, 26, 54), (right, w - 39, 41, 26, 54)): p.lay(white, letters(p, words, x, y, size, 'k', fit=fit), .62)
+        for words, x, y, f in ((a, 39, 99, 58), (b, w - 39, 99, 38 if len(b) < 8 else 58)): p.lay(white, letters(p, words, x, y, 12, 'g', fit=f), .52)
+        p.lay(tone('#46617a'), p.disc(c, 82.5, 11.4, .4), .4); p.lay(white, area(p, ((c - 8.4, 74.6), (c + 8.4, 74.6), (c + 7, 85), (c, 92.6), (c - 7, 85))), .6); p.lay(tone('#46617a'), letters(p, number, c, 74.4, 14, 'k', squeeze=1 if len(number) < 2 else .8), .35)
         bleach(p, .36, 'right')
         flake(p, 9, .3, 'blue', [(24, 20, 9), (118, 113, 9), (162, 122, 8), (70, 122, 7)], sides=(1.3, .6, 1, 1.2))
         weep(p, (24, 70, 116, 162, 100, 30), 0, (30, 90), (3, 7), strength=.42); weep(p, (60, 134, 20), 0, (40, 100), (4, 9), '#40464a', .42)
-    _gantry(k, 'gantry_sign_blue', 'tin:#46617a', paint_, 31.3, (11.4, 9.4), ((36.4, 47.8, 12.4, (.8, 1, .5, .2)),), high=True)
+    ways = (('日ノ出町', '港町', '駅前', 'Minatomachi', 'Ekimae', '4'), ('市民病院', '本町', '旧道', 'Honcho', 'Kyudo', '17'), ('中央市場', '団地', '浜通り', 'Danchi', 'Hamadori', '9'))
+    _gantry(k, 'gantry_sign_blue', 'tin:#46617a', [partial(paint_, *w) for w in ways], 31.3, (11.4, 9.4), ((36.4, 47.8, 12.4, (.8, 1, .5, .2)),), high=True)
 
 
 @makes('checkpoint_sign')

@@ -2,7 +2,7 @@
   "parent": "minecraft:block/block",
   "loader": "apoc_fx:kit",
   "render_type": "minecraft:cutout_mipped",
-  "textures": {"particle": "apoc_facility:block/gantry_sign_blue", "all": "apoc_facility:block/gantry_sign_blue"},
+  "textures": {"particle": "apoc_facility:block/gantry_sign_blue_0", "all": "apoc_facility:block/gantry_sign_blue_0"},
   "quads": [
     {"texture": "#all", "points": [[15.865, 12.962, 7.6295, 13.1562, 0.0625], [15.865, 2.6329, 7.6295, 13.1562, 3.8875], [15.865, 2.6329, 7.4945, 13.1813, 3.8875], [15.865, 12.962, 7.4945, 13.1813, 0.0625]], "ambientocclusion": false},
     {"texture": "#all", "points": [[3.8481, 12.962, 7.4945, 13.0938, 11.5], [3.8481, 12.962, 7.6295, 13.0938, 11.55], [15.865, 12.962, 7.6295, 15.3187, 11.55], [15.865, 12.962, 7.4945, 15.3187, 11.5]], "ambientocclusion": false},

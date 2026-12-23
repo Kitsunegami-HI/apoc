@@ -20,6 +20,7 @@
   "apoc_raid.container_type.apoc_raid.medical_cabinet": "急救箱",
   "apoc_raid.container_type.apoc_raid.weapon_crate": "武器箱",
   "apoc_raid.container_type.apoc_raid.safe": "保险柜",
+  "apoc_raid.container_type.apoc_raid.vehicle": "报废车辆",
   "apoc_raid.container_type.apoc_raid.wreckage": "残骸",
   "block.apoc_raid.wall_container": "挂墙搜刮箱",
   "block.apoc_raid.large_container": "大型搜刮箱",

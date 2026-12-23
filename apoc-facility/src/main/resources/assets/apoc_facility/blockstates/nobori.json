@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "facing=north,part=0,text=0": {"model": "apoc_facility:block/nobori_0/part_0"},
+    "facing=north,part=1,text=0": {"model": "apoc_facility:block/nobori_0/part_1"},
+    "facing=east,part=0,text=0": {"model": "apoc_facility:block/nobori_0/part_0", "y": 90},
+    "facing=east,part=1,text=0": {"model": "apoc_facility:block/nobori_0/part_1", "y": 90},
+    "facing=south,part=0,text=0": {"model": "apoc_facility:block/nobori_0/part_0", "y": 180},
+    "facing=south,part=1,text=0": {"model": "apoc_facility:block/nobori_0/part_1", "y": 180},
+    "facing=west,part=0,text=0": {"model": "apoc_facility:block/nobori_0/part_0", "y": 270},
+    "facing=west,part=1,text=0": {"model": "apoc_facility:block/nobori_0/part_1", "y": 270},
+    "facing=north,part=0,text=1": {"model": "apoc_facility:block/nobori_1/part_0"},
+    "facing=north,part=1,text=1": {"model": "apoc_facility:block/nobori_1/part_1"},
+    "facing=east,part=0,text=1": {"model": "apoc_facility:block/nobori_1/part_0", "y": 90},
+    "facing=east,part=1,text=1": {"model": "apoc_facility:block/nobori_1/part_1", "y": 90},
+    "facing=south,part=0,text=1": {"model": "apoc_facility:block/nobori_1/part_0", "y": 180},
+    "facing=south,part=1,text=1": {"model": "apoc_facility:block/nobori_1/part_1", "y": 180},
+    "facing=west,part=0,text=1": {"model": "apoc_facility:block/nobori_1/part_0", "y": 270},
+    "facing=west,part=1,text=1": {"model": "apoc_facility:block/nobori_1/part_1", "y": 270},
+    "facing=north,part=0,text=2": {"model": "apoc_facility:block/nobori_2/part_0"},
+    "facing=north,part=1,text=2": {"model": "apoc_facility:block/nobori_2/part_1"},
+    "facing=east,part=0,text=2": {"model": "apoc_facility:block/nobori_2/part_0", "y": 90},
+    "facing=east,part=1,text=2": {"model": "apoc_facility:block/nobori_2/part_1", "y": 90},
+    "facing=south,part=0,text=2": {"model": "apoc_facility:block/nobori_2/part_0", "y": 180},
+    "facing=south,part=1,text=2": {"model": "apoc_facility:block/nobori_2/part_1", "y": 180},
+    "facing=west,part=0,text=2": {"model": "apoc_facility:block/nobori_2/part_0", "y": 270},
+    "facing=west,part=1,text=2": {"model": "apoc_facility:block/nobori_2/part_1", "y": 270}
+  }
+}

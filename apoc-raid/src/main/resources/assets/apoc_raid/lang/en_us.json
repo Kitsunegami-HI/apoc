@@ -20,6 +20,7 @@
   "apoc_raid.container_type.apoc_raid.medical_cabinet": "First-Aid Box",
   "apoc_raid.container_type.apoc_raid.weapon_crate": "Weapon Crate",
   "apoc_raid.container_type.apoc_raid.safe": "Safe",
+  "apoc_raid.container_type.apoc_raid.vehicle": "Wrecked Vehicle",
   "apoc_raid.container_type.apoc_raid.wreckage": "Wreckage",
   "block.apoc_raid.wall_container": "Wall Loot Container",
   "block.apoc_raid.large_container": "Large Loot Container",

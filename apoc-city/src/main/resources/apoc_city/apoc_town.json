@@ -2,19 +2,21 @@
   "public": true,
   "lostcity": {
     "description": "Ruined towns, few and big",
-    "worldStyle": "standard",
+    "worldStyle": "apoc_city:town",
     "groundLevel": 71,
     "generateSpawners": false,
     "generateLoot": false,
     "generateLighting": false,
     "buildingChance": 0.85,
-    "buildingMaxFloors": 6,
+    "buildingMaxFloors": 12,
     "buildingMaxCellars": 0,
-    "buildingFrontChance": 0.0,
-    "openLotParkChance": 0.3,
+    "buildingFrontChance": 0.5,
+    "openLotParkChance": 1.0,
     "corridorChance": 0.0,
     "fountainChance": 0.0,
-    "ruinChance": 0.12,
+    "ruinChance": 0.05,
+    "ruinMinlevelPercent": 1.0,
+    "ruinMaxlevelPercent": 1.0,
     "vineChance": 0.0,
     "randomLeafBlockChance": 0.0,
     "rubbleLayer": false,
@@ -27,7 +29,7 @@
     "secondaryRoadMinCountZ": 0,
     "secondaryRoadMaxCountZ": 1,
     "minimumRoadSeparation": 3,
-    "minimumRoadEdgeDistance": 3,
+    "minimumRoadEdgeDistance": 2,
     "tertiaryRoadChance": 0.5,
     "tertiaryRoadMinLength": 2,
     "tertiaryRoadMaxLength": 3,
@@ -38,16 +40,23 @@
     "railwayDungeonChance": 0.0,
     "highwayLevelFromCities": 4,
     "highwayNetworkLevel": 2,
-    "scatteredChanceMultiplier": 0.0
+    "highwayPlanningCellSize": 48,
+    "highwayHubSampleSpacing": 6,
+    "highwayMinimumHubDistance": 24,
+    "highwayMaximumHubDistance": 160,
+    "highwayMinimumRouteLength": 24,
+    "scatteredChanceMultiplier": 1.0
   },
   "cities": {
     "cityChance": 0.0006,
     "cityMinRadius": 110,
     "cityMaxRadius": 240,
-    "cityThreshold": 0.2
+    "cityThreshold": 0.2,
+    "cityStyleThreshold": 0.4,
+    "cityStyleAlternative": "apoc_city:works_ring"
   },
   "explosions": {
     "explosionChance": 0.0,
-    "miniExplosionChance": 0.01
+    "miniExplosionChance": 0.0
   }
 }

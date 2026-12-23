@@ -1,0 +1,5 @@
+{"xsize": 16, "zsize": 16,
+ "slices": [
+  ["                ", "                ", "        rrrrrr  ", "        rvvvvr  ", "        rvvvvr  ", "        rvvvvr  ", "        rvvvvr  ", " Ḃ      rvvvvr  ", " vvvvvv rvvvvr  ", " vvvvvv rvvvvr  ", " vvvvvv rvvvvr  ", " vvvvvv rvvvvr  ", " vvvvvv rvvv    ", " vvvvvv rrr     ", " vvvvvv         ", " vvvvvv         "],
+  ["                ", "                ", "        ,,,,,,  ", "        ,vvvv,  ", "        ,vvvv,  ", "        ,vvvv,  ", "        ,vvvv,  ", "        ,vvvv,  ", " w    x ,vvvv,  ", " w    x ,vvvv,  ", " w    x ,vvvv,  ", " w    x ,vvv ,  ", " w    x ,vv     ", " w    x ,,,,    ", " w    x         ", " w    x         "]
+ ]}

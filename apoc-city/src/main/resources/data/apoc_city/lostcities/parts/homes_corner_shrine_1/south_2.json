@@ -1,0 +1,6 @@
+{"xsize": 16, "zsize": 16,
+ "slices": [
+  ["     c          ", " ccccc     cccc ", " ccccc    cccccc", " cccccc  ccccccc", " ccccc    ccc.cc", " ccccc    cccccc", "   ccc    ccccc ", "           ccc  ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "                "],
+  ["                ", "    c       ccc ", " cccc     ccccc ", " ccccc    cccccc", " cccc     ccccc ", "  c       ccccc ", "          cccc  ", "            c   ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "                "],
+  ["                ", "                ", "                ", "          ccccc ", "           cccc ", "           ccc  ", "            c   ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "                "]
+ ]}

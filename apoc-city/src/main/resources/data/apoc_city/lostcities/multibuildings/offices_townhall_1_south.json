@@ -1,0 +1,14 @@
+{
+ "dimx": 2,
+ "dimz": 2,
+ "buildings": [
+  [
+   "apoc_city:offices_townhall_1_south/lot_00",
+   "apoc_city:offices_townhall_1_south/lot_01"
+  ],
+  [
+   "apoc_city:offices_townhall_1_south/lot_10",
+   "apoc_city:offices_townhall_1_south/lot_11"
+  ]
+ ]
+}

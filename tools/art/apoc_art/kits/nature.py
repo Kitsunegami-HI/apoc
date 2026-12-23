@@ -1597,15 +1597,15 @@ def town_turf(k):
     dug(under)
     side = under.crop(0, 0, 256, 32, 'town_turf', 'side')
     side.wrap = True
-    high = 4.2 + side.cloud(7, 'rim', octaves=4, rough=.6) * 8
+    high = 11 + side.cloud(9, 'rim', octaves=4, rough=.6) * 17
     fibres(side, 'under the grass', 90, (5, 16), (.3, .7), t=(.4, .8), down=1, top=8)
     side.lay(EARTH, step(high + 3.5 - side.y, 0, 3) * .7, .2)
     side.lay(SWARD, step(high - side.y, 0, .8), np.clip(.34 + (side.cloud(2, 'g', octaves=2, stretch=3) - .5) * .8 - side.y * .012, 0, 1))
     r = side.rng('blades')
     for band in range(4):
-        some = [(r.random() * side.w, r.uniform(-1, 4), r.normal(0, 1.6), r.uniform(3.5, 8.5)) for _ in range(130)]
+        some = [(r.random() * side.w, r.uniform(-1, 15), r.normal(0, 1.8), r.uniform(5, 11)) for _ in range(300)]
         m = side.draw(lambda d, to: [d.polygon([to(x - .5, y), to(x + dx, y + z), to(x + .5, y)], fill=255) for x, y, dx, z in some])
-        m = m * (side.y < 24)
+        m = m * (side.y < 30)
         side.lift(-np.clip(side.shift(m, .4, .8) - m, 0, 1) * .1)
         side.lay(SWARD, m * .95, .28 + .15 * band)
 

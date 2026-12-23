@@ -1,0 +1,186 @@
+{
+ "outsidestyle": "apoc_city:town",
+ "bridgesupport": "$",
+ "highwaysupport": "$",
+ "highwaysupportpart": "apoc_city:highway/piers_plain_1",
+ "settings": {
+  "railwayavoidance": "ignore",
+  "railpartheight6": 1
+ },
+ "multisettings": {
+  "areasize": 10,
+  "minimum": 2,
+  "maximum": 8,
+  "correctstylefactor": 0.8,
+  "attempts": 60
+ },
+ "parts": {
+  "highways": {
+   "bridge": [
+    "apoc_city:highway/bridge_left_behind_1",
+    "apoc_city:highway/bridge_left_behind_1",
+    "apoc_city:highway/bridge_left_behind_2",
+    "apoc_city:highway/bridge_left_behind_2",
+    "apoc_city:highway/bridge_way_up_1",
+    "apoc_city:highway/bridge_way_up_1",
+    "apoc_city:highway/bridge_way_up_2",
+    "apoc_city:highway/bridge_way_up_2",
+    "apoc_city:highway/bridge_jam_1",
+    "apoc_city:highway/bridge_jam_1",
+    "apoc_city:highway/bridge_jam_2",
+    "apoc_city:highway/bridge_jam_2",
+    "apoc_city:highway/bridge_roadblock",
+    "apoc_city:highway/bridge_camp",
+    "apoc_city:highway/bridge_exit_sign",
+    "apoc_city:highway/bridge_green_deck_1",
+    "apoc_city:highway/bridge_green_deck_2",
+    "apoc_city:highway/bridge_noise_walls_1",
+    "apoc_city:highway/bridge_noise_walls_1",
+    "apoc_city:highway/bridge_noise_walls_2",
+    "apoc_city:highway/bridge_noise_walls_2",
+    "apoc_city:highway/bridge_strip",
+    "apoc_city:highway/bridge_fallen_1",
+    "apoc_city:highway/bridge_fallen_2",
+    "apoc_city:highway/bridge_fallen_3",
+    "apoc_city:highway/bridge_fallen_4",
+    "apoc_city:highway/bridge_sagging",
+    "apoc_city:highway/bridge_hanging_1",
+    "apoc_city:highway/bridge_hanging_2",
+    "apoc_city:highway/bridge_flat_1",
+    "apoc_city:highway/bridge_flat_2",
+    "apoc_city:highway/bridge_way_down_1",
+    "apoc_city:highway/bridge_way_down_2",
+    "apoc_city:highway/bridge_dry_place"
+   ],
+   "bridge_bi": [
+    "apoc_city:highway/bridge_bi_junction_1",
+    "apoc_city:highway/bridge_bi_junction_2"
+   ],
+   "bridge_bend": [
+    "apoc_city:highway/bridge_bend_curve_1",
+    "apoc_city:highway/bridge_bend_curve_2"
+   ],
+   "bridge_t": [
+    "apoc_city:highway/bridge_t_fork_1",
+    "apoc_city:highway/bridge_t_fork_2"
+   ],
+   "open": [
+    "apoc_city:highway/open_level_1",
+    "apoc_city:highway/open_level_2"
+   ],
+   "open_bi": [
+    "apoc_city:highway/open_bi_level"
+   ],
+   "open_bend": [
+    "apoc_city:highway/open_bend_level"
+   ],
+   "open_t": [
+    "apoc_city:highway/open_t_level"
+   ],
+   "tunnel": [
+    "apoc_city:highway/tunnel_under_1",
+    "apoc_city:highway/tunnel_under_2"
+   ],
+   "tunnel_bi": [
+    "apoc_city:highway/tunnel_bi_under"
+   ],
+   "tunnel_bend": [
+    "apoc_city:highway/tunnel_bend_under"
+   ],
+   "tunnel_t": [
+    "apoc_city:highway/tunnel_t_under"
+   ]
+  }
+ },
+ "citybiomemultipliers": [
+  {
+   "multiplier": 0.0,
+   "biomes": {
+    "if_any": [
+     "#minecraft:is_ocean"
+    ]
+   }
+  },
+  {
+   "multiplier": 0.2,
+   "biomes": {
+    "if_any": [
+     "#minecraft:is_river"
+    ]
+   }
+  }
+ ],
+ "scattered": {
+  "areasize": 12,
+  "chance": 0.5,
+  "weightnone": 0,
+  "list": [
+   {
+    "name": "apoc_city:outskirts_petrol_2",
+    "weight": 4,
+    "maxheightdiff": 4,
+    "biomes": {
+     "excluding": [
+      "#minecraft:is_ocean",
+      "#minecraft:is_river",
+      "#minecraft:is_beach"
+     ]
+    }
+   },
+   {
+    "name": "apoc_city:outskirts_wayside_1",
+    "weight": 3,
+    "maxheightdiff": 4,
+    "biomes": {
+     "excluding": [
+      "#minecraft:is_ocean",
+      "#minecraft:is_river",
+      "#minecraft:is_beach"
+     ]
+    }
+   },
+   {
+    "name": "apoc_city:outskirts_wayside_2",
+    "weight": 3,
+    "maxheightdiff": 4,
+    "biomes": {
+     "excluding": [
+      "#minecraft:is_ocean",
+      "#minecraft:is_river",
+      "#minecraft:is_beach"
+     ]
+    }
+   },
+   {
+    "name": "apoc_city:outskirts_wayside_3",
+    "weight": 3,
+    "maxheightdiff": 4,
+    "biomes": {
+     "excluding": [
+      "#minecraft:is_ocean",
+      "#minecraft:is_river",
+      "#minecraft:is_beach"
+     ]
+    }
+   }
+  ]
+ },
+ "citystyles": [
+  {
+   "factor": 5.0,
+   "citystyle": "apoc_city:market"
+  },
+  {
+   "factor": 4.0,
+   "citystyle": "apoc_city:station"
+  },
+  {
+   "factor": 3.0,
+   "citystyle": "apoc_city:estate"
+  },
+  {
+   "factor": 3.0,
+   "citystyle": "apoc_city:works"
+  }
+ ]
+}

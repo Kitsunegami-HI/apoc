@@ -1,0 +1,8158 @@
+{
+ "palette": [
+  {
+   "char": " ",
+   "block": "minecraft:air"
+  },
+  {
+   "char": "@",
+   "block": "minecraft:cave_air"
+  },
+  {
+   "char": "#",
+   "block": "apoc_facility:weathered_concrete"
+  },
+  {
+   "char": "%",
+   "block": "apoc_facility:weathered_concrete"
+  },
+  {
+   "char": "|",
+   "blocks": [
+    {
+     "random": 77,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:weathered_concrete_wall"
+    }
+   ]
+  },
+  {
+   "char": "=",
+   "block": "apoc_facility:asphalt_road"
+  },
+  {
+   "char": "~",
+   "block": "apoc_facility:road_gravel_shoulder"
+  },
+  {
+   "char": "}",
+   "blocks": [
+    {
+     "random": 64,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 43,
+     "block": "apoc_facility:concrete_rubble[facing=north,size=small]"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:concrete_rubble[facing=east,size=medium]"
+    }
+   ]
+  },
+  {
+   "char": "!",
+   "block": "apoc_facility:rebar_burst[facing=north]"
+  },
+  {
+   "char": "$",
+   "block": "apoc_facility:weathered_concrete"
+  },
+  {
+   "char": "Ā",
+   "block": "apoc_facility:sidewalk_paver"
+  },
+  {
+   "char": "ā",
+   "block": "apoc_facility:road_gravel_shoulder"
+  },
+  {
+   "char": "Ă",
+   "block": "apoc_facility:asphalt_road"
+  },
+  {
+   "char": "ă",
+   "block": "apoc_facility:gutter_grate[facing=north]"
+  },
+  {
+   "char": "Ą",
+   "block": "apoc_facility:road_cracked"
+  },
+  {
+   "char": "ą",
+   "block": "apoc_facility:road_line_edge[facing=south]"
+  },
+  {
+   "char": "Ć",
+   "block": "apoc_facility:road_line_edge[facing=north]"
+  },
+  {
+   "char": "ć",
+   "block": "apoc_facility:road_patched"
+  },
+  {
+   "char": "Ĉ",
+   "block": "apoc_facility:road_manhole"
+  },
+  {
+   "char": "ĉ",
+   "block": "apoc_facility:gutter_grate[facing=south]"
+  },
+  {
+   "char": "Ċ",
+   "block": "apoc_facility:weeds[facing=east,variant=3]"
+  },
+  {
+   "char": "ċ",
+   "block": "apoc_facility:utility_pole_base[band=false,facing=north]"
+  },
+  {
+   "char": "Č",
+   "block": "apoc_facility:moss_carpet_patch[facing=north]"
+  },
+  {
+   "char": "č",
+   "block": "apoc_facility:kei_car[facing=east,paint=0,part=12]"
+  },
+  {
+   "char": "Ď",
+   "block": "apoc_facility:kei_car[facing=east,paint=0,part=8]"
+  },
+  {
+   "char": "ď",
+   "block": "apoc_facility:kei_car[facing=east,paint=0,part=4]"
+  },
+  {
+   "char": "Đ",
+   "block": "apoc_facility:kei_car[facing=east,paint=0,part=0]"
+  },
+  {
+   "char": "đ",
+   "block": "apoc_facility:weeds[facing=south,variant=2]"
+  },
+  {
+   "char": "Ē",
+   "block": "apoc_facility:kei_car[facing=east,paint=0,part=13]"
+  },
+  {
+   "char": "ē",
+   "block": "apoc_facility:kei_car[facing=east,paint=0,part=9]"
+  },
+  {
+   "char": "Ĕ",
+   "block": "apoc_facility:kei_car[facing=east,paint=0,part=5]"
+  },
+  {
+   "char": "ĕ",
+   "block": "apoc_facility:kei_car[facing=east,paint=0,part=1]"
+  },
+  {
+   "char": "Ė",
+   "block": "apoc_facility:weeds[facing=west,variant=3]"
+  },
+  {
+   "char": "ė",
+   "block": "apoc_facility:weeds[facing=east,variant=1]"
+  },
+  {
+   "char": "Ę",
+   "block": "apoc_facility:weeds[facing=north,variant=2]"
+  },
+  {
+   "char": "ę",
+   "block": "apoc_facility:weeds[facing=north,variant=1]"
+  },
+  {
+   "char": "Ě",
+   "block": "apoc_facility:weeds[facing=south,variant=3]"
+  },
+  {
+   "char": "ě",
+   "block": "apoc_facility:traffic_cone[facing=north]"
+  },
+  {
+   "char": "Ĝ",
+   "block": "apoc_facility:leaf_litter[facing=east]"
+  },
+  {
+   "char": "ĝ",
+   "block": "apoc_facility:weeds[facing=north,variant=3]"
+  },
+  {
+   "char": "Ğ",
+   "block": "apoc_facility:moss_carpet_patch[facing=east]"
+  },
+  {
+   "char": "ğ",
+   "block": "apoc_facility:utility_pole[facing=east,sheet=0]"
+  },
+  {
+   "char": "Ġ",
+   "block": "apoc_facility:kei_car[facing=east,paint=0,part=14]"
+  },
+  {
+   "char": "ġ",
+   "block": "apoc_facility:kei_car[facing=east,paint=0,part=10]"
+  },
+  {
+   "char": "Ģ",
+   "block": "apoc_facility:kei_car[facing=east,paint=0,part=6]"
+  },
+  {
+   "char": "ģ",
+   "block": "apoc_facility:kei_car[facing=east,paint=0,part=2]"
+  },
+  {
+   "char": "Ĥ",
+   "block": "apoc_facility:kei_car[facing=east,paint=0,part=15]"
+  },
+  {
+   "char": "ĥ",
+   "block": "apoc_facility:kei_car[facing=east,paint=0,part=11]"
+  },
+  {
+   "char": "Ħ",
+   "block": "apoc_facility:kei_car[facing=east,paint=0,part=7]"
+  },
+  {
+   "char": "ħ",
+   "block": "apoc_facility:kei_car[facing=east,paint=0,part=3]"
+  },
+  {
+   "char": "Ĩ",
+   "block": "apoc_facility:utility_pole[facing=north,sheet=0]"
+  },
+  {
+   "char": "ĩ",
+   "block": "apoc_facility:utility_pole[facing=west,sheet=3]"
+  },
+  {
+   "char": "Ī",
+   "block": "apoc_facility:street_lamp_head[facing=north]"
+  },
+  {
+   "char": "ī",
+   "block": "apoc_facility:overhead_wires[facing=east]"
+  },
+  {
+   "char": "Ĭ",
+   "block": "apoc_facility:utility_pole_arms[facing=east]"
+  },
+  {
+   "char": "ĭ",
+   "block": "apoc_facility:moss_carpet_patch[facing=south]"
+  },
+  {
+   "char": "Į",
+   "block": "apoc_facility:weeds[facing=north,variant=0]"
+  },
+  {
+   "char": "į",
+   "block": "apoc_facility:weeds[facing=south,variant=0]"
+  },
+  {
+   "char": "İ",
+   "block": "apoc_facility:weeds[facing=west,variant=1]"
+  },
+  {
+   "char": "ı",
+   "block": "apoc_facility:moss_carpet_patch[facing=west]"
+  },
+  {
+   "char": "Ĳ",
+   "block": "apoc_facility:weeds[facing=east,variant=0]"
+  },
+  {
+   "char": "ĳ",
+   "block": "apoc_facility:leaf_litter[facing=west]"
+  },
+  {
+   "char": "Ĵ",
+   "block": "apoc_facility:weeds[facing=south,variant=1]"
+  },
+  {
+   "char": "ĵ",
+   "block": "apoc_facility:weeds[facing=west,variant=0]"
+  },
+  {
+   "char": "Ķ",
+   "block": "apoc_facility:kei_van[facing=west,paint=1,part=1]"
+  },
+  {
+   "char": "ķ",
+   "block": "apoc_facility:kei_van[facing=west,paint=1,part=5]"
+  },
+  {
+   "char": "ĸ",
+   "block": "apoc_facility:kei_van[facing=west,paint=1,part=9]"
+  },
+  {
+   "char": "Ĺ",
+   "block": "apoc_facility:kei_van[facing=west,paint=1,part=13]"
+  },
+  {
+   "char": "ĺ",
+   "block": "apoc_facility:road_sign[facing=west,kind=no_parking]"
+  },
+  {
+   "char": "Ļ",
+   "block": "apoc_facility:kei_van[facing=west,paint=1,part=0]"
+  },
+  {
+   "char": "ļ",
+   "block": "apoc_facility:kei_van[facing=west,paint=1,part=4]"
+  },
+  {
+   "char": "Ľ",
+   "block": "apoc_facility:kei_van[facing=west,paint=1,part=8]"
+  },
+  {
+   "char": "ľ",
+   "block": "apoc_facility:kei_van[facing=west,paint=1,part=12]"
+  },
+  {
+   "char": "Ŀ",
+   "block": "apoc_facility:kei_van[facing=west,paint=1,part=3]"
+  },
+  {
+   "char": "ŀ",
+   "block": "apoc_facility:kei_van[facing=west,paint=1,part=7]"
+  },
+  {
+   "char": "Ł",
+   "block": "apoc_facility:kei_van[facing=west,paint=1,part=11]"
+  },
+  {
+   "char": "ł",
+   "block": "apoc_facility:kei_van[facing=west,paint=1,part=15]"
+  },
+  {
+   "char": "Ń",
+   "block": "apoc_facility:kei_van[facing=west,paint=1,part=2]"
+  },
+  {
+   "char": "ń",
+   "block": "apoc_facility:kei_van[facing=west,paint=1,part=6]"
+  },
+  {
+   "char": "Ņ",
+   "block": "apoc_facility:kei_van[facing=west,paint=1,part=10]"
+  },
+  {
+   "char": "ņ",
+   "block": "apoc_facility:kei_van[facing=west,paint=1,part=14]"
+  },
+  {
+   "char": "Ň",
+   "block": "apoc_facility:kei_car[facing=east,paint=1,part=12]"
+  },
+  {
+   "char": "ň",
+   "block": "apoc_facility:kei_car[facing=east,paint=1,part=8]"
+  },
+  {
+   "char": "ŉ",
+   "block": "apoc_facility:kei_car[facing=east,paint=1,part=4]"
+  },
+  {
+   "char": "Ŋ",
+   "block": "apoc_facility:kei_car[facing=east,paint=1,part=0]"
+  },
+  {
+   "char": "ŋ",
+   "block": "apoc_facility:kei_car[facing=east,paint=1,part=13]"
+  },
+  {
+   "char": "Ō",
+   "block": "apoc_facility:kei_car[facing=east,paint=1,part=9]"
+  },
+  {
+   "char": "ō",
+   "block": "apoc_facility:kei_car[facing=east,paint=1,part=5]"
+  },
+  {
+   "char": "Ŏ",
+   "block": "apoc_facility:kei_car[facing=east,paint=1,part=1]"
+  },
+  {
+   "char": "ŏ",
+   "block": "apoc_facility:leaf_litter[facing=north]"
+  },
+  {
+   "char": "Ő",
+   "block": "apoc_facility:weeds[facing=west,variant=2]"
+  },
+  {
+   "char": "ő",
+   "block": "apoc_facility:leaf_litter[facing=south]"
+  },
+  {
+   "char": "Œ",
+   "block": "apoc_facility:kei_car[facing=east,paint=1,part=14]"
+  },
+  {
+   "char": "œ",
+   "block": "apoc_facility:kei_car[facing=east,paint=1,part=10]"
+  },
+  {
+   "char": "Ŕ",
+   "block": "apoc_facility:kei_car[facing=east,paint=1,part=6]"
+  },
+  {
+   "char": "ŕ",
+   "block": "apoc_facility:kei_car[facing=east,paint=1,part=2]"
+  },
+  {
+   "char": "Ŗ",
+   "block": "apoc_facility:kei_car[facing=east,paint=1,part=15]"
+  },
+  {
+   "char": "ŗ",
+   "block": "apoc_facility:kei_car[facing=east,paint=1,part=11]"
+  },
+  {
+   "char": "Ř",
+   "block": "apoc_facility:kei_car[facing=east,paint=1,part=7]"
+  },
+  {
+   "char": "ř",
+   "block": "apoc_facility:kei_car[facing=east,paint=1,part=3]"
+  },
+  {
+   "char": "Ś",
+   "block": "apoc_facility:utility_pole_transformer[facing=east]"
+  },
+  {
+   "char": "ś",
+   "block": "apoc_facility:concrete_rubble[facing=west,size=medium]"
+  },
+  {
+   "char": "Ŝ",
+   "block": "apoc_facility:concrete_rubble[facing=south,size=medium]"
+  },
+  {
+   "char": "ŝ",
+   "block": "apoc_facility:concrete_rubble[facing=south,size=small]"
+  },
+  {
+   "char": "Ş",
+   "block": "apoc_facility:utility_pole[facing=north,sheet=3]"
+  },
+  {
+   "char": "ş",
+   "block": "apoc_facility:kei_van[facing=east,paint=3,part=12]"
+  },
+  {
+   "char": "Š",
+   "block": "apoc_facility:kei_van[facing=east,paint=3,part=8]"
+  },
+  {
+   "char": "š",
+   "block": "apoc_facility:kei_van[facing=east,paint=3,part=4]"
+  },
+  {
+   "char": "Ţ",
+   "block": "apoc_facility:kei_van[facing=east,paint=3,part=0]"
+  },
+  {
+   "char": "ţ",
+   "block": "apoc_facility:weeds[facing=east,variant=2]"
+  },
+  {
+   "char": "Ť",
+   "block": "apoc_facility:kei_van[facing=east,paint=3,part=13]"
+  },
+  {
+   "char": "ť",
+   "block": "apoc_facility:kei_van[facing=east,paint=3,part=9]"
+  },
+  {
+   "char": "Ŧ",
+   "block": "apoc_facility:kei_van[facing=east,paint=3,part=5]"
+  },
+  {
+   "char": "ŧ",
+   "block": "apoc_facility:kei_van[facing=east,paint=3,part=1]"
+  },
+  {
+   "char": "Ũ",
+   "block": "apoc_facility:concrete_rubble[facing=west,size=small]"
+  },
+  {
+   "char": "ũ",
+   "block": "apoc_facility:concrete_rubble[facing=north,size=medium]"
+  },
+  {
+   "char": "Ū",
+   "block": "apoc_facility:concrete_rubble[facing=east,size=medium]"
+  },
+  {
+   "char": "ū",
+   "block": "apoc_facility:bus_stop_sign[facing=north]"
+  },
+  {
+   "char": "Ŭ",
+   "block": "apoc_facility:street_bench[facing=north]"
+  },
+  {
+   "char": "ŭ",
+   "block": "apoc_facility:kei_van[facing=east,paint=3,part=14]"
+  },
+  {
+   "char": "Ů",
+   "block": "apoc_facility:kei_van[facing=east,paint=3,part=10]"
+  },
+  {
+   "char": "ů",
+   "block": "apoc_facility:kei_van[facing=east,paint=3,part=6]"
+  },
+  {
+   "char": "Ű",
+   "block": "apoc_facility:kei_van[facing=east,paint=3,part=2]"
+  },
+  {
+   "char": "ű",
+   "block": "apoc_facility:kei_van[facing=east,paint=3,part=15]"
+  },
+  {
+   "char": "Ų",
+   "block": "apoc_facility:kei_van[facing=east,paint=3,part=11]"
+  },
+  {
+   "char": "ų",
+   "block": "apoc_facility:kei_van[facing=east,paint=3,part=7]"
+  },
+  {
+   "char": "Ŵ",
+   "block": "apoc_facility:kei_van[facing=east,paint=3,part=3]"
+  },
+  {
+   "char": "ŵ",
+   "block": "apoc_facility:concrete_rubble[facing=east,size=small]"
+  },
+  {
+   "char": "Ŷ",
+   "block": "apoc_facility:bicycle[facing=west,part=1]"
+  },
+  {
+   "char": "ŷ",
+   "block": "apoc_facility:bicycle[facing=east,part=0]"
+  },
+  {
+   "char": "Ÿ",
+   "block": "apoc_facility:bicycle[facing=west,part=0]"
+  },
+  {
+   "char": "Ź",
+   "block": "apoc_facility:bicycle[facing=east,part=1]"
+  },
+  {
+   "char": "ź",
+   "block": "apoc_facility:kei_truck[facing=east,paint=1,part=12]"
+  },
+  {
+   "char": "Ż",
+   "block": "apoc_facility:kei_truck[facing=east,paint=1,part=8]"
+  },
+  {
+   "char": "ż",
+   "block": "apoc_facility:kei_truck[facing=east,paint=1,part=4]"
+  },
+  {
+   "char": "Ž",
+   "block": "apoc_facility:kei_truck[facing=east,paint=1,part=0]"
+  },
+  {
+   "char": "ž",
+   "block": "apoc_facility:kei_truck[facing=east,paint=1,part=13]"
+  },
+  {
+   "char": "ſ",
+   "block": "apoc_facility:kei_truck[facing=east,paint=1,part=9]"
+  },
+  {
+   "char": "ƀ",
+   "block": "apoc_facility:kei_truck[facing=east,paint=1,part=5]"
+  },
+  {
+   "char": "Ɓ",
+   "block": "apoc_facility:kei_truck[facing=east,paint=1,part=1]"
+  },
+  {
+   "char": "Ƃ",
+   "block": "apoc_facility:kei_truck[facing=east,paint=1,part=14]"
+  },
+  {
+   "char": "ƃ",
+   "block": "apoc_facility:kei_truck[facing=east,paint=1,part=10]"
+  },
+  {
+   "char": "Ƅ",
+   "block": "apoc_facility:kei_truck[facing=east,paint=1,part=6]"
+  },
+  {
+   "char": "ƅ",
+   "block": "apoc_facility:kei_truck[facing=east,paint=1,part=2]"
+  },
+  {
+   "char": "Ɔ",
+   "block": "apoc_facility:kei_truck[facing=east,paint=1,part=15]"
+  },
+  {
+   "char": "Ƈ",
+   "block": "apoc_facility:kei_truck[facing=east,paint=1,part=11]"
+  },
+  {
+   "char": "ƈ",
+   "block": "apoc_facility:kei_truck[facing=east,paint=1,part=7]"
+  },
+  {
+   "char": "Ɖ",
+   "block": "apoc_facility:kei_truck[facing=east,paint=1,part=3]"
+  },
+  {
+   "char": "Ɗ",
+   "block": "apoc_facility:road_crossing[facing=east]"
+  },
+  {
+   "char": "Ƌ",
+   "block": "apoc_facility:road_stop_line[facing=east]"
+  },
+  {
+   "char": "ƌ",
+   "block": "apoc_facility:road_stop_line[facing=west]"
+  },
+  {
+   "char": "ƍ",
+   "block": "apoc_facility:road_sign[facing=west,kind=crossing]"
+  },
+  {
+   "char": "Ǝ",
+   "block": "apoc_facility:rebar_burst[facing=west]"
+  },
+  {
+   "char": "Ə",
+   "block": "apoc_facility:road_sign[facing=east,kind=crossing]"
+  },
+  {
+   "char": "Ɛ",
+   "block": "apoc_facility:kei_van[facing=south,paint=3,part=13]"
+  },
+  {
+   "char": "Ƒ",
+   "block": "apoc_facility:kei_van[facing=south,paint=3,part=12]"
+  },
+  {
+   "char": "ƒ",
+   "block": "apoc_facility:kei_van[facing=south,paint=3,part=9]"
+  },
+  {
+   "char": "Ɠ",
+   "block": "apoc_facility:kei_van[facing=south,paint=3,part=8]"
+  },
+  {
+   "char": "Ɣ",
+   "block": "apoc_facility:kei_van[facing=south,paint=3,part=5]"
+  },
+  {
+   "char": "ƕ",
+   "block": "apoc_facility:kei_van[facing=south,paint=3,part=4]"
+  },
+  {
+   "char": "Ɩ",
+   "block": "apoc_facility:concrete_rubble[facing=south,size=large]"
+  },
+  {
+   "char": "Ɨ",
+   "block": "apoc_facility:concrete_rubble[facing=north,size=large]"
+  },
+  {
+   "char": "Ƙ",
+   "block": "apoc_facility:kei_van[facing=south,paint=3,part=1]"
+  },
+  {
+   "char": "ƙ",
+   "block": "apoc_facility:kei_van[facing=south,paint=3,part=0]"
+  },
+  {
+   "char": "ƚ",
+   "block": "apoc_facility:kei_van[facing=south,paint=3,part=15]"
+  },
+  {
+   "char": "ƛ",
+   "block": "apoc_facility:kei_van[facing=south,paint=3,part=14]"
+  },
+  {
+   "char": "Ɯ",
+   "block": "apoc_facility:kei_van[facing=south,paint=3,part=11]"
+  },
+  {
+   "char": "Ɲ",
+   "block": "apoc_facility:kei_van[facing=south,paint=3,part=10]"
+  },
+  {
+   "char": "ƞ",
+   "block": "apoc_facility:kei_van[facing=south,paint=3,part=7]"
+  },
+  {
+   "char": "Ɵ",
+   "block": "apoc_facility:kei_van[facing=south,paint=3,part=6]"
+  },
+  {
+   "char": "Ơ",
+   "block": "apoc_facility:kei_van[facing=south,paint=3,part=3]"
+  },
+  {
+   "char": "ơ",
+   "block": "apoc_facility:kei_van[facing=south,paint=3,part=2]"
+  },
+  {
+   "char": "Ƣ",
+   "block": "apoc_facility:concrete_rubble[facing=west,size=large]"
+  },
+  {
+   "char": "ƣ",
+   "block": "apoc_facility:caution_a_frame[facing=west]"
+  },
+  {
+   "char": "Ƥ",
+   "block": "apoc_facility:traffic_barrier[facing=south]"
+  },
+  {
+   "char": "ƥ",
+   "block": "apoc_facility:utility_pole[facing=east,sheet=2]"
+  },
+  {
+   "char": "Ʀ",
+   "block": "apoc_facility:utility_pole[facing=north,sheet=4]"
+  },
+  {
+   "char": "Ƨ",
+   "block": "apoc_facility:kei_car[facing=west,paint=0,part=1]"
+  },
+  {
+   "char": "ƨ",
+   "block": "apoc_facility:kei_car[facing=west,paint=0,part=5]"
+  },
+  {
+   "char": "Ʃ",
+   "block": "apoc_facility:kei_car[facing=west,paint=0,part=9]"
+  },
+  {
+   "char": "ƪ",
+   "block": "apoc_facility:kei_car[facing=west,paint=0,part=13]"
+  },
+  {
+   "char": "ƫ",
+   "block": "apoc_facility:kei_car[facing=west,paint=0,part=0]"
+  },
+  {
+   "char": "Ƭ",
+   "block": "apoc_facility:kei_car[facing=west,paint=0,part=4]"
+  },
+  {
+   "char": "ƭ",
+   "block": "apoc_facility:kei_car[facing=west,paint=0,part=8]"
+  },
+  {
+   "char": "Ʈ",
+   "block": "apoc_facility:kei_car[facing=west,paint=0,part=12]"
+  },
+  {
+   "char": "Ư",
+   "block": "apoc_facility:broken_glass_debris[facing=north]"
+  },
+  {
+   "char": "ư",
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=13]"
+  },
+  {
+   "char": "Ʊ",
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=12]"
+  },
+  {
+   "char": "Ʋ",
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=9]"
+  },
+  {
+   "char": "Ƴ",
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=8]"
+  },
+  {
+   "char": "ƴ",
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=5]"
+  },
+  {
+   "char": "Ƶ",
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=4]"
+  },
+  {
+   "char": "ƶ",
+   "block": "apoc_facility:wood_debris[facing=east]"
+  },
+  {
+   "char": "Ʒ",
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=1]"
+  },
+  {
+   "char": "Ƹ",
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=0]"
+  },
+  {
+   "char": "ƹ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=0,part=12]"
+  },
+  {
+   "char": "ƺ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=0,part=8]"
+  },
+  {
+   "char": "ƻ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=0,part=4]"
+  },
+  {
+   "char": "Ƽ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=0,part=0]"
+  },
+  {
+   "char": "ƽ",
+   "block": "apoc_facility:crate_stack"
+  },
+  {
+   "char": "ƾ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=0,part=13]"
+  },
+  {
+   "char": "ƿ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=0,part=9]"
+  },
+  {
+   "char": "ǀ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=0,part=5]"
+  },
+  {
+   "char": "ǁ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=0,part=1]"
+  },
+  {
+   "char": "ǂ",
+   "block": "apoc_facility:kei_car[facing=west,paint=0,part=3]"
+  },
+  {
+   "char": "ǃ",
+   "block": "apoc_facility:kei_car[facing=west,paint=0,part=7]"
+  },
+  {
+   "char": "Ǆ",
+   "block": "apoc_facility:kei_car[facing=west,paint=0,part=11]"
+  },
+  {
+   "char": "ǅ",
+   "block": "apoc_facility:kei_car[facing=west,paint=0,part=15]"
+  },
+  {
+   "char": "ǆ",
+   "block": "apoc_facility:kei_car[facing=west,paint=0,part=2]"
+  },
+  {
+   "char": "Ǉ",
+   "block": "apoc_facility:kei_car[facing=west,paint=0,part=6]"
+  },
+  {
+   "char": "ǈ",
+   "block": "apoc_facility:kei_car[facing=west,paint=0,part=10]"
+  },
+  {
+   "char": "ǉ",
+   "block": "apoc_facility:kei_car[facing=west,paint=0,part=14]"
+  },
+  {
+   "char": "Ǌ",
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=15]"
+  },
+  {
+   "char": "ǋ",
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=14]"
+  },
+  {
+   "char": "ǌ",
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=11]"
+  },
+  {
+   "char": "Ǎ",
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=10]"
+  },
+  {
+   "char": "ǎ",
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=7]"
+  },
+  {
+   "char": "Ǐ",
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=6]"
+  },
+  {
+   "char": "ǐ",
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=3]"
+  },
+  {
+   "char": "Ǒ",
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=2]"
+  },
+  {
+   "char": "ǒ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=0,part=14]"
+  },
+  {
+   "char": "Ǔ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=0,part=10]"
+  },
+  {
+   "char": "ǔ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=0,part=6]"
+  },
+  {
+   "char": "Ǖ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=0,part=2]"
+  },
+  {
+   "char": "ǖ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=0,part=15]"
+  },
+  {
+   "char": "Ǘ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=0,part=11]"
+  },
+  {
+   "char": "ǘ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=0,part=7]"
+  },
+  {
+   "char": "Ǚ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=0,part=3]"
+  },
+  {
+   "char": "ǚ",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=1,part=1]"
+  },
+  {
+   "char": "Ǜ",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=1,part=5]"
+  },
+  {
+   "char": "ǜ",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=1,part=9]"
+  },
+  {
+   "char": "ǝ",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=1,part=13]"
+  },
+  {
+   "char": "Ǟ",
+   "block": "apoc_facility:kei_car[facing=north,paint=0,part=0]"
+  },
+  {
+   "char": "ǟ",
+   "block": "apoc_facility:kei_car[facing=north,paint=0,part=1]"
+  },
+  {
+   "char": "Ǡ",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=1,part=0]"
+  },
+  {
+   "char": "ǡ",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=1,part=4]"
+  },
+  {
+   "char": "Ǣ",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=1,part=8]"
+  },
+  {
+   "char": "ǣ",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=1,part=12]"
+  },
+  {
+   "char": "Ǥ",
+   "block": "apoc_facility:kei_car[facing=north,paint=0,part=4]"
+  },
+  {
+   "char": "ǥ",
+   "block": "apoc_facility:kei_car[facing=north,paint=0,part=5]"
+  },
+  {
+   "char": "Ǧ",
+   "block": "apoc_facility:kei_car[facing=north,paint=0,part=8]"
+  },
+  {
+   "char": "ǧ",
+   "block": "apoc_facility:kei_car[facing=north,paint=0,part=9]"
+  },
+  {
+   "char": "Ǩ",
+   "block": "apoc_facility:kei_car[facing=north,paint=0,part=12]"
+  },
+  {
+   "char": "ǩ",
+   "block": "apoc_facility:kei_car[facing=north,paint=0,part=13]"
+  },
+  {
+   "char": "Ǫ",
+   "block": "apoc_facility:kei_van[facing=west,paint=0,part=1]"
+  },
+  {
+   "char": "ǫ",
+   "block": "apoc_facility:kei_van[facing=west,paint=0,part=5]"
+  },
+  {
+   "char": "Ǭ",
+   "block": "apoc_facility:kei_van[facing=west,paint=0,part=9]"
+  },
+  {
+   "char": "ǭ",
+   "block": "apoc_facility:kei_van[facing=west,paint=0,part=13]"
+  },
+  {
+   "char": "Ǯ",
+   "block": "apoc_facility:kei_van[facing=west,paint=0,part=0]"
+  },
+  {
+   "char": "ǯ",
+   "block": "apoc_facility:kei_van[facing=west,paint=0,part=4]"
+  },
+  {
+   "char": "ǰ",
+   "block": "apoc_facility:kei_van[facing=west,paint=0,part=8]"
+  },
+  {
+   "char": "Ǳ",
+   "block": "apoc_facility:kei_van[facing=west,paint=0,part=12]"
+  },
+  {
+   "char": "ǲ",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=1,part=3]"
+  },
+  {
+   "char": "ǳ",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=1,part=7]"
+  },
+  {
+   "char": "Ǵ",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=1,part=11]"
+  },
+  {
+   "char": "ǵ",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=1,part=15]"
+  },
+  {
+   "char": "Ƕ",
+   "block": "apoc_facility:kei_car[facing=north,paint=0,part=2]"
+  },
+  {
+   "char": "Ƿ",
+   "block": "apoc_facility:kei_car[facing=north,paint=0,part=3]"
+  },
+  {
+   "char": "Ǹ",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=1,part=2]"
+  },
+  {
+   "char": "ǹ",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=1,part=6]"
+  },
+  {
+   "char": "Ǻ",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=1,part=10]"
+  },
+  {
+   "char": "ǻ",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=1,part=14]"
+  },
+  {
+   "char": "Ǽ",
+   "block": "apoc_facility:kei_car[facing=north,paint=0,part=6]"
+  },
+  {
+   "char": "ǽ",
+   "block": "apoc_facility:kei_car[facing=north,paint=0,part=7]"
+  },
+  {
+   "char": "Ǿ",
+   "block": "apoc_facility:kei_car[facing=north,paint=0,part=10]"
+  },
+  {
+   "char": "ǿ",
+   "block": "apoc_facility:kei_car[facing=north,paint=0,part=11]"
+  },
+  {
+   "char": "Ȁ",
+   "block": "apoc_facility:kei_car[facing=north,paint=0,part=14]"
+  },
+  {
+   "char": "ȁ",
+   "block": "apoc_facility:kei_car[facing=north,paint=0,part=15]"
+  },
+  {
+   "char": "Ȃ",
+   "block": "apoc_facility:kei_van[facing=west,paint=0,part=3]"
+  },
+  {
+   "char": "ȃ",
+   "block": "apoc_facility:kei_van[facing=west,paint=0,part=7]"
+  },
+  {
+   "char": "Ȅ",
+   "block": "apoc_facility:kei_van[facing=west,paint=0,part=11]"
+  },
+  {
+   "char": "ȅ",
+   "block": "apoc_facility:kei_van[facing=west,paint=0,part=15]"
+  },
+  {
+   "char": "Ȇ",
+   "block": "apoc_facility:kei_van[facing=west,paint=0,part=2]"
+  },
+  {
+   "char": "ȇ",
+   "block": "apoc_facility:kei_van[facing=west,paint=0,part=6]"
+  },
+  {
+   "char": "Ȉ",
+   "block": "apoc_facility:kei_van[facing=west,paint=0,part=10]"
+  },
+  {
+   "char": "ȉ",
+   "block": "apoc_facility:kei_van[facing=west,paint=0,part=14]"
+  },
+  {
+   "char": "Ȋ",
+   "block": "apoc_facility:jersey_barrier[facing=west]"
+  },
+  {
+   "char": "ȋ",
+   "block": "apoc_facility:kei_van[facing=east,paint=0,part=12]"
+  },
+  {
+   "char": "Ȍ",
+   "block": "apoc_facility:kei_van[facing=east,paint=0,part=8]"
+  },
+  {
+   "char": "ȍ",
+   "block": "apoc_facility:kei_van[facing=east,paint=0,part=4]"
+  },
+  {
+   "char": "Ȏ",
+   "block": "apoc_facility:kei_van[facing=east,paint=0,part=0]"
+  },
+  {
+   "char": "ȏ",
+   "block": "apoc_facility:kei_van[facing=east,paint=0,part=13]"
+  },
+  {
+   "char": "Ȑ",
+   "block": "apoc_facility:kei_van[facing=east,paint=0,part=9]"
+  },
+  {
+   "char": "ȑ",
+   "block": "apoc_facility:kei_van[facing=east,paint=0,part=5]"
+  },
+  {
+   "char": "Ȓ",
+   "block": "apoc_facility:kei_van[facing=east,paint=0,part=1]"
+  },
+  {
+   "char": "ȓ",
+   "block": "apoc_facility:oil_drum[facing=north]"
+  },
+  {
+   "char": "Ȕ",
+   "block": "apoc_facility:sandbag[damaged=false,facing=west,layers=3]"
+  },
+  {
+   "char": "ȕ",
+   "block": "apoc_facility:sandbag[facing=north,layers=2]"
+  },
+  {
+   "char": "Ȗ",
+   "block": "apoc_facility:czech_hedgehog[facing=north]"
+  },
+  {
+   "char": "ȗ",
+   "block": "apoc_facility:sandbag[damaged=true,facing=west,layers=3]"
+  },
+  {
+   "char": "Ș",
+   "block": "apoc_facility:kei_van[facing=east,paint=0,part=14]"
+  },
+  {
+   "char": "ș",
+   "block": "apoc_facility:kei_van[facing=east,paint=0,part=10]"
+  },
+  {
+   "char": "Ț",
+   "block": "apoc_facility:kei_van[facing=east,paint=0,part=6]"
+  },
+  {
+   "char": "ț",
+   "block": "apoc_facility:kei_van[facing=east,paint=0,part=2]"
+  },
+  {
+   "char": "Ȝ",
+   "block": "apoc_facility:kei_van[facing=east,paint=0,part=15]"
+  },
+  {
+   "char": "ȝ",
+   "block": "apoc_facility:kei_van[facing=east,paint=0,part=11]"
+  },
+  {
+   "char": "Ȟ",
+   "block": "apoc_facility:kei_van[facing=east,paint=0,part=7]"
+  },
+  {
+   "char": "ȟ",
+   "block": "apoc_facility:kei_van[facing=east,paint=0,part=3]"
+  },
+  {
+   "char": "Ƞ",
+   "block": "apoc_facility:kei_car[facing=west,paint=1,part=1]"
+  },
+  {
+   "char": "ȡ",
+   "block": "apoc_facility:kei_car[facing=west,paint=1,part=5]"
+  },
+  {
+   "char": "Ȣ",
+   "block": "apoc_facility:kei_car[facing=west,paint=1,part=9]"
+  },
+  {
+   "char": "ȣ",
+   "block": "apoc_facility:kei_car[facing=west,paint=1,part=13]"
+  },
+  {
+   "char": "Ȥ",
+   "block": "apoc_facility:kei_car[facing=west,paint=1,part=0]"
+  },
+  {
+   "char": "ȥ",
+   "block": "apoc_facility:kei_car[facing=west,paint=1,part=4]"
+  },
+  {
+   "char": "Ȧ",
+   "block": "apoc_facility:kei_car[facing=west,paint=1,part=8]"
+  },
+  {
+   "char": "ȧ",
+   "block": "apoc_facility:kei_car[facing=west,paint=1,part=12]"
+  },
+  {
+   "char": "Ȩ",
+   "block": "apoc_facility:kei_car[facing=west,paint=1,part=3]"
+  },
+  {
+   "char": "ȩ",
+   "block": "apoc_facility:kei_car[facing=west,paint=1,part=7]"
+  },
+  {
+   "char": "Ȫ",
+   "block": "apoc_facility:kei_car[facing=west,paint=1,part=11]"
+  },
+  {
+   "char": "ȫ",
+   "block": "apoc_facility:kei_car[facing=west,paint=1,part=15]"
+  },
+  {
+   "char": "Ȭ",
+   "block": "apoc_facility:kei_car[facing=west,paint=1,part=2]"
+  },
+  {
+   "char": "ȭ",
+   "block": "apoc_facility:kei_car[facing=west,paint=1,part=6]"
+  },
+  {
+   "char": "Ȯ",
+   "block": "apoc_facility:kei_car[facing=west,paint=1,part=10]"
+  },
+  {
+   "char": "ȯ",
+   "block": "apoc_facility:kei_car[facing=west,paint=1,part=14]"
+  },
+  {
+   "char": "Ȱ",
+   "block": "apoc_facility:broken_slab[facing=south,part=14]"
+  },
+  {
+   "char": "ȱ",
+   "block": "apoc_facility:broken_slab[facing=south,part=13]"
+  },
+  {
+   "char": "Ȳ",
+   "block": "apoc_facility:broken_slab[facing=south,part=12]"
+  },
+  {
+   "char": "ȳ",
+   "block": "apoc_facility:concrete_rubble[facing=north,size=small]"
+  },
+  {
+   "char": "ȴ",
+   "block": "apoc_facility:broken_slab[facing=south,part=8]"
+  },
+  {
+   "char": "ȵ",
+   "block": "apoc_facility:broken_slab[facing=south,part=7]"
+  },
+  {
+   "char": "ȶ",
+   "block": "apoc_facility:broken_slab[facing=south,part=6]"
+  },
+  {
+   "char": "ȷ",
+   "block": "apoc_facility:broken_slab[facing=south,part=2]"
+  },
+  {
+   "char": "ȸ",
+   "block": "apoc_facility:broken_slab[facing=south,part=1]"
+  },
+  {
+   "char": "ȹ",
+   "block": "apoc_facility:broken_slab[facing=south,part=0]"
+  },
+  {
+   "char": "Ⱥ",
+   "block": "apoc_facility:broken_slab[facing=south,part=17]"
+  },
+  {
+   "char": "Ȼ",
+   "block": "apoc_facility:broken_slab[facing=south,part=16]"
+  },
+  {
+   "char": "ȼ",
+   "block": "apoc_facility:broken_slab[facing=south,part=15]"
+  },
+  {
+   "char": "Ƚ",
+   "block": "apoc_facility:broken_slab[facing=south,part=11]"
+  },
+  {
+   "char": "Ⱦ",
+   "block": "apoc_facility:broken_slab[facing=south,part=10]"
+  },
+  {
+   "char": "ȿ",
+   "block": "apoc_facility:broken_slab[facing=south,part=9]"
+  },
+  {
+   "char": "ɀ",
+   "block": "apoc_facility:broken_slab[facing=south,part=5]"
+  },
+  {
+   "char": "Ɂ",
+   "block": "apoc_facility:broken_slab[facing=south,part=4]"
+  },
+  {
+   "char": "ɂ",
+   "block": "apoc_facility:broken_slab[facing=south,part=3]"
+  },
+  {
+   "char": "Ƀ",
+   "block": "apoc_facility:rebar_burst[facing=south]"
+  },
+  {
+   "char": "Ʉ",
+   "block": "apoc_facility:broken_slab[facing=north,part=0]"
+  },
+  {
+   "char": "Ʌ",
+   "block": "apoc_facility:broken_slab[facing=north,part=1]"
+  },
+  {
+   "char": "Ɇ",
+   "block": "apoc_facility:broken_slab[facing=north,part=2]"
+  },
+  {
+   "char": "ɇ",
+   "block": "apoc_facility:broken_slab[facing=north,part=6]"
+  },
+  {
+   "char": "Ɉ",
+   "block": "apoc_facility:broken_slab[facing=north,part=7]"
+  },
+  {
+   "char": "ɉ",
+   "block": "apoc_facility:broken_slab[facing=north,part=8]"
+  },
+  {
+   "char": "Ɋ",
+   "block": "apoc_facility:broken_slab[facing=north,part=12]"
+  },
+  {
+   "char": "ɋ",
+   "block": "apoc_facility:broken_slab[facing=north,part=13]"
+  },
+  {
+   "char": "Ɍ",
+   "block": "apoc_facility:broken_slab[facing=north,part=14]"
+  },
+  {
+   "char": "ɍ",
+   "block": "apoc_facility:broken_slab[facing=north,part=3]"
+  },
+  {
+   "char": "Ɏ",
+   "block": "apoc_facility:broken_slab[facing=north,part=4]"
+  },
+  {
+   "char": "ɏ",
+   "block": "apoc_facility:broken_slab[facing=north,part=5]"
+  },
+  {
+   "char": "α",
+   "block": "apoc_facility:broken_slab[facing=north,part=9]"
+  },
+  {
+   "char": "β",
+   "block": "apoc_facility:broken_slab[facing=north,part=10]"
+  },
+  {
+   "char": "γ",
+   "block": "apoc_facility:broken_slab[facing=north,part=11]"
+  },
+  {
+   "char": "δ",
+   "block": "apoc_facility:broken_slab[facing=north,part=15]"
+  },
+  {
+   "char": "ε",
+   "block": "apoc_facility:broken_slab[facing=north,part=16]"
+  },
+  {
+   "char": "ζ",
+   "block": "apoc_facility:broken_slab[facing=north,part=17]"
+  },
+  {
+   "char": "η",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=1]"
+  },
+  {
+   "char": "θ",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=7]"
+  },
+  {
+   "char": "ι",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=13]"
+  },
+  {
+   "char": "κ",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=19]"
+  },
+  {
+   "char": "λ",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=25]"
+  },
+  {
+   "char": "μ",
+   "block": "apoc_facility:paper_box_stack[facing=south]"
+  },
+  {
+   "char": "ν",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=0]"
+  },
+  {
+   "char": "ξ",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=6]"
+  },
+  {
+   "char": "ο",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=12]"
+  },
+  {
+   "char": "π",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=18]"
+  },
+  {
+   "char": "ρ",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=24]"
+  },
+  {
+   "char": "ς",
+   "block": "apoc_facility:cardboard_boxes[facing=south]"
+  },
+  {
+   "char": "σ",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=3]"
+  },
+  {
+   "char": "τ",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=9]"
+  },
+  {
+   "char": "υ",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=15]"
+  },
+  {
+   "char": "φ",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=21]"
+  },
+  {
+   "char": "χ",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=27]"
+  },
+  {
+   "char": "ψ",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=2]"
+  },
+  {
+   "char": "ω",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=8]"
+  },
+  {
+   "char": "Ѐ",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=14]"
+  },
+  {
+   "char": "Ё",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=20]"
+  },
+  {
+   "char": "Ђ",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=26]"
+  },
+  {
+   "char": "Ѓ",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=5]"
+  },
+  {
+   "char": "Є",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=11]"
+  },
+  {
+   "char": "Ѕ",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=17]"
+  },
+  {
+   "char": "І",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=23]"
+  },
+  {
+   "char": "Ї",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=29]"
+  },
+  {
+   "char": "Ј",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=4]"
+  },
+  {
+   "char": "Љ",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=10]"
+  },
+  {
+   "char": "Њ",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=16]"
+  },
+  {
+   "char": "Ћ",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=22]"
+  },
+  {
+   "char": "Ќ",
+   "block": "apoc_facility:box_truck_wreck[facing=west,part=28]"
+  },
+  {
+   "char": "Ѝ",
+   "block": "apoc_facility:shrub[facing=north]"
+  },
+  {
+   "char": "Ў",
+   "block": "apoc_facility:kei_truck[facing=east,paint=0,part=12]"
+  },
+  {
+   "char": "Џ",
+   "block": "apoc_facility:kei_truck[facing=east,paint=0,part=8]"
+  },
+  {
+   "char": "А",
+   "block": "apoc_facility:kei_truck[facing=east,paint=0,part=4]"
+  },
+  {
+   "char": "Б",
+   "block": "apoc_facility:kei_truck[facing=east,paint=0,part=0]"
+  },
+  {
+   "char": "В",
+   "block": "apoc_facility:kei_truck[facing=east,paint=0,part=13]"
+  },
+  {
+   "char": "Г",
+   "block": "apoc_facility:kei_truck[facing=east,paint=0,part=9]"
+  },
+  {
+   "char": "Д",
+   "block": "apoc_facility:kei_truck[facing=east,paint=0,part=5]"
+  },
+  {
+   "char": "Е",
+   "block": "apoc_facility:kei_truck[facing=east,paint=0,part=1]"
+  },
+  {
+   "char": "Ж",
+   "block": "apoc_facility:kei_truck[facing=east,paint=0,part=14]"
+  },
+  {
+   "char": "З",
+   "block": "apoc_facility:kei_truck[facing=east,paint=0,part=10]"
+  },
+  {
+   "char": "И",
+   "block": "apoc_facility:kei_truck[facing=east,paint=0,part=6]"
+  },
+  {
+   "char": "Й",
+   "block": "apoc_facility:kei_truck[facing=east,paint=0,part=2]"
+  },
+  {
+   "char": "К",
+   "block": "apoc_facility:kei_truck[facing=east,paint=0,part=15]"
+  },
+  {
+   "char": "Л",
+   "block": "apoc_facility:kei_truck[facing=east,paint=0,part=11]"
+  },
+  {
+   "char": "М",
+   "block": "apoc_facility:kei_truck[facing=east,paint=0,part=7]"
+  },
+  {
+   "char": "Н",
+   "block": "apoc_facility:kei_truck[facing=east,paint=0,part=3]"
+  },
+  {
+   "char": "О",
+   "block": "apoc_facility:phone_booth[facing=north,part=0]"
+  },
+  {
+   "char": "П",
+   "block": "apoc_facility:post_box[facing=north]"
+  },
+  {
+   "char": "Р",
+   "block": "apoc_facility:utility_pole[facing=south,sheet=0]"
+  },
+  {
+   "char": "С",
+   "block": "apoc_facility:phone_booth[facing=north,part=1]"
+  },
+  {
+   "char": "Т",
+   "block": "apoc_facility:utility_pole[facing=north,sheet=1]"
+  },
+  {
+   "char": "У",
+   "block": "apoc_facility:utility_pole[facing=south,sheet=5]"
+  },
+  {
+   "char": "Ф",
+   "block": "apoc_facility:phone_booth[facing=north,part=2]"
+  },
+  {
+   "char": "Х",
+   "block": "apoc_facility:utility_pole_transformer[facing=south]"
+  },
+  {
+   "char": "Ц",
+   "block": "apoc_facility:overhead_wires[facing=south]"
+  },
+  {
+   "char": "Ч",
+   "block": "apoc_facility:utility_pole_arms[facing=south]"
+  },
+  {
+   "char": "Ш",
+   "block": "apoc_facility:utility_pole[facing=north,sheet=5]"
+  },
+  {
+   "char": "Щ",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=0]"
+  },
+  {
+   "char": "Ъ",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=1]"
+  },
+  {
+   "char": "Ы",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=6]"
+  },
+  {
+   "char": "Ь",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=7]"
+  },
+  {
+   "char": "Э",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=12]"
+  },
+  {
+   "char": "Ю",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=13]"
+  },
+  {
+   "char": "Я",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=18]"
+  },
+  {
+   "char": "а",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=19]"
+  },
+  {
+   "char": "б",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=24]"
+  },
+  {
+   "char": "в",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=25]"
+  },
+  {
+   "char": "г",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=2]"
+  },
+  {
+   "char": "д",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=3]"
+  },
+  {
+   "char": "е",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=8]"
+  },
+  {
+   "char": "ж",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=9]"
+  },
+  {
+   "char": "з",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=14]"
+  },
+  {
+   "char": "и",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=15]"
+  },
+  {
+   "char": "й",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=20]"
+  },
+  {
+   "char": "к",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=21]"
+  },
+  {
+   "char": "л",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=26]"
+  },
+  {
+   "char": "м",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=27]"
+  },
+  {
+   "char": "н",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=4]"
+  },
+  {
+   "char": "о",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=5]"
+  },
+  {
+   "char": "п",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=10]"
+  },
+  {
+   "char": "р",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=11]"
+  },
+  {
+   "char": "с",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=16]"
+  },
+  {
+   "char": "т",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=17]"
+  },
+  {
+   "char": "у",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=22]"
+  },
+  {
+   "char": "ф",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=23]"
+  },
+  {
+   "char": "х",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=28]"
+  },
+  {
+   "char": "ц",
+   "block": "apoc_facility:box_truck_wreck[facing=north,part=29]"
+  },
+  {
+   "char": "ч",
+   "block": "apoc_facility:concrete_rubble[facing=east,size=large]"
+  },
+  {
+   "char": "ш",
+   "block": "apoc_facility:kei_car[facing=east,paint=2,part=12]"
+  },
+  {
+   "char": "щ",
+   "block": "apoc_facility:kei_car[facing=east,paint=2,part=8]"
+  },
+  {
+   "char": "ъ",
+   "block": "apoc_facility:kei_car[facing=east,paint=2,part=4]"
+  },
+  {
+   "char": "ы",
+   "block": "apoc_facility:kei_car[facing=east,paint=2,part=0]"
+  },
+  {
+   "char": "ь",
+   "block": "apoc_facility:kei_car[facing=east,paint=2,part=13]"
+  },
+  {
+   "char": "э",
+   "block": "apoc_facility:kei_car[facing=east,paint=2,part=9]"
+  },
+  {
+   "char": "ю",
+   "block": "apoc_facility:kei_car[facing=east,paint=2,part=5]"
+  },
+  {
+   "char": "я",
+   "block": "apoc_facility:kei_car[facing=east,paint=2,part=1]"
+  },
+  {
+   "char": "ѐ",
+   "block": "apoc_facility:guardrail[facing=west]"
+  },
+  {
+   "char": "ё",
+   "block": "apoc_facility:kei_car[facing=east,paint=2,part=14]"
+  },
+  {
+   "char": "ђ",
+   "block": "apoc_facility:kei_car[facing=east,paint=2,part=10]"
+  },
+  {
+   "char": "ѓ",
+   "block": "apoc_facility:kei_car[facing=east,paint=2,part=6]"
+  },
+  {
+   "char": "є",
+   "block": "apoc_facility:kei_car[facing=east,paint=2,part=2]"
+  },
+  {
+   "char": "ѕ",
+   "block": "apoc_facility:kei_car[facing=east,paint=2,part=15]"
+  },
+  {
+   "char": "і",
+   "block": "apoc_facility:kei_car[facing=east,paint=2,part=11]"
+  },
+  {
+   "char": "ї",
+   "block": "apoc_facility:kei_car[facing=east,paint=2,part=7]"
+  },
+  {
+   "char": "ј",
+   "block": "apoc_facility:kei_car[facing=east,paint=2,part=3]"
+  },
+  {
+   "char": "љ",
+   "block": "apoc_facility:rebar_burst[facing=east]"
+  },
+  {
+   "char": "њ",
+   "block": "apoc_facility:rebar_burst[facing=north]"
+  },
+  {
+   "char": "ћ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=1,part=1]"
+  },
+  {
+   "char": "ќ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=1,part=5]"
+  },
+  {
+   "char": "ѝ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=1,part=9]"
+  },
+  {
+   "char": "ў",
+   "block": "apoc_facility:kei_truck[facing=west,paint=1,part=13]"
+  },
+  {
+   "char": "џ",
+   "block": "apoc_facility:wood_debris[facing=west]"
+  },
+  {
+   "char": "Ѡ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=1,part=0]"
+  },
+  {
+   "char": "ѡ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=1,part=4]"
+  },
+  {
+   "char": "Ѣ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=1,part=8]"
+  },
+  {
+   "char": "ѣ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=1,part=12]"
+  },
+  {
+   "char": "Ѥ",
+   "block": "apoc_facility:washing_machine[facing=west]"
+  },
+  {
+   "char": "ѥ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=1,part=3]"
+  },
+  {
+   "char": "Ѧ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=1,part=7]"
+  },
+  {
+   "char": "ѧ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=1,part=11]"
+  },
+  {
+   "char": "Ѩ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=1,part=15]"
+  },
+  {
+   "char": "ѩ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=1,part=2]"
+  },
+  {
+   "char": "Ѫ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=1,part=6]"
+  },
+  {
+   "char": "ѫ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=1,part=10]"
+  },
+  {
+   "char": "Ѭ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=1,part=14]"
+  },
+  {
+   "char": "ѭ",
+   "block": "apoc_facility:post_box[facing=east]"
+  },
+  {
+   "char": "Ѯ",
+   "block": "apoc_facility:drink_machine_blue[facing=east,part=0]"
+  },
+  {
+   "char": "ѯ",
+   "block": "apoc_facility:mall_trash_bin[facing=north]"
+  },
+  {
+   "char": "Ѱ",
+   "block": "apoc_facility:drink_machine_blue[facing=east,part=1]"
+  },
+  {
+   "char": "ѱ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=2,part=12]"
+  },
+  {
+   "char": "Ѳ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=2,part=8]"
+  },
+  {
+   "char": "ѳ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=2,part=4]"
+  },
+  {
+   "char": "Ѵ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=2,part=0]"
+  },
+  {
+   "char": "ѵ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=2,part=13]"
+  },
+  {
+   "char": "Ѷ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=2,part=9]"
+  },
+  {
+   "char": "ѷ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=2,part=5]"
+  },
+  {
+   "char": "Ѹ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=2,part=1]"
+  },
+  {
+   "char": "ѹ",
+   "block": "apoc_facility:road_sign[facing=west,kind=stop]"
+  },
+  {
+   "char": "Ѻ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=2,part=14]"
+  },
+  {
+   "char": "ѻ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=2,part=10]"
+  },
+  {
+   "char": "Ѽ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=2,part=6]"
+  },
+  {
+   "char": "ѽ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=2,part=2]"
+  },
+  {
+   "char": "Ѿ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=2,part=15]"
+  },
+  {
+   "char": "ѿ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=2,part=11]"
+  },
+  {
+   "char": "Ҁ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=2,part=7]"
+  },
+  {
+   "char": "ҁ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=2,part=3]"
+  },
+  {
+   "char": "҂",
+   "block": "apoc_facility:road_stop_line[facing=south]"
+  },
+  {
+   "char": "Ҋ",
+   "block": "apoc_facility:road_crossing[facing=south]"
+  },
+  {
+   "char": "ҋ",
+   "block": "apoc_facility:wood_debris[facing=north]"
+  },
+  {
+   "char": "Ҍ",
+   "block": "apoc_facility:trash_cage[facing=east]"
+  },
+  {
+   "char": "ҍ",
+   "block": "apoc_facility:post_box[facing=west]"
+  },
+  {
+   "char": "Ҏ",
+   "block": "apoc_facility:road_sign[facing=north,kind=stop]"
+  },
+  {
+   "char": "ҏ",
+   "block": "apoc_facility:planter[facing=north]"
+  },
+  {
+   "char": "Ґ",
+   "block": "apoc_facility:standing_board[facing=east]"
+  },
+  {
+   "char": "ґ",
+   "block": "apoc_facility:trash_cage[facing=west]"
+  },
+  {
+   "char": "Ғ",
+   "block": "apoc_facility:jersey_barrier[facing=north]"
+  },
+  {
+   "char": "ғ",
+   "block": "apoc_facility:sandbag[facing=west,layers=3]"
+  },
+  {
+   "char": "Ҕ",
+   "block": "apoc_facility:sandbag[facing=west,layers=2]"
+  },
+  {
+   "char": "ҕ",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=24]"
+  },
+  {
+   "char": "Җ",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=18]"
+  },
+  {
+   "char": "җ",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=12]"
+  },
+  {
+   "char": "Ҙ",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=6]"
+  },
+  {
+   "char": "ҙ",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=0]"
+  },
+  {
+   "char": "Қ",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=25]"
+  },
+  {
+   "char": "қ",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=19]"
+  },
+  {
+   "char": "Ҝ",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=13]"
+  },
+  {
+   "char": "ҝ",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=7]"
+  },
+  {
+   "char": "Ҟ",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=1]"
+  },
+  {
+   "char": "ҟ",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=26]"
+  },
+  {
+   "char": "Ҡ",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=20]"
+  },
+  {
+   "char": "ҡ",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=14]"
+  },
+  {
+   "char": "Ң",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=8]"
+  },
+  {
+   "char": "ң",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=2]"
+  },
+  {
+   "char": "Ҥ",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=27]"
+  },
+  {
+   "char": "ҥ",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=21]"
+  },
+  {
+   "char": "Ҧ",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=15]"
+  },
+  {
+   "char": "ҧ",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=9]"
+  },
+  {
+   "char": "Ҩ",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=3]"
+  },
+  {
+   "char": "ҩ",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=28]"
+  },
+  {
+   "char": "Ҫ",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=22]"
+  },
+  {
+   "char": "ҫ",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=16]"
+  },
+  {
+   "char": "Ҭ",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=10]"
+  },
+  {
+   "char": "ҭ",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=4]"
+  },
+  {
+   "char": "Ү",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=29]"
+  },
+  {
+   "char": "ү",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=23]"
+  },
+  {
+   "char": "Ұ",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=17]"
+  },
+  {
+   "char": "ұ",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=11]"
+  },
+  {
+   "char": "Ҳ",
+   "block": "apoc_facility:box_truck_wreck[facing=east,part=5]"
+  },
+  {
+   "char": "ҳ",
+   "block": "apoc_facility:road_stop_line[facing=north]"
+  },
+  {
+   "char": "Ҵ",
+   "block": "apoc_facility:utility_pole_base[band=true,facing=north]"
+  },
+  {
+   "char": "ҵ",
+   "block": "apoc_facility:standing_board[facing=west]"
+  },
+  {
+   "char": "Ҷ",
+   "block": "apoc_facility:drink_machine_red[facing=west,part=0]"
+  },
+  {
+   "char": "ҷ",
+   "block": "apoc_facility:drink_machine_red[facing=west,part=1]"
+  },
+  {
+   "char": "Ҹ",
+   "block": "apoc_facility:drink_machine_white[facing=west,part=0]"
+  },
+  {
+   "char": "ҹ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=3,part=12]"
+  },
+  {
+   "char": "Һ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=3,part=8]"
+  },
+  {
+   "char": "һ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=3,part=4]"
+  },
+  {
+   "char": "Ҽ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=3,part=0]"
+  },
+  {
+   "char": "ҽ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=3,part=13]"
+  },
+  {
+   "char": "Ҿ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=3,part=9]"
+  },
+  {
+   "char": "ҿ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=3,part=5]"
+  },
+  {
+   "char": "Ӏ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=3,part=1]"
+  },
+  {
+   "char": "Ӂ",
+   "block": "apoc_facility:mall_trash_bin[facing=east]"
+  },
+  {
+   "char": "ӂ",
+   "block": "apoc_facility:drink_machine_blue[facing=west,part=0]"
+  },
+  {
+   "char": "Ӄ",
+   "block": "apoc_facility:drink_machine_white[facing=west,part=1]"
+  },
+  {
+   "char": "ӄ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=3,part=14]"
+  },
+  {
+   "char": "Ӆ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=3,part=10]"
+  },
+  {
+   "char": "ӆ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=3,part=6]"
+  },
+  {
+   "char": "Ӈ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=3,part=2]"
+  },
+  {
+   "char": "ӈ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=3,part=15]"
+  },
+  {
+   "char": "Ӊ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=3,part=11]"
+  },
+  {
+   "char": "ӊ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=3,part=7]"
+  },
+  {
+   "char": "Ӌ",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=3,part=3]"
+  },
+  {
+   "char": "ӌ",
+   "block": "apoc_facility:drink_machine_blue[facing=west,part=1]"
+  },
+  {
+   "char": "Ӎ",
+   "block": "apoc_facility:utility_pole[facing=east,sheet=4]"
+  },
+  {
+   "char": "ӎ",
+   "block": "apoc_facility:sandbag[facing=south,layers=3]"
+  },
+  {
+   "char": "ӏ",
+   "block": "apoc_facility:phone_booth[facing=west,part=0]"
+  },
+  {
+   "char": "Ӑ",
+   "block": "apoc_facility:street_bench[facing=south]"
+  },
+  {
+   "char": "ӑ",
+   "block": "apoc_facility:phone_booth[facing=west,part=1]"
+  },
+  {
+   "char": "Ӓ",
+   "block": "apoc_facility:phone_booth[facing=west,part=2]"
+  },
+  {
+   "char": "ӓ",
+   "block": "apoc_facility:street_lamp_head[facing=east]"
+  },
+  {
+   "char": "Ӕ",
+   "block": "apoc_facility:road_curb[facing=south]"
+  },
+  {
+   "char": "ӕ",
+   "block": "apoc_facility:road_line_yellow[facing=east]"
+  },
+  {
+   "char": "Ӗ",
+   "block": "apoc_facility:road_curb[facing=north]"
+  },
+  {
+   "char": "ӗ",
+   "block": "apoc_facility:road_sign[facing=south,kind=speed]"
+  },
+  {
+   "char": "Ә",
+   "block": "apoc_facility:guardrail[facing=south]"
+  },
+  {
+   "char": "ә",
+   "block": "apoc_facility:kei_car[facing=south,paint=3,part=13]"
+  },
+  {
+   "char": "Ӛ",
+   "block": "apoc_facility:kei_car[facing=south,paint=3,part=12]"
+  },
+  {
+   "char": "ӛ",
+   "block": "apoc_facility:kei_car[facing=south,paint=3,part=9]"
+  },
+  {
+   "char": "Ӝ",
+   "block": "apoc_facility:kei_car[facing=south,paint=3,part=8]"
+  },
+  {
+   "char": "ӝ",
+   "block": "apoc_facility:kei_car[facing=south,paint=3,part=5]"
+  },
+  {
+   "char": "Ӟ",
+   "block": "apoc_facility:kei_car[facing=south,paint=3,part=4]"
+  },
+  {
+   "char": "ӟ",
+   "block": "apoc_facility:kei_car[facing=south,paint=3,part=1]"
+  },
+  {
+   "char": "Ӡ",
+   "block": "apoc_facility:kei_car[facing=south,paint=3,part=0]"
+  },
+  {
+   "char": "ӡ",
+   "block": "apoc_facility:guardrail[facing=north]"
+  },
+  {
+   "char": "Ӣ",
+   "block": "apoc_facility:kei_car[facing=south,paint=3,part=15]"
+  },
+  {
+   "char": "ӣ",
+   "block": "apoc_facility:kei_car[facing=south,paint=3,part=14]"
+  },
+  {
+   "char": "Ӥ",
+   "block": "apoc_facility:kei_car[facing=south,paint=3,part=11]"
+  },
+  {
+   "char": "ӥ",
+   "block": "apoc_facility:kei_car[facing=south,paint=3,part=10]"
+  },
+  {
+   "char": "Ӧ",
+   "block": "apoc_facility:kei_car[facing=south,paint=3,part=7]"
+  },
+  {
+   "char": "ӧ",
+   "block": "apoc_facility:kei_car[facing=south,paint=3,part=6]"
+  },
+  {
+   "char": "Ө",
+   "block": "apoc_facility:kei_car[facing=south,paint=3,part=3]"
+  },
+  {
+   "char": "ө",
+   "block": "apoc_facility:kei_car[facing=south,paint=3,part=2]"
+  },
+  {
+   "char": "Ӫ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=0,part=1]"
+  },
+  {
+   "char": "ӫ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=0,part=5]"
+  },
+  {
+   "char": "Ӭ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=0,part=9]"
+  },
+  {
+   "char": "ӭ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=0,part=13]"
+  },
+  {
+   "char": "Ӯ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=0,part=0]"
+  },
+  {
+   "char": "ӯ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=0,part=4]"
+  },
+  {
+   "char": "Ӱ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=0,part=8]"
+  },
+  {
+   "char": "ӱ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=0,part=12]"
+  },
+  {
+   "char": "Ӳ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=0,part=3]"
+  },
+  {
+   "char": "ӳ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=0,part=7]"
+  },
+  {
+   "char": "Ӵ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=0,part=11]"
+  },
+  {
+   "char": "ӵ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=0,part=15]"
+  },
+  {
+   "char": "Ӷ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=0,part=2]"
+  },
+  {
+   "char": "ӷ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=0,part=6]"
+  },
+  {
+   "char": "Ӹ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=0,part=10]"
+  },
+  {
+   "char": "ӹ",
+   "block": "apoc_facility:kei_truck[facing=west,paint=0,part=14]"
+  },
+  {
+   "char": "Ӻ",
+   "block": "apoc_facility:bus_stop_sign[facing=south]"
+  },
+  {
+   "char": "ӻ",
+   "block": "apoc_facility:bus_shelter_seat[facing=south]"
+  },
+  {
+   "char": "Ӽ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=2]"
+  },
+  {
+   "char": "ӽ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=11]"
+  },
+  {
+   "char": "Ӿ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=20]"
+  },
+  {
+   "char": "ӿ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=29]"
+  },
+  {
+   "char": "Ԁ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=38]"
+  },
+  {
+   "char": "ԁ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=47]"
+  },
+  {
+   "char": "Ԃ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=56]"
+  },
+  {
+   "char": "ԃ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=65]"
+  },
+  {
+   "char": "Ԅ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=74]"
+  },
+  {
+   "char": "ԅ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=1]"
+  },
+  {
+   "char": "Ԇ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=10]"
+  },
+  {
+   "char": "ԇ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=19]"
+  },
+  {
+   "char": "Ԉ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=28]"
+  },
+  {
+   "char": "ԉ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=37]"
+  },
+  {
+   "char": "Ԋ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=46]"
+  },
+  {
+   "char": "ԋ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=55]"
+  },
+  {
+   "char": "Ԍ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=64]"
+  },
+  {
+   "char": "ԍ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=73]"
+  },
+  {
+   "char": "Ԏ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=0]"
+  },
+  {
+   "char": "ԏ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=9]"
+  },
+  {
+   "char": "Ԑ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=18]"
+  },
+  {
+   "char": "ԑ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=27]"
+  },
+  {
+   "char": "Ԓ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=36]"
+  },
+  {
+   "char": "ԓ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=45]"
+  },
+  {
+   "char": "Ԕ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=54]"
+  },
+  {
+   "char": "ԕ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=63]"
+  },
+  {
+   "char": "Ԗ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=72]"
+  },
+  {
+   "char": "ԗ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=5]"
+  },
+  {
+   "char": "Ԙ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=14]"
+  },
+  {
+   "char": "ԙ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=23]"
+  },
+  {
+   "char": "Ԛ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=32]"
+  },
+  {
+   "char": "ԛ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=41]"
+  },
+  {
+   "char": "Ԝ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=50]"
+  },
+  {
+   "char": "ԝ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=59]"
+  },
+  {
+   "char": "Ԟ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=68]"
+  },
+  {
+   "char": "ԟ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=77]"
+  },
+  {
+   "char": "Ԡ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=4]"
+  },
+  {
+   "char": "ԡ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=13]"
+  },
+  {
+   "char": "Ԣ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=22]"
+  },
+  {
+   "char": "ԣ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=31]"
+  },
+  {
+   "char": "Ԥ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=40]"
+  },
+  {
+   "char": "ԥ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=49]"
+  },
+  {
+   "char": "Ԧ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=58]"
+  },
+  {
+   "char": "ԧ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=67]"
+  },
+  {
+   "char": "Ԩ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=76]"
+  },
+  {
+   "char": "ԩ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=3]"
+  },
+  {
+   "char": "Ԫ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=12]"
+  },
+  {
+   "char": "ԫ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=21]"
+  },
+  {
+   "char": "Ԭ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=30]"
+  },
+  {
+   "char": "ԭ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=39]"
+  },
+  {
+   "char": "Ԯ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=48]"
+  },
+  {
+   "char": "ԯ",
+   "block": "apoc_facility:bus_wreck[facing=west,part=57]"
+  },
+  {
+   "char": "一",
+   "block": "apoc_facility:bus_wreck[facing=west,part=66]"
+  },
+  {
+   "char": "丁",
+   "block": "apoc_facility:bus_wreck[facing=west,part=75]"
+  },
+  {
+   "char": "丂",
+   "block": "apoc_facility:bus_wreck[facing=west,part=8]"
+  },
+  {
+   "char": "七",
+   "block": "apoc_facility:bus_wreck[facing=west,part=17]"
+  },
+  {
+   "char": "丄",
+   "block": "apoc_facility:bus_wreck[facing=west,part=26]"
+  },
+  {
+   "char": "丅",
+   "block": "apoc_facility:bus_wreck[facing=west,part=35]"
+  },
+  {
+   "char": "丆",
+   "block": "apoc_facility:bus_wreck[facing=west,part=44]"
+  },
+  {
+   "char": "万",
+   "block": "apoc_facility:bus_wreck[facing=west,part=53]"
+  },
+  {
+   "char": "丈",
+   "block": "apoc_facility:bus_wreck[facing=west,part=62]"
+  },
+  {
+   "char": "三",
+   "block": "apoc_facility:bus_wreck[facing=west,part=71]"
+  },
+  {
+   "char": "上",
+   "block": "apoc_facility:bus_wreck[facing=west,part=80]"
+  },
+  {
+   "char": "下",
+   "block": "apoc_facility:bus_wreck[facing=west,part=7]"
+  },
+  {
+   "char": "丌",
+   "block": "apoc_facility:bus_wreck[facing=west,part=16]"
+  },
+  {
+   "char": "不",
+   "block": "apoc_facility:bus_wreck[facing=west,part=25]"
+  },
+  {
+   "char": "与",
+   "block": "apoc_facility:bus_wreck[facing=west,part=34]"
+  },
+  {
+   "char": "丏",
+   "block": "apoc_facility:bus_wreck[facing=west,part=43]"
+  },
+  {
+   "char": "丐",
+   "block": "apoc_facility:bus_wreck[facing=west,part=52]"
+  },
+  {
+   "char": "丑",
+   "block": "apoc_facility:bus_wreck[facing=west,part=61]"
+  },
+  {
+   "char": "丒",
+   "block": "apoc_facility:bus_wreck[facing=west,part=70]"
+  },
+  {
+   "char": "专",
+   "block": "apoc_facility:bus_wreck[facing=west,part=79]"
+  },
+  {
+   "char": "且",
+   "block": "apoc_facility:bus_wreck[facing=west,part=6]"
+  },
+  {
+   "char": "丕",
+   "block": "apoc_facility:bus_wreck[facing=west,part=15]"
+  },
+  {
+   "char": "世",
+   "block": "apoc_facility:bus_wreck[facing=west,part=24]"
+  },
+  {
+   "char": "丗",
+   "block": "apoc_facility:bus_wreck[facing=west,part=33]"
+  },
+  {
+   "char": "丘",
+   "block": "apoc_facility:bus_wreck[facing=west,part=42]"
+  },
+  {
+   "char": "丙",
+   "block": "apoc_facility:bus_wreck[facing=west,part=51]"
+  },
+  {
+   "char": "业",
+   "block": "apoc_facility:bus_wreck[facing=west,part=60]"
+  },
+  {
+   "char": "丛",
+   "block": "apoc_facility:bus_wreck[facing=west,part=69]"
+  },
+  {
+   "char": "东",
+   "block": "apoc_facility:bus_wreck[facing=west,part=78]"
+  },
+  {
+   "char": "丝",
+   "block": "apoc_facility:bus_wreck[facing=east,part=72]"
+  },
+  {
+   "char": "丞",
+   "block": "apoc_facility:bus_wreck[facing=east,part=63]"
+  },
+  {
+   "char": "丟",
+   "block": "apoc_facility:bus_wreck[facing=east,part=54]"
+  },
+  {
+   "char": "丠",
+   "block": "apoc_facility:bus_wreck[facing=east,part=45]"
+  },
+  {
+   "char": "両",
+   "block": "apoc_facility:bus_wreck[facing=east,part=36]"
+  },
+  {
+   "char": "丢",
+   "block": "apoc_facility:bus_wreck[facing=east,part=27]"
+  },
+  {
+   "char": "丣",
+   "block": "apoc_facility:bus_wreck[facing=east,part=18]"
+  },
+  {
+   "char": "两",
+   "block": "apoc_facility:bus_wreck[facing=east,part=9]"
+  },
+  {
+   "char": "严",
+   "block": "apoc_facility:bus_wreck[facing=east,part=0]"
+  },
+  {
+   "char": "並",
+   "block": "apoc_facility:bus_wreck[facing=east,part=73]"
+  },
+  {
+   "char": "丧",
+   "block": "apoc_facility:bus_wreck[facing=east,part=64]"
+  },
+  {
+   "char": "丨",
+   "block": "apoc_facility:bus_wreck[facing=east,part=55]"
+  },
+  {
+   "char": "丩",
+   "block": "apoc_facility:bus_wreck[facing=east,part=46]"
+  },
+  {
+   "char": "个",
+   "block": "apoc_facility:bus_wreck[facing=east,part=37]"
+  },
+  {
+   "char": "丫",
+   "block": "apoc_facility:bus_wreck[facing=east,part=28]"
+  },
+  {
+   "char": "丬",
+   "block": "apoc_facility:bus_wreck[facing=east,part=19]"
+  },
+  {
+   "char": "中",
+   "block": "apoc_facility:bus_wreck[facing=east,part=10]"
+  },
+  {
+   "char": "丮",
+   "block": "apoc_facility:bus_wreck[facing=east,part=1]"
+  },
+  {
+   "char": "丯",
+   "block": "apoc_facility:bus_wreck[facing=east,part=74]"
+  },
+  {
+   "char": "丰",
+   "block": "apoc_facility:bus_wreck[facing=east,part=65]"
+  },
+  {
+   "char": "丱",
+   "block": "apoc_facility:bus_wreck[facing=east,part=56]"
+  },
+  {
+   "char": "串",
+   "block": "apoc_facility:bus_wreck[facing=east,part=47]"
+  },
+  {
+   "char": "丳",
+   "block": "apoc_facility:bus_wreck[facing=east,part=38]"
+  },
+  {
+   "char": "临",
+   "block": "apoc_facility:bus_wreck[facing=east,part=29]"
+  },
+  {
+   "char": "丵",
+   "block": "apoc_facility:bus_wreck[facing=east,part=20]"
+  },
+  {
+   "char": "丶",
+   "block": "apoc_facility:bus_wreck[facing=east,part=11]"
+  },
+  {
+   "char": "丷",
+   "block": "apoc_facility:bus_wreck[facing=east,part=2]"
+  },
+  {
+   "char": "丸",
+   "block": "apoc_facility:bus_shelter_seat[facing=north]"
+  },
+  {
+   "char": "丹",
+   "block": "apoc_facility:bus_wreck[facing=east,part=75]"
+  },
+  {
+   "char": "为",
+   "block": "apoc_facility:bus_wreck[facing=east,part=66]"
+  },
+  {
+   "char": "主",
+   "block": "apoc_facility:bus_wreck[facing=east,part=57]"
+  },
+  {
+   "char": "丼",
+   "block": "apoc_facility:bus_wreck[facing=east,part=48]"
+  },
+  {
+   "char": "丽",
+   "block": "apoc_facility:bus_wreck[facing=east,part=39]"
+  },
+  {
+   "char": "举",
+   "block": "apoc_facility:bus_wreck[facing=east,part=30]"
+  },
+  {
+   "char": "丿",
+   "block": "apoc_facility:bus_wreck[facing=east,part=21]"
+  },
+  {
+   "char": "乀",
+   "block": "apoc_facility:bus_wreck[facing=east,part=12]"
+  },
+  {
+   "char": "乁",
+   "block": "apoc_facility:bus_wreck[facing=east,part=3]"
+  },
+  {
+   "char": "乂",
+   "block": "apoc_facility:bus_wreck[facing=east,part=76]"
+  },
+  {
+   "char": "乃",
+   "block": "apoc_facility:bus_wreck[facing=east,part=67]"
+  },
+  {
+   "char": "乄",
+   "block": "apoc_facility:bus_wreck[facing=east,part=58]"
+  },
+  {
+   "char": "久",
+   "block": "apoc_facility:bus_wreck[facing=east,part=49]"
+  },
+  {
+   "char": "乆",
+   "block": "apoc_facility:bus_wreck[facing=east,part=40]"
+  },
+  {
+   "char": "乇",
+   "block": "apoc_facility:bus_wreck[facing=east,part=31]"
+  },
+  {
+   "char": "么",
+   "block": "apoc_facility:bus_wreck[facing=east,part=22]"
+  },
+  {
+   "char": "义",
+   "block": "apoc_facility:bus_wreck[facing=east,part=13]"
+  },
+  {
+   "char": "乊",
+   "block": "apoc_facility:bus_wreck[facing=east,part=4]"
+  },
+  {
+   "char": "之",
+   "block": "apoc_facility:bus_wreck[facing=east,part=77]"
+  },
+  {
+   "char": "乌",
+   "block": "apoc_facility:bus_wreck[facing=east,part=68]"
+  },
+  {
+   "char": "乍",
+   "block": "apoc_facility:bus_wreck[facing=east,part=59]"
+  },
+  {
+   "char": "乎",
+   "block": "apoc_facility:bus_wreck[facing=east,part=50]"
+  },
+  {
+   "char": "乏",
+   "block": "apoc_facility:bus_wreck[facing=east,part=41]"
+  },
+  {
+   "char": "乐",
+   "block": "apoc_facility:bus_wreck[facing=east,part=32]"
+  },
+  {
+   "char": "乑",
+   "block": "apoc_facility:bus_wreck[facing=east,part=23]"
+  },
+  {
+   "char": "乒",
+   "block": "apoc_facility:bus_wreck[facing=east,part=14]"
+  },
+  {
+   "char": "乓",
+   "block": "apoc_facility:bus_wreck[facing=east,part=5]"
+  },
+  {
+   "char": "乔",
+   "block": "apoc_facility:bus_wreck[facing=east,part=78]"
+  },
+  {
+   "char": "乕",
+   "block": "apoc_facility:bus_wreck[facing=east,part=69]"
+  },
+  {
+   "char": "乖",
+   "block": "apoc_facility:bus_wreck[facing=east,part=60]"
+  },
+  {
+   "char": "乗",
+   "block": "apoc_facility:bus_wreck[facing=east,part=51]"
+  },
+  {
+   "char": "乘",
+   "block": "apoc_facility:bus_wreck[facing=east,part=42]"
+  },
+  {
+   "char": "乙",
+   "block": "apoc_facility:bus_wreck[facing=east,part=33]"
+  },
+  {
+   "char": "乚",
+   "block": "apoc_facility:bus_wreck[facing=east,part=24]"
+  },
+  {
+   "char": "乛",
+   "block": "apoc_facility:bus_wreck[facing=east,part=15]"
+  },
+  {
+   "char": "乜",
+   "block": "apoc_facility:bus_wreck[facing=east,part=6]"
+  },
+  {
+   "char": "九",
+   "block": "apoc_facility:bus_wreck[facing=east,part=79]"
+  },
+  {
+   "char": "乞",
+   "block": "apoc_facility:bus_wreck[facing=east,part=70]"
+  },
+  {
+   "char": "也",
+   "block": "apoc_facility:bus_wreck[facing=east,part=61]"
+  },
+  {
+   "char": "习",
+   "block": "apoc_facility:bus_wreck[facing=east,part=52]"
+  },
+  {
+   "char": "乡",
+   "block": "apoc_facility:bus_wreck[facing=east,part=43]"
+  },
+  {
+   "char": "乢",
+   "block": "apoc_facility:bus_wreck[facing=east,part=34]"
+  },
+  {
+   "char": "乣",
+   "block": "apoc_facility:bus_wreck[facing=east,part=25]"
+  },
+  {
+   "char": "乤",
+   "block": "apoc_facility:bus_wreck[facing=east,part=16]"
+  },
+  {
+   "char": "乥",
+   "block": "apoc_facility:bus_wreck[facing=east,part=7]"
+  },
+  {
+   "char": "书",
+   "block": "apoc_facility:bus_wreck[facing=east,part=80]"
+  },
+  {
+   "char": "乧",
+   "block": "apoc_facility:bus_wreck[facing=east,part=71]"
+  },
+  {
+   "char": "乨",
+   "block": "apoc_facility:bus_wreck[facing=east,part=62]"
+  },
+  {
+   "char": "乩",
+   "block": "apoc_facility:bus_wreck[facing=east,part=53]"
+  },
+  {
+   "char": "乪",
+   "block": "apoc_facility:bus_wreck[facing=east,part=44]"
+  },
+  {
+   "char": "乫",
+   "block": "apoc_facility:bus_wreck[facing=east,part=35]"
+  },
+  {
+   "char": "乬",
+   "block": "apoc_facility:bus_wreck[facing=east,part=26]"
+  },
+  {
+   "char": "乭",
+   "block": "apoc_facility:bus_wreck[facing=east,part=17]"
+  },
+  {
+   "char": "乮",
+   "block": "apoc_facility:bus_wreck[facing=east,part=8]"
+  },
+  {
+   "char": "乯",
+   "block": "apoc_facility:kei_van[facing=east,paint=2,part=12]"
+  },
+  {
+   "char": "买",
+   "block": "apoc_facility:kei_van[facing=east,paint=2,part=8]"
+  },
+  {
+   "char": "乱",
+   "block": "apoc_facility:kei_van[facing=east,paint=2,part=4]"
+  },
+  {
+   "char": "乲",
+   "block": "apoc_facility:kei_van[facing=east,paint=2,part=0]"
+  },
+  {
+   "char": "乳",
+   "block": "apoc_facility:kei_van[facing=east,paint=2,part=13]"
+  },
+  {
+   "char": "乴",
+   "block": "apoc_facility:kei_van[facing=east,paint=2,part=9]"
+  },
+  {
+   "char": "乵",
+   "block": "apoc_facility:kei_van[facing=east,paint=2,part=5]"
+  },
+  {
+   "char": "乶",
+   "block": "apoc_facility:kei_van[facing=east,paint=2,part=1]"
+  },
+  {
+   "char": "乷",
+   "block": "apoc_facility:sandbag[facing=south,layers=2]"
+  },
+  {
+   "char": "乸",
+   "block": "apoc_facility:warning_post[facing=north]"
+  },
+  {
+   "char": "乹",
+   "block": "apoc_facility:kei_van[facing=east,paint=2,part=14]"
+  },
+  {
+   "char": "乺",
+   "block": "apoc_facility:kei_van[facing=east,paint=2,part=10]"
+  },
+  {
+   "char": "乻",
+   "block": "apoc_facility:kei_van[facing=east,paint=2,part=6]"
+  },
+  {
+   "char": "乼",
+   "block": "apoc_facility:kei_van[facing=east,paint=2,part=2]"
+  },
+  {
+   "char": "乽",
+   "block": "apoc_facility:kei_van[facing=east,paint=2,part=15]"
+  },
+  {
+   "char": "乾",
+   "block": "apoc_facility:kei_van[facing=east,paint=2,part=11]"
+  },
+  {
+   "char": "乿",
+   "block": "apoc_facility:kei_van[facing=east,paint=2,part=7]"
+  },
+  {
+   "char": "亀",
+   "block": "apoc_facility:kei_van[facing=east,paint=2,part=3]"
+  },
+  {
+   "char": "亁",
+   "block": "apoc_facility:army_truck[facing=east,part=54]"
+  },
+  {
+   "char": "亂",
+   "block": "apoc_facility:army_truck[facing=east,part=45]"
+  },
+  {
+   "char": "亃",
+   "block": "apoc_facility:army_truck[facing=east,part=36]"
+  },
+  {
+   "char": "亄",
+   "block": "apoc_facility:army_truck[facing=east,part=27]"
+  },
+  {
+   "char": "亅",
+   "block": "apoc_facility:army_truck[facing=east,part=18]"
+  },
+  {
+   "char": "了",
+   "block": "apoc_facility:army_truck[facing=east,part=9]"
+  },
+  {
+   "char": "亇",
+   "block": "apoc_facility:army_truck[facing=east,part=0]"
+  },
+  {
+   "char": "予",
+   "block": "apoc_facility:army_truck[facing=east,part=55]"
+  },
+  {
+   "char": "争",
+   "block": "apoc_facility:army_truck[facing=east,part=46]"
+  },
+  {
+   "char": "亊",
+   "block": "apoc_facility:army_truck[facing=east,part=37]"
+  },
+  {
+   "char": "事",
+   "block": "apoc_facility:army_truck[facing=east,part=28]"
+  },
+  {
+   "char": "二",
+   "block": "apoc_facility:army_truck[facing=east,part=19]"
+  },
+  {
+   "char": "亍",
+   "block": "apoc_facility:army_truck[facing=east,part=10]"
+  },
+  {
+   "char": "于",
+   "block": "apoc_facility:army_truck[facing=east,part=1]"
+  },
+  {
+   "char": "亏",
+   "block": "apoc_facility:army_truck[facing=east,part=56]"
+  },
+  {
+   "char": "亐",
+   "block": "apoc_facility:army_truck[facing=east,part=47]"
+  },
+  {
+   "char": "云",
+   "block": "apoc_facility:army_truck[facing=east,part=38]"
+  },
+  {
+   "char": "互",
+   "block": "apoc_facility:army_truck[facing=east,part=29]"
+  },
+  {
+   "char": "亓",
+   "block": "apoc_facility:army_truck[facing=east,part=20]"
+  },
+  {
+   "char": "五",
+   "block": "apoc_facility:army_truck[facing=east,part=11]"
+  },
+  {
+   "char": "井",
+   "block": "apoc_facility:army_truck[facing=east,part=2]"
+  },
+  {
+   "char": "亖",
+   "block": "apoc_facility:army_truck[facing=east,part=57]"
+  },
+  {
+   "char": "亗",
+   "block": "apoc_facility:army_truck[facing=east,part=48]"
+  },
+  {
+   "char": "亘",
+   "block": "apoc_facility:army_truck[facing=east,part=39]"
+  },
+  {
+   "char": "亙",
+   "block": "apoc_facility:army_truck[facing=east,part=30]"
+  },
+  {
+   "char": "亚",
+   "block": "apoc_facility:army_truck[facing=east,part=21]"
+  },
+  {
+   "char": "些",
+   "block": "apoc_facility:army_truck[facing=east,part=12]"
+  },
+  {
+   "char": "亜",
+   "block": "apoc_facility:army_truck[facing=east,part=3]"
+  },
+  {
+   "char": "亝",
+   "block": "apoc_facility:army_truck[facing=east,part=58]"
+  },
+  {
+   "char": "亞",
+   "block": "apoc_facility:army_truck[facing=east,part=49]"
+  },
+  {
+   "char": "亟",
+   "block": "apoc_facility:army_truck[facing=east,part=40]"
+  },
+  {
+   "char": "亠",
+   "block": "apoc_facility:army_truck[facing=east,part=31]"
+  },
+  {
+   "char": "亡",
+   "block": "apoc_facility:army_truck[facing=east,part=22]"
+  },
+  {
+   "char": "亢",
+   "block": "apoc_facility:army_truck[facing=east,part=13]"
+  },
+  {
+   "char": "亣",
+   "block": "apoc_facility:army_truck[facing=east,part=4]"
+  },
+  {
+   "char": "交",
+   "block": "apoc_facility:army_truck[facing=east,part=59]"
+  },
+  {
+   "char": "亥",
+   "block": "apoc_facility:army_truck[facing=east,part=50]"
+  },
+  {
+   "char": "亦",
+   "block": "apoc_facility:army_truck[facing=east,part=41]"
+  },
+  {
+   "char": "产",
+   "block": "apoc_facility:army_truck[facing=east,part=32]"
+  },
+  {
+   "char": "亨",
+   "block": "apoc_facility:army_truck[facing=east,part=23]"
+  },
+  {
+   "char": "亩",
+   "block": "apoc_facility:army_truck[facing=east,part=14]"
+  },
+  {
+   "char": "亪",
+   "block": "apoc_facility:army_truck[facing=east,part=5]"
+  },
+  {
+   "char": "享",
+   "block": "apoc_facility:army_truck[facing=east,part=60]"
+  },
+  {
+   "char": "京",
+   "block": "apoc_facility:army_truck[facing=east,part=51]"
+  },
+  {
+   "char": "亭",
+   "block": "apoc_facility:army_truck[facing=east,part=42]"
+  },
+  {
+   "char": "亮",
+   "block": "apoc_facility:army_truck[facing=east,part=33]"
+  },
+  {
+   "char": "亯",
+   "block": "apoc_facility:army_truck[facing=east,part=24]"
+  },
+  {
+   "char": "亰",
+   "block": "apoc_facility:army_truck[facing=east,part=15]"
+  },
+  {
+   "char": "亱",
+   "block": "apoc_facility:army_truck[facing=east,part=6]"
+  },
+  {
+   "char": "亲",
+   "block": "apoc_facility:army_truck[facing=east,part=61]"
+  },
+  {
+   "char": "亳",
+   "block": "apoc_facility:army_truck[facing=east,part=52]"
+  },
+  {
+   "char": "亴",
+   "block": "apoc_facility:army_truck[facing=east,part=43]"
+  },
+  {
+   "char": "亵",
+   "block": "apoc_facility:army_truck[facing=east,part=34]"
+  },
+  {
+   "char": "亶",
+   "block": "apoc_facility:army_truck[facing=east,part=25]"
+  },
+  {
+   "char": "亷",
+   "block": "apoc_facility:army_truck[facing=east,part=16]"
+  },
+  {
+   "char": "亸",
+   "block": "apoc_facility:army_truck[facing=east,part=7]"
+  },
+  {
+   "char": "亹",
+   "block": "apoc_facility:army_truck[facing=east,part=62]"
+  },
+  {
+   "char": "人",
+   "block": "apoc_facility:army_truck[facing=east,part=53]"
+  },
+  {
+   "char": "亻",
+   "block": "apoc_facility:army_truck[facing=east,part=44]"
+  },
+  {
+   "char": "亼",
+   "block": "apoc_facility:army_truck[facing=east,part=35]"
+  },
+  {
+   "char": "亽",
+   "block": "apoc_facility:army_truck[facing=east,part=26]"
+  },
+  {
+   "char": "亾",
+   "block": "apoc_facility:army_truck[facing=east,part=17]"
+  },
+  {
+   "char": "亿",
+   "block": "apoc_facility:army_truck[facing=east,part=8]"
+  },
+  {
+   "char": "什",
+   "block": "apoc_facility:highway_girder"
+  },
+  {
+   "char": "仁",
+   "block": "apoc_facility:kei_van[facing=east,paint=1,part=12]"
+  },
+  {
+   "char": "仂",
+   "block": "apoc_facility:kei_van[facing=east,paint=1,part=8]"
+  },
+  {
+   "char": "仃",
+   "block": "apoc_facility:kei_van[facing=east,paint=1,part=4]"
+  },
+  {
+   "char": "仄",
+   "block": "apoc_facility:kei_van[facing=east,paint=1,part=0]"
+  },
+  {
+   "char": "仅",
+   "block": "apoc_facility:kei_van[facing=east,paint=1,part=13]"
+  },
+  {
+   "char": "仆",
+   "block": "apoc_facility:kei_van[facing=east,paint=1,part=9]"
+  },
+  {
+   "char": "仇",
+   "block": "apoc_facility:kei_van[facing=east,paint=1,part=5]"
+  },
+  {
+   "char": "仈",
+   "block": "apoc_facility:kei_van[facing=east,paint=1,part=1]"
+  },
+  {
+   "char": "仉",
+   "block": "apoc_facility:utility_pole[facing=west,sheet=5]"
+  },
+  {
+   "char": "今",
+   "block": "apoc_facility:kei_van[facing=east,paint=1,part=14]"
+  },
+  {
+   "char": "介",
+   "block": "apoc_facility:kei_van[facing=east,paint=1,part=10]"
+  },
+  {
+   "char": "仌",
+   "block": "apoc_facility:kei_van[facing=east,paint=1,part=6]"
+  },
+  {
+   "char": "仍",
+   "block": "apoc_facility:kei_van[facing=east,paint=1,part=2]"
+  },
+  {
+   "char": "从",
+   "block": "apoc_facility:kei_van[facing=east,paint=1,part=15]"
+  },
+  {
+   "char": "仏",
+   "block": "apoc_facility:kei_van[facing=east,paint=1,part=11]"
+  },
+  {
+   "char": "仐",
+   "block": "apoc_facility:kei_van[facing=east,paint=1,part=7]"
+  },
+  {
+   "char": "仑",
+   "block": "apoc_facility:kei_van[facing=east,paint=1,part=3]"
+  },
+  {
+   "char": "仒",
+   "block": "apoc_facility:gantry_sign_blue[facing=west,part=2,text=0]"
+  },
+  {
+   "char": "仓",
+   "block": "apoc_facility:gantry_sign_blue[facing=west,part=1,text=0]"
+  },
+  {
+   "char": "仔",
+   "block": "apoc_facility:gantry_sign_blue[facing=west,part=0,text=0]"
+  },
+  {
+   "char": "仕",
+   "block": "apoc_facility:gantry_sign_green[facing=east,part=0,text=1]"
+  },
+  {
+   "char": "他",
+   "block": "apoc_facility:gantry_sign_green[facing=east,part=1,text=1]"
+  },
+  {
+   "char": "仗",
+   "block": "apoc_facility:gantry_sign_green[facing=east,part=2,text=1]"
+  },
+  {
+   "char": "付",
+   "block": "apoc_facility:gantry_sign_blue[facing=west,part=5,text=0]"
+  },
+  {
+   "char": "仙",
+   "block": "apoc_facility:gantry_sign_blue[facing=west,part=4,text=0]"
+  },
+  {
+   "char": "仚",
+   "block": "apoc_facility:gantry_sign_blue[facing=west,part=3,text=0]"
+  },
+  {
+   "char": "仛",
+   "block": "apoc_facility:gantry_sign_green[facing=east,part=3,text=1]"
+  },
+  {
+   "char": "仜",
+   "block": "apoc_facility:gantry_sign_green[facing=east,part=4,text=1]"
+  },
+  {
+   "char": "仝",
+   "block": "apoc_facility:gantry_sign_green[facing=east,part=5,text=1]"
+  },
+  {
+   "char": "仞",
+   "block": "apoc_facility:gantry_sign_green[facing=west,part=2,text=1]"
+  },
+  {
+   "char": "仟",
+   "block": "apoc_facility:gantry_sign_green[facing=west,part=1,text=1]"
+  },
+  {
+   "char": "仠",
+   "block": "apoc_facility:gantry_sign_green[facing=west,part=0,text=1]"
+  },
+  {
+   "char": "仡",
+   "block": "apoc_facility:gantry_sign_green[facing=west,part=5,text=1]"
+  },
+  {
+   "char": "仢",
+   "block": "apoc_facility:gantry_sign_green[facing=west,part=4,text=1]"
+  },
+  {
+   "char": "代",
+   "block": "apoc_facility:gantry_sign_green[facing=west,part=3,text=1]"
+  },
+  {
+   "char": "令",
+   "block": "apoc_facility:gantry_sign_blue[facing=west,part=2,text=2]"
+  },
+  {
+   "char": "以",
+   "block": "apoc_facility:gantry_sign_blue[facing=west,part=1,text=2]"
+  },
+  {
+   "char": "仦",
+   "block": "apoc_facility:gantry_sign_blue[facing=west,part=0,text=2]"
+  },
+  {
+   "char": "仧",
+   "block": "apoc_facility:gantry_sign_green[facing=east,part=0,text=0]"
+  },
+  {
+   "char": "仨",
+   "block": "apoc_facility:gantry_sign_green[facing=east,part=1,text=0]"
+  },
+  {
+   "char": "仩",
+   "block": "apoc_facility:gantry_sign_green[facing=east,part=2,text=0]"
+  },
+  {
+   "char": "仪",
+   "block": "apoc_facility:gantry_sign_blue[facing=west,part=5,text=2]"
+  },
+  {
+   "char": "仫",
+   "block": "apoc_facility:gantry_sign_blue[facing=west,part=4,text=2]"
+  },
+  {
+   "char": "们",
+   "block": "apoc_facility:gantry_sign_blue[facing=west,part=3,text=2]"
+  },
+  {
+   "char": "仭",
+   "block": "apoc_facility:gantry_sign_green[facing=east,part=3,text=0]"
+  },
+  {
+   "char": "仮",
+   "block": "apoc_facility:gantry_sign_green[facing=east,part=4,text=0]"
+  },
+  {
+   "char": "仯",
+   "block": "apoc_facility:gantry_sign_green[facing=east,part=5,text=0]"
+  },
+  {
+   "char": "仰",
+   "block": "apoc_facility:gantry_sign_green[facing=west,part=2,text=0]"
+  },
+  {
+   "char": "仱",
+   "block": "apoc_facility:gantry_sign_green[facing=west,part=1,text=0]"
+  },
+  {
+   "char": "仲",
+   "block": "apoc_facility:gantry_sign_green[facing=west,part=0,text=0]"
+  },
+  {
+   "char": "仳",
+   "block": "apoc_facility:gantry_sign_green[facing=west,part=5,text=0]"
+  },
+  {
+   "char": "仴",
+   "block": "apoc_facility:gantry_sign_green[facing=west,part=4,text=0]"
+  },
+  {
+   "char": "仵",
+   "block": "apoc_facility:gantry_sign_green[facing=west,part=3,text=0]"
+  },
+  {
+   "char": "件",
+   "block": "apoc_facility:weathered_concrete_stairs[facing=east,half=bottom,shape=straight]"
+  },
+  {
+   "char": "价",
+   "block": "apoc_facility:weathered_concrete"
+  },
+  {
+   "char": "仸",
+   "block": "apoc_facility:highway_soffit"
+  },
+  {
+   "char": "仹",
+   "block": "apoc_facility:balcony_railing[facing=north]"
+  },
+  {
+   "char": "仺",
+   "block": "apoc_facility:balcony_railing[facing=east]"
+  },
+  {
+   "char": "任",
+   "block": "apoc_facility:balcony_railing[facing=west]"
+  },
+  {
+   "char": "仼",
+   "block": "apoc_facility:balcony_railing[facing=south]"
+  },
+  {
+   "char": "份",
+   "block": "apoc_facility:kei_car[facing=east,paint=3,part=12]"
+  },
+  {
+   "char": "仾",
+   "block": "apoc_facility:kei_car[facing=east,paint=3,part=8]"
+  },
+  {
+   "char": "仿",
+   "block": "apoc_facility:kei_car[facing=east,paint=3,part=4]"
+  },
+  {
+   "char": "伀",
+   "block": "apoc_facility:kei_car[facing=east,paint=3,part=0]"
+  },
+  {
+   "char": "企",
+   "block": "apoc_facility:kei_car[facing=east,paint=3,part=13]"
+  },
+  {
+   "char": "伂",
+   "block": "apoc_facility:kei_car[facing=east,paint=3,part=9]"
+  },
+  {
+   "char": "伃",
+   "block": "apoc_facility:kei_car[facing=east,paint=3,part=5]"
+  },
+  {
+   "char": "伄",
+   "block": "apoc_facility:kei_car[facing=east,paint=3,part=1]"
+  },
+  {
+   "char": "伅",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=0,part=1]"
+  },
+  {
+   "char": "伆",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=0,part=5]"
+  },
+  {
+   "char": "伇",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=0,part=9]"
+  },
+  {
+   "char": "伈",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=0,part=13]"
+  },
+  {
+   "char": "伉",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=0,part=0]"
+  },
+  {
+   "char": "伊",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=0,part=4]"
+  },
+  {
+   "char": "伋",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=0,part=8]"
+  },
+  {
+   "char": "伌",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=0,part=12]"
+  },
+  {
+   "char": "伍",
+   "block": "apoc_facility:kei_car[facing=east,paint=3,part=14]"
+  },
+  {
+   "char": "伎",
+   "block": "apoc_facility:kei_car[facing=east,paint=3,part=10]"
+  },
+  {
+   "char": "伏",
+   "block": "apoc_facility:kei_car[facing=east,paint=3,part=6]"
+  },
+  {
+   "char": "伐",
+   "block": "apoc_facility:kei_car[facing=east,paint=3,part=2]"
+  },
+  {
+   "char": "休",
+   "block": "apoc_facility:kei_car[facing=east,paint=3,part=15]"
+  },
+  {
+   "char": "伒",
+   "block": "apoc_facility:kei_car[facing=east,paint=3,part=11]"
+  },
+  {
+   "char": "伓",
+   "block": "apoc_facility:kei_car[facing=east,paint=3,part=7]"
+  },
+  {
+   "char": "伔",
+   "block": "apoc_facility:kei_car[facing=east,paint=3,part=3]"
+  },
+  {
+   "char": "伕",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=0,part=3]"
+  },
+  {
+   "char": "伖",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=0,part=7]"
+  },
+  {
+   "char": "众",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=0,part=11]"
+  },
+  {
+   "char": "优",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=0,part=15]"
+  },
+  {
+   "char": "伙",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=0,part=2]"
+  },
+  {
+   "char": "会",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=0,part=6]"
+  },
+  {
+   "char": "伛",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=0,part=10]"
+  },
+  {
+   "char": "伜",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=0,part=14]"
+  },
+  {
+   "char": "伝",
+   "block": "apoc_facility:ambulance[facing=west,part=1]"
+  },
+  {
+   "char": "伞",
+   "block": "apoc_facility:ambulance[facing=west,part=7]"
+  },
+  {
+   "char": "伟",
+   "block": "apoc_facility:ambulance[facing=west,part=13]"
+  },
+  {
+   "char": "传",
+   "block": "apoc_facility:ambulance[facing=west,part=19]"
+  },
+  {
+   "char": "伡",
+   "block": "apoc_facility:ambulance[facing=west,part=25]"
+  },
+  {
+   "char": "伢",
+   "block": "apoc_facility:ambulance[facing=west,part=0]"
+  },
+  {
+   "char": "伣",
+   "block": "apoc_facility:ambulance[facing=west,part=6]"
+  },
+  {
+   "char": "伤",
+   "block": "apoc_facility:ambulance[facing=west,part=12]"
+  },
+  {
+   "char": "伥",
+   "block": "apoc_facility:ambulance[facing=west,part=18]"
+  },
+  {
+   "char": "伦",
+   "block": "apoc_facility:ambulance[facing=west,part=24]"
+  },
+  {
+   "char": "伧",
+   "block": "apoc_facility:ambulance[facing=west,part=3]"
+  },
+  {
+   "char": "伨",
+   "block": "apoc_facility:ambulance[facing=west,part=9]"
+  },
+  {
+   "char": "伩",
+   "block": "apoc_facility:ambulance[facing=west,part=15]"
+  },
+  {
+   "char": "伪",
+   "block": "apoc_facility:ambulance[facing=west,part=21]"
+  },
+  {
+   "char": "伫",
+   "block": "apoc_facility:ambulance[facing=west,part=27]"
+  },
+  {
+   "char": "伬",
+   "block": "apoc_facility:ambulance[facing=west,part=2]"
+  },
+  {
+   "char": "伭",
+   "block": "apoc_facility:ambulance[facing=west,part=8]"
+  },
+  {
+   "char": "伮",
+   "block": "apoc_facility:ambulance[facing=west,part=14]"
+  },
+  {
+   "char": "伯",
+   "block": "apoc_facility:ambulance[facing=west,part=20]"
+  },
+  {
+   "char": "估",
+   "block": "apoc_facility:ambulance[facing=west,part=26]"
+  },
+  {
+   "char": "伱",
+   "block": "apoc_facility:ambulance[facing=west,part=5]"
+  },
+  {
+   "char": "伲",
+   "block": "apoc_facility:ambulance[facing=west,part=11]"
+  },
+  {
+   "char": "伳",
+   "block": "apoc_facility:ambulance[facing=west,part=17]"
+  },
+  {
+   "char": "伴",
+   "block": "apoc_facility:ambulance[facing=west,part=23]"
+  },
+  {
+   "char": "伵",
+   "block": "apoc_facility:ambulance[facing=west,part=29]"
+  },
+  {
+   "char": "伶",
+   "block": "apoc_facility:ambulance[facing=west,part=4]"
+  },
+  {
+   "char": "伷",
+   "block": "apoc_facility:ambulance[facing=west,part=10]"
+  },
+  {
+   "char": "伸",
+   "block": "apoc_facility:ambulance[facing=west,part=16]"
+  },
+  {
+   "char": "伹",
+   "block": "apoc_facility:ambulance[facing=west,part=22]"
+  },
+  {
+   "char": "伺",
+   "block": "apoc_facility:ambulance[facing=west,part=28]"
+  },
+  {
+   "char": "伻",
+   "block": "apoc_facility:kei_car[facing=north,paint=2,part=0]"
+  },
+  {
+   "char": "似",
+   "block": "apoc_facility:kei_car[facing=north,paint=2,part=1]"
+  },
+  {
+   "char": "伽",
+   "block": "apoc_facility:kei_car[facing=north,paint=2,part=4]"
+  },
+  {
+   "char": "伾",
+   "block": "apoc_facility:kei_car[facing=north,paint=2,part=5]"
+  },
+  {
+   "char": "伿",
+   "block": "apoc_facility:kei_car[facing=north,paint=2,part=8]"
+  },
+  {
+   "char": "佀",
+   "block": "apoc_facility:kei_car[facing=north,paint=2,part=9]"
+  },
+  {
+   "char": "佁",
+   "block": "apoc_facility:kei_car[facing=north,paint=2,part=12]"
+  },
+  {
+   "char": "佂",
+   "block": "apoc_facility:kei_car[facing=north,paint=2,part=13]"
+  },
+  {
+   "char": "佃",
+   "block": "apoc_facility:kei_car[facing=north,paint=2,part=2]"
+  },
+  {
+   "char": "佄",
+   "block": "apoc_facility:kei_car[facing=north,paint=2,part=3]"
+  },
+  {
+   "char": "佅",
+   "block": "apoc_facility:kei_car[facing=north,paint=2,part=6]"
+  },
+  {
+   "char": "但",
+   "block": "apoc_facility:kei_car[facing=north,paint=2,part=7]"
+  },
+  {
+   "char": "佇",
+   "block": "apoc_facility:kei_car[facing=north,paint=2,part=10]"
+  },
+  {
+   "char": "佈",
+   "block": "apoc_facility:kei_car[facing=north,paint=2,part=11]"
+  },
+  {
+   "char": "佉",
+   "block": "apoc_facility:kei_car[facing=north,paint=2,part=14]"
+  },
+  {
+   "char": "佊",
+   "block": "apoc_facility:kei_car[facing=north,paint=2,part=15]"
+  },
+  {
+   "char": "佋",
+   "block": "apoc_facility:bus_wreck[facing=north,part=0]"
+  },
+  {
+   "char": "佌",
+   "block": "apoc_facility:bus_wreck[facing=north,part=1]"
+  },
+  {
+   "char": "位",
+   "block": "apoc_facility:bus_wreck[facing=north,part=2]"
+  },
+  {
+   "char": "低",
+   "block": "apoc_facility:bus_wreck[facing=north,part=9]"
+  },
+  {
+   "char": "住",
+   "block": "apoc_facility:bus_wreck[facing=north,part=10]"
+  },
+  {
+   "char": "佐",
+   "block": "apoc_facility:bus_wreck[facing=north,part=11]"
+  },
+  {
+   "char": "佑",
+   "block": "apoc_facility:bus_wreck[facing=north,part=18]"
+  },
+  {
+   "char": "佒",
+   "block": "apoc_facility:bus_wreck[facing=north,part=19]"
+  },
+  {
+   "char": "体",
+   "block": "apoc_facility:bus_wreck[facing=north,part=20]"
+  },
+  {
+   "char": "佔",
+   "block": "apoc_facility:bus_wreck[facing=north,part=27]"
+  },
+  {
+   "char": "何",
+   "block": "apoc_facility:bus_wreck[facing=north,part=28]"
+  },
+  {
+   "char": "佖",
+   "block": "apoc_facility:bus_wreck[facing=north,part=29]"
+  },
+  {
+   "char": "佗",
+   "block": "apoc_facility:bus_wreck[facing=north,part=36]"
+  },
+  {
+   "char": "佘",
+   "block": "apoc_facility:bus_wreck[facing=north,part=37]"
+  },
+  {
+   "char": "余",
+   "block": "apoc_facility:bus_wreck[facing=north,part=38]"
+  },
+  {
+   "char": "佚",
+   "block": "apoc_facility:bus_wreck[facing=north,part=45]"
+  },
+  {
+   "char": "佛",
+   "block": "apoc_facility:bus_wreck[facing=north,part=46]"
+  },
+  {
+   "char": "作",
+   "block": "apoc_facility:bus_wreck[facing=north,part=47]"
+  },
+  {
+   "char": "佝",
+   "block": "apoc_facility:bus_wreck[facing=north,part=54]"
+  },
+  {
+   "char": "佞",
+   "block": "apoc_facility:bus_wreck[facing=north,part=55]"
+  },
+  {
+   "char": "佟",
+   "block": "apoc_facility:bus_wreck[facing=north,part=56]"
+  },
+  {
+   "char": "你",
+   "block": "apoc_facility:bus_wreck[facing=north,part=63]"
+  },
+  {
+   "char": "佡",
+   "block": "apoc_facility:bus_wreck[facing=north,part=64]"
+  },
+  {
+   "char": "佢",
+   "block": "apoc_facility:bus_wreck[facing=north,part=65]"
+  },
+  {
+   "char": "佣",
+   "block": "apoc_facility:bus_wreck[facing=north,part=72]"
+  },
+  {
+   "char": "佤",
+   "block": "apoc_facility:bus_wreck[facing=north,part=73]"
+  },
+  {
+   "char": "佥",
+   "block": "apoc_facility:bus_wreck[facing=north,part=74]"
+  },
+  {
+   "char": "佦",
+   "block": "apoc_facility:bus_wreck[facing=north,part=3]"
+  },
+  {
+   "char": "佧",
+   "block": "apoc_facility:bus_wreck[facing=north,part=4]"
+  },
+  {
+   "char": "佨",
+   "block": "apoc_facility:bus_wreck[facing=north,part=5]"
+  },
+  {
+   "char": "佩",
+   "block": "apoc_facility:bus_wreck[facing=north,part=12]"
+  },
+  {
+   "char": "佪",
+   "block": "apoc_facility:bus_wreck[facing=north,part=13]"
+  },
+  {
+   "char": "佫",
+   "block": "apoc_facility:bus_wreck[facing=north,part=14]"
+  },
+  {
+   "char": "佬",
+   "block": "apoc_facility:bus_wreck[facing=north,part=21]"
+  },
+  {
+   "char": "佭",
+   "block": "apoc_facility:bus_wreck[facing=north,part=22]"
+  },
+  {
+   "char": "佮",
+   "block": "apoc_facility:bus_wreck[facing=north,part=23]"
+  },
+  {
+   "char": "佯",
+   "block": "apoc_facility:bus_wreck[facing=north,part=30]"
+  },
+  {
+   "char": "佰",
+   "block": "apoc_facility:bus_wreck[facing=north,part=31]"
+  },
+  {
+   "char": "佱",
+   "block": "apoc_facility:bus_wreck[facing=north,part=32]"
+  },
+  {
+   "char": "佲",
+   "block": "apoc_facility:bus_wreck[facing=north,part=39]"
+  },
+  {
+   "char": "佳",
+   "block": "apoc_facility:bus_wreck[facing=north,part=40]"
+  },
+  {
+   "char": "佴",
+   "block": "apoc_facility:bus_wreck[facing=north,part=41]"
+  },
+  {
+   "char": "併",
+   "block": "apoc_facility:bus_wreck[facing=north,part=48]"
+  },
+  {
+   "char": "佶",
+   "block": "apoc_facility:bus_wreck[facing=north,part=49]"
+  },
+  {
+   "char": "佷",
+   "block": "apoc_facility:bus_wreck[facing=north,part=50]"
+  },
+  {
+   "char": "佸",
+   "block": "apoc_facility:bus_wreck[facing=north,part=57]"
+  },
+  {
+   "char": "佹",
+   "block": "apoc_facility:bus_wreck[facing=north,part=58]"
+  },
+  {
+   "char": "佺",
+   "block": "apoc_facility:bus_wreck[facing=north,part=59]"
+  },
+  {
+   "char": "佻",
+   "block": "apoc_facility:bus_wreck[facing=north,part=66]"
+  },
+  {
+   "char": "佼",
+   "block": "apoc_facility:bus_wreck[facing=north,part=67]"
+  },
+  {
+   "char": "佽",
+   "block": "apoc_facility:bus_wreck[facing=north,part=68]"
+  },
+  {
+   "char": "佾",
+   "block": "apoc_facility:bus_wreck[facing=north,part=75]"
+  },
+  {
+   "char": "使",
+   "block": "apoc_facility:bus_wreck[facing=north,part=76]"
+  },
+  {
+   "char": "侀",
+   "block": "apoc_facility:bus_wreck[facing=north,part=77]"
+  },
+  {
+   "char": "侁",
+   "block": "apoc_facility:bus_wreck[facing=north,part=6]"
+  },
+  {
+   "char": "侂",
+   "block": "apoc_facility:bus_wreck[facing=north,part=7]"
+  },
+  {
+   "char": "侃",
+   "block": "apoc_facility:bus_wreck[facing=north,part=8]"
+  },
+  {
+   "char": "侄",
+   "block": "apoc_facility:bus_wreck[facing=north,part=15]"
+  },
+  {
+   "char": "侅",
+   "block": "apoc_facility:bus_wreck[facing=north,part=16]"
+  },
+  {
+   "char": "來",
+   "block": "apoc_facility:bus_wreck[facing=north,part=17]"
+  },
+  {
+   "char": "侇",
+   "block": "apoc_facility:bus_wreck[facing=north,part=24]"
+  },
+  {
+   "char": "侈",
+   "block": "apoc_facility:bus_wreck[facing=north,part=25]"
+  },
+  {
+   "char": "侉",
+   "block": "apoc_facility:bus_wreck[facing=north,part=26]"
+  },
+  {
+   "char": "侊",
+   "block": "apoc_facility:bus_wreck[facing=north,part=33]"
+  },
+  {
+   "char": "例",
+   "block": "apoc_facility:bus_wreck[facing=north,part=34]"
+  },
+  {
+   "char": "侌",
+   "block": "apoc_facility:bus_wreck[facing=north,part=35]"
+  },
+  {
+   "char": "侍",
+   "block": "apoc_facility:bus_wreck[facing=north,part=42]"
+  },
+  {
+   "char": "侎",
+   "block": "apoc_facility:bus_wreck[facing=north,part=43]"
+  },
+  {
+   "char": "侏",
+   "block": "apoc_facility:bus_wreck[facing=north,part=44]"
+  },
+  {
+   "char": "侐",
+   "block": "apoc_facility:bus_wreck[facing=north,part=51]"
+  },
+  {
+   "char": "侑",
+   "block": "apoc_facility:bus_wreck[facing=north,part=52]"
+  },
+  {
+   "char": "侒",
+   "block": "apoc_facility:bus_wreck[facing=north,part=53]"
+  },
+  {
+   "char": "侓",
+   "block": "apoc_facility:bus_wreck[facing=north,part=60]"
+  },
+  {
+   "char": "侔",
+   "block": "apoc_facility:bus_wreck[facing=north,part=61]"
+  },
+  {
+   "char": "侕",
+   "block": "apoc_facility:bus_wreck[facing=north,part=62]"
+  },
+  {
+   "char": "侖",
+   "block": "apoc_facility:bus_wreck[facing=north,part=69]"
+  },
+  {
+   "char": "侗",
+   "block": "apoc_facility:bus_wreck[facing=north,part=70]"
+  },
+  {
+   "char": "侘",
+   "block": "apoc_facility:bus_wreck[facing=north,part=71]"
+  },
+  {
+   "char": "侙",
+   "block": "apoc_facility:bus_wreck[facing=north,part=78]"
+  },
+  {
+   "char": "侚",
+   "block": "apoc_facility:bus_wreck[facing=north,part=79]"
+  },
+  {
+   "char": "供",
+   "block": "apoc_facility:bus_wreck[facing=north,part=80]"
+  },
+  {
+   "char": "侜",
+   "block": "apoc_facility:broken_slab[facing=east,part=12]"
+  },
+  {
+   "char": "依",
+   "block": "apoc_facility:broken_slab[facing=east,part=6]"
+  },
+  {
+   "char": "侞",
+   "block": "apoc_facility:broken_slab[facing=east,part=0]"
+  },
+  {
+   "char": "侟",
+   "block": "apoc_facility:broken_slab[facing=east,part=13]"
+  },
+  {
+   "char": "侠",
+   "block": "apoc_facility:broken_slab[facing=east,part=7]"
+  },
+  {
+   "char": "価",
+   "block": "apoc_facility:broken_slab[facing=east,part=1]"
+  },
+  {
+   "char": "侢",
+   "block": "apoc_facility:broken_slab[facing=east,part=14]"
+  },
+  {
+   "char": "侣",
+   "block": "apoc_facility:broken_slab[facing=east,part=8]"
+  },
+  {
+   "char": "侤",
+   "block": "apoc_facility:broken_slab[facing=east,part=2]"
+  },
+  {
+   "char": "侥",
+   "block": "apoc_facility:broken_slab[facing=east,part=15]"
+  },
+  {
+   "char": "侦",
+   "block": "apoc_facility:broken_slab[facing=east,part=9]"
+  },
+  {
+   "char": "侧",
+   "block": "apoc_facility:broken_slab[facing=east,part=3]"
+  },
+  {
+   "char": "侨",
+   "block": "apoc_facility:broken_slab[facing=east,part=16]"
+  },
+  {
+   "char": "侩",
+   "block": "apoc_facility:broken_slab[facing=east,part=10]"
+  },
+  {
+   "char": "侪",
+   "block": "apoc_facility:broken_slab[facing=east,part=4]"
+  },
+  {
+   "char": "侫",
+   "block": "apoc_facility:broken_slab[facing=east,part=17]"
+  },
+  {
+   "char": "侬",
+   "block": "apoc_facility:broken_slab[facing=east,part=11]"
+  },
+  {
+   "char": "侭",
+   "block": "apoc_facility:broken_slab[facing=east,part=5]"
+  },
+  {
+   "char": "侮",
+   "block": "apoc_facility:road_curb[facing=west]"
+  },
+  {
+   "char": "侯",
+   "block": "apoc_facility:road_curb[facing=east]"
+  },
+  {
+   "char": "侰",
+   "block": "apoc_facility:kei_van[facing=south,paint=0,part=13]"
+  },
+  {
+   "char": "侱",
+   "block": "apoc_facility:kei_van[facing=south,paint=0,part=12]"
+  },
+  {
+   "char": "侲",
+   "block": "apoc_facility:kei_van[facing=south,paint=0,part=9]"
+  },
+  {
+   "char": "侳",
+   "block": "apoc_facility:kei_van[facing=south,paint=0,part=8]"
+  },
+  {
+   "char": "侴",
+   "block": "apoc_facility:kei_van[facing=south,paint=0,part=5]"
+  },
+  {
+   "char": "侵",
+   "block": "apoc_facility:kei_van[facing=south,paint=0,part=4]"
+  },
+  {
+   "char": "侶",
+   "block": "apoc_facility:kei_van[facing=south,paint=0,part=1]"
+  },
+  {
+   "char": "侷",
+   "block": "apoc_facility:kei_van[facing=south,paint=0,part=0]"
+  },
+  {
+   "char": "侸",
+   "block": "apoc_facility:kei_van[facing=south,paint=0,part=15]"
+  },
+  {
+   "char": "侹",
+   "block": "apoc_facility:kei_van[facing=south,paint=0,part=14]"
+  },
+  {
+   "char": "侺",
+   "block": "apoc_facility:kei_van[facing=south,paint=0,part=11]"
+  },
+  {
+   "char": "侻",
+   "block": "apoc_facility:kei_van[facing=south,paint=0,part=10]"
+  },
+  {
+   "char": "侼",
+   "block": "apoc_facility:kei_van[facing=south,paint=0,part=7]"
+  },
+  {
+   "char": "侽",
+   "block": "apoc_facility:kei_van[facing=south,paint=0,part=6]"
+  },
+  {
+   "char": "侾",
+   "block": "apoc_facility:kei_van[facing=south,paint=0,part=3]"
+  },
+  {
+   "char": "便",
+   "block": "apoc_facility:kei_van[facing=south,paint=0,part=2]"
+  },
+  {
+   "char": "俀",
+   "block": "apoc_facility:signal_arm[facing=east]"
+  },
+  {
+   "char": "俁",
+   "block": "apoc_facility:traffic_light[facing=east,kind=car]"
+  },
+  {
+   "char": "係",
+   "block": "apoc_facility:traffic_light[facing=west,kind=car]"
+  },
+  {
+   "char": "促",
+   "block": "apoc_facility:signal_arm[facing=west]"
+  },
+  {
+   "char": "俄",
+   "block": "apoc_facility:post_box[facing=south]"
+  },
+  {
+   "char": "俅",
+   "block": "apoc_facility:trash_bags[facing=north]"
+  },
+  {
+   "char": "俆",
+   "block": "apoc_facility:kei_car[facing=north,paint=1,part=0]"
+  },
+  {
+   "char": "俇",
+   "block": "apoc_facility:kei_car[facing=north,paint=1,part=1]"
+  },
+  {
+   "char": "俈",
+   "block": "apoc_facility:kei_car[facing=north,paint=1,part=4]"
+  },
+  {
+   "char": "俉",
+   "block": "apoc_facility:kei_car[facing=north,paint=1,part=5]"
+  },
+  {
+   "char": "俊",
+   "block": "apoc_facility:kei_car[facing=north,paint=1,part=8]"
+  },
+  {
+   "char": "俋",
+   "block": "apoc_facility:kei_car[facing=north,paint=1,part=9]"
+  },
+  {
+   "char": "俌",
+   "block": "apoc_facility:kei_car[facing=north,paint=1,part=12]"
+  },
+  {
+   "char": "俍",
+   "block": "apoc_facility:kei_car[facing=north,paint=1,part=13]"
+  },
+  {
+   "char": "俎",
+   "block": "apoc_facility:kei_car[facing=north,paint=1,part=2]"
+  },
+  {
+   "char": "俏",
+   "block": "apoc_facility:kei_car[facing=north,paint=1,part=3]"
+  },
+  {
+   "char": "俐",
+   "block": "apoc_facility:kei_car[facing=north,paint=1,part=6]"
+  },
+  {
+   "char": "俑",
+   "block": "apoc_facility:kei_car[facing=north,paint=1,part=7]"
+  },
+  {
+   "char": "俒",
+   "block": "apoc_facility:kei_car[facing=north,paint=1,part=10]"
+  },
+  {
+   "char": "俓",
+   "block": "apoc_facility:kei_car[facing=north,paint=1,part=11]"
+  },
+  {
+   "char": "俔",
+   "block": "apoc_facility:kei_car[facing=north,paint=1,part=14]"
+  },
+  {
+   "char": "俕",
+   "block": "apoc_facility:kei_car[facing=north,paint=1,part=15]"
+  },
+  {
+   "char": "俖",
+   "block": "apoc_facility:standing_board[facing=south]"
+  },
+  {
+   "char": "俗",
+   "block": "apoc_facility:washing_machine[facing=north]"
+  },
+  {
+   "char": "俘",
+   "block": "apoc_facility:planter[facing=south]"
+  },
+  {
+   "char": "俙",
+   "block": "apoc_facility:kei_truck[facing=west,paint=2,part=1]"
+  },
+  {
+   "char": "俚",
+   "block": "apoc_facility:kei_truck[facing=west,paint=2,part=5]"
+  },
+  {
+   "char": "俛",
+   "block": "apoc_facility:kei_truck[facing=west,paint=2,part=9]"
+  },
+  {
+   "char": "俜",
+   "block": "apoc_facility:kei_truck[facing=west,paint=2,part=13]"
+  },
+  {
+   "char": "保",
+   "block": "apoc_facility:kei_truck[facing=west,paint=2,part=0]"
+  },
+  {
+   "char": "俞",
+   "block": "apoc_facility:kei_truck[facing=west,paint=2,part=4]"
+  },
+  {
+   "char": "俟",
+   "block": "apoc_facility:kei_truck[facing=west,paint=2,part=8]"
+  },
+  {
+   "char": "俠",
+   "block": "apoc_facility:kei_truck[facing=west,paint=2,part=12]"
+  },
+  {
+   "char": "信",
+   "block": "apoc_facility:kei_truck[facing=west,paint=2,part=3]"
+  },
+  {
+   "char": "俢",
+   "block": "apoc_facility:kei_truck[facing=west,paint=2,part=7]"
+  },
+  {
+   "char": "俣",
+   "block": "apoc_facility:kei_truck[facing=west,paint=2,part=11]"
+  },
+  {
+   "char": "俤",
+   "block": "apoc_facility:kei_truck[facing=west,paint=2,part=15]"
+  },
+  {
+   "char": "俥",
+   "block": "apoc_facility:kei_truck[facing=west,paint=2,part=2]"
+  },
+  {
+   "char": "俦",
+   "block": "apoc_facility:kei_truck[facing=west,paint=2,part=6]"
+  },
+  {
+   "char": "俧",
+   "block": "apoc_facility:kei_truck[facing=west,paint=2,part=10]"
+  },
+  {
+   "char": "俨",
+   "block": "apoc_facility:kei_truck[facing=west,paint=2,part=14]"
+  },
+  {
+   "char": "俩",
+   "block": "apoc_facility:bar_stool[facing=north]"
+  },
+  {
+   "char": "俪",
+   "block": "apoc_facility:standing_board[facing=north]"
+  },
+  {
+   "char": "俫",
+   "block": "apoc_facility:utility_pole[facing=south,sheet=2]"
+  },
+  {
+   "char": "俬",
+   "block": "apoc_facility:lantern_red[facing=east]"
+  },
+  {
+   "char": "俭",
+   "block": "apoc_facility:utility_pole[facing=south,sheet=1]"
+  },
+  {
+   "char": "修",
+   "block": "apoc_facility:trash_bags[facing=west]"
+  },
+  {
+   "char": "俯",
+   "block": "apoc_facility:drink_machine_white[facing=east,part=0]"
+  },
+  {
+   "char": "俰",
+   "block": "apoc_facility:drink_machine_white[facing=east,part=1]"
+  },
+  {
+   "char": "俱",
+   "block": "apoc_facility:drink_machine_red[facing=east,part=0]"
+  },
+  {
+   "char": "俲",
+   "block": "apoc_facility:mall_trash_bin[facing=west]"
+  },
+  {
+   "char": "俳",
+   "block": "apoc_facility:drink_machine_red[facing=east,part=1]"
+  },
+  {
+   "char": "俴",
+   "block": "apoc_facility:washing_machine[facing=south]"
+  },
+  {
+   "char": "俵",
+   "block": "apoc_facility:laundry_rack[facing=north]"
+  },
+  {
+   "char": "俶",
+   "block": "apoc_facility:trash_bags[facing=east]"
+  },
+  {
+   "char": "俷",
+   "block": "apoc_facility:bicycle[facing=north,part=0]"
+  },
+  {
+   "char": "俸",
+   "block": "apoc_facility:bicycle[facing=north,part=1]"
+  },
+  {
+   "char": "俹",
+   "block": "apoc_facility:kei_car[facing=south,paint=1,part=13]"
+  },
+  {
+   "char": "俺",
+   "block": "apoc_facility:kei_car[facing=south,paint=1,part=12]"
+  },
+  {
+   "char": "俻",
+   "block": "apoc_facility:kei_car[facing=south,paint=1,part=9]"
+  },
+  {
+   "char": "俼",
+   "block": "apoc_facility:kei_car[facing=south,paint=1,part=8]"
+  },
+  {
+   "char": "俽",
+   "block": "apoc_facility:kei_car[facing=south,paint=1,part=5]"
+  },
+  {
+   "char": "俾",
+   "block": "apoc_facility:kei_car[facing=south,paint=1,part=4]"
+  },
+  {
+   "char": "俿",
+   "block": "apoc_facility:kei_car[facing=south,paint=1,part=1]"
+  },
+  {
+   "char": "倀",
+   "block": "apoc_facility:kei_car[facing=south,paint=1,part=0]"
+  },
+  {
+   "char": "倁",
+   "block": "apoc_facility:kei_car[facing=south,paint=1,part=15]"
+  },
+  {
+   "char": "倂",
+   "block": "apoc_facility:kei_car[facing=south,paint=1,part=14]"
+  },
+  {
+   "char": "倃",
+   "block": "apoc_facility:kei_car[facing=south,paint=1,part=11]"
+  },
+  {
+   "char": "倄",
+   "block": "apoc_facility:kei_car[facing=south,paint=1,part=10]"
+  },
+  {
+   "char": "倅",
+   "block": "apoc_facility:kei_car[facing=south,paint=1,part=7]"
+  },
+  {
+   "char": "倆",
+   "block": "apoc_facility:kei_car[facing=south,paint=1,part=6]"
+  },
+  {
+   "char": "倇",
+   "block": "apoc_facility:kei_car[facing=south,paint=1,part=3]"
+  },
+  {
+   "char": "倈",
+   "block": "apoc_facility:kei_car[facing=south,paint=1,part=2]"
+  },
+  {
+   "char": "倉",
+   "block": "minecraft:cave_air"
+  },
+  {
+   "char": "倊",
+   "block": "apoc_facility:town_block_wall"
+  },
+  {
+   "char": "個",
+   "block": "apoc_facility:asphalt_slab[type=bottom]"
+  },
+  {
+   "char": "倌",
+   "block": "apoc_facility:guard_pipe[facing=north]"
+  },
+  {
+   "char": "倍",
+   "block": "apoc_facility:guard_pipe[facing=south]"
+  },
+  {
+   "char": "倎",
+   "block": "apoc_facility:traffic_barrier[facing=west]"
+  },
+  {
+   "char": "倏",
+   "block": "apoc_facility:weathered_concrete_stairs[facing=west,half=bottom,shape=straight]"
+  },
+  {
+   "char": "倐",
+   "block": "apoc_facility:garden_hedge"
+  },
+  {
+   "char": "們",
+   "block": "apoc_facility:trash_cage[facing=north]"
+  },
+  {
+   "char": "倒",
+   "block": "apoc_facility:utility_pole[facing=west,sheet=4]"
+  },
+  {
+   "char": "倓",
+   "block": "apoc_facility:utility_pole[facing=east,sheet=3]"
+  },
+  {
+   "char": "倔",
+   "blocks": [
+    {
+     "random": 28,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[south=true]"
+    }
+   ]
+  },
+  {
+   "char": "倕",
+   "blocks": [
+    {
+     "random": 28,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[east=true]"
+    }
+   ]
+  },
+  {
+   "char": "倖",
+   "blocks": [
+    {
+     "random": 28,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[west=true]"
+    }
+   ]
+  },
+  {
+   "char": "倗",
+   "blocks": [
+    {
+     "random": 28,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[north=true]"
+    }
+   ]
+  },
+  {
+   "char": "倘",
+   "blocks": [
+    {
+     "random": 43,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[south=true]"
+    }
+   ]
+  },
+  {
+   "char": "候",
+   "blocks": [
+    {
+     "random": 43,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[east=true]"
+    }
+   ]
+  },
+  {
+   "char": "倚",
+   "blocks": [
+    {
+     "random": 43,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[west=true]"
+    }
+   ]
+  },
+  {
+   "char": "倛",
+   "blocks": [
+    {
+     "random": 43,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[north=true]"
+    }
+   ]
+  },
+  {
+   "char": "倜",
+   "blocks": [
+    {
+     "random": 57,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[south=true]"
+    }
+   ]
+  },
+  {
+   "char": "倝",
+   "blocks": [
+    {
+     "random": 57,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[east=true]"
+    }
+   ]
+  },
+  {
+   "char": "倞",
+   "blocks": [
+    {
+     "random": 57,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[west=true]"
+    }
+   ]
+  },
+  {
+   "char": "借",
+   "blocks": [
+    {
+     "random": 57,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[north=true]"
+    }
+   ]
+  },
+  {
+   "char": "倠",
+   "blocks": [
+    {
+     "random": 71,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[south=true]"
+    }
+   ]
+  },
+  {
+   "char": "倡",
+   "blocks": [
+    {
+     "random": 71,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[east=true]"
+    }
+   ]
+  },
+  {
+   "char": "倢",
+   "blocks": [
+    {
+     "random": 71,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[west=true]"
+    }
+   ]
+  },
+  {
+   "char": "倣",
+   "blocks": [
+    {
+     "random": 71,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[north=true]"
+    }
+   ]
+  },
+  {
+   "char": "値",
+   "blocks": [
+    {
+     "random": 85,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[south=true]"
+    }
+   ]
+  },
+  {
+   "char": "倥",
+   "blocks": [
+    {
+     "random": 85,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[east=true]"
+    }
+   ]
+  },
+  {
+   "char": "倦",
+   "blocks": [
+    {
+     "random": 85,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[west=true]"
+    }
+   ]
+  },
+  {
+   "char": "倧",
+   "blocks": [
+    {
+     "random": 85,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[north=true]"
+    }
+   ]
+  },
+  {
+   "char": "倨",
+   "blocks": [
+    {
+     "random": 100,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[south=true]"
+    }
+   ]
+  },
+  {
+   "char": "倩",
+   "blocks": [
+    {
+     "random": 100,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[east=true]"
+    }
+   ]
+  },
+  {
+   "char": "倪",
+   "blocks": [
+    {
+     "random": 100,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[west=true]"
+    }
+   ]
+  },
+  {
+   "char": "倫",
+   "blocks": [
+    {
+     "random": 100,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[north=true]"
+    }
+   ]
+  },
+  {
+   "char": "倬",
+   "blocks": [
+    {
+     "random": 114,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[south=true]"
+    }
+   ]
+  },
+  {
+   "char": "倭",
+   "blocks": [
+    {
+     "random": 114,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[east=true]"
+    }
+   ]
+  },
+  {
+   "char": "倮",
+   "blocks": [
+    {
+     "random": 114,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[west=true]"
+    }
+   ]
+  },
+  {
+   "char": "倯",
+   "blocks": [
+    {
+     "random": 114,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[north=true]"
+    }
+   ]
+  },
+  {
+   "char": "倰",
+   "blocks": [
+    {
+     "random": 115,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[south=true]"
+    }
+   ]
+  },
+  {
+   "char": "倱",
+   "blocks": [
+    {
+     "random": 115,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[east=true]"
+    }
+   ]
+  },
+  {
+   "char": "倲",
+   "blocks": [
+    {
+     "random": 115,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[west=true]"
+    }
+   ]
+  },
+  {
+   "char": "倳",
+   "blocks": [
+    {
+     "random": 115,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[north=true]"
+    }
+   ]
+  },
+  {
+   "char": "倴",
+   "block": "apoc_facility:ivy_hanging[facing=east]"
+  },
+  {
+   "char": "倵",
+   "blocks": [
+    {
+     "random": 116,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[south=true]"
+    }
+   ]
+  },
+  {
+   "char": "倶",
+   "blocks": [
+    {
+     "random": 116,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[east=true]"
+    }
+   ]
+  },
+  {
+   "char": "倷",
+   "blocks": [
+    {
+     "random": 116,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[west=true]"
+    }
+   ]
+  },
+  {
+   "char": "倸",
+   "blocks": [
+    {
+     "random": 116,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[north=true]"
+    }
+   ]
+  },
+  {
+   "char": "倹",
+   "block": "apoc_facility:ivy_hanging[facing=north]"
+  },
+  {
+   "char": "债",
+   "block": "apoc_facility:caged_ladder[facing=east]"
+  },
+  {
+   "char": "倻",
+   "block": "apoc_facility:road_line_dashed[facing=east]"
+  },
+  {
+   "char": "值",
+   "block": "apoc_facility:highway_parapet[facing=north]"
+  },
+  {
+   "char": "倽",
+   "block": "apoc_facility:kei_truck[facing=west,paint=3,part=1]"
+  },
+  {
+   "char": "倾",
+   "block": "apoc_facility:kei_truck[facing=west,paint=3,part=5]"
+  },
+  {
+   "char": "倿",
+   "block": "apoc_facility:kei_truck[facing=west,paint=3,part=9]"
+  },
+  {
+   "char": "偀",
+   "block": "apoc_facility:kei_truck[facing=west,paint=3,part=13]"
+  },
+  {
+   "char": "偁",
+   "block": "apoc_facility:kei_truck[facing=west,paint=3,part=0]"
+  },
+  {
+   "char": "偂",
+   "block": "apoc_facility:kei_truck[facing=west,paint=3,part=4]"
+  },
+  {
+   "char": "偃",
+   "block": "apoc_facility:kei_truck[facing=west,paint=3,part=8]"
+  },
+  {
+   "char": "偄",
+   "block": "apoc_facility:kei_truck[facing=west,paint=3,part=12]"
+  },
+  {
+   "char": "偅",
+   "block": "apoc_facility:highway_parapet[facing=south]"
+  },
+  {
+   "char": "偆",
+   "block": "apoc_facility:kei_truck[facing=west,paint=3,part=3]"
+  },
+  {
+   "char": "假",
+   "block": "apoc_facility:kei_truck[facing=west,paint=3,part=7]"
+  },
+  {
+   "char": "偈",
+   "block": "apoc_facility:kei_truck[facing=west,paint=3,part=11]"
+  },
+  {
+   "char": "偉",
+   "block": "apoc_facility:kei_truck[facing=west,paint=3,part=15]"
+  },
+  {
+   "char": "偊",
+   "block": "apoc_facility:kei_truck[facing=west,paint=3,part=2]"
+  },
+  {
+   "char": "偋",
+   "block": "apoc_facility:kei_truck[facing=west,paint=3,part=6]"
+  },
+  {
+   "char": "偌",
+   "block": "apoc_facility:kei_truck[facing=west,paint=3,part=10]"
+  },
+  {
+   "char": "偍",
+   "block": "apoc_facility:kei_truck[facing=west,paint=3,part=14]"
+  },
+  {
+   "char": "偎",
+   "block": "apoc_facility:caution_a_frame[facing=south]"
+  },
+  {
+   "char": "偏",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=1,part=12]"
+  },
+  {
+   "char": "偐",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=1,part=8]"
+  },
+  {
+   "char": "偑",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=1,part=4]"
+  },
+  {
+   "char": "偒",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=1,part=0]"
+  },
+  {
+   "char": "偓",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=1,part=13]"
+  },
+  {
+   "char": "偔",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=1,part=9]"
+  },
+  {
+   "char": "偕",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=1,part=5]"
+  },
+  {
+   "char": "偖",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=1,part=1]"
+  },
+  {
+   "char": "偗",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=1,part=14]"
+  },
+  {
+   "char": "偘",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=1,part=10]"
+  },
+  {
+   "char": "偙",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=1,part=6]"
+  },
+  {
+   "char": "做",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=1,part=2]"
+  },
+  {
+   "char": "偛",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=1,part=15]"
+  },
+  {
+   "char": "停",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=1,part=11]"
+  },
+  {
+   "char": "偝",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=1,part=7]"
+  },
+  {
+   "char": "偞",
+   "block": "apoc_facility:sedan_wreck[facing=east,paint=1,part=3]"
+  },
+  {
+   "char": "偟",
+   "block": "apoc_facility:street_lamp_head[facing=south]"
+  },
+  {
+   "char": "偠",
+   "block": "apoc_facility:kei_truck[facing=east,paint=2,part=12]"
+  },
+  {
+   "char": "偡",
+   "block": "apoc_facility:kei_truck[facing=east,paint=2,part=8]"
+  },
+  {
+   "char": "偢",
+   "block": "apoc_facility:kei_truck[facing=east,paint=2,part=4]"
+  },
+  {
+   "char": "偣",
+   "block": "apoc_facility:kei_truck[facing=east,paint=2,part=0]"
+  },
+  {
+   "char": "偤",
+   "block": "apoc_facility:kei_truck[facing=east,paint=2,part=13]"
+  },
+  {
+   "char": "健",
+   "block": "apoc_facility:kei_truck[facing=east,paint=2,part=9]"
+  },
+  {
+   "char": "偦",
+   "block": "apoc_facility:kei_truck[facing=east,paint=2,part=5]"
+  },
+  {
+   "char": "偧",
+   "block": "apoc_facility:kei_truck[facing=east,paint=2,part=1]"
+  },
+  {
+   "char": "偨",
+   "block": "apoc_facility:kei_truck[facing=east,paint=2,part=14]"
+  },
+  {
+   "char": "偩",
+   "block": "apoc_facility:kei_truck[facing=east,paint=2,part=10]"
+  },
+  {
+   "char": "偪",
+   "block": "apoc_facility:kei_truck[facing=east,paint=2,part=6]"
+  },
+  {
+   "char": "偫",
+   "block": "apoc_facility:kei_truck[facing=east,paint=2,part=2]"
+  },
+  {
+   "char": "偬",
+   "block": "apoc_facility:kei_truck[facing=east,paint=2,part=15]"
+  },
+  {
+   "char": "偭",
+   "block": "apoc_facility:kei_truck[facing=east,paint=2,part=11]"
+  },
+  {
+   "char": "偮",
+   "block": "apoc_facility:kei_truck[facing=east,paint=2,part=7]"
+  },
+  {
+   "char": "偯",
+   "block": "apoc_facility:kei_truck[facing=east,paint=2,part=3]"
+  },
+  {
+   "char": "偰",
+   "block": "apoc_facility:jersey_barrier[facing=east]"
+  },
+  {
+   "char": "偱",
+   "block": "apoc_facility:razor_wire[facing=east]"
+  },
+  {
+   "char": "偲",
+   "block": "apoc_facility:futon[facing=east,part=1]"
+  },
+  {
+   "char": "偳",
+   "block": "apoc_facility:futon[facing=east,part=0]"
+  },
+  {
+   "char": "側",
+   "block": "apoc_facility:low_table[facing=north]"
+  },
+  {
+   "char": "偵",
+   "block": "apoc_facility:cardboard_boxes[facing=north]"
+  },
+  {
+   "char": "偶",
+   "block": "apoc_facility:gantry_sign_green[facing=west,part=2]"
+  },
+  {
+   "char": "偷",
+   "block": "apoc_facility:gantry_sign_green[facing=west,part=1]"
+  },
+  {
+   "char": "偸",
+   "block": "apoc_facility:gantry_sign_green[facing=west,part=0]"
+  },
+  {
+   "char": "偹",
+   "block": "apoc_facility:gantry_sign_blue[facing=east,part=0]"
+  },
+  {
+   "char": "偺",
+   "block": "apoc_facility:gantry_sign_blue[facing=east,part=1]"
+  },
+  {
+   "char": "偻",
+   "block": "apoc_facility:gantry_sign_blue[facing=east,part=2]"
+  },
+  {
+   "char": "偼",
+   "block": "apoc_facility:gantry_sign_green[facing=west,part=5]"
+  },
+  {
+   "char": "偽",
+   "block": "apoc_facility:gantry_sign_green[facing=west,part=4]"
+  },
+  {
+   "char": "偾",
+   "block": "apoc_facility:gantry_sign_green[facing=west,part=3]"
+  },
+  {
+   "char": "偿",
+   "block": "apoc_facility:gantry_sign_blue[facing=east,part=3]"
+  },
+  {
+   "char": "傀",
+   "block": "apoc_facility:gantry_sign_blue[facing=east,part=4]"
+  },
+  {
+   "char": "傁",
+   "block": "apoc_facility:gantry_sign_blue[facing=east,part=5]"
+  },
+  {
+   "char": "傂",
+   "block": "apoc_facility:silver_grass[facing=east,part=0]"
+  },
+  {
+   "char": "傃",
+   "block": "apoc_facility:silver_grass[facing=west,part=0]"
+  },
+  {
+   "char": "傄",
+   "block": "apoc_facility:silver_grass[facing=south,part=0]"
+  },
+  {
+   "char": "傅",
+   "block": "apoc_facility:silver_grass[facing=north,part=0]"
+  },
+  {
+   "char": "傆",
+   "block": "apoc_facility:silver_grass[facing=east,part=1]"
+  },
+  {
+   "char": "傇",
+   "block": "apoc_facility:silver_grass[facing=west,part=1]"
+  },
+  {
+   "char": "傈",
+   "block": "apoc_facility:silver_grass[facing=south,part=1]"
+  },
+  {
+   "char": "傉",
+   "block": "apoc_facility:silver_grass[facing=north,part=1]"
+  },
+  {
+   "char": "傊",
+   "block": "apoc_facility:corrugated_sheet[facing=south]"
+  },
+  {
+   "char": "傋",
+   "block": "apoc_facility:corrugated_sheet[facing=north]"
+  },
+  {
+   "char": "傌",
+   "block": "apoc_facility:balcony_panel[facing=south]"
+  },
+  {
+   "char": "傍",
+   "block": "apoc_facility:balcony_panel[facing=north]"
+  },
+  {
+   "char": "傎",
+   "block": "apoc_facility:rebar_burst[facing=down]"
+  },
+  {
+   "char": "傏",
+   "block": "apoc_facility:traffic_barrier[facing=east]"
+  },
+  {
+   "char": "傐",
+   "blocks": [
+    {
+     "random": 37,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[south=true]"
+    }
+   ]
+  },
+  {
+   "char": "傑",
+   "blocks": [
+    {
+     "random": 37,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[north=true]"
+    }
+   ]
+  },
+  {
+   "char": "傒",
+   "block": "apoc_facility:trash_bags[facing=south]"
+  },
+  {
+   "char": "傓",
+   "blocks": [
+    {
+     "random": 55,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[south=true]"
+    }
+   ]
+  },
+  {
+   "char": "傔",
+   "block": "apoc_facility:roof_debris[facing=south]"
+  },
+  {
+   "char": "傕",
+   "blocks": [
+    {
+     "random": 55,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[north=true]"
+    }
+   ]
+  },
+  {
+   "char": "傖",
+   "block": "apoc_facility:roof_debris[facing=west]"
+  },
+  {
+   "char": "傗",
+   "blocks": [
+    {
+     "random": 73,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[south=true]"
+    }
+   ]
+  },
+  {
+   "char": "傘",
+   "blocks": [
+    {
+     "random": 73,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[north=true]"
+    }
+   ]
+  },
+  {
+   "char": "備",
+   "block": "apoc_facility:roof_debris[facing=north]"
+  },
+  {
+   "char": "傚",
+   "blocks": [
+    {
+     "random": 91,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[south=true]"
+    }
+   ]
+  },
+  {
+   "char": "傛",
+   "blocks": [
+    {
+     "random": 91,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[north=true]"
+    }
+   ]
+  },
+  {
+   "char": "傜",
+   "blocks": [
+    {
+     "random": 110,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[south=true]"
+    }
+   ]
+  },
+  {
+   "char": "傝",
+   "blocks": [
+    {
+     "random": 110,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[north=true]"
+    }
+   ]
+  },
+  {
+   "char": "傞",
+   "blocks": [
+    {
+     "random": 112,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[south=true]"
+    }
+   ]
+  },
+  {
+   "char": "傟",
+   "blocks": [
+    {
+     "random": 112,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[north=true]"
+    }
+   ]
+  },
+  {
+   "char": "傠",
+   "block": "apoc_facility:roof_debris[facing=east]"
+  },
+  {
+   "char": "傡",
+   "block": "apoc_facility:jersey_barrier[facing=south]"
+  },
+  {
+   "char": "傢",
+   "block": "apoc_facility:wood_debris[facing=south]"
+  },
+  {
+   "char": "傣",
+   "block": "apoc_facility:gantry_sign_green[facing=east,part=0]"
+  },
+  {
+   "char": "傤",
+   "block": "apoc_facility:gantry_sign_green[facing=east,part=1]"
+  },
+  {
+   "char": "傥",
+   "block": "apoc_facility:gantry_sign_green[facing=east,part=2]"
+  },
+  {
+   "char": "傦",
+   "block": "apoc_facility:gantry_sign_green[facing=east,part=3]"
+  },
+  {
+   "char": "傧",
+   "block": "apoc_facility:gantry_sign_green[facing=east,part=4]"
+  },
+  {
+   "char": "储",
+   "block": "apoc_facility:gantry_sign_green[facing=east,part=5]"
+  },
+  {
+   "char": "傩",
+   "block": "apoc_facility:cardboard_boxes[facing=west]"
+  },
+  {
+   "char": "傪",
+   "block": "apoc_facility:cardboard_boxes[facing=east]"
+  },
+  {
+   "char": "傫",
+   "block": "apoc_facility:bicycle[facing=south,part=1]"
+  },
+  {
+   "char": "催",
+   "block": "apoc_facility:bicycle[facing=south,part=0]"
+  },
+  {
+   "char": "傭",
+   "block": "apoc_facility:gantry_steel_truss"
+  },
+  {
+   "char": "傮",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=2,part=1]"
+  },
+  {
+   "char": "傯",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=2,part=5]"
+  },
+  {
+   "char": "傰",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=2,part=9]"
+  },
+  {
+   "char": "傱",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=2,part=13]"
+  },
+  {
+   "char": "傲",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=2,part=0]"
+  },
+  {
+   "char": "傳",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=2,part=4]"
+  },
+  {
+   "char": "傴",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=2,part=8]"
+  },
+  {
+   "char": "債",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=2,part=12]"
+  },
+  {
+   "char": "傶",
+   "block": "apoc_facility:trash_cage[facing=south]"
+  },
+  {
+   "char": "傷",
+   "block": "apoc_facility:drink_machine_red[facing=north,part=0]"
+  },
+  {
+   "char": "傸",
+   "block": "apoc_facility:steel_stairs[facing=east,half=bottom,shape=straight]"
+  },
+  {
+   "char": "傹",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=2,part=3]"
+  },
+  {
+   "char": "傺",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=2,part=7]"
+  },
+  {
+   "char": "傻",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=2,part=11]"
+  },
+  {
+   "char": "傼",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=2,part=15]"
+  },
+  {
+   "char": "傽",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=2,part=2]"
+  },
+  {
+   "char": "傾",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=2,part=6]"
+  },
+  {
+   "char": "傿",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=2,part=10]"
+  },
+  {
+   "char": "僀",
+   "block": "apoc_facility:sedan_wreck[facing=west,paint=2,part=14]"
+  },
+  {
+   "char": "僁",
+   "block": "apoc_facility:drink_machine_red[facing=north,part=1]"
+  },
+  {
+   "char": "僂",
+   "block": "apoc_facility:steel_stairs[facing=west,half=bottom,shape=straight]"
+  },
+  {
+   "char": "僃",
+   "block": "apoc_facility:guard_pipe[facing=east]"
+  },
+  {
+   "char": "僄",
+   "block": "apoc_facility:kei_van[facing=west,paint=2,part=1]"
+  },
+  {
+   "char": "僅",
+   "block": "apoc_facility:kei_van[facing=west,paint=2,part=5]"
+  },
+  {
+   "char": "僆",
+   "block": "apoc_facility:kei_van[facing=west,paint=2,part=9]"
+  },
+  {
+   "char": "僇",
+   "block": "apoc_facility:kei_van[facing=west,paint=2,part=13]"
+  },
+  {
+   "char": "僈",
+   "block": "apoc_facility:kei_van[facing=west,paint=2,part=0]"
+  },
+  {
+   "char": "僉",
+   "block": "apoc_facility:kei_van[facing=west,paint=2,part=4]"
+  },
+  {
+   "char": "僊",
+   "block": "apoc_facility:kei_van[facing=west,paint=2,part=8]"
+  },
+  {
+   "char": "僋",
+   "block": "apoc_facility:kei_van[facing=west,paint=2,part=12]"
+  },
+  {
+   "char": "僌",
+   "block": "apoc_facility:kei_van[facing=west,paint=2,part=3]"
+  },
+  {
+   "char": "働",
+   "block": "apoc_facility:kei_van[facing=west,paint=2,part=7]"
+  },
+  {
+   "char": "僎",
+   "block": "apoc_facility:kei_van[facing=west,paint=2,part=11]"
+  },
+  {
+   "char": "像",
+   "block": "apoc_facility:kei_van[facing=west,paint=2,part=15]"
+  },
+  {
+   "char": "僐",
+   "block": "apoc_facility:kei_van[facing=west,paint=2,part=2]"
+  },
+  {
+   "char": "僑",
+   "block": "apoc_facility:kei_van[facing=west,paint=2,part=6]"
+  },
+  {
+   "char": "僒",
+   "block": "apoc_facility:kei_van[facing=west,paint=2,part=10]"
+  },
+  {
+   "char": "僓",
+   "block": "apoc_facility:kei_van[facing=west,paint=2,part=14]"
+  },
+  {
+   "char": "僔",
+   "block": "apoc_facility:town_corrugated_blue"
+  },
+  {
+   "char": "僕",
+   "block": "apoc_facility:sleeping_bag[facing=south]"
+  },
+  {
+   "char": "僖",
+   "block": "apoc_facility:water_jerrycan[facing=south]"
+  },
+  {
+   "char": "僗",
+   "block": "apoc_facility:laundry_rack[facing=west]"
+  },
+  {
+   "char": "僘",
+   "block": "apoc_facility:folding_chair[facing=east]"
+  },
+  {
+   "char": "僙",
+   "block": "apoc_facility:field_stove[facing=west]"
+  },
+  {
+   "char": "僚",
+   "block": "apoc_facility:shopping_cart[facing=south]"
+  },
+  {
+   "char": "僛",
+   "block": "apoc_facility:shopping_cart[facing=west]"
+  },
+  {
+   "char": "僜",
+   "block": "apoc_facility:floor_cushion[facing=north]"
+  },
+  {
+   "char": "僝",
+   "block": "apoc_facility:town_corrugated_rust"
+  },
+  {
+   "char": "僞",
+   "block": "apoc_facility:ration_box[facing=north]"
+  },
+  {
+   "char": "僟",
+   "block": "apoc_facility:sleeping_bag[facing=north]"
+  },
+  {
+   "char": "僠",
+   "block": "apoc_facility:quarantine_strip_curtain[facing=south]"
+  },
+  {
+   "char": "僡",
+   "block": "apoc_facility:quarantine_strip_curtain[facing=north]"
+  },
+  {
+   "char": "僢",
+   "block": "apoc_facility:roof_tin_red_slab[type=bottom]"
+  },
+  {
+   "char": "僣",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=1,part=13]"
+  },
+  {
+   "char": "僤",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=1,part=12]"
+  },
+  {
+   "char": "僥",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=1,part=9]"
+  },
+  {
+   "char": "僦",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=1,part=8]"
+  },
+  {
+   "char": "僧",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=1,part=5]"
+  },
+  {
+   "char": "僨",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=1,part=4]"
+  },
+  {
+   "char": "僩",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=1,part=1]"
+  },
+  {
+   "char": "僪",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=1,part=0]"
+  },
+  {
+   "char": "僫",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=1,part=15]"
+  },
+  {
+   "char": "僬",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=1,part=14]"
+  },
+  {
+   "char": "僭",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=1,part=11]"
+  },
+  {
+   "char": "僮",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=1,part=10]"
+  },
+  {
+   "char": "僯",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=1,part=7]"
+  },
+  {
+   "char": "僰",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=1,part=6]"
+  },
+  {
+   "char": "僱",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=1,part=3]"
+  },
+  {
+   "char": "僲",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=1,part=2]"
+  },
+  {
+   "char": "僳",
+   "block": "apoc_facility:highway_parapet[facing=east]"
+  },
+  {
+   "char": "僴",
+   "block": "apoc_facility:kei_van[facing=north,paint=0,part=0]"
+  },
+  {
+   "char": "僵",
+   "block": "apoc_facility:kei_van[facing=north,paint=0,part=1]"
+  },
+  {
+   "char": "僶",
+   "block": "apoc_facility:kei_van[facing=north,paint=0,part=4]"
+  },
+  {
+   "char": "僷",
+   "block": "apoc_facility:kei_van[facing=north,paint=0,part=5]"
+  },
+  {
+   "char": "僸",
+   "block": "apoc_facility:kei_van[facing=north,paint=0,part=8]"
+  },
+  {
+   "char": "價",
+   "block": "apoc_facility:kei_van[facing=north,paint=0,part=9]"
+  },
+  {
+   "char": "僺",
+   "block": "apoc_facility:kei_van[facing=north,paint=0,part=12]"
+  },
+  {
+   "char": "僻",
+   "block": "apoc_facility:kei_van[facing=north,paint=0,part=13]"
+  },
+  {
+   "char": "僼",
+   "block": "apoc_facility:kei_van[facing=north,paint=0,part=2]"
+  },
+  {
+   "char": "僽",
+   "block": "apoc_facility:kei_van[facing=north,paint=0,part=3]"
+  },
+  {
+   "char": "僾",
+   "block": "apoc_facility:kei_van[facing=north,paint=0,part=6]"
+  },
+  {
+   "char": "僿",
+   "block": "apoc_facility:kei_van[facing=north,paint=0,part=7]"
+  },
+  {
+   "char": "儀",
+   "block": "apoc_facility:kei_van[facing=north,paint=0,part=10]"
+  },
+  {
+   "char": "儁",
+   "block": "apoc_facility:kei_van[facing=north,paint=0,part=11]"
+  },
+  {
+   "char": "儂",
+   "block": "apoc_facility:kei_van[facing=north,paint=0,part=14]"
+  },
+  {
+   "char": "儃",
+   "block": "apoc_facility:kei_van[facing=north,paint=0,part=15]"
+  },
+  {
+   "char": "億",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=13]"
+  },
+  {
+   "char": "儅",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=12]"
+  },
+  {
+   "char": "儆",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=9]"
+  },
+  {
+   "char": "儇",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=8]"
+  },
+  {
+   "char": "儈",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=5]"
+  },
+  {
+   "char": "儉",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=4]"
+  },
+  {
+   "char": "儊",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=1]"
+  },
+  {
+   "char": "儋",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=0]"
+  },
+  {
+   "char": "儌",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=15]"
+  },
+  {
+   "char": "儍",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=14]"
+  },
+  {
+   "char": "儎",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=11]"
+  },
+  {
+   "char": "儏",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=10]"
+  },
+  {
+   "char": "儐",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=7]"
+  },
+  {
+   "char": "儑",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=6]"
+  },
+  {
+   "char": "儒",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=3]"
+  },
+  {
+   "char": "儓",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=2]"
+  },
+  {
+   "char": "儔",
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=13]"
+  },
+  {
+   "char": "儕",
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=12]"
+  },
+  {
+   "char": "儖",
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=9]"
+  },
+  {
+   "char": "儗",
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=8]"
+  },
+  {
+   "char": "儘",
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=5]"
+  },
+  {
+   "char": "儙",
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=4]"
+  },
+  {
+   "char": "儚",
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=1]"
+  },
+  {
+   "char": "儛",
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=0]"
+  },
+  {
+   "char": "儜",
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=15]"
+  },
+  {
+   "char": "儝",
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=14]"
+  },
+  {
+   "char": "儞",
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=11]"
+  },
+  {
+   "char": "償",
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=10]"
+  },
+  {
+   "char": "儠",
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=7]"
+  },
+  {
+   "char": "儡",
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=6]"
+  },
+  {
+   "char": "儢",
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=3]"
+  },
+  {
+   "char": "儣",
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=2]"
+  },
+  {
+   "char": "儤",
+   "block": "apoc_facility:sidewalk_paver_slab[type=bottom]"
+  },
+  {
+   "char": "儥",
+   "block": "apoc_facility:mall_ceiling_light[facing=north,state=off]"
+  },
+  {
+   "char": "儦",
+   "block": "apoc_facility:weathered_concrete_wall[east=low,north=none,south=none,up=true,west=none]"
+  },
+  {
+   "char": "儧",
+   "block": "apoc_facility:weathered_concrete_wall[east=low,north=none,south=none,up=true,west=low]"
+  },
+  {
+   "char": "儨",
+   "block": "apoc_facility:weathered_concrete_wall[east=low,north=none,south=low,up=true,west=low]"
+  },
+  {
+   "char": "儩",
+   "block": "apoc_facility:weathered_concrete_wall[east=none,north=none,south=none,up=true,west=low]"
+  },
+  {
+   "char": "優",
+   "block": "apoc_facility:weathered_concrete_wall[east=low,north=low,south=none,up=true,west=low]"
+  },
+  {
+   "char": "儫",
+   "block": "apoc_facility:weathered_concrete_wall[east=low,north=none,south=low,up=true,west=none]"
+  },
+  {
+   "char": "儬",
+   "block": "apoc_facility:town_turf"
+  },
+  {
+   "char": "儭",
+   "block": "apoc_facility:weathered_concrete_stairs[facing=north,half=bottom,shape=straight]"
+  },
+  {
+   "char": "儮",
+   "block": "apoc_facility:downpipe[facing=east]"
+  },
+  {
+   "char": "儯",
+   "block": "apoc_facility:ivy[east=false,north=false,south=false,up=false,west=true]"
+  },
+  {
+   "char": "儰",
+   "block": "apoc_facility:town_soil"
+  },
+  {
+   "char": "儱",
+   "block": "apoc_facility:ac_outdoor_unit[facing=east]"
+  },
+  {
+   "char": "儲",
+   "block": "apoc_facility:planter[facing=east]"
+  },
+  {
+   "char": "儳",
+   "block": "apoc_facility:steel_post[axis=y]"
+  },
+  {
+   "char": "儴",
+   "block": "apoc_facility:laundry_rack[facing=east]"
+  },
+  {
+   "char": "儵",
+   "block": "apoc_facility:town_trunk[axis=y]"
+  },
+  {
+   "char": "儶",
+   "block": "apoc_facility:town_leaves"
+  },
+  {
+   "char": "儷",
+   "block": "apoc_facility:roof_tile_grey_slab[type=top]"
+  },
+  {
+   "char": "儸",
+   "block": "apoc_facility:roof_tile_grey_slab[type=bottom]"
+  },
+  {
+   "char": "儹",
+   "block": "apoc_facility:town_leaves_pine"
+  },
+  {
+   "char": "儺",
+   "block": "apoc_facility:roof_tin_red_slab[type=top]"
+  },
+  {
+   "char": "儻",
+   "block": "apoc_facility:weathered_concrete_slab[type=top]"
+  },
+  {
+   "char": "儼",
+   "block": "apoc_facility:weathered_concrete_slab[type=bottom]"
+  },
+  {
+   "char": "儽",
+   "block": "apoc_facility:kei_van[facing=south,paint=2,part=13]"
+  },
+  {
+   "char": "儾",
+   "block": "apoc_facility:kei_van[facing=south,paint=2,part=12]"
+  },
+  {
+   "char": "儿",
+   "block": "apoc_facility:kei_van[facing=south,paint=2,part=9]"
+  },
+  {
+   "char": "兀",
+   "block": "apoc_facility:kei_van[facing=south,paint=2,part=8]"
+  },
+  {
+   "char": "允",
+   "block": "apoc_facility:kei_van[facing=south,paint=2,part=5]"
+  },
+  {
+   "char": "兂",
+   "block": "apoc_facility:kei_van[facing=south,paint=2,part=4]"
+  },
+  {
+   "char": "元",
+   "block": "apoc_facility:kei_van[facing=south,paint=2,part=1]"
+  },
+  {
+   "char": "兄",
+   "block": "apoc_facility:kei_van[facing=south,paint=2,part=0]"
+  },
+  {
+   "char": "充",
+   "block": "apoc_facility:kei_van[facing=south,paint=2,part=15]"
+  },
+  {
+   "char": "兆",
+   "block": "apoc_facility:kei_van[facing=south,paint=2,part=14]"
+  },
+  {
+   "char": "兇",
+   "block": "apoc_facility:kei_van[facing=south,paint=2,part=11]"
+  },
+  {
+   "char": "先",
+   "block": "apoc_facility:kei_van[facing=south,paint=2,part=10]"
+  },
+  {
+   "char": "光",
+   "block": "apoc_facility:kei_van[facing=south,paint=2,part=7]"
+  },
+  {
+   "char": "兊",
+   "block": "apoc_facility:kei_van[facing=south,paint=2,part=6]"
+  },
+  {
+   "char": "克",
+   "block": "apoc_facility:kei_van[facing=south,paint=2,part=3]"
+  },
+  {
+   "char": "兌",
+   "block": "apoc_facility:kei_van[facing=south,paint=2,part=2]"
+  },
+  {
+   "char": "免",
+   "block": "apoc_facility:town_plaster_grey_worn"
+  },
+  {
+   "char": "兎",
+   "block": "apoc_facility:pier_timber_planks"
+  },
+  {
+   "char": "兏",
+   "block": "apoc_facility:kei_truck[facing=south,paint=3,part=13]"
+  },
+  {
+   "char": "児",
+   "block": "apoc_facility:kei_truck[facing=south,paint=3,part=12]"
+  },
+  {
+   "char": "兑",
+   "block": "apoc_facility:kei_truck[facing=south,paint=3,part=9]"
+  },
+  {
+   "char": "兒",
+   "block": "apoc_facility:kei_truck[facing=south,paint=3,part=8]"
+  },
+  {
+   "char": "兓",
+   "block": "apoc_facility:kei_truck[facing=south,paint=3,part=5]"
+  },
+  {
+   "char": "兔",
+   "block": "apoc_facility:kei_truck[facing=south,paint=3,part=4]"
+  },
+  {
+   "char": "兕",
+   "block": "apoc_facility:kei_truck[facing=south,paint=3,part=1]"
+  },
+  {
+   "char": "兖",
+   "block": "apoc_facility:kei_truck[facing=south,paint=3,part=0]"
+  },
+  {
+   "char": "兗",
+   "block": "apoc_facility:kei_truck[facing=south,paint=3,part=15]"
+  },
+  {
+   "char": "兘",
+   "block": "apoc_facility:kei_truck[facing=south,paint=3,part=14]"
+  },
+  {
+   "char": "兙",
+   "block": "apoc_facility:kei_truck[facing=south,paint=3,part=11]"
+  },
+  {
+   "char": "党",
+   "block": "apoc_facility:kei_truck[facing=south,paint=3,part=10]"
+  },
+  {
+   "char": "兛",
+   "block": "apoc_facility:kei_truck[facing=south,paint=3,part=7]"
+  },
+  {
+   "char": "兜",
+   "block": "apoc_facility:kei_truck[facing=south,paint=3,part=6]"
+  },
+  {
+   "char": "兝",
+   "block": "apoc_facility:kei_truck[facing=south,paint=3,part=3]"
+  },
+  {
+   "char": "兞",
+   "block": "apoc_facility:kei_truck[facing=south,paint=3,part=2]"
+  },
+  {
+   "char": "兟",
+   "block": "apoc_facility:town_wood_siding"
+  },
+  {
+   "char": "兠",
+   "block": "apoc_facility:wire_mesh_fence[east=false,north=false,south=true,west=false]"
+  },
+  {
+   "char": "兡",
+   "block": "apoc_facility:wire_mesh_fence[east=false,north=true,south=true,west=true]"
+  },
+  {
+   "char": "兢",
+   "block": "apoc_facility:wire_mesh_fence[east=false,north=true,south=true,west=false]"
+  },
+  {
+   "char": "兣",
+   "block": "apoc_facility:ivy[east=true,north=false,south=false,up=false,west=false]"
+  },
+  {
+   "char": "兤",
+   "block": "apoc_facility:wire_mesh_fence[east=false,north=true,south=false,west=true]"
+  },
+  {
+   "char": "入",
+   "block": "apoc_facility:industrial_toolbox[facing=east]"
+  },
+  {
+   "char": "兦",
+   "block": "apoc_facility:kei_truck[facing=north,paint=1,part=0]"
+  },
+  {
+   "char": "內",
+   "block": "apoc_facility:kei_truck[facing=north,paint=1,part=1]"
+  },
+  {
+   "char": "全",
+   "block": "apoc_facility:kei_truck[facing=north,paint=1,part=4]"
+  },
+  {
+   "char": "兩",
+   "block": "apoc_facility:kei_truck[facing=north,paint=1,part=5]"
+  },
+  {
+   "char": "兪",
+   "block": "apoc_facility:kei_truck[facing=north,paint=1,part=8]"
+  },
+  {
+   "char": "八",
+   "block": "apoc_facility:kei_truck[facing=north,paint=1,part=9]"
+  },
+  {
+   "char": "公",
+   "block": "apoc_facility:kei_truck[facing=north,paint=1,part=12]"
+  },
+  {
+   "char": "六",
+   "block": "apoc_facility:kei_truck[facing=north,paint=1,part=13]"
+  },
+  {
+   "char": "兮",
+   "block": "apoc_facility:kei_truck[facing=north,paint=1,part=2]"
+  },
+  {
+   "char": "兯",
+   "block": "apoc_facility:kei_truck[facing=north,paint=1,part=3]"
+  },
+  {
+   "char": "兰",
+   "block": "apoc_facility:kei_truck[facing=north,paint=1,part=6]"
+  },
+  {
+   "char": "共",
+   "block": "apoc_facility:kei_truck[facing=north,paint=1,part=7]"
+  },
+  {
+   "char": "兲",
+   "block": "apoc_facility:kei_truck[facing=north,paint=1,part=10]"
+  },
+  {
+   "char": "关",
+   "block": "apoc_facility:kei_truck[facing=north,paint=1,part=11]"
+  },
+  {
+   "char": "兴",
+   "block": "apoc_facility:kei_truck[facing=north,paint=1,part=14]"
+  },
+  {
+   "char": "兵",
+   "block": "apoc_facility:kei_truck[facing=north,paint=1,part=15]"
+  },
+  {
+   "char": "其",
+   "block": "apoc_facility:kei_van[facing=north,paint=1,part=0]"
+  },
+  {
+   "char": "具",
+   "block": "apoc_facility:kei_van[facing=north,paint=1,part=1]"
+  },
+  {
+   "char": "典",
+   "block": "apoc_facility:kei_van[facing=north,paint=1,part=4]"
+  },
+  {
+   "char": "兹",
+   "block": "apoc_facility:kei_van[facing=north,paint=1,part=5]"
+  },
+  {
+   "char": "兺",
+   "block": "apoc_facility:kei_van[facing=north,paint=1,part=8]"
+  },
+  {
+   "char": "养",
+   "block": "apoc_facility:kei_van[facing=north,paint=1,part=9]"
+  },
+  {
+   "char": "兼",
+   "block": "apoc_facility:kei_van[facing=north,paint=1,part=12]"
+  },
+  {
+   "char": "兽",
+   "block": "apoc_facility:kei_van[facing=north,paint=1,part=13]"
+  },
+  {
+   "char": "兾",
+   "block": "apoc_facility:kei_van[facing=north,paint=1,part=2]"
+  },
+  {
+   "char": "兿",
+   "block": "apoc_facility:kei_van[facing=north,paint=1,part=3]"
+  },
+  {
+   "char": "冀",
+   "block": "apoc_facility:kei_van[facing=north,paint=1,part=6]"
+  },
+  {
+   "char": "冁",
+   "block": "apoc_facility:kei_van[facing=north,paint=1,part=7]"
+  },
+  {
+   "char": "冂",
+   "block": "apoc_facility:kei_van[facing=north,paint=1,part=10]"
+  },
+  {
+   "char": "冃",
+   "block": "apoc_facility:kei_van[facing=north,paint=1,part=11]"
+  },
+  {
+   "char": "冄",
+   "block": "apoc_facility:kei_van[facing=north,paint=1,part=14]"
+  },
+  {
+   "char": "内",
+   "block": "apoc_facility:kei_van[facing=north,paint=1,part=15]"
+  },
+  {
+   "char": "円",
+   "block": "apoc_facility:shop_sign_liquor[facing=east,part=0]"
+  },
+  {
+   "char": "冇",
+   "block": "apoc_facility:shop_sign_liquor[facing=east,part=1]"
+  },
+  {
+   "char": "冈",
+   "block": "apoc_facility:shop_sign_liquor[facing=east,part=2]"
+  },
+  {
+   "char": "冉",
+   "block": "apoc_facility:town_plaster_white_worn"
+  },
+  {
+   "char": "冊",
+   "block": "apoc_facility:window_sliding[condition=broken,facing=east]"
+  },
+  {
+   "char": "冋",
+   "block": "apoc_facility:window_sliding[condition=boarded,facing=east]"
+  },
+  {
+   "char": "册",
+   "block": "apoc_facility:town_wood_slab[type=top]"
+  },
+  {
+   "char": "再",
+   "block": "apoc_facility:wire_mesh_fence[east=false,north=false,south=true,west=true]"
+  },
+  {
+   "char": "冎",
+   "block": "apoc_facility:washing_machine[facing=east]"
+  },
+  {
+   "char": "冏",
+   "block": "apoc_facility:wire_mesh_fence[east=false,north=true,south=false,west=false]"
+  },
+  {
+   "char": "冐",
+   "block": "apoc_facility:town_leaves_withered"
+  },
+  {
+   "char": "冑",
+   "block": "apoc_facility:town_plaster_ochre_worn"
+  },
+  {
+   "char": "冒",
+   "block": "apoc_facility:shop_sign_clothes[facing=east,part=0]"
+  },
+  {
+   "char": "冓",
+   "block": "apoc_facility:shop_sign_clothes[facing=east,part=1]"
+  },
+  {
+   "char": "冔",
+   "block": "apoc_facility:shop_sign_clothes[facing=east,part=2]"
+  },
+  {
+   "char": "冕",
+   "block": "apoc_facility:gabion_barrier[facing=north]"
+  },
+  {
+   "char": "冖",
+   "block": "apoc_facility:shrub[facing=east]"
+  },
+  {
+   "char": "冗",
+   "block": "apoc_facility:oil_drum[facing=east]"
+  },
+  {
+   "char": "冘",
+   "block": "apoc_facility:road_line_white[facing=east]"
+  },
+  {
+   "char": "写",
+   "block": "apoc_facility:kei_car[facing=south,paint=2,part=13]"
+  },
+  {
+   "char": "冚",
+   "block": "apoc_facility:kei_car[facing=south,paint=2,part=12]"
+  },
+  {
+   "char": "军",
+   "block": "apoc_facility:kei_van[facing=north,paint=3,part=0]"
+  },
+  {
+   "char": "农",
+   "block": "apoc_facility:kei_van[facing=north,paint=3,part=1]"
+  },
+  {
+   "char": "冝",
+   "block": "apoc_facility:kei_car[facing=south,paint=2,part=9]"
+  },
+  {
+   "char": "冞",
+   "block": "apoc_facility:kei_car[facing=south,paint=2,part=8]"
+  },
+  {
+   "char": "冟",
+   "block": "apoc_facility:kei_van[facing=north,paint=3,part=4]"
+  },
+  {
+   "char": "冠",
+   "block": "apoc_facility:kei_van[facing=north,paint=3,part=5]"
+  },
+  {
+   "char": "冡",
+   "block": "apoc_facility:kei_car[facing=south,paint=2,part=5]"
+  },
+  {
+   "char": "冢",
+   "block": "apoc_facility:kei_car[facing=south,paint=2,part=4]"
+  },
+  {
+   "char": "冣",
+   "block": "apoc_facility:kei_van[facing=north,paint=3,part=8]"
+  },
+  {
+   "char": "冤",
+   "block": "apoc_facility:kei_van[facing=north,paint=3,part=9]"
+  },
+  {
+   "char": "冥",
+   "block": "apoc_facility:kei_car[facing=south,paint=2,part=1]"
+  },
+  {
+   "char": "冦",
+   "block": "apoc_facility:kei_car[facing=south,paint=2,part=0]"
+  },
+  {
+   "char": "冧",
+   "block": "apoc_facility:kei_van[facing=north,paint=3,part=12]"
+  },
+  {
+   "char": "冨",
+   "block": "apoc_facility:kei_van[facing=north,paint=3,part=13]"
+  },
+  {
+   "char": "冩",
+   "block": "apoc_facility:sedan_wreck[facing=north,paint=0,part=0]"
+  },
+  {
+   "char": "冪",
+   "block": "apoc_facility:sedan_wreck[facing=north,paint=0,part=1]"
+  },
+  {
+   "char": "冫",
+   "block": "apoc_facility:kei_truck[facing=south,paint=0,part=13]"
+  },
+  {
+   "char": "冬",
+   "block": "apoc_facility:kei_truck[facing=south,paint=0,part=12]"
+  },
+  {
+   "char": "冭",
+   "block": "apoc_facility:sedan_wreck[facing=north,paint=0,part=4]"
+  },
+  {
+   "char": "冮",
+   "block": "apoc_facility:sedan_wreck[facing=north,paint=0,part=5]"
+  },
+  {
+   "char": "冯",
+   "block": "apoc_facility:kei_truck[facing=south,paint=0,part=9]"
+  },
+  {
+   "char": "冰",
+   "block": "apoc_facility:kei_truck[facing=south,paint=0,part=8]"
+  },
+  {
+   "char": "冱",
+   "block": "apoc_facility:sedan_wreck[facing=north,paint=0,part=8]"
+  },
+  {
+   "char": "冲",
+   "block": "apoc_facility:sedan_wreck[facing=north,paint=0,part=9]"
+  },
+  {
+   "char": "决",
+   "block": "apoc_facility:kei_truck[facing=south,paint=0,part=5]"
+  },
+  {
+   "char": "冴",
+   "block": "apoc_facility:kei_truck[facing=south,paint=0,part=4]"
+  },
+  {
+   "char": "况",
+   "block": "apoc_facility:sedan_wreck[facing=north,paint=0,part=12]"
+  },
+  {
+   "char": "冶",
+   "block": "apoc_facility:sedan_wreck[facing=north,paint=0,part=13]"
+  },
+  {
+   "char": "冷",
+   "block": "apoc_facility:kei_truck[facing=south,paint=0,part=1]"
+  },
+  {
+   "char": "冸",
+   "block": "apoc_facility:kei_truck[facing=south,paint=0,part=0]"
+  },
+  {
+   "char": "冹",
+   "block": "apoc_facility:kei_car[facing=south,paint=2,part=15]"
+  },
+  {
+   "char": "冺",
+   "block": "apoc_facility:kei_car[facing=south,paint=2,part=14]"
+  },
+  {
+   "char": "冻",
+   "block": "apoc_facility:kei_van[facing=north,paint=3,part=2]"
+  },
+  {
+   "char": "冼",
+   "block": "apoc_facility:kei_van[facing=north,paint=3,part=3]"
+  },
+  {
+   "char": "冽",
+   "block": "apoc_facility:kei_car[facing=south,paint=2,part=11]"
+  },
+  {
+   "char": "冾",
+   "block": "apoc_facility:kei_car[facing=south,paint=2,part=10]"
+  },
+  {
+   "char": "冿",
+   "block": "apoc_facility:kei_van[facing=north,paint=3,part=6]"
+  },
+  {
+   "char": "净",
+   "block": "apoc_facility:kei_van[facing=north,paint=3,part=7]"
+  },
+  {
+   "char": "凁",
+   "block": "apoc_facility:kei_car[facing=south,paint=2,part=7]"
+  },
+  {
+   "char": "凂",
+   "block": "apoc_facility:kei_car[facing=south,paint=2,part=6]"
+  },
+  {
+   "char": "凃",
+   "block": "apoc_facility:kei_van[facing=north,paint=3,part=10]"
+  },
+  {
+   "char": "凄",
+   "block": "apoc_facility:kei_van[facing=north,paint=3,part=11]"
+  },
+  {
+   "char": "凅",
+   "block": "apoc_facility:kei_car[facing=south,paint=2,part=3]"
+  },
+  {
+   "char": "准",
+   "block": "apoc_facility:kei_car[facing=south,paint=2,part=2]"
+  },
+  {
+   "char": "凇",
+   "block": "apoc_facility:kei_van[facing=north,paint=3,part=14]"
+  },
+  {
+   "char": "凈",
+   "block": "apoc_facility:kei_van[facing=north,paint=3,part=15]"
+  },
+  {
+   "char": "凉",
+   "block": "apoc_facility:sedan_wreck[facing=north,paint=0,part=2]"
+  },
+  {
+   "char": "凊",
+   "block": "apoc_facility:sedan_wreck[facing=north,paint=0,part=3]"
+  },
+  {
+   "char": "凋",
+   "block": "apoc_facility:kei_truck[facing=south,paint=0,part=15]"
+  },
+  {
+   "char": "凌",
+   "block": "apoc_facility:kei_truck[facing=south,paint=0,part=14]"
+  },
+  {
+   "char": "凍",
+   "block": "apoc_facility:sedan_wreck[facing=north,paint=0,part=6]"
+  },
+  {
+   "char": "凎",
+   "block": "apoc_facility:sedan_wreck[facing=north,paint=0,part=7]"
+  },
+  {
+   "char": "减",
+   "block": "apoc_facility:kei_truck[facing=south,paint=0,part=11]"
+  },
+  {
+   "char": "凐",
+   "block": "apoc_facility:kei_truck[facing=south,paint=0,part=10]"
+  },
+  {
+   "char": "凑",
+   "block": "apoc_facility:sedan_wreck[facing=north,paint=0,part=10]"
+  },
+  {
+   "char": "凒",
+   "block": "apoc_facility:sedan_wreck[facing=north,paint=0,part=11]"
+  },
+  {
+   "char": "凓",
+   "block": "apoc_facility:kei_truck[facing=south,paint=0,part=7]"
+  },
+  {
+   "char": "凔",
+   "block": "apoc_facility:kei_truck[facing=south,paint=0,part=6]"
+  },
+  {
+   "char": "凕",
+   "block": "apoc_facility:sedan_wreck[facing=north,paint=0,part=14]"
+  },
+  {
+   "char": "凖",
+   "block": "apoc_facility:sedan_wreck[facing=north,paint=0,part=15]"
+  },
+  {
+   "char": "凗",
+   "block": "apoc_facility:kei_truck[facing=south,paint=0,part=3]"
+  },
+  {
+   "char": "凘",
+   "block": "apoc_facility:kei_truck[facing=south,paint=0,part=2]"
+  },
+  {
+   "char": "凙",
+   "block": "apoc_facility:tv_old[facing=south]"
+  },
+  {
+   "char": "凚",
+   "block": "apoc_facility:street_bench[facing=west]"
+  },
+  {
+   "char": "凛",
+   "block": "apoc_facility:mall_trash_bin[facing=south]"
+  },
+  {
+   "char": "凜",
+   "block": "apoc_facility:pier_timber_slab[type=top]"
+  },
+  {
+   "char": "凝",
+   "block": "apoc_facility:pier_timber_slab[type=bottom]"
+  },
+  {
+   "char": "凞",
+   "block": "apoc_facility:quay_concrete_stairs[facing=north,half=bottom,shape=straight]"
+  },
+  {
+   "char": "凟",
+   "block": "minecraft:chain[axis=y]"
+  },
+  {
+   "char": "几",
+   "block": "apoc_facility:steel_post[axis=x]"
+  },
+  {
+   "char": "凡",
+   "block": "apoc_facility:quay_concrete"
+  },
+  {
+   "char": "凢",
+   "block": "apoc_facility:weathered_concrete_wall[east=none,north=none,south=none,up=true,west=none]"
+  },
+  {
+   "char": "凣",
+   "block": "apoc_facility:tansu[facing=south]"
+  },
+  {
+   "char": "凤",
+   "block": "apoc_facility:floor_cushion[facing=south]"
+  },
+  {
+   "char": "凥",
+   "block": "apoc_facility:timber_post[axis=y]"
+  },
+  {
+   "char": "処",
+   "block": "apoc_facility:mall_cladding_red"
+  },
+  {
+   "char": "凧",
+   "block": "apoc_facility:roof_tile_grey_stairs[facing=south,half=bottom,shape=straight]"
+  },
+  {
+   "char": "凨",
+   "block": "apoc_facility:roof_tile_grey_stairs[facing=north,half=bottom,shape=straight]"
+  },
+  {
+   "char": "凩",
+   "block": "apoc_facility:town_trunk[axis=z]"
+  },
+  {
+   "char": "凪",
+   "block": "apoc_facility:town_trunk[axis=x]"
+  },
+  {
+   "char": "凫",
+   "block": "apoc_facility:army_truck[facing=south,part=56]"
+  },
+  {
+   "char": "凬",
+   "block": "apoc_facility:army_truck[facing=south,part=55]"
+  },
+  {
+   "char": "凭",
+   "block": "apoc_facility:army_truck[facing=south,part=54]"
+  },
+  {
+   "char": "凮",
+   "block": "apoc_facility:military_tent_wall[facing=north,open=false]"
+  },
+  {
+   "char": "凯",
+   "block": "apoc_facility:army_truck[facing=south,part=47]"
+  },
+  {
+   "char": "凰",
+   "block": "apoc_facility:army_truck[facing=south,part=46]"
+  },
+  {
+   "char": "凱",
+   "block": "apoc_facility:army_truck[facing=south,part=45]"
+  },
+  {
+   "char": "凲",
+   "block": "apoc_facility:transit_case[facing=east]"
+  },
+  {
+   "char": "凳",
+   "block": "apoc_facility:military_tent_wall[facing=west,open=false]"
+  },
+  {
+   "char": "凴",
+   "block": "apoc_facility:bunk_bed_frame[facing=south]"
+  },
+  {
+   "char": "凵",
+   "block": "apoc_facility:ration_box[facing=south]"
+  },
+  {
+   "char": "凶",
+   "block": "apoc_facility:steel_footlocker[facing=south]"
+  },
+  {
+   "char": "凷",
+   "block": "apoc_facility:military_tent_wall[facing=east,open=false]"
+  },
+  {
+   "char": "凸",
+   "block": "apoc_facility:army_truck[facing=south,part=38]"
+  },
+  {
+   "char": "凹",
+   "block": "apoc_facility:army_truck[facing=south,part=37]"
+  },
+  {
+   "char": "出",
+   "block": "apoc_facility:army_truck[facing=south,part=36]"
+  },
+  {
+   "char": "击",
+   "block": "apoc_facility:army_truck[facing=south,part=29]"
+  },
+  {
+   "char": "凼",
+   "block": "apoc_facility:army_truck[facing=south,part=28]"
+  },
+  {
+   "char": "函",
+   "block": "apoc_facility:army_truck[facing=south,part=27]"
+  },
+  {
+   "char": "凾",
+   "block": "apoc_facility:folding_chair[facing=west]"
+  },
+  {
+   "char": "凿",
+   "block": "apoc_facility:army_truck[facing=south,part=20]"
+  },
+  {
+   "char": "刀",
+   "block": "apoc_facility:army_truck[facing=south,part=19]"
+  },
+  {
+   "char": "刁",
+   "block": "apoc_facility:army_truck[facing=south,part=18]"
+  },
+  {
+   "char": "刂",
+   "block": "apoc_facility:military_tent_wall[facing=south,open=false]"
+  },
+  {
+   "char": "刃",
+   "block": "apoc_facility:army_truck[facing=south,part=11]"
+  },
+  {
+   "char": "刄",
+   "block": "apoc_facility:army_truck[facing=south,part=10]"
+  },
+  {
+   "char": "刅",
+   "block": "apoc_facility:army_truck[facing=south,part=9]"
+  },
+  {
+   "char": "分",
+   "block": "apoc_facility:army_truck[facing=south,part=2]"
+  },
+  {
+   "char": "切",
+   "block": "apoc_facility:army_truck[facing=south,part=1]"
+  },
+  {
+   "char": "刈",
+   "block": "apoc_facility:army_truck[facing=south,part=0]"
+  },
+  {
+   "char": "刉",
+   "block": "apoc_facility:fuel_jerrycan[facing=south]"
+  },
+  {
+   "char": "刊",
+   "block": "apoc_facility:field_generator[facing=south,state=broken]"
+  },
+  {
+   "char": "刋",
+   "block": "apoc_facility:body_bag[facing=south]"
+  },
+  {
+   "char": "刌",
+   "block": "apoc_facility:sandbag[damaged=true,facing=east,layers=3]"
+  },
+  {
+   "char": "刍",
+   "block": "apoc_facility:sandbag[damaged=false,facing=east,layers=3]"
+  },
+  {
+   "char": "刎",
+   "block": "apoc_facility:sandbag[damaged=false,facing=south,layers=3]"
+  },
+  {
+   "char": "刏",
+   "block": "apoc_facility:razor_wire[facing=south]"
+  },
+  {
+   "char": "刐",
+   "block": "apoc_facility:army_truck[facing=south,part=59]"
+  },
+  {
+   "char": "刑",
+   "block": "apoc_facility:army_truck[facing=south,part=58]"
+  },
+  {
+   "char": "划",
+   "block": "apoc_facility:army_truck[facing=south,part=57]"
+  },
+  {
+   "char": "刓",
+   "block": "apoc_facility:army_truck[facing=south,part=50]"
+  },
+  {
+   "char": "刔",
+   "block": "apoc_facility:army_truck[facing=south,part=49]"
+  },
+  {
+   "char": "刕",
+   "block": "apoc_facility:army_truck[facing=south,part=48]"
+  },
+  {
+   "char": "刖",
+   "block": "apoc_facility:army_truck[facing=south,part=41]"
+  },
+  {
+   "char": "列",
+   "block": "apoc_facility:army_truck[facing=south,part=40]"
+  },
+  {
+   "char": "刘",
+   "block": "apoc_facility:army_truck[facing=south,part=39]"
+  },
+  {
+   "char": "则",
+   "block": "apoc_facility:army_truck[facing=south,part=32]"
+  },
+  {
+   "char": "刚",
+   "block": "apoc_facility:army_truck[facing=south,part=31]"
+  },
+  {
+   "char": "创",
+   "block": "apoc_facility:army_truck[facing=south,part=30]"
+  },
+  {
+   "char": "刜",
+   "block": "apoc_facility:army_truck[facing=south,part=23]"
+  },
+  {
+   "char": "初",
+   "block": "apoc_facility:army_truck[facing=south,part=22]"
+  },
+  {
+   "char": "刞",
+   "block": "apoc_facility:army_truck[facing=south,part=21]"
+  },
+  {
+   "char": "刟",
+   "block": "apoc_facility:army_truck[facing=south,part=14]"
+  },
+  {
+   "char": "删",
+   "block": "apoc_facility:army_truck[facing=south,part=13]"
+  },
+  {
+   "char": "刡",
+   "block": "apoc_facility:army_truck[facing=south,part=12]"
+  },
+  {
+   "char": "刢",
+   "block": "apoc_facility:army_truck[facing=south,part=5]"
+  },
+  {
+   "char": "刣",
+   "block": "apoc_facility:army_truck[facing=south,part=4]"
+  },
+  {
+   "char": "判",
+   "block": "apoc_facility:army_truck[facing=south,part=3]"
+  },
+  {
+   "char": "別",
+   "block": "apoc_facility:army_truck[facing=south,part=62]"
+  },
+  {
+   "char": "刦",
+   "block": "apoc_facility:army_truck[facing=south,part=61]"
+  },
+  {
+   "char": "刧",
+   "block": "apoc_facility:army_truck[facing=south,part=60]"
+  },
+  {
+   "char": "刨",
+   "block": "apoc_facility:military_tent_roof[facing=south]"
+  },
+  {
+   "char": "利",
+   "block": "apoc_facility:army_truck[facing=south,part=53]"
+  },
+  {
+   "char": "刪",
+   "block": "apoc_facility:army_truck[facing=south,part=52]"
+  },
+  {
+   "char": "别",
+   "block": "apoc_facility:army_truck[facing=south,part=51]"
+  },
+  {
+   "char": "刬",
+   "block": "apoc_facility:army_truck[facing=south,part=44]"
+  },
+  {
+   "char": "刭",
+   "block": "apoc_facility:army_truck[facing=south,part=43]"
+  },
+  {
+   "char": "刮",
+   "block": "apoc_facility:army_truck[facing=south,part=42]"
+  },
+  {
+   "char": "刯",
+   "block": "apoc_facility:army_truck[facing=south,part=35]"
+  },
+  {
+   "char": "到",
+   "block": "apoc_facility:army_truck[facing=south,part=34]"
+  },
+  {
+   "char": "刱",
+   "block": "apoc_facility:army_truck[facing=south,part=33]"
+  },
+  {
+   "char": "刲",
+   "block": "apoc_facility:army_truck[facing=south,part=26]"
+  },
+  {
+   "char": "刳",
+   "block": "apoc_facility:army_truck[facing=south,part=25]"
+  },
+  {
+   "char": "刴",
+   "block": "apoc_facility:army_truck[facing=south,part=24]"
+  },
+  {
+   "char": "刵",
+   "block": "apoc_facility:army_truck[facing=south,part=17]"
+  },
+  {
+   "char": "制",
+   "block": "apoc_facility:army_truck[facing=south,part=16]"
+  },
+  {
+   "char": "刷",
+   "block": "apoc_facility:army_truck[facing=south,part=15]"
+  },
+  {
+   "char": "券",
+   "block": "apoc_facility:army_truck[facing=south,part=8]"
+  },
+  {
+   "char": "刹",
+   "block": "apoc_facility:army_truck[facing=south,part=7]"
+  },
+  {
+   "char": "刺",
+   "block": "apoc_facility:army_truck[facing=south,part=6]"
+  },
+  {
+   "char": "刻",
+   "block": "apoc_facility:street_bench[facing=east]"
+  },
+  {
+   "char": "刼",
+   "block": "apoc_facility:drink_machine_red[facing=south,part=0]"
+  },
+  {
+   "char": "刽",
+   "block": "apoc_facility:drink_machine_white[facing=south,part=0]"
+  },
+  {
+   "char": "刾",
+   "block": "apoc_facility:drink_machine_red[facing=south,part=1]"
+  },
+  {
+   "char": "刿",
+   "block": "apoc_facility:drink_machine_white[facing=south,part=1]"
+  },
+  {
+   "char": "剀",
+   "block": "apoc_facility:street_lamp_head[facing=west]"
+  },
+  {
+   "char": "剁",
+   "block": "apoc_facility:ivy[west=true]"
+  },
+  {
+   "char": "剂",
+   "block": "apoc_facility:town_wood_slab[type=bottom]"
+  },
+  {
+   "char": "剃",
+   "block": "apoc_facility:gas_meter[facing=east]"
+  },
+  {
+   "char": "剄",
+   "block": "apoc_facility:electric_meter[facing=east]"
+  },
+  {
+   "char": "剅",
+   "block": "apoc_facility:exhaust_fan[facing=east,state=broken]"
+  },
+  {
+   "char": "剆",
+   "block": "apoc_facility:kei_truck[facing=north,paint=0,part=0]"
+  },
+  {
+   "char": "則",
+   "block": "apoc_facility:kei_truck[facing=north,paint=0,part=1]"
+  },
+  {
+   "char": "剈",
+   "block": "apoc_facility:kei_truck[facing=north,paint=0,part=4]"
+  },
+  {
+   "char": "剉",
+   "block": "apoc_facility:kei_truck[facing=north,paint=0,part=5]"
+  },
+  {
+   "char": "削",
+   "block": "apoc_facility:kei_truck[facing=north,paint=0,part=8]"
+  },
+  {
+   "char": "剋",
+   "block": "apoc_facility:kei_truck[facing=north,paint=0,part=9]"
+  },
+  {
+   "char": "剌",
+   "block": "apoc_facility:kei_truck[facing=north,paint=0,part=12]"
+  },
+  {
+   "char": "前",
+   "block": "apoc_facility:kei_truck[facing=north,paint=0,part=13]"
+  },
+  {
+   "char": "剎",
+   "block": "apoc_facility:kei_truck[facing=north,paint=0,part=2]"
+  },
+  {
+   "char": "剏",
+   "block": "apoc_facility:kei_truck[facing=north,paint=0,part=3]"
+  },
+  {
+   "char": "剐",
+   "block": "apoc_facility:kei_truck[facing=north,paint=0,part=6]"
+  },
+  {
+   "char": "剑",
+   "block": "apoc_facility:kei_truck[facing=north,paint=0,part=7]"
+  },
+  {
+   "char": "剒",
+   "block": "apoc_facility:kei_truck[facing=north,paint=0,part=10]"
+  },
+  {
+   "char": "剓",
+   "block": "apoc_facility:kei_truck[facing=north,paint=0,part=11]"
+  },
+  {
+   "char": "剔",
+   "block": "apoc_facility:kei_truck[facing=north,paint=0,part=14]"
+  },
+  {
+   "char": "剕",
+   "block": "apoc_facility:kei_truck[facing=north,paint=0,part=15]"
+  },
+  {
+   "char": "剖",
+   "block": "apoc_facility:kei_van[facing=south,paint=1,part=13]"
+  },
+  {
+   "char": "剗",
+   "block": "apoc_facility:kei_van[facing=south,paint=1,part=12]"
+  },
+  {
+   "char": "剘",
+   "block": "apoc_facility:kei_van[facing=south,paint=1,part=9]"
+  },
+  {
+   "char": "剙",
+   "block": "apoc_facility:kei_van[facing=south,paint=1,part=8]"
+  },
+  {
+   "char": "剚",
+   "block": "apoc_facility:kei_van[facing=south,paint=1,part=5]"
+  },
+  {
+   "char": "剛",
+   "block": "apoc_facility:kei_van[facing=south,paint=1,part=4]"
+  },
+  {
+   "char": "剜",
+   "block": "apoc_facility:kei_van[facing=south,paint=1,part=1]"
+  },
+  {
+   "char": "剝",
+   "block": "apoc_facility:kei_van[facing=south,paint=1,part=0]"
+  },
+  {
+   "char": "剞",
+   "block": "apoc_facility:kei_van[facing=south,paint=1,part=15]"
+  },
+  {
+   "char": "剟",
+   "block": "apoc_facility:kei_van[facing=south,paint=1,part=14]"
+  },
+  {
+   "char": "剠",
+   "block": "apoc_facility:kei_van[facing=south,paint=1,part=11]"
+  },
+  {
+   "char": "剡",
+   "block": "apoc_facility:kei_van[facing=south,paint=1,part=10]"
+  },
+  {
+   "char": "剢",
+   "block": "apoc_facility:kei_van[facing=south,paint=1,part=7]"
+  },
+  {
+   "char": "剣",
+   "block": "apoc_facility:kei_van[facing=south,paint=1,part=6]"
+  },
+  {
+   "char": "剤",
+   "block": "apoc_facility:kei_van[facing=south,paint=1,part=3]"
+  },
+  {
+   "char": "剥",
+   "block": "apoc_facility:kei_van[facing=south,paint=1,part=2]"
+  },
+  {
+   "char": "剦",
+   "block": "apoc_facility:wall_vent[facing=east]"
+  },
+  {
+   "char": "剧",
+   "block": "apoc_facility:wall_advert_soy[facing=east,part=0]"
+  },
+  {
+   "char": "剨",
+   "block": "apoc_facility:wall_advert_soy[facing=east,part=1]"
+  },
+  {
+   "char": "剩",
+   "block": "apoc_facility:wall_advert_soy[facing=east,part=2]"
+  },
+  {
+   "char": "剪",
+   "block": "apoc_facility:wall_advert_soy[facing=east,part=3]"
+  },
+  {
+   "char": "剫",
+   "block": "apoc_facility:wall_advert_soy[facing=east,part=4]"
+  },
+  {
+   "char": "剬",
+   "block": "apoc_facility:wall_advert_soy[facing=east,part=5]"
+  },
+  {
+   "char": "剭",
+   "block": "apoc_facility:wall_advert_soy[facing=east,part=6]"
+  },
+  {
+   "char": "剮",
+   "block": "apoc_facility:wall_advert_soy[facing=east,part=7]"
+  },
+  {
+   "char": "副",
+   "block": "apoc_facility:wall_advert_soy[facing=east,part=8]"
+  },
+  {
+   "char": "剰",
+   "block": "apoc_facility:wall_advert_soy[facing=east,part=9]"
+  },
+  {
+   "char": "剱",
+   "block": "apoc_facility:wall_advert_soy[facing=east,part=10]"
+  },
+  {
+   "char": "割",
+   "block": "apoc_facility:wall_advert_soy[facing=east,part=11]"
+  },
+  {
+   "char": "剳",
+   "block": "apoc_facility:wall_advert_soy[facing=east,part=12]"
+  },
+  {
+   "char": "剴",
+   "block": "apoc_facility:wall_advert_soy[facing=east,part=13]"
+  },
+  {
+   "char": "創",
+   "block": "apoc_facility:wall_advert_soy[facing=east,part=14]"
+  },
+  {
+   "char": "剶",
+   "block": "apoc_facility:wall_advert_soy[facing=east,part=15]"
+  },
+  {
+   "char": "剷",
+   "block": "apoc_facility:wall_advert_soy[facing=east,part=16]"
+  },
+  {
+   "char": "剸",
+   "block": "apoc_facility:wall_advert_soy[facing=east,part=17]"
+  },
+  {
+   "char": "剹",
+   "block": "apoc_facility:wall_advert_soy[facing=east,part=18]"
+  },
+  {
+   "char": "剺",
+   "block": "apoc_facility:wall_advert_soy[facing=east,part=19]"
+  },
+  {
+   "char": "剻",
+   "block": "apoc_facility:window_box_ac[facing=east]"
+  },
+  {
+   "char": "剼",
+   "block": "apoc_facility:electric_breaker[facing=east,state=broken]"
+  },
+  {
+   "char": "剽",
+   "block": "apoc_facility:paper_box_stack[facing=east]"
+  },
+  {
+   "char": "剾",
+   "block": "apoc_facility:kei_van[facing=north,paint=2,part=0]"
+  },
+  {
+   "char": "剿",
+   "block": "apoc_facility:kei_van[facing=north,paint=2,part=1]"
+  },
+  {
+   "char": "劀",
+   "block": "apoc_facility:kei_van[facing=north,paint=2,part=4]"
+  },
+  {
+   "char": "劁",
+   "block": "apoc_facility:kei_van[facing=north,paint=2,part=5]"
+  },
+  {
+   "char": "劂",
+   "block": "apoc_facility:kei_van[facing=north,paint=2,part=8]"
+  },
+  {
+   "char": "劃",
+   "block": "apoc_facility:kei_van[facing=north,paint=2,part=9]"
+  },
+  {
+   "char": "劄",
+   "block": "apoc_facility:kei_van[facing=north,paint=2,part=12]"
+  },
+  {
+   "char": "劅",
+   "block": "apoc_facility:kei_van[facing=north,paint=2,part=13]"
+  },
+  {
+   "char": "劆",
+   "block": "apoc_facility:kei_van[facing=north,paint=2,part=2]"
+  },
+  {
+   "char": "劇",
+   "block": "apoc_facility:kei_van[facing=north,paint=2,part=3]"
+  },
+  {
+   "char": "劈",
+   "block": "apoc_facility:kei_van[facing=north,paint=2,part=6]"
+  },
+  {
+   "char": "劉",
+   "block": "apoc_facility:kei_van[facing=north,paint=2,part=7]"
+  },
+  {
+   "char": "劊",
+   "block": "apoc_facility:kei_van[facing=north,paint=2,part=10]"
+  },
+  {
+   "char": "劋",
+   "block": "apoc_facility:kei_van[facing=north,paint=2,part=11]"
+  },
+  {
+   "char": "劌",
+   "block": "apoc_facility:kei_van[facing=north,paint=2,part=14]"
+  },
+  {
+   "char": "劍",
+   "block": "apoc_facility:kei_van[facing=north,paint=2,part=15]"
+  },
+  {
+   "char": "劎",
+   "block": "apoc_facility:wall_advert_ramune[facing=east,part=0]"
+  },
+  {
+   "char": "劏",
+   "block": "apoc_facility:wall_advert_ramune[facing=east,part=1]"
+  },
+  {
+   "char": "劐",
+   "block": "apoc_facility:wall_advert_ramune[facing=east,part=2]"
+  },
+  {
+   "char": "劑",
+   "block": "apoc_facility:wall_advert_ramune[facing=east,part=3]"
+  },
+  {
+   "char": "劒",
+   "block": "apoc_facility:wall_advert_ramune[facing=east,part=4]"
+  },
+  {
+   "char": "劓",
+   "block": "apoc_facility:wall_advert_ramune[facing=east,part=5]"
+  },
+  {
+   "char": "劔",
+   "block": "apoc_facility:wall_advert_ramune[facing=east,part=6]"
+  },
+  {
+   "char": "劕",
+   "block": "apoc_facility:wall_advert_ramune[facing=east,part=7]"
+  },
+  {
+   "char": "劖",
+   "block": "apoc_facility:wall_advert_ramune[facing=east,part=8]"
+  },
+  {
+   "char": "劗",
+   "block": "apoc_facility:wall_advert_ramune[facing=east,part=9]"
+  },
+  {
+   "char": "劘",
+   "block": "apoc_facility:wall_advert_ramune[facing=east,part=10]"
+  },
+  {
+   "char": "劙",
+   "block": "apoc_facility:wall_advert_ramune[facing=east,part=11]"
+  },
+  {
+   "char": "劚",
+   "block": "apoc_facility:wall_advert_ramune[facing=east,part=12]"
+  },
+  {
+   "char": "力",
+   "block": "apoc_facility:wall_advert_ramune[facing=east,part=13]"
+  },
+  {
+   "char": "劜",
+   "block": "apoc_facility:wall_advert_ramune[facing=east,part=14]"
+  },
+  {
+   "char": "劝",
+   "block": "apoc_facility:vent_duct[facing=east]"
+  },
+  {
+   "char": "办",
+   "block": "apoc_facility:wire_mesh_fence[east=false,north=false,south=false,west=true]"
+  },
+  {
+   "char": "功",
+   "block": "apoc_facility:wire_mesh_fence[east=false,north=false,south=false,west=false]"
+  },
+  {
+   "char": "加",
+   "block": "apoc_facility:kei_truck[facing=north,paint=3,part=0]"
+  },
+  {
+   "char": "务",
+   "block": "apoc_facility:kei_truck[facing=north,paint=3,part=1]"
+  },
+  {
+   "char": "劢",
+   "block": "apoc_facility:kei_truck[facing=north,paint=3,part=4]"
+  },
+  {
+   "char": "劣",
+   "block": "apoc_facility:kei_truck[facing=north,paint=3,part=5]"
+  },
+  {
+   "char": "劤",
+   "block": "apoc_facility:kei_truck[facing=north,paint=3,part=8]"
+  },
+  {
+   "char": "劥",
+   "block": "apoc_facility:kei_truck[facing=north,paint=3,part=9]"
+  },
+  {
+   "char": "劦",
+   "block": "apoc_facility:kei_truck[facing=north,paint=3,part=12]"
+  },
+  {
+   "char": "劧",
+   "block": "apoc_facility:kei_truck[facing=north,paint=3,part=13]"
+  },
+  {
+   "char": "动",
+   "block": "apoc_facility:kei_truck[facing=north,paint=3,part=2]"
+  },
+  {
+   "char": "助",
+   "block": "apoc_facility:kei_truck[facing=north,paint=3,part=3]"
+  },
+  {
+   "char": "努",
+   "block": "apoc_facility:kei_truck[facing=north,paint=3,part=6]"
+  },
+  {
+   "char": "劫",
+   "block": "apoc_facility:kei_truck[facing=north,paint=3,part=7]"
+  },
+  {
+   "char": "劬",
+   "block": "apoc_facility:kei_truck[facing=north,paint=3,part=10]"
+  },
+  {
+   "char": "劭",
+   "block": "apoc_facility:kei_truck[facing=north,paint=3,part=11]"
+  },
+  {
+   "char": "劮",
+   "block": "apoc_facility:kei_truck[facing=north,paint=3,part=14]"
+  },
+  {
+   "char": "劯",
+   "block": "apoc_facility:kei_truck[facing=north,paint=3,part=15]"
+  },
+  {
+   "char": "劰",
+   "block": "apoc_facility:kei_car[facing=north,paint=3,part=0]"
+  },
+  {
+   "char": "励",
+   "block": "apoc_facility:kei_car[facing=north,paint=3,part=1]"
+  },
+  {
+   "char": "劲",
+   "block": "apoc_facility:kei_car[facing=north,paint=3,part=4]"
+  },
+  {
+   "char": "劳",
+   "block": "apoc_facility:kei_car[facing=north,paint=3,part=5]"
+  },
+  {
+   "char": "労",
+   "block": "apoc_facility:kei_car[facing=north,paint=3,part=8]"
+  },
+  {
+   "char": "劵",
+   "block": "apoc_facility:kei_car[facing=north,paint=3,part=9]"
+  },
+  {
+   "char": "劶",
+   "block": "apoc_facility:kei_car[facing=north,paint=3,part=12]"
+  },
+  {
+   "char": "劷",
+   "block": "apoc_facility:kei_car[facing=north,paint=3,part=13]"
+  },
+  {
+   "char": "劸",
+   "block": "apoc_facility:kei_car[facing=north,paint=3,part=2]"
+  },
+  {
+   "char": "効",
+   "block": "apoc_facility:kei_car[facing=north,paint=3,part=3]"
+  },
+  {
+   "char": "劺",
+   "block": "apoc_facility:kei_car[facing=north,paint=3,part=6]"
+  },
+  {
+   "char": "劻",
+   "block": "apoc_facility:kei_car[facing=north,paint=3,part=7]"
+  },
+  {
+   "char": "劼",
+   "block": "apoc_facility:kei_car[facing=north,paint=3,part=10]"
+  },
+  {
+   "char": "劽",
+   "block": "apoc_facility:kei_car[facing=north,paint=3,part=11]"
+  },
+  {
+   "char": "劾",
+   "block": "apoc_facility:kei_car[facing=north,paint=3,part=14]"
+  },
+  {
+   "char": "势",
+   "block": "apoc_facility:kei_car[facing=north,paint=3,part=15]"
+  },
+  {
+   "char": "勀",
+   "block": "apoc_facility:nobori[facing=east,part=0,text=2]"
+  },
+  {
+   "char": "勁",
+   "block": "apoc_facility:nobori[facing=east,part=1,text=2]"
+  },
+  {
+   "char": "勂",
+   "block": "apoc_facility:blade_sign_snack[facing=east,part=0]"
+  },
+  {
+   "char": "勃",
+   "block": "apoc_facility:blade_sign_snack[facing=east,part=1]"
+  },
+  {
+   "char": "勄",
+   "block": "apoc_facility:blade_sign_snack[facing=east,part=2]"
+  },
+  {
+   "char": "勅",
+   "block": "apoc_facility:nobori[facing=east,part=0,text=0]"
+  },
+  {
+   "char": "勆",
+   "block": "apoc_facility:nobori[facing=east,part=1,text=0]"
+  },
+  {
+   "char": "勇",
+   "block": "apoc_facility:blade_sign_hotel[facing=east,part=0]"
+  },
+  {
+   "char": "勈",
+   "block": "apoc_facility:blade_sign_hotel[facing=east,part=1]"
+  },
+  {
+   "char": "勉",
+   "block": "apoc_facility:blade_sign_hotel[facing=east,part=2]"
+  },
+  {
+   "char": "勊",
+   "block": "apoc_facility:blade_sign_cleaning[facing=east,part=0]"
+  },
+  {
+   "char": "勋",
+   "block": "apoc_facility:blade_sign_cleaning[facing=east,part=1]"
+  },
+  {
+   "char": "勌",
+   "block": "apoc_facility:blade_sign_cleaning[facing=east,part=2]"
+  },
+  {
+   "char": "勍",
+   "block": "apoc_facility:blade_sign_izakaya[facing=east,part=0]"
+  },
+  {
+   "char": "勎",
+   "block": "apoc_facility:blade_sign_izakaya[facing=east,part=1]"
+  },
+  {
+   "char": "勏",
+   "block": "apoc_facility:blade_sign_izakaya[facing=east,part=2]"
+  },
+  {
+   "char": "勐",
+   "block": "apoc_facility:kitchen_counter[facing=east]"
+  },
+  {
+   "char": "勑",
+   "block": "apoc_facility:izakaya_counter[facing=east]"
+  },
+  {
+   "char": "勒",
+   "block": "apoc_facility:roller_shutter[facing=east,state=bent]"
+  },
+  {
+   "char": "勓",
+   "block": "apoc_facility:roller_shutter[facing=east,state=closed]"
+  },
+  {
+   "char": "勔",
+   "block": "apoc_facility:town_roof_felt"
+  },
+  {
+   "char": "動",
+   "block": "apoc_facility:blade_sign_pachinko[facing=east,part=0]"
+  },
+  {
+   "char": "勖",
+   "block": "apoc_facility:blade_sign_pachinko[facing=east,part=1]"
+  },
+  {
+   "char": "勗",
+   "block": "apoc_facility:blade_sign_pachinko[facing=east,part=2]"
+  },
+  {
+   "char": "勘",
+   "block": "apoc_facility:blade_sign_pharmacy[facing=east,part=0]"
+  },
+  {
+   "char": "務",
+   "block": "apoc_facility:blade_sign_pharmacy[facing=east,part=1]"
+  },
+  {
+   "char": "勚",
+   "block": "apoc_facility:blade_sign_pharmacy[facing=east,part=2]"
+  },
+  {
+   "char": "勛",
+   "block": "apoc_facility:nobori[facing=east,part=0,text=1]"
+  },
+  {
+   "char": "勜",
+   "block": "apoc_facility:nobori[facing=east,part=1,text=1]"
+  },
+  {
+   "char": "勝",
+   "block": "apoc_facility:roller_shutter[facing=east,state=half]"
+  },
+  {
+   "char": "勞",
+   "block": "apoc_facility:blade_sign_books[facing=east,part=0]"
+  },
+  {
+   "char": "募",
+   "block": "apoc_facility:blade_sign_books[facing=east,part=1]"
+  },
+  {
+   "char": "勠",
+   "block": "apoc_facility:blade_sign_books[facing=east,part=2]"
+  },
+  {
+   "char": "勡",
+   "block": "apoc_facility:blade_sign_clinic[facing=east,part=0]"
+  },
+  {
+   "char": "勢",
+   "block": "apoc_facility:blade_sign_clinic[facing=east,part=1]"
+  },
+  {
+   "char": "勣",
+   "block": "apoc_facility:blade_sign_clinic[facing=east,part=2]"
+  },
+  {
+   "char": "勤",
+   "block": "apoc_facility:chest_freezer[facing=east]"
+  },
+  {
+   "char": "勥",
+   "block": "apoc_facility:town_fascia_red"
+  },
+  {
+   "char": "勦",
+   "block": "apoc_facility:magazine_rack[facing=east]"
+  },
+  {
+   "char": "勧",
+   "block": "apoc_facility:town_fascia_stripes"
+  },
+  {
+   "char": "勨",
+   "block": "minecraft:dirt"
+  }
+ ]
+}

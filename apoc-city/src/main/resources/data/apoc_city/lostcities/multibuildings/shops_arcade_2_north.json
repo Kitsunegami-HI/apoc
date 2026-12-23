@@ -1,0 +1,14 @@
+{
+ "dimx": 2,
+ "dimz": 2,
+ "buildings": [
+  [
+   "apoc_city:shops_arcade_2_north/lot_00",
+   "apoc_city:shops_arcade_2_north/lot_01"
+  ],
+  [
+   "apoc_city:shops_arcade_2_north/lot_10",
+   "apoc_city:shops_arcade_2_north/lot_11"
+  ]
+ ]
+}

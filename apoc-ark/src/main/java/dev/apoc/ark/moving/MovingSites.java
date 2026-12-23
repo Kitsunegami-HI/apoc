@@ -6,6 +6,7 @@ import dev.apoc.ark.chart.ChartStructures;
 import dev.apoc.ark.landing.LandingArea;
 import dev.apoc.ark.moving.MovingKind.Footing;
 import dev.apoc.ark.ship.Safehouses;
+import dev.apoc.lib.service.BuildingQuery;
 import dev.apoc.lib.service.SafehouseQuery;
 import dev.apoc.lib.service.TownQuery;
 import dev.apoc.map.TerrainSample;
@@ -60,7 +61,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  * </ol>
  * The first four are looked at with nothing loaded ({@link #far}); the rest read the ground, whose chunks must be
  * loaded ({@link #ground}). Where a landing area has no such place it is eased: up to {@code eased_step} blocks, {@value
- * #EASED_STRUCTURE_GAP} blocks from the pieces of a structure, trees are cut down, and high ground need not be.
+ * #EASED_STRUCTURE_GAP} blocks from the pieces of a structure, trees are cut down, and high ground need not be. A lone house
+ * that comes with the ground ({@link BuildingQuery}) counts as a structure where the ground sloped round the pad is on its chunk.
  */
 public final class MovingSites {
     /** How near a pad may come to a structure's bounding box, in blocks. */
@@ -199,7 +201,7 @@ public final class MovingSites {
             if (!level.getBiome(new BlockPos(site.centerX(), y, site.centerZ())).is(kind.highGround().get())) return Look.no("biome");
         }
         BoundingBox pad = site.pad();
-        if (structureNear(level, pad, eased)) return Look.no("structure");
+        if (structureNear(level, pad, eased) || house(level, pad)) return Look.no("structure");
         int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE, count = 0;
         int[] floors = new int[pad.getXSpan() * pad.getZSpan()];
         for (int x = pad.minX() - 1; x <= pad.maxX() + 1; x++) {
@@ -241,6 +243,16 @@ public final class MovingSites {
                 Stream<BoundingBox> boxes = eased ? start.getPieces().stream().map(StructurePiece::getBoundingBox) : Stream.of(start.getBoundingBox());
                 if (boxes.anyMatch(b -> b.intersects(near.minX(), near.minZ(), near.maxX(), near.maxZ()))) return true;
             }
+        }
+        return false;
+    }
+
+    /** Whether a house the world does not know as a structure is there: a lone one between the towns ({@link BuildingQuery}). It has all of its chunks. */
+    private static boolean house(ServerLevel level, BoundingBox pad) {
+        BoundingBox all = pad.inflatedBy(SLOPE);
+        for (ChunkPos c : chunksOf(all)) {
+            int x = Math.max(all.minX(), c.getMinBlockX()), z = Math.max(all.minZ(), c.getMinBlockZ());
+            if (BuildingQuery.get().at(level, new BlockPos(x, CampGround.ground(level, x, z).y(), z)).isPresent()) return true;
         }
         return false;
     }

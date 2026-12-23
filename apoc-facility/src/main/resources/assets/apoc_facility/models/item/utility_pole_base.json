@@ -1,5 +1,5 @@
 {
-  "parent": "apoc_facility:block/utility_pole_base",
+  "parent": "apoc_facility:block/utility_pole_base_false",
   "display": {
     "gui": {"rotation": [30, 225, 0], "translation": [-0.16, 0.01, 0], "scale": [0.64, 0.64, 0.64]},
     "ground": {"rotation": [0, 0, 0], "translation": [0.04, 3.0, 0.05], "scale": [0.25, 0.25, 0.25]},

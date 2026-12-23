@@ -329,8 +329,24 @@ public final class MovingTests {
         look = MovingSites.ground(level, flat, site, true);
         h.assertTrue(look.reason().equals(Optional.of("built")), "a chest in the hollow under it: " + look);
         level.setBlock(deep, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        // A house that is no structure of the world's, though only its yard is where the ground would be sloped.
+        ChunkPos last = new ChunkPos(new BlockPos(pad.maxX(), 0, pad.maxZ()));
+        house = new BoundingBox(last.getMinBlockX(), roof, last.getMinBlockZ(), last.getMaxBlockX(), roof + 6, last.getMaxBlockZ());
+        try {
+            look = MovingSites.ground(level, flat, site, true);
+        } finally {
+            house = null;
+        }
+        h.assertTrue(look.reason().equals(Optional.of("structure")), "in the yard of a lone house: " + look);
         sheet.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
         h.succeed();
+    }
+
+    /** A house that comes with the ground, as those between the towns do; none while it is null. */
+    private static BoundingBox house;
+
+    static {
+        BuildingQuery.add((level, pos) -> Optional.ofNullable(house).filter(b -> b.isInside(pos)).map(b -> new BuildingQuery.Building(ApocArk.id("gametest/house"), b.getCenter(), 0, true)));
     }
 
     /** None goes where any of its ground, or what is sloped round it, is town land: beside a town it may. */

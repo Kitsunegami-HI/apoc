@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.StructureTags;
 import net.minecraft.world.level.ChunkPos;
@@ -40,8 +41,13 @@ final class StandInBuildings implements BuildingQuery {
 
     /** One stands in {@code box}: the place its time is told. */
     static BlockPos stand(ServerLevel level, BoundingBox box, boolean renewed) {
+        return stand(level, box, ApocRaid.id("gametest/building"), renewed);
+    }
+
+    /** The same of another {@code type}. */
+    static BlockPos stand(ServerLevel level, BoundingBox box, ResourceLocation type, boolean renewed) {
         BlockPos home = new BlockPos(20_000 + 512 * regions++, 0, 20_000);
-        STANDING.add(new Standing(box, new Building(ApocRaid.id("gametest/building"), home, home.asLong(), renewed)));
+        STANDING.add(new Standing(box, new Building(type, home, home.asLong(), renewed)));
         look(level, box);
         return home;
     }

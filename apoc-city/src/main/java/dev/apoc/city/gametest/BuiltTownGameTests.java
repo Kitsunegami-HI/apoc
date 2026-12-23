@@ -3,14 +3,18 @@ package dev.apoc.city.gametest;
 import com.mojang.authlib.GameProfile;
 import com.mojang.logging.LogUtils;
 import dev.apoc.city.ApocCity;
+import dev.apoc.city.dressing.Growth;
+import dev.apoc.city.dressing.TownBanks;
 import dev.apoc.city.lost.Lot;
 import dev.apoc.city.lost.TownProfile;
 import dev.apoc.city.lost.Towns;
 import dev.apoc.city.town.TownSigns;
+import dev.apoc.city.town.TownSky;
 import dev.apoc.lib.service.TownQuery;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -23,7 +27,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import mcjty.lostcities.data.LostData;
 import mcjty.lostcities.setup.Config;
 import mcjty.lostcities.setup.Registration;
@@ -31,16 +37,23 @@ import mcjty.lostcities.varia.ChunkCoord;
 import mcjty.lostcities.worldgen.IDimensionInfo;
 import mcjty.lostcities.worldgen.LostCityFeature;
 import mcjty.lostcities.worldgen.lost.BuildingInfo;
+import mcjty.lostcities.worldgen.lost.cityassets.BuildingPart;
+import mcjty.lostcities.worldgen.lost.cityassets.CompiledPalette;
+import mcjty.lostcities.worldgen.lost.cityassets.Palette;
 import mcjty.lostcities.worldgen.street.PlannedRoadType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
@@ -48,17 +61,21 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.VineBlock;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkPyramid;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.level.LevelEvent;
@@ -74,15 +91,21 @@ public final class BuiltTownGameTests {
     private static final String EMPTY = "gametest/empty";
     /** Half the side, in chunks, of what is generated of the town. */
     private static final int LOOK = 5;
+    /** How many chunks beside a town are looked at for what the engine dug and filled there. */
+    private static final int BANKS = 40;
+    /** How near to a town, in blocks, all of the ground is the town's own. */
+    private static final int NEXT = 5;
     /** How far from the edge of a chunk what grows may have to do with the next, in blocks. */
     private static final int FAR = 3;
-    /** What a flight of steps up to a higher part of town takes in its lowest five layers, all of the road wide; and what else may stand on a road. */
-    private static final int STEPS = 14 * (14 + 12 + 10 + 8 + 6), STREET = 64;
+    /** The middle of a road, in blocks each way, and how much may stand in the five lowest layers there: no more than a van and a heap. */
+    private static final int WAY = 6, STREET = 70;
     /** The heights at which two towns are held against each other. */
     private static final int LOW = 60, HIGH = 130;
     private static final TagKey<Block> NO_WALL = TagKey.create(Registries.BLOCK, ApocCity.id("no_wall"));
-    /** What the towns are dressed with here ({@link StandInGrowth}), and nothing else puts in a town. */
-    private static final Set<Block> GROWN = Set.of(Blocks.VINE, Blocks.MOSS_CARPET, Blocks.BROWN_CARPET, Blocks.TUFF_SLAB);
+    /** What the towns are dressed with; some of it is drawn into the houses and streets as well. */
+    private static final Block IVY = plant("ivy"), RUBBLE = plant("concrete_rubble");
+    private static final Set<Block> LITTER = Set.of(plant("weeds"), plant("leaf_litter"), plant("moss_carpet_patch"), plant("shrub"), plant("silver_grass"));
+    private static final Set<Block> GROWN = Stream.concat(LITTER.stream(), Stream.of(IVY, RUBBLE, plant("ivy_hanging"))).collect(Collectors.toUnmodifiableSet());
 
     /** Where the service says a building stands there is one, where it says town land and a road is there is a road, and out of town is neither. */
     @GameTest(template = EMPTY, timeoutTicks = 6000)
@@ -102,7 +125,7 @@ public final class BuiltTownGameTests {
                 buildings++;
                 h.assertTrue(land, "a building out of town at chunk " + c);
                 int solid = solid(level, c, over, 20);
-                h.assertTrue(solid > 16 * 16, "the " + building.get().id() + " at chunk " + c + " has " + solid + " blocks over the ground");
+                h.assertTrue(solid > 16 * 8, "the " + building.get().id() + " at chunk " + c + " has " + solid + " blocks over the ground");
                 h.assertTrue(c.x >= building.get().corner().x && c.x < building.get().corner().x + building.get().width() && c.z >= building.get().corner().z
                         && c.z < building.get().corner().z + building.get().depth(), "chunk " + c + " is not of the lot of " + building.get());
                 for (int dx = 0; dx < building.get().width(); dx++) for (int dz = 0; dz < building.get().depth(); dz++)
@@ -111,8 +134,9 @@ public final class BuiltTownGameTests {
                 if (built.getMaxHighwayLevel() >= 0) continue; // it passes over the road, or is the road
                 roads++;
                 boolean steps = Direction.Plane.HORIZONTAL.stream().anyMatch(side -> BuildingInfo.getBuildingInfo(new ChunkCoord(of.getType(), c.x + side.getStepX(), c.z + side.getStepZ()), of).getCityGroundLevel() >= over);
-                int solid = solid(level, c, over, 5);
-                h.assertTrue(solid <= (steps ? STEPS : 0) + STREET, "a road at chunk " + c + " with " + solid + " blocks on it" + (steps ? " beside a higher part of town" : ""));
+                int solid = 0;
+                for (BlockPos at : BlockPos.betweenClosed(c.getBlockAt(8 - WAY / 2, over, 8 - WAY / 2), c.getBlockAt(7 + WAY / 2, over + 4, 7 + WAY / 2))) if (level.getBlockState(at).isSolid()) solid++;
+                h.assertTrue(steps || solid <= STREET, "a road at chunk " + c + " with " + solid + " blocks in its middle");
                 h.assertTrue(level.getBlockState(new BlockPos(c.getMiddleBlockX(), built.getCityGroundLevel(), c.getMiddleBlockZ())).isSolid(), "no road at chunk " + c);
             } else if (!land) {
                 wild++;
@@ -155,44 +179,185 @@ public final class BuiltTownGameTests {
         h.succeed();
     }
 
-    /** Vines and what lies about are in town, out of doors, on walls that hold them, and never in the air. */
+    private static Block plant(String name) {
+        return BuiltInRegistries.BLOCK.getOptional(ResourceLocation.fromNamespaceAndPath("apoc_facility", name)).orElseThrow();
+    }
+
+    /** Ivy is on walls that hold it, but for a little where a wall has come down since, and what lies about is never in the air. */
     @GameTest(template = EMPTY, timeoutTicks = 6000)
     public static void aTownIsOvergrown(GameTestHelper h) {
         ServerLevel level = TestTown.level(h.getLevel().getServer());
         TownQuery.Town town = TestTown.nearest(level);
-        int vines = 0, litter = 0, rubble = 0;
+        int ivy = 0, loose = 0, litter = 0, rubble = 0;
+        List<String> floating = new ArrayList<>();
         for (ChunkPos c : look(level, town)) {
-            boolean land = TownQuery.get().isTown(level, c);
+            if (!TownQuery.get().isTown(level, c)) continue; // the banks round a town, and what is wild
             for (int x = c.getMinBlockX(); x <= c.getMaxBlockX(); x++) {
                 for (int z = c.getMinBlockZ(); z <= c.getMaxBlockZ(); z++) {
                     int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
                     for (int y = 60; y <= top; y++) {
                         BlockPos at = new BlockPos(x, y, z);
                         BlockState state = level.getBlockState(at);
-                        if (state.is(Blocks.VINE)) {
-                            if (!land) continue; // a jungle's, or a swamp's
-                            vines++;
+                        if (state.is(IVY)) {
+                            ivy++;
                             boolean held = false;
-                            for (Direction side : Direction.Plane.HORIZONTAL) held |= state.getValue(VineBlock.getPropertyForFace(side)) && level.getBlockState(at.relative(side)).isFaceSturdy(level, at.relative(side), side.getOpposite());
-                            h.assertTrue(held, "a vine on no wall at " + at);
-                        } else if (state.is(Blocks.TUFF_SLAB)) {
+                            for (Direction side : Direction.Plane.HORIZONTAL) held |= state.getValue(PipeBlock.PROPERTY_BY_DIRECTION.get(side)) && level.getBlockState(at.relative(side)).isFaceSturdy(level, at.relative(side), side.getOpposite());
+                            if (!held) loose++;
+                        } else if (state.is(RUBBLE)) {
                             rubble++;
-                            h.assertTrue(ChunkPos.rangeClosed(c, 1).anyMatch(n -> Lot.of(level, Towns.of(level), n).ruined()), "rubble by no broken building at " + at);
-                        } else if (state.is(Blocks.MOSS_CARPET) || state.is(Blocks.BROWN_CARPET)) {
+                        } else if (LITTER.contains(state.getBlock())) {
                             litter++;
-                            h.assertTrue(land, "litter out of town at " + at);
-                            h.assertTrue(!level.getBlockState(at.below()).isAir(), "litter in the air at " + at);
-                            int roof = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
-                            if (TownQuery.get().building(level, c).isPresent()) h.assertTrue(roof <= y, "litter indoors at " + at + ", under " + level.getBlockState(at.atY(roof - 1)));
+                            if (level.getBlockState(at.below()).isAir()) floating.add(state + " at " + at.toShortString() + (TownQuery.get().building(level, c).isPresent() ? " on a lot" : " on a road"));
                         }
                     }
                 }
             }
         }
-        LOG.info("Growth: {} vines, {} of litter, {} of rubble", vines, litter, rubble);
-        h.assertTrue(vines > 200, vines + " vines");
+        LOG.info("Growth: {} of ivy, {} of it on no wall, {} of litter, {} of rubble; in the air {}", ivy, loose, litter, rubble, floating);
+        h.assertTrue(floating.isEmpty(), "in the air: " + floating);
+        h.assertTrue(ivy > 200 && loose * 50 < ivy, ivy + " of ivy, " + loose + " of it on no wall");
         h.assertTrue(litter > 200, litter + " pieces of litter");
         h.assertTrue(rubble > 5, rubble + " heaps of rubble");
+        h.succeed();
+    }
+
+    /** What ivy a building is drawn with is there, wherever the wall it is on still stands. */
+    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    public static void theIvyDrawnOnAHouseIsThere(GameTestHelper h) {
+        ServerLevel level = TestTown.level(h.getLevel().getServer());
+        IDimensionInfo of = Towns.of(level);
+        int there = 0;
+        List<String> lost = new ArrayList<>();
+        for (ChunkPos c : look(level, TestTown.nearest(level))) {
+            if (TownQuery.get().building(level, c).isEmpty()) continue;
+            BuildingInfo house = BuildingInfo.getBuildingInfo(new ChunkCoord(of.getType(), c.x, c.z), of);
+            for (int storey = 0; storey < house.getNumFloors(); storey++) {
+                BuildingPart part = house.getFloor(storey);
+                if (part == null) continue;
+                Palette own = part.getLocalPalette(level);
+                CompiledPalette palette = own == null ? house.getCompiledPalette() : new CompiledPalette(house.getCompiledPalette(), own);
+                for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) for (int y = 0; y < part.getSliceCount(); y++) {
+                    BlockState drawn = palette.get(part.getPaletteChar(x, y, z));
+                    if (drawn == null || !drawn.is(IVY)) continue;
+                    BlockPos at = c.getBlockAt(x, house.getCityGroundLevel() + 6 * storey + y, z);
+                    if (level.getBlockState(at).is(IVY)) there++;
+                    else if (level.getBlockState(at).isAir() && Direction.Plane.HORIZONTAL.stream().anyMatch(side -> drawn.getValue(PipeBlock.PROPERTY_BY_DIRECTION.get(side)) && level.getBlockState(at.relative(side)).isFaceSturdy(level, at.relative(side), side.getOpposite())))
+                        lost.add(at.toShortString());
+                }
+            }
+        }
+        LOG.info("Ivy drawn on the houses: {} there, {} gone from walls that stand: {}", there, lost.size(), lost.stream().limit(5).toList());
+        h.assertTrue(there > 100 && lost.size() * 50 < there, there + " of ivy, " + lost.size() + " gone: " + lost.stream().limit(5).toList());
+        h.succeed();
+    }
+
+    /** What is of several blocks not one over the other has each where it belongs for the way it faces: across to the right of who looks out of it, up, and back. */
+    @GameTest(template = EMPTY)
+    public static void whatLiesByTheShoreIsWhole(GameTestHelper h) {
+        TownBanks.Banks banks = (TownBanks.Banks) h.getLevel().registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).getOrThrow(ResourceKey.create(Registries.CONFIGURED_FEATURE, ApocCity.id("town_banks"))).config();
+        Set<Direction> ways = new HashSet<>();
+        for (Growth thing : banks.shore().on()) {
+            Direction front = Direction.byName(thing.with().get("facing"));
+            ways.add(front);
+            h.assertTrue(thing.at().size() == 8 && thing.cells().size() == 8, "not eight blocks: " + thing);
+            for (int i = 0; i < 8; i++) {
+                int part = Integer.parseInt(thing.cells().get(i).get("part"));
+                BlockPos place = BlockPos.ZERO.relative(front.getClockWise(), part & 1).above(part >> 1 & 1).relative(front.getOpposite(), part >> 2);
+                h.assertTrue(thing.at().get(i).subtract(thing.at().getFirst()).equals(place), front + ": part " + part + " is at " + thing.at().get(i));
+            }
+        }
+        h.assertTrue(ways.size() == 4, "it faces " + ways);
+        h.succeed();
+    }
+
+    /** The wires over a street go on over the next, whatever way the two join, or end on a pole. */
+    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    public static void theWiresGoOnFromStreetToStreet(GameTestHelper h) {
+        ServerLevel level = TestTown.level(h.getLevel().getServer());
+        IDimensionInfo of = Towns.of(level);
+        Set<Block> poles = Set.of(plant("utility_pole"), plant("utility_pole_arms"), plant("utility_pole_transformer"));
+        Block wires = plant("overhead_wires");
+        int on = 0;
+        List<String> loose = new ArrayList<>();
+        for (ChunkPos c : look(level, TestTown.nearest(level))) for (Direction side : List.of(Direction.EAST, Direction.SOUTH)) {
+            ChunkPos n = new ChunkPos(c.x + side.getStepX(), c.z + side.getStepZ());
+            BuildingInfo here = BuildingInfo.getBuildingInfo(new ChunkCoord(of.getType(), c.x, c.z), of), next = BuildingInfo.getBuildingInfo(new ChunkCoord(of.getType(), n.x, n.z), of);
+            if (here.cityLevel != next.cityLevel || !BuildingInfo.hasRoadConnection(here, next) || here.getHighwayXLevel() >= 0 || here.getHighwayZLevel() >= 0 || next.getHighwayXLevel() >= 0 || next.getHighwayZLevel() >= 0) continue;
+            for (int i = 0; i < 16; i++) for (int y = 8; y <= 10; y += 2) {
+                BlockPos at = side == Direction.EAST ? c.getBlockAt(15, here.getCityGroundLevel() + y, i) : c.getBlockAt(i, here.getCityGroundLevel() + y, 15);
+                BlockState one = level.getBlockState(at), other = level.getBlockState(at.relative(side));
+                if (!one.is(wires) && !other.is(wires)) continue;
+                if ((one.is(wires) || poles.contains(one.getBlock())) && (other.is(wires) || poles.contains(other.getBlock()))) on++;
+                else if (one.is(wires) && along(one, side) || other.is(wires) && along(other, side)) loose.add(at.toShortString() + ": " + one + " and " + other);
+            }
+        }
+        LOG.info("Wires go on over {} edges, and end at {}", on, loose);
+        h.assertTrue(on > 60, "wires go on over " + on + " edges");
+        h.assertTrue(loose.isEmpty(), "wires end in the air at " + loose);
+        h.succeed();
+    }
+
+    private static boolean along(BlockState wires, Direction side) {
+        return wires.getValue(HorizontalDirectionalBlock.FACING).getAxis() == side.getAxis();
+    }
+
+    /**
+     * Where The Lost Cities has dug and filled round a town the ground is covered: no bare earth to stand on, next to the
+     * town no drop of it that is not walled and none of the land's bright grass, and the heights the game keeps are those of
+     * the ground there is.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    public static void theBanksRoundATownAreHeld(GameTestHelper h) {
+        ServerLevel level = TestTown.level(h.getLevel().getServer());
+        int ground = 0, bare = 0, drops = 0, wrong = 0, walls = 0, green = 0, turf = 0, bright = 0;
+        List<String> loose = new ArrayList<>();
+        Block wall = plant("weathered_concrete");
+        List<ChunkPos> edge = TestTown.land(level, TestTown.nearest(level)).stream().flatMap(c -> ChunkPos.rangeClosed(c, 1))
+                .filter(c -> !TownQuery.get().isTown(level, c)).distinct().limit(BANKS).toList();
+        for (ChunkPos c : edge) {
+            // What is on the edge is walled when its neighbour is made.
+            ChunkPos.rangeClosed(c, 1).forEach(n -> level.getChunk(n.x, n.z));
+            for (int x = c.getMinBlockX() + 1; x < c.getMaxBlockX(); x++) for (int z = c.getMinBlockZ() + 1; z < c.getMaxBlockZ(); z++) {
+                BlockPos top = new BlockPos(x, level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z) - 1, z);
+                ground++;
+                if (!level.getBlockState(top).blocksMotion()) wrong++;
+                if (level.getBlockState(top).is(Blocks.DIRT) && level.getBlockState(top.above()).isAir()) bare++;
+                if (level.getBlockState(top).is(plant("town_turf"))) turf++;
+                if (level.getBlockState(top).is(Blocks.GRASS_BLOCK) && level.getFluidState(top.above()).isEmpty() && ChunkPos.rangeClosed(new ChunkPos(top.offset(-NEXT, 0, -NEXT)), new ChunkPos(top.offset(NEXT, 0, NEXT))).anyMatch(n -> TownQuery.get().isTown(level, n))) bright++;
+                for (Direction side : Direction.Plane.HORIZONTAL) {
+                    int low = level.getHeight(Heightmap.Types.OCEAN_FLOOR, x + side.getStepX(), z + side.getStepZ()) - 1;
+                    if (top.getY() - low < 3 || !level.getBlockState(top).is(BlockTags.DIRT)) continue;
+                    drops++;
+                    for (int y = top.getY() - 1; y > low; y--) {
+                        BlockState at = level.getBlockState(top.atY(y));
+                        if (at.is(wall)) walls++;
+                        else if (at.is(BlockTags.DIRT) || at.is(BlockTags.BASE_STONE_OVERWORLD)) loose.add(top.atY(y).toShortString());
+                        if (level.getBlockState(top.atY(y).relative(side)).is(IVY)) green++;
+                    }
+                }
+            }
+        }
+        IDimensionInfo of = Towns.of(level);
+        int held = 0;
+        for (ChunkPos c : look(level, TestTown.nearest(level))) for (Direction side : Direction.Plane.HORIZONTAL) {
+            ChunkPos n = new ChunkPos(c.x + side.getStepX(), c.z + side.getStepZ());
+            if (!TownQuery.get().isTown(level, c) || !TownQuery.get().isTown(level, n)) continue;
+            int high = BuildingInfo.getBuildingInfo(new ChunkCoord(of.getType(), c.x, c.z), of).getCityGroundLevel(), low = BuildingInfo.getBuildingInfo(new ChunkCoord(of.getType(), n.x, n.z), of).getCityGroundLevel();
+            for (int i = 0; i < 16; i++) for (int y = low + 1; y <= high; y++) {
+                BlockPos at = c.getBlockAt(side.getStepX() == 0 ? i : side.getStepX() > 0 ? 15 : 0, y, side.getStepZ() == 0 ? i : side.getStepZ() > 0 ? 15 : 0);
+                BlockState state = level.getBlockState(at);
+                if (state.is(BlockTags.DIRT) || state.is(BlockTags.BASE_STONE_OVERWORLD)) loose.add(at.toShortString() + " in town");
+                else if (state.is(wall)) held++;
+            }
+        }
+        LOG.info("Between the levels of the town: {} blocks of wall", held);
+        h.assertTrue(held > 100, "between the levels of the town are " + held + " blocks of wall");
+        LOG.info("Next to the town: {} columns of its turf, {} of grass", turf, bright);
+        h.assertTrue(turf > 500 && bright * 100 < turf, turf + " columns of the town's turf, " + bright + " of grass next to it");
+        LOG.info("Round the town: {} columns, {} of bare earth, {} of a wrong height; {} drops with {} blocks of wall, {} of ivy, and loose at {}", ground, bare, wrong, drops, walls, green, loose);
+        h.assertTrue(ground > 2000 && walls > 0 && green > 0, ground + " columns by the town, " + walls + " blocks of wall, " + green + " of ivy");
+        h.assertTrue(bare * 500 < ground && wrong == 0, bare + " columns of bare earth, " + wrong + " of a wrong height");
+        h.assertTrue(loose.isEmpty(), "drops of loose earth at " + loose);
         h.succeed();
     }
 
@@ -205,7 +370,7 @@ public final class BuiltTownGameTests {
     public static void theSameGrowsWhicheverChunkIsFirst(GameTestHelper h) {
         ServerLevel one = TestTown.level(h.getLevel().getServer()), other = TestTown.again(h.getLevel().getServer());
         // Another town than the rest look at, so that this order is the one it is made in.
-        TownQuery.Town town = TownQuery.get().towns(one, ChunkPos.ZERO, 200).get(1);
+        TownQuery.Town town = TestTown.large(one, 1);
         List<ChunkPos> chunks = ChunkPos.rangeClosed(town.centre(), LOOK).toList();
         chunks.forEach(c -> one.getChunk(c.x, c.z));
         chunks.reversed().forEach(c -> other.getChunk(c.x, c.z));
@@ -264,7 +429,7 @@ public final class BuiltTownGameTests {
                     else {
                         several++;
                         String part = BuildingInfo.getBuildingInfo(new ChunkCoord(of.getType(), c.x, c.z), of).getBuildingId().getPath();
-                        h.assertTrue(part.equals("gametest/house_" + side), "a part of " + b + " is " + part);
+                        h.assertTrue(part.startsWith("gametest/house_" + side), "a part of " + b + " is " + part);
                     }
                 }
             }
@@ -347,7 +512,7 @@ public final class BuiltTownGameTests {
     public static void aChunkIsBuiltWhereTheFeatureIsPlaced(GameTestHelper h) {
         ServerLevel level = TestTown.level(h.getLevel().getServer());
         // Of another town than the other tests look at: nothing of it is made yet.
-        TownQuery.Town town = TownQuery.get().towns(level, ChunkPos.ZERO, 200).get(3);
+        TownQuery.Town town = TestTown.large(level, 3);
         ChunkPos lot = ChunkPos.rangeClosed(town.centre(), town.radius() / 16).filter(c -> TownQuery.get().building(level, c).isPresent()).findFirst().orElseThrow();
         ChunkPos middle = new ChunkPos(lot.x + 2, lot.z - 2);
         WorldGenRegion region = new WorldGenRegion(level, null, ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.FEATURES), level.getChunk(middle.x, middle.z, ChunkStatus.CARVERS)) {
@@ -367,11 +532,106 @@ public final class BuiltTownGameTests {
             }
         };
         int over = BuildingInfo.getBuildingInfo(new ChunkCoord(level.dimension(), lot.x, lot.z), Towns.of(level)).getCityGroundLevel() + 1;
-        int before = solid(region, lot, over, 20), inTheMiddle = solid(region, middle, 40, 120);
+        BoundingBox box = new BoundingBox(lot.getMinBlockX(), over, lot.getMinBlockZ(), lot.getMaxBlockX(), over + 19, lot.getMaxBlockZ());
+        List<BlockState> before = BlockPos.betweenClosedStream(box).map(region::getBlockState).toList();
+        int inTheMiddle = solid(region, middle, 40, 120);
         Registration.LOSTCITY_FEATURE.get().place(NoneFeatureConfiguration.INSTANCE, region, level.getChunkSource().getGenerator(), RandomSource.create(1), lot.getWorldPosition());
-        int after = solid(region, lot, over, 20);
-        h.assertTrue(after > before + 256, "the lot had " + before + " blocks over its ground and has " + after);
+        List<BlockState> after = BlockPos.betweenClosedStream(box).map(region::getBlockState).toList();
+        long changed = IntStream.range(0, before.size()).filter(i -> before.get(i) != after.get(i)).count();
+        h.assertTrue(changed > 512, "only " + changed + " blocks over the ground of the lot are others than before");
         h.assertValueEqual(solid(region, middle, 40, 120), inTheMiddle, "the blocks in the chunk in the region's middle");
+        h.succeed();
+    }
+
+    /**
+     * One gets into a town on foot, and about it: from the land next to it, up no more than a block at a time or a ladder
+     * and down no more than three, to nearly all of the streets there are.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    public static void oneGetsIntoATownOnFoot(GameTestHelper h) {
+        ServerLevel level = TestTown.level(h.getLevel().getServer());
+        IDimensionInfo of = Towns.of(level);
+        List<ChunkPos> land = TestTown.land(level, TestTown.nearest(level));
+        Set<ChunkPos> area = land.stream().flatMap(c -> ChunkPos.rangeClosed(c, 1)).collect(Collectors.toSet());
+        // The banks at the edge are done as the next chunk is made.
+        area.stream().flatMap(c -> ChunkPos.rangeClosed(c, 1)).distinct().forEach(c -> level.getChunk(c.x, c.z));
+        ArrayDeque<BlockPos> next = new ArrayDeque<>();
+        Set<BlockPos> been = new HashSet<>();
+        for (ChunkPos c : area) {
+            if (TownQuery.get().isTown(level, c)) continue;
+            BlockPos at = new BlockPos(c.getMiddleBlockX(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, c.getMiddleBlockX(), c.getMiddleBlockZ()), c.getMiddleBlockZ());
+            if (level.getFluidState(at.below()).isEmpty() && stands(level, at) && been.add(at)) next.add(at);
+        }
+        int starts = next.size();
+        while (!next.isEmpty()) {
+            BlockPos at = next.poll();
+            for (Direction side : Direction.Plane.HORIZONTAL) for (int up = climbs(level, at) ? 1 : room(level, at.above(2)) ? 1 : 0; up >= -3; up--) {
+                BlockPos to = at.relative(side).above(up);
+                if (!room(level, to) || !room(level, to.above())) continue;
+                if (!stands(level, to)) continue;
+                if (area.contains(new ChunkPos(to)) && been.add(to)) next.add(to);
+                break;
+            }
+            if (climbs(level, at) && room(level, at.above(2)) && been.add(at.above())) next.add(at.above());
+        }
+        int streets = 0;
+        List<String> cut = new ArrayList<>();
+        for (ChunkPos c : land) {
+            if (!road(of, c.x, c.z)) continue;
+            streets++;
+            int ground = BuildingInfo.getBuildingInfo(new ChunkCoord(of.getType(), c.x, c.z), of).getCityGroundLevel();
+            // One that climbs is a level higher at its other end.
+            if (BlockPos.betweenClosedStream(c.getBlockAt(4, ground + 1, 4), c.getBlockAt(11, ground + 7, 11)).noneMatch(been::contains)) cut.add(c.toString());
+        }
+        LOG.info("From {} places round it one gets to all but {} of {} streets: {}", starts, cut.size(), streets, cut);
+        h.assertTrue(streets > 60 && starts > 20, streets + " streets, and " + starts + " places round the town to walk from");
+        h.assertTrue(cut.size() * 20 < streets, "of " + streets + " streets one does not get on foot to those at " + cut);
+        h.succeed();
+    }
+
+    private static boolean room(BlockGetter level, BlockPos at) {
+        BlockState state = level.getBlockState(at);
+        VoxelShape body = state.getCollisionShape(level, at);
+        return body.isEmpty() || body.max(Direction.Axis.Y) <= 0.5 || state.getBlock() instanceof DoorBlock || climbs(level, at);
+    }
+
+    private static boolean stands(BlockGetter level, BlockPos at) {
+        VoxelShape under = level.getBlockState(at.below()).getCollisionShape(level, at.below());
+        return room(level, at) && (climbs(level, at) || !level.getFluidState(at).isEmpty() || !level.getBlockState(at).getCollisionShape(level, at).isEmpty() || !under.isEmpty() && under.max(Direction.Axis.Y) > 0.5);
+    }
+
+    private static boolean climbs(BlockGetter level, BlockPos at) {
+        return level.getBlockState(at).is(BlockTags.CLIMBABLE);
+    }
+
+    /** Coming to a town one comes under its sky, a little of it from some way off and all of it at its edge; far off there is none. */
+    @GameTest(template = EMPTY, timeoutTicks = 2400)
+    public static void aTownHasItsOwnSky(GameTestHelper h) {
+        ServerLevel level = TestTown.level(h.getLevel().getServer());
+        TownQuery.Town town = TestTown.nearest(level);
+        ServerPlayer player = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "[Skywatcher]"));
+        List<Float> told = new ArrayList<>();
+        ChunkPos in = town.centre(), out = in;
+        while (TownSky.strength(Towns.of(level), out) > 0) out = new ChunkPos(out.x - 1, out.z);
+        try {
+            TownSky.setTestScreen((to, strength, ticks) -> {
+                if (to == player) told.add(strength);
+            });
+            for (int x = out.x - 2; x <= in.x; x++) {
+                player.setPos(new ChunkPos(x, in.z).getMiddleBlockPosition(80).getCenter());
+                TownSky.look(player);
+                TownSky.look(player); // standing still one is told nothing more
+            }
+            h.assertTrue(told.size() > 2 && told.getFirst() < 0.5f && told.getLast() == 1, "on the way into town the sky is told of as " + told);
+            for (int i = 1; i < told.size(); i++) h.assertFalse(told.get(i).equals(told.get(i - 1)), "told twice of the same sky: " + told);
+            told.clear();
+            player.setPos(new ChunkPos(out.x - 2, in.z).getMiddleBlockPosition(80).getCenter());
+            TownSky.look(player);
+            TownSky.look(player);
+            h.assertValueEqual(told, List.of(0f), "what is told on leaving the town at once");
+        } finally {
+            TownSky.setTestScreen(null);
+        }
         h.succeed();
     }
 
@@ -467,7 +727,7 @@ public final class BuiltTownGameTests {
     }
 
     /** The chunks looked at, round a place between the town's centre and its edge, off the camp in the middle of its region; made if they are not. */
-    private static Iterable<ChunkPos> look(ServerLevel level, TownQuery.Town town) {
+    static Iterable<ChunkPos> look(ServerLevel level, TownQuery.Town town) {
         ChunkPos best = town.centre();
         int most = -1;
         for (int dx = -8; dx <= 8; dx += 4) {

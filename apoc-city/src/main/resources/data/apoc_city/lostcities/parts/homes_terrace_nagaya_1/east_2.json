@@ -1,0 +1,6 @@
+{"xsize": 16, "zsize": 16,
+ "slices": [
+  ["     x000g      ", "     x   g      ", "     x   g      ", "     x   g      ", "     x   g      ", "     x   g      ", "     x   g      ", "     x   g      ", "     x   g      ", "     x   g      ", "     x   g      ", "     x   g      ", "     x   g      ", "     x   g      ", "     x   g      ", "     x000g      "],
+  ["      x0g       ", "      x g       ", "      x g       ", "      x g       ", "      x g       ", "      x g       ", "      x g       ", "      x g       ", "      x g       ", "      x g       ", "      x g       ", "      x g       ", "      x g       ", "      x g       ", "      x g       ", "      x0g       "],
+  ["       y        ", "       y        ", "       y        ", "       y        ", "       y        ", "       y        ", "       y        ", "       y        ", "       y        ", "       y        ", "       y        ", "       y        ", "       y        ", "       y        ", "       y        ", "       y        "]
+ ]}

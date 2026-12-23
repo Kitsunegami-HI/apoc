@@ -1,0 +1,308 @@
+{
+ "structures": {
+  "apoc_city:offices_bank_1_east": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:offices_bank_1_north": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:offices_bank_1_south": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:offices_bank_1_west": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:offices_bank_2_east": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:offices_bank_2_north": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:offices_bank_2_south": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:offices_bank_2_west": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:offices_bank_3_east": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:offices_bank_3_north": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:offices_bank_3_south": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:offices_bank_3_west": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:offices_koban_1_east": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:offices_koban_1_north": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:offices_koban_1_south": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:offices_koban_1_west": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:offices_koban_2_east": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:offices_koban_2_north": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:offices_koban_2_south": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:offices_koban_2_west": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:offices_koban_3_east": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:offices_koban_3_north": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:offices_koban_3_south": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:offices_koban_3_west": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:outskirts_camp_1_east": {
+   "value": 1.2,
+   "theme": "apoc_raid:military"
+  },
+  "apoc_city:outskirts_camp_1_north": {
+   "value": 1.2,
+   "theme": "apoc_raid:military"
+  },
+  "apoc_city:outskirts_camp_1_south": {
+   "value": 1.2,
+   "theme": "apoc_raid:military"
+  },
+  "apoc_city:outskirts_camp_1_west": {
+   "value": 1.2,
+   "theme": "apoc_raid:military"
+  },
+  "apoc_city:outskirts_camp_2_east": {
+   "value": 1.2,
+   "theme": "apoc_raid:military"
+  },
+  "apoc_city:outskirts_camp_2_north": {
+   "value": 1.2,
+   "theme": "apoc_raid:military"
+  },
+  "apoc_city:outskirts_camp_2_south": {
+   "value": 1.2,
+   "theme": "apoc_raid:military"
+  },
+  "apoc_city:outskirts_camp_2_west": {
+   "value": 1.2,
+   "theme": "apoc_raid:military"
+  },
+  "apoc_city:outskirts_checkpoint_1_east": {
+   "value": 1.2,
+   "theme": "apoc_raid:military"
+  },
+  "apoc_city:outskirts_checkpoint_1_north": {
+   "value": 1.2,
+   "theme": "apoc_raid:military"
+  },
+  "apoc_city:outskirts_checkpoint_1_south": {
+   "value": 1.2,
+   "theme": "apoc_raid:military"
+  },
+  "apoc_city:outskirts_checkpoint_1_west": {
+   "value": 1.2,
+   "theme": "apoc_raid:military"
+  },
+  "apoc_city:outskirts_checkpoint_2_east": {
+   "value": 1.2,
+   "theme": "apoc_raid:military"
+  },
+  "apoc_city:outskirts_checkpoint_2_north": {
+   "value": 1.2,
+   "theme": "apoc_raid:military"
+  },
+  "apoc_city:outskirts_checkpoint_2_south": {
+   "value": 1.2,
+   "theme": "apoc_raid:military"
+  },
+  "apoc_city:outskirts_checkpoint_2_west": {
+   "value": 1.2,
+   "theme": "apoc_raid:military"
+  },
+  "apoc_city:wild/outskirts_petrol_2_east": {
+   "value": 1,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:wild/outskirts_petrol_2_north": {
+   "value": 1,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:wild/outskirts_petrol_2_south": {
+   "value": 1,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:wild/outskirts_petrol_2_west": {
+   "value": 1,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:wild/outskirts_wayside_1_east": {
+   "value": 1,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:wild/outskirts_wayside_1_north": {
+   "value": 1,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:wild/outskirts_wayside_1_south": {
+   "value": 1,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:wild/outskirts_wayside_1_west": {
+   "value": 1,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:wild/outskirts_wayside_2_east": {
+   "value": 1,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:wild/outskirts_wayside_2_north": {
+   "value": 1,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:wild/outskirts_wayside_2_south": {
+   "value": 1,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:wild/outskirts_wayside_2_west": {
+   "value": 1,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:wild/outskirts_wayside_3_east": {
+   "value": 1,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:wild/outskirts_wayside_3_north": {
+   "value": 1,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:wild/outskirts_wayside_3_south": {
+   "value": 1,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:wild/outskirts_wayside_3_west": {
+   "value": 1,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:shops_chemist_1_east": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:shops_chemist_1_north": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:shops_chemist_1_south": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:shops_chemist_1_west": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:shops_chemist_2_east": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:shops_chemist_2_north": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:shops_chemist_2_south": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:shops_chemist_2_west": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:shops_chemist_3_east": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:shops_chemist_3_north": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:shops_chemist_3_south": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:shops_chemist_3_west": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:shops_clinic_1_east": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:shops_clinic_1_north": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:shops_clinic_1_south": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:shops_clinic_1_west": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:shops_clinic_2_east": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:shops_clinic_2_north": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:shops_clinic_2_south": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  },
+  "apoc_city:shops_clinic_2_west": {
+   "value": 1.5,
+   "theme": "apoc_raid:civil"
+  }
+ }
+}

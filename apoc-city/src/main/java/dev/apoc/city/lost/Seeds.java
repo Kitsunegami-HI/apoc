@@ -10,7 +10,7 @@ import mcjty.lostcities.config.LostCityProfile;
  * each throw, the one that builds and the one that plans the highways.
  */
 public final class Seeds {
-    private static final long CENTRE = 0x7C1D, RADIUS = 0x7C2D, STYLE = 0x7C3D, BUILDINGS = 0x7C4D;
+    private static final long CENTRE = 0x7C1D, RADIUS = 0x7C2D, STYLE = 0x7C3D, BUILDINGS = 0x7C4D, LOT = 0x7C5D, FRONTAGE = 0x7C6D, HIGHWAY = 0x7C8D;
 
     /** The nearest two towns' centres may be by our profile, in chunks: thrown by themselves, every third town would lie half in another. */
     public static final int APART = 16;
@@ -50,8 +50,23 @@ public final class Seeds {
         return random(STYLE, seed, x, z);
     }
 
+    /** For which building stands on a lot. */
+    public static Random lot(long seed, int x, int z) {
+        return random(LOT, seed, x, z);
+    }
+
     /** For where the big buildings lie in the square with these coordinates. */
     public static Random buildings(long seed, int x, int z) {
         return random(BUILDINGS, seed, x, z);
+    }
+
+    /** For where a highway along one axis is broken in one stretch of it. */
+    public static Random highway(long seed, int stretch, boolean alongX) {
+        return random(HIGHWAY, seed, stretch, alongX ? 1 : 0);
+    }
+
+    /** For what stands before a house on one side of a street. */
+    public static Random frontage(long seed, int x, int z, int side) {
+        return random(FRONTAGE + side, seed, x, z);
     }
 }

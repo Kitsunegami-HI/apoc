@@ -1,5 +1,6 @@
 package dev.apoc.raid.supply;
 
+import dev.apoc.lib.service.BuildingQuery;
 import dev.apoc.lib.service.MovingStructures;
 import dev.apoc.lib.service.TownQuery;
 import dev.apoc.raid.director.SpawnSquads;
@@ -72,13 +73,14 @@ public final class DropSites {
 
     /**
      * Whether {@code at} is over, in or on a piece of any structure, those that change place too ({@link MovingStructures}),
-     * or on a town's building ({@link TownQuery}): its streets are as good as any ground, its roofs may have no way up.
+     * or on a town's building ({@link TownQuery}) or a lone one ({@link BuildingQuery}): streets are as good as any ground, roofs may have no way up.
      */
     private static boolean building(ServerLevel level, BlockPos at) {
         for (StructureStart start : level.structureManager().startsForStructure(new ChunkPos(at), structure -> true)) {
             if (start.getPieces().stream().anyMatch(p -> over(p.getBoundingBox(), at))) return true;
         }
-        return MovingStructures.get().standing(level).stream().anyMatch(s -> over(s.box(), at)) || TownQuery.get().building(level, new ChunkPos(at)).isPresent();
+        return MovingStructures.get().standing(level).stream().anyMatch(s -> over(s.box(), at)) || TownQuery.get().building(level, new ChunkPos(at)).isPresent()
+                || BuildingQuery.get().at(level, at.below()).isPresent();
     }
 
     private static boolean over(BoundingBox box, BlockPos at) {

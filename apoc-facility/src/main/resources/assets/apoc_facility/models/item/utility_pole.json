@@ -1,8 +1,8 @@
 {
-  "parent": "apoc_facility:block/utility_pole",
+  "parent": "apoc_facility:block/utility_pole_0",
   "display": {
-    "gui": {"rotation": [30, 225, 0], "translation": [0.21, -0.23, 0], "scale": [0.7, 0.7, 0.7]},
-    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 2.95, -0.1], "scale": [0.24, 0.24, 0.24]},
-    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, -0.1, -0.21], "scale": [0.49, 0.49, 0.49]}
+    "gui": {"rotation": [30, 225, 0], "translation": [0.23, -0.23, 0], "scale": [0.7, 0.7, 0.7]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 2.95, -0.11], "scale": [0.24, 0.24, 0.24]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, -0.1, -0.22], "scale": [0.49, 0.49, 0.49]}
   }
 }

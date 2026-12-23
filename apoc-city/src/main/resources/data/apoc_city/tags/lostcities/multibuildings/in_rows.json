@@ -1,0 +1,32 @@
+{
+ "values": [
+  "apoc_city:homes_danchi_1_east",
+  "apoc_city:homes_danchi_1_north",
+  "apoc_city:homes_danchi_1_south",
+  "apoc_city:homes_danchi_1_west",
+  "apoc_city:homes_danchi_2_east",
+  "apoc_city:homes_danchi_2_north",
+  "apoc_city:homes_danchi_2_south",
+  "apoc_city:homes_danchi_2_west",
+  "apoc_city:homes_danchi_3_east",
+  "apoc_city:homes_danchi_3_north",
+  "apoc_city:homes_danchi_3_south",
+  "apoc_city:homes_danchi_3_west",
+  "apoc_city:homes_danchi_4_east",
+  "apoc_city:homes_danchi_4_north",
+  "apoc_city:homes_danchi_4_south",
+  "apoc_city:homes_danchi_4_west",
+  "apoc_city:homes_danchi_5_east",
+  "apoc_city:homes_danchi_5_north",
+  "apoc_city:homes_danchi_5_south",
+  "apoc_city:homes_danchi_5_west",
+  "apoc_city:outskirts_warehouse_1_east",
+  "apoc_city:outskirts_warehouse_1_north",
+  "apoc_city:outskirts_warehouse_1_south",
+  "apoc_city:outskirts_warehouse_1_west",
+  "apoc_city:outskirts_warehouse_2_east",
+  "apoc_city:outskirts_warehouse_2_north",
+  "apoc_city:outskirts_warehouse_2_south",
+  "apoc_city:outskirts_warehouse_2_west"
+ ]
+}

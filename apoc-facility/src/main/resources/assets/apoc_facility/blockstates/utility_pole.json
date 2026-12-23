@@ -1,8 +1,28 @@
 {
   "variants": {
-    "facing=north": {"model": "apoc_facility:block/utility_pole"},
-    "facing=east": {"model": "apoc_facility:block/utility_pole", "y": 90},
-    "facing=south": {"model": "apoc_facility:block/utility_pole", "y": 180},
-    "facing=west": {"model": "apoc_facility:block/utility_pole", "y": 270}
+    "facing=north,sheet=0": {"model": "apoc_facility:block/utility_pole_0"},
+    "facing=east,sheet=0": {"model": "apoc_facility:block/utility_pole_0", "y": 90},
+    "facing=south,sheet=0": {"model": "apoc_facility:block/utility_pole_0", "y": 180},
+    "facing=west,sheet=0": {"model": "apoc_facility:block/utility_pole_0", "y": 270},
+    "facing=north,sheet=1": {"model": "apoc_facility:block/utility_pole_1"},
+    "facing=east,sheet=1": {"model": "apoc_facility:block/utility_pole_1", "y": 90},
+    "facing=south,sheet=1": {"model": "apoc_facility:block/utility_pole_1", "y": 180},
+    "facing=west,sheet=1": {"model": "apoc_facility:block/utility_pole_1", "y": 270},
+    "facing=north,sheet=2": {"model": "apoc_facility:block/utility_pole_2"},
+    "facing=east,sheet=2": {"model": "apoc_facility:block/utility_pole_2", "y": 90},
+    "facing=south,sheet=2": {"model": "apoc_facility:block/utility_pole_2", "y": 180},
+    "facing=west,sheet=2": {"model": "apoc_facility:block/utility_pole_2", "y": 270},
+    "facing=north,sheet=3": {"model": "apoc_facility:block/utility_pole_3"},
+    "facing=east,sheet=3": {"model": "apoc_facility:block/utility_pole_3", "y": 90},
+    "facing=south,sheet=3": {"model": "apoc_facility:block/utility_pole_3", "y": 180},
+    "facing=west,sheet=3": {"model": "apoc_facility:block/utility_pole_3", "y": 270},
+    "facing=north,sheet=4": {"model": "apoc_facility:block/utility_pole_4"},
+    "facing=east,sheet=4": {"model": "apoc_facility:block/utility_pole_4", "y": 90},
+    "facing=south,sheet=4": {"model": "apoc_facility:block/utility_pole_4", "y": 180},
+    "facing=west,sheet=4": {"model": "apoc_facility:block/utility_pole_4", "y": 270},
+    "facing=north,sheet=5": {"model": "apoc_facility:block/utility_pole_5"},
+    "facing=east,sheet=5": {"model": "apoc_facility:block/utility_pole_5", "y": 90},
+    "facing=south,sheet=5": {"model": "apoc_facility:block/utility_pole_5", "y": 180},
+    "facing=west,sheet=5": {"model": "apoc_facility:block/utility_pole_5", "y": 270}
   }
 }

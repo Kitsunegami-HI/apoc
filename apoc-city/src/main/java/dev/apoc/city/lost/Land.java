@@ -14,6 +14,7 @@ import mcjty.lostcities.worldgen.IDimensionInfo;
 import mcjty.lostcities.worldgen.lost.City;
 import mcjty.lostcities.worldgen.lost.cityassets.AssetRegistries;
 import mcjty.lostcities.worldgen.lost.cityassets.CityStyle;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
 
 /**
@@ -39,9 +40,16 @@ public final class Land {
     }
 
     private static final int CELL = 16;
-    private static final int KEPT = 1 << 20;
+    /** Chunks a table holds at most: then it begins anew. */
+    static final int KEPT = 1 << 20;
 
     private final Map<Long, List<Centre>> centres = new ConcurrentHashMap<>();
+    /** The building picked for each lot asked about ({@link Lots}). */
+    final Map<Long, String> lots = new ConcurrentHashMap<>();
+    /** How high each chunk asked about lies, in levels: the land as The Lost Cities found it first, without its bumps, and the streets ({@link Levels}). */
+    final Levels.Kept heights = new Levels.Kept(), smooth = new Levels.Kept(), streets = new Levels.Kept();
+    /** The parts there are to stand before what is no house, by the beginning of their names ({@link Frontage}). */
+    final Map<String, List<String>> fronts = new ConcurrentHashMap<>();
     private final Long2FloatOpenHashMap factors = new Long2FloatOpenHashMap();
     private volatile Boolean predefined;
 
@@ -123,14 +131,23 @@ public final class Land {
     }
 
     /**
-     * The style of a chunk of a town: its town's, or the profile's other one in the ring where the town reaches less than
-     * {@code cityStyleThreshold}. The Lost Cities throws for each chunk by itself. Out of town, as it does.
+     * The style of a chunk of a town: its town's. Where the town reaches less than {@code cityStyleThreshold} it is the
+     * ring's, called as the town's with {@code _ring} after it, or the profile's other one if there is none of that name;
+     * and in the middle, where it is as near to 1, the core's: {@code _core}, if there is one. The Lost Cities throws for
+     * each chunk by itself. Out of town, as it does.
      */
     public static CityStyle style(ChunkCoord chunk, IDimensionInfo of, LostCityProfile profile, Supplier<CityStyle> original) {
         Centre town = profile.CITY_CHANCE < 0 ? null : strongest(of, chunk.chunkX(), chunk.chunkZ());
         if (town == null) return original.get();
-        String style = town.reach(chunk.chunkX(), chunk.chunkZ()) < profile.CITY_STYLE_THRESHOLD ? profile.CITY_STYLE_ALTERNATIVE
-                : City.getCityStyleForCityCenter(new ChunkCoord(of.getType(), town.x(), town.z()), of);
+        String style = City.getCityStyleForCityCenter(new ChunkCoord(of.getType(), town.x(), town.z()), of);
+        float reach = town.reach(chunk.chunkX(), chunk.chunkZ()), ring = profile.CITY_STYLE_THRESHOLD;
+        if (reach < ring) style = known(of, style + "_ring", profile.CITY_STYLE_ALTERNATIVE);
+        else if (ring > 0 && reach > 1 - ring) style = known(of, style + "_core", style);
         return AssetRegistries.CITYSTYLES.get(of.getWorld(), style);
+    }
+
+    private static String known(IDimensionInfo of, String style, String without) {
+        ResourceLocation id = style.contains(":") ? ResourceLocation.tryParse(style) : null;
+        return id != null && of.getWorld().registryAccess().registryOrThrow(CustomRegistries.CITYSTYLES_REGISTRY_KEY).containsKey(id) ? style : without;
     }
 }

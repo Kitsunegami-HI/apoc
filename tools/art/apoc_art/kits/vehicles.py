@@ -91,8 +91,49 @@ class Skin(Paint):
         return m
 
 
+class Coat:
+    """How the small cars differ, four of each: the paint, the number plate, how far rust and moss have got, whether somebody has had the
+    wheels. {@code Coat.on} is the one being drawn."""
+    on: 'Coat | None' = None
+
+    def __init__(self, colour: str, plate=None, rusty: float = 0, mossy: float = 0, stripped: bool = False):
+        self.colour, self.plate, self.rusty, self.mossy, self.stripped = colour, plate, rusty, mossy, stripped
+
+
+COATS = {'kei_car': (Coat('#b3b5a8', ('汐見 580', 'た 47-02')), Coat('#7f97a3', ('汐見 581', 'な 30-18')), Coat('#c0b190', ('白波 580', 'さ 65-51'), .1, .75), Coat('#8d5f4f', ('汐見 580', 'ひ 9-40'), .55, .1, True)),
+         'kei_van': (Coat('#bab8a7', ('汐見 480', 'あ 23-04')), Coat('#93999a', ('白波 480', 'え 71-16')), Coat('#a9ad9b', ('汐見 480', 'く 5-77'), .15, .8), Coat('#6f8390', ('汐見 480', 'け 38-62'), .5, .1, True)),
+         'kei_truck': (Coat('#b7b7aa', ('汐見 480', 'ち 61-20')), Coat('#93aa9c', ('汐見 480', 'て 18-93')), Coat('#9fa6a3', ('白波 480', 'と 44-08'), .15, .75), Coat('#7d8c97', ('汐見 480', 'ぬ 7-31'), .55, .1, True)),
+         'sedan_wreck': (Coat('#566760', ('汐見 55', 'ね 82-16')), Coat('#a6a89f', ('汐見 56', 'の 14-70')), Coat('#8c8f80', ('白波 55', 'は 29-35'), .15, .8), Coat('#7a5148', ('汐見 55', 'ふ 60-03'), .5, .1, True))}
+
+
+def _coats(k, id: str, size, draw, move=(0, 0, 0), shape=None) -> None:
+    """One look for each coat. One without wheels lies on its sills."""
+    looks = {}
+    for i, c in enumerate(COATS[id]):
+        Coat.on = c
+        s = Wreck(id, size)
+        with s.turned(move=(move[0], move[1] - (3.2 if c.stripped else 0), move[2])): draw(s)
+        if c.mossy:                                                     # it stands in what has grown round it
+            W, L = size[0], size[2]
+            for n, (x, z) in enumerate(((move[0] - 1.6, .22), (move[0] - 2.2, .52), (move[0] - 1.4, .8), (move[0] + W + 1.4, .3), (move[0] + W + 2.0, .62), (move[0] + W + 1.2, .9))):
+                s.tuft(x, move[2] + L * z, 9 + 3 * (n % 3), 9 + n % 2 * 2, 40 + 37 * n)
+        s.bake()                                                        # what it is painted with is asked for only now
+        looks[f'paint={i}'] = s
+    Coat.on = None
+    k.big(id, (2, 2, 4), None, states=looks, shape=shape)
+
+
 def coat(p: Paint, colour: str, key: str = '', chalk: float = .5) -> None:
     """Old car paint: it has gone flat, in broad clouds, rubbed and scratched."""
+    _coat(p, colour, key, chalk)
+    c = Coat.on
+    if c and c.mossy:
+        m = step(p.cloud(12, 'moss on it', key, octaves=5, rough=.6) * .7 + p.cloud(34, 'moss where', key, octaves=2) * .45, .92 - c.mossy * .36, 1.0 - c.mossy * .36)
+        p.lay(MOSS, m * .8, np.clip(.4 + (p.cloud(3, 'moss tone', key, octaves=3) - .5) * .7, 0, 1))
+        p.lay(GRIME, p.patches(.4, 18, 'dirt', key, edge=.6) * .4)
+
+
+def _coat(p: Paint, colour: str, key: str, chalk: float) -> None:
     p.fill(tone(colour), .5)
     p.lift((p.cloud(52, 'broad', key, octaves=2) - .5) * .07)
     p.lift((p.cloud(10, 'rub', key, octaves=4, stretch=1.7) - .5) * .045)
@@ -107,7 +148,8 @@ def rust(p: Paint, where, key: str = '', much: float = .5, cell: float = 10) -> 
     """Rust that starts {@code where} (0..1) and eats on from there: a wash in the paint and what it wept, then the bare patch
     with the paint's lip round it. It comes and goes along an edge, as it does on a real one."""
     n = p.cloud(cell, 'rust', key, octaves=5, rough=.58)
-    f = np.clip(where, 0, 1) * (.42 + much * .5 + .3 * p.cloud(cell * 2.6, 'rust', key, 'b', octaves=2)) * (.66 + .46 * p.cloud(cell * 4.2, 'rust', key, 'c', octaves=2)) + n * .62
+    if Coat.on and Coat.on.rusty: where, much = np.clip(where, 0, 1) + .55 * Coat.on.rusty, much + .3 * Coat.on.rusty
+    f = np.clip(where, 0, 1.2) * (.42 + much * .5 + .3 * p.cloud(cell * 2.6, 'rust', key, 'b', octaves=2)) * (.66 + .46 * p.cloud(cell * 4.2, 'rust', key, 'c', octaves=2)) + n * .62
     lim = .86
     core = step(f, lim, lim + .06)
     wet = step(f, lim - .08, lim + .05)
@@ -814,6 +856,7 @@ def axles(s: Wreck, W: float, zs, hub, r: float = 4.5, wide: float = 4.5, sunk: 
     for z in zs:
         for x, way in ((0, -1), (W, 1)):
             s.well(x - way * (wide + inset + 1), x, z - reach, z + reach, 3.0, top)
+            if Coat.on and Coat.on.stripped: continue
             s.wheel(x - way * (wide + inset), x - way * inset, z, r, hub, (sunk or {}).get((way, z), 0), n)
 
 
@@ -870,15 +913,12 @@ def cab_inside(s: Wreck, W: float, z: float, y: float, dash: float, top: float, 
 def kei_car(k):
     """A tall kei wagon: a stub of a bonnet, an upright cabin, the wheels out at the corners; 3.4 blocks long, 1.5 wide, 1.7 high, in the
     middle of its 2 x 2 x 4; nose to the north."""
-    s = Wreck('kei_car', (24, 28, 54))
-    with s.turned(move=(4, 0, 5)):
-        _kei(s)
-    k.big('kei_car', (2, 2, 4), s, shape=[(4, 0, 5, 28, 16, 60), (5, 16, 19, 27, 27, 58)])
+    _coats(k, 'kei_car', (24, 28, 54), _kei, (4, 0, 5), [(4, 0, 5, 28, 16, 60), (5, 16, 19, 27, 27, 58)])
 
 
 def _kei(s):
     W, L = 24, 54
-    colour = '#acb2a6'
+    colour = Coat.on.colour
     # The bodywork from the side: nose, the bonnet's lip, the bonnet, and the tail.
     path = [(1.9, 4), (1.4, 11.8), (3.0, 14.2), (10.6, 16.4)]
     tail = [(52.9, 16.4), (52.5, 12.6), (52.5, 4)]
@@ -1000,8 +1040,8 @@ def _kei(s):
     _wipers(s, cab, ((6, 11.6), (12.4, 18)), 17.5)
     a, b, c = (np.array(cab.lift('back', x, y, .14)) for x, y in ((12.4, 17.9), (18.4, 19.4), (18.4, 19.9)))
     s.face([a, a + (c - b), c, b], lambda p: None, (0, 0, 1), 'plastic:black')
-    _bumper(s, W, -1.0, 3.2, 3.4, 8.4, 2.8, 'front', colour, plate=('汐見 580', 'た 47-02'))
-    _bumper(s, W, L + .6, L - 3.4, 3.4, 7.8, 2.4, 'back', colour, plate=('汐見 580', 'た 47-02'))
+    _bumper(s, W, -1.0, 3.2, 3.4, 8.4, 2.8, 'front', colour, plate=Coat.on.plate)
+    _bumper(s, W, L + .6, L - 3.4, 3.4, 7.8, 2.4, 'back', colour, plate=Coat.on.plate)
     # inside
     s.body((1.5, 3.2, 3), (W - 1.5, 6, L - 2)); s.body((2, 6, 3), (W - 2, 13, 11)); s.body((2, 6, 49), (W - 2, 13, L - 3))
     _floor(s, W, 11, 52, 6.4, 16.6, under=L - 2)
@@ -1024,15 +1064,12 @@ SEATS = ((.14, .42, .38, 1), (.18, .18, .34, .42), (.62, .42, .86, 1), (.66, .18
 @makes('kei_van')
 def kei_van(k):
     """A kei delivery van with a stub nose, its sliding door left open; 3.4 long, 1.5 wide, 1.9 high in 2 x 2 x 4."""
-    s = Wreck('kei_van', (24, 31, 54))
-    with s.turned(move=(4, 0, 5)):
-        _van(s)
-    k.big('kei_van', (2, 2, 4), s, shape=[(4, 0, 5, 28, 17, 60), (5, 17, 13, 27, 31, 59)])
+    _coats(k, 'kei_van', (24, 31, 54), _van, (4, 0, 5), [(4, 0, 5, 28, 17, 60), (5, 17, 13, 27, 31, 59)])
 
 
 def _van(s):
     W, L = 24, 54
-    colour = '#b9b7a6'
+    colour = Coat.on.colour
     path = [(1.6, 4), (1.2, 12), (3.0, 14.6), (7.4, 17)]
     tail = [(52.8, 17), (52.6, 13), (52.6, 4)]
     A, B = 10.4, 43
@@ -1138,8 +1175,8 @@ def _van(s):
     pane3(cab, 'front', screen_f, 'broken', 12)
     pane3(cab, 'back', screen_b, 'whole', 9)
     _wipers(s, cab, ((6, 11.6), (12.4, 18)), 18.2)
-    _bumper(s, W, -.8, 3.2, 3.6, 8.4, 2.6, 'front', '#77796f', plate=('汐見 480', 'あ 23-04'))
-    _bumper(s, W, L + .4, L - 2.6, 3.6, 7.0, 2.2, 'back', '#77796f', plate=('汐見 480', 'あ 23-04'))
+    _bumper(s, W, -.8, 3.2, 3.6, 8.4, 2.6, 'front', '#77796f', plate=Coat.on.plate)
+    _bumper(s, W, L + .4, L - 2.6, 3.6, 7.0, 2.2, 'back', '#77796f', plate=Coat.on.plate)
     # the sliding door, back on its rail
     with s.turned(move=(-1.6, 0, 11.4)):
         s.door(doors['left'], 'left', [(23.9, 17), (23.9, 5), (36.3, 5), (36.3, 17)], 0, cab, [(23.9, 17), (23.9, 28.1), (36.3, 28.1), (36.3, 17)], glass=slide_w, state='whole', seed=3)
@@ -1167,15 +1204,12 @@ def _van(s):
 @makes('kei_truck')
 def kei_truck(k):
     """A farm's kei truck: flat nose, open bed with its tail board down; 3.4 long, 1.5 wide, 1.75 high in 2 x 2 x 4."""
-    s = Wreck('kei_truck', (24, 28, 54))
-    with s.turned(move=(4, 0, 5)):
-        _keitora(s)
-    k.big('kei_truck', (2, 2, 4), s, shape=[(4, 0, 5, 28, 28, 27), (4, 0, 27, 28, 11, 59), (4, 11, 27, 5, 16, 59), (27, 11, 27, 28, 16, 59)])
+    _coats(k, 'kei_truck', (24, 28, 54), _keitora, (4, 0, 5), [(4, 0, 5, 28, 28, 27), (4, 0, 27, 28, 11, 59), (4, 11, 27, 5, 16, 59), (27, 11, 27, 28, 16, 59)])
 
 
 def _keitora(s):
     W, L = 24, 54
-    colour, bed = '#93aa9c', '#8ea598'
+    colour, bed = Coat.on.colour, Coat.on.colour
     path = [(1.4, 4.4), (1.0, 12), (2.0, 14.6), (4.0, 15.8)]
     tail = [(22, 15.8), (22, 4.4)]
     A, B = 9.6, 43.6
@@ -1249,7 +1283,7 @@ def _keitora(s):
     pane3(cab, 'front', screen_f, 'crazed', 6, behind=SEATS)
     pane3(cab, 'back', screen_b, 'gone')
     _wipers(s, cab, ((6, 11.6), (12.4, 18)), 17)
-    _bumper(s, W, -.8, 3.4, 4.0, 8.8, 2.2, 'front', '#4c514f', plate=('汐見 480', 'ち 61-20'))
+    _bumper(s, W, -.8, 3.4, 4.0, 8.8, 2.2, 'front', '#4c514f', plate=Coat.on.plate)
     s.body((1.5, 4, 3), (W - 1.5, 7, 21)); s.body((2, 7, 3), (W - 2, 12, 5))
     _floor(s, W, 4.4, 21.8, 7.4, 16.2, under=21.6)
     cab_inside(s, W, 3.4, 10.6, 16.0, 23, deep=4.4)
@@ -1300,7 +1334,7 @@ def _keitora(s):
     s.box((1, 5.4, L - 2.4), (W - 1, 8.4, L - 1.6), 'iron', skip=('up',))
     for x in (1.6, W - 6.4):
         s.box((x, 5.6, L - 1.6), (x + 4.8, 7.8, L - .8), 'plastic:#7d3a30', skip=('north',), on={'south': lambda p, x=x: (p.lay('#b77b46', p.box(*((0, 0, 3, 9) if x < 9 else (p.w - 3, 0, p.w, 9)), .2) * .8), p.lay('#b9b6a6', p.box(*((3, 0, 5, 9) if x < 9 else (p.w - 5, 0, p.w - 3, 9)), .2) * .7), frame(p, .3, .3, p.w - .3, p.h - .3))})
-    s.plate([(12 - 2.9, 5.0, L - 1.3), (12 - 2.9, 7.9, L - 1.3), (12 + 2.9, 7.9, L - 1.3), (12 + 2.9, 5.0, L - 1.3)], (0, 0, 1), '汐見 480', 'ち 61-20')
+    s.plate([(12 - 2.9, 5.0, L - 1.3), (12 - 2.9, 7.9, L - 1.3), (12 + 2.9, 7.9, L - 1.3), (12 + 2.9, 5.0, L - 1.3)], (0, 0, 1), *Coat.on.plate)
     hub = steel_hub('#a3a69c', 6, '#77796f', .6)
     axles(s, W, (A,), hub, 4.4, 4.2, {(-1, A): 1.2}, 6.0, 10.4)
     for x, way in ((0, -1), (W, 1)):
@@ -1360,15 +1394,12 @@ WHITE_PLATE = {'ground': '#c4c3b5', 'ink': '#3d5744'}
 @makes('sedan_wreck')
 def sedan_wreck(k):
     """A family saloon of the nineties, 4 blocks long and nearly 2 wide, its driver's door ajar."""
-    s = Wreck('sedan_wreck', (30, 25, 63))
-    with s.turned(move=(1, 0, .6)):
-        _sedan(s)
-    k.big('sedan_wreck', (2, 2, 4), s)
+    _coats(k, 'sedan_wreck', (30, 25, 63), _sedan, (1, 0, .6))
 
 
 def _sedan(s):
     W, L = 30, 63
-    colour = '#566760'
+    colour = Coat.on.colour
     path = [(2.4, 4.2), (1.6, 9.8), (2.6, 12.4), (19.0, 15.6)]
     tail = [(49.4, 15.6), (59.4, 15.2), (60.8, 13.4), (60.4, 4.2)]
     A, B = 12.2, 49.6
@@ -1487,9 +1518,9 @@ def _sedan(s):
     high = [(min(z, 37.1), y) for z, y in door_high]
     s.rim([cab.lift('right', *q) for q in high], [cab.lift('right', *q, by=-1) for q in high], '#4a4642', skip=(3,))
     s.mirror(.6, 16.2, 24.2, -1)
-    _bumper(s, W, -.4, 5.2, 3.6, 8.6, 2.3, 'front', '#565a57', plate=('汐見 55', 'ね 82-16'), plates=WHITE_PLATE, back=2)
+    _bumper(s, W, -.4, 5.2, 3.6, 8.6, 2.3, 'front', '#565a57', plate=Coat.on.plate, plates=WHITE_PLATE, back=2)
     _bumper(s, W, L, L - 4.4, 3.6, 8.4, 2.2, 'back', '#565a57', back=2)
-    s.plate([(12.1, 10.1, L - .6), (12.1, 13.0, L - .6), (17.9, 13.0, L - .6), (17.9, 10.1, L - .6)], (0, 0, 1), '汐見 55', 'ね 82-16', **WHITE_PLATE)
+    s.plate([(12.1, 10.1, L - .6), (12.1, 13.0, L - .6), (17.9, 13.0, L - .6), (17.9, 10.1, L - .6)], (0, 0, 1), *Coat.on.plate, **WHITE_PLATE)
     s.body((1.5, 3.2, 3), (W - 1.5, 6, L - 3)); s.body((2, 6, 4), (W - 2, 12, 18)); s.body((2, 6, 50), (W - 2, 13, 60))
     _floor(s, W, 19, 48, 6.4, 15.9, step_=True)
     cab_inside(s, W, 19, 8.0, 15.8, 24, deep=5.4, wide=8.4)

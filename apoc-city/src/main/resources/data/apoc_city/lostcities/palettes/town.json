@@ -1,0 +1,66 @@
+{
+ "palette": [
+  {
+   "char": " ",
+   "block": "minecraft:air"
+  },
+  {
+   "char": "@",
+   "block": "minecraft:cave_air"
+  },
+  {
+   "char": "#",
+   "block": "apoc_facility:weathered_concrete"
+  },
+  {
+   "char": "%",
+   "block": "apoc_facility:weathered_concrete"
+  },
+  {
+   "char": "|",
+   "blocks": [
+    {
+     "random": 77,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:weathered_concrete_wall"
+    }
+   ]
+  },
+  {
+   "char": "=",
+   "block": "apoc_facility:asphalt_road"
+  },
+  {
+   "char": "~",
+   "block": "apoc_facility:road_gravel_shoulder"
+  },
+  {
+   "char": "}",
+   "blocks": [
+    {
+     "random": 64,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 43,
+     "block": "apoc_facility:concrete_rubble[facing=north,size=small]"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:concrete_rubble[facing=east,size=medium]"
+    }
+   ]
+  },
+  {
+   "char": "!",
+   "block": "apoc_facility:rebar_burst[facing=north]"
+  },
+  {
+   "char": "$",
+   "block": "apoc_facility:weathered_concrete"
+  }
+ ]
+}

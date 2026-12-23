@@ -2,7 +2,7 @@
   "parent": "minecraft:block/block",
   "loader": "apoc_fx:kit",
   "render_type": "minecraft:cutout_mipped",
-  "textures": {"particle": "apoc_facility:block/sedan_wreck", "all": "apoc_facility:block/sedan_wreck"},
+  "textures": {"particle": "apoc_facility:block/sedan_wreck_0", "all": "apoc_facility:block/sedan_wreck_0"},
   "quads": [
     {"texture": "#all", "points": [[4.7849, 6.2319, 1.6788, 9.8625, 3.175], [4.7849, 8.6604, 5.215, 10.9, 1.75], [4.7849, 7.9787, 1.7214, 9.875, 2.15], [4.7849, 7.4248, 1.5084, 9.8125, 2.475]], "ambientocclusion": false},
     {"texture": "#all", "points": [[4.7849, 6.2319, 1.6788, 9.8625, 3.175], [4.7849, 6.2319, 7.9844, 11.7125, 3.175], [4.7849, 8.6604, 7.9844, 11.7125, 1.75], [4.7849, 8.6604, 5.215, 10.9, 1.75]], "ambientocclusion": false},

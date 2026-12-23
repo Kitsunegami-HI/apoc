@@ -81,7 +81,8 @@ public final class TownBlocks {
     public static final DeferredBlock<AxisBlock> TIMBER_POST = TOWN.add("timber_post", () -> new AxisBlock("timber_post", BlockSet.thing(Stuff.TIMBER, MapColor.WOOD)));
     public static final DeferredBlock<AxisBlock> STEEL_POST = TOWN.add("steel_post", () -> new AxisBlock("steel_post", BlockSet.thing(Stuff.STEEL, MapColor.METAL)));
 
-    // --- 2. Roads (14) ---
+    // --- 2. Roads (15) ---
+    public static final DeferredBlock<SlabBlock> ASPHALT_SLAB = TOWN.slab("asphalt_slab", Stuff.ROAD, MapColor.COLOR_BLACK);
     public static final DeferredBlock<Block> ROAD_CRACKED = TOWN.cube("road_cracked", Stuff.ROAD, MapColor.COLOR_BLACK);
     public static final DeferredBlock<Block> ROAD_PATCHED = TOWN.cube("road_patched", Stuff.ROAD, MapColor.COLOR_BLACK);
     public static final DeferredBlock<Block> ROAD_MANHOLE = TOWN.cube("road_manhole", Stuff.ROAD, MapColor.COLOR_BLACK);
@@ -131,7 +132,7 @@ public final class TownBlocks {
             () -> new StairBlock(HIGHWAY_GIRDER.get().defaultBlockState(), BlockSet.thing(Stuff.STEEL, MapColor.COLOR_BROWN)));
     public static final DeferredBlock<PropBlock> CAGED_LADDER = TOWN.panel("caged_ladder", Stuff.STEEL, MapColor.METAL);
 
-    // --- 4. Signs (30) ---
+    // --- 4. Signs (38) ---
     public static final DeferredBlock<BigBlock> SHOP_SIGN_CLEANING = TOWN.big("shop_sign_cleaning", 3, 1, 1, Stuff.LIGHT, MapColor.COLOR_LIGHT_BLUE);
     public static final DeferredBlock<BigBlock> SHOP_SIGN_IZAKAYA = TOWN.big("shop_sign_izakaya", 3, 1, 1, Stuff.LIGHT, MapColor.COLOR_RED);
     public static final DeferredBlock<BigBlock> SHOP_SIGN_BOOKS = TOWN.big("shop_sign_books", 3, 1, 1, Stuff.LIGHT, MapColor.COLOR_GREEN);
@@ -152,21 +153,31 @@ public final class TownBlocks {
     public static final DeferredBlock<BigBlock> BLADE_SIGN_CLINIC = TOWN.big("blade_sign_clinic", 1, 3, 1, Stuff.LIGHT, MapColor.QUARTZ);
     public static final DeferredBlock<BigBlock> BLADE_SIGN_HOTEL = TOWN.big("blade_sign_hotel", 1, 3, 1, Stuff.LIGHT, MapColor.COLOR_YELLOW);
     public static final DeferredBlock<BigBlock> BLADE_SIGN_PACHINKO = TOWN.big("blade_sign_pachinko", 1, 3, 1, Stuff.LIGHT, MapColor.COLOR_RED);
+    public static final DeferredBlock<BigBlock> BLADE_SIGN_CLEANING = TOWN.big("blade_sign_cleaning", 1, 3, 1, Stuff.LIGHT, MapColor.COLOR_CYAN);
+    public static final DeferredBlock<BigBlock> BLADE_SIGN_IZAKAYA = TOWN.big("blade_sign_izakaya", 1, 3, 1, Stuff.LIGHT, MapColor.COLOR_RED);
+    public static final DeferredBlock<BigBlock> BLADE_SIGN_PHARMACY = TOWN.big("blade_sign_pharmacy", 1, 3, 1, Stuff.LIGHT, MapColor.COLOR_GREEN);
+    public static final DeferredBlock<BigBlock> BLADE_SIGN_BOOKS = TOWN.big("blade_sign_books", 1, 3, 1, Stuff.LIGHT, MapColor.COLOR_YELLOW);
+    public static final DeferredBlock<BigBlock> KOBAN_SIGN = TOWN.big("koban_sign", 3, 1, 1, Stuff.LIGHT, MapColor.QUARTZ);
+    /** Paint on a wall, not worth a block to bump into. */
+    public static final DeferredBlock<BigBlock> WALL_ADVERT_SOY = TOWN.big("wall_advert_soy", 4, 5, 1, Stuff.LIGHT, MapColor.NONE);
+    public static final DeferredBlock<BigBlock> WALL_ADVERT_RAMUNE = TOWN.big("wall_advert_ramune", 5, 3, 1, Stuff.LIGHT, MapColor.NONE);
+    /** A banner on a pole before a shop. */
+    public static final DeferredBlock<BigBlock> NOBORI = TOWN.big("nobori", 1, 2, 1, Stuff.CLOTH, MapColor.COLOR_RED, Look.TEXT);
     public static final DeferredBlock<PropBlock> ROAD_SIGN = TOWN.prop("road_sign", Stuff.LIGHT, MapColor.METAL, Look.ROAD_SIGN);
     public static final DeferredBlock<PropBlock> BUS_STOP_SIGN = TOWN.prop("bus_stop_sign", Stuff.LIGHT, MapColor.METAL);
     public static final DeferredBlock<PropBlock> STANDING_BOARD = TOWN.prop("standing_board", Stuff.WOOD, MapColor.WOOD);
     public static final DeferredBlock<PropBlock> LANTERN_RED = TOWN.prop("lantern_red", Stuff.PAPER, MapColor.COLOR_RED);
     public static final DeferredBlock<LampPropBlock> BARBER_POLE = TOWN.wallLamp("barber_pole", Stuff.LIGHT, MapColor.QUARTZ, 7);
     public static final DeferredBlock<PropBlock> NOREN = TOWN.loose("noren", true, Stuff.CLOTH, MapColor.COLOR_BLUE);
-    public static final DeferredBlock<BigBlock> GANTRY_SIGN_GREEN = TOWN.big("gantry_sign_green", 3, 2, 1, Stuff.TIN, MapColor.COLOR_GREEN);
-    public static final DeferredBlock<BigBlock> GANTRY_SIGN_BLUE = TOWN.big("gantry_sign_blue", 3, 2, 1, Stuff.TIN, MapColor.COLOR_BLUE);
+    public static final DeferredBlock<BigBlock> GANTRY_SIGN_GREEN = TOWN.big("gantry_sign_green", 3, 2, 1, Stuff.TIN, MapColor.COLOR_GREEN, Look.TEXT);
+    public static final DeferredBlock<BigBlock> GANTRY_SIGN_BLUE = TOWN.big("gantry_sign_blue", 3, 2, 1, Stuff.TIN, MapColor.COLOR_BLUE, Look.TEXT);
     public static final DeferredBlock<BigBlock> CHECKPOINT_SIGN = TOWN.big("checkpoint_sign", 2, 1, 1, Stuff.LIGHT, MapColor.COLOR_YELLOW);
     /** One storey high: it hangs from its middle, and reaches a block up and down and half a one to each side. */
     public static final DeferredBlock<DecalBlock> WALL_NUMBER = TOWN.decal("wall_number", Look.NUMBER);
 
     // --- 5. Along the street (30) ---
-    public static final DeferredBlock<PropBlock> UTILITY_POLE = TOWN.prop("utility_pole", Stuff.CONCRETE, MapColor.STONE);
-    public static final DeferredBlock<PropBlock> UTILITY_POLE_BASE = TOWN.prop("utility_pole_base", Stuff.CONCRETE, MapColor.COLOR_YELLOW);
+    public static final DeferredBlock<PropBlock> UTILITY_POLE = TOWN.prop("utility_pole", Stuff.CONCRETE, MapColor.STONE, Look.SHEET);
+    public static final DeferredBlock<PropBlock> UTILITY_POLE_BASE = TOWN.prop("utility_pole_base", Stuff.CONCRETE, MapColor.STONE, Look.BAND);
     public static final DeferredBlock<PropBlock> UTILITY_POLE_ARMS = TOWN.prop("utility_pole_arms", Stuff.CONCRETE, MapColor.STONE);
     public static final DeferredBlock<PropBlock> UTILITY_POLE_TRANSFORMER = TOWN.prop("utility_pole_transformer", Stuff.CONCRETE, MapColor.STONE);
     public static final DeferredBlock<PropBlock> OVERHEAD_WIRES = TOWN.loose("overhead_wires", false, Stuff.LIGHT, MapColor.NONE);
@@ -198,15 +209,15 @@ public final class TownBlocks {
 
     // --- 6. Vehicles (5) ---
     // What is in them is at the back of a small one, in the middle of a truck's bed, half way down the bus.
-    public static final DeferredBlock<BigContainerBlock> KEI_CAR = TOWN.bigContainer("kei_car", 2, 2, 4, 12, Stuff.HULK, MapColor.QUARTZ);
-    public static final DeferredBlock<BigContainerBlock> KEI_VAN = TOWN.bigContainer("kei_van", 2, 2, 4, 12, Stuff.HULK, MapColor.QUARTZ);
-    public static final DeferredBlock<BigContainerBlock> KEI_TRUCK = TOWN.bigContainer("kei_truck", 2, 2, 4, 12, Stuff.HULK, MapColor.QUARTZ);
+    public static final DeferredBlock<BigContainerBlock> KEI_CAR = TOWN.bigContainer("kei_car", 2, 2, 4, 12, Stuff.HULK, MapColor.QUARTZ, Look.PAINT);
+    public static final DeferredBlock<BigContainerBlock> KEI_VAN = TOWN.bigContainer("kei_van", 2, 2, 4, 12, Stuff.HULK, MapColor.QUARTZ, Look.PAINT);
+    public static final DeferredBlock<BigContainerBlock> KEI_TRUCK = TOWN.bigContainer("kei_truck", 2, 2, 4, 12, Stuff.HULK, MapColor.QUARTZ, Look.PAINT);
     public static final DeferredBlock<BigContainerBlock> ARMY_TRUCK = TOWN.bigContainer("army_truck", 3, 3, 7, 58, Stuff.HULK, MapColor.COLOR_GREEN);
     public static final DeferredBlock<BigContainerBlock> BUS_WRECK = TOWN.bigContainer("bus_wreck", 3, 3, 9, 40, Stuff.HULK, MapColor.COLOR_GREEN);
 
     // --- 7. What grows, and rubble (19) ---
     /** As vanilla's vine, but it does not grow. */
-    public static final DeferredBlock<VineBlock> IVY = TOWN.add("ivy", () -> new VineBlock(BlockSet.plant().sound(SoundType.VINE)));
+    public static final DeferredBlock<VineBlock> IVY = TOWN.add("ivy", () -> new IvyBlock(BlockSet.plant().sound(SoundType.VINE)));
     public static final DeferredBlock<PlantBlock> IVY_HANGING = TOWN.plant("ivy_hanging", true, null);
     public static final DeferredBlock<PlantBlock> MOSS_CARPET_PATCH = TOWN.plant("moss_carpet_patch", false, null);
     public static final DeferredBlock<PlantBlock> LEAF_LITTER = TOWN.plant("leaf_litter", false, null);

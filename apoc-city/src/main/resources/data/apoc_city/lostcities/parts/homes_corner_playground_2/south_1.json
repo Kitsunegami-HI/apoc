@@ -1,0 +1,8 @@
+{"xsize": 16, "zsize": 16,
+ "slices": [
+  ["                ", " .cc            ", "cccc            ", " ccc            ", "                ", "                ", "  s s           ", "  sss           ", " .ssss          ", "  sss       b   ", "   s       bbbb ", "          bbbbbb", "          bbbbbb", "         bbbbb. ", "          bbbbb ", "            b   "],
+  [" ccc            ", "c.ccc           ", "ccccc           ", "cccc            ", "  cc            ", " ssss           ", " sssss          ", " sssss          ", " .ssss          ", " sssss     bb   ", " sssss    bbbbbb", "  ss     bbbbbbb", "         bbbbbbb", "         bbbbb.b", "          bbbbb ", "           bbbb "],
+  ["                ", " ccc            ", "cccc            ", " ccc            ", "                ", " sss            ", "ssssss          ", "ssssss          ", "s.sssss         ", "ssssss          ", " sssss    bbbbb ", "  sss     bbbbb ", "         bbbbbbb", "          bbbbbb", "          bbbbbb", "            bb  "],
+  ["                ", "                ", "                ", "                ", "                ", " ss             ", "ssssss          ", "ssssss          ", "sssssss         ", "ssssss          ", "  ssss          ", "   s       bbb  ", "           bbbb ", "           bbb  ", "            b   ", "                "],
+  ["                ", "                ", "                ", "                ", "                ", "                ", "   s            ", "  ssss          ", " ssss           ", " ssss           ", "   s            ", "                ", "                ", "                ", "                ", "                "]
+ ]}

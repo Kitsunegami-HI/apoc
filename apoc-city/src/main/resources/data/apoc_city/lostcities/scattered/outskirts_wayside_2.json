@@ -1,0 +1,12 @@
+{
+ "buildings": [
+  "apoc_city:wild/outskirts_wayside_2_east",
+  "apoc_city:wild/outskirts_wayside_2_north",
+  "apoc_city:wild/outskirts_wayside_2_south",
+  "apoc_city:wild/outskirts_wayside_2_west"
+ ],
+ "supportpart": "apoc_city:wild/earth",
+ "terrainheight": "average",
+ "terrainfix": "repeatslice",
+ "heightoffset": -1
+}

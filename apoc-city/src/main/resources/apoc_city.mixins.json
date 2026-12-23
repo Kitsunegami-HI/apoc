@@ -8,9 +8,12 @@
     "BuildingInfoMixin",
     "CityMixin",
     "DefaultDimensionInfoMixin",
+    "HighwaysMixin",
     "IntercityHighwayPlannerMixin",
     "LostCityFeatureMixin",
-    "MultiChunkMixin"
+    "LostCityTerrainFeatureMixin",
+    "MultiChunkMixin",
+    "ScatteredMixin"
   ],
   "injectors": {
     "defaultRequire": 0

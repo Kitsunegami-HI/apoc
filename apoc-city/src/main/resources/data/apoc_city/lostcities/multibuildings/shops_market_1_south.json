@@ -1,0 +1,12 @@
+{
+ "dimx": 2,
+ "dimz": 1,
+ "buildings": [
+  [
+   "apoc_city:shops_market_1_south/lot_00"
+  ],
+  [
+   "apoc_city:shops_market_1_south/lot_10"
+  ]
+ ]
+}

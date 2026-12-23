@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/wall_advert_ramune", "all": "apoc_facility:block/wall_advert_ramune"},
+  "elements": [
+    {"from": [0, 0, 15.85], "to": [16, 16, 15.95], "faces": {"north": {"uv": [0.0, 5.3333, 3.2, 10.6667], "texture": "#all"}}}
+  ]
+}

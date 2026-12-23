@@ -1,0 +1,18 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/gantry_sign_green_0", "all": "apoc_facility:block/gantry_sign_green_0"},
+  "elements": [
+    {"from": [0.5, 10.2, 9.6], "to": [16, 16, 10], "faces": {"west": {"uv": [1.2812, 9.7875, 1.3062, 10.5125], "texture": "#all"}}},
+    {"from": [0.5, 0.7, 9.6], "to": [16, 16, 10], "faces": {"north": {"uv": [3.9688, 3.8875, 5.9062, 7.7125], "texture": "#all"}}},
+    {"from": [0.5, 0.7, 9.6], "to": [16, 16, 10], "faces": {"south": {"uv": [5.9688, 3.8875, 7.9062, 7.7125], "texture": "#all"}}},
+    {"from": [6, 10.2, 10], "to": [7.2, 16, 11.4], "faces": {"south": {"uv": [1.375, 9.7125, 1.45, 10.4375], "texture": "#all"}, "west": {"uv": [1.5312, 9.7125, 1.6187, 10.4375], "texture": "#all"}, "east": {"uv": [1.6875, 9.7125, 1.775, 10.4375], "texture": "#all"}, "down": {"uv": [9, 12.0625, 9.075, 12.2375], "texture": "#all"}}},
+    {"from": [3, 8, 11.4], "to": [16, 9.6, 13], "faces": {"north": {"uv": [1.8438, 11.6875, 2.6562, 11.8875], "texture": "#all"}, "south": {"uv": [2.7188, 11.6875, 3.5312, 11.8875], "texture": "#all"}, "west": {"uv": [8.0938, 12.0625, 8.1937, 12.2625], "texture": "#all"}, "up": {"uv": [5.4062, 11.6875, 6.2188, 11.8875], "texture": "#all"}, "down": {"uv": [8.0938, 11.6875, 8.9062, 11.8875], "texture": "#all"}}},
+    {"from": [10, 7.4, 13], "to": [12.4, 10.2, 16], "faces": {"north": {"uv": [12.0938, 7.875, 12.2438, 8.225], "texture": "#all"}, "south": {"uv": [12.3125, 7.875, 12.4625, 8.225], "texture": "#all", "cullface": "south"}, "west": {"uv": [10.0938, 7.875, 10.2812, 8.225], "texture": "#all"}, "east": {"uv": [10.3438, 7.875, 10.5312, 8.225], "texture": "#all"}, "up": {"uv": [12.5312, 7.875, 12.6813, 8.25], "texture": "#all"}, "down": {"uv": [12.75, 7.875, 12.9, 8.25], "texture": "#all"}}}
+  ],
+  "quads": [
+    {"texture": "#all", "points": [[2.4017, 4.103, 2.5672, 1.8438, 7.875], [0.5, 10.2, 9.6, 1.8438, 10.25], [17.5, 0.7, 9.6, 3.9688, 7.875], [17.5, 0.7, 9.6, 3.9688, 7.875]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[2.4017, 4.103, 2.5672, 4.0312, 7.875], [17.5, 0.7, 9.6, 6.1562, 7.875], [17.5, 0.7, 9.6, 6.1562, 7.875], [0.5, 10.2, 9.6, 4.0312, 10.25]], "ambientocclusion": false}
+  ]
+}
