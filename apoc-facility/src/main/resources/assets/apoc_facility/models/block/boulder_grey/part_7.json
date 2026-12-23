@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "textures": {"particle": "apoc_facility:block/boulder_grey", "all": "apoc_facility:block/boulder_grey"},
+  "quads": [
+    {"texture": "#all", "points": [[2.0987, 4.5601, 1.2818, 11.2417, 7.125], [-0.1647, 4.0022, 6.0192, 10.5896, 7.3283], [-0.1647, 1.8107, 10.402, 10.125, 8.1266], [3.9951, -2.3039, 11.9756, 10.2338, 9.6257]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[2.0987, 4.5601, 1.2818, 11.2417, 7.125], [3.9951, -2.3039, 11.9756, 10.2338, 9.6257], [7.9962, -4.1411, 9.2483, 10.788, 10.295], [7.9962, -4.1411, 9.2483, 10.788, 10.295]], "ambientocclusion": false}
+  ]
+}

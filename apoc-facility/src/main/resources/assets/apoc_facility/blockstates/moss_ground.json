@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "": [
+      {"model": "apoc_facility:block/moss_ground_0"},
+      {"model": "apoc_facility:block/moss_ground_0"},
+      {"model": "apoc_facility:block/moss_ground_1"},
+      {"model": "apoc_facility:block/moss_ground_0"},
+      {"model": "apoc_facility:block/moss_ground_2"},
+      {"model": "apoc_facility:block/moss_ground_0"},
+      {"model": "apoc_facility:block/moss_ground_0"},
+      {"model": "apoc_facility:block/moss_ground_3"},
+      {"model": "apoc_facility:block/moss_ground_1"},
+      {"model": "apoc_facility:block/moss_ground_0"}
+    ]
+  }
+}
