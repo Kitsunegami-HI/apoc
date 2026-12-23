@@ -570,21 +570,21 @@ def charred(p: Paint, key: str, wide: float = 6.0, high: float = 4.6, along: str
     big, _ = plates(p, wide * 3.1, key + ' big', high * 2.6)
     flat = .16 if along == 'x' else 6
     grain = p.cloud(3.2, 'grain', key, octaves=3, stretch=flat)
-    p.fill(CHAR, np.clip(.36 + (own - .5) * .20 + (p.cloud(34, 'broad', key, octaves=3) - .5) * .36 + (grain - .5) * .34, 0, 1))
-    deep = .35 + .65 * step(p.cloud(26, 'deep', key, octaves=2), .30, .62)                 # here it only crazed, there it gapes
+    p.fill(CHAR, np.clip(.36 + (own - .5) * .12 + (p.cloud(34, 'broad', key, octaves=3) - .5) * .36 + (grain - .5) * .52, 0, 1))
+    deep = .12 + .88 * step(p.cloud(26, 'deep', key, octaves=2), .42, .74)                 # here it only crazed, there it gapes: scales all over would be a wall of stones
     crack = np.maximum(step(d, .95 * deep, .30 * deep) * deep, step(big, .9, .4))
     top = step(d, .5, 1.5)
-    p.emboss(top, .055 * 1.0, .05, .8)
+    p.emboss(top * deep, .055, .05, .8)
     shine = step(p.cloud(24, 'shine', key, octaves=4), .46, .74)
-    p.lay('#747774', top * shine * (.10 + .30 * own) * step(grain, .35, .65), .5)      # charcoal shines like slate
-    p.lay('#070605', crack * .86)
+    p.lay('#747774', (.35 + .65 * top) * shine * (.10 + .26 * own) * step(grain, .35, .65), .5)      # charcoal shines like slate
+    p.lay('#070605', crack * .74)
     return crack
 
 
 @makes('burnt_siding')
 def burnt_siding(k):
     """The same boards after a fire: charcoal, cracked like a hide, ash on each lap; where the flames went through one looks into the wall. Beside boards
-    that did not burn they are only scorched, brown to the ragged edge of the black."""
+    that did not burn it begins with those boards themselves, then they are scorched, then black."""
     p = Paint(8, 8, 'burnt siding')
     n, bay = (p.y // 8).astype(int), (p.x // 64).astype(int)
     r = p.rng('boards').random((3, 32, 4))
@@ -642,23 +642,17 @@ def burnt_siding(k):
         p.lift(-step(p.y - y0, 4, 0) * m * .05)
     drips(p, 'wet', 22, (24, 80), (2, 6), .28, Tone('#100f0e', '#1d1b19'), .5, 1.5)
     drips(p, 'grey', 16, (16, 60), (1, 3.4), .20, ASH, .3, 1.0)
-
-    def foot(q_):
-        up = 32 - q_.y % 32
-        heap = step(up + (q_.cloud(9, 'heap', octaves=4) - .5) * 9, 5.5, 3.2)
-        q_.lay(Tone('#2a2826', '#4c4945', '#736f67', '#99958a'), heap * .92, np.clip(.42 + (q_.cloud(2.2, 'hl', octaves=3) - .5) * 1.1, 0, 1))
-        at_foot(q_, .3, .22)
-    q = like(p)
-    foot(q)
     id = 'burnt_siding'
-    textures = {'side': tex(k, id, p), 'foot': tex(k, f'{id}_foot', q), 'cap': tex(k, f'{id}_up', _burnt_top()), 'under': at(k, 'town_wall_under'),
+    textures = {'side': tex(k, id, p), 'board': at(k, 'town_wood_siding'), 'cap': tex(k, f'{id}_up', _burnt_top()),
                 'rim0': tex(k, f'{id}_rim', singed(0)), 'rim1': tex(k, f'{id}_rim_2', singed(1))}
-    parts = tiers(top='#side')
+    parts = []
     for m, t in enumerate(('#rim0', '#rim1')):                          # by where the battens stand
         for axis, faces in (('x', (('north', 1), ('south', 0))), ('z', (('west', 0), ('east', 1)))):
             for f, flip in faces:
-                parts.append({'every': [axis, 2, (m + flip) % 2], 'elements': [cube({f: t}, OVER)]})
-    model(k, id, textures, {'side': (8, 8), 'foot': (8, 8), 'cap': (4, 4), 'under': (4, 4), 'rim0': 'joined', 'rim1': 'joined'}, [cube({'up': '#cap', 'down': '#under'})], parts=parts, clear=True)
+                turn = [axis, 2, (m + flip) % 2]
+                parts += [*inlaid(f, 'side', 'board', lambda t_, m=m: unburnt(t_, m), turn), {'every': turn, 'elements': coat({f: t})}]
+    parts = [q for i, q in enumerate(parts) if q not in parts[:i]]      # what has no border is the same for both
+    model(k, id, textures, {'side': (8, 8), 'board': (8, 8), 'cap': (4, 4), 'rim0': 'joined', 'rim1': 'joined'}, [cube({'up': '#cap', 'down': '#cap'}), *coat({f: '#side' for f in SIDES}, -OVER)], parts=parts, clear=True)
     k.state(id, {'': id}, False)
     wall(k, id)
     burnt = {(x, y) for x in range(2, 7) for y in range(1, 5)} | {(3, 0), (4, 0), (7, 3), (7, 4), (1, 4)}
@@ -672,32 +666,37 @@ def _burnt_top() -> Paint:
     return p
 
 
+def unburnt(t: float, half: int) -> float:
+    """How far in from a burnt block's border the boards are still there."""
+    return border(t, 1.5, .9, half)
+
+
 def singed(half: int) -> Paint:
-    """The border of the burnt boards wherever something else is beside them, as a joined set: wood gone brown, then a pale line of ash, then nothing (the
-    charcoal shows). {@code half}: whether a batten stands on the block's left border (0) or its right one."""
+    """What lies over the border of the burnt boards wherever something else is beside them, as a joined set: on the boards that are still there nothing but
+    licks of brown, then wood scorched brown and black, then ash and nothing (the charcoal shows). {@code half}: whether a batten stands on the
+    block's left border (0) or its right one."""
     p = Paint(4, 4, 'singed', half, wrap=False)
     r = p.res
     u, w = p.x % r, p.y % r
-    n = (p.x // r + 4 * (p.y // r)).astype(int)
-    same = lambda key, cell, **kw: np.tile(noise(r * SS, r * SS, cell * SS, 'singed', key, **kw), (4, 4))
-    far = np.full_like(u, 99.0)
-    for bit, d, wide in ((1, w, 1.5), (2, r - u, 1), (4, r - w, .9), (8, u, 1)):           # fire climbs: least is left above
-        far = np.where(n & bit, far, np.minimum(far, d * wide))
-    tongue = same('lick', 13, octaves=5, rough=.6)
-    m = np.minimum(far - .8, far - 2.2 + (tongue - .5) * 18) + (same('own', 2.6, octaves=2) - .5) * 4.5
+    same = lambda key, cell, **kw: np.tile(noise(r * SS, r * SS, cell * SS, 'singed', half, key, **kw), (4, 4))
+    far, off = into(p, lambda t: unburnt(t, half))
     speck = same('speck', 1.9, octaves=2)
-    keep = np.maximum(step(m, 4.0, 3.7), step(m, 6.5, 6.2) * step(speck, .55, .6)) * (far < 12)         # ends in specks, not in a line
+    lick = same('lick', 8, octaves=4, rough=.6, stretch=.5)
+    row = np.tile(np.repeat(p.rng('row').random(4), 8 * SS), 4)[:, None]  # each board took it in its own way
+    m = far + (row - .5) * 2.4
+    outer = far + (lick - .42) * 11 + (row - .5) * 2                     # tongues of brown over what is left of the boards; from the line on in, all of it
+    keep = np.maximum(step(far, -.6, -.3), step(outer, -.2, .1) * step(off, .4, 1.2)) * np.maximum(step(m + (lick - .5) * 8, 5.0, 4.7), step(m, 8.5, 8.2) * step(speck, .56, .61))
+    keep = np.where(far > 90, 0, keep)
     grain = np.sin((w + same('bend', 16, octaves=2) * 5) * 2.2) * .5
-    p.fill(SCORCH, np.clip(.58 - np.clip(m, -4, 6) * .072 + grain * .10 + (same('g', 4, octaves=3, stretch=.15) - .5) * .45, 0, 1))
-    p.lay('#857d70', step(far, 5, 0) * step(m, 2, -5) * .72)              # hardly touched where it meets what did not burn
-    p.lay(CHAR, np.clip(step(m, .2, 4.2) * .85 + step(same('spot', 6, octaves=3), .60, .68) * .5, 0, .92), np.clip(.45 + (speck - .5) * .5, 0, 1))
-    p.lay(ASH, step(same('rim', 6, octaves=3), .5, .66) * step(np.abs(m - 2.6), 1.3, .5) * .55, .4)
+    p.fill(SCORCH, np.clip(.52 - np.clip(m, -5, 6) * .055 + grain * .12 + (same('g', 4, octaves=3, stretch=.15) - .5) * .45, 0, 1))
+    p.lay(CHAR, np.clip(step(m + (lick - .5) * 6, .6, 4.4) * .9 + step(same('spot', 6, octaves=3), .60, .68) * step(m, -2, 1) * .5, 0, .94), np.clip(.45 + (speck - .5) * .5, 0, 1))
+    p.lay(ASH, step(same('rim', 6, octaves=3), .5, .66) * step(np.abs(m - 4.4), 1.3, .5) * .4, .3)
     y = w % 8
     p.lift(step(y, 1.3, .4) * .05 - step(y, 6.0, 7.8) * .15)
     x = u if half == 0 else r - u
-    bat = step(x, 2.4, 2.1) * step(m, 3.4, 2.6)
+    bat = step(x, 2.4, 2.1) * step(m, 4.4, 3.4)
     p.lift(-step(x, 3.6, 2.4) * (1 - bat) * .10)
-    p.lay(SCORCH, bat, np.clip(.56 - np.clip(m, 0, 4) * .1 + (same('bat', 4, octaves=3, stretch=5) - .5) * .6, 0, 1))
+    p.lay(SCORCH, bat * .8, np.clip(.50 - np.clip(m, 0, 4) * .1 + (same('bat', 4, octaves=3, stretch=5) - .5) * .6, 0, 1))
     p.lift(step(np.abs(x - 2.1), .6, .2) * bat * -.08)
     return p.cut(1 - keep)
 
@@ -710,7 +709,7 @@ def burnt_beam(k):
 
     def at_(y, by, shift=(0, 0)):
         return [(8 + (x - 8) * by + shift[0], y, 8 + (z - 8) * by + shift[1]) for x, z in ring]
-    waists = (((5.2, .96, (.2, -.1)), (10.6, .90, (.3, .2))), ((4.4, .98, (-.1, .1)), (11.8, .95, (-.2, -.2))), ((6.8, .89, (-.2, .4)), (12.0, .97, (.1, .1))))
+    waists = (((5.2, .985, (.1, -.1)), (10.6, .955, (.2, .1))), ((4.4, .99, (-.1, .1)), (11.8, .975, (-.1, -.1))), ((6.8, .94, (-.1, .2)), (12.0, .985, (.1, .1))))
     for v, mid in enumerate(waists):
         with s.only(every=('y', 3, v)):
             rings = [at_(0, 1)] + [at_(y, by, sh) for y, by, sh in mid] + [at_(16, 1)]
@@ -723,14 +722,15 @@ def burnt_beam(k):
                     pa.offset = (round_ - pa.p @ pa.u / np.linalg.norm(pa.u) * 2 - seed_of('char', *(round(float(c), 1) + 0.0 for c in pa.n)) % 61,
                                  ((2 - v) * 16 + 16 - hi[0][1]) * 2 - pa.p @ pa.v / np.linalg.norm(pa.v) * 2 - seed_of('burnt_beam', 'char') % 53)
     for side, y, order in (('up', 16, 1), ('down', 0, -1)):
+        c = at_(y, 1)
+        for part in ((0, 1, 2, 7), (7, 2, 3, 6), (6, 3, 4, 5)):         # always there: what goes on beyond may be a beam across this one
+            q = [c[i] for i in part]
+            q = q if order < 0 else q[::-1]
+            s.quad(q, 'char', name=f'end {side} {part}')
         with s.only(**{side: False}):
-            c = at_(y, 1)
-            for part in ((0, 1, 2, 7), (7, 2, 3, 6), (6, 3, 4, 5)):
-                q = [c[i] for i in part]
-                q = q if order < 0 else q[::-1]
-                s.quad(q, 'char', on=lambda p, part=part: None, name=f'end {side} {part}')
             s.cyl('y', (8.1, 7.9), 3.5, y + (.12 if order > 0 else -.12) - (.1 if order > 0 else 0), y + (.12 if order > 0 else -.12) + (0 if order > 0 else .1), 'char', sides=9,
                   caps=(order < 0, order > 0), cap=_heart, detail=1.5, hollow=True)
+    arms(s, 3.6, 12.4, 3.6, 'char')
     s.bake(_mats)
     k.solid('burnt_beam', s)
     axis_states(k, 'burnt_beam', 'burnt_beam')
@@ -739,12 +739,20 @@ def burnt_beam(k):
     k.show('burnt_beam', *[('burnt_beam[axis=y,waterlogged=false]', 0, y, 0) for y in range(4)], *[('burnt_beam[axis=x,waterlogged=false]', x, 4, 0) for x in range(-1, 4)])
 
 
+def arms(s: Solid, lo: float, hi: float, to: float, look: str, detail: float = 1) -> None:
+    """What joins a thing that runs along an axis to one beside it that runs another way: from its sides to the block's border, or a post would end
+    in the air under the beam it carries. Two that run side by side have a rung between them."""
+    for side, axis, y in (('west', 'z', 16 - to), ('east', 'z', 0), ('north', 'x', 0), ('south', 'x', 16 - to)):
+        with s.only(**{side: True}), s.turned((axis, 90, (8, 8, 8))):     # drawn upright and laid down, so that its grain runs along it
+            s.box((lo, y, lo), (hi, y + to, hi), look, skip=('up', 'down'), detail=detail, name=f'arm {side}', on=lambda p: p.lift(-.03))
+
+
 def _heart(p: Paint) -> None:
     c = p.w / 2
     r_, a = np.hypot(p.x - c, p.y - c) + (p.cloud(8, 'round', octaves=3) - .5) * 2.4, np.arctan2(p.y - c, p.x - c)
     p.fill(SCORCH, np.clip(.62 + np.sin(r_ * 2.1) * .10 - r_ / c * .28 + (p.cloud(3, 'g', octaves=2) - .5) * .2, 0, 1))
-    for i, t in enumerate((.4, 1.9, 3.1, 4.4, 5.6)):                    # split from the heart outwards
-        p.lay('#0d0c0b', p.crack(c + math.cos(t) * 1.5, c + math.sin(t) * 1.5, c * .9, math.degrees(t), 'star', i, width=.7, wander=.15, fork=0) * .9)
+    for i, (t, long) in enumerate(((.7, .95), (3.4, .6), (4.6, .35))):    # one long split through the heart, two short ones: not a star
+        p.lay('#0d0c0b', p.crack(c * .92, c * 1.06, c * long, math.degrees(t), 'star', i, width=.7, wander=.25, fork=.1) * .85)
     p.lay(ASH, step(r_, c * .70, c * .82) * .7, .5)
     p.lay(CHAR, step(r_, c * .80, c * .92), .35)
 
@@ -787,6 +795,7 @@ def timber_post(k):
                 for f, q in (('north', [(10, 9, 5.95), (10, 2.2, 5.95), (6, 2.2, 5.95), (6, 9, 5.95)]), ('south', [(6, 9, 10.05), (6, 2.2, 10.05), (10, 2.2, 10.05), (10, 9, 10.05)]),
                              ('west', [(5.95, 9, 6), (5.95, 2.2, 6), (5.95, 2.2, 10), (5.95, 9, 10)]), ('east', [(10.05, 9, 10), (10.05, 2.2, 10), (10.05, 2.2, 6), (10.05, 9, 6)])):
                     s.quad(q, 'rot', on=lambda p, f=f: p.cut(step(p.y + (p.cloud(5, 'edge', f, octaves=3) - .5) * 13, p.h * .55, p.h * .5)), detail=2, name=f'damp {f}')
+        arms(s, 6, 10, 6, 'cedar', 2)
         return s
     a, b = post(True), post(False)
     a.bake(_mats), b.bake(_mats)
@@ -828,6 +837,11 @@ def steel_post(k):
         else:
             with s.only(down=False):
                 s.box((5, 0, 5), (11, .7, 11), 'postpaint', detail=2, on={'up': lambda p: bolts(p, 2.2, r=.9)})
+        for side, axis, a, b in (('west', 'x', 0, 7), ('east', 'x', 9, 16), ('north', 'z', 0, 7), ('south', 'z', 9, 16)):     # welded to the one beside it
+            with s.only(**{side: True}):
+                s.cyl(axis, (8, 8), 1.6, a, b, 'postpaint', sides=8, caps=(False, False), detail=2, name=f'arm {side}')
+                weld = (a, a + .9) if a else (b - .9, b)
+                s.cyl(axis, (8, 8), 1.95, *weld, 'postrust', sides=8, caps=(a > 0, a == 0), detail=2, hollow=True, name=f'weld {side}')
         return s
     a, b = post(True), post(False)
     a.bake(_mats), b.bake(_mats)
@@ -936,6 +950,13 @@ def riser(under: bool) -> Paint:
     return p
 
 
+def in_the_shade() -> Paint:
+    """The strip of floor before the foot of a step, under its nose."""
+    p = Paint(2, 2, 'in the shade').fill(Tone('#14110e', '#231e19', '#342d26'), .45)
+    p.lift((p.cloud(4, 'g', octaves=3) - .5) * .08)
+    return p
+
+
 def floorboards() -> Paint:
     """The same boards laid as a floor: a hand wide, butted here and there, polished along the way people went, dust everywhere else."""
     p = Paint(8, 8, 'floorboards')
@@ -968,22 +989,23 @@ def wooden_stairs(k, id: str, textures: dict, sheets: dict) -> None:
     rect = lambda x0, z0, x1, z1: [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
     S, E = 'tread:0', 'tread:3'
     base = [flat(rect(0, 0, 16, 16), 0, 'under', -1)]                  # what stands under a step is not drawn: the strip before its riser is the step's own, in the shade
-    straight = base + [flat(rect(0, 0, 16, 1), 0, 'side'), flat(rect(0, 0, 16, 1), 6, 'under', -1), flat(rect(0, 8, 16, 9), 14, 'under', -1),
+    straight = base + [flat(rect(0, 0, 16, 1), 0, 'shade'), flat(rect(0, 0, 16, 1), 6, 'under', -1), flat(rect(0, 8, 16, 9), 14, 'under', -1),
                        flat(rect(0, 0, 16, 9), 8, S), flat(rect(0, 8, 16, 16), 16, S)]
     straight += box(0, 1, 16, 16, 0, 6, 'riser', ['north']) + box(0, 0, 16, 16, 6, 8, 'riser', ['north']) + box(0, 9, 16, 16, 8, 14, 'riser', ['north']) + box(0, 8, 16, 16, 14, 16, 'riser', ['north'])
     for z0, y0, y1 in ((1, 0, 6), (0, 6, 8), (9, 8, 14), (8, 14, 16)):
         straight += box(0, z0, 16, 16, y0, y1, 'side', ['west', 'east'])
     straight += box(0, 0, 16, 16, 0, 16, 'side', ['south'])
-    outer = base + [flat(rect(0, 0, 16, 1), 0, 'side'), flat(rect(0, 1, 1, 16), 0, 'side'), flat(rect(0, 0, 16, 1), 6, 'under', -1), flat(rect(0, 1, 1, 16), 6, 'under', -1),
+    outer = base + [flat(rect(0, 0, 16, 1), 0, 'shade'), flat(rect(0, 1, 1, 16), 0, 'shade'), flat(rect(0, 0, 16, 1), 6, 'under', -1), flat(rect(0, 1, 1, 16), 6, 'under', -1),
                     flat(rect(8, 8, 16, 9), 14, 'under', -1), flat(rect(8, 9, 9, 16), 14, 'under', -1),
                     flat([(0, 0), (16, 0), (16, 9), (9, 9)], 8, S), flat([(0, 0), (9, 9), (9, 16), (0, 16)], 8, E),
                     flat([(8, 8), (16, 8), (16, 16)], 16, S), flat([(8, 8), (16, 16), (8, 16)], 16, E)]
     for lo, y0, y1 in ((1, 0, 6), (0, 6, 8), (9, 8, 14), (8, 14, 16)):
         outer += box(lo, lo, 16, 16, y0, y1, 'riser', ['north', 'west']) + box(lo, lo, 16, 16, y0, y1, 'side', ['south', 'east'])
-    inner = base + [flat(rect(0, 8, 9, 9), 14, 'under', -1), flat(rect(8, 0, 9, 8), 14, 'under', -1),
+    inner = base + [flat(rect(0, 0, 1, 1), 0, 'shade'), flat(rect(0, 0, 1, 1), 6, 'under', -1), flat(rect(0, 8, 9, 9), 14, 'under', -1), flat(rect(8, 0, 9, 8), 14, 'under', -1),
                     flat([(0, 0), (9, 9), (0, 9)], 8, S), flat([(0, 0), (9, 0), (9, 9)], 8, E),
                     flat([(0, 8), (8, 8), (16, 16), (0, 16)], 16, S), flat([(8, 0), (16, 0), (16, 16), (8, 8)], 16, E)]
-    inner += box(0, 0, 16, 16, 0, 8, 'side', ['north', 'west']) + box(0, 0, 16, 16, 0, 16, 'side', ['south', 'east'])
+    inner += box(0, 0, 16, 16, 6, 8, 'side', ['north', 'west']) + box(0, 0, 16, 16, 0, 16, 'side', ['south', 'east'])
+    inner += box(1, 0, 16, 16, 0, 6, 'side', ['north']) + box(0, 1, 16, 16, 0, 6, 'side', ['west']) + box(0, 1, 1, 16, 0, 6, 'riser', ['north']) + box(1, 0, 16, 1, 0, 6, 'riser', ['west'])   # where the shade under both noses meets
     for c, y0, y1 in ((9, 8, 14), (8, 14, 16)):
         inner += box(0, c, c, 16, y0, y1, 'riser', ['north']) + box(c, 0, 16, c, y0, y1, 'riser', ['west'])
         inner += box(0, c, 16, 16, y0, y1, 'side', ['west']) + box(c, 0, 16, 16, y0, y1, 'side', ['north'])
@@ -1009,8 +1031,8 @@ def wooden_stairs(k, id: str, textures: dict, sheets: dict) -> None:
 def town_wood_stairs(k):
     """Stairs and floors of an old wooden house: thick dark boards, dusty, worn pale where they were trodden."""
     textures = {'floor': tex(k, 'town_wood_slab', floorboards()), 'riser': tex(k, 'town_wood_stairs_riser', riser(True)), 'side': tex(k, 'town_wood_stairs_side', riser(False)),
-                'under': at(k, 'town_roof_boards'), **{f'tread_{w}': tex(k, f'town_wood_stairs_{w}', tread(w)) for w in ('south', 'west', 'north', 'east')}}
-    sheets = {'floor': (8, 8), 'riser': (4, 2), 'side': (4, 2), 'under': (4, 4), **{f'tread_{w}': (4, 4) for w in ('south', 'west', 'north', 'east')}}
+                'under': at(k, 'town_roof_boards'), 'shade': tex(k, 'town_wood_stairs_shade', in_the_shade()), **{f'tread_{w}': tex(k, f'town_wood_stairs_{w}', tread(w)) for w in ('south', 'west', 'north', 'east')}}
+    sheets = {'floor': (8, 8), 'riser': (4, 2), 'side': (4, 2), 'under': (4, 4), 'shade': (2, 2), **{f'tread_{w}': (4, 4) for w in ('south', 'west', 'north', 'east')}}
     wooden_stairs(k, 'town_wood_stairs', textures, sheets)
     pick = ('floor', 'side', 'under')
     faces = {**{f: '#side' for f in SIDES}, 'up': '#floor', 'down': '#under'}
@@ -2009,24 +2031,109 @@ def tufts(p: Paint, where: np.ndarray, count: int, key: str, size=(2.0, 4.6)) ->
         p.lay(GRASS, m * .95, t)
 
 
-def border(t: float, wild: float = 1) -> float:
-    """How far a torn or mended place in the road stays off its block's border, along it (0 to 16): a line more or less ragged, the same on
-    every side."""
-    return 1.5 + wild * (1.1 * math.sin(t * .62 + 1.1) + .8 * math.sin(t * 1.37 + .4) + .55 * math.sin(t * 2.9))
+def border(t: float, off: float = 2.2, wild: float = 1, kind: int = 0) -> float:
+    """How far a torn or mended place stays off its block's border, along it (0 to 16): a line more or less ragged, {@code off} from the border at
+    either end so that it goes on in the next block, whichever {@code kind} it has."""
+    waves = ((.75, -.55, .5, .35, -.3), (-.65, .6, .35, -.5, .25))[kind]
+    return max(.3, off + wild * sum(a * math.sin(math.pi * (i + 1) * t / 16) for i, a in enumerate(waves)))
 
 
-def rim(look: str = '#road', by: float = 1.0, wild: float = 1) -> list[dict]:
-    """The road itself, laid over the border of such a block wherever another kind of road goes on beside it: strips with a ragged edge that take
-    their paint from the road's own sheet, so that nothing shows where they begin. They lie flat: the game lights a face that leans, however
-    little, from within the block it lies on, and that is black."""
-    at_ = [0, 2.2, 4.1, 6.4, 8.3, 10.2, 12.5, 14.2, 16]
+CORNER = 4.8                                                            # how far in from its corners a face is cut into pieces, more than any border's line goes
+
+
+def clip(poly: list, n, d: float) -> list:
+    """What of a flat outline lies where n . q <= d."""
     out = []
-    for n, side in enumerate(('north', 'east', 'south', 'west')):
-        quads = []
-        for a, b in zip(at_, at_[1:]):
-            f = Face([(a, 16 + OVER, 0), (a, 16 + OVER, border(a, wild) * by), (b, 16 + OVER, border(b, wild) * by), (b, 16 + OVER, 0)], look[1:], (0, 1, 0), 'up')
-            quads += f.turned(n).quads()
-        out.append({'when': {side: False}, 'quads': quads})
+    for a, b in zip(poly, poly[1:] + poly[:1]):
+        sa, sb = a[0] * n[0] + a[1] * n[1] - d, b[0] * n[0] + b[1] * n[1] - d
+        if sa <= 1e-9: out.append(a)
+        if sa * sb < -1e-12: out.append(tuple(p + (q - p) * sa / (sa - sb) for p, q in zip(a, b)))
+    return out
+
+
+def into(p: Paint, *lines) -> tuple[np.ndarray, np.ndarray]:
+    """On a joined set, how far each texel is in from the line of {@link let_in} (less than nothing: beyond it), and from the block's border, wherever
+    there is one; {@code lines}: for each side, or one for all."""
+    r = p.res
+    u, w, n = p.x % r, p.y % r, (p.x // r + 4 * (p.y // r)).astype(int)
+    far, off = np.full_like(u, 99.0), np.full_like(u, 99.0)
+    for i, (d, t) in enumerate(((w, u), (r - u, w), (r - w, r - u), (u, r - w))):
+        on = np.interp(t / r * 16, np.linspace(0, 16, 129), [lines[i % len(lines)](x) * r / 16 for x in np.linspace(0, 16, 129)])
+        far, off = np.where(n >> i & 1, far, np.minimum(far, d - on)), np.where(n >> i & 1, off, np.minimum(off, d))
+    return far, off
+
+
+def let_in(line) -> list[tuple[dict, bool, list]]:
+    """One look let into another on a face: the second wherever a neighbour is something else, as deep as {@code line} says (0 to 16 along the
+    border, clockwise), the first everywhere else. They lie edge to edge in the one plane the neighbours have too: a second coat over the first would
+    show its thickness as a dark hair along the border. Gives pieces: when they show, by sides (0 above, 1 right, 2 below, 3 left: whether the
+    same block is there), whether they are of the second look, and their outline, across from the left and down."""
+    M, end = CORNER, 16 - CORNER
+    steps, middle = [0, M / 2, M], [M, 8, end]
+    place = (lambda t, o: (t, o), lambda t, o: (16 - o, t), lambda t, o: (16 - t, 16 - o), lambda t, o: (o, 16 - t))
+    rect = lambda a0, b0, a1, b1: [(a0, b0), (a1, b0), (a1, b1), (a0, b1)]
+    out, least = [({}, False, rect(M, M, end, end))], .9 * min(line(16 * i / 64) for i in range(65))
+    for n in range(4):
+        before = (n + 3) % 4
+        put = lambda when, second, poly, n=n: out.append((when, second, [place[n](*q) for q in poly]))
+        put({n: False}, True, rect(0, 0, 16, least))                    # once more in one piece, on what is there already: against the next block's whole edge a cut one lets specks of sky through
+        put({n: True}, False, rect(M, 0, end, M))
+        for a, b in zip(middle, middle[1:]):
+            put({n: False}, True, [(a, 0), (b, 0), (b, line(b)), (a, line(a))]), put({n: False}, False, [(a, line(a)), (b, line(b)), (b, M), (a, M)])
+        # the corner between this side, where it begins, and the one before it, where that ends
+        put({n: True, before: True}, False, rect(0, 0, M, M))
+        for a, b in zip(steps, steps[1:]):
+            put({n: False}, True, [(a, 0), (b, 0), (b, line(b)), (a, line(a))])
+            under = [(a, line(a)), (b, line(b)), (b, M), (a, M)]
+            put({n: False, before: True}, False, under)
+            put({n: True, before: False}, True, [(0, a), (line(16 - a), a), (line(16 - b), b), (0, b)]), put({n: True, before: False}, False, [(line(16 - a), a), (M, a), (M, b), (line(16 - b), b)])
+            for c, d in zip(steps, steps[1:]):
+                part = clip(clip(under, (0, -1), -c), (0, 1), d)
+                p, q = (line(16 - c), c), (line(16 - d), d)
+                across = (q[1] - p[1], p[0] - q[0])
+                for sign in (1, -1):
+                    piece = clip(part, (sign * across[0], sign * across[1]), sign * (across[0] * p[0] + across[1] * p[1]))
+                    if len(piece) > 2 and abs(sum(u[0] * v[1] - u[1] * v[0] for u, v in zip(piece, piece[1:] + piece[:1]))) > .02:
+                        put({n: False, before: False}, sign > 0, piece)
+    return out
+
+
+ON = {                                                                  # a face's points by how far across it and how far down, and what lies above it, right of it, below it and left of it
+    'up': (lambda a, b: (a, 16, b), ('north', 'east', 'south', 'west')), 'north': (lambda a, b: (16 - a, 16 - b, 0), ('up', 'west', 'down', 'east')),
+    'south': (lambda a, b: (a, 16 - b, 16), ('up', 'east', 'down', 'west')), 'west': (lambda a, b: (0, 16 - b, a), ('up', 'south', 'down', 'north')),
+    'east': (lambda a, b: (16, 16 - b, 16 - a), ('up', 'north', 'down', 'south'))}
+
+
+def inlaid(side: str, first: str, second: str, line, every: list | None = None, edge: str | None = None) -> list[dict]:
+    """A side of a block as {@link let_in} has it, as parts of its model; {@code every}: those with a border only at each so many blocks; {@code edge}:
+    another look for what lies next to the second."""
+    parts, (where, round_) = {}, ON[side]
+    for when, other, poly in let_in(line):
+        turn = every if every and not all(when.values()) else None
+        near = edge if edge and not all(when.values()) else first
+        key = json.dumps([{round_[n]: v for n, v in when.items()}, turn], sort_keys=True)
+        parts.setdefault(key, []).extend(Face([where(a, b) for a, b in poly], second if other else near, BY[side], side).quads())
+    return [{**({'when': w} if w else {}), **({'every': e} if e else {}), 'quads': q} for (w, e), q in ((json.loads(k_), q) for k_, q in parts.items())]
+
+
+def under(look: str) -> list[dict]:
+    """What lies behind the seam between two such blocks side by side, on their tops."""
+    y, w = 16 - OVER, 2
+    strips = {'north': ((0, 0), (0, -w), (16, -w), (16, 0)), 'south': ((0, 16 + w), (0, 16), (16, 16), (16, 16 + w)), 'west': ((-w, 0), (0, 0), (0, 16), (-w, 16)), 'east': ((16, 0), (16 + w, 0), (16 + w, 16), (16, 16))}
+    return [{'when': {side: True}, 'quads': Face([(x, y, z) for x, z in q], look, BY['up'], 'up').quads()} for side, q in strips.items()]
+
+
+def coat(faces: dict[str, str], by: float = OVER) -> list[dict]:
+    """Faces a hair before a block's own ({@code by} less than nothing: behind them, so that no light comes through between the pieces a face is made
+    of), no wider than the block, or they would flicker with the next one's."""
+    out = []
+    for f, t in faces.items():
+        axis = [i for i in range(3) if BY[f][i]][0]
+        lo, hi = [0, 0, 0], [16, 16, 16]
+        (hi if sum(BY[f]) > 0 else lo)[axis] += sum(BY[f]) * by
+        e = cube({f: t}, lo=lo, hi=hi)
+        if by < 0: e['faces'][f]['cullface'] = f
+        out.append(e)
     return out
 
 
@@ -2039,11 +2146,11 @@ def road_cracked(k):
     p = asphalt()
     d, own = plates(p, 21, 'plates')
     where = step(p.cloud(70, 'where', octaves=2) + (p.cloud(18, 'where2', octaves=3) - .5) * .3, .12, .28)
-    p.lift((own - .5) * .075 * where)
+    p.lift((own - .5) * .045 * where)
     # plates that went down, and the odd one gone to crumbs
     low = step(own, .20, .17) * where
-    p.lift(-low * .035 - np.clip(low - p.shift(low, 1.0, 1.4), 0, 1) * .10 + np.clip(low - p.shift(low, -.8, -1.0), 0, 1) * .05)
-    p.lay(SILT, low * step(p.cloud(9, 'silt', octaves=3), .35, .7) * .38, .45)
+    p.lift(-low * .018 - np.clip(low - p.shift(low, 1.0, 1.4), 0, 1) * .10 + np.clip(low - p.shift(low, -.8, -1.0), 0, 1) * .05)
+    p.lay(SILT, low * step(p.cloud(9, 'silt', octaves=3), .35, .7) * .26, .5)
     crumbs = step(own, .955, .96) * where * step(d, .8, 1.6)
     p.lay(Tone('#3c3a34', '#575248', '#746d5e'), crumbs, .45 + (p.cloud(2.2, 'crumbs', octaves=2) - .5) * .9)
     p.lift(-np.clip(crumbs - p.shift(crumbs, .9, 1.3), 0, 1) * .13)
@@ -2068,7 +2175,7 @@ def road_cracked(k):
     p.lay(MOSS, step(d, 2.0, .4) * where * damp * .72, np.clip(.32 + (p.cloud(3, 'ml', octaves=3) - .5) * .7, 0, 1))
     tufts(p, step(d, 1.6, .8) * where * step(p.cloud(40, 'green', octaves=3), .36, .46), 190, 'cracks', (2.0, 5.4))
     textures = {'up': tex(k, 'road_cracked', p), 'road': at(k, 'asphalt_road_up'), **{f: at(k, t) for f, t in ROADSIDE.items()}}
-    model(k, 'road_cracked', textures, {t: (8, 8) for t in textures}, [cube({**{f: '#side' for f in SIDES}, 'up': '#up', 'down': '#down'})], parts=rim(by=1.35))
+    model(k, 'road_cracked', textures, {t: (8, 8) for t in textures}, [cube({**{f: '#side' for f in SIDES}, 'down': '#down'}), *coat({'up': '#road'}, -OVER)], parts=inlaid('up', 'up', 'road', border) + under('road'))
     k.state('road_cracked', {'': 'road_cracked'}, False)
     k.show('road_cracked', *[('road_cracked' if x < 5 and 1 < z < 7 or (x, z) == (6, 3) else 'asphalt_road', x, 0, z) for x in range(8) for z in range(8)])
 
@@ -2077,27 +2184,23 @@ def road_cracked(k):
 def road_patched(k):
     """Where the road was opened and closed again: newer asphalt with tar run round its edge; blocks of it side by side are one patch."""
     p = asphalt()
-    p.lay(Tone('#2e3030', '#434644', '#585a56', '#6e6f69'), .88, np.clip(.42 + (p.cloud(1.6, 'grit', octaves=1) - .5) * .28 + (p.cloud(34, 'mid', octaves=3) - .5) * .24, 0, 1))
-    p.lay(DUST, p.patches(.45, 46, 'dust', edge=.5) * .2, .4)
+    each = lambda cell, *key, n=8, **kw: np.tile(noise(32 * SS, 32 * SS, cell * SS, 'patched', *key, **kw), (n, n))    # the same in every block: where the sheet and that of its border meet nothing may show
+    p.lay(Tone('#373834', '#4d4e49', '#62625c', '#78776f'), .95, np.clip(.45 + (p.cloud(1.6, 'grit', octaves=1) - .5) * .30 + (each(13, 'mid', octaves=3) - .5) * .30, 0, 1))
+    p.lay(DUST, step(each(15, 'dust', octaves=3), .45, .8) * .22, .4)
+    q = p.crop(0, 0, 128, 128, 'tar')                                   # its border, on a sheet of its own: thin lines on a clear one turn black from afar
+    q.wrap = False
     for i in range(4):
         g = p.rng('cr', i)
         c = p.crack(g.random() * 256, g.random() * 256, 40 + g.random() * 40, g.random() * 360, i, width=.6, wander=.4, fork=.08)
         p.lift(-c * .12 + np.clip(p.shift(c, .7, .7) - c, 0, 1) * .04)
-    q = Paint(4, 4, 'tar', wrap=False).fill(Tone('#1f2223', '#303434', '#444846'), .42)
-    u, w, n = q.x % 32, q.y % 32, (q.x // 32 + 4 * (q.y // 32)).astype(int)
-    line = np.array([border(t / 8, .22) * 2 for t in range(129)])             # the same ragged line, in texels
-    on = lambda t: np.interp(t, np.arange(129) / 4, line)
-    m = np.zeros_like(u)
-    wob = (np.tile(noise(32 * SS, 32 * SS, 7 * SS, 'tar', octaves=2), (4, 4)) - .5) * 1.6
-    for bit, off, t in ((1, w, u), (2, 32 - u, w), (4, 32 - w, 32 - u), (8, u, 32 - w)):
-        m = np.maximum(m, step(np.abs(off - on(t) - .35 - wob), 1.2, 1.0) * ((n & bit) == 0))
-    for bit, off, t in ((1, w, u), (2, 32 - u, w), (4, 32 - w, 32 - u), (8, u, 32 - w)):      # nothing beyond another side's line
-        m = np.where(((n & bit) == 0) & (off < on(t) - 1.0), 0, m)
-    q.lift((q.cloud(5, 'g', octaves=3) - .5) * .06)
-    q.cut(1 - m)
-    textures = {'up': tex(k, 'road_patched', p), 'seam': tex(k, 'road_patched_seam', q), 'road': at(k, 'asphalt_road_up'), **{f: at(k, t) for f, t in ROADSIDE.items()}}
-    model(k, 'road_patched', textures, {**{t: (8, 8) for t in textures}, 'seam': 'joined'},
-          [cube({**{f: '#side' for f in SIDES}, 'up': '#up', 'down': '#down'}), cube({'up': '#seam'}, OVER * 2)], parts=rim(wild=.22), clear=True)
+    edge = lambda t: border(t, 1.7, .28)
+    far, _ = into(q, edge)
+    m = step(np.abs(far - .3 - (each(9, 'wide', n=4, octaves=2) - .5) * 1.5), .95, .6)
+    m = m * step(each(12, 'worn', n=4, octaves=3), .30, .38)                  # wheels have taken the tar off here and there
+    q.lay(Tone('#292c2c', '#3a3e3d', '#50544f'), m * .92, np.clip(.46 + (each(4, 'g', n=4, octaves=3) - .5) * .8, 0, 1))
+    textures = {'up': tex(k, 'road_patched', p), 'edge': tex(k, 'road_patched_edge', q), 'road': at(k, 'asphalt_road_up'), **{f: at(k, t) for f, t in ROADSIDE.items()}}
+    model(k, 'road_patched', textures, {**{t: (8, 8) for t in textures}, 'edge': 'joined'},
+          [cube({**{f: '#side' for f in SIDES}, 'down': '#down'}), *coat({'up': '#road'}, -OVER)], parts=inlaid('up', 'up', 'road', edge, edge='edge') + under('road'))
     k.state('road_patched', {'': 'road_patched'}, False)
     hit = {(1, 1), (2, 1), (3, 1), (4, 1), (2, 2), (3, 2), (6, 3), (5, 5), (5, 6), (5, 7)}
     k.show('road_patched', *[('road_patched' if (x, z) in hit else 'asphalt_road', x, 0, z) for x in range(8) for z in range(8)])
@@ -2158,11 +2261,13 @@ def _mats(name: str) -> Mat:
 
 def _char() -> Paint:
     p = Paint(2.25, 3, 'char')                                          # as far as it is round the beam
-    charred(p, 'beam', 4.6, 6.4, 'y')
-    f = p.cloud(17, 'left', octaves=5)                                  # where there is wood left
-    p.lay(SCORCH, step(f, .33, .29) * .9, np.clip(.42 + (p.cloud(3, 'g', octaves=3, stretch=6) - .5) * .8, 0, 1))
-    p.lay(ASH, step(np.abs(f - .34), .025, .008) * .5, .4)
-    p.lay(ASH, step(p.cloud(11, 'ash', octaves=4), .58, .76) * .55, np.clip(.4 + (p.cloud(2, 'al', octaves=2) - .5) * .9, 0, 1))
+    charred(p, 'beam', 4.2, 9.0, 'y')
+    long = p.cloud(3.4, 'long', octaves=3, stretch=12)                  # it opens along its grain first
+    p.lay('#080706', step(long, .30, .24) * .7)
+    p.lift(step(long, .62, .78) * .05)
+    f = p.cloud(9, 'left', octaves=5, stretch=3.2)                      # slivers where there is wood left
+    p.lay(SCORCH, step(f, .285, .25) * .8, np.clip(.24 + (p.cloud(3, 'g', octaves=3, stretch=6) - .5) * .7, 0, 1))
+    p.lay(ASH, step(p.cloud(8, 'ash', octaves=5, stretch=2.2), .62, .80) * .42, np.clip(.22 + (p.cloud(2, 'al', octaves=2) - .5) * .7, 0, 1))
     return p
 
 

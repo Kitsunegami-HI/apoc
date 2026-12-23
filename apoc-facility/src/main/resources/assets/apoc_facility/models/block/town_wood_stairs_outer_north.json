@@ -6,14 +6,22 @@
     "riser": "apoc_facility:block/town_wood_stairs_riser",
     "side": "apoc_facility:block/town_wood_stairs_side",
     "under": "apoc_facility:block/town_roof_boards",
+    "shade": "apoc_facility:block/town_wood_stairs_shade",
     "tread_west": "apoc_facility:block/town_wood_stairs_west",
     "tread_north": "apoc_facility:block/town_wood_stairs_north"
   },
-  "sheets": {"riser": [4, 2], "side": [4, 2], "under": [4, 4], "tread_west": [4, 4], "tread_north": [4, 4]},
+  "sheets": {
+    "riser": [4, 2],
+    "side": [4, 2],
+    "under": [4, 4],
+    "shade": [2, 2],
+    "tread_west": [4, 4],
+    "tread_north": [4, 4]
+  },
   "quads": [
     {"texture": "#under", "points": [[16, 0, 16, 0, 0], [0, 0, 16, 0, 0], [0, 0, 0, 0, 0], [16, 0, 0, 0, 0]], "cullface": "down"},
-    {"texture": "#side", "points": [[16, 0, 15, 0, 0], [0, 0, 15, 0, 0], [0, 0, 16, 0, 0], [16, 0, 16, 0, 0]]},
-    {"texture": "#side", "points": [[16, 0, 0, 0, 0], [15, 0, 0, 0, 0], [15, 0, 15, 0, 0], [16, 0, 15, 0, 0]]},
+    {"texture": "#shade", "points": [[16, 0, 15, 0, 0], [0, 0, 15, 0, 0], [0, 0, 16, 0, 0], [16, 0, 16, 0, 0]]},
+    {"texture": "#shade", "points": [[16, 0, 0, 0, 0], [15, 0, 0, 0, 0], [15, 0, 15, 0, 0], [16, 0, 15, 0, 0]]},
     {"texture": "#under", "points": [[16, 6, 16, 0, 0], [0, 6, 16, 0, 0], [0, 6, 15, 0, 0], [16, 6, 15, 0, 0]]},
     {"texture": "#under", "points": [[16, 6, 15, 0, 0], [15, 6, 15, 0, 0], [15, 6, 0, 0, 0], [16, 6, 0, 0, 0]]},
     {"texture": "#under", "points": [[8, 14, 8, 0, 0], [0, 14, 8, 0, 0], [0, 14, 7, 0, 0], [8, 14, 7, 0, 0]]},
