@@ -260,12 +260,19 @@ class Home(Canvas):
         for y in range(1, high + 1): self.put(x, y, z, log)
         # a crown of several rounds, one over the stem, the rest pushed out from it
         rounds = [(x, high, z, r + .35)] + [(x + q.choice((-1, 1)) * q.uniform(.6, r * .8), high + q.uniform(-1.4, .8), z + q.choice((-1, 1)) * q.uniform(.6, r * .8), r * q.uniform(.6, .85)) for _ in range(r)]
+        crown = set()
         for px in range(x - 2 * r - 1, x + 2 * r + 2):
             for pz in range(z - 2 * r - 1, z + 2 * r + 2):
                 if not (0 <= px < self.w and 0 <= pz < self.d): continue
                 for py in range(max(2, high - r - 1), high + r + 2):
                     if (px, py, pz) in self.cells: continue
-                    if min(((px - a) ** 2 + (pz - c) ** 2 + ((py - b) * 1.3) ** 2) ** .5 - size for a, b, c, size in rounds) < q.uniform(-.35, .2): self.put(px, py, pz, leaf)
+                    if min(((px - a) ** 2 + (pz - c) ** 2 + ((py - b) * 1.3) ** 2) ** .5 - size for a, b, c, size in rounds) < q.uniform(-.35, .2): crown.add((px, py, pz))
+        edge, done = [(x, y, z) for y in range(1, high + 1)], set()             # only what holds on to the stem
+        while edge:
+            px, py, pz = edge.pop()
+            for n in ((px + 1, py, pz), (px - 1, py, pz), (px, py + 1, pz), (px, py - 1, pz), (px, py, pz + 1), (px, py, pz - 1)):
+                if n in crown and n not in done: done.add(n); edge.append(n)
+        for n in sorted(done): self.put(*n, leaf)
 
     def grow(self, much=.45, tall=.12, patches=6, z1=99):
         """Greens the bare earth: thick in patches and along walls, thin between."""
