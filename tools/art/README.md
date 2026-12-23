@@ -15,7 +15,8 @@
 | `partmodel.py`、`ferry.py`、`supply.py`、`supply_pod.py` | 实体模型：任意角度的斜板和杆件拼成原版 ModelPart，几何和贴图写在一起；apoc-ark 的渡舟（#222）、apoc-raid 的空投箱和补给舱 |
 | `blockmodel.py` | 方块模型：一组长方体，每一面各画各的像素，自动排进一张贴图、写好 UV；能做自发光、动画、半透明、转 22.5° 的部件，也能把几块拼成一组、整组转任意角度（组合模型），伸出一格的部件不会被游戏的角落阴影算黑 |
 | `arkkit.py` | apoc-ark 的泊位台、仓库柜、送货机，和这一家的材质（铆钉铜、白铜框、藏青漆带、黄铜、魔力光） |
-| `kits/`、`solid.py`、`materials.py` | apoc-facility 的建筑方块全在这里画，一个文件一类，说明见 [KIT.md](KIT.md)；不走 `export`，单独跑 |
+| `kits/`、`solid.py`、`surface.py`、`materials.py`、`marks.py` | apoc-facility 的建筑方块全在这里画，一个文件一类，说明见 [KIT.md](KIT.md)；不走 `export`，单独跑。画成什么样算好见[场景美术规范](../../docs/scene-content.md) |
+| `belongs.py` | 查一个颜色、一张画完的方块贴图合不合这套灰绿的样子；规范里的色板也是它画的。用法见 [KIT.md](KIT.md) 的“颜色” |
 | `facility.py`、`live_wire.py` | apoc-facility 的钥匙、门禁卡、港口证件、地上的血迹；铁丝网通电时那两根发亮的线 |
 | `pad.py`、`emplacements.py`、`surgery.py`、`bench.py` | apoc-raid 的呼叫台、apoc-facility 的重机枪和其他架设武器、高杆灯、apoc-medical 的手术床和折叠手术床、apoc-guns 的复装台 |
 | `rounds.py`、`mags.py` | apoc-guns 的子弹和弹匣：复装台界面里的剖面、拉杆，特种弹的记号；弹匣的图标 |
@@ -60,7 +61,7 @@ uv run --project tools/art apoc-art export medical    # 只写一个 mod
 | apoc-ark | 降落舱 B 白铜舱体：`models/block/landing_pod_lower.json`、`landing_pod_upper.json`、`textures/block/landing_pod/`、物品图标 `drop_pod`、`landing_pod` 和方舟信标 `ark_beacon`（贴图和物品模型）；底座 A 降落口：`landing_pod_base` 的模型和三张贴图（#89） | `pod.py` |
 | apoc-ark | 渡舟：`textures/entity/ferry.png`、`ferry_glow.png`（发光层），和生成的 Java `client/ferry/FerryModel.java`（#222） | `ferry.py` |
 | apoc-ark | 泊位台、仓库柜、送货机：`models/block/`、`textures/block/` 的 `ferry_desk`、`warehouse_cabinet`、`delivery_machine`，泊位台和送货机的物品模型（#222、#184） | `arkkit.py` |
-| apoc-facility | 建筑方块不走 `export`：`uv run python -X utf8 -m apoc_art.kits <类>`，见 [KIT.md](KIT.md) | `kits/` |
+| apoc-facility | 建筑方块不走 `export`：在 `tools/art` 里跑 `uv run python -X utf8 -m apoc_art.kits <类>`，见 [KIT.md](KIT.md) | `kits/` |
 | apoc-facility | 两把钥匙、七张门禁卡、三张港口证件、血迹的图标和贴图 | `facility.py` |
 | apoc-facility | 重机枪：`models/block/heavy_machine_gun_<mount、gun、gun_broken>.json`、同名贴图、物品模型、方块状态。枪身绕 (8, 19.6, 8) 转，改了它要一起改 `MachineGun.PIVOT`、`BARREL` 和 `MachineGunRenderer.SIGHTS`；枪身 `gun` 不能用任意角度的组（方块实体直接画它） | `emplacements.py` |
 | apoc-facility | 高杆灯：`models/block/` 的 `mast_head_<on、off、broken>`、`mast_pole`、`mast_pole_base`（最底下一节），同名贴图，物品模型，方块状态 | `emplacements.py` |
