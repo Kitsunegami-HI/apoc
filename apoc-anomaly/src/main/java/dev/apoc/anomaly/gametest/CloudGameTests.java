@@ -168,18 +168,20 @@ public final class CloudGameTests {
     public static void companionsGoThroughWithTheirOwn(GameTestHelper h) {
         AnomalyEntity one = put(h, "black_cloud", ONE, BEFORE_OTHER, 0);
         ServerPlayer p = TestPlayers.join(h, CORNER);
-        Pig with = h.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(6, 2, 7)), keeps = h.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(2, 2, 9)), nobodys = h.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(3, 2, 8));
+        Pig with = h.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(6, 2, 7)), keeps = h.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(2, 2, 9)), holds = h.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(2, 2, 7)), nobodys = h.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(3, 2, 8));
         keeps.restrictTo(keeps.blockPosition(), 4);
-        for (Pig pig : List.of(with, keeps)) StandIns.COMPANIONS.put(pig.getUUID(), p.getUUID());
+        for (Pig pig : List.of(with, keeps, holds)) StandIns.COMPANIONS.put(pig.getUUID(), p.getUUID());
+        StandIns.HOLDING.add(holds.getUUID());
         h.startSequence()
                 .thenExecuteAfter(15, () -> go(h, p, new Vec3(4.5, 2, 11.3), 0))
                 .thenExecuteAfter(12, () -> {
-                    for (Pig pig : List.of(with, keeps)) StandIns.COMPANIONS.remove(pig.getUUID());
+                    for (Pig pig : List.of(with, keeps, holds)) StandIns.COMPANIONS.remove(pig.getUUID());
+                    StandIns.HOLDING.remove(holds.getUUID());
                     h.assertTrue(at(h, p, BEFORE_OTHER), "the player is at " + at(h, p));
                     double beside = at(h, with).distanceTo(BEFORE_OTHER);
                     h.assertTrue(beside > 0.7 && beside < 1.4, "their companion is at " + at(h, with));
-                    h.assertTrue(at(h, keeps).x < 4 && at(h, nobodys).x < 5, "taken along: " + at(h, keeps) + ", " + at(h, nobodys));
-                    done(p, one, with, keeps, nobodys);
+                    h.assertTrue(at(h, keeps).x < 4 && at(h, holds).x < 4 && at(h, nobodys).x < 5, "taken along: " + at(h, keeps) + ", " + at(h, holds) + ", " + at(h, nobodys));
+                    done(p, one, with, keeps, holds, nobodys);
                 })
                 .thenSucceed();
     }

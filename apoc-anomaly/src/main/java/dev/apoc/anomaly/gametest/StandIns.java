@@ -36,6 +36,8 @@ import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
 final class StandIns {
     /** Whose companion, by companion. */
     static final Map<UUID, UUID> COMPANIONS = new ConcurrentHashMap<>();
+    /** Those of them ordered to hold a place. */
+    static final Set<UUID> HOLDING = ConcurrentHashMap.newKeySet();
     static volatile Predicate<BlockPos> locked = p -> false;
     static volatile @Nullable GlobalPos anchorage;
     static volatile boolean aboard;
@@ -87,6 +89,11 @@ final class StandIns {
         @Override
         public @Nullable UUID ownerOf(Entity entity) {
             return COMPANIONS.get(entity.getUUID());
+        }
+
+        @Override
+        public boolean follows(UUID companion) {
+            return !HOLDING.contains(companion);
         }
     }
 }
