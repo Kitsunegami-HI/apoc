@@ -6,7 +6,7 @@ Layout (32x10x30, <= 48x48x48, Y=0 ground-flush, zero locked rooms):
       retractable_belt_post queue, caution_a_frame, and quarantine_notice_board.
   - Decontamination Shower Tunnel (X=14..17, Z=20..24):
       Galvanized steel_scaffolding ribs, yellow quarantine_tarp & quarantine_tarp_roof,
-      quarantine_strip_curtain ends, overhead decon_shower_frame spray arches, external
+      quarantine_strip_curtain ends, decon_shower_frame spray arches, external
       hepa_air_scrubber (state=on) and vent_duct.
   - West Quarantine Ward Tent (X=4..11, Z=9..17, roof Y=4):
       Two hospital_ward_bed pairs separated by walk-through ward_curtain, vital_monitor,
@@ -26,6 +26,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from nbt_writer import StructureBuilder, THEMES, loot_marks  # noqa: E402
+from room_plans import MEDICAL, lay, put, spill, strewn  # noqa: E402
 
 SX, SY, SZ = 32, 10, 30
 OUT_DIR = Path(__file__).resolve().parents[2] / "apoc-facility/src/main/resources/data/apoc_facility/structure/triage_camp"
@@ -66,7 +67,7 @@ def build_variant(variant: str) -> StructureBuilder:
             ax = abs(x - 15.5) / 14.5
             az = abs(z - 14.0) / 12.5
             if ax + az <= 1.80:
-                tile = t["gravel"] if (x + z) % 6 == 0 else (t["path_edge"] if ax > 0.82 or az > 0.82 else t["path_main"])
+                tile = t["gravel"] if strewn(x, z) else (t["path_edge"] if ax > 0.82 or az > 0.82 else t["path_main"])
                 b.set(x, 0, z, tile)
     b.fill(13, 0, 27, 18, 0, 28, t["path_main"])
     b.fill(14, 0, 29, 17, 0, 29, t["gravel"])
@@ -75,7 +76,7 @@ def build_variant(variant: str) -> StructureBuilder:
     b.fill(4, 0, 9, 11, 0, 17, "apoc_facility:clinical_tile")
     b.fill(20, 0, 9, 27, 0, 17, "apoc_facility:cleanroom_floor_tile")
     b.fill(14, 0, 20, 17, 0, 24, "apoc_facility:cleanroom_floor_tile")
-    b.fill(6, 0, 4, 14, 0, 7, "minecraft:gray_concrete")
+    b.fill(6, 0, 4, 14, 0, 7, "apoc_facility:asphalt_road")
     b.fill(20, 0, 4, 27, 0, 6, t["wall_accent"])
 
     # --- 2. Wire-Mesh Quarantine Perimeter & Raised Barrier Gate (Z=25) -----------------------------------------------
@@ -98,9 +99,9 @@ def build_variant(variant: str) -> StructureBuilder:
             b.fill(29, 1, z, 29, 2, z, "apoc_facility:wire_mesh_fence")
 
     # Open South barrier gate & triage signage
-    b.set(13, 1, 25, "apoc_facility:barrier_gate", {"facing": "south", "open": "true", "powered": "false"})
+    b.set(13, 1, 25, "apoc_facility:barrier_gate", {"facing": "north", "open": "true", "powered": "false"})
     for gx in range(14, 18):
-        b.set(gx, 1, 25, "apoc_facility:barrier_gate_pole", {"facing": "south", "open": "true"})
+        b.set(gx, 1, 25, "apoc_facility:barrier_gate_pole", {"facing": "north", "open": "true"})
     b.set(18, 2, 26, "apoc_facility:quarantine_notice_board", {"facing": "south"})
     b.set(8, 2, 26, "apoc_facility:hospital_wayfinding_sign", {"facing": "south", "symbol": "biohazard"})
     b.set(13, 1, 27, "apoc_facility:retractable_belt_post", {"facing": "east"})
@@ -117,7 +118,7 @@ def build_variant(variant: str) -> StructureBuilder:
     b.fill(15, 3, 20, 16, 3, 20, "apoc_facility:biohazard_banner_tarp", {"facing": "north"})
     for sz in (20, 24):
         b.fill(15, 1, sz, 16, 2, sz, "apoc_facility:quarantine_strip_curtain", {"facing": "south"})
-    b.fill(15, 2, 22, 16, 2, 22, "apoc_facility:decon_shower_frame", {"facing": "south"})
+    b.fill(15, 1, 22, 16, 1, 22, "apoc_facility:decon_shower_frame", {"facing": "south"})
     b.set(18, 1, 22, "apoc_facility:hepa_air_scrubber", {"facing": "east", "state": "on"})
     b.set(18, 1, 21, "apoc_facility:vent_duct", {"facing": "south"})
 
@@ -132,12 +133,15 @@ def build_variant(variant: str) -> StructureBuilder:
     for cy in (1, 2):
         for cz in (10, 11):
             b.set(7, cy, cz, "apoc_facility:ward_curtain", {"facing": "east"})
-    b.place_ward_bed(5, 1, 15, "south")
+    b.place_ward_bed(5, 1, 16, "south")
     # Unlocked Containers #1..#3
-    b.set(6, 1, 15, "apoc_facility:crash_cart", {"facing": "east"}, loot_marks(base=18))
-    b.set(10, 1, 10, "apoc_facility:medicine_cabinet", {"facing": "west"}, loot_marks(base=18))
-    b.set(10, 1, 16, "apoc_facility:first_aid_kit", {"facing": "west"}, loot_marks(base=16))
-    b.set(4, 1, 16, "apoc_facility:biohazard_bin", {"facing": "east"})
+    b.set(6, 1, 16, "apoc_facility:crash_cart", {"facing": "north"}, loot_marks(base=18))
+    b.set(10, 1, 10, "apoc_facility:medicine_cabinet", {"facing": "south"}, loot_marks(base=18))
+    b.set(10, 1, 16, "apoc_facility:first_aid_kit", {"facing": "north"}, loot_marks(base=16))
+    b.set(9, 1, 16, "apoc_facility:biohazard_bin", {"facing": "north"})
+    put(b, 5, 1, 13, "stretcher west")
+    put(b, 6, 1, 14, "scattered_papers east")
+    spill(b, 1, [(8, 12, 2), (9, 12, 1), (7, 13, 1)])
 
     # --- 5. East Field Pathology & Lab Tent (X=20..27, Z=9..17, roof Y=4) ---------------------------------------------
     _build_tent_shell(b, 20, 9, 27, 17, roof_y=4, door_west=(12, 13), door_south=(23, 24))
@@ -150,6 +154,13 @@ def build_variant(variant: str) -> StructureBuilder:
     b.set(25, 1, 10, "apoc_facility:bio_incubator", {"facing": "south", "state": "on"})
     b.set(26, 1, 10, "apoc_facility:autoclave_sterilizer", {"facing": "south"})
     b.set(26, 1, 12, "apoc_facility:scrub_sink", {"facing": "west"})
+    put(b, 24, 1, 10, "reception_counter south + paper_box_stack south")
+    put(b, 21, 1, 10, "cryo_dewar south")
+    put(b, 26, 1, 13, "cryo_dewar west")
+    put(b, 26, 1, 16, "biohazard_bin west")
+    put(b, 24, 1, 12, "folding_table south + rugged_terminal south state=off")
+    put(b, 24, 1, 13, "folding_chair north")
+    put(b, 22, 1, 13, "scattered_papers south")
     # Unlocked Containers #4..#5
     b.set(26, 1, 14, "apoc_facility:medical_refrigerator", {"facing": "west"}, loot_marks(base=20))
     b.set(26, 1, 15, "apoc_facility:medical_file_cabinet", {"facing": "west"}, loot_marks(base=18))
@@ -169,7 +180,7 @@ def build_variant(variant: str) -> StructureBuilder:
     b.set(5, 1, 7, "apoc_facility:body_bag", {"facing": "north"})
     b.set(6, 1, 7, "apoc_facility:body_bag", {"facing": "north"})
     # Unlocked Container #6
-    b.set(4, 1, 7, "apoc_facility:transit_case", {"facing": "east"}, loot_marks(base=18))
+    b.set(4, 1, 7, "apoc_facility:transit_case", {"facing": "west"}, loot_marks(base=18))
 
     # North-East supply & generator bay
     b.set(21, 1, 5, "apoc_facility:field_generator", {"facing": "south", "state": "off"})
@@ -183,7 +194,41 @@ def build_variant(variant: str) -> StructureBuilder:
     b.set(27, 1, 6, "apoc_facility:biohazard_bin", {"facing": "west"})
     # Spawn marker #2 left as air at (18, 1, 6)
 
-    # --- 7. Audit & Verify --------------------------------------------------------------------------------------------
+    # --- 7. The yard: a queue between the tents, the dead on one side of the gate, and families on the other ----------
+    lay(b, 12, 1, 9, """
+        ........
+        .......o
+        .....C.o
+        ........
+        ........
+        .e......
+        .e..S...
+        ....,...
+        .g......
+        .......a
+        .....T..
+    """, {**MEDICAL, "C": "crate_stack", "S": "medical_screen north", "g": "stretcher north", "a": "caution_a_frame west",
+          "T": "folding_table north + paper_box_stack north"})
+    lay(b, 4, 1, 19, """
+        B.......
+        .bbbb...
+        ........
+        .bb.b..L
+        .......s
+        P......s
+    """, {**MEDICAL, "B": "biohazard_bin east", "L": "floodlight north state=on", "s": "sandbag west", "P": "supply_pallet north"})
+    spill(b, 1, [(7, 22, 2), (9, 19, 1)])
+    lay(b, 20, 1, 19, """
+        ....W..R
+        z.z.....
+        ........
+        ...t...K
+        z.c.c...
+        ......pK
+    """, {"W": "water_dispenser_military south", "R": "laundry_rack west", "z": "sleeping_bag north", "t": "folding_table north",
+          "c": "floor_cushion north", "p": "paper_box_stack north", "K": "crate_stack"})
+
+    # --- 8. Audit & Verify --------------------------------------------------------------------------------------------
     b.audit(
         locked_seeds=[],
         entrance_seed=(15, 1, 28),

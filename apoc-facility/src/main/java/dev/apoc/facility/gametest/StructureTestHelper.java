@@ -254,7 +254,11 @@ public final class StructureTestHelper {
         if (state.getBlock() instanceof TentWallBlock && state.getValue(TentWallBlock.OPEN)) {
             return true;
         }
-        if (state.getBlock() instanceof HeavyBunkerDoorBlock || state.getBlock() instanceof BulkheadDoorBlock) {
+        if (state.getBlock() instanceof HeavyBunkerDoorBlock) {
+            return true;
+        }
+        // Part of one does not open.
+        if (state.getBlock() instanceof BulkheadDoorBlock door && door.isWhole(level, abs, state)) {
             return true;
         }
         if (state.getBlock() instanceof DoorBlock door

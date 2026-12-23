@@ -4,10 +4,10 @@
       {"at": [12, 8, 5], "state": {"Name": "apoc_raid:spawn_marker"}},
       {"at": [20, 14, 6], "state": {"Name": "apoc_raid:spawn_marker"}},
       {"at": [12, 8, 8], "state": {"Name": "apoc_raid:nest_marker"}, "nbt": {"when": {"apoc_facility:general_hospital_nest": "trauma"}}},
-      {"at": [12, 14, 4], "state": {"Name": "apoc_medical:surgery_bed", "Properties": {"facing": "south", "part": "head"}}},
-      {"at": [12, 14, 3], "state": {"Name": "apoc_medical:surgery_bed", "Properties": {"facing": "south", "part": "foot"}}},
-      {"at": [16, 14, 4], "state": {"Name": "apoc_medical:surgery_bed", "Properties": {"facing": "south", "part": "head"}}},
-      {"at": [16, 14, 3], "state": {"Name": "apoc_medical:surgery_bed", "Properties": {"facing": "south", "part": "foot"}}}
+      {"at": [18, 14, 2], "state": {"Name": "apoc_medical:surgery_bed", "Properties": {"facing": "south", "part": "head"}}},
+      {"at": [18, 14, 1], "state": {"Name": "apoc_medical:surgery_bed", "Properties": {"facing": "south", "part": "foot"}}},
+      {"at": [22, 14, 2], "state": {"Name": "apoc_medical:surgery_bed", "Properties": {"facing": "south", "part": "head"}}},
+      {"at": [22, 14, 1], "state": {"Name": "apoc_medical:surgery_bed", "Properties": {"facing": "south", "part": "foot"}}}
     ]}
   ]
 }

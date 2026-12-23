@@ -330,7 +330,7 @@ public final class MegaMallGameTests {
                 h.assertTrue(CommercialBlocks.SEDAN_WRECK.get().isWhole(level, sedAbs, level.getBlockState(sedAbs)),
                         "Expected whole sedan_wreck at " + sedLocal);
             }
-            for (BlockPos trkLocal : List.of(gp(16, -5, 22), gp(16, 1, 86), gp(140, 1, 116))) {
+            for (BlockPos trkLocal : List.of(gp(16, -5, 22), gp(16, 1, 85), gp(140, 1, 116))) {
                 BlockPos trkAbs = absBase.offset(trkLocal);
                 h.assertTrue(CommercialBlocks.BOX_TRUCK_WRECK.get().isWhole(level, trkAbs, level.getBlockState(trkAbs)),
                         "Expected whole box_truck_wreck at " + trkLocal);

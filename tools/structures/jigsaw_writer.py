@@ -7,23 +7,25 @@ import json
 from pathlib import Path
 
 from nbt_writer import (
+    BIG_SPECS,
     CW,
     DATA_VERSION,
     DIR_VEC,
     FORBIDDEN_BLOCKS,
     FULL_CUBE_BLOCKS,
     INDESTRUCTIBLE_BLOCKS,
-    NON_COLLIDING_PASSABLE,
     OPEN_DELTA,
     OPP,
-    VEHICLE_SPECS,
     audit_blockstates,
     auto_connect_cells,
+    collides,
     encode_root_compound,
+    is_searchable_container,
     nbt_compound,
     nbt_int,
     nbt_list,
     nbt_string,
+    walks_through,
 )
 
 # The breaches of the shared processor list apoc_facility:ruined (worldgen/processor_list/ruined.json).
@@ -34,73 +36,6 @@ SECURITY_DOORS = {
     "apoc_facility:vault_steel_door",
     "apoc_facility:blast_airlock_door",
 }
-
-HAND_PASSABLE_DOORS = {
-    "apoc_facility:hospital_swing_door",
-    "apoc_facility:heavy_bunker_door",
-    "apoc_facility:shipping_container_door",
-    "apoc_facility:cleanroom_airlock_door",
-    "apoc_facility:hermetic_blast_door",
-    "apoc_facility:heavy_bulkhead_door",
-    "minecraft:spruce_door",
-    "minecraft:acacia_door",
-    "minecraft:oak_door",
-    "minecraft:birch_door",
-    "minecraft:dark_oak_door",
-}
-
-SEARCHABLE_CONTAINERS = {
-    "apoc_facility:equipment_crate",
-    "apoc_facility:ammo_crate",
-    "apoc_facility:weapon_case_left",
-    "apoc_facility:transit_case",
-    "apoc_facility:tall_locker_bottom",
-    "apoc_facility:steel_footlocker",
-    "apoc_facility:first_aid_kit",
-    "apoc_facility:industrial_shelf",
-    "apoc_facility:ration_box",
-    "apoc_facility:ammo_shelf",
-    "apoc_facility:medicine_cabinet",
-    "apoc_facility:steel_wardrobe",
-    "apoc_facility:pharmacy_glass_cabinet",
-    "apoc_facility:medical_refrigerator",
-    "apoc_facility:crash_cart",
-    "apoc_facility:medical_file_cabinet",
-    "apoc_facility:supermarket_shelf",
-    "apoc_facility:hardware_shelf",
-    "apoc_facility:electronics_shelf",
-    "apoc_facility:display_cooler",
-    "apoc_facility:vending_machine",
-    "apoc_facility:chest_freezer",
-    "apoc_facility:cash_register_counter",
-    "apoc_facility:commercial_safe",
-    "apoc_facility:pallet_cargo",
-    "apoc_facility:industrial_toolbox",
-    "apoc_facility:mechanical_parts_crate",
-    "apoc_facility:marine_junction_cabinet",
-    "apoc_facility:shipping_crate",
-    "apoc_facility:export_supply_pallet",
-    "apoc_facility:cargo_rack",
-    "apoc_facility:crew_locker",
-    "apoc_facility:customs_file_cabinet",
-    "apoc_facility:contraband_case",
-}
-
-
-def is_searchable_container(name: str, props: dict[str, str]) -> bool:
-    if name not in SEARCHABLE_CONTAINERS:
-        return False
-    if name in (
-        "apoc_facility:industrial_shelf",
-        "apoc_facility:pharmacy_glass_cabinet",
-        "apoc_facility:supermarket_shelf",
-        "apoc_facility:hardware_shelf",
-        "apoc_facility:electronics_shelf",
-        "apoc_facility:cargo_rack",
-    ):
-        return props.get("condition", "stocked") == "stocked"
-    return True
-
 
 class VoxelWorld:
     """Global bounded voxel grid supporting full-building audits before Jigsaw tile slicing."""
@@ -164,6 +99,14 @@ class VoxelWorld:
             cx, cz = x + cw_dx * col, z + cw_dz * col
             for dy, rname in enumerate(("bottom", "middle", "top")):
                 self.set(cx, y + dy, cz, name, {"facing": facing, "open": "false", "hinge": hinge, "row": rname})
+
+    def place_bulkhead_3x3(self, x: int, y: int, z: int, facing: str) -> None:
+        """A heavy_bulkhead_door, its left bottom cell at (x, y, z), left as one looks the way it faces."""
+        cw_dx, _, cw_dz = DIR_VEC[CW[facing]]
+        for col, cname in enumerate(("left", "center", "right")):
+            for dy, rname in enumerate(("bottom", "middle", "top")):
+                self.set(x + cw_dx * col, y + dy, z + cw_dz * col, "apoc_facility:heavy_bulkhead_door",
+                         {"facing": facing, "open": "false", "col": cname, "row": rname})
 
     def place_ward_bed(self, head_x: int, y: int, head_z: int, facing: str) -> None:
         dx, _, dz = OPEN_DELTA[OPP[facing]]
@@ -275,26 +218,17 @@ class VoxelWorld:
     def _is_walkable_space(self, x: int, y: int, z: int) -> bool:
         if not self.in_bounds(x, y, z):
             return False
-        name, props, _ = self.get(x, y, z)
-        if name in NON_COLLIDING_PASSABLE:
-            return True
-        if name == "apoc_facility:barrier_gate_pole" and props.get("open") == "true":
-            return True
-        if name in ("apoc_facility:military_tent_wall", "apoc_facility:desert_tent_wall", "apoc_facility:quarantine_tarp") and props.get("open") == "true":
-            return True
-        if name in HAND_PASSABLE_DOORS:
-            return True
-        return False
+        return walks_through(self.get, x, y, z)
 
     def _has_support(self, x: int, y: int, z: int) -> bool:
         if not self.in_bounds(x, y - 1, z):
             return False
-        name, _, _ = self.get(x, y - 1, z)
+        name, props, _ = self.get(x, y - 1, z)
         if name in ("minecraft:water", "minecraft:lava"):
             return False
         if y == 1 and name == "minecraft:structure_void":
             return True
-        return name not in NON_COLLIDING_PASSABLE
+        return collides(name, props)
 
     def assert_generator_clearance(self, gx: int, gy: int, gz: int, front_facing: str) -> None:
         dx, _, dz = OPEN_DELTA[front_facing]
@@ -576,7 +510,7 @@ def export_jigsaw_tiles(
                     continue
                 if "stairs" in pname or "stairs" in cname or pname in INDESTRUCTIBLE_BLOCKS or cname in INDESTRUCTIBLE_BLOCKS:
                     continue
-                if pname in VEHICLE_SPECS or cname in VEHICLE_SPECS or pname == "minecraft:jigsaw" or cname == "minecraft:jigsaw":
+                if pname in BIG_SPECS or cname in BIG_SPECS or pname == "minecraft:jigsaw" or cname == "minecraft:jigsaw":
                     continue
                 if prefer_air and (pname != "minecraft:air" or cname != "minecraft:air"):
                     continue

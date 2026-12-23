@@ -3,6 +3,7 @@ package dev.apoc.facility.client;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.coastal.CoastalBlocks;
 import dev.apoc.facility.commercial.CommercialBlocks;
+import dev.apoc.facility.commercial.TallMachineBlock;
 import dev.apoc.facility.interior.InteriorBlocks;
 import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.military.MilitaryBlocks;
@@ -10,7 +11,10 @@ import dev.apoc.facility.military.PowerState;
 import dev.apoc.fx.client.light.Flicker;
 import dev.apoc.fx.client.light.LocalLight;
 import dev.apoc.fx.client.light.LocalLights;
+import java.util.function.Predicate;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -31,8 +35,10 @@ public final class LampLights {
             lamp(MedicalBlocks.BIO_SPECIMEN_TANK.get(), 0x20F0D8, 0.78f, 0.55f);
             lamp(MedicalBlocks.XRAY_LIGHTBOX.get(), 0xB8ECFF, 0.45f, 0.25f);
             lamp(CommercialBlocks.MALL_CEILING_LIGHT.get(), 0xFFF4DC, 0.14f, 0.14f);
-            lamp(CommercialBlocks.DISPLAY_COOLER.get(), 0xD4F4FF, 0.30f, 0.22f);
-            lamp(CommercialBlocks.VENDING_MACHINE.get(), 0xFFE0B8, 0.38f, 0.25f);
+            // A machine is one lamp, not two: its upper half, where the lit front and shelves are.
+            Predicate<BlockState> upper = state -> state.getValue(TallMachineBlock.HALF) == DoubleBlockHalf.UPPER;
+            lamp(CommercialBlocks.DISPLAY_COOLER.get(), 0xD4F4FF, 0.30f, 0.22f, upper);
+            lamp(CommercialBlocks.VENDING_MACHINE.get(), 0xFFE0B8, 0.38f, 0.25f, upper);
             lamp(CommercialBlocks.MALL_NEON_SIGN.get(), 0xFF70A8, 0.72f, 0.50f);
             lamp(CommercialBlocks.ATM_KIOSK.get(), 0x60E8B8, 0.42f, 0.28f);
             lamp(CoastalBlocks.LIGHTHOUSE_BEACON_LAMP.get(), 0xFFE898, 0.25f, 0.45f);
@@ -46,10 +52,14 @@ public final class LampLights {
     }
 
     private static void lamp(Block block, int color, float tint, float glow) {
+        lamp(block, color, tint, glow, state -> true);
+    }
+
+    private static void lamp(Block block, int color, float tint, float glow, Predicate<BlockState> lights) {
         LocalLights.register(block, state -> {
             int reach = state.getLightEmission();
             boolean broken = state.getValue(PowerState.STATE) == PowerState.BROKEN;
-            return reach == 0 ? null : new LocalLight(color, tint, reach, broken ? Flicker.FAULTY : Flicker.STEADY, broken ? Math.max(glow, 0.2f) : glow);
+            return reach == 0 || !lights.test(state) ? null : new LocalLight(color, tint, reach, broken ? Flicker.FAULTY : Flicker.STEADY, broken ? Math.max(glow, 0.2f) : glow);
         });
     }
 }

@@ -767,11 +767,29 @@ def castor(s: Solid, x: float, z: float, h: float = 1.4) -> None:
 DRINKS = ('#5f7a55', '#7a4a34', '#b0924e', '#8d9a94', '#a14e3e', '#4f7280')
 
 
-def _cooler(state: str, high: float = 16) -> Solid:
-    """A glass-doored drinks fridge. {@code high}: 16, or 32 for the one two blocks high."""
-    s = Solid(f'display_cooler_{state}_{high}', dirt=.9)
+def tall(k, id: str, by: dict[str, list[Solid]]) -> None:
+    """A machine two blocks high, its halves id_lower_state and id_upper_state off one sheet; of its several looks (_b, _c,
+    ...) both halves take the same, which is the block's doing (TallMachineBlock)."""
+    names = {}
+    for state, solids in by.items():
+        for n, s in enumerate(solids):
+            end = f'{state}_{"abcdefgh"[n]}' if n else state
+            k._bake(s), k._png(f'textures/block/{id}_{end}.png', s)
+            cells = s.models(f'{k.ns}:block/{id}_{end}', (1, 2, 1))
+            for y, half in enumerate(('lower', 'upper')):
+                k.json(f'models/block/{id}_{half}_{end}.json', cells[0, y, 0])
+                names.setdefault(f'half={half},state={state}', []).append(f'{id}_{half}_{end}')
+        k.show(f'{id} {state}', *[(f'{id}[facing=north,half={half},state={state}]', x, y, 0) for x in range(3) for y, half in enumerate(('lower', 'upper'))])
+    k.state(id, {key: v if len(v) > 1 else v[0] for key, v in names.items()})
+    state, solids = next(iter(by.items()))
+    k.item(id, solids[0], None, f'{id}_{state}')
+
+
+def _cooler(state: str) -> Solid:
+    """A glass-doored drinks fridge, two blocks high."""
+    s = Solid(f'display_cooler_{state}', dirt=.9)
     on, broken = state == 'on', state == 'broken'
-    glow, H = (12 if on else 0), high if high <= 16 else high - 1
+    glow, H = (12 if on else 0), 31
     body, liner = 'enamel:#a5aaa3', 'plastic:#b3b8b2' if not broken else 'plastic:#8d908a'
     wall = lambda inner: {inner: liner, 'all': body}
 
@@ -792,7 +810,7 @@ def _cooler(state: str, high: float = 16) -> Solid:
     # the lit sign over the door
     s.box((1, H - 2.9, 1.2), (15, H, 2), 'plastic:#7e9299' if not on else 'glow:#9fb6b8', {'north': lambda p: (band(p, p.h - 1.6, p.h, '#4f7280', .1), text(p, '冷たいのみもの', p.w / 2, .3, 9.2, '#3c5a68', anchor='middle', worn=.06 if on else .25, squeeze=.92))}, detail=2, lit=glow)
     # shelves and what stands on them
-    n = 2 if H < 20 else 5
+    n = 5
     step_ = (H - 6.2) / n
     for i in range(n):
         y = 3 + i * step_
@@ -831,7 +849,7 @@ def _cooler(state: str, high: float = 16) -> Solid:
 
 @makes('display_cooler')
 def display_cooler(k):
-    k.states('display_cooler', {f'state={x}': _cooler(x) for x in ('on', 'off', 'broken')})
+    tall(k, 'display_cooler', {x: [_cooler(x)] for x in ('on', 'off', 'broken')})
 
 
 def samples(n: int, colours, seed: int = 0, gone: float = 0):
@@ -860,13 +878,12 @@ def samples(n: int, colours, seed: int = 0, gone: float = 0):
 VENDED = ('#a34638', '#a34638', '#4f7280', '#5f7a4e', '#6b4a34', '#b08f45', '#8d9a94', '#3f566b')
 
 
-def _vending(state: str, pale: bool = False, high: float = 16) -> Solid:
-    """A drinks machine: its whole front is a door as thick as a hand, with a lit window of sample tins over a row of
-    buttons each, coins and notes at the right, the flap below. {@code pale}: the white one that stands beside the red.
-    {@code high}: 16, or 32 for the one two blocks high."""
-    s = Solid(f'vending_machine_{state}{"_b" if pale else ""}_{high}', dirt=.95)
-    on, broken, tall = state == 'on', state == 'broken', high > 16
-    H, L, n = (high - 1.6, 15.2, 3) if tall else (16, 5.8, 2)
+def _vending(state: str, pale: bool = False) -> Solid:
+    """A drinks machine two blocks high: its whole front is a door as thick as a hand, with a lit window of sample tins over
+    a row of buttons each, coins and notes at the right, the flap below. {@code pale}: the white one that stands beside the red."""
+    s = Solid(f'vending_machine_{state}{"_b" if pale else ""}', dirt=.95)
+    on, broken = state == 'on', state == 'broken'
+    H, L, n = 30.4, 15.2, 3
     body, other = ('paint:#aeaca0', '#8c4238') if pale else ('paint:#8a4339', '#b5b1a2')
     lit = 13 if on else 0
 
@@ -913,11 +930,11 @@ def _vending(state: str, pale: bool = False, high: float = 16) -> Solid:
             for z in (2.9, 2.65):                                       # twice, so that they have a side
                 s.quad([(14.1, y + 1.1 + h, z), (14.1, y + 1.1, z), (1.9, y + 1.1, z), (1.9, y + 1.1 + h, z)], 'plastic:white', on=samples(6, VENDED, (i, pale), 0 if on else .12 if not broken else .55), lit=10 if on else 0, detail=2)
         q = [(x, y, 1.65) for x, y in ((14.2, H - 1.4), (14.2, L), (1.8, L), (1.8, H - 1.4))]
-        shards(s, q, 2, 9, .5) if broken else s.quad(q, 'glass', on=clear(5 if tall else 2, .12 if on else .2, gleam_=not on), detail=2)
+        shards(s, q, 2, 9, .5) if broken else s.quad(q, 'glass', on=clear(5, .12 if on else .2, gleam_=not on), detail=2)
         # beside and under it: the strip that says it is cold, notes and coins, the flap
-        a = L - 2 if not tall else L - 2.4
+        a = L - 2.4
         s.box((5.6, a, 1.3), (14.4, a + 1.4, 1.6), 'plastic:#45708a', {'north': lambda p: text(p, 'つめた〜い', p.w / 2, .3, p.h - .6, 'cream', anchor='middle', worn=.06, gap=1)}, skip=('south',), detail=3)
-        m = 1.6 if not tall else 6.6
+        m = 6.6
 
         def coins(p):
             bolts(p, .9, r=.6), panel(p, 1.2, 1.4, p.w - 1.2, p.h * .3, '#1d2526', -.1), p.lay('#8fbf7a' if on else '#33403a', p.box(2, p.h * .1 + .8, p.w * .72, p.h * .3 - .7, .1) * .9)
@@ -930,11 +947,10 @@ def _vending(state: str, pale: bool = False, high: float = 16) -> Solid:
             s.tube([(3, m + 2, 1.5), (3.6, m + .6, .6), (3.1, m - .8, .9)], .14, 'copper', sides=3, ends=False)
         else:
             s.box((1.8, m, 1.1), (4.8, L - .4, 1.6), 'zinc', {'north': coins}, skip=('south',))
-        b = 1.4 if not tall else 2.8
+        b = 2.8
         s.box((5.8, b, 1.2), (14, b + 2.2, 1.6), 'steel', {'north': lambda p: (panel(p, 1.2, 1, p.w - 1.2, p.h - .8, '#191d1e', -.14))}, skip=('south',))
         with s.turned(('x', -26 if broken else -8, (0, b + 2, 1.3))): s.box((6.3, b + .3, 1), (13.5, b + 2, 1.2), 'plastic:#6b7170', {'north': lambda p: (p.lift(p.box(1, 1, p.w - 1, 1.8, .2) * .12), p.lift(-p.box(p.w * .3, p.h - 1.6, p.w * .7, p.h - .8, .2) * .16))})
-        if tall:                                                        # room for a name on the tall one
-            s.quad([(13.9, 12.2, 1.5), (13.9, 6.2, 1.5), (6, 6.2, 1.5), (6, 12.2, 1.5)], body, on=lambda p: (text(p, '冷', p.w / 2, -1, 17, other, worn=.1, anchor='middle'), text(p, 'ドリンク', p.w / 2, 15.6, 7.6, other, worn=.08, anchor='middle')), detail=2)
+        s.quad([(13.9, 12.2, 1.5), (13.9, 6.2, 1.5), (6, 6.2, 1.5), (6, 12.2, 1.5)], body, on=lambda p: (text(p, '冷', p.w / 2, -1, 17, other, worn=.1, anchor='middle'), text(p, 'ドリンク', p.w / 2, 15.6, 7.6, other, worn=.08, anchor='middle')), detail=2)
         s.cyl('z', (14.6, L - 1), .32, 1.2, 1.6, 'chrome', sides=6, caps=(True, False)), s.box((14.45, L - 2.2, 1), (14.75, L - .8, 1.3), 'chrome')
     if broken:
         with s.turned(('y', -24, (15, 0, 4.4))): door()
@@ -947,7 +963,7 @@ def _vending(state: str, pale: bool = False, high: float = 16) -> Solid:
 
 @makes('vending_machine')
 def vending_machine(k):
-    looks(k, 'vending_machine', {f'state={x}': [_vending(x), _vending(x, True)] for x in ('on', 'off', 'broken')})
+    tall(k, 'vending_machine', {x: [_vending(x), _vending(x, True)] for x in ('on', 'off', 'broken')})
 
 
 @makes('chest_freezer')

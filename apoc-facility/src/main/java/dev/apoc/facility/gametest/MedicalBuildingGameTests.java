@@ -45,7 +45,7 @@ public final class MedicalBuildingGameTests {
     private static final List<String> BIO_LAB_TILES = List.of("tile_0_0_0", "tile_0_0_1", "tile_0_1_0", "tile_0_1_1", "tile_0_2_0",
             "tile_1_0_0", "tile_1_0_1", "tile_1_1_0", "tile_1_1_1");
     /** The leaves of all the double doors, in both versions of all five buildings. */
-    private static final int LEAVES = 72;
+    private static final int LEAVES = 120;
 
     private MedicalBuildingGameTests() {}
 

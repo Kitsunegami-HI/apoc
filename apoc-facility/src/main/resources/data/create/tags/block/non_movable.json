@@ -28,6 +28,8 @@
     "apoc_facility:ration_box",
     "apoc_facility:medicine_cabinet",
     "apoc_facility:steel_wardrobe",
+    "apoc_facility:display_cooler",
+    "apoc_facility:vending_machine",
     "apoc_facility:ammo_shelf",
     "apoc_facility:rooftop_water_tank",
     "apoc_facility:rooftop_ac_unit",

@@ -53,6 +53,7 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.fill(8, 0, 5, 10, 0, 10, t["path_main"])
 
     # --- 2. Low tactical forward cover & signage (no perimeter walls!) ------------------------------------------------
+    b.fill(4, 0, 4, 6, 0, 4, t["path_edge"])
     b.set(4, 1, 4, "apoc_facility:sandbag", {"facing": "north", "layers": "2", "damaged": "false"})
     b.set(5, 1, 4, "apoc_facility:sandbag", {"facing": "north", "layers": "2", "damaged": "false"})
     b.set(6, 1, 4, "apoc_facility:sandbag", {"facing": "north", "layers": "1", "damaged": "false"})
@@ -136,6 +137,20 @@ def build_variant(theme_name: str) -> StructureBuilder:
     for z in range(7, 12):
         b.set(10, 9, z, t["wall_accent"])
         b.set(16, 9, z, t["wall_accent"])
+
+    # Between the vault's roof and the deck: where the watch slept, behind a row of sandbags
+    for x in range(11, 16):
+        b.set(x, 7, 6, "apoc_facility:sandbag", {"facing": "north", "layers": "3" if x != 13 else "2", "damaged": "true" if x == 13 else "false"})
+    b.set(16, 7, 8, "apoc_facility:sandbag", {"facing": "east", "layers": "3", "damaged": "false"})
+    b.set(16, 7, 9, "apoc_facility:sandbag", {"facing": "east", "layers": "3", "damaged": "false"})
+    b.set(15, 7, 11, "apoc_facility:sleeping_bag", {"facing": "south"})
+    b.set(13, 7, 11, "apoc_facility:sleeping_bag", {"facing": "south"})
+    b.set(14, 7, 11, "apoc_facility:bar_stool", {"facing": "north"})
+    b.set(15, 7, 7, "apoc_facility:crate_stack")
+    b.set(14, 7, 7, "apoc_facility:supply_pallet", {"facing": "south"})
+    b.set(11, 7, 11, "apoc_facility:mall_trash_bin", {"facing": "north"})
+    b.set(12, 7, 8, "apoc_facility:scattered_papers", {"facing": "west"})
+    b.set(13, 8, 9, "apoc_facility:industrial_lamp", {"facing": "north", "state": "broken"})
 
     # Exterior wrap-around staircase: South flight (Z=13, X=16->10) climbing Y=1..5, then West flight (X=9, Z=12->8) Y=6..9
     stair_props_w = {"facing": "west", "half": "bottom", "shape": "straight"}

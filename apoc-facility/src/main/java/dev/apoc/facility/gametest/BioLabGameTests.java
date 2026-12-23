@@ -2,6 +2,7 @@ package dev.apoc.facility.gametest;
 
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.FacilityItems;
+import dev.apoc.facility.commercial.CommercialBlocks;
 import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.military.BulkheadDoorBlock;
 import dev.apoc.facility.radiation.RadiationSourceBlockEntity;
@@ -94,7 +95,7 @@ public final class BioLabGameTests {
                 StructureTemplate tpl = h.getLevel().getStructureManager().get(ApocFacility.id("bio_lab/" + variant + "/tile_0_2_0")).orElseThrow();
                 h.assertTrue(tpl.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.AIR).stream()
                         .anyMatch(b -> b.pos().equals(at)), variant + " bio_lab tile_0_2_0 not air at " + at);
-                h.assertTrue(tpl.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.GRAY_CONCRETE).stream()
+                h.assertTrue(tpl.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), CommercialBlocks.ASPHALT_ROAD.get()).stream()
                         .anyMatch(b -> b.pos().equals(at.below())), variant + " bio_lab tile_0_2_0 missing floor under " + at);
             }
         }

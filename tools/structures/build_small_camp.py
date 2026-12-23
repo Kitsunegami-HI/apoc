@@ -12,25 +12,10 @@ Dimensions: 27 x 10 x 25 (X=0..26, Y=0..9, Z=0..24). Flush ground at Y=0.
 from __future__ import annotations
 
 from pathlib import Path
-from nbt_writer import StructureBuilder, THEMES
+from nbt_writer import StructureBuilder, THEMES, is_searchable_container, long_bed
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/structure/small_camp"
-
-SEARCHABLE_CONTAINERS = {
-    "apoc_facility:equipment_crate",
-    "apoc_facility:ammo_crate",
-    "apoc_facility:weapon_case_left",
-    "apoc_facility:transit_case",
-    "apoc_facility:tall_locker_bottom",
-    "apoc_facility:steel_footlocker",
-    "apoc_facility:first_aid_kit",
-    "apoc_facility:industrial_shelf",
-    "apoc_facility:ration_box",
-    "apoc_facility:ammo_shelf",
-    "apoc_facility:medicine_cabinet",
-    "apoc_facility:steel_wardrobe",
-}
 
 
 def build_variant(theme_name: str) -> StructureBuilder:
@@ -134,7 +119,7 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(21, 1, 8, "apoc_facility:iv_stand", {"facing": "west"})
     b.set(19, 1, 7, "apoc_facility:first_aid_kit", {"facing": "south"})
     b.set(18, 1, 7, "apoc_facility:medicine_cabinet", {"facing": "south"})
-    b.set(21, 1, 10, "apoc_facility:field_stretcher", {"facing": "north"})
+    long_bed(b, "field_stretcher", 21, 1, 10, "south")
     b.set(20, 1, 10, "apoc_facility:medical_screen", {"facing": "north"})
     b.set(18, 1, 10, "apoc_facility:folding_chair", {"facing": "north"})
 
@@ -147,7 +132,7 @@ def build_variant(theme_name: str) -> StructureBuilder:
         b.fill(x, 1, 14, x, 2, 14, t["tent_wall"], {"facing": "north", "open": "false"})
         b.fill(x, 1, 19, x, 2, 19, t["tent_wall"], {"facing": "south", "open": "false"})
 
-    b.set(4, 1, 15, "apoc_facility:bunk_bed_frame", {"facing": "east"})
+    long_bed(b, "bunk_bed_frame", 4, 1, 15, "north")
     b.set(5, 1, 15, "apoc_facility:steel_footlocker", {"facing": "south"})
     b.set(6, 1, 15, "apoc_facility:tall_locker_bottom", {"facing": "south"})
     b.set(6, 2, 15, "apoc_facility:tall_locker_top", {"facing": "south"})
@@ -223,7 +208,7 @@ def build_variant(theme_name: str) -> StructureBuilder:
         allow_weapons=False,
     )
 
-    container_count = sum(1 for (name, _p, _n) in b.cells.values() if name in SEARCHABLE_CONTAINERS)
+    container_count = sum(is_searchable_container(name, props) for name, props, _ in b.cells.values())
     assert container_count == 10, f"Expected 10 searchable containers in small_camp, found {container_count}"
     reader_count = sum(1 for (name, _p, _n) in b.cells.values() if name == "apoc_facility:keycard_reader")
     assert reader_count == 0, f"Unexpected keycard_reader in small_camp: {reader_count}"

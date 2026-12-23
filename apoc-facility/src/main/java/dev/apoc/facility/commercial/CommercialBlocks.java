@@ -77,12 +77,10 @@ public final class CommercialBlocks {
             () -> new IndustrialShelfBlock(prop(MapColor.COLOR_ORANGE, 2.2f, 6.0f, SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<IndustrialShelfBlock> ELECTRONICS_SHELF = reg("electronics_shelf",
             () -> new IndustrialShelfBlock(prop(MapColor.COLOR_LIGHT_BLUE, 2.0f, 5.0f, SoundType.METAL).noOcclusion()));
-    public static final DeferredBlock<LitContainerPropBlock> DISPLAY_COOLER = reg("display_cooler",
-            () -> new LitContainerPropBlock(HorizontalPropBlock.ShapePreset.LOCKER, false, true,
-                    flickeringProp(MapColor.QUARTZ, 2.2f, 5.0f, SoundType.METAL, 10).noOcclusion()));
-    public static final DeferredBlock<LitContainerPropBlock> VENDING_MACHINE = reg("vending_machine",
-            () -> new LitContainerPropBlock(HorizontalPropBlock.ShapePreset.LOCKER, false, true,
-                    flickeringProp(MapColor.COLOR_RED, 2.5f, 6.0f, SoundType.METAL, 10).noOcclusion()));
+    public static final DeferredBlock<TallMachineBlock> DISPLAY_COOLER = reg("display_cooler",
+            () -> new TallMachineBlock(flickeringProp(MapColor.QUARTZ, 2.2f, 5.0f, SoundType.METAL, 10).noOcclusion()));
+    public static final DeferredBlock<TallMachineBlock> VENDING_MACHINE = reg("vending_machine",
+            () -> new TallMachineBlock(flickeringProp(MapColor.COLOR_RED, 2.5f, 6.0f, SoundType.METAL, 10).noOcclusion()));
     public static final DeferredBlock<ContainerPropBlock> CHEST_FREEZER = reg("chest_freezer",
             () -> new ContainerPropBlock(HorizontalPropBlock.ShapePreset.TABLE,
                     prop(MapColor.QUARTZ, 2.0f, 5.0f, SoundType.METAL).noOcclusion()));
