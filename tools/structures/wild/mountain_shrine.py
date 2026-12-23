@@ -54,6 +54,7 @@ LEAD = [(13, 44), (13, 45), (13, 46), (13, 47), (14, 48), (14, 49), (15, 50), (1
 OUTSIDE = [("choishi[facing=west,says=one]", 17, None, 50), ("fern[variant=1]", 18, None, 51), ("fern[variant=0]", 22, None, 52), ("fern[variant=2]", 15, None, 52), ("fern[variant=3]", 13, None, 50)]
 
 FLOOR = 11      # the hall's
+EAVES = 16      # where its roof begins
 MIDDLE = 13     # the line through gate, steps and hall
 
 
@@ -118,7 +119,9 @@ def roof(b: Wild, x0: int, x1: int, z0: int, z1: int, y: int, courses: int, hipp
 
 
 def hall(b: Wild, broken: bool) -> None:
-    f = FLOOR
+    """Three rows of posts and boards under a roof half as high again as they are: eaves a block and more over the veranda, hipped below,
+    gabled above, a small gable over the steps."""
+    f, e = FLOOR, EAVES
     # What it stands on: a course of dressed stone under the walls, posts under the veranda, dark between them.
     b.fill(8, f - 1, 1, 18, f - 1, 10, AIR)
     b.fill(9, f - 1, 2, 17, f - 1, 8, "shrine_stone")
@@ -127,7 +130,7 @@ def hall(b: Wild, broken: bool) -> None:
             if x in (8, 18) or z in (1, 10):
                 b.set(x, f - 1, z, "heavy_timber[axis=y]")
     b.fill(8, f, 1, 18, f, 10, "pier_timber_planks")
-    b.fill(8, f + 1, 1, 18, f + 5, 10, AIR)
+    b.fill(8, f + 1, 1, 18, e + 1, 10, AIR)
     # Steps: a course on the ground, one before the veranda.
     for x in (12, 13, 14):
         b.set(x, f - 1, 10, "shrine_stone")
@@ -138,61 +141,61 @@ def hall(b: Wild, broken: bool) -> None:
     b.set(11, f - 1, 11, "shrine_stone_slab[type=bottom]")
     b.set(15, f - 1, 11, "shrine_stone_slab[type=bottom]")
     # Walls: boards at the sides and behind, a front of posts and lattice.
-    for y in range(f + 1, f + 4):
+    for y in range(f + 1, e + 1):
         for x in range(9, 18):
             b.set(x, y, 2, "town_wood_siding")
         for z in range(3, 9):
             b.set(9, y, z, "town_wood_siding")
             b.set(17, y, z, "town_wood_siding")
-        for x in (11, 15):
-            b.set(x, y, 8, "heavy_timber[axis=y]")
-    for x in (10, 16):
-        b.set(x, f + 1, 8, "town_wood_siding")
-        for y in (f + 2, f + 3):
-            b.set(x, y, 8, "lattice_panel", {"facing": "south", "condition": "broken" if (x, y) == (16, f + 2) else "whole"})
-    # The beam round it, and what the porch rests on.
-    for x in range(9, 18):
-        for z in (2, 8):
-            b.set(x, f + 4, z, "town_wood_siding")
-    for z in range(3, 8):
-        for x in (9, 17):
-            b.set(x, f + 4, z, "town_wood_siding")
+        for x in range(10, 17):
+            if y >= e:
+                b.set(x, y, 8, "town_wood_siding")
+            elif x in (11, 15):
+                b.set(x, y, 8, "heavy_timber[axis=y]")
+            elif x in (10, 16) and y == f + 1:
+                b.set(x, y, 8, "town_wood_siding")
+            elif x in (10, 16) or y == e - 1:
+                b.set(x, y, 8, "lattice_panel", {"facing": "south", "condition": "broken" if (x, y) == (16, f + 2) else "whole"})
+    for y in (f + 2, f + 3):
+        for x, z, way in ((17, 5, "east"), (17, 6, "east"), (9, 7, "west")):
+            b.set(x, y, z, "lattice_panel", {"facing": way, "condition": "broken" if (x, y, z) == (9, f + 3, 7) else "whole"})
+    # What carries the eaves: a beam round it, and the porch's two posts.
     for x in (8, 18):
         for z in range(1, 11):
-            b.set(x, f + 4, z, "heavy_timber[axis=z]")
-    for x in (11, 15):
-        for y in range(f + 1, f + 4):
-            b.set(x, y, 10, "heavy_timber[axis=y]")
-        b.set(x, f + 4, 9, "heavy_timber[axis=z]")
+            b.set(x, e, z, "heavy_timber[axis=z]")
     for x in range(9, 18):
-        b.set(x, f + 4, 10, "heavy_timber[axis=x]")
+        b.set(x, e, 10, "heavy_timber[axis=x]")
+    for x in (11, 15):
+        for y in range(f + 1, e):
+            b.set(x, y, 10, "heavy_timber[axis=y]")
+        b.set(x, e, 9, "heavy_timber[axis=z]")
     # A ceiling of boards over the room.
-    b.fill(10, f + 4, 3, 16, f + 4, 7, "town_wood_slab[type=top]")
+    b.fill(10, e, 3, 16, e, 7, "town_wood_slab[type=top]")
     # A board kicked in on the west side: the other way in.
     b.set(9, f + 1, 5, AIR)
     b.set(9, f + 2, 5, AIR)
     b.set(8, f + 1, 6, "wood_debris[facing=west]")
-    gone = {(x, z) for x in range(16, 20) for z in range(0, 4) if (x - 16) + (3 - z) >= 2} if broken else set()
-    roof(b, 7, 19, 0, 10, f + 4, 5, 2, gone)
+    gone = {(x, z) for x in range(16, 21) for z in range(0, 5) if (x - 16) + (4 - z) >= 4} if broken else set()
+    roof(b, 6, 20, 0, 10, e, 5, 2, gone)
     # Over the steps the eave comes down another half step.
     for x in range(10, 17):
-        b.set(x, f + 4, 11, "bark_roof_slab[type=bottom]")
-    # Gables: boards, with a lattice in the middle.
-    for x, way in ((10, "west"), (16, "east")):
-        for k, zs in ((3, range(3, 8)), (4, range(4, 7))):
+        b.set(x, e, 11, "bark_roof_slab[type=bottom]")
+    # Gables: boards, with a lattice in the middle, a block back under the edge.
+    for x, way in ((9, "west"), (17, "east")):
+        for y, zs in ((e + 2, range(3, 8)), (e + 3, range(4, 7))):
             for z in zs:
-                if b.free(x, f + 4 + k - 1, z):
-                    b.set(x, f + 4 + k - 1, z, "town_wood_siding")
-        b.set(x, f + 7, 5, "lattice_panel", {"facing": way, "condition": "whole"})
+                if b.free(x, y, z):
+                    b.set(x, y, z, "town_wood_siding")
+        b.set(x, e + 3, 5, "lattice_panel", {"facing": way, "condition": "whole"})
     # The small gable on the front slope, over the steps.
     for z in (8, 7):
-        for x, y, way in ((11, f + 6, "east"), (12, f + 7, "east"), (14, f + 7, "west"), (15, f + 6, "west")):
+        for x, y, way in ((11, e + 2, "east"), (12, e + 3, "east"), (14, e + 3, "west"), (15, e + 2, "west")):
             if b.free(x, y, z) or z == 8:
                 b.set(x, y, z, "bark_roof_stairs", {"facing": way, "half": "bottom"})
-        b.set(MIDDLE, f + 8, z, "bark_roof_slab[type=bottom]")
-    b.set(MIDDLE, f + 7, 8, "lattice_panel[facing=south,condition=whole]")
+        b.set(MIDDLE, e + 4, z, "bark_roof_slab[type=bottom]")
+    b.set(MIDDLE, e + 3, 8, "lattice_panel[facing=south,condition=whole]")
     for x in (12, 13, 14):
-        b.set(x, f + 6, 8, "town_wood_siding")
+        b.set(x, e + 2, 8, "town_wood_siding")
     if broken:
         for x, z in ((17, 1), (18, 1), (18, 2)):
             b.set(x, f + 1, z, "roof_debris", {"facing": HORIZONTAL[(x + z) % 4]})
