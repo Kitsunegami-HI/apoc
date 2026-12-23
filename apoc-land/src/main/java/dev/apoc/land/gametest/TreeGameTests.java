@@ -45,7 +45,7 @@ public final class TreeGameTests {
     }
 
     /** However the dice fall all wood of a tree holds together, side to side; each block of it knows its neighbours, and a dead one's limbs go no further than said. The same dice make the same tree. */
-    @GameTest(templateNamespace = "apoc_facility", template = "gametest/empty_48", timeoutTicks = 400)
+    @GameTest(template = "gametest/empty_48", timeoutTicks = 400)
     public static void everyTreeIsOfOnePiece(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         Set<Look.Stand> stands = new HashSet<>();
