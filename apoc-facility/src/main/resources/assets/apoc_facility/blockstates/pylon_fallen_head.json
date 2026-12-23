@@ -189,8 +189,6 @@
     "facing=north,part=715": {"model": "apoc_facility:block/pylon_fallen_head/part_715"},
     "facing=north,part=778": {"model": "apoc_facility:block/pylon_fallen_head/part_778"},
     "facing=north,part=787": {"model": "apoc_facility:block/pylon_fallen_head/part_787"},
-    "facing=north,part=850": {"model": "apoc_facility:block/pylon_fallen_head/part_850"},
-    "facing=north,part=859": {"model": "apoc_facility:block/pylon_fallen_head/part_859"},
     "facing=east,part=2": {"model": "apoc_facility:block/pylon_fallen_head/part_2", "y": 90},
     "facing=east,part=3": {"model": "apoc_facility:block/pylon_fallen_head/part_3", "y": 90},
     "facing=east,part=5": {"model": "apoc_facility:block/pylon_fallen_head/part_5", "y": 90},
@@ -380,8 +378,6 @@
     "facing=east,part=715": {"model": "apoc_facility:block/pylon_fallen_head/part_715", "y": 90},
     "facing=east,part=778": {"model": "apoc_facility:block/pylon_fallen_head/part_778", "y": 90},
     "facing=east,part=787": {"model": "apoc_facility:block/pylon_fallen_head/part_787", "y": 90},
-    "facing=east,part=850": {"model": "apoc_facility:block/pylon_fallen_head/part_850", "y": 90},
-    "facing=east,part=859": {"model": "apoc_facility:block/pylon_fallen_head/part_859", "y": 90},
     "facing=south,part=2": {"model": "apoc_facility:block/pylon_fallen_head/part_2", "y": 180},
     "facing=south,part=3": {"model": "apoc_facility:block/pylon_fallen_head/part_3", "y": 180},
     "facing=south,part=5": {"model": "apoc_facility:block/pylon_fallen_head/part_5", "y": 180},
@@ -571,8 +567,6 @@
     "facing=south,part=715": {"model": "apoc_facility:block/pylon_fallen_head/part_715", "y": 180},
     "facing=south,part=778": {"model": "apoc_facility:block/pylon_fallen_head/part_778", "y": 180},
     "facing=south,part=787": {"model": "apoc_facility:block/pylon_fallen_head/part_787", "y": 180},
-    "facing=south,part=850": {"model": "apoc_facility:block/pylon_fallen_head/part_850", "y": 180},
-    "facing=south,part=859": {"model": "apoc_facility:block/pylon_fallen_head/part_859", "y": 180},
     "facing=west,part=2": {"model": "apoc_facility:block/pylon_fallen_head/part_2", "y": 270},
     "facing=west,part=3": {"model": "apoc_facility:block/pylon_fallen_head/part_3", "y": 270},
     "facing=west,part=5": {"model": "apoc_facility:block/pylon_fallen_head/part_5", "y": 270},
@@ -761,8 +755,6 @@
     "facing=west,part=708": {"model": "apoc_facility:block/pylon_fallen_head/part_708", "y": 270},
     "facing=west,part=715": {"model": "apoc_facility:block/pylon_fallen_head/part_715", "y": 270},
     "facing=west,part=778": {"model": "apoc_facility:block/pylon_fallen_head/part_778", "y": 270},
-    "facing=west,part=787": {"model": "apoc_facility:block/pylon_fallen_head/part_787", "y": 270},
-    "facing=west,part=850": {"model": "apoc_facility:block/pylon_fallen_head/part_850", "y": 270},
-    "facing=west,part=859": {"model": "apoc_facility:block/pylon_fallen_head/part_859", "y": 270}
+    "facing=west,part=787": {"model": "apoc_facility:block/pylon_fallen_head/part_787", "y": 270}
   }
 }

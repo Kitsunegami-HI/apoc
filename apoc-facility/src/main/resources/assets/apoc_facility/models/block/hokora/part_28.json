@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/hokora", "all": "apoc_facility:block/hokora"},
+  "elements": [
+    {"from": [0, 0, 8.2], "to": [16, 16, 9.2], "faces": {"south": {"uv": [2.2625, 1.1875, 3.2625, 3.1875], "texture": "#all"}}},
+    {"from": [0.6, 1.4, 0], "to": [15.4, 2.6, 0.4], "faces": {"west": {"uv": [15.8, 14.6875, 15.825, 14.8375], "texture": "#all"}, "east": {"uv": [0.0312, 15, 0.0562, 15.15], "texture": "#all"}, "up": {"uv": [7.8125, 8.1625, 8.7375, 8.2125], "texture": "#all"}, "down": {"uv": [8.8125, 7.5625, 9.7375, 7.6125], "texture": "#all"}}}
+  ],
+  "quads": [
+    {"texture": "#all", "points": [[16, 17, 0.5, 2.6562, 9.1875], [16, -4, 0.5, 2.6562, 9.7125], [0, -4, 0.5, 2.8563, 9.7125], [0, 17, 0.5, 2.8563, 9.1875]]}
+  ]
+}

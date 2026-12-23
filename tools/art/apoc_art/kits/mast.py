@@ -328,26 +328,29 @@ def hung(s: Solid, at, stub: bool = True) -> None:
 # --- One sheet of paint for all ------------------------------------------------------------------------------------------
 
 
-def shared(*solids: Solid) -> None:
+def shared(*solids: Solid, mats=None) -> None:
     """As {@link apoc_art.solid#together}, and more: a sheet's back shows its front's picture, and so do parts named alike up to what follows an
     {@code @} (the inner sides of four legs), or one mast alone would take a quarter of what all may. Earth is a piece of one picture everywhere."""
     known: dict[tuple, Patch] = {}
-    ground_ = None
+    ground_, mats = None, mats or _mats
     for s in solids:
         s._seen()
         for pa in s.patches:
             if pa.mat == 'clod':
                 if ground_ is None:                                     # far from everything, so that nothing darkens it
                     ground_ = known['clod'] = Patch(np.array((0, 9e3, 0.)), np.array((EARTH, 0, 0.)), np.array((0, 0, EARTH)), np.array((0, 1, 0.)), 'clod', name='earth')
-                    s._bake(ground_, _mats)
+                    s._bake(ground_, mats)
                 pa.twin = ground_
                 continue
             name, *rest = pa.alike()
             key = (re.sub(r'@-?\d+', '', name.removesuffix(' back')), *rest)
             pa.twin = known.get(key)
+            if pa.twin is not None and name.endswith(' back') and pa.twin.image.getchannel('A').getextrema()[0] < 255:
+                key = (name, *rest)                                     # one with holes is another from behind
+                pa.twin = known.get(key)
             if pa.twin is None:
                 known[key] = pa
-                s._bake(pa, _mats)
+                s._bake(pa, mats)
     first = solids[0]
     own, first.patches = first.patches, list(known.values())
     first._pack()
