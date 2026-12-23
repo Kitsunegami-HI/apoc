@@ -1358,10 +1358,10 @@ def fibres(p: Paint, key: str, count: int, length=(6, 26), width=(.35, 1.0), tn:
         p.lay(tn, m * .85, t[0] + (t[1] - t[0]) * band / 2)
 
 
-def earth(p: Paint, key: str = 'earth') -> None:
-    """Dull dark garden earth: clods, crumbs, damp and dry places."""
+def earth(p: Paint, key: str = 'earth', tn: Tone = EARTH, t: float = .46, wide: float = .5) -> None:
+    """Dull dark garden earth: clods, crumbs, damp and dry places. {@code tn}: of what; {@code t}: how light; {@code wide}: how much damp and dry differ."""
     n = p.cloud(6, key, 'clods', octaves=5, rough=.66)
-    p.fill(EARTH, np.clip(.46 + (p.cloud(44, key, 'broad', octaves=3) - .5) * .5 + (n - .5) * .55, 0, 1))
+    p.fill(tn, np.clip(t + (p.cloud(44, key, 'broad', octaves=3) - .5) * wide + (n - .5) * .55, 0, 1))
     e = step(np.abs(p.cloud(9, key, 'gap', octaves=4) - .5), .035, .005) * step(p.cloud(24, key, 'gaps', octaves=2), .42, .58)
     p.lift(-e * .07)
     p.lift((p.cloud(1.6, key, 'fine', octaves=2) - .5) * .07)
@@ -1406,7 +1406,7 @@ def turf(p: Paint) -> None:
 # ground beside them, and moss and dead leaves lie on them all (.4, .5, .9): each has a height of its own, or they would flicker.
 ON_IT = .45
 LINE = 6
-FRINGE = {'town_soil': (.55, .6, .65, .7), 'town_turf': (.75, .8, .85, .95)}
+FRINGE = {'burnt_soil': (.33, .37, .41, .47), 'town_soil': (.55, .6, .65, .7), 'town_turf': (.75, .8, .85, .95)}
 
 
 def fringe(k, id: str, paint, hang, out_: float = 8, in_: float = 12) -> list[dict]:
@@ -1475,8 +1475,10 @@ def ground(k, id: str, top: Paint, side: Paint, under: Paint, edge: list[dict], 
 
 
 def dug(p: Paint) -> None:
-    """Earth cut through: layers, stones, roots."""
-    earth(p)
+    """Earth cut through: layers, stones, roots. The game takes a fifth to two fifths of the light off a side, and the corner under a step takes more: so it
+    is painted lighter than the top by as much, and with less of the dark, or a slope of steps comes out black."""
+    earth(p, t=.78, wide=.26)
+    p.lift(.045, flat=True)
     p.lift((p.cloud(20, 'layers', octaves=3, stretch=.2) - .5) * .1)
     pebbles(p, 'in it', 300, (.8, 2.2), t=(.1, .75))
     fibres(p, 'roots', 90, down=.5)
@@ -1608,7 +1610,7 @@ def town_turf(k):
     side.wrap = True
     high = 11 + side.cloud(9, 'rim', octaves=4, rough=.6) * 17
     fibres(side, 'under the grass', 90, (5, 16), (.3, .7), t=(.4, .8), down=1, top=8)
-    side.lay(EARTH, step(high + 3.5 - side.y, 0, 3) * .7, .2)
+    side.lay(EARTH, step(high + 3.5 - side.y, 0, 3) * .6, .36)
     side.lay(SWARD, step(high - side.y, 0, .8), np.clip(.34 + (side.cloud(2, 'g', octaves=2, stretch=3) - .5) * .8 - side.y * .012, 0, 1))
     r = side.rng('blades')
     for band in range(4):
