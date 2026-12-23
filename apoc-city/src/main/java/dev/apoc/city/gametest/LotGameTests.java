@@ -4,10 +4,12 @@ import com.mojang.logging.LogUtils;
 import dev.apoc.city.ApocCity;
 import dev.apoc.city.lost.Fronts;
 import dev.apoc.city.lost.Land;
+import dev.apoc.city.lost.Levels;
 import dev.apoc.city.lost.Lots;
 import dev.apoc.city.lost.Towns;
 import dev.apoc.lib.service.TownQuery;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -140,6 +142,26 @@ public final class LotGameTests {
         h.assertTrue(steps > 10, "only " + steps + " streets go up by steps");
         h.assertTrue(joined.isEmpty(), "streets come in beside steps at " + joined);
         h.succeed();
+    }
+
+    /** Steep land does not put a wall of many storeys through a town: two lots side by side are at most two levels apart. */
+    @GameTest(template = EMPTY, timeoutTicks = 2400)
+    public static void noLotLiesFarAboveTheNext(GameTestHelper h) {
+        ServerLevel level = TestTown.level(h.getLevel().getServer());
+        IDimensionInfo of = Towns.of(level);
+        int[] apart = new int[9];
+        for (TownQuery.Town t : towns(level)) for (ChunkPos c : TestTown.land(level, t)) for (Direction way : new Direction[] {Direction.EAST, Direction.SOUTH}) {
+            ChunkPos next = new ChunkPos(c.x + way.getStepX(), c.z + way.getStepZ());
+            if (TownQuery.get().isTown(level, next)) apart[Math.abs(level(of, c) - level(of, next))]++;
+        }
+        LOG.info("Lots side by side by the levels between them: {}", Arrays.toString(apart));
+        h.assertTrue(apart[1] + apart[2] > 0, "every town is flat");
+        for (int i = Levels.STEP + 1; i < apart.length; i++) h.assertTrue(apart[i] == 0, apart[i] + " lots lie " + i + " levels above the next");
+        h.succeed();
+    }
+
+    private static int level(IDimensionInfo of, ChunkPos c) {
+        return BuildingInfo.getCityLevel(new ChunkCoord(of.getType(), c.x, c.z), of);
     }
 
     private static int road(IDimensionInfo of, TownQuery.Building b, Direction side) {

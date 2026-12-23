@@ -71,6 +71,9 @@ public enum Hook {
     /** Buildings face the street ({@link Fronts}). */
     FRONTS("buildings do not turn to the street",
             new Into(BuildingInfo.class, "BuildingInfoMixin", t -> t.getDeclaredMethod("computeChunkCharacteristics", ChunkCoord.class, IDimensionInfo.class))),
+    /** No lot lies far above the next ({@link Levels}). */
+    LEVELS("towns on steep land have walls as high as the land is steep",
+            new Into(BuildingInfo.class, "BuildingInfoMixin", t -> t.getDeclaredMethod("computeCityLevel", ChunkCoord.class, IDimensionInfo.class))),
     /** A street goes up by steps only where no other joins it. */
     SLOPES("some streets end at the side of another's steps",
             new Into(BuildingInfo.class, "BuildingInfoMixin", t -> t.getDeclaredMethod("getStreetSlopeDirection"))),

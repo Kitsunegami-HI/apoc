@@ -30,6 +30,7 @@ import mcjty.lostcities.worldgen.IDimensionInfo;
 import mcjty.lostcities.worldgen.lost.BuildingInfo;
 import mcjty.lostcities.worldgen.lost.City;
 import mcjty.lostcities.worldgen.lost.Highway;
+import mcjty.lostcities.worldgen.lost.cityassets.CityStyle;
 import mcjty.lostcities.worldgen.street.PlannedRoadType;
 import net.minecraft.FileUtil;
 import net.minecraft.client.CloudStatus;
@@ -88,7 +89,7 @@ public final class CityScenes {
     private static final int LOOK = 160, SQUARE = 10;
     /** How far round the centre must have reached the client before the first picture, and the most ticks waited for it. */
     private static final int SEEN = 14, WAIT_TICKS = 2400;
-    private static final int SETTLE_FRAMES = 60, SCENE_TICKS = 80, STREETS = 10, DECKS = 3;
+    private static final int SETTLE_FRAMES = 60, SCENE_TICKS = 80, STREETS = 10, LANES = 4, DECKS = 3;
     /** Frames timed after each picture, with nothing holding them back. */
     private static final int TIMED_FRAMES = 150;
 
@@ -137,6 +138,13 @@ public final class CityScenes {
         ChunkPos.rangeClosed(centre, SQUARE).forEach(c -> level.getChunk(c.x, c.z));
         LOG.info(String.format(Locale.ROOT, "City scenes %d: %d chunks round %s in %.1f s: %.1f ms each, %.1f ms of processor time; %d of them town", seed, made, centre, (System.nanoTime() - from) / 1e9,
                 (System.nanoTime() - from) / 1e6 / made, (system.getProcessCpuTime() - work) / 1e6 / made, ChunkPos.rangeClosed(centre, SQUARE).filter(c -> TownQuery.get().isTown(level, c)).count()));
+        IDimensionInfo of = Towns.of(level);
+        LOG.info("City scenes {}: lots side by side by the levels between them: {}", seed, ChunkPos.rangeClosed(centre, SQUARE).flatMap(c -> Stream.of(Direction.EAST, Direction.SOUTH).map(way -> new ChunkPos(c.x + way.getStepX(), c.z + way.getStepZ()))
+                .filter(next -> TownQuery.get().isTown(level, c) && TownQuery.get().isTown(level, next)).map(next -> Math.abs(storey(of, c) - storey(of, next)))).collect(Collectors.groupingBy(i -> i, TreeMap::new, Collectors.counting())));
+    }
+
+    private static int storey(IDimensionInfo of, ChunkPos c) {
+        return BuildingInfo.getCityLevel(new ChunkCoord(of.getType(), c.x, c.z), of);
     }
 
     /** What kind of town it is: its style's name, without the mod's. */
@@ -254,7 +262,7 @@ public final class CityScenes {
         return OUT == null ? mc.gameDirectory.toPath().resolve("screenshots") : Path.of(OUT);
     }
 
-    /** From above, from the air at an angle, then along the longest roads round the centre. */
+    /** From above, from the air at an angle, then along the longest roads round the centre and a few lanes. */
     private static List<Shot> shots(ServerLevel level, ChunkPos centre) {
         IDimensionInfo of = Towns.of(level);
         List<Shot> list = new ArrayList<>();
@@ -287,8 +295,25 @@ public final class CityScenes {
             LOG.info("City scenes {}: street{} in {}, {}", seed, taken.size(), City.getCityStyle(new ChunkCoord(of.getType(), v.at().x, v.at().z), of, of.getProfile()).getName(), v);
             list.add(new Shot("street" + taken.size(), eye, eye.add(Vec3.atLowerCornerOf(v.way().getNormal()).scale(20)).add(0, 1.5, 0)));
         }
+        List<View> lanes = new ArrayList<>();
+        ChunkPos.rangeClosed(centre, SQUARE - 1).filter(c -> lane(of, c)).forEach(c -> {
+            for (Direction way : Direction.Plane.HORIZONTAL) if (IntStream.rangeClosed(0, 1).allMatch(i -> road(of, c, i, way) && lane(of, new ChunkPos(c.x + i * way.getStepX(), c.z + i * way.getStepZ())))) lanes.add(new View(c, way));
+        });
+        LOG.info("City scenes {}: {} places to look along a lane from", seed, lanes.size());
+        for (int i = 0; i < LANES && i < lanes.size(); i++) {
+            View v = lanes.get(i * lanes.size() / LANES);
+            Vec3 eye = standing(level, of, v);
+            if (eye != null) list.add(new Shot("lane" + (i + 1), eye, eye.add(Vec3.atLowerCornerOf(v.way().getNormal()).scale(20)).add(0, 1.5, 0)));
+        }
         highways(level, of, centre, list);
         return list;
+    }
+
+    /** Whether what runs there is a lane: the smallest of the roads, and where the style has no other the smaller ones. */
+    private static boolean lane(IDimensionInfo of, ChunkPos c) {
+        PlannedRoadType type = of.getStreetPlanner().getRoadType(c.x, c.z);
+        CityStyle style = City.getCityStyle(new ChunkCoord(of.getType(), c.x, c.z), of, of.getProfile());
+        return type == PlannedRoadType.TERTIARY || type == PlannedRoadType.SECONDARY && style.getStreetParts().straight().equals(style.getTertiaryStreetParts().straight());
     }
 
     /** The highway next to the centre: along its deck, and along the street under it, in a few places two chunks apart. */
