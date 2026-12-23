@@ -30,6 +30,7 @@ MISSING = {
     "shelf_fungus": "left out",
     "beard_lichen": "left out",
     "cedar_trunk": "town_trunk",
+    "a burnt drum": "oil_drum with ash and scorch marks round it; none of its four looks is burnt",
     "hand_tools[kind=saw_axes]": "left out: the second cut has only its chips",
 }
 
@@ -44,8 +45,10 @@ PLACE = {
     "quiet": True,
     "air": {"atmosphere": "apoc_land:shrine", "full": 24, "none": 72},
 }
-# From the last bend of the way up. One stands there on ground about as high as the front edge, or one or two lower.
-SHOTS = {"gate": {"eye": (20, 1.6, 54), "look": (13, 14, 8), "wide": 16, "fov": 70}}
+# From the last bend of the way up: one stands there on ground about as high as the front edge, or one or two lower. Its fans: to the gate,
+# and on behind the ridge, so that the roof stands against the sky. The second: seven blocks on, gate and hall as large as in the picture (U4).
+SHOTS = {"gate": {"eye": (20, 1.6, 54), "look": (13, 14, 8), "wide": 24, "fans": [((11, 5, 40), 12), ((8, 31, -24), 18)], "fov": 70},
+         "near": {"eye": (18.4, 1.6, 47.5), "look": (12.5, 7, 32), "wide": 8, "fov": 70}}
 WAY_IN = [(13, 1, 43)]
 DRESSINGS = 3
 LOOK = "cedar_hills"
@@ -112,7 +115,7 @@ def roof(b: Wild, x0: int, x1: int, z0: int, z1: int, y: int, courses: int, hipp
                 for x, way in ((w, "east"), (e, "west")):
                     if k == 0:
                         put(x, y, z, "bark_roof_slab", type="top")
-                    elif k < hipped:
+                    else:
                         put(x, y + k, z, "bark_roof_stairs", facing=way, half="bottom")
     for x in range(x0 + min(courses, hipped), x1 - min(courses, hipped) + 1):
         put(x, y + courses, mid, "bark_roof_slab", type="bottom")
@@ -154,11 +157,15 @@ def hall(b: Wild, broken: bool) -> None:
                 b.set(x, y, 8, "heavy_timber[axis=y]")
             elif x in (10, 16) and y == f + 1:
                 b.set(x, y, 8, "town_wood_siding")
-            elif x in (10, 16) or y == e - 1:
+            elif x in (10, 14, 16) or y == e - 1:   # the right leaf of the door is shut
                 b.set(x, y, 8, "lattice_panel", {"facing": "south", "condition": "broken" if (x, y) == (16, f + 2) else "whole"})
     for y in (f + 2, f + 3):
         for x, z, way in ((17, 5, "east"), (17, 6, "east"), (9, 7, "west")):
             b.set(x, y, z, "lattice_panel", {"facing": way, "condition": "broken" if (x, y, z) == (9, f + 3, 7) else "whole"})
+    # The walls go on up behind the eaves to the slope, or one would see in between.
+    for x in range(9, 18):
+        for z in (2, 8) if x not in (9, 17) else range(2, 9):
+            b.set(x, e + 1, z, "town_wood_siding")
     # What carries the eaves: a beam round it, and the porch's two posts.
     for x in (8, 18):
         for z in range(1, 11):
@@ -171,11 +178,11 @@ def hall(b: Wild, broken: bool) -> None:
         b.set(x, e, 9, "heavy_timber[axis=z]")
     # A ceiling of boards over the room.
     b.fill(10, e, 3, 16, e, 7, "town_wood_slab[type=top]")
-    # A board kicked in on the west side: the other way in.
-    b.set(9, f + 1, 5, AIR)
-    b.set(9, f + 2, 5, AIR)
+    # Boards kicked in on the west side: the other way in. Three high, for right behind it one steps up on to bedding.
+    b.fill(9, f + 1, 5, 9, f + 3, 5, AIR)
     b.set(8, f + 1, 6, "wood_debris[facing=west]")
-    gone = {(x, z) for x in range(16, 21) for z in range(0, 5) if (x - 16) + (4 - z) >= 4} if broken else set()
+    # One corner came down, the one the picture shows; its beam still sticks out.
+    gone = {(x, z) for x in range(17, 21) for z in range(7, 12) if (x - 16) + (z - 6) >= 5} if broken else set()
     roof(b, 6, 20, 0, 10, e, 5, 2, gone)
     # Over the steps the eave comes down another half step.
     for x in range(10, 17):
@@ -197,8 +204,8 @@ def hall(b: Wild, broken: bool) -> None:
     for x in (12, 13, 14):
         b.set(x, e + 2, 8, "town_wood_siding")
     if broken:
-        for x, z in ((17, 1), (18, 1), (18, 2)):
-            b.set(x, f + 1, z, "roof_debris", {"facing": HORIZONTAL[(x + z) % 4]})
+        for x, y, z, name in ((17, f + 1, 9, "roof_debris"), (18, f + 1, 10, "roof_debris"), (18, f + 1, 8, "wood_debris"), (19, 10, 10, "roof_debris"), (19, 10, 11, "wood_debris"), (18, 10, 11, "roof_debris")):
+            b.set(x, y, z, name, {"facing": HORIZONTAL[(x + z) % 4]})
 
 
 def inside(b: Wild) -> None:
@@ -239,11 +246,9 @@ def storehouse(b: Wild) -> None:
     b.set(24, 12, 2, "lattice_panel[facing=north,condition=broken]")
     # Its roof: the ridge from north to south.
     for z in range(1, 8):
-        for x, y, way in ((22, 13, "east"), (23, 14, "east"), (25, 14, "west"), (26, 13, "west")):
+        for x, y, way in ((21, 12, "east"), (22, 13, "east"), (23, 14, "east"), (25, 14, "west"), (26, 13, "west"), (27, 12, "west")):
             b.set(x, y, z, "bark_roof_stairs", {"facing": way, "half": "bottom"})
         b.set(24, 15, z, "bark_roof_slab[type=bottom]")
-        for x in (21, 27):
-            b.set(x, 12, z, "bark_roof_slab[type=top]")
     for z in (2, 6):
         for x in (23, 24, 25):
             b.set(x, 13, z, "town_wood_siding")
@@ -306,8 +311,19 @@ def felled(b: Wild) -> None:
         b.thing("great_log", 3, y, z, "north", over=True, kind="roped" if k == 1 else "mossy")
 
 
+def strips(b: Wild, other: float | None) -> None:
+    """White cloth at breast height: this way up. One where one comes in, one where the way behind the trees leaves the landing, two further up."""
+    for y in (1, 2, 3):
+        b.set(8, y, 42, "bare_trunk[axis=y]")
+    b.set(8, 2, 43, "white_strip[facing=south]")
+    with b.flipped(other):
+        for x, z in ((8, 27), (21, 28), (21, 21)):
+            b.set(x, b.floor(x, z, 12) + 2, z, "white_strip[facing=south]")
+
+
 def growth(b: Wild, n: int) -> None:
     """Thirty years: moss on what is level, fern in the corners, leaves where nobody sweeps."""
+    clear = {(17, 37), (9, 31), (18, 30), (19, 30), (10, 15), (16, 15), (19, 41), (20, 42), (19, 43), (17, 42)}
     stone = {F + "shrine_stone", F + "dry_stone_wall", F + "flagstone_path"}
     for z in range(b.d):
         for x in range(b.w):
@@ -323,20 +339,24 @@ def growth(b: Wild, n: int) -> None:
                 continue
             beside = sum(1 for dx, _, dz in DIR_VEC.values() if b.inside(x + dx, z + dz) and collides(b, x + dx, y + 1, z + dz))
             if under in stone:
-                if luck < .3:
-                    b.strew("leaf_litter" if luck < .17 else "moss_carpet_patch", x, z)
+                # Thick on both sides of what is swept, thin elsewhere.
+                much = .8 if 11 <= x <= 15 and 12 <= z <= 30 else .3
+                if luck < much:
+                    b.strew("leaf_litter" if luck < .6 * much else "moss_carpet_patch", x, z)
                 continue
-            if beside and luck < .5 or luck < .10:
+            if any((x + dx, z + dz) in clear for dx in (-1, 0, 1) for dz in (-1, 0, 1)):
+                luck, beside = .2 + luck * .16, 0   # low things only round the lanterns
+            if beside and luck < .5 or luck < .13:
                 b.strew("fern", x, z, variant=int(4 * b.roll(x, z, 2)))
             elif luck < .26:
                 b.strew("leaf_litter", x, z)
-            elif luck < .33:
+            elif luck < .36:
                 b.strew("moss_carpet_patch", x, z)
-            elif luck < .36 and z > 17:
+            elif luck < .40 and z > 17:
                 b.strew("shrub", x, z)
-            elif luck < .40:
-                b.strew("twigs", x, z)
             elif luck < .43:
+                b.strew("twigs", x, z)
+            elif luck < (.56 if z > 17 else .47):
                 b.strew("weeds", x, z, variant=int(4 * b.roll(x, z, 3)))
 
 
@@ -348,7 +368,7 @@ def build(n: int) -> Wild:
     b = Wild(28, 44, 32, -1, dice=1207 + 31 * n)
     other = 13.5 if n == 1 else None      # stump and storehouse change sides
 
-    b.ground(lambda x, z: ground_at(b, x, z), top=lambda x, z, y: "moss_ground" if waves(b.dice ^ 7, x, z, 6) > (.46 if z < 18 else .58) else "town_soil")
+    b.ground(lambda x, z: ground_at(b, x, z), top=lambda x, z, y: "moss_ground" if waves(b.dice ^ 7, x, z, 6) > (.46 if z < 18 else .5) else "town_soil")
     # The terrace, and the wall that holds it.
     for x in range(28):
         for y in range(6, 10):
@@ -369,12 +389,12 @@ def build(n: int) -> Wild:
     with b.flipped(other):
         felled(b)
         # A path up behind the trees comes out beside the storehouse.
-        for z in range(18, 42):
+        for z in range(18, 41):
             x = 25 if z < 29 else 24 if z < 31 else 22 if z < 33 else 20 if z < 35 else 19
             for k in range(3 if z in (29, 31, 33, 35) else 1):
                 b.lay(x + k, z, "town_soil")
-        for x in (17, 18):
-            b.lay(x, 41, "town_soil")
+        for x in (17, 18, 19):
+            b.lay(x, 40, "town_soil")
         for x in (25, 26):
             b.set(x, 9, 17, AIR)
             b.set(x, 8, 17, "town_soil")
@@ -400,7 +420,8 @@ def build(n: int) -> Wild:
     b.great(22, 1, 37, bodies=3, crown=9, own=2, facing="east")
 
     # In front, near the eye: a tree that fell since, and what the frost broke off the lowest curb
-    b.thing("great_log", 22, 1, 41, "east", over=True, kind="mossy")
+    b.thing("great_log", 23, 1, 42, "east", over=True, kind="mossy")
+    b.thing("stone_lantern_fallen", 19, 1, 41, "west", over=True)
     for x, z, size in ((8, 39, "large"), (7, 40, "medium"), (18, 40, "medium"), (8, 41, "small"), (17, 39, "small")):
         b.set(x, 1, z, "stone_rubble", {"size": size, "facing": HORIZONTAL[(x + z) % 4]})
     b.thing("boulder", 5, b.floor(6, 34, 12) + 1, 33, "south", over=True, make="mossy")
@@ -416,6 +437,9 @@ def build(n: int) -> Wild:
                     b.lay(x + dx, z + dz, "burnt_soil", 12)
             y = b.floor(x, z, 12) + 1
             b.set(x, y, z, "oil_drum", {"facing": HORIZONTAL[int(4 * b.roll(x, z, 1))]})
+            out = 1 if x > MIDDLE else -1
+            for name, dx, dz in (("ash_cover", out, 0), ("ash_scorch_decal", 0, 1), ("ash_scorch_decal", 0, -1)):
+                b.strew(name, x + dx, z + dz, 12)
     with b.flipped(other):
         b.thing("ema_rack", 3, 10, 7, "south")
         b.thing("ema_rack", 5, 10, 7, "south")
@@ -433,8 +457,9 @@ def build(n: int) -> Wild:
     with b.flipped(other):
         for k, (x, z, high) in enumerate(((7, 25, 17), (21, 26, 18), (20, 19, 16), (7, 19, 16))):
             b.pillar(x, z, b.floor(x, z, 12) + 1, high, own=20 + k)
-        for k, (x, z) in enumerate(((20, 6), (4, 3), (23, 11), (21, 22), (8, 32), (23, 30), (5, 32) if n else (8, 22))):
-            b.tree(x, b.floor(x, z, 12) + 1, z, "cedar", 9, 17, own=40 + k)
+        for k, (x, z) in enumerate(((3, 2), (23, 11), (25, 9), (21, 22), (8, 32), (23, 30), (5, 32) if n else (8, 22))):
+            assert b.tree(x, b.floor(x, z, 12) + 1, z, "cedar", 9, 17, own=40 + k), f"no room for the tree at {(x, z)}"
+    strips(b, other)
     b.banks(but={(x, z) for x in range(9, 18) for z in range(b.d)})
     growth(b, n)
 
@@ -448,9 +473,18 @@ MORE = {
     "steps": {"eye": (13.5, 5.6, 34), "look": (13, 11, 14), "fov": 75},
     "terrace": {"eye": (24, 12, 16), "look": (8, 11, 6), "fov": 80},
     "west": {"eye": (1.5, 12, 8), "look": (12, 13, 5), "fov": 80},
-    "bank": {"eye": (9, 6, 33), "look": (3, 9, 14), "fov": 80},
+    "bank": {"eye": (9.5, 6.6, 32.5), "look": (4, 8, 18), "fov": 80},
     "hall_door": {"eye": (13.5, 13.6, 8.6), "look": (12.5, 12, 3), "fov": 90},
     "hall_corner": {"eye": (16.6, 14, 7.6), "look": (10, 12, 3), "fov": 95},
     "gate_up": {"eye": (13.5, 2.6, 46), "look": (13, 8, 20), "fov": 75},
+    "eaves": {"eye": (5.5, 11.6, 12.5), "look": (9, 16, 7), "fov": 70},
+    "eaves_back": {"eye": (4, 11.6, 0.5), "look": (10, 16, 3), "fov": 70},
+    "store": {"eye": (19.5, 12.6, 12), "look": (24, 13, 5), "fov": 70},
+    "front_near": {"eye": (15.5, 11.6, 16.5), "look": (12.5, 14, 8), "fov": 75},
+    "stump": {"eye": (8.5, 11.6, 9.5), "look": (3, 9.5, 14), "fov": 75},
+    "store_in": {"eye": (22.6, 11.7, 4.6), "look": (25.5, 10.8, 4), "fov": 95},
+    "path": {"eye": (19.5, 4.2, 39), "look": (23, 6, 26), "fov": 75},
+    "wall": {"eye": (20.5, 9, 24), "look": (22, 9, 16), "fov": 75},
+    "corner": {"eye": (21.5, 11.6, 14.5), "look": (17, 15, 8), "fov": 80},
     "down": {"eye": (13.5, 11.6, 17), "look": (13, 3, 44), "fov": 80},
 }

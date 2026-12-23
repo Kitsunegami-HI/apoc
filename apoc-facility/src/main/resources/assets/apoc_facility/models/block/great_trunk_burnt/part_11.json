@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/great_trunk", "all": "apoc_facility:block/great_trunk"},
+  "quads": [
+    {"texture": "#all", "points": [[5.7439, 0, 4.9341, 5.1075, 13.8025], [-1.6468, 0, 1.8728, 5.6036, 13.7192], [-3.3852, 16, 0.8, 5.6036, 12.375], [5.1417, 16, 4.332, 5.0312, 12.4712]], "shade": false},
+    {"texture": "#all", "points": [[11.4892, 0, 10.6795, 15.1314, 2.8712], [5.7439, 0, 4.9341, 15.6385, 2.8352], [5.1417, 16, 4.332, 15.6385, 1.5], [11.668, 16, 10.8583, 15.0625, 1.5409]], "shade": false},
+    {"texture": "#all", "points": [[14.8102, 0, 18.6971, 13.7532, 4.2925], [11.4892, 0, 10.6795, 14.2955, 4.3031], [11.668, 16, 10.8583, 14.2955, 2.9696], [15.2, 16, 19.3852, 13.7188, 2.9583]], "shade": false}
+  ],
+  "ambientocclusion": false
+}
