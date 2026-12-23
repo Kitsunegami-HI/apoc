@@ -1121,7 +1121,7 @@ def _pachinko(state: str, n: int) -> Solid:
         s.box((bulge[0], 15.6, 2.4), (bulge[1], 22.8, 2.9), 'glow:#d8b46a' if on else trim, skip=('south',), lit=12 if on else 0)
     # over the glass its name, on a crest that sticks out
     s.box((x0 + .2, 23.4, 2.9), (x1 - .2, 25.0, 4.6), frame_, {'north': grimy, 'up': dust}, skip=('south',))
-    s.box((x0 + 2.2, 23.1, 2.2), (x1 - 2.2, 25.3, 2.9), {'north': 'glow:#c9b98a' if on else trim, 'all': trim}, {'north': lambda p: (text(p, g['name'], p.w / 2, .5, p.h - 1, '#7c3128' if n != 2 else '#2f4637', anchor='middle', worn=.05, gap=3 if len(g['name']) > 1 else 0), p.lift(-step(p.y, .9, .3) * .1), grimy(p, .2 if on else .7), None if on else weep(p, (p.w * .2, p.w * .7), 0, (3, 8), strength=.35))}, skip=('south',), detail=2, lit=11 if on else 0)
+    s.box((x0 + 2.2, 23.1, 2.2), (x1 - 2.2, 25.3, 2.9), {'north': 'glow:#c9b98a' if on else trim, 'all': trim}, {'north': lambda p: (text(p, g['name'], p.w / 2, .5, p.h - 1, '#7c3128' if n != 2 else '#2f4637', anchor='middle', worn=.05, gap=3 if len(g['name']) > 1 else 0), p.lift(-step(p.y, .9, .3) * .1), grimy(p, .2 if on else .7), None if on else weep(p, (p.w * .2, p.w * .7), 0, (3, 8), strength=.35))}, skip=('south',), detail=3, lit=11 if on else 0)
     s.box((x0 + .2, 13.6, 2.9), (x1 - .2, 14.8, 4.6), frame_, {'north': grimy}, skip=('south',))
     # the board, its screen in a carved surround, a flap over the big pocket
     g0, g1, h0, h1 = x0 + 2.0, x1 - 2.0, 14.8, 23.4
@@ -1135,7 +1135,7 @@ def _pachinko(state: str, n: int) -> Solid:
     with s.turned(('x', -20 if broken else 0, (0, 15.9, 4.0))): s.box((mx - 1.5, 15.7, 3.6), (mx + 1.5, 16.5, 4.0), trim, {'north': lambda p: p.lay(tone('#a3503f'), p.box(1, 1, p.w - 1, p.h - 1, .2) * .9)}, skip=('south',))
     s.box((mx - .6, 17.3, 3.6), (mx + .6, 17.8, 4.2), 'plastic:#a3503f', skip=('south',))
     q = [(g1, h1, 3.1), (g1, h0, 3.1), (g0, h0, 3.1), (g0, h1, 3.1)]
-    shards(s, q, n + 3, 8, .5, .25) if broken else s.quad(q, 'glass', on=clear(n + 2, .13 if on else .26, crack=(.3, .7) if n == 1 and not on else None, gleam_=not on), detail=2)
+    shards(s, q, n + 3, 6, .32, .3) if broken else s.quad(q, 'glass', on=clear(n + 2, .13 if on else .26, crack=(.3, .7) if n == 1 and not on else None, gleam_=False), detail=2)
 
     # trays: the upper full of balls, the lower with its lever, the wheel one held for hours
     def scoop(p):
