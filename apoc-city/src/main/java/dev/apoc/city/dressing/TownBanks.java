@@ -6,6 +6,7 @@ import dev.apoc.city.lost.Lot;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import mcjty.lostcities.worldgen.IDimensionInfo;
@@ -17,6 +18,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
@@ -28,17 +30,24 @@ import net.neoforged.neoforge.common.Tags;
  * The land next to a town, which The Lost Cities raises and lowers to the height of its streets, after the grass was
  * laid: the bed of a river comes up as bare earth, and a hill is cut off as a cliff. The earth gets its grass back, and
  * where it drops by more than a man's height it is held by a wall. What is still bare is mostly grown over. In the town,
- * all of the drop from one level to another is walled.
+ * all of the drop from one level to another is walled. The green of the land is a brighter one than the town's: near a
+ * town, and in what it leaves open, the ground is of the town's turf and soil, and goes over into the land in patches.
  */
 public final class TownBanks extends Feature<TownBanks.Banks> {
     /**
      * @param wall  what holds a drop
      * @param cover what grows on walls and slopes
+     * @param turf  the ground near a town, instead of grass
+     * @param soil  what is under it, and shows in patches
+     * @param grown what grows on that; none of the land's own plants do
      */
-    public record Banks(BlockState wall, Growth cover) implements FeatureConfiguration {
+    public record Banks(BlockState wall, Growth cover, BlockState turf, BlockState soil, Rule grown) implements FeatureConfiguration {
         static final Codec<Banks> CODEC = RecordCodecBuilder.create(i -> i.group(
                 BlockState.CODEC.fieldOf("wall").forGetter(Banks::wall),
-                Growth.CODEC.fieldOf("cover").forGetter(Banks::cover)
+                Growth.CODEC.fieldOf("cover").forGetter(Banks::cover),
+                BlockState.CODEC.fieldOf("turf").forGetter(Banks::turf),
+                BlockState.CODEC.fieldOf("soil").forGetter(Banks::soil),
+                Rule.CODEC.fieldOf("grown").forGetter(Banks::grown)
         ).apply(i, Banks::new));
     }
 
@@ -50,6 +59,8 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
     /** How far apart the thickest of what grows is, in blocks; how much of the ground has it; and how much is grown over elsewhere. */
     private static final int PATCH = 8;
     private static final float THICK = 0.8f, THIN = 0.3f;
+    /** How far from a town all of the ground is the town's, and how far some of it, in blocks; and how wide the patches are. */
+    private static final int OURS = 8, THEIRS = 40, BLEND = 9;
     private static final Set<Heightmap.Types> HEIGHTS = EnumSet.allOf(Heightmap.Types.class);
 
     public TownBanks() {
@@ -68,6 +79,7 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
         // they are of the hill, for us as for the grass and the trees still to come.
         Heightmap.primeHeightmaps(level.getChunk(here.x, here.z), HEIGHTS);
         boolean any = town(of, towns, here) && hold(level, of, context.config().wall, here);
+        List<ChunkPos> its = ChunkPos.rangeClosed(here, NEAR + 1).filter(c -> town(of, towns, c)).toList();
         // A drop at a chunk's edge is seen to by whichever of the two is made last, as in TownDressing.
         for (int x = here.getMinBlockX() - 1; x <= here.getMaxBlockX() + 1; x++) for (int z = here.getMinBlockZ() - 1; z <= here.getMaxBlockZ() + 1; z++) {
             ChunkPos chunk = new ChunkPos(x >> 4, z >> 4);
@@ -87,6 +99,7 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
                 BlockPos pos = new BlockPos(x, y, z);
                 if (earth(level.getBlockState(pos))) any |= level.setBlock(pos, context.config().wall, Block.UPDATE_CLIENTS);
             }
+            any |= fade(level, context.config(), ground, lowest, 1 - (away(its, x, z) - OURS) / (THEIRS - OURS));
             for (Map.Entry<Direction, Integer> side : below.entrySet()) if (top - side.getValue() >= GROWN) any |= cover(level, context.config(), ground, side.getKey(), side.getValue());
         }
         return any;
@@ -110,6 +123,32 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
             }
         }
         return any;
+    }
+
+    /** How far it is to the nearest of {@code chunks}. */
+    private static float away(List<ChunkPos> chunks, int x, int z) {
+        double least = Double.MAX_VALUE;
+        for (ChunkPos c : chunks) least = Math.min(least, Math.hypot(Math.max(0, Math.max(c.getMinBlockX() - x, x - c.getMaxBlockX())), Math.max(0, Math.max(c.getMinBlockZ() - z, z - c.getMaxBlockZ()))));
+        return (float) least;
+    }
+
+    /** Makes a column of the land one of the town's, down to where its side ends, and lets something grow on it; {@code ours}: how much of the ground there is. */
+    private static boolean fade(WorldGenLevel level, Banks banks, BlockPos ground, int lowest, float ours) {
+        long seed = level.getSeed(), dice = Patches.dice(seed, ground.getX(), 3, ground.getZ());
+        if (!land(level.getBlockState(ground)) || !level.getFluidState(ground.above()).isEmpty()) return false;
+        if (ours < 1 && Patches.across(seed ^ BLEND, ground.getX(), ground.getZ(), BLEND, ours) <= 0 && Patches.roll(dice, 0) >= ours * ours) return false;
+        boolean bare = Patches.across(seed ^ PATCH, ground.getX(), ground.getZ(), PATCH, 0.4f) > 0.2f;
+        // The next chunk's grass and flowers may be here already.
+        for (int up = 2; up > 0; up--) if (level.getBlockState(ground.above(up)).getBlock() instanceof BushBlock) level.setBlock(ground.above(up), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(ground, bare ? banks.soil : banks.turf, Block.UPDATE_CLIENTS);
+        for (int y = ground.getY() - 1; y > Math.max(lowest, ground.getY() - MOST); y--) if (land(level.getBlockState(ground.atY(y)))) level.setBlock(ground.atY(y), banks.soil, Block.UPDATE_CLIENTS);
+        float thick = Patches.across(seed, ground.getX(), ground.getZ(), banks.grown.patch(), banks.grown.chance(null, false));
+        if (thick > 0 && Patches.roll(dice, 1) < banks.grown.fill() * (0.35f + 0.65f * thick)) banks.grown.pick(dice >>> 48).ifPresent(t -> t.place(level, ground.above(), null, dice));
+        return true;
+    }
+
+    private static boolean land(BlockState state) {
+        return state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT) || state.is(Blocks.COARSE_DIRT) || state.is(Blocks.PODZOL) || state.is(Blocks.GRAVEL);
     }
 
     /** Lets something grow on one side of a column, down to the ground there. */

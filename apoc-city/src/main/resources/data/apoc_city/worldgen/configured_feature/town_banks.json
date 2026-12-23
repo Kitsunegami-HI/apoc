@@ -6,6 +6,39 @@
     },
     "cover": {
       "block": "apoc_facility:ivy"
+    },
+    "turf": {
+      "Name": "apoc_facility:town_turf"
+    },
+    "soil": {
+      "Name": "apoc_facility:town_soil"
+    },
+    "grown": {
+      "where": "open",
+      "things": [
+        {
+          "block": "apoc_facility:weeds",
+          "weight": 8,
+          "any": ["variant"]
+        },
+        {
+          "block": "apoc_facility:silver_grass",
+          "weight": 3,
+          "any": ["facing"],
+          "cells": [{"part": "0"}, {"part": "1"}]
+        },
+        {
+          "block": "apoc_facility:shrub",
+          "weight": 1
+        },
+        {
+          "block": "apoc_facility:leaf_litter",
+          "weight": 1
+        }
+      ],
+      "chance": 0.7,
+      "patch": 9,
+      "fill": 0.5
     }
   }
 }

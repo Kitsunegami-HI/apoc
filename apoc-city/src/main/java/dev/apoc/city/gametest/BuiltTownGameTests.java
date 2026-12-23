@@ -83,6 +83,8 @@ public final class BuiltTownGameTests {
     private static final int LOOK = 5;
     /** How many chunks beside a town are looked at for what the engine dug and filled there. */
     private static final int BANKS = 40;
+    /** How near to a town, in blocks, all of the ground is the town's own. */
+    private static final int NEXT = 5;
     /** How far from the edge of a chunk what grows may have to do with the next, in blocks. */
     private static final int FAR = 3;
     /**
@@ -244,12 +246,13 @@ public final class BuiltTownGameTests {
 
     /**
      * Where The Lost Cities has dug and filled round a town the ground is covered: no bare earth to stand on, next to the
-     * town no drop of it that is not walled, and the heights the game keeps are those of the ground there is.
+     * town no drop of it that is not walled and none of the land's bright grass, and the heights the game keeps are those of
+     * the ground there is.
      */
     @GameTest(template = EMPTY, timeoutTicks = 6000)
     public static void theBanksRoundATownAreHeld(GameTestHelper h) {
         ServerLevel level = TestTown.level(h.getLevel().getServer());
-        int ground = 0, bare = 0, drops = 0, wrong = 0, walls = 0, green = 0;
+        int ground = 0, bare = 0, drops = 0, wrong = 0, walls = 0, green = 0, turf = 0, bright = 0;
         List<String> loose = new ArrayList<>();
         Block wall = plant("weathered_concrete");
         List<ChunkPos> edge = TestTown.land(level, TestTown.nearest(level)).stream().flatMap(c -> ChunkPos.rangeClosed(c, 1))
@@ -262,6 +265,8 @@ public final class BuiltTownGameTests {
                 ground++;
                 if (!level.getBlockState(top).blocksMotion()) wrong++;
                 if (level.getBlockState(top).is(Blocks.DIRT) && level.getBlockState(top.above()).isAir()) bare++;
+                if (level.getBlockState(top).is(plant("town_turf"))) turf++;
+                if (level.getBlockState(top).is(Blocks.GRASS_BLOCK) && level.getFluidState(top.above()).isEmpty() && ChunkPos.rangeClosed(new ChunkPos(top.offset(-NEXT, 0, -NEXT)), new ChunkPos(top.offset(NEXT, 0, NEXT))).anyMatch(n -> TownQuery.get().isTown(level, n))) bright++;
                 for (Direction side : Direction.Plane.HORIZONTAL) {
                     int low = level.getHeight(Heightmap.Types.OCEAN_FLOOR, x + side.getStepX(), z + side.getStepZ()) - 1;
                     if (top.getY() - low < 3 || !level.getBlockState(top).is(BlockTags.DIRT)) continue;
@@ -290,6 +295,8 @@ public final class BuiltTownGameTests {
         }
         LOG.info("Between the levels of the town: {} blocks of wall", held);
         h.assertTrue(held > 100, "between the levels of the town are " + held + " blocks of wall");
+        LOG.info("Next to the town: {} columns of its turf, {} of grass", turf, bright);
+        h.assertTrue(turf > 500 && bright * 100 < turf, turf + " columns of the town's turf, " + bright + " of grass next to it");
         LOG.info("Round the town: {} columns, {} of bare earth, {} of a wrong height; {} drops with {} blocks of wall, {} of ivy, and loose at {}", ground, bare, wrong, drops, walls, green, loose);
         h.assertTrue(ground > 2000 && walls > 0 && green > 0, ground + " columns by the town, " + walls + " blocks of wall, " + green + " of ivy");
         h.assertTrue(bare * 500 < ground && wrong == 0, bare + " columns of bare earth, " + wrong + " of a wrong height");
