@@ -19,7 +19,7 @@ LOOKS = [
 
 def places():
     for i, look in enumerate(LOOKS):
-        p = Place(f"offices_tower_{i + 1}", seed=i, about="a tower, never finished or broken off")
+        p = Place(f"offices_tower_{i + 1}", seed=i, about="a tower, never finished or broken off", fronts=False)
         r, n, clad, wall = p.rng, look["n"], look["clad"], look["wall"]
         site = look["kind"] == "site"
         O.shell(p, 1, 1, 14, 12, n, wall, ground="mall_terrazzo_tile" if not site else RAW)
@@ -48,6 +48,7 @@ def places():
         (site_ground if site else lobby)(p, look, i)
         O.unblock(p)
         top(p, look)
+        O.flanks(p, 1, 1, 14, 12, clad, wall, band=RAW if site else None)
         if site: scaffold(p, n if i else 7, i)
         else:
             y = 6 * n

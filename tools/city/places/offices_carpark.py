@@ -19,7 +19,7 @@ CARS = ("sedan_wreck", "sedan_wreck", "sedan_wreck", "kei_car", "sedan_wreck", "
 
 def places():
     for i, look in enumerate(LOOKS):
-        p = Place(f"offices_carpark_{i + 1}", (2, 1), seed=i, about="a car park: decks, ramps, a tower of stairs")
+        p = Place(f"offices_carpark_{i + 1}", (2, 1), seed=i, about="a car park: decks, ramps, a tower of stairs", fronts=False)
         r, n, wall = p.rng, look["n"], look["wall"]
         p.fill(0, 0, 0, 31, 0, 14, "asphalt_road")
         for k in range(1, n + 1):

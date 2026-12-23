@@ -16,7 +16,7 @@ LOOKS = [
 
 def places():
     for i, look in enumerate(LOOKS):
-        p = Place(f"offices_bank_{i + 1}", seed=i, about="a bank: a hall with a gallery, a strong room, offices above")
+        p = Place(f"offices_bank_{i + 1}", seed=i, about="a bank: a hall with a gallery, a strong room, offices above", fronts=False)
         r, wall, trim = p.rng, look["wall"], look["trim"]
         O.shell(p, 0, 2, 15, 14, 3, wall)
         p.fill(0, 0, 0, 15, 0, 1, "road_gravel_shoulder")
@@ -36,6 +36,7 @@ def places():
         O.parapet(p, 0, 2, 15, 14, 19, trim if look["old"] else wall)
         O.roof_house(p, 0, 2, 4, 8, 18, wall, (4, 7, E)); p.clear(1, 19, 3, 3, 21, 7); p.stairs_u(1, 13, 6, N, E, "weathered_concrete_stairs", "weathered_concrete")
         p.big(8, 19, 4, "rooftop_ac_unit", S); p.big(11, 19, 4, "rooftop_ac_unit", S); p.put(6, 19, 10, "roof_vent"); p.put(12, 19, 10, "satellite_dish[facing=south]"); p.put(2, 23, 4, "tv_antenna[facing=south]")
+        O.flanks(p, 0, 2, 15, 14, 3, wall)
         if look.get("ruin"):
             O.ruin(p, 15, 17, 14, 6); p.rubble(9, 9, 14, 13, y=1, much=.3, big=.12); p.rubble(9, 15, 15, 15, much=.7, big=.4)
         p.marker(8, 1, 7, chance=.25)

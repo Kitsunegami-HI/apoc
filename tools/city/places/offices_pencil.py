@@ -62,6 +62,7 @@ def broad(look, i):
     c.big(5, y + 1, 4, "rooftop_ac_unit", S); c.put(6, y + 1, 9, "roof_vent"); c.put(1, y + 5, 4, "tv_antenna[facing=south]"); c.put(2, y + 1, 12, "laundry_rack[facing=north]")
     c.back(1, 1, 1, S, "ac_outdoor_unit"); c.back(2, 1, 1, S, "gas_meter"); c.put(7, 1, 1, "trash_bags[facing=north]")
     O.mend(c); O.unblock(c)
+    O.flanks(c, 0, 2, 8, 14, n, wall, (W if look["first"] == "broad" else E, N), band=(None, "weathered_concrete", None, "quay_concrete")[i], advert=((W, "mall_cladding_blue") if i == 0 else None))
     return c
 
 
@@ -112,12 +113,13 @@ def slim(look, i):
     c.put(5, y + 1, 10, "satellite_dish[facing=south]"); c.put(2, y + 1, 11, "laundry_rack[facing=north]"); c.back(5, y + 1, 3, N, "ac_outdoor_unit")
     c.back(1, 1, 1, S, "ac_outdoor_unit"); c.back(3, 1, 1, S, "electric_meter")
     O.mend(c); O.unblock(c)
+    O.flanks(c, 0, 2, 6, 13, n, wall, (E if look["first"] == "broad" else W, N), band=("weathered_concrete", None, None, None)[i])
     return c
 
 
 def places():
     for i, look in enumerate(LOOKS):
-        p = Place(f"offices_pencil_{i + 1}", seed=i, about="two narrow buildings, offices and whatever could pay for a floor")
+        p = Place(f"offices_pencil_{i + 1}", seed=i, about="two narrow buildings, offices and whatever could pay for a floor", fronts=False)
         a, b = broad(look, i), slim(look, i)
         xa, xb = (0, 9) if look["first"] == "broad" else (7, 0)
         p.paste(a, xa, 0, 0); p.paste(b, xb, 0, 0)

@@ -17,7 +17,7 @@ GLASS = "reinforced_security_glass"
 
 def places():
     for i, look in enumerate(LOOKS):
-        p = Place(f"offices_curtain_{i + 1}", seed=i, about="an office block of glass over an arcade")
+        p = Place(f"offices_curtain_{i + 1}", seed=i, about="an office block of glass over an arcade", fronts=False)
         r, n = p.rng, look["n"]
         O.shell(p, 0, 2, 15, 14, n, look["side"])
         p.fill(0, 0, 0, 15, 0, 1, "road_gravel_shoulder")
@@ -38,6 +38,7 @@ def places():
         O.lift(p, 8, 3, 9, 4, n, shut=(2,) if n > 4 else ())
         lobby(p, i)
         roof(p, look, n, i)
+        O.flanks(p, 0, 2, 15, 13, n, look["side"], advert=((E, "mall_cladding_ivory"), None, (W, "mall_cladding_yellow"))[i])
         if look.get("ruin"):
             O.ruin(p, 0, 6 * n - 5, 13, 6.4); p.rubble(1, 9, 6, 13, y=6 * n - 11, much=.4, big=.15); p.rubble(0, 15, 5, 15, much=.7, big=.4)
         p.note("closed", 0, 7, 14, 15, 6 * n - 1, 14)       # the ledge where a pane is gone

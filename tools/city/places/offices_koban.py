@@ -10,14 +10,14 @@ LOOKS = [dict(wall="town_tile_brown", roof="flat"), dict(wall="weathered_concret
 
 def places():
     for i, look in enumerate(LOOKS):
-        p = Place(f"offices_koban_{i + 1}", seed=i, about="a police box, a yard of impounded bicycles, a checkpoint")
+        p = Place(f"offices_koban_{i + 1}", seed=i, about="a police box, a yard of impounded bicycles, a checkpoint", fronts=False)
         r, wall = p.rng, look["wall"]
         p.fill(0, 0, 0, 15, 0, 6, "road_gravel_shoulder"); p.fill(9, 0, 7, 15, 0, 14, "asphalt_road")
         O.shell(p, 0, 6, 8, 14, 2, wall, floor="pier_timber_planks", roof="town_roof_felt" if look["roof"] == "flat" else "pier_timber_planks")
         # front: glass doors and a window on the road, the lamp and the board of the wanted
         p.clear(1, 1, 14, 7, 3, 14); p.doors(2, 1, 14, S, "shop_door_glass", open=True); p.window(2, 3, 14, S, 2, 1, "shopfront_glass", ["whole", "broken"]); p.window(4, 1, 14, S, 4, 3, "shopfront_glass", O.fates(r, 4, (("broken", 3), ("whole", 2)), 2)); p.fill(1, 1, 14, 1, 3, 14, wall)
         for x in range(1, 5): p.put(x, 4, 15, "concrete_canopy[facing=south]")
-        p.back(3, 5, 15, N, "emergency_beacon[state=broken]"); p.back(8, 2, 15, N, "military_bulletin_board"); p.back(0, 2, 15, N, "quarantine_notice_board")
+        p.back(3, 5, 15, N, "emergency_beacon[state=off]"); p.back(8, 2, 15, N, "military_bulletin_board"); p.back(0, 2, 15, N, "quarantine_notice_board")
         O.panes(p, 1, 8, 14, S, 3, 2, O.fates(r, 3, O.GOOD), "window_sliding"); O.panes(p, 5, 8, 14, S, 3, 2, O.fates(r, 3, O.GOOD), "window_sliding")
         for z in (8, 12): p.window(0, 3, z, W, 1, 1, "window_frosted", "whole"); p.window(0, 9, z, W, 1, 1, "window_frosted", "broken")
         O.panes(p, 8, 8, 9, E, 3, 2, O.fates(r, 3, O.GOOD), "window_sliding"); p.window(8, 2, 11, E, 2, 2, "window_sliding", ["broken", "whole"])
@@ -45,6 +45,7 @@ def places():
         # what stood on the pavement
         for x in (9, 10): p.put(x, 1, 15, "jersey_barrier[facing=south]")
         p.put(14, 1, 15, "sandbag[facing=south,layers=3]"); p.put(15, 1, 15, "sandbag[facing=south,layers=2]"); p.put(13, 1, 15, "traffic_cone"); p.put(6, 1, 15, "caution_a_frame[facing=south]"); p.back(0, 1, 15, N, "trash_bags") if i == 1 else None
+        O.flanks(p, 0, 6, 8, 14, 2, wall, (W, N))
         if look.get("ruin"):
             O.ruin(p, 8, 12, 14, 4.8); p.rubble(5, 11, 7, 13, y=7, much=.4, big=.1); p.rubble(6, 15, 9, 15, much=.6, big=.4)
         p.marker(4, 7, 8, chance=.15)

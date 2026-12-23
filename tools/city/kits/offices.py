@@ -137,6 +137,47 @@ def ruin(c, x, y, z, r, rag=.5, bars=.4):
                 c.put(a, b, d, f"rebar_burst[facing={side}]"); c.note("float", a, b, d, a, b, d)
 
 
+def flanks(c, x0, z0, x1, z1, n, wall, sides=(W, E, N), band=None, advert=None, name="window_sliding", much=.8):
+    """What the sides and the back show to a street that runs past them. Call it when the rooms are in: windows go one over the other
+    wherever the wall is blind and nothing stands before it inside. `band` draws the edge of each floor in the wall, `advert` leaves
+    a painted hoarding on one side, its colour gone in places."""
+    r = c.rng
+    walls, blind = (wall, wall + "_worn"), (wall, wall + "_worn", "window_frosted")
+    for side in sides:
+        dx, dz = B.STEP[side]
+        lane = side in (W, E)
+        fix = {W: x0, E: x1, N: z0, S: z1}[side]
+        at = lambda i: (fix, i) if lane else (i, fix)
+        a, b = (z0, z1) if lane else (x0, x1)
+        name_at = lambda i, y: c.name(at(i)[0], y, at(i)[1])
+        if band:
+            for k in range(1, n + 1):
+                for i in range(a, b + (0 if lane else 1)):
+                    if name_at(i, 6 * k) in walls: c.put(at(i)[0], 6 * k, at(i)[1], band)
+        if advert and side == advert[0] and n > 3:
+            for i in range(a + 3, a + 8):
+                for y in range(6 * n - 8, 6 * n - 2):
+                    if name_at(i, y) in walls and r.random() < .93: c.put(at(i)[0], y, at(i)[1], advert[1])
+        def fits(i, k):
+            for j in (i, i + 1):
+                x, z = at(j)
+                for h in (2, 3):
+                    y = 6 * k + h
+                    if name_at(j, y) not in blind or (x - dx, y, z - dz) in c.cells: return False
+            return all(name_at(j, 6 * k + h) in blind for j in (i - 1, i + 2) for h in (2, 3))
+        can = {i: [k for k in range(1, n) if fits(i, k)] for i in range(a + 2, b - 2)}
+        for i in sorted(can, key=lambda i: (-len(can[i]), i)):
+            if len(can[i]) * 2 < n - 1 or any(abs(i - o) < 4 for o in c.__dict__.setdefault("lit", {}).get(side, ())): continue
+            c.lit.setdefault(side, []).append(i)
+            for k in can[i]:
+                if r.random() < much:
+                    for j in (i - 1, i + 2):          # the small frosted ones give way to it
+                        for h in (2, 3):
+                            if name_at(j, 6 * k + h) == "window_frosted": c.put(at(j)[0], 6 * k + h, at(j)[1], wall)
+                    x, z = at(i)
+                    panes(c, x, 6 * k + 2, z, side, 2, 2, fates(r, 2, (("whole", 6), ("broken", 4), ("boarded", 1)), 2), name)
+
+
 def pipe(c, x, z, y0, y1, wall, name="downpipe"):
     """A pipe down a wall, where nothing else hangs."""
     for y in range(y0, y1 + 1):

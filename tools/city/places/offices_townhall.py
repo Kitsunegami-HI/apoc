@@ -18,7 +18,7 @@ X0, X1, Z0, Z1, STOREYS = 1, 30, 3, 18, 4
 
 def places():
     for i, look in enumerate(LOOKS):
-        p = Place(f"offices_townhall_{i + 1}", (2, 2), seed=i, about="the town hall and its square")
+        p = Place(f"offices_townhall_{i + 1}", (2, 2), seed=i, about="the town hall and its square", fronts=False)
         r, wall = p.rng, look["wall"]
         n = STOREYS
         O.shell(p, X0, Z0, X1, Z1, n, wall)

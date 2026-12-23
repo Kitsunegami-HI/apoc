@@ -16,7 +16,7 @@ LOOKS = [
 
 def places():
     for i, look in enumerate(LOOKS):
-        p = Place(f"offices_balcony_{i + 1}", seed=i, about="flats and offices behind balconies, shops below")
+        p = Place(f"offices_balcony_{i + 1}", seed=i, about="flats and offices behind balconies, shops below", fronts=False)
         r, n, wall = p.rng, look["n"], look["wall"]
         O.shell(p, 0, 2, 15, 12, n, wall, floor="pier_timber_planks")
         p.fill(0, 0, 0, 15, 0, 1, "road_gravel_shoulder")
@@ -61,6 +61,7 @@ def places():
         for x, z in ((2, 5), (12, 4)): p.big(x, y + 1, z, "rooftop_water_tank", S)
         for x in (3, 5, 11, 13): p.put(x, y + 1, 11, "laundry_rack[facing=north]")
         p.put(2, y + 1, 9, "tv_antenna[facing=south]"); p.put(13, y + 1, 8, "satellite_dish[facing=south]"); p.put(8, y + 5, 5, "tv_antenna[facing=east]"); p.put(4, y + 1, 4, "roof_vent")
+        O.flanks(p, 0, 2, 15, 12, n, wall, advert=((E, "mall_cladding_yellow"), None, (W, "mall_cladding_red"))[i])
         if look.get("ruin"):
             O.ruin(p, 15, y - 3, 14, 5.6); p.rubble(10, 9, 14, 11, y=y - 11, much=.4, big=.1); p.rubble(9, 15, 15, 15, much=.7, big=.4)
         p.marker(4, 13, 7, chance=.2)

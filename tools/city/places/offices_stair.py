@@ -45,6 +45,7 @@ def places():
         y = 6 * n
         O.parapet(p, 0, 2, 10, 14, y + 1, wall, rail="catwalk_railing" if i % 2 else None); p.clear(10, y + 1, 11, 10, y + 2, 11)
         p.big(2, y + 1, 4, "rooftop_water_tank", S); p.big(6, y + 1, 4, "rooftop_ac_unit", S); p.put(4, y + 1, 9, "roof_vent"); p.put(2, y + 1, 11, "tv_antenna[facing=south]"); p.put(7, y + 1, 12, "satellite_dish[facing=south]")
+        O.flanks(p, 0, 2, 10, 14, n, wall, (W, N), band=("weathered_concrete", None, None, None)[i], advert=(None, (W, "mall_cladding_blue"), None, None)[i])
         if look.get("ruin"):
             O.ruin(p, 0, y - 4, 14, 5.8); p.rubble(1, 9, 5, 13, y=y - 11, much=.4, big=.12); p.rubble(0, 15, 6, 15, much=.7, big=.4)
         O.unblock(p)

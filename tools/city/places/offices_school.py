@@ -19,7 +19,7 @@ BOARD = "mall_cladding_green"
 
 def places():
     for i, look in enumerate(LOOKS):
-        p = Place(f"offices_school_{i + 1}", (2, 2), seed=i, about="a school, its gym and its yard")
+        p = Place(f"offices_school_{i + 1}", (2, 2), seed=i, about="a school, its gym and its yard", fronts=False)
         r, wall, n = p.rng, look["wall"], STOREYS
         O.shell(p, X0, Z0, X1, Z1, n, wall, floor="pier_timber_planks", ground="pier_timber_planks", ceiling=O.CEILING)
         if "plaster" in wall: p.wear(X0, 1, Z0, X1, 6 * n, Z1, wall, wall + "_worn", spots=40, size=7)
@@ -175,5 +175,5 @@ def yard(p, look):
         for z in (18, 21, 24):
             for x in range(4, 10):
                 p.put(x, 1, z, SOIL if 4 < x < 9 or r.random() < .5 else None)
-        p.fill(4, 0, 26, 9, 0, 27, SOIL); p.big(12, 1, 20, "kei_truck", N); p.put(11, 1, 18, "floodlight[facing=west]"); p.put(11, 1, 26, "floodlight[facing=west]"); p.put(13, 1, 26, "body_bag[facing=north]"); p.put(14, 1, 26, "body_bag[facing=north]"); p.put(16, 1, 25, "body_bag[facing=north]"); p.put(12, 1, 17, "field_generator[facing=south,state=broken]"); p.put(8, 1, 28, "traffic_barrier[facing=south]"); p.put(3, 1, 16, "crate_stack"); p.put(15, 1, 14, "trash_bags[facing=south]")
+        p.fill(4, 0, 26, 9, 0, 27, SOIL); p.big(12, 1, 20, "kei_truck", N); p.put(11, 1, 18, "floodlight[facing=west,state=off]"); p.put(11, 1, 26, "floodlight[facing=west,state=off]"); p.put(13, 1, 26, "body_bag[facing=north]"); p.put(14, 1, 26, "body_bag[facing=north]"); p.put(16, 1, 25, "body_bag[facing=north]"); p.put(12, 1, 17, "field_generator[facing=south,state=broken]"); p.put(8, 1, 28, "traffic_barrier[facing=south]"); p.put(3, 1, 16, "crate_stack"); p.put(15, 1, 14, "trash_bags[facing=south]")
     green(p, 1, 14, 18, 29, much=.16)

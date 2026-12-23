@@ -20,7 +20,7 @@ X0, X1, Z0, Z1 = 1, 14, 1, 14
 
 def places():
     for i, look in enumerate(LOOKS):
-        p = Place(f"offices_strip_{i + 1}", seed=i, about="strip-window offices over shops")
+        p = Place(f"offices_strip_{i + 1}", seed=i, about="strip-window offices over shops", fronts=False)
         r, n, wall = p.rng, look["n"], look["wall"]
         O.shell(p, X0, Z0, X1, Z1, n, wall)
         p.fill(0, 0, 0, 15, 0, 0, "road_gravel_shoulder"); p.fill(0, 0, 1, 0, 0, 14, "road_gravel_shoulder"); p.fill(15, 0, 1, 15, 0, 14, "road_gravel_shoulder")
@@ -55,6 +55,7 @@ def places():
         O.mend(p)
         ground(p, look, i)
         roof(p, look, n, i)
+        O.flanks(p, X0, Z0, X1, Z1, n, wall, (W, N))
         if look["ruin"] == "ne":
             O.ruin(p, 14, 6 * n - 1, 12, 6.2); p.rubble(8, 8, 13, 13, y=6 * n - 11, much=.45, big=.15); p.rubble(9, 15, 15, 15, much=.6, big=.4)
         if look["ruin"] == "nw":

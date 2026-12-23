@@ -17,7 +17,7 @@ LOOKS = [
 
 def places():
     for i, look in enumerate(LOOKS):
-        p = Place(f"offices_hotel_{i + 1}", seed=i, about="a business hotel, small rooms on a corridor")
+        p = Place(f"offices_hotel_{i + 1}", seed=i, about="a business hotel, small rooms on a corridor", fronts=False)
         r, n, wall = p.rng, look["n"], look["wall"]
         O.shell(p, 0, 2, 15, 14, n, wall, floor="reinforced_architectural_floor")
         p.fill(0, 0, 0, 15, 0, 1, "road_gravel_shoulder")
@@ -54,8 +54,9 @@ def places():
         p.big(8, y + 1, 4, "rooftop_water_tank", S); p.big(11, y + 1, 4, "rooftop_ac_unit", S); p.big(11, y + 1, 7, "rooftop_ac_unit", S); p.put(3, y + 5, 4, "tv_antenna[facing=south]"); p.put(6, y + 1, 9, "roof_vent"); p.put(9, y + 1, 9, "roof_vent")
         if i != 1: O.billboard(p, 2, 13, y + 1, 12, 4, ("mall_cladding_ivory", "", "town_corrugated_rust")[i], gone=(5, 6, 10) if i == 0 else (3, 8, 9)); p.note("float", 1, y + 1, 11, 14, y + 6, 12)
         p.big(15 if i != 1 else 0, 8, 15, "blade_sign_hotel", S)
+        O.flanks(p, 0, 2, 15, 14, n, wall, band=("weathered_concrete", None, None)[i], advert=(None, (W, "mall_cladding_ivory"), (E, "mall_cladding_green"))[i])
         if look.get("ruin"):
-            O.ruin(p, 15, y - 3, 14, 6.4); p.rubble(11, 9, 14, 13, y=y - 11, much=.5, big=.15); p.rubble(8, 15, 15, 15, much=.7, big=.4)
+            O.ruin(p, 15, y - 2, 14, 6.4); p.rubble(11, 9, 14, 13, y=y - 11, much=.5, big=.15); p.rubble(8, 15, 15, 15, much=.7, big=.4)
         p.marker(9, 13, 7, chance=.25)
         O.trim(p, 7)
         yield p

@@ -11,7 +11,7 @@ LOOKS = [dict(wall="town_tile_white", band="town_fascia_red"), dict(wall="town_p
 
 def places():
     for i, look in enumerate(LOOKS):
-        p = Place(f"offices_post_{i + 1}", seed=i, about="a post office and its loading yard")
+        p = Place(f"offices_post_{i + 1}", seed=i, about="a post office and its loading yard", fronts=False)
         r, wall = p.rng, look["wall"]
         O.shell(p, 0, 3, 10, 14, 2, wall)
         if "plaster" in wall: p.wear(0, 1, 3, 10, 12, 14, wall, wall + "_worn", spots=14, size=6)
@@ -55,6 +55,7 @@ def places():
                 if not (x > 13 and z in (6, 7)) : p.put(x, 5, z, "roof_tin_red_slab[type=bottom]")
         p.big(12, 1, 7, "kei_van", S if i % 2 else N); p.put(15, 1, 2, "crate_stack"); p.put(14, 1, 2, "paper_box_stack[facing=south]"); p.back(11, 1, 4, W, "trash_cage"); p.big(14, 1, 13, "bicycle", S)
         p.fill(11, 1, 0, 15, 2, 0, "town_block_wall"); p.clear(12, 1, 0, 12, 2, 0); p.put(15, 1, 14, "weeds[variant=2]"); p.back(3, 1, 2, S, "ac_outdoor_unit"); p.back(5, 1, 2, S, "gas_meter")
+        O.flanks(p, 0, 3, 10, 14, 2, wall, (W, N))
         if look.get("ruin"):
             O.ruin(p, 10, 12, 14, 5.4); p.rubble(6, 11, 9, 13, y=7, much=.3, big=.1); p.rubble(7, 15, 11, 15, much=.6, big=.4)
         p.marker(6, 1, 5, chance=.2)
