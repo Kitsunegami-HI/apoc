@@ -38,6 +38,9 @@ CUSHIONS = Tone('#2d3325', '#3d4531', '#4e583b', '#606a48', '#777f5a', of='moss'
 
 # The bark's thickness, the board under it, how high the roof's face lies over the stair's own line.
 THICK, BOARD, HIGH = 4.4, 1.4, 5.8
+# How far the bark's outermost edge lies under the rest. Beside a hip, which faces another way and so counts for no neighbour, a slope has such an edge too:
+# there it must lie well under the hip's face, or the two would flicker from afar.
+LIP = .45
 
 
 # --- Paint ---------------------------------------------------------------------------------------------------------------
@@ -204,7 +207,7 @@ def sprouts(p: Paint) -> None:
 
 class Bark(Roof):
     high = HIGH
-    roll = [(2.3, -1.0), (1.5, .45), (0, .85), (-1.5, .45), (-2.3, -1.0)]
+    fold = [(3.1, -3.3), (1.8, -.4), (0, .5), (-1.8, -.4), (-3.1, -3.3)]     # the bark bent over a hip: across, up
     #: the face of the covering, from its low edge to its high one: along, up
     line = ((0, HIGH), (16, 16 + HIGH))
     plank = (5.6, 5.6)                                                  # how deep the barge board is, at the low edge and at the high one
@@ -228,8 +231,7 @@ class Bark(Roof):
                 Face([(16, a, 1.2, U(0), U(20)), (16, b, 1.2, U(0), U(20 + BOARD)), (0, b, 1.2, U(16), U(20 + BOARD)), (0, a, 1.2, U(16), U(20))], 'trim', (0, 0, -1))]
 
     def edge(self, west: bool) -> list[Face]:
-        """Where the roof ends over a gable: the bark goes out past the wall, a barge board under it. It lies a hair under the slope's own face: beside a hip,
-        which faces another way and so counts for no neighbour, it is there and not seen."""
+        """Where the roof ends over a gable: the bark goes out past the wall, a barge board under it."""
         s = -1 if west else 1
         wall, out, plank = (0, -1.8, -.7) if west else (16, 17.8, 16.7)
         faces = []
@@ -238,15 +240,16 @@ class Bark(Roof):
             strip = lambda x, hi, lo, v0, v1: Face([(x, a + hi, z0, u(z0), U(v0)), (x, a + lo, z0, u(z0), U(v1)), (x, b + lo, z1, u(z1), U(v1)), (x, b + hi, z1, u(z1), U(v0))], 'trim', (s, 0, 0))
             lo0, lo1 = (THICK + float(np.interp(z, (0, 16), self.plank)) for z in (z0, z1))
             board = lambda x, w: Face([(x, a - THICK, z0, u(z0), U(6)), (x, a - lo0, z0, u(z0), U(6 + lo0 - THICK)), (x, b - lo1, z1, u(z1), U(6 + lo1 - THICK)), (x, b - THICK, z1, u(z1), U(6))], 'trim', (w, 0, 0))
-            faces += [strip(out, 0, -THICK, 0, THICK), board(plank, s), board(wall, -s),
-                      Face([(out, a - .06, z0, u(z0), U(13.4)), (wall, a - .06, z0, u(z0), U(15.2)), (wall, b - .06, z1, u(z1), U(15.2)), (out, b - .06, z1, u(z1), U(13.4))], 'trim', (0, 1, -.99)),
+            faces += [strip(out, -LIP, -THICK, LIP, THICK), board(plank, s), board(wall + .15 * s, -s),
+                      Face([(out, a - LIP, z0, u(z0), U(13.4)), (wall, a - LIP, z0, u(z0), U(15.2)), (wall, b - LIP, z1, u(z1), U(15.2)), (out, b - LIP, z1, u(z1), U(13.4))], 'trim', (0, 1, -.99)),
                       Face([(out, a - THICK, z0, 0, U(20)), (wall, a - THICK, z0, 0, U(21.8)), (wall, b - THICK, z1, U(16), U(21.8)), (out, b - THICK, z1, U(16), U(20))], 'trim', (0, -1, .9)),
                       Face([(plank, a - lo0, z0, 0, U(11)), (wall, a - lo0, z0, 0, U(11.7)), (wall, b - lo1, z1, U(16), U(11.7)), (plank, b - lo1, z1, U(16), U(11))], 'trim', (0, -1, .9))]
             for z, y, w in ((z0, a, -1), (z1, b, 1)):                   # its ends, where the slope begins and where it stops
                 if (w < 0) == (z == 0) or (w > 0) == (z == 16):
                     if z in (0, 16):
-                        faces += [Face([(out, y, z, U(0), 0), (out, y - THICK, z, U(0), U(THICK)), (wall, y - THICK, z, U(1.8), U(THICK)), (wall, y, z, U(1.8), 0)], 'trim', (0, 0, w)),
-                                  Face([(plank, y - THICK, z, U(0), U(6)), (plank, y - (lo0 if w < 0 else lo1), z, U(0), U(11.6)), (wall, y - (lo0 if w < 0 else lo1), z, U(.7), U(11.6)), (wall, y - THICK, z, U(.7), U(6))], 'trim', (0, 0, w))]
+                        e = .05 if z == 0 else 15.95# a hair behind a hip's own front, for the same reason
+                        faces += [Face([(out, y - LIP, e, U(0), 0), (out, y - THICK, e, U(0), U(THICK)), (wall, y - THICK, e, U(1.8), U(THICK)), (wall, y - LIP, e, U(1.8), 0)], 'trim', (0, 0, w)),
+                                  Face([(plank, y - THICK, e, U(0), U(6)), (plank, y - (lo0 if w < 0 else lo1), e, U(0), U(11.6)), (wall, y - (lo0 if w < 0 else lo1), e, U(.7), U(11.6)), (wall, y - THICK, e, U(.7), U(6))], 'trim', (0, 0, w))]
         return faces
 
     def side(self, side: str) -> list[Face]:
@@ -306,7 +309,7 @@ class Bark(Roof):
                 out += [Face([(z1 - w, b + .05, z1, U(0), U(13)), (z0 - v, a + .05, z0, U(16), U(13)), (z0, a + .3, z0, U(16), U(16)), (z1, b + .3, z1, U(0), U(16))], 'trim', (.3, 1, 0)),
                         Face([(z1, b + .3, z1, U(0), U(16)), (z0, a + .3, z0, U(16), U(16)), (z0, a + .05, z0 - v, U(16), U(19)), (z1, b + .05, z1 - w, U(0), U(19))], 'trim', (0, 1, .3))]
             else:
-                out += rolled((z0, a - .3, z0), (z1, b - .3, z1), [(3.1, -3.3), (1.8, -.4), (0, .5), (-1.8, -.4), (-3.1, -3.3)], (z0 == 0, z1 == 16), True)
+                out += rolled((z0, a - .3, z0), (z1, b - .3, z1), self.fold, (z0 == 0, z1 == 16), True)
         return out
 
 
@@ -323,6 +326,7 @@ class Eave(Bark):
     """The lowest course: half as steep, on rafters. It stands in the cell under its neighbour's."""
     line = ((0, 13.4), (7, 16.4), (16, 16 + HIGH))
     plank = (BOARD + 1.9, 5.6)
+    fold = [(2.6, -2.0), (1.6, -.1), (0, .7), (-1.6, -.1), (-2.6, -2.0)]
     RAFTERS = (2.67, 8.0, 13.33)
 
     def under(self, z: float) -> float:
@@ -346,7 +350,7 @@ class Eave(Bark):
             out.append(Face([(x - r, y1 - d, z1, U(16), U(23)), (x - r, y0 - d, z0, U(3), U(23)), (x + r, y0 - d, z0, U(3), U(24.9)), (x + r, y1 - d, z1, U(16), U(24.9))], 'trim', (0, -1, .5)))
             u = n * 5 + 2
             out.append(Face([(x + r, y0, z0, U(u), U(27.3)), (x + r, y0 - d, z0, U(u), U(27.3 + d)), (x - r, y0 - d, z0, U(u + 2 * r), U(27.3 + d)), (x - r, y0, z0, U(u + 2 * r), U(27.3))], 'trim', (0, 0, -1)))
-            out.append(Face([(x - r, y1, z1, 0, U(23)), (x - r, y1 - d, z1, 0, U(25)), (x + r, y1 - d, z1, U(1.9), U(25)), (x + r, y1, z1, U(1.9), U(23))], 'trim', (0, 0, 1)))
+            out.append(Face([(x - r, y1 - .2, z1, 0, U(23)), (x - r, y1 - d, z1, 0, U(25)), (x + r, y1 - d, z1, U(1.9), U(25)), (x + r, y1 - .2, z1, U(1.9), U(23))], 'trim', (0, 0, 1)))
         return out
 
     def straight(self) -> list[Face]:
@@ -414,12 +418,12 @@ def crest() -> list[Face]:
              Face([(16, top + .7, 8 - w - 1.3, 0, 5), (16, top - .4, 8 - w - 1.3, 0, 6.1), (0, top - .4, 8 - w - 1.3, 16, 6.1), (0, top + .7, 8 - w - 1.3, 16, 5)], 'copper', (0, 0, -1)),
              Face([(0, top - .4, 8 - w - 1.3, 0, 8), (0, top - .4, 8 - w, 0, 9.3), (16, top - .4, 8 - w, 16, 9.3), (16, top - .4, 8 - w - 1.3, 16, 8)], 'copper', (0, -1, 0))]
         # where the row ends, over a gable (made for the west end; the other half and the other end are this one turned)
-        a = [Face([(-1.8, h, 0, U(0), 0), (-1.8, h - THICK, 0, U(0), U(THICK)), (-1.8, y1 + 2.0 - THICK, 8, U(8), U(THICK)), (-1.8, y1 + 2.0, 8, U(8), 0)], 'trim', (-1, 0, 0)),
+        a = [Face([(-1.8, h - LIP, 0, U(0), U(LIP)), (-1.8, h - THICK, 0, U(0), U(THICK)), (-1.8, y1 + 2.0 - THICK, 8, U(8), U(THICK)), (-1.8, y1 + 2.0 - LIP, 8, U(8), U(LIP))], 'trim', (-1, 0, 0)),
              Face([(-.7, h - THICK, 0, U(0), U(6)), (-.7, h - THICK - 5.6, 0, U(0), U(11.6)), (-.7, y1 + 2.0 - THICK - 5.6, 8, U(8), U(11.6)), (-.7, y1 + 2.0 - THICK, 8, U(8), U(6))], 'trim', (-1, 0, 0)),
              Face([(-1.8, h - THICK, 0, 0, U(20)), (0, h - THICK, 0, 0, U(21.8)), (0, y1 + 2.0 - THICK, 8, U(8), U(21.8)), (-1.8, y1 + 2.0 - THICK, 8, U(8), U(20))], 'trim', (0, -1, .9)),
              Face([(-.7, h - THICK - 5.6, 0, 0, U(11)), (0, h - THICK - 5.6, 0, 0, U(11.7)), (0, y1 + 2.0 - THICK - 5.6, 8, U(8), U(11.7)), (-.7, y1 + 2.0 - THICK - 5.6, 8, U(8), U(11))], 'trim', (0, -1, .9)),
-             *(Face([(-1.8, b - .06, z, U(z), U(13.4)), (0, b - .06, z, U(z), U(15.2)), (0, d - .06, w_, U(w_), U(15.2)), (-1.8, d - .06, w_, U(w_), U(13.4))], 'trim', (0, 1, -.9)) for (z, b), (w_, d) in (((0, h), (8, y1 + 2.0)),)),
-             Face([(0, h, 0, 0, 16 - h), (0, 0, 0, 0, 16), (0, 0, 8, 8, 16), (0, y1 + 2.0, 8, 8, 16 - y1 - 2.0)], 'wood', (-1, 0, 0)),
+             *(Face([(-1.8, b - LIP, z, U(z), U(13.4)), (0, b - LIP, z, U(z), U(15.2)), (0, d - LIP, w_, U(w_), U(15.2)), (-1.8, d - LIP, w_, U(w_), U(13.4))], 'trim', (0, 1, -.9)) for (z, b), (w_, d) in (((0, h), (8, y1 + 2.0)),)),
+             Face([(.12, h, 0, 0, 16 - h), (.12, 0, 0, 0, 16), (.12, 0, 8, 8, 16), (.12, y1 + 2.0, 8, 8, 16 - y1 - 2.0)], 'wood', (-1, 0, 0)),
              Face([(0, h - THICK, 0, U(0), U(6)), (0, h - THICK - 5.6, 0, U(0), U(11.6)), (0, y1 + 2.0 - THICK - 5.6, 8, U(8), U(11.6)), (0, y1 + 2.0 - THICK, 8, U(8), U(6))], 'trim', (1, 0, 0)),
              Face([(-1.8, h, 0, 0, 0), (-1.8, h - THICK, 0, 0, U(THICK)), (0, h - THICK, 0, U(1.8), U(THICK)), (0, h, 0, U(1.8), 0)], 'trim', (0, 0, -1)),
              Face([(-.7, h - THICK, 0, 0, U(6)), (-.7, h - THICK - 5.6, 0, 0, U(11.6)), (0, h - THICK - 5.6, 0, U(.7), U(11.6)), (0, h - THICK, 0, U(.7), U(6))], 'trim', (0, 0, -1)),
@@ -432,8 +436,10 @@ def crest() -> list[Face]:
         out += [g.turned(turn) for g in f]
     c = w + 1.3
     for x, s in ((0, -1), (16, 1)):
-        out += [Face([(x, 8, 3.05, 3, U(6)), (x, y1, z1, 5, U(8)), (x, y1, 16 - z1, 11, U(8)), (x, 8, 12.95, 13, U(6))], 'trim', (s, 0, 0)),
-                Face([(x, top, 8 - w, 0, U(6)), (x, base, 8 - w, 0, U(12)), (x, base, 8 + w, U(2 * w), U(12)), (x, top, 8 + w, U(2 * w), U(6))], 'trim', (s, 0, 0)),
+        a, b, y = 8 - w, 8 + w, h + (8 - w) * .72                       # at these the box goes through the slopes
+        out += [*(Face([(x, 8, z0, z0, U(6)), (x, y, z1_, z1_, U(8)), (x, 8, z1_, z1_, U(6))], 'trim', (s, 0, 0)) for z0, z1_ in ((3.05, a), (12.95, b))),
+                Face([(x, base, a, 5, U(8)), (x, 8, a, 5, U(9)), (x, 8, b, 11, U(9)), (x, base, b, 11, U(8))], 'trim', (s, 0, 0)),
+                Face([(x, top - .4, a, 0, U(6.4)), (x, base, a, 0, U(12)), (x, base, b, U(2 * w), U(12)), (x, top - .4, b, U(2 * w), U(6.4))], 'trim', (s, 0, 0)),
                 Face([(x, top + .7, 8 - c, 0, 5), (x, top - .4, 8 - c, 0, 6.1), (x, top - .4, 8 + c, 2 * c, 6.1), (x, top + .7, 8 + c, 2 * c, 5)], 'copper', (s, 0, 0)),
                 Face([(x, top + 2.2, 8, c, 3.5), (x, top + .7, 8 - c, 0, 5), (x, top + .7, 8 + c, 2 * c, 5)], 'copper', (s, 0, 0))]
     for z, s in ((0, -1), (16, 1)):

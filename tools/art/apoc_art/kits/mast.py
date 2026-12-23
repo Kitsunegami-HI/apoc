@@ -169,7 +169,8 @@ class Mast:
         for n in range(4):
             with self.side(n):
                 x = w - LEG * .5
-                bar(self.s, (self.x - x, y, self.z - w - by), (self.x + x, y, self.z - w - by), (0, 0, -1), wide, name=f'{name}@{n % 2}', edge=1)
+                ends = (-x, 0, x) if x > 28 else (-x, x)                # no longer than the game likes
+                for i, (a, b) in enumerate(zip(ends, ends[1:])): bar(self.s, (self.x + a, y, self.z - w - by), (self.x + b, y, self.z - w - by), (0, 0, -1), wide, name=f'{name} {i}@{n}', edge=1)
 
     def cross(self, y0: float, w0: float, y1: float, w1: float, name: str = 'cross', cut: bool = True, wide: float = BAR, size: float = 4.2, ties: float = 0) -> None:
         """One big cross on each side, from corner to corner, with a plate where its bars meet; each bar in two pieces if {@code cut}. {@code ties}: how
@@ -203,7 +204,8 @@ class Mast:
         """Level bars from the middle of each side to the next: what one sees looking up inside."""
         for n in range(4):
             with self.side(n):
-                bar(self.s, (self.x, y, self.z - w), (self.x + w, y, self.z), (0, -1, 0), BAR * .9, 0, name=f'{name}@{n}')
+                h = y - .3 * (n % 2)                                    # one pair lies on the other
+                bar(self.s, (self.x, h, self.z - w), (self.x + w, h, self.z), (0, -1, 0), BAR * .9, 0, name=f'{name}@{n}')
 
 
 # --- The pieces ----------------------------------------------------------------------------------------------------------
@@ -328,6 +330,12 @@ def hung(s: Solid, at, stub: bool = True) -> None:
 # --- One sheet of paint for all ------------------------------------------------------------------------------------------
 
 
+def lopsided(pa: Patch) -> bool:
+    """Whether its holes would lie elsewhere in a mirror."""
+    a = np.asarray(pa.image.getchannel('A')) > 127
+    return (a != a[:, ::-1]).mean() > .04
+
+
 def shared(*solids: Solid, mats=None) -> None:
     """As {@link apoc_art.solid#together}, and more: a sheet's back shows its front's picture, and so do parts named alike up to what follows an
     {@code @} (the inner sides of four legs), or one mast alone would take a quarter of what all may. Earth is a piece of one picture everywhere."""
@@ -345,7 +353,7 @@ def shared(*solids: Solid, mats=None) -> None:
             name, *rest = pa.alike()
             key = (re.sub(r'@-?\d+', '', name.removesuffix(' back')), *rest)
             pa.twin = known.get(key)
-            if pa.twin is not None and name.endswith(' back') and pa.twin.image.getchannel('A').getextrema()[0] < 255:
+            if pa.twin is not None and name.endswith(' back') and lopsided(pa.twin):
                 key = (name, *rest)                                     # one with holes is another from behind
                 pa.twin = known.get(key)
             if pa.twin is None:
@@ -443,7 +451,7 @@ def fallen(s: Solid) -> None:
     heap(s, (14, 30, 46, 62, 80, 98, 118), (0, 12, 26, 44, 62), ((0, 0, 0, 0, 0, 0, 0), (0, 9, 24, 26, 13, 5, 0), (3, 15, 29, 27, 16, 9, 0), (0, 8, 14, 17, 12, 6, 0), (0, 0, 0, 0, 0, 0, 0)), 'front')
     s.quad([(-2, -1.5, -4), (-2, -1.5, 118), (144, -1.5, 118), (144, -1.5, -4)], 'clod', both=True, name='under')     # they are closed from below, where the mast goes on
     for x, z in ((22, 88), (120, 80)):                                  # where the other two went in
-        heap(s, (x - 20, x - 7, x + 8, x + 20), (z - 26, z - 9, z + 6, z + 26), ((0, 0, 0, 0), (0, 10, 7, 0), (0, 7, 11, 0), (0, 0, 0, 0)), f'in {x}')
+        heap(s, (x - 20, x - 7, x + 8, x + 20), (z - 25, z - 9, z + 6, z + 26), ((0, 0, 0, 0), (0, 11, 8, 0), (0, 7, 11, 0), (0, 0, 0, 0)), f'in {x}')
 
 
 def along(z: float) -> tuple[float, float]:
@@ -518,7 +526,7 @@ def steel_cable(k):
     coil = Solid('steel_cable_item', ground=False, dirt=0)              # in a slot: a coil of it, tied
     for i, (r, y) in enumerate(((5.8, 0), (6.4, 1.4), (5.6, 2.8), (6.2, 4.2))):
         ring_ = [(8 + r * math.cos(t), y + 1 + .5 * j / 10, 8 + r * math.sin(t)) for j, t in enumerate(np.linspace(i, i + 2 * math.pi, 11))]
-        coil.tube(ring_, .75, 'strand', ends=False)
+        coil.tube(ring_, .75, 'strand', ends=False, detail=.5)
     coil.bake(_mats)
     k._png('textures/block/steel_cable_item.png', coil)
     k.item('steel_cable', coil, None, 'steel_cable_item')
