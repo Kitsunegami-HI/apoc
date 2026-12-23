@@ -9,10 +9,10 @@ gson="$(ls "$cache"/modules-2/files-2.1/com.google.code.gson/gson/2.1*/*/gson-2.
 game="$cache/neoformruntime/artifacts/minecraft_1.21.1_client.jar"
 win() { command -v cygpath >/dev/null && cygpath -m "$1" || echo "$1"; }
 out="${TMPDIR:-/tmp}/apoc-preview"
-stamp="$(cksum < "$here/Preview.java" | cut -d' ' -f1)"
+stamp="$(cat "$here"/*.java | cksum | cut -d' ' -f1)"
 if [ ! -f "$out/$stamp/Preview.class" ]; then
   mkdir -p "$out/$stamp"
-  javac -encoding UTF-8 -cp "$(win "$gson")" -d "$(win "$out/$stamp")" "$(win "$here/Preview.java")"
+  javac -encoding UTF-8 -cp "$(win "$gson")" -d "$(win "$out/$stamp")" "$(win "$here/Preview.java")" "$(win "$here/Openings.java")"
 fi
 sep=':'; command -v cygpath >/dev/null && sep=';'
 exec java -Xmx${PREVIEW_MEM:-3g} -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dpreview.root="$(win "$root")" -Dpreview.game="$(win "$game")" \

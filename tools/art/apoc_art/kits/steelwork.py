@@ -583,7 +583,7 @@ def metal_catwalk(k):
         s.box((2 + i * 4 - .3, 15.0, 0), (2 + i * 4 + .3, 15.7, 16), 'steel', skip=('north', 'south'))
     for x in (0,):                                                      # a joist under every joint
         with s.only(west=True):
-            s.box((-.8, 12.2, 0), (.8, 14.3, 16), 'old', skip=('north', 'south', 'up'))
+            s.box((-.8, 12.2, 0), (.8, 14.3, 16), 'old', skip=('north', 'south'))
     for f, lo, hi in (('north', (0, 13, -.0), (16, 16.6, .7)), ('south', (0, 13, 15.3), (16, 16.6, 16))):
         with s.only(**{f: False}):
             s.box(lo, hi, 'steel', skip=('west', 'east'))

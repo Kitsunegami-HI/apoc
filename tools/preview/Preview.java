@@ -363,6 +363,7 @@ public final class Preview {
         int glow;
         double[] lo = {0, 0, 0}, hi = {1, 1, 1};
         List<String> models = new ArrayList<>();
+        List<String> alike = List.of();                                     // properties a neighbour must share to be the same block going on
         final Map<Integer, Quad[]> spill = new HashMap<>();                 // the quads that reach into the cell at an offset
 
         Baked(String state) {
@@ -411,7 +412,7 @@ public final class Preview {
             return shown.computeIfAbsent(on, k -> {
                 Baked b = new Baked(state);
                 for (int i = on.nextSetBit(0); i >= 0; i = on.nextSetBit(i + 1)) b.quads.add(quads.get(i));
-                b.glassy = glassy; b.fluid = fluid; b.models = models;
+                b.glassy = glassy; b.fluid = fluid; b.models = models; b.alike = alike;
                 b.finish();
                 b.glow = glow;
                 return b;
@@ -583,6 +584,7 @@ public final class Preview {
                 if (renderType.isEmpty() && o.has("render_type")) renderType = o.get("render_type").getAsString();
                 if (ao == null && o.has("ambientocclusion")) ao = o.get("ambientocclusion").getAsBoolean();
                 boolean kit = o.has("loader") && o.get("loader").getAsString().equals("apoc_fx:kit");
+                if (kit && o.has("alike")) b.alike = o.getAsJsonArray("alike").asList().stream().map(JsonElement::getAsString).toList();
                 if (elements == null && free == null && parts == null) {
                     if (kit && o.has("quads")) free = o.getAsJsonArray("quads");
                     if (kit && o.has("parts")) parts = o.getAsJsonArray("parts");
@@ -1151,7 +1153,8 @@ public final class Preview {
 
         private int joins(int x, int y, int z, int dx, int dy, int dz) {
             Baked a = get(x, y, z), b = get(x + dx, y + dy, z + dz);
-            return a != null && b != null && a.name.equals(b.name) && java.util.Objects.equals(a.props.get("facing"), b.props.get("facing")) ? 1 : 0;
+            return a != null && b != null && a.name.equals(b.name) && java.util.Objects.equals(a.props.get("facing"), b.props.get("facing"))
+                    && a.alike.stream().allMatch(p -> java.util.Objects.equals(a.props.get(p), b.props.get(p))) ? 1 : 0;
         }
 
         boolean solid(int x, int y, int z) {
@@ -1399,7 +1402,7 @@ public final class Preview {
             } else if (v.mode == Mode.HOLES) {
                 double grey = (r + g + b) / 3 * 0.6 + 60;
                 r = g = b = grey;
-                if (hit.back) { r = 255; g = 30; b = 20; }
+                if (hit.back && !Openings.twin(sc, hit, hx, hy, hz)) { r = 255; g = 30; b = 20; }
             }
             if (v.fogEnd > 0) {
                 double m = Math.max(0, Math.min(1, (hit.t - v.fogStart) / (v.fogEnd - v.fogStart)));
@@ -1870,6 +1873,7 @@ public final class Preview {
         jars.add(Path.of(System.getProperty("preview.game")));
         Assets assets = new Assets(roots, jars);
         if (job.has("audit")) audit(assets, job.get("audit").getAsString(), Path.of(job.get("out").getAsString()), job.has("near") ? job.get("near").getAsDouble() : 0.003);
+        else if (job.has("openings")) Openings.run(assets, job, Path.of(System.getProperty("preview.root", ".")));
         else if (job.has("scene")) scene(assets, new Baker(assets), job);
         else sheet(assets, job);
         if (!MISSING.isEmpty()) System.out.println("missing: " + MISSING);

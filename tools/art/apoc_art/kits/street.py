@@ -369,7 +369,7 @@ def _pole(sheet: int):
         lo, hi = _LET[sheet][0]
         s.cyl('y', (8, 8), POLE + .3, lo, hi, f'enamel:{_LET[sheet][1]}', on=partial(_let, sheet), name='sign', detail=2)
     elif sheet == 5:                                                    # the plate with the address: narrow, green, only on the front
-        s.box((6.1, 3, 4.6), (9.9, 15, 5.0), 'enamel:teal', only=('north', 'west', 'east', 'up', 'down'), on={'north': _address}, detail=2, name='plate')
+        s.box((6.1, 3, 4.6), (9.9, 15, 5.0), 'enamel:teal', on={'north': _address}, detail=2, name='plate')
     with s.only(down=True, every=('y', 3)):
         _strap(s, 6.4)
     with s.only(up=False):
@@ -1385,7 +1385,10 @@ def street_bench(k):
         return lambda p: (p.lift((((n * 37) % 10) / 10 - .5) * .07), [bolt(p, x, p.h / 2, .8, 'dark') for x in (4.6, p.w - 4.6)])
     for i, z in enumerate((3.2, 5.7, 8.2, 10.7)): s.box((0, 7.6, z), (16, 8.6, z + 2.1), wood, on={'up': slat(i)}, skip=('east', 'west'))
     with s.turned(('x', 14, (8, 9, 13))):
-        for i, y in enumerate((10.2, 12.9, 15.6)): s.box((0, y, 12.6), (16, y + 2.2, 13.5), wood, on={'north': slat(i + 5), 'south': slat(i + 5)}, skip=('east', 'west'))
+        for i, y in enumerate((10.2, 12.9, 15.6)):
+            s.box((0, y, 12.6), (16, y + 2.2, 13.5), wood, on={'north': slat(i + 5), 'south': slat(i + 5)}, skip=('east', 'west'))
+            for side in ('west', 'east'):
+                with s.only(**{side: False}): s.box((0, y, 12.6), (16, y + 2.2, 13.5), wood, only=(side,), hollow=True)
         def back(x): s.box((x - .6, 7, 13.5), (x + .6, 17.6, 14.3), 'iron')
         with s.only(west=False): back(2.3)
         with s.only(east=False): back(13.7)

@@ -2003,7 +2003,9 @@ def _conduit(state: str) -> Solid:
             keep = step(n * 7 + .6, d - .2, d + .2)
             p.cut(1 - keep), p.lift(np.abs(keep - p.shift(keep, .5, .5)) * .2), p.lay('#4b4358', keep * .5)
         for y0, y1 in ((0, 7), (9, 16)):
-            s.cyl('y', c, 2.9, y0, y1, 'glass', caps=(False, False), on=burst, hollow=True)
+            for i in range(8):                                          # thick, and seen from within where the near side is gone
+                (xa, za), (xb, zb) = ((8 + 2.9 * np.cos(q), 8 + 2.9 * np.sin(q)) for q in (np.pi * (i + .5) / 4, np.pi * (i + 1.5) / 4))
+                s.quad([(xb, y1, zb), (xb, y0, zb), (xa, y0, za), (xa, y1, za)], 'glass', burst, both=True, name=f'glass {i}')
         crust = Tone('#1f1c22', '#34303a', '#524b59', '#766d7c')
         cr = lambda p: (p.lay(crust, 1, .1 + p.cloud(3, 'crust', octaves=4) * .8), p.lay('#75668f', step(p.cloud(5, 'vein', octaves=3), .72, .8) * .6))
         s.cyl('y', c, 1.5, .3, 4.4, 'iron', sides=6, r2=.8, on=cr, cap=cr)
