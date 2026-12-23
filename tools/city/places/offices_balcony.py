@@ -64,7 +64,7 @@ def places():
         if look.get("ruin"):
             O.ruin(p, 15, y - 3, 14, 5.6); p.rubble(10, 9, 14, 11, y=y - 11, much=.4, big=.1); p.rubble(9, 15, 15, 15, much=.7, big=.4)
         p.marker(4, 13, 7, chance=.2)
-        O.unblock(p); O.trim(p, 9)
+        O.unblock(p); O.trim(p, 7)
         yield p
 
 

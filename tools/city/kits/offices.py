@@ -581,7 +581,7 @@ def cafe(w, d, r, find=1, on=0):
 
 EMPTIED = {"steel_bookshelf": "steel_bookshelf[condition=empty]", "medical_file_cabinet": "paper_box_stack", "customs_file_cabinet": "paper_box_stack", "crew_locker": "steel_bookshelf[condition=empty]",
            "magazine_rack": "steel_bookshelf[condition=empty]", "supermarket_shelf": "supermarket_shelf[condition=collapsed]", "cardboard_boxes": "wood_debris", "ration_box": None, "mailbox_bank": None,
-           "transit_case": "scattered_papers", "shoe_rack": None, "trash_bags": "leaf_litter"}
+           "transit_case": "scattered_papers", "shoe_rack": None, "trash_bags": "leaf_litter", "tansu": "wood_debris", "steel_footlocker": "wood_debris", "trash_cage": None}
 
 
 def trim(p, most):

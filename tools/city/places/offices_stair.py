@@ -49,7 +49,7 @@ def places():
             O.ruin(p, 0, y - 4, 14, 5.8); p.rubble(1, 9, 5, 13, y=y - 11, much=.4, big=.12); p.rubble(0, 15, 6, 15, much=.7, big=.4)
         O.unblock(p)
         p.marker(7, 7, 10, chance=.2)
-        O.trim(p, 8)
+        O.trim(p, 7)
         yield p
 
 

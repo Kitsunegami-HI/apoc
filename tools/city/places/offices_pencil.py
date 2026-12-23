@@ -128,5 +128,5 @@ def places():
             top = 6 * look["slim"]
             O.ruin(p, xb + 6, top - 4, 14, 5.7); p.rubble(xb + 1, 11, xb + 5, 12, y=top - 17, much=.4, big=.1); p.rubble(xb, 14, xb + 6, 15, much=.6, big=.4)
         p.marker(xa + 5, 13, 11, chance=.2)
-        O.trim(p, 9)
+        O.trim(p, 7)
         yield p

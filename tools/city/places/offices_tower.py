@@ -54,7 +54,7 @@ def places():
             O.ruin(p, 15, y, 13, 11.5, rag=.45, bars=.5); O.ruin(p, 9, y + 2, 14, 8, rag=.5, bars=.5)
             p.rubble(6, 9, 12, 11, y=y - 17, much=.5, big=.2); p.rubble(5, 13, 15, 15, much=.8, big=.6); p.rubble(15, 6, 15, 12, much=.8, big=.6)
         p.marker(5, 13, 9, chance=.25)
-        O.trim(p, 9)
+        O.trim(p, 8)
         yield p
 
 

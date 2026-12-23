@@ -60,7 +60,7 @@ def places():
         if look["ruin"] == "nw":
             O.ruin(p, 15, 6 * n - 5, 1, 5.2); p.rubble(10, 2, 13, 5, y=6 * n - 11, much=.45, big=.15); p.rubble(8, 0, 15, 0, much=.5, big=.2)
         p.marker(8, 13, 8, chance=.25)
-        O.unblock(p); O.trim(p, 8)
+        O.unblock(p); O.trim(p, 7)
         yield p
 
 

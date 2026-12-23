@@ -41,7 +41,7 @@ def places():
         if look.get("ruin"):
             O.ruin(p, 0, 6 * n - 5, 13, 6.4); p.rubble(1, 9, 6, 13, y=6 * n - 11, much=.4, big=.15); p.rubble(0, 15, 5, 15, much=.7, big=.4)
         p.note("closed", 0, 7, 14, 15, 6 * n - 1, 14)       # the ledge where a pane is gone
-        O.unblock(p); O.trim(p, 9)
+        O.unblock(p); O.trim(p, 7)
         yield p
 
 
