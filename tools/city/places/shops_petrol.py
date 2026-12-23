@@ -2,7 +2,7 @@
 from kits.shops import House
 from lib.canvas import E, N, S, W, Place
 
-TOWNS = {"shops": 2, "homes": 1, "outskirts": 4}
+TOWNS = {"shops": 2, "homes": 1, "edge": 4}
 
 
 def station(p, seed):

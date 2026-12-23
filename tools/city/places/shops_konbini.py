@@ -3,7 +3,7 @@ from kits.offices import ivy
 from kits.shops import House
 from lib.canvas import E, N, S, W, Place
 
-TOWNS = {"shops": 3, "homes": 3, "outskirts": 2}
+TOWNS = {"shops": 3, "homes": 3, "edge": 2}
 FRONTS = ("""
  GgGgGGGGGgG=
  GgGgGDDGGgG=

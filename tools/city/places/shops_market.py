@@ -4,7 +4,7 @@ from kits.offices import billboard, ivy
 from kits.shops import House
 from lib.canvas import E, N, S, W, Place
 
-TOWNS = {"shops": 2, "homes": 2, "outskirts": 1}
+TOWNS = {"shops": 2, "homes": 2, "edge": 1}
 
 
 def market(seed, band="mall_cladding_green", wall="town_plaster_white"):
