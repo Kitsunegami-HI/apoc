@@ -36,10 +36,11 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class RisenGameTests {
     private static final ResourceKey<DamageType> TURNING = ResourceKey.create(Registries.DAMAGE_TYPE, ApocMobs.id("gametest/turning"));
-    private static final Vec3 AT = new Vec3(8.5, 1, 4.5);
+    /** In the arena: outside a test's own ground nothing may tick. */
+    private static final Vec3 AT = new Vec3(8.5, 0, 4.5);
 
     /** A player gets up with their face and all they had, the worn worn and the held held, and nothing lies about. Killed, it leaves each thing once. */
-    @GameTest(template = MobsGameTests.EMPTY)
+    @GameTest(template = MobsGameTests.ARENA)
     public static void playersGetUp(GameTestHelper h) {
         ServerPlayer player = TestPlayers.fighter(h, AT);
         // A joining player cannot be hurt for three seconds.
@@ -87,7 +88,7 @@ public final class RisenGameTests {
     }
 
     /** Anyone else gets up as a common infected, awake. Of the infected themselves, and by any other death, nobody does. */
-    @GameTest(template = MobsGameTests.EMPTY)
+    @GameTest(template = MobsGameTests.ARENA)
     public static void othersGetUp(GameTestHelper h) {
         Pig pig = h.spawn(EntityType.PIG, AT);
         turn(h, pig);

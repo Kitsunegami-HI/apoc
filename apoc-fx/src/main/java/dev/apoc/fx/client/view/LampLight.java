@@ -17,7 +17,7 @@ import org.lwjgl.system.MemoryUtil;
 /**
  * How much light of lamps, torches and the like there is in each block round the camera, as the game has it, in a
  * texture. With the world drawn bright ({@link BrightWorld}) a lit room no longer stands out from the dark round it, and
- * what is outside a lamp's circle is to be dark only where nothing else lights it.
+ * what is outside a lamp's circle is to be dark only where nothing else lights it. The bare eye sees by it as well ({@link Darkness#lit()}).
  */
 final class LampLight {
     /** Blocks each way, and up; in whole sections. */
@@ -28,6 +28,11 @@ final class LampLight {
     private long readAt = Long.MIN_VALUE;
     private ByteBuffer bytes;
     private boolean lit;
+
+    /** Whether there is any, as last read. */
+    boolean any() {
+        return lit;
+    }
 
     Vec3 origin() {
         return new Vec3(x, y, z);

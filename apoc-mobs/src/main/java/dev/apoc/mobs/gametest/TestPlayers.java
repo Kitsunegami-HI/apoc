@@ -34,8 +34,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  */
 @EventBusSubscriber(modid = ApocMobs.MODID)
 public final class TestPlayers {
-    /** Longer than any test that uses one runs. */
-    static final int LIFETIME = 600;
+    /** Longer than any test that uses one runs (900): one taken away before its test is over leaves nobody to shoot at. */
+    static final int LIFETIME = 1200;
     private static final Map<ServerPlayer, Integer> JOINED = new HashMap<>();
 
     private TestPlayers() {}

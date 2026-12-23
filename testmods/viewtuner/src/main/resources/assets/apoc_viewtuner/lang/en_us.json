@@ -68,5 +68,6 @@
   "apoc_viewtuner.dial.glow.dazzle": "Dazzled by light",
   "apoc_viewtuner.dial.night.strength": "Strength",
   "apoc_viewtuner.dial.night.threshold": "Below brightness",
-  "apoc_viewtuner.dial.night.floor": "What is left"
+  "apoc_viewtuner.dial.night.floor": "What is left",
+  "apoc_viewtuner.dial.night.lit": "None from lamp light"
 }
