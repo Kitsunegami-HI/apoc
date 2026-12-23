@@ -396,7 +396,7 @@ public final class Plan {
     private Draw drawn(Place.Size size, int cx, int cz) {
         long dice = Patches.dice(source.seed() ^ size.cell * 0x2545F4914F6CDD1DL, cx, 61, cz);
         List<Kind> order = new ArrayList<>();
-        Holder<Biome> land = Patches.roll(dice, 0) < size.chance ? land(size, cx, cz, dice) : null;
+        Holder<Biome> land = Patches.roll(dice, 0) < size.chance && kinds.stream().anyMatch(k -> k.place.size() == size) ? land(size, cx, cz, dice) : null;
         if (land == null) return new Draw(dice, order);
         List<Kind> left = new ArrayList<>(kinds.stream().filter(k -> k.place.size() == size && k.place.weight(land) > 0).toList());
         int all = left.stream().mapToInt(k -> k.place.weight(land)).sum();

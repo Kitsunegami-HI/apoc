@@ -94,6 +94,15 @@ final class TestPlaces {
         return all;
     }
 
+    /** The yard and the walled place alone, that in every cell its kind has: with the yard for its kin or without. */
+    static Map<ResourceLocation, Place> kin(ServerLevel level, boolean kin) {
+        Map<ResourceLocation, Place> all = all(level);
+        all.keySet().retainAll(List.of(YARD, WALLED));
+        Place its = all.get(WALLED);
+        all.put(WALLED, place(level, its.size(), 10, its.site(), its.trees(), List.of(), List.of(), false, kin ? YARD : null, its.parts().toArray(Place.Part[]::new)));
+        return all;
+    }
+
     private static BlockState stone() {
         return Blocks.STONE_BRICKS.defaultBlockState();
     }

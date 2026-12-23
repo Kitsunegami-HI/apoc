@@ -194,6 +194,13 @@ public final class PlaceGameTests {
             LOG.info("{} cells of {}: {} places {}, {} ms a chunk of land, {} the median, {} the dearest", took.length, size, found.size(), kinds, ms(Arrays.stream(took).sum() / 65536), ms(took[took.length / 2]), ms(took[took.length - 1]));
             all.put(size, found);
         }
+        // What the game's asking at every chunk costs once the plan is known.
+        List<Structure> asked = TestPlaces.all(level).keySet().stream().map(id -> level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(id)).toList();
+        LevelHeightAccessor heights = LevelHeightAccessor.create(level.getMinBuildHeight(), level.getHeight());
+        int begin = 0;
+        long from = System.nanoTime();
+        for (int i = 0; i < 4096; i++) for (Structure s : asked) if (s.generate(level.registryAccess(), level.getChunkSource().getGenerator(), level.getChunkSource().getGenerator().getBiomeSource(), level.getChunkSource().randomState(), level.getStructureManager(), level.getSeed(), new ChunkPos(i / 64 - 32, i % 64 - 32), 0, heights, b -> true).isValid()) begin++;
+        LOG.info("4096 chunks asked for {} kinds: {} ms a chunk, {} places begin there", asked.size(), ms((System.nanoTime() - from) / 4096e6), begin);
         List<String> wrong = new ArrayList<>();
         if (all.get(Place.Size.LARGE).size() < 3 || all.get(Place.Size.MIDDLE).size() < 40 || all.get(Place.Size.SMALL).size() < 70) wrong.add("there are too few");
         List<Plan.Placed> every = all.values().stream().flatMap(List::stream).toList();
@@ -217,7 +224,6 @@ public final class PlaceGameTests {
                 // Of two cells side by side that begin with one kind, one has another.
                 if (p.id().equals(q.id()) && beside(p, q, p.place().size().cell) && Stream.of(p, q).allMatch(o -> plan.first(o.place().size(), Math.floorDiv(o.box().minX(), o.place().size().cell), Math.floorDiv(o.box().minZ(), o.place().size().cell)).equals(Optional.of(o.id()))))
                     wrong.add("two neighbours began with " + p.id());
-                if (p.id().equals(TestPlaces.WALLED) && q.id().equals(TestPlaces.YARD) && beside(p, q, 512)) wrong.add(p.id() + " stands near its kin");
             }
             for (Fan view : p.views()) for (Sited.Building b : plan.sited().near(box, 96)) if (view.meets(b.box(), 96)) wrong.add(b.id() + " stands in the view of " + p.id());
         }
@@ -247,6 +253,24 @@ public final class PlaceGameTests {
             Plan.test(level, TestPlaces.all(level));
         }
         h.assertTrue(wrong.isEmpty() && stay > 20, stay + " stay where they were; " + String.join("; ", wrong));
+        h.succeed();
+    }
+
+    /** Beside a yard, in its cell or one of the eight round it, there is no walled place, whose kin it is; else there would be. */
+    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    public static void noneStandsNearItsKin(GameTestHelper h) {
+        ServerLevel level = TestPlaces.level(h.getLevel().getServer(), TestLand.PLACES_OTHER);
+        try {
+            for (boolean kin : new boolean[] {false, true}) {
+                Plan plan = Plan.test(level, TestPlaces.kin(level, kin));
+                Plan.Placed yard = plan.nearest(TestPlaces.YARD, BlockPos.ZERO, 4096).orElseThrow();
+                int x = Math.floorDiv(yard.box().minX(), 512) * 2, z = Math.floorDiv(yard.box().minZ(), 512) * 2;
+                long near = IntStream.range(0, 36).filter(i -> plan.in(Place.Size.MIDDLE, x - 2 + i / 6, z - 2 + i % 6).isPresent()).count();
+                h.assertTrue(kin ? near == 0 : near > 2, near + " walled ones stand near the yard, their kin or not: " + kin);
+            }
+        } finally {
+            Plan.test(level, TestPlaces.all(level));
+        }
         h.succeed();
     }
 
