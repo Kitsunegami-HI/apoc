@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from jigsaw_writer import VoxelWorld
 from nbt_writer import big, loot_marks
-from room_plans import MEDICAL, lamps, lay, partition, put, spill
+from room_plans import MEDICAL, glaze, lamps, lay, partition, put, spill
 
 TILE_FOOT, TILE_WALL = "apoc_facility:hospital_dado_tile", "apoc_facility:clinical_tile"
 CELLAR_FOOT, CELLAR_WALL = "apoc_facility:bunker_dado_concrete", "apoc_facility:weathered_concrete"
@@ -285,9 +285,7 @@ def first_floor(w: VoxelWorld) -> None:
     wall(21, 20, 21, 26)
     w.clear_air(21, y, 23, 21, y + 1, 23)
     w.place_door(21, y, 23, "apoc_facility:hospital_swing_door", "east")
-    for z in (21, 22, 23):
-        for up in (1, 2):
-            w.set(17, y + up, z, "apoc_facility:window_ribbon", {"facing": "east", "condition": "whole" if z != 23 else "broken"})
+    glaze(w, [(17, 21), (17, 22), (17, 23)], y + 1, y + 2, gone=((17, 23),))
     big(w, "ct_scanner", 13, y, 19, "east")
     lay(w, 7, y, 16, """
         p.........
@@ -347,7 +345,7 @@ def first_floor(w: VoxelWorld) -> None:
     put(w, 33, y + 1, 11, "lab_microscope_set south")
     put(w, 30, y + 1, 18, "rugged_terminal east state=off")
     put(w, 31, y, 18, "swivel_chair west")
-    put(w, 33, y, 18, "standing_board west")
+    put(w, 33, y, 18, "biohazard_bin west")
     put(w, 29, y, 15, "wheelchair east")
     put(w, 27, y, 9, "scattered_papers south")
     put(w, 22, y + 2, 7, "quarantine_notice_board south", floor=False)
@@ -401,8 +399,7 @@ def first_floor(w: VoxelWorld) -> None:
         w.set(x, y, 19, "apoc_facility:reception_counter", {"facing": "north"})
         w.set(x, y + 2, 19, TILE_WALL)
         w.set(x, y + 3, 19, TILE_WALL)
-        if x in (49, 50, 53):
-            w.set(x, y + 1, 19, "apoc_facility:window_ribbon", {"facing": "north", "condition": "whole" if x < 53 else "broken"})
+    glaze(w, [(49, 19), (50, 19)], y + 1, y + 1)
     lay(w, 48, y, 20, """
         .........
         ........E
@@ -585,7 +582,7 @@ def second_floor(w: VoxelWorld) -> None:
         g............w..>
     """, {**MEDICAL, "m": "vital_monitor north state=broken"})
     for x, z, spec in ((21, 18, "wheeled_gurney east"), (23, 18, "clothing_rack south"), (30, 12, "wheeled_gurney south"), (29, 17, "folding_table south"),
-                       (22, 20, "scattered_papers north"), (28, 11, "scattered_papers west"), (24, 17, "standing_board south"), (20, 22, "waiting_bench east"),
+                       (22, 20, "scattered_papers north"), (28, 11, "scattered_papers west"), (24, 17, "medical_screen south"), (20, 22, "waiting_bench east"),
                        (20, 23, "waiting_bench east"), (20, 24, "waiting_bench east"), (27, 18, "paper_box_stack south"), (23, 23, "wheeled_gurney north"), (30, 23, "clothing_rack west"),
                        (30, 22, "clothing_rack west")):
         put(w, x, y, z, spec)
@@ -602,8 +599,7 @@ def second_floor(w: VoxelWorld) -> None:
             if x in door:
                 continue
             w.set(x, y, 11, TILE_FOOT)
-            for up in (1, 2):
-                w.set(x, y + up, 11, "apoc_facility:window_ribbon", {"facing": "south", "condition": "broken" if x in (45, 47, 48) else "whole"})
+            glaze(w, [(x, 11)], y + 1, y + 2, gone=((45, 11), (47, 11), (48, 11)))
     w.place_door(55, y, 11, "apoc_facility:hospital_swing_door", "south")
     w.set(55, y + 2, 11, TILE_WALL)
     lay(w, 35, y, 7, """
@@ -660,9 +656,7 @@ def second_floor(w: VoxelWorld) -> None:
     # Operating theatre (X=43..56, Z=32..42): wash on the left of the glass, cut on the right
     w.fill(43, 7, 32, 56, 7, 42, "apoc_facility:cleanroom_floor_tile")
     wall(47, 32, 47, 42)
-    for z in (33, 34, 35, 36):
-        for up in (1, 2):
-            w.set(47, y + up, z, "apoc_facility:window_ribbon", {"facing": "west", "condition": "broken" if z == 36 else "whole"})
+    glaze(w, [(47, z) for z in (33, 34, 35, 36)], y + 1, y + 2, gone=((47, 36),))
     w.clear_air(47, y, 39, 47, y + 1, 40)
     w.place_double_swing_door(47, y, 39, "east")
     lay(w, 43, y, 32, """
@@ -740,7 +734,7 @@ def third_floor(w: VoxelWorld) -> None:
           "H": "floor_cushion north", "l": "low_table north", "t": "mess_table south", "b": "mess_bench south", "R": "radio_station east", "h": "swivel_chair north",
           "K": "supply_pallet west", "F": "field_stove north state=off", "z": "sleeping_bag south", "C": "crate_stack"})
     put(w, 7, y, 22, "transit_case east", loot_marks(base=24))                                          # Unlocked #28
-    put(w, 17, y, 12, "standing_board west")
+    put(w, 17, y + 1, 12, "military_bulletin_board west", floor=False)
     put(w, 12, y + 2, 25, "quarantine_notice_board north", floor=False)
     put(w, 13, y, 22, "scattered_papers east")
     put(w, 11, y, 21, "ash_scorch_decal north")
@@ -834,7 +828,7 @@ def third_floor(w: VoxelWorld) -> None:
         K...........
         Kr....w..s.P
     """, {"P": "planter north", "v": "folding_chair south", "^": "folding_chair north", ">": "folding_chair east", "T": "mess_table south", "M": "mess_table south",
-          "K": "paper_box_stack east", "r": "radio_station north", "w": "wheelchair north", "s": "standing_board north"})
+          "K": "paper_box_stack east", "r": "radio_station north", "w": "wheelchair north", "s": "steel_bookshelf north condition=empty"})
     put(w, 23, y + 1, 37, "rugged_terminal north state=off")
     put(w, 25, y + 1, 38, "paper_box_stack west")
     put(w, 22, y + 2, 42, "briefing_board north", floor=False)

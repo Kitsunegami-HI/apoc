@@ -93,6 +93,13 @@ def partition(w, x0: int, z0: int, x1: int, z1: int, y0: int, y1: int, foot: str
                     w.set(x, y, z, foot if y == y0 else wall)
 
 
+def glaze(w, cells: list[tuple[int, int]], y0: int, y1: int, gone: tuple = ()) -> None:
+    """Panes one sees through, from ``y0`` to ``y1`` over each (x, z); those in ``gone`` have been knocked out."""
+    for x, z in cells:
+        for y in range(y0, y1 + 1):
+            w.set(x, y, z, AIR if (x, z) in gone else "apoc_facility:mall_storefront_glass")
+
+
 def lamps(w, y: int, at: list[tuple], name: str = "cleanroom_light_panel", facing: str = "north") -> None:
     """Lamps under a ceiling, each (x, z) or (x, z, state): on, off, or broken, which flickers."""
     for x, z, *state in at:

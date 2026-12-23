@@ -19,6 +19,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from bio_lab_rooms import clean_tier, cover_clinic, gallery_tier, panel_the_rock  # noqa: E402
 from jigsaw_writer import VoxelWorld, export_jigsaw_tiles  # noqa: E402
 from nbt_writer import THEMES, loot_marks  # noqa: E402
 
@@ -119,7 +120,7 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int]]:
                 tile = t["gravel"] if (x + z) % 6 == 0 else (t["path_edge"] if ax > 0.84 or az > 0.84 else t["path_main"])
                 w.set(x, 0, z, tile)
                 w.fill(x, -2, z, x, -1, z, t["ground_native"] if variant == "desert" else "minecraft:dirt")
-    w.fill(10, 0, 22, 27, 0, 29, "minecraft:gray_concrete")
+    w.fill(10, 0, 22, 27, 0, 29, "apoc_facility:asphalt_road")
 
     # Cover Clinic shell (X=6..24, Z=5..20, walk Y=2..5, roof Y=6)
     w.fill(6, 0, 5, 24, 1, 20, t["wall_accent"])
@@ -175,14 +176,6 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int]]:
     w.set(3, 1, 12, "apoc_facility:fuel_jerrycan", {"facing": "west"})
     w.assert_generator_clearance(3, 1, 14, "west")
 
-    # Cover Clinic interior & Cleanroom Airlock Entry to Underground Stair
-    w.set(9, 2, 18, "apoc_facility:reception_counter", {"facing": "east"})
-    w.set(9, 3, 18, "apoc_facility:rugged_terminal", {"facing": "east", "state": "on"})
-    w.set(7, 2, 18, "apoc_facility:medical_file_cabinet", {"facing": "east"}, loot_marks(base=16))   # Unlocked #2
-    w.set(8, 2, 8, "apoc_facility:pharmacy_glass_cabinet", {"facing": "south", "condition": "stocked"}, loot_marks(base=18))  # #3
-    w.set(9, 2, 8, "apoc_facility:crash_cart", {"facing": "south"}, loot_marks(base=16))              # Unlocked #4
-    w.set(18, 2, 8, "apoc_facility:steel_wardrobe", {"facing": "south"}, loot_marks(base=16))         # Unlocked #5
-    w.set(14, 5, 14, "apoc_facility:cleanroom_light_panel", {"facing": "south", "state": "on"})
     w.set(18, 4, 13, "apoc_facility:hospital_wayfinding_sign", {"facing": "west", "symbol": "biolab"})
 
     # Surface -> B1 Cleanroom Airlock Entry Wall (stairs placed after B1 spine carving below)
@@ -224,63 +217,21 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int]]:
     # Decon Spine along X=12..24 Z=22..26
     for dx in (14, 18):
         w.fill(dx, -10, 23, dx, -10, 25, "apoc_facility:decon_shower_frame", {"facing": "east"})
-    w.fill(23, -10, 23, 23, -9, 25, "apoc_facility:quarantine_strip_curtain", {"facing": "east"})
-    w.set(10, -10, 26, "apoc_facility:hazmat_rack", {"facing": "north"})
-    w.set(12, -10, 26, "apoc_facility:hazmat_rack", {"facing": "north"})
-    w.set(10, -10, 22, "apoc_facility:scrub_sink", {"facing": "south"})
-    w.set(18, -10, 22, "apoc_facility:autoclave_sterilizer", {"facing": "south"})
-
-    for lx in (11, 16, 30, 44, 52):
-        w.set(lx, -6, 24, "apoc_facility:cleanroom_light_panel", {"facing": "east", "state": "on"})
-    for lz in (12, 20, 36, 48):
-        w.set(30, -6, lz, "apoc_facility:cleanroom_light_panel", {"facing": "south", "state": "on"})
-
+    w.fill(23, -10, 22, 23, -8, 26, "apoc_facility:quarantine_strip_curtain", {"facing": "east"})
     # B1 SW Microscopy, Culture & Medical Surgery Wing (tile_0_1_1: X=7..25, Z=33..55)
     _carve_cleanroom(w, 7, 33, 25, 55, walk_y=-10, height=5)
     w.clear_air(26, -10, 40, 26, -8, 41)
     w.place_airlock_2x3(26, -10, 40, "east")
-    # Microscopy lab island (Z=35..41)
-    for mx in (10, 12, 14):
-        w.set(mx, -10, 35, "apoc_facility:reception_counter", {"facing": "south"})
-        w.set(mx, -9, 35, "apoc_facility:lab_microscope_set", {"facing": "south"})
-    for cx in (16, 18):
-        w.set(cx, -10, 35, "apoc_facility:reception_counter", {"facing": "south"})
-        w.set(cx, -9, 35, "apoc_facility:lab_centrifuge", {"facing": "south"})
-    w.set(22, -10, 34, "apoc_facility:biosafety_cabinet", {"facing": "south", "state": "on"})
-    w.set(24, -10, 34, "apoc_facility:biosafety_cabinet", {"facing": "south", "state": "on"})
-    w.set(8, -10, 34, "apoc_facility:bio_incubator", {"facing": "south", "state": "on"})
-    w.set(8, -10, 37, "apoc_facility:cryo_dewar", {"facing": "east"})
-    w.set(8, -10, 39, "apoc_facility:cryo_dewar", {"facing": "east"})
     # Surgery & containment observation bay (X=8..16, Z=46..54)
     for y in range(-10, -5):
         w.fill(16, y, 45, 16, y, 55, "apoc_facility:cleanroom_wall_panel")
         w.fill(7, y, 45, 16, y, 45, "apoc_facility:cleanroom_wall_panel")
     w.clear_air(16, -10, 48, 16, -9, 49)
     w.place_double_swing_door(16, -10, 49, "west")
-    w.place_military_bed(10, -10, 49, "east")  # -> apoc_medical:surgery_bed
-    w.set(10, -6, 49, "apoc_facility:surgical_lamp", {"facing": "east", "state": "on"})
-    w.set(10, -10, 51, "apoc_facility:vital_monitor", {"facing": "north", "state": "on"})
-    w.set(8, -10, 54, "apoc_facility:scrub_sink", {"facing": "north"})
-    # B1 Unlocked Containers #6..#12
-    w.set(13, -10, 54, "apoc_facility:crash_cart", {"facing": "north"}, loot_marks(base=22))               # #6
-    w.set(8, -10, 43, "apoc_facility:medical_refrigerator", {"facing": "east"}, loot_marks(base=22))      # #7
-    w.set(24, -10, 48, "apoc_facility:pharmacy_glass_cabinet", {"facing": "west", "condition": "stocked"}, loot_marks(base=22))  # #8
-    w.set(24, -10, 51, "apoc_facility:medical_file_cabinet", {"facing": "west"}, loot_marks(base=20))     # #9
-    w.set(20, -10, 54, "apoc_facility:first_aid_kit", {"facing": "north"}, loot_marks(base=20))           # #10
-    w.set(18, -10, 54, "apoc_facility:biohazard_bin", {"facing": "north"})
-    w.set(15, -6, 39, "apoc_facility:cleanroom_light_panel", {"facing": "south", "state": "on"})
-    w.set(20, -6, 48, "apoc_facility:cleanroom_light_panel", {"facing": "south", "state": "on"})
-
     # B1 SE Cryo & Culture Wing (tile_1_1_1: X=39..55, Z=33..40)
     _carve_cleanroom(w, 39, 33, 55, 40, walk_y=-10, height=5)
     w.clear_air(38, -10, 35, 38, -9, 36)
     w.place_double_swing_door(38, -10, 35, "east")
-    w.set(42, -10, 34, "apoc_facility:bio_incubator", {"facing": "south", "state": "on"})
-    w.set(44, -10, 34, "apoc_facility:biosafety_cabinet", {"facing": "south", "state": "on"})
-    w.set(53, -10, 34, "apoc_facility:medical_refrigerator", {"facing": "west"}, loot_marks(base=22))     # #11
-    w.set(53, -10, 38, "apoc_facility:transit_case", {"facing": "west"}, loot_marks(base=22))             # #12
-    w.set(46, -6, 36, "apoc_facility:cleanroom_light_panel", {"facing": "east", "state": "on"})
-
     # Vault #1: B1 Reagent Storeroom (tile_1_1_0: X=42..50, Y=-12..-6, Z=8..15, STORAGE key)
     w.build_locked_vault(42, -12, 8, 50, -6, 15)
     w.clear_air(42, -10, 17, 50, -7, 21)  # Approach alcove North of B1 Spine Z=22..26
@@ -344,35 +295,11 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int]]:
         w.fill(29, -27, jz, 37, -27, jz, "apoc_facility:cleanroom_floor_tile")
         w.clear_air(29, -26, jz, 37, -20, jz)
 
-    # 8 Towering Bio-Specimen Tanks down Grand Specimen Gallery + Inspection Catwalk + Breached Containment Bay!
-    for tx in (25, 30, 36, 42):
-        w.place_specimen_tank(tx, -26, 39, "south", state="on")
-        w.place_specimen_tank(tx, -26, 49, "north", state="on")
-        w.set(tx + 1, -26, 39, "apoc_facility:cryo_dewar", {"facing": "south"})
-        w.set(tx - 1, -26, 49, "apoc_facility:rugged_terminal", {"facing": "north", "state": "on"})
     # Overhead Specimen Gallery Inspection Catwalk (Y=-22 deck walk=-21, stairs on East X=48..52)
-    w.fill(24, -22, 43, 47, -22, 45, "minecraft:iron_block")
+    w.fill(24, -22, 43, 47, -22, 45, "apoc_facility:deck_plate")
     w.add_roof_railing(24, -21, 43, 47, 45, "apoc_facility:cleanroom_wall_panel", skip_cells={(47, 44)})
     _add_stair_z(w, 48, 39, -26, 5, "south", "apoc_facility:clinical_tile_stairs", "apoc_facility:cleanroom_wall_panel", head_top=-19)
     w.fill(47, -22, 44, 48, -22, 44, "apoc_facility:cleanroom_floor_tile")
-
-    # Breached Containment Bay (X=49..54, Z=46..53): broken glass, body bags, blood trail, red beacon
-    w.place_specimen_tank(52, -26, 52, "west", state="broken")
-    w.set(50, -26, 52, "apoc_facility:broken_glass_debris", {"facing": "west"})
-    w.set(51, -26, 50, "apoc_facility:body_bag", {"facing": "north"})
-    w.set(50, -26, 49, "apoc_facility:blood_decal", {"amount": "3"})
-    w.set(49, -26, 49, "apoc_facility:blood_decal", {"amount": "2"})
-    w.set(54, -24, 50, "apoc_facility:emergency_beacon", {"facing": "west", "state": "on"})
-    # B2 Unlocked Containers #13..#17
-    w.set(53, -26, 36, "apoc_facility:medical_refrigerator", {"facing": "west"}, loot_marks(base=26))       # #13
-    w.set(53, -26, 38, "apoc_facility:pharmacy_glass_cabinet", {"facing": "west", "condition": "stocked"}, loot_marks(base=25))  # #14
-    w.set(22, -26, 53, "apoc_facility:transit_case", {"facing": "north"}, loot_marks(base=28))              # #15
-    w.set(22, -26, 35, "apoc_facility:biosafety_cabinet", {"facing": "east", "state": "on"})
-    w.set(22, -26, 37, "apoc_facility:crash_cart", {"facing": "east"}, loot_marks(base=26))                 # #16
-    w.set(14, -26, 23, "apoc_facility:first_aid_kit", {"facing": "south"}, loot_marks(base=24))             # #17
-    for lx in (24, 30, 36, 42, 48):
-        w.set(lx, -20, 38, "apoc_facility:cleanroom_light_panel", {"facing": "south", "state": "on"})
-        w.set(lx, -20, 50, "apoc_facility:cleanroom_light_panel", {"facing": "north", "state": "on"})
 
     # Vault #3: B2 Cryo Pathogen Synthesis Vault (tile_1_0_0: X=42..50, Y=-28..-21, Z=8..16, Red Keycard)
     w.build_locked_vault(42, -28, 8, 50, -21, 16)
@@ -424,7 +351,13 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int]]:
     w.set(15, -26, 46, "apoc_facility:equipment_crate", {"facing": "south"}, loot_marks(base=48, lock="apoc_facility:magitech_containment"))  # L18
     w.set(15, -26, 52, "apoc_facility:transit_case", {"facing": "north"}, loot_marks(base=50, lock="apoc_facility:magitech_containment"))     # L19
 
-    # --- 5. Audit Global 64x46x64 World Before Jigsaw Slicing ------------------------------------------------
+    # --- 5. The rooms ---------------------------------------------------------------------------------------
+    panel_the_rock(w)
+    cover_clinic(w)
+    clean_tier(w)
+    gallery_tier(w)
+
+    # --- 6. Audit Global 64x46x64 World Before Jigsaw Slicing ------------------------------------------------
     unlocked_cnt, locked_cnt = w.audit(
         locked_seeds=[(46, -10, 11), (46, -10, 45), (46, -26, 12), (13, -26, 48)],
         entrance_seed=(13, 1, 27),
