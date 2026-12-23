@@ -152,6 +152,16 @@ public final class CoastalStructureGameTests {
     /** A pier whose shore is town land stands on another, or nowhere. */
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
     public static void coastalStructuresKeepOutOfTowns(GameTestHelper h) {
+        keepsOff(h, "a town", StandInTowns::with);
+    }
+
+    /** The same where a highway runs over the shore. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void coastalStructuresKeepOffHighways(GameTestHelper h) {
+        keepsOff(h, "a highway", StandInTowns::withRoad);
+    }
+
+    private static void keepsOff(GameTestHelper h, String what, StandInTowns.Taking taking) {
         RegistryAccess registries = h.getLevel().registryAccess();
         ChunkGenerator land = registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.NORMAL).value().overworld().orElseThrow().generator();
         Structure pier = registries.registryOrThrow(Registries.STRUCTURE).get(ApocFacility.id("fishing_pier"));
@@ -161,13 +171,13 @@ public final class CoastalStructureGameTests {
         ChunkPos at = new ChunkPos(-36, 6);
         Supplier<StructureStart> site = () -> pier.generate(registries, land, land.getBiomeSource(), random, h.getLevel().getStructureManager(), WORLD_SEED, at, 0, heights, biome -> true);
         StructureStart start = site.get();
-        h.assertTrue(start.isValid(), "no pier stands at " + at + ", town or not");
-        ChunkPos town = new ChunkPos(start.getBoundingBox().getCenter());
-        StandInTowns.with(land, town::equals, () -> {
+        h.assertTrue(start.isValid(), "no pier stands at " + at + ", with or without " + what);
+        ChunkPos taken = new ChunkPos(start.getBoundingBox().getCenter());
+        taking.with(land, taken::equals, () -> {
             StructureStart moved = site.get();
-            h.assertTrue(!moved.isValid() || !moved.getBoundingBox().intersects(town.getMinBlockX(), town.getMinBlockZ(), town.getMaxBlockX(), town.getMaxBlockZ()), "a pier stands on the town at " + town);
+            h.assertTrue(!moved.isValid() || !moved.getBoundingBox().intersects(taken.getMinBlockX(), taken.getMinBlockZ(), taken.getMaxBlockX(), taken.getMaxBlockZ()), "a pier stands on " + what + " at " + taken);
         });
-        StandInTowns.with(land, c -> true, () -> h.assertTrue(!site.get().isValid(), "a pier stands in the middle of a town at " + at));
+        taking.with(land, c -> true, () -> h.assertTrue(!site.get().isValid(), "with nothing round it but " + what + " a pier stands at " + at));
         h.succeed();
     }
 
