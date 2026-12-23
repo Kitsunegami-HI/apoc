@@ -22,12 +22,13 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
+import net.neoforged.neoforge.common.Tags;
 
 /**
  * The land next to a town, which The Lost Cities raises and lowers to the height of its streets, after the grass was
  * laid: the bed of a river comes up as bare earth, and a hill is cut off as a cliff. The earth gets its grass back, and
  * where it drops by more than a man's height it is held by a wall. What is still bare is mostly grown over. In the town,
- * the wall between a yard and a lower street gets a kerb.
+ * all of the drop from one level to another is walled.
  */
 public final class TownBanks extends Feature<TownBanks.Banks> {
     /**
@@ -66,7 +67,7 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
         // The Lost Cities raises the heights the game keeps of a chunk but never lowers them: where it has cut a hill away
         // they are of the hill, for us as for the grass and the trees still to come.
         Heightmap.primeHeightmaps(level.getChunk(here.x, here.z), HEIGHTS);
-        boolean any = town(of, towns, here) && kerb(level, of, context.config().wall, here);
+        boolean any = town(of, towns, here) && hold(level, of, context.config().wall, here);
         // A drop at a chunk's edge is seen to by whichever of the two is made last, as in TownDressing.
         for (int x = here.getMinBlockX() - 1; x <= here.getMaxBlockX() + 1; x++) for (int z = here.getMinBlockZ() - 1; z <= here.getMaxBlockZ() + 1; z++) {
             ChunkPos chunk = new ChunkPos(x >> 4, z >> 4);
@@ -91,17 +92,22 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
         return any;
     }
 
-    /** The Lost Cities walls the drop between two levels of a town up to the yard on top of it, whose earth would show over the wall. */
-    private static boolean kerb(WorldGenLevel level, IDimensionInfo of, BlockState wall, ChunkPos here) {
+    /**
+     * The Lost Cities walls the drop between two levels of a town for a few blocks only, from under the upper one: further
+     * down the hill would show, and on top the earth of a yard.
+     */
+    private static boolean hold(WorldGenLevel level, IDimensionInfo of, BlockState wall, ChunkPos here) {
         Lot lot = Lot.of(level, of, here);
-        if (!lot.town() || lot.building() || lot.road()) return false;
+        if (!lot.town()) return false;
+        boolean yard = !lot.building() && !lot.road();
         boolean any = false;
         for (Direction side : Direction.Plane.HORIZONTAL) {
             Lot next = Lot.of(level, of, new ChunkPos(here.x + side.getStepX(), here.z + side.getStepZ()));
             if (!next.town() || next.ground() >= lot.ground()) continue;
-            for (int i = 0; i < 16; i++) {
-                BlockPos at = here.getBlockAt(side.getStepX() == 0 ? i : side.getStepX() > 0 ? 15 : 0, lot.ground(), side.getStepZ() == 0 ? i : side.getStepZ() > 0 ? 15 : 0);
-                if (level.getBlockState(at).isCollisionShapeFullBlock(level, at)) any |= level.setBlock(at, wall, Block.UPDATE_CLIENTS);
+            for (int i = 0; i < 16; i++) for (int y = next.ground() + 1; y <= lot.ground(); y++) {
+                BlockPos at = here.getBlockAt(side.getStepX() == 0 ? i : side.getStepX() > 0 ? 15 : 0, y, side.getStepZ() == 0 ? i : side.getStepZ() > 0 ? 15 : 0);
+                BlockState state = level.getBlockState(at);
+                if (earth(state) || yard && y == lot.ground() && state.isCollisionShapeFullBlock(level, at)) any |= level.setBlock(at, wall, Block.UPDATE_CLIENTS);
             }
         }
         return any;
@@ -138,6 +144,6 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
 
     private static boolean earth(BlockState state) {
         return state.is(BlockTags.DIRT) || state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(BlockTags.SAND) || state.is(Blocks.GRAVEL) || state.is(Blocks.CLAY)
-                || state.is(Blocks.SANDSTONE) || state.is(BlockTags.TERRACOTTA);
+                || state.is(Blocks.SANDSTONE) || state.is(BlockTags.TERRACOTTA) || state.is(Tags.Blocks.ORES);
     }
 }

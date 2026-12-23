@@ -275,6 +275,21 @@ public final class BuiltTownGameTests {
                 }
             }
         }
+        IDimensionInfo of = Towns.of(level);
+        int held = 0;
+        for (ChunkPos c : look(level, TestTown.nearest(level))) for (Direction side : Direction.Plane.HORIZONTAL) {
+            ChunkPos n = new ChunkPos(c.x + side.getStepX(), c.z + side.getStepZ());
+            if (!TownQuery.get().isTown(level, c) || !TownQuery.get().isTown(level, n)) continue;
+            int high = BuildingInfo.getBuildingInfo(new ChunkCoord(of.getType(), c.x, c.z), of).getCityGroundLevel(), low = BuildingInfo.getBuildingInfo(new ChunkCoord(of.getType(), n.x, n.z), of).getCityGroundLevel();
+            for (int i = 0; i < 16; i++) for (int y = low + 1; y <= high; y++) {
+                BlockPos at = c.getBlockAt(side.getStepX() == 0 ? i : side.getStepX() > 0 ? 15 : 0, y, side.getStepZ() == 0 ? i : side.getStepZ() > 0 ? 15 : 0);
+                BlockState state = level.getBlockState(at);
+                if (state.is(BlockTags.DIRT) || state.is(BlockTags.BASE_STONE_OVERWORLD)) loose.add(at.toShortString() + " in town");
+                else if (state.is(wall)) held++;
+            }
+        }
+        LOG.info("Between the levels of the town: {} blocks of wall", held);
+        h.assertTrue(held > 100, "between the levels of the town are " + held + " blocks of wall");
         LOG.info("Round the town: {} columns, {} of bare earth, {} of a wrong height; {} drops with {} blocks of wall, {} of ivy, and loose at {}", ground, bare, wrong, drops, walls, green, loose);
         h.assertTrue(ground > 2000 && walls > 0 && green > 0, ground + " columns by the town, " + walls + " blocks of wall, " + green + " of ivy");
         h.assertTrue(bare * 500 < ground && wrong == 0, bare + " columns of bare earth, " + wrong + " of a wrong height");
