@@ -1,0 +1,6 @@
+{"xsize": 16, "zsize": 16, "meta": [{"key": "dontconnect", "boolean": true}],
+ "slices": [
+  ["                ", "                ", "                ", "                ", "                ", "                ", "  sssssss3333333", "ḧ sssssss3     3", "ḧ sssssss3     3", "ḧ sssssss3     3", "ḧ sssssss3     3", "ḧ sssssss3     3", "  sssssss3     3", "  sssssss3333333", "           R    ", "                "],
+  ["                ", "                ", "                ", "                ", "                ", "                ", "  tttttttsssssss", "3        sssssss", "3        sssssss", "3        sssssss", "3     uv sssssss", "3     wx sssssss", "         sssssss", "  yyyyyyysssssss", "           R    ", "                "],
+  ["                ", "                ", "                ", "                ", "                ", "                ", "         ttttttt", "                ", "                ", "                ", "      z{        ", "      ¢£    ¡   ", "                ", "                ", "                ", "                "]
+ ]}

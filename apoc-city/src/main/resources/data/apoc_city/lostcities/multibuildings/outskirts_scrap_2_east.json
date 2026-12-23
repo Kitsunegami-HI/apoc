@@ -1,0 +1,10 @@
+{
+ "dimx": 1,
+ "dimz": 2,
+ "buildings": [
+  [
+   "apoc_city:outskirts_scrap_2_east/lot_00",
+   "apoc_city:outskirts_scrap_2_east/lot_01"
+  ]
+ ]
+}

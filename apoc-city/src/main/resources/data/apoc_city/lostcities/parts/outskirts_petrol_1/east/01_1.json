@@ -1,0 +1,5 @@
+{"xsize": 16, "zsize": 16, "meta": [{"key": "dontconnect", "boolean": true}],
+ "slices": [
+  ["    ossss       ", "    osssss      ", "    ossssss     ", "    ossssssso   ", "    ossssssso   ", "    ossssssso   ", "    ossssssso   ", "    ossssssso   ", "    ossssssso   ", "    ossssssso   ", "    ossssssso   ", "    ossssssso   ", "    ossssssso   ", "    ossssssso   ", "    ooooooooo   ", "                "],
+  ["    ,sssss      ", "    ,ssssss     ", "    ,ssssss     ", "    ,ssssss ,   ", "    ,sssssss,   ", "    ,sssssss,   ", "    ,sssssss,   ", "    ,sssssss,   ", "    ,sssssss,   ", "    ,sssssss,   ", "    ,sssssss,   ", "    ,sssssss,   ", "    ,sssssss,   ", "    ,sssssss,   ", "    ,,,,,,,,,   ", "                "]
+ ]}

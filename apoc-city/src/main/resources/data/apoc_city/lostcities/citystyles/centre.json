@@ -188,6 +188,182 @@
  "selectors": {
   "buildings": [
    {
+    "factor": 1.3333,
+    "value": "apoc_city:offices_balcony_1_south"
+   },
+   {
+    "factor": 1.3333,
+    "value": "apoc_city:offices_balcony_2_south"
+   },
+   {
+    "factor": 1.3333,
+    "value": "apoc_city:offices_balcony_3_south"
+   },
+   {
+    "factor": 0.6667,
+    "value": "apoc_city:offices_bank_1_south"
+   },
+   {
+    "factor": 0.6667,
+    "value": "apoc_city:offices_bank_2_south"
+   },
+   {
+    "factor": 0.6667,
+    "value": "apoc_city:offices_bank_3_south"
+   },
+   {
+    "factor": 1.6667,
+    "value": "apoc_city:offices_curtain_1_south"
+   },
+   {
+    "factor": 1.6667,
+    "value": "apoc_city:offices_curtain_2_south"
+   },
+   {
+    "factor": 1.6667,
+    "value": "apoc_city:offices_curtain_3_south"
+   },
+   {
+    "factor": 1.0,
+    "value": "apoc_city:offices_hotel_1_south"
+   },
+   {
+    "factor": 1.0,
+    "value": "apoc_city:offices_hotel_2_south"
+   },
+   {
+    "factor": 1.0,
+    "value": "apoc_city:offices_hotel_3_south"
+   },
+   {
+    "factor": 0.5,
+    "value": "apoc_city:offices_koban_1_south"
+   },
+   {
+    "factor": 0.5,
+    "value": "apoc_city:offices_koban_2_south"
+   },
+   {
+    "factor": 0.5,
+    "value": "apoc_city:offices_koban_3_south"
+   },
+   {
+    "factor": 1.5,
+    "value": "apoc_city:offices_pencil_1_south"
+   },
+   {
+    "factor": 1.5,
+    "value": "apoc_city:offices_pencil_2_south"
+   },
+   {
+    "factor": 1.5,
+    "value": "apoc_city:offices_pencil_3_south"
+   },
+   {
+    "factor": 1.5,
+    "value": "apoc_city:offices_pencil_4_south"
+   },
+   {
+    "factor": 0.5,
+    "value": "apoc_city:offices_post_1_south"
+   },
+   {
+    "factor": 0.5,
+    "value": "apoc_city:offices_post_2_south"
+   },
+   {
+    "factor": 0.5,
+    "value": "apoc_city:offices_post_3_south"
+   },
+   {
+    "factor": 0.75,
+    "value": "apoc_city:offices_stair_1_south"
+   },
+   {
+    "factor": 0.75,
+    "value": "apoc_city:offices_stair_2_south"
+   },
+   {
+    "factor": 0.75,
+    "value": "apoc_city:offices_stair_3_south"
+   },
+   {
+    "factor": 0.75,
+    "value": "apoc_city:offices_stair_4_south"
+   },
+   {
+    "factor": 1.75,
+    "value": "apoc_city:offices_strip_1_south"
+   },
+   {
+    "factor": 1.75,
+    "value": "apoc_city:offices_strip_2_south"
+   },
+   {
+    "factor": 1.75,
+    "value": "apoc_city:offices_strip_3_south"
+   },
+   {
+    "factor": 1.75,
+    "value": "apoc_city:offices_strip_4_south"
+   },
+   {
+    "factor": 0.8333,
+    "value": "apoc_city:offices_tower_1_south"
+   },
+   {
+    "factor": 0.8333,
+    "value": "apoc_city:offices_tower_2_south"
+   },
+   {
+    "factor": 0.8333,
+    "value": "apoc_city:offices_tower_3_south"
+   },
+   {
+    "factor": 0.3333,
+    "value": "apoc_city:outskirts_petrol_2_south"
+   },
+   {
+    "factor": 0.5,
+    "value": "apoc_city:outskirts_ruin_1_south"
+   },
+   {
+    "factor": 0.5,
+    "value": "apoc_city:outskirts_ruin_2_south"
+   },
+   {
+    "factor": 0.5,
+    "value": "apoc_city:outskirts_ruin_3_south"
+   },
+   {
+    "factor": 0.5,
+    "value": "apoc_city:outskirts_ruin_4_south"
+   },
+   {
+    "factor": 0.5,
+    "value": "apoc_city:outskirts_ruin_5_south"
+   },
+   {
+    "factor": 0.5,
+    "value": "apoc_city:outskirts_ruin_6_south"
+   },
+   {
+    "factor": 0.5,
+    "value": "apoc_city:outskirts_ruin_7_south"
+   },
+   {
+    "factor": 0.5,
+    "value": "apoc_city:outskirts_ruin_8_south"
+   },
+   {
+    "factor": 0.25,
+    "value": "apoc_city:outskirts_site_1_south"
+   },
+   {
+    "factor": 0.25,
+    "value": "apoc_city:outskirts_site_3_south"
+   },
+   {
     "factor": 0.3333,
     "value": "apoc_city:shop_pair_1_south"
    },
@@ -210,9 +386,317 @@
    {
     "factor": 0.3333,
     "value": "apoc_city:shop_pair_6_south"
+   },
+   {
+    "factor": 0.3333,
+    "value": "apoc_city:shops_broken_1_south"
+   },
+   {
+    "factor": 0.3333,
+    "value": "apoc_city:shops_broken_2_south"
+   },
+   {
+    "factor": 0.3333,
+    "value": "apoc_city:shops_broken_3_south"
+   },
+   {
+    "factor": 0.3333,
+    "value": "apoc_city:shops_cafe_1_south"
+   },
+   {
+    "factor": 0.3333,
+    "value": "apoc_city:shops_cafe_2_south"
+   },
+   {
+    "factor": 0.3333,
+    "value": "apoc_city:shops_cafe_3_south"
+   },
+   {
+    "factor": 0.6667,
+    "value": "apoc_city:shops_chemist_1_south"
+   },
+   {
+    "factor": 0.6667,
+    "value": "apoc_city:shops_chemist_2_south"
+   },
+   {
+    "factor": 0.6667,
+    "value": "apoc_city:shops_chemist_3_south"
+   },
+   {
+    "factor": 0.5,
+    "value": "apoc_city:shops_clinic_1_south"
+   },
+   {
+    "factor": 0.5,
+    "value": "apoc_city:shops_clinic_2_south"
+   },
+   {
+    "factor": 0.75,
+    "value": "apoc_city:shops_corner_1_south"
+   },
+   {
+    "factor": 0.75,
+    "value": "apoc_city:shops_corner_2_south"
+   },
+   {
+    "factor": 0.75,
+    "value": "apoc_city:shops_corner_3_south"
+   },
+   {
+    "factor": 0.75,
+    "value": "apoc_city:shops_corner_4_south"
+   },
+   {
+    "factor": 0.3333,
+    "value": "apoc_city:shops_inn_1_south"
+   },
+   {
+    "factor": 0.3333,
+    "value": "apoc_city:shops_inn_2_south"
+   },
+   {
+    "factor": 0.3333,
+    "value": "apoc_city:shops_inn_3_south"
+   },
+   {
+    "factor": 1.0,
+    "value": "apoc_city:shops_mansion_1_south"
+   },
+   {
+    "factor": 1.0,
+    "value": "apoc_city:shops_mansion_2_south"
+   },
+   {
+    "factor": 1.0,
+    "value": "apoc_city:shops_mansion_3_south"
+   },
+   {
+    "factor": 0.3333,
+    "value": "apoc_city:shops_mixed_1_south"
+   },
+   {
+    "factor": 0.3333,
+    "value": "apoc_city:shops_mixed_2_south"
+   },
+   {
+    "factor": 0.3333,
+    "value": "apoc_city:shops_mixed_3_south"
+   },
+   {
+    "factor": 0.3333,
+    "value": "apoc_city:shops_mixed_4_south"
+   },
+   {
+    "factor": 0.3333,
+    "value": "apoc_city:shops_mixed_5_south"
+   },
+   {
+    "factor": 0.3333,
+    "value": "apoc_city:shops_mixed_6_south"
+   },
+   {
+    "factor": 0.3333,
+    "value": "apoc_city:shops_mixed_7_south"
+   },
+   {
+    "factor": 0.3333,
+    "value": "apoc_city:shops_mixed_8_south"
+   },
+   {
+    "factor": 0.3333,
+    "value": "apoc_city:shops_mixed_9_south"
+   },
+   {
+    "factor": 0.6667,
+    "value": "apoc_city:shops_noodles_1_south"
+   },
+   {
+    "factor": 0.6667,
+    "value": "apoc_city:shops_noodles_2_south"
+   },
+   {
+    "factor": 0.6667,
+    "value": "apoc_city:shops_noodles_3_south"
+   },
+   {
+    "factor": 1.5,
+    "value": "apoc_city:shops_pachinko_1_south"
+   },
+   {
+    "factor": 1.5,
+    "value": "apoc_city:shops_pachinko_2_south"
    }
   ],
   "multibuildings": [
+   {
+    "factor": 0.1,
+    "value": "apoc_city:homes_danchi_1_south"
+   },
+   {
+    "factor": 0.1,
+    "value": "apoc_city:homes_danchi_1_east"
+   },
+   {
+    "factor": 0.1,
+    "value": "apoc_city:homes_danchi_2_south"
+   },
+   {
+    "factor": 0.1,
+    "value": "apoc_city:homes_danchi_2_east"
+   },
+   {
+    "factor": 0.1,
+    "value": "apoc_city:homes_danchi_3_south"
+   },
+   {
+    "factor": 0.1,
+    "value": "apoc_city:homes_danchi_3_east"
+   },
+   {
+    "factor": 0.1,
+    "value": "apoc_city:homes_danchi_4_south"
+   },
+   {
+    "factor": 0.1,
+    "value": "apoc_city:homes_danchi_4_east"
+   },
+   {
+    "factor": 0.1,
+    "value": "apoc_city:homes_danchi_5_south"
+   },
+   {
+    "factor": 0.1,
+    "value": "apoc_city:homes_danchi_5_east"
+   },
+   {
+    "factor": 0.4167,
+    "value": "apoc_city:offices_carpark_1_south"
+   },
+   {
+    "factor": 0.4167,
+    "value": "apoc_city:offices_carpark_1_east"
+   },
+   {
+    "factor": 0.4167,
+    "value": "apoc_city:offices_carpark_2_south"
+   },
+   {
+    "factor": 0.4167,
+    "value": "apoc_city:offices_carpark_2_east"
+   },
+   {
+    "factor": 0.4167,
+    "value": "apoc_city:offices_carpark_3_south"
+   },
+   {
+    "factor": 0.4167,
+    "value": "apoc_city:offices_carpark_3_east"
+   },
+   {
+    "factor": 0.6,
+    "value": "apoc_city:offices_school_1_south"
+   },
+   {
+    "factor": 0.6,
+    "value": "apoc_city:offices_school_2_south"
+   },
+   {
+    "factor": 0.8,
+    "value": "apoc_city:offices_townhall_1_south"
+   },
+   {
+    "factor": 0.8,
+    "value": "apoc_city:offices_townhall_2_south"
+   },
+   {
+    "factor": 1.0,
+    "value": "apoc_city:outskirts_camp_1_south"
+   },
+   {
+    "factor": 1.0,
+    "value": "apoc_city:outskirts_camp_2_south"
+   },
+   {
+    "factor": 0.5,
+    "value": "apoc_city:outskirts_checkpoint_1_south"
+   },
+   {
+    "factor": 0.5,
+    "value": "apoc_city:outskirts_checkpoint_1_east"
+   },
+   {
+    "factor": 0.5,
+    "value": "apoc_city:outskirts_checkpoint_2_south"
+   },
+   {
+    "factor": 0.5,
+    "value": "apoc_city:outskirts_checkpoint_2_east"
+   },
+   {
+    "factor": 0.75,
+    "value": "apoc_city:outskirts_deck_1_south"
+   },
+   {
+    "factor": 0.75,
+    "value": "apoc_city:outskirts_deck_1_east"
+   },
+   {
+    "factor": 0.75,
+    "value": "apoc_city:outskirts_deck_2_south"
+   },
+   {
+    "factor": 0.75,
+    "value": "apoc_city:outskirts_deck_2_east"
+   },
+   {
+    "factor": 0.5,
+    "value": "apoc_city:outskirts_depot_1_south"
+   },
+   {
+    "factor": 0.5,
+    "value": "apoc_city:outskirts_depot_2_south"
+   },
+   {
+    "factor": 0.1667,
+    "value": "apoc_city:outskirts_petrol_1_south"
+   },
+   {
+    "factor": 0.1667,
+    "value": "apoc_city:outskirts_petrol_1_east"
+   },
+   {
+    "factor": 0.1667,
+    "value": "apoc_city:outskirts_petrol_3_south"
+   },
+   {
+    "factor": 0.1667,
+    "value": "apoc_city:outskirts_petrol_3_east"
+   },
+   {
+    "factor": 0.125,
+    "value": "apoc_city:outskirts_site_2_south"
+   },
+   {
+    "factor": 0.125,
+    "value": "apoc_city:outskirts_site_2_east"
+   },
+   {
+    "factor": 0.125,
+    "value": "apoc_city:outskirts_site_4_south"
+   },
+   {
+    "factor": 0.125,
+    "value": "apoc_city:outskirts_site_4_east"
+   },
+   {
+    "factor": 1.5,
+    "value": "apoc_city:shops_arcade_1_south"
+   },
+   {
+    "factor": 1.5,
+    "value": "apoc_city:shops_arcade_2_south"
+   },
    {
     "factor": 1.0,
     "value": "apoc_city:yokocho_1_south"
@@ -276,6 +760,22 @@
    {
     "factor": 1.0,
     "value": "apoc_city:lot/dumped"
+   },
+   {
+    "factor": 3.0,
+    "value": "apoc_city:lot/playground"
+   },
+   {
+    "factor": 2.0,
+    "value": "apoc_city:lot/shrine"
+   },
+   {
+    "factor": 1.0,
+    "value": "apoc_city:lot/picket"
+   },
+   {
+    "factor": 2.0,
+    "value": "apoc_city:lot/square"
    }
   ],
   "stairs": [

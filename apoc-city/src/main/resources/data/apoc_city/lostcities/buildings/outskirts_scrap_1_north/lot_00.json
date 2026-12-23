@@ -1,0 +1,30 @@
+{
+ "refpalette": "apoc_city:outskirts_scrap_north",
+ "filler": "#",
+ "rubble": "}",
+ "minfloors": 3,
+ "maxfloors": 3,
+ "mincellars": 0,
+ "maxcellars": 0,
+ "overrideFloors": true,
+ "allowDoors": false,
+ "allowFillers": false,
+ "parts": [
+  {
+   "top": true,
+   "part": "apoc_city:air"
+  },
+  {
+   "floor": 0,
+   "part": "apoc_city:outskirts_scrap_1/north/00_0"
+  },
+  {
+   "floor": 1,
+   "part": "apoc_city:outskirts_scrap_1/north/00_1"
+  },
+  {
+   "floor": 2,
+   "part": "apoc_city:air"
+  }
+ ]
+}

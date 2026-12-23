@@ -1,0 +1,14 @@
+{
+ "dimx": 2,
+ "dimz": 2,
+ "buildings": [
+  [
+   "apoc_city:outskirts_camp_2_south/lot_00",
+   "apoc_city:outskirts_camp_2_south/lot_01"
+  ],
+  [
+   "apoc_city:outskirts_camp_2_south/lot_10",
+   "apoc_city:outskirts_camp_2_south/lot_11"
+  ]
+ ]
+}
