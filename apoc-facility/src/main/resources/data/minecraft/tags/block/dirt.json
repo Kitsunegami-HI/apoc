@@ -1,0 +1,6 @@
+{
+  "values": [
+    "apoc_facility:town_turf",
+    "apoc_facility:town_soil"
+  ]
+}

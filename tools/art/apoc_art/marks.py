@@ -212,7 +212,7 @@ def glyph(ch: str, bold: bool = True) -> Image.Image:
     ImageDraw.Draw(im).text((0, 50), ch, font=font, fill=255, anchor='ls')
     GLYPHS.mkdir(exist_ok=True)
     im.quantize(16).save(f, optimize=True)
-    return im
+    return Image.open(f).convert('L')                                   # as it is kept, or the first drawing would differ from the next
 
 
 def text(p: Paint, words: str, x: float, y: float, size: float, colour='white', down: bool = False, bold: bool = True, anchor: str = 'left', worn: float = 0.18,

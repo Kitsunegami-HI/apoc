@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "axis=x": {"model": "apoc_facility:block/timber_post_level", "x": 90, "y": 90},
+    "axis=y": {"model": "apoc_facility:block/timber_post"},
+    "axis=z": {"model": "apoc_facility:block/timber_post_level", "x": 90}
+  }
+}

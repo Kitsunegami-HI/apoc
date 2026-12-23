@@ -6,6 +6,7 @@ import net.minecraft.server.MinecraftServer;
 import dev.apoc.lib.service.SquadControl;
 import dev.apoc.lib.service.SquadView;
 import dev.apoc.raid.ApocRaid;
+import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.search.SearchState;
 import dev.apoc.raid.squad.RaidSquadControl;
 import dev.apoc.raid.squad.RaidSquadView;
@@ -98,10 +99,8 @@ public final class SquadGameTests {
     }
 
     /**
-     * A companion takes a place in her owner's squad (lib 1.24.0, design doc: 算队友): with raid's cap of four, a squad of
-     * two players one of whom owns two companions is full, so a third player cannot be asked in nor accept; an invitee who
-     * brings companions needs room for them too; a squad of one with three companions is full. The lib's {@code room} says
-     * the same.
+     * A player and five on-duty companions fill a default squad. An invitee needs room for their
+     * own companions too, including those who went on duty after the invitation.
      */
     @GameTest(template = EMPTY)
     public static void companionsTakePlaces(GameTestHelper h) {
@@ -110,18 +109,20 @@ public final class SquadGameTests {
         ServerPlayer c = RaidTestPlayers.at(h, 1.5, 1, 1.5);
         Squads squads = Squads.of(h.getLevel().getServer());
         try {
+            int cap = RaidConfig.maxSquadSize();
+            h.assertTrue(cap == 6 && SquadView.get().room(a) == 5, "the leader must occupy one of six places");
+            StandInCompanions.give(a.getUUID(), 5);
+            h.assertTrue(squads.places(a.getUUID()) == cap && SquadView.get().room(a) == 0, "five companions must fill the squad");
+            h.assertFalse(squads.invite(a.getUUID(), b.getUUID(), 0, cap).ok(), "invited a seventh member");
+            StandInCompanions.give(a.getUUID(), 4);
+            h.assertTrue(squads.invite(a.getUUID(), b.getUUID(), 0, cap).ok(), "could not ask a player in with a place left");
+            h.assertTrue(squads.accept(b.getUUID(), 0, cap).ok(), "could not take the last place");
+            h.assertTrue(squads.places(b.getUUID()) == cap && SquadView.get().room(b) == 0, "two players and four companions must fill the squad");
+            h.assertFalse(squads.invite(b.getUUID(), c.getUUID(), 0, cap).ok(), "asked a third player into a full squad");
             StandInCompanions.give(a.getUUID(), 3);
-            h.assertTrue(squads.places(a.getUUID()) == 4 && SquadView.get().room(a) == 0, "him and three companions take " + squads.places(a.getUUID()) + " places");
-            h.assertFalse(squads.invite(a.getUUID(), b.getUUID(), 0, 4).ok(), "asked a player into a squad of one with three companions");
-            StandInCompanions.give(a.getUUID(), 2);
-            h.assertTrue(squads.invite(a.getUUID(), b.getUUID(), 0, 4).ok(), "could not ask a player in with a place left");
-            h.assertTrue(squads.accept(b.getUUID(), 0, 4).ok(), "could not take the last place");
-            h.assertTrue(squads.places(b.getUUID()) == 4 && SquadView.get().room(b) == 0, "two players and two companions take " + squads.places(b.getUUID()) + " places");
-            h.assertFalse(squads.invite(b.getUUID(), c.getUUID(), 0, 4).ok(), "asked a third player into a full squad");
-            StandInCompanions.give(a.getUUID(), 1);
-            h.assertTrue(squads.invite(b.getUUID(), c.getUUID(), 0, 4).ok(), "could not ask a third player in with a place left");
+            h.assertTrue(squads.invite(b.getUUID(), c.getUUID(), 0, cap).ok(), "could not ask a third player in with a place left");
             StandInCompanions.give(c.getUUID(), 1);
-            h.assertFalse(squads.accept(c.getUUID(), 0, 4).ok(), "accepted with a companion where there was a place for one");
+            h.assertFalse(squads.accept(c.getUUID(), 0, cap).ok(), "accepted with a companion where there was a place for one");
             h.assertFalse(squads.sameSquad(a.getUUID(), c.getUUID()), "joined a squad without room");
         } finally {
             for (ServerPlayer p : List.of(a, b, c)) StandInCompanions.clear(p.getUUID());
@@ -214,11 +215,11 @@ public final class SquadGameTests {
             squads.setOut(b.getUUID(), true);
             refused(h, control.invite(a, b), "in_sortie", "inviting one out on a sortie");
             squads.setOut(b.getUUID(), false);
-            StandInCompanions.give(a.getUUID(), 3);
-            h.assertTrue(SquadView.get().room(a) == 0, "him and three companions on duty leave " + SquadView.get().room(a) + " places");
+            StandInCompanions.give(a.getUUID(), 5);
+            h.assertTrue(SquadView.get().room(a) == 0, "him and five companions on duty leave " + SquadView.get().room(a) + " places");
             refused(h, control.invite(a, b), "full", "inviting into a full squad");
             StandInCompanions.offDuty(a.getUUID(), 1);
-            h.assertTrue(squads.places(a.getUUID()) == 3 && SquadView.get().room(a) == 1, "one off duty, they take " + squads.places(a.getUUID()) + " places");
+            h.assertTrue(squads.places(a.getUUID()) == 5 && SquadView.get().room(a) == 1, "one off duty, they take " + squads.places(a.getUUID()) + " places");
             done(h, control.invite(a, b), "inviting with a companion off duty");
             done(h, control.accept(b), "accepting the place she left");
             h.assertTrue(SquadView.get().room(b) == 0, "the squad has room " + SquadView.get().room(b));

@@ -14,8 +14,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class LampPropBlock extends PowerStateBlock {
     private final Shapes shapes;
 
-    public LampPropBlock(String id, Properties properties) {
-        super(HorizontalPropBlock.ShapePreset.FULL, false, true, properties);
+    /**
+     * @param onWall    whether it is put on a wall
+     * @param defaultOn whether it shines when it is put down
+     */
+    public LampPropBlock(String id, boolean onWall, boolean defaultOn, Properties properties) {
+        super(HorizontalPropBlock.ShapePreset.FULL, onWall, defaultOn, properties);
         this.shapes = Shapes.of(id);
     }
 
