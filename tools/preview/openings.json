@@ -1,0 +1,101 @@
+{
+  "size": {
+    "ambulance": [2, 3, 5], "box_truck_wreck": [2, 3, 5], "forklift_wreck": [2, 2, 3], "sedan_wreck": [2, 2, 4], "fishing_skiff_wreck": [2, 2, 4],
+    "silver_grass": [1, 2, 1]
+  },
+  "stands": {
+    "wall_advert_*": "wall",
+    "mall_wayfinding_sign": "wall",
+    "hospital_wayfinding_sign": "wall",
+    "military_sign": "wall",
+    "port_wayfinding_sign": "wall",
+    "shop_sign_*": "wall",
+    "mall_neon_sign": "wall",
+    "window_box_ac": "wall",
+    "awning_*": "wall",
+    "mall_ceiling_light": "ceiling",
+    "ceiling_rail": "ceiling",
+    "stencil_decal[face=wall]": "wall",
+    "tall_locker_top": "floor",
+    "hazmat_rack": "floor wall",
+    "rebar_burst[facing=north]": "wall",
+    "rebar_burst[facing=up]": "floor",
+    "rebar_burst[facing=down]": "ceiling",
+    "ivy": "attached",
+    "barracks_washbasin": "wall",
+    "field_stove": "floor wall"
+  },
+  "with": {
+    "tall_locker_bottom": [["apoc_facility:tall_locker_top", 0, 1, 0]],
+    "hospital_ward_bed_head": [["apoc_facility:hospital_ward_bed_foot[facing=north]", 0, 0, 1]],
+    "hospital_ward_bed_foot": [["apoc_facility:hospital_ward_bed_head[facing=north]", 0, 0, -1]],
+    "military_hospital_bed_head": [["apoc_facility:military_hospital_bed_foot[facing=north]", 0, 0, 1]],
+    "military_hospital_bed_foot": [["apoc_facility:military_hospital_bed_head[facing=north]", 0, 0, -1]],
+    "mast_pole": [["apoc_facility:mast_head[state=off]", 0, 1, 0]],
+    "shipping_container_blue": [["apoc_facility:shipping_container_roof", 0, 1, 0]],
+    "shipping_container_green": [["apoc_facility:shipping_container_roof", 0, 1, 0]],
+    "shipping_container_red": [["apoc_facility:shipping_container_roof", 0, 1, 0]],
+    "shipping_container_yellow": [["apoc_facility:shipping_container_roof", 0, 1, 0]],
+    "security_shutter[open=true]": [["apoc_facility:security_shutter_top[facing=north,open=true]", 0, 1, 0]],
+    "security_shutter[open=false]": [["apoc_facility:security_shutter_top[facing=north,open=false]", 0, 1, 0]]
+  },
+  "mixes": {
+    "sandbag[layers=1]": [
+      [["[layers=3]", 0, 0, 0], ["[layers=2]", 1, 0, 0], ["[]", 2, 0, 0]],
+      [["[]", 0, 0, 0], ["[layers=3]", 1, 0, 0], ["[]", 2, 0, 0]]
+    ],
+    "sandbag": [
+      [["[damaged=true]", 0, 0, 0], ["[damaged=false]", 1, 0, 0], ["[damaged=true]", 2, 0, 0]],
+      [["[]", 0, 0, 0], ["[]", 1, 0, 0], ["[facing=east]", 1, 0, 1], ["[facing=east]", 1, 0, 2]],
+      [["[]", 0, 0, 0], ["[]", 1, 0, 0], ["[facing=east]", 0, 0, 1], ["[facing=east]", 0, 0, 2]],
+      [["[facing=east]", 0, 0, 0], ["[facing=east]", 0, 0, 1], ["[facing=east]", 0, 0, 2]],
+      [["[facing=south]", 0, 0, 0], ["[facing=south]", 1, 0, 0]],
+      [["minecraft:stone", 0, 0, 0], ["[]", 1, 0, 0], ["[]", 2, 0, 0]]
+    ]
+  },
+  "core": {
+    "sandbag[layers=1,damaged=false]": [3, 0, 5, 13, 3, 11],
+    "sandbag[layers=1,damaged=true]": [3, 0, 5, 13, 0.6, 11],
+    "sandbag[layers=2,damaged=false]": [3, 0, 5, 13, 8, 11],
+    "sandbag[layers=2,damaged=true]": [3, 0, 5, 13, 5.6, 11],
+    "sandbag[layers=3,damaged=false]": [3, 0, 5.5, 13, 12.4, 10.5],
+    "sandbag[layers=3,damaged=true]": [3, 0, 5.5, 13, 10.2, 10.5]
+  },
+  "open": {
+    "town_leaves*": "leaves: single bunches round a dark core, seen from behind they are gaps in the foliage",
+    "garden_hedge": "leaves round a dark core, as town_leaves",
+    "lighthouse_beacon_lamp[state=broken]": "panes of its lens are gone, one looks through to the lamp and out behind",
+    "town_turf": "the fringe of grass that hangs over its edge is a single sheet, seen from the outside",
+    "town_soil": "as town_turf",
+    "ivy": "leaves flat on what they grew on: from behind there is the wall",
+    "cargo_rack[condition=collapsed]": "a twisted deck of wire: one looks through its meshes"
+  },
+  "left": {
+    "shop_sign_electric": 45.1, "roller_shutter": 41.3, "bus_wreck": 39.5, "biohazard_banner_tarp": 35.4, "kei_car": 32.4, "box_truck_wreck": 30.5,
+    "army_truck": 30.1, "roof_tile_grey_stairs": 27.0, "blade_sign_snack": 22.8, "reinforced_viewport": 21.1, "town_trunk": 21.0,
+    "xray_tunnel": 20.2, "security_shutter": 18.1, "ambulance": 17.4, "safehouse_gate": 17.2, "shop_sign_barber": 15.5, "fishing_skiff_wreck": 14.0,
+    "highway_girder": 14.0, "shop_sign_bath": 13.2, "rusted_iron_grate": 12.9, "bio_specimen_tank": 12.3, "forklift_wreck": 11.5,
+    "military_hospital_bed_foot": 11.5, "military_hospital_bed_head": 11.5, "ceiling_rail": 11.4, "mall_storefront_glass": 11.4,
+    "roof_tile_grey_slab": 11.4, "roof_tin_red_slab": 11.2, "sedan_wreck": 11.1, "barber_pole": 11.0, "burnt_beam": 10.6,
+    "roof_tin_red_stairs": 10.4, "steel_stairs": 10.4, "industrial_shelf": 9.6, "balcony_railing": 9.2, "electronics_shelf": 9.2,
+    "shop_sign_pharmacy": 9.2, "pallet_rack": 8.9, "reefer_unit": 8.7, "security_shutter_top": 8.7, "kei_truck": 8.6, "bunker_cable_tray": 8.2,
+    "desert_tent_wall": 8.2, "military_tent_wall": 8.2, "supply_pallet": 8.2, "canteen_counter": 7.9, "marine_engine": 7.5, "steel_scaffolding": 7.4,
+    "vent_duct": 7.2, "pharmacy_glass_cabinet": 6.9, "utility_pole_base": 6.9, "kei_van": 6.7, "shop_sign_ironmonger": 6.7, "utility_pole": 6.7,
+    "retractable_belt_post": 6.5, "high_bay_lamp": 6.3, "fish_drying_rack": 6.2, "gabion_barrier": 6.2, "switchgear_cabinet": 6.2,
+    "rooftop_ac_unit": 5.9, "cargo_rack": 5.7, "quarantine_tarp": 5.7, "shoji_screen": 5.5, "magazine_rack": 5.4, "trailer_generator": 5.4,
+    "exit_sign": 5.2, "medical_refrigerator": 5.2, "blade_sign_hotel": 5.0, "burnt_siding": 5.0, "safehouse_generator": 4.9,
+    "armory_grate_door": 4.7, "bicycle": 4.7, "chain_hoist": 4.7, "corrugated_sheet": 4.5, "clothing_rack": 4.4, "noren": 4.4,
+    "autoclave_sterilizer": 4.2, "balcony_panel": 4.2, "field_generator": 4.2, "gantry_steel_truss": 4.2, "rooftop_water_tank": 4.2,
+    "transformer_unit": 4.2, "quarantine_strip_curtain": 3.9, "display_cooler": 3.7, "floodlight": 3.7, "heavy_bunker_door": 3.7,
+    "window_sliding": 3.7, "ct_scanner": 3.5, "shop_sign_greengrocer": 3.5, "steel_post": 3.5, "utility_pole_arms": 3.5, "window_frosted": 3.5,
+    "window_ribbon": 3.5, "gantry_sign_blue": 3.4, "blast_airlock_door": 3.2, "downpipe": 3.2, "lighthouse_beacon_lamp": 3.2, "boarded_window": 3.0,
+    "home_fridge": 3.0, "level_crossing_signal": 3.0, "road_curb": 3.0, "shopping_cart": 2.9, "supermarket_shelf": 2.9, "armor_stand_military": 2.7,
+    "conveyor_belt": 2.7, "gutter_grate": 2.7, "pier_piling": 2.7, "surgical_lamp": 2.7, "timber_post": 2.7, "weapon_case_right": 2.7,
+    "mall_glass_railing": 2.5, "scrub_sink": 2.5, "emergency_beacon": 2.4, "mall_trash_bin": 2.4, "mast_head": 2.2, "metal_catwalk": 2.2,
+    "pachinko_machine": 2.2, "shopfront_glass": 2.2, "town_plaster_grey_worn": 2.2, "warning_block": 2.2, "washing_machine": 2.2,
+    "bunk_bed_frame": 2.0, "catwalk_railing": 2.0, "mailbox_bank": 2.0, "pipe_large": 2.0, "town_plaster_white_worn": 2.0, "traffic_cone": 1.9,
+    "barrier_gate_pole": 1.7, "fuel_pipe_manifold": 1.7, "greenhouse_hoop": 1.7, "guard_pipe": 1.7, "hermetic_blast_door": 1.7, "post_box": 1.7,
+    "steel_bookshelf": 1.7, "tactical_map_table": 1.7, "town_plaster_ochre_worn": 1.7, "utility_pole_transformer": 1.7, "weapon_case_left": 1.7,
+    "wire_mesh_fence": 1.7
+  }
+}

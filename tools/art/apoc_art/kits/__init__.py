@@ -21,6 +21,7 @@ from __future__ import annotations
 import copy
 import json
 import math
+import os
 from pathlib import Path
 from typing import Callable, Iterable
 
@@ -353,7 +354,7 @@ def run(root: Path, name: str, only: Iterable[str] = ()) -> list[tuple[str, list
     """Draws a family, several blocks at once; a block that fails says why and leaves the others be."""
     from concurrent.futures import ProcessPoolExecutor
     todo = [n for n, f in family(name).items() if not only or n in only or set(f.makes) & set(only)]
-    with ProcessPoolExecutor(min(8, max(1, len(todo)))) as pool:
+    with ProcessPoolExecutor(min(int(os.environ.get("APOC_ART_JOBS", 8)), max(1, len(todo)))) as pool:
         return list(pool.map(_one, [root] * len(todo), [name] * len(todo), todo))
 
 

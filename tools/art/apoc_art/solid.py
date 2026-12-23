@@ -191,6 +191,7 @@ class Solid:
     def __init__(self, name: str, res: int = 32, ground: bool = True, dirt: float = 1.0, wear: float = 1.0, along: str = '', span: float = 16):
         self.name, self.res, self.ground, self.dirt, self.wear, self.along, self.span = name, res, ground, dirt, wear, along, span
         self.conds: list[Cond] = [ALWAYS]
+        self.alike: tuple[str, ...] = ()                                    # what of its state a neighbour must share for {@link #only} to count it as the same
         self.patches: list[Patch] = []
         self.hulls: list[Hull] = []
         self.boxes: list[Boxed] = []
@@ -394,6 +395,17 @@ class Solid:
                 n = way / np.linalg.norm(way)
                 q = ring if np.dot(np.cross(ring[1] - ring[0], ring[3] - ring[0]), n) > 0 else ring[::-1]
                 self._quad(q, n, mat, None, detail, (0, 0), lit, True)
+        elif ends and r >= .3:                                          # thinner than that nobody looks into it
+            for ring, way in ((rings[0], pts[0] - pts[1]), (rings[-1], pts[-1] - pts[-2])):
+                n = way / np.linalg.norm(way)
+                u = ring[0] - ring[1]
+                u = u / np.linalg.norm(u)
+                v = np.cross(u, n)
+                a, b = (np.array([q @ e for q in ring]) for e in (u, v))
+                w, h = np.ptp(a), np.ptp(b)
+                poly = [((x - a.min()) / w, (y - b.min()) / h) for x, y in zip(a, b)]
+                self.patches.append(Patch(ring[0] + u * (a.min() - a[0]) + v * (b.min() - b[0]), u * w, v * h, n, mat, None, -1, -1, '', poly, detail, True, lit=lit,
+                                          name=f'tube end r{r}', cond=self.conds[-1]))
 
     def _quad(self, q, n, mat, on, detail, offset, lit, round_, name='quad', shade=True) -> None:
         """Four corners, counter-clockwise from the front: top left, bottom left, bottom right, top right."""
@@ -410,10 +422,22 @@ class Solid:
         c = [m @ np.array(p, float) + t for p in q]
         n = np.cross(c[1] - c[0], c[3] - c[0])
         n = n / np.linalg.norm(n)
-        self._quad(c, n, mat, on, detail, offset, lit, False, name, shade)
-        if both:
-            flipped = (lambda p: (on(p), p.mirror())) if on else None
-            self._quad([c[3], c[2], c[1], c[0]], -n, mat, flipped, detail, offset, lit, False, name + ' back', shade)
+        if not both:
+            return self._quad(c, n, mat, on, detail, offset, lit, False, name, shade)
+        holes = []                                                      # both sides are cut alike: else one looks through where only one is
+
+        def front(p):
+            if on:
+                on(p)
+            holes[:] = [p.alpha.copy()]
+
+        def back(p):
+            if on:
+                on(p), p.mirror()
+            if holes and holes[0].shape == p.alpha.shape:
+                p.alpha = holes[0][:, ::-1].copy()
+        self._quad(c, n, mat, front, detail, offset, lit, False, name, shade)
+        self._quad([c[3], c[2], c[1], c[0]], -n, mat, back, detail, offset, lit, False, name + ' back', shade)
 
     # -- painting -------------------------------------------------------------------------------------------------
     def _seen(self) -> None:
@@ -723,6 +747,8 @@ class Solid:
                 m['loader'] = 'apoc_fx:kit'
             if self.clear:
                 m['render_type'] = 'minecraft:cutout_mipped'
+            if self.alike and parts:
+                m['alike'] = list(self.alike)
             m['textures'] = {'particle': texture, 'all': texture}
             if els:
                 m['elements'] = els

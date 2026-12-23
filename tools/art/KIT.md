@@ -8,7 +8,7 @@ uv run python -X utf8 -m apoc_art.kits barriers                         # 画一
 uv run python -X utf8 -m apoc_art.kits barriers razor_wire --look C:/…/look   # 只画几个，并出图：front.png、back.png
 ```
 
-一个函数一般一两秒。`--look` 把每个方块按真实摆法画出来：能连成一排的摆四格，能往上连的摆三层，整块的砌成一个角，多格的拼成整件。想看别的摆法，在函数里写 `k.show('名字', ('id[facing=north]', x, y, z), …)`。
+一个函数一般一两秒，同时画 8 个；内存紧就先设 `APOC_ART_JOBS=2`。`--look` 把每个方块按真实摆法画出来：能连成一排的摆四格，能往上连的摆三层，整块的砌成一个角，多格的拼成整件。想看别的摆法，在函数里写 `k.show('名字', ('id[facing=north]', x, y, z), …)`。
 
 ## 样子
 
@@ -38,9 +38,10 @@ def jersey_barrier(k):
 - `box(lo, hi, 材质, on=…, only=…, skip=…, turn=(轴, 度数, 圆心), loose=, hollow=, lit=)`；材质可以按面给：`{'side': 'paint:red', 'up': 'steel', 'all': 'iron'}`。
 - `cyl(轴, (另外两个坐标), 半径, 起, 止, 材质, sides=8, r2=远端半径, cap=画端面)`、`tube(点, 半径, 材质)`（弯管、电线、钢筋）、`quad(四个角：左上、左下、右下、右上, 材质, both=True)`（布、叶子、铁皮、贴纸）。
 - `with s.turned(('y', 30, (8, 0, 8)), move=(0, 1, 0)):` 里面的东西整体转、移。
-- `with s.only(west=False):` 只在那一侧没有同样方块（同朝向）时显示；`west=True` 反过来；`every=('x', 3)` 每三格一次。
+- `with s.only(west=False):` 只在那一侧没有同样方块（同朝向）时显示；`west=True` 反过来；`every=('x', 3)` 每三格一次。`s.alike = ('layers',)`：旁边的状态不同（矮一层）也算断开，两边各自收口。
 - 自动做的：墙角和底下变暗、棱边磨损、朝上的面积灰、墙脚发脏、看不见的面去掉、图集拼好（最大 512，超了就把细节 `detail` 调低或少几个面）。
 - **两个面贴在同一平面会报错**（游戏里会闪）：错开 0.1 以上，或让一个嵌进另一个。贴纸、标牌做成 `on` 画上去，或者突出 0.1 以上。
+- **游戏里看不见面的背面**：少一面，就从那里看穿。每件东西都要是封住的：管子两头有盖（`tube` 不写 `ends=False`），薄板两面都画（`both=True`，两面剪的洞自动一样），掀开的门、裂口、格栅后面看得见的内壁也画，一排东西断开的那头有端面。画完跑“查漏”（见“规矩”）。
 - `ground=False` 给不着地的（吊灯、挂墙的）；`dirt`、`wear` 调脏和旧。
 - 面数：小物件 100 以内，大物件（车）200 以内，成片铺的（栏杆、铁丝网）越少越好。
 
@@ -84,5 +85,6 @@ k.cube('town_corrugated_blue', {'side': 侧面, 'up': 顶, 'down': 底}, {'side'
 
 - 旧方块：编号、状态、模型被谁用（Java 里 `ModelResourceLocation`、其他模型的 parent）都不能变；先看现在的 `blockstates/<id>.json` 有哪些状态，一个都不能少。
 - 只写自己这类方块的文件。生成的文件不手改。
+- **查漏**：`bash tools/preview/preview.sh tools/preview/check.json`，约 40 秒，把所有方块的每种样子按游戏里的摆法放好（单个、成排、成摞、转角，多格的拼整件，床头配床尾），从四面八方看有没有看穿的地方，有就列出来并返回 1。只查一种、出图、怎么登记见 `tools/preview/README.md`。
 - 同样的代码每次画出同样的字节：随机都用 `p.rng('名字')`、`seed_of(…)`。
 - 新字会用到系统里的思源黑体（SIL OFL），画过一次就存进 `apoc_art/glyphs/`，要一起提交。

@@ -145,8 +145,8 @@ def loft(s: Solid, rings, material, on=None, skip=(), caps=(True, True), detail:
 PILLOW = [(-.72, -.5), (-1, -.14), (-.88, .2), (-.42, .5), (.42, .5), (.88, .2), (1, -.14), (.72, -.5)]
 
 
-def bag(s: Solid, x0, x1, y0, y1, z0, z1, material, section=PILLOW, tilt=0.0, turn=0.0, top=True, ends=(True, True), sag=.0, ear=0, creases=True) -> None:
-    """A filled sack lying along x: full in the middle, drawn in at its sewn ends. {@code top}: whether its top is seen;
+def bag(s: Solid, x0, x1, y0, y1, z0, z1, material, section=PILLOW, tilt=0.0, turn=0.0, top=True, ends=(True, True), sag=.0, ear=0, creases=True, under=False) -> None:
+    """A filled sack lying along x: full in the middle, drawn in at its sewn ends. {@code top}, {@code under}: whether its top, its underside is seen;
     {@code ear}: the sewn hem stands out at the end x0 (1), x1 (2) or both (3)."""
     c = ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
     w, h, long = (z1 - z0) / 2, y1 - y0, x1 - x0
@@ -157,7 +157,7 @@ def bag(s: Solid, x0, x1, y0, y1, z0, z1, material, section=PILLOW, tilt=0.0, tu
     if sag:
         cuts.insert(2, ((x0 + x1) / 2, 1.0, -sag))
     ring = lambda x, k, d: [(x, c[1] + (b * h * k) - (1 - k) * h * .12 + (d if b > 0 else 0), c[2] + a * w * k) for a, b in section]
-    skip = [n - 1] + ([] if top else [half - 1])
+    skip = ([] if under else [n - 1]) + ([] if top else [half - 1])
 
     def crease(p, span, side):
         if not creases or side in (n - 1,):
@@ -704,7 +704,7 @@ def czech_hedgehog(k):
 BAG = 32 / 3                                                            # three bags to two blocks, so that the joints of a course lie on the bags below
 KINDS = ('sandbag_a', 'sandbag_b', 'sandbag_a', 'sandbag_c', 'sandbag_b', 'sandbag_a', 'sandbag_d')
 # The outer half of a filled bag from the heart of the wall out (1): under it, its belly, its shoulder, its back.
-HALF = [(0, -.5), (.84, -.5), (1, -.14), (.9, .24), (.52, .5), (0, .42)]
+HALF = [(0, -.5), (.84, -.5), (1, -.14), (.9, .24), (.52, .5), (0, .12)]
 
 
 def stitched(p, inner: bool, side: int) -> None:
@@ -717,9 +717,11 @@ def stitched(p, inner: bool, side: int) -> None:
     p.lift(-p.box(x - .5, -9, x + .5, 99, .3) * .1)
 
 
-def halfbag(s: Solid, x0, x1, y0, y1, zi, zo, material, top=False, slump=0.0, tilt=0.0, ends=(None, None), seed=0, shut=False) -> None:
+def halfbag(s: Solid, x0, x1, y0, y1, zi, zo, material, top=False, slump=0.0, tilt=0.0, ends=(None, None), seed=0, shut=False, under=False) -> None:
     """A bag of a wall lying along x, from the heart of the wall {@code zi} out to {@code zo}; only its outside is drawn.
-    {@code ends}: the side of the row on which its end shows, west and east; {@code shut}: they show anyhow."""
+    {@code ends}: the side of the row on which its end shows, west and east, and with it its underside and, as it narrows
+    there, all of its back; {@code shut}, {@code under}: both ends, the underside show anyhow. Two that lie back to back must
+    have the same x, y, slump and tilt: their backs meet at the heart."""
     way, w, h, c = (1 if zo > zi else -1), abs(zo - zi), y1 - y0, (y0 + y1) / 2
     e = 1.7
     cuts = [(x0 + .05, .66, 0), (x0 + e, .98, 0), (x1 - e, 1, 0), (x1 - .05, .68, 0)]
@@ -727,22 +729,27 @@ def halfbag(s: Solid, x0, x1, y0, y1, zi, zo, material, top=False, slump=0.0, ti
         cuts.insert(2, ((x0 + x1) / 2, 1.02, -slump * h))
     n = len(HALF)                                                       # each ring the last one's shape made smaller, so that the faces between lie flat
     rings = [[(x, c + b * h * k - (1 - k) * h * .1 + d, zi + way * a * w * k) for a, b in HALF] for x, k, d in cuts]
-    skip = [0, n - 1] + ([] if top else [n - 2])
+    skip = [n - 1] + ([] if under else [0]) + ([] if top else [n - 2])
     last = len(cuts) - 2
 
     def paint(p, span, side):
         if span in (0, last) and (span == 0) == (seed % 2 == 0):
             stitched(p, (span == 0) == (way < 0), side)
+        if side == n - 2:                                               # the crease between it and the one behind
+            p.lift(-step(p.h - p.y, 2.2, .3) * .13)
         if side == 2 and not span % 2 and seed % 3 == 0:                # a dent where the next one was thrown on it
             p.lift(-step(np.hypot(p.x - p.w / 2, (p.y - p.h * .3) * 2), 5, 1) * .05)
     with s.turned(('z', tilt, ((x0 + x1) / 2, c, zi))):
         loft(s, rings, material, paint, skip, (shut, shut))
         first = len(s.hulls) - 1
-        for ring, side in ((rings[0], ends[0]), (rings[-1], ends[1])):
-            if side and not shut:
+        for ring, by, side in ((rings[0], rings[1], ends[0]), (rings[-1], rings[-2], ends[1])):
+            if side:
+                loops = [ring, [ring[-2], ring[-1], by[-1], by[-2]], *([a[0], a[1], b[1], b[0]] for a, b in zip(rings, rings[1:]))]
+                drop = [i for i, no in enumerate((shut, top, *[under] * (len(rings) - 1))) if no]
                 with s.only(**{side: False}):
-                    body(s, [ring, rings[0], rings[-1]], material, skip=(1, 2), inner=[((x0 + x1) / 2, c, zi + way * w * .4)] * 3)
-                    s.patches[-1].hull = first
+                    body(s, loops, material, skip=drop, inner=[(sum(p[0] for p in q) / len(q) if i else (ring[0][0] + by[0][0]) / 2, c, zi + way * w * .4) for i, q in enumerate(loops)])
+                    for p in s.patches[len(drop) - len(loops):]:
+                        p.hull = first
                     s.hulls.pop()
 
 
@@ -754,26 +761,31 @@ def mouth(s: Solid, x: float, y: float, z: float, material) -> None:
     s.cyl('z', (x, y), .95, z - .5, z + .5, material, sides=5, r2=.5, cap=gathered, caps=(True, False), phase=x % 1)
 
 
-def course(s: Solid, y0: float, y1: float, z0: float, z1: float, odd: int, seed: int, top: bool = False, gone: bool = False, shut: bool = False) -> None:
+def course(s: Solid, y0: float, y1: float, z0: float, z1: float, odd: int, seed: int, top: bool = False, gone: bool = False, over: bool = False) -> None:
     """One layer of bags, two deep: the joints of each half a bag on from the last, one laid end on where the wall ends.
-    {@code gone}: a bag of it has burst or been thrown off; {@code shut}: a lower wall may go on from it, over which its ends are seen."""
+    {@code top}: it is seen from above, into the joints between its bags too; {@code gone}: a bag of it has burst or been
+    thrown off; {@code over}: its bag that reaches into the next block is seen from above, where one of that block's is gone."""
     r = np.random.default_rng(100 + seed)
     heart = (z0 + z1) / 2
 
     def lay(x0, x1, n, ends=(None, None)):
+        bare = top or over and n == 1
+        first = None
         for i, zo in enumerate((z0, z1)):
             j = r.uniform(-1, 1, 6)
+            first = j if first is None else first                       # two back to back lie alike, so that nothing gapes between them
+            j[[0, 1, 2, 4]] = first[[0, 1, 2, 4]]
             if gone and n == 0:                                         # its neighbour behind is seen from this side as well
                 if i:
-                    bag(s, x0 + .1, x1 - .1, y0 - .12, y1 + .1, heart + .2, zo, KINDS[(seed * 3 + 5) % 7], section=LOW, sag=.3, creases=False, tilt=j[4] * 1.7)
+                    bag(s, x0 + .1, x1 - .1, y0 - .12, y1 + .1, heart + .2, zo, KINDS[(seed * 3 + 5) % 7], section=LOW, sag=.3, creases=False, tilt=j[4] * 1.7, under=True)
                 continue
             halfbag(s, x0 + j[0] * .12, x1 + j[1] * .12, y0 - .12, y1 + .1 + j[2] * (.35 if top else .12), heart, zo + (j[3] * .45 - .1) * (-1 if i == 0 else 1),
-                    KINDS[(seed * 3 + n * 2 + i * 5) % 7], top, .16 if top else 0, j[4] * 1.7, ends, seed + n + i, shut)
+                    KINDS[(seed * 3 + n * 2 + i * 5) % 7], bare, .16 if top else 0, j[4] * 1.7, ends, seed + n + i, bare, gone or top and n == 1)
 
     def header(x0, x1):
         with s.turned(('y', 90, ((x0 + x1) / 2, 0, heart))):            # end on: its tied mouth to the front
             c, w, l = (x0 + x1) / 2, (x1 - x0) / 2, (z1 - z0) / 2
-            bag(s, c - l + .1, c + l - .1, y0 - .1, y1 + .05, heart - w, heart + w, KINDS[(seed * 3 + 1) % 7], section=LOW, tilt=r.uniform(-1, 1), creases=False)
+            bag(s, c - l + .1, c + l - .1, y0 - .1, y1 + .05, heart - w, heart + w, KINDS[(seed * 3 + 1) % 7], section=LOW, tilt=r.uniform(-1, 1), creases=False, under=True)
         mouth(s, (x0 + x1) / 2, (y0 + y1) / 2 - .1, z0 + .1, KINDS[(seed * 3 + 1) % 7])
     with s.only(every=('x', 2, odd)):
         lay(0, BAG, 0, ('west', None))
@@ -792,20 +804,30 @@ LOW = [(-.8, -.5), (-1, -.1), (-.8, .3), (-.35, .5), (.35, .5), (.8, .3), (1, -.
 
 def sandbags(layers: int, damaged: bool) -> Solid:
     s = Solid(f'sandbag_{layers}{"_damaged" if damaged else ""}', along='x')
+    s.alike = ('layers',)                                               # where the wall steps down both of its parts end
     high = (5, 10, 14.5)[layers - 1]
     n = layers * 2
     for c in range(n):
-        course(s, high * c / n, high * (c + 1) / n, 2 + c * .22, 14 - c * .22, c % 2, c, c >= n - 2 and (n > 2 or damaged) or c == n - 1, damaged and c == n - 1, n > 2 and c >= n - 2)
-    z = 3.4 + n * .22                                                   # the dark between the bags
+        course(s, high * c / n, high * (c + 1) / n, 2 + c * .22, 14 - c * .22, c % 2, c, c >= n - 1 - damaged, damaged and c == n - 1, c == n - 2)
+    # The dark between the bags: a core that leans in with them, just behind their drawn-in ends.
+    up, z, zt = high - (high / n) * (1.6 if damaged else .7), 3.85, 3.85 + .145 * n
+    dark = lambda *q: s.quad(q, 'flat:#574f3e', name='core')
     for x0, x1, where in ((1.7, 14.3, {}), (0, 1.7, {'west': True}), (14.3, 16, {'east': True})):
         with s.only(**where):
-            s.box((x0, 0, z), (x1, high - (high / n) * (1.6 if damaged else .7), 16 - z), 'flat:#574f3e', only=('north', 'south'), hollow=True)
-    if n > 2:                                                           # where the wall steps down to a lower one
-        s.box((.6, high * (n - 2) / n - .6, z + .1), (15.4, high * (n - 1) / n - .7, 15.9 - z), 'sandbag_c', only=('west', 'east', 'up'), hollow=True)
-    for side in ('west', 'east'):
-        with s.only(**{side: False}):
-            s.box((1.75, 0, z + .05), (14.25, high - (high / n) * (1.6 if damaged else .7), 15.95 - z), 'flat:#574f3e', only=(side,), hollow=True)
-    if damaged:
+            dark((x1, up, zt), (x1, 0, z), (x0, 0, z), (x0, up, zt))
+            dark((x0, up, 16 - zt), (x0, 0, 16 - z), (x1, 0, 16 - z), (x1, up, 16 - zt))
+            dark((x0, up, zt), (x0, up, 16 - zt), (x1, up, 16 - zt), (x1, up, zt))
+    with s.only(west=False):
+        dark((1.7, up, zt), (1.7, 0, z), (1.7, 0, 16 - z), (1.7, up, 16 - zt))
+    with s.only(east=False):
+        dark((14.3, up, 16 - zt), (14.3, 0, 16 - z), (14.3, 0, z), (14.3, up, zt))
+    if not damaged:                                                     # a damaged one's core is lower: over it one sees the end of this one's
+        lo, zl = high - high / n * 1.7, 3.85 + .145 * n * (high - high / n * 1.7) / up
+        with s.only(west=True):
+            dark((.75, up, zt), (.75, lo, zl), (.75, lo, 16 - zl), (.75, up, 16 - zt))
+        with s.only(east=True):
+            dark((15.25, up, 16 - zt), (15.25, lo, 16 - zl), (15.25, lo, zl), (15.25, up, zt))
+    else:
         top, low = high, high * (n - 1) / n
         with s.only(every=('x', 2, 1)):                                 # the bag that burst hangs empty over the edge; what was in it ran down and lies in a fan
             z0 = 2 + (n - 1) * .22
@@ -822,9 +844,7 @@ def sandbags(layers: int, damaged: bool) -> Solid:
             h, z = 1.3 + layers * .6, 3.0
             play = np.random.default_rng(layers).uniform(.8, 1.16, 7)
             ring = lambda k_, y, dx=0: [(6 + dx + math.cos(a) * (8.2 + layers * .3) * k_ * q, y, z - math.sin(a) * (4.4 + layers * .7) * k_ * q) for a, q in zip(np.linspace(0, math.pi, 7), play)]
-            loft(s, [ring(1, 0), ring(.74, h * .3, .3), ring(.34, h * .78, .7), ring(.12, h, .8)], 'spill', skip=(6,), caps=(False, True))
-            pile = lambda x, w: [(x + w, low + .15, 2.2), (x + w * .5, low + 1.2, 5.2), (x - w * .5, low + 1.2, 5.2), (x - w, low + .15, 2.2)]
-            s.quad(pile(6, 4.2), 'spill', lambda p: p.cut(1 - step(np.abs(p.x / p.w - .5) * 2 + (p.cloud(5, 'heap', octaves=3) - .5) * .5, .92, .86)))
+            loft(s, [ring(1, 0), ring(.74, h * .3, .3), ring(.34, h * .78, .7), ring(.12, h, .8)], 'spill', caps=(False, True))
     return s
 
 
@@ -872,7 +892,7 @@ def gabion_barrier(k):
 
     def wall(turns=()):
         with s.turned(*turns):
-            s.lay('stones', [(16, 16, 1.1), (16, 0, 1.1), (0, 0, 1.1), (0, 16, 1.1)], both=False)
+            s.lay('stones', [(16, 16, 1.1), (16, 0, 1.1), (0, 0, 1.1), (0, 16, 1.1)])                   # from behind too: at a corner one looks along it
             s.lay('deep', [(16, 16, 2.6), (16, 0, 2.6), (0, 0, 2.6), (0, 16, 2.6)], both=False)
             s.quad([(16, 16, .3), (16, 0, .3), (0, 0, .3), (0, 16, .3)], 'mesh', mesh)
     wall()
@@ -881,7 +901,7 @@ def gabion_barrier(k):
         with s.only(**{side: False}):
             wall((('y', turn, (8, 8, 8)),))
     with s.only(up=False):
-        s.lay('stones', [(0, 14.5, 0), (0, 14.5, 16), (16, 14.5, 16), (16, 14.5, 0)], both=False)
+        s.lay('stones', [(0, 14.5, 0), (0, 14.5, 16), (16, 14.5, 16), (16, 14.5, 0)])
         s.lay('deep', [(0, 13.2, 0), (0, 13.2, 16), (16, 13.2, 16), (16, 13.2, 0)], both=False)
         s.quad([(0, 15.7, 0), (0, 15.7, 16), (16, 15.7, 16), (16, 15.7, 0)], 'mesh', mesh)
         for n, spots in enumerate((((4.2, 4.4, 2.9, 2.4), (11.8, 10.6, 2.6, 3)), ((9.4, 5.6, 3.2, 2.5), (3, 12.2, 2.3, 2)), ((6, 9.6, 2.7, 3.1), (13, 4.2, 2.2, 2.3)))):
