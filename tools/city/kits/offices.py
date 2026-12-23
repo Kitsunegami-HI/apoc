@@ -63,6 +63,7 @@ def inner(c, x0, z0, x1, z1, y, wall=INNER, gaps=(), high=4, dado=None):
     (`:open` after it leaves it open), `open` for a doorway without one, `wide` for two cells, `hole` for a place broken through."""
     c.fill(x0, y, z0, x1, y + high - 1, z1, wall)
     if dado: c.fill(x0, y, z0, x1, y + 1, z1, dado)
+    c.note("closed", x0, y + 2, z0, x1, y + high - 1, z1)          # a hole high in it is no room
     along = x0 != x1
     for at, what in gaps:
         cells = [(at, z0), (at + 1, z0)] if along else [(x0, at), (x0, at + 1)]
@@ -482,6 +483,66 @@ def snack(w, d, r, find=2, on=0):
     if find > 1: c.back(0, 0, 1, W, "cardboard_boxes")
     for x in range(2, w - 1, 3): c.put(x, 3, 1, "lantern_red[facing=south]")
     litter(c, .12, ("broken_glass_debris", "scattered_papers"))
+    return c
+
+
+def counters(w, d, r, find=2, on=0):
+    """Where one drew a number: benches, a counter from wall to wall with a way through, desks and files behind it."""
+    c = new(w, d, r)
+    z = 3 if d > 5 else 2
+    for x in range(w):
+        if x not in (1, w - 2): c.put(x, 0, z, "reception_counter[facing=north]")
+        if x % 3 == 0 and x not in (1, w - 2): c.put(x, 1, z, "mall_storefront_glass") if r.random() < .5 else c.put(x, 1, z, "crt_monitor[facing=south]")
+        if d > 5 and x % 4 in (2, 3) and 1 < x < w - 2: c.put(x, 0, 1, "waiting_bench[facing=south]")
+    for x in range(2, w - 2, 2):
+        if r.random() < .8: c.put(x, 0, z + 1, f"swivel_chair[facing={r.choice((S, E, W))}]")
+    for x in range(1, w - 1, 3):
+        if d > z + 3: desk(c, x, d - 2, S, .5, 0); desk(c, x + 1, d - 2, S, .3, 0) if x + 1 < w - 1 else None
+    files(c, 0, d - 1, S, 1, min(1, find))
+    if find > 1: c.back(w - 1, 0, d - 1, E, "customs_file_cabinet")
+    lamps(c, 4, 3, 2, 1, on); litter(c, .14, ("scattered_papers", "scattered_papers", "leaf_litter"))
+    return c
+
+
+def assembly(w, d, r, find=1, on=0):
+    """Rows of seats before a platform with a long desk: where the town was talked over, and at the end where it was given up."""
+    c = new(w, d, r)
+    for z in range(1, d): c.put(w - 1, 0, z, "pier_timber_slab[type=bottom]"); c.put(w - 2, 0, z, "pier_timber_slab[type=bottom]")
+    for z in range(2, d - 1): c.put(w - 4, 0, z, "folding_table[facing=west]") if z % 4 else None
+    for x in range(1, w - 6, 2):
+        for z in range(1, d):
+            if z != d // 2 and r.random() < .82: c.put(x, 0, z, f"folding_chair[facing={E if r.random() < .8 else r.choice(B.SIDES)}]")
+    c.back(w - 1, 2, d // 2, E, "bunker_wall_clock[state=off]")
+    if find: c.back(0, 0, d - 1, W, "transit_case")
+    lamps(c, 5, 4, 2, 1, on); litter(c, .1, ("scattered_papers",))
+    return c
+
+
+def schoolroom(w, d, r, find=1, on=0):
+    """Desks in rows before the board, which hangs on the east wall; some pushed together, one before the door."""
+    c = new(w, d, r)
+    for x in range(1, w - 2, 2):
+        for z in range(1, d):
+            if z % 3 == 0: continue
+            if r.random() < .85: c.put(x + 1, 0, z, "folding_table[facing=east]")
+            if r.random() < .8: c.put(x, 0, z, f"folding_chair[facing={E if r.random() < .75 else r.choice(B.SIDES)}]")
+    c.put(w - 1, 0, d - 1, "office_desk[facing=east]") if w % 2 else None
+    if find: c.back(0, 0, d - 1, W, "crew_locker")
+    lamps(c, 4, 3, 1, 1, on); litter(c, .12, ("scattered_papers", "scattered_papers", "leaf_litter"))
+    return c
+
+
+def laboratory(w, d, r, find=1, on=0):
+    """Benches with taps, glass on the floor, a cupboard of bottles."""
+    c = new(w, d, r)
+    for x in range(1, w - 1, 3):
+        for z in range(2, d - 1):
+            c.put(x, 0, z, "clinical_tile_slab[type=top]" if z % 3 else "scrub_sink[facing=east]")
+        c.put(x, 1, 2, "lab_microscope_set[facing=west]") if r.random() < .6 else None
+        for z in (2, d - 2): c.put(x + 1, 0, z, "bar_stool") if r.random() < .8 else None
+    if find: c.back(w - 1, 0, d - 1, E, "pharmacy_glass_cabinet[condition=stocked]")
+    for x in range(0, w - 2, 2): c.back(x, 0, d - 1, S, "steel_bookshelf[condition=empty]"); c.back(x, 1, d - 1, S, "steel_bookshelf[condition=empty]")
+    lamps(c, 4, 3, 1, 1, on); litter(c, .16, ("broken_glass_debris", "scattered_papers"))
     return c
 
 
