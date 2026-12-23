@@ -188,7 +188,7 @@ def upper_floor(b: StructureBuilder, planks: str) -> None:
         .f......
         .M.il.j.
     """, {**MEDICAL, "p": "paper_box_stack east", "t": "tv_old east", "f": "biohazard_bin east", "M": "vital_monitor north state=on",
-          "i": "iv_stand north", "l": "low_table north", "j": "water_jerrycan north"})
+          "i": "iv_stand north", "l": "folding_table north", "j": "water_jerrycan north"})
     put(b, 13, y + 1, 22, "lab_microscope_set north", floor=False)
     spill(b, y, [(12, 21, 3), (11, 19, 2), (13, 20, 1), (15, 17, 1)])
     lamps(b, 11, [(11, 20)], "surgical_lamp", "south")

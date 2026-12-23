@@ -341,6 +341,14 @@ def clean_tier(w: VoxelWorld) -> None:
 def gallery_tier(w: VoxelWorld) -> None:
     """B2 (walk Y=-26)."""
     y = -26
+    # The passage behind the stairs (X=12..14, Z=11..20): they left the last gurney there, and the light never stopped turning
+    put(w, 12, y, 19, "wheeled_gurney north")
+    put(w, 12, y, 17, "crate_stack")
+    put(w, 14, y, 18, "biohazard_bin west")
+    put(w, 14, y, 20, "fallen_door north")
+    put(w, 12, y + 2, 16, "emergency_beacon east state=broken", floor=False)
+    put(w, 14, y + 2, 17, "hospital_wayfinding_sign west symbol=biohazard", floor=False)
+    spill(w, y, [(13, 20, 2), (13, 18, 2), (13, 16, 1), (13, 15, 3)])
 
     # The foot of the stairs, and the long room that looks into the gallery (X=12..54, Z=22..25)
     lamps(w, -13, [(15, 12, "broken")])

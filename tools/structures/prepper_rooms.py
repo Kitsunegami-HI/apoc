@@ -29,6 +29,7 @@ def furnish(w, markers) -> None:
     medical(r)
     vaults(r)
     cabin(r)
+    corridors(r)
     r.done()
 
 
@@ -128,7 +129,7 @@ def living(r: Rooms) -> None:
     # Six bunks, and one of them slept in. A kitchen along the wall, a television with nothing on it.
     r.things(Y, ("mall_trash_bin west", 25, 44), ("kitchen_counter west", 25, 48), ("kitchen_sink west", 25, 50), ("kitchen_counter west", 25, 52), ("crate_stack west", 25, 54),
              ("bunk west x2", 15, 53), ("bunk west x2", 15, 55), ("bunk west x2", 15, 57), ("crate_stack north", 19, 57), ("laundry_rack north", 23, 57), ("folding_table west", 19, 54), ("folding_chair west", 20, 54),
-             (SHELF.format("south"), 15, 44), (SHELF.format("south"), 16, 44), ("low_table east + tv_old east", 15, 46), ("waiting_bench west", 18, 45), ("waiting_bench west", 18, 46), ("planter south", 18, 44),
+             (SHELF.format("south"), 15, 44), (SHELF.format("south"), 16, 44), ("tv_old east", 15, 46), ("waiting_bench west", 18, 45), ("waiting_bench west", 18, 46), ("planter south", 18, 44),
              (SHELF.format("east"), 15, 48))
     for x, z in ((17, 47), (19, 55), (22, 48)):
         r.put("scattered_papers north", x, Y, z)
@@ -182,9 +183,22 @@ def vaults(r: Rooms) -> None:
     """, {"s": SHELF.format("south"), "p": RACK.format("south") + " x3", "q": RACK.format("north") + " x3", "B": "bunk west x2", "c": "crate_stack north", "D": "desk north", "w": "water_jerrycan north"})
 
 
+def corridors(r: Rooms) -> None:
+    # Old Greg's rails run all round, so nothing stands here; he painted on the walls which way leads where.
+    for x, z, facing in ((19, 28, "east"), (19, 32, "east"), (21, 25, "west"), (21, 36, "west"), (26, 18, "south"), (36, 18, "south"), (25, 42, "north"), (37, 42, "north"),
+                         (40, 26, "east"), (40, 34, "east"), (42, 31, "west"), (42, 27, "west")):
+        r.set("bunker_wall_pipes", x, Y + 1, z, facing)
+    for kind, x, z, facing in (("1", 19, 22, "east"), ("2", 21, 28, "west"), ("2", 23, 20, "north"), ("3", 29, 42, "north"), ("4", 42, 33, "west"),
+                               ("right", 24, 18, "south"), ("right", 34, 42, "north"), ("live", 38, 18, "south"), ("right", 19, 30, "east"), ("ahead", 40, 24, "east")):
+        r.stencil(kind, x, Y + 1, z, facing, "wall")
+    r.set("bunker_wall_clock", 28, Y + 1, 40, "south", state="on")
+    for x, z, facing in ((28, 18, "south"), (21, 33, "west"), (24, 40, "south"), (42, 21, "west")):
+        r.set("rust_stain_decal", x, Y + 1, z, facing, face="wall")
+
+
 def cabin(r: Rooms) -> None:
     # A house to look like any other, for whoever comes by.
-    r.things(1, ("office_desk south + tv_old south", 27, 27), (SHELF.format("south"), 28, 27), ("planter north", 24, 32), ("folding_chair west", 27, 28), ("clothing_rack west", 29, 31),
+    r.things(1, ("tv_old south", 27, 27), (SHELF.format("south"), 28, 27), ("planter north", 24, 32), ("folding_chair west", 27, 28), ("clothing_rack west", 29, 31),
              ("kitchen_counter south", 33, 27), ("kitchen_sink south", 34, 27), ("kitchen_stove south", 35, 27), ("kitchen_counter south", 37, 27), ("kitchen_counter west", 37, 29), ("kitchen_counter west", 37, 30),
              ("folding_chair west", 34, 30), ("mall_trash_bin north", 37, 32), ("planter north", 34, 32),
              ("office_desk south", 27, 20), ("folding_chair north", 27, 21), (SHELF.format("south"), 25, 20), ("clothing_rack west", 29, 22), ("clothing_rack west", 29, 23),

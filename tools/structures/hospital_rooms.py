@@ -193,6 +193,12 @@ def cellar(w: VoxelWorld) -> None:
     lamps(w, -1, [(52, 11), (44, 8, "broken"), (53, 16)], "industrial_lamp", "east")
 
 
+def corridor_walls(w: VoxelWorld, y: int, *what: tuple[int, int, int, str]) -> None:
+    """What hangs on the corridors' walls (Z=26 and 31): each ``(x, z, blocks above the floor, what)``."""
+    for x, z, up, one in what:
+        put(w, x, y + up, z, one, floor=False)
+
+
 def first_floor(w: VoxelWorld) -> None:
     """1F: the day the queue did not stop."""
     y = 2
@@ -439,6 +445,10 @@ def first_floor(w: VoxelWorld) -> None:
     put(w, 56, y + 1, 37, "xray_lightbox west state=on", floor=False)
     put(w, 46, y, 42, "decon_shower_frame north")
     put(w, 47, y, 42, "decon_shower_frame north")
+    corridor_walls(w, y, (9, 27, 1, "quarantine_notice_board south"), (15, 27, 2, "hospital_wayfinding_sign south symbol=pharmacy"),
+                   (14, 30, 1, "fire_extinguisher north"), (12, 30, 2, "bunker_wall_clock north state=broken"),
+                   (47, 27, 1, "quarantine_notice_board south"), (49, 30, 2, "hospital_wayfinding_sign north symbol=biohazard"),
+                   (56, 30, 1, "fire_extinguisher north"), (53, 27, 2, "broadcast_speaker south state=broken"))
     lamps(w, 5, [(46, 36), (52, 38), (54, 41, "broken")])
     spill(w, y, [(47, 40, 1), (48, 39, 2), (48, 38, 2), (49, 36, 3), (50, 35, 3), (50, 36, 2), (54, 35, 2), (53, 36, 1), (52, 41, 2)])
 
@@ -500,7 +510,7 @@ def second_floor(w: VoxelWorld) -> None:
         .bbb..w.......z..
         .ttt.......K...z.
         .bbb..P....KzCz.K
-    """, {**MEDICAL, "P": "planter north", "T": "low_table south + tv_old south", "r": "steel_bookshelf south condition=empty",
+    """, {**MEDICAL, "P": "planter north", "T": "tv_old south", "r": "steel_bookshelf south condition=empty",
           "D": "water_dispenser_military east", "t": "mess_table south", "b": "mess_bench south", "H": "floor_cushion north", "l": "low_table north",
           "S": "medical_screen west", "z": "sleeping_bag south", "K": "crate_stack", "C": "paper_box_stack north", "g": "clothing_rack south"})
     put(w, 32, y + 2, 42, "quarantine_notice_board north", floor=False)
@@ -647,7 +657,7 @@ def second_floor(w: VoxelWorld) -> None:
         ....l...B
         ...H.....
         Dr..zz.k.
-    """, {**MEDICAL, "c": "clothing_rack south", "T": "folding_table south + tv_old south", "q": "water_jerrycan south", "B": "bunk2 east", "l": "low_table north",
+    """, {**MEDICAL, "c": "clothing_rack south", "T": "tv_old south", "q": "water_jerrycan south", "B": "bunk2 east", "l": "low_table north",
           "H": "floor_cushion north", "D": "water_dispenser_military north", "r": "steel_bookshelf north condition=empty", "z": "sleeping_bag south", "k": "paper_box_stack north"})
     put(w, 51, y + 2, 25, "bunker_wall_clock north state=broken", floor=False)
     put(w, 50, y, 23, "scattered_papers south")
@@ -679,6 +689,9 @@ def second_floor(w: VoxelWorld) -> None:
     put(w, 56, y, 37, "crash_cart west", loot_marks(base=20))                                           # Unlocked #23
     put(w, 56, y + 2, 35, "xray_lightbox west state=on", floor=False)
     put(w, 45, y + 2, 31 + 1, "bunker_wall_clock south state=broken", floor=False)
+    corridor_walls(w, y, (8, 27, 2, "hospital_wayfinding_sign south symbol=clinic"), (13, 27, 1, "fire_extinguisher south"),
+                   (10, 30, 1, "quarantine_notice_board north"), (46, 27, 1, "quarantine_notice_board south"),
+                   (50, 27, 2, "bunker_wall_clock south state=broken"), (54, 30, 2, "hospital_wayfinding_sign north symbol=biohazard"))
     lamps(w, 11, [(45, 37), (52, 40, "broken")])
     spill(w, y, [(50, 35, 3), (51, 35, 3), (50, 36, 2), (49, 37, 2), (48, 38, 1), (54, 35, 2), (45, 39, 1), (51, 41, 2)])
 
@@ -877,7 +890,7 @@ def third_floor(w: VoxelWorld) -> None:
         ..............
         Pc..T...zk...P
     """, {**MEDICAL, "P": "planter north", "r": "steel_bookshelf south condition=empty", "g": "swivel_chair east", "D": "office_desk east", "h": "swivel_chair west",
-          "n": "waiting_bench south", "s": "waiting_bench north", "c": "clothing_rack north", "l": "low_table north", "H": "floor_cushion north", "T": "low_table north + tv_old north", "z": "sleeping_bag south", "k": "water_jerrycan north"})
+          "n": "waiting_bench south", "s": "waiting_bench north", "c": "clothing_rack north", "l": "low_table north", "H": "floor_cushion north", "T": "tv_old north", "z": "sleeping_bag south", "k": "water_jerrycan north"})
     put(w, 52, y + 1, 36, "crt_monitor east")
     put(w, 52, y + 1, 37, "paper_box_stack east")
     put(w, 56, y, 34, "medical_file_cabinet west", loot_marks(base=22))                                 # Unlocked #26
@@ -936,6 +949,10 @@ def third_floor(w: VoxelWorld) -> None:
     lay(w, 48, y, 25, "ISS..B.CC", {"I": "bio_incubator north state=on", "S": "scrub_sink north", "B": "biohazard_bin north", "C": "biosafety_cabinet north state=on"})
     put(w, 36, y, 22, "body_bag east")
     put(w, 43, y, 23, "scattered_papers north")
+    corridor_walls(w, y, (11, 27, 2, "hospital_wayfinding_sign south symbol=biolab"), (16, 27, 1, "quarantine_notice_board south"),
+                   (8, 30, 1, "fire_extinguisher north"), (16, 30, 2, "broadcast_speaker north state=broken"),
+                   (45, 27, 1, "quarantine_notice_board south"), (52, 27, 2, "hospital_wayfinding_sign south symbol=biohazard"),
+                   (49, 30, 1, "fire_extinguisher north"))
     lamps(w, 16, [(37, 10), (44, 8, "broken"), (53, 9), (37, 21, "broken"), (52, 18), (54, 24, "broken")])
     spill(w, y, [(41, 24, 2), (42, 24, 1), (46, 24, 2), (52, 13, 2), (37, 22, 1)])
 
