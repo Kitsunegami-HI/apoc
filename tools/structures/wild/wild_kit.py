@@ -45,6 +45,28 @@ from nbt_writer import (  # noqa: E402
     big_cells, boxes_of, is_searchable_container, loot_marks, structure_file,
 )
 
+# Other worktrees whose blocks are drawn already, but not merged here: only for pictures (--look), never to write with.
+ELSEWHERE = [r for r in os.environ.get("WILD_ROOTS", "").split(";") if r]
+if ELSEWHERE:
+    import nbt_writer
+
+    class _Drawn:
+        """The folder of blockstates or shapes: a block's file from where it is drawn."""
+
+        def __init__(self, *path):
+            self.path = path
+
+        def __truediv__(self, name):
+            if not self.path:
+                return _Drawn(name)
+            for root in [ROOT, *map(Path, ELSEWHERE)]:
+                assets = root / "apoc-facility/src/main/resources/assets/apoc_facility"
+                if (assets / "blockstates" / name).exists():
+                    return assets.joinpath(*self.path) / name
+            return ROOT.joinpath("apoc-facility/src/main/resources/assets/apoc_facility", *self.path) / name
+
+    nbt_writer.ASSETS = _Drawn()
+
 F, M = "apoc_facility:", "minecraft:"
 TOP, UNDER, DEEP, AIR, VOID, WATER = M + "grass_block", M + "dirt", M + "stone", M + "air", M + "structure_void", M + "water"
 # What may be there of the game's own (rule 2: no vanilla block shows but these and the natural stone of the land).
@@ -835,12 +857,12 @@ class Tree:
             aside, stem = CCW[way] if random.nextBoolean() else CW[way], at
             for i in range(length):
                 n = _go(at, "up" if i == length - 1 and length > 2 else aside if i > 1 and random.nextFloat() < .3 else way)
-                if n in self.wood or not self.free(n) or any(_go(n, side) != at and _go(n, side) in self.wood for side in SIDES if i or side in (CW[way], CCW[way])):
+                if n in self.wood or not self.free(n) or self.edge(n) < 1.5 or any(_go(n, side) != at and _go(n, side) in self.wood for side in SIDES if i or side in (CW[way], CCW[way])):
                     break
                 self.put(n, self.branch)
                 at = n
             if at != stem:
-                self.pad(at, 1.4 + .8 * left, dice(self.luck, at[0], at[1], at[2]))
+                self.pad(at, min(1.4 + .8 * left, self.edge(at)), dice(self.luck, at[0], at[1], at[2]))
             turn += 2 if random.nextFloat() < .55 else 1
             y += 1 if left < .55 or random.nextFloat() < .5 else 2
         for k in (0, 1):
@@ -854,6 +876,11 @@ class Tree:
                     for way in HORIZONTAL:
                         if roll(dice(self.luck, y, 6, ord(way[0]))) < .6:
                             self.leaf(_go((x, y, z), way))
+
+    def edge(self, at) -> float:
+        """How far it is to the nearest side of the template: a crown grows away from that, or it would be cut off there."""
+        x = self.b.x(at[0])
+        return min(x, self.b.w - 1 - x, at[2], self.b.d - 1 - at[2])
 
     def pad(self, middle, r, luck):
         far = math.ceil(r)
@@ -984,6 +1011,7 @@ def write_json(path: Path, doc) -> bool:
 
 def write(id: str, scene) -> list[tuple[dict, str, Wild, int]]:
     """Writes a place's templates and the processor list of each."""
+    assert not ELSEWHERE, "WILD_ROOTS is for pictures only"
     made = templates(id, scene)
     for _, path, b, _ in made:
         b.save(id, path, module="land")
@@ -1136,8 +1164,8 @@ def shoot(job: dict, out: Path) -> None:
     """Has tools/preview draw a job."""
     out.mkdir(parents=True, exist_ok=True)
     path = out / "job.json"
-    if os.environ.get("WILD_ROOTS"):   # pictures of other worktrees, not merged yet
-        job["roots"] = [str(ROOT).replace("\\", "/")] + os.environ["WILD_ROOTS"].split(";")
+    if ELSEWHERE:
+        job["roots"] = [str(ROOT).replace("\\", "/"), *ELSEWHERE]
     path.write_text(json.dumps(job), encoding="utf-8")
     subprocess.run(["bash", str(ROOT / "tools/preview/preview.sh").replace("\\", "/"), str(path).replace("\\", "/")], check=True, cwd=ROOT)
 

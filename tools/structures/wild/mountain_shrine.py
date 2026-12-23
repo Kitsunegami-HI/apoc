@@ -367,9 +367,11 @@ def build(n: int) -> Wild:
         felled(b)
         # A path up behind the trees comes out beside the storehouse.
         for z in range(18, 42):
-            b.lay(25, z, "town_soil")
-        for z, x in ((40, 22), (40, 23), (40, 24), (41, 19), (41, 20), (41, 21), (41, 18)):
-            b.lay(x, z, "town_soil")
+            x = 25 if z < 29 else 24 if z < 31 else 22 if z < 33 else 20 if z < 35 else 19
+            for k in range(3 if z in (29, 31, 33, 35) else 1):
+                b.lay(x + k, z, "town_soil")
+        for x in (17, 18):
+            b.lay(x, 41, "town_soil")
         for x in (25, 26):
             b.set(x, 9, 17, AIR)
             b.set(x, 8, 17, "town_soil")
@@ -391,8 +393,14 @@ def build(n: int) -> Wild:
         b.thing("stone_lantern_fallen", 19, y, 30, "south", over=True)
 
     # The two great cedars of the image
-    b.great(6, 1, 35, bodies=3, crown=9, own=1, facing="south")
-    b.great(21, 1, 35, bodies=3, crown=9, own=2, facing="east")
+    b.great(3, 1, 37, bodies=3, crown=9, own=1, facing="south")
+    b.great(22, 1, 37, bodies=3, crown=9, own=2, facing="east")
+
+    # In front, near the eye: a tree that fell since, and what the frost broke off the lowest curb
+    b.thing("great_log", 22, 1, 41, "east", over=True, kind="mossy")
+    for x, z, size in ((8, 39, "large"), (7, 40, "medium"), (18, 40, "medium"), (8, 41, "small"), (17, 39, "small")):
+        b.set(x, 1, z, "stone_rubble", {"size": size, "facing": HORIZONTAL[(x + z) % 4]})
+    b.thing("boulder", 5, b.floor(6, 34, 12) + 1, 33, "south", over=True, make="mossy")
 
     # Four drums in a square: every night a fire in each
     with b.flipped(None):
@@ -422,7 +430,7 @@ def build(n: int) -> Wild:
     with b.flipped(other):
         for k, (x, z, high) in enumerate(((7, 25, 17), (21, 26, 18), (20, 19, 16), (7, 19, 16))):
             b.pillar(x, z, b.floor(x, z, 12) + 1, high, own=20 + k)
-        for k, (x, z) in enumerate(((20, 6), (4, 3), (23, 11), (23, 31), (23, 22), (8, 32), (5, 40), (23, 41), (6, 32))):
+        for k, (x, z) in enumerate(((20, 6), (4, 3), (23, 11), (21, 22), (8, 32), (23, 30), (5, 32) if n else (8, 22))):
             b.tree(x, b.floor(x, z, 12) + 1, z, "cedar", 9, 17, own=40 + k)
     b.banks(but={(x, z) for x in range(9, 18) for z in range(b.d)})
     growth(b, n)
