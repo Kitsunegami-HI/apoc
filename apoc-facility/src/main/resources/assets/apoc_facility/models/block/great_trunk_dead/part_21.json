@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/great_trunk", "all": "apoc_facility:block/great_trunk"},
+  "quads": [
+    {"texture": "#all", "points": [[2.2896, 0, 3.4729, 12.2074, 7.2249], [2.2896, 0, 12.3839, 12.7643, 7.2142], [0.8, 16, 12.6148, 12.7643, 5.875], [0.8, 16, 3.3852, 12.1875, 5.886]], "shade": false}
+  ],
+  "ambientocclusion": false
+}

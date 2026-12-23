@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "textures": {"particle": "apoc_facility:block/great_trunk_top_burnt", "all": "apoc_facility:block/great_trunk_top_burnt"},
+  "quads": [
+    {"texture": "#all", "points": [[0.8, 0, 3.3852, 9.7, 11.9768], [0.8, 0, 12.6148, 10.6184, 12.1075], [0.8, 12, 11.4194, 10.6184, 10.3847], [0.8, 12, 4.4281, 9.9227, 10.2857]], "shade": false},
+    {"texture": "#all", "points": [[4.332, 0, -5.1417, 10.45, 10.0405], [0.8, 0, 3.3852, 11.37, 9.935], [0.8, 12, 4.4281, 11.37, 8.2143], [3.7073, 12, -2.5907, 10.6127, 8.3011]], "shade": false}
+  ],
+  "ambientocclusion": false
+}
