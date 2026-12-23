@@ -1,0 +1,76 @@
+{
+  "variants": {
+    "facing=south,half=bottom,shape=straight": [
+      {"model": "apoc_facility:block/bark_roof_stairs_south", "weight": 12},
+      {"model": "apoc_facility:block/bark_roof_stairs_grown0_south"},
+      {"model": "apoc_facility:block/bark_roof_stairs_grown1_south"}
+    ],
+    "facing=south,half=bottom,shape=inner_left": {"model": "apoc_facility:block/bark_roof_stairs_inner_south"},
+    "facing=south,half=bottom,shape=inner_right": {"model": "apoc_facility:block/bark_roof_stairs_inner_west"},
+    "facing=south,half=bottom,shape=outer_left": {"model": "apoc_facility:block/bark_roof_stairs_outer_south"},
+    "facing=south,half=bottom,shape=outer_right": {"model": "apoc_facility:block/bark_roof_stairs_outer_west"},
+    "facing=south,half=top,shape=straight": [
+      {"model": "apoc_facility:block/bark_roof_stairs_eave_south", "weight": 12},
+      {"model": "apoc_facility:block/bark_roof_stairs_eave_grown0_south"},
+      {"model": "apoc_facility:block/bark_roof_stairs_eave_grown1_south"}
+    ],
+    "facing=south,half=top,shape=inner_left": {"model": "apoc_facility:block/bark_roof_stairs_eave_inner_south"},
+    "facing=south,half=top,shape=inner_right": {"model": "apoc_facility:block/bark_roof_stairs_eave_inner_west"},
+    "facing=south,half=top,shape=outer_left": {"model": "apoc_facility:block/bark_roof_stairs_eave_outer_south"},
+    "facing=south,half=top,shape=outer_right": {"model": "apoc_facility:block/bark_roof_stairs_eave_outer_west"},
+    "facing=west,half=bottom,shape=straight": [
+      {"model": "apoc_facility:block/bark_roof_stairs_west", "weight": 12},
+      {"model": "apoc_facility:block/bark_roof_stairs_grown0_west"},
+      {"model": "apoc_facility:block/bark_roof_stairs_grown1_west"}
+    ],
+    "facing=west,half=bottom,shape=inner_left": {"model": "apoc_facility:block/bark_roof_stairs_inner_west"},
+    "facing=west,half=bottom,shape=inner_right": {"model": "apoc_facility:block/bark_roof_stairs_inner_north"},
+    "facing=west,half=bottom,shape=outer_left": {"model": "apoc_facility:block/bark_roof_stairs_outer_west"},
+    "facing=west,half=bottom,shape=outer_right": {"model": "apoc_facility:block/bark_roof_stairs_outer_north"},
+    "facing=west,half=top,shape=straight": [
+      {"model": "apoc_facility:block/bark_roof_stairs_eave_west", "weight": 12},
+      {"model": "apoc_facility:block/bark_roof_stairs_eave_grown0_west"},
+      {"model": "apoc_facility:block/bark_roof_stairs_eave_grown1_west"}
+    ],
+    "facing=west,half=top,shape=inner_left": {"model": "apoc_facility:block/bark_roof_stairs_eave_inner_west"},
+    "facing=west,half=top,shape=inner_right": {"model": "apoc_facility:block/bark_roof_stairs_eave_inner_north"},
+    "facing=west,half=top,shape=outer_left": {"model": "apoc_facility:block/bark_roof_stairs_eave_outer_west"},
+    "facing=west,half=top,shape=outer_right": {"model": "apoc_facility:block/bark_roof_stairs_eave_outer_north"},
+    "facing=north,half=bottom,shape=straight": [
+      {"model": "apoc_facility:block/bark_roof_stairs_north", "weight": 12},
+      {"model": "apoc_facility:block/bark_roof_stairs_grown0_north"},
+      {"model": "apoc_facility:block/bark_roof_stairs_grown1_north"}
+    ],
+    "facing=north,half=bottom,shape=inner_left": {"model": "apoc_facility:block/bark_roof_stairs_inner_north"},
+    "facing=north,half=bottom,shape=inner_right": {"model": "apoc_facility:block/bark_roof_stairs_inner_east"},
+    "facing=north,half=bottom,shape=outer_left": {"model": "apoc_facility:block/bark_roof_stairs_outer_north"},
+    "facing=north,half=bottom,shape=outer_right": {"model": "apoc_facility:block/bark_roof_stairs_outer_east"},
+    "facing=north,half=top,shape=straight": [
+      {"model": "apoc_facility:block/bark_roof_stairs_eave_north", "weight": 12},
+      {"model": "apoc_facility:block/bark_roof_stairs_eave_grown0_north"},
+      {"model": "apoc_facility:block/bark_roof_stairs_eave_grown1_north"}
+    ],
+    "facing=north,half=top,shape=inner_left": {"model": "apoc_facility:block/bark_roof_stairs_eave_inner_north"},
+    "facing=north,half=top,shape=inner_right": {"model": "apoc_facility:block/bark_roof_stairs_eave_inner_east"},
+    "facing=north,half=top,shape=outer_left": {"model": "apoc_facility:block/bark_roof_stairs_eave_outer_north"},
+    "facing=north,half=top,shape=outer_right": {"model": "apoc_facility:block/bark_roof_stairs_eave_outer_east"},
+    "facing=east,half=bottom,shape=straight": [
+      {"model": "apoc_facility:block/bark_roof_stairs_east", "weight": 12},
+      {"model": "apoc_facility:block/bark_roof_stairs_grown0_east"},
+      {"model": "apoc_facility:block/bark_roof_stairs_grown1_east"}
+    ],
+    "facing=east,half=bottom,shape=inner_left": {"model": "apoc_facility:block/bark_roof_stairs_inner_east"},
+    "facing=east,half=bottom,shape=inner_right": {"model": "apoc_facility:block/bark_roof_stairs_inner_south"},
+    "facing=east,half=bottom,shape=outer_left": {"model": "apoc_facility:block/bark_roof_stairs_outer_east"},
+    "facing=east,half=bottom,shape=outer_right": {"model": "apoc_facility:block/bark_roof_stairs_outer_south"},
+    "facing=east,half=top,shape=straight": [
+      {"model": "apoc_facility:block/bark_roof_stairs_eave_east", "weight": 12},
+      {"model": "apoc_facility:block/bark_roof_stairs_eave_grown0_east"},
+      {"model": "apoc_facility:block/bark_roof_stairs_eave_grown1_east"}
+    ],
+    "facing=east,half=top,shape=inner_left": {"model": "apoc_facility:block/bark_roof_stairs_eave_inner_east"},
+    "facing=east,half=top,shape=inner_right": {"model": "apoc_facility:block/bark_roof_stairs_eave_inner_south"},
+    "facing=east,half=top,shape=outer_left": {"model": "apoc_facility:block/bark_roof_stairs_eave_outer_east"},
+    "facing=east,half=top,shape=outer_right": {"model": "apoc_facility:block/bark_roof_stairs_eave_outer_south"}
+  }
+}

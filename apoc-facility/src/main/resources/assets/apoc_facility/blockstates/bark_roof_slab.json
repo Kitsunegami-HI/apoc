@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "type=bottom": {"model": "apoc_facility:block/bark_roof_slab"},
+    "type=top": {"model": "apoc_facility:block/bark_roof_slab_top"},
+    "type=double": {"model": "apoc_facility:block/bark_roof"}
+  }
+}
