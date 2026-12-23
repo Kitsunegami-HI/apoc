@@ -293,6 +293,14 @@ def watchtowers(f: Fitter) -> None:
         f.put("folding_chair", x(4), 10, 8, "south")
         f.put("fuel_jerrycan", x(1), 10, 4, "south")
         f.put("bar_stool", x(3), 10, 4, "north")
+        # At its foot: what was still to be carried up, and a breastwork for whoever guards the ladder
+        f.put("crate_stack", x(1), 1, [4, 5])
+        f.put("crate_stack", x(1), 2, 4)
+        f.put("supply_pallet", x(3), 1, 4, "south")
+        f.put("sandbag", x(0), 1, (6, 8), west, layers="3", damaged="false")
+        f.put("sandbag", (min(x(2), x(4)), max(x(2), x(4))), 1, 10, "south", layers="3", damaged="false")
+        f.put("oil_drum", x(6), 1, 4, "south")
+        f.put("scattered_papers", x(4), 1, 7, "north")
 
 
 def fuel_tanks(f: Fitter) -> None:
@@ -646,7 +654,8 @@ def customs_third(f: Fitter) -> None:
     f.put("swivel_chair", [23, 26], 11, 55, "south")
     f.put("swivel_chair", [24, 25], 11, 58, "north")
     f.put("swivel_chair", 27, 11, 56, "west")
-    f.put("standing_board", 28, 11, 53, "west")
+    f.put("planter", 28, 11, 53, "west")
+    f.put("briefing_board", 28, 12, 56, "west")
     f.put("steel_bookshelf", (21, 22), 11, 61, "north", condition="empty")
     f.put("water_dispenser_military", 28, 11, 61, "west")
     f.put("scattered_papers", 25, 11, 59, "north")
@@ -947,7 +956,7 @@ def utility_level(f: Fitter) -> None:
         f.wall(concrete, a, (-5, -2), (50, 51))
         f.wall(concrete, b, (-5, -2), (52, 53))
     f.put("rust_stain_decal", [30, 46, 60, 86, 100, 114, 128], -3, 50, "south", face="wall")
-    f.put("pipe_valve", [33, 74, 97, 126], -4, 50, "south")
+    f.over("pipe_valve", [33, 74, 97, 126], -2, 50, "south")
     f.put("electric_breaker", [44, 88, 118], -3, 53, "north", state="on")
     f.put("oil_drum", [25, 26, 45, 96, 130], -5, 53, "north")
     f.put("oil_drum", [26, 74, 116], -5, 50, "south")
@@ -1147,6 +1156,147 @@ def yard_containers(f: Fitter) -> None:
     f.put("scattered_papers", [55, 77, 101], 1, 47, "north")
     f.put("ash_scorch_decal", (91, 92), 1, 64, "north")
     f.put("fallen_door", 48, 1, 38, "north")
+
+
+def through_containers(f: Fitter) -> None:
+    """The containers one can walk through or round a corner in, ashore and on deck. Nothing in them is searched: each is a way
+    from one lane to the next, and says who went through it before. One can always pass."""
+    # Ashore. A bed made up out of the wind
+    f.big("futon", 36, 1, 28, "west")
+    f.put("low_table", 38, 1, 28, "south")
+    f.put("floor_cushion", 39, 1, 28, "west")
+    f.put("mall_trash_bin", 34, 1, 28, "south")
+    f.put("lantern_red", 37, 3, 28)
+    # Bicycles for abroad
+    f.big("bicycle", 64, 1, 29, "south")
+    f.big("bicycle", 68, 1, 29, "south")
+    f.put("crate_stack", 63, 1, 30)
+    f.put("wood_debris", 65, 1, 30, "north")
+    # Shut with crates in the middle: he slept on one side, his drums stood on the other
+    f.put("sleeping_bag", 87, 1, 30, "west")
+    f.put("fuel_jerrycan", 87, 1, 29, "west")
+    f.put("oil_drum", [89, 90], 1, 29, "south")
+    f.put("supply_pallet", 91, 1, 30, "north")
+    f.put("rust_stain_decal", 90, 1, 30, "north", face="floor")
+    # Somebody was asked questions here
+    f.put("folding_chair", 65, 1, 38, "south")
+    f.put("blood_decal", 65, 1, 39)
+    f.put("blood_decal", 66, 1, 40)
+    f.put("folding_table", 64, 1, 37, "south")
+    f.put("bullet_holes", 65, 2, 37, "south", face="wall")
+    f.put("body_bag", 66, 1, 37, "west")
+    f.put("industrial_lamp", 65, 3, 39, "south", state="broken")
+    f.put("crate_stack", 64, 1, (43, 44))
+    # An office, shipped to a branch that never opened
+    f.put("office_desk", 83, 1, (38, 39), "east")
+    f.put("crt_monitor", 83, 2, 38, "east")
+    f.put("photocopier", 83, 1, 41, "east")
+    f.put("steel_bookshelf", 85, 1, (42, 43), "west", condition="empty")
+    f.put("swivel_chair", 85, 1, 38, "south")
+    f.put("paper_box_stack", 83, 1, 43, "east")
+    f.put("scattered_papers", 84, 1, 40, "west")
+    # Fittings for a hotel
+    f.put("toilet_home", (53, 54), 1, 44, "south")
+    f.put("bathtub_home", 57, 1, 45, "north")
+    f.put("crate_stack", 55, 1, 44)
+    f.put("broken_glass_debris", 56, 1, 44, "north")
+    # Nets
+    f.put("fishing_net_pile", 52, 1, [55, 58], "east")
+    f.put("coiled_mooring_rope", 54, 1, 56, "west")
+    f.put("fish_drying_rack", 54, 1, 59, "west")
+    f.put("crate_stack", 52, 1, 57)
+    # The dockers ate here
+    f.put("field_stove", 58, 1, 66, "south", state="off")
+    f.put("water_jerrycan", 57, 1, 66, "south")
+    f.put("folding_table", 59, 1, 67, "west")
+    f.put("bar_stool", 58, 1, 68, "north")
+    f.put("bar_stool", 59, 1, 68, "north")
+    f.put("paper_box_stack", 53, 1, 66, "south")
+    f.put("lantern_red", 58, 3, 67)
+    # Barbers' chairs
+    f.put("barber_chair", 87, 1, [55, 56, 58], "east")
+    f.put("crate_stack", 89, (1, 2), 59)
+    f.put("paper_box_stack", 89, 1, 55, "west")
+    f.put("broken_glass_debris", 88, 1, 57, "north")
+    # Those who waited for the ship slept here
+    f.put("sleeping_bag", [101, 103, 106], 1, 54, "south")
+    f.put("sleeping_bag", 104, 1, 56, "north")
+    f.put("laundry_rack", 102, 1, 56, "north")
+    f.put("water_jerrycan", 105, 1, 54, "south")
+    f.put("mall_trash_bin", 107, 1, 56, "north")
+    f.put("lantern_red", 104, 3, 55)
+    # Air conditioners
+    f.put("ac_outdoor_unit", (51, 53), 1, 82, "south")
+    f.put("ac_outdoor_unit", 55, 1, 84, "north")
+    f.put("crate_stack", 56, 1, 84)
+    f.put("pallet_jack", 56, 1, 82, "west")
+    # A cargo that ran out
+    f.put("oil_drum", 75, 1, (67, 68), "east")
+    f.put("oil_drum", 77, 1, [70, 71], "west")
+    f.put("caution_a_frame", 76, 1, 66, "north")
+    f.put("rust_stain_decal", [75, 76], 1, 69, "north", face="floor")
+    f.put("rust_stain_decal", 76, 1, 70, "west", face="floor")
+    f.put("supply_pallet", 75, 1, 72, "east")
+    f.put("emergency_beacon", 77, 3, 68, "west", state="broken")
+    # One listened from here to what the port's guard said
+    f.put("folding_table", 99, 1, 80, "west")
+    f.put("radio_station", 99, 2, 80, "west", state="on")
+    f.put("folding_chair", 98, 1, 80, "east")
+    f.put("sleeping_bag", 99, 1, 82, "west")
+    f.put("crate_stack", 94, 1, 80)
+    f.put("lantern_red", 98, 3, 81)
+    # On the quay, half unloaded
+    f.put("crate_stack", 72, (2, 3), 95)
+    f.put("supply_pallet", 73, 2, 95, "south")
+    f.put("crate_stack", 76, 2, 96)
+    f.put("paper_box_stack", 75, 2, 95, "south")
+    # On deck. Two who had paid for the crossing
+    f.big("futon", 69, 2, 117, "east")
+    f.put("sleeping_bag", 64, 2, 117, "west")
+    f.put("water_jerrycan", 67, 2, 117, "south")
+    f.put("mall_trash_bin", 69, 2, 119, "north")
+    f.put("lantern_red", 67, 4, 118)
+    # Lashing gear
+    f.put("cable_reel", 64, 2, 128, "south")
+    f.put("coiled_mooring_rope", 65, 2, 130, "north")
+    f.put("chain_hoist", 66, 4, 129, "north")
+    f.put("crate_stack", 68, (2, 3), 128)
+    # What the engineers were to block the beaches with
+    f.put("czech_hedgehog", 78, 2, 110, "north")
+    f.put("czech_hedgehog", 80, 2, 110, "east")
+    f.put("sandbag", (82, 83), 2, 112, "north", layers="3", damaged="false")
+    f.put("supply_pallet", 79, 2, 112, "north")
+    # Last season's coats
+    f.put("clothing_rack", (90, 91), 2, 137, "south")
+    f.put("clothing_rack", 94, 2, 139, "north")
+    f.put("paper_box_stack", [93, 95], 2, 137, "south")
+    f.put("wood_debris", 92, 2, 139, "north")
+    # The two who held it, as long as they did
+    f.put("sandbag", [76, 77], 2, 128, "north", layers="3", damaged="true")
+    f.put("body_bag", 78, 2, 130, "south")
+    f.put("blood_decal", 77, 2, (129, 130))
+    f.put("bullet_holes", 76, 3, [127, 130], "east", face="wall")
+    f.put("bullet_holes", 78, 3, 129, "west", face="wall")
+    # Pumps
+    f.put("sump_pump", 95, 2, [119, 120], "east")
+    f.put("fuel_pipe_manifold", 97, 2, 122, "west")
+    f.put("workbench_vise", 95, 2, 123, "east")
+    f.put("cable_reel", 97, 2, 118, "west")
+    # Beds for a hospital
+    f.put("hospital_ward_bed_head", 106, 2, 120, "west")
+    f.put("hospital_ward_bed_foot", 107, 2, 120, "west")
+    f.put("medical_screen", 105, 2, 120, "south")
+    f.put("wheelchair", 109, 2, 122, "north")
+    f.put("iv_stand", 104, 2, 122, "north")
+    f.put("crate_stack", 109, 2, 120)
+    # The watch below played cards
+    f.put("low_table", 105, 2, 131, "north")
+    f.put("floor_cushion", 105, 2, 130, "south")
+    f.put("floor_cushion", 105, 2, 132, "north")
+    f.put("floor_cushion", 104, 2, 131, "east")
+    f.put("crate_stack", 110, 2, 130)
+    f.put("mall_trash_bin", 104, 2, 130, "south")
+    f.put("lantern_red", 105, 4, 131)
 
 
 def rail_spur(f: Fitter) -> None:
@@ -1382,6 +1532,22 @@ def quay_side(f: Fitter) -> None:
     f.put("pallet_jack", 60, 2, 97, "north")
     f.put("fishing_net_pile", 28, 2, 98, "east")
     f.put("crate_stack", (148, 149), 2, 99)
+    # Under crane 1 its slings and what it last set down, under crane 2 the fitters' corner
+    f.put("crate_stack", (42, 43), 2, 93)
+    f.put("crate_stack", 42, 3, 93)
+    f.put("supply_pallet", 44, 2, 93, "south")
+    f.put("coiled_mooring_rope", 40, 2, 93, "south")
+    f.put("cable_reel", 46, 2, 97, "west")
+    f.put("oil_drum", [45, 46], 2, 99, "north")
+    f.put("wood_debris", 41, 2, 98, "north")
+    f.put("sandbag", (40, 41), 2, 100, "south", layers="3", damaged="false")
+    f.put("workbench_vise", (104, 105), 2, 93, "south")
+    f.put("cable_reel", 107, 2, 93, "south")
+    f.put("steel_scaffolding", 110, (2, 3), 95)
+    f.put("supply_pallet", 109, 2, 98, "west")
+    f.put("crate_stack", 110, 2, 98)
+    f.put("sandbag", (105, 106), 2, 100, "south", layers="3", damaged="false")
+    f.put("rust_stain_decal", 106, 2, 95, "north", face="floor")
     # Crane 1: the winch house everybody knows of
     lock = "apoc_facility:industrial_ops"
     f.put("industrial_toolbox", 40, 16, 98, "south", loot_marks(base=28, lock=lock))
@@ -1759,7 +1925,7 @@ def furnish(w, markers) -> None:
     for room in (garage, weigh_office, gatehouse, toll_plaza, quarantine_tent, watchtowers, fuel_tanks,
                  customs_shell, customs_ground, customs_second, customs_third, strong_room, director_vault, customs_roof, fire_escape,
                  skyway, annex_shell, annex_ground, annex_second, utility_level, substation_house,
-                 yard_containers, rail_spur, warehouse_shell, warehouse, seizure_vault, cold_terminal,
+                 yard_containers, through_containers, rail_spur, warehouse_shell, warehouse, seizure_vault, cold_terminal,
                  quay_side, ship_shell, holds, engine_room, crew_house, main_deck, lanes, port_wall):
         room(f)
     f.done()
