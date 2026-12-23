@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bio_lab_rooms import clean_tier, cover_clinic, gallery_tier, panel_the_rock  # noqa: E402
 from jigsaw_writer import VoxelWorld, export_jigsaw_tiles  # noqa: E402
 from nbt_writer import THEMES, loot_marks  # noqa: E402
+from room_plans import strewn  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 STRUCT_BASE = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/structure/bio_lab"
@@ -117,7 +118,7 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int]]:
             ax = abs(x - 15.5) / 14.5
             az = abs(z - 15.5) / 14.5
             if ax + az <= 1.85:
-                tile = t["gravel"] if (x + z) % 6 == 0 else (t["path_edge"] if ax > 0.84 or az > 0.84 else t["path_main"])
+                tile = t["gravel"] if strewn(x, z) else (t["path_edge"] if ax > 0.84 or az > 0.84 else t["path_main"])
                 w.set(x, 0, z, tile)
                 w.fill(x, -2, z, x, -1, z, t["ground_native"] if variant == "desert" else "minecraft:dirt")
     w.fill(10, 0, 22, 27, 0, 29, "apoc_facility:asphalt_road")

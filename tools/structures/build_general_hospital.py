@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from jigsaw_writer import VoxelWorld, export_jigsaw_tiles  # noqa: E402
 from hospital_rooms import TILE_FOOT, TILE_WALL, cellar, first_floor, roof, second_floor, third_floor  # noqa: E402
 from nbt_writer import THEMES, loot_marks  # noqa: E402
-from room_plans import partition, put  # noqa: E402
+from room_plans import partition, put, strewn  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 STRUCT_BASE = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/structure/general_hospital"
@@ -105,7 +105,7 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int]]:
             ax = abs(x - 31.5) / 30.0
             az = abs(z - 31.5) / 30.0
             if ax + az <= 1.88:
-                tile = t["gravel"] if (x + z) % 7 == 0 else (t["path_edge"] if ax > 0.88 or az > 0.88 else t["path_main"])
+                tile = t["gravel"] if strewn(x, z) else (t["path_edge"] if ax > 0.88 or az > 0.88 else t["path_main"])
                 w.set(x, 0, z, tile)
                 w.fill(x, -6, z, x, -1, z, t["ground_native"] if variant == "desert" else "minecraft:dirt")
     # South asphalt ER forecourt (Z=44..61, X=5..58) + driveway entrance (X=22..41, Z=62)

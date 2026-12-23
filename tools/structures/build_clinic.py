@@ -12,7 +12,7 @@ Layout (33x12x28, <= 48x48x48, terrain-blended Y=0 flush):
       * Triage Lobby & Registration (X=13..19, Z=10..14): waiting_bench, wheelchair, biohazard_bin,
         water_dispenser_military, L-shaped reception_counter with rugged_terminal & medical_file_cabinet.
       * Open Pharmacy & Dispensing Window (X=13..19, Z=3..8): unlocked hospital_swing_door from
-        NW corridor, reception_counter & glass_pane dispensing window facing the Lobby, holding
+        NW corridor, reception_counter & glazed dispensing window facing the Lobby, holding
         stocked pharmacy_glass_cabinet, medical_refrigerator, and first_aid_kit (T1: zero locks).
       * West Consultation, X-Ray & Staff Sterilization Wing (X=4..11, Z=3..14): exam counter with
         lab_microscope_set & lab_centrifuge, xray_lightbox, scrub_sink, medicine_cabinet,
@@ -32,7 +32,9 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from nbt_writer import StructureBuilder, THEMES, loot_marks  # noqa: E402
+from room_plans import MEDICAL, lay, put, spill  # noqa: E402
 
+GLASS = "apoc_facility:mall_storefront_glass"
 SX, SY, SZ = 33, 12, 28
 OUT_DIR = Path(__file__).resolve().parents[2] / "apoc-facility/src/main/resources/data/apoc_facility/structure/clinic"
 
@@ -61,10 +63,11 @@ def build_variant(variant: str) -> StructureBuilder:
         b.set(vx, 0, vz, "minecraft:structure_void")
 
     # Main asphalt emergency driveway (Z=17..25, X=4..28)
-    b.fill(4, 0, 17, 28, 0, 25, "minecraft:gray_concrete")
-    for x in range(6, 27, 3):
-        b.set(x, 0, 24, "minecraft:black_concrete")
-    b.fill(5, 0, 19, 27, 0, 19, "minecraft:black_concrete")
+    b.fill(4, 0, 17, 28, 0, 25, "apoc_facility:asphalt_road")
+    b.fill(5, 0, 24, 27, 0, 24, "apoc_facility:road_line_dashed", {"facing": "east"})
+    b.fill(5, 0, 19, 27, 0, 19, "apoc_facility:road_line_white", {"facing": "east"})
+    for x, z in ((17, 21), (24, 22), (9, 18)):
+        b.set(x, 0, z, "apoc_facility:road_cracked")
     # Recessed hazard bay striping around ambulance slot
     b.fill(7, 0, 20, 13, 0, 20, "apoc_facility:warning_block")
     b.fill(7, 0, 23, 13, 0, 23, "apoc_facility:warning_block")
@@ -92,16 +95,16 @@ def build_variant(variant: str) -> StructureBuilder:
     ):
         b.fill(px, 2, pz, px, 6, pz, t["wall_accent"])
 
-    # Clinic windows (minecraft:glass_pane, auto-connected by audit/write_nbt)
+    # Clinic windows (auto-connected by audit/write_nbt)
     for wx in (6, 7, 8, 13, 18, 19, 23, 24, 25, 26):
-        b.fill(wx, 3, 15, wx, 4, 15, "minecraft:glass_pane")
+        b.fill(wx, 3, 15, wx, 4, 15, GLASS)
     for wx in (6, 7, 8, 23, 24, 25, 26):
-        b.fill(wx, 3, 2, wx, 4, 2, "minecraft:glass_pane")
+        b.fill(wx, 3, 2, wx, 4, 2, GLASS)
     for wz in (11, 12):
-        b.fill(3, 3, wz, 3, 4, wz, "minecraft:glass_pane")
-        b.fill(29, 3, wz, 29, 4, wz, "minecraft:glass_pane")
+        b.fill(3, 3, wz, 3, 4, wz, GLASS)
+        b.fill(29, 3, wz, 29, 4, wz, GLASS)
     for wz in (4, 5, 6):
-        b.fill(29, 3, wz, 29, 4, wz, "minecraft:glass_pane")
+        b.fill(29, 3, wz, 29, 4, wz, GLASS)
 
     # --- 3. Front Porch, Quarantine Triage Canopy & Wrecked Ambulance (South Yard) ------------------------------------
     # Foundation porch (X=13..19, Z=16..17, walking height Y=2) + front steps (Z=18, X=15..16)
@@ -159,7 +162,7 @@ def build_variant(variant: str) -> StructureBuilder:
 
     # Exterior north window for unlocked pharmacy
     for wx in (15, 16, 17):
-        b.fill(wx, 3, 2, wx, 4, 2, "minecraft:glass_pane")
+        b.fill(wx, 3, 2, wx, 4, 2, GLASS)
 
     # Interior & main doors (all unlocked in T1 clinic)
     # Main clinic 2x2 double entrance door (X=15..16, Z=15)
@@ -180,12 +183,21 @@ def build_variant(variant: str) -> StructureBuilder:
 
     # Open Pharmacy dispensing window into Lobby (Z=9, X=15..17) & pharmacy interior
     b.fill(15, 2, 9, 17, 2, 9, "apoc_facility:reception_counter", {"facing": "south"})
-    b.fill(15, 3, 9, 17, 3, 9, "minecraft:glass_pane")
+    b.fill(15, 3, 9, 17, 3, 9, GLASS)
     b.set(16, 5, 5, "apoc_facility:cleanroom_light_panel", {"facing": "south", "state": "on"})
-    b.set(15, 2, 4, "apoc_facility:first_aid_kit", {"facing": "south"}, loot_marks(base=20))
-    b.set(16, 2, 4, "apoc_facility:pharmacy_glass_cabinet", {"facing": "south", "condition": "empty"})
-    b.set(17, 2, 4, "apoc_facility:pharmacy_glass_cabinet", {"facing": "south", "condition": "stocked"}, loot_marks(base=22))
-    b.set(18, 2, 6, "apoc_facility:medical_refrigerator", {"facing": "west"}, loot_marks(base=22))
+    b.set(15, 2, 3, "apoc_facility:first_aid_kit", {"facing": "south"}, loot_marks(base=20))
+    b.set(17, 2, 3, "apoc_facility:pharmacy_glass_cabinet", {"facing": "south", "condition": "stocked"}, loot_marks(base=22))
+    b.set(19, 2, 6, "apoc_facility:medical_refrigerator", {"facing": "west"}, loot_marks(base=22))
+    # Shelves pulled empty from the window inward; the fridge and one cabinet were left for last
+    lay(b, 13, 2, 3, """
+        EC.c.EE
+        .......
+        .,..*..
+        ..EE...
+        .......
+        p..h..B
+    """, {**MEDICAL, "E": "steel_bookshelf south condition=empty", "C": "pharmacy_glass_cabinet south condition=collapsed",
+          "c": "pharmacy_glass_cabinet south condition=empty", "h": "swivel_chair south", "p": "paper_box_stack east", "B": "biohazard_bin west"})
 
     # --- 5. Room Interiors (Unlocked Containers #2..#6 & Environmental Props) -----------------------------------------
     # Room 1: Triage Lobby & Registration (X=13..19, Z=10..14)
@@ -202,6 +214,14 @@ def build_variant(variant: str) -> StructureBuilder:
     # Unlocked Container #2: medical file cabinet behind reception
     b.set(18, 2, 10, "apoc_facility:medical_file_cabinet", {"facing": "south"}, loot_marks(base=15))
     b.set(16, 5, 12, "apoc_facility:cleanroom_light_panel", {"facing": "north", "state": "on"})
+    put(b, 13, 2, 14, "waiting_bench east")
+    put(b, 13, 2, 10, "planter south")
+    put(b, 17, 3, 13, "paper_box_stack west", floor=False)
+    put(b, 19, 2, 14, "paper_box_stack west")
+    put(b, 17, 2, 10, "caution_a_frame south")
+    put(b, 19, 3, 13, "military_bulletin_board west", floor=False)
+    # What came in at the front door went straight through to the bay
+    spill(b, 2, [(16, 14, 2), (16, 13, 1), (18, 12, 2), (19, 11, 1), (21, 12, 2)])
 
     # Room 3A: SW Consultation & X-Ray Lab (X=4..11, Z=9..14)
     b.set(5, 2, 9, "apoc_facility:reception_counter", {"facing": "south"})
@@ -215,6 +235,16 @@ def build_variant(variant: str) -> StructureBuilder:
     b.set(9, 2, 14, "apoc_facility:medicine_cabinet", {"facing": "north"}, loot_marks(base=18))
     b.set(10, 2, 14, "apoc_facility:biohazard_bin", {"facing": "north"})
     b.set(8, 5, 11, "apoc_facility:cleanroom_light_panel", {"facing": "north", "state": "on"})
+    lay(b, 4, 2, 11, """
+        ........
+        <.|.....
+        ...h....
+        .pmo...P
+    """, {**MEDICAL, "h": "swivel_chair south", "p": "paper_box_stack north", "m": "vital_monitor north state=off", "o": "office_desk north",
+          "P": "planter north"})
+    put(b, 7, 3, 14, "crt_monitor north", floor=False)
+    put(b, 8, 2, 14, "steel_bookshelf north condition=empty")
+    put(b, 7, 2, 9, "scattered_papers east")
 
     # Room 3B: NW Staff Duty & Autoclave Sterilization Corridor (X=4..11, Z=3..7)
     # Unlocked Container #4: staff steel wardrobe
@@ -223,17 +253,32 @@ def build_variant(variant: str) -> StructureBuilder:
     b.set(4, 2, 4, "apoc_facility:hazmat_rack", {"facing": "east"})
     b.set(11, 4, 4, "apoc_facility:hospital_wayfinding_sign", {"facing": "west", "symbol": "pharmacy"})
     b.set(8, 5, 5, "apoc_facility:industrial_lamp", {"facing": "south", "state": "on"})
+    put(b, 5, 2, 7, "bunk2 east")
+    put(b, 4, 2, 5, "hazmat_rack east")
+    put(b, 7, 2, 3, "fire_extinguisher south")
+    put(b, 9, 2, 3, "kitchen_sink south")
+    put(b, 10, 2, 3, "kitchen_counter south")
+    put(b, 11, 2, 3, "water_dispenser_military south")
+    put(b, 11, 2, 7, "folding_table north")
+    put(b, 6, 2, 5, "scattered_papers south")
     # Note: (8, 2, 5) left explicitly as air for other_mods spawn_marker #2
 
     # Room 4A: NE 2-Bed Observation Ward (X=21..28, Z=3..7)
-    b.place_ward_bed(22, 2, 3, "south")
+    b.place_ward_bed(22, 2, 3, "north")
     b.set(21, 2, 3, "apoc_facility:vital_monitor", {"facing": "south", "state": "on"})
-    b.set(23, 2, 3, "apoc_facility:iv_stand", {"facing": "south"})
     for cy in (2, 3):
         for cz in (3, 4):
-            b.set(24, cy, cz, "apoc_facility:ward_curtain", {"facing": "east"})
-    b.place_ward_bed(26, 2, 3, "south")
-    b.set(25, 2, 3, "apoc_facility:iv_stand", {"facing": "south"})
+            b.set(23, cy, cz, "apoc_facility:ward_curtain", {"facing": "east"})
+    b.place_ward_bed(24, 2, 3, "north")
+    lay(b, 21, 2, 3, """
+        ....iBws
+        ........
+        ,.......
+        .......h
+        ..pS...o
+    """, {**MEDICAL, "h": "swivel_chair south", "o": "office_desk north", "p": "paper_box_stack north", "S": "medical_screen north",
+          "w": "wheelchair south"})
+    put(b, 28, 3, 7, "crt_monitor north", floor=False)
     # Unlocked Container #5: stocked ward pharmacy cabinet + decorative empty cabinet
     b.set(28, 2, 4, "apoc_facility:pharmacy_glass_cabinet", {"facing": "west", "condition": "stocked"},
           loot_marks(base=18))
@@ -252,6 +297,15 @@ def build_variant(variant: str) -> StructureBuilder:
     b.set(22, 2, 14, "apoc_facility:scrub_sink", {"facing": "north"})
     b.set(28, 3, 9, "apoc_facility:xray_lightbox", {"facing": "west", "state": "on"})
     b.set(25, 5, 10, "apoc_facility:cleanroom_light_panel", {"facing": "south", "state": "on"})
+    lay(b, 21, 2, 9, """
+        .bb....G
+        ........
+        ........
+        .......S
+        ...i....
+        ..aMpd..
+    """, {**MEDICAL, "a": "autoclave_sterilizer north", "M": "vital_monitor north state=on", "p": "paper_box_stack north",
+          "G": "cryo_dewar west", "S": "medical_screen west"})
 
     # --- 6. North Staff Landing, East Generator Pad & West Exterior Roof Stairs ---------------------------------------
     # North staff exit landing (X=4..6, Z=1, Y=1) stepping east down onto ground at (7, 1, 1) -> (8, 1, 1)

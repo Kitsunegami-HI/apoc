@@ -106,6 +106,11 @@ def lamps(w, y: int, at: list[tuple], name: str = "cleanroom_light_panel", facin
         put(w, x, y, z, f"{name} {facing} state={state[0] if state else 'on'}", floor=False)
 
 
+def strewn(x: int, z: int) -> bool:
+    """Whether gravel shows at (x, z) of a yard: about one cell in eleven, in no line."""
+    return (x * x * 7 + z * z * 3 + x * z * 5) % 11 == 0
+
+
 def spill(w, y: int, at: list[tuple]) -> None:
     """Blood on a floor, each (x, z, amount), where nothing stands yet."""
     for x, z, amount in at:

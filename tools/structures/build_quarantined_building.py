@@ -24,9 +24,10 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from nbt_writer import StructureBuilder, THEMES, loot_marks  # noqa: E402
-from room_plans import MEDICAL, lamps, lay, partition, put, spill  # noqa: E402
+from room_plans import MEDICAL, lamps, lay, partition, put, spill, strewn  # noqa: E402
 
 SX, SY, SZ = 36, 19, 34
+GLASS = "apoc_facility:mall_storefront_glass"
 PLASTER, BARE = "apoc_facility:town_plaster_white", "apoc_facility:town_plaster_white_worn"
 SKIRTING = "apoc_facility:town_wood_siding"
 TILE_FOOT, TILE = "apoc_facility:hospital_dado_tile", "apoc_facility:clinical_tile"
@@ -114,7 +115,7 @@ def ground_floor(b: StructureBuilder, planks: str, concrete: str) -> None:
     b.fill(8, y, 7, 8, 5, 12, PLASTER)
     b.fill(9, y, 6, 17, 5, 6, PLASTER)
     for x in (11, 12):
-        b.fill(x, y + 1, 6, x, y + 2, 6, "minecraft:glass_pane")
+        b.fill(x, y + 1, 6, x, y + 2, 6, GLASS)
     b.fill(9, 1, 7, 18, 1, 12, planks)
     mats(b, 9, 1, 7, 16, 10)
     for z in range(7, 11):
@@ -259,9 +260,9 @@ def build_variant(variant: str) -> StructureBuilder:
             ax = abs(x - 17.5) / 16.0
             az = abs(z - 17.0) / 15.0
             if ax + az <= 1.84:
-                tile = t["gravel"] if (x + z) % 6 == 0 else (t["path_edge"] if ax > 0.84 or az > 0.84 else t["path_main"])
+                tile = t["gravel"] if strewn(x, z) else (t["path_edge"] if ax > 0.84 or az > 0.84 else t["path_main"])
                 b.set(x, 0, z, tile)
-    b.fill(15, 0, 24, 20, 0, 32, "minecraft:gray_concrete")
+    b.fill(15, 0, 24, 20, 0, 32, "apoc_facility:asphalt_road")
     b.fill(16, 0, 33, 19, 0, 33, t["path_main"])
     b.clear_air(15, 1, 33, 20, 6, 33)
 
@@ -297,15 +298,15 @@ def build_variant(variant: str) -> StructureBuilder:
 
     # Inner building glass windows (behind outer yellow tarp shroud)
     for wx in (11, 12, 23, 24):
-        b.fill(wx, 3, 23, wx, 4, 23, "minecraft:glass_pane")
-        b.fill(wx, 9, 23, wx, 10, 23, "minecraft:glass_pane")
-        b.fill(wx, 3, 6, wx, 4, 6, "minecraft:glass_pane")
-        b.fill(wx, 9, 6, wx, 10, 6, "minecraft:glass_pane")
+        b.fill(wx, 3, 23, wx, 4, 23, GLASS)
+        b.fill(wx, 9, 23, wx, 10, 23, GLASS)
+        b.fill(wx, 3, 6, wx, 4, 6, GLASS)
+        b.fill(wx, 9, 6, wx, 10, 6, GLASS)
     for wz in (16, 17, 19, 20):
-        b.fill(8, 3, wz, 8, 4, wz, "minecraft:glass_pane")
-        b.fill(27, 3, wz, 27, 4, wz, "minecraft:glass_pane")
-        b.fill(8, 9, wz, 8, 10, wz, "minecraft:glass_pane")
-        b.fill(27, 9, wz, 27, 10, wz, "minecraft:glass_pane")
+        b.fill(8, 3, wz, 8, 4, wz, GLASS)
+        b.fill(27, 3, wz, 27, 4, wz, GLASS)
+        b.fill(8, 9, wz, 8, 10, wz, GLASS)
+        b.fill(27, 9, wz, 27, 10, wz, GLASS)
 
     # --- 3. Yellow Containment Tarp Shroud (X=7/28, Z=5/24) & Steel Scaffolding Cage (X=6/29, Z=4/25) ----------------
     # Tarp walls covering all 4 building faces (Y=1..12)
