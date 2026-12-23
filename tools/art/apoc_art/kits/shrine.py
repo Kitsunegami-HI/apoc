@@ -20,12 +20,12 @@ import numpy as np
 from ..marks import *
 from ..marks import runs as weep
 from ..materials import *
-from ..solid import Mat, Solid, num
+from ..solid import Mat, Patch, Solid, num
 from ..stuff import named
 from ..surface import SS, Paint, Tone, seed_of, step
 from . import FACINGS, makes
 from .nature import Growth
-from .town import BY, CLIMB, SIDES, Face, Roof, at, bar, cube, grouped, model, tex
+from .town import BY, CLIMB, SIDES, Face, Roof, at, axis_states, bar, cube, grouped, model, tex
 
 BARK = Tone('#3e3a33', '#5a554b', '#767064', '#918b7d', '#aaa596', of='wood')
 CUT = Tone('#332c25', '#4d4439', '#685d4f', '#837767', of='wood')
@@ -525,3 +525,184 @@ def bark_roof(k):
     put(k, lid, faces, small, climb, item=lid)
     put(k, f'{lid}_top', plain(9.4, 16), small, climb)
     k.raw_state(lid, {'variants': {'type=bottom': {'model': at(k, lid)}, 'type=top': {'model': at(k, f'{lid}_top')}, 'type=double': {'model': at(k, id)}}})
+
+
+# --- Posts and lattices --------------------------------------------------------------------------------------------------
+
+
+def _grain(key: str, tone_: Tone, up: bool, silver: float = .35, moss: float = 0) -> Paint:
+    """One old piece of wood: long grain, the soft wood of each year washed out, silver where the rain gets at it."""
+    p = Paint(3, 3, 'shrine wood', key)
+    x, y = (p.x, p.y) if up else (p.y, p.x)
+    a = dict(stretch=8) if up else dict(stretch=1 / 8)
+    bend = (p.cloud(30, 'bend', octaves=2, **({'stretch': 3} if up else {'stretch': 1 / 3})) - .5) * 9
+    ring_ = np.sin((x + bend) * .9) * .5 + np.sin((x + bend * 1.5) * 2.2 + 1) * .3
+    p.fill(tone_, np.clip(.53 + ring_ * .16 + (p.cloud(3.4, 'grain', octaves=3, **a) - .5) * .5 + (p.cloud(26, 'broad', octaves=2) - .5) * .25, 0, 1))
+    p.lay(Tone('#6f6b60', '#8a857a', '#a29d90', of='wood'), step(p.cloud(14, 'silver', octaves=3, **a), .45, .95) * silver, .5)
+    if moss: p.lay(CUSHIONS, p.patches(moss, 9, 'moss', edge=.06) * .85, np.clip(.42 + (p.cloud(3, 'ml', octaves=3) - .5) * .7, 0, 1))
+    return p
+
+
+def _stone() -> Paint:
+    p = Paint(2, 2, 'shrine stone').fill(Tone('#4a4b44', '#64655c', '#7f7f74', '#99988b', of='stone'), .5)
+    p.lift((p.cloud(12, 'b', octaves=4) - .5) * .14 + (p.cloud(1.8, 'grit', octaves=2) - .5) * .05)
+    p.lay(CUSHIONS, p.patches(.42, 10, 'moss', edge=.06) * .95, np.clip(.45 + (p.cloud(3, 'ml', octaves=3) - .5) * .8, 0, 1), up=.6)
+    return p
+
+
+def _damp() -> Paint:
+    p = Paint(2, 2, 'shrine damp').fill(Tone('#26241d', '#36342a', '#49463a', of='damp'), .45)
+    p.lift((p.cloud(3, 'fine', octaves=3, stretch=5) - .5) * .10)
+    p.lay(CUSHIONS, p.patches(.45, 7, 'moss', edge=.08) * .9, .36)
+    return p
+
+
+OWN = {'post': lambda: Mat(lambda: _grain('post', OLDWOOD, True, .55), edge=.08, grime=.3, of='wood'), 'beam': lambda: Mat(lambda: _grain('beam', OLDWOOD, False, .55), edge=.08, grime=.3, of='wood'),
+       'lattice_up': lambda: Mat(lambda: _grain('lattice', SOOTED, True, .22), edge=.09, grime=.2, ao=.5, of='wood'), 'lattice': lambda: Mat(lambda: _grain('lattice', SOOTED, False, .22), edge=.09, grime=.2, ao=.5, of='wood'),
+       'boarding': lambda: Mat(lambda: _grain('boarding', OLDWOOD, True, .2, .05), edge=.07, grime=.4, of='wood'), 'stone': lambda: Mat(_stone, edge=.05, grime=.2, of='stone'),
+       'damp': lambda: Mat(_damp, edge=0, grime=0, ao=.3, clear=True, of='damp')}
+_had: dict[str, Mat] = {}
+
+
+@named
+def _mats(name: str) -> Mat:
+    if name not in _had: _had[name] = OWN[name]() if name in OWN else mat(name)
+    return _had[name]
+
+
+def polygon(s: Solid, points, out, look: str, on=None, name: str = 'polygon', detail: float = 1.0) -> None:
+    """A flat face with any number of corners in turn (none turned in), its paint square on it."""
+    m, by = s.stack[-1]
+    pts, out = [m @ np.array(q, float) + by for q in points], m @ np.array(out, float)
+    n = np.cross(pts[1] - pts[0], pts[2] - pts[0])
+    if n @ out < 0: pts = pts[::-1]
+    n = out / np.linalg.norm(out)
+    e = np.cross((0, 1, 0), n) if abs(n[1]) < .9 else np.array((1, 0, 0.)) - n * n[0]
+    e = e / np.linalg.norm(e)
+    f = np.cross(e, n)                                                  # e to the right and f down, seen from its front
+    q = np.array([((p - pts[0]) @ e, (p - pts[0]) @ f) for p in pts])
+    lo, size = q.min(0), np.ptp(q, 0)
+    s.patches.append(Patch(pts[0] + e * lo[0] + f * lo[1], e * size[0], f * size[1], n, look, on, poly=[tuple(float(v) for v in (p - lo) / size) for p in q], detail=detail, name=name, cond=s.conds[-1]))
+
+
+def split(p: Paint, key, top: tuple, foot: tuple, wide: float = 1.2) -> None:
+    """A split the drying wood opened, from {@code top} to {@code foot}: dark, one lip lit. Where it runs off the piece it is in the middle of nothing: it
+    goes on at the same place in the next."""
+    r, n = p.rng('split', key), 7
+    pts = [(top[0] + (foot[0] - top[0]) * f + r.normal(0, .55) * math.sin(math.pi * f) ** .5, top[1] + (foot[1] - top[1]) * f) for f in np.linspace(0, 1, n)]
+    w = [wide * (1 if 0 < y < p.h else .8) for _, y in pts]
+    c = p.draw(lambda d, to: [d.line([to(*a), to(*b)], fill=255, width=max(2, round(v * SS))) for a, b, v in zip(pts, pts[1:], w)], .1)
+    p.lift(-c * .24).raise_(-c * 1.2)
+    p.lift(np.clip(p.shift(c, 1, 0) - c, 0, 1) * .06)
+
+
+def peg(p: Paint, x: float, y: float, r: float = 1.6) -> None:
+    """A square hole with the end of its peg in it."""
+    m = p.box(x - r, y - r, x + r, y + r, .3)
+    p.lift(-m * .22), p.lift(p.box(x - r + .7, y - r + .9, x + r - .4, y + r - .2, .3) * .15)
+
+
+@makes('heavy_timber')
+def heavy_timber(k):
+    """A squared post or beam a man's shoulders wide, its corners planed off, split by the years; it has carried another house before this one."""
+    lo, hi, c = 3.0, 13.0, 1.0
+    ring_ = [(hi - c, lo), (lo + c, lo), (lo, lo + c), (lo, hi - c), (lo + c, hi), (hi - c, hi), (hi, hi - c), (hi, lo + c)]      # from the north side on, west about
+
+    LONG = {'n': (.38, .30, .46), 's': (.60, .68, .56)}
+
+    def face(v: int, j: int):
+        def on(p):
+            if j % 2: return p.lift(.05)
+            side = 'nwse'[j // 2]
+            if side in LONG:                                            # one split goes on through all three pieces
+                split(p, (v, side), (p.w * LONG[side][(v + 1) % 3], -2), (p.w * LONG[side][v], p.h + 2))
+            if (v, side) in ((0, 'w'), (1, 'e'), (2, 's')): split(p, (v, side, 'short'), (p.w * .72, p.h * .18), (p.w * .68, p.h * .8), .9)
+            if (v, side) in ((1, 's'), (2, 'n')):
+                for y in (p.h * .34, p.h * .66): peg(p, p.w * .5 + 2, y)
+            if (v, side) == (0, 'e'):                                   # a mortise nothing sits in any more
+                p.lay('#1d1a16', p.box(p.w * .34, p.h * .3, p.w * .66, p.h * .74, .4) * .92)
+                p.lift(p.box(p.w * .34, p.h * .74 - 1.2, p.w * .66, p.h * .74, .3) * .12)
+        return on
+
+    def made(foot: bool) -> Solid:
+        s = Solid('heavy_timber' if foot else 'heavy_timber_level', along='y', ground=False)
+        for v in range(3):
+            with s.only(every=('y', 3, v)):
+                for j in range(8):
+                    (x0, z0), (x1, z1) = ring_[j], ring_[(j + 1) % 8]
+                    s.quad([(x0, 16, z0), (x0, 0, z0), (x1, 0, z1), (x1, 16, z1)], 'post', on=face(v, j), offset=(0, (2 - v) * 32), name=f'post {v} {j}')
+        out = [(q[1] - p_[1], p_[0] - q[0]) for p_, q in zip(ring_, ring_[1:] + ring_[:1])]
+        s._hull([((-u, 0, -w), (p_[0], 0, p_[1])) for (u, w), p_ in zip(out, ring_)] + [((0, 1, 0), (0, 16, 0)), ((0, -1, 0), (0, 0, 0))], [(x, y, z) for x, z in ring_ for y in (0, 16)])
+        for side, y, order in (('up', 16, 1), ('down', 0, -1)):
+            polygon(s, [(x, y, z) for x, z in ring_], (0, order, 0), 'post', rings_end, f'end {side}')      # always there: what goes on beyond may be a beam across this one
+        for side, axis, y in (('west', 'z', 12), ('east', 'z', 0), ('north', 'x', 0), ('south', 'x', 12)):      # to a beam or a post beside it
+            with s.only(**{side: True}), s.turned((axis, 90, (8, 8, 8))):
+                e = .15 if axis == 'z' else .3                          # each way a hair thinner than the post, and than the other way
+                s.box((lo + e, y, lo + e), (hi - e, y + 4, hi - e), 'post', skip=('up', 'down'), name=f'arm {side}', on=lambda p: p.lift(-.03))
+        if foot:
+            with s.only(down=False):                                    # the stone it stands on, and how far the damp has climbed
+                s.cyl('y', (8, 8), 8.6, 0, 1.2, 'stone', sides=9, caps=(False, False), phase=.2, name='stone')
+                s.cyl('y', (8, 8), 8.6, 1.2, 2.4, 'stone', sides=9, r2=7.4, caps=(False, True), phase=.2, name='stone')
+                for j in range(0, 8, 2):
+                    (x0, z0), (x1, z1) = ring_[j], ring_[(j + 1) % 8]
+                    n = np.array(((0, -1), (-1, 0), (0, 1), (1, 0))[j // 2]) * .06
+                    s.quad([(x0 + n[0], 10, z0 + n[1]), (x0 + n[0], 2.4, z0 + n[1]), (x1 + n[0], 2.4, z1 + n[1]), (x1 + n[0], 10, z1 + n[1])], 'damp', name=f'damp {j}',
+                           on=lambda p, j=j: p.cut(step(p.y + (p.cloud(5, 'edge', j, octaves=3) - .5) * 13, p.h * .55, p.h * .5)))
+        return s
+    a, b = made(True), made(False)
+    a.bake(_mats), b.bake(_mats)
+    k.solid('heavy_timber', a), k.solid('heavy_timber_level', b)
+    axis_states(k, 'heavy_timber', 'heavy_timber', 'heavy_timber_level')
+    k.shape('heavy_timber', [(3, 0, 3, 13, 16, 13)])
+    k.item('heavy_timber', a, 'heavy_timber')
+    T = 'heavy_timber[axis=%s,waterlogged=false]'
+    k.show('heavy_timber', *[(T % 'y', x, y, 0) for x in (0, 4) for y in range(4)], *[(T % 'x', x, 4, 0) for x in range(-1, 6)])
+
+
+def rings_end(p: Paint) -> None:
+    """The end of a beam: rings round a heart that lies aside, splits from it."""
+    x, y = p.w * .42, p.h * .56
+    r_ = np.hypot(p.x - x, (p.y - y) * 1.1) + (p.cloud(9, 'round', octaves=3) - .5) * 3
+    p.lift(np.sin(r_ * 1.7) * .05 - .06)
+    for i, (a, long) in enumerate(((25, .62), (160, .4), (262, .3))): p.lift(-p.crack(x, y, p.w * long, a, 'heart', i, width=1.0, wander=.12, fork=0) * .18)
+
+
+@makes('lattice_panel')
+def lattice_panel(k):
+    """A door, a shutter, the vent in a gable: square bars half let into one another in a frame that goes round all of the panels that stand together."""
+    frame_, at_ = 2.2, (2, 6, 10, 14)
+    A, B = (6.6, 8.1), (7.2, 8.7)                                       # the upright bars stand before the level ones
+    r = .62
+
+    def framed(s: Solid) -> None:
+        for side, lo, hi in (('west', (0, 0, 6), (frame_, 16, 9)), ('east', (16 - frame_, 0, 6), (16, 16, 9))):
+            with s.only(**{side: False}): s.box(lo, hi, 'lattice_up', skip=('up', 'down'), name=f'stile {side}')
+            for end in ('up', 'down'):                                  # its ends, where another panel goes on but has no frame there
+                with s.only(**{side: False, end: True}): s.box(lo, hi, 'lattice_up', only=(end,), hollow=True, name=f'stile {side} {end}')
+        for side, y in (('up', 16 - frame_), ('down', 0)):
+            with s.only(**{side: False}): s.box((0, y, 6.1), (16, y + frame_, 8.9), 'lattice', skip=('west', 'east'), name=f'rail {side}')
+            for end in ('west', 'east'):
+                with s.only(**{side: False, end: True}): s.box((0, y, 6.1), (16, y + frame_, 8.9), 'lattice', only=(end,), hollow=True, name=f'rail {side} {end}')
+        for pa in s.patches: pa.cull = False                            # an end shows past the like panel it stands against
+
+    def up(s, x, y0, y1, tip=(), n=0):
+        s.box((x - r, y0, A[0]), (x + r, y1, A[1]), 'lattice_up', skip=tuple({'up', 'down'} - set(tip)), name=f'up {x} {n}')
+
+    def level(s, y, x0, x1, tip=(), n=0):
+        s.box((x0, y - r, B[0]), (x1, y + r, B[1]), 'lattice', skip=tuple({'west', 'east'} - set(tip)), name=f'level {y} {n}')
+    whole = Solid('lattice_panel', along='xy', ground=False)
+    framed(whole)
+    for v in at_: up(whole, v, 0, 16), level(whole, v, 0, 16)
+    broken = Solid('lattice_panel_broken', along='xy', ground=False)
+    framed(broken)
+    # kicked in: what is left of the bars at the edges, one that hangs
+    for x, a, b in ((2, 3.4, 11.2), (6, 2.1, 13.0), (10, 4.6, 14.1), (14, 5.2, 12.4)):
+        up(broken, x, 0, a, ('up',), 0), up(broken, x, b, 16, ('down',), 1)
+    for y, a, b in ((2, 5.0, 11.8), (6, 2.4, 14.4), (10, 1.2, 14.8), (14, 4.2, 11.0)):
+        level(broken, y, 0, a, ('east',), 0), level(broken, y, b, 16, ('west',), 1)
+    with broken.turned(('z', 24, (10, 14, 7.4)), move=(.2, -1.0, .2)): broken.box((10 - r, 5.6, A[0]), (10 + r, 13.4, A[1]), 'lattice_up', name='hanging')
+    with broken.turned(('z', -13, (4, 1, 8)), ('x', -9, (4, 0, 8))): broken.box((3.2, 1.0, 8.9), (4.4, 7.4, 10.1), 'lattice_up', name='leaning')
+    for s in (whole, broken): s.bake(_mats)
+    k.states('lattice_panel', {'condition=whole': whole, 'condition=broken': broken}, shape={'condition=broken': [], '': [(0, 0, 6, 16, 16, 9)]})
+    L = 'lattice_panel[facing=north,condition=%s]'
+    k.show('lattice doors', *[(L % ('broken' if (x, y) in ((2, 0), (2, 1)) else 'whole'), x, y, 0) for x in range(4) for y in range(2)])
