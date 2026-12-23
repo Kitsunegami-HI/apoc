@@ -135,4 +135,6 @@ until both numbers are raised.
 ## In the game
 
 `./gradlew :apoc-city:runClient -PcityScenes=1,7 -PcityOut=<folder>` makes a world of each seed and photographs the town nearest the spawn; with
-`-PcityAt=<chunk x>,<chunk z>` round there. Look for "Error generating chunk" in the log. In seed 7 a highway crosses the town at `32,31`.
+`-PcityAt=<chunk x>,<chunk z>` round there. Look for "Error generating chunk" in the log.
+As long as apoc-city does not have apoc-facility and apoc-raid among its runs, their jars (and those of apoc-ui and apoc-fx) must lie in
+`apoc-city/run/mods`: build them with `:apoc-facility:jar` and so on. In seed 7 a highway crosses the town at `32,31`.
