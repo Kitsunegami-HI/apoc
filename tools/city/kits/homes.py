@@ -253,9 +253,10 @@ class Home(Canvas):
         for x in range(x0, x1 + 1): self.put(x, y, z, f"{tile}_stairs[facing={wall}]")
 
     # ---- what grows, what fell ---------------------------------------------------------------------------------------------------
-    def tree(self, x, z, high=5, r=2, leaf="dark_oak_leaves", log="stripped_dark_oak_log", lean=0):
-        """A garden tree nobody cut: leaves go where nothing stands."""
+    def tree(self, x, z, high=5, r=2, leaf=None, log="dark_oak_log"):
+        """A garden tree nobody cut: leaves go where nothing stands. Some are pines."""
         q = self.rng
+        leaf = leaf or q.choice(("dark_oak_leaves", "spruce_leaves"))
         for y in range(1, high + 1): self.put(x, y, z, log)
         # a crown of several rounds, one over the stem, the rest pushed out from it
         rounds = [(x, high, z, r + .35)] + [(x + q.choice((-1, 1)) * q.uniform(.6, r * .8), high + q.uniform(-1.4, .8), z + q.choice((-1, 1)) * q.uniform(.6, r * .8), r * q.uniform(.6, .85)) for _ in range(r)]
