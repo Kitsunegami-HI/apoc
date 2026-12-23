@@ -118,7 +118,8 @@ fields). The weights are against all other places of that kind.
 A **town** is one of four, in `TOWNS` of `town.py`: `market` (an old shopping town, the most common), `station` (offices and hotels on the wide roads), `estate`
 (blocks of flats, gardens, fields), `works` (terraces, sheds, yards). Each has three belts: `_core` in the middle, the town itself, `_ring` round it, all of one
 citystyle each (`market_core`, `market`, `market_ring`). A belt says what its lots are (`of`: 65 % shops, 35 % homes), how many have a building at all
-(`built`), how many of those hang something out over the pavement (`fronts`), and what comes there more often than it says itself (`more`). Where a belt
+(`built`), how many of those hang something out over the pavement (`fronts`), what comes there more often than it says itself (`more`), and whether
+its smaller streets are lanes, with stalls and garden walls down to 6 wide (`lanes`: in the middle of `market` and `works`). Where a belt
 ends is `cityStyleThreshold` in `apoc_town.json`: the ring is where a town reaches less than that, the core where it is as near to 1.
 
 The engine draws a building for a lot whatever is round it; apoc-city (`Lots`) draws again until it suits:

@@ -14,11 +14,11 @@ KINDS = ("shops", "homes", "centre", "edge")
 CORE, RING = "_core", "_ring"
 
 # often: how often such a town comes. Of each belt: what its lots are (parts of one), how many have a building, how many of those put something
-# out over the pavement, and what comes more often there than it says itself (by the beginning of its name)
+# out over the pavement, what comes more often there than it says itself (by the beginning of its name), and whether its smaller streets are lanes
 TOWNS = {
     # an old shopping town: arcades and drinking alleys in the middle, shops among houses round them, gardens and workshops last
     "market": dict(often=5, belts={
-        CORE: dict(of={"shops": 1}, built=.94, fronts=.75, more={"shops_arcade": 2, "yokocho": 2, "shops_noodles": 1.5}),
+        CORE: dict(of={"shops": 1}, built=.94, fronts=.75, lanes=True, more={"shops_arcade": 2, "yokocho": 2, "shops_noodles": 1.5}),
         "": dict(of={"shops": .65, "homes": .35}, built=.88, fronts=.5),
         RING: dict(of={"homes": .7, "edge": .3}, built=.76, fronts=.15)}),
     # a station town: offices and hotels on the wide roads, the streets of bars behind them
@@ -33,7 +33,7 @@ TOWNS = {
         RING: dict(of={"homes": .45, "edge": .55}, built=.72, fronts=.05, more={"outskirts_fields": 2})}),
     # where the work was: terraces and bars for those who did it, sheds, yards, scrap
     "works": dict(often=3, belts={
-        CORE: dict(of={"shops": .5, "edge": .3, "homes": .2}, built=.9, fronts=.4, more={"homes_terrace": 3, "outskirts_workshop": 2, "outskirts_warehouse": 2, "yokocho": 2}),
+        CORE: dict(of={"shops": .5, "edge": .3, "homes": .2}, built=.9, fronts=.4, lanes=True, more={"homes_terrace": 3, "outskirts_workshop": 2, "outskirts_warehouse": 2, "yokocho": 2}),
         "": dict(of={"edge": .65, "homes": .25, "shops": .1}, built=.86, fronts=.15, more={"outskirts_warehouse": 2, "outskirts_depot": 2, "homes_terrace": 2, "outskirts_fields": .2}),
         RING: dict(of={"edge": .85, "homes": .15}, built=.76, fronts=.05, more={"outskirts_scrap": 1.5, "outskirts_warehouse": 1.5, "outskirts_fields": .5})}),
 }
@@ -209,7 +209,7 @@ class Town:
                 "buildingsettings": {"minfloors": 1, "maxfloors": 12, "mincellars": 0, "maxcellars": 0, "buildingchance": k["built"]},
                 "streetblocks": {"border": X.BORDER, "wall": X.WALL, "street": X.STREET, "streetbase": X.STREET, "streetvariant": X.STREET, "width": 8,
                                  "frontchance": k["fronts"], "fountainchance": 0.0,
-                                 "parts": sets["minor"], "largeparts": sets["main"], "tertiaryparts": sets["alley"]},
+                                 "parts": sets["alley" if k.get("lanes") else "minor"], "largeparts": sets["main"], "tertiaryparts": sets["alley"]},
                 "parkblocks": {"parkchance": 1.0, "parkborder": False, "parkelevation": False, "parkstreetthreshold": 99, "elevation": X.GRASS, "grass": X.GRASS},
                 "corridorblocks": {"corridorchance": 0.0, "roof": X.FILLER, "glass": X.FILLER},
                 "railblocks": {"railmain": X.FILLER},

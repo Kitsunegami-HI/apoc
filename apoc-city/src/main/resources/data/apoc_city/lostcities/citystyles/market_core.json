@@ -24,68 +24,47 @@
   "fountainchance": 0.0,
   "parts": {
    "straight": [
-    "apoc_city:minor/straight_quiet_1",
-    "apoc_city:minor/straight_quiet_1",
-    "apoc_city:minor/straight_quiet_2",
-    "apoc_city:minor/straight_quiet_2",
-    "apoc_city:minor/straight_quiet_3",
-    "apoc_city:minor/straight_quiet_3",
-    "apoc_city:minor/straight_bus_stop_1",
-    "apoc_city:minor/straight_bus_stop_2",
-    "apoc_city:minor/straight_bicycles_1",
-    "apoc_city:minor/straight_bicycles_2",
-    "apoc_city:minor/straight_crossing_1",
-    "apoc_city:minor/straight_crossing_2",
-    "apoc_city:minor/straight_sunk_1",
-    "apoc_city:minor/straight_sunk_2",
-    "apoc_city:minor/straight_jam_1",
-    "apoc_city:minor/straight_jam_2",
-    "apoc_city:minor/straight_barricade_1",
-    "apoc_city:minor/straight_barricade_2",
-    "apoc_city:minor/straight_fallen_wall_1",
-    "apoc_city:minor/straight_fallen_wall_2",
-    "apoc_city:minor/straight_delivery_1",
-    "apoc_city:minor/straight_delivery_2",
-    "apoc_city:minor/straight_green_street_1",
-    "apoc_city:minor/straight_green_street_2",
-    "apoc_city:minor/straight_phone_1",
-    "apoc_city:minor/straight_phone_2"
+    "apoc_city:alley/straight_back_lane_1",
+    "apoc_city:alley/straight_back_lane_2",
+    "apoc_city:alley/straight_back_lane_3",
+    "apoc_city:alley/straight_lane_of_things_1",
+    "apoc_city:alley/straight_lane_of_things_2",
+    "apoc_city:alley/straight_overgrown_lane_1",
+    "apoc_city:alley/straight_overgrown_lane_2",
+    "apoc_city:alley/straight_stalls_1",
+    "apoc_city:alley/straight_stalls_1",
+    "apoc_city:alley/straight_stalls_2",
+    "apoc_city:alley/straight_stalls_2",
+    "apoc_city:alley/straight_stalls_3",
+    "apoc_city:alley/straight_stalls_3"
    ],
    "end": [
-    "apoc_city:minor/end_turning",
-    "apoc_city:minor/end_turning",
-    "apoc_city:minor/end_dump"
+    "apoc_city:alley/end_blind_alley_1",
+    "apoc_city:alley/end_blind_alley_2"
    ],
    "bend": [
-    "apoc_city:minor/bend_corner_1",
-    "apoc_city:minor/bend_corner_2",
-    "apoc_city:minor/bend_corner_3"
+    "apoc_city:alley/bend_lane_corner"
    ],
    "t": [
-    "apoc_city:minor/t_side_street_1",
-    "apoc_city:minor/t_side_street_2",
-    "apoc_city:minor/t_side_street_3",
-    "apoc_city:minor/t_side_street_4"
-   ],
-   "all": [
-    "apoc_city:minor/all_crossroads_1",
-    "apoc_city:minor/all_crossroads_2",
-    "apoc_city:minor/all_crossroads_3",
-    "apoc_city:minor/all_crossroads_4"
+    "apoc_city:alley/t_lane_t_1",
+    "apoc_city:alley/t_lane_t_2"
    ],
    "none": [
-    "apoc_city:minor/none_corner_square"
+    "apoc_city:alley/none_yard"
+   ],
+   "all": [
+    "apoc_city:alley/all_lane_crossing"
    ],
    "connector": [
     "apoc_city:minor/connector_1",
     "apoc_city:minor/connector_2"
    ],
    "stair": [
-    "apoc_city:minor/steps_1",
-    "apoc_city:minor/steps_2"
+    "apoc_city:alley/steps_1",
+    "apoc_city:alley/steps_2"
    ],
    "full": [
-    "apoc_city:minor/none_corner_square"
+    "apoc_city:alley/none_yard"
    ]
   },
   "largeparts": {
