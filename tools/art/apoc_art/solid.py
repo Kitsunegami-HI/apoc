@@ -626,17 +626,17 @@ class Solid:
         self._seen()
         for pa in self.patches:
             self._bake(pa, mats)
-        self._pack(self.patches)
+        self._pack()
         return self
 
-    def _pack(self, patches: list[Patch]) -> None:
+    def _pack(self) -> None:
         by: dict[str, list[Patch]] = {}                                 # by material: glass keeps its hue beside a grey frame
-        for pa in patches:
+        for pa in self.patches:
             by.setdefault(pa.mat.partition(':')[0], []).append(pa)
         for of, some in by.items():
             for pa, im in zip(some, flat([p.image for p in some], [p.corners for p in some], of)):
                 pa.image = im
-        todo = sorted(patches, key=lambda p: (-p.image.height, -p.image.width))
+        todo = sorted(self.patches, key=lambda p: (-p.image.height, -p.image.width))
         for w, h in ((16, 16), (32, 16), (32, 32), (64, 32), (64, 64), (128, 64), (128, 128), (256, 128), (256, 256), (512, 256), (512, 512)):
             at = _shelves([p.image.size for p in todo], w, h)
             if at:
@@ -826,7 +826,9 @@ def together(*solids: Solid, mats=None) -> None:
                 known[(*key, times[key])] = pa
                 s._bake(pa, mats or mat)
     first = solids[0]
-    first._pack(list(known.values()))
+    own, first.patches = first.patches, list(known.values())
+    first._pack()
+    first.patches = own
     for s in solids:
         s.sheet, s.maps, s.clear = first.sheet, first.maps, first.clear
         for pa in s.patches:
