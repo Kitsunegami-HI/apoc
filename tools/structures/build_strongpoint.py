@@ -12,13 +12,14 @@ Design:
   apoc_facility:military_armory + exit button, ZERO keycards/readers), 6-sided 2-layer indestructible, plus grounded
   stairs onto Armory roof -> East Overwatch Tower housing HMG Nest #2, Searchlight, and continuous-post camo canopy;
   Utility Bay with trailer_generator north of Armory under/beside tower.
-- 2 heavy_machine_guns, 1 searchlight, 1 light mast, 10 searchable containers.
+- 2 heavy_machine_guns, 1 searchlight, 1 light mast, 19 searchable containers.
 Dimensions: 47 x 14 x 43 (X=0..46, Y=0..13, Z=0..42). Flush ground at Y=0.
 """
 from __future__ import annotations
 
 from pathlib import Path
 from nbt_writer import StructureBuilder, THEMES, is_searchable_container, light_mast, long_bed
+from room_kit import EMPTY, RACK, SHELF, Rooms, assert_all_in_reach
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/structure/strongpoint"
@@ -39,12 +40,12 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(26, 0, 1, t["gravel"])
     b.set(20, 0, 2, t["path_edge"])
     b.set(21, 0, 2, t["path_main"])
-    b.fill(22, 0, 2, 24, 0, 2, "minecraft:gray_concrete")
+    b.fill(22, 0, 2, 24, 0, 2, "apoc_facility:asphalt_road")
     b.set(25, 0, 2, t["gravel"])
     b.set(26, 0, 2, t["path_edge"])
     b.fill(19, 0, 3, 27, 0, 3, t["path_edge"])
-    b.fill(21, 0, 3, 25, 0, 4, "minecraft:gray_concrete")
-    b.set(23, 0, 3, "minecraft:light_gray_concrete")
+    b.fill(21, 0, 3, 25, 0, 4, "apoc_facility:asphalt_road")
+    b.fill(23, 0, 2, 23, 0, 4, "apoc_facility:road_line_dashed", {"facing": "north"})
 
     # Outer flank pad along Z=4 under gabions/sandbags/razor wire
     for x in range(3, 44):
@@ -164,8 +165,6 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(6, 2, 30, "apoc_facility:boarded_window", {"facing": "west", "broken": "false"})
 
     # Room 1: Command & Mess Hall (X=7..17, Z=13..18)
-    b.set(7, 1, 13, "apoc_facility:radio_station", {"facing": "east", "state": "on"})
-    b.set(7, 1, 14, "apoc_facility:rugged_terminal", {"facing": "east", "state": "on"})
     b.set(10, 1, 14, "apoc_facility:tactical_map_table", {"facing": "north"})
     b.set(11, 2, 13, "apoc_facility:briefing_board", {"facing": "south"})
     b.set(13, 1, 13, "apoc_facility:transit_case", {"facing": "south"})
@@ -189,13 +188,13 @@ def build_variant(theme_name: str) -> StructureBuilder:
     long_bed(b, "bunk_bed_frame", 7, 1, 24, "west", high=2)
     b.set(7, 1, 25, "apoc_facility:sleeping_bag", {"facing": "east"})
     b.set(9, 1, 20, "apoc_facility:sleeping_bag", {"facing": "east"})
-    b.set(12, 1, 20, "apoc_facility:steel_footlocker", {"facing": "south"})
+    b.set(7, 1, 23, "apoc_facility:steel_footlocker", {"facing": "east"})
     b.set(10, 1, 25, "apoc_facility:tall_locker_bottom", {"facing": "north"})
     b.set(10, 2, 25, "apoc_facility:tall_locker_top", {"facing": "north"})
-    b.set(12, 1, 25, "apoc_facility:steel_wardrobe", {"facing": "north"})
+    b.set(9, 1, 25, "apoc_facility:steel_wardrobe", {"facing": "north"})
     b.set(15, 1, 20, "apoc_facility:barracks_washbasin", {"facing": "south"})
     b.set(16, 1, 20, "apoc_facility:barracks_toilet", {"facing": "south"})
-    b.set(14, 2, 20, "apoc_facility:military_bulletin_board", {"facing": "south"})
+    b.set(10, 2, 20, "apoc_facility:military_bulletin_board", {"facing": "south"})
     b.set(10, 4, 22, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
     b.set(15, 4, 23, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
 
@@ -208,8 +207,8 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(7, 1, 28, "apoc_facility:medicine_cabinet", {"facing": "east"})
     b.set(7, 1, 29, "apoc_facility:first_aid_kit", {"facing": "east"})
     b.set(13, 1, 32, "apoc_facility:first_aid_kit", {"facing": "north"})
-    b.set(16, 1, 28, "apoc_facility:military_hospital_bed_head", {"facing": "east"})
-    b.set(15, 1, 28, "apoc_facility:military_hospital_bed_foot", {"facing": "east"})
+    b.set(17, 1, 28, "apoc_facility:military_hospital_bed_head", {"facing": "east"})
+    b.set(16, 1, 28, "apoc_facility:military_hospital_bed_foot", {"facing": "east"})
     b.set(14, 1, 29, "apoc_facility:medical_screen", {"facing": "north"})
     long_bed(b, "field_stretcher", 17, 1, 32, "east")
     b.set(8, 4, 29, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
@@ -301,7 +300,7 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(32, 1, 17, "apoc_facility:water_jerrycan", {"facing": "north"})
     b.set(36, 1, 16, "apoc_facility:supply_pallet", {"facing": "east"})
     b.set(37, 1, 16, "apoc_facility:supply_pallet", {"facing": "east"})
-    b.set(35, 1, 16, "apoc_facility:equipment_crate", {"facing": "west"})
+    b.set(35, 1, 16, "apoc_facility:crate_stack", {"facing": "west"})
     b.set(30, 1, 12, "apoc_facility:floodlight", {"facing": "north", "state": "on"})
 
     # 4 corner tower columns + deck floor Y=8
@@ -341,7 +340,36 @@ def build_variant(theme_name: str) -> StructureBuilder:
         b.fill(px, 9, pz, px, 12, pz, "minecraft:iron_bars")
     b.set(40, 13, 19, "apoc_facility:comms_antenna", {"facing": "north"})
 
-    # --- 6. Structural, Walkability, Weapon, Container & Keycard Audits -----------------------------------------------
+    # --- 6. What the garrison left ------------------------------------------------------------------------------------
+    # The lavatory, behind a wall of its own.
+    b.fill(14, 1, 20, 14, 4, 21, "apoc_facility:weathered_concrete")
+    r = Rooms(b)
+    # Command and mess: the map, the wireless, and supper still on the table.
+    r.things(1, ("office_desk east + radio_station east state=on", 7, 13), ("office_desk east + rugged_terminal east state=on", 7, 14), ("swivel_chair west", 8, 14), (SHELF.format("south"), 8, 13), (SHELF.format("south"), 9, 13),
+             ("folding_chair north", 10, 15), ("crate_stack east", 7, 16), ("mess_bench south", 14, 13), ("mess_bench south", 15, 13), ("crate_stack north", 10, 18), (RACK.format("north") + " x3", 14, 18), (EMPTY.format("north") + " x3", 15, 18),
+             ("crate_stack north", 17, 18), ("paper_box_stack west", 17, 13))
+    for x, z in ((9, 15), (11, 14), (12, 16)):
+        r.put("scattered_papers east", x, 1, z)
+    # Quarters: five bunks to the walls, a table for cards.
+    r.things(1, ("bunk west x2", 7, 22), ("bunk east x2", 17, 25), ("folding_table north", 14, 25), ("folding_chair west", 15, 25), ("barracks_washbasin south", 17, 20), ("crate_stack south", 11, 20), ("water_jerrycan north", 11, 25))
+    r.put("scattered_papers west", 13, 1, 24)
+    # The surgery: it was full on the last day.
+    r.things(1, ("scrub_sink north", 8, 32), (SHELF.format("north"), 9, 32), ("biohazard_bin north", 10, 32), ("crate_stack south", 7, 27), ("bed east", 17, 30), ("iv_stand west", 17, 29), (SHELF.format("south"), 17, 27), (SHELF.format("south"), 16, 27),
+             ("body_bag west", 9, 27), ("body_bag west", 9, 28), ("crate_stack east", 7, 30))
+    for x, z in ((11, 29), (12, 29), (10, 29), (13, 28), (12, 23), (16, 31)):
+        r.set("blood_decal", x, 1, z, None)
+    # The armoury.
+    r.things(2, (RACK.format("west") + " x2", 35, 28), (RACK.format("west") + " x2", 35, 29), ("crate_stack east", 32, 30), ("scattered_papers west", 34, 27))
+    # The yard: a truck drawn up inside the gate, and what they fell back behind.
+    r.things(1, ("army_truck north", 26, 8), ("oil_drum west", 25, 12), ("supply_pallet north", 28, 16), ("crate_stack north", 29, 16), ("broken_slab north", 38, 8), ("concrete_rubble north", 41, 9))
+    for x0, z0, x1, z1, facing in ((19, 27, 21, 27, "north"), (25, 30, 27, 30, "north"), (12, 37, 14, 37, "south"), (30, 37, 32, 37, "south"), (12, 8, 14, 8, "north"), (33, 9, 35, 9, "north")):
+        r.row(f"sandbag {facing} layers=2 damaged=false", x0, 1, z0, x1, z1)
+    r.things(1, ("crate_stack north", 13, 9), ("crate_stack north", 31, 36), ("supply_pallet east", 6, 37), ("oil_drum east", 3, 25), ("oil_drum east", 3, 26), ("crate_stack west", 43, 26), ("cable_reel south", 38, 18), ("crate_stack south", 37, 18))
+    for x, z in ((24, 28), (22, 25), (20, 28), (23, 33)):
+        r.set("blood_decal", x, 1, z, None)
+    r.done()
+
+    # --- 7. Structural, Walkability, Weapon, Container & Keycard Audits -----------------------------------------------
     b.audit(
         locked_seeds=[(35, 2, 28)],
         entrance_seed=(25, 1, 1),
@@ -376,6 +404,7 @@ def build_variant(theme_name: str) -> StructureBuilder:
     assert searchlight_count == 1, f"Expected 1 searchlight in strongpoint, found {searchlight_count}"
     reader_count = sum(1 for (name, _p, _n) in b.cells.values() if name == "apoc_facility:keycard_reader")
     assert reader_count == 0, f"Unexpected keycard_reader in strongpoint: {reader_count}"
+    assert_all_in_reach(b.cells, b.get, [(25, 1, 1)], b._has_support)
     return b
 
 

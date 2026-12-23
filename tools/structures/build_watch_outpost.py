@@ -53,6 +53,7 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.fill(8, 0, 5, 10, 0, 10, t["path_main"])
 
     # --- 2. Low tactical forward cover & signage (no perimeter walls!) ------------------------------------------------
+    b.fill(4, 0, 4, 6, 0, 4, t["path_edge"])
     b.set(4, 1, 4, "apoc_facility:sandbag", {"facing": "north", "layers": "2", "damaged": "false"})
     b.set(5, 1, 4, "apoc_facility:sandbag", {"facing": "north", "layers": "2", "damaged": "false"})
     b.set(6, 1, 4, "apoc_facility:sandbag", {"facing": "north", "layers": "1", "damaged": "false"})

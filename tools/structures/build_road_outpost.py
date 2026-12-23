@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from nbt_writer import StructureBuilder, THEMES, long_bed
+from room_kit import EMPTY, RACK, SHELF, Rooms, assert_all_in_reach
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/structure/road_outpost"
@@ -23,26 +24,24 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.clear_air(0, 1, 1, 30, 5, 7)
 
     # Solid checkpoint asphalt core (X=7..23, Z=2..6)
-    b.fill(7, 0, 2, 23, 0, 6, "minecraft:gray_concrete")
-    for x in range(8, 23, 4):
-        b.set(x, 0, 4, "minecraft:light_gray_concrete")
-        b.set(x + 1, 0, 4, "minecraft:light_gray_concrete")
+    b.fill(7, 0, 2, 23, 0, 6, "apoc_facility:asphalt_road")
+    b.fill(8, 0, 4, 22, 0, 4, "apoc_facility:road_line_dashed", {"facing": "east"})
 
     # West taper (X=6 -> X=0) & East taper (X=24 -> X=30): asphalt -> gravel/mud fracture -> staggered wheel ruts
     b.set(6, 0, 2, t["gravel"])
-    b.fill(6, 0, 3, 6, 0, 5, "minecraft:gray_concrete")
+    b.fill(6, 0, 3, 6, 0, 5, "apoc_facility:asphalt_road")
     b.set(6, 0, 6, t["path_edge"])
     b.set(24, 0, 2, t["path_edge"])
-    b.fill(24, 0, 3, 24, 0, 5, "minecraft:gray_concrete")
+    b.fill(24, 0, 3, 24, 0, 5, "apoc_facility:asphalt_road")
     b.set(24, 0, 6, t["gravel"])
 
     b.set(5, 0, 3, t["gravel"])
-    b.set(5, 0, 4, "minecraft:gray_concrete")
+    b.set(5, 0, 4, "apoc_facility:asphalt_road")
     b.set(5, 0, 5, t["path_main"])
     b.set(5, 0, 6, t["path_edge"])
     b.set(25, 0, 2, t["path_edge"])
     b.set(25, 0, 3, t["path_main"])
-    b.set(25, 0, 4, "minecraft:gray_concrete")
+    b.set(25, 0, 4, "apoc_facility:asphalt_road")
     b.set(25, 0, 5, t["gravel"])
 
     b.set(4, 0, 3, t["path_main"])
@@ -84,9 +83,9 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(8, 1, 2, "apoc_facility:warning_post", {"facing": "north"})
     b.set(22, 1, 6, "apoc_facility:warning_post", {"facing": "south"})
     b.set(7, 1, 3, "apoc_facility:czech_hedgehog", {"facing": "north"})
-    b.set(23, 1, 5, "apoc_facility:czech_hedgehog", {"facing": "north"})
+    b.set(26, 1, 5, "apoc_facility:czech_hedgehog", {"facing": "north"})
     b.set(11, 1, 6, "apoc_facility:traffic_barrier", {"facing": "north"})
-    b.set(18, 1, 2, "apoc_facility:traffic_barrier", {"facing": "south"})
+    b.set(26, 1, 3, "apoc_facility:traffic_barrier", {"facing": "east"})
 
     # Mount warning signs directly on solid 2-tall walls (no floating sign stubs)
     b.set(9, 3, 7, "apoc_facility:military_sign", {"facing": "north", "symbol": "restricted"})
@@ -132,8 +131,6 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(8, 3, 11, "apoc_facility:boarded_window", {"facing": "west", "broken": "false"})
 
     # Guard room interior props
-    b.set(9, 2, 9, "apoc_facility:radio_station", {"facing": "east", "state": "on"})
-    b.set(9, 2, 10, "apoc_facility:rugged_terminal", {"facing": "east", "state": "on"})
     b.set(9, 2, 12, "apoc_facility:folding_table", {"facing": "east"})
     b.set(10, 2, 12, "apoc_facility:folding_chair", {"facing": "west"})
     b.set(9, 2, 14, "apoc_facility:ration_box", {"facing": "east"})
@@ -214,7 +211,24 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(24, 1, 10, "apoc_facility:fuel_jerrycan", {"facing": "north"})
     b.set(23, 1, 12, "apoc_facility:supply_pallet", {"facing": "east"})
     b.set(24, 1, 12, "apoc_facility:oil_drum", {"facing": "north"})
-    b.set(23, 1, 13, "apoc_facility:transit_case", {"facing": "west"})
+    b.set(23, 1, 13, "apoc_facility:crate_stack", {"facing": "west"})
+
+    # --- 7. The last night: a truck that was stopped at the gate, and the men who stopped it -----------------------------
+    # The guard's booth stands across the road, on a pad of its own.
+    b.fill(13, 0, 0, 18, 0, 1, "apoc_facility:weathered_concrete")
+    r = Rooms(b)
+    r.things(1, ("guard_booth south", 16, 1), ("jersey_barrier south", 13, 1), ("jersey_barrier south", 18, 1), ("army_truck west", 17, 5), ("traffic_cone north", 14, 1), ("traffic_cone west", 24, 2),
+             ("fuel_jerrycan west", 24, 5), ("body_bag east", 24, 8))
+    r.put("checkpoint_sign north", 16, 5, 7)
+    for x, z in ((16, 3), (16, 4), (17, 2)):
+        r.set("blood_decal", x, 1, z, None)
+    # The guards' room: a desk with the radio, a table to eat at, and a bed for whoever was off.
+    r.things(2, ("office_desk east + radio_station east state=on", 9, 9), ("office_desk east + rugged_terminal east state=on", 9, 10), ("swivel_chair west", 10, 10), ("folding_chair north", 9, 13),
+             ("weapon_rack west display=empty", 13, 10), ("crate_stack east", 9, 11), (SHELF.format("west"), 13, 13), ("scattered_papers east", 10, 11), ("scattered_papers north", 12, 10))
+    r.set("blood_decal", 12, 2, 13, None)
+    # The store.
+    r.things(2, (RACK.format("west") + " x2", 20, 11), (EMPTY.format("west") + " x2", 20, 12), ("crate_stack north", 19, 14), ("crate_stack north", 17, 14), ("scattered_papers north", 19, 12))
+    r.done()
 
     b.audit(
         locked_seeds=[(18, 2, 12)],
@@ -229,6 +243,7 @@ def build_variant(theme_name: str) -> StructureBuilder:
         ],
         allow_weapons=True,
     )
+    assert_all_in_reach(b.cells, b.get, [(11, 1, 2)], b._has_support)
     return b
 
 
