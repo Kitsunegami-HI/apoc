@@ -156,19 +156,18 @@ class Canvas:
 
     # ---- things that are more than a cell ------------------------------------------------------------------------------------
     def big(self, x, y, z, name, facing=S, over=True):
-        """A thing of several cells, whole, with the north-west corner of what it stands on here: a kei_car, a shop sign, a bed."""
+        """A thing of several cells, whole, with the north-west corner of what it stands on here: a kei_car, a shop sign, a bed.
+        One that is hollow (a gate) leaves what is under it."""
         block = B.full_name(name.split("[")[0])
         w, h, d = B.BIG[block.split(":")[1]]
         props = B.split(name)[1]
         if "paint" not in props and "paint" in B.states_of(block):       # its coat: of a dozen cars five have the usual one, five another, one is overgrown, one stripped
             props = {**props, "paint": random.Random(f"{getattr(self, 'id', '')}/{x}/{y}/{z}").choice("000001111123")}
         k = B.SIDES.index(facing)
-        for pz in range(d):
-            for py in range(h):
-                for px in range(w):
-                    nx, nz = turned_xz(px, pz, w, d, k)
-                    part = {"part": str(px + w * (py + h * pz))} if w * h * d > 1 else {}
-                    self.put(x + nx, y + py, z + nz, B.join(block, {**props, "facing": facing, **part}), over)
+        for n in B.parts_of(block.split(":")[1]):
+            nx, nz = turned_xz(n % w, n // w // h, w, d, k)
+            part = {"part": str(n)} if w * h * d > 1 else {}
+            self.put(x + nx, y + n // w % h, z + nz, B.join(block, {**props, "facing": facing, **part}), over)
 
     def door(self, x, y, z, facing=S, name="apartment_door", hinge="left", open=False):
         for half, dy in (("lower", 0), ("upper", 1)):

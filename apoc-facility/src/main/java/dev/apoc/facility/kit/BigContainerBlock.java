@@ -25,6 +25,7 @@ public class BigContainerBlock extends BigBlock implements EntityBlock {
     public BigContainerBlock(String id, int width, int height, int depth, int main, @Nullable Look<?> look, Properties properties) {
         super(id, width, height, depth, look, properties);
         this.main = main;
+        if (!has(main)) throw new IllegalStateException(id + " has its container in cell " + main + ", which it has not");
     }
 
     /** The cell that is the container. */

@@ -149,9 +149,16 @@ class Patch:
     uv: tuple = (0, 0, 0, 0)                                            # where its image is on the sheet, in texels, exactly
     cond: Cond = ALWAYS
     name: str = ''
+    twin: 'Patch | None' = None                                         # the face of another thing that it has its picture of: together()
 
     def corner(self, a: float, b: float) -> np.ndarray:
         return self.p + self.u * a + self.v * b
+
+    def alike(self) -> tuple:
+        """What two faces have in common that the same hands drew, wherever each was turned to: its name (its place in its own
+        frame) and all that says how big its picture is."""
+        return (self.name, self.mat, self.detail, self.lit, self.round, *(round(float(np.linalg.norm(v)), 2) for v in (self.u, self.v)),
+                None if self.poly is None else tuple(round(float(c), 3) for q in self.poly for c in q))
 
 
 @dataclass
@@ -619,17 +626,17 @@ class Solid:
         self._seen()
         for pa in self.patches:
             self._bake(pa, mats)
-        self._pack()
+        self._pack(self.patches)
         return self
 
-    def _pack(self) -> None:
+    def _pack(self, patches: list[Patch]) -> None:
         by: dict[str, list[Patch]] = {}                                 # by material: glass keeps its hue beside a grey frame
-        for pa in self.patches:
+        for pa in patches:
             by.setdefault(pa.mat.partition(':')[0], []).append(pa)
         for of, some in by.items():
             for pa, im in zip(some, flat([p.image for p in some], [p.corners for p in some], of)):
                 pa.image = im
-        todo = sorted(self.patches, key=lambda p: (-p.image.height, -p.image.width))
+        todo = sorted(patches, key=lambda p: (-p.image.height, -p.image.width))
         for w, h in ((16, 16), (32, 16), (32, 32), (64, 32), (64, 64), (128, 64), (128, 128), (256, 128), (256, 256), (512, 256), (512, 512)):
             at = _shelves([p.image.size for p in todo], w, h)
             if at:
@@ -800,6 +807,31 @@ class Solid:
     def bounds(self) -> tuple[np.ndarray, np.ndarray]:
         c = np.array([pa.corner(a, b) for pa in self.patches for a, b in (pa.poly or [(0, 0), (0, 1), (1, 1), (1, 0)])])
         return c.min(0), c.max(0)
+
+
+def together(*solids: Solid, mats=None) -> None:
+    """Bakes these on one sheet, for {@code k.big(..., texture='name')} of each. What the same function draws in several of them
+    with the same numbers, turned and moved by {@code turned} as it likes (a mast that stands, the same one fallen), is painted
+    once, as in the first: the others show that picture, and only what the first has not is added."""
+    from .materials import mat
+    known: dict[tuple, Patch] = {}
+    for s in solids:
+        s._seen()
+        times: dict[tuple, int] = {}
+        for pa in s.patches:
+            key = pa.alike()
+            times[key] = times.get(key, 0) + 1
+            pa.twin = known.get((*key, times[key]))
+            if pa.twin is None:
+                known[(*key, times[key])] = pa
+                s._bake(pa, mats or mat)
+    first = solids[0]
+    first._pack(list(known.values()))
+    for s in solids:
+        s.sheet, s.maps, s.clear = first.sheet, first.maps, first.clear
+        for pa in s.patches:
+            if pa.twin is not None:
+                pa.uv = pa.twin.uv
 
 
 def _strip(on, i: int, sides: int, wide: float, tall: float):

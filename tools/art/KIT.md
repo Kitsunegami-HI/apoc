@@ -58,7 +58,7 @@ k.cube('town_corrugated_blue', {'side': 侧面, 'up': 顶, 'down': 底}, {'side'
 
 贴图按世界坐标连着铺：第 n 格墙看到大图的第 n 块，所以窗、裂缝、水渍可以横跨好几格。`frame=` 再盖一层"连成一片的边框"（4×4 张小图，每张说明哪几边是边界），用来做面板收边。大图最好四边能接上（`Paint` 默认就接得上）。
 
-`k.prop`（一种样子）、`k.states`（按状态不同样子：`{'state=open': s1, 'state=closed': s2}`）、`k.big(id, (宽, 高, 深), s)`（多格，每格一个模型，`part = x + 宽 × (y + 高 × z)`）、`k.raw_state`、`k.solid`、`k.json`、`k.flat_item`（特殊情况自己拼）。
+`k.prop`（一种样子）、`k.states`（按状态不同样子：`{'state=open': s1, 'state=closed': s2}`）、`k.big(id, (宽, 高, 深), s)`（多格，每格一个模型，`part = x + 宽 × (y + 高 × z)`；**中空的**——门、铁架、车厢——加 `hollow=True`：只有画了面或有碰撞箱的格子才算它的，别的格子可以放路、箱子、草，格子的编号不变，清单写进 `shapes/<id>.json`；几件东西共用一张贴图时先 `solid.together(a, b, …)`，再各自 `texture='名字'`：同一个函数、同样的数字画出来的部分，怎么转都只画一次）、`k.raw_state`、`k.solid`、`k.json`、`k.flat_item`（特殊情况自己拼）。
 
 碰撞箱：**新方块**在这几个函数里给 `shape=[(x0, y0, z0, x1, y1, z1), …]`（和画的同一个坐标系，几个大方盒，整数；`[]` 是能穿过去；按状态不同就给字典）。旧方块的碰撞箱在 Java 里，画的时候照着它。
 

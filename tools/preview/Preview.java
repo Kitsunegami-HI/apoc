@@ -491,7 +491,7 @@ public final class Preview {
                     if (!o.has("when") || when(o.getAsJsonObject("when"), b.props)) variant(b, o.get("apply"));
                 }
             } else {
-                box(b, "minecraft:block/pink_wool");
+                if (!shape(b)) box(b, "minecraft:block/pink_wool", "[0,0,0]", "[16,16,16]");
                 MISSING.add("blockstate " + b.name);
             }
             if (b.quads.isEmpty() && !b.models.isEmpty() && !b.empty) {
@@ -501,8 +501,52 @@ public final class Preview {
             }
         }
 
+        /** One of ours that is not drawn yet, as the boxes one will bump into (its shape file), in plain grey; false if it has none. */
+        private boolean shape(Baked b) {
+            JsonObject file = assets.json("assets/" + space(b.name) + "/shapes/" + path(b.name) + ".json");
+            if (file.size() == 0) return false;
+            JsonArray boxes = null;
+            int said = -1;
+            for (Map.Entry<String, JsonElement> e : file.entrySet()) {
+                if (e.getKey().equals("size") || e.getKey().equals("cells")) continue;
+                Map<String, String> when = new Baked("x[" + e.getKey() + "]").props;
+                when.remove("");
+                if (when.size() <= said || !when.entrySet().stream().allMatch(w -> w.getValue().equals(b.props.get(w.getKey())))) continue;
+                said = when.size();
+                boxes = e.getValue().getAsJsonArray();
+            }
+            if (boxes == null) return false;
+            double[] at = new double[3];
+            if (b.props.containsKey("part") && file.has("size")) {
+                int[] size = ints(file.getAsJsonArray("size"));
+                int part = Integer.parseInt(b.props.get("part"));
+                at = new double[] {16 * (part % size[0]), 16 * (part / size[0] % size[1]), 16 * (part / (size[0] * size[1]))};
+            }
+            int turn = 90 * Math.max(0, RING.indexOf(b.props.getOrDefault("facing", "north")));
+            for (JsonElement e : boxes) {
+                double[] v = e.getAsJsonArray().asList().stream().mapToDouble(JsonElement::getAsDouble).toArray(), lo = new double[3], hi = new double[3];
+                boolean in = true;
+                for (int i = 0; i < 3; i++) {
+                    lo[i] = Math.max(0, v[i] - at[i]);
+                    hi[i] = Math.min(16, v[i + 3] - at[i]);
+                    in &= lo[i] < hi[i];
+                }
+                if (!in) continue;
+                JsonObject el = JsonParser.parseString("{\"faces\":{\"up\":{\"texture\":\"#f\"},\"down\":{\"texture\":\"#f\"},\"north\":{\"texture\":\"#f\"},\"south\":{\"texture\":\"#f\"},\"west\":{\"texture\":\"#f\"},\"east\":{\"texture\":\"#f\"}}}").getAsJsonObject();
+                el.add("from", GSON.toJsonTree(lo));
+                el.add("to", GSON.toJsonTree(hi));
+                element(b, el, Map.of("f", "minecraft:block/light_gray_concrete"), "", true, null, 0, turn, false, "shape");
+            }
+            if (b.quads.isEmpty()) b.empty = true;
+            return true;
+        }
+
         void box(Baked b, String texture) {
-            JsonObject el = JsonParser.parseString("{\"from\":[2,0,2],\"to\":[14,12,14],\"faces\":{\"up\":{\"texture\":\"#f\"},\"down\":{\"texture\":\"#f\"},\"north\":{\"texture\":\"#f\"},\"south\":{\"texture\":\"#f\"},\"west\":{\"texture\":\"#f\"},\"east\":{\"texture\":\"#f\"}}}").getAsJsonObject();
+            box(b, texture, "[2,0,2]", "[14,12,14]");
+        }
+
+        private void box(Baked b, String texture, String from, String to) {
+            JsonObject el = JsonParser.parseString("{\"from\":" + from + ",\"to\":" + to + ",\"faces\":{\"up\":{\"texture\":\"#f\"},\"down\":{\"texture\":\"#f\"},\"north\":{\"texture\":\"#f\"},\"south\":{\"texture\":\"#f\"},\"west\":{\"texture\":\"#f\"},\"east\":{\"texture\":\"#f\"}}}").getAsJsonObject();
             element(b, el, Map.of("f", texture), "", true, null, 0, 0, false, "stand-in");
         }
 
@@ -943,9 +987,60 @@ public final class Preview {
                 place(template(raw), at, turn, id == null || o.has("raw") ? null : o.has("processors") ? o.get("processors").getAsString() : processors(id), id);
             } else if (o.has("structure")) {
                 assemble(o.get("structure").getAsString(), at);
+            } else if (o.has("ground")) {
+                ground(o, at);
             } else if (o.has("mesh")) {
                 mesh(JsonParser.parseString(Files.readString(Path.of(o.get("mesh").getAsString()))).getAsJsonObject(), o.has("offset") ? Baker.vec(o.getAsJsonArray("offset")) : new double[] {at[0], at[1], at[2]});
             } else throw new IOException("what is " + o);
+        }
+
+        /**
+         * The land a place stands in, wherever nothing is yet: so it comes last in the scene. {@code "slope"} climbs to the north by
+         * {@code rise} over the place's own depth and goes on so outside it, {@code "level"} does not. {@code size} is the place's
+         * width and depth, {@code at} its corner with y 0, the height of the ground at its front; {@code around} how far the land
+         * goes on beside it, {@code rough} by how much it is uneven. With the place's {@code rim}, as its data has it, the land
+         * outside is brought up or down to that by one block a block, as {@code Shaping} does in the game.
+         */
+        void ground(JsonObject o, int[] at) {
+            int[] size = ints(o.getAsJsonArray("size"));
+            double rise = o.has("rise") ? o.get("rise").getAsDouble() : 0, rough = o.has("rough") ? o.get("rough").getAsDouble() : 0;
+            int around = o.has("around") ? o.get("around").getAsInt() : 24;
+            boolean slope = o.get("ground").getAsString().equals("slope");
+            String top = o.has("top") ? o.get("top").getAsString() : "apoc_facility:town_turf", under = o.has("under") ? o.get("under").getAsString() : "apoc_facility:town_soil";
+            List<int[]> rim = new ArrayList<>();
+            if (o.has("rim")) for (Map.Entry<String, JsonElement> side : o.getAsJsonObject("rim").entrySet()) {
+                JsonArray row = side.getValue().getAsJsonArray();
+                for (int i = 0; i < row.size(); i++) {
+                    if (row.get(i).isJsonNull()) continue;
+                    int x = side.getKey().equals("west") ? 0 : side.getKey().equals("east") ? size[0] - 1 : i, z = side.getKey().equals("north") ? 0 : side.getKey().equals("south") ? size[1] - 1 : i;
+                    rim.add(new int[] {x, z, row.get(i).getAsInt()});
+                }
+            }
+            int[][] heights = new int[size[0] + 2 * around][size[1] + 2 * around];
+            int low = Integer.MAX_VALUE;
+            for (int i = 0; i < heights.length; i++) for (int j = 0; j < heights[i].length; j++) {
+                int x = i - around, z = j - around;
+                double h = slope ? rise * (size[1] - 1 - z) / Math.max(1, size[1] - 1) : 0;
+                h += rough * (Math.sin(x * .21 + z * .13) + Math.sin(z * .17 - x * .09 + 2) + Math.sin(x * .07 + 1)) / 3;
+                boolean outside = x < 0 || z < 0 || x >= size[0] || z >= size[1];
+                if (outside && !rim.isEmpty()) {
+                    double near = Double.MAX_VALUE, sum = 0;
+                    int of = 0;
+                    for (int[] r : rim) {
+                        double d = Math.hypot(r[0] - x, r[1] - z);
+                        if (d < near - .01) { near = d; sum = 0; of = 0; }
+                        if (d < near + .01) { sum += r[2]; of++; }
+                    }
+                    double t = sum / of;
+                    h = Math.max(t - near, Math.min(t + near, h));
+                }
+                heights[i][j] = at[1] + (int) Math.round(h);
+                low = Math.min(low, heights[i][j]);
+            }
+            for (int i = 0; i < heights.length; i++) for (int j = 0; j < heights[i].length; j++) for (int y = low - 4; y <= heights[i][j]; y++) {
+                int x = at[0] + i - around, z = at[2] + j - around;
+                if (!cells.containsKey(key(x, y, z))) put(x, y, z, y == heights[i][j] ? top : under);
+            }
         }
 
         /** Loose quads (an entity's model, say): {"texture": "ns:entity/x" or "file": png, "quads": [{"p":[3], "u":[3], "v":[3], "uv":[u0,v0,u1,v1] in 0-1}]}, in blocks. */
