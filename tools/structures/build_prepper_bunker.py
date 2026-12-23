@@ -16,6 +16,8 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from jigsaw_writer import VoxelWorld, export_jigsaw_tiles  # noqa: E402
 from nbt_writer import loot_marks, tall_machine  # noqa: E402
+from prepper_rooms import furnish  # noqa: E402
+from room_kit import assert_all_in_reach  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 STRUCT_BASE = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/structure/prepper_bunker"
@@ -134,8 +136,8 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int], int, int]:
     w.fill(18, 1, 15, 43, 12, 40, "minecraft:air")
 
     # Outer reinforced bunker perimeter shell (x=4..59, z=4..59, y=-12..-5)
-    w.fill(4, -12, 4, 59, -5, 59, "minecraft:gray_concrete")
-    w.fill(5, -11, 5, 58, -6, 58, "minecraft:light_gray_concrete")
+    w.fill(4, -12, 4, 59, -5, 59, "apoc_facility:weathered_concrete")
+    w.fill(5, -11, 5, 58, -6, 58, "apoc_facility:weathered_concrete")
 
     # --- 2. Surface Homestead Cabin (x=21..38, z=19..33) & Yard -------------------------------------------------
     # Gravel walkway from south yard gate to front porch
@@ -249,21 +251,21 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int], int, int]:
     w.set(26, 1, 32, "apoc_facility:ration_box", {"facing": "north"}, loot_marks(base=12))  # Unlocked #1
 
     # Kitchenette
-    w.set(35, 1, 27, "minecraft:smoker", {"facing": "west", "lit": "false"})
-    w.set(36, 1, 28, "apoc_facility:chest_freezer", {"facing": "west"}, loot_marks(base=12))  # Unlocked #2
-    w.set(36, 1, 30, "apoc_facility:ration_box", {"facing": "west"}, loot_marks(base=12))     # Unlocked #3
+    w.set(37, 1, 28, "apoc_facility:chest_freezer", {"facing": "west"}, loot_marks(base=12))  # Unlocked #2
+    w.set(36, 1, 27, "apoc_facility:kitchen_counter", {"facing": "south"})
+    w.set(36, 2, 27, "apoc_facility:ration_box", {"facing": "south"}, loot_marks(base=12))    # Unlocked #3
     w.set(33, 1, 30, "apoc_facility:folding_table", {"facing": "north"})
     w.set(32, 1, 30, "apoc_facility:folding_chair", {"facing": "east"})
 
     # Bedroom
     w.set(23, 1, 21, "minecraft:red_bed", {"facing": "north", "part": "head", "occupied": "false"})
     w.set(23, 1, 22, "minecraft:red_bed", {"facing": "north", "part": "foot", "occupied": "false"})
-    w.set(28, 1, 21, "apoc_facility:steel_wardrobe", {"facing": "west"}, loot_marks(base=14))  # Unlocked #4
-    w.set(28, 1, 24, "apoc_facility:steel_footlocker", {"facing": "west"}, loot_marks(base=12))  # Unlocked #5
+    w.set(29, 1, 21, "apoc_facility:steel_wardrobe", {"facing": "west"}, loot_marks(base=14))  # Unlocked #4
+    w.set(23, 1, 23, "apoc_facility:steel_footlocker", {"facing": "south"}, loot_marks(base=12))  # Unlocked #5
 
     # Back Storage & Concealed Hatch Room (x=31..37, z=20..25)
-    w.set(36, 1, 24, "apoc_facility:hardware_shelf", {"facing": "west", "condition": "empty"})
-    w.set(36, 1, 21, "apoc_facility:ration_box", {"facing": "west"}, loot_marks(base=14))  # Unlocked #6
+    w.set(37, 1, 24, "apoc_facility:hardware_shelf", {"facing": "west", "condition": "empty"})
+    w.set(37, 1, 21, "apoc_facility:ration_box", {"facing": "west"}, loot_marks(base=14))  # Unlocked #6
     w.set(31, 1, 21, "apoc_facility:steel_footlocker", {"facing": "east"}, loot_marks(base=14))  # Unlocked #7
 
     # Cabin lighting (all ON)
@@ -276,7 +278,7 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int], int, int]:
         w.fill(x0 - 1, -11, z0 - 1, x1 + 1, -11, z1 + 1, floor_blk)
         w.fill(x0, -10, z0, x1, -10 + height - 1, z1, "minecraft:air")
         # Ceiling slab
-        w.fill(x0, -10 + height, z0, x1, -10 + height, z1, "minecraft:light_gray_concrete")
+        w.fill(x0, -10 + height, z0, x1, -10 + height, z1, "apoc_facility:weathered_concrete")
         if dado:
             for wx in range(x0 - 1, x1 + 2):
                 for wz in (z0 - 1, z1 + 1):
@@ -297,50 +299,50 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int], int, int]:
     # 3b. North-Center Hatch Airlock & Mudroom (x=29..37, z=7..16, 3-tall, off-rail entry zone)
     carve_room(29, 7, 37, 16, 3, "minecraft:stone_bricks")
     # Heavy bunker door airlock opening south into North Main Corridor (at x=30, well clear of stair casing x=32..35)
-    w.fill(29, -10, 17, 31, -8, 17, "minecraft:light_gray_concrete")
+    w.fill(29, -10, 17, 31, -8, 17, "apoc_facility:weathered_concrete")
     w.set(30, -10, 17, "apoc_facility:heavy_bunker_door", {"facing": "south", "half": "lower", "hinge": "left", "open": "false"})
     w.set(30, -9, 17, "apoc_facility:heavy_bunker_door", {"facing": "south", "half": "upper", "hinge": "left", "open": "false"})
-    w.set(30, -8, 17, "minecraft:light_gray_concrete")
+    w.set(30, -8, 17, "apoc_facility:weathered_concrete")
 
     # 3c. North-West Security, CCTV & Shortwave Radio Hub (x=17..27, z=6..16, 3-tall)
     carve_room(17, 6, 27, 16, 3, "minecraft:polished_andesite")
     _place_doorway_3tall(w, 21, 17, 23, 17)
 
     # 3d. North-East Diesel Generator & Water Filtration Plant (x=39..57, z=6..16, 4-tall hall!)
-    carve_room(39, 6, 57, 16, 4, "minecraft:gray_concrete")
+    carve_room(39, 6, 57, 16, 4, "apoc_facility:weathered_concrete")
     _place_doorway_3tall(w, 40, 17, 42, 17)  # Entry from North Corridor
     _place_doorway_3tall(w, 49, 17, 51, 18)  # Direct north-south link to East Munitions Magazine
 
     # 3e. West Bulk Food, Water & Cold-Storage Warehouse (x=6..17, z=19..39, 4-tall hall!)
-    carve_room(6, 19, 17, 39, 4, "minecraft:light_gray_concrete")
+    carve_room(6, 19, 17, 39, 4, "apoc_facility:weathered_concrete")
     _place_doorway_3tall(w, 18, 23, 18, 25)  # North doorway to West Corridor
     _place_doorway_3tall(w, 18, 34, 18, 36)  # South doorway to West Corridor
     # Small vestibule corridor at z=18, x=10..12 in front of Vault #1 door
     w.fill(10, -10, 18, 12, -8, 18, "minecraft:air")
-    w.fill(10, -11, 18, 12, -11, 18, "minecraft:light_gray_concrete")
+    w.fill(10, -11, 18, 12, -11, 18, "apoc_facility:weathered_concrete")
 
     # 3f. Central Juggernaut Heavy Welding & Maintenance Arena (x=23..38, z=22..38, 4-tall centerpiece!)
-    carve_room(23, 22, 38, 38, 4, "minecraft:gray_concrete")
+    carve_room(23, 22, 38, 38, 4, "apoc_facility:weathered_concrete")
     _place_doorway_3tall(w, 30, 21, 32, 21)  # North arena gate
     _place_doorway_3tall(w, 30, 39, 32, 39)  # South arena gate
     _place_doorway_3tall(w, 22, 29, 22, 31)  # West arena gate
     _place_doorway_3tall(w, 39, 29, 39, 31)  # East arena gate
 
     # 3g. East Heavy Munitions, Reloading & Gunsmithing Magazine (x=44..57, z=19..40, 4-tall hall!)
-    carve_room(44, 19, 57, 40, 4, "minecraft:gray_concrete")
+    carve_room(44, 19, 57, 40, 4, "apoc_facility:weathered_concrete")
     _place_doorway_3tall(w, 43, 23, 43, 25)  # North doorway to East Corridor
     _place_doorway_3tall(w, 43, 35, 43, 37)  # South doorway to East Corridor
 
     # 3h. South-West Prepper Living Quarters, Diner & Hydroponics Bay (x=6..25, z=44..57, 3-tall)
     carve_room(6, 44, 25, 57, 3, "minecraft:spruce_planks", dado=False)
     # Interior partition separating Hydroponics Grow Bay (x=6..13, z=44..57) from Living/Diner (x=15..25, z=44..57)
-    w.fill(14, -10, 44, 14, -8, 57, "minecraft:light_gray_concrete")
+    w.fill(14, -10, 44, 14, -8, 57, "apoc_facility:weathered_concrete")
     w.fill(14, -10, 49, 14, -8, 51, "minecraft:air")  # Open 3-wide archway into Hydroponics
-    w.fill(6, -11, 44, 13, -11, 57, "minecraft:light_gray_concrete")  # Clean wet floor in Hydroponics
+    w.fill(6, -11, 44, 13, -11, 57, "apoc_facility:weathered_concrete")  # Clean wet floor in Hydroponics
     _place_doorway_3tall(w, 19, 43, 21, 43)  # Entry from South Corridor
 
     # 3i. South-Center Medical & Trauma Dispensary (x=27..38, z=44..57, 3-tall)
-    carve_room(27, 44, 38, 57, 3, "minecraft:light_gray_concrete")
+    carve_room(27, 44, 38, 57, 3, "apoc_facility:clinical_tile")
     _place_doorway_3tall(w, 31, 43, 33, 43)  # Entry from South Corridor
 
     # --- 4. Concealed Cabin Hatch Stairwell (Descending North z=24 -> z=14, y=0 -> y=-10) -----------------------
@@ -361,7 +363,7 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int], int, int]:
             w.set(sx, sy, sz, "minecraft:stone_brick_stairs", {"facing": "south", "half": "bottom"})
             w.fill(sx, sy + 1, sz, sx, top_clear, sz, "minecraft:air")
             if sz < 21:
-                w.set(sx, sy + 4, sz, "minecraft:gray_concrete")
+                w.set(sx, sy + 4, sz, "apoc_facility:weathered_concrete")
     # Open iron trapdoors framing the sides of the hatch collar (leaving the top landing z=25 completely clear)
     w.set(32, 1, 24, "minecraft:iron_trapdoor", {"facing": "east", "half": "bottom", "open": "true", "powered": "false", "waterlogged": "false"})
     w.set(35, 1, 24, "minecraft:iron_trapdoor", {"facing": "west", "half": "bottom", "open": "true", "powered": "false", "waterlogged": "false"})
@@ -450,8 +452,6 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int], int, int]:
     w.set(29, -10, 15, "apoc_facility:fire_extinguisher", {"facing": "east"})
 
     # 6b. North-West Security, CCTV & Shortwave Radio Room (x=17..27, z=6..16)
-    w.set(18, -10, 6, "apoc_facility:radio_station", {"facing": "south", "state": "on"})
-    w.set(20, -10, 6, "apoc_facility:rugged_terminal", {"facing": "south", "state": "on"})
     w.set(24, -10, 6, "apoc_facility:server_rack", {"facing": "south", "state": "on"})
     w.set(26, -10, 6, "apoc_facility:server_rack", {"facing": "south", "state": "on"})
     w.set(17, -9, 9, "apoc_facility:soviet_gauge_panel", {"facing": "east", "state": "on"})
@@ -459,7 +459,6 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int], int, int]:
     w.set(17, -10, 13, "apoc_facility:medical_file_cabinet", {"facing": "east"}, loot_marks(base=20))        # Unlocked #13
     w.set(27, -10, 10, "apoc_facility:transit_case", {"facing": "west"}, loot_marks(base=22))                # Unlocked #14
     w.set(27, -10, 13, "apoc_facility:steel_footlocker", {"facing": "west"}, loot_marks(base=20))            # Unlocked #15
-    w.set(20, -10, 8, "apoc_facility:folding_chair", {"facing": "north"})
 
     # 6c. North-East Diesel Generator & Water Filtration Plant (x=39..57, z=6..16, 4-tall)
     w.set(42, -10, 7, "apoc_facility:field_generator", {"facing": "south", "state": "on"})
@@ -473,8 +472,8 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int], int, int]:
     w.set(57, -10, 12, "apoc_facility:water_jerrycan", {"facing": "west"})
     w.set(57, -10, 14, "apoc_facility:hardware_shelf", {"facing": "west", "condition": "stocked"}, loot_marks(base=22))  # Unlocked #16
     w.set(57, -10, 15, "apoc_facility:equipment_crate", {"facing": "west"}, loot_marks(base=22))             # Unlocked #17
-    w.set(44, -10, 15, "apoc_facility:industrial_shelf", {"facing": "north", "condition": "stocked"}, loot_marks(base=20))  # Unlocked #18
-    w.set(46, -10, 15, "apoc_facility:pallet_cargo", {"facing": "north"}, loot_marks(base=20))               # Unlocked #19
+    w.set(44, -10, 16, "apoc_facility:industrial_shelf", {"facing": "north", "condition": "stocked"}, loot_marks(base=20))  # Unlocked #18
+    w.set(46, -10, 16, "apoc_facility:pallet_cargo", {"facing": "north"}, loot_marks(base=20))               # Unlocked #19
     w.set(50, -9, 6, "apoc_facility:electric_breaker", {"facing": "south", "state": "on"})
     w.set(52, -9, 6, "apoc_facility:soviet_gauge_panel", {"facing": "south", "state": "on"})
     for px in range(40, 56):
@@ -505,7 +504,7 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int], int, int]:
     # 6e. Central Juggernaut Heavy Welding & Maintenance Arena (x=23..38, z=22..38, 4-tall)
     # Four industrial steel gantry pillars framing the inner boss rail loop (clear of rail lines x=25,31,36 & z=25,30,35)
     for px, pz in ((27, 27), (34, 27), (27, 33), (34, 33)):
-        w.fill(px, -10, pz, px, -7, pz, "minecraft:iron_block")
+        w.fill(px, -10, pz, px, -7, pz, "apoc_facility:hull_plating")
         w.set(px, -10, pz, "apoc_facility:bunker_dado_concrete")
     # Arena perimeter workbenches, armor stands, crates, and floodlights (kept tight to outer arena walls)
     w.set(23, -10, 22, "apoc_facility:gun_workbench", {"facing": "south"})
@@ -552,8 +551,6 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int], int, int]:
     w.set(22, -10, 52, "apoc_facility:mess_bench", {"facing": "south"})
     w.set(23, -10, 54, "apoc_facility:mess_bench", {"facing": "north"})
     # Bunk sleeping area (x=15..19, z=54..57)
-    w.set(16, -10, 56, "minecraft:blue_bed", {"facing": "south", "part": "head", "occupied": "false"})
-    w.set(16, -10, 55, "minecraft:blue_bed", {"facing": "south", "part": "foot", "occupied": "false"})
     w.set(18, -10, 57, "apoc_facility:steel_wardrobe", {"facing": "north"}, loot_marks(base=20))              # Unlocked #70
     w.set(20, -10, 57, "apoc_facility:steel_footlocker", {"facing": "north"}, loot_marks(base=18))            # Unlocked #71
     w.set(25, -10, 56, "apoc_facility:ration_box", {"facing": "west"}, loot_marks(base=18))                   # Unlocked #72
@@ -689,6 +686,8 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int], int, int]:
     _place_lamp_grid(w, 24, 23, 37, 37, -7, "apoc_facility:industrial_lamp", step=4)      # Central Arena
     _place_lamp_grid(w, 45, 20, 56, 39, -7, "apoc_facility:industrial_lamp", step=4)      # Munitions Hall
 
+    furnish(w, [m[:3] for m in SPAWN_MARKERS])
+
     # --- 9. Full Structural Audit Before Jigsaw Slicing ---------------------------------------------------------
     unlocked_cnt, locked_cnt = w.audit(
         locked_seeds=[(11, -10, 11), (50, -10, 46), (50, -10, 54)],
@@ -713,6 +712,8 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int], int, int]:
         ],
         allow_weapons=False,
     )
+
+    assert_all_in_reach(w.cells, w.get, [(28, 1, 38)], w._has_support)
 
     # Audit baked ceiling_rail + rail_motor network integrity
     rails = [(pos, props) for pos, (name, props, _) in w.cells.items() if name == "apoc_facility:ceiling_rail"]
