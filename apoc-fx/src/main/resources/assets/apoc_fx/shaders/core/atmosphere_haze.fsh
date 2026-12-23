@@ -2,8 +2,9 @@
 
 #moj_import <apoc_fx:haze.glsl>
 #moj_import <apoc_fx:clouds.glsl>
+#moj_import <apoc_fx:mist.glsl>
 
-// The atmosphere's haze, clouds and flashes over the finished picture, by the depth copied before translucent terrain.
+// The atmosphere's haze, clouds, mist and flashes over the finished picture, by the depth copied before translucent terrain.
 // Where the depth taken at the insertion point has something within NearHand blocks (the first-person hand), nothing is
 // added: that copy has the hand, the other does not.
 
@@ -56,8 +57,11 @@ void main() {
             vec3 clouds = mix(cloudSky(mix(color, HazeColor, hazeCoverPart(dir, 1.0 - CloudOver.x, HazeSky)), dir), HazeColor, over);
             land = mix(clouds, land, covered);
         }
-        color = land + dither(gl_FragCoord.xy) / 255.0;
+        color = land;
     }
+    vec2 mist = mistAlong(dir, sky ? HAZE_SKY_DISTANCE : dist);
+    if (mist.x > 0.0) color = mix(color, mix(MistColor, HazeColor, hazeCover(dir, mist.y, false)), 1.0 - exp(-mist.x));
+    if (CloudShape.y > 0.0 || mist.x > 0.0) color += dither(gl_FragCoord.xy) / 255.0;
     color = mix(color, HazeDirectional.rgb, hazeToward(dir, dist, sky));
     float distant = sky ? 1.0 : smoothstep(4.0, 64.0, dist);
     color += Flash * (0.35 + 0.65 * distant);

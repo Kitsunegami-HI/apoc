@@ -54,5 +54,16 @@
     "light": "#eddfb4",
     "cover": 0.5,
     "amount": 0.9
+  },
+  "mist": {
+    "color": "#c2b896",
+    "density": 0.03,
+    "height": 1.5,
+    "patch": 60,
+    "cover": 0.3,
+    "drift": 1.6,
+    "day": 1,
+    "night": 0.6,
+    "pool": "never"
   }
 }

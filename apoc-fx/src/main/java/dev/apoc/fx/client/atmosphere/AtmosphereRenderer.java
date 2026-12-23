@@ -5,8 +5,10 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.TextureUtil;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferUploader;
+import dev.apoc.fx.atmosphere.AirNoise;
 import dev.apoc.fx.atmosphere.AtmosphereMix;
 import dev.apoc.fx.atmosphere.AtmosphereProfile;
+import dev.apoc.fx.atmosphere.GroundMap;
 import dev.apoc.fx.atmosphere.MapRefresh;
 import dev.apoc.fx.client.FxClock;
 import dev.apoc.fx.client.FxPasses;
@@ -16,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
+import net.minecraft.client.GraphicsStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -36,7 +39,7 @@ import org.lwjgl.system.MemoryUtil;
 /**
  * Draws the atmosphere at apoc-fx's one insertion point, after the glow of things dissolving and before depth of field:
  * <ol>
- *     <li>haze, clouds and flashes, one full-screen pass over the picture, by the depth copied before translucent terrain;</li>
+ *     <li>haze, clouds, mist and flashes, one full-screen pass over the picture, by the depth copied before translucent terrain;</li>
  *     <li>the particles, one instanced draw per layer, their places worked out on the GPU from the instance number;</li>
  *     <li>grade, lens surface and vignette, one full-screen pass.</li>
  * </ol>
@@ -75,7 +78,7 @@ public final class AtmosphereRenderer {
     /** Whether the haze, the particles or a flash need the world's depth this frame. */
     public static boolean needsDepth() {
         AtmosphereMix.Mixed m = AtmosphereClient.mixed();
-        return m.haze || m.clouds || !m.particles.isEmpty() || m.flashRate > 0 || AtmosphereClient.flash() > 0;
+        return m.haze || m.clouds || m.mist || !m.particles.isEmpty() || m.flashRate > 0 || AtmosphereClient.flash() > 0;
     }
 
     /** Whether the picture is wanted as it is when only the sky has been drawn. */
@@ -132,7 +135,7 @@ public final class AtmosphereRenderer {
         float flash = AtmosphereClient.flash() * m.flashBrightness * (1 - AtmosphereClient.indoor(pt)) * inAir;
         boolean withDepth = depth != null && near != null;
 
-        if (withDepth && (m.haze || m.clouds || flash > 0) && AtmosphereShaders.haze != null) {
+        if (withDepth && (m.haze || m.clouds || m.mist || flash > 0) && AtmosphereShaders.haze != null) {
             FxPasses.blit(main, copy, GL11.GL_NEAREST);
             ShaderInstance sh = AtmosphereShaders.haze;
             sh.setSampler("DiffuseSampler", copy.getColorTextureId());
@@ -144,6 +147,8 @@ public final class AtmosphereRenderer {
             sh.setSampler("SkySampler", (sky == null ? copy : sky).getColorTextureId());
             sh.setSampler("AirSampler", AirTexture.id());
             cloudUniforms(sh, mc, m, light, pt, inAir);
+            sh.setSampler("GroundSampler", MistGround.id());
+            mistUniforms(sh, mc, m, eye, light, inAir);
             sh.safeGetUniform("Flash").set(m.flashColor[0] * flash, m.flashColor[1] * flash, m.flashColor[2] * flash);
             FxPasses.quad(sh, main);
         }
@@ -183,8 +188,12 @@ public final class AtmosphereRenderer {
 
     /** How light the haze and the particles are, by the sky. */
     private static float light(Minecraft mc, AtmosphereMix.Mixed m) {
-        float day = Mth.clamp((mc.level.getSkyDarken(mc.getTimer().getGameTimeDeltaPartialTick(false)) - 0.2f) / 0.8f, 0, 1);
-        return m.night + (1 - m.night) * day;
+        return m.night + (1 - m.night) * day(mc);
+    }
+
+    /** How light the sky is, 0 at night to 1 on a clear day. */
+    private static float day(Minecraft mc) {
+        return Mth.clamp((mc.level.getSkyDarken(mc.getTimer().getGameTimeDeltaPartialTick(false)) - 0.2f) / 0.8f, 0, 1);
     }
 
     private static void lensUniform(ShaderInstance sh, String name, AtmosphereProfile.LensKind kind, float light) {
@@ -237,6 +246,18 @@ public final class AtmosphereRenderer {
         sh.safeGetUniform("CloudGlow").set(-Mth.sin(turn) * side, up * side, 0f, strength);
     }
 
+    /** The mist's uniforms ({@code shaders/include/mist.glsl}). */
+    private static void mistUniforms(ShaderInstance sh, Minecraft mc, AtmosphereMix.Mixed m, Vec3 eye, float light, float inAir) {
+        boolean on = m.mist && AirTexture.ready();
+        float density = on ? m.mistDensity * Mth.lerp(day(mc), m.mistNight, m.mistDay) * inAir : 0;
+        sh.safeGetUniform("MistColor").set(m.mistColor[0] * light, m.mistColor[1] * light, m.mistColor[2] * light);
+        sh.safeGetUniform("MistShape").set(density, (float) (Math.log(2) / Math.max(0.25f, m.mistHeight)), m.mistCover, m.mistFar);
+        sh.safeGetUniform("MistPlace").set(wrap(AtmosphereClient.mistX(), 1), wrap(AtmosphereClient.mistZ(), 1),
+                1 / (Math.max(10, m.mistPatch) * AirNoise.PATCHES), on ? AtmosphereClient.pools() * inAir : 0);
+        sh.safeGetUniform("GroundPlace").set(wrap(eye.x, GroundMap.SPAN) / GroundMap.SPAN, wrap(eye.z, GroundMap.SPAN) / GroundMap.SPAN, 1f / GroundMap.SPAN, (float) eye.y);
+        sh.safeGetUniform("MistPieces").set(mc.options.graphicsMode().get() == GraphicsStatus.FAST ? 6f : 10f);
+    }
+
     /** As in {@code clouds.glsl}; the masses' place is wrapped after so many textures that the regions, .37 as fast, have come round too. */
     private static final double CLOUD_MASSES = 7, CLOUD_BILLOWS = 3.1;
     private static final int WRAP = 100;
@@ -247,7 +268,11 @@ public final class AtmosphereRenderer {
         uploadHeights();
         float setting = particleSetting(mc.options.particles().get());
         float[] wanted = new float[m.particles.size()];
-        for (int i = 0; i < wanted.length; i++) wanted[i] = m.particles.get(i).count() * setting;
+        float day = day(mc);
+        for (int i = 0; i < wanted.length; i++) {
+            AtmosphereProfile.Particles p = m.particles.get(i).particles();
+            wanted[i] = m.particles.get(i).count() * setting * Mth.lerp(day, p.night(), p.day());
+        }
         float[] counts = AtmosphereMix.share(wanted, AtmosphereMix.PARTICLE_BUDGET * setting);
 
         ShaderInstance sh = AtmosphereShaders.particles;
@@ -287,6 +312,8 @@ public final class AtmosphereRenderer {
             sh.safeGetUniform("Flutter").set(p.flutter());
             sh.safeGetUniform("Count").set(counts[i]);
             sh.safeGetUniform("Streak").set(p.shape() == AtmosphereProfile.Shape.STREAK ? 1f : 0f);
+            sh.safeGetUniform("Roofed").set(p.roofed() ? 1f : 0f);
+            sh.safeGetUniform("Pulse").set(p.pulse());
             boolean add = p.blend() == AtmosphereProfile.Blend.ADD;
             float shade = add ? 1 : light;
             int c = p.color();
@@ -412,6 +439,7 @@ public final class AtmosphereRenderer {
         if (vbo >= 0) GlStateManager._glDeleteBuffers(vbo);
         heightTexture = vao = vbo = -1;
         AirTexture.release();
+        MistGround.release();
         mapValid = false;
         REFRESH.invalidate();
     }

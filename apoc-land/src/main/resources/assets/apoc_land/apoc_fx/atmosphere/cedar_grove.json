@@ -1,0 +1,61 @@
+{
+  "haze": {
+    "color": "#a3b2aa",
+    "visibility": 180,
+    "falloff": 50,
+    "sky": 0.93,
+    "indoor": 8,
+    "indoor_density": 0.4
+  },
+  "night": 0.1,
+  "particles": [
+    {
+      "shape": "flake",
+      "color": "#cdd3c4",
+      "alpha": 0.4,
+      "size": [
+        0.012,
+        0.03
+      ],
+      "count": 160,
+      "radius": 12,
+      "fall": 0.02,
+      "flutter": 0.6,
+      "roofed": false
+    },
+    {
+      "shape": "flake",
+      "color": "#6fb5a8",
+      "alpha": 0.9,
+      "size": [
+        0.02,
+        0.045
+      ],
+      "count": 26,
+      "radius": 20,
+      "fall": -0.03,
+      "blend": "add",
+      "flutter": 1,
+      "roofed": false,
+      "pulse": 0.9
+    }
+  ],
+  "clouds": {
+    "dark": "#a1aeb1",
+    "light": "#e8eeed",
+    "cover": 0.5,
+    "amount": 0.9
+  },
+  "mist": {
+    "color": "#bccac2",
+    "density": 0.045,
+    "height": 2.8,
+    "patch": 40,
+    "cover": 0.75,
+    "drift": 0.3,
+    "day": 0.9,
+    "night": 1,
+    "pool": "always"
+  },
+  "hush": 0.8
+}

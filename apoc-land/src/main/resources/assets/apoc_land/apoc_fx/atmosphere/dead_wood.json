@@ -17,6 +17,17 @@
     "dark": "#7f7f8b",
     "light": "#c0bfca",
     "cover": 0.6,
-    "amount": 0.85
+    "amount": 0.9
+  },
+  "mist": {
+    "color": "#a7a0ae",
+    "density": 0.065,
+    "height": 1.4,
+    "patch": 26,
+    "cover": 0.75,
+    "drift": 0.3,
+    "day": 1,
+    "night": 1,
+    "pool": "never"
   }
 }

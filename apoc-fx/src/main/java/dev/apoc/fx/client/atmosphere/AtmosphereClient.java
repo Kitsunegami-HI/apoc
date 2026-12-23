@@ -2,6 +2,7 @@ package dev.apoc.fx.client.atmosphere;
 
 import dev.apoc.fx.ApocFx;
 import dev.apoc.fx.FxConfig;
+import dev.apoc.fx.atmosphere.AirNoise;
 import dev.apoc.fx.atmosphere.AtmosphereMix;
 import dev.apoc.fx.atmosphere.AtmosphereProfile;
 import dev.apoc.fx.atmosphere.Indoors;
@@ -22,6 +23,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -57,6 +59,11 @@ public final class AtmosphereClient {
     /** Where the camera is in the clouds' pattern, in heights of them. */
     private static double cloudX, cloudZ;
     private static @Nullable Vec3 eyeBefore;
+    /** Where the camera is in the mist's pattern, in textures. */
+    private static double mistX, mistZ;
+    /** How much of the pools of dawn and rain there is, 0 to 1; follows what it should be over {@link #POOL_TICKS}. */
+    private static float dawn;
+    private static final int POOL_TICKS = 100;
 
     record LayerKey(Object key, int index) {}
 
@@ -84,6 +91,7 @@ public final class AtmosphereClient {
         mixed = AtmosphereMix.mix(AtmosphereState.layers(now), mc.level.getSeaLevel(), eye.x, eye.z);
         // A pack paints its own sky; and where the game draws no sky there is nothing to have clouds on.
         if (mixed.clouds && (!FxConfig.clouds() || ShaderPacks.inUse() || skyHidden(mc))) mixed.clouds = false;
+        if (mixed.mist && (!FxConfig.groundMist() || ShaderPacks.inUse() || skyHidden(mc))) mixed.mist = false;
         float dt = Double.isNaN(lastFrame) ? 0 : (float) Math.clamp(now - lastFrame, 0, 10) / 20f;
         lastFrame = now;
         gust = mixed.gust <= 0 ? 0 : Gusts.at(now / Math.max(20, mixed.gustPeriod));
@@ -102,7 +110,11 @@ public final class AtmosphereClient {
         return mixed.any() || lensShowing();
     }
 
-    /** The clouds go with the wind (a little south of east where there is none), and by as the camera moves. */
+    /**
+     * The clouds and the mist go with the wind (a little south of east where there is none), and by as the camera moves. The
+     * place in each pattern is moved on and not worked out from where the camera is, so nothing jumps when the size of the
+     * patches or the wind changes from one look of the land to the next.
+     */
     private static void drift(Vec3 eye, float dt) {
         double speed = Math.hypot(mixed.windX, mixed.windZ), calm = Math.max(0, 1 - speed / 0.3);
         double wx = mixed.windX / Math.max(0.3, speed) + 0.9 * calm, wz = mixed.windZ / Math.max(0.3, speed) + 0.4 * calm;
@@ -112,6 +124,11 @@ public final class AtmosphereClient {
             cloudX += (dx - wx * mixed.cloudDrift * dt) / CLOUD_HEIGHT;
             cloudZ += (dz - wz * mixed.cloudDrift * dt) / CLOUD_HEIGHT;
         }
+        if (mixed.mist) {
+            double far = mixed.mistDrift * (1 + mixed.gust * gust) * dt, across = mixed.mistPatch * AirNoise.PATCHES;
+            mistX += (dx - wx * far) / across;
+            mistZ += (dz - wz * far) / across;
+        }
     }
 
     static double cloudX() {
@@ -120,6 +137,25 @@ public final class AtmosphereClient {
 
     static double cloudZ() {
         return cloudZ;
+    }
+
+    static double mistX() {
+        return mistX;
+    }
+
+    static double mistZ() {
+        return mistZ;
+    }
+
+    /** How much of the mist's pools there is now. */
+    static float pools() {
+        return Math.min(1, mixed.poolAlways + mixed.poolDawn * dawn);
+    }
+
+    /** What {@link #dawn} should be: from an hour and a half before sunrise to three hours after, and in rain. */
+    private static float dawnNow(Level level) {
+        float hour = (level.getDayTime() % 24000 + 6000) % 24000 / 1000f;
+        return Math.max(Mth.clamp((hour - 4) / 1.5f, 0, 1) * Mth.clamp((9.5f - hour) / 2, 0, 1), level.getRainLevel(1));
     }
 
     /** Blind or in the dark the game draws no sky, only its fog. */
@@ -188,6 +224,8 @@ public final class AtmosphereClient {
         follow(mc, camera, false);
         FLASH.tick(FxClock.tick(), mixed.flashRate, !mc.options.hideLightningFlash().get(), RANDOM::nextDouble);
         AtmosphereRenderer.tickHeights(mc, camera, !mixed.particles.isEmpty());
+        dawn = approach(dawn, dawnNow(mc.level), 1f / POOL_TICKS);
+        MistGround.tick(mc, camera, mixed.mist);
         // Layers no longer drawn forget their drift.
         if (DRIFT.size() > mixed.particles.size() + 8) {
             DRIFT.keySet().removeIf(k -> mixed.particles.stream().noneMatch(p -> Objects.equals(p.key(), k.key()) && p.index() == k.index()));
@@ -254,7 +292,9 @@ public final class AtmosphereClient {
      */
     public static void settle() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level != null) follow(mc, mc.gameRenderer.getMainCamera(), true);
+        if (mc.level == null) return;
+        follow(mc, mc.gameRenderer.getMainCamera(), true);
+        dawn = dawnNow(mc.level);
     }
 
     /** For development scenes only: a flash starts now if the rules allow one. */
@@ -272,6 +312,8 @@ public final class AtmosphereClient {
         MOVED.clear();
         FLASH.reset();
         AtmosphereRenderer.forgetHeights();
+        MistGround.forget();
+        dawn = 0;
         indoor = indoorBefore = hazeIndoor = hazeIndoorBefore = 0;
         inAir = inAirBefore = 1;
         lastFrame = Double.NaN;

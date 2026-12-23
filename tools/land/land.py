@@ -56,25 +56,42 @@ def haze(colour, visibility, falloff, sky, night=.1, grade=None, **more):
     return {**({"grade": grade} if grade else {}), "haze": {"color": colour, "visibility": visibility, "falloff": falloff, "sky": sky, "indoor": 8, "indoor_density": .4}, "night": night, **more}
 
 
-# The air over each (apoc-fx's atmospheres): how far one sees at the height of the sea, and how fast it clears above: mist lies in the valleys.
-# The sky is overcast everywhere: the last number is how much of it is covered, that which a shader pack paints as well.
+# The air over each (apoc-fx's atmospheres): how far one sees at the height of the sea, and how fast it clears above.
+# The sky is overcast everywhere: haze's last number is how much of it is covered where there are no clouds, under a shader pack.
 # What drifts in the air is as light as the haze: by night the down of the grass is not to be seen.
-MOTES = [{"shape": "flake", "color": "#cdd3c4", "alpha": .5, "size": [.015, .035], "count": 240, "radius": 12, "fall": .02, "flutter": .6}]
-def clouds(dark, light, cover, amount): return {"dark": dark, "light": light, "cover": cover, "amount": amount}
+def clouds(dark, light, cover, amount=.9): return {"dark": dark, "light": light, "cover": cover, "amount": amount}
 
 
+def mist(colour, density, height, patch, cover, day, night=1, pool="never", drift=.3):
+    """On the ground in patches; {@code pool}: when it fills the low ground. Nothing here can hide a man 30 off by more than half (MistMath)."""
+    return {"color": colour, "density": density, "height": height, "patch": patch, "cover": cover, "drift": drift, "day": day, "night": night, "pool": pool}
+
+
+def flakes(colour, alpha, size, count, radius, fall, **more): return {"shape": "flake", "color": colour, "alpha": alpha, "size": size, "count": count, "radius": radius, "fall": fall, **more}
+
+
+MOTES = flakes("#cdd3c4", .4, [.012, .03], 160, 12, .02, flutter=.6, roofed=False)
+# Magic in the air: few, to be noticed and not counted.
+SPARKS = flakes("#6fb5a8", .9, [.02, .045], 26, 20, -.03, blend="add", flutter=1, roofed=False, pulse=.9)
+ASHES = {"saturation": .8, "wash": "#c9c096", "wash_amount": .06}
 AIR = {
-    "wild_grass": haze("#c0c8c3", 512, 60, .9, particles=[{"shape": "flake", "color": "#d8d4c0", "alpha": .8, "size": [.03, .06], "count": 80, "radius": 14, "fall": .06, "wind": 1, "flutter": .7}],
-                       wind={"direction": 290, "speed": 1.1, "gust": .5, "gust_period": 220}, clouds=clouds("#a3afb3", "#e0e6e6", .55, .8)),
-    "mist_wood": haze("#b8c3be", 190, 44, .94, particles=MOTES, clouds=clouds("#adb9ba", "#e6ebea", .5, .8)),
-    "cedar_hills": haze("#b1bdb9", 200, 50, .93, particles=MOTES, clouds=clouds("#a9b6b8", "#e4eae9", .5, .8)),
-    "dead_wood": haze("#aaa6af", 170, 40, .93, grade={"saturation": .8, "wash": "#8b8894", "wash_amount": .06}, clouds=clouds("#7f7f8b", "#c0bfca", .6, .85)),
-    "cracked_flats": haze("#c8cdc7", 160, 14, .92, clouds=clouds("#59656d", "#b4bfc3", .62, .95)),
-    "ash_waste": haze("#d8cfa8", 170, 90, .95, grade={"saturation": .8, "wash": "#c9c096", "wash_amount": .06},
-                      particles=[{"shape": "flake", "color": "#57524c", "alpha": .8, "size": [.03, .06], "count": 900, "radius": 16, "fall": .35, "wind": 1, "flutter": .6},
-                                 {"shape": "flake", "color": "#8a847b", "alpha": .35, "size": [.08, .2], "count": 60, "radius": 14, "fall": .25, "wind": .9, "flutter": 1}],
-                      wind={"direction": 250, "speed": .8, "gust": .4, "gust_period": 260}, clouds=clouds("#b0a481", "#eddfb4", .5, .9)),
+    "wild_grass": haze("#c0c8c3", 512, 60, .9, particles=[flakes("#d8d4c0", .8, [.03, .06], 80, 14, .06, wind=1, flutter=.7)],
+                       wind={"direction": 290, "speed": 1.1, "gust": .5, "gust_period": 220}, clouds=clouds("#a0acb1", "#e2e8e8", .55), mist=mist("#cfd6d1", .05, 1.6, 46, .35, .4, pool="dawn")),
+    "mist_wood": haze("#b8c3be", 190, 44, .94, particles=[MOTES, SPARKS | {"day": 0}], clouds=clouds("#a5b2b4", "#eaefee", .5), mist=mist("#c6d0cb", .065, 2.4, 34, .55, .8, pool="always")),
+    "cedar_hills": haze("#b1bdb9", 200, 50, .93, particles=[MOTES], clouds=clouds("#a1aeb1", "#e8eeed", .5), mist=mist("#c3cec9", .05, 2.8, 40, .6, .9, pool="always")),
+    "dead_wood": haze("#aaa6af", 170, 40, .93, grade={"saturation": .8, "wash": "#8b8894", "wash_amount": .06}, clouds=clouds("#7f7f8b", "#c0bfca", .6), mist=mist("#a7a0ae", .065, 1.4, 26, .75, 1)),
+    "cracked_flats": haze("#c8cdc7", 160, 14, .92, clouds=clouds("#59656d", "#b4bfc3", .62, .95), mist=mist("#d2d6d0", .08, 1.2, 38, .55, .8)),
+    "ash_waste": haze("#d8cfa8", 170, 90, .95, grade=ASHES, particles=[flakes("#57524c", .8, [.03, .06], 900, 16, .35, wind=1, flutter=.6), flakes("#8a847b", .35, [.08, .2], 60, 14, .25, wind=.9, flutter=1)],
+                      wind={"direction": 250, "speed": .8, "gust": .4, "gust_period": 260}, clouds=clouds("#b0a481", "#eddfb4", .5), mist=mist("#c2b896", .03, 1.5, 60, .3, 1, .6, drift=1.6)),
 }
+# Looks within a look, which come with their own ground: the grove of old cedars, the fen that glows. {@code hush}: the wind goes.
+AIR["cedar_grove"] = AIR["cedar_hills"] | haze("#a3b2aa", 180, 50, .93, particles=[MOTES, SPARKS], mist=mist("#bccac2", .045, 2.8, 40, .75, .9, pool="always"), hush=.8)
+AIR["seep_fen"] = AIR["cracked_flats"] | {"particles": [SPARKS], "mist": mist("#b9cbc4", .03, 1.5, 30, .65, 1)}
+# And the air of single places (4.4.3 of the wild's specification), over a look's and as whole as it.
+AIR["shrine"] = AIR["cedar_grove"] | {"mist": AIR["cedar_grove"]["mist"] | {"density": .0225}}
+AIR["yard"] = haze("#7f7a8c", 190, 70, .9, grade={"saturation": .9, "wash": "#7d74a0", "wash_amount": .08}, particles=[flakes("#a9d4e6", .9, [.02, .05], 30, 16, -.3, blend="add", flutter=.8)],
+                   flash={"per_minute": 1, "brightness": .25, "color": "#cfc8ff"}, clouds=clouds("#464a60", "#a7a2b4", .62, .95), mist=mist("#918ca0", .04, 1.4, 44, .5, 1))
+AIR["lake"] = haze("#b6c0c1", 260, 60, .93, clouds=clouds("#89959c", "#ccd5d8", .55), mist=mist("#ccd6d3", .05, 2.2, 48, .55, 1, pool="always"), hush=.8)
 
 # What is heard there now and then besides its wind (tools/audio, land.py), and how likely in each tick.
 HEARD = {"mist_wood": ("drip", .012), "cedar_hills": ("wood", .003), "dead_wood": ("wood", .005)}
@@ -156,13 +173,13 @@ def write(path, data):
 
 def main():
     n, D = 0, "data/apoc_land/"
+    for id, air in AIR.items(): n += write(f"assets/apoc_land/apoc_fx/atmosphere/{id}.json", air)
     names = {"en_us": {}, "zh_cn": {}}
     for id, l in LOOKS.items():
         biomes = ["minecraft:" + b for b in l["biomes"].split()]
         n += write(f"{D}tags/worldgen/biome/{id}.json", {"values": biomes})
         g = l["ground"]
         n += write(f"{D}apoc_land/look/{id}.json", {"biomes": f"#apoc_land:{id}", "ground": {"top": state(g["top"]), "patches": g["patches"], **({"paths": g["paths"]} if "paths" in g else {}), "under": state(g["under"]), "depth": g["depth"]}, "cover": l["cover"], "trees": l["trees"], "air": f"apoc_land:{id}"})
-        n += write(f"assets/apoc_land/apoc_fx/atmosphere/{id}.json", AIR[id])
         rain, warm, wet = l["climate"]
         n += write(f"{D}neoforge/biome_modifier/{id}.json", {
             "type": "apoc_land:land", "biomes": f"#apoc_land:{id}", "climate": {"rain": rain, "temperature": warm, "downfall": wet}, "colours": l["colours"],

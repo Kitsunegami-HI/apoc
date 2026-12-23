@@ -12,21 +12,33 @@
     {
       "shape": "flake",
       "color": "#cdd3c4",
-      "alpha": 0.5,
+      "alpha": 0.4,
       "size": [
-        0.015,
-        0.035
+        0.012,
+        0.03
       ],
-      "count": 240,
+      "count": 160,
       "radius": 12,
       "fall": 0.02,
-      "flutter": 0.6
+      "flutter": 0.6,
+      "roofed": false
     }
   ],
   "clouds": {
-    "dark": "#a9b6b8",
-    "light": "#e4eae9",
+    "dark": "#a1aeb1",
+    "light": "#e8eeed",
     "cover": 0.5,
-    "amount": 0.8
+    "amount": 0.9
+  },
+  "mist": {
+    "color": "#c3cec9",
+    "density": 0.05,
+    "height": 2.8,
+    "patch": 40,
+    "cover": 0.6,
+    "drift": 0.3,
+    "day": 0.9,
+    "night": 1,
+    "pool": "always"
   }
 }
