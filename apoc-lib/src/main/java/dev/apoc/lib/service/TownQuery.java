@@ -15,14 +15,15 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /**
  * The towns the world is generated with: which chunks are town land, whose town a place is in, and which building stands
- * there. Vanilla's structure lookups know nothing of them, so whatever keeps off buildings, or goes by them, asks here as
- * well. Provided by apoc-city, whose towns are The Lost Cities'; without it there are none.
+ * there; and which chunks the highways between them run through. Vanilla's structure lookups know nothing of any of it, so
+ * whatever keeps off buildings, or goes by them, asks here as well. Provided by apoc-city, whose towns are The Lost
+ * Cities'; without it there are none.
  *
  * <p>What is town land follows from the seed alone, so the answer is the same before the chunk is generated and after,
  * and nothing asked here loads a chunk. A chunk asked about for the first time costs up to a few terrain heights (well
  * under a millisecond) if a town reaches it and next to nothing if none does; the answers are kept for some minutes. The
  * questions of the land may be asked on any thread, world generation's too; {@link #building} is for the server thread,
- * and {@link #towns} looks at every chunk of the square it is given. Lib 1.48.0.
+ * and {@link #towns} looks at every chunk of the square it is given. Lib 1.48.0, the highways 1.51.0.
  */
 public interface TownQuery {
     /**
@@ -60,6 +61,18 @@ public interface TownQuery {
     /** The same from world generation, where a structure being sited has a generator and no level. */
     boolean isTown(ChunkGenerator generator, ChunkPos chunk);
 
+    /**
+     * Whether a highway from town to town runs through {@code chunk}: on piers over the land, level with it or in a tunnel
+     * under it, in town or out. The streets of a town are none. As of town land, the answer is always the same and may be
+     * asked for on any thread. The first question about some hundred blocks of new land takes half a second to over a second,
+     * in which the highways there are planned, as they are anyway once its first chunk is made; so the server thread is to
+     * ask of land that is made. Where the highways meet is saved with the world, so after a restart the first question about
+     * such land takes only tens of milliseconds, but for the very first of all, a quarter of a second.
+     */
+    default boolean isRoad(ChunkGenerator generator, ChunkPos chunk) {
+        return false;
+    }
+
     /** The town {@code chunk} is land of; where two of them meet, the one that reaches it more strongly. */
     Optional<Town> town(ServerLevel level, ChunkPos chunk);
 
@@ -86,10 +99,15 @@ public interface TownQuery {
         return under(box, c -> isTown(generator, c));
     }
 
-    private static boolean under(BoundingBox box, Predicate<ChunkPos> town) {
+    /** Whether a highway runs through any chunk under {@code box}. */
+    default boolean touchesRoad(ChunkGenerator generator, BoundingBox box) {
+        return under(box, c -> isRoad(generator, c));
+    }
+
+    private static boolean under(BoundingBox box, Predicate<ChunkPos> is) {
         for (int x = SectionPos.blockToSectionCoord(box.minX()); x <= SectionPos.blockToSectionCoord(box.maxX()); x++)
             for (int z = SectionPos.blockToSectionCoord(box.minZ()); z <= SectionPos.blockToSectionCoord(box.maxZ()); z++)
-                if (town.test(new ChunkPos(x, z))) return true;
+                if (is.test(new ChunkPos(x, z))) return true;
         return false;
     }
 

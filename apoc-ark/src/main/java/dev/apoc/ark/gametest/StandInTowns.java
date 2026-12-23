@@ -6,6 +6,7 @@ import dev.apoc.lib.service.TownQuery;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
+import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -14,11 +15,13 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
 
-/** The towns, as ark's GameTests need them when there is no apoc-city: as a test says, each a square round its centre. */
+/** The towns, as ark's GameTests need them when there is no apoc-city: as a test says, each a square round its centre, and a highway in one chunk. */
 @SuppressWarnings("removal") // Bus.MOD, as apoc-fx does: a mod-bus event
 @EventBusSubscriber(modid = ApocArk.MODID, bus = EventBusSubscriber.Bus.MOD)
 final class StandInTowns implements TownQuery {
     private static volatile List<Town> towns = List.of();
+    @Nullable
+    private static volatile ChunkPos road;
 
     private StandInTowns() {}
 
@@ -37,6 +40,16 @@ final class StandInTowns implements TownQuery {
         }
     }
 
+    /** The same with no towns, and a highway through {@code chunk} alone. */
+    static void withRoad(ChunkPos chunk, Runnable test) {
+        road = chunk;
+        try {
+            test.run();
+        } finally {
+            road = null;
+        }
+    }
+
     private static Predicate<Town> has(ChunkPos chunk) {
         return t -> t.centre().getChessboardDistance(chunk) * 16 <= t.radius();
     }
@@ -49,6 +62,11 @@ final class StandInTowns implements TownQuery {
     @Override
     public boolean isTown(ChunkGenerator generator, ChunkPos chunk) {
         return towns.stream().anyMatch(has(chunk));
+    }
+
+    @Override
+    public boolean isRoad(ChunkGenerator generator, ChunkPos chunk) {
+        return chunk.equals(road);
     }
 
     @Override

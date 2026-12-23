@@ -74,6 +74,16 @@ public final class Towns implements TownQuery {
         return BuildingInfo.isCityRaw(at, of, BuildingInfo.getProfile(at, of));
     }
 
+    /**
+     * As The Lost Cities plans them, which is before any chunk is built. It plans on threads of its own, and those end when it
+     * throws away what it has of a level: so it is kept from that until it has answered.
+     */
+    @Override
+    public boolean isRoad(ChunkGenerator generator, ChunkPos chunk) {
+        ServerLevel level = LEVELS.get(generator);
+        return level != null && Registration.LOSTCITY_FEATURE.get().runWithDimensionInfo(level, of -> BuildingInfo.hasHighway(new ChunkCoord(of.getType(), chunk.x, chunk.z), of, of.getProfile()));
+    }
+
     @Override
     public Optional<Town> town(ServerLevel level, ChunkPos chunk) {
         IDimensionInfo of = of(level);

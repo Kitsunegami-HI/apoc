@@ -38,6 +38,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(ApocFacility.MODID)
 @PrefixGameTestTemplate(false)
 public final class LevelGroundGameTests {
+    /** The seed of an ordinary world with a mega mall in the cell 14, 24 of its structure set, on uneven ground. */
+    private static final long MALL_SEED = 20261212L;
+
     private LevelGroundGameTests() {}
 
     /** A strongpoint, the widest, is put on dry ground that hardly slopes, or nowhere: both happen. */
@@ -80,35 +83,75 @@ public final class LevelGroundGameTests {
     /** Where a strongpoint would stand, one chunk of it is town land: it stands beside the town, or nowhere. With no land but the town's there is none at all. */
     @GameTest(template = "gametest/empty", batch = "sites", timeoutTicks = 400)
     public static void buildingsKeepOutOfTowns(GameTestHelper h) {
+        keepsOff(h, "strongpoint", 7, strongpoints(), "a town", StandInTowns::with, StructureStart::getBoundingBox);
+    }
+
+    /** The same where that chunk has a highway, but that vanilla may fit the land there to the building. */
+    @GameTest(template = "gametest/empty", batch = "sites", timeoutTicks = 400)
+    public static void buildingsKeepOffHighways(GameTestHelper h) {
+        keepsOff(h, "strongpoint", 7, strongpoints(), "a highway", StandInTowns::withRoad,
+                start -> BoundingBox.encapsulatingBoxes(start.getPieces().stream().map(StructurePiece::getBoundingBox).toList()).orElseThrow());
+    }
+
+    /** A mall keeps off them with its bank too: under a highway's deck the land is not shaped, and the bank would end there in a drop or a wall of earth. */
+    @GameTest(template = "gametest/empty", batch = "sites", timeoutTicks = 400)
+    public static void aMallsBankKeepsOffHighways(GameTestHelper h) {
+        keepsOff(h, "mega_mall", MALL_SEED, List.of(mall(h)), "a highway", StandInTowns::withRoad, StructureStart::getBoundingBox);
+    }
+
+    /** The chunks a strongpoint is tried in. */
+    private static List<ChunkPos> strongpoints() {
+        List<ChunkPos> chunks = new ArrayList<>();
+        for (int x = -30; x <= 30; x += 20) {
+            for (int z = -30; z <= 30; z += 20) chunks.add(new ChunkPos(x, z));
+        }
+        return chunks;
+    }
+
+    /** The chunk the structure set picks for the mall of {@link #MALL_SEED}. */
+    private static ChunkPos mall(GameTestHelper h) {
+        RegistryAccess registries = h.getLevel().registryAccess();
+        LevelGroundStructure mall = (LevelGroundStructure) registries.registryOrThrow(Registries.STRUCTURE).get(ApocFacility.id("mega_mall"));
+        RandomSpreadStructurePlacement grid = (RandomSpreadStructurePlacement) registries.registryOrThrow(Registries.STRUCTURE_SET)
+                .get(mall.room().orElseThrow().set()).placement();
+        return grid.getPotentialStructureChunk(MALL_SEED, 14 * grid.spacing(), 24 * grid.spacing());
+    }
+
+    /**
+     * @param places the chunks {@code building} is tried in, in the ordinary world of {@code seed}
+     * @param all    what is to be kept off: the building, or that and the land made to meet it
+     */
+    private static void keepsOff(GameTestHelper h, String building, long seed, List<ChunkPos> places, String what, StandInTowns.Taking taking, Function<StructureStart, BoundingBox> all) {
         RegistryAccess registries = h.getLevel().registryAccess();
         ChunkGenerator land = registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.NORMAL).value().overworld().orElseThrow().generator();
-        Structure structure = registries.registryOrThrow(Registries.STRUCTURE).get(ApocFacility.id("strongpoint"));
+        Structure structure = registries.registryOrThrow(Registries.STRUCTURE).get(ApocFacility.id(building));
         LevelHeightAccessor heights = LevelHeightAccessor.create(-64, 384);
-        RandomState random = RandomState.create(((NoiseBasedChunkGenerator) land).generatorSettings().value(), registries.lookupOrThrow(Registries.NOISE), 7);
-        Function<ChunkPos, StructureStart> site = at -> structure.generate(registries, land, land.getBiomeSource(), random, h.getLevel().getStructureManager(), 7, at, 0, heights, biome -> true);
+        RandomState random = RandomState.create(((NoiseBasedChunkGenerator) land).generatorSettings().value(), registries.lookupOrThrow(Registries.NOISE), seed);
+        Function<ChunkPos, StructureStart> site = at -> structure.generate(registries, land, land.getBiomeSource(), random, h.getLevel().getStructureManager(), seed, at, 0, heights, biome -> true);
         int stand = 0;
-        for (int x = -30; x <= 30; x += 20) {
-            for (int z = -30; z <= 30; z += 20) {
-                ChunkPos at = new ChunkPos(x, z);
-                StructureStart start = site.apply(at);
-                if (!start.isValid()) continue;
-                stand++;
-                BoundingBox box = start.getBoundingBox();
-                ChunkPos town = new ChunkPos(box.maxX() >> 4, box.minZ() >> 4);
-                StandInTowns.with(land, town::equals, () -> {
-                    StructureStart moved = site.apply(at);
-                    h.assertTrue(!moved.isValid() || !moved.getBoundingBox().intersects(town.getMinBlockX(), town.getMinBlockZ(), town.getMaxBlockX(), town.getMaxBlockZ()),
-                            "it stands on the town at " + town + ": " + (moved.isValid() ? moved.getBoundingBox() : ""));
-                });
-                StandInTowns.with(land, c -> true, () -> h.assertTrue(!site.apply(at).isValid(), "it stands in the middle of a town at " + at));
-            }
+        for (ChunkPos at : places) {
+            StructureStart start = site.apply(at);
+            if (!start.isValid()) continue;
+            stand++;
+            BoundingBox box = all.apply(start);
+            ChunkPos taken = new ChunkPos(box.maxX() >> 4, box.minZ() >> 4), beside = new ChunkPos(taken.x + 1, taken.z);
+            taking.with(land, taken::equals, () -> {
+                StructureStart moved = site.apply(at);
+                h.assertTrue(!moved.isValid() || !all.apply(moved).intersects(taken.getMinBlockX(), taken.getMinBlockZ(), taken.getMaxBlockX(), taken.getMaxBlockZ()),
+                        "it stands on " + what + " at " + taken + ": " + (moved.isValid() ? all.apply(moved) : ""));
+            });
+            taking.with(land, beside::equals, () -> {
+                StructureStart same = site.apply(at);
+                h.assertTrue(same.isValid() && all.apply(same).equals(box), "with " + what + " beside it at " + beside + " it does not stand at " + box);
+            });
+            taking.with(land, c -> true, () -> h.assertTrue(!site.apply(at).isValid(), "with nothing round it but " + what + " it stands at " + at));
         }
-        h.assertTrue(stand > 0, "none stands, town or not");
+        h.assertTrue(stand > 0, "none stands, with or without " + what);
         h.succeed();
     }
 
     /**
-     * A mega mall in the ordinary world (seed 20261212, the cell 14, 24 of its structure set) stands on ground 27 blocks
+     * A mega mall in the ordinary world ({@link #MALL_SEED}) stands on ground 27 blocks
      * uneven and partly over water, with its ground floor midway between the lowest and the highest ground under it, and no
      * more of it over water than its {@code earthwork} lets it, none of that higher than its ground floor.
      */
@@ -116,14 +159,11 @@ public final class LevelGroundGameTests {
     public static void aMallStandsMidwayOnUnevenGround(GameTestHelper h) {
         RegistryAccess registries = h.getLevel().registryAccess();
         ChunkGenerator land = registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.NORMAL).value().overworld().orElseThrow().generator();
-        long seed = 20261212L;
-        RandomState random = RandomState.create(((NoiseBasedChunkGenerator) land).generatorSettings().value(), registries.lookupOrThrow(Registries.NOISE), seed);
+        RandomState random = RandomState.create(((NoiseBasedChunkGenerator) land).generatorSettings().value(), registries.lookupOrThrow(Registries.NOISE), MALL_SEED);
         LevelGroundStructure mall = (LevelGroundStructure) registries.registryOrThrow(Registries.STRUCTURE).get(ApocFacility.id("mega_mall"));
-        RandomSpreadStructurePlacement grid = (RandomSpreadStructurePlacement) registries.registryOrThrow(Registries.STRUCTURE_SET)
-                .get(mall.room().orElseThrow().set()).placement();
-        ChunkPos at = grid.getPotentialStructureChunk(seed, 14 * grid.spacing(), 24 * grid.spacing());
+        ChunkPos at = mall(h);
         LevelHeightAccessor heights = LevelHeightAccessor.create(-64, 384);
-        StructureStart start = mall.generate(registries, land, land.getBiomeSource(), random, h.getLevel().getStructureManager(), seed, at, 0, heights,
+        StructureStart start = mall.generate(registries, land, land.getBiomeSource(), random, h.getLevel().getStructureManager(), MALL_SEED, at, 0, heights,
                 mall.biomes()::contains);
         h.assertTrue(start.isValid(), "no mall stands at " + at);
         BoundingBox box = BoundingBox.encapsulatingBoxes(start.getPieces().stream().map(StructurePiece::getBoundingBox).toList()).orElseThrow();
