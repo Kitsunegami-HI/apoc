@@ -1406,7 +1406,7 @@ def turf(p: Paint) -> None:
 # ground beside them, and moss and dead leaves lie on them all (.4, .5, .9): each has a height of its own, or they would flicker.
 ON_IT = .45
 LINE = 6
-FRINGE = {'burnt_soil': (.33, .37, .41, .47), 'town_soil': (.55, .6, .65, .7), 'town_turf': (.75, .8, .85, .95)}
+FRINGE = {'burnt_soil': (.1, .15, .2, .25), 'town_soil': (.55, .6, .65, .7), 'town_turf': (.75, .8, .85, .95)}
 
 
 def fringe(k, id: str, paint, hang, out_: float = 8, in_: float = 12) -> list[dict]:

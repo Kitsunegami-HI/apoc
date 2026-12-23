@@ -17,7 +17,7 @@
       "when": {"north": false},
       "every": ["x", 4, 3],
       "quads": [
-        {"texture": "#fringe", "points": [[0, 16.33, -8, 4, 0], [0, 16.33, 12, 4, 5], [16, 16.33, 12, 0, 5], [16, 16.33, -8, 0, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
+        {"texture": "#fringe", "points": [[0, 16.1, -8, 4, 0], [0, 16.1, 12, 4, 5], [16, 16.1, 12, 0, 5], [16, 16.1, -8, 0, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
       ]
     },
     {
@@ -31,7 +31,7 @@
       "when": {"north": false},
       "every": ["x", 4, 2],
       "quads": [
-        {"texture": "#fringe", "points": [[0, 16.33, -8, 8, 0], [0, 16.33, 12, 8, 5], [16, 16.33, 12, 4, 5], [16, 16.33, -8, 4, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
+        {"texture": "#fringe", "points": [[0, 16.1, -8, 8, 0], [0, 16.1, 12, 8, 5], [16, 16.1, 12, 4, 5], [16, 16.1, -8, 4, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
       ]
     },
     {
@@ -45,7 +45,7 @@
       "when": {"north": false},
       "every": ["x", 4, 1],
       "quads": [
-        {"texture": "#fringe", "points": [[0, 16.33, -8, 12, 0], [0, 16.33, 12, 12, 5], [16, 16.33, 12, 8, 5], [16, 16.33, -8, 8, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
+        {"texture": "#fringe", "points": [[0, 16.1, -8, 12, 0], [0, 16.1, 12, 12, 5], [16, 16.1, 12, 8, 5], [16, 16.1, -8, 8, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
       ]
     },
     {
@@ -59,7 +59,7 @@
       "when": {"north": false},
       "every": ["x", 4, 0],
       "quads": [
-        {"texture": "#fringe", "points": [[0, 16.33, -8, 16, 0], [0, 16.33, 12, 16, 5], [16, 16.33, 12, 12, 5], [16, 16.33, -8, 12, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
+        {"texture": "#fringe", "points": [[0, 16.1, -8, 16, 0], [0, 16.1, 12, 16, 5], [16, 16.1, 12, 12, 5], [16, 16.1, -8, 12, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
       ]
     },
     {
@@ -73,7 +73,7 @@
       "when": {"south": false},
       "every": ["x", 4, 0],
       "quads": [
-        {"texture": "#fringe", "points": [[16, 16.37, 24, 4, 0], [16, 16.37, 4, 4, 5], [0, 16.37, 4, 0, 5], [0, 16.37, 24, 0, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
+        {"texture": "#fringe", "points": [[16, 16.15, 24, 4, 0], [16, 16.15, 4, 4, 5], [0, 16.15, 4, 0, 5], [0, 16.15, 24, 0, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
       ]
     },
     {
@@ -87,7 +87,7 @@
       "when": {"south": false},
       "every": ["x", 4, 1],
       "quads": [
-        {"texture": "#fringe", "points": [[16, 16.37, 24, 8, 0], [16, 16.37, 4, 8, 5], [0, 16.37, 4, 4, 5], [0, 16.37, 24, 4, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
+        {"texture": "#fringe", "points": [[16, 16.15, 24, 8, 0], [16, 16.15, 4, 8, 5], [0, 16.15, 4, 4, 5], [0, 16.15, 24, 4, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
       ]
     },
     {
@@ -101,7 +101,7 @@
       "when": {"south": false},
       "every": ["x", 4, 2],
       "quads": [
-        {"texture": "#fringe", "points": [[16, 16.37, 24, 12, 0], [16, 16.37, 4, 12, 5], [0, 16.37, 4, 8, 5], [0, 16.37, 24, 8, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
+        {"texture": "#fringe", "points": [[16, 16.15, 24, 12, 0], [16, 16.15, 4, 12, 5], [0, 16.15, 4, 8, 5], [0, 16.15, 24, 8, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
       ]
     },
     {
@@ -115,7 +115,7 @@
       "when": {"south": false},
       "every": ["x", 4, 3],
       "quads": [
-        {"texture": "#fringe", "points": [[16, 16.37, 24, 16, 0], [16, 16.37, 4, 16, 5], [0, 16.37, 4, 12, 5], [0, 16.37, 24, 12, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
+        {"texture": "#fringe", "points": [[16, 16.15, 24, 16, 0], [16, 16.15, 4, 16, 5], [0, 16.15, 4, 12, 5], [0, 16.15, 24, 12, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
       ]
     },
     {
@@ -129,7 +129,7 @@
       "when": {"west": false},
       "every": ["z", 4, 0],
       "quads": [
-        {"texture": "#fringe", "points": [[-8, 16.41, 16, 4, 0], [12, 16.41, 16, 4, 5], [12, 16.41, 0, 0, 5], [-8, 16.41, 0, 0, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
+        {"texture": "#fringe", "points": [[-8, 16.2, 16, 4, 0], [12, 16.2, 16, 4, 5], [12, 16.2, 0, 0, 5], [-8, 16.2, 0, 0, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
       ]
     },
     {
@@ -143,7 +143,7 @@
       "when": {"west": false},
       "every": ["z", 4, 1],
       "quads": [
-        {"texture": "#fringe", "points": [[-8, 16.41, 16, 8, 0], [12, 16.41, 16, 8, 5], [12, 16.41, 0, 4, 5], [-8, 16.41, 0, 4, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
+        {"texture": "#fringe", "points": [[-8, 16.2, 16, 8, 0], [12, 16.2, 16, 8, 5], [12, 16.2, 0, 4, 5], [-8, 16.2, 0, 4, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
       ]
     },
     {
@@ -157,7 +157,7 @@
       "when": {"west": false},
       "every": ["z", 4, 2],
       "quads": [
-        {"texture": "#fringe", "points": [[-8, 16.41, 16, 12, 0], [12, 16.41, 16, 12, 5], [12, 16.41, 0, 8, 5], [-8, 16.41, 0, 8, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
+        {"texture": "#fringe", "points": [[-8, 16.2, 16, 12, 0], [12, 16.2, 16, 12, 5], [12, 16.2, 0, 8, 5], [-8, 16.2, 0, 8, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
       ]
     },
     {
@@ -171,7 +171,7 @@
       "when": {"west": false},
       "every": ["z", 4, 3],
       "quads": [
-        {"texture": "#fringe", "points": [[-8, 16.41, 16, 16, 0], [12, 16.41, 16, 16, 5], [12, 16.41, 0, 12, 5], [-8, 16.41, 0, 12, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
+        {"texture": "#fringe", "points": [[-8, 16.2, 16, 16, 0], [12, 16.2, 16, 16, 5], [12, 16.2, 0, 12, 5], [-8, 16.2, 0, 12, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
       ]
     },
     {
@@ -185,7 +185,7 @@
       "when": {"east": false},
       "every": ["z", 4, 3],
       "quads": [
-        {"texture": "#fringe", "points": [[24, 16.47, 0, 4, 0], [4, 16.47, 0, 4, 5], [4, 16.47, 16, 0, 5], [24, 16.47, 16, 0, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
+        {"texture": "#fringe", "points": [[24, 16.25, 0, 4, 0], [4, 16.25, 0, 4, 5], [4, 16.25, 16, 0, 5], [24, 16.25, 16, 0, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
       ]
     },
     {
@@ -199,7 +199,7 @@
       "when": {"east": false},
       "every": ["z", 4, 2],
       "quads": [
-        {"texture": "#fringe", "points": [[24, 16.47, 0, 8, 0], [4, 16.47, 0, 8, 5], [4, 16.47, 16, 4, 5], [24, 16.47, 16, 4, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
+        {"texture": "#fringe", "points": [[24, 16.25, 0, 8, 0], [4, 16.25, 0, 8, 5], [4, 16.25, 16, 4, 5], [24, 16.25, 16, 4, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
       ]
     },
     {
@@ -213,7 +213,7 @@
       "when": {"east": false},
       "every": ["z", 4, 1],
       "quads": [
-        {"texture": "#fringe", "points": [[24, 16.47, 0, 12, 0], [4, 16.47, 0, 12, 5], [4, 16.47, 16, 8, 5], [24, 16.47, 16, 8, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
+        {"texture": "#fringe", "points": [[24, 16.25, 0, 12, 0], [4, 16.25, 0, 12, 5], [4, 16.25, 16, 8, 5], [24, 16.25, 16, 8, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
       ]
     },
     {
@@ -227,7 +227,7 @@
       "when": {"east": false},
       "every": ["z", 4, 0],
       "quads": [
-        {"texture": "#fringe", "points": [[24, 16.47, 0, 16, 0], [4, 16.47, 0, 16, 5], [4, 16.47, 16, 12, 5], [24, 16.47, 16, 12, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
+        {"texture": "#fringe", "points": [[24, 16.25, 0, 16, 0], [4, 16.25, 0, 16, 5], [4, 16.25, 16, 12, 5], [24, 16.25, 16, 12, 0]], "cullface": "up", "shade": false, "ambientocclusion": false}
       ]
     },
     {

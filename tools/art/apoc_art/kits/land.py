@@ -365,7 +365,7 @@ def ash_cover(k):
                 paint(p, h, n, .6 + .12 * (level > .2))
                 p.cut(1 - step(h, level + .1, level + .14))
             return on
-        s.quad(flat(0, 0, 16, 16, .51), 'growth', layer(0), shade=False, name='low')
+        s.quad(flat(0, 0, 16, 16, .5), 'growth', layer(0), shade=False, name='low')
         s.quad(flat(0, 0, 16, 16, 1.02), 'growth', layer(.42), shade=False, name='high')
 
         def bridge(p, n=n):                                             # what fills the gap to the next one
@@ -375,9 +375,9 @@ def ash_cover(k):
             p.x, p.y = u, v
             paint(p, h, 'b')
             p.cut(1 - step(h, .1, .14))
-        with s.only(east=True): s.quad(flat(7, -1.2, 25, 17.2, .29), 'growth', bridge, shade=False, name='east')
-        with s.only(south=True): s.quad(flat(-1.2, 7, 17.2, 25, .25), 'growth', bridge, shade=False, name='south')
-        with s.only(east=True, south=True): s.quad(flat(8, 8, 24, 24, .21), 'growth', bridge, shade=False, name='corner')
+        with s.only(east=True): s.quad(flat(7, -1.2, 25, 17.2, .4), 'growth', bridge, shade=False, name='east')
+        with s.only(south=True): s.quad(flat(-1.2, 7, 17.2, 25, .35), 'growth', bridge, shade=False, name='south')
+        with s.only(east=True, south=True): s.quad(flat(8, 8, 24, 24, .3), 'growth', bridge, shade=False, name='corner')
         k.solid(f'ash_cover_{n}', s)
     k.shape('ash_cover', [])
     k.state('ash_cover', {'': [f'ash_cover_{n}' for n in range(3)]})
