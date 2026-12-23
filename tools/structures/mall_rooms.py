@@ -227,7 +227,7 @@ def garage_rooms(r: Rooms) -> None:
         k . . . . . . . . k .
         w f . g . o . . . . .
     """, {"s": "switchgear_cabinet south", "t": "transformer_unit west", "k": "server_rack east state=off", "w": "workbench_vise north", "f": SHELF.format("north"),
-          "g": "safehouse_generator north", "o": "cable_reel north"})
+          "g": "safehouse_generator north state=off", "o": "cable_reel north"})
     r.stencil("live", 144, y + 1, 47, "south", "wall")
     for x, z in ((147, 48), (148, 49), (146, 49)):
         r.put("ash_scorch_decal north", x, y, z)
@@ -659,7 +659,7 @@ def oli(r: Rooms) -> None:
              ("paper_box_stack north", 130, 74), (SHELF.format("south"), 130, 70), ("scattered_papers north", 130, 72))
     # The cage: what burns, and what makes current
     r.things(y, ("oil_drum west", 150, 63), ("oil_drum west", 150, 64), ("oil_drum west", 150, 65), ("fuel_jerrycan west", 150, 70),
-             ("trailer_generator south state=broken", 145, 64), ("safehouse_generator north", 145, 72), ("crate_stack north", 144, 73),
+             ("trailer_generator south state=broken", 145, 64), ("safehouse_generator north state=off", 145, 72), ("crate_stack north", 144, 73),
              ("cable_reel west", 150, 73),
              ("supply_pallet south", 147, 72))
 

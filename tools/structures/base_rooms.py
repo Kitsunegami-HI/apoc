@@ -416,7 +416,7 @@ def below(r: Rooms) -> None:
         . . . . . .
         P . . . . .
         . . o k . w
-    """, {"g": "safehouse_generator east", "s": "switchgear_cabinet south", "P": "sump_pump east + pipe_large axis=y x3", "k": "trailer_generator north state=on", "o": "fuel_jerrycan north", "w": "workbench_vise north"})
+    """, {"g": "safehouse_generator east state=off", "s": "switchgear_cabinet south", "P": "sump_pump east + pipe_large axis=y x3", "k": "trailer_generator north state=on", "o": "fuel_jerrycan north", "w": "workbench_vise north"})
     r.set("soviet_gauge_panel", 70, y + 1, 49, "west", state="on")
     r.lamps(y + 3, [(68, 51)], broken=[(68, 51)])
 
