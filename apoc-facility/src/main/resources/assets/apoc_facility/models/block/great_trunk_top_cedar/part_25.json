@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "textures": {"particle": "apoc_facility:block/great_trunk_top_cedar", "all": "apoc_facility:block/great_trunk_top_cedar"},
+  "quads": [
+    {"texture": "#all", "points": [[3.3852, 0, 15.2, 4.3125, 8.9291], [12.6148, 0, 15.2, 5.4648, 8.8541], [13.4008, 16, 13.3591, 5.4648, 6.1667], [5.5668, 16, 13.3591, 4.4867, 6.2303]], "shade": false},
+    {"texture": "#all", "points": [[-5.1417, 0, 11.668, 4.3125, 11.9995], [3.3852, 0, 15.2, 5.4624, 11.8754], [5.5668, 16, 13.3591, 5.4624, 9.1667], [-2.6035, 16, 9.9748, 4.3606, 9.2856]], "shade": false}
+  ],
+  "ambientocclusion": false
+}

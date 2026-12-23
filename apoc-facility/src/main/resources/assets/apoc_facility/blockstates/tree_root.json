@@ -1,0 +1,72 @@
+{
+  "variants": {
+    "facing=north,run=straight": [
+      {"model": "apoc_facility:block/tree_root_straight_0"},
+      {"model": "apoc_facility:block/tree_root_straight_1"},
+      {"model": "apoc_facility:block/tree_root_straight_2"}
+    ],
+    "facing=east,run=straight": [
+      {"model": "apoc_facility:block/tree_root_straight_0", "y": 90},
+      {"model": "apoc_facility:block/tree_root_straight_1", "y": 90},
+      {"model": "apoc_facility:block/tree_root_straight_2", "y": 90}
+    ],
+    "facing=south,run=straight": [
+      {"model": "apoc_facility:block/tree_root_straight_0", "y": 180},
+      {"model": "apoc_facility:block/tree_root_straight_1", "y": 180},
+      {"model": "apoc_facility:block/tree_root_straight_2", "y": 180}
+    ],
+    "facing=west,run=straight": [
+      {"model": "apoc_facility:block/tree_root_straight_0", "y": 270},
+      {"model": "apoc_facility:block/tree_root_straight_1", "y": 270},
+      {"model": "apoc_facility:block/tree_root_straight_2", "y": 270}
+    ],
+    "facing=north,run=bend": [
+      {"model": "apoc_facility:block/tree_root_bend_0"},
+      {"model": "apoc_facility:block/tree_root_bend_1"}
+    ],
+    "facing=east,run=bend": [
+      {"model": "apoc_facility:block/tree_root_bend_0", "y": 90},
+      {"model": "apoc_facility:block/tree_root_bend_1", "y": 90}
+    ],
+    "facing=south,run=bend": [
+      {"model": "apoc_facility:block/tree_root_bend_0", "y": 180},
+      {"model": "apoc_facility:block/tree_root_bend_1", "y": 180}
+    ],
+    "facing=west,run=bend": [
+      {"model": "apoc_facility:block/tree_root_bend_0", "y": 270},
+      {"model": "apoc_facility:block/tree_root_bend_1", "y": 270}
+    ],
+    "facing=north,run=fork": [
+      {"model": "apoc_facility:block/tree_root_fork_0"},
+      {"model": "apoc_facility:block/tree_root_fork_1"}
+    ],
+    "facing=east,run=fork": [
+      {"model": "apoc_facility:block/tree_root_fork_0", "y": 90},
+      {"model": "apoc_facility:block/tree_root_fork_1", "y": 90}
+    ],
+    "facing=south,run=fork": [
+      {"model": "apoc_facility:block/tree_root_fork_0", "y": 180},
+      {"model": "apoc_facility:block/tree_root_fork_1", "y": 180}
+    ],
+    "facing=west,run=fork": [
+      {"model": "apoc_facility:block/tree_root_fork_0", "y": 270},
+      {"model": "apoc_facility:block/tree_root_fork_1", "y": 270}
+    ],
+    "facing=north,run=tip": [
+      {"model": "apoc_facility:block/tree_root_tip_0"},
+      {"model": "apoc_facility:block/tree_root_tip_1"}
+    ],
+    "facing=east,run=tip": [
+      {"model": "apoc_facility:block/tree_root_tip_0", "y": 90},
+      {"model": "apoc_facility:block/tree_root_tip_1", "y": 90}
+    ],
+    "facing=south,run=tip": [
+      {"model": "apoc_facility:block/tree_root_tip_0", "y": 180},
+      {"model": "apoc_facility:block/tree_root_tip_1", "y": 180}
+    ],
+    "facing=west,run=tip": [
+      {"model": "apoc_facility:block/tree_root_tip_0", "y": 270},
+      {"model": "apoc_facility:block/tree_root_tip_1", "y": 270}
+    ]
+  }
+}

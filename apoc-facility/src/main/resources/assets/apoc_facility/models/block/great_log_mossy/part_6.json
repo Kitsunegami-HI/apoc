@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/great_log", "all": "apoc_facility:block/great_log"},
+  "quads": [
+    {"texture": "#all", "points": [[7.2315, 4.806, -5, 2.7308, 4.8333], [3.916, -0.9367, -5, 2.7364, 5.4669], [3.8544, -1.2123, 16, 4.1258, 5.4669], [6.8272, 3.9367, 16, 4.1207, 4.8988]], "shade": false},
+    {"texture": "#all", "points": [[13.3682, 8.349, -5, 5.6923, 6.189], [7.2315, 4.806, -5, 5.7025, 6.5824], [6.8272, 3.9367, 16, 6.511, 6.5824], [13.3119, 7.6807, 16, 6.5003, 6.1667]], "shade": false}
+  ],
+  "ambientocclusion": false
+}

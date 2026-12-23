@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "textures": {"particle": "apoc_facility:block/great_roots_burnt", "all": "apoc_facility:block/great_roots_burnt"},
+  "quads": [
+    {"texture": "#all", "points": [[11.6, -2, -5, 12.7913, 13.7805], [16.5, 9.5, -4, 12.7937, 12.9444], [19, 3.5, 11, 12.1071, 13.1616], [15.4, -5, 10, 12.1158, 13.7805]], "shade": false},
+    {"texture": "#all", "points": [[10.2442, 6.7, 0.5205, 2.6786, 10.8364], [-4.7743, 0.65, 8.4491, 3.3994, 9.9293], [0.6122, 13.7, 9.0752, 2.6945, 9.6667], [0.6122, 13.7, 9.0752, 2.6945, 9.6667]], "shade": false},
+    {"texture": "#all", "points": [[5.7003, 25, 0.645, 7.8648, 0.0556], [-0.7028, 11.06, -1.7715, 7.069, 0.1544], [3.6779, 4.06, 7.7041, 6.9643, 1.146], [3.6779, 4.06, 7.7041, 6.9643, 1.146]], "shade": false}
+  ],
+  "ambientocclusion": false
+}

@@ -14,7 +14,7 @@ from .nature import Growth
 
 BOARD = Tone('#2e2923', '#453e35', '#5f564a', '#7a7061', '#958a79', '#aca18e', of='wood')                    # wood that has lain in the rain: grey, a little brown left in it
 POLE = Tone('#2a241e', '#3f372e', '#574c40', '#706354', '#897b69', of='wood')
-BEARD = Tone('#2b301d', '#3f472a', '#566039', '#6e784b', '#878f62', of='moss')
+BEARD = Tone('#2b301d', '#3f472a', '#575f3f', '#6f7756', '#878e6b', of='moss')
 
 
 def planed(tn: Tone, key: str, across: bool = False, light: float = .5) -> Paint:
