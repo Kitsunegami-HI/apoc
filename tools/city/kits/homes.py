@@ -257,13 +257,14 @@ class Home(Canvas):
         """A garden tree nobody cut: leaves go where nothing stands."""
         q = self.rng
         for y in range(1, high + 1): self.put(x, y, z, log)
-        for dx in range(-r - 1, r + 2):
-            for dz in range(-r - 1, r + 2):
-                for dy in range(-1, r + 1):
-                    px, py, pz = x + dx, high + dy, z + dz
-                    far = (dx * dx + dz * dz + (dy * 1.35 - .3) ** 2) ** .5
-                    if far > r + .35 + q.uniform(-.45, .3): continue
-                    if 0 <= px < self.w and 0 <= pz < self.d and (px, py, pz) not in self.cells: self.put(px, py, pz, leaf)
+        # a crown of several rounds, one over the stem, the rest pushed out from it
+        rounds = [(x, high, z, r + .35)] + [(x + q.choice((-1, 1)) * q.uniform(.6, r * .8), high + q.uniform(-1.4, .8), z + q.choice((-1, 1)) * q.uniform(.6, r * .8), r * q.uniform(.6, .85)) for _ in range(r)]
+        for px in range(x - 2 * r - 1, x + 2 * r + 2):
+            for pz in range(z - 2 * r - 1, z + 2 * r + 2):
+                if not (0 <= px < self.w and 0 <= pz < self.d): continue
+                for py in range(max(2, high - r - 1), high + r + 2):
+                    if (px, py, pz) in self.cells: continue
+                    if min(((px - a) ** 2 + (pz - c) ** 2 + ((py - b) * 1.3) ** 2) ** .5 - size for a, b, c, size in rounds) < q.uniform(-.35, .2): self.put(px, py, pz, leaf)
 
     def grow(self, much=.45, tall=.12, patches=6, z1=99):
         """Greens the bare earth: thick in patches and along walls, thin between."""
@@ -364,8 +365,9 @@ class Home(Canvas):
         if self.worn != self.wall: self.wear(0, 1, 0, self.w - 1, y1, self.d - 1, self.wall, self.worn, spots, size)
 
 
-def place(name, home, seed=0, about="", trees=(), lots=(1, 1), towns=None):
-    """A lot that is one home, as the engine wants it. Nothing is hung out over the street before it."""
-    p = Place(name, lots, towns, seed, about=about, fronts=False)
+def place(name, home, seed=0, about="", lots=(1, 1), foe=None, chance=.2):
+    """A lot that is one home, as the engine wants it. Nothing is hung out over the street before it. `foe`: where one of the dead may be."""
+    p = Place(name, lots, seed=seed, about=" ".join(about.split())[:120], fronts=False)
     p.paste(home, 0, 0, 0)
+    if foe: p.marker(*foe, chance=chance)
     return p

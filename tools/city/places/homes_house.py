@@ -379,5 +379,6 @@ def places():
         ("nineties", nineties, dict(), dict(wall="town_plaster_ochre", held=True, left="held", tile=TIN, car="kei_car", fence=("town_block_wall", "town_block_wall"))),
         ("lodger", lodger, dict(), dict(wall="town_plaster_white", tile=TILE, left="packed")),
     ]
+    foes = {"verandah_3": (9, 2, 9), "gabled_2": (4, 5, 6), "pair_2": (3, 5, 10), "bungalow_2": (3, 1, 7), "nineties_2": (3, 1, 8), "lodger_2": (8, 1, 9)}
     for name, house, *them in looks:
-        for i, look in enumerate(them): yield place(f"homes_house_{name}_{i + 1}", house(i + 1, **look), i, " ".join(house.__doc__.split())[:120])
+        for i, look in enumerate(them): yield place(f"homes_house_{name}_{i + 1}", house(i + 1, **look), i, house.__doc__, foe=foes.get(f"{name}_{i + 1}"))
