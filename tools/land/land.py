@@ -52,13 +52,14 @@ def haze(colour, visibility, falloff, sky, night=.1, grade=None, **more):
 
 
 # The air over each (apoc-fx's atmospheres): how far one sees at the height of the sea, and how fast it clears above: mist lies in the valleys.
+# The sky is overcast everywhere: the last number is how much of it is covered, that which a shader pack paints as well.
 AIR = {
-    "wild_grass": haze("#c0c8c3", 512, 60, .35),
-    "mist_wood": haze("#b8c3be", 190, 44, .6),
-    "cedar_hills": haze("#b1bdb9", 200, 50, .6),
-    "dead_wood": haze("#aaa6af", 170, 40, .65, grade={"saturation": .8, "wash": "#8b8894", "wash_amount": .06}),
-    "cracked_flats": haze("#c8cdc7", 160, 14, .45),
-    "ash_waste": haze("#b3aa8d", 170, 90, .85, grade={"saturation": .8, "wash": "#978c68", "wash_amount": .07},
+    "wild_grass": haze("#c0c8c3", 512, 60, .9),
+    "mist_wood": haze("#b8c3be", 190, 44, .94),
+    "cedar_hills": haze("#b1bdb9", 200, 50, .93),
+    "dead_wood": haze("#aaa6af", 170, 40, .93, grade={"saturation": .8, "wash": "#8b8894", "wash_amount": .06}),
+    "cracked_flats": haze("#c8cdc7", 160, 14, .92),
+    "ash_waste": haze("#b3aa8d", 170, 90, .95, grade={"saturation": .8, "wash": "#978c68", "wash_amount": .07},
                       particles=[{"shape": "flake", "color": "#57524c", "alpha": .8, "size": [.03, .06], "count": 900, "radius": 16, "fall": .35, "wind": 1, "flutter": .6},
                                  {"shape": "flake", "color": "#8a847b", "alpha": .35, "size": [.08, .2], "count": 60, "radius": 14, "fall": .25, "wind": .9, "flutter": 1}],
                       wind={"direction": 250, "speed": .8, "gust": .4, "gust_period": 260}),

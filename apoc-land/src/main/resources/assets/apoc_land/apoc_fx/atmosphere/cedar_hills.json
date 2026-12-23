@@ -3,7 +3,7 @@
     "color": "#b1bdb9",
     "visibility": 200,
     "falloff": 50,
-    "sky": 0.6,
+    "sky": 0.93,
     "indoor": 8,
     "indoor_density": 0.4
   },

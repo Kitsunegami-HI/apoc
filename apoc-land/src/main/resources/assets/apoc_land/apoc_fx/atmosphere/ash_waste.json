@@ -8,7 +8,7 @@
     "color": "#b3aa8d",
     "visibility": 170,
     "falloff": 90,
-    "sky": 0.85,
+    "sky": 0.95,
     "indoor": 8,
     "indoor_density": 0.4
   },
