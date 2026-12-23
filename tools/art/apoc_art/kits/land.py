@@ -375,9 +375,9 @@ def ash_cover(k):
             p.x, p.y = u, v
             paint(p, h, 'b')
             p.cut(1 - step(h, .1, .14))
-        with s.only(east=True): s.quad(flat(7, -1.2, 25, 17.2, .4), 'growth', bridge, shade=False, name='east')
-        with s.only(south=True): s.quad(flat(-1.2, 7, 17.2, 25, .35), 'growth', bridge, shade=False, name='south')
-        with s.only(east=True, south=True): s.quad(flat(8, 8, 24, 24, .3), 'growth', bridge, shade=False, name='corner')
+        with s.only(east=True): s.quad(flat(8.1, .3, 23.9, 15.7, .4), 'growth', bridge, shade=False, name='east')
+        with s.only(south=True): s.quad(flat(.3, 8.1, 15.7, 23.9, .35), 'growth', bridge, shade=False, name='south')
+        with s.only(east=True, south=True): s.quad(flat(8.1, 8.1, 23.9, 23.9, .3), 'growth', bridge, shade=False, name='corner')
         k.solid(f'ash_cover_{n}', s)
     k.shape('ash_cover', [])
     k.state('ash_cover', {'': [f'ash_cover_{n}' for n in range(3)]})
@@ -400,7 +400,7 @@ def twigs(k):
             g.stalk([(x - math.cos(a) * z, y - math.sin(a) * z), (x + math.cos(a) * z, y + math.sin(a) * z)], .7, TWIGGY, r.uniform(.2, .6))
     for n in range(3):
         s = Thin(f'twigs_{n}')
-        sheet(s, flat(0, 0, 16, 16, .98), fn, 'lie', n)
+        sheet(s, flat(0, 0, 16, 16, 1.02), fn, 'lie', n)
         k.solid(f'twigs_{n}', s)
     k.shape('twigs', [])
     k.state('twigs', {'': [f'twigs_{n}' for n in range(3)]})

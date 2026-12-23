@@ -4,7 +4,7 @@
   "render_type": "minecraft:cutout",
   "textures": {"particle": "apoc_facility:block/twigs_2", "all": "apoc_facility:block/twigs_2"},
   "quads": [
-    {"texture": "#all", "points": [[0, 0.98, 0, 0, 0], [0, 0.98, 16, 0, 16], [16, 0.98, 16, 16, 16], [16, 0.98, 0, 16, 0]], "shade": false}
+    {"texture": "#all", "points": [[0, 1.02, 0, 0, 0], [0, 1.02, 16, 0, 16], [16, 1.02, 16, 16, 16], [16, 1.02, 0, 16, 0]], "shade": false}
   ],
   "ambientocclusion": false
 }
