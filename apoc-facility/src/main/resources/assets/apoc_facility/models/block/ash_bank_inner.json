@@ -1,0 +1,23 @@
+{
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {"particle": "apoc_facility:block/ash_ground_up", "up": "apoc_facility:block/ash_ground_up"},
+  "sheets": {"up": [8, 8]},
+  "quads": [
+    {"texture": "#up", "points": [[-0.06, 16, 16, 0, 0], [16, 16, -0.06, 0, 0], [-0.06, 0, -0.06, 0, 0], [-0.06, 0, -0.06, 0, 0]], "shade": false, "ambientocclusion": false},
+    {"texture": "#up", "points": [[-0.06, 16, 16, 0, 0], [16, 16, 16, 0, 0], [16, 16, -0.06, 0, 0], [16, 16, -0.06, 0, 0]], "shade": false, "ambientocclusion": false},
+    {"texture": "#up", "points": [[0, 0, 0, 0, 0], [16, 0, 0, 0, 0], [16, 0, 16, 0, 0], [0, 0, 16, 0, 0]], "shade": false, "ambientocclusion": false, "cullface": "down"},
+    {"texture": "#up", "points": [[0, 0, 16, 0, 0], [16, 0, 16, 0, 0], [16, 16, 16, 0, 0], [0, 16, 16, 0, 0]], "shade": false, "ambientocclusion": false, "cullface": "south"},
+    {"texture": "#up", "points": [[16, 16, 0, 0, 0], [16, 16, 16, 0, 0], [16, 0, 16, 0, 0], [16, 0, 0, 0, 0]], "shade": false, "ambientocclusion": false, "cullface": "east"},
+    {"texture": "#up", "points": [[0, 0, 0, 0, 0], [16, 16, 0, 0, 0], [16, 0, 0, 0, 0], [16, 0, 0, 0, 0]], "shade": false, "ambientocclusion": false}
+  ],
+  "parts": [
+    {
+      "when": {"west": false},
+      "quads": [
+        {"texture": "#up", "points": [[0, 0, 16, 0, 0], [0, 16, 16, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]], "shade": false, "ambientocclusion": false}
+      ]
+    }
+  ]
+}

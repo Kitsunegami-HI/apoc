@@ -1,0 +1,14 @@
+{
+  "variants": {
+    "": [
+      {"model": "apoc_facility:block/flagstone_path_0"},
+      {"model": "apoc_facility:block/flagstone_path_0"},
+      {"model": "apoc_facility:block/flagstone_path_0"},
+      {"model": "apoc_facility:block/flagstone_path_1"},
+      {"model": "apoc_facility:block/flagstone_path_0"},
+      {"model": "apoc_facility:block/flagstone_path_2"},
+      {"model": "apoc_facility:block/flagstone_path_1"},
+      {"model": "apoc_facility:block/flagstone_path_0"}
+    ]
+  }
+}

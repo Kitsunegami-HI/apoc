@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/heavy_timber",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.1, 0.03, 0], "scale": [0.55, 0.55, 0.55]},
+    "ground": {"rotation": [0, 0, 0], "translation": [-0.05, 3.0, -0.01], "scale": [0.24, 0.24, 0.24]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [-0.1, 0.0, -0.02], "scale": [0.47, 0.47, 0.47]}
+  }
+}

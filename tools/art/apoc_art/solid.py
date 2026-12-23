@@ -149,9 +149,17 @@ class Patch:
     uv: tuple = (0, 0, 0, 0)                                            # where its image is on the sheet, in texels, exactly
     cond: Cond = ALWAYS
     name: str = ''
+    twin: 'Patch | None' = None                                         # the face of another thing that it has its picture of: together()
+    at: np.ndarray | None = field(default=None, compare=False)          # in whose block of a big thing it is drawn, if not in that of its middle: a point there
 
     def corner(self, a: float, b: float) -> np.ndarray:
         return self.p + self.u * a + self.v * b
+
+    def alike(self) -> tuple:
+        """What two faces have in common that the same hands drew, wherever each was turned to: its name (its place in its own
+        frame) and all that says how big its picture is."""
+        return (self.name, self.mat, self.detail, self.lit, self.round, *(round(float(np.linalg.norm(v)), 2) for v in (self.u, self.v)),
+                None if self.poly is None else tuple(round(float(c), 3) for q in self.poly for c in q))
 
 
 @dataclass
@@ -669,7 +677,7 @@ class Solid:
                 by_box.setdefault(pa.box, []).append(pa)
                 continue
             c = pa.p + (pa.u + pa.v) / 2 if not pa.poly else pa.p + np.mean([pa.u * a + pa.v * b for a, b in pa.poly], 0)
-            c = c - pa.n * 0.01
+            c = c - pa.n * 0.01 if pa.at is None else pa.at
             cell = (0, 0, 0) if one else tuple(into(c[i], size[i]) for i in range(3))
             o = np.array(cell) * 16
             pts = pa.poly or [(0, 0), (0, 1), (1, 1), (1, 0)]
@@ -800,6 +808,33 @@ class Solid:
     def bounds(self) -> tuple[np.ndarray, np.ndarray]:
         c = np.array([pa.corner(a, b) for pa in self.patches for a, b in (pa.poly or [(0, 0), (0, 1), (1, 1), (1, 0)])])
         return c.min(0), c.max(0)
+
+
+def together(*solids: Solid, mats=None) -> None:
+    """Bakes these on one sheet, for {@code k.big(..., texture='name')} of each. What the same function draws in several of them
+    with the same numbers, turned and moved by {@code turned} as it likes (a mast that stands, the same one fallen), is painted
+    once, as in the first: the others show that picture, and only what the first has not is added."""
+    from .materials import mat
+    known: dict[tuple, Patch] = {}
+    for s in solids:
+        s._seen()
+        times: dict[tuple, int] = {}
+        for pa in s.patches:
+            key = pa.alike()
+            times[key] = times.get(key, 0) + 1
+            pa.twin = known.get((*key, times[key]))
+            if pa.twin is None:
+                known[(*key, times[key])] = pa
+                s._bake(pa, mats or mat)
+    first = solids[0]
+    own, first.patches = first.patches, list(known.values())
+    first._pack()
+    first.patches = own
+    for s in solids:
+        s.sheet, s.maps, s.clear = first.sheet, first.maps, first.clear
+        for pa in s.patches:
+            if pa.twin is not None:
+                pa.uv = pa.twin.uv
 
 
 def _strip(on, i: int, sides: int, wide: float, tall: float):

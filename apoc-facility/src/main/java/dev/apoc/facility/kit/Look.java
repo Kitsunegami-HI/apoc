@@ -70,6 +70,62 @@ public record Look<T extends Comparable<T>>(Property<T> property, T usual, boole
         }
     }
 
+    /** Called in the game what it is called here, in small letters. */
+    private interface Named extends StringRepresentable {
+        String name();
+
+        @Override
+        default String getSerializedName() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+    }
+
+    /** What a rock is overgrown with. */
+    public enum Cover implements Named {
+        GREY, MOSSY
+    }
+
+    /** The paint of a shrine's gate. */
+    public enum Gate implements Named {
+        RED, FADED
+    }
+
+    /** The stone figures by the way: how each is dressed, or what became of it. */
+    public enum Figure implements Named {
+        BIB, CAP, HEADLESS, MOSS, NEW_BIB, FIELD_GOD
+    }
+
+    /** How far it still is to the shrine. */
+    public enum Cho implements Named {
+        THREE, TWO, ONE
+    }
+
+    /** What a great tree is. */
+    public enum Giant implements Named {
+        CEDAR, ROPED, DEAD, BURNT
+    }
+
+    /** What a great tree is that fell. */
+    public enum Log implements Named {
+        MOSSY, ROPED, GREY, BURNT
+    }
+
+    /** How a root runs through its block: from its front to its back, to its right, to both, or no further than its middle. */
+    public enum RootRun implements Named {
+        STRAIGHT, BEND, FORK, TIP
+    }
+
+    /** What people set down and did not come back for. */
+    public enum Thing implements Named {
+        SANDALS, TRAINERS, WORK_BOOTS, INDOOR_SHOES, SATCHEL, TRAVEL_BAG, RUCKSACK, BEDDING, UMBRELLA, SUN_HAT, YELLOW_CAP, FLASK, PAPER_CUP, BOWL,
+        LUNCH_BOX, SEWING_BOX, DOLL, PHOTOGRAPH, GLOVE, BLANKET, NOTEBOOK, LANTERN
+    }
+
+    /** What is set down before a stone. */
+    public enum Offering implements Named {
+        CUP, FLOWERS, TANGERINES, CUCUMBER, LUNCH
+    }
+
     public static final Look<Condition> WINDOW = condition(Condition.WHOLE, Condition.WHOLE, Condition.BROKEN, Condition.BOARDED);
     public static final Look<Condition> PANE = condition(Condition.WHOLE, Condition.WHOLE, Condition.BROKEN);
     public static final Look<Condition> SHELF = condition(Condition.STOCKED, Condition.EMPTY, Condition.STOCKED);
@@ -93,6 +149,24 @@ public record Look<T extends Comparable<T>>(Property<T> property, T usual, boole
     public static final Look<Boolean> BAND = new Look<>(BooleanProperty.create("band"), false, false);
     /** One of three things a sign of a kind says. */
     public static final Look<Integer> TEXT = new Look<>(IntegerProperty.create("text", 0, 2), 0, false);
+
+    // In the open country (WildBlocks).
+    public static final Look<Cover> COVER = kind("make", Cover.GREY);
+    public static final Look<Gate> GATE = kind("make", Gate.RED);
+    public static final Look<Figure> FIGURE = kind("figure", Figure.BIB);
+    public static final Look<Cho> CHO = kind("says", Cho.THREE);
+    public static final Look<Giant> GIANT = kind("kind", Giant.CEDAR);
+    /** The ends of a great tree: no rope goes round these. */
+    public static final Look<Giant> GIANT_END = new Look<>(EnumProperty.create("kind", Giant.class, Giant.CEDAR, Giant.DEAD, Giant.BURNT), Giant.CEDAR, false);
+    public static final Look<Log> LOG = kind("kind", Log.MOSSY);
+    public static final Look<RootRun> ROOT_RUN = kind("run", RootRun.STRAIGHT);
+    public static final Look<Thing> THING = kind("thing", Thing.SANDALS);
+    public static final Look<Offering> OFFERING = kind("kind", Offering.CUP);
+
+    /** One of all those there are of a sort, {@code usual} when it is put down. */
+    private static <T extends Enum<T> & StringRepresentable> Look<T> kind(String property, T usual) {
+        return new Look<>(EnumProperty.create(property, usual.getDeclaringClass()), usual, false);
+    }
 
     private static Look<Condition> condition(Condition usual, Condition... all) {
         return new Look<>(EnumProperty.create("condition", Condition.class, all), usual, false);

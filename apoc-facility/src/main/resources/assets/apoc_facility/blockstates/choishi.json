@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north,says=three": {"model": "apoc_facility:block/choishi_three"},
+    "facing=east,says=three": {"model": "apoc_facility:block/choishi_three", "y": 90},
+    "facing=south,says=three": {"model": "apoc_facility:block/choishi_three", "y": 180},
+    "facing=west,says=three": {"model": "apoc_facility:block/choishi_three", "y": 270},
+    "facing=north,says=two": {"model": "apoc_facility:block/choishi_two"},
+    "facing=east,says=two": {"model": "apoc_facility:block/choishi_two", "y": 90},
+    "facing=south,says=two": {"model": "apoc_facility:block/choishi_two", "y": 180},
+    "facing=west,says=two": {"model": "apoc_facility:block/choishi_two", "y": 270},
+    "facing=north,says=one": {"model": "apoc_facility:block/choishi_one"},
+    "facing=east,says=one": {"model": "apoc_facility:block/choishi_one", "y": 90},
+    "facing=south,says=one": {"model": "apoc_facility:block/choishi_one", "y": 180},
+    "facing=west,says=one": {"model": "apoc_facility:block/choishi_one", "y": 270}
+  }
+}
