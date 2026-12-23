@@ -204,6 +204,7 @@
   "apoc_ark.chart.vote_mine_none": "You have not voted (counts against)",
   "apoc_ark.command.fuel": "The ark's tank holds %s fuel (%s burnt for each region crossed)",
   "apoc_ark.command.fuel.set": "The ark's tank now holds %s fuel",
+  "apoc_ark.structure.apoc_ark.something": "Something unknown",
   "apoc_ark.structure.minecraft.village_plains": "Plains village",
   "apoc_ark.structure.minecraft.village_desert": "Desert village",
   "apoc_ark.structure.minecraft.village_savanna": "Savanna village",

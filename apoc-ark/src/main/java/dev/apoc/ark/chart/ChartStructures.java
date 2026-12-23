@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
@@ -32,14 +33,18 @@ import net.neoforged.neoforge.event.level.ChunkEvent;
  * The structures the chart marks: noted as the chunks they start in load on the surface (which is when the ground is
  * generated, pre-generated or walked over, so where it has been surveyed), kept with that dimension
  * ({@code data/apoc_ark_chart.dat}). Never looked for: what nobody has generated is not on the chart. Those in the
- * structure tag {@code #apoc_ark:not_charted} (what lies underground, out of sight from the sky) are left out. Chunks
+ * structure tag {@code #apoc_ark:not_charted} (what lies underground, out of sight from the sky) are left out, and so are
+ * those in {@code #apoc_ark:unmarked}, too small to be worth a mark; those in {@code #apoc_ark:unnamed} have one that says
+ * only that something is there. The latter two are for the chart alone: what moves keeps off them as off any other. Chunks
  * generated before apoc-ark noted anything show theirs once they load again.
  */
 @EventBusSubscriber(modid = ApocArk.MODID)
 public final class ChartStructures extends SavedData {
     private static final String NAME = "apoc_ark_chart";
     private static final Factory<ChartStructures> FACTORY = new Factory<>(ChartStructures::new, ChartStructures::load, null);
-    public static final TagKey<Structure> NOT_CHARTED = TagKey.create(Registries.STRUCTURE, ApocArk.id("not_charted"));
+    public static final TagKey<Structure> NOT_CHARTED = TagKey.create(Registries.STRUCTURE, ApocArk.id("not_charted")), UNMARKED = TagKey.create(Registries.STRUCTURE, ApocArk.id("unmarked")), UNNAMED = TagKey.create(Registries.STRUCTURE, ApocArk.id("unnamed"));
+    /** What an unnamed one is noted as. */
+    public static final ResourceLocation SOMETHING = ApocArk.id("something");
 
     /** A structure on the chart: which, and the middle of where it stands. */
     public record Mark(ResourceLocation structure, int x, int z) {}
@@ -78,9 +83,11 @@ public final class ChartStructures extends SavedData {
             StructureStart start = e.getValue();
             if (!start.isValid()) continue;
             Optional<ResourceKey<Structure>> key = registry.getResourceKey(e.getKey());
-            if (key.isEmpty() || registry.getHolderOrThrow(key.get()).is(NOT_CHARTED)) continue;
+            if (key.isEmpty()) continue;
+            Holder<Structure> its = registry.getHolderOrThrow(key.get());
+            if (its.is(NOT_CHARTED) || its.is(UNMARKED)) continue;
             BoundingBox box = start.getBoundingBox();
-            marks.add(new Mark(key.get().location(), (box.minX() + box.maxX()) / 2, (box.minZ() + box.maxZ()) / 2));
+            marks.add(new Mark(its.is(UNNAMED) ? SOMETHING : key.get().location(), (box.minX() + box.maxX()) / 2, (box.minZ() + box.maxZ()) / 2));
         }
         of(level).put(chunk.getPos(), marks);
     }
