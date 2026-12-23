@@ -14,6 +14,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryCodecs;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.WorldGenLevel;
@@ -27,8 +28,9 @@ import net.minecraft.world.level.block.state.BlockState;
  * @param ground its top
  * @param cover  what is on it, each by itself, the first that comes in a place
  * @param trees  likewise
+ * @param air    an atmosphere of apoc-fx that lies over it ({@link LandAir}), {@code assets/<namespace>/apoc_fx/atmosphere/}
  */
-public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, List<Stand> trees) {
+public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, List<Stand> trees, Optional<ResourceLocation> air) {
     public static final ResourceKey<Registry<Look>> KEY = ResourceKey.createRegistryKey(ApocLand.id("look"));
 
     /** Something else than the ground's own in patches: each square of {@code patch} blocks has one by {@code chance}. */
@@ -113,7 +115,8 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
             RegistryCodecs.homogeneousList(Registries.BIOME).fieldOf("biomes").forGetter(Look::biomes),
             Ground.CODEC.fieldOf("ground").forGetter(Look::ground),
             Cover.CODEC.listOf().optionalFieldOf("cover", List.of()).forGetter(Look::cover),
-            Stand.CODEC.listOf().optionalFieldOf("trees", List.of()).forGetter(Look::trees)
+            Stand.CODEC.listOf().optionalFieldOf("trees", List.of()).forGetter(Look::trees),
+            ResourceLocation.CODEC.optionalFieldOf("air").forGetter(Look::air)
     ).apply(i, Look::new));
 
     /** Which look each place of a level has. For one chunk's turn; two sorts of land go over into each other in tongues, not along a line. */

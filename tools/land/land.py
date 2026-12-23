@@ -38,6 +38,23 @@ def stand(shape, every, chance, lowest, highest, leaves=(), rest=0.0, wide=48, t
 
 GREY = {"sky": "#a3b0b4", "fog": "#b7bfbc", "water": "#5b6d64", "water_fog": "#27312c", "grass": "#7f8a68", "foliage": "#74805f"}
 
+def haze(colour, visibility, falloff, sky, night=.1, grade=None, **more):
+    return {**({"grade": grade} if grade else {}), "haze": {"color": colour, "visibility": visibility, "falloff": falloff, "sky": sky, "indoor": 8, "indoor_density": .4}, "night": night, **more}
+
+
+# The air over each (apoc-fx's atmospheres): how far one sees at the height of the sea, and how fast it clears above: mist lies in the valleys.
+AIR = {
+    "wild_grass": haze("#c0c8c3", 512, 60, .35),
+    "mist_wood": haze("#b8c3be", 190, 44, .6),
+    "cedar_hills": haze("#b1bdb9", 200, 50, .6),
+    "dead_wood": haze("#aca79b", 210, 60, .6, grade={"saturation": .85, "wash": "#8f897c", "wash_amount": .05}),
+    "cracked_flats": haze("#c8cdc7", 160, 14, .45),
+    "ash_waste": haze("#978f86", 150, 90, .85, grade={"saturation": .75, "wash": "#847c72", "wash_amount": .08},
+                      particles=[{"shape": "flake", "color": "#57524c", "alpha": .8, "size": [.03, .06], "count": 900, "radius": 16, "fall": .35, "wind": 1, "flutter": .6},
+                                 {"shape": "flake", "color": "#8a847b", "alpha": .35, "size": [.08, .2], "count": 60, "radius": 14, "fall": .25, "wind": .9, "flutter": 1}],
+                      wind={"direction": 250, "speed": .8, "gust": .4, "gust_period": 260}),
+}
+
 LOOKS = {
     "wild_grass": dict(
         name=("Wild grassland", "荒草野"),
@@ -78,7 +95,6 @@ LOOKS = {
         name=("Ash waste", "灰烬荒地"),
         biomes="desert badlands eroded_badlands wooded_badlands",
         climate=(False, .95, 0), colours=GREY | {"sky": "#8d867e", "fog": "#978f86", "water": "#54534c", "water_fog": "#242320", "grass": "#7d7666", "foliage": "#766d5b"},
-        air={"options": {"type": "minecraft:white_ash"}, "probability": .02},
         ground=dict(top="minecraft:gravel", patches=[patch("minecraft:tuff", 13, .45)], under="minecraft:tuff", depth=4),
         cover=[cover(DEAD_BUSH, 16, .3, .06, .004)],
         trees=[stand("dead", 9, .55, 2, 7, rest=.04, wide=64), stand("stump", 7, .3, 1, 2)]),
@@ -112,12 +128,12 @@ def main():
         biomes = ["minecraft:" + b for b in l["biomes"].split()]
         n += write(f"{D}tags/worldgen/biome/{id}.json", {"values": biomes})
         g = l["ground"]
-        n += write(f"{D}apoc_land/look/{id}.json", {"biomes": f"#apoc_land:{id}", "ground": {"top": state(g["top"]), "patches": g["patches"], "under": state(g["under"]), "depth": g["depth"]}, "cover": l["cover"], "trees": l["trees"]})
+        n += write(f"{D}apoc_land/look/{id}.json", {"biomes": f"#apoc_land:{id}", "ground": {"top": state(g["top"]), "patches": g["patches"], "under": state(g["under"]), "depth": g["depth"]}, "cover": l["cover"], "trees": l["trees"], "air": f"apoc_land:{id}"})
+        n += write(f"assets/apoc_land/apoc_fx/atmosphere/{id}.json", AIR[id])
         rain, warm, wet = l["climate"]
         n += write(f"{D}neoforge/biome_modifier/{id}.json", {
             "type": "apoc_land:land", "biomes": f"#apoc_land:{id}", "climate": {"rain": rain, "temperature": warm, "downfall": wet}, "colours": l["colours"],
-            **({"air": l["air"]} if "air" in l else {}), "without": ["creature"], "strip": "#apoc_land:bright",
-            "add": {"local_modifications": "apoc_land:ground", "vegetal_decoration": "apoc_land:cover"}})
+            **({"air": l["air"]} if "air" in l else {}), "without": ["creature"], "strip": "#apoc_land:bright"})
         for b in biomes:
             for i, lang in enumerate(names): names[lang]["biome." + b.replace(":", ".")] = l["name"][i]
     n += write(f"{D}tags/worldgen/placed_feature/bright.json", {"values": ["minecraft:" + f for f in STRIP]})
@@ -126,6 +142,9 @@ def main():
     for f in ("ground", "cover"):
         n += write(f"{D}worldgen/configured_feature/{f}.json", {"type": f"apoc_land:{f}", "config": {}})
         n += write(f"{D}worldgen/placed_feature/{f}.json", {"feature": f"apoc_land:{f}", "placement": []})
+    # Added by one rule for all: the game wants all features in one order in every biome, and other mods' rules may come between two of ours.
+    n += write(f"{D}tags/worldgen/biome/land.json", {"values": [f"#apoc_land:{id}" for id in LOOKS]})
+    n += write(f"{D}neoforge/biome_modifier/land.json", {"type": "apoc_land:land", "biomes": "#apoc_land:land", "add": {"local_modifications": "apoc_land:ground", "vegetal_decoration": "apoc_land:cover"}})
     for lang, of in names.items(): n += write(f"assets/minecraft/lang/{lang}.json", of)
     print(n, "written")
 
