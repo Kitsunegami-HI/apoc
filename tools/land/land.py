@@ -67,7 +67,7 @@ AIR = {
     "cedar_hills": haze("#b1bdb9", 200, 50, .93, particles=MOTES),
     "dead_wood": haze("#aaa6af", 170, 40, .93, grade={"saturation": .8, "wash": "#8b8894", "wash_amount": .06}),
     "cracked_flats": haze("#c8cdc7", 160, 14, .92),
-    "ash_waste": haze("#b3aa8d", 170, 90, .95, grade={"saturation": .8, "wash": "#978c68", "wash_amount": .07},
+    "ash_waste": haze("#cfc8a2", 170, 90, .95, grade={"saturation": .8, "wash": "#c9c096", "wash_amount": .06},
                       particles=[{"shape": "flake", "color": "#57524c", "alpha": .8, "size": [.03, .06], "count": 900, "radius": 16, "fall": .35, "wind": 1, "flutter": .6},
                                  {"shape": "flake", "color": "#8a847b", "alpha": .35, "size": [.08, .2], "count": 60, "radius": 14, "fall": .25, "wind": .9, "flutter": 1}],
                       wind={"direction": 250, "speed": .8, "gust": .4, "gust_period": 260}),
@@ -88,14 +88,14 @@ LOOKS = {
     "mist_wood": dict(
         name=("Misty wood", "雾林"),
         biomes="forest cherry_grove",
-        climate=(True, .7, .8), colours=GREY | {"sky": "#9fabac", "fog": "#aeb8b4"},
+        climate=(True, .7, .8), colours=GREY | {"sky": "#bcc6c5", "fog": "#aeb8b4"},
         ground=dict(top="town_turf", patches=[patch("town_soil", 9, .5)], under="town_soil", depth=2),
         cover=[cover(LITTER, 7, .6, .6), cover(TWIGS, 9, .5, .2, .02), cover(SHRUB, 8, .45, .45, .01), cover(WEEDS, 5, .5, .6, .07), cover(MOSS, 9, .3, .7)],
         trees=[stand("broadleaf", 6, .9, 5, 9, [LEAVES] * 6 + [WITHERED], .35, 40), stand("dead", 11, .3, 5, 10, [WITHERED], trunk=BARE), *fallen(13, .4, 3, 6, BARE)]),
     "cedar_hills": dict(
         name=("Cedar hills", "雾杉岭"),
         biomes="birch_forest taiga old_growth_pine_taiga old_growth_spruce_taiga windswept_forest",
-        climate=(True, .7, .8), colours=GREY | {"sky": "#98a5a8", "fog": "#a9b4b1"},
+        climate=(True, .7, .8), colours=GREY | {"sky": "#b8c3c4", "fog": "#a9b4b1"},
         ground=dict(top="town_soil", patches=[patch("town_turf", 12, .4)], under="town_soil", depth=2),
         cover=[cover(MOSS, 8, .5, .8), cover(TWIGS, 7, .6, .3, .04), cover(LITTER, 9, .5, .45), cover([SHRUB, WEEDS], 9, .3, .3, .02)],
         # Pillars: one sees far between them.
@@ -117,7 +117,7 @@ LOOKS = {
     "ash_waste": dict(
         name=("Ash waste", "灰烬荒地"),
         biomes="desert badlands eroded_badlands wooded_badlands",
-        climate=(False, .95, 0), colours=GREY | {"sky": "#b0a888", "fog": "#b3aa8d", "water": "#54534c", "water_fog": "#242320", "grass": "#7d7666", "foliage": "#766d5b"},
+        climate=(False, .95, 0), colours=GREY | {"sky": "#cfc8a2", "fog": "#cfc8a2", "water": "#54534c", "water_fog": "#242320", "grass": "#7d7666", "foliage": "#766d5b"},
         ground=dict(top="ash_ground", patches=[patch("burnt_soil", 15, .4)], under="burnt_soil", depth=4),
         cover=[cover(ASH, 7, .7, .8, .1, ["burnt_soil"]), cover(DRY, 9, .5, .5, .02), cover(BUSH, 16, .3, .06, .003), cover(TWIGS, 11, .3, .15, .004)],
         # A burnt wood: its conifers stand yet, one in eight of them leans.
