@@ -137,13 +137,16 @@ def gate(c, x, y, z, facing, wide, high, left="open", right=None, frame=None):
         c.fill(x, y + high, z, x + dx * (wide - 1), y + high, z + dz * (wide - 1), frame)
 
 
-def lean(c, x0, z0, x1, z1, y, up=N, tile="roof_tin_red"):
-    """A roof of little slope, half a block up for each cell on; gives the row it ends in."""
+def lean(c, x0, z0, x1, z1, y, up=N, tile="roof_tin_red", thick=False):
+    """A roof of little slope, half a block up for each cell on; gives the row it ends in. `thick`: a block through, as a fallen floor is."""
     n = (z1 - z0 if up in (N, S) else x1 - x0) + 1
     for i in range(n):
         k = i if up in (S, E) else n - 1 - i
         a, b = ((x0, z0 + k), (x1, z0 + k)) if up in (N, S) else ((x0 + k, z0), (x0 + k, z1))
-        c.fill(a[0], y + i // 2, a[1], b[0], y + i // 2, b[1], f"{tile}_slab[type={'top' if i % 2 else 'bottom'}]")
+        if thick:
+            c.fill(a[0], y + i // 2, a[1], b[0], y + i // 2, b[1], tile if i % 2 else f"{tile}_slab[type=bottom]")
+            if i and not i % 2: c.fill(a[0], y + i // 2 - 1, a[1], b[0], y + i // 2 - 1, b[1], f"{tile}_slab[type=top]")
+        else: c.fill(a[0], y + i // 2, a[1], b[0], y + i // 2, b[1], f"{tile}_slab[type={'top' if i % 2 else 'bottom'}]")
     return y + (n - 1) // 2
 
 
