@@ -13,8 +13,8 @@ TOWNS = {"shops": 14, "centre": 3, "homes": 2}
 
 
 def places():
-    yield row("shops_mixed_1", [butcher(11, "town_tile_white", "mall_cladding_green"), mansion(11, "town_plaster_ochre", "blue")], 11, "a butcher's, flats over a clothes shop")
-    yield row("shops_mixed_2", [barber(12, "town_plaster_ochre", "mall_cladding_red"), inn(12, "town_plaster_grey", "roof_tile_grey")], 12, "a barber's, an inn")
+    yield row("shops_mixed_1", [butcher(11, "town_tile_white", "mall_cladding_green"), mansion(11, "town_plaster_ochre", "blue")], 11, "a butcher's, flats over a clothes shop", fronts=False)
+    yield row("shops_mixed_2", [barber(12, "town_plaster_ochre", "mall_cladding_red"), inn(12, "town_plaster_grey", "roof_tile_grey")], 12, "a barber's, an inn", fronts=False)
     yield row("shops_mixed_3", [greengrocer(13, "town_plaster_white", "roof_tile_grey"), liquor(13, "town_wood_siding", "roof_tile_grey")], 13, "a greengrocer's, a liquor store in timber")
     yield row("shops_mixed_4", [electrician(14, "town_plaster_ochre", "mall_cladding_green"), sweets(14, "town_corrugated_rust", "roof_tin_red")], 14, "an electrician's, a sweet shop")
     yield row("shops_mixed_5", [burnt(15, "town_wood_siding", "roof_tin_red"), chemist(15, "town_plaster_ochre", "blue")], 15, "a burnt house, a pharmacy")

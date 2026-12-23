@@ -59,6 +59,7 @@ cu   #
         plan = rooms[(level + seed) % 2]
         h.room(level, plan, kit, inner="town_plaster_white"); h.litter(level, 3, ("scattered_papers", "leaf_litter"))
     h.yard(4, things={(1, 3): "gas_meter", (2, 2): "laundry_rack", (8, 2): "crate_stack"})
+    h.marker(7, 6, 12, chance=.2)
     return h
 
 
@@ -97,4 +98,4 @@ F
 def places():
     for i in range(3):
         a, b = inn(i, ("town_wood_siding", "town_plaster_ochre", "town_plaster_white")[i], ("roof_tile_grey", "roof_tile_grey", "roof_tin_red")[i]), butcher(i, ("town_plaster_white", "town_tile_white", "town_plaster_grey")[i], ("mall_cladding_red", "mall_cladding_yellow", "mall_cladding_green")[i])
-        yield row(f"shops_inn_{i + 1}", [a, b] if i != 1 else [b, a], i, "an inn of three wooden storeys, a butcher's of one")
+        yield row(f"shops_inn_{i + 1}", [a, b] if i != 1 else [b, a], i, "an inn of three wooden storeys, a butcher's of one", fronts=False)

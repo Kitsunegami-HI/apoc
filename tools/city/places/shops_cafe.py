@@ -118,7 +118,7 @@ b""", {"F": "home_fridge@S", "Q": "kitchen_sink@S", "c": "izakaya_counter@S", "o
     c.stairs(0, 1, 13, N, 5, 1, "steel_stairs"); c.fill(0, 5, 6, 0, 5, 8, "metal_catwalk")
     c.put(0, 6, 6, "catwalk_railing[facing=south]")
     c.big(1, 7, 15, "blade_sign_snack", S)
-    c.put(0, 1, 5, "trash_bags[facing=north]"); c.put(0, 1, 0, "town_block_wall")
+    c.put(0, 1, 5, "oil_drum"); c.put(0, 1, 0, "town_block_wall")
     return c
 
 

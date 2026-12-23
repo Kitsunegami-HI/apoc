@@ -97,7 +97,8 @@ c c
         h.room(level, plan, kit)
         h.litter(level, {lived: 3, bare: 5, camp: 2}[plan])
     h.big(1, 21, 5, "rooftop_water_tank", S); h.put(4, 21, 12, "tv_antenna[facing=south]"); h.put(2, 21, 11, "satellite_dish[facing=south]"); h.put(4, 21, 7, "laundry_rack[facing=east]")
-    h.yard(4, things={(1, 3): "trash_cage", (3, 3): "gas_meter", (8, 2): "oil_drum"})
+    h.yard(4, things={(1, 3): "crate_stack", (3, 3): "gas_meter", (8, 2): "oil_drum"})
+    h.marker(7, 11, 12, chance=.2)
     return h
 
 
@@ -129,7 +130,7 @@ M
     h.litter(0, 4)
     h.mats(1, 1, 9, 4, 13)
     h.room(1, """
-kSF
+kSc
 
 
 ##+#
@@ -138,7 +139,7 @@ T
 f
 
 v   p
-""", {"k": "kitchen_stove@S", "S": "kitchen_sink@S", "F": "home_fridge@S", "T": "tansu@E", "t": "low_table", "f": "futon@S", "v": "tv_old@E", "p": "paper_box_stack@N"})
+""", {"k": "kitchen_stove@S", "S": "kitchen_sink@S", "c": "kitchen_counter@S", "T": "tansu@E", "t": "low_table", "f": "futon@S", "v": "tv_old@E", "p": "paper_box_stack@N"})
     h.litter(1, 3)
     h.yard(4, things={(1, 3): "ac_outdoor_unit"})
     return h
@@ -147,4 +148,4 @@ v   p
 def places():
     for i in range(3):
         m, b = mansion(i, ("town_plaster_white", "town_plaster_grey", "town_tile_white")[i], ("red", "green", "blue")[i], ("clinic", None, "snack")[i]), barber(i)
-        yield row(f"shops_mansion_{i + 1}", [m, b] if i % 2 == 0 else [b, m], i, "flats with balconies over a clothes shop, a barber's beside them")
+        yield row(f"shops_mansion_{i + 1}", [m, b] if i % 2 == 0 else [b, m], i, "flats with balconies over a clothes shop, a barber's beside them", fronts=False)

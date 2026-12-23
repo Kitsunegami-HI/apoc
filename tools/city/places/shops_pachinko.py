@@ -58,35 +58,35 @@ k   o oo oo
 K  aaaa aaa
 p
 q
-""", {"a": a, "b": b, "o": "bar_stool", "k": "display_showcase@E", "K": "cash_register_counter@E", "p": "display_showcase@E", "q": "cardboard_boxes@E"})
+""", {"a": a, "b": b, "o": "bar_stool", "k": "display_showcase@E", "K": "cash_register_counter@E", "p": "display_showcase@E", "q": "paper_box_stack@E"})
     h.litter(0, 9, ("scattered_papers", "broken_glass_debris", "broken_glass_debris"))
     for x, z in ((3, 6), (7, 9), (11, 6), (11, 11)): h.put(x, 5, z, "mall_ceiling_light[state=broken]" if r.random() < .5 else "mall_ceiling_light[state=off]")
     # the staff's floor
     h.room(1, """
-kS   #L CL#
+kS   #L  B#
      #    #
  t   +    /
- b   # B  #
+ b   #    #
 ###+#######
 c    #  s #
 c    +    /
 c  d # DV #
      # w  #
  p   #    #
-""", {"k": "kitchen_stove@S", "S": "kitchen_sink@S", "t": "folding_table", "b": "folding_chair@N", "L": "tall_locker_bottom@S", "C": "tall_locker_bottom@S", "B": "mess_bench@S",
+""", {"k": "kitchen_stove@S", "S": "kitchen_sink@S", "t": "folding_table", "b": "folding_chair@N", "L": "tall_locker_bottom@S", "B": "steel_bookshelf[condition=empty]@S",
       "c": ["cctv_console@E", "cctv_console@E"], "d": "paper_box_stack", "p": "industrial_toolbox@N", "s": "commercial_safe@S", "D": "office_desk@S", "V": "cctv_console@S", "w": "swivel_chair@N"},
            inner="town_plaster_white")
-    for x in (7, 9): h.put(x, 8, 3, "tall_locker_top[facing=south]")
-    h.put(9, 7, 3, "tall_locker_bottom[facing=south]"); h.put(10, 8, 3, "tall_locker_top[facing=south]")
+    h.put(7, 8, 3, "tall_locker_top[facing=south]")
     h.litter(1, 6, ("scattered_papers",))
     h.big(3, 12, 5, "rooftop_ac_unit", S); h.big(7, 12, 5, "rooftop_ac_unit", S); h.put(10, 12, 8, "roof_vent"); h.put(6, 12, 9, "crate_stack")
     # left before the door
     for x in (3, 11): h.big(x, 1, 15, "bicycle", S)
-    h.big(0, 1, 15, "drink_machine_red", S); h.put(8, 1, 15, "standing_board[facing=south]"); h.put(15, 1, 15, "trash_bags[facing=south]")
+    h.big(0, 1, 15, "drink_machine_red", S); h.put(8, 1, 15, "standing_board[facing=south]"); h.put(15, 1, 15, "mall_trash_bin[facing=south]")
     h.yard(7, things={(3, 1): "ac_outdoor_unit", (13, 1): "crate_stack"})
+    h.marker(7, 1, 8, chance=.25)
     return h
 
 
 def places():
-    yield row("shops_pachinko_1", [hall(0)], 0, "a pachinko hall with a hoarding on its roof")
-    yield row("shops_pachinko_2", [hall(1, "mall_cladding_blue", "mall_cladding_ivory")], 1, "a pachinko hall in blue, looted")
+    yield row("shops_pachinko_1", [hall(0)], 0, "a pachinko hall with a hoarding on its roof", fronts=False)
+    yield row("shops_pachinko_2", [hall(1, "mall_cladding_blue", "mall_cladding_ivory")], 1, "a pachinko hall in blue, looted", fronts=False)

@@ -111,4 +111,4 @@ f   v
 def places():
     for i in range(3):
         a, b = broken(i, ("town_plaster_grey", "town_tile_white", "town_plaster_ochre")[i], ("mall_cladding_green", "mall_cladding_blue", "mall_cladding_red")[i]), sweets(i, ("town_wood_siding", "town_plaster_white", "town_plaster_grey")[i], ("roof_tin_red", "roof_tile_grey", "roof_tile_grey")[i])
-        yield row(f"shops_broken_{i + 1}", [b, a] if i != 1 else [a, b], i, "a sweet shop, and three storeys of concrete with their corner down")
+        yield row(f"shops_broken_{i + 1}", [b, a] if i != 1 else [a, b], i, "a sweet shop, and three storeys of concrete with their corner down", fronts=False)

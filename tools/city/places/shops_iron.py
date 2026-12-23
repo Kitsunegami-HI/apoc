@@ -43,7 +43,7 @@ def ironmonger(seed, wall="town_corrugated_rust", tile="roof_tin_red"):
 
    j  
    bB
-""", {"p": "pallet_rack[condition=empty]@S", "P": "pallet_rack[condition=loaded]@S", "r": "cable_reel@S", "b": "crate_stack", "B": "cardboard_boxes@N", "j": "wood_debris"})
+""", {"p": "pallet_rack[condition=empty]@S", "P": "pallet_rack[condition=loaded]@S", "r": "cable_reel@S", "b": "crate_stack", "B": "paper_box_stack@N", "j": "wood_debris"})
     h.litter(1, 3, ("wood_debris", "scattered_papers"))
     h.put(6, 1, 15, "crate_stack"); h.put(1, 1, 15, "oil_drum"); h.put(0, 1, 15, "oil_drum")
     h.yard(6, things={(1, 3): "oil_drum", (2, 3): "wood_debris", (3, 2): "cable_reel"})
@@ -75,8 +75,8 @@ def electrician(seed, wall="town_plaster_grey", band="mall_cladding_blue"):
    e e
      e
    vV
-""", {"p": "paper_box_stack@S", "c": "reception_counter@S", "K": "cash_register_counter@S", "e": "electronics_shelf[condition=empty]@W", "v": "tv_old@S", "V": ["cardboard_boxes@S"]})
-    h.put(6, 1, 11, f"electronics_shelf[condition={'stocked' if seed % 2 else 'collapsed'},facing=west]"); h.put(5, 1, 13, "tv_old[facing=south]"); h.put(6, 1, 13, "tv_old[facing=south]"); h.put(7, 1, 12, "washing_machine[facing=west]")
+""", {"p": "paper_box_stack@S", "c": "reception_counter@S", "K": "cash_register_counter@S", "e": "electronics_shelf[condition=empty]@W", "v": "tv_old@S", "V": "paper_box_stack@S"})
+    h.put(6, 1, 11, f"electronics_shelf[condition={'stocked' if seed % 2 else 'collapsed'},facing=west]"); h.put(5, 1, 13, "tv_old[facing=south]"); h.put(6, 1, 13, "tv_old[facing=south]"); h.put(7, 1, 12, "tv_old[facing=west]")
     h.litter(0, 6, ("broken_glass_debris", "scattered_papers", "broken_glass_debris"))
     # the bench: sets opened up and never closed again
     h.room(1, """

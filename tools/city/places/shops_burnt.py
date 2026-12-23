@@ -65,7 +65,7 @@ def liquor(seed, wall="town_plaster_white", tile="roof_tile_grey"):
     h.face(S, "  ss ss\n  ss ss", y=7)
     h.hang(S, "^^^^^^^^^", y=4); h.hang(S, "  !! !!", y=7); h.sign(3, 5, "liquor")
     if seed % 2: h.put(6, 1, 14, h.wall)
-    h.big(0, 1, 15, "drink_machine_red", S); h.big(1 if seed % 2 == 0 else 7, 1, 15, "drink_machine_blue", S)
+    h.big(0, 1, 15, "drink_machine_red" if seed % 2 else "drink_machine_blue", S)
     h.put(8, 1, 15, "crate_stack"); h.put(8, 2, 15, "crate_stack")
     h.fill(0, 1, 14, 0, 1, 14, "weathered_concrete"); h.fill(8, 1, 14, 8, 1, 14, "weathered_concrete")
     h.face(N, " f  DD\n    DD", door="apartment_door"); h.face(N, "  s  s", y=7)

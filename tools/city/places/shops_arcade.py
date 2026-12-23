@@ -63,12 +63,11 @@ def lane(p, west, east, corner_w, corner_e, band, seed):
     for x, z in {(int(a), int(b)) for a, b, c in holes}:
         if A < x < Z and (x, 1, z) not in p.cells: p.put(x, 1, z, "roof_debris[facing=south]")
     ivy(p, A, Z, 5, 31, 2, .4)
-    p.marker(15, 1, 15, chance=.25)
 
 
 def places():
     for i in range(2):
-        p = Place(f"shops_arcade_{i + 1}", lots=(2, 2), seed=i, about="a covered shopping street between two rows of shops")
+        p = Place(f"shops_arcade_{i + 1}", lots=(2, 2), seed=i, about="a covered shopping street between two rows of shops", fronts=False)
         if i == 0:
             cw, ce = (shops_noodles.ramen(4), shops_broken.sweets(4)), (shops_inn.butcher(4), shops_mansion.barber(4))
             west, east = (shops_iron.electrician(4), shops_iron.ironmonger(4)), (shops_chemist.greengrocer(4), shops_chemist.chemist(4))

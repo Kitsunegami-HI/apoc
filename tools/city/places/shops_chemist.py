@@ -47,8 +47,8 @@ w B
 
 d   c
 
-bbm
-""", {"m": "medicine_cabinet@E", "B": "barber_chair@W", "w": "scrub_sink@E", "d": "steel_bookshelf[condition=empty]@E", "c": "reception_counter@W", "b": "waiting_bench@N"}, x=1)
+bbn
+""", {"n": "planter@N", "m": "medicine_cabinet@E", "B": "barber_chair@W", "w": "scrub_sink@E", "d": "steel_bookshelf[condition=empty]@E", "c": "reception_counter@W", "b": "waiting_bench@N"}, x=1)
     h.back(2, 7, 5, N, "xray_lightbox[state=off]"); h.litter(1, 5)
     for x, z in ((4, 5), (3, 8)): h.put(x, 9, z, "surgical_lamp[state=off,facing=south]")
     # over it: the family's rooms, packed for leaving
@@ -67,6 +67,7 @@ v p
     h.litter(2, 3)
     h.big(1, 16, 5, "rooftop_ac_unit", S); h.put(3, 16, 12, "tv_antenna[facing=south]")
     h.yard(5, things={(1, 3): "ac_outdoor_unit", (2, 3): "ac_outdoor_unit", (6, 2): "oil_drum"})
+    h.marker(3, 1, 11, chance=.2)
     return h
 
 
@@ -94,7 +95,7 @@ b
  aa K
 
 b
-""", {"C": "chest_freezer@S", "b": "crate_stack", "a": "folding_table@S", "K": "cash_register_counter@W"})
+""", {"C": "chest_freezer@S", "b": "crate_stack", "a": "folding_table@S", "K": "folding_table@W"})
     for x, y, z, what in ((2, 1, 14, "crate_stack"), (3, 1, 14, "planter[facing=south]"), (1, 1, 14, "crate_stack"), (6, 1, 14, "crate_stack"), (2, 2, 9, "shrub" if seed % 2 else "leaf_litter[facing=north]")):
         h.put(x, y, z, what)
     h.litter(0, 5, ("leaf_litter", "scattered_papers"))

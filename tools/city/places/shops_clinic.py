@@ -26,14 +26,14 @@ def clinic(seed, wall="town_tile_white", band="mall_cladding_green"):
     h.sign(13, 5, "clinic"); h.back(4, 2, 12, N, "hospital_wayfinding_sign[symbol=clinic]")
     h.face(N, "  s  DD   s\n     DD", door="apartment_door"); h.face(N, "  s  s  s", y=7)
     h.room(0, """
-FFM#    #  G
+FpM#    #  G
    #   d#
    # Dc #   g
 #+####/###/#
   k        #
  cK        #
      bb    #
-p b    b m #""", {"F": "medical_file_cabinet@S", "M": "medicine_cabinet@S", "d": "medical_screen@W", "D": "office_desk@N", "c": "swivel_chair@W", "G": "crash_cart@S", "g": "wheelchair@W",
+p b    b m #""", {"F": "medical_file_cabinet@S", "M": "medicine_cabinet@S", "d": "medical_screen@W", "D": "office_desk@N", "c": "swivel_chair@W", "G": "medical_screen@S", "g": "wheelchair@W",
                   "k": "reception_counter@E", "K": "cash_register_counter@E", "b": "waiting_bench@S", "p": "planter@S", "m": "magazine_rack@N"}, inner="clinical_tile")
     for y in range(1, 5): h.put(12, y, 10, None)
     h.put(9, 2, 3, "xray_lightbox[facing=south]"); h.put(10, 2, 3, "xray_lightbox[facing=south]")
@@ -54,7 +54,7 @@ f f f  / s
     for x, z in ((3, 8), (8, 8), (6, 4)): h.put(x, 4, z, "mall_ceiling_light[state=broken]"); h.put(x, 9, z, "mall_ceiling_light[state=off]")
     h.big(1, 11, 4, "rooftop_water_tank", S); h.big(5, 11, 4, "rooftop_ac_unit", S)
     for x in (3, 6): h.put(x, 11, 8, "laundry_rack[facing=south]")
-    h.yard(6, things={(2, 1): "trash_cage", (9, 1): "ac_outdoor_unit", (10, 1): "ac_outdoor_unit"})
+    h.yard(6, things={(2, 1): "oil_drum", (9, 1): "ac_outdoor_unit", (10, 1): "ac_outdoor_unit"})
     # out over the flank
     h.door(13, 6, 4, E, "hospital_swing_door", "left", True)
     c = lane(h, E, 2)
@@ -75,7 +75,7 @@ f f f  / s
 
 def places():
     for i, (wall, band) in enumerate((("town_tile_white", "mall_cladding_green"), ("town_plaster_ochre", "mall_cladding_ivory"))):
-        p = Place(f"shops_clinic_{i + 1}", seed=i, about="a clinic of two storeys behind a forecourt")
+        p = Place(f"shops_clinic_{i + 1}", seed=i, about="a clinic of two storeys behind a forecourt", fronts=False)
         p.paste(clinic(i, wall, band), 0, 0, 0)
         if i: p.marker(3, 6, 10, chance=.25)
         yield p

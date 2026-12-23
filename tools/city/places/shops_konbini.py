@@ -15,7 +15,7 @@ FRONTS = ("""
  XGXXGDDGXX==
  XXXXGDDXXX==""")
 PLANS = ("""
-eeccdc.#bq p
+eeceec.#bq p
 .......#
  sSs ..+
  sss   #####
@@ -52,7 +52,7 @@ def konbini(seed):
     h.sign(5, 4, "conbini")
     h.face(N, "   f    fDD\n         DD", door="apartment_door"); h.face(E, "   D\n   D", door="apartment_door")
     h.room(0, PLANS[seed], {
-        "b": "paper_box_stack", "q": "cardboard_boxes@S", "e": "supermarket_shelf[condition=empty]@S", "M": "photocopier@N", "p": "toilet_home@W", "c": "display_cooler[state=off]@S", "C": "display_cooler[state=broken]@S",
+        "b": "paper_box_stack", "q": "crate_stack", "e": "supermarket_shelf[condition=empty]@S", "M": "photocopier@N", "p": "toilet_home@W", "c": "display_cooler[state=off]@S", "C": "display_cooler[state=broken]@S",
         "d": "chest_freezer@S", "s": "supermarket_shelf[condition=empty]@S", "S": "supermarket_shelf[condition=stocked]@S", "f": "supermarket_shelf[condition=collapsed]@S", "m": "magazine_rack@N",
         "K": "cash_register_counter@N", "k": "canteen_counter@N", "z": "sleeping_bag@S", "y": "field_stove[state=off]@S", "w": "water_jerrycan"})
     h.litter(0, 7, ("scattered_papers", "broken_glass_debris", "leaf_litter"))
@@ -68,7 +68,7 @@ def konbini(seed):
 
 def places():
     for i in range(3):
-        p = Place(f"shops_konbini_{i + 1}", seed=i, about="a konbini with its car park", ground="asphalt_road")
+        p = Place(f"shops_konbini_{i + 1}", seed=i, about="a konbini with its car park", ground="asphalt_road", fronts=False)
         h = konbini(i); r = p.rng
         p.paste(h, 0, 0, 0)
         p.fill(14, 0, 0, 15, 0, 9, "road_gravel_shoulder"); p.fill(0, 0, 0, 13, 0, 0, "road_gravel_shoulder")
@@ -77,7 +77,7 @@ def places():
         # the mast with the sign
         p.fill(15, 1, 14, 15, 9, 14, "gantry_steel_truss"); p.fill(14, 8, 14, 15, 10, 14, "town_fascia_stripes"); p.fill(14, 9, 14, 15, 9, 14, "mall_cladding_ivory")
         # what stands before the glass
-        p.big(0, 1, 10, "drink_machine_blue", S); p.big(1, 1, 10, "drink_machine_white", S)
+        p.big(0, 1, 10, "drink_machine_blue", S); p.put(1, 1, 10, "planter[facing=south]")
         p.fill(12, 1, 10, 13, 1, 10, "mall_trash_bin[facing=south]") if i != 1 else p.big(13, 1, 10, "phone_booth", S)
         p.put(3, 1, 10, "planter[facing=south]")
         if i == 0: p.big(10, 1, 11, "kei_car", S); p.big(4, 1, 10, "bicycle", S)

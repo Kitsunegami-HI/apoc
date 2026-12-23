@@ -196,7 +196,7 @@ class House(Canvas):
     def mats(self, level, x0, z0, x1, z1, way=S):
         self.fill(x0, self.floors[level], z0, x1, self.floors[level], z1, f"tatami[facing={way}]")
 
-    def up(self, level, x, z, toward=N, block="spruce_stairs", under="pier_timber_planks", wide=1):
+    def up(self, level, x, z, toward=N, block="dark_oak_stairs", under="pier_timber_planks", wide=1):
         """The flight from this storey to the next, straight, starting at (x, z)."""
         n = self.floors[level + 1] - self.floors[level]
         self.stairs(x, self.floors[level] + 1, z, toward, n, wide, block, under if level == 0 else None)
@@ -251,14 +251,14 @@ def corner(h, side, art, upper=None, sign=None):
     if sign: c.big(x, 5, h.back_ + 4, sign, side)
     for y in range(1, h.floors[-1]): c.back(x, y, h.back_ + 1, wall, "downpipe")
     if len(h.floors) > 2: c.back(x, h.floors[1] + 3, h.back_ + 2, wall, "window_box_ac")
-    c.put(x, 1, h.back_, "trash_bags[facing=south]")
+    c.put(x, 1, h.back_, "crate_stack")
     return c
 
 
-def row(name, houses, seed=0, about="", at=None, lots=(1, 1)):
+def row(name, houses, seed=0, about="", at=None, lots=(1, 1), fronts=True):
     """Houses side by side from the west, each sharing a wall with the next (`at` gives their places if not). The lower ones go in first, so that a
-    shared wall is the higher one's."""
-    p = Place(name, lots=lots, seed=seed, about=about)
+    shared wall is the higher one's. `fronts=False` for those whose own balconies and signs should be seen: the engine hangs nothing before them."""
+    p = Place(name, lots=lots, seed=seed, about=about, fronts=fronts)
     if at is None:
         at, x = [], 0
         for h, g in zip(houses, list(houses[1:]) + [None]):

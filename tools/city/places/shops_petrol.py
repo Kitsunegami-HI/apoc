@@ -48,7 +48,7 @@ o    s#V Kk  m""", {
         p.put(x, 1, 12, "quay_hazard_curb"); p.put(x, 1, 8, "quay_hazard_curb")
     p.big(6, 5, 15, "shop_sign_gas", S)
     for x, z in ((7, 9), (8, 12)): p.put(x, 4, z, "mall_ceiling_light[state=broken]" if r.random() < .5 else "mall_ceiling_light[state=off]")
-    p.big(0, 1, 14, "price_sign", S); p.big(15, 1, 8, "drink_machine_red", W); p.fill(15, 1, 9, 15, 1, 10, "mall_trash_bin[facing=west]"); p.put(0, 1, 8, "trash_cage[facing=east]")
+    p.big(0, 1, 14, "price_sign", S); p.big(15, 1, 8, "drink_machine_red", W); p.fill(15, 1, 9, 15, 1, 10, "mall_trash_bin[facing=west]"); p.put(0, 1, 8, "crate_stack")
     p.put(15, 1, 12, "oil_drum"); p.put(0, 1, 10, "planter[facing=east]"); p.put(0, 1, 11, "planter[facing=east]")
     if seed == 0:
         p.big(8, 1, 9, "kei_car", N); p.put(5, 1, 12, "fuel_jerrycan[facing=south]"); p.put(13, 1, 13, "traffic_cone")
@@ -68,6 +68,6 @@ o    s#V Kk  m""", {
 
 def places():
     for i in range(3):
-        p = Place(f"shops_petrol_{i + 1}", seed=i, about="a petrol station with a canopy", ground="weathered_concrete")
+        p = Place(f"shops_petrol_{i + 1}", seed=i, about="a petrol station with a canopy", ground="weathered_concrete", fronts=False)
         station(p, i)
         yield p
