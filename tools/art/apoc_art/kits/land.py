@@ -455,16 +455,15 @@ def torn(p: Paint, wood: Tone) -> None:
     p.fill(wood, np.clip(.42 + .12 * np.sin(a * 17 + d * .4) + (p.cloud(3, 'g', octaves=3) - .5) * .6 - step(d, 7, 1) * .3, 0, 1))
 
 
-def faces(tex: str, q: list, middle, inside: bool = False, flat_: float = .9995, **more) -> list[dict]:
+def faces(tex: str, q: list, middle, inside: bool = False, **more) -> list[dict]:
     """A face by its four corners (x, y, z, u, v), seen from the side away from {@code middle}, or from that side if {@code inside}. One that is bent comes out as two
     triangles: the game splits it where it likes, and half of it might show its back, which is a hole."""
     m = np.array(middle, float)
     c = np.array([p[:3] for p in q], float)
     if (np.cross(c[2] - c[0], c[3] - c[1]) @ (c.mean(0) - m) > 0) == inside: q, c = q[::-1], c[::-1]
     one = lambda q: {'texture': tex, 'points': [[num(v) for v in p] for p in q], **more}
-    a, b = np.cross(c[1] - c[0], c[2] - c[0]), np.cross(c[2] - c[0], c[3] - c[0])
-    size = np.linalg.norm(a) * np.linalg.norm(b)
-    if size < 1e-6 or a @ b > flat_ * size: return [one(q)]
+    n = np.cross(c[1] - c[0], c[2] - c[0])
+    if np.linalg.norm(n) < 1e-6 or abs(n @ (c[3] - c[0])) < .04 * np.linalg.norm(n): return [one(q)]
     # Along the diagonal that bends it outwards.
     if np.linalg.norm((c[0] + c[2]) / 2 - m) < np.linalg.norm((c[1] + c[3]) / 2 - m): q = q[1:] + q[:1]
     return [one([q[0], q[1], q[2], q[2]]), one([q[0], q[2], q[3], q[3]])]
@@ -473,43 +472,35 @@ def faces(tex: str, q: list, middle, inside: bool = False, flat_: float = .9995,
 STOUT = 1.75                                                            # how thick a branch is where it goes from one block into the next: half its width
 
 
-def pipe(points, thick, first: str | None = None, last: str | None = None, turn: float = 0, sides: int = 6, close: bool = False) -> list[dict]:
+def pipe(points, thick, first: str | None = None, last: str | None = None, turn: float = 0, sides: int = 8, close: bool = False) -> list[dict]:
     """A bent, tapering branch through the points, {@code thick} (half its width) at each. {@code first}, {@code last}: the axis its end is cut square to, so that
-    it meets the next block's edge to edge; {@code close}: with a face over its far end. The grain of its texture runs along it."""
+    it meets the next block's edge to edge; {@code close}: with a face over its far end. Each round of it is the last one carried along the branch, so its faces are
+    flat; and eight corners look the same from every side, so that it comes round a bend as it should. The grain of its texture runs along it."""
     pts = [np.array(q, float) for q in points]
-    rim = [(math.cos(i * 2 * math.pi / sides), math.sin(i * 2 * math.pi / sides)) for i in range(sides)]
+    rim = [(math.cos((i + .5) * 2 * math.pi / sides), math.sin((i + .5) * 2 * math.pi / sides)) for i in range(sides)]
     put = {'x': lambda u, v: (0, v, u), 'y': lambda u, v: (u, 0, v), 'z': lambda u, v: (u, v, 0)}
     cut = lambda axis, at, r: np.array([at + np.array(put[axis](u * r, v * r), float) for u, v in rim])
-
-    def across(d: np.ndarray, at: np.ndarray, r: float, like: np.ndarray) -> np.ndarray:
-        """A round square to {@code d}, its corners where those of the last one would come."""
-        on = like - like.mean(0)
-        on = on - np.outer(on @ d, d)
-        out = on[0] / np.linalg.norm(on[0])
-        side = np.cross(d, out) * (1 if np.cross(on[0], on[1]) @ d > 0 else -1)
-        return np.array([at + r * (out * u + side * v) for u, v in rim])
+    carry = lambda round_, way, at, across, k: np.array([at + (p + way * ((at - p) @ across) / (way @ across) - at) * k for p in round_])
     ways = [(b - a) / np.linalg.norm(b - a) for a, b in zip(pts, pts[1:])]
     rings = [cut(first or max('xyz', key=lambda c: abs(ways[0]['xyz'.index(c)])), pts[0], thick[0])]
-    if not first: rings = [across(ways[0], pts[0], thick[0], rings[0])]
+    if not first: rings = [carry(rings[0], ways[0], pts[0], ways[0], 1)]
     for i in range(1, len(pts)):
-        d = ways[i - 1] if i == len(pts) - 1 else ways[i - 1] + ways[i]
-        rings.append(across(d / np.linalg.norm(d), pts[i], thick[i], rings[-1]))
+        rings.append(carry(rings[-1], ways[i - 1], pts[i], ways[i - 1] if i == len(pts) - 1 else ways[i - 1] + ways[i], thick[i] / thick[i - 1]))
     if last:                                                            # of the ways to join it to the last but one, the one that twists least
         end = cut(last, pts[-1], thick[-1])
-        rings[-1] = min((np.roll(end[::s], k, 0) for s in (1, -1) for k in range(sides)), key=lambda w: float(((w - pts[-1] - (rings[-2] - pts[-2])) ** 2).sum()))
+        rings[-1] = min((np.roll(end[::s], k, 0) for s in (1, -1) for k in range(sides)), key=lambda w: float(((w - rings[-1]) ** 2).sum()))
     out, run = [], turn % 4
     for i, (a, b) in enumerate(zip(rings, rings[1:])):
         long = float(np.linalg.norm(pts[i + 1] - pts[i]))
         for k in range(sides):
-            j, u0 = (k + 1) % sides, (turn + k * 1.9) % 14
-            q = [[*a[k], u0, run], [*b[k], u0, run + long], [*b[j], u0 + 1.9, run + long], [*a[j], u0 + 1.9, run]]
-            out += faces('#wood', q, (pts[i] + pts[i + 1]) / 2, flat_=.985)
+            j, u0 = (k + 1) % sides, (turn + k * 1.4) % 14.5
+            q = [[*a[k], u0, run], [*b[k], u0, run + long], [*b[j], u0 + 1.4, run + long], [*a[j], u0 + 1.4, run]]
+            out += faces('#wood', q, (pts[i] + pts[i + 1]) / 2)
         run = run + long if run + long < 6 else 0
     if close:
         c = rings[-1]
         for i in range(1, sides - 1, 2):
-            q = [[*c[0], 8, 8], [*c[i], 9, 8], [*c[i + 1], 9, 9], [*c[min(i + 2, sides - 1)], 8, 9]]
-            out += faces('#wood', q, pts[-2])
+            out += faces('#wood', [[*c[0], 8, 8], [*c[i], 9, 8], [*c[i + 1], 9, 9], [*c[min(i + 2, sides - 1)], 8, 9]], pts[-2])
     return out
 
 
@@ -560,11 +551,11 @@ def branches(k):
             a, ax, on = side[from_], axis[from_], (mid - side[from_]) / 8
             lean = np.array(((.26, 0, .1), (-.2, 0, -.24), (.05, 0, .32), (.2, 0, -.15))[n]) if ax == 'y' else np.array((0, (.5, .34, .62, .3)[n], 0))
             way = on + lean + off(.1)
-            if n == 3: return pipe([a, a + on * 3, a + way * 5.4, a + way * 8.6 + off(.8)], (STOUT, 1.6, 1.1, .2), first=ax, turn=3)
+            if n == 3: return pipe([a, a + on * 3, a + way * 5.4, a + way * 8.6 + off(.8)], (STOUT, 1.6, 1.1, .06), first=ax, turn=3)
             b = a + on * 4 + off(.4) + lean * 2
             c = b + way * 4.6
             fork = way + np.cross(way, (0, 1, 0) if ax != 'y' else (1, 0, 0)) * (1, -1, 1)[n] * .8 + off(.2)
-            out = pipe([a, b, c], (STOUT, 1.2, .4), first=ax, turn=5 * n) + pipe([b, b + fork * 4.4], (.8, .3), turn=2 + n, sides=3)
+            out = pipe([a, b, c], (STOUT, 1.2, .06), first=ax, turn=5 * n) + pipe([b, b + fork * 4.4], (.8, .05), turn=2 + n, sides=3)
             long, spin = (17, 15, 18)[n] * (.88 if burnt else 1), 40 + 25 * n
             # They lean apart, or from right before it one would see two lines that cross.
             return out + spray(b, way * 1.5 - fork * .5, long, spin, f'#twigs_{n % 2}') + spray(b + off(.3), (way + fork) / 2, long * .9, spin + 82, f'#twigs_{(n + 1) % 2}')
@@ -582,7 +573,7 @@ def branches(k):
         def arm(a: str, low: bool) -> list[dict]:
             """One of three or more: to the knot in the middle; {@code low}: it leaves an upright one below that, at a slant."""
             to = np.array((8, 4.4, 8.)) if low else mid
-            return pipe([side[a], (side[a] + to) / 2 + (0, -.4 * low, 0) + off(.35), to], (STOUT, STOUT * 1.05, 1.6), first=axis[a], turn=every.index(a) * 2)
+            return pipe([side[a], (side[a] + to) / 2 + (0, -.4 * low, 0) + off(.35), to], (STOUT, STOUT * 1.03, 1.1 if low else 1.5), first=axis[a], turn=every.index(a) * 2)
         exact = lambda *on, **more: {**{f: 'true' if f in on else 'false' for f in every}, **more}
         turn = lambda name, y: {'model': f'{k.ns}:block/{name}', **({'y': y} if y else {})}
         # Alone: a stick in the air. One side: its end. Two: a bend. Drawn by the west side, turned for the others.
@@ -609,7 +600,7 @@ def branches(k):
         knot = pipe([(8, 6.1, 8), (8.2, 8, 7.9), (8, 9.9, 8)], (1.5, 2.15, 1.4), turn=7, close=True)
         parts.append({'when': {'OR': some((), every, 3)}, 'apply': turn(write('knot', knot), 0)})
         # Out of a trunk, which is thinner than its block: down into it, and stouter.
-        root = write('root', pipe([side['west'], (-2.4, 6.6, 8.1), (-5.6, 4.6, 8)], (STOUT, 2.05, 2.7), first='x', turn=9))
+        root = write('root', pipe([side['west'], (-2.4, 6.6, 8.1), (-5.6, 4.6, 8)], (STOUT, 2.05, 2.7), first='x', turn=9, close=True))
         for f, y in ways.items(): parts.append({'when': {'root': f}, 'apply': turn(root, y)})
         k.raw_state(id, {'multipart': parts})
         k.json(f'models/item/{id}.json', {'parent': f'{k.ns}:block/{ends["down"][0]}', 'display': {'gui': {'rotation': [30, 45, 0], 'translation': [0, -1.5, 0], 'scale': [.72] * 3}}})
@@ -649,6 +640,11 @@ def trunks(k):
             c0, c1 = ([(8 + (u - 8) * z, 8 + (v - 8) * z) for u, v in eight] for z in scale)
             return [q for i in range(8) for q in face([put(a0, *c0[i]), put(a1, *c1[i]), put(a1, *c1[i - 7]), put(a0, *c0[i - 7])], tex, put((a0 + a1) / 2, 8, 8))]
 
+        def lid(put, a: float, scale: float, below: float, **more) -> list[dict]:
+            """What closes it at {@code a}, by so much of its thickness, seen from the side away from {@code below}."""
+            c = [(8 + (u - 8) * scale, 8 + (v - 8) * scale) for u, v in eight]
+            return [q for i in ((0, 1, 2, 7), (7, 2, 3, 6), (6, 3, 4, 5)) for q in face([put(a, *c[j]) for j in i], '#end', put(below, 8, 8), [c[j] for j in i], **more)]
+
         def snag(put, base: float, way: int, tex: str, most: float) -> list[dict]:
             """Broken off beyond {@code base}: the outer wood stands in teeth, higher on one side; within it is hollow down to a splintered floor."""
             lean = r.uniform(0, 6.28)
@@ -661,8 +657,7 @@ def trunks(k):
                 for (c, hc), (d, hd) in (((a, tall[i]), (m, peak)), ((m, peak), (b, tall[i - 7]))):
                     out += face([put(base, *c), put(base + way * hc, *c), put(base + way * hd, *d), put(base, *d)], tex, put(base, 8, 8))
                     out += face([put(base + way * .5, *inner(c)), put(base + way * hc, *c), put(base + way * hd, *d), put(base + way * .5, *inner(d))], '#end', put(base + way * 40, 8, 8), [inner(c), c, d, inner(d)], inside=True)
-            c = [inner(c) for c in eight]
-            return out + [q for i in ((0, 1, 2, 7), (7, 2, 3, 6), (6, 3, 4, 5)) for q in face([put(base + way * .5, *c[j]) for j in i], '#end', put(base - way * 4, 8, 8), [c[j] for j in i])]
+            return out + lid(put, base + way * .5, .5, base - way * 4)
         roots = []
         for i in range(5):
             t = 6.283 * (i + r.uniform(-.24, .24)) / 5
@@ -678,8 +673,8 @@ def trunks(k):
             save_kit(k, f'{id}_{name}', {a: b for a, b in tex.items() if a in used | {'particle'}}, {a: b for a, b in laid.items() if a in used}, quads, parts)
             return f'{id}_{name}'
         stand = lambda a, u, v: (u, a, v)
-        looks = {'axis=y,top=trunk': write('whole', body(stand, 0, 16, '#wood'), foot),
-                 'axis=y,top=branch': write('thin', body(stand, 0, 9, '#wood', (1, .74)) + body(stand, 9, 16, '#wood', (.74, STOUT / thick * .98)), foot),
+        looks = {'axis=y,top=trunk': write('whole', body(stand, 0, 16, '#wood'), foot + [{'when': {'up': False}, 'quads': lid(stand, 16, 1, 0, cullface='up')}]),
+                 'axis=y,top=branch': write('thin', body(stand, 0, 9, '#wood', (1, .74)) + body(stand, 9, 16, '#wood', (.74, STOUT / thick * .98)) + lid(stand, 16, STOUT / thick * .98, 0), foot),
                  'axis=y,top=broken': [write(f'broken_{n}', body(stand, 0, b, '#wood') + snag(stand, b, 1, '#wood', r.uniform(6.5, 9)), foot) for n, b in enumerate((6, 3, 7.5))]}
         for axis, lo, hi in (('x', 'west', 'east'), ('z', 'north', 'south')):
             put = (lambda a, u, v: (a, v - 3.7, u)) if axis == 'x' else (lambda a, u, v: (u, v - 3.7, a))
