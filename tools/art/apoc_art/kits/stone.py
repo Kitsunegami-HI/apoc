@@ -16,7 +16,7 @@ from .. import materials
 from ..solid import Mat, Solid, num
 from ..surface import SS, Paint, Tone, seed_of, step
 from . import makes
-from .nature import BROWN, CUSHION, EARTH, FRINGE, GRASS, RED, SEDGE, SIDE, STRAW, SWARD, TWIG, _litter, _tussock, fibres, pebbles, ragged, save_kit, sward
+from .nature import BROWN, CUSHION, EARTH, FRINGE, GRASS, RED, SEDGE, SIDE, STRAW, SWARD, TWIG, LICHEN, _litter, _tussock, fibres, pebbles, ragged, save_kit, sward
 
 # Weathered stone, green in its shade and warm in its light; never the blue grey of a fresh break.
 ROCK = Tone('#33332d', '#4b4b43', '#626259', '#797970', '#919085', '#a8a699', of='stone')
@@ -244,15 +244,13 @@ def hang(p: Paint, key: str, line, count: int, long, tn: Tone = SWARD, t=(.16, .
 def lip() -> Paint:
     """Turf that comes over the edge of a wall or a cliff and hangs down it: moss first, then grass; here a hand deep, there only a rim."""
     p = Paint(8, 1, 'stone lip')
+    h = moss_bed(p, 'lip', .54)
     n = p.cloud(30, 'deep', octaves=3)[:1]
-    far = 1.2 + 11 * step(n, .25, .9) + 5 * (p.cloud(6, 'rag', octaves=3) - .5) * (.4 + n)
+    far = 2 + 11 * step(n, .25, .9) + 6 * (p.cloud(6, 'rag', octaves=3) - .5) * (.4 + n) + np.clip(h, 0, 1.4) * 2
     m = step(p.y, far + .4, far - .4)
-    p.fill(EARTH, .3)
-    p.cut(1)
-    h = p.cloud(4.2, 'cushion', octaves=3)
-    p.lay(CUSHION, m, np.clip(.5 + (h - p.shift(h, .8, 1.4)) * 1.8 + (h - .5) * .4 - step(p.y, far - 5, far) * .22, 0, 1))
-    p.alpha = np.maximum(p.alpha, m)
-    hang(p, 'grass', lambda x: .6, 330, (4, 18), t=(.2, .62))
+    p.lift(-step(p.y, far - 4, far - 1) * .1 - step(p.y, 2, 9) * .03, flat=True)
+    p.cut(1 - m)
+    hang(p, 'grass', lambda x: 1, 190, (5, 17), t=(.16, .62), straw=.03)
     p.cut(p.y > 24)
     return p
 
@@ -269,13 +267,14 @@ def foot() -> Paint:
     pebbles(p, 'chips', 40, (.8, 2.2), t=(.3, .9), where=m)
     p.alpha = m
     g = p.cloud(26, 'green', octaves=3)[:1]
+    q = Paint(8, 1, 'stone foot', 'moss')
+    h = moss_bed(q, 'foot', .5)
     top = 1 + 12 * step(g, .5, .95) * (.5 + p.cloud(7, 'crown', octaves=3)[:1])
-    h = p.cloud(4, 'cushion', octaves=3)
-    c = step(up + (h - .5) * 3, top + .4, top - .4) * step(g, .45, .52)
+    c = step(up - np.clip(h, 0, 1.4) * 2.4, top + .4, top - .4) * step(g, .45, .52)
     p.lift(-np.clip(p.shift(c, .3, 1.2) - c, 0, 1) * .1)
-    p.lay(MOULD, c, np.clip(.5 + (h - p.shift(h, .8, 1.4)) * 1.8 + (h - .5) * .4, 0, 1))
+    p.lab = p.lab * (1 - c[..., None]) + q.lab * c[..., None]
     p.alpha = np.maximum(p.alpha, c)
-    hang(p, 'grass', lambda x: 32, 300, (6, 23), stand=1, bend=.22, t=(.18, .62))
+    hang(p, 'grass', lambda x: 32, 230, (6, 23), stand=1, bend=.22, t=(.18, .62))
     p.cut(p.y < 6)
     return p
 
@@ -515,10 +514,18 @@ def quad(texture: str, points, uvs, cull: str | None = None, **more) -> dict:
     return {'texture': texture, 'points': [[*(num(c) for c in q), num(u), num(v)] for q, (u, v) in zip(points, uvs)], **({'cullface': cull} if cull else {}), **more}
 
 
-def laid_on(texture: str, out: float, when: dict, sides=SIDES) -> list[dict]:
-    """A cut-out laid over the sides of a block, {@code out} before them: a sheet that runs on over the world, one block high."""
-    e = num(out)
-    return [{'when': {**when, f: False}, 'elements': [{'from': [-e, 0, -e], 'to': [16 + e, 16, 16 + e], 'faces': {f: {'texture': texture, 'cullface': f}}}]} for f in sides]
+def laid_on(texture: str, out: float, when: dict) -> list[dict]:
+    """A cut-out laid over the sides of a block, {@code out} before them: a sheet that runs on over the world, one block high. It is as wide as the block and no
+    wider, or two beside each other would lie in one plane; where it stands far out it goes round the corner (by its last column of texels)."""
+    e, parts = num(out), []
+    plane = {'north': lambda a, b: ([a, 0, -e], [b, 16, -e]), 'south': lambda a, b: ([a, 0, 16 + e], [b, 16, 16 + e]), 'west': lambda a, b: ([-e, 0, a], [-e, 16, b]), 'east': lambda a, b: ([16 + e, 0, a], [16 + e, 16, b])}
+    for side in SIDES:
+        one = lambda a, b: [dict(zip(('from', 'to', 'faces'), (*plane[side](num(a), num(b)), {side: {'texture': texture, 'cullface': side}})))]
+        parts.append({'when': {**when, side: False}, 'elements': one(0, 16)})
+        if out > 1:
+            for to, a, b in (('west', -e, 0), ('east', 16, 16 + e)) if side in ('north', 'south') else (('north', -e, 0), ('south', 16, 16 + e)):
+                parts.append({'when': {**when, side: False, to: False}, 'elements': one(a, b)})
+    return parts
 
 
 def _pix(n: float, size: float) -> float:
@@ -527,22 +534,28 @@ def _pix(n: float, size: float) -> float:
 
 
 def coping(p: Paint) -> list[tuple[float, float, float, float]]:
-    """The last course of a wall laid dry: flat stones that stand out over it, no two of one height. Gives each: from, to, how high, how far out (sixteenths)."""
+    """The last course of a wall laid dry: flat stones that stand out over it, no two of one height, painted on the upper half of the sheet. Gives each:
+    from, to, how high, how far out (sixteenths)."""
     r = p.rng('coping')
     cuts = ends(r, p.w, 18, 40)
     out = []
     p.fill(GAP, .3)
-    grain, stain = p.cloud(4.5, 'grain', octaves=3), p.cloud(15, 'stain', octaves=3)
+    grain, stain = p.cloud(4.5, 'grain', octaves=3), p.cloud(13, 'stain', octaves=3)
+    edge = np.zeros_like(p.x)
     for a, b in zip(cuts, [*cuts[1:], cuts[0] + p.w]):
         h, own = r.uniform(9.5, 14.5), r.random()
         x = (p.x - a) % p.w
         here = (x < b - a) & (p.y < h)
-        d = np.minimum(np.minimum(x, b - a - x), h - p.y)
-        t = .56 + (own - .5) * .2 + (stain - .5) * .3 + (grain - .5) * .16 - step(p.y, h - 5, h) * .22 + step(p.y, 2.4, .2) * .14 + r.normal(0, .1) * ((x / (b - a)) > r.uniform(.3, .7)) - step(np.minimum(x, b - a - x), 1.6, .2) * .16
+        u, v = x / (b - a), p.y / h
+        slope = r.uniform(-.5, .5)
+        t = .56 + (own - .5) * .2 + (stain - .5) * .16 + (grain - .5) * .16 + np.where(u + slope * v > r.uniform(.35, .8), r.uniform(-.13, .05), 0) - (v > r.uniform(.5, .75)) * .13
         p.lab[..., :3] = np.where(here[..., None], FIELD(np.clip(t, 0, 1)), p.lab[..., :3])
+        edge = np.where(here, np.minimum(np.minimum(x, b - a - x), np.minimum(p.y + 1, h - p.y)), edge)
         out.append((a / 2, b / 2, h / 2, r.uniform(.5, 1.6)))
     p.be('stone')
-    mossy(p, step(p.y, .1 + 8 * p.cloud(13, "over", octaves=3)[:1], 0) * step(p.cloud(28, 'some', octaves=2)[:1], .35, .6) * (p.y < 14), 'coping', CUSHION, .5, cell=5)
+    worn(p, edge, .1, .11)
+    p.lay(GAP, step(edge, 1.1, .3) * (p.y > 1) * .9, .4)
+    mossy(p, step(p.y, 1 + 9 * p.cloud(15, 'over', octaves=3)[:1], 0) * step(p.cloud(26, 'some', octaves=2)[:1], .3, .5) * (p.y < 16), 'coping', CUSHION, .5, cell=5)
     return out
 
 
@@ -612,8 +625,41 @@ def hanging_fern(side: str, a: float, high: float = 15.6, seed: int = 0) -> list
     return out
 
 
-def stone_block(k, id: str, sheets: dict[str, Paint | str], sizes: dict[str, tuple[int, int]], parts: list[dict], stairs: bool = False, slab: bool = False, over: tuple = (), order: tuple = (0,)) -> None:
-    """A full block with a sheet for its sides and its top, and what shows only where it ends; {@code over}: what lies on the top of one or another."""
+def edging(stones: list, row: int, top: float, when: dict) -> list[dict]:
+    """The stones along the free edges of a plinth, a landing, a slab: each a little higher or further out than the next, its upper edge worn off. They are
+    the ones of the steps ({@link step_stones}): {@code row} says of which; 8 sixteenths high up to {@code top}."""
+    n, ch, deep = 8, .7, 3.6
+    wide, parts = n * 16, []
+    for s_, side in enumerate(SIDES):
+        left, right = {'north': ('east', 'west'), 'south': ('west', 'east'), 'west': ('north', 'south'), 'east': ('south', 'north')}[side]
+        g = lambda a, y, o: side_at(side, a, y, o)
+        for i in range(n):
+            quads, ends_ = [], {left: [], right: []}
+            u, v = (lambda x: num((i * 16 + x) / 8)), (lambda t: num((t + 32 * row) / 4))
+            for a, b, ha, oa, hb, ob in stones:
+                for way in (0, -wide):
+                    x0, x1 = max(a + .25 + way, i * 16) - i * 16, min(b - .25 + way, i * 16 + 16) - i * 16
+                    if x1 - x0 < .05: continue
+                    at = lambda x, p, q: p + (q - p) * (x + i * 16 - a - way) / (b - a)
+                    (h0, o0), (h1, o1) = ((top + .06 + .3 * (s_ > 1) + abs(at(x, ha, hb)) * .6, .24 + .55 * at(x, oa, ob)) for x in (x0, x1))        # where two sides meet, one lies over the other
+                    y = top - 8
+                    quads += [quad('#edge', (g(x0, h0 - ch, o0), g(x0, y, o0), g(x1, y, o1), g(x1, h1 - ch, o1)), ((u(x0), v(17)), (u(x0), v(32)), (u(x1), v(32)), (u(x1), v(17)))),
+                              quad('#edge', (g(x0, h0, o0 - ch), g(x0, h0 - ch, o0), g(x1, h1 - ch, o1), g(x1, h1, o1 - ch)), ((u(x0), v(15)), (u(x0), v(17)), (u(x1), v(17)), (u(x1), v(15))), None, ambientocclusion=False),
+                              quad('#edge', (g(x0, h0, -deep), g(x0, h0, o0 - ch), g(x1, h1, o1 - ch), g(x1, h1, -deep)), ((u(x0), v(8)), (u(x0), v(15)), (u(x1), v(15)), (u(x1), v(8))), None, ambientocclusion=False),
+                              quad('#edge', (g(x1, h1, -deep), g(x1, top - .1, -deep), g(x0, top - .1, -deep), g(x0, h0, -deep)), ((u(x1), v(18)), (u(x1), v(19)), (u(x0), v(19)), (u(x0), v(18))), None, ambientocclusion=False)]
+                    for x, h, o, to in ((x0, h0, o0, left), (x1, h1, o1, right)):
+                        for q in ((g(x, h, -deep), g(x, top - .1, -deep), g(x, top - .1, o - .2), g(x, h, o - .2)), (g(x, h - ch, -.1), g(x, y, -.1), g(x, y, o), g(x, h - ch, o))):
+                            c = quad('#edge', q if to == left else q[::-1], ((u(x), v(17)), (u(x), v(31)), (u(x) + .02, v(31)), (u(x) + .02, v(17))), None, ambientocclusion=False)
+                            (ends_[to] if x < .01 or x > 15.99 else quads).append(c)
+            parts.append({'when': {**when, side: False}, 'every': every(side, i, n), 'quads': quads})
+            for to, q in ends_.items():
+                if q: parts.append({'when': {**when, side: False, to: False}, 'every': every(side, i, n), 'quads': q})
+    return parts
+
+
+def stone_block(k, id: str, sheets: dict[str, Paint | str], sizes: dict[str, tuple[int, int]], parts: list[dict], stairs: bool = False, slab: bool = False, over: tuple = (), order: tuple = (0,), edge: tuple | None = None) -> None:
+    """A full block with a sheet for its sides and its top, and what shows only where it ends; {@code over}: what lies on the top of one or another;
+    {@code edge}: of a slab, the sheet of {@link edging} and its stones."""
     from .surfaces import _face, _stairs
     tex = {}
     for key, p in sheets.items():
@@ -645,7 +691,11 @@ def stone_block(k, id: str, sheets: dict[str, Paint | str], sizes: dict[str, tup
     if slab:
         sid = f'{id}_slab'
         half = lambda lo, hi: [_face('up', '#up', lo, hi), _face('down', '#side', lo, hi), *(_face(f, '#side', lo, hi) for f in SIDES)]
-        k.json(f'models/block/{sid}.json', solid_kit(k, plain, sizes, half((0, 0, 0), (16, 8, 16))))
+        low = solid_kit(k, plain, sizes, half((0, 0, 0), (16, 8, 16)))
+        if edge:
+            low['textures']['edge'] = f'{k.ns}:block/{edge[0]}'
+            low['parts'] = edging(edge[1], 0, 8, {})
+        k.json(f'models/block/{sid}.json', low)
         k.json(f'models/block/{sid}_top.json', solid_kit(k, plain, sizes, half((0, 8, 0), (16, 16, 16))))
         k.raw_state(sid, {'variants': {'type=bottom': {'model': f'{k.ns}:block/{sid}'}, 'type=top': {'model': f'{k.ns}:block/{sid}_top'}, 'type=double': {'model': f'{k.ns}:block/{id}'}}})
         k.json(f'models/item/{sid}.json', {'parent': f'{k.ns}:block/{sid}'})
@@ -682,9 +732,11 @@ def _ends(k) -> None:
 @makes('dry_stone_wall', 'dry_stone_wall_stairs', 'dry_stone_wall_slab')
 def dry_stone_wall(k):
     """A wall laid dry of field stones: its last course flat stones that stand out, turf hanging over them; earth and grass at its foot."""
-    side, up, top = Paint(8, 6, 'dry_stone_wall'), Paint(6, 4, 'dry_stone_wall', 'up'), Paint(8, .5, 'dry_stone_wall', 'coping')
+    side, up, top = Paint(8, 6, 'dry_stone_wall'), Paint(6, 4, 'dry_stone_wall', 'up'), Paint(8, 1, 'dry_stone_wall', 'coping')
     field_wall(side), field_top(up)
     stones = coping(top)
+    top = top.crop(0, 0, 256, 16, 'dry_stone_wall', 'coping')
+    top.wrap = (False, True)
     k.picture('textures/block/dry_stone_wall_coping.png', top)
     _ends(k)
     parts = standing_out('#coping', stones, 8, 16, {'up': False}) + laid_on('#lip', 1.8, {'up': False}) + laid_on('#foot', .2, {'down': False})
@@ -708,13 +760,15 @@ def rough_rock(k):
 
 def risers_and_treads(p: Paint, low: list, high: list) -> None:
     """The steps' stones unrolled: of the lower step the tread, its back at the top, then the front; then the same of the upper one. Each 16 texels."""
-    dressed(p, [(0, 32, [a * 2 for a, *_ in low]), (32, 64, [a * 2 for a, *_ in high])], .6, 'steps', moss=.5, gap=.3)
+    edge, _, _ = dressed(p, [(0, 32, [a * 2 for a, *_ in low]), (32, 64, [a * 2 for a, *_ in high])], .6, 'steps', moss=.8, gap=.3)
     v = p.y % 32
     p.lift((v > 16.5) * -.06, flat=True)                                # the front looks at the ground
     p.lift(step(np.abs(v - 15.6), 2.2, .4) * .07 * (.4 + p.cloud(11, 'nose', octaves=2)), flat=True)        # feet have worn the edge pale
-    some = p.cloud(17, 'corner', octaves=3)
-    mossy(p, np.maximum(step(v, 10 * some + 1, 0), step(v, 31.5 - 11 * some, 32)) * step(some, .25, .45), 'corners', CUSHION, .5, cell=5)
-    needles(p, 'steps', 150, where=step(v, 11, 1) * .9)
+    wet(p, 'steps', 9, .34, (12, 26), (4, 12))
+    p.lay(LICHEN, p.patches(.07, 7, 'lichen', edge=.05) * (edge > 2) * .5, np.clip(.4 + (p.cloud(2.2, 'l', octaves=2) - .5) * .8, 0, 1))
+    some = p.cloud(19, 'corner', octaves=3)
+    mossy(p, np.maximum(np.maximum(step(v, 13 * some + 1, 0), step(v, 31.5 - 13 * some, 32)) * step(some, .2, .42), step(p.cloud(21, 'over', octaves=3), .74, .84) * .9), 'corners', CUSHION, .5, cell=5)
+    needles(p, 'steps', 260, where=step(v, 12, 1))
 
 
 def step_stones(r, wide: float) -> list[tuple]:
@@ -818,12 +872,13 @@ def shrine_stone(k):
     shrine_side(side), shrine_top(up)
     k.picture('textures/block/stone_foot.png', foot())
     sizes = {'side': (8, 4), 'up': (8, 4), 'foot': (8, 1)}
-    stone_block(k, 'shrine_stone', {'side': side, 'up': up, 'foot': 'stone_foot'}, sizes, laid_on('#foot', .2, {'down': False}), True, True, (spread, _litter(.24, 1), spread), (0, 0, 1, 0, 2, 0, 3, 0, 0))
     r = p.rng('stones')
     low, high = step_stones(r, 128), step_stones(r, 128)
     risers_and_treads(p, low, high)
     id = 'shrine_stone_stairs'
     k.picture(f'textures/block/{id}.png', p)
+    stone_block(k, 'shrine_stone', {'side': side, 'up': up, 'foot': 'stone_foot', 'edge': id}, sizes, laid_on('#foot', .2, {'down': False}) + edging(high, 1, 16, {'up': False}), True, True,
+                (spread, _litter(.24, 1), spread), (0, 0, 1, 0, 2, 0, 3, 0, 0), edge=(id, low))
     _steps(k, id, low, high, sizes, {'side': 'shrine_stone', 'up': 'shrine_stone_up'}, [drift(k, id, n) for n in range(3)])
 
 
