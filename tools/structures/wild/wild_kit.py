@@ -221,7 +221,7 @@ BANKS = {F + "town_turf": F + "turf_bank", F + "town_soil": F + "soil_bank", F +
 STANDS = {F + b for b in (
     "fern", "leaf_litter", "twigs", "weeds", "shrub", "dry_bush", "dry_grass", "tall_dry_grass", "moss_carpet_patch", "scattered_papers", "left_behind", "offering_set", "choishi", "stone_lantern",
     "stone_lantern_fallen", "jizo", "ema_rack", "offering_box", "boulder", "stone_rubble", "tree_root", "great_log", "great_stump", "great_roots", "hokora", "torii", "futon", "tansu",
-    "cardboard_boxes", "oil_drum", "shipping_crate", "low_table", "floor_cushion", "crate_stack", "paper_box_stack")}
+    "cardboard_boxes", "oil_drum", "burnt_drum", "shipping_crate", "low_table", "floor_cushion", "crate_stack", "paper_box_stack")}
 
 
 def banks_of(b, tops: dict[tuple[int, int], int], but) -> dict[tuple[int, int], tuple[str, dict]]:
@@ -268,6 +268,7 @@ class Wild(StructureBuilder):
         self.markers: list[dict] = []
         self.trim: set[tuple[int, int, int]] = set()                    # stairs nobody walks (cells of the template): ends of a wall
         self.kept: set[tuple[int, int]] = set()                         # columns where nothing is strewn and no bank lies: markers', and yours
+        self.hung: set[tuple[int, int, int]] = set()                    # cells of big things that hang free (of the template)
         self.hollows: set[tuple[int, int]] = set()                      # columns with an empty space of their own below ground (written)
 
     # The nbt_writer fills itself with nothing before it knows anything of ours.
@@ -376,12 +377,15 @@ class Wild(StructureBuilder):
 
     # ------------------------------------------------ things
 
-    def thing(self, name: str, x: int, y: int, z: int, facing: str, loot: dict | None = None, over: bool = False, **props) -> None:
-        """A big thing by the lowest corner of its box: least x, least z, whichever way it faces."""
+    def thing(self, name: str, x: int, y: int, z: int, facing: str, loot: dict | None = None, over: bool = False, hangs: bool = False, **props) -> None:
+        """A big thing by the lowest corner of its box: least x, least z, whichever way it faces. ``hangs``: it goes on from another
+        that lies on the ground, and may have nothing under it."""
         name = full(name)
         w, _, d = BIG_SPECS[name]
         corner = {"north": (x, z), "south": (x + w - 1, z + d - 1), "east": (x + d - 1, z), "west": (x, z + w - 1)}[facing]
         big(self, name, corner[0], y, corner[1], facing, loot, over, **props)
+        if hangs:
+            self.hung |= {(self.x(corner[0] + at[0]), y + at[1] - self.low, corner[1] + at[2]) for at in (big_cell(name, 0, 0, 0, facing, part) for part in big_cells(name))}
 
     def find(self, x: int, z: int, y: int, block: str, kind: str, base: int, facing: str = "south", note: str = "", by: str | None = None, put: bool = True) -> None:
         """One thing to search, in the order of the plans' tables. ``block`` as they have it: ``tansu``, ``loot_container[look=safe]``
@@ -524,7 +528,7 @@ class Wild(StructureBuilder):
                 if piece and y == 1 and under[0] == VOID:
                     continue
                 if y == 0 or not any(b[4] == 16 for b in bumps(*under[:2])):
-                    if block not in BIG_SPECS or not _borne(self, x, y, z, block, props):
+                    if (x, y, z) not in self.hung and (block not in BIG_SPECS or not _borne(self, x, y, z, block, props)):
                         errors.append(f"{block} at {at} stands on {under[0]} {under[1]}")
         # A gap under the ground, which would be whatever the land has there
         for x in range(0 if piece else self.w):

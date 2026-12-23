@@ -30,7 +30,6 @@ MISSING = {
     "shelf_fungus": "left out",
     "beard_lichen": "left out",
     "cedar_trunk": "town_trunk",
-    "a burnt drum": "oil_drum with ash and scorch marks round it; none of its four looks is burnt",
     "hand_tools[kind=saw_axes]": "left out: the second cut has only its chips",
 }
 
@@ -217,7 +216,7 @@ def inside(b: Wild, n: int) -> None:
         b.fill(12, y, 3, 13, y, 3, "pier_timber_planks")
         for x, kind in ((12, "cup"), (13, "flowers")):
             b.set(x, y + 1, 3, "offering_set", {"facing": "south", "kind": kind})
-        b.find(14, 3, y, "loot_container[look=safe]", "safe", 20, "south", "the shrine's own chest, beside the altar")
+        b.find(14, 3, y, "commercial_safe", "safe", 20, "south", "the shrine's own chest, beside the altar")
         b.find(10, 3, y, "tansu", "locker", 20, "south")
         b.find(16, 7, y, "loot_container[look=suitcase]", "suitcase", 20, "west")
         b.find(10, 7, y, "cardboard_boxes", "junk", 20, "east", "food they were given")
@@ -255,7 +254,7 @@ def storehouse(b: Wild) -> None:
             b.set(x, 13, z, "town_wood_siding")
         b.set(24, 14, z, "town_wood_siding")
     b.find(25, 3, 10, "shipping_crate", "large_crate", 15, "west", "storehouse: poles, drums and lanterns of the festival")
-    b.find(25, 5, 10, "loot_container[look=crate]", "junk", 15, "west", "storehouse")
+    b.find(25, 5, 10, "cardboard_boxes", "junk", 15, "west", "storehouse: paper lanterns")
     b.set(23, 10, 3, "crate_stack")
     b.set(24, 10, 3, "paper_box_stack[facing=south]")
     b.set(23, 10, 5, "scattered_papers[facing=east]")
@@ -294,22 +293,35 @@ def steps(b: Wild) -> None:
             b.set(x, 3, z, "tree_root", {"facing": "east", "run": "fork" if x == 17 else "straight"})
 
 
+# The trunk, in two lengths: where each begins, how high it lies, its pieces. It broke where it went over the edge.
+TRUNK = ((16, 8, ("mossy", "roped", "mossy")), (28, 5, ("mossy", "mossy")))
+
+
 def felled(b: Wild) -> None:
-    """The god's own cedar: the stump on the terrace, the trunk through the gap it tore in the wall and down the bank, the rope still round it."""
+    """The god's own cedar: the stump on the terrace, the trunk through the gap it tore in the wall and down the bank, the rope still round it.
+    It lies level, on the earth where it came down, and its broken end hangs free over the slope; what broke off lies below, its butt in the earth."""
     b.thing("great_stump", 3, 10, 11, "south")
-    for k in range(5):
-        z, y = 14 + 4 * k, 9 - k
-        for dz in range(4):
-            for x in range(2, 6):
-                # It lies in the furrow it made; the earth it pushed up holds it at its sides.
-                h = y - 1 if x in (3, 4) else max(y - 1, slope(z + dz) if z + dz > 17 else 9)
-                for up in range(b.low, b.top + 1):
-                    there = b.get(x, up, z + dz)[0]
-                    if up <= h and (there == AIR or up == h):
-                        b.set(x, up, z + dz, "town_soil" if up == h else UNDER)
-                    elif up > h and there in (TOP, UNDER, DEEP, F + "town_soil", F + "moss_ground", F + "dry_stone_wall"):
-                        b.set(x, up, z + dz, AIR)
-        b.thing("great_log", 3, y, z, "north", over=True, kind="roped" if k == 1 else "mossy")
+
+    def level(x: int, z: int, h: int) -> None:
+        for up in range(b.low, b.top + 1):
+            there = b.get(x, up, z)[0]
+            if up <= h and (there == AIR or up == h):
+                b.set(x, up, z, "town_soil" if up == h else UNDER)
+            elif up > h and there in (TOP, UNDER, DEEP, F + "town_soil", F + "moss_ground", F + "dry_stone_wall"):
+                b.set(x, up, z, AIR)
+    for z in (14, 15):                                              # where it lay before it slid
+        for x in (3, 4):
+            level(x, z, 8)
+    for x, z, h in ((2, 17, 8), (5, 17, 7), (5, 16, 8), (5, 18, 8), (2, 18, 8), (2, 19, 8), (5, 20, 7), (2, 28, 5), (5, 28, 5), (5, 29, 5)):     # the wall gave way; earth it pushed up
+        level(x, z, h)
+    for first, y, kinds in TRUNK:
+        for k, kind in enumerate(kinds):
+            for z in range(first + 4 * k, first + 4 * k + 4):
+                for x in (3, 4):
+                    level(x, z, min(y - 1, slope(z) if z > 17 else y - 1))
+            b.thing("great_log", 3, y, first + 4 * k, "north", over=True, hangs=k > 0, kind=kind)
+    for x, z, size in ((2, 20, "large"), (5, 19, "large"), (6, 18, "medium"), (5, 21, "small"), (1, 19, "medium"), (6, 21, "small")):     # stones of the wall
+        b.set(x, b.floor(x, z, 12) + 1, z, "stone_rubble", {"size": size, "facing": HORIZONTAL[(x + z) % 4]})
 
 
 def strips(b: Wild, other: float | None) -> None:
@@ -326,7 +338,7 @@ def growth(b: Wild, n: int) -> None:
     """Thirty years: moss on what is level, fern in the corners, leaves where nobody sweeps."""
     clear = {(17, 37), (9, 31), (18, 30), (19, 30), (10, 15), (16, 15), (19, 41), (20, 42), (19, 43), (17, 42)}
     # And beside the length of the trunk that has the rope: one is to see it from the steps.
-    clear |= {(27 - x if n == 1 else x, z) for x in (2, 5, 6) for z in (18, 20, 21)}
+    clear |= {(27 - x if n == 1 else x, z) for x in (2, 5, 6) for z in (20, 21, 22, 23)}
     stone = {F + "shrine_stone", F + "dry_stone_wall", F + "flagstone_path"}
     for z in range(b.d):
         for x in range(b.w):
@@ -439,7 +451,7 @@ def build(n: int) -> Wild:
                 if b.roll(x + dx, z + dz) < .6 and b.get(x + dx, 9, z + dz)[0] in (F + "town_soil", F + "moss_ground"):
                     b.lay(x + dx, z + dz, "burnt_soil", 12)
             y = b.floor(x, z, 12) + 1
-            b.set(x, y, z, "oil_drum", {"facing": HORIZONTAL[int(4 * b.roll(x, z, 1))]})
+            b.set(x, y, z, "burnt_drum", {"facing": HORIZONTAL[int(4 * b.roll(x, z, 1))]})
             out = 1 if x > MIDDLE else -1
             for name, dx, dz in (("ash_cover", out, 0), ("ash_scorch_decal", 0, 1), ("ash_scorch_decal", 0, -1)):
                 b.strew(name, x + dx, z + dz, 12)
@@ -451,7 +463,7 @@ def build(n: int) -> Wild:
         for x, z in ((6, 12), (6, 14), (5, 14), (6, 11), (2, 12)):
             b.strew("twigs", x, z, 12)
 
-    b.find(11, 42, 1, "loot_container[look=sack]", "sack", 10, "south", "at the foot: too heavy to carry up")
+    b.find(11, 42, 1, "trash_bags", "sack", 10, "south", "at the foot: too heavy to carry up")
     # Six pairs, toes outward
     for x, thing in ((9, "sandals"), (10, "work_boots"), (11, "trainers"), (15, "sandals"), (16, "trainers"), (17, "work_boots")):
         b.set(x, 10, 13, "left_behind", {"facing": "south", "thing": thing})
