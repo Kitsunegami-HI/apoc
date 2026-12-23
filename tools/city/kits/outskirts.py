@@ -148,14 +148,18 @@ def lean(c, x0, z0, x1, z1, y, up=N, tile="roof_tin_red"):
 
 
 # ---- things ----------------------------------------------------------------------------------------------------------------------------------------------
-def tent(c, x0, z0, x1, z1, wall="military_tent_wall", roof="military_tent_roof", door=None, torn=0, y=1):
-    """Canvas walls two high under a canvas roof. `door`: [(side, cell along it)]; `torn` leaves so many roof cells out."""
+def tent(c, x0, z0, x1, z1, wall="military_tent_wall", roof="military_tent_roof", door=None, torn=0, y=1, floor="pier_timber_planks"):
+    """Canvas walls two high under a canvas roof. `door`: [(side, cell along it)]; `torn` leaves so many roof cells out. The tied-back
+    flap of the army's tents leaves ten sixteenths, too little for some that come after a player: theirs has a strip curtain instead."""
+    if floor: c.fill(x0 + 1, y - 1, z0 + 1, x1 - 1, y - 1, z1 - 1, floor)
     for yy in (y, y + 1):
         for x in range(x0, x1 + 1): c.put(x, yy, z0, f"{wall}[facing=north,open=false]"); c.put(x, yy, z1, f"{wall}[facing=south,open=false]")
         for z in range(z0 + 1, z1): c.put(x0, yy, z, f"{wall}[facing=west,open=false]"); c.put(x1, yy, z, f"{wall}[facing=east,open=false]")
     for side, i in door or [(S, (x0 + x1) // 2)]:
         x, z = {N: (i, z0), S: (i, z1), W: (x0, i), E: (x1, i)}[side]
-        for yy in (y, y + 1): c.put(x, yy, z, f"{wall}[facing={side},open=true]")
+        if wall == "quarantine_tarp":
+            for yy in (y, y + 1): c.put(x, yy, z, f"{wall}[facing={side},open=true]")
+        else: c.put(x, y, z, None); c.put(x, y + 1, z, f"quarantine_strip_curtain[facing={side}]")
     c.fill(x0, y + 2, z0, x1, y + 2, z1, f"{roof}[facing=south]")
     for _ in range(torn): c.put(c.rng.randint(x0 + 1, x1 - 1), y + 2, c.rng.randint(z0 + 1, z1 - 1), None)
 
