@@ -2,6 +2,8 @@ package dev.apoc.land.gametest;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.JsonOps;
 import dev.apoc.land.ApocLand;
@@ -38,6 +40,7 @@ import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -55,6 +58,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
@@ -67,6 +71,7 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -221,12 +226,14 @@ public final class PlaceGameTests {
 
         // With a town and a highway where some stand now these move or go; the rest of the plan stays.
         Set<ChunkPos> town = every.stream().filter(p -> p.place().size() == Place.Size.MIDDLE).limit(6).map(Plan.Placed::start).collect(Collectors.toSet()), road = every.stream().filter(p -> p.place().size() == Place.Size.MIDDLE).skip(6).limit(6).map(Plan.Placed::start).collect(Collectors.toSet());
-        StandInTowns.in = level.getChunkSource().getGenerator();
-        StandInTowns.planned = town::contains;
-        StandInTowns.roads = road::contains;
+        // And where a building stood as well: those are tried with a generator that only passes for the level's.
+        Sited.Building stood = plan.sited().near(every.getFirst().box(), 400).getFirst();
+        town.add(new ChunkPos(stood.box().getCenter()));
+        StandInTowns.in(level.getChunkSource().getGenerator(), town::contains, road::contains);
         int stay = 0;
         try {
             Plan other = Plan.test(level, TestPlaces.all(level));
+            for (Sited.Building b : other.sited().near(stood.box(), 0)) if (b.pieces().stream().anyMatch(q -> away(q, of(new ChunkPos(stood.box().getCenter()))) < 0)) wrong.add(b.id() + " is sited in the town");
             for (Plan.Placed p : every) {
                 if (p.place().size() != Place.Size.MIDDLE) continue;
                 Optional<Plan.Placed> now = other.in(Place.Size.MIDDLE, Math.floorDiv(p.box().minX(), 256), Math.floorDiv(p.box().minZ(), 256));
@@ -236,8 +243,7 @@ public final class PlaceGameTests {
                 for (ChunkPos c : road) if (away(now.get().box(), of(c)) < 12) wrong.add(now.get().id() + " stands " + away(now.get().box(), of(c)) + " from a highway");
             }
         } finally {
-            StandInTowns.planned = StandInTowns.roads = c -> false;
-            StandInTowns.in = null;
+            StandInTowns.in(level.getChunkSource().getGenerator(), c -> false, c -> false);
             Plan.test(level, TestPlaces.all(level));
         }
         h.assertTrue(wrong.isEmpty() && stay > 20, stay + " stay where they were; " + String.join("; ", wrong));
@@ -289,16 +295,9 @@ public final class PlaceGameTests {
         h.succeed();
     }
 
-    /** The nearest of a kind to the middle of the level that has only its own land round it, by the plan. */
+    /** The nearest of a kind to the middle of the level. */
     private static Plan.Placed nearest(ServerLevel level, ResourceLocation id) {
-        Plan plan = Plan.of(level);
-        for (int ring = 0; ring < 48; ring++) for (int i = -ring; i <= ring; i++) for (int k = -ring; k <= ring; k += Math.abs(i) == ring ? 1 : Math.max(1, 2 * ring)) {
-            for (Place.Size size : Place.Size.values()) {
-                Optional<Plan.Placed> its = plan.in(size, i, k).filter(p -> p.id().equals(id));
-                if (its.isPresent()) return its.get();
-            }
-        }
-        throw new IllegalStateException("no " + id + " stands anywhere");
+        return Plan.of(level).nearest(id, BlockPos.ZERO, 12000).orElseThrow(() -> new IllegalStateException("no " + id + " stands anywhere"));
     }
 
     /** The highest block of a finished column's ground: under trees, plants and water. */
@@ -346,6 +345,34 @@ public final class PlaceGameTests {
             for (BlockPos at : spots(level, placed)) if (walked.stream().noneMatch(w -> w.distManhattan(at) <= 3 && Math.abs(w.getY() - at.getY()) <= 2)) wrong.add("nobody gets to " + level.getBlockState(at) + " at " + at.toShortString() + " in " + id);
         }
         h.assertTrue(wrong.isEmpty(), wrong.size() + ": " + String.join("; ", wrong.stream().limit(12).toList()));
+        h.succeed();
+    }
+
+    /** The commands tell of the plan, and the game's own puts a place down only near where the plan has it. */
+    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    public static void thePlanIsToldByCommand(GameTestHelper h) throws Exception {
+        ServerLevel level = TestPlaces.level(h.getLevel().getServer(), TestLand.PLACES);
+        Plan.Placed placed = nearest(level, TestPlaces.HUT);
+        CommandSourceStack from = level.getServer().createCommandSourceStack().withLevel(level).withPosition(placed.box().getCenter().getCenter()).withPermission(2).withSuppressedOutput();
+        CommandDispatcher<CommandSourceStack> commands = level.getServer().getCommands().getDispatcher();
+        int all = commands.execute("apoc_land places", from), small = commands.execute("apoc_land places small", from), large = commands.execute("apoc_land places large", from), middle = commands.execute("apoc_land places middle", from);
+        h.assertTrue(small > 0 && middle > 0 && all == small + large + middle, all + " places, " + small + " small, " + middle + " middle, " + large + " large");
+        for (String wrong : List.of("apoc_land goto apoc_land:nowhere", "apoc_land places huge")) try {
+            commands.execute(wrong, from);
+            h.fail("nobody minds /" + wrong);
+        } catch (CommandSyntaxException e) {
+            // As it is to be.
+        }
+        Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(TestPlaces.HUT);
+        for (int off : new int[] {0, 3, 5}) {
+            ChunkPos at = new ChunkPos(placed.start().x + off, placed.start().z);
+            // By the plan's only start in reach, or by none.
+            boolean near = Plan.of(level).near(placed.box().inflatedBy(200), 0).stream().filter(p -> p.id().equals(TestPlaces.HUT)).anyMatch(p -> p.start().getChessboardDistance(at) <= 4);
+            for (LevelHeightAccessor by : List.of(level, LevelHeightAccessor.create(level.getMinBuildHeight(), level.getHeight()))) {
+                StructureStart start = structure.generate(level.registryAccess(), level.getChunkSource().getGenerator(), level.getChunkSource().getGenerator().getBiomeSource(), level.getChunkSource().randomState(), level.getStructureManager(), level.getSeed(), at, 0, by, biome -> true);
+                h.assertValueEqual(start.isValid(), by == level ? near : off == 0, "whether one begins " + off + " chunks off, by " + (by == level ? "command" : "the world"));
+            }
+        }
         h.succeed();
     }
 
@@ -412,13 +439,18 @@ public final class PlaceGameTests {
         Ground was = Ground.of(Source.of(level));
         List<BoundingBox> pieces = start.getPieces().stream().map(StructurePiece::getBoundingBox).toList();
         if (pieces.size() != placed.place().parts().size() + placed.heralds().size()) wrong.add(id + " has " + pieces.size() + " pieces");
+        // Kept in the chunk and read again it is the same.
+        StructurePieceSerializationContext context = StructurePieceSerializationContext.fromLevel(level);
+        StructureStart read = StructureStart.loadStaticStart(context, start.createTag(context, placed.start()), level.getSeed());
+        if (read == null || !read.createTag(context, placed.start()).equals(start.createTag(context, placed.start())) || !read.getPieces().stream().map(StructurePiece::getBoundingBox).toList().equals(pieces)) wrong.add(id + " is not itself when it is read again");
         Rims rims = placed.rims();
         for (int i = 0; i < placed.site().seats().length; i++) {
             BoundingBox box = pieces.get(i);
             if (box.minY() != placed.site().seats()[i] - placed.place().parts().get(i).ground() + 1) wrong.add(id + " has a part at " + box + ", not at " + placed.site().seats()[i]);
             for (BlockPos p : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
                 BlockState state = level.getBlockState(p);
-                if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT)) wrong.add(id + " shows the game's " + state.getBlock() + " at " + p.toShortString());
+                // Lumps of dirt the game puts into any rock, later: where nobody sees them they may be.
+                if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT) && Direction.stream().anyMatch(d -> !level.getBlockState(p.relative(d)).isSolidRender(level, p.relative(d)))) wrong.add(id + " shows the game's " + state.getBlock() + " at " + p.toShortString());
             }
             for (int x = box.minX(); x <= box.maxX(); x++) for (int z = box.minZ(); z <= box.maxZ(); z++) {
                 int land = was.floor(x, z);

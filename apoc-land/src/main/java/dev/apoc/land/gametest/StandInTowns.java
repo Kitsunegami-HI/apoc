@@ -4,7 +4,9 @@ import dev.apoc.land.ApocLand;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.TownQuery;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -20,9 +22,17 @@ import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
 final class StandInTowns implements TownQuery {
     /** Asked while chunks are made, on their threads. */
     static volatile Predicate<ChunkPos> land = chunk -> false;
-    /** The same and highways, as asked of a generator before there is a chunk; of the generator of {@link TestLand#PLACES} alone. */
-    static volatile Predicate<ChunkPos> planned = chunk -> false, roads = chunk -> false;
-    static volatile ChunkGenerator in;
+    /** The same and highways, as asked of a generator before there is a chunk: of one alone. */
+    private static volatile Predicate<ChunkPos> planned = chunk -> false, roads = chunk -> false;
+    private static final Map<ChunkGenerator, Boolean> IN = new ConcurrentHashMap<>();
+
+    /** By generator, looked up as apoc-city looks up its levels. */
+    static void in(ChunkGenerator generator, Predicate<ChunkPos> town, Predicate<ChunkPos> road) {
+        planned = town;
+        roads = road;
+        IN.clear();
+        IN.put(generator, true);
+    }
 
     private StandInTowns() {}
 
@@ -38,12 +48,12 @@ final class StandInTowns implements TownQuery {
 
     @Override
     public boolean isTown(ChunkGenerator generator, ChunkPos chunk) {
-        return generator == in && planned.test(chunk);
+        return IN.containsKey(generator) && planned.test(chunk);
     }
 
     @Override
     public boolean isRoad(ChunkGenerator generator, ChunkPos chunk) {
-        return generator == in && roads.test(chunk);
+        return IN.containsKey(generator) && roads.test(chunk);
     }
 
     @Override

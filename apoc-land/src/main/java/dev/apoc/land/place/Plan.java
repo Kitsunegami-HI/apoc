@@ -199,6 +199,22 @@ public final class Plan {
         return all;
     }
 
+    /** The nearest of a kind, cell by cell outward; none if there is no such kind, or none within {@code far} blocks each way. */
+    public Optional<Placed> nearest(ResourceLocation id, BlockPos at, int far) {
+        Place.Size size = kinds.stream().filter(k -> k.id.equals(id)).map(k -> k.place.size()).findFirst().orElse(null);
+        if (size == null) return Optional.empty();
+        int cx = Math.floorDiv(at.getX(), size.cell), cz = Math.floorDiv(at.getZ(), size.cell);
+        Placed best = null;
+        // One in the next ring may still be nearer than one in the corner of this.
+        for (int ring = 0, last = far / size.cell; ring <= last; ring++) for (int x = -ring; x <= ring; x++) for (int z = -ring; z <= ring; z += Math.abs(x) == ring ? 1 : Math.max(1, 2 * ring)) {
+            Placed its = in(size, cx + x, cz + z).filter(p -> p.id.equals(id)).orElse(null);
+            if (its == null) continue;
+            if (best == null) last = Math.min(last, ring + 1);
+            if (best == null || its.box().getCenter().distSqr(at.atY(0)) < best.box().getCenter().distSqr(at.atY(0))) best = its;
+        }
+        return Optional.ofNullable(best);
+    }
+
     /** The buildings of other mods, where they stand. */
     public Sited sited() {
         return sited;
