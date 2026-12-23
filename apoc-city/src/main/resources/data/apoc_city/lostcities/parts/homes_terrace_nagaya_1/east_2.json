@@ -1,0 +1,6 @@
+{"xsize": 16, "zsize": 16, "meta": [{"key": "dontconnect", "boolean": true}],
+ "slices": [
+  ["     s///d      ", "     s   d      ", "     s   d      ", "     s   d      ", "     s   d      ", "     s   d      ", "     s   d      ", "     s   d      ", "     s   d      ", "     s   d      ", "     s   d      ", "     s   d      ", "     s   d      ", "     s   d      ", "     s   d      ", "     s///d      "],
+  ["      s/d       ", "      s d       ", "      s d       ", "      s d       ", "      s d       ", "      s d       ", "      s d       ", "      s d       ", "      s d       ", "      s d       ", "      s d       ", "      s d       ", "      s d       ", "      s d       ", "      s d       ", "      s/d       "],
+  ["       t        ", "       t        ", "       t        ", "       t        ", "       t        ", "       t        ", "       t        ", "       t        ", "       t        ", "       t        ", "       t        ", "       t        ", "       t        ", "       t        ", "       t        ", "       t        "]
+ ]}

@@ -1,0 +1,6 @@
+{"xsize": 16, "zsize": 16, "meta": [{"key": "dontconnect", "boolean": true}],
+ "slices": [
+  ["                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", " iii            ", "iiiii     iii   ", "iiiii     iiiiii", "ii/iii    iiiiii", "iiiiii    iiiiii", "iiiii     iiiiii", "iii       iiiiii", "iii       iiii  "],
+  ["                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "  i             ", "iiiii           ", "iiiii        ii ", "iiiiii     iiiii", "iiiii       iii ", "iiiii       iiii", "iii        iii  ", "                "],
+  ["                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "iiii            ", "iiii            ", " iii            ", "  ii            ", "                ", "                "]
+ ]}

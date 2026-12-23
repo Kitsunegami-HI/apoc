@@ -1,0 +1,12 @@
+{
+ "dimx": 2,
+ "dimz": 1,
+ "buildings": [
+  [
+   "apoc_city:homes_bath_2_east/lot_00"
+  ],
+  [
+   "apoc_city:homes_bath_2_east/lot_10"
+  ]
+ ]
+}
