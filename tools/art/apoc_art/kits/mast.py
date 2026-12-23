@@ -7,7 +7,7 @@ grey zinc gone brown.
 All masts stand on one sheet of paint: the fallen one is drawn by the same hands, leaning.
 
 Where the ropes go ({@code Rope} in apoc-land, a mast that faces north, its arms from west to east): they run along z, through the middle of the cells
-in line with the ends of the arms, on the floor of these: lower arms x 0 and 8, y 0 of the head; upper arms x 1 and 7, y 2; and over the peak, x 4, y 5
+in line with the ends of the arms, on the floor of these ({@code steel_cable[rise=level]}): lower arms x 0 and 8, y 0 of the head; upper arms x 1 and 7, y 2; and over the peak, x 4, y 5
 (the first cell above the head). In the head's own cells (z 1) a piece of rope lies already.
 """
 from __future__ import annotations
@@ -215,7 +215,8 @@ FOOT = 51                                                               # and at
 KNEE = 74                                                               # where the base has its level bars
 at_base = lambda y: FOOT - (FOOT - EDGE) * (y - 10) / 118
 at_head = lambda y: EDGE - 14 * y / 56 if y < 56 else 9 - 6.3 * (y - 56) / 22
-LOWER, UPPER = (68, 18, 34), (52, 50, 61)                               # the arms: how far out, and how high their lower and their upper bars begin
+LOWER, UPPER = (65, 18, 34), (49, 50, 61)                               # the arms: how far out (a string hangs one short of it, in the middle of a cell), and how
+                                                                        # high their lower and their upper bars begin
 
 
 def base(s: Solid, torn: bool = False) -> None:
@@ -446,11 +447,11 @@ def fallen(s: Solid) -> None:
             for i in (1, 2):
                 with s.turned(move=(32, 128 + 64 * i, 32)): body(s, i == 1)
             with s.turned(move=(-16, 320, 32)):
-                ends += head(s, {(68, 1): [('z', -24, (90, 26, 24)), ('y', 9, (90, 26, 24))], (52, -1): [('z', 10, (60, 55, 24))]})
+                ends += head(s, {(LOWER[0], 1): [('z', -24, (90, 26, 24)), ('y', 9, (90, 26, 24))], (UPPER[0], -1): [('z', 10, (60, 55, 24))]})
     for i, at in enumerate(ends): hung(s, at, stub=i != 2)
-    heap(s, (14, 30, 46, 62, 80, 98, 118), (0, 12, 26, 44, 62), ((0, 0, 0, 0, 0, 0, 0), (0, 9, 24, 26, 13, 5, 0), (3, 15, 29, 27, 16, 9, 0), (0, 8, 14, 17, 12, 6, 0), (0, 0, 0, 0, 0, 0, 0)), 'front')
+    heap(s, (14, 30, 46, 62, 80, 98, 118), (0, 12, 26, 44, 62), ((0, 0, 0, 0, 0, 0, 0), (0, 9, 24, 26, 13, 5, 0), (3, 15, 29, 27, 16, 9, 0), (0, 8, 14, 17, 12, 6, 0), (0, 0, 0, 0, 0, 0, 0)), 'front 2')
     s.quad([(-2, -1.5, -4), (-2, -1.5, 118), (144, -1.5, 118), (144, -1.5, -4)], 'clod', both=True, name='under')     # they are closed from below, where the mast goes on
-    for x, z in ((22, 88), (120, 80)):                                  # where the other two went in
+    for x, z in ((21, 90), (120, 80)):                                  # where the other two went in
         heap(s, (x - 20, x - 7, x + 8, x + 20), (z - 25, z - 9, z + 6, z + 26), ((0, 0, 0, 0), (0, 11, 8, 0), (0, 7, 11, 0), (0, 0, 0, 0)), f'in {x}')
 
 
@@ -505,7 +506,7 @@ def pylon(k):
                                              round(x + i * (w0 + (w1 - w0) * (t + .5) / n) + (0 if i > 0 else 5)), round(y0 + (y1 - y0) * (t + 1) / n), round(z + j * (w0 + (w1 - w0) * (t + .5) / n) + (0 if j > 0 else 5))) for t in range(n) for i in (-1, 1) for j in (-1, 1)]
     k.big('pylon_base', (7, 8, 7), b, shape=[(x, 0, z, x + 14, 10, z + 14) for x in (1, 97) for z in (1, 97)] + legs(10, FOOT, 128, EDGE, 56, 56, 7), hollow=True, texture='pylon')
     k.big('pylon_body', (3, 4, 3), c, shape=legs(0, EDGE, 64, EDGE, 24, 24, 1), hollow=True, texture='pylon')
-    k.big('pylon_head', (9, 5, 3), h, shape=legs(0, EDGE, 56, 9, 72, 24, 4) + [(66, 56, 18, 78, 80, 30)] + [(4, 18, 20, 56, 22, 28), (88, 18, 20, 140, 22, 28), (20, 50, 20, 62, 54, 28), (82, 50, 20, 124, 54, 28)], hollow=True, texture='pylon')
+    k.big('pylon_head', (9, 5, 3), h, shape=legs(0, EDGE, 56, 9, 72, 24, 4) + [(66, 56, 18, 78, 80, 30)] + [(7, 18, 20, 56, 22, 28), (88, 18, 20, 137, 22, 28), (23, 50, 20, 62, 54, 28), (82, 50, 20, 121, 54, 28)], hollow=True, texture='pylon')
     one, two = back()
     k.big('pylon_fallen_foot', (9, 8, 12), f, shape=one, hollow=True, texture='pylon')
     k.big('pylon_fallen_head', (9, 8, 12), g, shape=two, hollow=True, texture='pylon')

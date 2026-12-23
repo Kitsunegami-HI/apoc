@@ -247,7 +247,7 @@ class Bark(Roof):
             for z, y, w in ((z0, a, -1), (z1, b, 1)):                   # its ends, where the slope begins and where it stops
                 if (w < 0) == (z == 0) or (w > 0) == (z == 16):
                     if z in (0, 16):
-                        e = .05 if z == 0 else 15.95# a hair behind a hip's own front, for the same reason
+                        e = .05 if z == 0 else 15.95                        # a hair behind a hip's own front, for the same reason
                         faces += [Face([(out, y - LIP, e, U(0), 0), (out, y - THICK, e, U(0), U(THICK)), (wall, y - THICK, e, U(1.8), U(THICK)), (wall, y - LIP, e, U(1.8), 0)], 'trim', (0, 0, w)),
                                   Face([(plank, y - THICK, e, U(0), U(6)), (plank, y - (lo0 if w < 0 else lo1), e, U(0), U(11.6)), (wall, y - (lo0 if w < 0 else lo1), e, U(.7), U(11.6)), (wall, y - THICK, e, U(.7), U(6))], 'trim', (0, 0, w))]
         return faces
@@ -493,6 +493,7 @@ def bark_roof(k):
     carved(end)
     green = Paint(1, 1, 'bark sprouts', wrap=False)
     sprouts(green)
+    green.be('leaf')
     small = {'trim': tex(k, f'{id}_trim', trims()), 'copper': tex(k, f'{id}_copper', copper()), 'carved': tex(k, f'{id}_carved', end), 'sprouts': tex(k, f'{id}_sprouts', green),
              'wood': at(k, 'town_roof_boards'), 'flat': ns, 'top': ns}
     tex(k, id, courses_side())
