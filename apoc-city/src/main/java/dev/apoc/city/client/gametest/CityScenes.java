@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.List;
@@ -20,6 +21,7 @@ import javax.annotation.Nullable;
 import mcjty.lostcities.varia.ChunkCoord;
 import mcjty.lostcities.worldgen.IDimensionInfo;
 import mcjty.lostcities.worldgen.lost.BuildingInfo;
+import mcjty.lostcities.worldgen.lost.Highway;
 import mcjty.lostcities.worldgen.street.PlannedRoadType;
 import net.minecraft.FileUtil;
 import net.minecraft.client.CloudStatus;
@@ -65,12 +67,13 @@ public final class CityScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final @Nullable String SEEDS = System.getProperty("apoc.city.scenes");
     private static final boolean TOWNS = Boolean.parseBoolean(System.getProperty("apoc.city.scenes.towns", "true"));
-    private static final @Nullable String AT = System.getProperty("apoc.city.scenes.at"), OUT = System.getProperty("apoc.city.scenes.out");
+    private static final @Nullable String AT = System.getProperty("apoc.city.scenes.at"), OUT = System.getProperty("apoc.city.scenes.out"),
+            LOOKS = System.getProperty("apoc.city.scenes.look");
     /** How far from the spawn a town is looked for, and how far round its centre chunks are made and timed, in chunks. */
     private static final int LOOK = 160, SQUARE = 10;
     /** How far round the centre must have reached the client before the first picture, and the most ticks waited for it. */
     private static final int SEEN = 14, WAIT_TICKS = 2400;
-    private static final int SETTLE_FRAMES = 60, SCENE_TICKS = 80, STREETS = 6;
+    private static final int SETTLE_FRAMES = 60, SCENE_TICKS = 80, STREETS = 6, DECKS = 3;
 
     private record Shot(String name, Vec3 eye, Vec3 look) {}
 
@@ -104,7 +107,8 @@ public final class CityScenes {
         for (TownQuery.Town t : towns.subList(0, Math.min(5, towns.size()))) LOG.info("City scenes {}: {} ({}), middle {}, radius {}", seed, t.name().getString(), t.id(), t.middle(0).toShortString(), t.radius());
         name = towns.isEmpty() ? "none" : towns.getFirst().id();
         centre = towns.isEmpty() ? spawn : towns.getFirst().centre();
-        if (AT != null) centre = new ChunkPos(Integer.parseInt(AT.split(",")[0].trim()), Integer.parseInt(AT.split(",")[1].trim()));
+        if ("highway".equals(AT)) centre = crossed(level, centre);
+        else if (AT != null) centre = new ChunkPos(Integer.parseInt(AT.split(",")[0].trim()), Integer.parseInt(AT.split(",")[1].trim()));
         OperatingSystemMXBean system = (OperatingSystemMXBean) ManagementFactory.getOperatingSystemMXBean();
         long from = System.nanoTime(), work = system.getProcessCpuTime();
         int made = (2 * SQUARE + 1) * (2 * SQUARE + 1);
@@ -206,6 +210,13 @@ public final class CityScenes {
     private static List<Shot> shots(ServerLevel level, ChunkPos centre) {
         IDimensionInfo of = Towns.of(level);
         List<Shot> list = new ArrayList<>();
+        if (LOOKS != null) {
+            for (String look : LOOKS.split(";")) {
+                double[] v = Arrays.stream(look.split(",")).mapToDouble(Double::parseDouble).toArray();
+                list.add(new Shot("look" + (list.size() + 1), new Vec3(v[0], v[1], v[2]), new Vec3(v[3], v[4], v[5])));
+            }
+            return list;
+        }
         int ground = of == null ? level.getSeaLevel() : ground(of, centre);
         Vec3 middle = new Vec3(centre.getMiddleBlockX() + 0.5, ground, centre.getMiddleBlockZ() + 0.5);
         // First, so that what is waited for is what is round the middle.
@@ -231,7 +242,40 @@ public final class CityScenes {
             eye = new Vec3(eye.x, Math.max(eye.y, streetTop(level, eye)), eye.z);
             list.add(new Shot("street" + (list.size() - 1), eye, eye.add(Vec3.atLowerCornerOf(s.way().getNormal()).scale(20)).add(0, 1.5, 0)));
         }
+        highways(of, centre, list);
         return list;
+    }
+
+    /** The highway next to the centre: along its deck, and along the street under it, in a few places two chunks apart. */
+    private static void highways(IDimensionInfo of, ChunkPos centre, List<Shot> list) {
+        List<ChunkPos> decks = ChunkPos.rangeClosed(centre, SQUARE).filter(c -> deck(of, c) >= 0).sorted(Comparator.comparingInt(c -> c.getChessboardDistance(centre))).toList();
+        int n = 0;
+        for (int i = 0; i < decks.size() && n < DECKS; i += 3) {
+            ChunkPos c = decks.get(i);
+            BuildingInfo info = BuildingInfo.getBuildingInfo(new ChunkCoord(of.getType(), c.x, c.z), of);
+            Vec3 way = info.getHighwayXLevel() >= 0 ? new Vec3(1, 0, 0) : new Vec3(0, 0, 1), side = new Vec3(way.z, 0, way.x);
+            Vec3 at = new Vec3(c.getMiddleBlockX() + 0.5, deck(of, c), c.getMiddleBlockZ() + 0.5);
+            n++;
+            list.add(new Shot("deck" + n, at.add(0, 2 + 1.62, 0), at.add(way.scale(20)).add(0, 2, 0)));
+            list.add(new Shot("under" + n, new Vec3(at.x, info.getCityGroundLevel() + 1 + 1.62, at.z).add(side.scale(3)).add(way.scale(-12)), at.add(way.scale(8)).add(0, -6, 0)));
+        }
+    }
+
+    /** The piece of a town nearest to {@code from} that a highway passes over; {@code from} itself if there is none. */
+    private static ChunkPos crossed(ServerLevel level, ChunkPos from) {
+        IDimensionInfo of = Towns.of(level);
+        if (of == null) return from;
+        ChunkPos found = ChunkPos.rangeClosed(from, LOOK / 2).filter(c -> Highway.hasHighway(new ChunkCoord(of.getType(), c.x, c.z), of, of.getProfile()) && TownQuery.get().isTown(level, c))
+                .min(Comparator.comparingInt(c -> c.getChessboardDistance(from))).orElse(from);
+        LOG.info("City scenes {}: a highway passes over a town at {}", seed, found);
+        return found;
+    }
+
+    /** The height of the highway's underside, -1 without one. */
+    private static int deck(IDimensionInfo of, ChunkPos chunk) {
+        BuildingInfo info = BuildingInfo.getBuildingInfo(new ChunkCoord(of.getType(), chunk.x, chunk.z), of);
+        int level = Math.max(info.getHighwayXLevel(), info.getHighwayZLevel());
+        return level < 0 ? -1 : info.groundLevel + level * 6;
     }
 
     /** Eye height over what is really there, if that is a step or two higher than the town's level. */

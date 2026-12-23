@@ -21,7 +21,9 @@ dependencies {
 // -PcityScenes=<seed>[,<seed>...]: the client makes an ordinary world of each seed, photographs the town nearest its spawn
 // from the air and along its streets, logs how long its chunks took to make, and quits. -PcityOut=<dir>: where the pictures
 // go (run/screenshots). -PcityTowns=false -PcityAt=<chunk x>,<chunk z>: no towns and no pictures, only the time, round that
-// chunk. Jars in run/mods are there too: apoc-facility's for its ivy and weeds. See CityScenes.
+// chunk. -PcityAt=highway: round the nearest piece of a town under a highway. -PcityLook=<x,y,z,x,y,z>[;...]: from and to
+// where you like, instead of the usual pictures. Jars in run/mods are there too: apoc-facility's for its ivy and weeds. See
+// CityScenes.
 neoForge {
     runs {
         client {
@@ -29,6 +31,7 @@ neoForge {
             if (project.hasProperty('cityOut')) systemProperty 'apoc.city.scenes.out', project.file(project.property('cityOut')).toString()
             if (project.hasProperty('cityTowns')) systemProperty 'apoc.city.scenes.towns', project.property('cityTowns').toString()
             if (project.hasProperty('cityAt')) systemProperty 'apoc.city.scenes.at', project.property('cityAt').toString()
+            if (project.hasProperty('cityLook')) systemProperty 'apoc.city.scenes.look', project.property('cityLook').toString()
         }
     }
 }
