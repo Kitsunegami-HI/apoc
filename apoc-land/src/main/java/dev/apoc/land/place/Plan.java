@@ -98,7 +98,7 @@ public final class Plan {
         }
 
         /** The edges of its buildings. */
-        Rims rims() {
+        public Rims rims() {
             return new Rims(place, site.frame(), site.seats(), drawn());
         }
 

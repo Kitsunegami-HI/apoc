@@ -22,7 +22,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  */
 public final class CoverFeature extends Feature<NoneFeatureConfiguration> {
     /** The ground it may be on. */
-    static final TagKey<Block> GROUND = TagKey.create(Registries.BLOCK, ApocLand.id("ground"));
+    public static final TagKey<Block> GROUND = TagKey.create(Registries.BLOCK, ApocLand.id("ground"));
     /** The game's own ground as it is on top, which a building may have brought. */
     private static final TagKey<Block> TOPS = TagKey.create(Registries.BLOCK, ApocLand.id("tops"));
     /** How far a lump of dirt that the game puts into the rock of one chunk may reach into the next, in blocks. */

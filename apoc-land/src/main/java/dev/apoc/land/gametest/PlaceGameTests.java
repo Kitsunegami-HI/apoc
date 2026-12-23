@@ -1,16 +1,28 @@
 package dev.apoc.land.gametest;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.JsonOps;
 import dev.apoc.land.ApocLand;
+import dev.apoc.land.look.CoverFeature;
+import dev.apoc.land.look.GroundFeature;
+import dev.apoc.land.look.Trees;
 import dev.apoc.land.place.Fan;
+import dev.apoc.land.place.Frame;
 import dev.apoc.land.place.Ground;
 import dev.apoc.land.place.Place;
+import dev.apoc.land.place.PlaceStructure;
 import dev.apoc.land.place.Plan;
+import dev.apoc.land.place.Rims;
 import dev.apoc.land.place.Sited;
+import dev.apoc.land.place.Sites;
 import dev.apoc.land.place.Source;
 import dev.apoc.lib.region.RegionPos;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -28,23 +40,35 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.slf4j.Logger;
@@ -262,6 +286,225 @@ public final class PlaceGameTests {
         }
         h.assertTrue(plans.getFirst().stream().filter(s -> !s.isEmpty()).count() > 20, "hardly anything stands there");
         h.assertValueEqual(plans.getLast(), plans.getFirst(), "the plan asked in another order");
+        h.succeed();
+    }
+
+    /** The nearest of a kind to the middle of the level that has only its own land round it, by the plan. */
+    private static Plan.Placed nearest(ServerLevel level, ResourceLocation id) {
+        Plan plan = Plan.of(level);
+        for (int ring = 0; ring < 48; ring++) for (int i = -ring; i <= ring; i++) for (int k = -ring; k <= ring; k += Math.abs(i) == ring ? 1 : Math.max(1, 2 * ring)) {
+            for (Place.Size size : Place.Size.values()) {
+                Optional<Plan.Placed> its = plan.in(size, i, k).filter(p -> p.id().equals(id));
+                if (its.isPresent()) return its.get();
+            }
+        }
+        throw new IllegalStateException("no " + id + " stands anywhere");
+    }
+
+    /** The highest block of a finished column's ground: under trees, plants and water. */
+    private static int top(ServerLevel level, int x, int z) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z) - 1, z);
+        while (level.getBlockState(at).is(Trees.TREES) || !level.getBlockState(at).blocksMotion()) at.move(Direction.DOWN);
+        return at.getY();
+    }
+
+    private static List<ChunkPos> chunks(BoundingBox round) {
+        return ChunkPos.rangeClosed(new ChunkPos(round.minX() >> 4, round.minZ() >> 4), new ChunkPos(round.maxX() >> 4, round.maxZ() >> 4)).toList();
+    }
+
+    /** One of each of the tests' places, made as the world is, and one walks into it from the land before it. */
+    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    public static void aPlaceIsBuiltIntoTheLand(GameTestHelper h) {
+        ServerLevel level = TestPlaces.level(h.getLevel().getServer(), TestLand.PLACES);
+        List<String> wrong = new ArrayList<>();
+        for (ResourceLocation id : List.of(TestPlaces.YARD, TestPlaces.SLOPE, TestPlaces.OWN, TestPlaces.WALLED, TestPlaces.HUT, TestPlaces.LEDGE)) {
+            Plan.Placed placed = nearest(level, id);
+            built(level, placed, wrong);
+            // The middle of each part, and of the slope its back too.
+            List<BlockPos> to = new ArrayList<>();
+            for (int i = 0; i < placed.site().seats().length; i++) {
+                Place.Part part = placed.place().parts().get(i);
+                to.add(at(placed, i, part.wide() / 2, part.deep() / 2));
+                if (id.equals(TestPlaces.SLOPE)) to.add(at(placed, i, part.wide() / 2, 0));
+            }
+            Set<BlockPos> walked = Walk.from(level, before(level, placed), placed.box().inflatedBy(16));
+            for (BlockPos at : to) if (walked.stream().noneMatch(w -> w.getX() == at.getX() && w.getZ() == at.getZ())) wrong.add("nobody gets to " + at.toShortString() + " in " + id);
+        }
+        h.assertTrue(wrong.isEmpty(), wrong.size() + ": " + String.join("; ", wrong.stream().limit(12).toList()));
+        h.succeed();
+    }
+
+    /** Every place the game has, made as the world is; and one gets on foot, two blocks high as the infected are, to all there is to search in it and to wherever somebody waits. */
+    @GameTest(template = EMPTY, timeoutTicks = 12000)
+    public static void everyPlaceIsBuiltWhole(GameTestHelper h) throws IOException {
+        ServerLevel level = TestLand.level(h.getLevel().getServer(), TestLand.ONE);
+        List<String> wrong = new ArrayList<>();
+        for (ResourceLocation id : places(level)) {
+            Plan.Placed placed = nearest(level, id);
+            built(level, placed, wrong);
+            Set<BlockPos> walked = Walk.from(level, before(level, placed), placed.box().inflatedBy(16));
+            for (BlockPos at : spots(level, placed)) if (walked.stream().noneMatch(w -> w.distManhattan(at) <= 3 && Math.abs(w.getY() - at.getY()) <= 2)) wrong.add("nobody gets to " + level.getBlockState(at) + " at " + at.toShortString() + " in " + id);
+        }
+        h.assertTrue(wrong.isEmpty(), wrong.size() + ": " + String.join("; ", wrong.stream().limit(12).toList()));
+        h.succeed();
+    }
+
+    /** The game's own, without the tests'. */
+    private static List<ResourceLocation> places(ServerLevel level) {
+        return level.registryAccess().registryOrThrow(Place.KEY).keySet().stream().sorted().toList();
+    }
+
+    /** A cell of one part, by its own columns. */
+    private static BlockPos at(Plan.Placed placed, int part, int x, int z) {
+        Place.Part of = placed.place().parts().get(part);
+        Frame frame = placed.site().frame();
+        return new BlockPos(frame.x(of.at().getX() + x, of.at().getZ() + z), placed.site().seats()[part] + of.at().getY(), frame.z(of.at().getX() + x, of.at().getZ() + z));
+    }
+
+    /** Where one comes to it: at the end of its first lead, or some blocks before the middle of its front. */
+    private static BlockPos before(ServerLevel level, Plan.Placed placed) {
+        List<BlockPos> line = placed.ways().isEmpty() ? List.of() : placed.ways().getFirst().line();
+        Frame frame = placed.site().frame();
+        int x = line.isEmpty() ? frame.x(frame.wide() / 2, frame.deep() + 4) : line.getLast().getX(), z = line.isEmpty() ? frame.z(frame.wide() / 2, frame.deep() + 4) : line.getLast().getZ();
+        level.getChunk(x >> 4, z >> 4);
+        return new BlockPos(x, top(level, x, z) + 1, z);
+    }
+
+    /** All that is to be searched in a place, and where its monsters come: marked in its templates, or put there by their processors for other mods. */
+    private static List<BlockPos> spots(ServerLevel level, Plan.Placed placed) throws IOException {
+        List<BlockPos> all = new ArrayList<>();
+        int[] drawn = placed.drawn();
+        for (int i = 0; i < drawn.length; i++) {
+            Place.Part part = placed.place().parts().get(i);
+            if (placed.site().seats()[i] == Sites.OUT || part.templates().isEmpty()) continue;
+            Place.Template its = part.templates().get(drawn[i]);
+            List<BlockPos> in = new ArrayList<>();
+            ListTag blocks = level.getStructureManager().getOrCreate(its.id()).save(new CompoundTag()).getList("blocks", Tag.TAG_COMPOUND);
+            for (int k = 0; k < blocks.size(); k++) if (blocks.getCompound(k).getCompound("nbt").getCompound("components").contains("apoc_raid:loot")) {
+                ListTag at = blocks.getCompound(k).getList("pos", Tag.TAG_INT);
+                in.add(new BlockPos(at.getInt(0), at.getInt(1), at.getInt(2)));
+            }
+            if (its.processors().isPresent()) {
+                ResourceLocation id = its.processors().get().unwrapKey().orElseThrow().location();
+                try (Reader file = level.getServer().getResourceManager().openAsReader(id.withPath("worldgen/processor_list/" + id.getPath() + ".json"))) {
+                    for (JsonElement p : JsonParser.parseReader(file).getAsJsonObject().getAsJsonArray("processors")) if (p.getAsJsonObject().has("blocks")) for (JsonElement b : p.getAsJsonObject().getAsJsonArray("blocks"))
+                        in.add(BlockPos.CODEC.parse(JsonOps.INSTANCE, b.getAsJsonObject().get("at")).getOrThrow());
+                }
+            }
+            for (BlockPos p : in) all.add(at(placed, i, p.getX(), p.getZ()).above(p.getY() - part.ground() + 1));
+        }
+        return all;
+    }
+
+    /**
+     * Whether a place is there whole: all its parts stand where the plan has them, on ground without a gap, none of the game's
+     * grass or dirt is in them, under a roof neither, and the land outside comes to their edges.
+     */
+    private static void built(ServerLevel level, Plan.Placed placed, List<String> wrong) {
+        ResourceLocation id = placed.id();
+        int bank = placed.site().bank(), shaped = 0, filled = 0;
+        chunks(placed.box().inflatedBy(bank + 1)).forEach(c -> level.getChunk(c.x, c.z));
+        StructureStart start = level.getChunk(placed.start().x, placed.start().z).getStartForStructure(level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(id));
+        if (start == null || !start.isValid()) {
+            wrong.add(id + " does not begin at " + placed.start());
+            return;
+        }
+        Ground was = Ground.of(Source.of(level));
+        List<BoundingBox> pieces = start.getPieces().stream().map(StructurePiece::getBoundingBox).toList();
+        if (pieces.size() != placed.place().parts().size() + placed.heralds().size()) wrong.add(id + " has " + pieces.size() + " pieces");
+        Rims rims = placed.rims();
+        for (int i = 0; i < placed.site().seats().length; i++) {
+            BoundingBox box = pieces.get(i);
+            if (box.minY() != placed.site().seats()[i] - placed.place().parts().get(i).ground() + 1) wrong.add(id + " has a part at " + box + ", not at " + placed.site().seats()[i]);
+            for (BlockPos p : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+                BlockState state = level.getBlockState(p);
+                if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT)) wrong.add(id + " shows the game's " + state.getBlock() + " at " + p.toShortString());
+            }
+            for (int x = box.minX(); x <= box.maxX(); x++) for (int z = box.minZ(); z <= box.maxZ(); z++) {
+                int land = was.floor(x, z);
+                if (land < box.minY() - 1) filled++;
+                for (int y = Math.max(land + 1, box.minY() - 32); y < box.minY(); y++) if (!level.getBlockState(new BlockPos(x, y, z)).blocksMotion()) wrong.add("a gap under " + id + " at " + x + ", " + y + ", " + z);
+            }
+        }
+        BoundingBox round = placed.box().inflatedBy(bank);
+        for (int x = round.minX(); x <= round.maxX(); x++) for (int z = round.minZ(); z <= round.maxZ(); z++) {
+            int[] range = rims.holds(x, z) ? null : rims.range(x, z, bank);
+            if (range == null) continue;
+            int top = top(level, x, z);
+            BlockState on = level.getBlockState(new BlockPos(x, top, z));
+            if (!level.getFluidState(new BlockPos(x, top + 1, z)).isEmpty() || !on.is(CoverFeature.GROUND) && !on.is(GroundFeature.EARTH)) continue;
+            if (top < range[0] || top > range[1]) wrong.add("beside " + id + " the land is at " + top + " for " + range[0] + " to " + range[1] + " at " + x + ", " + z + ", was at " + was.floor(x, z));
+            if (top != was.floor(x, z)) shaped++;
+        }
+        LOG.info("{} at {}, turned {}: bank {}, {} columns filled under it, {} shaped round it, {} heralds", id, placed.box().getCenter().atY(placed.site().y()).toShortString(), placed.site().frame().turn(), bank, filled, shaped, placed.heralds().size());
+    }
+
+    /** Made from one end and from the other, a place and the land shaped round it are the same; but for leaves and what grows, as anywhere. */
+    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    public static void aPlaceIsTheSameWhicheverChunkIsFirst(GameTestHelper h) {
+        ServerLevel one = TestPlaces.level(h.getLevel().getServer(), TestLand.PLACES), other = TestPlaces.level(h.getLevel().getServer(), TestLand.PLACES_OTHER);
+        List<String> wrong = new ArrayList<>();
+        for (ResourceLocation id : List.of(TestPlaces.SLOPE, TestPlaces.OWN, TestPlaces.WALLED)) {
+            Plan.Placed placed = nearest(one, id);
+            BoundingBox round = placed.box().inflatedBy(Rims.BANK + 2);
+            List<ChunkPos> chunks = chunks(round);
+            chunks.forEach(c -> one.getChunk(c.x, c.z));
+            chunks.reversed().forEach(c -> other.getChunk(c.x, c.z));
+            int same = 0;
+            for (StructurePiece piece : one.getChunk(placed.start().x, placed.start().z).getStartForStructure(one.registryAccess().registryOrThrow(Registries.STRUCTURE).get(id)).getPieces()) {
+                BoundingBox box = piece.getBoundingBox();
+                for (BlockPos at : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+                    BlockState a = one.getBlockState(at), b = other.getBlockState(at);
+                    if (a == b) same++;
+                    else if (a.blocksMotion() && !a.is(Trees.TREES) || b.blocksMotion() && !b.is(Trees.TREES)) wrong.add(id + " has " + a + " and " + b + " at " + at.toShortString());
+                }
+            }
+            // Outside the ground alone: what the game puts into the rock is never the same.
+            for (int x = round.minX(); x <= round.maxX(); x++) for (int z = round.minZ(); z <= round.maxZ(); z++) {
+                BlockPos a = new BlockPos(x, top(one, x, z), z), b = new BlockPos(x, top(other, x, z), z);
+                if (a.equals(b) && (one.getBlockState(a) == other.getBlockState(b) || !one.getBlockState(a).is(CoverFeature.GROUND))) same++;
+                else wrong.add("beside " + id + " the land is " + one.getBlockState(a) + " at " + a.toShortString() + " and " + other.getBlockState(b) + " at " + b.getY());
+            }
+            LOG.info("{} made both ways round: {} blocks alike, {} not", id, same, wrong.size());
+        }
+        h.assertTrue(wrong.isEmpty(), wrong.size() + ": " + String.join("; ", wrong.stream().limit(12).toList()));
+        h.succeed();
+    }
+
+    /** All a place needs besides itself is there: its structure, asked for by the set; its templates, as large as its data has them; and what the other mods and the languages say of it. */
+    @GameTest(template = EMPTY)
+    public static void everyPlaceIsKnownToAll(GameTestHelper h) throws IOException {
+        ServerLevel level = h.getLevel();
+        Registry<Structure> structures = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        List<ResourceLocation> places = places(level);
+        List<String> wrong = new ArrayList<>();
+        ResourceManager files = level.getServer().getResourceManager();
+        for (ResourceLocation id : places) {
+            Place place = level.registryAccess().registryOrThrow(Place.KEY).get(id);
+            Holder<Structure> its = structures.getHolder(id).orElse(null);
+            if (its == null || !(its.value() instanceof PlaceStructure s) || !s.place().equals(id)) {
+                wrong.add(id + " has no structure");
+                continue;
+            }
+            StructureSet set = level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).get(ApocLand.id("places"));
+            if (set == null || set.structures().stream().noneMatch(e -> e.structure().equals(its))) wrong.add("nobody asks where " + id + " begins");
+            boolean small = place.size() == Place.Size.SMALL;
+            for (Map.Entry<String, Boolean> tag : Map.of("apoc_raid:renewed", true, "apoc_ark:unmarked", small, "apoc_ark:unnamed", !small, "apoc_land:under_trees", place.trees() == Place.Trees.UNDER).entrySet())
+                if (its.is(TagKey.create(Registries.STRUCTURE, ResourceLocation.parse(tag.getKey()))) != tag.getValue()) wrong.add(id + (tag.getValue() ? " is not in " : " is in ") + tag.getKey());
+            try (Reader worth = files.openAsReader(ApocLand.id("apoc_raid/loot_value/wild.json"))) {
+                if (!JsonParser.parseReader(worth).getAsJsonObject().getAsJsonObject("structures").has(id.toString())) wrong.add("nothing says how much there is to find in " + id);
+            }
+            for (String lang : List.of("en_us", "zh_cn")) try (Reader told = new InputStreamReader(PlaceGameTests.class.getResourceAsStream("/assets/apoc_land/lang/" + lang + ".json"), StandardCharsets.UTF_8)) {
+                if (!JsonParser.parseReader(told).getAsJsonObject().has("structure.apoc_land." + id.getPath())) wrong.add(id + " has no name in " + lang);
+            }
+            for (Place.Part part : place.parts()) for (Place.Template t : part.templates()) {
+                Vec3i size = level.getStructureManager().get(t.id()).map(StructureTemplate::getSize).orElse(Vec3i.ZERO);
+                if (size.getX() != part.wide() || size.getZ() != part.deep()) wrong.add(t.id() + " is " + size.toShortString() + ", not " + part.wide() + " by " + part.deep());
+            }
+            for (Place.Herald herald : place.heralds()) if (level.getStructureManager().get(herald.piece()).isEmpty()) wrong.add("there is no " + herald.piece());
+        }
+        LOG.info("places of the wild: {}", places);
+        h.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         h.succeed();
     }
 

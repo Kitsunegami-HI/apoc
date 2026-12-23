@@ -29,7 +29,7 @@ public final class Trees {
     public static final int REACH = 5;
 
     /** All that trees are of. */
-    static final TagKey<Block> TREES = TagKey.create(Registries.BLOCK, ApocLand.id("trees"));
+    public static final TagKey<Block> TREES = TagKey.create(Registries.BLOCK, ApocLand.id("trees"));
 
     private Trees() {}
 
