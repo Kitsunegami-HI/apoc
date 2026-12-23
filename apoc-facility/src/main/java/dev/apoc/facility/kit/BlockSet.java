@@ -25,7 +25,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * A set of the kit's blocks: registers each with its item, in the order they are to stand in their creative mode tab. None
- * drops anything, and nothing spawns on what is not a whole block of a building.
+ * drops anything but the ground, and nothing spawns on what is not a whole block of a building.
  */
 public final class BlockSet {
     private final DeferredRegister.Blocks blocks = DeferredRegister.createBlocks(ApocFacility.MODID);

@@ -14,6 +14,7 @@ import dev.apoc.facility.kit.PropBlock;
 import dev.apoc.facility.kit.SixWayBlock;
 import dev.apoc.facility.kit.Stuff;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
@@ -231,9 +232,9 @@ public final class TownBlocks {
     public static final DeferredBlock<TownLeavesBlock> GARDEN_HEDGE = TOWN.add("garden_hedge", () -> new TownLeavesBlock(MapColor.PLANT));
     public static final DeferredBlock<AxisBlock> TOWN_TRUNK = TOWN.add("town_trunk", () -> new AxisBlock("town_trunk", BlockSet.thing(Stuff.TIMBER, MapColor.PODZOL)));
     public static final DeferredBlock<TownGroundBlock> TOWN_TURF = TOWN.add("town_turf",
-            () -> new TownGroundBlock(BlockBehaviour.Properties.of().mapColor(MapColor.GRASS).strength(0.6f).sound(SoundType.GRASS).noLootTable()));
+            () -> new TownGroundBlock(BlockBehaviour.Properties.of().mapColor(MapColor.GRASS).strength(0.6f).sound(SoundType.GRASS), Blocks.DIRT, false));
     public static final DeferredBlock<TownGroundBlock> TOWN_SOIL = TOWN.add("town_soil",
-            () -> new TownGroundBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DIRT).strength(0.5f).sound(SoundType.GRAVEL).noLootTable()));
+            () -> new TownGroundBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DIRT).strength(0.5f).sound(SoundType.GRAVEL), Blocks.DIRT, false));
     public static final DeferredBlock<PropBlock> CONCRETE_RUBBLE = TOWN.prop("concrete_rubble", Stuff.RUBBLE, MapColor.STONE, Look.SIZE);
     public static final DeferredBlock<SixWayBlock> REBAR_BURST = TOWN.add("rebar_burst",
             () -> new SixWayBlock("rebar_burst", BlockSet.thing(Stuff.STEEL, MapColor.COLOR_BROWN)));

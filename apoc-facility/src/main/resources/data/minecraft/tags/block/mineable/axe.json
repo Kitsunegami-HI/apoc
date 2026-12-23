@@ -40,6 +40,10 @@
     "apoc_facility:magazine_rack",
     "apoc_facility:izakaya_counter",
     "apoc_facility:bar_stool",
-    "apoc_facility:helm_wheel"
+    "apoc_facility:helm_wheel",
+    "apoc_facility:bare_trunk",
+    "apoc_facility:bare_branch",
+    "apoc_facility:charred_trunk",
+    "apoc_facility:charred_branch"
   ]
 }
