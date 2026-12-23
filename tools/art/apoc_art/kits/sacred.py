@@ -298,7 +298,7 @@ def hewn(green: float = .5, base: float = .43, key='stone', foot: float = 5, lic
         spot = p.f(2.6, key, 'spot', octaves=1)
         where = step(p.f(11, key, 'where', octaves=2), .62 - .2 * lichen, .8 - .2 * lichen)
         p.lay(PALE, step(spot, .77, .81) * where * .8, .35 + mid * .5)
-        f = p.f(5.5, key, 'moss', octaves=4, rough=.55) * .62 + .3 * max(0, up) + .3 * np.clip(p.dark, 0, .8) + .26 * step(y, foot, 0) - .1 * max(0, -up) * 2 - p.rim * .05
+        f = p.f(5.5, key, 'moss', octaves=4, rough=.55) * .62 + .3 * max(0, up) + .3 * np.clip(p.dark, 0, .8) + (.26 * step(y, foot, 0) if foot else 0) - .1 * max(0, -up) * 2 - p.rim * .05
         moss(p, f, .95 - .6 * green, key)
     return on
 
@@ -690,7 +690,7 @@ class Lantern:
         at_ = lambda n, r, y: np.array((r * math.cos(math.pi / 6 * n), y, r * math.sin(math.pi / 6 * n)))
         a, b, d = at_(2 * i, 8.0, 3.0), at_(2 * i + 1, 6.72, 1.6), at_(2 * i + 2, 8.0, 3.0)
         for n, (p, q) in enumerate(((a, b), (b, d))):
-            sprig(self.s, p, q, down, .9, shag(1.8, (key, n), 0, -.1), ('fringe', i, n), detail=1)
+            sprig(self.s, p, q, down, .9, shag(1.8, (key, n), 0, -.17), ('fringe', i, n), detail=1)
 
 
 @makes('stone_lantern')
@@ -837,7 +837,7 @@ def _figure(name: str) -> Carved:
             s.loft(bodied(((14.0, 1.5, 8.1), (15.1, 2.4, 8.0), (16.9, 2.9, 8.0), (19.0, 2.5, 8.1), (20.4, 1.05, 8.2)), .95), 'hewn', face_, (False, True), sharp=(0, 0), detail=2, ends=.5, name='head')
         s.loft([[(x, y, z) for x, y in disc] for z in (11.8, 10.7)], 'hewn', hewn(green - .1, .47, (name, 'halo'), foot=0), sharp=(0, 1), name='halo')
         if name == 'bib': bib(s, woven(BIB, name, .5, 9.0, scallop=2.2), 9.0)
-        if name == 'new_bib': bib(s, woven(LINEN, name, foot=8.9, clean=True, stitched='#a2453a'), 8.9)
+        if name == 'new_bib': bib(s, woven(LINEN, name, foot=8.9, clean=True, stitched='#96463b'), 8.9)
         if name == 'cap':
             bib(s, woven(ROSE, name, .6, 9.5, hem=CLOTH), 9.5)
             knit = lambda p: (woven(WOOL, 'knit', .45)(p), p.lift(-step(np.sin(p.at[..., 1] * math.pi * 1.5), .2, .7) * .07), p.lay(CLOTH, step(np.abs(p.at[..., 1] - 18.4), .75, .55) * .8, .4))
