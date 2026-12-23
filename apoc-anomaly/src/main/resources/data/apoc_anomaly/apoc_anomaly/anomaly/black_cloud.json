@@ -1,7 +1,7 @@
 {
   "behaviour": {
     "type": "apoc_anomaly:black_cloud",
-    "companions": 8
+    "companions": 16
   },
   "shape": {
     "form": "ball",

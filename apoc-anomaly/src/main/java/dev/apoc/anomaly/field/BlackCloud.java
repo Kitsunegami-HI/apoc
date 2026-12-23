@@ -32,12 +32,12 @@ import org.slf4j.Logger;
  *
  * <p>Without an exit it does nothing. It never takes anybody out of their level.
  *
- * @param companions the companions on duty of a player who goes through come along from within this many blocks of them:
- *                   they never teleport by themselves, and there is no other way there
+ * @param companions the companions on duty of a player who goes through come along from within this many blocks of them,
+ *                   as far back as the last of a full squad walks in a file: there is no other way there
  */
 public record BlackCloud(float companions) implements Behaviour {
     public static final MapCodec<BlackCloud> TYPE = RecordCodecBuilder.mapCodec(i -> i.group(
-            Codec.floatRange(0, 32).optionalFieldOf("companions", 8f).forGetter(BlackCloud::companions)
+            Codec.floatRange(0, 32).optionalFieldOf("companions", 16f).forGetter(BlackCloud::companions)
     ).apply(i, BlackCloud::new));
     private static final Logger LOG = LogUtils.getLogger();
     /** Another cloud this near an exit is the one that whoever comes out there may be standing in. */

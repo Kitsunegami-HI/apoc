@@ -9,6 +9,7 @@ import dev.apoc.companion.brain.Job;
 import dev.apoc.companion.brain.Leader;
 import dev.apoc.companion.brain.SquadBrain;
 import dev.apoc.companion.brain.SquadBrains;
+import dev.apoc.companion.brain.Terrain;
 import dev.apoc.lib.service.MedicalApi;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -43,6 +44,8 @@ public final class Body {
     static final double ARRIVE = 0.6, SETTLE = 0.3, NEAR_ENOUGH = 1.25;
     /** Further than this from her spot she runs, whatever else (blocks); further than this from her place, she may run. */
     static final double CATCH_UP = 12, WELL_BEHIND = 6;
+    /** This far from her place in his formation (level with the ground) she has been left behind. */
+    static final double LEFT_BEHIND = 16;
     /**
      * How far a mob goes in a tick on level ground once up to speed, over the square of its speed (its movement speed
      * times its navigation's modifier, counted twice: as the input and as the push), from vanilla's friction (0.6 × 0.91)
@@ -292,7 +295,7 @@ public final class Body {
         // He has turned back (goes against the way his formation faces, which turns after him a round at a time): the
         // places swing round him through where he is going. She stays where she is, out of his way, until they are round.
         if (j.kind() == Job.Kind.FORMATION && leader != null && leader.onTheMove() && leader.going().dot(leader.travel()) < 0
-                && flat(her.position(), j.anchor()) < 16) {
+                && flat(her.position(), j.anchor()) < LEFT_BEHIND) {
             her.getNavigation().stop();
             why = "he turned back";
             lookOnTheWay(j, now);
@@ -307,8 +310,8 @@ public final class Body {
         Vec3 ahead = following ? place.add(leader.travel().scale(leader.speed() * LEAD)) : place;
         // Prefer the player's route to a distant flank after a failed path or a large separation.
         if (j.kind() == Job.Kind.FORMATION && leader != null && leader.at() != null
-                && flat(her.position(), place) >= 16 && flat(her.position(), leader.at()) >= 12) {
-            Vec3 via = fails > 0 || flat(her.position(), leader.at()) >= 32 ? leader.waypoint(her.position()) : null;
+                && flat(her.position(), place) >= LEFT_BEHIND && flat(her.position(), leader.at()) >= 12) {
+            Vec3 via = fails > 0 || flat(her.position(), leader.at()) >= 32 ? leader.waypoint(her.position(), this::footing) : null;
             ahead = via != null ? via : leader.at().lerp(place, .35);
         }
         String bad = spot == null || brain == null ? null : Spots.why(her, brain, Vec3.atBottomCenterOf(spot), tight(j) ? Spots.TIGHT : Spots.APART);
@@ -390,6 +393,12 @@ public final class Body {
         if (brain != null) brain.board().claim(her.getUUID(), Vec3.atBottomCenterOf(found));
     }
 
+    /** Whether there is ground to stand on at {@code p}, a point he went through (in the block above it, off a slab or a carpet). */
+    private boolean footing(Vec3 p) {
+        BlockPos at = BlockPos.containing(p);
+        return Terrain.standable(her, at) || Terrain.standable(her, at.above());
+    }
+
     private void go(Vec3 to, double speed, long now) {
         // No way is made from the air (put there, or falling): first she lands.
         if (now < retryAt || !her.onGround() && !her.isInWater()) return;
@@ -404,10 +413,12 @@ public final class Body {
                     || path.getEndNode().distanceTo(target) > 1.5F && path.getEndNode().distanceTo(target) >= Math.sqrt(her.blockPosition().distSqr(target)) - 1);
             if (none) {
                 boolean follow = job != null && job.kind() == Job.Kind.FORMATION;
-                retryAt = now + (follow || job != null && job.urgent() ? NO_PATH / 4 : NO_PATH);
+                // Left behind, she never gives him up. Near her place, one she cannot get to is not hers for a while: there are others.
+                boolean behind = follow && flat(her.position(), job.anchor()) >= LEFT_BEHIND;
+                retryAt = now + (behind || job != null && job.urgent() ? NO_PATH / 4 : NO_PATH);
                 if (follow) pickedAt = Long.MIN_VALUE / 2;
                 fails = Math.min(TRIES, fails + 1);
-                if (fails >= TRIES && job != null && !follow) {
+                if (fails >= TRIES && job != null && !behind) {
                     SquadBrains.unreachable(her, job);
                     fails = 0;
                 }

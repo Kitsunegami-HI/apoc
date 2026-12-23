@@ -58,7 +58,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
  *
  * <ul>
  *   <li>the companions they have taken on ({@link CompanionQuery#ownerOf}) that are on duty (lib 1.25.0): leaving an ark
- *   dimension, all who can go, wherever in it; from anywhere else, those within {@value #FOLLOW_RANGE} blocks;</li>
+ *   dimension, all who can go, wherever in it; from anywhere else, those within {@value #SQUAD_RANGE} blocks, as far back
+ *   as the last of a full squad walks in a file;</li>
  *   <li>one pet: the nearest other entity in {@code #apoc:companion} that the player owns, within
  *   {@value #FOLLOW_RANGE} blocks and following them: on their lead, or else neither told to sit nor kept to a home area
  *   (a maid in home mode);</li>
@@ -87,7 +88,7 @@ public final class Companions {
     public static final ResourceLocation ISSUER = ApocArk.id("companion");
     /** What may be led aboard as cabin livestock: {@code #apoc_ark:cabin_livestock}. */
     public static final TagKey<EntityType<?>> CABIN_LIVESTOCK = TagKey.create(Registries.ENTITY_TYPE, ApocArk.id("cabin_livestock"));
-    static final double FOLLOW_RANGE = 8, LEASH_RANGE = 10;
+    static final double FOLLOW_RANGE = 8, SQUAD_RANGE = 16, LEASH_RANGE = 10;
     private static final int PERMIT_TICKS = 20;
 
     /** Who is coming along, by player, gathered on the tick they left. */
@@ -165,7 +166,7 @@ public final class Companions {
         CompanionQuery query = CompanionQuery.get();
         boolean ark = ArkConfig.rules().isArk(player.level().dimension());
         return query.onDutyOf(player.getUUID()).stream().map(player.serverLevel()::getEntity)
-                .filter(e -> e != null && player.getUUID().equals(query.ownerOf(e)) && !query.countedDead(e.getUUID()) && (ark ? able(e) : isFollowing(e, player)))
+                .filter(e -> e != null && player.getUUID().equals(query.ownerOf(e)) && !query.countedDead(e.getUUID()) && (ark ? able(e) : isFollowing(e, player, SQUAD_RANGE)))
                 .sorted(Comparator.comparingDouble(e -> e.distanceToSqr(player))).toList();
     }
 
@@ -187,24 +188,24 @@ public final class Companions {
     /** The nearest pet of {@code player}'s that is following them: a companion, but none they have taken on ({@link #hires}). */
     public static Optional<Entity> follower(ServerPlayer player) {
         AABB around = player.getBoundingBox().inflate(FOLLOW_RANGE);
-        return player.level().getEntities(player, around, e -> isFollowing(e, player) && CompanionQuery.get().ownerOf(e) == null).stream()
+        return player.level().getEntities(player, around, e -> isFollowing(e, player, FOLLOW_RANGE) && CompanionQuery.get().ownerOf(e) == null).stream()
                 .min(Comparator.comparingDouble(e -> e.distanceToSqr(player)));
     }
 
     /**
-     * Whether {@code entity} is a companion of {@code player}'s following them. One off duty never is (lib 1.25.0
+     * Whether {@code entity} is a companion of {@code player}'s following them, within {@code range} blocks. One off duty never is (lib 1.25.0
      * {@code CompanionQuery#onDuty}). One on their lead is, whatever else:
      * vanilla keeps a leashed mob to an area round its holder ({@code restrictTo}), which would otherwise read as a home
      * area. Off the lead, it must not be told to sit nor kept to a home area (a maid in home mode).
      */
-    static boolean isFollowing(Entity entity, ServerPlayer player) {
+    static boolean isFollowing(Entity entity, ServerPlayer player, double range) {
         if (!entity.isAlive() || !entity.getType().is(ApocTags.Entities.COMPANION)) return false;
         if (!(entity instanceof OwnableEntity owned) || !player.getUUID().equals(owned.getOwnerUUID())) return false;
         // Carried on a shoulder (one down), his or anyone's: she comes as carried, if at all, not as his follower.
         if (entity.getVehicle() instanceof net.minecraft.world.entity.player.Player) return false;
         // Off duty (lib 1.25.0; her owner's choice on the integrated screen) she stays where she is, lead or no lead.
         if (!CompanionQuery.get().onDuty(entity.getUUID())) return false;
-        if (entity.distanceToSqr(player) > FOLLOW_RANGE * FOLLOW_RANGE) return false;
+        if (entity.distanceToSqr(player) > range * range) return false;
         if (entity instanceof Leashable leashable && leashable.getLeashHolder() == player) return true;
         if (entity instanceof TamableAnimal tamed && tamed.isOrderedToSit()) return false;
         return !(entity instanceof Mob mob && mob.hasRestriction());
