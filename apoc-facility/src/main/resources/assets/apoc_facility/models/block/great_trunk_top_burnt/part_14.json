@@ -3,7 +3,7 @@
   "loader": "apoc_fx:kit",
   "textures": {"particle": "apoc_facility:block/great_trunk_top_burnt", "all": "apoc_facility:block/great_trunk_top_burnt"},
   "quads": [
-    {"texture": "#all", "points": [[15.2, 0, 12.6148, 8.05, 4.0641], [15.2, 0, 3.3852, 8.9652, 3.8936], [13.2834, 12, 1.8001, 8.9652, 2.1429], [13.2834, 12, 10.9703, 8.0559, 2.3123]], "shade": false}
+    {"texture": "#all", "points": [[15.2, 0, 12.6148, 6.7, 13.9213], [15.2, 0, 3.3852, 7.6152, 13.7507], [13.2834, 12, 1.8001, 7.6152, 12], [13.2834, 12, 10.9703, 6.7059, 12.1694]], "shade": false}
   ],
   "ambientocclusion": false
 }

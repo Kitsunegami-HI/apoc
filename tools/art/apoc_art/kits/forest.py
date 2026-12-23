@@ -4,6 +4,8 @@ A great tree is a skin over a net of corners ({@link Grown#face}). Its bark is p
 of that, at 32 texels to a block however it lies; so the furrows run from the roots into the trunk and on into the top. Light, damp and moss are not on the
 unrolled bark but are laid on face by face, by where a place is and which way it looks ({@link Place}). The game gives none of it a shade by side: sixteen
 sides would come out as four, and the trunk as a box.
+
+MISSING: cedar_trunk and a bough in the cedar's bark (they come later). Until then town_trunk and town_branch go on from great_trunk_top; they are greyer.
 """
 from __future__ import annotations
 
@@ -24,8 +26,8 @@ from .land import apart
 from .nature import Growth, icon
 
 CRUST = Tone('#3a3d33', '#4d5145', '#64695b', '#7c8171', '#969a88', of='moss')                    # dry grey moss
-CEDAR = Tone('#241b17', '#392c25', '#524036', '#6b5548', '#85705f', '#a08b79', of='wood')
-INNER = Tone('#33221a', '#4c3327', '#654637', '#7d5c4a', '#927261', of='wood')                    # where a strip has come off: redder, younger
+CEDAR = Tone('#251d17', '#3a2e25', '#544437', '#6e5b4a', '#887461', '#a38f7b', of='wood')
+INNER = Tone('#34251b', '#4e382a', '#684c3a', '#80634d', '#957963', of='wood')                    # where a strip has come off: redder, younger
 ROT = Tone('#29211a', '#413328', '#5a4838', '#756049', '#91795f', of='wood')                          # the wood inside
 WEATHER = Tone('#5b554b', '#78715f', '#948c7a', of='wood')
 SILVER = Tone('#35312b', '#4d483f', '#676156', '#807a6d', '#999385', '#aea899', of='wood')
@@ -37,7 +39,7 @@ SCAR = Tone('#2c211b', '#443329', '#5f493b', '#776050', of='wood')
 HEMP = Tone('#3b3427', '#574d3a', '#756a51', '#92866a', '#aca083', of='straw')
 PAPER = Tone('#7d796b', '#a09b8a', '#bdb8a6', '#d0cbb9', of='paper')
 FRESH = Tone('#4d3f30', '#6c5a46', '#8b765d', '#a69076', '#bba68c', of='wood')                      # sawn not long ago
-HEART = Tone('#402c22', '#5b4132', '#765645', '#8d6c58', '#a08069', of='wood')
+HEART = Tone('#3e2d22', '#594333', '#745846', '#8a6e5a', '#9e826b', of='wood')
 EARTH = Tone('#26221b', '#393329', '#4d4538', '#635a49', of='soil')
 FROND = Tone('#242918', '#363f23', '#4d5635', '#646f4b', '#7d8660', '#989e78', of='leaf')
 WITHER = Tone('#2d271a', '#453c28', '#5e5338', '#796c4b', '#94875f', of='leaf')
@@ -875,11 +877,12 @@ def great_trunk_top(k):
         r = np.random.default_rng(seed_of('great_trunk_top', kind))
         a = np.arange(SIDES) / SIDES * 2 * math.pi - math.pi * (1 if kind == 'dead' else 1.5)
         tall = 31 + 28 * np.clip(np.cos(a), 0, 1) ** 2 + 7 * np.clip(np.cos(3 * a + 1), 0, 1) + r.uniform(-7, 5, SIDES)
+        tall = np.where(np.arange(SIDES) % 4 == 0, tall, np.minimum(tall, 50 - 5 * (np.arange(SIDES) % 4 == 2)))      # none of it in the uppermost corners: branches and leaves may be there
         rings = [ring(FLAT - lumps(r, much), y, (24, 24)) for y, much in ((0, 0), (12, 2.4), (23, 3))]
         shell(s, rings, [128, 104, 82], coat[kind], 'bark')
         snag(s, rings[-1], 82, coat[kind], rotten(tn, .55 if kind == 'dead' else .5), np.clip(tall, 30, 63), np.random.default_rng(seed_of('snag', kind)))
     for s in looks.values(): s.bake()
-    k.big('great_trunk_top', (3, 4, 3), None, states=looks, shape=[(0, 0, 16, 48, 28, 32), (16, 0, 0, 32, 28, 48), (6, 0, 6, 42, 28, 42), (10, 28, 10, 38, 44, 38), (15, 44, 15, 33, 62, 33)],
+    k.big('great_trunk_top', (3, 4, 3), None, states=looks, shape=[(0, 0, 16, 48, 28, 32), (16, 0, 0, 32, 28, 48), (6, 0, 6, 42, 28, 42), (10, 28, 10, 38, 44, 38), (16, 44, 16, 32, 62, 32)],
           hollow=True)
 
 
@@ -1037,7 +1040,7 @@ def great_stump(k):
                 dx, dy = (p.x - x_) * math.cos(turn) + (p.y - y_) * math.sin(turn), -(p.x - x_) * math.sin(turn) + (p.y - y_) * math.cos(turn)
                 m = step(np.maximum(np.abs(dx) / long, np.abs(dy) / wide), 1.05, .95)
                 p.lift(-np.clip(np.roll(m, (3, 2), (0, 1)) - m, 0, 1) * .12, flat=True)
-                p.lay(FRESH if g.random() < .7 else HEART, m, np.clip(g.uniform(.4, .95) + dy / wide * .12, 0, 1))
+                p.lay(FRESH, m, np.clip(g.uniform(.42, .98) + dy / wide * .12, 0, 1))
                 there = np.maximum(there, m)
             shaded(p, np.full(c.x.shape, .92))
             p.cut(1 - there)
