@@ -228,6 +228,10 @@ public final class CarryScenes {
         SHOTS.add(new Shot("shop_front", p -> {}, new View(-1.2, 1.5, 2.1), 30));
         SHOTS.add(new Shot("shop_back", p -> {}, new View(-1.2, 1.7, -2.1), 30));
         SHOTS.add(new Shot("shop_right", p -> {}, new View(2.4, 1.5, 0.0), 30));
+        SHOTS.add(new Shot("beach_left", p -> outfit(p, Outfit.BEACH), new View(-2.4, 1.5, 0.0), 40));
+        SHOTS.add(new Shot("beach_front", p -> {}, new View(-1.2, 1.5, 2.1), 30));
+        SHOTS.add(new Shot("swim_left", p -> outfit(p, Outfit.SWIM), new View(-2.4, 1.5, 0.0), 40));
+        SHOTS.add(new Shot("swim_back", p -> {}, new View(-1.2, 1.7, -2.1), 30));
         SHOTS.add(new Shot("first_person", p -> outfit(p, Outfit.FIELD), null, 30));
         SHOTS.add(new Shot("on_bed", CarryScenes::lay, new View(1.6, 2.3, -0.4, 0, 0.6, 1.5), 100));
         SHOTS.add(new Shot("put_down", CarryScenes::pickUpAgain, new View(-1.4, 2.2, 2.2, -0.8, 0.3, 0), 140));

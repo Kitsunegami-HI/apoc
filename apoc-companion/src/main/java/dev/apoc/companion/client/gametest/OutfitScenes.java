@@ -1,0 +1,375 @@
+package dev.apoc.companion.client.gametest;
+
+import com.mojang.logging.LogUtils;
+import dev.apoc.companion.ApocCompanion;
+import dev.apoc.companion.CompanionEntity;
+import dev.apoc.companion.Doing;
+import dev.apoc.companion.Outfit;
+import dev.apoc.companion.client.hub.HubScreen;
+import dev.apoc.companion.recruit.Recruiting;
+import dev.apoc.gear.Gear;
+import dev.apoc.gear.GearSlot;
+import dev.apoc.ui.client.UiButton;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import net.minecraft.FileUtil;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.tutorial.TutorialSteps;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import org.slf4j.Logger;
+
+/**
+ * Development only (not in the jar): the four companions in their swimwear, photographed ({@code ./gradlew
+ * :apoc-companion:runClient -PcompanionScenes=outfits -PcompanionWith=apoc-guns,apoc-medical}, for the guns and armour, and
+ * for lying down). Each picture is the four side by side (千两, 猫屋敷, 琴葉, 狐坂 茜) in one outfit: bare, in armour, with a rig
+ * and backpack, in all of it, holding, aiming and reloading a gun, bandaging, seated, swimming, walking, running and down;
+ * then the list of outfits on her equipment screen and on the companions tab, before and after one is picked. Pictures go to
+ * {@code screenshots/apoc-companion_outfits_<shot>.png}; the client quits after the last.
+ */
+@EventBusSubscriber(modid = ApocCompanion.MODID, value = Dist.CLIENT)
+public final class OutfitScenes {
+    private static final Logger LOG = LogUtils.getLogger();
+    private static final boolean ENABLED = "outfits".equals(System.getProperty("apoc.companion.scenes"));
+    private static final Minecraft MC = Minecraft.getInstance();
+    private static final double GROUND = -60, SPACING = 1.25, OFF = 3.6;
+    /** Between two rows, and from a row to the wall behind it, which hides the next; and between the outfits' columns. */
+    private static final int ROWS = 10, WALL = 4, COLUMNS = 24;
+    private static final List<String> WHO = List.of("senryou", "nekoyashiki", "kotoba", "kosaka_akane");
+
+    /** What the four do in a row, its views ({@code front}, {@code side}, {@code back}, {@code top}), and what they wear. */
+    private record Pose(String name, List<String> views, Map<Object, String> gear, Consumer<CompanionEntity> set) {}
+
+    /**
+     * A picture: the camera, what is done first on the server, and on the client {@code clientAt} ticks in; taken at
+     * {@code at} ticks. {@code gui}: a screen's.
+     */
+    private record Shot(String name, double x, double y, double z, float yaw, float pitch, Consumer<ServerPlayer> before, Runnable client, int clientAt, int at,
+                        boolean gui) {}
+
+    private static final List<Shot> SHOTS = new ArrayList<>();
+    /** Those that go towards the camera, each tick by so much. */
+    private static final Map<CompanionEntity, Double> GOING = new java.util.concurrent.ConcurrentHashMap<>();
+    private static int stage = -3, ticks;
+
+    private OutfitScenes() {}
+
+    @SubscribeEvent
+    static void tick(ClientTickEvent.Post event) {
+        if (!ENABLED) return;
+        ticks++;
+        switch (stage) {
+            case -3 -> {
+                if (MC.screen instanceof AccessibilityOnboardingScreen) {
+                    MC.options.onboardAccessibility = false;
+                    MC.options.save();
+                    MC.setScreen(new TitleScreen());
+                } else if (MC.screen instanceof TitleScreen) {
+                    MC.getLanguageManager().setSelected("zh_cn");
+                    MC.reloadResourcePacks();
+                    next(-2);
+                }
+            }
+            case -2 -> {
+                if (ticks < 5 || MC.getOverlay() != null || !(MC.screen instanceof TitleScreen)) return;
+                MC.getWindow().setWindowed(1280, 800);
+                MC.options.guiScale().set(3);
+                MC.resizeDisplay();
+                createWorld();
+                next(-1);
+            }
+            case -1 -> {
+                if (MC.player == null || MC.getSingleplayerServer() == null || ticks < 20) return;
+                MC.getTutorial().setStep(TutorialSteps.NONE);
+                MC.options.pauseOnLostFocus = false;
+                onServer(OutfitScenes::setUp);
+                next(0);
+            }
+            default -> {
+                onServer(p -> GOING.forEach((c, by) -> c.setPos(c.getX(), c.getY(), c.getZ() - by)));
+                if (stage >= SHOTS.size()) {
+                    if (ticks > 20) MC.stop();
+                    return;
+                }
+                Shot shot = SHOTS.get(stage);
+                if (ticks == 1) {
+                    MC.options.hideGui = !shot.gui();
+                    // Near enough to see a seam; a screen at the size it is laid out for.
+                    MC.options.fov().set(shot.gui() ? 70 : 46);
+                    int wide = shot.gui() ? 1280 : 1600;
+                    if (MC.getWindow().getWidth() != wide) {
+                        MC.getWindow().setWindowed(wide, wide * 5 / 8);
+                        MC.resizeDisplay();
+                    }
+                    onServer(p -> {
+                        p.setGameMode(shot.gui() ? GameType.CREATIVE : GameType.SPECTATOR);
+                        p.getAbilities().flying = true;
+                        p.onUpdateAbilities();
+                        p.teleportTo(p.serverLevel(), shot.x(), shot.y() - p.getEyeHeight(), shot.z(), shot.yaw(), shot.pitch());
+                        shot.before().accept(p);
+                    });
+                }
+                if (ticks == shot.clientAt()) shot.client().run();
+                if (ticks < shot.at()) return;
+                Screenshot.grab(MC.gameDirectory, "apoc-companion_outfits_" + shot.name() + ".png", MC.getMainRenderTarget(),
+                        m -> LOG.info("outfit scenes: {}", m.getString()));
+                if (stage + 1 >= SHOTS.size() || !SHOTS.get(stage + 1).name().endsWith("_after")) {
+                    if (MC.screen != null && MC.player != null) MC.player.closeContainer();
+                    MC.setScreen(null);
+                }
+                next(stage + 1);
+            }
+        }
+    }
+
+    private static void next(int s) {
+        GOING.clear();
+        stage = s;
+        ticks = 0;
+    }
+
+    private static void onServer(Consumer<ServerPlayer> task) {
+        MinecraftServer server = MC.getSingleplayerServer();
+        if (server == null || MC.player == null) return;
+        server.execute(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayer(MC.player.getUUID());
+            if (player != null) task.accept(player);
+        });
+    }
+
+    private static List<Pose> poses() {
+        Map<Object, String> armour = Map.of(EquipmentSlot.HEAD, "apoc_guns:6b47_helmet", EquipmentSlot.CHEST, "apoc_guns:plate_carrier"),
+                rig = Map.of(EquipmentSlot.HEAD, "apoc_guns:steel_helmet", GearSlot.RIG, "apoc_gear:d3crm_rig", GearSlot.BACKPACK, "apoc_gear:hiking_pack",
+                        GearSlot.FACE, "apoc_gear:half_respirator", GearSlot.EYES, "apoc_gear:tactical_goggles"),
+                iron = Map.of(EquipmentSlot.HEAD, "minecraft:iron_helmet", EquipmentSlot.CHEST, "minecraft:iron_chestplate",
+                        EquipmentSlot.LEGS, "minecraft:iron_leggings", EquipmentSlot.FEET, "minecraft:iron_boots"),
+                all = Map.of(EquipmentSlot.HEAD, "apoc_guns:6b47_helmet", EquipmentSlot.CHEST, "apoc_guns:plate_carrier",
+                        EquipmentSlot.LEGS, "apoc_guns:combat_pants_black", EquipmentSlot.FEET, "apoc_guns:combat_boots_black",
+                        GearSlot.RIG, "apoc_gear:d3crm_rig", GearSlot.BACKPACK, "apoc_gear:hiking_pack");
+        List<String> round = List.of("front", "side", "back"), sides = List.of("front", "side");
+        return List.of(
+                new Pose("bare", round, Map.of(), c -> {}),
+                new Pose("armour", round, armour, c -> {}),
+                new Pose("rig", round, rig, c -> {}),
+                new Pose("iron", sides, iron, c -> {}),
+                new Pose("all", round, all, c -> gun(c, "tacz:ak47", Doing.Gun.LOWERED)),
+                new Pose("aim", sides, Map.of(), c -> gun(c, "tacz:ak47", Doing.Gun.AIM)),
+                new Pose("crouch", sides, Map.of(), c -> {
+                    gun(c, "tacz:glock_17", Doing.Gun.AIM);
+                    c.setStance(Doing.Stance.CROUCH);
+                }),
+                new Pose("prone", List.of("front", "top"), Map.of(), c -> {
+                    gun(c, "tacz:ak47", Doing.Gun.AIM);
+                    c.setStance(Doing.Stance.PRONE);
+                }),
+                new Pose("reload", sides, Map.of(), c -> gun(c, "tacz:ak47", Doing.Gun.HOLD)),
+                new Pose("medkit", sides, Map.of(), c -> {}),
+                new Pose("seated", sides, Map.of(), c -> {
+                    // On something that has its rider sit as a ferry's bench does, and is not drawn.
+                    Entity seat = EntityType.INTERACTION.create(c.level());
+                    seat.moveTo(c.position());
+                    c.level().addFreshEntity(seat);
+                    c.startRiding(seat, true);
+                }),
+                new Pose("swimming", List.of("front", "side"), Map.of(), c -> {}),
+                new Pose("walk", sides, Map.of(), c -> {}),
+                new Pose("run", sides, Map.of(), c -> {}),
+                new Pose("down", List.of("front", "top"), Map.of(), c -> {}));
+    }
+
+    private static void gun(CompanionEntity c, String id, Doing.Gun hold) {
+        Item item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("tacz:modern_kinetic_gun")).orElse(null);
+        if (item == null) return;
+        ItemStack gun = new ItemStack(item);
+        CustomData.update(DataComponents.CUSTOM_DATA, gun, t -> t.putString("GunId", id));
+        c.setItemSlot(EquipmentSlot.MAINHAND, gun);
+        c.setGun(hold);
+    }
+
+    private static void setUp(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        level.setDayTime(6000);
+        SHOTS.add(new Shot("ready", 0, GROUND + 1, -OFF, 0, 0, p -> {}, () -> {}, 1, 60, false));
+        List<Outfit> outfits = List.of(Outfit.BEACH, Outfit.SWIM);
+        List<Pose> poses = poses();
+        for (int o = 0; o < outfits.size(); o++) {
+            for (int i = 0; i < poses.size(); i++) row(level, outfits.get(o), poses.get(i), COLUMNS * o, ROWS * i);
+        }
+        screens(level, -40);
+    }
+
+    private static void row(ServerLevel level, Outfit outfit, Pose pose, int x, int z) {
+        for (int wx = x - 8; wx <= x + 8; wx++) {
+            for (int y = 0; y < 5; y++) level.setBlockAndUpdate(new BlockPos(wx, (int) GROUND + y, z + WALL), Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState());
+        }
+        boolean water = pose.name().equals("swimming"), goes = pose.name().equals("walk") || pose.name().equals("run");
+        if (water) {
+            for (BlockPos p : BlockPos.betweenClosed(new BlockPos(x - 5, (int) GROUND - 2, z - 4), new BlockPos(x + 5, (int) GROUND - 1, z + 2))) {
+                level.setBlockAndUpdate(p, Blocks.WATER.defaultBlockState());
+            }
+        }
+        List<CompanionEntity> four = new ArrayList<>();
+        for (int i = 0; i < WHO.size(); i++) {
+            CompanionEntity c = spawn(level, WHO.get(i), x + (i - 1.5) * SPACING, water ? GROUND - 1.3 : GROUND, z + 0.5, outfit);
+            pose.gear().forEach((slot, id) -> BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(id)).ifPresent(item -> {
+                if (slot instanceof EquipmentSlot s) c.setItemSlot(s, new ItemStack(item));
+                else Gear.of(c).set((GearSlot) slot, new ItemStack(item));
+            }));
+            pose.set().accept(c);
+            four.add(c);
+        }
+        for (String view : pose.views()) {
+            String name = outfit.serialName() + "_" + pose.name() + "_" + view;
+            double y = GROUND + (water ? -0.7 : 0.75), mid = z + 0.5;
+            Consumer<ServerPlayer> before = p -> {
+                switch (pose.name()) {
+                    case "reload" -> four.forEach(c -> c.reloading(40, false));
+                    case "medkit" -> four.forEach(c -> c.act("act_med_kit", 40));
+                    // Where the camera looks by the time it is taken.
+                    case "walk", "run" -> four.forEach(c -> {
+                        double by = pose.name().equals("walk") ? 0.11 : 0.24;
+                        c.setPos(c.getX(), c.getY(), mid + by * 11);
+                        GOING.put(c, by);
+                    });
+                    case "down" -> four.forEach(c -> c.hurt(p.serverLevel().damageSources().magic(), 100));
+                    default -> {}
+                }
+            };
+            int at = goes ? 13 : pose.name().equals("down") ? 120 : pose.name().equals("reload") || pose.name().equals("medkit") ? 20 : 14;
+            SHOTS.add(switch (view) {
+                case "front" -> new Shot(name, x, y, mid - OFF, 0, 4, before, () -> {}, 1, at, false);
+                case "back" -> new Shot(name, x, y, mid + OFF, 180, 4, before, () -> {}, 1, at, false);
+                // From ahead and to her side, so none hides the next.
+                case "side" -> new Shot(name, x + 3.2, y + 0.4, mid - 3, 47, 10, before, () -> {}, 1, at, false);
+                default -> new Shot(name, x, GROUND + 3.8, mid - 0.6, 0, 80, before, () -> {}, 1, at, false);
+            });
+        }
+    }
+
+    private static CompanionEntity spawn(ServerLevel level, String who, double x, double y, double z, Outfit outfit) {
+        CompanionEntity c = ApocCompanion.COMPANION.get().create(level);
+        c.moveTo(x, y, z, 180, 0);
+        c.setYHeadRot(180);
+        c.setYBodyRot(180);
+        c.setNoAi(true);
+        c.setCharacter(ApocCompanion.id(who));
+        c.setCustomName(Component.translatable("apoc_companion." + who));
+        c.setOutfit(outfit);
+        level.addFreshEntity(c);
+        return c;
+    }
+
+    /** Her equipment screen and the companions tab: the list open, and once one of it is picked; for each of the four, his. */
+    private static void screens(ServerLevel level, int z) {
+        List<CompanionEntity> his = new ArrayList<>();
+        for (int i = 0; i < WHO.size(); i++) his.add(spawn(level, WHO.get(i), (i - 1.5) * SPACING, GROUND, z + 0.5, Outfit.FIELD));
+        // His client has yet to be sent them.
+        SHOTS.add(new Shot("four", 0, GROUND + 0.75, z + 0.5 - OFF, 0, 4, p -> {}, () -> {}, 1, 40, false));
+        for (int i = 0; i < WHO.size(); i++) {
+            CompanionEntity her = his.get(i);
+            String who = WHO.get(i);
+            int picked = i % 2 == 0 ? 2 : 3;
+            SHOTS.add(new Shot("screen_" + who, her.getX(), GROUND + 1.62, z - 1.5, 0, 20, p -> {
+                if (her.getOwnerUUID() == null) Recruiting.join(her, p.getUUID());
+                her.interact(p, InteractionHand.MAIN_HAND);
+            }, () -> press(false, picked), 20, 32, true));
+            SHOTS.add(new Shot("screen_" + who + "_after", her.getX(), GROUND + 1.62, z - 1.5, 0, 20, p -> {}, () -> click(false, picked), 2, 20, true));
+        }
+        SHOTS.add(new Shot("hub", 0, GROUND + 1.62, z - 2, 0, 20, p -> {}, () -> MC.setScreen(new HubScreen(HubScreen.Tab.COMPANIONS)), 5, 40, true));
+        SHOTS.add(new Shot("hub_list_after", 0, GROUND + 1.62, z - 2, 0, 20, p -> {}, () -> press(true, 3), 2, 14, true));
+        SHOTS.add(new Shot("hub_picked_after", 0, GROUND + 1.62, z - 2, 0, 20, p -> {}, () -> click(true, 3), 2, 30, true));
+    }
+
+    /** Presses the outfit button, and puts the pointer on the list's row {@code row}. */
+    private static void press(boolean hub, int row) {
+        UiButton button = button();
+        if (button == null) return;
+        button.onPress();
+        double[] at = at(button, hub, row);
+        double scale = MC.getWindow().getGuiScale();
+        try {
+            for (int i = 0; i < 2; i++) {
+                java.lang.reflect.Field f = net.minecraft.client.MouseHandler.class.getDeclaredField(i == 0 ? "xpos" : "ypos");
+                f.setAccessible(true);
+                f.setDouble(MC.mouseHandler, at[i] * scale);
+            }
+        } catch (ReflectiveOperationException e) {
+            LOG.warn("outfit scenes: could not move the pointer: {}", e.toString());
+        }
+    }
+
+    private static void click(boolean hub, int row) {
+        UiButton button = button();
+        if (button == null || MC.screen == null) return;
+        double[] at = at(button, hub, row);
+        MC.screen.mouseClicked(at[0], at[1], 0);
+        MC.screen.mouseReleased(at[0], at[1], 0);
+    }
+
+    /** The middle of the list's row {@code row}: under the button on her equipment screen, over it and beside her figure on the tab. */
+    private static double[] at(UiButton button, boolean hub, int row) {
+        int top = hub ? button.getY() - 4 * 14 - 4 : button.getBottom() + 4;
+        return new double[] {button.getX() + (hub ? 100 : 30), top + 14 * row + 7};
+    }
+
+    private static UiButton button() {
+        if (MC.screen != null) {
+            for (var child : MC.screen.children()) {
+                if (child instanceof UiButton b && b.getMessage().equals(Component.translatable("apoc_companion.outfit"))) return b;
+            }
+        }
+        LOG.warn("outfit scenes: no outfit button on {}", MC.screen);
+        return null;
+    }
+
+    private static void createWorld() {
+        Path saves = MC.getLevelSource().getBaseDir();
+        String name;
+        try {
+            name = FileUtil.findAvailableName(saves, "apoc-companion-outfits", "");
+        } catch (IOException e) {
+            throw new IllegalStateException("no folder for the scene world in " + saves, e);
+        }
+        GameRules rules = new GameRules();
+        rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
+        rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
+        rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
+        LevelSettings settings = new LevelSettings(name, GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT);
+        MC.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(1L, false, false),
+                access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+                new TitleScreen());
+    }
+}

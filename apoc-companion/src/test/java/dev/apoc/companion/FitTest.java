@@ -63,7 +63,7 @@ class FitTest {
     }
 
     @Test
-    void bothOutfitsLoadOnTheSkeleton() throws Exception {
+    void everyOutfitLoadsOnTheSkeleton() throws Exception {
         for (Outfit outfit : Outfit.values()) {
             Rig rig = rig(outfit);
             for (String bone : List.of("Root", "AllBody", "UpBody", "UpperBody", "DownBody", "Head", "LeftArm", "LeftForeArm", "LeftHand",

@@ -21,8 +21,8 @@ final class ModelFiles {
         }
     }
 
-    /** Every model in her field clothes, the ones that take gear. */
-    static List<String> fields() throws IOException {
-        return all().stream().filter(n -> n.endsWith("_" + Outfit.FIELD.serialName())).toList();
+    /** Every model in an outfit that takes gear ({@link Outfit#showsGear}). */
+    static List<String> geared() throws IOException {
+        return all().stream().filter(n -> Stream.of(Outfit.values()).anyMatch(o -> o.showsGear() && n.endsWith("_" + o.serialName()))).toList();
     }
 }

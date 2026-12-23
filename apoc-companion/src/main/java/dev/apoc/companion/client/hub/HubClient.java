@@ -1,6 +1,7 @@
 package dev.apoc.companion.client.hub;
 
 import dev.apoc.companion.ApocCompanion;
+import dev.apoc.companion.Outfit;
 import dev.apoc.companion.hub.HubActions;
 import dev.apoc.companion.hub.HubPayloads;
 import dev.apoc.companion.hub.HubView;
@@ -66,6 +67,11 @@ public final class HubClient {
 
     static void act(HubActions.Kind kind, @Nullable UUID target) {
         if (served()) PacketDistributor.sendToServer(new HubPayloads.Act(kind, Optional.ofNullable(target)));
+    }
+
+    /** The companion {@code her} is to wear {@code outfit}. */
+    static void wear(UUID her, Outfit outfit) {
+        if (served()) PacketDistributor.sendToServer(new HubPayloads.Act(HubActions.Kind.OUTFIT, Optional.of(her), Optional.of(outfit)));
     }
 
     @SubscribeEvent

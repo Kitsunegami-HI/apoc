@@ -404,12 +404,12 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
      * What is on her head that her fitted armour does not draw, as a player's head layers draw it: the device mounted on
      * her helmet (lib's {@link MountQuery}: apoc-optics' goggles and headlamps, up or down as the device's model has it),
      * and something worn in her head slot that is no armour (such a device on its own), as vanilla's head layer draws it.
-     * Only where what she wears is drawn: not in her trader's clothes.
+     * Only where what she wears is drawn ({@code Outfit#showsGear}): not in her trader's clothes.
      */
     private void onHead(CompanionEntity companion, Rig rig, Map<String, Integer> index, PoseStack.Pose[] poses, PoseStack pose,
                         MultiBufferSource buffers, int light) {
         ItemStack head = companion.getItemBySlot(EquipmentSlot.HEAD);
-        if (index == null || head.isEmpty() || companion.outfit() == dev.apoc.companion.Outfit.SHOP || head.is(ApocCompanion.SHOP_LINING.get())) return;
+        if (index == null || head.isEmpty() || !companion.outfit().showsGear() || head.is(ApocCompanion.SHOP_LINING.get())) return;
         boolean armour = head.getItem() instanceof ArmorItem a && a.getEquipmentSlot() == EquipmentSlot.HEAD;
         if (!armour) onHead(companion, head, rig, index, poses, pose, buffers, light);
         ItemStack mounted = MountQuery.get().mounted(head);

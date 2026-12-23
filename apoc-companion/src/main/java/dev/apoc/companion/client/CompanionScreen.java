@@ -23,14 +23,15 @@ import net.minecraft.world.inventory.Slot;
 
 /**
  * Her equipment screen ({@link CompanionMenu}), in apoc-ui's look and laid out like the player's own (apoc-gear's
- * {@code LoadoutScreen}): what she wears down the left, her figure beside it and the button that changes her outfit under
- * it, her rig, backpack and hands to its right; her rig's slots, then her backpack's, each named as on his own screen;
+ * {@code LoadoutScreen}): what she wears down the left, her figure beside it and under it the button that lists her
+ * outfits to pick one from ({@link OutfitList}), her rig, backpack and hands to its right; her rig's slots, then her backpack's, each named as on his own screen;
  * and under her backpack the player's inventory.
  */
 public final class CompanionScreen extends AbstractContainerScreen<CompanionMenu> implements UiHost {
     private static final int SLOT = LoadoutMenu.SLOT;
     private final UiLayer ui = new UiLayer();
     private final Panel panel;
+    private final OutfitList outfits = new OutfitList();
 
     public CompanionScreen(CompanionMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -53,15 +54,36 @@ public final class CompanionScreen extends AbstractContainerScreen<CompanionMenu
         topPos += (content.y() - bottom) / 2;
         panel.bounds(new Rect(leftPos - content.x(), topPos - content.y(), content.x() + imageWidth + right, content.y() + imageHeight + bottom));
         addRenderableWidget(UiButton.close(panel, this::onClose));
-        Component outfit = Component.translatable("apoc_companion.outfit");
-        addRenderableWidget(new UiButton(leftPos + CompanionMenu.BODY_X, topPos + CompanionMenu.BUTTON_Y, CompanionMenu.BODY_W, SLOT, outfit,
-                b -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, CompanionMenu.CHANGE_OUTFIT))
-                .tooltip(Component.translatable("apoc_companion.outfit.tooltip")));
+        outfits.shut();
+        Rect outfit = new Rect(leftPos + CompanionMenu.BODY_X, topPos + CompanionMenu.BUTTON_Y, CompanionMenu.BODY_W, SLOT);
+        addRenderableWidget(new UiButton(outfit, Component.translatable("apoc_companion.outfit"), b -> {
+            CompanionEntity her = menu.companion();
+            if (her != null) outfits.toggle(outfit, her.character(), her::outfit,
+                    o -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, CompanionMenu.outfitButton(o)));
+        }).tooltip(Component.translatable("apoc_companion.outfit.tooltip")));
+    }
+
+    @Override
+    public boolean mouseClicked(double x, double y, int button) {
+        return outfits.mouseClicked(x, y, button) || super.mouseClicked(x, y, button);
+    }
+
+    @Override
+    public boolean mouseReleased(double x, double y, int button) {
+        return outfits.mouseReleased() || super.mouseReleased(x, y, button);
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scanCode, int modifiers) {
+        return outfits.keyPressed(key) || super.keyPressed(key, scanCode, modifiers);
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
+        // No slot is under the mouse where the list is over it.
+        if (outfits.isOver(mouseX, mouseY)) hoveredSlot = null;
+        outfits.render(g, mouseX, mouseY);
         if (menu.getCarried().isEmpty() && hoveredSlot != null && hoveredSlot.hasItem()) ui.itemTooltip(hoveredSlot.getItem(), List.of());
         ui.render(g, mouseX, mouseY);
     }
