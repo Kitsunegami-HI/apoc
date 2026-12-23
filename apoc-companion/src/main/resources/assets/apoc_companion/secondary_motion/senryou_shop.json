@@ -1,0 +1,17 @@
+{"version": 1, "bones": [
+  {"bone": "Right_ear", "kind": "ear", "tip": [1.3, 5, 0], "hz": 5.6, "damping": 0.52, "inertia": 0.28, "limit": 7},
+  {"bone": "RightSideHair", "kind": "hair", "tip": [0.8, -9, -2], "hz": 4, "damping": 0.76, "inertia": 0.26, "limit": 5},
+  {"bone": "RightFlick", "kind": "hair", "tip": [2, -2, -0.5], "hz": 4.7, "damping": 0.52, "inertia": 0.29, "limit": 10},
+  {"bone": "RightRear2", "kind": "hair", "tip": [0, -8, 1], "hz": 3.5, "damping": 0.75, "inertia": 0.18, "limit": 3.6},
+  {"bone": "Left_ear", "kind": "ear", "tip": [-1.3, 5, 0], "hz": 5.6, "damping": 0.52, "inertia": 0.28, "limit": 7},
+  {"bone": "LeftSideHair", "kind": "hair", "tip": [-0.8, -9, -2], "hz": 4, "damping": 0.76, "inertia": 0.26, "limit": 5},
+  {"bone": "LeftFlick", "kind": "hair", "tip": [-2, -2, -0.5], "hz": 4.7, "damping": 0.52, "inertia": 0.29, "limit": 10},
+  {"bone": "LeftRear2", "kind": "hair", "tip": [0, -8, 1], "hz": 3.5, "damping": 0.75, "inertia": 0.18, "limit": 3.6},
+  {"bone": "Whisk", "kind": "hair", "tip": [0, 2, 1], "hz": 5, "damping": 0.5, "inertia": 0.32, "limit": 10},
+  {"bone": "Cash", "kind": "charm", "tip": [0, -2, 0], "hz": 4.25, "damping": 0.75, "inertia": 0.13, "limit": 5},
+  {"bone": "Tail", "kind": "tail", "tip": [-2.65, -4.55, 6.74], "hz": 4.15, "damping": 0.78, "inertia": 0.105, "limit": 2.5},
+  {"bone": "Tail3", "kind": "tail", "tip": [-7.75, -2.14, 0.6], "hz": 3.77, "damping": 0.78, "inertia": 0.129, "limit": 3},
+  {"bone": "Tail5", "kind": "tail", "tip": [-5.14, 5.19, -0.28], "hz": 3.39, "damping": 0.78, "inertia": 0.153, "limit": 4},
+  {"bone": "Tail7", "kind": "tail", "tip": [1.67, 6.32, -0.67], "hz": 3.01, "damping": 0.68, "inertia": 0.177, "limit": 5},
+  {"bone": "Tail9", "kind": "tail", "tip": [2.79, 1.26, -0.19], "hz": 2.63, "damping": 0.68, "inertia": 0.201, "limit": 8}
+]}

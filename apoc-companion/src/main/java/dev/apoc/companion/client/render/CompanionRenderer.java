@@ -1,6 +1,8 @@
 package dev.apoc.companion.client.render;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexSorting;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.apoc.companion.ApocCompanion;
@@ -12,6 +14,9 @@ import dev.apoc.companion.client.anim.Faces;
 import dev.apoc.companion.client.anim.Moves;
 import dev.apoc.companion.client.fit.BodyFit;
 import dev.apoc.companion.client.fit.PlayerPart;
+import dev.apoc.companion.client.motion.MotionConfig;
+import dev.apoc.companion.client.motion.MotionProfile;
+import dev.apoc.companion.client.motion.SecondaryMotion;
 import dev.apoc.companion.client.ragdoll.RagdollDebug;
 import dev.apoc.companion.client.ragdoll.Ragdolls;
 import dev.apoc.companion.geo.cache.object.GeoBone;
@@ -19,6 +24,8 @@ import dev.apoc.companion.geo.cache.object.GeoCube;
 import dev.apoc.companion.geo.cache.object.GeoQuad;
 import dev.apoc.companion.geo.cache.object.GeoVertex;
 import dev.apoc.companion.geo.util.RenderUtil;
+import dev.apoc.gear.Gear;
+import dev.apoc.gear.GearSlot;
 import dev.apoc.lib.service.MountQuery;
 import java.util.Map;
 import java.util.Set;
@@ -80,6 +87,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
      * and what happened before she came into sight does not), and what keeps a layer busy until when (seconds).
      */
     private static final class Seen {
+        final SecondaryMotion motion = new SecondaryMotion();
         int shots, reloads, actions;
         boolean downed, airborne, hurt, reloadBegun;
         float reloadStart = -1, reloadLength, upperBusy, landing, boltAt = -1, nextBlink;
@@ -99,6 +107,22 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         super(context);
         this.shadowRadius = 0.4F;
         this.items = context.getItemRenderer();
+    }
+
+    /** Run only in the world, after the animator and the ragdoll have had their say, before drawing any layers. */
+    private void secondaryMotion(CompanionEntity her, CompanionModels.Loaded loaded, Carrying.Frame frame, float partialTick, boolean helmet) {
+        if (RenderSystem.getVertexSorting() == VertexSorting.ORTHOGRAPHIC_Z) return;
+        SecondaryMotion motion = seen.get(her).motion;
+        double weight = MotionConfig.weight(Math.sqrt(entityRenderDispatcher.distanceToSqr(her)));
+        if (weight <= 0 || loaded.motion() == MotionProfile.OFF || her.downed() || her.limp() || her.deathTime > 0 || frame.lying() || her.isPassenger()
+                || her.stance() == Doing.Stance.LIE || Ragdolls.limp(her) || Ragdolls.tailOnly(her)) {
+            motion.reset();
+            return;
+        }
+        boolean chestGear = !MotionConfig.chest() || (her.outfit().showsGear() && (!her.getItemBySlot(EquipmentSlot.CHEST).isEmpty()
+                || !Gear.of(her).get(GearSlot.RIG).isEmpty()));
+        motion.apply(loaded.motion(), (her.tickCount + (double) partialTick) / 20, frame.x(), frame.y(), frame.z(),
+                frame.yaw(), weight, her.isInWater(), helmet, chestGear);
     }
 
     @Override
@@ -125,6 +149,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         pose.pushPose();
         // Carried, she hangs on her carrier's shoulder, turned as he is ({@link Carrying}); else where she is.
         Carrying.Frame frame = Carrying.frame(companion, rig, partialTick);
+        secondaryMotion(companion, loaded, frame, partialTick, worn.headGear());
         pose.translate(frame.x() - Mth.lerp(partialTick, companion.xo, companion.getX()), frame.y() - Mth.lerp(partialTick, companion.yo, companion.getY()),
                 frame.z() - Mth.lerp(partialTick, companion.zo, companion.getZ()));
         float bodyYaw = frame.yaw();
