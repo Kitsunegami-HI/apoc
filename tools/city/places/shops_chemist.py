@@ -35,7 +35,7 @@ e   e
 e   w
 e
 """, {"m": "medicine_cabinet@S", "c": "reception_counter@S", "K": "cash_register_counter@S", "p": "paper_box_stack@S", "e": f"pharmacy_glass_cabinet[condition={'collapsed' if seed % 2 else 'empty'}]", "w": "pharmacy_glass_cabinet[condition=stocked]"})
-    h.put(4, 1, 13, "standing_board[facing=north]"); h.litter(0, 7)
+    h.floor(0, "mall_terrazzo_tile", 1, 5, 5); h.put(4, 1, 13, "standing_board[facing=north]"); h.litter(0, 7); h.pin(0, {(5, 9): "quarantine_notice_board@W", (1, 9): "bunker_wall_clock[state=broken]@E"})
     # the dentist: two chairs behind the desk where the bills were paid
     h.fill(6, 6, 13, 6, 7, 13, None)
     h.room(1, """
@@ -49,10 +49,10 @@ d   c
 
 bbn
 """, {"n": "planter@N", "m": "medicine_cabinet@E", "B": "barber_chair@W", "w": "scrub_sink@E", "d": "steel_bookshelf[condition=empty]@E", "c": "reception_counter@W", "b": "waiting_bench@N"}, x=1)
-    h.back(2, 7, 5, N, "xray_lightbox[state=off]"); h.litter(1, 5)
+    h.floor(1, "clinical_tile", 1, 5, 5); h.back(2, 7, 5, N, "xray_lightbox[state=off]"); h.litter(1, 5); h.pin(1, {(5, 12): "military_bulletin_board@W"})
     for x, z in ((4, 5), (3, 8)): h.put(x, 9, z, "surgical_lamp[state=off,facing=south]")
     # over it: the family's rooms, packed for leaving
-    h.fill(6, 11, 13, 6, 12, 13, None); h.mats(2, 1, 9, 5, 13)
+    h.fill(6, 11, 13, 6, 12, 13, None); h.floor(2, "pier_timber_planks", 1, 5, 5); h.mats(2, 1, 9, 5, 13)
     h.room(2, """
 kSF
 

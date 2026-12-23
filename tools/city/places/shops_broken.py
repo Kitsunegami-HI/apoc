@@ -39,7 +39,7 @@ def broken(seed, wall="town_plaster_grey", band="mall_cladding_green"):
   d d
 
 """, {"B": "briefing_board@S", "b": "steel_bookshelf[condition=stocked]@S", "d": "low_table"})
-    h.litter(1, 8, ("scattered_papers",))
+    h.floor(1, "pier_timber_planks"); h.litter(1, 8, ("scattered_papers",))
     h.room(2, """
   kS T
 
@@ -50,7 +50,7 @@ def broken(seed, wall="town_plaster_grey", band="mall_cladding_green"):
 
 
 """, {"k": "kitchen_stove@S", "S": "kitchen_sink@S", "T": "steel_wardrobe@S", "w": "wood_debris"})
-    h.litter(2, 4)
+    h.floor(2, "pier_timber_planks"); h.litter(2, 4)
     h.big(3, 16, 5, "rooftop_water_tank", S); h.put(6, 16, 6, "tv_antenna[facing=south]")
     # the corner to the south-east, from the roof down to the slab over the shop, and more of it higher up
     r = h.rng

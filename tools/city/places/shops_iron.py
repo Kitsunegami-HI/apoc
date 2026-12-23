@@ -34,7 +34,7 @@ def ironmonger(seed, wall="town_corrugated_rust", tile="roof_tin_red"):
   c
     K
 """, {"w": "workbench_vise@S", "t": "industrial_toolbox@S", "s": "hardware_shelf[condition=empty]@W", "e": f"hardware_shelf[condition={'collapsed' if seed % 2 else 'stocked'}]@W", "c": "cable_reel@E", "K": "cash_register_counter@S"})
-    h.litter(0, 5, ("scattered_papers", "wood_debris", "leaf_litter"))
+    h.litter(0, 5, ("scattered_papers", "wood_debris", "leaf_litter")); h.pin(0, {(6, 6): "electric_breaker[state=off]@W"})
     h.room(1, """
     pP
 
@@ -77,7 +77,7 @@ def electrician(seed, wall="town_plaster_grey", band="mall_cladding_blue"):
    vV
 """, {"p": "paper_box_stack@S", "c": "reception_counter@S", "K": "cash_register_counter@S", "e": "electronics_shelf[condition=empty]@W", "v": "tv_old@S", "V": "paper_box_stack@S"})
     h.put(6, 1, 11, f"electronics_shelf[condition={'stocked' if seed % 2 else 'collapsed'},facing=west]"); h.put(5, 1, 13, "tv_old[facing=south]"); h.put(6, 1, 13, "tv_old[facing=south]"); h.put(7, 1, 12, "tv_old[facing=west]")
-    h.litter(0, 6, ("broken_glass_debris", "scattered_papers", "broken_glass_debris"))
+    h.floor(0, "mall_terrazzo_tile"); h.litter(0, 6, ("broken_glass_debris", "scattered_papers", "broken_glass_debris")); h.pin(0, {(7, 9): "electric_breaker[state=off]@W"})
     # the bench: sets opened up and never closed again
     h.room(1, """
    s  s
@@ -90,7 +90,7 @@ def electrician(seed, wall="town_plaster_grey", band="mall_cladding_blue"):
   t   b
      tb
 """, {"s": "steel_bookshelf[condition=empty]@S", "d": "office_desk@N", "t": "tv_old@N", "b": "paper_box_stack@W"})
-    h.put(5, 7, 8, "crt_monitor[facing=north]"); h.put(4, 6, 7, "swivel_chair[facing=south]"); h.put(4, 6, 5, "steel_bookshelf[condition=stocked,facing=south]"); h.litter(1, 5)
+    h.put(5, 7, 8, "crt_monitor[facing=north]"); h.put(4, 6, 7, "swivel_chair[facing=south]"); h.put(4, 6, 5, "steel_bookshelf[condition=stocked,facing=south]"); h.floor(1, "pier_timber_planks"); h.litter(1, 5); h.pin(1, {(7, 8): "electric_breaker[state=broken]@W", (7, 10): "bunker_wall_clock[state=off]@W"})
     # the last one here: a set to listen with, a bed, boards over the glass
     h.room(2, """
    s f
@@ -102,7 +102,7 @@ def electrician(seed, wall="town_plaster_grey", band="mall_cladding_blue"):
 
  cc
 """, {"s": "steel_wardrobe@S", "f": "field_stove[state=off]@S", "b": "sleeping_bag@S", "R": ["folding_table@S", "radio_station[state=off]@S"], "c": "crate_stack"}, z=6)
-    h.litter(2, 4, ("scattered_papers",))
+    h.floor(2, "pier_timber_planks"); h.litter(2, 4, ("scattered_papers",)); h.pin(2, {(7, 11): "briefing_board@W", (7, 10): "briefing_board@W", (7, 8): "military_bulletin_board@W"})
     h.put(5, 16, 6, "satellite_dish[facing=south]"); h.put(7, 16, 8, "satellite_dish[facing=south]"); h.put(5, 16, 11, "tv_antenna[facing=south]"); h.put(7, 16, 12, "tv_antenna[facing=west]"); h.put(6, 16, 5, "comms_antenna")
     h.yard(5, things={(2, 3): "ac_outdoor_unit", (5, 3): "cable_reel"})
     return h

@@ -37,7 +37,7 @@ class House(Canvas):
                  yard="road_gravel_shoulder", awning="red", fate=FATE, doors="shop_door_glass", sides=None):
         super().__init__(w, 16, f"{name}/{seed}")
         self.name_, self.seed, self.wall, self.floors, self.back_, self.front, self.slab = name, seed, wall, floors, back, front, slab
-        self.awning, self.fate, self.door_kind = awning, fate, doors
+        self.awning, self.fate, self.door_kind, self.ground = awning, fate, doors, ground
         self.fill(0, 0, 0, w - 1, 0, back, yard); self.fill(0, 0, back, w - 1, 0, front, ground); self.fill(0, 0, front + 1, w - 1, 0, 15, "sidewalk_paver")
         self.sides = sides or {"town_tile_white": "town_plaster_white", "town_tile_brown": "town_plaster_grey"}.get(wall, wall)     # tiles are for the street alone
         self.ring(0, back, w - 1, front, 1, floors[-1], self.sides); self.fill(0, 1, front, w - 1, floors[-1], front, wall)
@@ -192,6 +192,18 @@ class House(Canvas):
             s = self.get(x + dx, y, z + dz)
             if s is not None and B.is_full(s): return B.opposite(side)
         return S
+
+    def floor(self, level, what, x0=1, z0=None, x1=None, z1=None):
+        """Another floor for a storey or a part of it: boards, tiles. The holes of the stairs stay holes, and mats stay mats."""
+        self.swap(x0, self.floors[level], self.back_ + 1 if z0 is None else z0, self.w - 2 if x1 is None else x1, self.floors[level], self.front - 1 if z1 is None else z1,
+                  self.slab if level else self.ground, what)
+
+    def pin(self, level, things):
+        """What hangs on the walls inside, at the height of a face: {(x, z): "briefing_board@S"}, the side it looks at; `@` may be left out."""
+        y = self.floors[level] + 2
+        for (x, z), t in things.items():
+            name, _, way = t.partition("@")
+            if (x, y, z) not in self.cells: self.put(x, y, z, B.facing(name, {"N": N, "E": E, "S": S, "W": W}[way] if way else self.from_wall(x, y, z)))
 
     def mats(self, level, x0, z0, x1, z1, way=S):
         self.fill(x0, self.floors[level], z0, x1, self.floors[level], z1, f"tatami[facing={way}]")

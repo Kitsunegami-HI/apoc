@@ -100,7 +100,8 @@ def snacks(seed, wall="town_tile_brown", lit="snack"):
            "s": "sleeping_bag@S", "w": "wood_debris", "C": "crate_stack", "m": "mess_table@S", "h": "folding_chair@E", "H": "folding_chair@W"}
     bars = ["QSF\n\n\ncc\noo\n\nb\nt", "KSK\n\n\ncc\n o\n w\n\nb w", "  C\n\n\n\nhmH\n\n\ns"]
     for level, plan in enumerate(bars[seed % 3:] + bars[:seed % 3]):
-        h.room(level, plan, kit); h.litter(level, 4)
+        h.floor(level, "pier_timber_planks", 1, 5, 3); h.room(level, plan, kit); h.litter(level, 4)
+        h.pin(level, {(1, 10): "mall_neon_sign[state=off]@E"} if "c" in plan else {(1, 10): "military_bulletin_board@E"})
     h.big(1, 16, 5, "rooftop_water_tank", S); h.put(1, 16, 11, "tv_antenna[facing=south]"); h.put(2, 16, 9, "roof_vent")
     h.face(N, " s", y=2); h.face(N, " s", y=7); h.face(N, " s", y=12)
     h.yard(3, things={(1, 3): "ac_outdoor_unit"})

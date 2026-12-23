@@ -35,7 +35,7 @@ c  #  x
 K  #   
       b
 """, {"B": "bathtub_home@S", "k": "kitchen_stove@S", "S": "kitchen_sink@S", "c": "reception_counter@E", "K": "cash_register_counter@E", "x": "shoe_rack@W", "b": "street_bench@W"}, inner="town_plaster_white")
-    h.litter(0, 5, ("leaf_litter", "scattered_papers"))
+    h.floor(0, "pier_timber_planks"); h.floor(0, "clinical_tile", 1, 5, 2, 6); h.litter(0, 5, ("leaf_litter", "scattered_papers")); h.pin(0, {(5, 10): "bunker_wall_clock[state=off]@E", (3, 12): "military_bulletin_board@W"})
     rooms = ["""
 T   p#
   t  /
@@ -88,7 +88,7 @@ F
 
 """, {"F": "chest_freezer@S", "d": "display_showcase@S", "s": "display_showcase@S"}, inner="clinical_tile")
     h.put(5, 1, 13, "cash_register_counter[facing=south]"); h.put(3, 1, 13, "display_showcase[facing=south]"); h.put(1, 1, 8, "kitchen_sink[facing=east]"); h.put(1, 1, 9, "kitchen_counter[facing=east]")
-    h.litter(0, 4)
+    h.floor(0, "clinical_tile"); h.litter(0, 4); h.pin(0, {(5, 9): "bunker_wall_clock[state=broken]@W"})
     h.big(3, 6, 6, "rooftop_ac_unit", S); h.put(5, 6, 10, "roof_vent"); h.put(2, 6, 11, "crate_stack"); h.put(4, 6, 12, "laundry_rack[facing=south]")
     h.big(0, 1, 15, "drink_machine_red", S) if seed % 2 else h.put(0, 1, 15, "crate_stack")
     h.yard(3, things={(3, 3): "ac_outdoor_unit"})
