@@ -2,9 +2,13 @@ package dev.apoc.facility.worldgen;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.apoc.facility.ApocFacility;
+import dev.apoc.facility.town.TownBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -21,10 +25,13 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  *
  * <p>So, chunk by chunk as the building is put down: under it every gap is filled up to its bottom; round it, out to
  * {@link #bank} blocks, the ground is banked up to it or cut back from it, one block of height for each block out. The
- * bank is made of the ground's own blocks (grass over dirt, sand over sandstone), and can be walked up from every side.
+ * bank is made of the ground's own blocks (grass over dirt, sand over sandstone, a town's turf over its soil), and can be
+ * walked up from every side.
  * Only the land is touched: water, and anything built, are left as they are.
  */
 public final class Earthwork {
+    /** What is land, and may be dug away or banked up; and what of it is no soil of the game's, and a bank is made of it as it lies. */
+    static final TagKey<Block> SHAPED = TagKey.create(Registries.BLOCK, ApocFacility.id("land/shaped")), KEPT = TagKey.create(Registries.BLOCK, ApocFacility.id("land/kept"));
     /** How far round a building vanilla fits the land to it, and so how far the chunks round see it at least. */
     static final int BEARD = 12;
     /** A gap under a building deeper than this is a cave, and is left open. */
@@ -94,22 +101,22 @@ public final class Earthwork {
         at.setY(top);
         while (at.getY() > level.getMinBuildHeight() && loose(level.getBlockState(at))) at.move(Direction.DOWN);
         BlockState surface = level.getBlockState(at);
-        if (!surface.getFluidState().isEmpty() || !surface.is(BlockTags.OVERWORLD_CARVER_REPLACEABLES)) return;
+        if (!surface.getFluidState().isEmpty() || !surface.is(SHAPED)) return;
         int land = at.getY();
         if (land > high) {
             for (int y = top; y > high; y--) {
                 BlockState s = level.getBlockState(at.setY(y));
-                if (!loose(s) && !s.is(BlockTags.OVERWORLD_CARVER_REPLACEABLES)) break;
+                if (!loose(s) && !s.is(SHAPED)) break;
                 level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
-            if (level.getBlockState(at.setY(high)).is(BlockTags.OVERWORLD_CARVER_REPLACEABLES)) level.setBlock(at, surface(surface), Block.UPDATE_CLIENTS);
+            if (level.getBlockState(at.setY(high)).is(SHAPED)) level.setBlock(at, surface(surface), Block.UPDATE_CLIENTS);
         } else if (land < low) {
             // The ground's own blocks, top down, as they lie here.
             BlockState[] profile = new BlockState[PROFILE];
             profile[0] = surface(surface);
             for (int k = 1; k < PROFILE; k++) {
                 BlockState s = level.getBlockState(at.setY(land - k));
-                profile[k] = s.getFluidState().isEmpty() && s.is(BlockTags.OVERWORLD_CARVER_REPLACEABLES) ? steady(s) : profile[k - 1];
+                profile[k] = s.getFluidState().isEmpty() && s.is(SHAPED) ? steady(s) : profile[k - 1];
             }
             for (int y = land + 1; y <= low; y++) level.setBlock(at.setY(y), profile[Math.min(low - y, PROFILE - 1)], Block.UPDATE_CLIENTS);
         }
@@ -134,10 +141,13 @@ public final class Earthwork {
     }
 
     /**
-     * What to build ground of, from a block of it: dirt for grass and the like, sandstone for sand, the same for stone and
-     * terracotta; stone for anything else, and for ores, which are not to be copied.
+     * What to build ground of, from a block of it: dirt for grass and the like, soil for a town's turf, sandstone for sand,
+     * the same for {@link #KEPT ground of other sorts}, stone and terracotta; stone for anything else, and for ores, which
+     * are not to be copied.
      */
     private static BlockState steady(BlockState s) {
+        if (s.is(KEPT)) return s.getBlock().defaultBlockState();
+        if (s.is(TownBlocks.TOWN_TURF.get())) return TownBlocks.TOWN_SOIL.get().defaultBlockState();
         if (s.is(BlockTags.DIRT)) return Blocks.DIRT.defaultBlockState();
         if (s.is(Blocks.RED_SAND) || s.is(Blocks.RED_SANDSTONE)) return Blocks.RED_SANDSTONE.defaultBlockState();
         if (s.is(BlockTags.SAND) || s.is(Blocks.SANDSTONE)) return Blocks.SANDSTONE.defaultBlockState();

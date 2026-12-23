@@ -168,8 +168,9 @@ public final class BlockSet {
         return thing(stuff, color).forceSolidOn().pushReaction(PushReaction.BLOCK);
     }
 
+    /** On a map of the dull green they have, not of the bright one of the game's plants. */
     public static BlockBehaviour.Properties plant() {
-        return BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).noCollission().replaceable().noLootTable().instabreak().noOcclusion()
+        return BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_LIGHT_GREEN).noCollission().replaceable().noLootTable().instabreak().noOcclusion()
                 .sound(SoundType.GRASS).pushReaction(PushReaction.DESTROY);
     }
 }
