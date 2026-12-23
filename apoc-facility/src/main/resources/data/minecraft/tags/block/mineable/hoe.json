@@ -1,6 +1,10 @@
 {
   "values": [
     "apoc_facility:moss_carpet_patch",
+    "apoc_facility:town_leaves",
+    "apoc_facility:town_leaves_pine",
+    "apoc_facility:town_leaves_withered",
+    "apoc_facility:garden_hedge",
     "apoc_facility:tatami"
   ]
 }

@@ -3,6 +3,8 @@
   "values": [
     "apoc_facility:sandbag",
     "apoc_facility:gabion_barrier",
-    "apoc_facility:road_gravel_shoulder"
+    "apoc_facility:road_gravel_shoulder",
+    "apoc_facility:town_turf",
+    "apoc_facility:town_soil"
   ]
 }
