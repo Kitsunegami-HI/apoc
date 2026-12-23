@@ -26,8 +26,8 @@ from .land import apart
 from .nature import Growth, icon
 
 CRUST = Tone('#3a3d33', '#4d5145', '#64695b', '#7c8171', '#969a88', of='moss')                    # dry grey moss
-CEDAR = Tone('#241b17', '#392c25', '#524036', '#6b5548', '#85705f', '#a08b79', of='wood')
-INNER = Tone('#33221a', '#4c3327', '#654637', '#7d5c4a', '#927261', of='wood')                    # where a strip has come off: redder, younger
+CEDAR = Tone('#251d17', '#3a2e25', '#544437', '#6e5b4a', '#887461', '#a38f7b', of='wood')
+INNER = Tone('#34251b', '#4e382a', '#684c3a', '#80634d', '#957963', of='wood')                    # where a strip has come off: redder, younger
 ROT = Tone('#29211a', '#413328', '#5a4838', '#756049', '#91795f', of='wood')                          # the wood inside
 WEATHER = Tone('#5b554b', '#78715f', '#948c7a', of='wood')
 SILVER = Tone('#35312b', '#4d483f', '#676156', '#807a6d', '#999385', '#aea899', of='wood')
