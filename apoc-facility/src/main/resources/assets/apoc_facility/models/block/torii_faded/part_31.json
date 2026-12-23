@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "textures": {"particle": "apoc_facility:block/torii_faded", "all": "apoc_facility:block/torii_faded"},
+  "quads": [
+    {"texture": "#all", "points": [[-41.5, 15.3, 10.8, 0.0625, 2.125], [-41.5, 7.4, 10.8, 0.0625, 2.8656], [57.5, 7.4, 10.8, 9.3438, 2.8656], [57.5, 15.3, 10.8, 9.3438, 2.125]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[57.5, 15.3, 5.2, 0.0625, 3], [57.5, 7.4, 5.2, 0.0625, 3.7406], [-41.5, 7.4, 5.2, 9.3438, 3.7406], [-41.5, 15.3, 5.2, 9.3438, 3]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[-41.5, 7.4, 10.8, 0.0625, 11.5], [-41.5, 7.4, 5.2, 0.0625, 11.815], [57.5, 7.4, 5.2, 5.6312, 11.815], [57.5, 7.4, 10.8, 5.6312, 11.5]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[-41.5, 15.3, 5.2, 5.8125, 11.5], [-41.5, 15.3, 10.8, 5.8125, 11.815], [57.5, 15.3, 10.8, 11.3812, 11.815], [57.5, 15.3, 5.2, 11.3812, 11.5]], "ambientocclusion": false}
+  ]
+}
