@@ -1027,7 +1027,7 @@ def great_stump(k):
     for i, (turn, end, far, high_, stout) in enumerate(((20, 12, 33, 8.5, .8), (75, 84, 34, 9.5, .95), (137, 128, 35, 9, .9), (188, 199, 33, 7.5, .75), (244, 238, 35, 10, 1), (305, 318, 34, 8.5, .85))):
         a = Arm((turn, end), far, high_, stout, from_=20)
         joints = [(mid + p_, *more) for p_, *more in a.joints()]
-        tube(s, joints, bark, f'root {i}', -ROUND * turn / 360, 128, None, (.4, .7, 1, 1))
+        tube(s, joints, bark, f'root {i}', -ROUND * turn / 360, 128, None, (.4, .7, 1, 1), bend=.015)
 
     def chips(which: int):
         def paint(p, c):
