@@ -8,6 +8,7 @@ corner it lies.
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 import numpy as np
 
@@ -89,7 +90,7 @@ class Carved(Solid):
         n = len(self.patches)
         super().quad(q, mat, on, both, **kw)
         if both:
-            self.patches[n + 1].same = self.patches[n]
+            self.patches[n].two, self.patches[n + 1].same = True, self.patches[n]
 
     def _bake(self, pa: Patch, mats) -> None:
         if hasattr(pa, 'same'):
@@ -131,7 +132,10 @@ class Carved(Solid):
         lu, lv = np.linalg.norm(pa.u), np.linalg.norm(pa.v)
         gw, gh = max(3, min(48, math.ceil(lu / 1.0) + 1)), max(3, min(48, math.ceil(lv / 1.0) + 1))
         s, t = np.meshgrid((np.arange(gw) + .5) / gw, (np.arange(gh) + .5) / gh)
-        dark = super()._dark(pa.p + s.reshape(-1, 1) * pa.u + t.reshape(-1, 1) * pa.v + pa.n * .06, pa, uh)
+        at = pa.p + s.reshape(-1, 1) * pa.u + t.reshape(-1, 1) * pa.v
+        dark = super()._dark(at + pa.n * .06, pa, uh)
+        if hasattr(pa, 'two'):                                          # one picture for both sides: as light as the lighter
+            dark = np.minimum(dark, super()._dark(at - pa.n * .06, replace(pa, n=-pa.n), uh))
         self.known[id(pa)] = dark
         p.dark = _spread(dark.reshape(gh, gw), *wide)
         pts = np.array(pa.poly or [(0, 0), (0, 1), (1, 1), (1, 0)]) * (lu * k, lv * k)
@@ -155,9 +159,15 @@ class Carved(Solid):
                     q['ambientocclusion'] = False
         return out
 
+    def again(self, back: str, front: str) -> None:
+        """The face of one name has the picture of the other's, turned about: the back of a beam, which nobody sees together with its front."""
+        by = {pa.name: pa for pa in self.patches}
+        by[back].same = by[front]
+
     # -- shapes ---------------------------------------------------------------------------------------------------------
-    def face(self, pts, mat: str, on=None, along=None, sharp=None, hull: int = -1, both: bool = False, detail: float = 1.0, name: str = 'face', lit: int = 0) -> None:
-        """A flat face by its corners, in order either way round, seen from the side its first three turn left. {@code along}: which way its
+    def face(self, pts, mat: str, on=None, along=None, sharp=None, hull: int = -1, both: bool = False, toward=None, detail: float = 1.0, name: str = 'face', lit: int = 0,
+             keep: bool = False) -> None:
+        """A flat face by its corners, seen from the side round which they turn left, or from {@code toward}, a way to look out. {@code along}: which way its
         picture runs (level, if not said); {@code sharp}: for each edge, from corner to corner, how much of an edge it is."""
         m, t = self.stack[-1]
         c = np.array([m @ np.array(p, float) + t for p in pts])
@@ -166,6 +176,9 @@ class Carved(Solid):
             o = np.cross(c[i] - c[0], c[i + 1] - c[0])
             n = o if np.linalg.norm(o) > np.linalg.norm(n) else n
         n = n / np.linalg.norm(n)
+        if toward is not None and n @ (m @ np.array(toward, float)) < 0:
+            c, n = c[::-1], -n
+            sharp = sharp and [sharp[(len(c) - 2 - i) % len(c)] for i in range(len(c))]
         for back in (False, True) if both else (False,):
             w = -n if back else n
             uh = np.cross((0, 1, 0), w) if along is None else m @ np.array(along, float)
@@ -181,13 +194,15 @@ class Carved(Solid):
             poly = [(float((x - a.min()) / size[0]), float((y - b.min()) / size[1])) for x, y in zip(a, b)]
             box = len(poly) == 4 and all(min(q, 1 - q) < 1e-3 for v in poly for q in v)
             pa = Bent(c[0] + uh * a.min() + vh * b.min(), uh * size[0], vh * size[1], w, mat, on, hull, -1, '', None if box else poly, detail,
-                       lit=lit, name=f'{name}{" back" if back else ""}', cond=self.conds[-1])
+                       lit=lit, keep=keep, name=f'{name}{" back" if back else ""}', cond=self.conds[-1])
             order = [min(range(4), key=lambda i: abs(poly[i][0] - x) + abs(poly[i][1] - y)) for x, y in ((0, 0), (0, 1), (1, 1), (1, 0))] if box else range(len(c))
             pa.real = [c[i] for i in order]                             # a rectangle's go top left, bottom left, bottom right, top right
             if box and sharp:
                 pa.sharp = [sharp[i if (i + 1) % 4 == j else j] for i, j in zip(order, order[1:] + order[:1])]
             elif sharp:
                 pa.sharp = list(sharp)
+            if back:                                                    # its front's picture, turned about
+                pa.same, self.patches[-1].two = self.patches[-1], True
             self.patches.append(pa)
 
     def loft(self, rings, mat, on=None, caps=(True, True), along=None, sharp=(1.0, 1.0), solid: bool = True, skip=(), detail: float = 1.0, ends: float = 1.0, name: str = 'loft') -> None:
@@ -243,12 +258,12 @@ class Carved(Solid):
                         v = v[::-1]
                     self.face(v, cap if isinstance(cap, str) else mat, paint(-1 - k_, 0), None, [sharp[1]] * len(v), hull, detail=detail * ends, name=f'{name} end {k_}')
 
-    def block(self, lo, hi, mat, on=None, along=None, skip=(), sharp: float = 1.0, taper: float = 0, detail: float = 1.0, ends: float = 1.0, name: str = 'block') -> None:
+    def block(self, lo, hi, mat, on=None, along=None, skip=(), sharp: float = 1.0, taper: float = 0, solid: bool = True, detail: float = 1.0, ends: float = 1.0, name: str = 'block') -> None:
         """A box, its top {@code taper} narrower all round; {@code skip}: 0 south, 1 east, 2 north, 3 west, 'top', 'foot'."""
         (x0, y0, z0), (x1, y1, z1) = lo, hi
         k = taper
         self.loft([[(x0, y0, z1), (x1, y0, z1), (x1, y0, z0), (x0, y0, z0)], [(x0 + k, y1, z1 - k), (x1 - k, y1, z1 - k), (x1 - k, y1, z0 + k), (x0 + k, y1, z0 + k)]],
-                  mat, on, ('foot' not in skip, 'top' not in skip), along, (sharp, sharp), skip=[s for s in skip if isinstance(s, int)], detail=detail, ends=ends, name=name)
+                  mat, on, ('foot' not in skip, 'top' not in skip), along, (sharp, sharp), solid, [s for s in skip if isinstance(s, int)], detail=detail, ends=ends, name=name)
 
 
 def ring(x: float, y: float, z: float, r: float, n: int = 8, phase: float = .5, rz: float | None = None, dent: float = 0, key=0) -> list:
@@ -269,13 +284,14 @@ def moss(p: Paint, f: np.ndarray, line: float, key='moss', tn: Tone = MOSS, soft
     pile = p.f(1.6, key, 'pile', octaves=2)
     thick = np.clip((f - line) / .4, 0, 1)
     p.lift(-np.clip(p.shift(m, 0, 1.1) - m, 0, 1) * .11)
-    p.lay(tn, m, np.clip(.24 + .3 * thick + (pile - .5) * .5 + .12 * (p.n_[1] > .5), 0, 1), up=.5)
+    p.lay(tn, m, np.clip(.24 + .3 * thick + (pile - .5) * .5 + .18 * max(0, p.n_[1]), 0, 1), up=.5)
     return m
 
 
-def hewn(green: float = .5, base: float = .5, key='stone', foot: float = 5, lichen: float = .5, wet: float = 1.0):
+def hewn(green: float = .5, base: float = .43, key='stone', foot: float = 5, lichen: float = .5, wet: float = 1.0):
     """Granite cut by hand and left in the rain: mottled in broad flat patches, edges worn round and pale, dark where water runs down from
-    an edge, pale lichen in rounds, moss on what lies level, in corners and up from the ground. {@code green}: how much of that."""
+    an edge, pale lichen in rounds, moss on what lies level, in corners and up from the ground. {@code green}: how much of that; {@code foot}: how high the
+    damp of the ground comes up, 0 for a piece that is as damp all over."""
     def on(p: Paint):
         up, y = p.n_[1], p.at[..., 1]
         broad, mid = p.f(9, key, 'broad', octaves=3), p.f(3.2, key, 'mid', octaves=2)
@@ -288,8 +304,8 @@ def hewn(green: float = .5, base: float = .5, key='stone', foot: float = 5, lich
         spot = p.f(2.6, key, 'spot', octaves=1)
         where = step(p.f(11, key, 'where', octaves=2), .62 - .2 * lichen, .8 - .2 * lichen)
         p.lay(PALE, step(spot, .77, .81) * where * .8, .35 + mid * .5)
-        f = p.f(5.5, key, 'moss', octaves=4, rough=.55) * .62 + .3 * max(0, up) + .3 * np.clip(p.dark, 0, .8) + .26 * step(y, foot, 0) - .1 * max(0, -up) * 2 - p.rim * .05
-        moss(p, f, 1.02 - .52 * green, key)
+        f = p.f(5.5, key, 'moss', octaves=4, rough=.55) * .62 + .3 * max(0, up) + .3 * np.clip(p.dark, 0, .8) + (.26 * step(y, foot, 0) if foot else .26) - .1 * max(0, -up) * 2 - p.rim * .05
+        moss(p, f, .95 - .6 * green, key)
     return on
 
 
@@ -348,7 +364,7 @@ def sprig(s: Carved, a, b, down: float, up: float, fn, key, detail: float = 2) -
     s.quad([a + (0, up, 0), a - (0, down, 0), b - (0, down, 0), b + (0, up, 0)], 'growth', on, both=True, detail=detail, shade=False, name=f'sprig {key}')
 
 
-def shag(up: float, key=0, fern: float = .5):
+def shag(up: float, key=0, fern: float = .5, t0: float = 0):
     """Moss that has crept over an edge {@code up} texels under the sheet's top: a mat along it here and there, and rags of that which hang down as far as the
     sheet goes; between them the edge is bare."""
     def fn(g, r):
@@ -360,7 +376,7 @@ def shag(up: float, key=0, fern: float = .5):
                 m = (much(x) - .34) / .66 * min(1, x / 3, (g.w - x) / 3)
                 if m <= 0: continue
                 deep, w = 1.6 + (g.h - up) * m * r.uniform(.45, 1.05) * (1 - .24 * f), r.uniform(.9, 1.7)
-                t = (.1, .26, .42, .58)[f] + r.normal(0, .05)
+                t = t0 + (.1, .26, .42, .58)[f] * (1 + t0 * 2) + r.normal(0, .05)
                 g.poly([(x - w, up - .8 * m), (x + w, up - .8 * m), (x + w * .6, up + deep * .6), (x + r.normal(0, .3), up + deep), (x - w * .6, up + deep * .55)], g.colour(MOSS, t))
                 g.dot(x, up - .2 - .9 * m * r.random(), w * .7, MOSS, t + .14)
                 if f == 3 and r.random() < fern * .12: g.blade(x, up, x + r.normal(0, 2.5), up * r.uniform(0, .5), .9, FERN, .2, .7)
@@ -488,13 +504,13 @@ def torii(k):
 
 
 def _gate(name: str, whole: bool) -> Carved:
-    s = Carved(name, dirt=.5, res=32 if whole else 24)                  # nobody comes as near to the one in the lake
-    low = (lambda p: 1.1 * step(p.at[..., 1], 42, 13) - .1) if whole else (lambda p: .16)
+    s = Carved(name, dirt=.5, res=32 if whole else 27)                  # nobody comes as near to the one in the lake
+    low = (lambda p: 1.1 * step(p.at[..., 1], 42, 13) - .03) if whole else (lambda p: .16)
     # turns round the post (.75 is its front), height, how thick it stands there
     vines = [[(.7, 0, 1), (.62, 16, .9), (.72, 32, .5), (.6, 48, .3), (.68, 62, .12), (.6, 76, 0)], [(.9, 0, .9), (.84, 12, .6), (.92, 26, .2), (.88, 36, 0)], [(.2, 0, .9), (.28, 18, .6), (.2, 34, .1)]]
     climb = lambda i: (lambda p: creeper(p, POSTS[i] + LEAN[i] * p.at[p.H // 2, 0][1] / 90, 8, 5.7, vines, key=name)) if whole and i == 1 else None if whole else drowned
     post = [painted(1, (name, 'post', i), low, green=.5 if whole else 0, after=climb(i)) for i in (0, 1)]
-    beam = painted(0, (name, 'beam'), lambda p: .2 * max(0, p.n_[1]) + (.17 if whole else .2))
+    beam = painted(0, (name, 'beam'), lambda p: .2 * max(0, p.n_[1]) + (.24 if whole else .22))
 
     def shoe(i):
         def on(p):
@@ -538,6 +554,9 @@ def _gate(name: str, whole: bool) -> Carved:
     s.loft(red_, 'silvered', beam, along=(1, 0, 0), sharp=(1, 0), skip=(1,), name='lintel')
     dark = [[across(x, y, z, 0, 102.6) for y, z in ((97, 2.6), (100.2, 1.7), (102.3, 8), (100.2, 14.3), (97, 13.4), (97, 11.8), (97, 4.2))] for x in xs]
     s.loft(dark, 'silvered', cap, along=(1, 0, 0), sharp=(1, 0), skip=[(i, 5) for i in range(1, 7)], name='cap')
+    s.again('tie 0 0', 'tie 0 2')
+    for i in range(8):
+        for back, front in ((f'lintel {i} 2', f'lintel {i} 0'), (f'cap {i} 3', f'cap {i} 0'), (f'cap {i} 2', f'cap {i} 1')): s.again(back, front)
     if not whole:
         return s
 
@@ -571,8 +590,540 @@ def _gate(name: str, whole: bool) -> Carved:
     # moss that hangs over the cap's edge, and what has seeded itself on it
     for i, (a, b, z) in enumerate(((1.5, 30, 1.3), (30, 62, 1.35), (70, 110.5, 1.3), (12, 44, 14.7), (60, 104, 14.65))):
         sprig(s, (a, 100.3 + lintel(a), z), (b, 100.3 + lintel(b), z), 7.5, 1.6, shag(3.2, i), ('shag', i), detail=1)
+    def strings(g, r):                                                  # and creepers that let themselves down from there
+        for k_ in range(2):
+            x, end = g.w * (.35 + .3 * k_), g.h * (.97 if k_ == 0 else .6)
+            pts = [(x + (r.normal(0, .8) if y else 0), y) for y in np.linspace(0, end, 9)]
+            g.stalk(pts, .6, t=.3)
+            for a, b in pts[1:]:
+                for side in (-1, 1):
+                    if r.random() < .72: g.leaf(a, b + r.normal(0, .8), 90 - side * r.uniform(25, 75), r.uniform(2.0, 3.2), IVY, r.uniform(.34, .66), shade=.16)
+    for i, (x, z, long, y) in enumerate(((11, 1.2, 21, 100), (80, 1.25, 15, 100), (98.5, 3.4, 26, 97), (30, 14.8, 18, 100))):
+        sprig(s, (x - 2.4, y + lintel(x), z), (x + 2.4, y + lintel(x), z), long, 0, strings, ('string', i), detail=1)
     for i, (x, w, h) in enumerate(((27, 9, 7), (90, 7, 5.5))):
         for a in (15, 100):
             c, d = w / 2 * math.cos(math.radians(a)), w / 2 * math.sin(math.radians(a))
             sprig(s, (x - c, 101.6 + lintel(x), 8 - d), (x + c, 101.6 + lintel(x), 8 + d), 0, h, grass(15, FERN if i else GRASS), ('seeded', i, a), detail=1.5)
     return s
+
+
+# --- Lanterns ---------------------------------------------------------------------------------------------------------------
+
+
+def hexagon(r: float, y: float, turn: float = 0) -> list:
+    """Six corners, one of the sides between them facing the front."""
+    return ring(0, y, 0, r, 6, turn / 60)
+
+
+def petals(stone, n: int = 1, up: bool = False):
+    """Lotus petals cut into the sloping sides of a foot or a table, over the stone's own painter."""
+    def on(p):
+        stone(p)
+        if abs(p.n_[1]) > .92 or abs(p.n_[1]) < .2:
+            return
+        u, v = (p.x / p.w * n) % 1 - .5, p.y / p.h if up else 1 - p.y / p.h
+        d = np.hypot(u / .47, np.clip(v - .35, 0, 1) / .62)
+        p.lift(-step(np.abs(d - .92), .16, .05) * .13)
+        p.lift(step(d, .86, .5) * .035, flat=True)
+    return on
+
+
+class Lantern:
+    """A stone lantern in the five parts it was stacked of, each built with the middle of its foot at (0, 0, 0): so it stands, or lies about."""
+
+    def __init__(self, s: Carved, green: float = .5, foot: float = 5, lies: bool = False):
+        self.s, self.stone = s, lambda key, more=0.0, base=.43: hewn(green + (.04 if lies else more), base, (s.name, key), foot=foot)
+
+    def base(self):
+        st = self.stone('base', .12)
+        self.s.loft([hexagon(6.7, 0), hexagon(6.5, 2.1), hexagon(5.7, 2.3), hexagon(3.6, 4.4)], 'hewn', petals(st, 2, True), (False, True), name='base')
+
+    def shaft(self, foot: bool = False):
+        st = self.stone('shaft', -.1)
+        self.s.loft([hexagon(2.75, 0), hexagon(2.5, 9.8)], 'hewn', st, (foot, foot), name='shaft')
+        self.s.loft([hexagon(3.15, 4.4), hexagon(3.15, 5.7)], 'hewn', st, name='band')
+
+    def table(self, foot: bool = False):
+        self.s.loft([hexagon(2.9, 0), hexagon(5.7, 1.9), hexagon(5.9, 3.4)], 'hewn', petals(self.stone('table'), 2), (foot, True), name='table')
+
+    def house(self, closed: bool = False):
+        """Where the light stood: two of its sides have a window cut through."""
+        s, st, r, q, h = self.s, self.stone('house', -.12, .47), 4.7, 3.7, 5.3
+        a, b, inner, outer = hexagon(r, 0), hexagon(r, h), hexagon(q, 0), hexagon(q, h)
+        dim = lambda p: (st(p), p.lift(-.2, flat=True))
+        m, t = s.stack[-1]
+        ways = [np.array((math.cos(math.pi / 6 + math.pi / 3 * i), 0, math.sin(math.pi / 6 + math.pi / 3 * i))) for i in range(6)]
+        hull = s._hull([(m @ v, m @ (v * r * .866) + t) for v in ways] + [(m @ np.array((0, 1.0, 0)), m @ np.array((0, h, 0)) + t), (m @ np.array((0, -1.0, 0)), t)], [m @ np.array(c) + t for c in (*a, *b)])
+        for j in range(6):
+            k = (j + 1) % 6
+            if j not in (1, 4):
+                s.face([a[k], a[j], b[j], b[k]], 'hewn', st, hull=hull, name=f'house {j}')
+                s.face([inner[j], inner[k], outer[k], outer[j]], 'hewn', dim, hull=hull, name=f'within {j}', detail=.75)
+                continue
+            z, zi = a[j][2], inner[j][2]                                # its plane, and that of the wall's other side
+            w, lo, hi = 1.55, 1.1, 4.1
+            for wall, at, flip in ((r / 2, z, j == 4), (q / 2, zi, j == 1)):
+                for i, (x0, y0, x1, y1) in enumerate(((-wall, 0, -w, h), (w, 0, wall, h), (-w, 0, w, lo), (-w, hi, w, h))):
+                    c = [(x0, y0, at), (x1, y0, at), (x1, y1, at), (x0, y1, at)]
+                    s.face(c[::-1] if flip else c, 'hewn', st if at == z else dim, sharp=[.6] * 4, hull=hull, name=f'window {j} {i} {at == z}')
+            for i, (p0, p1) in enumerate((((-w, lo), (w, lo)), ((w, lo), (w, hi)), ((w, hi), (-w, hi)), ((-w, hi), (-w, lo)))):
+                c = [(*p0, z), (*p1, z), (*p1, zi), (*p0, zi)]
+                s.face(c if j == 1 else c[::-1], 'hewn', dim, hull=hull, name=f'reveal {j} {i}')
+        if closed:
+            up = lambda v, y: [(c[0], y, c[2]) for c in v]
+            s.face(up(inner, .8)[::-1], 'hewn', dim, hull=hull, name='house floor'), s.face(up(inner, h - .8), 'hewn', dim, hull=hull, name='house ceiling')
+            s.face(a, 'hewn', st, hull=hull, name='house foot'), s.face(b[::-1], 'hewn', st, hull=hull, name='house top')
+
+    def roof(self, gone: int | None = None, under: float = .6):
+        """The cap: steep above, its six corners drawn out and up. {@code gone}: one of them has broken off."""
+        s, st = self.s, self.stone('roof', .36, .46)
+        top, low = [np.array(c) for c in hexagon(1.9, 5.3)], []
+        for i in range(12):
+            t, corner = math.pi / 6 * i, i % 2 == 0
+            r, y = (8.2, 3.0) if corner else (6.6, 1.6)
+            if gone is not None and i == 2 * gone: r, y = 5.6, 1.9
+            low.append((np.array((r * math.cos(t), y, r * math.sin(t))), np.array(((r - .7) * math.cos(t), 0, (r - .7) * math.sin(t)))))
+        m_, t_ = s.stack[-1]
+        ways = [np.array((math.cos(a), 1.0, math.sin(a))) / math.sqrt(2) for a in (math.pi / 6 + math.pi / 3 * i for i in range(6))]
+        hull = s._hull([(m_ @ v, m_ @ np.array((v[0] * 2.66, 5.3, v[2] * 2.66)) + t_) for v in ways] + [(m_ @ np.array((0, -1.0, 0)), t_)], [m_ @ p + t_ for p, _ in low] + [m_ @ p + t_ for p in top])
+        out = lambda q: q[::-1] if np.cross(np.array(q[1]) - q[0], np.array(q[2]) - q[0]) @ (np.mean(q, 0) - (0, -9, 0)) < 0 else q
+        for i in range(6):
+            a, b, (c, _), (m, _), (d, _) = top[i], top[(i + 1) % 6], low[2 * i], low[2 * i + 1], low[(2 * i + 2) % 12]
+            for n, q in enumerate(((a, c, m), (a, m, b), (b, m, d))):
+                s.face(out(list(q)), 'hewn', st, sharp=[.9, .3, .3], hull=hull, name=f'roof {i} {n}')
+        for i in range(12):
+            (a, a0), (b, b0) = low[i], low[(i + 1) % 12]
+            for n, (q, e) in enumerate((((a, b, b0), [1, 0, 0]), ((a, b0, a0), [0, 1, 0]))):
+                if np.cross(q[1] - q[0], q[2] - q[0]) @ ((a + b) * (1, 0, 1)) < 0: q, e = q[::-1], [e[1], e[0], e[2]]
+                s.face(q, 'hewn', st, sharp=e, hull=hull, name=f'eave {i} {n}')
+        s.face([v for _, v in low], 'hewn', st, hull=hull, name='roof under', detail=under)
+        s.face([top[i] for i in range(5, -1, -1)], 'hewn', st, hull=hull, name='roof top', detail=.6)
+
+    def knob(self, foot: bool = False):
+        st = self.stone('knob', .1)
+        self.s.loft([hexagon(2.4, 0, 14), hexagon(2.2, .8, 14)], 'hewn', st, (foot, True), name='seat')
+        self.s.loft([hexagon(1.2, .7, 14), hexagon(2.0, 1.9, 14), hexagon(1.5, 2.9, 14), hexagon(.2, 4.1, 14)], 'hewn', st, (False, True), name='knob')
+
+    def fringe(self, i: int, key, down: float = 3.6):
+        """Moss that hangs from the cap's edge between two of its corners."""
+        at_ = lambda n, r, y: np.array((r * math.cos(math.pi / 6 * n), y, r * math.sin(math.pi / 6 * n)))
+        a, b, d = at_(2 * i, 8.0, 3.0), at_(2 * i + 1, 6.72, 1.6), at_(2 * i + 2, 8.0, 3.0)
+        for n, (p, q) in enumerate(((a, b), (b, d))):
+            sprig(self.s, p, q, down, .9, shag(1.8, (key, n), 0, -.17), ('fringe', i, n), detail=1)
+
+
+@makes('stone_lantern')
+def stone_lantern(k):
+    """A stone lantern as high as one who goes by. {@code broken}: somebody or the frost has shifted its cap, a corner of that is gone, and so is the knob."""
+    looks = {}
+    for look in ('whole', 'broken'):
+        s = Carved(f'stone_lantern_{look}')
+        ln = Lantern(s, .5)
+        c = (8, 0, 8)
+        lean = (1.3, -.8) if look == 'whole' else (-1.9, 1.4)
+        with s.turned(('z', lean[0], (0, 0, 0)), ('x', lean[1], (0, 0, 0)), move=c):
+            ln.base()
+            with s.turned(('y', 9, (0, 0, 0)), move=(0, 4.3, 0)): ln.shaft()
+            with s.turned(('y', -3, (0, 0, 0)), move=(0, 13.9, 0)): ln.table()
+            with s.turned(('y', 2, (0, 0, 0)), move=(0, 17.3, 0)): ln.house(look == 'broken')
+            if look == 'whole':
+                with s.turned(('y', -4, (0, 0, 0)), move=(0, 22.55, 0)):
+                    ln.roof()
+                    for i in (1, 3, 5): ln.fringe(i, i)
+                with s.turned(move=(0, 27.6, 0)): ln.knob()
+            else:
+                with s.turned(('y', 21, (0, 0, 0)), ('z', -7.5, (0, 0, 0)), ('x', 3, (0, 0, 0)), move=(1.5, 22.85, -.5)):
+                    ln.roof(gone=4)
+                    for i in (0, 2): ln.fringe(i, i + 7)
+        looks[f'condition={look}'] = s
+    k.big('stone_lantern', (1, 2, 1), None, states=looks, shape=[(2, 0, 2, 14, 30, 14)])
+
+
+@makes('stone_lantern_fallen')
+def stone_lantern_fallen(k):
+    """The same lantern in its parts, as they came to lie on the bank: half sunk, moss over them, grass between."""
+    s = Carved('stone_lantern_fallen')
+    ln = Lantern(s, .6, foot=4, lies=True)
+    with s.turned(('y', 20, (0, 0, 0)), ('z', -13, (0, 0, 0)), ('x', 9, (0, 0, 0)), move=(24.5, -1.7, 23.5)): ln.base()
+    with s.turned(('z', 82, (0, 0, 0)), ('y', -38, (0, 0, 0)), move=(22, .9, 15.5)): ln.shaft(True)
+    with s.turned(('x', 180, (0, 0, 0)), ('z', 9, (0, 0, 0)), ('y', 12, (0, 0, 0)), move=(8.2, 2.1, 23.6)): ln.table(True)
+    with s.turned(('z', 90, (0, 0, 0)), ('y', 27, (0, 0, 0)), ('x', -7, (0, 0, 0)), move=(10.4, 2.0, 8.4)): ln.house(True)
+    with s.turned(('x', -58, (0, 0, 0)), ('y', -22, (0, 0, 0)), ('z', 5, (0, 0, 0)), move=(23.6, 3.0, 9.0)): ln.roof(gone=2)
+    with s.turned(('z', -104, (0, 0, 0)), ('y', 30, (0, 0, 0)), move=(3.6, 1.1, 15.2)): ln.knob(True)
+    for i, (x, z, w, h, a) in enumerate(((16.5, 9.5, 10, 7.5, 20), (16.5, 9.5, 10, 6.5, 105), (28, 17, 9, 7, 60), (4, 27.6, 9, 6, -15), (17, 26.5, 9, 6.5, 35))):
+        c, d = w / 2 * math.cos(math.radians(a)), w / 2 * math.sin(math.radians(a))
+        sprig(s, (x - c, 0, z - d), (x + c, 0, z + d), 0, h, grass(26, (GRASS, FERN)[i % 2], .05), ('grass', i))
+    k.big('stone_lantern_fallen', (2, 1, 2), s, shape=[(3, 0, 3, 29, 6, 29)])
+
+
+# --- Stone figures ------------------------------------------------------------------------------------------------------------
+
+
+def bodied(rows, deep: float = .85, cx: float = 8, n: int = 8) -> list:
+    """Outlines round an upright body, front to the north: (height, half its width, where its middle lies) each, all as {@code deep} beside their
+    width, so that every side of it is flat."""
+    return [[(cx + r * math.cos(2 * math.pi * (i + .5) / n), y, z + r * deep * math.sin(2 * math.pi * (i + .5) / n)) for i in range(n)] for y, r, z in rows]
+
+
+def slit(x, y, x0: float, y0: float, half: float, bow: float, thick: float = .3) -> np.ndarray:
+    """A short curved line: a shut eye, a mouth."""
+    u = (x - x0) / half
+    return step(np.abs(y - (y0 - bow * u * u)), thick, thick * .45) * step(np.abs(u), 1.12, .9)
+
+
+def child(stone, worn: float = 0, y: float = 16.7, x: float = 8):
+    """The face of a monk who is a child, eyes shut: as much of it as the rain has left. Drawn twice as fine as the rest, as letters are."""
+    def on(p):
+        stone(p)
+        if p.n_[2] > -.2: return
+        px, py = p.at[..., 0], p.at[..., 1]
+        k = 1 - worn
+        for side in (-1, 1):
+            p.lift(-slit(px, py, x + side * 1.22, y, .68, -.32, .24) * .24 * k)
+            p.lift(-slit(px, py, x + side * 1.2, y + .95, .8, .22, .2) * .1 * k)
+        p.lift(-step(np.abs(px - x), .62, .3) * step(np.abs(py - y + .78), .26, .12) * .13 * k)
+        p.lift(step(np.abs(px - x), .4, .2) * step(np.abs(py - y + .2), .6, .4) * .05 * k, flat=True)
+        p.lift(-slit(px, py, x, y - 1.42, .72, -.3, .2) * .22 * k)
+    return on
+
+
+def folds(stone, key):
+    """Folds of a robe that fall from the shoulders, over the stone's own painter."""
+    def on(p):
+        stone(p)
+        if abs(p.n_[1]) > .7: return
+        a = np.arctan2(p.at[..., 2] - 8.4, p.at[..., 0] - 8)
+        f = np.sin(a * 7 + (p.at[..., 1] - 6) * .22 * np.sign(np.cos(a)) + seed_of(key) % 5)
+        p.lift(-step(f, .72, .97) * .085)
+        p.lift(step(f, .1, -.6) * .02, flat=True)
+        p.lift(-step(np.abs(p.at[..., 1] - 6.5), .4, .2) * .08)
+    return on
+
+
+def woven(tn: Tone, key, worn: float = .4, foot: float | None = None, hem: Tone | str | None = None, stitched: str | None = None, clean: bool = False, scallop: float = 0):
+    """A piece of cloth sewn by hand: faded where the light gets at it, damp below. {@code foot}: the height of its lower edge, along which goes a {@code hem} of
+    another colour, or a line of stitches; {@code scallop}: how deep it is cut in rounds there, in texels."""
+    def on(p):
+        fold = p.f((1.5, 6, 1.5), key, 'fold', octaves=2)
+        p.fill(tn, np.clip(.5 + (fold - .5) * (.34 if not clean else .22) + .1 * p.n_[1], 0, 1), of='cloth')
+        if not clean:
+            p.lay('#8b7f6c', step(p.f(4, key, 'faded', octaves=3), .5, .85) * worn)
+            p.lay('#4c4a38', step(p.f(2.6, key, 'damp', octaves=3) * .6 + .5 * p.y / p.h, .62, .95) * .55 * worn * 1.6)
+        if foot is None: return
+        turn = np.arctan2(p.at[..., 2] - 8.2, p.at[..., 0] - 8)
+        up = (p.at[..., 1] - foot) * 2 - (scallop * (1 - np.abs(np.sin(turn * 4.5)) ** .8) if scallop else 0) - 2.4 * np.abs(np.cos(turn)) ** 3
+        if hem is not None: p.lay(hem, step(up, 2.5, 2.2) * .95, .5, of='cloth')
+        if stitched:
+            for at_ in (2.6, (14.2 - foot) * 2 - 2.6):
+                p.lay(stitched, step(np.abs(up - at_), .75, .6) * step(np.sin(turn * 17), -.45, -.3), of='cloth')
+        p.cut(step(up, .15, -.15))
+    return on
+
+
+BIB = Tone('#4c231e', '#6d312a', '#8f3f35', '#a65a4c', '#b97a6a', of='cloth')
+ROSE = Tone('#5f4238', '#7d594c', '#987063', '#ab897b', '#bca193', of='cloth')
+WOOL = Tone('#5a4a2c', '#7a663f', '#978054', '#ad9a6f', '#c0b18d', of='cloth')
+LINEN = Tone('#8f8d84', '#adaba1', '#c8c6bb', '#d9d7cd', '#e3e1d8', of='cloth')
+
+
+def bib(s: Carved, cloth, foot: float = 9.1) -> None:
+    """A bib tied round the neck: three breadths of it over the breast; {@code cloth} is given its foot."""
+    at_ = lambda a, r, y: (8 + r * math.cos(math.radians(a)), y, 8.2 + r * .95 * math.sin(math.radians(a)))
+    turns = (205, 250, 290, 335)
+    for i, (a, b) in enumerate(zip(turns, turns[1:])):
+        s.face([at_(a, 2.35, 14.3), at_(b, 2.35, 14.3), at_(b, 4.55, foot), at_(a, 4.55, foot)], 'ragged', cloth, both=True, name=f'bib {i}')
+
+
+def _figure(name: str) -> Carved:
+    s = Carved(f'jizo_{name}')
+    green = {'moss': .98, 'headless': .72, 'new_bib': .34, 'cap': .5}.get(name, .56)
+    st = hewn(green, .45, name, foot=5)
+    lean = {'bib': (1.5, 0), 'cap': (-1.8, 1), 'headless': (2.6, -1.5), 'moss': (-2.2, 2), 'new_bib': (.4, 0)}[name]
+    z0 = 5.1 if name in ('moss', 'headless') else 6.0                    # under a bib they lie close
+    s.block((3.0, 0, 3.4), (13.0, 3.4, 13.0), 'hewn', hewn(green + .1, .43, (name, 'base'), foot=5), skip=('foot',), taper=.35, name='base')
+    with s.turned(('z', lean[0], (8, 3, 8)), ('x', lean[1], (8, 3, 8))):
+        s.loft(bodied(((3.3, 4.3, 8.2), (4.6, 4.9, 8.2), (5.8, 4.1, 8.2)), .9), 'hewn', petals(st, 1), (False, True), sharp=(0, .8), name='lotus')
+        s.loft(bodied(((5.6, 3.8, 8.4), (9.0, 3.45, 8.4), (12.2, 3.5, 8.5), (13.4, 2.95, 8.4), (14.5, 1.6, 8.2)), .82), 'hewn', folds(st, name), (False, name == 'headless'), sharp=(0, .1), name='robe')
+        arm = [[(x, y, z) for y, z in ((y0, z1), (y1, z1), (y1 - .5, z0), (y0 + .3, z0))] for x, y0, y1, z0, z1 in ((4.3, 8.4, 11.6, 7.4, 9), (6.4, 9.4, 12.0, z0, 8), (9.6, 9.4, 12.0, z0, 8), (11.7, 8.4, 11.6, 7.4, 9))]
+        s.loft(arm, 'hewn', st, sharp=(.6, .2), name='arms')
+        disc = [(8 + 4.75 * math.cos(2 * math.pi * i / 10), 17.2 + 4.75 * math.sin(2 * math.pi * i / 10)) for i in range(10)]
+        if name == 'headless':                                          # half of the halo went with it
+            disc = [(3.3, 16.0), (4.4, 14.0), (11.6, 14.0), (12.6, 15.6), (11.0, 16.4), (5.4, 18.9), (3.9, 18.2)]
+            for i, (x, y, z, r) in enumerate(((8.1, 15.1, 8.3, 1.35), (7.8, 16.6, 8.2, .95), (8.0, 17.6, 8.4, .6))):
+                s.loft([ring(x, y - r * .62, z, r * .6, 5, i), ring(x, y, z, r, 5, i), ring(x, y + r * .55, z, r * .55, 5, i)], 'hewn', hewn(.1, .62 - .1 * i, ('pebble', i), foot=0), (False, True), sharp=(.3, .3), name=f'pebble {i}')
+        else:
+            face_ = child(hewn(green - .22, .5, (name, 'head'), foot=0), {'moss': .55, 'bib': .15}.get(name, 0))
+            s.loft(bodied(((14.0, 1.5, 8.1), (15.1, 2.4, 8.0), (16.9, 2.9, 8.0), (19.0, 2.5, 8.1), (20.4, 1.05, 8.2)), .95), 'hewn', face_, (False, True), sharp=(0, 0), detail=2, ends=.5, name='head')
+        s.loft([[(x, y, z) for x, y in disc] for z in (11.8, 10.7)], 'hewn', hewn(green - .1, .47, (name, 'halo'), foot=0), sharp=(0, 1), name='halo')
+        if name == 'bib': bib(s, woven(BIB, name, .5, 9.0, scallop=2.2), 9.0)
+        if name == 'new_bib': bib(s, woven(LINEN, name, foot=8.9, clean=True, stitched='#96463b'), 8.9)
+        if name == 'cap':
+            bib(s, woven(ROSE, name, .6, 9.5, hem=CLOTH), 9.5)
+            knit = lambda p: (woven(WOOL, 'knit', .45)(p), p.lift(-step(np.sin(p.at[..., 1] * math.pi * 1.5), .2, .7) * .07), p.lay(CLOTH, step(np.abs(p.at[..., 1] - 18.4), .75, .55) * .8, .4))
+            s.loft(bodied(((17.7, 3.0, 8.0), (18.2, 3.35, 8.1), (19.7, 2.95, 8.2), (21.1, 1.5, 8.3), (21.6, .4, 8.3)), .95), 'ragged', knit, (True, True), sharp=(0, 0), name='cap')
+        if name == 'moss':
+            for i, (a, b, y, z) in enumerate(((4.4, 11.6, 5.4, 3.55), (12.0, 4.0, 14.6, 12.15))):
+                sprig(s, (a, y, z), (b, y, z), 4.4, .8, shag(1.6, ('fur', i, 2), .4, -.04), ('fur', i))
+    return s
+
+
+def _field_god() -> Carved:
+    """The god of the rice fields in the far south: a stout stone peasant under a lid of straw, a rice scoop in one hand and a bowl in the other, who laughs."""
+    s = Carved('jizo_field_god')
+    st = hewn(.55, .44, 'field', foot=5)
+    s.loft([ring(8, 0, 8.4, 6.0, 7, .2, 5.4, .1, 'rock'), ring(8, 2.6, 8.4, 5.6, 7, .2, 5.0, .1, 'rock'), ring(8.2, 4.4, 8.6, 4.2, 7, .2, 3.8, .1, 'rock')], 'hewn', st, (False, True), sharp=(.7, .7), name='rock')
+    with s.turned(('z', -2, (8, 4, 8))):
+        s.loft(bodied(((4.0, 4.0, 8.4), (6.4, 4.4, 8.4), (9.8, 3.9, 8.4), (12.6, 3.5, 8.5), (13.8, 1.7, 8.3)), .8), 'hewn', folds(st, 'field'), (False, False), sharp=(0, .1), name='robe')
+        for i, (x, w) in enumerate(((4.3, 1.5), (11.5, 1.5))):          # its forearms, held out before it
+            s.loft([[(x - w, 9.2, 8), (x + w, 9.2, 8), (x + w, 11.6, 8.4), (x - w, 11.6, 8.4)], [(x - w * .7, 8.6, 4.6), (x + w * .7, 8.6, 4.6), (x + w * .7, 10.4, 4.5), (x - w * .7, 10.4, 4.5)]], 'hewn', st, sharp=(.7, .7), name=f'arm {i}')
+        s.block((3.5, 7.2, 3.9), (4.5, 12.0, 4.7), 'hewn', st, sharp=.7, name='handle')
+        s.loft([[(4.0 + 1.6 * math.cos(2 * math.pi * i / 7), 13.0 + 2.0 * math.sin(2 * math.pi * i / 7), z) for i in range(7)] for z in (4.8, 3.8)], 'hewn', hewn(.2, .55, 'scoop', foot=0), sharp=(0, 1), name='scoop')
+        s.loft([ring(11.5, 9.8, 4.2, 1.1, 6), ring(11.5, 11.1, 4.2, 1.9, 6)], 'hewn', hewn(.3, .5, 'bowl', foot=0), sharp=(0, .9), name='bowl')
+
+        def laughs(p):
+            hewn(-.2, .54, 'field head', foot=0)(p)
+            x, y = p.at[..., 0], p.at[..., 1]
+            p.lay('#a08c7a', step(p.f(2.4, 'white', octaves=3), .42, .6) * .35 * (p.n_[2] < -.2))      # what is left of the paint it gets each spring
+            if p.n_[2] > -.2: return
+            for side in (-1, 1):
+                p.lay('#8d5a4c', p.f(1.4, 'cheek', octaves=1) * step(np.hypot(x - 8 - side * 1.75, y - 15.7), 1.0, .4) * .7)
+                p.lift(-slit(x, y, 8 + side * 1.25, 16.7, .75, .42, .26) * .26)
+            p.lift(-step(np.abs(x - 8), .6, .35) * step(np.abs(y - 15.7), .3, .15) * .13)
+            p.lift(-slit(x, y, 8, 14.65, 1.2, -.55, .28) * .27)
+        s.loft(bodied(((13.2, 1.7, 8.2), (14.4, 2.75, 8.0), (16.2, 3.05, 8.0), (18.6, 2.5, 8.2)), .92), 'hewn', laughs, (False, True), sharp=(0, 0), detail=2, ends=.5, name='head')
+
+        def plait(p):
+            hewn(.62, .42, 'lid', foot=0)(p)
+            r = np.hypot(p.at[..., 0] - 8, p.at[..., 2] - 8.8)
+            p.lift(-step(np.sin(r * math.pi * 1.25), .5, .95) * .09 * (abs(p.n_[1]) > .2))
+        with s.turned(('x', 9, (8, 18, 9))):
+            s.loft([ring(8, 17.3, 8.8, 5.9, 10), ring(8, 18.2, 8.8, 6.1, 10), ring(8, 20.6, 8.8, 2.0, 10), ring(8, 21.4, 8.8, 1.5, 10)], 'hewn', plait, (True, True), sharp=(0, .9), name='lid')
+    return s
+
+
+@makes('jizo')
+def jizo(k):
+    """Those who look after travellers and children: small monks of stone by the way, each dressed by somebody. The fifth's bib is new."""
+    looks = {f'figure={n}': _figure(n) for n in ('bib', 'cap', 'headless', 'moss', 'new_bib')}
+    k.big('jizo', (1, 2, 1), None, states={**looks, 'figure=field_god': _field_god()}, shape=[(3, 0, 3, 13, 21, 13)])
+
+
+# --- What people brought ------------------------------------------------------------------------------------------------------
+
+
+BOARD = Tone('#2f2921', '#463d31', '#5e5343', '#776a57', '#8f826c', '#a69a83', of='wood')         # planed once, brown under the grey
+
+
+def boards(axis: int, key, tn: Tone = BOARD, base: float = .5, wide: float = 0, over: int = 1, green: float = 0, after=None):
+    """Old boards, grain along {@code axis}, {@code wide} sixteenths each across the axis {@code over}, dark where one meets the next."""
+    def on(p):
+        grain(p, axis, key, tn, base, .8)
+        if wide:
+            v = p.at[..., over] / wide
+            i = np.floor(v)
+            p.lift((np.sin(i * 12.9898 + 4.1) * .5) * .07, flat=True)
+            p.lift(-step(np.abs(v - np.round(v)) * wide * p.k, .75, .35) * .17)
+        p.lift(p.rim * .07, flat=True)
+        if green: moss(p, p.f(4.5, key, 'moss', octaves=4) * .62 + .3 * max(0, p.n_[1]) + .3 * np.clip(p.dark, 0, .8)
+                       + .34 * step(p.at[..., 1], 6, 0) * (green > .3), .95 - .6 * green, key)
+        if after: after(p)
+    return on
+
+
+def iron(key):
+    """Straps and corners of iron, rusted through."""
+    from ..materials import RUST
+    def on(p):
+        p.fill(Tone('#26211d', '#3b322b', '#54443a', '#6d5747', '#84705c', of='rust'), np.clip(.45 + (p.f(1.6, key, octaves=3) - .5) * .6, 0, 1))
+        p.lift(p.rim * .08, flat=True)
+    return on
+
+
+def letter(p: Paint, ch: str, x: float, y: float, size: float, tn='#241f19', strength: float = .9) -> None:
+    """A letter cut into a face that looks north and inked: its middle {@code x} to the right of the block's as one reads it, {@code y} up, {@code size} high,
+    all in sixteenths."""
+    from PIL import Image
+    from ..marks import glyph
+    a = np.asarray(glyph(ch).resize((64, 64), Image.LANCZOS), float) / 255
+    u, v = ((8 - p.at[..., 0]) - x) / size + .5, (y - p.at[..., 1]) / size + .5
+    m = np.where((u > 0) & (u < 1) & (v > 0) & (v < 1), a[np.clip((v * 64).astype(int), 0, 63), np.clip((u * 64).astype(int), 0, 63)], 0)
+    m = m * (.45 + .55 * step(p.f(1.8, 'ink', octaves=2), .28, .5))
+    p.lay(tn, m * strength, of='char')
+    p.lift(np.clip(p.shift(m, .7, .9) - m, 0, 1) * .08, flat=True).raise_(-m * .4)
+
+
+@makes('offering_box')
+def offering_box(k):
+    """The box for coins before the hall: a grate over a chest of old boards, iron on its corners; one of the bars is broken out."""
+    s = Carved('offering_box')
+    side = boards(0, 'chest', wide=3.4, base=.46)
+
+    def front(p):
+        boards(0, 'front', base=.5)(p)
+        for ch, x in (('納', 10.5), ('奉', 5.5)):                      # as such things are written, from the right; the front looks north, so its right is west
+            letter(p, ch, 8 - x, 5.4, 4.9)
+    with s.turned(('y', 2, (8, 0, 8.5))):
+        s.block((1.6, 1.2, 3.8), (14.4, 9.6, 13.4), 'silvered', side, (1, 0, 0), skip=(2, 'top'), solid=False, name='chest')
+        s.face([(1.6, 1.2, 3.8), (1.6, 9.6, 3.8), (14.4, 9.6, 3.8), (14.4, 1.2, 3.8)], 'silvered', front, (1, 0, 0), detail=2, name='front')
+        for x in (1.0, 12.6):                                           # it stands on two sills
+            s.block((x, 0, 3.0), (x + 2.4, 1.3, 14.2), 'silvered', boards(2, 'sill', base=.4, green=.7), (0, 0, 1), name='sill')
+        for i, (lo, hi) in enumerate((((1.0, 9.4, 3.2), (15.0, 10.9, 4.6)), ((1.0, 9.4, 12.6), (15.0, 10.9, 14.0)))):
+            s.block(lo, hi, 'silvered', boards(0, ('rim', i), base=.54), (1, 0, 0), name='rim')
+        for i, (lo, hi) in enumerate((((1.0, 9.4, 4.5), (2.4, 10.9, 12.7)), ((13.6, 9.4, 4.5), (15.0, 10.9, 12.7)))):
+            s.block(lo, hi, 'silvered', boards(2, ('rim', i), base=.52), (0, 0, 1), skip=(0, 2), name='rim side')
+        dark = lambda p: (boards(0, 'within', base=.12)(p), p.lift(-.14 * np.clip((9.6 - p.at[..., 1]) / 3, 0, 1), flat=True))
+        for q in (((2.2, 9.6, 4.5), (13.8, 9.6, 4.5), (13.8, 5.4, 8.6), (2.2, 5.4, 8.6)), ((2.2, 5.4, 8.6), (13.8, 5.4, 8.6), (13.8, 9.6, 12.7), (2.2, 9.6, 12.7))):   # two boards slope down to the slot
+            s.face(q[::-1], 'silvered', dark, (1, 0, 0), name='slope')
+        for x, w in ((2.2, 1), (13.8, -1)):
+            q = [(x, 9.6, 4.5), (x, 5.4, 8.6), (x, 9.6, 12.7)]
+            s.face(q if w < 0 else q[::-1], 'silvered', dark, name='slope end')
+        for i in range(7):
+            x = 3.3 + 1.42 * i
+            bar = boards(2, ('bar', i), base=.55 + .06 * (i % 3 - 1))
+            if i == 4:                                                  # this one has gone: a stump of it is left
+                s.loft([[(x, 9.5, 12.6), (x + .8, 9.5, 12.6), (x + .8, 10.6, 12.6), (x, 10.6, 12.6)], [(x, 9.5, 10.9), (x + .8, 9.5, 10.2), (x + .8, 10.4, 9.8), (x, 10.5, 11.0)]], 'silvered', bar, (False, True), (0, 0, 1), name='stump')
+                continue
+            s.block((x, 9.6 - .12 * (i == 2), 4.4), (x + .8, 10.6 - .12 * (i == 2), 12.8), 'silvered', bar, (0, 0, 1), skip=(0, 2), name=f'bar {i}')
+        for i, (x, z) in enumerate(((.85, 3.05), (12.95, 3.05), (.85, 11.95), (12.95, 11.95))):
+            s.block((x, 9.25, z), (x + 2.2, 11.05, z + 2.2), 'hewn', iron(i), name=f'corner {i}')
+        for i, x in enumerate((1.45, 13.15)):
+            s.block((x, 1.6, 3.62), (x + 1.4, 9.2, 4.6), 'hewn', iron(i + 4), skip=(0,), name=f'strap {i}')
+    k.prop('offering_box', s, shape=[(0, 0, 3, 16, 11, 14)])
+
+
+@makes('choishi')
+def choishi(k):
+    """A stone by the way to a shrine that says how far it is still: three, two, one times a hundred steps."""
+    looks = {}
+    for n, says in ((3, 'three'), (2, 'two'), (1, 'one')):
+        s = Carved(f'choishi_{says}')
+        st = hewn(.7, .45, says, foot=6)
+
+        def cut(p, n=n):
+            st(p)
+            if p.n_[2] > -.7: return
+            x, y = 8 - p.at[..., 0], p.at[..., 1]                       # to the right as one reads it
+            bar = lambda x0, x1, y0, h=.42: step(np.abs(y - y0), h, h * .55) * step(x, x0 - .1, x0 + .15) * step(x, x1 + .1, x1 - .15)
+            m = np.zeros_like(x)
+            for i in range(n):
+                y0 = 10.2 - (1.25 * i if n > 1 else .9)
+                w = (1.55, 1.2, 1.9)[i] if n == 3 else (1.35, 1.9)[i] if n == 2 else 1.95
+                m = np.maximum(m, bar(-w, w, y0))
+            m = np.maximum(m, bar(-1.9, 1.9, 6.4))                      # and the measure
+            m = np.maximum(m, step(np.abs(x - .1), .45, .25) * step(y, 2.9, 3.2) * step(y, 6.5, 6.2))
+            m = np.maximum(m, step(np.abs((y - 3.2) - (x + 1.1) * -.35), .5, .3) * step(x, -1.3, -1.1) * step(x, .3, .1))
+            p.lift(-m * .24)
+            p.lift(np.clip(p.shift(m, .8, .9) - m, 0, 1) * .07, flat=True)
+        lean = {'three': (3.4, -2), 'two': (-2.2, 3), 'one': (1.2, 1.4)}[says]
+        with s.turned(('z', lean[0], (8, 0, 8)), ('x', lean[1], (8, 0, 8)), ('y', lean[0] * 2, (8, 0, 8))):
+            q = lambda y, r, x=0, z=0: [(8 + a * r + x, y, 8 + b * r + z) for a, b in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
+            s.loft([q(-.6, 3.25), q(11.4, 2.95), q(13.2, .5, .1, .1)], 'hewn', cut, (False, True), sharp=(1, .8), name='post')
+        for i, (x, z, a) in enumerate(((4.6, 6.5, 70), (11.2, 5.2, 25), (9.5, 11.6, -10))):
+            c, d = 3.6 * math.cos(math.radians(a)), 3.6 * math.sin(math.radians(a))
+            sprig(s, (x - c, 0, z - d), (x + c, 0, z + d), 0, 5.4 - i, grass(18, (GRASS, FERN, GRASS)[i], .06), ('grass', i, says))
+        looks[f'says={says}'] = s
+    k.states('choishi', looks, shape=[(5, 0, 5, 11, 13, 11)])
+
+
+PLAQUE = Tone('#4d4133', '#6c5c49', '#8b7961', '#a6937a', '#bcab92', of='wood')
+
+
+def wish(kind: str, key, wide: float, high: float):
+    """A wooden plaque, cut to a house's gable: what is painted on it, a horse or a child's pumpkin, or a wish of which the rain has left strokes; on nearly
+    all of them an arrow that points up."""
+    def on(p):
+        grain(p, 0, key, PLAQUE, .5 + .1 * math.sin(hash_(key)), .7)
+        x, y = p.x / p.k, high + CORD - p.y / p.k                       # from its left lower corner
+        q = lambda a, b, r, s_=1.0: step(np.hypot((x - a) / s_, y - b), r + .16, r - .16)
+        line = lambda a, b, c, d, w=.22: step(_near(x, y, a, b, c, d), w + .1, w - .1)
+        ink = '#2f2a23'
+        if kind == 'horse':
+            body = np.maximum.reduce([q(wide * .5, high * .42, .62, 1.7), line(wide * .68, high * .5, wide * .82, high * .72, .32), line(wide * .8, high * .74, wide * .95, high * .62, .26),
+                                      *(line(wide * a, high * .36, wide * b, high * .1, .17) for a, b in ((.3, .22), (.42, .44), (.58, .54), (.68, .76))), line(wide * .28, high * .48, wide * .12, high * .3, .16)])
+            p.lay('#6b3a2e' if hash_(key) % 2 else '#4a4239', body * .85, of='paint')
+            p.lay('#7f4a3a', line(wide * .42, high * .56, wide * .58, high * .54, .26) * .8, of='paint')
+        elif kind == 'pumpkin':
+            p.lay('#a0643a', np.maximum.reduce([q(wide * a, high * .36, .85, .75) for a in (.36, .5, .64)]) * .85, of='paint')
+            p.lift(-np.maximum(line(wide * .43, high * .16, wide * .43, high * .56, .08), line(wide * .57, high * .16, wide * .57, high * .56, .08)) * .1)
+            p.lay('#56603c', line(wide * .5, high * .58, wide * .56, high * .76, .2), of='paint')
+        else:
+            r = np.random.default_rng(seed_of('wish', key))
+            for i in range(3):
+                a = wide * (.9 - .17 * i)
+                top_, n = high * (.66 - .05 * i), 2 + int(r.integers(0, 3))
+                for k in range(n):
+                    b = top_ - (k + .2) * .62
+                    p.lay(ink, line(a - .2, b, a + .18, b - .1 + .1 * r.normal(), .12) * .55)
+                    p.lay(ink, line(a, b + .2, a - .06, b - .3, .1) * .4)
+        if kind != 'horse':                                             # up, by the same way, all of them
+            a = wide * (.3 if kind == 'strokes' else .86)
+            tip, foot_ = high * .8, high * .2
+            m = np.maximum.reduce([line(a, foot_, a, tip, .2), line(a, tip, a - .62, tip - .72, .18), line(a, tip, a + .62, tip - .72, .18)])
+            p.lay('#7c342b', m * (.55 + .45 * step(p.f(1.3, key, 'dry', octaves=2), .3, .5)), of='paint')
+        p.lay(WET, step(p.f((1.2, 6, 1.2), key, 'run', octaves=2), .62, .85) * .4)
+        p.lift(p.rim * .07, flat=True)
+        p.lift(-step(np.hypot(x - wide / 2, y - high * .9), .3, .15) * .3)
+        p.lift(-step(y, .32, .1) * .12)
+        p.lift(step(p.f(5, key, 'light', octaves=1), .3, .7) * .06 - .03, flat=True)
+        cut = np.maximum(np.abs(x - wide / 2) - (high - y) * 1.5 - .5, y - high)
+        cord = np.maximum(line(wide / 2, high * .88, wide / 2 - .5, high + CORD, .1), line(wide / 2, high * .88, wide / 2 + .4, high + CORD, .1))
+        p.lay('#8c5a4c', cord, of='cloth')
+        p.cut(step(cut, -.12, .12) * (1 - step(cord, .4, .6)))
+    return on
+
+
+CORD = 1.5                                                              # of the string a plaque hangs by, above it
+
+
+def hash_(key) -> int:
+    return seed_of('hash', key) % 97
+
+
+def _near(x, y, a, b, c, d) -> np.ndarray:
+    """How far from the line (a, b) to (c, d)."""
+    n = max(1e-6, (c - a) ** 2 + (d - b) ** 2)
+    t = np.clip(((x - a) * (c - a) + (y - b) * (d - b)) / n, 0, 1)
+    return np.hypot(x - a - t * (c - a), y - b - t * (d - b))
+
+
+@makes('ema_rack')
+def ema_rack(k):
+    """The rack of wishes: under a little roof rows of wooden plaques, a third of them fallen. Those hung up last all say the same: up."""
+    s = Carved('ema_rack')
+    post = boards(1, 'post', base=.5, green=.35)
+    for i, x in enumerate((2.6, 27.2)):
+        s.block((x, 0, 7.7), (x + 2.2, 27.4, 9.9), 'silvered', post, (0, 1, 0), skip=('top', 'foot'), name=f'post {i}')
+        s.block((x - .5, 0, 5.2), (x + 2.7, 1.8, 12.4), 'silvered', boards(2, ('sill', i), base=.4, green=.6), (0, 0, 1), name=f'sill {i}')
+    for i, (y, sag) in enumerate(((9.0, .2), (16.2, -.3), (23.2, 0))):
+        rail = boards(0, ('rail', i), base=.46)
+        s.loft([[(x, y + a + d, z) for a, z in ((0, 8.1), (1.3, 8.1), (1.3, 9.3), (0, 9.3))] for x, d in ((4.2, 0), (16, sag), (27.8, 0))], 'silvered', rail, (False, False), (1, 0, 0), (1, 0), name=f'rail {i}')
+    # the roof: two slopes of boards on a ridge, one end of it down a little
+    over_ = lambda x: -.5 * (x / 32) ** 2
+    for i, z in enumerate((3.0, 14.6)):
+        t, e = (31.2, 27.1)
+        q = [(x, y + over_(x), zz) for x, y, zz in ((.4, e, z), (31.6, e, z), (31.6, t, 8.8), (.4, t, 8.8))]
+        thick = 1.1
+        ring_ = lambda x: [(x, e + over_(x), z), (x, t + over_(x), 8.8), (x, t - thick * 1.3 + over_(x), 8.8), (x, e - thick + over_(x), z + (.35 if i == 0 else -.35))]
+        s.loft([ring_(.3), ring_(31.7)], 'silvered', boards(0, ('roof', i), CAP, .56, wide=1.95, over=2, green=.62), along=(1, 0, 0), skip=(1,), name=f'roof {i}')
+    s.loft([[(x, y + over_(x), z) for y, z in ((30.4, 7.5), (31.9, 8.1), (31.9, 9.5), (30.4, 10.1))] for x in (0, 32)], 'silvered', boards(0, 'ridge', base=.42, green=.95), along=(1, 0, 0), skip=(3,), name='ridge')
+    for i, (a, b, z) in enumerate(((2, 13, 2.85), (15, 30, 2.85), (6, 22, 14.75))):
+        sprig(s, (a, 27.3 + over_(a), z), (b, 27.3 + over_(b), z), 3.0, .7, shag(1.4, ('rack', i), .2, -.09), ('shag', i), detail=1)
+    # the wishes, one over another on each of three rails; where some are gone the hooks are bare
+    kinds = 'strokes horse strokes strokes strokes pumpkin strokes strokes strokes horse strokes strokes strokes strokes pumpkin strokes strokes'.split()
+    r = np.random.default_rng(seed_of('wishes'))
+    wide, high, n = 5.9, 4.5, 0
+    for row, y in enumerate((9.3, 16.4, 23.4)):
+        for layer, xs in enumerate(((4.7, 9.0, 13.4, 17.8, 22.0), (6.6, 11.3, 15.4, 20.1))):
+            for i, x in enumerate(xs):
+                if (row, layer, i) in ((0, 0, 1), (0, 1, 1), (0, 1, 2), (0, 0, 4), (0, 1, 3), (1, 1, 0), (1, 0, 3), (1, 1, 3), (2, 1, 1), (2, 0, 0)): continue
+                x, z = min(21.6, x + r.uniform(-.4, .4)), 7.62 - .66 * layer - .12 * i
+                swing, out = r.normal(0, 3.5) + (27 if (row, layer, i) == (0, 0, 3) else 0), 1.6 + .3 * i + 2.6 * layer
+                with s.turned(('z', swing, (x + wide / 2, y, z)), ('x', out, (0, y, z))):
+                    top_, low = y - .2, y - .2 - high - CORD
+                    s.face([(x + wide, top_, z), (x + wide, low, z), (x, low, z), (x, top_, z)], 'silvered', wish(kinds[n % len(kinds)], n, wide, high), (-1, 0, 0), detail=2, both=True, name=f'wish {n}')
+                n += 1
+    for i, (x, z, turn, kind) in enumerate(((8.6, 4.6, 24, 'strokes'), (14.6, 3.2, -63, 'horse'), (22.4, 5.2, 8, 'strokes'), (18.2, 12.6, 130, 'strokes'))):       # and some on the ground
+        with s.turned(('x', 87, (0, 0, 0)), ('y', turn, (0, 0, 0)), move=(x, .42 + .1 * i, z)):
+            a, b = wide / 2, (high + CORD) / 2
+            s.face([(a, b, 0), (a, -b, 0), (-a, -b, 0), (-a, b, 0)], 'silvered', wish(kind, 20 + i, wide, high), (-1, 0, 0), detail=2, both=True, name=f'lying {i}')
+    k.big('ema_rack', (2, 2, 1), s, shape=[(1, 0, 6, 31, 30, 12)])

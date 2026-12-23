@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "apoc_facility:block/offering_box"},
+    "facing=east": {"model": "apoc_facility:block/offering_box", "y": 90},
+    "facing=south": {"model": "apoc_facility:block/offering_box", "y": 180},
+    "facing=west": {"model": "apoc_facility:block/offering_box", "y": 270}
+  }
+}

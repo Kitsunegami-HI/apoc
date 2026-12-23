@@ -4,6 +4,6 @@
   "render_type": "minecraft:cutout_mipped",
   "textures": {"particle": "apoc_facility:block/torii_red", "all": "apoc_facility:block/torii_red"},
   "quads": [
-    {"texture": "#all", "points": [[9.5, 15.3, 10.8, 13.8438, 4.5625], [9.5, 7.4, 10.8, 13.8438, 5.55], [9.5, 7.4, 5.2, 14.1937, 5.55], [9.5, 15.3, 5.2, 14.1937, 4.5625]]}
+    {"texture": "#all", "points": [[9.5, 15.3, 10.8, 13.8438, 4.75], [9.5, 7.4, 10.8, 13.8438, 5.7375], [9.5, 7.4, 5.2, 14.1937, 5.7375], [9.5, 15.3, 5.2, 14.1937, 4.75]]}
   ]
 }

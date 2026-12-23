@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/offering_set_tangerines",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-0.2, 5.26, 0], "scale": [0.89, 0.89, 0.89]},
+    "ground": {"rotation": [0, 0, 0], "translation": [-0.29, 5.16, 0.41], "scale": [0.36, 0.36, 0.36]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [-0.58, 4.31, 0.81], "scale": [0.71, 0.71, 0.71]}
+  }
+}
