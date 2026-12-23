@@ -5,6 +5,7 @@ import java.util.EnumMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -50,6 +51,11 @@ public abstract class WreckVehicleBlock extends Block {
     private final Map<BlockState, VoxelShape> shapes = new IdentityHashMap<>();
 
     protected WreckVehicleBlock(int width, int height, int length, List<AABB> body, Properties properties) {
+        this(width, height, length, state -> body, properties);
+    }
+
+    /** {@code body}: its boxes, in the look a state of it has. */
+    protected WreckVehicleBlock(int width, int height, int length, Function<BlockState, List<AABB>> body, Properties properties) {
         super(properties);
         this.width = width;
         this.height = height;
@@ -67,12 +73,13 @@ public abstract class WreckVehicleBlock extends Block {
             if (!there[mirrored(part)]) throw new IllegalStateException("a hollow thing with cell " + part + " needs its mirror image, " + mirrored(part));
         }
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(part(), foot));
-        Map<Direction, VoxelShape[]> cut = new EnumMap<>(Direction.class);
-        for (Direction facing : Direction.Plane.HORIZONTAL) cut.put(facing, new VoxelShape[cells()]);
+        Map<List<AABB>, Map<Direction, VoxelShape[]>> cut = new IdentityHashMap<>();
+        Map<BlockState, List<AABB>> bodies = new IdentityHashMap<>();      // of the look a state has, whatever its cell
         for (BlockState state : stateDefinition.getPossibleStates()) {
-            VoxelShape[] of = cut.get(state.getValue(FACING));
+            List<AABB> boxes = bodies.computeIfAbsent(state.setValue(FACING, Direction.NORTH).setValue(part(), foot), body);
+            VoxelShape[] of = cut.computeIfAbsent(boxes, b -> new EnumMap<>(Direction.class)).computeIfAbsent(state.getValue(FACING), f -> new VoxelShape[cells()]);
             int part = state.getValue(part());
-            if (of[part] == null) of[part] = shape(part, state.getValue(FACING), body);
+            if (of[part] == null) of[part] = shape(part, state.getValue(FACING), boxes);
             shapes.put(state, of[part]);
         }
     }

@@ -505,7 +505,7 @@ def pylon(k):
     for at in head(h): hung(h, at)
     for pa in h.patches:                                                # what is of the arms is drawn in the middle row: beside it the ropes come down
         q = pa.p + (pa.u + pa.v) / 2
-        if abs(q[0] - 72) > 24: pa.at = np.array((q[0], q[1], 24))
+        if abs(q[0] - 72) > 24: pa.near = np.array((q[0], q[1], 24))
     f, g = halves(w)
     shared(c, b, h, f, g)
     legs = lambda y0, w0, y1, w1, x, z, n: [(round(x + i * (w0 + (w1 - w0) * (t + .5) / n) - (5 if i > 0 else 0)), round(y0 + (y1 - y0) * t / n), round(z + j * (w0 + (w1 - w0) * (t + .5) / n) - (5 if j > 0 else 0)),

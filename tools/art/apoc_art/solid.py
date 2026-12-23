@@ -150,7 +150,7 @@ class Patch:
     cond: Cond = ALWAYS
     name: str = ''
     twin: 'Patch | None' = None                                         # the face of another thing that it has its picture of: together()
-    at: np.ndarray | None = field(default=None, compare=False)          # in whose block of a big thing it is drawn, if not in that of its middle: a point there
+    near: np.ndarray | None = field(default=None, compare=False)        # in whose block of a big thing it is drawn, if not in that of its middle: a point there
 
     def corner(self, a: float, b: float) -> np.ndarray:
         return self.p + self.u * a + self.v * b
@@ -677,7 +677,7 @@ class Solid:
                 by_box.setdefault(pa.box, []).append(pa)
                 continue
             c = pa.p + (pa.u + pa.v) / 2 if not pa.poly else pa.p + np.mean([pa.u * a + pa.v * b for a, b in pa.poly], 0)
-            c = c - pa.n * 0.01 if pa.at is None else pa.at
+            c = c - pa.n * 0.01 if pa.near is None else pa.near
             cell = (0, 0, 0) if one else tuple(into(c[i], size[i]) for i in range(3))
             o = np.array(cell) * 16
             pts = pa.poly or [(0, 0), (0, 1), (1, 1), (1, 0)]

@@ -47,6 +47,14 @@
     "facing=south,figure=field_god,part=0": {"model": "apoc_facility:block/jizo_field_god/part_0", "y": 180},
     "facing=south,figure=field_god,part=1": {"model": "apoc_facility:block/jizo_field_god/part_1", "y": 180},
     "facing=west,figure=field_god,part=0": {"model": "apoc_facility:block/jizo_field_god/part_0", "y": 270},
-    "facing=west,figure=field_god,part=1": {"model": "apoc_facility:block/jizo_field_god/part_1", "y": 270}
+    "facing=west,figure=field_god,part=1": {"model": "apoc_facility:block/jizo_field_god/part_1", "y": 270},
+    "facing=north,figure=river_stone,part=0": {"model": "apoc_facility:block/jizo_river_stone/part_0"},
+    "facing=north,figure=river_stone,part=1": {"model": "apoc_facility:block/jizo_river_stone/part_1"},
+    "facing=east,figure=river_stone,part=0": {"model": "apoc_facility:block/jizo_river_stone/part_0", "y": 90},
+    "facing=east,figure=river_stone,part=1": {"model": "apoc_facility:block/jizo_river_stone/part_1", "y": 90},
+    "facing=south,figure=river_stone,part=0": {"model": "apoc_facility:block/jizo_river_stone/part_0", "y": 180},
+    "facing=south,figure=river_stone,part=1": {"model": "apoc_facility:block/jizo_river_stone/part_1", "y": 180},
+    "facing=west,figure=river_stone,part=0": {"model": "apoc_facility:block/jizo_river_stone/part_0", "y": 270},
+    "facing=west,figure=river_stone,part=1": {"model": "apoc_facility:block/jizo_river_stone/part_1", "y": 270}
   }
 }

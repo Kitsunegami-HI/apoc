@@ -53,7 +53,7 @@ public class BigBlock extends WreckVehicleBlock implements SimpleWaterloggedBloc
     }
 
     public BigBlock(String id, int width, int height, int depth, @Nullable Look<?> look, Properties properties) {
-        super(width, height, depth, Shapes.of(id).body(width, height, depth), Look.give(parts(id, width, height, depth), look == null ? null : look.property(), properties));
+        super(width, height, depth, state -> Shapes.of(id).body(state, width, height, depth), Look.give(parts(id, width, height, depth), look == null ? null : look.property(), properties));
         this.look = look;
         this.part = parts(id, width, height, depth);
         this.through = !hasCollision || Shapes.of(id).through();

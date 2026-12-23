@@ -398,6 +398,7 @@
     "apoc_facility:jizo",
     "apoc_facility:choishi",
     "apoc_facility:offering_set",
+    "apoc_facility:burnt_drum",
     "apoc_facility:pylon_base",
     "apoc_facility:pylon_body",
     "apoc_facility:pylon_head",

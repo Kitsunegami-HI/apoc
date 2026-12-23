@@ -165,10 +165,10 @@ public final class Shapes {
         return !entries.isEmpty() && entries.stream().allMatch(e -> e.boxes.isEmpty());
     }
 
-    /** The boxes of a thing of {@code width x height x depth} cells, which has one look; all of its room if it has none. */
-    public List<AABB> body(int width, int height, int depth) {
-        for (Entry e : entries) if (e.when.isEmpty() && !e.boxes.isEmpty()) return e.boxes;
-        return List.of(new AABB(0, 0, 0, 16 * width, 16 * height, 16 * depth));
+    /** The boxes of a thing of {@code width x height x depth} cells in the look {@code state} has; all of its room if there are none. */
+    public List<AABB> body(BlockState state, int width, int height, int depth) {
+        Entry e = entry(state);
+        return e != null && !e.boxes.isEmpty() ? e.boxes : List.of(new AABB(0, 0, 0, 16 * width, 16 * height, 16 * depth));
     }
 
     /**

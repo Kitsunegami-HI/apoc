@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import math
+from dataclasses import replace
 
 import numpy as np
 
@@ -785,7 +786,7 @@ def hokora(k):
     for n, (x0, x1, z0, z1, unseen) in enumerate(((3, 15.2, 15.5, 25, ''), (33.0, 45, 15.2, 24, ''), (3.4, 12, 25.2, 36, 'north south'), (36, 44.6, 24.2, 37, 'north south'), (3.0, 20, 36.2, 45.4, 'north'), (20.2, 45.2, 37.2, 45.8, 'north'))):
         h = 6.0 + r.uniform(-.6, .6)
         with s.turned(('y', r.normal(0, 1.5), ((x0 + x1) / 2, 0, (z0 + z1) / 2)), ('z', r.normal(0, 1.2), ((x0 + x1) / 2, 0, 0))): s.box((x0, 0, z0), (x1, h, z1), 'stone', skip=('down', *unseen.split()), loose=True, detail=.8, name=f'stone {n}')
-    s.box((3.7, 0, 16.7), (44.3, 5.3, 44.9), 'inside', skip=('down',), detail=.2, name='between the stones')
+    s.box((3.7, 0, 16.7), (44.3, 4.9, 44.9), 'inside', skip=('down',), detail=.2, name='between the stones')
     s.box((14, 0, 3.6), (34, 3.6, 9.6), 'stone', skip=('down',), loose=True, name='step 0')
     s.box((15.4, 0, 9.4), (32.8, 7.0, 15.4), 'stone', skip=('down',), loose=True, name='step 1')
     # the floor on its short posts, open and dark below
@@ -847,6 +848,7 @@ def hokora(k):
             s.box((x + .5, y0, z0), (x + 2.5, y1, z1 + 1), 'beam', skip=('north',), name=f'tie {x}')
     s.box((2.4, 31.4, 3.4), (45.6, 34.2, 6.6), 'beam', name='porch beam')
     for x in (6.4, 38.6): s.box((x - 1.6, 29.6, 3.9), (x + 4.6, 31.4, 6.1), 'beam', skip=('up',), name=f'bracket {x}')
+    roof = [len(s.patches)]                                             # from here on what lies the other way round in the second look
     # the roof
     T = 3.8
     front = [i for i in range(len(SWEEP) - 1)]
@@ -911,6 +913,7 @@ def hokora(k):
             z0, z1 = 30 + (z0 - 30) * .8, 30 + (z1 - 30) * .8
             out = (0, 1, 0) if y0 == y1 > 60 else (0, -1, 0) if y0 == y1 else (0, 0, -1 if n < len(HORN) else 1)
             s.quad(facing([(x0, y1, z1), (x0, y0, z0), (x1, y0, z0), (x1, y1, z1)], out), 'copper_', name=f'horn rim {way} {n}')
+    roof.append(len(s.patches))
     # the rope over the way in, its papers rotted to two
     pts = [(9.0, 30.4, 3.0), (15, 28.4, 2.8), (21, 27.5, 2.7), (27, 27.5, 2.7), (33, 28.6, 2.8), (39.0, 30.4, 3.0)]
     s.tube(pts, 1.15, 'straw', sides=6)
@@ -922,8 +925,26 @@ def hokora(k):
         s.quad([(x + 2, y, 2.6), (x + 2.2, y - tall, 2.2), (x - 1.8, y - tall, 2.4), (x - 2, y, 2.6)], 'strip_', on=paper, both=True, name=f'paper {n}')
     for x in (22.6, 26.0): s.quad([(x + .8, 26.6, 2.7), (x + 1.3, 22.0, 2.5), (x - 1.3, 22.0, 2.5), (x - .8, 26.6, 2.7)], 'straw', on=lambda p: p.cut(step(np.abs((p.x % 3) - 1.5), 1.1, 1.3) * step(p.y, 3, 4)), both=True, name=f'tassel {x}')
     # what came down from the corner, and what grows
+    roof.append(len(s.patches))
     with s.turned(('y', 32, (40, 0, 10)), ('x', 0, (0, 0, 0))): s.box((33, .2, 9), (46, 1.6, 11), 'beam', name='fallen rafter')
     with s.turned(('y', -22, (40, 0, 8)), ('x', -9, (40, 1, 8))): s.box((36, 1.2, 4), (45, 3.4, 11), {'up': 'roofing', 'side': 'layers', 'down': 'layers'}, name='fallen bark')
+    a, b, c = roof
+    turns = {id(pa) for pa in s.patches[a:b] + s.patches[c:]}
     shared(s, mats=_mats)
-    k.big('hokora', (3, 4, 3), s, shape=[(3, 0, 15, 45, 6, 46), (14, 0, 3, 34, 4, 10), (15, 0, 9, 33, 7, 16), (5, 6, 14, 43, 12, 44), (9, 12, 20, 39, 40, 42), (6, 0, 3, 10, 34, 7), (38, 0, 3, 42, 34, 7),
-                                           (0, 32, 1, 34, 38, 13), (0, 38, 13, 48, 46, 47), (0, 46, 21, 48, 54, 39), (0, 54, 26, 48, 60, 34)], hollow=True)
+    body = [(3, 0, 15, 45, 6, 46), (14, 0, 3, 34, 4, 10), (15, 0, 9, 33, 7, 16), (5, 6, 14, 43, 12, 44), (9, 12, 20, 39, 40, 42), (6, 0, 3, 10, 34, 7), (38, 0, 3, 42, 34, 7),
+            (0, 32, 1, 34, 38, 13), (0, 38, 13, 48, 46, 47), (0, 46, 21, 48, 54, 39), (0, 54, 26, 48, 60, 34)]
+    k.big('hokora', (3, 4, 3), None, states={'variant=0': s, 'variant=1': other_way(s, turns, 48)}, shape={'variant=0': body, 'variant=1': [(48 - q[3], *q[1:3], 48 - q[0], *q[4:]) if q == (0, 32, 1, 34, 38, 13) else q for q in body]},
+          texture='hokora', hollow=True)
+
+
+def other_way(s: Solid, these: set, wide: float) -> Solid:
+    """It again, with its pictures, but {@code these} faces (by id) as in a mirror across its width."""
+    out = Solid(f'{s.name} other way', dirt=s.dirt)
+    out.boxes, out.sheet, out.maps, out.clear = list(s.boxes), s.sheet, s.maps, s.clear
+    m = np.array((-1.0, 1, 1))
+    for pa in s.patches:
+        if id(pa) not in these:
+            out.patches.append(pa)
+            continue
+        out.patches.append(replace(pa, p=pa.p * m + (wide, 0, 0), u=pa.u * m, v=pa.v * m, n=pa.n * m, box=-1, hull=-1))     # as a free face, if it was one of a box
+    return out

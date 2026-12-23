@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import re
 
 import numpy as np
 
@@ -9,7 +10,7 @@ from .. import materials
 from ..solid import Mat
 from ..surface import SS, Paint, Tone, seed_of, step
 from . import makes
-from .forest import MOSSY, Grown, even
+from .forest import MOSSY, Grown, even, share
 from .nature import Growth
 
 BOARD = Tone('#2e2923', '#453e35', '#5f564a', '#7a7061', '#958a79', '#aca18e', of='wood')                    # wood that has lain in the rain: grey, a little brown left in it
@@ -45,11 +46,13 @@ def green(p: Paint, key, much: float, sides: float = .5) -> None:
     p.lay(MOSSY, m, np.clip(.5 + (p.cloud(2.6, 'pile', key, octaves=3) - .5) * .8, 0, 1), up=.6)
 
 
-@makes('wooden_footbridge')
-def wooden_footbridge(k):
-    """A footbridge over a brook, arched: two bent beams, boards across them, a rail on short posts. Moss has closed over what nobody treads on and hangs from the edges; one board is gone,
-    another has broken through, and a length of the rail has come down."""
-    s = Grown('wooden_footbridge', dirt=.7, wear=1)
+#: Of each look: which boards are gone, and which has broken through; of those the other has there and it has not, which board is another like it; on which side
+#: and between which posts the rail has come down.
+BRIDGES = {'variant=0': dict(gone=(12,), through=6, like={8: 9, 16: 15}, down=(1, 2)), 'variant=1': dict(gone=(8, 16), through=13, like={12: 11, 6: 7}, down=(-1, 0))}
+
+
+def _footbridge(key: str, gone: tuple, through: int, like: dict, down: tuple) -> Grown:
+    s = Grown(f'wooden_footbridge_{key[-1]}', dirt=.7, wear=1)
     r = np.random.default_rng(seed_of('wooden_footbridge'))
     high = lambda z: 2.6 + 13.4 * (1 - ((z - 56) / 56) ** 2)            # how high one walks
     slope = lambda z: -math.degrees(math.atan(-2 * 13.4 * (z - 56) / 56 ** 2))
@@ -71,18 +74,19 @@ def wooden_footbridge(k):
             across(at, x - w, x + 4 + w, -1.7 - sag, 4.6, long, 'bridgebeam', name=f'beam {x} {at}', loose=True)
     for z in (2.4, 109.6):                                              # what they lie on
         s.box((3, -1, z - 2.6), (45, 1.1, z + 2.6), 'bridgebeam', {'up': lambda p: green(p, 'sill', .5)}, skip=('down',), name=f'sill {z}')
-    gone, through = 12, 6
+    r_ = np.random.default_rng(seed_of('boards')).random(n)
     for i in range(n):
         at = deep * (i + .5)
-        if i == gone: continue
-        tread = lambda p, i=i: green(p, i, .16 + .3 * r_[i])
-        r_ = np.random.default_rng(seed_of('boards')).random(n)
-        x0, x1 = 6 + r.uniform(-1.4, .8), 42 + r.uniform(-.8, 1.4)
+        if i in gone: continue
         if i == through:                                                # broken: one end hangs into the hole
-            across(at, x0, 25.5, 0, 1.5, deep - .5, 'bridgeboard', {'up': tread}, r.normal(0, .6), 0, loose=True, name=f'board {i}')
-            across(at, 27, 41.4, -3.2, 1.5, deep - .7, 'bridgeboard', {'up': tread}, 5, 15, loose=True, name=f'board {i} b')
+            tread = lambda p: green(p, 'through', .3)
+            across(at, 5.6, 25.5, 0, 1.5, deep - .5, 'bridgeboard', {'up': tread}, .4, 0, loose=True, name='broken')
+            across(at, 27, 41.4, -3.2, 1.5, deep - .7, 'bridgeboard', {'up': tread}, 5, 15, loose=True, name='broken b')
             continue
-        across(at, x0, x1, r.uniform(-.16, .16), 1.5, deep - r.uniform(.3, .9), 'bridgeboard', {'up': tread}, r.normal(0, .8), r.normal(0, .5), loose=True, name=f'board {i}')
+        own, of = np.random.default_rng(seed_of('board', i)), like.get(i, i)
+        b = np.random.default_rng(seed_of('board is', of))
+        x0, x1 = 6 + b.uniform(-1.4, .8), 42 + b.uniform(-.8, 1.4)
+        across(at, x0, x1, own.uniform(-.16, .16), 1.5, deep - b.uniform(.3, .9), 'bridgeboard', {'up': lambda p, of=of: green(p, of, .16 + .3 * r_[of])}, own.normal(0, .8), own.normal(0, .5), loose=True, name=f'board {of}')
     # The rail.
     posts = (7, 31.5, 56, 80.5, 105)
     for x, side in ((4.4, -1), (43.6, 1)):
@@ -98,12 +102,14 @@ def wooden_footbridge(k):
         for low, thick in ((0, 1.25), (6.2, .85)):
             for j in range(4):
                 p, q = (t - (0, low, 0) for t in tops[j:j + 2])
-                if side > 0 and j == 2 and not low:                     # this length has come off its post and lies with its end on the boards
-                    q = np.array((36.5, high(77) + 1.4, 78.5))
-                elif side > 0 and j == 2: continue
+                if (side, j) == down:                                   # this length has come off its post and lies with its end on the boards
+                    if low: continue
+                    q = np.array((24 + side * 12.5, high(posts[j + 1] - 3.5) + 1.4, posts[j + 1] - 2.0))
                 over = (q - p) / np.linalg.norm(q - p) * 1.1   # its ends are within the posts
                 bow = (p + q) / 2 + (0, .5 if not low else .2, 0)
+                first = len(s.patches)
                 s.tube([p - over, bow, q + over], thick + .1 * (j % 2), 'bridgerail', sides=4 if low else 5)
+                for m, pa in enumerate(s.patches[first:]): pa.name = f'rail {x} {low} {j} {m}'
 
     def beard(key, thick: float):
         """Moss that hangs from an edge in tufts, long ones and short ones."""
@@ -122,6 +128,21 @@ def wooden_footbridge(k):
             y0, y1, long = high(z0) - .9, high(z1) - .9, r.uniform(5, 9)
             t0, t1, b1, b0 = (x, y0, z0), (x, y1, z1), (x + out * .7, y1 - long, z1), (x + out * .7, y0 - long, z0)
             s.face([t0, b0, b1, t1], lambda p, c, on=beard((x, i), 1.0): on(p), n=[(out, 0, 0)] * 4, m='bridgebeard', both=True, detail=1.25, name=f'beard {x} {i}')
-    walk = [(7, max(0, math.floor(high(z + 4) - 2)), z, 41, max(2, round(high(z + 4))), z + 8) for z in range(0, 112, 8) if z != 64]
-    rail = [(x, max(0, math.floor(high(z + 8)) - 2), z, x + 3, round(high(z + 8)) + 13, z + 16) for x in (3, 42) for z in range(0, 112, 16)]
-    k.big('wooden_footbridge', (3, 3, 7), s, shape=[(a, b, c, d, max(e, b + 2), f) for a, b, c, d, e, f in walk] + rail, hollow=True)
+    s.high = high
+    return s
+
+
+@makes('wooden_footbridge')
+def wooden_footbridge(k):
+    """A footbridge over a brook, arched: two bent beams, boards across them, a rail on short posts. Moss has closed over what nobody treads on and hangs from the edges; a board or two are
+    gone, another has broken through, and a length of the rail has come down. Two looks on one sheet: other boards, another length."""
+    looks, shape = {key: _footbridge(key, **of) for key, of in BRIDGES.items()}, {}
+    for s in looks.values():                                            # what lies in both alike is one picture
+        for pa in s.patches: pa.name, pa.mark = re.sub(r' \(.*\)-\(.*\)', '', pa.name), tuple(round(float(np.linalg.norm(v)), 1) for v in (pa.u, pa.v))
+    share(*looks.values())
+    for key, s in looks.items():
+        high, open_ = s.high, {round((i + .5) * 112 / 21 / 8 - .5) * 8 for i in BRIDGES[key]['gone']}
+        walk = [(7, max(0, math.floor(high(z + 4) - 2)), z, 41, max(2, round(high(z + 4))), z + 8) for z in range(0, 112, 8) if z not in open_]
+        rail = [(x, max(0, math.floor(high(z + 8)) - 2), z, x + 3, round(high(z + 8)) + 13, z + 16) for x in (3, 42) for z in range(0, 112, 16)]
+        shape[key] = [(a, b, c, d, max(e, b + 2), f) for a, b, c, d, e, f in walk] + rail
+    k.big('wooden_footbridge', (3, 3, 7), None, states=looks, shape=shape, texture='wooden_footbridge', hollow=True)

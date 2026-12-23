@@ -901,11 +901,67 @@ def _field_god() -> Carved:
     return s
 
 
+def rolled(p: Paint) -> None:
+    """A stone out of the brook: ground smooth, a white vein through it; green has come up from the ground and sits on its shoulder."""
+    broad, mid = p.f(5, 'river', 'broad', octaves=3), p.f(1.9, 'river', 'mid', octaves=2)
+    p.fill(STONE, np.clip(.38 + (broad - .5) * .44 + (mid - .5) * .16 + .12 * p.n_[1], 0, 1))
+    x, y, z = (p.at[..., i] for i in range(3))
+    off = np.abs((y - 2.6) * .8 - (x - 8) * .5 + (z - 8) * .2 + (p.f(4, 'river', 'bend', octaves=2) - .5) * 1.8)
+    p.lay(PALE, step(off, .34, .16) * .75, .6)
+    f = p.f(3.6, 'river', 'moss', octaves=4, rough=.55) * .62 + .34 * max(0, p.n_[1]) + .36 * step(y, 3.2, 0) + .22 * max(0, p.n_[2]) + .16 * step(x, 7, 11)
+    moss(p, f, .66, 'river')
+
+
+def _river_stone() -> Carved:
+    """The seventh, that nobody was told of: no figure, but a stone from the brook set upright. It has a doll's bib round it, and before it stands a
+    paper windmill, as one gives to a child too small for anything else."""
+    s = Carved('jizo_river_stone')
+    z = 9.2
+    outline = lambda r, y, x=8.0, dz=.0: ring(x, y, z + dz, r, 9, .5, r * .78, .2, 'river stone')          # each as uneven as the next, so all its sides are flat
+    with s.turned(('y', -16, (8, 0, z)), ('z', 5, (8, 0, z)), ('x', -4, (8, 0, z))):
+        s.loft([outline(3.9, -.5), outline(4.25, 1.8), outline(4.1, 5.0, 8.1), outline(3.45, 7.8, 8.3, .1), outline(2.2, 9.5, 8.6, .15)], 'hewn', rolled, (False, True), sharp=(.12, .2), name='stone')
+        s.loft([outline(3.78, 7.0, 8.22, .06), outline(3.66, 7.4, 8.26, .08)], 'ragged', woven(ROSE, 'tie', .6), (False, False), sharp=(0, 0), solid=False, name='tie')
+        for i, (a, b) in enumerate((((6.2, 7.2, 6.2), (7.2, 7.3, 5.75)), ((7.2, 7.3, 5.75), (8.9, 7.3, 5.75)), ((8.9, 7.3, 5.75), (9.9, 7.2, 6.2)))):     # it hangs from the string, clear of the stone
+            low = [(8 + (q[0] - 8) * 1.45 + .1, 3.9 + (.45, 0, .1, .6)[i + n], q[2] - .8 - (0, .3, 0, .35)[i + n]) for n, q in enumerate((a, b))]
+            s.face([a, b, low[1], low[0]], 'ragged', gingham, both=True, detail=2, name=f'bib {i}')
+    for i, (x, zz, r) in enumerate(((12.4, 5.6, 1.0), (10.8, 3.9, .7), (2.8, 8.0, .9))):          # laid round it
+        s.loft([ring(x, 0, zz, r, 6, i), ring(x, r * .8, zz, r * .75, 6, i)], 'hewn', hewn(.3, .56 - .08 * i, ('laid', i), foot=0), (False, True), sharp=(.3, .3), name=f'laid {i}')
+    with s.turned(('y', -34, (3.6, 0, 4.4)), ('z', 7, (3.6, 0, 4.4)), ('x', -5, (3.6, 0, 4.4))):
+        s.block((3.4, 0, 4.4), (3.8, 7.8, 4.8), 'silvered', lambda p: p.fill(TIMBER, .52), skip=('foot',), name='stick')
+        for i in range(4):                                              # one of its four vanes is gone
+            if i == 1: continue
+            t = math.radians(90 * i + 24)
+            out = lambda a, r, zz: (3.6 + r * math.cos(t + a), 7.2 + r * math.sin(t + a), zz)
+            s.face([out(0, .1, 4.1), out(0, 3.0, 3.95), out(math.pi / 4, 2.6, 3.4)], 'ragged', lambda p, i=i: vane(p, i), both=True, detail=2, name=f'vane {i}')
+            s.face([out(0, .1, 4.1), out(math.pi / 4, 2.6, 3.4), out(math.pi / 5, .45, 3.35)], 'ragged', lambda p, i=i: vane(p, i + 1), both=True, detail=2, name=f'fold {i}')
+        s.block((3.3, 6.9, 3.15), (3.9, 7.5, 3.45), 'silvered', lambda p: p.fill(TIMBER, .8), name='pin')
+    sprig(s, (13.4, 0, 9.4), (10.6, 0, 5.4), 0, 3.4, grass(12), 'left')
+    sprig(s, (5.8, 0, 13.4), (2.2, 0, 11.0), 0, 5.2, grass(12), 'right')
+    sprig(s, (5.0, 0, 13.2), (9.4, 0, 13.6), 0, 5.0, grass(12), 'behind')
+    return s
+
+
+def gingham(p: Paint) -> None:
+    """The bib of a doll: small checks that were red, washed out by the years, and a hem of lace."""
+    k, low = p.k, p.h - 2.6
+    p.fill(LINEN, np.clip(.24 + (p.f(1.6, 'gingham', octaves=2) - .5) * .4 - .1 * p.y / p.h, 0, 1), of='cloth')
+    a, b = (step(np.sin((q / k) * 2 * math.pi / 1.0 + .6), -.1, .1) for q in (p.x, p.y))
+    p.lay(BIB, np.clip(a * .5 + b * .5, 0, 1) * step(p.y, low, low - .2) * .6, .66, of='cloth')
+    p.lay('#6b6450', step(p.f(2.2, 'gingham', 'damp', octaves=3) * .6 + .5 * p.y / p.h, .5, .9) * .6)
+    edge = p.h - .2 - 1.3 * (1 - np.abs(np.sin(p.x * math.pi / 4.2)) ** .7)
+    p.cut(step(p.y, edge - .15, edge + .15))
+
+
+def vane(p: Paint, n: int) -> None:
+    p.fill('#a5766c' if n % 2 else '#bdb8a8', of='paper')
+    p.lay('#7d725e', step(p.f(1.4, 'vane', n, octaves=2), .5, .7) * .55)
+
+
 @makes('jizo')
 def jizo(k):
-    """Those who look after travellers and children: small monks of stone by the way, each dressed by somebody. The fifth's bib is new."""
+    """Those who look after travellers and children: small monks of stone by the way, each dressed by somebody. The fifth's bib is new. And a seventh that is none."""
     looks = {f'figure={n}': _figure(n) for n in ('bib', 'cap', 'headless', 'moss', 'new_bib')}
-    k.big('jizo', (1, 2, 1), None, states={**looks, 'figure=field_god': _field_god()}, shape=[(3, 0, 3, 13, 21, 13)])
+    k.big('jizo', (1, 2, 1), None, states={**looks, 'figure=field_god': _field_god(), 'figure=river_stone': _river_stone()}, shape={'': [(3, 0, 3, 13, 21, 13)], 'figure=river_stone': [(4, 0, 5, 12, 9, 13)]})
 
 
 # --- What people brought ------------------------------------------------------------------------------------------------------

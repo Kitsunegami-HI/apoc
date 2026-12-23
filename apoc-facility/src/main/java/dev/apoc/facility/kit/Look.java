@@ -92,7 +92,7 @@ public record Look<T extends Comparable<T>>(Property<T> property, T usual, boole
 
     /** The stone figures by the way: how each is dressed, or what became of it. */
     public enum Figure implements Named {
-        BIB, CAP, HEADLESS, MOSS, NEW_BIB, FIELD_GOD
+        BIB, CAP, HEADLESS, MOSS, NEW_BIB, FIELD_GOD, RIVER_STONE
     }
 
     /** How far it still is to the shrine. */
@@ -151,6 +151,8 @@ public record Look<T extends Comparable<T>>(Property<T> property, T usual, boole
     public static final Look<Integer> TEXT = new Look<>(IntegerProperty.create("text", 0, 2), 0, false);
 
     // In the open country (WildBlocks).
+    /** Two of a kind. */
+    public static final Look<Integer> VARIANT2 = new Look<>(IntegerProperty.create("variant", 0, 1), 0, true);
     public static final Look<Cover> COVER = kind("make", Cover.GREY);
     public static final Look<Gate> GATE = kind("make", Gate.RED);
     public static final Look<Figure> FIGURE = kind("figure", Figure.BIB);

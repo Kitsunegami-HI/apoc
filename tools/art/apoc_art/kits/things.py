@@ -15,7 +15,8 @@ from .. import materials
 from ..surface import Paint, Tone, seed_of, step
 from . import makes
 from .nature import BROWN, STRAW
-from .sacred import MOSS, ROPE, WET, Carved, _near, _plain, grain, moss, ring, sprig
+from .retail import looks
+from .sacred import MOSS, ROPE, WET, Carved, _near, _plain, grain, grass, moss, ring, sprig
 
 for _n, _m in {'soled': _plain('leather', '#5b4a3a', grime=.3), 'spun wool': _plain('cloth', '#8b8576', grime=.2, ao=.7), 'tinned': _plain('zinc', '#8f938c', grime=.25),
                'brazen': _plain('brass', '#8d7539', grime=.35), 'glazed ware': _plain('tile', '#b9b8ac', grime=.2), 'waxed': _plain('paper', '#c6c2b2', grime=.15), 'moulded': _plain('plastic', '#8b8576'),
@@ -614,6 +615,81 @@ def left_behind(k):
     order = ('sandals trainers work_boots indoor_shoes satchel travel_bag rucksack bedding umbrella sun_hat yellow_cap flask paper_cup bowl lunch_box sewing_box doll photograph glove blanket '
              'notebook lantern').split()
     k.states('left_behind', {f'thing={n}': globals()[f'_{n}']() for n in order}, item='thing=satchel', shape=[])
+
+
+# --- A drum they burned things in --------------------------------------------------------------------------------------------------
+
+SCORCHED = Tone('#241c18', '#3d2c25', '#5b4035', '#785748', '#937161', of='rust')
+BARE = Tone('#3a3734', '#54504b', '#716b64', '#8d867d', of='steel')
+SOOT = Tone('#141311', '#201e1b', '#302d29', '#444039', of='soil')
+ASHES = Tone('#4a4843', '#66635c', '#837f76', '#a09c92', of='soil')
+
+
+def _burnt_drum(n: int) -> Carved:
+    """An oil drum with its head cut out and holes knocked into it near the foot for the draught, that had a fire in it night after night. The paint went where it
+    was hottest, from the inside out: what is left is rust, soot over the rim and over each hole, and a little blue low down. Then it rained for thirty years."""
+    s = Carved(f'burnt_drum{("", "_b")[n]}', dirt=.7)
+    holes = [2 * math.pi * (i + (.3, .05)[n]) / 7 for i in range(7)]
+
+    def skin(p):
+        x, y, z = (p.at[..., i] for i in range(3))
+        a, k = np.arctan2(z - 8, x - 8), ('drum', n)
+        broad, mid = p.f(5.5, k, 'broad', octaves=3), p.f(1.8, k, 'mid', octaves=3)
+        hot = np.clip(1 - np.abs(y - 9.5) / 8, 0, 1)                    # where the fire stood
+        p.fill(SCORCHED, np.clip(.46 + (broad - .5) * .5 + (mid - .5) * .34, 0, 1))
+        p.lay(BARE, step(broad * .7 + hot * .45 + (mid - .5) * .4, .72, .92) * .6, np.clip(.5 + (mid - .5) * .9, 0, 1))
+        left = p.f(3.4, k, 'paint', octaves=4) + .30 * step(y, 7.5, 1.5) - .55 * step(y, 7.5, 10.5) - .06
+        paint = step(left, .76, .80)
+        p.lay('#8a5f43', step(left, .66, .74) * (1 - paint) * .5, of='rust')         # it blistered back from its edges
+        p.lay(Tone('#36434a', '#4a5a63', '#61727a', of='paint'), paint * .9, np.clip(.45 + (mid - .5) * .8, 0, 1))
+        p.lay(WET, step(p.f((1.1, 9, 1.1), k, 'run', octaves=2), .6, .8) * .35)
+        tongue = np.zeros_like(y)
+        for h, b in enumerate(holes):
+            off = ((a - b + math.pi) % (2 * math.pi) - math.pi) * 5.7
+            lick = 1.0 + (h * 37 % 5) * .55
+            tongue = np.maximum(tongue, step(np.abs(off) + np.abs(p.f(2, k, 'lick', octaves=2) - .5) * 1.6, 1.5, .5) * step(y, 3.4 + 3.2 * lick, 3.2) * step(y, 2.2, 2.8))
+        p.lay(SOOT, np.maximum(tongue * .8, step(y + (broad - .5) * 9, 11.5, 15.5) * .82), np.clip(.35 + (mid - .5) * .6, 0, 1))
+        for h, b in enumerate(holes):                                   # knocked in with a pick: square, ragged, bright once along their lower lip
+            off, up = ((a - b + math.pi) % (2 * math.pi) - math.pi) * 5.7, y - 2.7 - .35 * math.sin(h * 2.4)
+            hole = step(np.maximum(np.abs(off + up * .2), np.abs(up)), .85, .6)
+            p.lay('#7c5138', step(np.maximum(np.abs(off), np.abs(up + .25)), 1.35, 1.0) * .8, of='rust')
+            p.lay('#0d0c0b', hole, of='soil')
+
+    def inside(p):
+        y, mid = p.at[..., 1], p.f(1.6, 'in', n, octaves=3)
+        if p.n_[1] > .7:                                                # ash that the rain has beaten flat, and coals
+            p.fill(ASHES, np.clip(.42 + (p.f(3, 'ash', n, octaves=3) - .5) * .7, 0, 1))
+            p.lay(SOOT, step(p.f(1.5, 'coal', n, octaves=2), .60, .68) * .92, .4)
+            moss(p, p.f(2.4, 'drum moss', n, octaves=3) + .1, .72 if n else .9, 'drum')
+            return
+        p.fill(SOOT, np.clip(.5 + (mid - .5) * .8, 0, 1))
+        p.lay(SCORCHED, step(p.f(2.8, 'in rust', n, octaves=3) + .16 * step(y, 12, 16), .5, .7) * .8, np.clip(.4 + (mid - .5) * .6, 0, 1))
+
+    rows = ((0, 5.95), (.7, 5.62), (5.1, 5.6), (5.5, 5.95), (5.9, 5.6), (10.3, 5.55), (10.7, 5.92), (11.1, 5.55), (15.1, 5.6), (15.7, 5.95))
+    with s.turned(*((('z', 2.5, (8, 0, 8)), ('x', -1.5, (8, 0, 8))) if n else ())):
+        s.loft([ring(8, y - .1, 8, r, 10, .5, None, .05 + .05 * n, ('drum', n)) for y, r in rows], 'tinned', skin, (False, False), sharp=(0, .35), name='drum')
+        top, low = (ring(8, y, 8, r, 10, .5, None, .05 + .05 * n, ('drum', n)) for y, r in ((15.6, 5.9), (9.8, 5.3)))
+        lip = ring(8, 15.25, 8, 5.35, 10, .5, None, .05 + .05 * n, ('drum', n))
+        for i in range(10):                                             # the edge the head was cut from
+            j = (i + 1) % 10
+            s.face([top[i], top[j], lip[j], lip[i]], 'tinned', lambda p: (skin(p), p.lift(.05)), toward=(0, 1, 0), name=f'edge {i}')
+        within(s, lip, low, 'tinned', inside)
+        coal = lambda p: (p.fill(SOOT, np.clip(.45 + (p.f(1.2, 'coal wood', octaves=2) - .5) * .9, 0, 1)), p.lay(ASHES, step(p.rim * .5 + p.f(1.5, 'white ash', octaves=2) * .7, .78, .9) * .7, .5))
+        square = lambda q, w: [(q[0] + a * w, q[1], q[2] + b * w) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        for i, (a, b) in enumerate((((10.8, 9, 5.8), (4.3, 17.2, 8.8)), ((5.6, 9, 10.4), (11.0, 18.0, 10.2)), ((9.4, 9, 9.6), (6.2, 13.4, 5.4)))[2 * n:]):          # what did not burn up
+            s.loft([square(a, .85), square(b, .6)], 'turned wood', coal, (False, True), sharp=(1, .8), name=f'stick {i}')
+    if n:                                                               # and what has grown in it since
+        for i, (a, b) in enumerate((((4.6, 9.7, 6.6), (11.2, 9.7, 9.6)), ((10.2, 9.7, 4.8), (6.2, 9.7, 11.2)))):
+            sprig(s, a, b, 0, 11, grass(26, straw=.35), ('grown', i))
+    return s
+
+
+@makes('burnt_drum')
+def burnt_drum(k):
+    """A drum that was a stove: beside {@code oil_drum}, which is a full one."""
+    a, b = _burnt_drum(0), _burnt_drum(1)
+    k.shape('burnt_drum', [(2, 0, 2, 14, 16, 14)])
+    looks(k, 'burnt_drum', {'': [a, b]})
 
 
 # --- Set down before a stone ------------------------------------------------------------------------------------------------------
