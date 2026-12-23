@@ -50,10 +50,10 @@ public enum PodAccess implements SupplyPod {
         for (ServerPlayer member : SquadView.get().onlineSquad(owner)) {
             UUID player = member.getUUID();
             if (!manifest.owners.containsKey(player) || !member.isAlive() || member.level() != owner.level() || member.isSpectator()) continue;
-            guns.put(player, SupplyAmmo.guns(member));
+            guns.put(player, SupplyAmmo.carried(member));
             for (UUID id : CompanionQuery.get().onDutyOf(player)) {
                 if (player.equals(manifest.owners.get(id)) && owner.serverLevel().getEntity(id) instanceof LivingEntity who
-                        && who.isAlive()) guns.put(id, SupplyAmmo.guns(who));
+                        && who.isAlive()) guns.put(id, SupplyAmmo.carried(who));
             }
         }
         if (guns.isEmpty()) return List.of();
@@ -114,7 +114,7 @@ public enum PodAccess implements SupplyPod {
         if (!owner.getUUID().equals(manifest.owners.get(who.getUUID()))
                 || !CompanionQuery.get().onDutyOf(owner.getUUID()).contains(who.getUUID())
                 || !who.getUUID().equals(lot.intended)
-                || !lot.suits(who.getUUID(), SupplyAmmo.guns(who))) return 0;
+                || !lot.suits(who.getUUID(), SupplyAmmo.carried(who))) return 0;
         var pod = (SupplyCrate) entity;
         var search = pod.search();
         int limit = Math.min(count, lot.remaining);

@@ -31,8 +31,11 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -40,6 +43,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Husk;
@@ -230,7 +234,7 @@ public final class SupplyPodGameTests {
         her.setItemInHand(InteractionHand.MAIN_HAND, StandInGuns.rifle());
         StandInCompanions.give(player.getUUID(), List.of(her.getUUID()));
         var api = SupplyPod.get();
-        var drop = Supplies.callPod(player, GREEN, kit(100, 0, 0), RaidConfig.pods());
+        var drop = Supplies.callPod(player, GREEN, kit(100, 0, 0), EXACT);
         new TestWaits.Steps(h, () -> {
             StandInCompanions.clear(player.getUUID());
             her.discard();
@@ -263,7 +267,9 @@ public final class SupplyPodGameTests {
             var bag = new ItemStackHandler(1);
             her.setPos(pod.position().add(10, 0, 0));
             h.assertTrue(api.collect(player, pod, her, food.index(), 99, bag) == 0, "remote pickup");
-            her.setPos(pod.position().add(1.7, 0, 0));
+            // In the column beside it, which is level with it wherever it came down.
+            her.setPos(pod.position().add(1.2, 0, 0));
+            h.assertTrue(her.hasLineOfSight(pod), "she cannot see the pod");
             her.setItemInHand(InteractionHand.MAIN_HAND, StandInGuns.shotgun());
             h.assertTrue(api.collect(player, pod, her, ammo.index(), 99, bag) == 0, "took incompatible ammunition");
             bag.setStackInSlot(0, new ItemStack(Items.APPLE, 64));
@@ -289,11 +295,7 @@ public final class SupplyPodGameTests {
             var save = SupplyDrops.of(server).save(new CompoundTag(), server.registryAccess());
             var reloaded = SupplyDrops.load(save, server.registryAccess());
             h.assertTrue(reloaded.get(drop.id()).orElseThrow().opened(), "pod did not remember opening");
-            var savedAgain = reloaded.save(new CompoundTag(), server.registryAccess());
-            var entries = savedAgain.getList("drops", net.minecraft.nbt.Tag.TAG_COMPOUND);
-            var row = java.util.stream.IntStream.range(0, entries.size()).mapToObj(entries::getCompound)
-                    .filter(t -> t.getInt("id") == drop.id()).findFirst().orElseThrow();
-            var lots = row.getCompound("manifest").getList("lots", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            var lots = lots(reloaded, drop, server);
             h.assertTrue(lots.size() == 2, "spent shares reappeared or unspent shares disappeared after save");
             for (int i = 0; i < lots.size(); i++) {
                 h.assertTrue(lots.getCompound(i).getUUID("for").equals(her.getUUID()), "lost recipient on reload");
@@ -301,7 +303,110 @@ public final class SupplyPodGameTests {
         }).succeed();
     }
 
+    /** The lots of {@code drop}'s manifest, as {@code all} saves them. */
+    private static ListTag lots(SupplyDrops all, Drop drop, MinecraftServer server) {
+        ListTag drops = all.save(new CompoundTag(), server.registryAccess()).getList("drops", Tag.TAG_COMPOUND);
+        for (int i = 0; i < drops.size(); i++) {
+            if (drops.getCompound(i).getInt("id") == drop.id()) return drops.getCompound(i).getCompound("manifest").getList("lots", Tag.TAG_COMPOUND);
+        }
+        throw new GameTestAssertException("the drop is not saved");
+    }
+
+    /**
+     * Two players of a squad, each with companions, so many rifles that it is packed anew with fewer magazines: the
+     * manifest has just the ammunition that is in the pod. Whoever of the two gives the first order shares it out for all of
+     * them, but not for the other's companions alone; from then on each sees and has fetched what is for his own companions
+     * only, by them, on duty and seeing the pod. One has a pistol in hand by then, that fires the same rounds out of other
+     * magazines, and her rifle in the other: those for the rifle are hers all the same. A stranger has no part in it.
+     */
+    @GameTest(template = EMPTY, batch = BATCH, skyAccess = true, timeoutTicks = 2 * TestWaits.TIMEOUT)
+    public static void eachPlayersCompanionsFetchTheirOwn(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        MinecraftServer server = level.getServer();
+        Squads squads = Squads.of(server);
+        BlockPos landing = h.absolutePos(BlockPos.ZERO);
+        ServerPlayer player = ExtractionGameTests.onSortie(h, landing, 1.5, 0, 1.5), mate = ExtractionGameTests.onSortie(h, landing, 1.5, 0, 1.5);
+        ServerPlayer stranger = ExtractionGameTests.onSortie(h, landing, 1.5, 0, 1.5);
+        squads.invite(player.getUUID(), mate.getUUID(), 0, 4);
+        squads.accept(mate.getUUID(), 0, 4);
+        List<Husk> many = new ArrayList<>();
+        for (int i = 0; i < 16; i++) {
+            Husk one = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(1, 1, 1));
+            one.setInvulnerable(true);
+            one.setItemInHand(InteractionHand.MAIN_HAND, StandInGuns.rifle());
+            many.add(one);
+        }
+        Husk hers = many.get(0), his = many.get(1);
+        List<UUID> his1 = List.of(his.getUUID());
+        StandInCompanions.give(player.getUUID(), many.stream().filter(one -> one != his).map(Entity::getUUID).toList());
+        StandInCompanions.give(mate.getUUID(), his1);
+        SupplyPod api = SupplyPod.get();
+        Drop drop = Supplies.callPod(player, GREEN, kit(2000, 4, 0), EXACT);
+        new TestWaits.Steps(h, () -> {
+            for (ServerPlayer one : List.of(player, mate, stranger)) {
+                StandInCompanions.clear(one.getUUID());
+                squads.leave(one.getUUID());
+                RaidTestPlayers.leave(one);
+            }
+            many.forEach(Entity::discard);
+            SupplyGameTests.end(h, drop);
+        }).then(() -> SupplyGameTests.down(level, drop), "no pod", () -> {
+            SupplyCrate pod = SupplyGameTests.crate(level, drop).orElseThrow();
+            List<ItemStack> inside = SupplyGameTests.contents(pod.search());
+            int magazines = count(inside, Items.PAPER);
+            h.assertTrue(magazines > 0 && magazines < 4 * many.size(), "it was not packed anew: " + magazines + " magazines");
+            ListTag lots = lots(SupplyDrops.of(server), drop, server);
+            for (Item ammo : List.of(Items.PAPER, Items.IRON_NUGGET)) {
+                int listed = 0;
+                for (int i = 0; i < lots.size(); i++) {
+                    CompoundTag lot = lots.getCompound(i);
+                    if (ItemStack.parseOptional(server.registryAccess(), lot.getCompound("sample")).is(ammo)) listed += lot.getInt("remaining");
+                }
+                h.assertTrue(listed == count(inside, ammo), "the manifest has " + listed + " of " + ammo + ", the pod " + count(inside, ammo));
+            }
+            h.assertTrue(api.offers(stranger, pod).isEmpty(), "a stranger was offered some");
+            // His companion draws her pistol; her rifle goes into the other hand.
+            his.setItemInHand(InteractionHand.MAIN_HAND, StandInGuns.pistol());
+            his.setItemInHand(InteractionHand.OFF_HAND, StandInGuns.rifle());
+            SupplyPod.Offer paper = offer(api.offers(player, pod), Items.PAPER), bread = offer(api.offers(player, pod), Items.BREAD);
+            h.assertTrue(paper.eligible().contains(his.getUUID()), "with a pistol in hand, magazines for her rifle are not for her");
+            h.assertTrue(bread.eligible().containsAll(List.of(player.getUUID(), mate.getUUID(), hers.getUUID(), his.getUUID())), "bread is not for all of them");
+            SupplyPod.Portion forHis = new SupplyPod.Portion(paper.index(), his.getUUID(), 2);
+            h.assertFalse(api.allocate(player, pod, List.of(forHis)), "shared out with nothing for his own");
+            h.assertFalse(api.allocate(stranger, pod, List.of(forHis)), "shared out by a stranger");
+            h.assertTrue(api.allocate(player, pod, List.of(forHis, new SupplyPod.Portion(bread.index(), his.getUUID(), 3), new SupplyPod.Portion(bread.index(), hers.getUUID(), 4))), "the plan was refused");
+            h.assertTrue(api.offers(player, pod).stream().allMatch(o -> hers.getUUID().equals(o.intended())) && offer(api.offers(player, pod), Items.BREAD).amount() == 4, "the player does not see just his own's: " + api.offers(player, pod));
+            h.assertTrue(api.offers(mate, pod).size() == 2 && api.offers(mate, pod).stream().allMatch(o -> his.getUUID().equals(o.intended())), "the mate does not see just his own's: " + api.offers(mate, pod));
+            h.assertTrue(api.offers(stranger, pod).isEmpty(), "a stranger sees shares");
+            int index = offer(api.offers(mate, pod), Items.PAPER).index();
+            ItemStackHandler bag = new ItemStackHandler(4);
+            his.setPos(pod.position().add(1.2, 0, 0));
+            h.assertTrue(his.hasLineOfSight(pod), "she cannot see the pod");
+            h.assertTrue(api.collect(player, pod, his, index, 2, bag) == 0, "fetched for one who is not her player");
+            h.assertTrue(api.collect(mate, pod, hers, index, 2, bag) == 0, "fetched by another's companion");
+            BlockPos eyes = BlockPos.containing(his.getEyePosition());
+            level.setBlockAndUpdate(eyes, Blocks.STONE.defaultBlockState());
+            int unseen = api.collect(mate, pod, his, index, 2, bag);
+            level.setBlockAndUpdate(eyes, Blocks.AIR.defaultBlockState());
+            h.assertTrue(unseen == 0, "fetched without seeing it");
+            StandInCompanions.offDuty(mate.getUUID(), 1);
+            h.assertTrue(api.collect(mate, pod, his, index, 2, bag) == 0, "fetched off duty");
+            StandInCompanions.clear(mate.getUUID());
+            h.assertTrue(api.collect(mate, pod, his, index, 2, bag) == 0, "fetched by one no longer his");
+            StandInCompanions.give(mate.getUUID(), his1);
+            h.assertTrue(api.collect(mate, pod, his, index, 99, bag) == 2 && bag.getStackInSlot(0).is(Items.PAPER) && bag.getStackInSlot(1).is(Items.PAPER), "she did not get her two magazines");
+            h.assertTrue(count(SupplyGameTests.contents(pod.search()), Items.PAPER) == magazines - 2, "they did not come out of the pod");
+        }).succeed();
+    }
+
+    private static SupplyPod.Offer offer(List<SupplyPod.Offer> offers, Item item) {
+        return offers.stream().filter(o -> o.sample().is(item)).findFirst().orElseThrow(() -> new GameTestAssertException("no " + item + " in " + offers));
+    }
+
     // ---- what is in it
+
+    /** The pod's rules, without the more or less of what is in it. */
+    private static final PodRules EXACT = new PodRules(40, 12, 48, 48, 120, 24, 40, 5, 0);
 
     private static SupplyKit kit(double worth, int magazines, double special) {
         return new SupplyKit(TextColor.fromRgb(0xFFFFFF),
@@ -418,8 +523,7 @@ public final class SupplyPodGameTests {
             StandInCompanions.offDuty(mate.getUUID(), 1);
             hers.setItemInHand(InteractionHand.MAIN_HAND, StandInGuns.rifle());
             for (LivingEntity one : List.of(resting, home, stranger)) one.setItemInHand(InteractionHand.MAIN_HAND, StandInGuns.shotgun());
-            PodRules rules = new PodRules(40, 12, 48, 48, 120, 24, 40, 5, 0);
-            drop = Supplies.callPod(player, GREEN, kit(100, 0, 0), rules);
+            drop = Supplies.callPod(player, GREEN, kit(100, 0, 0), EXACT);
             h.assertTrue(count(drop.cargo(), Items.APPLE) == 2 * 3, "it is for " + count(drop.cargo(), Items.APPLE) / 2.0 + " of them, not two players and one companion");
             h.assertTrue(count(drop.cargo(), Items.IRON_NUGGET) == 50 && count(drop.cargo(), Items.GOLD_NUGGET) == 0, "not all the ammunition is for the companion's gun: " + drop.cargo());
             h.assertTrue(drop.called() && drop.kind() == SupplyCrate.Kind.ARK && drop.theme().equals(GREEN) && drop.reach() == 12, "it is not on its way to the player");

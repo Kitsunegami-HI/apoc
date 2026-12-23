@@ -21,7 +21,7 @@ import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
 
 /**
  * A gun mod as raid's GameTests need one when there is none: a {@link #rifle} fires iron nuggets out of magazines (paper)
- * of five, a {@link #shotgun} gold ones, loose; an iron nugget may be armour piercing (apoc-guns' {@link GunRounds}, when
+ * of five, a {@link #pistol} the same ones out of magazines of its own (books), a {@link #shotgun} gold ones, loose; an iron nugget may be armour piercing (apoc-guns' {@link GunRounds}, when
  * that is not there), a gold one a slug.
  */
 @SuppressWarnings("removal") // Bus.MOD, as apoc-fx does: a mod-bus event
@@ -52,6 +52,10 @@ final class StandInGuns implements GunLoot {
 
     static ItemStack rifle() {
         return tag(new ItemStack(Items.STICK), GUN, "rifle");
+    }
+
+    static ItemStack pistol() {
+        return tag(new ItemStack(Items.BONE), GUN, "pistol");
     }
 
     static ItemStack shotgun() {
@@ -85,7 +89,7 @@ final class StandInGuns implements GunLoot {
     @Override
     public ItemStack round(ItemStack gun) {
         Item round = switch (read(gun, GUN)) {
-            case "rifle" -> Items.IRON_NUGGET;
+            case "rifle", "pistol" -> Items.IRON_NUGGET;
             case "shotgun" -> Items.GOLD_NUGGET;
             default -> Items.AIR;
         };
@@ -94,9 +98,10 @@ final class StandInGuns implements GunLoot {
 
     @Override
     public ItemStack magazine(ItemStack gun, ItemStack round) {
-        if (!read(gun, GUN).equals("rifle")) return ItemStack.EMPTY;
+        String which = read(gun, GUN);
+        if (!which.equals("rifle") && !which.equals("pistol")) return ItemStack.EMPTY;
         // Uncommon, it is guessed to be worth what five of something common are: what is in it.
-        ItemStack magazine = tag(new ItemStack(Items.PAPER), ROUND, special(round));
+        ItemStack magazine = tag(new ItemStack(which.equals("rifle") ? Items.PAPER : Items.BOOK), ROUND, special(round));
         magazine.set(DataComponents.RARITY, Rarity.UNCOMMON);
         magazine.set(DataComponents.MAX_STACK_SIZE, 1);
         return magazine;
@@ -104,6 +109,6 @@ final class StandInGuns implements GunLoot {
 
     @Override
     public int holds(ItemStack magazine) {
-        return magazine.is(Items.PAPER) ? HOLDS : 0;
+        return magazine.is(Items.PAPER) || magazine.is(Items.BOOK) ? HOLDS : 0;
     }
 }
