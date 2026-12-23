@@ -23,14 +23,17 @@ import static dev.apoc.companion.gametest.Squaddies.step;
 import static dev.apoc.companion.gametest.Squaddies.wall;
 
 import dev.apoc.companion.ApocCompanion;
+import dev.apoc.companion.Carried;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Lines;
+import dev.apoc.companion.body.Signals;
 import dev.apoc.companion.brain.Breach;
 import dev.apoc.companion.brain.SquadBrain;
 import dev.apoc.companion.brain.WeaponClass;
 import dev.apoc.companion.speech.LineSpoken;
 import dev.apoc.companion.squad.Squads;
 import dev.apoc.companion.squad.WheelEntry;
+import dev.apoc.gear.ordnance.Ordnance;
 import dev.apoc.mobs.entity.Infected;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -59,6 +62,96 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class ClearGameTests {
     private ClearGameTests() {}
+
+    private static int sticks(CompanionEntity[] team) {
+        int count = 0;
+        for (var her : team) {
+            var bag = Carried.of(her);
+            for (int i = 0; i < bag.getSlots(); i++) {
+                var stack = bag.getStackInSlot(i);
+                if (stack.is(Ordnance.CHEMLIGHT_GREEN.get())) count += stack.getCount();
+            }
+        }
+        return count;
+    }
+
+    @GameTest(template = FIELD, batch = "breach_green", timeoutTicks = 900)
+    public static void aSingleGreenLightInsideAfterClear(GameTestHelper h) {
+        room(h);
+        var owner = player(h, 20.5, 12.5, 0);
+        var team = three(h, owner);
+        for (var her : team) Carried.put(her, Ordnance.CHEMLIGHT_GREEN.toStack(2));
+        h.startSequence().thenIdle(20).thenExecute(() -> wheel(h, owner, WheelEntry.GO))
+                .thenWaitUntil(() -> waitPhase(h, owner, Breach.Phase.IN, team))
+                .thenExecute(() -> h.assertTrue(sticks(team) == 6, "spent a light before clear"))
+                .thenWaitUntil(() -> h.assertTrue(breach(h, owner).clear(), "not clear yet"))
+                .thenIdle(80).thenExecute(() -> {
+                    try {
+                        h.assertTrue(sticks(team) == 5, "one light per room, not per entrant");
+                        int found = 0;
+                        for (int x = 15; x <= 25; x++) for (int z = 21; z <= 29; z++) {
+                            if (h.getBlockState(new BlockPos(x, 0, z)).is(Ordnance.CHEMLIGHT_GREEN_BLOCK.get())) found++;
+                        }
+                        h.assertTrue(found == 1, "expected one lit green stick on the room floor, got " + found);
+                    } finally {
+                        leave(owner);
+                        discard(team);
+                    }
+                }).thenSucceed();
+    }
+
+    /**
+     * Holding fire, the first in signals that the room is clear, and another of them throws the light, so that the signal is
+     * seen: all three carry one.
+     */
+    @GameTest(template = FIELD, batch = "breach_green", timeoutTicks = 900)
+    public static void theOneWhoSignalsLeavesTheLightToAnother(GameTestHelper h) {
+        room(h);
+        var owner = player(h, 20.5, 12.5, 0);
+        var team = three(h, owner);
+        for (var her : team) Carried.put(her, Ordnance.CHEMLIGHT_GREEN.toStack());
+        h.startSequence().thenIdle(20).thenExecute(() -> {
+                    Squads.wheel(owner, Squaddies.sky(), WheelEntry.HOLD_FIRE);
+                    wheel(h, owner, WheelEntry.GO);
+                })
+                .thenWaitUntil(() -> h.assertTrue(breach(h, owner) != null && breach(h, owner).clear(), "not clear yet"))
+                .thenExecute(() -> {
+                    try {
+                        var first = team[0];
+                        h.assertTrue(breach(h, owner).in().getFirst().equals(first.getUUID()), "she was not the first in");
+                        h.assertTrue(first.action().equals(Signals.Signal.REGROUP.clip), "her signal was cut short by " + first.action());
+                        h.assertTrue(sticks(team) == 2 && sticks(new CompanionEntity[] {first}) == 1, "the light was not another's");
+                    } finally {
+                        leave(owner);
+                        discard(team);
+                    }
+                }).thenSucceed();
+    }
+
+    /** The one who stays outside with her long gun keeps her green light, and one who goes in keeps her red one. */
+    @GameTest(template = FIELD, batch = "breach_green", timeoutTicks = 900)
+    public static void onlyAGreenLightAndOnlyFromOneWhoWentIn(GameTestHelper h) {
+        room(h);
+        var owner = player(h, 20.5, 12.5, 0);
+        var team = new CompanionEntity[] {
+            companion(h, 17.5, 10.5, owner, "gametest/assault", WeaponClass.SMG),
+            companion(h, 20.5, 9.5, owner, "gametest/breacher", WeaponClass.RIFLE),
+            companion(h, 23.5, 10.5, owner, "kotoba", WeaponClass.MARKSMAN)};
+        Carried.put(team[0], Ordnance.CHEMLIGHT_RED.toStack());
+        Carried.put(team[2], Ordnance.CHEMLIGHT_GREEN.toStack());
+        h.startSequence().thenIdle(20).thenExecute(() -> wheel(h, owner, WheelEntry.GO))
+                .thenWaitUntil(() -> h.assertTrue(breach(h, owner) != null && breach(h, owner).clear(), "not clear yet"))
+                .thenIdle(10).thenExecute(() -> {
+                    try {
+                        h.assertFalse(breach(h, owner).in().contains(team[2].getUUID()), "the marksman went in");
+                        h.assertTrue(sticks(team) == 1, "the one outside threw hers");
+                        h.assertTrue(Carried.count(team[0], Ordnance.CHEMLIGHT_RED.toStack()) == 1, "a red light was thrown");
+                    } finally {
+                        leave(owner);
+                        discard(team);
+                    }
+                }).thenSucceed();
+    }
 
     /** An empty room: in, the two in the corners call their sides (left and right), then one calls the room clear, once. */
     @GameTest(template = FIELD, batch = "breach_clear", timeoutTicks = 900)
@@ -204,13 +297,14 @@ public final class ClearGameTests {
     /**
      * Something keeps them off both corners along the door's wall (here: whoever comes within 2 of one is put back in the
      * room's middle), so no corner is held and no side called; quiet a while, the room is called clear all the same, and
-     * the free fire of the entry is over.
+     * the free fire of the entry is over. It is marked with one green light all the same.
      */
     @GameTest(template = FIELD, batch = "breach_clear", timeoutTicks = 1200)
     public static void cornersNoOneCanHoldTheRoomIsCalledClearAllTheSame(GameTestHelper h) {
         room(h);
         ServerPlayer owner = player(h, 20.5, 12.5, 0);
         CompanionEntity[] c = three(h, owner);
+        for (CompanionEntity her : c) Carried.put(her, Ordnance.CHEMLIGHT_GREEN.toStack());
         long[] in = {0};
         Vec3[] corners = {h.absoluteVec(new Vec3(15.5, 0, 21.5)), h.absoluteVec(new Vec3(25.5, 0, 21.5))};
         Vec3 middle = h.absoluteVec(new Vec3(20.5, 0, 26.5));
@@ -230,6 +324,7 @@ public final class ClearGameTests {
                 .thenExecute(() -> {
                     try {
                         h.assertTrue(h.getLevel().getGameTime() - in[0] <= Breaches_QUIET + 60, "called clear late");
+                        h.assertTrue(sticks(c) == 2, "not marked with one light: " + sticks(c) + " left of 3");
                         SquadBrain brain = brain(h, owner);
                         for (CompanionEntity her : c) h.assertTrue(!brain.clearing(her.getUUID()), "still firing freely");
                     } finally {
