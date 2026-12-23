@@ -110,6 +110,11 @@ public final class BlockSet {
         return add(id, () -> new LampPropBlock(id, true, false, shining(stuff, color, light)));
     }
 
+    /** One two blocks high, dark until somebody turns it on. */
+    public DeferredBlock<TallLampBlock> tallLamp(String id, Stuff stuff, MapColor color, int light) {
+        return add(id, () -> new TallLampBlock(id, shining(stuff, color, light)));
+    }
+
     private static BlockBehaviour.Properties shining(Stuff stuff, MapColor color, int light) {
         return thing(stuff, color).lightLevel(s -> s.getValue(PowerState.STATE) == PowerState.OFF ? 0 : light);
     }

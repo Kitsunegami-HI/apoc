@@ -165,6 +165,7 @@
     "apoc_facility:electronics_shelf",
     "apoc_facility:display_cooler",
     "apoc_facility:vending_machine",
+    "apoc_facility:pachinko_machine",
     "apoc_facility:chest_freezer",
     "apoc_facility:cash_register_counter",
     "apoc_facility:commercial_safe",

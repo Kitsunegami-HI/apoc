@@ -372,6 +372,7 @@
     "apoc_facility:transit_case",
     "apoc_facility:vault_steel_door",
     "apoc_facility:vending_machine",
+    "apoc_facility:pachinko_machine",
     "apoc_facility:vent_duct",
     "apoc_facility:vent_grate",
     "apoc_facility:vital_monitor",

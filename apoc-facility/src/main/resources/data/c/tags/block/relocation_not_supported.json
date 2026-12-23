@@ -19,6 +19,7 @@
     "apoc_facility:radiation_source",
     "apoc_facility:display_cooler",
     "apoc_facility:vending_machine",
+    "apoc_facility:pachinko_machine",
     "apoc_facility:rooftop_water_tank",
     "apoc_facility:rooftop_ac_unit",
     "apoc_facility:shop_sign_cleaning",
