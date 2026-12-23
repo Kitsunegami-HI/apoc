@@ -40,6 +40,11 @@
     "railwayDungeonChance": 0.0,
     "highwayLevelFromCities": 4,
     "highwayNetworkLevel": 2,
+    "highwayPlanningCellSize": 48,
+    "highwayHubSampleSpacing": 6,
+    "highwayMinimumHubDistance": 24,
+    "highwayMaximumHubDistance": 160,
+    "highwayMinimumRouteLength": 24,
     "scatteredChanceMultiplier": 0.0
   },
   "cities": {

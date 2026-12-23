@@ -125,6 +125,13 @@ class Canvas:
             p, q = turned_xz(a[0], a[2], other.w, other.d, turn), turned_xz(b[0], b[2], other.w, other.d, turn)
             self.note(kind, x + p[0], y + a[1], z + p[1], x + q[0], y + b[1], z + q[1])
 
+    def cut(self, x0, z0, x1, z1):
+        """A piece of it as a canvas of its own: a house without its yard, a flat out of a row."""
+        out = Canvas(x1 - x0 + 1, z1 - z0 + 1)
+        out.cells = {(x - x0, y, z - z0): l for (x, y, z), l in self.cells.items() if x0 <= x <= x1 and z0 <= z <= z1}
+        out.notes = [(k, ((a[0] - x0, a[1], a[2] - z0), (b[0] - x0, b[1], b[2] - z0))) for k, (a, b) in self.notes]
+        return out
+
     def mirrored(self):
         """The same, left for right. Only for canvases without big things, signs with writing excepted: those keep their hand."""
         out = Canvas(self.w, self.d)

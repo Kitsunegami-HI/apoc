@@ -71,22 +71,24 @@ class Town:
             if r.errors: self.bad += len(r.errors)
             if r.errors or r.heavy and not self.quiet: print("\n".join(r.lines()))
             if r.errors or r.heavy: continue
-            sets[key].setdefault(shape, []).extend(times(weight, self.part(s)))
+            sets[key].setdefault(shape, []).extend(times(weight, self.part(s, swept=True)))
         joins = [self.part(s) for s in connectors()]
         for key, road in (("minor", MINOR), ("main", MINOR), ("alley", ALLEY)):
             sets[key]["connector"] = joins
-            sets[key]["stair"] = [self.part(s) for s in steps(road)] if key != "main" else sets["minor"]["stair"]
+            sets[key]["stair"] = [self.part(s, swept=True) for s in steps(road)] if key != "main" else sets["minor"]["stair"]
             sets[key]["full"] = sets[key]["none"]
             lacks = {"straight", "end", "bend", "t", "none", "all"} - set(sets[key])
             if lacks: raise SystemExit(f"{key} roads have no {', '.join(sorted(lacks))}")
         return sets
 
-    def part(self, s, y0=0, cut=False, d=16):
-        """A street canvas as a part with the characters of the style."""
+    def part(self, s, y0=0, cut=False, swept=False):
+        """A street canvas as a part with the characters of the style. The engine leaves the land standing where it is one block over the
+        road: `swept` takes that layer away."""
         shaped = s.joined()
         cells = {k: Look([(1, shaped[k])], l.tag) if k in shaped and len(l.options) == 1 else l for k, l in s.cells.items()}
         slices = X.rows(cells, self.street, w=s.w, d=s.d, y0=y0, y1=s.height)
         if cut: slices = [[r.replace(X.SPACE, X.NOTHING) for r in z] for z in slices]
+        if swept: slices[1] = [r.replace(X.SPACE, X.NOTHING) for r in slices[1]]
         meta = [{"key": k, "char" if isinstance(v, str) else "integer": v} for k, v in getattr(s, "meta", {}).items()]
         return self.pack.part(s.id, slices, meta=meta)
 

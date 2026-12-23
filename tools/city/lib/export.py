@@ -99,7 +99,7 @@ class Pack:
         want = {f"{out}/{kind}/{name}.json": self.text(kind, data) for (kind, name), data in self.files.items()}
         new = gone = 0
         for path, text in want.items():
-            if os.path.exists(path) and open(path, encoding="utf-8", newline="").read() == text: continue
+            if os.path.exists(path) and open(path, encoding="utf-8").read() == text: continue        # whatever ends its lines
             os.makedirs(os.path.dirname(path), exist_ok=True)
             with open(path + ".new", "w", encoding="utf-8", newline="\n") as f: f.write(text)
             os.replace(path + ".new", path)

@@ -44,12 +44,12 @@ def arcade(c):
 @front(2, ("shops", "centre"))
 def blade_signs(c):
     c.big(0, 6, 2, "blade_sign_clinic", E); c.big(0, 7, 8, "blade_sign_snack", E); c.big(0, 5, 13, "blade_sign_pachinko", E)
-    tin(c, 4, 7, 5, 2)
+    tin(c, 4, 7, 6, 2)
 
 
 @front(2)
 def eaves(c):
-    tin(c, 1, 14, 5, 2, gone=(5, 12), tile="roof_tile_grey")
+    tin(c, 1, 14, 6, 2, gone=(5, 12), tile="roof_tile_grey")
 
 
 @front(2)

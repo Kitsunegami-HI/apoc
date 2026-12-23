@@ -215,7 +215,11 @@
   "multibuildings": [
    {
     "factor": 1.0,
-    "value": "apoc_city:single/centre"
+    "value": "apoc_city:yokocho_1_south"
+   },
+   {
+    "factor": 1.0,
+    "value": "apoc_city:yokocho_2_south"
    }
   ],
   "bridges": [

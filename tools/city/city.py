@@ -1,8 +1,8 @@
 """The towns' generator. See README.md.
 
   python -X utf8 tools/city/city.py look shop_pair_1      check one place and draw it (also: shop_pair, all its variants)
-  python -X utf8 tools/city/city.py district [seed]       draw a made-up piece of town
-  python -X utf8 tools/city/city.py roads [minor|main|alley|highway]   draw all versions of a road
+  python -X utf8 tools/city/city.py district [seed] [--town homes]     draw a made-up piece of town
+  python -X utf8 tools/city/city.py roads [minor|main|alley|highway|front|other][/shape]   draw all versions of a road
   python -X utf8 tools/city/city.py build                 check everything and write the data
   python -X utf8 tools/city/city.py check                 the same without writing
 """
@@ -41,13 +41,15 @@ def find(name):
 
 
 def look(args):
+    from concurrent.futures import ThreadPoolExecutor
     from streets import roads
-    bad = 0
-    for p in find(args.name):
+    bad, places = 0, find(args.name)
+    for p in places:
         r = check.place(p)
         print("\n".join(r.lines())); bad += len(r.errors)
-        if args.no_pictures: continue
-        for f in picture.of_place(p, roads, f"{SHOTS}/{p.id}", args): print("  " + f)
+    if not args.no_pictures:
+        with ThreadPoolExecutor(3) as pool:
+            for got in pool.map(lambda p: picture.of_place(p, roads, f"{SHOTS}/{p.id}", args), places): print("".join(f"  {f}\n" for f in got), end="")
     return bad
 
 

@@ -66,6 +66,9 @@ def cleaner(look, seed):
     c.back(5, 7, 5, N, "kitchen_sink"); c.back(4, 7, 5, N, "kitchen_stove"); c.back(3, 7, 5, N, "kitchen_counter")
     c.big(6, 7, 5, "home_fridge", S); c.window(4, 9, 4, N, 2, 1, "window_sliding", ["broken", "whole"])
     c.put(6, 7, 8, "cardboard_boxes[facing=west]" if seed % 3 == 1 else "paper_box_stack[facing=west]")
+    # small windows in the flank, for a lot at a corner: the back room below, the landing and the mat room above
+    side, face = (0, W) if look["west"] == "cleaner" else (7, E)
+    for y, z in ((3, 12), (8, 7), (8, 12)): c.window(side, y, z, face, 1, 1, "window_frosted", c.rng.choice(("whole", "broken")))
     # roof: what every roof has
     c.put(2, 13, 6, "tv_antenna[facing=south]"); c.put(5, 13, 6, "roof_vent"); c.big(4, 13, 10, "rooftop_ac_unit", S) if seed % 2 == 0 else c.big(1, 13, 9, "rooftop_water_tank", S)
     # yard: units, gas bottles, a wash line, a wall with a gate to the next yard
@@ -83,9 +86,7 @@ def izakaya(look, seed):
     c.fill(1, 5, 5, 5, 5, 12, "pier_timber_planks"); c.fill(1, 6, 5, 5, 6, 12, "pier_timber_planks")
     c.fill(1, 11, 5, 5, 11, 12, "pier_timber_planks")
     # the frame, and the roof
-    for z in (4, 13): c.fill(1, 6, z, 5, 6, z, "stripped_dark_oak_log[axis=x]"); c.fill(1, 11, z, 5, 11, z, "stripped_dark_oak_log[axis=x]")
-    for x in (0, 6):
-        for z in (4, 13): c.fill(x, 1, z, x, 12, z, "stripped_dark_oak_log")
+    for z in (4, 13): c.fill(0, 6, z, 6, 6, z, "pier_timber_planks"); c.fill(0, 11, z, 6, 11, z, "pier_timber_planks")
     c.gable_roof(0, 3, 6, 14, 12, "x", tile, end=wall)
     c.note("closed", 0, 12, 4, 6, 20, 13)
 
@@ -115,6 +116,9 @@ def izakaya(look, seed):
     c.put(3, 7, 11, "low_table"); c.put(2, 7, 11, "floor_cushion"); c.put(4, 7, 11, "floor_cushion"); c.back(5, 7, 9, E, "tansu")
     c.fill(3, 7, 8, 5, 10, 8, "pier_timber_planks"); c.clear(3, 7, 8, 3, 8, 8)
     c.back(5, 7, 5, N, "cardboard_boxes" if seed % 2 else "crate_stack"); c.window(3, 8, 4, N, 1, 2, "window_sliding", "whole")
+    # small windows in the flank, as next door
+    side, face = (0, W) if look["west"] == "izakaya" else (6, E)
+    for y, z in ((3, 9), (8, 6), (8, 10)): c.window(side, y, z, face, 1, 1, "window_frosted", c.rng.choice(("whole", "broken")))
     # yard
     c.back(1, 1, 3, S, "ac_outdoor_unit"); c.put(5, 1, 3, "oil_drum"); c.put(6, 1, 3, "oil_drum"); c.put(5, 1, 2, "trash_bags[facing=north]" if seed % 2 else "wood_debris"); c.back(4, 1, 3, S, "gas_meter")
     c.fill(0, 1, 0, 6, 1, 0, "town_block_wall"); c.clear(4, 1, 0, 4, 1, 0); c.put(2, 1, 1, "shrub")

@@ -1,7 +1,8 @@
 """Jobs for tools/preview: a place, a street, a district, drawn in seconds without the game."""
-import json, os, subprocess, tempfile
+import glob, itertools, json, os, subprocess, tempfile
 from . import blocks as B
 
+_jobs = itertools.count()
 SKY = {"fog": [60, 260], "ambient": .5, "sun": [-.45, .8, .5]}
 
 
@@ -19,7 +20,7 @@ def scene(cells):
 
 
 def draw(cells, shots, job=None):
-    job = job or os.path.join(tempfile.gettempdir(), f"apoc-city-{os.getpid()}.json")
+    job = job or os.path.join(tempfile.gettempdir(), f"apoc-city-{os.getpid()}-{next(_jobs)}.json")
     for s in shots: os.makedirs(os.path.dirname(os.path.abspath(s["out"])), exist_ok=True)
     os.makedirs(os.path.dirname(os.path.abspath(job)), exist_ok=True)
     with open(job, "w", encoding="utf-8") as f: json.dump({"scene": scene(cells), "shots": shots}, f)
@@ -59,19 +60,20 @@ def street_before(p, roads):
 
 
 def rooms(p, cells, stem):
-    """What one sees on coming in: from every door, looking in, and from the head of every flight of stairs."""
-    shots, n = [], 0
+    """What one sees on coming in: from the step inside every door, and from the head of every flight of stairs."""
+    shots, n, seen = [], 0, set()
     for (x, y, z), s in sorted(cells.items()):
         b, q = B.split(s)
         name = b.split(":")[1]
         if q.get("half") == "lower" and (name.endswith("_door") or name in ("shop_door_glass", "sliding_door_wood")):
             dx, dz = B.STEP[B.opposite(q["facing"])]
-            at = (x + .5 - dx * .7, y + 1.62, z + .5 - dz * .7)
+            if (x - abs(dz), y, z - abs(dx)) in seen: continue      # the other half of a pair
+            seen.add((x, y, z)); at = (x + .5 + dx * .7, y + 1.62, z + .5 + dz * .7)
         elif name.endswith("_stairs") and not name.startswith("roof") and y % 6 == 0 and y:
             dx, dz = B.STEP[q["facing"]]
             at = (x + .5 + dx * .4, y + 2.6, z + .5 + dz * .4)
-            side = max(((dz, dx), (-dz, -dx), (dx, dz)), key=lambda d: sum((x + d[0] * i, y + 1 + j, z + d[1] * i) not in cells for i in range(1, 5) for j in (0, 1)))
-            dx, dz = side
+            free = lambda d: next((i for i in range(1, 12) if (x + d[0] * i, y + 2, z + d[1] * i) in cells), 12)
+            dx, dz = max(((dz, dx), (-dz, -dx), (dx, dz), (-dx, -dz)), key=free)
         else: continue
         n += 1
         shots.append(eye(f"{stem}-room{n}.png", at, (at[0] + dx * 6, at[1] - 1.6, at[2] + dz * 6), 85, 1200, 800, fog=[40, 200]))
@@ -84,6 +86,8 @@ def of_place(p, roads, stem, args):
     around = {**street_before(p, roads), **cells}
     if args.eye: return draw(around, [eye(f"{stem}-custom.png", _point(args.eye), _point(args.to or f"{mid},3,{p.d / 2}"), args.fov)])
     want = args.only.split(",") if args.only else ["front", "street", "air", "back", "floors"]
+    for k in {"rooms", "floors"} & set(want):
+        for old in glob.glob(f"{stem}-{k[:-1]}*.png"): os.remove(old)
     shots, alone = [], []
     if "front" in want: shots.append(eye(f"{stem}-front.png", (mid, 2.7, p.d + 12.5 + max(0, p.w - 16) * .6), (mid, min(h * .42, 7), p.d - 2), 80))
     if "street" in want: shots.append(eye(f"{stem}-street.png", (-7, 2.7, p.d + 7.5), (mid + 2, 5, p.d - 1), 72))
@@ -98,14 +102,14 @@ def of_place(p, roads, stem, args):
     return out + (draw(cells, alone) if alone else [])
 
 
-def sheet(parts, stem, across=4, far=20):
+def sheet(parts, stem, across=4, far=20, yaw=195):
     """Parts of 16 by 16 beside each other, seen from above; the names in the order they lie."""
     cells = {}
     for i, s in enumerate(parts):
         ox, oz = i % across * far, i // across * far
         for (x, y, z), v in s.joined().items(): cells[x + ox, y, z + oz] = v
     for i in range(0, len(parts), across): print("  " + " | ".join(s.id for s in parts[i:i + across]))
-    return draw(cells, [iso(f"{stem}.png", 195, 48, 2000, 1500)])
+    return draw(cells, [iso(f"{stem}.png", yaw, 48, 2000, 1500)])
 
 
 def roads(kind, out):
@@ -121,7 +125,7 @@ def roads(kind, out):
         for s in parts:
             r = check.street(s) if where_people_walk(s) else None
             if r: print("\n".join(r.lines())); bad += len(r.errors)
-        for f in sheet(parts, f"{out}/roads-{kind.split('/')[0]}-{shape}"): print("  " + f)
+        for f in sheet(parts, f"{out}/roads-{kind.split('/')[0]}-{shape}", yaw=125 if shape == "front" else 195): print("  " + f)
     return bad
 
 
