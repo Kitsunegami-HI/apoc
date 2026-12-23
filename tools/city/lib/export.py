@@ -119,12 +119,15 @@ def air_part(pack):
     return pack.part("air", [[SPACE * 16] * 16])
 
 
-def building(pack, place, palettes, group):
+def building(pack, place, palettes, group, wild=False):
     """A place in its four directions. Gives the (id, size) of each: single buildings, or multibuildings for several lots.
 
     The engine adds a part of its own above the last floor, and where it breaks a building's top off it breaks all above the
-    last floor. So each building claims one empty storey more than it has, and what is broken off is air: ruins are drawn, not diced."""
-    made = {}
+    last floor. So each building claims one empty storey more than it has, and what is broken off is air: ruins are drawn, not diced.
+
+    `wild`: for the open country, where there is no level ground: all that is empty in it is cut free. There the engine asks each part
+    for its palette, not the building."""
+    made, whole = {}, f"wild/{place.id}" if wild else place.id
     floors = (place.height + STOREY - 1) // STOREY + 1
     top = air_part(pack)
     alone = None if getattr(place, "fronts", True) else [{"key": "dontconnect", "boolean": True}]      # nothing hung out over the street
@@ -138,19 +141,20 @@ def building(pack, place, palettes, group):
                 parts = []
                 for f in range(floors):
                     s = rows(cells, pal, y0=f * STOREY, y1=(f + 1) * STOREY, x0=16 * lx, z0=16 * lz)
+                    if wild: s = [[r.replace(SPACE, NOTHING) for r in z] for z in s]
                     while len(s) > 1 and all(r.strip() == "" for r in s[-1]): s.pop()
                     spot = f"/{lx}{lz}" if place.lots != (1, 1) else ""
                     empty = all(r.strip() == "" for r in s[0]) and len(s) == 1
-                    parts.append({"floor": f, "part": top if empty else pack.part(f"{place.id}/{side}{spot}_{f}", s, meta=alone)})
+                    parts.append({"floor": f, "part": top if empty else pack.part(f"{whole}/{side}{spot}_{f}", s, palette=f"{NS}:{name}" if wild else None, meta=alone)})
                 data = {"refpalette": f"{NS}:{name}", "filler": FILLER, "rubble": RUBBLE, "minfloors": floors, "maxfloors": floors,
                         "mincellars": 0, "maxcellars": 0, "overrideFloors": True, "allowDoors": False, "allowFillers": False,
                         "parts": [{"top": True, "part": top}] + parts}
-                bid = f"{place.id}_{side}" if place.lots == (1, 1) else f"{place.id}_{side}/lot_{lx}{lz}"
+                bid = f"{whole}_{side}" if place.lots == (1, 1) else f"{whole}_{side}/lot_{lx}{lz}"
                 lots[lx, lz] = pack.add("buildings", bid, data)
         if place.lots == (1, 1):
             made[side] = lots[0, 0]
         else:
-            made[side] = pack.add("multibuildings", f"{place.id}_{side}", {"dimx": w // 16, "dimz": d // 16,
+            made[side] = pack.add("multibuildings", f"{whole}_{side}", {"dimx": w // 16, "dimz": d // 16,
                 "buildings": [[lots[x, z] for z in range(d // 16)] for x in range(w // 16)]})
     return made
 

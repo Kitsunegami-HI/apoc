@@ -1,7 +1,7 @@
 """For what is no house: halls of tin, yards, fences, stacks, tents, trees, and what grows and lies about between them."""
 import math
 from lib import blocks as B
-from lib.canvas import E, N, S, W, Canvas, Look, mix, turned_xz
+from lib.canvas import E, N, S, W, Canvas, Look, Place, mix, turned_xz
 from streets.kit import stone, weed
 
 SOIL = "soul_soil"          # the one brown of the game that is as dull as our ground; coarse dirt and dirt come out orange beside it
@@ -235,3 +235,16 @@ def weighty(p):
     for (x, y, z), s in p.joined().items():
         if 1 <= y <= 20 and B.is_solid(s): out[x // 16, z // 16] = out.get((x // 16, z // 16), 0) + 1
     return {(i, j): out.get((i, j), 0) for i in range(p.lots[0]) for j in range(p.lots[1])}
+
+
+def wild(p):
+    """A place of one lot as it stands in open country: no pavement before it, its edges gone back to grass."""
+    c = Place(p.id, seed="wild", fronts=False)
+    c.cells, c.notes = dict(p.cells), list(p.notes)
+    r = c.rng
+    for x in range(16): c.put(x, 0, 15, "road_gravel_shoulder" if r.random() < .4 else "grass_block")
+    for i in range(16):
+        for x, z in ((i, 0), (i, 15), (0, i), (15, i)):
+            if c.name(x, 0, z) in EARTH and r.random() < .7: c.put(x, 0, z, "grass_block")
+    green(c, 0, 15, 15, 15, much=.6)
+    return c

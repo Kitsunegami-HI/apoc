@@ -25,6 +25,7 @@ def load(name):
     out = list(m.places())
     for p in out:
         p.group = name
+        p.wild = getattr(m, "SCATTERED", {}).get(p.id, 0)
         if not p.towns: p.towns = {k: v / len(out) for k, v in getattr(m, "TOWNS", {}).items()}
     return out
 

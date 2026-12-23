@@ -5,6 +5,7 @@ import sys
 
 from lib import blocks as B, check, export as X
 from lib.canvas import Look, mix, look
+from kits import outskirts
 from streets import fronts, highway, lots, roads
 from streets.kit import ALLEY, MINOR
 
@@ -47,7 +48,7 @@ GROUND = {
 def street_parts():
     """Everything of the streets, for pictures and for the check: (road or group, shape or group, canvas)."""
     out = [(k, shape, s) for k, shape, _, s in roads.streets()]
-    out += [("highway", kind, s) for kind, _, s in highway.decks()]
+    out += [("highway", kind, s) for kind, _, s in highway.decks()] + [("highway", "span", highway.whole(s)) for *_, s in highway.decks() if hasattr(s, "below")]
     out += [("other", "connector", s) for s in connectors()] + [("other", "steps", s) for s in steps(MINOR) + steps(ALLEY) + [roads.flight()]]
     out += [("other", "bridge", s) for s in highway.bridges()] + [("other", "lot", s) for _, _, s in lots.lots()]
     return out + [("front", "front", before_wall(c)) for _, _, c in fronts.fronts()]
@@ -103,14 +104,18 @@ class Town:
         slices = X.rows(cells, self.street, w=s.w, d=s.d, y0=y0, y1=s.height)
         if cut: slices = [[r.replace(X.SPACE, X.NOTHING) for r in z] for z in slices]
         if swept: slices[1] = [r.replace(X.SPACE, X.NOTHING) for r in slices[1]]
-        meta = [{"key": k, "char" if isinstance(v, str) else "integer": v} for k, v in getattr(s, "meta", {}).items()]
+        sort = lambda v: "boolean" if isinstance(v, bool) else "integer" if isinstance(v, int) else "char" if len(v) == 1 else "string"
+        meta = [{"key": k, sort(v): v} for k, v in getattr(s, "meta", {}).items()]
         return self.pack.part(s.id, slices, meta=meta)
 
     def highways(self):
         kinds = {}
         for kind, weight, s in highway.decks():
             r = check.street(s)
+            under = getattr(s, "below", None)
+            if under: r.errors += check.street(highway.whole(s)).errors
             if r.errors: self.bad += len(r.errors); print("\n".join(r.lines())); continue
+            if under: s.meta["under"] = self.part(under, y0=1, cut=True)
             kinds.setdefault(kind, []).extend(times(weight, self.part(s, cut=True)))
         c = highway.piers(); c.id = "highway/piers"
         return kinds, self.part(c)
@@ -128,8 +133,17 @@ class Town:
                 if p.lots == (1, 1): one.append((kind, w, made["south"]))
                 elif p.lots[0] == p.lots[1]: more.append((kind, w, made["south"]))
                 else: more += [(kind, w / 2, made[s]) for s in ("south", "east")]       # the engine turns one only to a side where it takes the same lots
+        wild = [(p.wild, p.id, X.building(self.pack, outskirts.wild(p), palettes, p.group, wild=True)) for p in self.places if getattr(p, "wild", 0)]
         X.write_palettes(self.pack, palettes)
-        return one, more
+        return one, more, wild
+
+    def wayside(self, wild):
+        """The lone buildings between the towns: at most one in a square of `areasize` chunks, on ground that is level enough."""
+        earth = self.pack.part("wild/earth", [[self.street.char(look("dirt")) * 16] * 16])
+        dry = {"excluding": ["#minecraft:is_ocean", "#minecraft:is_river", "#minecraft:is_beach"]}
+        return {"areasize": 12, "chance": 0.5, "weightnone": 0, "list": [
+            {"name": self.pack.add("scattered", name, {"buildings": sorted(made.values()), "supportpart": earth, "terrainheight": "average", "terrainfix": "repeatslice", "heightoffset": -1}),
+             "weight": w, "maxheightdiff": 4, "biomes": dry} for w, name, made in wild]}
 
     def make(self):
         sets, (decks, piers) = self.streets(), self.highways()
@@ -137,8 +151,9 @@ class Town:
         wide = [self.part(s) for s in highway.bridges() if s.part == "wide"]
         flight = self.part(roads.flight(), y0=1)
         out = [(w, towns, self.part(c, y0=1)) for w, towns, c in fronts.fronts()]
-        bare = [(w, towns, self.part(s, y0=1)) for w, towns, s in lots.lots()]
-        one, more = self.buildings()
+        bare = [(w, towns, self.part(s)) for w, towns, s in lots.lots()]
+        one, more, wild = self.buildings()
+        lone = {"scattered": self.wayside(wild)} if wild else {}
         pick = lambda items: [{"factor": round(float(w), 4), "value": v} for w, v in items]
         styles = []
         for kind, k in KINDS.items():
@@ -175,6 +190,7 @@ class Town:
             "multisettings": {"areasize": 10, "minimum": 2, "maximum": 8, "correctstylefactor": 0.8, "attempts": 60},
             "parts": {"highways": decks},
             "citybiomemultipliers": [{"multiplier": 0.0, "biomes": {"if_any": ["#minecraft:is_ocean"]}}, {"multiplier": 0.2, "biomes": {"if_any": ["#minecraft:is_river"]}}],
+            **lone,
             "citystyles": styles})
         return self.pack, self.bad
 

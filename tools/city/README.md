@@ -116,13 +116,20 @@ narrower than 16 between walls: **a lane of 5 to 9 is made inside a place of sev
 against all other places of that kind. Every house is turned to the widest road beside it. The engine does not choose by road: an office may
 come to stand in a lane, unless it comes in `centre` only.
 
+`edge` is no kind of town but the ring round every one (`cityStyleThreshold` in `apoc_town.json`): works, yards, fields. A house of `homes` comes
+there half as often as at home, whatever its file says of `edge`.
+
+**Out in the country**: `SCATTERED = {"<place>": weight}` in a place's file puts that place of one lot beside no street at all, on ground that is level
+enough, some 300 blocks apart. The pavement before it becomes grass (`wild` in `kits/outskirts.py`). apoc-city keeps them off other structures.
+
 ## Streets
 
 `streets/roads.py`: three widths. A version is a function under `@road(MINOR, "straight", weight, versions)`; `kit.py` has the bed, the wear, poles,
 wires, cars and heaps. A straight one is drawn along x and turned for a road along z; ends, bends, Ts and crossings come all four ways. What
 crosses the edge must meet the next: poles stand at x 0, wires run at y 10 and 8. `highway.py` has the decks (12 over the street), piers and
-bridges, `fronts.py` what hangs before houses, `lots.py` lots without a house. The check wants a way 2 wide through, and cover at least every
-8 blocks.
+bridges, `fronts.py` what hangs before houses, `lots.py` lots without a house. A deck may bring what lies on the street under it (`below`), a fallen
+slab, a stair; `roads highway/span` draws both. A lot brings its own ground. Both need apoc-city's changes to the engine. The check wants a way
+2 wide through, and cover at least every 8 blocks.
 
 A road may have at most `MOST_SOLID` (60) solid blocks in its lowest five layers, for the GameTest `aTownIsWhereTheServiceSays` takes a fuller one
 for a building. Fuller versions (the bus across the avenue, the footbridge, the checkpoint) are drawn, reported and **left out of the data**

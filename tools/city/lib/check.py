@@ -213,6 +213,7 @@ def street(s):
     if not getattr(s, "torn", False) and not getattr(s, "no_ground", False):
         for x in range(16):
             for z in range(16):
+                if (x, z) in getattr(s, "hatch", ()): continue
                 g = s.get(x, level - 1, z) or s.get(x, 0, z)
                 if g is None or B.short(g) != "caged_ladder" and B.boxes(g)[0][4] < 8: r.error(f"no ground at {x},{z}: {g}")
     if len(s.open) > 1 and not getattr(s, "torn", False):
@@ -222,6 +223,10 @@ def street(s):
         got = w.reach([a for a in low if at[s.open[0]](a)])
         for side in s.open[1:]:
             if not any(at[side](a) for a in got): r.error(f"no way 2 wide from {s.open[0]} to {side}")
+        up = getattr(s, "up_to", None)          # a deck over it that one is to get up to
+        if up:
+            w = Walk(Ground(cells, 16, 16), ENEMY)
+            if not any(a[2] == up * UP and a[0] in (0, w.n - 1) for a in w.reach([a for a in w.all() if a[2] == UP and a[0] == 0])): r.error(f"no way up to y {up}")
     if s.shape == "straight" and level == 1:
         tall = {x for (x, y, z), v in cells.items() if y == 1 and 1 <= z <= 14 and any(b[4] >= 12 for b in B.boxes(v)) and B.short(v) not in ("weeds", "shrub", "silver_grass")}
         gap = most = 0

@@ -223,7 +223,10 @@ def district(args, places, out):
         for x in range(w):
             s = draw_one(spans)
             for c in [c for c in cells if c[0] // 16 == x and c[2] // 16 == row and c[1] >= 12]: del cells[c]
-            if not s.meta:
+            if hasattr(s, "below"):
+                for c in [c for c in cells if c[0] // 16 == x and c[2] // 16 == row and c[1] > 0]: del cells[c]
+                lay(s.below, x, row)
+            elif not s.meta:
                 for (cx, cy, cz), l in sorted(pier.cells.items(), key=lambda i: -i[0][1]):
                     y = 11 - (high - 1 - cy)
                     if y > 0 and (16 * x + cx, y, 16 * row + cz) not in cells: cells[16 * x + cx, y, 16 * row + cz] = l.state
