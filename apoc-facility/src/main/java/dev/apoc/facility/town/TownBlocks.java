@@ -1,6 +1,7 @@
 package dev.apoc.facility.town;
 
 import dev.apoc.facility.commercial.DirectionalFullBlock;
+import dev.apoc.facility.kit.AxisBlock;
 import dev.apoc.facility.kit.BigBlock;
 import dev.apoc.facility.kit.BigContainerBlock;
 import dev.apoc.facility.kit.BlockSet;
@@ -16,6 +17,7 @@ import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.VineBlock;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -185,7 +187,7 @@ public final class TownBlocks {
     public static final DeferredBlock<BigContainerBlock> ARMY_TRUCK = TOWN.bigContainer("army_truck", 3, 3, 7, 58, Stuff.HULK, MapColor.COLOR_GREEN);
     public static final DeferredBlock<BigContainerBlock> BUS_WRECK = TOWN.bigContainer("bus_wreck", 3, 3, 9, 40, Stuff.HULK, MapColor.COLOR_GREEN);
 
-    // --- 7. What grows, and rubble (12) ---
+    // --- 7. What grows, and rubble (19) ---
     /** As vanilla's vine, but it does not grow. */
     public static final DeferredBlock<VineBlock> IVY = TOWN.add("ivy", () -> new VineBlock(BlockSet.plant().sound(SoundType.VINE)));
     public static final DeferredBlock<PlantBlock> IVY_HANGING = TOWN.plant("ivy_hanging", true, null);
@@ -194,6 +196,16 @@ public final class TownBlocks {
     public static final DeferredBlock<PlantBlock> WEEDS = TOWN.plant("weeds", false, Look.VARIANT);
     public static final DeferredBlock<BigBlock> SILVER_GRASS = TOWN.add("silver_grass", () -> new BigBlock("silver_grass", 1, 2, 1, BlockSet.plant()));
     public static final DeferredBlock<PlantBlock> SHRUB = TOWN.plant("shrub", false, null);
+    // Trees, hedges and the ground of yards (7): in place of vanilla's leaves, logs, grass and earth, which are too bright here.
+    public static final DeferredBlock<TownLeavesBlock> TOWN_LEAVES = TOWN.add("town_leaves", () -> new TownLeavesBlock(MapColor.PLANT));
+    public static final DeferredBlock<TownLeavesBlock> TOWN_LEAVES_PINE = TOWN.add("town_leaves_pine", () -> new TownLeavesBlock(MapColor.PLANT));
+    public static final DeferredBlock<TownLeavesBlock> TOWN_LEAVES_WITHERED = TOWN.add("town_leaves_withered", () -> new TownLeavesBlock(MapColor.PODZOL));
+    public static final DeferredBlock<TownLeavesBlock> GARDEN_HEDGE = TOWN.add("garden_hedge", () -> new TownLeavesBlock(MapColor.PLANT));
+    public static final DeferredBlock<AxisBlock> TOWN_TRUNK = TOWN.add("town_trunk", () -> new AxisBlock("town_trunk", BlockSet.thing(Stuff.TIMBER, MapColor.PODZOL)));
+    public static final DeferredBlock<TownGroundBlock> TOWN_TURF = TOWN.add("town_turf",
+            () -> new TownGroundBlock(BlockBehaviour.Properties.of().mapColor(MapColor.GRASS).strength(0.6f).sound(SoundType.GRASS).noLootTable()));
+    public static final DeferredBlock<TownGroundBlock> TOWN_SOIL = TOWN.add("town_soil",
+            () -> new TownGroundBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DIRT).strength(0.5f).sound(SoundType.GRAVEL).noLootTable()));
     public static final DeferredBlock<PropBlock> CONCRETE_RUBBLE = TOWN.prop("concrete_rubble", Stuff.RUBBLE, MapColor.STONE, Look.SIZE);
     public static final DeferredBlock<SixWayBlock> REBAR_BURST = TOWN.add("rebar_burst",
             () -> new SixWayBlock("rebar_burst", BlockSet.thing(Stuff.STEEL, MapColor.COLOR_BROWN)));
