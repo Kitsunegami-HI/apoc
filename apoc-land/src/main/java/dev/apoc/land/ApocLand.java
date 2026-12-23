@@ -6,18 +6,32 @@ import dev.apoc.land.look.GroundFeature;
 import dev.apoc.land.look.LandModifier;
 import dev.apoc.land.look.Look;
 import dev.apoc.land.look.Nowhere;
+import dev.apoc.land.place.KeepOff;
+import dev.apoc.land.place.Place;
+import dev.apoc.land.place.PlaceCommand;
+import dev.apoc.land.place.PlaceStructure;
+import dev.apoc.land.place.Plan;
+import dev.apoc.land.place.TemplatePart;
 import java.util.List;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.conditions.ICondition;
 import net.neoforged.neoforge.common.world.BiomeModifier;
 import net.neoforged.neoforge.common.world.StructureModifier;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -41,6 +55,11 @@ public final class ApocLand {
     private static final DeferredRegister<MapCodec<? extends ICondition>> CONDITIONS = DeferredRegister.create(NeoForgeRegistries.Keys.CONDITION_CODECS, MODID);
     public static final DeferredHolder<MapCodec<? extends ICondition>, MapCodec<LandCondition>> CONDITION = CONDITIONS.register("land", () -> LandCondition.CODEC);
 
+    private static final DeferredRegister<StructureType<?>> STRUCTURES = DeferredRegister.create(Registries.STRUCTURE_TYPE, MODID);
+    public static final DeferredHolder<StructureType<?>, StructureType<PlaceStructure>> PLACE = STRUCTURES.register("place", () -> () -> PlaceStructure.CODEC);
+    private static final DeferredRegister<StructurePieceType> PIECES = DeferredRegister.create(Registries.STRUCTURE_PIECE, MODID);
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> TEMPLATE_PART = PIECES.register("template", () -> TemplatePart::new);
+
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, MODID);
 
     static {
@@ -56,7 +75,18 @@ public final class ApocLand {
         MODIFIERS.register(modBus);
         STRUCTURE_MODIFIERS.register(modBus);
         CONDITIONS.register(modBus);
-        modBus.addListener((DataPackRegistryEvent.NewRegistry event) -> event.dataPackRegistry(Look.KEY, Look.CODEC));
+        STRUCTURES.register(modBus);
+        PIECES.register(modBus);
+        modBus.addListener((DataPackRegistryEvent.NewRegistry event) -> {
+            event.dataPackRegistry(Look.KEY, Look.CODEC);
+            event.dataPackRegistry(Place.KEY, Place.CODEC);
+        });
+        NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent event) -> event.addListener(new KeepOff()));
+        NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> PlaceCommand.register(event.getDispatcher()));
+        NeoForge.EVENT_BUS.addListener((LevelEvent.Unload event) -> {
+            if (event.getLevel() instanceof ServerLevel level) Plan.drop(level);
+        });
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> Plan.dropAll());
     }
 
     public static ResourceLocation id(String path) {

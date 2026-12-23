@@ -33,7 +33,7 @@ public final class Trees {
     private static final int STUB = 3;
 
     /** All that trees are of. */
-    static final TagKey<Block> TREES = TagKey.create(Registries.BLOCK, ApocLand.id("trees"));
+    public static final TagKey<Block> TREES = TagKey.create(Registries.BLOCK, ApocLand.id("trees"));
 
     private Trees() {}
 

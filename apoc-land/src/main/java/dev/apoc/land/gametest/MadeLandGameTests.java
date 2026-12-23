@@ -5,6 +5,8 @@ import com.mojang.logging.LogUtils;
 import dev.apoc.land.ApocLand;
 import dev.apoc.land.look.LandAir;
 import dev.apoc.land.look.Look;
+import dev.apoc.land.place.Plan;
+import dev.apoc.land.place.Rims;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -155,7 +157,9 @@ public final class MadeLandGameTests {
         return all;
     }
 
+    /** Whether all round is of that look, and no place of the wild takes the ground there or has it shaped. */
     private static boolean within(ServerLevel level, Look look, int x, int z) {
+        if (!Plan.of(level).near(new BoundingBox(x, 0, z, x, 0, z), Rims.BANK).isEmpty()) return false;
         for (int dx = -BLEND; dx <= BLEND; dx += 4) for (int dz = -BLEND; dz <= BLEND; dz += 4) if (!look.biomes().contains(TestLand.biome(level, x + dx, z + dz))) return false;
         return true;
     }
