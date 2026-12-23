@@ -393,10 +393,11 @@ public final class Body {
         if (brain != null) brain.board().claim(her.getUUID(), Vec3.atBottomCenterOf(found));
     }
 
-    /** Whether there is ground to stand on at {@code p}, a point he went through (in the block above it, off a slab or a carpet). */
+    /** Whether there is somewhere to stand at {@code p}, a point he went through, or right beside it. */
     private boolean footing(Vec3 p) {
         BlockPos at = BlockPos.containing(p);
-        return Terrain.standable(her, at) || Terrain.standable(her, at.above());
+        for (BlockPos by : BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 1, 1))) if (Terrain.standable(her, by)) return true;
+        return false;
     }
 
     private void go(Vec3 to, double speed, long now) {
@@ -416,7 +417,7 @@ public final class Body {
                 // Following him on the move, or left behind, she never gives him up. He standing and she near, a place she cannot
                 // get to is not hers for a while.
                 boolean goesOn = follow && (!job.halt().halted() || flat(her.position(), job.anchor()) >= LEFT_BEHIND);
-                retryAt = now + (goesOn || job != null && job.urgent() ? NO_PATH / 4 : NO_PATH);
+                retryAt = now + (follow && !job.halt().halted() || job != null && job.urgent() ? NO_PATH / 4 : NO_PATH);
                 if (follow) pickedAt = Long.MIN_VALUE / 2;
                 fails = Math.min(TRIES, fails + 1);
                 if (fails >= TRIES && job != null && !goesOn) {

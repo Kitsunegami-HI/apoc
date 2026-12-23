@@ -40,15 +40,15 @@ public final class Leader {
     private @Nullable ResourceKey<Level> dimension;
 
     /**
-     * The newest point of his trail near a stranded follower at {@code from} that is nearer to him and that she can stand at
-     * ({@code footing}): where he swam, sailed or was in the air there is none. Null without one.
+     * The newest point of his trail near a stranded follower at {@code from} that is clearly nearer to him and that she can
+     * stand at or beside ({@code footing}): where he swam, sailed or was in the air there is none. Null without one.
      */
     public @Nullable Vec3 waypoint(Vec3 from, Predicate<Vec3> footing) {
         if (last == null) return null;
-        double gap = from.distanceToSqr(last);
+        double gap = from.distanceTo(last) - 3;
         for (Vec3 p : trail) {
             double d = p.distanceToSqr(from);
-            if (d >= 4 && d <= 12 * 12 && p.distanceToSqr(last) < gap && footing.test(p)) return p;
+            if (d >= 4 && d <= 12 * 12 && p.distanceTo(last) < gap && footing.test(p)) return p;
         }
         return null;
     }

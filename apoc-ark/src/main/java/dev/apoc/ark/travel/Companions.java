@@ -59,7 +59,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
  * <ul>
  *   <li>the companions they have taken on ({@link CompanionQuery#ownerOf}) that are on duty (lib 1.25.0): leaving an ark
  *   dimension, all who can go, wherever in it; from anywhere else, those within {@value #SQUAD_RANGE} blocks, as far back
- *   as the last of a full squad walks in a file;</li>
+ *   as the last of a full squad runs in a file, those he told to hold a place near him too;</li>
  *   <li>one pet: the nearest other entity in {@code #apoc:companion} that the player owns, within
  *   {@value #FOLLOW_RANGE} blocks and following them: on their lead, or else neither told to sit nor kept to a home area
  *   (a maid in home mode);</li>
@@ -88,7 +88,7 @@ public final class Companions {
     public static final ResourceLocation ISSUER = ApocArk.id("companion");
     /** What may be led aboard as cabin livestock: {@code #apoc_ark:cabin_livestock}. */
     public static final TagKey<EntityType<?>> CABIN_LIVESTOCK = TagKey.create(Registries.ENTITY_TYPE, ApocArk.id("cabin_livestock"));
-    static final double FOLLOW_RANGE = 8, SQUAD_RANGE = 16, LEASH_RANGE = 10;
+    static final double FOLLOW_RANGE = 8, SQUAD_RANGE = 20, LEASH_RANGE = 10;
     private static final int PERMIT_TICKS = 20;
 
     /** Who is coming along, by player, gathered on the tick they left. */

@@ -366,11 +366,11 @@ public final class FerryAboardTests {
                 .thenExecuteAfter(DOWN, () -> {
                     s.put(0, 1, 0);
                     ServerPlayer player = s.player();
-                    Wolf near = wolf(player, BlockPos.containing(s.place(3, 0, 0))), last = wolf(player, BlockPos.containing(s.place(0, 0, 14))), far = wolf(player, BlockPos.containing(s.place(0, 0, 19)));
+                    Wolf near = wolf(player, BlockPos.containing(s.place(3, 0, 0))), last = wolf(player, BlockPos.containing(s.place(0, 0, 17))), far = wolf(player, BlockPos.containing(s.place(0, 0, 23)));
                     NeoForge.EVENT_BUS.post(new PickupEvent.Leaving(h.getLevel(), s.pad(), List.of(player)));
                     h.assertTrue(CraftCabin.get().takenAlong(player) && CraftCabin.get().takenAlong(near), "he and his companion do not sit in it");
-                    h.assertTrue(CraftCabin.get().takenAlong(last), "the last of the file, fourteen blocks off, does not sit in it");
-                    h.assertFalse(far.isPassenger(), "one nineteen blocks off sits in it");
+                    h.assertTrue(CraftCabin.get().takenAlong(last), "the last of the file, seventeen blocks off, does not sit in it");
+                    h.assertFalse(far.isPassenger(), "one twenty-three blocks off sits in it");
                     for (Wolf w : List.of(near, last, far)) {
                         StandInDuty.hire(w, null);
                         w.discard();

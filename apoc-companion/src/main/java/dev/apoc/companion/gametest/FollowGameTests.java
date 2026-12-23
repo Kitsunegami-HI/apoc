@@ -251,6 +251,42 @@ public final class FollowGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * Two of them with empty guns, one loading and the other waiting her turn (no more than half at once): they go after him
+     * once both have loaded, not in between.
+     */
+    @GameTest(template = FIELD, batch = "follow_reload_turn", timeoutTicks = 500)
+    public static void theOneWaitingHerTurnLoadsTooBeforeTheyGo(GameTestHelper h) {
+        CombatGameTests.clean(h);
+        ServerPlayer owner = player(h, 20.5, 26.5, 0);
+        CompanionEntity waits = companion(h, 21.5, 25.5, owner, "gametest/assault", WeaponClass.RIFLE);
+        CompanionEntity loads = companion(h, 19.5, 25.5, owner, "kotoba", WeaponClass.RIFLE);
+        waits.setItemSlot(EquipmentSlot.MAINHAND, TestMagazine.loaded(WeaponClass.RIFLE));
+        loads.setItemSlot(EquipmentSlot.MAINHAND, TestMagazine.slow(WeaponClass.RIFLE, 60));
+        var enemy = CombatGameTests.standing(h, 20.5, 36.5);
+        int[] with = {-1, -1};
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(loads.body().fight().reloadingNow() && job(waits) != null && job(waits).kind() == Job.Kind.FIGHT, "no fight, or no reload"))
+                .thenExecute(() -> {
+                    wall(h, 0, 32, 39, 32, 4);
+                    waits.setItemSlot(EquipmentSlot.MAINHAND, TestMagazine.slow(WeaponClass.RIFLE, 60));
+                })
+                .thenExecuteFor(145, () -> {
+                    step(owner, Squaddies.NORTH, WALKING);
+                    if (with[0] >= 0 || job(loads).kind() != Job.Kind.FORMATION && job(waits).kind() != Job.Kind.FORMATION) return;
+                    with[0] = TestMagazine.rounds(loads.getMainHandItem());
+                    with[1] = TestMagazine.rounds(waits.getMainHandItem());
+                    h.assertTrue(SquadBrains.of(loads).fighting(), "the contact is forgotten");
+                })
+                .thenExecute(() -> {
+                    h.assertTrue(with[0] == TestMagazine.SIZE && with[1] == TestMagazine.SIZE, with[0] < 0 ? "they did not go after him" : "they went after him with " + with[0] + " and " + with[1] + " rounds");
+                    leave(owner);
+                    discard(loads, waits, enemy);
+                    CombatGameTests.clean(h);
+                })
+                .thenSucceed();
+    }
+
     /** While a contact is remembered nobody is taken to him, though she follows him already: only on foot. */
     @GameTest(template = FIELD, batch = "follow_stale", timeoutTicks = 300)
     public static void aRememberedContactKeepsHerOnFoot(GameTestHelper h) {

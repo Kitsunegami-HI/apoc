@@ -485,7 +485,7 @@ public final class RecruitGameTests {
 
     /**
      * The ark takes her along as any companion (apoc-ark's {@code Companions}: in {@code #apoc:companion}, his by
-     * {@link OwnableEntity}, following: not kept to a home area, within 16 blocks), by a change of world rebuilt from her
+     * {@link OwnableEntity}, following: not kept to a home area, within 20 blocks), by a change of world rebuilt from her
      * saved data: there she is his still, in the clothes she had, with what she wore, held and carried, and follows him.
      * The nether stands in for the ark, as in ark's own tests.
      */
