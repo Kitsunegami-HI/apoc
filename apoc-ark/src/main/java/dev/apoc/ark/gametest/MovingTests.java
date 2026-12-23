@@ -377,9 +377,9 @@ public final class MovingTests {
         BuildingQuery.add((level, pos) -> Optional.ofNullable(house).filter(b -> b.isInside(pos)).map(b -> new BuildingQuery.Building(ApocArk.id("gametest/house"), b.getCenter(), 0, true)));
     }
 
-    /** None goes where any of its ground, or what is sloped round it, is town land: beside a town it may. */
+    /** None goes where any of its ground, or what is sloped round it, is town land or has a highway: beside them it may. */
     @GameTest(template = ROOM, timeoutTicks = TIMEOUT)
-    public static void notInATown(GameTestHelper h) {
+    public static void notInATownNorOnAHighway(GameTestHelper h) {
         ServerLevel level = surface(h);
         template(level, ROCK, new BlockPos(ROCK_WIDE, 5, ROCK_WIDE), ROCK_BLOCKS, null);
         for (Footing footing : Footing.values()) {
@@ -392,6 +392,10 @@ public final class MovingTests {
                     h.assertTrue(MovingSites.far(level, area, rock, site, List.of(), true).equals(Optional.of("town")), footing + ": with its last chunk in a town it will do"));
             StandInTowns.with(List.of(new TownQuery.Town(new ChunkPos(last.x + 1, last.z), 0, Component.literal("one chunk"))), () ->
                     h.assertTrue(MovingSites.far(level, area, rock, site, List.of(), true).isEmpty(), footing + ": beside a town it will not do"));
+            StandInTowns.withRoad(last, () ->
+                    h.assertTrue(MovingSites.far(level, area, rock, site, List.of(), true).equals(Optional.of("road")), footing + ": with a highway through its last chunk it will do"));
+            StandInTowns.withRoad(new ChunkPos(last.x + 1, last.z), () ->
+                    h.assertTrue(MovingSites.far(level, area, rock, site, List.of(), true).isEmpty(), footing + ": beside a highway it will not do"));
         }
         h.succeed();
     }

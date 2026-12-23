@@ -50,8 +50,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *   measured flat: those that are on ({@link SafehouseQuery}), and the safehouse buildings the chart has noted, which
  *   are the structures in {@code #apoc_ark:far_from_stall};</li>
  *   <li>no other that changes place is within its {@code gap}, and nobody within its {@code quiet};</li>
- *   <li>none of that ground is town land ({@link TownQuery}): what looks for level ground would take a roof for it, and
- *   what is dug in would be dug through a house;</li>
+ *   <li>none of that ground is town land or has a highway ({@link TownQuery}): what looks for level ground would take a
+ *   roof or a highway's deck for it, and what is dug in would be dug through a house;</li>
  *   <li>no structure's bounding box comes within {@value #STRUCTURE_GAP} blocks of its pad, along x and along z; those
  *   underground ({@code #apoc_ark:not_charted}) do not count;</li>
  *   <li>nobody has built there: nothing with contents or a working of its own (a block entity) is where it would be;</li>
@@ -155,6 +155,7 @@ public final class MovingSites {
             return Optional.of("outside");
         }
         if (TownQuery.get().touches(level, pad.inflatedBy(out))) return Optional.of("town");
+        if (TownQuery.get().touchesRoad(level.getChunkSource().getGenerator(), pad.inflatedBy(out))) return Optional.of("road");
         long d = kind.distance(), far = d * d;
         if (flat(site, area.centerX(), area.centerZ()) < far) return Optional.of("anchor");
         for (SafehouseQuery.Safehouse s : Safehouses.query().active(level)) {
