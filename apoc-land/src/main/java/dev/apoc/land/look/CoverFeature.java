@@ -13,10 +13,16 @@ import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
-/** What stands, grows and lies on a chunk's land, once all is built there: trees first, then the rest where they left room. */
+/**
+ * What stands, grows and lies on a chunk's land, once all is built there: trees first, then the rest where they left room.
+ * Buildings bring the game's grass and sand with them, for their yards and the land they are cut out of: that becomes the
+ * land's own first. No tree comes near a building ({@link Built}), and in its yard nothing grows on what was laid there.
+ */
 public final class CoverFeature extends Feature<NoneFeatureConfiguration> {
     /** The ground it may be on. */
     static final TagKey<Block> GROUND = TagKey.create(Registries.BLOCK, ApocLand.id("ground"));
+    /** The game's own ground as it is on top, which a building may have brought. */
+    private static final TagKey<Block> TOPS = TagKey.create(Registries.BLOCK, ApocLand.id("tops"));
 
     public CoverFeature() {
         super(NoneFeatureConfiguration.CODEC);
@@ -29,20 +35,28 @@ public final class CoverFeature extends Feature<NoneFeatureConfiguration> {
         if (TownQuery.get().isTown(level.getLevel(), chunk)) return false;
         Look.Here here = new Look.Here(level);
         long seed = level.getSeed();
+        Built built = new Built(level, chunk);
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
+            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+            if (!level.getBlockState(at.set(x, y, z)).is(TOPS) || !level.getFluidState(at.set(x, y + 1, z)).isEmpty()) continue;
+            Look look = here.at(x, y, z);
+            if (look != null) GroundFeature.lay(level, look.ground(), at, x, y, z, y - look.ground().depth());
+        }
         for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
             Look look = ground(level, here, at, x, z);
             if (look == null) continue;
             for (int i = 0; i < look.trees().size(); i++) {
                 Look.Stand stand = look.trees().get(i);
                 if (!stands(seed + 211 * i, stand, x, z)) continue;
-                Trees.grow(level, at.immutable(), stand, Patches.dice(seed + i, x, 41, z));
+                BlockPos foot = at.immutable();
+                if (!built.near(foot, stand.highest() + 3, Trees.reach(stand))) Trees.grow(level, foot, stand, Patches.dice(seed + i, x, 41, z));
                 break;
             }
         }
         for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
             Look look = ground(level, here, at, x, z);
-            if (look == null || !level.getBlockState(at).isAir()) continue;
+            if (look == null || !level.getBlockState(at).isAir() || built.holds(at) && !look.ground().has(level.getBlockState(at.below()))) continue;
             for (int i = 0; i < look.cover().size(); i++) {
                 Look.Cover cover = look.cover().get(i);
                 long dice = Patches.dice(seed + 307 * i, x, 17, z);

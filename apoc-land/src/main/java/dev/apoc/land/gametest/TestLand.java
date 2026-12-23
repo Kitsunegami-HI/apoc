@@ -1,0 +1,95 @@
+package dev.apoc.land.gametest;
+
+import dev.apoc.land.ApocLand;
+import dev.apoc.land.look.Look;
+import java.lang.reflect.Field;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.Executor;
+import java.util.function.Predicate;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.QuartPos;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.progress.LoggerChunkProgressListener;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
+import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterLists;
+import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
+import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.storage.DerivedLevelData;
+import net.minecraft.world.level.storage.LevelStorageSource;
+import net.minecraft.world.level.storage.WorldData;
+
+/**
+ * Levels of ordinary land beside the GameTests' flat one, all of the same seed, made when a test first asks for one: what
+ * is generated there is what a player would find. (As in apoc-city; mods do not use each other's classes.)
+ */
+final class TestLand {
+    /** Two that are the same land, to be made in different orders; and one with towns in it ({@link StandInTowns}). */
+    static final ResourceKey<Level> ONE = key("one"), OTHER = key("other"), TOWNS = key("towns");
+
+    private TestLand() {}
+
+    private static ResourceKey<Level> key(String name) {
+        return ResourceKey.create(Registries.DIMENSION, ApocLand.id("gametest/" + name));
+    }
+
+    static ServerLevel level(MinecraftServer server, ResourceKey<Level> dimension) {
+        ServerLevel there = server.getLevel(dimension);
+        if (there != null) return there;
+        RegistryAccess access = server.registryAccess();
+        NoiseBasedChunkGenerator land = new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(access.registryOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
+                .getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), access.registryOrThrow(Registries.NOISE_SETTINGS).getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD));
+        WorldData data = server.getWorldData();
+        ServerLevel level = new ServerLevel(server, of(server, "executor", Executor.class), of(server, "storageSource", LevelStorageSource.LevelStorageAccess.class),
+                new DerivedLevelData(data, data.overworldData()), dimension, new LevelStem(access.registryOrThrow(Registries.DIMENSION_TYPE).getHolderOrThrow(BuiltinDimensionTypes.OVERWORLD), land),
+                LoggerChunkProgressListener.createFromGameruleRadius(0), false, 0, List.of(), false, null);
+        server.forgeGetWorldMap().put(dimension, level);
+        server.markWorldsDirty();
+        return level;
+    }
+
+    /** What the biome near the surface there is, from the noise alone. */
+    static Holder<Biome> biome(ServerLevel level, int x, int z) {
+        return level.getUncachedNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(level.getMaxBuildHeight() - 17), QuartPos.fromBlock(z));
+    }
+
+    static Look look(ServerLevel level, String name) {
+        return level.registryAccess().registryOrThrow(Look.KEY).getOptional(ApocLand.id(name)).orElseThrow();
+    }
+
+    /** The chunk nearest the middle of the level with nothing but such biomes for {@code reach} blocks round it. */
+    static Optional<ChunkPos> nearest(ServerLevel level, Predicate<Holder<Biome>> such, int reach) {
+        int step = 64;
+        for (int ring = 0; ring * step <= 12000; ring++) for (int i = -ring; i <= ring; i++) for (int k = -ring; k <= ring; k += Math.abs(i) == ring ? 1 : Math.max(1, 2 * ring)) {
+            BlockPos at = new BlockPos(i * step + 8, 0, k * step + 8);
+            if (all(level, such, at, reach)) return Optional.of(new ChunkPos(at));
+        }
+        return Optional.empty();
+    }
+
+    private static boolean all(ServerLevel level, Predicate<Holder<Biome>> such, BlockPos at, int reach) {
+        if (!such.test(biome(level, at.getX(), at.getZ()))) return false;
+        for (int dx = -reach; dx <= reach; dx += 16) for (int dz = -reach; dz <= reach; dz += 16) if (!such.test(biome(level, at.getX() + dx, at.getZ() + dz))) return false;
+        return true;
+    }
+
+    private static <T> T of(MinecraftServer server, String field, Class<T> type) {
+        try {
+            Field f = MinecraftServer.class.getDeclaredField(field);
+            f.setAccessible(true);
+            return type.cast(f.get(server));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}

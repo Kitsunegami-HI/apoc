@@ -1,0 +1,17 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "apoc_land:land"
+    }
+  ],
+  "biomes": "#apoc_land:cedar_hills",
+  "ground": {
+    "apoc_facility:town_soil": 3,
+    "apoc_facility:town_turf": 2
+  },
+  "trees": 0.5,
+  "canopy": 13,
+  "leaves": {
+    "apoc_facility:town_leaves_pine": 1
+  }
+}

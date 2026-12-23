@@ -84,17 +84,21 @@ LOOKS = {
         trees=[stand("dead", 9, .55, 2, 7, rest=.04, wide=64), stand("stump", 7, .3, 1, 2)]),
 }
 
-# What the game strews on those lands and is not to come any more: its bright trees, flowers and grass.
+# What the game strews on those lands and is not to come any more: its bright trees, flowers and grass, and its wells.
 STRIP = """patch_tall_grass patch_tall_grass_2 patch_sunflower trees_plains flower_plains patch_grass_plain flower_meadow trees_meadow trees_savanna
 flower_warm patch_grass_savanna trees_windswept_savanna flower_default patch_grass_normal mushroom_island_vegetation forest_flowers trees_birch_and_oak
 patch_grass_forest trees_birch flower_cherry trees_cherry patch_large_fern trees_taiga patch_grass_taiga_2 patch_grass_taiga patch_berry_common
 patch_dead_bush trees_old_growth_pine_taiga trees_old_growth_spruce_taiga trees_windswept_forest patch_grass_badlands dark_forest_vegetation birch_tall
 flower_forest_flowers trees_flower_forest flower_flower_forest bamboo_light trees_jungle patch_grass_jungle vines patch_melon trees_sparse_jungle
 patch_melon_sparse bamboo bamboo_vegetation trees_swamp flower_swamp trees_mangrove patch_dead_bush_2 patch_cactus_desert patch_dead_bush_badlands
-patch_cactus_decorated trees_badlands patch_pumpkin patch_waterlily""".split()
+patch_cactus_decorated trees_badlands patch_pumpkin patch_waterlily desert_well""".split()
 
 EARTH = "grass_block dirt coarse_dirt podzol mycelium rooted_dirt mud muddy_mangrove_roots sand red_sand sandstone red_sandstone #terracotta".split()
 GROUND = ["town_turf", "town_soil"] + ["minecraft:" + b for b in "grass_block dirt coarse_dirt podzol gravel tuff packed_mud mud".split()]
+
+# On top of the game's own land, as the yards of buildings have it too; and all that nature has on top: what else is there was built.
+TOPS = "grass_block podzol mycelium sand red_sand".split()
+NATURAL = ["#minecraft:" + t for t in "overworld_carver_replaceables logs leaves".split()] + ["#apoc_land:ground"] + ["minecraft:" + b for b in "ice blue_ice snow_block moss_block clay lava magma_block obsidian mossy_cobblestone cactus melon pumpkin bamboo brown_mushroom_block red_mushroom_block mushroom_stem".split()]
 
 
 def write(path, data):
@@ -122,6 +126,8 @@ def main():
             for i, lang in enumerate(names): names[lang]["biome." + b.replace(":", ".")] = l["name"][i]
     n += write(f"{D}tags/worldgen/placed_feature/bright.json", {"values": ["minecraft:" + f for f in STRIP]})
     n += write(f"{D}tags/block/earth.json", {"values": ["#minecraft:" + b[1:] if b[0] == "#" else "minecraft:" + b for b in EARTH]})
+    n += write(f"{D}tags/block/tops.json", {"values": ["minecraft:" + b for b in TOPS]})
+    n += write(f"{D}tags/block/natural.json", {"values": NATURAL})
     n += write(f"{D}tags/block/ground.json", {"values": [b if ":" in b else F + b for b in GROUND]})
     for f in ("ground", "cover"):
         n += write(f"{D}worldgen/configured_feature/{f}.json", {"type": f"apoc_land:{f}", "config": {}})

@@ -11,6 +11,17 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 final class Trees {
     private Trees() {}
 
+    /** How far from its foot any of {@code stand} may reach, in blocks. */
+    static int reach(Look.Stand stand) {
+        return switch (stand.shape()) {
+            case BROADLEAF -> stand.highest() > 6 ? 7 : 5;
+            case CEDAR -> 4;
+            case DEAD -> stand.leaves().isEmpty() ? 2 : 4;
+            case STUMP -> 0;
+            case LOG -> stand.highest() - 1;
+        };
+    }
+
     /** One of {@code stand} with its foot at {@code foot}, if there is room for its trunk. */
     static void grow(WorldGenLevel level, BlockPos foot, Look.Stand stand, long dice) {
         int high = stand.lowest() + (int) ((stand.highest() - stand.lowest() + 1) * Patches.roll(dice, 0));

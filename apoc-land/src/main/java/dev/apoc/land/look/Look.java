@@ -53,6 +53,11 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
                 BlockState.CODEC.fieldOf("under").forGetter(Ground::under),
                 Codec.intRange(0, 16).optionalFieldOf("depth", 2).forGetter(Ground::depth)
         ).apply(i, Ground::new));
+
+        /** Whether {@code state} is one of the blocks it is of. */
+        boolean has(BlockState state) {
+            return state.is(top.getBlock()) || state.is(under.getBlock()) || patches.stream().anyMatch(p -> state.is(p.block().getBlock()));
+        }
     }
 
     /**

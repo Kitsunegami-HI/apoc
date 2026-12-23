@@ -1,0 +1,8 @@
+{
+  "neoforge:conditions": [{"type": "apoc_land:land"}],
+  "region_type": "apoc_land:dead_wood",
+  "biomes": ["#apoc_land:dead_wood"],
+  "biome_share": 0.35,
+  "priority": -21,
+  "base_miasma": 10
+}

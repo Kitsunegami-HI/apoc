@@ -1,0 +1,9 @@
+{
+  "neoforge:conditions": [{"type": "apoc_land:land"}],
+  "region_type": "apoc_land:ash_waste",
+  "biomes": ["#apoc_land:ash_waste"],
+  "biome_share": 0.35,
+  "priority": -20,
+  "tier_bonus": 1,
+  "base_miasma": 20
+}

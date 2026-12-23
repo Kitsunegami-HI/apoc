@@ -1,0 +1,24 @@
+{
+  "values": [
+    "#minecraft:overworld_carver_replaceables",
+    "#minecraft:logs",
+    "#minecraft:leaves",
+    "#apoc_land:ground",
+    "minecraft:ice",
+    "minecraft:blue_ice",
+    "minecraft:snow_block",
+    "minecraft:moss_block",
+    "minecraft:clay",
+    "minecraft:lava",
+    "minecraft:magma_block",
+    "minecraft:obsidian",
+    "minecraft:mossy_cobblestone",
+    "minecraft:cactus",
+    "minecraft:melon",
+    "minecraft:pumpkin",
+    "minecraft:bamboo",
+    "minecraft:brown_mushroom_block",
+    "minecraft:red_mushroom_block",
+    "minecraft:mushroom_stem"
+  ]
+}

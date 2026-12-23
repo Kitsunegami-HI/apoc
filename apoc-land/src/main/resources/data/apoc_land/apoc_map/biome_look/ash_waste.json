@@ -1,0 +1,12 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "apoc_land:land"
+    }
+  ],
+  "biomes": "#apoc_land:ash_waste",
+  "ground": {
+    "minecraft:gravel": 3,
+    "minecraft:tuff": 2
+  }
+}
