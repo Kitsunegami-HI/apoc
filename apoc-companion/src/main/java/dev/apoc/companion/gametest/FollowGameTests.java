@@ -267,10 +267,10 @@ public final class FollowGameTests {
                     wall(h, 17, 29, 17, 30, 4);
                     wall(h, 19, 29, 19, 30, 4);
                 })
-                .thenExecuteFor(72, () -> step(owner, away, SPRINTING))
+                .thenExecuteFor(78, () -> step(owner, away, SPRINTING))
                 .thenExecute(() -> {
                     h.assertTrue(job(her).kind() == Job.Kind.FORMATION, "she does not follow him: " + job(her).kind());
-                    Vec3 far = h.absoluteVec(new Vec3(42.5, 0, 42.5));
+                    Vec3 far = h.absoluteVec(new Vec3(39.2, 0, 39.2));
                     her.teleportTo(far.x, far.y, far.z);
                     h.assertTrue(her.distanceTo(owner) >= 48.5, "only " + her.distanceTo(owner) + " off");
                 })
