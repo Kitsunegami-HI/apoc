@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 /** The trees of the land, grown block by block: no two alike, and each the same whenever it is made. */
 public final class Trees {
     /** How far from its foot, across, a limb goes at most. */
-    static final int REACH = 5;
+    public static final int REACH = 5;
 
     private Trees() {}
 
@@ -117,7 +117,7 @@ public final class Trees {
         if (!broken) ends.add(bough(wood, foot.above(bole - 1), Direction.from2DDataValue(turn + 1 & 3), random.nextBoolean(), Math.round((high - bole) * 1.7f), true, 2, random));
         int limbs = high < 4 ? random.nextInt(2) : broken ? 1 + random.nextInt(3) : 2 + random.nextInt(2) + high / 5, lowest = Math.max(1, Math.round(bole * 0.4f));
         for (int i = 0; i < limbs; i++) {
-            int y = Math.min(bole - 1, lowest + (int) ((bole - lowest) * (i + random.nextFloat()) / limbs)), length = random.nextFloat() < 0.25f ? 1 + random.nextInt(2) : 3 + random.nextInt(2 + high / 3);
+            int y = Math.min(bole - 1, lowest + (int) ((bole - lowest) * (i + random.nextFloat()) / limbs)), length = random.nextFloat() < 0.3f ? 1 + random.nextInt(2) : 4 + random.nextInt(2 + high / 4);
             // The next one on the other side, more or less.
             turn += random.nextFloat() < 0.65f ? 2 : 1;
             ends.add(bough(wood, foot.above(y), Direction.from2DDataValue(turn & 3), random.nextBoolean(), length, false, 1 + length / 4, random));
@@ -136,8 +136,8 @@ public final class Trees {
         List<BlockPos> grown = new ArrayList<>();
         BlockPos at = from;
         for (int i = 0; i < length; i++) {
-            // Two steps out from the bole before it rises, or it would lean on it.
-            boolean rise = up ? i == 0 || last != Direction.UP || random.nextFloat() < 0.4f : i > 1 && (last != Direction.UP || random.nextFloat() < 0.25f);
+            // Two steps out from the bole before it rises, or it would lean on it; and out again at its end, or it would stand there like an arm of a cactus.
+            boolean rise = up ? i == 0 || last != Direction.UP || random.nextFloat() < 0.4f : i > 1 && i < length - 1 && (last != Direction.UP || random.nextFloat() < 0.25f);
             Direction side = i == 0 || random.nextFloat() < 0.6f ? out : aside;
             BlockPos next = null;
             for (Direction way : new Direction[] {rise ? Direction.UP : side, side, side == out ? aside : out, i > 1 || up ? Direction.UP : side}) {

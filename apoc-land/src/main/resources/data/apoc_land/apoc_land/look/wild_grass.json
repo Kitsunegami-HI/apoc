@@ -40,10 +40,32 @@
           ]
         }
       ],
-      "patch": 44,
-      "chance": 0.8,
+      "patch": 48,
+      "chance": 0.95,
       "fill": 1.0,
-      "rest": 0.015,
+      "rest": 0.02,
+      "on": [
+        "apoc_facility:town_turf"
+      ]
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:tall_dry_grass",
+          "cells": [
+            {
+              "half": "lower"
+            },
+            {
+              "half": "upper"
+            }
+          ]
+        }
+      ],
+      "patch": 27,
+      "chance": 0.75,
+      "fill": 0.95,
+      "rest": 0,
       "on": [
         "apoc_facility:town_turf"
       ]

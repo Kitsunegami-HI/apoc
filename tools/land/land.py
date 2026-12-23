@@ -70,7 +70,7 @@ LOOKS = {
         climate=(True, .75, .5), colours=GREY,
         ground=dict(top="town_turf", patches=[patch("town_soil", 13, .16)], paths=paths("town_soil", 46, 2.6), under="town_soil", depth=2),
         # Fields as high as a man, and between them grass to the knee.
-        cover=[cover(TALL, 44, .8, 1.0, .015, ["town_turf"]), cover(SILVER, 19, .2, .5), cover(DRY, 12, .8, .75, .3, ["town_turf"]), cover(WEEDS, 7, .4, .4, .03), cover([SHRUB, BUSH], 18, .2, .2), cover(DRY, 6, .3, .25, .02)],
+        cover=[cover(TALL, 48, .95, 1.0, .02, ["town_turf"]), cover(TALL, 27, .75, .95, 0, ["town_turf"]), cover(SILVER, 19, .2, .5), cover(DRY, 12, .8, .75, .3, ["town_turf"]), cover(WEEDS, 7, .4, .4, .03), cover([SHRUB, BUSH], 18, .2, .2), cover(DRY, 6, .3, .25, .02)],
         trees=[stand("broadleaf", 16, .12, 4, 6, [LEAVES, LEAVES, WITHERED], .02, 96), stand("dead", 16, .09, 5, 9, trunk=BARE)]),
     "mist_wood": dict(
         name=("Misty wood", "雾林"),

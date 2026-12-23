@@ -249,8 +249,8 @@ def dry_grass(k):
             def fn(g, r_, n=n):
                 if n < 2: tuft(g, r_, 30, HAY, .95, straw=.22, spread=.5, foot=.3, low=.4, t=(.04, .72)), field(g, r_, 7, GRASS_, high=(.4, .75), foot=.24, lean=.3)
                 elif n == 2:
-                    field(g, r_, 26, GRASS_, high=(.3, .7), foot=.34, lean=.22)
-                    for j in range(4): ear(g, r_, g.w * (.2 + .2 * j) + r_.normal(0, 1.4), g.h * r_.uniform(.02, .24), r_.uniform(5.5, 8), r_.choice((-1, 1)), r_.normal(0, 3))
+                    tuft(g, r_, 26, GRASS_, .95, straw=.3, spread=.48, foot=.24, low=.4, high=.76, t=(.06, .74))
+                    for j in range(4): ear(g, r_, g.w * (.35 + .1 * j) + r_.normal(0, .8), g.h * r_.uniform(.02, .24), r_.uniform(5, 7.5), (-1, 1)[j > 1], (j - 1.5) * 4.4 + r_.normal(0, 1.5))
                 else: tuft(g, r_, 26, HAY, 1.0, straw=.3, spread=.5, foot=.36, low=.45, droop=1.8, t=(.1, .7))
             sheet(s, upright(8 + r.uniform(-1.8, 1.8), 8 + r.uniform(-1.8, 1.8), wide, 0, tall - (i == 1), a + (0, 7, 3, 0)[n]), fn, 'stand', i, both=True)
         looks.append(s)
@@ -541,8 +541,8 @@ def branches(k):
             t = Paint(1, 1, id, 'twigs', n, res=64, wrap=False)
             t.k = 2 * FINE
             g = Growth(t, 'twigs', n)
-            for i in range(2 if burnt else 3):
-                twig(g, g.r, 16 + (i - 1) * .5, 32.4, -90 + (i - (.5 if burnt else 1)) * 38 + g.r.normal(0, 7), (17, 20, 16)[i], 1.5, CHARRED if burnt else DEADWOOD, .3 + .07 * i, 1 if burnt else 2, up=.03, fork=30)
+            for i in range(3):
+                twig(g, g.r, 16 + (i - 1) * .5, 32.4, -90 + (i - 1) * 38 + g.r.normal(0, 7), (17, 20, 16)[i], 1.5, CHARRED if burnt else DEADWOOD, .3 + .07 * i, 1 if burnt else 2, up=.03, fork=30)
             g.done()
             k.picture(f'textures/block/{id}_twigs_{n}.png', t)
         tex = {'particle': id, 'wood': id, 'twigs_0': f'{id}_twigs_0', 'twigs_1': f'{id}_twigs_1'}
@@ -559,12 +559,12 @@ def branches(k):
             a, ax, on = side[from_], axis[from_], (mid - side[from_]) / 8
             lean = np.array(((.26, 0, .1), (-.2, 0, -.24), (.05, 0, .32), (.2, 0, -.15))[n]) if ax == 'y' else np.array((0, (.5, .34, .62, .3)[n], 0))
             way = on + lean + off(.1)
-            if n == 3: return pipe([a, a + on * 3.4, a + way * 6.4], (STOUT, 1.55, 1.15), first=ax, turn=3, close=True)
+            if n == 3: return pipe([a, a + on * 3, a + way * 5.4, a + way * 8.6 + off(.8)], (STOUT, 1.6, 1.1, .2), first=ax, turn=3)
             b = a + on * 4 + off(.4) + lean * 2
             c = b + way * 4.6
             fork = way + np.cross(way, (0, 1, 0) if ax != 'y' else (1, 0, 0)) * (1, -1, 1)[n] * .8 + off(.2)
             out = pipe([a, b, c], (STOUT, 1.2, .4), first=ax, turn=5 * n) + pipe([b, b + fork * 4.4], (.8, .3), turn=2 + n, sides=3)
-            long, spin = (17, 15, 18)[n] * (.7 if burnt else 1), 40 + 25 * n
+            long, spin = (17, 15, 18)[n] * (.88 if burnt else 1), 40 + 25 * n
             return out + spray(b, way, long, spin, f'#twigs_{n % 2}') + spray(b + off(.3), (way + fork) / 2, long * .9, spin + 82, f'#twigs_{(n + 1) % 2}')
 
         def bend(a: str, b: str, n: int) -> list[dict]:
