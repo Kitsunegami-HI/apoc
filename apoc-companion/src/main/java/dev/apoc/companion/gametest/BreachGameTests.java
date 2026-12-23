@@ -22,6 +22,7 @@ import dev.apoc.companion.brain.SquadBrain;
 import dev.apoc.companion.brain.SquadBrains;
 import dev.apoc.companion.brain.WeaponClass;
 import dev.apoc.companion.recruit.Hires;
+import dev.apoc.companion.recruit.Recruiting;
 import dev.apoc.companion.room.Room;
 import dev.apoc.companion.room.Rooms;
 import dev.apoc.companion.speech.LineSpoken;
@@ -46,9 +47,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
@@ -684,6 +687,38 @@ public final class BreachGameTests {
                         leave(owner);
                         discard(c);
                     }
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * With the charge on the door he sends the breacher off to a supply pod, and gives the word while she is on her way: she
+     * comes back and sets it off first, and only then fetches her things.
+     */
+    @GameTest(template = FIELD, batch = "breach_supply", timeoutTicks = 1600)
+    public static void theWordCallsHerBackFromASupplyPod(GameTestHelper h) {
+        room(h);
+        ServerPlayer owner = player(h, 20.5, 11.5, 0);
+        CompanionEntity[] c = three(h, owner);
+        for (CompanionEntity her : c) Recruiting.join(her, owner.getUUID());
+        give(c[1], new ItemStack(Ordnance.C2_CHARGE.get()), new ItemStack(Ordnance.M57_DETONATOR.get()));
+        Entity pod = TestSupplyPod.put(h, 4.5, 2.5, List.of(owner, c[1]), new ItemStack(Items.BREAD, 2));
+        ItemStack bread = new ItemStack(Items.BREAD);
+        h.startSequence()
+                .thenIdle(20)
+                .thenExecute(() -> wheel(h, owner, WheelEntry.CHARGE_GO))
+                .thenWaitUntil(() -> waitPhase(h, owner, Breach.Phase.READY, c))
+                .thenExecute(() -> Squads.ping(owner, Squaddies.at(pod)))
+                .thenWaitUntil(() -> h.assertTrue(job(c[1]).kind() == Job.Kind.RESUPPLY, "she does not go to the pod: " + bodies(h, owner, c)))
+                .thenIdle(10)
+                .thenExecute(() -> tap(h, owner))
+                .thenWaitUntil(() -> h.assertTrue(!(h.getBlockState(DOOR).getBlock() instanceof DoorBlock), "the door is not blown: " + bodies(h, owner, c)))
+                .thenExecute(() -> h.assertTrue(Carried.count(c[1], bread) == 0, "she fetched her things first"))
+                .thenWaitUntil(() -> h.assertTrue(Carried.count(c[1], bread) == 1, "she never fetched them: " + bodies(h, owner, c)))
+                .thenExecute(() -> {
+                    leave(owner);
+                    discard(c);
+                    discard(pod);
                 })
                 .thenSucceed();
     }

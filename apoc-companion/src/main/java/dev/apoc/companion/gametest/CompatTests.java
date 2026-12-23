@@ -10,7 +10,7 @@ import net.neoforged.neoforge.event.RegisterGameTestsEvent;
  * The GameTests with another mod installed, a class for each. They are a group of their own ({@link #NAMESPACE}), which the
  * standalone check leaves out: {@code ./gradlew :apoc-companion:runGameTestServer -PcompatTests -PcompanionWith=apoc-trade}
  * runs those with apoc-trade alone, {@code -PcompanionWith=apoc-ark,apoc-map} those with apoc-ark, {@code
- * -PcompanionWith=apoc-anomaly} those with apoc-anomaly.
+ * -PcompanionWith=apoc-anomaly} those with apoc-anomaly, {@code -PcompanionWith=apoc-raid} those with apoc-raid.
  */
 @SuppressWarnings("removal") // Bus.MOD, as apoc-fx does: a mod-bus event
 @EventBusSubscriber(modid = ApocCompanion.MODID, bus = EventBusSubscriber.Bus.MOD)
