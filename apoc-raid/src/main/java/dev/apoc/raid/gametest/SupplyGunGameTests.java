@@ -7,15 +7,11 @@ import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.item.IAmmo;
 import com.tacz.guns.api.item.IGun;
 import dev.apoc.lib.service.GunRounds;
-import dev.apoc.lib.service.SupplyPod;
 import dev.apoc.raid.ApocRaid;
-import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.compat.guns.MagazineLoot;
 import dev.apoc.raid.loot.LootByValue;
 import dev.apoc.raid.loot.LootPool;
-import dev.apoc.raid.supply.Drop;
-import dev.apoc.raid.supply.Supplies;
-import dev.apoc.raid.supply.SupplyCrate;
+import dev.apoc.raid.supply.PodAccess;
 import dev.apoc.raid.supply.SupplyKit;
 import java.util.Collections;
 import java.util.List;
@@ -23,13 +19,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.TreeSet;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.monster.Husk;
@@ -60,11 +54,10 @@ public final class SupplyGunGameTests {
     }
 
     /**
-     * An SMG and a pistol of one calibre take different magazines. The pod is packed while a companion holds her SMG; by the
-     * time it is down she has her pistol in hand and the SMG in the other: the SMG's magazines are for her all the same, and
-     * the pistol of one who has no such SMG gets him none of them.
+     * An SMG and a pistol of one calibre take different magazines. A companion with both has use for either's, whichever she
+     * has in hand; one with the pistol alone has none for the SMG's; and it does not matter what is in them.
      */
-    @GameTest(templateNamespace = GunModTests.NAMESPACE, template = "gametest/empty", skyAccess = true, timeoutTicks = 2 * TestWaits.TIMEOUT)
+    @GameTest(templateNamespace = GunModTests.NAMESPACE, template = "gametest/empty")
     public static void herSidearmLosesHerNoMagazines(GameTestHelper h) {
         Map<String, ItemStack> guns = new TreeMap<>();
         for (LootPool pool : LootPool.LOADER.entries().values()) {
@@ -75,36 +68,26 @@ public final class SupplyGunGameTests {
         }
         ItemStack smg = guns.get("tacz:hk_mp5a5"), pistol = guns.get("tacz:glock_17");
         h.assertTrue(smg != null && pistol != null && ammo(smg).equals(ammo(pistol)), "this test is for an SMG and a pistol of one calibre: " + guns.keySet());
-        ServerPlayer player = ExtractionGameTests.onSortie(h, h.absolutePos(BlockPos.ZERO), 1.5, 0, 1.5);
-        Husk her = GunModTests.gunner(h), other = GunModTests.gunner(h);
-        her.setInvulnerable(true);
-        other.setInvulnerable(true);
-        her.setItemInHand(InteractionHand.MAIN_HAND, smg.copy());
-        other.setItemInHand(InteractionHand.MAIN_HAND, pistol.copy());
-        StandInCompanions.give(player.getUUID(), List.of(her.getUUID(), other.getUUID()));
-        Drop drop = Supplies.callPod(player, ApocRaid.id("green"), SupplyKit.LOADER.entries().get(ApocRaid.id("green")), RaidConfig.pods());
-        new TestWaits.Steps(h, () -> {
-            StandInCompanions.clear(player.getUUID());
-            her.discard();
-            other.discard();
-            RaidTestPlayers.leave(player);
-            SupplyGameTests.end(h, drop);
-        }).then(() -> SupplyGameTests.down(h.getLevel(), drop), "no pod", () -> {
+        ItemStack round = LootByValue.round(smg), special = round.copy();
+        GunRounds.get().mark(special, ResourceLocation.fromNamespaceAndPath("apoc_guns", "armor_piercing"));
+        h.assertFalse(ItemStack.isSameItemSameComponents(round, special), "there is no such round for it");
+        ItemStack smgs = LootByValue.magazine(smg, round), pistols = LootByValue.magazine(pistol, round);
+        h.assertTrue(!smgs.isEmpty() && !pistols.isEmpty() && !MagazineGameTests.which(smgs).equals(MagazineGameTests.which(pistols)), "they take the same magazines");
+        Husk her = GunModTests.gunner(h);
+        try {
             her.setItemInHand(InteractionHand.MAIN_HAND, pistol.copy());
+            h.assertTrue(PodAccess.takes(her, pistols, round) && PodAccess.takes(her, round, round), "her pistol does not take its own");
+            h.assertFalse(PodAccess.takes(her, smgs, round), "her pistol takes the SMG's magazines");
             her.setItemInHand(InteractionHand.OFF_HAND, smg.copy());
-            SupplyCrate pod = SupplyGameTests.crate(h.getLevel(), drop).orElseThrow();
-            List<SupplyPod.Offer> magazines = SupplyPod.get().offers(player, pod).stream()
-                    .filter(o -> o.kind() == SupplyPod.Kind.AMMO && LootByValue.holds(o.sample()) > 0).toList();
-            boolean smgs = false, pistols = false;
-            for (SupplyPod.Offer offer : magazines) {
-                boolean forSmg = MagazineGameTests.which(offer.sample()).contains(" smg ");
-                smgs |= forSmg;
-                pistols |= !forSmg;
-                h.assertTrue(offer.eligible().contains(her.getUUID()), "with both guns on her, a magazine is not for her: " + MagazineGameTests.which(offer.sample()));
-                h.assertTrue(offer.eligible().contains(other.getUUID()) == !forSmg, "with a pistol only, " + MagazineGameTests.which(offer.sample()) + " is " + (forSmg ? "" : "not ") + "for him");
-            }
-            h.assertTrue(smgs && pistols, "there are not magazines for both: " + magazines);
-        }).succeed();
+            h.assertTrue(PodAccess.takes(her, pistols, round) && PodAccess.takes(her, smgs, round), "with her pistol in hand, the SMG's magazines are not for her");
+            h.assertTrue(PodAccess.takes(her, LootByValue.magazine(smg, special), round) && PodAccess.takes(her, special, round), "special rounds are not for her");
+            her.setItemInHand(InteractionHand.MAIN_HAND, smg.copy());
+            her.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+            h.assertFalse(PodAccess.takes(her, pistols, round), "her SMG takes the pistol's magazines");
+        } finally {
+            her.discard();
+        }
+        h.succeed();
     }
 
     /**

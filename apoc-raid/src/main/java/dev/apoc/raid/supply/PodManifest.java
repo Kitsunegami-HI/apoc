@@ -2,8 +2,6 @@ package dev.apoc.raid.supply;
 
 import dev.apoc.lib.service.CompanionQuery;
 import dev.apoc.lib.service.SupplyPod.Kind;
-import dev.apoc.raid.compat.guns.MagazineLoot;
-import dev.apoc.raid.loot.LootByValue;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -11,7 +9,6 @@ import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -41,17 +38,7 @@ final class PodManifest {
 
         boolean suits(UUID recipient, List<ItemStack> guns) {
             if (intended != null && !recipient.equals(intended)) return false;
-            if (kind != Kind.AMMO) return true;
-            for (ItemStack gun : guns) {
-                if (!ItemStack.isSameItemSameComponents(round, SupplyAmmo.round(gun))) continue;
-                if (LootByValue.holds(sample) == 0) return true;
-                ItemStack magazine = LootByValue.magazine(gun, round);
-                if (magazine.isEmpty() || !magazine.is(sample.getItem())) continue;
-                // apoc-guns uses one item for different magazine families. Ignore the loaded round variant.
-                var which = BuiltInRegistries.DATA_COMPONENT_TYPE.get(MagazineLoot.MAGAZINE);
-                if (which == null || java.util.Objects.equals(magazine.get(which), sample.get(which))) return true;
-            }
-            return false;
+            return kind != Kind.AMMO || SupplyAmmo.takes(guns, sample, round);
         }
     }
 
