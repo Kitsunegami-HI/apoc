@@ -66,6 +66,7 @@ final class AimTracker {
         climb = Math.min(1.2, climb + (climb < 0.6 ? 0.07 : 0.04) * (profileClimb / 0.12));
     }
 
+    long sinceShot(long tick) { return tick - lastShot; }
     double multiplier() { return 1 + climb; }
     double error() { return error; }
     double yaw() { return yaw; }

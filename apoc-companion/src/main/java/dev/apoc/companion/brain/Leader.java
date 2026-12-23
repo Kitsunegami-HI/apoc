@@ -1,9 +1,12 @@
 package dev.apoc.companion.brain;
 
+import java.util.ArrayDeque;
 import java.util.UUID;
 import javax.annotation.Nullable;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -32,6 +35,20 @@ public final class Leader {
 
     final UUID id;
     private @Nullable Vec3 last;
+    private final ArrayDeque<Vec3> trail = new ArrayDeque<>();
+    private @Nullable ResourceKey<Level> dimension;
+
+    /** The newest nearby trail point ahead of a stranded follower. */
+    public @Nullable Vec3 waypoint(Vec3 from) {
+        if (last == null) return null;
+        double gap = from.distanceToSqr(last);
+        for (Vec3 p : trail) {
+            double d = p.distanceToSqr(from);
+            if (d >= 4 && d <= 12 * 12 && p.distanceToSqr(last) < gap) return p;
+        }
+        return null;
+    }
+
     private long lastAt;
     /** The way he goes: horizontal, length 1. */
     Vec3 travel;
@@ -82,7 +99,11 @@ public final class Leader {
             lookSince = now;
         }
         weapon = Weapons.of(player.getMainHandItem());
-        if (last == null || at.distanceTo(last) > 24) {
+        if (dimension != player.level().dimension() || last == null || at.distanceTo(last) > 24) {
+            dimension = player.level().dimension();
+            trail.clear();
+            groundAt = null;
+            pace = 0;
             // Just met, or come from far off at once: as he faces.
             last = at;
             lastAt = now;
@@ -104,6 +125,10 @@ public final class Leader {
             }
             last = at;
             lastAt = now;
+        }
+        if (trail.isEmpty() || at.distanceToSqr(trail.getFirst()) >= 1) {
+            trail.addFirst(at);
+            if (trail.size() > 48) trail.removeLast();
         }
         if (groundAt == null || now - groundTime >= GROUND_EVERY || at.distanceTo(groundAt) > GROUND_AFTER) {
             ground = Terrain.ground(player.level(), at, travel, groundAt == null ? null : ground);
