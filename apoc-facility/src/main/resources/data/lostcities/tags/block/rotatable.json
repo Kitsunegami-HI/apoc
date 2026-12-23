@@ -398,6 +398,15 @@
     "apoc_facility:wheeled_gurney",
     "apoc_facility:wire_mesh_fence",
     "apoc_facility:wire_mesh_top",
-    "apoc_facility:xray_lightbox"
+    "apoc_facility:xray_lightbox",
+    "apoc_facility:dry_grass",
+    "apoc_facility:dry_bush",
+    "apoc_facility:ash_cover",
+    "apoc_facility:twigs",
+    "apoc_facility:bare_trunk",
+    "apoc_facility:bare_branch",
+    "apoc_facility:charred_trunk",
+    "apoc_facility:charred_branch",
+    "apoc_facility:town_branch"
   ]
 }

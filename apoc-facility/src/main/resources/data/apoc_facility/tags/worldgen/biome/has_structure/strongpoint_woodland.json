@@ -5,6 +5,7 @@
     "minecraft:plains",
     "minecraft:sunflower_plains",
     "minecraft:meadow",
-    "minecraft:snowy_plains"
+    "minecraft:snowy_plains",
+    "#minecraft:is_savanna"
   ]
 }

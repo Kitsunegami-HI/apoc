@@ -2,19 +2,19 @@
   "biomes": "#apoc_land:ash_waste",
   "ground": {
     "top": {
-      "Name": "minecraft:gravel"
+      "Name": "apoc_facility:ash_ground"
     },
     "patches": [
       {
         "block": {
-          "Name": "minecraft:tuff"
+          "Name": "apoc_facility:burnt_soil"
         },
-        "patch": 13,
-        "chance": 0.45
+        "patch": 15,
+        "chance": 0.4
       }
     ],
     "under": {
-      "Name": "minecraft:tuff"
+      "Name": "apoc_facility:burnt_soil"
     },
     "depth": 4
   },
@@ -22,12 +22,60 @@
     {
       "things": [
         {
-          "block": "minecraft:dead_bush"
+          "block": "apoc_facility:ash_cover",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 7,
+      "chance": 0.7,
+      "fill": 0.8,
+      "rest": 0.1,
+      "on": [
+        "apoc_facility:burnt_soil"
+      ]
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:dry_grass",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 9,
+      "chance": 0.5,
+      "fill": 0.5,
+      "rest": 0.02
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:dry_bush",
+          "any": [
+            "facing"
+          ]
         }
       ],
       "patch": 16,
       "chance": 0.3,
       "fill": 0.06,
+      "rest": 0.003
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:twigs",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 11,
+      "chance": 0.3,
+      "fill": 0.15,
       "rest": 0.004
     }
   ],
@@ -35,20 +83,26 @@
     {
       "shape": "dead",
       "trunk": {
-        "Name": "apoc_facility:town_trunk"
+        "Name": "apoc_facility:charred_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:charred_branch"
       },
       "leaves": [],
       "every": 9,
-      "chance": 0.55,
-      "rest": 0.04,
+      "chance": 0.6,
+      "rest": 0.06,
       "wide": 64,
-      "lowest": 2,
-      "highest": 7
+      "lowest": 3,
+      "highest": 10
     },
     {
       "shape": "stump",
       "trunk": {
-        "Name": "apoc_facility:town_trunk"
+        "Name": "apoc_facility:charred_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:charred_branch"
       },
       "leaves": [],
       "every": 7,
@@ -57,6 +111,22 @@
       "wide": 48,
       "lowest": 1,
       "highest": 2
+    },
+    {
+      "shape": "log",
+      "trunk": {
+        "Name": "apoc_facility:charred_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:charred_branch"
+      },
+      "leaves": [],
+      "every": 12,
+      "chance": 0.3,
+      "rest": 0.0,
+      "wide": 48,
+      "lowest": 2,
+      "highest": 5
     }
   ],
   "air": "apoc_land:ash_waste"

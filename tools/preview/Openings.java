@@ -342,14 +342,17 @@ final class Openings {
                 int[] far = shapes.get(s)[shapes.get(s).length - 1];
                 out.add(new Setup((s == 0 ? "alone" : shapes.get(s).length + " to " + far[0] + " " + far[1] + " " + far[2]) + (from > 0 ? " from " + from : ""), blocks));
             }
-            // One that says itself where it goes on: with its like there.
+            // One that says itself where it goes on: with its like there. A wall or a fence goes on to its sides; what also says "down", a branch, all six ways.
+            boolean six = b.props.containsKey("down");
             List<Object[]> joined = new ArrayList<>(one);
             for (int i = 0; i < 6; i++) {
                 String v = b.props.get(Preview.FACES.get(i));
                 if (v == null || v.equals("false") || v.equals("none")) continue;
                 String next = state;
-                for (String f : Preview.FACES) if (b.props.containsKey(f) && i > 1) next = with(next, f, f.equals(Preview.FACES.get(i ^ 1)) ? v : f.equals("up") ? "true" : v.equals("true") ? "false" : "none");
-                if (i > 1) joined.add(new Object[] {next, Preview.DIRS[i][0], Preview.DIRS[i][1], Preview.DIRS[i][2]});
+                if (i < 2 && !six) continue;
+                for (String f : Preview.FACES) if (b.props.containsKey(f)) next = with(next, f, f.equals(Preview.FACES.get(i ^ 1)) ? v : !six && f.equals("up") ? "true" : v.equals("true") ? "false" : "none");
+                if (six && b.props.containsKey("root")) next = with(next, "root", "none");
+                joined.add(new Object[] {next, Preview.DIRS[i][0], Preview.DIRS[i][1], Preview.DIRS[i][2]});
             }
             if (joined.size() > 1) out.set(0, new Setup("joined", joined));
         }

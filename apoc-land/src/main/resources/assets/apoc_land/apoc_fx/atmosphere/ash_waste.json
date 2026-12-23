@@ -1,12 +1,12 @@
 {
   "grade": {
-    "saturation": 0.75,
-    "wash": "#847c72",
-    "wash_amount": 0.08
+    "saturation": 0.8,
+    "wash": "#978c68",
+    "wash_amount": 0.07
   },
   "haze": {
-    "color": "#978f86",
-    "visibility": 150,
+    "color": "#b3aa8d",
+    "visibility": 170,
     "falloff": 90,
     "sky": 0.85,
     "indoor": 8,

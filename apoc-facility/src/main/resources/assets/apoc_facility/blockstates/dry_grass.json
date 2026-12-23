@@ -1,0 +1,40 @@
+{
+  "variants": {
+    "facing=north": [
+      {"model": "apoc_facility:block/dry_grass_0"},
+      {"model": "apoc_facility:block/dry_grass_1"},
+      {"model": "apoc_facility:block/dry_grass_0"},
+      {"model": "apoc_facility:block/dry_grass_2"},
+      {"model": "apoc_facility:block/dry_grass_1"},
+      {"model": "apoc_facility:block/dry_grass_3"},
+      {"model": "apoc_facility:block/dry_grass_2"}
+    ],
+    "facing=east": [
+      {"model": "apoc_facility:block/dry_grass_0", "y": 90},
+      {"model": "apoc_facility:block/dry_grass_1", "y": 90},
+      {"model": "apoc_facility:block/dry_grass_0", "y": 90},
+      {"model": "apoc_facility:block/dry_grass_2", "y": 90},
+      {"model": "apoc_facility:block/dry_grass_1", "y": 90},
+      {"model": "apoc_facility:block/dry_grass_3", "y": 90},
+      {"model": "apoc_facility:block/dry_grass_2", "y": 90}
+    ],
+    "facing=south": [
+      {"model": "apoc_facility:block/dry_grass_0", "y": 180},
+      {"model": "apoc_facility:block/dry_grass_1", "y": 180},
+      {"model": "apoc_facility:block/dry_grass_0", "y": 180},
+      {"model": "apoc_facility:block/dry_grass_2", "y": 180},
+      {"model": "apoc_facility:block/dry_grass_1", "y": 180},
+      {"model": "apoc_facility:block/dry_grass_3", "y": 180},
+      {"model": "apoc_facility:block/dry_grass_2", "y": 180}
+    ],
+    "facing=west": [
+      {"model": "apoc_facility:block/dry_grass_0", "y": 270},
+      {"model": "apoc_facility:block/dry_grass_1", "y": 270},
+      {"model": "apoc_facility:block/dry_grass_0", "y": 270},
+      {"model": "apoc_facility:block/dry_grass_2", "y": 270},
+      {"model": "apoc_facility:block/dry_grass_1", "y": 270},
+      {"model": "apoc_facility:block/dry_grass_3", "y": 270},
+      {"model": "apoc_facility:block/dry_grass_2", "y": 270}
+    ]
+  }
+}

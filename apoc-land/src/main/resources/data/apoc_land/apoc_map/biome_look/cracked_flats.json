@@ -6,7 +6,7 @@
   ],
   "biomes": "#apoc_land:cracked_flats",
   "ground": {
-    "minecraft:packed_mud": 4,
+    "apoc_facility:cracked_mud": 6,
     "apoc_facility:town_soil": 1
   }
 }

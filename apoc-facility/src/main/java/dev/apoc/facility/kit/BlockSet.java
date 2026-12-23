@@ -25,7 +25,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * A set of the kit's blocks: registers each with its item, in the order they are to stand in their creative mode tab. None
- * drops anything, and nothing spawns on what is not a whole block of a building.
+ * drops anything but the ground, and nothing spawns on what is not a whole block of a building.
  */
 public final class BlockSet {
     private final DeferredRegister.Blocks blocks = DeferredRegister.createBlocks(ApocFacility.MODID);
@@ -161,6 +161,11 @@ public final class BlockSet {
 
     public static BlockBehaviour.Properties thing(Stuff stuff, MapColor color) {
         return material(stuff, color).noOcclusion().isValidSpawn((state, level, pos, type) -> false);
+    }
+
+    /** One that is good for something: it leaves what its loot table says. */
+    public static BlockBehaviour.Properties yielding(Stuff stuff, MapColor color) {
+        return BlockBehaviour.Properties.of().mapColor(color).strength(stuff.hardness, stuff.blast).sound(stuff.sound).noOcclusion().isValidSpawn((state, level, pos, type) -> false);
     }
 
     /** Solid to water wherever it is hollow, or that would wash a cell away and the rest with it; and nothing pushes one cell of it. */

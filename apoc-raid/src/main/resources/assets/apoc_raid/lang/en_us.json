@@ -295,7 +295,7 @@
   "commands.apoc_raid.loot.not_here": "not searchable here (outside the risk zone, or a player's)",
   "commands.apoc_raid.loot.no_structure": "no structure",
   "commands.apoc_raid.loot.town": "in a town",
-  "commands.apoc_raid.loot.budget": "Budget %10$s = base %1$s × lock %3$s (%2$s) × structure %5$s (%4$s) × container %6$s × danger %7$s × region tier %9$s (tier %8$s)",
+  "commands.apoc_raid.loot.budget": "Budget %10$s = base %1$s × lock %3$s (%2$s) × structure %5$s (%4$s) × container %6$s × danger %7$s × region %9$s (tier %8$s)",
   "commands.apoc_raid.squad.declined": "You turned down %s's invitation",
   "commands.apoc_raid.squad.declined_by": "%s turned down your squad invitation",
   "apoc_raid.panel.surge": "Surge",

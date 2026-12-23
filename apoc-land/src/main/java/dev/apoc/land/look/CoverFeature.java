@@ -66,6 +66,7 @@ public final class CoverFeature extends Feature<NoneFeatureConfiguration> {
             if (look == null || !level.getBlockState(at).isAir() || built.holds(at) && !look.ground().has(level.getBlockState(at.below()))) continue;
             for (int i = 0; i < look.cover().size(); i++) {
                 Look.Cover cover = look.cover().get(i);
+                if (cover.on().isPresent() && !level.getBlockState(at.below()).is(cover.on().get())) continue;
                 long dice = Patches.dice(seed + 307 * i, x, 17, z);
                 float thick = cover.chance() > 0 ? Math.max(0, Patches.across(seed + 401 + i, x, z, cover.patch(), cover.chance())) : 0;
                 if (Patches.roll(dice, 0) >= Math.max(cover.rest(), cover.fill() * Math.min(1, 1.6f * thick))) continue;

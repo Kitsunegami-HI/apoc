@@ -7,12 +7,12 @@
     "downfall": 0.4
   },
   "colours": {
-    "sky": "#a39f97",
-    "fog": "#aba79c",
+    "sky": "#a19fa8",
+    "fog": "#a9a6ae",
     "water": "#5b6d64",
     "water_fog": "#27312c",
-    "grass": "#8a8468",
-    "foliage": "#85795c"
+    "grass": "#827f6c",
+    "foliage": "#7d7462"
   },
   "wind": "apoc_land:air.dead_wood",
   "sound": {

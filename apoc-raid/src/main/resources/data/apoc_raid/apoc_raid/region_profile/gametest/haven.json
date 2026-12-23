@@ -4,6 +4,7 @@
   "biomes": ["minecraft:the_void"],
   "priority": 50,
   "tier_bonus": -2,
+  "loot": 2,
   "base_miasma": 30,
   "safe_zone": true
 }

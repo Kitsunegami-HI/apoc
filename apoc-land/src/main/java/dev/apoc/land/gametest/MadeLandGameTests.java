@@ -58,14 +58,21 @@ public final class MadeLandGameTests {
     private static final int LOOK = 2;
     /** How far a look may go over into the next, in blocks. */
     private static final int BLEND = 12;
-    private static final Block TRUNK = ours("town_trunk"), SILVER_GRASS = ours("silver_grass");
+    /** What trees are of but for their leaves. */
+    private static final Set<Block> WOOD = Stream.of("town_trunk", "town_branch", "bare_trunk", "bare_branch", "charred_trunk", "charred_branch").map(MadeLandGameTests::ours).collect(Collectors.toUnmodifiableSet());
+    /** Plants of two blocks, one on the other. */
+    private static final Set<Block> TALL = Set.of(ours("silver_grass"), ours("tall_dry_grass"), ours("dead_reeds"));
     private static final Set<Block> LEAVES = Set.of(ours("town_leaves"), ours("town_leaves_pine"), ours("town_leaves_withered"));
-    private static final Set<Block> PLANTS = Set.of(SILVER_GRASS, ours("weeds"), ours("shrub"), ours("leaf_litter"), ours("moss_carpet_patch"), Blocks.DEAD_BUSH);
+    private static final Set<Block> PLANTS = Stream.concat(TALL.stream(), Stream.of("weeds", "shrub", "leaf_litter", "moss_carpet_patch", "dry_grass", "dry_bush", "twigs", "ash_cover").map(MadeLandGameTests::ours)).collect(Collectors.toUnmodifiableSet());
     /** What the game has on top of its own land. */
     private static final Set<Block> GAMES = Set.of(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.PODZOL, Blocks.MYCELIUM, Blocks.SAND, Blocks.RED_SAND, Blocks.SANDSTONE, Blocks.RED_SANDSTONE);
     private static final TagKey<Block> GROUND = TagKey.create(Registries.BLOCK, ApocLand.id("ground"));
 
     private MadeLandGameTests() {}
+
+    private static boolean wood(BlockState state) {
+        return WOOD.contains(state.getBlock());
+    }
 
     private static Block ours(String name) {
         return BuiltInRegistries.BLOCK.getOptional(ResourceLocation.fromNamespaceAndPath("apoc_facility", name)).orElseThrow();
@@ -123,13 +130,13 @@ public final class MadeLandGameTests {
             BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(p.getX(), level.getHeight(Heightmap.Types.WORLD_SURFACE, p.getX(), p.getZ()) - 1, p.getZ());
             boolean shaded = false, planted = false;
             BlockState state;
-            for (state = level.getBlockState(at); !state.blocksMotion() && state.getFluidState().isEmpty() || state.is(TRUNK) || LEAVES.contains(state.getBlock()); state = level.getBlockState(at.move(0, -1, 0))) {
+            for (state = level.getBlockState(at); !state.blocksMotion() && state.getFluidState().isEmpty() || wood(state) || LEAVES.contains(state.getBlock()); state = level.getBlockState(at.move(0, -1, 0))) {
                 shaded |= LEAVES.contains(state.getBlock());
-                if (state.is(TRUNK)) wood.add(at.immutable());
+                if (wood(state)) wood.add(at.immutable());
                 if (!PLANTS.contains(state.getBlock())) continue;
                 planted = true;
                 BlockState under = level.getBlockState(at.below());
-                if (!under.isFaceSturdy(level, at.below(), net.minecraft.core.Direction.UP) && !(state.is(SILVER_GRASS) && under.is(SILVER_GRASS))) all.floating.add(at.immutable());
+                if (!under.isFaceSturdy(level, at.below(), net.minecraft.core.Direction.UP) && !(TALL.contains(state.getBlock()) && under.is(state.getBlock()))) all.floating.add(at.immutable());
             }
             if (!state.getFluidState().isEmpty()) continue;
             all.columns++;
@@ -138,11 +145,11 @@ public final class MadeLandGameTests {
             if (shaded) all.shaded++;
             if (GAMES.contains(state.getBlock())) all.games.add(at.immutable());
             BlockState top = state;
-            if (Stream.concat(Stream.of(look.ground().top(), look.ground().under()), look.ground().patches().stream().map(Look.Patch::block)).anyMatch(b -> top.is(b.getBlock()))) all.own++;
+            if (Stream.of(Stream.of(look.ground().top(), look.ground().under()), look.ground().patches().stream().map(Look.Patch::block), look.ground().paths().stream().map(Look.Paths::block)).flatMap(b -> b).anyMatch(b -> top.is(b.getBlock()))) all.own++;
         }
         for (Set<BlockPos> tree : trees(level, wood)) {
             all.trees++;
-            if (tree.stream().noneMatch(p -> !level.getBlockState(p.below()).is(TRUNK) && level.getBlockState(p.below()).isFaceSturdy(level, p.below(), net.minecraft.core.Direction.UP) && !LEAVES.contains(level.getBlockState(p.below()).getBlock()))) all.loose++;
+            if (tree.stream().noneMatch(p -> !wood(level.getBlockState(p.below())) && level.getBlockState(p.below()).isFaceSturdy(level, p.below(), net.minecraft.core.Direction.UP) && !LEAVES.contains(level.getBlockState(p.below()).getBlock()))) all.loose++;
         }
         return all;
     }
@@ -160,7 +167,7 @@ public final class MadeLandGameTests {
             if (!seen.add(from)) continue;
             Set<BlockPos> tree = new HashSet<>(Set.of(from));
             Deque<BlockPos> open = new ArrayDeque<>(tree);
-            while (!open.isEmpty()) for (BlockPos n : BlockPos.betweenClosed(open.peek().offset(-1, -1, -1), open.poll().offset(1, 1, 1))) if (level.getBlockState(n).is(TRUNK) && seen.add(n.immutable())) {
+            while (!open.isEmpty()) for (BlockPos n : BlockPos.betweenClosed(open.peek().offset(-1, -1, -1), open.poll().offset(1, 1, 1))) if (wood(level.getBlockState(n)) && seen.add(n.immutable())) {
                 tree.add(n.immutable());
                 open.add(n.immutable());
             }
@@ -210,7 +217,7 @@ public final class MadeLandGameTests {
     }
 
     private static boolean our(BlockState state) {
-        return state.is(TRUNK) || LEAVES.contains(state.getBlock()) || PLANTS.contains(state.getBlock()) || BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace().equals("apoc_facility");
+        return wood(state) || LEAVES.contains(state.getBlock()) || PLANTS.contains(state.getBlock()) || BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace().equals("apoc_facility");
     }
 
     /**
@@ -318,12 +325,12 @@ public final class MadeLandGameTests {
                 BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, z);
                 boolean planted = false;
                 BlockState state;
-                for (state = level.getBlockState(at); !state.blocksMotion() && state.getFluidState().isEmpty() || state.is(TRUNK) || LEAVES.contains(state.getBlock()); state = level.getBlockState(at.move(0, -1, 0))) {
+                for (state = level.getBlockState(at); !state.blocksMotion() && state.getFluidState().isEmpty() || wood(state) || LEAVES.contains(state.getBlock()); state = level.getBlockState(at.move(0, -1, 0))) {
                     boolean inside = start.getPieces().stream().map(StructurePiece::getBoundingBox).anyMatch(b -> b.isInside(at));
-                    if (inside && (state.is(TRUNK) || LEAVES.contains(state.getBlock()))) wood.add(at.immutable());
+                    if (inside && (wood(state) || LEAVES.contains(state.getBlock()))) wood.add(at.immutable());
                     if (!PLANTS.contains(state.getBlock())) continue;
                     planted = true;
-                    if (inside && !level.getBlockState(at.below()).is(GROUND) && !level.getBlockState(at.below()).is(SILVER_GRASS)) plants.add(at.immutable());
+                    if (inside && !level.getBlockState(at.below()).is(GROUND) && !level.getBlockState(at.below()).is(state.getBlock())) plants.add(at.immutable());
                 }
                 if (!state.getFluidState().isEmpty()) continue;
                 if (GAMES.contains(state.getBlock()) && !(out == 0 && !state.is(Blocks.GRASS_BLOCK) && !state.is(Blocks.SAND))) games.add(at.immutable());

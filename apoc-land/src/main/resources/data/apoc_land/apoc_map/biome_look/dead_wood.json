@@ -6,9 +6,8 @@
   ],
   "biomes": "#apoc_land:dead_wood",
   "ground": {
-    "apoc_facility:town_soil": 26,
-    "apoc_facility:town_turf": 1,
-    "minecraft:coarse_dirt": 3
+    "apoc_facility:town_soil": 9,
+    "apoc_facility:town_turf": 1
   },
   "trees": 0.07,
   "canopy": 7,

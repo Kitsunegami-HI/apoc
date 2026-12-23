@@ -33,6 +33,20 @@
     {
       "things": [
         {
+          "block": "apoc_facility:twigs",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 7,
+      "chance": 0.6,
+      "fill": 0.3,
+      "rest": 0.04
+    },
+    {
+      "things": [
+        {
           "block": "apoc_facility:leaf_litter"
         }
       ],
@@ -66,6 +80,9 @@
       "trunk": {
         "Name": "apoc_facility:town_trunk"
       },
+      "branch": {
+        "Name": "apoc_facility:town_branch"
+      },
       "leaves": [
         {
           "Name": "apoc_facility:town_leaves_pine"
@@ -81,7 +98,10 @@
     {
       "shape": "stump",
       "trunk": {
-        "Name": "apoc_facility:town_trunk"
+        "Name": "apoc_facility:bare_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:bare_branch"
       },
       "leaves": [],
       "every": 12,
@@ -94,7 +114,10 @@
     {
       "shape": "log",
       "trunk": {
-        "Name": "apoc_facility:town_trunk"
+        "Name": "apoc_facility:bare_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:bare_branch"
       },
       "leaves": [],
       "every": 14,

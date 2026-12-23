@@ -56,6 +56,11 @@ public final class GroundFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     private static BlockState top(Look.Ground ground, long seed, int x, int z) {
+        if (ground.paths().isPresent()) {
+            Look.Paths p = ground.paths().get();
+            // Trodden bare in the middle, half grown over at its sides.
+            if (Patches.path(seed + 97, x, z, p.apart()) < p.wide() * (0.35f + 0.3f * Patches.roll(Patches.dice(seed + 98, x, 9, z), 0))) return p.block();
+        }
         for (int i = 0; i < ground.patches().size(); i++) {
             Look.Patch p = ground.patches().get(i);
             float thick = Patches.across(seed + 101 + i, x, z, p.patch(), p.chance());
