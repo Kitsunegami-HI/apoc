@@ -6,10 +6,10 @@
   ],
   "biomes": "#apoc_land:mist_wood",
   "ground": {
-    "apoc_facility:town_turf": 2,
+    "apoc_facility:town_turf": 6,
     "apoc_facility:town_soil": 1
   },
-  "trees": 0.5,
+  "trees": 0.6,
   "canopy": 8,
   "leaves": {
     "apoc_facility:town_leaves": 6,

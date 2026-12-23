@@ -20,6 +20,7 @@ import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.common.Tags;
 
 /**
  * What one sort of land is like: the ground, what lies and grows on it, and its trees. {@code data/<namespace>/apoc_land/look/}.
@@ -141,6 +142,8 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
             long seed = level.getSeed();
             int bx = x + Math.round((Patches.waves(seed + 71, x, z, 7) - 0.5f) * 2 * BLEND), bz = z + Math.round((Patches.waves(seed + 73, x, z, 7) - 0.5f) * 2 * BLEND);
             Holder<Biome> biome = level.getNoiseBiome(QuartPos.fromBlock(bx), QuartPos.fromBlock(y), QuartPos.fromBlock(bz));
+            // Caves reach up to where a hollow in the land is open to the sky: that is still of the land round it.
+            if (biome.is(Tags.Biomes.IS_CAVE)) biome = level.getNoiseBiome(QuartPos.fromBlock(bx), QuartPos.fromBlock(level.getMaxBuildHeight() - 1), QuartPos.fromBlock(bz));
             return known.computeIfAbsent(biome, b -> looks.stream().filter(l -> l.biomes.contains(b)).findFirst()).orElse(null);
         }
     }

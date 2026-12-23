@@ -68,7 +68,7 @@ public final class LandGameTests {
         h.assertValueEqual(looks(h).keySet().size(), 6, "how many looks there are");
         int dressed = 0;
         for (Holder<Biome> biome : biomes(h).holders().toList()) {
-            long its = looks(h).stream().filter(l -> l.biomes().contains(biome)).count(), changed = modifiers(h).stream().filter(m -> m.biomes().contains(biome)).count();
+            long its = looks(h).stream().filter(l -> l.biomes().contains(biome)).count(), changed = modifiers(h).stream().filter(m -> m.climate().isPresent() && m.biomes().contains(biome)).count();
             h.assertTrue(its <= 1, biome.unwrapKey() + " is of " + its + " looks");
             h.assertValueEqual(changed, its, "how often " + biome.unwrapKey() + " is changed");
             dressed += (int) its;
@@ -80,6 +80,7 @@ public final class LandGameTests {
             // Plants nobody has are left out by themselves, blocks of the ground and of trees are no data without them.
             look.cover().forEach(c -> c.things().forEach(t -> h.assertTrue(BuiltInRegistries.BLOCK.containsKey(t.block()), id + " has a plant nobody knows: " + t.block())));
             h.assertFalse(look.ground().top().isAir() || look.ground().under().isAir(), id + " has no ground");
+            h.assertTrue(look.air().isPresent() && LandGameTests.class.getResource("/assets/" + look.air().get().getNamespace() + "/apoc_fx/atmosphere/" + look.air().get().getPath() + ".json") != null, id + " has no air: " + look.air());
             h.assertTrue(look.trees().stream().allMatch(s -> s.lowest() <= s.highest()), id + " has trees lower than their lowest");
         });
         h.succeed();
@@ -90,7 +91,7 @@ public final class LandGameTests {
     public static void theBiomesAreChanged(GameTestHelper h) {
         ResourceLocation ground = ApocLand.id("ground"), cover = ApocLand.id("cover");
         TagKey<PlacedFeature> bright = TagKey.create(Registries.PLACED_FEATURE, ApocLand.id("bright"));
-        for (LandModifier m : modifiers(h)) for (Holder<Biome> b : m.biomes()) {
+        for (LandModifier m : modifiers(h)) if (m.climate().isPresent()) for (Holder<Biome> b : m.biomes()) {
             String id = b.unwrapKey().orElseThrow().location().toString();
             Biome biome = b.value();
             LandModifier.Climate climate = m.climate().orElseThrow();
@@ -106,23 +107,22 @@ public final class LandGameTests {
         }
         for (ResourceKey<Biome> key : List.of(Biomes.OCEAN, Biomes.RIVER, Biomes.BEACH, Biomes.SNOWY_PLAINS)) {
             ModifiableBiomeInfo info = biomes(h).getOrThrow(key).modifiableBiomeInfo();
-            h.assertValueEqual(info.get(), info.getOriginalBiomeInfo(), key.location().toString());
+            h.assertTrue(same(info.get(), info.getOriginalBiomeInfo()), key.location() + " is changed");
         }
         h.succeed();
     }
 
-    /** The game makes no chunk where two biomes have two features in one step in different orders: nobody can come between ours and be before them in one biome and after them in another. */
+    /**
+     * The game makes no chunk where two biomes have two features of one step in different orders. What is added comes in the
+     * order of the files' names, ours and other mods' mixed: so all biomes get ours from one and the same file, or somebody's
+     * would be before them in one biome and after them in the next. (With apoc-city there: its own test, run with -PcityLand.)
+     */
     @GameTest(template = EMPTY)
-    public static void oursComeBeforeWhatOthersAdd(GameTestHelper h) {
-        LandModifier ours = modifiers(h).getFirst();
-        Holder<Biome> biome = ours.biomes().get(0);
-        for (BiomeModifier.Phase phase : BiomeModifier.Phase.values()) {
-            ModifiableBiomeInfo.BiomeInfo.Builder builder = ModifiableBiomeInfo.BiomeInfo.Builder.copyOf(biome.value().modifiableBiomeInfo().getOriginalBiomeInfo());
-            int before = builder.getGenerationSettings().getFeatures(GenerationStep.Decoration.LOCAL_MODIFICATIONS).size();
-            ours.modify(biome, phase, builder);
-            boolean added = builder.getGenerationSettings().getFeatures(GenerationStep.Decoration.LOCAL_MODIFICATIONS).size() > before;
-            h.assertValueEqual(added, phase == BiomeModifier.Phase.BEFORE_EVERYTHING, "whether the ground is added in " + phase);
-        }
+    public static void oneFileAddsAllThatIsAdded(GameTestHelper h) {
+        List<LandModifier> adding = modifiers(h).stream().filter(m -> !m.add().isEmpty()).toList();
+        h.assertValueEqual(adding.size(), 1, "how many files add something to the biomes");
+        List<Holder<Biome>> dressed = looks(h).stream().flatMap(l -> l.biomes().stream()).toList();
+        h.assertTrue(adding.getFirst().biomes().size() == dressed.size() && dressed.stream().allMatch(adding.getFirst().biomes()::contains), "it is not for all that have a look");
         h.succeed();
     }
 
@@ -138,10 +138,7 @@ public final class LandGameTests {
             h.assertFalse(new LandCondition().test(ICondition.IContext.EMPTY), "switched off, the condition holds");
             ModifiableBiomeInfo.BiomeInfo.Builder biome = ModifiableBiomeInfo.BiomeInfo.Builder.copyOf(was);
             for (BiomeModifier.Phase phase : BiomeModifier.Phase.values()) modifiers(h).forEach(m -> m.modify(plains, phase, biome));
-            ModifiableBiomeInfo.BiomeInfo is = biome.build();
-            h.assertTrue(is.climateSettings().equals(was.climateSettings()) && is.effects().getSkyColor() == was.effects().getSkyColor() && is.effects().getGrassColorOverride().equals(was.effects().getGrassColorOverride())
-                    && is.mobSpawnSettings().getMobs(MobCategory.CREATURE).unwrap().equals(was.mobSpawnSettings().getMobs(MobCategory.CREATURE).unwrap()), "switched off, plains are changed");
-            h.assertValueEqual(is.generationSettings().features().stream().map(s -> s.stream().toList()).toList(), was.generationSettings().features().stream().map(s -> s.stream().toList()).toList(), "what grows on plains");
+            h.assertTrue(same(biome.build(), was), "switched off, plains are changed");
             ModifiableStructureInfo.StructureInfo.Builder structure = ModifiableStructureInfo.StructureInfo.Builder.copyOf(village.value().modifiableStructureInfo().getOriginalStructureInfo());
             for (StructureModifier.Phase phase : StructureModifier.Phase.values()) nowhere(h).forEach(m -> m.modify(village, phase, structure));
             h.assertTrue(structure.getStructureSettings().getBiomes().size() > 0, "switched off, there are no villages");
@@ -149,6 +146,20 @@ public final class LandGameTests {
             LandConfig.LAND.set(true);
         }
         h.succeed();
+    }
+
+    /** In all that is changed in any. */
+    private static boolean same(ModifiableBiomeInfo.BiomeInfo a, ModifiableBiomeInfo.BiomeInfo b) {
+        return a.climateSettings().equals(b.climateSettings()) && a.effects().getSkyColor() == b.effects().getSkyColor() && a.effects().getFogColor() == b.effects().getFogColor()
+                && a.effects().getGrassColorOverride().equals(b.effects().getGrassColorOverride()) && a.effects().getFoliageColorOverride().equals(b.effects().getFoliageColorOverride())
+                && a.mobSpawnSettings().getMobs(MobCategory.CREATURE).unwrap().equals(b.mobSpawnSettings().getMobs(MobCategory.CREATURE).unwrap()) && features(a).equals(features(b));
+    }
+
+    /** By step; that there is one more at the end with nothing in it is no difference. */
+    private static List<List<Holder<PlacedFeature>>> features(ModifiableBiomeInfo.BiomeInfo of) {
+        List<List<Holder<PlacedFeature>>> steps = new ArrayList<>(of.generationSettings().features().stream().map(s -> s.stream().toList()).toList());
+        while (!steps.isEmpty() && steps.getLast().isEmpty()) steps.removeLast();
+        return steps;
     }
 
     private static List<StructureModifier> nowhere(GameTestHelper h) {

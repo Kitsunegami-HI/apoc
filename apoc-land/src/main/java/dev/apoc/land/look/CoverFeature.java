@@ -8,6 +8,8 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
@@ -15,14 +17,16 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 
 /**
  * What stands, grows and lies on a chunk's land, once all is built there: trees first, then the rest where they left room.
- * Buildings bring the game's grass and sand with them, for their yards and the land they are cut out of: that becomes the
- * land's own first. No tree comes near a building ({@link Built}), and in its yard nothing grows on what was laid there.
+ * Buildings bring the game's grass and sand with them, for their yards and the land they are cut out of, and the game has
+ * put lumps of dirt where rock shows: that becomes the land's own first. No tree comes near a building ({@link Built}), and in its yard nothing grows on what was laid there.
  */
 public final class CoverFeature extends Feature<NoneFeatureConfiguration> {
     /** The ground it may be on. */
     static final TagKey<Block> GROUND = TagKey.create(Registries.BLOCK, ApocLand.id("ground"));
     /** The game's own ground as it is on top, which a building may have brought. */
     private static final TagKey<Block> TOPS = TagKey.create(Registries.BLOCK, ApocLand.id("tops"));
+    /** How far a lump of dirt that the game puts into the rock of one chunk may reach into the next, in blocks. */
+    private static final int LUMP = 6;
 
     public CoverFeature() {
         super(NoneFeatureConfiguration.CODEC);
@@ -33,18 +37,21 @@ public final class CoverFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = context.level();
         ChunkPos chunk = new ChunkPos(context.origin());
         if (TownQuery.get().isTown(level.getLevel(), chunk)) return false;
-        Look.Here here = new Look.Here(level);
+        Look.Here looks = new Look.Here(level);
         long seed = level.getSeed();
         Built built = new Built(level, chunk);
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-        for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
+        for (int x = chunk.getMinBlockX() - LUMP; x <= chunk.getMaxBlockX() + LUMP; x++) for (int z = chunk.getMinBlockZ() - LUMP; z <= chunk.getMaxBlockZ() + LUMP; z++) {
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
-            if (!level.getBlockState(at.set(x, y, z)).is(TOPS) || !level.getFluidState(at.set(x, y + 1, z)).isEmpty()) continue;
-            Look look = here.at(x, y, z);
+            BlockState top = level.getBlockState(at.set(x, y, z));
+            // Of the next chunks only such lumps: the rest of their land is laid as they are made.
+            boolean here = x >> 4 == chunk.x && z >> 4 == chunk.z, games = here ? top.is(TOPS) || top.is(GroundFeature.EARTH) && !built.holds(at) : top.is(Blocks.DIRT) && !built.holds(at) && !built.town(new ChunkPos(at));
+            if (!games) continue;
+            Look look = level.getFluidState(at.set(x, y + 1, z)).isEmpty() ? looks.at(x, y, z) : null;
             if (look != null) GroundFeature.lay(level, look.ground(), at, x, y, z, y - look.ground().depth());
         }
         for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
-            Look look = ground(level, here, at, x, z);
+            Look look = ground(level, looks, at, x, z);
             if (look == null) continue;
             for (int i = 0; i < look.trees().size(); i++) {
                 Look.Stand stand = look.trees().get(i);
@@ -55,7 +62,7 @@ public final class CoverFeature extends Feature<NoneFeatureConfiguration> {
             }
         }
         for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
-            Look look = ground(level, here, at, x, z);
+            Look look = ground(level, looks, at, x, z);
             if (look == null || !level.getBlockState(at).isAir() || built.holds(at) && !look.ground().has(level.getBlockState(at.below()))) continue;
             for (int i = 0; i < look.cover().size(); i++) {
                 Look.Cover cover = look.cover().get(i);

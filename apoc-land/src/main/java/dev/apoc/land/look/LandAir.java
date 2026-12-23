@@ -72,7 +72,7 @@ public final class LandAir {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) look(player);
     }
 
-    private static void look(ServerPlayer player) {
+    public static void look(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         BlockPos at = player.blockPosition();
         Told was = TOLD.get(player.getUUID());

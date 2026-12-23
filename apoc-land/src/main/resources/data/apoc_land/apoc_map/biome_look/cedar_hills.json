@@ -6,11 +6,11 @@
   ],
   "biomes": "#apoc_land:cedar_hills",
   "ground": {
-    "apoc_facility:town_soil": 3,
-    "apoc_facility:town_turf": 2
+    "apoc_facility:town_soil": 8,
+    "apoc_facility:town_turf": 1
   },
-  "trees": 0.5,
-  "canopy": 13,
+  "trees": 0.65,
+  "canopy": 14,
   "leaves": {
     "apoc_facility:town_leaves_pine": 1
   }

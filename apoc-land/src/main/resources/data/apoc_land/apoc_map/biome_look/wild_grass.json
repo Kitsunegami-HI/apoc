@@ -6,10 +6,10 @@
   ],
   "biomes": "#apoc_land:wild_grass",
   "ground": {
-    "apoc_facility:town_turf": 3,
+    "apoc_facility:town_turf": 11,
     "apoc_facility:town_soil": 1
   },
-  "trees": 0.03,
+  "trees": 0.01,
   "canopy": 6,
   "leaves": {
     "apoc_facility:town_leaves": 2,

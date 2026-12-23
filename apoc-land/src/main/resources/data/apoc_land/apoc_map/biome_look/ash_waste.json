@@ -6,7 +6,7 @@
   ],
   "biomes": "#apoc_land:ash_waste",
   "ground": {
-    "minecraft:gravel": 3,
-    "minecraft:tuff": 2
+    "minecraft:gravel": 9,
+    "minecraft:tuff": 1
   }
 }

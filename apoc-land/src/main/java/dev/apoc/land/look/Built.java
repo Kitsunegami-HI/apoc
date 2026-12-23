@@ -51,6 +51,10 @@ final class Built {
         });
     }
 
+    boolean town(ChunkPos chunk) {
+        return towns.computeIfAbsent(chunk, c -> TownQuery.get().isTown(level.getLevel(), c));
+    }
+
     /** Whether {@code at} is within a structure, yard and all. */
     boolean holds(BlockPos at) {
         for (BoundingBox piece : pieces) if (piece.isInside(at)) return true;
@@ -62,7 +66,7 @@ final class Built {
         BoundingBox its = new BoundingBox(foot.getX() - reach, foot.getY(), foot.getZ() - reach, foot.getX() + reach, foot.getY() + high, foot.getZ() + reach);
         for (BoundingBox piece : pieces) if (piece.intersects(its)) return true;
         for (int x = its.minX() >> 4; x <= its.maxX() >> 4; x++) for (int z = its.minZ() >> 4; z <= its.maxZ() >> 4; z++)
-            if (towns.computeIfAbsent(new ChunkPos(x, z), c -> TownQuery.get().isTown(level.getLevel(), c))) return true;
+            if (town(new ChunkPos(x, z))) return true;
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int x = its.minX(); x <= its.maxX(); x++) for (int z = its.minZ(); z <= its.maxZ(); z++)
             if (!level.getBlockState(at.set(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z)).is(NATURAL)) return true;

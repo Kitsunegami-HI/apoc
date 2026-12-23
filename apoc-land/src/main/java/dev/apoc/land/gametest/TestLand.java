@@ -3,7 +3,9 @@ package dev.apoc.land.gametest;
 import dev.apoc.land.ApocLand;
 import dev.apoc.land.look.Look;
 import java.lang.reflect.Field;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.Executor;
 import java.util.function.Predicate;
@@ -27,6 +29,7 @@ import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.storage.DerivedLevelData;
 import net.minecraft.world.level.storage.LevelStorageSource;
+import net.minecraft.world.level.storage.PrimaryLevelData;
 import net.minecraft.world.level.storage.WorldData;
 
 /**
@@ -47,6 +50,8 @@ final class TestLand {
         ServerLevel there = server.getLevel(dimension);
         if (there != null) return there;
         RegistryAccess access = server.registryAccess();
+        // A GameTest server's world has no structures; these levels are to.
+        set(PrimaryLevelData.class, server.getWorldData(), "worldOptions", server.getWorldData().worldGenOptions().withStructures(true));
         NoiseBasedChunkGenerator land = new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(access.registryOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
                 .getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), access.registryOrThrow(Registries.NOISE_SETTINGS).getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD));
         WorldData data = server.getWorldData();
@@ -58,9 +63,12 @@ final class TestLand {
         return level;
     }
 
+    /** Kept, as many ask for the same: it is the same in all of these levels. */
+    private static final Map<ChunkPos, Holder<Biome>> BIOMES = new HashMap<>();
+
     /** What the biome near the surface there is, from the noise alone. */
     static Holder<Biome> biome(ServerLevel level, int x, int z) {
-        return level.getUncachedNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(level.getMaxBuildHeight() - 17), QuartPos.fromBlock(z));
+        return BIOMES.computeIfAbsent(new ChunkPos(QuartPos.fromBlock(x), QuartPos.fromBlock(z)), q -> level.getUncachedNoiseBiome(q.x, QuartPos.fromBlock(level.getMaxBuildHeight() - 17), q.z));
     }
 
     static Look look(ServerLevel level, String name) {
@@ -81,6 +89,16 @@ final class TestLand {
         if (!such.test(biome(level, at.getX(), at.getZ()))) return false;
         for (int dx = -reach; dx <= reach; dx += 16) for (int dz = -reach; dz <= reach; dz += 16) if (!such.test(biome(level, at.getX() + dx, at.getZ() + dz))) return false;
         return true;
+    }
+
+    private static void set(Class<?> of, Object on, String field, Object value) {
+        try {
+            Field f = of.getDeclaredField(field);
+            f.setAccessible(true);
+            f.set(on, value);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static <T> T of(MinecraftServer server, String field, Class<T> type) {

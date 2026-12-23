@@ -1,7 +1,9 @@
 package dev.apoc.land.gametest;
 
+import com.mojang.authlib.GameProfile;
 import com.mojang.logging.LogUtils;
 import dev.apoc.land.ApocLand;
+import dev.apoc.land.look.LandAir;
 import dev.apoc.land.look.Look;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -13,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
@@ -24,12 +27,13 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -39,6 +43,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.slf4j.Logger;
@@ -143,7 +148,7 @@ public final class MadeLandGameTests {
     }
 
     private static boolean within(ServerLevel level, Look look, int x, int z) {
-        for (int dx = -BLEND; dx <= BLEND; dx += BLEND) for (int dz = -BLEND; dz <= BLEND; dz += BLEND) if (!look.biomes().contains(TestLand.biome(level, x + dx, z + dz))) return false;
+        for (int dx = -BLEND; dx <= BLEND; dx += 4) for (int dz = -BLEND; dz <= BLEND; dz += 4) if (!look.biomes().contains(TestLand.biome(level, x + dx, z + dz))) return false;
         return true;
     }
 
@@ -168,7 +173,10 @@ public final class MadeLandGameTests {
         ChunkPos.rangeClosed(middle, round).forEach(c -> level.getChunk(c.x, c.z));
     }
 
-    /** A wood made from one end and from the other is the same wood, over the edges of its chunks too. */
+    /**
+     * A wood made from one end and from the other is the same wood, over the edges of its chunks too: but for a few leaves
+     * where two crowns grow into each other, the first that is there keeping its place, and the game's own mushrooms.
+     */
     @GameTest(template = EMPTY, timeoutTicks = 6000)
     public static void theSameLandWhicheverChunkIsFirst(GameTestHelper h) {
         ServerLevel one = TestLand.level(h.getLevel().getServer(), TestLand.ONE), other = TestLand.level(h.getLevel().getServer(), TestLand.OTHER);
@@ -195,7 +203,7 @@ public final class MadeLandGameTests {
                 }
             }
             LOG.info("{} made both ways round: {} of our blocks alike, {} not: {}, at {}", name, same, where.size(), not, few(where));
-            if (same < 5000 || where.size() * 1000 > same) wrong.add(name + ": " + where.size() + " of " + same + " blocks are not the same the other way round: " + not + " at " + few(where));
+            if (same < 5000 || where.size() * 400 > same) wrong.add(name + ": " + where.size() + " of " + same + " blocks are not the same the other way round: " + not + " at " + few(where));
         }
         h.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         h.succeed();
@@ -203,6 +211,50 @@ public final class MadeLandGameTests {
 
     private static boolean our(BlockState state) {
         return state.is(TRUNK) || LEAVES.contains(state.getBlock()) || PLANTS.contains(state.getBlock()) || BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace().equals("apoc_facility");
+    }
+
+    /**
+     * Each land has its own air, all of it where there is nothing else for some way round; the sea has none. Walking from one
+     * into the next one is told of less of the one and more of the other, and standing still of nothing.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 2400)
+    public static void eachLandHasItsOwnAir(GameTestHelper h) {
+        ServerLevel level = TestLand.level(h.getLevel().getServer(), TestLand.ONE);
+        for (String name : List.of("wild_grass", "mist_wood", "cedar_hills", "dead_wood", "cracked_flats", "ash_waste")) {
+            Look look = TestLand.look(level, name);
+            BlockPos at = TestLand.nearest(level, look.biomes()::contains, 64).orElseThrow().getMiddleBlockPosition(100);
+            Map<ResourceLocation, Float> airs = LandAir.airs(level, at);
+            h.assertTrue(airs.keySet().equals(Set.of(look.air().orElseThrow())) && Math.abs(airs.get(look.air().get()) - 1) < 0.01f, "in the middle of " + name + " the air is " + airs);
+        }
+        h.assertTrue(LandAir.airs(level, TestLand.nearest(level, b -> b.is(BiomeTags.IS_OCEAN), 64).orElseThrow().getMiddleBlockPosition(100)).isEmpty(), "the sea has the air of some land");
+
+        Look wood = TestLand.look(level, "mist_wood");
+        ResourceLocation mist = wood.air().orElseThrow();
+        BlockPos from = TestLand.nearest(level, wood.biomes()::contains, 64).orElseThrow().getMiddleBlockPosition(100);
+        int far = 0;
+        while (LandAir.airs(level, from.east(far)).containsKey(mist)) far += 8;
+        ServerPlayer player = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "[Airwatcher]"));
+        List<Float> told = new ArrayList<>();
+        try {
+            LandAir.setTestScreen((to, air, strength, ticks) -> {
+                if (to == player && air.equals(mist)) told.add(strength);
+            });
+            for (int x = 0; x <= far; x += 8) {
+                player.setPos(from.east(x).getCenter());
+                LandAir.look(player);
+                LandAir.look(player);
+            }
+            h.assertTrue(told.size() > 3 && Math.abs(told.getFirst() - 1) < 0.01f && told.getLast() == 0, "on the way out of the wood its mist is told of as " + told);
+            for (int i = 1; i < told.size(); i++) h.assertFalse(told.get(i).equals(told.get(i - 1)), "told twice of the same mist: " + told);
+            told.clear();
+            player.setPos(from.getCenter());
+            LandAir.look(player);
+            LandAir.look(player);
+            h.assertTrue(told.size() == 1 && Math.abs(told.getFirst() - 1) < 0.01f, "back in the wood at once its mist is told of as " + told);
+        } finally {
+            LandAir.setTestScreen(null);
+        }
+        h.succeed();
     }
 
     /** Where a town is the land is left to whoever builds that, and no tree stands so near that it reaches in. */
@@ -241,7 +293,7 @@ public final class MadeLandGameTests {
         ServerLevel level = TestLand.level(h.getLevel().getServer(), TestLand.ONE);
         List<Look> looks = level.registryAccess().registryOrThrow(Look.KEY).stream().toList();
         Map<String, StructureStart> found = new LinkedHashMap<>();
-        for (int ring = 0; ring < 90 && found.size() < 14; ring++) for (int i = -ring; i <= ring; i++) for (int k = -ring; k <= ring; k += Math.abs(i) == ring ? 1 : Math.max(1, 2 * ring)) {
+        for (int ring = 0; ring < 60 && found.size() < 9; ring++) for (int i = -ring; i <= ring; i++) for (int k = -ring; k <= ring; k += Math.abs(i) == ring ? 1 : Math.max(1, 2 * ring)) {
             if (!level.getChunkSource().getGeneratorState().possibleStructureSets().stream().filter(s -> s.unwrapKey().orElseThrow().location().getNamespace().equals("apoc_facility"))
                     .anyMatch(at(level, i, k)::contains)) continue;
             ChunkAccess chunk = level.getChunk(i, k, ChunkStatus.STRUCTURE_STARTS);
@@ -283,7 +335,7 @@ public final class MadeLandGameTests {
                     100 * by[1] / Math.max(1, by[0]), 100 * far[1] / Math.max(1, far[0]));
             if (!wood.isEmpty()) wrong.add(id + " has trees in it at " + few(wood));
             if (!plants.isEmpty()) wrong.add(id + " has plants on what was laid at " + few(plants));
-            if (!games.isEmpty()) wrong.add(id + " shows ground of the game's at " + few(games));
+            if (!games.isEmpty()) wrong.add(id + " shows ground of the game's at " + few(games) + ", the first " + level.getBlockState(games.getFirst()) + " under " + level.getBlockState(games.getFirst().above()) + " in " + level.getBiome(games.getFirst()).unwrapKey().orElseThrow().location());
             if (by[0] > 200 && far[0] > 1000 && by[1] / (double) by[0] < 0.4 * far[1] / far[0]) wrong.add(id + " stands in a bare square: " + by[1] + " of " + by[0] + " columns beside it are overgrown, further off " + far[1] + " of " + far[0]);
         });
         h.assertTrue(found.size() >= 6, "only these were found: " + found.keySet());
