@@ -95,7 +95,7 @@ class Rooms:
         """``name facing state=value ... xN``: a block, N of it one on another; ``a + b`` is b on top of a. Besides blocks:
 
         ``desk``: an office desk one sits at from the side it faces, with a screen and a chair (``bare``: without);
-        ``bunk``, ``stretcher``, ``bed`` (a hospital one): their pillow is here and to the side they face; ``locker``; ``tank``: a specimen tank;
+        ``bunk``, ``stretcher``, ``bed`` (an army hospital's), ``ward`` (a clinic's): their pillow is here and to the side they face; ``locker``; ``tank``: a specimen tank;
         ``case``: a weapon case, the left half here; a thing of several cells (BIG_SPECS) has its lower front left cell here, left as it looks out.
         """
         for one in what.split("+"):
@@ -114,9 +114,10 @@ class Rooms:
                 if self._want(name, *((x + k * back[0], y + up, z + k * back[2]) for k in (0, 1) for up in range(high))):
                     long_bed(self.b, name, x, y, z, facing, high)
                 y += high - 1
-            elif name == "bed":
-                self.set("military_hospital_bed_head", x, y, z, facing)
-                self.set("military_hospital_bed_foot", x + back[0], y, z + back[2], facing)
+            elif name in ("bed", "ward"):
+                name = "military_hospital_bed" if name == "bed" else "hospital_ward_bed"
+                self.set(f"{name}_head", x, y, z, facing)
+                self.set(f"{name}_foot", x + back[0], y, z + back[2], facing)
             elif name == "locker":
                 self.set("tall_locker_bottom", x, y, z, facing, loot)
                 self.set("tall_locker_top", x, y + 1, z, facing)
@@ -145,6 +146,11 @@ class Rooms:
                     self.set(name, x, y + k, z, facing, loot if k == 0 else None, **props)
                 y += high - 1
             y, loot = y + 1, None
+
+    def things(self, y: int, *places: tuple) -> None:
+        """Each ``(what, x, z)``, or ``(what, x, z, loot)`` if it is searched."""
+        for what, x, z, *loot in places:
+            self.put(what, x, y, z, *loot)
 
     def row(self, what: str, x0: int, y: int, z0: int, x1: int, z1: int, step: int = 1, but=()) -> None:
         """``what`` from (x0, z0) to (x1, z1), every ``step``; not at the places ``but`` names (their x, or their z)."""
@@ -235,7 +241,8 @@ def assert_all_in_reach(cells: dict, get, seeds, bears, but=()) -> None:
         if (x, y, z) in but:
             continue
         if is_searchable_container(name, props):
-            if not any((x + dx, y + dy, z + dz) in walked for dx, _, dz in DIR_VEC.values() for dy in (0, -1, 1)):
+            far = (1, 2) if name in BIG_SPECS else (1,)  # a bus is searched from beside it, though its container is in the middle
+            if not any((x + k * dx, y + dy, z + k * dz) in walked for k in far for dx, _, dz in DIR_VEC.values() for dy in (0, -1, 1)):
                 lost.append(f"{name} at {(x, y, z)}")
         elif (name in HAND_PASSABLE_DOORS or name in LOCKED_DOORS) and get(x, y - 1, z)[0] != name and (x, y, z) not in walked:
             lost.append(f"the door {name} at {(x, y, z)}")
