@@ -345,7 +345,7 @@ def growth(b: Wild, n: int) -> None:
                     b.strew("leaf_litter" if luck < .6 * much else "moss_carpet_patch", x, z)
                 continue
             if any((x + dx, z + dz) in clear for dx in (-1, 0, 1) for dz in (-1, 0, 1)):
-                luck = .2 + luck * .13              # low things only round the lanterns
+                luck, beside = .2 + luck * .16, 0   # low things only round the lanterns
             if beside and luck < .5 or luck < .13:
                 b.strew("fern", x, z, variant=int(4 * b.roll(x, z, 2)))
             elif luck < .26:
