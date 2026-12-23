@@ -191,7 +191,7 @@ public final class MilitaryBaseGameTests {
             h.assertBlockPresent(MilitaryBlocks.AUTO_TURRET.get(), relBase.offset(gp(43, 1, 47)));
             h.assertBlockPresent(expectedCamo, relBase.offset(gp(47, 10, 12)));
             h.assertBlockPresent(MilitaryBlocks.SURGICAL_LAMP.get(), relBase.offset(gp(76, 4, 32)));
-            h.assertBlockPresent(MilitaryBlocks.SURGICAL_LAMP.get(), relBase.offset(gp(62, -5, 37)));
+            h.assertBlockPresent(MilitaryBlocks.SURGICAL_LAMP.get(), relBase.offset(gp(62, -9, 37)));
             h.assertBlockPresent(FacilityBlocks.VAULT_STEEL_DOOR.get(), relBase.offset(gp(69, 2, 79)));
             h.assertBlockPresent(FacilityBlocks.BLAST_AIRLOCK_DOOR.get(), relBase.offset(gp(47, -12, 54)));
             h.assertBlockPresent(MilitaryBlocks.MAGITECH_CONDUIT.get(), relBase.offset(gp(55, -12, 44)));
@@ -219,7 +219,7 @@ public final class MilitaryBaseGameTests {
             // Full walkability from North highway across courtyard, towers, mortar pit, ground doors & underground stairwell
             StructureTestHelper.assertReachable(h, relBase, BASE_SIZE, gp(51, 1, 1), List.of(
                     gp(48, 1, 29), gp(55, 1, 27), gp(10, 8, 14), gp(85, 8, 14), gp(47, 7, 12), gp(10, 8, 87), gp(85, 8, 86),
-                    gp(18, 1, 28), gp(18, 1, 38), gp(27, 2, 49), gp(18, 1, 62), gp(27, 2, 75), gp(78, 1, 28), gp(69, 2, 41),
+                    gp(18, 1, 28), gp(21, 1, 38), gp(27, 2, 49), gp(18, 1, 62), gp(27, 2, 75), gp(78, 1, 28), gp(69, 2, 41),
                     gp(76, 1, 56), gp(67, 2, 70), gp(67, 2, 79), gp(48, 1, 54), gp(55, 7, 62), gp(47, -12, 56)
             ));
 

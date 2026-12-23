@@ -7,12 +7,7 @@ The searched containers are here with the props, each with its loot marks; how m
 from __future__ import annotations
 
 from nbt_writer import loot_marks
-from room_kit import Rooms
-
-SHELF = "steel_bookshelf {} condition=empty"
-RACK, EMPTY = "pallet_rack {} condition=loaded", "pallet_rack {} condition=empty"
-BARE, FALLEN = "industrial_shelf {} condition=empty", "industrial_shelf {} condition=collapsed"
-STOCKED = "industrial_shelf {} condition=stocked"
+from room_kit import BARE, EMPTY, FALLEN, RACK, SHELF, STOCKED, Rooms
 
 
 def loot(base: int, lock: str | None = None) -> dict:
@@ -95,7 +90,7 @@ def level_1(r: Rooms) -> None:
     r.put("rebar_burst west", 52, y + 1, 31)
     r.stencil("ahead", 20, y, 32, "east")
     r.stencil("ahead", 34, y, 32, "west")
-    tray(r, y + 2, 32, 6, 52)
+    r.tray(y + 2, 32, 6, 52)
     for x in (8, 12, 18, 22, 28, 34, 38, 48):
         r.set("bunker_wall_pipes", x, y + 1, 31, "south")
     r.lamps(y + 2, [(x, 33) for x in (9, 17, 25, 35, 45, 51)], broken=[(35, 33), (51, 33)])
@@ -163,7 +158,7 @@ def level_1(r: Rooms) -> None:
     for z in (13, 15, 16):
         r.set("blood_decal", 43, y, z, None)
     r.put("scattered_papers north", 43, y, 25)
-    tray(r, y + 2, 43, 10, 30, along="z")
+    r.tray(y + 2, 43, 10, 30, along="z")
     r.lamps(y + 2, [(44, 13), (44, 22), (44, 29)], broken=[(44, 13)])
 
     # Triage: two beds, the rest on stretchers, and those there was nothing more to do for by the door.
@@ -263,7 +258,7 @@ def level_1(r: Rooms) -> None:
     r.put("oil_drum north", 13, y, 36)
     for x in (13, 14, 15):
         r.stencil("stripes", x, y, 45)
-    tray(r, y + 2, 14, 34, 45, along="z")
+    r.tray(y + 2, 14, 34, 45, along="z")
     r.lamps(y + 2, [(15, 37), (15, 43)])
     key = "military_storage"
     r.plan(8, y, 48, """
@@ -297,7 +292,7 @@ def level_2(r: Rooms) -> None:
         r.put(what, x, y, z)
     for x, z in ((49, 47), (50, 46), (54, 46), (52, 46)):
         r.set("blood_decal", x, y, z, None)
-    tray(r, y + 2, 46, 6, 55)
+    r.tray(y + 2, 46, 6, 55)
     for x in (10, 24, 36, 41, 48):
         r.set("bunker_wall_pipes", x, y + 1, 45, "south")
     r.lamps(y + 2, [(x, 47) for x in (9, 16, 24, 34, 43, 52)], broken=[(24, 47), (52, 47)])
@@ -309,12 +304,12 @@ def level_2(r: Rooms) -> None:
         r.set("blood_decal", 29, y, z, None)
     for z in (17, 26, 36, 40):
         r.set("bunker_wall_pipes", 30, y + 1, z, "west")
-    tray(r, y + 2, 28, 8, 44, along="z")
+    r.tray(y + 2, 28, 8, 44, along="z")
     r.lamps(y + 2, [(29, z) for z in (10, 19, 28, 37, 43)], broken=[(29, 28)])
     for what, x, z in (("paper_box_stack north", 37, 16), ("oil_drum north", 40, 16), ("crate_stack north", 48, 16), ("cable_reel south", 51, 14), ("supply_pallet west", 55, 14),
                        ("supply_pallet west + crate_stack west", 55, 16), ("oil_drum west", 54, 16)):
         r.put(what, x, y, z)
-    tray(r, y + 2, 15, 31, 55)
+    r.tray(y + 2, 15, 31, 55)
     r.lamps(y + 2, [(x, 16) for x in (33, 39, 46, 52)], broken=[(52, 16)])
     for what, x, z in (("sandbag west layers=2 damaged=false", 19, 13), ("oil_drum west", 24, 11), ("oil_drum west", 25, 11)):
         r.put(what, x, y, z)
@@ -444,10 +439,10 @@ def level_3(r: Rooms) -> None:
         r.set("blood_decal", x, y, z, None)
     for x in (9, 19, 27, 33, 41, 51):
         r.set("bunker_wall_pipes", x, y + 1, 25, "south")
-    tray(r, y + 2, 26, 7, 55)
-    tray(r, y + 2, 14, 28, 45, along="z")
-    tray(r, y + 2, 45, 10, 24, along="z")
-    tray(r, y + 2, 45, 28, 52, along="z")
+    r.tray(y + 2, 26, 7, 55)
+    r.tray(y + 2, 14, 28, 45, along="z")
+    r.tray(y + 2, 45, 10, 24, along="z")
+    r.tray(y + 2, 45, 28, 52, along="z")
     r.lamps(y + 2, [(x, 27) for x in (9, 19, 26, 34, 43, 51)], broken=[(19, 27), (43, 27)])
     r.lamps(y + 2, [(15, 32), (15, 39), (15, 44)], broken=[(15, 39)])
     r.lamps(y + 2, [(46, z) for z in (12, 21, 32, 39, 46, 51)], broken=[(46, 12), (46, 39)])
@@ -477,7 +472,7 @@ def level_3(r: Rooms) -> None:
           "L": ("locker west", loot(28)), "b": "paper_box_stack north", "f": "paper_box_stack west", "p": SHELF.format("north") + " x2", "x": SHELF.format("north") + " x2"})
     for what, x, z in (("scattered_papers west", 22, 19), ("scattered_papers south", 25, 14), ("scattered_papers north", 26, 21), ("scattered_papers east", 22, 13)):
         r.put(what, x, y, z)
-    tray(r, y + 3, 11, 20, 28)
+    r.tray(y + 3, 11, 20, 28)
     r.set("soviet_gauge_panel", 28, y + 1, 12, "west", state="on")
     r.set("bunker_wall_clock", 28, y + 2, 17, "west", state="broken")
     r.set("briefing_board", 20, y + 1, 18, "east")
@@ -578,9 +573,9 @@ def level_4(r: Rooms) -> None:
         r.set("blood_decal", x, y, z, None)
     for z in (16, 24, 34, 42):
         r.set("bunker_wall_pipes", 26, y + 1, z, "east")
-    tray(r, y + 2, 27, 14, 45, along="z")
-    tray(r, y + 2, 47, 26, 52)
-    tray(r, y + 2, 12, 14, 29)
+    r.tray(y + 2, 27, 14, 45, along="z")
+    r.tray(y + 2, 47, 26, 52)
+    r.tray(y + 2, 12, 14, 29)
     r.lamps(y + 2, [(30, 48), (38, 48), (46, 48), (51, 48)], broken=[(38, 48)])
     r.lamps(y + 2, [(28, 18), (28, 26), (28, 33), (28, 41)], broken=[(28, 26)])
     r.lamps(y + 2, [(15, 13), (22, 13)], broken=[(22, 13)])
@@ -692,9 +687,9 @@ def level_5(r: Rooms) -> None:
         r.set("blood_decal", x, y, z, None)
     for x in (16, 20, 34):
         r.set("bunker_wall_pipes", x, y + 1, 44, "south")
-    tray(r, y + 2, 45, 14, 36)
-    tray(r, y + 2, 12, 29, 43, along="z")
-    tray(r, y + 2, 28, 15, 43, along="z")
+    r.tray(y + 2, 45, 14, 36)
+    r.tray(y + 2, 12, 29, 43, along="z")
+    r.tray(y + 2, 28, 15, 43, along="z")
     for x, state in ((16, "broken"), (31, "on"), (33, "on")):
         r.set("emergency_beacon", x, y + 2, 46, "north", state=state)
     r.lamps(y + 2, [(11, 33), (11, 43), (20, 46), (29, 18), (29, 25), (29, 32), (29, 40), (35, 48)], broken=[(11, 43), (29, 25), (29, 40)])
@@ -798,11 +793,3 @@ def level_5(r: Rooms) -> None:
     for x, z in ((44, 46), (44, 47), (44, 48), (48, 46), (48, 47), (48, 48), (45, 45), (46, 45), (47, 45), (45, 49), (46, 49), (47, 49)):
         r.stencil("stripes", x, y, z)
     r.lamps(y + 5, [(x, z) for x in (40, 46, 52) for z in (40, 47, 53) if (x, z) != (46, 47)])  # that one is the core's own
-
-
-def tray(r: Rooms, y: int, across: int, start: int, end: int, along: str = "x", but=()) -> None:
-    """A cable tray under the ceiling the length of a corridor, wherever nothing is in its way."""
-    for k in range(start, end + 1):
-        x, z = (k, across) if along == "x" else (across, k)
-        if k not in but and r.b.get(x, y, z)[0] == "minecraft:air":
-            r.set("bunker_cable_tray", x, y, z, "east" if along == "x" else "north")

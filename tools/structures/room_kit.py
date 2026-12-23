@@ -38,6 +38,11 @@ from nbt_writer import (
 
 LOCKED_DOORS = {"apoc_facility:armory_grate_door", "apoc_facility:vault_steel_door", "apoc_facility:blast_airlock_door"}
 FREE = {"minecraft:air", "minecraft:structure_void"}
+# What plans say often: with ``.format(facing)``, a bookshelf nothing is searched in, pallet racks, and the shop's plain shelves.
+SHELF = "steel_bookshelf {} condition=empty"
+RACK, EMPTY = "pallet_rack {} condition=loaded", "pallet_rack {} condition=empty"
+BARE, FALLEN = "industrial_shelf {} condition=empty", "industrial_shelf {} condition=collapsed"
+STOCKED = "industrial_shelf {} condition=stocked"
 # The walls a room can be faced with something else on, and the floors.
 PLAIN_WALLS = {"apoc_facility:weathered_concrete", "apoc_facility:bunker_dado_concrete"}
 PLAIN_FLOORS = {"apoc_facility:weathered_concrete", "minecraft:gray_concrete"}
@@ -166,6 +171,13 @@ class Rooms:
             if self.b.get(x, y + 1, z)[0] in AIR_LIKE:
                 self.errors.append(f"The lamp at {(x, y, z)} hangs from nothing")
             self.set(name, x, y, z, "north", state="broken" if (x, z) in broken else "off" if (x, z) in off else "on")
+
+    def tray(self, y: int, across: int, start: int, end: int, along: str = "x", but=()) -> None:
+        """A cable tray under the ceiling the length of a corridor, wherever nothing is in its way."""
+        for k in range(start, end + 1):
+            x, z = (k, across) if along == "x" else (across, k)
+            if k not in but and self.b.get(x, y, z)[0] == "minecraft:air":
+                self.set("bunker_cable_tray", x, y, z, "east" if along == "x" else "north")
 
     def floor(self, x0: int, y: int, z0: int, x1: int, z1: int, name: str) -> None:
         """Lays another floor (``y`` is the floor's own) where there is a plain one."""
