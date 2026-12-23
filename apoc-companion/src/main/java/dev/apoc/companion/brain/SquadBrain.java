@@ -618,6 +618,11 @@ public final class SquadBrain {
             Halt halt = Halt.of(l.still(now), board.anyKnown());
             halts.put(p.getUUID(), halt);
             for (Map.Entry<Order, List<CompanionEntity>> g : groups.entrySet()) standing(specs, p, l, g.getKey(), g.getValue(), halt, now);
+            // A supply trip is temporary. Fighting and casualty jobs retain priority.
+            for (CompanionEntity c : his) {
+                Job collect = orders.supplies().job(p, c, now, board.anyKnown());
+                if (collect != null) specs.add(new Spec(collect, candidate -> candidate == c ? ORDERED + 3 : Assign.CANNOT, false, null));
+            }
             // Ordered to help someone up: one goes, one covers. One held is brought round with a kit instead.
             Map<Order, List<CompanionEntity>> helps = new LinkedHashMap<>();
             for (CompanionEntity c : his) {
@@ -1808,7 +1813,7 @@ public final class SquadBrain {
                 event = switch (order.kind()) {
                     case FOLLOW -> Lines.ACK_FOLLOW;
                     case HOLD, HOLD_DOOR -> Lines.ACK_HOLD;
-                    case MOVE_TO -> Lines.ACK_MOVE;
+                    case MOVE_TO, RESUPPLY -> Lines.ACK_MOVE;
                     case REGROUP -> Lines.ACK_REGROUP;
                     case RETREAT -> Lines.ACK_RETREAT;
                     case STACK, OPEN_GO, FLASH_GO, CHARGE_GO, WALL_CHARGE, GO -> Lines.ACK_STACK;
@@ -1881,6 +1886,12 @@ public final class SquadBrain {
      * order is over.
      */
     void unreachable(CompanionEntity her, Job job, long now) {
+        if (job.kind() == Job.Kind.RESUPPLY) {
+            ServerPlayer owner = player(her.getOwnerUUID());
+            if (owner != null) Squads.orders(owner).supplies().failed(owner, her, job);
+            replan = true;
+            return;
+        }
         if (job.kind() == Job.Kind.BED) {
             ServerPlayer owner = player(her.getOwnerUUID());
             if (owner != null && Squads.orders(owner).bedDone(her.getUUID())) Speech.say(her, Lines.CANT_REACH, Map.of());

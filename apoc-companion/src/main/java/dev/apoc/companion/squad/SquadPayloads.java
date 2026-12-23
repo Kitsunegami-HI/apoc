@@ -138,7 +138,7 @@ public final class SquadPayloads {
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
         // 2: subtitles carry her recording (speech.VoiceTable).
-        PayloadRegistrar r = event.registrar("2");
+        PayloadRegistrar r = event.registrar("3");
         r.playToServer(PingPayload.TYPE, PingPayload.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer player) Squads.ping(player, p.aim());
         }));

@@ -9,6 +9,7 @@ import dev.apoc.companion.brain.Job;
 import dev.apoc.companion.brain.Leader;
 import dev.apoc.companion.brain.SquadBrain;
 import dev.apoc.companion.brain.SquadBrains;
+import dev.apoc.companion.squad.Squads;
 import dev.apoc.lib.service.MedicalApi;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -239,6 +240,11 @@ public final class Body {
             return;
         }
         care.cancel();
+        if (j.kind() == Job.Kind.RESUPPLY && her.getOwner() instanceof ServerPlayer owner
+                && Squads.orders(owner).supplies().collect(owner, her, j, brain, now)) {
+            her.getNavigation().stop();
+            return;
+        }
         // Sent to a bed: there, and down in it.
         if (j.kind() == Job.Kind.BED) {
             bed(j, now);
@@ -365,6 +371,7 @@ public final class Body {
                 };
                 view = j.halt() == Halt.WATCH || j.halt() != Halt.MOVING && high;
             }
+            case RESUPPLY -> radius = 0.5;
             case STACK -> radius = 0.5;
             case ENTER -> radius = 0.6;
             case DOOR -> {

@@ -32,6 +32,12 @@ final class Icons {
                 Draw.disc(g, x, y, s * 0.3f, c);
             }
             // A crate.
+            case SUPPLY -> {
+                Draw.rect(g, x - s - o, y - s * .72f - o, x + s + o, y + s * .72f + o, dark);
+                Draw.rect(g, x - s, y - s * .72f, x + s, y + s * .72f, c);
+                Draw.rect(g, x - s, y - s * .32f, x + s, y - s * .16f, dark);
+                Draw.rect(g, x - s * .16f, y - s * .72f, x + s * .16f, y + s * .72f, dark);
+            }
             case ITEM -> {
                 Draw.rect(g, x - s - o, y - s * 0.8f - o, x + s + o, y + s * 0.8f + o, dark);
                 Draw.rect(g, x - s, y - s * 0.8f, x + s, y + s * 0.8f, c);

@@ -21,6 +21,7 @@ final class CompatTests {
 
     @SubscribeEvent
     static void register(RegisterGameTestsEvent event) {
+        if (ModList.get().isLoaded("apoc_raid")) event.register(ResupplyGameTests.class);
         if (ModList.get().isLoaded("apoc_trade")) event.register(TruckGameTests.class);
         if (ModList.get().isLoaded("apoc_ark")) event.register(FerryGameTests.class);
         if (ModList.get().isLoaded("apoc_anomaly")) event.register(RelicGameTests.class);

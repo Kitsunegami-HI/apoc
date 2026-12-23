@@ -123,6 +123,7 @@ public final class Squads {
             case SELECT -> select(player, orders, spot.entity().getUUID().equals(orders.selected()) ? null : spot.entity());
             case HER_FOLLOW -> order(player, orders, new Order(OrderKind.FOLLOW, null, spot.entity().getUUID(), now), null);
             case HER_HOLD -> order(player, orders, new Order(OrderKind.HOLD, null, spot.entity().getUUID(), now), null);
+            case RESUPPLY -> order(player, orders, new Order(OrderKind.RESUPPLY, spot.target(), to, now), spot);
             case MOVE_THERE -> order(player, orders, new Order(OrderKind.MOVE_TO, spot.target(), to, now), spot);
             case FOCUS_FIRE -> order(player, orders, new Order(OrderKind.FOCUS_FIRE, spot.target(), to, now), spot);
             case STACK -> order(player, orders, new Order(OrderKind.STACK, spot.target(), to, now), spot);
@@ -239,7 +240,7 @@ public final class Squads {
                 Entity e = level.getEntity(aim.entity());
                 if (e == null || !e.isAlive() || e == player || e.isSpectator()) return null;
                 if (e.getBoundingBox().distanceToSqr(eye) > reach * reach) return null;
-                PingKind kind = PingKind.of(Sightings.of(player, e));
+                PingKind kind = Sightings.kind(player, e);
                 // A thing that is nothing to the squad marks the ground it stands on.
                 if (kind == PingKind.GROUND) return new Spot(kind, new Target(e.position(), e.blockPosition(), null, null), null);
                 return new Spot(kind, new Target(e.position(), null, null, e.getUUID()), e);
@@ -295,7 +296,16 @@ public final class Squads {
     // --- what an order does
 
     private static void order(ServerPlayer player, Orders orders, Order order, @Nullable Spot shown) {
-        orders.give(order);
+        if (order.kind() == OrderKind.RESUPPLY) {
+            if (shown == null || shown.entity() == null || !player.hasLineOfSight(shown.entity())) return;
+            int sent = orders.supplies().dispatch(player, shown.entity(), order.to(), order.givenAt());
+            if (sent == 0) {
+                mark(player, orders, shown, null, null, order.givenAt());
+                player.displayClientMessage(Component.translatable("apoc_companion.supply.none"), true);
+                return;
+            }
+            player.displayClientMessage(Component.translatable("apoc_companion.supply.sent", sent), true);
+        } else orders.give(order);
         NeoForge.EVENT_BUS.post(new SquadEvent.Ordered(player, order));
         if (shown != null) mark(player, orders, shown, order.kind(), order.to(), order.givenAt());
         else toSquad(player, new SquadPayloads.NotePayload(player.getUUID(), player.getGameProfile().getName(), Optional.of(order.kind()),
@@ -394,7 +404,10 @@ public final class Squads {
     @SubscribeEvent
     static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         Orders orders = ORDERS.get(event.getEntity().getUUID());
-        if (orders != null) orders.clearPing();
+        if (orders != null) {
+            orders.clearPing();
+            orders.supplies().cancel(null);
+        }
     }
 
     /** The orders belong to the server that kept them: a single player client keeps running after it stops. */

@@ -48,7 +48,8 @@ public enum WheelEntry {
     MARK,
     FREE_FIRE,
     ON_MY_LEAD,
-    HOLD_FIRE;
+    HOLD_FIRE,
+    RESUPPLY;
 
     /** Whether it can be given: all can now (breaching was greyed until phase 2 came). */
     public boolean enabled() {

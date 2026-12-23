@@ -68,7 +68,7 @@ final class Aiming {
             }
         }
         if (hit != null) {
-            PingKind kind = PingKind.of(Sightings.of(player, hit));
+            PingKind kind = Sightings.kind(player, hit);
             return new Aimed(Aim.entity(hit.getId(), hitAt, look), kind, hit, hit.position());
         }
         if (block.getType() == HitResult.Type.BLOCK) {

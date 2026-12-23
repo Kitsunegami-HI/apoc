@@ -37,6 +37,14 @@ class WheelTest {
     }
 
     @Test
+    void aSupplyPodOffersOneTripOrJustAMark() {
+        assertEquals(dev.apoc.companion.squad.OrderKind.RESUPPLY, PingKind.SUPPLY.defaultOrder());
+        assertEquals(WheelEntry.RESUPPLY, Wheel.slots(PingKind.SUPPLY)[Wheel.MAIN]);
+        assertTrue(Wheel.offers(PingKind.SUPPLY, WheelEntry.MARK));
+        for (PingKind kind : PingKind.values()) assertEquals(kind == PingKind.SUPPLY, Wheel.offers(kind, WheelEntry.RESUPPLY));
+    }
+
+    @Test
     void markOnlyWheneverThereIsSomethingToMark() {
         for (PingKind kind : PingKind.values()) {
             assertEquals(kind != PingKind.NOTHING, Wheel.offers(kind, WheelEntry.MARK), kind.toString());
