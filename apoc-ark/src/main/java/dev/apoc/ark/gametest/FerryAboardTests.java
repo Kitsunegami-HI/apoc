@@ -358,7 +358,7 @@ public final class FerryAboardTests {
                 .thenSucceed();
     }
 
-    /** A pickup takes those who go with whom it takes: they sit in it too as it flies off, those on the pad near him. */
+    /** A pickup takes those who go with whom it takes: they sit in it too as it flies off, down to the last of a file behind him. */
     @GameTest(template = ROOM, timeoutTicks = 200)
     public static void aPickupSeatsCompanionsToo(GameTestHelper h) {
         FerryHullTests.Scene s = FerryHullTests.Scene.call(h, Direction.NORTH, 0);
@@ -366,11 +366,12 @@ public final class FerryAboardTests {
                 .thenExecuteAfter(DOWN, () -> {
                     s.put(0, 1, 0);
                     ServerPlayer player = s.player();
-                    Wolf near = wolf(player, BlockPos.containing(s.place(3, 0, 0))), far = wolf(player, BlockPos.containing(s.place(0, 0, 12)));
+                    Wolf near = wolf(player, BlockPos.containing(s.place(3, 0, 0))), last = wolf(player, BlockPos.containing(s.place(0, 0, 17))), far = wolf(player, BlockPos.containing(s.place(0, 0, 23)));
                     NeoForge.EVENT_BUS.post(new PickupEvent.Leaving(h.getLevel(), s.pad(), List.of(player)));
                     h.assertTrue(CraftCabin.get().takenAlong(player) && CraftCabin.get().takenAlong(near), "he and his companion do not sit in it");
-                    h.assertFalse(far.isPassenger(), "one twelve blocks off sits in it");
-                    for (Wolf w : List.of(near, far)) {
+                    h.assertTrue(CraftCabin.get().takenAlong(last), "the last of the file, seventeen blocks off, does not sit in it");
+                    h.assertFalse(far.isPassenger(), "one twenty-three blocks off sits in it");
+                    for (Wolf w : List.of(near, last, far)) {
                         StandInDuty.hire(w, null);
                         w.discard();
                     }
