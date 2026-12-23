@@ -11,6 +11,7 @@ import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.compat.guns.MagazineLoot;
 import dev.apoc.raid.loot.LootByValue;
 import dev.apoc.raid.loot.LootPool;
+import dev.apoc.raid.supply.PodAccess;
 import dev.apoc.raid.supply.SupplyKit;
 import java.util.Collections;
 import java.util.List;
@@ -50,6 +51,43 @@ public final class SupplyGunGameTests {
     private static <T> Optional<ResourceLocation> in(ItemStack magazine, DataComponentType<T> loaded) {
         JsonObject first = loaded.codecOrThrow().encodeStart(JsonOps.INSTANCE, magazine.get(loaded)).getOrThrow().getAsJsonArray().get(0).getAsJsonObject();
         return first.has("round") ? Optional.of(ResourceLocation.parse(first.get("round").getAsString())) : Optional.empty();
+    }
+
+    /**
+     * An SMG and a pistol of one calibre take different magazines. A companion with both has use for either's, whichever she
+     * has in hand; one with the pistol alone has none for the SMG's; and it does not matter what is in them.
+     */
+    @GameTest(templateNamespace = GunModTests.NAMESPACE, template = "gametest/empty")
+    public static void herSidearmLosesHerNoMagazines(GameTestHelper h) {
+        Map<String, ItemStack> guns = new TreeMap<>();
+        for (LootPool pool : LootPool.LOADER.entries().values()) {
+            for (LootPool.Entry entry : pool.items()) {
+                IGun gun = IGun.getIGunOrNull(entry.item());
+                if (gun != null) guns.put(gun.getGunId(entry.item()).toString(), entry.item());
+            }
+        }
+        ItemStack smg = guns.get("tacz:hk_mp5a5"), pistol = guns.get("tacz:glock_17");
+        h.assertTrue(smg != null && pistol != null && ammo(smg).equals(ammo(pistol)), "this test is for an SMG and a pistol of one calibre: " + guns.keySet());
+        ItemStack round = LootByValue.round(smg), special = round.copy();
+        GunRounds.get().mark(special, ResourceLocation.fromNamespaceAndPath("apoc_guns", "armor_piercing"));
+        h.assertFalse(ItemStack.isSameItemSameComponents(round, special), "there is no such round for it");
+        ItemStack smgs = LootByValue.magazine(smg, round), pistols = LootByValue.magazine(pistol, round);
+        h.assertTrue(!smgs.isEmpty() && !pistols.isEmpty() && !MagazineGameTests.which(smgs).equals(MagazineGameTests.which(pistols)), "they take the same magazines");
+        Husk her = GunModTests.gunner(h);
+        try {
+            her.setItemInHand(InteractionHand.MAIN_HAND, pistol.copy());
+            h.assertTrue(PodAccess.takes(her, pistols, round) && PodAccess.takes(her, round, round), "her pistol does not take its own");
+            h.assertFalse(PodAccess.takes(her, smgs, round), "her pistol takes the SMG's magazines");
+            her.setItemInHand(InteractionHand.OFF_HAND, smg.copy());
+            h.assertTrue(PodAccess.takes(her, pistols, round) && PodAccess.takes(her, smgs, round), "with her pistol in hand, the SMG's magazines are not for her");
+            h.assertTrue(PodAccess.takes(her, LootByValue.magazine(smg, special), round) && PodAccess.takes(her, special, round), "special rounds are not for her");
+            her.setItemInHand(InteractionHand.MAIN_HAND, smg.copy());
+            her.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+            h.assertFalse(PodAccess.takes(her, pistols, round), "her SMG takes the pistol's magazines");
+        } finally {
+            her.discard();
+        }
+        h.succeed();
     }
 
     /**

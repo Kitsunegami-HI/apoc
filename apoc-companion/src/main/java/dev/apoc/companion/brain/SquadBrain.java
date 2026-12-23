@@ -168,6 +168,8 @@ public final class SquadBrain {
     private final Map<String, Vec3> holds = new HashMap<>();
     private final java.util.Set<String> heldNow = new java.util.HashSet<>();
     private final Map<UUID, Order> lastStanding = new HashMap<>(), lastHelp = new HashMap<>();
+    /** The last supply trip each took up (its job's key): going on with it is nothing new to her. */
+    private final Map<UUID, String> lastTrip = new HashMap<>();
     private final Map<UUID, Halt> lastHalt = new HashMap<>();
     private final Map<UUID, Answer> answers = new LinkedHashMap<>();
     final List<Scheduled> lines = new ArrayList<>();
@@ -618,6 +620,11 @@ public final class SquadBrain {
             Halt halt = Halt.of(l.still(now), board.anyKnown());
             halts.put(p.getUUID(), halt);
             for (Map.Entry<Order, List<CompanionEntity>> g : groups.entrySet()) standing(specs, p, l, g.getKey(), g.getValue(), halt, now);
+            // A supply trip is temporary. Fighting and casualty jobs retain priority.
+            for (CompanionEntity c : his) {
+                Job collect = orders.supplies().job(p, c, now, board.anyKnown());
+                if (collect != null) specs.add(new Spec(collect, candidate -> candidate == c ? ORDERED + 3 : Assign.CANNOT, false, null));
+            }
             // Ordered to help someone up: one goes, one covers. One held is brought round with a kit instead.
             Map<Order, List<CompanionEntity>> helps = new LinkedHashMap<>();
             for (CompanionEntity c : his) {
@@ -720,7 +727,8 @@ public final class SquadBrain {
             if (a != null) before.put(c.getUUID(), a.now(now));
             Order standing = player(c.getOwnerUUID()) == null ? null : Squads.orders(c.getOwnerUUID()).standing(c.getUUID());
             Order help = player(c.getOwnerUUID()) == null ? null : Squads.orders(c.getOwnerUUID()).help(c.getUUID());
-            boolean heard = a != null && (standing != null && !standing.equals(lastStanding.get(c.getUUID())) || help != null && !help.equals(lastHelp.get(c.getUUID())));
+            boolean heard = a != null && (standing != null && !standing.equals(lastStanding.get(c.getUUID())) || help != null && !help.equals(lastHelp.get(c.getUUID()))
+                    || job.kind() == Job.Kind.RESUPPLY && !job.key().equals(lastTrip.get(c.getUUID())));
             Halt was = lastHalt.get(c.getUUID());
             boolean gettingUp = job.kind() == Job.Kind.FORMATION && job.halt() == Halt.MOVING && was != null && was.halted();
             if (a == null) {
@@ -742,6 +750,7 @@ public final class SquadBrain {
             if (standing != null) lastStanding.put(c.getUUID(), standing);
             if (help != null) lastHelp.put(c.getUUID(), help);
             else lastHelp.remove(c.getUUID());
+            if (job.kind() == Job.Kind.RESUPPLY) lastTrip.put(c.getUUID(), job.key());
             lastHalt.put(c.getUUID(), job.kind() == Job.Kind.FORMATION ? job.halt() : Halt.MOVING);
             // Her watch is the way she watched before she saw to anyone: hers to hand over as she treats herself.
             if (!caring(job)) board.watched.put(c.getUUID(), job.yaw());
@@ -1775,9 +1784,12 @@ public final class SquadBrain {
     void heard(ServerPlayer leader, @Nullable Order order, @Nullable Engagement engagement) {
         answers.put(leader.getUUID(), new Answer(leader.getUUID(), order, engagement));
         if (order != null) {
-            given.put(leader.getUUID(), new Given(leader.position(), leader.getYRot()));
+            // What those who hold and watch go by: another kind of order in between turns none of them round.
+            if (order.kind().slot() == OrderKind.Slot.STANDING) given.put(leader.getUUID(), new Given(leader.position(), leader.getYRot()));
             for (CompanionEntity c : members) {
                 if (!leader.getUUID().equals(c.getOwnerUUID()) || order.to() != null && !order.to().equals(c.getUUID()) || !c.lyingAwake()) continue;
+                // To a supply pod only those go who have something there: the rest lie on.
+                if (order.kind() == OrderKind.RESUPPLY && !Squads.orders(leader).supplies().going(c.getUUID())) continue;
                 CompanionEntity.InBed in = c.bed();
                 Beds.Bed there = order.kind() == OrderKind.LIE_DOWN && order.target() != null && order.target().block() != null
                         ? Beds.at(level, order.target().block()) : null;
@@ -1808,11 +1820,19 @@ public final class SquadBrain {
                 Order order = answer.order();
                 UUID to = order.to();
                 List<CompanionEntity> bound = to == null ? his : his.stream().filter(c -> c.getUUID().equals(to)).toList();
+                // Sent to a supply pod, one of those who go says so; nobody, if they are held up.
+                if (order.kind() == OrderKind.RESUPPLY) {
+                    List<CompanionEntity> all = bound;
+                    bound = new ArrayList<>();
+                    for (int m = 0; m < able.size(); m++) {
+                        if (chosen[m] >= 0 && specs.get(chosen[m]).job().kind() == Job.Kind.RESUPPLY && all.contains(able.get(m))) bound.add(able.get(m));
+                    }
+                }
                 if (bound.isEmpty()) continue;
                 event = switch (order.kind()) {
                     case FOLLOW -> Lines.ACK_FOLLOW;
                     case HOLD, HOLD_DOOR -> Lines.ACK_HOLD;
-                    case MOVE_TO -> Lines.ACK_MOVE;
+                    case MOVE_TO, RESUPPLY -> Lines.ACK_MOVE;
                     case REGROUP -> Lines.ACK_REGROUP;
                     case RETREAT -> Lines.ACK_RETREAT;
                     case STACK, OPEN_GO, FLASH_GO, CHARGE_GO, WALL_CHARGE, GO -> Lines.ACK_STACK;
@@ -1885,6 +1905,12 @@ public final class SquadBrain {
      * order is over.
      */
     void unreachable(CompanionEntity her, Job job, long now) {
+        if (job.kind() == Job.Kind.RESUPPLY) {
+            ServerPlayer owner = player(her.getOwnerUUID());
+            if (owner != null) Squads.orders(owner).supplies().failed(owner, her, job);
+            replan = true;
+            return;
+        }
         if (job.kind() == Job.Kind.BED) {
             ServerPlayer owner = player(her.getOwnerUUID());
             if (owner != null && Squads.orders(owner).bedDone(her.getUUID())) Speech.say(her, Lines.CANT_REACH, Map.of());

@@ -71,7 +71,9 @@ public final class TestMedical implements MedicalApi {
 
     @SubscribeEvent
     static void onConstruct(FMLConstructModEvent event) {
-        if (!ModList.get().isLoaded("apoc_medical")) ApocServices.provide(MedicalApi.KEY, new TestMedical(), ApocCompanion.MODID);
+        // The joint supply-pod test also has raid's medical stand-in.
+        if (!ModList.get().isLoaded("apoc_medical") && !ModList.get().isLoaded("apoc_raid"))
+            ApocServices.provide(MedicalApi.KEY, new TestMedical(), ApocCompanion.MODID);
     }
 
     /** Hurts {@code entity}, so that paper treats it, or heals it (for the dev scenes). */

@@ -43,7 +43,9 @@ public enum OrderKind {
      * The word to go in (进), on a door or wall they are stacked on: kept in no slot, it moves on the breach under way
      * ({@link SquadEvent.Word}).
      */
-    GO(Slot.WORD);
+    GO(Slot.WORD),
+    /** Dispatch one collection trip, leaving the standing order in place. */
+    RESUPPLY(Slot.WORD);
 
     /**
      * What an order is about: where to be, whom to shoot first, whom to help up, which bed to lie down in; or a word that is

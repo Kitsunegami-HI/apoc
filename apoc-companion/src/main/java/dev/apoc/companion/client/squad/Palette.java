@@ -20,6 +20,7 @@ final class Palette {
             case MINE -> MINE;
             case FRIEND -> FRIEND;
             case ITEM -> ITEM;
+            case SUPPLY -> 0xFF6BE6B5;
             case DOOR -> DOOR;
             case BED -> BED;
             case GROUND -> GROUND;

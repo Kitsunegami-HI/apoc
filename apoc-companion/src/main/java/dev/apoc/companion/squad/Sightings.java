@@ -1,6 +1,7 @@
 package dev.apoc.companion.squad;
 
 import dev.apoc.lib.service.MedicalApi;
+import dev.apoc.lib.service.SupplyPod;
 import dev.apoc.lib.tag.ApocTags;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -28,6 +29,11 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
  */
 public final class Sightings {
     private Sightings() {}
+
+    /** Client preview and authoritative server resolution use the same pod recognition. */
+    public static PingKind kind(Player viewer, Entity entity) {
+        return SupplyPod.get().landed(entity) ? PingKind.SUPPLY : PingKind.of(of(viewer, entity));
+    }
 
     /** What {@code viewer} sees in {@code e}. */
     public static Seen of(Player viewer, Entity e) {

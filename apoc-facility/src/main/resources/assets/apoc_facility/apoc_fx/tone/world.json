@@ -1,0 +1,18 @@
+{
+  "sprites": [
+    {"namespaces": ["minecraft", "biomesoplenty"],
+     "paths": "block/(water_.*|.*lava.*|(soul_)?fire_[01]|(soul_)?campfire_fire|.*(torch|lantern|glow|lamp_on|_lit|_on|_portal|froglight|bloom|_active).*|magma|shroomlight|beacon|end_rod|end_portal_frame_eye|destroy_stage_.*|redstone_dust_.*|conduit)"},
+    {"namespaces": ["minecraft", "biomesoplenty"],
+     "paths": "block/.*_ore", "tone": {"saturation": 0.8, "multiply": [0.93, 0.93, 0.93]}},
+    {"namespaces": ["minecraft", "biomesoplenty"],
+     "paths": "(block|entity/(chest|bed|shulker|signs))/.*", "tone": {"saturation": 0.6, "multiply": [0.93, 0.93, 0.93]}}
+  ],
+  "biome": {
+    "grass": {"saturation": 0.45, "multiply": [1.02, 0.96, 0.93]},
+    "foliage": {"saturation": 0.45, "multiply": [1.08, 1.02, 1.12]},
+    "water": {"saturation": 0.3, "multiply": [0.84, 1.02, 0.8]},
+    "water_fog": {"saturation": 0.3, "multiply": [0.74, 0.9, 0.68]},
+    "sky": {"saturation": 0.75, "multiply": [1.03, 1.03, 1.0]},
+    "fog": {"saturation": 0.75, "multiply": [1.0, 1.0, 1.0]}
+  }
+}

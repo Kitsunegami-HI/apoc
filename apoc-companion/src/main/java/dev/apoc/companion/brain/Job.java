@@ -104,7 +104,9 @@ public record Job(Kind kind, String key, @Nullable UUID leader, Vec3 anchor, flo
          */
         BED,
         /** Off duty, or with no one to follow: stay where she is. */
-        STAY;
+        STAY,
+        /** Approach a marked pod to collect the assigned portion, then resume the standing job. */
+        RESUPPLY;
 
         /** Whether it is fought out by her fighting body ({@code body.Fight}): a position in a fight, a bound back, a drag. */
         public boolean fighting() {

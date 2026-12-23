@@ -4,10 +4,14 @@ import dev.apoc.lib.service.CompanionQuery;
 import dev.apoc.lib.service.GunRounds;
 import dev.apoc.lib.service.SquadView;
 import dev.apoc.raid.Worn;
+import dev.apoc.raid.compat.guns.MagazineLoot;
 import dev.apoc.raid.loot.LootByValue;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -40,21 +44,44 @@ final class SupplyAmmo {
         return all;
     }
 
-    /** What {@code who} has on them to shoot with, in hand, in the inventory, the rig or the backpack: one for each kind of ammunition. */
-    static List<ItemStack> guns(LivingEntity who) {
+    /** Everything {@code who} has on them to shoot with: in hand first, then in the inventory, the rig and the backpack. */
+    static List<ItemStack> carried(LivingEntity who) {
         List<ItemStack> all = new ArrayList<>(List.of(who.getMainHandItem(), who.getOffhandItem()));
         if (who instanceof Player player) all.addAll(player.getInventory().items);
         else add(all, who.getCapability(Capabilities.ItemHandler.ENTITY));
         add(all, Worn.query().carried(who));
+        all.removeIf(stack -> round(stack).isEmpty());
+        return all;
+    }
+
+    /** What the ark buys ammunition for: of what {@code who} {@linkplain #carried carries}, one gun for each kind of ammunition. */
+    static List<ItemStack> guns(LivingEntity who) {
         List<ItemStack> guns = new ArrayList<>(), fed = new ArrayList<>();
-        for (ItemStack gun : all) {
+        for (ItemStack gun : carried(who)) {
             ItemStack round = round(gun);
-            if (round.isEmpty() || fed.stream().anyMatch(other -> ItemStack.isSameItemSameComponents(other, round))) continue;
+            if (fed.stream().anyMatch(other -> ItemStack.isSameItemSameComponents(other, round))) continue;
             guns.add(gun);
             fed.add(round);
             if (guns.size() == GUNS) break;
         }
         return guns;
+    }
+
+    /**
+     * Whether one of {@code guns} takes {@code ammo}, bought for a gun that fires {@code round} ordinarily: a round of its
+     * calibre, or a magazine of its own kind, whatever is in it.
+     */
+    static boolean takes(List<ItemStack> guns, ItemStack ammo, ItemStack round) {
+        for (ItemStack gun : guns) {
+            if (!ItemStack.isSameItemSameComponents(round, round(gun))) continue;
+            if (LootByValue.holds(ammo) == 0) return true;
+            ItemStack magazine = LootByValue.magazine(gun, round);
+            if (magazine.isEmpty() || !magazine.is(ammo.getItem())) continue;
+            // apoc-guns uses one item for different magazine families. Ignore the loaded round variant.
+            DataComponentType<?> which = BuiltInRegistries.DATA_COMPONENT_TYPE.get(MagazineLoot.MAGAZINE);
+            if (which == null || Objects.equals(magazine.get(which), ammo.get(which))) return true;
+        }
+        return false;
     }
 
     private static void add(List<ItemStack> all, IItemHandler from) {

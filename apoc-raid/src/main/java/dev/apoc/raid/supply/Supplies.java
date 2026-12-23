@@ -297,7 +297,7 @@ public final class Supplies {
         refresh(player.server, all, RaidConfig.supplies());
         Drop drop = all.add(SupplyCrate.Kind.ARK, player.level().dimension(), player.blockPosition(), rules.radius(), kit);
         drop.call();
-        drop.cargo().addAll(of.fill(SupplyAmmo.squad(player), rules.spread(), player.getRandom()));
+        drop.cargo().addAll(of.pack(SupplyAmmo.squad(player), rules.spread(), player.getRandom(), drop.manifest));
         all.setDirty();
         return drop;
     }

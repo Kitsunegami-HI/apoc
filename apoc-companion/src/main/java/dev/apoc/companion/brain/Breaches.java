@@ -622,9 +622,7 @@ final class Breaches {
         if (b.quietSince == Long.MIN_VALUE / 2) b.quietSince = now;
         // Quiet a good while all the same (a corner she cannot quite get to, say): the room is called clear.
         if (now - b.quietSince >= QUIET_MOST) {
-            CompanionEntity caller = first(b, group);
-            if (caller != null) Signals.say(caller, Lines.ROOM_CLEAR, Map.of(), Signals.Signal.REGROUP);
-            b.clear = true;
+            callClear(b, group);
             return;
         }
         boolean sides = true;
@@ -642,9 +640,14 @@ final class Breaches {
             b.sides.add(e.getKey());
         }
         if (!sides || now - b.inAt < ROOM_AFTER || now - b.quietSince < SIDE_AFTER) return;
+        callClear(b, group);
+    }
+
+    private static void callClear(Breach b, List<CompanionEntity> group) {
+        b.clear = true;
         CompanionEntity caller = first(b, group);
         if (caller != null) Signals.say(caller, Lines.ROOM_CLEAR, Map.of(), Signals.Signal.REGROUP);
-        b.clear = true;
+        RoomMarker.toss(b, group, caller);
     }
 
     /**
@@ -815,7 +818,11 @@ final class Breaches {
                 job = new Job(Job.Kind.STACK, key + "stack|" + place.asLong() + "|" + id, pid, spot, SquadBrain.yawOf(spot, doorMiddle), null, null, false, Halt.MOVING, true);
             }
             Job mine = job;
-            specs.add(new SquadBrain.Spec(mine, other -> other == c ? SquadBrain.ORDERED + 2 : Assign.CANNOT, true, null));
+            // The word given, what she is to do at the door comes before a supply trip she is on (not before covering her player
+            // whose gun is jammed), and so does getting out of the way of the charge she has set off.
+            boolean first = w != null ? w.task() != Breach.Task.PLACE : b.phase == Breach.Phase.BLAST && id.equals(b.placer);
+            double weight = SquadBrain.ORDERED + (first ? 3.5 : 2);
+            specs.add(new SquadBrain.Spec(mine, other -> other == c ? weight : Assign.CANNOT, true, null));
         }
     }
 
