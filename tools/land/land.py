@@ -114,14 +114,14 @@ LOOKS = {
         trees=[stand("dead", 9, .6, 3, 10, rest=.06, wide=64, trunk=CHARRED), stand("stump", 7, .3, 1, 2, trunk=CHARRED), stand("log", 12, .3, 2, 5, trunk=CHARRED)]),
 }
 
-# What the game strews on those lands and is not to come any more: its bright trees, flowers and grass, and its wells.
+# What the game strews on those lands and is not to come any more: its bright trees, flowers and grass, its wells and mossy rocks.
 STRIP = """patch_tall_grass patch_tall_grass_2 patch_sunflower trees_plains flower_plains patch_grass_plain flower_meadow trees_meadow trees_savanna
 flower_warm patch_grass_savanna trees_windswept_savanna flower_default patch_grass_normal mushroom_island_vegetation forest_flowers trees_birch_and_oak
 patch_grass_forest trees_birch flower_cherry trees_cherry patch_large_fern trees_taiga patch_grass_taiga_2 patch_grass_taiga patch_berry_common
 patch_dead_bush trees_old_growth_pine_taiga trees_old_growth_spruce_taiga trees_windswept_forest patch_grass_badlands dark_forest_vegetation birch_tall
 flower_forest_flowers trees_flower_forest flower_flower_forest bamboo_light trees_jungle patch_grass_jungle vines patch_melon trees_sparse_jungle
 patch_melon_sparse bamboo bamboo_vegetation trees_swamp flower_swamp trees_mangrove patch_dead_bush_2 patch_cactus_desert patch_dead_bush_badlands
-patch_cactus_decorated trees_badlands patch_pumpkin patch_waterlily desert_well""".split()
+patch_cactus_decorated trees_badlands patch_pumpkin patch_waterlily desert_well forest_rock seagrass_swamp""".split()
 
 EARTH = "grass_block calcite dirt coarse_dirt podzol mycelium rooted_dirt mud muddy_mangrove_roots sand red_sand sandstone red_sandstone #terracotta".split()
 GROUND = ["town_turf", "town_soil", "ash_ground", "burnt_soil", "cracked_mud"] + ["minecraft:" + b for b in "grass_block dirt coarse_dirt podzol gravel tuff packed_mud mud".split()]

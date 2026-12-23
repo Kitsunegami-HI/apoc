@@ -55,6 +55,8 @@
     "minecraft:trees_badlands",
     "minecraft:patch_pumpkin",
     "minecraft:patch_waterlily",
-    "minecraft:desert_well"
+    "minecraft:desert_well",
+    "minecraft:forest_rock",
+    "minecraft:seagrass_swamp"
   ]
 }
