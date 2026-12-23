@@ -142,19 +142,19 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
     ).apply(i, Look::new));
 
     /** Which look each place of a level has. For one chunk's turn; two sorts of land go over into each other in tongues, not along a line. */
-    static final class Here {
+    public static final class Here {
         private static final int BLEND = 9;
         private final WorldGenLevel level;
         private final List<Look> looks;
         private final Map<Holder<Biome>, Optional<Look>> known = new HashMap<>();
 
-        Here(WorldGenLevel level) {
+        public Here(WorldGenLevel level) {
             this.level = level;
             this.looks = level.registryAccess().registryOrThrow(KEY).stream().toList();
         }
 
         /** That of the column whose top is at {@code y}; null if the land there is not ours. */
-        Look at(int x, int y, int z) {
+        public Look at(int x, int y, int z) {
             long seed = level.getSeed();
             int bx = x + Math.round((Patches.waves(seed + 71, x, z, 7) - 0.5f) * 2 * BLEND), bz = z + Math.round((Patches.waves(seed + 73, x, z, 7) - 0.5f) * 2 * BLEND);
             Holder<Biome> biome = level.getNoiseBiome(QuartPos.fromBlock(bx), QuartPos.fromBlock(y), QuartPos.fromBlock(bz));

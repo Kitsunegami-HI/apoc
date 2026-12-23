@@ -20,6 +20,9 @@ import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
 final class StandInTowns implements TownQuery {
     /** Asked while chunks are made, on their threads. */
     static volatile Predicate<ChunkPos> land = chunk -> false;
+    /** The same and highways, as asked of a generator before there is a chunk; of the generator of {@link TestLand#PLACES} alone. */
+    static volatile Predicate<ChunkPos> planned = chunk -> false, roads = chunk -> false;
+    static volatile ChunkGenerator in;
 
     private StandInTowns() {}
 
@@ -35,7 +38,12 @@ final class StandInTowns implements TownQuery {
 
     @Override
     public boolean isTown(ChunkGenerator generator, ChunkPos chunk) {
-        return false;
+        return generator == in && planned.test(chunk);
+    }
+
+    @Override
+    public boolean isRoad(ChunkGenerator generator, ChunkPos chunk) {
+        return generator == in && roads.test(chunk);
     }
 
     @Override

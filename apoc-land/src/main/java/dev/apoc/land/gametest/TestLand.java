@@ -37,8 +37,8 @@ import net.minecraft.world.level.storage.WorldData;
  * is generated there is what a player would find. (As in apoc-city; mods do not use each other's classes.)
  */
 final class TestLand {
-    /** Two that are the same land, to be made in different orders; and one with towns in it ({@link StandInTowns}). */
-    static final ResourceKey<Level> ONE = key("one"), OTHER = key("other"), TOWNS = key("towns");
+    /** Two that are the same land, to be made in different orders; one with towns in it ({@link StandInTowns}); and two more with the tests' own places ({@link TestPlaces}). */
+    static final ResourceKey<Level> ONE = key("one"), OTHER = key("other"), TOWNS = key("towns"), PLACES = key("places"), PLACES_OTHER = key("places_other");
 
     private TestLand() {}
 

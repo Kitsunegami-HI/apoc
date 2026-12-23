@@ -22,7 +22,7 @@ final class Quick extends NoiseBasedChunkGenerator {
 
     /** The generator of {@code source} so, if it is one of noise; else itself. */
     static ChunkGenerator of(Source source) {
-        return source.generator() instanceof NoiseBasedChunkGenerator noise ? new Quick(noise, new Heights(source, noise)) : source.generator();
+        return source.generator() instanceof NoiseBasedChunkGenerator noise ? new Quick(noise, source.known()) : source.generator();
     }
 
     @Override

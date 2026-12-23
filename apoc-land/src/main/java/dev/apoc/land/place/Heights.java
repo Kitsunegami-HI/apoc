@@ -28,14 +28,18 @@ import net.minecraft.world.level.levelgen.structure.pools.JigsawJunction;
 /**
  * How high the land is, as {@code NoiseBasedChunkGenerator.getBaseHeight} says it before there are chunks, for a tenth of its
  * time or less. The game works out a column from the top of the world to its bottom each time it is asked, 1.5 ms; here it is
- * only the few cells round the surface, and their corners are kept for the next column. For one thread: whoever looks for
- * something makes his own.
+ * only the few cells round the surface, and their corners are kept for the next column. For one thread, and dear to make: each
+ * keeps its own.
  */
 final class Heights {
     /** Under this much of the density without its noise nothing is solid, whatever the noise; and from this much of it on the game takes it for the top of the land. */
-    private static final double AIR = -2.2, TOP = 0.390625;
+    private static final double AIR = -1.7, TOP = 0.390625;
     /** The least density there is in the thinnest caves. */
     private static final double THIN = -0.1;
+    /** Water in the land, and so the walls round it, comes no higher over what the game takes for its top; and where that is so deep all over it is the sea's. */
+    private static final int WALL = 3, DEEP = 16;
+    /** So many columns are kept at least. */
+    private static final int MUCH = 8192;
     /** Where the land is jagged peaks stand so much higher than that knows of. */
     private static final int JAGGED = 96;
 
@@ -50,14 +54,14 @@ final class Heights {
     private final Aquifer.FluidPicker seas;
     private final NoiseChunk tellsTop;
 
-    Heights(Source source, NoiseBasedChunkGenerator generator) {
+    Heights(RandomState noise, NoiseBasedChunkGenerator generator) {
         NoiseGeneratorSettings settings = generator.generatorSettings().value();
         wide = settings.noiseSettings().getCellWidth();
         high = settings.noiseSettings().getCellHeight();
         sea = settings.seaLevel();
         bottom = settings.noiseSettings().minY();
         top = bottom + settings.noiseSettings().height();
-        noise = source.noise();
+        this.noise = noise;
         router = noise.router();
         density = router.finalDensity().mapAll(this::kept);
         smooth = router.initialDensityWithoutJaggedness().mapAll(this::kept);
@@ -72,11 +76,11 @@ final class Heights {
         };
     }
 
-    /** The first air or water over the ground. */
+    /** The first air or water over the ground; in deep water a wall between two waters is not looked for. */
     int floor(int x, int z) {
         return floors.computeIfAbsent(ChunkPos.asLong(x, z), k -> {
-            int floor = dig(x, z);
-            return first(x, z, Math.max(sea - 1, top(x, z) + high), floor, true);
+            int floor = dig(x, z), top = top(x, z);
+            return top < sea - DEEP ? floor : first(x, z, Math.max(sea - 1, top) + WALL, floor, true);
         });
     }
 
@@ -84,7 +88,7 @@ final class Heights {
     int surface(int x, int z) {
         return surfaces.computeIfAbsent(ChunkPos.asLong(x, z), k -> {
             int floor = floor(x, z);
-            return floor >= sea ? floor : first(x, z, sea - 1, floor, false);
+            return floor >= sea ? floor : top(x, z) < sea - DEEP ? sea : first(x, z, sea - 1, floor, false);
         });
     }
 
@@ -99,6 +103,18 @@ final class Heights {
 
     private Aquifer water(int x, int z) {
         return waters.computeIfAbsent(ChunkPos.asLong(x >> 4, z >> 4), k -> tellsTop == null ? Aquifer.createDisabled(seas) : Aquifer.create(tellsTop, new ChunkPos(k), router, noise.aquiferRandom(), bottom, top - bottom, seas));
+    }
+
+    /** Forgets what it was asked, if that is much. */
+    void clear() {
+        if (floors.size() < MUCH) return;
+        floors.clear();
+        surfaces.clear();
+        tops.clear();
+        waters.clear();
+        mine.values().forEach(f -> {
+            if (f instanceof Kept kept) kept.clear();
+        });
     }
 
     /** What the climate alone says of the height, near enough to begin with. */
@@ -149,9 +165,14 @@ final class Heights {
 
     private abstract static class Kept implements DensityFunction.SimpleFunction {
         final DensityFunction of;
+        final Long2DoubleOpenHashMap known = new Long2DoubleOpenHashMap();
 
         Kept(DensityFunction of) {
             this.of = of;
+        }
+
+        void clear() {
+            known.clear();
         }
 
         @Override
@@ -171,8 +192,6 @@ final class Heights {
     }
 
     private final class Corners extends Kept {
-        private final Long2DoubleOpenHashMap known = new Long2DoubleOpenHashMap();
-
         Corners(DensityFunction of) {
             super(of);
         }
@@ -202,8 +221,6 @@ final class Heights {
     }
 
     private static final class Flat extends Kept {
-        private final Long2DoubleOpenHashMap known = new Long2DoubleOpenHashMap();
-
         Flat(DensityFunction of) {
             super(of);
         }

@@ -4,9 +4,8 @@ import java.util.function.IntBinaryOperator;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 
-/** The land as the noise of its world has it, before a chunk of it is made: before caves are cut, and with nothing on it. Heights are of the highest block there. For one thread, as it keeps what it was asked. */
+/** The land as the noise of its world has it, before a chunk of it is made: before caves are cut, and with nothing on it. Heights are of the highest block there. For the thread that asked for it, which keeps what it was told. */
 public interface Ground {
     /** The highest block of the ground, be it under water. */
     int floor(int x, int z);
@@ -24,9 +23,12 @@ public interface Ground {
     /** The height by the climate alone, for next to nothing: in nine of ten columns the floor is from 3 lower to 8 higher. */
     int about(int x, int z);
 
+    /** The highest block of the sea. */
+    int sea();
+
     /** That of a world. */
     static Ground of(Source source) {
-        Heights heights = source.generator() instanceof NoiseBasedChunkGenerator noise ? new Heights(source, noise) : null;
+        Heights heights = source.known();
         return new Ground() {
             @Override
             public int floor(int x, int z) {
@@ -46,6 +48,11 @@ public interface Ground {
             @Override
             public int about(int x, int z) {
                 return heights != null ? Heights.about(source.noise().router(), x, z) - 1 : floor(x, z);
+            }
+
+            @Override
+            public int sea() {
+                return source.generator().getSeaLevel() - 1;
             }
         };
     }
@@ -71,6 +78,11 @@ public interface Ground {
             @Override
             public int about(int x, int z) {
                 return floor(x, z);
+            }
+
+            @Override
+            public int sea() {
+                return sea;
             }
         };
     }

@@ -1,15 +1,19 @@
 package dev.apoc.land.place;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
@@ -28,6 +32,8 @@ import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStruct
 public final class Sited {
     /** No structure is built further than this from the chunk it starts in ({@code ChunkGenerator.createReferences}). */
     private static final int REACH = 8;
+    /** Buildings look for their place in the chunks beside theirs as well; their middle, whose biome counts, is no further from it than this. */
+    private static final int ROUND = 48;
 
     /**
      * One building.
@@ -85,6 +91,13 @@ public final class Sited {
         return first == null ? its : first;
     }
 
+    /** What biomes there are where a building tried from {@code chunk} may stand: one of none of them is not tried at all, and most are not. */
+    private Set<Holder<Biome>> land(ChunkPos chunk) {
+        Set<Holder<Biome>> all = new HashSet<>();
+        for (int x = chunk.getMinBlockX() - ROUND; x <= chunk.getMaxBlockX() + ROUND; x += 8) for (int z = chunk.getMinBlockZ() - ROUND; z <= chunk.getMaxBlockZ() + ROUND; z += 8) all.add(source.biome(x, z));
+        return all;
+    }
+
     private Optional<Building> site(int set, int x, int z) {
         RandomSpreadStructurePlacement grid = grid(set);
         ChunkPos chunk = grid.getPotentialStructureChunk(source.seed(), x * grid.spacing(), z * grid.spacing());
@@ -94,6 +107,7 @@ public final class Sited {
         random.setLargeFeatureSeed(source.seed(), chunk.x, chunk.z);
         int weight = left.stream().mapToInt(StructureSet.StructureSelectionEntry::weight).sum();
         ChunkGenerator generator = Quick.of(source);
+        Set<Holder<Biome>> land = land(chunk);
         while (!left.isEmpty()) {
             // One alone is not drawn for: then nothing goes by the dice any more.
             int roll = left.size() == 1 ? 0 : random.nextInt(weight), i = 0;
@@ -101,6 +115,7 @@ public final class Sited {
             StructureSet.StructureSelectionEntry drawn = left.remove(i);
             weight -= drawn.weight();
             Structure structure = drawn.structure().value();
+            if (structure.biomes().stream().noneMatch(land::contains)) continue;
             StructureStart start = structure.generate(source.access(), generator, generator.getBiomeSource(), source.noise(), source.templates(), source.seed(), chunk, 0, source.heights(), structure.biomes()::contains);
             if (!start.isValid()) continue;
             List<BoundingBox> pieces = start.getPieces().stream().map(StructurePiece::getBoundingBox).toList();

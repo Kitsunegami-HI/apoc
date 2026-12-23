@@ -4,28 +4,44 @@ import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.JsonOps;
 import dev.apoc.land.ApocLand;
+import dev.apoc.land.place.Fan;
 import dev.apoc.land.place.Ground;
 import dev.apoc.land.place.Place;
+import dev.apoc.land.place.Plan;
 import dev.apoc.land.place.Sited;
 import dev.apoc.land.place.Source;
+import dev.apoc.lib.region.RegionPos;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
@@ -129,7 +145,127 @@ public final class PlaceGameTests {
         h.succeed();
     }
 
+    /** The plan of sixteen landings: each size about as often as it is to be, nobody on anybody's ground, and what it costs. */
+    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    public static void thePlanGivesWay(GameTestHelper h) {
+        ServerLevel level = TestPlaces.level(h.getLevel().getServer(), TestLand.PLACES);
+        Plan plan = Plan.test(level, TestPlaces.all(level));
+        Map<Place.Size, List<Plan.Placed>> all = new EnumMap<>(Place.Size.class);
+        for (Place.Size size : List.of(Place.Size.LARGE, Place.Size.MIDDLE, Place.Size.SMALL)) {
+            int side = 4096 / size.cell;
+            double[] took = new double[side * side];
+            List<Plan.Placed> found = new ArrayList<>();
+            for (int i = 0; i < took.length; i++) {
+                long from = System.nanoTime();
+                plan.in(size, i / side - side / 2, i % side - side / 2).ifPresent(found::add);
+                took[i] = (System.nanoTime() - from) / 1e6;
+            }
+            Arrays.sort(took);
+            Map<String, Long> kinds = found.stream().collect(Collectors.groupingBy(p -> p.id().getPath(), TreeMap::new, Collectors.counting()));
+            LOG.info("{} cells of {}: {} places {}, {} ms a chunk of land, {} the median, {} the dearest", took.length, size, found.size(), kinds, ms(Arrays.stream(took).sum() / 65536), ms(took[took.length / 2]), ms(took[took.length - 1]));
+            all.put(size, found);
+        }
+        List<String> wrong = new ArrayList<>();
+        if (all.get(Place.Size.LARGE).size() < 3 || all.get(Place.Size.MIDDLE).size() < 40 || all.get(Place.Size.SMALL).size() < 70) wrong.add("there are too few");
+        List<Plan.Placed> every = all.values().stream().flatMap(List::stream).toList();
+        BlockPos spawn = level.getChunkSource().randomState().sampler().findSpawnPosition();
+        int region = RegionPos.sizeBlocks(), open = 0;
+        TagKey<Biome> far = TagKey.create(Registries.BIOME, ApocLand.id("open"));
+        for (int i = 0; i < every.size(); i++) {
+            Plan.Placed p = every.get(i);
+            BoundingBox box = p.box();
+            BlockPos middle = box.getCenter();
+            if (Math.max(box.getXSpan(), box.getZSpan()) > Place.LONGEST) wrong.add(p.id() + " is too long: " + box);
+            if (away(box, new BlockPos(Math.floorDiv(middle.getX(), region) * region + region / 2, 0, Math.floorDiv(middle.getZ(), region) * region + region / 2)) < 48) wrong.add(p.id() + " stands in the ark's camp: " + box);
+            if (away(box, spawn) < 64) wrong.add(p.id() + " stands at the spawn: " + box);
+            for (Sited.Building b : plan.sited().near(box, 64)) if (away(box, b.box()) < (p.place().quiet() ? 40 : b.bank() + 8)) wrong.add(p.id() + " at " + box + " stands " + away(box, b.box()) + " from " + b.id());
+            boolean inOpen = p.place().size() == Place.Size.SMALL && TestLand.biome(level, middle.getX(), middle.getZ()).is(far);
+            if (inOpen) open++;
+            for (Plan.Placed q : every.subList(0, i)) {
+                int least = p.place().size() == q.place().size() ? 2 * p.place().size().margin : 24;
+                if (inOpen && q.place().size() == Place.Size.SMALL && TestLand.biome(level, q.box().getCenter().getX(), q.box().getCenter().getZ()).is(far)) least = 96;
+                if (away(box, q.box()) < least) wrong.add(p.id() + " stands " + away(box, q.box()) + " from " + q.id() + ", not " + least);
+                // Of two cells side by side that begin with one kind, one has another.
+                if (p.id().equals(q.id()) && beside(p, q, p.place().size().cell) && Stream.of(p, q).allMatch(o -> plan.first(o.place().size(), Math.floorDiv(o.box().minX(), o.place().size().cell), Math.floorDiv(o.box().minZ(), o.place().size().cell)).equals(Optional.of(o.id()))))
+                    wrong.add("two neighbours began with " + p.id());
+                if (p.id().equals(TestPlaces.WALLED) && q.id().equals(TestPlaces.YARD) && beside(p, q, 512)) wrong.add(p.id() + " stands near its kin");
+            }
+            for (Fan view : p.views()) for (Sited.Building b : plan.sited().near(box, 96)) if (view.meets(b.box(), 96)) wrong.add(b.id() + " stands in the view of " + p.id());
+        }
+        h.assertTrue(open > 3, "only " + open + " small ones stand in open land");
+        h.assertTrue(wrong.isEmpty(), wrong.size() + ": " + String.join("; ", wrong.stream().limit(12).toList()));
+
+        // With a town and a highway where some stand now these move or go; the rest of the plan stays.
+        Set<ChunkPos> town = every.stream().filter(p -> p.place().size() == Place.Size.MIDDLE).limit(6).map(Plan.Placed::start).collect(Collectors.toSet()), road = every.stream().filter(p -> p.place().size() == Place.Size.MIDDLE).skip(6).limit(6).map(Plan.Placed::start).collect(Collectors.toSet());
+        StandInTowns.in = level.getChunkSource().getGenerator();
+        StandInTowns.planned = town::contains;
+        StandInTowns.roads = road::contains;
+        int stay = 0;
+        try {
+            Plan other = Plan.test(level, TestPlaces.all(level));
+            for (Plan.Placed p : every) {
+                if (p.place().size() != Place.Size.MIDDLE) continue;
+                Optional<Plan.Placed> now = other.in(Place.Size.MIDDLE, Math.floorDiv(p.box().minX(), 256), Math.floorDiv(p.box().minZ(), 256));
+                if (now.isEmpty()) continue;
+                if (now.get().box().equals(p.box())) stay++;
+                for (ChunkPos c : town) if (away(now.get().box(), of(c)) < 32) wrong.add(now.get().id() + " stands " + away(now.get().box(), of(c)) + " from a town");
+                for (ChunkPos c : road) if (away(now.get().box(), of(c)) < 12) wrong.add(now.get().id() + " stands " + away(now.get().box(), of(c)) + " from a highway");
+            }
+        } finally {
+            StandInTowns.planned = StandInTowns.roads = c -> false;
+            StandInTowns.in = null;
+            Plan.test(level, TestPlaces.all(level));
+        }
+        h.assertTrue(wrong.isEmpty() && stay > 20, stay + " stay where they were; " + String.join("; ", wrong));
+        h.succeed();
+    }
+
+    /** Whether two stand in cells side by side, or in the same. */
+    private static boolean beside(Plan.Placed p, Plan.Placed q, int cell) {
+        return Math.abs(Math.floorDiv(p.box().minX(), cell) - Math.floorDiv(q.box().minX(), cell)) <= 1 && Math.abs(Math.floorDiv(p.box().minZ(), cell) - Math.floorDiv(q.box().minZ(), cell)) <= 1;
+    }
+
+    /** How many blocks lie between two boxes, across. */
+    private static int away(BoundingBox a, BoundingBox b) {
+        return Math.max(Math.max(a.minX() - b.maxX(), b.minX() - a.maxX()), Math.max(a.minZ() - b.maxZ(), b.minZ() - a.maxZ())) - 1;
+    }
+
+    private static int away(BoundingBox a, BlockPos b) {
+        return away(a, new BoundingBox(b));
+    }
+
+    private static BoundingBox of(ChunkPos chunk) {
+        return new BoundingBox(chunk.getMinBlockX(), 0, chunk.getMinBlockZ(), chunk.getMaxBlockX(), 0, chunk.getMaxBlockZ());
+    }
+
+    /** Asked by many threads at once, each in an order of its own, as chunks are made and Distant Horizons makes them: the plan is the same. */
+    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    public static void thePlanIsTheSameWhoeverAsksFirst(GameTestHelper h) throws Exception {
+        ServerLevel level = TestPlaces.level(h.getLevel().getServer(), TestLand.PLACES_OTHER);
+        List<int[]> cells = new ArrayList<>();
+        for (int i = 0; i < 200; i++) cells.add(new int[] {i % 3, i / 3 % 9 - 4, i / 27 - 4});
+        List<List<String>> plans = new ArrayList<>();
+        for (int round = 0; round < 2; round++) {
+            Plan plan = Plan.test(level, TestPlaces.all(level));
+            String[] told = new String[cells.size()];
+            try (ExecutorService threads = Executors.newFixedThreadPool(8)) {
+                List<Future<?>> all = new ArrayList<>();
+                List<Integer> order = new ArrayList<>(IntStream.range(0, cells.size()).boxed().toList());
+                Collections.shuffle(order, new java.util.Random(round));
+                for (int i : order) all.add(threads.submit(() -> {
+                    int[] c = cells.get(i);
+                    told[i] = plan.in(Place.Size.values()[c[0]], c[1], c[2]).map(p -> p.id() + " " + p.site().frame() + " " + Arrays.toString(p.site().seats()) + " " + p.heralds() + " " + p.start()).orElse("");
+                }));
+                for (Future<?> one : all) one.get();
+            }
+            plans.add(List.of(told));
+        }
+        h.assertTrue(plans.getFirst().stream().filter(s -> !s.isEmpty()).count() > 20, "hardly anything stands there");
+        h.assertValueEqual(plans.getLast(), plans.getFirst(), "the plan asked in another order");
+        h.succeed();
+    }
+
     private static String ms(double of) {
-        return String.format(java.util.Locale.ROOT, "%.2f", of);
+        return String.format(java.util.Locale.ROOT, "%.3f", of);
     }
 }

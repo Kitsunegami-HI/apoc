@@ -21,7 +21,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  */
 public final class GroundFeature extends Feature<NoneFeatureConfiguration> {
     /** What of the game's own is replaced. */
-    static final TagKey<Block> EARTH = TagKey.create(Registries.BLOCK, ApocLand.id("earth"));
+    public static final TagKey<Block> EARTH = TagKey.create(Registries.BLOCK, ApocLand.id("earth"));
     /** How far down a slope or a cliff what shows is seen to. */
     private static final int MOST = 128;
 
@@ -50,7 +50,7 @@ public final class GroundFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** Makes a column of the game's earth, from {@code top} down to {@code lowest}, one of this ground. */
-    static void lay(WorldGenLevel level, Look.Ground ground, BlockPos.MutableBlockPos at, int x, int top, int z, int lowest) {
+    public static void lay(WorldGenLevel level, Look.Ground ground, BlockPos.MutableBlockPos at, int x, int top, int z, int lowest) {
         level.setBlock(at.set(x, top, z), top(ground, level.getSeed(), x, z), Block.UPDATE_CLIENTS);
         for (int y = top - 1; y >= Math.max(lowest, top - MOST); y--) if (level.getBlockState(at.set(x, y, z)).is(EARTH)) level.setBlock(at, ground.under(), Block.UPDATE_CLIENTS);
     }
@@ -71,7 +71,7 @@ public final class GroundFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** The highest block of the ground, be it under water. Where a hill was cut off since, as for a town next to it, the height the game keeps is still the hill's. */
-    static int top(WorldGenLevel level, int x, int z) {
+    public static int top(WorldGenLevel level, int x, int z) {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1, z);
         while (at.getY() > level.getMinBuildHeight() && !level.getBlockState(at).blocksMotion()) at.move(Direction.DOWN);
         return at.getY();
