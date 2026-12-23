@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "axis=y,top=trunk": {"model": "apoc_facility:block/charred_trunk_whole"},
+    "axis=y,top=branch": {"model": "apoc_facility:block/charred_trunk_thin"},
+    "axis=y,top=broken": [
+      {"model": "apoc_facility:block/charred_trunk_broken_0"},
+      {"model": "apoc_facility:block/charred_trunk_broken_1"},
+      {"model": "apoc_facility:block/charred_trunk_broken_2"}
+    ],
+    "axis=x": {"model": "apoc_facility:block/charred_trunk_x"},
+    "axis=z": {"model": "apoc_facility:block/charred_trunk_z"}
+  }
+}

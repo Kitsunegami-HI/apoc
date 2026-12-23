@@ -21,7 +21,7 @@ ASH = Tone('#4d4a46', '#66635e', '#817d77', '#99958e', '#aca8a0', '#beb9b1')
 CINDER = Tone('#24211f', '#35312e', '#4a4541', '#625c56')
 BURNT = Tone('#25211d', '#352f2a', '#474039', '#5a5148', '#6e645a', '#857a6e')
 CLAY = Tone('#4c463b', '#665f52', '#817868', '#988f7e', '#aaa190', '#b9b09f')
-HAY = Tone('#424332', '#595a45', '#74735b', '#8f8c72', '#a9a48a', '#bfb9a0')
+HAY = Tone('#454634', '#5e5f48', '#7b7a60', '#979479', '#b1ac92', '#c6c0a7')
 SEED = Tone('#574f40', '#706653', '#8a7f69', '#a49981', '#bab098')
 REED = Tone('#38322a', '#50473b', '#6a5f50', '#857969', '#9d9281')
 TWIGGY = Tone('#3c3830', '#575146', '#736c5e', '#8f8776', '#a79f8d')
@@ -406,3 +406,279 @@ def twigs(k):
     k.state('twigs', {'': [f'twigs_{n}' for n in range(3)]})
     icon(k, 'twigs', lambda g, r: [twig(g, r, x, y, a, 15, 1.9, t=.4, depth=1, up=0) for x, y, a in ((5, 25, -38), (27, 27, -140), (6, 9, 12))])
     k.show('twigs', *[('twigs[facing=%s]' % ('north', 'east', 'south', 'west')[(x + 2 * z) % 4], x, 0, z) for x in range(3) for z in range(2)], *[('town_soil', x, -1, z) for x in range(3) for z in range(2)])
+
+
+# --- Dead trees --------------------------------------------------------------------------------------------------------
+
+
+def grey_wood(p: Paint) -> None:
+    """Wood that has stood bare for years: silver grey, its grain long and a little twisted, split along it by drying, darker where a limb was. The grain runs down
+    the sheet, which wraps."""
+    u = p.res / 32
+    lean = (p.cloud(19 * u, 'twist', octaves=3, stretch=2) - .5) * 7 * u
+    along = p.cloud(2.6 * u, 'grain', octaves=3, stretch=11)[np.arange(p.H)[:, None], (((p.x + lean) % p.w) * SS).astype(int) % p.W] - .5
+    p.fill(DEADWOOD, np.clip(.6 + along * .34 + (p.cloud(26 * u, 'broad', octaves=3, stretch=2.4) - .5) * .4 + (p.cloud(1.6 * u, 'fine', octaves=2, stretch=3) - .5) * .12, 0, 1))
+    p.lay(BROWN, p.patches(.1, 15 * u, 'brown', edge=.2, octaves=4) * .34, .5)
+    r = p.rng('splits')
+    for i in range(round(p.w * p.h / 230 / u / u)):
+        c = p.crack(r.random() * p.w, r.random() * p.h, r.uniform(9, 30) * u, 90 + r.normal(0, 3), i, width=r.uniform(.6, 1.3) * u ** .5, wander=.05, fork=0)
+        p.lift(-c * r.uniform(.12, .24)).lift(p.shift(c, 1.1 * u ** .5, 0) * .035, flat=True)
+    for i in range(round(p.w * p.h / 2600 / u / u)):                    # where limbs were
+        a, b, z = r.random() * p.w, r.random() * p.h, r.uniform(1.6, 2.7) * u
+        dx, dy = (p.x - a + p.w / 2) % p.w - p.w / 2, (p.y - b + p.h / 2) % p.h - p.h / 2
+        d = np.hypot(dx / z, dy / z / 1.6)
+        p.lift(-step(d, 1, .5) * .16 - step(np.abs(d - 1.35), .3, .05) * .05)
+    p.lay(CRUST, p.patches(.05, 9 * u, 'lichen', edge=.06, octaves=5) * .4, .5)
+
+
+CRUST = Tone('#646a5a', '#82887a', '#a0a593', of='moss')                # lichen
+
+
+def burnt_wood(p: Paint) -> None:
+    """Wood that burnt and went out: black, broken across into scales like a crocodile's back, ash in the furrows and on what is worn, a few cracks still brown."""
+    u = p.res / 32
+    edge, own = plates(p, 2.6 * u, 5.8 * u, (p.cloud(9 * u, 'bend', octaves=3) - .5) * 2.6 * u, (p.cloud(9 * u, 'slip', octaves=3) - .5) * 3 * u, 'scales')
+    p.fill(CHARRED, np.clip(.34 + (own - .5) * .3 + (p.cloud(20 * u, 'broad', octaves=3, stretch=2) - .5) * .34 + (p.cloud(1.8 * u, 'fine', octaves=2, stretch=3) - .5) * .14, 0, 1))
+    top = step(edge, .1, .34)
+    p.lift(np.clip(top - p.shift(top, .7 * u, .8 * u), 0, 1) * .05 - np.clip(p.shift(top, .7 * u, .8 * u) - top, 0, 1) * .04)
+    p.lay(CHARRED, (1 - top) * .6, .04)
+    where = p.cloud(17 * u, 'ashy', octaves=4, stretch=1.6)
+    p.lay(ASH, (1 - top) * step(where, .58, .74) * .75, .3)
+    p.lay(ASH, step(where, .74, .95) * .42, np.clip(.4 + (p.cloud(3 * u, 'a', octaves=3) - .5) * .5, 0, 1))
+    p.lay(EMBER, (1 - step(edge, .06, .24)) * step(p.cloud(13 * u, 'ember', octaves=3), .8, .92) * .7, .4)
+
+
+def torn(p: Paint, wood: Tone) -> None:
+    """Broken across: splinters round a rotten heart."""
+    d = np.hypot(p.x - 16, p.y - 16) + (p.cloud(5, 'out', octaves=3) - .5) * 5
+    a = np.arctan2(p.y - 16, p.x - 16)
+    p.fill(wood, np.clip(.42 + .12 * np.sin(a * 17 + d * .4) + (p.cloud(3, 'g', octaves=3) - .5) * .6 - step(d, 7, 1) * .3, 0, 1))
+
+
+def faces(tex: str, q: list, middle, inside: bool = False, flat_: float = .9995, **more) -> list[dict]:
+    """A face by its four corners (x, y, z, u, v), seen from the side away from {@code middle}, or from that side if {@code inside}. One that is bent comes out as two
+    triangles: the game splits it where it likes, and half of it might show its back, which is a hole."""
+    m = np.array(middle, float)
+    c = np.array([p[:3] for p in q], float)
+    if (np.cross(c[2] - c[0], c[3] - c[1]) @ (c.mean(0) - m) > 0) == inside: q, c = q[::-1], c[::-1]
+    one = lambda q: {'texture': tex, 'points': [[num(v) for v in p] for p in q], **more}
+    a, b = np.cross(c[1] - c[0], c[2] - c[0]), np.cross(c[2] - c[0], c[3] - c[0])
+    size = np.linalg.norm(a) * np.linalg.norm(b)
+    if size < 1e-6 or a @ b > flat_ * size: return [one(q)]
+    # Along the diagonal that bends it outwards.
+    if np.linalg.norm((c[0] + c[2]) / 2 - m) < np.linalg.norm((c[1] + c[3]) / 2 - m): q = q[1:] + q[:1]
+    return [one([q[0], q[1], q[2], q[2]]), one([q[0], q[2], q[3], q[3]])]
+
+
+STOUT = 1.75                                                            # how thick a branch is where it goes from one block into the next: half its width
+
+
+def pipe(points, thick, first: str | None = None, last: str | None = None, turn: float = 0, sides: int = 6, close: bool = False) -> list[dict]:
+    """A bent, tapering branch through the points, {@code thick} (half its width) at each. {@code first}, {@code last}: the axis its end is cut square to, so that
+    it meets the next block's edge to edge; {@code close}: with a face over its far end. The grain of its texture runs along it."""
+    pts = [np.array(q, float) for q in points]
+    rim = [(math.cos(i * 2 * math.pi / sides), math.sin(i * 2 * math.pi / sides)) for i in range(sides)]
+    put = {'x': lambda u, v: (0, v, u), 'y': lambda u, v: (u, 0, v), 'z': lambda u, v: (u, v, 0)}
+    cut = lambda axis, at, r: np.array([at + np.array(put[axis](u * r, v * r), float) for u, v in rim])
+
+    def across(d: np.ndarray, at: np.ndarray, r: float, like: np.ndarray) -> np.ndarray:
+        """A round square to {@code d}, its corners where those of the last one would come."""
+        on = like - like.mean(0)
+        on = on - np.outer(on @ d, d)
+        out = on[0] / np.linalg.norm(on[0])
+        side = np.cross(d, out) * (1 if np.cross(on[0], on[1]) @ d > 0 else -1)
+        return np.array([at + r * (out * u + side * v) for u, v in rim])
+    ways = [(b - a) / np.linalg.norm(b - a) for a, b in zip(pts, pts[1:])]
+    rings = [cut(first or max('xyz', key=lambda c: abs(ways[0]['xyz'.index(c)])), pts[0], thick[0])]
+    if not first: rings = [across(ways[0], pts[0], thick[0], rings[0])]
+    for i in range(1, len(pts)):
+        d = ways[i - 1] if i == len(pts) - 1 else ways[i - 1] + ways[i]
+        rings.append(across(d / np.linalg.norm(d), pts[i], thick[i], rings[-1]))
+    if last:                                                            # of the ways to join it to the last but one, the one that twists least
+        end = cut(last, pts[-1], thick[-1])
+        rings[-1] = min((np.roll(end[::s], k, 0) for s in (1, -1) for k in range(sides)), key=lambda w: float(((w - pts[-1] - (rings[-2] - pts[-2])) ** 2).sum()))
+    out, run = [], turn % 4
+    for i, (a, b) in enumerate(zip(rings, rings[1:])):
+        long = float(np.linalg.norm(pts[i + 1] - pts[i]))
+        for k in range(sides):
+            j, u0 = (k + 1) % sides, (turn + k * 1.9) % 14
+            q = [[*a[k], u0, run], [*b[k], u0, run + long], [*b[j], u0 + 1.9, run + long], [*a[j], u0 + 1.9, run]]
+            out += faces('#wood', q, (pts[i] + pts[i + 1]) / 2, flat_=.985)
+        run = run + long if run + long < 6 else 0
+    if close:
+        c = rings[-1]
+        for i in range(1, sides - 1, 2):
+            q = [[*c[0], 8, 8], [*c[i], 9, 8], [*c[i + 1], 9, 9], [*c[min(i + 2, sides - 1)], 8, 9]]
+            out += faces('#wood', q, pts[-2])
+    return out
+
+
+def spray(at, way, long: float, spin: float, tex: str) -> list[dict]:
+    """A sheet with a spray of twigs that begins at {@code at} and points {@code way}, turned round that by {@code spin} degrees; it shows from both sides."""
+    d = np.array(way, float) / np.linalg.norm(way)
+    side = np.cross(d, (0, 1, 0) if abs(d[1]) < .9 else (1, 0, 0))
+    side = side / np.linalg.norm(side)
+    w = (side * math.cos(math.radians(spin)) + np.cross(side, d) * math.sin(math.radians(spin))) * long / 2
+    a, b = np.array(at, float), np.array(at, float) + d * long
+    q = [[num(v) for v in p] for p in ([*(b - w), 0, 0], [*(a - w), 0, 16], [*(a + w), 16, 16], [*(b + w), 16, 0])]
+    return [{'texture': tex, 'points': q, 'shade': False}, {'texture': tex, 'points': q[::-1], 'shade': False}]
+
+
+@makes('bare_branch', 'charred_branch')
+def branches(k):
+    """The branches of dead trees. Where a branch goes from one block into the next it is as thick and cut square, whatever it does between: so they all
+    meet. Between two sides it bends, at a slant, so that a stair of them is one bough that rises; where it ends it forks into twigs, or is broken off; where
+    more than two come together there is a knot."""
+    mid = np.array((8, 8, 8.))
+    side = {'west': np.array((0, 8, 8.)), 'east': np.array((16, 8, 8.)), 'north': np.array((8, 8, 0.)), 'south': np.array((8, 8, 16.)), 'down': np.array((8, 0, 8.)), 'up': np.array((8, 16, 8.))}
+    axis = {'west': 'x', 'east': 'x', 'north': 'z', 'south': 'z', 'down': 'y', 'up': 'y'}
+    every = ('north', 'east', 'south', 'west', 'up', 'down')
+    for id, trunk, burnt in (('bare_branch', 'bare_trunk', False), ('charred_branch', 'charred_trunk', True)):
+        p = Paint(1, 1, id, res=64)
+        (burnt_wood if burnt else grey_wood)(p)
+        k.picture(f'textures/block/{id}.png', p)
+        for n in range(2):
+            t = Paint(1, 1, id, 'twigs', n, res=64, wrap=False)
+            t.k = 2 * FINE
+            g = Growth(t, 'twigs', n)
+            for i in range(2 if burnt else 3):
+                twig(g, g.r, 16 + (i - 1) * .5, 32.4, -90 + (i - (.5 if burnt else 1)) * 38 + g.r.normal(0, 7), (17, 20, 16)[i], 1.5, CHARRED if burnt else DEADWOOD, .3 + .07 * i, 1 if burnt else 2, up=.03, fork=30)
+            g.done()
+            k.picture(f'textures/block/{id}_twigs_{n}.png', t)
+        tex = {'particle': id, 'wood': id, 'twigs_0': f'{id}_twigs_0', 'twigs_1': f'{id}_twigs_1'}
+        r = np.random.default_rng(seed_of('branches'))                  # the same shapes for both
+        off = lambda by: r.uniform(-by, by, 3)
+
+        def write(name: str, quads: list[dict]) -> str:
+            used = {q['texture'][1:] for q in quads} | {'particle'}
+            save_kit(k, f'{id}/{name}', {a: b for a, b in tex.items() if a in used}, {}, quads, soft=False)
+            return f'{id}/{name}'
+
+        def tip(from_: str, n: int) -> list[dict]:
+            """Where it ends: it thins, and forks in two; twigs beyond. The last is one that was broken off short."""
+            a, ax, on = side[from_], axis[from_], (mid - side[from_]) / 8
+            lean = np.array(((.26, 0, .1), (-.2, 0, -.24), (.05, 0, .32), (.2, 0, -.15))[n]) if ax == 'y' else np.array((0, (.5, .34, .62, .3)[n], 0))
+            way = on + lean + off(.1)
+            if n == 3: return pipe([a, a + on * 3.4, a + way * 6.4], (STOUT, 1.55, 1.15), first=ax, turn=3, close=True)
+            b = a + on * 4 + off(.4) + lean * 2
+            c = b + way * 4.6
+            fork = way + np.cross(way, (0, 1, 0) if ax != 'y' else (1, 0, 0)) * (1, -1, 1)[n] * .8 + off(.2)
+            out = pipe([a, b, c], (STOUT, 1.2, .4), first=ax, turn=5 * n) + pipe([b, b + fork * 4.4], (.8, .3), turn=2 + n, sides=3)
+            long, spin = (17, 15, 18)[n] * (.7 if burnt else 1), 40 + 25 * n
+            return out + spray(b, way, long, spin, f'#twigs_{n % 2}') + spray(b + off(.3), (way + fork) / 2, long * .9, spin + 82, f'#twigs_{(n + 1) % 2}')
+
+        def bend(a: str, b: str, n: int) -> list[dict]:
+            """From one side to another."""
+            straight = axis[a] == axis[b]
+            m = mid + off(1.1 if n else .7) if straight else mid + (side[a] - mid) * .33 + (side[b] - mid) * .33 + off(.55)
+            out = pipe([side[a], m, side[b]], (STOUT, STOUT * (1.06 if n else .98), STOUT), axis[a], axis[b], turn=3 * n)
+            if n == 1:                                                  # one in so many has a twig of its own
+                far = np.cross(side[b] - side[a], (0, 1, 0) if abs((side[b] - side[a])[1]) < 12 else (1, 0, .4))
+                out += spray(m, far / np.linalg.norm(far) + np.array((0, .5, 0)), 10 if burnt else 11.5, 35, '#twigs_1')
+            return out
+
+        def arm(a: str, low: bool) -> list[dict]:
+            """One of three or more: to the knot in the middle; {@code low}: it leaves an upright one below that, at a slant."""
+            to = np.array((8, 4.4, 8.)) if low else mid
+            return pipe([side[a], (side[a] + to) / 2 + (0, -.4 * low, 0) + off(.35), to], (STOUT, STOUT * 1.05, 1.6), first=axis[a], turn=every.index(a) * 2)
+        exact = lambda *on, **more: {**{f: 'true' if f in on else 'false' for f in every}, **more}
+        turn = lambda name, y: {'model': f'{k.ns}:block/{name}', **({'y': y} if y else {})}
+        # Alone: a stick in the air. One side: its end. Two: a bend. Drawn by the west side, turned for the others.
+        lone = write('alone', pipe([(3, 7, 8), (8, 8.4, 7.6), (13, 7.4, 8.6)], (1.1, STOUT, .9), turn=1, close=True) + spray((9, 8, 8), (1, .5, .2), 11, 40, '#twigs_0'))
+        parts = [{'when': exact(), 'apply': turn(lone, 0)}]
+        ways = {'west': 0, 'north': 90, 'east': 180, 'south': 270}
+        ends = {f: [write(f'end_{f}_{n}', tip(f, n)) for n in range(4)] for f in ('west', 'down', 'up')}
+        many, plain = (0, 1, 2, 0, 1, 2, 3), (0, 0, 2, 0, 2, 1)         # one end in seven is broken off
+        for f, y in ways.items(): parts.append({'when': exact(f), 'apply': [turn(ends['west'][n], y) for n in many]})
+        for f in ('down', 'up'): parts.append({'when': exact(f), 'apply': [turn(ends[f][n], y) for n in many for y in (0, 90)]})
+        drawn = {name: [write(f'{name}_{n}', bend(a, b, n)) for n in range(3)] for name, a, b in (('level', 'west', 'east'), ('upright', 'down', 'up'), ('rising', 'west', 'up'), ('falling', 'west', 'down'), ('corner', 'west', 'south'))}
+        for on, name, turns in ((('west', 'east'), 'level', (0, 180)), (('north', 'south'), 'level', (90, 270)), (('down', 'up'), 'upright', (0, 90, 180, 270))):
+            parts.append({'when': exact(*on), 'apply': [turn(drawn[name][n], y) for n in plain for y in turns]})
+        for f, y in ways.items():
+            for other, name in (('up', 'rising'), ('down', 'falling'), ({'west': 'south', 'north': 'west', 'east': 'north', 'south': 'east'}[f], 'corner')):
+                parts.append({'when': exact(f, other), 'apply': [turn(drawn[name][n], y) for n in plain]})
+        # Three or more: an arm for each, and the knot.
+        some = lambda sure, of, n: [{f: 'true' for f in (*sure, *c)} for c in itertools.combinations([f for f in of if f not in sure], n)]
+        slant, level = write('arm_low', arm('west', True)), write('arm', arm('west', False))
+        for f, y in ways.items():
+            parts.append({'when': {'OR': some((f, 'down'), every, 1)}, 'apply': turn(slant, y)})
+            parts.append({'when': {'OR': [{**w, 'down': 'false'} for w in some((f,), every[:-1], 2)]}, 'apply': turn(level, y)})
+        for f in ('down', 'up'): parts.append({'when': {'OR': some((f,), every, 2)}, 'apply': turn(write(f'arm_{f}', arm(f, False)), 0)})
+        knot = pipe([(8, 6.1, 8), (8.2, 8, 7.9), (8, 9.9, 8)], (1.5, 2.15, 1.4), turn=7, close=True)
+        parts.append({'when': {'OR': some((), every, 3)}, 'apply': turn(write('knot', knot), 0)})
+        # Out of a trunk, which is thinner than its block: down into it, and stouter.
+        root = write('root', pipe([side['west'], (-2.4, 6.6, 8.1), (-5.6, 4.6, 8)], (STOUT, 2.05, 2.7), first='x', turn=9))
+        for f, y in ways.items(): parts.append({'when': {'root': f}, 'apply': turn(root, y)})
+        k.raw_state(id, {'multipart': parts})
+        k.json(f'models/item/{id}.json', {'parent': f'{k.ns}:block/{ends["down"][0]}', 'display': {'gui': {'rotation': [30, 45, 0], 'translation': [0, -1.5, 0], 'scale': [.72] * 3}}})
+        see = lambda *on, **more: f'{id}[' + ','.join(f'{a}={b}' for a, b in {**exact(*on), 'root': 'none', **more}.items()) + ']'
+        k.show(f'{id} tree', *[(f'{trunk}[axis=y,top=trunk]', 0, y, 0) for y in range(4)], (f'{trunk}[axis=y,top=branch]', 0, 4, 0), (see('down', 'up'), 0, 5, 0), (see('down', 'east', 'up'), 0, 6, 0), (see('west', 'up'), 1, 6, 0), (see('down'), 1, 7, 0), (see('down'), 0, 7, 0),
+               (see('west', 'up', root='west'), 1, 2, 0), (see('down', 'east'), 1, 3, 0), (see('west', 'up'), 2, 3, 0), (see('down', 'east', 'up'), 2, 4, 0), (see('down'), 2, 5, 0), (see('west'), 3, 4, 0),
+               (see('east', 'west', root='east'), -1, 3, 0), (see('east', 'up'), -2, 3, 0), (see('down'), -2, 4, 0), (see('north', root='north'), 0, 1, 1), ('town_soil', 0, -1, 0))
+        k.show(f'{id} pieces', *[(see(*w), 2 * (i % 4), 2 * (i // 4), 0) for i, w in enumerate((('west',), ('down',), ('up',), ('west', 'east'), ('west', 'up'), ('west', 'down'), ('west', 'south'), ('west', 'east', 'down', 'up')))])
+
+
+@makes('bare_trunk', 'charred_trunk')
+def trunks(k):
+    """A dead tree's trunk, nine sixteenths thick: upright with roots at its foot; over it more trunk, a branch into which it thins, or nothing, and then it is
+    broken off. Laid along x or z it is one that fell and lies on the ground, broken at both ends."""
+    thick = 4.5
+    eight = ring(8, 8, thick, thick)
+    for id, burnt in (('bare_trunk', False), ('charred_trunk', True)):
+        p = Paint(2, 4, id, res=64)
+        (burnt_wood if burnt else grey_wood)(p)
+        k.picture(f'textures/block/{id}.png', p)
+        k.picture(f'textures/block/{id}_side.png', turned(p, id, 'side'))
+        e = Paint(1, 1, f'{id}_end', wrap=False)
+        torn(e, CHARRED if burnt else DEADWOOD)
+        k.picture(f'textures/block/{id}_end.png', e)
+        r = np.random.default_rng(seed_of('trunks'))
+
+        face = lambda pts, tex, middle, uv=None, inside=False, **more: faces(tex, [[*c, *(uv[i] if uv else (0, 0))] for i, c in enumerate(pts)], middle, inside, **more)
+
+        def body(put, a0: float, a1: float, tex: str, scale=(1, 1)) -> list[dict]:
+            """Its eight sides from a0 to a1 along it, by so much of its thickness at each; {@code put(along, across, up)}: where that is."""
+            c0, c1 = ([(8 + (u - 8) * z, 8 + (v - 8) * z) for u, v in eight] for z in scale)
+            return [q for i in range(8) for q in face([put(a0, *c0[i]), put(a1, *c1[i]), put(a1, *c1[i - 7]), put(a0, *c0[i - 7])], tex, put((a0 + a1) / 2, 8, 8))]
+
+        def snag(put, base: float, way: int, tex: str, most: float) -> list[dict]:
+            """Broken off beyond {@code base}: the outer wood stands in teeth, higher on one side; within it is hollow down to a splintered floor."""
+            lean = r.uniform(0, 6.28)
+            tall = [1.2 + most * max(0, math.cos(i * .785 - lean)) ** 1.4 + r.uniform(0, .27 * most) for i in range(8)]
+            inner = lambda c: (8 + (c[0] - 8) * .5, 8 + (c[1] - 8) * .5)
+            out = []
+            for i in range(8):
+                a, b = eight[i], eight[i - 7]
+                m, peak = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), max(.9, max(tall[i], tall[i - 7]) + r.uniform(-.2, .2) * most)      # a tooth or a notch in the middle of each side
+                for (c, hc), (d, hd) in (((a, tall[i]), (m, peak)), ((m, peak), (b, tall[i - 7]))):
+                    out += face([put(base, *c), put(base + way * hc, *c), put(base + way * hd, *d), put(base, *d)], tex, put(base, 8, 8))
+                    out += face([put(base + way * .5, *inner(c)), put(base + way * hc, *c), put(base + way * hd, *d), put(base + way * .5, *inner(d))], '#end', put(base + way * 40, 8, 8), [inner(c), c, d, inner(d)], inside=True)
+            c = [inner(c) for c in eight]
+            return out + [q for i in ((0, 1, 2, 7), (7, 2, 3, 6), (6, 3, 4, 5)) for q in face([put(base + way * .5, *c[j]) for j in i], '#end', put(base - way * 4, 8, 8), [c[j] for j in i])]
+        roots = []
+        for i in range(5):
+            t = 6.283 * (i + r.uniform(-.24, .24)) / 5
+            high, far, wide, bent = r.uniform(3.5, 7.5), r.uniform(7, 9.6), r.uniform(.46, .6), t + r.uniform(-.3, .3)
+            at_ = lambda rr, a, y: np.array((8 + rr * math.cos(a), y, 8 + rr * math.sin(a)))
+            top, tip, left, right, m = at_(4.0, t, high), at_(far, bent, -.2), at_(4.1, t - wide, -.2), at_(4.1, t + wide, -.2), at_(5.9, (t + bent) / 2, high * .36)
+            for tri in ((top, m, left), (left, m, tip), (top, right, m), (m, right, tip)): roots += face([*tri, tri[2]], '#wood', (8, -4, 8), ambientocclusion=False)
+        foot = [{'when': {'down': False}, 'quads': roots}]
+        tex, laid = {'particle': id, 'wood': id, 'along': f'{id}_side', 'end': f'{id}_end'}, {'wood': [2, 4], 'along': [4, 2]}
+
+        def write(name: str, quads, parts=()) -> str:
+            used = {q['texture'][1:] for q in [*quads, *(q for part in parts for q in part['quads'])]}
+            save_kit(k, f'{id}_{name}', {a: b for a, b in tex.items() if a in used | {'particle'}}, {a: b for a, b in laid.items() if a in used}, quads, parts)
+            return f'{id}_{name}'
+        stand = lambda a, u, v: (u, a, v)
+        looks = {'axis=y,top=trunk': write('whole', body(stand, 0, 16, '#wood'), foot),
+                 'axis=y,top=branch': write('thin', body(stand, 0, 9, '#wood', (1, .74)) + body(stand, 9, 16, '#wood', (.74, STOUT / thick * .98)), foot),
+                 'axis=y,top=broken': [write(f'broken_{n}', body(stand, 0, b, '#wood') + snag(stand, b, 1, '#wood', r.uniform(6.5, 9)), foot) for n, b in enumerate((6, 3, 7.5))]}
+        for axis, lo, hi in (('x', 'west', 'east'), ('z', 'north', 'south')):
+            put = (lambda a, u, v: (a, v - 3.7, u)) if axis == 'x' else (lambda a, u, v: (u, v - 3.7, a))
+            use = '#along' if axis == 'x' else '#wood'
+            looks[f'axis={axis}'] = write(axis, body(put, 4, 12, use), [{'when': {lo: True}, 'quads': body(put, 0, 4, use)}, {'when': {lo: False}, 'quads': snag(put, 4, -1, use, 3.6)},
+                                                                        {'when': {hi: True}, 'quads': body(put, 12, 16, use)}, {'when': {hi: False}, 'quads': snag(put, 12, 1, use, 3.6)}])
+        k.state(id, looks, False)
+        k.json(f'models/item/{id}.json', {'parent': f'{k.ns}:block/{id}_broken_0'})
+        k.shape(id, {'axis=y': [[3.5, 0, 3.5, 12.5, 16, 12.5]], 'axis=y,top=broken': [[3.5, 0, 3.5, 12.5, 11, 12.5]], 'axis=x': [[0, 0, 3.5, 16, 9, 12.5]], 'axis=z': [[3.5, 0, 0, 12.5, 9, 16]]})
+        k.show(id, *[(f'{id}[axis=y,top=trunk]', 0, y, 0) for y in range(2)], (f'{id}[axis=y,top=broken]', 0, 2, 0), *[(f'{id}[axis=x,top=broken]', x, 0, 1) for x in (1, 2, 3)], (f'{id}[axis=y,top=broken]', 3, 0, -1), *[('ash_ground' if burnt else 'town_soil', x, -1, z) for x in range(4) for z in (-1, 0, 1)])

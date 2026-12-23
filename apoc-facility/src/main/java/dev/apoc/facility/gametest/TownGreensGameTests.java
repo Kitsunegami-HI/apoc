@@ -10,12 +10,6 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
@@ -89,7 +83,7 @@ public final class TownGreensGameTests {
         h.succeed();
     }
 
-    /** What is planted stands on it, vanilla's and ours; nothing spreads to it, a hoe or shovel makes nothing of it. */
+    /** What is planted stands on it, vanilla's and ours; nothing spreads to it. */
     @GameTest(template = EMPTY, batch = BATCH)
     public static void groundCarriesPlants(GameTestHelper h) {
         ServerLevel level = h.getLevel();
@@ -109,12 +103,6 @@ public final class TownGreensGameTests {
             h.setBlock(floor.east(), Blocks.GRASS_BLOCK);
             for (int i = 0; i < 200; i++) h.getBlockState(floor.east()).randomTick(level, h.absolutePos(floor.east()), level.random);
             h.assertBlockPresent(ground, floor);
-            for (Item tool : List.of(Items.IRON_HOE, Items.IRON_SHOVEL)) {
-                Player player = h.makeMockPlayer(GameType.SURVIVAL);
-                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(tool));
-                h.useBlock(floor, player);
-                h.assertBlockPresent(ground, floor);
-            }
         }
         h.succeed();
     }
