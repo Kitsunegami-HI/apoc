@@ -36,7 +36,7 @@ PLACE = {
     "quiet": True,
 }
 # One stands on the middle of the bridge, which rises a block.
-SHOTS = {"bridge": {"eye": (9.5, 3.6, 11.2), "look": (15, 1.9, 7), "fov": 70}}
+SHOTS = {"bridge": {"eye": (9.5, 3.6, 11.2), "look": (15, 1.9, 7), "wide": 8, "fov": 70}}
 WAY_IN = [(0, 1, 11), (19, 1, 11)]
 DRESSINGS = 3
 LOOK = "mist_wood"
@@ -248,7 +248,7 @@ def figures(b: Wild, n: int) -> None:
 
 def growth(b: Wild, n: int) -> None:
     """Thirty years: moss on every level edge, fern where two things meet, leaves where nobody walks."""
-    clean = {(x, 7) for x in range(12, 18)} | {(x, z) for x in range(12, 19) for z in (8, 9)}
+    clean = {(x, 7) for x in range(12, 18)} | {(x, z) for x in range(12, 19) for z in (8, 9)} | {(x, z) for x in (17, 18, 19) for z in (4, 5, 6)}     # nothing high before the seventh
     for z in range(b.d):
         for x in range(b.w):
             if (x, z) in clean or x in BROOK and 1 <= z < 17 and (x, z) not in SHELVES:

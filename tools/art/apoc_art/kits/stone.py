@@ -658,7 +658,9 @@ def edging(stones: list, row: int, top: float, when: dict, whole: bool = False) 
                     quads += [quad('#edge', (g(x0, h0, -deep), g(x0, h0, o0 - c), g(x1, h1, o1 - c), g(x1, h1, -deep)), ((u(x0), v(8)), (u(x0), v(15)), (u(x1), v(15)), (u(x1), v(8)))),
                               quad('#edge', (g(x1, h1, -deep), g(x1, top - .1, -deep), g(x0, top - .1, -deep), g(x0, h0, -deep)), ((u(x1), v(18)), (u(x1), v(19)), (u(x0), v(19)), (u(x0), v(18))), None, ambientocclusion=False)]
                     for x, h, o, to in ((x0, h0, o0, left), (x1, h1, o1, right)):
-                        for q in ((g(x, h, -deep), g(x, top - .1, -deep), g(x, top - .1, o - .28 * c), g(x, h, o - .28 * c)), (g(x, h - c if c else top - .1, -.1), g(x, y, -.1), g(x, y, o), g(x, h - c if c else top - .1, o))):
+                        low = top if x < .01 or x > 15.99 else top - .1   # there the block's own side begins
+                        for q in ((g(x, h, -deep), g(x, low, -deep), g(x, low, o - c), g(x, h, o - c)), (g(x, h - c if c else top - .1, -.1), g(x, y, -.1), g(x, y, o), g(x, h - c if c else top - .1, o)),
+                                  *([(g(x, h, o - c), g(x, top, o - c), g(x, h - c, o), g(x, h - c / 2, o - c / 2))] if c else [])):
                             q = quad('#edge', q if to == left else q[::-1], ((u(x), v(17)), (u(x), v(31)), (u(x) + .02, v(31)), (u(x) + .02, v(17))), None, ambientocclusion=False)
                             (ends_[to] if x < .01 or x > 15.99 else quads).append(q)
             parts.append({'when': {**when, side: False}, 'every': every(side, i, n), 'quads': quads})
