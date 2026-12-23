@@ -14,6 +14,7 @@
     "grass": "#7f8a68",
     "foliage": "#74805f"
   },
+  "wind": "apoc_land:air.wild_grass",
   "without": [
     "creature"
   ],

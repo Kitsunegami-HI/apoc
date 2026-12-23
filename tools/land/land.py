@@ -55,6 +55,9 @@ AIR = {
                       wind={"direction": 250, "speed": .8, "gust": .4, "gust_period": 260}),
 }
 
+# What is heard there now and then besides its wind (tools/audio, land.py), and how likely in each tick.
+HEARD = {"mist_wood": ("drip", .012), "cedar_hills": ("wood", .003), "dead_wood": ("wood", .005)}
+
 LOOKS = {
     "wild_grass": dict(
         name=("Wild grassland", "荒草野"),
@@ -65,14 +68,14 @@ LOOKS = {
         trees=[stand("broadleaf", 16, .14, 4, 6, [LEAVES, LEAVES, WITHERED], .02, 96), stand("dead", 16, .05, 4, 7)]),
     "mist_wood": dict(
         name=("Misty wood", "雾林"),
-        biomes="forest birch_forest cherry_grove",
+        biomes="forest cherry_grove",
         climate=(True, .7, .8), colours=GREY | {"sky": "#9fabac", "fog": "#aeb8b4"},
         ground=dict(top="town_turf", patches=[patch("town_soil", 9, .5)], under="town_soil", depth=2),
         cover=[cover(LITTER, 7, .6, .6), cover(SHRUB, 8, .45, .45, .01), cover(WEEDS, 5, .5, .6, .07), cover(MOSS, 9, .3, .7)],
         trees=[stand("broadleaf", 6, .9, 5, 9, [LEAVES] * 6 + [WITHERED], .35, 40), stand("dead", 11, .3, 5, 9, [WITHERED]), stand("log", 13, .3, 3, 6)]),
     "cedar_hills": dict(
         name=("Cedar hills", "雾杉岭"),
-        biomes="taiga old_growth_pine_taiga old_growth_spruce_taiga windswept_forest",
+        biomes="birch_forest taiga old_growth_pine_taiga old_growth_spruce_taiga windswept_forest",
         climate=(True, .7, .8), colours=GREY | {"sky": "#98a5a8", "fog": "#a9b4b1"},
         ground=dict(top="town_soil", patches=[patch("town_turf", 12, .4)], under="town_soil", depth=2),
         cover=[cover(MOSS, 8, .5, .8), cover(LITTER, 9, .5, .45), cover([SHRUB, WEEDS], 9, .3, .3, .02)],
@@ -109,7 +112,7 @@ flower_forest_flowers trees_flower_forest flower_flower_forest bamboo_light tree
 patch_melon_sparse bamboo bamboo_vegetation trees_swamp flower_swamp trees_mangrove patch_dead_bush_2 patch_cactus_desert patch_dead_bush_badlands
 patch_cactus_decorated trees_badlands patch_pumpkin patch_waterlily desert_well""".split()
 
-EARTH = "grass_block dirt coarse_dirt podzol mycelium rooted_dirt mud muddy_mangrove_roots sand red_sand sandstone red_sandstone #terracotta".split()
+EARTH = "grass_block calcite dirt coarse_dirt podzol mycelium rooted_dirt mud muddy_mangrove_roots sand red_sand sandstone red_sandstone #terracotta".split()
 GROUND = ["town_turf", "town_soil"] + ["minecraft:" + b for b in "grass_block dirt coarse_dirt podzol gravel tuff packed_mud mud".split()]
 
 # On top of the game's own land, as the yards of buildings have it too; and all that nature has on top: what else is there was built.
@@ -137,7 +140,8 @@ def main():
         rain, warm, wet = l["climate"]
         n += write(f"{D}neoforge/biome_modifier/{id}.json", {
             "type": "apoc_land:land", "biomes": f"#apoc_land:{id}", "climate": {"rain": rain, "temperature": warm, "downfall": wet}, "colours": l["colours"],
-            **({"air": l["air"]} if "air" in l else {}), "without": ["creature"], "strip": "#apoc_land:bright"})
+            **({"air": l["air"]} if "air" in l else {}), "wind": f"apoc_land:air.{id}",
+            **({"sound": {"sound": f"apoc_land:{HEARD[id][0]}", "tick_chance": HEARD[id][1]}} if id in HEARD else {}), "without": ["creature"], "strip": "#apoc_land:bright"})
         for b in biomes:
             for i, lang in enumerate(names): names[lang]["biome." + b.replace(":", ".")] = l["name"][i]
     n += write(f"{D}tags/worldgen/placed_feature/bright.json", {"values": ["minecraft:" + f for f in STRIP]})
@@ -151,6 +155,11 @@ def main():
     # Added by one rule for all: the game wants all features in one order in every biome, and other mods' rules may come between two of ours.
     n += write(f"{D}tags/worldgen/biome/land.json", {"values": [f"#apoc_land:{id}" for id in LOOKS]})
     n += write(f"{D}neoforge/biome_modifier/land.json", {"type": "apoc_land:land", "biomes": "#apoc_land:land", "add": {"local_modifications": "apoc_land:ground", "vegetal_decoration": "apoc_land:cover"}})
+    loud = lambda name, volume, **more: {"name": f"apoc_land:{name}", "volume": volume, **more}
+    n += write("assets/apoc_land/sounds.json", {
+        **{f"air.{id}": {"sounds": [loud(f"air/{id}", .8, stream=True)]} for id in LOOKS},
+        "drip": {"sounds": [loud(f"drop{i}", .35) for i in range(1, 6)]},
+        "wood": {"sounds": [loud(f"creak{i}", .3) for i in range(1, 6)] + [loud(f"snap{i}", .35) for i in range(1, 5)]}})
     for lang, of in names.items(): n += write(f"assets/minecraft/lang/{lang}.json", of)
     print(n, "written")
 

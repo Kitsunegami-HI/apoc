@@ -14,6 +14,11 @@
     "grass": "#8a8468",
     "foliage": "#85795c"
   },
+  "wind": "apoc_land:air.dead_wood",
+  "sound": {
+    "sound": "apoc_land:wood",
+    "tick_chance": 0.005
+  },
   "without": [
     "creature"
   ],

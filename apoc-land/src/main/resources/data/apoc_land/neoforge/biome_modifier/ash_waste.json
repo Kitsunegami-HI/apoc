@@ -14,6 +14,7 @@
     "grass": "#7d7666",
     "foliage": "#766d5b"
   },
+  "wind": "apoc_land:air.ash_waste",
   "without": [
     "creature"
   ],

@@ -6,8 +6,10 @@ import dev.apoc.land.look.GroundFeature;
 import dev.apoc.land.look.LandModifier;
 import dev.apoc.land.look.Look;
 import dev.apoc.land.look.Nowhere;
+import java.util.List;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -39,7 +41,16 @@ public final class ApocLand {
     private static final DeferredRegister<MapCodec<? extends ICondition>> CONDITIONS = DeferredRegister.create(NeoForgeRegistries.Keys.CONDITION_CODECS, MODID);
     public static final DeferredHolder<MapCodec<? extends ICondition>, MapCodec<LandCondition>> CONDITION = CONDITIONS.register("land", () -> LandCondition.CODEC);
 
+    private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, MODID);
+
+    static {
+        // The wind over each sort of land, and what is heard in it now and then.
+        for (String name : List.of("air.wild_grass", "air.mist_wood", "air.cedar_hills", "air.dead_wood", "air.cracked_flats", "air.ash_waste", "drip", "wood"))
+            SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(id(name)));
+    }
+
     public ApocLand(IEventBus modBus, ModContainer container) {
+        SOUNDS.register(modBus);
         container.registerConfig(ModConfig.Type.COMMON, LandConfig.SPEC);
         FEATURES.register(modBus);
         MODIFIERS.register(modBus);
