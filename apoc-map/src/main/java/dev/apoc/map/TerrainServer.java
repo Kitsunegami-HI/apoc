@@ -107,6 +107,12 @@ final class TerrainServer {
         });
     }
 
+    /** Drops all that was estimated, to be worked out anew when it is next asked for: the rules have changed ({@link BiomeLooks}). */
+    static void forgetEstimates() {
+        ESTIMATES.values().forEach(TerrainEstimate::close);
+        ESTIMATES.clear();
+    }
+
     @Nullable
     static TerrainShard shard(ServerLevel level, ShardPos pos) {
         return survey(level).store().get(pos, false);
@@ -171,8 +177,7 @@ final class TerrainServer {
     static void stopped(ServerStoppedEvent event) {
         SURVEYS.values().forEach(LevelSurvey::close);
         SURVEYS.clear();
-        ESTIMATES.values().forEach(TerrainEstimate::close);
-        ESTIMATES.clear();
+        forgetEstimates();
         OUTBOX.clear();
         ASKED_THIS_TICK.clear();
     }
