@@ -105,12 +105,12 @@ public final class ArmourFits {
     }
 
     /**
-     * What she wears, fitted to her, and what of her it hides. In her trader's clothes nothing is drawn on her (only her
-     * field clothes are made to take gear; the companion spec, section 4), though it still guards her.
+     * What she wears, fitted to her, and what of her it hides. In clothes not made to take gear ({@code Outfit#showsGear}:
+     * her trader's, the companion spec, section 4) nothing is drawn on her, though it still guards her.
      */
     public static Worn worn(CompanionEntity companion, Rig rig) {
         Body body = body(rig);
-        if (body == null || companion.outfit() == dev.apoc.companion.Outfit.SHOP) return new Worn(List.of(), Set.of(), false);
+        if (body == null || !companion.outfit().showsGear()) return new Worn(List.of(), Set.of(), false);
         List<Piece> pieces = new ArrayList<>();
         List<Object> key = new ArrayList<>();
         boolean headGear = false;

@@ -43,7 +43,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /**
- * Her bangs under a helmet (the companion spec, section 2), in every character's field clothes: a helmet goes round her skull and
+ * Her bangs under a helmet (the companion spec, section 2), in every outfit of every character that takes gear: a helmet goes round her skull and
  * {@code BaseHair}, so it is no bigger for her {@code HelmetFit…} groups; those hold all of her hair that would stand out
  * in front of it, and nothing hides them by itself; her clip {@code gear_helmet}, played while something is on her head
  * and only then, tucks every cube of them in behind the helmet's front.
@@ -61,15 +61,15 @@ class HelmetFitTest {
 
     private record Model(Rig rig, Map<String, Clip> clips, Map<String, Integer> index) {}
 
-    private static Model field(String model) throws Exception {
+    private static Model model(String model) throws Exception {
         Rig rig = new Rig(GeoJson.bake(json("geo/" + model + ".geo.json")));
         Map<String, Integer> index = new LinkedHashMap<>();
         for (String name : rig.bones().keySet()) index.put(name, index.size());
         return new Model(rig, Clip.read(json("animations/" + model + ".animation.json")), index);
     }
 
-    static java.util.List<String> fields() throws Exception {
-        return ModelFiles.fields();
+    static java.util.List<String> geared() throws Exception {
+        return ModelFiles.geared();
     }
 
     private static boolean fitted(GeoBone bone) {
@@ -155,20 +155,20 @@ class HelmetFitTest {
     }
 
     @ParameterizedTest
-    @MethodSource("fields")
+    @MethodSource("geared")
     void herHelmetGoesRoundHerSkullAndBaseHairOnly(String model) throws Exception {
-        Model m = field(model);
+        Model m = model(model);
         float skull = Math.min(own(m, "Head")[1], own(m, "BaseHair")[1]);
         // Armour keeps its thickness: the helmet's front is the outer layer's 1 before them, however much hair is in HelmetFit.
         assertEquals(skull - 1, helmetFront(m), 0.01F, "the helmet does not sit round her skull and BaseHair");
     }
 
     @ParameterizedTest
-    @MethodSource("fields")
+    @MethodSource("geared")
     void herClipTucksInOnlyHelmetFitAndLoops(String model) throws Exception {
-        Model m = field(model);
+        Model m = model(model);
         Clip tuck = m.clips().get(CompanionRenderer.GEAR_HELMET);
-        assertNotNull(tuck, "her field clothes have no " + CompanionRenderer.GEAR_HELMET);
+        assertNotNull(tuck, model + " has no " + CompanionRenderer.GEAR_HELMET);
         assertEquals(Clip.Loop.LOOP, tuck.loop(), CompanionRenderer.GEAR_HELMET + " does not loop");
         assertFalse(tuck.tracks().isEmpty(), CompanionRenderer.GEAR_HELMET + " moves nothing");
         for (String bone : tuck.tracks().keySet()) {
@@ -178,9 +178,9 @@ class HelmetFitTest {
     }
 
     @ParameterizedTest
-    @MethodSource("fields")
+    @MethodSource("geared")
     void allTheHairThatStandsOutPastAHelmetIsInHelmetFit(String model) throws Exception {
-        Model m = field(model);
+        Model m = model(model);
         float front = helmetFront(m), chin = own(m, "Head")[0];
         m.rig().toRest();
         Map<GeoCube, GeoBone> all = new LinkedHashMap<>();
@@ -199,9 +199,9 @@ class HelmetFitTest {
     }
 
     @ParameterizedTest
-    @MethodSource("fields")
+    @MethodSource("geared")
     void aHelmetHidesNothingOfHelmetFitItself(String model) throws Exception {
-        Model m = field(model);
+        Model m = model(model);
         Set<GeoCube> hidden = new Covers(m.rig(), m.index()).hidden(List.of(new Covers.Covering(helmet(m), List.of())), true);
         Map<GeoCube, GeoBone> all = new LinkedHashMap<>();
         cubes(m.rig().bone("Head"), all);
@@ -209,9 +209,9 @@ class HelmetFitTest {
     }
 
     @ParameterizedTest
-    @MethodSource("fields")
+    @MethodSource("geared")
     void underAHelmetEveryCubeOfHelmetFitIsTuckedInBehindItsFront(String model) throws Exception {
-        Model m = field(model);
+        Model m = model(model);
         float front = helmetFront(m);
         Animator animator = new Animator(CompanionRenderer.GEAR);
         CompanionRenderer.helmet(animator, m.clips(), true, 0);
@@ -229,9 +229,9 @@ class HelmetFitTest {
     }
 
     @ParameterizedTest
-    @MethodSource("fields")
+    @MethodSource("geared")
     void herHairIsTuckedInOnlyWhileSomethingIsOnHerHead(String model) throws Exception {
-        Model m = field(model);
+        Model m = model(model);
         Animator animator = new Animator(CompanionRenderer.GEAR);
         CompanionRenderer.helmet(animator, m.clips(), true, 0);
         assertSame(m.clips().get(CompanionRenderer.GEAR_HELMET), animator.playing(CompanionRenderer.GEAR), "a helmet on did not tuck her hair in");

@@ -6,6 +6,7 @@ import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.CompanionMenu;
 import dev.apoc.companion.Outfit;
 import dev.apoc.companion.hub.HubActions;
+import dev.apoc.companion.hub.HubPayloads;
 import dev.apoc.companion.hub.HubView;
 import dev.apoc.companion.hub.HubViews;
 import dev.apoc.companion.hub.Whereabouts;
@@ -317,9 +318,18 @@ public final class HubGameTests {
         CompanionEntity her = hired(h, 8.5, 8.5, owner.getUUID());
         Optional<UUID> she = Optional.of(her.getUUID());
         try {
-            h.assertFalse(HubActions.act(stranger, HubActions.Kind.OUTFIT, she).done() || her.outfit() != Outfit.FIELD, "a stranger changed her look");
+            h.assertFalse(HubActions.act(stranger, HubActions.Kind.OUTFIT, she, Optional.of(Outfit.SWIM)).done() || her.outfit() != Outfit.FIELD, "a stranger changed her look");
+            h.assertFalse(HubActions.act(owner, HubActions.Kind.OUTFIT, she).done() || her.outfit() != Outfit.FIELD, "no outfit picked, her look changed");
+            String said = her.lastLine();
+            h.assertTrue(HubActions.act(owner, HubActions.Kind.OUTFIT, she, Optional.of(Outfit.SWIM)).done() && her.outfit() == Outfit.SWIM,
+                    "her owner could not pick her swimwear");
+            h.assertTrue(java.util.Objects.equals(said, her.lastLine()), "she said her field clothes' line of her swimwear: " + her.lastLine());
+            HubPayloads.Act pick = new HubPayloads.Act(HubActions.Kind.OUTFIT, she, Optional.of(Outfit.SHOP));
+            RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess());
+            HubPayloads.Act.STREAM_CODEC.encode(buf, pick);
+            h.assertTrue(HubPayloads.Act.STREAM_CODEC.decode(buf).equals(pick), "the outfit picked reads back otherwise");
             h.assertFalse(HubActions.act(stranger, HubActions.Kind.EQUIPMENT, she).done() || stranger.containerMenu instanceof CompanionMenu, "a stranger opened her equipment");
-            h.assertTrue(HubActions.act(owner, HubActions.Kind.OUTFIT, she).done() && her.outfit() == Outfit.SHOP, "her owner could not change her look");
+            h.assertTrue(HubActions.act(owner, HubActions.Kind.OUTFIT, she, pick.outfit()).done() && her.outfit() == Outfit.SHOP, "her owner could not change her look");
             h.assertTrue(HubViews.inReach(owner, her) && HubViews.build(owner).mates().getFirst().inReach(), "near her, her owner may not open her equipment");
             h.assertFalse(HubViews.inReach(stranger, her), "a stranger near her may open her equipment");
             TestMedical.DOWN.add(her);

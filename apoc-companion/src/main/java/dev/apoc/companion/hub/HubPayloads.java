@@ -1,6 +1,7 @@
 package dev.apoc.companion.hub;
 
 import dev.apoc.companion.ApocCompanion;
+import dev.apoc.companion.Outfit;
 import io.netty.buffer.ByteBuf;
 import java.util.Map;
 import java.util.Optional;
@@ -47,11 +48,16 @@ public final class HubPayloads {
         }
     }
 
-    /** A button: what, and the player or companion it is about, if any. */
-    public record Act(HubActions.Kind kind, Optional<UUID> target) implements CustomPacketPayload {
+    /** A button: what, the player or companion it is about, if any, and the outfit picked for her, if it is that. */
+    public record Act(HubActions.Kind kind, Optional<UUID> target, Optional<Outfit> outfit) implements CustomPacketPayload {
         public static final Type<Act> TYPE = new Type<>(ApocCompanion.id("hub_act"));
         public static final StreamCodec<FriendlyByteBuf, Act> STREAM_CODEC = StreamCodec.composite(
-                NeoForgeStreamCodecs.enumCodec(HubActions.Kind.class), Act::kind, ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC), Act::target, Act::new);
+                NeoForgeStreamCodecs.enumCodec(HubActions.Kind.class), Act::kind, ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC), Act::target,
+                ByteBufCodecs.optional(NeoForgeStreamCodecs.enumCodec(Outfit.class)), Act::outfit, Act::new);
+
+        public Act(HubActions.Kind kind, Optional<UUID> target) {
+            this(kind, target, Optional.empty());
+        }
 
         @Override
         public Type<Act> type() {
@@ -84,7 +90,7 @@ public final class HubPayloads {
         int now = player.server.getTickCount();
         Integer last = ACTED.put(player, now);
         if (last != null && last == now) return;
-        var outcome = HubActions.act(player, act.kind(), act.target());
+        var outcome = HubActions.act(player, act.kind(), act.target(), act.outfit());
         if (player.connection != null && player.connection.hasChannel(Notice.TYPE)) {
             PacketDistributor.sendToPlayer(player, new Notice(outcome.done(), outcome.message()));
         }

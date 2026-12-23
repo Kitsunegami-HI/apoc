@@ -28,7 +28,7 @@ import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 /**
- * Her faces' data (the companion spec, 表情), in every character's models, both outfits: a clip for each face, each keying only bones her model
+ * Her faces' data (the companion spec, 表情), in every character's models, each outfit: a clip for each face, each keying only bones her model
  * has and only her head's (her ears and tail too); {@code face_rest} hides every part hidden by default and nothing of
  * her everyday face; each face shows what it keys; and the parts hidden by default do not move her eyes' height, which
  * goggles are fitted to.

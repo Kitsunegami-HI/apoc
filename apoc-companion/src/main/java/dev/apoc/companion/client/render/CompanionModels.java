@@ -13,7 +13,9 @@ import dev.apoc.companion.ragdoll.RagdollConfig;
 import dev.apoc.companion.ragdoll.Skeleton;
 import java.io.Reader;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -48,6 +50,12 @@ public final class CompanionModels extends SimplePreparableReloadListener<Map<Re
     /** The model {@code her} is drawn as ({@link #of(CompanionEntity)}'s): for her texture. */
     public static ResourceLocation drawn(CompanionEntity her) {
         return loaded.containsKey(her.model()) ? her.model() : her.outfit().model(Persona.SENRYOU);
+    }
+
+    /** The outfits {@code character} has: those with a model of hers; 千两's for one with no models of her own, who is drawn as her. */
+    public static List<Outfit> outfits(ResourceLocation character) {
+        List<Outfit> own = Stream.of(Outfit.values()).filter(o -> loaded.containsKey(o.model(character))).toList();
+        return own.isEmpty() && !character.equals(Persona.SENRYOU) ? outfits(Persona.SENRYOU) : own;
     }
 
     @Override
