@@ -70,7 +70,7 @@ public final class RegionGameTests {
         h.assertTrue(info.surge() == SurgePhase.CALM && !info.safeZone(), "unexpected " + info);
         // Worked out here from the profiles and the biome, not through the code under test.
         Optional<ResourceLocation> expected = RegionProfiles.match(RegionProfiles.order(RegionProfiles.LOADER.entries()), level.dimension(),
-                RegionProfiles.biomeAt(level, region), () -> 0);
+                RegionProfiles.biomeAt(level, region), p -> 0, () -> 0);
         h.assertTrue(expected.isPresent() && RegionProfiles.idOf(level, region).equals(expected),
                 "the region's profile is " + RegionProfiles.idOf(level, region) + ", its biome matches " + expected);
         h.assertTrue(info.regionType().equals(expected.flatMap(RegionProfiles.LOADER::get).map(RegionProfile::regionType)),
