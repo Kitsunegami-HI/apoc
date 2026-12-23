@@ -159,6 +159,11 @@ class Carved(Solid):
                     q['ambientocclusion'] = False
         return out
 
+    def again(self, back: str, front: str) -> None:
+        """The face of one name has the picture of the other's, turned about: the back of a beam, which nobody sees together with its front."""
+        by = {pa.name: pa for pa in self.patches}
+        by[back].same = by[front]
+
     # -- shapes ---------------------------------------------------------------------------------------------------------
     def face(self, pts, mat: str, on=None, along=None, sharp=None, hull: int = -1, both: bool = False, toward=None, detail: float = 1.0, name: str = 'face', lit: int = 0,
              keep: bool = False) -> None:
@@ -285,7 +290,8 @@ def moss(p: Paint, f: np.ndarray, line: float, key='moss', tn: Tone = MOSS, soft
 
 def hewn(green: float = .5, base: float = .43, key='stone', foot: float = 5, lichen: float = .5, wet: float = 1.0):
     """Granite cut by hand and left in the rain: mottled in broad flat patches, edges worn round and pale, dark where water runs down from
-    an edge, pale lichen in rounds, moss on what lies level, in corners and up from the ground. {@code green}: how much of that."""
+    an edge, pale lichen in rounds, moss on what lies level, in corners and up from the ground. {@code green}: how much of that; {@code foot}: how high the
+    damp of the ground comes up, 0 for a piece that is as damp all over."""
     def on(p: Paint):
         up, y = p.n_[1], p.at[..., 1]
         broad, mid = p.f(9, key, 'broad', octaves=3), p.f(3.2, key, 'mid', octaves=2)
@@ -298,7 +304,7 @@ def hewn(green: float = .5, base: float = .43, key='stone', foot: float = 5, lic
         spot = p.f(2.6, key, 'spot', octaves=1)
         where = step(p.f(11, key, 'where', octaves=2), .62 - .2 * lichen, .8 - .2 * lichen)
         p.lay(PALE, step(spot, .77, .81) * where * .8, .35 + mid * .5)
-        f = p.f(5.5, key, 'moss', octaves=4, rough=.55) * .62 + .3 * max(0, up) + .3 * np.clip(p.dark, 0, .8) + (.26 * step(y, foot, 0) if foot else 0) - .1 * max(0, -up) * 2 - p.rim * .05
+        f = p.f(5.5, key, 'moss', octaves=4, rough=.55) * .62 + .3 * max(0, up) + .3 * np.clip(p.dark, 0, .8) + (.26 * step(y, foot, 0) if foot else .26) - .1 * max(0, -up) * 2 - p.rim * .05
         moss(p, f, .95 - .6 * green, key)
     return on
 
@@ -498,13 +504,13 @@ def torii(k):
 
 
 def _gate(name: str, whole: bool) -> Carved:
-    s = Carved(name, dirt=.5, res=32 if whole else 24)                  # nobody comes as near to the one in the lake
-    low = (lambda p: 1.1 * step(p.at[..., 1], 42, 13) - .1) if whole else (lambda p: .16)
+    s = Carved(name, dirt=.5, res=32 if whole else 27)                  # nobody comes as near to the one in the lake
+    low = (lambda p: 1.1 * step(p.at[..., 1], 42, 13) - .03) if whole else (lambda p: .16)
     # turns round the post (.75 is its front), height, how thick it stands there
     vines = [[(.7, 0, 1), (.62, 16, .9), (.72, 32, .5), (.6, 48, .3), (.68, 62, .12), (.6, 76, 0)], [(.9, 0, .9), (.84, 12, .6), (.92, 26, .2), (.88, 36, 0)], [(.2, 0, .9), (.28, 18, .6), (.2, 34, .1)]]
     climb = lambda i: (lambda p: creeper(p, POSTS[i] + LEAN[i] * p.at[p.H // 2, 0][1] / 90, 8, 5.7, vines, key=name)) if whole and i == 1 else None if whole else drowned
     post = [painted(1, (name, 'post', i), low, green=.5 if whole else 0, after=climb(i)) for i in (0, 1)]
-    beam = painted(0, (name, 'beam'), lambda p: .2 * max(0, p.n_[1]) + (.17 if whole else .2))
+    beam = painted(0, (name, 'beam'), lambda p: .2 * max(0, p.n_[1]) + (.24 if whole else .22))
 
     def shoe(i):
         def on(p):
@@ -548,6 +554,9 @@ def _gate(name: str, whole: bool) -> Carved:
     s.loft(red_, 'silvered', beam, along=(1, 0, 0), sharp=(1, 0), skip=(1,), name='lintel')
     dark = [[across(x, y, z, 0, 102.6) for y, z in ((97, 2.6), (100.2, 1.7), (102.3, 8), (100.2, 14.3), (97, 13.4), (97, 11.8), (97, 4.2))] for x in xs]
     s.loft(dark, 'silvered', cap, along=(1, 0, 0), sharp=(1, 0), skip=[(i, 5) for i in range(1, 7)], name='cap')
+    s.again('tie 0 0', 'tie 0 2')
+    for i in range(8):
+        for back, front in ((f'lintel {i} 2', f'lintel {i} 0'), (f'cap {i} 3', f'cap {i} 0'), (f'cap {i} 2', f'cap {i} 1')): s.again(back, front)
     if not whole:
         return s
 
@@ -581,6 +590,16 @@ def _gate(name: str, whole: bool) -> Carved:
     # moss that hangs over the cap's edge, and what has seeded itself on it
     for i, (a, b, z) in enumerate(((1.5, 30, 1.3), (30, 62, 1.35), (70, 110.5, 1.3), (12, 44, 14.7), (60, 104, 14.65))):
         sprig(s, (a, 100.3 + lintel(a), z), (b, 100.3 + lintel(b), z), 7.5, 1.6, shag(3.2, i), ('shag', i), detail=1)
+    def strings(g, r):                                                  # and creepers that let themselves down from there
+        for k_ in range(2):
+            x, end = g.w * (.35 + .3 * k_), g.h * (.97 if k_ == 0 else .6)
+            pts = [(x + (r.normal(0, .8) if y else 0), y) for y in np.linspace(0, end, 9)]
+            g.stalk(pts, .6, t=.3)
+            for a, b in pts[1:]:
+                for side in (-1, 1):
+                    if r.random() < .72: g.leaf(a, b + r.normal(0, .8), 90 - side * r.uniform(25, 75), r.uniform(2.0, 3.2), IVY, r.uniform(.34, .66), shade=.16)
+    for i, (x, z, long, y) in enumerate(((11, 1.2, 21, 100), (80, 1.25, 15, 100), (98.5, 3.4, 26, 97), (30, 14.8, 18, 100))):
+        sprig(s, (x - 2.4, y + lintel(x), z), (x + 2.4, y + lintel(x), z), long, 0, strings, ('string', i), detail=1)
     for i, (x, w, h) in enumerate(((27, 9, 7), (90, 7, 5.5))):
         for a in (15, 100):
             c, d = w / 2 * math.cos(math.radians(a)), w / 2 * math.sin(math.radians(a))
@@ -843,7 +862,7 @@ def _figure(name: str) -> Carved:
             knit = lambda p: (woven(WOOL, 'knit', .45)(p), p.lift(-step(np.sin(p.at[..., 1] * math.pi * 1.5), .2, .7) * .07), p.lay(CLOTH, step(np.abs(p.at[..., 1] - 18.4), .75, .55) * .8, .4))
             s.loft(bodied(((17.7, 3.0, 8.0), (18.2, 3.35, 8.1), (19.7, 2.95, 8.2), (21.1, 1.5, 8.3), (21.6, .4, 8.3)), .95), 'ragged', knit, (True, True), sharp=(0, 0), name='cap')
         if name == 'moss':
-            for i, (a, b, y, z) in enumerate(((5.2, 10.8, 11.6, 4.75), (4.4, 11.6, 5.4, 3.55), (12.0, 4.0, 14.6, 12.15))):
+            for i, (a, b, y, z) in enumerate(((4.4, 11.6, 5.4, 3.55), (12.0, 4.0, 14.6, 12.15))):
                 sprig(s, (a, y, z), (b, y, z), 4.4, .8, shag(1.6, ('fur', i, 2), .4, -.04), ('fur', i))
     return s
 
@@ -1097,8 +1116,8 @@ def ema_rack(k):
         for layer, xs in enumerate(((4.7, 9.0, 13.4, 17.8, 22.0), (6.6, 11.3, 15.4, 20.1))):
             for i, x in enumerate(xs):
                 if (row, layer, i) in ((0, 0, 1), (0, 1, 1), (0, 1, 2), (0, 0, 4), (0, 1, 3), (1, 1, 0), (1, 0, 3), (1, 1, 3), (2, 1, 1), (2, 0, 0)): continue
-                x, z = min(21.6, x + r.uniform(-.4, .4)), 7.95 - .62 * layer - .12 * i
-                swing, out = r.normal(0, 3.5) + (27 if (row, layer, i) == (0, 0, 3) else 0), r.uniform(1, 4) + 2 * layer
+                x, z = min(21.6, x + r.uniform(-.4, .4)), 7.62 - .66 * layer - .12 * i
+                swing, out = r.normal(0, 3.5) + (27 if (row, layer, i) == (0, 0, 3) else 0), 1.6 + .3 * i + 2.6 * layer
                 with s.turned(('z', swing, (x + wide / 2, y, z)), ('x', out, (0, y, z))):
                     top_, low = y - .2, y - .2 - high - CORD
                     s.face([(x + wide, top_, z), (x + wide, low, z), (x, low, z), (x, top_, z)], 'silvered', wish(kinds[n % len(kinds)], n, wide, high), (-1, 0, 0), detail=2, both=True, name=f'wish {n}')
