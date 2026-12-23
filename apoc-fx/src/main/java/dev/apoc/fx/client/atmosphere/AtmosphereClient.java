@@ -3,6 +3,7 @@ package dev.apoc.fx.client.atmosphere;
 import dev.apoc.fx.ApocFx;
 import dev.apoc.fx.atmosphere.AtmosphereMix;
 import dev.apoc.fx.atmosphere.AtmosphereProfile;
+import dev.apoc.fx.atmosphere.Indoors;
 import dev.apoc.fx.client.CameraView;
 import dev.apoc.fx.client.FxClock;
 import java.util.EnumMap;
@@ -16,7 +17,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -34,11 +34,9 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 public final class AtmosphereClient {
     /** Ticks for the haze to follow the camera indoors or out, and in or out of water. */
     private static final float INDOOR_TICKS = 20, FLUID_TICKS = 10;
-    /** Sky light at the camera at which it counts as indoors (fully below the first, not at all from the second). */
-    private static final float INDOOR_LIGHT = 8, OUTDOOR_LIGHT = 14;
 
     private static AtmosphereMix.Mixed mixed = new AtmosphereMix.Mixed();
-    private static float indoor, indoorBefore, inAir = 1, inAirBefore = 1;
+    private static float indoor, indoorBefore, hazeIndoor, hazeIndoorBefore, inAir = 1, inAirBefore = 1;
     private static final Map<AtmosphereProfile.LensKind, float[]> LENS = new EnumMap<>(AtmosphereProfile.LensKind.class);
     private static final Map<AtmosphereProfile.LensKind, AtmosphereMix.LensTarget> LENS_LOOK = new EnumMap<>(AtmosphereProfile.LensKind.class);
     private static final dev.apoc.fx.atmosphere.FlashSchedule FLASH = new dev.apoc.fx.atmosphere.FlashSchedule();
@@ -106,6 +104,11 @@ public final class AtmosphereClient {
         return Mth.lerp(partialTick, indoorBefore, indoor);
     }
 
+    /** The same for the haze, to which under trees is outdoors. */
+    static float hazeIndoor(float partialTick) {
+        return Mth.lerp(partialTick, hazeIndoorBefore, hazeIndoor);
+    }
+
     /** 1 with the camera in the open air, 0 in water, lava or powder snow. */
     static float inAir(float partialTick) {
         return Mth.lerp(partialTick, inAirBefore, inAir);
@@ -159,14 +162,17 @@ public final class AtmosphereClient {
      */
     private static void follow(Minecraft mc, Camera camera, boolean jump) {
         indoorBefore = indoor;
+        hazeIndoorBefore = hazeIndoor;
         inAirBefore = inAir;
-        float light = mc.level.getBrightness(LightLayer.SKY, BlockPos.containing(camera.getPosition()));
-        float indoorTarget = 1 - Mth.clamp((light - INDOOR_LIGHT) / (OUTDOOR_LIGHT - INDOOR_LIGHT), 0, 1);
+        BlockPos at = BlockPos.containing(camera.getPosition());
+        float indoorTarget = Indoors.byLight(mc.level, at), hazeIndoorTarget = Indoors.forHaze(mc.level, at);
         float inAirTarget = camera.getFluidInCamera() == FogType.NONE ? 1 : 0;
         indoor = jump ? indoorTarget : approach(indoor, indoorTarget, 1 / INDOOR_TICKS);
+        hazeIndoor = jump ? hazeIndoorTarget : approach(hazeIndoor, hazeIndoorTarget, 1 / INDOOR_TICKS);
         inAir = jump ? inAirTarget : approach(inAir, inAirTarget, 1 / FLUID_TICKS);
         if (jump) {
             indoorBefore = indoor;
+            hazeIndoorBefore = hazeIndoor;
             inAirBefore = inAir;
         }
 
@@ -228,7 +234,7 @@ public final class AtmosphereClient {
         MOVED.clear();
         FLASH.reset();
         AtmosphereRenderer.forgetHeights();
-        indoor = indoorBefore = 0;
+        indoor = indoorBefore = hazeIndoor = hazeIndoorBefore = 0;
         inAir = inAirBefore = 1;
         lastFrame = Double.NaN;
     }

@@ -26,6 +26,7 @@
 | `testmods/viewtuner` | `apoc_viewtuner` | 给负责人调样子用，不进整合包：在游戏里按 F6 拉滑条，调 apoc-fx 的黑夜、手电、夜视仪（策划案 apoc-fx 段“视野”） |
 | `gradle/apoc-mod.gradle` | — | 所有 mod 共用的构建：NeoForge、运行配置、mods.toml、内嵌库、测试 |
 | `docs/design` | — | 策划案和相关规格 |
+| [`docs/scene-content.md`](docs/scene-content.md) | — | 场景美术规范：城镇、建筑、屋里、方块做成什么样算好，按什么顺序做，怎么评 |
 
 公开名都是暂名，modid 在 M1 前冻结（lib 的 `apoc` 已定）。
 
