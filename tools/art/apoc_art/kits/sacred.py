@@ -8,6 +8,7 @@ corner it lies.
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 import numpy as np
 
@@ -89,7 +90,7 @@ class Carved(Solid):
         n = len(self.patches)
         super().quad(q, mat, on, both, **kw)
         if both:
-            self.patches[n + 1].same = self.patches[n]
+            self.patches[n].two, self.patches[n + 1].same = True, self.patches[n]
 
     def _bake(self, pa: Patch, mats) -> None:
         if hasattr(pa, 'same'):
@@ -131,7 +132,10 @@ class Carved(Solid):
         lu, lv = np.linalg.norm(pa.u), np.linalg.norm(pa.v)
         gw, gh = max(3, min(48, math.ceil(lu / 1.0) + 1)), max(3, min(48, math.ceil(lv / 1.0) + 1))
         s, t = np.meshgrid((np.arange(gw) + .5) / gw, (np.arange(gh) + .5) / gh)
-        dark = super()._dark(pa.p + s.reshape(-1, 1) * pa.u + t.reshape(-1, 1) * pa.v + pa.n * .06, pa, uh)
+        at = pa.p + s.reshape(-1, 1) * pa.u + t.reshape(-1, 1) * pa.v
+        dark = super()._dark(at + pa.n * .06, pa, uh)
+        if hasattr(pa, 'two'):                                          # one picture for both sides: as light as the lighter
+            dark = np.minimum(dark, super()._dark(at - pa.n * .06, replace(pa, n=-pa.n), uh))
         self.known[id(pa)] = dark
         p.dark = _spread(dark.reshape(gh, gw), *wide)
         pts = np.array(pa.poly or [(0, 0), (0, 1), (1, 1), (1, 0)]) * (lu * k, lv * k)
@@ -156,8 +160,9 @@ class Carved(Solid):
         return out
 
     # -- shapes ---------------------------------------------------------------------------------------------------------
-    def face(self, pts, mat: str, on=None, along=None, sharp=None, hull: int = -1, both: bool = False, detail: float = 1.0, name: str = 'face', lit: int = 0) -> None:
-        """A flat face by its corners, in order either way round, seen from the side its first three turn left. {@code along}: which way its
+    def face(self, pts, mat: str, on=None, along=None, sharp=None, hull: int = -1, both: bool = False, toward=None, detail: float = 1.0, name: str = 'face', lit: int = 0,
+             keep: bool = False) -> None:
+        """A flat face by its corners, seen from the side round which they turn left, or from {@code toward}, a way to look out. {@code along}: which way its
         picture runs (level, if not said); {@code sharp}: for each edge, from corner to corner, how much of an edge it is."""
         m, t = self.stack[-1]
         c = np.array([m @ np.array(p, float) + t for p in pts])
@@ -166,6 +171,9 @@ class Carved(Solid):
             o = np.cross(c[i] - c[0], c[i + 1] - c[0])
             n = o if np.linalg.norm(o) > np.linalg.norm(n) else n
         n = n / np.linalg.norm(n)
+        if toward is not None and n @ (m @ np.array(toward, float)) < 0:
+            c, n = c[::-1], -n
+            sharp = sharp and [sharp[(len(c) - 2 - i) % len(c)] for i in range(len(c))]
         for back in (False, True) if both else (False,):
             w = -n if back else n
             uh = np.cross((0, 1, 0), w) if along is None else m @ np.array(along, float)
@@ -181,7 +189,7 @@ class Carved(Solid):
             poly = [(float((x - a.min()) / size[0]), float((y - b.min()) / size[1])) for x, y in zip(a, b)]
             box = len(poly) == 4 and all(min(q, 1 - q) < 1e-3 for v in poly for q in v)
             pa = Bent(c[0] + uh * a.min() + vh * b.min(), uh * size[0], vh * size[1], w, mat, on, hull, -1, '', None if box else poly, detail,
-                       lit=lit, name=f'{name}{" back" if back else ""}', cond=self.conds[-1])
+                       lit=lit, keep=keep, name=f'{name}{" back" if back else ""}', cond=self.conds[-1])
             order = [min(range(4), key=lambda i: abs(poly[i][0] - x) + abs(poly[i][1] - y)) for x, y in ((0, 0), (0, 1), (1, 1), (1, 0))] if box else range(len(c))
             pa.real = [c[i] for i in order]                             # a rectangle's go top left, bottom left, bottom right, top right
             if box and sharp:
@@ -189,7 +197,7 @@ class Carved(Solid):
             elif sharp:
                 pa.sharp = list(sharp)
             if back:                                                    # its front's picture, turned about
-                pa.same = self.patches[-1]
+                pa.same, self.patches[-1].two = self.patches[-1], True
             self.patches.append(pa)
 
     def loft(self, rings, mat, on=None, caps=(True, True), along=None, sharp=(1.0, 1.0), solid: bool = True, skip=(), detail: float = 1.0, ends: float = 1.0, name: str = 'loft') -> None:
@@ -945,9 +953,9 @@ def offering_box(k):
         for i, (lo, hi) in enumerate((((1.0, 9.4, 4.5), (2.4, 10.9, 12.7)), ((13.6, 9.4, 4.5), (15.0, 10.9, 12.7)))):
             s.block(lo, hi, 'silvered', boards(2, ('rim', i), base=.52), (0, 0, 1), skip=(0, 2), name='rim side')
         dark = lambda p: (boards(0, 'within', base=.12)(p), p.lift(-.14 * np.clip((9.6 - p.at[..., 1]) / 3, 0, 1), flat=True))
-        for q in (((2.4, 9.6, 4.5), (13.6, 9.6, 4.5), (13.6, 5.4, 8.6), (2.4, 5.4, 8.6)), ((2.4, 5.4, 8.6), (13.6, 5.4, 8.6), (13.6, 9.6, 12.7), (2.4, 9.6, 12.7))):   # two boards slope down to the slot
+        for q in (((2.2, 9.6, 4.5), (13.8, 9.6, 4.5), (13.8, 5.4, 8.6), (2.2, 5.4, 8.6)), ((2.2, 5.4, 8.6), (13.8, 5.4, 8.6), (13.8, 9.6, 12.7), (2.2, 9.6, 12.7))):   # two boards slope down to the slot
             s.face(q[::-1], 'silvered', dark, (1, 0, 0), name='slope')
-        for x, w in ((2.4, 1), (13.6, -1)):
+        for x, w in ((2.2, 1), (13.8, -1)):
             q = [(x, 9.6, 4.5), (x, 5.4, 8.6), (x, 9.6, 12.7)]
             s.face(q if w < 0 else q[::-1], 'silvered', dark, name='slope end')
         for i in range(7):
