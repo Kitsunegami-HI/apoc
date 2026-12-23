@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/left_behind_satchel",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-0.83, 2.51, 0], "scale": [0.71, 0.71, 0.71]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.12, 4.14, 0.38], "scale": [0.3, 0.3, 0.3]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.24, 2.28, 0.76], "scale": [0.61, 0.61, 0.61]}
+  }
+}
