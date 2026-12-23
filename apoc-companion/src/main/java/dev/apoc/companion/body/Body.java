@@ -413,12 +413,13 @@ public final class Body {
                     || path.getEndNode().distanceTo(target) > 1.5F && path.getEndNode().distanceTo(target) >= Math.sqrt(her.blockPosition().distSqr(target)) - 1);
             if (none) {
                 boolean follow = job != null && job.kind() == Job.Kind.FORMATION;
-                // Left behind, she never gives him up. Near her place, one she cannot get to is not hers for a while: there are others.
-                boolean behind = follow && flat(her.position(), job.anchor()) >= LEFT_BEHIND;
-                retryAt = now + (behind || job != null && job.urgent() ? NO_PATH / 4 : NO_PATH);
+                // Following him on the move, or left behind, she never gives him up. He standing and she near, a place she cannot
+                // get to is not hers for a while.
+                boolean goesOn = follow && (!job.halt().halted() || flat(her.position(), job.anchor()) >= LEFT_BEHIND);
+                retryAt = now + (goesOn || job != null && job.urgent() ? NO_PATH / 4 : NO_PATH);
                 if (follow) pickedAt = Long.MIN_VALUE / 2;
                 fails = Math.min(TRIES, fails + 1);
-                if (fails >= TRIES && job != null && !behind) {
+                if (fails >= TRIES && job != null && !goesOn) {
                     SquadBrains.unreachable(her, job);
                     fails = 0;
                 }

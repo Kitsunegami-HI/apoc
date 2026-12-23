@@ -657,7 +657,9 @@ public final class SquadBrain {
             for (int j = 0; j < specs.size(); j++) {
                 Spec s = specs.get(j);
                 Long until = unreachable.get(c.getUUID() + "|" + s.job().key());
-                score[m][j] = until != null && until > now ? Assign.CANNOT : s.score().applyAsDouble(c);
+                // A place about him that she could not get to while he stood is hers to go after as soon as he moves on.
+                boolean goesOn = s.job().kind() == Job.Kind.FORMATION && !s.job().halt().halted();
+                score[m][j] = until != null && until > now && !goesOn ? Assign.CANNOT : s.score().applyAsDouble(c);
                 if (a != null && a.job.key().equals(s.job().key())) kept[m] = j;
             }
         }

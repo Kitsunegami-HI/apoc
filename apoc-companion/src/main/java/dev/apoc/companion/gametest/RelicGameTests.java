@@ -50,7 +50,7 @@ public final class RelicGameTests {
 
     /**
      * She is not taken to her player into an anomaly that harms (a death zone's middle hangs over the only ground beside
-     * him): she stays where she is while it is there, and comes once it is gone.
+     * him): she stays where she is while it is there, and is taken to him once it is gone.
      */
     @GameTest(templateNamespace = CompatTests.NAMESPACE, template = Squaddies.FIELD, batch = "rejoin", timeoutTicks = 100)
     public static void neverTakenIntoADeathZone(GameTestHelper h) {
@@ -58,6 +58,11 @@ public final class RelicGameTests {
         Squaddies.wall(h, 32, 38, 38, 38, 4);
         Squaddies.wall(h, 32, 37, 32, 37, 4);
         Squaddies.wall(h, 38, 37, 38, 37, 4);
+        // She is shut in where she is: the only way to him is to be taken there.
+        Squaddies.wall(h, 0, 0, 2, 0, 3);
+        Squaddies.wall(h, 0, 2, 2, 2, 3);
+        Squaddies.wall(h, 0, 1, 0, 1, 3);
+        Squaddies.wall(h, 2, 1, 2, 1, 3);
         var level = h.getLevel();
         Vec3 over = h.absoluteVec(new Vec3(35.5, 2.2, 37.5));
         CompoundTag tag = new CompoundTag();
@@ -71,9 +76,9 @@ public final class RelicGameTests {
         ServerPlayer owner = Squaddies.player(h, 37.5, 37.5, 90);
         CompanionEntity her = Squaddies.companion(h, 1.5, 1.5, owner, "kotoba", WeaponClass.RIFLE);
         h.startSequence()
-                .thenExecuteFor(20, () -> h.assertTrue(her.isAlive() && her.distanceTo(owner) > 35, "taken into the death zone"))
+                .thenExecuteFor(20, () -> h.assertTrue(her.isAlive() && her.distanceTo(owner) > 50, "taken into the death zone"))
                 .thenExecute(zone::discard)
-                .thenWaitUntil(() -> h.assertTrue(her.distanceTo(owner) < 6, "she does not come though it is gone: " + her.distanceTo(owner)))
+                .thenWaitUntil(() -> h.assertTrue(her.distanceTo(owner) < 6, "not taken to him though it is gone: " + her.distanceTo(owner)))
                 .thenExecute(() -> {
                     Squaddies.leave(owner);
                     her.discard();

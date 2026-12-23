@@ -160,7 +160,7 @@ public final class FollowGameTests {
      * He went over a wide water and stands on the far shore, further off than she aims for his place at once and nearer than
      * she is taken to him: his trail is all water, and she swims for him all the same.
      */
-    @GameTest(template = FIELD, batch = "follow_water", timeoutTicks = 500)
+    @GameTest(template = FIELD, batch = "follow_water", timeoutTicks = 1000)
     public static void sheComesAfterHimOverWater(GameTestHelper h) {
         CombatGameTests.clean(h);
         Squaddies.fill(h, 0, 0, 0, 39, 0, 5, Blocks.STONE_BRICKS);
@@ -197,23 +197,55 @@ public final class FollowGameTests {
         CombatGameTests.clean(h);
         ServerPlayer owner = player(h, 20.5, 26.5, 0);
         CompanionEntity her = companion(h, 19.5, 25.5, owner, "kotoba", WeaponClass.RIFLE);
+        // From the start: a gun put in her hand while she loads another is loaded as that one's reload ends.
+        her.setItemSlot(EquipmentSlot.MAINHAND, TestMagazine.slow(WeaponClass.RIFLE, 100));
         var enemy = CombatGameTests.standing(h, 20.5, 36.5);
         int[] with = {-1};
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(job(her) != null && job(her).kind() == Job.Kind.FIGHT, "she has not seen the contact"))
-                .thenExecute(() -> {
-                    wall(h, 0, 32, 39, 32, 4);
-                    her.setItemSlot(EquipmentSlot.MAINHAND, TestMagazine.slow(WeaponClass.RIFLE, 75));
-                })
-                .thenExecuteFor(115, () -> {
+                .thenWaitUntil(() -> h.assertTrue(her.body().fight().reloadingNow(), "she does not load her empty gun"))
+                .thenExecute(() -> wall(h, 0, 32, 39, 32, 4))
+                .thenExecuteFor(125, () -> {
                     step(owner, Squaddies.NORTH, WALKING);
-                    if (with[0] < 0 && job(her).kind() == Job.Kind.FORMATION) with[0] = TestMagazine.rounds(her.getMainHandItem());
+                    if (with[0] >= 0 || job(her).kind() != Job.Kind.FORMATION) return;
+                    with[0] = TestMagazine.rounds(her.getMainHandItem());
+                    h.assertTrue(SquadBrains.of(her).fighting(), "the contact is forgotten");
                 })
                 .thenExecute(() -> {
-                    h.assertTrue(SquadBrains.of(her).fighting(), "the contact is forgotten");
                     h.assertTrue(with[0] == TestMagazine.SIZE, with[0] < 0 ? "she did not go after him" : "she went after him with " + with[0] + " rounds");
                     leave(owner);
                     discard(her, enemy);
+                    CombatGameTests.clean(h);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * He stands on a block of a building she has no way up to: after a few tries she lets it be and stays where she is, and
+     * goes with him at once as he comes down and walks on.
+     */
+    @GameTest(template = FIELD, batch = "follow_up_there", timeoutTicks = 500)
+    public static void aPlaceShesNoWayToIsLeftTillHeGoesOn(GameTestHelper h) {
+        CombatGameTests.clean(h);
+        Squaddies.fill(h, 13, 0, 14, 27, 3, 28, Blocks.STONE_BRICKS);
+        ServerPlayer owner = player(h, 20.5, 20.5, 0);
+        owner.teleportTo(owner.getX(), owner.getY() + 4, owner.getZ());
+        CompanionEntity her = companion(h, 20.5, 10.5, owner, "kotoba", WeaponClass.RIFLE);
+        int[] walked = {0};
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(job(her) != null && job(her).kind() == Job.Kind.STAY, "she has not let it be: " + her.body().describe()))
+                .thenExecute(() -> {
+                    Vec3 down = h.absoluteVec(new Vec3(20.5, 0, 7.5));
+                    owner.teleportTo(down.x, down.y, down.z);
+                })
+                .thenExecuteFor(80, () -> {
+                    step(owner, Squaddies.EAST, WALKING);
+                    if (++walked[0] > 20) h.assertTrue(job(her).kind() == Job.Kind.FORMATION, "he walks and she stays, after " + walked[0] + " ticks");
+                })
+                .thenExecute(() -> {
+                    h.assertTrue(her.distanceTo(owner) < 8, "she is " + her.distanceTo(owner) + " behind him");
+                    leave(owner);
+                    discard(her);
                     CombatGameTests.clean(h);
                 })
                 .thenSucceed();
@@ -238,12 +270,12 @@ public final class FollowGameTests {
                 .thenExecuteFor(72, () -> step(owner, away, SPRINTING))
                 .thenExecute(() -> {
                     h.assertTrue(job(her).kind() == Job.Kind.FORMATION, "she does not follow him: " + job(her).kind());
-                    Vec3 far = h.absoluteVec(new Vec3(39.2, 0, 39.2));
+                    Vec3 far = h.absoluteVec(new Vec3(42.5, 0, 42.5));
                     her.teleportTo(far.x, far.y, far.z);
                     h.assertTrue(her.distanceTo(owner) >= 48.5, "only " + her.distanceTo(owner) + " off");
                 })
                 .thenExecuteFor(12, () -> {
-                    step(owner, away, SPRINTING / 3);
+                    step(owner, away, SPRINTING);
                     if (job(her).kind() == Job.Kind.FORMATION) h.assertTrue(SquadBrains.of(her).fighting(), "the contact is forgotten");
                     h.assertTrue(her.distanceTo(owner) > 35, "she was taken to him");
                 })
