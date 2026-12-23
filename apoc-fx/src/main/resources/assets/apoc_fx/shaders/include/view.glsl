@@ -47,7 +47,7 @@ bool handAt(vec2 uv) {
     return depth < 1.0 && length(place(uv, depth)) < NearHand;
 }
 
-// How much light of lamps and the like falls on something, 0..1.
+// How much light of lamps and the like falls on something, 0..1. Towards the end of what is known it fades out.
 float lampsAt(vec2 uv) {
     if (LitSize.x < 1.0) return 0.0;
     vec3 p = vec3(0.0);
@@ -63,6 +63,8 @@ float lampsAt(vec2 uv) {
         if (size > 1e-9) p += face * (dot(face, p) > 0.0 ? -0.5 : 0.5) / size;
     }
     p -= LitOrigin + 0.5;
+    vec3 rim = min(p + 0.5, LitSize - 0.5 - p);
+    float known = clamp(min(min(rim.x, rim.y), rim.z) / 8.0, 0.0, 1.0);
     vec3 corner = floor(p), part = p - corner;
     float sum = 0.0;
     for (int n = 0; n < 8; n++) {
@@ -72,5 +74,5 @@ float lampsAt(vec2 uv) {
         vec3 each = mix(1.0 - part, part, side);
         sum += each.x * each.y * each.z * texelFetch(LitSampler, ivec2(int(here.x), int(here.y * LitSize.z + here.z)), 0).r;
     }
-    return sum;
+    return sum * known;
 }

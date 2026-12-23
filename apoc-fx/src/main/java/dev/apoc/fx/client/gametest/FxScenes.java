@@ -183,6 +183,7 @@ public final class FxScenes {
         // Woods at night: as vanilla has them, in the dark, by lamps, through the five goggles; then what it takes of a frame.
         SCENES.add(new Scene("view_plain", ViewScenes::plain, ViewScenes.FIRST_WAIT, ViewScenes::tick));
         SCENES.add(new Scene("view_dark", ViewScenes::dark, ViewScenes.WAIT, ViewScenes::tick));
+        SCENES.add(new Scene("view_dark_unlit", ViewScenes::darkByPicture, ViewScenes.WAIT, ViewScenes::tick));
         SCENES.add(new Scene("view_dark_day", ViewScenes::darkByDay, ViewScenes.WAIT, ViewScenes::tick));
         for (String view : List.of("torch", "headlamp", "weapon_light", "old_monocular", "old_binocular", "new_binocular", "quad", "white_phosphor")) {
             SCENES.add(new Scene("view_" + view, () -> ViewScenes.through(view), ViewScenes.WAIT, ViewScenes::tick));

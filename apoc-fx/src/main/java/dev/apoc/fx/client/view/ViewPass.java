@@ -62,12 +62,13 @@ public final class ViewPass {
         sh.safeGetUniform("Night").set(Views.nightShown, Views.darkShown.threshold(), Views.darkShown.floor());
         sh.safeGetUniform("Kind").set(view == null ? 0f : goggles ? 2f : 1f);
         sh.safeGetUniform("Dazzle").set(dazzle);
+        sh.safeGetUniform("Lit").set(Views.darkShown.lit() / 15);
+        boolean deep = depth != null && near != null;
+        if (deep) where(sh, depth, near, invViewProj);
+        lit(sh, deep && !goggles);
         if (view != null) {
             View.Shape shape = view.shape();
             View.Picture picture = view.picture();
-            boolean deep = depth != null && near != null;
-            if (deep) where(sh, depth, near, invViewProj);
-            lit(sh, deep && !goggles);
             grain(sh, view.grain());
             sh.safeGetUniform("Gloom").set(Views.gloomShown);
             sh.safeGetUniform("Circles").set((float) shape.circles());
@@ -135,6 +136,14 @@ public final class ViewPass {
         sh.setSampler("NearSampler", near.getDepthTextureId());
         sh.safeGetUniform("InvViewProjMat").set(invViewProj);
         sh.safeGetUniform("NearHand").set(AtmosphereRenderer.NEAR_HAND);
+    }
+
+    /** Whether any lamp shines round the camera, for the dark to be less there. */
+    static boolean lamps() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return false;
+        LIT.texture(mc.level, mc.gameRenderer.getMainCamera().getPosition());
+        return LIT.any();
     }
 
     /** And how lit it is, if it is asked for. */
