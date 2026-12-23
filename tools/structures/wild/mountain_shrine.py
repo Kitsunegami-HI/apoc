@@ -113,7 +113,7 @@ def roof(b: Wild, x0: int, x1: int, z0: int, z1: int, y: int, courses: int, hipp
                 for x, way in ((w, "east"), (e, "west")):
                     if k == 0:
                         put(x, y, z, "bark_roof_slab", type="top")
-                    elif k < hipped:
+                    else:
                         put(x, y + k, z, "bark_roof_stairs", facing=way, half="bottom")
     for x in range(x0 + min(courses, hipped), x1 - min(courses, hipped) + 1):
         put(x, y + courses, mid, "bark_roof_slab", type="bottom")
@@ -160,6 +160,10 @@ def hall(b: Wild, broken: bool) -> None:
     for y in (f + 2, f + 3):
         for x, z, way in ((17, 5, "east"), (17, 6, "east"), (9, 7, "west")):
             b.set(x, y, z, "lattice_panel", {"facing": way, "condition": "broken" if (x, y, z) == (9, f + 3, 7) else "whole"})
+    # The walls go on up behind the eaves to the slope, or one would see in between.
+    for x in range(9, 18):
+        for z in (2, 8) if x not in (9, 17) else range(2, 9):
+            b.set(x, e + 1, z, "town_wood_siding")
     # What carries the eaves: a beam round it, and the porch's two posts.
     for x in (8, 18):
         for z in range(1, 11):
