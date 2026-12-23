@@ -7,7 +7,17 @@
       {"model": "apoc_facility:block/town_turf_2"},
       {"model": "apoc_facility:block/town_turf_3"},
       {"model": "apoc_facility:block/town_turf_1"},
-      {"model": "apoc_facility:block/town_turf_4"}
+      {"model": "apoc_facility:block/town_turf_4"},
+      {"model": "apoc_facility:block/town_turf_0"},
+      {"model": "apoc_facility:block/town_turf_5"},
+      {"model": "apoc_facility:block/town_turf_2"},
+      {"model": "apoc_facility:block/town_turf_0"},
+      {"model": "apoc_facility:block/town_turf_1"},
+      {"model": "apoc_facility:block/town_turf_0"},
+      {"model": "apoc_facility:block/town_turf_3"},
+      {"model": "apoc_facility:block/town_turf_6"},
+      {"model": "apoc_facility:block/town_turf_4"},
+      {"model": "apoc_facility:block/town_turf_2"}
     ]
   }
 }
