@@ -862,7 +862,7 @@ def _figure(name: str) -> Carved:
             knit = lambda p: (woven(WOOL, 'knit', .45)(p), p.lift(-step(np.sin(p.at[..., 1] * math.pi * 1.5), .2, .7) * .07), p.lay(CLOTH, step(np.abs(p.at[..., 1] - 18.4), .75, .55) * .8, .4))
             s.loft(bodied(((17.7, 3.0, 8.0), (18.2, 3.35, 8.1), (19.7, 2.95, 8.2), (21.1, 1.5, 8.3), (21.6, .4, 8.3)), .95), 'ragged', knit, (True, True), sharp=(0, 0), name='cap')
         if name == 'moss':
-            for i, (a, b, y, z) in enumerate(((5.2, 10.8, 11.6, 4.75), (4.4, 11.6, 5.4, 3.55), (12.0, 4.0, 14.6, 12.15))):
+            for i, (a, b, y, z) in enumerate(((4.4, 11.6, 5.4, 3.55), (12.0, 4.0, 14.6, 12.15))):
                 sprig(s, (a, y, z), (b, y, z), 4.4, .8, shag(1.6, ('fur', i, 2), .4, -.04), ('fur', i))
     return s
 
