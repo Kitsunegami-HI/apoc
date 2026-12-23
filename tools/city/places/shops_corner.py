@@ -1,5 +1,4 @@
-"""Lots for the street corners: the house at the end has a second front round the corner. The engine does not say which lot stands at a corner; elsewhere
-the strip beside the second front is a slit between two houses."""
+"""Lots for the street corners: the house at the end has a second front round the corner."""
 from kits.shops import corner, row
 from lib.canvas import E, W
 from places.shops_burnt import liquor

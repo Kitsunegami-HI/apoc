@@ -27,8 +27,24 @@ def streets():
     for kind, shape, name, weight, f, i in ROADS:
         s = Street(f"{kind.key}/{shape}_{name}", kind, shape)
         f(s, i)
+        plain(s)
         out.append((kind.key, shape, weight, s))
     return out
+
+
+MOST_FINDS = 3      # things to search in one chunk of road: what is worth the walk is in the houses, not along the kerb
+PLAIN = (("trash_bags", "wood_debris"), ("cardboard_boxes", "crate_stack"), ("washing_machine", "crate_stack"), ("trash_cage", "mall_trash_bin"))
+
+
+def plain(s):
+    """Has things nobody searches instead of some that are, where there are too many: bags first, then boxes; cars and machines stay."""
+    many = sum(1 for l in s.cells.values() if B.searchable(l.state)) - MOST_FINDS
+    for of, to in PLAIN:
+        for (x, y, z), l in sorted(s.cells.items()):
+            name, state = B.split(l.state)
+            if many <= 0 or name.split(":")[1] != of: continue
+            s.put(x, y, z, B.facing(to, state["facing"]) if to != "crate_stack" else to)
+            many -= 1
 
 
 # ---- what all of a width share ----------------------------------------------------------------------------------------------------
@@ -364,7 +380,7 @@ def corner_square(s, i):
 
 
 # ---- main -------------------------------------------------------------------------------------------------------------------------------------
-@road(MAIN, "straight", 2, 3)
+@road(MAIN, "straight", 4, 3)
 def avenue(s, i):
     r = main(s)
     s.car("n", (2, 9, 5)[i], ("sedan_wreck", "kei_van", "kei_car")[i]); s.car("s", (8, 2, 10)[i], ("kei_van", "sedan_wreck", "kei_truck")[i])
@@ -375,7 +391,7 @@ def avenue(s, i):
     s.green(8)
 
 
-@road(MAIN, "straight", 1, 2)
+@road(MAIN, "straight", 3, 2)
 def bus(s, i):
     r = main(s)
     if i == 0: s.big(4, 1, 4, "bus_wreck", W)
@@ -441,7 +457,7 @@ def footbridge(s, i):
     s.green(7)
 
 
-@road(MAIN, "straight", 1)
+@road(MAIN, "straight", 3)
 def wide_green(s, i):
     r = main(s, cracks=10, holes=6)
     for x in range(1, 16, 2):
@@ -555,6 +571,42 @@ def overgrown_lane(s, i):
     s.big((4, 8)[i], 1, 8, ("kei_truck", "kei_car")[i], (W, E)[i], over=True)
     s.heap((12, 3)[i], 7, 1)
     s.green(4)
+
+
+def stall(s, side, x, wide, wall, roof, seen, shut=False):
+    """A stall of posts and tin, three deep and as wide as told, that narrows the lane to six: a counter to the lane, a way in at its left end.
+    Behind it two rows stay free along the houses, so no door opens on its back."""
+    for i in range(wide):
+        for y in (1, 2): s.set(side, x + i, 2, wall, "house", y)
+        for deep in range(2, 5): s.set(side, x + i, deep, roof, y=3)
+        if 0 < i < wide - 1:
+            s.set(side, x + i, 4, wall if shut else "izakaya_counter")
+            if shut: s.set(side, x + i, 4, wall, y=2)
+            elif i % 2: s.set(side, x + i, 5, "bar_stool")
+    for i in (0, wide - 1):
+        for y in (1, 2): s.set(side, x + i, 4, "pier_piling[axis=y]", y=y)
+    s.set(side, x + wide - 1, 3, wall, "east"); s.set(side, x + wide - 1, 3, wall, "east", 2)
+    for i, what in enumerate(seen): s.set(side, x + wide - 2 - i, 3, what)
+
+
+@road(ALLEY, "straight", 2, 3)
+def stalls(s, i):
+    """Where the quarter used to eat after work: stalls on both sides of what is left of the lane, lanterns over it."""
+    r = alley(s)
+    rust, blue, tin = "town_corrugated_rust", "town_corrugated_blue", "roof_tin_red_slab"
+    stall(s, "n", (2, 8, 1)[i], (6, 6, 5)[i], (rust, blue, rust)[i], tin, (("kitchen_counter", "crate_stack"), ("cardboard_boxes", "oil_drum"), ("kitchen_counter", "oil_drum"))[i])
+    stall(s, "s", (8, 1, 7)[i], (6, 5, 6)[i], (blue, rust, "town_wood_siding")[i], tin, (("crate_stack", "oil_drum"), ("kitchen_counter", "crate_stack"), ("cardboard_boxes", "crate_stack"))[i], shut=i == 1)
+    if i == 2: stall(s, "n", 10, 5, "town_wood_siding", tin, ("crate_stack", "oil_drum"), shut=True)
+    x = (9, 6, 6)[i]
+    s.wires(x, 3, x, 12, 6)
+    for z in ((5, 8, 10), (6, 9), (5, 7, 10))[i]: s.put(x, 5, z, "lantern_red[facing=east]"); s.note("float", x, 5, z, x, 5, z)
+    s.big_at("n", (10, 4, 7)[i], 3, ("drink_machine_red", "drink_machine_blue", "drink_machine_white")[i]); s.big_at("s", (4, 9, 3)[i], 3, "bicycle")
+    s.set("s", (2, 7, 1)[i], 4, "trash_bags"); s.set("n", (13, 6, 8)[i], 4, "planter"); s.set("s", (5, 12, 14)[i], 4, "trash_cage"); s.set("n", (11, 2, 6)[i], 4, "standing_board")
+    s.lamp_post((15, 14, 5)[i], 12, N, 5)
+    s.big((11, 2, 9)[i], 1, 7, "kei_truck", W) if i != 1 else s.heap(12, 7, 1)
+    for _ in range(6):
+        cx, cz = r.randrange(16), r.choice((1, 6, 7, 8, 9, 14))
+        if (cx, 1, cz) not in s.cells: s.put(cx, 1, cz, weed(r))
 
 
 @road(ALLEY, "end", 1, 2)

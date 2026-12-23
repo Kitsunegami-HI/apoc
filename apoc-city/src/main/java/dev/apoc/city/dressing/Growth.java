@@ -5,7 +5,6 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -38,15 +37,8 @@ public record Growth(ResourceLocation block, int weight, Map<String, String> wit
             ExtraCodecs.nonEmptyList(PROPERTIES.listOf()).optionalFieldOf("cells", List.of(Map.of())).forGetter(Growth::cells)
     ).apply(i, Growth::new));
 
-    private static volatile Function<ResourceLocation, Optional<Block>> known = BuiltInRegistries.BLOCK::getOptional;
-
-    /** For the GameTests and the scenes: which block an id is, that others may stand in for those of mods they run without. */
-    public static void standIn(Function<ResourceLocation, Optional<Block>> blocks) {
-        known = blocks;
-    }
-
     Optional<Block> known() {
-        return known.apply(block);
+        return BuiltInRegistries.BLOCK.getOptional(block);
     }
 
     /**

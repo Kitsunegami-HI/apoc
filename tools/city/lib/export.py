@@ -5,7 +5,8 @@ from .canvas import STOREY, Look
 
 NS = "apoc_city"
 OUT = f"{B.ROOT}/apoc-city/src/main/resources/data/{NS}/lostcities"
-KINDS = ("parts", "palettes", "styles", "buildings", "multibuildings", "citystyles", "worldstyles", "variants", "scattered", "stuff")
+KINDS = ("parts", "palettes", "styles", "buildings", "multibuildings", "citystyles", "worldstyles", "variants", "scattered", "stuff", "../tags/lostcities/buildings", "../tags/lostcities/multibuildings",
+         "../apoc_raid/loot_value")      # the last ones lie beside the folder of all the others
 
 # Characters the engine asks for by name. They live in the style's palette and no place may use them.
 SPACE, FILLER, BORDER, WALL, STREET, GRASS, RUBBLE, BARS, PIER, NOTHING = " ", "#", "%", "|", "=", "~", "}", "!", "$", "@"
@@ -96,7 +97,8 @@ class Pack:
     def write(self, out=OUT):
         """Writes what changed and removes what is no longer made. Test data in gametest/ folders is not ours to touch."""
         out = out.replace("\\", "/")
-        want = {f"{out}/{kind}/{name}.json": self.text(kind, data) for (kind, name), data in self.files.items()}
+        at = lambda kind: os.path.normpath(f"{out}/{kind}").replace("\\", "/")
+        want = {f"{at(kind)}/{name}.json": self.text(kind, data) for (kind, name), data in self.files.items()}
         new = gone = 0
         for path, text in want.items():
             if os.path.exists(path) and open(path, encoding="utf-8").read() == text: continue        # whatever ends its lines
@@ -104,12 +106,12 @@ class Pack:
             with open(path + ".new", "w", encoding="utf-8", newline="\n") as f: f.write(text)
             os.replace(path + ".new", path)
             new += 1
-        have = {p.replace("\\", "/") for k in KINDS for r, _, fs in os.walk(f"{out}/{k}") for p in (os.path.join(r, f) for f in fs) if p.endswith(".json")}
+        have = {p.replace("\\", "/") for k in KINDS for r, _, fs in os.walk(at(k)) for p in (os.path.join(r, f) for f in fs) if p.endswith(".json")}
         for path in sorted(have - set(want)):
             if "/gametest/" in path: continue
             os.remove(path); gone += 1
         for k in KINDS:
-            for r, ds, fs in os.walk(f"{out}/{k}", topdown=False):
+            for r, ds, fs in os.walk(at(k), topdown=False):
                 if not os.listdir(r): os.rmdir(r)
         return new, gone, len(want)
 

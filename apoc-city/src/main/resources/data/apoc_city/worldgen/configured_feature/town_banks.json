@@ -1,0 +1,11 @@
+{
+  "type": "apoc_city:town_banks",
+  "config": {
+    "wall": {
+      "Name": "apoc_facility:weathered_concrete"
+    },
+    "cover": {
+      "block": "apoc_facility:ivy"
+    }
+  }
+}

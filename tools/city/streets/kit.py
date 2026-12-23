@@ -117,6 +117,10 @@ class Street(Canvas):
         and end on poles at the corners; where no neighbour carries one on, a cut end is left."""
         p, q = self.road.pole, 15 - self.road.pole
         o = self.open
+        if self.shape == "all":         # the one joining that is never turned: its lines are those of the roads that lead to it, a pole each
+            self.pole(0, p, E, self.rng.random() < .5); self.pole(q, 0, S)
+            for y in (WIRES, LOW_WIRES): self.wires(0, p, 15, p, y); self.wires(q, 0, q, 15, y)
+            return
         corners = [(x, z) for x in (p, q) for z in (p, q)]
         want = [c for c in corners if ("w" in o and c[0] == p) or ("e" in o and c[0] == q) or ("n" in o and c[1] == p) or ("s" in o and c[1] == q)]
         for i, (x, z) in enumerate(want): self.pole(x, z, E if "w" in o else S, i == 1)

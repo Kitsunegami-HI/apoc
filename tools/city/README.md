@@ -8,7 +8,7 @@ A second `build` changes nothing.
 python -X utf8 tools/city/city.py look shop_pair_1                   check a place and draw it: front, street, air, back, floors
 python -X utf8 tools/city/city.py look shop_pair --only front,rooms  all variants of a file; rooms = the view inside every door
 python -X utf8 tools/city/city.py look shop_pair_1 --from 4,2.6,18 --to 4,3,5     from where you like
-python -X utf8 tools/city/city.py district 1 --town shops            a made-up piece of town, from the air and along its streets
+python -X utf8 tools/city/city.py district 1 --town market_core      a made-up piece of town, from the air and along its streets
 python -X utf8 tools/city/city.py roads minor/straight               all versions of a road (minor main alley highway front other)
 python -X utf8 tools/city/city.py build                              check everything, write the data (check: the same, not written)
 ```
@@ -23,7 +23,7 @@ Make `places/<name>.py`. That is all: it is found by itself, nobody else's file 
 ```python
 from lib.canvas import E, N, S, W, Place
 
-TOWNS = {"shops": 4, "homes": 1}        # how often, in which kinds of town; shared out among the file's variants
+TOWNS = {"shops": 4, "homes": 1}        # how often, on which kinds of lot; shared out among the file's variants
 
 def places():
     for i, wall in enumerate(("town_plaster_grey", "town_wood_siding")):
@@ -110,14 +110,25 @@ behind a garden or a yard says `Place(…, fronts=False)`.
 `Place(name, lots=(2, 1))`, up to 3 by 3, drawn as one canvas. The engine places them first, single lots fill the rest. It has no street
 narrower than 16 between walls: **a lane of 5 to 9 is made inside a place of several lots**, open to the pavement at the front.
 
-## Kinds of town
+## Kinds of lot, kinds of town
 
-`shops` (often), `homes`, `centre` (rare; offices, hotels): see `KINDS` in `town.py` for how densely each is built. The weights in `TOWNS` are
-against all other places of that kind. Every house is turned to the widest road beside it. The engine does not choose by road: an office may
-come to stand in a lane, unless it comes in `centre` only.
+A place says in `TOWNS` how often it comes on each **kind of lot**: `shops`, `homes`, `centre` (offices, hotels, the town hall), `edge` (works, yards,
+fields). The weights are against all other places of that kind.
 
-`edge` is no kind of town but the ring round every one (`cityStyleThreshold` in `apoc_town.json`): works, yards, fields. A house of `homes` comes
-there half as often as at home, whatever its file says of `edge`.
+A **town** is one of four, in `TOWNS` of `town.py`: `market` (an old shopping town, the most common), `station` (offices and hotels on the wide roads), `estate`
+(blocks of flats, gardens, fields), `works` (terraces, sheds, yards). Each has three belts: `_core` in the middle, the town itself, `_ring` round it, all of one
+citystyle each (`market_core`, `market`, `market_ring`). A belt says what its lots are (`of`: 65 % shops, 35 % homes), how many have a building at all
+(`built`), how many of those hang something out over the pavement (`fronts`), and what comes there more often than it says itself (`more`). Where a belt
+ends is `cityStyleThreshold` in `apoc_town.json`: the ring is where a town reaches less than that, the core where it is as near to 1.
+
+The engine draws a building for a lot whatever is round it; apoc-city (`Lots`) draws again until it suits:
+
+- A lot no road touches stays open. A house is turned to the widest road beside it.
+- What `WIDE` in `town.py` names stands on the widest roads only.
+- A house with a second front round the corner (`Place.corner`, set by `corner()` in `kits/shops.py`) comes only where two streets meet, on every other such lot.
+- No house has one like it within two lots; no place of several lots has one within its square of ten by ten chunks, but for `ROWS` (flats, sheds).
+
+`WORTH` in `town.py` names the places where more is to be had than in a town at large, and by how much (apoc-raid's `loot_value`).
 
 **Out in the country**: `SCATTERED = {"<place>": weight}` in a place's file puts that place of one lot beside no street at all, on ground that is level
 enough, some 300 blocks apart. The pavement before it becomes grass (`wild` in `kits/outskirts.py`). apoc-city keeps them off other structures.
@@ -131,9 +142,9 @@ bridges, `fronts.py` what hangs before houses, `lots.py` lots without a house. A
 slab, a stair; `roads highway/span` draws both. A lot brings its own ground. Both need apoc-city's changes to the engine. The check wants a way
 2 wide through, and cover at least every 8 blocks.
 
-A road may have at most `MOST_SOLID` (60) solid blocks in its lowest five layers, for the GameTest `aTownIsWhereTheServiceSays` takes a fuller one
-for a building. Fuller versions (the bus across the avenue, the footbridge, the checkpoint) are drawn, reported and **left out of the data**
-until both numbers are raised.
+A road may have at most `MOST_SOLID` (95; a lane 150) solid blocks in its lowest five layers, for the GameTest `aTownIsWhereTheServiceSays` takes a much
+fuller one for a building. A fuller version is drawn, reported and left out of the data. It has at most `MOST_FINDS` (3) things to search, cars and drink
+machines first: of the rest some are made such as nobody searches.
 
 ## Things the engine does
 
@@ -146,5 +157,7 @@ until both numbers are raised.
 
 `./gradlew :apoc-city:runClient -PcityScenes=1,7 -PcityOut=<folder>` makes a world of each seed and photographs the town nearest the spawn; with
 `-PcityAt=<chunk x>,<chunk z>` round there. Look for "Error generating chunk" in the log.
-As long as apoc-city does not have apoc-facility and apoc-raid among its runs, their jars (and those of apoc-ui and apoc-fx) must lie in
-`apoc-city/run/mods`: build them with `:apoc-facility:jar` and so on. In seed 7 a highway crosses the town at `32,31`.
+`-PcityKind=station` takes the nearest town of that kind, `-PcityTowns=false` makes the same chunks without towns, for the time they take.
+
+What the engine digs and fills round a town, apoc-city sees to (`TownBanks`): the earth gets its grass, a drop of three or more beside a town is walled, ivy
+hangs over both. Ivy, weeds and litter in the town itself are `worldgen/configured_feature/town_dressing.json`.

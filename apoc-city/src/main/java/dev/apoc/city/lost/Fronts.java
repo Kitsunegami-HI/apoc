@@ -24,10 +24,10 @@ import net.minecraft.world.level.WorldGenLevel;
  * says which side its front is on ({@code corner_shop_south}), and there are others of its name with other sides, the one
  * that faces a road takes its place: the widest road next to it, and of several as wide the one its own place chooses. A
  * building without such brothers is as it was picked. One of several chunks is turned the same way, among those that
- * take as many chunks each way.
+ * take as many chunks each way. One with a second front round the corner ({@link Lots}) has a street there as well.
  */
 public final class Fronts {
-    private static final List<Direction> SIDES = List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST);
+    public static final List<Direction> SIDES = List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST);
 
     private Fronts() {}
 
@@ -62,14 +62,15 @@ public final class Fronts {
 
     @Nullable
     private static ResourceLocation facing(IDimensionInfo of, ResourceLocation id, int x, int z, int width, int depth, Predicate<ResourceLocation> there) {
-        return facing(id, there, side -> road(of, side, x, z, width, depth), Seeds.buildings(of.getSeed(), x, z).nextInt(SIDES.size()));
+        boolean corner = width == 1 && depth == 1 && Lots.second(of, id, Direction.SOUTH) != null;
+        return facing(id, there, side -> corner && road(of, Lots.second(of, id, side), x, z, 1, 1) == 0 ? 0 : road(of, side, x, z, width, depth), Seeds.buildings(of.getSeed(), x, z).nextInt(SIDES.size()));
     }
 
     /**
      * How wide a road runs along that side of the lot: 0 for none. By the plan of the streets, of which The Lost Cities
      * builds what is in town and leads on in town: what it makes of the next chunk cannot be asked while it is at this one.
      */
-    private static int road(IDimensionInfo of, Direction side, int x, int z, int across, int down) {
+    public static int road(IDimensionInfo of, Direction side, int x, int z, int across, int down) {
         int widest = 0;
         boolean northOrSouth = side.getAxis() == Direction.Axis.Z;
         for (int i = 0; i < (northOrSouth ? across : down); i++) {

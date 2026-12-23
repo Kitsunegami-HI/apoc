@@ -199,10 +199,11 @@ public final class TownGameTests {
         h.succeed();
     }
 
-    /** With a threshold for them, the outskirts of a town are of the other style, all round. */
+    /** With a threshold for them, the outskirts of a town whose style has none of its own are of the profile's other one, all round. */
     @GameTest(template = EMPTY)
     public static void theOutskirtsMayBeOfAnother(GameTestHelper h) {
         LostCityProfile ringed = many();
+        ringed.setWorldStyle(ApocCity.id("gametest/two_styles").toString()); // of styles that have no ring of their own
         ringed.CITY_STYLE_THRESHOLD = 0.5f;
         ringed.CITY_STYLE_ALTERNATIVE = "citystyle_border";
         NoiseWorld world = new NoiseWorld(h.getLevel(), SEEDS[1], ringed);

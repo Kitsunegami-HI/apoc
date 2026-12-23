@@ -1,7 +1,7 @@
 """The towns' generator. See README.md.
 
   python -X utf8 tools/city/city.py look shop_pair_1      check one place and draw it (also: shop_pair, all its variants)
-  python -X utf8 tools/city/city.py district [seed] [--town homes]     draw a made-up piece of town
+  python -X utf8 tools/city/city.py district [seed] [--town market_core]     draw a made-up piece of town
   python -X utf8 tools/city/city.py roads [minor|main|alley|highway|front|other][/shape]   draw all versions of a road
   python -X utf8 tools/city/city.py build                 check everything and write the data
   python -X utf8 tools/city/city.py check                 the same without writing
@@ -85,7 +85,7 @@ def main():
     s = sub.add_parser("look"); s.add_argument("name"); s.add_argument("--no-pictures", action="store_true")
     s.add_argument("--from", dest="eye", help="x,y,z to look from"); s.add_argument("--to", dest="to", help="x,y,z to look at"); s.add_argument("--fov", type=float, default=75)
     s.add_argument("--only", help="which of the usual pictures: front, street, air, back, floors, rooms"); s.set_defaults(run=look)
-    s = sub.add_parser("district"); s.add_argument("seed", nargs="?", type=int, default=1); s.add_argument("--town", default="shops"); s.add_argument("--from", dest="eye"); s.add_argument("--to", dest="to")
+    s = sub.add_parser("district"); s.add_argument("seed", nargs="?", type=int, default=1); s.add_argument("--town", default="market"); s.add_argument("--from", dest="eye"); s.add_argument("--to", dest="to")
     s.add_argument("--fov", type=float, default=75); s.set_defaults(run=lambda x: picture.district(x, everything_quietly(), SHOTS))
     s = sub.add_parser("roads"); s.add_argument("kind", nargs="?", default="minor"); s.set_defaults(run=lambda x: picture.roads(x.kind, SHOTS))
     for n in ("build", "check"): s = sub.add_parser(n); s.set_defaults(run=build, dry=n == "check")

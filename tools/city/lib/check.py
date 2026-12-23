@@ -192,7 +192,9 @@ def place(c, r=None):
 
 
 # ---- streets ---------------------------------------------------------------------------------------------------------------------------------
-MOST_SOLID = 60      # solid blocks in the first five layers of a road; the test of a built town allows 64, and a wall at a town's edge counts too
+# Solid blocks in the first five layers of a road; the test of a built town allows a little more, for a wall at a town's edge counts too. In a lane
+# stalls may stand on both sides.
+MOST_SOLID, IN_A_LANE = 95, 150
 
 
 def solids(cells, low=1, high=5):
@@ -207,8 +209,9 @@ def street(s):
     cells = s.joined()
     n = solids(cells)
     r.facts["solid"] = n
-    r.heavy = getattr(s, "counted", True) and n > MOST_SOLID
-    if r.heavy: r.note(f"{n} solid blocks low down: {MOST_SOLID} at most, so it is left out (see README)")
+    most = IN_A_LANE if s.road.key == "alley" else MOST_SOLID
+    r.heavy = getattr(s, "counted", True) and n > most
+    if r.heavy: r.note(f"{n} solid blocks low down: {most} at most, so it is left out (see README)")
     level = getattr(s, "level", 1)          # where one walks: a deck has its road one higher
     if not getattr(s, "torn", False) and not getattr(s, "no_ground", False):
         for x in range(16):

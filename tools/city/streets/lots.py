@@ -116,9 +116,9 @@ def playground(s, r):
 def shrine(s, r):
     """The god of the quarter, still in his house: a gate, a path, two trees older than the street."""
     s.fill(7, 0, 5, 8, 0, 15, "weathered_concrete"); patch(s, 7, 12, 5, "road_gravel_shoulder", ("weathered_concrete",))
-    red = "stripped_mangrove_log"
-    for x in (5, 10): s.fill(x, 1, 12, x, 4, 12, f"{red}[axis=y]")
-    s.fill(4, 5, 12, 11, 5, 12, f"{red}[axis=x]"); s.fill(5, 3, 12, 10, 3, 12, f"{red}[axis=x]"); s.fill(4, 6, 12, 11, 6, 12, "polished_blackstone_slab[type=bottom]"); s.put(5, 1, 12, "polished_blackstone"); s.put(10, 1, 12, "polished_blackstone")
+    red = "mall_cladding_red"         # vermilion after twenty summers
+    for x in (5, 10): s.fill(x, 1, 12, x, 4, 12, red)
+    s.fill(4, 5, 12, 11, 5, 12, red); s.fill(5, 3, 12, 10, 3, 12, red); s.fill(4, 6, 12, 11, 6, 12, "polished_blackstone_slab[type=bottom]"); s.put(5, 1, 12, "polished_blackstone"); s.put(10, 1, 12, "polished_blackstone")
     # his house on its base, a box for coins, two lanterns of stone
     s.fill(5, 1, 1, 10, 1, 5, "quay_concrete"); s.fill(7, 1, 5, 8, 1, 5, "quay_concrete_stairs[facing=north]"); s.fill(6, 2, 2, 9, 3, 3, "town_wood_siding"); s.gable_roof(5, 1, 10, 4, 4, "x", "roof_tile_grey", end="town_wood_siding")
     s.clear(7, 2, 3, 8, 3, 3); s.put(7, 2, 3, "tansu[facing=south]"); s.put(8, 2, 3, "floor_cushion[facing=south]"); s.fill(5, 4, 4, 5, 4, 4, "roof_tile_grey_stairs[facing=north]")

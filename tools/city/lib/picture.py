@@ -187,15 +187,17 @@ def district(args, places, out):
                 for q, k in enumerate("wnes"):
                     if at(x + sides[k][0], z + sides[k][1]) in ("m", "a"): lay(r.choice(town.connectors()), x, z, q)
     taken, houses = set(), []
-    want = [(town.share(args.town, p.towns), p) for p in places if town.share(args.town, p.towns) > 0]
+    share = {**town.shares(args.town, [p for p in places if p.lots == (1, 1)]), **town.shares(args.town, [p for p in places if p.lots != (1, 1)])}
+    want = [(share[p.id] * (1 if p.lots == (1, 1) else .3), p) for p in places if share[p.id]]
+    belt = town.BELTS[args.town]
     if not want: raise SystemExit(f"no place comes in {args.town}")
     rank = {"M": 3, "m": 2, "a": 1}
     front = {"s": 0, "w": 1, "n": 2, "e": 3}
     for z in range(d):
         for x in range(w):
             if at(x, z) != "." or (x, z) in taken: continue
-            if r.random() > town.KINDS[args.town]["built"]:
-                lay(draw_one([(q, s) for q, kinds, s in lots.lots() if town.fits(args.town, kinds)]), x, z); continue
+            if r.random() > belt["built"]:
+                lay(draw_one([(q * town.fits(args.town, kinds), s) for q, kinds, s in lots.lots() if town.fits(args.town, kinds)]), x, z); continue
             order = list(want)
             for _ in range(8):
                 p = draw_one(order)
@@ -208,8 +210,8 @@ def district(args, places, out):
             else: continue
             taken |= set(spots); lay(p, x, z, front[side]); houses.append((p, x, z, spots))
     for p, x, z, spots in houses:
-        if r.random() > town.KINDS[args.town]["fronts"] or not p.fronts: continue
-        f = draw_one([(q, c) for q, kinds, c in fronts.fronts() if town.fits(args.town, kinds)])
+        if r.random() > belt["fronts"] or not p.fronts: continue
+        f = draw_one([(q * town.fits(args.town, kinds), c) for q, kinds, c in fronts.fronts() if town.fits(args.town, kinds)])
         for hx, hz in spots:
             for q, k in enumerate("ensw"):
                 sx, sz = hx + sides[k][0], hz + sides[k][1]

@@ -24,7 +24,7 @@ public record Lot(boolean town, boolean building, int ground, boolean ruined) {
 
     /** The lot at {@code chunk}, asked as {@code level} is generated; no town where The Lost Cities builds nothing. */
     public static Lot of(WorldGenLevel level, @Nullable IDimensionInfo of, ChunkPos chunk) {
-        if (of == null || !Towns.land(of, chunk.x, chunk.z)) return NONE;
+        if (of == null || !town(of, chunk)) return NONE;
         BuildingInfo info = plan(level, of, chunk);
         if (!info.isCity) return NONE;
         return new Lot(true, info.hasBuilding, info.getCityGroundLevel(), info.hasBuilding && (info.getRuinLevel() >= 0 || !info.getExplosions().isEmpty()));
@@ -38,6 +38,11 @@ public record Lot(boolean town, boolean building, int ground, boolean ruined) {
         try (GenerationContext.Scope ignored = GenerationContext.open(level, of.getSeed(), of.getType(), chunk.x, chunk.z)) {
             return BuildingInfo.getBuildingInfo(new ChunkCoord(of.getType(), chunk.x, chunk.z), of);
         }
+    }
+
+    /** Whether the chunk is town land; a village on it, or anything else The Lost Cities leaves a lot bare for, does not count. */
+    public static boolean town(IDimensionInfo of, ChunkPos chunk) {
+        return Towns.land(of, chunk.x, chunk.z);
     }
 
     /** What The Lost Cities has of the level a chunk is generated in; null where it builds nothing. */

@@ -1,0 +1,126 @@
+package dev.apoc.city.dressing;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.apoc.city.lost.Lot;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+import mcjty.lostcities.worldgen.IDimensionInfo;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
+
+/**
+ * The land next to a town, which The Lost Cities raises and lowers to the height of its streets, after the grass was
+ * laid: the bed of a river comes up as bare earth, and a hill is cut off as a cliff. The earth gets its grass back, and
+ * where it drops by more than a man's height it is held by a wall. What is still bare is mostly grown over.
+ */
+public final class TownBanks extends Feature<TownBanks.Banks> {
+    /**
+     * @param wall  what holds a drop
+     * @param cover what grows on walls and slopes
+     */
+    public record Banks(BlockState wall, Growth cover) implements FeatureConfiguration {
+        static final Codec<Banks> CODEC = RecordCodecBuilder.create(i -> i.group(
+                BlockState.CODEC.fieldOf("wall").forGetter(Banks::wall),
+                Growth.CODEC.fieldOf("cover").forGetter(Banks::cover)
+        ).apply(i, Banks::new));
+    }
+
+    /**
+     * How far from town land the ground is looked after, in chunks; how near it drops are walled; how high one is at least
+     * and at most; and from how high a drop is grown over.
+     */
+    private static final int NEAR = 3, WALLED = 1, LEAST = 3, MOST = 24, GROWN = 2;
+    /** How far apart the thickest of what grows is, in blocks; how much of the ground has it; and how much is grown over elsewhere. */
+    private static final int PATCH = 8;
+    private static final float THICK = 0.8f, THIN = 0.3f;
+    private static final Set<Heightmap.Types> HEIGHTS = EnumSet.allOf(Heightmap.Types.class);
+
+    public TownBanks() {
+        super(Banks.CODEC);
+    }
+
+    @Override
+    public boolean place(FeaturePlaceContext<Banks> context) {
+        WorldGenLevel level = context.level();
+        ChunkPos here = new ChunkPos(context.origin());
+        IDimensionInfo of = Lot.info(level);
+        if (of == null) return false;
+        Map<ChunkPos, Boolean> towns = new HashMap<>(), done = new HashMap<>();
+        if (!near(of, towns, here, NEAR + 1)) return false;
+        // The Lost Cities raises the heights the game keeps of a chunk but never lowers them: where it has cut a hill away
+        // they are of the hill, for us as for the grass and the trees still to come.
+        Heightmap.primeHeightmaps(level.getChunk(here.x, here.z), HEIGHTS);
+        boolean any = false;
+        // A drop at a chunk's edge is seen to by whichever of the two is made last, as in TownDressing.
+        for (int x = here.getMinBlockX() - 1; x <= here.getMaxBlockX() + 1; x++) for (int z = here.getMinBlockZ() - 1; z <= here.getMaxBlockZ() + 1; z++) {
+            ChunkPos chunk = new ChunkPos(x >> 4, z >> 4);
+            if (town(of, towns, chunk) || !near(of, towns, chunk, NEAR) || !made(level, done, here, chunk)) continue;
+            int top = top(level, x, z);
+            BlockPos ground = new BlockPos(x, top, z);
+            if (level.getBlockState(ground).is(Blocks.DIRT) && level.getBlockState(ground.above()).isAir()) any |= level.setBlock(ground, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+            int lowest = top;
+            Map<Direction, Integer> below = new EnumMap<>(Direction.class);
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                int nx = x + side.getStepX(), nz = z + side.getStepZ();
+                if (!made(level, done, here, new ChunkPos(nx >> 4, nz >> 4))) continue;
+                below.put(side, top(level, nx, nz));
+                lowest = Math.min(lowest, below.get(side));
+            }
+            if (top - lowest >= LEAST && near(of, towns, chunk, WALLED)) for (int y = top - 1; y > Math.max(lowest, top - MOST); y--) {
+                BlockPos pos = new BlockPos(x, y, z);
+                if (earth(level.getBlockState(pos))) any |= level.setBlock(pos, context.config().wall, Block.UPDATE_CLIENTS);
+            }
+            for (Map.Entry<Direction, Integer> side : below.entrySet()) if (top - side.getValue() >= GROWN) any |= cover(level, context.config(), ground, side.getKey(), side.getValue());
+        }
+        return any;
+    }
+
+    /** Lets something grow on one side of a column, down to the ground there. */
+    private static boolean cover(WorldGenLevel level, Banks banks, BlockPos top, Direction side, int low) {
+        boolean any = false, thick = Patches.across(level.getSeed(), top.getX(), top.getZ(), PATCH, THICK) > 0;
+        for (int y = top.getY(); y > Math.max(low, top.getY() - MOST); y--) {
+            BlockPos on = top.atY(y), at = on.relative(side);
+            long dice = Patches.dice(level.getSeed(), at.getX(), 16 * y + side.get2DDataValue(), at.getZ());
+            if (!thick && Patches.roll(dice, 0) >= THIN) continue;
+            if (level.getBlockState(on).is(banks.wall.getBlock()) || earth(level.getBlockState(on))) any |= banks.cover.place(level, at, side.getOpposite(), dice);
+        }
+        return any;
+    }
+
+    private static boolean near(IDimensionInfo of, Map<ChunkPos, Boolean> towns, ChunkPos chunk, int chunks) {
+        return ChunkPos.rangeClosed(chunk, chunks).anyMatch(c -> town(of, towns, c));
+    }
+
+    private static boolean town(IDimensionInfo of, Map<ChunkPos, Boolean> towns, ChunkPos chunk) {
+        return towns.computeIfAbsent(chunk, c -> Lot.town(of, c));
+    }
+
+    private static boolean made(WorldGenLevel level, Map<ChunkPos, Boolean> done, ChunkPos here, ChunkPos chunk) {
+        return chunk.equals(here) || done.computeIfAbsent(chunk, c -> !(level instanceof WorldGenRegion region) || Lot.done(region, c));
+    }
+
+    /** The highest block of the ground, be it under water. */
+    private static int top(WorldGenLevel level, int x, int z) {
+        return level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z) - 1;
+    }
+
+    private static boolean earth(BlockState state) {
+        return state.is(BlockTags.DIRT) || state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(BlockTags.SAND) || state.is(Blocks.GRAVEL) || state.is(Blocks.CLAY)
+                || state.is(Blocks.SANDSTONE) || state.is(BlockTags.TERRACOTTA);
+    }
+}

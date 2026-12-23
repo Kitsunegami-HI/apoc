@@ -1,33 +1,66 @@
 """What makes a town of the parts: which streets, fronts, lots and buildings, how often, in which kinds of town.
 
-A kind of town is one `citystyle` of Lost Cities. A place says in `TOWNS` how often it comes in each; a kind no place wants is left out."""
+A place says in `TOWNS` how often it comes among the lots of a kind: `shops`, `homes`, `centre` (offices, hotels, the town hall), `edge` (works, yards,
+fields). A town is three belts of such lots, from the middle outwards; a belt is one `citystyle` of Lost Cities (apoc-city's `Land.style`)."""
 import sys
 
 from lib import blocks as B, check, export as X
-from lib.canvas import Look, mix, look
+from lib.canvas import E, W, Look, mix, look
 from kits import outskirts
 from streets import fronts, highway, lots, roads
 from streets.kit import ALLEY, MINOR
 
-# kind: how often such a town comes; what stands on a lot that got no house; how many houses put something out over the pavement
-KINDS = {
-    "shops": dict(often=5, built=.88, fronts=.6),       # a street of shops with dwellings over them
-    "homes": dict(often=4, built=.8, fronts=.25),       # houses with gardens
-    "centre": dict(often=2, built=.92, fronts=.5),      # offices, hotels, the station front
-    # no town of its own but the ring round every one (cityStyleAlternative in apoc_town.json): works, yards and fields among the last houses
-    "edge": dict(often=0, built=.8, fronts=0., borrows=("homes", .5)),
+KINDS = ("shops", "homes", "centre", "edge")
+CORE, RING = "_core", "_ring"
+
+# often: how often such a town comes. Of each belt: what its lots are (parts of one), how many have a building, how many of those put something
+# out over the pavement, and what comes more often there than it says itself (by the beginning of its name)
+TOWNS = {
+    # an old shopping town: arcades and drinking alleys in the middle, shops among houses round them, gardens and workshops last
+    "market": dict(often=5, belts={
+        CORE: dict(of={"shops": 1}, built=.94, fronts=.75, more={"shops_arcade": 2, "yokocho": 2, "shops_noodles": 1.5}),
+        "": dict(of={"shops": .65, "homes": .35}, built=.88, fronts=.5),
+        RING: dict(of={"homes": .7, "edge": .3}, built=.76, fronts=.15)}),
+    # a station town: offices and hotels on the wide roads, the streets of bars behind them
+    "station": dict(often=4, belts={
+        CORE: dict(of={"centre": .75, "shops": .25}, built=.95, fronts=.5, more={"yokocho": 3, "offices_koban": 1.5}),
+        "": dict(of={"shops": .7, "homes": .2, "centre": .1}, built=.9, fronts=.55),
+        RING: dict(of={"homes": .65, "edge": .35}, built=.78, fronts=.15)}),
+    # a suburb of the sixties: blocks of flats round a row of shops, houses with gardens, fields
+    "estate": dict(often=3, belts={
+        CORE: dict(of={"homes": .7, "shops": .3}, built=.9, fronts=.25, more={"homes_danchi": 6, "homes_apartment": 2, "homes_corner": 1.5, "shops_konbini": 2, "shops_clinic": 2, "shops_market": 2}),
+        "": dict(of={"homes": .9, "shops": .1}, built=.82, fronts=.2),
+        RING: dict(of={"homes": .45, "edge": .55}, built=.72, fronts=.05, more={"outskirts_fields": 2})}),
+    # where the work was: terraces and bars for those who did it, sheds, yards, scrap
+    "works": dict(often=3, belts={
+        CORE: dict(of={"shops": .5, "edge": .3, "homes": .2}, built=.9, fronts=.4, more={"homes_terrace": 3, "outskirts_workshop": 2, "outskirts_warehouse": 2, "yokocho": 2}),
+        "": dict(of={"edge": .65, "homes": .25, "shops": .1}, built=.86, fronts=.15, more={"outskirts_warehouse": 2, "outskirts_depot": 2, "homes_terrace": 2, "outskirts_fields": .2}),
+        RING: dict(of={"edge": .85, "homes": .15}, built=.76, fronts=.05, more={"outskirts_scrap": 1.5, "outskirts_warehouse": 1.5, "outskirts_fields": .5})}),
 }
+BELTS = {town + belt: b for town, t in TOWNS.items() for belt, b in t["belts"].items()}
+
+# On the widest roads only: they are too high for a narrow street, or want the traffic.
+WIDE = ("offices_strip", "offices_pencil", "offices_curtain", "offices_hotel", "offices_tower", "offices_townhall", "offices_carpark", "shops_petrol", "outskirts_petrol", "outskirts_deck", "outskirts_checkpoint")
+# These stand in rows of the same.
+ROWS = ("homes_danchi", "outskirts_warehouse")
+# Where more is to be had than in a town at large (apoc-raid's `town` in loot_value/default.json), and whose things they are.
+WORTH = {"shops_chemist": (1.5, "civil"), "shops_clinic": (1.5, "civil"), "offices_koban": (1.5, "civil"), "offices_bank": (1.5, "civil"),
+         "outskirts_checkpoint": (1.2, "military"), "outskirts_camp": (1.2, "military")}
 
 
-def share(kind, towns):
-    """How often a place comes in a kind of town: what it says itself, or else a part of what it says of the kind this one borrows from."""
-    other, part = KINDS[kind].get("borrows", (kind, 1))
-    return towns[kind] if kind in towns else towns.get(other, 0) * part
+def one_of(place, names): return place.group in names
 
 
-def fits(kind, towns):
-    """Whether what lies on the street or an open lot of these kinds of town belongs in this one."""
-    return kind in towns or KINDS[kind].get("borrows", (kind,))[0] in towns
+def shares(belt, places):
+    """How often each of these comes in a belt, against the others: what it says of a kind of lot, as a part of all that say so, times how much of the belt is of that kind."""
+    b, all_ = BELTS[belt], {k: sum(p.towns.get(k, 0) for p in places) for k in KINDS}
+    more = lambda p: next((v for k, v in b.get("more", {}).items() if p.id.startswith(k)), 1)
+    return {p.id: 100 * more(p) * sum(part * p.towns.get(k, 0) / all_[k] for k, part in b["of"].items() if all_[k]) for p in places}
+
+
+def fits(belt, kinds):
+    """How well what hangs before a house or lies on an open lot belongs in a belt; among works and fields it is as among homes."""
+    return sum(part for k, part in BELTS[belt]["of"].items() if (k if k != "edge" else "homes") in kinds)
 
 
 # what the engine asks for by character
@@ -121,21 +154,31 @@ class Town:
         return kinds, self.part(c)
 
     def buildings(self):
-        """Each place in its four directions; a list of (kind of town, weight, id) for one chunk and for more."""
-        one, more, palettes = [], [], {}
+        """Each place in its four directions; for one chunk and for more, a list of (weight, id) for each belt."""
+        palettes, made = {}, {}
         for p in self.places:
-            made = X.building(self.pack, p, palettes, p.group)
-            for kind in p.towns:
-                if kind not in KINDS: raise SystemExit(f"{p.id}: there is no kind of town {kind}")
-            for kind in KINDS:
-                w = share(kind, p.towns)
-                if not w: continue
-                if p.lots == (1, 1): one.append((kind, w, made["south"]))
-                elif p.lots[0] == p.lots[1]: more.append((kind, w, made["south"]))
-                else: more += [(kind, w / 2, made[s]) for s in ("south", "east")]       # the engine turns one only to a side where it takes the same lots
+            if set(p.towns) - set(KINDS): raise SystemExit(f"{p.id}: there are no such lots as {', '.join(set(p.towns) - set(KINDS))}")
+            made[p.id] = X.building(self.pack, p, palettes, p.group)
+        single, several = [p for p in self.places if p.lots == (1, 1)], [p for p in self.places if p.lots != (1, 1)]
+        one = {b: [(w, made[p.id]["south"]) for p in single if (w := shares(b, single)[p.id])] for b in BELTS}
+        # the engine turns one only to a side where it takes the same lots
+        more = {b: [v for p in several if (w := shares(b, several)[p.id]) for v in ([(w, made[p.id]["south"])] if p.lots[0] == p.lots[1] else [(w / 2, made[p.id][s]) for s in ("south", "east")])] for b in BELTS}
+        self.tags(single, several, made); self.worth(made)
         wild = [(p.wild, p.id, X.building(self.pack, outskirts.wild(p), palettes, p.group, wild=True)) for p in self.places if getattr(p, "wild", 0)]
         X.write_palettes(self.pack, palettes)
         return one, more, wild
+
+    def tags(self, single, several, made):
+        """What the lots go by (`Lots` in apoc-city)."""
+        ids = lambda places: {"values": sorted(v for p in places for v in made[p.id].values())}
+        self.pack.add("../tags/lostcities/buildings", "wide_road", ids(p for p in single if one_of(p, WIDE)))
+        self.pack.add("../tags/lostcities/multibuildings", "wide_road", ids(p for p in several if one_of(p, WIDE)))
+        self.pack.add("../tags/lostcities/multibuildings", "in_rows", ids(p for p in several if one_of(p, ROWS)))
+        for side, hand in ((W, "left"), (E, "right")): self.pack.add("../tags/lostcities/buildings", f"corner_{hand}", ids(p for p in single if p.corner == side))
+
+    def worth(self, made):
+        self.pack.add("../apoc_raid/loot_value", "towns", {"structures": {v: {"value": WORTH[p.group][0], "theme": f"apoc_raid:{WORTH[p.group][1]}"}
+                                                                       for p in self.places if p.group in WORTH for v in sorted(made[p.id].values())}})
 
     def wayside(self, wild):
         """The lone buildings between the towns: at most one in a square of `areasize` chunks, on ground that is level enough."""
@@ -156,12 +199,9 @@ class Town:
         lone = {"scattered": self.wayside(wild)} if wild else {}
         pick = lambda items: [{"factor": round(float(w), 4), "value": v} for w, v in items]
         styles = []
-        for kind, k in KINDS.items():
-            here = [(w, v) for t, w, v in one if t == kind]
-            if not here: continue
-            wide_ones = [(w, v) for t, w, v in more if t == kind]
-            if not wide_ones:       # the engine asks every kind of town for one of several lots and breaks without: one of one lot
-                wide_ones = [(1, self.pack.add("multibuildings", f"single/{kind}", {"dimx": 1, "dimz": 1, "buildings": [[max(here)[1]]]}))]
+        for kind, k in BELTS.items():
+            here, wide_ones = one[kind], more[kind]
+            if not here or not wide_ones: raise SystemExit(f"{kind} has no lots of one chunk, or none of several: the engine asks for both and breaks without")
             self.pack.add("citystyles", kind, {
                 "style": f"{X.NS}:town",
                 "generalblocks": {"ironbars": X.BARS, "glowstone": X.FILLER, "leaves": X.SPACE, "rubbledirt": X.RUBBLE},
@@ -177,11 +217,11 @@ class Town:
                     "buildings": pick(here),
                     "multibuildings": pick(wide_ones),
                     "bridges": pick([(1, v) for v in small]), "largebridges": pick([(1, v) for v in wide]),
-                    "fronts": pick([(w, v) for w, towns, v in out if fits(kind, towns)]),
-                    "parks": pick([(w, v) for w, towns, v in bare if fits(kind, towns)]),
+                    "fronts": pick([(w * fits(kind, towns), v) for w, towns, v in out if fits(kind, towns)]),
+                    "parks": pick([(w * fits(kind, towns), v) for w, towns, v in bare if fits(kind, towns)]),
                     "stairs": pick([(1, flight)]), "fountains": pick([(1, flight)]), "raildungeons": [],
                 }})
-            if k["often"]: styles.append({"factor": float(k["often"]), "citystyle": f"{X.NS}:{kind}"})
+            if kind in TOWNS: styles.append({"factor": float(TOWNS[kind]["often"]), "citystyle": f"{X.NS}:{kind}"})
         self.pack.add("palettes", "streets", self.street.data())
         self.pack.add("styles", "town", {"randompalettes": [[{"factor": 1.0, "palette": f"{X.NS}:streets"}]]})
         self.pack.add("worldstyles", "town", {

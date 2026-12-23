@@ -465,7 +465,10 @@ class Place(Canvas):
 
     `lots` is (wide, deep) in lots of 16. `towns` says how often it comes in which kind of town (see town.py), as weights:
     {"shops": 4, "homes": 1}. The whole of y 0 is given ground at once (`ground`): nothing under a building may be open.
-    `fronts` False: the engine hangs nothing out before it (streets/fronts.py), as for a house behind a garden."""
+    `fronts` False: the engine hangs nothing out before it (streets/fronts.py), as for a house behind a garden.
+    `corner`: the side its second front is on, if it is a house for a street corner: it comes nowhere else."""
+
+    corner = None
 
     def __init__(self, name, lots=(1, 1), towns=None, seed=0, ground="sidewalk_paver", about="", fronts=True):
         super().__init__(16 * lots[0], 16 * lots[1], f"{name}/{seed}")

@@ -11,7 +11,7 @@
   "maxfloors": 12,
   "mincellars": 0,
   "maxcellars": 0,
-  "buildingchance": 0.8
+  "buildingchance": 0.72
  },
  "streetblocks": {
   "border": "%",
@@ -20,7 +20,7 @@
   "streetbase": "=",
   "streetvariant": "=",
   "width": 8,
-  "frontchance": 0.0,
+  "frontchance": 0.05,
   "fountainchance": 0.0,
   "parts": {
    "straight": [
@@ -35,11 +35,17 @@
     "apoc_city:minor/straight_bicycles_1",
     "apoc_city:minor/straight_bicycles_2",
     "apoc_city:minor/straight_crossing_1",
+    "apoc_city:minor/straight_crossing_2",
     "apoc_city:minor/straight_sunk_1",
     "apoc_city:minor/straight_sunk_2",
+    "apoc_city:minor/straight_jam_1",
+    "apoc_city:minor/straight_jam_2",
     "apoc_city:minor/straight_barricade_1",
     "apoc_city:minor/straight_barricade_2",
+    "apoc_city:minor/straight_fallen_wall_1",
     "apoc_city:minor/straight_fallen_wall_2",
+    "apoc_city:minor/straight_delivery_1",
+    "apoc_city:minor/straight_delivery_2",
     "apoc_city:minor/straight_green_street_1",
     "apoc_city:minor/straight_green_street_2",
     "apoc_city:minor/straight_phone_1",
@@ -84,13 +90,25 @@
   },
   "largeparts": {
    "straight": [
+    "apoc_city:main/straight_avenue_1",
+    "apoc_city:main/straight_avenue_1",
+    "apoc_city:main/straight_avenue_1",
+    "apoc_city:main/straight_avenue_1",
     "apoc_city:main/straight_avenue_2",
     "apoc_city:main/straight_avenue_2",
+    "apoc_city:main/straight_avenue_2",
+    "apoc_city:main/straight_avenue_2",
+    "apoc_city:main/straight_avenue_3",
+    "apoc_city:main/straight_avenue_3",
     "apoc_city:main/straight_avenue_3",
     "apoc_city:main/straight_avenue_3",
     "apoc_city:main/straight_checkpoint_1",
+    "apoc_city:main/straight_checkpoint_2",
     "apoc_city:main/straight_sign_bridge_1",
     "apoc_city:main/straight_sign_bridge_2",
+    "apoc_city:main/straight_footbridge_2",
+    "apoc_city:main/straight_wide_green",
+    "apoc_city:main/straight_wide_green",
     "apoc_city:main/straight_wide_green"
    ],
    "end": [
@@ -107,6 +125,7 @@
    ],
    "all": [
     "apoc_city:main/all_main_crossing_1",
+    "apoc_city:main/all_main_crossing_2",
     "apoc_city:main/all_main_crossing_3"
    ],
    "none": [
@@ -132,7 +151,13 @@
     "apoc_city:alley/straight_lane_of_things_1",
     "apoc_city:alley/straight_lane_of_things_2",
     "apoc_city:alley/straight_overgrown_lane_1",
-    "apoc_city:alley/straight_overgrown_lane_2"
+    "apoc_city:alley/straight_overgrown_lane_2",
+    "apoc_city:alley/straight_stalls_1",
+    "apoc_city:alley/straight_stalls_1",
+    "apoc_city:alley/straight_stalls_2",
+    "apoc_city:alley/straight_stalls_2",
+    "apoc_city:alley/straight_stalls_3",
+    "apoc_city:alley/straight_stalls_3"
    ],
    "end": [
     "apoc_city:alley/end_blind_alley_1",
@@ -188,625 +213,625 @@
  "selectors": {
   "buildings": [
    {
-    "factor": 1.4,
+    "factor": 1.3428,
     "value": "apoc_city:homes_apartment_along_1_south"
    },
    {
-    "factor": 1.4,
+    "factor": 1.3428,
     "value": "apoc_city:homes_apartment_along_2_south"
    },
    {
-    "factor": 1.4,
+    "factor": 1.3428,
     "value": "apoc_city:homes_apartment_along_3_south"
    },
    {
-    "factor": 1.4,
+    "factor": 1.3428,
     "value": "apoc_city:homes_apartment_across_1_south"
    },
    {
-    "factor": 1.4,
+    "factor": 1.3428,
     "value": "apoc_city:homes_apartment_across_2_south"
    },
    {
-    "factor": 0.75,
+    "factor": 0.7194,
     "value": "apoc_city:homes_corner_playground_1_south"
    },
    {
-    "factor": 0.75,
+    "factor": 0.7194,
     "value": "apoc_city:homes_corner_playground_2_south"
    },
    {
-    "factor": 0.75,
+    "factor": 0.7194,
     "value": "apoc_city:homes_corner_shrine_1_south"
    },
    {
-    "factor": 0.75,
+    "factor": 0.7194,
     "value": "apoc_city:homes_corner_shrine_2_south"
    },
    {
-    "factor": 0.7143,
+    "factor": 0.6851,
     "value": "apoc_city:homes_house_verandah_1_south"
    },
    {
-    "factor": 0.7143,
+    "factor": 0.6851,
     "value": "apoc_city:homes_house_verandah_2_south"
    },
    {
-    "factor": 0.7143,
+    "factor": 0.6851,
     "value": "apoc_city:homes_house_verandah_3_south"
    },
    {
-    "factor": 0.7143,
+    "factor": 0.6851,
     "value": "apoc_city:homes_house_gabled_1_south"
    },
    {
-    "factor": 0.7143,
+    "factor": 0.6851,
     "value": "apoc_city:homes_house_gabled_2_south"
    },
    {
-    "factor": 0.7143,
+    "factor": 0.6851,
     "value": "apoc_city:homes_house_gabled_3_south"
    },
    {
-    "factor": 0.7143,
+    "factor": 0.6851,
     "value": "apoc_city:homes_house_pair_1_south"
    },
    {
-    "factor": 0.7143,
+    "factor": 0.6851,
     "value": "apoc_city:homes_house_pair_2_south"
    },
    {
-    "factor": 0.7143,
+    "factor": 0.6851,
     "value": "apoc_city:homes_house_bungalow_1_south"
    },
    {
-    "factor": 0.7143,
+    "factor": 0.6851,
     "value": "apoc_city:homes_house_bungalow_2_south"
    },
    {
-    "factor": 0.7143,
+    "factor": 0.6851,
     "value": "apoc_city:homes_house_nineties_1_south"
    },
    {
-    "factor": 0.7143,
+    "factor": 0.6851,
     "value": "apoc_city:homes_house_nineties_2_south"
    },
    {
-    "factor": 0.7143,
+    "factor": 0.6851,
     "value": "apoc_city:homes_house_lodger_1_south"
    },
    {
-    "factor": 0.7143,
+    "factor": 0.6851,
     "value": "apoc_city:homes_house_lodger_2_south"
    },
    {
-    "factor": 1.1667,
+    "factor": 1.119,
     "value": "apoc_city:homes_terrace_nagaya_1_south"
    },
    {
-    "factor": 1.1667,
+    "factor": 1.119,
     "value": "apoc_city:homes_terrace_nagaya_2_south"
    },
    {
-    "factor": 1.1667,
+    "factor": 1.119,
     "value": "apoc_city:homes_terrace_nagaya_3_south"
    },
    {
-    "factor": 1.1667,
+    "factor": 1.119,
     "value": "apoc_city:homes_terrace_blocks_1_south"
    },
    {
-    "factor": 1.1667,
+    "factor": 1.119,
     "value": "apoc_city:homes_terrace_blocks_2_south"
    },
    {
-    "factor": 1.1667,
+    "factor": 1.119,
     "value": "apoc_city:homes_terrace_blocks_3_south"
    },
    {
-    "factor": 0.1667,
+    "factor": 0.1599,
     "value": "apoc_city:offices_balcony_1_south"
    },
    {
-    "factor": 0.1667,
+    "factor": 0.1599,
     "value": "apoc_city:offices_balcony_2_south"
    },
    {
-    "factor": 0.1667,
+    "factor": 0.1599,
     "value": "apoc_city:offices_balcony_3_south"
    },
    {
-    "factor": 0.1667,
+    "factor": 0.1599,
     "value": "apoc_city:offices_koban_1_south"
    },
    {
-    "factor": 0.1667,
+    "factor": 0.1599,
     "value": "apoc_city:offices_koban_2_south"
    },
    {
-    "factor": 0.1667,
+    "factor": 0.1599,
     "value": "apoc_city:offices_koban_3_south"
    },
    {
-    "factor": 0.1667,
+    "factor": 0.1599,
     "value": "apoc_city:offices_post_1_south"
    },
    {
-    "factor": 0.1667,
+    "factor": 0.1599,
     "value": "apoc_city:offices_post_2_south"
    },
    {
-    "factor": 0.1667,
+    "factor": 0.1599,
     "value": "apoc_city:offices_post_3_south"
    },
    {
-    "factor": 0.125,
+    "factor": 0.1199,
     "value": "apoc_city:offices_stair_1_south"
    },
    {
-    "factor": 0.125,
+    "factor": 0.1199,
     "value": "apoc_city:offices_stair_2_south"
    },
    {
-    "factor": 0.125,
+    "factor": 0.1199,
     "value": "apoc_city:offices_stair_3_south"
    },
    {
-    "factor": 0.125,
+    "factor": 0.1199,
     "value": "apoc_city:offices_stair_4_south"
    },
    {
-    "factor": 2.25,
+    "factor": 6.9471,
     "value": "apoc_city:outskirts_fields_1_south"
    },
    {
-    "factor": 2.25,
+    "factor": 6.9471,
     "value": "apoc_city:outskirts_fields_2_south"
    },
    {
-    "factor": 2.25,
+    "factor": 6.9471,
     "value": "apoc_city:outskirts_fields_3_south"
    },
    {
-    "factor": 2.25,
+    "factor": 6.9471,
     "value": "apoc_city:outskirts_fields_4_south"
    },
    {
-    "factor": 1.3333,
+    "factor": 1.9341,
     "value": "apoc_city:outskirts_petrol_2_south"
    },
    {
-    "factor": 0.875,
+    "factor": 1.5839,
     "value": "apoc_city:outskirts_ruin_1_south"
    },
    {
-    "factor": 0.875,
+    "factor": 1.5839,
     "value": "apoc_city:outskirts_ruin_2_south"
    },
    {
-    "factor": 0.875,
+    "factor": 1.5839,
     "value": "apoc_city:outskirts_ruin_3_south"
    },
    {
-    "factor": 0.875,
+    "factor": 1.5839,
     "value": "apoc_city:outskirts_ruin_4_south"
    },
    {
-    "factor": 0.875,
+    "factor": 1.5839,
     "value": "apoc_city:outskirts_ruin_5_south"
    },
    {
-    "factor": 0.875,
+    "factor": 1.5839,
     "value": "apoc_city:outskirts_ruin_6_south"
    },
    {
-    "factor": 0.875,
+    "factor": 1.5839,
     "value": "apoc_city:outskirts_ruin_7_south"
    },
    {
-    "factor": 0.875,
+    "factor": 1.5839,
     "value": "apoc_city:outskirts_ruin_8_south"
    },
    {
-    "factor": 1.0,
+    "factor": 1.4505,
     "value": "apoc_city:outskirts_site_1_south"
    },
    {
-    "factor": 1.0,
+    "factor": 1.4505,
     "value": "apoc_city:outskirts_site_3_south"
    },
    {
-    "factor": 2.5,
+    "factor": 4.046,
     "value": "apoc_city:outskirts_timber_1_south"
    },
    {
-    "factor": 2.5,
+    "factor": 4.046,
     "value": "apoc_city:outskirts_timber_2_south"
    },
    {
-    "factor": 0.75,
+    "factor": 0.998,
     "value": "apoc_city:outskirts_wayside_1_south"
    },
    {
-    "factor": 0.75,
+    "factor": 0.998,
     "value": "apoc_city:outskirts_wayside_2_south"
    },
    {
-    "factor": 0.75,
+    "factor": 0.998,
     "value": "apoc_city:outskirts_wayside_3_south"
    },
    {
-    "factor": 0.75,
+    "factor": 0.998,
     "value": "apoc_city:outskirts_wayside_4_south"
    },
    {
-    "factor": 2.0,
+    "factor": 3.021,
     "value": "apoc_city:outskirts_workshop_1_south"
    },
    {
-    "factor": 2.0,
+    "factor": 3.021,
     "value": "apoc_city:outskirts_workshop_2_south"
    },
    {
-    "factor": 2.0,
+    "factor": 3.021,
     "value": "apoc_city:outskirts_workshop_3_south"
    },
    {
-    "factor": 2.0,
+    "factor": 3.021,
     "value": "apoc_city:outskirts_workshop_4_south"
    },
    {
-    "factor": 0.25,
+    "factor": 0.2398,
     "value": "apoc_city:shop_pair_1_south"
    },
    {
-    "factor": 0.25,
+    "factor": 0.2398,
     "value": "apoc_city:shop_pair_2_south"
    },
    {
-    "factor": 0.25,
+    "factor": 0.2398,
     "value": "apoc_city:shop_pair_3_south"
    },
    {
-    "factor": 0.25,
+    "factor": 0.2398,
     "value": "apoc_city:shop_pair_4_south"
    },
    {
-    "factor": 0.25,
+    "factor": 0.2398,
     "value": "apoc_city:shop_pair_5_south"
    },
    {
-    "factor": 0.25,
+    "factor": 0.2398,
     "value": "apoc_city:shop_pair_6_south"
    },
    {
-    "factor": 0.1667,
+    "factor": 0.1599,
     "value": "apoc_city:shops_broken_1_south"
    },
    {
-    "factor": 0.1667,
+    "factor": 0.1599,
     "value": "apoc_city:shops_broken_2_south"
    },
    {
-    "factor": 0.1667,
+    "factor": 0.1599,
     "value": "apoc_city:shops_broken_3_south"
    },
    {
-    "factor": 0.1667,
+    "factor": 0.1599,
     "value": "apoc_city:shops_burnt_1_south"
    },
    {
-    "factor": 0.1667,
+    "factor": 0.1599,
     "value": "apoc_city:shops_burnt_2_south"
    },
    {
-    "factor": 0.1667,
+    "factor": 0.1599,
     "value": "apoc_city:shops_burnt_3_south"
    },
    {
-    "factor": 0.1667,
+    "factor": 0.1599,
     "value": "apoc_city:shops_chemist_1_south"
    },
    {
-    "factor": 0.1667,
+    "factor": 0.1599,
     "value": "apoc_city:shops_chemist_2_south"
    },
    {
-    "factor": 0.1667,
+    "factor": 0.1599,
     "value": "apoc_city:shops_chemist_3_south"
    },
    {
-    "factor": 0.5,
+    "factor": 0.4796,
     "value": "apoc_city:shops_clinic_1_south"
    },
    {
-    "factor": 0.5,
+    "factor": 0.4796,
     "value": "apoc_city:shops_clinic_2_south"
    },
    {
-    "factor": 0.3333,
+    "factor": 0.3197,
     "value": "apoc_city:shops_inn_1_south"
    },
    {
-    "factor": 0.3333,
+    "factor": 0.3197,
     "value": "apoc_city:shops_inn_2_south"
    },
    {
-    "factor": 0.3333,
+    "factor": 0.3197,
     "value": "apoc_city:shops_inn_3_south"
    },
    {
-    "factor": 0.3333,
+    "factor": 0.3197,
     "value": "apoc_city:shops_iron_1_south"
    },
    {
-    "factor": 0.3333,
+    "factor": 0.3197,
     "value": "apoc_city:shops_iron_2_south"
    },
    {
-    "factor": 0.3333,
+    "factor": 0.3197,
     "value": "apoc_city:shops_iron_3_south"
    },
    {
-    "factor": 0.6667,
+    "factor": 1.3667,
     "value": "apoc_city:shops_konbini_1_south"
    },
    {
-    "factor": 0.6667,
+    "factor": 1.3667,
     "value": "apoc_city:shops_konbini_2_south"
    },
    {
-    "factor": 0.6667,
+    "factor": 1.3667,
     "value": "apoc_city:shops_konbini_3_south"
    },
    {
-    "factor": 0.1111,
+    "factor": 0.1066,
     "value": "apoc_city:shops_mixed_1_south"
    },
    {
-    "factor": 0.1111,
+    "factor": 0.1066,
     "value": "apoc_city:shops_mixed_2_south"
    },
    {
-    "factor": 0.1111,
+    "factor": 0.1066,
     "value": "apoc_city:shops_mixed_3_south"
    },
    {
-    "factor": 0.1111,
+    "factor": 0.1066,
     "value": "apoc_city:shops_mixed_4_south"
    },
    {
-    "factor": 0.1111,
+    "factor": 0.1066,
     "value": "apoc_city:shops_mixed_5_south"
    },
    {
-    "factor": 0.1111,
+    "factor": 0.1066,
     "value": "apoc_city:shops_mixed_6_south"
    },
    {
-    "factor": 0.1111,
+    "factor": 0.1066,
     "value": "apoc_city:shops_mixed_7_south"
    },
    {
-    "factor": 0.1111,
+    "factor": 0.1066,
     "value": "apoc_city:shops_mixed_8_south"
    },
    {
-    "factor": 0.1111,
+    "factor": 0.1066,
     "value": "apoc_city:shops_mixed_9_south"
    },
    {
-    "factor": 1.3333,
+    "factor": 1.9341,
     "value": "apoc_city:shops_petrol_1_south"
    },
    {
-    "factor": 1.3333,
+    "factor": 1.9341,
     "value": "apoc_city:shops_petrol_2_south"
    },
    {
-    "factor": 1.3333,
+    "factor": 1.9341,
     "value": "apoc_city:shops_petrol_3_south"
    }
   ],
   "multibuildings": [
    {
-    "factor": 0.5,
+    "factor": 1.4439,
     "value": "apoc_city:homes_bath_1_south"
    },
    {
-    "factor": 0.5,
+    "factor": 1.4439,
     "value": "apoc_city:homes_bath_1_east"
    },
    {
-    "factor": 0.5,
+    "factor": 1.4439,
     "value": "apoc_city:homes_bath_2_south"
    },
    {
-    "factor": 0.5,
+    "factor": 1.4439,
     "value": "apoc_city:homes_bath_2_east"
    },
    {
-    "factor": 0.45,
+    "factor": 1.2995,
     "value": "apoc_city:homes_danchi_1_south"
    },
    {
-    "factor": 0.45,
+    "factor": 1.2995,
     "value": "apoc_city:homes_danchi_1_east"
    },
    {
-    "factor": 0.45,
+    "factor": 1.2995,
     "value": "apoc_city:homes_danchi_2_south"
    },
    {
-    "factor": 0.45,
+    "factor": 1.2995,
     "value": "apoc_city:homes_danchi_2_east"
    },
    {
-    "factor": 0.45,
+    "factor": 1.2995,
     "value": "apoc_city:homes_danchi_3_south"
    },
    {
-    "factor": 0.45,
+    "factor": 1.2995,
     "value": "apoc_city:homes_danchi_3_east"
    },
    {
-    "factor": 0.45,
+    "factor": 1.2995,
     "value": "apoc_city:homes_danchi_4_south"
    },
    {
-    "factor": 0.45,
+    "factor": 1.2995,
     "value": "apoc_city:homes_danchi_4_east"
    },
    {
-    "factor": 0.45,
+    "factor": 1.2995,
     "value": "apoc_city:homes_danchi_5_south"
    },
    {
-    "factor": 0.45,
+    "factor": 1.2995,
     "value": "apoc_city:homes_danchi_5_east"
    },
    {
-    "factor": 1.75,
+    "factor": 5.0535,
     "value": "apoc_city:homes_lane_1_south"
    },
    {
-    "factor": 1.75,
+    "factor": 5.0535,
     "value": "apoc_city:homes_lane_2_south"
    },
    {
-    "factor": 0.25,
+    "factor": 0.7219,
     "value": "apoc_city:offices_school_1_south"
    },
    {
-    "factor": 0.25,
+    "factor": 0.7219,
     "value": "apoc_city:offices_school_2_south"
    },
    {
-    "factor": 1.0,
+    "factor": 3.5064,
     "value": "apoc_city:outskirts_camp_1_south"
    },
    {
-    "factor": 1.0,
+    "factor": 3.5064,
     "value": "apoc_city:outskirts_camp_2_south"
    },
    {
-    "factor": 0.75,
+    "factor": 1.9078,
     "value": "apoc_city:outskirts_checkpoint_1_south"
    },
    {
-    "factor": 0.75,
+    "factor": 1.9078,
     "value": "apoc_city:outskirts_checkpoint_1_east"
    },
    {
-    "factor": 0.75,
+    "factor": 1.9078,
     "value": "apoc_city:outskirts_checkpoint_2_south"
    },
    {
-    "factor": 0.75,
+    "factor": 1.9078,
     "value": "apoc_city:outskirts_checkpoint_2_east"
    },
    {
-    "factor": 0.25,
+    "factor": 0.5156,
     "value": "apoc_city:outskirts_deck_1_south"
    },
    {
-    "factor": 0.25,
+    "factor": 0.5156,
     "value": "apoc_city:outskirts_deck_1_east"
    },
    {
-    "factor": 0.25,
+    "factor": 0.5156,
     "value": "apoc_city:outskirts_deck_2_south"
    },
    {
-    "factor": 0.25,
+    "factor": 0.5156,
     "value": "apoc_city:outskirts_deck_2_east"
    },
    {
-    "factor": 2.0,
+    "factor": 4.8469,
     "value": "apoc_city:outskirts_depot_1_south"
    },
    {
-    "factor": 2.0,
+    "factor": 4.8469,
     "value": "apoc_city:outskirts_depot_2_south"
    },
    {
-    "factor": 0.6667,
+    "factor": 1.6156,
     "value": "apoc_city:outskirts_petrol_1_south"
    },
    {
-    "factor": 0.6667,
+    "factor": 1.6156,
     "value": "apoc_city:outskirts_petrol_1_east"
    },
    {
-    "factor": 0.6667,
+    "factor": 1.6156,
     "value": "apoc_city:outskirts_petrol_3_south"
    },
    {
-    "factor": 0.6667,
+    "factor": 1.6156,
     "value": "apoc_city:outskirts_petrol_3_east"
    },
    {
-    "factor": 1.5,
+    "factor": 3.8157,
     "value": "apoc_city:outskirts_scrap_1_south"
    },
    {
-    "factor": 1.5,
+    "factor": 3.8157,
     "value": "apoc_city:outskirts_scrap_1_east"
    },
    {
-    "factor": 1.5,
+    "factor": 3.8157,
     "value": "apoc_city:outskirts_scrap_2_south"
    },
    {
-    "factor": 1.5,
+    "factor": 3.8157,
     "value": "apoc_city:outskirts_scrap_2_east"
    },
    {
-    "factor": 0.5,
+    "factor": 1.2117,
     "value": "apoc_city:outskirts_site_2_south"
    },
    {
-    "factor": 0.5,
+    "factor": 1.2117,
     "value": "apoc_city:outskirts_site_2_east"
    },
    {
-    "factor": 0.5,
+    "factor": 1.2117,
     "value": "apoc_city:outskirts_site_4_south"
    },
    {
-    "factor": 0.5,
+    "factor": 1.2117,
     "value": "apoc_city:outskirts_site_4_east"
    },
    {
-    "factor": 1.25,
+    "factor": 2.9391,
     "value": "apoc_city:outskirts_warehouse_1_south"
    },
    {
-    "factor": 1.25,
+    "factor": 2.9391,
     "value": "apoc_city:outskirts_warehouse_1_east"
    },
    {
-    "factor": 1.25,
+    "factor": 2.9391,
     "value": "apoc_city:outskirts_warehouse_2_south"
    },
    {
-    "factor": 1.25,
+    "factor": 2.9391,
     "value": "apoc_city:outskirts_warehouse_2_east"
    },
    {
-    "factor": 0.25,
+    "factor": 1.2376,
     "value": "apoc_city:shops_market_1_south"
    },
    {
-    "factor": 0.25,
+    "factor": 1.2376,
     "value": "apoc_city:shops_market_1_east"
    },
    {
-    "factor": 0.25,
+    "factor": 1.2376,
     "value": "apoc_city:shops_market_2_south"
    },
    {
-    "factor": 0.25,
+    "factor": 1.2376,
     "value": "apoc_city:shops_market_2_east"
    }
   ],

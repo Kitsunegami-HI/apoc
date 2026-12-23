@@ -38,6 +38,9 @@ import org.slf4j.Logger;
 final class TestTown {
     private static final Logger LOG = LogUtils.getLogger();
 
+    /** How many chunks of land one with some land has. */
+    private static final int LEAST = 250;
+
     private TestTown() {}
 
     /** With the towns of the profile we ship. */
@@ -100,10 +103,21 @@ final class TestTown {
         return level;
     }
 
+    /** The town most tests look at. */
     static TownQuery.Town nearest(ServerLevel level) {
-        TownQuery.Town town = TownQuery.get().towns(level, ChunkPos.ZERO, 200).getFirst();
+        return large(level, 0);
+    }
+
+    /** The {@code n}th from the middle of those with some land: others have little but sea, or a mountain. */
+    static TownQuery.Town large(ServerLevel level, int n) {
+        TownQuery.Town town = TownQuery.get().towns(level, ChunkPos.ZERO, 200).stream().filter(t -> land(level, t).size() >= LEAST).skip(n).findFirst().orElseThrow();
         LOG.info("The town looked at: {} ({}), radius {}", town.name().getString(), town.id(), town.radius());
         return town;
+    }
+
+    /** The chunks of a town. */
+    static List<ChunkPos> land(ServerLevel level, TownQuery.Town town) {
+        return ChunkPos.rangeClosed(town.centre(), town.radius() / 16 + 1).filter(c -> TownQuery.get().town(level, c).filter(t -> t.id().equals(town.id())).isPresent()).toList();
     }
 
     private static <T> T of(MinecraftServer server, String field, Class<T> type) {

@@ -90,12 +90,16 @@ public final class Towns implements TownQuery {
         IDimensionInfo of = of(level);
         if (of == null || !land(of, chunk.x, chunk.z)) return Optional.empty();
         BuildingInfo info = Lot.plan(level, of, chunk);
+        return building(info, chunk).filter(b -> !village(level, b));
+    }
+
+    /** The building The Lost Cities means to put on the chunk. */
+    public static Optional<Building> building(BuildingInfo info, ChunkPos chunk) {
         if (!info.isCity || !info.hasBuilding) return Optional.empty();
         ILostCityMultiBuilding several = info.multiBuilding;
         MultiPos part = info.multiBuildingPos;
-        Building building = several == null || part.isSingle() ? new Building(info.buildingType.getId(), chunk, 1, 1)
-                : new Building(several.getId(), new ChunkPos(chunk.x - part.x(), chunk.z - part.z()), several.getDimX(), several.getDimZ());
-        return village(level, building) ? Optional.empty() : Optional.of(building);
+        return Optional.of(several == null || part.isSingle() ? new Building(info.buildingType.getId(), chunk, 1, 1)
+                : new Building(several.getId(), new ChunkPos(chunk.x - part.x(), chunk.z - part.z()), several.getDimX(), several.getDimZ()));
     }
 
     /**

@@ -1,10 +1,12 @@
 package dev.apoc.city;
 
+import dev.apoc.city.dressing.TownBanks;
 import dev.apoc.city.dressing.TownDressing;
 import dev.apoc.city.lost.Hook;
 import dev.apoc.city.lost.KeepOff;
 import dev.apoc.city.lost.TownProfile;
 import dev.apoc.city.lost.Towns;
+import dev.apoc.city.town.Houses;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.TownQuery;
 import net.minecraft.core.registries.Registries;
@@ -28,9 +30,11 @@ public final class ApocCity {
 
     private static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, MODID);
     public static final DeferredHolder<Feature<?>, TownDressing> TOWN_DRESSING = FEATURES.register("town_dressing", TownDressing::new);
+    public static final DeferredHolder<Feature<?>, TownBanks> TOWN_BANKS = FEATURES.register("town_banks", TownBanks::new);
 
     public ApocCity(IEventBus modBus, ModContainer container) {
         FEATURES.register(modBus);
+        Houses.register(modBus);
         container.registerConfig(ModConfig.Type.SERVER, CityConfig.SPEC);
         Hook.start();
         TownProfile.register();

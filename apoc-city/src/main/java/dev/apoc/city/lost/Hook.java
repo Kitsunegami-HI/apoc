@@ -1,8 +1,10 @@
 package dev.apoc.city.lost;
 
 import com.mojang.logging.LogUtils;
+import dev.apoc.city.town.Houses;
 import java.lang.reflect.Method;
 import java.util.List;
+import java.util.Random;
 import mcjty.lostcities.config.LostCityProfile;
 import mcjty.lostcities.varia.ChunkCoord;
 import mcjty.lostcities.worldgen.ChunkHeightmap;
@@ -17,8 +19,14 @@ import mcjty.lostcities.worldgen.highway.IntercityHighwayPlanner;
 import mcjty.lostcities.worldgen.lost.BuildingInfo;
 import mcjty.lostcities.worldgen.lost.City;
 import mcjty.lostcities.worldgen.lost.MultiChunk;
+import mcjty.lostcities.worldgen.lost.Transform;
+import mcjty.lostcities.worldgen.lost.cityassets.Building;
+import mcjty.lostcities.worldgen.lost.cityassets.CityStyle;
+import mcjty.lostcities.worldgen.lost.cityassets.MultiBuilding;
+import mcjty.lostcities.worldgen.lost.cityassets.ScatteredBuilding;
 import mcjty.lostcities.worldgen.lost.regassets.data.ScatteredSettings;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import org.slf4j.Logger;
 import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
@@ -56,6 +64,10 @@ public enum Hook {
     /** A town is of one style. */
     STYLE("every chunk of a town has a style of its own",
             new Into(City.class, "CityMixin", t -> t.getDeclaredMethod("getCityStyleInt", ChunkCoord.class, IDimensionInfo.class, LostCityProfile.class))),
+    /** A building suits its lot ({@link Lots}). */
+    CHOICE("corner houses stand in the middle of a row, tall ones in lanes, and houses beside their like",
+            new Into(BuildingInfo.class, "BuildingInfoMixin", t -> t.getDeclaredMethod("computeChunkCharacteristics", ChunkCoord.class, IDimensionInfo.class)),
+            new Into(MultiChunk.class, "MultiChunkMixin", t -> t.getDeclaredMethod("canPlaceBuilding", ChunkCoord.class, IDimensionInfo.class, LostCityProfile.class, CityStyle.class, MultiBuilding.class, int.class, int.class, int.class, int.class))),
     /** Buildings face the street ({@link Fronts}). */
     FRONTS("buildings do not turn to the street",
             new Into(BuildingInfo.class, "BuildingInfoMixin", t -> t.getDeclaredMethod("computeChunkCharacteristics", ChunkCoord.class, IDimensionInfo.class))),
@@ -71,6 +83,11 @@ public enum Hook {
     /** Lone buildings between the towns keep off everything else ({@link Wayside}). */
     WAYSIDE("lone buildings may stand on other structures and where the ark's camp is set up",
             new Into(Scattered.class, "ScatteredMixin", t -> t.getDeclaredMethod("generateScattered", LostCityTerrainFeature.class, BuildingInfo.class, ScatteredSettings.class))),
+    /** Each chunk keeps which building stands on it ({@link Houses}). */
+    HOUSES("the buildings of the towns stay broken when the map is refreshed",
+            new Into(LostCityTerrainFeature.class, "LostCityTerrainFeatureMixin", t -> t.getDeclaredMethod("doCityChunk", BuildingInfo.class, ChunkHeightmap.class, ChunkAccess.class)),
+            new Into(Scattered.class, "ScatteredMixin", t -> t.getDeclaredMethod("generateScatteredBuilding", LostCityTerrainFeature.class, BuildingInfo.class, Building.class, Random.class, int.class,
+                    ScatteredBuilding.TerrainFix.class, String.class, Transform.class))),
     /** A chunk is built where the feature is placed, not in the middle of the area being generated. */
     ORIGIN("a mod that generates many chunks at once (Distant Horizons) gets its towns wrong",
             new Into(LostCityFeature.class, "LostCityFeatureMixin", t -> {

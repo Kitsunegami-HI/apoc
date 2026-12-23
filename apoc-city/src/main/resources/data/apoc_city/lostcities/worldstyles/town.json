@@ -159,15 +159,19 @@
  "citystyles": [
   {
    "factor": 5.0,
-   "citystyle": "apoc_city:shops"
+   "citystyle": "apoc_city:market"
   },
   {
    "factor": 4.0,
-   "citystyle": "apoc_city:homes"
+   "citystyle": "apoc_city:station"
   },
   {
-   "factor": 2.0,
-   "citystyle": "apoc_city:centre"
+   "factor": 3.0,
+   "citystyle": "apoc_city:estate"
+  },
+  {
+   "factor": 3.0,
+   "citystyle": "apoc_city:works"
   }
  ]
 }
