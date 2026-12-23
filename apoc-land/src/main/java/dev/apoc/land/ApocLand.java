@@ -7,10 +7,14 @@ import dev.apoc.land.look.LandModifier;
 import dev.apoc.land.look.Look;
 import dev.apoc.land.look.Nowhere;
 import dev.apoc.land.place.KeepOff;
+import dev.apoc.land.place.MastPart;
 import dev.apoc.land.place.Place;
 import dev.apoc.land.place.PlaceCommand;
 import dev.apoc.land.place.PlaceStructure;
 import dev.apoc.land.place.Plan;
+import dev.apoc.land.place.PowerLines;
+import dev.apoc.land.place.PylonStructure;
+import dev.apoc.land.place.Rope;
 import dev.apoc.land.place.TemplatePart;
 import java.util.List;
 import net.minecraft.core.registries.Registries;
@@ -57,8 +61,10 @@ public final class ApocLand {
 
     private static final DeferredRegister<StructureType<?>> STRUCTURES = DeferredRegister.create(Registries.STRUCTURE_TYPE, MODID);
     public static final DeferredHolder<StructureType<?>, StructureType<PlaceStructure>> PLACE = STRUCTURES.register("place", () -> () -> PlaceStructure.CODEC);
+    public static final DeferredHolder<StructureType<?>, StructureType<PylonStructure>> PYLON = STRUCTURES.register("pylon", () -> () -> PylonStructure.CODEC);
     private static final DeferredRegister<StructurePieceType> PIECES = DeferredRegister.create(Registries.STRUCTURE_PIECE, MODID);
     public static final DeferredHolder<StructurePieceType, StructurePieceType> TEMPLATE_PART = PIECES.register("template", () -> TemplatePart::new);
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> MAST = PIECES.register("mast", () -> (context, tag) -> new MastPart(tag)), ROPE = PIECES.register("rope", () -> (context, tag) -> new Rope(tag));
 
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, MODID);
 
@@ -84,9 +90,14 @@ public final class ApocLand {
         NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent event) -> event.addListener(new KeepOff()));
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> PlaceCommand.register(event.getDispatcher()));
         NeoForge.EVENT_BUS.addListener((LevelEvent.Unload event) -> {
-            if (event.getLevel() instanceof ServerLevel level) Plan.drop(level);
+            if (!(event.getLevel() instanceof ServerLevel level)) return;
+            Plan.drop(level);
+            PowerLines.drop(level);
         });
-        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> Plan.dropAll());
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
+            Plan.dropAll();
+            PowerLines.dropAll();
+        });
     }
 
     public static ResourceLocation id(String path) {
