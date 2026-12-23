@@ -72,7 +72,7 @@ public record LootPool(ResourceLocation theme, List<ExtraCodecs.TagOrElementLoca
     }
 
     /** The same if it were a place of {@code theme}. */
-    static List<Entry> at(ServerLevel level, BlockPos pos, ResourceLocation theme, List<String> sorts) {
+    public static List<Entry> at(ServerLevel level, BlockPos pos, ResourceLocation theme, List<String> sorts) {
         List<Holder<Structure>> in = LootValues.structures(level, pos);
         return sorts.stream().flatMap(sort -> {
             List<LootPool> own = of(theme, sort, in);

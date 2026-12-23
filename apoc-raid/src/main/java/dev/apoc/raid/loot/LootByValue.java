@@ -131,9 +131,14 @@ public final class LootByValue {
     /** What a container of {@code kind} at {@code pos}, marked {@code marks}, holds: what its budget buys, and prizes behind its lock. */
     public static List<ItemStack> roll(ServerLevel level, BlockPos pos, ContainerType kind, int tier, LootMarks marks, RandomSource random) {
         if (kind.value() <= 0 || kind.sorts().isEmpty()) return List.of();
-        List<ItemStack> all = new ArrayList<>(buy(budget(level, pos, kind, tier, marks), LootPool.at(level, pos, kind.sorts()), random));
-        all.addAll(prizes(level, pos, kind.sorts(), marks.locks(level, pos), random));
+        List<ItemStack> all = new ArrayList<>(buy(budget(level, pos, kind, tier, marks), LootPool.at(level, pos, theme(level, pos, kind), kind.sorts()), random));
+        all.addAll(prizes(kind.sorts(), marks.locks(level, pos), theme(level, pos, kind), LootValues.structures(level, pos), random));
         return all;
+    }
+
+    /** What sort of place the things in a container of {@code kind} at {@code pos} are of. */
+    private static ResourceLocation theme(ServerLevel level, BlockPos pos, ContainerType kind) {
+        return kind.theme().orElseGet(() -> LootValues.at(level, pos).theme());
     }
 
     /** What turns up besides, whatever it is worth, in a container of these {@code sorts} at {@code pos} behind {@code locks}. */

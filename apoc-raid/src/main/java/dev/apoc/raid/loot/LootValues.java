@@ -3,6 +3,7 @@ package dev.apoc.raid.loot;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.lib.data.CodecJsonLoader;
+import dev.apoc.lib.service.BuildingQuery;
 import dev.apoc.lib.service.LockQuery;
 import dev.apoc.lib.service.MovingStructures;
 import dev.apoc.lib.service.TownQuery;
@@ -31,7 +32,7 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  * {@code data/<namespace>/apoc_raid/loot_value/}; of files that say different things of the same, the last by id holds.
  *
  * @param structures by structure, an id or a {@code #tag}; one that changes place ({@link MovingStructures}) by the id of its
- *                   kind, a town's building ({@link TownQuery}) by its own
+ *                   kind, a town's building ({@link TownQuery}) or a lone one ({@link BuildingQuery}) by its own
  * @param town       in a town, in no such structure or building
  * @param elsewhere  in any other, and in none
  * @param locks      behind a lock, by its category ({@link LockQuery}); behind several the best of them counts
@@ -130,16 +131,18 @@ public record LootValues(Map<String, Place> structures, Optional<Place> town, Op
                 in = structure;
             }
         }
-        if (best == null) return outside(level, new ChunkPos(pos), values);
+        if (best == null) return outside(level, pos, values);
         return new Placed(in.unwrapKey().map(key -> key.location()), best);
     }
 
-    /** What sort of place {@code chunk} is where no structure makes it one: a town's building, a town, or elsewhere. */
-    private static Placed outside(ServerLevel level, ChunkPos chunk, LootValues values) {
+    /** What sort of place {@code pos} is where no structure makes it one: a town's building, a town, a lone building, or elsewhere. */
+    private static Placed outside(ServerLevel level, BlockPos pos, LootValues values) {
+        ChunkPos chunk = new ChunkPos(pos);
         TownQuery towns = TownQuery.get();
-        if (!towns.isTown(level, chunk)) return new Placed(Optional.empty(), values.elsewhere.orElse(Place.PLAIN));
-        Optional<ResourceLocation> building = towns.building(level, chunk).map(TownQuery.Building::id).filter(id -> values.structures.containsKey(id.toString()));
-        return new Placed(building, building.map(id -> values.structures.get(id.toString())).orElse(values.town.orElse(Place.PLAIN)));
+        boolean town = towns.isTown(level, chunk);
+        Optional<ResourceLocation> building = (town ? towns.building(level, chunk).map(TownQuery.Building::id) : BuildingQuery.get().at(level, pos).map(BuildingQuery.Building::type))
+                .filter(id -> values.structures.containsKey(id.toString()));
+        return new Placed(building, building.map(id -> values.structures.get(id.toString())).orElse((town ? values.town : values.elsewhere).orElse(Place.PLAIN)));
     }
 
     /** The structures {@code pos} is in. */

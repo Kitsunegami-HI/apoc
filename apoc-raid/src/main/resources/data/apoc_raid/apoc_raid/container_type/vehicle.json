@@ -1,0 +1,14 @@
+{
+  "value": 0.6,
+  "sorts": [
+    "junk",
+    "goods",
+    "mechanical",
+    "electronics",
+    "arcane_goods"
+  ],
+  "theme": "apoc_raid:civil",
+  "loot_table": "apoc_raid:container/wreckage",
+  "rows": 2,
+  "search_time": 0.75
+}
