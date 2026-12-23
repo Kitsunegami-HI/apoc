@@ -29,5 +29,11 @@
     "speed": 1.1,
     "gust": 0.5,
     "gust_period": 220
+  },
+  "clouds": {
+    "dark": "#a3afb3",
+    "light": "#e0e6e6",
+    "cover": 0.55,
+    "amount": 0.8
   }
 }

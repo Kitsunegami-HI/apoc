@@ -12,5 +12,11 @@
     "indoor": 8,
     "indoor_density": 0.4
   },
-  "night": 0.1
+  "night": 0.1,
+  "clouds": {
+    "dark": "#7f7f8b",
+    "light": "#c0bfca",
+    "cover": 0.6,
+    "amount": 0.85
+  }
 }

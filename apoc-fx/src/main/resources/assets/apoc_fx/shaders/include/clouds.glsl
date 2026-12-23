@@ -12,8 +12,9 @@ uniform vec4 CloudOffset;      // where the camera is over the masses (xy) and t
 uniform vec4 CloudGlow;        // xyz: where the sun or the moon stands; w: how much light comes through from there
 
 const float CLOUD_ROUND = 30.0;   // the world's radius
-const float CLOUD_MASSES = 7.0;   // the width of one texture of masses
-const float CLOUD_BILLOWS = 3.1;  // and of billows
+const float CLOUD_MASSES = 11.0;   // the width of one texture of masses
+const float CLOUD_BILLOWS = 5.3;  // and of billows
+const float CLOUD_FLAT = 0.07;
 const mat2 CLOUD_TURN = mat2(0.80, 0.60, -0.60, 0.80);
 
 // How much of the clouds there is at a height over the horizon: at it, only the haze.
@@ -31,20 +32,25 @@ vec3 cloudSky(vec3 under, vec3 dir) {
     float seam = cloudSeam(dir.y);
     if (seam <= 0.0) return under;
     float reach = sqrt(CLOUD_ROUND * CLOUD_ROUND * up * up + 2.0 * CLOUD_ROUND + 1.0) - CLOUD_ROUND * up;
+    // Pressed flatter the further off than a real ceiling is: long level strokes.
     vec2 at = dir.xz * reach;
-    vec2 wide = at / CLOUD_MASSES + CloudOffset.xy;
-    vec4 masses = texture(AirSampler, wide);
-    float billows = texture(AirSampler, CLOUD_TURN * at / CLOUD_BILLOWS + CloudOffset.zw).g;
-    float regions = texture(AirSampler, wide * 0.37).a;
-    float thick = masses.r + (billows - 0.5) * 0.42 + (regions - 0.5) * 0.35;
+    at *= 1.0 + CLOUD_FLAT * length(at);
+    vec2 wide = at / CLOUD_MASSES + CloudOffset.xy, fine = CLOUD_TURN * at / CLOUD_BILLOWS + CloudOffset.zw;
+    // Less of what is fine where it is far.
+    float blur = 2.2 * (1.0 - smoothstep(0.05, 0.45, up));
+    float masses = texture(AirSampler, wide, blur * 0.7).r, regions = texture(AirSampler, wide * 0.37).a;
+    float billows = texture(AirSampler, fine, blur).g;
+    // One and the same roll a little further off: where it is thicker there one looks at the edge that is turned up to the light.
+    float further = texture(AirSampler, fine + CLOUD_TURN * dir.xz * (0.16 / CLOUD_BILLOWS), blur).g;
+    float thick = 0.5 + (masses - 0.5) * 0.85 + (billows - 0.5) * 0.32 + (regions - 0.5) * 0.7;
     float edge = 1.0 - CloudShape.x;
-    float body = smoothstep(edge - 0.30, edge + 0.42, thick);
-    // The side turned to the light beyond is paler than the flat one towards the eye.
-    float beyond = texture(AirSampler, wide + dir.xz * 0.035).r;
-    float relief = clamp((beyond - masses.r) * 1.6, -1.0, 1.0);
-    float tone = clamp(body + 0.22 * relief * body, 0.0, 1.0);
+    float weight = 1.9 * (thick - edge - (0.6 - 0.5 * smoothstep(0.1, 0.55, up)) * clamp(further - billows, -0.5, 0.5));
+    float tone = 0.5 + 0.5 * weight / sqrt(1.0 + weight * weight);
+    // A few tones laid side by side, as a broad brush leaves them, and not one smooth change.
+    float strokes = tone * 5.0;
+    tone = mix(tone, (floor(strokes) + smoothstep(0.2, 0.8, fract(strokes))) / 5.0, 0.6);
     vec3 color = mix(CloudLight, CloudDark, tone);
     float toGlow = max(dot(dir, CloudGlow.xyz), 0.0);
     color += CloudLight * CloudGlow.w * pow(toGlow, 6.0) * (1.0 - 0.6 * tone);
-    return mix(under, color, CloudShape.y * seam * mix(0.8, 1.0, body));
+    return mix(under, color, CloudShape.y * seam * mix(0.8, 1.0, tone));
 }

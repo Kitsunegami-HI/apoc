@@ -24,11 +24,10 @@ public final class AirNoise {
             for (int i = 0; i < SIZE; i++) {
                 double x = (double) i / SIZE, y = (double) j / SIZE;
                 int at = j * SIZE + i;
-                // Drawn out of shape twice over: strokes and folds rather than blots.
-                double wx = x + 0.055 * swirl(x, y, 4, 4, 11), wy = y + 0.055 * swirl(x, y, 4, 4, 12);
-                double vx = wx + 0.022 * swirl(wx, wy, 9, 3, 13), vy = wy + 0.022 * swirl(wx, wy, 9, 3, 14);
-                channels[0][at] = (float) (swirl(vx, vy, MASSES, 5, 1) - 0.55 * creases(vx, vy, MASSES * 2, 3, 2));
-                channels[1][at] = (float) (swirl(vx, vy, BILLOWS, 4, 3) - 0.8 * creases(wx, wy, BILLOWS, 3, 4));
+                // Drawn out of shape: strokes and folds rather than blots. Little of what is fine: a broad brush.
+                double wx = x + 0.06 * swirl(x, y, 3, 2, 11), wy = y + 0.06 * swirl(x, y, 3, 2, 12);
+                channels[0][at] = (float) (swirl(wx, wy, MASSES, 4, 1) - 0.5 * creases(wx, wy, MASSES * 2, 2, 2));
+                channels[1][at] = (float) (swirl(wx, wy, BILLOWS, 3, 3) - 0.7 * creases(wx, wy, BILLOWS, 3, 4));
                 channels[2][at] = (float) swirl(wx, wy, PATCHES, 3, 5);
                 channels[3][at] = (float) swirl(x, y, REGIONS, 2, 6);
             }

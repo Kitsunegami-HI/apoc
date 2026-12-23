@@ -5,7 +5,7 @@
     "wash_amount": 0.06
   },
   "haze": {
-    "color": "#cfc8a2",
+    "color": "#d8cfa8",
     "visibility": 170,
     "falloff": 90,
     "sky": 0.95,
@@ -48,5 +48,11 @@
     "speed": 0.8,
     "gust": 0.4,
     "gust_period": 260
+  },
+  "clouds": {
+    "dark": "#b0a481",
+    "light": "#eddfb4",
+    "cover": 0.5,
+    "amount": 0.9
   }
 }

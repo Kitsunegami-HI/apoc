@@ -60,17 +60,20 @@ def haze(colour, visibility, falloff, sky, night=.1, grade=None, **more):
 # The sky is overcast everywhere: the last number is how much of it is covered, that which a shader pack paints as well.
 # What drifts in the air is as light as the haze: by night the down of the grass is not to be seen.
 MOTES = [{"shape": "flake", "color": "#cdd3c4", "alpha": .5, "size": [.015, .035], "count": 240, "radius": 12, "fall": .02, "flutter": .6}]
+def clouds(dark, light, cover, amount): return {"dark": dark, "light": light, "cover": cover, "amount": amount}
+
+
 AIR = {
     "wild_grass": haze("#c0c8c3", 512, 60, .9, particles=[{"shape": "flake", "color": "#d8d4c0", "alpha": .8, "size": [.03, .06], "count": 80, "radius": 14, "fall": .06, "wind": 1, "flutter": .7}],
-                       wind={"direction": 290, "speed": 1.1, "gust": .5, "gust_period": 220}),
-    "mist_wood": haze("#b8c3be", 190, 44, .94, particles=MOTES),
-    "cedar_hills": haze("#b1bdb9", 200, 50, .93, particles=MOTES),
-    "dead_wood": haze("#aaa6af", 170, 40, .93, grade={"saturation": .8, "wash": "#8b8894", "wash_amount": .06}),
-    "cracked_flats": haze("#c8cdc7", 160, 14, .92),
-    "ash_waste": haze("#cfc8a2", 170, 90, .95, grade={"saturation": .8, "wash": "#c9c096", "wash_amount": .06},
+                       wind={"direction": 290, "speed": 1.1, "gust": .5, "gust_period": 220}, clouds=clouds("#a3afb3", "#e0e6e6", .55, .8)),
+    "mist_wood": haze("#b8c3be", 190, 44, .94, particles=MOTES, clouds=clouds("#adb9ba", "#e6ebea", .5, .8)),
+    "cedar_hills": haze("#b1bdb9", 200, 50, .93, particles=MOTES, clouds=clouds("#a9b6b8", "#e4eae9", .5, .8)),
+    "dead_wood": haze("#aaa6af", 170, 40, .93, grade={"saturation": .8, "wash": "#8b8894", "wash_amount": .06}, clouds=clouds("#7f7f8b", "#c0bfca", .6, .85)),
+    "cracked_flats": haze("#c8cdc7", 160, 14, .92, clouds=clouds("#59656d", "#b4bfc3", .62, .95)),
+    "ash_waste": haze("#d8cfa8", 170, 90, .95, grade={"saturation": .8, "wash": "#c9c096", "wash_amount": .06},
                       particles=[{"shape": "flake", "color": "#57524c", "alpha": .8, "size": [.03, .06], "count": 900, "radius": 16, "fall": .35, "wind": 1, "flutter": .6},
                                  {"shape": "flake", "color": "#8a847b", "alpha": .35, "size": [.08, .2], "count": 60, "radius": 14, "fall": .25, "wind": .9, "flutter": 1}],
-                      wind={"direction": 250, "speed": .8, "gust": .4, "gust_period": 260}),
+                      wind={"direction": 250, "speed": .8, "gust": .4, "gust_period": 260}, clouds=clouds("#b0a481", "#eddfb4", .5, .9)),
 }
 
 # What is heard there now and then besides its wind (tools/audio, land.py), and how likely in each tick.

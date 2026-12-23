@@ -22,5 +22,11 @@
       "fall": 0.02,
       "flutter": 0.6
     }
-  ]
+  ],
+  "clouds": {
+    "dark": "#a9b6b8",
+    "light": "#e4eae9",
+    "cover": 0.5,
+    "amount": 0.8
+  }
 }
