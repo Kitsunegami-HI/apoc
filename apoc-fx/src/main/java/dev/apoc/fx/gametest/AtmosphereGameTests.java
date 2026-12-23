@@ -4,11 +4,16 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.apoc.fx.ApocFx;
 import dev.apoc.fx.Atmosphere;
 import dev.apoc.fx.AtmosphereOptions;
+import dev.apoc.fx.atmosphere.Indoors;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -60,5 +65,28 @@ public final class AtmosphereGameTests {
         }
         h.assertTrue(refused, "the command ran without permission");
         h.succeed();
+    }
+
+    /** Under trees the haze is as thick as in the open, dark as it is there; with a roof as well, over the trees or under them, it thins. */
+    @GameTest(template = EMPTY, skyAccess = true)
+    public static void hazeThinsUnderARoofAndNotUnderTrees(GameTestHelper h) {
+        BlockPos eye = new BlockPos(1, 1, 1), low = eye.above(), high = eye.above(2);
+        BlockState leaves = Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true), log = Blocks.OAK_LOG.defaultBlockState();
+        BlockState planks = Blocks.OAK_PLANKS.defaultBlockState(), web = Blocks.COBWEB.defaultBlockState();
+        for (BlockPos p : BlockPos.betweenClosed(0, 1, 0, 2, 3, 2)) if (!p.equals(eye)) h.setBlock(p, leaves);
+        var sequence = h.startSequence();
+        // What is overhead, the lower block first. A web is no tree and lets the rain through, as a bare branch does.
+        for (BlockState[] over : new BlockState[][] {{leaves, leaves}, {leaves, log}, {web, leaves}, {leaves, planks}, {planks, leaves}}) {
+            boolean roof = over[0] == planks || over[1] == planks;
+            sequence.thenExecute(() -> {
+                h.setBlock(low, over[0]);
+                h.setBlock(high, over[1]);
+            }).thenWaitUntil(() -> {
+                float indoors = Indoors.byLight(h.getLevel(), h.absolutePos(eye));
+                h.assertTrue(indoors > 0, "it is as light under " + over[0] + " and " + over[1] + " as in the open");
+                h.assertValueEqual(Indoors.forHaze(h.getLevel(), h.absolutePos(eye)), roof ? indoors : 0, "indoors to the haze under " + over[0] + " and " + over[1]);
+            });
+        }
+        sequence.thenSucceed();
     }
 }
