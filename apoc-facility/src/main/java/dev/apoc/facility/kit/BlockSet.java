@@ -102,7 +102,16 @@ public final class BlockSet {
 
     /** It shines when it is broken too, if none too well: the client has it flicker. */
     public DeferredBlock<LampPropBlock> lamp(String id, Stuff stuff, MapColor color, int light) {
-        return add(id, () -> new LampPropBlock(id, thing(stuff, color).lightLevel(s -> s.getValue(PowerState.STATE) == PowerState.OFF ? 0 : light)));
+        return add(id, () -> new LampPropBlock(id, false, true, shining(stuff, color, light)));
+    }
+
+    /** One on a wall, dark until somebody turns it on. */
+    public DeferredBlock<LampPropBlock> wallLamp(String id, Stuff stuff, MapColor color, int light) {
+        return add(id, () -> new LampPropBlock(id, true, false, shining(stuff, color, light)));
+    }
+
+    private static BlockBehaviour.Properties shining(Stuff stuff, MapColor color, int light) {
+        return thing(stuff, color).lightLevel(s -> s.getValue(PowerState.STATE) == PowerState.OFF ? 0 : light);
     }
 
     public DeferredBlock<DoorBlock> door(String id, BlockSetType type, Stuff stuff, MapColor color) {

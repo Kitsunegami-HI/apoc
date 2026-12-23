@@ -6,6 +6,8 @@ import dev.apoc.facility.kit.BigBlock;
 import dev.apoc.facility.kit.BigContainerBlock;
 import dev.apoc.facility.kit.BlockSet;
 import dev.apoc.facility.kit.ContainerBlock;
+import dev.apoc.facility.kit.DecalBlock;
+import dev.apoc.facility.kit.LampPropBlock;
 import dev.apoc.facility.kit.Look;
 import dev.apoc.facility.kit.PlantBlock;
 import dev.apoc.facility.kit.PropBlock;
@@ -128,7 +130,7 @@ public final class TownBlocks {
             () -> new StairBlock(HIGHWAY_GIRDER.get().defaultBlockState(), BlockSet.thing(Stuff.STEEL, MapColor.COLOR_BROWN)));
     public static final DeferredBlock<PropBlock> CAGED_LADDER = TOWN.panel("caged_ladder", Stuff.STEEL, MapColor.METAL);
 
-    // --- 4. Signs (22) ---
+    // --- 4. Signs (30) ---
     public static final DeferredBlock<BigBlock> SHOP_SIGN_CLEANING = TOWN.big("shop_sign_cleaning", 3, 1, 1, Stuff.LIGHT, MapColor.COLOR_LIGHT_BLUE);
     public static final DeferredBlock<BigBlock> SHOP_SIGN_IZAKAYA = TOWN.big("shop_sign_izakaya", 3, 1, 1, Stuff.LIGHT, MapColor.COLOR_RED);
     public static final DeferredBlock<BigBlock> SHOP_SIGN_BOOKS = TOWN.big("shop_sign_books", 3, 1, 1, Stuff.LIGHT, MapColor.COLOR_GREEN);
@@ -139,6 +141,12 @@ public final class TownBlocks {
     public static final DeferredBlock<BigBlock> SHOP_SIGN_CAFE = TOWN.big("shop_sign_cafe", 3, 1, 1, Stuff.LIGHT, MapColor.COLOR_BROWN);
     public static final DeferredBlock<BigBlock> SHOP_SIGN_CONBINI = TOWN.big("shop_sign_conbini", 3, 1, 1, Stuff.LIGHT, MapColor.COLOR_GREEN);
     public static final DeferredBlock<BigBlock> SHOP_SIGN_GAS = TOWN.big("shop_sign_gas", 3, 1, 1, Stuff.LIGHT, MapColor.COLOR_RED);
+    public static final DeferredBlock<BigBlock> SHOP_SIGN_BARBER = TOWN.big("shop_sign_barber", 3, 1, 1, Stuff.LIGHT, MapColor.QUARTZ);
+    public static final DeferredBlock<BigBlock> SHOP_SIGN_GREENGROCER = TOWN.big("shop_sign_greengrocer", 3, 1, 1, Stuff.LIGHT, MapColor.SAND);
+    public static final DeferredBlock<BigBlock> SHOP_SIGN_IRONMONGER = TOWN.big("shop_sign_ironmonger", 3, 1, 1, Stuff.LIGHT, MapColor.METAL);
+    public static final DeferredBlock<BigBlock> SHOP_SIGN_CLOTHES = TOWN.big("shop_sign_clothes", 3, 1, 1, Stuff.LIGHT, MapColor.COLOR_PURPLE);
+    public static final DeferredBlock<BigBlock> SHOP_SIGN_BUTCHER = TOWN.big("shop_sign_butcher", 3, 1, 1, Stuff.LIGHT, MapColor.QUARTZ);
+    public static final DeferredBlock<BigBlock> SHOP_SIGN_BATH = TOWN.big("shop_sign_bath", 3, 1, 1, Stuff.LIGHT, MapColor.COLOR_BLUE);
     public static final DeferredBlock<BigBlock> BLADE_SIGN_SNACK = TOWN.big("blade_sign_snack", 1, 3, 1, Stuff.LIGHT, MapColor.COLOR_PURPLE);
     public static final DeferredBlock<BigBlock> BLADE_SIGN_CLINIC = TOWN.big("blade_sign_clinic", 1, 3, 1, Stuff.LIGHT, MapColor.QUARTZ);
     public static final DeferredBlock<BigBlock> BLADE_SIGN_HOTEL = TOWN.big("blade_sign_hotel", 1, 3, 1, Stuff.LIGHT, MapColor.COLOR_YELLOW);
@@ -147,10 +155,13 @@ public final class TownBlocks {
     public static final DeferredBlock<PropBlock> BUS_STOP_SIGN = TOWN.prop("bus_stop_sign", Stuff.LIGHT, MapColor.METAL);
     public static final DeferredBlock<PropBlock> STANDING_BOARD = TOWN.prop("standing_board", Stuff.WOOD, MapColor.WOOD);
     public static final DeferredBlock<PropBlock> LANTERN_RED = TOWN.prop("lantern_red", Stuff.PAPER, MapColor.COLOR_RED);
+    public static final DeferredBlock<LampPropBlock> BARBER_POLE = TOWN.wallLamp("barber_pole", Stuff.LIGHT, MapColor.QUARTZ, 7);
     public static final DeferredBlock<PropBlock> NOREN = TOWN.loose("noren", true, Stuff.CLOTH, MapColor.COLOR_BLUE);
     public static final DeferredBlock<BigBlock> GANTRY_SIGN_GREEN = TOWN.big("gantry_sign_green", 3, 2, 1, Stuff.TIN, MapColor.COLOR_GREEN);
     public static final DeferredBlock<BigBlock> GANTRY_SIGN_BLUE = TOWN.big("gantry_sign_blue", 3, 2, 1, Stuff.TIN, MapColor.COLOR_BLUE);
     public static final DeferredBlock<BigBlock> CHECKPOINT_SIGN = TOWN.big("checkpoint_sign", 2, 1, 1, Stuff.LIGHT, MapColor.COLOR_YELLOW);
+    /** One storey high: it hangs from its middle, and reaches a block up and down and half a one to each side. */
+    public static final DeferredBlock<DecalBlock> WALL_NUMBER = TOWN.decal("wall_number", Look.NUMBER);
 
     // --- 5. Along the street (30) ---
     public static final DeferredBlock<PropBlock> UTILITY_POLE = TOWN.prop("utility_pole", Stuff.CONCRETE, MapColor.STONE);

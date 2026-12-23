@@ -8,6 +8,7 @@ import dev.apoc.facility.interior.InteriorBlocks;
 import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.military.PowerState;
+import dev.apoc.facility.town.TownBlocks;
 import dev.apoc.fx.client.light.Flicker;
 import dev.apoc.fx.client.light.LocalLight;
 import dev.apoc.fx.client.light.LocalLights;
@@ -44,6 +45,7 @@ public final class LampLights {
             lamp(CoastalBlocks.LIGHTHOUSE_BEACON_LAMP.get(), 0xFFE898, 0.25f, 0.45f);
             lamp(CoastalBlocks.PORT_WARNING_STROBE.get(), 0xFFA820, 0.75f, 0.50f);
             lamp(InteriorBlocks.HIGH_BAY_LAMP.get(), 0xFFF0D0, 0.20f, 0.20f);
+            lamp(TownBlocks.BARBER_POLE.get(), 0xFFEFDC, 0.20f, 0.30f);
             LocalLights.register(MilitaryBlocks.RAIL_MOTOR.get(), state -> {
                 int reach = state.getLightEmission();
                 return reach == 0 ? null : new LocalLight(0x40FF78, 0.50f, reach, Flicker.STEADY, 0.30f);

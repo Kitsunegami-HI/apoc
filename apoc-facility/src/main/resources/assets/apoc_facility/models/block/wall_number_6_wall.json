@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "render_type": "minecraft:translucent",
+  "textures": {"particle": "apoc_facility:block/wall_number_6", "d": "apoc_facility:block/wall_number_6"},
+  "elements": [
+    {"from": [-8, -16, 15.8], "to": [24, 32, 15.8], "faces": {"north": {"uv": [0, 0, 16, 16], "texture": "#d"}}}
+  ]
+}

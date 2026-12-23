@@ -72,7 +72,45 @@ def _washi(colour: str) -> Paint:
     return p
 
 
-OWN = {'inside': lambda: Mat(_inside, edge=.04, grime=.5)}
+def _verdigris() -> Paint:
+    """Copper sheet after sixty years: brown where it is dry, green wherever water runs."""
+    p = Paint(3, 3, 'verdigris').fill(Tone('#3a3029', '#5a4a3d', '#7a6654', '#97836d'), .45)
+    p.lift((p.cloud(20, 'b', octaves=3) - .5) * .06)
+    n = p.cloud(13, 'green', octaves=5, rough=.58)
+    p.lay(Tone('#3c5a4e', '#5a7c6c', '#7d9d8a', '#a3b9a5'), step(n, .36, .56) * .92, np.clip(.45 + (p.cloud(3, 'gl', octaves=3) - .5) * .8, 0, 1))
+    return p
+
+
+def _keysteel() -> Paint:
+    """Plate steel painted yellow, most of it still."""
+    p = Paint(3, 3, 'keysteel').fill(tone('#b09a5c'), .52)
+    p.lift((p.cloud(18, 'b', octaves=3) - .5) * .07)
+    n = p.cloud(9, 'rust', octaves=5, rough=.6)
+    m = step(n, .60, .62)
+    p.lay(RUST, step(n, .48, .61) * .3, .6)
+    p.lay(RUST, m * .92, np.clip(.42 + (p.cloud(3, 'rl', octaves=3) - .5) * .8, 0, 1))
+    p.lift(np.clip(p.shift(m, -.7, -.7) - m, 0, 1) * .10)
+    return p
+
+
+def _trim() -> Paint:
+    """Bright metal that has been out in the salt air: dull, pitted, rust in freckles."""
+    p = Paint(3, 3, 'trim').fill(Tone('#4c5453', '#6f7876', '#949c98', '#b5bab3', '#cdcfc6'), .5)
+    p.lift((p.cloud(16, 'b', octaves=3) - .5) * .09)
+    n = p.cloud(5, 'pits', octaves=5, rough=.66)
+    p.lay('#6b5443', step(n, .55, .70) * .4)
+    p.lay(RUST, step(n, .69, .74) * .85, .4)
+    return p
+
+
+def _oldbrass() -> Paint:
+    p = Paint(3, 3, 'oldbrass').fill(Tone('#2f2919', '#5a5034', '#8a7c54', '#b3a474', '#cdbf96'), .6)
+    p.lift((p.cloud(14, 'b', octaves=3) - .5) * .09)
+    return p
+
+
+OWN = {'inside': lambda: Mat(_inside, edge=.04, grime=.5), 'trim': lambda: Mat(_trim, edge=.07, grime=.35), 'oldbrass': lambda: Mat(_oldbrass, edge=.08, grime=.35),
+       'copperold': lambda: Mat(_verdigris, edge=.05, grime=.35), 'keysteel': lambda: Mat(_keysteel, edge=.10, grime=.3)}
 FAMILY = {
     'acrylic': lambda c: Mat(lambda: _acrylic(c), edge=.03, grime=.3, ao=.5),
     'tin': lambda c: Mat(lambda: _tin(c), edge=.05, chip=RUST, chips=.3, grime=.4),
@@ -780,6 +818,365 @@ def shop_sign_gas(k):
     k.big('shop_sign_gas', (3, 1, 1), s, shape=[(0, 1, 11, 48, 11, 16), (17, 11, 11, 31, 15, 13)])
 
 
+def curved(s: Sign, full: Paint, pts, x0: float, x1: float, mat: str, u: float = 0, then=None, name: str = 'curve') -> float:
+    """A sheet bent about a level line: through the points (y, z), top first, as they are seen from the front; painted with {@code full}, which lies
+    unrolled. Gives how far down the sheet it comes."""
+    v = 0.0
+    for i, ((ya, za), (yb, zb)) in enumerate(zip(pts, pts[1:])):
+        s.quad([(x1, ya, za), (x1, yb, zb), (x0, yb, zb), (x0, ya, za)], mat, on=part(full, u, v, then), detail=2, name=f'{name} {i}')
+        v += math.hypot(yb - ya, zb - za)
+    return v
+
+
+@makes('shop_sign_barber')
+def shop_sign_barber(k):
+    """A barber's: his pole laid down over the door, red, white and blue at both ends, the name in the middle; one end of it is broken open."""
+    s = Sign('shop_sign_barber')
+    cy, R, zw, deep = 8.2, 6.3, 15.4, 5.6
+    ts = np.radians(np.linspace(84, -84, 8))
+    arc = lambda r, d: [(cy + r * math.sin(t), zw - d * math.cos(t)) for t in ts]
+    pts = arc(R, deep)
+    long = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(pts, pts[1:]))
+    X0, X1 = 1.6, 46.4
+    full = board('acrylic:#c9c3ad', X1 - X0, long, 'barber')
+    ends = 10.6 * K                                                     # how far in the stripes go
+
+    def paint_(p):
+        w, h, m = p.w, p.h, p.h / 2
+        side = np.minimum(p.x, w - p.x)
+        v = (p.x + p.y * 1.15) % 26
+        striped = step(side, ends, ends - .6)
+        p.lay(tone('#92493f'), step(np.abs(v - 4.5), 4.6, 4.2) * striped * .93, .5)
+        p.lay(tone('#465a70'), step(np.abs(v - 17.5), 4.6, 4.2) * striped * .95, .48)
+        p.lay(tone('#38466a'), worn(p, letters(p, '理容', w / 2, m - 23, 40, 'm', gap=16, fat=.5), .04, 'a', 7), .42)
+        p.lay(tone('#9b4439'), worn(p, letters(p, 'カット・パーマ・顔そり', w / 2, m + 18.6, 9.6, 'g', fit=82), .04, 'b', 5), .42)
+        p.lift((1 - np.abs(p.y / h * 2 - .62)).clip(0, 1) * .05 - step(p.y, h * .72, h) * .10)
+        bleach(p, .34, 'top')
+        p.lay('#5c574a', step(p.y, 9, 0) * (.3 + .5 * p.cloud(12, 'soot', octaves=3)) * .6)      # soot on what faces up
+        weep(p, (30, 58, 96, 128, 151), 1, (16, 44), (2, 6), '#5e5a4c', .42)
+        split(p, ends + 88, m + 14, (18, 160, 250), 28, 3)
+        split(p, w - 40, m - 4, (150, 200, 235), 22, 4)
+        gone(p, ((w - 30, m - 13), (w - 22, m - 21), (w - 9, m - 18), (w + 2, m - 24), (w + 2, m + 15), (w - 12, m + 12), (w - 17, m + 17), (w - 27, m + 7), (w - 34, m + 2)))
+    paint_(full)
+    curved(s, full, pts, X0, X1, 'acrylic:#c9c3ad')
+    s.box((X0, cy - R, 15.3), (X1, cy + R, 15.7), 'inside', on={'north': lambda p: p.lift(-.06)})
+    lamp(s, (2.6, 9.6, 13.2), (30, 9.6, 13.2)), lamp(s, (2.6, 6.2, 13.4), (12.4, 5.2, 13.2))
+    # polished bands: at the ends, and where the stripes stop
+    band = arc(R + .45, deep + .45)
+    for x0, x1 in ((.4, 1.8), (46.2, 47.6), (11.7, 12.9), (35.1, 36.3)):
+        for (ya, za), (yb, zb) in zip(band, band[1:]):
+            s.quad([(x1, ya, za), (x1, yb, zb), (x0, yb, zb), (x0, ya, za)], 'trim', name='band', detail=2)
+    for x, n in ((.4, -1), (47.6, 1)):                                  # the caps
+        poly = [(z, y) for y, z in band]
+        s.plate(poly, *((x, x + .25, 'trim') if n < 0 else (x - .25, x, 'inside')), None, behind='inside' if n < 0 else 'trim', axis='x', solid=False)
+    for x in (4, 22.8, 42): s.box((x, cy + R - .6, 14.4), (x + 1.8, cy + R + 1, 16), 'browned', on={'north': lambda p: bolt(p, p.w / 2, p.h / 2, .8)}), s.box((x, cy - R - .9, 14.4), (x + 1.8, cy - R + .4, 16), 'browned')
+    s.tube([(45.8, 3.4, 15), (46.6, 1.8, 13.4), (46, .4, 12.6), (44.6, 1.2, 13.6), (44.2, 2.4, 14.8)], .2, 'rubber', sides=3, ends=False)
+    k.big('shop_sign_barber', (3, 1, 1), s, shape=[(0, 2, 10, 48, 15, 16)])
+
+
+def _painted(p, mask, colour, key, t=.5, edge: str = '#33302a', worn_: float = .06) -> None:
+    """A thing painted on a board by hand: its colour, darker to one side, a thin dark outline."""
+    m = worn(p, np.clip(mask, 0, 1), worn_, key, 6)
+    p.lay(tone(edge), worn(p, np.clip(grow(mask, .8) - mask, 0, 1), worn_ + .06, key, 6) * .75, .4)
+    p.lay(tone(colour), m * .95, np.clip(t + (p.shift(mask, 3, 3) - mask) * -.22 + (p.cloud(5, 'stroke', key, octaves=3) - .5) * .3, 0, 1))
+
+
+@makes('shop_sign_greengrocer')
+def shop_sign_greengrocer(k):
+    """A greengrocer's: boards he painted himself with what he sold, three tin shades on bent pipes over them, one hanging by its wire."""
+    s = Sign('shop_sign_greengrocer')
+    wood = 'plank:#c0b48f'
+    full = board(wood, 46, 11.4, 'greengrocer')
+
+    def paint_(p):
+        w, h = p.w, p.h
+        p.lay(tone('#c6bd9b'), .55, .56)
+        green = tone('#3f6a48')
+        m = brush(p, letters(p, '青果', 52, 2.2, 39, 'g', gap=5), 'a', .15)
+        p.lay(green, worn(p, m, .06, 'a', 6) * .97, .46)
+        p.lay(tone('#a34a38'), worn(p, brush(p, letters(p, 'やさい', 119, 3.6, 14.4, 'k', soft=.8), 'b', .3), .06, 'b', 5) * .95, .5)
+        # a white radish, carrots, a tomato, a cabbage
+        leaf_ = lambda x, y, r_, *ways: sum(area(p, ((x, y), (x + math.cos(a) * r_ - math.sin(a) * r_ * .26, y + math.sin(a) * r_ * .7 + math.cos(a) * r_ * .26), (x + math.cos(a) * r_ * 1.25, y + math.sin(a) * r_ * 1.25), (x + math.cos(a) * r_ + math.sin(a) * r_ * .26, y + math.sin(a) * r_ * .7 - math.cos(a) * r_ * .26))) for a in ways)
+        _painted(p, leaf_(104, 26.6, 7.4, 2.5, 3.1, 3.7), '#4d7348', 'l1')
+        _painted(p, area(p, ((104, 22), (110, 21), (128, 25), (137, 31), (141, 35.6), (133, 34.6), (118, 33.4), (106, 31.6), (103, 27))), '#d3d0bd', 'radish', .66)
+        _painted(p, leaf_(146, 11, 5.6, 4.2, 4.9, 5.7), '#4d7348', 'l2')
+        _painted(p, area(p, ((142, 11), (149, 9.6), (151, 13), (147, 24), (143.4, 34), (141, 24))), '#b5693a', 'carrot', .55)
+        _painted(p, np.clip(p.disc(163, 27.6, 8.6, .4) + p.disc(160.4, 27, 7.6, .4), 0, 1), '#a34236', 'tomato', .5)
+        _painted(p, leaf_(163, 19.6, 4, 3.6, 4.7, 5.8, .4), '#4d7348', 'l3', worn_=.03)
+        p.lay('#d9cfb8', p.disc(159, 24, 1.8, .5) * .5)
+        p.lay(green, worn(p, p.box(4, h - 4.8, w - 4, h - 3.2, .2), .16, 'line'), .5)
+        for y in (15.2, 30.4): seam(p, 0, y, w, y, 1, .2)
+        bare = p.patches(.16, 10, 'bare', edge=.05) * step(p.cloud(3, 'grain', octaves=2, stretch=.2), .2, .5)
+        p.lay(Tone('#5c5344', '#7d735f', '#9a8f79'), bare * .45, .55)
+        weep(p, (24, 66, 101, 150, 171), 0, (12, 40), (2, 6), '#5d5545', .5); bleach(p, .3)
+    paint_(full)
+    lost = lambda p: p.cut(area(p, ((p.w - 26, -1), (p.w - 21, 4), (p.w - 25, 7), (p.w - 18, 10), (p.w - 22, p.h + 1), (p.w + 2, p.h + 1), (p.w + 2, -1))))
+    for i in range(3):                                                  # three boards; the lowest has lost its end
+        y1 = 12 - i * 3.8; x0 = 1 if i < 2 else 7
+        s.box((x0 if i < 2 else x0 + .4, y1 - 3.8, 13), (47, y1, 14), wood, skip=('north',), loose=True)
+        s.box((1, y1 - 3.8, 13), (47, y1, 14), wood, only=('north',), hollow=True, detail=2, on={'north': part(full, 0, i * 3.8, lost if i == 2 else None)}, name=f'board {i}')
+    for x in (5, 25, 43):
+        s.box((x, .6, 14), (x + 1.6, 12, 14.9), 'plank:#8a7a5e', skip=('up',)), s.box((x + .2, 2, 14.9), (x + 1.4, 3.4, 16), 'browned'), s.box((x + .2, 9.4, 14.9), (x + 1.4, 10.8, 16), 'browned')
+    s.box((.6, 12, 12.4), (47.4, 12.7, 15), 'tin:#5f6f60', on={'north': lambda p: weep(p, (30, 70), 0, (1, 2)), 'up': lambda p: mossy(p, .3, 'left')})
+    for i, x in enumerate((40, 24, 8)):                                 # the shades
+        bad = i == 2
+        s.box((x - .9, 12.7, 15.2), (x + .9, 14.7, 16), 'browned', on={'north': lambda p: bolts(p, .9, r=.5)})
+        top = [(x, 13.8, 15.2), (x, 15.2, 13.4), (x, 15.7, 11.4), (x, 15.5, 9.6)]
+        s.tube(top, .34, 'browned', sides=4)
+        with s.turned(*([('z', 34, (x, 15.2, 9.4)), ('x', 14, (x, 15.2, 9.4))] if bad else [('x', 12, (x, 15.2, 9.4))]), move=(0, -.9 if bad else 0, 0)):
+            s.cyl('y', (x, 9.4), .7, 14.2, 15.3, 'iron', sides=6, caps=(False, True))
+            s.cyl('y', (x, 9.4), 3.3, 12.2, 14.4, 'enamel:#5b7364', sides=9, r2=.8, caps=(False, False), on=lambda p: p.lay(RUST, step(p.h - p.y + (p.cloud(5, 'rim', octaves=3) - .5) * 4, 2.2, .8) * .8, .4))
+            s.cyl('y', (x, 9.4), 3.24, 12.2, 12.3, ('iron', 'plastic:#b9b8a8'), sides=9, caps=(True, False), cap=lambda p: (p.lift(-step(np.hypot(p.x - p.w / 2, p.y - p.h / 2), p.w * .3, 0) * .2), weep(p, (4, 9), 0, (3, 8))))
+            if not bad: s.cyl('y', (x, 9.4), .85, 11.3, 12.2, 'plastic:#c3c3b4', sides=6, r2=.6, caps=(True, False))
+        if bad: s.tube([(x, 15.5, 9.6), (x + .5, 14.7, 9.3), (x + .1, 14.1, 9.5)], .16, 'rubber', sides=3, ends=False)
+    k.big('shop_sign_greengrocer', (3, 1, 1), s, shape=[(1, 0, 12, 47, 13, 16), (4, 12, 6, 44, 16, 13)])
+
+
+@makes('shop_sign_ironmonger')
+def shop_sign_ironmonger(k):
+    """An ironmonger's: two letters painted straight on corrugated sheet, enamel plates screwed on, and a key as long as an arm cut out of plate."""
+    s = Sign('shop_sign_ironmonger')
+    X0, X1, Y0, Y1 = .6, 47.4, 1.2, 14.8
+    wave, half = 2.6, 18                                                # sixteenths a wave; there are eighteen
+    xs = np.linspace(X1, X0, half * 2 + 1)
+    zs = [11.9 if i % 2 else 12.9 for i in range(len(xs))]
+    full = board('zinc', X1 - X0, Y1 - Y0, 'ironmonger')
+
+    def paint_(p):
+        w, h = p.w, p.h
+        p.lift((p.cloud(26, 'spangle', octaves=3) - .5) * .06)
+        p.lay(tone('#8b9290'), .35, .5)
+        ink = tone('#8f3c30')
+        name = letters(p, '金物', 54, 3.6, 46, 'k', gap=4, fat=.3)
+        p.lay(tone('#c4beaa'), worn(p, grow(name, 1.5), .16, 'line', 6) * .85, .55), p.lay(ink, worn(p, name, .06, 'a', 7) * .97, .5)
+        p.lay(tone('#c4beaa'), worn(p, letters(p, '大工道具・錠前', 150, 41, 9.6, 'k', fit=62), .12, 'c', 5) * .9, .6)
+        f = p.cloud(17, 'rust', octaves=5, rough=.6) * .7 + step(p.y, 12, 0) * .10 + step(p.h - p.y, 9, 0) * .18
+        q = np.quantile(f, .80)
+        p.lay(Tone('#6d4a36', '#94694d', '#b18a6b'), step(f, q - .12, q) * .30, .5)
+        p.lay(RUST, step(f, q, q + .05) * .82, np.clip(.55 - (f - q) + (p.cloud(4, 'rt', octaves=3) - .5) * .5, .1, .9))
+        weep(p, (20, 46, 90, 133, 170), 4, (14, 44), (2, 5), strength=.5); bleach(p, .22)
+        p.cut(area(p, ((-1, h + 1), (-1, h - 15), (4, h - 11), (6, h - 6), (12, h - 4), (14, h + 1))))        # rusted through at the corner
+    paint_(full)
+    for i, (a, b) in enumerate(zip(xs, xs[1:])):
+        s.quad([(a, Y1, zs[i]), (a, Y0, zs[i]), (b, Y0, zs[i + 1]), (b, Y1, zs[i + 1])], 'zinc', on=part(full, X1 - a, 0), detail=2, name=f'wave {i}')
+        s.quad([(b, Y1, zs[i + 1]), (b, Y0, zs[i + 1]), (a, Y0, zs[i]), (a, Y1, zs[i])], 'browned', name=f'wave back {i}')
+    s.box((1, 2, 12.9), (47, 14, 13), 'iron', only=())
+    for y in (2.6, 11.8): s.box((1, y, 13), (47, y + 1.6, 14.2), 'plank:#7a6d58')
+    for x in (3, 23.2, 43.4): s.box((x, 1.6, 14.2), (x + 1.6, 14.6, 15), 'plank:#7a6d58', skip=('north',)), s.box((x + .1, 3, 15), (x + 1.5, 4.6, 16), 'browned'), s.box((x + .1, 11.6, 15), (x + 1.5, 13.2, 16), 'browned')
+    s.box((.4, 14.8, 11.3), (47.6, 15.3, 14.6), 'tin:#6c6f6a', on={'up': lambda p: mossy(p, .2, 'right'), 'north': lambda p: None})
+
+    def enamel(words, ground, ink, key, small=None):
+        def on(p):
+            w, h = p.w, p.h
+            p.lay(tone(ink), np.clip(p.box(1.6, 1.6, w - 1.6, h - 1.6, .2) - p.box(2.8, 2.8, w - 2.8, h - 2.8, .2), 0, 1) * .8, .5)
+            p.lay(tone(ink), worn(p, letters(p, words, w / 2, 4 if small else h / 2 - 8.4, 16.8, 'k', fit=w - 10), .03, key), .5)
+            if small: p.lay(tone(ink), letters(p, small, w / 2, h - 9.6, 7, 'g', fit=w - 10) * .85, .45)
+            flake(p, 6, .34, key, [(4, h / 2, 6), (w - 4, h / 2, 6)], under=Tone('#1f1b19', '#3a302a', '#5b473a'))
+            for x in (3.6, w - 3.6): bolt(p, x, h / 2, 1.1, '#77736a')
+            weep(p, (3.6, w - 3.6), h / 2, (6, 14), (1, 2.6), strength=.6)
+        return on
+    s.box((12.2, 7.8, 11.3), (20.4, 13.4, 11.6), {'north': 'enamel:#3f5877', 'all': 'iron'}, on={'north': enamel('合鍵', '#3f5877', '#cfcab4', 'k1')}, detail=2)
+    with s.turned(('z', 19, (4.0, 12.8, 11.3)), move=(0, -.2, 0)):       # held by one screw
+        s.box((3.2, 8.2, 11.1), (10.4, 13.6, 11.4), {'north': 'enamel:#c4bca2', 'all': 'iron'}, on={'north': enamel('刃物', '#c4bca2', '#8f3c30', 'k2', '研ぎます')}, detail=2)
+    # the key: a ring, its stem and bit, in plate steel; it stands off the sheet on two bolts
+    z0, z1 = 9.6, 10.2
+    cx, cy = 23.6, 4.3
+    def link(poly, name, out=0.0): s.plate(poly, z0 - out, z1 + out, 'keysteel', 'keysteel', behind='browned', solid=False)
+    outer, inner = ring(cx, cy, 3.4, 12), ring(cx, cy, 1.9, 12)
+    for i in range(12): link([outer[i], outer[(i + 1) % 12], inner[(i + 1) % 12], inner[i]], f'ring {i}')
+    link([(cx - 3.36, cy + .75), (cx - 3.36, cy - .75), (4.4, cy - .75), (4.4, cy + .75)], 'stem')
+    link([(cx - 4.0, cy + 1.4), (cx - 4.0, cy - 1.4), (cx - 5.2, cy - 1.4), (cx - 5.2, cy + 1.4)], 'collar', .15)
+    for a, b, d in ((4.8, 6.6, 3.4), (7.3, 8.7, 2.5), (9.4, 11.2, 3.2)): link([(b, cy - .75), (b, cy - d), (a, cy - d), (a, cy - .75)], 'bit')
+    for x in (cx - 2.65, 13): s.cyl('z', (x, cy), .45, 9.3, 12.6, 'iron', sides=6, caps=(True, False))
+    k.big('shop_sign_ironmonger', (3, 1, 1), s, shape=[(0, 1, 11, 48, 15, 16)])
+
+
+@makes('shop_sign_clothes')
+def shop_sign_clothes(k):
+    """A draper's of the sixties: fluted panels gone from wine to dust, brass letters on pins; the last fell off and left its shape behind."""
+    s = Sign('shop_sign_clothes')
+    X0, X1, Y0, Y1 = .5, 47.5, 1.6, 14.4
+    coat = 'tin:#775a62'
+    full = board(coat, X1 - X0, Y1 - Y0, 'clothes')
+    size, top = 9.6, 13.2                                               # the letters: how big, where their tops are
+    xs = [44.6, 33.6, 22.6]                                             # the left edge of each, as it is read
+    row = lambda p, x_, ch, **kw: letters(p, ch, (X1 - x_) * K + size * K / 2, (Y1 - top) * K, size * K, 'm', fat=.35, **kw)
+
+    def paint_(p):
+        w, h = p.w, p.h
+        p.lay('#a69a93', step(p.cloud(44, 'faded', octaves=3), .3, .8) * .45)
+        ghost = row(p, xs[2], '店')
+        for x_, ch in zip(xs[:2], '洋品'):                              # the letters' shadows; the wall kept its colour behind them
+            p.lift(-np.clip(p.shift(row(p, x_, ch), 2.2, 3.4), 0, 1) * .16)
+        halo = grow(ghost, 1.0)
+        p.lay(tone('#7a4350'), halo * .8, .44)                          # what the letter kept from the sun
+        p.lay('#4e463f', np.clip(halo - ghost, 0, 1) * .55)
+        g = p.rng('pins')
+        for q in range(5):
+            x_, y_ = (X1 - xs[2]) * K + 7 + g.random() * 25, (Y1 - top) * K + 7 + g.random() * 26
+            p.lay('#1c1816', p.disc(x_, y_, 1.1, .3)), p.lay(RUST, p.runs('pin', q, count=1, xs=[x_], top=[y_], length=(8, 20), width=(1, 2)) * .7, .5)
+        small = tone('#d0c5ae')
+        p.lay(small, worn(p, letters(p, '婦人服', 158, 4.6, 14, 'm', gap=3, fat=.35), .04, 's1', 5), .6)
+        p.lay(small, worn(p, letters(p, '紳士服', 158, 20, 14, 'm', gap=3, fat=.35), .04, 's2', 5), .6)
+        p.lay(small, worn(p, letters(p, '学生服・ふとん', 158, 37, 8.6, 'g', fit=50), .08, 's3', 5), .5)
+        p.lay(small, worn(p, p.box(130, 4, 131, h - 5, .2), .2, 'rule'), .5)
+        weep(p, (14, 47, 76, 118, 140, 176), 0, (14, 46), (2, 6), '#4d4242', .5); bleach(p, .30)
+        flake(p, 7, .30, 'edge', sides=(.6, .9, 1.1, .8))
+        seam(p, 94, 0, 94, h, .9, .18)
+    paint_(full)
+    n = 47                                                              # flutes: a fold every sixteenth, in and out
+    e = np.linspace(X1, X0, n + 1)
+    z = [12.7 if i % 2 else 13.2 for i in range(n + 1)]
+    for i, (a, b) in enumerate(zip(e, e[1:])):
+        s.quad([(a, Y1, z[i]), (a, Y0, z[i]), (b, Y0, z[i + 1]), (b, Y1, z[i + 1])], coat, on=part(full, X1 - a, 0, (lambda p, i=i: p.lift(.035 if i % 2 else -.045))), detail=2, name=f'flute {i}')
+    s.box((X0, Y0, 13.3), (X1, Y1, 14), 'zinc', only=('south', 'east', 'west', 'up', 'down')), s.box((X0, Y0, 13.3), (X1, Y1, 14), 'iron', only=())
+    for y0, y1 in ((.8, 1.9), (14.2, 15.3)): s.box((.2, y0, 12), (47.8, y1, 15), 'trim', detail=2, on={'up': lambda p: mossy(p, .12, 'left'), 'north': lambda p: p.lift(step(np.abs(p.y - p.h * .4), .8, .3) * .09 - step(np.abs(p.y - p.h * .75), .8, .3) * .09)})
+    for x in (.2, 47): s.box((x, 1.9, 12.2), (x + .8, 14.2, 15), 'trim', skip=('up', 'down'), detail=2)
+    for x in (4, 23, 42): s.box((x, 2.4, 14), (x + 1.8, 4, 16), 'browned'), s.box((x, 12, 14), (x + 1.8, 13.6, 16), 'browned')
+    for i, (x_, ch) in enumerate(zip(xs[:2], '洋品')):
+        def front(p, ch=ch):
+            m = letters(p, ch, p.w / 2, 0, p.h, 'm', fat=.35)
+            p.lay('#5c6a58', step(p.cloud(9, 'verdigris', octaves=4), .5, .7) * .5)
+            weep(p, (9, 24, 33), 6, (8, 24), (1.4, 4), '#4e5b4c', .5)
+            p.lift(-np.clip(m - p.shift(m, -.9, -.9), 0, 1) * .16 + np.clip(m - p.shift(m, .9, .9), 0, 1) * .16)
+            p.cut(1 - m)
+
+        def side(p, ch=ch): p.lift(-.20), p.cut(1 - letters(p, ch, p.w / 2, 0, p.h, 'm', fat=.35))
+        with s.turned(('z', 0 if i == 0 else -5, (x_ - 1, top - 1, 12))):
+            for j, zz in enumerate((11.2, 11.5, 11.8)):
+                s.quad([(x_, top, zz), (x_, top - size, zz), (x_ - size, top - size, zz), (x_ - size, top, zz)], 'oldbrass', on=front if j == 0 else side, detail=2, both=j == 2, name=f'{ch} {j}')
+    k.big('shop_sign_clothes', (3, 1, 1), s, shape=[(0, 1, 11, 48, 15, 16)])
+
+
+@makes('shop_sign_butcher')
+def shop_sign_butcher(k):
+    """A butcher's: white enamel with two fat red letters, a scalloped hem in red and white, round plates for beef, pork and fowl; one is lost."""
+    s = Sign('shop_sign_butcher')
+    X0, X1, Y0, Y1 = 1, 47, 4.4, 14.8
+    white, red = 'enamel:#c9c6b4', '#963a32'
+    full = board(white, X1 - X0, Y1 - Y0, 'butcher')
+    disc = [18.8, 11.6, 4.4]                                            # the middles of the plates; the board has their hooks
+
+    def paint_(p):
+        w, h = p.w, p.h
+        p.lay(tone(red), np.clip(p.box(2.6, 2.6, w - 2.6, h - 2.6, .3) - p.box(4.2, 4.2, w - 4.2, h - 4.2, .3), 0, 1) * .85, .5)
+        p.lay(tone(red), worn(p, letters(p, '精肉', 51, 1.8, 36, 'k', gap=6, soft=.8, fat=.45), .04, 'a', 8) * .97, .46)
+        x_, y_ = (X1 - disc[2]) * K, h / 2                              # where the third plate was
+        p.lay(tone('#d8d5c4'), p.disc(x_, y_, 13, .5) * .5, .7)
+        p.lay('#6d675a', np.clip(p.disc(x_, y_, 14, .8) - p.disc(x_, y_, 12.8, .5), 0, 1) * .5)
+        p.lay('#1c1816', p.disc(x_, y_ - 9, 1.1, .3)), p.lay(RUST, p.runs('hook', count=1, xs=[x_], top=[y_ - 9], length=(18, 22), width=(2, 3)) * .75, .5)
+        for x in (4, w * .5, w - 4):
+            for y in (4, h - 4): bolt(p, x, y, 1.2, '#77736a')
+        weep(p, (4, 38, 92, 126, w - 4), 3, (14, 38), (2, 5), strength=.55); weep(p, (20, 70, 150), 0, (20, 40), (4, 9), '#6d675a', .3)
+        flake(p, 9, .34, 'chip', [(4, 4, 7), (w - 4, h - 4, 8), (92, h - 4, 7), (9, 24, 4)], under=Tone('#1f1b19', '#40332b', '#6a4a39'), sides=(1, .8, 1, 1))
+        seam(p, w / 2, 0, w / 2, h, .8, .16)
+    paint_(full)
+    s.box((X0, Y0, 13), (X1, Y1, 13.6), 'iron', skip=('north',)), s.box((X0, Y0, 13), (X1, Y1, 13.6), white, only=('north',), on={'north': part(full)}, detail=2, hollow=True, name='board')
+    s.box((.6, 14.8, 11.6), (47.4, 15.5, 16), 'tin:#8a4a42', on={'up': lambda p: (mossy(p, .16, 'right'), flake(p, 5, .4, 'lid')), 'north': lambda p: flake(p, 3, .4, 'lip')})
+    for x in (3, 23, 43.4): s.box((x, 5, 13.6), (x + 1.6, 6.4, 16), 'browned'), s.box((x, 12.4, 13.6), (x + 1.6, 13.8, 16), 'browned')
+
+    def hem(p):                                                         # tin tongues, red and white by turns; two are gone, one is bent
+        w, h, n = p.w, p.h, 12
+        t = w / n
+        i = np.floor(p.x / t).astype(int)
+        u = p.x - (i + .5) * t
+        p.lay(tone(red), (i % 2 == 0) * .95, .48)
+        bleach(p, .3), p.lift(-step(p.y, 5, 0) * .12)
+        flake(p, 6, .46, 'hem', sides=(.6, 0, .6, 1.2))
+        p.lift(-step(t / 2 - np.abs(u), .8, .3) * .14)
+        reach = h - 1 - t / 2 + np.sqrt(np.clip((t / 2 - .4) ** 2 - u ** 2, 0, None))
+        out = (p.y > reach) | np.isin(i, (4, 9)) & (p.y > 4 + p.cloud(4, 'torn', octaves=3) * 5)
+        p.cut(out.astype(float))
+    s.quad([(X1, 4.4, 12.6), (X1, .6, 11.4), (X0, .6, 11.4), (X0, 4.4, 12.6)], 'tin:#c3beac', on=hem, both=True, detail=2, name='hem')
+    s.box((X0, 4.2, 12.4), (X1, 5, 13), 'tin:#8a4a42', on={'north': lambda p: flake(p, 2, .5, 'rail')})
+
+    def plate_(ch, colour, seed):
+        def on(p):
+            c = p.w / 2
+            p.lay(tone(colour), np.clip(p.disc(c, c, c - 1, .3) - p.disc(c, c, c - 2.6, .3), 0, 1) * .9, .5)
+            p.lay(tone(colour), worn(p, letters(p, ch, c, c - 9.6, 19, 'k', soft=.6, fat=.2), .04, seed), .46)
+            p.lift(np.clip(1 - np.hypot(p.x - c * .7, p.y - c * .6) / c, 0, 1) * .05)
+            flake(p, 5, .34, seed, [(c, 3, 5)], under=Tone('#1f1b19', '#40332b', '#6a4a39'), sides='round')
+            weep(p, (c - 3, c + 5), 3, (6, 18), (1.4, 3), strength=.5)
+        return on
+    for i, (x, ch, colour) in enumerate(zip(disc[:2], '牛豚', ('#963a32', '#a05a50'))):
+        tilt = (4, -13)[i]
+        with s.turned(('z', tilt, (x, 12.2, 12))):
+            s.plate(ring(x, 9.4, 3.3, 14), 12.1, 12.4, white, 'iron', front=plate_(ch, colour, i), behind='iron', solid=False)
+            s.box((x - .3, 12.3, 12.2), (x + .3, 13, 13), 'browned')
+    k.big('shop_sign_butcher', (3, 1, 1), s, shape=[(1, 1, 11, 47, 15, 16)])
+
+
+@makes('shop_sign_bath')
+def shop_sign_bath(k):
+    """A bath house's: a board cut to the shape of a temple gable, indigo, with the one letter everybody reads as hot water; its copper gone green."""
+    s = Sign('shop_sign_bath')
+    wood = 'plank:#3f4a5c'
+    X0, X1, Y0 = 2.2, 45.8, .8
+
+    def top(x):                                                         # the gable's line: a bow in the middle, turned up again at both ends
+        t = abs(x - 24) / 24
+        return 9.0 + 5.4 * (.5 + .5 * math.cos(min(1, t / .74) * math.pi)) + 1.5 * max(0, t - .66) / .34 * max(0, t - .66) * 3
+    full = board(wood, X1 - X0, 16 - Y0, 'bath')
+
+    def paint_(p):
+        w, h, cream = p.w, p.h, tone('#cfc6aa')
+        mid = w / 2
+        p.lay('#5d6a78', step(p.cloud(20, 'bare', octaves=4), .52, .74) * .4)
+        p.lay(cream, worn(p, brush(p, letters(p, 'ゆ', mid + 1, 7.4, 48, 'm', fat=.7), 'yu', .7), .05, 'yu', 8) * .97, .6)
+        p.lay(cream, worn(p, letters(p, '松の湯', 30, 32, 13, 'm', gap=2, fat=.3), .02, 'house', 5) * .95, .55)
+        # hot water: three wisps over a bowl, as on every map
+        x, y = w - 25, 51
+        bowl = np.clip(p.disc(x, y - 6, 9.4, .3) - p.disc(x, y - 6, 7.4, .3), 0, 1) * step(p.y, y - 9, y - 7.4)
+        steam = sum(line(p, [(x + q + 1.5 * math.sin(t * 1.25), y - 7 - t * 2.4) for t in np.arange(0, 5.4 if q == 0 else 4.4, .4)], 1.7) for q in (-4.6, 0, 4.6))
+        p.lay(cream, worn(p, np.clip(bowl + steam, 0, 1), .06, 'bowl', 5) * .95, .58)
+        # waves along the foot, ring within ring
+        r_ = 8.2
+        for row in (1, 0):
+            for i in range(-1, round(w / r_ / 2) + 2):
+                cx, cy = i * r_ * 2 + (r_ if row else 0), h - 1.4 - row * r_ * .52 + 3
+                d = np.hypot(p.x - cx, p.y - cy)
+                up_ = step(p.y, cy + .2, cy - .2)
+                p.lay(tone('#3f4a5c'), step(d, r_, r_ - .4) * up_, .42)
+                for q in (r_ - .7, r_ - 3.1, r_ - 5.5): p.lay(tone('#8d9b9f'), step(np.abs(d - q), .75, .3) * up_ * .75, .55)
+        for y in (16, 30, 45): seam(p, 0, y, w, y, .9, .18)
+        weep(p, (12, 44, 70, 118, 140, 166), 8, (22, 50), (2, 6), '#2d3036', .45); weep(p, (58, 90, 131), 4, (20, 48), (2, 5), '#6f8f7d', .35)
+        grey = p.patches(.18, 9, 'grey', edge=.06) * step(p.cloud(3, 'grain', octaves=2, stretch=.2), .25, .5)
+        p.lay(Tone('#544e44', '#756e60', '#938b7a'), grey * .62, .55)
+        bleach(p, .26)
+        p.cut(area(p, ((w - 20, h + 1), (w - 17, h - 6), (w - 11, h - 9), (w - 6, h - 15), (w + 1, h - 18), (w + 1, h + 1))))      # a corner split off
+    paint_(full)
+    xs = [X1, 42.5, 39, 35.5, 32, 29, 26.4, 24, 21.6, 19, 16, 12.5, 9, 5.5, X0]
+    for i, (a, b) in enumerate(zip(xs, xs[1:])):
+        ya, yb = top(a), top(b)
+        hi = max(ya, yb)
+
+        def face(p, hi=hi, ya=ya, yb=yb, a=a):                          # slices of the one board, sloping at the top
+            part(full, X1 - a, 16 - hi)(p)
+            edge = (hi - ya) * K + (yb - ya) * -K * (p.x / p.w)
+            p.cut(step(p.y, edge - 1.1, edge - 1.4))
+        s.quad([(a, hi, 12.6), (a, Y0, 12.6), (b, Y0, 12.6), (b, hi, 12.6)], wood, on=face, detail=2, name=f'slice {i}')
+        s.quad([(b, min(ya, yb), 13.8), (b, Y0, 13.8), (a, Y0, 13.8), (a, min(ya, yb), 13.8)], 'plank:#5c5548', name=f'back {i}')
+    s.box((X0 + 5, Y0, 12.6), (X1, 9, 13.8), 'plank:#5c5548', only=('down', 'east')), s.box((X0, Y0 + 4.5, 12.6), (X1, 9, 13.8), 'plank:#5c5548', only=('west',))      # not where the corner is off
+    # the copper on its edge, a lip in front; a board under it
+    copper = 'copperold'
+    line_ = [47.6, 45, 42.5, 39, 35.5, 32, 29, 26.4, 24, 21.6, 19, 16, 12.5, 9, 5.5, 3, .4]
+    for i, (a, b) in enumerate(zip(line_, line_[1:])):
+        ya, yb = top(a), top(b)
+        for y0, y1, z0, z1, m, sides in ((.15, 1.0, 10.4, 16, copper, ('top', 'front', 'under')),):
+            s.quad([(a, ya + y1, z1), (a, ya + y1, z0), (b, yb + y1, z0), (b, yb + y1, z1)], m, name=f'copper {i}', on=lambda p, i=i: mossy(p, .3, 'top') if i in (2, 3, 4, 11, 12) else None)
+            s.quad([(a, ya + y1, z0), (a, ya + y0, z0), (b, yb + y0, z0), (b, yb + y1, z0)], m, name=f'lip {i}', on=lambda p: p.lift(step(np.abs(p.y - .8), .5, .2) * .08))
+            s.quad([(a, ya + y0, z0), (a, ya + y0, z1), (b, yb + y0, z1), (b, yb + y0, z0)], 'plank:#4c443a', name=f'under {i}')
+    for x, n in ((47.6, 1), (.4, -1)):
+        y = top(x)
+        q = [(x, y + 1, 10.4), (x, y + .15, 10.4), (x, y + .15, 16), (x, y + 1, 16)]
+        s.quad(q[::-1] if n > 0 else q, copper, name='copper end')
+    # its drop in the middle, as a gable has: a carved fish-tail
+    s.plate([(26.6, top(24) + .3), (25.6, 12.2), (24, 11.2), (22.4, 12.2), (21.4, top(24) + .3)], 11.4, 12.2, 'plank:#5c4a3a', 'plank:#4c3d30', behind='plank:#4c3d30', solid=False, front=lambda p: (p.lay(tone('#8b7a5c'), p.disc(p.w / 2, p.h * .42, 2.6, .4) * .8), p.lift(-p.disc(p.w / 2, p.h * .42, 1.1, .3) * .3)))
+    for x in (6, 23, 40): s.box((x, 2.4, 13.8), (x + 1.8, 4, 16), 'browned'), s.box((x, 7.2, 13.8), (x + 1.8, 8.8, 16), 'browned')
+    k.big('shop_sign_bath', (3, 1, 1), s, shape=[(1, 1, 12, 47, 10, 16), (10, 9, 10, 38, 16, 16)])
+
+
 # --- Off the walls ------------------------------------------------------------------------------------------------
 
 
@@ -790,6 +1187,67 @@ def arms(s: Sign, ys, z: float, half: float = .7, stay: float | None = None, rea
         s.box((6, y - 2, 15.4), (10, y + 2, 16), 'browned', on={'north': lambda p: bolts(p, 1.6, r=.7)})
     if stay:
         s.tube([(8, stay, reach), (8, min(47.4, stay + (15.6 - reach) * .42), 15.8)], .3, 'browned')
+
+
+def _barber_pole(state: str) -> Sign:
+    """The pole itself: a drum with its three colours in a glass, between two caps on brackets. Dark: the glass blind with dust, a crack down it. Broken: most
+    of the glass is gone, the drum has slipped in it, its tube flickers."""
+    s = Sign(f'barber_pole_{state}')
+    on, broken = state == 'on', state == 'broken'
+    c, R, r, y0, y1 = (8, 9.0), 2.9, 2.05, 3.9, 12.3
+
+    def stripes_(p, bright: float):
+        around = p.around
+        v = (p.x / around * 2 + p.y / p.h * 1.3) % 1
+        for at_, colour in ((.16, '#9a443a'), (.66, '#42597a')):
+            p.lay(tone(colour), step(np.abs((v - at_ + .5) % 1 - .5), .135, .115) * .95, .5 + bright)
+
+    def glass(p):
+        stripes_(p, .16 if on else 0)
+        x = p.x / p.around * 2 * math.pi                                # the round of it: a gleam on one side, dark at both
+        if not on:
+            film = np.clip(.30 + (p.cloud(14, 'film', octaves=3) - .5) * .9 + step(p.h - p.y, 12, 0) * .35, 0, .8)
+            p.lay(DUST, film, np.clip(.55 + (p.cloud(4, 'dl', octaves=2) - .5) * .5, 0, 1))
+            for a in range(4): p.lay('#c9cdc3', step(np.abs(x - a * math.pi / 2 - .5), .10, .03) * step(p.cloud(9, 'gap', a, octaves=2), .3, .42) * .5)
+        else: p.lay(DUST, np.clip((p.cloud(14, 'film', octaves=3) - .45) + step(p.h - p.y, 9, 0) * .3, 0, .5) * .7, .7)
+        weep(p, (p.around * .2, p.around * .62), 0, (8, 26), (1.4, 3), '#5e5a4c', .35)
+        for i, (fx, fy, a) in enumerate(((.12, .1, 78), (.62, .5, 120), (.86, .3, 60))):
+            m = p.crack(fx * p.around, fy * p.h, p.h * .62, a, 'cr', i, width=.6, wander=.22, fork=.12)
+            p.lift(-m * .22 + np.clip(p.shift(m, .7, .5) - m, 0, 1) * .16)
+    if not broken:
+        s.cyl('y', c, R, y0, y1, 'acrylic:#c6c2b0', sides=12, caps=(False, False), on=glass, detail=2, lit=12 if on else 0)
+    else:
+        def teeth(p):                                                   # what stands of it, at the foot and hanging from the top
+            glass(p)
+            u = p.x / p.around * 12
+            cut_ = p.h * (.72 + .16 * np.abs((u * .8) % 2 - 1) - .30 * step(np.abs((u + 5) % 12 - 6), 2.2, 1.2))
+            hang = p.h * (.10 + .10 * np.abs((u * 1.3 + .4) % 2 - 1))
+            p.lay('#d5dad2', np.maximum(step(np.abs(p.y - cut_), .9, .4), step(np.abs(p.y - hang), .9, .4)) * .7)
+            p.cut(step(p.y, hang, hang + .3) * step(p.y, cut_, cut_ - .3))
+        s.cyl('y', c, R, y0, y1, 'acrylic:#c6c2b0', sides=12, caps=(False, False), on=teeth, detail=2, hollow=True)
+        with s.turned(('z', 7, (8, y0, 9)), ('x', -5, (8, y0, 9)), move=(0, -.5, 0)):
+            def drum(p):
+                stripes_(p, -.05), p.lay(DUST, p.patches(.4, 12, 'dust', edge=.4) * .4, .5)
+                torn = step(p.cloud(8, 'torn', octaves=4), .66, .68)     # the printed film peels off its tin
+                p.lay('#8b8c81', torn * .9), p.lift(np.clip(p.shift(torn, .8, .8) - torn, 0, 1) * .12)
+            s.cyl('y', c, r, y0 + .4, y1 - 1.6, 'plastic:#c2bfb0', sides=10, on=drum, cap=lambda p: p.lift(-p.disc(p.w / 2, p.h / 2, p.w * .2) * .3), detail=2)
+        s.cyl('y', (8.6, 9.4), .42, y1 - 1.9, y1, 'glow:#efe6c8', sides=6, caps=(True, False), lit=13)
+    # caps, turned from one piece of bright metal, and what holds them to the wall
+    for a, b, q, w in ((3.1, 3.9, R + .45, None), (2.3, 3.1, 1.9, R + .45), (12.3, 13.1, R + .45, None), (13.1, 14.1, R + .45, 1.5)):
+        s.cyl('y', c, q, a, b, 'trim', sides=12, r2=w or q, caps=(a == 2.3, b in (13.1, 14.1)), detail=2, on=lambda p: p.lift(step(np.abs(p.y - p.h * .35), 1, .3) * .07))
+    s.cyl('y', c, .5, 14.1, 14.6, 'trim', sides=8), s.cyl('y', c, .75, 14.6, 15.2, 'trim', sides=8, r2=1.0, caps=(True, False)), s.cyl('y', c, 1.0, 15.2, 15.9, 'trim', sides=8, r2=.4, caps=(False, True))
+    s.cyl('y', c, .9, 1.7, 2.3, 'trim', sides=8, r2=1.2, caps=(True, False))
+    s.box((5.9, 1.4, 15.3), (10.1, 14.8, 16), 'tin:#7d8478', on={'north': lambda p: (bolts(p, 2.2, r=1), flake(p, 6, .34, 'plate', [(p.w / 2, 3, 5), (p.w / 2, p.h - 3, 6)]), weep(p, (4, p.w - 4), 3, (12, 30), (1.4, 3), strength=.5))}, detail=2)
+    for y in (3.0, 12.2):
+        s.box((7.2, y, 12.0), (8.8, y + 1.1, 15.3), 'tin:#7d8478', on={'up': lambda p: p.lay(DUST, .4, .5), 'west': lambda p: flake(p, 3, .3, 'arm'), 'east': lambda p: flake(p, 3, .3, 'arm')})
+    s.tube([(9.4, 2.2, 15.4), (9.9, 1.2, 14.4), (9.2, .9, 12.4), (8.4, 1.8, 10)], .18, 'rubber', sides=3, ends=False)
+    return s
+
+
+@makes('barber_pole')
+def barber_pole(k):
+    poles = {f'state={x}': _barber_pole(x) for x in ('off', 'on', 'broken')}
+    k.states('barber_pole', poles, shape=[(5, 1, 6, 11, 16, 12), (6, 1, 12, 10, 15, 16)])
 
 
 @makes('blade_sign_snack')

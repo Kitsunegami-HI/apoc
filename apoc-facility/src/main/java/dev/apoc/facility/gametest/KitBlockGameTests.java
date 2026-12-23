@@ -13,6 +13,7 @@ import dev.apoc.facility.kit.Look;
 import dev.apoc.facility.kit.PropBlock;
 import dev.apoc.facility.kit.Shapes;
 import dev.apoc.facility.military.ContainerShellBlockEntity;
+import dev.apoc.facility.military.PowerState;
 import dev.apoc.facility.town.TownBlocks;
 import dev.apoc.facility.wreck.WreckVehicleBlock;
 import dev.apoc.lib.tag.ApocTags;
@@ -59,6 +60,7 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -121,7 +123,7 @@ public final class KitBlockGameTests {
         Player player = h.makeMockPlayer(GameType.CREATIVE);
         BlockPos origin = new BlockPos(24, 2, 24);
         List<BigBlock> big = big();
-        h.assertTrue(big.size() == 46, big.size() + " big things");
+        h.assertTrue(big.size() == 52, big.size() + " big things");
         int turn = 0;
         for (BigBlock block : big) {
             for (Direction facing : Direction.Plane.HORIZONTAL) {
@@ -352,6 +354,35 @@ public final class KitBlockGameTests {
         });
     }
 
+    /** Put on a wall by its item, a barber's pole faces away from it and is dark until it is used; a building's number is a 1. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void whatIsPutOnAWallFacesAwayFromIt(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.SURVIVAL);
+        BlockPos wall = new BlockPos(1, 2, 1);
+        h.setBlock(wall, Blocks.STONE);
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            BlockPos at = wall.relative(side);
+            for (Block block : List.of(TownBlocks.BARBER_POLE.get(), TownBlocks.WALL_NUMBER.get())) {
+                ItemStack stack = new ItemStack(block);
+                player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+                BlockPos on = h.absolutePos(wall);
+                stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(on).relative(side, 0.5), side, on, false)));
+                BlockState state = h.getBlockState(at);
+                h.assertTrue(state.is(block) && state.getValue(BlockStateProperties.HORIZONTAL_FACING) == side, block + " on the " + side + " of a wall is " + state);
+                if (block == TownBlocks.BARBER_POLE.get()) {
+                    h.assertTrue(state.getValue(PowerState.STATE) == PowerState.OFF && state.getLightEmission() == 0, block + " is put up as " + state);
+                    BlockPos used = h.absolutePos(at);
+                    state.useWithoutItem(h.getLevel(), player, new BlockHitResult(Vec3.atCenterOf(used), side, used, false));
+                    h.assertTrue(h.getBlockState(at).getValue(PowerState.STATE) == PowerState.ON && h.getBlockState(at).getLightEmission() > 0, block + " used is " + h.getBlockState(at));
+                } else {
+                    h.assertTrue(state.getValue(BlockStateProperties.ATTACH_FACE) == AttachFace.WALL && state.getValue(Look.NUMBER.property()) == 1, block + " is put up as " + state);
+                }
+                h.setBlock(at, Blocks.AIR);
+            }
+        }
+        h.succeed();
+    }
+
     /** Beams and posts are as long as their block and as thin as they look, whichever way they run. */
     @GameTest(template = EMPTY, batch = BATCH)
     public static void postsAreAsThinAsTheyLook(GameTestHelper h) {
@@ -374,7 +405,7 @@ public final class KitBlockGameTests {
         JsonObject english = file("lang/en_us.json"), chinese = file("lang/zh_cn.json");
         Player player = h.makeMockPlayer(GameType.SURVIVAL);
         List<Block> all = all();
-        h.assertTrue(all.size() == 207, all.size() + " blocks");
+        h.assertTrue(all.size() == 215, all.size() + " blocks");
         for (Block block : all) {
             h.assertTrue(english.has(block.getDescriptionId()) && chinese.has(block.getDescriptionId()), block + " has no name");
             h.assertTrue(Block.getDrops(block.defaultBlockState(), h.getLevel(), h.absolutePos(BlockPos.ZERO), null, player, new ItemStack(Items.NETHERITE_PICKAXE)).isEmpty(), block + " drops something");
