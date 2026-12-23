@@ -1,6 +1,8 @@
 package dev.apoc.facility.gametest;
 
 import dev.apoc.facility.ApocFacility;
+import dev.apoc.facility.land.LandBlocks;
+import dev.apoc.facility.town.TownBlocks;
 import dev.apoc.facility.worldgen.Earthwork;
 import dev.apoc.facility.worldgen.LevelGroundStructure;
 import java.util.ArrayList;
@@ -14,6 +16,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -159,14 +162,36 @@ public final class LevelGroundGameTests {
      */
     @GameTest(template = "gametest/empty_48", batch = "sites", skyAccess = true)
     public static void theLandIsMadeToMeetABuilding(GameTestHelper h) {
+        meets(h, Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.DIRT);
+    }
+
+    /** The same in the land as it is after the end of the world: a building sits in that, not in the game's own earth. */
+    @GameTest(template = "gametest/empty_48", batch = "sites", skyAccess = true)
+    public static void aBankIsOfTheTownsTurfAndSoil(GameTestHelper h) {
+        meets(h, TownBlocks.TOWN_TURF.get(), TownBlocks.TOWN_SOIL.get(), TownBlocks.TOWN_SOIL.get());
+    }
+
+    @GameTest(template = "gametest/empty_48", batch = "sites", skyAccess = true)
+    public static void aBankIsOfDriedMud(GameTestHelper h) {
+        meets(h, Blocks.PACKED_MUD, TownBlocks.TOWN_SOIL.get(), TownBlocks.TOWN_SOIL.get());
+    }
+
+    @GameTest(template = "gametest/empty_48", batch = "sites", skyAccess = true)
+    public static void aBankIsOfAsh(GameTestHelper h) {
+        meets(h, Blocks.GRAVEL, Blocks.TUFF, Blocks.TUFF);
+    }
+
+    /** {@link #theLandIsMadeToMeetABuilding} in land of {@code turf} over {@code earth}, banked up of {@code turf} over {@code bed}. */
+    private static void meets(GameTestHelper h, Block turf, Block earth, Block bed) {
         ServerLevel level = h.getLevel();
         int ground = 14, bank = 12, low = 4, high = 22;
         BoundingBox building = new BoundingBox(18, ground - 7, 19, 29, ground + 5, 28);
         BlockPos water = new BlockPos(building.minX() - 4, low, 23), wall = new BlockPos(building.maxX() + 3, high, 21), tree = new BlockPos(building.maxX() + 5, high, 25);
+        List<BlockPos> limbs = List.of(new BlockPos(building.minX() - 3, low + 9, 21), new BlockPos(building.maxX() + 2, high + 6, 26));
         for (int x = 1; x < 47; x++) {
             for (int z = 1; z < 47; z++) {
                 int top = x < 24 ? low : high;
-                for (int y = 1; y <= top; y++) h.setBlock(new BlockPos(x, y, z), y == top ? Blocks.GRASS_BLOCK : Blocks.DIRT);
+                for (int y = 1; y <= top; y++) h.setBlock(new BlockPos(x, y, z), y == top ? turf : earth);
             }
         }
         for (BlockPos p : BlockPos.betweenClosed(building.minX(), building.minY(), building.minZ(), building.maxX(), building.maxY(), building.maxZ())) {
@@ -180,6 +205,8 @@ public final class LevelGroundGameTests {
         h.setBlock(water, Blocks.WATER);
         for (int y = 1; y <= 4; y++) h.setBlock(wall.above(y), Blocks.BRICKS);
         for (int y = 1; y <= 4; y++) h.setBlock(tree.above(y), Blocks.OAK_LOG);
+        // Limbs of trees further off, over the low side and the high.
+        for (BlockPos limb : limbs) h.setBlock(limb, LandBlocks.BARE_BRANCH.get());
 
         BlockPos origin = h.absolutePos(BlockPos.ZERO);
         Earthwork.shape(level, building.moved(origin.getX(), origin.getY(), origin.getZ()), origin.getY() + ground, bank,
@@ -192,7 +219,7 @@ public final class LevelGroundGameTests {
         }
         h.assertBlockPresent(Blocks.WATER, water);
         for (int y = 1; y <= 4; y++) h.assertBlockPresent(Blocks.BRICKS, wall.above(y));
-        h.assertBlockPresent(Blocks.GRASS_BLOCK, wall);
+        h.assertBlockPresent(turf, wall);
         int banked = 0, cut = 0;
         for (int x = 1; x < 47; x++) {
             for (int z = 1; z < 47; z++) {
@@ -200,14 +227,14 @@ public final class LevelGroundGameTests {
                 double out = Math.sqrt(dx * dx + dz * dz);
                 if (dx == 0 && dz == 0 || out > bank || x == water.getX() && z == water.getZ() || x == wall.getX() && z == wall.getZ()) continue;
                 int top = 31;
-                while (level.getBlockState(h.absolutePos(new BlockPos(x, top, z))).isAir()) top--;
+                while (level.getBlockState(h.absolutePos(new BlockPos(x, top, z))).isAir() || limbs.contains(new BlockPos(x, top, z))) top--;
                 int was = x < 24 ? low : high;
                 h.assertTrue(Math.abs(top - ground) <= (int) out, "the land at " + x + " " + z + ", " + (int) out + " out, is at " + top);
                 h.assertTrue(top == was || Math.abs(was - ground) > (int) out, "the land at " + x + " " + z + " was moved from " + was + " to " + top);
-                h.assertBlockPresent(Blocks.GRASS_BLOCK, new BlockPos(x, top, z));
+                h.assertBlockPresent(turf, new BlockPos(x, top, z));
                 if (top > was) {
                     banked++;
-                    if (top - was > 1) h.assertBlockPresent(Blocks.DIRT, new BlockPos(x, top - 1, z));
+                    if (top - was > 1) h.assertBlockPresent(bed, new BlockPos(x, top - 1, z));
                 }
                 if (top < was) cut++;
             }

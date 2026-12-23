@@ -1,0 +1,8 @@
+{
+  "type": "apoc_land:land",
+  "biomes": "#apoc_land:land",
+  "add": {
+    "local_modifications": "apoc_land:ground",
+    "vegetal_decoration": "apoc_land:cover"
+  }
+}

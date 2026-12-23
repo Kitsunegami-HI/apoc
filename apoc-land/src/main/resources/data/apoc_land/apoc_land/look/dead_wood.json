@@ -1,0 +1,146 @@
+{
+  "biomes": "#apoc_land:dead_wood",
+  "ground": {
+    "top": {
+      "Name": "apoc_facility:town_soil"
+    },
+    "patches": [
+      {
+        "block": {
+          "Name": "apoc_facility:town_turf"
+        },
+        "patch": 14,
+        "chance": 0.3
+      }
+    ],
+    "under": {
+      "Name": "apoc_facility:town_soil"
+    },
+    "depth": 2
+  },
+  "cover": [
+    {
+      "things": [
+        {
+          "block": "apoc_facility:leaf_litter"
+        }
+      ],
+      "patch": 8,
+      "chance": 0.6,
+      "fill": 0.6,
+      "rest": 0.05
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:twigs",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 6,
+      "chance": 0.7,
+      "fill": 0.45,
+      "rest": 0.08
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:dry_grass",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 11,
+      "chance": 0.55,
+      "fill": 0.7,
+      "rest": 0.03
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:dry_bush",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 12,
+      "chance": 0.35,
+      "fill": 0.22,
+      "rest": 0.012
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:weeds",
+          "any": [
+            "variant",
+            "facing"
+          ]
+        }
+      ],
+      "patch": 9,
+      "chance": 0.15,
+      "fill": 0.3,
+      "rest": 0.0
+    }
+  ],
+  "trees": [
+    {
+      "shape": "dead",
+      "trunk": {
+        "Name": "apoc_facility:bare_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:bare_branch"
+      },
+      "leaves": [
+        {
+          "Name": "apoc_facility:town_leaves_withered"
+        }
+      ],
+      "every": 5,
+      "chance": 0.85,
+      "rest": 0.35,
+      "wide": 44,
+      "lowest": 5,
+      "highest": 13
+    },
+    {
+      "shape": "log",
+      "trunk": {
+        "Name": "apoc_facility:bare_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:bare_branch"
+      },
+      "leaves": [],
+      "every": 9,
+      "chance": 0.45,
+      "rest": 0.0,
+      "wide": 48,
+      "lowest": 3,
+      "highest": 6
+    },
+    {
+      "shape": "stump",
+      "trunk": {
+        "Name": "apoc_facility:bare_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:bare_branch"
+      },
+      "leaves": [],
+      "every": 8,
+      "chance": 0.35,
+      "rest": 0.0,
+      "wide": 48,
+      "lowest": 1,
+      "highest": 3
+    }
+  ],
+  "air": "apoc_land:dead_wood"
+}

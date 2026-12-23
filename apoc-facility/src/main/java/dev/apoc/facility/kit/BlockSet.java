@@ -25,7 +25,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * A set of the kit's blocks: registers each with its item, in the order they are to stand in their creative mode tab. None
- * drops anything, and nothing spawns on what is not a whole block of a building.
+ * drops anything but the ground, and nothing spawns on what is not a whole block of a building.
  */
 public final class BlockSet {
     private final DeferredRegister.Blocks blocks = DeferredRegister.createBlocks(ApocFacility.MODID);
@@ -163,13 +163,19 @@ public final class BlockSet {
         return material(stuff, color).noOcclusion().isValidSpawn((state, level, pos, type) -> false);
     }
 
+    /** One that is good for something: it leaves what its loot table says. */
+    public static BlockBehaviour.Properties yielding(Stuff stuff, MapColor color) {
+        return BlockBehaviour.Properties.of().mapColor(color).strength(stuff.hardness, stuff.blast).sound(stuff.sound).noOcclusion().isValidSpawn((state, level, pos, type) -> false);
+    }
+
     /** Solid to water wherever it is hollow, or that would wash a cell away and the rest with it; and nothing pushes one cell of it. */
     private static BlockBehaviour.Properties big(Stuff stuff, MapColor color) {
         return thing(stuff, color).forceSolidOn().pushReaction(PushReaction.BLOCK);
     }
 
+    /** On a map of the dull green they have, not of the bright one of the game's plants. */
     public static BlockBehaviour.Properties plant() {
-        return BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).noCollission().replaceable().noLootTable().instabreak().noOcclusion()
+        return BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_LIGHT_GREEN).noCollission().replaceable().noLootTable().instabreak().noOcclusion()
                 .sound(SoundType.GRASS).pushReaction(PushReaction.DESTROY);
     }
 }

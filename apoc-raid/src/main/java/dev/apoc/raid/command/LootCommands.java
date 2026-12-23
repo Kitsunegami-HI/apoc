@@ -165,7 +165,7 @@ public final class LootCommands {
                 .orElseGet(() -> Component.translatable(TownQuery.get().isTown(level, main) ? "commands.apoc_raid.loot.town" : "commands.apoc_raid.loot.no_structure"));
         source.sendSuccess(() -> Component.translatable("commands.apoc_raid.loot.budget", LootMarks.number(budget.base()), lock, LootMarks.number(budget.lock()),
                 structure, LootMarks.number(budget.placed().place().value()), LootMarks.number(budget.kind()), LootMarks.number(budget.danger()),
-                budget.tier(), LootMarks.number(budget.tierTerm()), LootMarks.number(budget.total())), false);
+                budget.tier(), LootMarks.number(budget.region()), LootMarks.number(budget.total())), false);
         return Math.max(1, (int) Math.round(budget.total()));
     }
 }

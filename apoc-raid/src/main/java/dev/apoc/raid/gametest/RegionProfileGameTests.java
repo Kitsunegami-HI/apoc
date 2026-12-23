@@ -7,11 +7,14 @@ import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.director.Director;
 import dev.apoc.raid.director.DirectorSettings;
+import dev.apoc.raid.loot.ContainerTypes;
+import dev.apoc.raid.loot.LootByValue;
 import dev.apoc.raid.region.RegionProfile;
 import dev.apoc.raid.region.RegionProfiles;
 import dev.apoc.raid.region.RegionRules;
 import dev.apoc.raid.region.RegionType;
 import dev.apoc.raid.region.Regions;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -59,7 +62,7 @@ public final class RegionProfileGameTests {
         h.assertTrue(types.containsKey(WILDS) && types.containsKey(FROZEN) && types.containsKey(HAVEN), "region types missing: " + types.keySet());
         RegionProfile haven = RegionProfiles.LOADER.get(HAVEN).orElse(null);
         h.assertTrue(haven != null, "the GameTest profile did not load: " + RegionProfiles.LOADER.entries().keySet());
-        h.assertTrue(haven.regionType().equals(HAVEN) && haven.tierBonus() == -2 && haven.baseMiasma() == 30 && haven.safeZone()
+        h.assertTrue(haven.regionType().equals(HAVEN) && haven.tierBonus() == -2 && haven.loot() == 2 && haven.baseMiasma() == 30 && haven.safeZone()
                 && haven.priority() == 50, "the GameTest profile read as " + haven);
         h.assertTrue(RegionProfiles.LOADER.get(WILDS).map(p -> p.biomes().isEmpty()).orElse(false), "the wilds profile is not a fallback");
         h.succeed();
@@ -76,8 +79,8 @@ public final class RegionProfileGameTests {
         Holder<Biome> snowy = biomes.getHolderOrThrow(Biomes.SNOWY_PLAINS);
         Holder<Biome> desert = biomes.getHolderOrThrow(Biomes.DESERT);
         List<Map.Entry<ResourceLocation, RegionProfile>> shipped = RegionProfiles.order(RegionProfiles.LOADER.entries());
-        h.assertTrue(RegionProfiles.match(shipped, Level.OVERWORLD, plains, () -> 0).equals(Optional.of(WILDS)), "plains are not the wilds");
-        h.assertTrue(RegionProfiles.match(shipped, Level.OVERWORLD, snowy, () -> 0).equals(Optional.of(FROZEN)), "snowy plains are not frozen");
+        h.assertTrue(RegionProfiles.match(shipped, Level.OVERWORLD, plains, p -> 0, () -> 0).equals(Optional.of(WILDS)), "plains are not the wilds");
+        h.assertTrue(RegionProfiles.match(shipped, Level.OVERWORLD, snowy, p -> 0, () -> 0).equals(Optional.of(FROZEN)), "snowy plains are not frozen");
 
         ResourceLocation hot = ApocRaid.id("test_hot"), any = ApocRaid.id("test_any"), nether = ApocRaid.id("test_nether");
         Map<ResourceLocation, RegionProfile> made = Map.of(
@@ -87,10 +90,10 @@ public final class RegionProfileGameTests {
                         List.of(Level.NETHER.location()), 10));
         List<Map.Entry<ResourceLocation, RegionProfile>> ordered = RegionProfiles.order(made);
         h.assertTrue(ordered.get(0).getKey().equals(nether) && ordered.get(2).getKey().equals(any), "not ordered by priority: " + ordered);
-        h.assertTrue(RegionProfiles.match(ordered, Level.OVERWORLD, desert, () -> 0).equals(Optional.of(hot)), "the desert did not get its own profile");
-        h.assertTrue(RegionProfiles.match(ordered, Level.OVERWORLD, plains, () -> 0).equals(Optional.of(any)), "plains did not fall back");
-        h.assertTrue(RegionProfiles.match(ordered, Level.NETHER, plains, () -> 0).equals(Optional.of(nether)), "a tag did not match in its dimension");
-        h.assertTrue(RegionProfiles.match(List.of(), Level.OVERWORLD, plains, () -> 0).isEmpty(), "no profiles still gave one");
+        h.assertTrue(RegionProfiles.match(ordered, Level.OVERWORLD, desert, p -> 0, () -> 0).equals(Optional.of(hot)), "the desert did not get its own profile");
+        h.assertTrue(RegionProfiles.match(ordered, Level.OVERWORLD, plains, p -> 0, () -> 0).equals(Optional.of(any)), "plains did not fall back");
+        h.assertTrue(RegionProfiles.match(ordered, Level.NETHER, plains, p -> 0, () -> 0).equals(Optional.of(nether)), "a tag did not match in its dimension");
+        h.assertTrue(RegionProfiles.match(List.of(), Level.OVERWORLD, plains, p -> 0, () -> 0).isEmpty(), "no profiles still gave one");
         h.succeed();
     }
 
@@ -101,9 +104,9 @@ public final class RegionProfileGameTests {
         Registry<Biome> biomes = h.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
         Holder<Biome> plains = biomes.getHolderOrThrow(Biomes.PLAINS), snowy = biomes.getHolderOrThrow(Biomes.SNOWY_PLAINS);
         List<Map.Entry<ResourceLocation, RegionProfile>> shipped = RegionProfiles.order(RegionProfiles.LOADER.entries());
-        h.assertTrue(RegionProfiles.match(shipped, Level.OVERWORLD, plains, () -> 0.2).equals(Optional.of(city)), "a fifth of it town, it is no city");
-        h.assertTrue(RegionProfiles.match(shipped, Level.OVERWORLD, plains, () -> 0.19).equals(Optional.of(WILDS)), "less of it town, it is a city");
-        h.assertTrue(RegionProfiles.match(shipped, Level.OVERWORLD, snowy, () -> {
+        h.assertTrue(RegionProfiles.match(shipped, Level.OVERWORLD, plains, p -> 0, () -> 0.2).equals(Optional.of(city)), "a fifth of it town, it is no city");
+        h.assertTrue(RegionProfiles.match(shipped, Level.OVERWORLD, plains, p -> 0, () -> 0.19).equals(Optional.of(WILDS)), "less of it town, it is a city");
+        h.assertTrue(RegionProfiles.match(shipped, Level.OVERWORLD, snowy, p -> 0, () -> {
             throw new IllegalStateException("looked for a town");
         }).equals(Optional.of(FROZEN)), "with a town in it, snowy plains are not frozen");
 
@@ -117,6 +120,40 @@ public final class RegionProfileGameTests {
             h.assertTrue(level.registryAccess().registryOrThrow(RegionType.KEY).containsKey(city), "no region type " + city);
             if (!RegionProfiles.biomeAt(level, region).is(Tags.Biomes.IS_SNOWY)) h.assertTrue(RegionQuery.get().at(level, region.center(64)).regionType().equals(Optional.of(city)), "a region half town is " + RegionQuery.get().at(level, region.center(64)));
         });
+        h.succeed();
+    }
+
+    /**
+     * A profile may ask for how much of the region is of its biomes, instead of what its centre is: with that much it has
+     * it, whatever is in the middle, and with less it does not. A town goes before the land it is in, and a profile that
+     * asks for no share has nobody look at the land.
+     */
+    @GameTest(template = EMPTY)
+    public static void landIsWhatMuchOfTheRegionIs(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        Registry<Biome> biomes = level.registryAccess().registryOrThrow(Registries.BIOME);
+        Holder<Biome> plains = biomes.getHolderOrThrow(Biomes.PLAINS), desert = biomes.getHolderOrThrow(Biomes.DESERT), badlands = biomes.getHolderOrThrow(Biomes.BADLANDS);
+        ResourceLocation dry = ApocRaid.id("test_dry"), city = ApocRaid.id("city");
+        RegionProfile asks = new RegionProfile(dry, List.of(), List.of(new ExtraCodecs.TagOrElementLocation(Biomes.DESERT.location(), false), new ExtraCodecs.TagOrElementLocation(Biomes.BADLANDS.location(), false)),
+                0.35, 0, -20, 1, 1, 20, false);
+        h.assertTrue(RegionProfiles.share(List.of(plains, desert, badlands, plains), asks) == 0.5, "half of it dry, its share is " + RegionProfiles.share(List.of(plains, desert, badlands, plains), asks));
+        h.assertTrue(RegionProfiles.share(List.of(), asks) == 0, "of no land there is a share");
+        Map<ResourceLocation, RegionProfile> all = new HashMap<>(RegionProfiles.LOADER.entries());
+        all.put(dry, asks);
+        List<Map.Entry<ResourceLocation, RegionProfile>> ordered = RegionProfiles.order(all);
+        h.assertTrue(RegionProfiles.match(ordered, Level.OVERWORLD, plains, p -> 0.35, () -> 0).equals(Optional.of(dry)), "enough of it dry, but not its middle, and it is not dry land");
+        h.assertTrue(RegionProfiles.match(ordered, Level.OVERWORLD, desert, p -> 0.34, () -> 0).equals(Optional.of(WILDS)), "only its middle dry, and it is dry land");
+        h.assertTrue(RegionProfiles.match(ordered, Level.OVERWORLD, desert, p -> 1, () -> 0.2).equals(Optional.of(city)), "a town on dry land is no city");
+        h.assertTrue(RegionProfiles.match(RegionProfiles.order(Map.of(dry, profile(asks.biomes(), List.of(), 0))), Level.OVERWORLD, desert, p -> {
+            throw new IllegalStateException("looked at the land");
+        }, () -> 0).equals(Optional.of(dry)), "asking for no share, it does not go by the middle");
+
+        // The land itself: this level is of one biome, whatever that is, and none of its chunks out there is made for it.
+        RegionPos region = new RegionPos(9700, -9700);
+        ChunkPos far = new ChunkPos(region.center(0));
+        List<Holder<Biome>> land = RegionProfiles.biomes(level, region);
+        h.assertTrue(land.size() == 64 && land.stream().allMatch(b -> b.equals(RegionProfiles.biomeAt(level, region))), "the land looked at is " + land);
+        h.assertFalse(level.hasChunk(far.x, far.z), "looking at the land loaded it");
         h.succeed();
     }
 
@@ -140,6 +177,7 @@ public final class RegionProfileGameTests {
             h.assertTrue(info.regionType().equals(Optional.of(HAVEN)), "the pinned profile's type is not the region's: " + info);
             h.assertTrue(info.tier() == 3, "tier 5 with a bonus of -2 came to " + info.tier());
             h.assertTrue(info.safeZone(), "the pinned profile's safe zone is not the region's");
+            double there = budget(level, centre);
             DirectorSettings s = DirectorSettings.DEFAULT;
             h.assertTrue(Director.veto(true, s, level, EntityType.ZOMBIE, centre) == Director.Veto.SAFE_ZONE, "the director did not keep out");
 
@@ -154,6 +192,8 @@ public final class RegionProfileGameTests {
             info = RegionQuery.get().at(level, centre);
             h.assertTrue(!info.safeZone() && info.tier() == 5 && !info.regionType().equals(Optional.of(HAVEN)),
                     "with the pin cleared the region kept the profile: " + info);
+            // Twice as much to find by the profile, though the region is of a lower tier with it.
+            h.assertTrue(Math.abs(there - 2 * budget(level, centre)) < 1e-6 * there, "with twice the loot it is worth " + there + ", without " + budget(level, centre));
         } catch (CommandSyntaxException e) {
             throw new IllegalStateException(e);
         } finally {
@@ -162,7 +202,12 @@ public final class RegionProfileGameTests {
         h.succeed();
     }
 
+    /** What a plain container is worth at {@code pos} in a region of the first tier. */
+    private static double budget(ServerLevel level, BlockPos pos) {
+        return LootByValue.budget(level, pos, ContainerTypes.get(ContainerTypes.DEFAULT).orElseThrow(), 1);
+    }
+
     private static RegionProfile profile(List<ExtraCodecs.TagOrElementLocation> biomes, List<ResourceLocation> dimensions, int priority) {
-        return new RegionProfile(ApocRaid.id("test"), dimensions, biomes, 0, priority, 0, 0, false);
+        return new RegionProfile(ApocRaid.id("test"), dimensions, biomes, 0, 0, priority, 0, 1, 0, false);
     }
 }

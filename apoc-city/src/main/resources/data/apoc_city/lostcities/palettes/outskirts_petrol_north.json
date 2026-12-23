@@ -1091,14 +1091,10 @@
   },
   {
    "char": "Ṟ",
-   "block": "minecraft:grass_block"
-  },
-  {
-   "char": "ṟ",
    "block": "apoc_facility:town_turf"
   },
   {
-   "char": "Ṡ",
+   "char": "ṟ",
    "block": "apoc_facility:weeds[facing=south,variant=3]"
   }
  ]

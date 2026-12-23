@@ -1095,10 +1095,6 @@
   },
   {
    "char": "ṟ",
-   "block": "minecraft:grass_block"
-  },
-  {
-   "char": "Ṡ",
    "block": "apoc_facility:weeds[facing=east,variant=3]"
   }
  ]

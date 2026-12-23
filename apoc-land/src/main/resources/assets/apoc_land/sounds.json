@@ -1,0 +1,120 @@
+{
+  "air.wild_grass": {
+    "sounds": [
+      {
+        "name": "apoc_land:air/wild_grass",
+        "volume": 0.8,
+        "stream": true
+      }
+    ]
+  },
+  "air.mist_wood": {
+    "sounds": [
+      {
+        "name": "apoc_land:air/mist_wood",
+        "volume": 0.8,
+        "stream": true
+      }
+    ]
+  },
+  "air.cedar_hills": {
+    "sounds": [
+      {
+        "name": "apoc_land:air/cedar_hills",
+        "volume": 0.8,
+        "stream": true
+      }
+    ]
+  },
+  "air.dead_wood": {
+    "sounds": [
+      {
+        "name": "apoc_land:air/dead_wood",
+        "volume": 0.8,
+        "stream": true
+      }
+    ]
+  },
+  "air.cracked_flats": {
+    "sounds": [
+      {
+        "name": "apoc_land:air/cracked_flats",
+        "volume": 0.8,
+        "stream": true
+      }
+    ]
+  },
+  "air.ash_waste": {
+    "sounds": [
+      {
+        "name": "apoc_land:air/ash_waste",
+        "volume": 0.8,
+        "stream": true
+      }
+    ]
+  },
+  "drip": {
+    "sounds": [
+      {
+        "name": "apoc_land:drop1",
+        "volume": 0.35
+      },
+      {
+        "name": "apoc_land:drop2",
+        "volume": 0.35
+      },
+      {
+        "name": "apoc_land:drop3",
+        "volume": 0.35
+      },
+      {
+        "name": "apoc_land:drop4",
+        "volume": 0.35
+      },
+      {
+        "name": "apoc_land:drop5",
+        "volume": 0.35
+      }
+    ]
+  },
+  "wood": {
+    "sounds": [
+      {
+        "name": "apoc_land:creak1",
+        "volume": 0.3
+      },
+      {
+        "name": "apoc_land:creak2",
+        "volume": 0.3
+      },
+      {
+        "name": "apoc_land:creak3",
+        "volume": 0.3
+      },
+      {
+        "name": "apoc_land:creak4",
+        "volume": 0.3
+      },
+      {
+        "name": "apoc_land:creak5",
+        "volume": 0.3
+      },
+      {
+        "name": "apoc_land:snap1",
+        "volume": 0.35
+      },
+      {
+        "name": "apoc_land:snap2",
+        "volume": 0.35
+      },
+      {
+        "name": "apoc_land:snap3",
+        "volume": 0.35
+      },
+      {
+        "name": "apoc_land:snap4",
+        "volume": 0.35
+      }
+    ]
+  }
+}

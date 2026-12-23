@@ -146,16 +146,28 @@ public final class CompanionGameTests {
         h.succeed();
     }
 
+    /**
+     * Her screen's list puts on her the outfit picked, whichever she wears, and her field clothes back on; a button of no
+     * outfit does nothing. Each is in her synced data, so all who see her see it, and saved and loaded she wears it still.
+     */
     @GameTest(template = EMPTY)
-    public static void theOutfitButtonChangesHerClothes(GameTestHelper h) {
+    public static void theOutfitPickedIsTheOneSheWears(GameTestHelper h) {
         ServerPlayer player = player(h);
         CompanionEntity companion = companion(h);
         CompanionMenu menu = open(h, player, companion);
         h.assertTrue(companion.outfit() == Outfit.FIELD, "she does not start in her field clothes");
-        h.assertTrue(menu.clickMenuButton(player, CompanionMenu.CHANGE_OUTFIT), "the button did nothing");
-        h.assertTrue(companion.outfit() == Outfit.SHOP, "she did not change into the trader's clothes");
-        menu.clickMenuButton(player, CompanionMenu.CHANGE_OUTFIT);
-        h.assertTrue(companion.outfit() == Outfit.FIELD, "she did not change back");
+        for (Outfit outfit : java.util.List.of(Outfit.SWIM, Outfit.BEACH, Outfit.SHOP, Outfit.SWIM, Outfit.FIELD, Outfit.BEACH)) {
+            h.assertTrue(menu.clickMenuButton(player, CompanionMenu.outfitButton(outfit)) && companion.outfit() == outfit,
+                    "picked " + outfit + ", she wears " + companion.outfit());
+            CompanionEntity seen = ApocCompanion.COMPANION.get().create(h.getLevel()), loaded = ApocCompanion.COMPANION.get().create(h.getLevel());
+            var synced = companion.getEntityData().getNonDefaultValues();
+            if (synced != null) seen.getEntityData().assignValues(synced);
+            h.assertTrue(seen.outfit() == outfit, "in " + outfit + ", her clients are told of " + seen.outfit());
+            loaded.load(companion.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+            h.assertTrue(loaded.outfit() == outfit, "saved in " + outfit + ", she is loaded in " + loaded.outfit());
+        }
+        h.assertFalse(menu.clickMenuButton(player, -1) || menu.clickMenuButton(player, Outfit.values().length), "a button of no outfit did something");
+        h.assertTrue(companion.outfit() == Outfit.BEACH, "a button of no outfit changed her clothes");
         leave(player);
         h.succeed();
     }

@@ -1,0 +1,136 @@
+{
+  "biomes": "#apoc_land:cracked_flats",
+  "ground": {
+    "top": {
+      "Name": "apoc_facility:cracked_mud"
+    },
+    "patches": [
+      {
+        "block": {
+          "Name": "apoc_facility:town_soil"
+        },
+        "patch": 14,
+        "chance": 0.35
+      }
+    ],
+    "under": {
+      "Name": "apoc_facility:town_soil"
+    },
+    "depth": 2
+  },
+  "cover": [
+    {
+      "things": [
+        {
+          "block": "apoc_facility:dead_reeds",
+          "cells": [
+            {
+              "half": "lower"
+            },
+            {
+              "half": "upper"
+            }
+          ]
+        }
+      ],
+      "patch": 11,
+      "chance": 0.4,
+      "fill": 0.8,
+      "rest": 0
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:dry_grass",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 9,
+      "chance": 0.6,
+      "fill": 0.7,
+      "rest": 0.1,
+      "on": [
+        "apoc_facility:town_soil"
+      ]
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:dry_bush",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 14,
+      "chance": 0.3,
+      "fill": 0.1,
+      "rest": 0.006
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:twigs",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 12,
+      "chance": 0.3,
+      "fill": 0.15,
+      "rest": 0.004
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:dry_grass",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 13,
+      "chance": 0.3,
+      "fill": 0.3,
+      "rest": 0.0
+    }
+  ],
+  "trees": [
+    {
+      "shape": "dead",
+      "trunk": {
+        "Name": "apoc_facility:bare_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:bare_branch"
+      },
+      "leaves": [],
+      "every": 13,
+      "chance": 0.4,
+      "rest": 0.06,
+      "wide": 48,
+      "lowest": 4,
+      "highest": 8
+    },
+    {
+      "shape": "log",
+      "trunk": {
+        "Name": "apoc_facility:bare_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:bare_branch"
+      },
+      "leaves": [],
+      "every": 15,
+      "chance": 0.25,
+      "rest": 0.0,
+      "wide": 48,
+      "lowest": 3,
+      "highest": 5
+    }
+  ],
+  "air": "apoc_land:cracked_flats"
+}

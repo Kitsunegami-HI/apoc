@@ -1,0 +1,18 @@
+{
+  "values": [
+    "#minecraft:village",
+    "minecraft:pillager_outpost",
+    "minecraft:desert_pyramid",
+    "minecraft:jungle_pyramid",
+    "minecraft:swamp_hut",
+    "minecraft:igloo",
+    "minecraft:mansion",
+    "minecraft:ruined_portal",
+    "minecraft:ruined_portal_desert",
+    "minecraft:ruined_portal_jungle",
+    "minecraft:ruined_portal_swamp",
+    "minecraft:ruined_portal_mountain",
+    "minecraft:ruined_portal_ocean",
+    "minecraft:trail_ruins"
+  ]
+}

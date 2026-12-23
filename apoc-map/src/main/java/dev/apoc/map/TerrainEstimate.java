@@ -74,8 +74,8 @@ import org.slf4j.Logger;
  */
 final class TerrainEstimate {
     private static final Logger LOG = LogUtils.getLogger();
-    /** Changes whenever the rules below change, so clients drop their copies. */
-    static final int FORMAT = 2;
+    /** Changes whenever the rules below change, so clients drop their copies; what the data packs add to them counts by itself ({@link BiomeLooks#stamp}). */
+    static final int FORMAT = 3;
     /** The finest level estimated: 4 blocks a sample, the noise's own horizontal step. */
     static final int FINEST_LOD = 1;
     /** Encoded tiles kept per level. */
@@ -114,7 +114,7 @@ final class TerrainEstimate {
         this.columns = columns;
         this.kind = kind;
         // Fixed for a world and these rules; never 0 (a client that has nothing says 0).
-        long v = seed * 0x9E3779B97F4A7C15L ^ (long) FORMAT << 48 ^ kind.hashCode();
+        long v = seed * 0x9E3779B97F4A7C15L ^ (long) FORMAT << 48 ^ kind.hashCode() ^ (long) BiomeLooks.stamp() << 8;
         this.version = v == 0 ? 1 : v;
     }
 
@@ -357,6 +357,8 @@ final class TerrainEstimate {
          * turns: biomes' edges wander by that much instead of running straight along the lookups' grid.
          */
         static final int BIOME_WARP = 16, BIOME_WARP_SCALE = 96;
+        /** How wide the patches of ground of several kinds are, in blocks. */
+        static final int GROUND_PATCH = 12;
 
         NoiseColumns(NoiseGeneratorSettings settings, NoiseSettings noise, RandomState random, BiomeSource biomes, long seed) {
             this.density = random.router().finalDensity();
@@ -561,6 +563,12 @@ final class TerrainEstimate {
             }
         }
 
+        /** What a place is of, where the ground is of several kinds: in patches with wandering edges, as many of each as there are of it. */
+        private int ground(Mix ground, int x, int z) {
+            int wx = x + Math.round(GROUND_PATCH * (smooth(seed, x, z, 8, GROUND_PATCH) - 0.5f)), wz = z + Math.round(GROUND_PATCH * (smooth(seed, x, z, 9, GROUND_PATCH) - 0.5f));
+            return ground.at(hash(seed, Math.floorDiv(wx, GROUND_PATCH), Math.floorDiv(wz, GROUND_PATCH), 7));
+        }
+
         @Override
         public void fill(ShardPos pos, int lod, short[] heights, byte[] colours, byte[] depths, Stats stats) {
             int side = TerrainTile.side(lod), step = TerrainTile.step(lod);
@@ -594,7 +602,7 @@ final class TerrainEstimate {
                         colours[i] = (byte) (frozen ? MapColor.ICE.id : sea);
                         continue;
                     }
-                    int colour = look.ground;
+                    int colour = look.ground.only() ? look.ground.at(0) : ground(look.ground, x, z);
                     // Above the snow line (a biome's temperature drops with height), snow lies on the ground.
                     if (look.snowCovers && biome.value().coldEnoughToSnow(at.set(x, ground, z))) colour = MapColor.SNOW.id;
                     else if (look.stony > 0 && hash(seed, x, z, 1) < look.stony) colour = MapColor.STONE.id;
@@ -604,7 +612,7 @@ final class TerrainEstimate {
                         // and far; a sample a few blocks across stands a tree high, a wider one by the average over it.
                         boolean canopy = hash(seed, x, z, 2) < look.trees;
                         top += step <= 8 ? canopy ? look.canopy : 0 : Math.round(look.canopy * look.trees);
-                        if (canopy && colour != MapColor.SNOW.id) colour = hash(seed, x, z, 3) < 0.5f ? look.otherLeaves : look.leaves;
+                        if (canopy && colour != MapColor.SNOW.id) colour = look.leaves.at(hash(seed, x, z, 3));
                     }
                     heights[i] = (short) Math.min(Short.MAX_VALUE, top);
                     depths[i] = 0;
@@ -614,22 +622,52 @@ final class TerrainEstimate {
         }
     }
 
+    /** Map colours, and up to where between 0 and 1 each of them goes. */
+    record Mix(int[] colours, float[] upTo) {
+        static Mix of(MapColor colour) {
+            return of(List.of(colour), List.of(1));
+        }
+
+        static Mix of(List<MapColor> colours, List<Integer> weights) {
+            float all = weights.stream().mapToInt(w -> w).sum(), sum = 0;
+            int[] ids = new int[colours.size()];
+            float[] upTo = new float[ids.length];
+            for (int i = 0; i < ids.length; i++) {
+                ids[i] = colours.get(i).id;
+                upTo[i] = (sum += weights.get(i)) / all;
+            }
+            return new Mix(ids, upTo);
+        }
+
+        boolean only() {
+            return colours.length == 1;
+        }
+
+        /** The one {@code roll} (0-1) falls on. */
+        int at(float roll) {
+            for (int i = 0; i < upTo.length - 1; i++) if (roll < upTo[i]) return colours[i];
+            return colours[colours.length - 1];
+        }
+    }
+
     /**
-     * How a biome looks from far above: its ground's map colour, whether snow settles on it, how much of it is bare
-     * stone, and its trees (how much of the ground their canopies cover, how high, of what colour: one, or two about half
-     * and half). Vanilla's biomes by name where they differ from their kind; the rest by the biome tags of vanilla and
-     * NeoForge, so modded biomes tagged the usual way look right too.
+     * How a biome looks from far above: its ground's map colours, whether snow settles on it, how much of it is bare
+     * stone, and its trees (how much of the ground their canopies cover, how high, of what colours). As the data packs say
+     * ({@link BiomeLooks}); else vanilla's biomes by name where they differ from their kind, and the rest by the biome tags
+     * of vanilla and NeoForge, so modded biomes tagged the usual way look right too.
      */
-    record Look(int ground, boolean snowCovers, float stony, float trees, int canopy, int leaves, int otherLeaves) {
-        /** Canopies all of one colour. */
+    record Look(Mix ground, boolean snowCovers, float stony, float trees, int canopy, Mix leaves) {
+        /** Ground and canopies each all of one colour. */
         Look(int ground, boolean snowCovers, float stony, float trees, int canopy, int leaves) {
-            this(ground, snowCovers, stony, trees, canopy, leaves, leaves);
+            this(Mix.of(MapColor.byId(ground)), snowCovers, stony, trees, canopy, Mix.of(MapColor.byId(leaves)));
         }
 
         // The share of the ground under leaves, and its colours, as surveyed ground shows them from above (the canopy
         // bench of the development scenes, a world of seed 1); a canopy's height a little over what the survey shows,
         // which is lower where leaves stand next to leaves.
         static Look of(Holder<Biome> b) {
+            Look told = BiomeLooks.of(b);
+            if (told != null) return told;
             boolean snowy = b.is(Tags.Biomes.IS_SNOWY) || b.is(Tags.Biomes.IS_ICY);
             int leaves = snowy ? MapColor.SNOW.id : MapColor.PLANT.id, grass = MapColor.GRASS.id;
             if (b.is(BiomeTags.IS_BADLANDS)) return new Look(MapColor.COLOR_ORANGE.id, false, 0, b.is(Biomes.WOODED_BADLANDS) ? 0.2f : 0, 5, leaves);
@@ -649,7 +687,7 @@ final class TerrainEstimate {
             // Stone and gravel show through on the windswept hills, not under their forests and savannas.
             float stony = b.is(Tags.Biomes.IS_WINDSWEPT) && !b.is(Biomes.WINDSWEPT_FOREST) && !b.is(BiomeTags.IS_SAVANNA) ? 0.45f : 0;
             // Cherry trees: pink leaves and the green under and among them, about half and half.
-            if (b.is(Biomes.CHERRY_GROVE)) return new Look(grass, true, 0, 0.65f, 7, MapColor.COLOR_PINK.id, MapColor.PLANT.id);
+            if (b.is(Biomes.CHERRY_GROVE)) return new Look(Mix.of(MapColor.GRASS), true, 0, 0.65f, 7, Mix.of(List.of(MapColor.PLANT, MapColor.COLOR_PINK), List.of(1, 1)));
             if (b.is(Biomes.SPARSE_JUNGLE)) return new Look(grass, true, stony, 0.42f, 7, leaves);
             if (b.is(Biomes.BAMBOO_JUNGLE)) return new Look(MapColor.PODZOL.id, true, stony, 0.8f, 10, leaves);
             if (b.is(BiomeTags.IS_JUNGLE)) return new Look(grass, true, stony, 0.95f, 10, leaves);

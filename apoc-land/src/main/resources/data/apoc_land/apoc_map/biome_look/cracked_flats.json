@@ -1,0 +1,12 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "apoc_land:land"
+    }
+  ],
+  "biomes": "#apoc_land:cracked_flats",
+  "ground": {
+    "apoc_facility:cracked_mud": 6,
+    "apoc_facility:town_soil": 1
+  }
+}

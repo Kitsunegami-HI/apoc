@@ -12,9 +12,13 @@ import dev.apoc.facility.kit.BigContainerBlock;
 import dev.apoc.facility.kit.Look;
 import dev.apoc.facility.kit.PropBlock;
 import dev.apoc.facility.kit.Shapes;
+import dev.apoc.facility.land.LandBlocks;
 import dev.apoc.facility.military.ContainerShellBlockEntity;
 import dev.apoc.facility.military.PowerState;
+import dev.apoc.facility.land.BareTrunkBlock;
+import dev.apoc.facility.land.BranchBlock;
 import dev.apoc.facility.town.TownBlocks;
+import dev.apoc.facility.town.TownGroundBlock;
 import dev.apoc.facility.wreck.WreckVehicleBlock;
 import dev.apoc.lib.tag.ApocTags;
 import java.io.DataInputStream;
@@ -84,7 +88,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.slf4j.Logger;
 
-/** The town's blocks and those of its rooms ({@link TownBlocks}, {@link InteriorBlocks}): what holds for all of a kind. */
+/** The town's blocks, those of its rooms and of the country round it ({@link TownBlocks}, {@link InteriorBlocks}, {@link LandBlocks}): what holds for all of a kind. */
 @GameTestHolder(ApocFacility.MODID)
 @PrefixGameTestTemplate(false)
 public final class KitBlockGameTests {
@@ -99,7 +103,7 @@ public final class KitBlockGameTests {
     private KitBlockGameTests() {}
 
     private static List<Block> all() {
-        return Stream.concat(TownBlocks.TOWN.all().stream(), InteriorBlocks.INTERIOR.all().stream()).toList();
+        return Stream.of(TownBlocks.TOWN, InteriorBlocks.INTERIOR, LandBlocks.LAND).flatMap(set -> set.all().stream()).toList();
     }
 
     private static List<BigBlock> big() {
@@ -345,7 +349,8 @@ public final class KitBlockGameTests {
     @GameTest(template = EMPTY, batch = BATCH)
     public static void plantsGoWithWhatTheyAreOn(GameTestHelper h) {
         BlockPos floor = new BlockPos(1, 1, 1), roof = new BlockPos(1, 5, 1);
-        for (Block plant : List.of(TownBlocks.WEEDS.get(), TownBlocks.LEAF_LITTER.get(), TownBlocks.MOSS_CARPET_PATCH.get(), TownBlocks.SHRUB.get())) {
+        for (Block plant : List.of(TownBlocks.WEEDS.get(), TownBlocks.LEAF_LITTER.get(), TownBlocks.MOSS_CARPET_PATCH.get(), TownBlocks.SHRUB.get(),
+                LandBlocks.DRY_GRASS.get(), LandBlocks.DRY_BUSH.get(), LandBlocks.ASH_COVER.get(), LandBlocks.TWIGS.get())) {
             h.setBlock(floor, Blocks.STONE_SLAB);
             h.setBlock(floor.above(), plant);
             h.setBlock(floor, Blocks.STONE);
@@ -448,16 +453,16 @@ public final class KitBlockGameTests {
         h.succeed();
     }
 
-    /** None drops anything; each has a name in both languages. */
+    /** None drops anything but the ground ({@link LandBlockGameTests}); each has a name in both languages. */
     @GameTest(template = EMPTY, batch = BATCH)
     public static void eachHasItsNameAndDropsNothing(GameTestHelper h) throws IOException {
         JsonObject english = file("lang/en_us.json"), chinese = file("lang/zh_cn.json");
         Player player = h.makeMockPlayer(GameType.SURVIVAL);
         List<Block> all = all();
-        h.assertTrue(all.size() == 232, all.size() + " blocks");
+        h.assertTrue(all.size() == 246, all.size() + " blocks");
         for (Block block : all) {
             h.assertTrue(english.has(block.getDescriptionId()) && chinese.has(block.getDescriptionId()), block + " has no name");
-            h.assertTrue(Block.getDrops(block.defaultBlockState(), h.getLevel(), h.absolutePos(BlockPos.ZERO), null, player, new ItemStack(Items.NETHERITE_PICKAXE)).isEmpty(), block + " drops something");
+            if (!(block instanceof TownGroundBlock || block == TownBlocks.TOWN_TRUNK.get() || block instanceof BareTrunkBlock || block instanceof BranchBlock)) h.assertTrue(Block.getDrops(block.defaultBlockState(), h.getLevel(), h.absolutePos(BlockPos.ZERO), null, player, new ItemStack(Items.NETHERITE_PICKAXE)).isEmpty(), block + " drops something");
         }
         h.succeed();
     }

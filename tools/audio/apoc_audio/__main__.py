@@ -4,6 +4,7 @@
     uv run --project tools/audio apoc-audio supply      # the supply drops' (supply.py) -> apoc-raid's sounds/supply
     uv run --project tools/audio apoc-audio safehouse   # a safehouse's machines (safehouse.py) -> apoc-facility's sounds/safehouse
     uv run --project tools/audio apoc-audio geiger      # the Geiger counter's clicks (geiger.py) -> apoc-medical's sounds/geiger
+    uv run --project tools/audio apoc-audio land        # the wind over each land (land.py) -> apoc-land's sounds
 
 For each character in tools/audio/voices/<id>.toml (or the one named), reads its recordings (MP3 or WAV, as delivered)
 from the folder given and writes, in apoc-companion's resources:
@@ -30,7 +31,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from . import geiger, safehouse, supply
+from . import geiger, land, safehouse, supply
 
 ROOT = Path(__file__).resolve().parents[3]
 TABLES = Path(__file__).resolve().parents[1] / "voices"
@@ -70,7 +71,12 @@ def main() -> None:
     sub.add_parser("supply", help="make the supply drops' sounds in apoc-raid")
     sub.add_parser("safehouse", help="make the sounds of a safehouse's machines in apoc-facility")
     sub.add_parser("geiger", help="make the Geiger counter's clicks in apoc-medical")
+    sub.add_parser("land", help="make the wind over each land and the small sounds in it in apoc-land")
     args = parser.parse_args()
+    if args.command == "land":
+        for path in land.write(ROOT / "apoc-land/src/main/resources", lambda *sound: write(*sound, land.QUALITY)):
+            print(path.relative_to(ROOT).as_posix())
+        return
     if args.command == "geiger":
         for path in geiger.write(ROOT / "apoc-medical/src/main/resources", lambda *sound: write(*sound, geiger.QUALITY)):
             print(path.relative_to(ROOT).as_posix())
@@ -192,7 +198,7 @@ def write(path: Path, audio: np.ndarray, rate: int, quality: float = QUALITY) ->
     path.parent.mkdir(parents=True, exist_ok=True)
     samples = audio.astype(np.float32)
     # In blocks: libsndfile's Vorbis encoder overflows the stack on Windows given a long clip at once.
-    with sf.SoundFile(path, "w", rate, 1, format="OGG", subtype="VORBIS", compression_level=1 - quality) as f:
+    with sf.SoundFile(path, "w", rate, 1 if samples.ndim == 1 else samples.shape[1], format="OGG", subtype="VORBIS", compression_level=1 - quality) as f:
         for i in range(0, len(samples), BLOCK):
             f.write(samples[i:i + BLOCK])
     # The path within its mod's assets, two folders up from sounds/.

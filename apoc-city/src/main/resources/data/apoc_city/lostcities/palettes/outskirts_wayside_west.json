@@ -1144,10 +1144,6 @@
   {
    "char": "ṫ",
    "block": "apoc_facility:town_leaves_withered"
-  },
-  {
-   "char": "Ṭ",
-   "block": "minecraft:grass_block"
   }
  ]
 }

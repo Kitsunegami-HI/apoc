@@ -1,0 +1,12 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "apoc_land:land"
+    }
+  ],
+  "biomes": "#apoc_land:ash_waste",
+  "ground": {
+    "apoc_facility:ash_ground": 5,
+    "apoc_facility:burnt_soil": 1
+  }
+}

@@ -1,0 +1,50 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+// Everything the mods share is in gradle/apoc-mod.gradle; this mod's own properties are in gradle.properties beside it.
+apply from: rootProject.file('gradle/apoc-mod.gradle')
+
+// The land is laid of apoc-facility's ground, plants and trees: it has to be there, in the game (neoforge.mods.toml) as in
+// every run and test, with the library it embeds and this mod does not. Only its blocks: no class of it is used here.
+List<String> blocksOf = ['apoc-facility']
+List<String> theirs = ['apoc-ui']
+(blocksOf + theirs).each { evaluationDependsOn(":${it}") }
+configurations.configureEach {
+    resolutionStrategy.dependencySubstitution { theirs.each { substitute module("${mod_group_id}:${it}") using project(":${it}") } }
+}
+dependencies {
+    (blocksOf + theirs).each { runtimeOnly project(":${it}") }
+}
+neoForge {
+    mods {
+        (blocksOf + theirs).each { String name -> create(project(":${name}").property('mod_id').toString()) { sourceSet(project(":${name}").sourceSets.main) } }
+    }
+}
+tasks.named('generateModMetadata') {
+    String needed = blocksOf.collect { """
+[[dependencies.${mod_id}]]
+    modId="${project(":${it}").property('mod_id')}"
+    type="required"
+    versionRange="[${project(":${it}").version},)"
+    ordering="AFTER"
+    side="BOTH"
+""" }.join('')
+    File made = layout.buildDirectory.file('generated/sources/modMetadata/META-INF/neoforge.mods.toml').get().asFile
+    inputs.property 'needed', needed
+    doLast { made.append(needed, 'UTF-8') }
+}
+
+// -PlandScenes=<seed>[,<seed>...]: the client makes an ordinary world of each seed, finds each look of the land nearest its
+// spawn, photographs it, logs how long its chunks took and how many frames a second it is drawn at, and quits.
+// -PlandOut=<dir>: where the pictures go. -PlandOnly=<look>[,...]: only those. -PlandPlain: the land as the game has it, to
+// compare. See LandScenes.
+neoForge {
+    runs {
+        client {
+            for (String name : ['landScenes', 'landOut', 'landOnly', 'landPlain'])
+                if (project.hasProperty(name)) systemProperty "apoc.land.${name.substring(4).toLowerCase()}", name == 'landOut' ? project.file(project.property(name)).toString() : project.property(name).toString()
+        }
+    }
+}

@@ -4,7 +4,11 @@ import dev.apoc.lib.service.GunWear;
 import dev.apoc.lib.service.ItemValues;
 import dev.apoc.lib.service.LockQuery;
 import dev.apoc.lib.service.RadiationQuery;
+import dev.apoc.lib.region.RegionPos;
 import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.region.RegionProfile;
+import dev.apoc.raid.region.RegionProfiles;
+import dev.apoc.raid.region.Regions;
 import dev.apoc.raid.search.Quality;
 import java.util.ArrayList;
 import java.util.List;
@@ -60,15 +64,16 @@ public final class LootByValue {
 
     /** What the place alone makes the budget at {@code pos}, in a region of {@code tier}, from the config's base (a corpse's). */
     static double budget(ServerLevel level, BlockPos pos, int tier) {
-        return RaidConfig.lootBudget() * LootValues.at(level, pos).value() * danger(level, pos) * tierTerm(tier);
+        return RaidConfig.lootBudget() * LootValues.at(level, pos).value() * danger(level, pos) * region(level, pos, tier);
     }
 
-    private static double tierTerm(int tier) {
-        return 1 + PER_TIER * (tier - 1);
+    /** What the region makes it worth: its tier, and what its profile says there is to find. */
+    private static double region(ServerLevel level, BlockPos pos, int tier) {
+        return (1 + PER_TIER * (tier - 1)) * (Regions.tracks(level) ? RegionProfiles.of(level, RegionPos.of(pos)).map(RegionProfile::loot).orElse(1.0) : 1);
     }
 
     /**
-     * A container's budget and what makes it: base × structure × lock × container × danger × tier term.
+     * A container's budget and what makes it: base × structure × lock × container × danger × region.
      *
      * @param base       the base, as marked or the config's
      * @param baseMarked whether it is marked
@@ -78,18 +83,18 @@ public final class LootByValue {
      * @param placed     the structure it is in, and what that makes it worth
      * @param kind       what its kind makes it worth
      * @param danger     what the danger there makes it worth
-     * @param tier       the region's tier, and {@code tierTerm} what that makes it worth
+     * @param tier       the region's tier, and {@code region} what that and the region's profile make it worth
      */
     public record Budget(double base, boolean baseMarked, Set<ResourceLocation> locks, boolean lockMarked, double lock,
-                         LootValues.Placed placed, double kind, double danger, int tier, double tierTerm) {
+                         LootValues.Placed placed, double kind, double danger, int tier, double region) {
         public static Budget of(ServerLevel level, BlockPos pos, ContainerType kind, int tier, LootMarks marks) {
             Set<ResourceLocation> locks = marks.locks(level, pos);
             return new Budget(marks.budgetBase(), marks.base().isPresent(), locks, marks.lock().isPresent(), LootValues.behind(locks),
-                    LootValues.placed(level, pos), kind.value(), LootByValue.danger(level, pos), tier, LootByValue.tierTerm(tier));
+                    LootValues.placed(level, pos), kind.value(), LootByValue.danger(level, pos), tier, LootByValue.region(level, pos, tier));
         }
 
         public double total() {
-            return base * placed.place().value() * lock * kind * danger * tierTerm;
+            return base * placed.place().value() * lock * kind * danger * region;
         }
     }
 

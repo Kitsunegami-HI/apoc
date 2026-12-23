@@ -19,7 +19,7 @@ _BOXES = _facts["boxes"]
 _QUIET = {"waterlogged": {"true", "false"}, "powered": {"true", "false"}, "persistent": {"true", "false"},
           "distance": set("1234567"), "level": set("012345678"), "age": {str(i) for i in range(26)},
           "live": {"true", "false"}, "occupied": {"true", "false"}, "triggered": {"true", "false"}}
-TALL = {"pachinko_machine", "vending_machine", "display_cooler"}      # two high, a `half` each: the canvas sets the upper one by itself
+TALL = {"pachinko_machine", "vending_machine", "display_cooler", "tall_dry_grass", "dead_reeds"}      # two high, a `half` each: the canvas sets the upper one by itself
 OPEN_WHEN_BROKEN = {"window_sliding", "window_ribbon", "window_frosted", "shopfront_glass"}
 LEAVES = {"town_leaves", "town_leaves_pine", "town_leaves_withered", "garden_hedge"}
 CROSS = {"up", "down"}
@@ -140,7 +140,7 @@ def turned(state, quarter):
     for k, v in props.items():
         if k in SIDES:
             out[turn_side(k, quarter)] = v
-        elif k == "facing":
+        elif k in ("facing", "root"):
             out[k] = turn_side(v, quarter)
         elif k == "axis" and quarter % 2 and v in "xz":
             out[k] = "z" if v == "x" else "x"
@@ -226,6 +226,8 @@ def boxes(state):
             return _slab(props)
         if name.endswith("_wall") and name == "weathered_concrete_wall":
             return _arms(props, 4, 24, post=True)
+        if name.endswith("_branch"):
+            return ((6, 0 if props.get("down") == "true" else 6, 6, 10, 16 if props.get("up") == "true" else 10, 10),) + tuple((x0, 6, z0, x1, y1, z1) for x0, _, z0, x1, y1, z1 in _arms(props, 2, 10, post=False))
         data = _shape_file(name)
         if name == "wall_number": return ()
         if data is not None:

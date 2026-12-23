@@ -1,0 +1,18 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "apoc_land:land"
+    }
+  ],
+  "biomes": "#apoc_land:mist_wood",
+  "ground": {
+    "apoc_facility:town_turf": 6,
+    "apoc_facility:town_soil": 1
+  },
+  "trees": 0.45,
+  "canopy": 8,
+  "leaves": {
+    "apoc_facility:town_leaves": 6,
+    "apoc_facility:town_leaves_withered": 1
+  }
+}

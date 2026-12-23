@@ -21,6 +21,7 @@ class RegionProfileTest {
         RegionProfile p = parse("{\"region_type\": \"pack:city\"}");
         assertEquals(ResourceLocation.parse("pack:city"), p.regionType());
         assertTrue(p.dimensions().isEmpty() && p.biomes().isEmpty());
+        assertEquals(0, p.biomeShare());
         assertEquals(0, p.townShare());
         assertEquals(0, p.priority());
         assertEquals(0, p.tierBonus());
@@ -33,11 +34,12 @@ class RegionProfileTest {
     void everyFieldReads() {
         RegionProfile p = parse("""
                 {"region_type": "pack:military", "dimensions": ["minecraft:overworld"], "biomes": ["pack:military", "#pack:fortified"],
-                 "town_share": 0.4, "priority": 7, "tier_bonus": 2, "base_miasma": 35.5, "safe_zone": true}""");
+                 "biome_share": 0.35, "town_share": 0.4, "priority": 7, "tier_bonus": 2, "base_miasma": 35.5, "safe_zone": true}""");
         assertEquals(List.of(ResourceLocation.withDefaultNamespace("overworld")), p.dimensions());
         assertEquals(2, p.biomes().size());
         assertFalse(p.biomes().get(0).tag());
         assertTrue(p.biomes().get(1).tag());
+        assertEquals(0.35, p.biomeShare());
         assertEquals(0.4, p.townShare());
         assertEquals(7, p.priority());
         assertEquals(35.5f, p.baseMiasma());
@@ -61,6 +63,7 @@ class RegionProfileTest {
         assertTrue(RegionProfile.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"region_type\": \"pack:x\", \"tier_bonus\": 9}")).isError());
         assertTrue(RegionProfile.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"region_type\": \"pack:x\", \"base_miasma\": 120}")).isError());
         assertTrue(RegionProfile.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"region_type\": \"pack:x\", \"town_share\": 1.5}")).isError());
+        assertTrue(RegionProfile.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"region_type\": \"pack:x\", \"biome_share\": -0.1}")).isError());
         assertTrue(RegionProfile.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"biomes\": []}")).isError());
     }
 }

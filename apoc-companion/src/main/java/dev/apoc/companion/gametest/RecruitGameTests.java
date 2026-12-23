@@ -496,6 +496,7 @@ public final class RecruitGameTests {
         CompanionEntity her = hired(h, 5.5, 3.5, owner.getUUID(), new ItemStack(Items.ARROW, 12), new ItemStack(Items.PAPER, 3));
         her.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
         her.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.CROSSBOW));
+        her.setOutfit(Outfit.BEACH);
         UUID id = her.getUUID();
         h.assertTrue(her.getType().is(ApocTags.Entities.COMPANION), "she is not in #apoc:companion");
         h.assertTrue(her instanceof OwnableEntity o && owner.getUUID().equals(o.getOwnerUUID()), "the ark does not see her as his");
@@ -517,7 +518,7 @@ public final class RecruitGameTests {
             h.assertTrue(nether.getEntity(id) instanceof CompanionEntity, "she has not arrived");
             CompanionEntity there = (CompanionEntity) nether.getEntity(id);
             h.assertTrue(owner.getUUID().equals(there.getOwnerUUID()) && there.getOwner() == owner, "there she is not his");
-            h.assertTrue(there.outfit() == Outfit.FIELD && !there.keepsShop(), "there she is in other clothes, or keeps shop");
+            h.assertTrue(there.outfit() == Outfit.BEACH && !there.keepsShop(), "there she is in other clothes, or keeps shop");
             h.assertTrue(there.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET) && there.getMainHandItem().is(Items.CROSSBOW), "there she lost what she wore or held");
             h.assertTrue(Gear.of(there).get(GearSlot.BACKPACK).is(ApocGear.DAYPACK.get()) && arrows(there) == 12
                     && Carried.count(there, new ItemStack(Items.PAPER)) == 3, "there she lost what she carried");
@@ -587,8 +588,8 @@ public final class RecruitGameTests {
                     h.assertTrue(armour[0] > 0, "her chestplate does not guard her");
                     h.assertTrue(menu.stillValid(owner), "her screen is not her owner's to use");
                     h.assertFalse(menu.stillValid(stranger), "her screen is a stranger's to use");
-                    h.assertFalse(menu.clickMenuButton(stranger, CompanionMenu.CHANGE_OUTFIT) || her.outfit() != Outfit.FIELD, "a stranger changed her look");
-                    h.assertTrue(menu.clickMenuButton(owner, CompanionMenu.CHANGE_OUTFIT) && her.outfit() == Outfit.SHOP, "her owner could not change her look");
+                    h.assertFalse(menu.clickMenuButton(stranger, CompanionMenu.outfitButton(Outfit.SHOP)) || her.outfit() != Outfit.FIELD, "a stranger changed her look");
+                    h.assertTrue(menu.clickMenuButton(owner, CompanionMenu.outfitButton(Outfit.SHOP)) && her.outfit() == Outfit.SHOP, "her owner could not change her look");
                     h.assertTrue(her.lastLine().equals(Lines.OUTFIT_SHOP), "she said nothing of her trader's clothes: " + her.lastLine());
                 })
                 .thenIdle(2)

@@ -1,0 +1,132 @@
+{
+  "biomes": "#apoc_land:cedar_hills",
+  "ground": {
+    "top": {
+      "Name": "apoc_facility:town_soil"
+    },
+    "patches": [
+      {
+        "block": {
+          "Name": "apoc_facility:town_turf"
+        },
+        "patch": 12,
+        "chance": 0.4
+      }
+    ],
+    "under": {
+      "Name": "apoc_facility:town_soil"
+    },
+    "depth": 2
+  },
+  "cover": [
+    {
+      "things": [
+        {
+          "block": "apoc_facility:moss_carpet_patch"
+        }
+      ],
+      "patch": 8,
+      "chance": 0.5,
+      "fill": 0.8,
+      "rest": 0.0
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:twigs",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 7,
+      "chance": 0.6,
+      "fill": 0.3,
+      "rest": 0.04
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:leaf_litter"
+        }
+      ],
+      "patch": 9,
+      "chance": 0.5,
+      "fill": 0.45,
+      "rest": 0.0
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:shrub"
+        },
+        {
+          "block": "apoc_facility:weeds",
+          "any": [
+            "variant",
+            "facing"
+          ]
+        }
+      ],
+      "patch": 9,
+      "chance": 0.3,
+      "fill": 0.3,
+      "rest": 0.02
+    }
+  ],
+  "trees": [
+    {
+      "shape": "cedar",
+      "trunk": {
+        "Name": "apoc_facility:town_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:town_branch"
+      },
+      "leaves": [
+        {
+          "Name": "apoc_facility:town_leaves_pine"
+        }
+      ],
+      "every": 5,
+      "chance": 0.95,
+      "rest": 0.45,
+      "wide": 44,
+      "lowest": 11,
+      "highest": 19
+    },
+    {
+      "shape": "stump",
+      "trunk": {
+        "Name": "apoc_facility:bare_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:bare_branch"
+      },
+      "leaves": [],
+      "every": 12,
+      "chance": 0.3,
+      "rest": 0.0,
+      "wide": 48,
+      "lowest": 1,
+      "highest": 2
+    },
+    {
+      "shape": "log",
+      "trunk": {
+        "Name": "apoc_facility:bare_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:bare_branch"
+      },
+      "leaves": [],
+      "every": 14,
+      "chance": 0.25,
+      "rest": 0.0,
+      "wide": 48,
+      "lowest": 4,
+      "highest": 7
+    }
+  ],
+  "air": "apoc_land:cedar_hills"
+}

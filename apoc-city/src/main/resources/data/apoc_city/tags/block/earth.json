@@ -1,0 +1,25 @@
+{
+  "values": [
+    "#minecraft:dirt",
+    "#minecraft:sand",
+    "#minecraft:base_stone_overworld",
+    "#minecraft:terracotta",
+    "#c:ores",
+    "minecraft:gravel",
+    "minecraft:clay",
+    "minecraft:sandstone",
+    "minecraft:packed_mud",
+    {
+      "id": "apoc_facility:ash_ground",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:burnt_soil",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:cracked_mud",
+      "required": false
+    }
+  ]
+}

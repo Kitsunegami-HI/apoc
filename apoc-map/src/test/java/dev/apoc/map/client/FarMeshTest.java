@@ -286,6 +286,12 @@ class FarMeshTest {
     void wallsShowSoilThenStone() {
         assertEquals(MapColor.DIRT.id, FarPalette.side(MapColor.GRASS.id));
         assertEquals(MapColor.STONE.id, FarPalette.deep(MapColor.GRASS.id));
+        assertEquals(MapColor.COLOR_BROWN.id, FarPalette.side(MapColor.TERRACOTTA_LIGHT_GREEN.id), "soil under turf");
+        assertEquals(MapColor.STONE.id, FarPalette.deep(MapColor.TERRACOTTA_LIGHT_GREEN.id));
+        for (MapColor dull : new MapColor[] {MapColor.GRASS, MapColor.PLANT, MapColor.TERRACOTTA_LIGHT_GREEN, MapColor.TERRACOTTA_GREEN, MapColor.COLOR_BROWN}) {
+            int rgb = FarPalette.rgb(dull.id, 0), r = rgb >> 16 & 0xFF, g = rgb >> 8 & 0xFF, b = rgb & 0xFF;
+            assertTrue(Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b)) < 0x30, "a bright colour for " + dull.id + ": " + Integer.toHexString(rgb));
+        }
         assertEquals(MapColor.STONE.id, FarPalette.deep(MapColor.SNOW.id));
         assertEquals(MapColor.WATER.id, FarPalette.deep(MapColor.WATER.id));
         assertTrue((FarPalette.rgb(MapColor.WATER.id, 20) & 0xFF) < (FarPalette.rgb(MapColor.WATER.id, 1) & 0xFF), "deep water is darker");
