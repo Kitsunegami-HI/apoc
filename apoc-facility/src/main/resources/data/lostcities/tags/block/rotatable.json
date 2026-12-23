@@ -367,6 +367,7 @@
     "apoc_facility:tactical_map_table",
     "apoc_facility:tall_locker_bottom",
     "apoc_facility:tall_locker_top",
+    "apoc_facility:town_trunk",
     "apoc_facility:traffic_barrier",
     "apoc_facility:trailer_generator",
     "apoc_facility:transit_case",

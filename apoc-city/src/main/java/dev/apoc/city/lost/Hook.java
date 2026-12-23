@@ -51,6 +51,9 @@ public enum Hook {
     /** A town is of one style. */
     STYLE("every chunk of a town has a style of its own",
             new Into(City.class, "CityMixin", t -> t.getDeclaredMethod("getCityStyleInt", ChunkCoord.class, IDimensionInfo.class, LostCityProfile.class))),
+    /** A world can be left while its towns are being made. */
+    LEAVE("the game may hang as a world is left while its towns are being made",
+            new Into(City.class, "CityMixin", t -> t.getDeclaredMethod("cleanCache"))),
     /** Buildings face the street ({@link Fronts}). */
     FRONTS("buildings do not turn to the street",
             new Into(BuildingInfo.class, "BuildingInfoMixin", t -> t.getDeclaredMethod("computeChunkCharacteristics", ChunkCoord.class, IDimensionInfo.class))),
