@@ -606,7 +606,7 @@ def level_4(r: Rooms) -> None:
         . . . . . . . . . . . . . . k k k .
         . . . . . . . . . . . . . . k k k .
         w w . A . o o . T . . E x . . . . .
-    """, {"s": "switchgear_cabinet south", "t": "trailer_generator east state=on", "M": "marine_engine east", "c": "engine_control_panel south", "v": "swivel_chair north", "g": "safehouse_generator east state=off",
+    """, {"s": "switchgear_cabinet south", "t": "trailer_generator east state=on", "M": "marine_engine east", "c": "engine_control_panel south", "v": "swivel_chair north", "g": "field_generator east state=off",
           "r": "cable_reel west", "k": "tank_shell x3", "p": "oil_drum east", "w": "workbench_vise north", "A": ("ammo_crate north", loot(34)),
           "T": ("transit_case north", loot(34)), "E": ("equipment_crate north", loot(34)), "x": "crate_stack north", "o": "oil_drum north"})
     for z in (41, 48):
@@ -737,7 +737,7 @@ def level_5(r: Rooms) -> None:
         . . . e e l e l . . . . . # . . . . . . A
         . . . . . . . . . . . . . # . . . . . . .
         x x . . . b b . . S . . . # c . o o . . x
-    """, {"h": "hazmat_rack south", "f": BARE.format("south") + " x2", "o": "oil_drum south", "g": "safehouse_generator west state=off", "x": "crate_stack south", "H": "hepa_air_scrubber west state=broken",
+    """, {"h": "hazmat_rack south", "f": BARE.format("south") + " x2", "o": "oil_drum south", "g": "field_generator west state=off", "x": "crate_stack south", "H": "hepa_air_scrubber west state=broken",
           "z": "biohazard_bin east", "l": RACK.format("north") + " x2", "e": EMPTY.format("north") + " x2", "E": ("equipment_crate west", loot(42)), "A": ("ammo_crate west", loot(42)),
           "b": "body_bag north", "S": (STOCKED.format("north"), loot(40)), "c": "cryo_dewar north"})
     r.set("quarantine_notice_board", 34, y + 1, 14, "east")
