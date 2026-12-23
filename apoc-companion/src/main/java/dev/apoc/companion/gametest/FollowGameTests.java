@@ -53,6 +53,108 @@ public final class FollowGameTests {
 
     private FollowGameTests() {}
 
+    @GameTest(template = FIELD, batch = "follow_rejoin", timeoutTicks = 16)
+    public static void separatedFollowersRejoinOnDistinctSafeGround(GameTestHelper h) {
+        ServerPlayer owner = player(h, 37.5, 37.5, 135);
+        CompanionEntity a = companion(h, 1.5, 1.5, owner, "kotoba", WeaponClass.RIFLE);
+        CompanionEntity b = companion(h, 2.5, 1.5, owner, "senryou", WeaponClass.RIFLE);
+        CompanionEntity near = companion(h, 8.5, 8.5, owner, "kotoba", WeaponClass.RIFLE);
+        h.startSequence().thenWaitUntil(() -> {
+            h.assertTrue(a.distanceTo(owner) < 10 && b.distanceTo(owner) < 10, "both should rejoin");
+        }).thenExecute(() -> {
+            try {
+                for (CompanionEntity c : List.of(a, b)) {
+                    h.assertTrue(c.distanceTo(owner) < 10 && c.distanceTo(owner) > 1, "a follower failed to rejoin");
+                    h.assertTrue(c.level().noCollision(c, c.getBoundingBox()), "arrival intersects a block");
+                }
+                h.assertTrue(!a.getBoundingBox().intersects(b.getBoundingBox()), "overlapping arrivals");
+                h.assertTrue(near.distanceTo(owner) > 25, "under 48 blocks she should run");
+            } finally {
+                leave(owner);
+                discard(a, b, near);
+            }
+        }).thenSucceed();
+    }
+
+    @GameTest(template = FIELD, batch = "follow_enclosed")
+    public static void noRejoinThroughWalls(GameTestHelper h) {
+        ServerPlayer owner = player(h, 37.5, 37.5, 135);
+        CompanionEntity her = companion(h, 1.5, 1.5, owner, "kotoba", WeaponClass.RIFLE);
+        wall(h, 36, 36, 38, 36, 4);
+        wall(h, 36, 38, 38, 38, 4);
+        wall(h, 36, 37, 36, 37, 4);
+        wall(h, 38, 37, 38, 37, 4);
+        h.startSequence().thenIdle(15).thenExecute(() -> {
+            try {
+                h.assertTrue(job(her).kind() == Job.Kind.FORMATION, "expected a follower");
+                h.assertTrue(her.distanceTo(owner) > 35, "teleported through a wall with no visible landing");
+            } finally {
+                leave(owner);
+                discard(her);
+            }
+        }).thenSucceed();
+    }
+
+    @GameTest(template = FIELD, batch = "follow_post")
+    public static void postedGuardsStayBehind(GameTestHelper h) {
+        ServerPlayer owner = player(h, 4.5, 4.5, 0);
+        CompanionEntity her = companion(h, 1.5, 1.5, owner, "kotoba", WeaponClass.RIFLE);
+        h.startSequence().thenIdle(10).thenExecute(() ->
+                dev.apoc.companion.squad.Squads.wheel(owner, Squaddies.sky(), dev.apoc.companion.squad.WheelEntry.HOLD_HERE))
+                .thenIdle(24).thenExecute(() -> {
+                    Vec3 far = h.absoluteVec(new Vec3(38.5, 0, 38.5));
+                    owner.teleportTo(far.x, far.y, far.z);
+                }).thenIdle(14).thenExecute(() -> {
+                    try {
+                        h.assertTrue(her.distanceTo(owner) >= 48 && job(her).kind() == Job.Kind.HOLD, "a posted guard teleported");
+                    } finally {
+                        leave(owner);
+                        discard(her);
+                    }
+                }).thenSucceed();
+    }
+
+    @GameTest(template = FIELD, batch = "follow_lost_contact", timeoutTicks = 250)
+    public static void movingAwayFromOldReportsResumesFormation(GameTestHelper h) {
+        ServerPlayer owner = player(h, 20.5, 22.5, 0);
+        CompanionEntity her = companion(h, 19.5, 21.5, owner, "kotoba", WeaponClass.RIFLE);
+        var enemy = CombatGameTests.standing(h, 20.5, 31.5);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(job(her) != null && job(her).kind() == Job.Kind.FIGHT,
+                        "must have seen the contact"))
+                .thenExecute(() -> wall(h, 0, 28, 39, 28, 4))
+                .thenExecuteFor(60, () -> step(owner, Squaddies.NORTH, SPRINTING))
+                .thenExecute(() -> {
+                    try {
+                        h.assertTrue(SquadBrains.of(her).fighting(), "the report should still be remembered");
+                        h.assertTrue(job(her).kind() == Job.Kind.FORMATION, "left behind after the owner moved away");
+                    } finally {
+                        leave(owner);
+                        discard(her, enemy);
+                    }
+                }).thenSucceed();
+    }
+
+    @GameTest(template = FIELD, batch = "follow_contact")
+    public static void activeFightPreventsRejoin(GameTestHelper h) {
+        ServerPlayer owner = player(h, 4.5, 4.5, 0);
+        CompanionEntity her = companion(h, 1.5, 1.5, owner, "kotoba", WeaponClass.RIFLE);
+        var enemy = CombatGameTests.standing(h, 3.5, 9.5);
+        h.startSequence().thenIdle(45).thenExecute(() -> {
+            h.assertTrue(SquadBrains.of(her) != null && SquadBrains.of(her).fighting(), "test needs a known contact");
+            Vec3 far = h.absoluteVec(new Vec3(38.5, 0, 38.5));
+            owner.teleportTo(far.x, far.y, far.z);
+            Vec3 here = h.absoluteVec(new Vec3(1.5, 0, 1.5));
+            her.teleportTo(here.x, here.y, here.z);
+        }).thenIdle(12).thenExecute(() -> {
+            try {
+                h.assertTrue(SquadBrains.of(her).fighting() && her.distanceTo(owner) > 35, "teleported out of a fight");
+            } finally {
+                leave(owner);
+                discard(her, enemy);
+            }
+        }).thenSucceed();
+    }
+
     /**
      * He walks south, stops, stands a second (she goes from the spot ahead she was making for to her own), and, a gun in
      * hand but not aiming, turns his view through 360 degrees in 10 seconds: she changes where she means to stand at most

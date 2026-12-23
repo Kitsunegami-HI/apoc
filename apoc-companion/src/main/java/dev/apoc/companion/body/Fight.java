@@ -476,6 +476,7 @@ public final class Fight {
     public boolean ads() { return ads; }
     public double dispersion() { return aim.multiplier(); }
     public double aimError() { return aim.error(); }
+    public long sinceShot(long now) { return aim.sinceShot(now); }
     public boolean aimed(long now) { return aim.ready(now); }
 
     /** Common moving, stationary and emergency fire. Gun timers, not policy frames, govern cycling. */
