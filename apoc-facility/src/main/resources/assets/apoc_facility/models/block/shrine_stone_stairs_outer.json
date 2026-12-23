@@ -6,7 +6,7 @@
     "side": "apoc_facility:block/shrine_stone",
     "up": "apoc_facility:block/shrine_stone_up"
   },
-  "sheets": {"side": [8, 4], "up": [8, 4]},
+  "sheets": {"side": [8, 3], "up": [6, 4]},
   "elements": [
     {"from": [0, 0, 0], "to": [16, 0, 16], "faces": {"down": {"texture": "#side", "cullface": "down"}}},
     {"from": [16, 0, 0], "to": [16, 8, 16], "faces": {"east": {"texture": "#side", "cullface": "east"}}},

@@ -1,6 +1,9 @@
 {
   "variants": {
-    "type=bottom": {"model": "apoc_facility:block/shrine_stone_slab"},
+    "type=bottom": [
+      {"model": "apoc_facility:block/shrine_stone_slab"},
+      {"model": "apoc_facility:block/shrine_stone_slab_b"}
+    ],
     "type=top": {"model": "apoc_facility:block/shrine_stone_slab_top"},
     "type=double": {"model": "apoc_facility:block/shrine_stone"}
   }

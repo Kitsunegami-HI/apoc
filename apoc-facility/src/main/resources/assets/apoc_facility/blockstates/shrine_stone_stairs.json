@@ -1,9 +1,9 @@
 {
   "variants": {
     "facing=east,half=bottom,shape=straight": [
-      {"model": "apoc_facility:block/shrine_stone_stairs_east", "weight": 3},
+      {"model": "apoc_facility:block/shrine_stone_stairs_east", "weight": 2},
       {"model": "apoc_facility:block/shrine_stone_stairs_east_1", "weight": 2},
-      {"model": "apoc_facility:block/shrine_stone_stairs_east_2", "weight": 2},
+      {"model": "apoc_facility:block/shrine_stone_stairs_east_2"},
       {"model": "apoc_facility:block/shrine_stone_stairs_east_3"}
     ],
     "facing=east,half=bottom,shape=inner_left": {"model": "apoc_facility:block/shrine_stone_stairs_inner", "y": 270},
@@ -16,9 +16,9 @@
     "facing=east,half=top,shape=outer_left": {"model": "apoc_facility:block/shrine_stone_stairs_outer", "x": 180},
     "facing=east,half=top,shape=outer_right": {"model": "apoc_facility:block/shrine_stone_stairs_outer", "x": 180, "y": 90},
     "facing=south,half=bottom,shape=straight": [
-      {"model": "apoc_facility:block/shrine_stone_stairs_south", "weight": 3},
+      {"model": "apoc_facility:block/shrine_stone_stairs_south", "weight": 2},
       {"model": "apoc_facility:block/shrine_stone_stairs_south_1", "weight": 2},
-      {"model": "apoc_facility:block/shrine_stone_stairs_south_2", "weight": 2},
+      {"model": "apoc_facility:block/shrine_stone_stairs_south_2"},
       {"model": "apoc_facility:block/shrine_stone_stairs_south_3"}
     ],
     "facing=south,half=bottom,shape=inner_left": {"model": "apoc_facility:block/shrine_stone_stairs_inner"},
@@ -31,9 +31,9 @@
     "facing=south,half=top,shape=outer_left": {"model": "apoc_facility:block/shrine_stone_stairs_outer", "x": 180, "y": 90},
     "facing=south,half=top,shape=outer_right": {"model": "apoc_facility:block/shrine_stone_stairs_outer", "x": 180, "y": 180},
     "facing=west,half=bottom,shape=straight": [
-      {"model": "apoc_facility:block/shrine_stone_stairs_west", "weight": 3},
+      {"model": "apoc_facility:block/shrine_stone_stairs_west", "weight": 2},
       {"model": "apoc_facility:block/shrine_stone_stairs_west_1", "weight": 2},
-      {"model": "apoc_facility:block/shrine_stone_stairs_west_2", "weight": 2},
+      {"model": "apoc_facility:block/shrine_stone_stairs_west_2"},
       {"model": "apoc_facility:block/shrine_stone_stairs_west_3"}
     ],
     "facing=west,half=bottom,shape=inner_left": {"model": "apoc_facility:block/shrine_stone_stairs_inner", "y": 90},
@@ -46,9 +46,9 @@
     "facing=west,half=top,shape=outer_left": {"model": "apoc_facility:block/shrine_stone_stairs_outer", "x": 180, "y": 180},
     "facing=west,half=top,shape=outer_right": {"model": "apoc_facility:block/shrine_stone_stairs_outer", "x": 180, "y": 270},
     "facing=north,half=bottom,shape=straight": [
-      {"model": "apoc_facility:block/shrine_stone_stairs_north", "weight": 3},
+      {"model": "apoc_facility:block/shrine_stone_stairs_north", "weight": 2},
       {"model": "apoc_facility:block/shrine_stone_stairs_north_1", "weight": 2},
-      {"model": "apoc_facility:block/shrine_stone_stairs_north_2", "weight": 2},
+      {"model": "apoc_facility:block/shrine_stone_stairs_north_2"},
       {"model": "apoc_facility:block/shrine_stone_stairs_north_3"}
     ],
     "facing=north,half=bottom,shape=inner_left": {"model": "apoc_facility:block/shrine_stone_stairs_inner", "y": 180},

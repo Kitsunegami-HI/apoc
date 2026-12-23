@@ -4,7 +4,7 @@
   "textures": {"particle": "apoc_facility:block/great_roots_cedar", "all": "apoc_facility:block/great_roots_cedar"},
   "quads": [
     {"texture": "#all", "points": [[-1, -0.5, 9, 4.5571, 2.836], [-0.6, 11, 10, 4.54, 2.0664], [16.6, 12, 10, 3.8029, 2], [17, -0.5, 9, 3.7857, 2.836]], "shade": false},
-    {"texture": "#all", "points": [[-0.6, 11, 10, 12.7027, 10.3297], [9.5, 21.5, 11, 12.2444, 9.6667], [16.6, 12, 10, 11.9643, 10.3297], [16.6, 12, 10, 11.9643, 10.3297]], "shade": false}
+    {"texture": "#all", "points": [[-0.6, 11, 10, 11.4527, 9.4964], [9.5, 21.5, 11, 10.9944, 8.8333], [16.6, 12, 10, 10.7143, 9.4964], [16.6, 12, 10, 10.7143, 9.4964]], "shade": false}
   ],
   "ambientocclusion": false
 }
