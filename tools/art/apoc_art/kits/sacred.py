@@ -1097,8 +1097,8 @@ def ema_rack(k):
         for layer, xs in enumerate(((4.7, 9.0, 13.4, 17.8, 22.0), (6.6, 11.3, 15.4, 20.1))):
             for i, x in enumerate(xs):
                 if (row, layer, i) in ((0, 0, 1), (0, 1, 1), (0, 1, 2), (0, 0, 4), (0, 1, 3), (1, 1, 0), (1, 0, 3), (1, 1, 3), (2, 1, 1), (2, 0, 0)): continue
-                x, z = min(21.6, x + r.uniform(-.4, .4)), 7.95 - .62 * layer - .12 * i
-                swing, out = r.normal(0, 3.5) + (27 if (row, layer, i) == (0, 0, 3) else 0), r.uniform(1, 4) + 2 * layer
+                x, z = min(21.6, x + r.uniform(-.4, .4)), 7.62 - .66 * layer - .12 * i
+                swing, out = r.normal(0, 3.5) + (27 if (row, layer, i) == (0, 0, 3) else 0), 1.6 + .3 * i + 2.6 * layer
                 with s.turned(('z', swing, (x + wide / 2, y, z)), ('x', out, (0, y, z))):
                     top_, low = y - .2, y - .2 - high - CORD
                     s.face([(x + wide, top_, z), (x + wide, low, z), (x, low, z), (x, top_, z)], 'silvered', wish(kinds[n % len(kinds)], n, wide, high), (-1, 0, 0), detail=2, both=True, name=f'wish {n}')
