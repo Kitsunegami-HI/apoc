@@ -1,7 +1,7 @@
 """Looks a canvas over before it goes into the game. `errors` stop the generator, `notes` are for the builder to weigh."""
 import math, re
 from . import blocks as B
-from .canvas import STOREY, Look, turned_xz
+from .canvas import STOREY, Look, look, turned_xz
 from .walk import DROP, ENEMY, JUMP, PLAYER, SUB, UP, Ground, Walk, groups
 
 MOST_A_LOT, FEWEST_A_LOT = 12, 2
@@ -93,7 +93,9 @@ def ways(c, r, apron=3):
     got = w.reach(start(w))
     me = Walk(g, PLAYER, ladders=True, drop=7 * UP)        # a player may jump and take the hurt
     mine = me.reach(start(me))
-    back = me.back(mine, start(me))
+    me.drop = 99 * UP           # who climbed out of a broken window on to a ledge can still jump, whatever comes of it: a trap is a hole
+    back = me.back(me.reach(mine), start(me))
+    me.drop = 7 * UP
     cover = {}
     for (x, y, z), s in cells.items():
         if B.boxes(s): cover.setdefault((x, z), []).append(y)
@@ -104,6 +106,7 @@ def ways(c, r, apron=3):
         """Whether it is a floor someone is meant to walk, and whether it is under a roof."""
         x, y, z = cell(a)
         s = cells.get((x, math.ceil(y) - 1, z))
+        if B.short(cells.get((x, math.ceil(y), z)) or "minecraft:air") in B.OPEN_WHEN_BROKEN: return None           # the sill of a broken window
         if s is None or z >= c.d or B.short(s).startswith("roof_") or not (B.is_full(s) or B.kind(s) == "stairs" or B.short(s).endswith("_slab")): return None
         if any(all(b[0][i] <= (x, y, z)[i] <= b[1][i] for i in range(3)) for b in shut): return None
         return any(k >= y + 1.5 for k in cover.get((x, z), ()))
@@ -196,7 +199,7 @@ def place(c, r=None):
 # ---- streets ---------------------------------------------------------------------------------------------------------------------------------
 # Solid blocks in the first five layers of a road; the test of a built town allows a little more, for a wall at a town's edge counts too. In a lane
 # stalls may stand on both sides.
-MOST_SOLID, IN_A_LANE = 95, 150
+MOST_SOLID, IN_A_LANE = 110, 110
 
 
 def solids(cells, low=1, high=5):

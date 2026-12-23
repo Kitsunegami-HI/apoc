@@ -1,5 +1,5 @@
-{"xsize": 16, "zsize": 16, "meta": [{"key": "dontconnect", "boolean": true}],
+{"xsize": 16, "zsize": 16,
  "slices": [
-  ["                ", "                ", "        pppppp  ", "        pttttp  ", "        pttttp  ", "        pttttp  ", "        pttttp  ", " þ      pttttp  ", " tttttt pttttp  ", " tttttt pttttp  ", " tttttt pttttp  ", " tttttt pttttp  ", " tttttt pttt    ", " tttttt ppp     ", " tttttt         ", " tttttt         "],
-  ["                ", "                ", "        ,,,,,,  ", "        ,tttt,  ", "        ,tttt,  ", "        ,tttt,  ", "        ,tttt,  ", "        ,tttt,  ", " u    v ,tttt,  ", " u    v ,tttt,  ", " u    v ,tttt,  ", " u    v ,ttt ,  ", " u    v ,tt     ", " u    v ,,,,    ", " u    v         ", " u    v         "]
+  ["                ", "                ", "        rrrrrr  ", "        rvvvvr  ", "        rvvvvr  ", "        rvvvvr  ", "        rvvvvr  ", " Ḃ      rvvvvr  ", " vvvvvv rvvvvr  ", " vvvvvv rvvvvr  ", " vvvvvv rvvvvr  ", " vvvvvv rvvvvr  ", " vvvvvv rvvv    ", " vvvvvv rrr     ", " vvvvvv         ", " vvvvvv         "],
+  ["                ", "                ", "        ,,,,,,  ", "        ,vvvv,  ", "        ,vvvv,  ", "        ,vvvv,  ", "        ,vvvv,  ", "        ,vvvv,  ", " w    x ,vvvv,  ", " w    x ,vvvv,  ", " w    x ,vvvv,  ", " w    x ,vvv ,  ", " w    x ,vv     ", " w    x ,,,,    ", " w    x         ", " w    x         "]
  ]}

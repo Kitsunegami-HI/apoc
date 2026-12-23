@@ -20,6 +20,7 @@ _QUIET = {"waterlogged": {"true", "false"}, "powered": {"true", "false"}, "persi
           "distance": set("1234567"), "level": set("012345678"), "age": {str(i) for i in range(26)},
           "live": {"true", "false"}, "occupied": {"true", "false"}, "triggered": {"true", "false"}}
 TALL = {"pachinko_machine", "vending_machine", "display_cooler"}      # two high, a `half` each: the canvas sets the upper one by itself
+OPEN_WHEN_BROKEN = {"window_sliding", "window_ribbon", "window_frosted", "shopfront_glass"}
 LEAVES = {"town_leaves", "town_leaves_pine", "town_leaves_withered", "garden_hedge"}
 CROSS = {"up", "down"}
 
@@ -214,6 +215,8 @@ def boxes(state):
     face = SIDES.index(props["facing"]) if props.get("facing") in SIDES else 0
     if name.endswith("_door") or name in ("shop_door_glass", "sliding_door_wood"):
         return ()  # everyone opens doors
+    if props.get("condition") == "broken" and name in OPEN_WHEN_BROKEN:
+        return ()  # bullets and people go through where the glass is gone
     if ns == "apoc_raid":
         return () if name == "spawn_marker" else FULL
     if ns == "apoc_facility":
@@ -375,10 +378,10 @@ FLOOR = set("""office_desk swivel_chair cubicle_partition photocopier paper_box_
  guardrail guard_pipe moss_carpet_patch leaf_litter weeds silver_grass shrub concrete_rubble rebar_burst broken_slab roof_debris wood_debris
  cash_register_counter vending_machine display_cooler pachinko_machine garden_hedge chest_freezer reception_counter supermarket_shelf hardware_shelf clothing_rack oil_drum
  jersey_barrier sandbag traffic_barrier tall_locker_bottom steel_footlocker steel_wardrobe crew_locker medical_file_cabinet commercial_safe
- highway_parapet stencil_decal rust_stain_decal scattered_papers broken_glass_debris spawn_marker""".split())
+ nobori highway_parapet stencil_decal rust_stain_decal scattered_papers broken_glass_debris spawn_marker""".split())
 CEILING = set("lantern_red ivy_hanging high_bay_lamp industrial_lamp mall_ceiling_light cleanroom_light_panel".split())
 WALL = set("""awning_red awning_green awning_blue downpipe wall_vent gas_meter electric_meter mailbox_bank window_box_ac caged_ladder noren
  shop_sign_cleaning shop_sign_izakaya shop_sign_books shop_sign_pharmacy shop_sign_ramen shop_sign_liquor shop_sign_electric shop_sign_cafe
  shop_sign_conbini shop_sign_gas shop_sign_barber shop_sign_bath shop_sign_butcher shop_sign_clothes shop_sign_greengrocer shop_sign_ironmonger
- barber_pole wall_number cornice concrete_pilaster exit_sign security_camera electric_breaker""".split())
+ barber_pole wall_number wall_advert_soy wall_advert_ramune koban_sign cornice concrete_pilaster exit_sign security_camera electric_breaker""".split())
 

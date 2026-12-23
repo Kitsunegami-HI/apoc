@@ -72,10 +72,12 @@ the run and says what there is. All blocks of the towns: `apoc-facility/src/main
 ## What a place must be
 
 - **Its front row is pavement.** Keep z 15 (z 31 on two lots) free of walls: signs, awnings, balconies, a board, a planter stand there. What
-  the engine adds in front of houses hangs over the *street*, four up or higher.
+  stands before a house, four deep, is made for it by itself (*Frontages*, below): keep every way out clear and 1 to 3 wide.
 - Do not fill the whole width with one wall. Two or three houses to a lot, four to eight wide, each with its own height, roof, awning, sign.
   One wall a house, one strong colour a house at most. Blank walls at the back and between houses only.
-- **A lot at a corner shows its flank to the side street.** Give the outer flanks a few small windows.
+- **A lot at a corner shows its flank to the side street.** Give the outer flanks a few small windows. Pipes, meters, vents, an old painted
+  advert, tin patches, ivy come by themselves (`kits/flank.py`), wherever a wall is blank for three by three or more; and a front of shops
+  with room for it gets signs until it has three (`BLADES` there). Look at `--only street` before you hang your own.
 - Way in from the street, a second one if there is room, stairs to every storey. No sealed rooms. A floor with nothing in it must be seen to
   be empty from its door.
 - 4 to 7 things to search a lot on average over your variants, 12 at most, what the room would have. No guns in the furniture. One spawn
@@ -117,13 +119,12 @@ It walks the place in quarter blocks, as one 2 high, from the pavement. A player
 It knows a block of ours by its file under `assets/apoc_facility/shapes`, or by `lib/shapes.json`: a new block without such a file, or one of several
 cells, has to be added there (its boxes in sixteenths, front to the north; width, height, depth). What it does not know it takes for a full block.
 
-**What the engine hangs out before a house** (`streets/fronts.py`: tin roofs, galleries) wants a wall at the pavement. A place that stands back
-behind a garden or a yard says `Place(…, fronts=False)`.
+A place that stands back behind a garden or a yard says `Place(…, fronts=False)`: then no roof is hung out over the pavement before it.
 
 ## Several lots
 
-`Place(name, lots=(2, 1))`, up to 3 by 3, drawn as one canvas. The engine places them first, single lots fill the rest. It has no street
-narrower than 16 between walls: **a lane of 5 to 9 is made inside a place of several lots**, open to the pavement at the front.
+`Place(name, lots=(2, 1))`, up to 3 by 3, drawn as one canvas. The engine places them first, single lots fill the rest. An alley narrower than
+the streets of the town is made inside such a place, open to the pavement at the front.
 
 ## Kinds of lot, kinds of town
 
@@ -133,9 +134,8 @@ fields). The weights are against all other places of that kind.
 A **town** is one of four, in `TOWNS` of `town.py`: `market` (an old shopping town, the most common), `station` (offices and hotels on the wide roads), `estate`
 (blocks of flats, gardens, fields), `works` (terraces, sheds, yards). Each has three belts: `_core` in the middle, the town itself, `_ring` round it, all of one
 citystyle each (`market_core`, `market`, `market_ring`). A belt says what its lots are (`of`: 65 % shops, 35 % homes), how many have a building at all
-(`built`), how many of those hang something out over the pavement (`fronts`), what comes there more often than it says itself (`more`), and whether
-its smaller streets are lanes, with stalls and garden walls down to 6 wide (`lanes`: in the middle of `market` and `works`). Where a belt
-ends is `cityStyleThreshold` in `apoc_town.json`: the ring is where a town reaches less than that, the core where it is as near to 1.
+(`built`; of two open ones side by side one is built on all the same), what comes there more often than it says itself (`more`), and whether its smaller
+streets are lanes (`lanes`: in the middle of all but the estate). Where a belt ends is `cityStyleThreshold` in `apoc_town.json`: the ring is where a town reaches less than that, the core where it is as near to 1.
 
 The engine draws a building for a lot whatever is round it; apoc-city (`Lots`) draws again until it suits:
 
@@ -151,18 +151,40 @@ enough, some 300 blocks apart. The pavement before it becomes grass (`wild` in `
 
 ## Streets
 
-`streets/roads.py`: three widths. A version is a function under `@road(MINOR, "straight", weight, versions)`; `kit.py` has the bed, the wear, poles,
+Every street has a lot of its own, 16 wide. What is seen of that between two fronts:
+
+| | asphalt | beside it |
+|---|---|---|
+| `main` | 10 | 3 of pavement on each side, a row of things along the wall |
+| `minor` | 8, white lines, no pavement | 4 on each side are the frontages |
+| `alley` (lanes, dead ends) | 6 to 8 with its gravel | the same |
+
+`streets/roads.py` has the roads. A version is a function under `@road(MINOR, "straight", weight, versions)`; `kit.py` has the bed, the wear, poles,
 wires, cars and heaps. A straight one is drawn along x and turned for a road along z; ends, bends, Ts and crossings come all four ways. What
 crosses the edge must meet the next: poles stand at x 0, wires run at y 10 and 8. The engine turns a bend or a joining, but the wires of the roads
 round it come on the north and the east side always: so these have none themselves, `lines/` has them for each way they may lie, and apoc-city
-(`Lines`) lays them over. `highway.py` has the decks (12 over the street), piers and
-bridges, `fronts.py` what hangs before houses, `lots.py` lots without a house. A deck may bring what lies on the street under it (`below`), a fallen
-slab, a stair; `roads highway/span` draws both. A lot brings its own ground. Both need apoc-city's changes to the engine. The check wants a way
-2 wide through, and cover at least every 8 blocks.
+(`Lines`) lays them over. `lots.py` has the lots without a house; a lot brings its own ground. The check wants a way 2 wide through, and cover at least
+every 8 blocks.
 
-A road may have at most `MOST_SOLID` (95; a lane 150) solid blocks in its lowest five layers, for the GameTest `aTownIsWhereTheServiceSays` takes a much
-fuller one for a building. A fuller version is drawn, reported and left out of the data. It has at most `MOST_FINDS` (3) things to search, cars and drink
-machines first: of the rest some are made such as nobody searches.
+**Frontages** (`streets/frontage.py`) are what makes a street of 16 one of 8: garden walls with a gate, bicycle sheds, stalls, a shop grown out over its
+pavement. They are strips 4 deep, drawn with the wall in the west. For a house they are made from the house: where one comes out of it (`must`) the strip is
+open from the wall to the road, before its shop windows (`seen`) nothing stands higher than a crate. Houses with the same doors share theirs. For all else
+there are families: `side` a wall without a door, `lot` an open lot, `bank` the foot of a higher level, `ledge` a drop or the end of town, `corner` where
+two of them meet. The ground floor of a house names its own in its part's meta (`lane_e`, `main_e`), apoc-city (`Frontage`) lays them: nothing to do for a
+new place, but look at `--only street`. A new sort of thing before a house is a function in `frontage.py` used by `shop`, `home`, `office` or `works`.
+
+**Flanks**: what `kits/flank.py` hangs on a blank wall that stands at the very edge of its lot needs a block of the next one: it is kept in `place.hung` and
+written as `front/on/<place>_<side>_<lot>` (meta `wall_e`), which is laid beside the house on a street or an open lot, up to the roof. The district picture shows it.
+
+**Highways** (`highway.py`): decks 12 over the street, piers, bridges. A deck may bring what lies on the street under it (`below`), a fallen slab, a stair;
+`roads highway/span` draws both. One with a hole or a fall says so (`tear`): apoc-city (`Breaks`) lays such a one once in ten chunks and whole ones between.
+A deck names its piers (`piers`), one with a hatch those with the ladder.
+
+A road has at most `MOST_SOLID` (110) solid blocks in its lowest five layers; a fuller version is drawn, reported and left out of the data. It has at most
+`MOST_FINDS` (2) things to search, a frontage 1, cars and drink machines first: of the rest some are made such as nobody searches.
+
+**Levels**: a town climbs by 6 from one street to the next at most. A street climbs all along its lot (`slope`), or a flight of steps goes up the wall
+(`flight`). A house is as high as the street before its door: what is left of a drop is behind the houses.
 
 ## Things the engine does
 
@@ -179,5 +201,6 @@ machines first: of the rest some are made such as nobody searches.
 `-PcityKind=station` takes the nearest town of that kind, `-PcityTowns=false` makes the same chunks without towns, for the time they take.
 
 What the engine digs and fills round a town, apoc-city sees to (`TownBanks`): the earth gets its grass, a drop of three or more beside a town is walled, ivy
-hangs over both. Ivy, weeds and litter in the town itself are `worldgen/configured_feature/town_dressing.json`;
-walls, turf and weeds of the land next to a town, which goes over into the land's own green within 40 blocks, `town_banks.json` beside it.
+hangs over both, rubble and tetrapods lie before a quay. Where a street that was to lead on ends, `Ways` lays a ramp to the land, or a slip into the water.
+Ivy, weeds and litter in the town itself are `worldgen/configured_feature/town_dressing.json`; walls, turf, weeds and scrub of the land round a town, which
+goes over into the land's own green within 96 blocks, are `town_banks.json` beside it. Those two are written by hand.

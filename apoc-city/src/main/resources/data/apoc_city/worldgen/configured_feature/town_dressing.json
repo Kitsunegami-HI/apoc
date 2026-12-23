@@ -153,21 +153,6 @@
           {
             "block": "apoc_facility:leaf_litter",
             "weight": 2
-          },
-          {
-            "block": "apoc_facility:silver_grass",
-            "weight": 1,
-            "any": [
-              "facing"
-            ],
-            "cells": [
-              {
-                "part": "0"
-              },
-              {
-                "part": "1"
-              }
-            ]
           }
         ],
         "chance": 0.3,

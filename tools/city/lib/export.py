@@ -96,6 +96,9 @@ class Pack:
 
     def write(self, out=OUT):
         """Writes what changed and removes what is no longer made. Test data in gametest/ folders is not ours to touch."""
+        lacks = {(name, one) for (kind, name), data in self.files.items() if kind == "parts" for m in data.get("meta", ()) for one in str(m.get("string", "")).split(",")
+                 if one.startswith(f"{NS}:") and ("parts", one[len(NS) + 1:]) not in self.files}
+        if lacks: raise SystemExit("parts name others that are not there: " + ", ".join(f"{a} {b}" for a, b in sorted(lacks)))
         out = out.replace("\\", "/")
         at = lambda kind: os.path.normpath(f"{out}/{kind}").replace("\\", "/")
         want = {f"{at(kind)}/{name}.json": self.text(kind, data) for (kind, name), data in self.files.items()}
@@ -121,18 +124,19 @@ def air_part(pack):
     return pack.part("air", [[SPACE * 16] * 16])
 
 
-def building(pack, place, palettes, group, wild=False):
+def building(pack, place, palettes, group, wild=False, fronts=None):
     """A place in its four directions. Gives the (id, size) of each: single buildings, or multibuildings for several lots.
 
     The engine adds a part of its own above the last floor, and where it breaks a building's top off it breaks all above the
     last floor. So each building claims one empty storey more than it has, and what is broken off is air: ruins are drawn, not diced.
+
+    `fronts`: gives what the ground floor of a lot is to say of itself: what stands before it in the streets (see `streets/frontage.py`).
 
     `wild`: for the open country, where there is no level ground: all that is empty in it is cut free. There the engine asks each part
     for its palette, not the building."""
     made, whole = {}, f"wild/{place.id}" if wild else place.id
     floors = (place.height + STOREY - 1) // STOREY + 1
     top = air_part(pack)
-    alone = None if getattr(place, "fronts", True) else [{"key": "dontconnect", "boolean": True}]      # nothing hung out over the street
     for q, side in enumerate(("south", "west", "north", "east")):
         cells, (w, d) = turned(place, q)
         pal = palettes.setdefault((group, side), Palette())
@@ -147,7 +151,8 @@ def building(pack, place, palettes, group, wild=False):
                     while len(s) > 1 and all(r.strip() == "" for r in s[-1]): s.pop()
                     spot = f"/{lx}{lz}" if place.lots != (1, 1) else ""
                     empty = all(r.strip() == "" for r in s[0]) and len(s) == 1
-                    parts.append({"floor": f, "part": top if empty else pack.part(f"{whole}/{side}{spot}_{f}", s, palette=f"{NS}:{name}" if wild else None, meta=alone)})
+                    meta = fronts(q, lx, lz) or None if fronts and not f else None
+                    parts.append({"floor": f, "part": top if empty else pack.part(f"{whole}/{side}{spot}_{f}", s, palette=f"{NS}:{name}" if wild else None, meta=meta)})
                 data = {"refpalette": f"{NS}:{name}", "filler": FILLER, "rubble": RUBBLE, "minfloors": floors, "maxfloors": floors,
                         "mincellars": 0, "maxcellars": 0, "overrideFloors": True, "allowDoors": False, "allowFillers": False,
                         "parts": [{"top": True, "part": top}] + parts}

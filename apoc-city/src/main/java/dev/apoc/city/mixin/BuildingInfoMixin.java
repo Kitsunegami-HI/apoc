@@ -2,6 +2,7 @@ package dev.apoc.city.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import dev.apoc.city.lost.Climbs;
 import dev.apoc.city.lost.Fronts;
 import dev.apoc.city.lost.Hook;
 import dev.apoc.city.lost.Levels;
@@ -14,12 +15,13 @@ import mcjty.lostcities.worldgen.lost.Direction;
 import mcjty.lostcities.worldgen.plan.Staged;
 import org.spongepowered.asm.mixin.Mixin;
 
-/** The building picked for a chunk suits its lot, and faces the street; no lot lies far above the next; a street climbs where nothing joins it. */
+/** The building picked for a chunk suits its lot, and faces the street; a lot is as high as that; a street climbs where nothing joins it. */
 @Mixin(value = BuildingInfo.class, remap = false)
 abstract class BuildingInfoMixin {
     @WrapMethod(method = "computeChunkCharacteristics")
     private static Staged<LostChunkCharacteristics> apoc_city$front(ChunkCoord chunk, IDimensionInfo of, Operation<Staged<LostChunkCharacteristics>> original) {
         Staged<LostChunkCharacteristics> made = original.call(chunk, of);
+        if (Hook.LEVELS.on() && of.getProfile().isDefault()) Levels.level(made.value(), chunk, of);
         if (Hook.CHOICE.on()) Lots.choose(made.value(), chunk, of);
         if (Hook.FRONTS.on()) Fronts.turn(made.value(), chunk, of);
         return made;
@@ -28,19 +30,27 @@ abstract class BuildingInfoMixin {
     @WrapMethod(method = "computeCityLevel")
     private static int apoc_city$level(ChunkCoord chunk, IDimensionInfo of, Operation<Integer> original) {
         if (!Hook.LEVELS.on() || !of.getProfile().isDefault()) return original.call(chunk, of);
-        return Levels.eased((x, z) -> original.call(new ChunkCoord(chunk.dimension(), x, z), of), chunk.chunkX(), chunk.chunkZ());
+        return Levels.of(of, (x, z) -> original.call(new ChunkCoord(chunk.dimension(), x, z), of), chunk.chunkX(), chunk.chunkZ());
     }
 
-    /** A street does not climb where another comes in from the side: that one would end at the flank of the steps. */
+    /**
+     * A street climbs to the next level all along a lot wherever it can: it leads on at both ends, and no other comes in from
+     * the side, which would end at the flank of the steps. The Lost Cities wants two lots of level road before and after.
+     */
     @WrapMethod(method = "getStreetSlopeDirection")
     private Direction apoc_city$slope(Operation<Direction> original) {
-        Direction up = original.call();
-        if (up == null || !Hook.SLOPES.on()) return up;
-        BuildingInfo here = (BuildingInfo) (Object) this;
-        for (Direction side : Direction.VALUES) {
-            BuildingInfo next = side.get(here);
-            if (side.getOrientation() != up.getOrientation() && next.cityLevel == here.cityLevel && next.doesRoadExtendTo()) return null;
-        }
-        return up;
+        return Hook.SLOPES.on() ? Climbs.slope((BuildingInfo) (Object) this) : original.call();
+    }
+
+    /** Where it cannot, there are steps up the wall. The Lost Cities leaves them out where others are near, and has some lead up to somebody's yard. */
+    @WrapMethod(method = "getActualStairDirection")
+    private Direction apoc_city$steps(Operation<Direction> original) {
+        return Hook.SLOPES.on() ? Climbs.steps((BuildingInfo) (Object) this) : original.call();
+    }
+
+    /** Nothing of a house hangs over a street that is not at its door. */
+    @WrapMethod(method = "hasFrontPartFrom")
+    private boolean apoc_city$level(BuildingInfo beside, Operation<Boolean> original) {
+        return original.call(beside) && (!Hook.FRONTAGE.on() || beside.cityLevel == ((BuildingInfo) (Object) this).cityLevel);
     }
 }

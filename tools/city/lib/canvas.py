@@ -160,6 +160,8 @@ class Canvas:
         block = B.full_name(name.split("[")[0])
         w, h, d = B.BIG[block.split(":")[1]]
         props = B.split(name)[1]
+        if "paint" not in props and "paint" in B.states_of(block):       # its coat: of a dozen cars five have the usual one, five another, one is overgrown, one stripped
+            props = {**props, "paint": random.Random(f"{getattr(self, 'id', '')}/{x}/{y}/{z}").choice("000001111123")}
         k = B.SIDES.index(facing)
         for pz in range(d):
             for py in range(h):

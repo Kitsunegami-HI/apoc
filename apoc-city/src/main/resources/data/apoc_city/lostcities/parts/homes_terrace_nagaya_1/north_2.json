@@ -1,6 +1,6 @@
-{"xsize": 16, "zsize": 16, "meta": [{"key": "dontconnect", "boolean": true}],
+{"xsize": 16, "zsize": 16,
  "slices": [
-  ["                ", "                ", "                ", "                ", "                ", "                ", "eeeeeeeeeeeeeeee", "1              1", "1              1", "1              1", "tttttttttttttttt", "                ", "                ", "                ", "                ", "                "],
-  ["                ", "                ", "                ", "                ", "                ", "                ", "                ", "eeeeeeeeeeeeeeee", "1              1", "tttttttttttttttt", "                ", "                ", "                ", "                ", "                ", "                "],
-  ["                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "uuuuuuuuuuuuuuuu", "                ", "                ", "                ", "                ", "                ", "                ", "                "]
+  ["                ", "                ", "                ", "                ", "                ", "                ", "ffffffffffffffff", "1              1", "1              1", "1              1", "xxxxxxxxxxxxxxxx", "                ", "                ", "                ", "                ", "                "],
+  ["                ", "                ", "                ", "                ", "                ", "                ", "                ", "ffffffffffffffff", "1              1", "xxxxxxxxxxxxxxxx", "                ", "                ", "                ", "                ", "                ", "                "],
+  ["                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "yyyyyyyyyyyyyyyy", "                ", "                ", "                ", "                ", "                ", "                ", "                "]
  ]}

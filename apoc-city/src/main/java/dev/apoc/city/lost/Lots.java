@@ -5,15 +5,18 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import mcjty.lostcities.api.LostChunkCharacteristics;
 import mcjty.lostcities.setup.CustomRegistries;
 import mcjty.lostcities.varia.ChunkCoord;
 import mcjty.lostcities.worldgen.IDimensionInfo;
+import mcjty.lostcities.worldgen.lost.BuildingInfo;
 import mcjty.lostcities.worldgen.lost.City;
 import mcjty.lostcities.worldgen.lost.cityassets.AssetRegistries;
 import mcjty.lostcities.worldgen.lost.cityassets.CityStyle;
+import mcjty.lostcities.worldgen.lost.cityassets.EffectiveCitySettings;
 import mcjty.lostcities.worldgen.lost.cityassets.MultiBuilding;
 import mcjty.lostcities.worldgen.lost.regassets.BuildingRE;
 import mcjty.lostcities.worldgen.lost.regassets.MultiBuildingRE;
@@ -28,7 +31,7 @@ import net.minecraft.world.level.ChunkPos;
 /**
  * Which building of a town's style stands on a lot. The Lost Cities draws one, whatever is round the lot; here it draws
  * again until one suits: a house with a second front round the corner only where two streets meet, a tall one only on the
- * widest roads, none like another two lots off. A lot no street touches is an open one. The buildings of several lots
+ * widest roads, none like another two lots off. A lot no street touches is an open one, and no open lot lies beside another. The buildings of several lots
  * stand by a road too, and where there is one there is no other like it near, but for those that come in rows. What a
  * building asks for its data says, by tags.
  */
@@ -58,11 +61,37 @@ public final class Lots {
 
     /** As The Lost Cities has made up its mind on a chunk, before the building is turned to the street. In towns of ours only. */
     public static void choose(LostChunkCharacteristics c, ChunkCoord chunk, IDimensionInfo of) {
-        if (!c.isCity || !c.couldHaveBuilding || c.multiPos != null && c.multiPos.isMulti() || !ours(of) || !(c.cityStyle instanceof CityStyle)
+        if (!c.isCity || c.multiPos != null && c.multiPos.isMulti() || !ours(of) || !(c.cityStyle instanceof CityStyle)
                 || City.getPredefinedBuildingAtTopLeft(of.getWorld(), chunk) != null) return;
+        if (!c.couldHaveBuilding && (c.plannedRoadType != PlannedRoadType.NONE || crossed(of, chunk) || !gap(of, chunk))) return;
         String picked = picked(of, chunk.chunkX(), chunk.chunkZ());
+        c.couldHaveBuilding = true;
         if (picked.isEmpty()) c.couldHaveBuilding = false;
         else c.buildingType = AssetRegistries.BUILDINGS.getOrThrow(of.getWorld(), picked);
+    }
+
+    /**
+     * Whether a lot that is to stay open would lie beside another: then it is built on, or the street would have a hole of
+     * two houses in it. What a highway runs over has no house either.
+     */
+    private static boolean gap(IDimensionInfo of, ChunkCoord chunk) {
+        for (Direction side : Fronts.SIDES) {
+            ChunkCoord next = chunk.offset(side.getStepX(), side.getStepZ());
+            if (Fronts.planned(of, next.chunkX(), next.chunkZ()) || !Towns.land(of, next.chunkX(), next.chunkZ())) continue;
+            // Of two that are both to be open the one in the north or the west stays so.
+            if (crossed(of, next) || (side == Direction.NORTH || side == Direction.WEST) && open(of, next)) return true;
+        }
+        return false;
+    }
+
+    private static boolean crossed(IDimensionInfo of, ChunkCoord chunk) {
+        return BuildingInfo.hasHighway(chunk, of, of.getProfile());
+    }
+
+    /** Whether The Lost Cities leaves a lot open: its own dice. */
+    private static boolean open(IDimensionInfo of, ChunkCoord chunk) {
+        CityStyle style = City.getCityStyle(chunk, of, of.getProfile());
+        return BuildingInfo.getBuildingRandom(chunk.chunkX(), chunk.chunkZ(), of.getSeed()).nextFloat() >= EffectiveCitySettings.resolve(of.getProfile(), style).buildingChance();
     }
 
     private static boolean ours(IDimensionInfo of) {
@@ -80,13 +109,14 @@ public final class Lots {
 
     private static String pick(IDimensionInfo of, int x, int z) {
         int widest = 0;
-        for (Direction side : Fronts.SIDES) widest = Math.max(widest, Fronts.road(of, side, x, z, 1, 1));
+        Function<Direction, Integer> roads = Fronts.level(of, x, z, 1, 1);
+        for (Direction side : Fronts.SIDES) widest = Math.max(widest, roads.apply(side));
         if (widest == 0) return "";
         // Each lot minds those of its neighbours whose turn is before its own: every ninth lot minds none, so this ends.
         Set<String> near = new HashSet<>();
         int turn = turn(x, z);
         for (int dx = -NEAR; dx <= NEAR; dx++) for (int dz = -NEAR; dz <= NEAR; dz++) {
-            if (turn(x + dx, z + dz) < turn && of.getStreetPlanner().getRoadType(x + dx, z + dz) == PlannedRoadType.NONE && Towns.land(of, x + dx, z + dz)) near.add(name(picked(of, x + dx, z + dz)));
+            if (turn(x + dx, z + dz) < turn && !Fronts.planned(of, x + dx, z + dz) && Towns.land(of, x + dx, z + dz)) near.add(name(picked(of, x + dx, z + dz)));
         }
         ChunkCoord at = new ChunkCoord(of.getType(), x, z);
         CityStyle style = City.getCityStyle(at, of, of.getProfile());
@@ -99,7 +129,7 @@ public final class Lots {
             ResourceLocation id = ResourceLocation.parse(drawn);
             Direction second = second(of, id, Direction.SOUTH);
             if (widest < PRIMARY && is(of, CustomRegistries.BUILDING_REGISTRY_KEY, id, WIDE_ROAD)
-                    || second != null && Fronts.SIDES.stream().noneMatch(side -> Fronts.road(of, side, x, z, 1, 1) > 0 && Fronts.road(of, second(of, id, side), x, z, 1, 1) > 0)) continue;
+                    || second != null && Fronts.SIDES.stream().noneMatch(side -> roads.apply(side) > 0 && roads.apply(second(of, id, side)) > 0)) continue;
             if (any == null) any = drawn;
             if (near.contains(name(drawn))) continue;
             if (!atCorner || second != null) return drawn;
@@ -135,6 +165,7 @@ public final class Lots {
         int least = is(of, CustomRegistries.MULTIBUILDINGS_REGISTRY_KEY, id, WIDE_ROAD_SEVERAL) ? PRIMARY : 1;
         Direction front = Fronts.front(id);
         Predicate<Direction> can = side -> front == null || several.getDimX() == several.getDimZ() || side.getAxis() == front.getAxis();
-        return Fronts.SIDES.stream().filter(can).anyMatch(side -> Fronts.road(of, side, x, z, several.getDimX(), several.getDimZ()) >= least);
+        Function<Direction, Integer> roads = Fronts.level(of, x, z, several.getDimX(), several.getDimZ());
+        return Fronts.SIDES.stream().filter(can).anyMatch(side -> roads.apply(side) >= least);
     }
 }

@@ -81,7 +81,8 @@ def rooms(p, cells, stem):
 
 
 def of_place(p, roads, stem, args):
-    cells = p.joined()
+    from kits import flank
+    cells = {**p.joined(), **flank.outside(p)}
     mid, h = p.w / 2, p.height
     around = {**street_before(p, roads), **cells}
     if args.eye: return draw(around, [eye(f"{stem}-custom.png", _point(args.eye), _point(args.to or f"{mid},3,{p.d / 2}"), args.fov)])
@@ -125,7 +126,7 @@ def roads(kind, out):
         for s in parts:
             r = check.street(s) if where_people_walk(s) else None
             if r: print("\n".join(r.lines())); bad += len(r.errors)
-        for f in sheet(parts, f"{out}/roads-{kind.split('/')[0]}-{shape}", yaw=125 if shape == "front" else 195): print("  " + f)
+        for f in sheet(parts, f"{out}/roads-{kind.split('/')[0]}-{shape}", yaw=125 if where == "front" else 195): print("  " + f)
     return bad
 
 
@@ -148,12 +149,32 @@ TURN = {"straight": {"we": 0, "ns": 1}, "end": {"w": 0, "n": 1, "e": 2, "s": 3},
         "t": {"enw": 0, "ens": 1, "esw": 2, "nsw": 3}, "all": {"ensw": 0}, "none": {"": 0}}
 
 
+def frontage_of(p, quarter, lx, lz, to, width):
+    """What a house, turned so often, has before the lot (lx, lz) of it on the side of its road: `to` is where the house lies, as the road sees it."""
+    from streets import frontage
+    from .canvas import turned_xz
+    w, d = p.lots if quarter % 2 == 0 else p.lots[::-1]
+    side = {"w": "east", "e": "west", "n": "south", "s": "north"}[to]
+    k = (2 - B.SIDES.index(side)) % 4
+    i, _ = turned_xz(lx, lz, w, d, k)
+    got = frontage.sides(p)[(quarter + k) % 4][i]
+    return got and frontage.of_house(frontage.kind_of(p), *got, width, p.fronts, 9)
+
+
+def hung_of(p, quarter, lx, lz, to):
+    """What hangs on the wall of that lot of it on that side: a strip one deep."""
+    from .canvas import turned_xz
+    w, d = p.lots if quarter % 2 == 0 else p.lots[::-1]
+    k = (2 - B.SIDES.index({"w": "east", "e": "west", "n": "south", "s": "north"}[to])) % 4
+    return p.hung.get((("south", "east", "north", "west")[(quarter + k) % 4], turned_xz(lx, lz, w, d, k)[0]))
+
+
 def district(args, places, out):
     """A made-up piece of town, by the engine's rules: roads on a plan of lots, houses turned to the widest road, what hangs out before
     them, lots left bare, a highway across. `M` main, `m` minor, `a` alley, `.` a lot. North is up."""
     import random
     import town
-    from streets import fronts, highway, kit, lots
+    from streets import frontage, highway, kit, lots
     from .canvas import Canvas
     from .export import turned
     r = random.Random(args.seed)
@@ -191,7 +212,7 @@ def district(args, places, out):
             if c == "M":
                 for q, k in enumerate("wnes"):
                     if at(x + sides[k][0], z + sides[k][1]) in ("m", "a"): lay(r.choice(town.connectors()), x, z, q)
-    taken, houses = set(), []
+    taken, houses, ways = set(), [], {}
     share = {**town.shares(args.town, [p for p in places if p.lots == (1, 1)]), **town.shares(args.town, [p for p in places if p.lots != (1, 1)])}
     want = [(share[p.id] * (1 if p.lots == (1, 1) else .3), p) for p in places if share[p.id]]
     belt = town.BELTS[args.town]
@@ -213,27 +234,46 @@ def district(args, places, out):
                 else: continue
                 break
             else: continue
-            taken |= set(spots); lay(p, x, z, front[side]); houses.append((p, x, z, spots))
-    for p, x, z, spots in houses:
-        if r.random() > belt["fronts"] or not p.fronts: continue
-        f = draw_one([(q * town.fits(args.town, kinds), c) for q, kinds, c in fronts.fronts() if town.fits(args.town, kinds)])
-        for hx, hz in spots:
-            for q, k in enumerate("ensw"):
-                sx, sz = hx + sides[k][0], hz + sides[k][1]
-                if at(sx, sz) in key:
-                    wide = Canvas(16, 16); wide.cells = dict(f.cells)
-                    lay(wide, sx, sz, {"e": 0, "s": 1, "w": 2, "n": 3}[k])
+            taken |= set(spots); lay(p, x, z, front[side]); houses.append((p, x, z, spots)); ways.update({c: side for c in spots})
+    asked = {}
+    for p, x, z, spots in houses: asked.update({c: (p, x, z, front) for c in spots})
+    families = {}
+    for width, what, c in frontage.families(): families.setdefault((width, what), []).append(c)
+    for z in range(d):
+        for x in range(w):
+            if at(x, z) not in key: continue
+            width, laid = "main" if at(x, z) == "M" else "lane", []
+            for q, k in enumerate("wnes"):
+                hx, hz = x + sides[k][0], z + sides[k][1]
+                if at(hx, hz) != ".": continue
+                what = asked.get((hx, hz))
+                strips = families[width, "side" if what else "lot"]
+                if what:
+                    p, px, pz, _ = what
+                    turn = front[ways[hx, hz]]
+                    got = frontage_of(p, turn, hx - px, hz - pz, k, width)
+                    if got: strips = got
+                    hung = hung_of(p, turn, hx - px, hz - pz, k)
+                    if hung:
+                        wide = Canvas(16, 16); wide.cells = dict(hung.cells); lay(wide, x, z, q)
+                wide = Canvas(16, 16); wide.cells = dict(r.choice(strips).cells)
+                lay(wide, x, z, q); laid.append(k)
+            for q, pair in enumerate(("wn", "ne", "es", "sw")):
+                if width == "lane" and set(pair) <= set(laid):
+                    wide = Canvas(16, 16); wide.cells = dict(r.choice(families["lane", "corner"]).cells); lay(wide, x, z, q)
     if args.seed % 2:
         row = d - 3 if any(at(x, d - 3) for x in range(w)) else 2
         spans = [(q, s) for kind, q, s in highway.decks() if kind == "bridge"]
-        pier = highway.piers(); high = pier.height
+        piers = {"apoc_city:" + c.id: c for c in highway.piers()}
+        fall = r.randrange(w)           # one break in all of it, as in the game
         for x in range(w):
-            s = draw_one(spans)
+            s = draw_one([(q, s) for q, s in spans if s.meta.get("broken", False) == (x == fall)])
+            pier = piers[s.meta["piers"]]; high = pier.height
             for c in [c for c in cells if c[0] // 16 == x and c[2] // 16 == row and c[1] >= 12]: del cells[c]
             if hasattr(s, "below"):
                 for c in [c for c in cells if c[0] // 16 == x and c[2] // 16 == row and c[1] > 0]: del cells[c]
                 lay(s.below, x, row)
-            elif not s.meta:
+            else:
                 for (cx, cy, cz), l in sorted(pier.cells.items(), key=lambda i: -i[0][1]):
                     y = 11 - (high - 1 - cy)
                     if y > 0 and (16 * x + cx, y, 16 * row + cz) not in cells: cells[16 * x + cx, y, 16 * row + cz] = l.state

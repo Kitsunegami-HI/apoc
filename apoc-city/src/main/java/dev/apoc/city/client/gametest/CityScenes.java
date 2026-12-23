@@ -142,8 +142,23 @@ public final class CityScenes {
         LOG.info(String.format(Locale.ROOT, "City scenes %d: %d chunks round %s in %.1f s: %.1f ms each, %.1f ms of processor time; %d of them town", seed, made, centre, (System.nanoTime() - from) / 1e9,
                 (System.nanoTime() - from) / 1e6 / made, (system.getProcessCpuTime() - work) / 1e6 / made, ChunkPos.rangeClosed(centre, SQUARE).filter(c -> TownQuery.get().isTown(level, c)).count()));
         IDimensionInfo of = Towns.of(level);
+        plan(level, of);
         LOG.info("City scenes {}: lots side by side by the levels between them: {}", seed, ChunkPos.rangeClosed(centre, SQUARE).flatMap(c -> Stream.of(Direction.EAST, Direction.SOUTH).map(way -> new ChunkPos(c.x + way.getStepX(), c.z + way.getStepZ()))
                 .filter(next -> TownQuery.get().isTown(level, c) && TownQuery.get().isTown(level, next)).map(next -> Math.abs(storey(of, c) - storey(of, next)))).collect(Collectors.groupingBy(i -> i, TreeMap::new, Collectors.counting())));
+    }
+
+    /** What each chunk round the centre is: {@code H} a house, {@code M} one of several lots, {@code # + -} a street by its width, {@code =} under a highway, {@code o} an open lot. */
+    private static void plan(ServerLevel level, IDimensionInfo of) {
+        for (int z = centre.z - SEEN; z <= centre.z + SEEN; z++) {
+            StringBuilder row = new StringBuilder();
+            for (int x = centre.x - SEEN; x <= centre.x + SEEN; x++) {
+                ChunkPos c = new ChunkPos(x, z);
+                int road = of.getStreetPlanner().getRoadType(x, z).ordinal();
+                row.append(!TownQuery.get().isTown(level, c) ? ' ' : Highway.hasHighway(new ChunkCoord(of.getType(), x, z), of, of.getProfile()) ? '=' : road > 0 ? " -+#".charAt(road)
+                        : TownQuery.get().building(level, c).map(b -> b.width() * b.depth() > 1 ? 'M' : 'H').orElse('o'));
+            }
+            LOG.info("City scenes {}: {} |{}|", seed, String.format(Locale.ROOT, "%5d", z), row);
+        }
     }
 
     private static int storey(IDimensionInfo of, ChunkPos c) {
@@ -389,7 +404,14 @@ public final class CityScenes {
             Vec3 at = new Vec3(c.getMiddleBlockX() + 0.5, deck(of, c), c.getMiddleBlockZ() + 0.5);
             n++;
             list.add(new Shot("deck" + n, at.add(0, 2 + 1.62, 0), at.add(way.scale(20)).add(0, 2, 0)));
-            list.add(new Shot("under" + n, new Vec3(at.x, info.getCityGroundLevel() + 1 + 1.62, at.z).add(side.scale(3)).add(way.scale(-12)), at.add(way.scale(8)).add(0, -6, 0)));
+            // From a street that goes under it.
+            for (int away = 1; away < 3; away++) {
+                Direction out = side.x > 0 ? Direction.WEST : Direction.NORTH;
+                View v = new View(new ChunkPos(c.x + away * out.getStepX(), c.z + away * out.getStepZ()), out.getOpposite());
+                Vec3 eye = IntStream.rangeClosed(0, away).allMatch(a -> road(of, v.at(), a, v.way())) ? standing(level, of, v) : null;
+                if (eye == null) continue;
+                list.add(new Shot("under" + n + (away == 1 ? "" : "-far"), eye, eye.add(side.scale(20)).add(0, 3, 0)));
+            }
         }
     }
 

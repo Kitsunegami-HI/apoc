@@ -18,6 +18,7 @@ import mcjty.lostcities.worldgen.highway.ApproximateCityPotential;
 import mcjty.lostcities.worldgen.highway.IntercityHighwayPlanner;
 import mcjty.lostcities.worldgen.lost.BuildingInfo;
 import mcjty.lostcities.worldgen.lost.City;
+import mcjty.lostcities.worldgen.lost.Direction;
 import mcjty.lostcities.worldgen.lost.MultiChunk;
 import mcjty.lostcities.worldgen.lost.Transform;
 import mcjty.lostcities.worldgen.lost.cityassets.Building;
@@ -75,11 +76,21 @@ public enum Hook {
     FRONTS("buildings do not turn to the street",
             new Into(BuildingInfo.class, "BuildingInfoMixin", t -> t.getDeclaredMethod("computeChunkCharacteristics", ChunkCoord.class, IDimensionInfo.class))),
     /** No lot lies far above the next ({@link Levels}). */
-    LEVELS("towns on steep land have walls as high as the land is steep",
-            new Into(BuildingInfo.class, "BuildingInfoMixin", t -> t.getDeclaredMethod("computeCityLevel", ChunkCoord.class, IDimensionInfo.class))),
-    /** A street goes up by steps only where no other joins it. */
-    SLOPES("some streets end at the side of another's steps",
-            new Into(BuildingInfo.class, "BuildingInfoMixin", t -> t.getDeclaredMethod("getStreetSlopeDirection"))),
+    LEVELS("towns on steep land have walls as high as the land is steep, and houses that look at them",
+            new Into(BuildingInfo.class, "BuildingInfoMixin", t -> {
+                t.getDeclaredMethod("computeCityLevel", ChunkCoord.class, IDimensionInfo.class);
+                t.getDeclaredMethod("computeChunkCharacteristics", ChunkCoord.class, IDimensionInfo.class);
+            })),
+    /** A street goes up by steps where no other joins it, and by a stair up the wall where one does ({@link Climbs}). */
+    SLOPES("some streets end at the side of another's steps, or at a wall",
+            new Into(BuildingInfo.class, "BuildingInfoMixin", t -> {
+                t.getDeclaredMethod("getStreetSlopeDirection");
+                t.getDeclaredMethod("getActualStairDirection");
+            })),
+    /** What stands between a house and the street is made for it ({@link Frontage}). */
+    FRONTAGE("nothing stands between the houses and the street",
+            new Into(BuildingInfo.class, "BuildingInfoMixin", t -> t.getDeclaredMethod("hasFrontPartFrom", BuildingInfo.class)),
+            new Into(LostCityTerrainFeature.class, "LostCityTerrainFeatureMixin", t -> t.getDeclaredMethod("generateFrontPart", BuildingInfo.class, int.class, BuildingInfo.class, Transform.class))),
     /** An open lot comes with its own ground: paths, a yard, a pavement. */
     LOTS("open lots have one ground, whatever stands on them",
             new Into(LostCityTerrainFeature.class, "LostCityTerrainFeatureMixin", t -> t.getDeclaredMethod("generateStreet", BuildingInfo.class, ChunkHeightmap.class))),
@@ -87,6 +98,7 @@ public enum Hook {
     LINES("there are no wires over the crossroads",
             new Into(LostCityTerrainFeature.class, "LostCityTerrainFeatureMixin", t -> {
                 t.getDeclaredMethod("generateNormalStreetSection", BuildingInfo.class, int.class);
+                t.getDeclaredMethod("generateStreetSlopeSection", BuildingInfo.class, int.class, Direction.class);
                 for (Method m : t.getDeclaredMethods()) if (m.getName().equals("generateMinorStreetConnector")) return;
                 throw new NoSuchMethodException("LostCityTerrainFeature.generateMinorStreetConnector");
             })),
@@ -95,6 +107,13 @@ public enum Hook {
             new Into(Highways.class, "HighwaysMixin", t -> {
                 for (Method m : t.getDeclaredMethods()) if (m.getName().equals("generateHighwayPart")) return;
                 throw new NoSuchMethodException("Highways.generateHighwayPart");
+            })),
+    /** A highway is broken once in so many chunks, and its piers have a ladder where there is a hatch ({@link Breaks}). */
+    BREAKS("highways break anywhere, and no ladder leads up to them",
+            new Into(Highways.class, "HighwaysMixin", t -> {
+                boolean part = false, decks = false;
+                for (Method m : t.getDeclaredMethods()) { part |= m.getName().equals("generateHighwayPart"); decks |= m.getName().equals("getBridgeParts"); }
+                if (!part || !decks) throw new NoSuchMethodException("Highways.generateHighwayPart or getBridgeParts");
             })),
     /** Lone buildings between the towns keep off everything else ({@link Wayside}). */
     WAYSIDE("lone buildings may stand on other structures and where the ark's camp is set up",

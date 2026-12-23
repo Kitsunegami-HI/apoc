@@ -19,10 +19,10 @@ dependencies {
 }
 
 // The towns' data names blocks of apoc-facility and apoc-raid, and a chunk with a block nobody knows is not made at all:
-// both have to be there, in the game (neoforge.mods.toml) as in every run and test, with the libraries they embed. Only
-// their blocks: no class of theirs is used here.
+// both have to be there, in the game (neoforge.mods.toml) as in every run and test, with the library they embed and this mod
+// does not. Only their blocks: no class of theirs is used here.
 List<String> blocksOf = ['apoc-facility', 'apoc-raid']
-List<String> theirs = ['apoc-fx', 'apoc-ui']
+List<String> theirs = ['apoc-ui']
 (blocksOf + theirs).each { evaluationDependsOn(":${it}") }
 configurations.configureEach {
     resolutionStrategy.dependencySubstitution { theirs.each { substitute module("${mod_group_id}:${it}") using project(":${it}") } }

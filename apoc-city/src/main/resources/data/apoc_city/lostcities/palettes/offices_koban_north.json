@@ -18,27 +18,27 @@
   },
   {
    "char": "*",
-   "block": "apoc_facility:sandbag[facing=north,layers=2]"
-  },
-  {
-   "char": "+",
-   "block": "apoc_facility:sandbag[facing=north,layers=3]"
-  },
-  {
-   "char": ",",
    "block": "apoc_facility:traffic_cone[facing=south]"
   },
   {
+   "char": "+",
+   "block": "apoc_facility:bicycle[facing=north,part=0]"
+  },
+  {
+   "char": ",",
+   "block": "apoc_facility:bicycle[facing=north,part=1]"
+  },
+  {
    "char": "-",
-   "block": "apoc_facility:jersey_barrier[facing=north]"
+   "block": "apoc_facility:standing_board[facing=north]"
   },
   {
    "char": ".",
-   "block": "apoc_facility:caution_a_frame[facing=north]"
+   "block": "apoc_facility:town_plaster_white"
   },
   {
    "char": "/",
-   "block": "apoc_facility:town_tile_brown"
+   "block": "apoc_facility:shopfront_glass[condition=whole,facing=north]"
   },
   {
    "char": "0",
@@ -98,11 +98,11 @@
   },
   {
    "char": "?",
-   "block": "apoc_facility:kei_car[facing=south,part=13]"
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=13]"
   },
   {
    "char": "A",
-   "block": "apoc_facility:kei_car[facing=south,part=12]"
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=12]"
   },
   {
    "char": "B",
@@ -118,11 +118,11 @@
   },
   {
    "char": "E",
-   "block": "apoc_facility:kei_car[facing=south,part=9]"
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=9]"
   },
   {
    "char": "F",
-   "block": "apoc_facility:kei_car[facing=south,part=8]"
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=8]"
   },
   {
    "char": "G",
@@ -134,11 +134,11 @@
   },
   {
    "char": "I",
-   "block": "apoc_facility:kei_car[facing=south,part=5]"
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=5]"
   },
   {
    "char": "J",
-   "block": "apoc_facility:kei_car[facing=south,part=4]"
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=4]"
   },
   {
    "char": "K",
@@ -154,11 +154,11 @@
   },
   {
    "char": "N",
-   "block": "apoc_facility:kei_car[facing=south,part=1]"
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=1]"
   },
   {
    "char": "O",
-   "block": "apoc_facility:kei_car[facing=south,part=0]"
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=0]"
   },
   {
    "char": "P",
@@ -178,135 +178,135 @@
   },
   {
    "char": "T",
-   "block": "apoc_facility:bicycle[facing=north,part=0]"
-  },
-  {
-   "char": "U",
-   "block": "apoc_facility:bicycle[facing=north,part=1]"
-  },
-  {
-   "char": "V",
    "block": "apoc_facility:oil_drum[facing=south]"
   },
   {
-   "char": "W",
+   "char": "U",
    "block": "apoc_facility:crate_stack"
   },
   {
-   "char": "X",
+   "char": "V",
    "block": "apoc_facility:trash_bags[facing=east]"
   },
   {
-   "char": "Y",
+   "char": "W",
    "block": "apoc_facility:shrub[facing=south]"
   },
   {
-   "char": "Z",
+   "char": "X",
    "block": "apoc_facility:weeds[facing=south,variant=3]"
   },
   {
-   "char": "[",
+   "char": "Y",
    "block": "apoc_facility:town_block_wall"
   },
   {
-   "char": "]",
+   "char": "Z",
    "block": "apoc_facility:military_bulletin_board[facing=north]"
   },
   {
-   "char": "^",
+   "char": "[",
    "block": "apoc_facility:quarantine_notice_board[facing=north]"
   },
   {
-   "char": "_",
+   "char": "]",
    "block": "apoc_facility:shop_door_glass[facing=north,half=upper,hinge=left,open=true]"
   },
   {
-   "char": "`",
+   "char": "^",
    "block": "apoc_facility:shop_door_glass[facing=north,half=upper,hinge=right,open=true]"
   },
   {
-   "char": "a",
+   "char": "_",
    "block": "apoc_facility:window_sliding[condition=whole,facing=west]"
   },
   {
-   "char": "b",
+   "char": "`",
    "block": "apoc_facility:crt_monitor[facing=south]"
   },
   {
+   "char": "a",
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=15]"
+  },
+  {
+   "char": "b",
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=14]"
+  },
+  {
    "char": "c",
-   "block": "apoc_facility:kei_car[facing=south,part=15]"
-  },
-  {
-   "char": "d",
-   "block": "apoc_facility:kei_car[facing=south,part=14]"
-  },
-  {
-   "char": "e",
    "block": "apoc_facility:window_sliding[condition=broken,facing=west]"
   },
   {
-   "char": "f",
+   "char": "d",
    "block": "apoc_facility:briefing_board[facing=north]"
   },
   {
+   "char": "e",
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=11]"
+  },
+  {
+   "char": "f",
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=10]"
+  },
+  {
    "char": "g",
-   "block": "apoc_facility:kei_car[facing=south,part=11]"
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=7]"
   },
   {
    "char": "h",
-   "block": "apoc_facility:kei_car[facing=south,part=10]"
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=6]"
   },
   {
    "char": "i",
-   "block": "apoc_facility:kei_car[facing=south,part=7]"
-  },
-  {
-   "char": "j",
-   "block": "apoc_facility:kei_car[facing=south,part=6]"
-  },
-  {
-   "char": "k",
    "block": "apoc_facility:tall_locker_top[facing=east]"
   },
   {
+   "char": "j",
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=3]"
+  },
+  {
+   "char": "k",
+   "block": "apoc_facility:kei_car[facing=south,paint=0,part=2]"
+  },
+  {
    "char": "l",
-   "block": "apoc_facility:kei_car[facing=south,part=3]"
-  },
-  {
-   "char": "m",
-   "block": "apoc_facility:kei_car[facing=south,part=2]"
-  },
-  {
-   "char": "n",
-   "block": "apoc_facility:shopfront_glass[condition=whole,facing=north]"
-  },
-  {
-   "char": "o",
    "block": "apoc_facility:window_frosted[condition=whole,facing=east]"
   },
   {
-   "char": "p",
+   "char": "m",
    "block": "apoc_facility:bunker_wall_clock[facing=north,state=off]"
   },
   {
-   "char": "q",
-   "block": "apoc_facility:town_plaster_white"
-  },
-  {
-   "char": "r",
+   "char": "n",
    "block": "apoc_facility:concrete_canopy[facing=north]"
   },
   {
-   "char": "s",
+   "char": "o",
    "block": "apoc_facility:mall_ceiling_light[facing=south,state=off]"
   },
   {
-   "char": "t",
+   "char": "p",
    "block": "apoc_facility:emergency_beacon[facing=north,state=off]"
   },
   {
-   "char": "u",
+   "char": "q",
+   "block": "apoc_facility:koban_sign[facing=north,part=0]"
+  },
+  {
+   "char": "r",
+   "block": "apoc_facility:koban_sign[facing=north,part=1]"
+  },
+  {
+   "char": "s",
+   "block": "apoc_facility:koban_sign[facing=north,part=2]"
+  },
+  {
+   "char": "t",
    "block": "apoc_facility:acoustic_ceiling_tile"
+  },
+  {
+   "char": "u",
+   "block": "apoc_facility:town_plaster_white_worn"
   },
   {
    "char": "v",
@@ -322,26 +322,34 @@
   },
   {
    "char": "y",
-   "block": "apoc_facility:floor_cushion[facing=south]"
+   "block": "apoc_facility:sandbag[facing=north,layers=2]"
   },
   {
    "char": "z",
-   "block": "apoc_facility:low_table[facing=south]"
+   "block": "apoc_facility:floor_cushion[facing=south]"
   },
   {
    "char": "{",
-   "block": "apoc_facility:futon[facing=south,part=0]"
+   "block": "apoc_facility:low_table[facing=south]"
   },
   {
    "char": "¡",
-   "block": "apoc_facility:tv_old[facing=east]"
+   "block": "apoc_facility:futon[facing=south,part=0]"
   },
   {
    "char": "¢",
-   "block": "apoc_facility:scattered_papers[facing=south]"
+   "block": "apoc_facility:sandbag[facing=north,layers=3]"
   },
   {
    "char": "£",
+   "block": "apoc_facility:tv_old[facing=east]"
+  },
+  {
+   "char": "¤",
+   "block": "apoc_facility:scattered_papers[facing=south]"
+  },
+  {
+   "char": "¥",
    "block": "apoc_raid:spawn_marker",
    "tag": {
     "chance": 0.15,
@@ -350,267 +358,279 @@
    }
   },
   {
-   "char": "¤",
+   "char": "¦",
    "block": "apoc_facility:kitchen_sink[facing=north]"
   },
   {
-   "char": "¥",
+   "char": "§",
    "block": "apoc_facility:kitchen_stove[facing=north]"
   },
   {
-   "char": "¦",
-   "block": "apoc_facility:window_sliding[condition=whole,facing=north]"
-  },
-  {
-   "char": "§",
+   "char": "¨",
    "block": "apoc_facility:window_sliding[condition=broken,facing=north]"
   },
   {
-   "char": "¨",
-   "block": "apoc_facility:window_sliding[condition=whole,facing=east]"
-  },
-  {
    "char": "©",
-   "block": "apoc_facility:window_sliding[condition=broken,facing=south]"
+   "block": "apoc_facility:window_sliding[condition=whole,facing=north]"
   },
   {
    "char": "ª",
-   "block": "apoc_facility:window_frosted[condition=broken,facing=east]"
-  },
-  {
-   "char": "«",
-   "block": "apoc_facility:town_roof_felt"
-  },
-  {
-   "char": "¬",
-   "block": "apoc_facility:rooftop_water_tank[facing=north,part=0]"
-  },
-  {
-   "char": "®",
-   "block": "apoc_facility:rooftop_water_tank[facing=north,part=1]"
-  },
-  {
-   "char": "¯",
-   "block": "apoc_facility:rooftop_water_tank[facing=north,part=4]"
-  },
-  {
-   "char": "°",
-   "block": "apoc_facility:rooftop_water_tank[facing=north,part=5]"
-  },
-  {
-   "char": "±",
-   "block": "apoc_facility:tv_antenna[facing=north]"
-  },
-  {
-   "char": "²",
-   "block": "apoc_facility:ac_outdoor_unit[facing=north]"
-  },
-  {
-   "char": "³",
-   "block": "apoc_facility:parapet_cap[facing=north]"
-  },
-  {
-   "char": "´",
-   "block": "apoc_facility:parapet_cap[facing=west]"
-  },
-  {
-   "char": "µ",
-   "block": "apoc_facility:parapet_cap[facing=east]"
-  },
-  {
-   "char": "¶",
-   "block": "apoc_facility:rooftop_water_tank[facing=north,part=2]"
-  },
-  {
-   "char": "·",
-   "block": "apoc_facility:rooftop_water_tank[facing=north,part=3]"
-  },
-  {
-   "char": "¸",
-   "block": "apoc_facility:rooftop_water_tank[facing=north,part=6]"
-  },
-  {
-   "char": "¹",
-   "block": "apoc_facility:rooftop_water_tank[facing=north,part=7]"
-  },
-  {
-   "char": "º",
-   "block": "apoc_facility:parapet_cap[facing=south]"
-  },
-  {
-   "char": "»",
-   "block": "apoc_facility:trash_bags[facing=north]"
-  },
-  {
-   "char": "¼",
-   "block": "apoc_facility:quay_concrete"
-  },
-  {
-   "char": "½",
-   "block": "apoc_facility:sedan_wreck[facing=south,part=13]"
-  },
-  {
-   "char": "¾",
-   "block": "apoc_facility:sedan_wreck[facing=south,part=12]"
-  },
-  {
-   "char": "¿",
-   "block": "apoc_facility:sedan_wreck[facing=south,part=9]"
-  },
-  {
-   "char": "À",
-   "block": "apoc_facility:sedan_wreck[facing=south,part=8]"
-  },
-  {
-   "char": "Á",
-   "block": "apoc_facility:sedan_wreck[facing=south,part=5]"
-  },
-  {
-   "char": "Â",
-   "block": "apoc_facility:sedan_wreck[facing=south,part=4]"
-  },
-  {
-   "char": "Ã",
-   "block": "apoc_facility:sedan_wreck[facing=south,part=1]"
-  },
-  {
-   "char": "Ä",
-   "block": "apoc_facility:sedan_wreck[facing=south,part=0]"
-  },
-  {
-   "char": "Å",
-   "block": "apoc_facility:sedan_wreck[facing=south,part=15]"
-  },
-  {
-   "char": "Æ",
-   "block": "apoc_facility:sedan_wreck[facing=south,part=14]"
-  },
-  {
-   "char": "Ç",
-   "block": "apoc_facility:sedan_wreck[facing=south,part=11]"
-  },
-  {
-   "char": "È",
-   "block": "apoc_facility:sedan_wreck[facing=south,part=10]"
-  },
-  {
-   "char": "É",
-   "block": "apoc_facility:sedan_wreck[facing=south,part=7]"
-  },
-  {
-   "char": "Ê",
-   "block": "apoc_facility:sedan_wreck[facing=south,part=6]"
-  },
-  {
-   "char": "Ë",
-   "block": "apoc_facility:sedan_wreck[facing=south,part=3]"
-  },
-  {
-   "char": "Ì",
-   "block": "apoc_facility:sedan_wreck[facing=south,part=2]"
-  },
-  {
-   "char": "Í",
-   "block": "apoc_facility:window_sliding[condition=boarded,facing=east]"
-  },
-  {
-   "char": "Î",
    "block": "apoc_facility:window_sliding[condition=broken,facing=east]"
   },
   {
-   "char": "Ï",
-   "block": "apoc_facility:roof_tile_grey_stairs[facing=south,half=bottom,shape=straight]"
+   "char": "«",
+   "block": "apoc_facility:window_sliding[condition=whole,facing=east]"
   },
   {
-   "char": "Ð",
-   "block": "apoc_facility:roof_tile_grey_stairs[facing=north,half=bottom,shape=straight]"
+   "char": "¬",
+   "block": "apoc_facility:window_sliding[condition=broken,facing=south]"
   },
   {
-   "char": "Ñ",
-   "block": "apoc_facility:roof_tile_grey_slab[type=bottom]"
+   "char": "®",
+   "block": "apoc_facility:window_frosted[condition=broken,facing=east]"
   },
   {
-   "char": "Ò",
-   "block": "apoc_facility:rebar_burst[facing=west]"
+   "char": "¯",
+   "block": "apoc_facility:town_roof_felt"
   },
   {
-   "char": "Ó",
+   "char": "°",
+   "block": "apoc_facility:rooftop_water_tank[facing=north,part=0]"
+  },
+  {
+   "char": "±",
+   "block": "apoc_facility:rooftop_water_tank[facing=north,part=1]"
+  },
+  {
+   "char": "²",
+   "block": "apoc_facility:rooftop_water_tank[facing=north,part=4]"
+  },
+  {
+   "char": "³",
+   "block": "apoc_facility:rooftop_water_tank[facing=north,part=5]"
+  },
+  {
+   "char": "´",
+   "block": "apoc_facility:tv_antenna[facing=north]"
+  },
+  {
+   "char": "µ",
+   "block": "apoc_facility:ac_outdoor_unit[facing=north]"
+  },
+  {
+   "char": "¶",
+   "block": "apoc_facility:parapet_cap[facing=north]"
+  },
+  {
+   "char": "·",
+   "block": "apoc_facility:parapet_cap[facing=west]"
+  },
+  {
+   "char": "¸",
+   "block": "apoc_facility:parapet_cap[facing=east]"
+  },
+  {
+   "char": "¹",
+   "block": "apoc_facility:rooftop_water_tank[facing=north,part=2]"
+  },
+  {
+   "char": "º",
+   "block": "apoc_facility:rooftop_water_tank[facing=north,part=3]"
+  },
+  {
+   "char": "»",
+   "block": "apoc_facility:rooftop_water_tank[facing=north,part=6]"
+  },
+  {
+   "char": "¼",
+   "block": "apoc_facility:rooftop_water_tank[facing=north,part=7]"
+  },
+  {
+   "char": "½",
+   "block": "apoc_facility:parapet_cap[facing=south]"
+  },
+  {
+   "char": "¾",
+   "block": "apoc_facility:jersey_barrier[facing=north]"
+  },
+  {
+   "char": "¿",
+   "block": "apoc_facility:trash_bags[facing=north]"
+  },
+  {
+   "char": "À",
    "block": "apoc_facility:town_tile_white"
   },
   {
+   "char": "Á",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=13]"
+  },
+  {
+   "char": "Â",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=12]"
+  },
+  {
+   "char": "Ã",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=9]"
+  },
+  {
+   "char": "Ä",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=8]"
+  },
+  {
+   "char": "Å",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=5]"
+  },
+  {
+   "char": "Æ",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=4]"
+  },
+  {
+   "char": "Ç",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=1]"
+  },
+  {
+   "char": "È",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=0]"
+  },
+  {
+   "char": "É",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=15]"
+  },
+  {
+   "char": "Ê",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=14]"
+  },
+  {
+   "char": "Ë",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=11]"
+  },
+  {
+   "char": "Ì",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=10]"
+  },
+  {
+   "char": "Í",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=7]"
+  },
+  {
+   "char": "Î",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=6]"
+  },
+  {
+   "char": "Ï",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=3]"
+  },
+  {
+   "char": "Ð",
+   "block": "apoc_facility:sedan_wreck[facing=south,paint=2,part=2]"
+  },
+  {
+   "char": "Ñ",
+   "block": "apoc_facility:roof_tile_grey_stairs[facing=south,half=bottom,shape=straight]"
+  },
+  {
+   "char": "Ò",
+   "block": "apoc_facility:roof_tile_grey_stairs[facing=north,half=bottom,shape=straight]"
+  },
+  {
+   "char": "Ó",
+   "block": "apoc_facility:roof_tile_grey_slab[type=bottom]"
+  },
+  {
    "char": "Ô",
-   "block": "apoc_facility:kei_truck[facing=south,part=13]"
+   "block": "apoc_facility:concrete_rubble[facing=east,size=large]"
   },
   {
    "char": "Õ",
-   "block": "apoc_facility:kei_truck[facing=south,part=12]"
+   "block": "apoc_facility:concrete_rubble[facing=west,size=medium]"
   },
   {
    "char": "Ö",
-   "block": "apoc_facility:kei_truck[facing=south,part=9]"
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=13]"
   },
   {
    "char": "×",
-   "block": "apoc_facility:kei_truck[facing=south,part=8]"
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=12]"
   },
   {
    "char": "Ø",
-   "block": "apoc_facility:kei_truck[facing=south,part=5]"
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=9]"
   },
   {
    "char": "Ù",
-   "block": "apoc_facility:kei_truck[facing=south,part=4]"
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=8]"
   },
   {
    "char": "Ú",
-   "block": "apoc_facility:kei_truck[facing=south,part=1]"
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=5]"
   },
   {
    "char": "Û",
-   "block": "apoc_facility:kei_truck[facing=south,part=0]"
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=4]"
   },
   {
    "char": "Ü",
-   "block": "apoc_facility:kei_truck[facing=south,part=15]"
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=1]"
   },
   {
    "char": "Ý",
-   "block": "apoc_facility:kei_truck[facing=south,part=14]"
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=0]"
   },
   {
    "char": "Þ",
-   "block": "apoc_facility:kei_truck[facing=south,part=11]"
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=15]"
   },
   {
    "char": "ß",
-   "block": "apoc_facility:kei_truck[facing=south,part=10]"
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=14]"
   },
   {
    "char": "à",
-   "block": "apoc_facility:kei_truck[facing=south,part=7]"
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=11]"
   },
   {
    "char": "á",
-   "block": "apoc_facility:kei_truck[facing=south,part=6]"
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=10]"
   },
   {
    "char": "â",
-   "block": "apoc_facility:kei_truck[facing=south,part=3]"
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=7]"
   },
   {
    "char": "ã",
-   "block": "apoc_facility:kei_truck[facing=south,part=2]"
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=6]"
   },
   {
    "char": "ä",
-   "block": "apoc_facility:concrete_rubble[facing=north,size=medium]"
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=3]"
   },
   {
    "char": "å",
-   "block": "apoc_facility:concrete_rubble[facing=south,size=medium]"
+   "block": "apoc_facility:kei_truck[facing=south,paint=1,part=2]"
   },
   {
    "char": "æ",
+   "block": "apoc_facility:town_corrugated_rust"
+  },
+  {
+   "char": "ç",
+   "block": "apoc_facility:concrete_rubble[facing=south,size=small]"
+  },
+  {
+   "char": "è",
+   "block": "apoc_facility:rebar_burst[facing=west]"
+  },
+  {
+   "char": "é",
+   "block": "apoc_facility:concrete_rubble[facing=east,size=small]"
+  },
+  {
+   "char": "ê",
+   "block": "apoc_facility:concrete_rubble[facing=north,size=medium]"
+  },
+  {
+   "char": "ë",
    "block": "apoc_facility:rebar_burst[facing=north]"
   }
  ]

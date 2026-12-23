@@ -17,12 +17,14 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 
 /**
  * Buildings face the street. The Lost Cities picks a building by chance and never turns it. Where one was picked whose id
  * says which side its front is on ({@code corner_shop_south}), and there are others of its name with other sides, the one
  * that faces a road takes its place: the widest road next to it, and of several as wide the one its own place chooses. A
+ * road on another level counts only where none is on the lot's own: one would look at a wall, or down from one. A
  * building without such brothers is as it was picked. One of several chunks is turned the same way, among those that
  * take as many chunks each way. One with a second front round the corner ({@link Lots}) has a street there as well.
  */
@@ -63,7 +65,15 @@ public final class Fronts {
     @Nullable
     private static ResourceLocation facing(IDimensionInfo of, ResourceLocation id, int x, int z, int width, int depth, Predicate<ResourceLocation> there) {
         boolean corner = width == 1 && depth == 1 && Lots.second(of, id, Direction.SOUTH) != null;
-        return facing(id, there, side -> corner && road(of, Lots.second(of, id, side), x, z, 1, 1) == 0 ? 0 : road(of, side, x, z, width, depth), Seeds.buildings(of.getSeed(), x, z).nextInt(SIDES.size()));
+        Function<Direction, Integer> roads = level(of, x, z, width, depth);
+        return facing(id, there, side -> corner && roads.apply(Lots.second(of, id, side)) == 0 ? 0 : roads.apply(side), Seeds.buildings(of.getSeed(), x, z).nextInt(SIDES.size()));
+    }
+
+    /** How wide the road along each side of a lot is that a house there can look on to: one on the lot's own level, if there is any. */
+    static Function<Direction, Integer> level(IDimensionInfo of, int x, int z, int across, int down) {
+        int level = across == 1 && down == 1 ? Levels.at(of, x, z) : Levels.several(of, x, z, across, down);
+        Function<Direction, Integer> same = side -> (int) Levels.beside(side, x, z, across, down).stream().filter(c -> Levels.at(of, c.x, c.z) == level).mapToInt(c -> road(of, c)).max().orElse(0);
+        return SIDES.stream().anyMatch(side -> same.apply(side) > 0) ? same : side -> road(of, side, x, z, across, down);
     }
 
     /**
@@ -71,21 +81,25 @@ public final class Fronts {
      * builds what is in town and leads on in town: what it makes of the next chunk cannot be asked while it is at this one.
      */
     public static int road(IDimensionInfo of, Direction side, int x, int z, int across, int down) {
-        int widest = 0;
-        boolean northOrSouth = side.getAxis() == Direction.Axis.Z;
-        for (int i = 0; i < (northOrSouth ? across : down); i++) {
-            int rx = northOrSouth ? x + i : side == Direction.WEST ? x - 1 : x + across, rz = northOrSouth ? side == Direction.NORTH ? z - 1 : z + down : z + i;
-            // Tertiary, secondary, primary: 1, 2, 3.
-            int width = of.getStreetPlanner().getRoadType(rx, rz).ordinal();
-            if (width > widest && Towns.land(of, rx, rz) && leadsOn(of, rx, rz)) widest = width;
-        }
-        return widest;
+        return Levels.beside(side, x, z, across, down).stream().mapToInt(c -> road(of, c)).max().orElse(0);
+    }
+
+    /** How wide the road over a chunk is: 0 for none. */
+    static int road(IDimensionInfo of, ChunkPos at) {
+        // Tertiary, secondary, primary: 1, 2, 3.
+        int width = of.getStreetPlanner().getRoadType(at.x, at.z).ordinal();
+        return width > 0 && Towns.land(of, at.x, at.z) && leadsOn(of, at.x, at.z) ? width : 0;
+    }
+
+    /** Whether the plan has a road over the chunk, in town or not. */
+    public static boolean planned(IDimensionInfo of, int x, int z) {
+        return of.getStreetPlanner().getRoadType(x, z) != PlannedRoadType.NONE;
     }
 
     private static boolean leadsOn(IDimensionInfo of, int x, int z) {
         for (Direction side : SIDES) {
             int nx = x + side.getStepX(), nz = z + side.getStepZ();
-            if (of.getStreetPlanner().getRoadType(nx, nz) != PlannedRoadType.NONE && Towns.land(of, nx, nz)) return true;
+            if (planned(of, nx, nz) && Towns.land(of, nx, nz)) return true;
         }
         return false;
     }

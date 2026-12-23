@@ -1,6 +1,6 @@
-{"xsize": 16, "zsize": 16, "meta": [{"key": "dontconnect", "boolean": true}],
+{"xsize": 16, "zsize": 16,
  "slices": [
-  ["ssCC            ", "ssCC            ", "ssCC            ", "ssCC            ", "ssCC            ", "ssCC            ", "ssCC            ", "ssCC            ", "ssCC            ", "ssCC            ", "ssCC            ", "ssCC            ", "ssCC            ", "ssCC            ", "CCCC            ", "CCCC            "],
-  ["   C            ", "  õC            ", "  õC            ", "   C            ", "   C            ", "   C            ", "   C            ", "   C            ", "   C            ", "   C            ", "   C            ", "   C            ", "   C            ", "   C            ", "   C            ", "CCCC            "],
-  ["   Ḇ            ", "   Ḇ            ", "   Ḇ            ", "   Ḇ            ", "   Ḇ            ", "   Ḇ            ", "   Ḇ            ", "   Ḇ            ", "   Ḇ            ", "   Ḇ            ", "   Ḇ            ", "   Ḇ            ", "   Ḇ            ", "   Ḇ            ", "   Ḇ            ", "éééḆ            "]
+  ["°°GG            ", "°°GG            ", "°°GG            ", "°°GG            ", "°°GG            ", "°°GG            ", "°°GG            ", "°°GG            ", "°°GG            ", "°°GG            ", "°°GG            ", "°°GG            ", "°°GG            ", "°°GG            ", "GGGG            ", "GGGG            "],
+  ["   G            ", "  ḞG            ", "  ḞG            ", "   G            ", "   G            ", "   G            ", "   G            ", "   G            ", "   G            ", "   G            ", "   G            ", "   G            ", "   G            ", "   G            ", "   G            ", "GGGG            "],
+  ["   ḯ            ", "   ḯ            ", "   ḯ            ", "   ḯ            ", "   ḯ            ", "   ḯ            ", "   ḯ            ", "   ḯ            ", "   ḯ            ", "   ḯ            ", "   ḯ            ", "   ḯ            ", "   ḯ            ", "   ḯ            ", "   ḯ            ", "ḒḒḒḯ            "]
  ]}

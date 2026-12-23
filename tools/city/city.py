@@ -9,6 +9,7 @@
 import argparse, importlib, os, pkgutil, sys, tempfile, traceback
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from kits import flank  # noqa: E402
 from lib import blocks as B, check, export, picture  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -24,6 +25,8 @@ def load(name):
     m = importlib.import_module("places." + name)
     out = list(m.places())
     for p in out:
+        flank.dress(p)
+        if name.startswith(flank.SHOPS): flank.signs(p)
         p.group = name
         p.wild = getattr(m, "SCATTERED", {}).get(p.id, 0)
         if not p.towns: p.towns = {k: v / len(out) for k, v in getattr(m, "TOWNS", {}).items()}

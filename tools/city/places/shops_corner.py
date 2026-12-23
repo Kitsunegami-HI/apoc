@@ -8,7 +8,7 @@ from places.shops_iron import electrician
 from places.shops_inn import butcher
 from places.shops_mansion import barber, mansion
 
-TOWNS = {"shops": 8, "centre": 3}
+TOWNS = {"shops": 24, "homes": 15, "centre": 8}         # often: it is drawn for lots at a corner only, and again for all others
 
 
 def places():

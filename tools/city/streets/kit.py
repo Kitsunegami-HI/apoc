@@ -2,6 +2,8 @@
 
 A street part is a canvas of 16 by 16. The engine draws a straight one along x and turns it for a road along z; ends, bends and Ts it
 turns all four ways (see SHAPES). So whatever crosses a chunk's edge has to lie the same from both sides: road rows, kerbs, wires."""
+import random
+
 from lib import blocks as B
 from lib.canvas import AIR, Canvas, E, N, S, W, mix
 
@@ -16,8 +18,10 @@ class Road:
         self.key, self.a, self.b, self.pole, self.kerb = key, a, 15 - a, pole, kerb
 
 
-MAIN, MINOR, ALLEY = Road("main", 3, 1), Road("minor", 4, 2), Road("alley", 5, 2, kerb=False)
+# On the two narrow ones the four rows to each side are not the road's: what is beside it stands there (`frontage`), and the poles stand on the asphalt.
+MAIN, MINOR, ALLEY = Road("main", 3, 1), Road("minor", 4, 4, kerb=False), Road("alley", 5, 4, kerb=False)
 WIRES, LOW_WIRES = 10, 8            # how high over the ground
+CARS = {"kei_car", "kei_van", "kei_truck", "sedan_wreck", "box_truck_wreck", "bus_wreck", "army_truck", "ambulance"}
 FOR_A_POLE = "utility_pole_transformer"     # what stands in for a pole while the rest of a joining is drawn: nothing else puts one there
 
 
@@ -86,25 +90,45 @@ class Street(Canvas):
         for _ in range(spots if cells else 0):
             self.blot(*r.choice(cells), r.randint(1, 4), "road_gravel_shoulder", ("sidewalk_paver",), lambda q: weed(q) if q.random() < .8 else None)
 
-    def green(self, many=5):
-        """Weeds where cars no longer sweep: along the kerb."""
+    def green(self, many=3, thick=.75):
+        """What grows where cars no longer sweep: in bands along the edges of the road, round cars, out of its worst cracks; hardly any elsewhere."""
         r = self.rng
-        edge = [(x, z) for x in range(16) for z in range(16) if self.is_road(x, z) and (x, 1, z) not in self.cells and
-                any(self.name(x + dx, 0, z + dz) == "road_curb" for dx, dz in B.STEP.values() if 0 <= x + dx < 16 and 0 <= z + dz < 16)]
-        for x, z in r.sample(edge, min(many, len(edge))): self.put(x, 1, z, weed(r))
+        road = {(x, z) for x in range(16) for z in range(16) if self.is_road(x, z)}
+        free = lambda x, z: (x, z) in road and (x, 1, z) not in self.cells
+        out = lambda x, z, n: any(0 <= x + dx * n < 16 and 0 <= z + dz * n < 16 and (x + dx * n, z + dz * n) not in road for dx, dz in B.STEP.values())
+        edge = sorted(c for c in road if out(*c, 1))
+        for _ in range(many if edge else 0):
+            x0, z0 = r.choice(edge); long, deep = r.randint(2, 5), r.choice((1, 1, 2, 2, 3))
+            for x, z in sorted(road):
+                if abs(x - x0) + abs(z - z0) > long: continue
+                near = next((n for n in (1, 2, 3) if out(x, z, n)), 9)
+                if near <= deep and free(x, z) and r.random() < thick / near ** .6: self.put(x, 1, z, weed(r))
+        cars = {(x, z) for (x, y, z), l in self.cells.items() if y == 1 and B.short(l.state) in CARS}
+        for x, z in sorted({(x + dx, z + dz) for x, z in cars for dx in (-1, 0, 1) for dz in (-1, 0, 1)} - cars):
+            if free(x, z) and r.random() < .3: self.put(x, 1, z, weed(r))
+        for x, z in sorted(road):
+            if free(x, z) and self.name(x, 0, z) == "road_gravel_shoulder" and r.random() < .5: self.put(x, 1, z, weed(r))
 
     # ---- poles and wires -------------------------------------------------------------------------------------------------------
-    def pole(self, x, z, along=E, transformer=False, lamp=None, high=WIRES, arms=True):
-        """A utility pole; `along` is the way its wires run, `lamp` the side a street lamp on it reaches to."""
-        self.put(x, 1, z, "utility_pole_base")
-        self.fill(x, 2, z, x, high - 1, z, f"utility_pole[facing={along}]")
+    def pole(self, x, z, along=E, transformer=False, high=WIRES, arms=True, corner=False, y0=1):
+        """A utility pole; `along` is the way its wires run. One in five carries an advert, at one height or another; one at a corner is banded against cars."""
+        q = random.Random(f"{self.id}/{x}/{z}")
+        self.put(x, y0, z, f"utility_pole_base[band={'true' if corner else 'false'}]")
+        self.fill(x, y0 + 1, z, x, high - 1, z, f"utility_pole[facing={along},sheet=0]")
+        if q.random() < .22: self.put(x, y0 + q.choice((1, 2, 2, 3)), z, f"utility_pole[facing={q.choice(B.SIDES)},sheet={q.randint(1, 5)}]")
         if arms: self.put(x, high, z, f"utility_pole_arms[facing={along}]")
         if transformer: self.put(x, high - 2, z, f"utility_pole_transformer[facing={along}]")
 
     def lamp_post(self, x, z, to, high=6):
-        self.put(x, 1, z, "utility_pole_base")
-        self.fill(x, 2, z, x, high - 1, z, "utility_pole")
+        self.put(x, 1, z, "utility_pole_base[band=false]")
+        self.fill(x, 2, z, x, high - 1, z, "utility_pole[sheet=0]")
         self.put(x, high, z, f"street_lamp_head[facing={to}]")
+
+    def lamp(self, side="s", high=6):
+        """A lamp at the edge of a narrow street, where nothing else came to stand; nowhere if there is no such place."""
+        z = self.road.b if side == "s" else self.road.a
+        for x in (9, 6, 11, 4, 13, 7, 3):
+            if all((x, y, z) not in self.cells for y in range(1, high + 1)): self.lamp_post(x, z, N if side == "s" else S, high); return
 
     def line(self):
         """The poles and wires of a straight street. The sag of the wires is made for poles where the world's count is a round
@@ -119,7 +143,7 @@ class Street(Canvas):
         (`lines`), which apoc-city lays over them. Where these may put a pole nothing else is to stand."""
         p, q = self.road.pole, 15 - self.road.pole
         if self.shape == "all":
-            self.pole(0, p, E, self.rng.random() < .5); self.pole(q, 0, S)
+            self.pole(0, p, E, self.rng.random() < .5, corner=True); self.pole(q, 0, S, corner=True)
             for y in (WIRES, LOW_WIRES): self.wires(0, p, 15, p, y); self.wires(q, 0, q, 15, y)
             return
         self.meta = {**self.meta, "lines": f"{p}_{self.open}"}
@@ -176,8 +200,8 @@ class Street(Canvas):
 def weed(r):
     k = r.random()
     f = r.choice(B.SIDES)
-    if k < .62: return f"weeds[variant={r.randrange(4)},facing={f}]"
-    if k < .8: return f"moss_carpet_patch[facing={f}]"
+    if k < .58: return f"weeds[variant={r.choice((0, 0, 1, 1, 3, 2))},facing={f}]"
+    if k < .85: return f"moss_carpet_patch[facing={f}]"
     return f"leaf_litter[facing={f}]"
 
 
@@ -198,7 +222,7 @@ def lines(p, sides):
     on = sides.__contains__
     if on("w"): s.pole(0, p, E, len(sides) == 3)
     if on("n") and len(sides) != 2: s.pole(q, 0, S)
-    if len(sides) == 2: s.pole(q, p, E if on("w") else S)       # the wires turn there
+    if len(sides) == 2: s.pole(q, p, E if on("w") else S, corner=True)       # the wires turn there
     if len(sides) > 1:
         for y in (WIRES, LOW_WIRES):
             if on("w") or on("e"): s.wires(0 if on("w") else q, p, 15 if on("e") else q, p, y)
@@ -219,6 +243,20 @@ def branch(side):
     return s
 
 
+def climb(p, up):
+    """The wires over a road that rises to the side `up`: as the world has them, over the ground of its lower end. The pole at its west or north end stands
+    on the ground there; if that is the upper end it is as high as those of the next road need it."""
+    q = 15 - p
+    s = Street(f"lines/{p}s_{up}", MINOR, "none")
+    s.no_ground, s.counted = True, False
+    x, z, along = (0, p, E) if up in "we" else (q, 0, S)
+    if up in "wn": s.pole(x, z, along, y0=7 if p > 2 else 1, high=WIRES + 6)      # beside a wide road the houses keep their pavement, down below
+    else: s.pole(x, z, along, True)
+    if up in "we": s.wires(1, p, 15, p); s.wires(1, p, 7, p, LOW_WIRES) if up == "e" else s.wires(8, p, 15, p, LOW_WIRES)
+    else: s.wires(q, 1, q, 15); s.wires(q, 1, q, 7, LOW_WIRES) if up == "s" else s.wires(q, 8, q, 15, LOW_WIRES)
+    return s
+
+
 def all_lines():
     """For every joining there is; at the end of a road to the east or south there is nothing to do."""
-    return [lines(p, o) for p in sorted({r.pole for r in (MAIN, MINOR, ALLEY)}) for o in ("w", "n", "wn", "ws", "en", "es", "wen", "wes", "wns", "ens")] + [branch(k) for k in "wens"]
+    return [climb(p, k) for p in sorted({r.pole for r in (MAIN, MINOR, ALLEY)}) for k in "wens"] + [lines(p, o) for p in sorted({r.pole for r in (MAIN, MINOR, ALLEY)}) for o in ("w", "n", "wn", "ws", "en", "es", "wen", "wes", "wns", "ens")] + [branch(k) for k in "wens"]

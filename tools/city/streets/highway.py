@@ -1,7 +1,7 @@
 """The elevated highway, and the bridges of streets.
 
 The engine puts the deck 12 over the lowest streets. A deck part starts with its underside (y 0), the road is on y 1, one drives at y 2.
-What carries it comes from `piers()`: one part for all shapes, set under the deck and repeated downwards until it meets something.
+What carries it comes from `piers()`: a part for all shapes, set under the deck and repeated downwards until it meets something.
 A straight one runs along x, a bend opens west and south, a T west, east and south; the engine turns them. In the part a cell left
 empty is cut free, so a deck through a hillside has its room.
 
@@ -10,7 +10,12 @@ piers, and of all that stood in that piece of street (apoc-city's change UNDER t
 UP over the street; elsewhere it stands on piers, or on columns at its corners if its middle is gone. Such a one is drawn in the street's own heights, `at` puts each
 block where it belongs.
 
+A deck with a hole or a fall in it says so (`tear`): the engine is made to lay such a one only every ten chunks or so (apoc-city's BREAKS),
+one of the whole ones elsewhere. A deck names its own piers: one with a hatch those with the ladder.
+
 Kinds: `bridge` in the air, `open` level with a town's streets, `tunnel` under them; each straight, bi (a crossing), bend, t."""
+import random
+
 from lib import blocks as B
 from lib.canvas import Canvas, E, N, S, W, mix
 from kits.outskirts import mound
@@ -40,8 +45,8 @@ def decks():
     return out
 
 
-def deck(s, edge="parapet", cracks=5, holes=1, lamps=True):
-    """Underside, road, lines, and what stands along the closed sides."""
+def deck(s, edge="parapet", cracks=5, holes=1, lamps=True, hatch=False):
+    """Underside, road, lines, and what stands along the closed sides; `hatch` is a hole over the ladder on the pier, the way up from the street."""
     r, o = s.rng, s.open
     s.fill(0, 0, 0, 15, 0, 15, "highway_soffit"); s.fill(0, 1, 0, 15, 1, 15, "asphalt_road")
     if s.shape == "straight":
@@ -62,6 +67,10 @@ def deck(s, edge="parapet", cracks=5, holes=1, lamps=True):
     if edge == "noise": noise(s)
     if lamps and edge == "parapet" and "n" not in o: lamp(s, 12, 0, S)
     if lamps and edge == "parapet" and "s" not in o: lamp(s, 4, 15, N)
+    if hatch:
+        s.fill(9, 0, 2, 9, 1, 2, "caged_ladder[facing=east]")
+        s.put(9, 2, 1, "traffic_cone"); s.put(r.choice((8, 10)), 2, 1, r.choice(("caution_a_frame[facing=south]", "traffic_cone")))
+    s.meta["piers"] = f"apoc_city:{PIERS}_{'ladder' if hatch else 'plain'}_{r.randint(1, 3)}"
     return r
 
 
@@ -90,7 +99,10 @@ def blot(s, size, what, green=False):
 
 
 def lamp(s, x, z, to):
-    s.fill(x, 2, z, x, 7, z, "utility_pole"); s.put(x, 8, z, f"street_lamp_head[facing={to}]")
+    """A lamp. One in three has lost its head, or its upper half with it."""
+    high = s.rng.choice((7, 7, 7, 7, 5, 3))
+    s.fill(x, 2, z, x, high, z, "utility_pole[sheet=0]")
+    if high == 7: s.put(x, 8, z, f"street_lamp_head[facing={to}]")
 
 
 def litter(s, many=8):
@@ -118,14 +130,31 @@ def pier(c, y0, y1, ladder=True):
     # ivy up the columns, thinner the higher, and hanging from the rims of the deck
     for x, z, f in [(6, z, E) for z in (2, 3, 12, 13)] + [(9, z, W) for z in (3, 12, 13)] + [(x, z, f) for x in (7, 8) for z, f in ((1, S), (4, N), (11, S), (14, N))]:
         for y in range(9): c.put(x, y1 - 10 + y, z, mix((2 + y, None), (max(1, 7 - y), f"ivy[{f}=true]")), over=False)
+    curtains(c, y1)
+
+
+def curtains(c, y1):
+    """What grew over the parapets and hangs from the rims, here and there a good deal of it."""
+    r = random.Random(f"{getattr(c, 'id', '')}/curtains")
     for z in (0, 15):
-        for x in range(16): c.put(x, y1, z, mix((3, None), (1, "ivy_hanging[facing=north]"), (1, "ivy_hanging[facing=east]")))
+        if r.random() < .5: continue
+        long = 0
+        for x in range(16):
+            long = max(0, long + r.choice((-3, -2, -1, 0, 1, 2, 3))) if long else r.choice((0, 0, 0, 0, 0, 1, 3))
+            for k in range(min(long, 5)): c.put(x, y1 - k, z, f"ivy_hanging[facing={r.choice((N, E))}]", over=False)
+
+
+PIERS = "highway/piers"
 
 
 def piers():
-    """One part, forty high and more than any deck stands over ground, with a ladder up the northern column."""
-    c = Canvas(16, 16, "piers"); pier(c, 0, 39)
-    return c
+    """What a deck names as its piers: forty high and more than any stands over ground, with a ladder up the northern column or without, each
+    with other things hanging from the rims."""
+    out = []
+    for what in ("plain", "ladder"):
+        for i in (1, 2, 3):
+            c = Canvas(16, 16, "piers"); c.id = f"{PIERS}_{what}_{i}"; pier(c, 0, 39, ladder=what == "ladder"); out.append(c)
+    return out
 
 
 # ---- on the street under it ---------------------------------------------------------------------------------------------------------------
@@ -133,7 +162,6 @@ def below(s):
     """The piece of street under this deck, to put things on: y 1 is where one walks."""
     s.below = b = Street(s.id.replace("highway/", "under/"), DECK, "all")
     b.meta = {}; b.counted = False
-    if getattr(s, "torn", False): s.meta = {**s.meta, "support": "$"}
     return b
 
 
@@ -151,47 +179,121 @@ def whole(s):
     return w
 
 
-SLOPE = "weathered_concrete_stairs"
+GIRDERS = (1, 6, 9, 14)
 
 
-def leaning(s, x, y, up, zs=(2, 13), torn=()):
-    """One row of a slab that slopes: what is left of the road on it, bare concrete between, a rim with its parapet, the slab under it,
-    girders under that. The road lies in plates a block high, so the bare part is the easy way."""
+def ragged(r, tongues=1):
+    """How far a broken edge reaches, row by row: in and out by a block or two, and a long tongue or two."""
+    out, at_ = [], 1
+    for _ in range(16): at_ = max(0, min(2, at_ + r.choice((-1, 0, 0, 1)))); out.append(at_)
+    for _ in range(tongues):
+        z, wide, long = r.randrange(1, 12), r.choice((2, 2, 3)), r.choice((2, 3))
+        for k in range(wide): out[z + k] += long - (k == wide - 1)
+    return out
+
+
+def tear(s, a, b, rows=range(16)):
+    """The deck is gone from column a to column b, more or less. The slab breaks lower than the road; the girders stick out, their iron and the slab's hangs down."""
     r = s.rng
-    a, b = zs
-    s.plates = {z for z in range(a + 1, b) if r.random() < (.75 if z in getattr(s, "plates", ()) else .4)}
-    for z in range(a, b + 1):
-        if (z in torn): continue
-        rim = z in (a, b)
-        at(s, x, y, z, "weathered_concrete" if rim else r.choice(("asphalt_road", "road_cracked", "road_cracked", "road_patched")) if z in s.plates and z not in (6, 7, 8) else f"{SLOPE}[facing={up}]")
-        if rim and r.random() < .8: at(s, x, y + 1, z, f"highway_parapet[facing={N if z == a else S}]")
-        if y > 1: at(s, x, y - 1, z, "highway_girder" if rim else "highway_soffit")
-        if y > 2 and z in (a, a + 4, b - 4, b): at(s, x, y - 2, z, "highway_girder")
+    west, east = ragged(r), ragged(r)
+    for z in rows:
+        x0, x1 = a + west[z], b - east[z]
+        if x0 > x1: continue
+        s.clear(x0, 0, z, x1, 8, z)
+        for x, to in ((x0, E), (x1, W)):
+            if r.random() < .45: s.put(x, 0, z, "highway_soffit")
+            if z in GIRDERS:
+                s.put(x, 0, z, "highway_girder")
+                n = x + B.STEP[to][0]
+                if x0 < n < x1: s.put(n, 0, z, f"rebar_burst[facing={to}]")
+                for d in (-1, 1):
+                    if z + d in rows and (x, 0, z + d) not in s.cells and r.random() < .6: s.put(x, 0, z + d, "rebar_burst[facing=down]")
+    s.torn = True
+    s.meta = {**s.meta, "support": "$", "broken": True}
 
 
-def bars(s, x, to, y=(0, 1), much=.45):
-    """Iron out of the broken end of a deck, which is one cell before x on the other side."""
-    for z in range(1, 15):
-        for h in y:
-            if s.rng.random() < much and (x, h, z) not in s.cells and s.name(x - B.STEP[to][0], h, z): s.put(x, h, z, f"rebar_burst[facing={to}]")
+def pier_at(b, x, columns=((2, 3), (12, 13)), high=11):
+    """What is left to carry a broken deck: a beam on its columns, two cells from x on."""
+    for i in (x, x + 1):
+        for z in (z for two in columns for z in two): b.fill(i, 1, z, i, high, z, "weathered_concrete", over=False)
+        b.fill(i, high - 1, 1, i, high, 14, "weathered_concrete", over=False)
+    for z, f in ((1, S), (4, N), (11, S), (14, N)):
+        for y in range(1, 7): b.put(x, y, z, mix((1 + y, None), (max(1, 6 - y), f"ivy[{f}=true]")), over=False)
+
+
+def plate(s, xs, rows, top, rim=None, girders=(3, 7, 11), under=False):
+    """A piece of the road that lies askew. `top(x, z)` is how high its surface is over the street, to half a block; `rows(x)` which rows are
+    left of it there. It keeps its lines, its slab and its girders, and on row `rim` its parapet. `under`: it lies on what it crushed."""
+    r = s.rng
+    dull = {(x, z) for _ in range(3) for x0, z0 in [(r.choice(list(xs)), r.randrange(3, 13))] for x in (x0, x0 + 1) for z in (z0, z0 + 1, z0 - 1)}
+    for x in xs:
+        for z in rows(x):
+            h = round(top(x, z) * 2); y, half = h // 2, h % 2
+            if half: what = "asphalt_slab[type=bottom]"
+            elif z == 7: what = "road_line_yellow[facing=east]"
+            elif z in (4, 11) and x % 8 < 4: what = "road_line_dashed[facing=east]"
+            else: what = "road_cracked" if (x, z) in dull else "asphalt_road"
+            over = y if half else y - 1
+            at(s, x, over, z, "weathered_concrete" if z == rim else what)
+            if z == rim and r.random() < .85: at(s, x, over + 1, z, f"highway_parapet[facing={N if z < 8 else S}]")
+            for k in range(1, over):
+                deep = over - k
+                if k == 1: at(s, x, deep, z, "highway_soffit")
+                elif under: at(s, x, deep, z, "highway_girder" if z in girders else "weathered_concrete")
+                elif z in girders and (k == 2 or k == 3 and half): at(s, x, deep, z, "highway_girder")
+
+
+def fan(b, x, z, r, high=2):
+    """The rubble at the foot of what fell, spread wide, and what came up through it."""
+    mound(b, x, z, r, high)
+    q = b.rng
+    for _ in range(r * 5):
+        i, k = x + q.randint(-r - 2, r + 2), z + q.randint(-r - 2, r + 2)
+        if 0 <= i < 16 and 0 <= k < 16 and all((i, y, k) not in b.cells for y in (1, 2)): b.put(i, 1, k, q.choice((stone(q, .1), weed(q), weed(q), weed(q))))
+    for _ in range(3):
+        i, k = x + q.randint(-r - 1, r + 1), z + q.randint(-r - 1, r + 1)
+        if 0 <= i < 16 and 0 <= k < 16 and all((i, y, k) not in b.cells for y in (1, 2)): b.big(i, 1, k, "silver_grass", q.choice(B.SIDES)) if q.random() < .6 else b.put(i, 1, k, "shrub")
 
 
 # ---- in the air ---------------------------------------------------------------------------------------------------------------------------
 @highway("bridge", "", 2, 2)
 def left_behind(s, i):
     """Cars that got this far."""
-    deck(s)
+    deck(s, hatch=i == 1)
     s.big((1, 9)[i], 2, 2, ("kei_car", "sedan_wreck")[i], E); s.big((7, 2)[i], 2, 4 + i, ("sedan_wreck", "kei_van")[i], E); s.big((10, 5)[i], 2, 9, ("kei_van", "kei_truck")[i], W)
     s.big((3, 11)[i], 2, 11, ("kei_truck", "kei_car")[i], W); heap(s, (13, 2)[i], (5, 12)[i]); litter(s)
 
 
-@highway("bridge", "", 1, 2)
-def hatch(s, i):
-    """A hole over the ladder on the pier: the way up from the street."""
-    deck(s)
-    s.clear(9, 0, 2, 9, 1, 2); s.fill(9, 0, 2, 9, 1, 2, "caged_ladder[facing=east]"); s.put(9, 2, 1, "traffic_cone"); s.put(10, 2, 1, "caution_a_frame[facing=south]"); s.put(8, 2, 1, "traffic_cone")
+@highway("bridge", "", 2, 2)
+def way_up(s, i):
+    """The hatch over the ladder, and nothing much else."""
+    deck(s, hatch=True)
     s.big((2, 11)[i], 2, (9, 10)[i], ("kei_van", "sedan_wreck")[i], W); s.big((11, 2)[i], 2, 3, "kei_car", E)
     s.put((4, 6)[i], 2, 5, "crate_stack"); s.put((5, 5)[i], 2, 5, "oil_drum"); litter(s)
+
+
+@highway("bridge", "", 2, 2)
+def jam(s, i):
+    """Bumper to bumper, on both sides of the line: nobody was going to the town any more."""
+    deck(s, cracks=6, hatch=i == 1)
+    if i == 0:
+        s.big(1, 2, 8, "bus_wreck", E)
+        for x, what in ((1, "kei_van"), (5, "sedan_wreck"), (10, "kei_car")): s.big(x, 2, 2 + (x == 5), what, E)
+        s.big(9, 2, 11, "kei_truck", E)
+    else:
+        for x, z, what in ((1, 5, "kei_car"), (5, 4, "kei_van"), (11, 4, "sedan_wreck"), (0, 10, "sedan_wreck"), (5, 9, "kei_truck"), (10, 10, "kei_van")): s.big(x, 2, z, what, E)
+    litter(s, 12)
+
+
+@highway("bridge", "", 1)
+def roadblock(s, i):
+    """Closed by somebody with a uniform, and then by somebody without."""
+    deck(s, cracks=6, hatch=True)
+    for z in range(1, 15):
+        if z not in (6, 7): s.put(6 if z < 6 else 8, 2, z, "jersey_barrier[facing=east]" if z % 5 else "sandbag[facing=west,layers=3]", over=False)
+    for z in (4, 5): s.put(7, 2, z, "razor_wire[facing=east]", over=False)
+    s.big(10, 2, 10, "box_truck_wreck", W)
+    s.put(4, 2, 9, "traffic_cone"); s.put(3, 2, 12, "caution_a_frame[facing=west]"); s.put(12, 2, 4, "oil_drum"); s.put(12, 2, 5, "crate_stack"); litter(s, 10)
 
 
 @highway("bridge", "", 1)
@@ -206,7 +308,7 @@ def camp(s, i):
 
 @highway("bridge", "", 1)
 def exit_sign(s, i):
-    deck(s, lamps=False)
+    deck(s, lamps=False, hatch=True)
     for z in (0, 15): s.fill(11, 2, z, 11, 8, z, "highway_girder")
     s.fill(11, 9, 0, 11, 9, 15, "highway_girder")
     s.big(10, 8, 2, "gantry_sign_green", W); s.big(12, 8, 10, "gantry_sign_blue", E); s.note("float", 10, 8, 0, 12, 9, 15)
@@ -215,7 +317,7 @@ def exit_sign(s, i):
 
 @highway("bridge", "", 1, 2)
 def green_deck(s, i):
-    deck(s, cracks=9, holes=6)
+    deck(s, cracks=9, holes=6, hatch=i == 1)
     r = s.rng
     for _ in range(9):
         x, z = r.randrange(16), r.randrange(1, 15)
@@ -226,7 +328,7 @@ def green_deck(s, i):
 
 @highway("bridge", "", 2, 2)
 def noise_walls(s, i):
-    deck(s, "noise", cracks=6)
+    deck(s, "noise", cracks=6, hatch=i == 0)
     s.big((2, 9)[i], 2, 2, ("kei_van", "sedan_wreck")[i], E); s.big((8, 3)[i], 2, 10, ("kei_truck", "kei_car")[i], W)
     heap(s, (13, 6)[i], (6, 5)[i]); s.put((6, 12)[i], 2, 7, "traffic_cone"); litter(s)
 
@@ -235,99 +337,94 @@ def noise_walls(s, i):
 def strip(s, i):
     """The span is gone but for a strip on one side."""
     deck(s, cracks=8, lamps=False)
-    r = s.rng
-    a, b = 6, 11
-    lo = hi = 0
-    for z in range(12):
-        lo, hi = max(-2, min(2, lo + r.choice((-1, 0, 1)))), max(-2, min(2, hi + r.choice((-1, 0, 1))))
-        x0, x1 = a + lo, b + hi
-        s.clear(x0, 0, z, x1, 5, z)
-        for x in (x0, x1):
-            if r.random() < .5: s.put(x, 0, z, "highway_soffit"); s.put(x, 1, z, stone(r, .2))      # the slab breaks lower than the road
-    s.put(1, 2, 7, "traffic_barrier[facing=west]"); s.put(14, 2, 7, "traffic_barrier[facing=east]"); s.put(14, 2, 5, "traffic_cone")
-    s.meta = {"support": "$"}; s.torn = True
+    tear(s, 5, 12, range(12))
+    s.put(1, 2, 7, "traffic_barrier[facing=west]"); s.put(15, 2, 7, "traffic_barrier[facing=east]"); s.put(15, 2, 5, "traffic_cone")
 
 
-@highway("bridge", "", 2, 2)
+@highway("bridge", "", 1, 4)
 def fallen(s, i):
-    """The span came down at one end and leans on the street: the way up for whoever does not mind walking on a wreck."""
+    """The span slid off its bearing and leans on the pier, its foot in the street; a piece of the deck's edge hangs down to it. The way up for whoever
+    does not mind walking on a wreck."""
     deck(s, cracks=8, lamps=False)
-    s.torn = s.leads = True
+    s.leads = True
+    other, low = i % 2, i > 1           # falls to the west; the lip is on the south side, and the span broke in two
+    X, away = (lambda x: 15 - x if other else x), (E, W)[other]
+    tear(s, *((3, 14) if not other else (1, 12)))
     b, r = below(s), s.rng
-    X, up = (lambda x: 15 - x if i else x), (W, E)[i]
-    for z in range(16):
-        for x in range(3, 13 + r.choice((0, 0, 1))): s.clear(X(x), 0, z, X(x), 6, z)
-    for k in range(13):
-        torn = {2, 3, 4} if k in (7, 8) else {12, 13} if k in (3, 4) else {13} if k == 11 else {8, 9} if k == 5 else ()
-        leaning(s, X(3 + k), 13 - k, up, torn=torn)
-    bars(s, X(12), (W, E)[i]); s.put(X(3), 0, 0, f"rebar_burst[facing={(E, W)[i]}]"); s.put(X(3), 1, 15, f"rebar_burst[facing={(E, W)[i]}]")
-    s.put(X(1), 2, 4, "traffic_cone"); s.put(X(2), 2, 11, "traffic_barrier[facing=north]")
-    # on the street: what was under it, what slid off it
-    b.big((4, 8)[i], 1, 5, "sedan_wreck", E); b.big((3, 9)[i], 1, 9, "kei_van", (W, E)[i])
-    b.heap(X(10), 1, 1, .3); b.heap(X(6), 14, 1, .4); b.heap(X(13), 14, 1, .2)
-    b.put(X(2), 1, 2, "crate_stack"); b.put(X(1), 1, 12, "trash_bags[facing=south]"); b.put(X(2), 1, 13, "oil_drum"); b.put(X(12), 1, 0, "traffic_barrier[facing=south]")
+    pier_at(b, 14 if other else 0)
+    rim, edge = (13, 2) if low else (2, 13)
+    a, z = ragged(r), ragged(r, 2)
+    rows = lambda x: [k for k in range(2, 14) if k == rim or (k - 2 >= a[x] - 1 if edge == 2 else 13 - k >= a[x] - 1)]
+    if low:                             # two plates, the lower one a block further down and to the side, and tipped
+        plate(s, [X(x) for x in range(2, 9)], rows, lambda x, k: 9 - (X(x) - 2) * .5, rim)
+        plate(s, [X(x) for x in range(9, 16)], lambda x: [k - 1 for k in rows(x) if k > 2 and (x, k) not in ((X(9), 6), (X(9), 7), (X(15), 4))], lambda x, k: 5 - (X(x) - 9) * .5 + (k > 8) * .5, None, (2, 6, 10))
+    else: plate(s, [X(x) for x in range(2, 16)], lambda x: [k for k in rows(x) if X(x) < 14 or k % 5], lambda x, k: 8.5 - (X(x) - 2) * .5, rim)
+    side = (lambda k: 15 - k) if low else (lambda k: k)          # the piece that hangs: from the deck's edge at one side down along the pier
+    s.clear(X(3), 0, side(3), X(6), 6, side(9))
+    for k in range(3, 9):
+        for x in range(3, 6 if k > 4 else 5):
+            y = 16 - k
+            at(s, X(x), y, side(k), "asphalt_slab[type=bottom]"); at(s, X(x), y - 1, side(k), "highway_soffit")
+        if k in (5, 8): at(s, X(6), 15 - k, side(k), f"rebar_burst[facing={away}]")
+    s.clear(X(3), 1, side(3), X(4), 6, side(3)); at(s, X(3), 13, side(3), "asphalt_slab[type=bottom]"); at(s, X(4), 13, side(3), "asphalt_slab[type=bottom]")
+    s.put(X(1), 2, 7, "traffic_cone"); s.put(X(0), 2, 10, f"traffic_barrier[facing={away}]"); s.put(X(1), 2, 12, "traffic_cone")
+    fan(b, X(14), 8 if low else 5, 4); fan(b, X(12), 13 if not low else 2, 2, 2); fan(b, X(8), 14 if not low else 1, 1, 1)
+    b.big((3, 9, 3, 9)[i], 1, (7, 6, 5, 9)[i], ("kei_car", "kei_van", "sedan_wreck", "kei_car")[i], (W, E)[other])
+    b.put(X(2), 1, 5, "crate_stack"); b.put(X(2), 1, 11, "trash_bags[facing=south]"); b.put(X(3), 1, 11, "oil_drum")
 
 
 @highway("bridge", "", 1)
 def sagging(s, i):
-    """The pier sank: the span hangs in its middle, down one side and up the other, seven over the street."""
+    """The pier sank: the span hangs in its middle, and what drives over it would roll to there."""
     deck(s, cracks=4, lamps=False)
-    s.torn = True
+    s.clear(1, 0, 0, 14, 6, 15); s.meta = {**s.meta, "support": "$", "broken": True}; s.torn = True
     b, r = below(s), s.rng
-    s.clear(1, 0, 0, 14, 6, 15)
-    for k in range(1, 7):
-        torn = {0, 1} if k == 5 else {14, 15} if k in (3, 4) else {6, 7} if k == 6 else ()
-        leaning(s, k, 13 - k + 1, W, (0, 15), torn if k != 6 else ()); leaning(s, 15 - k, 13 - k + 1, E, (0, 15), () if k != 4 else {0, 1, 2})
-    for x in (7, 8):
-        for z in range(16):
-            if (x, z) in ((7, 3), (8, 3), (8, 4), (7, 12)): continue
-            b.put(x, 7, z, "road_cracked" if r.random() < .7 else "weathered_concrete"); b.put(x, 6, z, "highway_soffit")
-        for z in (2, 13): b.fill(x, 1, z, x, 5, z, "weathered_concrete"); b.put(x, 1, z + (1 if z == 2 else -1), stone(r, .5))
-        b.fill(x, 5, 2, x, 5, 13, "weathered_concrete")
-    b.big(7, 8, 6, "kei_car", S); b.heap(7, 8, 2, .4); b.put(7, 8, 11, stone(r, .5)); b.put(8, 8, 13, weed(r)); b.put(8, 8, 1, stone(r, .3))
-    b.big(1, 1, 11, "kei_truck", E); b.big(10, 1, 3, "sedan_wreck", W); b.put(12, 1, 12, "crate_stack"); b.put(13, 1, 12, "oil_drum"); b.put(3, 1, 3, "trash_bags[facing=south]"); b.put(2, 1, 3, "jersey_barrier[facing=south]")
+    gap = {5: {0, 1}, 6: {0, 1, 2}, 7: {0, 1, 2, 3}, 8: {0, 1, 2}, 9: {0}, 10: {15}, 11: {14, 15}}
+    all_ = lambda x: [z for z in range(16) if z not in gap.get(x, ())]
+    for z in (0, 15):
+        plate(s, range(1, 8), lambda x: [z] if z in all_(x) else [], lambda x, k: 13.5 - (x - 1) * .5, z, (0, 15)); plate(s, range(8, 15), lambda x: [z] if z in all_(x) else [], lambda x, k: 13.5 - (14 - x) * .5, z, (0, 15))
+    plate(s, range(1, 8), lambda x: [z for z in all_(x) if 0 < z < 15], lambda x, k: 13.5 - (x - 1) * .5, None, GIRDERS); plate(s, range(8, 15), lambda x: [z for z in all_(x) if 0 < z < 15], lambda x, k: 13.5 - (14 - x) * .5, None, GIRDERS)
+    pier_at(b, 7, high=7)
+    for x, z in ((6, 2), (9, 3), (6, 12), (9, 13), (7, 4), (8, 11)): b.put(x, 1, z, stone(r, .5), over=False)
+    at(s, 7, 11, 9, stone(r, .4)); at(s, 8, 11, 6, stone(r, .4)); at(s, 8, 11, 10, weed(r)); at(s, 7, 11, 13, stone(r, .3))
+    b.big(1, 1, 9, "kei_truck", E); b.big(10, 1, 5, "sedan_wreck", W); b.put(12, 1, 12, "crate_stack"); b.put(13, 1, 12, "oil_drum"); b.put(3, 1, 3, "trash_bags[facing=south]"); b.put(2, 1, 3, "jersey_barrier[facing=south]"); fan(b, 8, 2, 2, 1)
 
 
-@highway("bridge", "", 1)
+@highway("bridge", "", 1, 2)
 def hanging(s, i):
-    """Broken off in the middle: one end hangs by its iron, the rest is a heap in the street, the sign that was over it in front."""
+    """Broken off in the middle: one end hangs by its iron, the road on it still, the rest is a heap in the street with the sign that was over it."""
     deck(s, cracks=8, lamps=False)
-    s.torn = True
+    X, to = (lambda x: 15 - x if i else x), (E, W)[i]
+    tear(s, 5, 11)
     b, r = below(s), s.rng
-    for z in range(16): s.clear(5 + r.choice((0, 0, 1)), 0, z, 11 - r.choice((0, 0, 1)), 6, z)
+    for k in range(5, 8): s.clear(X(k), 0, 0, X(k), 6, 15)
     foot = 6
-    for z in range(2, 14):
-        foot = max(3, min(8, foot + r.choice((-1, 0, 0, 1))))
-        if z in (6, 7): continue
-        for y in range(foot, UP + 1): at(s, 5, y, z, "highway_soffit" if y < UP + 1 else "asphalt_road")
-        if r.random() < .6: b.put(6, foot + r.choice((0, 1)), z, "rebar_burst[facing=east]")
-        s.put(5, 1, z, "road_cracked")
-    b.note("float", 4, 1, 1, 6, 11, 14)
-    bars(s, 10, W)
-    mound(b, 11, 8, 4, 4); mound(b, 9, 3, 2, 2); b.big(8, 1, 12, "broken_slab", E)
-    b.big(1, 1, 4, "gantry_sign_green", W); b.note("float", 1, 1, 4, 1, 3, 9); b.big(1, 1, 12, "kei_car", E); b.put(3, 1, 2, "traffic_cone"); b.put(14, 1, 2, "trash_cage[facing=west]"); b.put(4, 1, 9, "wood_debris[facing=south]")
+    for z in range(1, 15):
+        foot = max(3, min(8, foot + r.choice((-1, 0, 0, 1)))) if z != 10 else 9
+        if z in (5, 6): continue
+        for y in range(foot, UP + 1):
+            if y > foot or r.random() < .5: at(s, X(6), y, z, "road_cracked" if r.random() < .25 else "asphalt_road")
+            at(s, X(5), y, z, "highway_girder" if z in GIRDERS else "highway_soffit")
+        if z in GIRDERS or r.random() < .2: at(s, X(5), foot - 1, z, "rebar_burst[facing=down]")
+        s.put(X(5), 1, z, "road_cracked")
+    b.note("float", X(4), 1, 0, X(7), 11, 15)
+    fan(b, X(11), 7, 4, 3); fan(b, X(9), 3, 2, 2); b.big((8, 5)[i], 1, 12, "broken_slab", E)
+    b.big(X(1), 1, 4, "gantry_sign_green", (W, E)[i]); b.note("float", X(1), 1, 4, X(1), 3, 9); b.big((0, 12)[i], 1, 11, "kei_car", E); b.put(X(3), 1, 2, "traffic_cone"); b.put(X(14), 1, 2, f"trash_cage[facing={(W, E)[i]}]"); b.put(X(4), 1, 9, "wood_debris[facing=south]")
 
 
-@highway("bridge", "", 1)
+@highway("bridge", "", 1, 2)
 def flat(s, i):
-    """It dropped as one piece and lies on the street with the van still on it."""
+    """It dropped as one piece, broke its back and lies on the street with the van still on it."""
     deck(s, cracks=8, lamps=False)
-    s.torn = True
+    X = lambda x: 15 - x if i else x
+    tear(s, 2, 13)
     b, r = below(s), s.rng
-    for z in range(16): s.clear(2 + r.choice((0, 0, 1)), 0, z, 13 - r.choice((0, 0, 1)), 6, z)
-    bars(s, 3, E); bars(s, 12, W)
-    top = {x: 4 if x < 7 else 3 if x < 11 else 2 for x in range(3, 13)}
-    for x, y in top.items():
-        for z in range(2, 14):
-            if (x < 5 and z > 11) or (x, z) in ((12, 2), (12, 3), (3, 2), (6, 13)): continue
-            rim = z in (2, 13)
-            b.fill(x, 1, z, x, y - 1, z, "highway_girder" if rim and y > 2 else "highway_soffit")
-            b.put(x, y, z, "weathered_concrete" if rim else f"{SLOPE}[facing=west]" if x in (7, 11) else r.choice(("asphalt_road", "road_cracked", "road_cracked")) if z != 7 else "road_line_yellow[facing=east]")
-            if rim and r.random() < .75: b.put(x, y + 1, z, f"highway_parapet[facing={N if z == 2 else S}]")
-    for z in range(5, 11): b.put(13, 1, z, f"{SLOPE}[facing=west]") if z != 8 else b.put(13, 1, z, stone(r, .5))
-    b.big(3, 5, 4, "kei_van", E); b.put(9, 4, 10, "traffic_cone"); b.put(8, 4, 4, weed(r)); b.put(10, 4, 5, stone(r, .4)); b.put(5, 5, 9, stone(r, .5)); b.put(12, 3, 9, weed(r))
-    mound(b, 4, 13, 2, 2); b.heap(2, 6, 1, .5); b.heap(14, 12, 1, .4); b.heap(8, 15, 1, .3); b.heap(10, 1, 1, .2)
-    b.put(1, 1, 1, "crate_stack"); b.put(14, 1, 2, "cardboard_boxes[facing=west]"); b.put(1, 1, 9, "traffic_barrier[facing=west]")
+    a = ragged(r, 2)
+    plate(s, [X(x) for x in range(3, 8)], lambda x: [z for z in range(2, 14) if 13 - z >= a[x] - 1], lambda x, z: 5 - (X(x) == 7) * .5, 2, (3, 7, 11), under=True)
+    plate(s, [X(x) for x in range(8, 14)], lambda x: [z for z in range(3, 15) if z - 3 >= a[x] - 1], lambda x, z: 4 - (X(x) - 8) * .5, 14, (4, 8, 12), under=True)
+    b.big((3, 9)[i], 5, 4, "kei_van", E); at(s, X(10), 3, 12, weed(r)); at(s, X(6), 5, 3, stone(r, .5)); at(s, X(8), 4, 11, "traffic_cone")
+    fan(b, X(2), 12, 3); fan(b, X(14), 6, 2, 1); fan(b, X(7), 0, 1, 1); fan(b, X(2), 3, 2, 2)
+    b.put(X(0), 1, 1, "crate_stack"); b.put(X(15), 1, 1, f"cardboard_boxes[facing={(W, E)[i]}]"); b.put(X(0), 1, 9, f"traffic_barrier[facing={(W, E)[i]}]")
 
 
 @highway("bridge", "", 1, 2)
@@ -356,7 +453,7 @@ def way_down(s, i):
 @highway("bridge", "", 1)
 def dry_place(s, i):
     """Where it never rained: huts of tin and tarpaulin against the pier, a fire, carts with all they had."""
-    deck(s, cracks=6)
+    deck(s, cracks=6, hatch=True)
     s.big(3, 2, 2, "kei_truck", E); s.big(9, 2, 10, "sedan_wreck", W); heap(s, 6, 10); litter(s)
     b = below(s)
     pier(b, 1, 11)

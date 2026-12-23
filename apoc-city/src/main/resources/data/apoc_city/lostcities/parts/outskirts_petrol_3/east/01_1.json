@@ -1,6 +1,6 @@
-{"xsize": 16, "zsize": 16, "meta": [{"key": "dontconnect", "boolean": true}],
+{"xsize": 16, "zsize": 16,
  "slices": [
-  ["    ḨḨḨḨḨ       ", "                ", "  tttttttt      ", "  tttttttt      ", "  tttttttt      ", "  tttttttt      ", "  tttttttt      ", "  tttttttt      ", "  tttttttt      ", "  ,,,,,,,,      ", "  ,      ,      ", " 9,      ,      ", "  ,      ,      ", "  ,      ,      ", "  ,      ,      ", "  ,,,,,,,,      "],
-  ["    ,,,,,       ", "                ", "  u      v      ", "  u      v      ", "  u      v      ", "  u      v      ", "  u wx   v      ", "  u yz   v      ", "  u      v      ", "  tttttttt      ", "  tttttttt      ", " 9tttttttt      ", "  tttttttt      ", "  tttttttt      ", "  tttttttt      ", "  tttttttt      "],
-  ["                ", "                ", "                ", "                ", "                ", "                ", "    ¡¢          ", "    £¤          ", "                ", "         v      ", "         v      ", "         v      ", "    {    v      ", "         v      ", "         v      ", "         v      "]
+  ["    ḻḻḻḻḻ       ", "                ", "  vvvvvvvv      ", "  vvvvvvvv      ", "  vvvvvvvv      ", "  vvvvvvvv      ", "  vvvvvvvv      ", "  vvvvvvvv      ", "  vvvvvvvv      ", "  ,,,,,,,,      ", "  ,      ,      ", " 9,      ,      ", "  ,      ,      ", "  ,      ,      ", "  ,      ,      ", "  ,,,,,,,,      "],
+  ["    ,,,,,       ", "                ", "  w      x      ", "  w      x      ", "  w      x      ", "  w      x      ", "  w yz   x      ", "  w {¡   x      ", "  w      x      ", "  vvvvvvvv      ", "  vvvvvvvv      ", " 9vvvvvvvv      ", "  vvvvvvvv      ", "  vvvvvvvv      ", "  vvvvvvvv      ", "  vvvvvvvv      "],
+  ["                ", "                ", "                ", "                ", "                ", "                ", "    £¤          ", "    ¥¦          ", "                ", "         x      ", "         x      ", "         x      ", "    ¢    x      ", "         x      ", "         x      ", "         x      "]
  ]}

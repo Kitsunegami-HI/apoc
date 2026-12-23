@@ -89,6 +89,7 @@ final class TestTown {
         return level;
     }
 
+
     private static ServerLevel make(MinecraftServer server, ResourceKey<Level> dimension) {
         RegistryAccess access = server.registryAccess();
         NoiseBasedChunkGenerator land = new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(access.registryOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)

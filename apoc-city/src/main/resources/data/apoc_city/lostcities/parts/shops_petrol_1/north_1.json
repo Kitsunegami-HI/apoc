@@ -1,5 +1,5 @@
-{"xsize": 16, "zsize": 16, "meta": [{"key": "dontconnect", "boolean": true}],
+{"xsize": 16, "zsize": 16,
  "slices": [
-  ["                ", "  vvvvvvvvvvvv  ", "  v          v  ", "  v          v  ", "  v          v  ", "  v          v  ", "  v          v  ", "  v          v  ", "  v          v  ", "?              ?", "I              I", "I              I", "I yz           I", "I {¡           I", "IIIIIIIII IIIIII", "                "],
-  ["                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "¢              ¢", "£              ¤", "£              ¤", "£ ¥¦           ¤", "£ §¨           ¤", "©©©©©©©©© ©©©©©©", "                "]
+  ["                ", "  wwwwwwwwwwww  ", "  w          w  ", "  w          w  ", "  w          w  ", "  w          w  ", "  w          w  ", "  w          w  ", "  w          w  ", "?              ?", "I              I", "I              I", "I z{           I", "I ¡¢           I", "IIIIIIIII IIIIII", "                "],
+  ["                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "£              £", "¤              ¥", "¤              ¥", "¤ ¦§           ¥", "¤ ¨©           ¥", "ªªªªªªªªª ªªªªªª", "                "]
  ]}

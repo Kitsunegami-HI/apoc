@@ -15,7 +15,11 @@ public final class Wayside {
 
     public static boolean free(WorldGenLevel level, ChunkCoord at) {
         if (KeepOff.here(level.getSeed(), at.chunkX(), at.chunkZ())) return false;
-        ChunkAccess chunk = level.getChunk(at.chunkX(), at.chunkZ());
+        return bare(level.getChunk(at.chunkX(), at.chunkZ()));
+    }
+
+    /** Whether nothing of the world's own is to be built on the ground of a chunk. */
+    public static boolean bare(ChunkAccess chunk) {
         return chunk.getAllReferences().entrySet().stream().noneMatch(e -> !e.getValue().isEmpty() && e.getKey().step() == GenerationStep.Decoration.SURFACE_STRUCTURES);
     }
 }

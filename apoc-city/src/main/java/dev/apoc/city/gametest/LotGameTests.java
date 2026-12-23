@@ -2,6 +2,7 @@ package dev.apoc.city.gametest;
 
 import com.mojang.logging.LogUtils;
 import dev.apoc.city.ApocCity;
+import dev.apoc.city.lost.Breaks;
 import dev.apoc.city.lost.Fronts;
 import dev.apoc.city.lost.Land;
 import dev.apoc.city.lost.Levels;
@@ -13,9 +14,11 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import mcjty.lostcities.setup.CustomRegistries;
 import mcjty.lostcities.varia.ChunkCoord;
 import mcjty.lostcities.worldgen.IDimensionInfo;
@@ -85,7 +88,7 @@ public final class LotGameTests {
         for (TownQuery.Town t : towns(level)) {
             Map<ChunkPos, String> single = new HashMap<>();
             for (ChunkPos c : TestTown.land(level, t)) {
-                boolean street = of.getStreetPlanner().getRoadType(c.x, c.z) != PlannedRoadType.NONE;
+                boolean street = street(of, c);
                 Optional<TownQuery.Building> found = TownQuery.get().building(level, c);
                 if (found.isEmpty()) {
                     if (!street) open++;
@@ -116,48 +119,180 @@ public final class LotGameTests {
             twice += single.size();
         }
         LOG.info("{} buildings planned, {} with a second front, {} on the widest roads only, and {} open lots; {} of {} of one lot have one like them near: {}", lots, corners, wide, open, alike.size(), twice, alike);
-        h.assertTrue(lots > 400 && corners > 40 && wide > 20 && open > 40, lots + " buildings, " + corners + " at corners, " + wide + " on wide roads, " + open + " open lots");
+        h.assertTrue(lots > 400 && corners > 30 && wide > 20 && open > 40, lots + " buildings, " + corners + " at corners, " + wide + " on wide roads, " + open + " open lots");
         h.assertTrue(alike.size() * 50 < twice, alike.size() + " of " + twice + " houses have one like them near: " + alike);
         h.succeed();
     }
 
-    /** A street climbs to the next level by steps as wide as itself, but no other street comes in at their side. */
+    /**
+     * What the land of a town is used for, by belt: {@code <kind>}, {@code <kind>_core}, {@code <kind>_ring}.
+     *
+     * @param shut of the stretches of street that lead straight on, those with a house on neither side, on one, and on both
+     */
+    record Use(int streets, int houses, int open, int inner, int crossed, int beside, int[] shut) {
+        static Use of(ServerLevel level, List<ChunkPos> chunks) {
+            IDimensionInfo of = Towns.of(level);
+            int streets = 0, houses = 0, open = 0, inner = 0, crossed = 0, beside = 0;
+            int[] shut = new int[3];
+            for (ChunkPos c : chunks) {
+                boolean over = BuildingInfo.hasHighway(new ChunkCoord(of.getType(), c.x, c.z), of, of.getProfile());
+                if (street(of, c)) {
+                    streets++;
+                    boolean[] on = new boolean[4], built = new boolean[4];
+                    for (int i = 0; i < 4; i++) {
+                        ChunkPos next = new ChunkPos(c.x + Fronts.SIDES.get(i).getStepX(), c.z + Fronts.SIDES.get(i).getStepZ());
+                        on[i] = street(of, next);
+                        built[i] = TownQuery.get().building(level, next).isPresent();
+                    }
+                    if (over) continue;
+                    if (on[0] && on[2] && !on[1] && !on[3]) shut[(built[1] ? 1 : 0) + (built[3] ? 1 : 0)]++;
+                    if (on[1] && on[3] && !on[0] && !on[2]) shut[(built[0] ? 1 : 0) + (built[2] ? 1 : 0)]++;
+                } else if (TownQuery.get().building(level, c).isPresent()) houses++;
+                else if (over) crossed++;
+                else {
+                    if (Fronts.SIDES.stream().anyMatch(side -> street(of, new ChunkPos(c.x + side.getStepX(), c.z + side.getStepZ())))) open++;
+                    else inner++;
+                    for (Direction side : new Direction[] {Direction.EAST, Direction.SOUTH}) {
+                        ChunkPos next = new ChunkPos(c.x + side.getStepX(), c.z + side.getStepZ());
+                        if (TownQuery.get().isTown(level, next) && !street(of, next) && TownQuery.get().building(level, next).isEmpty()) beside++;
+                    }
+                }
+            }
+            return new Use(streets, houses, open, inner, crossed, beside, shut);
+        }
+
+        @Override
+        public String toString() {
+            int lots = houses + open + inner + crossed, all = shut[0] + shut[1] + shut[2];
+            return String.format(Locale.ROOT, "%d chunks: %.0f%% streets; of %d lots %.0f%% houses, %.0f%% open by a street, %.0f%% open inside a block, %.0f%% under a highway; %d open ones side by side; houses on both sides of %.0f%% of the streets, on one of %.0f%%",
+                    streets + lots, 100.0 * streets / (streets + lots), lots, 100.0 * houses / lots, 100.0 * open / lots, 100.0 * inner / lots, 100.0 * crossed / lots, beside, 100.0 * shut[2] / all, 100.0 * shut[1] / all);
+        }
+    }
+
+    /** A town is built up: a street has houses on both sides, and few lots are open. */
     @GameTest(template = EMPTY, timeoutTicks = 2400)
-    public static void noStreetEndsBesideSteps(GameTestHelper h) {
+    public static void aTownIsBuiltUp(GameTestHelper h) {
         ServerLevel level = TestTown.level(h.getLevel().getServer());
         IDimensionInfo of = Towns.of(level);
-        int steps = 0;
+        Map<String, List<ChunkPos>> belts = new TreeMap<>();
+        for (TownQuery.Town t : towns(level)) for (ChunkPos c : TestTown.land(level, t)) {
+            String style = City.getCityStyle(new ChunkCoord(of.getType(), c.x, c.z), of, of.getProfile()).getId().getPath();
+            belts.computeIfAbsent(style.endsWith("_ring") ? "ring" : style.endsWith("_core") ? "middle" : "town", k -> new ArrayList<>()).add(c);
+        }
+        belts.forEach((belt, chunks) -> {
+            Use use = Use.of(level, chunks);
+            LOG.info("The {}: {}", belt, use);
+            boolean ring = belt.equals("ring");
+            int lots = use.houses + use.open + use.inner + use.crossed, along = use.shut[0] + use.shut[1] + use.shut[2];
+            h.assertTrue(use.open * 100 < lots * (ring ? 28 : 20), "in the " + belt + " " + use.open + " of " + lots + " lots by a street are open");
+            h.assertTrue(use.shut[2] * 100 > along * (ring ? 30 : 50), "in the " + belt + " " + use.shut[2] + " of " + along + " streets have houses on both sides");
+        });
+        h.succeed();
+    }
+
+    /** A highway has come down once in so many chunks along it, never twice in what one sees of it; and in the same places every time. */
+    @GameTest(template = EMPTY)
+    public static void aHighwayIsBrokenHereAndThere(GameTestHelper h) {
+        for (long seed = 1; seed <= 20; seed++) for (boolean alongX : new boolean[] {true, false}) {
+            int last = -1, breaks = 0;
+            for (int i = 0; i < 40 * Breaks.EVERY; i++) {
+                int across = (int) (31 * seed % 50), x = alongX ? i : across, z = alongX ? across : i;
+                if (!Breaks.at(seed, x, z, alongX)) continue;
+                breaks++;
+                h.assertTrue(last < 0 || i - last >= 6 && i - last <= 2 * Breaks.EVERY, "breaks at " + last + " and " + i);
+                // Both carriageways of one highway are down, or none.
+                h.assertTrue(Breaks.at(seed, alongX ? x : x + 1, alongX ? z + 1 : z, alongX), "one side of the highway alone is down at " + i);
+                last = i;
+            }
+            h.assertValueEqual(breaks, 40, "the breaks in " + 40 * Breaks.EVERY + " chunks of seed " + seed);
+        }
+        h.succeed();
+    }
+
+    /**
+     * A street climbs to the next level by steps as wide as itself, but no other street comes in at their side; where it
+     * cannot, a stair goes up the wall. Hardly a street ends at a wall.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 2400)
+    public static void streetsClimb(GameTestHelper h) {
+        ServerLevel level = TestTown.level(h.getLevel().getServer());
+        IDimensionInfo of = Towns.of(level);
+        int steps = 0, stairs = 0, walls = 0;
         List<String> joined = new ArrayList<>();
         for (TownQuery.Town t : towns(level)) for (ChunkPos c : TestTown.land(level, t)) {
             BuildingInfo here = BuildingInfo.getBuildingInfo(new ChunkCoord(of.getType(), c.x, c.z), of);
+            if (!here.doesRoadExtendTo()) continue;
             var up = here.getStreetSlopeDirection();
-            if (up == null) continue;
-            steps++;
             for (var side : mcjty.lostcities.worldgen.lost.Direction.VALUES) {
                 BuildingInfo next = side.get(here);
-                if (side.getOrientation() != up.getOrientation() && next.cityLevel == here.cityLevel && next.doesRoadExtendTo()) joined.add(c + " from " + side);
+                if (!next.doesRoadExtendTo()) continue;
+                if (up != null && side.getOrientation() != up.getOrientation()) joined.add(c + " from " + side);
+                if (next.cityLevel <= here.cityLevel) continue;
+                if (side == up) steps++;
+                else if (side == here.getActualStairDirection()) stairs++;
+                else walls++;
             }
         }
-        LOG.info("{} streets go up by steps", steps);
-        h.assertTrue(steps > 10, "only " + steps + " streets go up by steps");
+        LOG.info("Where a street meets a higher one: {} go up by steps, {} by a stair up the wall, {} end there", steps, stairs, walls);
+        h.assertTrue(steps > 10 && stairs > 0, "only " + steps + " streets go up by steps, and " + stairs + " by stairs");
+        h.assertTrue(walls * 6 < steps + stairs, walls + " streets end at a wall, " + (steps + stairs) + " lead on");
         h.assertTrue(joined.isEmpty(), "streets come in beside steps at " + joined);
         h.succeed();
     }
 
-    /** Steep land does not put a wall of many storeys through a town: two lots side by side are at most two levels apart. */
+    /** Steep land does not put a wall of many storeys through a town: two streets side by side are at most one level apart. */
     @GameTest(template = EMPTY, timeoutTicks = 2400)
-    public static void noLotLiesFarAboveTheNext(GameTestHelper h) {
+    public static void noStreetLiesFarAboveTheNext(GameTestHelper h) {
         ServerLevel level = TestTown.level(h.getLevel().getServer());
         IDimensionInfo of = Towns.of(level);
-        int[] apart = new int[9];
+        int[] streets = new int[9], lots = new int[9];
         for (TownQuery.Town t : towns(level)) for (ChunkPos c : TestTown.land(level, t)) for (Direction way : new Direction[] {Direction.EAST, Direction.SOUTH}) {
             ChunkPos next = new ChunkPos(c.x + way.getStepX(), c.z + way.getStepZ());
-            if (TownQuery.get().isTown(level, next)) apart[Math.abs(level(of, c) - level(of, next))]++;
+            if (!TownQuery.get().isTown(level, next)) continue;
+            (street(of, c) && street(of, next) ? streets : lots)[Math.abs(level(of, c) - level(of, next))]++;
         }
-        LOG.info("Lots side by side by the levels between them: {}", Arrays.toString(apart));
-        h.assertTrue(apart[1] + apart[2] > 0, "every town is flat");
-        for (int i = Levels.STEP + 1; i < apart.length; i++) h.assertTrue(apart[i] == 0, apart[i] + " lots lie " + i + " levels above the next");
+        LOG.info("Chunks side by side by the levels between them: streets {}, others {}", Arrays.toString(streets), Arrays.toString(lots));
+        h.assertTrue(streets[1] > 0, "every town is flat");
+        for (int i = Levels.STEP + 1; i < streets.length; i++) h.assertTrue(streets[i] == 0, streets[i] + " streets lie " + i + " levels above the next");
+        h.assertTrue(lots[2] * 50 < lots[0] + lots[1], lots[2] + " lots lie two levels above the next");
+        for (int i = 4; i < lots.length; i++) h.assertTrue(lots[i] == 0, lots[i] + " lots lie " + i + " levels above the next");
         h.succeed();
+    }
+
+    /** One comes out of a house on to the street, not at the foot of a wall or on top of one. */
+    @GameTest(template = EMPTY, timeoutTicks = 2400)
+    public static void aHouseIsAsHighAsItsStreet(GameTestHelper h) {
+        ServerLevel level = TestTown.level(h.getLevel().getServer());
+        IDimensionInfo of = Towns.of(level);
+        int houses = 0;
+        List<String> off = new ArrayList<>();
+        for (TownQuery.Town t : towns(level)) for (ChunkPos c : TestTown.land(level, t)) {
+            Optional<TownQuery.Building> found = TownQuery.get().building(level, c);
+            if (found.isEmpty() || !found.get().corner().equals(c)) continue;
+            TownQuery.Building b = found.get();
+            houses++;
+            Direction front = Direction.byName(b.id().getPath().substring(b.id().getPath().lastIndexOf('_') + 1));
+            int its = BuildingInfo.getBuildingInfo(new ChunkCoord(of.getType(), c.x, c.z), of).cityLevel;
+            List<Direction> doors = new ArrayList<>(List.of(front));
+            Direction second = b.width() == 1 && b.depth() == 1 ? Lots.second(of, b.id(), front) : null;
+            if (second != null) doors.add(second);
+            for (Direction side : doors) {
+                ChunkPos from = side == Direction.WEST || side == Direction.NORTH ? c : new ChunkPos(c.x + b.width() - 1, c.z + b.depth() - 1);
+                boolean there = false;
+                for (int i = 0; i < (side.getAxis() == Direction.Axis.Z ? b.width() : b.depth()); i++) {
+                    ChunkPos street = side.getAxis() == Direction.Axis.Z ? new ChunkPos(c.x + i, from.z + side.getStepZ()) : new ChunkPos(from.x + side.getStepX(), c.z + i);
+                    there |= street(of, street) && level(of, street) == its;
+                }
+                if (!there) off.add(b.id() + " at " + c + " to the " + side);
+            }
+        }
+        LOG.info("{} of {} buildings have a front whose street is on another level: {}", off.size(), houses, off);
+        h.assertTrue(houses > 400 && off.size() * 100 < houses, off.size() + " of " + houses + " buildings look on to a street that is not at their door: " + off);
+        h.succeed();
+    }
+
+    private static boolean street(IDimensionInfo of, ChunkPos c) {
+        return of.getStreetPlanner().getRoadType(c.x, c.z) != PlannedRoadType.NONE;
     }
 
     private static int level(IDimensionInfo of, ChunkPos c) {

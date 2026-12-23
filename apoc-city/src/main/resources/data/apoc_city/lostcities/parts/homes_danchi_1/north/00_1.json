@@ -1,4 +1,4 @@
-{"xsize": 16, "zsize": 16, "meta": [{"key": "dontconnect", "boolean": true}],
+{"xsize": 16, "zsize": 16,
  "slices": [
   ["                ", "                ", "                ", "                ", "AE EENN  AAE CEA", "A     A  A     A", "A     c  c     A", "A     A  A     A", "N     A LA     A", "N     A**A     A", "A     AAAA     A", "A     A  A     A", "z     A        A", "N     A  A     A", "NAhAhAAA{AAeAeAA", "     Z    Z     "],
   ["                ", "                ", "                ", "                ", "AAAANNNAAAAAAAAA", "A     A  A     A", "A     A  A     A", "N     A  A     A", "N     Ak A     A", "N     A  A     A", "AjjjjjAAAAjjjjjA", "A     A  A     A", "N     A  A     A", "N     A  A     A", "NAhAAAAAAAAAAeAA", "     Z    Z     "],

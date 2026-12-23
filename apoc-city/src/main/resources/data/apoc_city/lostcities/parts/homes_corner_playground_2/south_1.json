@@ -1,4 +1,4 @@
-{"xsize": 16, "zsize": 16, "meta": [{"key": "dontconnect", "boolean": true}],
+{"xsize": 16, "zsize": 16,
  "slices": [
   ["                ", " .cc            ", "cccc            ", " ccc            ", "                ", "                ", "  s s           ", "  sss           ", " .ssss          ", "  sss       b   ", "   s       bbbb ", "          bbbbbb", "          bbbbbb", "         bbbbb. ", "          bbbbb ", "            b   "],
   [" ccc            ", "c.ccc           ", "ccccc           ", "cccc            ", "  cc            ", " ssss           ", " sssss          ", " sssss          ", " .ssss          ", " sssss     bb   ", " sssss    bbbbbb", "  ss     bbbbbbb", "         bbbbbbb", "         bbbbb.b", "          bbbbb ", "           bbbb "],

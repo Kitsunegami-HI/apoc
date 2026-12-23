@@ -39,6 +39,38 @@
       "chance": 1.0,
       "patch": 6,
       "fill": 0.9
+    },
+    "scrub": {
+      "trunk": {"Name": "apoc_facility:town_trunk"},
+      "leaves": [
+        {"Name": "apoc_facility:town_leaves"},
+        {"Name": "apoc_facility:town_leaves"},
+        {"Name": "apoc_facility:town_leaves"},
+        {"Name": "apoc_facility:town_leaves_withered"}
+      ],
+      "chance": 0.35,
+      "patch": 14,
+      "fill": 0.05
+    },
+    "shore": {
+      "bed": {"Name": "minecraft:andesite"},
+      "on": [
+        {
+          "block": "apoc_facility:tetrapod",
+          "any": ["facing"],
+          "cells": [{"part": "0"}, {"part": "1"}, {"part": "2"}, {"part": "3"}, {"part": "4"}, {"part": "5"}, {"part": "6"}, {"part": "7"}],
+          "at": [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]]
+        }
+      ],
+      "chance": 0.6,
+      "patch": 12
+    },
+    "ways": {
+      "road": {"Name": "apoc_facility:asphalt_road"},
+      "track": {"Name": "apoc_facility:road_gravel_shoulder"},
+      "half": {"Name": "apoc_facility:asphalt_slab"},
+      "slip": {"Name": "apoc_facility:weathered_concrete"},
+      "slip_half": {"Name": "apoc_facility:weathered_concrete_slab"}
     }
   }
 }

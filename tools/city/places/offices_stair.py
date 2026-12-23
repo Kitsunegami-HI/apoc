@@ -63,9 +63,12 @@ def tower(p, n):
         y = 6 * k
         p.fill(11, y, 11, 12, y, 12, "metal_catwalk")
         for x in (11, 12): p.back(x, y + 1, 12, S, "catwalk_railing")
+    # four posts, and mesh as high as a rail at each landing: closed all the way up it hides the stairs, and the street from them
     for y in range(1, 6 * n + 3):
-        for z in range(6, 13): p.put(13, y, z, "wire_mesh_fence") if y > 2 or z < 10 else None
-        for x in (11, 12): p.put(x, y, 6, "wire_mesh_fence")
+        for x, z in ((13, 6), (13, 9), (13, 12), (11, 6)): p.put(x, y, z, "steel_post") if y > 2 or z < 10 else None
+        if y % 3 != 1 or y == 1: continue
+        for z in (7, 8, 10, 11): p.put(13, y, z, "wire_mesh_fence")
+        p.put(12, y, 6, "wire_mesh_fence")
     p.note("float", 11, 6, 6, 13, 6 * n + 3, 13)
 
 
