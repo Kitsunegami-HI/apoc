@@ -101,9 +101,9 @@ def wooden_footbridge(k):
                 if side > 0 and j == 2 and not low:                     # this length has come off its post and lies with its end on the boards
                     q = np.array((36.5, high(77) + 1.4, 78.5))
                 elif side > 0 and j == 2: continue
-                over = (q - p) / np.linalg.norm(q - p) * 1.6
+                over = (q - p) / np.linalg.norm(q - p) * 1.1   # its ends are within the posts
                 bow = (p + q) / 2 + (0, .5 if not low else .2, 0)
-                s.tube([p - over, bow, q + over], thick, 'bridgerail', sides=4 if low else 5)
+                s.tube([p - over, bow, q + over], thick + .1 * (j % 2), 'bridgerail', sides=4 if low else 5)
 
     def beard(key, thick: float):
         """Moss that hangs from an edge in tufts, long ones and short ones."""
