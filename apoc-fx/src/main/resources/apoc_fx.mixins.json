@@ -5,12 +5,15 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [],
   "client": [
+    "BiomeMixin",
     "CameraMixin",
     "ClientPacketListenerMixin",
     "CompositeRenderTypeAccess",
     "CompositeStateAccess",
     "EntityRenderDispatcherMixin",
+    "FoliageColorMixin",
     "GameRendererMixin",
+    "GrassColorMixin",
     "ItemRendererMixin",
     "LevelRendererMixin",
     "TextureStateAccess"
