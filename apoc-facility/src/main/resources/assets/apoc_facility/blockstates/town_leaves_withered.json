@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "": [
+      {"model": "apoc_facility:block/town_leaves_withered_0"},
+      {"model": "apoc_facility:block/town_leaves_withered_1"},
+      {"model": "apoc_facility:block/town_leaves_withered_2"},
+      {"model": "apoc_facility:block/town_leaves_withered_3"}
+    ]
+  }
+}
