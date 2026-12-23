@@ -19,6 +19,8 @@ _BOXES = _facts["boxes"]
 _QUIET = {"waterlogged": {"true", "false"}, "powered": {"true", "false"}, "persistent": {"true", "false"},
           "distance": set("1234567"), "level": set("012345678"), "age": {str(i) for i in range(26)},
           "live": {"true", "false"}, "occupied": {"true", "false"}, "triggered": {"true", "false"}}
+TALL = {"pachinko_machine", "vending_machine", "display_cooler"}      # two high, a `half` each: the canvas sets the upper one by itself
+LEAVES = {"town_leaves", "town_leaves_pine", "town_leaves_withered", "garden_hedge"}
 CROSS = {"up", "down"}
 
 
@@ -122,7 +124,7 @@ def clean(state):
         props["half"] = "bottom" if "bottom" in known["half"] else "lower"
     if "type" in known and "type" not in props and "bottom" in known["type"]:
         props["type"] = "bottom"
-    if "persistent" in props or block.endswith("_leaves"):
+    if block.startswith("minecraft:") and block.endswith("_leaves"):
         props["persistent"] = "true"
     return join(block, props)
 
@@ -156,6 +158,12 @@ def facing(state, side):
     return join(block, {**props, "facing": side}) if "facing" in (states_of(block) or {}) else state
 
 
+def upper(what):
+    """The other half of a block two high, if `what` names one and says nothing of halves; None for all else."""
+    block, props = split(what)
+    return join(block, {**props, "half": "upper"}) if block.split(":")[1] in TALL and "half" not in props else None
+
+
 def block_of(state):
     return split(state)[0]
 
@@ -175,6 +183,22 @@ def _turn_box(b, quarter):
 def _shape_file(name):
     p = f"{ASSETS['apoc_facility']}/shapes/{name}.json"
     return json.load(open(p, encoding="utf-8")) if os.path.exists(p) else None
+
+
+def _drawn(data, props):
+    """The boxes of a shape file for a state: of the keys that fit it the one that says most, as the game takes them; and whether they are still to
+    be turned, which those are not that name a facing or an axis."""
+    said = lambda key: dict(e.split("=") for e in key.split(",")) if key else {}
+    fit = [k for k in data if all(props.get(a) == b for a, b in said(k).items())]
+    best = max(fit, key=lambda k: len(said(k)), default=None)
+    return (None, True) if best is None else (data[best], not {"facing", "axis"} & set(said(best)))
+
+
+def _lay(b, axis):
+    """A box of an upright post, laid along x or z."""
+    x0, y0, z0, x1, y1, z1 = b
+    b = (x0, z0, 16 - y1, x1, z1, 16 - y0)
+    return b if axis == "z" else _turn_box(b, 1)
 
 
 FULL = ((0, 0, 0, 16, 16, 16),)
@@ -200,9 +224,12 @@ def boxes(state):
         if name.endswith("_wall") and name == "weathered_concrete_wall":
             return _arms(props, 4, 24, post=True)
         data = _shape_file(name)
+        if name == "wall_number": return ()
         if data is not None:
-            got = next((v for k, v in data.items() if k and all(props.get(e.split("=")[0]) == e.split("=")[1] for e in k.split(","))), data.get(""))
+            got, turn = _drawn(data, props)
             got = got if got is not None else FULL
+            if not turn: return tuple(tuple(b) for b in got)
+            if props.get("axis") in ("x", "z"): got = [_lay(b, props["axis"]) for b in got]
         elif name in _BOXES:
             got = _BOXES[name]
             if got == "pane":
@@ -278,7 +305,7 @@ def is_full(state):
     if boxes(state) != FULL:
         return False
     name = short(state)
-    return not (name.endswith(("_leaves", "glass")) or name in BIG)
+    return not (name.endswith(("_leaves", "glass")) or name in LEAVES or name in BIG or name in TALL)
 
 
 @functools.lru_cache(None)
@@ -346,11 +373,12 @@ FLOOR = set("""office_desk swivel_chair cubicle_partition photocopier paper_box_
  street_bench traffic_cone trash_bags trash_cage planter bus_shelter_seat bicycle kei_car kei_van kei_truck army_truck bus_wreck sedan_wreck
  box_truck_wreck ambulance forklift_wreck drink_machine_red drink_machine_white drink_machine_blue fuel_pump phone_booth price_sign guard_booth
  guardrail guard_pipe moss_carpet_patch leaf_litter weeds silver_grass shrub concrete_rubble rebar_burst broken_slab roof_debris wood_debris
- cash_register_counter vending_machine display_cooler chest_freezer reception_counter supermarket_shelf hardware_shelf clothing_rack oil_drum
+ cash_register_counter vending_machine display_cooler pachinko_machine garden_hedge chest_freezer reception_counter supermarket_shelf hardware_shelf clothing_rack oil_drum
  jersey_barrier sandbag traffic_barrier tall_locker_bottom steel_footlocker steel_wardrobe crew_locker medical_file_cabinet commercial_safe
  highway_parapet stencil_decal rust_stain_decal scattered_papers broken_glass_debris spawn_marker""".split())
 CEILING = set("lantern_red ivy_hanging high_bay_lamp industrial_lamp mall_ceiling_light cleanroom_light_panel".split())
 WALL = set("""awning_red awning_green awning_blue downpipe wall_vent gas_meter electric_meter mailbox_bank window_box_ac caged_ladder noren
  shop_sign_cleaning shop_sign_izakaya shop_sign_books shop_sign_pharmacy shop_sign_ramen shop_sign_liquor shop_sign_electric shop_sign_cafe
- shop_sign_conbini shop_sign_gas cornice concrete_pilaster exit_sign security_camera electric_breaker""".split())
+ shop_sign_conbini shop_sign_gas shop_sign_barber shop_sign_bath shop_sign_butcher shop_sign_clothes shop_sign_greengrocer shop_sign_ironmonger
+ barber_pole wall_number cornice concrete_pilaster exit_sign security_camera electric_breaker""".split())
 

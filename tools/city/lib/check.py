@@ -5,7 +5,8 @@ from .canvas import STOREY, Look, turned_xz
 from .walk import DROP, ENEMY, JUMP, PLAYER, SUB, UP, Ground, Walk, groups
 
 MOST_A_LOT, FEWEST_A_LOT = 12, 2
-OUT_OF_PLACE = re.compile(r"^(white|light_gray|gray|black)_concrete$|quartz|^iron_bars$|^glass(_pane)?$|_stained_glass|diamond|gold_block|purpur|prismarine")
+OUT_OF_PLACE = re.compile(r"^(white|light_gray|gray|black)_concrete$|quartz|^iron_bars$|^glass(_pane)?$|_stained_glass|diamond|gold_block|purpur|prismarine"
+                          r"|^(dark_)?oak_|^spruce_|^birch_|^stripped_|^grass_block$|^(coarse_)?dirt$|^mud$|^soul_soil$|^coal_block$|terracotta|blackstone|basalt|^cobblestone|stone_brick")
 FLOOR, CEILING, WALL = B.FLOOR, B.CEILING, B.WALL
 
 
@@ -39,7 +40,8 @@ def things(c, r):
                     got = c.get(*at)
                     if got is None or B.block_of(got) != block or B.split(got)[1].get("part", "0") != str(q) or B.split(got)[1]["facing"] != p["facing"]:
                         r.error(f"{name} at {ox},{oy},{oz} lacks its cell {at} (there: {got})"); break
-            elif p.get("half") in ("lower", "upper") and "hinge" in p:
+            elif p.get("half") in ("lower", "upper"):
+                if len(l.options) > 1: r.error(f"{name} at {x},{y},{z} is one of several looks: the halves would not agree"); continue
                 other = c.get(x, y + (1 if p["half"] == "lower" else -1), z)
                 want = B.join(block, {**p, "half": "upper" if p["half"] == "lower" else "lower"})
                 if other != want: r.error(f"half a {name} at {x},{y},{z}: over or under it is {other}")
@@ -59,7 +61,7 @@ def holds(c, r):
         if name == "rebar_burst" and p["facing"] in B.STEP:         # iron that sticks out of the edge of a slab
             dx, dz = B.STEP[B.opposite(p["facing"])]
             if full(x + dx, y, z + dz): continue
-        if name in FLOOR:
+        if name in FLOOR and p.get("half") != "upper":
             part = int(p.get("part", 0)); w, h, d = B.BIG.get(name, (1, 1, 1))
             if part // w % h == 0:
                 under = c.get(x, y - 1, z)

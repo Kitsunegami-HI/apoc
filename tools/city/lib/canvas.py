@@ -81,6 +81,7 @@ class Canvas:
             self.cells.pop((x, y, z), None)
         elif over or (x, y, z) not in self.cells:
             self.cells[x, y, z] = look(what)
+            if isinstance(what, str) and (top := B.upper(what)): self.put(x, y + 1, z, top, over)
 
     def get(self, x, y, z):
         c = self.cells.get((x, y, z))
@@ -209,7 +210,7 @@ class Canvas:
         self.fill(x0, y, z0, x1, y, z1, what)
 
     # ---- ways up ------------------------------------------------------------------------------------------------------------------
-    def stairs(self, x, y, z, toward=N, steps=6, wide=1, block="spruce_stairs", under=None, head=3):
+    def stairs(self, x, y, z, toward=N, steps=6, wide=1, block="town_wood_stairs", under=None, head=3):
         """A straight flight from the cell (x, y, z), rising `toward`, one up for each one on. What is over it is cleared.
         `wide` runs to the right of who goes up. From a floor to the next it takes 6 steps: from y 1 to 6."""
         dx, dz = B.STEP[toward]
@@ -222,7 +223,7 @@ class Canvas:
                 if under:
                     for k in range(y, cy): self.put(cx, k, cz, under)
 
-    def stairs_u(self, x, y, z, toward=N, turn=E, block="spruce_stairs", landing="spruce_planks", under=None, wide=1):
+    def stairs_u(self, x, y, z, toward=N, turn=E, block="town_wood_stairs", landing="town_wood_siding", under=None, wide=1):
         """A flight that turns: 3 up `toward`, a landing, 3 up back beside it on the side `turn`. It takes 4 cells on by 2 across
         (times `wide`), and comes out where it began, one floor up."""
         dx, dz = B.STEP[toward]
@@ -345,7 +346,7 @@ class Canvas:
                 if (name in B.WALL or name in ("balcony_railing", "balcony_panel", "concrete_canopy")) and not (name in B.BIG and part != 1):
                     dx, dz = B.STEP[B.opposite(p["facing"])] if name in B.WALL else (0, 0)
                     if name in B.WALL and 0 <= x + dx < self.w and 0 <= z + dz < self.d and (x + dx, y, z + dz) not in self.cells: gone.add((x, y, z))
-                if "hinge" in p and p["half"] == "lower" and (x, y - 1, z) not in self.cells: gone.add((x, y, z))
+                if p.get("half") == "lower" and (x, y - 1, z) not in self.cells: gone.add((x, y, z))
             seen = {c for c in self.cells if c[1] == 0}
             q = list(seen)
             while q:
@@ -435,7 +436,7 @@ def _attaches(state):
     """Whether a fence reaches out to it: to all but air, leaves and a few more, whatever its shape."""
     if state is None: return False
     n = B.short(state)
-    return not (n.endswith("_leaves") or n in ("pumpkin", "carved_pumpkin", "jack_o_lantern", "melon", "barrier") or n.endswith("shulker_box"))
+    return not (n.endswith("_leaves") or n in B.LEAVES or n in ("pumpkin", "carved_pumpkin", "jack_o_lantern", "melon", "barrier") or n.endswith("shulker_box"))
 
 
 def _stair_shape(cells, x, y, z, p):
