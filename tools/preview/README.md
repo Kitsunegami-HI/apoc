@@ -7,7 +7,7 @@
 
 它是预览，不是游戏。定稿以游戏里的截图为准；这些地方和游戏不一样：
 
-- **原版方块的颜色不是游戏里的。** 游戏加载时把原版和超多生物群系的方块调灰（世界调色），预览照原图画，草、树叶、水用固定的颜色。一张图里可以写 `grass`、`leaves` 改：`"grass": "949c71", "leaves": "849367"` 接近平原调过以后的样子（按调色规则算的；不带 `#`）。原版和我们的方块放在一起合不合，进游戏看；调色的规则写在哪、怎么加，见 [tools/art/KIT.md](../art/KIT.md) 的“世界调色”。
+- **原版方块的颜色不是游戏里的。** 游戏加载时把原版的方块调灰（世界调色），预览照原图画，草、树叶、水用固定的颜色。一张图里可以写 `grass`、`leaves` 改：`"grass": "949c71", "leaves": "849367"` 接近平原调过以后的样子（按调色规则算的；不带 `#`）。原版和我们的方块放在一起合不合，进游戏看；调色的规则写在哪、怎么加，见 [tools/art/KIT.md](../art/KIT.md) 的“世界调色”。
 - **随机的样子只画第一个**，`audit`、`clashes`、`openings` 也只查第一个。看全部见下面“随机的样子”。
 - 伸出方块的面、斜着盖在方块上的面，游戏里可能发黑；透明薄图上的细线，远处会变黑。预览里都是好的。
 - 方块实体自己画的东西（箱子、告示牌、炮塔）用一个方盒代替；光照是简单的漫延；没有光影包和天色；物品图标不画。
@@ -16,15 +16,45 @@
 bash tools/preview/preview.sh <任务.json>
 ```
 
-要有 JDK，和 Gradle 缓存里的原版客户端（构建过一次就有）。任务文件里的路径写 `C:/...`。
+要有 JDK，和 Gradle 缓存里的原版客户端（构建过一次就有）。任务文件里的路径写 `C:/…`，或从当前文件夹算起；`/c/…`、`/tmp/…` 不认。第一次跑、改过源文件以后会先编译，类放在 `$TMPDIR/apoc-preview`，没设 `TMPDIR` 就是 `/tmp/apoc-preview`。
+
+## 方块图册
+
+`apoc_facility` 的每种方块长什么样，在 `docs/art/blocks/`，点开是原大：
+
+| 图 | 里面有 | 图 | 里面有 |
+| --- | --- | --- | --- |
+| [ground](../../docs/art/blocks/ground.jpg) | 路、人行道、土、屋里和码头的地、楼梯 | [broken](../../docs/art/blocks/broken.jpg) | 碎石碎料，裂缝、弹孔、血迹 |
+| [walls](../../docs/art/blocks/walls.jpg) | 外墙、内墙、破墙、布墙 | [home](../../docs/art/blocks/home.jpg) | 家里的家具 |
+| [roofs](../../docs/art/blocks/roofs.jpg) | 屋顶、天花板、梁柱、收口、栏杆，墙外和楼顶的设备 | [shop](../../docs/art/blocks/shop.jpg) | 货架、柜台，吃喝、理发、弹珠店 |
+| [doors](../../docs/art/blocks/doors.jpg) | 门、卷帘、窗、玻璃、帘 | [office](../../docs/art/blocks/office.jpg) | 办公室、仓库 |
+| [signs](../../docs/art/blocks/signs.jpg) | 招牌、路牌、墙上的广告和数字，各写着什么 | [medical](../../docs/art/blocks/medical.jpg) | 医院、实验室、战地医院 |
+| [street](../../docs/art/blocks/street.jpg) | 电线杆、护栏、贩卖机、垃圾、铁路 | [military](../../docs/art/blocks/military.jpg) | 工事、武器、营房、通讯、门禁 |
+| [vehicles](../../docs/art/blocks/vehicles.jpg) | 车、船 | [industry](../../docs/art/blocks/industry.jpg) | 集装箱、码头、船、机房、管道 |
+| [plants](../../docs/art/blocks/plants.jpg) | 树、藤、草，枯木 | [lamps](../../docs/art/blocks/lamps.jpg) | 灯 |
+
+- 都是 `facing=north`（楼梯是 `south`，好看见踏面），从东北边看；多格的、两格高的画整件，会连起来的画一排，挂墙的有墙，吊着的从下往上看。背景上一小格是一格方块。
+- 蓝字是状态的值，照抄就能用。朝向、门的左右、多格的第几格这类由摆的位置定，不列。
+- 粗字是编号，下面是中文名、大小（宽×高×深）。“随机 3 种”由游戏按位置挑，不能指定：单件的最多画四种，成排成片的混在一张里，少见的（破砖、掉了的吊顶）只摆一格。
+
+重画，全部约一分半，只画几页就在后面写页名（`signs street`）：
+
+```
+cd tools/art
+uv run python -X utf8 ../preview/catalogue.py
+```
+
+**新方块要在 `catalogue.py` 开头的 `PAGES` 里放进一页**，漏了、重了它就停下来列出名字。只查不画：`python -X utf8 tools/preview/catalogue.py --check`，不用装东西。大小、贴墙还是吊顶、几个连成一排，它自己从 Java、`openings.json` 和模型里读；读不出来的写进 `PAGES` 后面的表，比如和什么摆在一起（`LAID`）、招牌上写着什么（`SAYS`）。没变的页，同一台机器重画出来一个字节都不差。
 
 ## 样张
 
 ```json
-{"blocks": "apoc_facility:*", "cell": 170, "cols": 12, "skip": 0, "limit": 144, "yaw": 30, "pitch": 25, "out": "C:/…/sheet.png"}
+{"blocks": "apoc_facility:window_*,apoc_facility:porthole", "cell": 170, "cols": 12, "skip": 0, "limit": 144, "yaw": 30, "pitch": 25, "out": "C:/…/sheet.png"}
 ```
 
-`blocks` 是用逗号分开的名字，可以带 `*`；同一个模型只画一次，不重复画转过方向的。也可以写 `"states": ["apoc_facility:sandbag[layers=2]", …]` 点名。或者 `"sets": [{"name": "…", "blocks": [["状态", x, y, z], …]}, …]`，一格画一小组方块（连成一排的栏杆、拼成整件的车）。`yaw` 按游戏的算法：正面朝北的方块用 30 或 -30。
+`blocks` 是用逗号分开的名字，可以带 `*`；同一个模型只画一次，不重复画转过方向的，多格的拆成一格一张。也可以写 `"states": ["apoc_facility:sandbag[layers=2]", …]` 点名。或者 `"sets": [{"name": "…", "blocks": [["状态", x, y, z], …]}, …]`，一格画一小组方块（连成一排的栏杆、拼成整件的车）。
+
+`yaw` 是镜头朝哪边看，和游戏里一样：0 朝南，90 朝西，180 朝北，-90 朝东；所以正面朝北的方块用 30 或 -30 才看得到正面。`pitch` 是往下多少度，负的是从下往上看。`cell` 四边各留 14 像素，想看缩到物品格大小还认不认得，画大了再缩。
 
 ## 场景
 
@@ -32,7 +62,7 @@ bash tools/preview/preview.sh <任务.json>
 {"scene": [{"structure": "apoc_facility:container_port", "at": [0, 0, 0]}],
  "shots": [{"out": "C:/…/iso.png", "yaw": -35, "pitch": 35, "width": 1600, "height": 1000, "sun": [-0.5, 0.8, 0.4]},
            {"out": "C:/…/eye.png", "eye": [10, 12, -5], "look": [20, 10, 8], "fov": 70},
-           {"out": "C:/…/floor.png", "yaw": 0, "pitch": 90, "cut": [[-64, 0, -64], [95, 12, 79]]},
+           {"out": "C:/…/floor.png", "yaw": 180, "pitch": 89, "cut": [[-64, 0, -64], [95, 3, 79]]},
            {"clashes": "C:/…/clashes.json"}]}
 ```
 
@@ -50,7 +80,10 @@ bash tools/preview/preview.sh <任务.json>
 
 固定的大建筑（港口、医院、军事基地这些）要和地面、别的东西摆在一起时，`at` 的 y 按它自己的偏移来，各座的数在 [tools/structures/README.md](../structures/README.md)。
 
-每张图：写 `yaw`、`pitch` 是正交图，自动对准（或者给 `scale`、`centre`）；写 `eye`、`look`、`fov` 是人眼看的。`cut` 只画盒子里的，用来掀屋顶；`fog: [近, 远]`、`sun: [朝太阳的方向]`、`ambient`（暗处多亮，默认 0.35）、`mode`：`look`、`flicker`（闪的地方涂品红）、`holes`（看穿的地方涂红）。`clashes` 列出相邻方块之间会闪的面。
+每张图：写 `yaw`、`pitch` 是没有远近的图，角度的意思和样张一样，自动对准（或者给 `scale`、`centre`）；写 `eye`、`look`、`fov` 是人眼看的。`cut` 只画盒子里的，两头那格都算在内；`fog: [近, 远]`、`sun: [朝太阳的方向]`、`ambient`（暗处多亮，默认 0.35）、`mode`：`look`、`flicker`（闪的地方涂品红）、`holes`（看穿的地方涂红）。`clashes` 列出相邻方块之间会闪的面。
+
+- **平面图**：`yaw` 180、`pitch` 89，上北下南；`pitch` 写 90 时 `yaw` 不起作用，总是南在上。`cut` 从地板留到它上面第三格，顶就掀掉了。
+- **屋里**：`eye` 的 y 是地板那一格加 2.62（站着的人的眼睛），`fov` 80，`ambient` 0.45，不然太暗。拍一间屋、一座大建筑的例子见 [tools/structures](../structures/README.md)。
 
 ## 查一遍
 
@@ -64,24 +97,15 @@ bash tools/preview/preview.sh <任务.json>
 
 ## 随机的样子
 
-方块状态里一个状态写了几个模型的，游戏按位置随机挑，这里只认第一个。要看、要查其余的，做一份临时的方块状态，每个样子当成一个 `look`，让预览器先读它、再读仓库。在仓库根目录跑（Git Bash，随便哪个 Python 3）：
+方块状态里一个状态写了几个模型的，游戏按位置随机挑，这里只认第一个。要看、要查其余的，先给每个样子编号（随便哪个 Python 3）：
 
 ```
-python -X utf8 - C:/…/looks <<'E'
-import json, pathlib, sys
-out = pathlib.Path(sys.argv[1]) / 'assets/apoc_facility/blockstates'
-out.mkdir(parents=True, exist_ok=True)
-for f in pathlib.Path('apoc-facility/src/main/resources/assets/apoc_facility/blockstates').glob('*.json'):
-    v = json.loads(f.read_text(encoding='utf-8')).get('variants', {})
-    if any(isinstance(m, list) for m in v.values()):
-        v = {f'{k},look={n}'.strip(','): one for k, m in v.items() for n, one in enumerate(m if isinstance(m, list) else [m])}
-        (out / f.name).write_text(json.dumps({'variants': v}), encoding='utf-8')
-E
+python -X utf8 tools/preview/catalogue.py --looks C:/…/looks
 ```
 
-然后任务里写 `"roots": ["C:/…/looks", "C:/…/apoc"]`（临时的那份在前），`blocks`、`audit`、`openings` 就每个样子各算一种；要点名就写 `apoc_facility:cardboard_boxes[facing=north,look=1]`。现在有 109 种方块有随机的样子。方块状态改了要重做一份；它不进仓库。按部件拼的四种（`multipart`：`ivy`、`blood_decal`、`rusted_iron_grate`、`wire_mesh_fence`）不管，仍只看第一个。
+它在那个文件夹里写一份临时的方块状态，每个样子是一个 `look`，再打印任务里要加的 `"roots"`（临时的那份在前）。加上以后 `blocks`、`audit`、`openings` 就每个样子各算一种；点名写 `apoc_facility:cardboard_boxes[facing=north,look=1]`。方块状态改了要重做一份；它不进仓库。按部件拼的（`multipart`：藤、血迹、树枝、铁丝网、铁栅）只有 `openings` 和点名认得 `look`。
 
-全部样子查一遍，2026-12-24 有 24 个样子漏着口子没登记（最大的是 `biohazard_bin` 的第二个），1 个会闪（`wheeled_gurney` 的第二个）：这些是已有的，改动前后各查一遍，多出来的才是新的。
+全部样子查一遍，2026-12-24 有 34 个样子漏着口子没登记（最大的是 `biohazard_bin` 的第二个），1 个会闪（`wheeled_gurney` 的第二个）：这些是已有的，改动前后各查一遍，多出来的才是新的。
 
 ## 查漏：有没有看穿的面
 
@@ -94,7 +118,7 @@ E
 游戏不画面的背面。所以把每种状态按真实摆法放好，从 44 个方向各打一片平行的视线：先碰到背面的，就是从一个口子看进去了；再往后什么也没有的，就是看穿。玻璃和贴图上的洞当作透明，后面的东西一样要封住；一张两面都画的薄片不算。地上的东西不从 0.7 格以下往上看。
 
 - 摆法自己排：按邻居显示的部分用到哪个轴，就沿那个轴摆 2、3 格，再加转角和丁字；`every` 的每个起点都试；多格的拼整件（大小从 Java 里读），门拼上下半，栅栏和墙给它接上邻居，树枝这样六面都能连的（状态里有 `down`）上下也接。放在地上、贴墙还是吊顶，从 Java 里的写法和 `face` 状态看。
-- 看不出来的写在 `openings.json`：`size` 多格的大小，`stands` 靠什么（`floor`、`wall`、`ceiling`、`sides`、`front`、`attached`，可以写几个），`with` 总和谁摆在一起，`mixes` 几种样子混着摆（沙袋的高低、破的挨着好的、转角）。
+- 看不出来的写在 `openings.json`：`size` 多格的大小（Java 里还没登记的新方块也写这里，不写会停下来问），`stands` 靠什么（`floor`、`wall`、`ceiling`、`sides`、`front`、`attached`，可以写几个），`with` 总和谁摆在一起，`mixes` 几种样子混着摆（沙袋的高低、破的挨着好的、转角）。
 - `core`：实心的东西里面放一个盒子，视线碰到它也算漏，缝再细也躲不过。沙袋用这个，标准也更严（0.6，别的 1.5；单位是十六分之一格见方，从最严重的那个方向量）。
 - `open`：本来就该看穿的，写明原因。`left`：还没补的小口子，记着多大；变大了就报。补好一个删一行。
 - 结果里的 `looked_into` 是看得进去但后面还有自己内壁的，多半不用管。`pictures` 把每个漏洞从最严重的方向画出来，左边是样子，右边漏的地方是红的。`fine` 是视线的密度，`report_only` 只列不报错，`threads` 默认 6。

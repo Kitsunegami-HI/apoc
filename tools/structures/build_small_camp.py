@@ -6,7 +6,7 @@ Design:
 - Three biome-matched field tents: Command & Comms tent, Field Medical tent, and Barracks Sleeping tent.
 - Central open mess hearth + camo-covered field generator alcove (posts anchored continuously into canopy Y=4).
 - Separate 6-sided 2-layer indestructible satellite storeroom locked by military_storage key + exit button (NO keycards).
-- Zero fixed weapons; exactly 4 searchable containers.
+- Zero fixed weapons; exactly 10 searchable containers (3 in the locked storeroom).
 Dimensions: 27 x 10 x 25 (X=0..26, Y=0..9, Z=0..24). Flush ground at Y=0.
 """
 from __future__ import annotations

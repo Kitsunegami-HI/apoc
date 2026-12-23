@@ -106,8 +106,8 @@ def laid_open(p, cells, storey, ground):
 
 
 def rooms(p, cells, stem):
-    """What one sees on coming in: from the step inside every door, from the head of every flight of stairs, and along the longest line of an upper storey
-    where none of those looks that far. The first number in a picture's name is the storey, as in those of the floors."""
+    """What one sees on coming in: from the step inside every door and every front that stands open two wide or more, from the head of every flight of stairs, and along
+    the longest line of an upper storey where none of those looks that far. The first number in a picture's name is the storey, as in those of the floors."""
     floors, shots, seen, many, far = storeys(p, cells), [], set(), {}, {}
     where = lambda x, y, z: next(((n, i) for n, storey in enumerate(floors) for i, piece in enumerate(storey) if piece.get((x, z), (None,))[0] == y), None)
 
@@ -119,10 +119,11 @@ def rooms(p, cells, stem):
         n = on[0] if on else 0
         many[n] = many.get(n, 0) + 1; far[on] = max(long, far.get(on, 0))
         shots.append(eye(f"{stem}-room{n}-{many[n]}.png", at, (at[0] + d[0] * 6, at[1] - 1.6, at[2] + d[1] * 6), 85, 1200, 800, fog=[40, 200]))
+    is_door = lambda s: B.short(s).endswith("_door") or B.short(s) in ("shop_door_glass", "sliding_door_wood")
     for (x, y, z), s in sorted(cells.items(), key=lambda c: (c[0][1], c)):
         b, q = B.split(s)
         name = b.split(":")[1]
-        if q.get("half") == "lower" and (name.endswith("_door") or name in ("shop_door_glass", "sliding_door_wood")):
+        if q.get("half") == "lower" and is_door(s):
             dx, dz = B.STEP[B.opposite(q["facing"])]
             if (x - abs(dz), y, z - abs(dx)) in seen: continue      # the other half of a pair
             seen.add((x, y, z)); on = where(x, y - 1, z) or where(x + dx, y - 1, z + dz)
@@ -133,6 +134,26 @@ def rooms(p, cells, stem):
             if not on or (x - abs(dz), y, z - abs(dx)) in seen or B.kind(cells.get((x - dx, y - 1, z - dz), B.AIR)) != "stairs": continue
             seen.add((x, y, z)); d = max(((dz, dx), (-dz, -dx), (dx, dz)), key=lambda d: sight(on, x, y, z, d))
             shot(on, (x + .5 + dx * .4, y + 2.6, z + .5 + dz * .4), d, sight(on, x, y, z, d))
+    for i, piece in enumerate(floors[0] if floors else ()):
+        def hole(x, z):
+            """Whether the wall is open there with nothing before it."""
+            if (x, z) not in piece: return False
+            y = piece[x, z][0]
+            return not ((x, y + 1, z) in cells or (x, y + 2, z) in cells) and ((x, y + 3, z) in cells or (x, y + 4, z) in cells) and not any(
+                B.boxes(cells.get((x, h, k), B.AIR)) for h in (y + 1, y + 2) for k in range(z + 1, p.d))
+        way_in = lambda x, z: hole(x, z) and all((x, z - k) in piece and not is_door(cells.get((x, piece[x, z][0] + 1, z - k), B.AIR)) for k in (1, 2, 3))         # one walks on into a room
+        for z in range(p.d - 1, 2, -1):
+            run = []
+            for x in range(p.w + 1):
+                if way_in(x, z) and (x, 0) not in seen: run.append(x); continue
+                if len(run) > 1:
+                    y, a, b = piece[run[0], z][0], run[0] - 1, x
+                    low = lambda x: hole(x, z) and ((x, z - 1) in piece or (x, y + 2, z - 1) not in cells)          # as open, but for a counter or a crate behind it
+                    while low(a): a -= 1
+                    while low(b): b += 1
+                    ends = [cells.get((e, y + 1, z)) for e in (a, b)]
+                    if all(ends) and not any(map(is_door, ends)): shot((0, i), ((run[0] + x) / 2, y + 2.62, z - .2), (0, -1)); seen |= {(k, 0) for k in run}
+                run = []
     for n, storey in enumerate(floors):
         for i, piece in enumerate(storey):
             long, x, y, z, d = max(((sight((n, i), x, y, z, d), x, y, z, d) for (x, z), (y, _) in piece.items() if (x, y + 2, z) not in cells for d in B.STEP.values()), default=(0,) * 5)
@@ -233,10 +254,11 @@ def hung_of(p, quarter, lx, lz, to):
     return p.hung.get((("south", "east", "north", "west")[(quarter + k) % 4], turned_xz(lx, lz, w, d, k)[0]))
 
 
-def made_up(belt_name, seed, places, asked_for=()):
+def made_up(belt_name, seed, places, asked_for=(), on=None):
     """A piece of town by the engine's rules: roads on a plan of lots, houses turned to the widest road, what hangs out before them, lots left bare, a highway
-    across where the seed is odd. `M` main, `m` minor (a lane where the belt has lanes), `a` alley, `.` a lot; north is up. What is asked for by name stands on the first
-    lots it fits. It knows no levels, no neighbours alike, no corners. Gives its blocks, its plan, the road of each lot that has one, and who stands on the others:
+    across where the seed is odd. `M` main, `m` minor (a lane where the belt has lanes), `a` alley, `.` a lot; north is up. What is asked for by name chooses its lot
+    before all others, on a road of the kind `on` if that is said, and the lots to its left and right are built on. It knows no levels, no neighbours alike, no corners
+    (but for what is asked for). Gives its blocks, its plan, the road of each lot that has one, and who stands on the others:
     {(x, z): (place, x and z of its first lot, the side its front is on)}, None for an open one."""
     import random
     import town
@@ -283,8 +305,9 @@ def made_up(belt_name, seed, places, asked_for=()):
     taken, houses, ways = set(), [], {}
     share = {**town.shares(belt_name, [p for p in places if p.lots == (1, 1)]), **town.shares(belt_name, [p for p in places if p.lots != (1, 1)])}
     want = [(share[p.id] * (1 if p.lots == (1, 1) else .3), p) for p in places if share[p.id]]
-    first = [p for p in places if p.id in asked_for or p.group in asked_for]
+    first = list(dict.fromkeys(p for n in asked_for for p in places if n in (p.id, p.group)))
     if lacks := [n for n in asked_for if not any(n in (p.id, p.group) for p in first)]: raise SystemExit(f"no place {', '.join(lacks)}")
+    if on and on not in key.values(): raise SystemExit(f"{belt_name} has no {on} roads, only {' and '.join(dict.fromkeys(key.values()))}")
     if not want: raise SystemExit(f"no place comes in {belt_name}")
     rank = {"M": 3, "m": 2, "a": 1}
     front = {"s": 0, "w": 1, "n": 2, "e": 3}
@@ -295,22 +318,46 @@ def made_up(belt_name, seed, places, asked_for=()):
             lw, ld = p.lots if side in "sn" else p.lots[::-1]
             spots = [(x + i, z + j) for i in range(lw) for j in range(ld)]
             if all(at(*c) == "." and c not in taken for c in spots): return side, spots
+
+    def settle(p, x, z, side, spots): taken.update(spots); lay(p, x, z, front[side]); houses.append((p, x, z, spots)); ways.update({c: side for c in spots})
+
+    def sites(p):
+        """Every way it can stand, its front on the widest road there: how good that is, x and z of its first lot, the side, its lots, those to its left and right."""
+        wide, deck = town.one_of(p, town.WIDE), d - 3 if seed % 2 else None
+        small = not wide and frontage.kind_of(p) != "office"           # what it mostly has: offices stand on main roads, the most of all else on smaller ones
+        for x, z in ((x, z) for z in range(d) for x in range(w)):
+            got = []
+            for side, (dx, dz) in sides.items():
+                lw, ld = p.lots if side in "sn" else p.lots[::-1]
+                spots = [(x + i, z + j) for i in range(lw) for j in range(ld)]
+                if any(at(*c) != "." or c in taken for c in spots): continue
+                road = max((at(a + dx, b + dz) or "" for a, b in spots), key=lambda c: rank.get(c, 0))
+                a, b = x + (lw - 1) * (dx > 0), z + (ld - 1) * (dz > 0)
+                ends = [c for c in ((a - abs(dz), b - abs(dx)), (a + abs(dz) * lw, b + abs(dx) * ld)) if at(*c) == "."]
+                c = p.corner and sides[B.turn_side(p.corner, front[side])[0]]
+                good = (not c or at(x + c[0], z + c[1]) in key, (key.get(road) != "main") == small, deck not in (z, z + ld - 1, b + dz), len(ends),
+                        key.get(road) == "minor", not next_to & set(spots), side in "sw")            # the sun of the pictures is in the south-west
+                got.append((rank.get(road, 0), good, x, z, side, spots, ends, key.get(road)))
+            most = max((g[0] for g in got), default=0)
+            yield from (g[1:7] for g in got if most and g[0] == most and (not wide or g[7] == "main") and on in (None, g[7]))
+    next_to = set()
+    for p in sorted(first, key=lambda p: -p.lots[0] * p.lots[1]):
+        if best := max(sites(p), key=lambda g: g[0], default=None): settle(p, *best[1:5]); next_to |= set(best[5]); continue
+        if on not in (None, "main") and town.one_of(p, town.WIDE): try_ = ["it comes on main roads alone (WIDE in town.py)"]
+        else: try_ = ["ask for fewer at once"] * (len(first) > 1) + (["leave --on out"] * bool(on) if seed % 2 else ["try an odd seed, whose plan has alleys and room for 2 by 2 lots"])
+        print(f"  no lot left for {p.id}" + (f" on a road of the kind {on}" if on else "") + ": " + ", or ".join(try_))
+    if first: want = [(q, p) for q, p in want if p.group not in {o.group for o in first}] or want
     for z in range(d):
         for x in range(w):
             if at(x, z) != "." or (x, z) in taken: continue
-            least = lambda p: 3 if town.one_of(p, town.WIDE) else 1
-            p = next((p for p in first if (s := site(p, x, z)) and rank.get(at(x + sides[s[0]][0], z + sides[s[0]][1]), 0) >= least(p)), None)
-            if p: first.remove(p); got = site(p, x, z)
-            elif r.random() > belt["built"]:
+            near = (x, z) in next_to
+            if r.random() > belt["built"] and not near:
                 lay(draw_one([(q * town.fits(belt_name, kinds), s) for q, kinds, s in lots.lots() if town.fits(belt_name, kinds)]), x, z); continue
-            else:
-                for _ in range(8):
-                    p = draw_one(want); got = site(p, x, z)
-                    if got: break
-                else: continue
-            side, spots = got
-            taken |= set(spots); lay(p, x, z, front[side]); houses.append((p, x, z, spots)); ways.update({c: side for c in spots})
-    if first: print(f"no lot for {', '.join(p.id for p in first)}: another seed has another plan")
+            for _ in range(99 if near else 8):
+                p = draw_one(want); got = site(p, x, z)
+                if got: break
+            else: continue
+            settle(p, x, z, *got)
     asked = {}
     for p, x, z, spots in houses: asked.update({c: (p, x, z, front) for c in spots})
     families = {}
@@ -359,21 +406,28 @@ def made_up(belt_name, seed, places, asked_for=()):
 
 
 def district(args, places, out):
-    """A made-up piece of town from the air and along its smaller streets, and each place that was asked for from over the way."""
+    """A made-up piece of town from the air and along its smaller streets, and each place that was asked for from over the way; or only where each stands."""
     import random
     names = args.with_.split(",") if args.with_ else []
     if args.eye and not args.to: raise SystemExit("--from wants a --to")
-    cells, plan, roads_, who = made_up(args.town, args.seed, places, names)
+    if args.on and not names: raise SystemExit("--on says on what road the places of --with are to stand")
+    cells, plan, roads_, who = made_up(args.town, args.seed, places, names, args.on)
     r, sides = random.Random(args.seed), {"w": (-1, 0), "e": (1, 0), "n": (0, -1), "s": (0, 1)}
-    stem = f"{out}/district-{args.town}-{args.seed}"
+    stem = f"{out}/district-{args.town}-{args.seed}" + (f"-{args.on}" if args.on else "")
     if args.eye: return print("  " + draw(cells, [eye(f"{stem}-custom.png", _point(args.eye), _point(args.to), args.fov)])[0])
     shots = [iso(f"{stem}-air.png", 200, 42, 2000, 1500)]
-    for p, x, z, side in {v[0].id: v for v in who.values() if v and {v[0].id, v[0].group} & set(names)}.values():
+    beside = lambda c: f"a road ({roads_[c]})" if c in roads_ else "the edge of the plan" if c not in who else who[c][0].id if who[c] else "an open lot"
+    say = lambda c: ",".join(f"{v:g}" for v in c)
+    for p, x, z, side in dict.fromkeys(v for v in who.values() if v and ({v[0].id, v[0].group} & set(names) or not names and args.no_pictures)):
         (dx, dz), (lw, ld) = sides[side], p.lots if side in "sn" else p.lots[::-1]
         mx, mz = 16 * x + 8 * lw * (1 + dx), 16 * z + 8 * ld * (1 + dz)            # the middle of its front, at the pavement
-        road = next((roads_[c] for i in range(lw) for j in range(ld) if (c := (x + i + dx, z + j + dz)) in roads_), "none")
-        print(f"  {p.id} stands at {16 * x},{16 * z}, its front to the {B.SIDES['nesw'.index(side)]}, on a road of the kind {road}")
-        shots.append(eye(f"{stem}-{p.id}.png", (mx + dx * 10.5 + dz * 7, 2.7, mz + dz * 10.5 - dx * 7), (mx - dx * 3, 4.5, mz - dz * 3), 80))
+        road = min((roads_[c] for i in range(lw) for j in range(ld) if (c := (x + i + dx, z + j + dz)) in roads_), key=("main", "minor", "alley").index, default="none")
+        a, b = x + (lw - 1) * (dx > 0), z + (ld - 1) * (dz > 0)
+        ends = [beside((a - abs(dz), b - abs(dx))), beside((a + abs(dz) * lw, b + abs(dx) * ld))][::1 if side in "sw" else -1]
+        at, look = (mx + dx * 10.5 + dz * 7, 2.7, mz + dz * 10.5 - dx * 7), (mx - dx * 3, 4.5, mz - dz * 3)
+        print(f"  {p.id} stands at {16 * x},{16 * z}, its front to the {B.SIDES['nesw'.index(side)]}, on a road of the kind {road}, left of it {ends[0]}, right of it {ends[1]} (--from {say(at)} --to {say(look)})")
+        shots.append(eye(f"{stem}-{p.id}.png", at, look, 80))
+    if args.no_pictures: return
     walk = [c for c, k in roads_.items() if plan[c[1]][c[0]] != "M"]
     for i, (x, z) in enumerate(walk[::max(1, len(walk) // 5)][:6]):
         ways_ = [k for k, (dx, dz) in sides.items() if (x + dx, z + dz) in roads_]

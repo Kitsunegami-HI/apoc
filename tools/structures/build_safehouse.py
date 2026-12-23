@@ -1,6 +1,6 @@
 """Generates Structure #3: Safehouse (woodland + desert variants).
 
-Design per 建筑结构 对接要点.md & anti-infected worldbuilding:
+Design (what has to stay as it is: tools/structures/README.md, "怪、武器、辐射", the paragraph on the safehouse):
 - Recognizable to humans from 100+ blocks away AND up close WITHOUT emitting bright exterior light or loud beacon noise
   that would lure infected: high-altitude tethered orange/white rescue balloon, tall fluttering lime/white safe-zone
   flag, unlit safe-green exterior fascia & shield gatehouse, and rooftop 'H' drop/extraction helipad.
@@ -10,7 +10,7 @@ Design per 建筑结构 对接要点.md & anti-infected worldbuilding:
 - 1st-floor unlocked hall (floor flush at Y=1) housing apoc_facility:safehouse_generator at (8, 1, 11) with full front &
   lateral clearance and ZERO indestructible obstacles on two breachable entrances (wooden main door + stacked boarded_window).
 - Separate 6-sided 2-layer indestructible sanctuary & infirmary vault locked by military_storage key + exit button.
-- Zero fixed weapons; 4 searchable containers total (3 inside locked vault).
+- Zero fixed weapons; 10 searchable containers (5 inside the locked vault).
 Dimensions: 23 x 26 x 21 (X=0..22, Y=0..25, Z=0..20). Flush ground at Y=0.
 """
 from __future__ import annotations

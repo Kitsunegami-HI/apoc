@@ -15,6 +15,7 @@
 - [有哪些脚本](#有哪些脚本)
 - [做一间屋子](#做一间屋子)
 - [摆东西的工具](#摆东西的工具)
+- [墙、地、顶、窗](#墙地顶窗)
 - [家具的尺寸](#家具的尺寸)
 - [密度、灯、直线怎么数](#密度灯直线怎么数)
 - [灯和带电的东西](#灯和带电的东西)
@@ -91,7 +92,7 @@ uv run --no-project --python 3.14 python -B -X utf8 tools/structures/build_clini
 | --- | --- |
 | `nbt_writer.py` | 48 格以内的建筑 `StructureBuilder`；方块的各种表（整块的、挂墙的、能搜的、多格的）；审核 `audit_blockstates`；箱子标记 `loot_marks`；写 NBT |
 | `jigsaw_writer.py` | 更大的建筑 `VoxelWorld`，和切块、写模板池的 `export_jigsaw_tiles` |
-| `room_kit.py` | 摆屋子的工具，新房间用它；`assert_all_in_reach` |
+| `room_kit.py` | 摆屋子的工具，新房间用它；查走不走得到的 `assert_all_in_reach`，数密度的 `count` |
 | `room_plans.py`、`fitter.py` | 另外两套摆屋子的工具，改老建筑时照旧用 |
 | `anomaly_parts.py`、`anomaly_dug.py`、`anomaly_shards.py` | 异象结构的 |
 
@@ -116,11 +117,11 @@ uv run --no-project --python 3.14 python -B -X utf8 tools/structures/build_clini
 
 1. **写一句话：这是什么屋，最后出了什么事。** 写在这一段代码上面当注释。例子（`bunker_rooms.py` 食堂）：`the range and the hatch, and two long tables they left in the middle of a meal`。后面每摆一样都问它证明了哪半句。
 2. **大厅先隔开。** 三四百格的一间没有合理的用途，摆多少都空。隔墙用 `b.fill`、`room_plans.partition` 或 `Fitter.wall`（留门洞写 `doors=`），玻璃用 `room_plans.glaze`；布帘 `ward_curtain`、矮屏风 `cubicle_partition` 也算。样子见 `base_rooms.py` 的 `partition()`：指挥部分成门厅、作战室、指挥官办公室、通讯室。
-3. **门、楼梯先放好，标记的坐标先定，再建 `Rooms`**（[room_kit](#room_kit) 里摆东西的那个）。它一建好就记下哪里不能放东西，之后加的门它不知道。
-4. **换地面和墙裙**：`r.floor`、`r.walls`。按用途换：洗的地方瓷砖，办公室和病房有一截深色墙裙。
+3. **门、窗、楼梯先放好，标记的坐标先定，再建 `Rooms`**（[room_kit](#room_kit) 里摆东西的那个）。它一建好就记下哪里不能放东西，之后加的门它不知道。
+4. **换地面、墙和顶**：`r.floor`、`r.walls`，按用途挑一套，见[墙、地、顶、窗](#墙地顶窗)。
 5. **沿墙和墙角摆满。** 能搜的放在它该在的那一排里：文件柜挨着办公桌，药柜在护士站后面。
 6. **中间只放几件半人高的**：背靠背的长椅、一排柜台、一托盘货。大厅留 2 格宽的路，屋里留 1 格。
-7. **墙上挂东西**，在脸的高度（脚上一格、两格）：公告板、钟、导视牌、开关箱、管线。军队、医院、港口的牌子不写字，用图形：`military_sign`、`hospital_wayfinding_sign`、`port_wayfinding_sign`，画什么写在 `symbol`。
+7. **墙上挂东西**，在脸的高度（脚上一格、两格）：公告板、钟、导视牌、开关箱、管线。军队、医院、港口的牌子不写字，用图形：`military_sign`、`hospital_wayfinding_sign`、`port_wayfinding_sign`，画什么写在 [`symbol`](#要自己挑的状态)。
 8. **灯**，见[下面](#灯和带电的东西)。
 9. **地上的碎屑，每样有出处。** 碎玻璃在破窗下；血迹从门口连到出事的地方；纸在桌子边。都穿得过，可以放在门口。
 10. **看图**：门口一张，最远的角一张。改到不看注释也说得出是什么屋。
@@ -142,7 +143,7 @@ from pathlib import Path
 
 sys.path.insert(0, "tools/structures")
 from nbt_writer import StructureBuilder, loot_marks
-from room_kit import SHELF, Rooms, assert_all_in_reach
+from room_kit import SHELF, Rooms, assert_all_in_reach, count
 
 b = StructureBuilder(13, 6, 13)
 b.fill(0, 0, 0, 12, 0, 12, "apoc_facility:weathered_concrete")
@@ -150,10 +151,12 @@ b.fill(0, 1, 0, 12, 5, 10, "apoc_facility:weathered_concrete")
 b.clear_air(2, 1, 2, 10, 4, 8)                                 # 屋里：x 2..10，z 2..8，脚下 y=1
 b.clear_air(6, 1, 9, 6, 2, 9)
 b.clear_air(0, 1, 11, 12, 5, 12)
-b.place_wood_door(6, 1, 10, "minecraft:spruce_door", "south")  # 门和标记先定，再摆东西
+b.place_wood_door(6, 1, 10, "minecraft:spruce_door", "south")  # 门、窗和标记先定，再摆东西
+b.clear_air(3, 2, 10, 4, 3, 10)
+b.fill(3, 2, 9, 4, 3, 9, "apoc_facility:window_sliding", {"facing": "south", "condition": "whole"})
 
 r = Rooms(b, markers=[(8, 1, 6)])
-r.walls(2, 1, 2, 10, 8, 1, "bunker_dado_concrete")             # 墙裙，一格高
+r.walls(2, 1, 2, 10, 8, 1, "bunker_dado_concrete", openings=True)  # 墙裙，一格高
 r.plan(2, 1, 2, """
     b F B B . . k k c
     # . . . . . . k .
@@ -175,6 +178,7 @@ r.done()                                                       # 放不下的在
 b.audit(locked_seeds=[], entrance_seed=(6, 1, 11), unlocked_targets=[(6, 1, 5)])
 assert_all_in_reach(b.cells, b.get, [(6, 1, 11)], b._has_support)
 b.write_nbt(Path("build/preview/room.nbt"))
+print(count(b, 2, 1, 2, 10, 8))                                # 密度、灯、直线
 ```
 
 再存一份 `build/preview/room.json`，门口一张、远处的角一张：
@@ -195,6 +199,8 @@ bash tools/preview/preview.sh build/preview/room.json
 
 图是 `build/preview/room_door.png` 和 `room_corner.png`。
 
+`markers` 只是让那一格和旁边一圈空着，模板里什么也不写，图上也没有。真正的标记写在处理器里，见[怪、武器、辐射](#怪武器辐射)。
+
 ## 摆东西的工具
 
 ### room_kit
@@ -207,7 +213,7 @@ bash tools/preview/preview.sh build/preview/room.json
 | `put(什么, x, y, z, loot)`、`things(y, (什么, x, z, loot), …)`、`row(什么, x0, y, z0, x1, z1, step)` | 一件；零散的几件；一排。`loot` 可以不写 |
 | `set(名字, x, y, z, 朝向, …)` | 一件，用在墙上的 |
 | `lamps(y, [(x, z), …], broken=, off=, name=)` | 吊灯，上面没有顶就报错。默认 `industrial_lamp` |
-| `floor(…)`、`walls(…, 高, 名字)` | 换地面、换墙。`floor` 的 y 是地板那一层，`walls` 的是脚下那一格。只换素混凝土（`PLAIN_WALLS`、`PLAIN_FLOORS`）。墙的另一边不是整块时不换（怕隔壁也看见），所以外墙要两格厚 |
+| `floor(…)`、`walls(…)` | 换地面和顶、换墙，见[墙、地、顶、窗](#墙地顶窗) |
 | `tray(…)`、`stencil(…)` | 顶上一溜桥架；墙上地上刷的字和箭头 |
 | `done()` | **一定要调**。放不下的都记着，到这里才报；不调就悄悄少了东西 |
 
@@ -220,9 +226,30 @@ bash tools/preview/preview.sh build/preview/room.json
 | `locker`、`case`、`tank` | 高柜、长枪箱、标本柱 | 下半格；左半格；下半格 |
 | 多格的（车、CT 机、被褥……） | 整件 | 顺着它的朝向看，左下角最前面那一格 |
 
+**朝向是正面朝的那一边**：柜子和机器是有门、有屏的那边，椅子是坐着的人看的那边，挂墙的是离开墙的那边。挨着桌子的 `folding_chair` 必须朝桌子（哪些算桌子见表 `TABLE_BLOCKS`），不然审核报错；歪着放的用 `swivel_chair`。
+
 **床头靠墙，床脚朝屋里**：靠北墙的床写 `bunk north`。写反了，床脚伸进墙里，这里会报 `… is there`。用 `b.place_ward_bed`、`b.place_military_bed` 直接放的不报：墙被换成半张床，从外面看是个洞。
 
 常用的几种架子有现成的词：`SHELF`（空书架）、`RACK`、`EMPTY`（有货、空的托盘货架）、`BARE`、`FALLEN`（空的、塌的工业货架），都不能搜；`STOCKED` 是能搜的工业货架。用法 `SHELF.format("south") + " x2"`。
+
+#### 要自己挑的状态
+
+不写就是方块自己的默认。值写错了审核会报，并列出能写的；状态的名字写错了不报，照默认画；`blood_decal` 两样都不报。别的方块有哪些状态，看 `assets/apoc_facility/blockstates/<名字>.json`。
+
+| 方块 | 状态 |
+| --- | --- |
+| `military_sign` | `symbol=` `hazard`、`radiation`、`restricted`、`shield` |
+| `hospital_wayfinding_sign` | `symbol=` `biohazard`、`biolab`、`clinic`、`pharmacy` |
+| `port_wayfinding_sign` | `symbol=` `anchor`、`cargo`、`crane`、`customs`、`hazard`、`pier` |
+| `mall_wayfinding_sign` | `symbol=` `anchor_red`、`anchor_green`、`anchor_blue`、`electronics`、`food`、`parking` |
+| `weapon_rack` | `display=` `rifle`（默认）、`shotgun`、`smg`、`empty` |
+| 货架、书架 | `condition=` `stocked`（默认，[能搜](#能搜的)）、`empty`、`collapsed`；`steel_bookshelf` 没有塌的，`pallet_rack` 是 `loaded`、`empty` |
+| `sandbag` | `layers=` 1–3，`damaged=` `true`、`false` |
+| `roller_shutter` | `state=` `closed`、`half`、`open`、`bent` |
+| `blood_decal` | `amount=` 1–3。没有朝向：`r.set("blood_decal", x, y, z, None)` |
+| `concrete_rubble` | `size=` `small`、`medium`、`large` |
+| 刷的字和箭头 | 用 `r.stencil(…)`，名字在 `STENCILS` |
+| 带电的 | `state=`，见[灯和带电的东西](#灯和带电的东西) |
 
 ### 三套工具差在哪
 
@@ -256,6 +283,40 @@ bash tools/preview/preview.sh build/preview/room.json
 
 `b.set`、`b.fill`、`b.place_door`、`b.place_ward_bed`、`b.place_military_bed`、`b.place_tall_locker` 不看原来有什么，直接盖掉。
 
+## 墙、地、顶、窗
+
+现在的屋子用的材料，一间挑一行：
+
+| 用在 | 地 | 墙脚一格 | 往上 | 顶 |
+| --- | --- | --- | --- | --- |
+| 营房、岗哨、地堡、走廊 | `weathered_concrete` | `bunker_dado_concrete` | `weathered_concrete` | `weathered_concrete` |
+| 病房、诊室 | `clinical_tile` | `hospital_dado_tile` | `clinical_tile` | `acoustic_ceiling_tile` |
+| 盥洗间、厨房 | `clinical_tile` | `clinical_tile` | `clinical_tile` | `weathered_concrete` |
+| 实验室 | `cleanroom_floor_tile` | `cleanroom_dado_panel` | `cleanroom_wall_panel` | `cleanroom_wall_panel` |
+| 住处、值班室 | `tatami`，木地板 `town_wood_slab type=double` | `town_wood_siding` | `town_plaster_white`、`town_plaster_ochre` | `acoustic_ceiling_tile`、`weathered_concrete` |
+| 办公楼、海关 | `mall_terrazzo_tile` | `town_plaster_white` | `town_plaster_white` | `quay_concrete` |
+| 商场 | `mall_terrazzo_tile` | `mall_cladding_ivory`，各家店 `_red`、`_blue`、`_green` | 同墙脚 | `weathered_concrete` |
+| 仓库、车间 | `quay_concrete` | `quay_concrete` | `town_corrugated_rust`、`town_corrugated_blue` | `town_roof_felt` |
+| 船舱 | `deck_plate` | `hull_plating` | `hull_plating` | `deck_plate` |
+
+- **地和顶**：`r.floor(2, 0, 2, 10, 8, "clinical_tile")`，y 是地板那一层；换顶就写顶那一层。
+- **墙**：`r.walls(2, 1, 2, 10, 8, 1, "hospital_dado_tile", openings=True)`，y 是脚下那一格，接着是几格高、换成什么。墙脚和上面分两次写。`openings=True` 连门窗旁边的一起换；不写的话门窗两边各留一条素混凝土，地堡就留着。
+- 只换素混凝土和地堡墙裙（表 `PLAIN_WALLS`、`PLAIN_FLOORS`），别的材料不动，也不报。墙的另一边不是整块方块的也不换，怕隔壁看见，所以要换的墙砌两格厚；一格厚的隔墙，砌的时候就用那种材料。
+- 木地板是双层的半砖，不在 `FULL_CUBE_BLOCKS` 里，刷怪和巢穴标记脚下的那一格要换成别的。老建筑铺的还是原版木板，别照抄。
+
+| 窗 | 状态 | 用在 |
+| --- | --- | --- |
+| `window_sliding` 推拉窗 | `condition=` `whole`、`broken`、`boarded` | 住处、病房、小屋 |
+| `window_ribbon` 带形窗 | 同上 | 办公楼、仓库，横着连成一条 |
+| `window_frosted` 磨砂窗 | 同上，没有 `boarded` | 厕所、浴室 |
+| `shopfront_glass` 店面玻璃 | 同推拉窗 | 店面 |
+| `boarded_window` 木板封窗 | `broken=` `true`、`false` | 路卡、据点、安全屋 |
+| `mall_storefront_glass` | 自己和邻居接上 | 屋里的玻璃隔断 |
+
+- `facing` 朝屋外，写法见[例子](#从头到尾的例子)。一排里好坏混着放，用 `fitter.py` 的 `Fitter(b, ()).windows("window_sliding", (3, 5), (2, 3), 9, "south", broken=(2, 3))`：坐标里的 `(3, 5)` 是从 3 到 5；`broken`、`boarded` 是第几格，从 0 数，一列里先下后上，这里是第二列的两格。
+- 多数两格高，窗台比脚下高一格。窗放两格厚的墙的里面那层，斜着也看得见；放外面那层，屋里多一道能放东西的深窗台，斜着看只是个凹洞。另一层挖空。
+- **`condition=broken` 没有碰撞，钻得过，也打得穿**，但要两格高、窗台只高一格，人才进得去。`assert_all_in_reach` 把它当路，`audit()` 的 `unlocked_targets` 不认。没碎的，子弹一枪打碎。`boarded_window` 破了也只剩框里一个小洞，钻不过。
+
 ## 家具的尺寸
 
 单位是十六分之一格，一格 16。每种的碰撞箱在 `assets/apoc_facility/shapes/<名字>.json`；没有这个文件的是早一批的方块，写在 Java 里。
@@ -275,7 +336,7 @@ bash tools/preview/preview.sh build/preview/room.json
 
 表都在 `nbt_writer.py`。新画的家具要自己加进该进的表，不加就查不出来。吊在顶下的 `industrial_lamp`、`cleanroom_light_panel`、`mall_ceiling_light`、`surgical_lamp` 和原版灯笼不在“挂着”的表里：用 `lamps()` 放才会查。
 
-一眼看全部家具长什么样，用 [tools/preview 的样张](../preview/README.md#样张)。
+每种方块长什么样，见[方块图册](../preview/README.md#方块图册)。
 
 ## 密度、灯、直线怎么数
 
@@ -284,44 +345,31 @@ bash tools/preview/preview.sh build/preview/room.json
 | 建筑 | 每 100 格家具 | 两格内有东西 | 每个箱子配几格家具 | 一盏亮灯管几格 | 坏的灯 | 最长直线 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 路卡 | 38 | 100% | 5 | 26 | 0 | 7 |
-| 据点 | 27 | 93% | 6 | 14 | 0 | 13 |
+| 据点 | 28 | 93% | 5 | 14 | 0 | 13 |
 | 安全屋 | 17 | 75% | 2 | 17 | 0 | 7 |
-| 诊所 | 26 | 94% | 42 | 24 | 0 | 11 |
-| 隔离楼 | 23 | 84% | 16 | 29 | 25% | 10 |
-| 军事基地 | 20 | 76% | 18 | 30 | 26% | 31 |
-| 综合医院 | 18 | 82% | 30 | 36 | 37% | 20 |
-| 生物研究所 | 16 | 81% | 15 | 42 | 40% | 24 |
-| 地堡 | 16 | 74% | 12 | 29 | 25% | 42 |
-| 求生者地堡 | 17 | 63% | 5 | 19 | 0 | 31 |
-| 驳船码头 | 16 | 69% | 10 | 45 | 30% | 24 |
-| 集装箱港 | 14 | 61% | 17 | 67 | 26% | 41 |
-| 购物中心 | 13 | 60% | 20 | 67 | 19% | 144 |
+| 诊所 | 29 | 94% | 13 | 25 | 0 | 11 |
+| 隔离楼 | 25 | 85% | 9 | 29 | 25% | 10 |
+| 军事基地 | 21 | 78% | 16 | 31 | 26% | 31 |
+| 综合医院 | 20 | 85% | 22 | 37 | 37% | 20 |
+| 生物研究所 | 19 | 85% | 13 | 44 | 40% | 24 |
+| 地堡 | 17 | 76% | 12 | 30 | 25% | 42 |
+| 求生者地堡 | 18 | 64% | 4 | 19 | 0 | 31 |
+| 驳船码头 | 17 | 75% | 7 | 46 | 30% | 24 |
+| 集装箱港 | 15 | 64% | 12 | 67 | 26% | 41 |
+| 购物中心 | 13 | 60% | 18 | 67 | 19% | 144 |
 
 - **地面**：有顶、从外面走得到、站得住人的格，加上站着家具的格。门和三格以内的窄口把它分成一间间，不到 11 格的不算。
-- **家具**：脚下那一层里有碰撞的方块，不算墙、门、窗、隔断、楼梯、灯。纸、血迹、挂在墙上的不算。
+- **家具**：脚下那一层里有碰撞的方块，不算墙、门、窗、隔断、楼梯、灯。纸、血迹、挂在墙上的不算。占满一格的家具（柜台、木箱）要列在 `room_kit.py` 的 `SOLID_FURNITURE` 里，不然当成墙。
 - **两格内有东西**：空着的地面里，以它为中心的 5×5 格里有家具的占几成。
 - **灯**：`industrial_lamp`、`mall_ceiling_light`、`cleanroom_light_panel`、`high_bay_lamp`、`surgical_lamp`。`on` 和 `broken` 都算亮的，地面除以它。商场另有四分之一的灯是 `off`。
-- **直线**：沿东西或南北，脚下一直站得住、眼高那一格（脚上一格）没有整块方块、门、柜子、货架、帘子挡着，最多连着几格。眼睛在 1.6 格高，所以**一格高的沙袋、箱子切不断直线**，要两格高的：`"crate_stack x2"`、`gabion_barrier` 摞两个、一段隔板，左右错开放。例子见 `port_rooms.py` 的 `lanes()`。
+- **直线**：沿东西或南北，脚下一直空着、眼高那一格（脚上一格）没有整块方块、门、帘子，最多连着几格。数的时候碰到家具就断，打起来却看得过去：眼睛在 1.6 格高，**一格高的沙袋、箱子挡不住视线**，要挡就用两格高的：`"crate_stack x2"`、`gabion_barrier` 摞两个、一段隔板，左右错开放。例子见 `port_rooms.py` 的 `lanes()`。
 - 没列的五座：哨塔、营地、分诊营地没有大过 11 格的屋子；灯塔、栈桥一共只有一百来格，数出来不作准。
 
 最长直线超过 20 的都是没做到，别照着学。
 
-只数一间屋子时，在脚本里临时贴上这一段，坐标是屋里的四角和脚下那一层：
+只数一间，在脚本里写 `print(count(b, 2, 1, 2, 10, 8))`，数字是屋里的四角和脚下那一格，顺序和 `walls` 一样；只看框里，出了门的直线不算。上面例子里的保安室每 100 格 25 件、两格内有东西的占 83%，医院三楼的营地 21 件、96%，地堡食堂 27 件、92%，大港海关大厅 22 件、91%。
 
-```python
-from nbt_writer import collides
-
-def density(b, x0, z0, x1, z1, y):
-    floor = {(x, z) for x in range(x0, x1 + 1) for z in range(z0, z1 + 1)}
-    things = {(x, z) for x, z in floor if collides(*b.get(x, y, z)[:2])}
-    near = [c for c in floor - things if any((c[0] + i, c[1] + k) in things for i in range(-2, 3) for k in range(-2, 3))]
-    print(f"{len(floor)} blocks: {100 * len(things) / len(floor):.0f} things per 100, "
-          f"{100 * len(near) / len(floor - things):.0f}% of the free floor within 2 of one")
-
-density(b, 2, 2, 10, 8, 1)
-```
-
-用这一段数：上面例子里的保安室 25 件、83%，医院三楼的营地 21 件、96%，地堡食堂 27 件、92%，大港海关大厅 23 件、95%。
+小屋和窄走廊比大屋密，贴着墙摆一圈就到了：现在不到 50 格的屋子中位 25 件（最低一成 10，最高一成 38），4 格宽以内的走廊 19 件（8、39），完全空着的没算。
 
 ## 灯和带电的东西
 

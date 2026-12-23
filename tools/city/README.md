@@ -24,19 +24,19 @@ python -X utf8 tools/city/city.py look shop_pair --only front,rooms             
 python -X utf8 tools/city/city.py look shop_pair_1 --from 4,2.6,18 --to 4,3,5     从指定的地方看
 python -X utf8 tools/city/city.py look shop_pair --no-pictures                    只检查，不画
 python -X utf8 tools/city/city.py district 1 --town market_core                   拼一片街区，从空中看，再顺着小街看
-python -X utf8 tools/city/city.py district 1 --town market --with shop_pair_1     同上，点名的楼一定在里面，另外从街对面各拍一张
+python -X utf8 tools/city/city.py district 2 --town market --with shop_pair_1     同上，点名的楼一定在里面，另外从街对面各拍一张；加 --on main 指定路，加 --no-pictures 只说站在哪
 python -X utf8 tools/city/city.py roads minor/straight                            一种路的全部版本
 python -X utf8 tools/city/city.py measure shop_pair_1                             量尺寸、开口、空白墙、招牌，和常见范围并排（见“量一量”）
 python -X utf8 tools/city/city.py check                                           检查全部，不写文件
 python -X utf8 tools/city/city.py build                                           检查全部，写数据
 ```
 
-- 要 Python 3.9 以上，和 Gradle 缓存里的原版客户端（构建过一次就有）。出图还要 Git Bash，和 `PATH` 里的 `java`、`javac`（JDK 21 以上）。只有 `measure` 另外要 numpy 和 Pillow；没装时它会说，别的命令照常。
+- 要 Python 3.9 以上，和 Gradle 缓存里的原版客户端（构建过一次就有）。出图还要 Git Bash，和 `PATH` 里的 `java`、`javac`（JDK 21 以上）。只有 `measure` 另外要 numpy 和 Pillow，借 `tools/art` 的环境最省事（命令见“量一量”）。
 - 图放在 `$CITY_SHOTS`，没设就是 `<临时目录>/apoc-city`；跑完会打印每张图的路径。一座楼几秒到半分钟，一片街区半分钟左右，`check` 和 `build` 一两分钟。
 - `--only` 能写：`front` 正面，`street` 街上斜着看，`air` 空中，`back` 背面，`floors` 每层掀开顶，`rooms` 屋里。不写就是除了 `rooms` 的全部。
-- `rooms` 站在每扇门里、每段楼梯口各拍一张；楼上有一眼望得更远的地方，再加一张。`floors` 和 `rooms` 的文件名里第一个数是第几层，从 0 起；平顶的楼，最上面一层常是屋顶的楼梯间。
+- `rooms` 站在每扇门里、每个朝街敞着的店面里、每段楼梯口各拍一张；楼上有一眼望得更远的地方，再加一张。隔墙后面、没有门的屋子拍不到，自己补：眼睛的 y 是那一层楼面加 2.62，如楼面在 5 的二楼 `--from 3.5,7.62,8.9 --to 3.9,6.5,13 --fov 85`。`floors` 和 `rooms` 的文件名里第一个数是第几层，从 0 起；平顶的楼，最上面一层常是屋顶的楼梯间。
 - `--from` 是眼睛在哪，`--to` 看哪里，都是 `x,y,z`；`--fov` 是视角，默认 75。`look` 的坐标从这块地的西北角算起，`district` 的从街区的西北角算起。
-- `district` 比游戏里简单：没有高低，不管相邻的是不是同款，高楼也会站在小街边，街角不放街角楼。平面图只有两张：单数的种子一张，有高架横过去；双数的一张，放不下 2×2 块地的楼。
+- `district` 比游戏里简单：没有高低，不管相邻的是不是同款，没点名的高楼也会站在小街边，没点名的街角楼不一定在街角。平面图只有两张：单数的种子一张，有高架横过去，放得下 2×2 块地的楼；双数的一张，左右都有邻居的地多。
 
 ## 第一座楼
 
@@ -51,7 +51,7 @@ python -X utf8 tools/city/city.py build                                         
 | `offices_` | 办公、旅馆、公家的楼 | 矮墙和绿篱、花坛、自行车棚 |
 | `outskirts_` | 作坊、仓库、田、废墟 | 铁皮围栏、堆着的料 |
 
-写错了，`look` 和 `build` 会说出这六个词。都不合适的，见这一节末尾的“新的一类楼”。
+写错了，`look` 和 `build` 会说出这六个词。都不合适的，见[新的一类楼](#新的一类楼)。
 
 **2. 写文件。** 店用 `kits/shops.py`：一栋是一个 `House`，正面和房间都照字母图画，`row` 把几栋并排放到一块地上。存成 `tools/city/places/shops_clothes.py`：
 
@@ -68,13 +68,13 @@ TOWNS = {"shops": 4, "homes": 1}
 def clothier(seed, wall, awning):
     h = House("clothier", 8, wall, (0, 5, 10), seed=seed, awning=awning)
     h.flat(); h.patina()                        # a flat roof; patches of worn plaster
-    h.up(0, 6, 12, N)                           # stairs up from storey 0: the first step at x 6, z 12, going north
+    h.up(0, 6, 12, N, under=None)               # stairs up from storey 0: the first step at x 6, z 12, going north; nothing built in under them
     h.face(S, """
  ggggg
  ggggDD
  ####DD""")
     h.face(S, " sss ss\n sss ss", y=7)
-    h.hang(S, "aaaaaaa", y=4); h.hang(S, "    x", y=7); h.sign(1, 5, "clothes")          # shop_sign_clothes, its west end at x 1, y 5
+    h.hang(S, "aaaaaaa", y=4); h.hang(S, "    x", y=7); h.sign(1, 6, "clothes")          # shop_sign_clothes, its west end at x 1, y 6
     h.face(N, " DD  f\n DD", door="apartment_door"); h.face(N, "  ss", y=7)
     h.room(0, """
   Cc
@@ -87,13 +87,13 @@ m  K
 
 m
 """, {"C": "steel_wardrobe@S", "c": "crate_stack", "b": "paper_box_stack", "r": "clothing_rack", "m": "clothing_rack@E", "K": "cash_register_counter@W"})
-    h.floor(0, "mall_terrazzo_tile"); h.litter(0, 6)          # tiles for the whole storey; six bits of paper, glass, leaves
+    h.floor(0, "mall_terrazzo_tile"); h.litter(0, 4, ("scattered_papers", "broken_glass_debris", "leaf_litter"))      # tiles for the whole storey; four things on the floor
     h.mats(1, 1, 9, 4, 13)                      # mats on storey 1, x 1..4, z 9..13
     h.room(1, """
 kSF
 
 
-##+##
+##/##
 
 T  p
   p
@@ -112,10 +112,10 @@ def places():
 
 - `TOWNS`：在哪类地上、多常见，由这个文件的变体平分（见“四种地四种镇”）。
 - `House(名字, 宽, 墙料, 楼面高度)`：x 从西往东，z 从北往南，y 往上；街在南边。楼面在 y 0 和 5，屋顶在 10。墙从 z 4 到 z 14，z 0–3 是后院，z 15 是人行道。
-- `face` 画墙上的开口，从街上看是什么样就写什么样。最下一行在 `y=` 那一格，不写就是墙脚。背面（`N`）也从西往东写，和站在屋后看到的左右相反。`hang` 一样，画的是挂在墙外一格的东西。字母的意思写在 `kits/shops.py`：开头的 `PANES`、`HUNG`，和 `face`、`hang` 两个函数的说明。
-- `room` 照俯视图摆家具：第一行挨着北墙，最后一行挨着街那面墙，第一列是 x 1。`#` 是隔墙，`+` 是门洞，其余字母自己在后面的表里定。占几格的大件只在它的西北角写一个字母。**第一行空着就写一个空格**：开头的空行会被去掉，整张图往北挪。
+- `face` 画墙上的开口，从街上看是什么样就写什么样。第一个字母是 x 0，最下一行在 `y=` 那一格，不写就是墙脚。背面（`N`）也从西往东写，和站在屋后看到的左右相反。`hang` 一样，画的是挂在墙外一格的东西。字母的意思写在 `kits/shops.py`：开头的 `PANES`、`HUNG`，和 `face`、`hang` 两个函数的说明。
+- `room` 照俯视图摆家具：第一行是挨着北墙的 z 5，最后一行挨着街那面墙，第一个字母是 x 1（和 `face` 差一格）。`#` 是隔墙，`/` 是一扇门（`+` 只是个光门洞），其余字母自己在后面的表里定。占几格的大件只在它的西北角写一个字母。**第一行空着就写一个空格**：开头的空行会被去掉，整张图往北挪。
 - `"tansu@E"` 是柜子朝东；不写就背靠旁边的墙。
-- 并排的两栋共用一道墙，所以 8 + 9 − 1 = 16；加起来不对，`row` 会说。邻居借别的文件里的，换个墙料和种子就是新的一座：这是最便宜的不重样。
+- 并排的两栋共用一道墙，所以 8 + 9 − 1 = 16；加起来不对，`row` 会说。邻居借别的文件里的（[单子](#借来当邻居的店)），换个墙料和种子就是新的一座：这是最便宜的不重样。
 
 **3. 检查，看图。**
 
@@ -129,15 +129,18 @@ python -X utf8 tools/city/city.py look shops_clothes_1 --only rooms
 **4. 放到街上看。**
 
 ```
-python -X utf8 tools/city/city.py district 1 --town market --with shops_clothes
+python -X utf8 tools/city/city.py district 2 --town market --with shops_clothes
+python -X utf8 tools/city/city.py district 2 --town market --with shops_clothes --on main
 ```
 
-先打印这两座各站在哪、朝哪边、挨着哪种路，再出图。`district-market-1-shops_clothes_1.png` 是从街对面看它：左右有了邻居，门前长出了棚子、立杆招牌、立牌、花盆。挨着小街和巷子（`minor`、`alley`）的，门前满满 4 格；挨着大路（`main`）的，只有墙脚一排和头上的棚。要换角度，拿打印的坐标写 `--from`、`--to`。**门前这些只有 `district` 画，`look` 里没有。**
+先打印这两座各站在哪、朝哪边、挨着哪种路、左右是谁，再出图。`district-market-2-shops_clothes_1.png` 是从街对面看它：左右有了邻居，门前长出了棚子、立杆招牌、立牌、花盆。**这些只有 `district` 画，`look` 里没有。** 要换角度，照抄这条命令，加上打印在括号里的 `--from`、`--to`，改里面的数。加了 `--on` 的，文件名里多一段，如 `district-market-2-main-shops_clothes_1.png`。
 
-**5. 量一量。** 装了 numpy 和 Pillow 的话：
+点名的先挑地：办公类和只上大路的（`town.py` 的 `WIDE`）在大路，别的在小街或巷子，尽量左右都有邻居。`--on` 换一种路：小街（`minor`）和巷子（`alley`）门前满满 4 格，大路（`main`）只有墙脚一排和头上的棚，店两种都看一眼。团地以外的 `_core` 带，小街都是巷子；别的带里，巷子边的地只有单数的种子有。
+
+**5. 量一量。**
 
 ```
-python -X utf8 tools/city/city.py measure shops_clothes
+uv run --project tools/art python -X utf8 tools/city/city.py measure shops_clothes
 ```
 
 每行是这座楼的数和同类常见的范围，出了范围的标 `^`（大）或 `v`（小）。这两座一项都没标。若是 `things to search on a lot` 标了 `^`，就把一两样换成不能搜的（`cardboard_boxes` 换成 `paper_box_stack`）。
@@ -158,7 +161,37 @@ python -X utf8 tools/city/city.py build
 
 **照着学的样板**：`places/shop_pair.py` 不用 kit，一格格画一块地上的两栋，六种变体；`places/yokocho.py` 是多块地的，两排店夹着一条自己的巷子；`places/shops_mixed.py` 全是借来的楼重新搭配。
 
-**新的一类楼**（六个词都不合适）：
+### 借来当邻居的店
+
+`from places.<文件> import <函数>`，再写 `函数(种子, 墙料, …)`，放进 `row`。三栋一排共用两道墙，宽加起来要 18（有 `drinks`，又不在最西边，就是 17）。占满一块地的店不在里面。
+
+| 宽 | 函数 | 文件 | 楼面在，末一个是屋顶 | 墙料后面的参数 | 自己的招牌 |
+| --- | --- | --- | --- | --- | --- |
+| 5 | `tobacco` 烟铺 | `shops_cafe` | 0、4、8 | `tile` | 没有 |
+| 6 | `cafe` 咖啡店 | `shops_cafe` | 0、5、10 | `awning` | `cafe` |
+| 6 | `drinks` 小酒馆，西边 1 格是露天楼梯，那边不共墙 | `shops_cafe` | 0、5、10 | `tile` | `izakaya`，竖的 `snack` |
+| 6 | `ramen` 面馆 | `shops_noodles` | 0、5、10 | `awning` | `ramen` |
+| 6 | `books` 旧书店 | `shops_noodles` | 0、4、9 | `tile` | `books` |
+| 6 | `snacks` 摞起来的小酒吧 | `shops_noodles` | 0、5、10、15 | `lit` | 竖的 `snack` |
+| 7 | `barber` 理发店 | `shops_mansion` | 0、5、9 | `fascia` | `barber` |
+| 7 | `butcher` 肉店，一层 | `shops_inn` | 0、5 | `band` | `butcher` |
+| 8 | `sweets` 糖果铺 | `shops_broken` | 0、4、8 | `tile` | 没有 |
+| 8 | `burnt` 烧过的木房 | `shops_burnt` | 0、5、9 | `tile` | 没有 |
+| 8 | `greengrocer` 菜店，整面敞着 | `shops_chemist` | 0、5、9 | `tile` | `greengrocer` |
+| 8 | `ironmonger` 五金店 | `shops_iron` | 0、6、11 | `tile` | `ironmonger` |
+| 9 | `liquor` 酒铺 | `shops_burnt` | 0、5、10 | `tile` | `liquor` |
+| 9 | `broken` 鞋店，塌了一角 | `shops_broken` | 0、5、10、15 | `band` | 没有 |
+| 9 | `chemist` 药房，楼上牙科 | `shops_chemist` | 0、5、10、15 | `awning` | `pharmacy`，竖的 `clinic` |
+| 9 | `electrician` 电器店 | `shops_iron` | 0、5、10、15 | `band` | `electric` |
+| 10 | `inn` 旅馆 | `shops_inn` | 0、5、9、13 | `tile` | 竖的 `hotel` |
+| 10 | `mansion` 底层是店的公寓 | `shops_mansion` | 0、5、10、15、20 | `awning`、`sign` | 种子是双数才有 `clothes` |
+
+- `tile` 是屋顶：`roof_tile_grey` 或 `roof_tin_red`。`awning` 是雨棚：`red`、`green`、`blue`。`band`、`fascia` 是店面上那条招牌带的料：`mall_cladding_` 后面接 `blue`、`green`、`red`、`yellow`、`ivory`。`lit`、`sign` 是竖招牌：`snack`、`clinic`、`hotel`、`pachinko`。
+- 有几家单数、双数的种子门面不同，两种都看一眼。
+
+### 新的一类楼
+
+六个词都不合适时：
 
 1. `streets/frontage.py` 的 `KINDS` 加一行，归到现有的 `shop`、`home`、`office`、`works`；要门前也是新的，就在 `LANE` 和 `WIDE` 各加一个函数。
 2. `lib/measure.py` 的 `KINDS` 也加一行，归到最像的一类。
@@ -185,7 +218,7 @@ x 从西往东，z 从北往南，y 往上。**正面朝南**，另外三个方�
 
 画布（`Canvas`）是一盒方块；`Place`（一座楼）和两套 kit 里的 `House`、`Home` 都是画布，下面的词都能用。
 
-方块写短名，我们的排在原版前面：`kei_car`、`window_sliding[facing=south,condition=broken]`。名字或状态写错就停下，并说有哪些可选。全部方块在 `apoc-facility/src/main/resources/assets/apoc_facility/blockstates`。
+方块写短名，我们的排在原版前面：`kei_car`、`window_sliding[facing=south,condition=broken]`。名字或状态写错就停下，并说有哪些可选。每种长什么样、有哪些状态，看[方块图册](../preview/README.md#方块图册)。
 
 | | |
 | --- | --- |
@@ -197,17 +230,61 @@ x 从西往东，z 从北往南，y 往上。**正面朝南**，另外三个方�
 | `flat_roof` `gable_roof` `shed_roof` | 平顶带女儿墙和压顶；两坡带山墙；单坡 |
 | `paste` `cut` `mirrored` `repeat` | 贴另一张画布、剪一块、左右反、一层再来几遍 |
 | `wear` | 墙上成片的旧。旧是一片一片来的，不是一格一格 |
-| `crumble` `rubble` | 咬掉一角，悬空的跟着掉；掉下来的那一堆 |
+| `crumble` `rubble` | 咬掉一角，悬空的跟着掉；掉下来的那一堆。`rubble` 全是混凝土块和钢筋，木房、瓦房用下面的 `Home.fall` |
 | `box` `marker` | 没有哪件家具合适时的搜刮箱；刷怪标记 |
 | `tagged(state, {…})` | 带方块实体数据的方块（见“引擎的脾气”） |
 | `note("closed", …)` `note("float", …)` | 告诉检查器：这一块不让人进（阁楼）；这一块就是悬着的（电线）。后面写两个对角 `x0, y0, z0, x1, y1, z1` |
 | `mix((3, "a"), (1, "b"))` | 代替一个方块：引擎每盖一座抽一次。只给单格的东西用，不给门、床的一半用 |
 | `p.rng` | 每次都一样的骰子。不要用别的随机数，否则每次 `build` 都变 |
 
+### 不照字母图，自己画一座
+
+`kits/homes.py` 和 `kits/offices.py` 的词，在手填的画布上照样能用。`N, E, S, W` 和 `Place` 从 `lib.canvas` 拿。木房瓦顶，画在 `Home` 上（`from kits.homes import Home, place`）：
+
+```python
+h = Home(seed=1, wall="town_wood_siding")                       # 16 by 16
+h.fill(0, 0, 0, 15, 0, 14, h.earth); h.fill(0, 0, 15, 15, 0, 15, "sidewalk_paver")
+h.fill(3, 0, 3, 12, 0, 10, h.boards); h.ring(3, 3, 12, 10, 1, 3, h.wall); h.fill(3, 4, 3, 12, 4, 10, h.boards)      # floor, walls, ceiling
+h.doors(7, 1, 10, S, "sliding_door_wood"); h.window(4, 2, 10, S); h.door(10, 1, 3, N)
+h.roof(3, 3, 12, 10, 4, "half"); h.creep(3, 3, 12, 10, N, 3); h.litter((0,)); h.grow()
+yield place("homes_hut_1", h)
+```
+
+混凝土楼，画在 `Place` 上（`from kits import offices as O`）：
+
+```python
+p, wall = Place("offices_block_1", seed=1), "town_tile_white"
+O.shell(p, 1, 2, 14, 13, 2, wall); p.doors(7, 1, 13, S, open=True); p.door(12, 1, 2, N, open=True)
+O.panes(p, 2, 8, 13, S, 12, 3, O.fates(p.rng, 12))
+O.stairwell(p, 2, 6, 0, 2, N); O.roof_house(p, 1, 2, 4, 8, 12, wall, (2, 8, S)); O.parapet(p, 1, 2, 14, 13, 13, wall)
+O.lay(p, O.counters, 5, 3, 13, 12, 1, S); O.lay(p, O.islands, 5, 3, 13, 12, 7, S); O.unblock(p)
+yield p
+```
+
+`x0, z0, x1, z1` 都是墙的四角，`side` 是墙朝哪边。
+
+| | |
+| --- | --- |
+| `h.roof(x0, z0, x1, z1, y, kind, tile, ridge, over)` | `y` 是天花那一层。`kind`：`hip` 四坡，`gable` 两坡，`half` 四坡上再起一段两坡，`low` 坡两级、上面平。`ridge` 是屋脊的方向，`over` 是檐伸出几格 |
+| `h.creep(x0, z0, x1, z1, side, y1, many, size)` | 一面墙从墙脚长到 `y1` 的藤：`many` 丛，每丛 `size` 格 |
+| `h.litter((0, 4), papers=.05, glass=.55)` | 破窗下的碎玻璃和纸。前面写每层楼面的高度；只落在木地板、榻榻米、混凝土、白瓷砖上 |
+| `h.grow(much, tall, patches)` | 院子里的草，`much` 越大越密。只长在 `h.earth`、草皮、泥上：要留的路先铺成 `sidewalk_paver` |
+| `h.fall(x0, z0, x1, z1, y)` | 一片塌下来的木板、瓦、碎石 |
+| `O.shell(p, x0, z0, x1, z1, 层数, wall)` | 四面墙、每层的楼板和天花、屋顶面；一层 6 格 |
+| `O.panes(p, x, y, z, side, 宽, 高, fate)` | 一排窗。`fate` 是一个词，或每列一个词的列表：`whole`、`broken`、`boarded`、`gone` |
+| `O.stairwell(p, x, z, 从几层, 到几层, 朝哪边上, 往哪边转)` | 转弯的楼梯，往前占 4 格、横着占 2 格；每层都从 `(x, z)` 起步 |
+| `O.roof_house(p, x0, z0, x1, z1, y, wall, (x, z, side))` | 屋顶上的楼梯间，`y` 是屋顶面，括号里是门 |
+| `O.parapet(p, x0, z0, x1, z1, y, wall, rail=)` | 女儿墙和压顶；给了 `rail` 就是栏杆 |
+
+`fall`、`creep`、`litter` 在别的画布上写成 `Home.fall(p, …)`，`roof` 和 `grow` 只有 `Home` 有。
+
 ## 一座楼要满足什么
 
 - **最南一排是人行道。** z 15（两块地深的是 z 31）不砌墙，只放招牌、雨棚、阳台、立牌、花盆。再往外是街，那里的门前由生成器照这座楼的出口做：每个出口 1–3 格宽，从门到 z 15 不要挡东西。
 - **不要一堵墙占满 16 格。** 一块地放一到三栋，各有各的宽、高、屋顶、棚子、招牌。
+- **店至少有一块自己的招牌，挂 y 6；层高 5 的，楼上的窗从 y 7 起。** 小街和巷子门前的棚顶在 y 4，从街上看正好挡住 y 5。大路上的棚在 y 6，要让招牌也露出来，就写 `fronts=False`。横招牌 `h.sign(x, y, "ramen")` 正对着才看得清，顺着街看得见的是竖的 `h.big(x, y, 15, "blade_sign_books", S)`。
+- **没有现成招牌的店，先画两块**：横的 `shop_sign_<店>`，竖的 `blade_sign_<店>`，照 [KIT.md](../art/KIT.md#加一种新方块从头到尾)。一块地不满三块（邻居的也算）时，生成器会补竖招牌，只有小酒吧、居酒屋、诊所、洗衣、药房、书店六种：正面已有的先重复，再随便抽，挂在哪一栋也不管。不想要，就自己挂满三块。门前的立杆招牌、立牌、旗子也是随便抽的。
+- **公家的楼不自动补招牌**，现在也多半没有（交番有 `koban_sign`），靠样子和门口的东西认：邮局是一圈红带、红邮筒、长椅。样子不够，就先画一块牌子。
 - **两边的侧墙会露给横街看。** 引擎不会告诉一座楼它是不是在街角。外侧墙开几扇小窗（店用 `row` 拼的已经自动开了）；水管、电表、排气口、旧广告、铁皮、藤由 `kits/flank.py` 自动挂，空白稍大的墙都有。先看 `--only street,air,back`，再决定要不要自己挂。
 - **街上有进口，有地方就再开一个后门**，每层都有楼梯。没有封死的屋子。
 - **平均一块地 4–7 件能搜的，最多 12 件**，是这间屋子本来就有的东西。家具里没有枪。哪些方块能搜由 apoc-facility 的 `apoc_raid/searchable_block` 定：车、贩卖机、冰箱、洗衣机、衣柜、收银台、纸箱都能。
@@ -215,19 +292,19 @@ x 从西往东，z 从北往南，y 往上。**正面朝南**，另外三个方�
 - 原版方块只用链条和水。原版的草、叶、原木、木板、陶瓦、黑石，检查器会提醒；羊毛、彩色混凝土、铜它不管，一样不要用。
 - **一张平面图出三到六个变体**：换墙料、棚子、邻居、左右、塌没塌。
 
-自己带院子、往后退的楼，或正面有自己的阳台和招牌要露出来的，写 `fronts=False`（`Place` 和 `row` 都有；`kits/homes.py` 的 `place` 已经写了）：站在大路边时，它门前的人行道上不搭棚子。
+`fronts=False` 写在 `Place` 或 `row` 里：站在大路边时，门前的人行道上不搭棚子。带院子、往后退、正面有自己阳台的楼也这样写；`kits/homes.py` 的 `place` 已经写了。
 
 ## 屋里
 
-密度、怎么讲故事、怎么看，见规范的“屋里”一节。城镇的屋子每 100 格地面平均 15 格站着家具（办公 16、店 14、住家 12），每 8–9 格家具里有 1 格能搜。这里讲三套工具各给什么。
+密度、怎么讲故事、怎么看，见规范的“屋里”一节；自己的屋子有多密，`measure` 会数（见“量一量”）。店和住家约七格家具里有 1 格能搜，办公楼约十四格里有 1 格。这里讲三套工具各给什么。
 
 **店：`kits/shops.py`**
 
 | | |
 | --- | --- |
 | `room(层, 图, 表)` | 照俯视图摆（写法见“第一座楼”）。`+` 是没有门的门洞，`/` 是有门的；表里写成列表 `["crate_stack", "crate_stack"]` 就是从下往上摞 |
-| `floor(层, 料)` `mats(层, x0, z0, x1, z1)` | 换地面，楼梯洞和榻榻米会留着；铺榻榻米，范围自己避开楼梯洞 |
-| `pin(层, {(x, z): "briefing_board@S"})` | 脸那么高的墙上挂板子、钟、告示 |
+| `floor(层, 料)` `mats(层, x0, z0, x1, z1)` | 换地面，楼梯洞和榻榻米会留着。`mats` 铺榻榻米，**不留楼梯洞**，盖住了楼上就进不去：分两块铺，绕开它 |
+| `pin(层, {(x, z): "briefing_board@S"})` | 脸那么高的墙上挂板子、钟、告示；格子是墙前那一格 |
 | `litter(层, 几件)` | 纸、碎玻璃、落叶，不挡路 |
 | `up` `stairhead` `yard` | 上楼的一段；屋顶上的楼梯间；后院的矮墙、门和东西 |
 | `char(…)` 然后 `frame()` | 烧过：玻璃没了，黑从窗洞往上窜；再把剩下的窄墙换成焦黑的木架 |
@@ -256,12 +333,12 @@ O.lay(p, O.islands, 2, 8, 13, 13, 6 * k + 1, N)      # storey k: the room fills 
 - 每种房间靠一边留一整行空的，门开在那一行哪里都行。`lay` 的方向说这一行朝哪边。
 - 现成的：`islands` 办公桌、`booths` 隔间、`meeting` 会议室、`archive` 档案、`canteen` 食堂、`head` 主管、`servers` 机房、`seminar` 教室、`store` 库房、`lockers` 更衣、`toilets` 厕所、`pantry` 茶水、`flat` 有人住、`squat` 有人守过、`stripped` 搬空、`dentist` 牙科、`snack` 酒吧、`counters` 柜台、`assembly` 议事厅、`schoolroom` 课室、`laboratory` 实验室、`shelves` 货架、`books` 书店、`cafe` 咖啡店。
 - 每层换一种，前屋和后屋配对，看 `places/offices_strip.py` 的 `LOOKS`、`BACK`。
-- **全部房间放完，最后依次调 `O.unblock(p)` 和 `O.trim(p, 7)`。** 前一个拿走堵在门洞前的东西；后一个只留 7 件能搜的，多出来的多数换成翻空了的样子（空书架、纸堆、碎木头），屋子还是满的。
+- **全部房间放完，最后依次调 `O.unblock(p)` 和 `O.trim(p, 7)`。** 前一个拿走堵在门洞前的东西；后一个只留 7 件能搜的，多出来的多数换成翻空了的样子（空书架、纸堆、碎木头），屋子还是满的。换掉哪几件是随便抽的，鞋柜、信箱会直接拿走：讲故事要靠某一件时不调 `trim`，自己数到 7。
 - 一层没东西可搜，就用 `stripped`：从门口就看得出是空的。
 
 **灯和机器都写明状态。** 城镇没有电，灯写 `state=off`，一间屋最多一盏 `state=broken`（现在照样亮，不闪）。办公楼的房间已经这样写：全灭，`lay(…, on=2)` 是第 2 盏还亮着。带 `state` 的方块不写就是亮的（`PowerStateBlock` 的 `defaultOn` 默认是真），检查器不查。容易忘的：`vending_machine`、`display_cooler`、`atm_kiosk`、`radio_station`、`xray_lightbox`、`broadcast_speaker`。
 
-**书架、货架、药房的玻璃柜一定写 `condition`**：`stocked` 有货、能搜，`empty` 空的，`collapsed` 塌的。不写的话，游戏里当有货，检查器却数不到它。
+**书架、货架、药房的玻璃柜一定写 `condition`**：`stocked` 有货、能搜，`empty` 空的，`collapsed` 塌的（`steel_bookshelf` 没有这一种）。`pallet_rack` 是 `loaded`、`empty`，都不能搜。不写的话，游戏里当有货，检查器却数不到它。
 
 ## 用什么材料
 
@@ -270,13 +347,14 @@ O.lay(p, O.islands, 2, 8, 13, 13, 6 * k + 1, N)      # storey k: the room fills 
 | 地 | `town_turf`、`town_soil`、`road_gravel_shoulder`，成片地铺（`kits/outskirts.py` 的 `yard`、`patch`，`kits/homes.py` 的 `sod`）。城镇里，世界生成不在它们上面种东西；野外由 apoc-land 种，草木会长到楼的边上来。野外的楼最外一圈不用自己画，`wild()` 会铺成草皮夹一点泥，接上野地。不用原版的 `grass_block` |
 | 树 | 两套 kit 都有 `tree()`：`town_trunk[axis]` 粗 10/16，外面 `town_leaves`，偶尔 `town_leaves_withered`，神社用 `town_leaves_pine`。靠边的树冠会往里收：越过地界的方块直接没有，会切成一面平的。地上的原木用 `pier_piling[axis=x]` |
 | 绿篱 | `garden_hedge`，最下一格放在地上 |
-| 柱、梁 | `timber_post[axis]`、`steel_post[axis]`，烧过的 `burnt_beam[axis]`。每一种都会和**旁边所有**同类连上：梁就是两根立柱之间横放的柱；不相干的两个架子中间要隔一格 |
+| 柱、梁 | `timber_post[axis]`、`steel_post[axis]`，烧过的 `burnt_beam[axis]`。每一种都会和**旁边所有**同类连上：梁就是两根立柱之间横放的柱；不相干的两个架子中间要隔一格。柱子比一格细，不要拿它换掉墙里的方块，两边会各漏一条缝：贴着墙立在外面一格 |
 | 烧过的 | 墙和楼板用 `burnt_siding`，里面立着的用 `burnt_beam`。砖石还是砖石 |
 | 木楼梯、木楼板 | `town_wood_stairs`、`town_wood_slab`、`town_wood_siding`；`stairs` 自己会用 |
 | `pachinko_machine` `vending_machine` `display_cooler` | 两格高；`put`、`fill`、`back` 会自己补上半截 |
 | `wall_number[face=wall,facing,number]` | 以它为中心 2 宽 3 高，背后要整片空墙。两个隔两格就是两位数 |
 | `barber_pole[facing]` | 用 `back`，在门边、离地两格 |
 | `lantern_red` `ivy_hanging` | 吊着的，头顶要有东西 |
+| 招牌、立牌、旗子、灯笼、站牌 | 都写着字，有的认行当、认地名（灯笼是“酒”，立牌是午饭菜单）：摆之前查[上面写着什么](../art/KIT.md#上面写着什么) |
 | 电线杆 | `streets/kit.py` 的 `pole` 一次放好底座、杆、横担。电线走 y 10 和 y 8，杆子立在 x 0：电线的弧度是按整 16 格的间距做的 |
 
 ## 检查器说什么
@@ -294,6 +372,10 @@ O.lay(p, O.islands, 2, 8, 13, 13, 6 * k + 1, N)      # storey k: the room fills 
 | `X cannot be got at` | 旁边没地方站，或看不见它 |
 | `a hole into the earth` | y 0 缺一格 |
 | `looks out of place` | 用了扎眼的原版方块 |
+| `has no wall behind it`（只是 `note`） | 板子、钟、灭火器挂在半空，或挂在门洞、门前。只认这几样，别的挂件看图 |
+| `stands in the line of a wall`（只是 `note`） | 墙里有一格换成了柱子，两边漏缝 |
+| `opens on to X`（只是 `note`） | 门前或门后紧挨着一件家具、一块立牌。阳台的栏杆、塌下来的碎石不算。现有的楼里有 67 处，新的别再添 |
+| `is painted over X and Y`（只是 `note`） | 墙上的旧广告盖住了两种墙料，或盖住了窗：多半是跨到了隔壁那栋 |
 | `… things to search on … lots` | 一块地超过 12 件；`only … things to search`（只是 `note`）是不到 2 件 |
 | `no way 2 wide from …`（街） | 从一头走不到另一头，或只剩一格宽 |
 | `… blocks without cover`（街，只是 `note`） | 连着超过 8 格没有齐胸的东西 |
@@ -310,13 +392,15 @@ O.lay(p, O.islands, 2, 8, 13, 13, 6 * k + 1, N)      # storey k: the room fills 
 ## 量一量
 
 ```
-python -X utf8 tools/city/city.py measure shop_pair              一座或一个文件：每栋的宽、高、层数，开口，最大的空白墙，招牌，扎眼的颜色，能搜的
-python -X utf8 tools/city/city.py measure all                    全部楼按类合起来，按在镇里多常见加权
-python -X utf8 tools/city/city.py measure streets --town market_core      一圈街区合起来，按路宽分
-python -X utf8 tools/city/city.py measure shots C:/…/street1.png          游戏截图：天、绿各占多少，颜色有多淡
+uv run --project tools/art python -X utf8 tools/city/city.py measure shop_pair              一座或一个文件：每栋的宽、高、层数，开口，最大的空白墙，招牌，扎眼的颜色，能搜的，每层的家具
+uv run --project tools/art python -X utf8 tools/city/city.py measure all                    全部楼按类合起来，按在镇里多常见加权
+uv run --project tools/art python -X utf8 tools/city/city.py measure streets --town market_core      一圈街区合起来，按路宽分
+uv run --project tools/art python -X utf8 tools/city/city.py measure shots C:/…/street1.png          游戏截图：天、绿各占多少，颜色有多淡
 ```
 
-每行是量到的数，和常见范围“中位数（最低一成 to 最高一成）”。出了范围的标 `^`（大）或 `v`（小）；有的只怕大：空白墙、扎眼的颜色、天。**它是尺子，不是门槛**：不拦任何东西，出范围可以有理由；同时偏三四项，就再看一遍图。
+前半句借的是 `tools/art` 的环境，numpy 和 Pillow 都在里面，第一次跑会自己装好（要联网）。手边的 python 已经有这两样，就直接用它。
+
+每行是量到的数，和常见范围“中位数（最低一成 to 最高一成）”。出了范围的标 `^`（大）或 `v`（小）；有的只怕大：空白墙、扎眼的颜色、天。**它是尺子，不是门槛**：不拦任何东西，出范围可以有理由；同时偏三四项，就再看一遍图。公家的矮房子（如学校）也和办公楼比，高度、层数、开口、空白偏小是正常的。
 
 | 量什么 | 怎么量的 |
 | --- | --- |
@@ -324,6 +408,8 @@ python -X utf8 tools/city/city.py measure shots C:/…/street1.png          游�
 | `openings in the front` | 窗、橱窗、门、卷帘、破洞占正面的多少 |
 | `largest blank …` | 没有开口、前面也没东西的最大一块矩形，多少格 |
 | `strong colour in the front` | 正对着看，彩度 C\* 超过 25 的像素占多少 |
+| `furniture on 100 of a floor` | 每层一个数，从底层起：100 格室内地面里几格站着家具。撞得到的都算，碎木头、碎石也算；墙、门、窗、隔断、柱、栏杆、楼梯不算；不到 11 格的屋子不数。和[固定建筑的数法](../structures/README.md#密度灯直线怎么数)大体一样，可以并排看 |
+| `floor within 2 of furniture` | 每层一个数：空着的地面里，几成在同一间屋的家具两格以内 |
 | `clear width at eye height` | 从路中间往两边，到第一样两格高的东西 |
 | `things on 16 blocks` | 车、杆、箱子、自行车、贩卖机、花盆、招牌……草和碎石不算；挨着的箱子算一堆 |
 | `longest stretch without cover` | 车道上（不算便道和门前）没有齐胸掩体的最长一段 |
@@ -395,13 +481,13 @@ python -X utf8 tools/city/city.py measure shots C:/…/street1.png          游�
 | `front` | `shop_lane` `home_lane` `office_lane` `works_lane` `side_lane` `lot_lane` `bank_lane` `ledge_lane`，大路的把 `lane` 换成 `main` |
 | `other` | `lot` 空地，`steps` 坡和台阶，`connector`，`bridge` |
 
-**限量**：一段路最低五层不超过 `MOST_SOLID`（110）个实心方块，过了的版本画出来、报告、不写进数据。能搜的超过 `MOST_FINDS`（2）件时，袋子、纸箱、洗衣机、垃圾笼自动换成不能搜的；车和贩卖机不换，所以画的时候自己数好。
+**限量**：一段路最低五层（y 1–5）不超过 `MOST_SOLID`（110）个实心方块，过了的版本画出来、报告、不写进数据。只数路自己的部件，生成器在门前铺的不算。“实心”照原版的老规则：碰撞箱满一格高，或长、宽、高平均到 0.73 格；所以铺满一格、只有 3/16 高的也算，草、纸、碎木头、中小碎石不算。能搜的超过 `MOST_FINDS`（2）件时，袋子、纸箱、洗衣机、垃圾笼自动换成不能搜的；车和贩卖机不换，所以画的时候自己数好。
 
 **空地**在 `lots.py`，自己带地面，不转方向，所以四面都要敞开。
 
 **门前**（`streets/frontage.py`）让 16 格的街变成 8 格。它是一条 4 格深的带子，画的时候墙在西边。楼的门前是照楼做的：有人出来的列（`must`）从墙到路全空，橱窗前（`seen`）不放比木箱高的东西；门开在同样位置的楼共用几份。别的情况各有一族：`side` 没有门的墙，`lot` 空地，`bank` 高一层的墙脚，`ledge` 落差或镇边，`corner` 两条门前相交的角。楼的首层在数据里写自己用哪几份（`lane_e`、`main_e`），apoc-city 的 `Frontage` 来铺。新楼不用做任何事，用 `district --with` 看一眼就行。门前要新的一样东西，就在 `frontage.py` 写个函数，加进 `shop`、`home`、`office` 或 `works` 的单子。高不过 8 格，能搜的最多一件（一对并排的贩卖机算一件）。
 
-**侧墙**：`kits/flank.py` 每 38 格空白挂一样（`A_FEW`），一面最多 9 样，各种的比重在 `WHAT`。只算四周也都是墙的格子，不到 14 格的面不挂。正面补招牌是同一个文件的 `signs`：店和底层开店的办公楼，每块地补到 3 块，挂得下才补。墙紧贴地界时，挂的东西要占隔壁一格，存在 `place.hung`，写成 `front/on/<楼>_<边>_<地>`（`wall_e`），铺在旁边的街或空地上，一直到屋顶。`look` 和 `district` 都画它。
+**侧墙**：`kits/flank.py` 每 38 格空白挂一样（`A_FEW`），一面最多 9 样，各种的比重在 `WHAT`。只算四周也都是墙的格子，不到 14 格的面不挂。正面补招牌是同一个文件的 `signs`：店和底层开店的办公楼（`SHOPS`），每块地补到 3 块，挂得下才补。墙紧贴地界时，挂的东西要占隔壁一格，存在 `place.hung`，写成 `front/on/<楼>_<边>_<地>`（`wall_e`），铺在旁边的街或空地上，一直到屋顶。`look` 和 `district` 都画它。
 
 **高架路**（`highway.py`）：桥面高出街面 12。一段桥可以带着底下那段街（`below`）：掉下来的桥面、上去的楼梯，`roads highway/span` 连着画。有洞或塌了的写 `tear`，apoc-city 的 `Breaks` 每 10 个区块才放一段，其余都是完好的。桥面用 `piers` 点名用哪种桥墩，有检修口的配带梯子的。
 
@@ -427,6 +513,7 @@ python -X utf8 tools/city/city.py measure shots C:/…/street1.png          游�
 - **它直接写方块，不建方块实体。** 要方块实体的（箱子、刷怪标记）用 `tagged(state, {…})` 给数据，`box` 和 `marker` 就是这么写的。靠方块实体画的光束、文字，不给就没有。
 - **写的时候会拿旧地形去问邻居。** 靠着墙才能活的方块，墙还没写上就会被删掉。常春藤为此在世界生成时不看邻居（`IvyBlock.updateShape`）；新做一种挂墙的植物要照做，并比着 `theIvyDrawnOnAHouseIsThere` 写测试：拿画了的和世界里有的逐格对，只数总数看不出少了一半。
 - **原版村庄里和紧挨着村庄的地，它不盖楼**，镇里会空一块。
+- **冷的群系里，原版自己会铺雪。** 每一竖列最上面那个实心方块（按“街”里“限量”的规则），顶面是满的、上面那格又是空气，造世界时就铺一层 `minecraft:snow`，以后下雪时再补。所以路面、平顶、树冠、木箱上会白，瓦坡和下半砖上不会。这是读原版代码得来的，没有进游戏逐样核对。要某种方块不积雪，可以把它加进原版标签 `minecraft:snow_layer_cannot_survive_on`：没试过，而且对整个世界都生效。
 - **它只会抬高高度表，不会降低。** 削平过的山，高度还是原来的。在 Java 里问镇边的地面，先 `Heightmap.primeHeightmaps` 重算（`TownBanks` 就是这样）。
 - **风格的调色板每个区块都要抄一份**，野外也抄。所以 `palettes/town.json` 只放引擎点名要的十来个字符，街道近两千个字符另放 `palettes/streets.json`，由部件自己点名。
 
