@@ -2,6 +2,8 @@ package dev.apoc.land.gametest;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.JsonOps;
 import dev.apoc.land.ApocLand;
 import dev.apoc.land.LandCondition;
 import dev.apoc.land.LandConfig;
@@ -16,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -92,6 +95,40 @@ public final class LandGameTests {
             h.assertTrue(look.trees().stream().allMatch(s -> s.lowest() <= s.highest()), id + " has trees lower than their lowest");
         });
         h.succeed();
+    }
+
+    /** What the format has for a later batch, and nobody makes anything of yet: a look that says it is refused, and is told of what; without it the same look is read. */
+    @GameTest(template = EMPTY)
+    public static void whatIsNotMadeYetIsRefused(GameTestHelper h) {
+        String stone = "{'Name': 'minecraft:stone'}", growth = "{'things': [{'block': 'minecraft:fern'}]%s}";
+        String look = "{'biomes': 'minecraft:plains', 'ground': {'top': " + stone + ", 'under': " + stone + ", 'patches': [{'block': " + stone + ", 'patch': 5, 'chance': 1%s}], 'paths': {'block': " + stone + ", 'apart': 20, 'wide': 2%s}%s},"
+                + " 'cover': [" + growth + "], 'trees': [{'shape': 'cedar', 'trunk': " + stone + ", 'every': 5, 'chance': 1, 'lowest': 3, 'highest': 4%s}]%s}";
+        // Each with where in that it stands: a patch, the paths, the ground, a plant, a tree, the look.
+        Map<String, Integer> later = new LinkedHashMap<>();
+        later.put("'where': 'steep'", 0);
+        later.put("'step': " + stone, 1);
+        later.put("'veins': {'wide': [11, 17], 'over': 0.45, 'line': " + stone + ", 'cross': " + stone + ", 'dig': 1}", 2);
+        later.put("'terraces': {'wall': " + stone + ", 'rubble': " + stone + ", 'bed': " + stone + "}", 2);
+        later.put("'pools': {'every': 22, 'chance': 0.8, 'bed': " + stone + ", 'bank': " + stone + "}", 2);
+        later.put("'at': [[0, 0, 0], [1, 0, 0]]", 3);
+        later.put("'where': 'under'", 3);
+        for (String tree : List.of("'thick': 3", "'bare': 0.5", "'room': 4", "'on': [" + growth.formatted(", 'fill': 0.2") + "]")) later.put(tree, 4);
+        later.put("'within': [{'look': 'apoc_land:seep_fen', 'wide': 90, 'over': 0.5}]", 5);
+        later.put("'pieces': [{'templates': ['apoc_land:pieces/boulder_0'], 'every': 24, 'chance': 0.5}]", 5);
+        later.put("'heard': [{'sound': 'apoc_land:wood', 'hours': [17.5, 19], 'every': [200, 600]}]", 5);
+        DataResult<Look> bare = read(h, look.formatted("", "", "", "", "", ""));
+        h.assertTrue(bare.isSuccess(), "a look without any of it is not read: " + bare);
+        later.forEach((more, where) -> {
+            Object[] in = {"", "", "", "", "", ""};
+            in[where] = ", " + more;
+            DataResult<Look> read = read(h, look.formatted(in));
+            h.assertTrue(read.error().map(e -> e.message().contains("nothing is made of this before batch")).orElse(false), "a look with " + more + " is read as if that were made: " + read);
+        });
+        h.succeed();
+    }
+
+    private static DataResult<Look> read(GameTestHelper h, String json) {
+        return Look.CODEC.parse(h.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE), JsonParser.parseString(json.replace('\'', '"')));
     }
 
     /** The biomes are changed as the files say: weather, colours, what is heard, no animals, none of the game's bright plants, ours instead; all others are as they were. */
