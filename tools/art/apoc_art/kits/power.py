@@ -16,6 +16,7 @@ from ..marks import *
 from ..marks import runs as weep
 from ..materials import DUST, GRIME, MOSS, RUST, STEEL, mat, tone
 from ..solid import Mat
+from ..stuff import named
 from ..surface import SS, Paint, Tone, step
 from . import makes
 from .barriers import Solid as _Solid
@@ -48,7 +49,7 @@ def _cork() -> Paint:
 def _prismatic() -> Paint:
     """A ceiling light's plastic: small pyramids, yellowed."""
     p = Paint(2, 2, 'prismatic').fill(Tone('#7f8480', '#a2a69e', '#bfc1b6', '#d5d5c8'), .6)
-    p.lift((p.every(2, .9, 'x', .5) + p.every(2, .9, 'y', .5) - .9) * .035)
+    p.lift((p.every(2, .9, 'x', .5) + p.every(2, .9, 'y', .5) - .9) * .06)
     p.lay('#a3946a', p.patches(.35, 18, 'yellowed', edge=.6) * .22)
     return p
 
@@ -74,6 +75,7 @@ OWN = {
 MADE: dict[str, Mat] = {}
 
 
+@named
 def own(name: str) -> Mat:
     """This family's paints by name; all else as everywhere. {@code coat:} is army and machine paint, hard, less rusted than
     {@code paint:}; {@code calm:} the same on frames too thin for its chips; {@code hammer:} instrument enamel; {@code milk:}
@@ -503,18 +505,11 @@ def _dome(s: Solid, c, z0: float, r: float, tones, state: str, seed: int = 0, be
 
 def film(k, id: str, frames: list, timing: dict, make: Callable) -> None:
     """A lamp whose lit look moves: the same thing painted once for each frame, the sheets one under another in one picture."""
-    from PIL import Image
     for s in frames:
         s.bake()
-        n = max(s.sheet.size)
-        square = Image.new('RGBA', (n, n), s.sheet.getpixel((0, 0)))
-        square.paste(s.sheet, (0, 0))
-        s.sheet = square
+        s.square()
     k.states(id, {'state=on': frames[0], 'state=off': make('off'), 'state=broken': make('broken')})
-    strip = Image.new('RGBA', (n, n * len(frames)))
-    for i, s in enumerate(frames): strip.paste(s.sheet, (0, i * n))
-    strip.save(k.assets / f'textures/block/{id}_on.png', optimize=True)
-    k.json(f'textures/block/{id}_on.png.mcmeta', {'animation': timing})
+    k.film(f'textures/block/{id}_on.png', frames, timing)
 
 
 def _beacon(state: str, beam: Callable = lambda t: 0) -> Solid:
@@ -2332,19 +2327,12 @@ def _repeller(level: list | None) -> Solid:
 
 @makes('infected_repeller')
 def infected_repeller(k):
-    from PIL import Image
     off, frames = _repeller(None), [_repeller(v) for v in ([.9, .5, .4], [.7, .95, .5], [.5, .7, 1], [.55, .5, .6])]
     for s in frames:
         s.bake()
-        n = max(s.sheet.size)
-        square = Image.new('RGBA', (n, n), s.sheet.getpixel((0, 0)))
-        square.paste(s.sheet, (0, 0))
-        s.sheet = square
+        s.square()
     k.states('infected_repeller', {'powered=true': frames[0], 'powered=false': off}, models={'powered=true': 'infected_repeller_on', 'powered=false': 'infected_repeller_off'}, item='powered=false')
-    strip = Image.new('RGBA', (n, n * len(frames)))
-    for i, s in enumerate(frames): strip.paste(s.sheet, (0, i * n))
-    strip.save(k.assets / 'textures/block/infected_repeller_on.png', optimize=True)
-    k.json('textures/block/infected_repeller_on.png.mcmeta', {'animation': {'frametime': 5, 'interpolate': True}})
+    k.film('textures/block/infected_repeller_on.png', frames, {'frametime': 5, 'interpolate': True})
 
 
 def _hazmat_rack() -> Solid:

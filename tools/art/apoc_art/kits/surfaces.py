@@ -51,15 +51,15 @@ def joints(p: Paint, axis: str, at, width: float = 1.0, depth: float = 0.13, lip
     live = 1 - fade * step(p.cloud(26, 'joint', axis, key, octaves=3), 0.35, 0.75) if fade else 1.0
     m, l = np.zeros_like(c), np.zeros_like(c)
     for a in np.atleast_1d(at):
-        d = (c - a + size / 2) % size - size / 2
+        d = (c - a - (.5 if width <= 1.2 else 0) + size / 2) % size - size / 2      # a thin one on one texel
         m = np.maximum(m, step(np.abs(d), width / 2 + .2, width / 2 - .15))
         l = np.maximum(l, step(np.abs(d - width / 2 - .45), .55, .1))
     if span:
         o = p.y if axis == 'x' else p.x
         live = live * step(o, span[0] - .1, span[0] + .1) * step(o, span[1] + .1, span[1] - .1)
     m, l = m * live, l * live
-    p.lift(-m * depth)
-    p.lift(l * (1 - m) * lip)
+    p.joint(m, depth, .65 * step(depth, .03, .09))
+    p.lift(l * (1 - m) * lip, flat=True)
     return m
 
 
@@ -874,8 +874,8 @@ def office_floor(broken: bool = False) -> Paint:
     p.lift((fleck - .5) * .05 + (c(1) - .5) * .045)
     p.lift((p.cloud(80, 'broad', octaves=2) - .5) * .05)
     lost = (c(2) < .6) * 1.0 * broken
-    line = np.maximum(p.every(16, .75, 'x'), p.every(16, .75, 'y'))
-    p.lift(-line * .075)
+    line = np.maximum(p.every(16, .75, 'x', .5), p.every(16, .75, 'y', .5))
+    p.joint(line, .06, .4)
     p.lay(TAR, lost * .6, .9 + p.cloud(5, 'glue', octaves=3) * .5)
     p.lift(np.clip(p.shift(lost, -.8, -.8) - lost, 0, 1) * .05 - np.clip(lost - p.shift(lost, 1.1, 1.1), 0, 1) * .1)
     split = (c(3) < .035) * (1 - lost)
@@ -1505,17 +1505,18 @@ def glazed(p: Paint, w: float, h: float, *key, box=None, tone_: Tone = GLAZE, t:
     lit along its upper edge, set a hair out of true; the joints only a shade darker. {@code lost}: the share that came off."""
     m = np.ones_like(p.x) if box is None else box
     ny = int(np.ceil(p.h / h))
-    v_, u_ = (p.y - top), p.x
+    v_, u_ = p.y - top - .5, p.x - .5                                    # each joint on one texel
     iy, ix = np.floor(v_ / h).astype(int) % ny, np.floor(u_ / w).astype(int) % round(p.w / w)
     c = lambda *a: p.rng('tiles', *key, *a).random((ny, round(p.w / w)))[iy, ix]
     u, v = u_ % w, v_ % h
     new = tone_(np.clip(t + (c(1) - .5) * .13 + (c(2) - .5) * (u / w - .5) * .16 + (.5 - v / h) * .05 + (p.cloud(60, 'broad', *key, octaves=2) - .5) * .12, 0, 1))
-    p.lab = p.lab * (1 - m[..., None]) + new * m[..., None]
+    p.lab = p.lab[..., :3] * (1 - m[..., None]) + new * m[..., None]
+    p.be('tile', m)
     d = np.minimum(np.minimum(u, w - u), np.minimum(v, h - v))
     line = step(d, .55, .25)
-    p.lift(m * step(np.abs(v - 1.05), .6, .15) * (1 - line) * .035)
-    p.lift(-m * step(np.abs(h - v - 1.0), .6, .15) * (1 - line) * .02)
-    p.lift(-m * line * grout * (.7 + .8 * p.cloud(24, 'grout', *key, octaves=3)))
+    p.lift(m * step(np.abs(v - 1.05), .6, .15) * (1 - line) * .035, flat=True)
+    p.lift(-m * step(np.abs(h - v - 1.0), .6, .15) * (1 - line) * .02, flat=True)
+    p.joint(m * line, grout * (.6 + .6 * p.cloud(24, 'grout', *key, octaves=3)))
     k = (c(3) < cracked) * m
     if cracked:
         lean = np.where(c(4) > .5, 1, -1)
@@ -1566,8 +1567,8 @@ def ward_floor(broken: bool = False) -> Paint:
         gone = step(n, .4, -.4)
         p.lay(WARM, gone, .5 + (p.cloud(4, 'screed', octaves=3) - .5) * .5)
         p.lift(-np.clip(gone - p.shift(gone, .9, .9), 0, 1) * .12 + np.clip(p.shift(gone, -.8, -.8) - gone, 0, 1) * .05)
-    line = np.maximum(p.every(32, .8, 'x'), p.every(32, .8, 'y'))
-    p.lift(-line * .07 * (.6 + .8 * p.cloud(20, 'grout', octaves=3)))
+    line = np.maximum(p.every(32, .8, 'x', .5), p.every(32, .8, 'y', .5))
+    p.joint(line, .06 * (.6 + .8 * p.cloud(20, 'grout', octaves=3)))
     p.lay(BROWN, line * step(p.cloud(40, 'brownjoint', octaves=3), .55, .8) * .4, .4)
     g = p.rng('mop')
     arcs = [(g.random() * Z, g.random() * Z, g.uniform(16, 40), g.uniform(0, 360)) for _ in range(26)]

@@ -13,6 +13,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+from .stuff import STUFFS, maps, relief
+
 SS = 4                                  # how much finer than the final texels the painting is done
 
 
@@ -46,10 +48,11 @@ def from_lab(lab: np.ndarray) -> np.ndarray:
 
 
 class Tone:
-    """A material's colours from dark to light, blended evenly to the eye; asked for by a number in 0..1."""
+    """A material's colours from dark to light, blended evenly to the eye; asked for by a number in 0..1. {@code of}: the stuff
+    it is ({@link stuff}), laid down with it."""
 
-    def __init__(self, *colours: str):
-        self.lab = to_lab(hexes(*colours))
+    def __init__(self, *colours: str, of: str | None = None):
+        self.lab, self.of = to_lab(hexes(*colours)), of
 
     def __call__(self, t) -> np.ndarray:
         t = np.clip(np.asarray(t, float), 0, 1) * (len(self.lab) - 1)
@@ -87,38 +90,90 @@ def step(x, a: float, b: float):
     return t * t * (3 - 2 * t)
 
 
+HIGH, STROKES, STUFF = 3, 4, slice(5, 10)      # in a Paint's layers, after its colour: heights said, strokes made, what it is
+
+
 class Paint:
-    """A sheet {@code bw} by {@code bh} blocks at {@code res} texels to a block. Coordinates are final texels, y down."""
+    """A sheet {@code bw} by {@code bh} blocks at {@code res} texels to a block. Coordinates are final texels, y down.
+    {@code lab}: H x W x 10, the colour (Oklab) and with it the height in sixteenths, all lifts so far and the stuff, so that who
+    copies or turns it takes them along; setting only colours leaves the others as they are."""
 
     def __init__(self, bw: float, bh: float, *key, res: int = 32, wrap: bool = True):
         self.res, self.key, self.wrap = res, key, wrap
         self.w, self.h = round(bw * res), round(bh * res)
         self.W, self.H = self.w * SS, self.h * SS
-        self.lab = np.zeros((self.H, self.W, 3))
+        self._lab = np.zeros((self.H, self.W, 10), 'float32')
+        self._lab[..., STUFF] = STUFFS['plain']
         self.alpha = np.ones((self.H, self.W))
         self.y, self.x = np.mgrid[0:self.H, 0:self.W].astype(float)
         self.x, self.y = (self.x + .5) / SS, (self.y + .5) / SS
         self.n = 0
 
+    @property
+    def lab(self) -> np.ndarray:
+        return self._lab
+
+    @lab.setter
+    def lab(self, to: np.ndarray) -> None:
+        if to.shape[-1] == 3 and self._lab.shape[:2] == to.shape[:2]:
+            self._lab[..., :3] = to
+        else:
+            self._lab = to.astype('float32', copy=False)
+
     # -- layers ---------------------------------------------------------------------------------------------------
-    def fill(self, tone: Tone | str, t=0.5) -> 'Paint':
-        self.lab[:] = tone(np.broadcast_to(t, (self.H, self.W))) if isinstance(tone, Tone) else to_lab(hexes(tone))[0]
-        return self
+    def fill(self, tone: Tone | str, t=0.5, of: str | None = None) -> 'Paint':
+        self.lab[..., :3] = tone(np.broadcast_to(t, (self.H, self.W))) if isinstance(tone, Tone) else to_lab(hexes(tone))[0]
+        return self.be(of or getattr(tone, 'of', None))
 
-    def lay(self, tone: Tone | str, mask, t=0.5) -> 'Paint':
-        """Paints over with a colour (or a tone at t) through a mask."""
+    def lay(self, tone: Tone | str, mask, t=0.5, of: str | None = None, up: float = 0) -> 'Paint':
+        """Paints over with a colour (or a tone at t) through a mask; where that is thick it is what the tone is of, or
+        {@code of}, and lies {@code up} sixteenths higher."""
         c = tone(np.broadcast_to(t, (self.H, self.W))) if isinstance(tone, Tone) else to_lab(hexes(tone))[0]
-        m = np.clip(np.broadcast_to(mask, (self.H, self.W)), 0, 1)[..., None]
-        self.lab = self.lab * (1 - m) + c * m
+        m = np.clip(np.broadcast_to(mask, (self.H, self.W)), 0, 1)
+        self.lab[..., :3] = self.lab[..., :3] * (1 - m[..., None]) + c * m[..., None]
+        of = of or getattr(tone, 'of', None)
+        if not of:                                                      # a colour nobody named: on metal and paint a rusty one is rust, on bare metal a thick one is paint
+            smooth, metal, porous = (self.lab[..., STUFF][..., i] for i in (0, 1, 2))
+            light, a, b = c.reshape(-1, 3).mean(0)
+            if .028 < a < .062 and b > .024 and light < .68:
+                of, m = 'rust', np.where((metal > .5) | (smooth > .42) & (porous < .1), m, 0)
+            else:
+                of, m = 'paint', np.where(metal > .5, m * 1.2 - .42, 0)
+        return self.be(of, m).raise_(np.clip(np.broadcast_to(mask, (self.H, self.W)), 0, 1) * up if up else 0)
+
+    def be(self, of: str | None, mask=None) -> 'Paint':
+        """Says what it is made of, through a mask."""
+        if of:
+            m = 1 if mask is None else step(mask, .3, .6)[..., None]
+            self.lab[..., STUFF] = self.lab[..., STUFF] * (1 - m) + np.array(STUFFS[of]) * m
         return self
 
-    def lift(self, amount) -> 'Paint':
-        """Lighter (above 0) or darker by an amount of lightness; darks lean cool and lights warm."""
+    def unless_said(self, of: str) -> 'Paint':
+        """What it is made of where no stroke said so."""
+        plain = self.lab[..., STUFF][..., 1] < -.99
+        self.lab[..., STUFF] = np.where(plain[..., None], np.array(STUFFS[of]), self.lab[..., STUFF])
+        return self
+
+    def raise_(self, by) -> 'Paint':
+        """Higher (or lower, below 0) by so many sixteenths, for shaders; its colour stays."""
+        self.lab[..., HIGH] += by
+        return self
+
+    def lift(self, amount, flat: bool = False) -> 'Paint':
+        """Lighter (above 0) or darker by an amount of lightness; darks lean cool and lights warm. A thin stroke is a ridge or a
+        groove as well, unless {@code flat}: only light and shade."""
         a = np.broadcast_to(amount, (self.H, self.W))
+        if not flat:
+            self.lab[..., STROKES] += a
         self.lab[..., 0] += a
         self.lab[..., 2] += a * 0.06
         self.lab[..., 0] = np.clip(self.lab[..., 0], 0.02, 1)
         return self
+
+    def joint(self, mask, dark, deep: float = .65) -> 'Paint':
+        """Joints between pieces: darker by so much, and all of them as deep, {@code deep} sixteenths where the mask is full. Draw them
+        in the middle of a texel (at .5, not at 0), or a line lies on two texels and half fades away."""
+        return self.lift(-np.asarray(mask) * dark, flat=True).raise_(-np.asarray(mask) * deep)
 
     def cut(self, mask) -> 'Paint':
         """Makes holes."""
@@ -147,7 +202,7 @@ class Paint:
         out.res, out.key, out.wrap = self.res, key or self.key, False
         out.w, out.h, out.W, out.H, out.n = w, h, w * SS, h * SS, 0
         ys, xs = (np.arange(out.H) + round(y * SS)) % self.H, (np.arange(out.W) + round(x * SS)) % self.W
-        out.lab, out.alpha = self.lab[ys][:, xs].copy(), self.alpha[ys][:, xs].copy()
+        out._lab, out.alpha = self.lab[ys][:, xs].copy(), self.alpha[ys][:, xs].copy()
         out.y, out.x = np.mgrid[0:out.H, 0:out.W].astype(float)
         out.x, out.y = (out.x + .5) / SS, (out.y + .5) / SS
         return out
@@ -243,14 +298,14 @@ class Paint:
 
     def emboss(self, mask: np.ndarray, light: float, dark: float, by: float = 0.8) -> 'Paint':
         """Gives a raised shape a lit upper left edge and a shaded lower right one."""
-        self.lift(np.clip(mask - self.shift(mask, by, by), 0, 1) * light)
-        self.lift(-np.clip(self.shift(mask, by, by) - mask, 0, 1) * dark)
-        return self
+        self.lift(np.clip(mask - self.shift(mask, by, by), 0, 1) * light, flat=True)
+        self.lift(-np.clip(self.shift(mask, by, by) - mask, 0, 1) * dark, flat=True)
+        return self.raise_(np.clip(mask, 0, 1) * .5)
 
     # -- out ------------------------------------------------------------------------------------------------------
     def image(self, colours: int = 40, sharpen: float = 0.35, hard: bool = True) -> Image.Image:
         """Down to the final size, a little sharpened, on a palette of so many colours. {@code hard}: no half-clear edges."""
-        rgb = np.clip(from_lab(self.lab), 0, 1)
+        rgb = np.clip(from_lab(self.lab[..., :3]), 0, 1)
         a = self.alpha[..., None]
         box = lambda m: m.reshape(self.h, SS, self.w, SS, -1).mean((1, 3))
         al = box(a)
@@ -267,3 +322,13 @@ class Paint:
         im = im.convert('RGBA')
         im.putalpha(Image.fromarray((al * 255 + .5).astype('uint8'), 'L'))
         return im
+
+    def maps(self, dark: np.ndarray | None = None) -> tuple[Image.Image, Image.Image]:
+        """The two pictures shaders read ({@link stuff}), texel for texel with {@link image}. {@code dark}: how much light its
+        corners keep out, H x W."""
+        box = lambda m: m.reshape(self.h, SS, self.w, SS, -1).mean((1, 3))
+        a = self.alpha[..., None]
+        al = box(a)
+        x = box(self.lab[..., HIGH:] * a) / np.maximum(al, 1e-6)
+        h = relief(x[..., 0], x[..., 1], self.wrap)
+        return maps(h, x[..., 2:], None if dark is None else box(dark[..., None])[..., 0], al[..., 0], getattr(self, 'k', self.res / 16), self.wrap)

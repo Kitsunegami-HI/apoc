@@ -1,3 +1,6 @@
 {
-  "sources": [{"type": "apoc_fx:toned", "source": "block", "prefix": "block/"}]
+  "sources": [
+    {"type": "apoc_fx:toned", "source": "block", "prefix": "block/"},
+    {"type": "minecraft:filter", "pattern": {"namespace": "^apoc_", "path": "_[ns]$"}}
+  ]
 }

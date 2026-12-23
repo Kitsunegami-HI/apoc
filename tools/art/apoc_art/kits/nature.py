@@ -13,10 +13,12 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 from .. import materials
+from ..few import flat as in_few, save
 from ..marks import glyph, text
 from ..materials import DUST, RUST, mat
 from ..solid import Mat, Patch, Solid, num
-from ..surface import SS, Paint, Tone, from_lab, noise, seed_of, step, to_lab
+from ..stuff import paste
+from ..surface import SS, STROKES, Paint, Tone, from_lab, noise, seed_of, step, to_lab
 from . import FACINGS, makes
 
 # Greens as in the pictures: grey and soft with a little yellow in them, none of them bright.
@@ -32,6 +34,8 @@ RED = Tone('#3b2820', '#553a2d', '#70503d', '#8c6a51')
 STEM = Tone('#2c281e', '#443d2d', '#5d543f', '#7a6f56')
 
 materials.PLAIN.setdefault('growth', lambda: Mat(lambda: Paint(1, 1, 'growth').fill('#4b5a3b'), edge=0, grime=0, ao=0))      # what is painted whole by its own painter
+for _n, _of in (('crumbs', 'concrete'), ('clay', 'kawara'), ('chips', 'wood'), ('soot', 'char'), ('shards', 'glass'), ('sheet', 'paper')):
+    materials.PLAIN.setdefault(_n, lambda of=_of: Mat(lambda: Paint(1, 1, 'growth').fill('#4b5a3b'), edge=0, grime=0, ao=0, of=of))
 
 
 class Thin(Solid):
@@ -140,6 +144,7 @@ class Growth:
         mean = p.lab[a > .5].mean(0) if (a > .5).any() else p.lab[0, 0]
         p.lab = np.where((a > .02)[..., None], p.lab, mean)
         p.alpha = a
+        p.lab[..., STROKES] = p.lab[..., 0]                         # what is dark between the leaves lies behind them
 
 
 def grow(*key):
@@ -735,7 +740,7 @@ class Album:
     def __init__(self, id: str, tall: int, wide: int = 3, high: int = 3, size: tuple[int, int] = (256, 256)):
         self.id, self.n, self.wide, self.size = id, 0, wide, size
         self.cell, self.px = (size[0] // wide, size[1] // high), tall
-        self.sheet = Image.new('RGBA', size)
+        self.sheet, self.two = Image.new('RGBA', size), []
         self.at: list[tuple] = []
 
     def add(self, fn, w: float = 0, h: float = 0) -> int:
@@ -747,6 +752,7 @@ class Album:
         im = p.image(colours=0, sharpen=.15)
         x, y = self.n % self.wide * self.cell[0] + 1, self.n // self.wide * self.cell[1] + 1
         self.sheet.paste(im, (x, y))
+        self.two.append((p.maps(), (x, y)))
         a, b = 16 / self.size[0], 16 / self.size[1]
         self.at.append((x * a, y * b, (x + im.width) * a, (y + im.height) * b))
         self.n += 1
@@ -772,7 +778,8 @@ class Album:
         full = Image.new('RGBA', self.sheet.size, (*(int(c) for c in mean), 0))
         full.paste(self.sheet, (0, 0), self.sheet)
         to = k.assets / f'textures/block/{self.id}.png'
-        full.save(to, optimize=True)
+        save(in_few([full], of='sheet')[0], to)
+        k.maps(f'textures/block/{self.id}.png', [paste([m[i] for m, _ in self.two], [at for _, at in self.two], self.sheet.size, False) for i in (0, 1)])
         k.made.append(to)
 
 
@@ -867,7 +874,8 @@ def thicket(p: Paint, tn: Tone, kind: str, holes: float, t=(.0, .34), size=(2.4,
             v = light[0] + (light[1] - light[0]) * (.5 * f + .5 * (.5 - .5 * py / b)) + up + r.normal(0, .04)
             put(x + a * q * math.cos(c), y + py - .2 * b * f, r.uniform(*size), v)
     g.done()
-    p.lab = np.where((p.alpha > .5)[..., None], p.lab, tn(np.full((p.H, p.W), t[0])))
+    p.lab[..., :3] = np.where((p.alpha > .5)[..., None], p.lab[..., :3], tn(np.full((p.H, p.W), t[0])))
+    p.lab[..., STROKES] = p.lab[..., 0]
     p.alpha = np.maximum(p.alpha, gap < .5)
 
 
@@ -1271,7 +1279,8 @@ def garden_hedge(k):
     g.done()
     # Behind the leaves it is dark down to where they end; below that one sees through between the stems.
     ends = step(f.y / 2 + (f.cloud(14, 'ends', octaves=4) - .5) * 15, 22.5, 21.5)
-    f.lab = np.where((f.alpha > .5)[..., None], f.lab, HEDGE(np.full((f.H, f.W), .02)))
+    f.lab[..., :3] = np.where((f.alpha > .5)[..., None], f.lab[..., :3], HEDGE(np.full((f.H, f.W), .02)))
+    f.lab[..., STROKES] = f.lab[..., 0]
     f.alpha = np.maximum(f.alpha, ends)
     f.lift(-step(f.y, 20, 64) * .06)
     k.picture('textures/block/garden_hedge_foot.png', f)
@@ -1871,7 +1880,7 @@ def crumbs(s: Solid, x0, z0, x1, z1, y: float = .12, amount: float = .5, seed=0,
             p.lift(m * (.02 + part[0][4]) + np.clip(m - p.shift(m, .6, .6), 0, 1) * .08)
             keep = np.maximum(keep, m)
         p.cut(1 - keep)
-    s.quad(flat(x0, z0, x1, z1, y), 'growth', on, name=f'crumbs {seed}')
+    s.quad(flat(x0, z0, x1, z1, y), seed if seed in ('clay', 'chips') else 'crumbs', on, name=f'crumbs {seed}')
 
 
 @makes('concrete_rubble')
@@ -1950,7 +1959,7 @@ def rebar_burst(k):
             cracks = np.maximum(cracks, p.crack(x, y, 7 * u, math.degrees(math.atan2(y - c, x - c)), i, width=.6, wander=.35, fork=.05))
         p.lay('#4a483f', cracks * (1 - m))
         p.cut(1 - np.maximum(m, step(cracks, .3, .5)))
-    s.quad([(16, 16, 15.9), (16, 0, 15.9), (0, 0, 15.9), (0, 16, 15.9)], 'growth', spall, shade=False, name='spall')
+    s.quad([(16, 16, 15.9), (16, 0, 15.9), (0, 0, 15.9), (0, 16, 15.9)], 'crumbs', spall, shade=False, name='spall')
     for row, y in enumerate((5.0, 10.6)):
         for i in range(4):
             x = 3.2 + 3.2 * i + r.normal(0, .4)
@@ -2121,7 +2130,7 @@ def wood_debris(k):
             p.lift(-p.shift(step(f, .5, .54), .6, .8) * .03)
             p.lay('#7d6c4c', p.patches(.3, 9, 'damp', edge=.4) * .35)
             p.cut(step(f * .8 + p.x / p.w * .45 + p.y / p.h * .4, .72, .75))
-        s.quad([(5.45, -.26, 3.45), (5.45, -.26, 9.4), (12, -.26, 9.4), (12, -.26, 3.45)], 'growth', paper, both=True, shade=False, name='paper')
+        s.quad([(5.45, -.26, 3.45), (5.45, -.26, 9.4), (12, -.26, 9.4), (12, -.26, 3.45)], 'sheet', paper, both=True, shade=False, name='paper')
     k.prop('wood_debris', s, shape=[(1, 0, 2, 15, 4, 14)])
 
 
@@ -2136,6 +2145,9 @@ class Soft:
 
     def image(self, **kw):
         return self.p.image(**{**kw, 'hard': False})
+
+    def maps(self, dark=None):
+        return self.p.maps(dark)
 
 
 FLAT = {                                                                # where a mark lies: just off the floor, the wall behind (south), the ceiling
@@ -2184,7 +2196,8 @@ def over(p: Paint, tn, mask, t=.5) -> None:
     a = m + p.alpha * (1 - m)
     c = tn(np.broadcast_to(t, p.alpha.shape)) if isinstance(tn, Tone) else to_lab(np.array([[int(tn[i:i + 2], 16) / 255 for i in (1, 3, 5)]]))[0]
     w = (m / np.maximum(a, 1e-6))[..., None]
-    p.lab, p.alpha = p.lab * (1 - w) + c * w, a
+    p.lab, p.alpha = p.lab[..., :3] * (1 - w) + c * w, a
+    p.be(getattr(tn, 'of', None), m)
 
 
 def joint_set(id: str, fn, *key) -> Paint:
@@ -2336,10 +2349,10 @@ def ash_scorch_decal(k):
                 m = p.draw(lambda dr, to: dr.polygon([to(*q) for q in quad], fill=255))
                 over(p, '#0d0d0d', np.clip(p.shift(m, .5, .8), 0, 1) * .6); over(p, Tone('#1f1d1b', '#312e2a', '#46423c'), m, .4 + r.normal(0, .2))
                 over(p, '#6a665e', np.clip(m - p.shift(m, .4, .5), 0, 1) * .6)
-        s.quad(flat(0, 0, 16, 16, .1), 'growth', soft(core), shade=False, name='core')
-        with s.only(east=True): s.quad(flat(9, .8, 23, 15.2, .16), 'growth', soft(lambda p, v=v: soot(p, ('e', v), .98, .94)), shade=False, name='east')
-        with s.only(south=True): s.quad(flat(.8, 9, 15.2, 23, .22), 'growth', soft(lambda p, v=v: soot(p, ('s', v), .94, .98)), shade=False, name='south')
-        with s.only(east=True, south=True): s.quad(flat(10, 10, 22, 22, .28), 'growth', soft(lambda p, v=v: soot(p, ('c', v), .98, .98)), shade=False, name='corner')
+        s.quad(flat(0, 0, 16, 16, .1), 'soot', soft(core), shade=False, name='core')
+        with s.only(east=True): s.quad(flat(9, .8, 23, 15.2, .16), 'soot', soft(lambda p, v=v: soot(p, ('e', v), .98, .94)), shade=False, name='east')
+        with s.only(south=True): s.quad(flat(.8, 9, 15.2, 23, .22), 'soot', soft(lambda p, v=v: soot(p, ('s', v), .94, .98)), shade=False, name='south')
+        with s.only(east=True, south=True): s.quad(flat(10, 10, 22, 22, .28), 'soot', soft(lambda p, v=v: soot(p, ('c', v), .98, .98)), shade=False, name='corner')
         k.solid(f'ash_scorch_decal_{v}', s)
     k.state('ash_scorch_decal', {'': [f'ash_scorch_decal_{v}' for v in range(2)]})
     p = blank('ash_scorch_decal', 'icon')
@@ -2522,7 +2535,7 @@ def _polygon(s: Solid, pts, fn, both: bool = False, name: str = 'piece') -> None
         for k in range(len(at_)):
             e = at_[k] - at_[k - 1]
             far.append(np.abs((p.x - at_[k][0]) * e[1] - (p.y - at_[k][1]) * e[0]) / max(1e-6, np.hypot(*e)))
-        p.lab[:] = to_lab(np.array([[.5, .53, .51]]))[0]
+        p.fill('#808782').be('glass')
         p.alpha[:] = 0
         fn(p, far)
         p.image = lambda **kw: Paint.image(p, **{**kw, 'hard': False})
@@ -2537,7 +2550,7 @@ def _polygon(s: Solid, pts, fn, both: bool = False, name: str = 'piece') -> None
 def soft(fn):
     """A painter whose half-clear parts stay so."""
     def on(p):
-        p.lab[:] = to_lab(np.array([[.4, .4, .38]]))[0]
+        p.fill('#666661')
         p.alpha[:] = 0
         fn(p)
         p.image = lambda **kw: Paint.image(p, **{**kw, 'hard': False})
@@ -2585,7 +2598,7 @@ def broken_glass_debris(k):
                 x, y, t_ = 16 + d * math.cos(a), 16 + d * math.sin(a), q.random() * 6.28
                 m = p.draw(lambda dr, to: dr.polygon([to(x + w * math.cos(t_ + j * 2.1) * (1 + .5 * (j == 0)), y + w * math.sin(t_ + j * 2.1)) for j in range(3)], fill=255))
                 over(p, ('#d3ddd7', '#93a8a5', '#62797a')[i % 3], m * (.9, .75, .7)[i % 3])
-        s.quad(flat(0, 0, 16, 16, .1), 'growth', soft(bits), shade=False, name='bits')
+        s.quad(flat(0, 0, 16, 16, .1), 'shards', soft(bits), shade=False, name='bits')
         k.solid(f'broken_glass_debris_{n}', s)
     k.state('broken_glass_debris', {'': [f'broken_glass_debris_{n}' for n in range(3)]})
     p = blank('glass', 'icon')
@@ -2671,7 +2684,7 @@ def scattered_papers(k):
                 dx, dz = p.x / 2 - x - .35, p.y / 2 - z - .45
                 a, b = np.abs(dx * c - dz * d), np.abs(dx * d + dz * c)
                 over(p, '#23241f', step(a, w / 2 + .6, w / 2 - .4) * step(b, h / 2 + .6, h / 2 - .4) * .3)
-        s.quad(flat(0, 0, 16, 16, .08), 'growth', soft(shade), shade=False, name='shade')
+        s.quad(flat(0, 0, 16, 16, .08), 'sheet', soft(shade), shade=False, name='shade')
         k.solid(f'scattered_papers_{n}', s)
     k.state('scattered_papers', {'': [f'scattered_papers_{n}' for n in range(3)]})
     p = blank('papers', 'icon')

@@ -11,6 +11,7 @@ from ..marks import runs as _runs
 from ..materials import DUST, GRIME, IRON, MOSS, STEEL, mat, tone
 from ..solid import Mat, num
 from ..solid import Solid as _Solid
+from ..stuff import named
 from ..surface import SS, Paint, Tone, step
 from . import FULL, makes
 
@@ -63,6 +64,7 @@ OWN = {
 MADE: dict[str, Mat] = {}
 
 
+@named
 def own(name: str) -> Mat:
     """This family's metals and paints by name; all else as everywhere."""
     if name not in MADE:
@@ -1091,10 +1093,11 @@ def exhaust_fan(k):
     rad = np.hypot(dx, dy)
     turn = (np.degrees(np.arctan2(dy, dx)) - frame_ * 18 + rad * 1.2) % 72 / 72
     blade = step(turn, .02, .3) * step(turn, .86, .62) * step(rad, 15.2, 14.4)
-    p.lay(Tone('#4a5053', '#757c7f', '#a4aaab'), blade * .9, .25 + .5 * turn)
+    p.lay(Tone('#4a5053', '#757c7f', '#a4aaab', of='steel'), blade * .9, .25 + .5 * turn)
     p.lift(-step(rad, 6, 3) * .1)
     k.picture('textures/block/exhaust_fan_on_blades.png', p)
-    k.json('textures/block/exhaust_fan_on_blades.png.mcmeta', {'animation': {'frametime': 1}})
+    for of in ('', '_n', '_s'):
+        k.json(f'textures/block/exhaust_fan_on_blades{of}.png.mcmeta', {'animation': {'frametime': 1}})
 
 
 # --- Pipes and cables ------------------------------------------------------------------------------------------------

@@ -315,12 +315,19 @@ def cloth(bw: int, bh: int, key: str, colour: str, part: str = 'body', seam_: in
 class Strip:
     """Part of a sheet, cut out of a taller one so that its edges know what lies beyond them."""
 
+    wrap = False, True
+
     def __init__(self, p: Paint, top: int, high: int):
         self.p, self.top, self.high = p, top, high
 
     def image(self, **kw):
         im = self.p.image(**kw)
         return im.crop((0, self.top, im.width, self.top + self.high))
+
+    def maps(self, dark=None):
+        out = [im.crop((0, self.top, im.width, self.top + self.high)) for im in self.p.maps(dark)]
+        out[1].info['map'] = 1
+        return tuple(out)
 
 
 def eyelets(p: Paint, y: float, every: float = 16, at: float = 8) -> None:
@@ -1373,7 +1380,7 @@ def canopy_sheet(key: str, colour: str, across: bool, ridge: float = .05, puddle
     hollow = step(-wave + (n - .5) * 1.1, .55, 1.15)
     p.lay(GRIME, hollow * puddle * age, .7)
     ring = step(np.abs(-wave + (n - .5) * 1.1 - .72), .09, .03)
-    p.lift(-ring * .045)
+    p.lift(-ring * .045, flat=True)
     p.lay('#6f6a45', step(p.cloud(8, 'litter', octaves=5, rough=.7) + hollow * .28, .98, 1.05) * .55)
     r = p.rng('patch')
     for i in range(2):
@@ -1667,6 +1674,9 @@ class Clear:
     def image(self, **kw):
         return self.p.image(**{**kw, 'hard': False})
 
+    def maps(self, dark=None):
+        return self.p.maps(dark)
+
 
 class Pane(Draped):
     """A Draped whose sheets are drawn see-through."""
@@ -1681,7 +1691,7 @@ class Pane(Draped):
 def quarantine_strip_curtain(k):
     pitch, wide = 3.2, 3.9
     for part, high in (('body', 8), ('foot', 1)):
-        p = Paint(2, high, 'pvc', part).fill(tone('#a9a27d'), .5)
+        p = Paint(2, high, 'pvc', part).fill(tone('#a9a27d'), .5, of='plastic')
         n = np.floor(p.x / (pitch * 2)) % 10
         x = (p.x / (pitch * 2)) % 1
         r = np.random.default_rng(4).random(10)

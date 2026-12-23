@@ -31,7 +31,10 @@ from typing import Callable
 import numpy as np
 from PIL import Image
 
-from .surface import SS, Paint, Tone, noise, seed_of, step
+from .few import flat, save
+from .stuff import of_mat, paste
+from .stuff import write as write_maps
+from .surface import SS, STUFF, Paint, Tone, noise, seed_of, step
 
 FACES = ('north', 'south', 'west', 'east', 'up', 'down')
 SIDES = FACES[:4]
@@ -55,10 +58,13 @@ class Mat:
     clear: bool = False
     dirt: Tone = field(default_factory=lambda: Tone('#2b2c29', '#4a463c'))
     made: Paint | None = None
+    of: str | None = None                                               # its stuff (stuff.py), where its own strokes say none
 
     def paint(self) -> Paint:
         if self.made is None:
             self.made = self.sheet()
+            if self.of:
+                self.made.unless_said(self.of)
         return self.made
 
 
@@ -138,6 +144,8 @@ class Patch:
     keep: bool = False
     cull: bool = True
     image: Image.Image | None = None
+    corners: np.ndarray | None = field(default=None, compare=False)     # how much darker its corners are, texel for texel
+    maps: tuple[Image.Image, Image.Image] | None = None                 # what shaders read of it
     uv: tuple = (0, 0, 0, 0)                                            # where its image is on the sheet, in texels, exactly
     cond: Cond = ALWAYS
     name: str = ''
@@ -188,6 +196,7 @@ class Solid:
         self.boxes: list[Boxed] = []
         self.stack: list[tuple[np.ndarray, np.ndarray]] = [(np.eye(3), np.zeros(3))]
         self.sheet: Image.Image | None = None
+        self.maps: tuple[Image.Image, Image.Image] | None = None            # what shaders read of it (stuff.py), laid as the sheet is
 
     # -- placing --------------------------------------------------------------------------------------------------
     def turned(self, *turns, move=(0, 0, 0)) -> 'Solid._Turned':
@@ -461,6 +470,8 @@ class Solid:
 
     def _bake(self, pa: Patch, mats) -> None:
         mat: Mat = mats(pa.mat)
+        if mat.of is None:                                              # a kit's own, by its name as everybody's
+            mat.of = of_mat(pa.mat)
         k = self.res / 16 * pa.detail
         lu, lv = np.linalg.norm(pa.u), np.linalg.norm(pa.v)
         fw, fh = lu * k, lv * k
@@ -488,10 +499,16 @@ class Solid:
             flat = 0.22 if pa.n[1] > .7 else 0
             m = np.clip((dark * 0.9 + low + flat) * 1.25 * (0.35 + n * 0.9) - 0.12, 0, 0.8) * mat.grime * self.dirt
             paint.lay(mat.dirt, m, 0.25 + n * 0.6)
-        if mat.ao and not pa.lit:
-            paint.lab[..., 0] *= 1 - dark * mat.ao * 0.72
-            paint.lab[..., 2] -= dark * mat.ao * 0.012
+        if mat.ao and not pa.lit:                                       # laid over the few colours, for a clean edge
+            pa.corners = (dark * mat.ao * 0.72).reshape(paint.h, SS, paint.w, SS).mean((1, 3))
         pa.image = paint.image(colours=0, sharpen=0.3 if pa.detail <= 1 else 0.15)
+        if pa.lit > (0 if mat.lit else 10):                             # of a lamp or a screen the bright parts glow, not of what one shines on
+            most = max(.35, float(np.quantile(paint.lab[..., 0], .98)))
+            glow = paint.lab[..., STUFF][..., 4]
+            glow[:] = np.maximum(glow, (.3 + .3 * np.clip((pa.lit - 8) / 7, 0, 1)) * step(paint.lab[..., 0], .5 * most, .85 * most))
+        pa.maps = paint.maps(None if pa.lit else dark)
+        if pa.poly:                                                     # shader packs look for depth in a rectangle of the sheet
+            pa.maps[0].putalpha(255)
         pa.size = (min(fw, w), min(fh, h))
 
     def _crop(self, sheet: Paint, x: float, y: float, w: int, h: int, pa: Patch) -> Paint:
@@ -569,7 +586,7 @@ class Solid:
             c = m * step(n, 1 - mat.chips * self.wear, 1 - mat.chips * self.wear + 0.12)
             m = m * (1 - c)
             paint.lay(mat.chip, c * 0.95, 0.35 + n * 0.5)
-        paint.lift(m * mat.edge * self.wear * (0.55 + 0.6 * n))
+        paint.lift(m * mat.edge * self.wear * (0.55 + 0.6 * n), flat=True)
 
     # -- putting together -----------------------------------------------------------------------------------------
     def bake(self, mats=None) -> 'Solid':
@@ -582,6 +599,12 @@ class Solid:
         return self
 
     def _pack(self) -> None:
+        by: dict[str, list[Patch]] = {}                                 # by material: glass keeps its hue beside a grey frame
+        for pa in self.patches:
+            by.setdefault(pa.mat.partition(':')[0], []).append(pa)
+        for of, some in by.items():
+            for pa, im in zip(some, flat([p.image for p in some], [p.corners for p in some], of)):
+                pa.image = im
         todo = sorted(self.patches, key=lambda p: (-p.image.height, -p.image.width))
         for w, h in ((16, 16), (32, 16), (32, 32), (64, 32), (64, 64), (128, 64), (128, 128), (256, 128), (256, 256), (512, 256), (512, 512)):
             at = _shelves([p.image.size for p in todo], w, h)
@@ -601,6 +624,13 @@ class Solid:
         self.clear = clear
         if not clear:
             self.sheet = self.sheet.convert('RGB').convert('RGBA')
+        self.maps = tuple(paste([p.maps[i] for p in todo], at, (w, h)) for i in (0, 1))
+
+    def square(self) -> None:
+        """Its sheet as wide as it is high, as the pictures of a film have to be."""
+        n = max(self.sheet.size)
+        wide = lambda im: (lambda out: (out.paste(im, (0, 0)), out)[1])(Image.new('RGBA', (n, n), im.getpixel((0, 0))))
+        self.sheet, self.maps = wide(self.sheet), tuple(map(wide, self.maps))
 
     def _cells(self, size, free: bool = False) -> dict[tuple, tuple[list, list]]:
         """The model's boxes and free faces, by the block they belong to and when they show; plain boxes are cut at the borders."""
@@ -712,7 +742,7 @@ class Solid:
             self.bake()
         ns = assets.name
         texture = texture or model
-        out = [_png(assets / 'textures/block' / f'{texture}.png', self.sheet), _text(assets / 'models/block' / f'{model}.json', model_json(self.models(f'{ns}:block/{texture}')[0, 0, 0]))]
+        out = [png := _png(assets / 'textures/block' / f'{texture}.png', self.sheet), *write_maps(png, self.maps), _text(assets / 'models/block' / f'{model}.json', model_json(self.models(f'{ns}:block/{texture}')[0, 0, 0]))]
         if item:
             name = model if item is True else item
             out.append(_text(assets / 'models/item' / f'{name}.json', model_json({'parent': f'{ns}:block/{model}', 'display': self.view()})))
@@ -726,7 +756,7 @@ class Solid:
             self.bake()
         tex = f'{assets.name}:block/{texture}'
         made = self.models(tex, size)
-        out = [_png(assets / 'textures/block' / f'{texture}.png', self.sheet)]
+        out = [png := _png(assets / 'textures/block' / f'{texture}.png', self.sheet), *write_maps(png, self.maps)]
         for x in range(size[0]):
             for y in range(size[1]):
                 for z in range(size[2]):
@@ -806,7 +836,7 @@ def _shelves(sizes: list, width: int, height: int) -> list | None:
 
 def _png(path: Path, im: Image.Image) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
-    im.save(path, optimize=True)
+    save(im, path)
     return path
 
 
