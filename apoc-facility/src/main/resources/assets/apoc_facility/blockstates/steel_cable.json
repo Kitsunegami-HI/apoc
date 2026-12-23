@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north,rise=level": {"model": "apoc_facility:block/steel_cable_level"},
+    "facing=east,rise=level": {"model": "apoc_facility:block/steel_cable_level", "y": 90},
+    "facing=south,rise=level": {"model": "apoc_facility:block/steel_cable_level", "y": 180},
+    "facing=west,rise=level": {"model": "apoc_facility:block/steel_cable_level", "y": 270},
+    "facing=north,rise=low": {"model": "apoc_facility:block/steel_cable_low"},
+    "facing=east,rise=low": {"model": "apoc_facility:block/steel_cable_low", "y": 90},
+    "facing=south,rise=low": {"model": "apoc_facility:block/steel_cable_low", "y": 180},
+    "facing=west,rise=low": {"model": "apoc_facility:block/steel_cable_low", "y": 270},
+    "facing=north,rise=high": {"model": "apoc_facility:block/steel_cable_high"},
+    "facing=east,rise=high": {"model": "apoc_facility:block/steel_cable_high", "y": 90},
+    "facing=south,rise=high": {"model": "apoc_facility:block/steel_cable_high", "y": 180},
+    "facing=west,rise=high": {"model": "apoc_facility:block/steel_cable_high", "y": 270},
+    "facing=north,rise=full": {"model": "apoc_facility:block/steel_cable_full"},
+    "facing=east,rise=full": {"model": "apoc_facility:block/steel_cable_full", "y": 90},
+    "facing=south,rise=full": {"model": "apoc_facility:block/steel_cable_full", "y": 180},
+    "facing=west,rise=full": {"model": "apoc_facility:block/steel_cable_full", "y": 270}
+  }
+}
