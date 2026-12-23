@@ -65,14 +65,14 @@ LOOKS = {
         trees=[stand("broadleaf", 16, .14, 4, 6, [LEAVES, LEAVES, WITHERED], .02, 96), stand("dead", 16, .05, 4, 7)]),
     "mist_wood": dict(
         name=("Misty wood", "雾林"),
-        biomes="forest birch_forest cherry_grove",
+        biomes="forest cherry_grove",
         climate=(True, .7, .8), colours=GREY | {"sky": "#9fabac", "fog": "#aeb8b4"},
         ground=dict(top="town_turf", patches=[patch("town_soil", 9, .5)], under="town_soil", depth=2),
         cover=[cover(LITTER, 7, .6, .6), cover(SHRUB, 8, .45, .45, .01), cover(WEEDS, 5, .5, .6, .07), cover(MOSS, 9, .3, .7)],
         trees=[stand("broadleaf", 6, .9, 5, 9, [LEAVES] * 6 + [WITHERED], .35, 40), stand("dead", 11, .3, 5, 9, [WITHERED]), stand("log", 13, .3, 3, 6)]),
     "cedar_hills": dict(
         name=("Cedar hills", "雾杉岭"),
-        biomes="taiga old_growth_pine_taiga old_growth_spruce_taiga windswept_forest",
+        biomes="birch_forest taiga old_growth_pine_taiga old_growth_spruce_taiga windswept_forest",
         climate=(True, .7, .8), colours=GREY | {"sky": "#98a5a8", "fog": "#a9b4b1"},
         ground=dict(top="town_soil", patches=[patch("town_turf", 12, .4)], under="town_soil", depth=2),
         cover=[cover(MOSS, 8, .5, .8), cover(LITTER, 9, .5, .45), cover([SHRUB, WEEDS], 9, .3, .3, .02)],
@@ -109,7 +109,7 @@ flower_forest_flowers trees_flower_forest flower_flower_forest bamboo_light tree
 patch_melon_sparse bamboo bamboo_vegetation trees_swamp flower_swamp trees_mangrove patch_dead_bush_2 patch_cactus_desert patch_dead_bush_badlands
 patch_cactus_decorated trees_badlands patch_pumpkin patch_waterlily""".split()
 
-EARTH = "grass_block dirt coarse_dirt podzol mycelium rooted_dirt mud muddy_mangrove_roots sand red_sand sandstone red_sandstone #terracotta".split()
+EARTH = "grass_block calcite dirt coarse_dirt podzol mycelium rooted_dirt mud muddy_mangrove_roots sand red_sand sandstone red_sandstone #terracotta".split()
 GROUND = ["town_turf", "town_soil"] + ["minecraft:" + b for b in "grass_block dirt coarse_dirt podzol gravel tuff packed_mud mud".split()]
 
 
