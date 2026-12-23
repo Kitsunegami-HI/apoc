@@ -69,7 +69,7 @@ def places():
     for i, look in enumerate(LOOKS):
         c = works(look, i)
         if look.get("flip"): c = flip(c)
-        p = Place(f"outskirts_workshop_{i + 1}", seed=i, about="a works of tin with a loft, its office beside it")
+        p = Place(f"outskirts_workshop_{i + 1}", seed=i, about="a works of tin with a loft, its office beside it", fronts=False)
         p.paste(c, 0, 0, 0)
         if look.get("ruin"):
             p.crumble(0, 12, 12, 6.5); p.rubble(0, 7, 3, 14, much=.5, big=.25)

@@ -93,7 +93,7 @@ def places():
         c = Canvas(16, 16, f"fields {n}")
         make(c, i)
         if turn: c = flip(c)
-        p = Place(f"outskirts_fields_{n + 1}", seed=n, about="greenhouses, a shed, a barn, rows gone to weed")
+        p = Place(f"outskirts_fields_{n + 1}", seed=n, about="greenhouses, a shed, a barn, rows gone to weed", fronts=False)
         p.paste(c, 0, 0, 0)
         if make is with_barn: holes(p, 0, 0, 15, 15, 6, 14, n=2, size=4)
         litter(p, 0, 7, 15, 13); green(p, 0, 0, 15, 14, much=.45)

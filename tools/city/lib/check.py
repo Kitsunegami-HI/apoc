@@ -56,6 +56,9 @@ def holds(c, r):
         name = B.short(s)
         p = B.split(s)[1]
         if free((x, y, z)): continue
+        if name == "rebar_burst" and p["facing"] in B.STEP:         # iron that sticks out of the edge of a slab
+            dx, dz = B.STEP[B.opposite(p["facing"])]
+            if full(x + dx, y, z + dz): continue
         if name in FLOOR:
             part = int(p.get("part", 0)); w, h, d = B.BIG.get(name, (1, 1, 1))
             if part // w % h == 0:

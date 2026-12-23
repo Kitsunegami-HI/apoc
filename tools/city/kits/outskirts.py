@@ -60,7 +60,7 @@ def mound(c, x, z, r, high=2, y=1, what=None, top="roof_debris"):
     for dx in range(-r, r + 1):
         for dz in range(-r, r + 1):
             cx, cz = x + dx, z + dz
-            far = math.hypot(dx, dz) + c.rng.uniform(-.4, .4)
+            far = max(0, math.hypot(dx, dz) + c.rng.uniform(-.4, .4))
             if far > r or not (0 <= cx < c.w and 0 <= cz < c.d): continue
             h = round(high * (1 - (far / (r + .6)) ** 1.5) - .2)
             for k in range(max(0, h)):
@@ -73,7 +73,7 @@ def mound(c, x, z, r, high=2, y=1, what=None, top="roof_debris"):
 def fence(c, x0, z0, x1, z1, high=3, what="town_corrugated_rust", gaps=0, top=None):
     """A straight fence; `gaps` cells of it are a block or two lower. A thin one (corrugated_sheet, wire) looks to the side it is seen from."""
     out = [(x, z) for x in range(min(x0, x1), max(x0, x1) + 1) for z in range(min(z0, z1), max(z0, z1) + 1)]
-    low = {c.rng.randrange(len(out)) for _ in range(gaps)}
+    low = {c.rng.randrange(3, max(4, len(out) - 3)) for _ in range(gaps)}         # not at a corner, where one would fall between two fences
     for i, (x, z) in enumerate(out):
         h = high - (i in low or i - 1 in low) * c.rng.choice((1, 1, 2))
         for y in range(1, h + 1): c.put(x, y, z, what)
@@ -114,13 +114,14 @@ def holes(c, x0, z0, x1, z1, y0, y1, n=3, size=5, names=("roof_tin_red_stairs", 
     """Sheets that have come off a roof: light comes in, and one may drop in."""
     cells = [k for k in c.cells if x0 <= k[0] <= x1 and z0 <= k[2] <= z1 and y0 <= k[1] <= y1 and c.name(*k) in names]
     for _ in range(n):
-        if not cells: return
+        if not cells: break
         grow, done = [c.rng.choice(sorted(cells))], []
         while grow and len(done) < size:
             k = grow.pop(c.rng.randrange(len(grow)))
             if k in done or k not in c.cells or c.name(*k) not in names or not (x0 <= k[0] <= x1 and z0 <= k[2] <= z1): continue
-            done.append(k); c.put(*k, None)
+            done.append(k); c.put(*k, None); cells.remove(k)
             grow += [(k[0] + dx, k[1] + dy, k[2] + dz) for dx in (-1, 0, 1) for dy in (-1, 0, 1) for dz in (-1, 0, 1)]
+    c.settle()
 
 
 def gate(c, x, y, z, facing, wide, high, left="open", right=None, frame=None):
