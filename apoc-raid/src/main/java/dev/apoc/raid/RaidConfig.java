@@ -585,8 +585,8 @@ public final class RaidConfig {
             .defineInRange("checkIntervalTicks", 20, 1, 1200);
 
     static final ModConfigSpec.IntValue MAX_SQUAD_SIZE = BUILDER
-            .comment("At most this many players in one squad (/apoc_raid squad).")
-            .defineInRange("maxSquadSize", 4, 2, 64);
+            .comment("Total squad places, including all players and on-duty companions (/apoc_raid squad).")
+            .defineInRange("maxSquadSize", 6, 2, 64);
 
     static {
         BUILDER.pop();
