@@ -217,6 +217,7 @@ def paths(b: Wild, n: int) -> None:
     for x in (14, 15, 16):
         b.set(x, 1, 5, "shrine_stone")
         b.set(x, 2, 5, "shrine_stone_stairs", {"facing": "north", "half": "bottom"})
+        b.trim.add((x, 2 - b.low, 5))       # the god's house stands at their top
         for z in (1, 2, 3, 4):
             b.set(x, 2, z, "shrine_stone")
         b.lay(x, 6, "flagstone_path") if x != 14 else None
@@ -237,7 +238,7 @@ def figures(b: Wild, n: int) -> None:
         b.set(x, 1, 8, "left_behind", {"facing": "south", "thing": thing})
     b.set(16, 1, 8, "offering_set[facing=south,kind=cup]")
     b.set((14, 13, 15)[n], 1, 8, "offering_set[facing=south,kind=flowers]")
-    b.set(18, 3, 3, "stone_rubble[facing=south,size=small]")
+    b.set(18, 3, 4, "stone_rubble[facing=south,size=small]")
     # Who sat here
     b.set(16, 1, 9, "floor_cushion[facing=north]")
     b.set(17, 1, 9, "left_behind[facing=west,thing=sewing_box]")
@@ -291,14 +292,14 @@ def build(n: int) -> Wild:
     b.thing("wooden_footbridge", 6, 1, 10, "east")
     b.thing("great_log", 7, 1, 15, "east", kind="mossy")
     b.find(15, 4, 4, "hokora[main]", "junk", 20, "south", "the god's house: candles, cloth, rice")
-    b.thing("stone_lantern", 17, 2, 5, "south", condition="broken" if n == 2 else "whole")
+    b.thing("stone_lantern", 13, 3, 3, "south", condition="broken" if n == 2 else "whole")
     b.thing("stone_lantern_fallen", 12, 2, 5, "west", over=True)
     b.thing("stone_lantern", 1, b.floor(1, 9) + 1, 9, "south", condition="broken" if n == 1 else "whole")
     figures(b, n)
 
     # Trees: the great one that lifts the path, three two blocks thick, young ones behind
-    b.great(4, 1, 14, bodies=3, crown=9, own=1, facing="south")
-    for x, z, run, facing in ((4, 12, "fork", "north"), (3, 12, "tip", "west"), (5, 12, "tip", "east"), (4, 11, "tip", "north")):
+    b.great(3, 1, 14, bodies=3, crown=9, own=1, facing="south")
+    for x, z, run, facing in ((4, 12, "straight", "south"), (4, 11, "fork", "south"), (3, 11, "tip", "east"), (5, 11, "bend", "west"), (5, 10, "tip", "south")):
         b.set(x, 1, z, "tree_root", {"facing": facing, "run": run})
     for k, (x, z, high) in enumerate(((5, 7, 19), (17, 14, 20), (17, 1, 18))):
         b.pillar(x, z, b.floor(x, z) + 1, high, own=20 + k)
@@ -307,14 +308,17 @@ def build(n: int) -> Wild:
     for x, z, sx, way in ((6, 2, 5, "west"), (14, 13, 13, "west")):
         y = b.floor(x, z, 4)
         for up in range(1, 5):
-            if b.free(x, y + up, z):
-                b.set(x, y + up, z, "town_trunk[axis=y]" if up < 4 else "town_branch")
+            b.set(x, y + up, z, "town_trunk[axis=y]" if up < 4 else "town_branch")
+        for at in ((x + 1, y + 3, z), (x + 2, y + 3, z), (x + 2, y + 4, z), (x, y + 5, z), (x, y + 5, z - 1), (x, y + 2, z + 1)):
+            if b.inside(at[0], at[2]) and b.free(*at):
+                b.set(*at, "town_branch")
+        join(b, [(x + dx, y + up, z + dz) for dx in range(-1, 3) for up in range(1, 7) for dz in (-1, 0, 1)])
         b.set(sx, y + 2, z, "white_strip", {"facing": way})
 
     b.find(13, 14, 0, "loot_container[look=suitcase]", "suitcase", 20, "west", "a child's bag among the ferns, seen from the bridge only")
     b.set(13, 0, 15, "left_behind[facing=west,thing=satchel]")
     b.find(19, 9, 1, "loot_container[look=sack]", "sack", 10, "south", "what the mothers brought")
-    b.marker(2, 14, 1, (1, 1), .1)
+    b.marker(1, 13, 1, (1, 1), .1)
 
     b.banks(but={(x, z) for x in range(6, 13) for z in range(18)} | {(x, z) for x in range(20) for z in range(7, 13)} | {(x, z) for x in (2, 3, 4) for z in range(18)})
     growth(b, n)
@@ -328,9 +332,13 @@ MORE = {
     "air2": {"yaw": 35, "pitch": 34, "cut": [[-4, -6, -4], [23, 9, 21]]},
     "plan": {"yaw": 0, "pitch": 90, "cut": [[-4, -6, -4], [23, 8, 21]]},
     "path": {"eye": (-3.5, 2.6, 11.5), "look": (9, 2, 9), "fov": 75},
+    "east": {"eye": (20.5, 2.6, 12.5), "look": (9, 1.6, 8.5), "fov": 75},
     "row": {"eye": (14.5, 2.6, 11.5), "look": (15, 2.2, 5), "fov": 75},
     "steps": {"eye": (4.5, 2.6, 12.5), "look": (3.4, 4, 3), "fov": 75},
     "spring": {"eye": (9.5, 3.6, 10.4), "look": (9.3, 0, 1), "fov": 75},
     "under": {"eye": (12.5, .6, 15.5), "look": (8, 0, 8), "fov": 80},
-    "above": {"eye": (15.5, 6.6, 1.5), "look": (12, 1, 9), "fov": 80},
+    "above": {"eye": (12.6, 4.6, 1.2), "look": (12, 1, 9), "fov": 80},
+    "bag": {"eye": (10.5, 3.4, 12.3), "look": (13.5, 0, 15), "fov": 75},
+    "log": {"eye": (11.5, 3, 21), "look": (9.5, 1, 14), "fov": 75},
+    "second": {"eye": (9.5, 3.6, 11.2), "look": (17.5, 3, 5), "fov": 30},
 }

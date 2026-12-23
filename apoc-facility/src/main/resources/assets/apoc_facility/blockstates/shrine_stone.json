@@ -8,7 +8,7 @@
       {"model": "apoc_facility:block/shrine_stone_2"},
       {"model": "apoc_facility:block/shrine_stone"},
       {"model": "apoc_facility:block/shrine_stone_3"},
-      {"model": "apoc_facility:block/shrine_stone"},
+      {"model": "apoc_facility:block/shrine_stone_4"},
       {"model": "apoc_facility:block/shrine_stone"}
     ]
   }
