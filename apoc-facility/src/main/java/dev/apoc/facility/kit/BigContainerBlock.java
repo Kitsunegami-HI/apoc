@@ -22,8 +22,8 @@ import net.minecraft.world.phys.BlockHitResult;
 public class BigContainerBlock extends BigBlock implements EntityBlock {
     private final int main;
 
-    public BigContainerBlock(String id, int width, int height, int depth, int main, Properties properties) {
-        super(id, width, height, depth, properties);
+    public BigContainerBlock(String id, int width, int height, int depth, int main, @Nullable Look<?> look, Properties properties) {
+        super(id, width, height, depth, look, properties);
         this.main = main;
     }
 

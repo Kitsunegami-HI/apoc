@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/kei_car_0", "all": "apoc_facility:block/kei_car_0"},
+  "quads": [
+    {"texture": "#all", "points": [[-12, 0.4, 15.6, 11.8438, 10.9036], [12, 0.4, 15.6, 13.3438, 10.9036], [9.4, 1.1287, 15.6, 13.1813, 10.8125], [-9.4, 1.1287, 15.6, 12.0062, 10.8125]], "ambientocclusion": false}
+  ]
+}

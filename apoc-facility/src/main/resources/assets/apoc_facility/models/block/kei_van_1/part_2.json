@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/kei_van_1", "all": "apoc_facility:block/kei_van_1"},
+  "quads": [
+    {"texture": "#all", "points": [[4, 1, 12.4, 15.8125, 12.875], [4, 1, 14.2, 15.8125, 13.1], [5.8, 1, 12.4, 15.925, 12.875], [5.8, 1, 12.4, 15.925, 12.875]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[10, 2.7638, 13.3644, 14.1312, 13.3789], [10, 3.2138, 13.6466, 14.1312, 13.3125], [15.6, 2.7138, 13.3331, 13.7812, 13.3863], [15.6, 2.2638, 13.0509, 13.7812, 13.4527]], "ambientocclusion": false}
+  ]
+}

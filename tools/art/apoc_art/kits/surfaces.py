@@ -1307,9 +1307,9 @@ def painted_line(p: Paint, along: str, colour='#b08f4e', at: float = 16, width: 
     return keep
 
 
-@makes('asphalt_road', 'asphalt_yellow_line')
+@makes('asphalt_road', 'asphalt_slab', 'asphalt_yellow_line')
 def road(k):
-    _block(k, 'asphalt_road', road_side(), asphalt_sheet(), 'weathered_concrete_down')
+    _block(k, 'asphalt_road', road_side(), asphalt_sheet(), 'weathered_concrete_down', slab='asphalt_slab')
     tex = lambda t: f'{k.ns}:block/{t}'
     for along, end in (('z', ''), ('x', '_x')):
         p = asphalt_sheet()

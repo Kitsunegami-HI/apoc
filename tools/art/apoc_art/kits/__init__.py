@@ -129,6 +129,9 @@ class Kit:
             self.show(f'{id}[{key}]' if key else id, *[(f'{id}[{",".join(sorted(["facing=north", f"part={index(x, y, z)}"] + ([key] if key else [])))}]', x, y, z)
                                                       for x in range(w) for y in range(h) for z in range(d)])
         self._json(f'blockstates/{id}.json', {'variants': variants})
+        if s is None:                                   # {@code states} alone: in a slot it is the first of them
+            key, s = next(iter(states.items()))
+            return self.item(id, s, texture=f'{id}_{"_".join(p.split("=")[1] for p in key.split(","))}')
         self.item(id, s)
 
     # -- full blocks ----------------------------------------------------------------------------------------------

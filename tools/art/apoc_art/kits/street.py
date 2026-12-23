@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 import re
 from contextlib import contextmanager
-from functools import lru_cache
+from functools import lru_cache, partial
 
 import numpy as np
 
@@ -264,8 +264,8 @@ def _tuft(s: Solid, x, z, w: float = 7, h: float = 6, turn: float = 20, y: float
 
 
 def _ivy(s: Solid, a, b, h: float, seed=0, strands: int = 2) -> None:
-    """Ivy hanging {@code h} down from the line a to b."""
-    s.quad([a, (a[0], a[1] - h, a[2]), (b[0], b[1] - h, b[2]), b], 'grass', on=_hanging(seed, strands), both=True)
+    """Ivy hanging {@code h} down from the line a to b, in the duller green of what grows on the walls."""
+    s.quad([a, (a[0], a[1] - h, a[2]), (b[0], b[1] - h, b[2]), b], 'grass', on=lambda p: (_hanging(seed, strands)(p), p.lay('#566040', .6)), both=True)
 
 
 def _ring(s: Solid, axis: str, centre, r: float, thick: float, material, n: int = 10, sides: int = 3) -> None:
@@ -351,6 +351,11 @@ def _pole_top(s):
 
 @makes('utility_pole')
 def utility_pole(k):
+    k.states('utility_pole', {f'sheet={i}': _pole(i) for i in range(6)}, shape=[(5, 0, 5, 11, 16, 11)])
+
+
+def _pole(sheet: int):
+    """A length of a pole. Most are bare; the rest have a sign let to somebody on them ({@link _LET}), or the plate that says where one is."""
     s = Thing('utility_pole', along='y', ground=False)
     _shaft(s)
     s.box((7.3, 0, 10.65), (8.7, 16, 11.8), 'plastic:grey', only=('south', 'east', 'west'), on=lambda p: seam(p, 0, 9, p.w, 9, .6, .1))        # a riser up its back
@@ -358,39 +363,61 @@ def utility_pole(k):
         with s.only(**how):
             _step_bolt(s, 1, 2.5)
             _step_bolt(s, -1, 10.5)
-    with s.only(down=False, up=True):                                   # as high as one reads: a sign let to a shop, the pole's number. Not on a lone length between other parts
-        s.cyl('y', (8, 8), POLE + .3, 1.5, 14.5, 'enamel:cream', on=_let, name='sign', detail=2)
+    if sheet in _LET:
+        lo, hi = _LET[sheet][0]
+        s.cyl('y', (8, 8), POLE + .3, lo, hi, f'enamel:{_LET[sheet][1]}', on=partial(_let, sheet), name='sign', detail=2)
+    elif sheet == 5:                                                    # the plate with the address: narrow, green, only on the front
+        s.box((6.1, 3, 4.6), (9.9, 15, 5.0), 'enamel:teal', only=('north', 'west', 'east', 'up', 'down'), on={'north': _address}, detail=2, name='plate')
     with s.only(down=True, every=('y', 3)):
         _strap(s, 6.4)
     with s.only(up=False):
         _pole_top(s)
-    k.prop('utility_pole', s, shape=[(5, 0, 5, 11, 16, 11)])
+    return s
 
 
-def _let(p):
-    """A shop's sign rented on a pole, read from the front: its trade downwards, an arrow, how far."""
-    band(p, 0, 4, 'teal', .2); band(p, p.h - 9, p.h, 'teal', .2)
+# from where to where up the length, its ground, its bands, what it says and in what; {@code torn}: how much of it is gone
+_LET = {1: ((1.5, 14.5), 'cream', 'teal', '質店', 'maroon', 0), 2: ((0, 13), 'white', 'green', '内科', 'green', 0),
+        3: ((2.5, 15.5), 'cream', 'maroon', '学習塾', 'dark', 0), 4: ((1, 14), 'white', 'teal', '歯科', 'teal', .55)}
+
+
+def _let(sheet: int, p):
+    """A sign rented on a pole, read from the front: a trade downwards, an arrow, how far."""
+    _, _, bands, says, ink, torn = _LET[sheet]
+    band(p, 0, 4, bands, .2); band(p, p.h - 9, p.h, bands, .2)
     mid = p.w * 3.5
     with _local(p) as left:
         i = round(left / p.w)
         if i in (2, 3, 4):
-            text(p, '質店', mid - left - 10, 6, 18, 'maroon', down=True, worn=.05)
+            size = 18 if len(says) < 3 else 12.4
+            text(p, says, mid - left - size * .55, 5, size, ink, down=True, worn=.08)
         if i == 3: p.lay(tone('white'), p.box(1, p.h - 5.4, p.w - 1, p.h - 3.6, .2) * .8)
         if i == 0: label(p, 0, 12, p.w, 34, 'white', 'dark', 5)
         weep(p, (p.w * .5,), 0, (12, 36), (1.6, 4), strength=.35)
+        if torn:                                                        # the tin has come away on one side, the lower half first
+            p.cut((p.y > p.h * (.95 - torn * ((i + 5) % 8) / 7) + (noise(p.H, p.W, 8, 'torn', i, octaves=3) - .5) * 14) * 1.0)
+
+
+def _address(p):
+    text(p, '日ノ出町', p.w / 2 - 3.2, 1.6, 6.2, 'white', down=True, worn=.05)
+    text(p, '3-12', p.w / 2, p.h - 8, 5, 'white', anchor='middle', worn=.05)
+    weep(p, (2, p.w - 3), 0, (8, 20), (1, 2), strength=.5)
 
 
 @makes('utility_pole_base')
 def utility_pole_base(k):
+    k.states('utility_pole_base', {f'band={b}': _pole_base(b == 'true') for b in ('false', 'true')}, shape=[(5, 0, 5, 11, 16, 11)])
+
+
+def _pole_base(marked: bool):
     s = Thing('utility_pole', along='y')
     _shaft(s)
     s.cyl('y', (8, 8), 2.7, 15, 16, 'spun', caps=(False, True), name='top')
-    s.cyl('y', (8, 8), POLE + .32, 2.4, 14.6, 'plastic:yellow', name='sleeve', on=lambda p: (stripes(p, -99, 0, 999, p.h, 'yellow', 'dark', 20, 1, .22), p.lift(-p.box(-99, p.h - 3, 999, p.h) * .05)))
+    if marked: s.cyl('y', (8, 8), POLE + .32, 2.4, 14.6, 'plastic:yellow', name='sleeve', on=lambda p: (stripes(p, -99, 0, 999, p.h, 'yellow', 'dark', 20, 1, .22), p.lift(-p.box(-99, p.h - 3, 999, p.h) * .05)))
     s.cyl('y', (8, 8), 4.6, 0, .9, 'concrete', r2=4.1, sides=8, name='footing', caps=(False, True))
     s.box((7.3, 0, 11.05), (8.7, 16, 12.2), 'plastic:grey', only=('south', 'east', 'west'))
     _tuft(s, 4.4, 5.2, 7, 6.5, 30, seed=1)
     _tuft(s, 11.6, 10.8, 6, 5, 75, seed=2)
-    k.prop('utility_pole_base', s, shape=[(5, 0, 5, 11, 16, 11)])
+    return s
 
 
 def _insulator(s, x, y, z):
@@ -491,11 +518,15 @@ def overhead_wires(k):
             if n == 1:                                                  # a joint in the telephone cable
                 x, y, z = at(4, 8)
                 s.cyl('z', (x, y - .3), 1.1, 3, 13, 'plastic:dark', sides=6, on=lambda p: (seam(p, 0, 3, 99, 3), seam(p, 0, p.h - 3, 99, p.h - 3)), name='joint')
-            if n == 12: _ivy(s, at(0, 1), at(0, 13), 13, 'wire', 2)
-            if n == 13: _ivy(s, at(0, 0), at(0, 12), 22, 'wire2', 3)
             if n == 6:                                                  # one that came down and hangs
                 x, y, z = at(2, 9)
                 s.tube([(x, y, z), (x + .8, y - 5, z + .8), (x + .5, y - 12, z + .5), (x + 1.6, y - 17, z + 1.4)], .24, 'rubber', sides=3, ends=False)
+    # Ivy has come up every sixth pole and along the wires from there, thinner the further.
+    for n, (h, many) in enumerate(((26, 4), (20, 3), (12, 2), (7, 1))):
+        with s.only(every=('z', 96, n + 1)):
+            at = lambda i, z: (WIRES[i][0], _hang(*WIRES[i][1:3], (n + 1) * 16 + z), z)
+            _ivy(s, at(0, 0), at(0, 16 if n < 3 else 10), h, f'wire{n}', many)
+            if n < 2: _ivy(s, at(2, 0), at(2, 16 if n < 1 else 9), h * .6, f'wire low{n}', many)
     item = Thing('overhead_wires_item', ground=False)                   # in a slot: a coil of it, tied, with its insulators
     for i, (r, z) in enumerate(((5.6, 7.2), (6.3, 8), (5.6, 8.8), (4.9, 8), (6.2, 9.2), (6.2, 6.8))): _ring(item, 'z', (8 + (i % 3 - 1) * .3, 8 + (i % 2) * .3, z), r, .55, 'rubber', 12, 4)
     for a in (40, 160, 280):

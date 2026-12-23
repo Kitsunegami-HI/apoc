@@ -34,14 +34,20 @@ public class BigBlock extends WreckVehicleBlock implements SimpleWaterloggedBloc
     private static final Map<Integer, IntegerProperty> PARTS = new ConcurrentHashMap<>();
 
     private final IntegerProperty part;
+    private final @Nullable Look<?> look;
     /** Walked through, all of it. */
     private final boolean through;
 
     public BigBlock(String id, int width, int height, int depth, Properties properties) {
-        super(width, height, depth, Shapes.of(id).body(width, height, depth), Look.give(parts(width * height * depth), properties));
+        this(id, width, height, depth, null, properties);
+    }
+
+    public BigBlock(String id, int width, int height, int depth, @Nullable Look<?> look, Properties properties) {
+        super(width, height, depth, Shapes.of(id).body(width, height, depth), Look.give(parts(width * height * depth), look == null ? null : look.property(), properties));
+        this.look = look;
         this.part = parts(width * height * depth);
         this.through = !hasCollision || Shapes.of(id).through();
-        registerDefaultState(defaultBlockState().setValue(WATERLOGGED, false));
+        registerDefaultState((look == null ? defaultBlockState() : look.usual(defaultBlockState())).setValue(WATERLOGGED, false));
     }
 
     private static IntegerProperty parts(int cells) {
@@ -78,7 +84,8 @@ public class BigBlock extends WreckVehicleBlock implements SimpleWaterloggedBloc
     @Override
     public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockState state = super.getStateForPlacement(context);
-        return state == null ? null : inCell(context.getLevel(), context.getClickedPos(), state);
+        if (state == null) return null;
+        return inCell(context.getLevel(), context.getClickedPos(), look == null ? state : look.at(context.getClickedPos(), state));
     }
 
     @Override
@@ -97,5 +104,6 @@ public class BigBlock extends WreckVehicleBlock implements SimpleWaterloggedBloc
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
         builder.add(WATERLOGGED);
+        if (Look.second() != null) builder.add(Look.second());
     }
 }

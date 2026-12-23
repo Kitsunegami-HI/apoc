@@ -53,10 +53,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
@@ -68,8 +70,11 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlac
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -123,7 +128,7 @@ public final class KitBlockGameTests {
         Player player = h.makeMockPlayer(GameType.CREATIVE);
         BlockPos origin = new BlockPos(24, 2, 24);
         List<BigBlock> big = big();
-        h.assertTrue(big.size() == 52, big.size() + " big things");
+        h.assertTrue(big.size() == 60, big.size() + " big things");
         int turn = 0;
         for (BigBlock block : big) {
             for (Direction facing : Direction.Plane.HORIZONTAL) {
@@ -399,13 +404,53 @@ public final class KitBlockGameTests {
         h.succeed();
     }
 
+    /**
+     * What a bullet breaks for others is a pane: so are ours. One that is boarded up stops whoever wants to climb in, and one
+     * that is whole; where the glass is out nothing does, nor a look or a shot.
+     */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void oneClimbsThroughAWindowWithoutGlass(GameTestHelper h) {
+        BlockPos at = new BlockPos(1, 2, 1);
+        Vec3 before = h.absoluteVec(new Vec3(1.5, 2.6, 0.5)), behind = h.absoluteVec(new Vec3(1.5, 2.6, 2.5));
+        for (Block window : List.of(TownBlocks.WINDOW_SLIDING.get(), TownBlocks.WINDOW_RIBBON.get(), TownBlocks.WINDOW_FROSTED.get(), TownBlocks.SHOPFRONT_GLASS.get())) {
+            h.assertTrue(window.defaultBlockState().is(Tags.Blocks.GLASS_PANES), id(window) + " is no pane");
+            Property<Look.Condition> condition = (window == TownBlocks.WINDOW_FROSTED.get() ? Look.PANE : Look.WINDOW).property();
+            for (Look.Condition look : condition.getPossibleValues()) {
+                h.setBlock(at, window.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH).setValue(condition, look));
+                boolean stopped = h.getLevel().clip(new ClipContext(before, behind, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())).getType() != HitResult.Type.MISS;
+                h.assertValueEqual(stopped, look != Look.Condition.BROKEN, "whether a " + id(window) + " that is " + look.getSerializedName() + " stops one");
+            }
+        }
+        h.succeed();
+    }
+
+    /** Cars in a row are of several colours; one has the same in all of its cells, and wherever it is put down again. */
+    @GameTest(template = ROOM, batch = BATCH)
+    public static void carsAreOfSeveralColours(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        for (BigContainerBlock car : List.of(TownBlocks.KEI_CAR.get(), TownBlocks.KEI_VAN.get(), TownBlocks.KEI_TRUCK.get())) {
+            Set<Integer> coats = new TreeSet<>();
+            for (int i = 0; i < 12; i++) {
+                BlockPos origin = new BlockPos(4 + 3 * i, 2, 24);
+                int coat = putDown(h, player, car, origin, Direction.NORTH).getValue(Look.PAINT.property());
+                coats.add(coat);
+                for (int cell = 0; cell < car.cells(); cell++) h.assertValueEqual(h.getBlockState(car.cell(origin, Direction.NORTH, cell)).getValue(Look.PAINT.property()), coat, "the coat of cell " + cell + " of a " + id(car));
+                h.destroyBlock(origin);
+                h.assertValueEqual(putDown(h, player, car, origin, Direction.NORTH).getValue(Look.PAINT.property()), coat, "the coat of a " + id(car) + " put down again");
+                h.destroyBlock(origin);
+            }
+            h.assertTrue(coats.size() > 1, "twelve of " + id(car) + " in a row are all of coat " + coats);
+        }
+        h.succeed();
+    }
+
     /** None drops anything; each has a name in both languages. */
     @GameTest(template = EMPTY, batch = BATCH)
     public static void eachHasItsNameAndDropsNothing(GameTestHelper h) throws IOException {
         JsonObject english = file("lang/en_us.json"), chinese = file("lang/zh_cn.json");
         Player player = h.makeMockPlayer(GameType.SURVIVAL);
         List<Block> all = all();
-        h.assertTrue(all.size() == 223, all.size() + " blocks");
+        h.assertTrue(all.size() == 232, all.size() + " blocks");
         for (Block block : all) {
             h.assertTrue(english.has(block.getDescriptionId()) && chinese.has(block.getDescriptionId()), block + " has no name");
             h.assertTrue(Block.getDrops(block.defaultBlockState(), h.getLevel(), h.absolutePos(BlockPos.ZERO), null, player, new ItemStack(Items.NETHERITE_PICKAXE)).isEmpty(), block + " drops something");

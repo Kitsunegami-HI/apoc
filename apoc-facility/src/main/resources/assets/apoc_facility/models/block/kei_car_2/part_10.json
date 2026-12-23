@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/kei_car_2", "all": "apoc_facility:block/kei_car_2"},
+  "quads": [
+    {"texture": "#all", "points": [[5.5, 9.7, 5, 3.6562, 5.5625], [4, 0.4, 5, 3.6562, 6.74], [4, 0.4, 25.6, 4.9437, 6.74], [5.5, 9.7, 24.01, 4.8444, 5.5625]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[6.4711, 9.4408, 5, 12.2033, 5.3125], [6.4711, 9.4408, 24.6623, 10.9744, 5.3125], [4.9872, 0.2408, 26.2523, 10.875, 6.4774], [4.9872, 0.2408, 5, 12.2033, 6.4774]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[5.5, 9.7, 5, 3.4688, 0.0625], [5.5, 9.7, 24.01, 3.4688, 2.4388], [8.3, 11, 22.4, 3.6617, 2.2375], [8.3, 11, 5, 3.6617, 0.0625]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[4.3391, 0.3043, 3.06, 4.0938, 8.05], [4.3391, 0.3043, 15.1922, 4.852, 8.05], [5.8359, 9.5843, 14.6906, 4.8207, 6.875], [5.8359, 9.5843, 3.06, 4.0938, 6.875]], "ambientocclusion": false}
+  ]
+}
