@@ -41,7 +41,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from nbt_writer import (  # noqa: E402
-    AIR_LIKE, BIG_MAIN, BIG_SPECS, CCW, CW, DIR_VEC, NON_COLLIDING_PASSABLE, OPP, ROOT, StructureBuilder, audit_blockstates, big, big_cell,
+    AIR_LIKE, BIG_MAIN, BIG_SPECS, CCW, CW, DIR_VEC, FULL_CUBE_BLOCKS, NON_COLLIDING_PASSABLE, OPP, ROOT, StructureBuilder, audit_blockstates, big, big_cell,
     big_cells, boxes_of, is_searchable_container, loot_marks, structure_file,
 )
 
@@ -204,11 +204,14 @@ def bumps(name: str, props: dict[str, str]) -> tuple:
     return _bumps(name, tuple(sorted(props.items())))
 
 
+EARTH = {F + b for b in ("town_soil", "town_turf", "burnt_soil", "ash_ground", "cracked_mud")} | {TOP, UNDER, DEEP, M + "andesite", M + "gravel", M + "tuff"}
+
+
 def is_ground(name: str, props: dict[str, str]) -> bool:
     """Whether it is something the land goes on to: a whole block, a slab, a stair; not a tree, a thing or a roof, nor a bank, which lies on it."""
     if name in LOGS or name in BRANCHES or is_leaves(name) or name in BIG_SPECS or name in AIR_LIKE or name == WATER or "roof" in name:
         return False
-    return bumps(name, props) == WHOLE or name.endswith(("_slab", "_stairs"))
+    return name in EARTH or name in FULL_CUBE_BLOCKS and not is_searchable_container(name, props) or name.endswith(("_slab", "_stairs"))
 
 
 # The earth that slides down against a step, by the ground it lies on (apoc-land's Look.Ground.banks).

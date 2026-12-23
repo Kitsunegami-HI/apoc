@@ -306,6 +306,16 @@ def felled(b: Wild) -> None:
         b.thing("great_log", 3, y, z, "north", over=True, kind="roped" if k == 1 else "mossy")
 
 
+def strips(b: Wild) -> None:
+    """White cloth at breast height: this way up. One where one comes in, one where the way behind the trees leaves the landing, two further up."""
+    for y in (1, 2, 3):
+        b.set(8, y, 42, "bare_trunk[axis=y]")
+    b.set(8, 2, 43, "white_strip[facing=south]")
+    for x, z in ((8, 27), (21, 28), (20, 7)):
+        y = b.floor(x, z, 12)
+        b.set(x, max(y, b.floor(x, z - 1, 12)) + 2, z, "white_strip[facing=south]")
+
+
 def growth(b: Wild, n: int) -> None:
     """Thirty years: moss on what is level, fern in the corners, leaves where nobody sweeps."""
     stone = {F + "shrine_stone", F + "dry_stone_wall", F + "flagstone_path"}
@@ -435,6 +445,7 @@ def build(n: int) -> Wild:
             b.pillar(x, z, b.floor(x, z, 12) + 1, high, own=20 + k)
         for k, (x, z) in enumerate(((20, 6), (4, 3), (23, 11), (21, 22), (8, 32), (23, 30), (5, 32) if n else (8, 22))):
             b.tree(x, b.floor(x, z, 12) + 1, z, "cedar", 9, 17, own=40 + k)
+    strips(b)
     b.banks(but={(x, z) for x in range(9, 18) for z in range(b.d)})
     growth(b, n)
 
@@ -448,9 +459,16 @@ MORE = {
     "steps": {"eye": (13.5, 5.6, 34), "look": (13, 11, 14), "fov": 75},
     "terrace": {"eye": (24, 12, 16), "look": (8, 11, 6), "fov": 80},
     "west": {"eye": (1.5, 12, 8), "look": (12, 13, 5), "fov": 80},
-    "bank": {"eye": (9, 6, 33), "look": (3, 9, 14), "fov": 80},
+    "bank": {"eye": (9.5, 6.6, 32.5), "look": (4, 8, 18), "fov": 80},
     "hall_door": {"eye": (13.5, 13.6, 8.6), "look": (12.5, 12, 3), "fov": 90},
     "hall_corner": {"eye": (16.6, 14, 7.6), "look": (10, 12, 3), "fov": 95},
     "gate_up": {"eye": (13.5, 2.6, 46), "look": (13, 8, 20), "fov": 75},
+    "eaves": {"eye": (5.5, 11.6, 12.5), "look": (9, 16, 7), "fov": 70},
+    "eaves_back": {"eye": (4, 11.6, 0.5), "look": (10, 16, 3), "fov": 70},
+    "store": {"eye": (19.5, 12.6, 12), "look": (24, 13, 5), "fov": 70},
+    "front_near": {"eye": (15.5, 11.6, 16.5), "look": (12.5, 14, 8), "fov": 75},
+    "stump": {"eye": (8.5, 11.6, 9.5), "look": (3, 9.5, 14), "fov": 75},
+    "path": {"eye": (19.5, 2.8, 37), "look": (24, 6, 24), "fov": 75},
+    "wall": {"eye": (20.5, 9, 24), "look": (22, 9, 16), "fov": 75},
     "down": {"eye": (13.5, 11.6, 17), "look": (13, 3, 44), "fov": 80},
 }
