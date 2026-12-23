@@ -24,6 +24,7 @@ from ..solid import Mat, Patch, Solid, num
 from ..stuff import named
 from ..surface import SS, Paint, Tone, seed_of, step
 from . import FACINGS, makes
+from .mast import facing, shared
 from .nature import Growth
 from .town import BY, CLIMB, SIDES, Face, Roof, at, axis_states, bar, cube, grouped, model, tex
 
@@ -557,10 +558,47 @@ def _damp() -> Paint:
     return p
 
 
+def _layers() -> Paint:
+    """The bark's cut edge."""
+    p = Paint(2, 2, 'bark layers')
+    t = p.y + (p.cloud(20, 'sag', octaves=2, stretch=.4) - .5) * 1.6
+    f, lay_ = (t / 2) % 1, np.floor(t / 2).astype(int)
+    own = p.rng('layers').random(40)[lay_ % 32]
+    p.fill(CUT, np.clip(.5 + (own - .5) * .5 - step(np.abs(f - .5), .28, .48) * .4 + (p.cloud(5, 'e', octaves=3, stretch=.3) - .5) * .35, 0, 1))
+    p.lay(CUSHIONS, p.patches(.2, 9, 'moss', edge=.06) * .9, np.clip(.45 + (p.cloud(3, 'ml', octaves=3) - .5) * .7, 0, 1))
+    return p
+
+
+def _planks(up: bool) -> Paint:
+    """Boards a hand and a half wide, grey, each a little askew in shade."""
+    p = _grain('planks', OLDWOOD, up, .5, .06)
+    a = p.x if up else p.y
+    n = np.floor(a / 8).astype(int)
+    p.lift((p.rng('b').random(16)[n % 12] - .5) * .10)
+    e = np.abs((a + 4) % 8 - 4 - .5)
+    p.joint(step(e, .75, .3), .17, .5)
+    p.lift(step(np.abs((a + 4) % 8 - 4 - 1.6), .6, .2) * .045, flat=True)
+    return p
+
+
+def _straw() -> Paint:
+    """Rope of rice straw, twisted, long out in the rain."""
+    p = Paint(2, 2, 'straw rope').fill(Tone('#4c4636', '#6a6350', '#89816a', '#a49b83', of='straw'), .5)
+    p.lift(np.sin((p.x + p.y * 1.0) * math.pi / 4) * .09 + (p.cloud(3, 'f', octaves=2) - .5) * .06)
+    return p
+
+
 OWN = {'post': lambda: Mat(lambda: _grain('post', OLDWOOD, True, .55), edge=.08, grime=.3, of='wood'), 'beam': lambda: Mat(lambda: _grain('beam', OLDWOOD, False, .55), edge=.08, grime=.3, of='wood'),
        'lattice_up': lambda: Mat(lambda: _grain('lattice', SOOTED, True, .22), edge=.09, grime=.2, ao=.5, of='wood'), 'lattice': lambda: Mat(lambda: _grain('lattice', SOOTED, False, .22), edge=.09, grime=.2, ao=.5, of='wood'),
        'boarding': lambda: Mat(lambda: _grain('boarding', OLDWOOD, True, .2, .05), edge=.07, grime=.4, of='wood'), 'stone': lambda: Mat(_stone, edge=.05, grime=.2, of='stone'),
-       'damp': lambda: Mat(_damp, edge=0, grime=0, ao=.3, clear=True, of='damp')}
+       'damp': lambda: Mat(_damp, edge=0, grime=0, ao=.3, clear=True, of='damp'),
+       'roofing': lambda: Mat(lambda: bark('x', 4, 4, moss=.55), edge=0, grime=0, ao=.35, of='wood'), 'layers': lambda: Mat(_layers, edge=0, grime=.1, ao=.5, of='wood'),
+       'planking': lambda: Mat(lambda: _planks(False), edge=.07, grime=.5, of='wood'), 'planking_up': lambda: Mat(lambda: _planks(True), edge=.07, grime=.5, of='wood'),
+       'inside': lambda: Mat(lambda: Paint(1, 1, 'inside').fill('#1b1a17'), edge=0, grime=0, ao=.6, of='hole'),
+       'straw': lambda: Mat(_straw, edge=0, grime=.3, ao=.5, of='straw'), 'copper_': lambda: Mat(copper, edge=.05, grime=.2, of='zinc'),
+       'mirror': lambda: Mat(lambda: Paint(1, 1, 'mirror').fill(Tone('#4a5049', '#6d746a', '#929a8c'), .5), edge=.1, grime=.3, ao=.2, of='brass'),
+       'ware': lambda: Mat(lambda: Paint(1, 1, 'ware').fill(Tone('#8a887c', '#a9a798', '#c4c2b3'), .6), edge=.05, grime=.3, of='enamel'),
+       'strip_': lambda: Mat(lambda: Paint(1, 1, 'strip').fill(Tone('#8d8a7c', '#aeab9c', '#c9c6b6'), .6), edge=0, grime=.2, ao=.2, of='paper')}
 _had: dict[str, Mat] = {}
 
 
@@ -680,9 +718,9 @@ def lattice_panel(k):
             for end in ('up', 'down'):                                  # its ends, where another panel goes on but has no frame there
                 with s.only(**{side: False, end: True}): s.box(lo, hi, 'lattice_up', only=(end,), hollow=True, name=f'stile {side} {end}')
         for side, y in (('up', 16 - frame_), ('down', 0)):
-            with s.only(**{side: False}): s.box((0, y, 6.1), (16, y + frame_, 8.9), 'lattice', skip=('west', 'east'), name=f'rail {side}')
+            with s.only(**{side: False}): s.box((0, y, 6.06), (16, y + frame_, 8.94), 'lattice', skip=('west', 'east'), name=f'rail {side}')
             for end in ('west', 'east'):
-                with s.only(**{side: False, end: True}): s.box((0, y, 6.1), (16, y + frame_, 8.9), 'lattice', only=(end,), hollow=True, name=f'rail {side} {end}')
+                with s.only(**{side: False, end: True}): s.box((0, y, 6.06), (16, y + frame_, 8.94), 'lattice', only=(end,), hollow=True, name=f'rail {side} {end}')
         for pa in s.patches: pa.cull = False                            # an end shows past the like panel it stands against
 
     def up(s, x, y0, y1, tip=(), n=0):
@@ -706,3 +744,179 @@ def lattice_panel(k):
     k.states('lattice_panel', {'condition=whole': whole, 'condition=broken': broken}, shape={'condition=broken': [], '': [(0, 0, 6, 16, 16, 9)]})
     L = 'lattice_panel[facing=north,condition=%s]'
     k.show('lattice doors', *[(L % ('broken' if (x, y) in ((2, 0), (2, 1)) else 'whole'), x, y, 0) for x in range(4) for y in range(2)])
+
+
+# --- A god's house by the way --------------------------------------------------------------------------------------------
+
+# The roof from the side, front to back: (along, up). It runs far out over the steps, and flattens as it goes.
+SWEEP = ((.6, 35.2), (6.5, 37.0), (13, 40.2), (20, 45.0), (26, 50.6), (30, 55.4))
+BEHIND = ((30, 55.4), (36, 49.4), (42, 44.4), (47.4, 41.2))
+GONE = 33.5                                                             # east of here the front corner has come down
+TORN = ((.6, 30.6), (3.6, 34.6), (6.5, 29.4), (9.6, 33.4), (13, 26.6))  # along that line
+
+
+def over(s: Solid, line, x0: float, x1: float, look: str, off: float, out: int, name: str = 'roof', detail: float = 1) -> None:
+    """A skin over the roof's line, {@code off} above it; {@code out}: 1 seen from above, -1 from below."""
+    for i, ((z0, a), (z1, b)) in enumerate(zip(line, line[1:])):
+        s.quad(facing([(x0, b + off, z1), (x0, a + off, z0), (x1, a + off, z0), (x1, b + off, z1)], (0, out, 0)), look, detail=detail, name=f'{name} {i}')
+
+
+def greened(p: Paint) -> None:
+    """Moss that climbs a post from its foot, and the wet under it."""
+    d = p.h - p.y + (p.cloud(6, 'climb', octaves=4) - .5) * 20
+    p.lay(Tone('#26241d', '#36342a', '#49463a', of='damp'), step(d, 20, 6) * .6, .5)
+    p.lay(CUSHIONS, step(d, 12, 9.5), np.clip(.45 + (p.cloud(3, 'ml', octaves=3) - .5) * .8, 0, 1), up=.5)
+
+
+@makes('hokora')
+def hokora(k):
+    """A house for a god who gets few visitors: three strides wide, boards on a footing of field stones, doors of lattice that somebody opened and did not
+    shut, a roof of bark that is more moss than bark. One corner of it has gone through."""
+    s = Solid('hokora', dirt=.8)
+    # stones, and two steps
+    r = np.random.default_rng(seed_of('hokora stones'))
+    for n, (x0, x1, z0, z1, unseen) in enumerate(((3, 15.2, 15.5, 25, ''), (33.0, 45, 15.2, 24, ''), (3.4, 12, 25.2, 36, 'north south'), (36, 44.6, 24.2, 37, 'north south'), (3.0, 20, 36.2, 45.4, 'north'), (20.2, 45.2, 37.2, 45.8, 'north'))):
+        h = 6.0 + r.uniform(-.6, .6)
+        with s.turned(('y', r.normal(0, 1.5), ((x0 + x1) / 2, 0, (z0 + z1) / 2)), ('z', r.normal(0, 1.2), ((x0 + x1) / 2, 0, 0))): s.box((x0, 0, z0), (x1, h, z1), 'stone', skip=('down', *unseen.split()), loose=True, detail=.8, name=f'stone {n}')
+    s.box((3.7, 0, 16.7), (44.3, 5.3, 44.9), 'inside', skip=('down',), detail=.2, name='between the stones')
+    s.box((14, 0, 3.6), (34, 3.6, 9.6), 'stone', skip=('down',), loose=True, name='step 0')
+    s.box((15.4, 0, 9.4), (32.8, 7.0, 15.4), 'stone', skip=('down',), loose=True, name='step 1')
+    # the floor on its short posts, open and dark below
+    s.box((12, 5, 24), (36, 10, 40), 'inside', skip=('up', 'down'), detail=.2, name='dark')
+    for x in (7.5, 22.7, 38):
+        for z in (17.5, 40):
+            with s.turned(move=(x, 0, z)): s.box((0, 5.6, 0), (2.6, 10, 2.6), 'post', skip=('up', 'down'), name=f'short@{round(x + z)}')
+    s.box((5, 10, 14.4), (43, 11.6, 44), {'side': 'beam'}, name='floor')
+    for n, (x0, z0, x1, z1) in enumerate(((5, 14.4, 43, 23.2), (5, 23.2, 10.6, 41.2), (37.4, 23.2, 43, 41.2), (5, 41.2, 43, 44))):      # its boards, where one sees them
+        s.quad([(x0, 11.6, z0), (x0, 11.6, z1), (x1, 11.6, z1), (x1, 11.6, z0)], 'planking', name=f'floor top {n}')
+    s.quad(facing([(5, 10, 14.4), (5, 10, 44), (43, 10, 44), (43, 10, 14.4)], (0, -1, 0)), 'inside', detail=.2, name='floor below')
+    s.box((4.2, 9.2, 13.6), (43.8, 10.9, 14.8), 'beam', name='edge')
+    # the body: corner posts, boards between
+    X0, X1, Z0, Z1, Y0, Y1 = 9.4, 38.6, 20.4, 42, 11.6, 37.5
+    for x in (X0, X1 - 3):
+        for z in (Z0, Z1 - 3):
+            with s.turned(move=(x, 0, 0)): s.box((0, Y0, z), (3, Y1 + (4 if z > 30 else 2), z + 3), 'post', skip=('down',), on={'side': greened}, name=f'post {z}@{round(x)}')
+    s.box((X0 + .8, Y0, Z0 + 2.9), (X0 + 1.8, 40, Z1 - 2.9), 'planking', only=('west',), name='west wall')
+    s.box((X1 - 1.8, Y0, Z0 + 2.9), (X1 - .8, 40, Z1 - 2.9), 'planking', only=('east',), name='east wall')
+    s.box((X0 + 2.9, Y0, Z1 - 1.8), (X1 - 2.9, 41, Z1 - .8), 'planking', only=('south',), name='back wall')
+    for x, d in ((X0 + .2, 'west'), (X1 - 1.4, 'east')): s.box((x, 23.6, Z0 + 2.9), (x + 1.2, 25.6, Z1 - 2.9), 'beam', skip=('north', 'south'), name=f'rail {d}')
+    # gables: boards up to the roof
+    for x, way in ((X0 + 1.3, -1), (X1 - 1.3, 1)):
+        wall_ = [(39, 21.5), (39, 41.6), (42.0, 41.6), (43.8, 39.6), (49.8, 33), (51.6, 30), (48.2, 27), (43.2, 21.5)]
+        polygon(s, [(x, y, z) for y, z in wall_], (way, 0, 0), 'planking_up', name=f'gable {way}')
+        polygon(s, [(x - way * .1, y, z) for y, z in wall_], (-way, 0, 0), 'inside', name=f'gable in@{way}', detail=.2)
+    # the front: sill, lintel, boards beside the doors
+    s.box((X0 + 2.9, Y0, Z0 + .3), (X1 - 2.9, 13.2, Z0 + 2.6), 'beam', skip=('west', 'east', 'down'), name='sill')
+    s.box((X0 - 1.6, 32.6, Z0 - .5), (X1 + 1.6, 35.2, Z0 + 2.7), 'beam', name='lintel')
+    s.box((X0 + 2.9, 35.2, Z0 + .8), (X1 - 2.9, 42.8, Z0 + 1.8), 'planking', only=('north',), name='over the lintel')
+    for x0, x1 in ((X0 + 2.9, 15.0), (33.0, X1 - 2.9)): s.box((x0, 13.2, Z0 + .8), (x1, 32.6, Z0 + 1.8), 'planking_up', only=('north',), name=f'beside {x0}')
+    for x in (15.0, 31.6): s.box((x, 13.2, Z0 + .2), (x + 1.4, 32.6, Z0 + 2.4), 'post', skip=('up', 'down'), name=f'jamb {x}')
+    # within: dark, a shelf, a mirror nobody has polished, a cup and a bottle
+    for q, name in (([(16, 33, 32.5), (16, 12, 32.5), (32, 12, 32.5), (32, 33, 32.5)], 'back'), ([(12.2, 33, 23), (12.2, 12, 23), (16, 12, 32.5), (16, 33, 32.5)], 'left'), ([(32, 33, 32.5), (32, 12, 32.5), (35.8, 12, 23), (35.8, 33, 23)], 'right')):
+        c = np.cross(np.subtract(q[1], q[0]), np.subtract(q[3], q[0]))
+        s.quad(q if c @ (24 - q[0][0], 0, 22 - q[0][2]) > 0 else [q[3], q[2], q[1], q[0]], 'inside', detail=.2, name=f'within {name}')
+    for y, way in ((32.7, -1), (12.2, 1)): s.quad(facing([(12.2, y, 22.6), (12.2, y, 32.6), (35.8, y, 32.6), (35.8, y, 22.6)], (0, way, 0)), 'inside', detail=.2, name=f'within {y}')
+    s.box((16.6, 17.4, 27.2), (31.4, 18.6, 32.4), 'planking', skip=('south',), name='shelf')
+    for x in (17.4, 29.4): s.box((x, 11.6, 28.2), (x + 1.2, 17.4, 29.4), 'post', skip=('up', 'down'), name=f'leg {x}')
+    s.cyl('z', (24, 24.4), 3.4, 30.2, 31.2, 'mirror', sides=10, caps=(True, False), name='mirror')
+    s.box((21.8, 18.6, 29.6), (26.2, 21.2, 31.6), 'post', skip=('down', 'south'), name='stand')
+    s.cyl('y', (18.8, 29.6), 1.2, 18.6, 21.6, 'ware', sides=6, caps=(False, True), r2=.8, name='bottle')
+    with s.turned(('z', 90, (28.8, 19.6, 29))): s.cyl('y', (28.8, 29), 1.0, 18.4, 21.4, 'ware', sides=6, r2=.7, name='bottle 2')
+    # the doors: one stands wide open, one hangs by its lower hinge
+    def door(name: str) -> None:
+        w, h = 8.0, 19.2                                                # its hinge at (0, 0, 0), its leaf to the east
+        for a, b in (((0, 0, 0), (1.1, h, 1)), ((w - 1.1, 0, 0), (w, h, 1))): s.box(a, b, 'lattice_up', name=f'door stile@{name}')
+        for y in (0, 6.2, h - 1.2): s.box((1.1, y, .04), (w - 1.1, y + 1.2, .96), 'lattice', skip=('west', 'east'), name=f'door rail@{name}')
+        s.box((1.1, 1.2, .3), (w - 1.1, 6.2, .7), 'boarding', only=('north', 'south'), name=f'door board@{name}')
+        for x in (2.9, 4.6): s.box((x - .05, 7.4, .2), (x + .65, h - 1.2, .8), 'lattice_up', skip=('up', 'down'), name=f'door bar@{name}')
+        for y in (9.6, 12.2, 14.8): s.box((1.1, y, .3), (w - 1.1, y + .7, .9), 'lattice', skip=('west', 'east'), name=f'door bar@{name}')
+    with s.turned(('y', 104, (0, 0, 0)), move=(16.2, 13.3, Z0 - .2)): door('0')
+    with s.turned(('y', 180, (0, 0, 0)), ('z', -6, (0, 0, 0)), ('y', -128, (0, 0, 0)), move=(31.8, 12.3, Z0 - .4)): door('1')
+    # the porch: two posts on stones, a beam, ties back to the body
+    for x in (6.4, 38.6):
+        s.cyl('y', (x + 1.5, 5.0), 3.6, 0, 1.8, 'stone', sides=7, r2=3.0, caps=(False, True), name=f'pad {x}')
+        with s.turned(move=(x, 0, 0)): s.box((0, 1.6, 3.5), (3, 31.4, 6.5), 'post', skip=('up', 'down'), on=greened, name=f'porch post@{round(x)}')
+        for z0, z1, y0, y1 in ((6.5, Z0 - .4, 28.6, 31.0),):
+            s.box((x + .5, y0, z0), (x + 2.5, y1, z1 + 1), 'beam', skip=('north',), name=f'tie {x}')
+    s.box((2.4, 31.4, 3.4), (45.6, 34.2, 6.6), 'beam', name='porch beam')
+    for x in (6.4, 38.6): s.box((x - 1.6, 29.6, 3.9), (x + 4.6, 31.4, 6.1), 'beam', skip=('up',), name=f'bracket {x}')
+    # the roof
+    T = 3.8
+    front = [i for i in range(len(SWEEP) - 1)]
+    for i, ((z0, e), (z1, f)) in enumerate(zip(TORN, TORN[1:])):        # torn off on a jagged line, all its layers to be seen
+        a, b = (float(np.interp(z, *zip(*SWEEP))) for z in (z0, z1))
+        up = np.array((0, z1 - z0, a - b))
+        polygon(s, [(0, b, z1), (0, a, z0), (e, a, z0), (f, b, z1)], up, 'roofing', name=f'front low {i}')
+        polygon(s, [(0, b - T, z1), (0, a - T, z0), (e, a - T, z0), (f, b - T, z1)], -up, 'planking', name=f'under low {i}')
+        s.quad(facing([(e, a, z0), (e, a - T, z0), (f, b - T, z1), (f, b, z1)], (1, 0, 0)), 'layers', name=f'torn {i}')
+    over(s, SWEEP[2:], 0, 48, 'roofing', 0, 1, name='front high')
+    for i, ((z0, a), (z1, b)) in enumerate(zip(BEHIND, BEHIND[1:])): s.quad(facing([(48, a, z0), (48, b, z1), (0, b, z1), (0, a, z0)], (0, 1, 0)), 'roofing', name=f'behind {i}')
+    over(s, SWEEP[2:], 0, 48, 'planking', -T, -1, name='under high', detail=.6)
+    for i, ((z0, a), (z1, b)) in enumerate(zip(BEHIND, BEHIND[1:])): s.quad(facing([(48, a - T, z0), (48, b - T, z1), (0, b - T, z1), (0, a - T, z0)], (0, -1, 0)), 'planking', detail=.6, name=f'under behind {i}')
+    for (z0, a), (z1, b), n in [(*q, n) for n, q in enumerate([*zip(SWEEP, SWEEP[1:]), *zip(BEHIND, BEHIND[1:])])]:
+        for x, way in ((0, -1), (48, 1)):
+            if way > 0 and n < 2: continue
+            q = [(x, a, z0), (x, a - T, z0), (x, b - T, z1), (x, b, z1)]
+            s.quad(q if way < 0 else q[::-1], 'layers', name=f'edge {way} {n}')
+            i_, tall = x - way * 1.0, lambda z: float(np.interp(z, (2, 14, 40, 46), (1.3, 2.9, 2.9, 1.3)))      # a barge board under it, seen from both sides
+            f, g = max(z0, 2.4), min(z1, 46.2)
+            c, d = (float(np.interp(z, (z0, z1), (a, b))) for z in (f, g))
+            s.quad(facing([(i_, c - T + .3, f), (i_, c - T - tall(f), f), (i_, d - T - tall(g), g), (i_, d - T + .3, g)], (way, 0, 0)), 'beam', both=True, name=f'barge {way} {n}')
+    z, y = SWEEP[0]
+    s.quad([(TORN[0][1], y, z), (TORN[0][1], y - T, z), (0, y - T, z), (0, y, z)], 'layers', name='eave')
+    z, y = SWEEP[2]
+    s.quad([(48, y, z), (48, y - T, z), (TORN[-1][1], y - T, z), (TORN[-1][1], y, z)], 'layers', name='broken eave')
+    z, y = BEHIND[-1]
+    s.quad([(0, y, z), (0, y - T, z), (48, y - T, z), (48, y, z)], 'layers', name='eave behind')
+    # rafters: under the eave, and bare where the corner is gone
+    for n, x in enumerate((4, 12.4, 20.8, 29.2, 37.6, 44.6)):
+        bare = x > 26
+        for i, ((z0, a), (z1, b)) in enumerate(zip(SWEEP[:3], SWEEP[1:4])):
+            if n == 5 and i == 0: continue                              # broken off short
+            if i == 0: z0 = .95 if bare else 2.2
+            a = float(np.interp(z0, *zip(*SWEEP)))
+            hi, lo = -T - .02, -T - 2.0
+            if bare: hi, lo = -T + 1.4, -T - .8
+            for w in (-.9, .9):
+                q = [(x + w, a + hi, z0), (x + w, a + lo, z0), (x + w, b + lo, z1), (x + w, b + hi, z1)]
+                s.quad(facing(q, (w, 0, 0)), 'beam', name=f'rafter {x} {i} {w}')
+            s.quad(facing([(x - .9, b + lo, z1), (x - .9, a + lo, z0), (x + .9, a + lo, z0), (x + .9, b + lo, z1)], (0, -1, 0)), 'post', name=f'rafter {x} {i} low')
+            if bare: s.quad(facing([(x - .9, b + hi, z1), (x - .9, a + hi, z0), (x + .9, a + hi, z0), (x + .9, b + hi, z1)], (0, 1, 0)), 'post', name=f'rafter {x} {i} high')
+            if i == (1 if n == 5 else 0): s.quad([(x + .9, a + hi, z0), (x + .9, a + lo, z0), (x - .9, a + lo, z0), (x - .9, a + hi, z0)], 'beam', name=f'rafter {x} end')
+    for n, (z, x0, x1) in enumerate(((3.6, 33, 39.4), (8.2, 32, 47.0), (11.4, 31, 46.2))):      # battens that held the bark
+        y = float(np.interp(z, *zip(*SWEEP))) - T + 1.4
+        with s.turned(('x', -16 - 5 * n, (0, y, z)), ('y', (2, -3, 1)[n], (36, y, z))): s.box((x0, y, z - .7), (x1, y + .7, z + .7), 'beam', name=f'batten {n}')
+    # the ridge: boards, a cover of copper, a board at either end
+    s.box((-.6, 50.8, 26.6), (48.6, 57.8, 33.4), 'beam', only=('north', 'south', 'west', 'east'), name='ridge')
+    for way, z in ((-1, 25.4), (1, 34.6)):
+        q = [(-1.2, 59.8, 30), (-1.2, 58.4, z), (49.2, 58.4, z), (49.2, 59.8, 30)]
+        s.quad(facing(q, (0, 1, 0)), 'copper_', name=f'cover {way}')
+        q = [(49.2, 58.4, z), (49.2, 57.4, z), (-1.2, 57.4, z), (-1.2, 58.4, z)]
+        s.quad(facing(q, (0, 0, way)), 'copper_', name=f'cover edge {way}')
+    s.quad([(-1.2, 57.4, 25.4), (49.2, 57.4, 25.4), (49.2, 57.4, 34.6), (-1.2, 57.4, 34.6)], 'copper_', detail=.4, name='cover under')
+    for x, way in ((-1.2, -1), (49.2, 1)): polygon(s, [(x, 59.8, 30), (x, 58.4, 25.4), (x, 57.4, 25.4), (x, 57.4, 34.6), (x, 58.4, 34.6)], (way, 0, 0), 'copper_', name=f'cover end@{way}')
+    for x0, x1, way in ((-1.6, .3, -1), (47.7, 49.6, 1)):
+        shape = [(30 + a * w, 62.4 - b) for a, side in ((-1, HORN), (1, HORN[::-1])) for b, w in side]
+        for x, o in ((x0, -1), (x1, 1)):
+            for (b, w), (c, v) in zip(HORN, HORN[1:]):
+                polygon(s, [(x, 62.4 - b, 30 - w * .8), (x, 62.4 - c, 30 - v * .8), (x, 62.4 - c, 30 + v * .8), (x, 62.4 - b, 30 + w * .8)], (o, 0, 0), 'copper_', name=f'horn {b}@{way}{o}')
+        for n, ((z0, y0), (z1, y1)) in enumerate(zip(shape, shape[1:] + shape[:1])):
+            z0, z1 = 30 + (z0 - 30) * .8, 30 + (z1 - 30) * .8
+            out = (0, 1, 0) if y0 == y1 > 60 else (0, -1, 0) if y0 == y1 else (0, 0, -1 if n < len(HORN) else 1)
+            s.quad(facing([(x0, y1, z1), (x0, y0, z0), (x1, y0, z0), (x1, y1, z1)], out), 'copper_', name=f'horn rim {way} {n}')
+    # the rope over the way in, its papers rotted to two
+    pts = [(9.0, 30.4, 3.0), (15, 28.4, 2.8), (21, 27.5, 2.7), (27, 27.5, 2.7), (33, 28.6, 2.8), (39.0, 30.4, 3.0)]
+    s.tube(pts, 1.15, 'straw', sides=6)
+    for n, (x, y, tall) in enumerate(((18, 27.0, 7.4), (30.4, 27.2, 4.4))):
+        def paper(p, n=n):
+            i = np.floor(p.y / (p.h / (4 if n == 0 else 2.4))).astype(int)
+            c = p.w * np.where(i % 2 == 0, .34, .66)
+            p.lift(-np.where(i % 2 == 0, 0, .06)), p.cut(1 - step(np.abs(p.x - c), p.w * .30, p.w * .27))
+        s.quad([(x + 2, y, 2.6), (x + 2.2, y - tall, 2.2), (x - 1.8, y - tall, 2.4), (x - 2, y, 2.6)], 'strip_', on=paper, both=True, name=f'paper {n}')
+    for x in (22.6, 26.0): s.quad([(x + .8, 26.6, 2.7), (x + 1.3, 22.0, 2.5), (x - 1.3, 22.0, 2.5), (x - .8, 26.6, 2.7)], 'straw', on=lambda p: p.cut(step(np.abs((p.x % 3) - 1.5), 1.1, 1.3) * step(p.y, 3, 4)), both=True, name=f'tassel {x}')
+    # what came down from the corner, and what grows
+    with s.turned(('y', 32, (40, 0, 10)), ('x', 0, (0, 0, 0))): s.box((33, .2, 9), (46, 1.6, 11), 'beam', name='fallen rafter')
+    with s.turned(('y', -22, (40, 0, 8)), ('x', -9, (40, 1, 8))): s.box((36, 1.2, 4), (45, 3.4, 11), {'up': 'roofing', 'side': 'layers', 'down': 'layers'}, name='fallen bark')
+    shared(s, mats=_mats)
+    k.big('hokora', (3, 4, 3), s, shape=[(3, 0, 15, 45, 6, 46), (14, 0, 3, 34, 4, 10), (15, 0, 9, 33, 7, 16), (5, 6, 14, 43, 12, 44), (9, 12, 20, 39, 40, 42), (6, 0, 3, 10, 34, 7), (38, 0, 3, 42, 34, 7),
+                                           (0, 32, 1, 34, 38, 13), (0, 38, 13, 48, 46, 47), (0, 46, 21, 48, 54, 39), (0, 54, 26, 48, 60, 34)], hollow=True)
