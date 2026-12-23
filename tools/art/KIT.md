@@ -402,7 +402,7 @@ def crash_barrier(k):
 
 ## 原版和别的 mod：世界调色
 
-原版和超多生物群系的方块、草木、水、天，在游戏加载时被调灰（`apoc-fx` 的 `ToneRules`），不换贴图，不带别人的素材。规则在 `apoc-facility/src/main/resources/assets/apoc_facility/apoc_fx/tone/world.json`，写法见策划案“世界调色”。**没有列名字的 mod 保持原样**，带方块的 mod 进整合包时要补规则。
+原版的方块、草木、水、天，在游戏加载时被调灰（`apoc-fx` 的 `ToneRules`），不换贴图，不带别人的素材。规则在 `apoc-facility/src/main/resources/assets/apoc_facility/apoc_fx/tone/world.json`，写法见策划案“世界调色”。规则里还列着超多生物群系（整合包已经不带它）。**没有列名字的 mod 保持原样**，带方块的 mod 进整合包时要补规则。
 
 - 新的一份放 `assets/<命名空间>/apoc_fx/tone/<名字>.json`。`sprites` 一条是：哪些命名空间、贴图路径的正则（要整个对上，如 `block/.*`）、怎么调；不写 `tone` 就是保持原样。
 - **几份规则按路径排序接起来，路径相同再按命名空间。贴图是第一条对上的算，群系颜色是最后一份算，两边正好相反。** 新 mod 的贴图没有别的规则管，文件叫什么都行；要改 `world.json` 已经管着的贴图，文件名得排在它前面（`a_….json`），要改群系颜色得排在后面。
