@@ -53,7 +53,8 @@ tasks.named('generateModMetadata') {
 // from the air and along its streets, logs how long its chunks took to make, and quits. -PcityOut=<dir>: where the pictures
 // go (run/screenshots). -PcityTowns=false -PcityAt=<chunk x>,<chunk z>: no towns and no pictures, only the time, round that
 // chunk. -PcityAt=highway: round the nearest piece of a town under a highway. -PcityLook=<x,y,z,x,y,z>[;...]: from and to
-// where you like, instead of the usual pictures. -PcityKind=<style>: the nearest town of that kind, as `station`.
+// where you like, instead of the usual pictures. -PcityFind=<part of a name>[,...]: the nearest buildings and open lots so
+// called, instead of the usual pictures. -PcityKind=<style>: the nearest town of that kind, as `station`.
 // -PcityWorld=<world style>: the towns of what another world style has, `standard` being The Lost Cities' own. Jars in run/mods
 // are there too. See CityScenes.
 neoForge {
@@ -65,6 +66,7 @@ neoForge {
             if (project.hasProperty('cityAt')) systemProperty 'apoc.city.scenes.at', project.property('cityAt').toString()
             if (project.hasProperty('cityKind')) systemProperty 'apoc.city.scenes.kind', project.property('cityKind').toString()
             if (project.hasProperty('cityWorld')) systemProperty 'apoc.city.scenes.world', project.property('cityWorld').toString()
+            if (project.hasProperty('cityFind')) systemProperty 'apoc.city.scenes.find', project.property('cityFind').toString()
             if (project.hasProperty('cityLook')) systemProperty 'apoc.city.scenes.look', project.property('cityLook').toString()
         }
     }

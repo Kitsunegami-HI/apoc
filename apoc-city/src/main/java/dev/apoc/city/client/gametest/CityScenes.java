@@ -54,6 +54,7 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.AABB;
@@ -73,6 +74,8 @@ import org.slf4j.Logger;
  * the pictures are {@code <seed>-<town>-<shot>.png} in {@code -PcityOut=<dir>}, run/screenshots without it. The log has
  * where the town is and how long its chunks took to make. {@code -PcityTowns=false} makes the same world without towns, for
  * the time of the same chunks ({@code -PcityAt=<chunk x>,<chunk z>}: round here, and not where the town is) and takes no pictures.
+ * {@code -PcityFind=<part of a name>[,...]}: instead of the usual pictures those buildings and open lots nearest the town's
+ * centre whose name has it ({@code shops_pachinko}, {@code playground}), each from over the way and from above.
  * {@code -PcityKind=station}: the nearest town of that kind that has some size. {@code -PcityWorld=standard}: the same towns
  * of what that world style of The Lost Cities has, to compare.
  */
@@ -82,11 +85,11 @@ public final class CityScenes {
     private static final @Nullable String SEEDS = System.getProperty("apoc.city.scenes");
     private static final boolean TOWNS = Boolean.parseBoolean(System.getProperty("apoc.city.scenes.towns", "true"));
     private static final @Nullable String AT = System.getProperty("apoc.city.scenes.at"), OUT = System.getProperty("apoc.city.scenes.out"),
-            LOOKS = System.getProperty("apoc.city.scenes.look"), KIND = System.getProperty("apoc.city.scenes.kind"), WORLD = System.getProperty("apoc.city.scenes.world");
+            LOOKS = System.getProperty("apoc.city.scenes.look"), KIND = System.getProperty("apoc.city.scenes.kind"), FIND = System.getProperty("apoc.city.scenes.find"), WORLD = System.getProperty("apoc.city.scenes.world");
     /** How far from the spawn a town is looked for, and how far round its centre chunks are made and timed, in chunks. */
     /** The least land, in chunks, a town asked for by its kind has: others are mostly sea. */
     private static final int LEAST = 100;
-    private static final int LOOK = 160, SQUARE = 10;
+    private static final int LOOK = 160, SQUARE = 10, FAR = 18;
     /** How far round the centre must have reached the client before the first picture, and the most ticks waited for it. */
     private static final int SEEN = 14, WAIT_TICKS = 2400;
     private static final int SETTLE_FRAMES = 60, SCENE_TICKS = 80, STREETS = 10, LANES = 4, DECKS = 3;
@@ -246,6 +249,7 @@ public final class CityScenes {
             return;
         }
         if (++frames < SETTLE_FRAMES || sceneTicks < SCENE_TICKS || !mc.levelRenderer.hasRenderedAllSections() && sceneTicks < 10 * SCENE_TICKS) return;
+        if (FIND != null && sceneTicks < WAIT_TICKS && !ChunkPos.rangeClosed(new ChunkPos(BlockPos.containing(shots.get(index).look())), 3).allMatch(c -> mc.level.getChunkSource().hasChunk(c.x, c.z))) return;
         Path file = out(mc).resolve(seed + "-" + name + "-" + shots.get(index).name() + ".png");
         try (NativeImage image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
             Files.createDirectories(file.getParent());
@@ -273,6 +277,7 @@ public final class CityScenes {
             }
             return list;
         }
+        if (FIND != null && of != null) return found(level, of, centre);
         int ground = of == null ? level.getSeaLevel() : ground(of, centre);
         Vec3 middle = new Vec3(centre.getMiddleBlockX() + 0.5, ground, centre.getMiddleBlockZ() + 0.5);
         // First, so that what is waited for is what is round the middle.
@@ -307,6 +312,63 @@ public final class CityScenes {
         }
         highways(level, of, centre, list);
         return list;
+    }
+
+    /** What {@code -PcityFind} asks for: over the way at eye height, and from above the road. */
+    private static List<Shot> found(ServerLevel level, IDimensionInfo of, ChunkPos centre) {
+        List<Shot> list = new ArrayList<>();
+        List<ChunkPos> near = ChunkPos.rangeClosed(centre, FAR).sorted(Comparator.comparingInt(c -> c.distanceSquared(centre))).toList();
+        for (String part : FIND.split(",")) {
+            ChunkPos at = near.stream().filter(c -> called(level, of, c).contains(part)).findFirst().orElse(null);
+            if (at == null) {
+                LOG.info("City scenes {}: no {} within {} chunks", seed, part, FAR);
+                continue;
+            }
+            TownQuery.Building house = TownQuery.get().building(level, at).orElse(new TownQuery.Building(ApocCity.id("lot"), at, 1, 1));
+            Direction way = Direction.byName(house.id().getPath().substring(house.id().getPath().lastIndexOf('_') + 1));
+            if (way == null) way = Direction.Plane.HORIZONTAL.stream().filter(d -> road(of, at, 1, d)).findFirst().orElse(Direction.SOUTH);
+            Vec3 middle = new Vec3(house.corner().getMinBlockX() + 8 * house.width(), ground(of, at) + 1, house.corner().getMinBlockZ() + 8 * house.depth()), out = Vec3.atLowerCornerOf(way.getNormal());
+            double front = 8.0 * (way.getAxis() == Direction.Axis.X ? house.width() : house.depth());
+            Vec3 aside = Vec3.atLowerCornerOf(way.getClockWise().getNormal());
+            LOG.info("City scenes {}: {} at {}, its front {}", seed, called(level, of, at), middle, way);
+            boolean open = TownQuery.get().building(level, at).isEmpty();
+            list.add(clearest(level, part + "-front", middle.add(out.scale(front - 1)).add(0, open ? 1 : 4, 0), out, aside, new double[] {12, 10, 14, 8, 6}, new double[] {2, -2, 5, -5, 8, -8}, new double[] {-2.4, -1.4, 3}, open ? 4 : 0));
+            list.add(clearest(level, part + "-over", middle.add(0, open ? 0 : 3, 0), out, aside, new double[] {front + 8, front + 2, front + 14}, new double[] {9, -9, 3, -3, 14, -14}, new double[] {14, 9, 20, 5}, 0));
+        }
+        if (list.isEmpty()) list.add(new Shot("none", Vec3.atCenterOf(centre.getMiddleBlockPosition(200)), Vec3.atCenterOf(centre.getMiddleBlockPosition(64))));
+        return list;
+    }
+
+    /** The view of {@code at} with least in its way, of those so far out from it, to a side and up. */
+    private static Shot clearest(ServerLevel level, String name, Vec3 at, Vec3 out, Vec3 aside, double[] outs, double[] asides, double[] ups, double more) {
+        Shot best = null;
+        int least = Integer.MAX_VALUE;
+        for (double up : ups) for (double o : outs) for (double a : asides) {
+            Vec3 eye = at.add(out.scale(o)).add(aside.scale(a)).add(0, up + more, 0), way = at.subtract(eye);
+            level.getChunk(BlockPos.containing(eye));
+            int inTheWay = level.getBlockStates(AABB.ofSize(eye, 2, 1.4, 2)).allMatch(b -> b.isAir()) ? 0 : 50;
+            // Not from inside another house.
+            if (level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(eye.x), Mth.floor(eye.z)) > eye.y) inTheWay += 8;
+            // A few rays, over the width of a front.
+            for (int ray = -4; ray <= 4; ray += 2) for (double done = 0; done < 0.85; done += 0.5 / way.length()) {
+                BlockPos p = BlockPos.containing(eye.add(way.add(aside.scale(ray)).scale(done)));
+                if (level.getBlockState(p).blocksMotion()) inTheWay++;
+            }
+            if (inTheWay < least) {
+                least = inTheWay;
+                best = new Shot(name, eye, at);
+            }
+        }
+        return best;
+    }
+
+    /** The name of the building or of the open lot there. */
+    private static String called(ServerLevel level, IDimensionInfo of, ChunkPos c) {
+        if (!TownQuery.get().isTown(level, c)) return "";
+        return TownQuery.get().building(level, c).map(b -> b.id().getPath()).orElseGet(() -> {
+            BuildingInfo info = BuildingInfo.getBuildingInfo(new ChunkCoord(of.getType(), c.x, c.z), of);
+            return info.plannedRoadType == PlannedRoadType.NONE && info.parkType != null ? info.parkType.getName() : "";
+        });
     }
 
     /** Whether what runs there is a lane: the smallest of the roads, and where the style has no other the smaller ones. */
