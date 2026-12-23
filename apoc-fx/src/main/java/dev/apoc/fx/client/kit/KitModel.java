@@ -21,6 +21,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import net.neoforged.neoforge.client.model.IQuadTransformer;
 import net.neoforged.neoforge.client.model.data.ModelData;
@@ -95,9 +96,12 @@ final class KitModel extends BakedModelWrapper<BakedModel> {
     /** The faces of the parts, by part and side; null where one has none. */
     private final Side[][] added;
     private final boolean joins;
+    /** Properties a neighbour must share to be the same block going on. */
+    private final List<String> alike;
 
-    KitModel(BakedModel model, Map<TextureAtlasSprite, Sheet> laid, List<BakedPart> shown) {
+    KitModel(BakedModel model, Map<TextureAtlasSprite, Sheet> laid, List<BakedPart> shown, List<String> alike) {
         super(model);
+        this.alike = alike;
         RandomSource random = RandomSource.create(0);
         for (int k = 0; k < 7; k++) sides[k] = new Side(model.getQuads(null, k < 6 ? Direction.from3DDataValue(k) : null, random, ModelData.EMPTY, null), laid);
         parts = new When[shown.size()];
@@ -130,15 +134,24 @@ final class KitModel extends BakedModelWrapper<BakedModel> {
         return List.of(this);
     }
 
-    private static int joins(BlockAndTintGetter level, BlockPos pos, BlockState state) {
+    private int joins(BlockAndTintGetter level, BlockPos pos, BlockState state) {
         int out = 0;
         BlockPos.MutableBlockPos next = new BlockPos.MutableBlockPos();
         for (int k = 0; k < 6; k++) {
             BlockState other = level.getBlockState(next.setWithOffset(pos, Direction.from3DDataValue(k)));
             if (other.is(state.getBlock()) && (!state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)
-                    || state.getValue(BlockStateProperties.HORIZONTAL_FACING) == other.getValue(BlockStateProperties.HORIZONTAL_FACING))) out |= 1 << k;
+                    || state.getValue(BlockStateProperties.HORIZONTAL_FACING) == other.getValue(BlockStateProperties.HORIZONTAL_FACING)) && alike(state, other, alike)) out |= 1 << k;
         }
         return out;
+    }
+
+    /** Whether two states of a block have the same values of these properties; one the block does not have counts for nothing. */
+    static boolean alike(BlockState state, BlockState other, List<String> names) {
+        for (String name : names) {
+            Property<?> property = state.getBlock().getStateDefinition().getProperty(name);
+            if (property != null && !state.getValue(property).equals(other.getValue(property))) return false;
+        }
+        return true;
     }
 
     @Override

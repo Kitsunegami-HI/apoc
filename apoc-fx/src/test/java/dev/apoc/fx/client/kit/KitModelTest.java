@@ -10,6 +10,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.SharedConstants;
 import net.minecraft.client.renderer.FaceInfo;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
@@ -17,7 +18,11 @@ import net.minecraft.client.renderer.block.model.ItemTransforms;
 import net.minecraft.client.resources.model.BlockModelRotation;
 import net.minecraft.client.resources.model.SimpleBakedModel;
 import net.minecraft.core.Direction;
+import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
@@ -92,13 +97,27 @@ class KitModelTest {
         assertTrue(when("{\"every\": [\"x\", 3, -1]}").shows(0, 2, 0, 0));
     }
 
+    /** A wall that goes on only with blocks as high as itself ends where the next one is lower; of a property it does not have nothing is asked. */
+    @Test
+    void aNeighbourOfAnotherHeightIsNotTheSameBlockGoingOn() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+        BlockState low = Blocks.SNOW.defaultBlockState(), high = low.setValue(SnowLayerBlock.LAYERS, 3);
+        assertFalse(KitModel.alike(low, high, List.of("layers")));
+        assertTrue(KitModel.alike(high, high, List.of("layers")));
+        assertTrue(KitModel.alike(low, high, List.of()));
+        assertTrue(KitModel.alike(low, high, List.of("facing")));
+        assertEquals(List.of("layers"), KitGeometry.read(JsonParser.parseString("""
+                {"alike": ["layers"], "quads": [{"texture": "#a", "points": [[0,0,0,0,0], [0,1,0,0,1], [1,1,0,1,1], [1,0,0,1,0]]}]}""").getAsJsonObject(), null).alike());
+    }
+
     /** What the game asks an item's model to draw must be the kit model: the one inside it lays no sheet and has no parts. */
     @Test
     void anItemIsDrawnFromTheKitModelItself() {
         Map<Direction, List<BakedQuad>> none = new EnumMap<>(Direction.class);
         for (Direction side : Direction.values()) none.put(side, List.of());
         KitModel model = new KitModel(new SimpleBakedModel(List.of(), none, true, true, true, null, ItemTransforms.NO_TRANSFORMS, ItemOverrides.EMPTY),
-                Map.of(), List.of());
+                Map.of(), List.of(), List.of());
         assertSame(model, model.applyTransform(ItemDisplayContext.GUI, new PoseStack(), false));
         assertEquals(List.of(model), model.getRenderPasses(null, false));
     }

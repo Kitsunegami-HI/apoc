@@ -1278,6 +1278,7 @@ def blade_sign_snack(k):
         bleach(p, .16, 'all'); weep(p, (2, p.w - 2), 0, (24, 70), (2, 3), strength=.35)
         p.lay(tone('#cfcabd'), worn(p, letters(p, 'スナック', c, 9, 13.8, down=True, soft=.3, gap=9, fat=.15), .03, 'brow a'), .64); flake(p, 3, .1, 'brow', sides=(.5, 1, .5, 1.4))
     s.box((6, y0 + R + .4, z0 - .2), (10, y1 - R - .4, z0 + .1), 'tin:#83707f', skip=('south',), on={'north': brow}, detail=2)
+    s.plate(rounded(z0 + .1, y0 + .1, z1 - .1, y1 - .1, R, 4), 10.2, 10.5, 'inside', None, behind=None, axis='x', solid=False, detail=1)       # the far face from within
     s.box((7.4, y0 + .5, z0 + 4.6), (8.6, y1 - .5, z1 - 4.6), 'inside', only=('west', 'east', 'north'), on=lambda p: p.lift(-.06))
     s.box((6.2, y0 + 5, z0 + 5), (9.8, y1 - 5, z1 - 1), 'iron', only=())
     lamp(s, (6.6, y0 + 2.6, z0 + 2.2), (6.6, y0 + 18, z0 + 2.2), 'y', .55)
@@ -1705,7 +1706,7 @@ def bus_stop_sign(k):
             p.lay(white, p.box(c - 5.4, c + 12.4, c + 5.4, c + 15, .2), .55)
             bleach(p, .34, 'left'); flake(p, 5, .3, seed, [(c, 1, 7), (c, p.h - 1, 7), (c - 23, c + 12, 7)], sides='round'); weep(p, (c - 21, c + 20), 9, (8, 26), (2, 5), strength=.5)
         return on
-    s.plate(ring(8, 25.6, 6.1, 16), 7, 7.35, 'tin:#4f7468', 'zinc', front=disc('a'), solid=False, behind=None); s.plate(ring(8, 25.6, 6.1, 16), 8.65, 9, 'tin:#4f7468', 'zinc', front=None, back=disc('b'), behind='tin:#4f7468', solid=False)
+    s.plate(ring(8, 25.6, 6.1, 16), 7, 7.35, 'tin:#4f7468', 'zinc', front=disc('a'), solid=False); s.plate(ring(8, 25.6, 6.1, 16), 8.65, 9, 'tin:#4f7468', 'zinc', front=None, back=disc('b'), behind='tin:#4f7468', solid=False)
 
     def times(p):
         w, h = p.w, p.h
