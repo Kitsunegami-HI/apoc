@@ -64,9 +64,10 @@ public interface TownQuery {
     /**
      * Whether a highway from town to town runs through {@code chunk}: on piers over the land, level with it or in a tunnel
      * under it, in town or out. The streets of a town are none. As of town land, the answer is always the same and may be
-     * asked for on any thread. The first question about some hundred blocks of land takes a few tenths of a second, in which
-     * the highways there are planned, as they are anyway once its first chunk is made; so the server thread is to ask of
-     * land that is made.
+     * asked for on any thread. The first question about some hundred blocks of new land takes half a second to over a second,
+     * in which the highways there are planned, as they are anyway once its first chunk is made; so the server thread is to
+     * ask of land that is made. Where the highways meet is saved with the world, so after a restart the first question about
+     * such land takes only tens of milliseconds, but for the very first of all, a quarter of a second.
      */
     default boolean isRoad(ChunkGenerator generator, ChunkPos chunk) {
         return false;
