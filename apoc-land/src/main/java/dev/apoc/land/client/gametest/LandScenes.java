@@ -221,6 +221,8 @@ public final class LandScenes {
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz), worse = level.getHeight(Heightmap.Types.WORLD_SURFACE, x + dx, z + dz) > y + 2 ? 20 : 0;
             for (int a = -4; a <= 4; a += 2) for (int b = -4; b <= 4; b += 2) worse += Math.min(4, Math.abs(level.getHeight(Heightmap.Types.MOTION_BLOCKING, x + dx + a, z + dz + b) - y));
             if (!level.getFluidState(new net.minecraft.core.BlockPos(x + dx, y - 1, z + dz)).isEmpty()) worse += 100;
+            // Not in the middle of high grass.
+            for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) if (!level.isEmptyBlock(new net.minecraft.core.BlockPos(x + dx + a, y + 1, z + dz + b))) worse += a == 0 && b == 0 ? 60 : 6;
             if (worse >= least) continue;
             least = worse;
             best = new Vec3(x + dx + 0.5, y + 1.62, z + dz + 0.5);

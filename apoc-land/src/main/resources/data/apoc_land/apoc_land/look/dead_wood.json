@@ -10,13 +10,6 @@
           "Name": "apoc_facility:town_turf"
         },
         "patch": 14,
-        "chance": 0.15
-      },
-      {
-        "block": {
-          "Name": "minecraft:coarse_dirt"
-        },
-        "patch": 9,
         "chance": 0.3
       }
     ],
@@ -33,20 +26,51 @@
         }
       ],
       "patch": 8,
+      "chance": 0.6,
+      "fill": 0.6,
+      "rest": 0.05
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:twigs",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 6,
       "chance": 0.7,
-      "fill": 0.7,
+      "fill": 0.45,
       "rest": 0.08
     },
     {
       "things": [
         {
-          "block": "minecraft:dead_bush"
+          "block": "apoc_facility:dry_grass",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 11,
+      "chance": 0.55,
+      "fill": 0.7,
+      "rest": 0.03
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:dry_bush",
+          "any": [
+            "facing"
+          ]
         }
       ],
       "patch": 12,
-      "chance": 0.3,
-      "fill": 0.15,
-      "rest": 0.015
+      "chance": 0.35,
+      "fill": 0.22,
+      "rest": 0.012
     },
     {
       "things": [
@@ -59,7 +83,7 @@
         }
       ],
       "patch": 9,
-      "chance": 0.2,
+      "chance": 0.15,
       "fill": 0.3,
       "rest": 0.0
     }
@@ -68,7 +92,10 @@
     {
       "shape": "dead",
       "trunk": {
-        "Name": "apoc_facility:town_trunk"
+        "Name": "apoc_facility:bare_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:bare_branch"
       },
       "leaves": [
         {
@@ -76,20 +103,23 @@
         }
       ],
       "every": 5,
-      "chance": 0.8,
-      "rest": 0.3,
+      "chance": 0.85,
+      "rest": 0.35,
       "wide": 44,
-      "lowest": 4,
-      "highest": 11
+      "lowest": 5,
+      "highest": 13
     },
     {
       "shape": "log",
       "trunk": {
-        "Name": "apoc_facility:town_trunk"
+        "Name": "apoc_facility:bare_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:bare_branch"
       },
       "leaves": [],
       "every": 9,
-      "chance": 0.4,
+      "chance": 0.45,
       "rest": 0.0,
       "wide": 48,
       "lowest": 3,
@@ -98,7 +128,10 @@
     {
       "shape": "stump",
       "trunk": {
-        "Name": "apoc_facility:town_trunk"
+        "Name": "apoc_facility:bare_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:bare_branch"
       },
       "leaves": [],
       "every": 8,

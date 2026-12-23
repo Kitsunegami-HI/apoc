@@ -2,15 +2,15 @@
   "biomes": "#apoc_land:cracked_flats",
   "ground": {
     "top": {
-      "Name": "minecraft:packed_mud"
+      "Name": "apoc_facility:cracked_mud"
     },
     "patches": [
       {
         "block": {
           "Name": "apoc_facility:town_soil"
         },
-        "patch": 12,
-        "chance": 0.5
+        "patch": 14,
+        "chance": 0.35
       }
     ],
     "under": {
@@ -22,49 +22,79 @@
     {
       "things": [
         {
-          "block": "apoc_facility:silver_grass",
-          "any": [
-            "facing"
-          ],
+          "block": "apoc_facility:dead_reeds",
           "cells": [
             {
-              "part": "0"
+              "half": "lower"
             },
             {
-              "part": "1"
+              "half": "upper"
             }
           ]
         }
       ],
-      "patch": 9,
-      "chance": 0.3,
-      "fill": 0.5,
-      "rest": 0.0
+      "patch": 11,
+      "chance": 0.4,
+      "fill": 0.8,
+      "rest": 0
     },
     {
       "things": [
         {
-          "block": "minecraft:dead_bush"
+          "block": "apoc_facility:dry_grass",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 9,
+      "chance": 0.6,
+      "fill": 0.7,
+      "rest": 0.1,
+      "on": [
+        "apoc_facility:town_soil"
+      ]
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:dry_bush",
+          "any": [
+            "facing"
+          ]
         }
       ],
       "patch": 14,
       "chance": 0.3,
       "fill": 0.1,
-      "rest": 0.01
+      "rest": 0.006
     },
     {
       "things": [
         {
-          "block": "apoc_facility:weeds",
+          "block": "apoc_facility:twigs",
           "any": [
-            "variant",
             "facing"
           ]
         }
       ],
-      "patch": 7,
-      "chance": 0.2,
-      "fill": 0.4,
+      "patch": 12,
+      "chance": 0.3,
+      "fill": 0.15,
+      "rest": 0.004
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:dry_grass",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 13,
+      "chance": 0.3,
+      "fill": 0.3,
       "rest": 0.0
     }
   ],
@@ -72,24 +102,30 @@
     {
       "shape": "dead",
       "trunk": {
-        "Name": "apoc_facility:town_trunk"
+        "Name": "apoc_facility:bare_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:bare_branch"
       },
       "leaves": [],
       "every": 13,
-      "chance": 0.35,
-      "rest": 0.05,
+      "chance": 0.4,
+      "rest": 0.06,
       "wide": 48,
-      "lowest": 3,
-      "highest": 6
+      "lowest": 4,
+      "highest": 8
     },
     {
       "shape": "log",
       "trunk": {
-        "Name": "apoc_facility:town_trunk"
+        "Name": "apoc_facility:bare_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:bare_branch"
       },
       "leaves": [],
       "every": 15,
-      "chance": 0.2,
+      "chance": 0.25,
       "rest": 0.0,
       "wide": 48,
       "lowest": 3,

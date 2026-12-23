@@ -40,6 +40,12 @@ final class Patches {
         return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v;
     }
 
+    /** How many blocks it is to the nearest of ways that wind through the land, about {@code apart} blocks from one another: the lines half way up {@link #waves}. */
+    static float path(long seed, int x, int z, int apart) {
+        float here = waves(seed, x, z, apart), dx = waves(seed, x + 1, z, apart) - here, dz = waves(seed, x, z + 1, apart) - here;
+        return Math.abs(here - 0.5f) / Math.max(0.35f / apart, (float) Math.sqrt(dx * dx + dz * dz));
+    }
+
     private static float ease(float t) {
         return t * t * (3 - 2 * t);
     }

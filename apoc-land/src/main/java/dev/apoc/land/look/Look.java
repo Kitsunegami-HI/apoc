@@ -19,6 +19,7 @@ import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -42,16 +43,27 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
         ).apply(i, Patch::new));
     }
 
+    /** Trodden ways through it, that wind and meet: about {@code apart} blocks from one to the next, {@code wide} blocks across. */
+    public record Paths(BlockState block, int apart, float wide) {
+        static final Codec<Paths> CODEC = RecordCodecBuilder.create(i -> i.group(
+                BlockState.CODEC.fieldOf("block").forGetter(Paths::block),
+                Codec.intRange(8, 256).fieldOf("apart").forGetter(Paths::apart),
+                Codec.floatRange(0, 16).fieldOf("wide").forGetter(Paths::wide)
+        ).apply(i, Paths::new));
+    }
+
     /**
      * @param top     the ground, but for its patches
      * @param patches those, the first that is there
+     * @param paths   and those, before them
      * @param under   what is under it, and shows on slopes
      * @param depth   how many blocks of that there are at least
      */
-    public record Ground(BlockState top, List<Patch> patches, BlockState under, int depth) {
+    public record Ground(BlockState top, List<Patch> patches, Optional<Paths> paths, BlockState under, int depth) {
         static final Codec<Ground> CODEC = RecordCodecBuilder.create(i -> i.group(
                 BlockState.CODEC.fieldOf("top").forGetter(Ground::top),
                 Patch.CODEC.listOf().optionalFieldOf("patches", List.of()).forGetter(Ground::patches),
+                Paths.CODEC.optionalFieldOf("paths").forGetter(Ground::paths),
                 BlockState.CODEC.fieldOf("under").forGetter(Ground::under),
                 Codec.intRange(0, 16).optionalFieldOf("depth", 2).forGetter(Ground::depth)
         ).apply(i, Ground::new));
@@ -63,14 +75,16 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
      * @param patch  each square of so many blocks has a patch by {@code chance}
      * @param fill   how much of the ground in the middle of one is covered
      * @param rest   and how much of it everywhere else
+     * @param on     the ground it keeps to; any if it says none
      */
-    public record Cover(List<Growth> things, int patch, float chance, float fill, float rest) {
+    public record Cover(List<Growth> things, int patch, float chance, float fill, float rest, Optional<HolderSet<Block>> on) {
         static final Codec<Cover> CODEC = RecordCodecBuilder.create(i -> i.group(
                 ExtraCodecs.nonEmptyList(Growth.CODEC.listOf()).fieldOf("things").forGetter(Cover::things),
                 Codec.intRange(1, 128).optionalFieldOf("patch", 8).forGetter(Cover::patch),
                 Codec.floatRange(0, 1).optionalFieldOf("chance", 0f).forGetter(Cover::chance),
                 Codec.floatRange(0, 1).optionalFieldOf("fill", 0.8f).forGetter(Cover::fill),
-                Codec.floatRange(0, 1).optionalFieldOf("rest", 0f).forGetter(Cover::rest)
+                Codec.floatRange(0, 1).optionalFieldOf("rest", 0f).forGetter(Cover::rest),
+                RegistryCodecs.homogeneousList(Registries.BLOCK).optionalFieldOf("on").forGetter(Cover::on)
         ).apply(i, Cover::new));
     }
 
@@ -90,6 +104,7 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
      * Trees of one kind.
      *
      * @param trunk  what they are of; if it has an axis, it is turned as it lies
+     * @param branch what their branches are of, if they show any
      * @param leaves their crowns, each of one kind; none for a dead one
      * @param every  how far apart they stand at least about, in blocks: one place in each such square
      * @param chance how many of those places have one where the wood is thick
@@ -97,10 +112,11 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
      * @param wide   how far it is from where it is thick to where it is thin, in blocks
      * @param height of the trunk, from and to
      */
-    public record Stand(Shape shape, BlockState trunk, List<BlockState> leaves, int every, float chance, float rest, int wide, int lowest, int highest) {
+    public record Stand(Shape shape, BlockState trunk, Optional<BlockState> branch, List<BlockState> leaves, int every, float chance, float rest, int wide, int lowest, int highest) {
         static final Codec<Stand> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Shape.CODEC.fieldOf("shape").forGetter(Stand::shape),
                 BlockState.CODEC.fieldOf("trunk").forGetter(Stand::trunk),
+                BlockState.CODEC.optionalFieldOf("branch").forGetter(Stand::branch),
                 BlockState.CODEC.listOf().optionalFieldOf("leaves", List.of()).forGetter(Stand::leaves),
                 Codec.intRange(2, 16).fieldOf("every").forGetter(Stand::every),
                 Codec.floatRange(0, 1).fieldOf("chance").forGetter(Stand::chance),

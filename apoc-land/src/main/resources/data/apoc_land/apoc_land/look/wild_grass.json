@@ -9,16 +9,45 @@
         "block": {
           "Name": "apoc_facility:town_soil"
         },
-        "patch": 11,
-        "chance": 0.35
+        "patch": 13,
+        "chance": 0.16
       }
     ],
+    "paths": {
+      "block": {
+        "Name": "apoc_facility:town_soil"
+      },
+      "apart": 46,
+      "wide": 2.6
+    },
     "under": {
       "Name": "apoc_facility:town_soil"
     },
     "depth": 2
   },
   "cover": [
+    {
+      "things": [
+        {
+          "block": "apoc_facility:tall_dry_grass",
+          "cells": [
+            {
+              "half": "lower"
+            },
+            {
+              "half": "upper"
+            }
+          ]
+        }
+      ],
+      "patch": 44,
+      "chance": 0.8,
+      "fill": 1.0,
+      "rest": 0.015,
+      "on": [
+        "apoc_facility:town_turf"
+      ]
+    },
     {
       "things": [
         {
@@ -36,10 +65,27 @@
           ]
         }
       ],
-      "patch": 15,
-      "chance": 0.5,
-      "fill": 0.7,
+      "patch": 19,
+      "chance": 0.2,
+      "fill": 0.5,
       "rest": 0.0
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:dry_grass",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 12,
+      "chance": 0.8,
+      "fill": 0.75,
+      "rest": 0.3,
+      "on": [
+        "apoc_facility:town_turf"
+      ]
     },
     {
       "things": [
@@ -51,21 +97,41 @@
           ]
         }
       ],
-      "patch": 6,
-      "chance": 0.5,
-      "fill": 0.6,
-      "rest": 0.1
+      "patch": 7,
+      "chance": 0.4,
+      "fill": 0.4,
+      "rest": 0.03
     },
     {
       "things": [
         {
           "block": "apoc_facility:shrub"
+        },
+        {
+          "block": "apoc_facility:dry_bush",
+          "any": [
+            "facing"
+          ]
         }
       ],
       "patch": 18,
       "chance": 0.2,
-      "fill": 0.25,
+      "fill": 0.2,
       "rest": 0.0
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:dry_grass",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 6,
+      "chance": 0.3,
+      "fill": 0.25,
+      "rest": 0.02
     }
   ],
   "trees": [
@@ -73,6 +139,9 @@
       "shape": "broadleaf",
       "trunk": {
         "Name": "apoc_facility:town_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:bare_branch"
       },
       "leaves": [
         {
@@ -86,7 +155,7 @@
         }
       ],
       "every": 16,
-      "chance": 0.14,
+      "chance": 0.12,
       "rest": 0.02,
       "wide": 96,
       "lowest": 4,
@@ -95,15 +164,18 @@
     {
       "shape": "dead",
       "trunk": {
-        "Name": "apoc_facility:town_trunk"
+        "Name": "apoc_facility:bare_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:bare_branch"
       },
       "leaves": [],
       "every": 16,
-      "chance": 0.05,
+      "chance": 0.09,
       "rest": 0.0,
       "wide": 48,
-      "lowest": 4,
-      "highest": 7
+      "lowest": 5,
+      "highest": 9
     }
   ],
   "air": "apoc_land:wild_grass"

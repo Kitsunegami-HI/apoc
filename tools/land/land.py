@@ -24,16 +24,24 @@ def grow(name, weight=1, any=(), cells=None, **with_):
 
 SILVER = grow("silver_grass", any=["facing"], cells=[{"part": "0"}, {"part": "1"}])
 WEEDS, SHRUB, LITTER, MOSS = grow("weeds", any=["variant", "facing"]), grow("shrub"), grow("leaf_litter"), grow("moss_carpet_patch")
-DEAD_BUSH = grow("minecraft:dead_bush")
+HALVES = [{"half": "lower"}, {"half": "upper"}]
+TALL, REEDS = grow("tall_dry_grass", cells=HALVES), grow("dead_reeds", cells=HALVES)
+DRY, BUSH, TWIGS, ASH = (grow(b, any=["facing"]) for b in ("dry_grass", "dry_bush", "twigs", "ash_cover"))
 LEAVES, PINE, WITHERED, TRUNK = state("town_leaves"), state("town_leaves_pine"), state("town_leaves_withered"), state("town_trunk")
+BARE, BRANCH, CHARRED, CHARRED_BRANCH = state("bare_trunk"), state("bare_branch"), state("charred_trunk"), state("charred_branch")
 
 
 def patch(block, patch, chance): return {"block": state(block), "patch": patch, "chance": chance}
-def cover(things, patch=8, chance=0.0, fill=.8, rest=0.0): return {"things": things if isinstance(things, list) else [things], "patch": patch, "chance": chance, "fill": fill, "rest": rest}
+def paths(block, apart, wide): return {"block": state(block), "apart": apart, "wide": wide}
 
 
-def stand(shape, every, chance, lowest, highest, leaves=(), rest=0.0, wide=48, trunk=TRUNK):
-    return {"shape": shape, "trunk": trunk, "leaves": list(leaves), "every": every, "chance": chance, "rest": rest, "wide": wide, "lowest": lowest, "highest": highest}
+def cover(things, patch=8, chance=0.0, fill=.8, rest=0.0, on=()):
+    """{@code on}: the only ground it is on."""
+    return {"things": things if isinstance(things, list) else [things], "patch": patch, "chance": chance, "fill": fill, "rest": rest, **({"on": [F + b for b in on]} if on else {})}
+
+
+def stand(shape, every, chance, lowest, highest, leaves=(), rest=0.0, wide=48, trunk=TRUNK, branch=BRANCH):
+    return {"shape": shape, "trunk": trunk, "branch": branch, "leaves": list(leaves), "every": every, "chance": chance, "rest": rest, "wide": wide, "lowest": lowest, "highest": highest}
 
 
 GREY = {"sky": "#a3b0b4", "fog": "#b7bfbc", "water": "#5b6d64", "water_fog": "#27312c", "grass": "#7f8a68", "foliage": "#74805f"}
@@ -60,44 +68,45 @@ LOOKS = {
         name=("Wild grassland", "荒草野"),
         biomes="plains sunflower_plains meadow savanna savanna_plateau windswept_savanna mushroom_fields",
         climate=(True, .75, .5), colours=GREY,
-        ground=dict(top="town_turf", patches=[patch("town_soil", 11, .35)], under="town_soil", depth=2),
-        cover=[cover(SILVER, 15, .5, .7), cover(WEEDS, 6, .5, .6, .1), cover(SHRUB, 18, .2, .25)],
-        trees=[stand("broadleaf", 16, .14, 4, 6, [LEAVES, LEAVES, WITHERED], .02, 96), stand("dead", 16, .05, 4, 7)]),
+        ground=dict(top="town_turf", patches=[patch("town_soil", 13, .16)], paths=paths("town_soil", 46, 2.6), under="town_soil", depth=2),
+        # Fields as high as a man, and between them grass to the knee.
+        cover=[cover(TALL, 44, .8, 1.0, .015, ["town_turf"]), cover(SILVER, 19, .2, .5), cover(DRY, 12, .8, .75, .3, ["town_turf"]), cover(WEEDS, 7, .4, .4, .03), cover([SHRUB, BUSH], 18, .2, .2), cover(DRY, 6, .3, .25, .02)],
+        trees=[stand("broadleaf", 16, .12, 4, 6, [LEAVES, LEAVES, WITHERED], .02, 96), stand("dead", 16, .09, 5, 9, trunk=BARE)]),
     "mist_wood": dict(
         name=("Misty wood", "雾林"),
         biomes="forest birch_forest cherry_grove",
         climate=(True, .7, .8), colours=GREY | {"sky": "#9fabac", "fog": "#aeb8b4"},
         ground=dict(top="town_turf", patches=[patch("town_soil", 9, .5)], under="town_soil", depth=2),
-        cover=[cover(LITTER, 7, .6, .6), cover(SHRUB, 8, .45, .45, .01), cover(WEEDS, 5, .5, .6, .07), cover(MOSS, 9, .3, .7)],
-        trees=[stand("broadleaf", 6, .9, 5, 9, [LEAVES] * 6 + [WITHERED], .35, 40), stand("dead", 11, .3, 5, 9, [WITHERED]), stand("log", 13, .3, 3, 6)]),
+        cover=[cover(LITTER, 7, .6, .6), cover(TWIGS, 9, .5, .2, .02), cover(SHRUB, 8, .45, .45, .01), cover(WEEDS, 5, .5, .6, .07), cover(MOSS, 9, .3, .7)],
+        trees=[stand("broadleaf", 6, .9, 5, 9, [LEAVES] * 6 + [WITHERED], .35, 40), stand("dead", 11, .3, 5, 10, [WITHERED], trunk=BARE), stand("log", 13, .3, 3, 6, trunk=BARE)]),
     "cedar_hills": dict(
         name=("Cedar hills", "雾杉岭"),
         biomes="taiga old_growth_pine_taiga old_growth_spruce_taiga windswept_forest",
         climate=(True, .7, .8), colours=GREY | {"sky": "#98a5a8", "fog": "#a9b4b1"},
         ground=dict(top="town_soil", patches=[patch("town_turf", 12, .4)], under="town_soil", depth=2),
-        cover=[cover(MOSS, 8, .5, .8), cover(LITTER, 9, .5, .45), cover([SHRUB, WEEDS], 9, .3, .3, .02)],
-        trees=[stand("cedar", 5, .95, 11, 19, [PINE], .45, 44), stand("stump", 12, .3, 1, 2), stand("log", 14, .25, 4, 7)]),
+        cover=[cover(MOSS, 8, .5, .8), cover(TWIGS, 7, .6, .3, .04), cover(LITTER, 9, .5, .45), cover([SHRUB, WEEDS], 9, .3, .3, .02)],
+        trees=[stand("cedar", 5, .95, 11, 19, [PINE], .45, 44), stand("stump", 12, .3, 1, 2, trunk=BARE), stand("log", 14, .25, 4, 7, trunk=BARE)]),
     "dead_wood": dict(
         name=("Dead wood", "枯林"),
         biomes="dark_forest old_growth_birch_forest flower_forest jungle sparse_jungle bamboo_jungle",
         climate=(True, .65, .4), colours=GREY | {"sky": "#a39f97", "fog": "#aba79c", "grass": "#8a8468", "foliage": "#85795c"},
-        ground=dict(top="town_soil", patches=[patch("town_turf", 14, .15), patch("minecraft:coarse_dirt", 9, .3)], under="town_soil", depth=2),
-        cover=[cover(LITTER, 8, .7, .7, .08), cover(DEAD_BUSH, 12, .3, .15, .015), cover(WEEDS, 9, .2, .3)],
-        trees=[stand("dead", 5, .8, 4, 11, [WITHERED], .3, 44), stand("log", 9, .4, 3, 6), stand("stump", 8, .35, 1, 3)]),
+        ground=dict(top="town_soil", patches=[patch("town_turf", 14, .3)], under="town_soil", depth=2),
+        cover=[cover(LITTER, 8, .6, .6, .05), cover(TWIGS, 6, .7, .45, .08), cover(DRY, 11, .55, .7, .03), cover(BUSH, 12, .35, .22, .012), cover(WEEDS, 9, .15, .3)],
+        trees=[stand("dead", 5, .85, 5, 13, [WITHERED], .35, 44, BARE), stand("log", 9, .45, 3, 6, trunk=BARE), stand("stump", 8, .35, 1, 3, trunk=BARE)]),
     "cracked_flats": dict(
         name=("Cracked flats", "龟裂滩"),
         biomes="swamp mangrove_swamp",
         climate=(True, .8, .4), colours=GREY | {"sky": "#adb3b0", "fog": "#bcc1bb", "water": "#5e6455", "water_fog": "#2c2f26"},
-        ground=dict(top="minecraft:packed_mud", patches=[patch("town_soil", 12, .5)], under="town_soil", depth=2),
-        cover=[cover(SILVER, 9, .3, .5), cover(DEAD_BUSH, 14, .3, .1, .01), cover(WEEDS, 7, .2, .4)],
-        trees=[stand("dead", 13, .35, 3, 6, rest=.05), stand("log", 15, .2, 3, 5)]),
+        ground=dict(top="cracked_mud", patches=[patch("town_soil", 14, .35)], under="town_soil", depth=2),
+        cover=[cover(REEDS, 11, .4, .8, 0), cover(DRY, 9, .6, .7, .1, ["town_soil"]), cover(BUSH, 14, .3, .1, .006), cover(TWIGS, 12, .3, .15, .004), cover(DRY, 13, .3, .3)],
+        trees=[stand("dead", 13, .4, 4, 8, rest=.06, trunk=BARE), stand("log", 15, .25, 3, 5, trunk=BARE)]),
     "ash_waste": dict(
         name=("Ash waste", "灰烬荒地"),
         biomes="desert badlands eroded_badlands wooded_badlands",
         climate=(False, .95, 0), colours=GREY | {"sky": "#8d867e", "fog": "#978f86", "water": "#54534c", "water_fog": "#242320", "grass": "#7d7666", "foliage": "#766d5b"},
-        ground=dict(top="minecraft:gravel", patches=[patch("minecraft:tuff", 13, .45)], under="minecraft:tuff", depth=4),
-        cover=[cover(DEAD_BUSH, 16, .3, .06, .004)],
-        trees=[stand("dead", 9, .55, 2, 7, rest=.04, wide=64), stand("stump", 7, .3, 1, 2)]),
+        ground=dict(top="ash_ground", patches=[patch("burnt_soil", 15, .4)], under="burnt_soil", depth=4),
+        cover=[cover(ASH, 7, .7, .8, .1, ["burnt_soil"]), cover(BUSH, 16, .3, .06, .003), cover(TWIGS, 11, .3, .15, .004)],
+        trees=[stand("dead", 9, .6, 3, 10, rest=.06, wide=64, trunk=CHARRED, branch=CHARRED_BRANCH), stand("stump", 7, .3, 1, 2, trunk=CHARRED), stand("log", 12, .3, 2, 5, trunk=CHARRED)]),
 }
 
 # What the game strews on those lands and is not to come any more: its bright trees, flowers and grass.
@@ -110,7 +119,7 @@ patch_melon_sparse bamboo bamboo_vegetation trees_swamp flower_swamp trees_mangr
 patch_cactus_decorated trees_badlands patch_pumpkin patch_waterlily""".split()
 
 EARTH = "grass_block dirt coarse_dirt podzol mycelium rooted_dirt mud muddy_mangrove_roots sand red_sand sandstone red_sandstone #terracotta".split()
-GROUND = ["town_turf", "town_soil"] + ["minecraft:" + b for b in "grass_block dirt coarse_dirt podzol gravel tuff packed_mud mud".split()]
+GROUND = ["town_turf", "town_soil", "ash_ground", "burnt_soil", "cracked_mud"] + ["minecraft:" + b for b in "grass_block dirt coarse_dirt podzol gravel tuff packed_mud mud".split()]
 
 
 def write(path, data):
@@ -128,7 +137,7 @@ def main():
         biomes = ["minecraft:" + b for b in l["biomes"].split()]
         n += write(f"{D}tags/worldgen/biome/{id}.json", {"values": biomes})
         g = l["ground"]
-        n += write(f"{D}apoc_land/look/{id}.json", {"biomes": f"#apoc_land:{id}", "ground": {"top": state(g["top"]), "patches": g["patches"], "under": state(g["under"]), "depth": g["depth"]}, "cover": l["cover"], "trees": l["trees"], "air": f"apoc_land:{id}"})
+        n += write(f"{D}apoc_land/look/{id}.json", {"biomes": f"#apoc_land:{id}", "ground": {"top": state(g["top"]), "patches": g["patches"], **({"paths": g["paths"]} if "paths" in g else {}), "under": state(g["under"]), "depth": g["depth"]}, "cover": l["cover"], "trees": l["trees"], "air": f"apoc_land:{id}"})
         n += write(f"assets/apoc_land/apoc_fx/atmosphere/{id}.json", AIR[id])
         rain, warm, wet = l["climate"]
         n += write(f"{D}neoforge/biome_modifier/{id}.json", {
