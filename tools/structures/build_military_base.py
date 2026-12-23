@@ -435,6 +435,7 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
     b.set(45, 1, 3, "apoc_facility:jersey_barrier", {"facing": "north"})
     b.set(50, 1, 3, "apoc_facility:traffic_barrier", {"facing": "north"})
     b.set(43, 1, 7, "apoc_facility:warning_post", {"facing": "north"})
+    b.set(52, 0, 1, t["gravel"])
     b.set(52, 1, 1, "apoc_facility:warning_post", {"facing": "north"})
 
     # Gatehouse Overwatch Deck Y=7 (HMG #3 + Searchlight #3) & West Stair -> solid landing (41, 6, 10)

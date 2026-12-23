@@ -227,7 +227,7 @@ def garage_rooms(r: Rooms) -> None:
         k . . . . . . . . k .
         w f . g . o . . . . .
     """, {"s": "switchgear_cabinet south", "t": "transformer_unit west", "k": "server_rack east state=off", "w": "workbench_vise north", "f": SHELF.format("north"),
-          "g": "safehouse_generator north state=off", "o": "cable_reel north"})
+          "g": "trailer_generator north state=off", "o": "cable_reel north"})
     r.stencil("live", 144, y + 1, 47, "south", "wall")
     for x, z in ((147, 48), (148, 49), (146, 49)):
         r.put("ash_scorch_decal north", x, y, z)
@@ -659,7 +659,7 @@ def oli(r: Rooms) -> None:
              ("paper_box_stack north", 130, 74), (SHELF.format("south"), 130, 70), ("scattered_papers north", 130, 72))
     # The cage: what burns, and what makes current
     r.things(y, ("oil_drum west", 150, 63), ("oil_drum west", 150, 64), ("oil_drum west", 150, 65), ("fuel_jerrycan west", 150, 70),
-             ("trailer_generator south state=broken", 145, 64), ("safehouse_generator north state=off", 145, 72), ("crate_stack north", 144, 73),
+             ("trailer_generator south state=broken", 145, 64), ("field_generator north state=off", 145, 72), ("crate_stack north", 144, 73),
              ("cable_reel west", 150, 73),
              ("supply_pallet south", 147, 72))
 
@@ -701,6 +701,14 @@ def oli(r: Rooms) -> None:
              ("paper_box_stack south", 138, 52), ("photocopier north", 141, 54), ("mall_trash_bin north", 142, 54),
              ("planter west", 150, 53), (SHELF.format("south"), 131, 52), (SHELF.format("south"), 132, 52), ("fallen_door north", 143, 53),
              ("planter south", 119, 52))
+    # The stairs up to the food court, and what hangs in the corridor behind them.
+    r.things(y, ("waiting_bench east", 111, 48), ("mall_trash_bin east", 111, 50), ("paper_box_stack west", 117, 43), ("crate_stack west", 117, 49), ("wood_debris west", 116, 52))
+    r.set("mall_wayfinding_sign", 111, y + 3, 52, "east", symbol="food")
+    r.set("military_bulletin_board", 117, y + 1, 51, "west")
+    r.set("broken_glass_debris", 112, y, 45, "north")
+    for name, x, up, props in (("military_bulletin_board", 125, 1, {}), ("electric_breaker", 129, 1, {"state": "off"}), ("mall_wayfinding_sign", 140, 3, {"symbol": "anchor_green"}),
+                               ("fire_extinguisher", 142, 1, {}), ("military_bulletin_board", 148, 1, {}), ("bunker_wall_clock", 137, 3, {"state": "off"})):
+        r.set(name, x, y + up, 52, "south", **props)
     r.lamps(y + 5, [(122, 53), (130, 53), (138, 53), (147, 53)], broken=[(138, 53)], off=[(130, 53)], name="mall_ceiling_light")
 
 
