@@ -79,6 +79,8 @@ public record Look<T extends Comparable<T>>(Property<T> property, T usual, boole
     public static final Look<Size> SIZE = new Look<>(EnumProperty.create("size", Size.class), Size.MEDIUM, false);
     /** Ten stencils: digits, arrows and the like. */
     public static final Look<Integer> STENCIL = new Look<>(IntegerProperty.create("kind", 0, 9), 0, false);
+    /** What is painted on the gable of a block of flats. */
+    public static final Look<Integer> NUMBER = new Look<>(IntegerProperty.create("number", 1, 9), 1, false);
     /** Four of a kind that stand about. */
     public static final Look<Integer> VARIANT = new Look<>(IntegerProperty.create("variant", 0, 3), 0, true);
 

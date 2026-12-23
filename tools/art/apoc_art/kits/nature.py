@@ -10,10 +10,10 @@ import json
 import math
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 from .. import materials
-from ..marks import text
+from ..marks import glyph, text
 from ..materials import DUST, RUST, mat
 from ..solid import Mat, Patch, Solid, num
 from ..surface import SS, Paint, Tone, from_lab, noise, seed_of, step, to_lab
@@ -2142,24 +2142,28 @@ FLAT = {                                                                # where 
     'floor': ([0, .2, 0], [16, .2, 16], 'up'), 'wall': ([0, 0, 15.8], [16, 16, 15.8], 'north'), 'ceiling': ([0, 15.8, 0], [16, 15.8, 16], 'down')}
 
 
-def mark(k, name: str, texture: str, on: str, joined: bool = False, turn: int = 0, see: bool = True) -> str:
+def mark(k, name: str, texture: str, on: str, joined: bool = False, turn: int = 0, see: bool = True, big: tuple[int, int] = (1, 1)) -> str:
     """The model of a mark: one face, seen from the room only. {@code joined}: its texture is a set of 4 by 4 pictures picked by which neighbours
-    are the same."""
+    are the same. {@code big}: how many blocks wide and high it is, its own in the middle."""
     lo, hi, face = FLAT[on]
+    if big != (1, 1):
+        out = [(big[0] - 1) * 8, *((big[1] - 1) * 8 * q for q in ((1, 0) if on == 'wall' else (0, 1)))]
+        lo, hi = [a - o for a, o in zip(lo, out)], [b + o for b, o in zip(hi, out)]
     m = {'parent': 'minecraft:block/block', 'render_type': 'minecraft:translucent' if see else 'minecraft:cutout', 'textures': {'particle': f'{k.ns}:block/{texture}', 'd': f'{k.ns}:block/{texture}'},
          'elements': [{'from': lo, 'to': hi, 'faces': {face: {'uv': [0, 0, 16, 16], 'texture': '#d', **({'rotation': turn} if turn else {})}}}]}
     if joined: m = {'loader': 'apoc_fx:kit', **m, 'sheets': {'d': 'joined'}}
+    if big != (1, 1): m = {'parent': m['parent'], 'ambientocclusion': False, **m}       # corner shade is reckoned within the block, and turns black outside it
     k.json(f'models/block/{name}.json', m)
     return name
 
 
-def surface(k, id: str, looks: dict[str, list[str]], joined: bool = False, places=('floor', 'wall', 'ceiling'), see: bool = True, read: bool = False) -> None:
+def surface(k, id: str, looks: dict[str, list[str]], joined: bool = False, places=('floor', 'wall', 'ceiling'), see: bool = True, read: bool = False, big: tuple[int, int] = (1, 1)) -> None:
     """A mark's models and states for each place it can be on. {@code looks}: its textures by state, several to pick from at random.
     {@code read}: it has a right way up; from a floor or a ceiling it is read from the side it faces."""
     out = {}
     for key, textures in looks.items():
         for place in places:
-            names = [mark(k, t if len(places) == 1 else f'{t}_{place}', t, place, joined, 180 if read and place != 'wall' else 0, see) for t in textures]
+            names = [mark(k, t if len(places) == 1 else f'{t}_{place}', t, place, joined, 180 if read and place != 'wall' else 0, see, big) for t in textures]
             for f, y in FACINGS.items():
                 state = ','.join(sorted(([f'face={place}'] if len(places) > 1 else []) + [f'facing={f}'] + ([key] if key else [])))
                 v = [{'model': f'{k.ns}:block/{n}', **({'y': y} if y else {})} for n in names]
@@ -2416,6 +2420,41 @@ def stencil_decal(k):
     surface(k, 'stencil_decal', {f'kind={n}': [f'stencil_decal_{n}'] for n in looks}, read=True)
     k.flat_item('stencil_decal', 'block/stencil_decal_0')
     k.show('stencil_decal', *[(f'stencil_decal[face=floor,facing=north,kind={n}]', 4 - n % 5, 0, n // 5) for n in range(10)], *[('road_patched', x, -1, z) for x in range(5) for z in range(2)])
+
+
+@makes('wall_number')
+def wall_number(k):
+    """A block's number on the gable end of a housing estate, as tall as a storey: one coat of blue put on with a roller, fifty years of rain since. It is two
+    blocks wide and three high, and hangs from the block in its middle."""
+    blue = Tone('#2f3b46', '#445763', '#5e727d', '#82939a')
+    for n in range(1, 10):
+        p = blank('wall number', n, w=2, h=3, colour='#4b6072')
+        im = glyph(str(n))
+        im = im.crop(im.getbbox())
+        h = 82
+        w = min(52, h * im.width / im.height * 1.06)
+        m = Image.new('L', (p.W, p.H), 0)
+        im = im.resize((round(w * SS), round(h * SS)), Image.LANCZOS).filter(ImageFilter.GaussianBlur(2.2 * SS))      # a roller has no sharp corners
+        m.paste(im, (round((p.w - w) / 2 * SS), round((p.h - h) / 2 * SS)))
+        m = step(np.asarray(m, float) / 255 + (p.cloud(3, 'edge', n, octaves=3) - .5) * .12, .46, .54)
+        wash = p.cloud(5, 'wash', n, octaves=4, stretch=5)            # rain takes it off in streaks, damp in patches, and at the edges it was thin
+        inner = np.asarray(Image.fromarray((m * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(3 * SS)), float) / 255
+        f = p.cloud(17, 'patch', n, octaves=5, rough=.62) * .55 + wash * .30 + p.cloud(3, 'chip', n, octaves=3) * .25 - inner * .16
+        q = np.quantile(f[m > .5], .84)
+        gone_ = step(f, q - .015, q + .015)
+        thin = step(f, q - .16, q) * .35
+        coat = m * (1 - gone_ * .78) * (1 - thin) * (.86 + (p.cloud(26, 'coat', n, octaves=2) - .5) * .25)
+        over(p, blue, np.clip(coat, 0, .94), np.clip(.40 + (p.cloud(12, 'tone', n, octaves=4) - .5) * .7 + step(p.y, 60, 0) * .16 + thin * .5, 0, 1))
+        r = p.rng('runs', n)                                            # some of it has run down the wall
+        for x in np.arange(6, 58, 2.6):
+            x, long, wide = x + r.random() * 2, 3 + 15 * r.random() ** 2, .7 + .9 * r.random()
+            if r.random() < .45: continue
+            fall = np.maximum.reduce([p.shift(m, 0, long * i / 5) * (1 - i / 7) for i in range(1, 6)])
+            over(p, blue, fall * (1 - m) * step(np.abs(p.x - x), wide, wide - .5) * .42, .55)
+        k.picture(f'textures/block/wall_number_{n}.png', Soft(p))
+    surface(k, 'wall_number', {f'number={n}': [f'wall_number_{n}'] for n in range(1, 10)}, read=True, big=(2, 3))
+    k.flat_item('wall_number', 'block/wall_number_1')
+    k.show('wall_number', *[(f'wall_number[face=wall,facing=north,number={n}]', 14 - n * 2 % 10 * 2 % 20, 0, 0) for n in (1, 2, 3)])
 
 
 @makes('rust_stain_decal')

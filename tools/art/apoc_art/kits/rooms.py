@@ -1012,6 +1012,10 @@ def _crate(s: Solid, lo, hi, c: str, kind: str) -> None:
     s.box(lo, hi, boards, {'side': mark, 'up': lambda p: dust(p, much=.4)}, detail=2)
     e, t = .55, 1.9
 
+    def slant(p):
+        nails(p)
+        p.lift(step(p.x, .9, .3) * .07 - step(p.w - p.x, 1.1, .3) * .12)
+
     def laths(f):
         u0, u1 = (x0, x1) if f in ('north', 'south') else (z0, z1)
         P = {'north': lambda a, b: ((a[0], a[1], -e), (b[0], b[1], 0)), 'south': lambda a, b: ((a[0], a[1], 16), (b[0], b[1], 16 + e)),
@@ -1023,7 +1027,12 @@ def _crate(s: Solid, lo, hi, c: str, kind: str) -> None:
         if kind == 'cross':
             w, g = (u1 - u0) - 2 * t, (y1 - y0) - 2 * t
             with s.turned(({'north': 'z', 'south': 'z', 'west': 'x', 'east': 'x'}[f], 45 * (1 if f in ('north', 'west') else -1), (8, 8, 8))):
-                s.box(*P((8 - t / 2, 8 - w * .705 + .9), (8 + t / 2, 8 + g * .705 - .9)), f'veneer_up:{c}', {f: nails}, skip=(back,), loose=True)
+                # Its face alone, close to the boards, the edges painted: the game lights an edge that slants from within the block, black.
+                low, high = P((8 - t / 2, 8 - w * .705 + .9), (8 + t / 2, 8 + g * .705 - .9))
+                i, near = (2 if f in ('north', 'south') else 0), 1 if f in ('north', 'west') else 0
+                lo_, hi_ = list(low), list(high)
+                (lo_ if near else hi_)[i] = -.2 if near else 16.2
+                s.box(lo_, hi_, f'veneer_up:{c}', {f: slant}, skip=tuple(d for d in ('north', 'south', 'west', 'east', 'up', 'down') if d != f), loose=True)
     for f in ('north', 'south', 'west', 'east'):
         if (f == 'west' and x0 > 0) or (f == 'east' and x1 < 16): continue
         with s.only(**{f: False}): laths(f)

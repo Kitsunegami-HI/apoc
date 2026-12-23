@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/shop_sign_butcher", "all": "apoc_facility:block/shop_sign_butcher"},
+  "elements": [
+    {"from": [0, 4.4, 13], "to": [15, 14.8, 13.6], "faces": {"south": {"uv": [7.4375, 2.8125, 9.3125, 4.1125], "texture": "#all"}, "east": {"uv": [9.6875, 2.8125, 9.7625, 4.1125], "texture": "#all"}, "down": {"uv": [9.9375, 8, 11.8125, 8.075], "texture": "#all"}}},
+    {"from": [0, 4.4, 13], "to": [15, 14.8, 13.6], "faces": {"north": {"uv": [0.0625, 0.0625, 3.8125, 2.6625], "texture": "#all"}}},
+    {"from": [0, 14.8, 11.6], "to": [15.4, 15.5, 16], "faces": {"north": {"uv": [8.3125, 7.5625, 10.2375, 7.65], "texture": "#all"}, "south": {"uv": [3.9875, 8, 5.9125, 8.0875], "texture": "#all", "cullface": "south"}, "east": {"uv": [12.5, 8.5, 13.05, 8.5875], "texture": "#all"}, "up": {"uv": [3.9875, 6.875, 5.9125, 7.425], "texture": "#all"}, "down": {"uv": [9.9875, 6.875, 11.9125, 7.425], "texture": "#all"}}},
+    {"from": [11.4, 5, 13.6], "to": [13, 6.4, 16], "faces": {"south": {"uv": [7.5625, 7.5625, 7.7625, 7.7375], "texture": "#all", "cullface": "south"}, "west": {"uv": [4.3125, 7.5625, 4.6125, 7.7375], "texture": "#all"}, "east": {"uv": [4.75, 7.5625, 5.05, 7.7375], "texture": "#all"}, "up": {"uv": [15.0625, 6.875, 15.2625, 7.175], "texture": "#all"}, "down": {"uv": [15.4375, 6.875, 15.6375, 7.175], "texture": "#all"}}},
+    {"from": [11.4, 12.4, 13.6], "to": [13, 13.8, 16], "faces": {"south": {"uv": [7.9375, 7.5625, 8.1375, 7.7375], "texture": "#all", "cullface": "south"}, "west": {"uv": [5.1875, 7.5625, 5.4875, 7.7375], "texture": "#all"}, "east": {"uv": [5.625, 7.5625, 5.925, 7.7375], "texture": "#all"}, "up": {"uv": [0.0625, 7.5625, 0.2625, 7.8625], "texture": "#all"}, "down": {"uv": [0.4375, 7.5625, 0.6375, 7.8625], "texture": "#all"}}},
+    {"from": [0, 4.2, 12.4], "to": [15, 5, 13], "faces": {"north": {"uv": [0.0625, 8.25, 1.9375, 8.35], "texture": "#all"}, "south": {"uv": [9.8125, 8.25, 11.6875, 8.35], "texture": "#all"}, "east": {"uv": [13.4375, 8.5, 13.5125, 8.6], "texture": "#all"}, "up": {"uv": [3.9375, 8.5, 5.8125, 8.575], "texture": "#all"}, "down": {"uv": [9.8125, 8.5, 11.6875, 8.575], "texture": "#all"}}}
+  ]
+}

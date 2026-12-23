@@ -1,0 +1,14 @@
+{
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/town_wood_slab",
+    "floor": "apoc_facility:block/town_wood_slab",
+    "side": "apoc_facility:block/town_wood_stairs_side",
+    "under": "apoc_facility:block/town_roof_boards"
+  },
+  "sheets": {"floor": [8, 8], "side": [4, 2], "under": [4, 4]},
+  "elements": [
+    {"from": [0, 8, 0], "to": [16, 16, 16], "faces": {"north": {"texture": "#side", "cullface": "north"}, "south": {"texture": "#side", "cullface": "south"}, "west": {"texture": "#side", "cullface": "west"}, "east": {"texture": "#side", "cullface": "east"}, "up": {"texture": "#floor", "cullface": "up"}, "down": {"texture": "#under"}}}
+  ]
+}

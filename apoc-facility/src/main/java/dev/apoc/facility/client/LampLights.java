@@ -3,11 +3,12 @@ package dev.apoc.facility.client;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.coastal.CoastalBlocks;
 import dev.apoc.facility.commercial.CommercialBlocks;
-import dev.apoc.facility.commercial.TallMachineBlock;
 import dev.apoc.facility.interior.InteriorBlocks;
 import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.military.PowerState;
+import dev.apoc.facility.military.TallPowerBlock;
+import dev.apoc.facility.town.TownBlocks;
 import dev.apoc.fx.client.light.Flicker;
 import dev.apoc.fx.client.light.LocalLight;
 import dev.apoc.fx.client.light.LocalLights;
@@ -36,7 +37,7 @@ public final class LampLights {
             lamp(MedicalBlocks.XRAY_LIGHTBOX.get(), 0xB8ECFF, 0.45f, 0.25f);
             lamp(CommercialBlocks.MALL_CEILING_LIGHT.get(), 0xFFF4DC, 0.14f, 0.14f);
             // A machine is one lamp, not two: its upper half, where the lit front and shelves are.
-            Predicate<BlockState> upper = state -> state.getValue(TallMachineBlock.HALF) == DoubleBlockHalf.UPPER;
+            Predicate<BlockState> upper = state -> state.getValue(TallPowerBlock.HALF) == DoubleBlockHalf.UPPER;
             lamp(CommercialBlocks.DISPLAY_COOLER.get(), 0xD4F4FF, 0.30f, 0.22f, upper);
             lamp(CommercialBlocks.VENDING_MACHINE.get(), 0xFFE0B8, 0.38f, 0.25f, upper);
             lamp(CommercialBlocks.MALL_NEON_SIGN.get(), 0xFF70A8, 0.72f, 0.50f);
@@ -44,6 +45,8 @@ public final class LampLights {
             lamp(CoastalBlocks.LIGHTHOUSE_BEACON_LAMP.get(), 0xFFE898, 0.25f, 0.45f);
             lamp(CoastalBlocks.PORT_WARNING_STROBE.get(), 0xFFA820, 0.75f, 0.50f);
             lamp(InteriorBlocks.HIGH_BAY_LAMP.get(), 0xFFF0D0, 0.20f, 0.20f);
+            lamp(InteriorBlocks.PACHINKO_MACHINE.get(), 0xFFC890, 0.42f, 0.28f, upper);
+            lamp(TownBlocks.BARBER_POLE.get(), 0xFFEFDC, 0.20f, 0.30f);
             LocalLights.register(MilitaryBlocks.RAIL_MOTOR.get(), state -> {
                 int reach = state.getLightEmission();
                 return reach == 0 ? null : new LocalLight(0x40FF78, 0.50f, reach, Flicker.STEADY, 0.30f);

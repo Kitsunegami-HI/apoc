@@ -11,6 +11,7 @@ import dev.apoc.facility.kit.LampPropBlock;
 import dev.apoc.facility.kit.Look;
 import dev.apoc.facility.kit.PropBlock;
 import dev.apoc.facility.kit.Stuff;
+import dev.apoc.facility.kit.TallLampBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -39,7 +40,7 @@ public final class InteriorBlocks {
     public static final DeferredBlock<DecalBlock> STENCIL_DECAL = INTERIOR.decal("stencil_decal", Look.STENCIL);
     public static final DeferredBlock<DecalBlock> RUST_STAIN_DECAL = INTERIOR.decal("rust_stain_decal", null);
 
-    // --- 2. Homes and shops (19) ---
+    // --- 2. Homes and shops (20) ---
     public static final DeferredBlock<DirectionalFullBlock> TATAMI = INTERIOR.face("tatami", Stuff.STRAW, MapColor.SAND);
     public static final DeferredBlock<BigBlock> FUTON = INTERIOR.big("futon", 1, 1, 2, Stuff.CLOTH, MapColor.QUARTZ);
     public static final DeferredBlock<PropBlock> LOW_TABLE = INTERIOR.prop("low_table", Stuff.WOOD, MapColor.WOOD);
@@ -54,6 +55,7 @@ public final class InteriorBlocks {
     public static final DeferredBlock<ContainerBlock> WASHING_MACHINE = INTERIOR.container("washing_machine", false, Stuff.TIN, MapColor.QUARTZ, null);
     public static final DeferredBlock<ContainerBlock> CARDBOARD_BOXES = INTERIOR.container("cardboard_boxes", false, Stuff.CARDBOARD, MapColor.WOOD, null);
     public static final DeferredBlock<ContainerBlock> MAGAZINE_RACK = INTERIOR.container("magazine_rack", false, Stuff.PAPER, MapColor.METAL, null);
+    public static final DeferredBlock<TallLampBlock> PACHINKO_MACHINE = INTERIOR.tallLamp("pachinko_machine", Stuff.TIN, MapColor.COLOR_RED, 8);
     public static final DeferredBlock<PropBlock> IZAKAYA_COUNTER = INTERIOR.prop("izakaya_counter", Stuff.WOOD, MapColor.WOOD);
     public static final DeferredBlock<PropBlock> BAR_STOOL = INTERIOR.prop("bar_stool", Stuff.WOOD, MapColor.COLOR_RED);
     public static final DeferredBlock<PropBlock> BARBER_CHAIR = INTERIOR.prop("barber_chair", Stuff.LIGHT, MapColor.COLOR_RED);

@@ -1,0 +1,48 @@
+{
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/town_wood_slab",
+    "riser": "apoc_facility:block/town_wood_stairs_riser",
+    "side": "apoc_facility:block/town_wood_stairs_side",
+    "under": "apoc_facility:block/town_roof_boards",
+    "shade": "apoc_facility:block/town_wood_stairs_shade",
+    "tread_south": "apoc_facility:block/town_wood_stairs_south",
+    "tread_east": "apoc_facility:block/town_wood_stairs_east"
+  },
+  "sheets": {
+    "riser": [4, 2],
+    "side": [4, 2],
+    "under": [4, 4],
+    "shade": [2, 2],
+    "tread_south": [4, 4],
+    "tread_east": [4, 4]
+  },
+  "quads": [
+    {"texture": "#under", "points": [[0, 0, 0, 0, 0], [16, 0, 0, 0, 0], [16, 0, 16, 0, 0], [0, 0, 16, 0, 0]], "cullface": "down"},
+    {"texture": "#shade", "points": [[0, 0, 1, 0, 0], [1, 0, 1, 0, 0], [1, 0, 0, 0, 0], [0, 0, 0, 0, 0]]},
+    {"texture": "#under", "points": [[0, 6, 0, 0, 0], [1, 6, 0, 0, 0], [1, 6, 1, 0, 0], [0, 6, 1, 0, 0]]},
+    {"texture": "#under", "points": [[0, 14, 8, 0, 0], [9, 14, 8, 0, 0], [9, 14, 9, 0, 0], [0, 14, 9, 0, 0]]},
+    {"texture": "#under", "points": [[8, 14, 0, 0, 0], [9, 14, 0, 0, 0], [9, 14, 8, 0, 0], [8, 14, 8, 0, 0]]},
+    {"texture": "#tread_south", "points": [[0, 8, 9, 0, 0], [9, 8, 9, 0, 0], [0, 8, 0, 0, 0], [0, 8, 0, 0, 0]]},
+    {"texture": "#tread_east", "points": [[9, 8, 9, 0, 0], [9, 8, 0, 0, 0], [0, 8, 0, 0, 0], [0, 8, 0, 0, 0]]},
+    {"texture": "#tread_south", "points": [[0, 16, 16, 0, 0], [16, 16, 16, 0, 0], [8, 16, 8, 0, 0], [0, 16, 8, 0, 0]], "cullface": "up"},
+    {"texture": "#tread_east", "points": [[8, 16, 8, 0, 0], [16, 16, 16, 0, 0], [16, 16, 0, 0, 0], [8, 16, 0, 0, 0]], "cullface": "up"},
+    {"texture": "#side", "points": [[16, 8, 0, 0, 0], [16, 6, 0, 0, 0], [0, 6, 0, 0, 0], [0, 8, 0, 0, 0]], "cullface": "north"},
+    {"texture": "#side", "points": [[0, 8, 0, 0, 0], [0, 6, 0, 0, 0], [0, 6, 16, 0, 0], [0, 8, 16, 0, 0]], "cullface": "west"},
+    {"texture": "#side", "points": [[0, 16, 16, 0, 0], [0, 0, 16, 0, 0], [16, 0, 16, 0, 0], [16, 16, 16, 0, 0]], "cullface": "south"},
+    {"texture": "#side", "points": [[16, 16, 16, 0, 0], [16, 0, 16, 0, 0], [16, 0, 0, 0, 0], [16, 16, 0, 0, 0]], "cullface": "east"},
+    {"texture": "#side", "points": [[16, 6, 0, 0, 0], [16, 0, 0, 0, 0], [1, 0, 0, 0, 0], [1, 6, 0, 0, 0]], "cullface": "north"},
+    {"texture": "#side", "points": [[0, 6, 1, 0, 0], [0, 0, 1, 0, 0], [0, 0, 16, 0, 0], [0, 6, 16, 0, 0]], "cullface": "west"},
+    {"texture": "#riser", "points": [[1, 6, 1, 0, 0], [1, 0, 1, 0, 0], [0, 0, 1, 0, 0], [0, 6, 1, 0, 0]]},
+    {"texture": "#riser", "points": [[1, 6, 0, 0, 0], [1, 0, 0, 0, 0], [1, 0, 1, 0, 0], [1, 6, 1, 0, 0]]},
+    {"texture": "#riser", "points": [[9, 14, 9, 0, 0], [9, 8, 9, 0, 0], [0, 8, 9, 0, 0], [0, 14, 9, 0, 0]]},
+    {"texture": "#riser", "points": [[9, 14, 0, 0, 0], [9, 8, 0, 0, 0], [9, 8, 9, 0, 0], [9, 14, 9, 0, 0]]},
+    {"texture": "#side", "points": [[0, 14, 9, 0, 0], [0, 8, 9, 0, 0], [0, 8, 16, 0, 0], [0, 14, 16, 0, 0]], "cullface": "west"},
+    {"texture": "#side", "points": [[16, 14, 0, 0, 0], [16, 8, 0, 0, 0], [9, 8, 0, 0, 0], [9, 14, 0, 0, 0]], "cullface": "north"},
+    {"texture": "#riser", "points": [[8, 16, 8, 0, 0], [8, 14, 8, 0, 0], [0, 14, 8, 0, 0], [0, 16, 8, 0, 0]]},
+    {"texture": "#riser", "points": [[8, 16, 0, 0, 0], [8, 14, 0, 0, 0], [8, 14, 8, 0, 0], [8, 16, 8, 0, 0]]},
+    {"texture": "#side", "points": [[0, 16, 8, 0, 0], [0, 14, 8, 0, 0], [0, 14, 16, 0, 0], [0, 16, 16, 0, 0]], "cullface": "west"},
+    {"texture": "#side", "points": [[16, 16, 0, 0, 0], [16, 14, 0, 0, 0], [8, 14, 0, 0, 0], [8, 16, 0, 0, 0]], "cullface": "north"}
+  ]
+}
