@@ -1,0 +1,25 @@
+{
+  "type": "apoc_land:land",
+  "biomes": "#apoc_land:dead_wood",
+  "climate": {
+    "rain": true,
+    "temperature": 0.65,
+    "downfall": 0.4
+  },
+  "colours": {
+    "sky": "#a39f97",
+    "fog": "#aba79c",
+    "water": "#5b6d64",
+    "water_fog": "#27312c",
+    "grass": "#8a8468",
+    "foliage": "#85795c"
+  },
+  "without": [
+    "creature"
+  ],
+  "strip": "#apoc_land:bright",
+  "add": {
+    "local_modifications": "apoc_land:ground",
+    "vegetal_decoration": "apoc_land:cover"
+  }
+}

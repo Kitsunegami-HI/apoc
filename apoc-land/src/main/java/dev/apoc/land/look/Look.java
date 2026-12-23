@@ -1,0 +1,139 @@
+package dev.apoc.land.look;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.apoc.land.ApocLand;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.QuartPos;
+import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryCodecs;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.ExtraCodecs;
+import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * What one sort of land is like: the ground, what lies and grows on it, and its trees. {@code data/<namespace>/apoc_land/look/}.
+ *
+ * @param biomes the biomes of the game that look so
+ * @param ground its top
+ * @param cover  what is on it, each by itself, the first that comes in a place
+ * @param trees  likewise
+ */
+public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, List<Stand> trees) {
+    public static final ResourceKey<Registry<Look>> KEY = ResourceKey.createRegistryKey(ApocLand.id("look"));
+
+    /** Something else than the ground's own in patches: each square of {@code patch} blocks has one by {@code chance}. */
+    public record Patch(BlockState block, int patch, float chance) {
+        static final Codec<Patch> CODEC = RecordCodecBuilder.create(i -> i.group(
+                BlockState.CODEC.fieldOf("block").forGetter(Patch::block),
+                Codec.intRange(1, 128).fieldOf("patch").forGetter(Patch::patch),
+                Codec.floatRange(0, 1).fieldOf("chance").forGetter(Patch::chance)
+        ).apply(i, Patch::new));
+    }
+
+    /**
+     * @param top     the ground, but for its patches
+     * @param patches those, the first that is there
+     * @param under   what is under it, and shows on slopes
+     * @param depth   how many blocks of that there are at least
+     */
+    public record Ground(BlockState top, List<Patch> patches, BlockState under, int depth) {
+        static final Codec<Ground> CODEC = RecordCodecBuilder.create(i -> i.group(
+                BlockState.CODEC.fieldOf("top").forGetter(Ground::top),
+                Patch.CODEC.listOf().optionalFieldOf("patches", List.of()).forGetter(Ground::patches),
+                BlockState.CODEC.fieldOf("under").forGetter(Ground::under),
+                Codec.intRange(0, 16).optionalFieldOf("depth", 2).forGetter(Ground::depth)
+        ).apply(i, Ground::new));
+    }
+
+    /**
+     * Plants and litter.
+     *
+     * @param patch  each square of so many blocks has a patch by {@code chance}
+     * @param fill   how much of the ground in the middle of one is covered
+     * @param rest   and how much of it everywhere else
+     */
+    public record Cover(List<Growth> things, int patch, float chance, float fill, float rest) {
+        static final Codec<Cover> CODEC = RecordCodecBuilder.create(i -> i.group(
+                ExtraCodecs.nonEmptyList(Growth.CODEC.listOf()).fieldOf("things").forGetter(Cover::things),
+                Codec.intRange(1, 128).optionalFieldOf("patch", 8).forGetter(Cover::patch),
+                Codec.floatRange(0, 1).optionalFieldOf("chance", 0f).forGetter(Cover::chance),
+                Codec.floatRange(0, 1).optionalFieldOf("fill", 0.8f).forGetter(Cover::fill),
+                Codec.floatRange(0, 1).optionalFieldOf("rest", 0f).forGetter(Cover::rest)
+        ).apply(i, Cover::new));
+    }
+
+    /** How a tree is grown ({@link Trees}). */
+    public enum Shape implements StringRepresentable {
+        BROADLEAF, CEDAR, DEAD, STUMP, LOG;
+
+        static final Codec<Shape> CODEC = StringRepresentable.fromEnum(Shape::values);
+
+        @Override
+        public String getSerializedName() {
+            return name().toLowerCase(java.util.Locale.ROOT);
+        }
+    }
+
+    /**
+     * Trees of one kind.
+     *
+     * @param trunk  what they are of; if it has an axis, it is turned as it lies
+     * @param leaves their crowns, each of one kind; none for a dead one
+     * @param every  how far apart they stand at least about, in blocks: one place in each such square
+     * @param chance how many of those places have one where the wood is thick
+     * @param rest   and where it is thin
+     * @param wide   how far it is from where it is thick to where it is thin, in blocks
+     * @param height of the trunk, from and to
+     */
+    public record Stand(Shape shape, BlockState trunk, List<BlockState> leaves, int every, float chance, float rest, int wide, int lowest, int highest) {
+        static final Codec<Stand> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Shape.CODEC.fieldOf("shape").forGetter(Stand::shape),
+                BlockState.CODEC.fieldOf("trunk").forGetter(Stand::trunk),
+                BlockState.CODEC.listOf().optionalFieldOf("leaves", List.of()).forGetter(Stand::leaves),
+                Codec.intRange(2, 16).fieldOf("every").forGetter(Stand::every),
+                Codec.floatRange(0, 1).fieldOf("chance").forGetter(Stand::chance),
+                Codec.floatRange(0, 1).optionalFieldOf("rest", 0f).forGetter(Stand::rest),
+                Codec.intRange(4, 256).optionalFieldOf("wide", 48).forGetter(Stand::wide),
+                Codec.intRange(1, 32).fieldOf("lowest").forGetter(Stand::lowest),
+                Codec.intRange(1, 32).fieldOf("highest").forGetter(Stand::highest)
+        ).apply(i, Stand::new));
+    }
+
+    public static final Codec<Look> CODEC = RecordCodecBuilder.create(i -> i.group(
+            RegistryCodecs.homogeneousList(Registries.BIOME).fieldOf("biomes").forGetter(Look::biomes),
+            Ground.CODEC.fieldOf("ground").forGetter(Look::ground),
+            Cover.CODEC.listOf().optionalFieldOf("cover", List.of()).forGetter(Look::cover),
+            Stand.CODEC.listOf().optionalFieldOf("trees", List.of()).forGetter(Look::trees)
+    ).apply(i, Look::new));
+
+    /** Which look each place of a level has. For one chunk's turn; two sorts of land go over into each other in tongues, not along a line. */
+    static final class Here {
+        private static final int BLEND = 9;
+        private final WorldGenLevel level;
+        private final List<Look> looks;
+        private final Map<Holder<Biome>, Optional<Look>> known = new HashMap<>();
+
+        Here(WorldGenLevel level) {
+            this.level = level;
+            this.looks = level.registryAccess().registryOrThrow(KEY).stream().toList();
+        }
+
+        /** That of the column whose top is at {@code y}; null if the land there is not ours. */
+        Look at(int x, int y, int z) {
+            long seed = level.getSeed();
+            int bx = x + Math.round((Patches.waves(seed + 71, x, z, 7) - 0.5f) * 2 * BLEND), bz = z + Math.round((Patches.waves(seed + 73, x, z, 7) - 0.5f) * 2 * BLEND);
+            Holder<Biome> biome = level.getNoiseBiome(QuartPos.fromBlock(bx), QuartPos.fromBlock(y), QuartPos.fromBlock(bz));
+            return known.computeIfAbsent(biome, b -> looks.stream().filter(l -> l.biomes.contains(b)).findFirst()).orElse(null);
+        }
+    }
+}

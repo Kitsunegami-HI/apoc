@@ -1,0 +1,112 @@
+{
+  "biomes": "#apoc_land:dead_wood",
+  "ground": {
+    "top": {
+      "Name": "apoc_facility:town_soil"
+    },
+    "patches": [
+      {
+        "block": {
+          "Name": "apoc_facility:town_turf"
+        },
+        "patch": 14,
+        "chance": 0.15
+      },
+      {
+        "block": {
+          "Name": "minecraft:coarse_dirt"
+        },
+        "patch": 9,
+        "chance": 0.3
+      }
+    ],
+    "under": {
+      "Name": "apoc_facility:town_soil"
+    },
+    "depth": 2
+  },
+  "cover": [
+    {
+      "things": [
+        {
+          "block": "apoc_facility:leaf_litter"
+        }
+      ],
+      "patch": 8,
+      "chance": 0.7,
+      "fill": 0.7,
+      "rest": 0.08
+    },
+    {
+      "things": [
+        {
+          "block": "minecraft:dead_bush"
+        }
+      ],
+      "patch": 12,
+      "chance": 0.3,
+      "fill": 0.15,
+      "rest": 0.015
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:weeds",
+          "any": [
+            "variant",
+            "facing"
+          ]
+        }
+      ],
+      "patch": 9,
+      "chance": 0.2,
+      "fill": 0.3,
+      "rest": 0.0
+    }
+  ],
+  "trees": [
+    {
+      "shape": "dead",
+      "trunk": {
+        "Name": "apoc_facility:town_trunk"
+      },
+      "leaves": [
+        {
+          "Name": "apoc_facility:town_leaves_withered"
+        }
+      ],
+      "every": 5,
+      "chance": 0.8,
+      "rest": 0.3,
+      "wide": 44,
+      "lowest": 4,
+      "highest": 11
+    },
+    {
+      "shape": "log",
+      "trunk": {
+        "Name": "apoc_facility:town_trunk"
+      },
+      "leaves": [],
+      "every": 9,
+      "chance": 0.4,
+      "rest": 0.0,
+      "wide": 48,
+      "lowest": 3,
+      "highest": 6
+    },
+    {
+      "shape": "stump",
+      "trunk": {
+        "Name": "apoc_facility:town_trunk"
+      },
+      "leaves": [],
+      "every": 8,
+      "chance": 0.35,
+      "rest": 0.0,
+      "wide": 48,
+      "lowest": 1,
+      "highest": 3
+    }
+  ]
+}

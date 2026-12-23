@@ -1,0 +1,138 @@
+{
+  "biomes": "#apoc_land:mist_wood",
+  "ground": {
+    "top": {
+      "Name": "apoc_facility:town_turf"
+    },
+    "patches": [
+      {
+        "block": {
+          "Name": "apoc_facility:town_soil"
+        },
+        "patch": 9,
+        "chance": 0.5
+      }
+    ],
+    "under": {
+      "Name": "apoc_facility:town_soil"
+    },
+    "depth": 2
+  },
+  "cover": [
+    {
+      "things": [
+        {
+          "block": "apoc_facility:leaf_litter"
+        }
+      ],
+      "patch": 7,
+      "chance": 0.6,
+      "fill": 0.6,
+      "rest": 0.0
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:shrub"
+        }
+      ],
+      "patch": 8,
+      "chance": 0.45,
+      "fill": 0.45,
+      "rest": 0.01
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:weeds",
+          "any": [
+            "variant",
+            "facing"
+          ]
+        }
+      ],
+      "patch": 5,
+      "chance": 0.5,
+      "fill": 0.6,
+      "rest": 0.07
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:moss_carpet_patch"
+        }
+      ],
+      "patch": 9,
+      "chance": 0.3,
+      "fill": 0.7,
+      "rest": 0.0
+    }
+  ],
+  "trees": [
+    {
+      "shape": "broadleaf",
+      "trunk": {
+        "Name": "apoc_facility:town_trunk"
+      },
+      "leaves": [
+        {
+          "Name": "apoc_facility:town_leaves"
+        },
+        {
+          "Name": "apoc_facility:town_leaves"
+        },
+        {
+          "Name": "apoc_facility:town_leaves"
+        },
+        {
+          "Name": "apoc_facility:town_leaves"
+        },
+        {
+          "Name": "apoc_facility:town_leaves"
+        },
+        {
+          "Name": "apoc_facility:town_leaves"
+        },
+        {
+          "Name": "apoc_facility:town_leaves_withered"
+        }
+      ],
+      "every": 6,
+      "chance": 0.9,
+      "rest": 0.35,
+      "wide": 40,
+      "lowest": 5,
+      "highest": 9
+    },
+    {
+      "shape": "dead",
+      "trunk": {
+        "Name": "apoc_facility:town_trunk"
+      },
+      "leaves": [
+        {
+          "Name": "apoc_facility:town_leaves_withered"
+        }
+      ],
+      "every": 11,
+      "chance": 0.3,
+      "rest": 0.0,
+      "wide": 48,
+      "lowest": 5,
+      "highest": 9
+    },
+    {
+      "shape": "log",
+      "trunk": {
+        "Name": "apoc_facility:town_trunk"
+      },
+      "leaves": [],
+      "every": 13,
+      "chance": 0.3,
+      "rest": 0.0,
+      "wide": 48,
+      "lowest": 3,
+      "highest": 6
+    }
+  ]
+}

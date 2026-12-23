@@ -1,0 +1,62 @@
+{
+  "biomes": "#apoc_land:ash_waste",
+  "ground": {
+    "top": {
+      "Name": "minecraft:gravel"
+    },
+    "patches": [
+      {
+        "block": {
+          "Name": "minecraft:tuff"
+        },
+        "patch": 13,
+        "chance": 0.45
+      }
+    ],
+    "under": {
+      "Name": "minecraft:tuff"
+    },
+    "depth": 4
+  },
+  "cover": [
+    {
+      "things": [
+        {
+          "block": "minecraft:dead_bush"
+        }
+      ],
+      "patch": 16,
+      "chance": 0.3,
+      "fill": 0.06,
+      "rest": 0.004
+    }
+  ],
+  "trees": [
+    {
+      "shape": "dead",
+      "trunk": {
+        "Name": "apoc_facility:town_trunk"
+      },
+      "leaves": [],
+      "every": 9,
+      "chance": 0.55,
+      "rest": 0.04,
+      "wide": 64,
+      "lowest": 2,
+      "highest": 7
+    },
+    {
+      "shape": "stump",
+      "trunk": {
+        "Name": "apoc_facility:town_trunk"
+      },
+      "leaves": [],
+      "every": 7,
+      "chance": 0.3,
+      "rest": 0.0,
+      "wide": 48,
+      "lowest": 1,
+      "highest": 2
+    }
+  ]
+}

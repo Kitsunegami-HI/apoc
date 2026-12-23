@@ -1,0 +1,109 @@
+{
+  "biomes": "#apoc_land:wild_grass",
+  "ground": {
+    "top": {
+      "Name": "apoc_facility:town_turf"
+    },
+    "patches": [
+      {
+        "block": {
+          "Name": "apoc_facility:town_soil"
+        },
+        "patch": 11,
+        "chance": 0.35
+      }
+    ],
+    "under": {
+      "Name": "apoc_facility:town_soil"
+    },
+    "depth": 2
+  },
+  "cover": [
+    {
+      "things": [
+        {
+          "block": "apoc_facility:silver_grass",
+          "any": [
+            "facing"
+          ],
+          "cells": [
+            {
+              "part": "0"
+            },
+            {
+              "part": "1"
+            }
+          ]
+        }
+      ],
+      "patch": 15,
+      "chance": 0.5,
+      "fill": 0.7,
+      "rest": 0.0
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:weeds",
+          "any": [
+            "variant",
+            "facing"
+          ]
+        }
+      ],
+      "patch": 6,
+      "chance": 0.5,
+      "fill": 0.6,
+      "rest": 0.1
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:shrub"
+        }
+      ],
+      "patch": 18,
+      "chance": 0.2,
+      "fill": 0.25,
+      "rest": 0.0
+    }
+  ],
+  "trees": [
+    {
+      "shape": "broadleaf",
+      "trunk": {
+        "Name": "apoc_facility:town_trunk"
+      },
+      "leaves": [
+        {
+          "Name": "apoc_facility:town_leaves"
+        },
+        {
+          "Name": "apoc_facility:town_leaves"
+        },
+        {
+          "Name": "apoc_facility:town_leaves_withered"
+        }
+      ],
+      "every": 16,
+      "chance": 0.14,
+      "rest": 0.02,
+      "wide": 96,
+      "lowest": 4,
+      "highest": 6
+    },
+    {
+      "shape": "dead",
+      "trunk": {
+        "Name": "apoc_facility:town_trunk"
+      },
+      "leaves": [],
+      "every": 16,
+      "chance": 0.05,
+      "rest": 0.0,
+      "wide": 48,
+      "lowest": 4,
+      "highest": 7
+    }
+  ]
+}

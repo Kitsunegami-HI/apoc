@@ -1,0 +1,99 @@
+{
+  "biomes": "#apoc_land:cracked_flats",
+  "ground": {
+    "top": {
+      "Name": "minecraft:packed_mud"
+    },
+    "patches": [
+      {
+        "block": {
+          "Name": "apoc_facility:town_soil"
+        },
+        "patch": 12,
+        "chance": 0.5
+      }
+    ],
+    "under": {
+      "Name": "apoc_facility:town_soil"
+    },
+    "depth": 2
+  },
+  "cover": [
+    {
+      "things": [
+        {
+          "block": "apoc_facility:silver_grass",
+          "any": [
+            "facing"
+          ],
+          "cells": [
+            {
+              "part": "0"
+            },
+            {
+              "part": "1"
+            }
+          ]
+        }
+      ],
+      "patch": 9,
+      "chance": 0.3,
+      "fill": 0.5,
+      "rest": 0.0
+    },
+    {
+      "things": [
+        {
+          "block": "minecraft:dead_bush"
+        }
+      ],
+      "patch": 14,
+      "chance": 0.3,
+      "fill": 0.1,
+      "rest": 0.01
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:weeds",
+          "any": [
+            "variant",
+            "facing"
+          ]
+        }
+      ],
+      "patch": 7,
+      "chance": 0.2,
+      "fill": 0.4,
+      "rest": 0.0
+    }
+  ],
+  "trees": [
+    {
+      "shape": "dead",
+      "trunk": {
+        "Name": "apoc_facility:town_trunk"
+      },
+      "leaves": [],
+      "every": 13,
+      "chance": 0.35,
+      "rest": 0.05,
+      "wide": 48,
+      "lowest": 3,
+      "highest": 6
+    },
+    {
+      "shape": "log",
+      "trunk": {
+        "Name": "apoc_facility:town_trunk"
+      },
+      "leaves": [],
+      "every": 15,
+      "chance": 0.2,
+      "rest": 0.0,
+      "wide": 48,
+      "lowest": 3,
+      "highest": 5
+    }
+  ]
+}
