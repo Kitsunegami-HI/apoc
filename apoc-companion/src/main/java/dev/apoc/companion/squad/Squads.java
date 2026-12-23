@@ -297,13 +297,15 @@ public final class Squads {
 
     private static void order(ServerPlayer player, Orders orders, Order order, @Nullable Spot shown) {
         if (order.kind() == OrderKind.RESUPPLY) {
-            if (shown == null || shown.entity() == null || !player.hasLineOfSight(shown.entity())) return;
+            if (shown == null || shown.entity() == null) return;
             int sent = orders.supplies().dispatch(player, shown.entity(), order.to(), order.givenAt());
             if (sent == 0) {
                 mark(player, orders, shown, null, null, order.givenAt());
                 player.displayClientMessage(Component.translatable("apoc_companion.supply.none"), true);
                 return;
             }
+            // As any order that reaches her, it ends one to lie down she has not yet carried out.
+            for (Entity e : recipients(player)) if (orders.supplies().going(e.getUUID())) orders.bedDone(e.getUUID());
             player.displayClientMessage(Component.translatable("apoc_companion.supply.sent", sent), true);
         } else orders.give(order);
         NeoForge.EVENT_BUS.post(new SquadEvent.Ordered(player, order));

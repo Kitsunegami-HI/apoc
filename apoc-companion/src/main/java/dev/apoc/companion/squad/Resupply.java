@@ -8,6 +8,7 @@ import dev.apoc.companion.brain.Job;
 import dev.apoc.companion.brain.SquadBrain;
 import dev.apoc.companion.character.Specialty;
 import dev.apoc.companion.hub.Duty;
+import dev.apoc.gear.Locks;
 import dev.apoc.lib.service.GunWear;
 import dev.apoc.lib.service.SupplyPod;
 import dev.apoc.lib.service.SupplyPod.Offer;
@@ -21,10 +22,13 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
@@ -46,6 +50,11 @@ public final class Resupply {
         else trips.remove(to);
     }
 
+    /** Whether {@code companion} is on such an errand, or has one put off by a fight. */
+    public boolean going(UUID companion) {
+        return trips.containsKey(companion);
+    }
+
     /** Reserve space in copies only. A partially filled stack and an empty slot cannot be promised twice. */
     private static final class Bag {
         final LivingEntity member;
@@ -65,7 +74,8 @@ public final class Resupply {
             int empty = -1;
             for (int i = 0; i < slots.size(); i++) {
                 ItemStack old = slots.get(i);
-                if (!storage.isItemValid(i, sample)) continue;
+                // A player's own slots come first; those apoc-gear has locked are empty for good.
+                if (member instanceof Player player && i < Locks.MAIN_END && Locks.locked(player, i) || !storage.isItemValid(i, sample)) continue;
                 if (old.isEmpty()) {
                     if (empty < 0) empty = i;
                 } else if (ItemStack.isSameItemSameComponents(old, sample)
@@ -74,39 +84,15 @@ public final class Resupply {
             return empty;
         }
 
-        int stock(ItemStack sample) {
-            ItemStack offHand = member.getOffhandItem();
-            int count = ItemStack.isSameItemSameComponents(offHand, sample) ? offHand.getCount() : 0;
-            for (var stack : slots) if (ItemStack.isSameItemSameComponents(sample, stack)) count += stack.getCount();
+        /** How many she has. Rounds and magazines only with the same in them; anything else however much it is used. */
+        int stock(Offer offer) {
+            int count = same(offer, member.getOffhandItem()) ? member.getOffhandItem().getCount() : 0;
+            for (var stack : slots) if (same(offer, stack)) count += stack.getCount();
             return count;
         }
 
-        /** The same shortage calculation for players and companions. No reserved percentage. */
-        double need(Offer offer) {
-            Specialty role = member instanceof CompanionEntity c ? c.persona().specialty() : null;
-            var item = BuiltInRegistries.ITEM.getKey(offer.sample().getItem());
-            if (offer.kind() == SupplyPod.Kind.PERSONAL && member instanceof ServerPlayer player)
-                return 1 + (20 - player.getFoodData().getFoodLevel()) / 20.;
-            if (offer.kind() != SupplyPod.Kind.SHARED) return 1;
-            if (item.getNamespace().equals("apoc_medical")) {
-                double hurt = 1 - member.getHealth() / Math.max(1, member.getMaxHealth());
-                return 1 + 2 * hurt + (role == Specialty.MEDIC ? .75 : 0);
-            }
-            if (item.getNamespace().equals("apoc_gear"))
-                return role == Specialty.BREACHER || role == Specialty.ASSAULT ? 1.5 : 1;
-            if (item.getPath().equals("armor_repair_kit")) {
-                double worst = 0;
-                for (var armor : member.getArmorSlots()) if (armor.isDamageableItem())
-                    worst = Math.max(worst, (double) armor.getDamageValue() / armor.getMaxDamage());
-                return 1 + 2 * worst;
-            }
-            if (item.getPath().equals("gun_oil")) {
-                var gun = member.getMainHandItem();
-                var wear = GunWear.get();
-                if (wear.wears(gun) && wear.most(gun) > 0)
-                    return 1 + 2 * (1 - Math.clamp(wear.left(gun) / wear.most(gun), 0, 1));
-            }
-            return 1;
+        private static boolean same(Offer offer, ItemStack stack) {
+            return offer.kind() == SupplyPod.Kind.AMMO ? ItemStack.isSameItemSameComponents(offer.sample(), stack) : ItemStack.isSameItem(offer.sample(), stack);
         }
 
         void add(Offer offer, int slot) {
@@ -117,19 +103,51 @@ public final class Resupply {
         }
     }
 
-    /** Divide one physical pool across the entire present squad, including the players. */
-    private static List<SupplyPod.Portion> divide(ServerPlayer owner, List<Offer> offers) {
+    /**
+     * How much {@code member} needs some of {@code item}, 1 for as much as anyone: the same shortage calculation for players
+     * and companions. No reserved percentage.
+     */
+    public static double need(LivingEntity member, SupplyPod.Kind kind, ResourceLocation item) {
+        Specialty role = member instanceof CompanionEntity c ? c.persona().specialty() : null;
+        if (kind == SupplyPod.Kind.PERSONAL && member instanceof ServerPlayer player)
+            return 1 + (20 - player.getFoodData().getFoodLevel()) / 20.;
+        if (kind != SupplyPod.Kind.SHARED) return 1;
+        if (item.getNamespace().equals("apoc_medical")) {
+            double hurt = 1 - member.getHealth() / Math.max(1, member.getMaxHealth());
+            return 1 + 2 * hurt + (role == Specialty.MEDIC ? .75 : 0);
+        }
+        if (item.getNamespace().equals("apoc_gear"))
+            return role == Specialty.BREACHER || role == Specialty.ASSAULT ? 1.5 : 1;
+        if (item.getPath().equals("armor_repair_kit")) {
+            double worst = 0;
+            for (var armor : member.getArmorSlots()) worst = Math.max(worst, worn(armor));
+            return 1 + 2 * worst;
+        }
+        return item.getPath().equals("gun_oil") ? 1 + 2 * worn(member.getMainHandItem()) : 1;
+    }
+
+    /** How much of what it can have {@code piece} (a gun, or armour of the guns mod) has lost, 0 to 1; 0 for what does not wear so. */
+    private static double worn(ItemStack piece) {
+        var wear = GunWear.get();
+        return wear.wears(piece) && wear.most(piece) > 0 ? 1 - Math.clamp(wear.left(piece) / wear.most(piece), 0, 1) : 0;
+    }
+
+    /**
+     * Divide one physical pool across the entire present squad, including the players. One who cannot come for it now
+     * (down, in a bed) has her share all the same, since it is divided only once.
+     */
+    public static List<SupplyPod.Portion> divide(ServerPlayer owner, List<Offer> offers) {
         List<Bag> bags = new ArrayList<>();
         offers.stream().flatMap(o -> o.eligible().stream()).distinct().sorted().forEach(id -> {
             Entity e = owner.serverLevel().getEntity(id);
             if (e instanceof ServerPlayer p) bags.add(new Bag(p));
-            else if (e instanceof CompanionEntity c && Duty.free(c)) bags.add(new Bag(c));
+            else if (e instanceof CompanionEntity c) bags.add(new Bag(c));
         });
         offers.sort(Comparator.comparing(Offer::kind));
         for (Offer offer : offers) {
             List<Bag> candidates = bags.stream().filter(b -> offer.eligible().contains(b.member.getUUID())).toList();
-            int[] stock = candidates.stream().mapToInt(b -> b.stock(offer.sample())).toArray();
-            double[] need = candidates.stream().mapToDouble(b -> b.need(offer)).toArray();
+            int[] stock = candidates.stream().mapToInt(b -> b.stock(offer)).toArray();
+            double[] need = candidates.stream().mapToDouble(b -> need(b.member, offer.kind(), BuiltInRegistries.ITEM.getKey(offer.sample().getItem()))).toArray();
             for (int n = 0; n < offer.amount(); n++) {
                 double best = Double.MAX_VALUE;
                 int chosen = -1, slot = -1;
@@ -159,7 +177,8 @@ public final class Resupply {
         var api = SupplyPod.get();
         if (!api.landed(pod) || pod.level() != owner.level()) return 0;
         var candidates = Squads.recipients(owner).stream().filter(CompanionEntity.class::isInstance)
-                .map(CompanionEntity.class::cast).filter(Duty::free)
+                // One who lies in a bed awake is got up by the order, as by any other.
+                .map(CompanionEntity.class::cast).filter(c -> Duty.free(c) || c.lyingAwake())
                 .filter(c -> selected == null || selected.equals(c.getUUID())).sorted(Comparator.comparing(Entity::getUUID)).toList();
         if (candidates.isEmpty()) return 0;
         var offers = api.offers(owner, pod);
@@ -169,7 +188,6 @@ public final class Resupply {
                     || !api.allocate(owner, pod, plan)) return 0;
             offers = api.offers(owner, pod);
         }
-        cancel(selected);
         int sent = 0;
         for (var member : candidates) {
             Map<Integer, Integer> amounts = new HashMap<>();
@@ -188,7 +206,9 @@ public final class Resupply {
     /** Use different sides of the pod, with an unobstructed last reach. */
     private static @Nullable Vec3 approach(CompanionEntity c, Entity pod, int index) {
         var level = pod.level();
-        var centre = pod.getBoundingBox().getCenter();
+        // What she has to see it by, once there (LivingEntity.hasLineOfSight).
+        var seen = pod.getEyePosition();
+        double eyes = c.getDimensions(Pose.STANDING).eyeHeight();
         double start = Math.atan2(c.getZ() - pod.getZ(), c.getX() - pod.getX()) + index * Math.PI * .5;
         for (int n = 0; n < 16; n++) {
             double angle = start + (n % 2 == 0 ? 1 : -1) * ((n + 1) / 2) * Math.PI / 8;
@@ -198,7 +218,7 @@ public final class Resupply {
                 if (!level.hasChunksAt(cell.offset(-1,-1,-1), cell.offset(1,2,1)) || !Spots.ok(c, null, cell)) continue;
                 Vec3 feet = Vec3.atBottomCenterOf(cell);
                 if (feet.distanceToSqr(pod.position()) > 8 || pod.getBoundingBox().inflate(.45).contains(feet)) continue;
-                if (level.clip(new ClipContext(feet.add(0, 1.25, 0), centre, ClipContext.Block.COLLIDER,
+                if (level.clip(new ClipContext(feet.add(0, eyes, 0), seen, ClipContext.Block.COLLIDER,
                         ClipContext.Fluid.NONE, c)).getType() == HitResult.Type.MISS) return feet;
             }
         }

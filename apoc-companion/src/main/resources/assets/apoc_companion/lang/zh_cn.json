@@ -11,7 +11,7 @@
   "apoc_companion.order.resupply": "前去补给",
   "apoc_companion.wheel.resupply": "领取补给",
   "apoc_companion.wheel.resupply.desc": "让选中的同伴或全队前往补给舱，按需取用后返回原任务",
-  "apoc_companion.supply.none": "没有可领取的同伴份额，或没有合适的同伴能装下。",
+  "apoc_companion.supply.none": "现在没有同伴能从这个补给舱领取：没有她们的份额、装不下，或走不过去。",
   "apoc_companion.supply.sent": "已派 %s 名同伴领取补给。",
   "apoc_companion.supply.received": "%1$s 领取了 %2$s 件补给。",
   "apoc_companion.supply.failed": "%s 未能领取补给。",

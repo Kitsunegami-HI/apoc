@@ -725,7 +725,8 @@ public final class SquadBrain {
             if (a != null) before.put(c.getUUID(), a.now(now));
             Order standing = player(c.getOwnerUUID()) == null ? null : Squads.orders(c.getOwnerUUID()).standing(c.getUUID());
             Order help = player(c.getOwnerUUID()) == null ? null : Squads.orders(c.getOwnerUUID()).help(c.getUUID());
-            boolean heard = a != null && (standing != null && !standing.equals(lastStanding.get(c.getUUID())) || help != null && !help.equals(lastHelp.get(c.getUUID())));
+            boolean heard = a != null && (standing != null && !standing.equals(lastStanding.get(c.getUUID())) || help != null && !help.equals(lastHelp.get(c.getUUID()))
+                    || job.kind() == Job.Kind.RESUPPLY && !a.job.key().equals(job.key()));
             Halt was = lastHalt.get(c.getUUID());
             boolean gettingUp = job.kind() == Job.Kind.FORMATION && job.halt() == Halt.MOVING && was != null && was.halted();
             if (a == null) {
@@ -1780,7 +1781,8 @@ public final class SquadBrain {
     void heard(ServerPlayer leader, @Nullable Order order, @Nullable Engagement engagement) {
         answers.put(leader.getUUID(), new Answer(leader.getUUID(), order, engagement));
         if (order != null) {
-            given.put(leader.getUUID(), new Given(leader.position(), leader.getYRot()));
+            // What those who hold and watch go by: another kind of order in between turns none of them round.
+            if (order.kind().slot() == OrderKind.Slot.STANDING) given.put(leader.getUUID(), new Given(leader.position(), leader.getYRot()));
             for (CompanionEntity c : members) {
                 if (!leader.getUUID().equals(c.getOwnerUUID()) || order.to() != null && !order.to().equals(c.getUUID()) || !c.lyingAwake()) continue;
                 CompanionEntity.InBed in = c.bed();
@@ -1813,6 +1815,14 @@ public final class SquadBrain {
                 Order order = answer.order();
                 UUID to = order.to();
                 List<CompanionEntity> bound = to == null ? his : his.stream().filter(c -> c.getUUID().equals(to)).toList();
+                // Sent to a supply pod, one of those who go says so; nobody, if they are held up.
+                if (order.kind() == OrderKind.RESUPPLY) {
+                    List<CompanionEntity> all = bound;
+                    bound = new ArrayList<>();
+                    for (int m = 0; m < able.size(); m++) {
+                        if (chosen[m] >= 0 && specs.get(chosen[m]).job().kind() == Job.Kind.RESUPPLY && all.contains(able.get(m))) bound.add(able.get(m));
+                    }
+                }
                 if (bound.isEmpty()) continue;
                 event = switch (order.kind()) {
                     case FOLLOW -> Lines.ACK_FOLLOW;
