@@ -21,6 +21,11 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
 public enum PodAccess implements SupplyPod {
     INSTANCE;
 
+    /** Whether a gun {@code who} has on them, in hand or not, takes {@code ammo}, which was bought for one that fires {@code round}. */
+    public static boolean takes(LivingEntity who, ItemStack ammo, ItemStack round) {
+        return SupplyAmmo.takes(SupplyAmmo.carried(who), ammo, round);
+    }
+
     @Override
     public boolean landed(Entity entity) {
         return entity instanceof SupplyCrate pod && pod.isAlive() && pod.kind() == SupplyCrate.Kind.ARK
