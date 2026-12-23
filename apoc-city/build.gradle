@@ -23,16 +23,18 @@ dependencies {
 // does not. Only their blocks: no class of theirs is used here.
 List<String> blocksOf = ['apoc-facility', 'apoc-raid']
 List<String> theirs = ['apoc-ui']
-(blocksOf + theirs).each { evaluationDependsOn(":${it}") }
+// -PcityLand: with apoc-land beside it, as in the pack, in any run and the GameTests: the towns in the land it makes.
+List<String> beside = project.hasProperty('cityLand') ? ['apoc-land'] : []
+(blocksOf + theirs + beside).each { evaluationDependsOn(":${it}") }
 configurations.configureEach {
     resolutionStrategy.dependencySubstitution { theirs.each { substitute module("${mod_group_id}:${it}") using project(":${it}") } }
 }
 dependencies {
-    (blocksOf + theirs).each { runtimeOnly project(":${it}") }
+    (blocksOf + theirs + beside).each { runtimeOnly project(":${it}") }
 }
 neoForge {
     mods {
-        (blocksOf + theirs).each { String name -> create(project(":${name}").property('mod_id').toString()) { sourceSet(project(":${name}").sourceSets.main) } }
+        (blocksOf + theirs + beside).each { String name -> create(project(":${name}").property('mod_id').toString()) { sourceSet(project(":${name}").sourceSets.main) } }
     }
 }
 tasks.named('generateModMetadata') {

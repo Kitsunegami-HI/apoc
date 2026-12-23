@@ -2,6 +2,7 @@ package dev.apoc.city.dressing;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.apoc.city.ApocCity;
 import dev.apoc.city.lost.Lot;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -13,8 +14,10 @@ import java.util.Set;
 import mcjty.lostcities.worldgen.IDimensionInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
@@ -25,11 +28,11 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
-import net.neoforged.neoforge.common.Tags;
 
 /**
  * The land next to a town, which The Lost Cities raises and lowers to the height of its streets, after the grass was
- * laid: the bed of a river comes up as bare earth, and a hill is cut off as a cliff. The earth gets its grass back, and
+ * laid: the bed of a river comes up as bare earth, and a hill is cut off as a cliff. The earth gets its grass back (where
+ * another mod has laid ground of its own, as apoc-land does, there is none left), and
  * where it drops by more than a man's height it is held by a wall. What is still bare is mostly grown over. In the town,
  * all of the drop from one level to another is walled. The green of the land is a brighter one than the town's: near a
  * town, and in what it leaves open, the ground is of the town's turf and soil, and goes over into the land in patches,
@@ -86,6 +89,8 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
     private static final int OURS = 8, THEIRS = 96, BLEND = 9;
     /** How far out from a quay there may be rubble, and how deep the water is there at most. */
     private static final int OFF = 4, DEEP = 12;
+    /** The ground round a town that is made the town's, fading out into it; and what is bare earth or rock where it drops. */
+    private static final TagKey<Block> LAND = TagKey.create(Registries.BLOCK, ApocCity.id("land")), EARTH = TagKey.create(Registries.BLOCK, ApocCity.id("earth"));
     private static final Set<Heightmap.Types> HEIGHTS = EnumSet.allOf(Heightmap.Types.class);
 
     public TownBanks() {
@@ -125,7 +130,7 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
             }
             if (top - lowest >= LEAST && near(of, towns, chunk, WALLED)) for (int y = top - 1; y > Math.max(lowest, top - MOST); y--) {
                 BlockPos pos = new BlockPos(x, y, z);
-                if (earth(level.getBlockState(pos))) any |= level.setBlock(pos, context.config().wall, Block.UPDATE_CLIENTS);
+                if (level.getBlockState(pos).is(EARTH)) any |= level.setBlock(pos, context.config().wall, Block.UPDATE_CLIENTS);
             }
             float away = away(its, x, z);
             if (away <= OFF) any |= shore(level, context.config().shore, ground, here);
@@ -168,7 +173,7 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
             for (int i = 0; i < 16; i++) for (int y = next.town() ? next.ground() + 1 : lot.ground(); y <= lot.ground(); y++) {
                 BlockPos at = here.getBlockAt(side.getStepX() == 0 ? i : side.getStepX() > 0 ? 15 : 0, y, side.getStepZ() == 0 ? i : side.getStepZ() > 0 ? 15 : 0);
                 BlockState state = level.getBlockState(at);
-                if (earth(state) || y == lot.ground() && state.isCollisionShapeFullBlock(level, at) && (!lot.road() || state.is(BlockTags.MINEABLE_WITH_SHOVEL))) any |= level.setBlock(at, wall, Block.UPDATE_CLIENTS);
+                if (state.is(EARTH) || y == lot.ground() && state.isCollisionShapeFullBlock(level, at) && (!lot.road() || state.is(BlockTags.MINEABLE_WITH_SHOVEL))) any |= level.setBlock(at, wall, Block.UPDATE_CLIENTS);
             }
         }
         return any;
@@ -184,20 +189,16 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
     /** Makes a column of the land one of the town's, down to where its side ends, and lets something grow on it; {@code ours}: how much of the ground there is. */
     private static boolean fade(WorldGenLevel level, Banks banks, BlockPos ground, int lowest, float ours) {
         long seed = level.getSeed(), dice = Patches.dice(seed, ground.getX(), 3, ground.getZ());
-        if (!land(level.getBlockState(ground)) || !level.getFluidState(ground.above()).isEmpty()) return false;
+        if (!level.getBlockState(ground).is(LAND) || !level.getFluidState(ground.above()).isEmpty()) return false;
         if (ours < 1 && Patches.across(seed ^ BLEND, ground.getX(), ground.getZ(), BLEND, ours) <= 0 && Patches.roll(dice, 0) >= ours * ours) return false;
         boolean bare = Patches.across(seed ^ PATCH, ground.getX(), ground.getZ(), PATCH, 0.4f) > 0.2f;
         // The next chunk's grass and flowers may be here already.
         for (int up = 2; up > 0; up--) if (level.getBlockState(ground.above(up)).getBlock() instanceof BushBlock) level.setBlock(ground.above(up), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         level.setBlock(ground, bare ? banks.soil : banks.turf, Block.UPDATE_CLIENTS);
-        for (int y = ground.getY() - 1; y > Math.max(lowest, ground.getY() - MOST); y--) if (land(level.getBlockState(ground.atY(y)))) level.setBlock(ground.atY(y), banks.soil, Block.UPDATE_CLIENTS);
+        for (int y = ground.getY() - 1; y > Math.max(lowest, ground.getY() - MOST); y--) if (level.getBlockState(ground.atY(y)).is(LAND)) level.setBlock(ground.atY(y), banks.soil, Block.UPDATE_CLIENTS);
         float thick = Patches.across(seed, ground.getX(), ground.getZ(), banks.grown.patch(), banks.grown.chance(null, false));
         if (thick > 0 && Patches.roll(dice, 1) < Math.min(1, 0.4f + ours) * banks.grown.fill() * (0.35f + 0.65f * thick)) banks.grown.pick(dice >>> 48).ifPresent(t -> t.place(level, ground.above(), null, dice));
         return true;
-    }
-
-    private static boolean land(BlockState state) {
-        return state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT) || state.is(Blocks.COARSE_DIRT) || state.is(Blocks.PODZOL) || state.is(Blocks.GRAVEL);
     }
 
     /** Lets something grow on one side of a column, down to the ground there. */
@@ -207,7 +208,7 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
             BlockPos on = top.atY(y), at = on.relative(side);
             long dice = Patches.dice(level.getSeed(), at.getX(), 16 * y + side.get2DDataValue(), at.getZ());
             if (!thick && Patches.roll(dice, 0) >= THIN) continue;
-            if (level.getBlockState(on).is(banks.wall.getBlock()) || earth(level.getBlockState(on))) any |= banks.cover.place(level, at, side.getOpposite(), dice);
+            if (level.getBlockState(on).is(banks.wall.getBlock()) || level.getBlockState(on).is(EARTH)) any |= banks.cover.place(level, at, side.getOpposite(), dice);
         }
         return any;
     }
@@ -229,10 +230,5 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z) - 1, z);
         for (BlockState state = level.getBlockState(at); at.getY() > level.getMinBuildHeight() && (!state.blocksMotion() || state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS)); state = level.getBlockState(at)) at.move(Direction.DOWN);
         return at.getY();
-    }
-
-    private static boolean earth(BlockState state) {
-        return state.is(BlockTags.DIRT) || state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(BlockTags.SAND) || state.is(Blocks.GRAVEL) || state.is(Blocks.CLAY)
-                || state.is(Blocks.SANDSTONE) || state.is(BlockTags.TERRACOTTA) || state.is(Tags.Blocks.ORES);
     }
 }

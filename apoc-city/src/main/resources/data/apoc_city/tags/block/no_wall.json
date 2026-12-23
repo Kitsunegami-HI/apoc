@@ -5,6 +5,19 @@
     "#minecraft:base_stone_overworld",
     "#minecraft:logs",
     "#minecraft:leaves",
-    "minecraft:gravel"
+    "minecraft:gravel",
+    "minecraft:packed_mud",
+    {
+      "id": "apoc_facility:ash_ground",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:burnt_soil",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:cracked_mud",
+      "required": false
+    }
   ]
 }
