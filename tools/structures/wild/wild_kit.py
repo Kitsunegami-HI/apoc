@@ -297,8 +297,9 @@ class Wild(StructureBuilder):
 
     # ------------------------------------------------ ground
 
-    def ground(self, height, top=TOP, columns=None, under: int = 3) -> None:
-        """The land's own ground up to ``height(x, z)``, the y of its topmost block (None: that column is left to the land), and air over it.
+    def ground(self, height, top=TOP, columns=None, under: int = 3, air: int = 8) -> None:
+        """The land's own ground up to ``height(x, z)``, the y of its topmost block (None: that column is left to the land), and ``air`` over it:
+        so much of a hill is taken away. Higher up nothing is written: there the crowns of the wood reach in, also when a map is put back.
         ``top``: a block, or a function of x, z, y. What was there before goes."""
         for z in range(self.d):
             for x in range(self.w):
@@ -306,7 +307,7 @@ class Wild(StructureBuilder):
                 if h is None:
                     continue
                 for y in range(self.low, self.top + 1):
-                    self.set(x, y, z, AIR if y > h else (top(x, z, y) if callable(top) else top) if y == h else UNDER if y > h - 1 - under else DEEP)
+                    self.set(x, y, z, VOID if y > h + air else AIR if y > h else (top(x, z, y) if callable(top) else top) if y == h else UNDER if y > h - 1 - under else DEEP)
 
     def floor(self, x: int, z: int, most: int | None = None) -> int:
         """The y of the topmost ground there, not above ``most``."""
