@@ -163,7 +163,7 @@
         "Name": "apoc_facility:town_trunk"
       },
       "branch": {
-        "Name": "apoc_facility:bare_branch"
+        "Name": "apoc_facility:town_branch"
       },
       "leaves": [
         {

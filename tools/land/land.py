@@ -28,7 +28,8 @@ HALVES = [{"half": "lower"}, {"half": "upper"}]
 TALL, REEDS = grow("tall_dry_grass", cells=HALVES), grow("dead_reeds", cells=HALVES)
 DRY, BUSH, TWIGS, ASH = (grow(b, any=["facing"]) for b in ("dry_grass", "dry_bush", "twigs", "ash_cover"))
 LEAVES, PINE, WITHERED, TRUNK = state("town_leaves"), state("town_leaves_pine"), state("town_leaves_withered"), state("town_trunk")
-BARE, BRANCH, CHARRED, CHARRED_BRANCH = state("bare_trunk"), state("bare_branch"), state("charred_trunk"), state("charred_branch")
+BARE, CHARRED = state("bare_trunk"), state("charred_trunk")
+BRANCH = {"town_trunk": state("town_branch"), "bare_trunk": state("bare_branch"), "charred_trunk": state("charred_branch")}
 
 
 def patch(block, patch, chance): return {"block": state(block), "patch": patch, "chance": chance}
@@ -40,8 +41,8 @@ def cover(things, patch=8, chance=0.0, fill=.8, rest=0.0, on=()):
     return {"things": things if isinstance(things, list) else [things], "patch": patch, "chance": chance, "fill": fill, "rest": rest, **({"on": [F + b for b in on]} if on else {})}
 
 
-def stand(shape, every, chance, lowest, highest, leaves=(), rest=0.0, wide=48, trunk=TRUNK, branch=BRANCH):
-    return {"shape": shape, "trunk": trunk, "branch": branch, "leaves": list(leaves), "every": every, "chance": chance, "rest": rest, "wide": wide, "lowest": lowest, "highest": highest}
+def stand(shape, every, chance, lowest, highest, leaves=(), rest=0.0, wide=48, trunk=TRUNK):
+    return {"shape": shape, "trunk": trunk, "branch": BRANCH[trunk["Name"][len(F):]], "leaves": list(leaves), "every": every, "chance": chance, "rest": rest, "wide": wide, "lowest": lowest, "highest": highest}
 
 
 GREY = {"sky": "#a3b0b4", "fog": "#b7bfbc", "water": "#5b6d64", "water_fog": "#27312c", "grass": "#7f8a68", "foliage": "#74805f"}
@@ -106,7 +107,7 @@ LOOKS = {
         climate=(False, .95, 0), colours=GREY | {"sky": "#8d867e", "fog": "#978f86", "water": "#54534c", "water_fog": "#242320", "grass": "#7d7666", "foliage": "#766d5b"},
         ground=dict(top="ash_ground", patches=[patch("burnt_soil", 15, .4)], under="burnt_soil", depth=4),
         cover=[cover(ASH, 7, .7, .8, .1, ["burnt_soil"]), cover(BUSH, 16, .3, .06, .003), cover(TWIGS, 11, .3, .15, .004)],
-        trees=[stand("dead", 9, .6, 3, 10, rest=.06, wide=64, trunk=CHARRED, branch=CHARRED_BRANCH), stand("stump", 7, .3, 1, 2, trunk=CHARRED), stand("log", 12, .3, 2, 5, trunk=CHARRED)]),
+        trees=[stand("dead", 9, .6, 3, 10, rest=.06, wide=64, trunk=CHARRED), stand("stump", 7, .3, 1, 2, trunk=CHARRED), stand("log", 12, .3, 2, 5, trunk=CHARRED)]),
 }
 
 # What the game strews on those lands and is not to come any more: its bright trees, flowers and grass.

@@ -25,7 +25,7 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 
 /**
- * A thin branch of a dead tree: it reaches to each side where there is more of it, a trunk ({@code #minecraft:logs}) or leaves,
+ * A thin branch of a tree, mostly a dead one: it reaches to each side where there is more of it, a trunk ({@code #minecraft:logs}) or leaves,
  * bends between two of them, and forks into twigs where it ends. Nothing has to hold it up: what is left of a felled tree
  * hangs there as vanilla's does.
  */

@@ -72,7 +72,7 @@ public final class Trees {
             ends.add(end);
         }
         trunk(wood, foot, high);
-        for (int i = 0; i < limbs; i++) hold(wood, foot.above(Math.max(1, high - 3 - i % 2)), ends.get(i));
+        for (int i = 0; i < limbs; i++) hold(wood, foot.above(Math.clamp(ends.get(i).getY() - foot.getY() - 1 - i % 2, 1, high - 1)), ends.get(i));
     }
 
     /** A branch from the bole up to a lump of leaves, as far as it is not in them. */

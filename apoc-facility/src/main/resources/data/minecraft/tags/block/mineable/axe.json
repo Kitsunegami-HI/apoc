@@ -44,6 +44,7 @@
     "apoc_facility:bare_trunk",
     "apoc_facility:bare_branch",
     "apoc_facility:charred_trunk",
-    "apoc_facility:charred_branch"
+    "apoc_facility:charred_branch",
+    "apoc_facility:town_branch"
   ]
 }

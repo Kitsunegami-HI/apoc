@@ -88,7 +88,7 @@
         "Name": "apoc_facility:charred_trunk"
       },
       "branch": {
-        "Name": "apoc_facility:bare_branch"
+        "Name": "apoc_facility:charred_branch"
       },
       "leaves": [],
       "every": 7,
@@ -104,7 +104,7 @@
         "Name": "apoc_facility:charred_trunk"
       },
       "branch": {
-        "Name": "apoc_facility:bare_branch"
+        "Name": "apoc_facility:charred_branch"
       },
       "leaves": [],
       "every": 12,

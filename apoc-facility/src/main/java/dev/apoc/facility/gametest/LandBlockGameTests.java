@@ -147,7 +147,7 @@ public final class LandBlockGameTests {
     @GameTest(template = EMPTY, batch = BATCH)
     public static void branchesJoinAndLetGo(GameTestHelper h) {
         BlockPos at = new BlockPos(2, 3, 2);
-        for (Block branch : List.of(LandBlocks.BARE_BRANCH.get(), LandBlocks.CHARRED_BRANCH.get())) {
+        for (Block branch : List.of(LandBlocks.BARE_BRANCH.get(), LandBlocks.CHARRED_BRANCH.get(), LandBlocks.TOWN_BRANCH.get())) {
             h.setBlock(at, branch);
             h.assertValueEqual(joined(h.getBlockState(at)), "", branch + " alone");
             h.setBlock(at.west(), LandBlocks.BARE_TRUNK.get());
@@ -221,7 +221,7 @@ public final class LandBlockGameTests {
                 h.assertTrue(box.minY == 0 && box.maxY == 9 / 16.0 && axis.choose(box.getXsize(), 0, box.getZsize()) == 1, trunk + " along " + axis + " is " + box);
             }
         }
-        for (Block wood : List.of(LandBlocks.BARE_TRUNK.get(), LandBlocks.CHARRED_TRUNK.get(), LandBlocks.BARE_BRANCH.get(), LandBlocks.CHARRED_BRANCH.get())) {
+        for (Block wood : List.of(LandBlocks.BARE_TRUNK.get(), LandBlocks.CHARRED_TRUNK.get(), LandBlocks.BARE_BRANCH.get(), LandBlocks.CHARRED_BRANCH.get(), LandBlocks.TOWN_BRANCH.get())) {
             BlockState state = wood.defaultBlockState();
             h.assertTrue(state.is(BlockTags.MINEABLE_WITH_AXE), wood + " is not cut with an axe");
             h.assertTrue(state.isFlammable(level, at, Direction.UP) && !state.setValue(BranchBlock.WATERLOGGED, true).isFlammable(level, at, Direction.UP), wood + " does not burn as wood does");

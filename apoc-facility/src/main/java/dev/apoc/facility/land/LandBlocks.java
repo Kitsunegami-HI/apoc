@@ -34,11 +34,12 @@ public final class LandBlocks {
     public static final DeferredBlock<PlantBlock> TWIGS = LAND.add("twigs",
             () -> new PlantBlock("twigs", false, null, BlockSet.plant().mapColor(MapColor.WOOD).sound(SoundType.WOOD)));
 
-    // --- Dead trees (4) ---
+    // --- Trees, dead but for the last, which is a living branch for the towns' trunk (5) ---
     public static final DeferredBlock<BareTrunkBlock> BARE_TRUNK = LAND.add("bare_trunk", () -> new BareTrunkBlock("bare_trunk", BlockSet.thing(Stuff.TIMBER, MapColor.STONE)));
     public static final DeferredBlock<BranchBlock> BARE_BRANCH = LAND.add("bare_branch", () -> new BranchBlock(BlockSet.thing(Stuff.WOOD, MapColor.STONE)));
     public static final DeferredBlock<BareTrunkBlock> CHARRED_TRUNK = LAND.add("charred_trunk", () -> new BareTrunkBlock("charred_trunk", BlockSet.thing(Stuff.TIMBER, MapColor.COLOR_BLACK)));
     public static final DeferredBlock<BranchBlock> CHARRED_BRANCH = LAND.add("charred_branch", () -> new BranchBlock(BlockSet.thing(Stuff.WOOD, MapColor.COLOR_BLACK)));
+    public static final DeferredBlock<BranchBlock> TOWN_BRANCH = LAND.add("town_branch", () -> new BranchBlock(BlockSet.thing(Stuff.WOOD, MapColor.PODZOL)));
 
     private static BlockBehaviour.Properties earth(MapColor color, float hardness, SoundType sound) {
         return BlockBehaviour.Properties.of().mapColor(color).strength(hardness).sound(sound);
