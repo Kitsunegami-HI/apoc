@@ -64,6 +64,9 @@ AIR = {
                       wind={"direction": 250, "speed": .8, "gust": .4, "gust_period": 260}),
 }
 
+# What is heard there now and then besides its wind (tools/audio, land.py), and how likely in each tick.
+HEARD = {"mist_wood": ("drip", .012), "cedar_hills": ("wood", .003), "dead_wood": ("wood", .005)}
+
 LOOKS = {
     "wild_grass": dict(
         name=("Wild grassland", "荒草野"),
@@ -143,7 +146,8 @@ def main():
         rain, warm, wet = l["climate"]
         n += write(f"{D}neoforge/biome_modifier/{id}.json", {
             "type": "apoc_land:land", "biomes": f"#apoc_land:{id}", "climate": {"rain": rain, "temperature": warm, "downfall": wet}, "colours": l["colours"],
-            **({"air": l["air"]} if "air" in l else {}), "without": ["creature"], "strip": "#apoc_land:bright"})
+            **({"air": l["air"]} if "air" in l else {}), "wind": f"apoc_land:air.{id}",
+            **({"sound": {"sound": f"apoc_land:{HEARD[id][0]}", "tick_chance": HEARD[id][1]}} if id in HEARD else {}), "without": ["creature"], "strip": "#apoc_land:bright"})
         for b in biomes:
             for i, lang in enumerate(names): names[lang]["biome." + b.replace(":", ".")] = l["name"][i]
     n += write(f"{D}tags/worldgen/placed_feature/bright.json", {"values": ["minecraft:" + f for f in STRIP]})
@@ -155,6 +159,11 @@ def main():
     # Added by one rule for all: the game wants all features in one order in every biome, and other mods' rules may come between two of ours.
     n += write(f"{D}tags/worldgen/biome/land.json", {"values": [f"#apoc_land:{id}" for id in LOOKS]})
     n += write(f"{D}neoforge/biome_modifier/land.json", {"type": "apoc_land:land", "biomes": "#apoc_land:land", "add": {"local_modifications": "apoc_land:ground", "vegetal_decoration": "apoc_land:cover"}})
+    loud = lambda name, volume, **more: {"name": f"apoc_land:{name}", "volume": volume, **more}
+    n += write("assets/apoc_land/sounds.json", {
+        **{f"air.{id}": {"sounds": [loud(f"air/{id}", .8, stream=True)]} for id in LOOKS},
+        "drip": {"sounds": [loud(f"drop{i}", .35) for i in range(1, 6)]},
+        "wood": {"sounds": [loud(f"creak{i}", .3) for i in range(1, 6)] + [loud(f"snap{i}", .35) for i in range(1, 5)]}})
     for lang, of in names.items(): n += write(f"assets/minecraft/lang/{lang}.json", of)
     print(n, "written")
 
