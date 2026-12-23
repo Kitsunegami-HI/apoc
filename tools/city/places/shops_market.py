@@ -4,7 +4,7 @@ from kits.offices import billboard, ivy
 from kits.shops import House
 from lib.canvas import E, N, S, W, Place
 
-TOWNS = {"shops": 2, "homes": 2, "edge": 1}
+TOWNS = {"shops": 1, "homes": 2, "edge": 1}
 
 
 def market(seed, band="mall_cladding_green", wall="town_plaster_white"):
@@ -73,7 +73,7 @@ def market(seed, band="mall_cladding_green", wall="town_plaster_white"):
 def places():
     for i in range(2):
         p = Place(f"shops_market_{i + 1}", lots=(2, 1), seed=i, about="a small supermarket", ground="sidewalk_paver", fronts=False)
-        p.paste(market(i, ("mall_cladding_green", "mall_cladding_yellow")[i], ("town_plaster_white", "town_plaster_ochre")[i]), 0, 0, 0)
+        p.paste(market(i, ("mall_cladding_green", "mall_cladding_blue")[i], ("town_plaster_white", "town_plaster_ochre")[i]), 0, 0, 0)
         p.fill(0, 0, 0, 31, 0, 0, "road_gravel_shoulder"); p.fill(0, 0, 12, 31, 0, 13, "sidewalk_paver"); p.fill(20, 0, 12, 31, 0, 14, "asphalt_road")
         for x in (20, 23, 26, 29): p.fill(x, 0, 12, x, 0, 14, "road_line_white[facing=east]")
         for x in (1, 2, 3, 4): p.put(x, 1, 13, "shopping_cart[facing=east]")

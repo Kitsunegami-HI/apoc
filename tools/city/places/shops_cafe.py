@@ -29,7 +29,7 @@ def cafe(seed, wall="town_tile_brown", awning="green"):
    H
    t
    h""", {"Q": "kitchen_stove@S", "S": "kitchen_sink@S", "c": "izakaya_counter@S", "o": "bar_stool", "t": "food_court_table@S", "h": "folding_chair@N", "H": "folding_chair@S"})
-    h.floor(0, "pier_timber_planks"); h.put(2, 1, 13, "magazine_rack[facing=north]"); h.litter(0, 3); h.pin(0, {(4, 11): "mall_neon_sign[state=broken]@W", (4, 7): "bunker_wall_clock[state=off]@W"})
+    h.floor(0, "pier_timber_planks"); h.put(2, 1, 13, "magazine_rack[facing=north]"); h.litter(0, 3); h.pin(0, {(4, 11): "mall_neon_sign[state=off]@W", (4, 7): "bunker_wall_clock[state=off]@W"})
     h.room(1, """
   bB
 

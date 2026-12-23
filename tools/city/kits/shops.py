@@ -27,6 +27,7 @@ def lines(art):
 
 
 CHARRED = "coal_block"           # there is no burnt timber of ours yet
+SOOTY = "mud"
 
 
 class House(Canvas):
@@ -156,7 +157,7 @@ class House(Canvas):
         for (x, y, z), l in list(self.cells.items()):
             if B.short(l.state) not in (self.wall, self.sides, "pier_timber_planks") or not y or not out(x, z): continue
             far = min(((abs(x - a) + abs(z - c)) * 1.15 + (y - b) * .5 if y >= b else abs(x - a) + abs(z - c) + (b - y) * 1.6 for a, b, c in holes), default=9) + self.rng.uniform(-.35, .5)
-            if far < 1.45: self.put(x, y, z, CHARRED)
+            if far < 1.45: self.put(x, y, z, CHARRED if far < 1.2 else SOOTY)
         for level in range(len(self.floors) - 1): self.litter(level, ash, ("ash_scorch_decal", "ash_scorch_decal", "wood_debris", "roof_debris"))
 
     # ---- the inside -----------------------------------------------------------------------------------------------------------------
