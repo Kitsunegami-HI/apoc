@@ -4,12 +4,12 @@ from kits.outskirts import SOIL, fence, flip, green, lean, litter, mound, patch,
 from lib.canvas import E, N, S, W, Canvas, Place
 
 TOWNS = {"homes": 7, "shops": 5, "centre": 4, "edge": 7}
-SOOT = "blackstone"
+SOOT = "burnt_siding"
 
 
 def lot(c, wall=True, opening=(6, 9)):
     """The ground of a house, what stands of the wall to the street."""
-    yard(c, 0, 0, 15, 14, grass=.08, dirt=.2); c.fill(0, 0, 15, 15, 0, 15, "sidewalk_paver")
+    yard(c, 0, 0, 15, 14, grass=.35, dirt=.2); c.fill(0, 0, 15, 15, 0, 15, "sidewalk_paver")
     if wall:
         for x in range(16):
             if not opening[0] <= x <= opening[1]: c.fill(x, 1, 14, x, 1 + (c.rng.random() < .55), 14, "town_block_wall")
@@ -43,9 +43,9 @@ def corner(i):
     c.gable_roof(1, 1, 14, 11, 11, "x", "roof_tile_grey", end=wall)
     c.window(4, 2, 1, N, 2, 2, "window_sliding", ["broken", "whole"]); c.window(4, 6, 1, N, 2, 2, "window_sliding", ["whole", "broken"]); c.window(9, 6, 1, N, 3, 2, "window_sliding", ["broken", "broken", "whole"]); c.window(2, 6, 4, W, 2, 2, "window_sliding", ["whole", "broken"]); c.window(2, 2, 7, W, 2, 2, "window_sliding", ["broken", "whole"])
     c.door(9, 1, 1, N, "apartment_door", "left")
-    c.stairs(12, 1, 8, N, 4, block="spruce_stairs")
-    c.crumble(12, 9, 13, 9.4, keep=("spruce_stairs",)); c.crumble(6, 12, 12, 4.5, keep=("spruce_stairs",))
-    c.note("closed", 1, 10, 1, 14, 16, 12); c.note("closed", 13, 5, 1, 13, 10, 11); c.stairs(12, 1, 8, N, 4, block="spruce_stairs", under="pier_timber_planks"); c.fill(8, 4, 2, 12, 4, 4, "pier_timber_planks"); c.fill(3, 4, 2, 6, 4, 6, "pier_timber_planks"); c.put(7, 4, 5, "pier_timber_planks"); c.settle()
+    c.stairs(12, 1, 8, N, 4, block="town_wood_stairs")
+    c.crumble(12, 9, 13, 9.4, keep=("town_wood_stairs",)); c.crumble(6, 12, 12, 4.5, keep=("town_wood_stairs",))
+    c.note("closed", 1, 10, 1, 14, 16, 12); c.note("closed", 13, 5, 1, 13, 10, 11); c.stairs(12, 1, 8, N, 4, block="town_wood_stairs", under="pier_timber_planks"); c.fill(8, 4, 2, 12, 4, 4, "pier_timber_planks"); c.fill(3, 4, 2, 6, 4, 6, "pier_timber_planks"); c.put(7, 4, 5, "pier_timber_planks"); c.settle()
     # below: a kitchen and a bath one sees from the pavement; above: a bed, a chest
     c.back(3, 1, 2, N, "kitchen_sink"); c.back(4, 1, 2, N, "kitchen_stove"); c.back(5, 1, 2, N, "kitchen_counter"); c.back(6, 1, 2, N, "home_fridge"); c.put(4, 1, 5, "low_table[facing=south]"); c.back(8, 1, 2, N, "washing_machine"); c.back(3, 1, 8, W, "shoe_rack"); c.put(10, 1, 3, "bathtub_home[facing=west]")
     c.back(3, 5, 2, N, "tansu"); c.big(5, 5, 2, "futon", S); c.back(8, 5, 2, N, "steel_wardrobe") ; c.put(9, 5, 2, "paper_box_stack[facing=south]"); c.back(3, 5, 5, W, "tv_old")
@@ -58,20 +58,20 @@ def burnt(i):
     c = Canvas(16, 16, f"burnt {i}")
     r = c.rng
     lot(c, opening=(5, 10))
-    c.fill(2, 0, 2, 13, 0, 11, "smooth_basalt"); c.ring(2, 2, 13, 11, 0, 0, "weathered_concrete")
-    for x, z in ((4, 9), (9, 5), (11, 9)): patch(c, x, z, 8, SOOT, ("smooth_basalt",))
-    post, beam = "pier_piling[axis=y]", "pier_piling[axis={}]"
+    c.fill(2, 0, 2, 13, 0, 11, SOOT); c.ring(2, 2, 13, 11, 0, 0, "weathered_concrete")
+    for x, z in ((4, 9), (9, 5), (11, 9)): patch(c, x, z, 8, SOIL, (SOOT,))
+    post, beam = "burnt_beam[axis=y]", "burnt_beam[axis={}]"
     for x in (2, 6, 10, 13):
         for z in (2, 6, 11): c.fill(x, 1, z, x, {2: 9, 6: r.choice((6, 7, 9)), 11: r.choice((2, 5, 6, 7))}[z], z, post)
     for x in (2, 6, 10, 13): c.fill(x, 4, 2, x, 4, 11 if x < 10 else 6, beam.format("z"), over=False)
     c.fill(2, 4, 6, 13, 4, 6, beam.format("x"), over=False); c.fill(2, 9, 2, 13, 9, 2, beam.format("x"), over=False); c.fill(2, 9, 6, 9, 9, 6, beam.format("x"), over=False); c.fill(2, 4, 11, 6, 4, 11, beam.format("x"), over=False)
-    c.fill(3, 4, 3, 12, 4, 5, "pier_timber_planks"); c.fill(3, 4, 7, 5, 4, 9, "pier_timber_planks"); c.fill(7, 4, 7, 8, 4, 7, "pier_timber_planks"); c.put(4, 4, 9, None); c.put(9, 4, 4, None)
+    c.fill(3, 4, 3, 12, 4, 5, SOOT); c.fill(3, 4, 7, 5, 4, 9, "pier_timber_planks"); c.fill(7, 4, 7, 8, 4, 7, "pier_timber_planks"); c.put(4, 4, 9, None); c.put(9, 4, 4, None)
     # walls where the fire stopped: the back, a piece of either side, black at their feet
     for x0, x1, y0, y1, w in ((2, 13, 1, 3, SOOT), (2, 9, 5, 8, "town_plaster_grey_worn")): c.fill(x0, y0, 2, x1, y1, 2, w, over=False)
     c.fill(2, 1, 3, 2, 3, 9, "town_plaster_grey_worn", over=False); c.fill(2, 5, 3, 2, 8, 5, "town_plaster_grey_worn", over=False); c.fill(13, 1, 3, 13, 3, 5, SOOT, over=False); c.fill(2, 1, 3, 2, 1, 9, SOOT)
     c.window(7, 2, 2, N, 2, 1, "window_sliding", "broken"); c.window(4, 6, 2, N, 2, 2, "window_sliding", "broken"); c.clear(11, 1, 2, 12, 2, 2); c.clear(2, 1, 8, 2, 2, 8)
     lean(c, 1, 1, 7, 6, 10, S, "roof_tile_grey"); c.crumble(8, 12, 5, 2.6); c.note("closed", 1, 9, 1, 13, 13, 6)
-    c.stairs(12, 1, 10, N, 4, block="polished_blackstone_stairs", under=SOOT); c.fill(12, 4, 6, 12, 4, 6, "pier_timber_planks"); c.settle()
+    c.stairs(12, 1, 10, N, 4, block="town_wood_stairs", under=SOOT); c.fill(12, 4, 6, 12, 4, 6, "pier_timber_planks"); c.settle()
     c.back(4, 1, 3, N, "home_fridge"); c.back(3, 1, 3, N, "kitchen_stove"); c.put(8, 1, 9, "bathtub_home[facing=west]"); c.put(7, 1, 4, "washing_machine[facing=south]"); c.back(3, 5, 3, N, "steel_wardrobe"); c.put(3, 5, 8, "commercial_safe[facing=east]"); c.put(10, 5, 3, "tv_old[facing=south]"); c.put(4, 1, 9, "oil_drum")
     for x, z in ((6, 7), (10, 5), (5, 6), (7, 11), (10, 10), (9, 12), (4, 12), (11, 4), (5, 10)):
         if (x, 1, z) not in c.cells: c.put(x, 1, z, r.choice(("wood_debris[facing=south]", "roof_debris[facing=west]", "wood_debris[facing=east]")))

@@ -2,7 +2,7 @@
 not turned, so it must be open on all sides: no telling where the street is."""
 from lib import blocks as B
 from lib.canvas import E, N, S, W, look
-from kits.outskirts import SOIL, patch, tent, tree, yard
+from kits.outskirts import DYING, LEAF, PINE, SOIL, TURF, patch, tent, tree, yard
 from .kit import Road, Street, stone, weed
 
 LOT = Road("lot", 0, 0, kerb=False)
@@ -21,7 +21,7 @@ def lots():
     out = []
     for name, weight, towns, f in LOTS:
         s = Street(f"lot/{name}", LOT, "all")
-        yard(s, 0, 0, 15, 15, grass=.16, dirt=.12); s.counted = False; s.meta = {"ground": True}
+        yard(s, 0, 0, 15, 15, grass=.45, dirt=.16); s.counted = False; s.meta = {"ground": True}
         f(s, s.rng)
         for _ in range(26):
             x, z = s.rng.randrange(16), s.rng.randrange(16)
@@ -103,12 +103,12 @@ def playground(s, r):
     for i in range(3): s.fill(11, 3 - i, 12 + i, 12, 3 - i, 12 + i, "quay_concrete_stairs[facing=north]")
     s.fill(10, 1, 9, 12, 2, 10, None); s.fill(8, 1, 9, 9, 2, 9, "weathered_concrete"); s.put(9, 4, 9, "guard_pipe[facing=north]"); s.fill(10, 4, 9, 12, 4, 9, "guard_pipe[facing=north]")
     # the swing, one seat gone
-    for x in (2, 7): s.fill(x, 1, 4, x, 3, 4, "pier_piling[axis=y]")
-    s.fill(2, 4, 4, 7, 4, 4, "pier_piling[axis=x]")
+    for x in (2, 7): s.fill(x, 1, 4, x, 4, 4, "steel_post[axis=y]")
+    s.fill(3, 4, 4, 6, 4, 4, "steel_post[axis=x]")
     for x in (4, 6): s.fill(x, 2, 4, x, 3, 4, "chain[axis=y]"); s.put(x, 1, 4, "pier_timber_slab[type=top]") if x == 4 else None
     # sand, a bench, the lamp, a tricycle's worth of things
-    s.fill(2, 0, 8, 5, 0, 12, "gravel"); s.ring(1, 7, 6, 13, 1, 1, "pier_timber_slab[type=bottom]"); s.put(1, 1, 10, None); s.put(6, 1, 9, None); s.put(4, 1, 10, "wood_debris[facing=south]")
-    tree(s, 13, 3, 5, 2, "oak_leaves", .15); s.put(11, 1, 2, "street_bench[facing=south]"); s.put(10, 1, 2, "mall_trash_bin[facing=south]"); s.big(9, 1, 6, "bicycle", S); s.put(14, 1, 7, "trash_bags[facing=west]"); s.put(1, 1, 1, "standing_board[facing=south]")
+    s.fill(2, 0, 8, 5, 0, 12, SOIL); s.ring(1, 7, 6, 13, 1, 1, "pier_timber_slab[type=bottom]"); s.put(1, 1, 10, None); s.put(6, 1, 9, None); s.put(4, 1, 10, "wood_debris[facing=south]")
+    tree(s, 13, 3, 5, 2, LEAF, .1); s.put(11, 1, 2, "street_bench[facing=south]"); s.put(10, 1, 2, "mall_trash_bin[facing=south]"); s.big(9, 1, 6, "bicycle", S); s.put(14, 1, 7, "trash_bags[facing=west]"); s.put(1, 1, 1, "standing_board[facing=south]")
     grass(s, 7)
 
 
@@ -118,13 +118,13 @@ def shrine(s, r):
     s.fill(7, 0, 5, 8, 0, 15, "weathered_concrete"); patch(s, 7, 12, 5, "road_gravel_shoulder", ("weathered_concrete",))
     red = "mall_cladding_red"         # vermilion after twenty summers
     for x in (5, 10): s.fill(x, 1, 12, x, 4, 12, red)
-    s.fill(4, 5, 12, 11, 5, 12, red); s.fill(5, 3, 12, 10, 3, 12, red); s.fill(4, 6, 12, 11, 6, 12, "polished_blackstone_slab[type=bottom]"); s.put(5, 1, 12, "polished_blackstone"); s.put(10, 1, 12, "polished_blackstone")
+    s.fill(4, 5, 12, 11, 5, 12, red); s.fill(5, 3, 12, 10, 3, 12, red); s.fill(4, 6, 12, 11, 6, 12, "roof_tile_grey_slab[type=bottom]"); s.put(5, 1, 12, "quay_concrete"); s.put(10, 1, 12, "quay_concrete")
     # his house on its base, a box for coins, two lanterns of stone
     s.fill(5, 1, 1, 10, 1, 5, "quay_concrete"); s.fill(7, 1, 5, 8, 1, 5, "quay_concrete_stairs[facing=north]"); s.fill(6, 2, 2, 9, 3, 3, "town_wood_siding"); s.gable_roof(5, 1, 10, 4, 4, "x", "roof_tile_grey", end="town_wood_siding")
     s.clear(7, 2, 3, 8, 3, 3); s.put(7, 2, 3, "tansu[facing=south]"); s.put(8, 2, 3, "floor_cushion[facing=south]"); s.fill(5, 4, 4, 5, 4, 4, "roof_tile_grey_stairs[facing=north]")
-    for x in (5, 10): s.fill(x, 2, 4, x, 3, 4, "pier_piling[axis=y]")
-    for x in (4, 11): s.put(x, 1, 8, "cobblestone_wall"); s.put(x, 2, 8, "chiseled_stone_bricks"); s.put(x, 3, 8, "stone_brick_slab")
-    tree(s, 2, 4, 7, 3, "dark_oak_leaves", .08); tree(s, 13, 9, 6, 2, "oak_leaves", .12)
+    for x in (5, 10): s.fill(x, 2, 4, x, 3, 4, "timber_post[axis=y]")
+    for x in (4, 11): s.put(x, 1, 8, "weathered_concrete_wall"); s.put(x, 2, 8, "quay_concrete"); s.put(x, 3, 8, "weathered_concrete_slab")
+    tree(s, 2, 4, 8, 3, PINE, .05); tree(s, 13, 9, 6, 2, LEAF, .08)
     s.put(12, 1, 3, "cardboard_boxes[facing=west]"); s.put(9, 1, 8, "leaf_litter[facing=south]"); s.put(6, 1, 9, "leaf_litter[facing=east]"); s.put(13, 1, 13, "street_bench[facing=north]"); s.put(3, 1, 11, "crate_stack"); s.put(2, 1, 13, "planter[facing=south]")
     grass(s, 8)
 
@@ -144,10 +144,10 @@ def picket(s, r):
 def square(s, r):
     """Paving round one big tree, benches, a telephone nobody answers."""
     s.fill(0, 0, 0, 15, 0, 15, "sidewalk_paver")
-    for x, z in ((2, 3), (12, 12), (4, 13), (13, 4)): patch(s, x, z, 12, r.choice(("road_gravel_shoulder", "grass_block")), ("sidewalk_paver",))
+    for x, z in ((2, 3), (12, 12), (4, 13), (13, 4)): patch(s, x, z, 12, r.choice(("road_gravel_shoulder", TURF, TURF)), ("sidewalk_paver",))
     s.ring(5, 5, 10, 10, 1, 1, "weathered_concrete"); s.fill(6, 0, 6, 9, 0, 9, SOIL); s.put(7, 1, 5, None); s.put(8, 1, 10, None)
-    for x, z in ((7, 7), (8, 7), (7, 8), (8, 8)): s.fill(x, 1, z, x, 5, z, "pier_piling[axis=y]")
-    tree(s, 7, 7, 7, 4, "oak_leaves", .25)
+    for x, z in ((7, 7), (8, 7), (7, 8), (8, 8)): s.fill(x, 1, z, x, 6, z, "town_trunk[axis=y]")
+    tree(s, 7, 7, 7, 4, LEAF, .15)
     for x, z, f in ((6, 12, S), (9, 3, N), (3, 7, W), (12, 8, E)): s.put(x, 1, z, f"street_bench[facing={f}]")
     s.big(13, 1, 2, "phone_booth", W); s.big(2, 1, 13, "drink_machine_red", S); s.big(3, 1, 13, "drink_machine_white", S); s.put(4, 1, 13, "mall_trash_bin[facing=south]"); s.big(11, 1, 13, "bicycle", S); s.big(11, 1, 14, "bicycle", S)
     s.put(2, 1, 9, "cardboard_boxes[facing=east]"); s.put(13, 1, 10, "planter[facing=south]"); s.put(3, 1, 2, "planter[facing=south]"); s.lamp_post(13, 13, W)

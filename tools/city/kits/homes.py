@@ -19,8 +19,10 @@ from lib import blocks as B
 from lib.canvas import E, N, S, W, Canvas, Place
 
 HIGH, UP = 3, 4
-STEPS = "dark_oak_stairs"           # until there are wooden stairs of our own
+STEPS = "town_wood_stairs"
 BOARDS, BEAM = "pier_timber_planks", "pier_timber_planks"
+EARTH = ("town_turf", "town_soil")          # what the bare earth of a garden has turned to, in patches
+CHAR = "burnt_siding"
 
 THINGS = {"k": "kitchen_counter", "s": "kitchen_sink", "v": "kitchen_stove", "f": "home_fridge", "b": "bathtub_home", "c": "toilet_home", "w": "washing_machine",
           "t": "tansu", "h": "shoe_rack", "x": "cardboard_boxes", "m": "magazine_rack", "B": "steel_bookshelf[condition=stocked]", "l": "low_table", "u": "floor_cushion",
@@ -50,7 +52,7 @@ def weed(r):
 class Home(Canvas):
     """A lot, or a piece of one, with a house on it."""
 
-    def __init__(self, w=16, d=16, seed=0, wall="town_plaster_grey", inner="town_plaster_white", base=0, fate=FATE, earth="road_gravel_shoulder", fence=("town_block_wall",), hedge="dark_oak_leaves", left="lived", boards=BOARDS):
+    def __init__(self, w=16, d=16, seed=0, wall="town_plaster_grey", inner="town_plaster_white", base=0, fate=FATE, earth="road_gravel_shoulder", fence=("town_block_wall",), hedge="garden_hedge", left="lived", boards=BOARDS):
         super().__init__(w, d, seed)
         self.wall, self.inner, self.base, self.fate, self.earth, self.fence, self.hedge, self.left = wall, inner, base, fate, earth, fence, hedge, left
         self.boards, self.trees = boards, []
@@ -115,7 +117,7 @@ class Home(Canvas):
                     self.note("closed", cx, 1 + len(self.fence), cz, cx, 3 + len(self.fence), cz)       # no one is meant to walk on it
                 elif ch == "J": self.put(cx, 1, cz, self.hedge)
                 elif ch == "N": self.put(cx, 1, cz, "wire_mesh_fence")
-                elif ch == "I": self.fill(cx, self.base + 1, cz, cx, self.base + 3, cz, "dark_oak_fence")
+                elif ch == "I": self.fill(cx, self.base + 1, cz, cx, self.base + 3, cz, "timber_post")
                 elif ch == "U": self.put(cx, 1, cz, "sidewalk_paver_slab")
                 elif ch == "T": self.trees.append((cx, cz))
                 elif ch == "q":
@@ -230,7 +232,7 @@ class Home(Canvas):
     def lean(self, x0, z0, x1, z1, y, up=N, tile="roof_tin_red", posts=None):
         """A lean-to: one slope that rises toward `up`; `posts` hold its low edge up."""
         n = self.shed_roof(x0, z0, x1, z1, y, up, tile)
-        for x, z in posts or (): self.fill(x, 1, z, x, y - 1, z, "dark_oak_fence")
+        for x, z in posts or (): self.fill(x, 1, z, x, y - 1, z, "timber_post")
         return n
 
     def carport(self, x0, z0, x1, z1, y=4, tile="roof_tin_red", posts=(), gone=()):
@@ -238,7 +240,7 @@ class Home(Canvas):
         for x in range(x0, x1 + 1):
             for z in range(z0, z1 + 1):
                 if (x, z) not in gone and (x, y, z) not in self.cells: self.put(x, y, z, f"{tile}_slab")
-        for x, z in posts: self.fill(x, 1, z, x, y - 1, z, "dark_oak_fence")
+        for x, z in posts: self.fill(x, 1, z, x, y - 1, z, "steel_post")
 
     # ---- fixed to walls --------------------------------------------------------------------------------------------------------------
     def rail(self, x0, z0, x1, z1, y, side, name="balcony_railing", gone=()):
@@ -255,10 +257,11 @@ class Home(Canvas):
         for x in range(x0, x1 + 1): self.put(x, y, z, f"{tile}_stairs[facing={wall}]")
 
     # ---- what grows, what fell ---------------------------------------------------------------------------------------------------
-    def tree(self, x, z, high=5, r=2, leaf=None, log="dark_oak_log"):
-        """A garden tree nobody cut: leaves go where nothing stands. Some are pines."""
+    def tree(self, x, z, high=5, r=2, leaf=None, log="town_trunk"):
+        """A garden tree nobody cut: leaves go where nothing stands. Some are pines, one in eight is dying."""
         q = self.rng
-        leaf = leaf or q.choice(("dark_oak_leaves", "spruce_leaves"))
+        leaf = leaf or q.choice(("town_leaves", "town_leaves", "town_leaves", "town_leaves", "town_leaves_pine", "town_leaves_pine", "town_leaves_pine", "town_leaves_withered"))
+        if self.name(x, 0, z) == self.earth: self.put(x, 0, z, "town_soil")
         for y in range(1, high + 1): self.put(x, y, z, log)
         # a crown of several rounds, one over the stem, the rest pushed out from it
         rounds = [(x, high, z, r + .35)] + [(x + q.choice((-1, 1)) * q.uniform(.6, r * .8), high + q.uniform(-1.4, .8), z + q.choice((-1, 1)) * q.uniform(.6, r * .8), r * q.uniform(.6, .85)) for _ in range(r)]
@@ -279,7 +282,8 @@ class Home(Canvas):
     def grow(self, much=.45, tall=.12, patches=6, z1=99):
         """Greens the bare earth: thick in patches and along walls, thin between."""
         q = self.rng
-        free = [(x, z) for x in range(self.w) for z in range(min(self.d, z1 + 1)) if B.short(self.get(x, 0, z) or "air") == self.earth and (x, 1, z) not in self.cells]
+        self.sod()
+        free = [(x, z) for x in range(self.w) for z in range(min(self.d, z1 + 1)) if self.name(x, 0, z) in (self.earth, *EARTH) and (x, 1, z) not in self.cells]
         if not free: return
         middle = [q.choice(free) for _ in range(patches)]
         for x, z in free:
@@ -290,6 +294,17 @@ class Home(Canvas):
             if q.random() < tall and (x, 2, z) not in self.cells: self.big(x, 1, z, "silver_grass", q.choice(B.SIDES))
             elif q.random() < tall: self.put(x, 1, z, "shrub")
             else: self.put(x, 1, z, weed(q))
+
+    def sod(self, bare=.28, stony=.2):
+        """The earth of a garden after some years: grass over most of it, bare soil under trees and by the walls, in places the old gravel. Its own dice."""
+        q = random.Random(f"sod/{self.w}/{self.d}/{len(self.cells)}")
+        free = [(x, z) for x in range(self.w) for z in range(self.d) if self.name(x, 0, z) == self.earth]
+        spots = [(q.uniform(0, self.w), q.uniform(0, self.d), q.random()) for _ in range(max(4, self.w * self.d // 22))]
+        for x, z in free:
+            *_, luck = min(spots, key=lambda s: (s[0] - x) ** 2 + (s[1] - z) ** 2 + q.uniform(0, 3))
+            shade = any((x + dx, y, z + dz) in self.cells and self.name(x + dx, y, z + dz) == "town_trunk" for dx in (-1, 0, 1) for dz in (-1, 0, 1) for y in (1,))
+            if shade or luck < bare: self.put(x, 0, z, "town_soil")
+            elif luck < 1 - stony: self.put(x, 0, z, "town_turf")
 
     def creep(self, x0, z0, x1, z1, side, y1, many=2, size=14, y0=1):
         """Ivy on one side of a box of walls, from the foot upward, in climbing patches."""
@@ -340,9 +355,9 @@ class Home(Canvas):
         q, (ax, ay, az) = self.rng, at
         timber = {self.wall, self.worn, self.inner, BOARDS}
         soft = {"tansu", "futon", "low_table", "floor_cushion", "cardboard_boxes", "paper_box_stack", "scattered_papers", "shoe_rack", "shoji_screen", "tv_old", "steel_bookshelf",
-                "magazine_rack", "crate_stack", "sliding_door_wood", "laundry_rack", "ivy", "dark_oak_fence", "wood_debris"}
+                "magazine_rack", "crate_stack", "sliding_door_wood", "laundry_rack", "ivy", "timber_post", "wood_debris"}
         ragged = {(x, z): q.uniform(-1.2, 1.2) for x in range(self.w) for z in range(self.d)}
-        whole, patch = {}, {}
+        whole, patch, studs = {}, {}, {}
         for (x, y, z) in list(self.cells):
             if not (x0 - 1 <= x <= x1 + 1 and z0 - 1 <= z <= z1 + 1) or y == 0: continue
             name = self.name(x, y, z)
@@ -351,16 +366,23 @@ class Home(Canvas):
             if name in soft and (near or q.random() < .5): whole[self._thing((x, y, z))] = 1; continue
             if y > top or y == top and far < r + 2:                       # the roof, and the ceiling under it
                 if far < r + 1 or q.random() < .5: self.cells.pop((x, y, z)); continue
-            if y > top - 3 and near and far < r * .62 + (top - y) * 1.1 and name in timber: self.cells.pop((x, y, z)); continue
+            if y > top - 3 and near and far < r * .62 + (top - y) * 1.1 and name in timber:
+                self.cells.pop((x, y, z)); studs.setdefault((x, z), []).append(y); continue
             if name.startswith("window") and near: self.cells.pop((x, y, z)); continue
             spot = ((x + z // 2) // 3, (y + 1) // 2, (z + x // 2) // 3)          # char comes in patches, as large as a man
-            if spot not in patch: patch[spot] = q.random(), q.choices(("black_terracotta", "coal_block", "mud"), (5, 3, 3))[0]
-            if name in timber and patch[spot][0] < 1.3 - far / (r + 2): self.put(x, y, z, patch[spot][1])
+            if spot not in patch: patch[spot] = q.random()
+            if name in timber and patch[spot] < 1.3 - far / (r + 2): self.put(x, y, z, CHAR)
         for c in list(self.cells):
             if self._thing(c) in whole: self.cells.pop(c, None)
         for (x, y, z) in list(self.cells):          # the floor over the fire
-            if y == UP and self.base == 0 and ((x - ax) ** 2 + (z - az) ** 2) ** .5 + ragged[x, z] < r * .36 and self.name(x, y, z) in ("black_terracotta", "coal_block", "mud", BOARDS, "tatami"): self.cells.pop((x, y, z))
+            if y == UP and self.base == 0 and ((x - ax) ** 2 + (z - az) ** 2) ** .5 + ragged[x, z] < r * .36 and self.name(x, y, z) in (CHAR, BOARDS, "tatami"): self.cells.pop((x, y, z))
         self.settle()
+        for (x, z), ys in studs.items():            # what stands of the frame: a stud here and there over the broken wall
+            y = min(ys)
+            if (x + 2 * z) % 3 or q.random() < .3 or not B.is_full(self.get(x, y - 1, z) or "air"): continue
+            for h in range(y, y + q.choice((1, 2, 2, 3))):
+                if (x, h, z) in self.cells: break
+                self.put(x, h, z, "burnt_beam")
         for x in range(x0, x1 + 1):
             for z in range(z0, z1 + 1):
                 for y in (1, UP + 1):

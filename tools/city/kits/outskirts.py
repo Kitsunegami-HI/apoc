@@ -4,8 +4,9 @@ from lib import blocks as B
 from lib.canvas import E, N, S, W, Canvas, Look, Place, mix, turned_xz
 from streets.kit import stone, weed
 
-SOIL = "soul_soil"          # the one brown of the game that is as dull as our ground; coarse dirt and dirt come out orange beside it
-EARTH = ("road_gravel_shoulder", "grass_block", SOIL)
+SOIL, TURF = "town_soil", "town_turf"
+EARTH = ("road_gravel_shoulder", TURF, SOIL)
+LEAF, PINE, DYING = "town_leaves", "town_leaves_pine", "town_leaves_withered"
 
 
 # ---- the ground ------------------------------------------------------------------------------------------------------------------------
@@ -25,7 +26,7 @@ def yard(c, x0, z0, x1, z1, base="road_gravel_shoulder", grass=.06, dirt=.08, cr
     """Ground nobody has swept for years: `base` with patches of grass, bare earth and, on a hard one, cracks."""
     c.fill(x0, 0, z0, x1, 0, z1, base)
     area, box, r = (x1 - x0 + 1) * (z1 - z0 + 1), (x0, z0, x1, z1), c.rng
-    for share, what, size in ((grass, "grass_block", 9), (dirt, SOIL, 6), (cracks, "road_cracked", 9)):
+    for share, what, size in ((grass, TURF, 9), (dirt, SOIL, 6), (cracks, "road_cracked", 9)):
         for _ in range(round(area * share / size)): patch(c, r.randint(x0, x1), r.randint(z0, z1), size, what, (base,), box)
     if base in ("asphalt_road", "weathered_concrete"):
         for _ in range(max(1, round(area / 60))): patch(c, r.randint(x0, x1), r.randint(z0, z1), 4, "road_gravel_shoulder", (base, "road_cracked"), box)
@@ -39,7 +40,7 @@ def green(c, x0, z0, x1, z1, much=.2, tall=.25, bush=.1, on=None):
             under = c.name(x, 0, z)
             if (x, 1, z) in c.cells or under not in (on or EARTH): continue
             by = sum((x + dx, 1, z + dz) in c.cells and c.name(x + dx, 1, z + dz) not in ("weeds", "leaf_litter", "moss_carpet_patch") for dx, dz in B.STEP.values())
-            if r.random() > much * (1.7 if by else .8) * (1.5 if under == "grass_block" else 1): continue
+            if r.random() > much * (1.7 if by else .8) * (1.5 if under == TURF else 1): continue
             k = r.random()
             if k < tall and (x, 2, z) not in c.cells: c.big(x, 1, z, "silver_grass", r.choice(B.SIDES))
             elif k < tall + bush: c.put(x, 1, z, "shrub")
@@ -167,28 +168,34 @@ def tent(c, x0, z0, x1, z1, wall="military_tent_wall", roof="military_tent_roof"
     for _ in range(torn): c.put(c.rng.randint(x0 + 1, x1 - 1), y + 2, c.rng.randint(z0 + 1, z1 - 1), None)
 
 
-def tree(c, x, z, high=5, r=2, leaf="oak_leaves", bare=0., y=1):
-    """A trunk with a crown of a few round lumps; `bare` is how much of it has lost its leaves."""
+def tree(c, x, z, high=5, r=2, leaf=LEAF, bare=0., y=1):
+    """A trunk with a crown of a few round lumps, a bough to each of a big one; `bare` is how much of it has lost its leaves."""
     q = c.rng
-    c.fill(x, y, z, x, y + high - 1, z, "pier_piling[axis=y]")
+    c.fill(x, y, z, x, y + high - 1, z, "town_trunk[axis=y]")
     if B.is_full(c.get(x, y - 1, z) or "stone"): c.put(x, y - 1, z, SOIL)
     lumps = [(x, y + high, z, r)]
     for a in range(3):
         t = a * 2.1 + q.random()
         lumps.append((x + round(math.cos(t) * r * .8), y + high - 1 + q.randint(-1, 1), z + round(math.sin(t) * r * .8), max(1, r - 1)))
+    for lx, ly, lz, lr in lumps[1:] if r > 2 else ():
+        along, n = ((1, 0), lx - x) if abs(lx - x) >= abs(lz - z) else ((0, 1), lz - z)
+        for k in range(1, abs(n) + 1):
+            p = (x + along[0] * k * (1 if n > 0 else -1), y + high - 1 - (lr % 2), z + along[1] * k * (1 if n > 0 else -1))
+            if not (0 <= p[0] < c.w and 0 <= p[2] < c.d) or p in c.cells: break
+            c.put(*p, f"town_trunk[axis={'x' if along[0] else 'z'}]")
     for lx, ly, lz, lr in lumps:
         for dx in range(-lr, lr + 1):
             for dy in range(-lr, lr + 1):
                 for dz in range(-lr, lr + 1):
                     p = (lx + dx, ly + dy, lz + dz)
                     if not (0 <= p[0] < c.w and 0 <= p[2] < c.d) or p in c.cells or p[1] < y + 2: continue
-                    if math.dist((dx, dy * 1.25, dz), (0, 0, 0)) <= lr + .3 - q.random() * .6 and q.random() > bare: c.put(*p, f"{leaf}[persistent=true]")
+                    if math.dist((dx, dy * 1.25, dz), (0, 0, 0)) <= lr + .3 - q.random() * .6 and q.random() > bare: c.put(*p, leaf)
     loose(c, x - r - 3, z - r - 3, x + r + 3, z + r + 3)
 
 
 def loose(c, x0, z0, x1, z1):
     """Leaves that hang on nothing after dice and the edge of the lot had their say."""
-    leaf = {k for k in c.cells if x0 <= k[0] <= x1 and z0 <= k[2] <= z1 and (c.name(*k) or "").endswith("_leaves")}
+    leaf = {k for k in c.cells if x0 <= k[0] <= x1 and z0 <= k[2] <= z1 and c.name(*k) in (LEAF, PINE, DYING)}
     held = {k for k in leaf if any(n in c.cells and n not in leaf for n in c.beside(*k))}
     q = list(held)
     while q:
@@ -238,13 +245,13 @@ def weighty(p):
 
 
 def wild(p):
-    """A place of one lot as it stands in open country: no pavement before it, its edges gone back to grass."""
+    """A place of one lot as it stands in open country: no pavement before it, its edges gone over into the grass of the land, which is another green."""
     c = Place(p.id, seed="wild", fronts=False)
     c.cells, c.notes = dict(p.cells), list(p.notes)
     r = c.rng
-    for x in range(16): c.put(x, 0, 15, "road_gravel_shoulder" if r.random() < .4 else "grass_block")
+    for x in range(16): c.put(x, 0, 15, "road_gravel_shoulder" if r.random() < .3 else TURF)
     for i in range(16):
         for x, z in ((i, 0), (i, 15), (0, i), (15, i)):
-            if c.name(x, 0, z) in EARTH and r.random() < .7: c.put(x, 0, z, "grass_block")
-    green(c, 0, 15, 15, 15, much=.6)
+            if c.name(x, 0, z) in EARTH and r.random() < .75: c.put(x, 0, z, "grass_block" if r.random() < .6 else TURF)
+    green(c, 0, 15, 15, 15, much=.6, on=(*EARTH, "grass_block"))
     return c

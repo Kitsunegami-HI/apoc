@@ -26,7 +26,7 @@
   },
   {
    "char": ",",
-   "block": "minecraft:dark_oak_stairs[facing=east,half=bottom,shape=straight]"
+   "block": "apoc_facility:town_wood_stairs[facing=east,half=bottom,shape=straight]"
   },
   {
    "char": "-",
@@ -178,7 +178,7 @@
   },
   {
    "char": "T",
-   "block": "minecraft:dark_oak_stairs[facing=north,half=bottom,shape=straight]"
+   "block": "apoc_facility:town_wood_stairs[facing=north,half=bottom,shape=straight]"
   },
   {
    "char": "U",
@@ -270,7 +270,7 @@
   },
   {
    "char": "l",
-   "block": "minecraft:dark_oak_stairs[facing=west,half=bottom,shape=straight]"
+   "block": "apoc_facility:town_wood_stairs[facing=west,half=bottom,shape=straight]"
   },
   {
    "char": "m",

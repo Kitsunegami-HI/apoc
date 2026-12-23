@@ -1,5 +1,5 @@
 """Fields behind the last houses: greenhouses with their film in rags, a leaning shed of tin, a barn with a loft, rows gone to weed."""
-from kits.outskirts import SOIL, fence, flip, green, holes, lean, litter, patch, tree, yard
+from kits.outskirts import EARTH, SOIL, fence, flip, green, holes, lean, litter, patch, tree, yard
 from lib.canvas import E, N, S, W, Canvas, Place
 
 TOWNS = {"homes": 4, "edge": 9}
@@ -26,8 +26,8 @@ def shed(c, x0, z0, x1, z1, wall="town_corrugated_rust", high=3):
     c.ring(x0, z0, x1, z1, 1, high, wall); c.clear(x0 + 1, 1, z1, x1 - 1, high, z1); c.clear(x0, 2, z0 + 1, x0, 3, z0 + 1)
     for z in range(z0, z1 + 1):
         for x in (x0, x1): c.fill(x, high + 1, z, x, top, z, wall, over=False) if z - z0 > 1 else None
-    for x in (x0, x1): c.fill(x, 1, z1, x, top - 1, z1, "pier_piling[axis=y]")
-    c.fill(x0 + 1, top - 1, z1, x1 - 1, top - 1, z1, "pier_piling[axis=x]")
+    for x in (x0, x1): c.fill(x, 1, z1, x, top - 1, z1, "timber_post[axis=y]")
+    c.fill(x0 + 1, top - 1, z1, x1 - 1, top - 1, z1, "timber_post[axis=x]")
 
 
 def rows(c, x0, z0, x1, z1, step=2):
@@ -49,25 +49,25 @@ def barn(c, x0, z0, wall="town_wood_siding", roof="roof_tile_grey"):
     # the front: sliding doors under a lean-to, firewood beside them, the hatch over it
     c.doors(x0 + 1, 1, z1, S, "sliding_door_wood", open=True); c.window(x0 + 4, 2, z1, S, 2, 1, "window_frosted", ["broken", "whole"])
     for x in range(x0, x1 + 1): c.put(x, 4, z1 + 1, f"{roof}_stairs[facing=north]")
-    for x in (x0, x1): c.fill(x, 1, z1 + 1, x, 3, z1 + 1, "pier_piling[axis=y]")
+    for x in (x0, x1): c.fill(x, 1, z1 + 1, x, 3, z1 + 1, "timber_post[axis=y]")
     c.put(x0 + 3, 1, z1 + 1, "wood_debris[facing=south]"); c.put(x0 + 5, 1, z1 + 1, "crate_stack")
     c.clear(x0 + 2, 6, z1, x0 + 4, 7, z1); c.fill(x0 + 2, 6, z1, x0 + 2, 7, z1, wall); c.back(x0 + 3, 6, z1, S, "balcony_railing"); c.back(x0 + 4, 6, z1, S, "balcony_railing")
     c.window(x0, 3, z0 + 3, W, 2, 1, "window_frosted", ["broken", "whole"]); c.window(x0 + 3, 7, z0, N, 1, 1, "window_frosted", "broken"); c.window(x1, 3, z0 + 3, E, 2, 1, "window_frosted", ["whole", "broken"])
     c.door(x1, 1, z0 + 2, E, "apartment_door", "left")
     # up along the back wall
-    c.stairs(x0 + 5, 1, z0 + 1, W, 4, block="dark_oak_stairs", under="pier_timber_planks"); c.clear(x0 + 1, 5, z0 + 1, x0 + 4, 5, z0 + 1); c.put(x0 + 1, 4, z0 + 1, "pier_timber_planks")
-    c.put(x0 + 1, 1, z0 + 1, "oil_drum"); c.put(x0 + 1, 5, z0 + 2, "dark_oak_stairs[facing=south]"); c.clear(x0 + 1, 6, z0 + 2, x0 + 2, 7, z0 + 2)
+    c.stairs(x0 + 5, 1, z0 + 1, W, 4, block="town_wood_stairs", under="pier_timber_planks"); c.clear(x0 + 1, 5, z0 + 1, x0 + 4, 5, z0 + 1); c.put(x0 + 1, 4, z0 + 1, "pier_timber_planks")
+    c.put(x0 + 1, 1, z0 + 1, "oil_drum"); c.put(x0 + 1, 5, z0 + 2, "town_wood_stairs[facing=south]"); c.clear(x0 + 1, 6, z0 + 2, x0 + 2, 7, z0 + 2)
     c.put(x0 + 4, 1, z0 + 2, "hardware_shelf[condition=stocked,facing=south]"); c.back(x0 + 1, 1, z0 + 4, W, "workbench_vise"); c.back(x0 + 5, 1, z0 + 5, E, "crate_stack"); c.put(x0 + 2, 1, z0 + 2, "roof_debris[facing=south]")
     c.put(x0 + 4, 6, z0 + 2, "crate_stack"); c.put(x0 + 4, 6, z0 + 3, "cardboard_boxes[facing=west]"); c.put(x0 + 2, 6, z0 + 5, "paper_box_stack[facing=east]")
 
 
 def ground(c):
-    yard(c, 0, 0, 15, 14, grass=.18, dirt=.14); c.fill(0, 0, 15, 15, 0, 15, "sidewalk_paver")
+    yard(c, 0, 0, 15, 14, grass=.42, dirt=.16); c.fill(0, 0, 15, 15, 0, 15, "sidewalk_paver")
 
 
 def two_houses(c, i):
     """Greenhouses either side of a cart track, the shed at its end."""
-    ground(c); patch(c, 7, 13, 26, "road_cracked", ("road_gravel_shoulder", "grass_block", SOIL), (6, 0, 9, 14))
+    ground(c); patch(c, 7, 13, 26, "road_cracked", EARTH, (6, 0, 9, 14))
     greenhouse(c, 0, 3, 13, gone=(5, 6, 7) if i else (5, 11)); greenhouse(c, 11, 1, 9, gone=(4,) if i else (2, 3, 7))
     shed(c, 6, 1, 9, 4)
     c.put(8, 1, 2, "crate_stack"); c.put(7, 1, 2, "industrial_shelf[condition=stocked,facing=south]"); c.put(8, 2, 2, "cardboard_boxes[facing=south]")

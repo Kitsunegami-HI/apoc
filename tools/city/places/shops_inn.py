@@ -75,7 +75,7 @@ def butcher(seed, wall="town_plaster_white", band="mall_cladding_red"):
  DD...
  DD###""", open=True)
     if seed % 3 == 2: h.face(S, "   ==~\n   ==", y=2)
-    h.hang(S, "aaaaaaa", y=4)
+    h.hang(S, "aaaaaaa", y=4); h.sign(2, 7, "butcher")
     h.face(N, "   fDD\n    DD", door="apartment_door")
     h.ladder(1, 1, 3, 5, S)
     h.room(0, """

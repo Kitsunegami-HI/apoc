@@ -32,7 +32,7 @@ PPPPPPPPPPPPPPPP"""
     c.plan(g, 1)
     c.lid(g, 5)
     c.roof(1, 2, 14, 11, 5, "half", tile, courses=3)
-    for x in (1, 6, 11): c.fill(x, 2, 11, x, 4, 11, "dark_oak_fence")
+    for x in (1, 6, 11): c.fill(x, 2, 11, x, 4, 11, "timber_post")
     c.put(8, 2, 6, "scattered_papers[facing=north]"); c.put(12, 2, 7, "broken_glass_debris[facing=east]")
     if sunk:        # the roof gave way over the middle rooms, and a tree has come up through it
         c.crumble(8, 8, 6, 4.3); c.note("closed", 1, 5, 2, 14, 11, 11)
@@ -90,7 +90,7 @@ PPPPPPPPPPPPPPPP"""
     for x in range(1, 8): c.put(x, 4, 13, "concrete_canopy[facing=south]")
     c.rail(1, 13, 7, 13, 5, S); c.put(2, 5, 13, "laundry_rack[facing=south]"); c.put(7, 5, 13, "ac_outdoor_unit[facing=west]")
     c.pipe(8, 13, 1, 3, N); c.back(0, 2, 5, E, "electric_meter")
-    c.carport(12, 6, 15, 13, 4, TIN, posts=((12, 13), (15, 13)), gone=((14, 8), (14, 9)))
+    c.carport(12, 6, 15, 13, 4, TIN, posts=((12, 13), (15, 13)), gone=((15, 9), (15, 10)))
     if car: c.big(13, 1, 8, car, S)
     c.put(12, 1, 3, "wood_debris[facing=north]"); c.put(13, 1, 2, "shrub"); c.big(12, 1, 5, "bicycle", E); c.put(14, 1, 6, "cardboard_boxes[facing=south]")
     if burnt: c.burn(1, 3, 10, 12, (5, 3, 9), 8, 8)
@@ -254,8 +254,8 @@ PPPPPPPPPPPPPPPP"""
     q = c.rng
     for x in range(10, 15):
         for z in (12, 13) if x % 2 else ():
-            c.put(x, 0, z, "coarse_dirt"); c.put(x, 1, z, q.choice(("shrub", "weeds[variant=3]", "weeds[variant=0]")))
-    for z in (12, 13): c.put(3, 0, z, "coarse_dirt"); c.put(5, 0, z, "coarse_dirt"); c.put(5, 1, z, "shrub")
+            c.put(x, 0, z, "town_soil"); c.put(x, 1, z, q.choice(("shrub", "weeds[variant=3]", "weeds[variant=0]")))
+    for z in (12, 13): c.put(3, 0, z, "town_soil"); c.put(5, 0, z, "town_soil"); c.put(5, 1, z, "shrub")
     c.put(13, 1, 13, "cable_reel[facing=south]"); c.put(9, 1, 8, "laundry_rack[facing=east]"); c.put(9, 1, 3, "washing_machine[facing=east]"); c.put(10, 1, 9, "wood_debris[facing=east]")
     c.swap(1, 1, 2, 1, 3, 7, wall, patch); c.swap(5, 1, 2, 8, 3, 2, wall, patch)
     c.litter(); c.grow(.6, .18)

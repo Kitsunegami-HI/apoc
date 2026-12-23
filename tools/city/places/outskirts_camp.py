@@ -1,6 +1,6 @@
 """A park where people waited to be taken away: tents in rows round the old tree, a mess under tarpaulin, a water tower, the coach that
 brought the last of them. Every tent has been lived in by somebody else."""
-from kits.outskirts import SOIL, fence, flip, green, litter, patch, tent, tree, yard
+from kits.outskirts import DYING, LEAF, PINE, SOIL, fence, flip, green, litter, patch, tent, tree, yard
 from lib.canvas import E, N, S, W, Canvas, Place
 
 TOWNS = {"homes": 2, "shops": 1, "centre": 2, "edge": 2}
@@ -21,7 +21,7 @@ def bed(c, x, z, f=S):
 def camp(i):
     c = Canvas(32, 32, f"camp {i}")
     r = c.rng
-    yard(c, 0, 0, 31, 30, grass=.35, dirt=.25); c.fill(0, 0, 31, 31, 0, 31, "sidewalk_paver")
+    yard(c, 0, 0, 31, 30, grass=.55, dirt=.2); c.fill(0, 0, 31, 31, 0, 31, "sidewalk_paver")
     # the park it was: paved walks from the street to the tree, a low wall round it with wire put on it later
     c.fill(14, 0, 18, 17, 0, 30, "sidewalk_paver"); c.fill(11, 0, 11, 20, 0, 20, "sidewalk_paver"); c.fill(0, 0, 15, 31, 0, 16, "sidewalk_paver")
     for x, z in ((15, 24), (12, 13), (19, 18), (5, 15), (26, 16)): patch(c, x, z, 7, "road_gravel_shoulder", ("sidewalk_paver",), (0, 0, 31, 30))
@@ -32,9 +32,9 @@ def camp(i):
     for x in (13, 18): c.fill(x, 1, 30, x, 3, 30, "weathered_concrete")
     # the old tree in its ring, what people pinned up under it
     c.ring(13, 13, 18, 18, 1, 1, "town_block_wall"); c.fill(14, 0, 14, 17, 0, 17, SOIL); c.clear(15, 1, 13, 16, 1, 13); c.clear(15, 1, 18, 16, 1, 18)
-    for x, z in ((15, 15), (16, 15), (15, 16), (16, 16)): c.fill(x, 1, z, x, 6, z, "pier_piling[axis=y]")
-    tree(c, 15, 15, 8, 5, "oak_leaves", .22)
-    for x, z in ((3, 1), (28, 2), (29, 21), (2, 28), (21, 1)): tree(c, x, z, r.randint(4, 6), 2, r.choice(("oak_leaves", "dark_oak_leaves")), .15)
+    for x, z in ((15, 15), (16, 15), (15, 16), (16, 16)): c.fill(x, 1, z, x, 7, z, "town_trunk[axis=y]")
+    tree(c, 15, 15, 8, 5, LEAF, .15)
+    for x, z in ((3, 1), (28, 2), (29, 21), (2, 28), (21, 1)): tree(c, x, z, r.randint(4, 6), 2, r.choice((LEAF, LEAF, LEAF, PINE, DYING)), .1)
     c.put(14, 1, 19, "quarantine_notice_board[facing=south]"); c.put(17, 1, 19, "military_bulletin_board[facing=south]"); c.put(12, 1, 19, "street_bench[facing=south]"); c.put(19, 1, 19, "street_bench[facing=south]")
     # three tents a side, yellow and green, every one with another household's things
     army, civil = ("military_tent_wall", "military_tent_roof"), ("quarantine_tarp", "quarantine_tarp_roof")
@@ -53,7 +53,7 @@ def camp(i):
             c.put(far - 1, 1, z0 + 1, "iv_stand[facing=south]"); c.put(far - 3, 1, z0 + 1, "transit_case[facing=south]"); c.put(far - 1, 1, z0 + 3, "medical_screen[facing=north]"); c.put(far, 1, z0 + 3, "biohazard_bin[facing=west]")
     # the mess: tarpaulin on posts, tables, a counter with nothing on it
     for x in (11, 15, 20):
-        for z in (2, 9): c.fill(x, 1, z, x, 2, z, "pier_piling[axis=y]")
+        for z in (2, 9): c.fill(x, 1, z, x, 2, z, "timber_post[axis=y]")
     c.fill(11, 3, 2, 20, 3, 9, "quarantine_tarp_roof[facing=south]"); c.fill(12, 0, 3, 19, 0, 8, "pier_timber_planks")
     for x, z in ((17, 6), (18, 6), (12, 9), (13, 3)): c.put(x, 3, z, None)
     for x in (13, 14, 15): c.put(x, 1, 3, "canteen_counter[facing=south]")

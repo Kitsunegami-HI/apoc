@@ -6,7 +6,7 @@
   },
   {
    "char": "'",
-   "block": "minecraft:soul_soil"
+   "block": "apoc_facility:town_soil"
   },
   {
    "char": "(",
@@ -247,7 +247,7 @@
   },
   {
    "char": "e",
-   "block": "minecraft:grass_block"
+   "block": "apoc_facility:town_turf"
   },
   {
    "char": "f",

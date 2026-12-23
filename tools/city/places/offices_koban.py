@@ -25,7 +25,7 @@ def places():
         O.inner(p, 1, 10, 7, 10, 1, "town_plaster_white", gaps=((6, "open"),), dado="bunker_dado_concrete")
         p.put(4, 1, 12, "office_desk[facing=north]"); p.put(5, 1, 12, "office_desk[facing=north]"); p.put(5, 2, 12, "crt_monitor[facing=north]"); p.put(4, 1, 11, "swivel_chair[facing=west]"); p.put(7, 1, 13, "folding_chair[facing=west]"); p.back(2, 2, 11, N, "briefing_board"); p.back(4, 3, 11, N, "bunker_wall_clock[state=off]")
         p.back(1, 1, 12, W, "medical_file_cabinet"); p.put(6, 1, 13, "scattered_papers[facing=east]"); p.put(3, 4, 12, f"{O.LAMP}[state=off]"); p.back(7, 1, 11, E, "fire_extinguisher"); p.put(1, 1, 13, "cctv_console[facing=east]")
-        p.stairs(7, 1, 7, W, 6, block="spruce_stairs", under="pier_timber_planks")
+        p.stairs(7, 1, 7, W, 6, block="town_wood_stairs", under="pier_timber_planks")
         p.back(7, 1, 9, E, "tall_locker_bottom"); p.back(7, 2, 9, E, "tall_locker_top"); p.back(1, 1, 9, W, "steel_footlocker"); p.put(3, 1, 9, "folding_table[facing=north]"); p.put(4, 1, 9, "folding_chair[facing=west]")
         # above: mats, bedding, the pantry
         p.fill(3, 6, 10, 7, 6, 13, "tatami[facing=south]"); O.inner(p, 3, 9, 7, 9, 7, "town_plaster_white", gaps=((5, "open"),))

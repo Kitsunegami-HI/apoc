@@ -7,7 +7,7 @@ from lib.canvas import E, N, S, W
 
 TOWNS = {"homes": 14, "shops": 4}
 TILE, TIN = "roof_tile_grey", "roof_tin_red"
-POST = "iron_bars"                  # alone it is a thin steel post
+POST = "steel_post"
 
 # a flat of one room, rows from the back wall to the front: four wide, the door in the last row
 ROOMS = {

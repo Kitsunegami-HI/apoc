@@ -94,7 +94,7 @@
   },
   {
    "char": ">",
-   "block": "minecraft:dark_oak_stairs[facing=west,half=bottom,shape=straight]"
+   "block": "apoc_facility:town_wood_stairs[facing=west,half=bottom,shape=straight]"
   },
   {
    "char": "?",
@@ -166,7 +166,7 @@
   },
   {
    "char": "Q",
-   "block": "minecraft:dark_oak_stairs[facing=east,half=bottom,shape=straight]"
+   "block": "apoc_facility:town_wood_stairs[facing=east,half=bottom,shape=straight]"
   },
   {
    "char": "R",

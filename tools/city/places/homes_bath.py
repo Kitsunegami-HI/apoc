@@ -13,7 +13,7 @@ aaaaawwaaaaa
 aaaawwwwaaaa
 aaabbwbbbaaa
 gabbbbbbbbag""".strip().split("\n")
-PAINT = {"a": "mall_cladding_blue", "w": "mall_cladding_ivory", "b": "cyan_terracotta", "g": "mall_cladding_green"}
+PAINT = {"a": "mall_cladding_ivory", "w": "town_tile_white", "b": "mall_cladding_blue", "g": "mall_cladding_green"}
 
 
 def bath(k, wall="town_plaster_white", tile=TILE, broken=False):
@@ -112,18 +112,19 @@ PPPPPPPPPPPPPPPP"""
     c.fill(1, 4, 1, 14, 4, 4, "town_roof_felt"); c.fill(1, 4, 1, 14, 4, 1, STONE)
     for x in range(1, 15): c.put(x, 5, 1, "parapet_cap[facing=north]")
     c.fill(6, 1, 3, 9, 2, 4, "tank_shell"); c.put(5, 1, 4, "pipe_valve[facing=west]"); c.put(10, 1, 4, "sump_pump[facing=south]")
-    for y in (1, 2): c.fill(12, y, 4, 13, y, 4, "stripped_dark_oak_log[axis=x]") if y == 1 else c.put(13, y, 4, "stripped_dark_oak_log[axis=x]")
+    for y in (1, 2): c.fill(12, y, 4, 13, y, 4, "pier_piling[axis=x]") if y == 1 else c.put(13, y, 4, "pier_piling[axis=x]")
     c.put(2, 1, 2, "steel_footlocker[facing=east]"); c.put(2, 1, 3, "workbench_vise[facing=east]"); c.put(7, 1, 2, "ash_scorch_decal[facing=east]")
     top = 27 if not broken else 13
     c.fill(12, 1, 2, 13, top, 3, STONE)
     for y in (9, 15, 21, 25):
         if y < top: c.fill(12, y, 2, 13, y, 3, "deck_plate")
-    if not broken: c.fill(12, top, 2, 13, top, 3, "blackstone")
+    if not broken: c.fill(12, top, 2, 13, top, 3, "reinforced_bunker_concrete")
     # the porch: a gable of its own over the doors, on two posts
     c.roof(5, 25, 10, 28, 5, "low", tile, "z", over=1, courses=2, ends=0, end="town_wood_siding")
     for x in (7, 8): c.put(x, 3, 27, "lantern_red")
     c.fill(5, 4, 26, 10, 4, 28, BOARDS)
-    for x in (5, 10): c.fill(x, 1, 28, x, 4, 28, "dark_oak_fence")
+    for x in (5, 10): c.fill(x, 1, 28, x, 4, 28, "timber_post")
+    c.big(6, 5, 29, "shop_sign_bath", S)
     for x in (5, 6, 9, 10): c.back(x, 3, 26, N, "noren")
     c.big(1, 1, 29, "bicycle", E); c.put(12, 1, 29, "street_bench[facing=south]"); c.put(13, 1, 27, "trash_bags[facing=south]"); c.put(2, 1, 27, "shrub"); c.put(14, 1, 26, "ac_outdoor_unit[facing=south]") if (14, 1, 26) not in c.cells else None
     c.put(1, 1, 27, "shrub")
@@ -134,7 +135,7 @@ PPPPPPPPPPPPPPPP"""
         for i, (x, z) in enumerate(((10, 9), (10, 10), (9, 12), (11, 9))): c.put(x, 1, z, STONE)
         c.put(10, 2, 9, STONE)
     c.creep(1, 5, 14, 15, W, 7, 2, 20); c.creep(1, 1, 14, 25, E, 6, 3, 18)
-    c.age(14, 6, 9); c.litter((0,), .04); c.grow(.5); c.tree(14, 28, 6, 2, "spruce_leaves")
+    c.age(14, 6, 9); c.litter((0,), .04); c.grow(.5); c.tree(14, 28, 6, 2, "town_leaves_pine")
     return c
 
 

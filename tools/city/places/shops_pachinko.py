@@ -46,19 +46,22 @@ def hall(seed, band="mall_cladding_red", spark="mall_cladding_yellow"):
     h.face(N, "   s  s   DD\n          DD", door="apartment_door"); h.face(N, "  s   s   s", y=8)
 
     # the hall: islands of machines back to back, a stool to each
-    a, b = ["cctv_console@N", band], ["cctv_console@S", band]
+    a, b = ["pachinko_machine[state=off]@N", band], ["pachinko_machine[state=off]@S", band]
     h.room(0, """
 .
    oo o ooo
    aaaa aaaa
    bbbb bbbb
-   o oo oo o
-
-k   o oo oo
-K  aaaa aaa
-p
+   o o  oo o
+    o  o o
+k  aaaa aaa
+K  bbbb bbb
+p   oo  o o
 q
 """, {"a": a, "b": b, "o": "bar_stool", "k": "display_showcase@E", "K": "cash_register_counter@E", "p": "display_showcase@E", "q": "paper_box_stack@E"})
+    for (x, y, z), l in list(h.cells.items()):          # one in four had its glass put in
+        if "pachinko_machine" in l.state and "half=lower" in l.state and r.random() < .25: h.put(x, y, z, l.state.replace("half=lower,", "").replace("state=off", "state=broken"))
+    h.note("closed", 3, 4, 5, 12, 5, 11)            # the tops of the islands
     h.litter(0, 9, ("scattered_papers", "broken_glass_debris", "broken_glass_debris"))
     for x, z in ((3, 6), (7, 9), (11, 6), (11, 11)): h.put(x, 5, z, "mall_ceiling_light[state=broken]" if r.random() < .5 else "mall_ceiling_light[state=off]")
     # the staff's floor
@@ -74,7 +77,7 @@ c  d # DV #
      # w  #
  p   #    #
 """, {"k": "kitchen_stove@S", "S": "kitchen_sink@S", "t": "folding_table", "b": "folding_chair@N", "L": "tall_locker_bottom@S", "B": "steel_bookshelf[condition=empty]@S",
-      "c": ["cctv_console@E", "cctv_console@E"], "d": "paper_box_stack", "p": "industrial_toolbox@N", "s": "commercial_safe@S", "D": "office_desk@S", "V": "cctv_console@S", "w": "swivel_chair@N"},
+      "c": "pachinko_machine[state=broken]@E", "d": "paper_box_stack", "p": "industrial_toolbox@N", "s": "commercial_safe@S", "D": "office_desk@S", "V": "cctv_console@S", "w": "swivel_chair@N"},
            inner="town_plaster_white")
     h.put(7, 8, 3, "tall_locker_top[facing=south]")
     h.litter(1, 6, ("scattered_papers",))
@@ -83,7 +86,7 @@ c  d # DV #
     for x in (3, 11): h.big(x, 1, 15, "bicycle", S)
     h.big(0, 1, 15, "drink_machine_red", S); h.put(8, 1, 15, "standing_board[facing=south]"); h.put(15, 1, 15, "mall_trash_bin[facing=south]")
     h.yard(7, things={(3, 1): "ac_outdoor_unit", (13, 1): "crate_stack"})
-    h.marker(7, 1, 8, chance=.25)
+    h.marker(8, 1, 8, chance=.25)
     return h
 
 

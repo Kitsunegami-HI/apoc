@@ -7,16 +7,17 @@ TOWNS = {"homes": 6, "shops": 2}
 TILE, TIN = "roof_tile_grey", "roof_tin_red"
 PAINT = "mall_cladding_red"         # vermilion after twenty summers
 STONE = "weathered_concrete"
-POST, SLIDE = "iron_bars", "quay_concrete"
+LEAF, PINE, DYING = "town_leaves", "town_leaves_pine", "town_leaves_withered"
+POST, SLIDE = "steel_post", "quay_concrete"
 
 
 def torii(c, x0, x1, z, high=6, red=True):
     """A gate: two posts, a tie beam that passes between them, a lintel that sticks out, a cap on it. Of timber once painted, or of stone."""
-    for x in (x0, x1): c.put(x, 1, z, "stone_bricks" if red else STONE)
+    for x in (x0, x1): c.put(x, 1, z, "quay_concrete" if red else STONE)
     if red:
         for x in (x0, x1): c.fill(x, 2, z, x, high, z, PAINT)
         c.fill(x0 + 1, high - 1, z, x1 - 1, high - 1, z, PAINT); c.fill(x0 - 1, high + 1, z, x1 + 1, high + 1, z, PAINT)
-        c.fill(x0 - 1, high + 2, z, x1 + 1, high + 2, z, "deepslate_tile_slab")
+        c.fill(x0 - 1, high + 2, z, x1 + 1, high + 2, z, TILE + "_slab")
     else:
         for x in (x0, x1): c.fill(x, 2, z, x, high, z, STONE + "_wall")
         for x in range(x0, x1 + 1):
@@ -26,12 +27,12 @@ def torii(c, x0, x1, z, high=6, red=True):
 
 def lantern(c, x, z):
     """A stone lantern."""
-    c.put(x, 1, z, "stone_brick_wall"); c.put(x, 2, z, "chiseled_stone_bricks"); c.put(x, 3, z, "stone_brick_slab")
+    c.put(x, 1, z, STONE + "_wall"); c.put(x, 2, z, "quay_concrete"); c.put(x, 3, z, STONE + "_slab")
 
 
 def shrine(k, gate="red", hall="town_wood_siding", tile=TILE, sunk=False):
     """A gate, a path of slabs between lanterns, a basin, a hall on stilts with its box for coins, cedars over all of it."""
-    c = Home(seed=f"shrine {k}", wall=hall, inner=hall, base=0, fence=("town_block_wall",) if k % 2 else ("stone_bricks",), earth="road_gravel_shoulder")
+    c = Home(seed=f"shrine {k}", wall=hall, inner=hall, base=0, fence=("town_block_wall",) if k % 2 else (STONE + "_wall",), earth="road_gravel_shoulder")
     g = """
 HHHHHHHHHHHHHHHH
 H              H
@@ -59,28 +60,28 @@ PPPPPPPPPPPPPPPP"""
         for y in (2, 3): c.put(x, y, 5, "shoji_screen[facing=south]")
     c.clear(7, 2, 5, 8, 3, 5); c.fill(5, 5, 2, 10, 5, 5, BOARDS);
     for x in (4, 11):
-        for z in (1, 7): c.fill(x, 2, z, x, 4, z, "dark_oak_fence")
-    for x in (6, 9): c.fill(x, 2, 7, x, 4, 7, "dark_oak_fence")
+        for z in (1, 7): c.fill(x, 2, z, x, 4, z, "timber_post")
+    for x in (6, 9): c.fill(x, 2, 7, x, 4, 7, "timber_post")
     c.back(4, 2, 2, W, "balcony_railing"); [c.back(4, 2, z, W, "balcony_railing") for z in (3, 4, 5, 6)]; [c.back(11, 2, z, E, "balcony_railing") for z in (2, 3, 4, 5, 6)]
     c.back(5, 2, 7, S, "balcony_railing"); c.back(10, 2, 7, S, "balcony_railing")
     c.fill(5, 5, 1, 10, 5, 1, BOARDS); c.fill(4, 5, 1, 4, 5, 7, BOARDS); c.fill(11, 5, 1, 11, 5, 7, BOARDS); c.fill(5, 5, 6, 10, 5, 7, BOARDS)
     c.roof(4, 1, 11, 7, 5, "half", tile, "x", over=1, courses=2)
-    c.put(6, 2, 3, "tansu[facing=south]"); c.put(9, 2, 3, "candle[candles=3]"); c.put(7, 2, 3, "low_table"); c.put(8, 2, 3, "scattered_papers[facing=south]")
+    c.put(6, 2, 3, "tansu[facing=south]"); c.put(9, 2, 3, "planter[facing=south]"); c.put(7, 2, 3, "low_table"); c.put(8, 2, 3, "scattered_papers[facing=south]")
     c.put(6, 2, 4, "floor_cushion[facing=south]");
     c.put(7, 2, 6, None); c.put(9, 2, 6, "shipping_crate[facing=south]")
     c.note("closed", 5, 6, 2, 10, 9, 6)
     # the basin under its little roof, and the rack for wooden wishes
-    c.put(12, 1, 10, "stone_brick_wall"); c.fill(12, 1, 10, 13, 1, 10, "water_cauldron[level=2]"); c.fill(12, 1, 9, 12, 2, 9, "dark_oak_fence");
-    c.fill(14, 1, 9, 14, 2, 9, "dark_oak_fence"); c.fill(12, 3, 9, 14, 3, 10, f"{tile}_slab"); c.put(14, 1, 10, "trash_bags[facing=west]")
+    c.fill(12, 1, 10, 13, 1, 10, "quay_concrete"); c.put(12, 2, 10, "moss_carpet_patch[facing=south]"); c.fill(12, 1, 9, 12, 2, 9, "timber_post");
+    c.fill(14, 1, 9, 14, 2, 9, "timber_post"); c.fill(12, 3, 9, 14, 3, 10, f"{tile}_slab"); c.put(14, 1, 10, "trash_bags[facing=west]")
     c.put(2, 1, 10, "standing_board[facing=east]"); c.fill(1, 1, 7, 1, 1, 7, "wood_debris[facing=south]")
     # stone lanterns either side of the path, one of them down
     lantern(c, 5, 10); lantern(c, 10, 10); lantern(c, 5, 12)
-    c.put(10, 1, 12, "stone_brick_wall"); c.put(11, 1, 12, "concrete_rubble[size=medium,facing=east]")
+    c.put(10, 1, 12, STONE + "_wall"); c.put(11, 1, 12, "concrete_rubble[size=medium,facing=east]")
     torii(c, 4, 11, 13, red=gate == "red")
     if sunk:
         c.crumble(11, 7, 3, 3.6); c.fall(9, 1, 13, 6, 1, .5); c.fall(8, 3, 9, 4, 2, .5)
         c.clear(9, 7, 13, 12, 8, 13); c.put(11, 6, 13, None)
-    c.tree(2, 3, 11, 3, "spruce_leaves"); c.tree(13, 4 if not sunk else 6, 12, 3, "spruce_leaves"); c.tree(2, 12, 8, 2, "dark_oak_leaves")
+    c.tree(2, 3, 11, 3, PINE); c.tree(13, 4 if not sunk else 6, 12, 3, PINE); c.tree(2, 12, 8, 2, DYING if sunk else LEAF)
     c.grow(.7, .16, 8)
     return c
 
@@ -122,15 +123,15 @@ PPPPPPPPPPPPPPPP"""
             for i, z in enumerate((8, 7, 6, 5)): c.fill(x, 1, z, x, i + 1, z, STONE); c.clear(x, i + 1, z, x, 6, z); c.put(x, i + 1, z, STONE + "_stairs[facing=north]")
         c.put(3, 1, 4, "leaf_litter[facing=south]"); c.put(5, 1, 4, "cardboard_boxes[facing=south]"); c.put(6, 1, 4, "scattered_papers[facing=east]")
     else:               # a climbing frame
-        for x in (3, 5, 7):
-            for z in (2, 4, 6): c.fill(x, 1, z, x, 4 if x == z + 1 else 3, z, POST)
         for x in range(3, 8):
             for z in range(2, 7):
-                if (x % 2 or z % 2 == 0) and (x, 3, z) not in c.cells or (x, z) == (5, 4): c.put(x, 3, z, "metal_catwalk") if (x + z) % 3 else None
-        c.ladder(4, 1, 7, 3, N)
+                if x % 2 and not z % 2: c.fill(x, 1, z, x, 4 if (x, z) == (5, 4) else 3, z, POST)
+                elif x % 2 or not z % 2: c.put(x, 3, z, POST + ("[axis=z]" if x % 2 else "[axis=x]"))
+                elif (x, z) != (6, 3): c.put(x, 3, z, "metal_catwalk")
+        c.ladder(3, 1, 7, 3, N)
     # swings: a beam on two frames, one seat hangs by a single chain
-    for x in (9, 14): c.fill(x, 1, 8, x, 3, 8, POST)
-    c.fill(9, 4, 8, 14, 4, 8, "pier_timber_slab")
+    for x in (9, 14): c.fill(x, 1, 8, x, 4, 8, POST)
+    c.fill(10, 4, 8, 13, 4, 8, POST + "[axis=x]")
     for x in (10, 13): c.fill(x, 2, 8, x, 3, 8, "chain[axis=y]"); c.put(x, 1, 8, "pier_timber_slab[type=top]")
     c.put(11, 3, 8, "chain[axis=y]"); c.put(11, 1, 9, "wood_debris[facing=east]")
     # the slide, up from the back
@@ -143,11 +144,11 @@ PPPPPPPPPPPPPPPP"""
     # drainpipes to crawl through, and a sandpit in a kerb
     for z in (11, 12): c.fill(11, 1, z, 13, 1, z, "pipe_large[axis=x]")
     c.fill(11, 2, 11, 13, 2, 11, "pipe_large[axis=x]") if k % 2 else None
-    c.fill(5, 0, 10, 9, 0, 13, "sidewalk_paver"); c.fill(6, 0, 11, 8, 0, 12, "gravel"); c.put(7, 1, 11, "traffic_cone") if camp else c.put(8, 1, 12, weed(q))
+    c.fill(5, 0, 10, 9, 0, 13, "sidewalk_paver"); c.fill(6, 0, 11, 8, 0, 12, "town_soil"); c.put(7, 1, 11, "traffic_cone") if camp else c.put(8, 1, 12, weed(q))
     c.put(5, 1, 9, "street_bench[facing=south]"); c.put(8, 1, 9, "street_bench[facing=south]"); c.put(4, 1, 13, "standing_board[facing=south]")
     if camp:
         c.put(2, 1, 4, "sleeping_bag[facing=east]"); c.put(8, 1, 6, "field_stove[facing=south,state=off]"); c.put(9, 1, 6, "ration_box"); c.put(9, 1, 7, "crate_stack")
-    c.tree(14, 13, 7, 3, "dark_oak_leaves"); c.tree(1, 8, 8, 3, "dark_oak_leaves"); c.tree(1, 1, 7, 2, "spruce_leaves")
+    c.tree(14, 13, 7, 3, LEAF); c.tree(1, 8, 8, 3, LEAF if hill else DYING); c.tree(1, 1, 7, 2, PINE)
     for x in range(1, 15):
         if x not in range(4, 11) and (x, 2, 14) not in c.cells and (x, 1, 14) in c.cells and q.random() < .35: c.put(x, 2, 14, c.hedge)
     c.age(4); c.grow(.65, .2, 8)

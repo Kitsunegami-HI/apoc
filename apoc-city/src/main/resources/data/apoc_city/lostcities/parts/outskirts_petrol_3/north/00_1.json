@@ -1,5 +1,5 @@
 {"xsize": 16, "zsize": 16, "meta": [{"key": "dontconnect", "boolean": true}],
  "slices": [
-  ["                ", "                ", "                ", " ḧḧḧḧḧḧḧḧḧḧḧ    ", " ḧssssssssss    ", " ḧsssssssssss s ", " ḧsssssssssssss ", " ḧssssssssssssss", " ḧssssssssssssss", " ḧssssssssssssss", " ḧssssssssssssss", " ḧḧḧḧḧḧḧḧḧḧḧḧḧḧḧ", "                ", "                ", "                ", "                "],
-  ["                ", "                ", "                ", " 333333333333   ", " 3sssssssssss   ", " 3ssssssssssss  ", " 3ssssssssssss  ", " 3ssssssssssssss", " 3ssssssssssssss", " 3ssssssssssssss", " 3ssssssssssssss", " 333333333333333", "                ", "                ", "                ", "                "]
+  ["                ", "                ", "                ", " ḨḨḨḨḨḨḨḨḨḨḨ    ", " Ḩtttttttttt    ", " Ḩttttttttttt t ", " Ḩttttttttttttt ", " Ḩtttttttttttttt", " Ḩtttttttttttttt", " Ḩtttttttttttttt", " Ḩtttttttttttttt", " ḨḨḨḨḨḨḨḨḨḨḨḨḨḨḨ", "                ", "                ", "                ", "                "],
+  ["                ", "                ", "                ", " 333333333333   ", " 3ttttttttttt   ", " 3tttttttttttt  ", " 3tttttttttttt  ", " 3tttttttttttttt", " 3tttttttttttttt", " 3tttttttttttttt", " 3tttttttttttttt", " 333333333333333", "                ", "                ", "                ", "                "]
  ]}

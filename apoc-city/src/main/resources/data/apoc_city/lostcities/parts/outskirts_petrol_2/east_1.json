@@ -1,5 +1,5 @@
 {"xsize": 16, "zsize": 16, "meta": [{"key": "dontconnect", "boolean": true}],
  "slices": [
-  ["                ", "                ", "        oooooo  ", "        osssso  ", "        osssso  ", "        osssso  ", "        osssso  ", " ý      osssso  ", " ssssss osssso  ", " ssssss osssso  ", " ssssss osssso  ", " ssssss osssso  ", " ssssss osss    ", " ssssss oooo    ", " ssssss         ", " ssssss         "],
-  ["                ", "                ", "        ,,,,,,  ", "        ,ssss,  ", "        ,ssss,  ", "        ,ssss,  ", "        ,ssss,  ", "        ,ssss,  ", " t    u ,ssss,  ", " t    u ,ssss,  ", " t    u ,ssss,  ", " t    u ,ssss,  ", " t    u ,sss    ", " t    u ,,,,    ", " t    u         ", " t    u         "]
+  ["                ", "                ", "        pppppp  ", "        pttttp  ", "        pttttp  ", "        pttttp  ", "        pttttp  ", " þ      pttttp  ", " tttttt pttttp  ", " tttttt pttttp  ", " tttttt pttttp  ", " tttttt pttttp  ", " tttttt pttt    ", " tttttt ppp     ", " tttttt         ", " tttttt         "],
+  ["                ", "                ", "        ,,,,,,  ", "        ,tttt,  ", "        ,tttt,  ", "        ,tttt,  ", "        ,tttt,  ", "        ,tttt,  ", " u    v ,tttt,  ", " u    v ,tttt,  ", " u    v ,tttt,  ", " u    v ,ttt ,  ", " u    v ,tt     ", " u    v ,,,,    ", " u    v         ", " u    v         "]
  ]}

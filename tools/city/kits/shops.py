@@ -18,6 +18,7 @@ PANES = {
 HUNG = {
     "n": "noren", "x": "window_box_ac", "v": "wall_vent", "d": "downpipe", "e": "electric_meter", "g": "gas_meter", "m": "mailbox_bank",
     "c": "cornice", "i": "concrete_pilaster", "!": "balcony_railing", "L": "caged_ladder", "u": "exhaust_fan[state=off]", "k": "security_camera[state=broken]",
+    "p": "barber_pole[state=off]",
 }
 FATE = ((4, "whole"), (5, "broken"), (2, "boarded"))
 
@@ -26,8 +27,7 @@ def lines(art):
     return [l.rstrip("\n") for l in art.strip("\n").split("\n")]
 
 
-CHARRED = "coal_block"           # there is no burnt timber of ours yet
-SOOTY = "mud"
+CHARRED = "burnt_siding"
 
 
 class House(Canvas):
@@ -92,7 +92,7 @@ class House(Canvas):
 
     def hang(self, side, art, level=0, y=None, out=1, more=None):
         """Draws what is fixed to a wall, one cell out: `a` awning, `_` the slab of a balcony, `[` its railing, `(` its panels, `^` a low roof
-        of tiles, `t` one of tin, `l` a lantern, and see HUNG."""
+        of tiles, `t` one of tin, `l` a lantern, `p` a barber's pole, and see HUNG."""
         at, rows, y = self._side(side, out), lines(art), y or self.floors[level] + 1
         for i, row in enumerate(rows):
             h = y + len(rows) - 1 - i
@@ -148,7 +148,7 @@ class House(Canvas):
         for wall in dict.fromkeys((self.wall, self.sides)):
             if self.aged(wall) != wall: self.wear(0, 1, self.back_, self.w - 1, self.floors[-1] + 3, self.front, wall, self.aged(wall), spots, size)
 
-    def char(self, ash=10):
+    def char(self, ash=10, reach=1.45):
         """After a fire: no glass, soot on the floors, and the timber black round every opening and up from it, where the flames came out."""
         holes = [c for c, l in self.cells.items() if B.short(l.state) in ("window_sliding", "window_ribbon", "window_frosted", "shopfront_glass", "shoji_screen", "noren")]
         for c in holes: self.put(*c, None)
@@ -157,8 +157,19 @@ class House(Canvas):
         for (x, y, z), l in list(self.cells.items()):
             if B.short(l.state) not in (self.wall, self.sides, "pier_timber_planks") or not y or not out(x, z): continue
             far = min(((abs(x - a) + abs(z - c)) * 1.15 + (y - b) * .5 if y >= b else abs(x - a) + abs(z - c) + (b - y) * 1.6 for a, b, c in holes), default=9) + self.rng.uniform(-.35, .5)
-            if far < 1.45: self.put(x, y, z, CHARRED if far < 1.2 else SOOTY)
+            if far < reach: self.put(x, y, z, CHARRED)
         for level in range(len(self.floors) - 1): self.litter(level, ash, ("ash_scorch_decal", "ash_scorch_decal", "wood_debris", "roof_debris"))
+
+    def frame(self):
+        """What the fire left of a wall where it is one block wide between two holes: the bare posts and beams of the house."""
+        thin, on = {}, lambda *c: self.name(*c) in (CHARRED, "burnt_beam")
+        for (x, y, z), l in self.cells.items():
+            if B.short(l.state) != CHARRED or not (z in (self.back_, self.front) or x in (0, self.w - 1)): continue
+            dx, dz = (1, 0) if z in (self.back_, self.front) else (0, 1)
+            beside, over = [(x + dx * k, y, z + dz * k) in self.cells for k in (-1, 1)], [(x, y + k, z) in self.cells for k in (-1, 1)]
+            if not any(beside) and over[0] and on(x, y - 1, z) | (y == 1): thin[x, y, z] = "y"
+            elif not any(over) and all(beside): thin[x, y, z] = "x" if dx else "z"
+        for c, axis in thin.items(): self.put(*c, f"burnt_beam[axis={axis}]")
 
     # ---- the inside -----------------------------------------------------------------------------------------------------------------
     def room(self, level, art, things=None, inner=None, x=1, z=None):
@@ -184,7 +195,7 @@ class House(Canvas):
                     way = {"N": N, "E": E, "S": S, "W": W, "?": self.rng.choice(B.SIDES), "": None}[way] or self.from_wall(cx, h, cz)
                     short = name.split("[")[0]
                     if short in B.BIG: self.big(cx, h, cz, name, way); h += B.BIG[short][1]
-                    else: self.put(cx, h, cz, B.facing(name, way)); h += 1
+                    else: self.put(cx, h, cz, B.facing(name, way)); h += 2 if short in B.TALL else 1
 
     def from_wall(self, x, y, z):
         """The way a thing looks that stands with its back to the nearest wall."""
@@ -209,7 +220,7 @@ class House(Canvas):
     def mats(self, level, x0, z0, x1, z1, way=S):
         self.fill(x0, self.floors[level], z0, x1, self.floors[level], z1, f"tatami[facing={way}]")
 
-    def up(self, level, x, z, toward=N, block="dark_oak_stairs", under="pier_timber_planks", wide=1):
+    def up(self, level, x, z, toward=N, block="town_wood_stairs", under="pier_timber_planks", wide=1):
         """The flight from this storey to the next, straight, starting at (x, z)."""
         n = self.floors[level + 1] - self.floors[level]
         self.stairs(x, self.floors[level] + 1, z, toward, n, wide, block, under if level == 0 else None)

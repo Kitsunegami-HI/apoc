@@ -20,7 +20,7 @@ def ironmonger(seed, wall="town_corrugated_rust", tile="roof_tin_red"):
  ..=%%=
  ..=%%=""")
     h.fill(0, 5, 14, 7, 5, 14, "mall_cladding_yellow" if seed % 2 else "mall_cladding_green")
-    h.hang(S, "x      v", y=9); h.hang(S, "     k", y=5)
+    h.hang(S, "x      v", y=9); h.hang(S, "     k", y=5); h.sign(2, 5, "ironmonger")
     h.face(N, "    fD\n     D", door="apartment_door"); h.face(N, "   ff", y=8)
     h.room(0, """
   w  t

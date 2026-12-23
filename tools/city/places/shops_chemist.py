@@ -84,7 +84,8 @@ def greengrocer(seed, wall="town_wood_siding", tile="roof_tin_red"):
     if seed % 3 == 1: h.face(S, "    ==\n    ==\n    ==")
     h.hang(S, "tttttttt", y=4); h.hang(S, "  !!!!", y=6)
     h.fill(0, 4, 15, 7, 4, 15, f"{tile}_slab")
-    for x in (0, 7): h.fill(x, 1, 15, x, 3, 15, "utility_pole"); h.put(x, 4, 15, "pier_timber_slab")
+    h.sign(2, 5, "greengrocer")
+    for x in (0, 7): h.fill(x, 1, 15, x, 3, 15, "timber_post"); h.put(x, 4, 15, "pier_timber_slab")
     h.face(N, " s DD\n   DD", door="apartment_door"); h.face(N, "  s", y=7)
     h.room(0, """
 C

@@ -667,7 +667,7 @@
   },
   {
    "char": "ô",
-   "block": "apoc_facility:vending_machine[facing=west,state=broken]"
+   "block": "apoc_facility:vending_machine[facing=west,half=lower,state=broken]"
   },
   {
    "char": "õ",
@@ -691,90 +691,94 @@
   },
   {
    "char": "ú",
-   "block": "apoc_facility:window_sliding[condition=boarded,facing=east]"
+   "block": "apoc_facility:vending_machine[facing=west,half=upper,state=broken]"
   },
   {
    "char": "û",
-   "block": "apoc_facility:concrete_rubble[facing=south,size=large]"
+   "block": "apoc_facility:window_sliding[condition=boarded,facing=east]"
   },
   {
    "char": "ü",
-   "block": "apoc_facility:concrete_rubble[facing=south,size=medium]"
+   "block": "apoc_facility:concrete_rubble[facing=south,size=large]"
   },
   {
    "char": "ý",
-   "block": "apoc_facility:mall_cladding_green"
+   "block": "apoc_facility:concrete_rubble[facing=south,size=medium]"
   },
   {
    "char": "þ",
-   "block": "apoc_facility:folding_table[facing=north]"
+   "block": "apoc_facility:mall_cladding_green"
   },
   {
    "char": "ÿ",
-   "block": "apoc_facility:planter[facing=east]"
+   "block": "apoc_facility:folding_table[facing=north]"
   },
   {
    "char": "Ḁ",
-   "block": "apoc_facility:customs_file_cabinet[facing=west]"
+   "block": "apoc_facility:planter[facing=east]"
   },
   {
    "char": "ḁ",
-   "block": "apoc_facility:rebar_burst[facing=south]"
+   "block": "apoc_facility:customs_file_cabinet[facing=west]"
   },
   {
    "char": "Ḃ",
-   "block": "apoc_facility:rebar_burst[facing=north]"
+   "block": "apoc_facility:rebar_burst[facing=south]"
   },
   {
    "char": "ḃ",
-   "block": "apoc_facility:rebar_burst[facing=west]"
+   "block": "apoc_facility:rebar_burst[facing=north]"
   },
   {
    "char": "Ḅ",
-   "block": "apoc_facility:rebar_burst[facing=east]"
+   "block": "apoc_facility:rebar_burst[facing=west]"
   },
   {
    "char": "ḅ",
-   "block": "apoc_facility:concrete_rubble[facing=west,size=small]"
+   "block": "apoc_facility:rebar_burst[facing=east]"
   },
   {
    "char": "Ḇ",
-   "block": "apoc_facility:concrete_rubble[facing=north,size=small]"
+   "block": "apoc_facility:concrete_rubble[facing=west,size=small]"
   },
   {
    "char": "ḇ",
-   "block": "apoc_facility:concrete_rubble[facing=west,size=large]"
+   "block": "apoc_facility:concrete_rubble[facing=north,size=small]"
   },
   {
    "char": "Ḉ",
-   "block": "apoc_facility:medical_file_cabinet[facing=west]"
+   "block": "apoc_facility:concrete_rubble[facing=west,size=large]"
   },
   {
    "char": "ḉ",
-   "block": "apoc_facility:concrete_rubble[facing=west,size=medium]"
+   "block": "apoc_facility:medical_file_cabinet[facing=west]"
   },
   {
    "char": "Ḋ",
-   "block": "apoc_facility:concrete_rubble[facing=east,size=medium]"
+   "block": "apoc_facility:concrete_rubble[facing=west,size=medium]"
   },
   {
    "char": "ḋ",
-   "block": "apoc_facility:mall_cladding_yellow"
+   "block": "apoc_facility:concrete_rubble[facing=east,size=medium]"
   },
   {
    "char": "Ḍ",
-   "block": "apoc_facility:wood_debris[facing=west]"
+   "block": "apoc_facility:mall_cladding_yellow"
   },
   {
    "char": "ḍ",
-   "block": "apoc_facility:sandbag[facing=south,layers=3]"
+   "block": "apoc_facility:wood_debris[facing=west]"
   },
   {
    "char": "Ḏ",
-   "block": "apoc_facility:sandbag[facing=south,layers=2]"
+   "block": "apoc_facility:sandbag[facing=south,layers=3]"
   },
   {
    "char": "ḏ",
+   "block": "apoc_facility:sandbag[facing=south,layers=2]"
+  },
+  {
+   "char": "Ḑ",
    "block": "apoc_facility:mall_cladding_red"
   }
  ]

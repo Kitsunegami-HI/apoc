@@ -1,6 +1,6 @@
 """What stood by the road between two towns: a drivers' diner with a tin roof, a bus stop with its shelter, a kiosk and the last bus.
 Out in the country they stand by a road that is no longer there (SCATTERED); at the edge of a town, by one that is."""
-from kits.outskirts import SOIL, flip, green, holes, lean, litter, patch, tree, yard
+from kits.outskirts import SOIL, TURF, flip, green, holes, lean, litter, patch, tree, yard
 from lib.canvas import E, N, S, W, Canvas, Place
 
 TOWNS = {"edge": 3}
@@ -11,11 +11,11 @@ def road(c, z0, z1):
     """A strip of asphalt from side to side, breaking up at its edges."""
     yard(c, 0, z0, 15, z1, "asphalt_road", grass=0, dirt=.02, cracks=.35)
     for x in range(16):
-        if c.rng.random() < .35: c.put(x, 0, z0, c.rng.choice(("road_gravel_shoulder", "grass_block")))
+        if c.rng.random() < .35: c.put(x, 0, z0, c.rng.choice(("road_gravel_shoulder", TURF)))
 
 
 def diner(c, i):
-    yard(c, 0, 0, 15, 15, grass=.22, dirt=.1); road(c, 10, 14)
+    yard(c, 0, 0, 15, 15, grass=.42, dirt=.12); road(c, 10, 14)
     wall = ("town_plaster_white", "town_wood_siding")[i]
     # one long room, the kitchen behind its counter, a store and the lavatory at the east end
     c.fill(1, 0, 1, 13, 0, 8, "mall_terrazzo_tile"); c.ring(1, 1, 13, 8, 1, 4, wall); c.fill(10, 1, 2, 10, 4, 7, wall); c.fill(10, 0, 2, 13, 0, 7, "weathered_concrete")
@@ -37,11 +37,11 @@ def diner(c, i):
 
 
 def bus_stop(c, i):
-    yard(c, 0, 0, 15, 15, grass=.26, dirt=.12); road(c, 9, 13)
+    yard(c, 0, 0, 15, 15, grass=.45, dirt=.14); road(c, 9, 13)
     # the shelter: tin on posts, boards behind, a bench along them
     c.fill(2, 0, 5, 8, 0, 8, "weathered_concrete"); c.fill(2, 1, 5, 8, 3, 5, "town_wood_siding"); c.fill(2, 1, 6, 2, 3, 6, "town_wood_siding"); c.fill(8, 1, 6, 8, 3, 6, "town_wood_siding"); c.put(5, 2, 5, None)
     c.fill(1, 4, 4, 9, 4, 8, "roof_tin_red_slab[type=bottom]")
-    for x in (2, 8): c.fill(x, 1, 8, x, 3, 8, "pier_piling[axis=y]")
+    for x in (2, 8): c.fill(x, 1, 8, x, 3, 8, "timber_post[axis=y]")
     for x in range(3, 7): c.put(x, 1, 6, "bus_shelter_seat[facing=south]")
     c.put(7, 1, 6, "cardboard_boxes[facing=south]"); c.put(9, 1, 8, "bus_stop_sign[facing=south]"); c.put(1, 1, 8, "post_box[facing=south]")
     # a kiosk for tickets and tobacco
@@ -49,7 +49,7 @@ def bus_stop(c, i):
     c.fill(12, 2, 7, 13, 2, 7, None); c.back(12, 1, 6, S, "cash_register_counter"); c.back(13, 1, 4, N, "tansu"); c.back(13, 1, 6, S, "magazine_rack"); c.put(12, 1, 4, "floor_cushion[facing=south]"); c.big(10, 1, 8, "drink_machine_blue", S)
     # the last one, and the wait for it
     c.big(3, 1, 10, "bus_wreck", (E, W)[i]); c.put(13, 1, 10, "traffic_cone"); c.put(12, 1, 12, "crate_stack"); c.big(0, 1, 3, "bicycle", S); c.put(9, 1, 5, "trash_bags[facing=west]"); c.put(4, 1, 7, "leaf_litter[facing=south]")
-    tree(c, 5, 2, 6, 2, "oak_leaves", .1); c.put(13, 1, 14, "road_sign[kind=speed,facing=south]")
+    tree(c, 5, 2, 6, 2, "town_leaves_withered" if i else "town_leaves", .1); c.put(13, 1, 14, "road_sign[kind=speed,facing=south]")
     return None
 
 

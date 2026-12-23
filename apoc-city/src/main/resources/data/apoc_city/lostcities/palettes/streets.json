@@ -2948,7 +2948,7 @@
   },
   {
    "char": "丿",
-   "block": "apoc_facility:pier_piling[axis=y]"
+   "block": "apoc_facility:timber_post[axis=y]"
   },
   {
    "char": "乀",
@@ -3870,11 +3870,11 @@
   },
   {
    "char": "仏",
-   "block": "minecraft:soul_soil"
+   "block": "apoc_facility:town_soil"
   },
   {
    "char": "仐",
-   "block": "minecraft:grass_block"
+   "block": "apoc_facility:town_turf"
   },
   {
    "char": "仑",
@@ -3986,166 +3986,414 @@
   },
   {
    "char": "们",
-   "block": "minecraft:gravel"
+   "block": "apoc_facility:town_trunk[axis=y]"
   },
   {
    "char": "仭",
-   "block": "apoc_facility:pier_timber_slab[type=top]"
+   "block": "apoc_facility:steel_post[axis=y]"
   },
   {
    "char": "仮",
-   "block": "apoc_facility:pier_timber_slab[type=bottom]"
+   "block": "apoc_facility:pier_timber_slab[type=top]"
   },
   {
    "char": "仯",
-   "block": "apoc_facility:quay_concrete_stairs[facing=north,half=bottom,shape=straight]"
+   "block": "apoc_facility:pier_timber_slab[type=bottom]"
   },
   {
    "char": "仰",
-   "block": "minecraft:chain[axis=y]"
+   "block": "apoc_facility:quay_concrete_stairs[facing=north,half=bottom,shape=straight]"
   },
   {
    "char": "仱",
-   "block": "minecraft:oak_leaves[persistent=true]"
+   "block": "minecraft:chain[axis=y]"
   },
   {
    "char": "仲",
-   "block": "apoc_facility:pier_piling[axis=x]"
+   "block": "apoc_facility:town_leaves"
   },
   {
    "char": "仳",
-   "block": "apoc_facility:quay_concrete"
+   "block": "apoc_facility:steel_post[axis=x]"
   },
   {
    "char": "仴",
-   "block": "minecraft:cobblestone_wall[east=low,north=low,south=none,up=true,west=none]"
+   "block": "apoc_facility:quay_concrete"
   },
   {
    "char": "仵",
-   "block": "minecraft:cobblestone_wall[east=none,north=none,south=none,up=true,west=none]"
-  },
-  {
-   "char": "件",
-   "block": "minecraft:polished_blackstone"
-  },
-  {
-   "char": "价",
    "block": "apoc_facility:tansu[facing=south]"
   },
   {
-   "char": "仸",
+   "char": "件",
    "block": "apoc_facility:floor_cushion[facing=south]"
   },
   {
-   "char": "仹",
-   "block": "minecraft:chiseled_stone_bricks"
-  },
-  {
-   "char": "仺",
+   "char": "价",
    "block": "apoc_facility:mall_cladding_red"
   },
   {
-   "char": "任",
-   "block": "minecraft:stone_brick_slab[type=bottom]"
+   "char": "仸",
+   "block": "apoc_facility:weathered_concrete_slab[type=bottom]"
   },
   {
-   "char": "仼",
+   "char": "仹",
    "block": "apoc_facility:roof_tile_grey_stairs[facing=south,half=bottom,shape=straight]"
   },
   {
-   "char": "份",
+   "char": "仺",
    "block": "apoc_facility:roof_tile_grey_stairs[facing=north,half=bottom,shape=straight]"
   },
   {
+   "char": "任",
+   "block": "apoc_facility:town_leaves_pine"
+  },
+  {
+   "char": "仼",
+   "block": "apoc_facility:town_trunk[axis=z]"
+  },
+  {
+   "char": "份",
+   "block": "apoc_facility:town_trunk[axis=x]"
+  },
+  {
    "char": "仾",
-   "block": "minecraft:dark_oak_leaves[persistent=true]"
-  },
-  {
-   "char": "仿",
-   "block": "minecraft:polished_blackstone_slab[type=bottom]"
-  },
-  {
-   "char": "伀",
    "block": "apoc_facility:pier_timber_planks"
   },
   {
+   "char": "仿",
+   "block": "apoc_facility:army_truck[facing=south,part=56]"
+  },
+  {
+   "char": "伀",
+   "block": "apoc_facility:army_truck[facing=south,part=55]"
+  },
+  {
    "char": "企",
-   "block": "apoc_facility:military_tent_wall[facing=north,open=false]"
+   "block": "apoc_facility:army_truck[facing=south,part=54]"
   },
   {
    "char": "伂",
-   "block": "apoc_facility:transit_case[facing=east]"
+   "block": "apoc_facility:military_tent_wall[facing=north,open=false]"
   },
   {
    "char": "伃",
-   "block": "apoc_facility:military_tent_wall[facing=west,open=false]"
+   "block": "apoc_facility:army_truck[facing=south,part=47]"
   },
   {
    "char": "伄",
-   "block": "apoc_facility:bunk_bed_frame[facing=south]"
+   "block": "apoc_facility:army_truck[facing=south,part=46]"
   },
   {
    "char": "伅",
-   "block": "apoc_facility:ration_box[facing=south]"
+   "block": "apoc_facility:army_truck[facing=south,part=45]"
   },
   {
    "char": "伆",
-   "block": "apoc_facility:steel_footlocker[facing=south]"
+   "block": "apoc_facility:transit_case[facing=east]"
   },
   {
    "char": "伇",
-   "block": "apoc_facility:military_tent_wall[facing=east,open=false]"
+   "block": "apoc_facility:military_tent_wall[facing=west,open=false]"
   },
   {
    "char": "伈",
-   "block": "apoc_facility:folding_chair[facing=west]"
+   "block": "apoc_facility:bunk_bed_frame[facing=south]"
   },
   {
    "char": "伉",
-   "block": "apoc_facility:military_tent_wall[facing=south,open=false]"
+   "block": "apoc_facility:ration_box[facing=south]"
   },
   {
    "char": "伊",
-   "block": "apoc_facility:fuel_jerrycan[facing=south]"
+   "block": "apoc_facility:steel_footlocker[facing=south]"
   },
   {
    "char": "伋",
-   "block": "apoc_facility:field_generator[facing=south,state=broken]"
+   "block": "apoc_facility:military_tent_wall[facing=east,open=false]"
   },
   {
    "char": "伌",
-   "block": "apoc_facility:body_bag[facing=south]"
+   "block": "apoc_facility:army_truck[facing=south,part=38]"
   },
   {
    "char": "伍",
-   "block": "apoc_facility:razor_wire[facing=east]"
+   "block": "apoc_facility:army_truck[facing=south,part=37]"
   },
   {
    "char": "伎",
-   "block": "apoc_facility:sandbag[damaged=false,facing=east,layers=3]"
+   "block": "apoc_facility:army_truck[facing=south,part=36]"
   },
   {
    "char": "伏",
-   "block": "apoc_facility:sandbag[damaged=false,facing=south,layers=3]"
+   "block": "apoc_facility:army_truck[facing=south,part=29]"
   },
   {
    "char": "伐",
-   "block": "apoc_facility:razor_wire[facing=south]"
+   "block": "apoc_facility:army_truck[facing=south,part=28]"
   },
   {
    "char": "休",
-   "block": "apoc_facility:military_tent_roof[facing=south]"
+   "block": "apoc_facility:army_truck[facing=south,part=27]"
   },
   {
    "char": "伒",
-   "block": "apoc_facility:street_bench[facing=east]"
+   "block": "apoc_facility:folding_chair[facing=west]"
   },
   {
    "char": "伓",
-   "block": "apoc_facility:street_lamp_head[facing=west]"
+   "block": "apoc_facility:army_truck[facing=south,part=20]"
   },
   {
    "char": "伔",
+   "block": "apoc_facility:army_truck[facing=south,part=19]"
+  },
+  {
+   "char": "伕",
+   "block": "apoc_facility:army_truck[facing=south,part=18]"
+  },
+  {
+   "char": "伖",
+   "block": "apoc_facility:military_tent_wall[facing=south,open=false]"
+  },
+  {
+   "char": "众",
+   "block": "apoc_facility:army_truck[facing=south,part=11]"
+  },
+  {
+   "char": "优",
+   "block": "apoc_facility:army_truck[facing=south,part=10]"
+  },
+  {
+   "char": "伙",
+   "block": "apoc_facility:army_truck[facing=south,part=9]"
+  },
+  {
+   "char": "会",
+   "block": "apoc_facility:army_truck[facing=south,part=2]"
+  },
+  {
+   "char": "伛",
+   "block": "apoc_facility:army_truck[facing=south,part=1]"
+  },
+  {
+   "char": "伜",
+   "block": "apoc_facility:army_truck[facing=south,part=0]"
+  },
+  {
+   "char": "伝",
+   "block": "apoc_facility:fuel_jerrycan[facing=south]"
+  },
+  {
+   "char": "伞",
+   "block": "apoc_facility:field_generator[facing=south,state=broken]"
+  },
+  {
+   "char": "伟",
+   "block": "apoc_facility:body_bag[facing=south]"
+  },
+  {
+   "char": "传",
+   "block": "apoc_facility:razor_wire[facing=east]"
+  },
+  {
+   "char": "伡",
+   "block": "apoc_facility:sandbag[damaged=true,facing=east,layers=3]"
+  },
+  {
+   "char": "伢",
+   "block": "apoc_facility:sandbag[damaged=false,facing=east,layers=3]"
+  },
+  {
+   "char": "伣",
+   "block": "apoc_facility:sandbag[damaged=false,facing=south,layers=3]"
+  },
+  {
+   "char": "伤",
+   "block": "apoc_facility:razor_wire[facing=south]"
+  },
+  {
+   "char": "伥",
+   "block": "apoc_facility:army_truck[facing=south,part=59]"
+  },
+  {
+   "char": "伦",
+   "block": "apoc_facility:army_truck[facing=south,part=58]"
+  },
+  {
+   "char": "伧",
+   "block": "apoc_facility:army_truck[facing=south,part=57]"
+  },
+  {
+   "char": "伨",
+   "block": "apoc_facility:army_truck[facing=south,part=50]"
+  },
+  {
+   "char": "伩",
+   "block": "apoc_facility:army_truck[facing=south,part=49]"
+  },
+  {
+   "char": "伪",
+   "block": "apoc_facility:army_truck[facing=south,part=48]"
+  },
+  {
+   "char": "伫",
+   "block": "apoc_facility:army_truck[facing=south,part=41]"
+  },
+  {
+   "char": "伬",
+   "block": "apoc_facility:army_truck[facing=south,part=40]"
+  },
+  {
+   "char": "伭",
+   "block": "apoc_facility:army_truck[facing=south,part=39]"
+  },
+  {
+   "char": "伮",
+   "block": "apoc_facility:army_truck[facing=south,part=32]"
+  },
+  {
+   "char": "伯",
+   "block": "apoc_facility:army_truck[facing=south,part=31]"
+  },
+  {
+   "char": "估",
+   "block": "apoc_facility:army_truck[facing=south,part=30]"
+  },
+  {
+   "char": "伱",
+   "block": "apoc_facility:army_truck[facing=south,part=23]"
+  },
+  {
+   "char": "伲",
+   "block": "apoc_facility:army_truck[facing=south,part=22]"
+  },
+  {
+   "char": "伳",
+   "block": "apoc_facility:army_truck[facing=south,part=21]"
+  },
+  {
+   "char": "伴",
+   "block": "apoc_facility:army_truck[facing=south,part=14]"
+  },
+  {
+   "char": "伵",
+   "block": "apoc_facility:army_truck[facing=south,part=13]"
+  },
+  {
+   "char": "伶",
+   "block": "apoc_facility:army_truck[facing=south,part=12]"
+  },
+  {
+   "char": "伷",
+   "block": "apoc_facility:army_truck[facing=south,part=5]"
+  },
+  {
+   "char": "伸",
+   "block": "apoc_facility:army_truck[facing=south,part=4]"
+  },
+  {
+   "char": "伹",
+   "block": "apoc_facility:army_truck[facing=south,part=3]"
+  },
+  {
+   "char": "伺",
+   "block": "apoc_facility:army_truck[facing=south,part=62]"
+  },
+  {
+   "char": "伻",
+   "block": "apoc_facility:army_truck[facing=south,part=61]"
+  },
+  {
+   "char": "似",
+   "block": "apoc_facility:army_truck[facing=south,part=60]"
+  },
+  {
+   "char": "伽",
+   "block": "apoc_facility:military_tent_roof[facing=south]"
+  },
+  {
+   "char": "伾",
+   "block": "apoc_facility:army_truck[facing=south,part=53]"
+  },
+  {
+   "char": "伿",
+   "block": "apoc_facility:army_truck[facing=south,part=52]"
+  },
+  {
+   "char": "佀",
+   "block": "apoc_facility:army_truck[facing=south,part=51]"
+  },
+  {
+   "char": "佁",
+   "block": "apoc_facility:army_truck[facing=south,part=44]"
+  },
+  {
+   "char": "佂",
+   "block": "apoc_facility:army_truck[facing=south,part=43]"
+  },
+  {
+   "char": "佃",
+   "block": "apoc_facility:army_truck[facing=south,part=42]"
+  },
+  {
+   "char": "佄",
+   "block": "apoc_facility:army_truck[facing=south,part=35]"
+  },
+  {
+   "char": "佅",
+   "block": "apoc_facility:army_truck[facing=south,part=34]"
+  },
+  {
+   "char": "但",
+   "block": "apoc_facility:army_truck[facing=south,part=33]"
+  },
+  {
+   "char": "佇",
+   "block": "apoc_facility:army_truck[facing=south,part=26]"
+  },
+  {
+   "char": "佈",
+   "block": "apoc_facility:army_truck[facing=south,part=25]"
+  },
+  {
+   "char": "佉",
+   "block": "apoc_facility:army_truck[facing=south,part=24]"
+  },
+  {
+   "char": "佊",
+   "block": "apoc_facility:army_truck[facing=south,part=17]"
+  },
+  {
+   "char": "佋",
+   "block": "apoc_facility:army_truck[facing=south,part=16]"
+  },
+  {
+   "char": "佌",
+   "block": "apoc_facility:army_truck[facing=south,part=15]"
+  },
+  {
+   "char": "位",
+   "block": "apoc_facility:army_truck[facing=south,part=8]"
+  },
+  {
+   "char": "低",
+   "block": "apoc_facility:army_truck[facing=south,part=7]"
+  },
+  {
+   "char": "住",
+   "block": "apoc_facility:army_truck[facing=south,part=6]"
+  },
+  {
+   "char": "佐",
+   "block": "apoc_facility:street_bench[facing=east]"
+  },
+  {
+   "char": "佑",
+   "block": "apoc_facility:street_lamp_head[facing=west]"
+  },
+  {
+   "char": "佒",
    "block": "minecraft:dirt"
   }
  ]

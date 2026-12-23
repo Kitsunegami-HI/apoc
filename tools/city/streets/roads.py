@@ -585,7 +585,7 @@ def stall(s, side, x, wide, wall, roof, seen, shut=False):
             if shut: s.set(side, x + i, 4, wall, y=2)
             elif i % 2: s.set(side, x + i, 5, "bar_stool")
     for i in (0, wide - 1):
-        for y in (1, 2): s.set(side, x + i, 4, "pier_piling[axis=y]", y=y)
+        for y in (1, 2): s.set(side, x + i, 4, "timber_post[axis=y]", y=y)
     s.set(side, x + wide - 1, 3, wall, "east"); s.set(side, x + wide - 1, 3, wall, "east", 2)
     for i, what in enumerate(seen): s.set(side, x + wide - 2 - i, 3, what)
 

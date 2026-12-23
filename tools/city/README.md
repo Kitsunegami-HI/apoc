@@ -81,8 +81,23 @@ the run and says what there is. All blocks of the towns: `apoc-facility/src/main
 - 4 to 7 things to search a lot on average over your variants, 12 at most, what the room would have. No guns in the furniture. One spawn
   marker at most, chance .25 or less. Which blocks can be searched is decided in apoc-facility (`apoc_raid/searchable_block`); cars, drink
   machines, fridges, washing machines, chests of drawers, tills and boxes all can.
-- Vanilla blocks only where they do not stand out. Bare vanilla logs do; there are no wooden stairs of ours yet, so dark oak has to do.
+- Vanilla blocks only where we have none: a chain, water. Vanilla's own grass, leaves, logs, planks,
+  terracotta and black stones are all louder than ours; the checker says so.
 - Several looks of one plan are cheap: four to six variants a file, or a street shows the same house twice.
+
+## What to build it of
+
+| | |
+|---|---|
+| ground | `town_turf`, `town_soil`, `road_gravel_shoulder`, in patches (`yard`, `patch` in `kits/outskirts.py`, `sod` in `kits/homes.py`). World generation plants nothing on them. Only the outermost ring of a place out in the country keeps some `grass_block`, to go over into the land |
+| trees | `tree()` of either kit: `town_trunk[axis]`, 10 of 16 thick (two by two make one old tree; lying ones are thinner, for boughs), under `town_leaves`, here and there `town_leaves_withered`, `town_leaves_pine` at a shrine. A log on the ground is `pier_piling[axis=x]` |
+| hedges | `garden_hedge`, the lowest one on the ground |
+| posts, beams | `timber_post[axis]`, `steel_post[axis]`, burnt ones `burnt_beam[axis]`. Each joins **every** neighbour of its own kind: a beam is posts lying down between two standing ones, and two frames that have nothing to do with each other want a block between them |
+| what has burnt | `burnt_siding` for walls and floors, `burnt_beam` for what stood in them. Masonry stays masonry |
+| stairs and floors of wood | `town_wood_stairs`, `town_wood_slab`, `town_wood_siding`; `stairs` takes them by itself |
+| `pachinko_machine` `vending_machine` `display_cooler` | two high; `put`, `fill` and `back` set the upper half by themselves |
+| `wall_number[face=wall,facing,number]` | 2 wide and 3 high about the block it hangs in; wants plain wall behind all of it. Two of them two blocks apart make a number of two digits |
+| `barber_pole[facing]` | `back`, beside the door, two up |
 
 ## What the checker says
 

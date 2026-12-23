@@ -41,7 +41,9 @@ def mansion(seed, wall="town_plaster_white", awning="red", sign=None):
     for y in (6, 11, 16): h.put(1, y + 2, 13, h.wall); h.put(2, y + 2, 13, h.wall)
     for y in range(1, 21): h.back(9, y, 14, N, "downpipe")
     h.back(8, 2, 14, N, "mailbox_bank"); h.back(8, 3, 14, N, "electric_meter")
-    for x in range(1, 6): h.back(x, 4, 14, N, f"awning_{awning}")
+    if seed % 2 == 0: h.sign(2, 4, "clothes")
+    else:
+        for x in range(1, 6): h.back(x, 4, 14, N, f"awning_{awning}")
     if sign: h.sign(7, 7, sign)
     h.face(N, "  s    D\n       D", door="apartment_door")
     for y in (7, 12, 17): h.face(N, "  f    s", y=y)
@@ -112,11 +114,11 @@ def barber(seed, wall="town_plaster_grey", fascia="mall_cladding_blue"):
     h.fill(0, 5, 14, 6, 5, 14, fascia)
     h.up(0, 5, 11, N)
     h.face(S, """
- GGgGx
- DDgGx
+ GG#Gx
+ DD#gx
  DD###""")
     h.face(S, " sss s\n sss s", y=7)
-    h.hang(S, "   k", y=4)
+    h.hang(S, "   k", y=4); h.sign(2, 5, "barber"); h.hang(S, "   p", y=2)
     h.face(N, " s DD\n   DD", door="apartment_door"); h.face(N, " f  s", y=7); h.hang(N, "ttttttt", y=4)
     h.room(0, """
 p

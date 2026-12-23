@@ -4,7 +4,7 @@ the yard, a wall with a gate.
 The yard was the last place people were told to come to. In the gym their mats still lie between boards of cardboard; on the roof somebody
 kept watch. The second school burnt in its east wing."""
 from kits import offices as O
-from kits.outskirts import SOIL, green, tree, yard as ground_of
+from kits.outskirts import DYING, LEAF, SOIL, green, tree, yard as ground_of
 from lib.canvas import E, N, S, W, Place
 
 TOWNS = {"centre": 1.2, "shops": .5, "homes": 1}
@@ -143,7 +143,7 @@ def gym(p, look):
     p.clear(24, 1, z0, 25, 2, z0); p.clear(24, 1, z1, 25, 2, z1); p.doors(24, 1, z1, S, "shop_door_glass", open=True)
     p.fill(24, 0, 13, 25, 0, 14, "weathered_concrete"); p.fill(23, 4, 13, 26, 4, 14, "roof_tin_red_slab[type=bottom]"); p.note("closed", 23, 5, 13, 26, 6, 14)
     for z in (13, 14):
-        for x in (23, 26): p.fill(x, 1, z, x, 3, z, "pier_piling[axis=y]") if z == 14 else None
+        for x in (23, 26): p.fill(x, 1, z, x, 3, z, "steel_post[axis=y]") if z == 14 else None
     # the mats, each on its square between boards of cardboard; a way down the middle
     for n, z in enumerate((17, 20, 23, 26)):
         for x, f in ((20, E), (28, W)):
@@ -164,7 +164,7 @@ def yard(p, look):
     for x in (5, 11): p.fill(x, 1, 30, x, 3, 30, "weathered_concrete"); p.put(x, 4, 30, "parapet_cap[facing=south]")
     p.note("closed", 12, 3, 30, 31, 7, 30); p.back(11, 2, 31, N, "military_bulletin_board"); p.put(6, 1, 30, "traffic_barrier[facing=south]")
     p.fill(6, 0, 30, 10, 0, 30, "sidewalk_paver"); p.note("closed", 0, 3, 13, 0, 5, 30); p.fill(0, 1, 13, 0, 2, 29, "town_block_wall"); p.clear(0, 1, 20, 0, 2, 21)
-    for x, z, h, bare in ((2, 27, 5, .1), (16, 17, 6, .1), (2, 15, 5, .1)): tree(p, x, z, h, 2, "dark_oak_leaves" if z > 15 else "oak_leaves", bare)
+    for x, z, h, bare in ((2, 27, 5, .1), (16, 17, 6, .1), (2, 15, 5, .1)): tree(p, x, z, h, 2, LEAF if z > 15 else DYING, bare)
     if look["yard"] == "camp":
         for x0, z0 in ((3, 18), (3, 23)):
             p.fill(x0, 1, z0, x0 + 4, 3, z0, "military_tent_wall"); p.fill(x0, 1, z0 + 3, x0 + 4, 3, z0 + 3, "military_tent_wall"); p.fill(x0, 1, z0, x0, 3, z0 + 3, "military_tent_wall"); p.fill(x0, 4, z0, x0 + 4, 4, z0 + 3, "military_tent_roof"); p.clear(x0 + 2, 1, z0 + 3, x0 + 2, 2, z0 + 3); p.note("closed", x0, 5, z0, x0 + 4, 6, z0 + 3)

@@ -162,7 +162,7 @@
   },
   {
    "char": "P",
-   "block": "minecraft:spruce_stairs[facing=east,half=bottom,shape=straight]"
+   "block": "apoc_facility:town_wood_stairs[facing=east,half=bottom,shape=straight]"
   },
   {
    "char": "Q",

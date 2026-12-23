@@ -3,7 +3,7 @@ on the gable. Two or three lots long. Most flats are bare, their doors open; a f
 
 A slab is a row of modules fifteen wide: a flat, a stairwell, a flat (kits/homes.py has the letters). A flat is written with its door on the
 right and turned round for the other side of the stairs."""
-from kits.homes import BOARDS, UP, Home, weed
+from kits.homes import BOARDS, CHAR, EARTH, UP, Home, weed
 from lib import blocks as B
 from lib.canvas import E, N, S, W, Place
 
@@ -108,13 +108,12 @@ v..Z.
 ...Z.
 Z...Z""", 1)],
 }
-DIGITS = {"1": ".#.##..#..#.###", "2": "###..#####..###", "3": "###..####..####", "4": "#.##.####..#..#", "5": "####..###..####", "6": "####..####.####", "7": "###..#..#.#..#.", "8": "####.#####.####"}
 
 
 def turned_round(rows): return [r[::-1] for r in rows]
 
 
-def slab(name, modules, number, wall, looks, seed, rail="balcony_railing", lot=2, ways=(2,)):
+def slab(name, modules, wall, looks, seed, rail="balcony_railing", lot=2, ways=(2,)):
     """`looks`: a word for each flat, from the ground up, west to east. `ways`: the storeys where a man can go along the balconies from one
     stairwell to the next, the screen between them kicked out."""
     c = Home(16 * lot, 16, f"danchi {name}", wall, inner="town_plaster_white", boards="weathered_concrete", fence=("town_block_wall",))
@@ -172,7 +171,7 @@ def slab(name, modules, number, wall, looks, seed, rail="balcony_railing", lot=2
         c.fill(sx - 1, top + 4, 5, sx + 2, top + 4, 11, "town_roof_felt")
         c.door(sx + 2, top + 1, 9, E, "apartment_door", "left", True); c.window(sx, top + 2, 11, S, 2, 1, "window_frosted", ["whole", "broken"])
         for x in range(sx - 1, sx + 3): c.put(x, top + 5, 11, "parapet_cap[facing=south]"); c.put(x, top + 5, 5, "parapet_cap[facing=north]")
-        if m == number % modules: c.big(sx, top + 5, 7, "rooftop_water_tank", S); c.ladder(sx - 2, top + 1, 7, top + 4, E)
+        if m == seed % modules: c.big(sx, top + 5, 7, "rooftop_water_tank", S); c.ladder(sx - 2, top + 1, 7, top + 4, E)
         # the way in
         for x in range(sx - 1, sx + 3): c.put(x, 4, 12, "concrete_canopy[facing=south]")
         c.back(sx + 2, 2, 12, N, "mailbox_bank"); c.put(sx + 2, 1, 12, "planter[facing=south]") if m else c.put(sx - 1, 1, 12, "trash_bags[facing=south]"); c.back(sx - 1, 2, 12, N, "electric_meter")
@@ -209,10 +208,7 @@ def slab(name, modules, number, wall, looks, seed, rail="balcony_railing", lot=2
                 for dx in range(5): c.put(x + dx, y + 1, 12, "sandbag[facing=south,layers=3]") if dx % 2 == 0 and (x + dx, y + 1, 12) not in c.cells else None
     for (level, k), (kind, _) in chosen.items():
         if kind == "burnt": char(c, flats[k][0], level * UP)
-    # the number on both gables, as high as two men
     for x in (0, wide):
-        for i, ch in enumerate(DIGITS[str(number)]):
-            if ch == "#": c.put(x, 17 - i // 3, 7 - i % 3 if x else 5 + i % 3, "cyan_terracotta")
         for level in range(STOREYS - 2): c.window(x, level * UP + 2, 3, E if x else W, 1, 1, "window_frosted", q.choice(("whole", "broken")))
     for x in [sx - 2 for sx in stairs] + [sx + 3 for sx in stairs]: c.pipe(x, 0, 1, top, S)
     c.age(16 * modules, 7, top + 3)
@@ -231,8 +227,9 @@ def char(c, x, y):
                 if name not in (c.wall, c.worn, c.inner, "weathered_concrete", "tatami", BOARDS): continue
                 if cz == 11 and (cx in (x - 1, x + 5) or cy > y + UP + 1 and q.random() < .5): continue
                 spot = (cx // 2, cy // 2, cz // 2)
-                patch.setdefault(spot, (q.random(), q.choices(("black_terracotta", "coal_block", "mud"), (5, 3, 3))[0]))
-                if patch[spot][0] < (.85 if cz != 11 else .95): c.put(cx, cy, cz, patch[spot][1])
+                patch.setdefault(spot, q.random())
+                if cz in (1, 11): c.put(cx, cy, cz, CHAR if any((cx, k, cz) not in c.cells for k in range(cy - 1, max(y, cy - 4), -1)) else c.worn)      # boards burn, concrete only blackens over a window
+                elif patch[spot] < .85: c.put(cx, cy, cz, CHAR)
     for cx in range(x, x + 5):
         for cz in range(2, 11):
             if (cx, y + 1, cz) not in c.cells and q.random() < .4: c.put(cx, y + 1, cz, f"ash_scorch_decal[facing={q.choice(B.SIDES)}]")
@@ -242,6 +239,7 @@ def broken(c, x, y, z, r, foot):
     """A bite out of the slab, bars standing out of the edge, and the heap below it: `foot` is where it lies (x0, z0, x1, z1)."""
     q = c.rng
     c.crumble(x, y, z, r, rag=.5)
+    c.note("closed", max(0, int(x - r) - 2), int(y - r), 1, min(c.w - 1, int(x + r) + 2), int(y + r) + 4, 1)          # the top of the broken wall
     edge = [(cx, cy, cz) for (cx, cy, cz) in c.cells if cy and cy % UP == 0 and c.name(cx, cy, cz) in ("weathered_concrete", "tatami", "town_roof_felt") and ((cx - x) ** 2 + (cy - y) ** 2 + (cz - z) ** 2) ** .5 < r + 2]
     for cx, cy, cz in edge:
         for side, (dx, dz) in B.STEP.items():
@@ -255,26 +253,41 @@ def broken(c, x, y, z, r, foot):
 
 def finish(c, wide):
     q = c.rng
+    c.sod()
     for x in range(c.w):
         for z in (12, 13):
-            if (x, 1, z) not in c.cells and B.short(c.get(x, 0, z)) == c.earth and q.random() < .5: c.put(x, 1, z, weed(q))
+            if (x, 1, z) not in c.cells and c.name(x, 0, z) in (c.earth, *EARTH) and q.random() < .5: c.put(x, 1, z, weed(q))
     c.litter(tuple(UP * i for i in range(STOREYS)), .04)
     c.grow(.5, .2)
+
+
+def numbered(p, c, number, wide):
+    """The slab laid on its lots with its number painted on the gables, as high as a storey. The number hangs in the cell before the wall: where the lots
+    are one wider than the slab, one gable has it; where they are two wider, both."""
+    aside = 1 if c.w - wide > 2 or number % 2 else 0          # the slab moved one to the east, so that the west gable has room before it
+    p.paste(c.cut(0, 0, c.w - 1 - aside, 15), aside, 0, 0)
+    if aside: p.paste(c.cut(c.w - 1, 0, c.w - 1, 15), 0, 0, 0)
+    for x, side, wall in ((aside - 1, W, aside), (wide + aside + 1, E, wide + aside)):
+        if not 0 <= x < p.w: continue
+        digits = str(number) if side == W else str(number)[::-1]          # who looks east has the north on his left
+        for z, d in zip((6,) if len(digits) == 1 else (5, 7), digits):
+            if all(B.is_full(p.get(wall, y, z + k) or "air") for y in (16, 17, 18) for k in (-1, 0, 1)): p.put(x, 17, z, f"wall_number[face=wall,facing={side},number={d}]")
+    return aside
 
 
 def places():
     looks = [      # name, modules, number, wall, flats from the ground up, railing, what fell: a point, a size, where it lies
         ("1", 2, 3, "town_plaster_white", ("old bare bare bare", "bare young bare packed", "bare bare old bare", "packed bare bare bare", "bare bare held bare"), "balcony_railing", None),
-        ("2", 2, 7, "town_plaster_ochre", ("bare bare packed bare", "bare bare bare old", "young bare burnt bare", "bare packed bare bare", "bare old bare bare"), "balcony_panel", None),
+        ("2", 2, 8, "town_plaster_ochre", ("bare bare packed bare", "bare bare bare old", "young bare burnt bare", "bare packed bare bare", "bare old bare bare"), "balcony_panel", None),
         ("3", 2, 5, "town_plaster_grey", ("bare old bare bare", "bare bare packed bare", "bare young bare bare", "old bare bare bare", "bare bare bare bare"), "balcony_railing", (29, 20, 7, 9.5, (23, 12, 31, 15))),
         ("4", 3, 2, "town_plaster_white", ("bare old bare bare packed bare", "bare bare bare bare bare young", "old bare bare bare bare bare", "bare packed bare bare bare bare", "bare bare bare bare old bare"), "balcony_railing", (23, 20, 7, 10, (15, 12, 30, 15))),
-        ("5", 3, 8, "town_plaster_grey", ("bare bare old bare bare bare", "packed bare bare bare young bare", "bare bare burnt bare bare bare", "bare old bare bare bare packed", "bare bare bare held bare bare"), "balcony_panel", None),
+        ("5", 3, 12, "town_plaster_grey", ("bare bare old bare bare bare", "packed bare bare bare young bare", "bare bare burnt bare bare bare", "bare old bare bare bare packed", "bare bare bare held bare bare"), "balcony_panel", None),
     ]
     for i, (name, modules, number, wall, flats, rail, fell) in enumerate(looks):
-        c, at, stairs = slab(name, modules, number, wall, flats, i, rail, modules, (4,) if fell and modules == 2 else (1 + i % 4, 4) if fell else (1 + i % 4,))
+        c, at, stairs = slab(name, modules, wall, flats, i, rail, modules, (4,) if fell and modules == 2 else (1 + i % 4, 4) if fell else (1 + i % 4,))
         if fell: broken(c, *fell)
         finish(c, WIDE * modules)
         p = Place(f"homes_danchi_{name}", (modules, 1), seed=i, about="a slab of flats, five storeys, stairwells open to the street", fronts=False)
-        p.paste(c, 0, 0, 0)
-        p.marker(stairs[-1], 5, 10, chance=.2)
+        aside = numbered(p, c, number, WIDE * modules)
+        p.marker(stairs[-1] + aside, 5, 10, chance=.2)
         yield p

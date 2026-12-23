@@ -39,10 +39,11 @@ def burnt(seed, wall="town_wood_siding", tile="roof_tile_grey"):
 
   f
 """, {"w": "wood_debris", "T": "tansu@S", "f": "wood_debris"})
-    h.char(9)
+    h.char(9, 2.3)
     # the roof fell in, and with it the half of the floor away from the stair
     h.crumble(4, 13, 10, 5.4, rag=.5)
     h.crumble(6, 6, 11, 2.4)
+    h.frame()
     h.rubble(4, 8, 6, 13, much=.45, big=.12)
     for x, z in ((5, 11), (6, 10), (6, 11), (6, 12), (5, 12)): h.put(x, 1, z, "crate_stack" if (x, z) in ((6, 11), (6, 12)) else "roof_debris")
     h.put(6, 2, 11, "wood_debris"); h.put(6, 1, 9, "commercial_safe[facing=west]" if seed % 2 else "steel_footlocker[facing=west]")

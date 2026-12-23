@@ -56,7 +56,7 @@ def cleaner(look, seed):
     c.back(2, 1, 5, N, "washing_machine"); c.back(6, 1, 5, N, "folding_table"); c.back(6, 1, 7, E, "clothing_rack"); c.put(5, 1, 6, "scattered_papers[facing=east]")
     c.put(2, 1, 12, "broken_glass_debris[facing=south]"); c.put(5, 1, 13, "scattered_papers[facing=north]")
     # the way up, along the west wall; the back door
-    c.stairs(1, 1, 11, N, 6, block="dark_oak_stairs", under="pier_timber_planks")
+    c.stairs(1, 1, 11, N, 6, block="town_wood_stairs", under="pier_timber_planks")
     c.door(4, 1, 4, N, "apartment_door", "left"); c.window(5, 2, 4, N, 1, 1, "window_frosted", "whole")
 
     # inside, above: kitchen by the stairs, the mat room to the street
@@ -106,9 +106,9 @@ def izakaya(look, seed):
     c.back(5, 1, 8, E, "kitchen_stove"); c.back(5, 1, 9, E, "kitchen_sink"); c.back(5, 1, 10, E, "kitchen_counter"); c.big(5, 1, 11, "home_fridge", W)
     c.put(4, 1, 12, "crate_stack"); c.put(1, 1, 11, "wood_debris[facing=east]") if seed % 3 == 0 else None
     # the way up at the back, turning; the back door beside it
-    c.stairs(5, 1, 6, W, 4, block="dark_oak_stairs", under="pier_timber_planks")       # four up along the wall between kitchen and yard …
+    c.stairs(5, 1, 6, W, 4, block="town_wood_stairs", under="pier_timber_planks")       # four up along the wall between kitchen and yard …
     c.fill(1, 4, 6, 1, 4, 6, "pier_timber_planks"); c.clear(1, 5, 5, 1, 8, 7)        # … a corner …
-    c.put(1, 5, 7, "dark_oak_stairs[facing=south]"); c.put(1, 6, 8, "dark_oak_stairs[facing=south]"); c.clear(1, 6, 7, 1, 9, 7); c.clear(1, 7, 8, 1, 9, 8)
+    c.put(1, 5, 7, "town_wood_stairs[facing=south]"); c.put(1, 6, 8, "town_wood_stairs[facing=south]"); c.clear(1, 6, 7, 1, 9, 7); c.clear(1, 7, 8, 1, 9, 8)
     c.put(1, 4, 7, "pier_timber_planks")
     c.door(3, 1, 4, N, "apartment_door", "right")
     # above: a room of mats with low tables, a store behind it
