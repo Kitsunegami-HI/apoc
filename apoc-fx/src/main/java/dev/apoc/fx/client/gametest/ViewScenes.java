@@ -2,6 +2,7 @@ package dev.apoc.fx.client.gametest;
 
 import com.mojang.logging.LogUtils;
 import dev.apoc.fx.ApocFx;
+import dev.apoc.fx.client.view.Darkness;
 import dev.apoc.fx.client.view.Heat;
 import dev.apoc.fx.client.view.ViewPass;
 import dev.apoc.fx.client.view.Views;
@@ -238,6 +239,12 @@ public final class ViewScenes {
 
     static void dark() {
         look(NIGHT, () -> Views.darkness(true));
+    }
+
+    /** The same, but for the light of lamps: only the picture counts. */
+    static void darkByPicture() {
+        Darkness as = Darkness.STANDARD;
+        look(NIGHT, () -> Views.darkness(new Darkness(as.strength(), as.threshold(), as.floor(), 0)));
     }
 
     /** Nothing is to be seen of the dark by day. */

@@ -68,5 +68,6 @@
   "apoc_viewtuner.dial.glow.dazzle": "怕亮",
   "apoc_viewtuner.dial.night.strength": "压暗强度",
   "apoc_viewtuner.dial.night.threshold": "比这暗才压",
-  "apoc_viewtuner.dial.night.floor": "最黑处保留"
+  "apoc_viewtuner.dial.night.floor": "最黑处保留",
+  "apoc_viewtuner.dial.night.lit": "几级光照起不压"
 }
