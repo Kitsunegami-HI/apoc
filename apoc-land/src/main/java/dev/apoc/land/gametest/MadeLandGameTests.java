@@ -182,8 +182,8 @@ public final class MadeLandGameTests {
     }
 
     /**
-     * A wood made from one end and from the other is the same wood, over the edges of its chunks too: but for a few leaves
-     * where two crowns grow into each other, the first that is there keeping its place, and the game's own mushrooms.
+     * A wood made from one end and from the other is the same wood, over the edges of its chunks too: no block of a tree is
+     * another one. Of what grows below them a few are, where the game has put its mushrooms and its lumps of dirt.
      */
     @GameTest(template = EMPTY, timeoutTicks = 6000)
     public static void theSameLandWhicheverChunkIsFirst(GameTestHelper h) {
@@ -197,7 +197,7 @@ public final class MadeLandGameTests {
             chunks.reversed().forEach(c -> other.getChunk(c.x, c.z));
             int same = 0;
             Map<String, Integer> not = new TreeMap<>();
-            List<BlockPos> where = new ArrayList<>();
+            List<BlockPos> where = new ArrayList<>(), trees = new ArrayList<>();
             for (BlockPos p : BlockPos.betweenClosed(new ChunkPos(middle.x - LOOK, middle.z - LOOK).getBlockAt(0, 0, 0), new ChunkPos(middle.x + LOOK, middle.z + LOOK).getBlockAt(15, 0, 15))) {
                 int low = Math.min(one.getHeight(Heightmap.Types.OCEAN_FLOOR, p.getX(), p.getZ()), other.getHeight(Heightmap.Types.OCEAN_FLOOR, p.getX(), p.getZ())) - 25;
                 for (int y = low; y < low + 60; y++) {
@@ -207,11 +207,13 @@ public final class MadeLandGameTests {
                     else {
                         not.merge(BuiltInRegistries.BLOCK.getKey(a.getBlock()).getPath() + "/" + BuiltInRegistries.BLOCK.getKey(b.getBlock()).getPath(), 1, Integer::sum);
                         where.add(p.atY(y));
+                        if (Stream.of(a, b).anyMatch(s -> wood(s) || LEAVES.contains(s.getBlock()))) trees.add(p.atY(y));
                     }
                 }
             }
             LOG.info("{} made both ways round: {} of our blocks alike, {} not: {}, at {}", name, same, where.size(), not, few(where));
             if (same < 5000 || where.size() * 400 > same) wrong.add(name + ": " + where.size() + " of " + same + " blocks are not the same the other way round: " + not + " at " + few(where));
+            if (!trees.isEmpty()) wrong.add(name + ": its trees are not the same the other way round: " + not + " at " + few(trees));
         }
         h.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         h.succeed();

@@ -20,6 +20,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -43,7 +44,7 @@ public final class Trees {
             case CEDAR -> 4;
             case DEAD -> REACH + (stand.leaves().isEmpty() ? 0 : 2);
             case SPAR -> STUB;
-            case LEANING -> stand.highest() - stand.highest() / 3;
+            case LEANING -> stand.highest() - stand.highest() / 2;
             case STUMP -> 0;
             case LOG -> stand.highest() - 1;
             case FALLEN -> stand.highest() + 1;
@@ -83,7 +84,12 @@ public final class Trees {
         /** Whether the land leaves room there. */
         boolean free(BlockPos at) {
             BlockState there = level.getBlockState(at);
-            return there.isAir() || there.canBeReplaced() && there.getFluidState().isEmpty() || there.is(TREES);
+            return there.is(TREES) || room(there);
+        }
+
+        /** It grows through all that one walks through but water, the game's mushrooms and cane as well: those of the next chunk may be there already or not yet. */
+        private static boolean room(BlockState there) {
+            return !there.blocksMotion() && there.getFluidState().isEmpty();
         }
 
         void stand() {
@@ -127,7 +133,10 @@ public final class Trees {
 
         private void set(BlockPos at, BlockState state) {
             BlockState there = level.getBlockState(at);
-            if (there.is(TREES) ? before(state, there) : there.isAir() || there.canBeReplaced() && there.getFluidState().isEmpty()) level.setBlock(at, state, Block.UPDATE_CLIENTS);
+            if (there.is(TREES) ? !before(state, there) : !room(there)) return;
+            level.setBlock(at, state, Block.UPDATE_CLIENTS);
+            // Of a cane or a high plant that stood there the rest goes as well: as the world is made nothing else takes it away.
+            for (BlockPos up = at.above(); !level.getBlockState(up).canSurvive(level, up); up = up.above()) level.setBlock(up, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
 
         private static boolean before(BlockState one, BlockState other) {
@@ -156,7 +165,7 @@ public final class Trees {
         if (stand.shape() == Look.Shape.LOG) {
             log(tree, foot, high, dice);
         } else if (stand.shape() == Look.Shape.FALLEN) {
-            fallen(tree, foot, high, dice, random);
+            fallen(tree, foot, stand.lowest(), high, dice, random);
         } else {
             for (int y = 0; y < high; y++) if (!tree.free(foot.above(y))) return;
             BlockState leaf = stand.leaves().isEmpty() ? null : stand.leaves().get((int) (stand.leaves().size() * Patches.roll(dice, 1)));
@@ -256,9 +265,9 @@ public final class Trees {
         }
     }
 
-    /** One that goes over to one side: the lower part of its trunk stands, the rest leans out, one block for each block up, with stubs at both its sides. */
+    /** One that goes over to one side: the lower half of its trunk stands, the rest leans out, one block for each block up, with stubs at both its sides. */
     private static void leaning(Tree tree, BlockPos foot, int high, RandomSource random) {
-        int bole = high / 3 + random.nextInt(2);
+        int bole = high / 2 + random.nextInt(2);
         trunk(tree, foot, bole);
         Direction way = Direction.from2DDataValue(random.nextInt(4));
         BlockPos at = foot.above(bole - 1);
@@ -322,20 +331,22 @@ public final class Trees {
 
     /**
      * One that came down whole: its trunk lies along the ground, a step up or down with it, broken over each step; its
-     * roots stand up in a fan behind its thick end, and boughs from its other half. It lies the way there is most room and
-     * fewest steps: along a hillside rather than down it.
+     * roots stand up in a fan behind its thick end, and boughs from its other half. Over a step it looks like loose logs: so
+     * it lies level where there is room for the shortest of its kind, along a hillside, and else the way with most room and
+     * fewest steps.
      */
-    private static void fallen(Tree tree, BlockPos foot, int length, long dice, RandomSource random) {
+    private static void fallen(Tree tree, BlockPos foot, int shortest, int length, long dice, RandomSource random) {
         List<BlockPos> lies = List.of();
         Direction way = Direction.NORTH;
         int best = Integer.MIN_VALUE;
         for (int i = 0; i < 4; i++) {
             Direction to = Direction.from2DDataValue((int) (4 * Patches.roll(dice, 1)) + i & 3);
             List<BlockPos> there = lies(tree, foot, to, length);
-            int worth = there.size() - 2 * (int) IntStream.range(1, there.size()).filter(k -> there.get(k).getY() != there.get(k - 1).getY()).count();
+            int level = (int) there.stream().takeWhile(at -> at.getY() == foot.getY()).count();
+            int worth = level >= shortest ? length + level : there.size() - 2 * (int) IntStream.range(1, there.size()).filter(k -> there.get(k).getY() != there.get(k - 1).getY()).count();
             if (worth <= best) continue;
             best = worth;
-            lies = there;
+            lies = level >= shortest ? there.subList(0, level) : there;
             way = to;
         }
         if (lies.size() < 4) return;

@@ -11,16 +11,19 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 import java.util.function.IntBinaryOperator;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
@@ -35,6 +38,7 @@ public final class TreeGameTests {
     private static final int EACH = 24, WIDE = 12, HIGH = 26;
     /** How high over the test's floor they grow: a slope goes down from there as well. */
     private static final BlockPos FOOT = new BlockPos(24, 12, 24);
+    private static final TagKey<Block> TREES = TagKey.create(Registries.BLOCK, ApocLand.id("trees"));
 
     private TreeGameTests() {}
 
@@ -160,6 +164,35 @@ public final class TreeGameTests {
         h.succeed();
     }
 
+    /**
+     * The game's mushrooms and sugar cane stand in the next chunk if that was made first, and do not if it was not: a tree is
+     * the same either way, even with one of them on its foot. Of a cane it grows through nothing is left hanging over it.
+     */
+    @GameTest(template = "gametest/empty_48", timeoutTicks = 400)
+    public static void whatGrowsInTheWayChangesNoTree(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos foot = h.absolutePos(FOOT);
+        int without = 0;
+        for (Look.Stand stand : stands(h, s -> true)) for (int dice = 1; dice <= EACH; dice++) {
+            Map<BlockPos, BlockState> alone = grown(h, stand, dice(dice));
+            bare(h, (x, z) -> 0);
+            Random random = new Random(dice);
+            for (int x = -WIDE; x <= WIDE; x++) for (int z = -WIDE; z <= WIDE; z++) {
+                int what = x == 0 && z == 0 ? dice % 2 : random.nextInt(24);
+                for (int y = 0; y < (what == 0 ? 3 : what == 1 ? 1 : 0); y++) level.setBlock(foot.offset(x, y, z), (what == 0 ? Blocks.SUGAR_CANE : Blocks.BROWN_MUSHROOM).defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            }
+            Trees.grow(level, foot, stand, dice(dice));
+            Map<BlockPos, BlockState> all = all(h), tree = new HashMap<>(all);
+            tree.values().removeIf(s -> !s.is(TREES));
+            String which = stand.shape() + " of " + stand.trunk().getBlock() + ", dice " + dice;
+            h.assertTrue(tree.equals(alone), which + " is another tree where mushrooms and cane grow: of " + tree.size() + " blocks, not of " + alone.size());
+            all.forEach((at, state) -> h.assertFalse(state.is(Blocks.SUGAR_CANE) && at.getY() > 0 && !all.getOrDefault(at.below(), Blocks.AIR.defaultBlockState()).is(Blocks.SUGAR_CANE), which + " left cane hanging at " + at));
+            if (all.values().stream().noneMatch(s -> s.is(Blocks.SUGAR_CANE))) without++;
+        }
+        h.assertValueEqual(without, 0, "trees with no cane round them");
+        h.succeed();
+    }
+
     /** A cedar is a pillar: high, without a leaf on its lower half, and narrow above it. */
     @GameTest(template = "gametest/empty_48", timeoutTicks = 400)
     public static void cedarsArePillars(GameTestHelper h) {
@@ -176,7 +209,7 @@ public final class TreeGameTests {
         h.succeed();
     }
 
-    /** Burnt conifers: some stand straight, with short stubs from a third of their height up, and some lean. */
+    /** Burnt conifers: some stand straight, with short stubs from a third of their height up, and some lean, but for half their height in a thick trunk. */
     @GameTest(template = "gametest/empty_48", timeoutTicks = 400)
     public static void sparsStandAndSomeLean(GameTestHelper h) {
         for (Look.Stand stand : stands(h, s -> s == Look.Shape.SPAR || s == Look.Shape.LEANING)) for (int dice = 1; dice <= EACH; dice++) {
@@ -190,6 +223,8 @@ public final class TreeGameTests {
                 h.assertTrue(low * 3 >= stand.lowest() && tree.keySet().stream().allMatch(at -> aside(at) <= 3), which + " has long limbs or low ones");
             } else {
                 h.assertTrue(aside(top) >= 2, which + " does not lean: its top is at " + top);
+                long trunk = tree.values().stream().filter(s -> s.is(BlockTags.LOGS)).count();
+                h.assertTrue(2 * trunk + 1 >= top.getY() + 1, which + " is a branch on a stump: " + (top.getY() + 1) + " high with " + trunk + " of trunk");
             }
             h.assertTrue(tree.values().stream().noneMatch(s -> s.is(BlockTags.LEAVES)), which + " has leaves");
         }
@@ -224,6 +259,23 @@ public final class TreeGameTests {
                 if (tree.keySet().stream().anyMatch(at -> !trunk.contains(at) && at.getY() > land.applyAsInt(at.getX(), at.getZ()))) boughs++;
             }
             h.assertTrue(boughs > 1.6 * EACH, "of " + 2 * EACH + " only " + boughs + " have anything that stands up from them");
+        }
+        h.succeed();
+    }
+
+    /** Over a step it looks like loose logs: where there is a level way as long as the shortest of them it lies on that, if a longer way over a step is there or not. */
+    @GameTest(template = "gametest/empty_48", timeoutTicks = 400)
+    public static void fallenTreesLieLevelWhereTheyCan(GameTestHelper h) {
+        for (Look.Stand stand : stands(h, s -> s == Look.Shape.FALLEN)) for (int dice = 1; dice <= 4 * EACH; dice++) {
+            // A terrace six wide goes along z, with a wall across it after six blocks each way: the ways over its edges are longer.
+            int off = dice % 6;
+            Map<BlockPos, BlockState> tree = grown(h, stand, dice(dice), (x, z) -> Math.floorDiv(x + off, 6) + (Math.abs(z) > 5 ? 2 : 0));
+            Set<BlockPos> trunk = new HashSet<>();
+            tree.forEach((at, state) -> {
+                if (state.is(BlockTags.LOGS)) trunk.add(at);
+            });
+            int along = Math.max(length(trunk, Direction.Axis.X), length(trunk, Direction.Axis.Z));
+            h.assertTrue(along >= stand.lowest() && trunk.stream().allMatch(at -> at.getY() == 0), stand.trunk().getBlock() + ", dice " + dice + " is " + along + " long and lies at " + trunk);
         }
         h.succeed();
     }
