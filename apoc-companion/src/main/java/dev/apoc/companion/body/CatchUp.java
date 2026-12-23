@@ -4,6 +4,7 @@ import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.brain.Job;
 import dev.apoc.companion.brain.SquadBrain;
 import dev.apoc.companion.brain.SquadBrains;
+import dev.apoc.companion.brain.Terrain;
 import dev.apoc.companion.hub.Duty;
 import dev.apoc.companion.squad.OrderKind;
 import dev.apoc.companion.squad.Squads;
@@ -58,6 +59,7 @@ final class CatchUp {
                             || !level.getEntities(her, box.inflate(.6, 0, .6), e -> e.isAlive() && !e.isSpectator()).isEmpty()) continue;
                     if (level.clip(new ClipContext(owner.getEyePosition(), at.add(0, 1, 0),
                             ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner)).getType() != HitResult.Type.MISS) continue;
+                    if (!Terrain.safe(her, pos)) continue;
                     nearest = distance;
                     best = at;
                 }
