@@ -86,7 +86,7 @@ def ground_at(b: Wild, x: int, z: int) -> int:
     if 18 <= z <= 22 and edge <= 2:
         h = max(h, {18: 8, 19: 8, 20: 8 if edge < 1 else 7, 21: 7, 22: 7 if edge < 1 else 6}[z])
     # Hummocks, a block at most, where nothing has to be level.
-    if 21 <= z <= 29 and (3 <= x <= 8 or 18 <= x <= 23) and waves(b.dice ^ 40, x, z, 5) > .74:
+    if 23 <= z <= 29 and (3 <= x <= 8 or 18 <= x <= 23) and waves(b.dice ^ 40, x, z, 5) > .74:
         h += 1
     return h
 
@@ -333,6 +333,8 @@ def strips(b: Wild, other: float | None) -> None:
 def growth(b: Wild, n: int) -> None:
     """Thirty years: moss on what is level, fern in the corners, leaves where nobody sweeps."""
     clear = {(17, 37), (9, 31), (18, 30), (19, 30), (10, 15), (16, 15), (19, 41), (20, 42), (19, 43), (17, 42)}
+    # And beside the length of the trunk that has the rope: one is to see it from the steps.
+    clear |= {(27 - x if n == 1 else x, z) for x in (2, 5, 6) for z in (18, 20, 21)}
     stone = {F + "shrine_stone", F + "dry_stone_wall", F + "flagstone_path"}
     for z in range(b.d):
         for x in range(b.w):
@@ -466,7 +468,7 @@ def build(n: int) -> Wild:
     with b.flipped(other):
         for k, (x, z, high) in enumerate(((7, 25, 17), (21, 26, 18), (20, 19, 16), (7, 19, 16))):
             b.pillar(x, z, b.floor(x, z, 12) + 1, high, own=20 + k)
-        for k, (x, z) in enumerate(((3, 2), (23, 11), (25, 9), (21, 22), (8, 32), (23, 30), (5, 32) if n else (8, 22))):
+        for k, (x, z) in enumerate(((3, 2), (23, 11), (25, 9), (21, 22), (8, 32), (23, 30), (6, 31))):
             assert b.tree(x, b.floor(x, z, 12) + 1, z, "cedar", 9, 17, own=40 + k), f"no room for the tree at {(x, z)}"
     strips(b, other)
     b.banks(but={(x, z) for x in range(9, 18) for z in range(b.d)})
@@ -488,6 +490,9 @@ MORE = {
     "gate_up": {"eye": (13.5, 2.6, 46), "look": (13, 8, 20), "fov": 75},
     "eaves": {"eye": (5.5, 11.6, 12.5), "look": (9, 16, 7), "fov": 70},
     "eaves_back": {"eye": (4, 11.6, 0.5), "look": (10, 16, 3), "fov": 70},
+    "trunk": {"eye": (8.4, 9.4, 23.2), "look": (3.4, 8.2, 18.6), "fov": 70},
+    "trunk_top": {"eye": (7.5, 11.6, 16.5), "look": (4, 8, 20), "fov": 75},
+    "trunk_west": {"eye": (0.6, 10, 26), "look": (4, 8, 19), "fov": 80},
     "store": {"eye": (19.5, 12.6, 12), "look": (24, 13, 5), "fov": 70},
     "front_near": {"eye": (15.5, 11.6, 16.5), "look": (12.5, 14, 8), "fov": 75},
     "stump": {"eye": (8.5, 11.6, 9.5), "look": (3, 9.5, 14), "fov": 75},
