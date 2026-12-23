@@ -177,6 +177,8 @@ def tree(c, x, z, high=5, r=2, leaf=LEAF, bare=0., y=1):
     for a in range(3):
         t = a * 2.1 + q.random()
         lumps.append((x + round(math.cos(t) * r * .8), y + high - 1 + q.randint(-1, 1), z + round(math.sin(t) * r * .8), max(1, r - 1)))
+    # by the edge of the lot it leans in, where it would else be cut off flat
+    lumps = [(min(max(lx, lr), c.w - 1 - lr), ly, min(max(lz, lr), c.d - 1 - lr), lr) for lx, ly, lz, lr in lumps]
     for lx, ly, lz, lr in lumps[1:] if r > 2 else ():
         along, n = ((1, 0), lx - x) if abs(lx - x) >= abs(lz - z) else ((0, 1), lz - z)
         for k in range(1, abs(n) + 1):

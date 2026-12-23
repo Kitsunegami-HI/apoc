@@ -683,11 +683,11 @@
   },
   {
    "char": "ø",
-   "block": "apoc_facility:mailbox_bank[facing=west]"
+   "block": "apoc_facility:window_sliding[condition=broken,facing=east]"
   },
   {
    "char": "ù",
-   "block": "apoc_facility:window_sliding[condition=broken,facing=east]"
+   "block": "apoc_facility:mailbox_bank[facing=west]"
   },
   {
    "char": "ú",

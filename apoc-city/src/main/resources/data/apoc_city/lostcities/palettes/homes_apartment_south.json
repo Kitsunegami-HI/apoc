@@ -679,15 +679,15 @@
   },
   {
    "char": "÷",
-   "block": "apoc_facility:window_sliding[condition=broken,facing=west]"
-  },
-  {
-   "char": "ø",
    "block": "apoc_facility:sliding_door_wood[facing=east,half=upper,hinge=left,open=true]"
   },
   {
-   "char": "ù",
+   "char": "ø",
    "block": "apoc_facility:mailbox_bank[facing=east]"
+  },
+  {
+   "char": "ù",
+   "block": "apoc_facility:window_sliding[condition=broken,facing=west]"
   },
   {
    "char": "ú",

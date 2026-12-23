@@ -175,7 +175,9 @@ machines first: of the rest some are made such as nobody searches.
 
 `./gradlew :apoc-city:runClient -PcityScenes=1,7 -PcityOut=<folder>` makes a world of each seed and photographs the town nearest the spawn; with
 `-PcityAt=<chunk x>,<chunk z>` round there. Look for "Error generating chunk" in the log.
+`-PcityFind=playground,shops_pachinko` photographs the nearest buildings and open lots of those names instead, from over the way and from above.
 `-PcityKind=station` takes the nearest town of that kind, `-PcityTowns=false` makes the same chunks without towns, for the time they take.
 
 What the engine digs and fills round a town, apoc-city sees to (`TownBanks`): the earth gets its grass, a drop of three or more beside a town is walled, ivy
-hangs over both. Ivy, weeds and litter in the town itself are `worldgen/configured_feature/town_dressing.json`.
+hangs over both. Ivy, weeds and litter in the town itself are `worldgen/configured_feature/town_dressing.json`;
+walls, turf and weeds of the land next to a town, which goes over into the land's own green within 40 blocks, `town_banks.json` beside it.

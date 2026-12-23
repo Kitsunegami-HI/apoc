@@ -265,6 +265,8 @@ class Home(Canvas):
         for y in range(1, high + 1): self.put(x, y, z, log)
         # a crown of several rounds, one over the stem, the rest pushed out from it
         rounds = [(x, high, z, r + .35)] + [(x + q.choice((-1, 1)) * q.uniform(.6, r * .8), high + q.uniform(-1.4, .8), z + q.choice((-1, 1)) * q.uniform(.6, r * .8), r * q.uniform(.6, .85)) for _ in range(r)]
+        # by the edge of the lot it leans in, where it would else be cut off flat
+        rounds = [(min(max(a, size - .4), self.w - .6 - size), b, min(max(c, size - .4), self.d - .6 - size), size) for a, b, c, size in rounds]
         crown = set()
         for px in range(x - 2 * r - 1, x + 2 * r + 2):
             for pz in range(z - 2 * r - 1, z + 2 * r + 2):

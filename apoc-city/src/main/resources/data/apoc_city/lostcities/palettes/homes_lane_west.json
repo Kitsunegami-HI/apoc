@@ -10,11 +10,11 @@
   },
   {
    "char": "(",
-   "block": "apoc_facility:road_gravel_shoulder"
+   "block": "apoc_facility:town_turf"
   },
   {
    "char": ")",
-   "block": "apoc_facility:town_turf"
+   "block": "apoc_facility:road_gravel_shoulder"
   },
   {
    "char": "*",
