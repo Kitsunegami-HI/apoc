@@ -750,8 +750,7 @@ def _steps(k, id: str, low: list, high: list, sheets: dict, tex: dict, overs: li
                         quads += [quad('#steps', (g(x0, y + h0 - CH, d0 - o0), g(x0, foot_, d0 - o0), g(x1, foot_, d0 - o1), g(x1, y + h1 - CH, d0 - o1)), ((u(x0), v(17)), (u(x0), v(32)), (u(x1), v(32)), (u(x1), v(17))), front if n == 0 else None),
                                   quad('#steps', (g(x0, y + h0, d0 - o0 + CH), g(x0, y + h0 - CH, d0 - o0), g(x1, y + h1 - CH, d0 - o1), g(x1, y + h1, d0 - o1 + CH)), ((u(x0), v(15)), (u(x0), v(17)), (u(x1), v(17)), (u(x1), v(15))), None, ambientocclusion=False),
                                   quad('#steps', (g(x0, y + h0, d1), g(x0, y + h0, d0 - o0 + CH), g(x1, y + h1, d0 - o1 + CH), g(x1, y + h1, d1)), ((u(x0), v(0)), (u(x0), v(15)), (u(x1), v(15)), (u(x1), v(0))), 'up' if n else None)]
-                        if n and max(h0, h1) > .02:                     # its back, where it stands higher than the block
-                            quads.append(quad('#steps', (g(x1, y + max(h1, 0), 16), g(x1, y, 16), g(x0, y, 16), g(x0, y + max(h0, 0), 16)), ((u(x1), v(18)), (u(x1), v(19)), (u(x0), v(19)), (u(x0), v(18)))))
+                        if n: quads.append(quad('#steps', (g(x1, y + h1, 16), g(x1, y - .5, 16), g(x0, y - .5, 16), g(x0, y + h0, 16)), ((u(x1), v(18)), (u(x1), v(19)), (u(x0), v(19)), (u(x0), v(18)))))
                         for x, h, o, side in ((x0, h0, o0, left), (x1, h1, o1, right)):
                             edge = x < .01 if side == left else x > 15.99
                             if edge and n == 0: under[side] = y + h
@@ -766,13 +765,13 @@ def _steps(k, id: str, low: list, high: list, sheets: dict, tex: dict, overs: li
                         w = ((u(x0), v(24)), (u(x0), v(30)), (u(x1), v(30)), (u(x1), v(24)))
                         quads += [quad('#steps', (g(x0, y - DEEP, d0 + DEEP), g(x0, y0 - 1.2, d0 + DEEP), g(x1, y0 - 1.2, d0 + DEEP), g(x1, y - DEEP, d0 + DEEP)), w),
                                   quad('#steps', (g(x0, y - DEEP, d1), g(x0, y - DEEP, d0 + DEEP), g(x1, y - DEEP, d0 + DEEP), g(x1, y - DEEP, d1)), w),
-                                  *([quad('#steps', (g(x0, y, 15.95), g(x0, y - DEEP, 15.95), g(x1, y - DEEP, 15.95), g(x1, y, 15.95)), w)] if n else [])]
+                                  *([quad('#steps', c, w) for q in [(g(x0, y - .5, 15.95), g(x0, y - DEEP, 15.95), g(x1, y - DEEP, 15.95), g(x1, y - .5, 15.95))] for c in (q, q[::-1])] if n else [])]
             parts.append({'every': every(front, i, N), 'quads': quads})
             for side in (left, right):
                 if sides[side]: parts.append({'when': {side: False}, 'every': every(front, i, N), 'quads': sides[side]})
         from .surfaces import _face
         back = {'south': 'north', 'north': 'south', 'west': 'east', 'east': 'west'}[front]
-        shell = [_face('down', '#side'), _face(back, '#side')]
+        shell = [_face('down', '#side'), _face(back, '#side', (0, 0, 0), (16, 15.5, 16))]
         names[facing] = []
         for j, over_ in enumerate([None, *overs]):
             name = f'{id}_{facing}' + (f'_{j}' if j else '')
