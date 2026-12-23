@@ -40,8 +40,9 @@ public enum Outfit {
         return showsGear;
     }
 
-    /** Puts this on {@code her}, as her owner chose; she has something to say of her field clothes and her everyday ones. */
+    /** Puts this on {@code her}, as her owner chose, unless she wears it; she has something to say of her field clothes and her everyday ones. */
     public void putOn(CompanionEntity her) {
+        if (her.outfit() == this) return;
         her.setOutfit(this);
         if (line != null) her.say(line);
     }

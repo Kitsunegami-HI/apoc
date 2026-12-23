@@ -58,7 +58,7 @@ public final class CompanionScreen extends AbstractContainerScreen<CompanionMenu
         Rect outfit = new Rect(leftPos + CompanionMenu.BODY_X, topPos + CompanionMenu.BUTTON_Y, CompanionMenu.BODY_W, SLOT);
         addRenderableWidget(new UiButton(outfit, Component.translatable("apoc_companion.outfit"), b -> {
             CompanionEntity her = menu.companion();
-            if (her != null) outfits.toggle(outfit, her.character(), her::outfit,
+            if (her != null) outfits.toggle(outfit, outfit.x(), her.character(), her::outfit,
                     o -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, CompanionMenu.outfitButton(o)));
         }).tooltip(Component.translatable("apoc_companion.outfit.tooltip")));
     }

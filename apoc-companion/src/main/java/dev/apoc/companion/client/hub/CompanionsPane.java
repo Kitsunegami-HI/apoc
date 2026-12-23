@@ -2,6 +2,7 @@ package dev.apoc.companion.client.hub;
 
 import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.CompanionEntity;
+import dev.apoc.companion.Outfit;
 import dev.apoc.companion.hub.HubActions;
 import dev.apoc.companion.hub.HubView;
 import dev.apoc.ui.client.Rect;
@@ -63,6 +64,7 @@ final class CompanionsPane {
                 .dimmed(m -> !m.onDuty() || m.state() == HubView.State.AWAY)
                 .onSelect(m -> {
                     selected = m.id();
+                    screen.outfits().shut();
                     refresh();
                 }));
         Rect later = right.bottom(bh), now = right.withoutBottom(bh + gap).bottom(bh);
@@ -70,11 +72,13 @@ final class CompanionsPane {
         figure = top.left(Math.min(64, top.width() / 3));
         info = top.withoutLeft(figure.width() + gap);
         Rect[] three = SquadPane.row(now, 3, gap), two = SquadPane.row(later, 2, gap);
-        // Beside her figure where it opens upwards, so she is seen.
-        Rect under = new Rect(info.x(), three[0].y(), 0, three[0].height());
+        // Where it opens upwards, beside her figure, so she is seen.
+        int above = info.x();
         outfit = screen.add(new UiButton(three[0], Component.translatable("apoc_companion.outfit"), b -> {
             HubView.Mate m = mate();
-            if (m != null) screen.outfits().toggle(under, ApocCompanion.id(m.who()), m::outfit, o -> HubClient.wear(m.id(), o));
+            if (m == null) return;
+            CompanionEntity her = seen(m);
+            screen.outfits().toggle(three[0], above, her != null ? her.character() : ApocCompanion.id(m.who()), () -> worn(m), o -> HubClient.wear(m.id(), o));
         })
                 .tooltip(Component.translatable("apoc_companion.outfit.tooltip")));
         duty = screen.add(new UiButton(three[1], Component.translatable("apoc_companion.hub.duty.on"), b -> {
@@ -110,8 +114,15 @@ final class CompanionsPane {
         list.rows(v.mates());
         HubView.Mate pick = list.rows().stream().filter(m -> m.id().equals(selected)).findFirst().orElse(list.rows().getFirst());
         list.select(pick);
+        if (!pick.id().equals(selected)) screen.outfits().shut();
         selected = pick.id();
         refresh();
+    }
+
+    /** What {@code m} wears as the last view has it. */
+    private static Outfit worn(HubView.Mate m) {
+        HubView v = HubClient.view();
+        return v == null ? m.outfit() : v.mate(m.id()).orElse(m).outfit();
     }
 
     private @Nullable HubView.Mate mate() {

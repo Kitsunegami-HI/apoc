@@ -56,7 +56,8 @@ import org.slf4j.Logger;
  * Development only (not in the jar): 千两 carried on the shoulder, photographed ({@code ./gradlew :apoc-companion:runClient
  * -PcompanionScenes=carry -PcompanionWith=apoc-medical}: medical holds her and does the carrying). In a flat world the player
  * has taken her on; she falls and waits to be rescued; he picks her up sneaking with the use key (medical's own way in)
- * and is photographed from his left, front-left, back-left and right, in her field clothes and then her trader's; then he
+ * and is photographed from his left, front-left, back-left and right, in her field clothes, her trader's and
+ * her swimwear; then he
  * lays her on a surgery bed (medical's block, set by command) and puts her down. The camera is an armour stand of the
  * client's own (he is drawn, as when spectating another). Pictures go to {@code screenshots/apoc-companion_carry_<shot>.png};
  * the client quits after the last.

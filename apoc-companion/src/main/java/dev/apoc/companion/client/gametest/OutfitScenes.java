@@ -57,13 +57,15 @@ import org.slf4j.Logger;
  * :apoc-companion:runClient -PcompanionScenes=outfits -PcompanionWith=apoc-guns,apoc-medical}, for the guns and armour, and
  * for lying down). Each picture is the four side by side (千两, 猫屋敷, 琴葉, 狐坂 茜) in one outfit: bare, in armour, with a rig
  * and backpack, in all of it, holding, aiming and reloading a gun, bandaging, seated, swimming, walking, running and down;
- * then the list of outfits on her equipment screen and on the companions tab, before and after one is picked. Pictures go to
+ * then the list of outfits on her equipment screen and on the companions tab, before and after one is picked, and where it
+ * opens in a small window and a large one ({@code -PcompanionScenes=outfit_list}: these alone). Pictures go to
  * {@code screenshots/apoc-companion_outfits_<shot>.png}; the client quits after the last.
  */
 @EventBusSubscriber(modid = ApocCompanion.MODID, value = Dist.CLIENT)
 public final class OutfitScenes {
     private static final Logger LOG = LogUtils.getLogger();
-    private static final boolean ENABLED = "outfits".equals(System.getProperty("apoc.companion.scenes"));
+    private static final boolean ALL = "outfits".equals(System.getProperty("apoc.companion.scenes"));
+    private static final boolean LIST = "outfit_list".equals(System.getProperty("apoc.companion.scenes")), ENABLED = LIST || ALL;
     private static final Minecraft MC = Minecraft.getInstance();
     private static final double GROUND = -60, SPACING = 1.25, OFF = 3.6;
     /** Between two rows, and from a row to the wall behind it, which hides the next; and between the outfits' columns. */
@@ -225,7 +227,7 @@ public final class OutfitScenes {
         SHOTS.add(new Shot("ready", 0, GROUND + 1, -OFF, 0, 0, p -> {}, () -> {}, 1, 60, false));
         List<Outfit> outfits = List.of(Outfit.BEACH, Outfit.SWIM);
         List<Pose> poses = poses();
-        for (int o = 0; o < outfits.size(); o++) {
+        for (int o = 0; o < outfits.size() && ALL; o++) {
             for (int i = 0; i < poses.size(); i++) row(level, outfits.get(o), poses.get(i), COLUMNS * o, ROWS * i);
         }
         screens(level, -40);
@@ -305,20 +307,40 @@ public final class OutfitScenes {
             SHOTS.add(new Shot("screen_" + who, her.getX(), GROUND + 1.62, z - 1.5, 0, 20, p -> {
                 if (her.getOwnerUUID() == null) Recruiting.join(her, p.getUUID());
                 her.interact(p, InteractionHand.MAIN_HAND);
-            }, () -> press(false, picked), 20, 32, true));
-            SHOTS.add(new Shot("screen_" + who + "_after", her.getX(), GROUND + 1.62, z - 1.5, 0, 20, p -> {}, () -> click(false, picked), 2, 20, true));
+            }, () -> press(0, picked), 20, 32, true));
+            SHOTS.add(new Shot("screen_" + who + "_after", her.getX(), GROUND + 1.62, z - 1.5, 0, 20, p -> {}, () -> click(0, picked), 2, 20, true));
         }
         SHOTS.add(new Shot("hub", 0, GROUND + 1.62, z - 2, 0, 20, p -> {}, () -> MC.setScreen(new HubScreen(HubScreen.Tab.COMPANIONS)), 5, 40, true));
-        SHOTS.add(new Shot("hub_list_after", 0, GROUND + 1.62, z - 2, 0, 20, p -> {}, () -> press(true, 3), 2, 14, true));
-        SHOTS.add(new Shot("hub_picked_after", 0, GROUND + 1.62, z - 2, 0, 20, p -> {}, () -> click(true, 3), 2, 30, true));
+        SHOTS.add(new Shot("hub_list_after", 0, GROUND + 1.62, z - 2, 0, 20, p -> {}, () -> press(100, 3), 2, 14, true));
+        SHOTS.add(new Shot("hub_picked_after", 0, GROUND + 1.62, z - 2, 0, 20, p -> {}, () -> click(100, 3), 2, 30, true));
+        // A small window: on her equipment screen it opens upwards, over her off hand's slot, whose count must not show through.
+        SHOTS.add(new Shot("screen_small", his.get(2).getX(), GROUND + 1.62, z - 1.5, 0, 20, p -> {
+            his.get(2).setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(net.minecraft.world.item.Items.TORCH, 64));
+            his.get(2).interact(p, InteractionHand.MAIN_HAND);
+        }, () -> {
+            size(720, 3);
+            press(30, 1);
+        }, 20, 34, true));
+        // A large one: on the tab it opens under its button.
+        SHOTS.add(new Shot("hub_large", 0, GROUND + 1.62, z - 2, 0, 20, p -> {}, () -> {
+            size(800, 2);
+            MC.setScreen(new HubScreen(HubScreen.Tab.COMPANIONS));
+        }, 5, 40, true));
+        SHOTS.add(new Shot("hub_large_after", 0, GROUND + 1.62, z - 2, 0, 20, p -> {}, () -> press(0, 1), 2, 14, true));
+    }
+
+    private static void size(int high, int scale) {
+        MC.getWindow().setWindowed(1280, high);
+        MC.options.guiScale().set(scale);
+        MC.resizeDisplay();
     }
 
     /** Presses the outfit button, and puts the pointer on the list's row {@code row}. */
-    private static void press(boolean hub, int row) {
+    private static void press(int above, int row) {
         UiButton button = button();
         if (button == null) return;
         button.onPress();
-        double[] at = at(button, hub, row);
+        double[] at = at(button, above, row);
         double scale = MC.getWindow().getGuiScale();
         try {
             for (int i = 0; i < 2; i++) {
@@ -331,18 +353,18 @@ public final class OutfitScenes {
         }
     }
 
-    private static void click(boolean hub, int row) {
+    private static void click(int above, int row) {
         UiButton button = button();
         if (button == null || MC.screen == null) return;
-        double[] at = at(button, hub, row);
+        double[] at = at(button, above, row);
         MC.screen.mouseClicked(at[0], at[1], 0);
         MC.screen.mouseReleased(at[0], at[1], 0);
     }
 
-    /** The middle of the list's row {@code row}: under the button on her equipment screen, over it and beside her figure on the tab. */
-    private static double[] at(UiButton button, boolean hub, int row) {
-        int top = hub ? button.getY() - 4 * 14 - 4 : button.getBottom() + 4;
-        return new double[] {button.getX() + (hub ? 100 : 30), top + 14 * row + 7};
+    /** On the list's row {@code row}: under the button, or over it, {@code above} from its left. */
+    private static double[] at(UiButton button, int above, int row) {
+        int top = above > 0 ? button.getY() - 4 * 14 - 4 : button.getBottom() + 4;
+        return new double[] {button.getX() + (above > 0 ? above : 30), top + 14 * row + 7};
     }
 
     private static UiButton button() {

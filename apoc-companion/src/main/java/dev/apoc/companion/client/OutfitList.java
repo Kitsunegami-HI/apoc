@@ -19,15 +19,15 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * The list that opens under a "change outfit" button: the outfits she has ({@link CompanionModels#outfits}), as hers are
- * called, the one she has on marked. A click on another puts it on her; any click, or Esc, shuts the list. It lies over the
+ * called, the one she has on marked. A click on one puts it on her; any click, or Esc, shuts the list. It lies over the
  * rest of its screen, over the button where there is no room under it: the screen draws it after its widgets, and hands
  * it the mouse and Esc before them.
  */
 public final class OutfitList {
     /** A row's height, the space between the frame and the rows, and before and after a name. */
     private static final int ROW = 14, FRAME = 4, PAD = 5;
-    /** How far it is drawn over the screen: over the items in its slots, under tooltips. */
-    private static final int RAISED = 300;
+    /** How far it is drawn over the screen: over the items in its slots and their counts (300), under one carried and tooltips. */
+    private static final int RAISED = 340;
 
     /** What it was opened with; null while it is shut. */
     private @Nullable Open open;
@@ -40,8 +40,11 @@ public final class OutfitList {
         }
     }
 
-    /** Opens under {@code button} for {@code character}, who wears {@code worn}; shuts if it is open. */
-    public void toggle(Rect button, ResourceLocation character, Supplier<Outfit> worn, Consumer<Outfit> pick) {
+    /**
+     * Opens under {@code button} for {@code character}, who wears {@code worn}; over it, from {@code above} rightwards, where
+     * there is no room under it. Shuts if it is open.
+     */
+    public void toggle(Rect button, int above, ResourceLocation character, Supplier<Outfit> worn, Consumer<Outfit> pick) {
         if (open != null) {
             open = null;
             return;
@@ -52,8 +55,9 @@ public final class OutfitList {
         for (Outfit o : outfits) width = Math.max(width, UiDraw.font().width(o.label(who)) + 2 * (FRAME + PAD));
         int height = outfits.size() * ROW + 2 * FRAME;
         Window screen = Minecraft.getInstance().getWindow();
-        int x = Math.max(0, Math.min(button.x(), screen.getGuiScaledWidth() - width));
-        int y = button.bottom() + height <= screen.getGuiScaledHeight() ? button.bottom() : Math.max(0, button.y() - height);
+        boolean under = button.bottom() + height <= screen.getGuiScaledHeight();
+        int x = Math.max(0, Math.min(under ? button.x() : above, screen.getGuiScaledWidth() - width));
+        int y = under ? button.bottom() : Math.max(0, button.y() - height);
         open = new Open(new Rect(x, y, width, height), who, outfits, worn, pick);
     }
 
@@ -91,8 +95,7 @@ public final class OutfitList {
         pressed = true;
         if (button != InputConstants.MOUSE_BUTTON_LEFT) return true;
         for (int i = 0; i < was.outfits.size(); i++) {
-            Outfit outfit = was.outfits.get(i);
-            if (was.row(i).contains(x, y) && outfit != was.worn.get()) was.pick.accept(outfit);
+            if (was.row(i).contains(x, y)) was.pick.accept(was.outfits.get(i));
         }
         return true;
     }
