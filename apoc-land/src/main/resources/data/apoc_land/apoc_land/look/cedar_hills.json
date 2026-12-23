@@ -89,11 +89,11 @@
         }
       ],
       "every": 5,
-      "chance": 0.95,
-      "rest": 0.45,
+      "chance": 0.86,
+      "rest": 0.4,
       "wide": 44,
-      "lowest": 11,
-      "highest": 19
+      "lowest": 15,
+      "highest": 24
     },
     {
       "shape": "stump",
@@ -120,12 +120,28 @@
         "Name": "apoc_facility:bare_branch"
       },
       "leaves": [],
-      "every": 14,
+      "every": 13,
       "chance": 0.25,
       "rest": 0.0,
       "wide": 48,
       "lowest": 4,
       "highest": 7
+    },
+    {
+      "shape": "fallen",
+      "trunk": {
+        "Name": "apoc_facility:bare_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:bare_branch"
+      },
+      "leaves": [],
+      "every": 13,
+      "chance": 0.25,
+      "rest": 0.0,
+      "wide": 48,
+      "lowest": 5,
+      "highest": 9
     }
   ],
   "air": "apoc_land:cedar_hills"

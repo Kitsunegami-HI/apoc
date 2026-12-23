@@ -81,6 +81,38 @@
   ],
   "trees": [
     {
+      "shape": "leaning",
+      "trunk": {
+        "Name": "apoc_facility:charred_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:charred_branch"
+      },
+      "leaves": [],
+      "every": 16,
+      "chance": 0.36,
+      "rest": 0.02,
+      "wide": 80,
+      "lowest": 7,
+      "highest": 12
+    },
+    {
+      "shape": "spar",
+      "trunk": {
+        "Name": "apoc_facility:charred_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:charred_branch"
+      },
+      "leaves": [],
+      "every": 7,
+      "chance": 0.55,
+      "rest": 0.03,
+      "wide": 80,
+      "lowest": 11,
+      "highest": 20
+    },
+    {
       "shape": "dead",
       "trunk": {
         "Name": "apoc_facility:charred_trunk"
@@ -89,8 +121,8 @@
         "Name": "apoc_facility:charred_branch"
       },
       "leaves": [],
-      "every": 9,
-      "chance": 0.6,
+      "every": 16,
+      "chance": 0.4,
       "rest": 0.06,
       "wide": 64,
       "lowest": 3,
@@ -122,11 +154,27 @@
       },
       "leaves": [],
       "every": 12,
-      "chance": 0.3,
+      "chance": 0.25,
       "rest": 0.0,
       "wide": 48,
       "lowest": 2,
       "highest": 5
+    },
+    {
+      "shape": "fallen",
+      "trunk": {
+        "Name": "apoc_facility:charred_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:charred_branch"
+      },
+      "leaves": [],
+      "every": 12,
+      "chance": 0.25,
+      "rest": 0.0,
+      "wide": 48,
+      "lowest": 5,
+      "highest": 9
     }
   ],
   "air": "apoc_land:ash_waste"

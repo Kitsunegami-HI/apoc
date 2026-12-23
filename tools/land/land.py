@@ -36,13 +36,18 @@ def patch(block, patch, chance): return {"block": state(block), "patch": patch, 
 def paths(block, apart, wide): return {"block": state(block), "apart": apart, "wide": wide}
 
 
-def cover(things, patch=8, chance=0.0, fill=.8, rest=0.0, on=()):
-    """{@code on}: the only ground it is on."""
-    return {"things": things if isinstance(things, list) else [things], "patch": patch, "chance": chance, "fill": fill, "rest": rest, **({"on": [F + b for b in on]} if on else {})}
+def cover(things, patch=8, chance=0.0, fill=.8, rest=0.0, on=(), near=None):
+    """{@code on}: the only ground it is on; {@code near}: blocks and how near to one of them it keeps."""
+    return {"things": things if isinstance(things, list) else [things], "patch": patch, "chance": chance, "fill": fill, "rest": rest, **({"on": [F + b for b in on]} if on else {}), **({"near": {"blocks": near[0], "within": near[1]}} if near else {})}
 
 
 def stand(shape, every, chance, lowest, highest, leaves=(), rest=0.0, wide=48, trunk=TRUNK):
     return {"shape": shape, "trunk": trunk, "branch": BRANCH[trunk["Name"][len(F):]], "leaves": list(leaves), "every": every, "chance": chance, "rest": rest, "wide": wide, "lowest": lowest, "highest": highest}
+
+
+def fallen(every, chance, lowest, highest, trunk):
+    """What lies in a wood: every other one a mere log, the rest whole trees that came down."""
+    return [stand("log", every, chance / 2, lowest, highest, trunk=trunk), stand("fallen", every, chance / 2, 5, 9, trunk=trunk)]
 
 
 GREY = {"sky": "#a3b0b4", "fog": "#b7bfbc", "water": "#5b6d64", "water_fog": "#27312c", "grass": "#7f8a68", "foliage": "#74805f"}
@@ -53,10 +58,13 @@ def haze(colour, visibility, falloff, sky, night=.1, grade=None, **more):
 
 # The air over each (apoc-fx's atmospheres): how far one sees at the height of the sea, and how fast it clears above: mist lies in the valleys.
 # The sky is overcast everywhere: the last number is how much of it is covered, that which a shader pack paints as well.
+# What drifts in the air is as light as the haze: by night the down of the grass is not to be seen.
+MOTES = [{"shape": "flake", "color": "#cdd3c4", "alpha": .5, "size": [.015, .035], "count": 240, "radius": 12, "fall": .02, "flutter": .6}]
 AIR = {
-    "wild_grass": haze("#c0c8c3", 512, 60, .9),
-    "mist_wood": haze("#b8c3be", 190, 44, .94),
-    "cedar_hills": haze("#b1bdb9", 200, 50, .93),
+    "wild_grass": haze("#c0c8c3", 512, 60, .9, particles=[{"shape": "flake", "color": "#d8d4c0", "alpha": .8, "size": [.03, .06], "count": 80, "radius": 14, "fall": .06, "wind": 1, "flutter": .7}],
+                       wind={"direction": 290, "speed": 1.1, "gust": .5, "gust_period": 220}),
+    "mist_wood": haze("#b8c3be", 190, 44, .94, particles=MOTES),
+    "cedar_hills": haze("#b1bdb9", 200, 50, .93, particles=MOTES),
     "dead_wood": haze("#aaa6af", 170, 40, .93, grade={"saturation": .8, "wash": "#8b8894", "wash_amount": .06}),
     "cracked_flats": haze("#c8cdc7", 160, 14, .92),
     "ash_waste": haze("#b3aa8d", 170, 90, .95, grade={"saturation": .8, "wash": "#978c68", "wash_amount": .07},
@@ -83,35 +91,38 @@ LOOKS = {
         climate=(True, .7, .8), colours=GREY | {"sky": "#9fabac", "fog": "#aeb8b4"},
         ground=dict(top="town_turf", patches=[patch("town_soil", 9, .5)], under="town_soil", depth=2),
         cover=[cover(LITTER, 7, .6, .6), cover(TWIGS, 9, .5, .2, .02), cover(SHRUB, 8, .45, .45, .01), cover(WEEDS, 5, .5, .6, .07), cover(MOSS, 9, .3, .7)],
-        trees=[stand("broadleaf", 6, .9, 5, 9, [LEAVES] * 6 + [WITHERED], .35, 40), stand("dead", 11, .3, 5, 10, [WITHERED], trunk=BARE), stand("log", 13, .3, 3, 6, trunk=BARE)]),
+        trees=[stand("broadleaf", 6, .9, 5, 9, [LEAVES] * 6 + [WITHERED], .35, 40), stand("dead", 11, .3, 5, 10, [WITHERED], trunk=BARE), *fallen(13, .4, 3, 6, BARE)]),
     "cedar_hills": dict(
         name=("Cedar hills", "雾杉岭"),
         biomes="birch_forest taiga old_growth_pine_taiga old_growth_spruce_taiga windswept_forest",
         climate=(True, .7, .8), colours=GREY | {"sky": "#98a5a8", "fog": "#a9b4b1"},
         ground=dict(top="town_soil", patches=[patch("town_turf", 12, .4)], under="town_soil", depth=2),
         cover=[cover(MOSS, 8, .5, .8), cover(TWIGS, 7, .6, .3, .04), cover(LITTER, 9, .5, .45), cover([SHRUB, WEEDS], 9, .3, .3, .02)],
-        trees=[stand("cedar", 5, .95, 11, 19, [PINE], .45, 44), stand("stump", 12, .3, 1, 2, trunk=BARE), stand("log", 14, .25, 4, 7, trunk=BARE)]),
+        # Pillars: one sees far between them.
+        trees=[stand("cedar", 5, .86, 15, 24, [PINE], .4, 44), stand("stump", 12, .3, 1, 2, trunk=BARE), *fallen(13, .5, 4, 7, BARE)]),
     "dead_wood": dict(
         name=("Dead wood", "枯林"),
         biomes="dark_forest old_growth_birch_forest flower_forest jungle sparse_jungle bamboo_jungle",
         climate=(True, .65, .4), colours=GREY | {"sky": "#a19fa8", "fog": "#a9a6ae", "grass": "#827f6c", "foliage": "#7d7462"},
         ground=dict(top="town_soil", patches=[patch("town_turf", 14, .3)], under="town_soil", depth=2),
         cover=[cover(LITTER, 8, .6, .6, .05), cover(TWIGS, 6, .7, .45, .08), cover(DRY, 11, .55, .7, .03), cover(BUSH, 12, .35, .22, .012), cover(WEEDS, 9, .15, .3)],
-        trees=[stand("dead", 5, .85, 5, 13, [WITHERED], .35, 44, BARE), stand("log", 9, .45, 3, 6, trunk=BARE), stand("stump", 8, .35, 1, 3, trunk=BARE)]),
+        trees=[stand("spar", 11, .4, 11, 18, trunk=BARE), stand("leaning", 16, .3, 7, 11, trunk=BARE), stand("dead", 6, .8, 5, 13, [WITHERED], .35, 44, BARE), *fallen(9, .45, 3, 6, BARE), stand("stump", 8, .35, 1, 3, trunk=BARE)]),
     "cracked_flats": dict(
         name=("Cracked flats", "龟裂滩"),
         biomes="swamp mangrove_swamp",
         climate=(True, .8, .4), colours=GREY | {"sky": "#adb3b0", "fog": "#bcc1bb", "water": "#5e6455", "water_fog": "#2c2f26"},
         ground=dict(top="cracked_mud", patches=[patch("town_soil", 14, .35)], under="town_soil", depth=2),
-        cover=[cover(REEDS, 11, .4, .8, 0), cover(DRY, 9, .6, .7, .1, ["town_soil"]), cover(BUSH, 14, .3, .1, .006), cover(TWIGS, 12, .3, .15, .004), cover(DRY, 13, .3, .3)],
-        trees=[stand("dead", 13, .4, 4, 8, rest=.06, trunk=BARE), stand("log", 15, .25, 3, 5, trunk=BARE)]),
+        cover=[cover(REEDS, 11, .8, .9, 0, near=("minecraft:water", 5)), cover(DRY, 9, .6, .7, .1, ["town_soil"]), cover(BUSH, 14, .3, .1, .006), cover(TWIGS, 12, .3, .15, .004), cover(DRY, 13, .3, .3)],
+        trees=[stand("dead", 13, .4, 4, 8, rest=.06, trunk=BARE), *fallen(15, .25, 3, 5, BARE)]),
     "ash_waste": dict(
         name=("Ash waste", "灰烬荒地"),
         biomes="desert badlands eroded_badlands wooded_badlands",
         climate=(False, .95, 0), colours=GREY | {"sky": "#b0a888", "fog": "#b3aa8d", "water": "#54534c", "water_fog": "#242320", "grass": "#7d7666", "foliage": "#766d5b"},
         ground=dict(top="ash_ground", patches=[patch("burnt_soil", 15, .4)], under="burnt_soil", depth=4),
         cover=[cover(ASH, 7, .7, .8, .1, ["burnt_soil"]), cover(DRY, 9, .5, .5, .02), cover(BUSH, 16, .3, .06, .003), cover(TWIGS, 11, .3, .15, .004)],
-        trees=[stand("dead", 9, .6, 3, 10, rest=.06, wide=64, trunk=CHARRED), stand("stump", 7, .3, 1, 2, trunk=CHARRED), stand("log", 12, .3, 2, 5, trunk=CHARRED)]),
+        # A burnt wood: its conifers stand yet, one in eight of them leans.
+        trees=[stand("leaning", 16, .36, 7, 12, rest=.02, wide=80, trunk=CHARRED), stand("spar", 7, .55, 11, 20, rest=.03, wide=80, trunk=CHARRED), stand("dead", 16, .4, 3, 10, rest=.06, wide=64, trunk=CHARRED),
+               stand("stump", 7, .3, 1, 2, trunk=CHARRED), *fallen(12, .5, 2, 5, CHARRED)]),
 }
 
 # What the game strews on those lands and is not to come any more: its bright trees, flowers and grass, its wells and mossy rocks.

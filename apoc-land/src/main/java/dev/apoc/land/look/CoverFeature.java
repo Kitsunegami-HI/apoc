@@ -69,7 +69,7 @@ public final class CoverFeature extends Feature<NoneFeatureConfiguration> {
                 if (cover.on().isPresent() && !level.getBlockState(at.below()).is(cover.on().get())) continue;
                 long dice = Patches.dice(seed + 307 * i, x, 17, z);
                 float thick = cover.chance() > 0 ? Math.max(0, Patches.across(seed + 401 + i, x, z, cover.patch(), cover.chance())) : 0;
-                if (Patches.roll(dice, 0) >= Math.max(cover.rest(), cover.fill() * Math.min(1, 1.6f * thick))) continue;
+                if (Patches.roll(dice, 0) >= Math.max(cover.rest(), cover.fill() * Math.min(1, 1.6f * thick)) || cover.near().isPresent() && !cover.near().get().is(level, at)) continue;
                 Growth.pick(cover.things(), Patches.roll(dice, 1)).place(level, at.immutable(), dice >>> 24);
                 break;
             }
