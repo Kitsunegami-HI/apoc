@@ -7,5 +7,27 @@
     "indoor": 8,
     "indoor_density": 0.4
   },
-  "night": 0.1
+  "night": 0.1,
+  "particles": [
+    {
+      "shape": "flake",
+      "color": "#d8d4c0",
+      "alpha": 0.8,
+      "size": [
+        0.03,
+        0.06
+      ],
+      "count": 80,
+      "radius": 14,
+      "fall": 0.06,
+      "wind": 1,
+      "flutter": 0.7
+    }
+  ],
+  "wind": {
+    "direction": 290,
+    "speed": 1.1,
+    "gust": 0.5,
+    "gust_period": 220
+  }
 }

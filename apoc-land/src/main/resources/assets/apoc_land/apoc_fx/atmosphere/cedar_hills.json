@@ -7,5 +7,20 @@
     "indoor": 8,
     "indoor_density": 0.4
   },
-  "night": 0.1
+  "night": 0.1,
+  "particles": [
+    {
+      "shape": "flake",
+      "color": "#cdd3c4",
+      "alpha": 0.5,
+      "size": [
+        0.015,
+        0.035
+      ],
+      "count": 240,
+      "radius": 12,
+      "fall": 0.02,
+      "flutter": 0.6
+    }
+  ]
 }

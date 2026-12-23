@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.QuartPos;
@@ -82,21 +83,39 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
      * @param fill   how much of the ground in the middle of one is covered
      * @param rest   and how much of it everywhere else
      * @param on     the ground it keeps to; any if it says none
+     * @param near   what it keeps near to, such as water; nothing if it says none
      */
-    public record Cover(List<Growth> things, int patch, float chance, float fill, float rest, Optional<HolderSet<Block>> on) {
+    public record Cover(List<Growth> things, int patch, float chance, float fill, float rest, Optional<HolderSet<Block>> on, Optional<Near> near) {
         static final Codec<Cover> CODEC = RecordCodecBuilder.create(i -> i.group(
                 ExtraCodecs.nonEmptyList(Growth.CODEC.listOf()).fieldOf("things").forGetter(Cover::things),
                 Codec.intRange(1, 128).optionalFieldOf("patch", 8).forGetter(Cover::patch),
                 Codec.floatRange(0, 1).optionalFieldOf("chance", 0f).forGetter(Cover::chance),
                 Codec.floatRange(0, 1).optionalFieldOf("fill", 0.8f).forGetter(Cover::fill),
                 Codec.floatRange(0, 1).optionalFieldOf("rest", 0f).forGetter(Cover::rest),
-                RegistryCodecs.homogeneousList(Registries.BLOCK).optionalFieldOf("on").forGetter(Cover::on)
+                RegistryCodecs.homogeneousList(Registries.BLOCK).optionalFieldOf("on").forGetter(Cover::on),
+                Near.CODEC.optionalFieldOf("near").forGetter(Cover::near)
         ).apply(i, Cover::new));
+    }
+
+    /** That one of {@code blocks} lies no more than {@code within} blocks off on each side, as high as the ground or a little lower. */
+    public record Near(HolderSet<Block> blocks, int within) {
+        /** How much lower than the ground it may lie. */
+        private static final int LOWER = 2;
+        static final Codec<Near> CODEC = RecordCodecBuilder.create(i -> i.group(
+                RegistryCodecs.homogeneousList(Registries.BLOCK).fieldOf("blocks").forGetter(Near::blocks),
+                Codec.intRange(1, 8).fieldOf("within").forGetter(Near::within)
+        ).apply(i, Near::new));
+
+        /** Whether there is some near what would grow at {@code at}. */
+        boolean is(WorldGenLevel level, BlockPos at) {
+            for (BlockPos p : BlockPos.betweenClosed(at.offset(-within, -1 - LOWER, -within), at.offset(within, -1, within))) if (level.getBlockState(p).is(blocks)) return true;
+            return false;
+        }
     }
 
     /** How a tree is grown ({@link Trees}). */
     public enum Shape implements StringRepresentable {
-        BROADLEAF, CEDAR, DEAD, STUMP, LOG;
+        BROADLEAF, CEDAR, DEAD, SPAR, LEANING, STUMP, LOG, FALLEN;
 
         static final Codec<Shape> CODEC = StringRepresentable.fromEnum(Shape::values);
 

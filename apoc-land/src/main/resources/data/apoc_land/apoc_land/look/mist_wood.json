@@ -151,11 +151,27 @@
       },
       "leaves": [],
       "every": 13,
-      "chance": 0.3,
+      "chance": 0.2,
       "rest": 0.0,
       "wide": 48,
       "lowest": 3,
       "highest": 6
+    },
+    {
+      "shape": "fallen",
+      "trunk": {
+        "Name": "apoc_facility:bare_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:bare_branch"
+      },
+      "leaves": [],
+      "every": 13,
+      "chance": 0.2,
+      "rest": 0.0,
+      "wide": 48,
+      "lowest": 5,
+      "highest": 9
     }
   ],
   "air": "apoc_land:mist_wood"

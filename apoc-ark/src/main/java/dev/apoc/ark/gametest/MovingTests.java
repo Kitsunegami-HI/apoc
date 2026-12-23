@@ -249,6 +249,33 @@ public final class MovingTests {
         h.succeed();
     }
 
+    /** So is one as high as the cedars of apoc-land: a bare trunk of 24 with stubs of dead branches, and all of the crown on the upper part of it. */
+    @GameTest(template = ROOM, batch = BATCH + "_trees", skyAccess = true)
+    public static void aTallTreeIsFelledToItsTop(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos in = h.absolutePos(new BlockPos(3, 1, 3));
+        level.setBlockAndUpdate(in.below(), Blocks.STONE.defaultBlockState());
+        Map<BlockPos, BlockState> all = new LinkedHashMap<>();
+        for (int y = 0; y < 24; y++) all.put(in.above(y), Blocks.SPRUCE_LOG.defaultBlockState());
+        for (int y = 4; y < 12; y += 2) all.put(in.above(y).relative(Direction.from2DDataValue(y / 2)), Blocks.OAK_FENCE.defaultBlockState());
+        for (int y = 13; y <= 24; y++) for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) {
+            // Each as many steps from the trunk as it is along the two sides of a square, and over its top one more.
+            int far = Math.abs(x) + Math.abs(z) + (y == 24 ? 1 : 0);
+            if (far > 0 && x * x + z * z <= 9 - (y - 13) / 2) all.put(in.offset(x, y, z), Blocks.SPRUCE_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, far));
+        }
+        all.forEach((p, s) -> level.setBlock(p, s, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
+        Trees.setTestBranch(Blocks.OAK_FENCE);
+        Set<BlockPos> felled = new HashSet<>();
+        try {
+            Trees.fell(level, new BoundingBox(in), (l, p, s) -> felled.add(p.immutable()));
+        } finally {
+            Trees.setTestBranch(null);
+            all.keySet().forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
+        }
+        h.assertTrue(all.size() > 200 && felled.equals(all.keySet()), "of " + all.size() + " blocks it felled " + felled.size());
+        h.succeed();
+    }
+
     /** One whose limbs are blocks of their own goes with those and with what leaves they hold; the next tree's, a corner off, stay; and a bare one is a tree too. */
     @GameTest(template = ROOM, batch = BATCH + "_trees", skyAccess = true)
     public static void aTreeWithBranchesIsFelledWhole(GameTestHelper h) {
