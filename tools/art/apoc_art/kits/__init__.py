@@ -20,15 +20,19 @@ from __future__ import annotations
 
 import copy
 import json
+import linecache
 import math
 import os
+import re
+from graphlib import TopologicalSorter
 from pathlib import Path
+from traceback import walk_tb
 from typing import Callable, Iterable
 
 import numpy as np
 
 from ..few import flat as in_few, fresh, save
-from ..solid import Solid, num
+from ..solid import Patch, Solid, num
 from ..stuff import name_tones
 from ..stuff import write as write_maps
 from ..surface import Paint
@@ -111,7 +115,10 @@ class Kit:
     def big(self, id: str, size: tuple[int, int, int], s: Solid, model: Callable[[int], str] | None = None, states: dict[str, Solid] | None = None,
             shape: list | None = None) -> None:
         """A thing of several blocks (wide, high, deep), front to the north: a model a cell, {@code id/part_n} unless said,
-        part = x + wide * (y + high * z). {@code states}: other looks by state, their models under id_value/."""
+        part = x + wide * (y + high * z). {@code states}: other looks by state ({@code s} may be None then), their models under
+        id_value/. It has one {@code shape}, whatever its state."""
+        if isinstance(shape, dict):                     # the game would read the one without a state and pass over the rest (Shapes.body)
+            raise ValueError(f'{id}: the shape of a thing of several blocks is a list, the same in every state')
         name = model or (lambda n: f'{id}/part_{n}')
         if shape is not None:
             self.shape(id, shape)
@@ -218,7 +225,7 @@ class Kit:
     # -- what is bumped into --------------------------------------------------------------------------------------
     def shape(self, id: str, boxes: list | dict) -> None:
         """What one bumps into and aims at: a few boxes (x0, y0, z0, x1, y1, z1) in the drawing's own sixteenths, front to the
-        north, over all of a big thing's blocks ([] : walked through, aimed at as a whole). By state if they differ:
+        north, over all of a big thing's blocks ([] : walked through, aimed at as a whole). By state if a thing of one block has several:
         {@code {'state=open': [...], '': [...]}}. Few, plain and whole numbers: the body, not each knob. The game reads them
         from {@code assets/<ns>/shapes/<id>.json} (dev.apoc.facility.kit.Shapes)."""
         by = boxes if isinstance(boxes, dict) else {'': boxes}
@@ -337,12 +344,25 @@ class Kit:
         self.made.append(to)
 
 
+def borrowed(within: str = r'[ \t]*') -> dict[str, dict[str, list[str]]]:
+    """What each family takes from which others, by its imports: {borrower: {lender: names}}. {@code within}: how far in they
+    stand; '': only those at the head of a file."""
+    out: dict[str, dict[str, list[str]]] = {n: {} for n in families()}
+    for n, by in out.items():
+        for lender, names in re.findall(rf'^{within}from \.(\w+) import (\([^)]*\)|.+)$', (Path(__file__).parent / f'{n}.py').read_text(encoding='utf-8'), re.M):
+            by.setdefault(lender, []).extend(a.split(' as ')[0].strip() for a in re.sub(r'#.*|[()]', '', names).split(',') if a.strip())
+    return out
+
+
 def family(name: str) -> dict[str, Callable]:
     """The drawing functions of a family, by name."""
     from importlib import import_module
-    for other in families():                                            # they borrow from each other: all know their tones
-        name_tones(import_module(f'{__name__}.{other}'))
-    m = import_module(f'{__name__}.{name}')
+    # All are read, by name, for they borrow from each other and the first to register a material has it; then all know their
+    # tones, the lender before the borrower, so that a tone is told by its name at home.
+    read, by = {n: import_module(f'{__name__}.{n}') for n in families()}, borrowed('')
+    for n in TopologicalSorter({n: [x for x in lenders if x in by] for n, lenders in by.items()}).static_order():
+        name_tones(read[n])
+    m = read[name]
     return {n: f for n, f in vars(m).items() if callable(f) and hasattr(f, 'makes') and f.__module__ == m.__name__}
 
 
@@ -360,7 +380,6 @@ def run(root: Path, name: str, only: Iterable[str] = ()) -> list[tuple[str, list
 
 def _one(root: Path, name: str, fn: str) -> tuple[str, list[Path], str, list[dict]]:
     import time
-    import traceback
     k, t = Kit(root), time.time()
     fresh()
     try:
@@ -369,6 +388,27 @@ def _one(root: Path, name: str, fn: str) -> tuple[str, list[Path], str, list[dic
         more = f', by name: {", ".join(k.guessed)}' if k.guessed else ''
         return fn, k.made, f'{len(k.made)} files, {faces} faces, {time.time() - t:.1f} s{more}', k.shows
     except Exception as e:
-        where = traceback.extract_tb(e.__traceback__)
-        at = next((f for f in reversed(where) if 'kits' in f.filename and not f.filename.endswith('__init__.py')), where[-1])
-        return fn, [], f'FAILED at line {at.lineno}: {type(e).__name__}: {e}', []
+        return fn, [], _why(name, e), []
+
+
+FLAT = 'a face without a width: a tube turns back or bends more sharply than it is thick, a point is there twice, or a triangle has both=True'
+MEANS = {'no material': 'misspelt, or in the OWN of another file, which only the Solid of that file knows',
+         "no attribute 'corners'": 'body, loft, prism and bag want a Solid that puts corners back: barriers.Solid for one block, medical.Solid for any size',
+         'too many indices': FLAT, 'SVD did not converge': FLAT, 'float NaN': FLAT}
+
+
+def _why(name: str, e: Exception) -> str:
+    """What went wrong: the line of the family's own file, the thing and the face in hand, and where it came up if that is in another file."""
+    walk = [(f, n, Path(f.f_code.co_filename)) for f, n in walk_tb(e.__traceback__)]
+    mine = next((w for w in reversed(walk) if w[2] == Path(__file__).with_name(f'{name}.py')), walk[-1])
+    deep = next((w for w in reversed(walk) if 'apoc_art' in w[2].parts), mine)
+    at = lambda w: f'{w[2].parent.name}/{w[2].name} line {w[1]}'
+    out = [f'FAILED at {at(mine)}: {type(e).__name__}: {e}', linecache.getline(str(mine[2]), mine[1]).strip()[:160]]
+    held = lambda key, of: next((v for f, _, _ in reversed(walk) if isinstance(v := f.f_locals.get(key), of)), None)
+    s, pa = held('self', Solid), held('pa', Patch)
+    if s is not None and pa is not None and not str(e).startswith(f'{s.name}:'):      # what the solid itself says names its faces
+        out.append(f'in {s.name}: the face "{pa.name}" of {pa.mat} about ({", ".join(f"{c:.1f}" for c in pa.p + (pa.u + pa.v) / 2)})')
+    if deep[2] != mine[2]:
+        out.append(f'came up in {at(deep)}')
+    out += [f'likely {why}' for words, why in MEANS.items() if words in str(e)]
+    return '\n    '.join(out)

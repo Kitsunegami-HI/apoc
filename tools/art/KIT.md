@@ -15,20 +15,22 @@
 ```
 cd tools/art
 uv run python -X utf8 -m apoc_art.kits barriers                              # 画一整类
-uv run python -X utf8 -m apoc_art.kits barriers razor_wire --look C:/…/look   # 只画几个，并出图：front.png、back.png
+uv run python -X utf8 -m apoc_art.kits barriers razor_wire --look C:/…/look   # 只画几个，并出图：front.png、back.png、small.png
 ```
 
-一个函数一般一两秒，8×8 格的墙料几秒到半分钟；同时画 8 个，内存紧就先设 `APOC_ART_JOBS=2`。`--look` 把每个方块按真实摆法画出来：能连成一排的摆四格，能往上连的摆三层，整块的砌成一个角，多格的拼成整件。想看别的摆法，在函数里写 `k.show('名字', ('id[facing=north]', x, y, z), …)`。随机的样子只画第一个，看全部的办法见“画完怎么看”。
+一个函数一般一两秒，8×8 格的墙料几秒到半分钟；同时画 8 个，内存紧就先设 `APOC_ART_JOBS=2`。`--look` 把每个方块按真实摆法画出来：能连成一排的摆四格，能往上连的摆三层，整块的砌成一个角，多格的拼成整件。想看别的摆法，在函数里写 `k.show('名字', ('id[facing=north]', x, y, z), …)`。随机的样子只画第一个，看全部的办法见“画完怎么看”。画不出来的报 `FAILED`，写着哪个文件哪一行、正在画哪个面、多半是什么原因；别的照画。
 
 | 要画什么 | 用什么 | 照着抄 |
 | --- | --- | --- |
 | 墙料，有墙顶和墙脚 | `town.py` 的 `tiered` | `town_block_wall`、`town_tile_white` |
+| 墙的破损版：好墙上再盖一层 | 照 `town.py` 的 `_worn`、`flakes` 另写一份（这两个只认三种灰泥），见“破墙” | `town_plaster_grey_worn` |
 | 墙、地、顶一套，带楼梯和半砖 | `surfaces.py` 的 `_block` | `weathered_concrete`、`clinical_tile` |
 | 一格的东西，成排的东西 | `Solid`、`k.prop`、`k.states` | `street.py` 的 `guard_pipe`、`guardrail` |
 | 占多格的 | `Solid`、`k.big` | `street.py` 的 `guard_booth`、`rail_track` |
 | 压条、檐口、压顶（一个断面拉长） | `town.py` 的 `prism`、`extruded` | `parapet_cap`、`cornice` |
 | 植物 | `nature.py` 的 `Growth`、`sheet`、`mass` | `weeds`、`ivy` |
-| 招牌 | `signs.py` 的 `Sign`、`board`、`letters` | 任一块 `shop_sign_*` |
+| 横招牌 | `signs.py` 的 `Sign`、`board`、`letters` | 任一块 `shop_sign_*` |
+| 竖招牌 | `signs._blade(k, 编号, 底色, 大字, 小字, hurt=坏法)` | `blade_sign_books`。小字写三个字以上：一两个字会竖着排，第二个压在边框上（`blade_sign_cleaning` 的“早い”就是） |
 
 函数写在同类的文件里；一类新东西就在 `kits/` 里新开一个文件，文件名就是命令里的类名。画出来的只是图和模型，要在游戏里有这种方块还得登记，见“加一种新方块”。试着画的，看完用 `git status` 找出写了哪些文件，删掉。
 
@@ -52,7 +54,9 @@ uv run python -X utf8 -m apoc_art.belongs --texture guardrail --like "painted me
 
 箭头后面是离它不远、合适的颜色：色相和明暗尽量不动，只收彩度。
 
-`--texture` 量画完的贴图：中位色、亮暗差（`spread`）、艳的像素占多少（`strong`）、相邻同色的占多少（`alike`），旁边是同类贴图的常见范围，出了就标 `outside`。哪一类按名字认，`--kinds` 列出有哪些；名字认不出的算 `thing`（杂物，范围很宽），新的墙、地就用 `--like` 指定跟哪一类比。范围取自 2026-12-24 的成品，是尺子不是规矩：出了范围不一定错，但要说得出为什么。色板用 `--sheet ../../docs/art/scene/palette.png` 重画。
+工具放行的比规范“三、颜色”那张表宽：大面 L 0.41–0.79、植物 0.41–0.49，大致是成品里最暗和最亮的；表里的 0.44–0.75、0.44–0.48 是多数成品落在的地方。新颜色照表取；落在表外、界内的，工具会说 `but lighter than most of ours`，用在哪要说得出理由。
+
+`--texture` 量画完的贴图：中位色、亮暗差（`spread`）、艳的像素占多少（`strong`）、相邻同色的占多少（`alike`），旁边是同类贴图的常见范围，出了就标 `outside`。哪一类只按名字认，`--kinds` 列出有哪些。认不出的算 `thing`（杂物，范围很宽），也会认错（`town_corrugated_…` 一律算铁皮）：两种都用 `--like` 指定跟哪一类比。光影包那边也看名字：有 `corrugated` 的，没说清材质的部分按锌处理（`stuff.py` 的 `TEXTURES`）。破墙盖上去的那张量到的是洞里面，不算数，看它的 `_worn_side`。范围取自 2026-12-24 的成品，是尺子不是规矩：出了范围不一定错，但要说得出为什么。色板用 `--sheet ../../docs/art/scene/palette.png` 重画。
 
 - **有名字的颜色不都能刷墙。** `COLOURS` 里大面能用的只有 `grey olive sand khaki brown silver`（`cream`、`white` 只是亮一点）。`red maroon orange yellow pink green mint blue navy sky teal` 都超过大面的上限，只给小件，`dark`、`black` 也太暗；大面自己写一条 `Tone('#暗', …, '#亮', of='plaster')`，五级左右，中间那级大约就是墙的颜色。
 - **锈和苔有两套。** `materials.py` 的 `RUST`（中间 `#76462e`，彩度 0.063）、`MOSS`（`#5f7434`，0.072）是给小件点缀的；铺满一面墙、一片屋顶就成了主色。大面用 `town.py`、`surfaces.py` 自己的（`#6b4837` 0.046，`#616c42` 0.048）：`from .town import MOSS, RUST`。它们也只是盖在上面的一块块，不当整面墙的底色。`steelwork.py`、`works.py` 的铁件也用灰的那套。
@@ -107,23 +111,28 @@ _block(k, 'clinical_tile', ward_wall(), ward_floor(), None, edge=_nosing(), odd=
 画大图的规矩：
 
 - **标准样子抄这三个**：`weathered_wall`、`weathered_floor`、`weathered_ceiling`。底色取色阶 0.5 到 0.62，上面叠四层云：100 像素上下一团的、30 上下的、5 上下的、1.5 的砂，明度总幅度依次约 0.07、0.065、0.03、0.03。
-- **记号稀而大**：一张上三条长裂缝、几道锈水。会被认出来的东西（秃斑、草丛、大裂口）不画进大图，做成 `odd`，或照 `nature.py` 的 `ground` 随机盖在单格上。
+- **同样的小东西一次画完。** 每一次 `lay`、`lift`、`disc`、`runs` 都算整张图（8×8 格约 0.1 秒），两百颗螺栓一颗一颗画要几分钟。圆点用一次 `p.draw(lambda d, at: [d.ellipse([*at(x - 1, y - 1), *at(x + 1, y + 1)], fill=255) for x, y in 位置])` 画成一张遮罩再 `lay`；流下来的锈用一次 `p.runs(名字, xs=[…], top=[…])`。
+- **大图里只有安静的底子**：几道淡的水痕、锈水。会被认出来的东西（长裂缝、异色的砌块、秃斑、草丛、大裂口）不画进大图：墙有 24 格宽时，8 格一轮的图上每个记号都要出现三次。做成 `odd`，或照 `nature.py` 的 `ground` 随机盖在单格上；裂缝已有 `surface_cracks` 可贴。现有的灰泥、砌块、木板墙没做到，别照抄这一点。
 - **花纹的节距要除得尽一格的 32 像素**：4、8、16。除不尽，每格边上断一次，远看有条纹在晃。
 - **墙顶、墙脚的痕迹一格一格画，不出格**（`town.cells`、`town.aside`）：隔壁那格可能还接着往上砌，水痕出了格会被直直切断。
 - `cloud(大小, …, stretch=)`：大小是一团多少像素；`stretch` 大于 1 往下拉长（水痕、竖木纹），小于 1 横着拉长（横板、长凳条）。
 - 现成的手法：`wash drips from_top at_foot courses bevel`（`town.py`），`joints cells tint bloom hair drips spalls rust_at moss worley stones`（`surfaces.py`）。`rust_at(p, where, …)` 的 `where` 是“哪里会锈”，锈从那里往外长。
 
-**破墙**（`town.py` 的 `_worn`、`flakes`）是好墙上再盖一层，高出 0.1：`joined` 的 4×4 张小图按四边有没有同样的破墙挑一张，单独一格是一块剥落，连成片就是一大片。每张图的边都要和好墙逐像素一样，所以越靠边图案越统一（`inner`），破口和水痕收在自己这格里。
+**破墙**（`town.py` 的 `_worn`、`flakes`）是好墙上再盖一层，高出 0.1：`joined` 的 4×4 张小图按四边有没有同样的破墙挑一张，单独一格是一块剥落，连成片就是一大片。
+
+- **第几张是哪几边**：上 1、右 2、下 4、左 8，挨着同样破墙的几边加起来就是号数；第 n 张在第 n % 4 列、第 n // 4 行（都从 0 数）。0 号四面都是好墙，15 号四面都是破墙。
+- 每张图的边都要和邻格对得上：挨着好墙的边逐像素和好墙一样，挨着破墙的边不看是第几张、哪种随机样子都一样，所以越靠边图案越统一（`inner`），破口和水痕收在自己这格里。
+- **它不知道斜对角那一格。** 一簇拐弯的地方，内角会多出一个直角台阶。在两条破边相交的角上留一小块没破的，三格就对得上；斜对角也破的时候这一小块还在，所以画小一点。
 
 **地面不能再盖一层。** 贴着地看，0.1 的厚度是格边上一根黑线。路面的裂和补丁把两种样子在同一个平面里拼起来：`town.py` 的 `let_in`、`inlaid`。
 
 一张大图不要给普通模型用（只有 `apoc_fx:kit` 会裁，别的把 8 格挤在一格里）。把旧的小贴图改成大图以前，先在 `assets` 里搜还有哪些模型写着它。
 
-`k.cube(id, 图, 格数)` 是更早的写法：没有墙顶墙脚，仓库里只剩 6 处（`tank_shell`、`reefer_wall`、`deck_plate`、`sidewalk_paver`、`warning_block`、`reinforced_security_glass`）。它的 `frame=` 贴在 0.02 上，太近，会闪；要用就照 `warning_block` 把那一层改成 0.06。
+`k.cube(id, 图, 格数)` 是更早的写法：没有墙顶墙脚，仓库里只剩 8 处（`tank_shell`、`reefer_wall`、`deck_plate`、`sidewalk_paver`、`ash_ground`、`cracked_mud`、`warning_block`、`reinforced_security_glass`）。它的 `frame=` 贴在 0.02 上，太近，会闪；要用就照 `warning_block` 把那一层改成 0.06。
 
 ## 拼形状：`Solid`
 
-单位是十六分之一格；x 向东，y 向上，z 向南；**正面朝北（z = 0 那面）**。可以比一格大（多格的东西整件画，由 `k.big` 切开）。
+单位是十六分之一格；x 向东，y 向上，z 向南；**正面朝北（z = 0 那面）**。站在正面看，x 大的在左手边，这一面的图也是左边对着 x 大的那头：合页、把手、一左一右两扇上的字按这个排。可以比一格大（多格的东西整件画，由 `k.big` 切开）。
 
 ```python
 from . import makes
@@ -150,15 +159,30 @@ def crash_barrier(k):
 
 同样放进一个新文件就能画。这是 `barriers.py` 里 `jersey_barrier` 的骨架。成品还有：六格一张的箭头漆面、脚下的缺口、两头的挂钩、一处崩掉的角露着钢筋、吊环往下的锈。
 
-- `box(lo, hi, 材质, on=…, only=…, skip=…, turn=(轴, 度数, 圆心), loose=, hollow=, lit=, keep=)`；材质可以按面给：`{'side': 'paint:red', 'up': 'steel', 'all': 'iron'}`。
-- `cyl(轴, (另外两个坐标，按 x、y、z 的先后), 半径, 起, 止, 材质, sides=8, r2=远端半径, cap=画端面)`、`tube(点, 半径, 材质)`（弯管、电线、钢筋）、`quad(四个角：左上、左下、右下、右上, 材质, both=True)`（布、叶子、铁皮、贴纸）。
+各类文件有自己的 `Solid`，材质也是各自的。拿不准就用 `medical.Solid`：大小不限，下面两样都有。
+
+| 用哪个 | 多大 | 弯面的角放回去 | 出格的 `quad`、`tube`、`cyl` 关阴影 | 用在哪 |
+| --- | --- | --- | --- | --- |
+| `solid.Solid`、`steelwork.Solid` | 任意 | 否 | 否 | 全是长方体，或不出格的 |
+| `barriers.Solid`、`power.Solid` | 只能一格 | 是 | 是 | 配 `barriers` 的 `prism body loft bag` |
+| `medical.Solid` | 任意 | 是 | 是 | 同上，多格的也行；`enamel:` 是屋里那种 |
+| `barracks.Solid` | 任意 | 是 | 否 | 不出格的软东西，配 `barracks.skin` |
+| `street.Thing`、`signs.Sign` | 任意 | 否，弯面用自带的 `skin` 拆成三角 | 是 | 街上的、招牌 |
+| `rooms.Thing` | 任意 | 否，同上 | 是 | 软的、圆角的（`smooth`、`drape`） |
+| `facade.Front`、`works.Solid` | 任意 | 否 | 是；`even=True` 整件都关 | 窗洞里的；管道（`bend` 拐弯） |
+| `vehicles.Wreck` | 任意 | 否 | 整件都关 | 车 |
+
+“角放回去”：四个角不在一个平面的面画的时候会被压平，不放回去，邻面之间就裂开缝。“关阴影”见“伸出格子的面，斜的面”；长方体出格，哪个都会自动关。
+
+- `box(lo, hi, 材质, on=…, only=…, skip=…, turn=(轴, 度数, 圆心), loose=, hollow=, lit=, keep=)`；材质可以按面给：`{'side': 'paint:red', 'up': 'steel', 'all': 'iron'}`。`box`、`cyl` 算实心的，画在里面的面会当作看不见去掉；开口的桶、网、玻璃写 `hollow=True`。
+- `cyl(轴, (另外两个坐标，按 x、y、z 的先后), 半径, 起, 止, 材质, sides=8, r2=远端半径, cap=画端面的函数)`、`tube(点, 半径, 材质)`（弯管、电线、钢筋；默认四条边，平的那几面离中心只有 0.71 × 半径，挨着它的东西按这个数错开；圆的写 `sides=8`）、`quad(四个角：左上、左下、右下、右上, 材质, both=True)`（布、叶子、铁皮、贴纸）。
 - `with s.turned(('y', 30, (8, 0, 8)), move=(0, 1, 0)):` 里面的东西整体转、移。
 - 灯管、屏幕这类发光的面给 `lit=15`（0 到 15，这个面在夜里有多亮；方块照亮四周多远是 Java 里定的）。
 - 自动做的：墙角和底下变暗、棱边磨损、朝上的面积灰、墙脚发脏、看不见的面去掉、图集拼好（最大 512，超了报 `too much for a 512 sheet`：把细节 `detail` 调低或少几个面）。
 - `ground=False` 给不着地的（吊灯、挂墙的）**和会往上叠的**（柱、脚手架、货架）：默认每一格都把脚下画暗画脏，叠起来一节亮一节暗。`dirt`、`wear` 调脏和旧。
 - 每面单独画，两三种材料。只有几个像素宽的杆、管、绳用安静的材料（`steelwork.py` 的 `_quiet`：斑块大、反差小、不带锈），锈再单独放在螺栓和焊缝下；公用的 `steel`、`rust` 放在细杆上读成麻点。
 
-材质（`materials.py`）：`concrete plaster asphalt steel iron zinc chrome brass copper rust rubber card paper glass leaf soil wood wood_up ply foam canvas sack`，和带颜色的 `paint:` `enamel:` `plastic:` `cloth:` `vinyl:` `timber:` `timber_up:` `corrugated:` `glow:` `flat:`（颜色见 `COLOURS`，或 `#rrggbb`）。各类文件还有自己的（`rust_old`、`washi`、`coat:`……），在文件开头的 `OWN` 里，或用 `materials.PLAIN.setdefault`、`FAMILIES.setdefault` 登记。登记的名字所有文件共用，先读到的算（按文件名排）：取名前先搜一遍，`coat:` 就在 `barracks.py` 和 `facade.py` 各登记了一次，生效的是前一个。
+材质（`materials.py`）：`concrete plaster asphalt steel iron zinc chrome brass copper rust rubber card paper glass leaf soil wood wood_up ply foam canvas sack`，和带颜色的 `paint:` `enamel:` `plastic:` `cloth:` `vinyl:` `timber:` `timber_up:` `corrugated:` `glow:` `flat:`（颜色见 `COLOURS`，或 `#rrggbb`）。各类文件还有自己的，两种写法：在文件开头的 `OWN`、`FAMILY` 里的（`steelwork.py` 的 `rope`、`power.py` 的 `oldbrass`），只有那个文件的 `Solid` 认得；用 `materials.PLAIN.setdefault`、`FAMILIES.setdefault` 登记的（`rust_old`、`washi`、`coat:`），所有文件都能用，先读到的算（按文件名排）。取名前先搜一遍：`coat:` 就在 `barracks.py` 和 `facade.py` 各登记了一次，生效的是前一个。
 
 记号（`marks.py`，在 `on` 里用，坐标是这个面的像素，左上角是 0，`p.w`、`p.h` 是大小）：`seam frame panel paint_in bolt bolts vent grille ribs stripes chevrons band patch runs(锈水) pane(玻璃，broken=破多少) screen dent scratch text label`。再底层的 `Paint`（`surface.py`）：`box disc every cloud patches crack runs spots draw` 出遮罩，`lift` 调明暗，`lay` 上色，`cut` 挖空。记号里还有个 `leaves`（藤），叶子粗、偏黄绿，新画的别用，用 `nature.py` 的。
 
@@ -170,7 +194,7 @@ def crash_barrier(k):
 
 **“同样的方块”只认同一个编号、同一个水平朝向**（加上 `alike` 写的状态）。`joined` 的图也按这个算。画的人和盖房子的人都要知道后果：
 
-- 好墙挨着破墙、别的墙料、窗、半砖、楼梯，都算“到头了”：窗洞上沿那一格画墙脚，下沿那一格画墙顶。所以墙脚的苔要画得少。
+- 好墙挨着破墙、别的墙料、窗、半砖、楼梯，都算“到头了”：窗洞上沿那一格画墙脚，下沿那一格画墙顶。所以墙脚的苔要画得少，崩掉的缺口不画。
 - 一排东西里有一格转了向或换了种，两边都会长出收口。
 - 破墙要成簇摆，零散的一格像邮票。
 
@@ -191,9 +215,9 @@ def crash_barrier(k):
 
 游戏的角落阴影是在方块的立方体里面算的，出了格就是黑的。预览里看不出来。
 
-- 长方体出格，`Solid` 自动关掉阴影。**`quad`、`tube`、`cyl` 的面它不关**：伸出去的布、草、弯铁皮、电线要用会关的那几种 `Solid`：`barriers.Solid`（一格）、`street.Thing`（任意大小）、`facade.Front`（窗洞里的，`even=True` 整件关）、`rooms.Thing`、`vehicles.Wreck`。自己写 json 就给这个面加 `"ambientocclusion": false`。
+- 伸出去的布、草、弯铁皮、电线要用上面表里会关阴影的 `Solid`。自己写 json 就给这个面加 `"ambientocclusion": false`。
 - 斜着盖在实心方块上的面、薄片的背面，取的是方块里面的光，全黑。盖到邻格地上的草边平着放，往下垂的一条竖直放、只画正面（`nature.py` 的 `fringe`）。
-- 透明的薄图上不画细线：缩小时细线变黑，十格外是一圈黑边。
+- 透明的薄图上不画细线：缩小时细线变黑，十格外是一圈黑边。辐条、铁丝用窄的 `quad(both=True)` 一根一根拼；`bicycle` 的辐条和车筐是旧做法，别照抄。
 - 模型不占满整格，Java 里要 `noOcclusion()`，不然四周的方块少画一面，看见天。`BlockSet` 的 `prop`、`big` 这些自带，`cube`、`face` 没有。
 - 贴图有透明像素，模型要写 `render_type`。`Solid` 自动写；手写 json 自己加。
 
@@ -214,13 +238,23 @@ def crash_barrier(k):
 
 ### 会踩的坑
 
-- 三角形写成 `quad` 时把第三个角写两遍，**不能配 `both=True`**，会报 `cannot convert float NaN to integer`：正反各写一次。
+- 三角形写成 `quad` 时把第三个角写两遍，**不能配 `both=True`**：正反各写一次。
 - 四个以上角的面从第一个角扇形切开，凹进去的地方会被盖住：拆成几块凸的。
-- 四个角不在一个平面的面会被压平，邻面之间裂开缝：用 `body`、`loft`、`skin` 这类会把角放回去的。
+- 管子折回来，或拐得比它自己还急，会报没有宽度的面，或一串 `quad` 和 `quad` 重叠：放宽，或先用 `barracks.bend(点, r=)` 把拐角磨圆。
 
-`k.prop`（一种样子）、`k.states`（按状态不同样子：`{'state=open': s1, 'state=closed': s2}`）、`k.big(id, (宽, 高, 深), s)`（多格，每格一个模型，`part = x + 宽 × (y + 高 × z)`）、`k.raw_state`、`k.solid`、`k.json`、`k.flat_item`（特殊情况自己拼）。
+### 交给 `Kit`
 
-碰撞箱：**新方块**在这几个函数里给 `shape=[(x0, y0, z0, x1, y1, z1), …]`（和画的同一个坐标系，几个大方盒，整数；`[]` 是能穿过去；按状态不同就给字典）。照身体画，不照每个把手。旧方块的碰撞箱在 Java 里，画的时候照着它。
+| 写法 | 给什么 |
+| --- | --- |
+| `k.prop(id, s)` | 一格，一种样子 |
+| `k.states(id, {'state=open': s1, 'state=closed': s2})` | 一格，每个状态一种样子；物品是第一个 |
+| `k.big(id, (宽, 高, 深), s)` | 多格，每格一个模型，`part = x + 宽 × (y + 高 × z)` |
+| `k.big(id, (宽, 高, 深), None, states={'condition=loaded': s1, 'condition=empty': s2})` | 多格，每个状态一种样子 |
+| `k.raw_state`、`k.solid`、`k.json`、`k.flat_item` | 特殊情况自己拼 |
+
+碰撞箱：**新方块**在这几个函数里给 `shape=[(x0, y0, z0, x1, y1, z1), …]`（和画的同一个坐标系，几个大方盒，整数；`[]` 是能穿过去）。照身体画，不照每个把手。一格的按状态不同就给字典，没写到的状态用 `''` 那一份：`{'state=open': […], '': […]}`；多格的只有一份，不看状态。旧方块的碰撞箱在 Java 里，画的时候照着它。
+
+**一格的东西可以高出、宽出自己那格**，不必因此做成多格：`post_box` 画到 20.8，碰撞箱到 20。长方体最远画到相邻的一格（−16 到 32，再远会报错），碰撞箱也不要超过 32，再远游戏不去找；现在最高的是 24。高出去的那一截挡得住人，准星却多半点不到：游戏只问视线穿过的那几格。要更大，或每格都要点得到、拆得掉，才用 `k.big`。
 
 ## 常用的零件在哪个文件
 
@@ -230,7 +264,7 @@ def crash_barrier(k):
 | --- | --- | --- |
 | 成排的长条（横梁、层板） | `retail.run` | 两头要缩进去（`end` 大于 0）只能用 `barracks.run`：`retail`、`rooms` 的那两个会在断口留一个看得穿的洞 |
 | 一个状态几种随机样子 | `retail.looks` | `{'condition=empty': [s1, s2, (s3, 2)]}`，数字是多几份 |
-| 断面拉长、软的鼓的东西 | `barriers.prism`、`body`、`loft`、`bag` | 一格的配 `barriers.Solid`；多格的配 `medical.Solid`。`town.prism` 是另一种：断面的面贴世界连铺的大图 |
+| 断面拉长、软的鼓的东西 | `barriers.prism`、`body`、`loft`、`bag` | 配会把角放回去的 `Solid`（见“拼形状”的表）。`town.prism` 是另一种：断面的面贴世界连铺的大图 |
 | 布、篷、帘 | `barriers.Draped`、`cloth`、`folds` | 褶子跨格不断，杆只在顶上，泥只在底下 |
 | 软垫、盖着的被单、圆角的壳 | `rooms.Thing` 的 `smooth`、`drape` | |
 | 圆环 | `power.ring` | 任意轴，能只画一段弧。`doors.ring` 只朝正面；`barracks.ring` 是画在面上的一圈印子；`rooms.ring`、`nature.ring`、`signs.ring` 只给出一圈点 |
@@ -240,7 +274,7 @@ def crash_barrier(k):
 | 整扇的门 | `doors.Leaf` | 门扇一整张画，开的时候整扇走 |
 | 灰尘和拿走东西留下的印 | `retail.dust` | |
 | 细杆用的安静的铁、绳 | `steelwork._quiet`、`_rope` | `works.py` 里另有差不多的一份 |
-| 叶、草、藤 | `nature.Growth`、`mass`、`shoot`、`tuft`、`sheet`、`lapped` | 不抄 `street.py` 的 `_tuft`、`_ivy`，也不用 `marks.leaves`。铺满一片地的草和枯木照 `land.py`：面少，任何两丛挨着都没有两张面贴在同一平面 |
+| 叶、草、藤 | `nature.Growth`、`mass`、`shoot`、`tuft`、`sheet`、`lapped` | 给一件东西添草、挂藤、藤爬杆子有现成的 `signs.tufts`、`vine`、`climb`。不抄 `street.py` 的 `_tuft`、`_ivy`，也不用 `marks.leaves`。铺满一片地的草和枯木照 `land.py`：面少，任何两丛挨着都没有两张面贴在同一平面 |
 | 招牌的字、磨损、掉漆 | `signs.letters`、`worn`、`brush`、`flake`、`board` | 印刷小字用 `marks.text` |
 | 墙上往下的水痕 | `town.drips`（任意处）、`surfaces.drips`（从一条边） | 参数顺序不同 |
 | 每块板一个随机数 | `surfaces.cells(p, 宽, 高)` | `town.cells` 是另一回事：一格一格地走 |
@@ -299,11 +333,11 @@ def crash_barrier(k):
  "shots": [{"out": "C:/…/one.png", "eye": [2, 2.6, -2.5], "look": [0.5, 1.5, 0.5], "fov": 60}]}
 ```
 
-**闪烁和看穿**：`{"audit": "apoc_facility:guardrail", "out": "C:/…/audit.json"}` 查一种方块自己的面，只看结果里的 `flicker`；`see_through` 是单独一格看的，不准，看穿用“查漏”（见“规矩”）。全部方块跑一遍，现在有 16 种状态带 `flicker`（三种篷顶、旧木楼梯的内角），每处不到五个像素；多出来的就是新的。`area_texels` 是 0.0 的不用管：多角的面拆成几块，检查把拼缝也数了进去。
+**闪烁和看穿**：`{"audit": "apoc_facility:guardrail", "out": "C:/…/audit.json"}` 查一种方块自己的面，只看结果里的 `flicker`；`see_through` 是单独一格看的，不准，看穿用“查漏”（见“规矩”）；多格的方块，查漏从 Java 的登记里读大小（下面第 1 步），还没登记就先写进 `openings.json` 的 `size`。全部方块跑一遍，现在有 16 种状态带 `flicker`（三种篷顶、旧木楼梯的内角），每处不到五个像素；多出来的就是新的。`area_texels` 是 0.0 的不用管：多角的面拆成几块，检查把拼缝也数了进去。
 
 **每种随机样子。** 预览、`audit`、`clashes`、查漏都只取随机列表里的第一个。用 [tools/preview/README.md](../preview/README.md) “随机的样子”一节的办法把每个样子变成一个状态，再各跑一遍。
 
-**物品格大小。** 缩到 48 像素还认得出是什么。物品图标预览不画，进游戏看：任务的一条 `shots`（照样要有 `eye`、`look`、`out`）里加 `"items": ["apoc_facility:guardrail", …]`，最多 54 个，会摆在箱子界面里拍。
+**物品格大小。** 缩到 48 像素还认得出是什么：看 `--look` 的 `small.png`，每件一格，48 像素宽。物品图标预览不画，进游戏看：任务的一条 `shots`（照样要有 `eye`、`look`、`out`）里加 `"items": ["apoc_facility:guardrail", …]`，最多 54 个，会摆在箱子界面里拍。
 
 **定稿进游戏拍同一份任务**：近、远、低角度、夜里、开光影。发黑的面、远处的黑圈、缩小后的闪烁，预览里都是好的。
 
@@ -331,8 +365,26 @@ def crash_barrier(k):
 `waterlogged` 不用写进方块状态。
 
 - `Stuff` 管硬度、抗爆和声音；`MapColor` 是地图上的颜色。
-- `Look`（`kit/Look.java`）是朝向以外的那一个状态：完好、破、钉板，空、有货，漆色，数字。现成的不够就在那里加一种。
-- **样子由谁挑**：随便哪个都行的一格小东西，用随机模型（`retail.looks`、`odd`）。占多格的、建筑里要写死的、一眼会被认出是“同一件”的（车、电线杆广告、门牌），用 `Look` 做成状态：结构里可以写死；`Look` 的 `any` 为真时，手放下去按位置挑一个，否则总是最平常的那个。
+- `Look`（`kit/Look.java`）是朝向以外的状态，**一种方块只能有一个**；要两个就得用 `add` 单写一个类。动笔前先选定，画的时候 `states=` 要照着写状态名和值。现成的不够就在那里加一种：
+
+  | `Look` | 状态名 | 取值 | 手放下去是 |
+  | --- | --- | --- | --- |
+  | `VARIANT` | `variant` | 0–3 | 按位置挑 |
+  | `PAINT` | `paint` | 0–3 | 按位置挑 |
+  | `SHELF` | `condition` | `empty` `stocked` | `stocked` |
+  | `RACK` | `condition` | `empty` `loaded` | `loaded` |
+  | `WINDOW` | `condition` | `whole` `broken` `boarded` | `whole` |
+  | `PANE` | `condition` | `whole` `broken` | `whole` |
+  | `SHUTTER` | `state` | `open` `half` `closed` `bent` | `closed` |
+  | `SIZE` | `size` | `small` `medium` `large` | `medium` |
+  | `TEXT` | `text` | 0–2 | 0 |
+  | `NUMBER` | `number` | 1–9 | 1 |
+  | `STENCIL` | `kind` | 0–9 | 0 |
+  | `SHEET`、`BAND` | `sheet`、`band` | 0–5、`true` `false` | 0、`false` |
+  | `ROAD_SIGN` | `kind` | `stop` `speed` `no_parking` `crossing` `one_way` | `stop` |
+  | `SIGNAL` | `kind` | `car` `walk` | `car` |
+
+- **样子由谁挑**：随便哪个都行的一格小东西，用随机模型（`retail.looks`、`odd`）。占多格的、建筑里要写死的、一眼会被认出是“同一件”的（车、电线杆广告、门牌），用 `Look` 做成状态：结构里可以写死。
 
 **2. 名字**（`apoc-facility/src/main/resources/assets/apoc_facility/lang/`）：`en_us.json`、`zh_cn.json` 各一行 `block.apoc_facility.<编号>`。
 
@@ -355,7 +407,7 @@ def crash_barrier(k):
 
 **6. 画**：`kits/` 里一个 `@makes('编号')` 的函数，`shape=` 给碰撞箱。新的 `Tone`、材质名在 `stuff.py` 里登记。用了新字，`glyphs/` 里多出来的 png 一起提交。生成的贴图、模型、`blockstates`、`shapes` 全部提交。
 
-**7. 预览的清单** `tools/preview/openings.json`：`big(…)` 的大小、`panel` 这类贴墙的，从 Java 里读得到；看不出来的（用 `big` 做的墙上招牌、用 `add` 做的多格方块）写进 `stands`、`size`。多格的漏了大小，查漏会停下来问。
+**7. 预览的清单** `tools/preview/openings.json`：`big(…)` 的大小、`panel` 这类贴墙的，从 Java 里读得到；看不出来的（用 `big` 做的墙上招牌、用 `add` 做的多格方块）写进 `stands`、`size`。多格的漏了大小，查漏会停下来问。再在 `tools/preview/catalogue.py` 的 `PAGES` 里给它一页，重画那一页[方块图册](../preview/README.md#方块图册)。
 
 **8. 城镇生成器** `tools/city/lib/`：占多格的把大小写进 `shapes.json` 的 `big`；一定要站在地上、挂在顶上、贴着墙的，加进 `blocks.py` 的 `FLOOR`、`CEILING`、`WALL`；两格高、分上下半的加进 `TALL`。漏了大小，每一格都按整件的碰撞箱算，走不走得过去就算错；漏了另外几张，悬空的、没贴墙的不报。
 
@@ -365,7 +417,7 @@ def crash_barrier(k):
 
 ## 怎么摆
 
-有些方块只有按画的时候想的那样摆才对。写进城镇和固定建筑以前先看这张表：
+每种方块长什么样，看[方块图册](../preview/README.md#方块图册)。有些只有按画的时候想的那样摆才对，写进城镇和固定建筑以前先看这张表：
 
 | 方块 | 摆法 |
 | --- | --- |
@@ -382,21 +434,54 @@ def crash_barrier(k):
 | `lantern_red`、`ivy_hanging` | 上面要有东西吊着 |
 | `ivy` | 后面要有墙 |
 | `*_worn` | 二到六格一簇，嵌在同色的好墙里 |
+| `roof_tile_grey_stairs`、`roof_tin_red_stairs` | 画成 45 度的斜坡，不是两级台阶：矮的一边高 5 上下，高的一边到 22，高出自己那格 6；山墙边的压条到 23（十六分之一格）。要盖在上面的东西（雪、落叶）放在上一格，往下画出格。倒着放的是平常的楼梯 |
+| `roof_tile_grey_slab`、`roof_tin_red_slab` | 排成一行是屋脊：两边斜，灰瓦的脊顶到 12、两头到 13，红铁皮的到 10；前后有、左右也有的那几块是平的，高 8 |
+
+### 上面写着什么
+
+粗体是店名、地名：只能出现在那一家、那一带，换地方要另画。别的字也认行当，不要挂到别家门口。
+
+| 方块 | 写着 |
+| --- | --- |
+| 横招牌 `shop_sign_…` | `barber` 理容；`bath` ゆ **松の湯**；`books` 本屋；`butcher` 精肉 牛 豚；`cafe` 喫茶 軽食；`cleaning` クリーニング；`clothes` 洋品 婦人服 紳士服；`conbini` **ミドリマート**；`electric` 電器 **ヒカリ**；`gas` **日ノ出石油**；`greengrocer` 青果 やさい；`ironmonger` 金物 合鍵 刃物；`izakaya` 居酒屋 炭火 焼鳥；`liquor` 酒 地酒・ビール 米・味噌・醤油；`pharmacy` くすり；`ramen` ラーメン |
+| 竖招牌 `blade_sign_…` | `books` 本・文具 **汐見堂**；`cleaning` クリーニング；`clinic` 歯科 予約制 2F；`hotel` 旅館 **みなと**；`izakaya` 居酒屋 **よし乃**；`pachinko` パチンコ；`pharmacy` くすり 処方箋；`snack` スナック **蘭** |
+| `koban_sign`、`checkpoint_sign` | 交番 KOBAN；検問所 立入禁止 |
+| `standing_board` | 正面是饭馆的菜单（本日の定食 さば味噌煮 650円），背面 営業中：只放饮食店 |
+| `lantern_red`、`noren` | 酒：只放喝酒的店，不当祭典的灯笼；めし、そば，夹着花纹：只放饮食店 |
+| `nobori[text=…]` | 0 営業中，1 大売出し，2 ラーメン |
+| `wall_advert_soy`、`wall_advert_ramune` | **汐見**醤油；ラムネ 冷えてます |
+| `bus_stop_sign`、`price_sign` | **日ノ出町** バス停 時刻表；**日ノ出石油** レギュラー ハイオク 軽油 |
+| `road_sign[kind=…]` | `stop` 止まれ，`speed` 30，`one_way` 一方通行（箭头朝看的人的右边）；`no_parking`、`crossing` 只有图形 |
+| `gantry_sign_green[text=…]` | 高速路出口：0 **緑ヶ丘** 1km，1 **汐見港** 2km，2 **白波** 4km |
+| `gantry_sign_blue[text=…]` | 直行、左、右：0 **日ノ出町、港町、駅前**；1 **市民病院、本町、旧道**；2 **中央市場、団地、浜通り** |
+| `utility_pole[sheet=…]` | 0 光杆，1 質店，2 内科，3 学習塾，4 歯科（撕掉一半），5 门牌 **日ノ出町 3-12** |
+| 机器 | `drink_machine_red` つめたい，`_white` あったかい，`_blue` ドリンク；`vending_machine` つめた〜い 冷ドリンク；`fuel_pump` レギュラー 火気厳禁；`phone_booth` 公衆電話；`atm_kiosk` ATM 現金；`trash_cage` ごみ |
+| 车 | `bus_wreck` **汐見バス**，开往 **汐見駅前**；`box_truck_wreck` **ミナト運輸 汐見港**；`kei_van` **山川**；`kei_truck` **日ノ出**；`fishing_skiff_wreck` **汐丸**；车牌 **汐見**、**白波** |
+| 门窗上的告示 | `shop_door_glass` 閉店，每扇都有；隔几格自己出现的：`roller_shutter` 閉店，`shopfront_glass` 完好的 特売、钉板的 立入禁止，`mall_storefront_glass` 閉店 セール，`security_shutter` 何もない（喷漆） |
+| `mall_wayfinding_sign[symbol=…]`、`mall_neon_sign` | `anchor_blue` 家具，`anchor_red` 食品，`anchor_green` 工具，`electronics` 家電，`food` グルメ，`parking` 駐車場；カフェ |
+| 只有图形，没有字 | `military_sign[symbol=…]`：`hazard` 惊叹号（带弹孔），`restricted` 禁止入内，`shield` 盾徽，`radiation` 辐射。`hospital_wayfinding_sign`：`clinic` 心电 →，`pharmacy` 药 ←，`biolab` 烧瓶 →，`biohazard`。`port_wayfinding_sign`：`anchor` 锚 →，`crane` 吊机 →，`pier` 船 →，`customs` 验行李 ←，`cargo` 货箱 ←，`hazard`。`exit_sign`：逃生小人 ←。箭头是看的人的左右，画死的，按要指的方向挑 |
+| `wall_number[number=1…9]`、`stencil_decal[kind=…]` | 楼号；喷漆：0 直箭头，1 右转箭头，2–5 数字 1–4，6 斜线区，7 车位的角，8 行人，9 三角里一道闪电（有电） |
+
+### 画里带着草和藤的
+
+草和藤是画进去的，去不掉。屋里、雪地、沙漠、死地用不了，要另画一种没有的：
+
+- **车**：全部十种，`kei_car kei_van kei_truck sedan_wreck box_truck_wreck ambulance bus_wreck army_truck forklift_wreck fishing_skiff_wreck`。
+- **街上的**：`bicycle post_box phone_booth guard_booth trash_bags planter drink_machine_red`（另两种颜色没有）`fuel_pump price_sign standing_board bus_stop_sign road_sign level_crossing_signal utility_pole_base street_lamp_head rail_track greenhouse_hoop tetrapod`；`downpipe` 落地的那一格（往上隔几格还有）；`bus_shelter_seat rooftop_ac_unit` 只有几片叶子。
+- **招牌**：`shop_sign_cleaning shop_sign_izakaya gantry_sign_green gantry_sign_blue`。
+- **按坐标隔几格才有**：`street_bench trash_cage overhead_wires jersey_barrier gabion_barrier`；`wire_mesh_fence` 是随机的。
+- **地**：`road_cracked road_gravel_shoulder road_curb`、`sidewalk_paver`（连楼梯、半砖）的缝里。
+
+苔更多，这里不列：墙顶、墙脚、瓦、檐口、雨棚、断板上都有，图册里看得见。
 
 ## 改了一处，哪些要重画
 
-文件之间互相借用画法。改了左边的共用部分，右边整类重画一遍再看：
+文件之间互相借用画法。`kits` 画完一类，最后几行列出哪些文件从它借了什么（按 `import` 算）：改了借出去的，借的那几类也整类重画一遍再看；它们又借给别人的，再往下一层。列不出来的有两样：
 
-| 改了 | 重画 |
-| --- | --- |
-| `surfaces.asphalt_sheet`（路面） | `surfaces`、`town`：标线、裂缝、井盖都接着它画，不重画就对不上 |
-| `barriers` | `barriers barracks doors medical power` |
-| `retail` | `retail barracks medical power rooms stores` |
-| `street` | `street medical signs` |
-| `nature` | `nature signs land` |
-| `facade`、`steelwork`、`power` | 各自，加 `doors` |
-| `barracks` | `barracks stores` |
-| `solid.py`、`surface.py`、`few.py`、`stuff.py`、`materials.py`、`marks.py` | 全部；不是 `kits` 的方块也用前几个，见 [README](README.md) |
+- 用 `setdefault` 登记的材质、写成字符串借用的贴图（`'weathered_concrete_down'`）：在 `kits/` 里搜名字，看谁在用。
+- `solid.py`、`surface.py`、`few.py`、`stuff.py`、`materials.py`、`marks.py`：全部重画；不是 `kits` 的方块也用前几个，见 [README](README.md)。
+
+改了路面（`surfaces.asphalt_sheet`）一定要重画 `town`：标线、裂缝、井盖都接着它画，不重画就对不上。
 
 没改的代码再画一遍，`git diff --stat` 应该什么都不列（Windows 上 `git status` 还会列出一批 json，那只是换行符，不算）。列出来了，就是有人手改过生成的文件，或者用了不固定的随机。
 
