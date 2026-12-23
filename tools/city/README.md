@@ -68,7 +68,7 @@ TOWNS = {"shops": 4, "homes": 1}
 def clothier(seed, wall, awning):
     h = House("clothier", 8, wall, (0, 5, 10), seed=seed, awning=awning)
     h.flat(); h.patina()                        # a flat roof; patches of worn plaster
-    h.up(0, 6, 12, N)                           # stairs up from storey 0: the first step at x 6, z 12, going north
+    h.up(0, 6, 12, N, under=None)               # stairs up from storey 0: the first step at x 6, z 12, going north; nothing built in under them
     h.face(S, """
  ggggg
  ggggDD
@@ -87,13 +87,13 @@ m  K
 
 m
 """, {"C": "steel_wardrobe@S", "c": "crate_stack", "b": "paper_box_stack", "r": "clothing_rack", "m": "clothing_rack@E", "K": "cash_register_counter@W"})
-    h.floor(0, "mall_terrazzo_tile"); h.litter(0, 6)          # tiles for the whole storey; six bits of paper, glass, leaves
+    h.floor(0, "mall_terrazzo_tile"); h.litter(0, 4, ("scattered_papers", "broken_glass_debris", "leaf_litter"))      # tiles for the whole storey; four things on the floor
     h.mats(1, 1, 9, 4, 13)                      # mats on storey 1, x 1..4, z 9..13
     h.room(1, """
 kSF
 
 
-##+##
+##/##
 
 T  p
   p
@@ -113,7 +113,7 @@ def places():
 - `TOWNS`：在哪类地上、多常见，由这个文件的变体平分（见“四种地四种镇”）。
 - `House(名字, 宽, 墙料, 楼面高度)`：x 从西往东，z 从北往南，y 往上；街在南边。楼面在 y 0 和 5，屋顶在 10。墙从 z 4 到 z 14，z 0–3 是后院，z 15 是人行道。
 - `face` 画墙上的开口，从街上看是什么样就写什么样。第一个字母是 x 0，最下一行在 `y=` 那一格，不写就是墙脚。背面（`N`）也从西往东写，和站在屋后看到的左右相反。`hang` 一样，画的是挂在墙外一格的东西。字母的意思写在 `kits/shops.py`：开头的 `PANES`、`HUNG`，和 `face`、`hang` 两个函数的说明。
-- `room` 照俯视图摆家具：第一行是挨着北墙的 z 5，最后一行挨着街那面墙，第一个字母是 x 1（和 `face` 差一格）。`#` 是隔墙，`+` 是门洞，其余字母自己在后面的表里定。占几格的大件只在它的西北角写一个字母。**第一行空着就写一个空格**：开头的空行会被去掉，整张图往北挪。
+- `room` 照俯视图摆家具：第一行是挨着北墙的 z 5，最后一行挨着街那面墙，第一个字母是 x 1（和 `face` 差一格）。`#` 是隔墙，`/` 是一扇门（`+` 只是个光门洞），其余字母自己在后面的表里定。占几格的大件只在它的西北角写一个字母。**第一行空着就写一个空格**：开头的空行会被去掉，整张图往北挪。
 - `"tansu@E"` 是柜子朝东；不写就背靠旁边的墙。
 - 并排的两栋共用一道墙，所以 8 + 9 − 1 = 16；加起来不对，`row` 会说。邻居借别的文件里的（[单子](#借来当邻居的店)），换个墙料和种子就是新的一座：这是最便宜的不重样。
 

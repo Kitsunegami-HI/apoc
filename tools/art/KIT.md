@@ -86,12 +86,11 @@ SAGE = Tone('#4f574c', '#6d7567', '#8a9181', '#a4a998', '#babdac', of='plaster')
 def town_plaster_sage(k):
     p = Paint(8, 8, 'plaster sage').fill(SAGE, .6)                       # 8×8 格，底色取色阶的六成处
     wash(p)                                                             # 整面缓慢的深浅
-    p.lift((p.cloud(1.5, 'spray', octaves=2) - .5) * .034)              # 喷上去的砂
+    p.lift((p.cloud(1.5, 'spray', octaves=2) - .5) * .042)              # 喷上去的砂
     p.lift(-p.spots('pit', count=230, size=(.3, .6)) * .06)             # 砂眼
     drips(p, 'long', 26, (50, 150), (3, 11), .17, DAMP, .8, 2.0)        # 很淡的长水痕：几条、多长、多宽、多浓、什么颜色
     drips(p, 'thin', 26, (24, 80), (.8, 2.0), .24, DAMP, .6, .5)        # 细的
-    for i, (x, y) in enumerate(((40, 30), (170, 96), (96, 190))):       # 裂缝只有三条，长
-        p.lift(-p.crack(x, y, 60, 80, i, width=.45, wander=.4, fork=.07) * .13)
+    # 裂缝不画在这里：盖房子时贴 surface_cracks，或做成 odd
     tiered(k, 'town_plaster_sage', p, top=lambda q: from_top(q, .46), foot=lambda q: at_foot(q, .36, .14))
 ```
 
@@ -110,7 +109,7 @@ _block(k, 'clinical_tile', ward_wall(), ward_floor(), None, edge=_nosing(), odd=
 
 画大图的规矩：
 
-- **标准样子抄这三个**：`weathered_wall`、`weathered_floor`、`weathered_ceiling`。底色取色阶 0.5 到 0.62，上面叠四层云：100 像素上下一团的、30 上下的、5 上下的、1.5 的砂，明度总幅度依次约 0.07、0.065、0.03、0.03。
+- **混凝土的标准样子抄这三个**：`weathered_wall`、`weathered_floor`、`weathered_ceiling`。底色取色阶 0.5 到 0.62，上面叠四层云：100 像素上下一团的、30 上下的、5 上下的、1.5 的砂，明度总幅度依次约 0.07、0.065、0.03、0.03。
 - **同样的小东西一次画完。** 每一次 `lay`、`lift`、`disc`、`runs` 都算整张图（8×8 格约 0.1 秒），两百颗螺栓一颗一颗画要几分钟。圆点用一次 `p.draw(lambda d, at: [d.ellipse([*at(x - 1, y - 1), *at(x + 1, y + 1)], fill=255) for x, y in 位置])` 画成一张遮罩再 `lay`；流下来的锈用一次 `p.runs(名字, xs=[…], top=[…])`。
 - **大图里只有安静的底子**：几道淡的水痕、锈水。会被认出来的东西（长裂缝、异色的砌块、秃斑、草丛、大裂口）不画进大图：墙有 24 格宽时，8 格一轮的图上每个记号都要出现三次。做成 `odd`，或照 `nature.py` 的 `ground` 随机盖在单格上；裂缝已有 `surface_cracks` 可贴。现有的灰泥、砌块、木板墙没做到，别照抄这一点。
 - **花纹的节距要除得尽一格的 32 像素**：4、8、16。除不尽，每格边上断一次，远看有条纹在晃。
