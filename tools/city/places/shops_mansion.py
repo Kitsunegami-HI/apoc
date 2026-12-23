@@ -113,7 +113,7 @@ def barber(seed, wall="town_plaster_grey", fascia="mall_cladding_blue"):
  DD###""")
     h.face(S, " sss s\n sss s", y=7)
     h.hang(S, "   k", y=4)
-    h.face(N, " s DD\n   DD", door="apartment_door"); h.face(N, " f  s", y=7)
+    h.face(N, " s DD\n   DD", door="apartment_door"); h.face(N, " f  s", y=7); h.hang(N, "ttttttt", y=4)
     h.room(0, """
 p
 

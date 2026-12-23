@@ -236,6 +236,25 @@ def lane(h, side=W, wide=1, ground="road_gravel_shoulder"):
     return out
 
 
+def corner(h, side, art, upper=None, sign=None):
+    """The house as it stands at a street corner: a strip of pavement one wide along its `side`, a second front there (drawn as in `face`, from the back to
+    the street) under its own awnings, windows over it, a sign. Where no street runs there it is a slit between two houses, and no worse."""
+    n = max(len(l) for l in lines(art))
+    h.face(side, art)
+    if upper:
+        for y in h.floors[1:-1]: h.face(side, upper, y=y + 2)
+    c = lane(h, side, 1, "sidewalk_paver")
+    x, wall = (0, E) if side == W else (c.w - 1, W)
+    first = n - len(max(lines(art), key=len).lstrip())
+    for z in range(h.back_ + first, h.back_ + n):
+        if (x, 4, z) not in c.cells: c.back(x, 4, z, wall, f"awning_{h.awning}")
+    if sign: c.big(x, 5, h.back_ + 4, sign, side)
+    for y in range(1, h.floors[-1]): c.back(x, y, h.back_ + 1, wall, "downpipe")
+    if len(h.floors) > 2: c.back(x, h.floors[1] + 3, h.back_ + 2, wall, "window_box_ac")
+    c.put(x, 1, h.back_, "trash_bags[facing=south]")
+    return c
+
+
 def row(name, houses, seed=0, about="", at=None, lots=(1, 1)):
     """Houses side by side from the west, each sharing a wall with the next (`at` gives their places if not). The lower ones go in first, so that a
     shared wall is the higher one's."""
