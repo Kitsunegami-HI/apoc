@@ -18,6 +18,7 @@ class Road:
 
 MAIN, MINOR, ALLEY = Road("main", 3, 1), Road("minor", 4, 2), Road("alley", 5, 2, kerb=False)
 WIRES, LOW_WIRES = 10, 8            # how high over the ground
+FOR_A_POLE = "utility_pole_transformer"     # what stands in for a pole while the rest of a joining is drawn: nothing else puts one there
 
 
 class Street(Canvas):
@@ -113,26 +114,22 @@ class Street(Canvas):
         self.wires(1, z, 15, z); self.wires(1, z, 15, z, LOW_WIRES)
 
     def corner_lines(self):
-        """The wires over a joining of roads. It is turned every way, so its wires come to all the places a neighbour's may come from,
-        and end on poles at the corners; where no neighbour carries one on, a cut end is left."""
+        """The one joining that is never turned has its wires: those of the two roads that cross, a pole for each. Of the others the engine
+        turns the part, but the wires of the roads round it always come on the north and the east side: theirs are parts of their own
+        (`lines`), which apoc-city lays over them. Where these may put a pole nothing else is to stand."""
         p, q = self.road.pole, 15 - self.road.pole
-        o = self.open
-        if self.shape == "all":         # the one joining that is never turned: its lines are those of the roads that lead to it, a pole each
+        if self.shape == "all":
             self.pole(0, p, E, self.rng.random() < .5); self.pole(q, 0, S)
             for y in (WIRES, LOW_WIRES): self.wires(0, p, 15, p, y); self.wires(q, 0, q, 15, y)
             return
-        corners = [(x, z) for x in (p, q) for z in (p, q)]
-        want = [c for c in corners if ("w" in o and c[0] == p) or ("e" in o and c[0] == q) or ("n" in o and c[1] == p) or ("s" in o and c[1] == q)]
-        for i, (x, z) in enumerate(want): self.pole(x, z, E if "w" in o else S, i == 1)
-        for y in (WIRES, LOW_WIRES):
-            for z in (p, q):
-                if "w" in o: self.wires(0, z, p, z, y)
-                if "e" in o: self.wires(q, z, 15, z, y)
-                if (p, z) in want and (q, z) in want: self.wires(p, z, q, z, y)
-            for x in (p, q):
-                if "n" in o: self.wires(x, 0, x, p, y)
-                if "s" in o: self.wires(x, q, x, 15, y)
-                if (x, p) in want and (x, q) in want and y == WIRES: self.wires(x, p, x, q, y)
+        self.meta = {**self.meta, "lines": f"{p}_{self.open}"}
+        self.for_poles = {(x, z) for x, z in ((0, p), (q, 0), (15, q), (p, 15))} | ({(x, z) for x in (p, q) for z in (p, q)} if self.shape == "bend" else set())
+        for x, z in self.for_poles: self.fill(x, 1, z, x, WIRES, z, FOR_A_POLE)
+
+    def leave_poles(self):
+        """Once all else stands: what was kept free is free."""
+        for (x, y, z), l in list(self.cells.items()):
+            if (x, z) in getattr(self, "for_poles", ()) and y > 0 and self.name(x, y, z) == FOR_A_POLE: del self.cells[x, y, z]
 
     def wires(self, x0, z0, x1, z1, y=WIRES):
         """Wires along a line, but for the cells poles stand in."""
@@ -190,3 +187,38 @@ def stone(r, big=.2):
     if k < big: return f"concrete_rubble[size=large,facing={f}]"
     if k < big + .1: return f"rebar_burst[facing={f}]"
     return f"concrete_rubble[size={r.choice(('small', 'medium', 'medium'))},facing={f}]"
+
+
+def lines(p, sides):
+    """The poles and wires over a joining of roads that lie to `sides` of it, whose poles stand in the row `p`: as the world has them, not to be
+    turned. A road that goes on west or north has its last pole here, one that goes on east or south in the next chunk."""
+    q = 15 - p
+    s = Street(f"lines/{p}_{sides}", MINOR, "none")
+    s.no_ground, s.counted = True, False
+    on = sides.__contains__
+    if on("w"): s.pole(0, p, E, len(sides) == 3)
+    if on("n") and len(sides) != 2: s.pole(q, 0, S)
+    if len(sides) == 2: s.pole(q, p, E if on("w") else S)       # the wires turn there
+    if len(sides) > 1:
+        for y in (WIRES, LOW_WIRES):
+            if on("w") or on("e"): s.wires(0 if on("w") else q, p, 15 if on("e") else q, p, y)
+            if on("n") or on("s"): s.wires(q, 0 if on("n") else p, q, 15 if on("s") else p, y)
+    return s
+
+
+def branch(side):
+    """The wires of a smaller road that comes into a main one, over to those of that."""
+    p, q, far = MINOR.pole, 15 - MINOR.pole, 15 - MAIN.pole
+    s = Street(f"lines/branch_{side}", MINOR, "none")
+    s.no_ground, s.counted = True, False
+    if side == "w": s.pole(0, p, E)
+    if side == "n": s.pole(q, 0, S)
+    for y in (WIRES, LOW_WIRES):
+        if side in "we": s.wires(0 if side == "w" else far, p, far if side == "w" else 15, p, y)
+        else: s.wires(q, 0 if side == "n" else MAIN.pole, q, MAIN.pole if side == "n" else 15, y)
+    return s
+
+
+def all_lines():
+    """For every joining there is; at the end of a road to the east or south there is nothing to do."""
+    return [lines(p, o) for p in sorted({r.pole for r in (MAIN, MINOR, ALLEY)}) for o in ("w", "n", "wn", "ws", "en", "es", "wen", "wes", "wns", "ens")] + [branch(k) for k in "wens"]

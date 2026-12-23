@@ -53,6 +53,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -208,6 +209,37 @@ public final class BuiltTownGameTests {
         h.assertTrue(litter > 200, litter + " pieces of litter");
         h.assertTrue(rubble > 5, rubble + " heaps of rubble");
         h.succeed();
+    }
+
+    /** The wires over a street go on over the next, whatever way the two join, or end on a pole. */
+    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    public static void theWiresGoOnFromStreetToStreet(GameTestHelper h) {
+        ServerLevel level = TestTown.level(h.getLevel().getServer());
+        IDimensionInfo of = Towns.of(level);
+        Set<Block> poles = Set.of(plant("utility_pole"), plant("utility_pole_arms"), plant("utility_pole_transformer"));
+        Block wires = plant("overhead_wires");
+        int on = 0;
+        List<String> loose = new ArrayList<>();
+        for (ChunkPos c : look(level, TestTown.nearest(level))) for (Direction side : List.of(Direction.EAST, Direction.SOUTH)) {
+            ChunkPos n = new ChunkPos(c.x + side.getStepX(), c.z + side.getStepZ());
+            BuildingInfo here = BuildingInfo.getBuildingInfo(new ChunkCoord(of.getType(), c.x, c.z), of), next = BuildingInfo.getBuildingInfo(new ChunkCoord(of.getType(), n.x, n.z), of);
+            if (here.cityLevel != next.cityLevel || !BuildingInfo.hasRoadConnection(here, next) || here.getHighwayXLevel() >= 0 || here.getHighwayZLevel() >= 0 || next.getHighwayXLevel() >= 0 || next.getHighwayZLevel() >= 0) continue;
+            for (int i = 0; i < 16; i++) for (int y = 8; y <= 10; y += 2) {
+                BlockPos at = side == Direction.EAST ? c.getBlockAt(15, here.getCityGroundLevel() + y, i) : c.getBlockAt(i, here.getCityGroundLevel() + y, 15);
+                BlockState one = level.getBlockState(at), other = level.getBlockState(at.relative(side));
+                if (!one.is(wires) && !other.is(wires)) continue;
+                if ((one.is(wires) || poles.contains(one.getBlock())) && (other.is(wires) || poles.contains(other.getBlock()))) on++;
+                else if (one.is(wires) && along(one, side) || other.is(wires) && along(other, side)) loose.add(at.toShortString() + ": " + one + " and " + other);
+            }
+        }
+        LOG.info("Wires go on over {} edges, and end at {}", on, loose);
+        h.assertTrue(on > 60, "wires go on over " + on + " edges");
+        h.assertTrue(loose.isEmpty(), "wires end in the air at " + loose);
+        h.succeed();
+    }
+
+    private static boolean along(BlockState wires, Direction side) {
+        return wires.getValue(HorizontalDirectionalBlock.FACING).getAxis() == side.getAxis();
     }
 
     /**

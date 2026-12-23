@@ -26,7 +26,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfigur
 /**
  * The land next to a town, which The Lost Cities raises and lowers to the height of its streets, after the grass was
  * laid: the bed of a river comes up as bare earth, and a hill is cut off as a cliff. The earth gets its grass back, and
- * where it drops by more than a man's height it is held by a wall. What is still bare is mostly grown over.
+ * where it drops by more than a man's height it is held by a wall. What is still bare is mostly grown over. In the town,
+ * the wall between a yard and a lower street gets a kerb.
  */
 public final class TownBanks extends Feature<TownBanks.Banks> {
     /**
@@ -65,7 +66,7 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
         // The Lost Cities raises the heights the game keeps of a chunk but never lowers them: where it has cut a hill away
         // they are of the hill, for us as for the grass and the trees still to come.
         Heightmap.primeHeightmaps(level.getChunk(here.x, here.z), HEIGHTS);
-        boolean any = false;
+        boolean any = town(of, towns, here) && kerb(level, of, context.config().wall, here);
         // A drop at a chunk's edge is seen to by whichever of the two is made last, as in TownDressing.
         for (int x = here.getMinBlockX() - 1; x <= here.getMaxBlockX() + 1; x++) for (int z = here.getMinBlockZ() - 1; z <= here.getMaxBlockZ() + 1; z++) {
             ChunkPos chunk = new ChunkPos(x >> 4, z >> 4);
@@ -86,6 +87,22 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
                 if (earth(level.getBlockState(pos))) any |= level.setBlock(pos, context.config().wall, Block.UPDATE_CLIENTS);
             }
             for (Map.Entry<Direction, Integer> side : below.entrySet()) if (top - side.getValue() >= GROWN) any |= cover(level, context.config(), ground, side.getKey(), side.getValue());
+        }
+        return any;
+    }
+
+    /** The Lost Cities walls the drop between two levels of a town up to the yard on top of it, whose earth would show over the wall. */
+    private static boolean kerb(WorldGenLevel level, IDimensionInfo of, BlockState wall, ChunkPos here) {
+        Lot lot = Lot.of(level, of, here);
+        if (!lot.town() || lot.building() || lot.road()) return false;
+        boolean any = false;
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            Lot next = Lot.of(level, of, new ChunkPos(here.x + side.getStepX(), here.z + side.getStepZ()));
+            if (!next.town() || next.ground() >= lot.ground()) continue;
+            for (int i = 0; i < 16; i++) {
+                BlockPos at = here.getBlockAt(side.getStepX() == 0 ? i : side.getStepX() > 0 ? 15 : 0, lot.ground(), side.getStepZ() == 0 ? i : side.getStepZ() > 0 ? 15 : 0);
+                if (level.getBlockState(at).isCollisionShapeFullBlock(level, at)) any |= level.setBlock(at, wall, Block.UPDATE_CLIENTS);
+            }
         }
         return any;
     }

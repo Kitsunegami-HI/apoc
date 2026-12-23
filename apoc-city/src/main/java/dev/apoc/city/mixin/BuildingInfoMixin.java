@@ -9,10 +9,11 @@ import mcjty.lostcities.api.LostChunkCharacteristics;
 import mcjty.lostcities.varia.ChunkCoord;
 import mcjty.lostcities.worldgen.IDimensionInfo;
 import mcjty.lostcities.worldgen.lost.BuildingInfo;
+import mcjty.lostcities.worldgen.lost.Direction;
 import mcjty.lostcities.worldgen.plan.Staged;
 import org.spongepowered.asm.mixin.Mixin;
 
-/** The building picked for a chunk suits its lot, and faces the street. */
+/** The building picked for a chunk suits its lot, and faces the street; a street climbs where nothing joins it. */
 @Mixin(value = BuildingInfo.class, remap = false)
 abstract class BuildingInfoMixin {
     @WrapMethod(method = "computeChunkCharacteristics")
@@ -21,5 +22,18 @@ abstract class BuildingInfoMixin {
         if (Hook.CHOICE.on()) Lots.choose(made.value(), chunk, of);
         if (Hook.FRONTS.on()) Fronts.turn(made.value(), chunk, of);
         return made;
+    }
+
+    /** A street does not climb where another comes in from the side: that one would end at the flank of the steps. */
+    @WrapMethod(method = "getStreetSlopeDirection")
+    private Direction apoc_city$slope(Operation<Direction> original) {
+        Direction up = original.call();
+        if (up == null || !Hook.SLOPES.on()) return up;
+        BuildingInfo here = (BuildingInfo) (Object) this;
+        for (Direction side : Direction.VALUES) {
+            BuildingInfo next = side.get(here);
+            if (side.getOrientation() != up.getOrientation() && next.cityLevel == here.cityLevel && next.doesRoadExtendTo()) return null;
+        }
+        return up;
     }
 }

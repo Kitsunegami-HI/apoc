@@ -153,7 +153,7 @@ def district(args, places, out):
     them, lots left bare, a highway across. `M` main, `m` minor, `a` alley, `.` a lot. North is up."""
     import random
     import town
-    from streets import fronts, highway, lots
+    from streets import fronts, highway, kit, lots
     from .canvas import Canvas
     from .export import turned
     r = random.Random(args.seed)
@@ -173,6 +173,11 @@ def district(args, places, out):
             s = l.one(c)
             if s == B.NOTHING[1]: cells.pop(c, None)
             elif s != B.AIR: cells[c] = s
+        if "lines" in getattr(part, "meta", {}):
+            of, open_ = part.meta["lines"].split("_")
+            to = "".join(sorted(("wnes"[("wnes".index(k) + quarter) % 4] for k in open_), key="wens".index))
+            if f"{of}_{to}" in over: lay(over[f"{of}_{to}"], x, z)
+    over = {s.id.split("/")[1]: s for s in kit.all_lines()}
     sides = {"w": (-1, 0), "e": (1, 0), "n": (0, -1), "s": (0, 1)}
     for z in range(d):
         for x in range(w):

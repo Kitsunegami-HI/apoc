@@ -7,7 +7,7 @@ import sys
 from lib import blocks as B, check, export as X
 from lib.canvas import E, W, Look, mix, look
 from kits import outskirts
-from streets import fronts, highway, lots, roads
+from streets import fronts, highway, kit, lots, roads
 from streets.kit import ALLEY, MINOR
 
 KINDS = ("shops", "homes", "centre", "edge")
@@ -127,6 +127,7 @@ class Town:
             sets[key]["full"] = sets[key]["none"]
             lacks = {"straight", "end", "bend", "t", "none", "all"} - set(sets[key])
             if lacks: raise SystemExit(f"{key} roads have no {', '.join(sorted(lacks))}")
+        for s in kit.all_lines(): self.part(s)
         return sets
 
     def part(self, s, y0=0, cut=False, swept=False):

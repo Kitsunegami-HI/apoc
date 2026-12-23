@@ -71,9 +71,19 @@ public enum Hook {
     /** Buildings face the street ({@link Fronts}). */
     FRONTS("buildings do not turn to the street",
             new Into(BuildingInfo.class, "BuildingInfoMixin", t -> t.getDeclaredMethod("computeChunkCharacteristics", ChunkCoord.class, IDimensionInfo.class))),
+    /** A street goes up by steps only where no other joins it. */
+    SLOPES("some streets end at the side of another's steps",
+            new Into(BuildingInfo.class, "BuildingInfoMixin", t -> t.getDeclaredMethod("getStreetSlopeDirection"))),
     /** An open lot comes with its own ground: paths, a yard, a pavement. */
     LOTS("open lots have one ground, whatever stands on them",
             new Into(LostCityTerrainFeature.class, "LostCityTerrainFeatureMixin", t -> t.getDeclaredMethod("generateStreet", BuildingInfo.class, ChunkHeightmap.class))),
+    /** The wires over the streets come together where these do ({@link Lines}). */
+    LINES("there are no wires over the crossroads",
+            new Into(LostCityTerrainFeature.class, "LostCityTerrainFeatureMixin", t -> {
+                t.getDeclaredMethod("generateNormalStreetSection", BuildingInfo.class, int.class);
+                for (Method m : t.getDeclaredMethods()) if (m.getName().equals("generateMinorStreetConnector")) return;
+                throw new NoSuchMethodException("LostCityTerrainFeature.generateMinorStreetConnector");
+            })),
     /** What fell from a highway lies on the street ({@link Under}). */
     UNDER("nothing lies under a broken highway",
             new Into(Highways.class, "HighwaysMixin", t -> {

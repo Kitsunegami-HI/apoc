@@ -17,6 +17,7 @@ import java.util.Set;
 import mcjty.lostcities.setup.CustomRegistries;
 import mcjty.lostcities.varia.ChunkCoord;
 import mcjty.lostcities.worldgen.IDimensionInfo;
+import mcjty.lostcities.worldgen.lost.BuildingInfo;
 import mcjty.lostcities.worldgen.lost.City;
 import mcjty.lostcities.worldgen.street.PlannedRoadType;
 import net.minecraft.core.Direction;
@@ -115,6 +116,29 @@ public final class LotGameTests {
         LOG.info("{} buildings planned, {} with a second front, {} on the widest roads only, and {} open lots; {} of {} of one lot have one like them near: {}", lots, corners, wide, open, alike.size(), twice, alike);
         h.assertTrue(lots > 400 && corners > 40 && wide > 20 && open > 40, lots + " buildings, " + corners + " at corners, " + wide + " on wide roads, " + open + " open lots");
         h.assertTrue(alike.size() * 50 < twice, alike.size() + " of " + twice + " houses have one like them near: " + alike);
+        h.succeed();
+    }
+
+    /** A street climbs to the next level by steps as wide as itself, but no other street comes in at their side. */
+    @GameTest(template = EMPTY, timeoutTicks = 2400)
+    public static void noStreetEndsBesideSteps(GameTestHelper h) {
+        ServerLevel level = TestTown.level(h.getLevel().getServer());
+        IDimensionInfo of = Towns.of(level);
+        int steps = 0;
+        List<String> joined = new ArrayList<>();
+        for (TownQuery.Town t : towns(level)) for (ChunkPos c : TestTown.land(level, t)) {
+            BuildingInfo here = BuildingInfo.getBuildingInfo(new ChunkCoord(of.getType(), c.x, c.z), of);
+            var up = here.getStreetSlopeDirection();
+            if (up == null) continue;
+            steps++;
+            for (var side : mcjty.lostcities.worldgen.lost.Direction.VALUES) {
+                BuildingInfo next = side.get(here);
+                if (side.getOrientation() != up.getOrientation() && next.cityLevel == here.cityLevel && next.doesRoadExtendTo()) joined.add(c + " from " + side);
+            }
+        }
+        LOG.info("{} streets go up by steps", steps);
+        h.assertTrue(steps > 10, "only " + steps + " streets go up by steps");
+        h.assertTrue(joined.isEmpty(), "streets come in beside steps at " + joined);
         h.succeed();
     }
 

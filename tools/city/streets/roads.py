@@ -27,6 +27,7 @@ def streets():
     for kind, shape, name, weight, f, i in ROADS:
         s = Street(f"{kind.key}/{shape}_{name}", kind, shape)
         f(s, i)
+        s.leave_poles()
         plain(s)
         out.append((kind.key, shape, weight, s))
     return out
@@ -486,11 +487,11 @@ def wide_corner(s, i):
 
 
 def signals(s, sides):
-    """A traffic light for each arm, on the pole at the far corner, over the road."""
+    """A traffic light for each arm, on a post at the far corner, over the road."""
     p, q = s.road.pole, 15 - s.road.pole
     for side in sides:
         x, z, dx, dz, f = {"w": (q, q, 0, -1, W), "n": (p, q, 1, 0, N), "s": (q, p, -1, 0, S), "e": (p, p, 0, 1, E)}[side]
-        if s.name(x, 5, z) is None: continue
+        s.put(x, 1, z, "utility_pole_base"); s.fill(x, 2, z, x, 6, z, "utility_pole")
         for k in (1, 2): s.put(x + dx * k, 6, z + dz * k, f"signal_arm[facing={f}]")
         s.put(x + dx * 3, 6, z + dz * 3, f"traffic_light[facing={f},kind=car]")
         s.note("float", x, 6, z, x + dx * 3, 6, z + dz * 3)
@@ -500,7 +501,7 @@ def signals(s, sides):
 def main_t(s, i):
     r = main(s)
     s.drop_kerb(0, 0, 2, 2); s.drop_kerb(13, 0, 15, 2)
-    zebra(s, "n", 2, False, 0); signals(s, "wen")
+    zebra(s, "n", 2, False, 0); signals(s, "we")
     if i == 0: s.big(6, 1, 8, "sedan_wreck", E); s.big(10, 1, 4, "kei_car", S); s.put(5, 1, 14, "street_bench[facing=north]")
     if i == 1: s.big(3, 1, 9, "bus_wreck", E); s.heap(9, 5, 1); s.put(12, 1, 14, "trash_cage[facing=north]")
     if i == 2:
@@ -514,7 +515,7 @@ def main_crossing(s, i):
     r = main(s)
     s.drop_kerb(0, 0, 15, 15)
     for side in "wens": zebra(s, side, 2, False, 0)
-    signals(s, "wens")
+    signals(s, "we")
     if i == 0: s.big(6, 1, 5, "kei_van", E); s.big(9, 1, 8, "sedan_wreck", S); s.put(5, 1, 9, "traffic_cone"); s.put(1, 1, 0, "post_box[facing=south]")
     if i == 1: s.big(3, 1, 6, "bus_wreck", E); s.heap(10, 10, 1); s.put(14, 1, 0, "trash_bags")
     if i == 2:
@@ -666,9 +667,7 @@ def connector(kind, i):
         for x in (0, 1): s.put(x, 0, z, "road_crossing[facing=east]")
     for x in range(deep):
         for z in (a - 1, b + 1): s.put(x, 0, z, f"road_curb[facing={S if z < a else N}]")
-    for z in (2, 13):
-        for y in (WIRES, LOW_WIRES): s.wires(0, z, 1, z, y)
-        s.put(1, 0, z, "sidewalk_paver"); s.pole(1, z, E)
+    s.meta = {"lines": "branch_w"}
     s.put(1, 1, a - 2, "road_sign[kind=stop,facing=west]") if a - 2 != 2 else s.put(1, 1, a - 1, "road_sign[kind=stop,facing=west]")
     return s
 

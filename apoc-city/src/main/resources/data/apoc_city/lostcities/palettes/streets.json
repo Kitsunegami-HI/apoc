@@ -2572,478 +2572,470 @@
   },
   {
    "char": "ԑ",
-   "block": "apoc_facility:signal_arm[facing=north]"
-  },
-  {
-   "char": "Ԓ",
-   "block": "apoc_facility:traffic_light[facing=north,kind=car]"
-  },
-  {
-   "char": "ԓ",
    "block": "apoc_facility:bus_wreck[facing=east,part=72]"
   },
   {
-   "char": "Ԕ",
+   "char": "Ԓ",
    "block": "apoc_facility:bus_wreck[facing=east,part=63]"
   },
   {
-   "char": "ԕ",
+   "char": "ԓ",
    "block": "apoc_facility:bus_wreck[facing=east,part=54]"
   },
   {
-   "char": "Ԗ",
+   "char": "Ԕ",
    "block": "apoc_facility:bus_wreck[facing=east,part=45]"
   },
   {
-   "char": "ԗ",
+   "char": "ԕ",
    "block": "apoc_facility:bus_wreck[facing=east,part=36]"
   },
   {
-   "char": "Ԙ",
+   "char": "Ԗ",
    "block": "apoc_facility:bus_wreck[facing=east,part=27]"
   },
   {
-   "char": "ԙ",
+   "char": "ԗ",
    "block": "apoc_facility:bus_wreck[facing=east,part=18]"
   },
   {
-   "char": "Ԛ",
+   "char": "Ԙ",
    "block": "apoc_facility:bus_wreck[facing=east,part=9]"
   },
   {
-   "char": "ԛ",
+   "char": "ԙ",
    "block": "apoc_facility:bus_wreck[facing=east,part=0]"
   },
   {
-   "char": "Ԝ",
+   "char": "Ԛ",
    "block": "apoc_facility:bus_wreck[facing=east,part=73]"
   },
   {
-   "char": "ԝ",
+   "char": "ԛ",
    "block": "apoc_facility:bus_wreck[facing=east,part=64]"
   },
   {
-   "char": "Ԟ",
+   "char": "Ԝ",
    "block": "apoc_facility:bus_wreck[facing=east,part=55]"
   },
   {
-   "char": "ԟ",
+   "char": "ԝ",
    "block": "apoc_facility:bus_wreck[facing=east,part=46]"
   },
   {
-   "char": "Ԡ",
+   "char": "Ԟ",
    "block": "apoc_facility:bus_wreck[facing=east,part=37]"
   },
   {
-   "char": "ԡ",
+   "char": "ԟ",
    "block": "apoc_facility:bus_wreck[facing=east,part=28]"
   },
   {
-   "char": "Ԣ",
+   "char": "Ԡ",
    "block": "apoc_facility:bus_wreck[facing=east,part=19]"
   },
   {
-   "char": "ԣ",
+   "char": "ԡ",
    "block": "apoc_facility:bus_wreck[facing=east,part=10]"
   },
   {
-   "char": "Ԥ",
+   "char": "Ԣ",
    "block": "apoc_facility:bus_wreck[facing=east,part=1]"
   },
   {
-   "char": "ԥ",
+   "char": "ԣ",
    "block": "apoc_facility:bus_wreck[facing=east,part=74]"
   },
   {
-   "char": "Ԧ",
+   "char": "Ԥ",
    "block": "apoc_facility:bus_wreck[facing=east,part=65]"
   },
   {
-   "char": "ԧ",
+   "char": "ԥ",
    "block": "apoc_facility:bus_wreck[facing=east,part=56]"
   },
   {
-   "char": "Ԩ",
+   "char": "Ԧ",
    "block": "apoc_facility:bus_wreck[facing=east,part=47]"
   },
   {
-   "char": "ԩ",
+   "char": "ԧ",
    "block": "apoc_facility:bus_wreck[facing=east,part=38]"
   },
   {
-   "char": "Ԫ",
+   "char": "Ԩ",
    "block": "apoc_facility:bus_wreck[facing=east,part=29]"
   },
   {
-   "char": "ԫ",
+   "char": "ԩ",
    "block": "apoc_facility:bus_wreck[facing=east,part=20]"
   },
   {
-   "char": "Ԭ",
+   "char": "Ԫ",
    "block": "apoc_facility:bus_wreck[facing=east,part=11]"
   },
   {
-   "char": "ԭ",
+   "char": "ԫ",
    "block": "apoc_facility:bus_wreck[facing=east,part=2]"
   },
   {
-   "char": "Ԯ",
+   "char": "Ԭ",
    "block": "apoc_facility:bus_wreck[facing=east,part=75]"
   },
   {
-   "char": "ԯ",
+   "char": "ԭ",
    "block": "apoc_facility:bus_wreck[facing=east,part=66]"
   },
   {
-   "char": "一",
+   "char": "Ԯ",
    "block": "apoc_facility:bus_wreck[facing=east,part=57]"
   },
   {
-   "char": "丁",
+   "char": "ԯ",
    "block": "apoc_facility:bus_wreck[facing=east,part=48]"
   },
   {
-   "char": "丂",
+   "char": "一",
    "block": "apoc_facility:bus_wreck[facing=east,part=39]"
   },
   {
-   "char": "七",
+   "char": "丁",
    "block": "apoc_facility:bus_wreck[facing=east,part=30]"
   },
   {
-   "char": "丄",
+   "char": "丂",
    "block": "apoc_facility:bus_wreck[facing=east,part=21]"
   },
   {
-   "char": "丅",
+   "char": "七",
    "block": "apoc_facility:bus_wreck[facing=east,part=12]"
   },
   {
-   "char": "丆",
+   "char": "丄",
    "block": "apoc_facility:bus_wreck[facing=east,part=3]"
   },
   {
-   "char": "万",
+   "char": "丅",
    "block": "apoc_facility:bus_wreck[facing=east,part=76]"
   },
   {
-   "char": "丈",
+   "char": "丆",
    "block": "apoc_facility:bus_wreck[facing=east,part=67]"
   },
   {
-   "char": "三",
+   "char": "万",
    "block": "apoc_facility:bus_wreck[facing=east,part=58]"
   },
   {
-   "char": "上",
+   "char": "丈",
    "block": "apoc_facility:bus_wreck[facing=east,part=49]"
   },
   {
-   "char": "下",
+   "char": "三",
    "block": "apoc_facility:bus_wreck[facing=east,part=40]"
   },
   {
-   "char": "丌",
+   "char": "上",
    "block": "apoc_facility:bus_wreck[facing=east,part=31]"
   },
   {
-   "char": "不",
+   "char": "下",
    "block": "apoc_facility:bus_wreck[facing=east,part=22]"
   },
   {
-   "char": "与",
+   "char": "丌",
    "block": "apoc_facility:bus_wreck[facing=east,part=13]"
   },
   {
-   "char": "丏",
+   "char": "不",
    "block": "apoc_facility:bus_wreck[facing=east,part=4]"
   },
   {
-   "char": "丐",
+   "char": "与",
    "block": "apoc_facility:bus_wreck[facing=east,part=77]"
   },
   {
-   "char": "丑",
+   "char": "丏",
    "block": "apoc_facility:bus_wreck[facing=east,part=68]"
   },
   {
-   "char": "丒",
+   "char": "丐",
    "block": "apoc_facility:bus_wreck[facing=east,part=59]"
   },
   {
-   "char": "专",
+   "char": "丑",
    "block": "apoc_facility:bus_wreck[facing=east,part=50]"
   },
   {
-   "char": "且",
+   "char": "丒",
    "block": "apoc_facility:bus_wreck[facing=east,part=41]"
   },
   {
-   "char": "丕",
+   "char": "专",
    "block": "apoc_facility:bus_wreck[facing=east,part=32]"
   },
   {
-   "char": "世",
+   "char": "且",
    "block": "apoc_facility:bus_wreck[facing=east,part=23]"
   },
   {
-   "char": "丗",
+   "char": "丕",
    "block": "apoc_facility:bus_wreck[facing=east,part=14]"
   },
   {
-   "char": "丘",
+   "char": "世",
    "block": "apoc_facility:bus_wreck[facing=east,part=5]"
   },
   {
-   "char": "丙",
+   "char": "丗",
    "block": "apoc_facility:bus_wreck[facing=east,part=78]"
   },
   {
-   "char": "业",
+   "char": "丘",
    "block": "apoc_facility:bus_wreck[facing=east,part=69]"
   },
   {
-   "char": "丛",
+   "char": "丙",
    "block": "apoc_facility:bus_wreck[facing=east,part=60]"
   },
   {
-   "char": "东",
+   "char": "业",
    "block": "apoc_facility:bus_wreck[facing=east,part=51]"
   },
   {
-   "char": "丝",
+   "char": "丛",
    "block": "apoc_facility:bus_wreck[facing=east,part=42]"
   },
   {
-   "char": "丞",
+   "char": "东",
    "block": "apoc_facility:bus_wreck[facing=east,part=33]"
   },
   {
-   "char": "丟",
+   "char": "丝",
    "block": "apoc_facility:bus_wreck[facing=east,part=24]"
   },
   {
-   "char": "丠",
+   "char": "丞",
    "block": "apoc_facility:bus_wreck[facing=east,part=15]"
   },
   {
-   "char": "両",
+   "char": "丟",
    "block": "apoc_facility:bus_wreck[facing=east,part=6]"
   },
   {
-   "char": "丢",
+   "char": "丠",
    "block": "apoc_facility:bus_wreck[facing=east,part=79]"
   },
   {
-   "char": "丣",
+   "char": "両",
    "block": "apoc_facility:bus_wreck[facing=east,part=70]"
   },
   {
-   "char": "两",
+   "char": "丢",
    "block": "apoc_facility:bus_wreck[facing=east,part=61]"
   },
   {
-   "char": "严",
+   "char": "丣",
    "block": "apoc_facility:bus_wreck[facing=east,part=52]"
   },
   {
-   "char": "並",
+   "char": "两",
    "block": "apoc_facility:bus_wreck[facing=east,part=43]"
   },
   {
-   "char": "丧",
+   "char": "严",
    "block": "apoc_facility:bus_wreck[facing=east,part=34]"
   },
   {
-   "char": "丨",
+   "char": "並",
    "block": "apoc_facility:bus_wreck[facing=east,part=25]"
   },
   {
-   "char": "丩",
+   "char": "丧",
    "block": "apoc_facility:bus_wreck[facing=east,part=16]"
   },
   {
-   "char": "个",
+   "char": "丨",
    "block": "apoc_facility:bus_wreck[facing=east,part=7]"
   },
   {
-   "char": "丫",
+   "char": "丩",
    "block": "apoc_facility:bus_wreck[facing=east,part=80]"
   },
   {
-   "char": "丬",
+   "char": "个",
    "block": "apoc_facility:bus_wreck[facing=east,part=71]"
   },
   {
-   "char": "中",
+   "char": "丫",
    "block": "apoc_facility:bus_wreck[facing=east,part=62]"
   },
   {
-   "char": "丮",
+   "char": "丬",
    "block": "apoc_facility:bus_wreck[facing=east,part=53]"
   },
   {
-   "char": "丯",
+   "char": "中",
    "block": "apoc_facility:bus_wreck[facing=east,part=44]"
   },
   {
-   "char": "丰",
+   "char": "丮",
    "block": "apoc_facility:bus_wreck[facing=east,part=35]"
   },
   {
-   "char": "丱",
+   "char": "丯",
    "block": "apoc_facility:bus_wreck[facing=east,part=26]"
   },
   {
-   "char": "串",
+   "char": "丰",
    "block": "apoc_facility:bus_wreck[facing=east,part=17]"
   },
   {
-   "char": "丳",
+   "char": "丱",
    "block": "apoc_facility:bus_wreck[facing=east,part=8]"
   },
   {
-   "char": "临",
+   "char": "串",
    "block": "apoc_facility:weathered_concrete_wall[east=low,north=none,south=none,up=true,west=none]"
   },
   {
-   "char": "丵",
+   "char": "丳",
    "block": "apoc_facility:weathered_concrete_wall[east=low,north=none,south=none,up=true,west=low]"
   },
   {
-   "char": "丶",
+   "char": "临",
    "block": "apoc_facility:weathered_concrete_wall[east=low,north=low,south=none,up=true,west=low]"
   },
   {
-   "char": "丷",
+   "char": "丵",
    "block": "apoc_facility:weathered_concrete_wall[east=none,north=none,south=none,up=true,west=low]"
   },
   {
-   "char": "丸",
+   "char": "丶",
    "block": "apoc_facility:weathered_concrete_wall[east=low,north=none,south=low,up=true,west=low]"
   },
   {
-   "char": "丹",
+   "char": "丷",
    "block": "apoc_facility:laundry_rack[facing=north]"
   },
   {
-   "char": "为",
+   "char": "丸",
    "block": "apoc_facility:mall_trash_bin[facing=north]"
   },
   {
-   "char": "主",
+   "char": "丹",
    "block": "apoc_facility:weathered_concrete_wall[east=none,north=none,south=none,up=true,west=none]"
   },
   {
-   "char": "丼",
+   "char": "为",
    "block": "apoc_facility:weathered_concrete_wall[east=none,north=low,south=none,up=true,west=low]"
   },
   {
-   "char": "丽",
+   "char": "主",
    "block": "apoc_facility:weathered_concrete_wall[east=low,north=low,south=low,up=true,west=none]"
   },
   {
-   "char": "举",
+   "char": "丼",
    "block": "apoc_facility:weathered_concrete_wall[east=none,north=none,south=low,up=true,west=low]"
   },
   {
-   "char": "丿",
+   "char": "丽",
    "block": "apoc_facility:town_corrugated_rust"
   },
   {
-   "char": "乀",
+   "char": "举",
    "block": "apoc_facility:kitchen_counter[facing=south]"
   },
   {
-   "char": "乁",
+   "char": "丿",
    "block": "apoc_facility:pier_piling[axis=y]"
   },
   {
-   "char": "乂",
+   "char": "乀",
    "block": "apoc_facility:izakaya_counter[facing=south]"
   },
   {
-   "char": "乃",
+   "char": "乁",
    "block": "apoc_facility:bar_stool[facing=south]"
   },
   {
-   "char": "乄",
+   "char": "乂",
    "block": "apoc_facility:bar_stool[facing=north]"
   },
   {
-   "char": "久",
+   "char": "乃",
    "block": "apoc_facility:izakaya_counter[facing=north]"
   },
   {
-   "char": "乆",
+   "char": "乄",
    "block": "apoc_facility:town_corrugated_blue"
   },
   {
-   "char": "乇",
+   "char": "久",
    "block": "apoc_facility:roof_tin_red_slab[type=bottom]"
   },
   {
-   "char": "么",
+   "char": "乆",
    "block": "apoc_facility:lantern_red[facing=east]"
   },
   {
-   "char": "义",
+   "char": "乇",
    "block": "apoc_facility:oil_drum[facing=south]"
   },
   {
-   "char": "乊",
+   "char": "么",
    "block": "apoc_facility:kitchen_counter[facing=north]"
   },
   {
-   "char": "之",
+   "char": "义",
    "block": "apoc_facility:town_wood_siding"
   },
   {
-   "char": "乌",
+   "char": "乊",
    "block": "apoc_facility:weathered_concrete_wall[east=none,north=none,south=low,up=true,west=none]"
   },
   {
-   "char": "乍",
+   "char": "之",
    "block": "apoc_facility:weathered_concrete_wall[east=none,north=low,south=low,up=true,west=none]"
   },
   {
-   "char": "乎",
+   "char": "乌",
    "block": "apoc_facility:weathered_concrete_wall[east=none,north=low,south=low,up=true,west=low]"
   },
   {
-   "char": "乏",
+   "char": "乍",
    "block": "apoc_facility:weathered_concrete_wall[east=none,north=low,south=none,up=true,west=none]"
   },
   {
-   "char": "乐",
+   "char": "乎",
    "block": "apoc_facility:washing_machine[facing=north]"
   },
   {
-   "char": "乑",
+   "char": "乏",
    "block": "apoc_facility:weathered_concrete_wall[east=low,north=none,south=low,up=true,west=none]"
   },
   {
-   "char": "乒",
+   "char": "乐",
    "block": "apoc_facility:weathered_concrete_wall[east=low,north=low,south=none,up=true,west=none]"
   },
   {
-   "char": "乓",
+   "char": "乑",
    "block": "apoc_facility:washing_machine[facing=south]"
   },
   {
-   "char": "乔",
+   "char": "乒",
    "block": "apoc_facility:trash_bags[facing=east]"
   },
   {
-   "char": "乕",
+   "char": "乓",
    "block": "minecraft:cave_air"
   },
   {
-   "char": "乖",
+   "char": "乔",
    "block": "apoc_facility:weathered_concrete_stairs[facing=west,half=bottom,shape=straight]"
   },
   {
-   "char": "乗",
+   "char": "乕",
    "blocks": [
     {
      "random": 107,
@@ -3056,184 +3048,201 @@
    ]
   },
   {
-   "char": "乘",
+   "char": "乖",
    "block": "apoc_facility:road_line_dashed[facing=east]"
   },
   {
-   "char": "乙",
+   "char": "乗",
    "block": "apoc_facility:highway_parapet[facing=north]"
   },
   {
-   "char": "乚",
+   "char": "乘",
    "block": "apoc_facility:highway_parapet[facing=south]"
   },
   {
-   "char": "乛",
+   "char": "乙",
    "block": "apoc_facility:street_lamp_head[facing=south]"
   },
   {
-   "char": "乜",
+   "char": "乚",
    "block": "apoc_facility:caged_ladder[facing=east]"
   },
   {
-   "char": "九",
+   "char": "乛",
    "block": "apoc_facility:caution_a_frame[facing=south]"
   },
   {
-   "char": "乞",
+   "char": "乜",
    "block": "apoc_facility:futon[facing=east,part=1]"
   },
   {
-   "char": "也",
+   "char": "九",
    "block": "apoc_facility:futon[facing=east,part=0]"
   },
   {
-   "char": "习",
+   "char": "乞",
    "block": "apoc_facility:jersey_barrier[facing=east]"
   },
   {
-   "char": "乡",
+   "char": "也",
    "block": "apoc_facility:low_table[facing=north]"
   },
   {
-   "char": "乢",
+   "char": "习",
    "block": "apoc_facility:cardboard_boxes[facing=north]"
   },
   {
-   "char": "乣",
+   "char": "乡",
    "block": "apoc_facility:corrugated_sheet[facing=south]"
   },
   {
-   "char": "乤",
+   "char": "乢",
    "block": "apoc_facility:corrugated_sheet[facing=north]"
   },
   {
-   "char": "乥",
+   "char": "乣",
    "block": "apoc_facility:balcony_panel[facing=south]"
   },
   {
-   "char": "书",
+   "char": "乤",
    "block": "apoc_facility:balcony_panel[facing=north]"
   },
   {
-   "char": "乧",
+   "char": "乥",
    "block": "apoc_facility:traffic_barrier[facing=west]"
   },
   {
-   "char": "乨",
+   "char": "书",
    "block": "apoc_facility:traffic_barrier[facing=east]"
   },
   {
-   "char": "乩",
+   "char": "乧",
    "block": "apoc_facility:traffic_barrier[facing=north]"
   },
   {
-   "char": "乪",
+   "char": "乨",
    "block": "apoc_facility:jersey_barrier[facing=south]"
   },
   {
-   "char": "乫",
+   "char": "乩",
    "block": "apoc_facility:town_block_wall"
   },
   {
-   "char": "乬",
+   "char": "乪",
    "block": "apoc_facility:trash_cage[facing=west]"
   },
   {
-   "char": "乭",
+   "char": "乫",
    "block": "apoc_facility:wood_debris[facing=south]"
   },
   {
-   "char": "乮",
+   "char": "乬",
    "block": "apoc_facility:broken_slab[facing=east,part=12]"
   },
   {
-   "char": "乯",
+   "char": "乭",
    "block": "apoc_facility:broken_slab[facing=east,part=6]"
   },
   {
-   "char": "买",
+   "char": "乮",
    "block": "apoc_facility:broken_slab[facing=east,part=0]"
   },
   {
-   "char": "乱",
+   "char": "乯",
    "block": "apoc_facility:broken_slab[facing=east,part=13]"
   },
   {
-   "char": "乲",
+   "char": "买",
    "block": "apoc_facility:broken_slab[facing=east,part=7]"
   },
   {
-   "char": "乳",
+   "char": "乱",
    "block": "apoc_facility:broken_slab[facing=east,part=1]"
   },
   {
-   "char": "乴",
+   "char": "乲",
    "block": "apoc_facility:broken_slab[facing=east,part=14]"
   },
   {
-   "char": "乵",
+   "char": "乳",
    "block": "apoc_facility:broken_slab[facing=east,part=8]"
   },
   {
-   "char": "乶",
+   "char": "乴",
    "block": "apoc_facility:broken_slab[facing=east,part=2]"
   },
   {
-   "char": "乷",
+   "char": "乵",
    "block": "apoc_facility:roof_debris[facing=west]"
   },
   {
-   "char": "乸",
+   "char": "乶",
    "block": "apoc_facility:roof_debris[facing=north]"
   },
   {
-   "char": "乹",
+   "char": "乷",
    "block": "apoc_facility:roof_debris[facing=east]"
   },
   {
-   "char": "乺",
+   "char": "乸",
    "block": "apoc_facility:roof_debris[facing=south]"
   },
   {
-   "char": "乻",
+   "char": "乹",
    "block": "apoc_facility:broken_slab[facing=east,part=15]"
   },
   {
-   "char": "乼",
+   "char": "乺",
    "block": "apoc_facility:broken_slab[facing=east,part=9]"
   },
   {
-   "char": "乽",
+   "char": "乻",
    "block": "apoc_facility:broken_slab[facing=east,part=3]"
   },
   {
-   "char": "乾",
+   "char": "乼",
    "block": "apoc_facility:broken_slab[facing=east,part=16]"
   },
   {
-   "char": "乿",
+   "char": "乽",
    "block": "apoc_facility:broken_slab[facing=east,part=10]"
   },
   {
-   "char": "亀",
+   "char": "乾",
    "block": "apoc_facility:broken_slab[facing=east,part=4]"
   },
   {
-   "char": "亁",
+   "char": "乿",
    "block": "apoc_facility:broken_slab[facing=east,part=17]"
   },
   {
-   "char": "亂",
+   "char": "亀",
    "block": "apoc_facility:broken_slab[facing=east,part=11]"
   },
   {
-   "char": "亃",
+   "char": "亁",
    "block": "apoc_facility:broken_slab[facing=east,part=5]"
   },
   {
-   "char": "亄",
+   "char": "亂",
    "block": "apoc_facility:cardboard_boxes[facing=west]"
+  },
+  {
+   "char": "亃",
+   "blocks": [
+    {
+     "random": 28,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[south=true]"
+    }
+   ]
+  },
+  {
+   "char": "亄",
+   "block": "apoc_facility:gantry_steel_truss"
   },
   {
    "char": "亅",
@@ -3244,13 +3253,22 @@
     },
     {
      "random": 1000,
-     "block": "apoc_facility:ivy[south=true]"
+     "block": "apoc_facility:ivy[east=true]"
     }
    ]
   },
   {
    "char": "了",
-   "block": "apoc_facility:gantry_steel_truss"
+   "blocks": [
+    {
+     "random": 28,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[west=true]"
+    }
+   ]
   },
   {
    "char": "亇",
@@ -3261,38 +3279,12 @@
     },
     {
      "random": 1000,
-     "block": "apoc_facility:ivy[east=true]"
-    }
-   ]
-  },
-  {
-   "char": "予",
-   "blocks": [
-    {
-     "random": 28,
-     "block": "minecraft:air"
-    },
-    {
-     "random": 1000,
-     "block": "apoc_facility:ivy[west=true]"
-    }
-   ]
-  },
-  {
-   "char": "争",
-   "blocks": [
-    {
-     "random": 28,
-     "block": "minecraft:air"
-    },
-    {
-     "random": 1000,
      "block": "apoc_facility:ivy[north=true]"
     }
    ]
   },
   {
-   "char": "亊",
+   "char": "予",
    "blocks": [
     {
      "random": 43,
@@ -3305,7 +3297,7 @@
    ]
   },
   {
-   "char": "事",
+   "char": "争",
    "blocks": [
     {
      "random": 43,
@@ -3318,11 +3310,11 @@
    ]
   },
   {
-   "char": "二",
+   "char": "亊",
    "block": "apoc_facility:steel_stairs[facing=east,half=bottom,shape=straight]"
   },
   {
-   "char": "亍",
+   "char": "事",
    "blocks": [
     {
      "random": 43,
@@ -3335,7 +3327,7 @@
    ]
   },
   {
-   "char": "于",
+   "char": "二",
    "blocks": [
     {
      "random": 43,
@@ -3344,6 +3336,32 @@
     {
      "random": 1000,
      "block": "apoc_facility:ivy[north=true]"
+    }
+   ]
+  },
+  {
+   "char": "亍",
+   "blocks": [
+    {
+     "random": 57,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[south=true]"
+    }
+   ]
+  },
+  {
+   "char": "于",
+   "blocks": [
+    {
+     "random": 57,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[east=true]"
     }
    ]
   },
@@ -3356,7 +3374,7 @@
     },
     {
      "random": 1000,
-     "block": "apoc_facility:ivy[south=true]"
+     "block": "apoc_facility:ivy[west=true]"
     }
    ]
   },
@@ -3369,7 +3387,7 @@
     },
     {
      "random": 1000,
-     "block": "apoc_facility:ivy[east=true]"
+     "block": "apoc_facility:ivy[north=true]"
     }
    ]
   },
@@ -3377,12 +3395,12 @@
    "char": "云",
    "blocks": [
     {
-     "random": 57,
+     "random": 71,
      "block": "minecraft:air"
     },
     {
      "random": 1000,
-     "block": "apoc_facility:ivy[west=true]"
+     "block": "apoc_facility:ivy[south=true]"
     }
    ]
   },
@@ -3390,12 +3408,12 @@
    "char": "互",
    "blocks": [
     {
-     "random": 57,
+     "random": 71,
      "block": "minecraft:air"
     },
     {
      "random": 1000,
-     "block": "apoc_facility:ivy[north=true]"
+     "block": "apoc_facility:ivy[east=true]"
     }
    ]
   },
@@ -3408,7 +3426,7 @@
     },
     {
      "random": 1000,
-     "block": "apoc_facility:ivy[south=true]"
+     "block": "apoc_facility:ivy[west=true]"
     }
    ]
   },
@@ -3421,38 +3439,12 @@
     },
     {
      "random": 1000,
-     "block": "apoc_facility:ivy[east=true]"
-    }
-   ]
-  },
-  {
-   "char": "井",
-   "blocks": [
-    {
-     "random": 71,
-     "block": "minecraft:air"
-    },
-    {
-     "random": 1000,
-     "block": "apoc_facility:ivy[west=true]"
-    }
-   ]
-  },
-  {
-   "char": "亖",
-   "blocks": [
-    {
-     "random": 71,
-     "block": "minecraft:air"
-    },
-    {
-     "random": 1000,
      "block": "apoc_facility:ivy[north=true]"
     }
    ]
   },
   {
-   "char": "亗",
+   "char": "井",
    "blocks": [
     {
      "random": 85,
@@ -3465,11 +3457,11 @@
    ]
   },
   {
-   "char": "亘",
+   "char": "亖",
    "block": "apoc_facility:steel_stairs[facing=west,half=bottom,shape=straight]"
   },
   {
-   "char": "亙",
+   "char": "亗",
    "blocks": [
     {
      "random": 85,
@@ -3482,7 +3474,7 @@
    ]
   },
   {
-   "char": "亚",
+   "char": "亘",
    "blocks": [
     {
      "random": 85,
@@ -3495,7 +3487,7 @@
    ]
   },
   {
-   "char": "些",
+   "char": "亙",
    "blocks": [
     {
      "random": 85,
@@ -3504,6 +3496,32 @@
     {
      "random": 1000,
      "block": "apoc_facility:ivy[north=true]"
+    }
+   ]
+  },
+  {
+   "char": "亚",
+   "blocks": [
+    {
+     "random": 100,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[south=true]"
+    }
+   ]
+  },
+  {
+   "char": "些",
+   "blocks": [
+    {
+     "random": 100,
+     "block": "minecraft:air"
+    },
+    {
+     "random": 1000,
+     "block": "apoc_facility:ivy[east=true]"
     }
    ]
   },
@@ -3516,7 +3534,7 @@
     },
     {
      "random": 1000,
-     "block": "apoc_facility:ivy[south=true]"
+     "block": "apoc_facility:ivy[west=true]"
     }
    ]
   },
@@ -3529,7 +3547,7 @@
     },
     {
      "random": 1000,
-     "block": "apoc_facility:ivy[east=true]"
+     "block": "apoc_facility:ivy[north=true]"
     }
    ]
   },
@@ -3537,12 +3555,12 @@
    "char": "亞",
    "blocks": [
     {
-     "random": 100,
+     "random": 114,
      "block": "minecraft:air"
     },
     {
      "random": 1000,
-     "block": "apoc_facility:ivy[west=true]"
+     "block": "apoc_facility:ivy[south=true]"
     }
    ]
   },
@@ -3550,12 +3568,12 @@
    "char": "亟",
    "blocks": [
     {
-     "random": 100,
+     "random": 114,
      "block": "minecraft:air"
     },
     {
      "random": 1000,
-     "block": "apoc_facility:ivy[north=true]"
+     "block": "apoc_facility:ivy[east=true]"
     }
    ]
   },
@@ -3568,7 +3586,7 @@
     },
     {
      "random": 1000,
-     "block": "apoc_facility:ivy[south=true]"
+     "block": "apoc_facility:ivy[west=true]"
     }
    ]
   },
@@ -3581,7 +3599,7 @@
     },
     {
      "random": 1000,
-     "block": "apoc_facility:ivy[east=true]"
+     "block": "apoc_facility:ivy[north=true]"
     }
    ]
   },
@@ -3589,12 +3607,12 @@
    "char": "亢",
    "blocks": [
     {
-     "random": 114,
+     "random": 115,
      "block": "minecraft:air"
     },
     {
      "random": 1000,
-     "block": "apoc_facility:ivy[west=true]"
+     "block": "apoc_facility:ivy[south=true]"
     }
    ]
   },
@@ -3602,12 +3620,12 @@
    "char": "亣",
    "blocks": [
     {
-     "random": 114,
+     "random": 115,
      "block": "minecraft:air"
     },
     {
      "random": 1000,
-     "block": "apoc_facility:ivy[north=true]"
+     "block": "apoc_facility:ivy[east=true]"
     }
    ]
   },
@@ -3620,7 +3638,7 @@
     },
     {
      "random": 1000,
-     "block": "apoc_facility:ivy[south=true]"
+     "block": "apoc_facility:ivy[west=true]"
     }
    ]
   },
@@ -3633,38 +3651,12 @@
     },
     {
      "random": 1000,
-     "block": "apoc_facility:ivy[east=true]"
-    }
-   ]
-  },
-  {
-   "char": "亦",
-   "blocks": [
-    {
-     "random": 115,
-     "block": "minecraft:air"
-    },
-    {
-     "random": 1000,
-     "block": "apoc_facility:ivy[west=true]"
-    }
-   ]
-  },
-  {
-   "char": "产",
-   "blocks": [
-    {
-     "random": 115,
-     "block": "minecraft:air"
-    },
-    {
-     "random": 1000,
      "block": "apoc_facility:ivy[north=true]"
     }
    ]
   },
   {
-   "char": "亨",
+   "char": "亦",
    "blocks": [
     {
      "random": 116,
@@ -3677,7 +3669,7 @@
    ]
   },
   {
-   "char": "亩",
+   "char": "产",
    "blocks": [
     {
      "random": 116,
@@ -3690,7 +3682,7 @@
    ]
   },
   {
-   "char": "亪",
+   "char": "亨",
    "blocks": [
     {
      "random": 116,
@@ -3703,7 +3695,7 @@
    ]
   },
   {
-   "char": "享",
+   "char": "亩",
    "blocks": [
     {
      "random": 116,
@@ -3716,7 +3708,7 @@
    ]
   },
   {
-   "char": "京",
+   "char": "亪",
    "blocks": [
     {
      "random": 77,
@@ -3733,427 +3725,427 @@
    ]
   },
   {
-   "char": "亭",
+   "char": "享",
    "block": "apoc_facility:caution_a_frame[facing=west]"
   },
   {
-   "char": "亮",
+   "char": "京",
    "block": "apoc_facility:guard_pipe[facing=east]"
   },
   {
-   "char": "亯",
+   "char": "亭",
    "block": "apoc_facility:sleeping_bag[facing=south]"
   },
   {
-   "char": "亰",
+   "char": "亮",
    "block": "apoc_facility:water_jerrycan[facing=south]"
   },
   {
-   "char": "亱",
+   "char": "亯",
    "block": "apoc_facility:laundry_rack[facing=west]"
   },
   {
-   "char": "亲",
+   "char": "亰",
    "block": "apoc_facility:folding_chair[facing=east]"
   },
   {
-   "char": "亳",
+   "char": "亱",
    "block": "apoc_facility:field_stove[facing=west]"
   },
   {
-   "char": "亴",
+   "char": "亲",
    "block": "apoc_facility:shopping_cart[facing=south]"
   },
   {
-   "char": "亵",
+   "char": "亳",
    "block": "apoc_facility:shopping_cart[facing=west]"
   },
   {
-   "char": "亶",
+   "char": "亴",
    "block": "apoc_facility:floor_cushion[facing=north]"
   },
   {
-   "char": "亷",
+   "char": "亵",
    "block": "apoc_facility:ration_box[facing=north]"
   },
   {
-   "char": "亸",
+   "char": "亶",
    "block": "apoc_facility:sleeping_bag[facing=north]"
   },
   {
-   "char": "亹",
+   "char": "亷",
    "block": "apoc_facility:quarantine_strip_curtain[facing=south]"
   },
   {
-   "char": "人",
+   "char": "亸",
    "block": "apoc_facility:quarantine_strip_curtain[facing=north]"
   },
   {
-   "char": "亻",
+   "char": "亹",
    "block": "apoc_facility:highway_parapet[facing=east]"
   },
   {
-   "char": "亼",
+   "char": "人",
    "block": "apoc_facility:sidewalk_paver_slab[type=bottom]"
   },
   {
-   "char": "亽",
+   "char": "亻",
    "block": "apoc_facility:mall_ceiling_light[facing=north,state=off]"
   },
   {
-   "char": "亾",
+   "char": "亼",
    "block": "apoc_facility:blade_sign_snack[facing=east,part=0]"
   },
   {
-   "char": "亿",
+   "char": "亽",
    "block": "apoc_facility:blade_sign_hotel[facing=east,part=0]"
   },
   {
-   "char": "什",
+   "char": "亾",
    "block": "apoc_facility:blade_sign_snack[facing=east,part=1]"
   },
   {
-   "char": "仁",
+   "char": "亿",
    "block": "apoc_facility:blade_sign_hotel[facing=east,part=1]"
   },
   {
-   "char": "仂",
+   "char": "什",
    "block": "apoc_facility:blade_sign_snack[facing=east,part=2]"
   },
   {
-   "char": "仃",
+   "char": "仁",
    "block": "apoc_facility:blade_sign_hotel[facing=east,part=2]"
   },
   {
-   "char": "仄",
+   "char": "仂",
    "block": "apoc_facility:roof_tin_red_slab[type=top]"
   },
   {
-   "char": "仅",
+   "char": "仃",
    "block": "apoc_facility:blade_sign_pachinko[facing=east,part=0]"
   },
   {
-   "char": "仆",
+   "char": "仄",
    "block": "apoc_facility:blade_sign_clinic[facing=east,part=0]"
   },
   {
-   "char": "仇",
+   "char": "仅",
    "block": "apoc_facility:blade_sign_pachinko[facing=east,part=1]"
   },
   {
-   "char": "仈",
+   "char": "仆",
    "block": "apoc_facility:blade_sign_clinic[facing=east,part=1]"
   },
   {
-   "char": "仉",
+   "char": "仇",
    "block": "apoc_facility:blade_sign_pachinko[facing=east,part=2]"
   },
   {
-   "char": "今",
+   "char": "仈",
    "block": "apoc_facility:blade_sign_clinic[facing=east,part=2]"
   },
   {
-   "char": "介",
+   "char": "仉",
    "block": "apoc_facility:roof_tile_grey_slab[type=top]"
   },
   {
-   "char": "仌",
+   "char": "今",
    "block": "apoc_facility:roof_tile_grey_slab[type=bottom]"
   },
   {
-   "char": "仍",
+   "char": "介",
    "block": "apoc_facility:laundry_rack[facing=east]"
   },
   {
-   "char": "从",
+   "char": "仌",
    "block": "apoc_facility:ac_outdoor_unit[facing=east]"
   },
   {
-   "char": "仏",
+   "char": "仍",
    "block": "apoc_facility:planter[facing=east]"
   },
   {
-   "char": "仐",
+   "char": "从",
    "block": "apoc_facility:steel_scaffolding"
   },
   {
-   "char": "仑",
+   "char": "仏",
    "block": "minecraft:soul_soil"
   },
   {
-   "char": "仒",
+   "char": "仐",
    "block": "minecraft:grass_block"
   },
   {
-   "char": "仓",
+   "char": "仑",
    "block": "apoc_facility:cardboard_boxes[facing=east]"
   },
   {
-   "char": "仔",
+   "char": "仒",
    "block": "apoc_facility:road_line_white[facing=east]"
   },
   {
-   "char": "仕",
+   "char": "仓",
    "block": "apoc_facility:drink_machine_red[facing=west,part=0]"
   },
   {
-   "char": "他",
+   "char": "仔",
    "block": "apoc_facility:road_sign[facing=west,kind=no_parking]"
   },
   {
-   "char": "仗",
+   "char": "仕",
    "block": "apoc_facility:drink_machine_blue[facing=west,part=0]"
   },
   {
-   "char": "付",
+   "char": "他",
    "block": "apoc_facility:sedan_wreck[facing=north,part=0]"
   },
   {
-   "char": "仙",
+   "char": "仗",
    "block": "apoc_facility:sedan_wreck[facing=north,part=1]"
   },
   {
-   "char": "仚",
+   "char": "付",
    "block": "apoc_facility:sedan_wreck[facing=north,part=4]"
   },
   {
-   "char": "仛",
+   "char": "仙",
    "block": "apoc_facility:sedan_wreck[facing=north,part=5]"
   },
   {
-   "char": "仜",
+   "char": "仚",
    "block": "apoc_facility:sedan_wreck[facing=north,part=8]"
   },
   {
-   "char": "仝",
+   "char": "仛",
    "block": "apoc_facility:sedan_wreck[facing=north,part=9]"
   },
   {
-   "char": "仞",
+   "char": "仜",
    "block": "apoc_facility:sedan_wreck[facing=north,part=12]"
   },
   {
-   "char": "仟",
+   "char": "仝",
    "block": "apoc_facility:sedan_wreck[facing=north,part=13]"
   },
   {
-   "char": "仠",
+   "char": "仞",
    "block": "apoc_facility:drink_machine_red[facing=west,part=1]"
   },
   {
-   "char": "仡",
+   "char": "仟",
    "block": "apoc_facility:drink_machine_blue[facing=west,part=1]"
   },
   {
-   "char": "仢",
+   "char": "仠",
    "block": "apoc_facility:sedan_wreck[facing=north,part=2]"
   },
   {
-   "char": "代",
+   "char": "仡",
    "block": "apoc_facility:sedan_wreck[facing=north,part=3]"
   },
   {
-   "char": "令",
+   "char": "仢",
    "block": "apoc_facility:sedan_wreck[facing=north,part=6]"
   },
   {
-   "char": "以",
+   "char": "代",
    "block": "apoc_facility:sedan_wreck[facing=north,part=7]"
   },
   {
-   "char": "仦",
+   "char": "令",
    "block": "apoc_facility:sedan_wreck[facing=north,part=10]"
   },
   {
-   "char": "仧",
+   "char": "以",
    "block": "apoc_facility:sedan_wreck[facing=north,part=11]"
   },
   {
-   "char": "仨",
+   "char": "仦",
    "block": "apoc_facility:sedan_wreck[facing=north,part=14]"
   },
   {
-   "char": "仩",
+   "char": "仧",
    "block": "apoc_facility:sedan_wreck[facing=north,part=15]"
   },
   {
-   "char": "仪",
+   "char": "仨",
    "block": "apoc_facility:washing_machine[facing=east]"
   },
   {
-   "char": "仫",
+   "char": "仩",
    "block": "apoc_facility:tv_old[facing=south]"
   },
   {
-   "char": "们",
+   "char": "仪",
    "block": "apoc_facility:industrial_toolbox[facing=east]"
   },
   {
-   "char": "仭",
+   "char": "仫",
    "block": "apoc_facility:street_bench[facing=west]"
   },
   {
-   "char": "仮",
+   "char": "们",
    "block": "minecraft:gravel"
   },
   {
-   "char": "仯",
+   "char": "仭",
    "block": "apoc_facility:pier_timber_slab[type=top]"
   },
   {
-   "char": "仰",
+   "char": "仮",
    "block": "apoc_facility:pier_timber_slab[type=bottom]"
   },
   {
-   "char": "仱",
+   "char": "仯",
    "block": "apoc_facility:quay_concrete_stairs[facing=north,half=bottom,shape=straight]"
   },
   {
-   "char": "仲",
+   "char": "仰",
    "block": "minecraft:chain[axis=y]"
   },
   {
-   "char": "仳",
+   "char": "仱",
    "block": "minecraft:oak_leaves[persistent=true]"
   },
   {
-   "char": "仴",
+   "char": "仲",
    "block": "apoc_facility:pier_piling[axis=x]"
   },
   {
-   "char": "仵",
+   "char": "仳",
    "block": "apoc_facility:quay_concrete"
   },
   {
-   "char": "件",
+   "char": "仴",
    "block": "minecraft:cobblestone_wall[east=low,north=low,south=none,up=true,west=none]"
   },
   {
-   "char": "价",
+   "char": "仵",
    "block": "minecraft:cobblestone_wall[east=none,north=none,south=none,up=true,west=none]"
   },
   {
-   "char": "仸",
+   "char": "件",
    "block": "minecraft:polished_blackstone"
   },
   {
-   "char": "仹",
+   "char": "价",
    "block": "apoc_facility:tansu[facing=south]"
   },
   {
-   "char": "仺",
+   "char": "仸",
    "block": "apoc_facility:floor_cushion[facing=south]"
   },
   {
-   "char": "任",
+   "char": "仹",
    "block": "minecraft:chiseled_stone_bricks"
   },
   {
-   "char": "仼",
+   "char": "仺",
    "block": "apoc_facility:mall_cladding_red"
   },
   {
-   "char": "份",
+   "char": "任",
    "block": "minecraft:stone_brick_slab[type=bottom]"
   },
   {
-   "char": "仾",
+   "char": "仼",
    "block": "apoc_facility:roof_tile_grey_stairs[facing=south,half=bottom,shape=straight]"
   },
   {
-   "char": "仿",
+   "char": "份",
    "block": "apoc_facility:roof_tile_grey_stairs[facing=north,half=bottom,shape=straight]"
   },
   {
-   "char": "伀",
+   "char": "仾",
    "block": "minecraft:dark_oak_leaves[persistent=true]"
   },
   {
-   "char": "企",
+   "char": "仿",
    "block": "minecraft:polished_blackstone_slab[type=bottom]"
   },
   {
-   "char": "伂",
+   "char": "伀",
    "block": "apoc_facility:pier_timber_planks"
   },
   {
-   "char": "伃",
+   "char": "企",
    "block": "apoc_facility:military_tent_wall[facing=north,open=false]"
   },
   {
-   "char": "伄",
+   "char": "伂",
    "block": "apoc_facility:transit_case[facing=east]"
   },
   {
-   "char": "伅",
+   "char": "伃",
    "block": "apoc_facility:military_tent_wall[facing=west,open=false]"
   },
   {
-   "char": "伆",
+   "char": "伄",
    "block": "apoc_facility:bunk_bed_frame[facing=south]"
   },
   {
-   "char": "伇",
+   "char": "伅",
    "block": "apoc_facility:ration_box[facing=south]"
   },
   {
-   "char": "伈",
+   "char": "伆",
    "block": "apoc_facility:steel_footlocker[facing=south]"
   },
   {
-   "char": "伉",
+   "char": "伇",
    "block": "apoc_facility:military_tent_wall[facing=east,open=false]"
   },
   {
-   "char": "伊",
+   "char": "伈",
    "block": "apoc_facility:folding_chair[facing=west]"
   },
   {
-   "char": "伋",
+   "char": "伉",
    "block": "apoc_facility:military_tent_wall[facing=south,open=false]"
   },
   {
-   "char": "伌",
+   "char": "伊",
    "block": "apoc_facility:fuel_jerrycan[facing=south]"
   },
   {
-   "char": "伍",
+   "char": "伋",
    "block": "apoc_facility:field_generator[facing=south,state=broken]"
   },
   {
-   "char": "伎",
+   "char": "伌",
    "block": "apoc_facility:body_bag[facing=south]"
   },
   {
-   "char": "伏",
+   "char": "伍",
    "block": "apoc_facility:razor_wire[facing=east]"
   },
   {
-   "char": "伐",
+   "char": "伎",
    "block": "apoc_facility:sandbag[damaged=false,facing=east,layers=3]"
   },
   {
-   "char": "休",
+   "char": "伏",
    "block": "apoc_facility:sandbag[damaged=false,facing=south,layers=3]"
   },
   {
-   "char": "伒",
+   "char": "伐",
    "block": "apoc_facility:razor_wire[facing=south]"
   },
   {
-   "char": "伓",
+   "char": "休",
    "block": "apoc_facility:military_tent_roof[facing=south]"
   },
   {
-   "char": "伔",
+   "char": "伒",
    "block": "apoc_facility:street_bench[facing=east]"
   },
   {
-   "char": "伕",
+   "char": "伓",
    "block": "apoc_facility:street_lamp_head[facing=west]"
   },
   {
-   "char": "伖",
+   "char": "伔",
    "block": "minecraft:dirt"
   }
  ]

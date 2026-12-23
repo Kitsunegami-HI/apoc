@@ -16,18 +16,19 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
  *
  * @param town     whether it is town land, and built as such
  * @param building whether a building stands on it
+ * @param road     whether a street runs over it
  * @param ground   the height of its streets and ground floors: the first block one stands in is over it
  * @param ruined   whether the building has come down in part
  */
-public record Lot(boolean town, boolean building, int ground, boolean ruined) {
-    private static final Lot NONE = new Lot(false, false, 0, false);
+public record Lot(boolean town, boolean building, boolean road, int ground, boolean ruined) {
+    private static final Lot NONE = new Lot(false, false, false, 0, false);
 
     /** The lot at {@code chunk}, asked as {@code level} is generated; no town where The Lost Cities builds nothing. */
     public static Lot of(WorldGenLevel level, @Nullable IDimensionInfo of, ChunkPos chunk) {
         if (of == null || !town(of, chunk)) return NONE;
         BuildingInfo info = plan(level, of, chunk);
         if (!info.isCity) return NONE;
-        return new Lot(true, info.hasBuilding, info.getCityGroundLevel(), info.hasBuilding && (info.getRuinLevel() >= 0 || !info.getExplosions().isEmpty()));
+        return new Lot(true, info.hasBuilding, info.doesRoadExtendTo(), info.getCityGroundLevel(), info.hasBuilding && (info.getRuinLevel() >= 0 || !info.getExplosions().isEmpty()));
     }
 
     /**

@@ -137,7 +137,9 @@ enough, some 300 blocks apart. The pavement before it becomes grass (`wild` in `
 
 `streets/roads.py`: three widths. A version is a function under `@road(MINOR, "straight", weight, versions)`; `kit.py` has the bed, the wear, poles,
 wires, cars and heaps. A straight one is drawn along x and turned for a road along z; ends, bends, Ts and crossings come all four ways. What
-crosses the edge must meet the next: poles stand at x 0, wires run at y 10 and 8. `highway.py` has the decks (12 over the street), piers and
+crosses the edge must meet the next: poles stand at x 0, wires run at y 10 and 8. The engine turns a bend or a joining, but the wires of the roads
+round it come on the north and the east side always: so these have none themselves, `lines/` has them for each way they may lie, and apoc-city
+(`Lines`) lays them over. `highway.py` has the decks (12 over the street), piers and
 bridges, `fronts.py` what hangs before houses, `lots.py` lots without a house. A deck may bring what lies on the street under it (`below`), a fallen
 slab, a stair; `roads highway/span` draws both. A lot brings its own ground. Both need apoc-city's changes to the engine. The check wants a way
 2 wide through, and cover at least every 8 blocks.
