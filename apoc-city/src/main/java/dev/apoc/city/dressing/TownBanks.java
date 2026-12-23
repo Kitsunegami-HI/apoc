@@ -94,12 +94,11 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
 
     /**
      * The Lost Cities walls the drop between two levels of a town for a few blocks only, from under the upper one: further
-     * down the hill would show, and on top the earth of a yard.
+     * down the hill would show, and on top the ground of a yard.
      */
     private static boolean hold(WorldGenLevel level, IDimensionInfo of, BlockState wall, ChunkPos here) {
         Lot lot = Lot.of(level, of, here);
         if (!lot.town()) return false;
-        boolean yard = !lot.building() && !lot.road();
         boolean any = false;
         for (Direction side : Direction.Plane.HORIZONTAL) {
             Lot next = Lot.of(level, of, new ChunkPos(here.x + side.getStepX(), here.z + side.getStepZ()));
@@ -107,7 +106,7 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
             for (int i = 0; i < 16; i++) for (int y = next.ground() + 1; y <= lot.ground(); y++) {
                 BlockPos at = here.getBlockAt(side.getStepX() == 0 ? i : side.getStepX() > 0 ? 15 : 0, y, side.getStepZ() == 0 ? i : side.getStepZ() > 0 ? 15 : 0);
                 BlockState state = level.getBlockState(at);
-                if (earth(state) || yard && y == lot.ground() && state.isCollisionShapeFullBlock(level, at)) any |= level.setBlock(at, wall, Block.UPDATE_CLIENTS);
+                if (earth(state) || y == lot.ground() && !lot.road() && state.isCollisionShapeFullBlock(level, at) && !level.getBlockState(at.above()).isSolid()) any |= level.setBlock(at, wall, Block.UPDATE_CLIENTS);
             }
         }
         return any;

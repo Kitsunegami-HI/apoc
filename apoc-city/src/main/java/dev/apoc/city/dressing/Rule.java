@@ -25,9 +25,10 @@ import net.minecraft.world.level.block.Block;
  *               least at its edge
  * @param north  how many times as likely it is on the north side of a building, where the sun never comes
  * @param corner how many times as likely it is by a corner between two walls
+ * @param bank   how many times as likely it is on a wall that holds a higher part of the town
  * @param on     on the ground, only on blocks of this tag
  */
-public record Rule(Where where, List<Growth> things, float chance, int patch, float fill, InclusiveRange<Integer> length, float north, float corner, Optional<TagKey<Block>> on) {
+public record Rule(Where where, List<Growth> things, float chance, int patch, float fill, InclusiveRange<Integer> length, float north, float corner, float bank, Optional<TagKey<Block>> on) {
     /** The kinds of places in a town. All are out of doors. */
     public enum Where implements StringRepresentable {
         /** Up a wall, from its foot. */
@@ -68,6 +69,7 @@ public record Rule(Where where, List<Growth> things, float chance, int patch, fl
             InclusiveRange.codec(Codec.INT, 1, 64).optionalFieldOf("length", new InclusiveRange<>(2, 8)).forGetter(Rule::length),
             Codec.floatRange(0, 16).optionalFieldOf("north", 1f).forGetter(Rule::north),
             Codec.floatRange(0, 16).optionalFieldOf("corner", 1f).forGetter(Rule::corner),
+            Codec.floatRange(0, 16).optionalFieldOf("bank", 1f).forGetter(Rule::bank),
             TagKey.hashedCodec(Registries.BLOCK).optionalFieldOf("on").forGetter(Rule::on)
     ).apply(i, Rule::new));
 

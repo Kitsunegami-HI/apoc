@@ -134,7 +134,13 @@ public final class TownDressing extends Feature<Dressing> {
         private float thick(Rule rule, long seed, BlockPos pos, Direction wall) {
             boolean alongX = wall.getAxis() == Direction.Axis.Z;
             long line = (long) (alongX ? pos.getZ() : pos.getX()) << 3 | wall.get2DDataValue();
-            return Patches.along(seed, line, alongX ? pos.getX() : pos.getZ(), rule.patch(), rule.chance(wall, byCorner(pos, wall)));
+            return Patches.along(seed, line, alongX ? pos.getX() : pos.getZ(), rule.patch(), rule.chance(wall, byCorner(pos, wall)) * (bank(pos, wall) ? rule.bank() : 1));
+        }
+
+        /** Whether what is behind the wall is ground: a street or a lot of the town that lies higher. */
+        private boolean bank(BlockPos pos, Direction wall) {
+            Lot behind = lot(pos.relative(wall));
+            return behind.town() && behind.ground() > lot(pos).ground() && pos.getY() <= behind.ground() + 1;
         }
 
         /** Whether the wall ends or turns within two blocks. */
