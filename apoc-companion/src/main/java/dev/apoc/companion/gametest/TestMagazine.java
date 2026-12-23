@@ -26,7 +26,7 @@ import net.neoforged.neoforge.items.IItemHandler;
  */
 @EventBusSubscriber(modid = ApocCompanion.MODID, bus = EventBusSubscriber.Bus.MOD)
 public final class TestMagazine implements Firearm {
-    private static final String MARK = "apoc_companion_test_magazine", ROUNDS = "rounds";
+    private static final String MARK = "apoc_companion_test_magazine", ROUNDS = "rounds", TAKES = "takes";
     static final int SIZE = 8, RELOAD = 30;
     private static final TestMagazine GUN = new TestMagazine();
 
@@ -69,6 +69,13 @@ public final class TestMagazine implements Firearm {
         return stack;
     }
 
+    /** An empty one, of the class {@code kind}, that takes {@code ticks} to reload: a rifle takes longer than {@link #RELOAD}. */
+    static ItemStack slow(WeaponClass kind, int ticks) {
+        ItemStack stack = of(kind);
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putInt(TAKES, ticks));
+        return stack;
+    }
+
     static int rounds(ItemStack stack) {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         return data == null ? 0 : data.copyTag().getInt(ROUNDS);
@@ -98,7 +105,8 @@ public final class TestMagazine implements Firearm {
 
     @Override
     public int reload(Mob by) {
-        return RELOAD;
+        CustomData data = by.getMainHandItem().get(DataComponents.CUSTOM_DATA);
+        return data != null && data.contains(TAKES) ? data.copyTag().getInt(TAKES) : RELOAD;
     }
 
     @Override

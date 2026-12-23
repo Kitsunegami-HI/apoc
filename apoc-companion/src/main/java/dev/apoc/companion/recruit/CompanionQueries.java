@@ -2,6 +2,8 @@ package dev.apoc.companion.recruit;
 
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.rescue.Plight;
+import dev.apoc.companion.squad.OrderKind;
+import dev.apoc.companion.squad.Squads;
 import dev.apoc.lib.service.CompanionQuery;
 import java.util.List;
 import java.util.UUID;
@@ -12,7 +14,8 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /**
  * apoc-companion's answer to {@link CompanionQuery} (lib 1.24.0): the world's {@link Hires}, and each companion's own owner;
- * whether she is on duty (1.25.0), and whether she counts as dead (1.33.0), from the hires too.
+ * whether she is on duty (1.25.0), and whether she counts as dead (1.33.0), from the hires too; whether
+ * she follows him (1.49.0), from his orders.
  */
 public final class CompanionQueries implements CompanionQuery {
     public static final CompanionQueries INSTANCE = new CompanionQueries();
@@ -42,5 +45,15 @@ public final class CompanionQueries implements CompanionQuery {
     public boolean countedDead(UUID companion) {
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         return server != null && Hires.of(server).plight(companion) == Plight.INFIRMARY;
+    }
+
+    /** By her player's standing order (lib 1.49.0): following him, or called back to him. */
+    @Override
+    public boolean follows(UUID companion) {
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        UUID owner = server == null ? null : Hires.of(server).of(companion).map(Hires.Hire::owner).orElse(null);
+        if (owner == null) return true;
+        OrderKind standing = Squads.orders(owner).standing(companion).kind();
+        return standing == OrderKind.FOLLOW || standing == OrderKind.REGROUP;
     }
 }
