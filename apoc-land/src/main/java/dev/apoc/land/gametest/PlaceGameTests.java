@@ -1,8 +1,11 @@
 package dev.apoc.land.gametest;
 
+import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
+import com.mojang.serialization.JsonOps;
 import dev.apoc.land.ApocLand;
 import dev.apoc.land.place.Ground;
+import dev.apoc.land.place.Place;
 import dev.apoc.land.place.Sited;
 import dev.apoc.land.place.Source;
 import java.util.ArrayList;
@@ -11,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -18,6 +22,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -98,6 +103,29 @@ public final class PlaceGameTests {
         }
         LOG.info("sited in 4 landings: {}", found);
         h.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        h.succeed();
+    }
+
+    /** A place's file with everything in it that one may say; what is wrong in one is told, not taken for nothing. */
+    @GameTest(template = EMPTY)
+    public static void aPlaceIsReadWhole(GameTestHelper h) {
+        String rim = "{'north': [9, null, 9], 'east': [9, 5, 0, 0], 'south': [0, 0, 0], 'west': [9, 5, 0, 0]}", whole = """
+                {"size": "middle", "weights": {"#apoc_land:mist_wood": 4, "minecraft:plains": 3},
+                 "site": {"type": "slope", "rise": [8, 18], "side": 5, "dig": 4, "water": {"least": 0.2, "most": 0.6, "deep": 3}, "high": true, "open": {"side": "any", "from": 16, "to": 96, "below": 8}},
+                 "parts": [{"templates": [{"id": "apoc_land:a/0", "weight": 5, "processors": "minecraft:empty", "rim": RIM}, {"id": "apoc_land:a/1", "rim": RIM}], "at": [1, 0, 2], "ground": 2, "walls": ["north"], "sunk": [0, 1]},
+                           {"mast": {"body": "apoc_land:body", "head": "apoc_land:head", "high": [3, 8], "line": [14, 0.25]}, "at": [2, 0, 50], "seat": "own", "optional": true}],
+                 "trees": "under", "ropes": [[[0, 1, 2, 3], [1, 0, 0, 0], 4], [[1, 0, 0, 0], null, 6]],
+                 "lead": [{"way": "apoc_land:flagstone", "from": [2, 3], "side": "south", "straight": 6, "turn": "east", "long": [32, 48], "beside": "apoc_land:choishi"}],
+                 "heralds": [{"piece": "apoc_land:pieces/lantern_fallen", "side": "west", "off": [24, 40]}], "tracks": [{"way": "apoc_land:trodden", "from": [0, 1, 1], "to": [1, 0, 0]}],
+                 "views": [{"from": [20, 1.6, 54], "to": [13, 14, 8], "wide": 16}], "quiet": true, "kin": "apoc_land:hamlet", "air": {"atmosphere": "apoc_land:shrine", "full": 24, "none": 72},
+                 "heard": [{"sound": "apoc_land:drip", "at": [1, 2, 3], "every": [160, 400], "far": 12}, {"sound": "apoc_land:drip", "at": [1, 2, 3], "hour": 17, "far": 160}]}""".replace("RIM", rim.replace('\'', '"'));
+        Place place = Place.CODEC.parse(h.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE), JsonParser.parseString(whole)).getOrThrow();
+        h.assertTrue(place.wide() == 4 && place.deep() == 50 && place.size() == Place.Size.MIDDLE && place.weights().size() == 2 && place.weight(h.getLevel().registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(Biomes.PLAINS)) == 3, "it is " + place);
+        Place.Rim its = place.parts().getFirst().templates().getFirst().rim();
+        h.assertTrue(its.north()[1] == Place.Rim.NONE && its.north()[2] == 9 && its.row(Direction.WEST)[1] == 5, "its rim is " + Arrays.toString(its.north()) + " and " + Arrays.toString(its.west()));
+        h.assertTrue(place.ropes().get(1).to().isEmpty() && place.ropes().getFirst().to().orElseThrow().getFirst() == 1 && place.site().open().orElseThrow().side().isEmpty(), "its ropes are " + place.ropes() + ", its site " + place.site());
+        for (String[] wrong : new String[][] {{"null, 9]", "\"x\", 9]"}, {"\"east\": [9, ", "\"east\": ["}, {"\"dig\": 4", "\"dig\": 0"}, {"[1, 0, 2]", "[1, 0, 500]"}, {"\"middle\"", "\"huge\""}})
+            h.assertTrue(Place.CODEC.parse(h.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE), JsonParser.parseString(whole.replace(wrong[0], wrong[1]))).isError(), "nobody minds " + wrong[1]);
         h.succeed();
     }
 

@@ -6,6 +6,7 @@ import dev.apoc.land.look.GroundFeature;
 import dev.apoc.land.look.LandModifier;
 import dev.apoc.land.look.Look;
 import dev.apoc.land.look.Nowhere;
+import dev.apoc.land.place.Place;
 import java.util.List;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -56,7 +57,10 @@ public final class ApocLand {
         MODIFIERS.register(modBus);
         STRUCTURE_MODIFIERS.register(modBus);
         CONDITIONS.register(modBus);
-        modBus.addListener((DataPackRegistryEvent.NewRegistry event) -> event.dataPackRegistry(Look.KEY, Look.CODEC));
+        modBus.addListener((DataPackRegistryEvent.NewRegistry event) -> {
+            event.dataPackRegistry(Look.KEY, Look.CODEC);
+            event.dataPackRegistry(Place.KEY, Place.CODEC);
+        });
     }
 
     public static ResourceLocation id(String path) {
