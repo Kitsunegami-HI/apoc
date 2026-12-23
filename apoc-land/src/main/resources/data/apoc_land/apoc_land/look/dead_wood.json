@@ -108,5 +108,6 @@
       "lowest": 1,
       "highest": 3
     }
-  ]
+  ],
+  "air": "apoc_land:dead_wood"
 }
