@@ -522,6 +522,9 @@ class Wild(StructureBuilder):
                     first = next((y for y in range(self.sy) if self.cells[(x, y, z)][0] != VOID), None)
                     if first != 0:
                         errors.append(f"the column {(x, z)} begins at y {first + self.low}: under it is what the land has")
+                    gap = next((y for y in range(first, max(ys)) if self.cells[(x, y, z)][0] == VOID), None)
+                    if gap is not None:
+                        errors.append(f"the column {(x, z)} has a gap at y {gap + self.low} under its ground: what the land has there")
         # Rims
         for side, row in ({} if piece else self.rim()).items():
             for i, h in enumerate(row):
@@ -551,7 +554,9 @@ class Wild(StructureBuilder):
         walked: set = set()
         if way_in:
             feet = Feet(self)
-            walked, stuck = feet.walk([(self.x(x), z, y) for x, y, z in way_in])
+            start = [(self.x(x), z, y) for x, y, z in way_in]
+            walked, _ = feet.walk(start)
+            _, stuck = feet.walk(start, up=1.2, down=64)   # a player falls further, and jumps a little higher
             if not walked:
                 errors.append(f"one cannot stand at the way in: {way_in}")
             for f in self.finds + self.markers:
@@ -606,7 +611,7 @@ def _borne(b: Wild, x: int, y: int, z: int, name: str, props: dict[str, str]) ->
 class Feet:
     """Where somebody two blocks high and .6 wide gets on foot, by the boxes there really are: steps of half a block, slabs, low beams.
     Up a block at a time (a jump), down three."""
-    HALF, HIGH, UP, DOWN = .3, 1.95, 1.05, 3.05
+    HALF, HIGH = .3, 1.95
 
     def __init__(self, b: Wild):
         self.b = b
@@ -642,9 +647,9 @@ class Feet:
             self.stands[(x, z)] = tuple(sorted({q[4] for q in near if not any(o[1] < q[4] + self.HIGH - 1e-6 and o[4] > q[4] + 1e-6 for o in near)}))
         return self.stands[(x, z)]
 
-    def over(self, a: tuple, b: tuple) -> bool:
+    def over(self, a: tuple, b: tuple, up: float, down: float) -> bool:
         """Whether one gets from a = (x, z, height) to b, beside it."""
-        if b[2] - a[2] > self.UP or a[2] - b[2] > self.DOWN:
+        if b[2] - a[2] > up or a[2] - b[2] > down:
             return False
         high = max(a[2], b[2])
         for t in (.25, .5, .75):
@@ -653,7 +658,7 @@ class Feet:
                     return False
         return True
 
-    def walk(self, seeds) -> tuple[dict, set]:
+    def walk(self, seeds, up: float = 1.05, down: float = 3.05) -> tuple[dict, set]:
         """(x, z) to the heights one gets to there, and the columns from which there is no way back to where one came from."""
         low = self.b.low
         start = {(x, z, h) for x, z, y in seeds for h in self.heights(x, z) if abs(h - (y - low)) <= 1}
@@ -664,7 +669,7 @@ class Feet:
                 x, z = a[0] + dx, a[1] + dz
                 for h in self.heights(x, z):
                     n = (x, z, h)
-                    if not self.over(a, n):
+                    if not self.over(a, n, up, down):
                         continue
                     back.setdefault(n, []).append(a)
                     if n not in seen:
