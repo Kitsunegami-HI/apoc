@@ -63,7 +63,7 @@ public final class CoastalBlocks {
     public static final DeferredBlock<SlabBlock> PIER_TIMBER_SLAB = reg("pier_timber_slab",
             () -> new SlabBlock(material(MapColor.WOOD, 2.0f, 4.0f, SoundType.WOOD)));
     public static final DeferredBlock<RotatedPillarBlock> PIER_PILING = reg("pier_piling",
-            () -> new RotatedPillarBlock(material(MapColor.COLOR_BROWN, 2.5f, 6.0f, SoundType.WOOD)));
+            () -> new RotatedPillarBlock(material(MapColor.COLOR_BROWN, 2.5f, 6.0f, SoundType.WOOD).noOcclusion()));   // its edges are bevelled: what it stands on shows
     public static final DeferredBlock<Block> GANTRY_STEEL_TRUSS = reg("gantry_steel_truss",
             () -> new Block(prop(MapColor.COLOR_ORANGE, 3.5f, 10.0f, SoundType.METAL).noOcclusion()));
 
