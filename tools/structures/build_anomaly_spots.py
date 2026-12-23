@@ -402,13 +402,13 @@ class Cut:
 
 
 def ward(dx: int, up: int, dz: int):
-    """A corner of a hospital: its floor, its wall, half a bed."""
+    """A corner of a hospital: its floor, its wall, a bed that stands against it."""
     if up < 0:
         return 'minecraft:gray_concrete' if up < -1 else 'minecraft:white_concrete' if (dx + dz) % 2 else 'minecraft:light_gray_concrete'
     if dz == -1:
         return 'minecraft:cyan_terracotta' if up == 0 else 'minecraft:white_concrete'
-    if (dx, up, dz) == (0, 0, 0):
-        return 'apoc_facility:hospital_ward_bed_head', {'facing': 'south'}
+    if (dx, up) == (0, 0) and dz in (0, 1):
+        return f'apoc_facility:hospital_ward_bed_{"head" if dz == 0 else "foot"}', {'facing': 'north'}
     return None
 
 

@@ -656,7 +656,10 @@ public final class SquadBrain {
             kept[m] = -1;
             for (int j = 0; j < specs.size(); j++) {
                 Spec s = specs.get(j);
-                Long until = unreachable.get(c.getUUID() + "|" + s.job().key());
+                String way = c.getUUID() + "|" + s.job().key();
+                // A place about him that she could not get to while he stood is hers to go after as soon as he moves on.
+                if (s.job().kind() == Job.Kind.FORMATION && !s.job().halt().halted()) unreachable.remove(way);
+                Long until = unreachable.get(way);
                 score[m][j] = until != null && until > now ? Assign.CANNOT : s.score().applyAsDouble(c);
                 if (a != null && a.job.key().equals(s.job().key())) kept[m] = j;
             }
@@ -802,11 +805,29 @@ public final class SquadBrain {
         if (bed != null && in != null && bed.head().equals(in.head())) Squads.orders(p).bedDone(c.getUUID());
     }
 
+    /** Follow a departing owner on foot when all contacts are stale and the group is no longer exchanging fire.
+     * Keep the blackboard: any new contact resumes combat, and even stale threats still rule out teleportation. */
+    private boolean leavingContact(ServerPlayer owner, Leader leader, Order order, List<CompanionEntity> group, long now) {
+        if (order.kind() != OrderKind.FOLLOW && order.kind() != OrderKind.REGROUP) return false;
+        if (!leader.onTheMove() || leader.paceNow() < .18 || now - leader.firedAt < 40
+                || now - board.hitAt < 40 || now - board.threwAt < 40) return false;
+        for (var known : board.threats.values()) {
+            Vec3 away = owner.position().subtract(known.at()).multiply(1, 0, 1);
+            if (now - known.seen() < 40 || away.lengthSqr() < 16 * 16 || away.dot(leader.going()) <= 0) return false;
+        }
+        for (CompanionEntity c : group) {
+            // Going now would cut her reload short, and she would go with an empty gun. (Whose turn is next begins as it ends.)
+            if (c.body().fight().sinceShot(now) < 40 || c.body().fight().pinned() || board.reloading(c.getUUID(), now)
+                    || Squads.orders(owner).focus(c.getUUID()) != null) return false;
+        }
+        return true;
+    }
+
     /** The jobs of a group of one player's companions under one standing order. */
     private void standing(List<Spec> specs, ServerPlayer p, Leader l, Order order, List<CompanionEntity> group, Halt halt, long now) {
         UUID pid = p.getUUID();
         Given at = given.getOrDefault(pid, new Given(p.position(), p.getYRot()));
-        if (board.anyKnown()) {
+        if (board.anyKnown() && !leavingContact(p, l, order, group, now)) {
             switch (order.kind()) {
                 case FOLLOW, REGROUP, HOLD, MOVE_TO -> {
                     fight(specs, p, order, group, at);

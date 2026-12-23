@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "": [
+      {"model": "apoc_facility:block/garden_hedge_0"},
+      {"model": "apoc_facility:block/garden_hedge_1"},
+      {"model": "apoc_facility:block/garden_hedge_2"},
+      {"model": "apoc_facility:block/garden_hedge_3"}
+    ]
+  }
+}

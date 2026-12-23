@@ -30,6 +30,7 @@ import dev.apoc.companion.squad.Squads;
 import dev.apoc.companion.squad.WheelEntry;
 import dev.apoc.gear.ordnance.Ordnance;
 import dev.apoc.gear.ordnance.ThrownOrdnanceEntity;
+import dev.apoc.lib.service.CompanionQuery;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
 import java.util.ArrayList;
@@ -141,6 +142,32 @@ public final class OrderGameTests {
                     try {
                         h.assertTrue(job(her).kind() == Job.Kind.FORMATION && her.distanceTo(owner) <= 4.5, "following, she is " + her.distanceTo(owner) + " from him");
                     } finally {
+                        leave(owner);
+                        discard(her);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /** The other mods' question, whether she is following him ({@code CompanionQuery.follows}): not one told to hold a place. */
+    @GameTest(template = FIELD, batch = "brain_orders", timeoutTicks = 100)
+    public static void oneToldToHoldIsNotFollowing(GameTestHelper h) {
+        ServerPlayer owner = player(h, 20.5, 10.5, 0);
+        CompanionEntity her = companion(h, 20.5, 7.5, owner, "kotoba", WeaponClass.RIFLE);
+        dev.apoc.companion.recruit.Hires hires = dev.apoc.companion.recruit.Hires.of(h.getLevel().getServer());
+        hires.note(her.getUUID(), owner.getUUID(), "gametest");
+        CompanionQuery query = CompanionQuery.get();
+        h.startSequence()
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    try {
+                        h.assertTrue(query.follows(her.getUUID()), "without orders she does not follow");
+                        Squads.wheel(owner, sky(), WheelEntry.HOLD_HERE);
+                        h.assertFalse(query.follows(her.getUUID()), "told to hold, she follows");
+                        Squads.wheel(owner, sky(), WheelEntry.REGROUP);
+                        h.assertTrue(query.follows(her.getUUID()), "called back, she does not follow");
+                    } finally {
+                        hires.forget(her.getUUID());
                         leave(owner);
                         discard(her);
                     }

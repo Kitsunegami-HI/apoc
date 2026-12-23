@@ -11,7 +11,8 @@ Pipeline (following large-structure 32^3 Jigsaw pattern):
      stairwell (enforcing >= 3 headroom clearance on every stair step) to the underground airlock;
    - 4 heavy_machine_guns (sandbag layers <= 2, gunner tile clear), 2 open-sky mortars, 4 searchlights,
      5 light masts, 2 decorative auto_turrets, and 24 searchable containers.
-4. BFS spanning-tree Jigsaw stitching across all 11 non-empty tiles + sparse DataVersion 3955 NBT export &
+4. What stands in the rooms, and the walls that part the big ones, is in base_rooms.py.
+5. BFS spanning-tree Jigsaw stitching across all 11 non-empty tiles + sparse DataVersion 3955 NBT export &
    template_pool JSON emission.
 """
 from __future__ import annotations
@@ -20,22 +21,27 @@ from collections import deque
 import gzip
 import json
 from pathlib import Path
+from base_rooms import furnish, partition
 from nbt_writer import (
     DATA_VERSION,
     FORBIDDEN_BLOCKS,
     INDESTRUCTIBLE_BLOCKS,
-    NON_COLLIDING_PASSABLE,
     OPEN_DELTA,
     THEMES,
     audit_blockstates,
     auto_connect_cells,
+    collides,
     encode_root_compound,
+    is_searchable_container,
     light_mast,
+    long_bed,
     nbt_compound,
     nbt_int,
     nbt_list,
     nbt_string,
+    walks_through,
 )
+from room_kit import assert_all_in_reach
 
 ROOT = Path(__file__).resolve().parents[2]
 STRUCT_BASE = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/structure/military_base"
@@ -48,22 +54,6 @@ TILES_PROCESSED = {"tile_0_1_1", "tile_1_1_0", "tile_2_1_1"}
 MIN_X, MAX_X = 0, 95
 MIN_Y, MAX_Y = -16, 31
 MIN_Z, MAX_Z = 0, 95
-
-SEARCHABLE_CONTAINERS = {
-    "apoc_facility:equipment_crate",
-    "apoc_facility:ammo_crate",
-    "apoc_facility:weapon_case_left",
-    "apoc_facility:transit_case",
-    "apoc_facility:tall_locker_bottom",
-    "apoc_facility:steel_footlocker",
-    "apoc_facility:first_aid_kit",
-    "apoc_facility:industrial_shelf",
-    "apoc_facility:ration_box",
-    "apoc_facility:ammo_shelf",
-    "apoc_facility:medicine_cabinet",
-    "apoc_facility:steel_wardrobe",
-}
-
 
 class BaseWorld:
     def __init__(self) -> None:
@@ -160,22 +150,15 @@ class BaseWorld:
     def _is_walkable_space(self, x: int, y: int, z: int) -> bool:
         if not (MIN_X <= x <= MAX_X and MIN_Y <= y <= MAX_Y and MIN_Z <= z <= MAX_Z):
             return False
-        name, props, _ = self.get(x, y, z)
-        if name in NON_COLLIDING_PASSABLE:
-            return True
-        if name == "apoc_facility:barrier_gate_pole" and props.get("open") == "true":
-            return True
-        if name in ("apoc_facility:military_tent_wall", "apoc_facility:desert_tent_wall") and props.get("open") == "true":
-            return True
-        return False
+        return walks_through(self.get, x, y, z)
 
     def _has_support(self, x: int, y: int, z: int) -> bool:
         if not (MIN_X <= x <= MAX_X and MIN_Y <= y - 1 <= MAX_Y and MIN_Z <= z <= MAX_Z):
             return False
-        name = self.get(x, y - 1, z)[0]
+        name, props, _ = self.get(x, y - 1, z)
         if y == 1 and name == "minecraft:structure_void":
             return True
-        return name not in NON_COLLIDING_PASSABLE
+        return collides(name, props)
 
     def audit(
         self,
@@ -305,6 +288,11 @@ def _format_final_state(name: str, props: dict[str, str]) -> str:
     return f"{name}[{kv}]"
 
 
+def _pole(b: BaseWorld, x: int, y: int, z: int, high: int) -> None:
+    for k in range(high):
+        b.set(x, y + k, z, "apoc_facility:mast_pole", {"facing": "north", "foot": "true" if k == 0 else "false"})
+
+
 def _add_stair_flight(b: BaseWorld, coords_y: list[tuple[int, int, int, str]], wall_mat: str, ceiling_y: int) -> list[tuple[int, int, int]]:
     """Build staircase steps (stair at fy-1 -> player stands at fy) with >= 3-4 clear air blocks overhead."""
     checks = []
@@ -349,12 +337,12 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
     b.set(49, 0, 1, t["path_main"])
     b.set(50, 0, 1, t["path_edge"])
     for x in range(44, 52):
-        b.set(x, 0, 2, "minecraft:gray_concrete" if 46 <= x <= 49 else t["path_main"])
+        b.set(x, 0, 2, "apoc_facility:asphalt_road" if 46 <= x <= 49 else t["path_main"])
     b.fill(43, 0, 3, 52, 0, 9, t["path_edge"])
-    b.fill(44, 0, 3, 51, 0, 9, "minecraft:gray_concrete")
+    b.fill(44, 0, 3, 51, 0, 9, "apoc_facility:asphalt_road")
     for z in range(3, 9, 3):
-        b.set(47, 0, z, "minecraft:light_gray_concrete")
-        b.set(48, 0, z, "minecraft:light_gray_concrete")
+        b.set(47, 0, z, "apoc_facility:asphalt_yellow_line")
+        b.set(48, 0, z, "apoc_facility:asphalt_yellow_line")
 
     # Outer flank pad along Z=8..9
     for x in range(5, 91):
@@ -366,9 +354,9 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
     for z in range(10, 92):
         for x in range(4, 92):
             if 44 <= x <= 51 and z <= 45:
-                tile = "minecraft:gray_concrete"
+                tile = "apoc_facility:asphalt_road"
             elif 34 <= x <= 61 and 20 <= z <= 43:
-                tile = "minecraft:gray_concrete" if (x + z) % 9 != 0 else t["path_edge"]
+                tile = "apoc_facility:asphalt_road" if (x + z) % 9 != 0 else t["path_edge"]
             elif 6 <= x <= 89 and (z in (17, 18, 84, 85) or x in (8, 9, 86, 87)):
                 tile = t["path_main"]  # inner perimeter patrol road
             elif (x + z) % 8 == 0:
@@ -439,7 +427,7 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
         b.set(px, 1, 10, "apoc_facility:barrier_gate_pole", {"facing": "north", "open": "false"})
     b.set(50, 1, 10, "apoc_facility:barrier_gate", {"facing": "south", "open": "false", "powered": "false"})
     for px in (48, 49):
-        b.set(px, 1, 10, "apoc_facility:barrier_gate_pole", {"facing": "north", "open": "false"})
+        b.set(px, 1, 10, "apoc_facility:barrier_gate_pole", {"facing": "south", "open": "false"})
     # Approach chicane (keeping X=51, Z=1..10 line cleanly passable!)
     b.set(43, 1, 5, "apoc_facility:czech_hedgehog", {"facing": "north"})
     b.set(52, 1, 5, "apoc_facility:czech_hedgehog", {"facing": "north"})
@@ -447,6 +435,7 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
     b.set(45, 1, 3, "apoc_facility:jersey_barrier", {"facing": "north"})
     b.set(50, 1, 3, "apoc_facility:traffic_barrier", {"facing": "north"})
     b.set(43, 1, 7, "apoc_facility:warning_post", {"facing": "north"})
+    b.set(52, 0, 1, t["gravel"])
     b.set(52, 1, 1, "apoc_facility:warning_post", {"facing": "north"})
 
     # Gatehouse Overwatch Deck Y=7 (HMG #3 + Searchlight #3) & West Stair -> solid landing (41, 6, 10)
@@ -465,7 +454,7 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
     b.set(51, 7, 13, "apoc_facility:ammo_shelf", {"facing": "west"})
     b.fill(44, 10, 10, 51, 10, 14, t["camo"], {"facing": "north"})
     for px, pz in ((44, 10), (51, 10), (44, 14), (51, 14)):
-        b.fill(px, 7, pz, px, 10, pz, "minecraft:iron_bars")
+        _pole(b, px, 7, pz, 4)
 
     # --- 3. Four Perimeter Watchtowers & Radar Mast -------------------------------------------------------------------
     # Tower builder helper (7x7 deck at Y=7, walking Y=8; stairs grounded cleanly)
@@ -494,14 +483,14 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
             b.set(sl_pos[0], 8, sl_pos[1], "apoc_facility:searchlight", {"facing": hmg_facing, "state": "on"})
             b.fill(tx0, 11, tz0, tx1, 11, tz1, t["camo"], {"facing": hmg_facing})
             for px, pz in ((tx0, tz0), (tx1, tz0), (tx0, tz1), (tx1, tz1)):
-                b.fill(px, 8, pz, px, 11, pz, "minecraft:iron_bars")
+                _pole(b, px, 8, pz, 4)
         else:
             b.add_roof_railing(tx0, 8, tz0, tx1, tz1, t["wall_accent"], skip_cells=skip)
-            # SE Radar & Tapered Comms Mast reaching Y=22 (wall_trim base Y=8..14 -> iron_bars Y=15..21)
+            # SE Radar & Tapered Comms Mast reaching Y=22 (wall_trim base Y=8..14 -> mast_pole Y=15..21)
             b.set(tx0 + 3, 8, tz0 + 3, "apoc_facility:tactical_map_table", {"facing": "north"})
             b.set(tx0 + 2, 8, tz0 + 4, "apoc_facility:radio_station", {"facing": "north", "state": "on"})
             b.fill(tx1 - 1, 8, tz1 - 1, tx1 - 1, 14, tz1 - 1, t["wall_trim"])
-            b.fill(tx1 - 1, 15, tz1 - 1, tx1 - 1, 21, tz1 - 1, "minecraft:iron_bars")
+            _pole(b, tx1 - 1, 15, tz1 - 1, 7)
             b.set(tx1 - 1, 22, tz1 - 1, "apoc_facility:comms_antenna", {"facing": "north"})
             b.fill(tx1 - 3, 18, tz1 - 1, tx1, 18, tz1 - 1, "minecraft:iron_bars")
             b.set(tx1 - 1, 19, tz1 - 2, "minecraft:iron_bars")
@@ -551,7 +540,7 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
             elif edge:
                 b.set(x, 0, z, "apoc_facility:warning_block")
             else:
-                b.set(x, 0, z, "minecraft:gray_concrete")
+                b.set(x, 0, z, "apoc_facility:weathered_concrete")
     for z in range(26, 33):
         b.set(46, 0, z, "minecraft:white_concrete")
         b.set(50, 0, z, "minecraft:white_concrete")
@@ -561,10 +550,8 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
     # Outdoor Trailer Generator & Fuel Yard (X=56..60, Z=24..34)
     b.set(57, 1, 25, "apoc_facility:trailer_generator", {"facing": "west", "state": "off"})
     b.set(57, 1, 27, "apoc_facility:trailer_generator", {"facing": "west", "state": "off"})
-    b.set(58, 1, 24, "apoc_facility:equipment_crate", {"facing": "west"})
     b.set(58, 1, 29, "apoc_facility:oil_drum", {"facing": "west"})
     b.set(58, 1, 30, "apoc_facility:fuel_jerrycan", {"facing": "west"})
-    b.set(58, 1, 31, "apoc_facility:transit_case", {"facing": "west"})
     b.set(57, 1, 32, "apoc_facility:supply_pallet", {"facing": "north"})
     b.set(39, 1, 29, "apoc_facility:first_aid_kit", {"facing": "east"})
     b.set(36, 1, 22, "apoc_facility:floodlight", {"facing": "east", "state": "on"})
@@ -592,34 +579,7 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
     b.set(25, 3, 27, "apoc_facility:exit_sign", {"facing": "west", "state": "on"})
     b.set(25, 3, 37, "apoc_facility:exit_sign", {"facing": "west", "state": "on"})
 
-    # Barracks interior (Z=23..32)
-    b.set(14, 1, 24, "apoc_facility:bunk_bed_frame", {"facing": "east"})
-    b.set(14, 1, 25, "apoc_facility:sleeping_bag", {"facing": "east"})
-    b.set(14, 1, 27, "apoc_facility:bunk_bed_frame", {"facing": "east"})
-    b.set(14, 1, 28, "apoc_facility:steel_footlocker", {"facing": "east"})
-    b.set(18, 1, 24, "apoc_facility:steel_footlocker", {"facing": "south"})
-    b.set(14, 1, 31, "apoc_facility:tall_locker_bottom", {"facing": "north"})
-    b.set(14, 2, 31, "apoc_facility:tall_locker_top", {"facing": "north"})
-    b.set(17, 1, 31, "apoc_facility:steel_wardrobe", {"facing": "north"})
-    b.set(22, 1, 23, "apoc_facility:barracks_washbasin", {"facing": "south"})
-    b.set(24, 1, 23, "apoc_facility:barracks_toilet", {"facing": "south"})
-    b.set(18, 4, 28, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-    b.set(22, 4, 28, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-
-    # Mess Hall interior (Z=34..42)
-    b.set(14, 1, 35, "apoc_facility:field_stove", {"facing": "east", "state": "on"})
-    b.set(14, 1, 36, "apoc_facility:water_dispenser_military", {"facing": "east"})
-    b.set(14, 1, 37, "apoc_facility:canteen_counter", {"facing": "east"})
-    b.set(14, 1, 39, "apoc_facility:ration_box", {"facing": "east"})
-    b.set(14, 1, 41, "apoc_facility:ration_box", {"facing": "east"})
-    b.set(24, 1, 35, "apoc_facility:industrial_shelf", {"facing": "west", "condition": "stocked"})
-    b.set(20, 1, 36, "apoc_facility:mess_table", {"facing": "north"})
-    b.set(21, 1, 36, "apoc_facility:mess_table", {"facing": "north"})
-    b.set(20, 1, 37, "apoc_facility:mess_bench", {"facing": "north"})
-    b.set(21, 1, 37, "apoc_facility:mess_bench", {"facing": "north"})
     b.set(17, 2, 34, "apoc_facility:military_bulletin_board", {"facing": "south"})
-    b.set(18, 4, 38, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-    b.set(23, 4, 38, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
 
     # Vault #1: Green-Card Officer Supply Vault (X=12..26, Y=0..6, Z=44..54, 6-sided 2-layer)
     b.build_locked_vault(12, 0, 44, 26, 6, 54)
@@ -635,26 +595,12 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
     b.set(24, 3, 48, "apoc_facility:emergency_exit_button", {"facing": "west", "powered": "false"})
     b.set(25, 3, 46, "apoc_facility:reinforced_viewport", {"facing": "east"})
     b.set(26, 3, 46, "apoc_facility:reinforced_viewport", {"facing": "east"})
-    b.set(14, 2, 46, "apoc_facility:steel_wardrobe", {"facing": "east"})              # searchable #4
-    b.set(14, 2, 49, "apoc_facility:equipment_crate", {"facing": "east"})             # searchable #5
-    b.set(14, 2, 52, "apoc_facility:transit_case", {"facing": "east"})                # searchable #6
-    b.set(20, 2, 52, "apoc_facility:weapon_rack", {"facing": "north", "display": "smg"})
-    b.set(19, 4, 49, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
 
     # Unlocked Logistics Warehouse (X=12..26, Y=0..6, Z=56..68)
     b.fill(12, 0, 56, 26, 0, 68, "apoc_facility:weathered_concrete")
     b.fill(12, 1, 56, 26, 6, 68, "apoc_facility:weathered_concrete")
     b.clear_air(13, 1, 57, 25, 4, 67)
     b.clear_air(26, 1, 61, 26, 2, 62)
-    b.set(14, 1, 58, "apoc_facility:industrial_shelf", {"facing": "east", "condition": "stocked"})
-    b.set(14, 1, 66, "apoc_facility:industrial_shelf", {"facing": "east", "condition": "stocked"})
-    b.set(17, 1, 58, "apoc_facility:industrial_shelf", {"facing": "south", "condition": "stocked"})
-    b.set(14, 1, 60, "apoc_facility:supply_pallet", {"facing": "east"})
-    b.set(14, 1, 62, "apoc_facility:oil_drum", {"facing": "east"})
-    b.set(14, 1, 65, "apoc_facility:oil_drum", {"facing": "east"})
-    b.set(18, 1, 66, "apoc_facility:equipment_crate", {"facing": "north"})
-    b.set(22, 1, 66, "apoc_facility:transit_case", {"facing": "north"})
-    b.set(19, 4, 62, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
 
     # Vault #2: Key-Locked West Storage Vault (X=12..26, Y=0..6, Z=70..80, armory_grate_door + military_storage)
     b.build_locked_vault(12, 0, 70, 26, 6, 80)
@@ -668,10 +614,6 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
     b.place_door(25, 2, 75, "apoc_facility:armory_grate_door", "east", hinge="left",
                  lock_categories=["apoc_facility:military_storage"], lock_mode="key")
     b.set(24, 3, 74, "apoc_facility:emergency_exit_button", {"facing": "west", "powered": "false"})
-    b.set(14, 2, 72, "apoc_facility:equipment_crate", {"facing": "east"})             # searchable #8
-    b.set(14, 2, 75, "apoc_facility:ration_box", {"facing": "east"})                  # searchable #9
-    b.set(14, 2, 78, "apoc_facility:ammo_crate", {"facing": "east"})                  # searchable #10
-    b.set(19, 4, 75, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
 
     # West Wing continuous rooftop railings per roof block (no floating rails over alleys Z=55 / Z=69)
     b.add_roof_railing(12, 7, 22, 26, 54, t["wall_accent"])
@@ -684,22 +626,7 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
     b.clear_air(71, 1, 23, 83, 4, 34)
     b.clear_air(70, 1, 28, 70, 2, 29)  # Courtyard doorway from West
     b.set(71, 3, 28, "apoc_facility:exit_sign", {"facing": "east", "state": "on"})
-    b.set(82, 1, 24, "apoc_facility:military_hospital_bed_head", {"facing": "east"})
-    b.set(81, 1, 24, "apoc_facility:military_hospital_bed_foot", {"facing": "east"})
-    b.set(82, 1, 26, "apoc_facility:military_hospital_bed_head", {"facing": "east"})
-    b.set(81, 1, 26, "apoc_facility:military_hospital_bed_foot", {"facing": "east"})
-    b.set(82, 1, 28, "apoc_facility:iv_stand", {"facing": "west"})
-    b.set(80, 1, 28, "apoc_facility:medical_screen", {"facing": "north"})
-    b.set(82, 1, 30, "apoc_facility:field_stretcher", {"facing": "west"})
-    b.set(74, 1, 24, "apoc_facility:first_aid_kit", {"facing": "south"})
-    b.set(71, 1, 24, "apoc_facility:medicine_cabinet", {"facing": "east"})
-    b.set(71, 1, 32, "apoc_facility:steel_footlocker", {"facing": "east"})
-    b.set(76, 1, 32, "apoc_facility:field_operating_table", {"facing": "north"})
     b.set(76, 4, 32, "apoc_facility:surgical_lamp", {"facing": "north", "state": "on"})
-    b.set(77, 1, 32, "apoc_facility:vital_monitor", {"facing": "west", "state": "on"})
-    b.set(74, 1, 33, "apoc_facility:autoclave_sterilizer", {"facing": "north"})
-    b.set(75, 4, 26, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-    b.set(80, 4, 31, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
 
     # Vault #3: Yellow-Card Pharmacy & Lab Vault (X=70..84, Y=0..6, Z=36..46, 6-sided 2-layer)
     b.build_locked_vault(70, 0, 36, 84, 6, 46)
@@ -715,11 +642,6 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
     b.set(72, 3, 40, "apoc_facility:emergency_exit_button", {"facing": "east", "powered": "false"})
     b.set(70, 3, 38, "apoc_facility:reinforced_viewport", {"facing": "west"})
     b.set(71, 3, 38, "apoc_facility:reinforced_viewport", {"facing": "west"})
-    b.set(82, 2, 38, "apoc_facility:medicine_cabinet", {"facing": "west"})            # searchable #12
-    b.set(82, 2, 40, "apoc_facility:first_aid_kit", {"facing": "west"})               # searchable #13
-    b.set(82, 2, 43, "apoc_facility:hazmat_rack", {"facing": "west"})
-    b.set(76, 2, 44, "apoc_facility:rugged_terminal", {"facing": "north", "state": "on"})
-    b.set(77, 4, 41, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
     b.add_roof_railing(70, 7, 22, 84, 46, t["wall_accent"])
 
     # --- 7. East-Central Open-Sky Mortar Artillery Revetment (X=70..84, Z=50..62, zero roof overhead!) -------------
@@ -750,13 +672,6 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
     b.place_door(69, 2, 70, "apoc_facility:vault_steel_door", "west", hinge="left",
                  lock_categories=["apoc_facility:military_armory"], lock_mode="key")
     b.set(70, 3, 69, "apoc_facility:emergency_exit_button", {"facing": "east", "powered": "false"})
-    b.set(78, 2, 68, "apoc_facility:gun_workbench", {"facing": "west"})
-    b.set(73, 2, 68, "apoc_facility:weapon_rack", {"facing": "south", "display": "rifle"})
-    b.set(74, 2, 68, "apoc_facility:weapon_rack", {"facing": "south", "display": "shotgun"})
-    b.set(76, 2, 68, "apoc_facility:weapon_rack", {"facing": "south", "display": "smg"})
-    b.set(78, 2, 71, "apoc_facility:ammo_crate", {"facing": "west"})                  # searchable #15
-    b.set(78, 2, 72, "apoc_facility:equipment_crate", {"facing": "west"})             # searchable #16
-    b.set(74, 4, 70, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
 
     # Vault #5: Ground Blast-Walled Munitions Bunker (blast_airlock_door + key military_armory!)
     b.build_locked_vault(68, 0, 75, 80, 6, 83)
@@ -773,12 +688,6 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
     b.set(67, 3, 78, "apoc_facility:military_sign", {"facing": "west", "symbol": "hazard"})
     b.set(68, 3, 77, "apoc_facility:reinforced_vent_seal", {"facing": "west"})
     b.set(69, 3, 77, "apoc_facility:reinforced_armor_lining")
-    b.set(78, 2, 77, "apoc_facility:ordnance_rack", {"facing": "west"})
-    b.set(78, 2, 79, "apoc_facility:armor_stand_military", {"facing": "west"})
-    b.set(73, 2, 81, "apoc_facility:weapon_case_right", {"facing": "north"})
-    b.set(74, 2, 81, "apoc_facility:weapon_case_left", {"facing": "north"})         # searchable #17
-    b.set(78, 2, 81, "apoc_facility:ammo_shelf", {"facing": "west"})                  # searchable #18
-    b.set(74, 4, 79, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
     b.add_roof_railing(68, 7, 66, 80, 83, t["wall_accent"])
 
     # --- 9. Center-South Command HQ (X=38..58, Y=0..7, Z=48..74) + U-Turn Underground Stairwell ------------------
@@ -795,18 +704,6 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
     b.set(43, 1, 47, "apoc_facility:auto_turret", {"facing": "north", "broken": "false"})
     b.set(53, 1, 47, "apoc_facility:auto_turret", {"facing": "north", "broken": "false"})
 
-    # Command HQ Interior
-    b.set(52, 1, 52, "apoc_facility:tactical_map_table", {"facing": "west"})
-    b.set(57, 2, 52, "apoc_facility:briefing_board", {"facing": "west"})
-    b.set(56, 1, 56, "apoc_facility:radio_station", {"facing": "west", "state": "on"})
-    b.set(56, 1, 57, "apoc_facility:rugged_terminal", {"facing": "west", "state": "on"})
-    b.set(56, 1, 60, "apoc_facility:industrial_shelf", {"facing": "west", "condition": "stocked"})
-    b.set(40, 1, 50, "apoc_facility:transit_case", {"facing": "south"})
-    b.set(56, 1, 65, "apoc_facility:folding_table", {"facing": "west"})
-    b.set(54, 1, 65, "apoc_facility:folding_chair", {"facing": "east"})
-    b.set(44, 4, 53, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-    b.set(53, 4, 58, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-    b.set(53, 4, 67, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
 
     # Exterior East stairs climbing to HQ Command Roof Y=7 (X=59, Z=66..61 -> solid landing (59, 6, 60) -> (58, 7, 60))
     for idx, sz in enumerate((66, 65, 64, 63, 62, 61)):
@@ -882,7 +779,7 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
     # Underground Airlock Vestibule Z=56, X=45..48 (floor Y=-13, feet Y=-12, ceiling concrete Y=-8)
     b.fill(44, -14, 56, 48, -13, 56, "apoc_facility:weathered_concrete")
     b.clear_air(45, -12, 56, 48, -9, 56)
-    b.set(46, -10, 56, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
+    b.set(46, -9, 56, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
     stair_checks.append((47, -12, 56))
 
     # Blue-Card Blast Airlock Entrance into Underground Monolith at Z=54 (X=47)
@@ -897,53 +794,17 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
     b.place_reader(46, -11, 56, "south", ["apoc_facility:modern_base"])                # BLUE KEYCARD
     b.set(46, -11, 53, "apoc_facility:emergency_exit_button", {"facing": "north", "powered": "false"})
 
-    # Rich Multi-Zone Underground Command Bunker Interior (X=38..86, Y=-12..-3, Z=34..53)
-    # 1) Tactical War Room & Server Core (X=38..56, Z=34..53)
-    b.set(43, -12, 43, "apoc_facility:tactical_map_table", {"facing": "north"})
-    b.set(44, -12, 43, "apoc_facility:tactical_map_table", {"facing": "north"})
-    b.set(38, -11, 43, "apoc_facility:briefing_board", {"facing": "east"})
-    b.set(39, -12, 36, "apoc_facility:radio_station", {"facing": "south", "state": "on"})
-    b.set(40, -12, 36, "apoc_facility:rugged_terminal", {"facing": "south", "state": "on"})
-    b.set(41, -12, 36, "apoc_facility:rugged_terminal", {"facing": "south", "state": "on"})
-    for sx in (48, 50, 52):
-        for sz in (36, 37, 38):
-            b.set(sx, -12, sz, "apoc_facility:server_rack", {"facing": "west", "state": "on"})
-            b.set(sx, -11, sz, "apoc_facility:server_rack", {"facing": "west", "state": "on"})
+    # Two conduits by the way out of the war room (its walls and what stands in it: base_rooms.py)
     b.set(55, -12, 44, "apoc_facility:magitech_conduit", {"facing": "north", "state": "on"})
     b.set(55, -11, 44, "apoc_facility:magitech_conduit", {"facing": "north", "state": "on"})
     b.set(55, -12, 47, "apoc_facility:magitech_conduit", {"facing": "north", "state": "on"})
     b.set(55, -11, 47, "apoc_facility:magitech_conduit", {"facing": "north", "state": "on"})
 
-    # 2) Subterranean Medical & Decon Bay (X=58..70, Z=34..53)
-    b.set(62, -12, 37, "apoc_facility:field_operating_table", {"facing": "north"})
-    b.set(62, -5, 37, "apoc_facility:surgical_lamp", {"facing": "north", "state": "on"})
-    b.set(63, -12, 37, "apoc_facility:vital_monitor", {"facing": "west", "state": "on"})
-    b.set(60, -12, 34, "apoc_facility:hazmat_rack", {"facing": "south"})
-    b.set(61, -12, 34, "apoc_facility:hazmat_rack", {"facing": "south"})
-    b.set(66, -12, 35, "apoc_facility:medicine_cabinet", {"facing": "south"})           # searchable #20
+    # --- 11. The walls within, and what stands in the rooms ------------------------------------------------------------
+    partition(b)
+    furnish(b)
 
-    # 3) Subterranean Strategic Reserve Vault Gallery (X=72..86, Z=34..53)
-    for z in (36, 38, 40):
-        b.set(86, -12, z, "apoc_facility:weapon_rack", {"facing": "west", "display": "rifle" if z == 36 else "smg"})
-    b.set(85, -12, 43, "apoc_facility:gun_workbench", {"facing": "west"})
-    b.set(86, -12, 45, "apoc_facility:ordnance_rack", {"facing": "west"})
-    b.set(85, -12, 47, "apoc_facility:armor_stand_military", {"facing": "west"})
-    b.set(85, -12, 50, "apoc_facility:equipment_crate", {"facing": "west"})            # searchable #21
-    b.set(82, -12, 52, "apoc_facility:ammo_crate", {"facing": "north"})                # searchable #22
-    b.set(78, -12, 52, "apoc_facility:weapon_case_right", {"facing": "north"})
-    b.set(79, -12, 52, "apoc_facility:weapon_case_left", {"facing": "north"})          # searchable #23
-    b.set(75, -12, 52, "apoc_facility:transit_case", {"facing": "north"})              # searchable #24
-
-    # Bright ceiling industrial lamp grid, tactical floor floodlights & concrete pillars inside bunker (Y=-5)
-    for cx in (41, 47, 53, 59, 65, 71, 77, 83):
-        for cz in (37, 44, 50):
-            b.set(cx, -5, cz, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-    b.set(41, -12, 41, "apoc_facility:floodlight", {"facing": "east", "state": "on"})
-    b.set(73, -12, 44, "apoc_facility:floodlight", {"facing": "east", "state": "on"})
-    for px, pz in ((56, 40), (56, 49), (71, 40), (71, 49)):
-        b.fill(px, -12, pz, px, -5, pz, "apoc_facility:weathered_concrete")
-
-    # --- 11. Global Auto-Connect & Strict Audits BEFORE Jigsaw Slicing ------------------------------------------------
+    # --- 12. Global Auto-Connect & Strict Audits BEFORE Jigsaw Slicing ------------------------------------------------
     b.auto_connect_blocks()
     b.audit(
         locked_seeds=[
@@ -964,7 +825,7 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
             (10, 8, 87),    # SW Tower HMG #4 gunner deck
             (85, 8, 86),    # SE Radar Tower deck
             (18, 1, 28),    # West Barracks
-            (18, 1, 38),    # West Mess Hall
+            (21, 1, 38),    # West Mess Hall
             (27, 2, 49),    # Step outside Green-Card Vault #1
             (18, 1, 62),    # West Logistics Warehouse
             (27, 2, 75),    # Step outside Key Storage Vault #2
@@ -984,8 +845,9 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
         ],
         stair_headroom_checks=stair_checks,
     )
+    assert_all_in_reach(b.cells, b.get, [(51, 1, 1)], b._has_support)
 
-    container_count = sum(1 for (name, _p, _n) in b.cells.values() if name in SEARCHABLE_CONTAINERS)
+    container_count = sum(is_searchable_container(name, props) for name, props, _ in b.cells.values())
     assert container_count == 45, f"Expected 45 searchable containers in military_base, found {container_count}"
     hmg_count = sum(1 for (name, _p, _n) in b.cells.values() if name == "apoc_facility:heavy_machine_gun")
     assert hmg_count == 4, f"Expected 4 heavy_machine_guns, found {hmg_count}"

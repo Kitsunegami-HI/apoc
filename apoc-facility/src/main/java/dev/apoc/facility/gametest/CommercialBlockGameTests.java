@@ -5,9 +5,12 @@ import dev.apoc.facility.commercial.BoxTruckWreckBlock;
 import dev.apoc.facility.commercial.CommercialBlocks;
 import dev.apoc.facility.commercial.MallSignBlock;
 import dev.apoc.facility.commercial.SedanWreckBlock;
+import dev.apoc.facility.commercial.TallMachineBlock;
+import dev.apoc.facility.interior.InteriorBlocks;
 import dev.apoc.facility.military.ContainerShellBlockEntity;
 import dev.apoc.facility.military.PowerState;
 import dev.apoc.facility.military.PowerStateBlock;
+import dev.apoc.facility.military.TallPowerBlock;
 import dev.apoc.facility.worldgen.RuinProcessor;
 import dev.apoc.facility.wreck.WreckVehicleBlock;
 import java.util.List;
@@ -33,6 +36,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.AABB;
@@ -69,9 +73,9 @@ public final class CommercialBlockGameTests {
         ServerLevel level = h.getLevel();
         Player player = h.makeMockPlayer(GameType.SURVIVAL);
 
-        // 1. LitContainerPropBlock keeps ContainerShellBlockEntity data when toggled OFF/ON and across RuinProcessor
+        // 1. A machine keeps ContainerShellBlockEntity data when toggled OFF/ON and across RuinProcessor
         BlockPos cooler = new BlockPos(2, 2, 2);
-        h.setBlock(cooler, CommercialBlocks.DISPLAY_COOLER.get().defaultBlockState());
+        putMachine(h, cooler, CommercialBlocks.DISPLAY_COOLER.get());
         h.assertTrue(h.getBlockState(cooler).getValue(PowerStateBlock.STATE) == PowerState.ON, "cooler starts ON");
         DataComponentMap kept = DataComponentMap.builder().set(DataComponents.CUSTOM_NAME, Component.literal("drinks")).build();
         level.getBlockEntity(h.absolutePos(cooler)).setComponents(kept);
@@ -81,12 +85,15 @@ public final class CommercialBlockGameTests {
                 && kept.equals(shell.components()), "cooler shell keeps loot mark after toggle");
 
         StructureTemplate tpl = new StructureTemplate();
-        tpl.fillFromWorld(level, h.absolutePos(cooler), new Vec3i(1, 1, 1), false, null);
+        tpl.fillFromWorld(level, h.absolutePos(cooler), new Vec3i(1, 2, 1), false, null);
         BlockPos ruinedAt = h.absolutePos(new BlockPos(4, 2, 2));
         tpl.placeInWorld(level, ruinedAt, ruinedAt, new StructurePlaceSettings().addProcessor(new RuinProcessor(0)),
                 RandomSource.create(1), Block.UPDATE_CLIENTS);
         h.assertTrue(level.getBlockEntity(ruinedAt) instanceof ContainerShellBlockEntity rShell
                 && kept.equals(rShell.components()), "ruined display_cooler keeps ContainerShellBlockEntity marks");
+        BlockState ruined = level.getBlockState(ruinedAt);
+        h.assertTrue(level.getBlockState(ruinedAt.above()).equals(ruined.setValue(TallPowerBlock.HALF, DoubleBlockHalf.UPPER)),
+                "ruined display_cooler is not alike in both halves: " + ruined + ", " + level.getBlockState(ruinedAt.above()));
 
         // 2. Security EAS gate has empty collision shape; storefront glass connects to solid neighbor
         BlockPos gate = new BlockPos(3, 2, 4);
@@ -109,6 +116,70 @@ public final class CommercialBlockGameTests {
         for (MallSignBlock.Symbol sym : MallSignBlock.Symbol.values()) {
             h.setBlock(sign, CommercialBlocks.MALL_WAYFINDING_SIGN.get().defaultBlockState().setValue(MallSignBlock.SYMBOL, sym));
             h.assertTrue(h.getBlockState(sign).getValue(MallSignBlock.SYMBOL) == sym, "symbol mismatch: " + sym);
+        }
+        h.succeed();
+    }
+
+    private static List<TallPowerBlock> machines() {
+        return List.of(CommercialBlocks.DISPLAY_COOLER.get(), CommercialBlocks.VENDING_MACHINE.get(), InteriorBlocks.PACHINKO_MACHINE.get());
+    }
+
+    /**
+     * The cooler, the vending machine and the pachinko machine stand two blocks high: put down whole or, without room above,
+     * not at all; gone whole, with nothing dropped, whichever half is broken; and of those that are searched, only the lower
+     * half is the container.
+     */
+    @GameTest(template = EMPTY)
+    public static void machinesGoUpAndComeDownWhole(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        Player player = h.makeMockPlayer(GameType.SURVIVAL);
+        BlockPos at = new BlockPos(1, 2, 1), top = at.above();
+        for (TallPowerBlock machine : machines()) {
+            h.setBlock(top, Blocks.STONE.defaultBlockState());
+            putVehicle(h, at, machine.asItem());
+            h.assertTrue(h.getBlockState(at).isAir() && h.getBlockState(top).is(Blocks.STONE), machine + " stands with no room above");
+            h.setBlock(top, Blocks.AIR.defaultBlockState());
+            for (BlockPos broken : List.of(at, top)) {
+                for (boolean byHand : new boolean[] {true, false}) {
+                    putVehicle(h, at, machine.asItem());
+                    BlockState lower = h.getBlockState(at), upper = h.getBlockState(top);
+                    h.assertTrue(lower.equals(machine.defaultBlockState()) && upper.equals(lower.setValue(TallPowerBlock.HALF, DoubleBlockHalf.UPPER)),
+                            machine + " is put down as " + lower + " under " + upper);
+                    h.assertTrue(level.getBlockEntity(h.absolutePos(at)) instanceof ContainerShellBlockEntity == machine instanceof TallMachineBlock
+                            && level.getBlockEntity(h.absolutePos(top)) == null, machine + "'s lower half alone is to have a block entity, if it is searched");
+                    if (byHand) machine.playerWillDestroy(level, h.absolutePos(broken), h.getBlockState(broken), player);
+                    level.destroyBlock(h.absolutePos(broken), !byHand);
+                    h.assertTrue(h.getBlockState(at).isAir() && h.getBlockState(top).isAir(), machine + " broken at " + broken + " leaves "
+                            + h.getBlockState(at) + " under " + h.getBlockState(top));
+                }
+            }
+        }
+        h.assertTrue(level.getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(at)).inflate(1)).isEmpty(), "a machine dropped something");
+        h.succeed();
+    }
+
+    /** A use of either half turns both on or off; a broken machine stays broken; and both halves are drawn with one look. */
+    @GameTest(template = EMPTY)
+    public static void aMachinesHalvesAreLitTogether(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.SURVIVAL);
+        BlockPos at = new BlockPos(1, 2, 1), top = at.above();
+        for (TallPowerBlock machine : machines()) {
+            putMachine(h, at, machine);
+            PowerState expected = machine == InteriorBlocks.PACHINKO_MACHINE.get() ? PowerState.OFF : PowerState.ON;
+            h.assertTrue(h.getBlockState(at).getValue(PowerStateBlock.STATE) == expected, machine + " is put down " + h.getBlockState(at));
+            for (BlockPos used : List.of(at, top, top, at)) {
+                useBlock(h, player, used);
+                expected = expected == PowerState.ON ? PowerState.OFF : PowerState.ON;
+                h.assertTrue(h.getBlockState(at).getValue(PowerStateBlock.STATE) == expected && h.getBlockState(top).getValue(PowerStateBlock.STATE) == expected,
+                        machine + " used at " + used + " is to be " + expected + " but is " + h.getBlockState(at) + " under " + h.getBlockState(top));
+            }
+            h.setBlock(top, h.getBlockState(top).setValue(PowerStateBlock.STATE, PowerState.BROKEN));
+            for (BlockPos used : List.of(at, top)) {
+                useBlock(h, player, used);
+                h.assertTrue(h.getBlockState(at).getValue(PowerStateBlock.STATE) == PowerState.BROKEN
+                        && h.getBlockState(top).getValue(PowerStateBlock.STATE) == PowerState.BROKEN, machine + " broken is used back to life");
+            }
+            h.assertTrue(h.getBlockState(at).getSeed(at) == h.getBlockState(top).getSeed(top), machine + "'s halves may get different looks");
         }
         h.succeed();
     }
@@ -150,6 +221,12 @@ public final class CommercialBlockGameTests {
             h.assertTrue(level.getEntitiesOfClass(ItemEntity.class, around).isEmpty(), "wrecked vehicles dropped items");
             h.succeed();
         });
+    }
+
+    private static void putMachine(GameTestHelper h, BlockPos at, TallPowerBlock machine) {
+        BlockState upper = machine.defaultBlockState().setValue(TallPowerBlock.HALF, DoubleBlockHalf.UPPER);
+        h.getLevel().setBlock(h.absolutePos(at.above()), upper, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        h.setBlock(at, machine.defaultBlockState());
     }
 
     private static void putVehicle(GameTestHelper h, BlockPos origin, Item item) {

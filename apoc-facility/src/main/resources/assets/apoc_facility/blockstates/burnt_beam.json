@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "axis=x": {"model": "apoc_facility:block/burnt_beam", "x": 90, "y": 90},
+    "axis=y": {"model": "apoc_facility:block/burnt_beam"},
+    "axis=z": {"model": "apoc_facility:block/burnt_beam", "x": 90}
+  }
+}

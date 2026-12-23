@@ -218,8 +218,8 @@ public final class RecruitGameTests {
     }
 
     /**
-     * She takes a place in his squad, and a full one has none for her: three companions of his already (raid's cap is
-     * four, players and companions alike) is full, two is not; a team mate's companion counts too. Nothing is taken.
+     * She takes a place in his squad, and a full one has none for her: three companions of his already (the cap here
+     * is four, players and companions alike) is full, two is not; a team mate's companion counts too. Nothing is taken.
      */
     @GameTest(template = ARENA, batch = "recruit_full")
     public static void notIntoAFullSquad(GameTestHelper h) {
@@ -485,7 +485,7 @@ public final class RecruitGameTests {
 
     /**
      * The ark takes her along as any companion (apoc-ark's {@code Companions}: in {@code #apoc:companion}, his by
-     * {@link OwnableEntity}, following: not kept to a home area, within 8 blocks), by a change of world rebuilt from her
+     * {@link OwnableEntity}, following: not kept to a home area, within 20 blocks), by a change of world rebuilt from her
      * saved data: there she is his still, in the clothes she had, with what she wore, held and carried, and follows him.
      * The nether stands in for the ark, as in ark's own tests.
      */

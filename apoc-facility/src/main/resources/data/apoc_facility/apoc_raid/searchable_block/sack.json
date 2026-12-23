@@ -1,8 +1,12 @@
 {
   "blocks": [
-    "apoc_facility:display_cooler",
+    "apoc_facility:display_cooler[half=lower]",
     "apoc_facility:chest_freezer",
-    "apoc_facility:vending_machine"
+    "apoc_facility:vending_machine[half=lower]"
   ],
-  "type": "apoc_raid:sack"
+  "type": "apoc_raid:sack",
+  "parts": [
+    { "block": "apoc_facility:display_cooler[half=upper]", "main": "apoc_facility:display_cooler[half=lower]", "side": "down" },
+    { "block": "apoc_facility:vending_machine[half=upper]", "main": "apoc_facility:vending_machine[half=lower]", "side": "down" }
+  ]
 }

@@ -32,12 +32,12 @@ import org.slf4j.Logger;
  *
  * <p>Without an exit it does nothing. It never takes anybody out of their level.
  *
- * @param companions the companions on duty of a player who goes through come along from within this many blocks of them:
- *                   they never teleport by themselves, and there is no other way there
+ * @param companions the companions on duty of a player who goes through come along from within this many blocks of them,
+ *                   as far back as the last of a full squad runs in a file; not those told to hold a place
  */
 public record BlackCloud(float companions) implements Behaviour {
     public static final MapCodec<BlackCloud> TYPE = RecordCodecBuilder.mapCodec(i -> i.group(
-            Codec.floatRange(0, 32).optionalFieldOf("companions", 8f).forGetter(BlackCloud::companions)
+            Codec.floatRange(0, 32).optionalFieldOf("companions", 20f).forGetter(BlackCloud::companions)
     ).apply(i, BlackCloud::new));
     private static final Logger LOG = LogUtils.getLogger();
     /** Another cloud this near an exit is the one that whoever comes out there may be standing in. */
@@ -107,7 +107,7 @@ public record BlackCloud(float companions) implements Behaviour {
     /** The companions who go through with {@code p}: their own, on duty, near, on their feet, and not told to keep to a place. */
     private List<Entity> following(ServerLevel level, ServerPlayer p) {
         CompanionQuery query = CompanionQuery.get();
-        return query.onDutyOf(p.getUUID()).stream().filter(id -> !query.countedDead(id)).map(level::getEntity).filter(Objects::nonNull)
+        return query.onDutyOf(p.getUUID()).stream().filter(id -> !query.countedDead(id) && query.follows(id)).map(level::getEntity).filter(Objects::nonNull)
                 .filter(e -> AnomalyEntity.feels(e) && !e.isPassenger() && e.distanceTo(p) <= companions && !(e instanceof LivingEntity her && MedicalApi.get().isDowned(her))
                         && !(e instanceof Mob mob && mob.hasRestriction())).toList();
     }

@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=y": [
+      {"model": "apoc_facility:block/town_trunk_0"},
+      {"model": "apoc_facility:block/town_trunk_1"},
+      {"model": "apoc_facility:block/town_trunk_2"}
+    ],
+    "axis=x": {"model": "apoc_facility:block/town_trunk_x"},
+    "axis=z": {"model": "apoc_facility:block/town_trunk_z"}
+  }
+}

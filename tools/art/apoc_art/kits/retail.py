@@ -767,11 +767,29 @@ def castor(s: Solid, x: float, z: float, h: float = 1.4) -> None:
 DRINKS = ('#5f7a55', '#7a4a34', '#b0924e', '#8d9a94', '#a14e3e', '#4f7280')
 
 
-def _cooler(state: str, high: float = 16) -> Solid:
-    """A glass-doored drinks fridge. {@code high}: 16, or 32 for the one two blocks high."""
-    s = Solid(f'display_cooler_{state}_{high}', dirt=.9)
+def tall(k, id: str, by: dict[str, list[Solid]]) -> None:
+    """A machine two blocks high, its halves id_lower_state and id_upper_state off one sheet; of its several looks (_b, _c,
+    ...) both halves take the same, which is the block's doing (TallMachineBlock)."""
+    names = {}
+    for state, solids in by.items():
+        for n, s in enumerate(solids):
+            end = f'{state}_{"abcdefgh"[n]}' if n else state
+            k._bake(s), k._png(f'textures/block/{id}_{end}.png', s)
+            cells = s.models(f'{k.ns}:block/{id}_{end}', (1, 2, 1))
+            for y, half in enumerate(('lower', 'upper')):
+                k.json(f'models/block/{id}_{half}_{end}.json', cells[0, y, 0])
+                names.setdefault(f'half={half},state={state}', []).append(f'{id}_{half}_{end}')
+        k.show(f'{id} {state}', *[(f'{id}[facing=north,half={half},state={state}]', x, y, 0) for x in range(3) for y, half in enumerate(('lower', 'upper'))])
+    k.state(id, {key: v if len(v) > 1 else v[0] for key, v in names.items()})
+    state, solids = next(iter(by.items()))
+    k.item(id, solids[0], None, f'{id}_{state}')
+
+
+def _cooler(state: str) -> Solid:
+    """A glass-doored drinks fridge, two blocks high."""
+    s = Solid(f'display_cooler_{state}', dirt=.9)
     on, broken = state == 'on', state == 'broken'
-    glow, H = (12 if on else 0), high if high <= 16 else high - 1
+    glow, H = (12 if on else 0), 31
     body, liner = 'enamel:#a5aaa3', 'plastic:#b3b8b2' if not broken else 'plastic:#8d908a'
     wall = lambda inner: {inner: liner, 'all': body}
 
@@ -792,7 +810,7 @@ def _cooler(state: str, high: float = 16) -> Solid:
     # the lit sign over the door
     s.box((1, H - 2.9, 1.2), (15, H, 2), 'plastic:#7e9299' if not on else 'glow:#9fb6b8', {'north': lambda p: (band(p, p.h - 1.6, p.h, '#4f7280', .1), text(p, '冷たいのみもの', p.w / 2, .3, 9.2, '#3c5a68', anchor='middle', worn=.06 if on else .25, squeeze=.92))}, detail=2, lit=glow)
     # shelves and what stands on them
-    n = 2 if H < 20 else 5
+    n = 5
     step_ = (H - 6.2) / n
     for i in range(n):
         y = 3 + i * step_
@@ -831,7 +849,7 @@ def _cooler(state: str, high: float = 16) -> Solid:
 
 @makes('display_cooler')
 def display_cooler(k):
-    k.states('display_cooler', {f'state={x}': _cooler(x) for x in ('on', 'off', 'broken')})
+    tall(k, 'display_cooler', {x: [_cooler(x)] for x in ('on', 'off', 'broken')})
 
 
 def samples(n: int, colours, seed: int = 0, gone: float = 0):
@@ -860,13 +878,12 @@ def samples(n: int, colours, seed: int = 0, gone: float = 0):
 VENDED = ('#a34638', '#a34638', '#4f7280', '#5f7a4e', '#6b4a34', '#b08f45', '#8d9a94', '#3f566b')
 
 
-def _vending(state: str, pale: bool = False, high: float = 16) -> Solid:
-    """A drinks machine: its whole front is a door as thick as a hand, with a lit window of sample tins over a row of
-    buttons each, coins and notes at the right, the flap below. {@code pale}: the white one that stands beside the red.
-    {@code high}: 16, or 32 for the one two blocks high."""
-    s = Solid(f'vending_machine_{state}{"_b" if pale else ""}_{high}', dirt=.95)
-    on, broken, tall = state == 'on', state == 'broken', high > 16
-    H, L, n = (high - 1.6, 15.2, 3) if tall else (16, 5.8, 2)
+def _vending(state: str, pale: bool = False) -> Solid:
+    """A drinks machine two blocks high: its whole front is a door as thick as a hand, with a lit window of sample tins over
+    a row of buttons each, coins and notes at the right, the flap below. {@code pale}: the white one that stands beside the red."""
+    s = Solid(f'vending_machine_{state}{"_b" if pale else ""}', dirt=.95)
+    on, broken = state == 'on', state == 'broken'
+    H, L, n = 30.4, 15.2, 3
     body, other = ('paint:#aeaca0', '#8c4238') if pale else ('paint:#8a4339', '#b5b1a2')
     lit = 13 if on else 0
 
@@ -913,11 +930,11 @@ def _vending(state: str, pale: bool = False, high: float = 16) -> Solid:
             for z in (2.9, 2.65):                                       # twice, so that they have a side
                 s.quad([(14.1, y + 1.1 + h, z), (14.1, y + 1.1, z), (1.9, y + 1.1, z), (1.9, y + 1.1 + h, z)], 'plastic:white', on=samples(6, VENDED, (i, pale), 0 if on else .12 if not broken else .55), lit=10 if on else 0, detail=2)
         q = [(x, y, 1.65) for x, y in ((14.2, H - 1.4), (14.2, L), (1.8, L), (1.8, H - 1.4))]
-        shards(s, q, 2, 9, .5) if broken else s.quad(q, 'glass', on=clear(5 if tall else 2, .12 if on else .2, gleam_=not on), detail=2)
+        shards(s, q, 2, 9, .5) if broken else s.quad(q, 'glass', on=clear(5, .12 if on else .2, gleam_=not on), detail=2)
         # beside and under it: the strip that says it is cold, notes and coins, the flap
-        a = L - 2 if not tall else L - 2.4
+        a = L - 2.4
         s.box((5.6, a, 1.3), (14.4, a + 1.4, 1.6), 'plastic:#45708a', {'north': lambda p: text(p, 'つめた〜い', p.w / 2, .3, p.h - .6, 'cream', anchor='middle', worn=.06, gap=1)}, skip=('south',), detail=3)
-        m = 1.6 if not tall else 6.6
+        m = 6.6
 
         def coins(p):
             bolts(p, .9, r=.6), panel(p, 1.2, 1.4, p.w - 1.2, p.h * .3, '#1d2526', -.1), p.lay('#8fbf7a' if on else '#33403a', p.box(2, p.h * .1 + .8, p.w * .72, p.h * .3 - .7, .1) * .9)
@@ -930,11 +947,10 @@ def _vending(state: str, pale: bool = False, high: float = 16) -> Solid:
             s.tube([(3, m + 2, 1.5), (3.6, m + .6, .6), (3.1, m - .8, .9)], .14, 'copper', sides=3, ends=False)
         else:
             s.box((1.8, m, 1.1), (4.8, L - .4, 1.6), 'zinc', {'north': coins}, skip=('south',))
-        b = 1.4 if not tall else 2.8
+        b = 2.8
         s.box((5.8, b, 1.2), (14, b + 2.2, 1.6), 'steel', {'north': lambda p: (panel(p, 1.2, 1, p.w - 1.2, p.h - .8, '#191d1e', -.14))}, skip=('south',))
         with s.turned(('x', -26 if broken else -8, (0, b + 2, 1.3))): s.box((6.3, b + .3, 1), (13.5, b + 2, 1.2), 'plastic:#6b7170', {'north': lambda p: (p.lift(p.box(1, 1, p.w - 1, 1.8, .2) * .12), p.lift(-p.box(p.w * .3, p.h - 1.6, p.w * .7, p.h - .8, .2) * .16))})
-        if tall:                                                        # room for a name on the tall one
-            s.quad([(13.9, 12.2, 1.5), (13.9, 6.2, 1.5), (6, 6.2, 1.5), (6, 12.2, 1.5)], body, on=lambda p: (text(p, '冷', p.w / 2, -1, 17, other, worn=.1, anchor='middle'), text(p, 'ドリンク', p.w / 2, 15.6, 7.6, other, worn=.08, anchor='middle')), detail=2)
+        s.quad([(13.9, 12.2, 1.5), (13.9, 6.2, 1.5), (6, 6.2, 1.5), (6, 12.2, 1.5)], body, on=lambda p: (text(p, '冷', p.w / 2, -1, 17, other, worn=.1, anchor='middle'), text(p, 'ドリンク', p.w / 2, 15.6, 7.6, other, worn=.08, anchor='middle')), detail=2)
         s.cyl('z', (14.6, L - 1), .32, 1.2, 1.6, 'chrome', sides=6, caps=(True, False)), s.box((14.45, L - 2.2, 1), (14.75, L - .8, 1.3), 'chrome')
     if broken:
         with s.turned(('y', -24, (15, 0, 4.4))): door()
@@ -947,7 +963,242 @@ def _vending(state: str, pale: bool = False, high: float = 16) -> Solid:
 
 @makes('vending_machine')
 def vending_machine(k):
-    looks(k, 'vending_machine', {f'state={x}': [_vending(x), _vending(x, True)] for x in ('on', 'off', 'broken')})
+    tall(k, 'vending_machine', {x: [_vending(x), _vending(x, True)] for x in ('on', 'off', 'broken')})
+
+
+# --- The pachinko parlour ------------------------------------------------------------------------------------------
+
+GAMES = (                                                               # what a parlour's three makes of machine look like: frame, its trim, the board, and what is painted on it
+    dict(frame='#4f6a72', trim='#a9a28c', board='#7d9a98', deep='#33505b', name='大波', art='sea'),
+    dict(frame='#7c463e', trim='#a88c54', board='#b0874f', deep='#6a3730', name='花火', art='sun'),
+    dict(frame='#4c4a5e', trim='#8f9a7c', board='#76806c', deep='#33403c', name='竹林', art='bamboo'))
+
+NUMBERS = '21 22 23 25 26 27 28 30 31 32 33 35'.split()                 # a parlour leaves out the fours and the nines, nobody would sit there
+
+
+def _balls(p, x0, y0, x1, y1, seed=0, much: float = .8, r: float = 1.05) -> None:
+    """Steel balls lying in a trough, rusted together here and there."""
+    g = p.rng('balls', seed)
+    for j, y in enumerate(np.arange(y0 + r, y1 - r * .4, r * 1.75)):
+        for x in np.arange(x0 + r + (j % 2) * r, x1 - r * .4, r * 2):
+            if g.random() > much: continue
+            x_, y_ = x + g.normal(0, .12), y + g.normal(0, .12)
+            p.lay('#2b2c2b', p.disc(x_ + .3, y_ + .4, r, .3) * .7)
+            p.lay(tone('#8f958f') if g.random() > .22 else RUST, p.disc(x_, y_, r * .86, .25), .5), p.lift(p.disc(x_ - .35, y_ - .4, .4, .2) * .22)
+
+
+def _pinfield(p, g: dict, on: bool, broken: bool) -> None:
+    """The board behind the glass: a round track, the picture, hundreds of brass pins in their rows, the pockets."""
+    w, h = p.w, p.h
+    cx, cy, R = w / 2, h / 2 + .4, w / 2 - .9
+    d = np.hypot(p.x - cx, p.y - cy)
+    disc_ = step(d, R, R - .4)
+    p.lay(tone(g['deep']), 1, .45), p.lay(tone(g['board']), disc_, np.clip(.62 - d / R * .3 + (p.cloud(12, 'b', octaves=3) - .5) * .3, 0, 1))
+    if g['art'] == 'sea':                                               # waves below, a red bream leaping over them
+        for row in range(4):
+            y = h * .60 + row * h * .11
+            for i in range(-1, 7):
+                c = np.hypot(p.x - (i * 7 + (row % 2) * 3.5), (p.y - y - 4) * 1.1)
+                m = disc_ * (p.y < y + 1.6 + row)
+                p.lay(tone('#3f6977'), step(c, 4.4, 4.0) * m, .4), p.lay(tone('#b9c2b5'), step(np.abs(c - 3.9), .6, .2) * m * .8, .6), p.lay(tone('#8fa7a4'), step(np.abs(c - 2), .5, .2) * m * .6, .5)
+        for x, y, q in ((w * .15, h * .37, 1), (w * .86, h * .45, -1)):
+            p.lay(tone('#a8513f'), disc_ * np.clip(step(np.hypot((p.x - x) / 3.4, (p.y - y) / 2), 1, .85) + step(np.abs(p.y - y), np.abs(p.x - x - q * 2.4) * .8, np.abs(p.x - x - q * 2.4) * .8 - .4) * p.box(min(x + q * 2.4, x + q * 5), y - 3, max(x + q * 2.4, x + q * 5), y + 3, .1), 0, 1), .55)
+            p.lay('#1d1b1a', p.disc(x - q * 1.6, y - .4, .5, .2))
+    elif g['art'] == 'sun':                                             # rays of red and gold from behind the screen
+        a = np.arctan2(p.y - cy, p.x - cx)
+        p.lay(tone('#9c4436'), step(np.sin(a * 9), -.05, .05) * disc_ * .9, .5), p.lay(tone('#b59552'), step(np.abs(np.sin(a * 9)), .16, .06) * disc_ * .8, .6)
+        for i in range(6):
+            t = math.radians(35 + i * 58)
+            x, y = cx + math.cos(t) * R * .8, cy + math.sin(t) * R * .8
+            for j in range(5): p.lay(tone('#c3a6a0'), p.disc(x + 1.3 * math.cos(j * 1.257), y + 1.3 * math.sin(j * 1.257), 1.0, .3) * .9, .6)
+            p.lay(tone('#a88c54'), p.disc(x, y, .7, .2))
+    else:                                                               # bamboo, and the moon
+        p.lay(tone('#c2bc9a'), p.disc(w * .80, h * .24, 4.6, .3) * disc_ * .9, .6)
+        for i, x in enumerate((2.6, 6.6, 10.4, w - 10, w - 5.6, w - 2.4)):
+            m = p.box(x - 1.1, 0, x + 1.1, h, .2) * disc_
+            p.lay(tone(('#6f8a5c', '#54704e')[i % 2]), m * .95, np.clip(.6 - (p.x - x) * .18, 0, 1)), p.lift(-p.every(8, .9, 'y', i * 2.7) * m * .16)
+            for y in (6 + i * 3.1, 24 - i * 1.7): p.lay(tone('#7f9a66'), disc_ * step(np.abs(p.y - y - (p.x - x) * .5), .9, .3) * p.box(x, y - 4, x + 5, y + 5, .1) * .85, .55)
+    # pins, in rows that lean to and fro; each throws a shadow
+    keep = np.zeros_like(p.x)
+    for x0, y0, x1, y1 in ((w * .22, h * .14, w * .78, h * .60),): keep = np.maximum(keep, p.box(x0, y0, x1, y1, .1))
+    r = p.rng('pins')
+    for j, y in enumerate(np.arange(3.4, h - 2.4, 2.7)):
+        for x in np.arange(2.2 + (j % 2) * 1.6, w - 1.6, 3.2):
+            x_, y_ = x + math.sin(j * .9 + x * .4) * .5, y
+            if math.hypot(x_ - cx, y_ - cy) > R - 2.4 or w * .19 < x_ < w * .81 and h * .11 < y_ < h * .64 or r.random() < .12: continue
+            p.lay('#191816', p.disc(x_ + .7, y_ + .8, .55, .3) * .55), p.lay(tone('#b09a63'), p.disc(x_, y_, .52, .2), .75)
+    for t in np.arange(-150, -28, 14):                                  # and along the top of the track
+        p.lay(tone('#b09a63'), p.disc(cx + math.cos(math.radians(t)) * (R - 3.4), cy + math.sin(math.radians(t)) * (R - 3.4), .5, .2), .75)
+    ring_ = step(np.abs(d - R), .95, .55)
+    p.lay(tone('#9aa09a'), ring_, np.clip(.55 + (p.y - cy) / R * -.25 + (p.cloud(4, 'rr', octaves=2) - .5) * .5, 0, 1)), p.lift(-step(np.abs(d - R + 1.4), .7, .2) * .14)
+    # pockets at the sides, the way out at the foot
+    for x in (w * .20, w * .80):
+        p.lay('#171918', p.box(x - 1.6, h * .70, x + 1.6, h * .70 + 2, .2)), p.lay(tone(g['trim']), p.box(x - 2.2, h * .70 + 2, x + 2.2, h * .70 + 3.2, .2), .65)
+    p.lay('#0e1010', p.disc(cx, h - 2.6, 1.3, .3))
+    p.lay(DUST, np.clip(p.cloud(10, 'film', octaves=3) - .42, 0, 1) * (.7 if not on else .3), .5)
+    if broken: p.lay('#15191a', step(p.cloud(7, 'soot', octaves=4), .60, .74) * .6)
+
+
+def _reels(p, g: dict, state: str) -> None:
+    """The little screen in the middle: three figures that never lined up; dead glass; or a panel that bled out in coloured lines."""
+    w, h = p.w, p.h
+    if state == 'on':
+        p.fill(tone(g['deep']), .55), p.lay(tone(g['board']), np.clip(1 - np.abs(p.y / h - .5) * 2.2, 0, 1), .8)
+        for i, (ch, c) in enumerate(zip('737', ('#d0705a', '#d8cf9e', '#d0705a'))):
+            text(p, ch, w * (.2 + .3 * i) + .5, h * .10 + .5, h * .80, '#1e2322', anchor='middle', worn=0), text(p, ch, w * (.2 + .3 * i), h * .10, h * .80, c, anchor='middle', worn=0, t=.75)
+        p.lift(-p.every(2, .6, 'y', 0) * .04)
+        return
+    screen(p, 0, 0, w, h, '#161b1d')
+    p.lay(DUST, np.clip(p.cloud(9, 'film', octaves=3) - .34, 0, 1) * .55 + step(h - p.y, 2.4, .4) * .25, .45)
+    if state == 'broken':
+        r = p.rng('bled')
+        for i in range(9):
+            x = r.random() * w
+            p.lay(('#a35a78', '#5f9a83', '#7b86b4', '#b8b7a6')[int(r.random() * 4)], p.box(x, 0, x + .5 + r.random() * .9, h, .1) * (.35 + .5 * r.random()))
+        x0, y0 = w * .62, h * .55
+        for i in range(8): scratch(p, x0, y0, x0 + math.cos(i * .8 + .3) * 9, y0 + math.sin(i * .8 + .3) * 9, '#a9b2ad', .5, .8)
+        p.lay('#08090a', np.clip(p.disc(x0, y0, 2.4, 1.2) + step(np.hypot(p.x - w, p.y - h), 6 + 3 * p.cloud(4, 'ink'), 5) , 0, 1))
+
+
+SEGMENTS = {'0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc', '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg', '-': 'g'}
+
+
+def digits(p, words: str, x: float, y: float, h: float, on: str | None, off: str = '#3a2a28', gap: float = 1.6) -> None:
+    """Seven-segment figures {@code h} texels high; the unlit bars show as dark ones."""
+    w, t = max(4, round(h * .55)), 1
+    for ch in words:
+        bars = {'a': (x, y, x + w, y + t), 'g': (x, y + h / 2 - t / 2, x + w, y + h / 2 + t / 2), 'd': (x, y + h - t, x + w, y + h), 'f': (x, y, x + t, y + h / 2), 'b': (x + w - t, y, x + w, y + h / 2),
+                'e': (x, y + h / 2, x + t, y + h), 'c': (x + w - t, y + h / 2, x + w, y + h)}
+        for k, b in bars.items():
+            lit = on and k in SEGMENTS.get(ch, '')
+            p.lay(on if lit else off, p.box(*b, .1) * (1 if lit else .7))
+        x += w + gap
+
+
+def _pachinko(state: str, n: int) -> Solid:
+    """A pachinko machine in its island: at the foot boards kicked by thousands of shoes, a ledge for boxes of balls, on it the machine, its glass and trays;
+    over it the counter that called the boy. What goes on through the row (foot, ledge, the panels over the machines) has ends only at the row's ends."""
+    s = Solid(f'pachinko_machine_{state}{"_" + "abc"[n] if n else ""}', dirt=.95)
+    on, broken, g = state == 'on', state == 'broken', GAMES[n]
+    frame_, trim = f'plastic:{g["frame"]}', f'plastic:{g["trim"]}'
+    boards, dark = 'plastic:#8b8474', 'plastic:#33363a'
+
+    def grimy(p, much: float = .5):
+        p.lay('#4b463c', step(p.h - p.y, 5, 0) * (.25 + .5 * p.cloud(7, 'grime', octaves=3)) * much), p.lay(DUST, np.clip(p.cloud(11, 'dust', octaves=4) - .40, 0, 1) * 1.3 * much, .5)
+
+    # the island
+    def foot(p):
+        seam(p, 0, 0, 0, p.h, .8, .14), seam(p, 0, 2.6, p.w, 2.6, .7, .1)
+        p.lay('#4c463b', step(p.h - p.y + (p.cloud(8, 'kick', octaves=4) - .5) * 9, 6, 2) * .5)       # shoes
+        for i in range(4):
+            r = p.rng('scuff', n, i); x, y = r.random() * p.w, p.h * (.45 + .4 * r.random()); scratch(p, x, y, x + 3 + 4 * r.random(), y + r.normal(0, 1), '#4a4339', .6, .5)
+        weep(p, (p.w * .3, p.w * .8), 2, (5, 14), strength=.35)
+        swollen = step(p.cloud(9, 'swell', octaves=4) * .7 + step(p.h - p.y + (p.cloud(5, 'sw', octaves=3) - .5) * 5, 6, 1) * .35, .66, .70)         # chipboard shows where the wet got in
+        p.lay(tone('#77654a'), swollen * .9, np.clip(.5 + (p.cloud(2, 'chips', octaves=2) - .5), 0, 1)), p.lift(np.clip(p.shift(swollen, .8, .8) - swollen, 0, 1) * .10)
+    run(s, (0, 0, 5), (16, 1.3, 16), 'iron', skip=('up', 'down'))
+    run(s, (0, 1.3, 4.2), (16, 8.2, 16), boards, {'north': foot, 'west': lambda p: weep(p, (6, 14), 0, (4, 12), strength=.3), 'east': None, 'south': None}, skip=('up',))
+    run(s, (0, 8.2, 1.2), (16, 9, 16), {'north': 'steel', 'all': 'plastic:#5b5348'}, {'up': lambda p: (dust(p, much=.6), p.lay('#2c2723', p.disc(p.w * .8, p.h * .16, 1.2, .3) * .8)), 'north': lambda p: p.lift(step(np.abs(p.y - p.h * .3), .5, .1) * .14)})
+    back = lambda p: (frame(p, 1.6, 2, p.w - 1.6, p.h * .5), frame(p, 1.6, p.h * .5 + 2, p.w - 1.6, p.h - 2), vent(p, 6, 6, p.w - 6, 16, 2.4), bolts(p, 2.4), label(p, 5, p.h * .5 + 5, 14, p.h * .5 + 11, 'white', 'dark', 2), weep(p, (5, 21), 4, (10, 26), strength=.3))
+    run(s, (0, 9, 6.2), (16, 31.2, 16), {'south': 'enamel:#7d8078', 'all': dark}, {'south': back, 'up': lambda p: dust(p, much=.8)})
+
+    # the machine's own wooden case, and its door: a frame of moulded plastic with lamps in it
+    x0, x1 = .7, 13.1
+    s.box((x0, 9, 4.6), (x1, 25.2, 6.2), 'timber:#6a563f', skip=('down', 'south'))
+
+    def wing(i):
+        def fn(p):
+            for y in np.arange(2.4, p.h - 3, 5.4):
+                hot = on and int(y) % 2 == i % 2
+                p.lay(tone('#d9c98c' if hot else '#8c8672'), p.box(p.w * .24, y, p.w * .76, y + 3.6, .5), .8 if hot else .42), p.lift(p.box(p.w * .3, y + .4, p.w * .5, y + 1.2, .3) * .12)
+            p.lift(step(p.x, 1, .3) * .1 - step(p.w - p.x, 1, .3) * .1), scratch(p, 1, p.h * .6, p.w - 1, p.h * .7, '#c9c5b4', .4, .5), grimy(p)
+        return fn
+    for i, (a, b) in enumerate(((x0 + .2, x0 + 2.0), (x1 - 2.0, x1 - .2))):
+        if broken and i == 0:                                           # one side of it is torn off: lamps on their board
+            s.box((a, 14.8, 3.9), (b, 23.4, 4.6), 'plastic:#4e5a4c', {'north': lambda p: [(p.lay('#c4bfae', p.disc(p.w / 2, y, .9, .2)), p.lay('#1b1c1b', p.box(p.w / 2 - .3, y + 1.2, p.w / 2 + .3, y + 2.4, .1))) for y in np.arange(3, p.h - 2, 4.4)]}, skip=('south',))
+            continue
+        s.box((a, 14.8, 2.9), (b, 23.4, 4.6), frame_, {'north': wing(i)}, skip=('south', 'down', 'up'), lit=0)
+        bulge = (a - .15, a + .55) if i == 0 else (b - .55, b + .15)
+        s.box((bulge[0], 15.6, 2.4), (bulge[1], 22.8, 2.9), 'glow:#d8b46a' if on else trim, skip=('south',), lit=12 if on else 0)
+    # over the glass its name, on a crest that sticks out
+    s.box((x0 + .2, 23.4, 2.9), (x1 - .2, 25.0, 4.6), frame_, {'north': grimy, 'up': dust}, skip=('south',))
+    s.box((x0 + 2.2, 23.1, 2.2), (x1 - 2.2, 25.3, 2.9), {'north': 'glow:#c9b98a' if on else trim, 'all': trim}, {'north': lambda p: (text(p, g['name'], p.w / 2, .5, p.h - 1, '#7c3128' if n != 2 else '#2f4637', anchor='middle', worn=.05, gap=3 if len(g['name']) > 1 else 0), p.lift(-step(p.y, .9, .3) * .1), grimy(p, .2 if on else .7), None if on else weep(p, (p.w * .2, p.w * .7), 0, (3, 8), strength=.35))}, skip=('south',), detail=3, lit=11 if on else 0)
+    s.box((x0 + .2, 13.6, 2.9), (x1 - .2, 14.8, 4.6), frame_, {'north': grimy}, skip=('south',))
+    # the board, its screen in a carved surround, a flap over the big pocket
+    g0, g1, h0, h1 = x0 + 2.0, x1 - 2.0, 14.8, 23.4
+    s.box((g0, h0, 4.2), (g1, h1, 4.6), 'plastic:white', {'north': lambda p: _pinfield(p, g, on, broken)}, only=('north',), hollow=True, detail=2)
+    mx = (g0 + g1) / 2
+    a0, a1, b0, b1 = mx - 2.2, mx + 2.2, 18.5, 21.6
+    s.box((a0, b0, 3.9), (a1, b1, 4.2), 'plastic:#2a2d2f', only=('north',), lit=(12 if on else 8 if broken else 0), on={'north': lambda p: _reels(p, g, state)}, detail=2)
+    for lo, hi in (((a0 - .5, b1, 3.4), (a1 + .5, b1 + .6, 4.2)), ((a0 - .5, b0 - .5, 3.4), (a1 + .5, b0, 4.2)), ((a0 - .5, b0, 3.5), (a0, b1, 4.2)), ((a1, b0, 3.5), (a1 + .5, b1, 4.2))):
+        s.box(lo, hi, 'plastic:#a88c54' if n != 1 else 'plastic:#b09a63', skip=('south',))
+    s.box((mx - .7, b1 + .6, 3.6), (mx + .7, b1 + 1.0, 4.2), 'plastic:#a3503f', skip=('south', 'down'))
+    with s.turned(('x', -20 if broken else 0, (0, 15.9, 4.0))): s.box((mx - 1.5, 15.7, 3.6), (mx + 1.5, 16.5, 4.0), trim, {'north': lambda p: p.lay(tone('#a3503f'), p.box(1, 1, p.w - 1, p.h - 1, .2) * .9)}, skip=('south',))
+    s.box((mx - .6, 17.3, 3.6), (mx + .6, 17.8, 4.2), 'plastic:#a3503f', skip=('south',))
+    q = [(g1, h1, 3.1), (g1, h0, 3.1), (g0, h0, 3.1), (g0, h1, 3.1)]
+    shards(s, q, n + 3, 6, .32, .3) if broken else s.quad(q, 'glass', on=clear(n + 2, .13 if on else .26, crack=(.3, .7) if n == 1 and not on else None, gleam_=False), detail=2)
+
+    # trays: the upper full of balls, the lower with its lever, the wheel one held for hours
+    def scoop(p):
+        p.lay('#26282a', p.box(1.4, 1.4, p.w - 1.4, p.h - 1.2, .4)), p.lift(-p.box(1.4, 1.4, p.w - 1.4, 2.4, .3) * .1)
+        _balls(p, 2, 2, p.w - (2 if not broken else p.w * .55), p.h - 1.4, n, .86 if not broken else .5)
+    s.box((x0 + .2, 11.7, 2.0), (x1 - .2, 13.6, 4.6), frame_, {'north': lambda p: (p.lay(tone(g['trim']), p.box(2, p.h * .55, p.w - 2, p.h * .55 + .9, .2) * .9, .6), scratch(p, 4, 1, 12, 2.4, '#c9c5b4', .4, .5), grimy(p, .8)), 'up': scoop}, skip=('south',))
+    s.cyl('y', (mx, 2.9), .95, 13.6, 14.0, 'glow:#c9705a' if on else 'plastic:#8c4a40', sides=8, r2=.75, caps=(False, True), lit=13 if on else 0)
+    if broken:                                                          # the lower tray hangs by one corner
+        with s.turned(('z', -7, (x1 - .4, 11, 3.4)), ('x', 10, (0, 11.4, 4.4)), move=(0, -.25, 0)): s.box((4.2, 9.5, 1.8), (x1 - .4, 11.3, 4.4), frame_, {'up': scoop, 'north': lambda p: (dust(p, much=.3), scratch(p, 3, 1, 14, 2, '#c9c5b4'))})
+        s.box((x0 + .3, 9.1, 4.2), (x1 - .4, 11.6, 4.6), 'plastic:#1d1f21', only=('north',))
+    else:
+        s.box((4.2, 9.2, 1.8), (x1 - .4, 11.1, 4.6), frame_, {'up': scoop, 'north': lambda p: (dust(p, much=.3), p.lay('#1b1c1d', p.box(p.w * .42, p.h * .62, p.w * .58, p.h * .8, .2)))}, skip=('south', 'down'))
+        s.box((x0 + .2, 9, 3.0), (4.2, 11.7, 4.6), frame_, skip=('south', 'down', 'up'))
+        s.box((8.8, 10.9, 1.5), (9.8, 11.4, 1.8), 'chrome')
+        s.cyl('z', (2.4, 10.2), 1.25, 2.2, 3.0, 'plastic:#2b2d2f', sides=10, caps=(True, False)), s.cyl('z', (2.4, 10.2), 1.35, 1.7, 2.2, 'chrome', sides=10, r2=1.35, caps=(True, True)), s.cyl('z', (2.4, 10.2), .95, 1.0, 1.7, 'plastic:#3a3d3f', sides=8, r2=.75, caps=(True, False))
+        s.box((2.1, 11.2, 1.6), (2.6, 11.9, 2.1), 'plastic:#a3503f')
+    # beside it the slot that ate thousand-yen notes
+    def feeder(p):
+        w = p.w
+        p.lay('#15191a', p.box(1, p.h * .16, w - 1, p.h * .16 + 1.2, .1)), p.lift(p.box(.8, p.h * .16 - .9, w - .8, p.h * .16, .1) * .16)
+        for i, c in enumerate(('#a3503f', '#9fae7f', '#b09a63')):
+            p.lay(tone(c), p.disc(w / 2, p.h * (.30 + .07 * i), .9, .2), .8 if on else .4)
+        panel(p, 1, p.h * .55, w - 1, p.h * .55 + 5, '#1b1f20', -.12), label(p, .9, p.h * .74, w - .9, p.h * .86, 'yellow', 'dark', 2), weep(p, (w * .4,), p.h * .2, (5, 12), strength=.4), bolts(p, .8, r=.4)
+    s.box((13.5, 9, 3.4), (15.6, 25.2, 6.2), 'enamel:#8b8f8a', {'north': feeder}, skip=('down', 'south'))
+    s.box((13.8, 10.2, 2.7), (15.3, 11.0, 3.4), 'chrome', skip=('south',))
+
+    # over the machines: a board on through the row, on each its number, its counter and its lamp
+    run(s, (0, 25.4, 4.2), (16, 31.2, 6.2), 'plastic:#6b3f3b', {'north': lambda p: (p.lay(tone('#a88c54'), np.maximum(p.box(-1, .8, p.w + 1, 1.7, .1), p.box(-1, p.h - 1.8, p.w + 1, p.h - .9, .1)) * .85, .5), dust(p, much=.4)), 'up': lambda p: dust(p, much=.8)}, skip=('south',))
+    run(s, (0, 31.2, 3.6), (16, 31.8, 16), 'plastic:#4f4a44', {'up': lambda p: dust(p, much=.85), 'north': lambda p: p.lift(step(p.y, .6, .1) * .1)})
+
+    def counter(p):
+        w, h = p.w, p.h
+        panel(p, 1, 1, w - 1, h * .56, '#1a1413' if not on else '#20100e', -.1)
+        if not on: digits(p, '3', 3, 2, 6, None), digits(p, '128', w - 20, 2, 6, None)
+        for i, x in enumerate((w * .14, w * .32, w * .50)): p.lay(tone(('#a3503f', '#9fae7f', '#b09a63')[i]), p.box(x, h * .68, x + 3.4, h * .84, .3), .75 if on else .45)
+        p.lay(DUST, np.clip(p.cloud(8, 'film', octaves=3) - .4, 0, 1) * (.2 if on else .6), .5)
+        if broken: [scratch(p, w * .3, h * .3, w * .3 + math.cos(i * 1.3) * 9, h * .3 + math.sin(i * 1.3) * 7, '#8c918c', .5, .8) for i in range(6)]
+    with s.turned(('z', 6 if broken else 0, (11.4, 29.6, 3.4))):
+        s.box((2.6, 26.2, 3.1), (12.2, 29.8, 4.2 if not broken else 4.1), 'plastic:#25282a', {'north': counter}, skip=('south',) if not broken else (), detail=2, lit=0)
+    if on: s.quad([(11.9, 29.5, 3.0), (11.9, 27.8, 3.0), (2.9, 27.8, 3.0), (2.9, 29.5, 3.0)], 'plastic:#20100e', on=lambda p: (p.fill('#20100e'), digits(p, '3', 2, 0, p.h, '#e8806a', '#3a1f1b'), digits(p, '128', p.w - 19, 0, p.h, '#e8806a', '#3a1f1b')), detail=2, lit=13)
+    s.box((12.7, 26.6, 3.7), (15.7, 29.4, 4.2), 'enamel:#b9b39c', skip=('south', 'north'), detail=2)
+    for i, no in enumerate(NUMBERS):                                    # numbered along the row
+        with s.only(every=('x', len(NUMBERS), i)):
+            s.box((12.7, 26.6, 3.7), (15.7, 29.4, 4.2), 'enamel:#b9b39c', {'north': lambda p, no=no: (frame(p, 1, 1, p.w - 1, p.h - 1, .5, .10), text(p, no, p.w / 2, -.4, p.h + .6, '#6d2f28', anchor='middle', worn=.03, squeeze=.86))}, only=('north',), detail=2, hollow=True)
+    lens = ('#83453b', '#a08848', '#4c6a7a')[n]
+    s.box((5.2, 29.8, 3.2), (9.6, 30.3, 4.2), 'plastic:#25282a', skip=('south', 'down'))
+    hot = on and n == 1
+    s.cyl('x', (30.3, 4.2), 1.25, 5.6, 9.2, f'glow:{lens}' if hot else f'plastic:{lens}', sides=8, on=lambda p: (p.lift(p.every(2, .9, 'x', 0) * -.11), None if hot else p.lay(DUST, .32 + .3 * (p.cloud(6, 'dl', octaves=2) - .5), .45)), lit=13 if hot else 0)
+    if broken:                                                          # balls all over the ledge and the floor
+        r = np.random.default_rng(seed_of('spilt', n))
+        for i in range(16):
+            x, z = (.8 + 2.8 * i, 1.3) if i < 5 else (.6 + 1.3 * (i - 5), -.6)
+            x, z = x + r.random() * (2 if i < 5 else .7), z + r.random() * (.5 if i < 5 else 4)
+            y = 9.0 if i < 5 else 0
+            s.box((x, y, z), (x + .5, y + .5, z + .5), 'chrome' if r.random() > .3 else 'rust', skip=('down',))
+        s.tube([(x0 + 1, 22, 3.8), (x0 + .4, 19.4, 2.6), (x0 + 1.2, 17, 2.9), (x0 + .6, 15.4, 3.4)], .14, 'rubber', sides=3, ends=False)
+    return s
+
+
+@makes('pachinko_machine')
+def pachinko_machine(k):
+    tall(k, 'pachinko_machine', {x: [_pachinko(x, n) for n in range(3)] for x in ('off', 'on', 'broken')})
+    k.shape('pachinko_machine', {'half=lower': [(0, 0, 4, 16, 8, 16), (0, 8, 2, 16, 16, 16)], 'half=upper': [(0, 0, 3, 16, 16, 16)]})
 
 
 @makes('chest_freezer')

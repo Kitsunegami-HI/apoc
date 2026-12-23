@@ -8,14 +8,19 @@ import dev.apoc.city.lost.Land;
 import dev.apoc.city.lost.Seeds;
 import dev.apoc.city.lost.TownProfile;
 import dev.apoc.city.lost.Towns;
+import java.lang.reflect.Proxy;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import mcjty.lostcities.config.LostCityProfile;
 import mcjty.lostcities.config.ProfileSetup;
 import mcjty.lostcities.varia.ChunkCoord;
+import mcjty.lostcities.worldgen.IDimensionInfo;
 import mcjty.lostcities.worldgen.highway.ApproximateCityPotential;
 import mcjty.lostcities.worldgen.highway.HighwayHub;
 import mcjty.lostcities.worldgen.highway.HighwayRoute;
@@ -26,6 +31,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.slf4j.Logger;
@@ -48,6 +54,39 @@ public final class TownGameTests {
     @GameTest(template = EMPTY)
     public static void everyChangeWentIn(GameTestHelper h) {
         for (Hook hook : Hook.values()) h.assertTrue(hook.on(), hook + " is off");
+        h.succeed();
+    }
+
+    /**
+     * As a world is left The Lost Cities throws away what it has worked out, with its class locked. That may not wait for a
+     * chunk whose style is being worked out: the chunk may be waiting for the same lock.
+     */
+    @GameTest(template = EMPTY, batch = "city_leave")
+    public static void leavingDoesNotWaitForATownBeingMade(GameTestHelper h) throws InterruptedException {
+        CountDownLatch working = new CountDownLatch(1), left = new CountDownLatch(1);
+        IDimensionInfo busy = (IDimensionInfo) Proxy.newProxyInstance(IDimensionInfo.class.getClassLoader(), new Class<?>[] {IDimensionInfo.class}, (p, method, args) -> {
+            working.countDown();
+            left.await();
+            throw new CancellationException();
+        });
+        Thread chunk = new Thread(() -> {
+            try {
+                City.getCityStyle(new ChunkCoord(Level.OVERWORLD, 1_000_003, 1_000_003), busy, profile());
+            } catch (CancellationException done) {
+                // the chunk is not wanted, only that it was at work
+            }
+        }, "a chunk of a town");
+        Thread leaving = new Thread(City::cleanCache, "leaving");
+        try {
+            chunk.start();
+            h.assertTrue(working.await(10, TimeUnit.SECONDS), "no style was worked out");
+            leaving.start();
+            leaving.join(5000);
+            h.assertFalse(leaving.isAlive(), "leaving waits for a chunk that is being made");
+        } finally {
+            left.countDown();
+            chunk.join(5000);
+        }
         h.succeed();
     }
 

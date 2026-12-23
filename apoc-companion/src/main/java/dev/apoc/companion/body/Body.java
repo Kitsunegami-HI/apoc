@@ -9,6 +9,7 @@ import dev.apoc.companion.brain.Job;
 import dev.apoc.companion.brain.Leader;
 import dev.apoc.companion.brain.SquadBrain;
 import dev.apoc.companion.brain.SquadBrains;
+import dev.apoc.companion.brain.Terrain;
 import dev.apoc.lib.service.MedicalApi;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -25,8 +26,8 @@ import net.minecraft.world.phys.Vec3;
  * about ({@link Job}); her body picks the exact spot ({@link Spots}), goes there at her player's pace (creeping as he
  * sneaks, running as he sprints, running when far behind or sent), then stands as the job wants: facing her side and
  * watching it, crouched in a ring, at rest (sitting or lying where it is safe), and so on. Her gun is down when nothing
- * threatens or a friend is before her, ready otherwise. She never teleports: with no way there she waits and tries again,
- * and tells the brain if she cannot get there at all. Out of an aiming player's line of fire she moves at once.
+ * threatens or a friend is before her, ready otherwise. Distant followers may rejoin a peaceful owner. Otherwise she retries a failed path
+ * and reports unreachable assignments. Out of an aiming player's line of fire she moves at once.
  *
  * <p>Her paces are speeds a player has (blocks a tick), turned into her navigation's speed modifier ({@link #modifier}):
  * a mob's speed on the ground goes with the square of the modifier, a player's with his own speed, so that the old
@@ -43,6 +44,8 @@ public final class Body {
     static final double ARRIVE = 0.6, SETTLE = 0.3, NEAR_ENOUGH = 1.25;
     /** Further than this from her spot she runs, whatever else (blocks); further than this from her place, she may run. */
     static final double CATCH_UP = 12, WELL_BEHIND = 6;
+    /** This far from her place in his formation (level with the ground) she has been left behind. */
+    static final double LEFT_BEHIND = 16;
     /**
      * How far a mob goes in a tick on level ground once up to speed, over the square of its speed (its movement speed
      * times its navigation's modifier, counted twice: as the input and as the push), from vanilla's friction (0.6 × 0.91)
@@ -90,6 +93,7 @@ public final class Body {
     private @Nullable Job job;
     private @Nullable BlockPos spot, escape, pathedTo;
     private @Nullable Vec3 pickedFor;
+    private long nextRejoin;
     private long escapeAt = Long.MIN_VALUE / 2;
     private long pickedAt = Long.MIN_VALUE / 2, retryAt, arrivedAt = -1, pathAt = Long.MIN_VALUE / 2;
     private int fails, helpStuck;
@@ -256,6 +260,19 @@ public final class Body {
         boolean resting = j.kind() == Job.Kind.FORMATION && j.halt() == Halt.REST && a != null && a.rest() != SquadBrain.Rest.WATCH;
         if (!resting && (lying || her.stance() == Doing.Stance.SIT)) getUp();
 
+        if (j.kind() == Job.Kind.FORMATION && brain != null && now >= nextRejoin
+                && her.getOwner() instanceof ServerPlayer owner && her.distanceToSqr(owner) >= CatchUp.REJOIN_SQR) {
+            nextRejoin = now + SquadBrain.EVERY;
+            if (CatchUp.returnToOwner(her, brain, j)) {
+                spot = escape = pathedTo = null;
+                placeWas = pickedFor = anchorWas = null;
+                pickedAt = pathAt = Long.MIN_VALUE / 2;
+                arrivedAt = -1;
+                retryAt = fails = 0;
+                why = "rejoined owner";
+                return;
+            }
+        }
         // Out of a player's line of fire first, the nearest way out: at once, running, if he aims.
         ServerPlayer inLine = brain == null ? null : Spots.inLineOfFire(her, brain, false);
         boolean aimedAt = inLine != null && Aiming.aiming(inLine);
@@ -277,7 +294,8 @@ public final class Body {
         }
         // He has turned back (goes against the way his formation faces, which turns after him a round at a time): the
         // places swing round him through where he is going. She stays where she is, out of his way, until they are round.
-        if (j.kind() == Job.Kind.FORMATION && leader != null && leader.onTheMove() && leader.going().dot(leader.travel()) < 0) {
+        if (j.kind() == Job.Kind.FORMATION && leader != null && leader.onTheMove() && leader.going().dot(leader.travel()) < 0
+                && flat(her.position(), j.anchor()) < LEFT_BEHIND) {
             her.getNavigation().stop();
             why = "he turned back";
             lookOnTheWay(j, now);
@@ -290,6 +308,12 @@ public final class Body {
         placeSpeed = !following ? 0 : placeWas == null ? leader.speed() : placeSpeed * 0.5 + flat(place, placeWas) * 0.5;
         placeWas = following ? place : null;
         Vec3 ahead = following ? place.add(leader.travel().scale(leader.speed() * LEAD)) : place;
+        // Prefer the player's route to a distant flank after a failed path or a large separation.
+        if (j.kind() == Job.Kind.FORMATION && leader != null && leader.at() != null
+                && flat(her.position(), place) >= LEFT_BEHIND && flat(her.position(), leader.at()) >= 12) {
+            Vec3 via = fails > 0 || flat(her.position(), leader.at()) >= 32 ? leader.waypoint(her.position(), this::footing) : null;
+            ahead = via != null ? via : leader.at().lerp(place, .35);
+        }
         String bad = spot == null || brain == null ? null : Spots.why(her, brain, Vec3.atBottomCenterOf(spot), tight(j) ? Spots.TIGHT : Spots.APART);
         boolean moved = pickedFor == null || flat(pickedFor, ahead) > 1.0;
         // Following him, she is never to get to her spot and stop: nearly there, a spot further on.
@@ -369,6 +393,13 @@ public final class Body {
         if (brain != null) brain.board().claim(her.getUUID(), Vec3.atBottomCenterOf(found));
     }
 
+    /** Whether there is somewhere to stand at {@code p}, a point he went through, or right beside it. */
+    private boolean footing(Vec3 p) {
+        BlockPos at = BlockPos.containing(p);
+        for (BlockPos by : BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 1, 1))) if (Terrain.standable(her, by)) return true;
+        return false;
+    }
+
     private void go(Vec3 to, double speed, long now) {
         // No way is made from the air (put there, or falling): first she lands.
         if (now < retryAt || !her.onGround() && !her.isInWater()) return;
@@ -382,8 +413,14 @@ public final class Body {
             boolean none = path == null || !path.canReach() && (path.getEndNode() == null
                     || path.getEndNode().distanceTo(target) > 1.5F && path.getEndNode().distanceTo(target) >= Math.sqrt(her.blockPosition().distSqr(target)) - 1);
             if (none) {
-                retryAt = now + (job != null && job.urgent() ? NO_PATH / 4 : NO_PATH);
-                if (++fails >= TRIES && job != null) {
+                boolean follow = job != null && job.kind() == Job.Kind.FORMATION;
+                // Following him on the move, or left behind, she never gives him up. He standing and she near, a place she cannot
+                // get to is not hers for a while.
+                boolean goesOn = follow && (!job.halt().halted() || flat(her.position(), job.anchor()) >= LEFT_BEHIND);
+                retryAt = now + (follow && !job.halt().halted() || job != null && job.urgent() ? NO_PATH / 4 : NO_PATH);
+                if (follow) pickedAt = Long.MIN_VALUE / 2;
+                fails = Math.min(TRIES, fails + 1);
+                if (fails >= TRIES && job != null && !goesOn) {
                     SquadBrains.unreachable(her, job);
                     fails = 0;
                 }
@@ -432,6 +469,14 @@ public final class Body {
      * she is well behind. Else at a stroll (creeping as he sneaks), jogging when well off her spot.
      */
     private double pace(@Nullable Leader leader, boolean following, Vec3 place, double d, boolean hurry) {
+        double lag = flat(her.position(), place);
+        if (job != null && job.kind() == Job.Kind.FORMATION && leader != null && lag > 4
+                && (hurry || lag > WELL_BEHIND || following && leader.sprinting())) {
+            double cap = CatchUp.pace(leader.speed(), lag);
+            if (hurry || lag >= 12) return cap;
+            if (!leader.sneaking() && following && leader.travel().dot(place.subtract(her.position())) > 0)
+                return Math.min(cap, placeSpeed + GAIN * lag);
+        }
         if (hurry) return run(leader);
         boolean sneaks = leader != null && leader.sneaking();
         if (!following) return sneaks ? CREEP_PACE : d > WELL_BEHIND ? JOG_PACE : STROLL_PACE;
@@ -443,7 +488,7 @@ public final class Body {
 
     /**
      * Her run (blocks a tick): a little faster than he sprints, or than he goes now if that is faster (sprinting and
-     * jumping, up to that), so that she is never left further behind: she does not teleport.
+     * jumping, up to that). A distant formation slot gets more headroom in CatchUp.
      */
     private static double run(@Nullable Leader leader) {
         return leader == null ? RUN_PACE : Mth.clamp(leader.speed(), SPRINTING, SPRINT_JUMPING) * 1.05;

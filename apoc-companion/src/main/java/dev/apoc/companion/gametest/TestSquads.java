@@ -21,7 +21,7 @@ import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
  */
 @EventBusSubscriber(modid = ApocCompanion.MODID, bus = EventBusSubscriber.Bus.MOD)
 public final class TestSquads implements SquadView {
-    /** As raid's {@code maxSquadSize} by default. */
+    /** Deliberately use a four-place squad for boundary tests. */
     static final int CAP = 4;
 
     private TestSquads() {}

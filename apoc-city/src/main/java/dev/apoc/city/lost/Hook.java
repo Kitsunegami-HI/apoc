@@ -68,6 +68,9 @@ public enum Hook {
     CHOICE("corner houses stand in the middle of a row, tall ones in lanes, and houses beside their like",
             new Into(BuildingInfo.class, "BuildingInfoMixin", t -> t.getDeclaredMethod("computeChunkCharacteristics", ChunkCoord.class, IDimensionInfo.class)),
             new Into(MultiChunk.class, "MultiChunkMixin", t -> t.getDeclaredMethod("canPlaceBuilding", ChunkCoord.class, IDimensionInfo.class, LostCityProfile.class, CityStyle.class, MultiBuilding.class, int.class, int.class, int.class, int.class))),
+    /** A world can be left while its towns are being made. */
+    LEAVE("the game may hang as a world is left while its towns are being made",
+            new Into(City.class, "CityMixin", t -> t.getDeclaredMethod("cleanCache"))),
     /** Buildings face the street ({@link Fronts}). */
     FRONTS("buildings do not turn to the street",
             new Into(BuildingInfo.class, "BuildingInfoMixin", t -> t.getDeclaredMethod("computeChunkCharacteristics", ChunkCoord.class, IDimensionInfo.class))),

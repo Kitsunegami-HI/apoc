@@ -3,7 +3,7 @@
 Layout (X=0..159, Y=-7..30, Z=0..159 -> 5x5 grid of 32x38x32 tiles, root_tile=(2,0,2), start_ground_level=7):
   - Sector 1 (Z=0..29): North customs perimeter wall, NW & NE watchtowers, West Boat & Vehicle Maintenance Garage
       (dry fishing_skiff_wreck + forklift), 4-Lane Customs Toll Canopy, Weighbridge & Office, East Security Gatehouse
-      & Barracks, Quarantine Bio-Inspection Canopy, and Bunded Twin Fuel Silos with upper catwalk.
+      & Barracks, Quarantine Bio-Inspection Canopy, and Bunded Twin Fuel Silos with a stair to their tops.
   - Sector 2 (Y=-6..-1, walk=-5): B1 Underground Port Utility, Electrical Substation & Smuggler Tunnel linking 4 stairwells
       (West Customs, Central Substation Blockhouse, East Bonded Warehouse, South Seawall Pump Room).
   - Sector 3 (X=4..29, Z=34..86): West 4-Story International Customs & Port Authority Tower + South 2-Story X-Ray Annex,
@@ -22,6 +22,9 @@ Layout (X=0..159, Y=-7..30, Z=0..159 -> 5x5 grid of 32x38x32 tiles, root_tile=(2
       2 dry gangways, CF Transport Ship / 运输船 multi-lane container arena with angled center stacks, walk-through
       tunnels, overhead plank bridges, bow/stern sniper balconies, 4 under-deck flank stairs, Forward/Midship Cargo Holds
       & Engine Room, 4-Deck Aft Superstructure, red/black funnel & bridge wings).
+
+This file raises the shells: ground, walls, floors, stairs, containers, cranes, vaults. What stands in the rooms, the facades and the
+searched containers of most rooms are in port_rooms.py.
 """
 from __future__ import annotations
 
@@ -30,7 +33,8 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from jigsaw_writer import VoxelWorld, export_jigsaw_tiles  # noqa: E402
-from nbt_writer import loot_marks  # noqa: E402
+from nbt_writer import OPP, loot_marks, tall_machine  # noqa: E402
+from port_rooms import furnish  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 STRUCT_DIR = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/structure/container_port"
@@ -100,22 +104,10 @@ def _container(w: VoxelWorld, x0: int, y0: int, z0: int, x1: int, y1: int, z1: i
     if door_side is not None:
         w.clear_air(x0 + 1, y0 + 1, z0 + 1, x1 - 1, y1 - 1, z1 - 1)
         ym = y0 + 1
-        if door_side == "east":
-            zm = (z0 + z1) // 2
-            w.place_door(x1, ym, zm, "apoc_facility:shipping_container_door", "east", hinge="right")
-            w.place_door(x1, ym, zm + 1, "apoc_facility:shipping_container_door", "east", hinge="left")
-        elif door_side == "west":
-            zm = (z0 + z1) // 2
-            w.place_door(x0, ym, zm, "apoc_facility:shipping_container_door", "west", hinge="left")
-            w.place_door(x0, ym, zm + 1, "apoc_facility:shipping_container_door", "west", hinge="right")
-        elif door_side == "south":
-            xm = (x0 + x1) // 2
-            w.place_door(xm, ym, z1, "apoc_facility:shipping_container_door", "south", hinge="left")
-            w.place_door(xm + 1, ym, z1, "apoc_facility:shipping_container_door", "south", hinge="right")
-        elif door_side == "north":
-            xm = (x0 + x1) // 2
-            w.place_door(xm, ym, z0, "apoc_facility:shipping_container_door", "north", hinge="right")
-            w.place_door(xm + 1, ym, z0, "apoc_facility:shipping_container_door", "north", hinge="left")
+        # Two leaves in the middle of that side, flush with it, their lock bars outside, hung from its ends
+        xm, zm = (x0 + x1) // 2, (z0 + z1) // 2
+        x, z = {"east": (x1, zm + 1), "west": (x0, zm), "south": (xm, z1), "north": (xm + 1, z0)}[door_side]
+        w.place_double_swing_door(x, ym, z, OPP[door_side], "apoc_facility:shipping_container_door")
 
 
 def _tunnel_container(w: VoxelWorld, x0: int, y0: int, z0: int, x1: int, y1: int, z1: int,
@@ -193,14 +185,13 @@ def _watchtower(w: VoxelWorld, x0: int, z0: int, facing: str, stair_side: str) -
         w.set(x1, 10, z, "apoc_facility:catwalk_railing", {"facing": "west"})
     w.set(x0 + 3, 12, z0 + 3, "apoc_facility:industrial_lamp", {"facing": "south", "state": "on"})
     w.set(x0 + 3, 14, z0 + 3, "apoc_facility:searchlight", {"facing": facing, "state": "on"})
-    w.set(x0 + 2, 10, z0 + 2, "apoc_facility:equipment_crate", {"facing": "south"}, loot_marks(base=24))
-    w.set(x0 + 5, 10, z0 + 2, "apoc_facility:ammo_crate", {"facing": "south"}, loot_marks(base=24))
     # Exterior stair hugging the open perimeter corridor (Z=z0+2..z0+3) clear of south buildings
     for step in range(9):
         sy = 1 + step
         sx = (x1 + 9 - step) if stair_side == "east" else (x0 - 9 + step)
         w.fill(sx, 1, z0 + 2, sx, sy, z0 + 3, "apoc_facility:gantry_steel_truss")
-        w.fill(sx, sy, z0 + 2, sx, sy, z0 + 3, "apoc_facility:quay_concrete")
+        w.fill(sx, sy, z0 + 2, sx, sy, z0 + 3, "apoc_facility:steel_stairs",
+               {"facing": "west" if stair_side == "east" else "east", "half": "bottom", "shape": "straight"})
         w.clear_air(sx, sy + 1, z0 + 2, sx, sy + 3, z0 + 3)
     gate_x = x1 if stair_side == "east" else x0
     w.clear_air(gate_x, 10, z0 + 2, gate_x, 12, z0 + 3)
@@ -210,8 +201,8 @@ def _sts_gantry_crane(w: VoxelWorld, x0: int, z_back: int, z_front: int, boom_se
     """Structurally complete, zero-floating-block STS container gantry crane rising to Y=27."""
     x1 = x0 + 14  # 15 wide: legs at x0..x0+1 and x1-1..x1
     # Rail bogie beams on quay (Y=2)
-    w.fill(x0, 2, z_back - 1, x0 + 1, 2, z_front + 1, "minecraft:gray_concrete")
-    w.fill(x1 - 1, 2, z_back - 1, x1, 2, z_front + 1, "minecraft:gray_concrete")
+    w.fill(x0, 2, z_back - 1, x0 + 1, 2, z_front + 1, "apoc_facility:mall_cladding_yellow")
+    w.fill(x1 - 1, 2, z_back - 1, x1, 2, z_front + 1, "apoc_facility:mall_cladding_yellow")
     # Four heavy 2x1 orange steel truss legs rising continuously from Y=2 to Y=27
     for lx in (x0, x1 - 1):
         for lz in (z_back, z_front):
@@ -222,7 +213,7 @@ def _sts_gantry_crane(w: VoxelWorld, x0: int, z_back: int, z_front: int, boom_se
     w.fill(x0, 8, z_back, x0 + 1, 8, z_front, "apoc_facility:gantry_steel_truss")
     w.fill(x1 - 1, 8, z_back, x1, 8, z_front, "apoc_facility:gantry_steel_truss")
     # Main machinery deck (Y=15, walk=16) connecting all 4 legs and extending slightly seaward (z_front+2)
-    w.fill(x0, 15, z_back, x1, 15, z_front + 2, "apoc_facility:quay_concrete")
+    w.fill(x0, 15, z_back, x1, 15, z_front + 2, "apoc_facility:deck_plate")
     # Full A-frame top cross-header at Y=27 joining ALL 4 legs seamlessly!
     w.fill(x0, 27, z_back, x1, 27, z_back, "apoc_facility:gantry_steel_truss")
     w.fill(x0, 27, z_front, x1, 27, z_front, "apoc_facility:gantry_steel_truss")
@@ -238,13 +229,13 @@ def _sts_gantry_crane(w: VoxelWorld, x0: int, z_back: int, z_front: int, boom_se
     for cz in range(82, boom_sea_z + 1, 6):
         w.fill(x0 + 5, 15, cz, x0 + 9, 15, cz, "apoc_facility:gantry_steel_truss")
     w.fill(x0 + 5, 15, boom_sea_z, x0 + 9, 15, boom_sea_z, "apoc_facility:gantry_steel_truss")
-    w.fill(x0 + 4, 15, 80, x0 + 10, 17, 83, "minecraft:gray_concrete")
-    # Suspended trolley & 4 continuous iron_bars hoist cables lifting a corrugated container over the ship
+    w.fill(x0 + 4, 15, 80, x0 + 10, 17, 83, "apoc_facility:weathered_concrete")
+    # Suspended trolley & 4 hoist chains lifting a corrugated container over the ship
     tz = boom_sea_z - 8
-    w.fill(x0 + 5, 15, tz - 1, x0 + 9, 15, tz + 1, "minecraft:gray_concrete")
+    w.fill(x0 + 5, 15, tz - 1, x0 + 9, 15, tz + 1, "apoc_facility:deck_plate")
     for hx in (x0 + 5, x0 + 9):
         for hz in (tz - 1, tz + 1):
-            w.fill(hx, 13, hz, hx, 14, hz, "minecraft:iron_bars")
+            w.fill(hx, 13, hz, hx, 14, hz, "minecraft:chain", {"axis": "y"})
     w.fill(x0 + 5, 13, tz - 1, x0 + 9, 13, tz + 1, "apoc_facility:gantry_steel_truss")
     w.fill(x0 + 5, 10, tz - 2, x0 + 9, 12, tz + 2,
            "apoc_facility:shipping_container_yellow" if has_vault else "apoc_facility:shipping_container_green")
@@ -255,9 +246,9 @@ def _sts_gantry_crane(w: VoxelWorld, x0: int, z_back: int, z_front: int, boom_se
         sx = x1 + 14 - step
         sy = 2 + step
         w.fill(sx, 2, z_back + 1, sx, sy, z_back + 1, "apoc_facility:gantry_steel_truss")
-        w.set(sx, sy, z_back + 1, "apoc_facility:quay_concrete")
+        w.set(sx, sy, z_back + 1, "apoc_facility:steel_stairs", {"facing": "west", "half": "bottom", "shape": "straight"})
         w.clear_air(sx, sy + 1, z_back + 1, sx, sy + 3, z_back + 1)
-    w.fill(x1 - 1, 15, z_back + 1, x1 + 1, 15, z_back + 2, "apoc_facility:quay_concrete")
+    w.fill(x1 - 1, 15, z_back + 1, x1, 15, z_back + 2, "apoc_facility:deck_plate")
     w.clear_air(x1 - 1, 16, z_back + 1, x1, 18, z_back + 2)
     if has_vault:
         # Vault #2: industrial_ops elevated machinery vault STRICTLY inside tile (1,0,3) (X=38..46, Z=96..103)
@@ -268,22 +259,12 @@ def _sts_gantry_crane(w: VoxelWorld, x0: int, z_back: int, z_front: int, boom_se
         w.clear_air(45, 16, 99, 45, 17, 99)
         w.place_reader(47, 17, 100, "east", ["apoc_facility:industrial_ops"])
         w.set(44, 17, 100, "apoc_facility:emergency_exit_button", {"facing": "west"})
-        w.set(42, 19, 99, "apoc_facility:industrial_lamp", {"facing": "south", "state": "on"})
-        w.set(40, 16, 98, "apoc_facility:industrial_toolbox", {"facing": "south"},
-              loot_marks(base=28, lock="apoc_facility:industrial_ops"))
-        w.set(42, 16, 98, "apoc_facility:marine_junction_cabinet", {"facing": "south"},
-              loot_marks(base=30, lock="apoc_facility:industrial_ops"))
-        w.set(40, 16, 101, "apoc_facility:mechanical_parts_crate", {"facing": "north"},
-              loot_marks(base=28, lock="apoc_facility:industrial_ops"))
     else:
-        # Open searchlight operator cab
-        w.fill(x0 + 3, 16, z_back + 2, x0 + 10, 19, z_front, "apoc_facility:gantry_steel_truss")
+        # The driver's cab: a glazed box on the deck, its lamp over the ship
+        w.fill(x0 + 3, 16, z_back + 2, x0 + 10, 19, z_front, "apoc_facility:tank_shell")
         w.clear_air(x0 + 4, 16, z_back + 3, x0 + 9, 18, z_front - 1)
         w.clear_air(x0 + 10, 16, z_back + 4, x0 + 10, 17, z_back + 5)
-        w.set(x0 + 7, 16, z_front, "minecraft:glass_pane")
         w.set(x0 + 7, 16, z_front + 1, "apoc_facility:searchlight", {"facing": "south", "state": "on"})
-        w.set(x0 + 5, 16, z_back + 3, "apoc_facility:industrial_toolbox", {"facing": "east"}, loot_marks(base=24))
-        w.set(x0 + 8, 16, z_back + 3, "apoc_facility:marine_junction_cabinet", {"facing": "west"}, loot_marks(base=24))
 
 
 def build_container_port() -> VoxelWorld:
@@ -297,16 +278,16 @@ def build_container_port() -> VoxelWorld:
     for z in range(2, 88, 4):
         w.set(33, 0, z, "apoc_facility:asphalt_yellow_line")
         w.set(121, 0, z, "apoc_facility:asphalt_yellow_line")
-    # Concrete perimeter customs wall with iron_bars crest (4 highway lanes open at X=64..95)
+    # Concrete perimeter customs wall with a crest of mesh fence (4 highway lanes open at X=64..95)
     for x in range(1, 159):
         if not (64 <= x <= 95):
             w.fill(x, 1, 1, x, 3, 1, "apoc_facility:weathered_concrete")
-            w.set(x, 4, 1, "minecraft:iron_bars")
+            w.set(x, 4, 1, "apoc_facility:wire_mesh_fence")
     for z in range(1, 90):
         w.fill(1, 1, z, 1, 3, z, "apoc_facility:weathered_concrete")
-        w.set(1, 4, z, "minecraft:iron_bars")
+        w.set(1, 4, z, "apoc_facility:wire_mesh_fence")
         w.fill(158, 1, z, 158, 3, z, "apoc_facility:weathered_concrete")
-        w.set(158, 4, z, "minecraft:iron_bars")
+        w.set(158, 4, z, "apoc_facility:wire_mesh_fence")
 
     # ========================================================================
     # SECTOR 1: North Perimeter, Watchtowers, Garage, Customs Toll, Weighbridge & Fuel Farm
@@ -320,24 +301,12 @@ def build_container_port() -> VoxelWorld:
     w.clear_air(7, 1, 14, 28, 6, 28)
     for tx in (12, 18, 24):
         w.fill(tx, 6, 14, tx, 6, 28, "apoc_facility:gantry_steel_truss")
-    w.set(15, 6, 21, "apoc_facility:industrial_lamp", {"facing": "south", "state": "on"})
-    w.set(22, 6, 21, "apoc_facility:industrial_lamp", {"facing": "south", "state": "on"})
     w.clear_air(29, 1, 16, 29, 4, 20)
     w.clear_air(29, 1, 23, 29, 4, 26)
     w.set(30, 5, 18, "apoc_facility:port_wayfinding_sign", {"facing": "east", "symbol": "cargo"})
-    # Dry fishing skiff on wooden repair cradle + forklift
-    w.fill(10, 1, 16, 13, 1, 16, "apoc_facility:pier_timber_planks")
-    w.fill(10, 1, 20, 13, 1, 20, "apoc_facility:pier_timber_planks")
-    w.place_fishing_skiff_wreck(11, 2, 19, "north", waterlogged=False)
-    w.place_forklift_wreck(22, 1, 22, "west")
-    w.set(8, 1, 27, "apoc_facility:industrial_toolbox", {"facing": "east"}, loot_marks(base=20))
-    w.set(10, 1, 27, "apoc_facility:mechanical_parts_crate", {"facing": "north"}, loot_marks(base=20))
-    w.set(12, 1, 27, "apoc_facility:cargo_rack", {"facing": "north", "condition": "stocked"}, loot_marks(base=18))
-    w.set(14, 1, 27, "apoc_facility:marine_junction_cabinet", {"facing": "north"}, loot_marks(base=20))
-    w.set(8, 1, 14, "apoc_facility:crew_locker", {"facing": "south"}, loot_marks(base=18))
 
     # Central 4-Lane Customs Toll Canopy (X=64..95, Z=8..15, tile 2,0,0)
-    for px in (65, 73, 81, 89, 95):
+    for px in (65, 71, 80, 89, 95):  # clear of the booths' doors
         w.fill(px, 1, 9, px, 4, 9, "apoc_facility:quay_concrete")
         w.fill(px, 1, 14, px, 4, 14, "apoc_facility:quay_concrete")
     w.fill(64, 5, 9, 95, 5, 14, "apoc_facility:quay_concrete")
@@ -352,57 +321,34 @@ def build_container_port() -> VoxelWorld:
     for bx in (72, 84):
         w.fill(bx, 1, 10, bx + 3, 4, 13, "apoc_facility:quay_concrete")
         w.clear_air(bx + 1, 1, 11, bx + 2, 3, 12)
-        w.set(bx, 2, 11, "minecraft:glass_pane")
-        w.set(bx + 3, 2, 11, "minecraft:glass_pane")
         w.place_door(bx + 1, 1, 13, "apoc_facility:heavy_bunker_door", "south")
-        w.set(bx + 2, 1, 11, "apoc_facility:customs_file_cabinet", {"facing": "south"}, loot_marks(base=18))
         w.set(bx + 1, 3, 9, "apoc_facility:port_wayfinding_sign", {"facing": "north", "symbol": "customs"})
-    w.place_box_truck_wreck(78, 1, 22, "south")
     w.place_sedan_wreck(68, 1, 22, "south")
     w.place_ambulance(90, 1, 22, "south")
 
     # Truck Weighbridge & Weigh-Station Office (X=44..60, Z=14..26, tile 1,0,0)
-    w.fill(44, 0, 14, 58, 0, 18, "apoc_facility:reinforced_floor_plate")
     w.fill(46, 1, 20, 58, 5, 26, "apoc_facility:weathered_concrete")
     w.clear_air(47, 1, 21, 57, 4, 25)
     w.place_door(52, 1, 20, "apoc_facility:heavy_bunker_door", "north")
-    w.set(49, 2, 20, "minecraft:glass_pane")
-    w.set(55, 2, 20, "minecraft:glass_pane")
-    w.set(52, 4, 23, "apoc_facility:industrial_lamp", {"facing": "south", "state": "on"})
-    w.set(48, 1, 24, "apoc_facility:customs_file_cabinet", {"facing": "north"}, loot_marks(base=20))
-    w.set(56, 1, 24, "apoc_facility:industrial_toolbox", {"facing": "north"}, loot_marks(base=18))
+    w.place_box_truck_wreck(54, 1, 15, "east")
 
     # East Security Gatehouse, Barracks & Quarantine Bio-Inspection Canopy (X=100..124, Z=12..26, tile 3,0,0)
     w.fill(104, 1, 12, 122, 5, 25, "apoc_facility:weathered_concrete")
     w.clear_air(105, 1, 13, 121, 4, 24)
     w.place_door(104, 1, 18, "apoc_facility:heavy_bunker_door", "west")
     w.place_door(113, 1, 25, "apoc_facility:heavy_bunker_door", "south")
-    w.set(112, 4, 18, "apoc_facility:industrial_lamp", {"facing": "south", "state": "on"})
-    w.set(118, 1, 14, "apoc_facility:crew_locker", {"facing": "west"}, loot_marks(base=20))
-    w.set(120, 1, 14, "apoc_facility:crew_locker", {"facing": "west"}, loot_marks(base=20))
-    w.set(118, 1, 22, "apoc_facility:ration_box", {"facing": "north"}, loot_marks(base=18))
-    w.set(106, 1, 14, "apoc_facility:first_aid_kit", {"facing": "east"}, loot_marks(base=20))
-    w.set(106, 1, 22, "apoc_facility:equipment_crate", {"facing": "east"}, loot_marks(base=24))
     # Quarantine bio-inspection tent strip west of barracks (X=97..102, Z=14..24)
     for cz in (14, 24):
         w.fill(97, 1, cz, 97, 4, cz, "apoc_facility:gantry_steel_truss")
         w.fill(102, 1, cz, 102, 4, cz, "apoc_facility:gantry_steel_truss")
-    w.fill(97, 4, 14, 102, 4, 24, "apoc_facility:quarantine_tarp", {"facing": "south", "open": "false"})
-    w.set(99, 1, 19, "apoc_facility:decon_shower_gantry", {"facing": "south"})
 
     # Bunded Twin Cylindrical Fuel Silos (X=131..154, Z=13..29, tile 4,0,0) with upper connecting catwalk & stair
     for fx0 in (133, 145):
-        w.fill(fx0, 1, 17, fx0 + 7, 10, 24, "minecraft:light_gray_concrete")
-        w.fill(fx0 + 1, 1, 16, fx0 + 6, 10, 25, "minecraft:light_gray_concrete")
+        w.fill(fx0, 1, 17, fx0 + 7, 10, 24, "apoc_facility:tank_shell")
+        w.fill(fx0 + 1, 1, 16, fx0 + 6, 10, 25, "apoc_facility:tank_shell")
         w.fill(fx0, 4, 17, fx0 + 7, 4, 24, "apoc_facility:shipping_container_yellow")
         w.fill(fx0, 8, 17, fx0 + 7, 8, 24, "apoc_facility:shipping_container_red")
     w.fill(140, 10, 19, 145, 10, 22, "apoc_facility:quay_concrete")
-    w.set(142, 11, 19, "apoc_facility:catwalk_railing", {"facing": "south"})
-    w.set(142, 11, 22, "apoc_facility:catwalk_railing", {"facing": "north"})
-    w.set(136, 11, 20, "apoc_facility:fuel_pipe_manifold", {"facing": "south"})
-    w.set(148, 11, 20, "apoc_facility:fuel_pipe_manifold", {"facing": "south"})
-    w.set(136, 1, 27, "apoc_facility:fuel_pipe_manifold", {"facing": "south"})
-    w.set(148, 1, 27, "apoc_facility:fuel_pipe_manifold", {"facing": "south"})
     _mast(w, 36, 1, 12, 9, "east")
     _mast(w, 124, 1, 10, 9, "west")
 
@@ -436,20 +382,12 @@ def build_container_port() -> VoxelWorld:
     w.fill(52, -6, 41, 62, -6, 49, "apoc_facility:quay_concrete")
     w.clear_air(56, -5, 49, 58, -3, 50)
     w.set(57, -2, 44, "apoc_facility:industrial_lamp", {"facing": "south", "state": "on"})
-    w.set(54, -5, 42, "apoc_facility:field_generator", {"facing": "south", "state": "on"})
-    w.set(60, -5, 42, "apoc_facility:marine_junction_cabinet", {"facing": "south"}, loot_marks(base=26))
-    w.set(53, -5, 46, "apoc_facility:industrial_toolbox", {"facing": "east"}, loot_marks(base=24))
-    w.set(61, -5, 46, "apoc_facility:mechanical_parts_crate", {"facing": "west"}, loot_marks(base=24))
     # B1 Smuggler Contraband Stash Room (X=100..112, Z=41..49)
     w.fill(99, -6, 40, 113, -1, 49, "apoc_facility:bunker_dado_concrete")
     w.clear_air(100, -5, 41, 112, -2, 49)
     w.fill(100, -6, 41, 112, -6, 49, "apoc_facility:quay_concrete")
     w.clear_air(105, -5, 49, 107, -3, 50)
     w.set(106, -2, 44, "apoc_facility:industrial_lamp", {"facing": "south", "state": "on"})
-    w.set(101, -5, 42, "apoc_facility:contraband_case", {"facing": "south"}, loot_marks(base=30))
-    w.set(103, -5, 42, "apoc_facility:contraband_case", {"facing": "south"}, loot_marks(base=30))
-    w.set(110, -5, 42, "apoc_facility:shipping_crate", {"facing": "south"}, loot_marks(base=26))
-    w.set(111, -5, 46, "apoc_facility:export_supply_pallet", {"facing": "west"}, loot_marks(base=26))
 
     # 4 B1 <-> 1F Stairwells (6 steps climbing south from Y=-5 to Y=0)
     for sx0, sz0 in ((22, 54), (76, 54), (134, 54), (82, 82)):
@@ -481,12 +419,8 @@ def build_container_port() -> VoxelWorld:
         for z in range(34, 63):
             w.set(4, y_trim, z, "apoc_facility:shipping_container_blue")
             w.set(29, y_trim, z, "apoc_facility:shipping_container_blue")
-    for fy in (2, 3, 7, 8, 12, 13):
-        for x in (8, 9, 10, 11, 21, 22, 23):
-            w.set(x, fy, 34, "apoc_facility:mall_storefront_glass")
     w.clear_air(15, 1, 34, 18, 3, 34)
     w.clear_air(29, 1, 46, 29, 3, 49)
-    w.set(16, 4, 33, "apoc_facility:port_wayfinding_sign", {"facing": "north", "symbol": "customs"})
     # Enclosed skyway joining Customs Tower (Z=62) <-> South X-Ray Annex (Z=65) at 1F & 2F
     w.fill(12, 0, 62, 20, 9, 65, "apoc_facility:weathered_concrete")
     w.clear_air(13, 1, 62, 19, 4, 65)
@@ -506,14 +440,6 @@ def build_container_port() -> VoxelWorld:
         for lz in (72, 80):
             w.set(lx, 4, lz, "apoc_facility:industrial_lamp", {"facing": "south", "state": "on"})
             w.set(lx, 8, lz, "apoc_facility:industrial_lamp", {"facing": "south", "state": "on"})
-    w.set(7, 1, 74, "apoc_facility:shipping_crate", {"facing": "east"}, loot_marks(base=22))
-    w.set(7, 1, 76, "apoc_facility:export_supply_pallet", {"facing": "east"}, loot_marks(base=22))
-    w.set(7, 1, 78, "apoc_facility:contraband_case", {"facing": "east"}, loot_marks(base=26))
-    w.set(25, 1, 70, "apoc_facility:customs_file_cabinet", {"facing": "west"}, loot_marks(base=22))
-    w.set(25, 1, 72, "apoc_facility:customs_file_cabinet", {"facing": "west"}, loot_marks(base=22))
-    w.set(25, 6, 72, "apoc_facility:crew_locker", {"facing": "west"}, loot_marks(base=22))
-    w.set(25, 6, 76, "apoc_facility:cargo_rack", {"facing": "west", "condition": "stocked"}, loot_marks(base=22))
-    w.set(8, 6, 78, "apoc_facility:industrial_toolbox", {"facing": "east"}, loot_marks(base=22))
 
     # Customs Tower Stairwells (interior main + exterior west fire-escape)
     for step in range(5):
@@ -544,47 +470,17 @@ def build_container_port() -> VoxelWorld:
     for step in range(5):
         sy, sz = 1 + step, 40 + step
         w.fill(2, 1, sz, 3, sy, sz, "apoc_facility:gantry_steel_truss")
-        w.fill(2, sy, sz, 3, sy, sz, "apoc_facility:quay_concrete")
+        w.fill(2, sy, sz, 3, sy, sz, "apoc_facility:steel_stairs",
+               {"facing": "south", "half": "bottom", "shape": "straight"})
         w.clear_air(2, sy + 1, sz, 3, sy + 3, sz)
     w.fill(2, 5, 45, 4, 5, 46, "apoc_facility:quay_concrete")
     w.clear_air(4, 6, 45, 4, 8, 46)
 
-    # Customs 1F Hall containers (10)
-    for lx in (10, 20):
-        for lz in (40, 52):
-            w.set(lx, 4, lz, "apoc_facility:industrial_lamp", {"facing": "south", "state": "on"})
-    w.fill(6, 1, 41, 14, 1, 41, "apoc_facility:reception_counter", {"facing": "north"})
-    for cx in (6, 8, 10, 12):
-        w.set(cx, 1, 36, "apoc_facility:customs_file_cabinet", {"facing": "south"}, loot_marks(base=18))
-    w.set(6, 1, 52, "apoc_facility:crew_locker", {"facing": "east"}, loot_marks(base=18))
-    w.set(6, 1, 54, "apoc_facility:crew_locker", {"facing": "east"}, loot_marks(base=18))
-    w.set(6, 1, 58, "apoc_facility:contraband_case", {"facing": "north"}, loot_marks(base=22))
-    w.set(8, 1, 58, "apoc_facility:contraband_case", {"facing": "north"}, loot_marks(base=22))
-    w.set(16, 1, 58, "apoc_facility:cargo_rack", {"facing": "north", "condition": "stocked"}, loot_marks(base=18))
-    w.set(18, 1, 58, "apoc_facility:shipping_crate", {"facing": "north"}, loot_marks(base=20))
-
-    # Customs 2F Dispatch, Server Room & Port Infirmary
-    for lx in (10, 20):
-        for lz in (40, 52):
-            w.set(lx, 9, lz, "apoc_facility:industrial_lamp", {"facing": "south", "state": "on"})
-    w.fill(5, 6, 48, 18, 9, 48, "apoc_facility:weathered_concrete")
+    # 2F: the wall between dispatch and infirmary
+    w.fill(5, 6, 48, 18, 9, 48, "apoc_facility:town_plaster_white")
     w.clear_air(14, 6, 48, 16, 8, 48)
-    for sx in (6, 8, 10):
-        w.set(sx, 6, 36, "apoc_facility:server_rack", {"facing": "south"})
-    w.set(13, 6, 36, "apoc_facility:customs_file_cabinet", {"facing": "south"}, loot_marks(base=22))
-    w.set(15, 6, 36, "apoc_facility:customs_file_cabinet", {"facing": "south"}, loot_marks(base=22))
-    w.set(6, 6, 40, "apoc_facility:marine_junction_cabinet", {"facing": "east"}, loot_marks(base=20))
-    w.set(6, 6, 42, "apoc_facility:marine_junction_cabinet", {"facing": "east"}, loot_marks(base=20))
-    w.set(18, 6, 36, "apoc_facility:crew_locker", {"facing": "south"}, loot_marks(base=20))
-    w.set(20, 6, 36, "apoc_facility:crew_locker", {"facing": "south"}, loot_marks(base=20))
-    w.set(12, 6, 42, "apoc_facility:radio_station", {"facing": "south"})
-    w.place_military_bed(7, 6, 54, "east")
-    w.set(6, 6, 53, "apoc_facility:vital_monitor", {"facing": "east", "state": "on"})
-    w.set(6, 6, 59, "apoc_facility:medicine_cabinet", {"facing": "north"}, loot_marks(base=22))
-    w.set(8, 6, 59, "apoc_facility:first_aid_kit", {"facing": "north"}, loot_marks(base=22))
-    w.set(10, 6, 59, "apoc_facility:medical_refrigerator", {"facing": "north"}, loot_marks(base=24))
 
-    # Customs 3F Radar Terrace & Vault #1 (industrial_ops, blue card, tile 0,0,1, 4 locked)
+    # Customs 3F & Vault #1 (industrial_ops, blue card, tile 0,0,1, 4 locked)
     w.build_architectural_vault(5, 9, 35, 16, 15, 45)
     w.carve_security_glass_window(15, 12, 39, 16, 12, 41)
     w.carve_security_glass_window(9, 12, 44, 12, 12, 45)
@@ -592,19 +488,6 @@ def build_container_port() -> VoxelWorld:
     w.clear_air(11, 11, 44, 11, 12, 44)
     w.place_reader(12, 12, 46, "south", ["apoc_facility:industrial_ops"])
     w.set(10, 12, 43, "apoc_facility:emergency_exit_button", {"facing": "north"})
-    w.set(10, 13, 40, "apoc_facility:industrial_lamp", {"facing": "south", "state": "on"})
-    w.set(7, 11, 37, "apoc_facility:customs_file_cabinet", {"facing": "south"},
-          loot_marks(base=28, lock="apoc_facility:industrial_ops"))
-    w.set(9, 11, 37, "apoc_facility:industrial_toolbox", {"facing": "south"},
-          loot_marks(base=28, lock="apoc_facility:industrial_ops"))
-    w.set(11, 11, 37, "apoc_facility:mechanical_parts_crate", {"facing": "south"},
-          loot_marks(base=30, lock="apoc_facility:industrial_ops"))
-    w.set(13, 11, 37, "apoc_facility:contraband_case", {"facing": "south"},
-          loot_marks(base=32, lock="apoc_facility:industrial_ops"))
-    w.set(7, 11, 58, "apoc_facility:shipping_crate", {"facing": "north"}, loot_marks(base=24))
-    w.set(10, 11, 58, "apoc_facility:export_supply_pallet", {"facing": "north"}, loot_marks(base=24))
-    w.set(13, 11, 58, "apoc_facility:crew_locker", {"facing": "north"}, loot_marks(base=22))
-    w.set(20, 14, 52, "apoc_facility:industrial_lamp", {"facing": "south", "state": "on"})
 
     # Customs 4F Panoramic Port Master Control Tower — Vault #4 (industrial_director, gold card, tile 0,0,1, 6 jackpot base=50)
     for x in range(4, 30):
@@ -621,23 +504,6 @@ def build_container_port() -> VoxelWorld:
     w.clear_air(14, 16, 47, 14, 17, 47)
     w.place_reader(15, 17, 45, "north", ["apoc_facility:industrial_director"])
     w.set(13, 17, 48, "apoc_facility:emergency_exit_button", {"facing": "south"})
-    w.set(14, 20, 52, "apoc_facility:industrial_lamp", {"facing": "south", "state": "on"})
-    w.set(18, 20, 55, "apoc_facility:industrial_lamp", {"facing": "south", "state": "on"})
-    w.set(11, 20, 55, "apoc_facility:industrial_lamp", {"facing": "south", "state": "on"})
-    w.fill(12, 16, 57, 17, 16, 57, "apoc_facility:rugged_terminal", {"facing": "north"})
-    w.set(9, 16, 49, "apoc_facility:contraband_case", {"facing": "east"},
-          loot_marks(base=50, lock="apoc_facility:industrial_director"))
-    w.set(9, 16, 51, "apoc_facility:contraband_case", {"facing": "east"},
-          loot_marks(base=50, lock="apoc_facility:industrial_director"))
-    w.set(9, 16, 54, "apoc_facility:commercial_safe", {"facing": "east"},
-          loot_marks(base=50, lock="apoc_facility:industrial_director"))
-    w.set(9, 16, 57, "apoc_facility:equipment_crate", {"facing": "east"},
-          loot_marks(base=50, lock="apoc_facility:industrial_director"))
-    w.set(19, 16, 49, "apoc_facility:weapon_case_left", {"facing": "west"},
-          loot_marks(base=50, lock="apoc_facility:industrial_director"))
-    w.set(19, 16, 50, "apoc_facility:weapon_case_right", {"facing": "west"})
-    w.set(19, 16, 57, "apoc_facility:customs_file_cabinet", {"facing": "west"},
-          loot_marks(base=50, lock="apoc_facility:industrial_director"))
     w.set(14, 23, 53, "apoc_facility:comms_antenna", {"facing": "south"})
     w.set(15, 23, 53, "apoc_facility:comms_antenna", {"facing": "south"})
     w.set(22, 22, 61, "apoc_facility:port_warning_strobe", {"facing": "south", "state": "on"})
@@ -699,8 +565,6 @@ def build_container_port() -> VoxelWorld:
     w.clear_air(76, 1, 52, 77, 3, 52)
     w.clear_air(76, 1, 61, 77, 3, 61)
     w.set(74, 4, 56, "apoc_facility:industrial_lamp", {"facing": "south", "state": "on"})
-    w.set(73, 1, 55, "apoc_facility:marine_junction_cabinet", {"facing": "east"}, loot_marks(base=22))
-    w.set(82, 1, 55, "apoc_facility:industrial_toolbox", {"facing": "west"}, loot_marks(base=22))
 
     # Elevated 2F Steel Skybridge Catwalk (X=29..130, Z=48..50, Y=5, walk=6)
     w.clear_air(29, 6, 48, 29, 8, 50)
@@ -816,17 +680,6 @@ def build_container_port() -> VoxelWorld:
     # ========================================================================
     # SECTOR 5: Freight Rail Spur, East High-Bay Bonded Warehouse & Reefer Terminal
     # ========================================================================
-    # Rail spur bed + 2 flatbed railcars carrying corrugated containers (X=123..126, Z=34..84)
-    for z in range(34, 85):
-        w.set(123, 0, z, "minecraft:gravel")
-        w.set(124, 0, z, "minecraft:cobblestone")
-        w.set(125, 0, z, "minecraft:cobblestone")
-        w.set(126, 0, z, "minecraft:gravel")
-    for rz0 in (38, 66):
-        w.fill(123, 1, rz0, 126, 1, rz0 + 11, "minecraft:gray_concrete")
-        _container(w, 123, 2, rz0 + 1, 126, 5, rz0 + 10,
-                   "apoc_facility:shipping_container_blue" if rz0 == 38 else "apoc_facility:shipping_container_red")
-
     # East High-Bay Bonded Warehouse (X=130..155, Z=34..62, tile 4,0,1)
     w.fill(130, 0, 34, 155, 0, 62, "apoc_facility:quay_concrete")
     w.fill(130, 1, 34, 155, 11, 62, "apoc_facility:weathered_concrete")
@@ -834,9 +687,6 @@ def build_container_port() -> VoxelWorld:
     w.clear_air(134, 0, 54, 135, 3, 59)  # B1 stair opening
     for tx in (136, 142, 148):
         w.fill(tx, 10, 35, tx, 10, 61, "apoc_facility:gantry_steel_truss")
-    for lx in (137, 147):
-        for lz in (48, 56):
-            w.set(lx, 10, lz, "apoc_facility:industrial_lamp", {"facing": "south", "state": "on"})
     w.clear_air(130, 1, 47, 130, 4, 51)
     w.clear_air(130, 6, 48, 130, 8, 50)  # Skybridge doorway onto 2F mezzanine!
     w.clear_air(142, 1, 62, 146, 4, 62)
@@ -852,15 +702,6 @@ def build_container_port() -> VoxelWorld:
         if step < 4:
             w.clear_air(138, 5, sz, 139, 5, sz)
         w.clear_air(138, sy + 1, sz, 139, sy + 3, sz)
-    w.set(132, 6, 51, "apoc_facility:customs_file_cabinet", {"facing": "north"}, loot_marks(base=24))
-    # Bonded warehouse floor racks & cold-chain goods (8 unlocked)
-    for z_pos in (42, 44, 52, 54):
-        w.set(131, 1, z_pos, "apoc_facility:cargo_rack", {"facing": "east", "condition": "stocked"}, loot_marks(base=22))
-        w.set(131, 2, z_pos, "apoc_facility:cargo_rack", {"facing": "east", "condition": "empty"})
-    w.set(145, 1, 56, "apoc_facility:hardware_shelf", {"facing": "north", "condition": "stocked"}, loot_marks(base=24))
-    w.set(147, 1, 56, "apoc_facility:electronics_shelf", {"facing": "north", "condition": "stocked"}, loot_marks(base=26))
-    w.set(151, 1, 56, "apoc_facility:pallet_cargo", {"facing": "north"}, loot_marks(base=24))
-    w.set(153, 1, 54, "apoc_facility:display_cooler", {"facing": "west", "state": "on"}, loot_marks(base=24))
 
     # Vault #3: Bonded Seizure Vault (industrial_customs, purple card, tile 4,0,1, 5 locked base=38..42)
     w.build_architectural_vault(141, -1, 35, 154, 6, 46)
@@ -869,26 +710,11 @@ def build_container_port() -> VoxelWorld:
     w.clear_air(142, 1, 38, 142, 2, 38)
     w.place_reader(140, 2, 37, "west", ["apoc_facility:industrial_customs"])
     w.set(143, 2, 37, "apoc_facility:emergency_exit_button", {"facing": "east"})
-    w.set(147, 4, 40, "apoc_facility:industrial_lamp", {"facing": "south", "state": "on"})
-    w.set(150, 1, 37, "apoc_facility:contraband_case", {"facing": "west"},
-          loot_marks(base=40, lock="apoc_facility:industrial_customs"))
-    w.set(150, 1, 39, "apoc_facility:contraband_case", {"facing": "west"},
-          loot_marks(base=42, lock="apoc_facility:industrial_customs"))
-    w.set(150, 1, 41, "apoc_facility:commercial_safe", {"facing": "west"},
-          loot_marks(base=42, lock="apoc_facility:industrial_customs"))
-    w.set(150, 1, 43, "apoc_facility:customs_file_cabinet", {"facing": "west"},
-          loot_marks(base=38, lock="apoc_facility:industrial_customs"))
-    w.set(145, 1, 43, "apoc_facility:export_supply_pallet", {"facing": "north"},
-          loot_marks(base=38, lock="apoc_facility:industrial_customs"))
 
     # SE Cold-Chain Reefer Terminal (X=130..155, Z=66..86, tile 4,0,2)
     w.fill(130, 0, 66, 155, 0, 86, "apoc_facility:quay_concrete")
-    _container(w, 134, 0, 68, 143, 4, 72, "minecraft:white_concrete", "south")
-    w.set(136, 1, 70, "apoc_facility:medical_refrigerator", {"facing": "east"}, loot_marks(base=26))
-    w.set(141, 1, 70, "apoc_facility:display_cooler", {"facing": "west", "state": "on"}, loot_marks(base=24))
-    _container(w, 145, 0, 68, 154, 4, 72, "minecraft:white_concrete", "south")
-    w.set(147, 1, 70, "apoc_facility:export_supply_pallet", {"facing": "east"}, loot_marks(base=24))
-    w.set(152, 1, 70, "apoc_facility:shipping_crate", {"facing": "west"}, loot_marks(base=24))
+    _container(w, 134, 0, 68, 143, 4, 72, "apoc_facility:reefer_wall", "south")
+    _container(w, 145, 0, 68, 154, 4, 72, "apoc_facility:reefer_wall", "south")
     # Overhead steel service gantry spanning reefer units
     for gx in (134, 154):
         w.fill(gx, 1, 67, gx, 6, 67, "apoc_facility:gantry_steel_truss")
@@ -944,17 +770,17 @@ def build_container_port() -> VoxelWorld:
     # SECTOR 7: Moored 116-Block Ocean Container Freighter — CF 运输船 Arena (X=32..147, Z=107..143)
     # ========================================================================
     # Full matching Y=0 red waterline & keel Y=-5 (2 layers of pure water beneath keel!)
-    w.fill(36, -5, 107, 143, -1, 143, "minecraft:gray_concrete")
-    w.fill(36, 0, 107, 143, 0, 143, "minecraft:red_concrete")
-    w.fill(32, 0, 112, 147, 0, 138, "minecraft:red_concrete")
-    w.fill(36, 1, 107, 143, 1, 143, "minecraft:deepslate_bricks")
-    w.fill(32, 1, 112, 147, 1, 138, "minecraft:gray_concrete")
+    w.fill(36, -5, 107, 143, -1, 143, "apoc_facility:mall_cladding_red")
+    w.fill(36, 0, 107, 143, 0, 143, "apoc_facility:mall_cladding_red")
+    w.fill(32, 0, 112, 147, 0, 138, "apoc_facility:mall_cladding_red")
+    w.fill(36, 1, 107, 143, 1, 143, "apoc_facility:deck_plate")
+    w.fill(32, 1, 112, 147, 1, 138, "apoc_facility:deck_plate")
     w.fill(32, 2, 107, 147, 18, 143, "minecraft:air")
     # Hollow below-deck Hold #1, Hold #2 & Aft Engine Room (X=46..124, Y=-4..0, walk=-3)
     w.clear_air(46, -3, 110, 124, 0, 140)
     w.fill(46, -4, 110, 124, -4, 140, "apoc_facility:quay_concrete")
     for bx in (73, 103):
-        w.fill(bx, -3, 110, bx, 0, 140, "minecraft:gray_concrete")
+        w.fill(bx, -3, 110, bx, 0, 140, "apoc_facility:hull_plating")
         w.clear_air(bx, -3, 123, bx, -1, 127)
         # Port & starboard CF under-deck flank tunnel doorways
         w.clear_air(bx, -3, 113, bx, -1, 115)
@@ -967,7 +793,7 @@ def build_container_port() -> VoxelWorld:
                 w.fill(st_x, -4, sz, st_x + 1, sy - 1, sz, "apoc_facility:quay_concrete")
             w.clear_air(st_x, 1, sz, st_x + 1, 1, sz)
             w.clear_air(st_x, sy + 1, sz, st_x + 1, sy + 3, sz)
-            w.fill(st_x, sy, sz, st_x + 1, sy, sz, "apoc_facility:quay_concrete_stairs",
+            w.fill(st_x, sy, sz, st_x + 1, sy, sz, "apoc_facility:steel_stairs",
                    {"facing": "north", "half": "bottom", "shape": "straight"})
     for st_x in (60, 106):
         for step in range(5):
@@ -976,42 +802,33 @@ def build_container_port() -> VoxelWorld:
                 w.fill(st_x, -4, sz, st_x + 1, sy - 1, sz, "apoc_facility:quay_concrete")
             w.clear_air(st_x, 1, sz, st_x + 1, 1, sz)
             w.clear_air(st_x, sy + 1, sz, st_x + 1, sy + 3, sz)
-            w.fill(st_x, sy, sz, st_x + 1, sy, sz, "apoc_facility:quay_concrete_stairs",
+            w.fill(st_x, sy, sz, st_x + 1, sy, sz, "apoc_facility:steel_stairs",
                    {"facing": "south", "half": "bottom", "shape": "straight"})
         w.clear_air(st_x, 2, 141, st_x + 1, 4, 141)
     for lx in (56, 68, 84, 96, 110, 118):
         w.set(lx, 0, 125, "apoc_facility:industrial_lamp", {"facing": "south", "state": "on"})
-    w.set(50, -3, 118, "apoc_facility:shipping_crate", {"facing": "east"}, loot_marks(base=28))
-    w.set(50, -3, 120, "apoc_facility:export_supply_pallet", {"facing": "east"}, loot_marks(base=28))
-    w.set(50, -3, 134, "apoc_facility:contraband_case", {"facing": "north"}, loot_marks(base=32))
-    w.set(82, -3, 134, "apoc_facility:cargo_rack", {"facing": "north", "condition": "stocked"}, loot_marks(base=28))
-    w.set(86, -3, 134, "apoc_facility:export_supply_pallet", {"facing": "north"}, loot_marks(base=28))
-    w.set(114, -3, 116, "apoc_facility:field_generator", {"facing": "west", "state": "on"})
-    w.set(118, -3, 116, "apoc_facility:fuel_pipe_manifold", {"facing": "west"})
-    w.set(112, -3, 134, "apoc_facility:mechanical_parts_crate", {"facing": "north"}, loot_marks(base=28))
-    w.set(116, -3, 134, "apoc_facility:marine_junction_cabinet", {"facing": "north"}, loot_marks(base=28))
-    w.set(120, -3, 134, "apoc_facility:industrial_toolbox", {"facing": "north"}, loot_marks(base=28))
 
     # 3-block high arena side coamings (open at 2 wide gangways X=64..67 and X=116..119)
     for x in range(36, 144):
         if not (64 <= x <= 67 or 116 <= x <= 119):
-            w.fill(x, 2, 107, x, 3, 107, "minecraft:gray_concrete")
+            w.fill(x, 2, 107, x, 3, 107, "apoc_facility:mall_cladding_blue")
             w.set(x, 4, 107, "apoc_facility:shipping_container_roof")
-        w.fill(x, 2, 143, x, 3, 143, "minecraft:gray_concrete")
+        w.fill(x, 2, 143, x, 3, 143, "apoc_facility:mall_cladding_blue")
         w.set(x, 4, 143, "apoc_facility:shipping_container_roof")
     for gx0 in (64, 116):
         w.fill(gx0, 1, 101, gx0 + 3, 1, 107, "apoc_facility:pier_timber_planks")
         w.fill(gx0, 2, 101, gx0 + 3, 5, 107, "minecraft:air")
 
     # West Bow Team Base & Forecastle Sniper Overlook (X=32..56)
-    w.fill(32, 2, 112, 43, 3, 138, "minecraft:gray_concrete")
+    w.fill(32, 2, 112, 43, 3, 138, "apoc_facility:mall_cladding_blue")
+    w.fill(33, 3, 113, 43, 3, 137, "apoc_facility:deck_plate")
     for z in range(113, 138):
         if z not in (116, 117, 125, 133, 134):
             w.set(43, 4, z, "apoc_facility:catwalk_railing", {"facing": "west"})
     for z in (116, 117, 125, 133, 134):
-        w.set(45, 2, z, "apoc_facility:quay_concrete_stairs", {"facing": "west", "half": "bottom", "shape": "straight"})
-        w.set(44, 2, z, "minecraft:gray_concrete")
-        w.set(44, 3, z, "apoc_facility:quay_concrete_stairs", {"facing": "west", "half": "bottom", "shape": "straight"})
+        w.set(45, 2, z, "apoc_facility:steel_stairs", {"facing": "west", "half": "bottom", "shape": "straight"})
+        w.set(44, 2, z, "apoc_facility:deck_plate")
+        w.set(44, 3, z, "apoc_facility:steel_stairs", {"facing": "west", "half": "bottom", "shape": "straight"})
     w.set(36, 4, 125, "apoc_facility:dock_cargo_winch", {"facing": "east"})
     w.set(38, 4, 116, "apoc_facility:coiled_mooring_rope", {"facing": "south"})
     _container(w, 50, 1, 119, 54, 5, 131, "apoc_facility:shipping_container_blue", "west")
@@ -1024,7 +841,7 @@ def build_container_port() -> VoxelWorld:
     for step in range(4):
         sx, sy = 46 + step, 2 + step
         w.fill(sx, 2, 137, sx, sy, 138, "apoc_facility:gantry_steel_truss")
-        w.fill(sx, sy, 137, sx, sy, 138, "apoc_facility:quay_concrete_stairs",
+        w.fill(sx, sy, 137, sx, sy, 138, "apoc_facility:steel_stairs",
                {"facing": "east", "half": "bottom", "shape": "straight"})
         w.clear_air(sx, sy + 1, 137, sx, sy + 3, 138)
     for z in range(136, 141):
@@ -1046,7 +863,7 @@ def build_container_port() -> VoxelWorld:
     for step in range(4):
         sx, sy = 58 + step, 2 + step
         w.fill(sx, 2, 132, sx, sy, 133, "apoc_facility:gantry_steel_truss")
-        w.fill(sx, sy, 132, sx, sy, 133, "apoc_facility:quay_concrete_stairs",
+        w.fill(sx, sy, 132, sx, sy, 133, "apoc_facility:steel_stairs",
                {"facing": "east", "half": "bottom", "shape": "straight"})
         w.clear_air(sx, sy + 1, 132, sx, sy + 3, 133)
     w.fill(62, 5, 132, 64, 5, 133, "apoc_facility:quay_concrete")
@@ -1079,7 +896,7 @@ def build_container_port() -> VoxelWorld:
     for step in range(4):
         sx, sy = 115 - step, 2 + step
         w.fill(sx, 2, 117, sx, sy, 118, "apoc_facility:gantry_steel_truss")
-        w.fill(sx, sy, 117, sx, sy, 118, "apoc_facility:quay_concrete_stairs",
+        w.fill(sx, sy, 117, sx, sy, 118, "apoc_facility:steel_stairs",
                {"facing": "west", "half": "bottom", "shape": "straight"})
         w.clear_air(sx, sy + 1, 117, sx, sy + 3, 118)
     w.fill(109, 5, 117, 111, 5, 118, "apoc_facility:quay_concrete")
@@ -1088,45 +905,29 @@ def build_container_port() -> VoxelWorld:
     _container(w, 103, 6, 129, 111, 9, 133, "apoc_facility:shipping_container_red")
 
     # 4-Deck Aft Crew Superstructure, Red/Black Funnel & Panoramic Bridge Wings (X=130..143, Z=110..140)
-    w.fill(130, 2, 110, 143, 21, 140, "minecraft:white_concrete")
+    w.fill(130, 2, 110, 143, 21, 140, "apoc_facility:tank_shell")
     w.clear_air(131, 2, 111, 142, 20, 139)
     for dy in (6, 11, 16):
-        w.fill(131, dy, 111, 142, dy, 139, "minecraft:white_concrete")
-    w.place_door(130, 2, 116, "apoc_facility:heavy_bulkhead_door", "west")
+        w.fill(131, dy, 111, 142, dy, 139, "apoc_facility:deck_plate")
+    w.place_bulkhead_3x3(130, 2, 117, "west")
     # 3 Internal deck stairs (climbing north)
     for y_base, z_start, floor_y in ((2, 134, 6), (7, 126, 11), (12, 119, 16)):
         for step in range(5):
             sy, sz = y_base + step, z_start - step
-            w.fill(140, y_base, sz, 141, sy, sz, "minecraft:gray_concrete")
+            w.fill(140, y_base, sz, 141, sy, sz, "apoc_facility:hull_plating")
+            w.fill(140, sy, sz, 141, sy, sz, "apoc_facility:steel_stairs",
+                   {"facing": "north", "half": "bottom", "shape": "straight"})
             if step < 4:
                 w.clear_air(140, floor_y, sz, 141, floor_y, sz)
             w.clear_air(140, sy + 1, sz, 141, sy + 3, sz)
     # Full-width wrap-around Bridge Wings & windows at Deck 4 (floor=16, walk=17)
-    w.fill(130, 16, 108, 136, 16, 142, "minecraft:white_concrete")
-    w.set(130, 17, 108, "apoc_facility:catwalk_railing", {"facing": "south"})
-    w.set(130, 17, 142, "apoc_facility:catwalk_railing", {"facing": "north"})
-    for z in range(113, 138):
-        w.set(130, 18, z, "minecraft:glass_pane")
-        w.set(130, 19, z, "minecraft:glass_pane")
+    w.fill(130, 16, 108, 136, 16, 142, "apoc_facility:deck_plate")
     # Red/Black Ship Funnel rising on aft roof to Y=25 + radar mast to Y=29
-    w.fill(135, 22, 128, 140, 24, 134, "minecraft:red_concrete")
-    w.fill(135, 25, 128, 140, 25, 134, "minecraft:black_concrete")
-    w.fill(137, 26, 131, 137, 29, 131, "minecraft:iron_bars")
+    w.fill(135, 22, 128, 140, 24, 134, "apoc_facility:mall_cladding_red")
+    w.fill(135, 25, 128, 140, 25, 134, "apoc_facility:town_roof_felt")
+    _mast(w, 137, 26, 131, 4, "west")
     w.set(129, 21, 124, "apoc_facility:port_warning_strobe", {"facing": "west", "state": "on"})
     w.set(134, 22, 118, "apoc_facility:comms_antenna", {"facing": "west"})
-    w.set(132, 17, 124, "apoc_facility:radio_station", {"facing": "east"})
-    w.set(132, 17, 121, "apoc_facility:rugged_terminal", {"facing": "east"})
-    # Aft deck lamps & unlocked crew containers (8)
-    for ly in (5, 10, 15, 20):
-        w.set(135, ly, 120, "apoc_facility:industrial_lamp", {"facing": "south", "state": "on"})
-    w.set(132, 2, 112, "apoc_facility:crew_locker", {"facing": "south"}, loot_marks(base=24))
-    w.set(134, 2, 112, "apoc_facility:crew_locker", {"facing": "south"}, loot_marks(base=24))
-    w.set(136, 2, 112, "apoc_facility:ration_box", {"facing": "south"}, loot_marks(base=22))
-    w.set(132, 7, 113, "apoc_facility:customs_file_cabinet", {"facing": "east"}, loot_marks(base=28))
-    w.set(132, 7, 115, "apoc_facility:contraband_case", {"facing": "east"}, loot_marks(base=30))
-    w.set(132, 12, 113, "apoc_facility:medicine_cabinet", {"facing": "east"}, loot_marks(base=28))
-    w.set(132, 12, 135, "apoc_facility:first_aid_kit", {"facing": "north"}, loot_marks(base=26))
-    w.set(136, 17, 135, "apoc_facility:contraband_case", {"facing": "north"}, loot_marks(base=34))
 
     # East 2F Stern Sniper Balcony (X=127..129, Y=5, Z=120..137) + Aft 2F door at (130, 7, 124)
     w.fill(127, 5, 120, 129, 5, 137, "apoc_facility:quay_concrete")
@@ -1137,16 +938,18 @@ def build_container_port() -> VoxelWorld:
     for step in range(4):
         sy, sz = 2 + step, 141 - step
         w.fill(127, 2, sz, 128, sy, sz, "apoc_facility:gantry_steel_truss")
-        w.fill(127, sy, sz, 128, sy, sz, "apoc_facility:quay_concrete_stairs",
+        w.fill(127, sy, sz, 128, sy, sz, "apoc_facility:steel_stairs",
                {"facing": "north", "half": "bottom", "shape": "straight"})
         w.clear_air(127, sy + 1, sz, 128, sy + 3, sz)
-    w.set(129, 6, 124, "apoc_facility:quay_concrete_stairs",
+    w.set(129, 6, 124, "apoc_facility:steel_stairs",
           {"facing": "east", "half": "bottom", "shape": "straight"})
     w.clear_air(129, 7, 124, 130, 8, 124)
 
     # Place 2 Monumental Complete STS Megacranes AFTER Sector 7 air clear so seaward booms & loads stay intact
     _sts_gantry_crane(w, 36, 91, 100, 134, has_vault=True)
     _sts_gantry_crane(w, 100, 91, 100, 134, has_vault=False)
+
+    furnish(w, SPAWN_MARKERS)
 
     unlocked, locked = w.audit(
         locked_seeds=[
@@ -1195,6 +998,23 @@ def build_container_port() -> VoxelWorld:
             (86, 2, 125),   # CF Transport Ship Central diagonal crossfire plaza
             (73, 6, 129),   # CF Transport Ship container-top plank bridge
             (128, 6, 126),  # CF Transport Ship East 2F sniper balcony
+            (73, 1, 12),    # West toll booth
+            (85, 1, 12),    # East toll booth
+            (118, 1, 18),   # Gatehouse bunk room
+            (142, 11, 21),  # Walk between the fuel tanks' tops
+            (8, 1, 60),     # Customs seizure cage
+            (10, 6, 38),    # Customs server room
+            (9, 11, 59),    # Customs director's office
+            (3, 11, 53),    # Fire escape at the third floor
+            (3, 16, 60),    # Fire escape at the roof
+            (26, 1, 68),    # X-Ray annex watchers' box
+            (24, 6, 78),    # X-Ray annex 2F
+            (145, 7, 42),   # Bonded warehouse loft, over the vault
+            (79, 6, 55),    # Blockhouse roof
+            (134, 17, 109), # Port bridge wing
+            (134, 17, 141), # Starboard bridge wing
+            (142, 2, 120),  # Head of the engine room's own stair
+            (145, 2, 124),  # Freighter stern deck
         ],
     )
     print(f"container_port audited: unlocked={unlocked}, locked={locked}")

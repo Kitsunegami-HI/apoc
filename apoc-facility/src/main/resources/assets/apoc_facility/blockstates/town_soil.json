@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "": [
+      {"model": "apoc_facility:block/town_soil_0"},
+      {"model": "apoc_facility:block/town_soil_0"},
+      {"model": "apoc_facility:block/town_soil_1"},
+      {"model": "apoc_facility:block/town_soil_0"},
+      {"model": "apoc_facility:block/town_soil_2"}
+    ]
+  }
+}
