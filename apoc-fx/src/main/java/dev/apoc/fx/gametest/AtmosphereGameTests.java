@@ -4,11 +4,16 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.apoc.fx.ApocFx;
 import dev.apoc.fx.Atmosphere;
 import dev.apoc.fx.AtmosphereOptions;
+import dev.apoc.fx.atmosphere.Indoors;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -60,5 +65,23 @@ public final class AtmosphereGameTests {
         }
         h.assertTrue(refused, "the command ran without permission");
         h.succeed();
+    }
+
+    /** Under trees the haze is as thick as in the open, dark as it is there; with a roof over one, too, it thins. */
+    @GameTest(template = EMPTY, skyAccess = true)
+    public static void hazeThinsUnderARoofAndNotUnderTrees(GameTestHelper h) {
+        BlockPos eye = new BlockPos(1, 1, 1), top = eye.above(2);
+        // Leaves on all sides and overhead.
+        for (BlockPos p : BlockPos.betweenClosed(0, 1, 0, 2, 3, 2)) if (!p.equals(eye)) h.setBlock(p, Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
+        var sequence = h.startSequence();
+        for (Block over : new Block[] {Blocks.OAK_LEAVES, Blocks.OAK_LOG, Blocks.SNOW}) sequence.thenExecute(() -> h.setBlock(top, over)).thenWaitUntil(() -> {
+            h.assertTrue(Indoors.byLight(h.getLevel(), h.absolutePos(eye)) > 0, "it is as light under the leaves as in the open");
+            h.assertValueEqual(Indoors.forHaze(h.getLevel(), h.absolutePos(eye)), 0f, "indoors to the haze under leaves and " + over);
+        });
+        sequence.thenExecute(() -> h.setBlock(top, Blocks.OAK_PLANKS)).thenWaitUntil(() -> {
+            float indoors = Indoors.byLight(h.getLevel(), h.absolutePos(eye));
+            h.assertTrue(indoors > 0, "it is as light under the roof as in the open");
+            h.assertValueEqual(Indoors.forHaze(h.getLevel(), h.absolutePos(eye)), indoors, "indoors to the haze under a roof");
+        }).thenSucceed();
     }
 }
