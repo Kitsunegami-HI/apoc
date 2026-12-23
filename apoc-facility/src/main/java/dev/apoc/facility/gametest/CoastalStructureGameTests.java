@@ -492,7 +492,24 @@ public final class CoastalStructureGameTests {
                     new BlockPos(71, 13, 43),
                     new BlockPos(86, 9, 125),
                     new BlockPos(73, 13, 129),
-                    new BlockPos(128, 13, 126)));
+                    new BlockPos(128, 13, 126),
+                    new BlockPos(73, 8, 12),
+                    new BlockPos(85, 8, 12),
+                    new BlockPos(118, 8, 18),
+                    new BlockPos(142, 18, 21),
+                    new BlockPos(8, 8, 60),
+                    new BlockPos(10, 13, 38),
+                    new BlockPos(9, 18, 59),
+                    new BlockPos(3, 18, 53),
+                    new BlockPos(3, 23, 60),
+                    new BlockPos(26, 8, 68),
+                    new BlockPos(24, 13, 78),
+                    new BlockPos(145, 14, 42),
+                    new BlockPos(79, 13, 55),
+                    new BlockPos(134, 24, 109),
+                    new BlockPos(134, 24, 141),
+                    new BlockPos(142, 9, 120),
+                    new BlockPos(145, 9, 124)));
         } finally {
             clearArea(level, absBase, size);
         }
