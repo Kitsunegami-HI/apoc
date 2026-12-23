@@ -247,13 +247,13 @@ def weighty(p):
 
 
 def wild(p):
-    """A place of one lot as it stands in open country: no pavement before it, its edges gone over into the grass of the land, which is another green."""
+    """A place of one lot as it stands in open country: no pavement before it, its edges gone over into the land (apoc-land's, of the same turf and soil)."""
     c = Place(p.id, seed="wild", fronts=False)
     c.cells, c.notes = dict(p.cells), list(p.notes)
     r = c.rng
     for x in range(16): c.put(x, 0, 15, "road_gravel_shoulder" if r.random() < .3 else TURF)
     for i in range(16):
         for x, z in ((i, 0), (i, 15), (0, i), (15, i)):
-            if c.name(x, 0, z) in EARTH and r.random() < .75: c.put(x, 0, z, "grass_block" if r.random() < .6 else TURF)
-    green(c, 0, 15, 15, 15, much=.6, on=(*EARTH, "grass_block"))
+            if c.name(x, 0, z) in EARTH and r.random() < .75: c.put(x, 0, z, TURF if r.random() < .8 else SOIL)
+    green(c, 0, 15, 15, 15, much=.6, on=EARTH)
     return c

@@ -108,7 +108,7 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
         // The Lost Cities raises the heights the game keeps of a chunk but never lowers them: where it has cut a hill away
         // they are of the hill, for us as for the grass and the trees still to come.
         Heightmap.primeHeightmaps(level.getChunk(here.x, here.z), HEIGHTS);
-        boolean any = town(of, towns, here) ? hold(level, of, context.config().wall, here) : near(of, towns, here, 1) && context.config().ways.lay(level, of, here);
+        boolean any = town(of, towns, here) ? hold(level, of, context.config().wall, here) | mow(level, of, here) : near(of, towns, here, 1) && context.config().ways.lay(level, of, here);
         if (any) Heightmap.primeHeightmaps(level.getChunk(here.x, here.z), HEIGHTS);
         List<BlockPos> trees = new ArrayList<>();
         Map<ChunkPos, Boolean> land = new HashMap<>();
@@ -175,6 +175,21 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
                 BlockState state = level.getBlockState(at);
                 if (state.is(EARTH) || y == lot.ground() && state.isCollisionShapeFullBlock(level, at) && (!lot.road() || state.is(BlockTags.MINEABLE_WITH_SHOVEL))) any |= level.setBlock(at, wall, Block.UPDATE_CLIENTS);
             }
+        }
+        return any;
+    }
+
+    /**
+     * Where a hill was one block higher than the ground of an open lot, The Lost Cities leaves the top of it: it would lie
+     * on the yard and its paths as a mat of bright grass.
+     */
+    private static boolean mow(WorldGenLevel level, IDimensionInfo of, ChunkPos here) {
+        Lot lot = Lot.of(level, of, here);
+        if (!lot.town() || lot.building() || lot.road()) return false;
+        boolean any = false;
+        for (BlockPos at : BlockPos.betweenClosed(here.getBlockAt(0, lot.ground() + 1, 0), here.getBlockAt(15, lot.ground() + 1, 15))) {
+            BlockState state = level.getBlockState(at);
+            if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.PODZOL) || state.is(Blocks.MYCELIUM)) any |= level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
         return any;
     }
