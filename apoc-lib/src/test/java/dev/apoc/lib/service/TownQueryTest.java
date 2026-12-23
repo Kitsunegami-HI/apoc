@@ -31,11 +31,13 @@ class TownQueryTest {
         assertTrue(TownQuery.ABSENT.towns(LEVEL, chunk, 1000).isEmpty());
         assertFalse(TownQuery.ABSENT.touches(LEVEL, new BoundingBox(-100, 0, -100, 100, 10, 100)));
         assertFalse(TownQuery.ABSENT.touches(GENERATOR, new BoundingBox(-100, 0, -100, 100, 10, 100)));
+        assertFalse(TownQuery.ABSENT.isRoad(GENERATOR, chunk), "nor highways between them");
+        assertFalse(TownQuery.ABSENT.touchesRoad(GENERATOR, new BoundingBox(-100, 0, -100, 100, 10, 100)));
     }
 
     @Test
     void aBoxTouchesATownWithAnyChunkUnderIt() {
-        TownQuery one = land(Set.of(new ChunkPos(-1, 2)));
+        TownQuery one = land(Set.of(new ChunkPos(-1, 2)), Set.of());
         assertTrue(one.isTown(LEVEL, new BlockPos(-1, 200, 32)), "a place is in the town whose chunk it is over");
         assertFalse(one.isTown(LEVEL, new BlockPos(0, 64, 32)));
         for (boolean generating : new boolean[]{false, true}) {
@@ -44,6 +46,17 @@ class TownQueryTest {
             assertFalse(touches(one, generating, new BoundingBox(0, 60, 47, 40, 70, 90)), "a block east of the chunk");
             assertFalse(touches(one, generating, new BoundingBox(-1, 60, 48, 40, 70, 90)), "a block south of it");
         }
+    }
+
+    @Test
+    void aBoxTouchesAHighwayWithAnyChunkUnderIt() {
+        TownQuery one = land(Set.of(new ChunkPos(-1, 2)), Set.of(new ChunkPos(4, 2)));
+        assertTrue(one.touchesRoad(GENERATOR, new BoundingBox(79, 60, 32, 90, 70, 32)), "by the last block of the chunk");
+        assertTrue(one.touchesRoad(GENERATOR, new BoundingBox(40, 60, 0, 100, 70, 90)), "with the chunk in its middle");
+        assertFalse(one.touchesRoad(GENERATOR, new BoundingBox(80, 60, 32, 90, 70, 32)), "a block east of the chunk");
+        assertFalse(one.touchesRoad(GENERATOR, new BoundingBox(79, 60, 20, 90, 70, 31)), "a block north of it");
+        assertFalse(one.touchesRoad(GENERATOR, new BoundingBox(-16, 60, 32, -1, 70, 47)), "town land is no highway");
+        assertFalse(one.touches(GENERATOR, new BoundingBox(64, 60, 32, 79, 70, 47)), "and a highway is no town land");
     }
 
     @Test
@@ -58,8 +71,8 @@ class TownQueryTest {
         return generating ? towns.touches(GENERATOR, box) : towns.touches(LEVEL, box);
     }
 
-    /** A town of these chunks. */
-    private static TownQuery land(Set<ChunkPos> chunks) {
+    /** A town of these chunks, and a highway through those. */
+    private static TownQuery land(Set<ChunkPos> chunks, Set<ChunkPos> roads) {
         return new TownQuery() {
             @Override
             public boolean isTown(ServerLevel level, ChunkPos chunk) {
@@ -69,6 +82,11 @@ class TownQueryTest {
             @Override
             public boolean isTown(ChunkGenerator generator, ChunkPos chunk) {
                 return chunks.contains(chunk);
+            }
+
+            @Override
+            public boolean isRoad(ChunkGenerator generator, ChunkPos chunk) {
+                return roads.contains(chunk);
             }
 
             @Override
