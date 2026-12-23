@@ -398,7 +398,7 @@ def _flask() -> Carved:
     s = thing('flask', 0.75)
     with s.turned(('z', 2, (6.6, 0, 8))):
         def body(p):
-            coat(RED, 'flask', .48, .22)(p)
+            coat(TEAL, 'flask', .42, .22)(p)
             y = p.at[..., 1]
             a = np.arctan2(p.at[..., 2] - 8.4, p.at[..., 0] - 6.6) * 2
             p.lay(WHITE, np.maximum(step(np.abs(y % 1.8 - .9), .22, .1), step(np.abs(a % 1.57 - .8), .2, .1)) * .5, .5)
@@ -406,7 +406,7 @@ def _flask() -> Carved:
         round_(s, 6.6, 8.4, ((0, 1.75), (6.3, 1.75), (6.9, 1.35)), 'tinned', body, name='flask')
         round_(s, 6.6, 8.4, ((6.8, .95), (7.7, .9)), 'moulded', coat(WHITE, 'stopper', .45), 6, name='stopper')
     cup = coat(TIN, 'cup', .55)
-    round_(s, 11.0, 6.2, ((0, 1.55), (1.9, 1.3)), 'tinned', lambda p: (cup(p), p.lay(RED, step(np.abs(p.at[..., 1] - .5), .2, .1) * .7, .5)), name='cup')
+    round_(s, 11.0, 6.2, ((0, 1.55), (1.9, 1.3)), 'tinned', lambda p: (cup(p), p.lay(TEAL, step(np.abs(p.at[..., 1] - .5), .2, .1) * .7, .3)), name='cup')
     leaves(s, (9.4, 11.6, 60, .12), (4.0, 5.0, 10, .12))
     return s
 
@@ -736,7 +736,7 @@ def white_strip(k):
     grey = Tone('#6f6e65', '#8b8a80', '#a5a397', '#b9b7ab', '#c9c7bc', of='cloth')
 
     def cloth_(p):
-        coat(grey, 'strip', .56, .22, 0)(p)
+        coat(grey, 'strip', .47, .22, 0)(p)
         p.lift(-step(p.f((1.0, 5, 1.0), 'crease', octaves=2), .6, .82) * .1)
         p.lay('#6d6a50', step(p.f(2.6, 'algae', octaves=3), .55, .85) * .4)
     r, c = 5.45, (8, 24)
