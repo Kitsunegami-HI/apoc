@@ -8,8 +8,9 @@ What makes them join is that each is made by its four corners alone: a corner is
 from corner to corner. So any two that stand side by side, one above the other or round a corner meet to the sixteenth, and so do they and the steps.
 
 Which one goes where: see each corner of a column as high if one of the three other columns that meet there is one higher. One corner high is
-{@code outer}, two along a side {@code straight}, three {@code inner}. (By sides alone, a column with a step on one side and the corner of another step
-across from it gets a {@code straight}, and beside it one looks into a hole.) With all four high it is a pit: fill it with the ground itself.
+{@code outer}, two along a side {@code straight}, three {@code inner}; four is a pit, which the ground itself fills best. Going by the sides alone comes
+to nearly the same (one bank in two hundred is another). Where a hillside falls aslant so steeply that a corner has its neighbours one, one and two higher,
+no bank can close it: there a border stands open, and shows a side of the same ground.
 """
 from __future__ import annotations
 
