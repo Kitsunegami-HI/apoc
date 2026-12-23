@@ -224,28 +224,32 @@ STANDS = {F + b for b in (
     "cardboard_boxes", "oil_drum", "shipping_crate", "low_table", "floor_cushion", "crate_stack", "paper_box_stack")}
 
 
-def banks_of(b, tops: dict[tuple[int, int], int], seed: int, chance: float, but) -> dict[tuple[int, int], tuple[str, dict]]:
-    """Which column has a bank on its ground, and in which state: by the heights ``tops`` of the ground."""
-    out = {}
+def banks_of(b, tops: dict[tuple[int, int], int], but) -> dict[tuple[int, int], tuple[str, dict]]:
+    """Which column has a bank on its ground, and in which state: by the heights ``tops`` of the ground, as the land has it
+    (dev.apoc.land.look.Banks). A corner of a column is high if one of the three others that meet there is exactly one higher; one
+    high is an ``outer`` bank, two along a side a ``straight``, three an ``inner`` one, so any two side by side meet. None at the
+    brink of a deeper drop. None is left out by chance: a gap in a slope is a dark notch."""
+    out, ways = {}, ("south", "west", "north", "east")      # in the order of Direction's 2D numbers
     for (x, z), y in tops.items():
         bank = BANKS.get(b.get(x, y, z)[0])
-        if bank is None or (x, z) in but or not b.free(x, y + 1, z) or roll(dice(seed, x, 12, z)) >= chance:
+        if bank is None or (x, z) in but or not b.free(x, y + 1, z) or any((x + dx, z + dz) not in tops for dx in (-1, 0, 1) for dz in (-1, 0, 1)):
             continue
-        round_ = [tops.get((x + dx, z + dz)) for dx in (-1, 0, 1) for dz in (-1, 0, 1)]
-        if None in round_ or max(round_) - y > 1 or y - min(round_) > 1:
+        to = lambda *way: (x + sum(DIR_VEC[w][0] for w in way), z + sum(DIR_VEC[w][2] for w in way))
+        up = lambda at: tops[at] == y + 1 and bumps(*b.get(at[0], y + 1, at[1])[:2]) == WHOLE
+        high = [up(to(OPP[w])) or up(to(CW[w])) or up(to(OPP[w], CW[w])) for w in ways]
+        if not any(high) or any(tops[to(w)] < y - 1 for w in ways):
             continue
-        up = lambda dx, dz: tops[(x + dx, z + dz)] == y + 1 and bumps(*b.get(x + dx, y + 1, z + dz)[:2]) == WHOLE
-        sides = [way for way in HORIZONTAL if up(DIR_VEC[way][0], DIR_VEC[way][2])]
-        if len(sides) == 1:
-            out[(x, z)] = bank, {"facing": OPP[sides[0]], "shape": "straight"}
-        elif len(sides) == 2 and OPP[sides[0]] != sides[1]:
-            # It leans on what is behind it and on its right.
-            behind = next(way for way in sides if CW[OPP[way]] in sides)
-            out[(x, z)] = bank, {"facing": OPP[behind], "shape": "inner"}
-        elif not sides:
-            corner = [way for way in HORIZONTAL if up(DIR_VEC[OPP[way]][0] + DIR_VEC[CW[way]][0], DIR_VEC[OPP[way]][2] + DIR_VEC[CW[way]][2])]
-            if len(corner) == 1:
-                out[(x, z)] = bank, {"facing": corner[0], "shape": "outer"}
+        if all(high):                       # four that lie round one point dip towards it
+            high[(0 if z % 2 == 0 else 3) if x % 2 == 0 else 1 if z % 2 == 0 else 2] = False
+        elif sum(high) == 2 and high[0] == high[2]:
+            high[2 if high[0] else 3] = False
+        for d, way in enumerate(ways):
+            if sum(high) == 1 and high[d]:
+                out[(x, z)] = bank, {"facing": way, "shape": "outer"}
+            elif sum(high) == 2 and high[d] and high[(d + 1) % 4]:
+                out[(x, z)] = bank, {"facing": way, "shape": "straight"}
+            elif sum(high) == 3 and not high[d]:
+                out[(x, z)] = bank, {"facing": OPP[way], "shape": "inner"}
     return out
 
 
@@ -353,9 +357,9 @@ class Wild(StructureBuilder):
         self.set(x, y + 1, z, name, {"facing": facing or HORIZONTAL[int(4 * self.roll(x, z, 9))], **props})
         return True
 
-    def banks(self, chance: float = .9, but=()) -> int:
-        """Earth slid down against every step of one of our own grounds, by the rule of the land (SPEC 4.2): which bank by the ground it lies
-        on; none in the outermost columns, beside a drop or a rise of two, beside water or on ``but``. After ground and stones, before plants."""
+    def banks(self, but=()) -> int:
+        """Earth slid down against every step of one of our own grounds, by the rule of the land (:func:`banks_of`): which bank by the ground
+        it lies on; none in the outermost columns or on ``but``. After ground and stones, before plants."""
         tops, put, about = {}, 0, self.about
         self.about = None   # the columns are the template's own here
         for x in range(self.w):
@@ -364,7 +368,7 @@ class Wild(StructureBuilder):
                     tops[(x, z)] = self.floor(x, z)
                 except ValueError:
                     pass
-        for (x, z), state in banks_of(self, tops, self.dice, chance, {*but, *self.kept}).items():
+        for (x, z), state in banks_of(self, tops, {*but, *self.kept}).items():
             self.set(x, tops[(x, z)] + 1, z, *state)
             put += 1
         self.about = about
@@ -1119,7 +1123,7 @@ class Country:
                     grown = Tree(self, (x, self.h[(x, z)] + 1, z), F + trunk, F + ("bare_branch" if trunk == "bare_trunk" else "town_branch"), F + leaf, shape, low, high, luck, start=False)
                     grown.stand = lambda grown=grown: _loose(self, grown)
                     grown.__init__(self, grown.foot, grown.trunk_, grown.branch, grown.leaf_, shape, low, high, luck)
-        for (x, z), (bank, state) in banks_of(self, self.h, self.seed, .9, set(self.path)).items():
+        for (x, z), (bank, state) in banks_of(self, self.h, set(self.path)).items():
             self.cells[(x, self.h[(x, z)] + 1, z)] = (bank, state, None)
         for (x, z), h in self.h.items():
             at = (x, h + 1, z)

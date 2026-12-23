@@ -4,24 +4,24 @@ Was: they look after who travels and after children; a god's house stands over t
 fetched first, without their parents. Before the walk down to the bus each family tied something of the child's round one of the
 stones, so that it would be looked after. The mothers came back every evening. Later one of them still came, for all.
 
-From the west: bib, cap, headless, bib, new_bib, moss; a cap, a glove, a doll at their feet. A seventh stands apart, behind the
-god's house. Somebody sat before them and sewed. Clean: the fifth bib. Who sews it is not told.
+From the west: bib, cap, headless, bib, new_bib, moss; a cap, a glove, a doll at their feet. A seventh stands apart, beside the
+god's house: no figure, but a stone from the brook with a doll's bib round it, that nobody was told of. Somebody sat before them
+and sewed. Clean: the fifth bib. Who sews it is not told.
 Thirty years: moss has closed over the seat and the flask, and the great cedar has lifted the edge of the path.
 
 The brook is the game's own water, written as it stands once it has settled ({@link flow}): it comes out of the rock between two
 boulders, falls a block at z 2, runs south two under the path, falls again at z 9, goes under the bridge and under the log.
 
 Dressings: 0 as the plan; 1 another order of dress, the lantern by the steps broken; 2 another again, the lantern by the god's house
-broken, more of the path under moss. Growth and the heights of the trees go by the dice of each. None is mirrored: all have the one image.
+broken, more of the path under moss. The bridge lacks other boards in 1 and 2, the god's house the other corner of its roof in 1.
+Growth and the heights of the trees go by the dice of each. None is mirrored: all have the one image.
 """
 from __future__ import annotations
 
 from .wild_kit import *
 
 MISSING = {
-    "jizo[figure=river_stone]": "the seventh: a river stone as high as a knee with a doll's bib round it; stone_rubble[size=small] until then, without a bib",
     "a low stool with moss on its seat": "floor_cushion; the only stool there is, bar_stool, has a clean red seat, which would be the loudest thing here",
-    "wooden_footbridge with a plank gone": "all dressings have the same bridge",
     "beard_lichen": "left out (batch 2)",
 }
 
@@ -237,7 +237,7 @@ def figures(b: Wild, n: int) -> None:
         b.set(x, 1, 8, "left_behind", {"facing": "south", "thing": thing})
     b.set(16, 1, 8, "offering_set[facing=south,kind=cup]")
     b.set((14, 13, 15)[n], 1, 8, "offering_set[facing=south,kind=flowers]")
-    b.set(18, 3, 4, "stone_rubble[facing=south,size=small]")
+    b.thing("jizo", 18, 3, 4, "south", figure="river_stone")
     # Who sat here
     b.set(16, 1, 9, "floor_cushion[facing=north]")
     b.set(17, 1, 9, "left_behind[facing=west,thing=sewing_box]")
@@ -288,9 +288,9 @@ def build(n: int) -> Wild:
     # The spring: two boulders, and rock over it
     b.thing("boulder", 7, 1, 1, "south", make="mossy")
     b.thing("boulder", 10, 1, 1, "west", make="mossy")
-    b.thing("wooden_footbridge", 6, 1, 10, "east")
+    b.thing("wooden_footbridge", 6, 1, 10, "east", variant=(0, 1, 1)[n])
     b.thing("great_log", 7, 1, 15, "east", kind="mossy")
-    b.find(15, 4, 4, "hokora[main]", "junk", 20, "south", "the god's house: candles, cloth, rice")
+    b.find(15, 4, 4, f"hokora[main][variant={(0, 1, 0)[n]}]", "junk", 20, "south", "the god's house: candles, cloth, rice")
     b.thing("stone_lantern", 13, 3, 3, "south", condition="broken" if n == 2 else "whole")
     b.thing("stone_lantern_fallen", 12, 2, 5, "west", over=True)
     b.thing("stone_lantern", 1, b.floor(1, 9) + 1, 9, "south", condition="broken" if n == 1 else "whole")

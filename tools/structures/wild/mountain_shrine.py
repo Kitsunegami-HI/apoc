@@ -94,7 +94,8 @@ def ground_at(b: Wild, x: int, z: int) -> int:
 # ---------------------------------------------------------------- what the parts are of
 
 def roof(b: Wild, x0: int, x1: int, z0: int, z1: int, y: int, courses: int, hipped: int, gone=()) -> None:
-    """A roof of bark over the box, eaves at y, its ridge from west to east: the lowest course lies flat, which makes the curve. The first
+    """A roof of bark over the box, eaves at y, its ridge from west to east: the lowest course, stairs upside down, climbs half as steeply
+    as the others, which makes the curve, and has the rafters under it. Slabs are its ridge and nothing else (kits/shrine.py). The first
     ``hipped`` courses go round all four sides; above them the gables stand, a block back under the roof's edge. ``gone``: columns that fell in."""
     def put(x, y, z, name, **props):
         if (x, z) not in gone:
@@ -106,17 +107,11 @@ def roof(b: Wild, x0: int, x1: int, z0: int, z1: int, y: int, courses: int, hipp
             break
         for x in range(w, e + 1):
             for z, way in ((a, "south"), (c, "north")):
-                if k == 0:
-                    put(x, y, z, "bark_roof_slab", type="top")
-                else:
-                    put(x, y + k, z, "bark_roof_stairs", facing=way, half="bottom")
+                put(x, y + k, z, "bark_roof_stairs", facing=way, half="bottom" if k else "top")
         if k <= hipped:
             for z in range(a + 1, c):
                 for x, way in ((w, "east"), (e, "west")):
-                    if k == 0:
-                        put(x, y, z, "bark_roof_slab", type="top")
-                    else:
-                        put(x, y + k, z, "bark_roof_stairs", facing=way, half="bottom")
+                    put(x, y + k, z, "bark_roof_stairs", facing=way, half="bottom" if k else "top")
     for x in range(x0 + min(courses, hipped), x1 - min(courses, hipped) + 1):
         put(x, y + courses, mid, "bark_roof_slab", type="bottom")
 
@@ -184,9 +179,6 @@ def hall(b: Wild, broken: bool) -> None:
     # One corner came down, the one the picture shows; its beam still sticks out.
     gone = {(x, z) for x in range(17, 21) for z in range(7, 12) if (x - 16) + (z - 6) >= 5} if broken else set()
     roof(b, 6, 20, 0, 10, e, 5, 2, gone)
-    # Over the steps the eave comes down another half step.
-    for x in range(10, 17):
-        b.set(x, e, 11, "bark_roof_slab[type=bottom]")
     # Gables: boards, with a lattice in the middle, a block back under the edge.
     for x, way in ((9, "west"), (17, "east")):
         for y, zs in ((e + 2, range(3, 8)), (e + 3, range(4, 7))):
@@ -256,7 +248,7 @@ def storehouse(b: Wild) -> None:
     # Its roof: the ridge from north to south.
     for z in range(1, 8):
         for x, y, way in ((21, 12, "east"), (22, 13, "east"), (23, 14, "east"), (25, 14, "west"), (26, 13, "west"), (27, 12, "west")):
-            b.set(x, y, z, "bark_roof_stairs", {"facing": way, "half": "bottom"})
+            b.set(x, y, z, "bark_roof_stairs", {"facing": way, "half": "top" if y == 12 else "bottom"})
         b.set(24, 15, z, "bark_roof_slab[type=bottom]")
     for z in (2, 6):
         for x in (23, 24, 25):
