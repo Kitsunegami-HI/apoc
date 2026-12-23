@@ -33,6 +33,7 @@ from contextlib import contextmanager
 from functools import lru_cache
 import json
 import math
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -52,7 +53,7 @@ LAND = ROOT / "apoc-land/src/main/resources/data/apoc_land"
 HORIZONTAL = ("north", "east", "south", "west")
 FLIP = {"east": "west", "west": "east"}
 
-__all__ = ["F", "M", "TOP", "UNDER", "DEEP", "AIR", "VOID", "WATER", "Wild", "roll", "dice", "waves", "loot_marks", "big_cells", "HORIZONTAL", "OPP", "CW", "CCW", "DIR_VEC"]
+__all__ = ["F", "M", "TOP", "UNDER", "DEEP", "AIR", "VOID", "WATER", "Wild", "roll", "dice", "waves", "loot_marks", "big_cells", "HORIZONTAL", "OPP", "CW", "CCW", "DIR_VEC", "bumps", "WHOLE", "is_ground", "join"]
 
 
 def full(name: str) -> str:
@@ -182,17 +183,45 @@ def bumps(name: str, props: dict[str, str]) -> tuple:
 
 
 def is_ground(name: str, props: dict[str, str]) -> bool:
-    """Whether it is something the land goes on to: a whole block, a slab, a stair; not a tree, a thing or a roof."""
+    """Whether it is something the land goes on to: a whole block, a slab, a stair; not a tree, a thing or a roof, nor a bank, which lies on it."""
     if name in LOGS or name in BRANCHES or is_leaves(name) or name in BIG_SPECS or name in AIR_LIKE or name == WATER or "roof" in name:
         return False
-    return bumps(name, props) == WHOLE or name.endswith(("_slab", "_stairs", "_bank"))
+    return bumps(name, props) == WHOLE or name.endswith(("_slab", "_stairs"))
 
+
+# The earth that slides down against a step, by the ground it lies on (apoc-land's Look.Ground.banks).
+BANKS = {F + "town_turf": F + "turf_bank", F + "town_soil": F + "soil_bank", F + "moss_ground": F + "soil_bank", F + "slip_earth": F + "soil_bank", F + "cracked_mud": F + "mud_bank", F + "ash_ground": F + "ash_bank", F + "burnt_soil": F + "burnt_bank"}
 
 # What stands or lies on the floor of its own cell: it floats if what is under it does not come up to that.
 STANDS = {F + b for b in (
     "fern", "leaf_litter", "twigs", "weeds", "shrub", "dry_bush", "dry_grass", "tall_dry_grass", "moss_carpet_patch", "scattered_papers", "left_behind", "offering_set", "choishi", "stone_lantern",
     "stone_lantern_fallen", "jizo", "ema_rack", "offering_box", "boulder", "stone_rubble", "tree_root", "great_log", "great_stump", "great_roots", "hokora", "torii", "futon", "tansu",
     "cardboard_boxes", "oil_drum", "shipping_crate", "low_table", "floor_cushion", "crate_stack", "paper_box_stack")}
+
+
+def banks_of(b, tops: dict[tuple[int, int], int], seed: int, chance: float, but) -> dict[tuple[int, int], tuple[str, dict]]:
+    """Which column has a bank on its ground, and in which state: by the heights ``tops`` of the ground."""
+    out = {}
+    for (x, z), y in tops.items():
+        bank = BANKS.get(b.get(x, y, z)[0])
+        if bank is None or (x, z) in but or not b.free(x, y + 1, z) or roll(dice(seed, x, 12, z)) >= chance:
+            continue
+        round_ = [tops.get((x + dx, z + dz)) for dx in (-1, 0, 1) for dz in (-1, 0, 1)]
+        if None in round_ or max(round_) - y > 1 or y - min(round_) > 1:
+            continue
+        up = lambda dx, dz: tops[(x + dx, z + dz)] == y + 1 and bumps(*b.get(x + dx, y + 1, z + dz)[:2]) == WHOLE
+        sides = [way for way in HORIZONTAL if up(DIR_VEC[way][0], DIR_VEC[way][2])]
+        if len(sides) == 1:
+            out[(x, z)] = bank, {"facing": OPP[sides[0]], "shape": "straight"}
+        elif len(sides) == 2 and OPP[sides[0]] != sides[1]:
+            # It leans on what is behind it and on its right.
+            behind = next(way for way in sides if CW[OPP[way]] in sides)
+            out[(x, z)] = bank, {"facing": OPP[behind], "shape": "inner"}
+        elif not sides:
+            corner = [way for way in HORIZONTAL if up(DIR_VEC[OPP[way]][0] + DIR_VEC[CW[way]][0], DIR_VEC[OPP[way]][2] + DIR_VEC[CW[way]][2])]
+            if len(corner) == 1:
+                out[(x, z)] = bank, {"facing": corner[0], "shape": "outer"}
+    return out
 
 
 # ---------------------------------------------------------------- the builder
@@ -208,7 +237,8 @@ class Wild(StructureBuilder):
         self.rules: list[dict] = []                                     # more processors
         self.finds: list[dict] = []
         self.markers: list[dict] = []
-        self.trim: set[tuple[int, int, int]] = set()                    # stairs nobody walks: ends and falls of a wall
+        self.trim: set[tuple[int, int, int]] = set()                    # stairs nobody walks (cells of the template): ends of a wall
+        self.kept: set[tuple[int, int]] = set()                         # columns where nothing is strewn and no bank lies: markers', and yours
         self.hollows: set[tuple[int, int]] = set()                      # columns with an empty space of their own below ground (written)
 
     # The nbt_writer fills itself with nothing before it knows anything of ours.
@@ -292,10 +322,27 @@ class Wild(StructureBuilder):
     def strew(self, name: str, x: int, z: int, most: int | None = None, facing: str | None = None, **props) -> bool:
         """A plant or a small thing on the ground there, turned by chance; False if something is there or the floor is no whole block."""
         y = self.floor(x, z, most)
-        if y >= self.top or not self.free(x, y + 1, z) or bumps(*self.get(x, y, z)[:2]) != WHOLE:
+        if y >= self.top or (self.x(x), z) in self.kept or not self.free(x, y + 1, z) or bumps(*self.get(x, y, z)[:2]) != WHOLE:
             return False
         self.set(x, y + 1, z, name, {"facing": facing or HORIZONTAL[int(4 * self.roll(x, z, 9))], **props})
         return True
+
+    def banks(self, chance: float = .9, but=()) -> int:
+        """Earth slid down against every step of one of our own grounds, by the rule of the land (SPEC 4.2): which bank by the ground it lies
+        on; none in the outermost columns, beside a drop or a rise of two, beside water or on ``but``. After ground and stones, before plants."""
+        tops, put, about = {}, 0, self.about
+        self.about = None   # the columns are the template's own here
+        for x in range(self.w):
+            for z in range(self.d):
+                try:
+                    tops[(x, z)] = self.floor(x, z)
+                except ValueError:
+                    pass
+        for (x, z), state in banks_of(self, tops, self.dice, chance, {*but, *self.kept}).items():
+            self.set(x, tops[(x, z)] + 1, z, *state)
+            put += 1
+        self.about = about
+        return put
 
     # ------------------------------------------------ things
 
@@ -339,6 +386,7 @@ class Wild(StructureBuilder):
             self.set(x, y + up, z, AIR)
         data = {"count": list(count), "radius": radius, **({"chance": chance} if chance < 1 else {}), **({"reach": reach} if reach != 48 else {}), **nbt}
         self._swap(x, y, z, "apoc_raid:spawn_marker", {}, data)
+        self.kept.add((self.x(x), z))
         self.markers.append({"at": (self.x(x), y - self.low, z), "plan": (x, y, z)})
 
     def _swap(self, x, y, z, name, props, nbt):
@@ -377,7 +425,22 @@ class Wild(StructureBuilder):
         if kind != "cedar":
             return
         grown = Tree(self, (x + 1, y + 4, z + 1), F + "town_trunk", F + "town_branch", F + "town_leaves_pine", None, 0, 0, dice(self.dice ^ own, self.x(x), 5, z), start=False)
-        grown.great(crown, y + 1 if bare is None else bare, foot)
+        for k in range(crown):
+            grown.put((x + 1, y + 4 + k, z + 1), grown.trunk_)
+        grown.crown([(x + 1, z + 1)], y + 1 if bare is None else bare, y + 4 + crown, 3)
+        grown.stand()
+
+    def pillar(self, x: int, z: int, y: int, high: int, bare: float = .5, own: int = 0, wide: float = 1.7) -> None:
+        """A cedar two blocks thick (four trunks in a square are one), its north-western column (x, z), the first block above ground y: a
+        single trunk above seven tenths, limbs from ``bare`` of its height up. Its columns go down to the ground each stands on."""
+        grown = Tree(self, (x, y, z), F + "town_trunk", F + "town_branch", F + "town_leaves_pine", None, 0, 0, dice(self.dice ^ own, self.x(x), 6, z), start=False)
+        feet = [(x + dx, z + dz) for dx in (0, 1) for dz in (0, 1)]
+        one = feet[int(4 * roll(grown.luck, 3))]
+        for fx, fz in feet:
+            for up in range(self.floor(fx, fz, y + 1) + 1, y + (high if (fx, fz) == one else round(.7 * high))):
+                assert is_leaves(self.get(fx, up, fz)[0]) or self.free(fx, up, fz) or self.get(fx, up, fz)[0] in STANDS, f"the tree at {(x, y, z)} runs into {self.get(fx, up, fz)[0]} at {(fx, up, fz)}"
+                grown.put((fx, up, fz), grown.trunk_)
+        grown.crown(feet, y + round(bare * high), y + high, wide)
         grown.stand()
 
     # ------------------------------------------------ what is told of it
@@ -413,14 +476,10 @@ class Wild(StructureBuilder):
         self.auto_connect_blocks()
         errors = []
         within = lambda x, y, z: 0 <= x < self.sx and 0 <= y < self.sy and 0 <= z < self.sz
-        plain = {at: ((name[:-7] if at in self.trim and name.endswith("_stairs") else name), props, nbt) if at in self.trim else (name, props, nbt) for at, (name, props, nbt) in self.cells.items()}
-        for at in self.trim:
-            if self.cells[at][0].endswith("_stairs"):
-                plain[at] = (self.cells[at][0][:-7], {}, None)
         try:
-            audit_blockstates(plain, within)
+            audit_blockstates(self.cells, within)
         except AssertionError as e:
-            errors += str(e).split("\n  ")[1:]
+            errors += [one for one in str(e).split("\n  ")[1:] if not any(one.startswith(f"Stair@{at} ") for at in self.trim)]
         for (x, y, z), (block, props, _) in self.cells.items():
             at = (x, y + self.low, z)
             if not block.startswith(F) and block not in VANILLA:
@@ -757,39 +816,43 @@ class Tree:
                 return
             self.put(at, self.trunk_, "x" if way in FLIP else "z")
 
-    def great(self, crown, bare, foot):
-        """The top of a cedar as thick as a room: a single trunk goes on out of ``foot``'s 3 x 3, and limbs leave trunk and top at every one or two
-        levels from ``bare`` up, turned by 90 or 180 degrees, each with a flat pad of leaves at its end; no lids, one sees up between them."""
-        cx, cy, cz = self.foot
-        for y in range(crown):
-            self.put((cx, cy + y, cz), self.trunk_)
-        random = Java(self.luck)
-        turn, y, top = random.nextInt(4), bare, cy + crown
+    def crown(self, feet, bare, top, long):
+        """The crown of an old cedar on a trunk that is there already, in the columns ``feet``: limbs leave it at every one or two levels from
+        ``bare`` up, turned by 90 or 180 degrees, ``long`` and a bit at the lowest, each with a flat pad of leaves at its end. No lids: one sees up between them."""
+        random, wood = Java(self.luck), lambda at: at in self.wood or self.b.get(*at)[0] in LOGS
+        turn, y = random.nextInt(4), bare
         while y < top:
             way = FROM2D[turn & 3]
-            thick = 1 if y < cy else 0
+            fx, fz = feet[random.nextInt(len(feet))]
             left = (top - y) / max(1, top - bare)
-            length = max(1, round(1.2 + 2.6 * left + .8 * random.nextFloat()) - (1 if thick else 0))
-            at = _go((cx, y, cz), way, thick)
-            aside = CCW[way] if random.nextBoolean() else CW[way]
+            length = max(1, round(.6 + long * left + .8 * random.nextFloat()))
+            at = (fx, y, fz)
+            if not wood(at):
+                at = next(((x, y, z) for x, z in feet if wood((x, y, z))), at)
+            while wood(_go(at, way)):
+                at = _go(at, way)
+            aside, stem = CCW[way] if random.nextBoolean() else CW[way], at
             for i in range(length):
-                step = "up" if i == length - 1 and length > 2 else aside if i > 1 and random.nextFloat() < .3 else way
-                n = _go(at, step)
-                if n in self.wood or not self.free(n):
+                n = _go(at, "up" if i == length - 1 and length > 2 else aside if i > 1 and random.nextFloat() < .3 else way)
+                if n in self.wood or not self.free(n) or any(_go(n, side) != at and _go(n, side) in self.wood for side in SIDES if i or side in (CW[way], CCW[way])):
                     break
                 self.put(n, self.branch)
                 at = n
-            self.pad(at, 1.5 + .9 * left, dice(self.luck, at[0], at[1], at[2]))
+            if at != stem:
+                self.pad(at, 1.4 + .8 * left, dice(self.luck, at[0], at[1], at[2]))
             turn += 2 if random.nextFloat() < .55 else 1
             y += 1 if left < .55 or random.nextFloat() < .5 else 2
-        self.pad((cx, top - 1, cz), 1.6, self.luck)
         for k in (0, 1):
-            self.leaf((cx, top + k, cz))
-        # What stands round a stem: short sprays, so that the top is no bare pole.
-        for y in range(cy + crown // 2, top):
-            for way in HORIZONTAL:
-                if roll(dice(self.luck, y, 6, ord(way[0]))) < .55:
-                    self.leaf(_go((cx, y, cz), way))
+            for x, z in feet:
+                if (x, top - 1, z) in self.wood:
+                    self.leaf((x, top + k, z))
+        # Short sprays round the upper stem, so that the top is no bare pole.
+        for y in range((bare + top) // 2, top):
+            for x, z in feet:
+                if (x, y, z) in self.wood:
+                    for way in HORIZONTAL:
+                        if roll(dice(self.luck, y, 6, ord(way[0]))) < .6:
+                            self.leaf(_go((x, y, z), way))
 
     def pad(self, middle, r, luck):
         far = math.ceil(r)
@@ -978,6 +1041,9 @@ class Country:
     def get(self, x, y, z):
         return self.cells.get((x, y, z), (AIR, {}, None))
 
+    def free(self, x, y, z):
+        return self.get(x, y, z)[0] in AIR_LIKE
+
     def set(self, x, y, z, name, props=None, nbt=None):
         if (x, z) in self.h or 0 <= x < self.b.w and 0 <= z < self.b.d and self.b.cells.get((x, y - self.b.low, z), (AIR,))[0] in AIR_LIKE:
             self.cells[(x, y, z)] = (full(name), {str(k): str(v) for k, v in (props or {}).items()}, nbt)
@@ -1009,6 +1075,8 @@ class Country:
                     grown = Tree(self, (x, self.h[(x, z)] + 1, z), F + trunk, F + ("bare_branch" if trunk == "bare_trunk" else "town_branch"), F + leaf, shape, low, high, luck, start=False)
                     grown.stand = lambda grown=grown: _loose(self, grown)
                     grown.__init__(self, grown.foot, grown.trunk_, grown.branch, grown.leaf_, shape, low, high, luck)
+        for (x, z), (bank, state) in banks_of(self, self.h, self.seed, .9, set(self.path)).items():
+            self.cells[(x, self.h[(x, z)] + 1, z)] = (bank, state, None)
         for (x, z), h in self.h.items():
             at = (x, h + 1, z)
             if at in self.cells or (x, z) in self.path and roll(dice(self.seed, x, 8, z)) > .25:
@@ -1037,8 +1105,8 @@ def text(name: str, props: dict) -> str:
     return name + ("[" + ",".join(f"{k}={v}" for k, v in sorted(props.items())) + "]" if props else "")
 
 
-def scene_of(id: str, scene, n: int = 0, look: str | None = None, seed: int = 42, around: int = 40, rise: float | None = None, rough: float = 3, made: Wild | None = None, part: str = "", things=()) -> tuple[Wild, list]:
-    """A dressing of a place in the land it stands in, as a scene of tools/preview. ``things``: more blocks, (state, x, y, z)."""
+def scene_of(id: str, scene, n: int = 0, look: str | None = None, seed: int = 42, around: int = 40, rise: float | None = None, rough: float = 3, made: Wild | None = None, part: str = "", things=()) -> tuple[Wild, list, Country]:
+    """A dressing of a place in the land it stands in, as a scene of tools/preview. ``things``: more blocks, (state, x, y, z), y None: on the ground."""
     b = made or (scene.build(n, part) if part else scene.build(n))
     b.auto_connect_blocks()
     place = {**scene.PLACE, "views": views(scene.SHOTS)}
@@ -1060,13 +1128,15 @@ def scene_of(id: str, scene, n: int = 0, look: str | None = None, seed: int = 42
     for (x, y, z), name, props, _ in b.swaps:
         if name == "apoc_raid:loot_container":
             blocks.append([text(name, props), x, y + b.low, z])
-    return b, [{"blocks": blocks, "at": [0, 0, 0]}]
+    return b, [{"blocks": blocks, "at": [0, 0, 0]}], country
 
 
 def shoot(job: dict, out: Path) -> None:
     """Has tools/preview draw a job."""
     out.mkdir(parents=True, exist_ok=True)
     path = out / "job.json"
+    if os.environ.get("WILD_ROOTS"):   # pictures of other worktrees, not merged yet
+        job["roots"] = [str(ROOT).replace("\\", "/")] + os.environ["WILD_ROOTS"].split(";")
     path.write_text(json.dumps(job), encoding="utf-8")
     subprocess.run(["bash", str(ROOT / "tools/preview/preview.sh").replace("\\", "/"), str(path).replace("\\", "/")], check=True, cwd=ROOT)
 
@@ -1075,13 +1145,19 @@ def pictures(id: str, scene, out: Path, n: int = 0, look: str | None = None, see
     """Draws the images of a place from their own points, in its land, into ``out``. ``more``: further shots of tools/preview."""
     name = look or getattr(scene, "LOOK", "cedar_hills")
     air = LOOK[name]
-    b, cells = scene_of(id, scene, n, name, seed, part=part, things=getattr(scene, "OUTSIDE", ()), **land)
-    lit = {"sky": list(air["sky"]), "fog": list(air["fog"]), "sun": [-.35, .9, .3], "ambient": .5}
+    b, cells, country = scene_of(id, scene, n, name, seed, part=part, things=getattr(scene, "OUTSIDE", ()), **land)
+    lit = {"sky": list(air["sky"]), "sun": [-.35, .9, .3], "ambient": .5}
     shots = []
     for key, s in {**scene.SHOTS, **(more or {})}.items():
         if only and key not in only:
             continue
         s = dict(s)
         s.pop("wide", None)
+        if "eye" in s:
+            # One stands on the ground there is, not where the plan thought it.
+            foot = (math.floor(s["eye"][0]), math.floor(s["eye"][2]))
+            if foot in country.h:
+                s["eye"] = (s["eye"][0], country.h[foot] + 2.62, s["eye"][2])
+            s.setdefault("fog", list(air["fog"]))
         shots.append({"out": str(out / f"{id}_{n}_{key}.png").replace("\\", "/"), "width": size[0], "height": size[1], **lit, **({"fov": 70} if "eye" in s else {}), **{k: list(v) if isinstance(v, tuple) else v for k, v in s.items()}})
     shoot({"scene": cells, "shots": shots}, out)
