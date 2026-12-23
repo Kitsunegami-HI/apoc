@@ -18,14 +18,15 @@ import org.slf4j.Logger;
  * default; a value out of its range is clamped into it and logged. The fields and their ranges are in the design doc,
  * apoc-fx, "大气层".
  *
- * @param night how bright the haze and the particles stay at night, as vanilla's sky darkens (night, rain, thunder)
+ * @param night how bright the haze, the clouds, the mist and the particles stay at night, as vanilla's sky darkens (night, rain, thunder)
+ * @param hush  how much of the biome's own loop (its wind) goes away
  */
 public record AtmosphereProfile(Optional<Grade> grade, Optional<Haze> haze, List<Particles> particles, Optional<Wind> wind, List<Lens> lens,
-                                Optional<Flash> flash, float night) {
+                                Optional<Flash> flash, float night, Optional<Clouds> clouds, Optional<Mist> mist, float hush) {
     private static final Logger LOG = LogUtils.getLogger();
 
     public static final AtmosphereProfile EMPTY = new AtmosphereProfile(Optional.empty(), Optional.empty(), List.of(), Optional.empty(), List.of(),
-            Optional.empty(), 0.2f);
+            Optional.empty(), 0.2f, Optional.empty(), Optional.empty(), 0);
 
     /** {@code "#RRGGBB"}. */
     public static final Codec<Integer> COLOR = Codec.STRING.comapFlatMap(AtmosphereProfile::parseColor,
@@ -38,7 +39,10 @@ public record AtmosphereProfile(Optional<Grade> grade, Optional<Haze> haze, List
             Wind.CODEC.optionalFieldOf("wind").forGetter(AtmosphereProfile::wind),
             Lens.CODEC.listOf().optionalFieldOf("lens", List.of()).forGetter(AtmosphereProfile::lens),
             Flash.CODEC.optionalFieldOf("flash").forGetter(AtmosphereProfile::flash),
-            ranged("night", 0, 1).optionalFieldOf("night", 0.2f).forGetter(AtmosphereProfile::night)
+            ranged("night", 0, 1).optionalFieldOf("night", 0.2f).forGetter(AtmosphereProfile::night),
+            Clouds.CODEC.optionalFieldOf("clouds").forGetter(AtmosphereProfile::clouds),
+            Mist.CODEC.optionalFieldOf("mist").forGetter(AtmosphereProfile::mist),
+            ranged("hush", 0, 1).optionalFieldOf("hush", 0f).forGetter(AtmosphereProfile::hush)
     ).apply(i, AtmosphereProfile::new));
 
     public AtmosphereProfile {
@@ -104,6 +108,70 @@ public record AtmosphereProfile(Optional<Grade> grade, Optional<Haze> haze, List
         }
     }
 
+    /**
+     * An overcast sky, on what of the picture is sky: masses of cloud with paler gaps, over the sky's own haze and under
+     * that of any layer with no clouds. At the horizon there are none, only the haze. Not under a shader pack.
+     *
+     * @param dark   the undersides
+     * @param light  the gaps, and what is thin
+     * @param cover  share of the sky under the dark masses
+     * @param amount how much of them shows
+     * @param drift  blocks a second, {@link dev.apoc.fx.client.atmosphere.AtmosphereClient#CLOUD_HEIGHT} up, the way the wind blows
+     */
+    public record Clouds(int dark, int light, float cover, float amount, float drift) {
+        public static final Codec<Clouds> CODEC = RecordCodecBuilder.create(i -> i.group(
+                COLOR.optionalFieldOf("dark", 0x808080).forGetter(Clouds::dark),
+                COLOR.optionalFieldOf("light", 0xC0C0C0).forGetter(Clouds::light),
+                ranged("cover", 0, 1).optionalFieldOf("cover", 0.7f).forGetter(Clouds::cover),
+                ranged("amount", 0, 1).optionalFieldOf("amount", 0.7f).forGetter(Clouds::amount),
+                ranged("drift", 0, 40).optionalFieldOf("drift", 3f).forGetter(Clouds::drift)
+        ).apply(i, Clouds::new));
+    }
+
+    /** When mist lies in the low ground. */
+    public enum Pool implements StringRepresentable {
+        NEVER,
+        /** From before sunrise until the sun is well up, and as long as it rains. */
+        DAWN,
+        ALWAYS;
+
+        public static final Codec<Pool> CODEC = StringRepresentable.fromEnum(Pool::values);
+
+        @Override
+        public String getSerializedName() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+    }
+
+    /**
+     * Mist that lies on the ground in patches and drifts, and with {@link #pool} fills the hollows of the land up to a level
+     * top. Whatever the numbers are, haze and mist together never cover more than half of what stands within
+     * {@link MistMath#CLEAR} blocks: those who hunt a player do not see it at all. Not under a shader pack.
+     *
+     * @param density per block, at the ground, in the middle of a patch
+     * @param height  blocks over the ground at which it has halved
+     * @param patch   blocks from one patch to the next
+     * @param cover   share of the ground under it
+     * @param drift   blocks a second, the way the wind blows
+     * @param far     blocks from the camera at which it is gone (a pool is seen further)
+     * @param day     share of the density by day
+     * @param night   and by night
+     */
+    public record Mist(int color, float density, float height, float patch, float cover, float drift, float far, float day, float night, Pool pool) {
+        public static final Codec<Mist> CODEC = RecordCodecBuilder.create(i -> i.group(
+                COLOR.optionalFieldOf("color", 0xC0C8C4).forGetter(Mist::color),
+                ranged("density", 0, 0.5f).optionalFieldOf("density", 0.05f).forGetter(Mist::density),
+                ranged("height", 0.25f, 16).optionalFieldOf("height", 1.6f).forGetter(Mist::height),
+                ranged("patch", 10, 128).optionalFieldOf("patch", 36f).forGetter(Mist::patch),
+                ranged("cover", 0, 1).optionalFieldOf("cover", 0.5f).forGetter(Mist::cover),
+                ranged("drift", 0, 8).optionalFieldOf("drift", 0.3f).forGetter(Mist::drift),
+                ranged("far", 16, 224).optionalFieldOf("far", 96f).forGetter(Mist::far),
+                ranged("day", 0, 1).optionalFieldOf("day", 1f).forGetter(Mist::day),
+                ranged("night", 0, 1).optionalFieldOf("night", 1f).forGetter(Mist::night),
+                Pool.CODEC.optionalFieldOf("pool", Pool.NEVER).forGetter(Mist::pool)
+        ).apply(i, Mist::new));
+    }
+
     public enum Shape implements StringRepresentable {
         /** A soft round flake that tumbles as it drifts: ash, snow. */
         FLAKE,
@@ -133,15 +201,19 @@ public record AtmosphereProfile(Optional<Grade> grade, Optional<Haze> haze, List
 
     /**
      * Particles in a box around the camera, in world coordinates: they drift with the wind, fall at {@code fall} blocks a
-     * second, and do not fall where something is overhead.
+     * second, and, when {@code roofed}, do not fall where something is overhead.
      *
      * @param count   at full strength with vanilla's particle setting on "all"
      * @param radius  blocks around the camera, sideways; up and down it is 0.75 of that
      * @param wind    how much of the wind's speed they follow
      * @param flutter how far they sway from side to side
+     * @param roofed  whether what is overhead, a tree as well, keeps them off
+     * @param day     share of the count by day
+     * @param night   and by night
+     * @param pulse   how much each fades and comes back by itself, every 3 to 6 seconds
      */
     public record Particles(Shape shape, int color, float alpha, Blend blend, float sizeMin, float sizeMax, int count, float radius, float fall,
-                            float wind, float flutter) {
+                            float wind, float flutter, boolean roofed, float day, float night, float pulse) {
         public static final int MAX_COUNT = 8000;
         public static final Codec<Particles> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Shape.CODEC.optionalFieldOf("shape", Shape.FLAKE).forGetter(Particles::shape),
@@ -154,9 +226,14 @@ public record AtmosphereProfile(Optional<Grade> grade, Optional<Haze> haze, List
                 ranged("radius", 4, 32).optionalFieldOf("radius", 16f).forGetter(Particles::radius),
                 ranged("fall", -10, 40).optionalFieldOf("fall", 1f).forGetter(Particles::fall),
                 ranged("wind", 0, 1).optionalFieldOf("wind", 1f).forGetter(Particles::wind),
-                ranged("flutter", 0, 1).optionalFieldOf("flutter", 0f).forGetter(Particles::flutter)
-        ).apply(i, (shape, color, alpha, blend, size, count, radius, fall, wind, flutter) -> new Particles(shape, color, alpha, blend,
-                Math.min(size.get(0), size.get(1)), Math.max(size.get(0), size.get(1)), count, radius, fall, wind, flutter)));
+                ranged("flutter", 0, 1).optionalFieldOf("flutter", 0f).forGetter(Particles::flutter),
+                Codec.BOOL.optionalFieldOf("roofed", true).forGetter(Particles::roofed),
+                ranged("day", 0, 1).optionalFieldOf("day", 1f).forGetter(Particles::day),
+                ranged("night", 0, 1).optionalFieldOf("night", 1f).forGetter(Particles::night),
+                ranged("pulse", 0, 1).optionalFieldOf("pulse", 0f).forGetter(Particles::pulse)
+        ).apply(i, (shape, color, alpha, blend, size, count, radius, fall, wind, flutter, roofed, day, night, pulse) -> new Particles(shape, color,
+                alpha, blend, Math.min(size.get(0), size.get(1)), Math.max(size.get(0), size.get(1)), count, radius, fall, wind, flutter, roofed, day,
+                night, pulse)));
     }
 
     /**

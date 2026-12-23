@@ -1,14 +1,16 @@
 #version 150
 
 #moj_import <apoc_fx:haze.glsl>
+#moj_import <apoc_fx:clouds.glsl>
 
-// The atmosphere's haze and flashes over the finished picture, by the depth copied before translucent terrain. Where
-// the depth taken at the insertion point has something within NearHand blocks (the first-person hand), nothing is
+// The atmosphere's haze, clouds and flashes over the finished picture, by the depth copied before translucent terrain.
+// Where the depth taken at the insertion point has something within NearHand blocks (the first-person hand), nothing is
 // added: that copy has the hand, the other does not.
 
 uniform sampler2D DiffuseSampler;
 uniform sampler2D DepthSampler;
 uniform sampler2D NearSampler;
+uniform sampler2D SkySampler;   // the picture when only the sky had been drawn
 uniform mat4 InvViewProjMat;
 uniform float NearHand;
 uniform vec3 Flash;   // the flash's colour times how much of it shows
@@ -20,6 +22,11 @@ out vec4 fragColor;
 vec3 unproject(vec2 at, float depth) {
     vec4 p = InvViewProjMat * vec4(at * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
     return p.xyz / p.w;
+}
+
+// Less than a step of the picture's 8 bits, or slow changes of tone would show as bands.
+float dither(vec2 pixel) {
+    return fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715)))) - 0.5;
 }
 
 void main() {
@@ -34,7 +41,23 @@ void main() {
     vec3 rel = unproject(texCoord, sky ? 0.999 : depth);
     float dist = length(rel);
     vec3 dir = rel / max(dist, 1e-4);
-    color = mix(color, HazeColor, hazeCover(dir, dist, sky));
+    float haze = hazeCover(dir, dist, sky);
+    if (CloudShape.y <= 0.0) {
+        color = mix(color, HazeColor, haze);
+    } else {
+        // Land far off goes over into the sky behind it, which is not the haze's colour any more.
+        vec3 far = mix(HazeColor, cloudFar(HazeColor, dir.y), sky ? 1.0 : smoothstep(64.0, 224.0, dist));
+        vec3 land = mix(color, far, haze);
+        if (sky) {
+            // Sky is what nothing was drawn over since: rain, and land that writes no depth, are before the clouds.
+            vec3 drawn = abs(color - texture(SkySampler, texCoord).rgb);
+            float covered = smoothstep(0.012, 0.09, max(drawn.r, max(drawn.g, drawn.b)));
+            float over = hazeCoverPart(dir, CloudOver.x, CloudOver.y);
+            vec3 clouds = mix(cloudSky(mix(color, HazeColor, hazeCoverPart(dir, 1.0 - CloudOver.x, HazeSky)), dir), HazeColor, over);
+            land = mix(clouds, land, covered);
+        }
+        color = land + dither(gl_FragCoord.xy) / 255.0;
+    }
     color = mix(color, HazeDirectional.rgb, hazeToward(dir, dist, sky));
     float distant = sky ? 1.0 : smoothstep(4.0, 64.0, dist);
     color += Flash * (0.35 + 0.65 * distant);

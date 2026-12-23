@@ -34,9 +34,11 @@ import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
@@ -73,6 +75,9 @@ public final class FxPasses {
 
     /** {@code near}: the depth as it is at the insertion point (the hand in it), for the atmosphere and the beams. */
     private static @Nullable TextureTarget copy, halfA, halfB, depth, near;
+    /** The picture when only the sky has been drawn, for the clouds. */
+    private static @Nullable TextureTarget sky;
+    private static boolean wantSky, skyValid;
     /** What is warm, for a thermal imager ({@link Views}); half the size of the screen. */
     private static @Nullable TextureTarget heat;
     private static final Matrix4f VIEW_PROJ = new Matrix4f(), INV_VIEW_PROJ = new Matrix4f();
@@ -84,7 +89,7 @@ public final class FxPasses {
     /** Before the frame: decide what is needed and make the targets fit the screen. */
     @SubscribeEvent
     static void framePre(RenderFrameEvent.Pre event) {
-        depthValid = false;
+        depthValid = skyValid = false;
         dissolving = Dissolves.active();
         localLights = FxConfig.localLights() && LocalLights.frame();
         flashBursts = FlashBurstClient.frame();
@@ -119,6 +124,8 @@ public final class FxPasses {
         }
         if (wantDepth) depth = fit(depth, main.width, main.height, true, main.isStencilEnabled());
         if (airDepth) near = fit(near, main.width, main.height, true, main.isStencilEnabled());
+        wantSky = atmosphere && AtmosphereRenderer.needsSky();
+        if (wantSky) sky = fit(sky, main.width, main.height, false, false);
         main.bindWrite(true);
     }
 
@@ -150,6 +157,19 @@ public final class FxPasses {
             t.resize(width, height, Minecraft.ON_OSX);
         }
         return t;
+    }
+
+    /** Right after the sky, before anything is drawn over it: also before other mods' far land, which writes no depth. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void afterSky(RenderLevelStageEvent event) {
+        if (!wantSky || sky == null || event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) return;
+        RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+        if (sky.width != main.width || sky.height != main.height) return;
+        int read = GlStateManager._getInteger(GL30.GL_READ_FRAMEBUFFER_BINDING), draw = GlStateManager._getInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        blit(main, sky, GL11.GL_NEAREST);
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
+        skyValid = true;
     }
 
     /**
@@ -219,7 +239,7 @@ public final class FxPasses {
             }
             if (localLights && nearValid) LocalLights.draw(main, copy, depth, near, INV_VIEW_PROJ);
             if (flashBursts && nearValid) FlashBurstClient.draw(main, copy, depth, near, INV_VIEW_PROJ);
-            if (atmosphere) AtmosphereRenderer.drawAir(main, copy, nearValid ? depth : null, nearValid ? near : null, VIEW_PROJ, INV_VIEW_PROJ);
+            if (atmosphere) AtmosphereRenderer.drawAir(main, copy, nearValid ? depth : null, nearValid ? near : null, skyValid ? sky : null, VIEW_PROJ, INV_VIEW_PROJ);
             if (beams && nearValid) LightBeams.draw(main, depth, near, VIEW_PROJ, INV_VIEW_PROJ);
             if (veils && nearValid) Veils.draw(main, depth, near, VIEW_PROJ, INV_VIEW_PROJ);
             if (columns && nearValid) ColumnRenderer.draw(main, depth, near, INV_VIEW_PROJ);

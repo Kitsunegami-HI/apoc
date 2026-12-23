@@ -6,6 +6,18 @@ plugins {
 // Everything the mods share is in gradle/apoc-mod.gradle; this mod's own properties are in gradle.properties beside it.
 apply from: rootProject.file('gradle/apoc-mod.gradle')
 
+// Iris, compile time only, for its public API (net.irisshaders.iris.api.v0): whether a shader pack is in use. Nothing of it
+// is bundled, and the class that asks (dev.apoc.fx.compat.iris) loads only when Iris is there. LGPL-3.0-only, from Modrinth's maven.
+repositories {
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+dependencies {
+    compileOnly 'maven.modrinth:iris:1.8.12+1.21.1-neoforge'
+}
+
 // -PfxScenes: the client photographs each effect and quits (see dev.apoc.fx.client.gametest.FxScenes); -PfxScenes=<prefix>
 // only the scenes whose names start with it.
 // -PfxSeed=<dir>: makes the client's run/mods and run/shaderpacks match <dir>/mods and <dir>/shaderpacks, and copies

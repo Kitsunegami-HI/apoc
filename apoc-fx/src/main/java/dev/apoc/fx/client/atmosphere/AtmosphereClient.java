@@ -1,22 +1,27 @@
 package dev.apoc.fx.client.atmosphere;
 
 import dev.apoc.fx.ApocFx;
+import dev.apoc.fx.FxConfig;
 import dev.apoc.fx.atmosphere.AtmosphereMix;
 import dev.apoc.fx.atmosphere.AtmosphereProfile;
 import dev.apoc.fx.atmosphere.Indoors;
 import dev.apoc.fx.client.CameraView;
 import dev.apoc.fx.client.FxClock;
+import dev.apoc.fx.client.ShaderPacks;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -47,6 +52,11 @@ public final class AtmosphereClient {
     private static final Set<LayerKey> MOVED = new HashSet<>();
     private static double lastFrame = Double.NaN;
     private static float gust;
+    /** Blocks up the clouds are: how fast they go by as one walks, and as they drift. */
+    public static final int CLOUD_HEIGHT = 600;
+    /** Where the camera is in the clouds' pattern, in heights of them. */
+    private static double cloudX, cloudZ;
+    private static @Nullable Vec3 eyeBefore;
 
     record LayerKey(Object key, int index) {}
 
@@ -72,10 +82,13 @@ public final class AtmosphereClient {
         // The camera of the frame before: a point the directional haze lies towards is far enough away for that.
         Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
         mixed = AtmosphereMix.mix(AtmosphereState.layers(now), mc.level.getSeaLevel(), eye.x, eye.z);
+        // A pack paints its own sky; and where the game draws no sky there is nothing to have clouds on.
+        if (mixed.clouds && (!FxConfig.clouds() || ShaderPacks.inUse() || skyHidden(mc))) mixed.clouds = false;
         float dt = Double.isNaN(lastFrame) ? 0 : (float) Math.clamp(now - lastFrame, 0, 10) / 20f;
         lastFrame = now;
         gust = mixed.gust <= 0 ? 0 : Gusts.at(now / Math.max(20, mixed.gustPeriod));
         float windFactor = 1 + mixed.gust * gust;
+        drift(eye, dt);
         MOVED.clear();
         for (AtmosphereMix.ParticleLayer p : mixed.particles) {
             LayerKey key = new LayerKey(p.key(), p.index());
@@ -87,6 +100,31 @@ public final class AtmosphereClient {
             for (int c = 0; c < 3; c++) if (!Double.isFinite(d[c])) d[c] = 0;
         }
         return mixed.any() || lensShowing();
+    }
+
+    /** The clouds go with the wind (a little south of east where there is none), and by as the camera moves. */
+    private static void drift(Vec3 eye, float dt) {
+        double speed = Math.hypot(mixed.windX, mixed.windZ), calm = Math.max(0, 1 - speed / 0.3);
+        double wx = mixed.windX / Math.max(0.3, speed) + 0.9 * calm, wz = mixed.windZ / Math.max(0.3, speed) + 0.4 * calm;
+        double dx = eyeBefore == null ? 0 : eye.x - eyeBefore.x, dz = eyeBefore == null ? 0 : eye.z - eyeBefore.z;
+        eyeBefore = eye;
+        if (mixed.clouds) {
+            cloudX += (dx - wx * mixed.cloudDrift * dt) / CLOUD_HEIGHT;
+            cloudZ += (dz - wz * mixed.cloudDrift * dt) / CLOUD_HEIGHT;
+        }
+    }
+
+    static double cloudX() {
+        return cloudX;
+    }
+
+    static double cloudZ() {
+        return cloudZ;
+    }
+
+    /** Blind or in the dark the game draws no sky, only its fog. */
+    private static boolean skyHidden(Minecraft mc) {
+        return mc.getCameraEntity() instanceof LivingEntity seer && (seer.hasEffect(MobEffects.BLINDNESS) || seer.hasEffect(MobEffects.DARKNESS));
     }
 
     /** How far a particle layer has drifted (blocks): x, y, z. */
@@ -237,6 +275,7 @@ public final class AtmosphereClient {
         indoor = indoorBefore = hazeIndoor = hazeIndoorBefore = 0;
         inAir = inAirBefore = 1;
         lastFrame = Double.NaN;
+        eyeBefore = null;
     }
 
     private static float approach(float from, float to, float step) {

@@ -36,7 +36,7 @@ import org.lwjgl.system.MemoryUtil;
 /**
  * Draws the atmosphere at apoc-fx's one insertion point, after the glow of things dissolving and before depth of field:
  * <ol>
- *     <li>haze and flashes, one full-screen pass over the picture, by the depth copied before translucent terrain;</li>
+ *     <li>haze, clouds and flashes, one full-screen pass over the picture, by the depth copied before translucent terrain;</li>
  *     <li>the particles, one instanced draw per layer, their places worked out on the GPU from the instance number;</li>
  *     <li>grade, lens surface and vignette, one full-screen pass.</li>
  * </ol>
@@ -75,7 +75,12 @@ public final class AtmosphereRenderer {
     /** Whether the haze, the particles or a flash need the world's depth this frame. */
     public static boolean needsDepth() {
         AtmosphereMix.Mixed m = AtmosphereClient.mixed();
-        return m.haze || !m.particles.isEmpty() || m.flashRate > 0 || AtmosphereClient.flash() > 0;
+        return m.haze || m.clouds || !m.particles.isEmpty() || m.flashRate > 0 || AtmosphereClient.flash() > 0;
+    }
+
+    /** Whether the picture is wanted as it is when only the sky has been drawn. */
+    public static boolean needsSky() {
+        return AtmosphereClient.mixed().clouds;
     }
 
     /** Whether a full-screen pass runs this frame. */
@@ -109,10 +114,10 @@ public final class AtmosphereRenderer {
     /**
      * What is in the air: the haze and flashes, the particles. Draws onto {@code main}, which is bound. {@code copy} is
      * a scratch colour target of the same size; {@code depth} is the copy taken before translucent terrain (null if none
-     * this frame), {@code near} the copy taken here.
+     * this frame), {@code near} the copy taken here, {@code sky} the picture when only the sky had been drawn (null: not taken).
      */
-    public static void drawAir(RenderTarget main, RenderTarget copy, @Nullable RenderTarget depth, @Nullable RenderTarget near, Matrix4f viewProj,
-                               Matrix4f invViewProj) {
+    public static void drawAir(RenderTarget main, RenderTarget copy, @Nullable RenderTarget depth, @Nullable RenderTarget near, @Nullable RenderTarget sky,
+                               Matrix4f viewProj, Matrix4f invViewProj) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         particlesLastFrame = 0;
@@ -127,7 +132,7 @@ public final class AtmosphereRenderer {
         float flash = AtmosphereClient.flash() * m.flashBrightness * (1 - AtmosphereClient.indoor(pt)) * inAir;
         boolean withDepth = depth != null && near != null;
 
-        if (withDepth && (m.haze || flash > 0) && AtmosphereShaders.haze != null) {
+        if (withDepth && (m.haze || m.clouds || flash > 0) && AtmosphereShaders.haze != null) {
             FxPasses.blit(main, copy, GL11.GL_NEAREST);
             ShaderInstance sh = AtmosphereShaders.haze;
             sh.setSampler("DiffuseSampler", copy.getColorTextureId());
@@ -136,6 +141,9 @@ public final class AtmosphereRenderer {
             sh.safeGetUniform("InvViewProjMat").set(invViewProj);
             sh.safeGetUniform("NearHand").set(NEAR_HAND);
             hazeUniforms(sh, m, eye, light, indoor, inAir);
+            sh.setSampler("SkySampler", (sky == null ? copy : sky).getColorTextureId());
+            sh.setSampler("AirSampler", AirTexture.id());
+            cloudUniforms(sh, mc, m, light, pt, inAir);
             sh.safeGetUniform("Flash").set(m.flashColor[0] * flash, m.flashColor[1] * flash, m.flashColor[2] * flash);
             FxPasses.quad(sh, main);
         }
@@ -207,6 +215,31 @@ public final class AtmosphereRenderer {
         sh.safeGetUniform("HazeDirectional").set(m.directionalColor[0] * light, m.directionalColor[1] * light, m.directionalColor[2] * light,
                 m.directional * inAir);
     }
+
+    /** The clouds' uniforms ({@code shaders/include/clouds.glsl}). */
+    private static void cloudUniforms(ShaderInstance sh, Minecraft mc, AtmosphereMix.Mixed m, float light, float pt, float inAir) {
+        float amount = m.clouds && AirTexture.ready() ? m.cloudAmount * inAir : 0;
+        // Rain comes out of a closed sky: fewer gaps, and duller ones.
+        float rain = mc.level.getRainLevel(pt), cover = Mth.lerp(0.5f * rain, m.cloudCover, 1), dull = 0.3f * rain;
+        sh.safeGetUniform("CloudDark").set(m.cloudDark[0] * light, m.cloudDark[1] * light, m.cloudDark[2] * light);
+        sh.safeGetUniform("CloudLight").set(Mth.lerp(dull, m.cloudLight[0], m.cloudDark[0]) * light, Mth.lerp(dull, m.cloudLight[1], m.cloudDark[1]) * light,
+                Mth.lerp(dull, m.cloudLight[2], m.cloudDark[2]) * light);
+        sh.safeGetUniform("CloudShape").set(cover, amount, 0f, 0f);
+        sh.safeGetUniform("CloudOver").set(m.hazeOver, m.skyOver, 0f, 0f);
+        double x = AtmosphereClient.cloudX(), z = AtmosphereClient.cloudZ();
+        // The billows go a little faster than the masses, so the clouds change as they pass.
+        double bx = 1.12 * (0.8 * x - 0.6 * z) / CLOUD_BILLOWS, bz = 1.12 * (0.6 * x + 0.8 * z) / CLOUD_BILLOWS;
+        sh.safeGetUniform("CloudOffset").set(wrap(x / CLOUD_MASSES, WRAP), wrap(z / CLOUD_MASSES, WRAP), wrap(bx, 1), wrap(bz, 1));
+        // The sun goes up in the east (+X) and down in the west; the moon is across from it. What lies behind the clouds shows most when it is low.
+        float turn = mc.level.getSunAngle(pt), up = Mth.cos(turn), day = Mth.clamp(up * 4 + 0.6f, 0, 1);
+        float side = day > 0.5f ? 1 : -1, sun = Math.abs(day * 2 - 1);
+        float strength = sun * (1 - rain) * (side > 0 ? 0.16f - 0.10f * Math.max(0, up) : 0.10f * mc.level.getMoonBrightness());
+        sh.safeGetUniform("CloudGlow").set(-Mth.sin(turn) * side, up * side, 0f, strength);
+    }
+
+    /** As in {@code clouds.glsl}; the masses' place is wrapped after so many textures that the regions, .37 as fast, have come round too. */
+    private static final double CLOUD_MASSES = 7, CLOUD_BILLOWS = 3.1;
+    private static final int WRAP = 100;
 
     private static void particles(Minecraft mc, RenderTarget main, AtmosphereMix.Mixed m, RenderTarget depth, RenderTarget near, Matrix4f viewProj,
                                   Matrix4f invViewProj, Camera camera, Vec3 eye, float light, float indoor, float inAir) {
@@ -378,6 +411,7 @@ public final class AtmosphereRenderer {
         if (vao >= 0) GlStateManager._glDeleteVertexArrays(vao);
         if (vbo >= 0) GlStateManager._glDeleteBuffers(vbo);
         heightTexture = vao = vbo = -1;
+        AirTexture.release();
         mapValid = false;
         REFRESH.invalidate();
     }

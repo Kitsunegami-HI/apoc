@@ -24,6 +24,17 @@ public final class FxConfig {
                     "Read when the game loads its textures: after a change press F3+T or start the game anew.")
             .define("worldTone", true);
 
+    /** See {@link dev.apoc.fx.atmosphere.AtmosphereProfile.Clouds}. */
+    public static final ModConfigSpec.BooleanValue CLOUDS = BUILDER
+            .comment("Clouds over the land in the open. Off, or under a shader pack, the sky is one tone of haze.")
+            .define("clouds", true);
+
+    /** See {@link dev.apoc.fx.atmosphere.AtmosphereProfile.Mist}. */
+    public static final ModConfigSpec.BooleanValue GROUND_MIST = BUILDER
+            .comment("Mist that lies on the ground and in the hollows of the land. Not drawn under a shader pack; coarser when the game's",
+                    "graphics are on \"fast\". Nobody but you sees it, nor its absence.")
+            .define("groundMist", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private FxConfig() {}
@@ -43,4 +54,13 @@ public final class FxConfig {
         return !SPEC.isLoaded() || WORLD_TONE.get();
     }
 
+    /** Whether {@link #CLOUDS} is on; on until the file is read. */
+    public static boolean clouds() {
+        return !SPEC.isLoaded() || CLOUDS.get();
+    }
+
+    /** Whether {@link #GROUND_MIST} is on; on until the file is read. */
+    public static boolean groundMist() {
+        return !SPEC.isLoaded() || GROUND_MIST.get();
+    }
 }

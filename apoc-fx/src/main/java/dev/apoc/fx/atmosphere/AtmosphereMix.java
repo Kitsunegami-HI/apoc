@@ -28,6 +28,11 @@ import java.util.Objects;
  *     <li><b>Haze</b>: densities add up by weight (two hazes together are thicker), down to a visibility of
  *     {@link #MIN_VISIBILITY} blocks; its colour and shape are averaged by how much density each brings. The
  *     directional haze adds up as the wind does: each layer's pull by weight, divided by the weights' sum past 1.</li>
+ *     <li><b>Clouds</b>: each counts by its weight times its amount; how much of them shows adds up by weight and is
+ *     divided by the weights' sum past 1. They are over the haze of the layers that have clouds, whose sky they are, and
+ *     under the haze of the others: a storm's haze closes over them.</li>
+ *     <li><b>Mist</b>: as the haze: densities add up by weight, the rest is averaged by how much density each brings.</li>
+ *     <li><b>Hush</b> adds up by weight, at most 1.</li>
  *     <li><b>Particles</b>: every layer draws once per profile, its count times its weight; the client keeps the total
  *     within budget ({@link #share}).</li>
  *     <li><b>Lens</b>: the most of each kind; different kinds show together.</li>
@@ -86,8 +91,21 @@ public final class AtmosphereMix {
         /** Which way the directional haze lies from the camera: a unit vector along x and z. */
         public float bearingX, bearingZ;
 
+        public boolean clouds;
+        public final float[] cloudDark = new float[3], cloudLight = new float[3];
+        public float cloudCover, cloudAmount, cloudDrift;
+        /** The share of the haze's density that lies over the clouds, and the most of the sky that part covers. */
+        public float hazeOver, skyOver;
+
+        public boolean mist;
+        public final float[] mistColor = new float[3];
+        public float mistDensity, mistHeight, mistPatch, mistCover, mistDrift, mistFar, mistDay, mistNight;
+        /** How much of the mist fills low ground: always, and at dawn and in rain. */
+        public float poolAlways, poolDawn;
+
         /** Blocks a second along x and z. */
         public float windX, windZ, gust, gustPeriod = 100, shake;
+        public float hush;
 
         public final List<ParticleLayer> particles = new ArrayList<>();
         public final Map<AtmosphereProfile.LensKind, LensTarget> lens = new EnumMap<>(AtmosphereProfile.LensKind.class);
@@ -204,6 +222,9 @@ public final class AtmosphereMix {
             m.density = Math.min(m.density, HazeMath.densityFor(MIN_VISIBILITY));
         }
 
+        clouds(m, merged, w, densityWeight);
+        mist(m, merged, w);
+
         // Wind: a profile's own, or the one the call gives, or both.
         float windSum = 0;
         for (int i = 0; i < n; i++) windSum += w[i] * aims[i][WIND_SHARE];
@@ -254,7 +275,8 @@ public final class AtmosphereMix {
                 m.flashBrightness += fw;
                 addColor(flashColor, f.color(), w[i]);
             }
-            if (l.profile().haze().isPresent() || !l.profile().particles().isEmpty()) {
+            m.hush = Math.min(1, m.hush + w[i] * l.profile().hush());
+            if (l.profile().haze().isPresent() || !l.profile().particles().isEmpty() || l.profile().clouds().isPresent() || l.profile().mist().isPresent()) {
                 night += w[i] * l.profile().night();
                 nightWeight += w[i];
             }
@@ -265,6 +287,72 @@ public final class AtmosphereMix {
         }
         if (nightWeight > 0) m.night = night / nightWeight;
         return m;
+    }
+
+    private static void clouds(Mixed m, List<Layer> layers, float[] w, float hazeDensity) {
+        float shown = 0, sum = 0, over = 0;
+        for (int i = 0; i < w.length; i++) {
+            AtmosphereProfile p = layers.get(i).profile();
+            if (w[i] <= 0) continue;
+            if (p.clouds().isEmpty()) {
+                if (p.haze().isEmpty()) continue;
+                float d = w[i] * p.haze().get().density();
+                over += d;
+                m.skyOver += d * p.haze().get().sky();
+                continue;
+            }
+            AtmosphereProfile.Clouds c = p.clouds().get();
+            float k = w[i] * c.amount();
+            shown += k;
+            sum += w[i];
+            addColor(m.cloudDark, c.dark(), k);
+            addColor(m.cloudLight, c.light(), k);
+            m.cloudCover += k * c.cover();
+            m.cloudDrift += k * c.drift();
+        }
+        if (over > 0) {
+            m.skyOver /= over;
+            m.hazeOver = over / hazeDensity;
+        }
+        if (shown <= 0) return;
+        m.clouds = true;
+        for (int c = 0; c < 3; c++) {
+            m.cloudDark[c] /= shown;
+            m.cloudLight[c] /= shown;
+        }
+        m.cloudCover /= shown;
+        m.cloudDrift /= shown;
+        m.cloudAmount = shown / Math.max(1, sum);
+    }
+
+    private static void mist(Mixed m, List<Layer> layers, float[] w) {
+        for (int i = 0; i < w.length; i++) {
+            AtmosphereProfile.Mist mist = layers.get(i).profile().mist().orElse(null);
+            if (mist == null || w[i] <= 0) continue;
+            float d = w[i] * mist.density();
+            m.mistDensity += d;
+            addColor(m.mistColor, mist.color(), d);
+            m.mistHeight += d * mist.height();
+            m.mistPatch += d * mist.patch();
+            m.mistCover += d * mist.cover();
+            m.mistDrift += d * mist.drift();
+            m.mistFar += d * mist.far();
+            m.mistDay += d * mist.day();
+            m.mistNight += d * mist.night();
+            if (mist.pool() == AtmosphereProfile.Pool.ALWAYS) m.poolAlways += w[i];
+            if (mist.pool() == AtmosphereProfile.Pool.DAWN) m.poolDawn += w[i];
+        }
+        float d = m.mistDensity;
+        if (d <= 0) return;
+        m.mist = true;
+        for (int c = 0; c < 3; c++) m.mistColor[c] /= d;
+        m.mistHeight /= d;
+        m.mistPatch /= d;
+        m.mistCover /= d;
+        m.mistDrift /= d;
+        m.mistFar /= d;
+        m.mistDay /= d;
+        m.mistNight /= d;
     }
 
     /**
