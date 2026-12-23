@@ -8,8 +8,8 @@ third night the light went over them and on to the summit.
 Six pairs of shoes stand before the steps, toes outward, as one leaves them when one goes in. Inside, six beds, and nobody.
 Clean: a strip one wide from the foot of the upper steps to the hall, without leaves or moss.
 
-Dressings: 0 as the plan; 1 stump, trunk and rack of wishes on the east side, the storehouse on the west; 2 as the plan with a
-corner of the hall's roof come down, and other trees. In all three the lower steps, the gate, the upper steps, the hall and the two
+Dressings: 0 as the plan; 1 stump, trunk and rack of wishes on the east side, the storehouse on the west, the hall's inside in a mirror;
+2 as the plan with a corner of the hall's roof come down, other things lying about in it, and other trees. In all three the lower steps, the gate, the upper steps, the hall and the two
 great cedars stand where the image wants them.
 """
 from __future__ import annotations
@@ -208,21 +208,30 @@ def hall(b: Wild, broken: bool) -> None:
             b.set(x, y, z, name, {"facing": HORIZONTAL[(x + z) % 4]})
 
 
-def inside(b: Wild) -> None:
-    """Bedding for six side by side, its pillows to the god; what they were given to eat; what they had with them."""
+# What they had with them, where it lies in each dressing: (x, z, what, the side it faces).
+LEFT = [
+    [(11, 7, "bowl", "north"), (12, 6, "flask", "west"), (14, 6, "notebook", "south"), (16, 6, "doll", "west"), (10, 6, "blanket", "east"), (11, 3, "photograph", "south"), (15, 7, "lantern", "north"), (15, 3, "rucksack", "south")],
+    [(11, 7, "lantern", "east"), (12, 7, "bowl", "west"), (14, 7, "notebook", "north"), (10, 6, "doll", "north"), (16, 6, "blanket", "west"), (11, 3, "rucksack", "south"), (15, 3, "photograph", "south"), (15, 6, "flask", "east")],
+    [(12, 6, "bowl", "east"), (11, 6, "bowl", "south"), (14, 7, "flask", "south"), (15, 6, "photograph", "north"), (16, 6, "lantern", "west"), (10, 6, "notebook", "west"), (11, 3, "sun_hat", "south"), (15, 3, "bedding", "south")],
+]
+
+
+def inside(b: Wild, n: int) -> None:
+    """Bedding for six side by side, its pillows to the god; what they were given to eat; what they had with them. The second is the first in a mirror."""
     y = FLOOR + 1
-    for x in (10, 11, 12, 14, 15, 16):
-        b.thing("futon", x, y, 4, "north")
-    b.fill(12, y, 3, 13, y, 3, "pier_timber_planks")
-    for x, kind in ((12, "cup"), (13, "flowers")):
-        b.set(x, y + 1, 3, "offering_set", {"facing": "south", "kind": kind})
-    b.find(14, 3, y, "loot_container[look=safe]", "safe", 20, "south", "the shrine's own chest, beside the altar")
-    b.find(10, 3, y, "tansu", "locker", 20, "south")
-    b.find(16, 7, y, "loot_container[look=suitcase]", "suitcase", 20, "west")
-    b.find(10, 7, y, "cardboard_boxes", "junk", 20, "east", "food they were given")
-    for x, z, what, facing in ((11, 7, "left_behind[thing=bowl]", "north"), (12, 6, "left_behind[thing=flask]", "west"), (14, 6, "left_behind[thing=notebook]", "south"), (16, 6, "left_behind[thing=doll]", "west"),
-                               (10, 6, "left_behind[thing=blanket]", "east"), (11, 3, "left_behind[thing=photograph]", "south"), (15, 7, "left_behind[thing=lantern]", "north"), (15, 3, "left_behind[thing=rucksack]", "south")):
-        b.set(x, y, z, what, {"facing": facing})
+    with b.flipped(MIDDLE if n == 1 else None):
+        for x in (10, 11, 12, 14, 15, 16):
+            b.thing("futon", x, y, 4, "south")
+        b.fill(12, y, 3, 13, y, 3, "pier_timber_planks")
+        for x, kind in ((12, "cup"), (13, "flowers")):
+            b.set(x, y + 1, 3, "offering_set", {"facing": "south", "kind": kind})
+        b.find(14, 3, y, "loot_container[look=safe]", "safe", 20, "south", "the shrine's own chest, beside the altar")
+        b.find(10, 3, y, "tansu", "locker", 20, "south")
+        b.find(16, 7, y, "loot_container[look=suitcase]", "suitcase", 20, "west")
+        b.find(10, 7, y, "cardboard_boxes", "junk", 20, "east", "food they were given")
+        for x, z, what, facing in LEFT[n]:
+            assert b.free(x, y, z), f"{what} at {(x, y, z)}: {b.get(x, y, z)[0]} is there"
+            b.set(x, y, z, "left_behind", {"facing": facing, "thing": what})
     b.find(14, 9, y, "offering_box", "junk", 15, "south", "under the bell rope, the candles beside it")
     b.candle(13, y, 9, 4, .25)
     b.set(16, y, 9, "leaf_litter[facing=north]")
@@ -402,7 +411,7 @@ def build(n: int) -> Wild:
     hall(b, n == 2)
     with b.flipped(other):
         storehouse(b)
-    inside(b)
+    inside(b, n)
 
     # Gate and stones
     b.thing("torii", 10, 1, 40, "south", make="red")

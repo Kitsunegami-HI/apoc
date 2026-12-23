@@ -27,6 +27,28 @@
         },
         {
           "at": [
+            10,
+            13,
+            7
+          ],
+          "state": {
+            "Name": "apoc_raid:loot_container",
+            "Properties": {
+              "facing": "east",
+              "look": "suitcase"
+            }
+          },
+          "nbt": {
+            "type": "apoc_raid:suitcase",
+            "components": {
+              "apoc_raid:loot": {
+                "base": 20
+              }
+            }
+          }
+        },
+        {
+          "at": [
             11,
             2,
             42
@@ -49,7 +71,7 @@
         },
         {
           "at": [
-            14,
+            12,
             13,
             3
           ],
@@ -62,28 +84,6 @@
           },
           "nbt": {
             "type": "apoc_raid:safe",
-            "components": {
-              "apoc_raid:loot": {
-                "base": 20
-              }
-            }
-          }
-        },
-        {
-          "at": [
-            16,
-            13,
-            7
-          ],
-          "state": {
-            "Name": "apoc_raid:loot_container",
-            "Properties": {
-              "facing": "west",
-              "look": "suitcase"
-            }
-          },
-          "nbt": {
-            "type": "apoc_raid:suitcase",
             "components": {
               "apoc_raid:loot": {
                 "base": 20
