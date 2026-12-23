@@ -22,7 +22,9 @@ def _stamp(state):
     if state not in _memo:
         out = {}
         for x0, y0, z0, x1, y1, z1 in B.boxes(state):
+            y0 = max(0, y0)         # a hoist's chain hangs below its own cell
             lo, hi = round(y0 / 2), max(round(y1 / 2), round(y0 / 2) + (1 if y1 - y0 >= 1.5 else 0))
+            if hi <= lo: continue
             bits = ((1 << (hi - lo)) - 1) << lo
             if not bits: continue
             for i in _covers(x0, x1):
