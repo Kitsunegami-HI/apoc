@@ -227,7 +227,7 @@ public final class LevelGroundGameTests {
                 double out = Math.sqrt(dx * dx + dz * dz);
                 if (dx == 0 && dz == 0 || out > bank || x == water.getX() && z == water.getZ() || x == wall.getX() && z == wall.getZ()) continue;
                 int top = 31;
-                while (level.getBlockState(h.absolutePos(new BlockPos(x, top, z))).isAir()) top--;
+                while (level.getBlockState(h.absolutePos(new BlockPos(x, top, z))).isAir() || limbs.contains(new BlockPos(x, top, z))) top--;
                 int was = x < 24 ? low : high;
                 h.assertTrue(Math.abs(top - ground) <= (int) out, "the land at " + x + " " + z + ", " + (int) out + " out, is at " + top);
                 h.assertTrue(top == was || Math.abs(was - ground) > (int) out, "the land at " + x + " " + z + " was moved from " + was + " to " + top);

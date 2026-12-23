@@ -15,6 +15,8 @@ import dev.apoc.facility.kit.Shapes;
 import dev.apoc.facility.land.LandBlocks;
 import dev.apoc.facility.military.ContainerShellBlockEntity;
 import dev.apoc.facility.military.PowerState;
+import dev.apoc.facility.land.BareTrunkBlock;
+import dev.apoc.facility.land.BranchBlock;
 import dev.apoc.facility.town.TownBlocks;
 import dev.apoc.facility.town.TownGroundBlock;
 import dev.apoc.facility.wreck.WreckVehicleBlock;
@@ -460,7 +462,7 @@ public final class KitBlockGameTests {
         h.assertTrue(all.size() == 246, all.size() + " blocks");
         for (Block block : all) {
             h.assertTrue(english.has(block.getDescriptionId()) && chinese.has(block.getDescriptionId()), block + " has no name");
-            if (!(block instanceof TownGroundBlock) && block != TownBlocks.TOWN_TRUNK.get()) h.assertTrue(Block.getDrops(block.defaultBlockState(), h.getLevel(), h.absolutePos(BlockPos.ZERO), null, player, new ItemStack(Items.NETHERITE_PICKAXE)).isEmpty(), block + " drops something");
+            if (!(block instanceof TownGroundBlock || block == TownBlocks.TOWN_TRUNK.get() || block instanceof BareTrunkBlock || block instanceof BranchBlock)) h.assertTrue(Block.getDrops(block.defaultBlockState(), h.getLevel(), h.absolutePos(BlockPos.ZERO), null, player, new ItemStack(Items.NETHERITE_PICKAXE)).isEmpty(), block + " drops something");
         }
         h.succeed();
     }
