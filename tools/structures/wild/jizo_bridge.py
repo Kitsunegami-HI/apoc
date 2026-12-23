@@ -11,8 +11,8 @@ Thirty years: moss has closed over the seat and the flask, and the great cedar h
 The brook is the game's own water, written as it stands once it has settled ({@link flow}): it comes out of the rock between two
 boulders, falls a block at z 2, runs south two under the path, falls again at z 9, goes under the bridge and under the log.
 
-Dressings: 0 as the plan; 1 the figures in another order of dress, the lantern by the steps broken, other trees; 2 the same again,
-the lantern by the god's house down as well and its candle out for good, more of the path under moss.
+Dressings: 0 as the plan; 1 another order of dress, the lantern by the steps broken; 2 another again, the lantern by the god's house
+broken, more of the path under moss. Growth and the heights of the trees go by the dice of each. None is mirrored: all have the one image.
 """
 from __future__ import annotations
 
@@ -205,7 +205,6 @@ def paths(b: Wild, n: int) -> None:
     for z in (0, 1):
         for x in (2, 3, 4):
             b.lay(x, z, "flagstone_path")
-    # Curbs of field stone hold the earth beside it, the higher side one more.
     # Behind the figures a wall one high, over it a strip of moss, then the terrace.
     for x in range(12, 20):
         if x != 18:
