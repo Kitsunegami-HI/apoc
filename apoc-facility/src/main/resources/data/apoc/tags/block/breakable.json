@@ -82,6 +82,7 @@
     "apoc_facility:cubicle_partition",
     "apoc_facility:crt_monitor",
     "apoc_facility:high_bay_lamp",
+    "apoc_facility:barber_pole",
     "apoc_facility:low_table",
     "apoc_facility:tv_old",
     "apoc_facility:bar_stool",

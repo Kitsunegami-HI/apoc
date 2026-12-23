@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "": [
+      {"model": "apoc_facility:block/town_leaves_pine_0"},
+      {"model": "apoc_facility:block/town_leaves_pine_1"},
+      {"model": "apoc_facility:block/town_leaves_pine_2"},
+      {"model": "apoc_facility:block/town_leaves_pine_3"},
+      {"model": "apoc_facility:block/town_leaves_pine_4"}
+    ]
+  }
+}

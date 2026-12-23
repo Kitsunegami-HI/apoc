@@ -10,12 +10,12 @@ import json
 import math
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 from .. import materials
-from ..marks import text
+from ..marks import glyph, text
 from ..materials import DUST, RUST, mat
-from ..solid import Mat, Patch, Solid
+from ..solid import Mat, Patch, Solid, num
 from ..surface import SS, Paint, Tone, from_lab, noise, seed_of, step, to_lab
 from . import FACINGS, makes
 
@@ -699,6 +699,963 @@ def shrub(k):
     k.show('shrub', ('shrub[facing=north]', 0, 0, 0)); k.show('shrub behind', ('shrub[facing=south]', 0, 0, 0))
 
 
+# --- Trees and hedges -------------------------------------------------------------------------------------------------
+
+# Leaves of trees as in the pictures: greyer than the ivy, the pine's bluer, the hedge's yellower; what dies goes brown from its tips.
+TREE = Tone('#2a3122', '#3b4431', '#4e5a41', '#637051', '#7b8765', '#959f7b', '#adb393')
+PINE = Tone('#1f261e', '#2e382b', '#3f4b38', '#526048', '#69765a', '#848f70', '#9ca487')
+HEDGE = Tone('#282d1e', '#39412b', '#4d573a', '#646e4b', '#7e8761', '#999e79', '#b1b291')
+WITHERED = Tone('#2f3223', '#434833', '#5a5f46', '#73775b', '#8f9173', '#a9aa8d')
+TWIG = Tone('#2f2b25', '#4a443a', '#676054', '#857d6f')
+
+# A side of a block as one looks at it from outside: what is to its right, what is up on it, and out of it.
+SIDE = {'north': ((-1, 0, 0), (0, 1, 0), (0, 0, -1)), 'south': ((1, 0, 0), (0, 1, 0), (0, 0, 1)), 'west': ((0, 0, 1), (0, 1, 0), (-1, 0, 0)),
+        'east': ((0, 0, -1), (0, 1, 0), (1, 0, 0)), 'up': ((1, 0, 0), (0, 0, -1), (0, 1, 0)), 'down': ((1, 0, 0), (0, 0, 1), (0, -1, 0))}
+
+
+def card(side: str, a: float, b: float, out: float, w: float, h: float, roll: float = 0, yaw: float = 0, pitch: float = 0) -> list:
+    """Corners (top left, bottom left, bottom right, top right) of a sheet on a side of the block: its middle {@code a} to the right and {@code b} up on
+    the side, {@code out} of it. {@code yaw}: its right edge turned away from the block; {@code pitch}: its foot."""
+    turn = _turn(1, -yaw) @ _turn(0, -pitch) @ _turn(2, roll)
+    frame = np.array(SIDE[side], float).T
+    mid = np.array([8, 8, 8]) + frame @ np.array([a - 8, b - 8, 8 + out])
+    return [mid + frame @ (turn @ np.array([x * w / 2, y * h / 2, 0])) for x, y in ((-1, 1), (-1, -1), (1, -1), (1, 1))]
+
+
+def _turn(axis: int, degrees: float) -> np.ndarray:
+    i, j = [(1, 2), (2, 0), (0, 1)][axis]
+    c, s, m = math.cos(math.radians(degrees)), math.sin(math.radians(degrees)), np.eye(3)
+    m[i, i], m[i, j], m[j, i], m[j, j] = c, -s, s, c
+    return m
+
+
+class Album:
+    """Pictures of one plant's bunches, side by side on one texture: a crown needs many sheets, but few that differ."""
+
+    def __init__(self, id: str, tall: int, wide: int = 3, high: int = 3, size: tuple[int, int] = (256, 256)):
+        self.id, self.n, self.wide, self.size = id, 0, wide, size
+        self.cell, self.px = (size[0] // wide, size[1] // high), tall
+        self.sheet = Image.new('RGBA', size)
+        self.at: list[tuple] = []
+
+    def add(self, fn, w: float = 0, h: float = 0) -> int:
+        """A picture {@code w} by {@code h} sixteenths, drawn by {@code fn(growth, random)}; which one it is."""
+        w, h = w or (self.cell[0] - 2) * 16 / self.px, h or (self.cell[1] - 2) * 16 / self.px
+        p = Paint(w / 16, h / 16, self.id, self.n, res=self.px, wrap=False)
+        p.k = self.px / 16
+        grow(self.id, self.n)(fn)(p)
+        im = p.image(colours=0, sharpen=.15)
+        x, y = self.n % self.wide * self.cell[0] + 1, self.n // self.wide * self.cell[1] + 1
+        self.sheet.paste(im, (x, y))
+        a, b = 16 / self.size[0], 16 / self.size[1]
+        self.at.append((x * a, y * b, (x + im.width) * a, (y + im.height) * b))
+        self.n += 1
+        return self.n - 1
+
+    def size_of(self, n: int) -> tuple[float, float]:
+        """How wide and high a picture is, in sixteenths."""
+        u0, v0, u1, v1 = self.at[n]
+        return (u1 - u0) * self.size[0] / self.px, (v1 - v0) * self.size[1] / self.px
+
+    def quads(self, corners, n: int, flip: bool = False, both: bool = True, cull: str | None = None) -> list[dict]:
+        """The sheet with picture {@code n} on it, left for right if {@code flip}, seen from both sides."""
+        u0, v0, u1, v1 = self.at[n]
+        if flip: u0, u1 = u1, u0
+        pts = [[*(num(c) for c in q), num(u), num(v)] for q, (u, v) in zip(corners, ((u0, v0), (u0, v1), (u1, v1), (u1, v0)))]
+        more = {**({'cullface': cull} if cull else {}), 'shade': False, 'ambientocclusion': False}
+        return [{'texture': '#all', 'points': q, **more} for q in ([pts, pts[::-1]] if both else [pts])]
+
+    def save(self, k) -> None:
+        rgb = np.asarray(self.sheet, float)
+        a = rgb[..., 3] > 0
+        mean = rgb[a][:, :3].mean(0).round().astype(int)
+        full = Image.new('RGBA', self.sheet.size, (*(int(c) for c in mean), 0))
+        full.paste(self.sheet, (0, 0), self.sheet)
+        to = k.assets / f'textures/block/{self.id}.png'
+        full.save(to, optimize=True)
+        k.made.append(to)
+
+
+def deep(inset: float = .1) -> list[dict]:
+    """What is behind the bunches: a dark sheet ({@link shell}) on each side where the crown ends."""
+    return [{'when': {side: False}, 'quads': [{'texture': '#deep', 'points': [[*(num(c) for c in p), u, v] for p, (u, v) in zip(card(side, 8, 8, -inset, 16, 16), ((0, 0), (0, 16), (16, 16), (16, 0)))],
+                                               'cullface': side, 'shade': False, 'ambientocclusion': False}]} for side in SIDE]
+
+
+def shell(k, id: str, fn) -> None:
+    """The dark sheet behind a crown's bunches, as a joined set: it goes on into the next block's, and is ragged where the crown ends, or one would see
+    that it is made of cubes. {@code fn(paint, edge)} paints one; it leaves out what {@code edge} (0 to 1) covers."""
+    out = Paint(4, 4, id, 'shell', res=64)
+    for n in range(16):
+        p = Paint(1, 1, id, 'shell', res=64)
+        p.k = 4
+        rag = 1.2 + 6.5 * p.cloud(9, 'rag', n, octaves=3)
+        edge = np.zeros((p.H, p.W))
+        for bit, d in ((1, p.y), (2, p.w - p.x), (4, p.h - p.y), (8, p.x)):
+            if not n & bit: edge = np.maximum(edge, step(d / 2, rag + .2, rag - .2))
+        fn(p, edge)
+        y, x = n // 4 * p.H, n % 4 * p.W
+        out.lab[y:y + p.H, x:x + p.W], out.alpha[y:y + p.H, x:x + p.W] = p.lab, p.alpha
+    k.picture(f'textures/block/{id}_deep.png', out)
+
+
+def bunch(tn: Tone, kind: str, lo: float, hi: float, size=(2.5, 4.1), blobs: int = 9, twigs: int = 12, dead: float = .002, hang: float = 80, open_: float = 70, fill: float = 1.0, sky: bool = True, limbs: int = 0):
+    """A bunch of leaves by itself: sprigs all round that end in single leaves, then clumps one before another with the dark between them, each light above and
+    dark below. What reaches up is light to its ends and what hangs is dark, for the light is the sky's; without {@code sky} it is seen from right above or below
+    and as light on all sides. {@code limbs}: so many bare branches run through it and are seen in part, as from under a tree."""
+    def fn(g, r):
+        w, h = g.w / 2, g.h / 2
+        lit = lambda y, f: lo + (hi - lo) * (.5 * (1 - min(1, max(0, y / g.h)) if sky else .5) + .5 * f)
+        wave = r.random(3) * 6.283
+        rim = lambda a: 1 + .14 * math.sin(2 * a + wave[0]) + .1 * math.sin(3 * a + wave[1]) + .08 * math.sin(5 * a + wave[2])     # no two are round
+
+        def branch(a, q, wide, depth=0, x=w, y=h):
+            pts = [(x, y)]
+            for i in range(4):
+                a += r.normal(0, .2)
+                x, y = x + w * q / 4 * math.cos(a), y + h * q / 4 * math.sin(a)
+                pts.append((x, y))
+                if depth < 2 and i in (1, 2): branch(a + r.choice((-1, 1)) * r.uniform(.5, .9), q * r.uniform(.4, .6), wide * .6, depth + 1, x, y)
+            g.stalk(pts, wide, TWIG, .1 + .12 * r.random())
+        for j in range(twigs):
+            a = 6.283 * (j + r.uniform(.1, .9)) / twigs
+            q = min(.97, rim(a) * r.uniform(.74, .94))
+            x, y = w + w * q * math.cos(a), h + h * q * math.sin(a)
+            v = lit(y, .1)
+            shoot(g, r, [(w + (x - w) * .3, h + (y - h) * .3), (w + (x - w) * .7 + r.normal(0, 1), h + (y - h) * .7 + r.normal(0, 1)), (x, y)], size=(size[1] * .9, size[0] * .9), t=(v, v + (hi - lo) * .22), tn=tn, kind=kind, every=1.5)
+        n = int(w * h * .5 * fill)
+        for i in range(n):
+            a, q = r.random() * 6.283, math.sqrt(r.random())
+            x, y = w + w * .7 * rim(a) * q * math.cos(a), h + h * .68 * rim(a) * q * math.sin(a)
+            g.leaf(x, y, hang - open_ * q * math.cos(a) + r.normal(0, 30), r.uniform(*size), tn, lit(y, .16 * i / n) - .05 + r.normal(0, .04), kind)
+        spots = [(w + w * .62 * q * rim(a) * math.cos(a), h + h * .6 * q * rim(a) * math.sin(a)) for a, q in zip(np.arange(blobs) * 2.4 + r.random() * 6, np.sqrt((np.arange(blobs) + .5) / blobs))]
+        spots.sort(key=(lambda c: c[1]) if sky else (lambda c: -math.dist(c, (w, h))))
+        for i, (x, y) in enumerate(spots):
+            if i == len(spots) // 3:
+                for j in range(limbs): branch(6.283 * (j + r.uniform(.2, .8)) / limbs, r.uniform(.8, 1.0), 1.7)
+            a, b, up = w * r.uniform(.22, .36), h * r.uniform(.17, .27), r.normal(0, .05)
+            # Its shadow on what is behind it, then the clump.
+            mass(g, r, x, y + b * .6, a, b * .9, int(w * h * .06 * fill), size=size, t=(lit(y, 0) - .1, lit(y, .1)), tn=tn, kind=kind, hang=hang, open_=open_)
+            mass(g, r, x, y, a, b, int(w * h * .115 * fill), size=size, t=(lit(y, .1) + up, lit(y, 1) + up), tn=tn, kind=kind, hang=hang, open_=open_, dead=dead)
+    return fn
+
+
+def thicket(p: Paint, tn: Tone, kind: str, holes: float, t=(.0, .34), size=(2.4, 3.8), count: int = 1500, cell: float = 11, clumps: int = 0, light=(.1, .5), wide=(5, 9), one=None, edge=None) -> None:
+    """A wall of leaves over the whole sheet, which wraps: all in its own shade, with gaps where the sky comes through, and {@code clumps} that stand out
+    of it in the light. {@code one(g, r, x, y, size, t)}: draws a leaf, if it is not a plain one."""
+    gap = p.patches(holes, cell, 'gaps', edge=.02, octaves=2) if holes else np.zeros((p.H, p.W))
+    if edge is not None: gap = np.maximum(gap, edge)
+    g = Growth(p, 'thicket')
+    r = g.r
+    one = one or (lambda g, q, x, y, z, v: g.leaf(x, y, 90 + q.normal(0, 60), z, tn, v, kind))
+    s = g.u
+
+    def put(x, y, z, v):
+        if gap[int(y * s) % p.H, int(x * s) % p.W] > .5: return
+        seed = int(r.integers(1 << 30))
+        for dx in (-g.w, 0, g.w):
+            for dy in (-g.h, 0, g.h):
+                if -8 < x + dx < g.w + 8 and -8 < y + dy < g.h + 8: one(g, np.random.default_rng(seed), x + dx, y + dy, z, v)
+    for i in range(count): put(r.random() * g.w, r.random() * g.h, r.uniform(*size), t[0] + (t[1] - t[0]) * (i / count) + r.normal(0, .05))
+    for _ in range(clumps):
+        x, y, a = r.random() * g.w, r.random() * g.h, r.uniform(*wide)
+        b, up = a * r.uniform(.5, .8), r.normal(0, .05)
+        n = int(a * b * .75)
+        for i in range(n):
+            f, q, c = i / n, math.sqrt(r.random()), r.random() * 6.283
+            py = b * q * math.sin(c)
+            v = light[0] + (light[1] - light[0]) * (.5 * f + .5 * (.5 - .5 * py / b)) + up + r.normal(0, .04)
+            put(x + a * q * math.cos(c), y + py - .2 * b * f, r.uniform(*size), v)
+    g.done()
+    p.lab = np.where((p.alpha > .5)[..., None], p.lab, tn(np.full((p.H, p.W), t[0])))
+    p.alpha = np.maximum(p.alpha, gap < .5)
+
+
+@makes('town_leaves')
+def town_leaves(k):
+    """A crown of a street's zelkova or camphor. Where the crown ends each block has a dark sheet a little within, and before it bunches of leaves that
+    stand out of it and over its edges: a crown of a few blocks is ragged and round. Within there is nothing to draw."""
+    a = Album('town_leaves', 64, 6, 3, (512, 256))
+    of = lambda n, *t, **kw: [a.add(bunch(TREE, 'oval', *t, **kw)) for _ in range(n)]
+    pics = {'top': of(4, .34, .82, sky=False), 'light': of(4, .2, .86), 'mid': of(4, .13, .68), 'dark': of(3, .06, .5), 'below': of(3, .02, .36, sky=False, limbs=3, blobs=8, fill=.85)}
+    a.save(k)
+    shell(k, 'town_leaves', lambda p, edge: thicket(p, TREE, 'oval', .1, (.0, .3), count=170, clumps=4, light=(.06, .42), edge=edge))
+    crown(k, 'town_leaves', a, pics)
+
+
+def crown(k, id: str, a: Album, pics: dict, looks: int = 5, w: float = 21, h: float = 1.0, tip: float = 22, spin: float = 180) -> None:
+    """The models of a block of leaves from pictures of bunches: on each free side one lies and one stands out of it. On a crown's flanks they tip back where it
+    ends above or below, so that its edges are round; on its top they lie nearly flat, seen from a roof or not at all; under it two hang like a tent, for one
+    looks up at them aslant and a flat one would be drawn out into streaks. What stands out has a darker back. Between two blocks there is nothing."""
+    names = []
+    for n in range(looks):
+        r = np.random.default_rng(seed_of(id, 'crown', n))
+        parts = deep()
+        pick = lambda of: pics[of][int(r.random() * len(pics[of]))]
+
+        def lay(*at_, of, high=h, back=None):
+            points = card(at_[0], *at_[1:4], at_[4], at_[4] * high, *at_[5:])
+            quads = a.quads(points, pick(of), r.random() < .5, both=False)
+            return quads + (a.quads([points[i] for i in (3, 2, 1, 0)], pick(back), r.random() < .5, both=False) if back else [])
+
+        def flank(side, of, when, up: float = 0, tip: float = 0):
+            s = -1 if r.random() < .5 else 1
+            parts.append({'when': when, 'quads': lay(side, 8 + r.uniform(-3, 3), 8 + up + r.uniform(-2, 2), 1.9 + r.uniform(-.6, .7), w * r.uniform(.9, 1.14), r.uniform(-20, 20), s * r.uniform(5, 13), tip + r.uniform(-6, 6), of=of)
+                          + lay(side, 8 + r.uniform(-4, 4), 8 + up + r.uniform(-3, 3), 1.9 + r.uniform(-1.4, 0), w * r.uniform(.78, 1.02), r.uniform(-28, 28), -s * r.uniform(32, 50), tip * .5 + r.uniform(-14, 14), of=of, back={'light': 'mid', 'mid': 'dark', 'dark': 'below'}[of])})
+        around = lambda: r.uniform(-spin, spin)
+        s = -1 if r.random() < .5 else 1
+        parts.append({'when': {'up': False}, 'quads': lay('up', 8 + r.uniform(-2, 2), 8 + r.uniform(-2, 2), .8 + r.uniform(-.5, .5), w * r.uniform(1, 1.12), around(), r.uniform(4, 11), r.uniform(-8, 8), of='top', high=1)
+                      + lay('up', 8 + r.uniform(-4, 4), 8 + r.uniform(-4, 4), 1.5 + r.uniform(-.5, 1), w * r.uniform(.74, .9), around(), s * r.uniform(20, 34), r.uniform(-12, 12), of='top', high=1, back='below')})
+        x, z = r.uniform(24, 36), r.uniform(-14, 14)
+        parts.append({'when': {'down': False}, 'quads': [q for i in (-1, 1) for q in lay('down', 8 + i * r.uniform(2, 4.5), 8 + r.uniform(-3, 3), 1.4 + r.uniform(-.6, .6), w * r.uniform(.9, 1.06), around(), i * x, z, of='below', high=1)]})
+        for side in ('north', 'south', 'west', 'east'):
+            flank(side, 'light', {side: False, 'up': False}, 1, -tip)
+            flank(side, 'mid', {side: False, 'up': True, 'down': True})
+            flank(side, 'dark', {side: False, 'up': True, 'down': False}, -.5, tip)
+        name = f'{id}_{n}'
+        k.json(f'models/block/{name}.json', {'loader': 'apoc_fx:kit', 'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout_mipped', 'ambientocclusion': False,
+                                            'textures': {'particle': f'{k.ns}:block/{id}_deep', 'all': f'{k.ns}:block/{id}', 'deep': f'{k.ns}:block/{id}_deep'}, 'sheets': {'deep': 'joined'}, 'parts': parts})
+        names.append(name)
+    k.state(id, {'': names}, False)
+    k.json(f'models/item/{id}.json', {'parent': f'{k.ns}:block/{names[0]}'})
+    k.show(id, *[(id, x, y, z) for x in range(-2, 3) for y in range(3) for z in range(-2, 3) if abs(x) + abs(z) + abs(y - 1) * 2 < 5], *[('town_trunk[axis=y]', 0, y, 0) for y in (-3, -2, -1)], ('town_turf', 0, -4, 0))
+
+
+def tuft_(g, r, x, y, z, t, tn: Tone, open_: float = 72, way: float = 0) -> None:
+    """A tuft of needles that stands up from the end of a twig, or leans {@code way} degrees to the right."""
+    for a in way + np.linspace(-open_, open_, 9)[r.permutation(9)] + r.normal(0, 5, 9):
+        q, c, d, v = z * r.uniform(.8, 1.15) * (1 - abs(a - way) / 320), math.sin(math.radians(a)), -math.cos(math.radians(a)), r.normal(0, .06)
+        mx, my, tx, ty = x + q * .5 * c, y + q * .5 * d, x + q * c, y + q * d
+        g.poly([(x - d * .28, y + c * .28), (mx - d * .28, my + c * .28), (mx + d * .28, my - c * .28), (x + d * .28, y - c * .28)], g.colour(tn, t - .1 + v))
+        g.poly([(mx - d * .28, my + c * .28), (tx, ty), (mx + d * .28, my - c * .28)], g.colour(tn, t + .13 + v))
+
+
+def needles(tn: Tone, lo: float, hi: float, blobs: int = 9, twigs: int = 11, fill: float = 1.0, dead: float = .006, sky: bool = True, limbs: int = 0):
+    """A bunch of a pine: tufts of needles at the ends of its twigs, in flat pads one over another, each light on top with its shadow under it; at a pad's
+    ends the tufts lean outwards. Between the pads one looks into the dark, and round it all twigs stand out by themselves. {@code sky}, {@code limbs}: as for {@link bunch}."""
+    def fn(g, r):
+        w, h = g.w / 2, g.h / 2
+        high = lambda y: 1 - min(1, max(0, y / g.h)) if sky else .5
+        for j in range(twigs):
+            a = 6.283 * (j + r.uniform(.2, .8)) / twigs
+            q = r.uniform(.7, .92)
+            x, y = w + w * q * math.cos(a), h + h * q * math.sin(a)
+            g.stalk([(w, h), (w + (x - w) * .6, h + (y - h) * .7), (x, y)], .7, STEM, .35)
+            for f in (.6, .73, .86, 1): tuft_(g, r, w + (x - w) * f, h + (y - h) * f, r.uniform(3.4, 5.2), lo + (hi - lo) * (.36 * f + .4 * high(y) * f), tn, 60, 70 * math.cos(a) * f)
+        spots = [(w + w * .6 * q * math.cos(a), h + h * .62 * q * math.sin(a)) for a, q in zip(np.arange(blobs) * 2.4 + r.random() * 6, np.sqrt((np.arange(blobs) + .5) / blobs))]
+        spots.sort(key=(lambda c: c[1]) if sky else (lambda c: -math.dist(c, (w, h))))
+        for k, (x, y) in enumerate(spots):
+            if k == blobs // 3:
+                for j in range(limbs):
+                    a = 6.283 * (j + r.uniform(.2, .8)) / limbs
+                    g.stalk([(w, h), (w + w * .5 * math.cos(a), h + h * .5 * math.sin(a)), (w + w * .95 * math.cos(a + .2), h + h * .95 * math.sin(a + .2))], 1.5, TWIG, .15)
+            up, a, b = (hi - lo) * .34 * (high(y) - .5), w * r.uniform(.24, .4), h * r.uniform(.1, .15) * (1 if sky else 1.7)
+            for n, (t0, t1, dy, c) in enumerate(((lo - .1, lo, .9, 1.0), (lo + .06, hi + .08, 0, 1))):
+                count = int(w * h * (.045, .06)[n] * fill)
+                for i in range(count):
+                    f = i / count
+                    t, q = r.random() * 6.283, math.sqrt(r.random())
+                    px, py = x + a * c * q * math.cos(t), y + b * dy + b * c * q * math.sin(t)
+                    v = t0 + (t1 - t0) * min(1, .3 * f + .7 * (.5 - .5 * (py - y - b * dy) / b)) + up + r.normal(0, .04)
+                    tuft_(g, r, px, py + 1, r.uniform(3.4, 5.4), v, BROWN if n and r.random() < dead else tn, 62, 80 * q * math.cos(t))
+    return fn
+
+
+@makes('town_leaves_pine')
+def town_leaves_pine(k):
+    """A garden pine's or a cedar's: darker and bluer, needles in tufts, its bunches flat pads."""
+    a = Album('town_leaves_pine', 64, 6, 3, (512, 256))
+    of = lambda n, *t, **kw: [a.add(needles(PINE, *t, **kw)) for _ in range(n)]
+    pics = {'top': of(4, .22, .68, sky=False), 'light': of(4, .15, .7), 'mid': of(4, .1, .58), 'dark': of(3, .04, .44), 'below': of(3, .0, .32, sky=False, limbs=3)}
+    a.save(k)
+    needle = lambda g, r, x, y, z, v: tuft_(g, r, x, y, z, v, PINE)
+    shell(k, 'town_leaves_pine', lambda p, edge: thicket(p, PINE, 'long', .08, (.0, .26), size=(3.2, 4.8), count=90, clumps=3, light=(.06, .4), one=needle, edge=edge))
+    crown(k, 'town_leaves_pine', a, pics, w=22, h=.86, tip=15, spin=40)
+
+
+def spray(leaves: float, lo: float, hi: float, live: float):
+    """A dying bunch: bare twigs that fork outwards from its middle, a few leaves still on them, curled and brown or a thin grey green."""
+    def fn(g, r):
+        w, h = g.w / 2, g.h / 2
+
+        def walk(x, y, a, left, wide, depth):
+            pts = [(x, y)]
+            while left > 0:
+                a += r.normal(0, .22)
+                x, y = x + math.cos(a) * 1.7, y + math.sin(a) * 1.7
+                pts.append((x, y))
+                left -= 1.7
+                if depth < 3 and r.random() < .42: walk(x, y, a + r.choice([-1, 1]) * r.uniform(.45, 1.0), left * r.uniform(.5, .8), wide * .72, depth + 1)
+                if r.random() < leaves:
+                    side = r.choice([-1, 1])
+                    todo.append((x, y, math.degrees(a) + side * r.uniform(40, 80), r.uniform(1.9, 3.4)))
+            lines.append((pts, wide))
+        lines, todo = [], []
+        for j in range(8): walk(w, h, 6.283 * (j + r.random() * .8) / 8, min(w, h) * r.uniform(.62, .92), 1.05, 0)
+        for pts, wide in lines: g.stalk(pts, wide, TWIG, .34 + .2 * r.random())
+        for i, (x, y, a, z) in enumerate(todo):
+            t = lo + (hi - lo) * (.5 * i / len(todo) + .5 * (1 - y / g.h)) + r.normal(0, .05)
+            q = r.random()
+            g.leaf(x, y, a, z, WITHERED if q < live else BROWN if q < live + (1 - live) * .85 else STRAW, t if q < live else t * .8, 'oval')
+    return fn
+
+
+@makes('town_leaves_withered')
+def town_leaves_withered(k):
+    """The crown of a tree that is dying: half its leaves are gone and most of the rest brown; one sees its twigs, and the sky through them."""
+    a = Album('town_leaves_withered', 64, 6, 3, (512, 256))
+    of = lambda *t: [a.add(spray(q, *t, live)) for q, live in ((.56, .8), (.28, .3), (.48, .62), (.4, .5))[:3 if t[1] < .5 else 4]]
+    pics = {'top': of(.26, .76), 'light': of(.22, .74), 'mid': of(.16, .62), 'dark': of(.08, .48), 'below': of(.04, .4)}
+    a.save(k)
+
+    def bare(p, edge):
+        g = Growth(p, 'twigs')
+        r = g.r
+        around = [(i * g.w, j * g.h) for i in (-1, 0, 1) for j in (-1, 0, 1)]
+        for _ in range(11):
+            x, y, t = r.random() * g.w, r.random() * g.h, r.random() * 6.283
+            pts = [(x, y)]
+            for _ in range(int(r.integers(4, 12))):
+                t += r.normal(0, .3)
+                x, y = x + math.cos(t) * 2.6, y + math.sin(t) * 2.6
+                pts.append((x, y))
+            z, v = r.uniform(.6, 1.3), r.uniform(.05, .4)
+            for dx, dy in around: g.stalk([(u + dx, w + dy) for u, w in pts], z, TWIG, v)
+        none = np.maximum(p.patches(.58, 15, 'bare', edge=.02, octaves=3), edge)
+        for i in range(110):
+            x, y, t, z, q, v = r.random() * g.w, r.random() * g.h, 90 + r.normal(0, 60), r.uniform(2.0, 3.4), r.random(), .02 + .3 * i / 110 + r.normal(0, .05)
+            if none[min(p.H - 1, int(y * g.u)), min(p.W - 1, int(x * g.u))] > .5 and r.random() < .9: continue
+            for dx, dy in around:
+                if -8 < x + dx < g.w + 8 and -8 < y + dy < g.h + 8: g.leaf(x + dx, y + dy, t, z, WITHERED if q < .62 else BROWN, v, 'oval')
+        g.done()
+        p.cut(edge * .8)
+    shell(k, 'town_leaves_withered', bare)
+    crown(k, 'town_leaves_withered', a, pics)
+
+
+BARK = Tone('#2f2b26', '#49443b', '#686256', '#878071', '#a39d8d', '#bab5a6')
+LICHEN = Tone('#5d6455', '#7c8472', '#9aa08c', '#b4b8a4')
+EARTH = Tone('#23201a', '#332e26', '#454034', '#595244', '#706858', '#8b8370')
+PEBBLE = Tone('#45443e', '#625f56', '#807c70', '#a09b8c')
+SWARD = Tone('#2f3424', '#414831', '#565e41', '#6e7453', '#888b67', '#a5a47f', '#bcb896')
+
+
+def plates(p: Paint, wide: float, high: float, dx, dy, *key) -> tuple[np.ndarray, np.ndarray]:
+    """Cells about {@code wide} by {@code high} texels that fill the sheet and wrap: how far each place lies from the edge of its own (0 on it, about 1 in its
+    middle), and a number of its own for each. {@code dx}, {@code dy}: how far the sheet is bent there."""
+    nx, ny = max(2, round(p.w / wide)), max(2, round(p.h / high))
+    r = p.rng('plates', *key)
+    jx, jy, own = r.uniform(.12, .88, (ny, nx)), r.uniform(.05, .95, (ny, nx)), r.random((ny, nx))
+    x, y = (p.x + dx) * nx / p.w, (p.y + dy) * ny / p.h
+    cx, cy = np.floor(x).astype(int), np.floor(y).astype(int)
+    one, two, mine = np.full(x.shape, 9.0), np.full(x.shape, 9.0), np.zeros(x.shape)
+    for i in (-1, 0, 1):
+        for j in (-1, 0, 1):
+            a, b = (cx + i) % nx, (cy + j) % ny
+            d = np.hypot(cx + i + jx[b, a] - x, cy + j + jy[b, a] - y)
+            near = d < one
+            two = np.where(near, one, np.minimum(two, d))
+            one, mine = np.where(near, d, one), np.where(near, own[b, a], mine)
+    return np.clip((two - one) * 1.4, 0, 1), mine
+
+
+def bark(p: Paint) -> None:
+    """Old grey bark: long plates, each a little lighter or darker, lit along their left edge; between them furrows that fork and close again. Lichen in pale spots,
+    green on what stays damp. The sheet wraps; it may be drawn finer than a wall."""
+    u = p.res / 32
+    edge, own = plates(p, 3.7 * u, 21 * u, (p.cloud(13 * u, 'bend', octaves=4, stretch=2) - .5) * 7.5 * u, (p.cloud(8 * u, 'slip', octaves=3) - .5) * 11 * u, 'long')
+    grain, fine = p.cloud(2.4 * u, 'grain', octaves=3, stretch=6) - .5, p.cloud(1.8 * u, 'fine', octaves=3, stretch=1.6) - .5
+    edge = np.clip(edge + grain * .34 + fine * .3, 0, 1)
+    open_ = .04 + .4 * p.cloud(9 * u, 'open', octaves=3, stretch=2)          # here a furrow gapes, there it is a mere line
+    p.fill(BARK, np.clip(.5 + (own - .5) * .2 + (p.cloud(24 * u, 'broad', octaves=3, stretch=2) - .5) * .42 + grain * .26 + fine * .3 + (edge - .5) * .12, 0, 1))
+    top = step(edge, open_ * .5, open_ + .06)
+    p.lift(np.clip(top - p.shift(top, .5 * u, .2 * u), 0, 1) * .085 - np.clip(p.shift(top, .6 * u, .3 * u) - top, 0, 1) * .05)
+    cross = p.cloud(5 * u, 'cross', octaves=3, stretch=.4)
+    p.lift(-step(np.abs(cross - .5), .03, .006) * step(p.cloud(10 * u, 'where', octaves=2), .45, .6) * top * .09)
+    p.lay(BARK, (1 - top) * .66, .17)
+    p.lay(LICHEN, p.patches(.08, 8 * u, 'lichen', edge=.05, octaves=5) * .55 * top, np.clip(.42 + (p.cloud(2.2 * u, 'l', octaves=3) - .5) * .9, 0, 1))
+    p.lay(CUSHION, p.patches(.12, 15 * u, 'green', edge=.14, octaves=5) * .42, np.clip(.36 + (p.cloud(2 * u, 'g', octaves=2) - .5) * .7, 0, 1))
+
+
+def turned(p: Paint, *key) -> Paint:
+    """The sheet with its grain across."""
+    q = Paint(p.h / p.res, p.w / p.res, *key, res=p.res)
+    q.lab, q.alpha = p.lab.transpose(1, 0, 2).copy(), p.alpha.T.copy()
+    return q
+
+
+def ring(cx: float, cy: float, rx: float, ry: float, cut: float = .586) -> list[tuple]:
+    """Eight corners of a round, by its halves; {@code cut}: how much of each corner is off."""
+    a, b = 1 - cut, 1
+    return [(cx + rx * u, cy + ry * v) for u, v in ((-a, -b), (a, -b), (b, -a), (b, a), (a, b), (-a, b), (-b, a), (-b, -a))]
+
+
+@makes('town_trunk')
+def town_trunk(k):
+    """A trunk ten sixteenths thick, with roots where it comes out of the ground, and thinner boughs along x and z. Four upright ones in a square are
+    one old trunk; an upright one reaches out to a bough beside it."""
+    p = Paint(2, 4, 'town_trunk', res=64)
+    bark(p)
+    k.picture('textures/block/town_trunk.png', p)
+    k.picture('textures/block/town_trunk_side.png', turned(p, 'town_trunk', 'side'))
+    e = Paint(1, 1, 'town_trunk_end', wrap=False)
+    d = np.hypot(e.x - 15.2, e.y - 16.6) + (e.cloud(9, 'out', octaves=3) - .5) * 3
+    e.fill(Tone('#5a4f3f', '#7a6d58', '#978a72', '#aea28a'), np.clip(.5 + .16 * np.sin(d * 2.1) + (e.cloud(4, 'g', octaves=3) - .5) * .5 - step(d, 6, 0) * .25, 0, 1))
+    for i in range(5): e.lay(BARK, e.crack(15.2, 16.6, 9, i * 72 + 20, i, width=.5, fork=0) * .8, .1)
+    e.lay(BARK, step(d, 8.4, 9.4), .35)
+    e.lay(BARK, step(e.cloud(9, 'damp', octaves=3), .55, .7) * .5, .2)
+    k.picture('textures/block/town_trunk_end.png', e)
+    m = Paint(4, 1, 'town_trunk_foot')
+    h = m.cloud(11, 'how high', octaves=5, rough=.7) * 26 + m.cloud(2.5, 'edge', octaves=3) * 9
+    m.fill(CUSHION, np.clip(.42 + (m.cloud(2.2, 'moss', octaves=3) - .5) * 1.1 + (h - (32 - m.y)) * .012, 0, 1))
+    m.lay(EARTH, step(m.y + (m.cloud(4, 'mud', octaves=3) - .5) * 9, 27.5, 30), .45)
+    m.cut(1 - step(h - (32 - m.y) + 1, 0, .6))
+    k.picture('textures/block/town_trunk_foot.png', m)
+    w = Paint(2, 1, 'town_trunk_root', res=64)
+    bark(w)
+    w.lift(-.07)
+    w.lay(CUSHION, step(w.cloud(14, 'moss', octaves=5), .46, .56) * .85, np.clip(.42 + (w.cloud(4.4, 'ml', octaves=4) - .5) * 1.1, 0, 1))
+    w.lay(EARTH, step(w.y / 2 + (w.cloud(8, 'mud', octaves=4) - .5) * 9, 27, 33) * .7, .5)
+    k.picture('textures/block/town_trunk_root.png', w)
+    q = lambda pts, tex='#bark', uv=None, **more: {'texture': tex, 'points': [[*(num(c) for c in c_), *(uv[i] if uv else (0, 0))] for i, c_ in enumerate(pts)], **more}
+    small = ring(8, 8, 5, 5)
+
+    def tube(ring_, y0=0, y1=16, tex='#bark', out: float = 0, skip=()):
+        """The sides of an upright one, seen from outside."""
+        c = [(8 + (x - 8) * (1 + out / 5), 8 + (z - 8) * (1 + out / 5)) for x, z in ring_]
+        return [q([(*(b[0], y1), b[1]), (b[0], y0, b[1]), (a[0], y0, a[1]), (a[0], y1, a[1])], tex) for i, (a, b) in enumerate(zip(c, c[1:] + c[:1])) if i not in skip]
+
+    def lid(ring_, at_, face):
+        """The end of one: its eight corners in three pieces."""
+        pts = [at_(u, v) for u, v in ring_]
+        uv = [(num(u), num(v)) for u, v in ring_]
+        out = []
+        for i in ((0, 1, 2, 7), (7, 2, 3, 6), (6, 3, 4, 5)):
+            i = i if face else i[::-1]
+            out.append(q([pts[j] for j in i], '#end', [uv[j] for j in i]))
+        return out
+    bough = ring(8, 8, 3.3, 3.9, .5)                                    # (across, up); higher than wide: its slanting faces look to the side
+
+    def limb(axis, a0, a1):
+        """A stretch of a bough. Its sides take the bark whose grain runs along it."""
+        out = []
+        put = (lambda a, u, v: (a, v, u)) if axis == 'x' else (lambda a, u, v: (u, v, a))
+        for i, (a, b) in enumerate(zip(bough, bough[1:] + bough[:1])):
+            pts = [put(a0, *a), put(a1, *a), put(a1, *b), put(a0, *b)]
+            flat_ = a[1] == b[1]
+            n = np.cross(np.subtract(pts[1], pts[0]), np.subtract(pts[2], pts[0]))
+            mid = np.mean(pts, 0) - np.array(put((a0 + a1) / 2, 8, 8))
+            if n @ mid < 0: pts = pts[::-1]
+            out.append(q(pts, '#bark' if flat_ and axis == 'z' else '#along'))
+        return out
+
+    def roots(r):
+        """Six roots, each a ridge that comes out of the trunk, bends down and goes into the ground; four flat pieces."""
+        out = []
+        for i in range(6):
+            t = 6.283 * (i + r.uniform(-.24, .24)) / 6
+            high, far, wide, bend = r.uniform(5, 9.5), r.uniform(8, 10.2), r.uniform(.46, .6), t + r.uniform(-.24, .24)
+            at_ = lambda rr, a, y: np.array((8 + rr * math.cos(a), y, 8 + rr * math.sin(a)))
+            top, tip, left, right, mid = at_(4.4, t, high), at_(far, bend, -.2), at_(4.5, t - wide, -.2), at_(4.5, t + wide, -.2), at_(6.4, (t + bend) / 2, high * .36)
+            for tri in ((top, mid, left), (left, mid, tip), (top, right, mid), (mid, right, tip)):
+                n = np.cross(tri[1] - tri[0], tri[2] - tri[0])
+                if n @ (sum(tri) / 3 - np.array((8, -4, 8))) < 0: tri = tri[::-1]
+                out.append(q([*tri, tri[2]], '#root', shade=False, ambientocclusion=False))
+        return out
+    names = []
+    for n in range(3):
+        r = np.random.default_rng(seed_of('town_trunk', n))
+        quads = tube(small)
+        parts = [{'when': {'down': False}, 'quads': tube(small, 0, 16, '#foot', .1) + roots(r)},
+                 {'when': {'up': False}, 'quads': lid(small, lambda u, v: (u, 16, v), False)},
+                 {'when': {'east': True}, 'quads': limb('x', 12.4, 16)}, {'when': {'west': True}, 'quads': limb('x', 0, 3.6)},
+                 {'when': {'south': True}, 'quads': limb('z', 12.4, 16)}, {'when': {'north': True}, 'quads': limb('z', 0, 3.6)}]
+        for ew, ns in (('east', 'south'), ('east', 'north'), ('west', 'south'), ('west', 'north')):
+            # Four in a square: what lies between their outer sides is wood too.
+            x0, x1 = (10.07, 16) if ew == 'east' else (0, 5.93)
+            z0, z1 = (10.07, 16) if ns == 'south' else (0, 5.93)
+            z, x = (3, 13)[ns == 'north'], (3, 13)[ew == 'west']
+            a = [(x1, 16, z), (x1, 0, z), (x0, 0, z), (x0, 16, z)] if ns == 'south' else [(x0, 16, z), (x0, 0, z), (x1, 0, z), (x1, 16, z)]
+            b = [(x, 16, z0), (x, 0, z0), (x, 0, z1), (x, 16, z1)] if ew == 'east' else [(x, 16, z1), (x, 0, z1), (x, 0, z0), (x, 16, z0)]
+            when = {ew: True, ns: True, 'west' if ew == 'east' else 'east': False, 'north' if ns == 'south' else 'south': False}
+            parts.append({'when': when, 'quads': [q(a), q(b)]})
+            lo, hi = (3 if ew == 'east' else 0, 3 if ns == 'south' else 0), (16 if ew == 'east' else 13, 16 if ns == 'south' else 13)
+            top = [(lo[0], 15.9, lo[1]), (lo[0], 15.9, hi[1]), (hi[0], 15.9, hi[1]), (hi[0], 15.9, lo[1])]
+            parts.append({'when': {**when, 'up': False}, 'quads': [q(top, '#end', [(num(c[0]), num(c[2])) for c in top])]})
+        names.append(f'town_trunk_{n}')
+        save_kit(k, names[-1], {'particle': 'town_trunk', 'bark': 'town_trunk', 'along': 'town_trunk_side', 'end': 'town_trunk_end', 'foot': 'town_trunk_foot', 'root': 'town_trunk_root'}, {'bark': [2, 4], 'along': [4, 2], 'foot': [4, 1], 'root': [2, 1]}, quads, parts)
+    for axis, (lo, hi) in (('x', ('west', 'east')), ('z', ('north', 'south'))):
+        at_ = lambda a: (lambda u, v: (a, 16 - v, u)) if axis == 'x' else (lambda u, v: (u, 16 - v, a))
+        across = [(u, 16 - v) for u, v in bough]
+        parts = [{'when': {lo: False}, 'quads': lid(across, at_(0), axis == 'x')}, {'when': {hi: False}, 'quads': lid(across, at_(16), axis != 'x')}]
+        for part in parts:
+            for f in part['quads']:
+                pts = np.array([c[:3] for c in f['points']], float)
+                n = np.cross(pts[1] - pts[0], pts[2] - pts[0])
+                if n[0 if axis == 'x' else 2] * (-1 if part['when'].get(lo) is False else 1) < 0: f['points'] = f['points'][::-1]
+        save_kit(k, f'town_trunk_{axis}', {'particle': 'town_trunk', 'bark': 'town_trunk', 'along': 'town_trunk_side', 'end': 'town_trunk_end'}, {'bark': [2, 4], 'along': [4, 2]}, limb(axis, 0, 16), parts)
+    k.state('town_trunk', {'axis=y': names, 'axis=x': 'town_trunk_x', 'axis=z': 'town_trunk_z'}, False)
+    k.json('models/item/town_trunk.json', {'parent': f'{k.ns}:block/{names[0]}'})
+    k.show('town_trunk', *[('town_trunk[axis=y]', 0, y, 0) for y in range(3)], ('town_trunk[axis=x]', 1, 1, 0), ('town_turf', 0, -1, 0), *[('town_trunk[axis=y]', x, y, z) for x in (3, 4) for y in range(3) for z in (0, 1)])
+    k.shape('town_trunk', {'axis=y': [[3, 0, 3, 13, 16, 13]], 'axis=x': [[0, 4, 4, 16, 12, 12]], 'axis=z': [[4, 4, 0, 12, 12, 16]]})
+
+
+def save_kit(k, name: str, textures: dict, sheets: dict, quads=(), parts=(), elements=(), soft: bool = True) -> None:
+    """A model of our own from cut-out textures; {@code soft}: with the game's soft corners."""
+    k.json(f'models/block/{name}.json', {'loader': 'apoc_fx:kit', 'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout_mipped', **({} if soft else {'ambientocclusion': False}), 'textures': {n: f'{k.ns}:block/{t}' for n, t in textures.items()},
+                                        'sheets': sheets, **({'elements': list(elements)} if elements else {}), **({'quads': list(quads)} if quads else {}), **({'parts': list(parts)} if parts else {})})
+
+
+@makes('garden_hedge')
+def garden_hedge(k):
+    """A hedge that was clipped for years and then no more: its sides are still flat, small leaves close together, but shoots stand up from its top and lean out of
+    it, its corners and rims have gone ragged, and near the ground it is bare: one sees its stems, and between them the light on the other side."""
+    a = Album('garden_hedge', 64, 6, 3, (512, 256))
+    small = (1.8, 2.9)
+    of = lambda n, w, h, fn: [a.add(fn(), w, h) for _ in range(n)]
+
+    def shoots(count, tall):
+        def fn(g, r):
+            for j in range(count):
+                x = g.w * r.uniform(.14, .86)
+                h = g.h * r.uniform(.3, 1) * tall
+                lean = (x / g.w - .5) * 7 + r.normal(0, 2)
+                shoot(g, r, [(x, g.h), (x + lean * .3, g.h - h * .55), (x + lean, g.h - h)], size=(2.9, 1.7), t=(.2, .7), tn=HEDGE, kind='oval', every=1.7)
+            for _ in range(6): mass(g, r, g.w * r.uniform(.12, .88), g.h * r.uniform(.84, .98), g.w * r.uniform(.1, .2), g.h * r.uniform(.1, .22), 44, size=small, t=(.18, .62), tn=HEDGE, kind='oval', hang=-90, open_=70)
+        return fn
+
+    def strip(lo, hi, stem=False):
+        """A strip of leaves with ragged rims, dark at its foot; {@code stem}: it thins out downwards round a stem that stands on the ground."""
+        def fn(g, r):
+            cx, wave = g.w / 2, r.random(4) * 6.283
+            if stem:
+                for _ in range(3): g.stalk([(cx + r.normal(0, 1.6), g.h), (cx + r.normal(0, 1.4), g.h * .7), (cx + r.normal(0, 3), g.h * .35)], r.uniform(.9, 1.6), TWIG, r.uniform(.15, .4))
+            upright_ = g.h > g.w
+            n = int(g.w * g.h * (.42 if stem else .5))
+            for i in range(n):
+                x, y, f = r.random(), r.random(), i / n
+                if stem: y = y ** 1.5 * .9
+                u, v = (x, y) if upright_ else (y, x)                    # across it, along it
+                half = .3 + .1 * math.sin(v * 9 + wave[0]) + .06 * math.sin(v * 21 + wave[1]) - (.16 * y if stem else 0)
+                if abs(u - .5) > half * (1.05 - .3 * f) or not .05 < v < .95: continue
+                t = lo + (hi - lo) * (.45 * f + .55 * (1 - y)) + r.normal(0, .05)
+                g.leaf(x * g.w, y * g.h, 90 + 80 * (.5 - x) + r.normal(0, 36), r.uniform(*small), BROWN if r.random() < .004 else HEDGE, t, 'oval')
+        return fn
+    side = of(4, 18, 12, lambda: bunch(HEDGE, 'oval', .1, .66, size=small, blobs=7, twigs=12, fill=1.5, open_=90))
+    top = of(4, 20, 20, lambda: bunch(HEDGE, 'oval', .3, .78, size=small, blobs=11, twigs=12, fill=1.6, open_=100, sky=False))
+    wild = [a.add(shoots(n, t), 20, 15) for n, t in ((4, .95), (5, .5), (3, .7))]
+    corner, foot = of(2, 9, 19, lambda: strip(.06, .62)), of(2, 9, 19, lambda: strip(.02, .6, True))
+    rim = of(3, 20, 9, lambda: strip(.2, .76))
+    a.save(k)
+    p = Paint(4, 4, 'garden_hedge_deep', res=64)
+    p.k = 4
+    thicket(p, HEDGE, 'oval', 0, (.04, .36), size=(1.6, 2.6), count=3200, clumps=130, light=(.16, .66), wide=(4, 8))
+    k.picture('textures/block/garden_hedge_deep.png', p)
+    f = Paint(4, 1, 'garden_hedge_foot', res=64)                        # the lowest block: stems and twigs, leaves only above
+    f.k = 4
+    g = Growth(f, 'foot')
+    r = g.r
+    for _ in range(46):
+        x, h = r.random() * g.w, r.uniform(16, 31)
+        bend = [r.normal(0, 1), r.normal(0, 3.4)]
+        width, t = r.uniform(.7, 1.7), r.uniform(.12, .5)
+        for dx in (-g.w, 0, g.w): g.stalk([(x + dx, g.h + 1), (x + dx + bend[0], g.h - h * .5), (x + dx + bend[1], g.h - h)], width, TWIG, t)
+    for i in range(1300):
+        x, y, a_, z, t = r.random() * g.w, g.h * r.random() ** 1.7 * .86, 90 + r.normal(0, 70), r.uniform(1.6, 2.6), .04 + .36 * (i / 1300) + r.normal(0, .05)
+        for dx in (-g.w, 0, g.w):
+            if -6 < x + dx < g.w + 6: g.leaf(x + dx, y, a_, z, HEDGE, t, 'oval')
+    for _ in range(26):
+        x, y, a_, up = r.random() * g.w, g.h * r.random() ** 1.5 * .58, r.uniform(4, 8), r.normal(0, .05)
+        seed = int(r.integers(1 << 30))
+        for dx in (-g.w, 0, g.w): mass(g, np.random.default_rng(seed), x + dx, y, a_, a_ * .7, int(a_ * a_ * .6), size=(1.6, 2.6), t=(.1, .58 + up), tn=HEDGE, kind='oval', open_=90)
+    g.done()
+    # Behind the leaves it is dark down to where they end; below that one sees through between the stems.
+    ends = step(f.y / 2 + (f.cloud(14, 'ends', octaves=4) - .5) * 15, 22.5, 21.5)
+    f.lab = np.where((f.alpha > .5)[..., None], f.lab, HEDGE(np.full((f.H, f.W), .02)))
+    f.alpha = np.maximum(f.alpha, ends)
+    f.lift(-step(f.y, 20, 64) * .06)
+    k.picture('textures/block/garden_hedge_foot.png', f)
+    names = []
+    low = 1.6                                                           # its top is a little under a full block, the leaves reach over it
+    for n in range(4):
+        r = np.random.default_rng(seed_of('garden_hedge', n))
+        parts = []
+
+        def flat_(s_, tex, when, out=1.3, b1=16):
+            q = [[*(num(c) for c in c_), u, v] for c_, (u, v) in zip(card(s_, 8, b1 / 2, -out, 16, b1), ((0, 0), (0, 16), (16, 16), (16, 0)))]
+            return {'when': {s_: False, **when}, 'quads': [{'texture': tex, 'points': q, **({'cullface': s_} if s_ != 'up' else {}), 'shade': False, 'ambientocclusion': False}]}
+        pick = lambda of_: of_[int(r.random() * len(of_))]
+        put = lambda of_, *at_, both=False: (lambda i: a.quads(card(at_[0], *at_[1:4], *a.size_of(i), *at_[4:]), i, r.random() < .5, both=both))(pick(of_))
+        # Its top ends where its sides stand; only towards more of the hedge does it go on to the block's edge.
+        spans = {'west': (0, 1.3), 'east': (14.7, 16), None: (1.3, 14.7), 'north': (0, 1.3), 'south': (14.7, 16)}
+        for i in ('west', None, 'east'):
+            for j in ('north', None, 'south'):
+                (x0, x1), (z0, z1) = spans[i], spans[j]
+                parts.append({'when': {'up': False, **{s_: True for s_ in (i, j) if s_}}, 'quads': [{'texture': '#deep', 'points': [[x, 16 - low, z, x, z] for x, z in ((x0, z0), (x0, z1), (x1, z1), (x1, z0))], 'shade': False, 'ambientocclusion': False}]})
+        parts.append({'when': {'up': False}, 'quads': put(top, 'up', 8 + r.uniform(-1, 1), 8 + r.uniform(-1, 1), r.uniform(-.7, .1), r.uniform(0, 360), r.uniform(-6, 6), r.uniform(-6, 6))
+                      + put(wild, 'north', 8 + r.uniform(-2, 2), 20.6 + r.uniform(-2, .6), -8 + r.uniform(-3, 3), r.uniform(-5, 5), r.uniform(-38, 38), r.uniform(-8, 8), both=True)
+                      + put(wild, 'west', 8 + r.uniform(-2, 2), 20.2 + r.uniform(-2, .6), -8 + r.uniform(-3, 3), r.uniform(-5, 5), r.uniform(-38, 38), r.uniform(-8, 8), both=True)})
+        for s_ in ('north', 'south', 'west', 'east'):
+            for up in (True, False):
+                for down in (True, False): parts.append(flat_(s_, '#deep' if down else '#foot', {'up': up, 'down': down}, b1=16 if up else 16 - low))
+            parts.append({'when': {s_: False}, 'quads': put(side, s_, r.uniform(3, 13), r.uniform(8.5, 13), r.uniform(-.6, .1), r.uniform(-14, 14), r.uniform(-8, 8), r.uniform(-5, 11))})
+            parts.append({'when': {s_: False, 'up': False}, 'quads': put(rim, s_, 8 + r.uniform(-1, 1), 14.6 + r.uniform(-.5, .5), -1.1 + r.uniform(-.2, .3), r.uniform(-4, 4), (-1 if r.random() < .5 else 1) * r.uniform(3.5, 6), -r.uniform(38, 54))})   # askew: two alike side by side would flicker
+        for side_, of_ in ((True, corner), (False, foot)):
+            for s_, turn, other in (('north', 45, 'west'), ('north', -45, 'east'), ('south', 45, 'east'), ('south', -45, 'west')):
+                # A side's right is where {@link SIDE} says: west of the north side, east of the south.
+                at_ = 14.6 if turn > 0 else 1.4
+                parts.append({'when': {s_: False, other: False, 'down': side_}, 'quads': put(of_, s_, at_, 9.3 + r.uniform(-.4, .4) if not side_ else 8 + r.uniform(-.5, .5), -1.2 + r.uniform(-.2, .3), r.uniform(-4, 4), turn + r.uniform(-9, 9), r.uniform(-4, 4))})
+        names.append(f'garden_hedge_{n}')
+        save_kit(k, names[-1], {'particle': 'garden_hedge_deep', 'all': 'garden_hedge', 'deep': 'garden_hedge_deep', 'foot': 'garden_hedge_foot'}, {'deep': [4, 4], 'foot': [4, 1]}, parts=parts, soft=False)
+    k.state('garden_hedge', {'': names}, False)
+    k.json('models/item/garden_hedge.json', {'parent': f'{k.ns}:block/{names[0]}'})
+    k.show('garden_hedge', *[('garden_hedge', x, 0, z) for x, z in ((0, 0), (1, 0), (2, 0), (3, 0), (3, 1), (3, 2))], ('garden_hedge', 0, 1, 0))
+
+
+# --- Ground ------------------------------------------------------------------------------------------------------------
+
+
+def pebbles(p: Paint, key: str, count: int, size, tn: Tone = PEBBLE, t=(.2, .9), shadow: float = .12, where=None) -> np.ndarray:
+    """Loose stones, each with its own shade, a lit edge and a shadow; {@code where}: a mask they keep to."""
+    r = p.rng('pebbles', key)
+    out = np.zeros((p.H, p.W))
+    for band in range(5):
+        at_ = [(r.random() * p.w, r.random() * p.h, r.uniform(*size), r.random() * 6.3, r.random(5)) for _ in range(count // 5)]
+        if where is not None: at_ = [c for c in at_ if where[int(c[1] * SS) % p.H, int(c[0] * SS) % p.W] > r.random()]
+        m = p.draw(lambda d, to: [d.polygon([to(x + math.cos(a + i * 1.2566) * z * (.7 + e[i] * .5), y + math.sin(a + i * 1.2566) * z * (.55 + e[i] * .4)) for i in range(5)], fill=255) for x, y, z, a, e in at_])
+        p.lift(-np.clip(p.shift(m, .4, .7) - m, 0, 1) * shadow)
+        p.lay(tn, m, t[0] + (t[1] - t[0]) * band / 4)
+        p.lift(np.clip(m - p.shift(m, .5, .6), 0, 1) * .07)
+        out = np.maximum(out, m)
+    return out
+
+
+def fibres(p: Paint, key: str, count: int, length=(6, 26), width=(.35, 1.0), tn: Tone = BROWN, t=(.45, .85), down: float = 0.0, top=None) -> None:
+    """Roots that come out of the earth and go back in, thin and pale; {@code down}: how much they hang."""
+    r = p.rng('fibres', key)
+    for band in range(3):
+        lines = []
+        for _ in range(count // 3):
+            x, y = r.random() * p.w, r.random() * p.h if top is None else r.random() * top
+            a, left, pts = r.random() * 6.283 if not down else 1.57 + r.normal(0, .7), r.uniform(*length), [(x, y)]
+            while left > 0:
+                a += r.normal(0, .42) + (1.57 - a) * down * .2
+                x, y = x + math.cos(a) * 1.8, y + math.sin(a) * 1.8
+                pts.append((x, y))
+                left -= 1.8
+            lines.append((pts, r.uniform(*width)))
+        m = p.draw(lambda d, to: [d.line([to(*c) for c in pts], fill=255, width=max(2, round(w * SS)), joint='curve') for pts, w in lines])
+        p.lift(-np.clip(p.shift(m, .3, .7) - m, 0, 1) * .1)
+        p.lay(tn, m * .85, t[0] + (t[1] - t[0]) * band / 2)
+
+
+def earth(p: Paint, key: str = 'earth') -> None:
+    """Dull dark garden earth: clods, crumbs, damp and dry places."""
+    n = p.cloud(6, key, 'clods', octaves=5, rough=.66)
+    p.fill(EARTH, np.clip(.46 + (p.cloud(44, key, 'broad', octaves=3) - .5) * .5 + (n - .5) * .55, 0, 1))
+    e = step(np.abs(p.cloud(9, key, 'gap', octaves=4) - .5), .035, .005) * step(p.cloud(24, key, 'gaps', octaves=2), .42, .58)
+    p.lift(-e * .07)
+    p.lift((p.cloud(1.6, key, 'fine', octaves=2) - .5) * .07)
+
+
+def sward(p: Paint, where: np.ndarray, count: int, key: str, size=(1.6, 3.8), tn: Tone = SWARD, t=(.3, .68), blades: int = 6, dry: float = .06) -> None:
+    """Grass trodden flat, seen from above: short blades in tufts, the lowest dark, some gone to straw."""
+    r = p.rng('sward', key)
+    ys, xs = np.nonzero(where[::SS * 2, ::SS * 2] > .5)
+    if not len(ys): return
+    at_ = [(xs[i] * 2 + r.random() * 2, ys[i] * 2 + r.random() * 2, r.uniform(*size), r.random() * 6.283) for i in r.integers(0, len(ys), count)]
+    light = np.clip(.5 + (p.cloud(26, key, 'light', octaves=3) - .5) * 1.5, 0, 1)
+    for band in range(5):
+        f = band / 4
+        some = [(x, y, a + r.normal(0, 1.1), z * r.uniform(.6, 1.2) * (1.1 - .3 * f)) for x, y, z, a in at_[band::5] for _ in range(blades)]
+        for q, tone_, s in ((some[int(len(some) * dry * .5):], tn, 0), (some[:int(len(some) * dry * .5)], STRAW, .0)):
+            m = p.draw(lambda d, to: [d.polygon([to(x - math.sin(a) * .42, y + math.cos(a) * .42), to(x + math.cos(a) * z, y + math.sin(a) * z), to(x + math.sin(a) * .42, y - math.cos(a) * .42)], fill=255) for x, y, a, z in q])
+            p.lift(-np.clip(p.shift(m, .3, .7) - m, 0, 1) * .085)
+            p.lay(tone_, m * (.9 if tone_ is tn else .6), np.clip(t[0] + (t[1] - t[0]) * f + (light - .5) * .3, 0, 1) + s)
+
+
+def turf(p: Paint) -> None:
+    """A yard nobody has mown or walked on for years, seen from above. It repeats: what one would know again (bare spots, tussocks) lies on single blocks instead."""
+    earth(p)
+    pebbles(p, 'few', 220, (.5, 1.3), t=(.1, .7))
+    bare = p.patches(.035, 11, 'bare', edge=.09, octaves=5)
+    p.lay(SWARD, (1 - bare * .8) * .8, np.clip(.38 + (p.cloud(4, 'mat', octaves=3) - .5) * .5, 0, 1))
+    moss = p.patches(.22, 20, 'moss', edge=.14, octaves=5) * (1 - bare * .5)
+    p.lay(CUSHION, moss * .85, np.clip(.56 + (p.cloud(2.4, 'moss light', octaves=3) - .5) * 1.0, 0, 1))
+    thin = step(p.cloud(15, 'thin', octaves=4) + bare * .4 + moss * .24, .76, .54)
+    sward(p, thin, int(p.w * p.h * .066), 'grass', t=(.3, .75))
+    sward(p, 1 - bare * .8, int(p.w * p.h * .011), 'stray', (2.2, 4.8), t=(.4, .8), blades=7, dry=.2)
+    r = p.rng('leaves')
+    for tn, t, n in ((BROWN, .5, 50), (STRAW, .3, 16), (RED, .5, 10)):
+        some = [(r.random() * p.w, r.random() * p.h, r.random() * 6.283, r.uniform(1.0, 1.8)) for _ in range(n)]
+        m = p.draw(lambda d, to: [d.polygon([to(x + math.cos(a) * z * 1.3, y + math.sin(a) * z * 1.3), to(x - math.sin(a) * z * .6, y + math.cos(a) * z * .6), to(x - math.cos(a) * z * 1.2, y - math.sin(a) * z * 1.2), to(x + math.sin(a) * z * .6, y - math.cos(a) * z * .6)], fill=255) for x, y, a, z in some])
+        p.lift(-np.clip(p.shift(m, .4, .7) - m, 0, 1) * .12)
+        p.lay(tn, m * .9, t)
+
+
+# How high above the ground (sixteenths) lies what is on it, and what goes over its edge to the north, south, west and east. These cross each other and those of the
+# ground beside them, and moss and dead leaves lie on them all (.4, .5, .9): each has a height of its own, or they would flicker.
+ON_IT = .45
+LINE = 6
+FRINGE = {'town_soil': (.55, .6, .65, .7), 'town_turf': (.75, .8, .85, .95)}
+
+
+def fringe(k, id: str, paint, hang, out_: float = 8, in_: float = 12) -> list[dict]:
+    """What lies over the next ground where this one ends: strips four blocks long and {@code out_ + in_} sixteenths deep, painted by {@code
+    paint(sheet)}, whose inner side lies far in on this ground itself, so that one never looks in under them. They lie flat and take their light from above the edge;
+    under a wall they are left out. Where the ground falls away, {@code hang(sheet)} hangs down over its edge: a strip whose line {@code LINE} texels from its top
+    is the edge. It stands upright and shows its front only: a sheet at a slant, or its back, would take its light from inside the block, where there is none.
+    Beside a full block it is left out."""
+    p = Paint(4, (out_ + in_) / 16, id, 'fringe')
+    paint(p)
+    sheet_ = Paint(4, 4, id, 'fringe', 'all')
+    sheet_.cut(1)
+    sheet_.lab[:] = p.lab[p.alpha > .5].mean(0)
+    sheet_.lab[:p.H], sheet_.alpha[:p.H] = np.where((p.alpha > .5)[..., None], p.lab, sheet_.lab[:p.H]), p.alpha
+    h = Paint(4, 1, id, 'hang')
+    hang(h)
+    row = slice(p.res * 2 * SS, p.res * 3 * SS)
+    sheet_.lab[row], sheet_.alpha[row] = np.where((h.alpha > .5)[..., None], h.lab, h.lab[h.alpha > .5].mean(0)), h.alpha
+    k.picture(f'textures/block/{id}_fringe.png', sheet_)
+    parts = []
+    for side, high in zip(('north', 'south', 'west', 'east'), FRINGE[id]):
+        y = num(16 + high)
+        (rx, _, rz), _, (ox, _, oz) = SIDE[side]
+        for i in range(4):
+            # From the block's edge outwards; which piece of the strip goes by where the block stands, so that they go on into one another.
+            at_ = lambda a, o: (8 + rx * (a - 8) + ox * (8 + o), y, 8 + rz * (a - 8) + oz * (8 + o))
+            q = [[*(num(c) for c in at_(a, o)), num((i * 16 + a) / 4), num(v)] for a, o, v in ((16, out_, 0), (16, -in_, (out_ + in_) / 4), (0, -in_, (out_ + in_) / 4), (0, out_, 0))]
+            every = ['x' if rx else 'z', 4, (i if rx + rz > 0 else -i - 1) % 4]
+            parts.append({'when': {side: False}, 'every': every, 'quads': [{'texture': '#fringe', 'points': q, 'cullface': 'up', 'shade': False, 'ambientocclusion': False}]})
+            top = 16 + LINE / 2
+            q = [[num(8 + rx * (a - 8) + ox * (8 + o)), num(top - 16 * d), num(8 + rz * (a - 8) + oz * (8 + o)), num((i * 16 + a) / 4), num(8 + 4 * d)] for a, o, d in ((0, 1.1, 0), (0, 1.1, 1), (16, 1.1, 1), (16, 1.1, 0))]
+            if np.cross(np.subtract(q[1][:3], q[0][:3]), np.subtract(q[2][:3], q[0][:3])) @ (ox, 0, oz) < 0: q = q[::-1]
+            parts.append({'when': {side: False, 'up': False}, 'every': every, 'quads': [{'texture': '#fringe', 'points': q, 'cullface': side, 'shade': False, 'ambientocclusion': False}]})
+    return parts
+
+
+def ragged(p: Paint, reach=(1.5, 11), in_: float = 24) -> tuple[np.ndarray, np.ndarray]:
+    """For a strip of a fringe: how far (texels) each place lies within its outer edge, and within the inner one."""
+    d = p.h - in_ - p.y                                                 # outwards from the ground's own edge
+    far = reach[0] + (reach[1] - reach[0]) * np.clip((p.cloud(18, 'far', octaves=2) - .5) * 1.7 + .5, 0, 1) + (p.cloud(3.5, 'rag', octaves=3) - .5) * 4
+    return far - d, d + in_ - 14 * p.cloud(6, 'in', octaves=3)
+
+
+def ground(k, id: str, top: Paint, side: Paint, under: Paint, edge: list[dict], over_: list, textures: dict) -> list[str]:
+    """The models of a full block of earth: its top and sides, {@code edge} (see {@link fringe}), and on each what one of {@code over_} paints (None: nothing), so
+    that no pattern shows. With {@code under} its sides are that where the same ground is on it."""
+    k.picture(f'textures/block/{id}.png', top)
+    k.picture(f'textures/block/{id}_side.png', side)
+    faces = lambda tex: {f: {'texture': tex, 'cullface': f} for f in ('north', 'south', 'west', 'east')}
+    box = {'from': [0, 0, 0], 'to': [16, 16, 16]}
+    names, up = [], num(16 + ON_IT)
+    for n, fn in enumerate(over_):
+        quads = []
+        if fn:
+            sheet_ = f'{id}_over_{n}'
+            p = Paint(1, 1, sheet_, wrap=False)
+            fn(p)
+            k.picture(f'textures/block/{sheet_}.png', p)
+            quads = [{'texture': '#over', 'points': [[0, up, 0, 0, 0], [0, up, 16, 0, 16], [16, up, 16, 16, 16], [16, up, 0, 16, 0]], 'cullface': 'up', 'shade': False, 'ambientocclusion': False}]
+        more = {'over': f'{id}_over_{n}'} if fn else {}
+        parts = [{'when': {'up': False}, 'elements': [{**box, 'faces': faces('#side')}]}, {'when': {'up': True}, 'elements': [{**box, 'faces': faces('#under')}]}] if under else []
+        elements = [{**box, 'faces': {'up': {'texture': '#up', 'cullface': 'up'}, 'down': {'texture': '#under' if under else '#side', 'cullface': 'down'}, **({} if under else faces('#side'))}}]
+        names.append(f'{id}_{n}')
+        save_kit(k, names[-1], {'particle': f'{id}', 'up': id, 'side': f'{id}_side', 'fringe': f'{id}_fringe', **textures, **more}, {'up': [8, 8], 'side': [8, 1 if under else 4], **({'under': [8, 4]} if under else {})}, quads, parts + edge, elements)
+    return names
+
+
+def dug(p: Paint) -> None:
+    """Earth cut through: layers, stones, roots."""
+    earth(p)
+    p.lift((p.cloud(20, 'layers', octaves=3, stretch=.2) - .5) * .1)
+    pebbles(p, 'in it', 300, (.8, 2.2), t=(.1, .75))
+    fibres(p, 'roots', 90, down=.5)
+
+
+@makes('town_soil')
+def town_soil(k):
+    """Bare garden earth, dark and dull: clods, pebbles, roots, a little moss, some leaves."""
+    p = Paint(8, 8, 'town_soil')
+    earth(p)
+    p.lay(CUSHION, p.patches(.07, 24, 'moss', edge=.1, octaves=5) * .7, np.clip(.36 + (p.cloud(2.4, 'ml', octaves=3) - .5) * .9, 0, 1))
+    some = step(p.cloud(30, 'stony', octaves=3), .35, .75)
+    pebbles(p, 'grit', 1500, (.4, .9), t=(.1, .7), shadow=.07, where=some)
+    pebbles(p, 'pebbles', 420, (.9, 2.1), where=some)
+    pebbles(p, 'clods', 500, (.9, 2.4), EARTH, (.35, .8), .1)
+    fibres(p, 'roots', 70, (8, 34))
+    sward(p, p.patches(.05, 18, 'green', edge=.05, octaves=4), 160, 'few', (1.8, 4.2))
+    side = Paint(8, 4, 'town_soil_side')
+    dug(side)
+
+    def crumbs_(q):
+        earth(q)
+        r = q.rng('bits')
+        a, b = ragged(q, (.3, 5.5))
+        far_ = (q.h - 24 - np.argmin(np.abs(a[:, ::SS]), 0) / SS)
+        pebbles(q, 'grit', 120, (.4, .9), t=(.1, .7), shadow=.07)
+        some = [(x, q.h - 24 - max(0, far_[int(x)] + r.uniform(-1, 3.2)), r.uniform(.35, 1.0)) for x in r.random(150) * q.w]
+        bits = q.draw(lambda d, to: [d.ellipse([*to(x - z, y - z * .8), *to(x + z, y + z * .8)], fill=255) for x, y, z in some])
+        q.lift(np.clip(bits - q.shift(bits, .4, .5), 0, 1) * .08)
+        q.cut(1 - np.maximum(step(np.minimum(a, b), 0, .5), bits))
+
+    def lumps(q):
+        """What crumbles over the edge of a bank: clods, and roots that hang free."""
+        earth(q)
+        q.lift(.02 - step(q.y, LINE, LINE + 9) * .1)
+        r = q.rng('lumps')
+        some = [(r.random() * q.w, LINE + abs(r.normal(0, 1.8)) - .6, r.uniform(.6, 2.0)) for _ in range(170)]
+        bits = q.draw(lambda d, to: [d.ellipse([*to(x - z, y - z * .7), *to(x + z, y + z * .7)], fill=255) for x, y, z in some])
+        q.lift(np.clip(bits - q.shift(bits, .4, .6), 0, 1) * .1)
+        rest = step(q.y, LINE - .5, LINE) * step(q.y - 5 * q.cloud(7, 'low', octaves=4), LINE + 1, LINE)
+        some = []
+        for _ in range(18):
+            x, z, b, c = r.random() * q.w, r.uniform(4, 13), r.normal(0, 2), r.normal(0, 1.5)
+            some.append(((x, LINE), (x + b, LINE + z * .5), (x + b * .4 + c, LINE + z)))
+        roots = q.draw(lambda d, to: [d.line([to(*c) for c in line], fill=255, width=SS) for line in some])
+        q.lay(TWIG, roots, .3)
+        q.cut(1 - np.maximum(np.maximum(bits, rest), roots))
+    edge = fringe(k, 'town_soil', crumbs_, lumps)
+    names = ground(k, 'town_soil', p, side, None, edge, [None, _litter(.1, 0), _litter(.5, 4)], {})
+    k.state('town_soil', {'': [names[0], names[0], names[1], names[0], names[2]]}, False)
+    k.json('models/item/town_soil.json', {'parent': f'{k.ns}:block/{names[0]}'})
+    k.show('town_soil', *[('town_soil', x, y, z) for x in range(3) for z in range(3) for y in range(2) if x + z < 4 - y], *[('weathered_concrete', x, 0, z) for x in range(4) for z in range(4) if x + z >= 4])
+
+
+def _litter(amount: float, twigs: int, tn=(BROWN, BROWN, STRAW, RED)):
+    """A few dead leaves and twigs that lie on the ground."""
+    def fn(p):
+        g = Growth(p, 'litter')
+        r = g.r
+        for _ in range(twigs):
+            x, y, a, z = r.uniform(6, 26), r.uniform(6, 26), r.random() * 3.14, r.uniform(4, 9)
+            bend = r.normal(0, 1.4)
+            g.stalk([(x - math.cos(a) * z, y - math.sin(a) * z), (x + bend, y + bend), (x + math.cos(a) * z, y + math.sin(a) * z)], .8, TWIG, .4)
+        for _ in range(int(amount * 40)):
+            c = tn[int(r.integers(len(tn)))]
+            g.leaf(r.uniform(3, 27), r.uniform(3, 27), r.random() * 360, r.uniform(2.2, 3.8), c, r.uniform(.3, .6), 'oval')
+        g.done()
+    return fn
+
+
+def _tussock(count: int, tn: Tone = GRASS, straw: float = .15, size=(4.5, 8.5), clover: int = 0):
+    """Longer tufts that lie in the lawn, seen from above, each a star of bent blades; clover between them."""
+    def fn(p):
+        g = Growth(p, 'tussock')
+        r = g.r
+        for _ in range(clover):
+            x, y = 16 + r.normal(0, 5), 16 + r.normal(0, 5)
+            if not 3 < x < 29 or not 3 < y < 29: continue
+            for i in range(3): g.leaf(x, y, i * 120 + r.random() * 60, r.uniform(1.4, 2.0), CUSHION, r.uniform(.45, .85), 'heart')
+        spots = [(r.uniform(9, 23), r.uniform(9, 23), r.uniform(*size)) for _ in range(count)]
+        for band in range(4):
+            for x, y, z in spots:
+                for _ in range(7):
+                    a, q = r.random() * 6.283, z * r.uniform(.6, 1.05) * (1.1 - .16 * band)
+                    c, d = math.cos(a), math.sin(a)
+                    tx, ty = x + c * q, y + d * q * .95
+                    if not 1 < tx < 31 or not 1 < ty < 31: continue
+                    col = STRAW if r.random() < straw else tn
+                    t = .26 + .1 * band + r.normal(0, .04)
+                    mx, my = x + c * q * .5, y + d * q * .5
+                    g.poly([(x, y), (mx - d * .55, my + c * .55), (tx, ty)], g.colour(col, t))
+                    g.poly([(x, y), (mx + d * .55, my - c * .55), (tx, ty)], g.colour(col, t + .07))
+        g.done()
+    return fn
+
+
+def _worn(p: Paint) -> None:
+    """A spot where the turf is gone: earth and a few stones, the grass round it leaning in over its rim."""
+    earth(p)
+    pebbles(p, 'grit', 60, (.4, 1.2), t=(.1, .75), shadow=.08)
+    p.lift(.035)
+    r = p.rng('rim')
+    wave = r.random(4) * 6.283
+    a = np.arctan2(p.y - 16, p.x - 16)
+    far = np.hypot(p.x - 16, (p.y - 16) * 1.1) - (8.4 + 2.2 * np.sin(2 * a + wave[0]) + 1.3 * np.sin(3 * a + wave[1]) + .9 * np.sin(5 * a + wave[2])) - (p.cloud(4, 'rag', octaves=4) - .5) * 7
+    for band in range(3):
+        some = []
+        for _ in range(60):
+            t, i = r.random() * 6.283, 0
+            c, d = math.cos(t), math.sin(t)
+            while i < 13 and far[int((16 + d * i) * SS), int((16 + c * i) * SS)] < -.5: i += .5
+            z, w = r.uniform(1.6, 4), t + math.pi + r.normal(0, .7)
+            some.append((16 + c * (i + .4), 16 + d * (i + .4), w, z))
+        m = p.draw(lambda d_, to: [d_.polygon([to(x - math.sin(q) * .45, y + math.cos(q) * .45), to(x + math.cos(q) * z, y + math.sin(q) * z), to(x + math.sin(q) * .45, y - math.cos(q) * .45)], fill=255) for x, y, q, z in some])
+        p.lift(-np.clip(p.shift(m, .3, .7) - m, 0, 1) * .09)
+        p.lay(SWARD, m * .95, .34 + .16 * band)
+        far = np.where(m > .5, np.minimum(far, -.6), far)
+    p.cut(step(far, -.6, 0))
+
+
+@makes('town_turf')
+def town_turf(k):
+    """Ground gone to grass: trodden and grey green, mossy where it is damp, bare in spots; at its edge the grass lies over what is next to it."""
+    p = Paint(8, 8, 'town_turf')
+    turf(p)
+    under = Paint(8, 4, 'town_soil_side')
+    dug(under)
+    side = under.crop(0, 0, 256, 32, 'town_turf', 'side')
+    side.wrap = True
+    high = 4.2 + side.cloud(7, 'rim', octaves=4, rough=.6) * 8
+    fibres(side, 'under the grass', 90, (5, 16), (.3, .7), t=(.4, .8), down=1, top=8)
+    side.lay(EARTH, step(high + 3.5 - side.y, 0, 3) * .7, .2)
+    side.lay(SWARD, step(high - side.y, 0, .8), np.clip(.34 + (side.cloud(2, 'g', octaves=2, stretch=3) - .5) * .8 - side.y * .012, 0, 1))
+    r = side.rng('blades')
+    for band in range(4):
+        some = [(r.random() * side.w, r.uniform(-1, 4), r.normal(0, 1.6), r.uniform(3.5, 8.5)) for _ in range(130)]
+        m = side.draw(lambda d, to: [d.polygon([to(x - .5, y), to(x + dx, y + z), to(x + .5, y)], fill=255) for x, y, dx, z in some])
+        m = m * (side.y < 24)
+        side.lift(-np.clip(side.shift(m, .4, .8) - m, 0, 1) * .1)
+        side.lay(SWARD, m * .95, .28 + .15 * band)
+
+    def over_edge(q):
+        q.fill(SWARD, np.clip(.38 + (q.cloud(4, 'mat', octaves=3) - .5) * .5, 0, 1))
+        moss = q.patches(.25, 20, 'moss', edge=.12, octaves=5)
+        q.lay(CUSHION, moss * .85, np.clip(.56 + (q.cloud(2.4, 'moss light', octaves=3) - .5) * 1.0, 0, 1))
+        a, b = ragged(q)
+        m = np.minimum(a, b)
+        sward(q, np.ones_like(m), int(q.w * q.h * .07), 'grass', t=(.3, .75))
+        keep = step(m, 0, .5)
+        # Blades that lie out over the edge.
+        r = q.rng('blades')
+        rim_ = np.argmin(np.abs(a[:, ::SS]), 0) / SS
+        for band in range(4):
+            some = []
+            for _ in range(150):
+                x, t = r.random() * q.w, -1.5708 + r.normal(0, .75)
+                y, z = rim_[int(x)] + r.uniform(0, 2.5), r.uniform(1.8, 4.6)
+                some.append((x, y, x + math.cos(t) * z, max(.4, y + math.sin(t) * z), math.sin(t) * .45, math.cos(t) * .45))
+            c = q.draw(lambda d, to: [d.polygon([to(x - u, y + v), to(tx, ty), to(x + u, y - v)], fill=255) for x, y, tx, ty, u, v in some]) * (q.y < q.h - 24)
+            q.lift(-np.clip(q.shift(c, .3, .7) - c, 0, 1) * .08)
+            q.lay(SWARD, c * .95, .36 + .12 * band)
+            keep = np.maximum(keep, c)
+        q.cut(1 - keep)
+
+    def blades(q):
+        """Grass that hangs over the edge of a bank, in tufts, long and short; a little of it stands up above the edge."""
+        q.fill(SWARD, .2)
+        q.cut(1)
+        r = q.rng('blades')
+        long_ = lambda x, c=q.cloud(13, 'long', octaves=3)[0]: .35 + 1.3 * step(c[int(x * SS) % c.size], .3, .7)
+        for band in range(12):
+            some = []
+            for _ in range(74):
+                x, up = r.random() * q.w, band > 3 and r.random() < .2
+                z = r.uniform(1.6, LINE - .5) if up else r.uniform(4, 13) * long_(x) * (1 - .035 * band)
+                bend, y = r.normal(0, .34) * z, LINE + (r.uniform(-.7, .9) if up or r.random() < .5 else r.uniform(0, 4) * long_(x))
+                some.append((x, y, x + bend * .3, y + (-z if up else z) * .55, x + bend, max(.5, min(q.h - .5, y + (-z if up else z))), r.uniform(.4, .7)))
+            m = q.draw(lambda d, to: [d.polygon([to(x - w, y), to(mx - w * .8, my), to(tx, ty), to(mx + w * .8, my), to(x + w, y)], fill=255) for x, y, mx, my, tx, ty, w in some])
+            q.lift(-np.clip(q.shift(m, .5, .5) - m, 0, 1) * .13)
+            q.lay(SWARD, m, np.clip(.14 + .045 * band + r.uniform(-.13, .13) - np.clip(q.y - LINE, 0, 20) * .01, 0, 1))
+            q.alpha = np.maximum(q.alpha, m)
+    edge = fringe(k, 'town_turf', over_edge, blades)
+    names = ground(k, 'town_turf', p, side, under, edge, [None, _tussock(3, SWARD, .06), _tussock(2, SEDGE, .2), _tussock(1, SWARD, .06, clover=26), _litter(.22, 1), _worn, _worn], {'under': 'town_soil_side'})
+    k.state('town_turf', {'': [names[i] for i in (0, 1, 0, 2, 3, 1, 4, 0, 5, 2, 0, 1, 0, 3, 6, 4, 2)]}, False)
+    k.json('models/item/town_turf.json', {'parent': f'{k.ns}:block/{names[0]}'})
+    k.show('town_turf', *[('town_turf', x, y, z) for x in range(3) for z in range(3) for y in range(2) if x + z < 4 - y], *[('weathered_concrete' if x > z else 'town_soil', x, 0, z) for x in range(4) for z in range(4) if x + z >= 4])
+
+
 # --- Rubble -----------------------------------------------------------------------------------------------------------
 
 
@@ -1185,24 +2142,28 @@ FLAT = {                                                                # where 
     'floor': ([0, .2, 0], [16, .2, 16], 'up'), 'wall': ([0, 0, 15.8], [16, 16, 15.8], 'north'), 'ceiling': ([0, 15.8, 0], [16, 15.8, 16], 'down')}
 
 
-def mark(k, name: str, texture: str, on: str, joined: bool = False, turn: int = 0, see: bool = True) -> str:
+def mark(k, name: str, texture: str, on: str, joined: bool = False, turn: int = 0, see: bool = True, big: tuple[int, int] = (1, 1)) -> str:
     """The model of a mark: one face, seen from the room only. {@code joined}: its texture is a set of 4 by 4 pictures picked by which neighbours
-    are the same."""
+    are the same. {@code big}: how many blocks wide and high it is, its own in the middle."""
     lo, hi, face = FLAT[on]
+    if big != (1, 1):
+        out = [(big[0] - 1) * 8, *((big[1] - 1) * 8 * q for q in ((1, 0) if on == 'wall' else (0, 1)))]
+        lo, hi = [a - o for a, o in zip(lo, out)], [b + o for b, o in zip(hi, out)]
     m = {'parent': 'minecraft:block/block', 'render_type': 'minecraft:translucent' if see else 'minecraft:cutout', 'textures': {'particle': f'{k.ns}:block/{texture}', 'd': f'{k.ns}:block/{texture}'},
          'elements': [{'from': lo, 'to': hi, 'faces': {face: {'uv': [0, 0, 16, 16], 'texture': '#d', **({'rotation': turn} if turn else {})}}}]}
     if joined: m = {'loader': 'apoc_fx:kit', **m, 'sheets': {'d': 'joined'}}
+    if big != (1, 1): m = {'parent': m['parent'], 'ambientocclusion': False, **m}       # corner shade is reckoned within the block, and turns black outside it
     k.json(f'models/block/{name}.json', m)
     return name
 
 
-def surface(k, id: str, looks: dict[str, list[str]], joined: bool = False, places=('floor', 'wall', 'ceiling'), see: bool = True, read: bool = False) -> None:
+def surface(k, id: str, looks: dict[str, list[str]], joined: bool = False, places=('floor', 'wall', 'ceiling'), see: bool = True, read: bool = False, big: tuple[int, int] = (1, 1)) -> None:
     """A mark's models and states for each place it can be on. {@code looks}: its textures by state, several to pick from at random.
     {@code read}: it has a right way up; from a floor or a ceiling it is read from the side it faces."""
     out = {}
     for key, textures in looks.items():
         for place in places:
-            names = [mark(k, t if len(places) == 1 else f'{t}_{place}', t, place, joined, 180 if read and place != 'wall' else 0, see) for t in textures]
+            names = [mark(k, t if len(places) == 1 else f'{t}_{place}', t, place, joined, 180 if read and place != 'wall' else 0, see, big) for t in textures]
             for f, y in FACINGS.items():
                 state = ','.join(sorted(([f'face={place}'] if len(places) > 1 else []) + [f'facing={f}'] + ([key] if key else [])))
                 v = [{'model': f'{k.ns}:block/{n}', **({'y': y} if y else {})} for n in names]
@@ -1459,6 +2420,41 @@ def stencil_decal(k):
     surface(k, 'stencil_decal', {f'kind={n}': [f'stencil_decal_{n}'] for n in looks}, read=True)
     k.flat_item('stencil_decal', 'block/stencil_decal_0')
     k.show('stencil_decal', *[(f'stencil_decal[face=floor,facing=north,kind={n}]', 4 - n % 5, 0, n // 5) for n in range(10)], *[('road_patched', x, -1, z) for x in range(5) for z in range(2)])
+
+
+@makes('wall_number')
+def wall_number(k):
+    """A block's number on the gable end of a housing estate, as tall as a storey: one coat of blue put on with a roller, fifty years of rain since. It is two
+    blocks wide and three high, and hangs from the block in its middle."""
+    blue = Tone('#2f3b46', '#445763', '#5e727d', '#82939a')
+    for n in range(1, 10):
+        p = blank('wall number', n, w=2, h=3, colour='#4b6072')
+        im = glyph(str(n))
+        im = im.crop(im.getbbox())
+        h = 82
+        w = min(52, h * im.width / im.height * 1.06)
+        m = Image.new('L', (p.W, p.H), 0)
+        im = im.resize((round(w * SS), round(h * SS)), Image.LANCZOS).filter(ImageFilter.GaussianBlur(2.2 * SS))      # a roller has no sharp corners
+        m.paste(im, (round((p.w - w) / 2 * SS), round((p.h - h) / 2 * SS)))
+        m = step(np.asarray(m, float) / 255 + (p.cloud(3, 'edge', n, octaves=3) - .5) * .12, .46, .54)
+        wash = p.cloud(5, 'wash', n, octaves=4, stretch=5)            # rain takes it off in streaks, damp in patches, and at the edges it was thin
+        inner = np.asarray(Image.fromarray((m * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(3 * SS)), float) / 255
+        f = p.cloud(17, 'patch', n, octaves=5, rough=.62) * .55 + wash * .30 + p.cloud(3, 'chip', n, octaves=3) * .25 - inner * .16
+        q = np.quantile(f[m > .5], .84)
+        gone_ = step(f, q - .015, q + .015)
+        thin = step(f, q - .16, q) * .35
+        coat = m * (1 - gone_ * .78) * (1 - thin) * (.86 + (p.cloud(26, 'coat', n, octaves=2) - .5) * .25)
+        over(p, blue, np.clip(coat, 0, .94), np.clip(.40 + (p.cloud(12, 'tone', n, octaves=4) - .5) * .7 + step(p.y, 60, 0) * .16 + thin * .5, 0, 1))
+        r = p.rng('runs', n)                                            # some of it has run down the wall
+        for x in np.arange(6, 58, 2.6):
+            x, long, wide = x + r.random() * 2, 3 + 15 * r.random() ** 2, .7 + .9 * r.random()
+            if r.random() < .45: continue
+            fall = np.maximum.reduce([p.shift(m, 0, long * i / 5) * (1 - i / 7) for i in range(1, 6)])
+            over(p, blue, fall * (1 - m) * step(np.abs(p.x - x), wide, wide - .5) * .42, .55)
+        k.picture(f'textures/block/wall_number_{n}.png', Soft(p))
+    surface(k, 'wall_number', {f'number={n}': [f'wall_number_{n}'] for n in range(1, 10)}, read=True, big=(2, 3))
+    k.flat_item('wall_number', 'block/wall_number_1')
+    k.show('wall_number', *[(f'wall_number[face=wall,facing=north,number={n}]', 14 - n * 2 % 10 * 2 % 20, 0, 0) for n in (1, 2, 3)])
 
 
 @makes('rust_stain_decal')

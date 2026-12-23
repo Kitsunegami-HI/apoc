@@ -6,9 +6,11 @@ import dev.apoc.facility.commercial.CommercialBlocks;
 import dev.apoc.facility.commercial.MallSignBlock;
 import dev.apoc.facility.commercial.SedanWreckBlock;
 import dev.apoc.facility.commercial.TallMachineBlock;
+import dev.apoc.facility.interior.InteriorBlocks;
 import dev.apoc.facility.military.ContainerShellBlockEntity;
 import dev.apoc.facility.military.PowerState;
 import dev.apoc.facility.military.PowerStateBlock;
+import dev.apoc.facility.military.TallPowerBlock;
 import dev.apoc.facility.worldgen.RuinProcessor;
 import dev.apoc.facility.wreck.WreckVehicleBlock;
 import java.util.List;
@@ -90,7 +92,7 @@ public final class CommercialBlockGameTests {
         h.assertTrue(level.getBlockEntity(ruinedAt) instanceof ContainerShellBlockEntity rShell
                 && kept.equals(rShell.components()), "ruined display_cooler keeps ContainerShellBlockEntity marks");
         BlockState ruined = level.getBlockState(ruinedAt);
-        h.assertTrue(level.getBlockState(ruinedAt.above()).equals(ruined.setValue(TallMachineBlock.HALF, DoubleBlockHalf.UPPER)),
+        h.assertTrue(level.getBlockState(ruinedAt.above()).equals(ruined.setValue(TallPowerBlock.HALF, DoubleBlockHalf.UPPER)),
                 "ruined display_cooler is not alike in both halves: " + ruined + ", " + level.getBlockState(ruinedAt.above()));
 
         // 2. Security EAS gate has empty collision shape; storefront glass connects to solid neighbor
@@ -118,20 +120,21 @@ public final class CommercialBlockGameTests {
         h.succeed();
     }
 
-    private static List<TallMachineBlock> machines() {
-        return List.of(CommercialBlocks.DISPLAY_COOLER.get(), CommercialBlocks.VENDING_MACHINE.get());
+    private static List<TallPowerBlock> machines() {
+        return List.of(CommercialBlocks.DISPLAY_COOLER.get(), CommercialBlocks.VENDING_MACHINE.get(), InteriorBlocks.PACHINKO_MACHINE.get());
     }
 
     /**
-     * The cooler and the vending machine stand two blocks high: put down whole or, without room above, not at all; gone
-     * whole, with nothing dropped, whichever half is broken; and only the lower half is the container.
+     * The cooler, the vending machine and the pachinko machine stand two blocks high: put down whole or, without room above,
+     * not at all; gone whole, with nothing dropped, whichever half is broken; and of those that are searched, only the lower
+     * half is the container.
      */
     @GameTest(template = EMPTY)
     public static void machinesGoUpAndComeDownWhole(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         Player player = h.makeMockPlayer(GameType.SURVIVAL);
         BlockPos at = new BlockPos(1, 2, 1), top = at.above();
-        for (TallMachineBlock machine : machines()) {
+        for (TallPowerBlock machine : machines()) {
             h.setBlock(top, Blocks.STONE.defaultBlockState());
             putVehicle(h, at, machine.asItem());
             h.assertTrue(h.getBlockState(at).isAir() && h.getBlockState(top).is(Blocks.STONE), machine + " stands with no room above");
@@ -140,10 +143,10 @@ public final class CommercialBlockGameTests {
                 for (boolean byHand : new boolean[] {true, false}) {
                     putVehicle(h, at, machine.asItem());
                     BlockState lower = h.getBlockState(at), upper = h.getBlockState(top);
-                    h.assertTrue(lower.equals(machine.defaultBlockState()) && upper.equals(lower.setValue(TallMachineBlock.HALF, DoubleBlockHalf.UPPER)),
+                    h.assertTrue(lower.equals(machine.defaultBlockState()) && upper.equals(lower.setValue(TallPowerBlock.HALF, DoubleBlockHalf.UPPER)),
                             machine + " is put down as " + lower + " under " + upper);
-                    h.assertTrue(level.getBlockEntity(h.absolutePos(at)) instanceof ContainerShellBlockEntity
-                            && level.getBlockEntity(h.absolutePos(top)) == null, machine + "'s lower half alone is to have a block entity");
+                    h.assertTrue(level.getBlockEntity(h.absolutePos(at)) instanceof ContainerShellBlockEntity == machine instanceof TallMachineBlock
+                            && level.getBlockEntity(h.absolutePos(top)) == null, machine + "'s lower half alone is to have a block entity, if it is searched");
                     if (byHand) machine.playerWillDestroy(level, h.absolutePos(broken), h.getBlockState(broken), player);
                     level.destroyBlock(h.absolutePos(broken), !byHand);
                     h.assertTrue(h.getBlockState(at).isAir() && h.getBlockState(top).isAir(), machine + " broken at " + broken + " leaves "
@@ -160,9 +163,10 @@ public final class CommercialBlockGameTests {
     public static void aMachinesHalvesAreLitTogether(GameTestHelper h) {
         Player player = h.makeMockPlayer(GameType.SURVIVAL);
         BlockPos at = new BlockPos(1, 2, 1), top = at.above();
-        for (TallMachineBlock machine : machines()) {
+        for (TallPowerBlock machine : machines()) {
             putMachine(h, at, machine);
-            PowerState expected = PowerState.ON;
+            PowerState expected = machine == InteriorBlocks.PACHINKO_MACHINE.get() ? PowerState.OFF : PowerState.ON;
+            h.assertTrue(h.getBlockState(at).getValue(PowerStateBlock.STATE) == expected, machine + " is put down " + h.getBlockState(at));
             for (BlockPos used : List.of(at, top, top, at)) {
                 useBlock(h, player, used);
                 expected = expected == PowerState.ON ? PowerState.OFF : PowerState.ON;
@@ -219,8 +223,8 @@ public final class CommercialBlockGameTests {
         });
     }
 
-    private static void putMachine(GameTestHelper h, BlockPos at, TallMachineBlock machine) {
-        BlockState upper = machine.defaultBlockState().setValue(TallMachineBlock.HALF, DoubleBlockHalf.UPPER);
+    private static void putMachine(GameTestHelper h, BlockPos at, TallPowerBlock machine) {
+        BlockState upper = machine.defaultBlockState().setValue(TallPowerBlock.HALF, DoubleBlockHalf.UPPER);
         h.getLevel().setBlock(h.absolutePos(at.above()), upper, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         h.setBlock(at, machine.defaultBlockState());
     }

@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/barber_pole_off",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [1.55, -0.98, 0], "scale": [0.76, 0.76, 0.76]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 2.92, -0.76], "scale": [0.26, 0.26, 0.26]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, -0.17, -1.52], "scale": [0.53, 0.53, 0.53]}
+  }
+}
