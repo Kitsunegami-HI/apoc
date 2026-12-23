@@ -66,6 +66,7 @@ def inner(c, x0, z0, x1, z1, y, wall=INNER, gaps=(), high=4, dado=None):
     along = x0 != x1
     for at, what in gaps:
         cells = [(at, z0), (at + 1, z0)] if along else [(x0, at), (x0, at + 1)]
+        c.__dict__.setdefault("gaps", []).append((cells[0][0], y, cells[0][1], along))
         if what in ("open", "wide", "hole"):
             for i, (x, z) in enumerate(cells[:1 if what == "open" else 2]): c.clear(x, y, z, x, y + (1 if what != "hole" else 2 - i), z)
         else:
@@ -183,6 +184,26 @@ def lay(c, room, x0, z0, x1, z1, y, aisle=N, **how):
     got.note("closed", 0, 1, 0, got.w - 1, 3, got.d - 1)      # on top of a rack or a desk is no room of its own
     c.paste(got, x0, y, z0, k)
     return got
+
+
+def free(c, x0, z0, x1, z1, y):
+    """Nothing in the way here: before a door that was set after the room."""
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            for b in (y + 1, y):
+                if (x, b, z) in c.cells:
+                    one = c._thing((x, b, z))
+                    for k in [k for k in list(c.cells) if abs(k[0] - x) < 5 and abs(k[2] - z) < 5 and c._thing(k) == one]: del c.cells[k]
+
+
+def unblock(c):
+    """Whatever a room put right before a way through its wall goes. Call it when all rooms are in."""
+    for x, y, z, along in getattr(c, "gaps", ()):
+        for d in (-1, 1):
+            a, b = (x, z + d) if along else (x + d, z)
+            for h in (y, y + 1):
+                s = c.get(a, h, b)
+                if s and (B.short(s) in B.FLOOR or not B.is_full(s)) and B.kind(s) != "stairs" and "hinge=" not in s: free(c, a, b, a, b, y)
 
 
 def desk(c, x, z, facing, screen=.7, chair=.8, y=0):

@@ -31,7 +31,7 @@ def places():
             O.panes(p, X0, y, 9, W, 5, 3, O.fates(r, 5, kind)); O.panes(p, X1, y, 3, E, 11, 3, O.fates(r, 11, kind))
             O.panes(p, 6, y + 1, Z0, N, 3, 2, O.fates(r, 3, O.GOOD)); O.panes(p, 11, y + 1, Z0, N, 2, 2, O.fates(r, 2, O.GOOD))
             for z in (3, 5): p.window(X0, y + 1 + (z == 3), z, W, 1, 1, "window_frosted", "whole")
-            if look.get("brows"):
+            if look.get("brows") and k < n - 1:
                 for x in range(X0, X1 + 1): p.put(x, y + 3, 15, "concrete_canopy[facing=south]")
             if look.get("fins"):
                 for x in (1, 5, 10, 14):
@@ -60,7 +60,7 @@ def places():
         if look["ruin"] == "nw":
             O.ruin(p, 15, 6 * n - 5, 1, 5.2); p.rubble(10, 2, 13, 5, y=6 * n - 11, much=.45, big=.15); p.rubble(8, 0, 15, 0, much=.5, big=.2)
         p.marker(8, 13, 8, chance=.25)
-        O.trim(p, 8)
+        O.unblock(p); O.trim(p, 8)
         yield p
 
 

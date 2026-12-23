@@ -61,7 +61,7 @@ def broad(look, i):
     O.roof_house(c, 0, 2, 4, 8, y, wall, (4, 7, E)); c.clear(1, y + 1, 3, 3, y + 3, 7); c.stairs_u(1, y - 5, 6, N, E, "weathered_concrete_stairs", "weathered_concrete")
     c.big(5, y + 1, 4, "rooftop_ac_unit", S); c.put(6, y + 1, 9, "roof_vent"); c.put(1, y + 5, 4, "tv_antenna[facing=south]"); c.put(2, y + 1, 12, "laundry_rack[facing=north]")
     c.back(1, 1, 1, S, "ac_outdoor_unit"); c.back(2, 1, 1, S, "gas_meter"); c.put(7, 1, 1, "trash_bags[facing=north]")
-    O.mend(c)
+    O.mend(c); O.unblock(c)
     return c
 
 
@@ -111,7 +111,7 @@ def slim(look, i):
     c.fill(1, y + 3, 3, 2, y + 3, 6, None); c.fill(1, y + 3, 3, 3, y + 3, 7, "town_roof_felt"); c.big(1, y + 4, 4, "rooftop_water_tank", S)
     c.put(5, y + 1, 10, "satellite_dish[facing=south]"); c.put(2, y + 1, 11, "laundry_rack[facing=north]"); c.back(5, y + 1, 3, N, "ac_outdoor_unit")
     c.back(1, 1, 1, S, "ac_outdoor_unit"); c.back(3, 1, 1, S, "electric_meter")
-    O.mend(c)
+    O.mend(c); O.unblock(c)
     return c
 
 
