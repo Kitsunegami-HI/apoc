@@ -3,10 +3,13 @@ package dev.apoc.companion.brain;
 import dev.apoc.companion.Carried;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Doing;
+import dev.apoc.companion.body.Signals;
 import dev.apoc.companion.hub.Duty;
 import dev.apoc.companion.room.Room;
 import dev.apoc.gear.ordnance.Ordnance;
 import dev.apoc.gear.ordnance.ThrownGlowStickEntity;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -21,12 +24,18 @@ import net.minecraft.world.phys.Vec3;
 final class RoomMarker {
     private RoomMarker() {}
 
-    static void toss(Breach breach, List<CompanionEntity> group) {
+    /** @param caller who has just called the room clear, with a signal if they hold fire */
+    static void toss(Breach breach, List<CompanionEntity> group, @Nullable CompanionEntity caller) {
         Room room = breach.room;
         if (room == null) return;
+        List<CompanionEntity> entrants = new ArrayList<>();
         for (var id : breach.in) {
             CompanionEntity her = Breaches.member(group, id);
-            if (her == null || !Duty.free(her) || !room.contains(her.blockPosition())) continue;
+            if (her != null && Duty.free(her) && room.contains(her.blockPosition())) entrants.add(her);
+        }
+        // Rather one whose hands are free; else in the order they went in.
+        entrants.sort(Comparator.comparing(her -> busy(her, caller)));
+        for (CompanionEntity her : entrants) {
             var carried = Carried.of(her);
             for (int slot = 0; slot < carried.getSlots(); slot++) {
                 var one = carried.extractItem(slot, 1, true);
@@ -45,10 +54,15 @@ final class RoomMarker {
                 carried.extractItem(slot, 1, false);
                 Carried.flush(her);
                 her.swing(InteractionHand.OFF_HAND);
-                her.act(her.stance() == Doing.Stance.CROUCH ? "act_throw_crouch" : "act_throw", 16);
+                if (!busy(her, caller)) her.act(her.stance() == Doing.Stance.CROUCH ? "act_throw_crouch" : "act_throw", 16);
                 return;
             }
         }
+    }
+
+    /** Whether a throwing motion would cut one of hers short: at some other work (bandaging, say), or signalling that it is clear. */
+    private static boolean busy(CompanionEntity her, @Nullable CompanionEntity caller) {
+        return SquadBrains.job(her).kind() != Job.Kind.ENTER || her == caller && Signals.signalling(her);
     }
 
     /** Prefer a short clear toss towards the inside. Stay off thresholds and away from other entrants. */

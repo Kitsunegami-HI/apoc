@@ -316,7 +316,10 @@ public final class CasualtyGameTests {
                     }
                     h.assertTrue(medic.hitBy() == pig && other.hitBy() == pig, "the pig's hits did not land");
                     h.assertFalse(new dev.apoc.companion.body.ReflexGoal(medic).canUse(), "hit in the open, the medic would break off to take cover");
-                    h.assertTrue(new dev.apoc.companion.body.ReflexGoal(other).canUse(), "hit in the open, the other would not take cover");
+                    // Cover is looked for at 20 random spots, and again as long as the hit is fresh: one look alone can find none.
+                    boolean covers = false;
+                    for (int look = 0; look < 12 && !covers; look++) covers = new dev.apoc.companion.body.ReflexGoal(other).canUse();
+                    h.assertTrue(covers, "hit in the open, the other would not take cover");
                     hit[0] = true;
                 })
                 .thenWaitUntil(() -> h.assertFalse(TestMedical.DOWN.contains(down), "she is still down: " + what(medic, other)))

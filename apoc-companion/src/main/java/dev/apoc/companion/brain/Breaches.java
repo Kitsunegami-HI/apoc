@@ -647,7 +647,7 @@ final class Breaches {
         b.clear = true;
         CompanionEntity caller = first(b, group);
         if (caller != null) Signals.say(caller, Lines.ROOM_CLEAR, Map.of(), Signals.Signal.REGROUP);
-        RoomMarker.toss(b, group);
+        RoomMarker.toss(b, group, caller);
     }
 
     /**
