@@ -76,8 +76,11 @@ public final class BuiltTownGameTests {
     private static final int LOOK = 5;
     /** How far from the edge of a chunk what grows may have to do with the next, in blocks. */
     private static final int FAR = 3;
-    /** What a flight of steps up to a higher part of town takes in its lowest five layers, all of the road wide; and what else may stand on a road. */
-    private static final int STEPS = 14 * (14 + 12 + 10 + 8 + 6), STREET = 64;
+    /**
+     * What a flight of steps up to a higher part of town takes in its lowest five layers, all of the road wide; and what else may
+     * stand on a road: 60 of its own, the wall where the town ends, an outer stair or posts before a house.
+     */
+    private static final int STEPS = 14 * (14 + 12 + 10 + 8 + 6), STREET = 100;
     /** The heights at which two towns are held against each other. */
     private static final int LOW = 60, HIGH = 130;
     private static final TagKey<Block> NO_WALL = TagKey.create(Registries.BLOCK, ApocCity.id("no_wall"));

@@ -180,6 +180,7 @@ public final class TownGameTests {
     public static void aTownIsOfOneStyle(GameTestHelper h) {
         LostCityProfile many = many();
         many.setWorldStyle(ApocCity.id("gametest/two_styles").toString());
+        many.CITY_STYLE_THRESHOLD = -1;
         Set<String> seen = new HashSet<>();
         for (long seed : SEEDS) {
             NoiseWorld world = new NoiseWorld(h.getLevel(), seed, many);

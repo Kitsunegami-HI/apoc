@@ -64,13 +64,14 @@ final class TestTown {
     }
 
     /**
-     * With those of a profile of its own: ours, but for its world style, {@code apoc_city:gametest/<style>}. That of the
-     * fronts is for planning only: its houses go by the biome, which The Lost Cities 8.4.12 fails at as it makes a chunk (it
-     * asks about the lots two chunks on, where there are no biomes yet).
+     * With those of a profile of its own: ours, but for its world style, {@code apoc_city:gametest/<style>}, and with no ring of
+     * works and fields round a town. That of the fronts is for planning only: its houses go by the biome, which The Lost Cities
+     * 8.4.12 fails at as it makes a chunk (it asks about the lots two chunks on, where there are no biomes yet).
      */
     static ServerLevel styled(MinecraftServer server, String style) {
         LostCityProfile profile = new LostCityProfile("gametest_" + style, ProfileSetup.STANDARD_PROFILES.get(TownProfile.NAME).toJson(false).toString());
         profile.setWorldStyle(ApocCity.id("gametest/" + style).toString());
+        profile.CITY_STYLE_THRESHOLD = -1;
         ProfileSetup.STANDARD_PROFILES.putIfAbsent(profile.getName(), profile);
         return level(server, "gametest/" + style, profile.getName());
     }
