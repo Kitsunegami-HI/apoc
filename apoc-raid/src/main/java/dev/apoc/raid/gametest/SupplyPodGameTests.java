@@ -2,6 +2,7 @@ package dev.apoc.raid.gametest;
 
 import dev.apoc.fx.SmokeColumns;
 import dev.apoc.lib.event.NoiseEvent;
+import dev.apoc.lib.service.SupplyPod;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.loot.LootByValue;
@@ -50,6 +51,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -216,6 +218,87 @@ public final class SupplyPodGameTests {
             RaidTestPlayers.leave(player);
         }
         h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, skyAccess = true, timeoutTicks = 2 * TestWaits.TIMEOUT)
+    public static void companionAllowancesAreFiniteAndComeFromLiveSlots(GameTestHelper h) {
+        var level = h.getLevel();
+        var server = level.getServer();
+        var player = ExtractionGameTests.onSortie(h, h.absolutePos(BlockPos.ZERO), 1.5, 0, 1.5);
+        Husk her = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(1, 1, 1));
+        her.setInvulnerable(true);
+        her.setItemInHand(InteractionHand.MAIN_HAND, StandInGuns.rifle());
+        StandInCompanions.give(player.getUUID(), List.of(her.getUUID()));
+        var api = SupplyPod.get();
+        var drop = Supplies.callPod(player, GREEN, kit(100, 0, 0), RaidConfig.pods());
+        new TestWaits.Steps(h, () -> {
+            StandInCompanions.clear(player.getUUID());
+            her.discard();
+            RaidTestPlayers.leave(player);
+            SupplyGameTests.end(h, drop);
+        }).then(() -> SupplyGameTests.down(level, drop), "no pod", () -> {
+            SupplyCrate pod = SupplyGameTests.crate(level, drop).orElseThrow();
+            h.assertTrue(api.landed(pod) && !api.landed(her), "must be a landed ark pod");
+            var pool = api.offers(player, pod);
+            var apples = pool.stream().filter(o -> o.sample().is(Items.APPLE)).findFirst().orElseThrow();
+            var loaves = pool.stream().filter(o -> o.sample().is(Items.BREAD)).findFirst().orElseThrow();
+            var brick = pool.stream().filter(o -> o.sample().is(Items.BRICK)).findFirst().orElseThrow();
+            var rounds = pool.stream().filter(o -> o.kind() == SupplyPod.Kind.AMMO).findFirst().orElseThrow();
+            int bread = count(SupplyGameTests.contents(pod.search()), Items.BREAD);
+            h.assertTrue(loaves.amount() == bread && apples.amount() == 4 && brick.amount() == 1, "fixed reserve before division");
+            h.assertFalse(api.allocate(player, pod, List.of(new SupplyPod.Portion(loaves.index(), her.getUUID(), bread + 1))),
+                    "reserved more than the pod had");
+            var plan = List.of(new SupplyPod.Portion(apples.index(), her.getUUID(), 2),
+                    new SupplyPod.Portion(apples.index(), player.getUUID(), 2),
+                    new SupplyPod.Portion(loaves.index(), her.getUUID(), bread - 1),
+                    new SupplyPod.Portion(brick.index(), her.getUUID(), 1),
+                    new SupplyPod.Portion(rounds.index(), her.getUUID(), rounds.amount()));
+            h.assertTrue(api.allocate(player, pod, plan), "valid plan rejected");
+            h.assertFalse(api.allocate(player, pod, plan), "a second mark reset the shares");
+            var offers = api.offers(player, pod);
+            var food = offers.stream().filter(o -> o.sample().is(Items.APPLE)).findFirst().orElseThrow();
+            var shared = offers.stream().filter(o -> o.sample().is(Items.BREAD)).findFirst().orElseThrow();
+            var single = offers.stream().filter(o -> o.sample().is(Items.BRICK)).findFirst().orElseThrow();
+            var ammo = offers.stream().filter(o -> o.kind() == SupplyPod.Kind.AMMO).findFirst().orElseThrow();
+            var bag = new ItemStackHandler(1);
+            her.setPos(pod.position().add(10, 0, 0));
+            h.assertTrue(api.collect(player, pod, her, food.index(), 99, bag) == 0, "remote pickup");
+            her.setPos(pod.position().add(1.7, 0, 0));
+            her.setItemInHand(InteractionHand.MAIN_HAND, StandInGuns.shotgun());
+            h.assertTrue(api.collect(player, pod, her, ammo.index(), 99, bag) == 0, "took incompatible ammunition");
+            bag.setStackInSlot(0, new ItemStack(Items.APPLE, 64));
+            h.assertTrue(api.collect(player, pod, her, food.index(), 99, bag) == 0, "full bag took food");
+            h.assertTrue(pod.state() == SupplyCrate.State.SHUT, "pod opened without a transfer");
+            bag.setStackInSlot(0, new ItemStack(Items.APPLE, 63));
+            h.assertTrue(api.collect(player, pod, her, food.index(), 99, bag) == 1, "failed partial transfer");
+            h.assertTrue(pod.state() == SupplyCrate.State.OPEN && bag.getStackInSlot(0).getCount() == 64, "lid or bag not updated");
+            bag.setStackInSlot(0, ItemStack.EMPTY);
+            h.assertTrue(api.collect(player, pod, her, food.index(), 99, bag) == 1, "partial share lost");
+            h.assertTrue(api.collect(player, pod, her, food.index(), 99, bag) == 0, "repeated order took player's food");
+            h.assertTrue(count(SupplyGameTests.contents(pod.search()), Items.APPLE) == 2, "lost player's food");
+            bag.setStackInSlot(0, ItemStack.EMPTY);
+            h.assertTrue(api.collect(player, pod, her, shared.index(), 99, bag) == bread - 1, "shared portion did not match stock");
+            h.assertTrue(count(SupplyGameTests.contents(pod.search()), Items.BREAD) == 1, "shared reserve missing");
+            // A player takes the last brick before the intended recipient arrives.
+            for (int i = 0; i < pod.search().size(); i++) {
+                if (pod.search().item(i).is(Items.BRICK)) pod.search().setItem(i, ItemStack.EMPTY);
+            }
+            bag.setStackInSlot(0, ItemStack.EMPTY);
+            h.assertTrue(api.collect(player, pod, her, single.index(), 1, bag) == 0 && bag.getStackInSlot(0).isEmpty(),
+                    "created an item that was taken by hand");
+            var save = SupplyDrops.of(server).save(new CompoundTag(), server.registryAccess());
+            var reloaded = SupplyDrops.load(save, server.registryAccess());
+            h.assertTrue(reloaded.get(drop.id()).orElseThrow().opened(), "pod did not remember opening");
+            var savedAgain = reloaded.save(new CompoundTag(), server.registryAccess());
+            var entries = savedAgain.getList("drops", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            var row = java.util.stream.IntStream.range(0, entries.size()).mapToObj(entries::getCompound)
+                    .filter(t -> t.getInt("id") == drop.id()).findFirst().orElseThrow();
+            var lots = row.getCompound("manifest").getList("lots", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            h.assertTrue(lots.size() == 2, "spent shares reappeared or unspent shares disappeared after save");
+            for (int i = 0; i < lots.size(); i++) {
+                h.assertTrue(lots.getCompound(i).getUUID("for").equals(her.getUUID()), "lost recipient on reload");
+            }
+        }).succeed();
     }
 
     // ---- what is in it

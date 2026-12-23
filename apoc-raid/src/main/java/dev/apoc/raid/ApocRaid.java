@@ -49,6 +49,8 @@ import dev.apoc.raid.sortie.Sorties;
 import dev.apoc.raid.squad.RaidSquadControl;
 import dev.apoc.raid.squad.RaidSquadView;
 import dev.apoc.raid.supply.Supplies;
+import dev.apoc.raid.supply.PodAccess;
+import dev.apoc.lib.service.SupplyPod;
 import dev.apoc.raid.surge.Surges;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
@@ -98,6 +100,7 @@ public final class ApocRaid {
         ApocServices.provide(SquadView.KEY, RaidSquadView.INSTANCE, MODID);
         // A squad as a screen shows it, and what is done about it there (lib 1.25.0): the squad commands' rules.
         ApocServices.provide(SquadControl.KEY, RaidSquadControl.INSTANCE, MODID);
+        ApocServices.provide(SupplyPod.KEY, PodAccess.INSTANCE, MODID);
         RegionType.register(modBus);
         Surges.register(modBus);
         Disasters.register(modBus);
