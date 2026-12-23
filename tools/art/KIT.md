@@ -218,7 +218,7 @@ def crash_barrier(k):
 - 四个以上角的面从第一个角扇形切开，凹进去的地方会被盖住：拆成几块凸的。
 - 四个角不在一个平面的面会被压平，邻面之间裂开缝：用 `body`、`loft`、`skin` 这类会把角放回去的。
 
-`k.prop`（一种样子）、`k.states`（按状态不同样子：`{'state=open': s1, 'state=closed': s2}`）、`k.big(id, (宽, 高, 深), s)`（多格，每格一个模型，`part = x + 宽 × (y + 高 × z)`）、`k.raw_state`、`k.solid`、`k.json`、`k.flat_item`（特殊情况自己拼）。
+`k.prop`（一种样子）、`k.states`（按状态不同样子：`{'state=open': s1, 'state=closed': s2}`）、`k.big(id, (宽, 高, 深), s)`（多格，每格一个模型，`part = x + 宽 × (y + 高 × z)`；**中空的**——门、铁架、车厢——加 `hollow=True`：只有画了面或有碰撞箱的格子才算它的，别的格子可以放路、箱子、草，格子的编号不变，清单写进 `shapes/<id>.json`；几件东西共用一张贴图时先 `solid.together(a, b, …)`，再各自 `texture='名字'`：同一个函数、同样的数字画出来的部分，怎么转都只画一次）、`k.raw_state`、`k.solid`、`k.json`、`k.flat_item`（特殊情况自己拼）。
 
 碰撞箱：**新方块**在这几个函数里给 `shape=[(x0, y0, z0, x1, y1, z1), …]`（和画的同一个坐标系，几个大方盒，整数；`[]` 是能穿过去；按状态不同就给字典）。照身体画，不照每个把手。旧方块的碰撞箱在 Java 里，画的时候照着它。
 

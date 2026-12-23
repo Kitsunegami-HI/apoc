@@ -93,7 +93,11 @@ public final class BlockSet {
 
     /** One that is walked through: wires, a curtain. */
     public DeferredBlock<PropBlock> loose(String id, boolean onWall, Stuff stuff, MapColor color) {
-        return add(id, () -> new PropBlock(id, onWall, null, thing(stuff, color).noCollission()));
+        return loose(id, onWall, stuff, color, null);
+    }
+
+    public DeferredBlock<PropBlock> loose(String id, boolean onWall, Stuff stuff, MapColor color, @Nullable Look<?> look) {
+        return add(id, () -> new PropBlock(id, onWall, look, thing(stuff, color).noCollission()));
     }
 
     public DeferredBlock<ContainerBlock> container(String id, boolean onWall, Stuff stuff, MapColor color, @Nullable Look<?> look) {
@@ -133,7 +137,7 @@ public final class BlockSet {
         return add(id, () -> new BigBlock(id, width, height, depth, look, big(stuff, color)));
     }
 
-    /** One that is searched, as one: {@code main} is the cell its loot is in. */
+    /** One that is searched, as one: {@code main} is the cell its loot is in, by its number in the whole box, x + width * (y + height * z). */
     public DeferredBlock<BigContainerBlock> bigContainer(String id, int width, int height, int depth, int main, Stuff stuff, MapColor color) {
         return bigContainer(id, width, height, depth, main, stuff, color, null);
     }

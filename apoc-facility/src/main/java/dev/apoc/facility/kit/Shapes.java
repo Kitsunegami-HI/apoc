@@ -37,6 +37,9 @@ import org.slf4j.Logger;
  * <p>{@code {"": [[x0, y0, z0, x1, y1, z1], ...], "state=open": [...]}}: by state where they differ; of the keys that fit a
  * state, the one that says most of it is taken. No boxes: it is walked through, and aimed at as a whole. A key that names
  * the facing (or axis) has its boxes as they stand, any other as they are drawn, to be turned.
+ *
+ * <p>Of a hollow big thing the file also says which of its cells there are, by their numbers in the whole box: {@code
+ * "size": [width, height, depth], "cells": [n, ...]}.
  */
 public final class Shapes {
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -69,10 +72,13 @@ public final class Shapes {
     }
 
     private final List<Entry> entries;
+    private final List<Integer> size, cells;
     private final Map<BlockState, VoxelShape> outlines = new ConcurrentHashMap<>();
 
-    private Shapes(List<Entry> entries) {
+    private Shapes(List<Entry> entries, List<Integer> size, List<Integer> cells) {
         this.entries = entries;
+        this.size = size;
+        this.cells = cells;
     }
 
     /** The boxes of the block {@code id}; without a file it is a full cube. */
@@ -94,11 +100,12 @@ public final class Shapes {
             MISSING.add(id);
             LOGGER.warn("The shape file of block {} cannot be read: it is a full cube", id, e);
         }
-        return new Shapes(List.of());
+        return new Shapes(List.of(), List.of(), List.of());
     }
 
     static Shapes read(Reader reader) {
         JsonObject file = JsonParser.parseReader(reader).getAsJsonObject();
+        List<Integer> size = numbers(file.remove("size")), cells = numbers(file.remove("cells"));
         List<Entry> entries = new ArrayList<>();
         for (Map.Entry<String, JsonElement> e : file.entrySet()) {
             Map<String, String> when = new HashMap<>();
@@ -113,7 +120,21 @@ public final class Shapes {
             }
             entries.add(new Entry(Map.copyOf(when), List.copyOf(boxes)));
         }
-        return new Shapes(entries);
+        return new Shapes(entries, size, cells);
+    }
+
+    private static List<Integer> numbers(@Nullable JsonElement list) {
+        return list == null ? List.of() : list.getAsJsonArray().asList().stream().map(JsonElement::getAsInt).toList();
+    }
+
+    /** How many cells wide, high and deep the hollow thing is that {@link #cells} are of; empty if it is not hollow. */
+    public List<Integer> size() {
+        return size;
+    }
+
+    /** The numbers of the cells a hollow thing has, x + width * (y + height * z) over its whole box; empty if it has them all. */
+    public List<Integer> cells() {
+        return cells;
     }
 
     private @Nullable Entry entry(BlockState state) {

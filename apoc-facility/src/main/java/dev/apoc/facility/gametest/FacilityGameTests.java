@@ -12,6 +12,7 @@ import dev.apoc.facility.security.OpenGates;
 import dev.apoc.facility.security.SecurityDoorBlock;
 import dev.apoc.facility.security.SecurityGate;
 import dev.apoc.facility.security.SecurityLockBlockEntity;
+import dev.apoc.facility.wild.BankBlock;
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.lib.event.SortieEvent;
@@ -408,6 +409,7 @@ public final class FacilityGameTests {
         Set<Block> flat = Set.of(FacilityBlocks.KEYCARD_READER.get(), FacilityBlocks.EMERGENCY_EXIT_BUTTON.get());
         for (Block block : BuiltInRegistries.BLOCK) {
             if (!BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(ApocFacility.MODID) || flat.contains(block)) continue;
+            if (block instanceof BankBlock) continue;                       // they walk up it: WildBlockGameTests
             BlockState state = block.defaultBlockState();
             if (state.getCollisionShape(h.getLevel(), BlockPos.ZERO).isEmpty()) continue;
             h.assertFalse(state.isPathfindable(PathComputationType.LAND), "mobs would walk into " + block);

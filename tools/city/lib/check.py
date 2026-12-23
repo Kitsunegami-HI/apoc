@@ -34,7 +34,7 @@ def things(c, r):
                 part, k = int(p.get("part", 0)), B.SIDES.index(p["facing"])
                 nx, nz = turned_xz(part % w, part // w // h, w, d, k)
                 ox, oy, oz = x - nx, y - part // w % h, z - nz
-                for q in range(w * h * d):
+                for q in B.parts_of(name):
                     qx, qz = turned_xz(q % w, q // w // h, w, d, k)
                     at = (ox + qx, oy + q // w % h, oz + qz)
                     got = c.get(*at)

@@ -220,9 +220,11 @@ final class Openings {
         }
         Map<String, String> byModel = new LinkedHashMap<>();
         if (bs.has("variants")) {
+            Set<Integer> parts = parts(bs);
+            String first = parts.isEmpty() ? "0" : "" + parts.iterator().next();
             for (String key : bs.getAsJsonObject("variants").keySet()) {
                 Preview.Baked b = new Preview.Baked(block + "[" + key + "]");
-                if (b.props.containsKey("part") && !b.props.get("part").equals("0") || "upper".equals(b.props.get("half")) || b.props.containsKey("row") && !b.props.get("row").equals("0") && !b.props.get("row").equals("bottom")
+                if (b.props.containsKey("part") && !b.props.get("part").equals(first) || "upper".equals(b.props.get("half")) || b.props.containsKey("row") && !b.props.get("row").equals("0") && !b.props.get("row").equals("bottom")
                         || b.props.containsKey("col") && !b.props.get("col").equals("0")) continue;
                 if (!b.props.getOrDefault("facing", "north").equals("north") && !b.props.get("facing").matches("up|down")) continue;
                 byModel.put(key, block + (key.isEmpty() ? "" : "[" + key + "]"));
@@ -248,6 +250,14 @@ final class Openings {
             out = some;
         }
         out.replaceAll(s -> block + "[" + s + "]");
+        return out;
+    }
+
+    /** The numbers of the cells a big thing has, from the first up: a hollow one has not all of its box. */
+    private static Set<Integer> parts(JsonObject blockstates) {
+        Set<Integer> out = new TreeSet<>();
+        Pattern part = Pattern.compile("(?:^|,)part=(\\d+)");
+        if (blockstates.has("variants")) for (String key : blockstates.getAsJsonObject("variants").keySet()) for (Matcher m = part.matcher(key); m.find(); ) out.add(Integer.parseInt(m.group(1)));
         return out;
     }
 
@@ -279,7 +289,7 @@ final class Openings {
         if (b.props.containsKey("part")) {
             int[] n = sizes.get(b.name);
             if (n == null) throw new IllegalStateException("how big is " + b.name + "? Say it in \"size\" of tools/preview/openings.json");
-            for (int z = 0; z < n[2]; z++) for (int y = 0; y < n[1]; y++) for (int x = 0; x < n[0]; x++) out.add(new Object[] {with(state, "part", "" + (x + n[0] * (y + n[1] * z))), x, y, z});
+            for (int part : parts(bs)) out.add(new Object[] {with(state, "part", "" + part), part % n[0], part / n[0] % n[1], part / (n[0] * n[1])});
         } else if ("lower".equals(b.props.get("half"))) {
             out.add(new Object[] {state, 0, 0, 0});
             out.add(new Object[] {with(state, "half", "upper"), 0, 1, 0});

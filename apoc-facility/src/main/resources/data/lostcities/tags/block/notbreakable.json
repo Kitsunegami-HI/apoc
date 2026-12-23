@@ -64,6 +64,24 @@
     "apoc_facility:switchgear_cabinet",
     "apoc_facility:reefer_unit",
     "apoc_facility:marine_engine",
-    "apoc_facility:ct_scanner"
+    "apoc_facility:ct_scanner",
+    "apoc_facility:boulder",
+    "apoc_facility:torii",
+    "apoc_facility:stone_lantern",
+    "apoc_facility:stone_lantern_fallen",
+    "apoc_facility:ema_rack",
+    "apoc_facility:jizo",
+    "apoc_facility:hokora",
+    "apoc_facility:great_trunk",
+    "apoc_facility:great_trunk_top",
+    "apoc_facility:great_roots",
+    "apoc_facility:great_log",
+    "apoc_facility:great_stump",
+    "apoc_facility:pylon_base",
+    "apoc_facility:pylon_body",
+    "apoc_facility:pylon_head",
+    "apoc_facility:pylon_fallen_foot",
+    "apoc_facility:pylon_fallen_head",
+    "apoc_facility:wooden_footbridge"
   ]
 }
