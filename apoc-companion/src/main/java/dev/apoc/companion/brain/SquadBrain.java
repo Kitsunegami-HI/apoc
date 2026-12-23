@@ -816,8 +816,8 @@ public final class SquadBrain {
             if (now - known.seen() < 40 || away.lengthSqr() < 16 * 16 || away.dot(leader.going()) <= 0) return false;
         }
         for (CompanionEntity c : group) {
-            // Going now would cut her reload short, or leave her no time for it (she waits her turn): she would go with an empty gun.
-            if (c.body().fight().sinceShot(now) < 40 || c.body().fight().pinned() || board.reloading(c.getUUID(), now) || Guns.dry(c)
+            // Going now would cut her reload short, and she would go with an empty gun. (Whose turn is next begins as it ends.)
+            if (c.body().fight().sinceShot(now) < 40 || c.body().fight().pinned() || board.reloading(c.getUUID(), now)
                     || Squads.orders(owner).focus(c.getUUID()) != null) return false;
         }
         return true;

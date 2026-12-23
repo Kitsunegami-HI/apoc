@@ -88,13 +88,6 @@ public final class Guns {
         return f != null && f.hasRounds(her, Carried.of(her));
     }
 
-    /** Whether the gun in {@code her} hand is empty and she has rounds for it: she is to load it before anything that can wait. */
-    public static boolean dry(Mob her) {
-        ItemStack gun = her.getMainHandItem();
-        Firearm f = firearm(gun);
-        return f != null && !f.loaded(her) && hasRounds(her, gun);
-    }
-
     /**
      * Whether the gun in {@code her} hand is as full as a reload makes it: its full load in it (a chambered round counted),
      * a crossbow charged. True for no gun.
