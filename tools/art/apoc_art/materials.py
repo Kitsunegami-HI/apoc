@@ -5,10 +5,12 @@ The colours are those of a town left standing in the rain: greyed, with rust and
 """
 from __future__ import annotations
 
+import sys
 from functools import lru_cache
 
 import numpy as np
 
+from . import stuff
 from .solid import Mat
 from .surface import Paint, Tone, from_lab, hexes, step, to_lab
 
@@ -56,9 +58,9 @@ def concrete(bw=4, bh=4, *key, form=(2, 1), age: float = 0.5, base: float = 0.62
     r = p.res
     if form:
         fw, fh = form[0] * r, form[1] * r
-        joint = np.maximum(p.every(fw, 0.9, 'x'), p.every(fh, 0.9, 'y'))
-        p.lift(-joint * 0.13)
-        p.lift(np.maximum(p.every(fw, 0.8, 'x', 1.0), p.every(fh, 0.8, 'y', 1.0)) * (1 - joint) * 0.045)
+        joint = np.maximum(p.every(fw, 0.9, 'x', .5), p.every(fh, 0.9, 'y', .5))
+        p.joint(joint, 0.1)
+        p.lift(np.maximum(p.every(fw, 0.8, 'x', 1.5), p.every(fh, 0.8, 'y', 1.5)) * (1 - joint) * 0.045, flat=True)
         cell = np.random.default_rng(7).random((int(np.ceil(p.h / fh)), int(np.ceil(p.w / fw))))
         p.lift((cell[(p.y // fh).astype(int), (p.x // fw).astype(int)] - 0.5) * 0.045)
         tie = np.zeros_like(p.x)
@@ -147,9 +149,9 @@ def tile(bw=2, bh=2, *key, size: float = 8, colour: Tone = PLASTER, base: float 
     p.lift((tint[iy, ix] - 0.5) * 0.05)
     p.lift(((p.x % size) / size - 0.5) * (tilt[iy, ix] - 0.5) * 0.06 - ((p.y % size) / size - 0.5) * 0.025)
     soil(p, 0.6 * age)
-    line = np.maximum(p.every(size, 0.8, 'x'), p.every(size, 0.8, 'y'))
-    p.lift(np.maximum(p.every(size, 0.7, 'x', 1.0), p.every(size, 0.7, 'y', 1.0)) * (1 - line) * 0.05)
-    p.lift(line * grout)
+    line = np.maximum(p.every(size, 0.8, 'x', .5), p.every(size, 0.8, 'y', .5))
+    p.lift(np.maximum(p.every(size, 0.7, 'x', 1.5), p.every(size, 0.7, 'y', 1.5)) * (1 - line) * 0.05, flat=True)
+    p.joint(line, -grout * .75, .4 if size < 8 else .65)
     out = (gone[iy, ix] < lost) * (1 - line * 0.5)
     p.lay(CONCRETE, out, np.clip(0.3 + (p.cloud(4, 'mortar', octaves=3) - 0.5) * 0.4, 0, 1))
     p.lay(GRIME, p.runs('drip', count=int(5 * bw), length=(8, 40), width=(1, 4)) * 0.4 * age * 2, 0.7)
@@ -341,12 +343,12 @@ FAMILIES = {
 @lru_cache(None)
 def mat(name: str) -> Mat:
     """A material by name; {@code family:colour} for those that come in colours."""
-    if name in PLAIN:
-        return PLAIN[name]()
     family, _, colour = name.partition(':')
-    if family not in FAMILIES or not colour:
+    if name not in PLAIN and (family not in FAMILIES or not colour):
         raise KeyError(f'no material {name}: {", ".join(PLAIN)}, or one of {", ".join(FAMILIES)} with :colour')
-    return FAMILIES[family](colour)
+    out = PLAIN[name]() if name in PLAIN else FAMILIES[family](colour)
+    out.of = out.of or stuff.of_mat(name)
+    return out
 
 
 SHEETS = {
@@ -357,3 +359,5 @@ SHEETS = {
     'corrugated_blue': lambda: corrugated(4, 4, 'b', colour=tone('blue'), rust=0.3),
     'tile': lambda: tile(4, 4), 'tile_small': lambda: tile(4, 4, 's', size=4, colour=tone('mint'), lost=0.04, age=0.8),
 }
+
+stuff.name_tones(sys.modules[__name__])

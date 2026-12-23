@@ -164,7 +164,7 @@ def _sheet(kind: str, seed: int) -> Paint:
         p.lift((p.cloud(1.5, 'grain', octaves=1) - .5) * .05)
         p.lay(GRIME, p.runs('drip', count=5, length=(12, 30), width=(1, 3.5), soft=.8) * .3, .9)
         p.lay(MOSS, p.patches(.12, 12, 'algae', edge=.25) * .13, .4)
-        return p
+        return p.unless_said('frosted')
     p.fill(GLASS, .56 + (p.cloud(20, 'sky', octaves=2) - .5) * .36)
     if kind == 'curtain':
         fold = np.sin((p.x + (p.cloud(14, 'sway', octaves=2, stretch=3) - .5) * 5) * 2 * np.pi / 5.33)
@@ -174,13 +174,13 @@ def _sheet(kind: str, seed: int) -> Paint:
         low = 14 + r.random() * 10
         down = step(p.y + (p.x - 16) * (.12 if seed % 2 else -.2), low + 1, low - 1)
         p.lay(tone('#b3b1a2'), down * (.30 + .22 * p.every(3, 1.6, 'y')), .5)
-        p.lift(-down * p.every(3, .8, 'y', 1.5) * .06)
+        p.lift(-down * p.every(3, .8, 'y', 1.5) * .06, flat=True)
     d = (p.x * (1 if seed % 2 else -1) + p.y + seed * 9) % 32
     p.lay('#a9b8b5', (step(d, 2, 9) * step(d, 18, 12) * .26 + step(d, 19, 22) * step(d, 27, 23) * .15))
     p.lay(DUST, p.patches(.45, 13, 'dust', edge=.6) * .26, .7)
     p.lay(DUST, p.runs('streak', count=5, length=(10, 30), width=(.8, 3), soft=.9) * .3, .9)
     p.lay(GRIME, p.runs('dirt', count=3, length=(10, 26), width=(.8, 2.4), soft=.7) * .3, .4)
-    return p
+    return p.unless_said('glass')
 
 
 def _slide(m: np.ndarray, dx: float, dy: float) -> np.ndarray:

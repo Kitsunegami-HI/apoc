@@ -20,6 +20,7 @@ from ..marks import *
 from ..marks import runs as _runs
 from ..materials import DUST, GRIME, MOSS, tone
 from ..solid import Mat, Patch, Solid
+from ..stuff import named
 from ..surface import SS, Paint, Tone, noise, seed_of, step
 from . import FACINGS, makes
 from .facade import MARKS as SLATS, Front, _rolled
@@ -76,12 +77,13 @@ OWN = {
 MADE: dict[str, Mat] = {}
 
 
+@named
 def stuff(name: str) -> Mat:
     """This family's materials by name, then steelwork's quiet metals, then what everybody has."""
     if name not in MADE:
         kind, _, colour = name.partition(':')
         MADE[name] = (OWN[name]() if name in OWN else
-                      Mat(lambda: _leaf(colour, colour), edge=.075, chip=RUST, chips=.2, grime=.5) if kind == 'leaf' else
+                      Mat(lambda: _leaf(colour, colour), edge=.075, chip=RUST, chips=.2, grime=.5, of='paint') if kind == 'leaf' else
                       Mat(lambda: _leaf(colour, colour + 'n', 0), edge=.06, chip=BARE, chips=.2, grime=.45) if kind == 'neat' else _quiet_metal(name))
     return MADE[name]
 
@@ -1201,7 +1203,7 @@ def reinforced_security_glass(k):
         near = step(np.hypot(p.x - x, p.y - y), r * .42, r * .12)
         p.lay('#cad6cc', np.maximum(m * .8, near * .8))
         p.alpha = np.clip(p.alpha + m * .3 + near * .45, 0, .95)
-    f = Paint(4, 4, 'armour', 'rim', wrap=False).fill(tone('#666d68'), .5)
+    f = Paint(4, 4, 'armour', 'rim', wrap=False).fill(tone('#666d68'), .5, of='paint')
     see(f)
     steel, d_all = Paint(4, 4, 'armour', 'steel'), np.full_like(f.x, 99.)
     f.lift((steel.cloud(20, 's', octaves=3) - .5) * .06)
@@ -1215,7 +1217,7 @@ def reinforced_security_glass(k):
         for bit, dist, up in ((1, y, .05), (8, x, .03), (4, 32 - y, -.03), (2, 32 - x, -.02)):
             if not n & bit: f.lift(here * step(dist, 1, .4) * up)
     m = step(d_all, 2.9, 2.6)
-    f.lay('#1f2425', step(d_all, 3.8, 3.4) * (1 - m)), f.lay('#456353', step(d_all, 7, 3.8) * (1 - step(d_all, 3.8, 3.4)) * .8)
+    f.lay('#1f2425', step(d_all, 3.8, 3.4) * (1 - m), of='rubber'), f.lay('#456353', step(d_all, 7, 3.8) * (1 - step(d_all, 3.8, 3.4)) * .8)
     f.lay(RUST, m * step(steel.cloud(12, 'rust', octaves=4), .62, .72) * .55, .5)
     f.alpha = np.clip(np.maximum(step(d_all, 3.8, 3.4), step(d_all, 8, 3.8) * .4), 0, 1)
     k.cube('reinforced_security_glass', p, (8, 8), frame=f)

@@ -16,6 +16,7 @@ from ..marks import GLYPHS
 from ..marks import runs as weep
 from ..materials import DUST, GRIME, IRON, RUST, _wood, tone
 from ..solid import Mat, Patch
+from ..stuff import named
 from ..surface import SS, Paint, Tone, seed_of, step
 from . import makes
 from .nature import CUSHION, GRASS, SEDGE, mass, sheet, shoot, tuft, upright
@@ -120,6 +121,7 @@ FAMILY = {
 }
 
 
+@named
 @lru_cache(None)
 def _own(name: str) -> Mat:
     family, _, colour = name.partition(':')
@@ -1707,7 +1709,7 @@ def bus_stop_sign(k):
 
     def times(p):
         w, h = p.w, p.h
-        p.lay(tone('#c6bfa4'), p.box(3, 3, w - 3, h - 3, .3), .6)
+        p.lay(tone('#c6bfa4'), p.box(3, 3, w - 3, h - 3, .3), .6, of='paper')
         p.lay(green, p.box(3, 3, w - 3, 14, .3), .3)
         r = p.rng('times')
         for y in np.arange(15.4, h - 5, 3.6):

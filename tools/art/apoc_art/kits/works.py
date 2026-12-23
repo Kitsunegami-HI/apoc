@@ -17,6 +17,7 @@ from ..marks import runs as _runs
 from ..materials import DUST, GRIME, mat, tone
 from ..solid import FACES, Mat, Patch
 from ..solid import Solid as _Solid
+from ..stuff import named
 from ..surface import SS, Paint, Tone, noise, step
 from . import FULL, makes
 
@@ -100,6 +101,7 @@ OWN = {
 MADE: dict[str, Mat] = {}
 
 
+@named
 def own(name: str) -> Mat:
     if name not in MADE:
         kind, _, colour = name.partition(':')

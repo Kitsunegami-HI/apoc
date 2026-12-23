@@ -26,7 +26,10 @@ from typing import Callable, Iterable
 
 import numpy as np
 
+from ..few import flat as in_few, fresh, save
 from ..solid import Solid, num
+from ..stuff import name_tones
+from ..stuff import write as write_maps
 from ..surface import Paint
 
 FACINGS = {'north': 0, 'east': 90, 'south': 180, 'west': 270}
@@ -61,6 +64,7 @@ class Kit:
     def __init__(self, root: Path, module: str = 'facility', namespace: str = 'apoc_facility'):
         self.assets, self.ns = root / f'apoc-{module}/src/main/resources/assets' / namespace, namespace
         self.made: list[Path] = []
+        self.guessed: list[str] = []                    # textures of which a good part was not said what it is of: by their names
         self.shows: list[dict] = []                     # what to look at: groups of blocks as they stand in the world
 
     def show(self, name: str, *blocks) -> None:
@@ -292,14 +296,38 @@ class Kit:
     def _png(self, path: str, s: Solid) -> None:
         to = self.assets / path
         to.parent.mkdir(parents=True, exist_ok=True)
-        s.sheet.save(to, optimize=True)
+        save(s.sheet, to)
         self.made.append(to)
+        self.maps(path, s.maps)
 
     def _image(self, path: str, p: Paint) -> None:
         to = self.assets / path
         to.parent.mkdir(parents=True, exist_ok=True)
-        p.image(colours=0).save(to, optimize=True)
+        wrap = getattr(p, 'wrap', None)                                 # what stands for a Paint (a strip of one, a clear one) goes on as it does
+        wrap = p.p.wrap if wrap is None else wrap
+        save(in_few([p.image(colours=0)], of='sheet', wrap=wrap if isinstance(wrap, tuple) else (wrap, wrap))[0], to)
         self.made.append(to)
+        self.maps(path, p.maps())
+
+    def maps(self, path: str, two) -> None:
+        """What shaders read of a texture (stuff.py), beside it."""
+        self.made += write_maps(self.assets / path, two, self.guessed)
+
+    def film(self, path: str, frames: list[Solid], timing: dict) -> None:
+        """A texture that moves: the sheets of these, each {@link Solid#square}, one under another."""
+        from PIL import Image
+        n = frames[0].sheet.width
+
+        def strip(images):
+            out = Image.new('RGBA', (n, n * len(images)))
+            for i, im in enumerate(images):
+                out.paste(im, (0, i * n))
+            return out
+        save(strip([s.sheet for s in frames]), self.assets / path)
+        self.json(f'{path}.mcmeta', {'animation': timing})
+        self.maps(path, [strip([s.maps[i] for s in frames]) for i in (0, 1)])
+        for kind in 'ns':
+            self.json(f'{path[:-4]}_{kind}.png.mcmeta', {'animation': timing})
 
     def _write(self, path: str, data: bytes) -> None:
         to = self.assets / path
@@ -311,6 +339,8 @@ class Kit:
 def family(name: str) -> dict[str, Callable]:
     """The drawing functions of a family, by name."""
     from importlib import import_module
+    for other in families():                                            # they borrow from each other: all know their tones
+        name_tones(import_module(f'{__name__}.{other}'))
     m = import_module(f'{__name__}.{name}')
     return {n: f for n, f in vars(m).items() if callable(f) and hasattr(f, 'makes') and f.__module__ == m.__name__}
 
@@ -331,10 +361,12 @@ def _one(root: Path, name: str, fn: str) -> tuple[str, list[Path], str, list[dic
     import time
     import traceback
     k, t = Kit(root), time.time()
+    fresh()
     try:
         family(name)[fn](k)
         faces = sum(p.read_text(encoding='utf-8').count('"texture": "#') for p in k.made if '/models/block/' in p.as_posix())
-        return fn, k.made, f'{len(k.made)} files, {faces} faces, {time.time() - t:.1f} s', k.shows
+        more = f', by name: {", ".join(k.guessed)}' if k.guessed else ''
+        return fn, k.made, f'{len(k.made)} files, {faces} faces, {time.time() - t:.1f} s{more}', k.shows
     except Exception as e:
         where = traceback.extract_tb(e.__traceback__)
         at = next((f for f in reversed(where) if 'kits' in f.filename and not f.filename.endswith('__init__.py')), where[-1])

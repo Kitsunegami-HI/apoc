@@ -17,6 +17,7 @@ from ..marks import runs as weep
 from ..materials import *
 from ..materials import tone
 from ..solid import Solid, num
+from ..stuff import named
 from ..surface import SS, Paint, Tone, hexes, noise, seed_of, step, to_lab
 from . import FACINGS, makes
 
@@ -378,22 +379,22 @@ def flakes(colour: str, v: int) -> Paint:
 def courses(p: Paint, w: float, h: float, bond: float = .5, key: str = 'c') -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Rows of pieces {@code w} by {@code h} texels, each row set on by {@code bond} of a piece: which row and column each texel is in,
     a number of the piece's own in 0..1, and how far the texel is from its piece's upright and level edges."""
-    row = np.floor(p.y / h).astype(int)
-    x = p.x + (row % 2) * w * bond
+    row = np.floor((p.y - .5) / h).astype(int)                            # each joint on one texel, not half on two
+    x = p.x - .5 + (row % 2) * w * bond
     nx, ny = round(p.w / w), round(p.h / h)
     col = np.floor(x / w).astype(int) % nx
     own = p.rng('pieces', key).random((ny, nx))[row % ny, col]
-    return row, col, own, np.minimum(x % w, w - x % w), np.minimum(p.y % h, h - p.y % h)
+    return row, col, own, np.minimum(x % w, w - x % w), np.minimum((p.y - .5) % h, h - (p.y - .5) % h)
 
 
 def bevel(p: Paint, w: float, h: float, bond: float, joint: float, up: float = .05, down: float = .07) -> np.ndarray:
-    """The joints of such rows, cut in: a line, the piece under it catching light, the piece over it dark at its foot. Gives the joints."""
-    row = np.floor(p.y / h)
-    x, y = (p.x + (row % 2) * w * bond) % w, p.y % h
+    """The edges of such pieces: under each joint the piece catches light, over it one is dark at its foot. Gives the joints."""
+    row = np.floor((p.y - .5) / h)
+    x, y = (p.x - .5 + (row % 2) * w * bond) % w, (p.y - .5) % h
     j = np.maximum(step(np.minimum(x, w - x), joint / 2 + .2, joint / 2 - .2), step(np.minimum(y, h - y), joint / 2 + .2, joint / 2 - .2))
     face = 1 - j
-    p.lift(step(y, joint / 2 + 1.1, joint / 2 + .4) * face * up + step(x, joint / 2 + 1.0, joint / 2 + .4) * face * up * .5)
-    p.lift(-step(h - y, joint / 2 + 1.0, joint / 2 + .4) * face * down - step(w - x, joint / 2 + 1.0, joint / 2 + .4) * face * down * .5)
+    p.lift(step(y, joint / 2 + 1.1, joint / 2 + .4) * face * up + step(x, joint / 2 + 1.0, joint / 2 + .4) * face * up * .5, flat=True)
+    p.lift(-step(h - y, joint / 2 + 1.0, joint / 2 + .4) * face * down - step(w - x, joint / 2 + 1.0, joint / 2 + .4) * face * down * .5, flat=True)
     return j
 
 
@@ -425,7 +426,7 @@ def town_block_wall(k):
     lost = own > .982                                                   # a face knocked off
     p.lift(lost * (dx > 1.2) * (dy > 1.2) * -.1)
     j = bevel(p, 16, 8, .5, .9, .035, .05)
-    p.lift(-j * .1)
+    p.joint(j, .08)
     p.lay(Tone('#6f716b', '#85877f'), j * step(p.cloud(9, 'mortar', octaves=3), .5, .75) * .6, .5)
     drips(p, 'long', 26, (30, 100), (2, 7), .3, DAMP, .7, 1.4)
     p.lay(LIME, p.runs('lime', count=20, top=[8 * n for n in range(1, 30, 3)], length=(6, 22), width=(1, 4)) * .3, .5)
@@ -457,7 +458,7 @@ def town_block_wall(k):
     cell = np.maximum(step(np.abs(x - 4.2), 2.3, 1.9), step(np.abs(x - 11.8), 2.3, 1.9)) * step(np.abs(y - 4), 2.2, 1.8)
     open_.lift(-cell * .3)
     open_.lay(Tone('#37352b', '#4d4a3b', '#66614e'), cell * step(open_.cloud(13, 'fill', octaves=3), .4, .55), .4)
-    open_.lift(-bevel(open_, 16, 8, 0, .8, .02, .03) * .1)
+    open_.joint(bevel(open_, 16, 8, 0, .8, .02, .03), .08)
     m = open_.patches(.34, 14, 'moss', edge=.06)
     open_.lay(MOSS, m * .9, np.clip(.36 + (open_.cloud(3, 'ml', octaves=3) - .5) * .8, 0, 1))
     tex(k, 'town_block_wall_up', open_)
@@ -472,7 +473,7 @@ def town_tile_white(k):
     p.lift((own - .5) * .05)
     wash(p, .9)
     j = bevel(p, 4, 4, 0, .75, .02, .03)
-    p.lift(-j * .15)
+    p.joint(j, .09, .17)                                                # so many: shallow, or each tile is a stud under shaders
     p.lay(DUST, p.patches(.3, 34, 'grimy', edge=.5) * .3, .45)
     _bare(p, 4, 4, 0, .0055, 15, Tone('#74746b', '#8e8d82', '#a5a397'), .7)
     drips(p, 'long', 34, (30, 120), (1.4, 6), .36, DAMP, .7, 1.2)
@@ -482,10 +483,10 @@ def town_tile_white(k):
 
 def _bare(p: Paint, w: float, h: float, bond: float, amount: float, cell: float, under: Tone, t: float) -> None:
     """Tiles gone, a crowd at a time: the bed they lay in, combed."""
-    row = np.floor(p.y / h)
-    x = p.x + (row % 2) * w * bond
+    row = np.floor((p.y - .5) / h)
+    x = p.x - .5 + (row % 2) * w * bond
     n = p.cloud(cell, 'gone', octaves=2, rough=.35)
-    f = n[np.minimum(p.H - 1, ((row + .5) * h * SS).astype(int)), (((np.floor(x / w) + .5) * w - (row % 2) * w * bond) * SS).astype(int) % p.W]
+    f = n[np.clip(((row + .5) * h * SS).astype(int), 0, p.H - 1), (((np.floor(x / w) + .5) * w - (row % 2) * w * bond) * SS).astype(int) % p.W]
     gone = (f > np.quantile(n, 1 - amount)).astype(float)
     p.lay(under, gone, np.clip(t + (p.cloud(5, 'bed', octaves=4) - .5) * .7 + p.every(2, .8, 'x') * .1, 0, 1))
     p.lift(-np.clip(gone - p.shift(gone, .8, 1.2), 0, 1) * .15)
@@ -495,7 +496,7 @@ def _bare(p: Paint, w: float, h: float, bond: float, amount: float, cell: float,
 @makes('town_tile_brown')
 def town_tile_brown(k):
     """Long narrow facing tiles, each fired a little differently."""
-    p = Paint(8, 8, 'tilebrown').fill(Tone('#3b2c25', '#553f34', '#6f5445', '#886a58', '#a08370'), .5)
+    p = Paint(8, 8, 'tilebrown').fill(Tone('#3b2c25', '#553f34', '#6f5445', '#886a58', '#a08370'), .56)
     row, col, own, dx, dy = courses(p, 8, 4)
     p.lift((own - .5) * .11)
     p.lay('#5b4a45', step(own, .82, .84) * .5)
@@ -503,8 +504,8 @@ def town_tile_brown(k):
     wash(p, .9)
     p.lift((p.cloud(2, 'drag', octaves=2, stretch=.4) - .5) * .03)
     j = bevel(p, 8, 4, .5, .8, .035, .05)
-    p.lay(Tone('#4a4740', '#66625a', '#807c72'), j, .4)
-    p.lift(-j * .03)
+    p.lay(Tone('#4a4740', '#66625a', '#807c72', of='concrete'), j, .3)
+    p.joint(j, .05, .17)
     p.lay('#4a3a33', p.patches(.3, 40, 'sooty', edge=.5) * .3)
     _bare(p, 8, 4, .5, .010, 13, Tone('#4f4841', '#655d54', '#7b7267'), .58)
     drips(p, 'long', 26, (30, 110), (1.4, 6), .3, DAMP, .5, 1.2)
@@ -1534,7 +1535,7 @@ class Tiled(Roof):
                     out.append(Face([(xa, y1 + ha_, z1), (xa, y0 + ha_, z0), (xb, y0 + hb_, z0), (xb, y1 + hb_, z1)], '@', (0, 1, -1)))
             # the row's edge: a strip with the wave cut out of its top
             top, foot = y0 + WAVE, y0 - BUTT - (.1 if c else 0)          # down to the row before, or to the eave's board
-            out.append(Face([(16, top, z0, 0, 0), (16, foot, z0, 0, 11.2), (0, foot, z0, 16, 11.2), (0, top, z0, 16, 0)], 'butt', (0, 0, -1)))
+            out.append(Face([(16, top, z0, 0, 0), (16, foot, z0, 0, 5.6), (0, foot, z0, 16, 5.6), (0, top, z0, 16, 0)], 'butt', (0, 0, -1)))
         return out
 
     def hip(self):
@@ -1608,7 +1609,7 @@ def kawara(way: str) -> Paint:
 def _edge_sheet() -> tuple[Paint, ...]:
     """The small fixed pieces of a tile roof: a row's edge, the capping, the barge board, the back of the last row."""
     n = 8
-    butt = Paint(1, .25, 'butt', wrap=False).fill(KAWARA, .4)           # 32 by 8 texels: the strip is 5.6 of them high
+    butt = Paint(1, .5, 'butt', wrap=False).fill(KAWARA, .4)            # 32 by 16 texels, the least there may be; the strip is 5.6 of them high
     a = ((32 - butt.x) % n) / n                                         # seen from the front the wave runs the other way
     wave = np.interp(a, [0, .56, .82, 1], [0, 0, 1, 0]) * 2.0
     y = butt.y
@@ -2231,6 +2232,7 @@ def road_gravel_shoulder(k):
 # --- things let into the road
 
 
+@named
 def _mats(name: str) -> Mat:
     """The common materials, and bars from inside concrete: rust gone brown, not orange."""
     if name == 'cast':                                                  # cast iron, polished black by wheels
@@ -2382,7 +2384,8 @@ def flags(p: Paint, size: float = 16, off=(5, 3), key: str = 'flags', wide: floa
     p.lift((r[0] - .5) * .075 + (u / size - .5) * (r[1] - .5) * .05 + (v / size - .5) * (r[2] - .5) * .05)
     e = np.minimum(np.minimum(u, size - u), np.minimum(v, size - v))
     joint = step(e, wide + .2, wide - .2)
-    p.lift((step(np.minimum(u, v), 1.7, .9) * .045 - step(np.minimum(size - u, size - v), 1.7, .9) * .05) * (1 - joint))
+    p.lift((step(np.minimum(u, v), 1.7, .9) * .045 - step(np.minimum(size - u, size - v), 1.7, .9) * .05) * (1 - joint), flat=True)
+    p.raise_(-joint * .8)
     return r[3], joint
 
 
@@ -2429,7 +2432,7 @@ def sidewalk_paver(k):
     wash(side)
     _, _, own, dx, dy = courses(side, 32, 16, .5, 'kerb')
     side.lift((own - .5) * .06)
-    side.lift(-bevel(side, 32, 16, .5, .9, .06, .06) * .14)
+    side.joint(bevel(side, 32, 16, .5, .9, .06, .06), .1)
     side.lay(DAMP, side.runs('d', count=60, top=[0, 32, 64, 96], length=(6, 28), width=(1, 5)) * .35, .5)
     seams = np.maximum(step(dy, 2.6, .3), step(dx, 1.6, .3) * .8)        # moss sits on the ledge of a joint, not on a sheer face
     n = side.cloud(15, 'moss', octaves=4, rough=.6) * .6 + seams * .5

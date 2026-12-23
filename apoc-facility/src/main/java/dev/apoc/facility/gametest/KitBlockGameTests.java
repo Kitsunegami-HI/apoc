@@ -17,11 +17,14 @@ import dev.apoc.facility.military.PowerState;
 import dev.apoc.facility.town.TownBlocks;
 import dev.apoc.facility.wreck.WreckVehicleBlock;
 import dev.apoc.lib.tag.ApocTags;
+import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -73,6 +76,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -498,6 +502,43 @@ public final class KitBlockGameTests {
         try (InputStream in = open(path)) {
             return in != null;
         }
+    }
+
+    /** How wide and high a PNG is. */
+    private static long size(Path png) throws IOException {
+        try (DataInputStream in = new DataInputStream(Files.newInputStream(png))) {
+            in.skipNBytes(16);
+            return in.readLong();
+        }
+    }
+
+    /**
+     * What shader packs read of a block's texture (x_n.png, x_s.png beside x.png) is as big as it is and moves as it does;
+     * every texture says at least what it is of (x_s.png). So no texture's own name may end like that.
+     */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void whatShadersReadFitsItsTexture(GameTestHelper h) throws IOException {
+        Path textures = ModList.get().getModFileById(ApocFacility.MODID).getFile().findResource("assets", ApocFacility.MODID, "textures", "block");
+        Set<String> wrong = new TreeSet<>();
+        try (Stream<Path> files = Files.walk(textures)) {
+            for (Path file : (Iterable<Path>) files.filter(f -> f.toString().endsWith(".png"))::iterator) {
+                String name = file.getFileName().toString().replace(".png", "");
+                if (name.endsWith("_n") || name.endsWith("_s")) {
+                    if (!Files.exists(file.resolveSibling(name.substring(0, name.length() - 2) + ".png"))) wrong.add(name + " without its texture");
+                    continue;
+                }
+                for (String kind : List.of("_n", "_s")) {
+                    Path map = file.resolveSibling(name + kind + ".png");
+                    if (!Files.exists(map)) {
+                        if (kind.equals("_s")) wrong.add(name + " without " + kind);
+                    } else if (size(map) != size(file) || Files.exists(file.resolveSibling(name + ".png.mcmeta")) != Files.exists(file.resolveSibling(name + kind + ".png.mcmeta"))) {
+                        wrong.add(name + kind);
+                    }
+                }
+            }
+        }
+        h.assertTrue(wrong.isEmpty(), "shader maps: " + wrong);
+        h.succeed();
     }
 
     /**

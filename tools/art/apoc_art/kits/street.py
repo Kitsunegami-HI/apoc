@@ -12,6 +12,7 @@ from ..marks import *
 from ..marks import runs as weep
 from ..materials import DUST, MOSS, RUST, _wood, mat, tone
 from ..solid import Mat, Patch, Solid
+from ..stuff import named
 from ..surface import SS, Paint, Tone, noise, seed_of, step
 from . import FACINGS, makes
 
@@ -112,6 +113,7 @@ OWN = {
 }
 
 
+@named
 @lru_cache(None)
 def _mat(name: str) -> Mat:
     if name.startswith('bag:'):

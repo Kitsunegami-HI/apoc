@@ -12,6 +12,7 @@ from ..marks import runs as weep
 from ..materials import DUST, GRIME, RUST, STEEL, tone
 from ..solid import Mat, Patch, num
 from ..solid import Solid as Plain
+from ..stuff import named
 from ..surface import Paint, Tone, step
 from ..containers import display
 from . import makes
@@ -63,6 +64,7 @@ _made: dict[str, Mat] = {}
 KNOCK = Tone('#5b564b', '#746e60', '#8a8474')                       # what shows where baked enamel was knocked: the grey coat under it
 
 
+@named
 def mats(name: str) -> Mat:
     if name in OWN:
         return _made.setdefault(name, None) or _made.update({name: OWN[name]()}) or _made[name]
@@ -1536,7 +1538,7 @@ def _tank(state: str) -> tuple[Solid, Solid]:
             y = y1 - p.y / 2
             wet = step(y, level + .1, level - .1)
             deep = np.clip((level - y) / (level - 5.6), 0, 1)           # brighter towards the lamps under it
-            p.fill('#6f907a' if on else '#56695c'), p.lay('#a3cfae', deep ** 3 * (.8 if on else 0)), p.lift((p.cloud(16, 'murk', i, octaves=3) - .5) * .1), p.lay('#a9c0b4', (1 - wet) * .9)
+            p.fill('#6f907a' if on else '#56695c', of='glass'), p.lay('#a3cfae', deep ** 3 * (.8 if on else 0)), p.lift((p.cloud(16, 'murk', i, octaves=3) - .5) * .1), p.lay('#a9c0b4', (1 - wet) * .9)
             a = np.where(wet > .5, (.42 if on else .58) + (p.cloud(16, 'murk', i, octaves=3) - .5) * .3, .15)
             slime = step(np.abs(y - level) + (p.cloud(5, 'slime', i, octaves=3) - .5) * .9, .5, .1)
             edge = np.maximum(p.box(-1, -9, .8, 999, .1), p.box(p.w - .8, -9, p.w + 1, 999, .1))

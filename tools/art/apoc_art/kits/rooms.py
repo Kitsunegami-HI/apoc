@@ -81,8 +81,8 @@ def _soft(colour: Tone, key: str, fold: float = .1) -> Paint:
 def _felt(colour: Tone, key: str) -> Paint:
     """The cloth of an office screen: a tight coarse weave."""
     p = Paint(3, 3, 'felt', key).fill(colour, .5)
-    p.lift((p.cloud(30, 'broad', octaves=2) - .5) * .06 + (p.cloud(1.4, 'nap', octaves=1) - .5) * .045)
-    p.lift(np.sin(p.y * np.pi) * .012)
+    p.lift((p.cloud(30, 'broad', octaves=2) - .5) * .06 + (p.cloud(1.4, 'nap', octaves=1) - .5) * .02)
+    p.lift((p.x % 2 < 1) * (p.y % 2 < 1) * -.036, flat=True)            # every other thread of every other row, a shade down
     p.lay(GRIME, p.patches(.2, 22, 'grey', edge=.5) * .08)
     return p
 
@@ -122,7 +122,7 @@ for _n, _m in {
     'boards': lambda c: Mat(lambda: _veneer(tone(c, 1.2), c + 'b', boards=8), edge=.07, grime=.45), 'boards_up': lambda c: Mat(lambda: _veneer(tone(c, 1.2), c + 'b', 'y', 8), edge=.07, grime=.45),
     'glazed': lambda c: Mat(lambda: _glazed(tone(c), c), edge=.05, chip=Tone('#3a3630', '#5a554b'), chips=.05, grime=.42),
     'soft': lambda c: Mat(lambda: _soft(tone(c), c), edge=.03, grime=.42, ao=.62), 'felt': lambda c: Mat(lambda: _felt(tone(c), c), edge=.03, grime=.4),
-    'board': lambda c: Mat(lambda: _board(tone(c), c), edge=.045, grime=.42), 'hide': lambda c: Mat(lambda: _hide(tone(c), c), edge=.08, grime=.4),
+    'board': lambda c: Mat(lambda: _board(tone(c), c), edge=.045, grime=.42, of='paper'), 'hide': lambda c: Mat(lambda: _hide(tone(c), c), edge=.08, grime=.4),
 }.items(): materials.FAMILIES.setdefault(_n, _m)
 
 GREY, BEIGE, ALU = 'office:#7f8680', 'plastic:#aca58f', 'alu:#9b9f98'
@@ -1143,8 +1143,8 @@ def _reel(n: int) -> Solid:
             a = i * math.pi / 2 + .6
             bx, by = m + 3.5 * u * math.cos(a), m + 3.5 * u * math.sin(a)
             weep(p, (bx,), by + .5 * u, (4 * u, 8 * u), (.5 * u, .8 * u), strength=.5)
-            p.lift(-p.disc(bx + .16 * u, by + .16 * u, .85 * u, .4) * .14), p.lay(tone('#6f756f'), p.disc(bx, by, .74 * u, .3)), p.lift(-p.disc(bx + .1 * u, by + .1 * u, .42 * u, .3) * .1), p.lay(tone('#959a91'), p.disc(bx, by, .36 * u, .3))
-        p.lift(-p.disc(m + .2 * u, m + .2 * u, 2.05 * u, .5) * .14), p.lay(tone('#6a6f69'), p.disc(m, m, 1.9 * u, .3), .5 + .16 * (m - p.x + m - p.y) / (2 * u)), p.lay('#0f1111', p.disc(m, m, .9 * u, .3)), p.lift(step(np.abs(r - 1), .12, .05) * .1)
+            p.lift(-p.disc(bx + .16 * u, by + .16 * u, .85 * u, .4) * .14), p.lay(tone('#6f756f'), p.disc(bx, by, .74 * u, .3), of='steel'), p.lift(-p.disc(bx + .1 * u, by + .1 * u, .42 * u, .3) * .1), p.lay(tone('#959a91'), p.disc(bx, by, .36 * u, .3))
+        p.lift(-p.disc(m + .2 * u, m + .2 * u, 2.05 * u, .5) * .14), p.lay(tone('#6a6f69'), p.disc(m, m, 1.9 * u, .3), .5 + .16 * (m - p.x + m - p.y) / (2 * u), of='steel'), p.lay('#0f1111', p.disc(m, m, .9 * u, .3)), p.lift(step(np.abs(r - 1), .12, .05) * .1)
         ink = Tone('#26251f', '#33322a', '#4a483c')
         text(p, '電線', m, m - 6.9 * u, 3.7 * u, ink, anchor='middle', worn=.22, strength=.8)
         worn = 1 - step(p.cloud(5, 'worn', octaves=3), .64, .76) * .6    # which way to roll it
@@ -1238,9 +1238,9 @@ def _mats() -> Paint:
     r = p.rng('mats').random((3, 8, 4))
     shade, green = r[0][col, row], r[1][col, row]
     along, across = y % 64, p.x % 32
-    p.fill(RUSH, np.clip(.56 + (shade - .5) * .2 + (p.cloud(60, 'sun', octaves=2) - .5) * .24 + (p.cloud(3, 'rush', octaves=2, stretch=.16) - .5) * .2, 0, 1))
+    p.fill(RUSH, np.clip(.56 + (shade - .5) * .2 + (p.cloud(60, 'sun', octaves=2) - .5) * .24 + (p.cloud(3, 'rush', octaves=2, stretch=.16) - .5) * .08, 0, 1), of='mat')
     p.lay('#76806a', (green > .55) * (green - .4) * .75)
-    p.lift(np.sin(p.y * np.pi) * .02 + np.cos(p.x * np.pi / 2) * .008)  # the rushes, and the warp that holds them
+    p.lift(np.sin(p.y * np.pi) * .045 + np.cos(p.x * np.pi / 2) * .008, flat=True).raise_(np.sin(p.y * np.pi) * .25)  # the rushes, and the warp that holds them
     worn = step(p.cloud(26, 'worn', octaves=4), .7, .9)
     p.lay('#b9ae84', worn * .3), p.lift(-worn * step(p.cloud(2, 'frayed', octaves=2, stretch=.2), .6, .8) * .07)
     p.lay('#5a4a30', step(p.cloud(30, 'tea', octaves=5), .74, .98) * .24)
@@ -1254,7 +1254,7 @@ def _mats() -> Paint:
     p.lay('#1f1913', p.disc(150, 86, 1.6, 1) * .8), p.lay('#6b5230', (p.disc(150, 86, 3.4, 2) - p.disc(150, 86, 1.4, 1)) * .4)
     near = np.minimum(across, 32 - across)                              # the cloth, its little pattern, the crack between two mats
     cloth = step(near + (p.cloud(5, 'edge', octaves=2) - .5) * .5, 2.5, 2.2)
-    p.lay(Tone('#262d2a', '#39423d', '#525b52'), cloth, .45 + (p.cloud(12, 'cloth', octaves=3) - .5) * .5)
+    p.lay(Tone('#262d2a', '#39423d', '#525b52', of='cloth'), cloth, .45 + (p.cloud(12, 'cloth', octaves=3) - .5) * .5)
     p.lay('#7a765a', cloth * step(np.hypot((p.y % 4) - 2, near - 1.4), .75, .45) * .5)
     p.lift(cloth * p.box(-9, -9, 999, 999) * step(near, 1.9, 2.3) * .06)
     p.lift(-step(near, .75, .35) * .15)
@@ -1774,7 +1774,7 @@ def tansu(k):
 
 def _iron_plate(p, xs, y, lock=None) -> None:
     """Black iron on a drawer, four texels to a sixteenth: plates the handles hang from, a round lock, shoes on its corners."""
-    ink = Tone('#1f1f1e', '#2f2f2d', '#484742')
+    ink = Tone('#1f1f1e', '#2f2f2d', '#484742', of='iron')
     def plate(m, t=.5):
         p.lift(-np.clip(p.shift(m, 1, 1) - m, 0, 1) * .12), p.lay(ink, m, t), p.lift(np.clip(m - p.shift(m, 1, 1), 0, 1) * .1)
     for x in xs:
