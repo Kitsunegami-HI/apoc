@@ -22,7 +22,6 @@ from nbt_writer import (
     AIR_LIKE,
     BIG_SPECS,
     CCW,
-    CW,
     DIR_VEC,
     FULL_CUBE_BLOCKS,
     HAND_PASSABLE_DOORS,
@@ -30,6 +29,8 @@ from nbt_writer import (
     OPP,
     TALL_MACHINES,
     big,
+    big_cell,
+    big_cells,
     is_searchable_container,
     long_bed,
     tall_machine,
@@ -135,12 +136,9 @@ class Rooms:
                     tall_machine(self.b, name, x, y, z, facing, loot, **props)
                 y += 1
             elif full(name) in BIG_SPECS:
-                w, h, d = BIG_SPECS[full(name)]
-                side = DIR_VEC[CW[facing]]
-                if self._want(name, *((x + side[0] * i + back[0] * k, y + j, z + side[2] * i + back[2] * k)
-                                      for i in range(w) for j in range(h) for k in range(d))):
+                if self._want(name, *(big_cell(full(name), x, y, z, facing, part) for part in big_cells(full(name)))):
                     big(self.b, name, x, y, z, facing, loot, **props)
-                y += h - 1
+                y += BIG_SPECS[full(name)][1] - 1
             else:
                 for k in range(high):
                     self.set(name, x, y + k, z, facing, loot if k == 0 else None, **props)

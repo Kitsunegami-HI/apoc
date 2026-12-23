@@ -27,7 +27,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Earth that has slid down against a step of one, so that a slope is a slope: as high as its block where it leans on the
- * step, nothing at its foot. One walks up it without a jump: what one bumps into is 5/16 and then 10/16 high.
+ * step, nothing at its foot. One walks up it without a jump: what one bumps into is 5/16 and then 10/16 high. (Mobs hop, as
+ * they do on stairs.)
  *
  * <p>It is drawn, as all is, with its front to the north. The front is its low side: {@link #FACING} is the way down.
  * <ul>

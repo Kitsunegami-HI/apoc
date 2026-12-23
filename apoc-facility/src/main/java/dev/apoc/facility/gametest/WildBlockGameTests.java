@@ -40,7 +40,10 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -421,6 +424,46 @@ public final class WildBlockGameTests {
             }
         }
         h.succeed();
+    }
+
+    /** Two steps of one up to the east, a bank before each. */
+    private static void slope(GameTestHelper h) {
+        for (int x = 9; x <= 20; x++) {
+            int floor = x < 13 ? 1 : x < 16 ? 2 : 3;
+            for (int z = 9; z <= 13; z++) {
+                h.setBlock(new BlockPos(x, floor, z), Blocks.STONE);
+                if (x == 12 || x == 15) h.setBlock(new BlockPos(x, floor + 1, z), WildBlocks.TURF_BANK.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.WEST));
+            }
+        }
+    }
+
+    /** Whoever only ever goes ahead comes up over a slope of banks, and where there is none stops at the step. */
+    @GameTest(template = ROOM, batch = BATCH)
+    public static void oneGoesUpBanksWithoutAJump(GameTestHelper h) {
+        slope(h);
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(10, 2, 11));
+        zombie.setNoAi(true);
+        for (boolean banks : new boolean[] {true, false}) {
+            if (!banks) for (int z = 9; z <= 13; z++) h.setBlock(new BlockPos(12, 2, z), Blocks.AIR);
+            Vec3 foot = h.absoluteVec(new Vec3(10.5, 2, 11.5));
+            zombie.setPos(foot);
+            zombie.setOnGround(true);
+            for (int i = 0; i < 80; i++) zombie.move(MoverType.SELF, new Vec3(0.1, -0.1, 0));
+            h.assertValueEqual(h.relativeVec(zombie.position()).y, banks ? 4.0 : 2.0, "how high one comes " + (banks ? "over" : "without") + " the banks");
+        }
+        h.succeed();
+    }
+
+    /** The infected find their way up a slope of banks (with a hop, as up stairs). */
+    @GameTest(template = ROOM, batch = BATCH, timeoutTicks = 200)
+    public static void theInfectedComeUpBanks(GameTestHelper h) {
+        slope(h);
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(10, 2, 11));
+        BlockPos top = h.absolutePos(new BlockPos(19, 4, 11));
+        h.onEachTick(() -> {
+            if (zombie.onGround() && zombie.getNavigation().isDone()) zombie.getNavigation().moveTo(top.getX() + 0.5, top.getY(), top.getZ() + 0.5, 1);
+        });
+        h.succeedWhen(() -> h.assertTrue(zombie.blockPosition().distManhattan(top) <= 1, "it is only at " + h.relativeVec(zombie.position())));
     }
 
     /** In a mirror and turned, a bank leans on what its step has become. */
