@@ -18,6 +18,12 @@ public final class FxConfig {
             .comment("Lamps of a colour, and lamps that flicker: tint and darken what they light. Off, they are white and steady.")
             .define("localLights", true);
 
+    /** See {@link dev.apoc.fx.client.tone.WorldTone}. */
+    public static final ModConfigSpec.BooleanValue WORLD_TONE = BUILDER
+            .comment("Tone vanilla's and other mods' blocks, grass, leaves, water and sky to the colours of the pack's own blocks.",
+                    "Read when the game loads its textures: after a change press F3+T or start the game anew.")
+            .define("worldTone", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private FxConfig() {}
@@ -30,6 +36,11 @@ public final class FxConfig {
     /** Whether {@link #LOCAL_LIGHTS} is on; on until the file is read. */
     public static boolean localLights() {
         return !SPEC.isLoaded() || LOCAL_LIGHTS.get();
+    }
+
+    /** Whether {@link #WORLD_TONE} is on; on until the file is read. */
+    public static boolean worldTone() {
+        return !SPEC.isLoaded() || WORLD_TONE.get();
     }
 
 }

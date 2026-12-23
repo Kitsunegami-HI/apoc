@@ -1,0 +1,3 @@
+{
+  "sources": [{"type": "apoc_fx:toned", "source": "entity/shulker", "prefix": "entity/shulker/"}]
+}
