@@ -174,12 +174,13 @@ public final class LandScenes {
         return new Vec3(at.get(0).getAsDouble(), at.get(1).getAsDouble(), at.get(2).getAsDouble());
     }
 
-    /** The whole mast nearest to the spawn whose ropes go on to another. */
+    /** The mast nearest to the spawn that begins three whole ones hung together, in open land if there are such. */
     private static void mast(ServerLevel level) {
         PowerLines lines = PowerLines.of(level);
         BlockPos spawn = level.getSharedSpawnPos();
-        lines.near(new BoundingBox(spawn), COUNTED / 4).stream().filter(m -> m.state() == PowerLines.State.WHOLE && lines.next(m).isPresent())
-                .min(Comparator.comparingDouble(m -> m.foot().distSqr(spawn))).ifPresentOrElse(m -> {
+        TagKey<Biome> open = TagKey.create(Registries.BIOME, ApocLand.id("open"));
+        lines.near(new BoundingBox(spawn), COUNTED / 2).stream().filter(m -> m.state() == PowerLines.State.WHOLE && lines.next(m).filter(n -> n.state() == PowerLines.State.WHOLE).flatMap(lines::next).filter(n -> n.state() == PowerLines.State.WHOLE).isPresent())
+                .min(Comparator.comparingDouble(m -> m.foot().distSqr(spawn) * (level.getNoiseBiome(m.foot().getX() >> 2, m.foot().getY() >> 2, m.foot().getZ() >> 2).is(open) ? 1 : 100))).ifPresentOrElse(m -> {
                     LOG.info("Land scenes {}: a mast at {}, its row goes {}, the next at {}", seed, m.foot().toShortString(), m.way(), lines.next(m).orElseThrow().foot().toShortString());
                     places.add(new Place("pylon", m.foot().getX(), m.foot().getZ(), null, m, null));
                 }, () -> LOG.warn("Land scenes {}: no pylon", seed));
@@ -325,6 +326,8 @@ public final class LandScenes {
         Vec3 head = foot.with(Direction.Axis.Y, mast.head()), next = PowerLines.of(level).next(mast).map(m -> Vec3.atBottomCenterOf(m.foot()).with(Direction.Axis.Y, m.head())).orElse(head);
         list.add(new Shot("near", eye(level, Mth.floor(near.x), Mth.floor(near.z)), foot.lerp(head, 0.6)));
         list.add(new Shot("row", eye(level, Mth.floor(behind.x), Mth.floor(behind.z)), head.lerp(next, 0.4)));
+        Vec3 three = foot.add(way.scale(-28)).add(side.scale(36));
+        list.add(new Shot("three", eye(level, Mth.floor(three.x), Mth.floor(three.z)).add(0, 1, 0), next));
         list.add(new Shot("far", eye(level, Mth.floor(off.x), Mth.floor(off.z)), foot.lerp(next, 0.5).add(0, 8, 0)));
         list.add(new Shot("air", head.add(way.scale(-34)).add(side.scale(26)).add(0, 12, 0), head.lerp(next, 0.5)));
     }
