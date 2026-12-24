@@ -6,6 +6,7 @@ import dev.apoc.companion.recruit.Hires;
 import dev.apoc.companion.rescue.Plight;
 import dev.apoc.companion.rescue.Rescues;
 import dev.apoc.companion.squad.Orders;
+import dev.apoc.companion.squad.SquadConfig;
 import dev.apoc.companion.squad.Squads;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.CompanionQuery;
@@ -119,7 +120,8 @@ public final class HubViews {
                 here ? her.getId() : -1, held, Arms.gunClass(held), her != null ? Arms.loaded(her) : -1, her != null ? Arms.carried(her) : -1,
                 her != null ? Arms.medicine(her) : -1, spot(her, hire), her != null ? her.outfit() : Outfit.FIELD, her != null && Duty.canAct(her),
                 her != null && inReach(player, her), orders.standing(companion).kind(), fee,
-                fee >= 0 && (fee == 0 || Wallet.get().balance(player.getUUID()) >= fee), hire == null ? 0 : Rescues.restLeft(hire));
+                fee >= 0 && (fee == 0 || Wallet.get().balance(player.getUUID()) >= fee), hire == null ? 0 : Rescues.restLeft(hire),
+                hire != null && Rescues.inDanger(player.server, hire, her) ? (int) (SquadConfig.restMillis() / 60_000) : -1);
     }
 
     /** Whether {@code player} may have {@code her} equipment screen now: hers, near, up, keeping no shop. */

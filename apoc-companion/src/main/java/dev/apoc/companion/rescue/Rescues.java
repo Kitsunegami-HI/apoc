@@ -6,6 +6,7 @@ import dev.apoc.companion.hub.Whereabouts;
 import dev.apoc.companion.hub.Who;
 import dev.apoc.companion.recruit.Hires;
 import dev.apoc.companion.squad.SquadConfig;
+import dev.apoc.companion.squad.Squads;
 import dev.apoc.gear.Gear;
 import dev.apoc.gear.GearSlot;
 import dev.apoc.lib.event.DownedEvent;
@@ -73,6 +74,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *   <li><b>Given up</b> ({@link #giveUp}, from the integrated screen, while she waits to be rescued): she wakes in the
  *   infirmary at once, everything she carried left in her corpse where she lay; she owes no fee, but rests as long. It
  *   costs her affection for him ({@link Affection}: a hook, there is none yet).</li>
+ *   <li><b>Recalled out of the danger zone</b> ({@link #abandon}; the lead, 2026-12-24): as given up, though she is on her
+ *   feet. Everything she carries stays in her corpse, and she wakes in the infirmary heavily hurt and rests.</li>
  *   <li><b>Her owner dead while she lives</b> (on duty, near him as he died): she keeps watch by his corpse
  *   ({@link WaitGoal}), out of her squad's brain (she starts nothing, and defends herself), until he comes back for her
  *   (within {@link #FETCHED} of her) or the map refreshes where she is: then she goes back to the ark's arrivals hall on her
@@ -95,6 +98,8 @@ public final class Rescues {
     public static final double FETCHED = 32, WITH_HIM = 64;
     /** How long a chunk is kept loaded for one of them to be found in it (ticks), and before it is asked for again. */
     private static final int FETCH = 200;
+    /** The share of her health one recalled out of the danger zone wakes with: heavily hurt, as one given up ({@code MedicalApi#release}). */
+    private static final float HURT = 0.3F;
     private static final TicketType<ChunkPos> TICKET = TicketType.create("apoc_companion_rescue", Comparator.comparingLong(ChunkPos::toLong), FETCH);
     /** When each was last asked to be loaded (server tick). */
     private static final Map<UUID, Integer> ASKED = new HashMap<>();
@@ -279,6 +284,11 @@ public final class Rescues {
             hires.setPlight(id, hire.plight(), 0, hire.restUntil(), true);
             hire = hires.of(id).orElseThrow();
             if (her == null) return;
+            if (hire.plight() == Plight.RESTING && !MedicalApi.get().isHeld(her)) {
+                // Recalled on her feet: nobody releases her, so her lethal wound and bleeding go here. As hurt as one released.
+                MedicalApi.get().extracted(her);
+                her.setHealth(Math.min(her.getHealth(), her.getMaxHealth() * HURT));
+            }
         }
         if (hire.plight() == Plight.RESTING && hire.aboard() && System.currentTimeMillis() >= hire.restUntil()) {
             if (her != null && MedicalApi.get().isHeld(her)) MedicalApi.get().release(her);
@@ -382,11 +392,39 @@ public final class Rescues {
         if (hire == null) return SquadControl.Outcome.no(Component.translatable("apoc_companion.duty.not_yours"));
         Component name = name(owner.server, hire);
         if (hire.plight() != Plight.AWAITING) return SquadControl.Outcome.no(Component.translatable("apoc_companion.rescue.not_awaiting", name));
+        leaveBehind(owner, companion, Whereabouts.find(owner.server, companion));
+        return SquadControl.Outcome.done(Component.translatable("apoc_companion.rescue.gave_up", name));
+    }
+
+    /** Her things to be left where she is, and she to rest in the infirmary: now, or as soon as she is found. */
+    private static void leaveBehind(ServerPlayer owner, UUID companion, @Nullable CompanionEntity her) {
+        Hires hires = Hires.of(owner.server);
         Affection.gaveUp(companion, owner.getUUID());
         hires.setPlight(companion, Plight.RESTING, 0, System.currentTimeMillis() + SquadConfig.restMillis(), false);
         hires.setWaiting(companion, Optional.empty());
-        look(owner.server, hires.of(companion).orElseThrow(), Whereabouts.find(owner.server, companion));
-        return SquadControl.Outcome.done(Component.translatable("apoc_companion.rescue.gave_up", name));
+        look(owner.server, hires.of(companion).orElseThrow(), her);
+    }
+
+    /**
+     * {@code owner} recalls {@code companion}, who stands in the danger zone ({@link #inDanger}), and has been told what it
+     * costs (the lead, 2026-12-24): the same as giving her up. {@code her}, if she is loaded; else her chunk is loaded for it.
+     */
+    public static void abandon(ServerPlayer owner, UUID companion, @Nullable CompanionEntity her) {
+        Hires.of(owner.server).setOnDuty(companion, false);
+        Squads.recalled(owner.server, owner.getUUID(), companion);
+        leaveBehind(owner, companion, her);
+    }
+
+    /** Whether {@code hire}'s companion is in the danger zone (lib {@code RegionQuery#risk}): {@code her}, or where she was last seen. */
+    public static boolean inDanger(MinecraftServer server, Hires.Hire hire, @Nullable CompanionEntity her) {
+        GlobalPos at = her != null ? GlobalPos.of(her.level().dimension(), her.blockPosition()) : hire.seen().orElse(null);
+        ServerLevel level = at == null ? null : server.getLevel(at.dimension());
+        return level != null && RegionQuery.get().risk(level, at.pos());
+    }
+
+    /** Whether {@code owner} is in the danger zone himself, alive. */
+    public static boolean inDanger(ServerPlayer owner) {
+        return owner.isAlive() && RegionQuery.get().risk(owner.serverLevel(), owner.blockPosition());
     }
 
     /**
