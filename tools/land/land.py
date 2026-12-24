@@ -102,7 +102,7 @@ LOOKS = {
         name=("Cedar hills", "雾杉岭"),
         biomes="birch_forest taiga old_growth_pine_taiga old_growth_spruce_taiga windswept_forest",
         climate=(True, .7, .8), colours=GREY | {"sky": "#b8c3c4", "fog": "#a9b4b1"},
-        ground=dict(top="town_soil", patches=[patch("rough_rock", 5, .32, "steep"), patch("moss_ground", 9, .95, "steep"), patch("town_turf", 12, .4)], under="town_soil", depth=2),
+        ground=dict(top="town_soil", patches=[patch("rough_rock", 5, .32, "steep"), patch("moss_ground", 9, .95, "steep"), patch("moss_ground", 4, .3, "steep"), patch("town_turf", 12, .4)], under="town_soil", depth=2),
         cover=[cover(FERN, 9, .8, .6, .13, at="foot"), cover([LITTER, LITTER, TWIGS], 6, .5, .5, .1, at="foot"), cover([MOSS, MOSS, WEEDS], 7, .7, .65, .18, at="edge"),
                cover(MOSS, 8, .5, .8), cover(TWIGS, 7, .6, .3, .04), cover(LITTER, 9, .5, .45), cover([SHRUB, WEEDS], 9, .3, .3, .02)],
         # Pillars: one sees far between them.
@@ -128,7 +128,7 @@ LOOKS = {
         biomes="desert badlands eroded_badlands wooded_badlands",
         climate=(False, .95, 0), colours=GREY | {"sky": "#cfc8a2", "fog": "#cfc8a2", "water": "#54534c", "water_fog": "#242320", "grass": "#7d7666", "foliage": "#766d5b"},
         # No rock shows here nor on the flats: what we have is mossy, and the game's is as coarse as no other ground.
-        ground=dict(top="ash_ground", patches=[patch("burnt_soil", 7, .8, "steep"), patch("burnt_soil", 15, .4)], under="burnt_soil", depth=4),
+        ground=dict(top="ash_ground", patches=[patch("burnt_soil", 10, 1, "steep"), patch("burnt_soil", 4, .6, "steep"), patch("burnt_soil", 15, .4)], under="burnt_soil", depth=4),
         cover=[cover(ASH, 7, .7, .9, .3, ["burnt_soil"], at="foot"), cover([DRY, DRY, TWIGS, BUSH], 9, .5, .45, .05, at="foot"), cover(DRY, 8, .3, .35, .02, at="edge"),
                cover(ASH, 7, .7, .8, .1, ["burnt_soil"]), cover(DRY, 9, .5, .5, .02), cover(BUSH, 16, .3, .06, .003), cover(TWIGS, 11, .3, .15, .004)],
         # A burnt wood: its conifers stand yet, one in eight of them leans.
