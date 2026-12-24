@@ -1,0 +1,278 @@
+{
+  "values": [
+    "#minecraft:fences",
+    "#minecraft:walls",
+    {
+      "id": "apoc_facility:blade_sign_books",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:blade_sign_cleaning",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:blade_sign_clinic",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:blade_sign_hotel",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:blade_sign_izakaya",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:blade_sign_pachinko",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:blade_sign_pharmacy",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:blade_sign_snack",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:shop_sign_barber",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:shop_sign_bath",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:shop_sign_books",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:shop_sign_butcher",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:shop_sign_cafe",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:shop_sign_cleaning",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:shop_sign_clothes",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:shop_sign_conbini",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:shop_sign_electric",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:shop_sign_gas",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:shop_sign_greengrocer",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:shop_sign_ironmonger",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:shop_sign_izakaya",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:shop_sign_liquor",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:shop_sign_pharmacy",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:shop_sign_ramen",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:standing_board",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:bus_stop_sign",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:road_sign",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:price_sign",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:koban_sign",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:gantry_sign_blue",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:gantry_sign_green",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:gantry_steel_truss",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:utility_pole",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:utility_pole_base",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:utility_pole_arms",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:utility_pole_transformer",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:overhead_wires",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:service_drop",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:street_lamp_head",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:signal_arm",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:traffic_light",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:level_crossing_signal",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:tv_antenna",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:torii",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:stone_lantern",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:hokora",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:choishi",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:guardrail",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:balcony_railing",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:highway_parapet",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:wire_mesh_fence",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:wire_mesh_top",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:bare_trunk",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:bare_branch",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:charred_trunk",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:charred_branch",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:town_trunk",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:town_branch",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:great_trunk_top",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:pylon_head",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:pylon_body",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:mast_head",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:kei_car",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:kei_truck",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:kei_van",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:sedan_wreck",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:bus_wreck",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:box_truck_wreck",
+      "required": false
+    }
+  ]
+}

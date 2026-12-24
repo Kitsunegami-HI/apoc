@@ -11,7 +11,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
  * {@code /apoc_mobs threat}: the threat level where the caller stands and where it comes from, the cap the players'
- * difficulty puts on it, and so the level an infected spawning here takes. Operators only.
+ * difficulty puts on it, and so the level an infected spawning here takes. {@code /apoc_mobs crows}: {@link CrowCommands}.
+ * Operators only.
  */
 @EventBusSubscriber(modid = ApocMobs.MODID)
 public final class MobsCommand {
@@ -21,6 +22,7 @@ public final class MobsCommand {
     static void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal(ApocMobs.MODID)
                 .requires(s -> s.hasPermission(2))
+                .then(CrowCommands.tree())
                 .then(Commands.literal("threat").executes(ctx -> {
                     BlockPos pos = BlockPos.containing(ctx.getSource().getPosition());
                     float t = Threat.at(ctx.getSource().getLevel(), pos);

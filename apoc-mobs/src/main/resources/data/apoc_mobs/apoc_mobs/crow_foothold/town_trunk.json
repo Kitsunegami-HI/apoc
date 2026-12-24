@@ -1,0 +1,6 @@
+{
+  "block": "apoc_facility:town_trunk",
+  "spots": [
+    {"feet": [[[8, 16, 8]]]}
+  ]
+}

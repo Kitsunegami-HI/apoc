@@ -1,0 +1,16 @@
+{
+  "values": [
+    {
+      "id": "apoc_land:mountain_shrine",
+      "required": false
+    },
+    {
+      "id": "apoc_land:jizo_bridge",
+      "required": false
+    },
+    {
+      "id": "#apoc_mobs:gametest/crows",
+      "required": false
+    }
+  ]
+}

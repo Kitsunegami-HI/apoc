@@ -1,0 +1,6 @@
+{
+  "block": "apoc_facility:guardrail",
+  "spots": [
+    {"along": "x", "feet": [[[5, 17.99, 7]]]}
+  ]
+}

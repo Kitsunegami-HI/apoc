@@ -1,0 +1,10 @@
+{
+  "block": "apoc_facility:road_sign",
+  "spots": [
+    {"when": {"kind": "stop"}, "along": "x", "feet": [[[8, 31.5, 8]]]},
+    {"when": {"kind": "speed"}, "along": "x", "feet": [[[5.5, 30.65, 8.5]]]},
+    {"when": {"kind": "no_parking"}, "along": "x", "feet": [[[8, 31.7, 8]]]},
+    {"when": {"kind": "crossing"}, "along": "x", "feet": [[[8, 31.9, 7]]]},
+    {"when": {"kind": "one_way"}, "along": "x", "feet": [[[8, 29.79, 7]]]}
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "block": "apoc_facility:signal_arm",
+  "spots": [
+    {"along": "x", "feet": [[[9, 9.11, 8]]]}
+  ]
+}

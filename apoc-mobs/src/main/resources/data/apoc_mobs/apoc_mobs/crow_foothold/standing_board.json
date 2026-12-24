@@ -1,0 +1,6 @@
+{
+  "block": "apoc_facility:standing_board",
+  "spots": [
+    {"along": "x", "feet": [[[8, 15.66, 7.5]]]}
+  ]
+}

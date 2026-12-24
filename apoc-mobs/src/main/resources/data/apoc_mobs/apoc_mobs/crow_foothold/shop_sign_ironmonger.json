@@ -1,0 +1,6 @@
+{
+  "block": "apoc_facility:shop_sign_ironmonger",
+  "spots": [
+    {"along": "x", "feet": [[[8, 15.3, 13]]]}
+  ]
+}

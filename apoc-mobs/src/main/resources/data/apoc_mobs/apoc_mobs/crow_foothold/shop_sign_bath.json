@@ -1,0 +1,8 @@
+{
+  "block": "apoc_facility:shop_sign_bath",
+  "spots": [
+    {"when": {"part": "0"}, "along": "z", "feet": [[[15, 12.65, 12]]]},
+    {"when": {"part": "1"}, "along": "x", "feet": [[[8, 15.4, 12.5]]]},
+    {"when": {"part": "2"}, "along": "z", "feet": [[[1, 12.65, 12]]]}
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "block": "apoc_facility:shop_sign_greengrocer",
+  "spots": [
+    {"along": "z", "feet": [[[8, 15.95, 12]]]}
+  ]
+}

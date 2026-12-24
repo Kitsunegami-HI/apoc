@@ -1,0 +1,6 @@
+{
+  "block": "apoc_facility:highway_parapet",
+  "spots": [
+    {"along": "x", "feet": [[[8, 21.88, 12.5]]]}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "block": "apoc_facility:shop_sign_izakaya",
+  "spots": [
+    {"when": {"part": "0"}, "along": "z", "feet": [[[7.5, 16, 11.5]]]},
+    {"when": {"part": "1"}, "feet": [[[8, 16, 11]]]},
+    {"when": {"part": "2"}, "along": "z", "feet": [[[8.5, 16, 11.5]]]}
+  ]
+}

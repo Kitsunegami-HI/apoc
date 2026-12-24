@@ -1,0 +1,8 @@
+{
+  "block": "apoc_facility:price_sign",
+  "spots": [
+    {"when": {"part": "0"}, "along": "x", "feet": [[[8, 17.23, 6]]]},
+    {"when": {"part": "1"}, "along": "x", "feet": [[[3.5, 17, 5.5]]]},
+    {"when": {"part": "2"}, "along": "x", "feet": [[[8, 14, 8]]]}
+  ]
+}
