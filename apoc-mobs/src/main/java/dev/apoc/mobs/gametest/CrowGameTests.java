@@ -219,6 +219,8 @@ public final class CrowGameTests {
         for (int i = 0; i < 6; i++) crows.add(on(h, new BlockPos(1 + 3 * i, 4, 3 + i % 2 * 8)));
         Vec3 off = h.absoluteVec(new Vec3(8.5, 1, -25));
         ResourceLocation shot = ResourceLocation.fromNamespaceAndPath("apoc_raid", "gunshot");
+        // With nobody about they might come down to the ground, but not in the rain.
+        level.setRainLevel(1);
         NoiseEvent.post(level, off, 12, ResourceLocation.fromNamespaceAndPath("apoc_raid", "break"), null);
         NoiseEvent.post(level, h.absoluteVec(new Vec3(8.5, 1, 8.5)), 32, ResourceLocation.fromNamespaceAndPath("apoc_medical", "blood"), null);
         // Heard a quarter less far than it carries.
@@ -226,6 +228,7 @@ public final class CrowGameTests {
         h.startSequence()
                 .thenIdle(30)
                 .thenExecute(() -> {
+                    level.setRainLevel(1);
                     h.assertTrue(crows.stream().allMatch(c -> c.way() == Crow.Way.PERCHED), "they fly from next to nothing");
                     NoiseEvent.post(level, off, 64, shot, null);
                 })
@@ -550,6 +553,7 @@ public final class CrowGameTests {
         for (ServerPlayer p : players) TestPlayers.leave(p);
         CrowStandIns.clear();
         h.getLevel().setDayTime(NOON);
+        h.getLevel().setRainLevel(0);
         land(h, false);
         for (int x = 0; x < 17; x++) for (int z = 0; z < 17; z++) for (int y = 9; y >= 0; y--) h.setBlock(new BlockPos(x, y, z), Blocks.AIR);
         h.succeed();
