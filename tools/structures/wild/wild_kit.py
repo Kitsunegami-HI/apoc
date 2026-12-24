@@ -23,6 +23,10 @@ there at y 1. ``Wild(w, d, top, low)`` goes from y ``low`` to ``top``; all of ``
 (minecraft:dirt) its under; below them is ``DEEP`` (minecraft:stone). A cell not written keeps the land that is there: so no
 column has a gap in it below its topmost ground (checked), and what is to be free is written as ``AIR``.
 
+**The ground is whole blocks and a step stays a step**: nothing slopes from one height to the next. A hillside is a map of ledges of different depth
+(a string of digits a row); where it drops by two or more it is rock (``crags``), where people held it a dry stone wall, and what softens it grows there.
+Only a way has stairs, set into the steps it goes over (``climb``), and ``smooth`` has it checked that one gets along it without a jump.
+
 Other mods' blocks (raid's markers and loot_container) are never in a template: ``find`` and ``marker`` note them, and they go
 into the template's own processor list. The cell itself holds air.
 """
@@ -74,8 +78,9 @@ VANILLA = {TOP, UNDER, DEEP, AIR, VOID, WATER, M + "chain", M + "candle", M + "a
 LAND = ROOT / "apoc-land/src/main/resources/data/apoc_land"
 HORIZONTAL = ("north", "east", "south", "west")
 FLIP = {"east": "west", "west": "east"}
+ROCK = F + "rough_rock"
 
-__all__ = ["F", "M", "TOP", "UNDER", "DEEP", "AIR", "VOID", "WATER", "Wild", "roll", "dice", "waves", "loot_marks", "big_cells", "HORIZONTAL", "OPP", "CW", "CCW", "DIR_VEC", "bumps", "WHOLE", "is_ground", "join"]
+__all__ = ["ROCK", "F", "M", "TOP", "UNDER", "DEEP", "AIR", "VOID", "WATER", "Wild", "roll", "dice", "waves", "loot_marks", "big_cells", "HORIZONTAL", "OPP", "CW", "CCW", "DIR_VEC", "bumps", "WHOLE", "is_ground", "join"]
 
 
 def full(name: str) -> str:
@@ -237,6 +242,7 @@ class Wild(StructureBuilder):
         self.kept: set[tuple[int, int]] = set()                         # columns where nothing is strewn: markers', and yours
         self.hung: set[tuple[int, int, int]] = set()                    # cells of big things that hang free (of the template)
         self.hollows: set[tuple[int, int]] = set()                      # columns with an empty space of their own below ground (written)
+        self.ways: list[tuple] = []                                     # ways one walks up without a jump: from and to, columns and height
 
     # The nbt_writer fills itself with nothing before it knows anything of ours.
     def fill(self, x0, y0, z0, x1, y1, z1, name, props=None, nbt=None):
@@ -312,6 +318,36 @@ class Wild(StructureBuilder):
             if is_ground(*self.get(x, y, z)[:2]):
                 return y
         raise ValueError(f"no ground at {(x, z)}")
+
+    def lower(self, x: int, z: int, most: int | None = None) -> int:
+        """By how much the ground falls from that column to the lowest one beside it; 0 if to none."""
+        y = self.floor(x, z, most)
+        return max([0, *(y - self.floor(x + dx, z + dz, most) for dx, _, dz in DIR_VEC.values() if self.inside(x + dx, z + dz))])
+
+    def crags(self, columns, most: int | None = None, least: int = 2, but=()) -> None:
+        """Where the ground falls by two or more no earth holds: there it is rock, from its top down to the foot. A step of one stays earth.
+        ``but``: tops that are somebody's work and stay."""
+        falls = {(x, z): (self.floor(x, z, most), self.lower(x, z, most)) for x, z in columns}
+        for (x, z), (y, deep) in falls.items():
+            if deep >= least and self.get(x, y, z)[0] not in but:
+                for down in range(deep):
+                    self.set(x, y - down, z, ROCK)
+
+    def climb(self, columns, name: str, most: int | None = None) -> int:
+        """A way over the steps of the land: wherever it goes up by one its upper row is a stair, set into the step as apoc-land's own ways
+        have it (Track). ``columns``: all of the way; it may step up to the north or south, west or east, but not round a corner."""
+        tops, put = {at: self.floor(*at, most) for at in columns}, 0
+        for (x, z), y in tops.items():
+            down = [way for way in HORIZONTAL if tops.get((x + DIR_VEC[way][0], z + DIR_VEC[way][2])) == y - 1]
+            assert len(down) < 2, f"the way turns on a step at {(x, z)}"
+            for way in down:
+                self.set(x, y, z, name, {"facing": OPP[way], "half": "bottom"})
+                put += 1
+        return put
+
+    def smooth(self, one: tuple[int, int, int], other: tuple[int, int, int], within=None) -> None:
+        """Between these two cells (x, y, z: where one's feet are) one is to get without a jump, by stairs and slabs, ``within`` these columns (None: anywhere); checked."""
+        self.ways.append((*((self.x(x), z, y) for x, y, z in (one, other)), None if within is None else {(self.x(x), z) for x, z in within}))
 
     def lay(self, x: int, z: int, name: str, most: int | None = None) -> None:
         """Another top block on that column."""
@@ -557,6 +593,9 @@ class Wild(StructureBuilder):
                 reach = [(x, z)] if f in self.markers else [(x + k * dx, z + k * dz) for k in range(1, near + 1) for dx, _, dz in DIR_VEC.values()]
                 if not any((cx, cz) in walked and any(abs(h - y) <= 1.3 for h in walked[(cx, cz)]) for cx, cz in reach):
                     errors.append(f"no way on foot to {f.get('block', 'the marker')} at {f['plan']}")
+            for one, other, within in self.ways:
+                if not feet.strolls(one, other, within):
+                    errors.append(f"one does not get from {one} to {other} (x, z, y) without a jump")
             stuck = {(x, z) for x, z in stuck if (x, z) not in set(pits)}
             if stuck:
                 errors.append(f"one falls in and does not get out again: {sorted(stuck)[:12]}")
@@ -645,6 +684,29 @@ class Feet:
                 if q[1] < high + self.HIGH - 1e-6 and q[4] > high + 1e-6:
                     return False
         return True
+
+    def strolls(self, one: tuple, other: tuple, within=None, up: float = .6) -> bool:
+        """Whether one gets from one column (x, z, y) to the other without ever going up by more than a step: by half blocks, for so far a stair is from its foot to its back."""
+        @lru_cache(maxsize=None)
+        def stands(i, k):
+            near = self.under(i / 2, k / 2)
+            return {q[4] for q in near if not any(o[1] < q[4] + self.HIGH - 1e-6 and o[4] > q[4] + 1e-6 for o in near)}
+        end = (2 * other[0] + 1, 2 * other[1] + 1)
+        seen = {(2 * one[0] + 1, 2 * one[1] + 1, h) for h in stands(2 * one[0] + 1, 2 * one[1] + 1) if abs(h - (one[2] - self.b.low)) <= .6}
+        todo = deque(seen)
+        while todo:
+            i, k, h = todo.popleft()
+            if (i, k) == end and abs(h - (other[2] - self.b.low)) <= .6:
+                return True
+            for dx, _, dz in DIR_VEC.values():
+                a, c = i + dx, k + dz
+                if not (0 <= a // 2 < self.b.w and 0 <= c // 2 < self.b.d) or within is not None and (a // 2, c // 2) not in within:
+                    continue
+                for n in stands(a, c):
+                    if h - 1.05 <= n <= h + up and (a, c, n) not in seen:
+                        seen.add((a, c, n))
+                        todo.append((a, c, n))
+        return False
 
     def walk(self, seeds, up: float = 1.05, down: float = 3.05) -> tuple[dict, set]:
         """(x, z) to the heights one gets to there, and the columns from which there is no way back to where one came from."""
@@ -1053,16 +1115,23 @@ class Country:
                     t = sum(t) / len(t)
                     h = max(t - near, min(t + near, h))
                 self.h[(x, z)] = round(h)
-        self.path = {}
-        for (x, z) in lead:
-            for dx in (0, 1):
-                self.path[(x + dx, z)] = 1
-        # As the game lays a lead (Track in apoc-land): it leaves at the rim's height, climbs a block in two at most, and the land beside it is brought to it.
+        # As the game lays a lead (Track in apoc-land), its middle cell by cell from the door on: three wide, it leaves at the rim's height, follows the land, and
+        # climbs only where it runs along the blocks, a block before each step and one behind; the land beside it is brought to it.
         way = {}
-        for (x, z) in self.path:
-            if (x, z) in self.h:
-                near, t = min((math.hypot(rx - x, rz - z), rh) for rx, rz, rh in rim)
-                way[(x, z)] = max(t - int(near // 2), min(t + int(near // 2), self.h[(x, z)])) if near > 4 else t
+        for line in lead:
+            y = min((math.hypot(rx - line[0][0], rz - line[0][1]), rh) for rx, rz, rh in rim)[1]
+            go = lambda i: (line[i + 1][0] - line[i][0], line[i + 1][1] - line[i][1]) if 0 <= i < len(line) - 1 else None
+            rested = 0
+            for i, (x, z) in enumerate(line):
+                along = go(i) or go(i - 1)
+                rested += 1
+                if i > 3 and rested > 1 and 0 in along and along == go(i - 1) == go(i - 2) and go(i) and (x, z) in self.h and self.h[(x, z)] != y:
+                    y, rested = y + (1 if self.h[(x, z)] > y else -1), 0
+                for k in (-1, 0, 1):
+                    for at in [(x + k * along[1], z + k * along[0])] if 0 in along else [(x + k, z + j) for j in (-1, 0, 1)]:
+                        if at in self.h:
+                            way.setdefault(at, y)
+        self.path = dict.fromkeys(way, 1)
         for (x, z), h in way.items():
             for dx in range(-3, 4):
                 for dz in range(-3, 4):
@@ -1076,6 +1145,13 @@ class Country:
             self.cells[(x, h, z)] = (F + top, {}, None)
             for y in range(h - 5, h):
                 self.cells[(x, y, z)] = (F + "town_soil", {}, None)
+        led = {at: self.h[at] for at in self.path if at in self.h}
+        for (x, z), h in led.items():               # where it climbs along the blocks its upper row is a stair (Way.steps)
+            for d in HORIZONTAL:
+                dx, _, dz = DIR_VEC[d]
+                if led.get((x + dx, z + dz)) == h - 1 and led.get((x - dx, z - dz), h) == h:
+                    self.cells[(x, h, z)] = (F + "shrine_stone_stairs", {"facing": OPP[d], "half": "bottom", "shape": "straight"}, None)
+                    break
 
     def inside(self, x, z):
         return (x, z) in self.h
@@ -1117,10 +1193,13 @@ class Country:
                     grown = Tree(self, (x, self.h[(x, z)] + 1, z), F + trunk, F + ("bare_branch" if trunk == "bare_trunk" else "town_branch"), F + leaf, shape, low, high, luck, start=False)
                     grown.stand = lambda grown=grown: _loose(self, grown)
                     grown.__init__(self, grown.foot, grown.trunk_, grown.branch, grown.leaf_, shape, low, high, luck)
+        eyes = [v["from"] for v in self.place.get("views", [])]
         for (x, z), h in self.h.items():
             at = (x, h + 1, z)
             if at in self.cells or (x, z) in self.path and roll(dice(self.seed, x, 8, z)) > .25:
                 continue
+            if any(math.hypot(ex - x - .5, ez - z - .5) < 2.4 for ex, _, ez in eyes):
+                continue                    # whoever looks does not stand with his face in a fern
             luck, sum_ = roll(dice(self.seed, x, 7, z)), 0
             for name, much in self.look["plants"]:
                 sum_ += much

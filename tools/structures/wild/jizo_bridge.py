@@ -44,7 +44,7 @@ SHOTS = {"row": {"eye": (16.5, 2.6, 13.5), "look": (13, 1.7, 7), "wide": 14, "fa
 WAY_IN = [(0, 1, 11), (19, 1, 11)]
 DRESSINGS = 3
 LOOK = "mist_wood"
-LEAD = [(x, z) for z in (10, 11, 12) for x in (*range(-18, 0, 2), *range(20, 36, 2))]
+LEAD = [[(x, 11) for x in range(-1, -30, -1)], [(x, 11) for x in range(20, 48)]]
 
 LOW, TOP_ = -5, 32
 BROOK = range(8, 11)
@@ -124,14 +124,16 @@ class Brook(Wild):
 STEPS = {9: 1, 7: 2, 5: 3, 3: 4}        # rows of the flight in the west, and the y its stairs stand at; between them a landing each
 
 
-def west(z: int) -> int:
-    return 4 if z <= 3 else 3 if z <= 5 else 2 if z <= 7 else 1 if z == 8 else 0
+# The hillside on both sides of the brook, a row for z 0 to 8; before that all is level. Ledges of different depth beside the flight in the west, where a drop of
+# two is rock, and in the east the terrace of the god's house, which people cut into the hill.
+WEST = "4444444 4444444 4444444 3444444 3333343 2333333 2122222 1122211 1111111".split()                              # x 0 to 6
+EAST = "33333333 22222223 22222223 22222222 22222222 11111111 11111111 00000000 00000000".split()                      # x 12 to 19
 
 
 def east(x: int, z: int) -> int:
     if z >= 13:
         return {11: -2, 12: -1, 13: -1}.get(x, 0) if z <= 15 else 0
-    return 0 if z >= 7 else 1 if z >= 5 else 2 if z >= 1 else 3
+    return int(EAST[z][max(x, 12) - 12]) if z < 9 else 0
 
 
 # Two stones that stand in the brook, so that it is no ditch; and where its banks have come down to it.
@@ -146,7 +148,7 @@ def height(x: int, z: int) -> int:
     if z == 0 and 7 <= x <= 12:
         return 3
     if x <= 6:
-        return 1 if x >= 5 and z == 7 else west(z)      # both rows of the cedar there stand level
+        return int(WEST[z][x]) if z < 9 else 0      # both rows of the cedar there stand level
     if x == 7:
         return {1: 0, 2: 0, 3: 2, 4: 2, 5: 1, 6: 1}.get(z, 0) if z > 0 else 3
     if x >= 11:
@@ -183,6 +185,8 @@ def ground(b: Wild) -> None:
             return ROCK
         # Where one sees it from the side it is moss that holds it.
         edge = any(0 <= x + dx < 20 and 0 <= z + dz < 18 and height(x + dx, z + dz) < y for dx, _, dz in DIR_VEC.values())
+        if edge and x < 6 and waves(b.dice ^ 33, x, z, 4) > .74:
+            return ROCK                     # or a stone comes out
         return "moss_ground" if edge or x > 11 and z < 10 or moss(x, z) > .5 else "town_soil" if moss(x, z) < .28 else TOP
 
     b.ground(lambda x, z: height(x, z), top=top, under=3)
@@ -194,6 +198,7 @@ def ground(b: Wild) -> None:
                 face = ROCK if z <= 5 or z == 17 or y < -1 else WALL
                 if x in (7, 11) and not (x == 11 and 13 <= z <= 15) or x in BROOK or z == 0 or x in (6, 12) and y > LOW + 1 and (z <= 4 or y < 0) and not (x == 12 and z >= 13):
                     b.set(x, y, z, face)
+    b.crags([(x, z) for x in (*range(0, 7), *range(12, 20)) for z in range(0, 9)], 4)
 
 
 def paths(b: Wild, n: int) -> None:
@@ -231,6 +236,8 @@ def paths(b: Wild, n: int) -> None:
         b.lay(x, 6, "flagstone_path") if x != 14 else None
     for x in range(12, 18):
         b.set(x, 0, 7, "shrine_stone")
+    b.smooth((0, 1, 11), (19, 1, 11))
+    b.smooth((3, 1, 10), (3, 5, 0), [(x, z) for x in (2, 3, 4) for z in range(11)])
 
 
 # ---------------------------------------------------------------- the rest
@@ -306,6 +313,8 @@ def build(n: int) -> Wild:
     b.great(3, 1, 14, bodies=3, crown=9, own=1, facing="south")
     for x, z, run, facing in ((4, 12, "straight", "south"), (4, 11, "fork", "south"), (3, 11, "tip", "east"), (5, 11, "bend", "west"), (5, 10, "tip", "south")):
         b.set(x, 1, z, "tree_root", {"facing": facing, "run": run})
+    for x, y, z in ((6, 1, 9), (17, 3, 3)):         # of two others, over the edge they stand on
+        b.set(x, y, z, "tree_root", {"facing": "north", "run": "tip"})
     for k, (x, z, high) in enumerate(((5, 7, 19), (17, 14, 20), (17, 1, 18))):
         b.pillar(x, z, b.floor(x, z) + 1, high, own=20 + k)
 

@@ -54,8 +54,8 @@ WAY_IN = [(13, 1, 43)]
 DRESSINGS = 3
 LOOK = "cedar_hills"
 # The way there, for the pictures (Track.lead makes it in the game), and what stands beside it.
-LEAD = [(13, 44), (13, 45), (13, 46), (13, 47), (14, 48), (14, 49), (15, 50), (16, 51), (17, 52), (18, 53), (19, 54), (19, 55), (20, 56), (21, 57), (22, 58), (23, 59), (24, 60), (25, 61), (26, 62)]
-OUTSIDE = [("choishi[facing=west,says=one]", 17, None, 50), ("fern[variant=1]", 18, None, 51), ("fern[variant=0]", 22, None, 52), ("fern[variant=2]", 15, None, 52), ("fern[variant=3]", 13, None, 50)]
+LEAD = [[(13, 44), (13, 45), (13, 46), (13, 47), (14, 48), (14, 49), (15, 50), (16, 51), (17, 52), (18, 53), (19, 54), (19, 55), (20, 56), (21, 57), (22, 58), (23, 59), (24, 60), (25, 61), (26, 62)]]
+OUTSIDE = [("choishi[facing=west,says=one]", 17, None, 50), ("fern[variant=1]", 18, None, 51), ("fern[variant=0]", 23, None, 49), ("fern[variant=2]", 15, None, 52), ("fern[variant=3]", 13, None, 50)]
 
 FLOOR = 11      # the hall's
 EAVES = 16      # where its roof begins
@@ -71,25 +71,98 @@ def flight(z: int) -> float | None:
     return None
 
 
-def slope(z: int) -> int:
-    """The y of the ground beside the steps. The terrace is held by a wall two high; under it the bank falls one in three."""
+# The hillside from the wall of the terrace down to the gate: the y of the ground, a row of each side for z 18 to 38. No row of it runs through from
+# side to side: broad ledges, narrow ones, and here and there a drop of two, which is rock ({@link Wild#crags}). At the outermost columns it goes down by one at
+# a time, or the land could not meet it. On the west the trunk lies in a bed of its own (3 and 4), on the east the path comes up. z 30 to 32 is the landing,
+# cut out of the hill as far as its walls go.
+WEST = """
+    8888887777
+    8888877777
+    8878877777
+    7778877777
+    7768875556
+    6667755556
+    6666655555
+    6666655555
+    5446655555
+    5446655455
+    4455554444
+    4444444444
+    4334433333
+    3334433333
+    3334433333
+    3333322222
+    2333222222
+    2211112222
+    1111111111
+    1111111100
+    1000000000""".split()                   # x 0 to 9
+EAST = """
+    77777777888
+    77777777888
+    77777767778
+    67777757777
+    66777555777
+    66555555667
+    65555555666
+    55555555556
+    55555555556
+    55455554555
+    44444444445
+    44444444444
+    33333444444
+    33333333344
+    33333333333
+    22333333333
+    22223333322
+    22221112222
+    22211111111
+    12211111111
+    11100000001""".split()                  # x 17 to 27
+# The path up behind the trees on the east: which columns of each row. It comes out beside the storehouse.
+PATH = {**{z: (25, 26) for z in range(16, 29)}, 29: (24, 25, 26), 30: (24, 25), 31: (22, 23, 24, 25), 32: (21, 22), 33: (19, 20, 21, 22), 34: (19, 20), 35: (18, 19, 20),
+        36: (18, 19), 37: (18, 19), 38: (18, 19), 39: (18, 19), 40: (17, 18, 19)}
+
+
+def ground_at(b: Wild, x: int, z: int, mirror: bool = False) -> int:
+    """The y of the ground beside the steps; ``mirror``: its two sides changed, but for the steps."""
     if z <= 17:
         return 9
-    if z <= 32:
-        return max(3, 7 - (z - 19) // 3) if z > 19 else 7
-    return max(0, 3 - (z - 32) // 2)
+    if z > 38 or 11 <= x <= 15:
+        return 0 if z > 38 else 3 if 30 <= z <= 32 else max(0, int(flight(z)) - 1)
+    if mirror:
+        x = b.w - 1 - x
+    return int(WEST[z - 18][min(x, 9)] if x < 14 else EAST[z - 18][max(x, 17) - 17])
 
 
-def ground_at(b: Wild, x: int, z: int) -> int:
-    h = slope(z)
-    # Towards both sides the wall runs out into the hill, so that the land can meet it.
-    edge = min(x, b.w - 1 - x)
-    if 18 <= z <= 22 and edge <= 2:
-        h = max(h, {18: 8, 19: 8, 20: 8 if edge < 1 else 7, 21: 7, 22: 7 if edge < 1 else 6}[z])
-    # Hummocks, a block at most, where nothing has to be level.
-    if 23 <= z <= 29 and (3 <= x <= 8 or 18 <= x <= 23) and waves(b.dice ^ 40, x, z, 5) > .74:
-        h += 1
-    return h
+def hillside(b: Wild, other: float | None) -> None:
+    """What the ledges are held by: stone laid dry where people cut the landing out of the hill and filled it up before, rock where it is steep, roots
+    where a tree stands over an edge; and the path in the east, with steps of field stones set into it."""
+    for x in (5, 6, 7, 8, 9, 17, 18, 19, 20, 21, 22):
+        for z, h in ((29, 4), (32, 3)):
+            if b.floor(x, z, 11) == h == b.floor(x, z + 1, 11) + 1 and b.free(x, h + 1, z):
+                b.set(x, h, z, "dry_stone_wall")
+    b.crags([(x, z) for x in range(b.w) for z in range(18, 39) if not 10 <= x <= 16], 11, but=(F + "dry_stone_wall", F + "flagstone_path"))
+    with b.flipped(other):
+        way = [(x, z) for z, row in PATH.items() for x in row]
+        for x in PATH[17]:                      # through the wall
+            b.set(x, 9, 17, AIR)
+            b.set(x, 8, 17, "town_soil")
+        for x, z in way:
+            b.lay(x, z, "town_soil", 11)
+        b.climb(way, "dry_stone_wall_stairs", 11)
+        b.smooth((18, 1, 40), (25, 10, 16), way)
+    b.smooth((13, 1, 43), (13, 10, 13), [(x, z) for x in range(11, 16) for z in range(b.d)])
+
+
+def roots(b: Wild, other: float | None) -> None:
+    """Where one of the old trees stands over an edge its roots go over it."""
+    with b.flipped(other):
+        for x, z, facing, run in ((8, 21, "north", "straight"), (6, 20, "east", "straight"), (7, 27, "north", "tip"), (22, 20, "west", "straight"), (23, 20, "west", "tip"),
+                                  (22, 28, "north", "tip"), (20, 27, "east", "straight"), (19, 27, "east", "tip")):
+            y = b.floor(x, z, 11) + 1
+            assert b.free(x, y, z), f"a root at {(x, y, z)}: {b.get(x, y, z)[0]} is there"
+            b.set(x, y, z, "tree_root", {"facing": facing, "run": run})
 
 
 # ---------------------------------------------------------------- what the parts are of
@@ -319,7 +392,7 @@ def felled(b: Wild) -> None:
                 b.set(x, up, z, AIR)
     for x in (3, 4):                                                # where it lay before it slid
         level(x, 14, 8)
-    for x, z, h in ((2, 17, 8), (5, 17, 7), (5, 16, 8), (5, 18, 8), (2, 18, 8), (2, 19, 8), (5, 19, 7), (3, 23, 7), (4, 23, 7), (2, 28, 5), (5, 28, 5), (5, 29, 5)):     # the wall gave way; earth it pushed up
+    for x, z, h in ((2, 17, 8), (5, 17, 7), (5, 16, 8), (5, 18, 8), (2, 18, 8), (2, 19, 8), (5, 19, 7), (3, 23, 7), (4, 23, 7), (2, 28, 5), (5, 28, 5)):     # the wall gave way; earth it pushed up
         level(x, z, h)
     for first, y, kinds in TRUNK:
         for k, kind in enumerate(kinds):
@@ -342,6 +415,7 @@ def strips(b: Wild, other: float | None) -> None:
 
 def growth(b: Wild, n: int) -> None:
     """Thirty years: moss on what is level, fern in the corners, leaves where nobody sweeps."""
+    way = {(b.w - 1 - x if n == 1 else x, z) for z, row in PATH.items() for x in row}
     clear = {(17, 37), (9, 31), (18, 30), (19, 30), (10, 15), (16, 15), (19, 41), (20, 42), (19, 43), (17, 42), (5, 42), (5, 43)}
     # Beside the foot of the trunk, which has the rope: one is to see it from the terrace. And before the rack of wishes, which one reads from the stump.
     clear |= {(27 - x if n == 1 else x, z) for x, z in [*((x, z) for x in (2, 5, 6) for z in range(14, 20)), *((x, z) for x in range(2, 8) for z in (8, 9))]}
@@ -359,6 +433,10 @@ def growth(b: Wild, n: int) -> None:
             if clean or 8 <= x <= 18 and z <= 10 or (x, z) == (21, 12):
                 continue
             beside = sum(1 for dx, _, dz in DIR_VEC.values() if b.inside(x + dx, z + dz) and collides(b, x + dx, y + 1, z + dz))
+            if (x, z) in way:                       # trodden: nothing high on it, or one would not see it
+                if luck < .3:
+                    b.strew("leaf_litter" if luck < .2 else "moss_carpet_patch", x, z)
+                continue
             if under in stone:
                 # It lies to the very edge of what is swept, thin elsewhere.
                 much = 1 if 11 <= x <= 15 and 12 <= z <= 30 else .3
@@ -389,11 +467,23 @@ def build(n: int) -> Wild:
     b = Wild(28, 44, 32, -1, dice=1207 + 31 * n)
     other = 13.5 if n == 1 else None      # stump and storehouse change sides
 
-    b.ground(lambda x, z: ground_at(b, x, z), top=lambda x, z, y: "moss_ground" if waves(b.dice ^ 7, x, z, 6) > (.46 if z < 18 else .5) else "town_soil")
+    high = lambda x, z: ground_at(b, x, z, n == 1)
+
+    def top(x, z, y):
+        moss = waves(b.dice ^ 7, x, z, 6)
+        if z < 18:
+            return "moss_ground" if moss > .46 else "town_soil"
+        # Where it falls off it is moss that holds it and hangs over, or a stone comes out; bare earth here and there. Towards the sides it is the land's own.
+        if any(b.inside(x + dx, z + dz) and high(x + dx, z + dz) < y for dx, _, dz in DIR_VEC.values()):
+            stone = waves(b.dice ^ 33, x, z, 4)
+            return ROCK if stone > .72 and 1 <= x <= b.w - 2 else "town_soil" if stone < .14 else "moss_ground"
+        return TOP if min(x, b.w - 1 - x) < 2 + 2 * b.roll(x, z, 6) else "moss_ground" if moss > .5 else "town_soil"
+
+    b.ground(high, top=top)
     # The terrace, and the wall that holds it.
     for x in range(28):
         for y in range(6, 10):
-            if y > ground_at(b, x, 18) - 2:
+            if y > high(x, 18) - 2:
                 b.set(x, y, 17, "dry_stone_wall")
     # The way: flagstones before and under the gate, on the landing, over the terrace.
     for z in [*range(39, 44), 30, 31, 32]:
@@ -411,16 +501,7 @@ def build(n: int) -> Wild:
     steps(b)
     with b.flipped(other):
         felled(b)
-        # A path up behind the trees comes out beside the storehouse.
-        for z in range(18, 41):
-            x = 25 if z < 29 else 24 if z < 31 else 22 if z < 33 else 20 if z < 35 else 19
-            for k in range(3 if z in (29, 31, 33, 35) else 1):
-                b.lay(x + k, z, "town_soil")
-        for x in (17, 18, 19):
-            b.lay(x, 40, "town_soil")
-        for x in (25, 26):
-            b.set(x, 9, 17, AIR)
-            b.set(x, 8, 17, "town_soil")
+    hillside(b, other)
 
     hall(b, n == 2)
     with b.flipped(other):
@@ -429,10 +510,9 @@ def build(n: int) -> Wild:
 
     # Gate and stones
     b.thing("torii", 10, 1, 40, "south", make="red")
-    for x, z, y, facing, whole in ((10, 15, 10, "south", True), (16, 15, 10, "south", n != 2), (17, 37, 2, "south", True), (9, 31, 4, "east", n != 1), (18, 29, slope(29) + 1, "south", False)):
+    for x, z, y, facing, whole in ((10, 15, 10, "south", True), (16, 15, 10, "south", n != 2), (17, 37, 2, "south", True), (9, 31, 4, "east", n != 1)):
         y = b.floor(x, z, 12) + 1
         b.thing("stone_lantern", x, y, z, facing, over=not b.free(x, y, z), condition="whole" if whole else "broken")
-    b.set(18, b.floor(18, 29, 12) + 1, 29, AIR), b.set(18, b.floor(18, 29, 12) + 2, 29, AIR)
     with b.flipped(None):
         b.thing("stone_lantern", 18, b.floor(18, 30, 12) + 1, 30, "south", over=True, condition="broken")
         y = b.floor(20, 30, 12) + 1
@@ -445,9 +525,10 @@ def build(n: int) -> Wild:
     # In front, near the eye: a tree that fell since, and what the frost broke off the lowest curb
     b.thing("great_log", 23, 1, 42, "east", over=True, kind="mossy")
     b.thing("stone_lantern_fallen", 19, 1, 41, "west", over=True)
-    for x, z, size in ((8, 39, "large"), (7, 40, "medium"), (18, 40, "medium"), (8, 41, "small"), (17, 39, "small")):
+    for x, z, size in ((8, 39, "large"), (7, 40, "medium"), (8, 41, "small"), (17, 39, "small")) if n != 1 else ((18, 39, "large"), (19, 40, "medium"), (18, 41, "small")):
         b.set(x, 1, z, "stone_rubble", {"size": size, "facing": HORIZONTAL[(x + z) % 4]})
-    b.thing("boulder", 5, b.floor(6, 34, 12) + 1, 33, "south", over=True, make="mossy")
+    with b.flipped(other):
+        b.thing("boulder", 5, b.floor(6, 34, 12) + 1, 33, "south", over=True, make="mossy")
 
     # Four drums in a square: every night a fire in each
     with b.flipped(None):
@@ -486,6 +567,7 @@ def build(n: int) -> Wild:
                 continue        # on the other side it would stand before the hall
             assert b.tree(x, b.floor(x, z, 12) + 1, z, "cedar", 9, 17, own=40 + k), f"no room for the tree at {(x, z)}"
     strips(b, other)
+    roots(b, other)
     growth(b, n)
 
     return b
