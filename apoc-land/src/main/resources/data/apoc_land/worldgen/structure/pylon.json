@@ -1,0 +1,12 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "apoc_land:land"
+    }
+  ],
+  "type": "apoc_land:pylon",
+  "biomes": "#minecraft:is_overworld",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

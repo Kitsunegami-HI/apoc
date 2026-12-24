@@ -1,0 +1,14 @@
+{
+  "across": [
+    {
+      "block": {
+        "Name": "apoc_facility:flagstone_path"
+      },
+      "half": 1
+    }
+  ],
+  "steps": {
+    "Name": "apoc_facility:shrine_stone_stairs"
+  },
+  "worn": 0.45
+}

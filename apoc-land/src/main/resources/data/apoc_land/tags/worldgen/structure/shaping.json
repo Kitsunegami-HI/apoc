@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "apoc_facility:mega_mall",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:mega_mall_desert",
+      "required": false
+    }
+  ]
+}

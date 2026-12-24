@@ -5,6 +5,8 @@ import com.mojang.logging.LogUtils;
 import dev.apoc.land.ApocLand;
 import dev.apoc.land.look.LandAir;
 import dev.apoc.land.look.Look;
+import dev.apoc.land.place.Plan;
+import dev.apoc.land.place.Rims;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -19,6 +21,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -64,7 +67,7 @@ public final class MadeLandGameTests {
     /** Plants of two blocks, one on the other. */
     private static final Set<Block> TALL = Set.of(ours("silver_grass"), ours("tall_dry_grass"), ours("dead_reeds"));
     private static final Set<Block> LEAVES = Set.of(ours("town_leaves"), ours("town_leaves_pine"), ours("town_leaves_withered"));
-    private static final Set<Block> PLANTS = Stream.concat(TALL.stream(), Stream.of("weeds", "shrub", "leaf_litter", "moss_carpet_patch", "dry_grass", "dry_bush", "twigs", "ash_cover").map(MadeLandGameTests::ours)).collect(Collectors.toUnmodifiableSet());
+    private static final Set<Block> PLANTS = Stream.concat(TALL.stream(), Stream.of("weeds", "shrub", "leaf_litter", "moss_carpet_patch", "dry_grass", "dry_bush", "twigs", "ash_cover", "fern").map(MadeLandGameTests::ours)).collect(Collectors.toUnmodifiableSet());
     /** What the game has on top of its own land. */
     private static final Set<Block> GAMES = Set.of(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.PODZOL, Blocks.MYCELIUM, Blocks.SAND, Blocks.RED_SAND, Blocks.SANDSTONE, Blocks.RED_SANDSTONE);
     private static final TagKey<Block> GROUND = TagKey.create(Registries.BLOCK, ApocLand.id("ground"));
@@ -137,7 +140,7 @@ public final class MadeLandGameTests {
                 if (!PLANTS.contains(state.getBlock())) continue;
                 planted = true;
                 BlockState under = level.getBlockState(at.below());
-                if (!under.isFaceSturdy(level, at.below(), net.minecraft.core.Direction.UP) && !(TALL.contains(state.getBlock()) && under.is(state.getBlock()))) all.floating.add(at.immutable());
+                if (!under.isFaceSturdy(level, at.below(), Direction.UP) && !(TALL.contains(state.getBlock()) && under.is(state.getBlock()))) all.floating.add(at.immutable());
             }
             if (!state.getFluidState().isEmpty()) continue;
             all.columns++;
@@ -150,12 +153,14 @@ public final class MadeLandGameTests {
         }
         for (Set<BlockPos> tree : trees(level, wood)) {
             all.trees++;
-            if (tree.stream().noneMatch(p -> !wood(level.getBlockState(p.below())) && level.getBlockState(p.below()).isFaceSturdy(level, p.below(), net.minecraft.core.Direction.UP) && !LEAVES.contains(level.getBlockState(p.below()).getBlock()))) all.loose++;
+            if (tree.stream().noneMatch(p -> !wood(level.getBlockState(p.below())) && level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP) && !LEAVES.contains(level.getBlockState(p.below()).getBlock()))) all.loose++;
         }
         return all;
     }
 
+    /** Whether all round is of that look, and no place of the wild takes the ground there or has it shaped. */
     private static boolean within(ServerLevel level, Look look, int x, int z) {
+        if (!Plan.of(level).near(new BoundingBox(x, 0, z, x, 0, z), Rims.BANK).isEmpty()) return false;
         for (int dx = -BLEND; dx <= BLEND; dx += 4) for (int dz = -BLEND; dz <= BLEND; dz += 4) if (!look.biomes().contains(TestLand.biome(level, x + dx, z + dz))) return false;
         return true;
     }
@@ -183,7 +188,7 @@ public final class MadeLandGameTests {
 
     /**
      * A wood made from one end and from the other is the same wood, over the edges of its chunks too: no block of a tree is
-     * another one. Of what grows below them a few are, where the game has put its mushrooms and its lumps of dirt.
+     * another one. Of what lies and grows below them a few are, where the game has put its mushrooms, its lumps of dirt and its lakes of lava.
      */
     @GameTest(template = EMPTY, timeoutTicks = 6000)
     public static void theSameLandWhicheverChunkIsFirst(GameTestHelper h) {
@@ -221,6 +226,57 @@ public final class MadeLandGameTests {
 
     private static boolean our(BlockState state) {
         return wood(state) || LEAVES.contains(state.getBlock()) || PLANTS.contains(state.getBlock()) || BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace().equals("apoc_facility");
+    }
+
+    /**
+     * The land is whole blocks, and a hillside of them is no staircase: fern grows at the foot of its steps and nowhere else, more
+     * lies there and on their edges than on the level; and where it is steep rock shows in one or two edges of ten, and moss hangs over others.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    public static void theStepsOfAHillsideAreOvergrown(GameTestHelper h) {
+        ServerLevel level = TestLand.level(h.getLevel().getServer(), TestLand.ONE);
+        Look look = TestLand.look(level, "cedar_hills");
+        ChunkPos middle = TestLand.nearest(level, look.biomes()::contains, 64).orElseThrow();
+        make(level, middle, 4);
+        Block fern = ours("fern"), rock = ours("rough_rock"), moss = ours("moss_ground");
+        int ferns = 0, steep = 0, rocks = 0, mossy = 0;
+        int[] foot = new int[2], edge = new int[2], flat = new int[2];
+        List<BlockPos> wrong = new ArrayList<>();
+        for (BlockPos p : BlockPos.betweenClosed(new ChunkPos(middle.x - 3, middle.z - 3).getBlockAt(0, 0, 0), new ChunkPos(middle.x + 3, middle.z + 3).getBlockAt(15, 0, 15))) {
+            BlockPos at = top(level, p.getX(), p.getZ());
+            BlockState ground = level.getBlockState(at), over = level.getBlockState(at.above());
+            if (!within(level, look, p.getX(), p.getZ()) || !ground.is(GROUND) || !over.getFluidState().isEmpty()) continue;
+            if (!ground.isCollisionShapeFullBlock(level, at)) wrong.add(at);
+            int higher = 0, lower = 0;
+            for (Direction way : Direction.Plane.HORIZONTAL) {
+                int beside = top(level, at.getX() + way.getStepX(), at.getZ() + way.getStepZ()).getY();
+                if (beside > at.getY()) higher++;
+                if (beside < at.getY()) lower++;
+            }
+            if (over.is(fern)) {
+                ferns++;
+                if (higher == 0) wrong.add(at);
+            }
+            if (!wood(over)) count(higher > 0 ? foot : lower > 0 ? edge : flat, PLANTS.contains(over.getBlock()));
+            boolean falls = Math.max(Math.abs(top(level, at.getX() + 3, at.getZ()).getY() - top(level, at.getX() - 3, at.getZ()).getY()), Math.abs(top(level, at.getX(), at.getZ() + 3).getY() - top(level, at.getX(), at.getZ() - 3).getY())) >= 3;
+            if (lower > 0 && falls) {
+                steep++;
+                if (ground.is(rock)) rocks++;
+                if (ground.is(moss)) mossy++;
+            } else if (ground.is(rock) || ground.is(moss)) wrong.add(at);
+        }
+        LOG.info("steps of cedar_hills: {} ferns; plants on {}% of the feet, {}% of the edges, {}% of the level ground; of {} steep edges {} are rock and {} moss; wrong at {}", ferns, 100 * foot[1] / foot[0], 100 * edge[1] / edge[0], 100 * flat[1] / flat[0], steep, rocks, mossy, few(wrong));
+        h.assertTrue(wrong.isEmpty(), "fern on the level, rock or moss in it, or ground that is no whole block at " + few(wrong));
+        h.assertTrue(ferns > 40 && foot[1] * 1.2 / foot[0] > 1.5 * flat[1] / flat[0], ferns + " ferns, " + foot[1] + " of " + foot[0] + " feet of steps overgrown, of the level ground " + flat[1] + " of " + flat[0]);
+        h.assertTrue(rocks * 20 > steep && rocks * 4 < steep && mossy * 20 > steep, "of " + steep + " steep edges " + rocks + " are rock and " + mossy + " moss");
+        h.succeed();
+    }
+
+    /** The highest block of the ground, under trees and plants. */
+    private static BlockPos top(ServerLevel level, int x, int z) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z) - 1, z);
+        while (wood(level.getBlockState(at)) || LEAVES.contains(level.getBlockState(at).getBlock()) || !level.getBlockState(at).blocksMotion()) at.move(0, -1, 0);
+        return at.immutable();
     }
 
     /** On the cracked flats reeds stand by water, there are some, and none on dry mud away from it. */

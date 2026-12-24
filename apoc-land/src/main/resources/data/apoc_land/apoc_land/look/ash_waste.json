@@ -9,6 +9,22 @@
         "block": {
           "Name": "apoc_facility:burnt_soil"
         },
+        "patch": 10,
+        "chance": 1,
+        "where": "steep"
+      },
+      {
+        "block": {
+          "Name": "apoc_facility:burnt_soil"
+        },
+        "patch": 4,
+        "chance": 0.6,
+        "where": "steep"
+      },
+      {
+        "block": {
+          "Name": "apoc_facility:burnt_soil"
+        },
         "patch": 15,
         "chance": 0.4
       }
@@ -19,6 +35,72 @@
     "depth": 4
   },
   "cover": [
+    {
+      "things": [
+        {
+          "block": "apoc_facility:ash_cover",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 7,
+      "chance": 0.7,
+      "fill": 0.9,
+      "rest": 0.3,
+      "on": [
+        "apoc_facility:burnt_soil"
+      ],
+      "at": "foot"
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:dry_grass",
+          "any": [
+            "facing"
+          ]
+        },
+        {
+          "block": "apoc_facility:dry_grass",
+          "any": [
+            "facing"
+          ]
+        },
+        {
+          "block": "apoc_facility:twigs",
+          "any": [
+            "facing"
+          ]
+        },
+        {
+          "block": "apoc_facility:dry_bush",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 9,
+      "chance": 0.5,
+      "fill": 0.45,
+      "rest": 0.05,
+      "at": "foot"
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:dry_grass",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 8,
+      "chance": 0.3,
+      "fill": 0.35,
+      "rest": 0.02,
+      "at": "edge"
+    },
     {
       "things": [
         {

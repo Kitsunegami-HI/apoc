@@ -1,0 +1,11 @@
+{
+  "across": [
+    {
+      "block": {
+        "Name": "apoc_facility:town_soil"
+      },
+      "half": 1
+    }
+  ],
+  "worn": 0.5
+}

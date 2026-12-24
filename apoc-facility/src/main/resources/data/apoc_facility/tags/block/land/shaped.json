@@ -16,6 +16,7 @@
     },
     "apoc_facility:flagstone_path",
     "apoc_facility:moss_ground",
-    "apoc_facility:slip_earth"
+    "apoc_facility:slip_earth",
+    "apoc_facility:rough_rock"
   ]
 }

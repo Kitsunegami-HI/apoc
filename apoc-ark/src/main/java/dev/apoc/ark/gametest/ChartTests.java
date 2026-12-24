@@ -623,7 +623,8 @@ public final class ChartTests {
 
     /**
      * Structures are noted as the chunks they start in load, the middle of where each stands; those underground
-     * ({@code #apoc_ark:not_charted}, a mineshaft here) are not. The chart shows them only in a region surveyed.
+     * ({@code #apoc_ark:not_charted}, a mineshaft here) are not, nor small ones ({@code unmarked}, an igloo), and of some
+     * ({@code unnamed}, a swamp hut) only that something is there. The chart shows them only in a region surveyed.
      */
     @GameTest(template = ROOM)
     public static void structuresAreNotedAsTheirChunksLoad(GameTestHelper h) {
@@ -633,15 +634,19 @@ public final class ChartTests {
         Map<Structure, StructureStart> had = Map.copyOf(loaded.getAllStarts());
         Structure village = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getOrThrow(BuiltinStructures.VILLAGE_PLAINS);
         Structure mineshaft = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getOrThrow(BuiltinStructures.MINESHAFT);
+        Structure igloo = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getOrThrow(BuiltinStructures.IGLOO), hut = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getOrThrow(BuiltinStructures.SWAMP_HUT);
         DesertPyramidPiece piece = new DesertPyramidPiece(RandomSource.create(1), chunk.getMinBlockX(), chunk.getMinBlockZ());
         try {
             loaded.setStartForStructure(village, new StructureStart(village, chunk, 0, new PiecesContainer(List.of(piece))));
             loaded.setStartForStructure(mineshaft, new StructureStart(mineshaft, chunk, 0, new PiecesContainer(List.of(piece))));
+            for (Structure s : List.of(igloo, hut)) loaded.setStartForStructure(s, new StructureStart(s, chunk, 0, new PiecesContainer(List.of(piece))));
             ChartStructures.loaded(level, loaded);
             List<ChartStructures.Mark> marks = ChartStructures.of(level).in(RegionPos.of(chunk));
             int x = (piece.getBoundingBox().minX() + piece.getBoundingBox().maxX()) / 2, z = (piece.getBoundingBox().minZ() + piece.getBoundingBox().maxZ()) / 2;
             h.assertTrue(marks.contains(new ChartStructures.Mark(BuiltinStructures.VILLAGE_PLAINS.location(), x, z)), "the village is not noted: " + marks);
             h.assertFalse(marks.stream().anyMatch(m -> m.structure().equals(BuiltinStructures.MINESHAFT.location())), "the mineshaft is noted: " + marks);
+            h.assertFalse(marks.stream().anyMatch(m -> m.structure().equals(BuiltinStructures.IGLOO.location()) || m.structure().equals(BuiltinStructures.SWAMP_HUT.location())), "the igloo is noted, or the hut by its name: " + marks);
+            h.assertTrue(marks.contains(new ChartStructures.Mark(ChartStructures.SOMETHING, x, z)), "nothing is noted where the hut is: " + marks);
             LOG.info("GameTest: structures noted in region {}: {}", RegionPos.of(chunk), marks);
         } finally {
             // Loaded again with none: what was noted there goes.

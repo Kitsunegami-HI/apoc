@@ -9,6 +9,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
@@ -21,9 +22,11 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  */
 public final class GroundFeature extends Feature<NoneFeatureConfiguration> {
     /** What of the game's own is replaced. */
-    static final TagKey<Block> EARTH = TagKey.create(Registries.BLOCK, ApocLand.id("earth"));
+    public static final TagKey<Block> EARTH = TagKey.create(Registries.BLOCK, ApocLand.id("earth"));
     /** How far down a slope or a cliff what shows is seen to. */
     private static final int MOST = 128;
+    /** It is steep where the land falls three blocks from three on this side to three on the other. */
+    private static final int ASIDE = 3, FALL = 3;
 
     public GroundFeature() {
         super(NoneFeatureConfiguration.CODEC);
@@ -39,7 +42,9 @@ public final class GroundFeature extends Feature<NoneFeatureConfiguration> {
         boolean any = false;
         for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
             int top = top(level, x, z);
-            if (!level.getBlockState(at.set(x, top, z)).is(EARTH) || !level.getFluidState(at.set(x, top + 1, z)).isEmpty()) continue;
+            BlockState on = level.getBlockState(at.set(x, top, z));
+            // Bare dirt is a lump the next chunk has put into the rock here, if that was made before: it is seen to in the end, as those that come later are.
+            if (!on.is(EARTH) || on.is(Blocks.DIRT) || !level.getFluidState(at.set(x, top + 1, z)).isEmpty()) continue;
             Look look = here.at(x, top, z);
             if (look == null) continue;
             Look.Ground ground = look.ground();
@@ -50,28 +55,52 @@ public final class GroundFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** Makes a column of the game's earth, from {@code top} down to {@code lowest}, one of this ground. */
-    static void lay(WorldGenLevel level, Look.Ground ground, BlockPos.MutableBlockPos at, int x, int top, int z, int lowest) {
-        level.setBlock(at.set(x, top, z), top(ground, level.getSeed(), x, z), Block.UPDATE_CLIENTS);
-        for (int y = top - 1; y >= Math.max(lowest, top - MOST); y--) if (level.getBlockState(at.set(x, y, z)).is(EARTH)) level.setBlock(at, ground.under(), Block.UPDATE_CLIENTS);
+    public static void lay(WorldGenLevel level, Look.Ground ground, BlockPos.MutableBlockPos at, int x, int top, int z, int lowest) {
+        lay(level, ground, at, x, top, z, lowest, true);
     }
 
-    private static BlockState top(Look.Ground ground, long seed, int x, int z) {
-        if (ground.paths().isPresent()) {
-            Look.Paths p = ground.paths().get();
-            // Trodden bare in the middle, half grown over at its sides.
-            if (Patches.path(seed + 97, x, z, p.apart()) < p.wide() * (0.35f + 0.3f * Patches.roll(Patches.dice(seed + 98, x, 9, z), 0))) return p.block();
-        }
-        for (int i = 0; i < ground.patches().size(); i++) {
+    /** Likewise in a building's yard: whoever made that level left nothing of a steep slope there. */
+    public static void yard(WorldGenLevel level, Look.Ground ground, BlockPos.MutableBlockPos at, int x, int top, int z) {
+        lay(level, ground, at, x, top, z, top - ground.depth(), false);
+    }
+
+    private static void lay(WorldGenLevel level, Look.Ground ground, BlockPos.MutableBlockPos at, int x, int top, int z, int lowest, boolean open) {
+        long seed = level.getSeed();
+        BlockState on = ground.top(), under = ground.under();
+        // A path is trodden bare in the middle, half grown over at its sides.
+        Look.Paths path = ground.paths().orElse(null);
+        if (path != null && path(path, seed, x, z) < path.wide() * (0.35f + 0.3f * Patches.roll(Patches.dice(seed + 98, x, 9, z), 0))) on = path.block();
+        else for (int i = 0; i < ground.patches().size(); i++) {
             Look.Patch p = ground.patches().get(i);
-            float thick = Patches.across(seed + 101 + i, x, z, p.patch(), p.chance());
+            boolean steep = p.where() == Look.Lie.STEEP;
             // Whole in the middle, crumbling at the edge.
-            if (thick > 0 && Patches.roll(Patches.dice(seed + i, x, 9, z), 0) < thick * 3) return p.block();
+            if (Patches.roll(Patches.dice(seed + i, x, 9, z), 0) >= 3 * Patches.across(seed + 101 + i, x, z, p.patch(), p.chance()) || steep && !(open && steep(level, x, z))) continue;
+            on = p.block();
+            if (steep) under = on;
+            break;
         }
-        return ground.top();
+        level.setBlock(at.set(x, top, z), on, Block.UPDATE_CLIENTS);
+        for (int y = top - 1; y >= Math.max(lowest, top - MOST); y--) if (level.getBlockState(at.set(x, y, z)).is(EARTH)) level.setBlock(at, under, Block.UPDATE_CLIENTS);
+    }
+
+    /** Whether a column stands on the edge of a step where it is steep, by the heights the game keeps from before anything was built: they are the same whichever chunk is first. */
+    private static boolean steep(WorldGenLevel level, int x, int z) {
+        int y = height(level, x, z);
+        return (height(level, x + 1, z) < y || height(level, x - 1, z) < y || height(level, x, z + 1) < y || height(level, x, z - 1) < y)
+                && Math.max(Math.abs(height(level, x + ASIDE, z) - height(level, x - ASIDE, z)), Math.abs(height(level, x, z + ASIDE) - height(level, x, z - ASIDE))) >= FALL;
+    }
+
+    private static int height(WorldGenLevel level, int x, int z) {
+        return level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z);
+    }
+
+    /** How far it is to the middle of the nearest of these paths, about. */
+    public static float path(Look.Paths paths, long seed, int x, int z) {
+        return Patches.path(seed + 97, x, z, paths.apart());
     }
 
     /** The highest block of the ground, be it under water. Where a hill was cut off since, as for a town next to it, the height the game keeps is still the hill's. */
-    static int top(WorldGenLevel level, int x, int z) {
+    public static int top(WorldGenLevel level, int x, int z) {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1, z);
         while (at.getY() > level.getMinBuildHeight() && !level.getBlockState(at).blocksMotion()) at.move(Direction.DOWN);
         return at.getY();

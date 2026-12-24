@@ -1,0 +1,8 @@
+{
+  "type": "apoc_land:place",
+  "place": "apoc_land:gametest/yard",
+  "biomes": "#minecraft:is_overworld",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}
