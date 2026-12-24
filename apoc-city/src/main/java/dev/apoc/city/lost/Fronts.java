@@ -85,7 +85,7 @@ public final class Fronts {
     }
 
     /** How wide the road over a chunk is: 0 for none. */
-    static int road(IDimensionInfo of, ChunkPos at) {
+    public static int road(IDimensionInfo of, ChunkPos at) {
         // Tertiary, secondary, primary: 1, 2, 3.
         int width = of.getStreetPlanner().getRoadType(at.x, at.z).ordinal();
         return width > 0 && Towns.land(of, at.x, at.z) && leadsOn(of, at.x, at.z) ? width : 0;

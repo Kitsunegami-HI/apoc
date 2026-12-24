@@ -315,6 +315,7 @@
     "apoc_facility:overhead_wires",
     "apoc_facility:service_drop",
     "apoc_facility:street_lamp_head",
+    "apoc_facility:village_speaker",
     "apoc_facility:signal_arm",
     "apoc_facility:traffic_light",
     "apoc_facility:guardrail",

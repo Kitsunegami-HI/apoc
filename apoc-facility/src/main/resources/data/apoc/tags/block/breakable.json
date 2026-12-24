@@ -76,6 +76,7 @@
     "apoc_facility:traffic_cone",
     "apoc_facility:phone_booth",
     "apoc_facility:street_lamp_head",
+    "apoc_facility:village_speaker",
     "apoc_facility:traffic_light",
     "apoc_facility:bus_shelter_seat",
     "apoc_facility:wood_debris",

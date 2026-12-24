@@ -1,0 +1,8 @@
+{
+  "weight": 3,
+  "takes": [
+    {"sound": "apoc_facility:loudspeaker.machine_1", "ticks": 252},
+    {"sound": "apoc_facility:loudspeaker.machine_2", "ticks": 280},
+    {"sound": "apoc_facility:loudspeaker.machine_3", "ticks": 260}
+  ]
+}

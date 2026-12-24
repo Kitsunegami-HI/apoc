@@ -3,7 +3,9 @@ package dev.apoc.city.gametest;
 import com.mojang.authlib.GameProfile;
 import com.mojang.logging.LogUtils;
 import dev.apoc.city.ApocCity;
+import dev.apoc.city.dressing.Dressing;
 import dev.apoc.city.dressing.Growth;
+import dev.apoc.city.dressing.Loudspeakers;
 import dev.apoc.city.dressing.TownBanks;
 import dev.apoc.city.lost.Lot;
 import dev.apoc.city.lost.TownProfile;
@@ -359,6 +361,65 @@ public final class BuiltTownGameTests {
         h.assertTrue(bare * 500 < ground && wrong == 0, bare + " columns of bare earth, " + wrong + " of a wrong height");
         h.assertTrue(loose.isEmpty(), "drops of loose earth at " + loose);
         h.succeed();
+    }
+
+    /**
+     * Loudspeakers stand over the roofs of a town, about one to every nine chunks of it: each on its pole, which is on the ground
+     * by a street, where two meet if they do, not before a door, and has nothing beside it, another pole least of all. Put up once more it changes
+     * nothing but its own column.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    public static void aTownHasItsLoudspeakers(GameTestHelper h) {
+        ServerLevel level = TestTown.level(h.getLevel().getServer());
+        IDimensionInfo of = Towns.of(level);
+        Dressing dressing = (Dressing) level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).getOrThrow(ResourceKey.create(Registries.CONFIGURED_FEATURE, ApocCity.id("town_dressing"))).config();
+        Loudspeakers speakers = dressing.loudspeakers().orElseThrow();
+        Block horns = plant("village_speaker"), pole = plant("utility_pole"), base = plant("utility_pole_base");
+        int poles = 0, squares = 0, town = 0;
+        List<String> without = new ArrayList<>(), where = new ArrayList<>();
+        List<BlockPos> feet = new ArrayList<>();
+        for (int n = 0; n < 3; n++) for (ChunkPos c : look(level, TestTown.large(level, n))) {
+            List<BlockPos> found = new ArrayList<>();
+            for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) for (int y = LOW; y <= HIGH; y++) {
+                BlockPos at = c.getBlockAt(x, y, z);
+                if (level.getBlockState(at).is(horns) && !level.getBlockState(at.below()).is(horns)) found.add(at);
+            }
+            if (TownQuery.get().isTown(level, c)) town++;
+            if (!c.equals(speakers.chunk(of, c))) {
+                h.assertTrue(found.isEmpty(), "loudspeakers at " + found + ", where none are to be");
+                continue;
+            }
+            squares++;
+            if (found.isEmpty()) {
+                without.add(c.toString());
+                continue;
+            }
+            h.assertValueEqual(found.size(), 1, "the loudspeakers of chunk " + c);
+            BlockPos head = found.getFirst(), foot = head.below(speakers.high() + 1);
+            poles++;
+            where.add(foot.toShortString());
+            for (BlockPos other : feet) h.assertTrue(Math.hypot(other.getX() - foot.getX(), other.getZ() - foot.getZ()) >= 12, "one pole at " + other.toShortString() + ", the next at " + foot.toShortString());
+            feet.add(foot);
+            h.assertTrue(level.getBlockState(head.above()).is(horns), "half a loudspeaker at " + head.toShortString());
+            for (int i = 1; i <= speakers.high(); i++) h.assertTrue(level.getBlockState(head.below(i)).is(pole), "no pole " + i + " under " + head.toShortString());
+            h.assertTrue(level.getBlockState(foot).is(base) && level.getBlockState(foot.below()).isSolid(), "nothing under the pole at " + foot.toShortString());
+            for (Direction way : Direction.Plane.HORIZONTAL) for (int d = 1; d <= 5; d++) for (int side = -1; side <= 1; side++) for (int y = 0; y < 3; y++) {
+                BlockPos by = foot.relative(way, d).relative(way.getClockWise(), side).above(y);
+                h.assertTrue(!(level.getBlockState(by).getBlock() instanceof DoorBlock), "a pole at " + foot.toShortString() + " before the door at " + by.toShortString());
+            }
+            // Taken away and put up again: it finds its place once more, and all else is as it was.
+            List<BlockState> was = states(level, c);
+            for (int i = 0; i <= speakers.high() + 2; i++) level.setBlock(foot.above(i), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            h.assertTrue(speakers.raise(level, of, c), "no room for the pole at " + foot.toShortString() + " the second time");
+            h.assertTrue(states(level, c).equals(was), "the pole at " + foot.toShortString() + " changes more than its own column");
+        }
+        LOG.info("Loudspeakers: {} poles in {} squares of nine chunks with a street, in {} chunks of town; at {}; none in {}", poles, squares, town, where, without);
+        h.assertTrue(poles >= 24 && poles * 10 >= squares * 7 && poles * 15 >= town, poles + " loudspeakers for " + squares + " places");
+        h.succeed();
+    }
+
+    private static List<BlockState> states(BlockGetter level, ChunkPos c) {
+        return BlockPos.betweenClosedStream(c.getBlockAt(0, LOW, 0), c.getBlockAt(15, HIGH, 15)).map(level::getBlockState).toList();
     }
 
     /**
