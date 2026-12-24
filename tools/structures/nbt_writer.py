@@ -114,6 +114,7 @@ NON_COLLIDING_PASSABLE = {
     "apoc_facility:weeds",
     "apoc_facility:shrub",
     "apoc_facility:silver_grass",
+    "apoc_facility:tall_dry_grass",
     "apoc_facility:stencil_decal",
     "apoc_facility:rust_stain_decal",
     "apoc_facility:overhead_wires",
@@ -1048,7 +1049,11 @@ def audit_blockstates(cells: dict, in_bounds_fn) -> None:
             fdx, _, fdz = DIR_VEC[f]
             bn, _ = nb_cell(x + bdx, y, z + bdz)
             fn, fp = nb_cell(x + fdx, y, z + fdz)
-            if bn in AIR_LIKE:
+            # A ladder is one thing: it is held where something is behind it, a few blocks above or below too (a tower's frame).
+            held = name == "apoc_facility:caged_ladder" and any(
+                all(nb_cell(x, y + way * k, z)[0] == name for k in range(1, far + 1)) and nb_cell(x + bdx, y + way * far, z + bdz)[0] not in AIR_LIKE
+                for way in (-1, 1) for far in (1, 2, 3))
+            if bn in AIR_LIKE and not held:
                 errors.append(f"Wall prop {name}@{pos} f={f} floating: back {(x+bdx, y, z+bdz)} is {bn}")
             if name == "apoc_facility:hazmat_rack":
                 if nb_cell(x, y + 1, z)[0] not in AIR_LIKE:

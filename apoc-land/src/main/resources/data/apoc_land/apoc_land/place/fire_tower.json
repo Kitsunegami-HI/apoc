@@ -1,0 +1,80 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "apoc_land:land"
+    }
+  ],
+  "size": "small",
+  "weights": {
+    "#apoc_land:wild_grass": 2
+  },
+  "site": {
+    "type": "level",
+    "slope": 6,
+    "high": true,
+    "open": {
+      "side": "any",
+      "from": 24,
+      "to": 72,
+      "below": 8
+    }
+  },
+  "parts": [
+    {
+      "templates": [
+        {
+          "id": "apoc_land:fire_tower/0",
+          "weight": 1,
+          "processors": "apoc_land:fire_tower/0",
+          "rim": {
+            "north": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            "east": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            "south": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            "west": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+          }
+        },
+        {
+          "id": "apoc_land:fire_tower/1",
+          "weight": 1,
+          "processors": "apoc_land:fire_tower/1",
+          "rim": {
+            "north": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            "east": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            "south": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            "west": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+          }
+        },
+        {
+          "id": "apoc_land:fire_tower/2",
+          "weight": 1,
+          "processors": "apoc_land:fire_tower/2",
+          "rim": {
+            "north": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            "east": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            "south": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            "west": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+          }
+        }
+      ],
+      "at": [0, 0, 0],
+      "ground": 4
+    }
+  ],
+  "lead": [
+    {
+      "way": "apoc_land:trodden",
+      "from": [8, 13],
+      "side": "south",
+      "straight": 6,
+      "turn": "south",
+      "long": [16, 40]
+    }
+  ],
+  "views": [
+    {
+      "from": [11.6, 2.6, 21],
+      "to": [8.5, 14, 7.5],
+      "wide": 8
+    }
+  ]
+}
