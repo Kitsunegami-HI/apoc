@@ -22,6 +22,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import javax.annotation.Nullable;
 import net.minecraft.FileUtil;
@@ -75,8 +76,10 @@ import org.slf4j.Logger;
  * much of the land each look is, how long its chunks took to make, what grows on one and how far one sees between it, and
  * how fast each picture is drawn. {@code -PlandTime=<ticks>[,...]}: the time of day, 5000 if not said; each picture at each,
  * and its name then ends with it; one with a t behind it: by the light of two torches before one; with an r: while the level crossing there rings. {@code -PlandPlain}: the game's own land, looked at from the same places. {@code
- * -PlandPlace=<id>[,...]}: places of the wild instead, with their leads; {@code pylon}: a mast and its row. {@code
- * -PlandShots=<file>}: also from where that says, {@code {"<seed>": [{"name": "street", "eye": [x, y, z], "look": [x, y, z]}]}}.
+ * -PlandPlace=<id>[,...]}: places of the wild instead, with their leads; {@code <id>@<n>}: the nearest that has its template n;
+ * {@code pylon}: a mast and its row. {@code -PlandShots=<file>}: also from where that says, {@code {"<seed>": [{"name": "street",
+ * "eye": [x, y, z], "look": [x, y, z]}]}}; under a place's id the same in its own plan's coordinates ({@code python -m
+ * tools.structures.wild --shots}).
  */
 @EventBusSubscriber(modid = ApocLand.MODID, value = Dist.CLIENT)
 public final class LandScenes {
@@ -136,9 +139,9 @@ public final class LandScenes {
         LOG.info("Land scenes {}: of the dry land within {} blocks:{}", seed, COUNTED, all);
         places.clear();
         if (SHOTS != null) from(Path.of(SHOTS));
-        if (WILD != null) for (String id : WILD.split(",")) if (id.equals("pylon")) mast(level); else Plan.of(level).nearest(ApocLand.id(id), level.getSharedSpawnPos(), COUNTED).ifPresentOrElse(p -> {
+        if (WILD != null) for (String id : WILD.split(",")) if (id.equals("pylon")) mast(level); else nearest(level, id).ifPresentOrElse(p -> {
             LOG.info("Land scenes {}: {} at {}, turned {}, its leads {} long", seed, id, p.box().getCenter().atY(p.site().y()).toShortString(), p.site().frame().turn(), p.ways().stream().map(Track.Walked::length).toList());
-            places.add(new Place(id, p.box().getCenter().getX(), p.box().getCenter().getZ(), p, null, null));
+            places.add(new Place(id.replace('@', '-'), p.box().getCenter().getX(), p.box().getCenter().getZ(), p, null, null));
         }, () -> LOG.warn("Land scenes {}: no {}", seed, id));
         for (String look : looks.keySet()) {
             if (ONLY != null ? !List.of(ONLY.split(",")).contains(look) : WILD != null || SHOTS != null) continue;
@@ -158,15 +161,36 @@ public final class LandScenes {
         }
     }
 
+    /** The place of that name nearest to the spawn; with an @ behind it and a number, of those that have that template. */
+    private static Optional<Plan.Placed> nearest(ServerLevel level, String name) {
+        String[] id = name.split("@");
+        Plan plan = Plan.of(level);
+        BlockPos spawn = level.getSharedSpawnPos();
+        Optional<Plan.Placed> any = plan.nearest(ApocLand.id(id[0]), spawn, COUNTED);
+        if (id.length == 1 || any.isEmpty()) return any;
+        int cell = any.get().place().size().cell, far = COUNTED / cell, cx = Math.floorDiv(spawn.getX(), cell), cz = Math.floorDiv(spawn.getZ(), cell);
+        Plan.Placed best = null;
+        for (int x = -far; x <= far; x++) for (int z = -far; z <= far; z++) {
+            Plan.Placed its = plan.in(any.get().place().size(), cx + x, cz + z).filter(p -> p.id().equals(any.get().id()) && p.drawn()[0] == Integer.parseInt(id[1])).orElse(null);
+            if (its != null && (best == null || its.box().getCenter().distSqr(spawn) < best.box().getCenter().distSqr(spawn))) best = its;
+        }
+        return Optional.ofNullable(best);
+    }
+
     /** The pictures a file asks for of this seed: each where nobody else looks from. */
     private static void from(Path file) {
+        for (Shot one : asked(file, String.valueOf(seed))) places.add(new Place("shot", Mth.floor(one.eye().x), Mth.floor(one.eye().z), null, null, one));
+    }
+
+    private static List<Shot> asked(Path file, String of) {
         try {
-            JsonElement of = JsonParser.parseString(Files.readString(file)).getAsJsonObject().get(String.valueOf(seed));
-            if (of != null) for (JsonElement e : of.getAsJsonArray()) {
+            JsonElement all = JsonParser.parseString(Files.readString(file)).getAsJsonObject().get(of);
+            List<Shot> list = new ArrayList<>();
+            if (all != null) for (JsonElement e : all.getAsJsonArray()) {
                 JsonObject one = e.getAsJsonObject();
-                Vec3 eye = vec(one.getAsJsonArray("eye"));
-                places.add(new Place("shot", Mth.floor(eye.x), Mth.floor(eye.z), null, null, new Shot(one.get("name").getAsString(), eye, vec(one.getAsJsonArray("look")))));
+                list.add(new Shot(one.get("name").getAsString(), vec(one.getAsJsonArray("eye")), vec(one.getAsJsonArray("look"))));
             }
+            return list;
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }
@@ -312,6 +336,10 @@ public final class LandScenes {
         for (int i = 0; i < placed.views().size(); i++) {
             Vec3 eye = placed.views().get(i).from();
             list.add(new Shot("view" + (i + 1), new Vec3(eye.x, Math.max(eye.y, ground(level, (int) Math.floor(eye.x), (int) Math.floor(eye.z)) + 1.62), eye.z), placed.views().get(i).to()));
+        }
+        if (SHOTS != null) for (Shot one : asked(Path.of(SHOTS), placed.id().getPath())) {
+            Vec3 eye = placed.site().frame().at(one.eye(), placed.site().y());
+            list.add(new Shot(one.name(), new Vec3(eye.x, Math.max(eye.y, ground(level, Mth.floor(eye.x), Mth.floor(eye.z)) + 1.62), eye.z), placed.site().frame().at(one.look(), placed.site().y())));
         }
         for (int i = 0; i < placed.ways().size(); i++) {
             List<Vec3> line = placed.ways().get(i).points();
