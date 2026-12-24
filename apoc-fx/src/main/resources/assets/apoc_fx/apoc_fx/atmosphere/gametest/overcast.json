@@ -1,0 +1,11 @@
+{
+  "haze": {"color": "#B1BDB9", "visibility": 230, "falloff": 50, "sky": 0.93, "indoor_density": 0.4},
+  "clouds": {"dark": "#A1AEB1", "light": "#E8EEED", "cover": 0.5, "amount": 0.9},
+  "mist": {"color": "#D2DCD8", "density": 0.12, "height": 0.9, "patch": 40, "cover": 0.5, "day": 0.9, "pool": "always"},
+  "particles": [
+    {"shape": "flake", "color": "#6FB5A8", "alpha": 0.9, "blend": "add", "size": [0.02, 0.045], "count": 26, "radius": 20, "fall": -0.03, "flutter": 1,
+     "roofed": false, "pulse": 0.9}
+  ],
+  "hush": 0.8,
+  "night": 0.1
+}

@@ -13,8 +13,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.StringRepresentable;
 
 /**
- * What of the world outside our own blocks is toned, and how: {@code assets/<namespace>/apoc_fx/tone/<path>.json}. Block
- * textures by name (the first rule that fits decides), and the colours a biome gives.
+ * What of the world outside our own blocks is toned, and how: {@code assets/<namespace>/apoc_fx/tone/<path>.json}. Textures
+ * of blocks, of particles and of the weather by name (the first rule that fits decides), and the colours a biome gives.
  */
 public record ToneRules(List<Sprites> sprites, Map<BiomeColor, Tone> biome) {
     public static final ToneRules NONE = new ToneRules(List.of(), Map.of());
@@ -41,7 +41,7 @@ public record ToneRules(List<Sprites> sprites, Map<BiomeColor, Tone> biome) {
         }
     }
 
-    /** Textures of these mods whose path (as in a block model, {@code block/oak_planks}) fits as a whole; without a tone they stay as drawn. */
+    /** Textures of these mods whose path (as in a block model, {@code block/oak_planks}, a particle's, {@code splash_0}, or {@code environment/rain}) fits as a whole; without a tone they stay as drawn. */
     public record Sprites(List<String> namespaces, Pattern paths, Tone tone) {
         private static final Codec<Pattern> PATTERN = Codec.STRING.comapFlatMap(s -> {
             try {

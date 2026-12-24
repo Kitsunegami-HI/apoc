@@ -15,7 +15,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 /** How far indoors a place is to the atmosphere: 0 out of doors, 1 indoors. */
 public final class Indoors {
     /** What trees are made of; other mods add theirs. */
-    private static final TagKey<Block> TREES = TagKey.create(Registries.BLOCK, ApocFx.id("trees"));
+    public static final TagKey<Block> TREES = TagKey.create(Registries.BLOCK, ApocFx.id("trees"));
     /** The sky's light at which a place counts as indoors (fully up to the first, not at all from the second). */
     private static final float INDOOR_LIGHT = 8, OUTDOOR_LIGHT = 14;
 

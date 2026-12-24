@@ -1,0 +1,30 @@
+{
+  "haze": {
+    "color": "#b6c0c1",
+    "visibility": 260,
+    "falloff": 60,
+    "sky": 0.93,
+    "indoor": 8,
+    "indoor_density": 0.4
+  },
+  "night": "#38404f",
+  "clouds": {
+    "dark": "#89959c",
+    "light": "#ccd5d8",
+    "cover": 0.55,
+    "amount": 0.9,
+    "night": "#333847"
+  },
+  "mist": {
+    "color": "#dbe4e2",
+    "density": 0.1,
+    "height": 0.9,
+    "patch": 48,
+    "cover": 0.5,
+    "drift": 0.3,
+    "day": 1,
+    "night": 1,
+    "pool": "always"
+  },
+  "hush": 0.8
+}
