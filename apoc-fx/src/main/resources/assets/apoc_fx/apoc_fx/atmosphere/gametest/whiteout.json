@@ -1,0 +1,4 @@
+{
+  "haze": {"visibility": 200},
+  "mist": {"density": 0.5, "height": 16, "cover": 1, "far": 224, "pool": "always"}
+}

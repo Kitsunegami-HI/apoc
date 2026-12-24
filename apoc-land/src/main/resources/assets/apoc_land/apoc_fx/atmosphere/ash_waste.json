@@ -5,14 +5,14 @@
     "wash_amount": 0.06
   },
   "haze": {
-    "color": "#cfc8a2",
-    "visibility": 170,
+    "color": "#d8cfa8",
+    "visibility": 210,
     "falloff": 90,
     "sky": 0.95,
     "indoor": 8,
     "indoor_density": 0.4
   },
-  "night": 0.1,
+  "night": "#383838",
   "particles": [
     {
       "shape": "flake",
@@ -48,5 +48,24 @@
     "speed": 0.8,
     "gust": 0.4,
     "gust_period": 260
+  },
+  "clouds": {
+    "dark": "#9c916e",
+    "light": "#eddfb4",
+    "cover": 0.5,
+    "amount": 0.9,
+    "night": "#383838",
+    "shade": 0.5
+  },
+  "mist": {
+    "color": "#e8dfbd",
+    "density": 0.12,
+    "height": 0.8,
+    "patch": 60,
+    "cover": 0.35,
+    "drift": 1.6,
+    "day": 1,
+    "night": 0.6,
+    "pool": "never"
   }
 }
