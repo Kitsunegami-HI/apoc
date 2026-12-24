@@ -44,5 +44,12 @@
   "subtitles.apoc_mobs.entity.bandit.death": "Bandit dies",
   "subtitles.apoc_mobs.entity.bandit.reload": "Bandit reloads",
   "subtitles.apoc_mobs.entity.bandit.spot": "Bandit calls out",
-  "subtitles.apoc_mobs.entity.bandit.throw": "Bandit shouts: grenade"
+  "subtitles.apoc_mobs.entity.bandit.throw": "Bandit shouts: grenade",
+  "subtitles.apoc_mobs.entity.crow.caw": "Crow caws",
+  "subtitles.apoc_mobs.entity.crow.series": "Crow caws again and again",
+  "subtitles.apoc_mobs.entity.crow.rattle": "Crow rattles",
+  "subtitles.apoc_mobs.entity.crow.alarm": "Crow cries alarm",
+  "subtitles.apoc_mobs.entity.crow.wings": "Crow flaps its wings",
+  "subtitles.apoc_mobs.entity.crow.peck": "Crow pecks",
+  "subtitles.apoc_mobs.ambient.crow.flock": "Crows caw far off"
 }

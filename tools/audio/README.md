@@ -48,3 +48,13 @@ uv run --project tools/audio apoc-audio geiger
 ```
 
 `geiger.py`，做法同上：每个文件是游戏里一刻（0.05 秒）的声音，`click` 里有一下咔嗒，`crackle` 四下，`roar` 十下，落在这一刻里的哪里都不一样，各有十来个；另有开和关的旋钮声（`switch_on`、`switch_off`）。写到 `apoc-medical/src/main/resources/assets/apoc_medical/sounds/geiger/`。一刻响几下由客户端按辐射强弱随机抽（`client/GeigerClicks`），再用这三种凑出来，所以听不出节拍。
+
+## 乌鸦的声音
+
+```
+uv run --project tools/audio apoc-audio crow
+```
+
+`crow.py`，做法同上，写到 `apoc-mobs/src/main/resources/assets/apoc_mobs/sounds/crow/`。先做鸣管的一串脉冲（谐波丰富），再过喉咙和嘴（几个共振带，嘴张得越开越高），沙哑是脉冲不匀、隔一下弱一下，加上漏气的噪声。六只大嘴乌鸦（清亮的“嘎——”）和两只小嘴乌鸦（沙哑）各有各的嗓子；最响的频率和上限按论文量到的数定，出处写在文件开头。
+
+单声 `caw`、三到五声一串 `series`、喉中的咯咯声 `rattle`、惊飞时又急又哑的 `alarm`、起飞拍翅 `wings`、啄东西 `peck`，和远处一大群 `flock`：十几二十只，隔着一两百米，空气吃掉高音，山坡和墙送回回声。`flock` 每个 7.5 到 12 秒，头尾淡入淡出，隔几秒叠着放就听不出循环。

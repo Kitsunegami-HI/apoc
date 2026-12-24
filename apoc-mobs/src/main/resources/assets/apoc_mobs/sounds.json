@@ -58,5 +58,72 @@
   "entity.bandit.throw": {
     "subtitle": "subtitles.apoc_mobs.entity.bandit.throw",
     "sounds": [{"name": "minecraft:entity.vindicator.celebrate", "type": "event", "pitch": 1.1}]
+  },
+  "entity.crow.caw": {
+    "subtitle": "subtitles.apoc_mobs.entity.crow.caw",
+    "sounds": [
+      {"name": "apoc_mobs:crow/caw_1", "attenuation_distance": 48},
+      {"name": "apoc_mobs:crow/caw_2", "attenuation_distance": 48},
+      {"name": "apoc_mobs:crow/caw_3", "attenuation_distance": 48},
+      {"name": "apoc_mobs:crow/caw_4", "attenuation_distance": 48},
+      {"name": "apoc_mobs:crow/caw_5", "attenuation_distance": 48},
+      {"name": "apoc_mobs:crow/caw_6", "attenuation_distance": 48},
+      {"name": "apoc_mobs:crow/caw_7", "attenuation_distance": 48},
+      {"name": "apoc_mobs:crow/caw_8", "attenuation_distance": 48}
+    ]
+  },
+  "entity.crow.series": {
+    "subtitle": "subtitles.apoc_mobs.entity.crow.series",
+    "sounds": [
+      {"name": "apoc_mobs:crow/series_1", "attenuation_distance": 56},
+      {"name": "apoc_mobs:crow/series_2", "attenuation_distance": 56},
+      {"name": "apoc_mobs:crow/series_3", "attenuation_distance": 56},
+      {"name": "apoc_mobs:crow/series_4", "attenuation_distance": 56},
+      {"name": "apoc_mobs:crow/series_5", "attenuation_distance": 56}
+    ]
+  },
+  "entity.crow.rattle": {
+    "subtitle": "subtitles.apoc_mobs.entity.crow.rattle",
+    "sounds": [
+      {"name": "apoc_mobs:crow/rattle_1", "attenuation_distance": 12},
+      {"name": "apoc_mobs:crow/rattle_2", "attenuation_distance": 12},
+      {"name": "apoc_mobs:crow/rattle_3", "attenuation_distance": 12}
+    ]
+  },
+  "entity.crow.alarm": {
+    "subtitle": "subtitles.apoc_mobs.entity.crow.alarm",
+    "sounds": [
+      {"name": "apoc_mobs:crow/alarm_1", "attenuation_distance": 40},
+      {"name": "apoc_mobs:crow/alarm_2", "attenuation_distance": 40},
+      {"name": "apoc_mobs:crow/alarm_3", "attenuation_distance": 40}
+    ]
+  },
+  "entity.crow.wings": {
+    "subtitle": "subtitles.apoc_mobs.entity.crow.wings",
+    "sounds": [
+      {"name": "apoc_mobs:crow/wings_1", "attenuation_distance": 16},
+      {"name": "apoc_mobs:crow/wings_2", "attenuation_distance": 16},
+      {"name": "apoc_mobs:crow/wings_3", "attenuation_distance": 16}
+    ]
+  },
+  "entity.crow.peck": {
+    "subtitle": "subtitles.apoc_mobs.entity.crow.peck",
+    "sounds": [
+      {"name": "apoc_mobs:crow/peck_1", "attenuation_distance": 12},
+      {"name": "apoc_mobs:crow/peck_2", "attenuation_distance": 12},
+      {"name": "apoc_mobs:crow/peck_3", "attenuation_distance": 12},
+      {"name": "apoc_mobs:crow/peck_4", "attenuation_distance": 12}
+    ]
+  },
+  "ambient.crow.flock": {
+    "subtitle": "subtitles.apoc_mobs.ambient.crow.flock",
+    "sounds": [
+      {"name": "apoc_mobs:crow/flock_1", "attenuation_distance": 128, "stream": true},
+      {"name": "apoc_mobs:crow/flock_2", "attenuation_distance": 128, "stream": true},
+      {"name": "apoc_mobs:crow/flock_3", "attenuation_distance": 128, "stream": true},
+      {"name": "apoc_mobs:crow/flock_4", "attenuation_distance": 128, "stream": true},
+      {"name": "apoc_mobs:crow/flock_5", "attenuation_distance": 128, "stream": true},
+      {"name": "apoc_mobs:crow/flock_6", "attenuation_distance": 128, "stream": true}
+    ]
   }
 }

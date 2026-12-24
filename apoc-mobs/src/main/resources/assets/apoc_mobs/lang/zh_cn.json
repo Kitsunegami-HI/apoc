@@ -44,5 +44,12 @@
   "subtitles.apoc_mobs.entity.bandit.death": "土匪：死亡",
   "subtitles.apoc_mobs.entity.bandit.reload": "土匪：换弹",
   "subtitles.apoc_mobs.entity.bandit.spot": "土匪：发现敌人",
-  "subtitles.apoc_mobs.entity.bandit.throw": "土匪：扔雷了"
+  "subtitles.apoc_mobs.entity.bandit.throw": "土匪：扔雷了",
+  "subtitles.apoc_mobs.entity.crow.caw": "乌鸦：啼叫",
+  "subtitles.apoc_mobs.entity.crow.series": "乌鸦：连声啼叫",
+  "subtitles.apoc_mobs.entity.crow.rattle": "乌鸦：喉中低响",
+  "subtitles.apoc_mobs.entity.crow.alarm": "乌鸦：惊叫",
+  "subtitles.apoc_mobs.entity.crow.wings": "乌鸦：拍打翅膀",
+  "subtitles.apoc_mobs.entity.crow.peck": "乌鸦：啄击",
+  "subtitles.apoc_mobs.ambient.crow.flock": "远处的鸦群"
 }
