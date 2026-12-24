@@ -28,9 +28,9 @@ PLACE = {
     "parts": [{}],
     "lead": [{"way": "apoc_land:trodden", "from": [8, 13], "side": "south", "straight": 6, "turn": "south", "long": [16, 40]}],
 }
-# From the path, as one comes; and from the platform over the land.
+# From the path, as one comes; and from the platform over the land, all round: what would stand higher than the line down from there does not grow within ninety blocks.
 SHOTS = {"below": {"eye": (11.6, 2.6, 21), "look": (8.4, 9.5, 7.5), "fans": [((8.5, 14, 7.5), 8)], "fov": 78},
-         "out": {"eye": (8.5, 14.62, 8.4), "look": (4, 13.2, 31), "fov": 78}}
+         "out": {"eye": (8.5, 14.6, 8.4), "look": (4, 13.2, 31), "fov": 78, "fans": [((8.5, 13.6, 34), 52), ((34, 13.6, 7.5), 52), ((8.5, 13.6, -18), 52), ((-18, 13.6, 7.5), 52)]}}
 WAY_IN = [(8, 1, 13)]
 DRESSINGS = 3
 LOOK = "wild_grass"
