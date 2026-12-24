@@ -567,8 +567,10 @@ public final class PlaceGameTests {
             BlockState on = level.getBlockState(new BlockPos(x, top, z));
             if (!level.getFluidState(new BlockPos(x, top + 1, z)).isEmpty() || !on.is(CoverFeature.GROUND) && !on.is(GroundFeature.EARTH)) continue;
             int land = was.floor(x, z);
-            // No earth is heaped up from the foot of a cliff, but for its ways.
-            if (top > Math.max(land, placed.contour().top(x, z, land))) wrong.add("beside " + id + " the land is at " + top + " for " + range[0] + " to " + range[1] + " at " + x + ", " + z + ", was at " + land);
+            // No earth is heaped up from the foot of a cliff, but for its ways: they may raise it, elsewhere it falls off by a block a block.
+            int way = placed.contour().top(x, z, land);
+            int column = x, row = z, away = pieces.stream().limit(placed.site().seats().length).mapToInt(b -> (int) Math.hypot(Math.max(0, Math.max(b.minX() - column, column - b.maxX())), Math.max(0, Math.max(b.minZ() - row, row - b.maxZ())))).min().orElseThrow();
+            if (top > Math.max(land, way) || way == rims.shaped(x, z, bank, land) && top - land > bank + 1 - away) wrong.add("beside " + id + " the land is at " + top + " for " + range[0] + " to " + range[1] + " at " + x + ", " + z + ", was at " + land);
             // Where it is too steep to be met it has come nearer at least.
             if (top < range[0] || top > range[1]) {
                 cliff++;
