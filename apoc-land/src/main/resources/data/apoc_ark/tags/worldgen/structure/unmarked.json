@@ -3,6 +3,10 @@
     {
       "id": "apoc_land:pylon",
       "required": false
+    },
+    {
+      "id": "apoc_land:jizo_bridge",
+      "required": false
     }
   ]
 }

@@ -1,0 +1,103 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "apoc_land:land"
+    }
+  ],
+  "size": "small",
+  "weights": {
+    "#apoc_land:wild_grass": 1,
+    "#apoc_land:mist_wood": 3,
+    "#apoc_land:cedar_hills": 4,
+    "#apoc_land:dead_wood": 1
+  },
+  "site": {
+    "type": "slope",
+    "rise": [2, 6],
+    "side": 3,
+    "dig": 3
+  },
+  "parts": [
+    {
+      "templates": [
+        {
+          "id": "apoc_land:jizo_bridge/0",
+          "weight": 1,
+          "processors": "apoc_land:jizo_bridge/0",
+          "rim": {
+            "north": [4, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+            "east": [3, 3, 3, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            "south": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            "west": [4, 4, 4, 3, 3, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+          }
+        },
+        {
+          "id": "apoc_land:jizo_bridge/1",
+          "weight": 1,
+          "processors": "apoc_land:jizo_bridge/1",
+          "rim": {
+            "north": [4, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+            "east": [3, 3, 3, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            "south": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            "west": [4, 4, 4, 3, 3, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+          }
+        },
+        {
+          "id": "apoc_land:jizo_bridge/2",
+          "weight": 1,
+          "processors": "apoc_land:jizo_bridge/2",
+          "rim": {
+            "north": [4, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+            "east": [3, 3, 3, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            "south": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            "west": [4, 4, 4, 3, 3, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+          }
+        }
+      ],
+      "at": [0, 0, 0],
+      "ground": 6
+    }
+  ],
+  "trees": "under",
+  "lead": [
+    {
+      "way": "apoc_land:flagstone",
+      "from": [0, 11],
+      "side": "west",
+      "straight": 4,
+      "turn": "south",
+      "long": [16, 48]
+    },
+    {
+      "way": "apoc_land:flagstone",
+      "from": [19, 11],
+      "side": "east",
+      "straight": 4,
+      "turn": "north",
+      "long": [16, 16]
+    }
+  ],
+  "quiet": true,
+  "views": [
+    {
+      "from": [16.5, 2.6, 13.5],
+      "to": [13, 1.7, 7],
+      "wide": 14
+    },
+    {
+      "from": [16.5, 2.6, 13.5],
+      "to": [6, 8, 4],
+      "wide": 10
+    },
+    {
+      "from": [16.5, 2.6, 13.5],
+      "to": [15, 9, 0],
+      "wide": 10
+    },
+    {
+      "from": [9.5, 3.6, 11.2],
+      "to": [15, 1.9, 7],
+      "wide": 8
+    }
+  ]
+}

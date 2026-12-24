@@ -1,0 +1,23 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "apoc_land:land"
+    }
+  ],
+  "structures": [
+    {
+      "structure": "apoc_land:jizo_bridge",
+      "weight": 1
+    },
+    {
+      "structure": "apoc_land:mountain_shrine",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 1,
+    "separation": 0,
+    "salt": 20261224
+  }
+}
