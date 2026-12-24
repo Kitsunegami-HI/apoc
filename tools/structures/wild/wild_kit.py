@@ -1042,6 +1042,13 @@ def views(shots: dict) -> list[dict]:
     return [{"from": list(s["eye"]), "to": list(to), "wide": wide} for s in shots.values() for to, wide in [*([(s["look"], s["wide"])] if s.get("wide") else []), *s.get("fans", [])]]
 
 
+def lifted(scene, at) -> list[float]:
+    """A point of the plan of a place's one building, over the land that is found for it: in that building, if it stands higher than the land."""
+    parts = scene.PLACE["parts"]
+    up = parts[0].get("at", (0, 0, 0))[1] if len(parts) == 1 else 0
+    return [at[0], round(at[1] + up, 3), at[2]] if up and 0 <= at[0] <= scene.W and 0 <= at[2] <= scene.D else list(at)
+
+
 def templates(id: str, scene) -> list[tuple[dict, str, Wild, int]]:
     """Every template of a place, made and checked: its part's data, its path under ``<id>/``, itself, its number."""
     out = []
@@ -1073,7 +1080,7 @@ def data(id: str, scene, made=None) -> dict:
         part.setdefault("at", [0, 0, 0])
         part["ground"] = 1 - mine[0][1].low
     if views(scene.SHOTS):
-        place["views"] = views(scene.SHOTS)
+        place["views"] = [{**v, "from": lifted(scene, v["from"]), "to": lifted(scene, v["to"])} for v in views(scene.SHOTS)]
     return place
 
 

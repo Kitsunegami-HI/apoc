@@ -69,7 +69,7 @@ def main() -> None:
     assert not wrong, f"no such file here: {sorted(wrong)}, only {sorted(all_)}"
     of = {id: s for id, s in all_.items() if not a.ids or id in a.ids}
     if a.shots:
-        a.shots.write_text(json.dumps({id: [{"name": k, **{p: list(v) if isinstance(v, tuple) else v for p, v in s.items()}} for k, s in {**scene.SHOTS, **getattr(scene, "MORE", {})}.items() if "eye" in s]
+        a.shots.write_text(json.dumps({id: [{"name": k, **{p: kit.lifted(scene, v) if p in ("eye", "look") else list(v) if isinstance(v, tuple) else v for p, v in s.items()}} for k, s in {**scene.SHOTS, **getattr(scene, "MORE", {})}.items() if "eye" in s]
                                        for id, scene in of.items() if hasattr(scene, "SHOTS")}, indent=1), encoding="utf-8")
         return
     if a.look:

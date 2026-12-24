@@ -23,7 +23,7 @@ PLACE = {
     "size": "small",
     "weights": {"#apoc_land:wild_grass": 3, "#apoc_land:dead_wood": 1},
     "site": {"type": "level", "slope": 4, "high": True, "open": {"side": "north", "from": 16, "to": 96, "below": 7}},
-    "parts": [{}],
+    "parts": [{"at": [0, 2, 0]}],                                       # its edges, two under the chairs, lie level with the land
     "lead": [{"way": "apoc_land:trodden", "from": [11, 18], "side": "south", "straight": 6, "turn": "south", "long": [16, 48]}],
     "quiet": True,
 }
@@ -49,7 +49,7 @@ TURNED = (11, 6)                                                        # in the
 
 
 def height(b: Wild, x: int, z: int) -> int:
-    """The rise: flat on top, down by two on all sides, so that who comes up has the chairs before the sky; to the north the land goes on falling."""
+    """The rise: flat on top, down by two on all sides to the land (PLACE lifts it by as much), so that who comes up has the chairs before the sky; to the north the land goes on falling."""
     ragged = waves(b.dice ^ 7, x, z, 3) * 1.8 - .9
     out = min(z, D - 1 - z, x, W - 1 - x)
     if out == 0:
