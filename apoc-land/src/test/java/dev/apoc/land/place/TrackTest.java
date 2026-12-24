@@ -112,7 +112,8 @@ class TrackTest {
     void itEndsBeforeWhatIsInTheWay() {
         // The sea in the east: Made's lies at 62.
         Track.Walked shore = lead(Rotation.NONE, (x, z) -> x > 40 ? 55 : 70, null, box -> true);
-        assertTrue(shore.length() >= 16 && shore.points().stream().allMatch(p -> p.x <= 40 - 8 + 1), "it goes on to " + shore.points().getLast());
+        Vec3 end = shore.points().getLast(), on = end.add(end.subtract(shore.points().get(shore.length() - 1)).scale(8));
+        assertTrue(shore.length() >= 16 && shore.points().stream().allMatch(p -> p.x < 41) && on.x < 41, "it goes on to " + end + " and would to " + on);
         assertEquals(0, lead(Rotation.NONE, (x, z) -> x > 24 || z > 34 || x < 2 ? 55 : 70, null, box -> true).length(), "so short it says nothing");
         Track.Walked kept = lead(Rotation.NONE, (x, z) -> 70, null, box -> box.maxX() < 40);
         assertTrue(kept.length() >= 16 && kept.boxes().stream().allMatch(b -> b.maxX() < 40), "it takes " + kept.boxes());

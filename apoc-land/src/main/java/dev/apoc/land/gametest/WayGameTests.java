@@ -156,6 +156,30 @@ public final class WayGameTests {
         h.succeed();
     }
 
+    /** Of a place that stands under trees only the stems keep off, by a block: they stand right beside it, and nothing of them is in it; from another they stay as far as their crowns reach. */
+    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    public static void crownsGoOverAPlaceUnderTrees(GameTestHelper h) {
+        ServerLevel level = TestPlaces.level(h.getLevel().getServer(), TestLand.PLACES);
+        Map<ResourceLocation, Integer> nearest = new TreeMap<>(), in = new TreeMap<>();
+        for (ResourceLocation id : List.of(TestPlaces.SLOPE, TestPlaces.HUT)) for (Plan.Placed placed : Plan.of(level).near(new BoundingBox(-1600, 0, -1600, 1600, 0, 1600), 0).stream().filter(p -> p.id().equals(id)).limit(6).toList()) {
+            BoundingBox box = placed.box();
+            make(level, box.inflatedBy(8));
+            int high = placed.site().y() + (id.equals(TestPlaces.SLOPE) ? 23 : 7);
+            for (BlockPos p : BlockPos.betweenClosed(box.minX() - 8, placed.site().y() - 8, box.minZ() - 8, box.maxX() + 8, high, box.maxZ() + 8)) {
+                BlockState state = level.getBlockState(p);
+                if (!state.is(Trees.TREES)) continue;
+                int off = Math.max(Math.max(box.minX() - p.getX(), p.getX() - box.maxX()), Math.max(box.minZ() - p.getZ(), p.getZ() - box.maxZ()));
+                if (off <= 0) in.merge(id, 1, Integer::sum);
+                // A stem goes down to the ground, and is no stump.
+                else if (state.is(BlockTags.LOGS) && level.getBlockState(p.above(2)).is(BlockTags.LOGS) && level.getBlockState(p.below()).is(CoverFeature.GROUND) && state.getOptionalValue(BlockStateProperties.AXIS).filter(Direction.Axis::isVertical).isPresent()) nearest.merge(id, off, Math::min);
+            }
+        }
+        LOG.info("the nearest stems stand off by {}; in the places' boxes is of trees {}", nearest, in);
+        h.assertTrue(in.isEmpty(), "trees reach into " + in);
+        h.assertTrue(nearest.getOrDefault(TestPlaces.SLOPE, 9) == 2 && nearest.getOrDefault(TestPlaces.HUT, 9) > 2, "the nearest stems stand off by " + nearest);
+        h.succeed();
+    }
+
     /**
      * What one is to see of a place is not hidden by what grows: nothing of a tree and no plant stands over the line from the eye
      * to it, between the houses, before them and behind; beside that view, where nobody looks, there are such.

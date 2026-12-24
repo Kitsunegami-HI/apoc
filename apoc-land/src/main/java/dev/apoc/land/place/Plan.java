@@ -208,6 +208,11 @@ public final class Plan {
         return first == null ? its : first;
     }
 
+    /** Whether crowns keep off a kind of place; they do off one there is not. */
+    public Place.Trees trees(ResourceLocation id) {
+        return kinds.stream().filter(k -> k.id.equals(id)).map(k -> k.place.trees()).findFirst().orElse(Place.Trees.OFF);
+    }
+
     /** The kind a cell tries first, whatever comes of it; none if it is to stay empty. */
     public Optional<ResourceLocation> first(Place.Size size, int x, int z) {
         return draw(size, x, z).kinds.stream().findFirst().map(Kind::id);

@@ -78,7 +78,7 @@ public final class TrackPiece extends StructurePiece {
             long roll = Patches.dice(dice, stop.x(), 109, stop.z());
             Map<String, String> more = new HashMap<>(Map.of("facing", stop.faces().getSerializedName()));
             stop.what().count().forEach((property, values) -> more.put(property, values.get(stop.n())));
-            Growth.pick(stop.what().things(), Patches.roll(roll, 0)).place(level, new BlockPos(stop.x(), GroundFeature.top(level, stop.x(), stop.z()) + 1, stop.z()), roll >>> 12, more);
+            Growth.pick(stop.what().things(), Patches.roll(roll, 0)).place(level, new BlockPos(stop.x(), contour.top(stop.x(), stop.z(), GroundFeature.top(level, stop.x(), stop.z())) + 1, stop.z()), roll >>> 12, more);
         }
     }
 

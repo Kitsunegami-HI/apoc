@@ -193,6 +193,7 @@ public final class Track {
                     on = false;
                 }
             }
+            while (length() >= LEAST && shore()) back(points.size() - STRETCH);
             return length() < LEAST ? none() : walked(lead.beside().map(land::way).map(Way::beside).orElse(List.of()));
         }
 
@@ -304,7 +305,6 @@ public final class Track {
                 if (off && points.size() > STRETCH) for (int aside = -1; aside <= 1; aside += 2) if (rims.holds(Mth.floor(x - aside * dz * (half + 1)), Mth.floor(z + aside * dx * (half + 1)))) return back(from);
             }
             Vec3 end = points.getLast();
-            for (int far = STRETCH; far <= SHORE; far += STRETCH) if (ground.wet(Mth.floor(end.x + far * dx), Mth.floor(end.z + far * dz))) return back(from);
             for (int i = 0; i < points.size() - 3 * STRETCH; i++) if (flat(points.get(i), end) < 2 * half + SHOULDER) return back(from);
             return free.test(box(from - 1, points.size() - 1)) || back(from);
         }
@@ -312,6 +312,12 @@ public final class Track {
         private boolean back(int to) {
             points = new ArrayList<>(points.subList(0, to));
             return false;
+        }
+
+        /** Whether it would come to water if it went on as it goes. */
+        private boolean shore() {
+            Vec3 end = points.getLast(), last = points.get(points.size() - 2);
+            return IntStream.rangeClosed(1, SHORE / 2).anyMatch(i -> ground.wet(Mth.floor(end.x + 2 * i * (end.x - last.x)), Mth.floor(end.z + 2 * i * (end.z - last.z))));
         }
 
         /** Whether its last {@code blocks} are level. */

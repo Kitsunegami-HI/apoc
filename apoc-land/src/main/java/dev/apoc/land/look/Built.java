@@ -3,6 +3,7 @@ package dev.apoc.land.look;
 import dev.apoc.land.ApocLand;
 import dev.apoc.land.place.Contour;
 import dev.apoc.land.place.Fan;
+import dev.apoc.land.place.Place;
 import dev.apoc.land.place.PlaceStructure;
 import dev.apoc.land.place.Plan;
 import dev.apoc.land.place.Sited;
@@ -37,7 +38,7 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 final class Built {
     /** What nature has on top of the land. A column with anything else on top has something built on it. */
     static final TagKey<Block> NATURAL = TagKey.create(Registries.BLOCK, ApocLand.id("natural"));
-    /** Structures that change the land round them once it is there; and those crowns may go over. */
+    /** Structures that change the land round them once it is there; and those crowns may go over, besides the places that say so themselves. */
     private static final TagKey<Structure> SHAPING = TagKey.create(Registries.STRUCTURE, ApocLand.id("shaping")), UNDER_TREES = TagKey.create(Registries.STRUCTURE, ApocLand.id("under_trees"));
     /** How far beyond a place what one is to see of it is kept free, in blocks. */
     private static final int SEEN = 64;
@@ -74,6 +75,7 @@ final class Built {
         boolean surface = structure.step() == GenerationStep.Decoration.SURFACE_STRUCTURES, ours = structure instanceof PlaceStructure;
         Holder<Structure> its = region.registryAccess().registryOrThrow(Registries.STRUCTURE).wrapAsHolder(structure);
         BoundingBox here = across(chunk);
+        boolean under = its.is(UNDER_TREES) || structure instanceof PlaceStructure s && Plan.of(level.getLevel()).trees(s.place()) == Place.Trees.UNDER;
         if (!region.hasChunk(from.x, from.z)) {
             // It is seen once it stands; until then its box is told by the plan, or nothing is known of all the chunk.
             if (!surface || ours) return;
@@ -90,7 +92,7 @@ final class Built {
             if (!surface) {
                 if (box.intersects(here.minX(), here.minZ(), here.maxX(), here.maxZ())) shaped.add(box);
             } else if (!(piece instanceof TrackPiece)) {
-                Piece one = new Piece(box, its.is(UNDER_TREES));
+                Piece one = new Piece(box, under);
                 if (!pieces.contains(one)) pieces.add(one);
                 // What the game fits to a building it has done before it keeps the heights.
                 if (!ours && !its.is(SHAPING)) shape(box);
