@@ -99,12 +99,12 @@ public final class Track {
             return high(point(along));
         }
 
-        /** Whether a row of it is the upper one at a step, where a stair goes; and which way it is up there, along the way or back. */
+        /** Whether that is the upper row at a step: there the stair goes, in place of the ground. */
         private boolean stair(int point) {
             return way.steps().isPresent() && (high(point - 1) < high(point) || high(point + 1) < high(point));
         }
 
-        /** The stair that is there, with the land beside it as high as its top; null if none is. */
+        /** The stair that is there, climbing along the way or back; null if none is. */
         BlockState stair(int x, int z) {
             double[] spot = spot(x, z, way.half());
             if (spot == null || !stair(point(spot[0]))) return null;
