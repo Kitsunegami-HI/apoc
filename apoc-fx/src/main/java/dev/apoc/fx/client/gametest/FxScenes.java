@@ -157,6 +157,8 @@ public final class FxScenes {
         // the picture's inputs moved from one frame to the next (logged).
         SCENES.add(new Scene("atmosphere_moving", AtmosphereScenes::movingStart, AtmosphereScenes.MOVING_END + 2, AtmosphereScenes::movingTick));
         SCENES.add(new Scene("atmosphere_timed", AtmosphereScenes::timedStart, AtmosphereScenes.TIMED_END + 4, AtmosphereScenes::timedTick));
+        // Clouds and mist: by day, at dusk, under half a storm; what mist may hide, measured; what it takes of a frame.
+        AirScenes.addTo(SCENES);
         // Beams of light in the air: at night, by day, in an ash storm, from inside; then the frame times with eight.
         SCENES.add(new Scene("beam_night", BeamScenes::night, BeamScenes.WAIT));
         SCENES.add(new Scene("beam_day", BeamScenes::day, BeamScenes.WAIT));
@@ -402,6 +404,7 @@ public final class FxScenes {
         addSubjects(level);
         BlockScenes.build(level);
         AtmosphereScenes.build(level);
+        AirScenes.build(level);
         LightScenes.build(level);
         if (SCENES.stream().anyMatch(s -> s.name().startsWith("view_"))) ViewScenes.build(level);
     }
