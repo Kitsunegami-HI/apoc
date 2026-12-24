@@ -397,6 +397,7 @@
     "apoc_facility:stone_lantern",
     "apoc_facility:stone_lantern_fallen",
     "apoc_facility:jizo",
+    "apoc_facility:gravestone",
     "apoc_facility:choishi",
     "apoc_facility:offering_set",
     "apoc_facility:burnt_drum",
@@ -406,6 +407,9 @@
     "apoc_facility:steel_cable",
     "apoc_facility:pylon_fallen_foot",
     "apoc_facility:pylon_fallen_head",
+    "apoc_facility:fire_tower_legs",
+    "apoc_facility:fire_tower_top",
+    "apoc_facility:fire_bell",
     "apoc_facility:flagstone_path"
   ]
 }

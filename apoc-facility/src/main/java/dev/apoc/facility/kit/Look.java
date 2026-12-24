@@ -129,6 +129,16 @@ public record Look<T extends Comparable<T>>(Property<T> property, T usual, boole
         CUP, FLOWERS, TANGERINES, CUCUMBER, LUNCH
     }
 
+    /** What became of a family's stone. One of them somebody has washed. */
+    public enum Grave implements Named {
+        WORN, LEANING, BROKEN, TABLETS, WASHED
+    }
+
+    /** A post of wood that stands for a stone until there is one; the last nobody has written on yet. */
+    public enum GravePost implements Named {
+        TALL, SHORT, BLANK
+    }
+
     public static final Look<Condition> WINDOW = condition(Condition.WHOLE, Condition.WHOLE, Condition.BROKEN, Condition.BOARDED);
     public static final Look<Condition> PANE = condition(Condition.WHOLE, Condition.WHOLE, Condition.BROKEN);
     public static final Look<Condition> SHELF = condition(Condition.STOCKED, Condition.EMPTY, Condition.STOCKED);
@@ -167,6 +177,8 @@ public record Look<T extends Comparable<T>>(Property<T> property, T usual, boole
     public static final Look<RootRun> ROOT_RUN = kind("run", RootRun.STRAIGHT);
     public static final Look<Thing> THING = kind("thing", Thing.SANDALS);
     public static final Look<Offering> OFFERING = kind("kind", Offering.CUP);
+    public static final Look<Grave> GRAVE = kind("kind", Grave.WORN);
+    public static final Look<GravePost> GRAVE_POST = kind("kind", GravePost.TALL);
 
     /** One of all those there are of a sort, {@code usual} when it is put down. */
     private static <T extends Enum<T> & StringRepresentable> Look<T> kind(String property, T usual) {

@@ -49,7 +49,7 @@ TEXTURES = (
     (r'road_curb.*|sidewalk.*|tactile.*|surface_cracks.*|bullet_holes.*|stencil_decal.*|wall_number.*|town_trim.*|utility_pole.*|.*(concrete|architectural_floor|architectural_ceiling).*', 'concrete'),
     (r'acoustic_ceiling.*', 'plaster'), (r'(town_tile|cleanroom_floor).*', 'tile'), (r'town_roof_felt.*', 'rubber'), (r'(rusted_iron|gutter)_grate.*', 'iron'),
     (r'timber.*|shipping_container_floor.*', 'wood'), (r'cargo_net.*|.*rope.*', 'cloth'), (r'trash_bags.*', 'plastic'), (r'(reefer|mall_cladding).*', 'enamel'),
-    (r'town_turf.*', 'turf'), (r'(town|burnt)_soil.*|cracked_mud.*', 'soil'), (r'ash_(ground|cover).*', 'dust'), (r'charred_.*', 'char'), (r'twigs.*|dry_bush.*|bare_.*|town_branch.*', 'wood'), (r'(tall_)?dry_grass.*|dead_reeds.*', 'straw'), (r'leaf_litter.*', 'straw'), (r'town_leaves.*|garden_hedge.*|ivy.*|shrub.*|weeds.*|.*grass', 'leaf'),
+    (r'town_turf.*', 'turf'), (r'(town|burnt)_soil.*|cracked_mud.*', 'soil'), (r'ash_(ground|cover).*', 'dust'), (r'charred_.*', 'char'), (r'twigs.*|dry_bush.*|bare_.*|town_branch.*', 'wood'), (r'(tall_)?dry_grass.*|dead_reeds.*', 'straw'), (r'leaf_litter.*', 'straw'), (r'town_leaves.*|garden_hedge.*|ivy.*|shrub.*|weeds.*|spider_lily|.*grass', 'leaf'),
     (r'.*_frame', 'paint'), (r'.*(glass|viewport|window).*', 'glass'), (r'.*strip_curtain.*', 'plastic'), (r'.*(tent|tarp|camouflage|curtain|banner|lantern|bed|gurney).*', 'cloth'), (r'.*(wood|trunk|board|door_wood|balcony).*', 'wood'),
     (r'.*(blade_sign|shop_sign|barber|panel|crt|tv_|terminal|speaker|reader|button|clock).*', 'plastic'), (r'.*', 'paint'),
 )

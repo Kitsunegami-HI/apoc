@@ -9,6 +9,18 @@
       "required": false
     },
     {
+      "id": "apoc_land:family_graves",
+      "required": false
+    },
+    {
+      "id": "apoc_land:farewell_hill",
+      "required": false
+    },
+    {
+      "id": "apoc_land:fire_tower",
+      "required": false
+    },
+    {
       "id": "#apoc_mobs:gametest/crows",
       "required": false
     }

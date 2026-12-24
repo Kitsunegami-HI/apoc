@@ -108,6 +108,7 @@
     "apoc_facility:stone_lantern_fallen",
     "apoc_facility:ema_rack",
     "apoc_facility:jizo",
+    "apoc_facility:gravestone",
     "apoc_facility:hokora",
     "apoc_facility:great_trunk",
     "apoc_facility:great_trunk_top",
@@ -119,6 +120,8 @@
     "apoc_facility:pylon_head",
     "apoc_facility:pylon_fallen_foot",
     "apoc_facility:pylon_fallen_head",
+    "apoc_facility:fire_tower_legs",
+    "apoc_facility:fire_tower_top",
     "apoc_facility:wooden_footbridge",
     "apoc_facility:offering_box"
   ]

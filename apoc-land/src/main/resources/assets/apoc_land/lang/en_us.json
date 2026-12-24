@@ -4,6 +4,9 @@
   "commands.apoc_land.places": "%s places within %s blocks",
   "commands.apoc_land.places.one": "%s at %s, %s, %s, %s blocks away",
   "commands.apoc_land.goto.none": "No %s within %s blocks",
+  "structure.apoc_land.fire_tower": "Fire Tower",
+  "structure.apoc_land.family_graves": "Family Graves",
+  "structure.apoc_land.farewell_hill": "Farewell Hill",
   "structure.apoc_land.jizo_bridge": "Jizo by the Bridge",
   "structure.apoc_land.lost_crossing": "Lost Crossing",
   "structure.apoc_land.mountain_shrine": "Mountain Shrine"

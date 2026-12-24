@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/fire_tower", "all": "apoc_facility:block/fire_tower"},
+  "elements": [
+    {"from": [0, 0.6, 6.9], "to": [16, 2.8, 9.1], "faces": {"north": {"uv": [8.7188, 12.5312, 9.7188, 12.6687], "texture": "#all"}, "south": {"uv": [10.9688, 12.5312, 11.9688, 12.6687], "texture": "#all"}, "up": {"uv": [13.2188, 12.5312, 14.2188, 12.6687], "texture": "#all"}, "down": {"uv": [0.625, 12.7812, 1.625, 12.9187], "texture": "#all"}}}
+  ]
+}

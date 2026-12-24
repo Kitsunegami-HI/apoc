@@ -1,0 +1,14 @@
+{
+  "block": "apoc_facility:gravestone",
+  "spots": [
+    {"when": {"kind": "worn", "part": "0"}, "along": "z", "feet": [[[5, 22.6, 8]]]},
+    {"when": {"kind": "worn", "part": "1"}, "feet": [[[8, 9.2, 8]]]},
+    {"when": {"kind": "leaning", "part": "0"}, "feet": [[[6.5, 24.52, 10]]]},
+    {"when": {"kind": "leaning", "part": "1"}, "feet": [[[7, 8.55, 7]]]},
+    {"when": {"kind": "broken", "part": "0"}, "along": "z", "feet": [[[10.5, 17.02, 6]]]},
+    {"when": {"kind": "tablets", "part": "0"}, "along": "x", "feet": [[[6.5, 30.61, 14.5]]]},
+    {"when": {"kind": "tablets", "part": "1"}, "feet": [[[8, 8.1, 8]]]},
+    {"when": {"kind": "washed", "part": "0"}, "along": "z", "feet": [[[4.5, 24.4, 8]]]},
+    {"when": {"kind": "washed", "part": "1"}, "feet": [[[8, 9.3, 8]]]}
+  ]
+}

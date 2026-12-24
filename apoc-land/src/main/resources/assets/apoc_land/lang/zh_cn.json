@@ -4,6 +4,9 @@
   "commands.apoc_land.places": "%2$s 格内有 %1$s 处地点",
   "commands.apoc_land.places.one": "%s：%s, %s, %s，相距 %s 格",
   "commands.apoc_land.goto.none": "%2$s 格内没有 %1$s",
+  "structure.apoc_land.fire_tower": "火警瞭望塔",
+  "structure.apoc_land.family_graves": "家族墓地",
+  "structure.apoc_land.farewell_hill": "送别之丘",
   "structure.apoc_land.jizo_bridge": "地藏与木桥",
   "structure.apoc_land.lost_crossing": "无人的铁道口",
   "structure.apoc_land.mountain_shrine": "山中神社"

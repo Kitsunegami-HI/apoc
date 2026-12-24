@@ -431,7 +431,7 @@ public final class PlaceGameTests {
         });
     }
 
-    /** Every place the game has, made as the world is; and one gets on foot, two blocks high as the infected are, to all there is to search in it and to wherever somebody waits. */
+    /** Every place the game has, made as the world is; and one gets on foot, two blocks high as the infected are, to all there is to search in it and to wherever somebody waits, but for what lies at the top of a ladder. */
     @GameTest(template = EMPTY, timeoutTicks = 12000)
     public static void everyPlaceIsBuiltWhole(GameTestHelper h) throws IOException {
         ServerLevel level = TestLand.level(h.getLevel().getServer(), TestLand.ONE);
@@ -440,7 +440,9 @@ public final class PlaceGameTests {
             Plan.Placed placed = nearest(level, id);
             built(level, placed, wrong);
             Set<BlockPos> walked = Walk.from(level, before(level, placed), BoundingBox.encapsulatingBoxes(placed.taken()).orElseThrow().inflatedBy(16));
-            for (BlockPos at : spots(level, placed)) if (walked.stream().noneMatch(w -> w.distManhattan(at) <= 3 && Math.abs(w.getY() - at.getY()) <= 2)) wrong.add("nobody gets to " + level.getBlockState(at) + " at " + at.toShortString() + " in " + id);
+            BoundingBox box = placed.box();
+            Set<BlockPos> climbed = Walk.climbing(level, walked, new BoundingBox(box.minX(), placed.site().y(), box.minZ(), box.maxX(), placed.site().y() + 32, box.maxZ()));
+            for (BlockPos at : spots(level, placed)) if (climbed.stream().noneMatch(w -> w.distManhattan(at) <= 3 && Math.abs(w.getY() - at.getY()) <= 2)) wrong.add("nobody gets to " + level.getBlockState(at) + " at " + at.toShortString() + " in " + id);
         }
         h.assertTrue(wrong.isEmpty(), wrong.size() + ": " + String.join("; ", wrong.stream().limit(12).toList()));
         h.succeed();
@@ -550,7 +552,8 @@ public final class PlaceGameTests {
         Rims rims = placed.rims();
         for (int i = 0; i < placed.site().seats().length; i++) {
             BoundingBox box = pieces.get(i);
-            if (box.minY() != placed.site().seats()[i] - placed.place().parts().get(i).ground() + 1) wrong.add(id + " has a part at " + box + ", not at " + placed.site().seats()[i]);
+            int seat = placed.site().seats()[i] + placed.place().parts().get(i).at().getY();
+            if (box.minY() != seat - placed.place().parts().get(i).ground() + 1) wrong.add(id + " has a part at " + box + ", not at " + seat);
             // Whoever built it left nothing of a steep slope there but what he brought himself.
             StructureTemplate its = level.getStructureManager().getOrCreate(placed.place().parts().get(i).templates().get(placed.drawn()[i]).id());
             Set<Block> steep = TestLand.steep(level);

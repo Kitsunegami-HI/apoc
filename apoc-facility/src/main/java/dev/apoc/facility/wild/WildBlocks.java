@@ -85,6 +85,13 @@ public final class WildBlocks {
     /** An oil drum somebody had a fire in. */
     public static final DeferredBlock<PropBlock> BURNT_DRUM = WILD.prop("burnt_drum", Stuff.TIN, MapColor.TERRACOTTA_BROWN);
 
+    // --- graves: a family's, on a rise by the fields (3) ---
+    public static final DeferredBlock<BigBlock> GRAVESTONE = WILD.big("gravestone", 1, 2, 1, Stuff.WALL, MapColor.STONE, Look.GRAVE);
+    /** As thin as an arm: one walks past it, not into it. */
+    public static final DeferredBlock<PropBlock> GRAVE_POST = WILD.loose("grave_post", false, Stuff.WOOD, MapColor.WOOD, Look.GRAVE_POST);
+    /** They flower in the week of the dead, in September, when they have no leaves; people set them round graves. The one strong colour out here. */
+    public static final DeferredBlock<PlantBlock> SPIDER_LILY = WILD.plant("spider_lily", false, Look.VARIANT);
+
     // --- mast: pylons and their ropes (6) ---
     public static final DeferredBlock<BigBlock> PYLON_BASE = WILD.big("pylon_base", 7, 8, 7, Stuff.STEEL, MapColor.COLOR_BROWN);
     public static final DeferredBlock<BigBlock> PYLON_BODY = WILD.big("pylon_body", 3, 4, 3, Stuff.STEEL, MapColor.COLOR_BROWN);
@@ -94,6 +101,13 @@ public final class WildBlocks {
     /** The mast leans away from its feet, which are at the front; the head half goes on behind it, 12 back and 8 up. */
     public static final DeferredBlock<BigBlock> PYLON_FALLEN_FOOT = WILD.big("pylon_fallen_foot", 9, 8, 12, Stuff.STEEL, MapColor.COLOR_BROWN);
     public static final DeferredBlock<BigBlock> PYLON_FALLEN_HEAD = WILD.big("pylon_fallen_head", 9, 8, 12, Stuff.STEEL, MapColor.COLOR_BROWN);
+
+    // --- firetower: a village's fire watch (3) ---
+    /** From the ground up to the platform; whichever way it faces, there is ivy on another of its legs. The column in its middle is free, for a ladder. */
+    public static final DeferredBlock<BigBlock> FIRE_TOWER_LEGS = WILD.big("fire_tower_legs", 5, 11, 5, Stuff.STEEL, MapColor.COLOR_BROWN);
+    /** Platform, rail and hat. The ladder comes up through its middle, and there the bell hangs, three over the platform's own row. */
+    public static final DeferredBlock<BigBlock> FIRE_TOWER_TOP = WILD.big("fire_tower_top", 5, 7, 5, Stuff.STEEL, MapColor.COLOR_BROWN);
+    public static final DeferredBlock<BellBlock> FIRE_BELL = WILD.add("fire_bell", () -> new BellBlock("fire_bell", BlockSet.thing(Stuff.STEEL, MapColor.TERRACOTTA_BLACK)));
 
     // --- village (1) ---
     /** {@code variant}: which boards are gone. Where one is, it is open to what falls or is shot; a gap is too narrow for anybody. */

@@ -431,6 +431,9 @@
     "apoc_facility:left_behind",
     "apoc_facility:white_strip",
     "apoc_facility:offering_set",
+    "apoc_facility:gravestone",
+    "apoc_facility:grave_post",
+    "apoc_facility:spider_lily",
     "apoc_facility:burnt_drum",
     "apoc_facility:pylon_base",
     "apoc_facility:pylon_body",
@@ -438,6 +441,9 @@
     "apoc_facility:steel_cable",
     "apoc_facility:pylon_fallen_foot",
     "apoc_facility:pylon_fallen_head",
+    "apoc_facility:fire_tower_legs",
+    "apoc_facility:fire_tower_top",
+    "apoc_facility:fire_bell",
     "apoc_facility:wooden_footbridge"
   ]
 }

@@ -195,6 +195,10 @@
       "required": false
     },
     {
+      "id": "apoc_facility:gravestone",
+      "required": false
+    },
+    {
       "id": "apoc_facility:guardrail",
       "required": false
     },
@@ -248,6 +252,10 @@
     },
     {
       "id": "apoc_facility:pylon_body",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:fire_tower_top",
       "required": false
     },
     {

@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "apoc_facility:block/fire_bell"},
+    "facing=east": {"model": "apoc_facility:block/fire_bell", "y": 90},
+    "facing=south": {"model": "apoc_facility:block/fire_bell", "y": 180},
+    "facing=west": {"model": "apoc_facility:block/fire_bell", "y": 270}
+  }
+}

@@ -51,6 +51,7 @@
     "apoc_facility:ema_rack",
     "apoc_facility:lattice_panel",
     "apoc_facility:heavy_timber",
+    "apoc_facility:grave_post",
     "apoc_facility:hokora",
     "apoc_facility:great_trunk",
     "apoc_facility:great_trunk_top",
