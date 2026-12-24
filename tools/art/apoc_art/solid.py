@@ -151,6 +151,9 @@ class Patch:
     name: str = ''
     twin: 'Patch | None' = None                                         # the face of another thing that it has its picture of: together()
     near: np.ndarray | None = field(default=None, compare=False)        # in whose block of a big thing it is drawn, if not in that of its middle: a point there
+    against: str = ''                                                   # a free face that a whole block on this side hides: nothing is drawn of it there
+    lent: tuple | None = field(default=None, compare=False)             # its picture is another thing's, on that one's sheet: the sheet's name, and the thing
+    shows: list | None = field(default=None, compare=False)             # where on its picture (0..1) each of its corners is, if that is not where it is on the face
 
     def corner(self, a: float, b: float) -> np.ndarray:
         return self.p + self.u * a + self.v * b
@@ -682,15 +685,19 @@ class Solid:
             o = np.array(cell) * 16
             pts = pa.poly or [(0, 0), (0, 1), (1, 1), (1, 0)]
             x0, y0, x1, y1 = pa.uv
-            corners = [[*(num(v) for v in pa.corner(a, b) - o), num((x0 + (x1 - x0) * a) * 16 / W), num((y0 + (y1 - y0) * b) * 16 / H)] for a, b in pts]
+            W, H = (pa.lent[1] if pa.lent else self).sheet.size
+            corners = [[*(num(v) for v in pa.corner(a, b) - o), num((x0 + (x1 - x0) * s) * 16 / W), num((y0 + (y1 - y0) * t) * 16 / H)] for (a, b), (s, t) in zip(pts, pa.shows or pts)]
             quads = [corners] if len(corners) == 4 else [[corners[0], corners[i], corners[i + 1], corners[min(i + 2, len(corners) - 1)]] for i in range(1, len(corners) - 1, 2)]
             for q in quads:
-                quad = {'texture': '#all', 'points': _wound(q, pa.n)}
+                quad = {'texture': f'#{pa.lent[0]}' if pa.lent else '#all', 'points': _wound(q, pa.n)}
+                if pa.against:
+                    quad['cullface'] = pa.against
                 if not pa.shade:
                     quad['shade'] = False
                 if pa.lit:
                     quad['light'] = pa.lit
                 cells.setdefault((cell, pa.cond), ([], []))[1].append(quad)
+        W, H = self.sheet.size
         for index, faces in by_box.items():
             b = self.boxes[index]
             if b.turn or one:
@@ -758,6 +765,7 @@ class Solid:
             if self.alike and parts:
                 m['alike'] = list(self.alike)
             m['textures'] = {'particle': texture, 'all': texture}
+            m['textures'] |= {of: f'{texture.rpartition("/")[0]}/{of}' for of in sorted({q['texture'][1:] for quads_ in (quads, *(p.get('quads', ()) for p in parts)) for q in quads_} - {'all'})}
             if els:
                 m['elements'] = els
             if quads:

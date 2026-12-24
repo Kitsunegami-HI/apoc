@@ -1,0 +1,13 @@
+{
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "ambientocclusion": false,
+  "textures": {"particle": "apoc_facility:block/bare_branch", "wood": "apoc_facility:block/bare_branch"},
+  "sheets": {},
+  "quads": [
+    {"texture": "#wood", "points": [[9.3738, 5.9859, 8.58, 8, 8], [8.5753, 6.1123, 9.3852, 9, 8], [7.4398, 6.2315, 9.3789, 9, 9], [6.6325, 6.2737, 8.5649, 8, 9]]},
+    {"texture": "#wood", "points": [[9.3738, 5.9859, 8.58, 8, 8], [6.6325, 6.2737, 8.5649, 9, 8], [6.6262, 6.2141, 7.42, 9, 9], [7.4247, 6.0877, 6.6148, 8, 9]]},
+    {"texture": "#wood", "points": [[9.3738, 5.9859, 8.58, 8, 8], [7.4247, 6.0877, 6.6148, 9, 8], [8.5602, 5.9685, 6.6211, 9, 9], [9.3675, 5.9263, 7.4351, 8, 9]]}
+  ]
+}

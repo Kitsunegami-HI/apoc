@@ -49,6 +49,16 @@ uv run --project tools/audio apoc-audio geiger
 
 `geiger.py`，做法同上：每个文件是游戏里一刻（0.05 秒）的声音，`click` 里有一下咔嗒，`crackle` 四下，`roar` 十下，落在这一刻里的哪里都不一样，各有十来个；另有开和关的旋钮声（`switch_on`、`switch_off`）。写到 `apoc-medical/src/main/resources/assets/apoc_medical/sounds/geiger/`。一刻响几下由客户端按辐射强弱随机抽（`client/GeigerClicks`），再用这三种凑出来，所以听不出节拍。
 
+## 城镇喇叭的声音
+
+```
+uv run --project tools/audio apoc-audio loudspeaker
+```
+
+`loudspeaker.py`，做法同上：五点的曲子（`tune`）、听不懂的广播（`announcement`）、只有机器（`machine`）、起不来的警报（`siren`）。全部走同一条路：快坏的磁带（跑调、断音）、功放（咔嗒、50 赫兹的嗡嗡声、沙沙声、过载）、喇叭（350 到 3500 赫兹，两处硬的共鸣）、街上的回声。每一条写两个一样长的文件：杆下听到的，和几条街外听到的（`_far`），游戏按距离混。
+
+写到 `apoc-facility/src/main/resources/assets/apoc_facility/sounds/loudspeaker/`，同时写 `sounds.json` 里 `loudspeaker.` 开头的那一段（一直放在文件最后），和 `data/apoc_facility/apoc_facility/broadcast/<种类>.json` 的 `takes`（每一条多少 tick）；那里面的 `daily`、`weight` 是手写的，重跑不动。全部重做约一分钟。
+
 ## 乌鸦的声音
 
 ```

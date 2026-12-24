@@ -458,7 +458,7 @@ BIG_SPECS = {
         **{f"blade_sign_{kind}": (1, 3, 1) for kind in ("snack", "clinic", "hotel", "pachinko")},
         "gantry_sign_green": (3, 2, 1), "gantry_sign_blue": (3, 2, 1), "checkpoint_sign": (2, 1, 1),
         "drink_machine_red": (1, 2, 1), "drink_machine_white": (1, 2, 1), "drink_machine_blue": (1, 2, 1),
-        "fuel_pump": (1, 2, 1), "phone_booth": (1, 3, 1), "price_sign": (1, 3, 1), "guard_booth": (2, 3, 2),
+        "fuel_pump": (1, 2, 1), "phone_booth": (1, 3, 1), "village_speaker": (1, 2, 1), "price_sign": (1, 3, 1), "guard_booth": (2, 3, 2),
         "bicycle": (2, 1, 1), "level_crossing_signal": (3, 3, 1), "rail_track": (3, 1, 1), "greenhouse_hoop": (5, 3, 1),
         "kei_car": (2, 2, 4), "kei_van": (2, 2, 4), "kei_truck": (2, 2, 4), "army_truck": (3, 3, 7), "bus_wreck": (3, 3, 9),
         "silver_grass": (1, 2, 1), "broken_slab": (3, 2, 3), "futon": (1, 1, 2), "home_fridge": (1, 2, 1),

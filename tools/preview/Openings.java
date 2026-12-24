@@ -307,6 +307,15 @@ final class Openings {
         return out;
     }
 
+    /** What is under one of these in a stack, by {@code below} of the list: the same in another state, if it has another one there. */
+    private String below(String state) {
+        String said = find(list, "below", state);
+        if (said == null) return state;
+        if (new Preview.Baked(state).props.containsKey("look")) state = with(state, "look", "0");      // of the other state there may be fewer
+        for (Map.Entry<String, String> kv : new Preview.Baked("x" + JsonParser.parseString(said).getAsString()).props.entrySet()) state = with(state, kv.getKey(), kv.getValue());
+        return state;
+    }
+
     private static final int[][][] ALONG_X = {{{0, 0, 0}, {1, 0, 0}}, {{0, 0, 0}, {1, 0, 0}, {2, 0, 0}}}, ALONG_Y = {{{0, 0, 0}, {0, 1, 0}}, {{0, 0, 0}, {0, 1, 0}, {0, 2, 0}}}, ALONG_Z = {{{0, 0, 0}, {0, 0, 1}}, {{0, 0, 0}, {0, 0, 1}, {0, 0, 2}}},
             XY = {{{0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {1, 1, 0}}, {{0, 0, 0}, {1, 0, 0}, {2, 0, 0}, {1, 1, 0}}}, XZ = {{{0, 0, 0}, {1, 0, 0}, {0, 0, 1}}, {{0, 0, 0}, {1, 0, 0}, {2, 0, 0}, {1, 0, 1}}, {{0, 0, 0}, {1, 0, 0}, {0, 0, 1}, {1, 0, 1}}},
             YZ = {{{0, 0, 0}, {0, 0, 1}, {0, 1, 0}, {0, 1, 1}}};
@@ -348,7 +357,7 @@ final class Openings {
             for (int s = 0; s < shapes.size(); s++) for (int from = s == 0 ? 1 : 0; from < every; from++) {
                 List<Object[]> blocks = new ArrayList<>();
                 for (int[] c : shapes.get(s)) for (Object[] o : one)
-                    blocks.add(new Object[] {o[0], (int) o[1] + c[0] * span[0] + (by == 0 ? from : 0), (int) o[2] + c[1] * span[1] + (by == 1 ? from : 0), (int) o[3] + c[2] * span[2] + (by == 2 ? from : 0)});
+                    blocks.add(new Object[] {java.util.Arrays.stream(shapes.get(s)).anyMatch(d -> d[0] == c[0] && d[1] == c[1] + 1 && d[2] == c[2]) ? below((String) o[0]) : o[0], (int) o[1] + c[0] * span[0] + (by == 0 ? from : 0), (int) o[2] + c[1] * span[1] + (by == 1 ? from : 0), (int) o[3] + c[2] * span[2] + (by == 2 ? from : 0)});
                 int[] far = shapes.get(s)[shapes.get(s).length - 1];
                 out.add(new Setup((s == 0 ? "alone" : shapes.get(s).length + " to " + far[0] + " " + far[1] + " " + far[2]) + (from > 0 ? " from " + from : ""), blocks));
             }

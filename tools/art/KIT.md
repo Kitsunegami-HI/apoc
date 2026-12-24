@@ -349,7 +349,7 @@ def crash_barrier(k):
 
 先写定编号、大小、类别、状态和取值、能不能搜、要几个样子。编号定了不改：结构模板和生成器存的是编号。样板是一次加 15 种的提交：`git show --stat acaac26fd`。
 
-**1. 登记**（`apoc-facility/src/main/java/dev/apoc/facility/`）：街上的写在 `town/TownBlocks.java`，屋里的写在 `interior/InteriorBlocks.java`，野外的草木和地写在 `land/LandBlocks.java`，野外的神社、老树、铁塔写在 `wild/WildBlocks.java`，一行一种。物品、创造栏、“没有掉落”自动有。
+**1. 登记**（`apoc-facility/src/main/java/dev/apoc/facility/`）：街上的写在 `town/TownBlocks.java`，屋里的写在 `interior/InteriorBlocks.java`，野外的草木和地写在 `land/LandBlocks.java`，野外的神社、老树、铁塔写在 `wild/WildBlocks.java`，一行一种。物品、创造栏、“没有掉落”自动有；`prop`、`big` 要掉东西的（老树的木头）末尾写 `true`，再写 `loot_table/blocks/<编号>.json`。
 
 | 方法 | 给什么 | 图里要写的状态 |
 | --- | --- | --- |
@@ -418,7 +418,7 @@ def crash_barrier(k):
 
 **8. 城镇生成器** `tools/city/lib/`：占多格的把大小写进 `shapes.json` 的 `big`；一定要站在地上、挂在顶上、贴着墙的，加进 `blocks.py` 的 `FLOOR`、`CEILING`、`WALL`；两格高、分上下半的加进 `TALL`。漏了大小，每一格都按整件的碰撞箱算，走不走得过去就算错；漏了另外几张，悬空的、没贴墙的不报。
 
-**9. 测试里写死的数**（`gametest/KitBlockGameTests.java`）：全部 246 种、占多格的 60 种、多格能搜的 9 种、门 4 种。加了就改。`WildBlocks` 的另在 `WildBlockGameTests.java`：全部 43 种、占多格的 18 种、能搜的 2 种。策划案“设施”一章里“占多格的（……60 种）”和能搜的名单也改。
+**9. 测试里写死的数**（`gametest/KitBlockGameTests.java`）：全部 247 种、占多格的 61 种、多格能搜的 9 种、门 4 种。加了就改。`WildBlocks` 的另在 `WildBlockGameTests.java`：全部 43 种、占多格的 18 种、能搜的 2 种。策划案“设施”一章里“占多格的（……61 种）”和能搜的名单也改。
 
 **10. 跑**：`kits`、`audit`、查漏、四个朝向的 `clashes`（都在“画完怎么看”），再跑本模块的 GameTest（命令见 [CONTRIBUTING](../../CONTRIBUTING.md)）。`KitBlockGameTests.eachIsDrawn` 会报缺图、缺箱、状态多一个少一个；`eachHasItsNameAndDropsNothing` 报缺名字。
 
@@ -431,6 +431,7 @@ def crash_barrier(k):
 | `utility_pole_*` | 从下往上：`_base`、`utility_pole` 几节、顶上 `_arms`；变压器 `_transformer` 替掉上面的一节。`facing` 是电线走的方向。`sheet=0` 是光杆，五根里一根贴广告 |
 | `overhead_wires` | 和 `_arms` 同高，两根杆之间每格一个。垂度按世界坐标 16 格一轮画，所以**杆站在 16 的倍数上，16 格一根**，否则接不上 |
 | `street_lamp_head` | 杆顶，`facing` 朝路 |
+| `village_speaker` | 两格高，立在一根电线杆的顶上，要高过屋檐和电线；`facing` 随便。脚下是空的就不响。城镇里的由 `apoc-city` 生成时放，街道的图里不画 |
 | `road_line_edge`、`road_curb` | 路面 → 白线（线画在 `facing` 那一侧，朝路缘）→ 路缘（`facing` 朝路）→ 人行道 |
 | `road_line_dashed` | 两格线两格空，按世界坐标自己断：整排都摆它，不要隔着摆 |
 | `road_crossing`、`road_stop_line` | `facing` 沿着车走的方向。斑马线并排横着铺满路宽 |

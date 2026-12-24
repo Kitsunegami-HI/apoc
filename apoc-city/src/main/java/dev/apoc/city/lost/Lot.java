@@ -35,7 +35,7 @@ public record Lot(boolean town, boolean building, boolean road, int ground, bool
      * What The Lost Cities means to put on the chunk. A building's data may go by the biome, which is looked up in {@code
      * level}, as it does itself while it builds; else it would be in whatever level any thread was last at.
      */
-    static BuildingInfo plan(WorldGenLevel level, IDimensionInfo of, ChunkPos chunk) {
+    public static BuildingInfo plan(WorldGenLevel level, IDimensionInfo of, ChunkPos chunk) {
         try (GenerationContext.Scope ignored = GenerationContext.open(level, of.getSeed(), of.getType(), chunk.x, chunk.z)) {
             return BuildingInfo.getBuildingInfo(new ChunkCoord(of.getType(), chunk.x, chunk.z), of);
         }

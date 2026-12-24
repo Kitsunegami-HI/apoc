@@ -1,0 +1,11 @@
+{
+  "weight": 6,
+  "takes": [
+    {"sound": "apoc_facility:loudspeaker.announcement_1", "ticks": 653},
+    {"sound": "apoc_facility:loudspeaker.announcement_2", "ticks": 669},
+    {"sound": "apoc_facility:loudspeaker.announcement_3", "ticks": 492},
+    {"sound": "apoc_facility:loudspeaker.announcement_4", "ticks": 569},
+    {"sound": "apoc_facility:loudspeaker.announcement_5", "ticks": 623},
+    {"sound": "apoc_facility:loudspeaker.announcement_6", "ticks": 492}
+  ]
+}

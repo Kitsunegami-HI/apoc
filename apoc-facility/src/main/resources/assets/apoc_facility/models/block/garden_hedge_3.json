@@ -18,9 +18,21 @@
       ]
     },
     {
+      "when": {"down": false, "west": true, "north": true},
+      "quads": [
+        {"texture": "#deep", "points": [[1.3, 4.7, 0, 1.3, 0], [1.3, 4.7, 1.3, 1.3, 1.3], [0, 4.7, 1.3, 0, 1.3], [0, 4.7, 0, 0, 0]], "cullface": "down", "shade": false, "ambientocclusion": false}
+      ]
+    },
+    {
       "when": {"up": false, "west": true},
       "quads": [
         {"texture": "#deep", "points": [[0, 14.4, 1.3, 0, 1.3], [0, 14.4, 14.7, 0, 14.7], [1.3, 14.4, 14.7, 1.3, 14.7], [1.3, 14.4, 1.3, 1.3, 1.3]], "shade": false, "ambientocclusion": false}
+      ]
+    },
+    {
+      "when": {"down": false, "west": true},
+      "quads": [
+        {"texture": "#deep", "points": [[1.3, 4.7, 1.3, 1.3, 1.3], [1.3, 4.7, 14.7, 1.3, 14.7], [0, 4.7, 14.7, 0, 14.7], [0, 4.7, 1.3, 0, 1.3]], "cullface": "down", "shade": false, "ambientocclusion": false}
       ]
     },
     {
@@ -30,9 +42,21 @@
       ]
     },
     {
+      "when": {"down": false, "west": true, "south": true},
+      "quads": [
+        {"texture": "#deep", "points": [[1.3, 4.7, 14.7, 1.3, 14.7], [1.3, 4.7, 16, 1.3, 16], [0, 4.7, 16, 0, 16], [0, 4.7, 14.7, 0, 14.7]], "cullface": "down", "shade": false, "ambientocclusion": false}
+      ]
+    },
+    {
       "when": {"up": false, "north": true},
       "quads": [
         {"texture": "#deep", "points": [[1.3, 14.4, 0, 1.3, 0], [1.3, 14.4, 1.3, 1.3, 1.3], [14.7, 14.4, 1.3, 14.7, 1.3], [14.7, 14.4, 0, 14.7, 0]], "shade": false, "ambientocclusion": false}
+      ]
+    },
+    {
+      "when": {"down": false, "north": true},
+      "quads": [
+        {"texture": "#deep", "points": [[14.7, 4.7, 0, 14.7, 0], [14.7, 4.7, 1.3, 14.7, 1.3], [1.3, 4.7, 1.3, 1.3, 1.3], [1.3, 4.7, 0, 1.3, 0]], "cullface": "down", "shade": false, "ambientocclusion": false}
       ]
     },
     {
@@ -42,9 +66,21 @@
       ]
     },
     {
+      "when": {"down": false},
+      "quads": [
+        {"texture": "#deep", "points": [[14.7, 4.7, 1.3, 14.7, 1.3], [14.7, 4.7, 14.7, 14.7, 14.7], [1.3, 4.7, 14.7, 1.3, 14.7], [1.3, 4.7, 1.3, 1.3, 1.3]], "cullface": "down", "shade": false, "ambientocclusion": false}
+      ]
+    },
+    {
       "when": {"up": false, "south": true},
       "quads": [
         {"texture": "#deep", "points": [[1.3, 14.4, 14.7, 1.3, 14.7], [1.3, 14.4, 16, 1.3, 16], [14.7, 14.4, 16, 14.7, 16], [14.7, 14.4, 14.7, 14.7, 14.7]], "shade": false, "ambientocclusion": false}
+      ]
+    },
+    {
+      "when": {"down": false, "south": true},
+      "quads": [
+        {"texture": "#deep", "points": [[14.7, 4.7, 14.7, 14.7, 14.7], [14.7, 4.7, 16, 14.7, 16], [1.3, 4.7, 16, 1.3, 16], [1.3, 4.7, 14.7, 1.3, 14.7]], "cullface": "down", "shade": false, "ambientocclusion": false}
       ]
     },
     {
@@ -54,15 +90,33 @@
       ]
     },
     {
+      "when": {"down": false, "east": true, "north": true},
+      "quads": [
+        {"texture": "#deep", "points": [[16, 4.7, 0, 16, 0], [16, 4.7, 1.3, 16, 1.3], [14.7, 4.7, 1.3, 14.7, 1.3], [14.7, 4.7, 0, 14.7, 0]], "cullface": "down", "shade": false, "ambientocclusion": false}
+      ]
+    },
+    {
       "when": {"up": false, "east": true},
       "quads": [
         {"texture": "#deep", "points": [[14.7, 14.4, 1.3, 14.7, 1.3], [14.7, 14.4, 14.7, 14.7, 14.7], [16, 14.4, 14.7, 16, 14.7], [16, 14.4, 1.3, 16, 1.3]], "shade": false, "ambientocclusion": false}
       ]
     },
     {
+      "when": {"down": false, "east": true},
+      "quads": [
+        {"texture": "#deep", "points": [[16, 4.7, 1.3, 16, 1.3], [16, 4.7, 14.7, 16, 14.7], [14.7, 4.7, 14.7, 14.7, 14.7], [14.7, 4.7, 1.3, 14.7, 1.3]], "cullface": "down", "shade": false, "ambientocclusion": false}
+      ]
+    },
+    {
       "when": {"up": false, "east": true, "south": true},
       "quads": [
         {"texture": "#deep", "points": [[14.7, 14.4, 14.7, 14.7, 14.7], [14.7, 14.4, 16, 14.7, 16], [16, 14.4, 16, 16, 16], [16, 14.4, 14.7, 16, 14.7]], "shade": false, "ambientocclusion": false}
+      ]
+    },
+    {
+      "when": {"down": false, "east": true, "south": true},
+      "quads": [
+        {"texture": "#deep", "points": [[16, 4.7, 14.7, 16, 14.7], [16, 4.7, 16, 16, 16], [14.7, 4.7, 16, 14.7, 16], [14.7, 4.7, 14.7, 14.7, 14.7]], "cullface": "down", "shade": false, "ambientocclusion": false}
       ]
     },
     {

@@ -11,6 +11,9 @@
     "WalkNodeEvaluatorMixin",
     "WindChargeMixin"
   ],
+  "client": [
+    "client.ChannelAccessor"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

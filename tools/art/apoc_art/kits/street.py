@@ -593,6 +593,61 @@ def street_lamp_head(k):
     k.prop('street_lamp_head', s, shape=[(5, 0, 5, 11, 16, 11), (5, 13, -8, 11, 16, 5)])
 
 
+@makes('village_speaker')
+def village_speaker(k):
+    """Tops a pole: a steel pipe with the horns of the municipal radio, one to the north, east and west; the fourth has come off its bracket and hangs
+    by its wire. A box for the wires on the pipe, a lightning rod over it all."""
+    s = Thing('village_speaker', ground=False)
+    grey, dark = 'paint:#92968e', 'paint:#5b615d'
+    s.cyl('y', (8, 8), 3.4, -.2, 1, 'zinc', sides=8, name='collar')
+    s.patches[-1].keep = True                                           # what is seen of its top is a narrow ring
+    s.cyl('y', (8, 8), 2.4, 1, 3.4, 'zinc', sides=8, r2=1.8, name='socket')
+    s.patches[-1].keep = True
+    s.cyl('y', (8, 8), 1.5, 3.4, 27, 'zinc', sides=8, caps=(False, True), on=lambda p: weep(p, (p.w * .5,), 0, (6, 16), (1, 2), strength=.35), name='pipe')
+    s.tube([(8, 26.6, 8), (8, 31.6, 8)], .34, 'browned')
+    s.cyl('y', (8, 8), .8, 27, 27.7, 'browned', sides=6, name='rod foot')
+
+    def horn(dented=False):
+        """Along z, its mouth at 0 to the north: two flares, a throat, the driver behind; inside, the plug sound comes out round."""
+        rings = ((4.3, 0), (2.7, 2.3), (1.3, 5.1))
+        inner = ((3.95, .02), (2.4, 2.4), (1.15, 4.6))
+        n = 8
+        at = lambda r, z, i: (r * math.cos(2 * math.pi * (i + .5) / n), r * math.sin(2 * math.pi * (i + .5) / n), z)
+        for (r0, z0), (r1, z1) in zip(rings, rings[1:]):
+            s.cyl('z', (0, 0), r0, z0, z1, grey, sides=n, r2=r1, caps=(False, False), hollow=True, name=f'flare {z0}',
+                  on=lambda p, z0=z0: weep(p, (p.w * .5,), 0, (2, 5), (1, 2), strength=.4) if round(getattr(p, 'left', 0) / p.w) % 3 == 1 else None)
+        for (r0, z0), (r1, z1) in zip(inner, inner[1:]):
+            for i in range(n):
+                s.quad([at(r0, z0, i + 1), at(r0, z0, i), at(r1, z1, i), at(r1, z1, i + 1)], grey, name='bell',
+                       on=lambda p, i=i, z0=z0: (p.lift(-.05 - .13 * (p.y / p.h + (z0 > 1))), dent(p, 3, 3, 4, .16) if dented and i == 2 else None))
+        for i in range(n):                                              # the lip
+            s.quad([at(4.3, 0, i + 1), at(4.3, 0, i), at(3.95, .02, i), at(3.95, .02, i + 1)], grey, name='lip')
+        s.cyl('z', (0, 0), 1.16, 4.59, 4.7, 'plastic:#1d2122', sides=n, caps=(True, False), name='dark')
+        s.cyl('z', (0, 0), .5, 1.9, 4.6, grey, sides=6, r2=.8, caps=(True, False), name='plug')
+        s.cyl('z', (0, 0), 1.45, 4.7, 6, grey, sides=8, caps=(False, False), name='throat')
+        s.cyl('z', (0, 0), 2.1, 5.9, 9, dark, sides=8, on=lambda p: seam(p, 0, p.h * .6, p.w, p.h * .6, .6), name='driver')
+
+    def bracket(y):
+        _strap(s, y - .6, 1.2, r=1.75, material='browned')
+
+    # two to the sides, one ahead and higher: each on a bracket, bowed a little to the ground
+    for turn, y, out in ((-90, 19.2, 4.6), (90, 19.2, 4.6), (0, 23.6, 4.6)):
+        with s.turned(('x', -7, (0, 0, 7)), ('y', turn, (0, 0, 7 + out)), move=(8, y, 8 - 7 - out)):
+            horn()
+            s.box((-.7, -.6, 8.9), (.7, .6, 7 + out - 1.2), 'browned')
+        if turn >= 0: bracket(y)
+    # the fourth: its bracket is empty, and it hangs from the wire, mouth to the ground
+    s.box((7.3, 18.6, 9.3), (8.7, 19.8, 12.4), 'browned', on={'up': lambda p: bolt(p, p.w / 2, p.h - 2, .7)})
+    with s.turned(('x', -78, (0, 0, 9)), ('y', 24, (0, 0, 9)), ('z', 6, (0, 0, 9)), move=(9.2, 13.4, 6.6)):
+        horn(True)
+    s.tube([(8, 18.7, 11.9), (8.1, 17, 14), (9, 15.4, 15.4), (9.2, 13.6, 15.6)], .26, 'rubber', sides=3, ends=False)
+    # the box the wires come out of
+    s.box((4.2, 5, 6.2), (6.7, 11.4, 9.8), 'plastic:#8d8f86', on={'west': lambda p: (seam(p, 0, 2, p.w, 2), panel(p, 1, 3, p.w - 1, p.h - 1, 'dark', 0, t=.3), weep(p, (2,), 3, (3, 6), strength=.5)), 'up': lambda p: p.lift(.03)})
+    s.tube([(5.4, 11.3, 8), (5.6, 13.6, 7.8), (6.3, 15.6, 7.7), (6.4, 22, 7.6)], .24, 'rubber', sides=3, ends=False)
+    s.tube([(5.4, 5.1, 8), (5.2, 3.4, 8.2), (4.9, 1.5, 8.4), (4.7, -1, 8.6)], .24, 'rubber', sides=3, ends=False)
+    k.big('village_speaker', (1, 2, 1), s, shape=[(6, 0, 6, 10, 28, 10), (2, 15, 0, 14, 28, 16)])
+
+
 @makes('signal_arm')
 def signal_arm(k):
     """A pipe out from a pole, which stands to the west; the light goes at its other end."""
