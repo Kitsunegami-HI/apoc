@@ -88,7 +88,7 @@ final class TestPlaces {
         for (int x = 0; x < 20; x++) for (int y = 0; y < 14; y++) walled.put(x, y, 0, stone());
         all.put(WALLED, place(level, Place.Size.MIDDLE, 2, level(9), Place.Trees.OFF, List.of(), List.of(), false, YARD, part(walled.write(templates, "walled"), 0, 0, Place.Rim.level(20, 20), Place.Seat.ONE, Direction.NORTH)));
 
-        all.put(HUT, place(level, Place.Size.SMALL, 5, level(6), Place.Trees.OFF, List.of(), List.of(), false, null, part(its, 0, 0, Place.Rim.level(12, 12), Place.Seat.ONE)));
+        all.put(HUT, place(level, Place.Size.SMALL, 5, level(6), Place.Trees.OFF, List.of(), List.of(new Place.Herald(id("stone"), Direction.SOUTH, List.of(24, 40), 1)), false, null, part(its, 0, 0, Place.Rim.level(12, 12), Place.Seat.ONE)));
         all.put(LEDGE, place(level, Place.Size.SMALL, 4, new Place.Site(Place.Kind.LEVEL, 3, 24, List.of(0, 0), 0, 0, Optional.empty(), false, Optional.of(new Place.Open(Optional.empty(), 16, 97, 4))), Place.Trees.OFF, List.of(), List.of(), true, null,
                 part(its, 0, 0, Place.Rim.level(12, 12), Place.Seat.ONE)));
         return all;
