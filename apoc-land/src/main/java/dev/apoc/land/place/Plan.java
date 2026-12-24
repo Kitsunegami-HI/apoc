@@ -1,6 +1,7 @@
 package dev.apoc.land.place;
 
 import dev.apoc.land.ApocLand;
+import dev.apoc.land.look.GroundFeature;
 import dev.apoc.land.look.Look;
 import dev.apoc.land.look.Patches;
 import dev.apoc.lib.region.RegionPos;
@@ -12,6 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -71,10 +73,11 @@ public final class Plan {
      * A place where it stands.
      *
      * @param ways    its leads
+     * @param tracks  its ways from door to door
      * @param heralds its heralds
      * @param dice    what is left to chance in it goes by this
      */
-    public record Placed(ResourceLocation id, Place place, Sites.Found site, List<Track.Walked> ways, List<Beside> heralds, long dice) {
+    public record Placed(ResourceLocation id, Place place, Sites.Found site, List<Track.Walked> ways, List<Track.Walked> tracks, List<Beside> heralds, long dice) {
         public BoundingBox box() {
             return site.frame().box();
         }
@@ -102,16 +105,30 @@ public final class Plan {
             return new Rims(place, site.frame(), site.seats(), drawn());
         }
 
+        /** The land as it is once it stands. */
+        public Contour contour() {
+            return new Contour(rims(), site.bank(), allWays(), heralds.stream().map(Beside::box).toList(), dice);
+        }
+
+        /** Its leads, and after them those from door to door. */
+        List<Track.Walked> allWays() {
+            return Stream.concat(ways.stream(), tracks.stream()).toList();
+        }
+
         /** Which template each of its parts has. */
         public int[] drawn() {
-            int[] drawn = new int[place.parts().size()];
-            for (int i = 0; i < drawn.length; i++) {
-                List<Place.Template> of = place.parts().get(i).templates();
-                int roll = of.isEmpty() ? 0 : (int) (Patches.roll(Patches.dice(dice, i, 67, 0), 0) * of.stream().mapToInt(Place.Template::weight).sum());
-                while (!of.isEmpty() && (roll -= of.get(drawn[i]).weight()) >= 0) drawn[i]++;
-            }
-            return drawn;
+            return Plan.drawn(place, dice);
         }
+    }
+
+    private static int[] drawn(Place place, long dice) {
+        int[] drawn = new int[place.parts().size()];
+        for (int i = 0; i < drawn.length; i++) {
+            List<Place.Template> of = place.parts().get(i).templates();
+            int roll = of.isEmpty() ? 0 : (int) (Patches.roll(Patches.dice(dice, i, 67, 0), 0) * of.stream().mapToInt(Place.Template::weight).sum());
+            while (!of.isEmpty() && (roll -= of.get(drawn[i]).weight()) >= 0) drawn[i]++;
+        }
+        return drawn;
     }
 
     private final Source source;
@@ -122,6 +139,19 @@ public final class Plan {
     private final Map<Place.Size, Map<Long, Draw>> draws = new EnumMap<>(Place.Size.class);
     private final Map<Long, short[]> net = new ConcurrentHashMap<>();
     private volatile BlockPos spawn;
+    /** What leads are of, and where the land has paths of its own. */
+    private final Track.Land trodden = new Track.Land() {
+        @Override
+        public Way way(ResourceLocation id) {
+            return source.access().registryOrThrow(Way.KEY).get(id);
+        }
+
+        @Override
+        public float path(int x, int z) {
+            Holder<Biome> biome = source.biome(x, z);
+            return looks.stream().filter(l -> l.biomes().contains(biome)).findFirst().flatMap(l -> l.ground().paths()).map(p -> GroundFeature.path(p, source.seed(), x, z)).orElse(Float.NaN);
+        }
+    };
 
     Plan(Source source, Map<ResourceLocation, Place> places, List<ResourceLocation> keepOff) {
         this.source = source;
@@ -292,8 +322,9 @@ public final class Plan {
             if (site.isEmpty()) continue;
             // Somebody who stands too near the spot stands too near those beside it.
             if (!alone(kind.place, site.get(), size, cx, cz)) return null;
-            List<Track.Walked> ways = Track.walk(kind.place, site.get(), ground, dice, box -> open(box, site.get().frame().box(), size, cx, cz, BUILDING));
-            return new Placed(kind.id, kind.place, site.get(), ways, heralds(kind.place, site.get(), size, cx, cz, ground, dice), dice);
+            int[] drawn = drawn(kind.place, dice);
+            List<Track.Walked> ways = Track.leads(kind.place, site.get(), drawn, ground, trodden, dice, box -> open(box, site.get().frame().box(), size, cx, cz, BUILDING));
+            return new Placed(kind.id, kind.place, site.get(), ways, Track.between(kind.place, site.get(), drawn, ground, trodden, dice), heralds(kind.place, site.get(), ways, size, cx, cz, ground, dice), dice);
         }
         return null;
     }
@@ -344,7 +375,7 @@ public final class Plan {
                 && free(box, apart) && larger(box, size, cx, cz).isEmpty() && sited.near(box, apart).isEmpty();
     }
 
-    private List<Beside> heralds(Place place, Sites.Found site, Place.Size size, int cx, int cz, Ground ground, long dice) {
+    private List<Beside> heralds(Place place, Sites.Found site, List<Track.Walked> ways, Place.Size size, int cx, int cz, Ground ground, long dice) {
         List<Beside> all = new ArrayList<>();
         BoundingBox box = site.frame().box();
         for (int i = 0; i < place.heralds().size(); i++) {
@@ -368,7 +399,7 @@ public final class Plan {
                     wet |= ground.wet(cornerX, cornerZ);
                 }
                 Beside beside = new Beside(herald, new BlockPos(x, low - herald.ground() + 1, z), its, turn);
-                if (wet || high - low > 2 || !open(beside.box(), box, size, cx, cz, BUILDING)) continue;
+                if (wet || high - low > 2 || Contour.across(ways, beside.box()) || !open(beside.box(), box, size, cx, cz, BUILDING)) continue;
                 all.add(beside);
                 break;
             }

@@ -73,14 +73,18 @@ final class TestPlaces {
             for (int y = climb(z) + 1; y < climb(z) + 8; y++) slope.put(x, y, z, Blocks.AIR.defaultBlockState());
         }
         slope.roof(8, 1, 12, 10, 9).roof(10, 38, 8, 4, 0);
-        all.put(SLOPE, place(level, Place.Size.MIDDLE, 5, new Place.Site(Place.Kind.SLOPE, 0, 24, List.of(8, 18), 5, 4, Optional.empty(), false, Optional.empty()), Place.Trees.UNDER,
+        // One comes to it by a paved way along the slope.
+        Place.Lead lead = new Place.Lead(ApocLand.id("flagstone"), List.of(13, LONG - 1), Direction.SOUTH, 4, Optional.of(Direction.EAST), List.of(40, 48), Optional.of(ApocLand.id("choishi")));
+        all.put(SLOPE, place(level, Place.Size.MIDDLE, 5, new Place.Site(Place.Kind.SLOPE, 0, 24, List.of(8, 18), 5, 4, Optional.empty(), false, Optional.empty()), Place.Trees.UNDER, List.of(lead), List.of(),
                 List.of(new Place.View(new Vec3(14, 1.6, 54), new Vec3(14, 14, 8), 16)), List.of(new Place.Herald(id("stone"), Direction.WEST, List.of(24, 40), 1)), true, null,
                 part(slope.write(templates, "slope"), 0, 0, climbing, Place.Seat.ONE)));
         new Drawing(3, 3, 3).ground().put(1, 1, 1, stone()).write(templates, "stone");
 
         Drawing house = new Drawing(12, 8, 12).ground().roof(2, 2, 8, 8, 0);
         ResourceLocation its = house.write(templates, "house");
-        all.put(OWN, place(level, Place.Size.MIDDLE, 3, level(6), Place.Trees.OFF, List.of(), List.of(), false, null, part(its, 0, 0, Place.Rim.level(12, 12), Place.Seat.OWN), part(its, 18, 3, Place.Rim.level(12, 12), Place.Seat.OWN),
+        // Trodden from door to door where the ground lets one.
+        List<Place.Track> tracks = List.of(new Place.Track(ApocLand.id("trodden"), List.of(0, 11, 6), List.of(1, 0, 6)), new Place.Track(ApocLand.id("trodden"), List.of(0, 6, 11), List.of(2, 5, 0)));
+        all.put(OWN, place(level, Place.Size.MIDDLE, 3, level(6), Place.Trees.OFF, List.of(), tracks, List.of(), List.of(), false, null, part(its, 0, 0, Place.Rim.level(12, 12), Place.Seat.OWN), part(its, 18, 3, Place.Rim.level(12, 12), Place.Seat.OWN),
                 part(its, 4, 22, Place.Rim.level(12, 12), Place.Seat.OWN)));
 
         // Cut into the land at its back, which a wall of its own holds there.
@@ -116,7 +120,11 @@ final class TestPlaces {
     }
 
     private static Place place(ServerLevel level, Place.Size size, int weight, Place.Site site, Place.Trees trees, List<Place.View> views, List<Place.Herald> heralds, boolean quiet, ResourceLocation kin, Place.Part... parts) {
-        return new Place(size, Map.of(level.registryAccess().registryOrThrow(Registries.BIOME).getTag(TagKey.create(Registries.BIOME, ApocLand.id("land"))).orElseThrow(), weight), site, List.of(parts), trees, List.of(), heralds, List.of(), views, quiet,
+        return place(level, size, weight, site, trees, List.of(), List.of(), views, heralds, quiet, kin, parts);
+    }
+
+    private static Place place(ServerLevel level, Place.Size size, int weight, Place.Site site, Place.Trees trees, List<Place.Lead> leads, List<Place.Track> tracks, List<Place.View> views, List<Place.Herald> heralds, boolean quiet, ResourceLocation kin, Place.Part... parts) {
+        return new Place(size, Map.of(level.registryAccess().registryOrThrow(Registries.BIOME).getTag(TagKey.create(Registries.BIOME, ApocLand.id("land"))).orElseThrow(), weight), site, List.of(parts), trees, leads, heralds, tracks, views, quiet,
                 Optional.ofNullable(kin), List.of(), Optional.empty(), List.of());
     }
 

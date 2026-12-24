@@ -16,7 +16,14 @@
     "under": {
       "Name": "apoc_facility:town_soil"
     },
-    "depth": 2
+    "depth": 2,
+    "banks": {
+      "apoc_facility:town_turf": "apoc_facility:turf_bank",
+      "apoc_facility:town_soil": "apoc_facility:soil_bank",
+      "apoc_facility:cracked_mud": "apoc_facility:mud_bank",
+      "apoc_facility:ash_ground": "apoc_facility:ash_bank",
+      "apoc_facility:burnt_soil": "apoc_facility:burnt_bank"
+    }
   },
   "cover": [
     {

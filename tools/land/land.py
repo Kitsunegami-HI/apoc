@@ -32,6 +32,10 @@ BARE, CHARRED = state("bare_trunk"), state("charred_trunk")
 BRANCH = {"town_trunk": state("town_branch"), "bare_trunk": state("bare_branch"), "charred_trunk": state("charred_branch")}
 
 
+# What slides down against a step of the land, by the ground at its foot.
+BANKS = {F + of: F + bank for of, bank in {"town_turf": "turf_bank", "town_soil": "soil_bank", "cracked_mud": "mud_bank", "ash_ground": "ash_bank", "burnt_soil": "burnt_bank"}.items()}
+
+
 def patch(block, patch, chance): return {"block": state(block), "patch": patch, "chance": chance}
 def paths(block, apart, wide): return {"block": state(block), "apart": apart, "wide": wide}
 
@@ -135,12 +139,22 @@ patch_melon_sparse bamboo bamboo_vegetation trees_swamp flower_swamp trees_mangr
 patch_cactus_decorated trees_badlands patch_pumpkin patch_waterlily desert_well forest_rock seagrass_swamp""".split()
 
 EARTH = "grass_block calcite dirt coarse_dirt podzol mycelium rooted_dirt mud muddy_mangrove_roots sand red_sand sandstone red_sandstone #terracotta".split()
-GROUND = ["town_turf", "town_soil", "ash_ground", "burnt_soil", "cracked_mud"] + ["minecraft:" + b for b in "grass_block dirt coarse_dirt podzol gravel tuff packed_mud mud".split()]
+GROUND = ["town_turf", "town_soil", "ash_ground", "burnt_soil", "cracked_mud", "flagstone_path", "moss_ground", "slip_earth"] + ["minecraft:" + b for b in "grass_block dirt coarse_dirt podzol gravel tuff packed_mud mud".split()]
 
 # On top of the game's own land, as the yards of buildings have it too; and all that nature has on top: what else is there was built.
 TOPS = "grass_block podzol mycelium sand red_sand".split()
 TREES = ["#minecraft:logs", "#minecraft:leaves"] + [F + b for b in ("town_branch", "bare_branch", "charred_branch")]
-NATURAL = ["#minecraft:overworld_carver_replaceables", "#apoc_land:trees", "#apoc_land:ground"] + ["minecraft:" + b for b in "ice blue_ice snow_block moss_block clay lava magma_block obsidian mossy_cobblestone cactus melon pumpkin bamboo brown_mushroom_block red_mushroom_block mushroom_stem".split()]
+# Rocks and great trees that a place brings with it are no buildings.
+NATURAL = ["#minecraft:overworld_carver_replaceables", "#apoc_land:trees", "#apoc_land:ground"] + [F + b for b in "boulder great_roots great_trunk great_trunk_top great_stump great_log".split()] + ["minecraft:" + b for b in "ice blue_ice snow_block moss_block clay lava magma_block obsidian mossy_cobblestone cactus melon pumpkin bamboo brown_mushroom_block red_mushroom_block mushroom_stem".split()]
+
+
+# What the ways are of that bring to a place (apoc-land's Way), and what may stand beside one: "beside" of a lead in a scene's PLACE.
+WAYS = {
+    "flagstone": {"across": [{"block": state("flagstone_path"), "half": 1}], "steps": state("shrine_stone_stairs"), "worn": .75},
+    "trodden": {"across": [{"block": state("town_soil"), "half": 1}], "worn": .5},
+    # The stones that count how far it is, the nearest saying one.
+    "choishi": {"beside": [{"things": [grow("choishi")], "off": 2.5, "side": "high", "first": 8, "every": 16, "count": {"says": ["one", "two", "three"]}}]},
+}
 
 
 def write(path, data):
@@ -158,7 +172,7 @@ def main():
         biomes = ["minecraft:" + b for b in l["biomes"].split()]
         n += write(f"{D}tags/worldgen/biome/{id}.json", {"values": biomes})
         g = l["ground"]
-        n += write(f"{D}apoc_land/look/{id}.json", {"biomes": f"#apoc_land:{id}", "ground": {"top": state(g["top"]), "patches": g["patches"], **({"paths": g["paths"]} if "paths" in g else {}), "under": state(g["under"]), "depth": g["depth"]}, "cover": l["cover"], "trees": l["trees"], "air": f"apoc_land:{id}"})
+        n += write(f"{D}apoc_land/look/{id}.json", {"biomes": f"#apoc_land:{id}", "ground": {"top": state(g["top"]), "patches": g["patches"], **({"paths": g["paths"]} if "paths" in g else {}), "under": state(g["under"]), "depth": g["depth"], "banks": BANKS}, "cover": l["cover"], "trees": l["trees"], "air": f"apoc_land:{id}"})
         n += write(f"assets/apoc_land/apoc_fx/atmosphere/{id}.json", AIR[id])
         rain, warm, wet = l["climate"]
         n += write(f"{D}neoforge/biome_modifier/{id}.json", {
@@ -173,6 +187,9 @@ def main():
     n += write(f"{D}tags/block/natural.json", {"values": NATURAL})
     n += write(f"{D}tags/block/trees.json", {"values": TREES})
     n += write(f"{D}tags/block/ground.json", {"values": [b if ":" in b else F + b for b in GROUND]})
+    for id, way in WAYS.items(): n += write(f"{D}apoc_land/way/{id}.json", way)
+    # What fits the land to itself only once that is there: how high it is near such a building nobody can tell beforehand.
+    n += write(f"{D}tags/worldgen/structure/shaping.json", {"values": [{"id": F + b, "required": False} for b in ("mega_mall", "mega_mall_desert")]})
     for f in ("ground", "cover"):
         n += write(f"{D}worldgen/configured_feature/{f}.json", {"type": f"apoc_land:{f}", "config": {}})
         n += write(f"{D}worldgen/placed_feature/{f}.json", {"feature": f"apoc_land:{f}", "placement": []})

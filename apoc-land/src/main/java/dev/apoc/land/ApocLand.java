@@ -12,6 +12,8 @@ import dev.apoc.land.place.PlaceCommand;
 import dev.apoc.land.place.PlaceStructure;
 import dev.apoc.land.place.Plan;
 import dev.apoc.land.place.TemplatePart;
+import dev.apoc.land.place.TrackPiece;
+import dev.apoc.land.place.Way;
 import java.util.List;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -58,7 +60,7 @@ public final class ApocLand {
     private static final DeferredRegister<StructureType<?>> STRUCTURES = DeferredRegister.create(Registries.STRUCTURE_TYPE, MODID);
     public static final DeferredHolder<StructureType<?>, StructureType<PlaceStructure>> PLACE = STRUCTURES.register("place", () -> () -> PlaceStructure.CODEC);
     private static final DeferredRegister<StructurePieceType> PIECES = DeferredRegister.create(Registries.STRUCTURE_PIECE, MODID);
-    public static final DeferredHolder<StructurePieceType, StructurePieceType> TEMPLATE_PART = PIECES.register("template", () -> TemplatePart::new);
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> TEMPLATE_PART = PIECES.register("template", () -> TemplatePart::new), TRACK_PIECE = PIECES.register("track", () -> TrackPiece::new);
 
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, MODID);
 
@@ -80,6 +82,7 @@ public final class ApocLand {
         modBus.addListener((DataPackRegistryEvent.NewRegistry event) -> {
             event.dataPackRegistry(Look.KEY, Look.CODEC);
             event.dataPackRegistry(Place.KEY, Place.CODEC);
+            event.dataPackRegistry(Way.KEY, Way.CODEC);
         });
         NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent event) -> event.addListener(new KeepOff()));
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> PlaceCommand.register(event.getDispatcher()));

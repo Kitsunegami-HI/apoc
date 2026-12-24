@@ -20,6 +20,7 @@ import dev.apoc.land.place.Rims;
 import dev.apoc.land.place.Sited;
 import dev.apoc.land.place.Sites;
 import dev.apoc.land.place.Source;
+import dev.apoc.land.place.TrackPiece;
 import dev.apoc.lib.region.RegionPos;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -350,7 +351,7 @@ public final class PlaceGameTests {
                 to.add(at(placed, i, part.wide() / 2, part.deep() / 2));
                 if (id.equals(TestPlaces.SLOPE)) to.add(at(placed, i, part.wide() / 2, 0));
             }
-            Set<BlockPos> walked = Walk.from(level, before(level, placed), placed.box().inflatedBy(16));
+            Set<BlockPos> walked = Walk.from(level, before(level, placed), BoundingBox.encapsulatingBoxes(placed.taken()).orElseThrow().inflatedBy(16));
             for (BlockPos at : to) if (walked.stream().noneMatch(w -> w.getX() == at.getX() && w.getZ() == at.getZ())) wrong.add("nobody gets to " + at.toShortString() + " in " + id);
         }
         h.assertTrue(wrong.isEmpty(), wrong.size() + ": " + String.join("; ", wrong.stream().limit(12).toList()));
@@ -365,7 +366,7 @@ public final class PlaceGameTests {
         for (ResourceLocation id : places(level)) {
             Plan.Placed placed = nearest(level, id);
             built(level, placed, wrong);
-            Set<BlockPos> walked = Walk.from(level, before(level, placed), placed.box().inflatedBy(16));
+            Set<BlockPos> walked = Walk.from(level, before(level, placed), BoundingBox.encapsulatingBoxes(placed.taken()).orElseThrow().inflatedBy(16));
             for (BlockPos at : spots(level, placed)) if (walked.stream().noneMatch(w -> w.distManhattan(at) <= 3 && Math.abs(w.getY() - at.getY()) <= 2)) wrong.add("nobody gets to " + level.getBlockState(at) + " at " + at.toShortString() + " in " + id);
         }
         h.assertTrue(wrong.isEmpty(), wrong.size() + ": " + String.join("; ", wrong.stream().limit(12).toList()));
@@ -462,7 +463,7 @@ public final class PlaceGameTests {
         }
         Ground was = Ground.of(Source.of(level));
         List<BoundingBox> pieces = start.getPieces().stream().map(StructurePiece::getBoundingBox).toList();
-        if (pieces.size() != placed.place().parts().size() + placed.heralds().size()) wrong.add(id + " has " + pieces.size() + " pieces");
+        if (pieces.size() != placed.place().parts().size() + placed.heralds().size() + Stream.concat(placed.ways().stream(), placed.tracks().stream()).mapToInt(w -> w.boxes().size()).sum()) wrong.add(id + " has " + pieces.size() + " pieces");
         // Kept in the chunk and read again it is the same.
         StructurePieceSerializationContext context = StructurePieceSerializationContext.fromLevel(level);
         StructureStart read = StructureStart.loadStaticStart(context, start.createTag(context, placed.start()), level.getSeed());
@@ -509,6 +510,15 @@ public final class PlaceGameTests {
             int same = 0;
             for (StructurePiece piece : one.getChunk(placed.start().x, placed.start().z).getStartForStructure(one.registryAccess().registryOrThrow(Registries.STRUCTURE).get(id)).getPieces()) {
                 BoundingBox box = piece.getBoundingBox();
+                if (piece instanceof TrackPiece) {
+                    // Of a way only the ground and what lies on it.
+                    for (int x = box.minX(); x <= box.maxX(); x++) for (int z = box.minZ(); z <= box.maxZ(); z++) for (int up = 0; up <= 1; up++) {
+                        BlockPos a = new BlockPos(x, top(one, x, z) + up, z), b = new BlockPos(x, top(other, x, z) + up, z);
+                        if (a.equals(b) && (one.getBlockState(a) == other.getBlockState(b) || !one.getBlockState(a).blocksMotion() && !other.getBlockState(b).blocksMotion() || !one.getBlockState(a).is(CoverFeature.GROUND))) same++;
+                        else wrong.add("on a way to " + id + " there is " + one.getBlockState(a) + " at " + a.toShortString() + " and " + other.getBlockState(b) + " at " + b.getY());
+                    }
+                    continue;
+                }
                 for (BlockPos at : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
                     BlockState a = one.getBlockState(at), b = other.getBlockState(at);
                     if (a == b) same++;

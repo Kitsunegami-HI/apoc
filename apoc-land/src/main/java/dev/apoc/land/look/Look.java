@@ -45,10 +45,10 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
     public static final ResourceKey<Registry<Look>> KEY = ResourceKey.createRegistryKey(ApocLand.id("look"));
 
     /**
-     * What the format has already and nobody makes anything of before that batch of the wild. A look that says it is refused
+     * What the format has already and nobody makes anything of before that batch of the wild. A look, or a way, that says it is refused
      * until then, so that nobody waits for what does not come; who builds it takes this away, and "From batch" in the text.
      */
-    private static <T> Codec<T> from(int batch, Codec<T> codec) {
+    public static <T> Codec<T> from(int batch, Codec<T> codec) {
         return codec.validate(v -> DataResult.error(() -> "nothing is made of this before batch " + batch + ": " + v));
     }
 
@@ -243,6 +243,11 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
     /** How a tree is grown ({@link Trees}). */
     public enum Shape implements StringRepresentable {
         BROADLEAF, CEDAR, DEAD, SPAR, LEANING, STUMP, LOG, FALLEN;
+
+        /** Whether it reaches out only high up: the rest of it is a stem. */
+        boolean crown() {
+            return this == BROADLEAF || this == CEDAR || this == DEAD || this == SPAR;
+        }
 
         static final Codec<Shape> CODEC = StringRepresentable.fromEnum(Shape::values);
 

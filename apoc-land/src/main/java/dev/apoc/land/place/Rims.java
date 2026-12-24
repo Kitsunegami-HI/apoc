@@ -13,7 +13,12 @@ public final class Rims {
     /** One outermost column of a building, the side it is on, and the height one walks at there. */
     record Column(int x, int z, int y, int part, Direction side) {}
 
-    private record Part(BoundingBox box, List<Direction> walls) {}
+    private record Part(BoundingBox box, List<Direction> walls) {
+        /** Whether a wall stands there: at a corner it is the edge of the side round it too. */
+        boolean walled(int x, int z) {
+            return in(box, x, z) && walls.stream().anyMatch(side -> !in(box, x + side.getStepX(), z + side.getStepZ()));
+        }
+    }
 
     private final List<Part> parts = new ArrayList<>();
     private final List<Column> columns = new ArrayList<>();
@@ -81,5 +86,12 @@ public final class Rims {
         if (low == Integer.MIN_VALUE) return null;
         if (low > high) low = high = Math.floorDiv(low + high, 2);
         return new int[] {low, high};
+    }
+
+    /** How high dry land that was {@code top} high is once all is built: at the edge of a building as that is, outside as it is made to meet it ({@link Shaping}). {@link Integer#MIN_VALUE} in a building where nothing says it. */
+    public int shaped(int x, int z, int bank, int top) {
+        if (holds(x, z)) return parts.stream().anyMatch(p -> p.walled(x, z)) ? Integer.MIN_VALUE : columns.stream().filter(c -> c.x == x && c.z == z).mapToInt(Column::y).findFirst().orElse(Integer.MIN_VALUE);
+        int[] range = range(x, z, bank);
+        return range == null ? top : Math.clamp(top, range[0], range[1]);
     }
 }
