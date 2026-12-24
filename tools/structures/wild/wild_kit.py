@@ -548,7 +548,7 @@ class Wild(StructureBuilder):
                 behind = self.cells.get((x + dx, y, z + dz), (AIR, {}, None))
                 if not bumps(*behind[:2]):
                     errors.append(f"white_strip at {at} is knotted round nothing: {behind[0]} behind it")
-            if block in STANDS and (block not in BIG_SPECS or int(props.get("part", 0)) // BIG_SPECS[block][0] % BIG_SPECS[block][1] == 0):
+            if block in STANDS and props.get("half") != "upper" and (block not in BIG_SPECS or int(props.get("part", 0)) // BIG_SPECS[block][0] % BIG_SPECS[block][1] == 0):
                 under = self.cells.get((x, y - 1, z), (VOID, {}, None))
                 if piece and y == 1 and under[0] == VOID:
                     continue

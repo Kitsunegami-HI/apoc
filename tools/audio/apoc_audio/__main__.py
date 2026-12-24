@@ -8,6 +8,7 @@
     uv run --project tools/audio apoc-audio land        # the wind over each land (land.py) -> apoc-land's sounds
     uv run --project tools/audio apoc-audio crow        # a crow and a flock of them (crow.py) -> apoc-mobs' sounds/crow
     uv run --project tools/audio apoc-audio crossing    # a level crossing that rings (crossing.py) -> apoc-facility's sounds/crossing
+    uv run --project tools/audio apoc-audio firebell    # the bell of a fire watch tower (firebell.py) -> apoc-facility's sounds/fire_bell
 
 For each character in tools/audio/voices/<id>.toml (or the one named), reads its recordings (MP3 or WAV, as delivered)
 from the folder given and writes, in apoc-companion's resources:
@@ -34,7 +35,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from . import crossing, crow, geiger, land, loudspeaker, safehouse, supply
+from . import crossing, crow, firebell, geiger, land, loudspeaker, safehouse, supply
 
 ROOT = Path(__file__).resolve().parents[3]
 TABLES = Path(__file__).resolve().parents[1] / "voices"
@@ -78,6 +79,7 @@ def main() -> None:
     sub.add_parser("loudspeaker", help="make what a town's loudspeakers say, and its table, in apoc-facility")
     sub.add_parser("crow", help="make the crow's calls, its wings and the far flock in apoc-mobs")
     sub.add_parser("crossing", help="make the sounds of a level crossing that rings in apoc-facility")
+    sub.add_parser("firebell", help="make the strokes of a fire watch tower's bell in apoc-facility")
     args = parser.parse_args()
     if args.command == "loudspeaker":
         for path in loudspeaker.write(ROOT / "apoc-facility/src/main/resources", lambda *sound: write(*sound, loudspeaker.QUALITY)):
@@ -89,6 +91,10 @@ def main() -> None:
         return
     if args.command == "crossing":
         for path in crossing.write(ROOT / "apoc-facility/src/main/resources", lambda *sound: write(*sound, crossing.QUALITY)):
+            print(path.relative_to(ROOT).as_posix())
+        return
+    if args.command == "firebell":
+        for path in firebell.write(ROOT / "apoc-facility/src/main/resources", lambda *sound: write(*sound, firebell.QUALITY)):
             print(path.relative_to(ROOT).as_posix())
         return
     if args.command == "land":

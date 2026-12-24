@@ -418,7 +418,7 @@ def crash_barrier(k):
 
 **8. 城镇生成器** `tools/city/lib/`：占多格的把大小写进 `shapes.json` 的 `big`；一定要站在地上、挂在顶上、贴着墙的，加进 `blocks.py` 的 `FLOOR`、`CEILING`、`WALL`；两格高、分上下半的加进 `TALL`。漏了大小，每一格都按整件的碰撞箱算，走不走得过去就算错；漏了另外几张，悬空的、没贴墙的不报。
 
-**9. 测试里写死的数**（`gametest/KitBlockGameTests.java`）：全部 247 种、占多格的 61 种、多格能搜的 9 种、门 4 种。加了就改。`WildBlocks` 的另在 `WildBlockGameTests.java`：全部 43 种、占多格的 18 种、能搜的 2 种。策划案“设施”一章里“占多格的（……61 种）”和能搜的名单也改。
+**9. 测试里写死的数**（`gametest/KitBlockGameTests.java`）：全部 247 种、占多格的 61 种、多格能搜的 9 种、门 4 种。加了就改。`WildBlocks` 的另在 `WildBlockGameTests.java`：全部 46 种、占多格的 20 种、能搜的 2 种。策划案“设施”一章里“占多格的（……61 种）”和能搜的名单也改。
 
 **10. 跑**：`kits`、`audit`、查漏、四个朝向的 `clashes`（都在“画完怎么看”），再跑本模块的 GameTest（命令见 [CONTRIBUTING](../../CONTRIBUTING.md)）。`KitBlockGameTests.eachIsDrawn` 会报缺图、缺箱、状态多一个少一个；`eachHasItsNameAndDropsNothing` 报缺名字。
 
@@ -445,6 +445,7 @@ def crash_barrier(k):
 | `roof_tile_grey_stairs`、`roof_tin_red_stairs` | 画成 45 度的斜坡，不是两级台阶：矮的一边高 5 上下，高的一边到 22，高出自己那格 6；山墙边的压条到 23（十六分之一格）。要盖在上面的东西（雪、落叶）放在上一格，往下画出格。倒着放的是平常的楼梯 |
 | `great_roots`、`great_trunk`、`great_trunk_top` | 一棵老树从下往上：根（5 格见方）正中放干，一节 4 格高，顶上收尾；再往上接 `town_trunk`、`town_branch`。每节的朝向随便转 |
 | `pylon_base`、`pylon_body`、`pylon_head` | 铁塔从下往上，中心对中心：底段、塔身几节、塔头。`facing` 是电线走的方向 |
+| `fire_tower_legs`、`fire_tower_top`、`fire_bell` | 从下往上：塔架 11 格高，上面接平台（5 格见方，朝向各转各的）。正中一列从地面到平台那一层是空的，放 `caged_ladder`，和平台同一层的那格也放；平台那层再往上第三格挂钟，钟挂在顶篷的横梁上。藤在塔架画的西北那条腿上，记日子的木板在平台背面的栏杆里侧，梯子和平台朝同一边，爬上来正对着它 |
 | `steel_cable` | 低的一头在背后，离这格的底 `height`，朝 `facing` 那头再高 `rise`，单位是八分之一格；`rise=9` 是在 `facing` 那条边上直着垂下。从塔头哪几格接出去，写在 `mast.py` 开头 |
 | `white_strip` | 后面要有 `town_trunk` 或 `bare_trunk`；细柱子上会悬空 |
 | `shrine_stone` | 台阶底下、台沿，一两层高。叠成墙，每层缝里都伸出一条落叶；挡土的墙用 `dry_stone_wall` |
@@ -488,7 +489,7 @@ def crash_barrier(k):
 - **招牌**：`shop_sign_cleaning shop_sign_izakaya gantry_sign_green gantry_sign_blue`。
 - **按坐标隔几格才有**：`street_bench trash_cage overhead_wires jersey_barrier gabion_barrier`；`wire_mesh_fence` 是随机的。
 - **地**：`road_cracked road_gravel_shoulder road_curb`、`sidewalk_paver`（连楼梯、半砖）的缝里。
-- **山里的**：`rough_rock dry_stone_wall shrine_stone slip_earth` 的上沿或墙脚，`flagstone_path choishi stone_lantern_fallen`，`torii[make=red]` 上的藤，`jizo[figure=river_stone]`；`burnt_drum` 两种里的一种。`left_behind`、`offering_set` 旁边都有一两片落叶。
+- **山里的**：`rough_rock dry_stone_wall shrine_stone slip_earth` 的上沿或墙脚，`flagstone_path choishi stone_lantern_fallen`，`torii[make=red]` 上的藤，`jizo[figure=river_stone]`；`burnt_drum` 两种里的一种。`fire_tower_legs` 一条腿上的藤；`left_behind`、`offering_set` 旁边都有一两片落叶。
 
 苔更多，这里不列：墙顶、墙脚、瓦、檐口、雨棚、断板上都有，图册里看得见。
 

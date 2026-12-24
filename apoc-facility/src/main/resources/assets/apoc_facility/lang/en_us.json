@@ -508,6 +508,9 @@
   "block.apoc_facility.steel_cable": "Steel Cable",
   "block.apoc_facility.pylon_fallen_foot": "Fallen Pylon, Lower Half",
   "block.apoc_facility.pylon_fallen_head": "Fallen Pylon, Upper Half",
+  "block.apoc_facility.fire_tower_legs": "Fire Tower Legs",
+  "block.apoc_facility.fire_tower_top": "Fire Tower Platform",
+  "block.apoc_facility.fire_bell": "Fire Bell",
   "block.apoc_facility.wooden_footbridge": "Wooden Footbridge",
   "block.apoc_facility.office_desk": "Office Desk",
   "block.apoc_facility.crt_monitor": "CRT Monitor",
@@ -671,6 +674,7 @@
   "subtitles.apoc_facility.crossing.relay": "Relay clicks",
   "subtitles.apoc_facility.crossing.rails": "Rails hum",
   "subtitles.apoc_facility.crossing.gust": "Wind rushes along the rails",
+  "subtitles.apoc_facility.fire_bell": "Fire bell rings",
   "subtitles.apoc_facility.rail_motor.shutoff": "Rail motor shut off",
   "subtitles.apoc_facility.rail_motor.break": "Rail motor destroyed",
   "subtitles.apoc_facility.ceiling_rail.break": "Ceiling rail blown apart"

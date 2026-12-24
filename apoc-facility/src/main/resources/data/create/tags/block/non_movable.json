@@ -119,6 +119,8 @@
     "apoc_facility:pylon_head",
     "apoc_facility:pylon_fallen_foot",
     "apoc_facility:pylon_fallen_head",
+    "apoc_facility:fire_tower_legs",
+    "apoc_facility:fire_tower_top",
     "apoc_facility:wooden_footbridge",
     "apoc_facility:offering_box"
   ]

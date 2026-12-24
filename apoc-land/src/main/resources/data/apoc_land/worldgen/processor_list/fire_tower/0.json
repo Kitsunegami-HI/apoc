@@ -1,0 +1,31 @@
+{
+  "processors": [
+    {
+      "processor_type": "apoc_facility:other_mods",
+      "blocks": [
+        {
+          "at": [
+            9,
+            16,
+            7
+          ],
+          "state": {
+            "Name": "apoc_raid:loot_container",
+            "Properties": {
+              "facing": "west",
+              "look": "suitcase"
+            }
+          },
+          "nbt": {
+            "type": "apoc_raid:suitcase",
+            "components": {
+              "apoc_raid:loot": {
+                "base": 30
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
