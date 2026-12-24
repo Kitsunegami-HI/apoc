@@ -244,7 +244,69 @@
       "wide": 48,
       "lowest": 5,
       "highest": 9
+    },
+    {
+      "shape": "elder",
+      "trunk": {
+        "Name": "apoc_facility:town_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:town_branch"
+      },
+      "leaves": [
+        {
+          "Name": "apoc_facility:town_leaves"
+        }
+      ],
+      "every": 100,
+      "chance": 0.75,
+      "rest": 0.75,
+      "wide": 48,
+      "lowest": 14,
+      "highest": 17,
+      "bare": 0.55,
+      "room": 5,
+      "parts": {
+        "roots": "apoc_land:pieces/old_roots_cedar",
+        "trunk": "apoc_land:pieces/old_trunk_cedar"
+      }
     }
   ],
-  "air": "apoc_land:mist_wood"
+  "air": "apoc_land:mist_wood",
+  "pieces": [
+    {
+      "templates": [
+        "apoc_land:pieces/stones_mossy_0",
+        "apoc_land:pieces/stones_mossy_1",
+        "apoc_land:pieces/stones_mossy_2"
+      ],
+      "every": 104,
+      "chance": 0.75,
+      "rest": 0.75,
+      "slope": 2,
+      "room": 2
+    },
+    {
+      "templates": [
+        "apoc_land:pieces/lying_mossy_0",
+        "apoc_land:pieces/lying_mossy_1",
+        "apoc_land:pieces/lying_mossy_2"
+      ],
+      "every": 126,
+      "chance": 0.75,
+      "rest": 0.75,
+      "slope": 2,
+      "room": 2
+    },
+    {
+      "templates": [
+        "apoc_land:pieces/wayside_jizo"
+      ],
+      "every": 176,
+      "chance": 0.6,
+      "rest": 0.6,
+      "slope": 1,
+      "room": 2
+    }
+  ]
 }

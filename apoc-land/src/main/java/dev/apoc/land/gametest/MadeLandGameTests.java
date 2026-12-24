@@ -41,6 +41,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -65,7 +66,7 @@ public final class MadeLandGameTests {
     /** How far a look may go over into the next, in blocks. */
     private static final int BLEND = 12;
     /** What trees are of but for their leaves. */
-    private static final Set<Block> WOOD = Stream.of("town_trunk", "town_branch", "bare_trunk", "bare_branch", "charred_trunk", "charred_branch").map(MadeLandGameTests::ours).collect(Collectors.toUnmodifiableSet());
+    private static final Set<Block> WOOD = Stream.of("town_trunk", "town_branch", "bare_trunk", "bare_branch", "charred_trunk", "charred_branch", "great_roots", "great_trunk", "great_trunk_top", "great_log").map(MadeLandGameTests::ours).collect(Collectors.toUnmodifiableSet());
     /** Plants of two blocks, one on the other. */
     private static final Set<Block> TALL = Set.of(ours("silver_grass"), ours("tall_dry_grass"), ours("dead_reeds"));
     private static final Set<Block> LEAVES = Set.of(ours("town_leaves"), ours("town_leaves_pine"), ours("town_leaves_withered"));
@@ -73,6 +74,8 @@ public final class MadeLandGameTests {
     /** What the game has on top of its own land. */
     private static final Set<Block> GAMES = Set.of(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.PODZOL, Blocks.MYCELIUM, Blocks.SAND, Blocks.RED_SAND, Blocks.SANDSTONE, Blocks.RED_SANDSTONE);
     private static final TagKey<Block> GROUND = TagKey.create(Registries.BLOCK, ApocLand.id("ground"));
+
+    private static final List<String> LOOKS = List.of("wild_grass", "mist_wood", "cedar_hills", "cedar_grove", "dead_wood", "cracked_flats", "ash_waste");
 
     private MadeLandGameTests() {}
 
@@ -89,13 +92,9 @@ public final class MadeLandGameTests {
     public static void theLandHasItsOwnGround(GameTestHelper h) {
         ServerLevel level = TestLand.level(h.getLevel().getServer(), TestLand.ONE);
         List<String> wrong = new ArrayList<>();
-        for (String name : List.of("wild_grass", "mist_wood", "cedar_hills", "dead_wood", "cracked_flats", "ash_waste")) {
+        for (String name : LOOKS) {
             Look look = TestLand.look(level, name);
-            ChunkPos middle = TestLand.nearest(level, look.biomes()::contains, 48).orElse(null);
-            if (middle == null) {
-                wrong.add("no " + name + " to be found");
-                continue;
-            }
+            ChunkPos middle = TestLand.middle(level, name, 48);
             make(level, middle, LOOK + 1);
             Tally all = tally(level, look, middle, null);
             LOG.info("{} at chunk {}: {}", name, middle, all);
@@ -163,7 +162,7 @@ public final class MadeLandGameTests {
     /** Whether all round is of that look, and no place of the wild takes the ground there or has it shaped. */
     private static boolean within(ServerLevel level, Look look, int x, int z) {
         if (!Plan.of(level).near(new BoundingBox(x, 0, z, x, 0, z), Rims.BANK).isEmpty()) return false;
-        for (int dx = -BLEND; dx <= BLEND; dx += 4) for (int dz = -BLEND; dz <= BLEND; dz += 4) if (!look.biomes().contains(TestLand.biome(level, x + dx, z + dz))) return false;
+        for (int dx = -BLEND; dx <= BLEND; dx += 4) for (int dz = -BLEND; dz <= BLEND; dz += 4) if (!TestLand.is(level, look, x + dx, z + dz)) return false;
         return true;
     }
 
@@ -197,9 +196,8 @@ public final class MadeLandGameTests {
     public static void theSameLandWhicheverChunkIsFirst(GameTestHelper h) {
         ServerLevel one = TestLand.level(h.getLevel().getServer(), TestLand.ONE), other = TestLand.level(h.getLevel().getServer(), TestLand.OTHER);
         List<String> wrong = new ArrayList<>();
-        for (String name : List.of("wild_grass", "mist_wood", "cedar_hills", "dead_wood", "cracked_flats", "ash_waste")) {
-            Look look = TestLand.look(one, name);
-            ChunkPos middle = TestLand.nearest(one, look.biomes()::contains, 48).orElseThrow();
+        for (String name : LOOKS) {
+            ChunkPos middle = TestLand.middle(one, name, 48);
             List<ChunkPos> chunks = ChunkPos.rangeClosed(middle, LOOK + 1).toList();
             chunks.forEach(c -> one.getChunk(c.x, c.z));
             chunks.reversed().forEach(c -> other.getChunk(c.x, c.z));
@@ -208,7 +206,7 @@ public final class MadeLandGameTests {
             List<BlockPos> where = new ArrayList<>(), trees = new ArrayList<>();
             for (BlockPos p : BlockPos.betweenClosed(new ChunkPos(middle.x - LOOK, middle.z - LOOK).getBlockAt(0, 0, 0), new ChunkPos(middle.x + LOOK, middle.z + LOOK).getBlockAt(15, 0, 15))) {
                 int low = Math.min(one.getHeight(Heightmap.Types.OCEAN_FLOOR, p.getX(), p.getZ()), other.getHeight(Heightmap.Types.OCEAN_FLOOR, p.getX(), p.getZ())) - 25;
-                for (int y = low; y < low + 60; y++) {
+                for (int y = low; y < low + 64; y++) {
                     BlockState a = one.getBlockState(p.atY(y)), b = other.getBlockState(p.atY(y));
                     if (!our(a) && !our(b)) continue;
                     boolean tree = Stream.of(a, b).anyMatch(s -> wood(s) || LEAVES.contains(s.getBlock()));
@@ -325,7 +323,7 @@ public final class MadeLandGameTests {
         ServerLevel level = TestLand.level(h.getLevel().getServer(), TestLand.ONE);
         for (String name : List.of("wild_grass", "mist_wood", "cedar_hills", "dead_wood", "cracked_flats", "ash_waste")) {
             Look look = TestLand.look(level, name);
-            BlockPos at = TestLand.nearest(level, look.biomes()::contains, 64).orElseThrow().getMiddleBlockPosition(100);
+            BlockPos at = (look.within().isEmpty() ? TestLand.middle(level, name, 64) : TestLand.whole(level, name, 64).orElseThrow()).getMiddleBlockPosition(100);
             Map<ResourceLocation, Float> airs = LandAir.airs(level, at);
             h.assertTrue(airs.keySet().equals(Set.of(look.air().orElseThrow())) && Math.abs(airs.get(look.air().get()) - 1) < 0.01f, "in the middle of " + name + " the air is " + airs);
         }
@@ -357,6 +355,78 @@ public final class MadeLandGameTests {
         } finally {
             LandAir.setTestScreen(null);
         }
+        h.succeed();
+    }
+
+    /** In the middle of a grove there is its air alone, a few steps out less of it and more of that round it, and further off none: both together are always as much as there was before. */
+    @GameTest(template = EMPTY, timeoutTicks = 2400)
+    public static void aGroveHasItsOwnAir(GameTestHelper h) {
+        ServerLevel level = TestLand.level(h.getLevel().getServer(), TestLand.ONE);
+        ResourceLocation grove = TestLand.look(level, "cedar_grove").air().orElseThrow(), hills = TestLand.look(level, "cedar_hills").air().orElseThrow();
+        BlockPos from = TestLand.middle(level, "cedar_grove", 24).getMiddleBlockPosition(100);
+        Map<ResourceLocation, Float> airs = LandAir.airs(level, from);
+        h.assertTrue(airs.getOrDefault(grove, 0f) > 0.6f && !airs.containsKey(hills), "in the middle of a grove the air is " + airs);
+        List<Float> all = new ArrayList<>();
+        for (int x = 0; x < 400 && (all.isEmpty() || all.getLast() > 0); x += 4) {
+            airs = LandAir.airs(level, from.east(x));
+            float its = airs.getOrDefault(grove, 0f), both = its + airs.getOrDefault(hills, 0f);
+            h.assertTrue(both < 1.01f && (its == 0 || its > 0.01f), "on the way out the air is " + airs);
+            all.add(its);
+        }
+        h.assertTrue(all.getLast() == 0 && all.stream().distinct().count() > 4, "on the way out of the grove there is so much of its air: " + all);
+        h.succeed();
+    }
+
+    /**
+     * What is wider than a column stands on its own ground, whole: under each old tree's roots and under each trunk and stone that lies there is firm ground, on every slope; and where a path of
+     * the grove climbs its stair goes up from the lower ground to the higher.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    public static void oldTreesStandOnTheirGround(GameTestHelper h) {
+        ServerLevel level = TestLand.level(h.getLevel().getServer(), TestLand.ONE);
+        // How many blocks each is of, or each length of it.
+        Map<Block, Integer> whole = Map.of(ours("great_roots"), 51, ours("great_trunk"), 36, ours("great_trunk_top"), 32, ours("great_log"), 16, ours("boulder"), 8);
+        Map<Block, Integer> count = new HashMap<>();
+        List<String> wrong = new ArrayList<>();
+        int stairs = 0;
+        for (String name : LOOKS) {
+            ChunkPos middle = TestLand.middle(level, name, 48);
+            make(level, middle, LOOK + 2);
+            Map<Block, Set<BlockPos>> found = new HashMap<>();
+            for (BlockPos p : BlockPos.betweenClosed(new ChunkPos(middle.x - LOOK, middle.z - LOOK).getBlockAt(0, 0, 0), new ChunkPos(middle.x + LOOK, middle.z + LOOK).getBlockAt(15, 0, 15))) for (int y = 50; y < 200; y++) {
+                BlockState state = level.getBlockState(p.atY(y));
+                if (whole.containsKey(state.getBlock()) && Plan.of(level).near(new BoundingBox(p), 8).isEmpty()) found.computeIfAbsent(state.getBlock(), b -> new HashSet<>()).add(p.atY(y).immutable());
+                if (!state.is(ours("shrine_stone_stairs")) || !Plan.of(level).near(new BoundingBox(p), 8).isEmpty()) continue;
+                stairs++;
+                Direction up = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
+                if (!level.getBlockState(p.atY(y).relative(up)).blocksMotion() || level.getBlockState(p.atY(y).relative(up.getOpposite())).isCollisionShapeFullBlock(level, p.atY(y).relative(up.getOpposite()))) wrong.add("a stair at " + p.atY(y).toShortString() + " leads nowhere");
+            }
+            found.forEach((block, cells) -> {
+                String what = BuiltInRegistries.BLOCK.getKey(block).getPath();
+                Set<BlockPos> seen = new HashSet<>();
+                for (BlockPos from : cells) {
+                    if (!seen.add(from)) continue;
+                    Set<BlockPos> its = new HashSet<>(Set.of(from));
+                    Deque<BlockPos> open = new ArrayDeque<>(its);
+                    while (!open.isEmpty()) {
+                        BlockPos at = open.remove();
+                        for (Direction side : Direction.values()) if (level.getBlockState(at.relative(side)).is(block) && its.add(at.relative(side))) open.add(at.relative(side));
+                    }
+                    seen.addAll(its);
+                    count.merge(block, 1, Integer::sum);
+                    if (its.size() % whole.get(block) != 0) wrong.add(what + " at " + from.toShortString() + " is of " + its.size() + " blocks");
+                    if (block == ours("great_trunk") || block == ours("great_trunk_top")) continue;
+                    int low = its.stream().mapToInt(BlockPos::getY).min().orElseThrow();
+                    its.stream().filter(at -> at.getY() == low).forEach(at -> {
+                        BlockState under = level.getBlockState(at.below());
+                        if (!under.is(GROUND)) wrong.add(name + ": " + what + " at " + at.toShortString() + " stands on " + under);
+                    });
+                }
+            });
+        }
+        LOG.info("Wider than a column: {}, and {} stairs", count, stairs);
+        h.assertTrue(count.getOrDefault(ours("great_roots"), 0) >= 3, "only these were found: " + count);
+        h.assertTrue(wrong.isEmpty(), wrong.size() + ": " + String.join("; ", wrong.subList(0, Math.min(12, wrong.size()))));
         h.succeed();
     }
 

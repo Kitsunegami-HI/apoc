@@ -16,6 +16,7 @@ import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
+import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -107,6 +108,38 @@ final class TestLand {
         if (!such.test(biome(level, at.getX(), at.getZ()))) return false;
         for (int dx = -reach; dx <= reach; dx += 16) for (int dz = -reach; dz <= reach; dz += 16) if (!such.test(biome(level, at.getX() + dx, at.getZ() + dz))) return false;
         return true;
+    }
+
+    /** Whether the land there is of that look, one that lies within another or has others in it as well. */
+    static boolean is(ServerLevel level, Look look, int x, int z) {
+        Registry<Look> all = level.registryAccess().registryOrThrow(Look.KEY);
+        Holder<Biome> biome = biome(level, x, z);
+        return all.stream().filter(l -> l.biomes().contains(biome)).findFirst().filter(l -> l.in(all, level.getSeed(), x, z) == look).isPresent();
+    }
+
+    /** The middle of a stretch of that look, as large as {@code reach} if it is one of the large ones, with whatever lies in it. */
+    static ChunkPos middle(ServerLevel level, String name, int reach) {
+        Look look = look(level, name);
+        return (look.biomes().size() == 0 ? whole(level, name, 24, reach) : nearest(level, look.biomes()::contains, reach)).orElseThrow();
+    }
+
+    /** The chunk nearest the middle of the level with nothing but that look for {@code reach} blocks round it: also for one that lies within another, or for one without those that lie in it. */
+    static Optional<ChunkPos> whole(ServerLevel level, String name, int reach) {
+        return whole(level, name, reach, reach);
+    }
+
+    /** @param round so far round it at least there is land of some look, and no river */
+    private static Optional<ChunkPos> whole(ServerLevel level, String name, int reach, int round) {
+        Registry<Look> looks = level.registryAccess().registryOrThrow(Look.KEY);
+        Look look = look(level, name);
+        int step = 32;
+        for (int ring = 0; ring * step <= 12000; ring++) for (int i = -ring; i <= ring; i++) for (int k = -ring; k <= ring; k += Math.abs(i) == ring ? 1 : Math.max(1, 2 * ring)) {
+            int x = i * step + 8, z = k * step + 8;
+            boolean all = is(level, look, x, z);
+            for (int dx = -reach; dx <= reach && all; dx += 8) for (int dz = -reach; dz <= reach && all; dz += 8) all = is(level, look, x + dx, z + dz);
+            if (all && all(level, b -> looks.stream().anyMatch(l -> l.biomes().contains(b)), new BlockPos(x, 0, z), round)) return Optional.of(new ChunkPos(x >> 4, z >> 4));
+        }
+        return Optional.empty();
     }
 
     /** One after another, a tick apart, and then {@code end}: between two the game lets go of the chunks that were made for the first. */

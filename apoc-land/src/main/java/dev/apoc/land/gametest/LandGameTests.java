@@ -22,8 +22,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
+import net.minecraft.core.Vec3i;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -42,6 +44,7 @@ import net.minecraft.world.level.levelgen.structure.BuiltinStructureSets;
 import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.neoforge.common.conditions.ICondition;
 import net.neoforged.neoforge.common.world.BiomeModifier;
 import net.neoforged.neoforge.common.world.ModifiableBiomeInfo;
@@ -76,7 +79,9 @@ public final class LandGameTests {
     /** No biome is of two looks or changed twice, each that has one is changed, and whatever a look names is there. */
     @GameTest(template = EMPTY)
     public static void everyBiomeIsOfOneLookAtMost(GameTestHelper h) {
-        h.assertValueEqual(looks(h).keySet().size(), 6, "how many looks there are");
+        h.assertValueEqual(looks(h).keySet().size(), 7, "how many looks there are");
+        Set<ResourceLocation> inner = new HashSet<>();
+        looks(h).forEach(l -> l.within().forEach(w -> inner.add(w.look())));
         int dressed = 0;
         for (Holder<Biome> biome : biomes(h).holders().toList()) {
             long its = looks(h).stream().filter(l -> l.biomes().contains(biome)).count(), changed = modifiers(h).stream().filter(m -> m.climate().isPresent() && m.biomes().contains(biome)).count();
@@ -93,8 +98,20 @@ public final class LandGameTests {
             h.assertFalse(look.ground().top().isAir() || look.ground().under().isAir(), id + " has no ground");
             h.assertTrue(look.air().isPresent() && LandGameTests.class.getResource("/assets/" + look.air().get().getNamespace() + "/apoc_fx/atmosphere/" + look.air().get().getPath() + ".json") != null, id + " has no air: " + look.air());
             h.assertTrue(look.trees().stream().allMatch(s -> s.lowest() <= s.highest()), id + " has trees lower than their lowest");
+            // One that lies within another has no biome of its own; any other has some.
+            h.assertTrue(inner.contains(e.getKey().location()) == (look.biomes().size() == 0), id + " is in no land");
+            h.assertTrue(look.pieces().size() <= 3, id + " strews " + look.pieces().size() + " sorts of things");
+            look.trees().stream().flatMap(s -> s.parts().stream()).forEach(p -> {
+                h.assertTrue(size(h, p.roots()).equals(new Vec3i(5, 3, 5)), id + " has a tree with other roots: " + p);
+                Stream.of(p.first().stream(), p.top().stream(), Stream.of(p.trunk())).flatMap(t -> t).forEach(t -> h.assertTrue(size(h, t).equals(new Vec3i(3, 4, 3)), id + " has a tree with another trunk: " + t));
+            });
+            look.pieces().stream().flatMap(p -> p.templates().stream()).forEach(t -> h.assertTrue(size(h, t).getX() > 0 && Math.max(size(h, t).getX(), size(h, t).getZ()) <= 13, id + " strews what is too large or not there: " + t));
         });
         h.succeed();
+    }
+
+    private static Vec3i size(GameTestHelper h, ResourceLocation template) {
+        return h.getLevel().getStructureManager().get(template).map(StructureTemplate::getSize).orElse(Vec3i.ZERO);
     }
 
     /** What the format has for a later batch, and nobody makes anything of yet: a look that says it is refused, and is told of what; without it the same look is read. */
@@ -106,19 +123,18 @@ public final class LandGameTests {
         // Each with where in that it stands: a patch, the paths, the ground, a plant, a tree, the look.
         Map<String, Integer> later = new LinkedHashMap<>();
         later.put("'where': 'high'", 0);
-        later.put("'step': " + stone, 1);
         later.put("'veins': {'wide': [11, 17], 'over': 0.45, 'line': " + stone + ", 'cross': " + stone + ", 'dig': 1}", 2);
         later.put("'terraces': {'wall': " + stone + ", 'rubble': " + stone + ", 'bed': " + stone + "}", 2);
         later.put("'pools': {'every': 22, 'chance': 0.8, 'bed': " + stone + ", 'shore': " + stone + "}", 2);
         later.put("'where': 'under'", 3);
-        for (String tree : List.of("'thick': 3", "'bare': 0.5", "'room': 4", "'on': [" + growth.formatted(", 'fill': 0.2") + "]")) later.put(tree, 4);
-        later.put("'within': [{'look': 'apoc_land:seep_fen', 'wide': 90, 'over': 0.5}]", 5);
-        later.put("'pieces': [{'templates': ['apoc_land:pieces/boulder_0'], 'every': 24, 'chance': 0.5}]", 5);
+        later.put("'on': [" + growth.formatted(", 'fill': 0.2") + "]", 4);
         later.put("'heard': [{'sound': 'apoc_land:wood', 'hours': [17.5, 19], 'every': [200, 600]}]", 5);
         DataResult<Look> bare = read(h, look.formatted("", "", "", "", "", ""));
         h.assertTrue(bare.isSuccess(), "a look without any of it is not read: " + bare);
         DataResult<Look> steps = read(h, look.formatted(", 'where': 'steep'", "", "", ", 'at': 'foot'", "", ""));
         h.assertTrue(steps.isSuccess(), "what is on the steps of the land is not read: " + steps);
+        DataResult<Look> old = read(h, look.formatted("", ", 'worn': 0.2, 'step': " + stone, "", "", ", 'bare': 0.5, 'room': 4", ", 'within': [{'look': 'apoc_land:cedar_grove', 'wide': 90, 'over': 0.5}], 'pieces': [{'templates': ['apoc_land:pieces/stones_grey_0'], 'every': 24, 'chance': 0.5}]"));
+        h.assertTrue(old.isSuccess(), "a look with another in it, with pieces and old trees is not read: " + old);
         later.forEach((more, where) -> {
             Object[] in = {"", "", "", "", "", ""};
             in[where] = ", " + more;
