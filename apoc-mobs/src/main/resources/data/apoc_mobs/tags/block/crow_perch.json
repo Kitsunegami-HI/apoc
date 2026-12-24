@@ -251,6 +251,10 @@
       "required": false
     },
     {
+      "id": "apoc_facility:fire_tower_top",
+      "required": false
+    },
+    {
       "id": "apoc_facility:mast_head",
       "required": false
     },
