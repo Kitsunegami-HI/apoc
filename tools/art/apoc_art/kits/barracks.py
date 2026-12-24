@@ -602,14 +602,78 @@ def mess_tray(s: Solid, x: float, y: float, z: float, turn: float = 0, food: boo
 
 @makes('folding_chair')
 def folding_chair(k):
-    looks(k, 'folding_chair', {'': [_chair(0), _chair(1), _chair(2)]})
+    # The village hall's last: what was drawn before them keeps its colours (few.py).
+    by = {'none': {'': _chair(0), '_b': _chair(1), '_c': _chair(2)}, 'hall': {'_hall': _hall_chair(0), '_hall_b': _hall_chair(1), '_hall_c': _hall_chair(2)},
+          'grown': {'_grown': _grown_chair(0), '_grown_b': _grown_chair(1)}}
+    for mark, solids in by.items():
+        for name, s in solids.items():
+            k.solid(f'folding_chair{name}', s)
+        k.show(f'folding_chair {mark}', (f'folding_chair[facing=north,mark={mark}]', 0, 0, 0))
+    k.state('folding_chair', {f'mark={mark}': [f'folding_chair{name}' for name in solids for _ in range(3 if name == '_hall' else 1)] for mark, solids in by.items()})
+    k.item('folding_chair', by['none'][''], 'folding_chair')
 
 
 def _chair(n: int) -> Solid:
     """A tube chair that folds flat: padded seat and back in split vinyl. The second lost its stuffing, over the third hangs a coat."""
     s = Solid('folding_chair' + ('', '_b', '_c')[n])
-    t, v = ('zinc', 'coat:#6a6e64', 'zinc')[n], 'vinyl:' + ('#535d54', '#6b5d4e', '#58626a')[n]
+    return _folding(s, n, ('zinc', 'coat:#6a6e64', 'zinc')[n], 'vinyl:' + ('#535d54', '#6b5d4e', '#58626a')[n])
 
+
+def _hall_chair(n: int) -> Solid:
+    """One of the hundred a village hall has, all of one make and its name on every back."""
+    return _folding(Solid(f'folding_chair_hall_{n}'), n, 'zinc', 'vinyl:#535d54', _stencilled(n))
+
+
+def _stencilled(n: int, words: str = '公民館'):
+    """White letters sprayed through a tin on the back of a chair's back, as one reads them from behind; {@code n}: whose are worn how."""
+    glyphs = [np.asarray(glyph(c).resize((64, 64), Image.LANCZOS), float) / 255 for c in words]
+
+    def on(p, at):
+        wide, high = 2.12, 2.75
+        m = np.zeros(np.broadcast_shapes(at[0].shape, at[1].shape))
+        for i, g in enumerate(glyphs):
+            u, v = (at[0] - 8 - (i - 1) * wide * 1.03) / wide + .5, (12.25 + high / 2 - at[1]) / high
+            m = np.maximum(m, np.where((u > 0) & (u < 1) & (v > 0) & (v < 1), g[np.clip((v * 64).astype(int), 0, 63), np.clip((u * 64).astype(int), 0, 63)], 0))
+        p.lay('#b7b5a8', step(m, .35, .6) * (1 - step(p.cloud(7, 'worn', n, octaves=3), .62, .7) * .7) * .92, of='paint')
+    return on
+
+
+def _grown_chair(n: int) -> Solid:
+    """One of the hall's that a bush has come up through: it has taken it off its feet, and holds it."""
+    from .nature import BUSH, mass, sheet, shoot
+    s = Solid(f'folding_chair_grown_{n}')
+    way = (1, -1)[n]
+    with s.turned(('z', 9 * way, (8, 0, 8)), ('x', (-7, 6)[n], (8, 0, 8)), ('y', 11 * way, (8, 0, 8)), move=(.4 * way, 2.9, (-.6, .4)[n])):
+        _folding(s, 1 - n, 'zinc', 'vinyl:#535d54', _stencilled(n + 3))
+    r = np.random.default_rng(seed_of('grown', n))
+
+    def bunch(high):
+        def fn(g, r_):
+            w, h = g.w / 2, g.h / 2
+            for j in range(5):
+                a = -2.9 + 2.6 * (j + r_.random()) / 5
+                shoot(g, r_, [(w, h), (w + w * .55 * np.cos(a), h + h * .55 * np.sin(a)), (w + w * .92 * np.cos(a), h + h * .9 * np.sin(a))], size=(3, 2), t=(.2 + .2 * high, .4 + .3 * high), tn=BUSH, kind='oval')
+            mass(g, r_, w, h * 1.08, w * .8, h * .74, int(w * h * .6), size=(2.5, 3.9), t=(.04 + .16 * high, .42 + .4 * high), tn=BUSH, kind='oval', hang=80, open_=70, dead=.015)
+        return fn
+    # From the ground beside its feet up through it: between seat and back, past its sides, and over it on one side
+    spots = [(8 + 5.6 * way, 18.6, 9.2, 9.4), (8 + 1.0 * way, 13.2, 10.2, 7.4), (8 - 5.4 * way, 12.2, 6.4, 8.4), (8 + 6.6 * way, 11.4, 4.6, 8.6), (8 - .6 * way, 5.6, 3.4, 8.8), (8 - 4.8 * way, 5.2, 11.6, 9.2), (8 + 4.4 * way, 5.0, 12.2, 9.4),
+             (8 + 2.4 * way, 23.0, 7.4, 7.2)]
+    foot = [(8 + r.normal(0, .8), 0, 8 + r.normal(0, .8)) for _ in range(3)]
+    for i, k_ in enumerate((0, 2, 3, 1, 7)):
+        x, y, z, _ = spots[k_]
+        a = foot[i % 3]
+        s.tube([a, (a[0] + (x - a[0]) * .35, y * .5, a[2] + (z - a[2]) * .3), (x, y, z)], .36, 'wood_up', sides=3, ends=False)
+    for i, (x, y, z, w) in enumerate(spots):
+        high = min(1, max(0, (y - 4) / 13))
+        a = np.degrees(np.arctan2(z - 8, x - 8)) - 90
+        for j, (turn, tip) in enumerate(((a, 22), (a + 80, -12))):
+            with s.turned(('x', -tip, (x, y, z)), ('y', -turn, (x, y, z))):
+                sheet(s, [(x - w / 2, y + w / 2, z), (x - w / 2, y - w / 2, z), (x + w / 2, y - w / 2, z), (x + w / 2, y + w / 2, z)], bunch(high), 'bunch', i, j, both=True)
+    return s
+
+
+def _folding(s: Solid, n: int, t: str, v: str, back=None) -> Solid:
+    """Its tubes, its seat and its back; {@code back}: a painter for the back of that."""
     def seat(p):
         e = np.minimum(np.minimum(p.x, p.w - p.x), np.minimum(p.y, p.h - p.y))
         p.lift(step(np.abs(e - 1.5), .5, .2) * -.07), p.lift(p.disc(p.w / 2, p.h * .55, p.w * .3, 7) * .05)
@@ -626,7 +690,7 @@ def _chair(n: int) -> Solid:
         s.cyl('x', (8.2, 3.75), .52, 4.7, 11.3, v, sides=6)
     if n == 1: s.box((7, 7.2, 6), (8.6, 7.7, 7.4), 'foam', skip=('up',))
     b = lambda y, o: [(x, y + d, 7.8 + (y - 7.8) * .536 + o + d * .5 + c) for x, c, d in ((4.45, -.25, 0), (6.2, .2, .1), (9.8, .2, .1), (11.55, -.25, 0))]
-    skin(s, [b(14.3, -.75), b(10.1, -.75)], v, inner=(8, 12, 20)), skin(s, [b(14.3, .25), b(10.1, .25)], v, inner=(8, 12, 0))
+    skin(s, [b(14.3, -.75), b(10.1, -.75)], v, inner=(8, 12, 20)), skin(s, [b(14.3, .25), b(10.1, .25)], v, back, inner=(8, 12, 0), detail=3 if back else 1)
     for y in (14.3, 10.1): skin(s, [b(y, -.75), b(y, .25)], v, inner=(8, 12, 10.2))
     for i in (0, 3): skin(s, [[b(14.3, -.75)[i], b(14.3, .25)[i]], [b(10.1, -.75)[i], b(10.1, .25)[i]]], v, inner=(8, 12, 10.2))
     if n == 2:                                                          # somebody's jacket
@@ -634,7 +698,7 @@ def _chair(n: int) -> Solid:
         f = [[(3.3, 9.3, 7.9), (4.3, 8.9, 6.6), (6.4, 9.3, 6.3), (8.6, 8.9, 6.7), (10.6, 9.4, 6.4), (12.4, 9.2, 7.4)], [(3.1, 12.6, 9.6), (4.2, 12.6, 8.3), (6.4, 12.4, 8.5), (8.6, 12.6, 8.8), (10.8, 12.4, 8.7), (12.8, 12.8, 9.8)],
              [(3, 14.7, 11.1), (4.4, 15.3, 10.6), (6.4, 15.5, 11.1), (8.8, 15.5, 11.1), (10.8, 15.4, 11), (12.9, 14.8, 11.5)], [(3, 13.6, 12.4), (4.2, 14.6, 12.6), (6.4, 14.9, 12.8), (8.8, 14.8, 12.8), (10.8, 14.6, 12.6), (12.9, 13.6, 12.5)],
              [(3.1, 9, 11.4), (4.3, 9.6, 12.4), (6.4, 9.4, 11.8), (8.8, 9.6, 12.5), (10.8, 9.3, 11.9), (12.7, 9.2, 11.6)], [(3.4, 5, 11.2), (4.4, 4.5, 12.4), (6.4, 4.8, 11.6), (8.9, 4.3, 12.6), (10.8, 4.7, 11.7), (12.4, 5.1, 11.6)]]
-        skin(s, f[:3], 'wool', sew, inner=(8, 11, 14), both=False), skin(s, f[2:], 'wool', sew, inner=[(8, 12, 9), (8, 9, 6), (8, 9, 6), (8, 9, 6)])
+        skin(s, f[:3], 'wool', sew, inner=(8, 11, 14), both=bool(back)), skin(s, f[2:], 'wool', sew, inner=[(8, 12, 9), (8, 9, 6), (8, 9, 6), (8, 9, 6)], both=bool(back))
         skin(s, [[(12.3, 14.7, 10.9), (12.4, 14.6, 12.6)], [(13.2, 13.4, 10.6), (13.3, 13.2, 12.5)], [(13.7, 9.6, 10.2), (13.9, 9.4, 12)], [(13.3, 6.2, 10.5), (13.5, 6, 12.2)]], 'wool', inner=(8, 9, 11.4), both=True)
         for z0, z1, way in ((10.9, 10.5, 1), (12.6, 12.2, -1)): skin(s, [[(12.3, 14.7, z0), (12, 13.6, z0)], [(13.2, 13.4, (z0 + z1) / 2 - .1 * way), (12.3, 12.2, (z0 + z1) / 2 + .16 * way)], [(13.7, 9.6, z1 - .3), (12.6, 9.6, z1 - .2)], [(13.3, 6.2, z1), (12.4, 6, z1)]], 'wool', inner=(12.9, 9, 11.4))
     return s
