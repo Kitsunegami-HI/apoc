@@ -349,7 +349,7 @@ def crash_barrier(k):
 
 先写定编号、大小、类别、状态和取值、能不能搜、要几个样子。编号定了不改：结构模板和生成器存的是编号。样板是一次加 15 种的提交：`git show --stat acaac26fd`。
 
-**1. 登记**（`apoc-facility/src/main/java/dev/apoc/facility/`）：街上的写在 `town/TownBlocks.java`，屋里的写在 `interior/InteriorBlocks.java`，野外的草木和地写在 `land/LandBlocks.java`，野外的神社、老树、铁塔写在 `wild/WildBlocks.java`，一行一种。物品、创造栏、“没有掉落”自动有。
+**1. 登记**（`apoc-facility/src/main/java/dev/apoc/facility/`）：街上的写在 `town/TownBlocks.java`，屋里的写在 `interior/InteriorBlocks.java`，野外的草木和地写在 `land/LandBlocks.java`，野外的神社、老树、铁塔写在 `wild/WildBlocks.java`，一行一种。物品、创造栏、“没有掉落”自动有；`prop`、`big` 要掉东西的（老树的木头）末尾写 `true`，再写 `loot_table/blocks/<编号>.json`。
 
 | 方法 | 给什么 | 图里要写的状态 |
 | --- | --- | --- |
