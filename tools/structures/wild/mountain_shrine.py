@@ -486,7 +486,6 @@ def build(n: int) -> Wild:
                 continue        # on the other side it would stand before the hall
             assert b.tree(x, b.floor(x, z, 12) + 1, z, "cedar", 9, 17, own=40 + k), f"no room for the tree at {(x, z)}"
     strips(b, other)
-    b.banks(but={(x, z) for x in range(9, 18) for z in range(b.d)})
     growth(b, n)
 
     return b

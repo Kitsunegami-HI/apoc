@@ -180,10 +180,6 @@ def _bumps(name: str, props: tuple) -> tuple:
         up = {"straight": [(0, 0, 16, 8)], "outer_left": [(0, 0, 8, 8)], "outer_right": [(8, 0, 16, 8)],
               "inner_left": [(0, 0, 16, 8), (0, 8, 8, 16)], "inner_right": [(0, 0, 16, 8), (8, 8, 16, 16)]}[kind]
         return tuple(turn(b) for b in [(0, low[0], 0, 16, low[1], 16)] + [(x0, high[0], z0, x1, high[1], z1) for x0, z0, x1, z1 in up])
-    if name.endswith("_bank"):
-        of = {"straight": [(0, 0, 0, 16, 5, 8), (0, 0, 8, 16, 10, 16)], "inner": [(0, 0, 0, 8, 5, 8), (0, 0, 8, 16, 10, 16), (8, 0, 0, 16, 10, 8)],
-              "outer": [(8, 0, 0, 16, 5, 8), (0, 0, 8, 8, 5, 16), (8, 0, 8, 16, 10, 16)]}[p.get("shape", "straight")]
-        return tuple(turn(b) for b in of)
     if name in TRUNKS:
         return ({"x": (0, 3, 3, 16, 13, 13), "z": (3, 3, 0, 13, 13, 16)}.get(p.get("axis"), (3, 0, 3, 13, 16, 13)),)
     if name in BRANCHES:
@@ -208,14 +204,11 @@ EARTH = {F + b for b in ("town_soil", "town_turf", "burnt_soil", "ash_ground", "
 
 
 def is_ground(name: str, props: dict[str, str]) -> bool:
-    """Whether it is something the land goes on to: a whole block, a slab, a stair; not a tree, a thing or a roof, nor a bank, which lies on it."""
+    """Whether it is something the land goes on to: a whole block, a slab, a stair; not a tree, a thing or a roof."""
     if name in LOGS or name in BRANCHES or is_leaves(name) or name in BIG_SPECS or name in AIR_LIKE or name == WATER or "roof" in name:
         return False
     return name in EARTH or name in FULL_CUBE_BLOCKS and not is_searchable_container(name, props) or name.endswith(("_slab", "_stairs"))
 
-
-# The earth that slides down against a step, by the ground it lies on (apoc-land's Look.Ground.banks).
-BANKS = {F + "town_turf": F + "turf_bank", F + "town_soil": F + "soil_bank", F + "moss_ground": F + "soil_bank", F + "slip_earth": F + "soil_bank", F + "cracked_mud": F + "mud_bank", F + "ash_ground": F + "ash_bank", F + "burnt_soil": F + "burnt_bank"}
 
 # What stands or lies on the floor of its own cell: it floats if what is under it does not come up to that.
 STANDS = {F + b for b in (
@@ -225,35 +218,6 @@ STANDS = {F + b for b in (
 
 
 FLAT = {F + b for b in ("leaf_litter", "ash_scorch_decal", "moss_carpet_patch")}
-
-
-def banks_of(b, tops: dict[tuple[int, int], int], but) -> dict[tuple[int, int], tuple[str, dict]]:
-    """Which column has a bank on its ground, and in which state: by the heights ``tops`` of the ground, as the land has it
-    (dev.apoc.land.look.Banks). A corner of a column is high if one of the three others that meet there is exactly one higher; one
-    high is an ``outer`` bank, two along a side a ``straight``, three an ``inner`` one, so any two side by side meet. None at the
-    brink of a deeper drop. None is left out by chance: a gap in a slope is a dark notch."""
-    out, ways = {}, ("south", "west", "north", "east")      # in the order of Direction's 2D numbers
-    for (x, z), y in tops.items():
-        bank = BANKS.get(b.get(x, y, z)[0])
-        if bank is None or (x, z) in but or not b.free(x, y + 1, z) or any((x + dx, z + dz) not in tops for dx in (-1, 0, 1) for dz in (-1, 0, 1)):
-            continue
-        to = lambda *way: (x + sum(DIR_VEC[w][0] for w in way), z + sum(DIR_VEC[w][2] for w in way))
-        up = lambda at: tops[at] == y + 1 and bumps(*b.get(at[0], y + 1, at[1])[:2]) == WHOLE
-        high = [up(to(OPP[w])) or up(to(CW[w])) or up(to(OPP[w], CW[w])) for w in ways]
-        if not any(high) or any(tops[to(w)] < y - 1 for w in ways):
-            continue
-        if all(high):                       # four that lie round one point dip towards it
-            high[(0 if z % 2 == 0 else 3) if x % 2 == 0 else 1 if z % 2 == 0 else 2] = False
-        elif sum(high) == 2 and high[0] == high[2]:
-            high[2 if high[0] else 3] = False
-        for d, way in enumerate(ways):
-            if sum(high) == 1 and high[d]:
-                out[(x, z)] = bank, {"facing": way, "shape": "outer"}
-            elif sum(high) == 2 and high[d] and high[(d + 1) % 4]:
-                out[(x, z)] = bank, {"facing": way, "shape": "straight"}
-            elif sum(high) == 3 and not high[d]:
-                out[(x, z)] = bank, {"facing": OPP[way], "shape": "inner"}
-    return out
 
 
 # ---------------------------------------------------------------- the builder
@@ -270,7 +234,7 @@ class Wild(StructureBuilder):
         self.finds: list[dict] = []
         self.markers: list[dict] = []
         self.trim: set[tuple[int, int, int]] = set()                    # stairs nobody walks (cells of the template): ends of a wall
-        self.kept: set[tuple[int, int]] = set()                         # columns where nothing is strewn and no bank lies: markers', and yours
+        self.kept: set[tuple[int, int]] = set()                         # columns where nothing is strewn: markers', and yours
         self.hung: set[tuple[int, int, int]] = set()                    # cells of big things that hang free (of the template)
         self.hollows: set[tuple[int, int]] = set()                      # columns with an empty space of their own below ground (written)
 
@@ -362,23 +326,6 @@ class Wild(StructureBuilder):
             return False
         self.set(x, y + 1, z, name, {"facing": facing or HORIZONTAL[int(4 * self.roll(x, z, 9))], **props})
         return True
-
-    def banks(self, but=()) -> int:
-        """Earth slid down against every step of one of our own grounds, by the rule of the land (:func:`banks_of`): which bank by the ground
-        it lies on; none in the outermost columns or on ``but``. After ground and stones, before plants."""
-        tops, put, about = {}, 0, self.about
-        self.about = None   # the columns are the template's own here
-        for x in range(self.w):
-            for z in range(self.d):
-                try:
-                    tops[(x, z)] = self.floor(x, z)
-                except ValueError:
-                    pass
-        for (x, z), state in banks_of(self, tops, {*but, *self.kept}).items():
-            self.set(x, tops[(x, z)] + 1, z, *state)
-            put += 1
-        self.about = about
-        return put
 
     # ------------------------------------------------ things
 
@@ -633,8 +580,6 @@ def _mirrored(name: str, props: dict[str, str]) -> dict[str, str]:
     # What joins two sides that are not opposite is its own mirror image turned by a quarter.
     if name == F + "tree_root" and out.get("run") == "bend":
         out["facing"] = CCW[out.get("facing", "north")]
-    if name.endswith("_bank") and out.get("shape") in ("inner", "outer"):
-        out["facing"] = CW[out.get("facing", "north")]
     if name in BIG_SPECS and "part" in out:
         w, part = BIG_SPECS[name][0], int(out["part"])
         out["part"] = str(part - part % w + w - 1 - part % w)
@@ -1172,8 +1117,6 @@ class Country:
                     grown = Tree(self, (x, self.h[(x, z)] + 1, z), F + trunk, F + ("bare_branch" if trunk == "bare_trunk" else "town_branch"), F + leaf, shape, low, high, luck, start=False)
                     grown.stand = lambda grown=grown: _loose(self, grown)
                     grown.__init__(self, grown.foot, grown.trunk_, grown.branch, grown.leaf_, shape, low, high, luck)
-        for (x, z), (bank, state) in banks_of(self, self.h, set(self.path)).items():
-            self.cells[(x, self.h[(x, z)] + 1, z)] = (bank, state, None)
         for (x, z), h in self.h.items():
             at = (x, h + 1, z)
             if at in self.cells or (x, z) in self.path and roll(dice(self.seed, x, 8, z)) > .25:

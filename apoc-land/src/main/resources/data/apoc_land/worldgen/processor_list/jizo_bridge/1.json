@@ -26,7 +26,7 @@
           "at": [
             13,
             5,
-            14
+            15
           ],
           "state": {
             "Name": "apoc_raid:loot_container",
@@ -40,28 +40,6 @@
             "components": {
               "apoc_raid:loot": {
                 "base": 20
-              }
-            }
-          }
-        },
-        {
-          "at": [
-            19,
-            6,
-            9
-          ],
-          "state": {
-            "Name": "apoc_raid:loot_container",
-            "Properties": {
-              "facing": "south",
-              "look": "sack"
-            }
-          },
-          "nbt": {
-            "type": "apoc_raid:sack",
-            "components": {
-              "apoc_raid:loot": {
-                "base": 10
               }
             }
           }

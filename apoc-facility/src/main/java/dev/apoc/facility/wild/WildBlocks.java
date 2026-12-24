@@ -20,7 +20,8 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 
 /**
  * What stands and lies in the country away from the towns: a shrine in the woods and its stairs, old trees as thick as a
- * room, a row of pylons, the slopes one walks up. apoc-land's places are built of them. A section is a file of painters
+ * room, a row of pylons. apoc-land's places are built of them. The ground itself is whole blocks, and a step of it stays a
+ * step: nothing here slopes from one height to the next. A section is a file of painters
  * ({@code tools/art/apoc_art/kits/<its name>.py}).
  *
  * <p>The size of a big thing is that of its whole box; if it is hollow, its shape file says which of its cells there are
@@ -94,22 +95,9 @@ public final class WildBlocks {
     public static final DeferredBlock<BigBlock> PYLON_FALLEN_FOOT = WILD.big("pylon_fallen_foot", 9, 8, 12, Stuff.STEEL, MapColor.COLOR_BROWN);
     public static final DeferredBlock<BigBlock> PYLON_FALLEN_HEAD = WILD.big("pylon_fallen_head", 9, 8, 12, Stuff.STEEL, MapColor.COLOR_BROWN);
 
-    // --- ground: the earth that lies against a step of one (5) ---
-    public static final DeferredBlock<BankBlock> TURF_BANK = WILD.add("turf_bank", () -> new BankBlock(bank(MapColor.TERRACOTTA_LIGHT_GREEN, SoundType.GRASS)));
-    public static final DeferredBlock<BankBlock> SOIL_BANK = WILD.add("soil_bank", () -> new BankBlock(bank(MapColor.COLOR_BROWN, SoundType.GRAVEL)));
-    public static final DeferredBlock<BankBlock> MUD_BANK = WILD.add("mud_bank", () -> new BankBlock(bank(MapColor.TERRACOTTA_WHITE, SoundType.PACKED_MUD)));
-    public static final DeferredBlock<BankBlock> ASH_BANK = WILD.add("ash_bank", () -> new BankBlock(bank(MapColor.COLOR_LIGHT_GRAY, SoundType.SAND)));
-    public static final DeferredBlock<BankBlock> BURNT_BANK = WILD.add("burnt_bank", () -> new BankBlock(bank(MapColor.TERRACOTTA_BLACK, SoundType.GRAVEL)));
-
     // --- village (1) ---
     /** {@code variant}: which boards are gone. Where one is, it is open to what falls or is shot; a gap is too narrow for anybody. */
     public static final DeferredBlock<BigBlock> WOODEN_FOOTBRIDGE = WILD.big("wooden_footbridge", 3, 3, 7, Stuff.TIMBER, MapColor.WOOD, Look.VARIANT2);
-
-    /** Earth, but no block's worth of it: whatever measures the land sees the ground under it. */
-    private static BlockBehaviour.Properties bank(MapColor color, SoundType sound) {
-        return BlockBehaviour.Properties.of().mapColor(color).strength(0.5f).sound(sound).noOcclusion().forceSolidOff().noLootTable()
-                .isValidSpawn((state, level, pos, type) -> false);
-    }
 
     private WildBlocks() {}
 }

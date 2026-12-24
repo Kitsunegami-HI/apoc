@@ -10,11 +10,6 @@
     "apoc_facility:burnt_soil",
     "apoc_facility:cracked_mud",
     "apoc_facility:moss_ground",
-    "apoc_facility:slip_earth",
-    "apoc_facility:turf_bank",
-    "apoc_facility:soil_bank",
-    "apoc_facility:mud_bank",
-    "apoc_facility:ash_bank",
-    "apoc_facility:burnt_bank"
+    "apoc_facility:slip_earth"
   ]
 }

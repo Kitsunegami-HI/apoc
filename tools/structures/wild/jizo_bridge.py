@@ -326,7 +326,6 @@ def build(n: int) -> Wild:
     b.find(19, 8, 1, "offering_box", "junk", 10, "south", "what the mothers brought")
     b.marker(1, 13, 1, (1, 1), .1)
 
-    b.banks(but={(13, 15)} | {(x, z) for x in range(6, 13) for z in range(18)} | {(x, z) for x in range(20) for z in range(7, 13)} | {(x, z) for x in (2, 3, 4) for z in range(18)} | {(x, z) for x in range(12, 20) for z in range(1, 7)})
     growth(b, n)
     for at, level in flow(b, Brook.source).items():
         b.set(*at, WATER, {"level": level})
