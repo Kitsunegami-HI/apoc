@@ -450,9 +450,11 @@ class Wild(StructureBuilder):
         grown = Tree(self, (x, y, z), full(trunk), full(branch), full(leaf) if leaf else None, shape, lowest, highest, dice(self.dice ^ own, self.x(x), 4, z))
         return grown.stands
 
-    def great(self, x: int, y: int, z: int, bodies: int = 3, kind: str = "cedar", roped: int | None = None, facing: str = "south", crown: int = 9, bare: int | None = None, own: int = 0, roots: bool = True, sink: int = 0) -> None:
+    def great(self, x: int, y: int, z: int, bodies: int = 3, kind: str = "cedar", roped: int | None = None, facing: str = "south", crown: int = 9, bare: int | None = None, own: int = 0, roots: bool = True, sink: int = 0,
+              long: float = 4.5, before: tuple[str, ...] = ()) -> None:
         """A cedar 2.9 thick, its trunk in the 3 x 3 whose north-western corner is (x, z), its roots a block round that from y up: ``bodies``
-        great_trunk, a top that thins, and a crown on a single trunk of ``crown`` more. ``roped``: which body has the rope. ``bare``: the lowest y with a limb."""
+        great_trunk, a top that thins, and a crown on a single trunk of ``crown`` more. ``roped``: which body has the rope. ``bare``: the lowest y with a limb;
+        ``long``: how far the lowest go. ``before``: on these sides a limb each hangs its leaves before the trunk where it runs to a point: where one stands and looks up."""
         foot = y
         if roots:
             self.thing("great_roots", x - 1, y - sink, z - 1, facing, over=True, kind="cedar" if kind == "roped" else kind)
@@ -466,8 +468,28 @@ class Wild(StructureBuilder):
         grown = Tree(self, (x + 1, y + 4, z + 1), F + "town_trunk", F + "town_branch", F + "town_leaves_pine", None, 0, 0, dice(self.dice ^ own, self.x(x), 5, z), start=False)
         for k in range(crown):
             grown.put((x + 1, y + 4 + k, z + 1), grown.trunk_)
-        grown.crown([(x + 1, z + 1)], y + 1 if bare is None else bare, y + 4 + crown, 3)
+        for k, way in enumerate(before):
+            at = (x + 1, y + 1 + 2 * k, z + 1)
+            while self.get(*at)[0] in GREAT:
+                at = _go(at, way)
+            for n in range(3):
+                if grown.edge(at) < 1.5 or not grown.free(at):
+                    break
+                grown.put(at, grown.branch)
+                grown.pad(at, min(2.6 if n else 1.6, grown.edge(at)), dice(grown.luck, *at))
+                at = _go(at, way if n else "up")
+        grown.crown([(x + 1, z + 1)], y + 1 if bare is None else bare, y + 4 + crown, long)
         grown.stand()
+
+    def dead(self, x: int, y: int, z: int, high: int, limbs=(), broken: bool = False) -> None:
+        """A young tree that died: a trunk of ``high`` blocks that thins to the branch it goes on as, or is ``broken`` off; and its ``limbs``, cells counted from its foot."""
+        for up in range(high):
+            self.set(x, y + up, z, "bare_trunk[axis=y]", {"top": "trunk" if up < high - 1 else "broken" if broken else "branch"})
+        cells = [(x + dx, y + dy, z + dz) for dx, dy, dz in [*([] if broken else [(0, high, 0)]), *limbs]]
+        for at in cells:
+            if self.inside(at[0], at[2]) and self.free(*at):
+                self.set(*at, "bare_branch")
+        join(self, [n for at in cells for n in [at, *(_go(at, way) for way in SIDES)]])
 
     def pillar(self, x: int, z: int, y: int, high: int, bare: float = .5, own: int = 0, wide: float = 1.7) -> None:
         """A cedar two blocks thick (four trunks in a square are one), its north-western column (x, z), the first block above ground y: a
@@ -779,6 +801,11 @@ class Tree:
             if there in AIR_LIKE or is_leaves(there) or there in BRANCHES and name in TRUNKS or there in STANDS and there not in BIG_SPECS:
                 b.set(*at, name, props)
         join(b, {n for at in [*self.wood, *steps] for n in [at, *(_go(at, way) for way in SIDES)]})
+        for at in self.wood:            # what a dead one's trunk does at its upper end, as BareTrunkBlock has it
+            name, props, nbt = b.get(*at)
+            if name in (F + "bare_trunk", F + "charred_trunk") and props.get("axis") == "y":
+                over = b.get(*_go(at, "up"))[0]
+                b.set(*at, name, {**props, "top": "branch" if over in BRANCHES else "trunk" if over in LOGS else "broken"}, nbt)
 
     # ---- shapes
 
@@ -1085,6 +1112,19 @@ class Country:
         for (x, z) in lead:
             for dx in (0, 1):
                 self.path[(x + dx, z)] = 1
+        # As the game lays a lead (Track in apoc-land): it leaves at the rim's height, climbs a block in two at most, and the land beside it is brought to it.
+        way = {}
+        for (x, z) in self.path:
+            if (x, z) in self.h:
+                near, t = min((math.hypot(rx - x, rz - z), rh) for rx, rz, rh in rim)
+                way[(x, z)] = max(t - int(near // 2), min(t + int(near // 2), self.h[(x, z)])) if near > 4 else t
+        for (x, z), h in way.items():
+            for dx in range(-3, 4):
+                for dz in range(-3, 4):
+                    at, off = (x + dx, z + dz), max(abs(dx), abs(dz))
+                    if at in self.h and at not in way:
+                        self.h[at] = max(h - off, min(h + off, self.h[at]))
+        self.h.update(way)
         for (x, z), h in self.h.items():
             way = (x, z) in self.path
             top = "flagstone_path" if way else self.look["patch"][0] if waves(seed ^ 9, x, z, 9) > 1 - self.look["patch"][1] * .9 else self.look["top"]
