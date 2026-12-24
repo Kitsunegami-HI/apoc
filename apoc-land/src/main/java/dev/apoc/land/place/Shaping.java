@@ -25,21 +25,18 @@ final class Shaping {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int x = Math.max(chunk.minX(), box.minX() - bank); x <= Math.min(chunk.maxX(), box.maxX() + bank); x++) for (int z = Math.max(chunk.minZ(), box.minZ() - bank); z <= Math.min(chunk.maxZ(), box.maxZ() + bank); z++) {
             if (rims.holds(x, z)) continue;
-            int[] range = rims.range(x, z, bank);
-            if (range != null) meet(level, looks, at, x, z, range[0], range[1]);
+            int top = GroundFeature.top(level, x, z), to = rims.shaped(x, z, bank, top);
+            if (to != top && level.getFluidState(at.set(x, top + 1, z)).isEmpty()) meet(level, looks, at, x, z, top, to);
         }
     }
 
-    /** Banks a column up to {@code low} or cuts it down to {@code high}. */
-    private static void meet(WorldGenLevel level, Look.Here looks, BlockPos.MutableBlockPos at, int x, int z, int low, int high) {
-        int top = GroundFeature.top(level, x, z);
-        if (top >= low && top <= high || !level.getFluidState(at.set(x, top + 1, z)).isEmpty()) return;
+    /** Banks a column that is {@code top} high up or cuts it down {@code to} that. */
+    static void meet(WorldGenLevel level, Look.Here looks, BlockPos.MutableBlockPos at, int x, int z, int top, int to) {
         Look look = looks.at(x, top, z);
         // Land that is not ours is made of what it is made of.
         BlockState on = level.getBlockState(at.set(x, top, z)), under = level.getBlockState(at.set(x, top - 1, z));
-        for (int y = top; y > high; y--) level.setBlock(at.set(x, y, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-        for (int y = top + 1; y < low; y++) level.setBlock(at.set(x, y, z), look != null ? look.ground().under() : under, Block.UPDATE_CLIENTS);
-        int to = Math.clamp(top, low, high);
+        for (int y = top; y > to; y--) level.setBlock(at.set(x, y, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        for (int y = top + 1; y < to; y++) level.setBlock(at.set(x, y, z), look != null ? look.ground().under() : under, Block.UPDATE_CLIENTS);
         if (look != null) GroundFeature.lay(level, look.ground(), at, x, to, z, to - look.ground().depth());
         else level.setBlock(at.set(x, to, z), on, Block.UPDATE_CLIENTS);
     }

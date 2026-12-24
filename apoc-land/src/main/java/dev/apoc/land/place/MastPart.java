@@ -19,7 +19,6 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -31,7 +30,7 @@ import net.minecraft.world.level.material.Fluids;
 
 /**
  * One mast, as a piece of a structure: big things of apoc-facility's set one on the other, or one behind the other as it
- * fell. It stands on ground of its own, made level under it and sloped off round it.
+ * fell. It stands on ground of its own, made level under it and sloped off round it; one in water with each foot on some.
  */
 public final class MastPart extends StructurePiece {
     /** How wide, high and deep each is; which cells of that it has its block says. Their classes are apoc-facility's: here they are ids. */
@@ -62,7 +61,7 @@ public final class MastPart extends StructurePiece {
 
     /**
      * @param of   what it is of, that on the ground first
-     * @param bank so far round that the land is made to meet it; 0: neither that nor the ground under it is touched, and what of it is in the ground is not there
+     * @param bank so far round that the land is made to meet it; 0: it stands in water, the land is touched only right under its feet, and what of it is in the ground is not there
      */
     MastPart(List<Big> of, int bank) {
         super(ApocLand.MAST.get(), 0, BoundingBox.encapsulatingBoxes(of.stream().map(Big::box).toList()).orElseThrow());
@@ -118,6 +117,7 @@ public final class MastPart extends StructurePiece {
     @Override
     public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random, BoundingBox chunk, ChunkPos at, BlockPos pivot) {
         if (bank > 0) level(level, chunk);
+        Look.Here looks = new Look.Here(level);
         for (Big big : of) {
             Block block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.fromNamespaceAndPath("apoc_facility", big.id)).orElse(null);
             if (block == null) continue;
@@ -125,13 +125,28 @@ public final class MastPart extends StructurePiece {
             Property<?> part = block.getStateDefinition().getProperty("part");
             for (Comparable<?> n : part.getPossibleValues()) {
                 BlockPos cell = big.cell((Integer) n);
-                if (!chunk.isInside(cell) || bank == 0 && level.getBlockState(cell).blocksMotion()) continue;
+                if (!chunk.isInside(cell)) continue;
+                if (bank == 0 && cell.getY() == boundingBox.minY()) prop(level, looks, cell);
+                if (bank == 0 && level.getBlockState(cell).blocksMotion()) continue;
                 level.setBlock(cell, Rope.with(Rope.with(state, "part", (Integer) n), "waterlogged", level.getFluidState(cell).is(Fluids.WATER)), Block.UPDATE_CLIENTS);
             }
         }
     }
 
-    /** Makes the ground under its foot level, and that round it a block higher or lower for each block out at most: by the heights from before anything was built, and only in the chunk that is made. */
+    /** Ground up to one of its feet in water. What the noise says of the land is not all: there are puddles a block deeper ({@link Ground}), and ravines. */
+    private static void prop(WorldGenLevel level, Look.Here looks, BlockPos foot) {
+        int top = GroundFeature.top(level, foot.getX(), foot.getZ());
+        if (top >= foot.getY() - 1) return;
+        Look look = looks.at(foot.getX(), top, foot.getZ());
+        BlockState fill = look != null ? look.ground().under() : level.getBlockState(foot.atY(top));
+        for (int y = top + 1; y < foot.getY(); y++) level.setBlock(foot.atY(y), fill, Block.UPDATE_CLIENTS);
+    }
+
+    /**
+     * Makes the ground under its foot level, be there a puddle or a ravine under water where the plan knew of dry land; and that
+     * round it a block higher or lower for each block out at most ({@link Rims#met}), but for water: that stays. By the heights
+     * from before anything was built, and only in the chunk that is made.
+     */
     private void level(WorldGenLevel level, BoundingBox chunk) {
         BoundingBox foot = of.getFirst().box();
         int y = foot.minY() - 1;
@@ -139,15 +154,8 @@ public final class MastPart extends StructurePiece {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int x = Math.max(chunk.minX(), foot.minX() - bank); x <= Math.min(chunk.maxX(), foot.maxX() + bank); x++) for (int z = Math.max(chunk.minZ(), foot.minZ() - bank); z <= Math.min(chunk.maxZ(), foot.maxZ() + bank); z++) {
             int dx = Math.max(0, Math.max(foot.minX() - x, x - foot.maxX())), dz = Math.max(0, Math.max(foot.minZ() - z, z - foot.maxZ())), away = (int) Math.sqrt(dx * dx + dz * dz);
-            int top = GroundFeature.top(level, x, z), to = Math.clamp(top, y - away, y + away);
-            if (top == to || !level.getFluidState(at.set(x, top + 1, z)).isEmpty()) continue;
-            Look look = looks.at(x, top, z);
-            // Land that is not ours is made of what it is made of.
-            BlockState on = level.getBlockState(at.set(x, top, z)), under = look != null ? look.ground().under() : level.getBlockState(at.set(x, top - 1, z));
-            for (int i = top; i > to; i--) level.setBlock(at.set(x, i, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-            for (int i = top + 1; i < to; i++) level.setBlock(at.set(x, i, z), under, Block.UPDATE_CLIENTS);
-            if (look != null) GroundFeature.lay(level, look.ground(), at, x, to, z, to - look.ground().depth());
-            else level.setBlock(at.set(x, to, z), on, Block.UPDATE_CLIENTS);
+            int top = GroundFeature.top(level, x, z), to = away == 0 ? y : Rims.met(top, y - away, y + away, away, bank);
+            if (to != top && (away == 0 && to > top || level.getFluidState(at.set(x, top + 1, z)).isEmpty())) Shaping.meet(level, looks, at, x, z, top, to);
         }
     }
 }
