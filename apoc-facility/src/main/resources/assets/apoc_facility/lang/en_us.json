@@ -403,6 +403,8 @@
   "block.apoc_facility.overhead_wires": "Overhead Wires",
   "block.apoc_facility.service_drop": "Service Drop",
   "block.apoc_facility.street_lamp_head": "Street Lamp Head",
+  "block.apoc_facility.village_speaker": "Village Loudspeakers",
+  "subtitles.apoc_facility.loudspeaker": "Distant loudspeaker",
   "block.apoc_facility.signal_arm": "Signal Arm",
   "block.apoc_facility.traffic_light": "Traffic Light",
   "block.apoc_facility.guardrail": "Guardrail",

@@ -43,6 +43,7 @@
     "apoc_facility:drink_machine_blue",
     "apoc_facility:fuel_pump",
     "apoc_facility:phone_booth",
+    "apoc_facility:village_speaker",
     "apoc_facility:price_sign",
     "apoc_facility:guard_booth",
     "apoc_facility:tetrapod",
