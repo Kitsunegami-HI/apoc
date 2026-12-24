@@ -932,8 +932,8 @@ def hokora(k):
     turns = {id(pa) for pa in s.patches[a:b] + s.patches[c:]}
     shared(s, mats=_mats)
     body = [(3, 0, 15, 45, 6, 46), (14, 0, 3, 34, 4, 10), (15, 0, 9, 33, 7, 16), (5, 6, 14, 43, 12, 44), (9, 12, 20, 39, 40, 42), (6, 0, 3, 10, 34, 7), (38, 0, 3, 42, 34, 7),
-            (0, 32, 1, 34, 38, 13), (0, 38, 13, 48, 46, 47), (0, 46, 21, 48, 54, 39), (0, 54, 26, 48, 60, 34)]
-    k.big('hokora', (3, 4, 3), None, states={'variant=0': s, 'variant=1': other_way(s, turns, 48)}, shape={'variant=0': body, 'variant=1': [(48 - q[3], *q[1:3], 48 - q[0], *q[4:]) if q == (0, 32, 1, 34, 38, 13) else q for q in body]},
+            (14, 32, 1, 34, 38, 13), (0, 38, 13, 48, 46, 47), (0, 46, 21, 48, 54, 39), (0, 54, 26, 48, 60, 34)]
+    k.big('hokora', (3, 4, 3), None, states={'variant=0': s, 'variant=1': other_way(s, turns, 48)}, shape=body,
           texture='hokora', hollow=True)
 
 

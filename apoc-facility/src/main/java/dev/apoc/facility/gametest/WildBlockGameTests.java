@@ -59,7 +59,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.slf4j.Logger;
@@ -377,22 +376,6 @@ public final class WildBlockGameTests {
         h.succeed();
     }
 
-    /** A look may have a body of its own: the figures by the way are as high as a child, the stone from the brook reaches to one's knee, and over it there is nothing. */
-    @GameTest(template = EMPTY, batch = BATCH)
-    public static void theSeventhIsKneeHigh(GameTestHelper h) {
-        BigBlock jizo = WildBlocks.JIZO.get();
-        BlockPos at = new BlockPos(1, 2, 1);
-        for (Look.Figure figure : Look.Figure.values()) {
-            for (Direction facing : Direction.Plane.HORIZONTAL) {
-                BlockState foot = jizo.defaultBlockState().setValue(Look.FIGURE.property(), figure).setValue(BigBlock.FACING, facing).setValue(jizo.part(), 0);
-                VoxelShape low = foot.getCollisionShape(h.getLevel(), h.absolutePos(at)), high = foot.setValue(jizo.part(), 1).getCollisionShape(h.getLevel(), h.absolutePos(at.above()));
-                boolean stone = figure == Look.Figure.RIVER_STONE;
-                h.assertTrue(stone ? high.isEmpty() && low.max(Direction.Axis.Y) < 0.7 : !high.isEmpty() && low.max(Direction.Axis.Y) == 1, figure + " facing " + facing + " is as high as " + low + " and " + high);
-            }
-        }
-        h.succeed();
-    }
-
     /** Where the ropes leave the head of a mast, and where they come down beside it, there is none of it: see {@link dev.apoc.facility.wild.RopeBlock}. */
     @GameTest(template = EMPTY, batch = BATCH)
     public static void theRopesHaveRoomBesideTheMast(GameTestHelper h) {
@@ -415,7 +398,7 @@ public final class WildBlockGameTests {
     /**
      * Each has its blockstates, its item's model and, if one can bump into it, its shape: see {@link #ALL_DRAWN}. Those that are
      * there say something of every state, and neither they nor the shapes name what the block has not: a hollow thing's
-     * blockstates have the cells of its shape file and no others.
+     * blockstates have the cells of its shape file and no others. A big thing has one body, whatever its look.
      */
     @GameTest(template = EMPTY, batch = BATCH)
     public static void eachIsDrawn(GameTestHelper h) throws IOException {
@@ -425,7 +408,11 @@ public final class WildBlockGameTests {
             if (file("models/item/" + id + ".json") == null) items.add(id);
             JsonObject shape = file("shapes/" + id + ".json"), drawn = file("blockstates/" + id + ".json");
             if (shape != null) {
-                for (String when : shape.keySet()) if (when.contains("=")) values("[" + when + "]").forEach((name, value) -> check(block, name, value, wrong));
+                for (String when : shape.keySet()) {
+                    if (!when.contains("=")) continue;
+                    values("[" + when + "]").forEach((name, value) -> check(block, name, value, wrong));
+                    if (block instanceof BigBlock) wrong.add(id + " has a body of its own as " + when);
+                }
             }
             if (drawn == null) {
                 blockstates.add(id);
