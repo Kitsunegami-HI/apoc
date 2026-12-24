@@ -13,6 +13,10 @@
       "required": false
     },
     {
+      "id": "apoc_land:fire_tower",
+      "required": false
+    },
+    {
       "id": "apoc_land:jizo_bridge",
       "required": false
     },

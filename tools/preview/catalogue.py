@@ -93,6 +93,7 @@ PAGES = [
         ("石头", "", "boulder stone_rubble"),
         ("人留下的", "", "left_behind offering_set white_strip burnt_drum"),
         ("铁塔", "", "pylon_base pylon_body pylon_head steel_cable pylon_fallen_foot pylon_fallen_head"),
+        ("火警瞭望塔", "", "fire_tower_legs fire_tower_top fire_bell"),
     ]),
     ("broken", "碎的、脏的", [
         ("碎石碎料", "", "concrete_rubble broken_slab rebar_burst roof_debris wood_debris broken_glass_debris scattered_papers fallen_door"),

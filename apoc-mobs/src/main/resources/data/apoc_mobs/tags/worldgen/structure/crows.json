@@ -17,6 +17,10 @@
       "required": false
     },
     {
+      "id": "apoc_land:fire_tower",
+      "required": false
+    },
+    {
       "id": "#apoc_mobs:gametest/crows",
       "required": false
     }

@@ -131,6 +131,22 @@
       {"name": "apoc_facility:crossing/gust", "attenuation_distance": 64}
     ]
   },
+  "fire_bell.stroke": {
+    "subtitle": "subtitles.apoc_facility.fire_bell",
+    "sounds": [
+      {"name": "apoc_facility:fire_bell/stroke_1", "attenuation_distance": 72},
+      {"name": "apoc_facility:fire_bell/stroke_2", "attenuation_distance": 72},
+      {"name": "apoc_facility:fire_bell/stroke_3", "attenuation_distance": 72}
+    ]
+  },
+  "fire_bell.far": {
+    "subtitle": "subtitles.apoc_facility.fire_bell",
+    "sounds": [
+      {"name": "apoc_facility:fire_bell/far_1", "attenuation_distance": 192},
+      {"name": "apoc_facility:fire_bell/far_2", "attenuation_distance": 192},
+      {"name": "apoc_facility:fire_bell/far_3", "attenuation_distance": 192}
+    ]
+  },
   "rail_motor.shutoff": {
     "subtitle": "subtitles.apoc_facility.rail_motor.shutoff",
     "sounds": [

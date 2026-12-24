@@ -16,6 +16,7 @@ import dev.apoc.facility.site.SiteKeys;
 import dev.apoc.facility.town.TownBlocks;
 import dev.apoc.facility.weapon.FixedWeapons;
 import dev.apoc.facility.weapon.Gunners;
+import dev.apoc.facility.wild.BellBlock;
 import dev.apoc.facility.wild.WildBlocks;
 import dev.apoc.facility.worldgen.FacilityProcessors;
 import dev.apoc.facility.worldgen.LevelGroundStructure;
@@ -59,6 +60,7 @@ public final class ApocFacility {
         InteriorBlocks.INTERIOR.register(modBus);
         FacilityLights.register(modBus);
         Crossings.register(modBus);
+        BellBlock.register(modBus);
         FixedWeapons.register(modBus);
         FacilityCreativeTabs.register(modBus);
         FacilityProcessors.register(modBus);

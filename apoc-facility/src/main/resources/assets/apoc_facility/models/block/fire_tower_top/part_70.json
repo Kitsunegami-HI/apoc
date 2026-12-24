@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/fire_tower", "all": "apoc_facility:block/fire_tower"},
+  "quads": [
+    {"texture": "#all", "points": [[4, 16, 0, 1.8438, 12.5312], [4, 13.2, 0, 1.8438, 12.7063], [4, 13.2, 16, 2.8438, 12.7063], [4, 16, 16, 2.8438, 12.5312]]}
+  ]
+}

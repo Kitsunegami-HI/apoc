@@ -79,7 +79,7 @@ public final class WildBlockGameTests {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String EMPTY = "gametest/empty", ROOM = "gametest/empty_48", BATCH = "wild_blocks";
     /** How many there are of all, of the big ones and of those that are searched, batch by batch. */
-    private static final int ALL = 46, BIG = 19, SEARCHED = 2;
+    private static final int ALL = 49, BIG = 21, SEARCHED = 2;
     /**
      * Whether every one has its pictures. Until then {@link #eachIsDrawn} only says in the log which have not; set it once
      * they are in, and one without fails.

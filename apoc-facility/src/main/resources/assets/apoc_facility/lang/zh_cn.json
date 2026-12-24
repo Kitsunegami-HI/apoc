@@ -511,6 +511,9 @@
   "block.apoc_facility.steel_cable": "钢缆",
   "block.apoc_facility.pylon_fallen_foot": "倒塔下半",
   "block.apoc_facility.pylon_fallen_head": "倒塔上半",
+  "block.apoc_facility.fire_tower_legs": "火警瞭望塔塔架",
+  "block.apoc_facility.fire_tower_top": "火警瞭望塔平台",
+  "block.apoc_facility.fire_bell": "火警钟",
   "block.apoc_facility.wooden_footbridge": "木拱桥",
   "block.apoc_facility.office_desk": "办公桌",
   "block.apoc_facility.crt_monitor": "显像管显示器",
@@ -674,6 +677,7 @@
   "subtitles.apoc_facility.crossing.relay": "继电器咔嗒",
   "subtitles.apoc_facility.crossing.rails": "铁轨嗡嗡作响",
   "subtitles.apoc_facility.crossing.gust": "风顺着铁轨刮过",
+  "subtitles.apoc_facility.fire_bell": "火警钟声",
   "subtitles.apoc_facility.rail_motor.shutoff": "滑轨驱动电机：拉闸断电",
   "subtitles.apoc_facility.rail_motor.break": "滑轨驱动电机：损毁",
   "subtitles.apoc_facility.ceiling_rail.break": "顶挂助行滑轨：炸断"

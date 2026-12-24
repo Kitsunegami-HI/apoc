@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -32,6 +33,19 @@ final class Walk {
             }
         }
         return been;
+    }
+
+    /** Where a player gets to who climbs too: {@code been}, and what is reached from the top of every ladder in {@code in} whose foot is there. */
+    static Set<BlockPos> climbing(ServerLevel level, Set<BlockPos> been, BoundingBox in) {
+        Set<BlockPos> all = new HashSet<>(been);
+        for (BlockPos p : BlockPos.betweenClosed(in.minX(), in.minY(), in.minZ(), in.maxX(), in.maxY(), in.maxZ())) {
+            if (!level.getBlockState(p).is(BlockTags.CLIMBABLE) || level.getBlockState(p.below()).is(BlockTags.CLIMBABLE)) continue;
+            BlockPos foot = p.immutable(), top = foot;
+            if (been.stream().noneMatch(w -> w.distManhattan(foot) <= 2 && Math.abs(w.getY() - foot.getY()) <= 1)) continue;
+            while (level.getBlockState(top.above()).is(BlockTags.CLIMBABLE)) top = top.above();
+            all.addAll(from(level, top.above(), in));
+        }
+        return all;
     }
 
     /** Each height one can stand at in the next column. */
