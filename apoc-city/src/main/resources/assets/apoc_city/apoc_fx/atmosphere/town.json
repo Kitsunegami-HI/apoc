@@ -1,5 +1,6 @@
 {
   "grade": {"tint": "#F1F5EE", "wash": "#9AA39A", "wash_amount": 0.06, "saturation": 0.8, "exposure": 0.08, "lift": 0.01},
   "haze": {"color": "#C3CBC6", "visibility": 440, "falloff": 220, "sky": 0.96, "indoor": 8, "indoor_density": 0.5},
-  "night": 0.1
+  "clouds": {"dark": "#9AA5A8", "light": "#DDE3E2", "cover": 0.55, "amount": 0.9, "night": "#333847"},
+  "night": "#38404F"
 }
