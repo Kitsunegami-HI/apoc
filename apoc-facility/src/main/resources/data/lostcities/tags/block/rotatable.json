@@ -438,6 +438,9 @@
     "apoc_facility:steel_cable",
     "apoc_facility:pylon_fallen_foot",
     "apoc_facility:pylon_fallen_head",
+    "apoc_facility:fire_tower_legs",
+    "apoc_facility:fire_tower_top",
+    "apoc_facility:fire_bell",
     "apoc_facility:wooden_footbridge"
   ]
 }

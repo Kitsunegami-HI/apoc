@@ -393,6 +393,19 @@ public final class FacilityConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.comment("The bell of a fire watch tower that strikes by itself, seldom, while nobody is near it: wherever a fire bell hangs.").push("fire_bell");
+    }
+
+    public static final ModConfigSpec.BooleanValue FIRE_BELL_STRIKES = BUILDER
+            .comment("Whether it does.")
+            .define("strikes", true);
+
+    public static final ModConfigSpec.DoubleValue FIRE_BELL_CHANCE = BUILDER
+            .comment("How likely, asked about once a minute (by the game's random ticks) while somebody is 28 to 112 blocks off and nobody nearer.")
+            .defineInRange("chance", 0.05, 0.0, 1.0);
+
+    static {
+        BUILDER.pop();
     }
 
     public static final ModConfigSpec SPEC = BUILDER.build();
@@ -701,6 +714,14 @@ public final class FacilityConfig {
 
     public static int crossingMostRest() {
         return SPEC.isLoaded() ? CROSSING_MOST_REST.get() : 20;
+    }
+
+    public static boolean fireBellStrikes() {
+        return !SPEC.isLoaded() || FIRE_BELL_STRIKES.get();
+    }
+
+    public static double fireBellChance() {
+        return SPEC.isLoaded() ? FIRE_BELL_CHANCE.get() : 0.05;
     }
 
     public static float fenceDamage() {

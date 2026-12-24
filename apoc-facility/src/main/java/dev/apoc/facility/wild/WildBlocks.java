@@ -95,6 +95,13 @@ public final class WildBlocks {
     public static final DeferredBlock<BigBlock> PYLON_FALLEN_FOOT = WILD.big("pylon_fallen_foot", 9, 8, 12, Stuff.STEEL, MapColor.COLOR_BROWN);
     public static final DeferredBlock<BigBlock> PYLON_FALLEN_HEAD = WILD.big("pylon_fallen_head", 9, 8, 12, Stuff.STEEL, MapColor.COLOR_BROWN);
 
+    // --- firetower: a village's fire watch (3) ---
+    /** From the ground up to the platform; whichever way it faces, there is ivy on another of its legs. The column in its middle is free, for a ladder. */
+    public static final DeferredBlock<BigBlock> FIRE_TOWER_LEGS = WILD.big("fire_tower_legs", 5, 11, 5, Stuff.STEEL, MapColor.COLOR_BROWN);
+    /** Platform, rail and hat. The ladder comes up through its middle, and there the bell hangs, three over the platform's own row. */
+    public static final DeferredBlock<BigBlock> FIRE_TOWER_TOP = WILD.big("fire_tower_top", 5, 7, 5, Stuff.STEEL, MapColor.COLOR_BROWN);
+    public static final DeferredBlock<BellBlock> FIRE_BELL = WILD.add("fire_bell", () -> new BellBlock("fire_bell", BlockSet.thing(Stuff.STEEL, MapColor.TERRACOTTA_BLACK)));
+
     // --- village (1) ---
     /** {@code variant}: which boards are gone. Where one is, it is open to what falls or is shot; a gap is too narrow for anybody. */
     public static final DeferredBlock<BigBlock> WOODEN_FOOTBRIDGE = WILD.big("wooden_footbridge", 3, 3, 7, Stuff.TIMBER, MapColor.WOOD, Look.VARIANT2);
