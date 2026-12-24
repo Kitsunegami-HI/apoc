@@ -41,11 +41,12 @@ tasks.named('generateModMetadata') {
 // -PlandOut=<dir>: where the pictures go. -PlandOnly=<look>[,...]: only those. -PlandPlace=<id>[,...]: places of the wild with
 // their leads, the nearest of each (pylon: a row of masts), and looks only if -PlandOnly names some. -PlandShots=<file>: from
 // where that says. -PlandTime=<ticks>[,...]: the time of day; with an r behind it, while the level crossing there rings.
-// -PlandPlain: the land as the game has it, to compare. See LandScenes.
+// -PlandPlain: the land as the game has it, to compare. -PlandCount=<look>[,...]: first, from 40 places of each, how many single
+// things one sees at a time. See LandScenes.
 neoForge {
     runs {
         client {
-            for (String name : ['landScenes', 'landOut', 'landOnly', 'landPlace', 'landShots', 'landTime', 'landPlain'])
+            for (String name : ['landScenes', 'landOut', 'landOnly', 'landPlace', 'landShots', 'landTime', 'landPlain', 'landCount'])
                 if (project.hasProperty(name)) systemProperty "apoc.land.${name.substring(4).toLowerCase()}", name in ['landOut', 'landShots'] ? project.file(project.property(name)).toString() : project.property(name).toString()
         }
     }
