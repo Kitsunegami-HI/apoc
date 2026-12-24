@@ -8,6 +8,7 @@ import dev.apoc.facility.crossing.CrossingSignalBlock;
 import dev.apoc.facility.crossing.CrossingSignalBlockEntity;
 import dev.apoc.facility.crossing.Crossings;
 import dev.apoc.facility.crossing.Ringing;
+import dev.apoc.fx.client.ShaderPacks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -23,6 +24,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import org.joml.Quaternionf;
 
 /** The lamps of a level crossing's signal while it rings, over the dark ones its model has: first one, then the other. */
 @EventBusSubscriber(modid = ApocFacility.MODID, value = Dist.CLIENT)
@@ -73,7 +75,12 @@ public final class CrossingLamps implements BlockEntityRenderer<CrossingSignalBl
         pose.mulPose(Axis.YP.rotationDegrees(-turn(signal)));
         pose.translate(-0.5, 0, -0.5);
         glass(pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), X[lit], GLASS, RADIUS, lit == 0 ? 0.25f : 0);
-        // What one sees of its light in the air: less from the side, for its hood, and none from behind.
+        // What one sees of its light in the air: less from the side, for its hood, and none from behind. A shader pack makes its own of what
+        // shines, and may draw this one, which is to be added to what is behind it, as a black square.
+        if (ShaderPacks.inUse()) {
+            pose.popPose();
+            return;
+        }
         Direction front = signal.getBlockState().getValue(CrossingSignalBlock.FACING);
         Vec3 lamp = world(signal, new Vec3(X[lit], Y, GLASS)), eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(lamp).normalize();
         float seen = (float) (eye.x * front.getStepX() + eye.z * front.getStepZ());
@@ -94,9 +101,9 @@ public final class CrossingLamps implements BlockEntityRenderer<CrossingSignalBl
     private static void haze(PoseStack pose, VertexConsumer out, float x, float strong) {
         pose.pushPose();
         pose.translate(x, Y, GLASS - 0.06f);
-        // Out of the block's frame again: the camera's own.
-        org.joml.Quaternionf back = pose.last().pose().getUnnormalizedRotation(new org.joml.Quaternionf()).invert();
-        pose.mulPose(back);
+        // Out of the block's frame, into the camera's.
+        pose.mulPose(pose.last().pose().getUnnormalizedRotation(new Quaternionf()).invert());
+        pose.mulPose(Minecraft.getInstance().gameRenderer.getMainCamera().rotation());
         PoseStack.Pose at = pose.last();
         vertex(at, out, -HAZE, -HAZE, 0, 0.5f, 1, strong);
         vertex(at, out, HAZE, -HAZE, 0, 1, 1, strong);
