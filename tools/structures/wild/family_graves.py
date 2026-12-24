@@ -136,18 +136,18 @@ def old_tree(b: Wild, n: int) -> None:
 def graves(b: Wild, n: int) -> None:
     for x, kind in zip((8, 10, 12), STONES[n]):
         b.thing("gravestone", x, 3, 8, "south", kind=kind)
-    b.set(6, 3, 9, "water_jerrycan[facing=east]")
-    b.set(8, 3, 9, "offering_set[facing=south,kind=flowers]")
-    # The two of that August, at the side where there was room yet
-    b.set(14, 3, 9, "grave_post[facing=south,kind=tall]")
-    b.set(13, 3, 10, "grave_post[facing=south,kind=short]")
-    b.set(14, 3, 10, "offering_set[facing=west,kind=cucumber]")
-    b.find(6, 10, 3, "loot_container[look=sack]", "sack", 15, "north", "what whoever came last had with him, set down by the wall")
+    b.set(14, 3, 9, "water_jerrycan[facing=west]")
+    b.set(12, 3, 9, "offering_set[facing=south,kind=flowers]")
+    # The two of that August, at the side where there was room yet, and where one sees them before the sky and not before the tree
+    b.set(6, 3, 9, "grave_post[facing=south,kind=tall]")
+    b.set(7, 3, 9, "grave_post[facing=south,kind=short]")
+    b.set(6, 3, 10, "offering_set[facing=east,kind=cucumber]")
+    b.find(14, 10, 3, "loot_container[look=sack]", "sack", 15, "north", "what whoever came last had with him, set down by the wall")
 
 
 def growth(b: Wild, n: int) -> None:
     """Lilies all along the wall, thick by the gap; else moss, fern and leaves, and grass where the rise ends."""
-    lilies = [(x, SOUTH + 1) for x in range(WEST - 1, EAST + 2) if x != GAP] + [(x, SOUTH + 2) for x in (6, 7, 12, 13, 15)] + [(WEST - 1, z) for z in (8, 9, 10, 11, 12)] + [(EAST + 1, z) for z in (9, 10, 12)] + [(7, 11)]
+    lilies = [(x, SOUTH + 1) for x in range(WEST - 1, EAST + 2) if x != GAP] + [(x, SOUTH + 2) for x in (6, 7, 12, 13, 15)] + [(WEST - 1, z) for z in (8, 9, 10, 11, 12)] + [(EAST + 1, z) for z in (9, 10, 12)] + [(13, 11)]
     for x, z in lilies:
         if b.floor(x, z) >= 1 and b.roll(x, z, 5) < .9:
             b.strew("spider_lily", x, z, variant=int(4 * b.roll(x, z, 6)))
@@ -163,7 +163,7 @@ def growth(b: Wild, n: int) -> None:
             elif within(x, z) or z in (SOUTH, SOUTH + 1, SOUTH + 2) and abs(x - GAP) < 5:       # what is low: over it one sees the stones
                 if luck < .5:
                     b.strew("leaf_litter" if luck < .3 else "moss_carpet_patch", x, z, 3)
-                elif luck < .62:
+                elif luck < .62 and (z < 8 or z >= SOUTH):              # not before the stones and the posts
                     b.strew("weeds", x, z, 3, variant=0)
                 elif luck < .72 and z < 8:
                     b.strew("fern", x, z, 3, variant=int(4 * b.roll(x, z, 3)))
