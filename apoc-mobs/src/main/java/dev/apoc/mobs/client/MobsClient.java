@@ -2,6 +2,7 @@ package dev.apoc.mobs.client;
 
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.bandit.Bandits;
+import dev.apoc.mobs.client.crow.CrowModel;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
 import net.minecraft.world.entity.EntityType;
@@ -21,6 +22,7 @@ public final class MobsClient {
         event.registerLayerDefinition(InfectedModel.LAYER, InfectedModel::createBodyLayer);
         event.registerLayerDefinition(InfectedModel.OUTER, InfectedModel::createOuterLayer);
         event.registerLayerDefinition(RisenRenderer.CORE, RisenRenderer::createCore);
+        event.registerLayerDefinition(CrowModel.LAYER, CrowModel::createBodyLayer);
     }
 
     @SubscribeEvent
