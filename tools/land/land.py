@@ -128,7 +128,7 @@ LOOKS = {
         biomes="desert badlands eroded_badlands wooded_badlands",
         climate=(False, .95, 0), colours=GREY | {"sky": "#cfc8a2", "fog": "#cfc8a2", "water": "#54534c", "water_fog": "#242320", "grass": "#7d7666", "foliage": "#766d5b"},
         # No rock shows here nor on the flats: what we have is mossy, and the game's is as coarse as no other ground.
-        ground=dict(top="ash_ground", patches=[patch("burnt_soil", 10, 1, "steep"), patch("burnt_soil", 4, .6, "steep"), patch("burnt_soil", 15, .4)], under="burnt_soil", depth=4),
+        ground=dict(top="ash_ground", patches=[patch("burnt_soil", 10, 1, "steep"), patch("burnt_soil", 7, .6, "steep"), patch("burnt_soil", 15, .4)], under="burnt_soil", depth=4),
         cover=[cover(ASH, 7, .7, .9, .3, ["burnt_soil"], at="foot"), cover([DRY, DRY, TWIGS, BUSH], 9, .5, .45, .05, at="foot"), cover(DRY, 8, .3, .35, .02, at="edge"),
                cover(ASH, 7, .7, .8, .1, ["burnt_soil"]), cover(DRY, 9, .5, .5, .02), cover(BUSH, 16, .3, .06, .003), cover(TWIGS, 11, .3, .15, .004)],
         # A burnt wood: its conifers stand yet, one in eight of them leans.
