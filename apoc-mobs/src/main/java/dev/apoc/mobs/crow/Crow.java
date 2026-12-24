@@ -8,7 +8,9 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -63,8 +65,8 @@ public class Crow extends Mob {
     public static final double ALONE = 12;
     /** How far a call carries to others who may answer. */
     private static final double ANSWERS = 28;
-    /** As loud as they are, as vanilla takes it: heard so many times sixteen blocks off. */
-    private static final float FAR = 3.5F, CLOSE = 0.8F;
+    /** So far off a call is heard, in blocks (how it fades, sounds.json says), and a sound in its throat. */
+    private static final double FAR = 56, CLOSE = 14;
 
     private static final EntityDataAccessor<Byte> STATE = SynchedEntityData.defineId(Crow.class, EntityDataSerializers.BYTE);
     private static final int WATCHING = 4, ASLEEP = 8, GLIDING = 16, LANDING = 32;
@@ -220,7 +222,7 @@ public class Crow extends Mob {
         if (beat % 4 == 0 && leaves == Long.MAX_VALUE && now >= stuck && !aloft(now)) watchOut(level, beat);
         if (now >= cries) {
             cries = Long.MAX_VALUE;
-            call(MobsSounds.CROW_ALARM.get(), ALARM, FAR);
+            call(MobsSounds.CROW_ALARM, ALARM, FAR);
         }
         switch (way()) {
             case FLYING -> fly(level, now);
@@ -297,7 +299,7 @@ public class Crow extends Mob {
 
     private void begin(@Nullable Flight way, @Nullable Perch to) {
         if (way() != Way.FLYING) {
-            playSound(MobsSounds.CROW_WINGS.get(), CLOSE, 0.92F + random.nextFloat() * 0.16F);
+            playSound(MobsSounds.CROW_WINGS.get(), 0.8F, 0.92F + random.nextFloat() * 0.16F);
             speed = 0.12;
         }
         flight = way;
@@ -625,7 +627,7 @@ public class Crow extends Mob {
         // 15 to 60 seconds with somebody there; without, it has less to say.
         calls = now + 300 + random.nextInt(901) + (watched == null ? 600 + random.nextInt(1200) : 0);
         if (watched != null && random.nextFloat() < 0.15F && watched.distanceToSqr(this) < 14 * 14) {
-            call(MobsSounds.CROW_RATTLE.get(), RATTLE, CLOSE);
+            call(MobsSounds.CROW_RATTLE, RATTLE, CLOSE);
             return;
         }
         caw(level, true);
@@ -633,7 +635,7 @@ public class Crow extends Mob {
 
     private void caw(ServerLevel level, boolean first) {
         boolean series = random.nextFloat() < (first ? 0.4F : 0.25F);
-        call(series ? MobsSounds.CROW_SERIES.get() : MobsSounds.CROW_CAW.get(), series ? SERIES : CAW, FAR);
+        call(series ? MobsSounds.CROW_SERIES : MobsSounds.CROW_CAW, series ? SERIES : CAW, FAR);
         if (!first) return;
         long now = level.getGameTime();
         for (Crow c : level.getEntitiesOfClass(Crow.class, getBoundingBox().inflate(ANSWERS), c -> c != this && c.way() != Way.FLYING && !c.asleep())) {
@@ -641,11 +643,14 @@ public class Crow extends Mob {
         }
     }
 
-    private void call(SoundEvent sound, byte act, float loudness) {
-        level().broadcastEntityEvent(this, act);
+    private void call(Holder<SoundEvent> sound, byte act, double far) {
+        ServerLevel level = (ServerLevel) level();
+        level.broadcastEntityEvent(this, act);
         // Each has a voice of its own.
         float own = 0.93F + 0.14F * (getUUID().getLeastSignificantBits() & 255) / 255F;
-        level().playSound(null, getX(), getY(), getZ(), sound, SoundSource.NEUTRAL, loudness, own * (0.97F + random.nextFloat() * 0.06F));
+        // Not by its loudness, by which vanilla would send it: that also stretches how it fades.
+        level.getServer().getPlayerList().broadcast(null, getX(), getY(), getZ(), far, level.dimension(),
+                new ClientboundSoundPacket(sound, SoundSource.NEUTRAL, getX(), getY() + 0.3, getZ(), 1, own * (0.97F + random.nextFloat() * 0.06F), random.nextLong()));
     }
 
     // ---- the night -------------------------------------------------------------------------------------------------------------
@@ -665,7 +670,7 @@ public class Crow extends Mob {
             loud = false;
         } else if (now >= calls) {
             calls = now + 2400 + random.nextInt(4800);
-            call(MobsSounds.CROW_RATTLE.get(), RATTLE, CLOSE);
+            call(MobsSounds.CROW_RATTLE, RATTLE, CLOSE);
         }
     }
 

@@ -51,5 +51,12 @@
   "subtitles.apoc_mobs.entity.crow.alarm": "乌鸦：惊叫",
   "subtitles.apoc_mobs.entity.crow.wings": "乌鸦：拍打翅膀",
   "subtitles.apoc_mobs.entity.crow.peck": "乌鸦：啄击",
-  "subtitles.apoc_mobs.ambient.crow.flock": "远处的鸦群"
+  "subtitles.apoc_mobs.ambient.crow.flock": "远处的鸦群",
+  "entity.apoc_mobs.crow": "乌鸦",
+  "item.apoc_mobs.crow_spawn_egg": "乌鸦刷怪蛋",
+  "entity.apoc_mobs.crow_flock": "鸦群",
+  "commands.apoc_mobs.crows.flock": "这里有了一群乌鸦：%s 只，高 %s 格，半径 %s 格",
+  "commands.apoc_mobs.crows.removed": "%s 上空的鸦群散了",
+  "commands.apoc_mobs.crows.none": "256 格以内没有鸦群",
+  "commands.apoc_mobs.crows.failed": "这里放不了鸦群"
 }

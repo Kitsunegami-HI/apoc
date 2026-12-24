@@ -69,7 +69,6 @@ public final class FlockRenderer {
             if (gone >= 1) continue;
             ring.place(n, time, fright, gone, BIRD);
             double x = flock.getX() + BIRD.x - eye.x, y = flock.getY() + BIRD.y - eye.y, z = flock.getZ() + BIRD.z - eye.z;
-            if (!frustum.cubeInFrustum(x + eye.x - 1, y + eye.y - 1, z + eye.z - 1, x + eye.x + 1, y + eye.y + 1, z + eye.z + 1)) continue;
             birds++;
             pose.pushPose();
             pose.translate(x, y, z);

@@ -51,5 +51,12 @@
   "subtitles.apoc_mobs.entity.crow.alarm": "Crow cries alarm",
   "subtitles.apoc_mobs.entity.crow.wings": "Crow flaps its wings",
   "subtitles.apoc_mobs.entity.crow.peck": "Crow pecks",
-  "subtitles.apoc_mobs.ambient.crow.flock": "Crows caw far off"
+  "subtitles.apoc_mobs.ambient.crow.flock": "Crows caw far off",
+  "entity.apoc_mobs.crow": "Crow",
+  "item.apoc_mobs.crow_spawn_egg": "Crow Spawn Egg",
+  "entity.apoc_mobs.crow_flock": "Crow Flock",
+  "commands.apoc_mobs.crows.flock": "%s crows circle here now, %s blocks up, within %s blocks",
+  "commands.apoc_mobs.crows.removed": "The flock over %s is gone",
+  "commands.apoc_mobs.crows.none": "No flock of crows within 256 blocks",
+  "commands.apoc_mobs.crows.failed": "No flock could be put here"
 }
