@@ -11,7 +11,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 /**
  * How high the land is in a chunk being made and right beside it, once all is built and all trees stand there. In the chunk it
  * is as it lies. Beyond its border it may be made already or not: there it is what the game's own heights from before anything
- * was built say, and what the plan of the wild makes of them. So it is the same whichever of two chunks is first.
+ * was built say, and what the plan of the wild makes of them; what lies there now is not looked at, or land that is cut to meet a
+ * place would be cut twice ({@code Rims.met}). So it is the same whichever of two chunks is first.
  */
 final class Relief {
     /** What is no dry land of nature's, or nobody can tell: water, a building, a town, a highway, land that another mod's building has shaped. */
@@ -51,7 +52,7 @@ final class Relief {
         }
         ChunkPos its = new ChunkPos(x >> 4, z >> 4);
         if (built.town(its) || built.road(its)) return NONE;
-        int y = down(x, level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1, z);
+        int y = GroundFeature.height(level, x, z) - 1;
         if (built.shaped(x, y, z) || dry(x, y, z) == NONE) return NONE;
         for (Contour place : built.places()) if (y != NONE) y = place.top(x, z, y);
         return y;

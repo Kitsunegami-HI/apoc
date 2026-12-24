@@ -72,6 +72,14 @@ class RimsTest {
         }
     }
 
+    /** The land is met by what it was before: what is cut already would be cut once more. So who looks over the border of a chunk, where that may be done or not, goes by the heights the game keeps ({@code look/Relief}). */
+    @Test
+    void theLandIsMetOnce() {
+        int once = Rims.met(100, 90, 90, 8, 12);
+        assertEquals(95, once);
+        assertEquals(90, Rims.met(once, 90, 90, 8, 12));
+    }
+
     @Test
     void behindAWallTheLandStaysAsItIs() {
         Place place = Made.level(8).part(0, 0, 10, 10, Place.Seat.ONE, Direction.NORTH).place();
