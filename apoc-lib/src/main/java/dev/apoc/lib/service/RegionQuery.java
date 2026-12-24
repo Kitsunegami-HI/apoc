@@ -36,6 +36,15 @@ public interface RegionQuery {
     }
 
     /**
+     * Whether {@code pos} is in the danger zone, where sorties happen: by apoc-raid's config, whatever region it is in (a
+     * region's safe zone in there is in it too). Nowhere without apoc-raid, or with its extraction layer off. The chunk need
+     * not be loaded. Lib 1.52.0.
+     */
+    default boolean risk(ServerLevel level, BlockPos pos) {
+        return false;
+    }
+
+    /**
      * @param disaster  which disaster, such as {@code apoc_raid:ash_storm}
      * @param phase     where it stands
      * @param intensity 0–1, by the region type here

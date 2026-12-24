@@ -89,7 +89,10 @@ public final class RecruitGameTests {
     }
 
     static ServerPlayer player(GameTestHelper h, double x, double z) {
-        UUID id = UUID.randomUUID();
+        return player(h, x, z, UUID.randomUUID());
+    }
+
+    static ServerPlayer player(GameTestHelper h, double x, double z, UUID id) {
         MinecraftServer server = h.getLevel().getServer();
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(id, "rc-" + id.toString().substring(0, 8)), false);
         ServerPlayer player = new ServerPlayer(server, h.getLevel(), cookie.gameProfile(), cookie.clientInformation());
@@ -100,6 +103,11 @@ public final class RecruitGameTests {
         player.moveTo(at.x, at.y, at.z, 0, 0);
         player.setGameMode(GameType.SURVIVAL);
         return player;
+    }
+
+    static CompanionEntity follower(ServerPlayer player) {
+        UUID id = Hires.of(player.server).companionsOf(player.getUUID()).getFirst();
+        return java.util.Objects.requireNonNull(dev.apoc.companion.hub.Whereabouts.find(player.server, id));
     }
 
     static void leave(ServerPlayer player) {
@@ -142,12 +150,14 @@ public final class RecruitGameTests {
             h.assertTrue(outcome == Recruiting.Outcome.HIRED, "she was not taken on: " + outcome);
             h.assertTrue(TestWallet.BALANCES.get(player.getUUID()) == 10000, "the balance is " + TestWallet.BALANCES.get(player.getUUID()) + ", not 10000");
             h.assertTrue(TestWallet.TAKEN.contains(new TestWallet.Taken(player.getUUID(), PRICE, Recruiting.ACTION)), "her price was not taken for her: " + TestWallet.TAKEN);
+            h.assertTrue(her.keepsShop() && her.getOwnerUUID() == null && her.getMainHandItem() == gun, "the public stall changed");
+            her = follower(player);
             h.assertTrue(player.getUUID().equals(her.getOwnerUUID()) && her.getOwner() == player, "she is not his");
             h.assertFalse(her.keepsShop() || her.getTags().contains(CompanionEntity.KEEPS_SHOP), "she keeps shop still, or bears the stall's mark");
             h.assertFalse(her.hasRestriction(), "she is kept to her shop still");
             h.assertTrue(her.outfit() == Outfit.FIELD, "she is not in her field clothes");
             h.assertTrue(her.getItemBySlot(EquipmentSlot.CHEST).isEmpty(), "her apron's lining is on still: " + her.getItemBySlot(EquipmentSlot.CHEST));
-            h.assertTrue(her.getMainHandItem() == gun && CrossbowItem.isCharged(gun), "her gun is not the one she had, loaded");
+            h.assertTrue(her.getMainHandItem() != gun && CrossbowItem.isCharged(her.getMainHandItem()), "no fresh loaded weapon");
             h.assertTrue(Gear.of(her).get(GearSlot.BACKPACK).is(ApocGear.DAYPACK.get()), "she has no daypack: " + Gear.of(her).get(GearSlot.BACKPACK));
             h.assertTrue(arrows(her) == 12, "two magazines' worth of bolts are 12, she carries " + arrows(her));
             for (ItemStack s : ShopGear.supplies()) h.assertTrue(Carried.count(her, s) == s.getCount(), "her kit lacks " + s);
@@ -272,14 +282,19 @@ public final class RecruitGameTests {
         try {
             h.assertTrue(Recruiting.hire(first, her) == Recruiting.Outcome.HIRED, "the first could not take her on");
             second.moveTo(her.getX() + 2, her.getY(), her.getZ());
-            h.assertTrue(Recruiting.hire(second, her) == Recruiting.Outcome.NOT_FOR_HIRE, "taken on from her owner");
+            h.assertTrue(Recruiting.hire(second, her) == Recruiting.Outcome.HIRED, "second player could not use the same stall");
+            h.assertTrue(her.keepsShop() && TestWallet.BALANCES.get(second.getUUID()) == 0, "shared stall or payment lost");
+            made.add(her);
+            her = follower(first);
+            made.add(follower(second));
+            h.assertTrue(her != follower(second) && Recruiting.hire(second, her) == Recruiting.Outcome.NOT_FOR_HIRE, "taken on from her owner");
             first.moveTo(another.getX() + 2, another.getY(), another.getZ());
             h.assertTrue(Recruiting.hire(first, another) == Recruiting.Outcome.HAS_ONE, "a second 千两 for one who has her");
             h.assertTrue(Recruiting.told(Recruiting.Outcome.HAS_ONE, first).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
                     && t.getKey().equals("apoc_companion.recruit.has_one"), "the refusal does not say why");
             h.assertTrue(TestWallet.BALANCES.get(first.getUUID()) == 2 * PRICE && another.keepsShop(), "money was taken, or she left her shop, for one who has her");
             second.moveTo(another.getX() + 2, another.getY(), another.getZ());
-            h.assertTrue(Recruiting.hire(second, another) == Recruiting.Outcome.HIRED, "another player could not take on the other 千两");
+            h.assertTrue(Recruiting.hire(second, another) == Recruiting.Outcome.HAS_ONE, "duplicate hire at another stall");
             BlockPos post = h.absolutePos(new BlockPos(12, 1, 12));
             Entity marked = marker(h, post);
             made.add(marked);
@@ -620,6 +635,9 @@ public final class RecruitGameTests {
             MinecraftServer server = h.getLevel().getServer();
             server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput().withPermission(4),
                     "apoc_companion recruit " + her.getUUID() + " " + player.getScoreboardName());
+            h.assertTrue(her.keepsShop() && her.getOwnerUUID() == null, "the command took the vendor");
+            h.assertTrue(Recruiting.grant(player, her) == Recruiting.Outcome.HAS_ONE, "duplicate operator grant");
+            her = follower(player);
             h.assertTrue(player.getUUID().equals(her.getOwnerUUID()) && !her.keepsShop() && her.outfit() == Outfit.FIELD, "the command did not make her his");
             h.assertTrue(Hires.of(server).companionsOf(player.getUUID()).equals(List.of(her.getUUID())), "the world does not note her as his");
             h.assertTrue(TestWallet.TAKEN.stream().noneMatch(t -> t.player().equals(player.getUUID())), "the command took money");

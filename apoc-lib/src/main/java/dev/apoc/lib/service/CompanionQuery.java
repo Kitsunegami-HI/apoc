@@ -23,8 +23,9 @@ public interface CompanionQuery {
 
     /**
      * Whether {@code companion}, one someone owns, is on duty (lib 1.25.0): in her owner's squad, taking a place there
-     * and going with him. Off duty, by her owner's choice, she takes no place, stays where she is and does not travel
-     * with him. True for anything this query does not keep (vanilla's pets).
+     * and going with him. Off duty she takes no place and does not travel with him: recalled by her owner, or he being
+     * offline, she is not in the world until she is summoned again; waiting to be rescued, in the infirmary or resting she
+     * stays where she is. True for anything this query does not keep (vanilla's pets).
      */
     default boolean onDuty(UUID companion) {
         return true;

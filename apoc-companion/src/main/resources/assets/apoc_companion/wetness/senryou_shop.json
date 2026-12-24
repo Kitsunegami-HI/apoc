@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "response": "curl",
+  "fur": "daa9a0",
+  "fabric": "95c6cc",
+  "shine": "acfcff",
+  "tailWidth": 0.88,
+  "skin": {"RightHand": [1], "LeftHand": [1], "AllHead": [0]},
+  "mixed": {"skinRGB": ["ffe1d3"], "cubes": {"RightHand": [1], "LeftHand": [1]}}
+}

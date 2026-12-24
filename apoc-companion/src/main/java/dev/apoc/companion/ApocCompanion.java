@@ -61,8 +61,9 @@ public final class ApocCompanion {
     public ApocCompanion(IEventBus modBus, ModContainer container) {
         // One server config for the module: the squad key's pings and 千两's price (squad.SquadConfig).
         container.registerConfig(ModConfig.Type.SERVER, dev.apoc.companion.squad.SquadConfig.SPEC);
-        // And one client config: whether the companions are heard (speech.VoiceConfig).
+        // Client preferences: voices and secondary motion.
         container.registerConfig(ModConfig.Type.CLIENT, dev.apoc.companion.speech.VoiceConfig.SPEC);
+        container.registerConfig(ModConfig.Type.CLIENT, dev.apoc.companion.client.motion.MotionConfig.SPEC, "apoc_companion-motion.toml");
         ENTITIES.register(modBus);
         ITEMS.register(modBus);
         MENUS.register(modBus);
