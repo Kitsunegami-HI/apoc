@@ -30,18 +30,18 @@ public final class CrowFar {
         float beat = 1 - glide, up = Mth.sin(wing), rising = Math.max(0, Mth.cos(wing));
         float bob = -0.5F * beat * Mth.sin(wing + 0.5F);
         // Seen from above or below: the bill to the rump, and the tail. Seen from the side: the trunk's height.
-        b.quad(48, 0, 5, 10, 1.75F, bob, 6.2F, -1.75F, bob, 6.2F, -1.75F, bob, -2.8F, 1.75F, bob, -2.8F);
-        b.quad(54, 0, 5, 10, 0, bob + 1.7F, 6.2F, 0, bob - 1.7F, 6.2F, 0, bob - 1.7F, -2.8F, 0, bob + 1.7F, -2.8F);
-        b.quad(48, 11, 5, 4, 0.9F, bob + 0.3F, -2.6F, -0.9F, bob + 0.3F, -2.6F, -2.2F, bob + 0.3F, -6.6F, 2.2F, bob + 0.3F, -6.6F);
+        b.quad(48, 0, 5, 10, 1.5F, bob, 5.3F, -1.5F, bob, 5.3F, -1.5F, bob, -2.3F, 1.5F, bob, -2.3F);
+        b.quad(54, 0, 5, 10, 0, bob + 1.5F, 5.3F, 0, bob - 1.5F, 5.3F, 0, bob - 1.5F, -2.3F, 0, bob + 1.5F, -2.3F);
+        b.quad(48, 11, 5, 4, 0.8F, bob + 0.3F, -2.1F, -0.8F, bob + 0.3F, -2.1F, -1.7F, bob + 0.3F, -5.1F, 1.7F, bob + 0.3F, -5.1F);
         float lift = (beat * (6 + 40 * up) + glide * 11) * Mth.DEG_TO_RAD;
         float tip = lift + (beat * (26 * Mth.sin(wing - 0.95F) - 6) + glide * 5) * Mth.DEG_TO_RAD;
         float back = beat * 1.6F * rising;
         for (int side = -1; side <= 1; side += 2) {
-            float x1 = side * (1.2F + 3.6F * Mth.cos(lift)), y1 = bob + 0.9F + 3.6F * Mth.sin(lift);
-            float reach = 4.6F - 0.5F * back;
+            float x1 = side * (1.2F + 3.1F * Mth.cos(lift)), y1 = bob + 0.8F + 3.1F * Mth.sin(lift);
+            float reach = 4.7F - 0.5F * back;
             float x2 = x1 + side * reach * Mth.cos(tip), y2 = y1 + reach * Mth.sin(tip);
-            b.quad(4.5F, 16, 3.5F, 4.5F, side * 1.2F, bob + 0.9F, 3.1F, x1, y1, 3.4F, x1, y1, -1.4F, side * 1.2F, bob + 0.9F, -1.6F);
-            b.quad(22.5F, 16, 4.5F, 5.5F, x1, y1, 3.4F, x2, y2, 3.1F - back, x2, y2, -2.4F - back, x1, y1, -2.1F);
+            b.quad(4, 12, 3, 4, side * 1.2F, bob + 0.8F, -1.5F, x1, y1, -1.3F, x1, y1, 3.1F, side * 1.2F, bob + 0.8F, 2.6F);
+            b.quad(19, 12, 4.5F, 5, x1, y1, -1.8F, x2, y2, -3 - back, x2, y2, 1.9F - back, x1, y1, 3.1F);
         }
     }
 
