@@ -80,6 +80,19 @@ PAGES = [
         ("墙上的", "", "ivy ivy_hanging"),
         ("地上的", "", "weeds silver_grass shrub moss_carpet_patch*2x1x2 leaf_litter*2x1x2 dry_grass tall_dry_grass dead_reeds dry_bush twigs"),
     ]),
+    ("shrine", "神社和山路", [
+        ("石头、石垣、参道", "4x3x1", """rough_rock dry_stone_wall dry_stone_wall_slab*4x1x3 dry_stone_wall_stairs shrine_stone shrine_stone_slab*4x1x3 shrine_stone_stairs"""),
+        ("地", "4x1x4", "flagstone_path moss_ground slip_earth"),
+        ("木作", "", "bark_roof*3x1x3 bark_roof_stairs bark_roof_slab*3x1x1 heavy_timber lattice_panel hokora"),
+        ("鸟居、灯笼、石像", "", "torii stone_lantern stone_lantern_fallen jizo choishi offering_box ema_rack"),
+        ("小桥", "", "wooden_footbridge"),
+    ]),
+    ("wild", "山里：老树、人留下的、铁塔", [
+        ("老树", "", "great_trunk great_trunk_top great_roots great_log great_stump tree_root fern"),
+        ("石头", "", "boulder stone_rubble"),
+        ("人留下的", "", "left_behind offering_set white_strip burnt_drum"),
+        ("铁塔", "", "pylon_base pylon_body pylon_head steel_cable pylon_fallen_foot pylon_fallen_head"),
+    ]),
     ("broken", "碎的、脏的", [
         ("碎石碎料", "", "concrete_rubble broken_slab rebar_burst roof_debris wood_debris broken_glass_debris scattered_papers fallen_door"),
         ("贴在墙上、地上", "", "surface_cracks bullet_holes rust_stain_decal ash_scorch_decal*2x1x2 blood_decal"),
@@ -135,8 +148,9 @@ LOOKS = {
     "stencil_decal": [f"face=wall,kind={n}" for n in range(10)], "wall_number": [f"face=wall,number={n}" for n in range(1, 10)],
     "surface_cracks": ["face=wall"], "bullet_holes": ["face=wall"], "rust_stain_decal": ["face=wall", "face=floor"], "rebar_burst": ["facing=up", "facing=north", "facing=down"],
     "blood_decal": [f"amount={n}" for n in (1, 2, 3)], "*_branch": [""], "ivy": ["south=true"],
-    "town_trunk": ["axis=y", "axis=x"], "*_trunk": ["axis=y,top=trunk", "axis=y,top=branch", "axis=y,top=broken", "axis=x,top=broken"],
-    **{b: ["axis=y", "axis=x"] for b in ("timber_post", "steel_post", "burnt_beam", "pier_piling", "pipe_large")},
+    "town_trunk": ["axis=y", "axis=x"], "great_trunk": [f"kind={k}" for k in ("cedar", "roped", "dead", "burnt")], "*_trunk": ["axis=y,top=trunk", "axis=y,top=branch", "axis=y,top=broken", "axis=x,top=broken"],
+    **{b: ["axis=y", "axis=x"] for b in ("timber_post", "steel_post", "burnt_beam", "pier_piling", "pipe_large", "heavy_timber")},
+    "steel_cable": ["height=0,rise=0", "height=4,rise=0", "height=0,rise=4", "height=0,rise=8", "height=0,rise=9"],
     "ceiling_rail": ["mount=flush", "mount=suspended", "mount=drop", "mount=flush,broken=true"], "rail_motor": ["powered=true,broken=false,wall=false", "broken=true,wall=false", "powered=true,broken=false,wall=true"],
     "safehouse_gate": ["open=false,top=true", "open=true,top=true"], "mast_pole": ["foot=true"], "searchlight": ["state=on", "state=off", "state=broken"],
     **{b: ["broken=false", "broken=true"] for b in ("auto_turret", "heavy_machine_gun", "grenade_launcher", "recoilless_rifle", "mortar")},
@@ -159,6 +173,7 @@ LAID = {
     "wire_mesh_top": ["wire_mesh_fence[east=true] 0 0 0", "wire_mesh_fence[east=true,west=true] 1 0 0", "wire_mesh_fence[west=true] 2 0 0", "$ 0-2 1 0"],
     "utility_pole_base": ["$ 0 0 0", "utility_pole 0 1 0"], "utility_pole_arms": ["utility_pole 0 0-1 0", "$ 0 2 0"], "utility_pole_transformer": ["utility_pole 0 0 0", "$ 0 1 0", "utility_pole 0 2 0"],
     "overhead_wires": ["utility_pole 0 0 0", "utility_pole 0 0 4", "utility_pole_arms 0 1 0", "utility_pole_arms 0 1 4", "$ 0 1 1-3"],
+    "white_strip": ["town_trunk[axis=y] 0 0-2 1", "$ 0 1 0"],
     "service_drop": ["town_plaster_grey 0-2 0-1 3", "$ 1 1 0-2"], "street_lamp_head": ["utility_pole 0 0-1 0", "$ 0 2 0"],
     "signal_arm": ["utility_pole 0 0-2 0", "$ 1-2 2 0", "traffic_light[kind=car] 3 2 0"], "traffic_light[kind=car]": ["utility_pole 0 0-2 0", "signal_arm 1-2 2 0", "$ 3 2 0"],
     "traffic_light": ["utility_pole 1 0-1 0", "$ 0 1 0"],
@@ -175,7 +190,7 @@ STANDS = {
     **{b: "free" for b in ("acoustic_ceiling_tile", "reinforced_architectural_ceiling", "reinforced_ceiling_beam", "highway_soffit", "ark_aa_turret_underslung", "stencil_decal", "wall_advert_*", "ivy")},
 }
 # From where: yaw and pitch; else by what it stands on.
-VIEW = {"blade_sign_*": (52, 12), "overhead_wires": (62, 22), "service_drop": (55, 22), "ark_aa_turret_underslung": (30, -15), "stencil_decal": (15, 10), "wall_advert_*": (20, 10), "ivy": (30, 15),
+VIEW = {"blade_sign_*": (52, 12), "overhead_wires": (62, 22), "service_drop": (55, 22), "ark_aa_turret_underslung": (30, -15), "stencil_decal": (15, 10), "wall_advert_*": (20, 10), "ivy": (30, 15), "white_strip": (8, 12),
         **{b: (30, -35) for b in ("acoustic_ceiling_tile", "reinforced_architectural_ceiling", "reinforced_ceiling_beam", "highway_soffit")}}
 SEEN = {"floor": (30, 25), "wall": (30, 15), "ceiling": (30, -22), "ground": (30, 40), "decal": (15, 50)}
 # Drawn by a renderer of their own in the game: the models that takes, at rest.
@@ -191,6 +206,7 @@ SAYS = {
     "blade_sign_pharmacy": "くすり　処方箋", "blade_sign_books": "本・文具　汐見堂", "nobori": "営業中／大売出し／ラーメン", "standing_board": "本日の定食（菜单）", "lantern_red": "酒", "noren": "めし　そば",
     "bus_stop_sign": "日ノ出町", "price_sign": "日ノ出石油", "checkpoint_sign": "検問所　立入禁止", "wall_advert_soy": "汐見醤油", "wall_advert_ramune": "ラムネ　冷えてます",
     "utility_pole": "質店／内科／学習塾／歯科／日ノ出町", "mall_neon_sign": "カフェ",
+    "choishi": "三丁／二丁／一丁", "offering_box": "奉納", "ema_rack": "字淋没了，只剩朝上的箭头",
 }
 
 # ------------------------------------------------------------------------------------------------------------------------------------------ what there is
@@ -276,6 +292,12 @@ def model(name):
     return out
 
 
+def cells(id, w, h, d):
+    """The parts a big one has: all of its box, or of a hollow one (a gate) those its shape file names."""
+    path = ASSETS / f"shapes/{id}.json"
+    return (read(path) if path.exists() else {}).get("cells") or range(w * h * d)
+
+
 REST = {"facing": "north", "part": "0", "hinge": "left", "shape": "straight", "type": "bottom", "row": "bottom", "col": "left"}     # one of a kind is enough
 
 
@@ -283,12 +305,14 @@ def looks(id):
     """[(state as in the block state file, the values it has alone, how many looks the place picks from)] of a block, one for each model."""
     data = read(ASSETS / f"blockstates/{id}.json")
     want, out = first(LOOKS, id), {}
+    parts = [int(n) for key in data.get("variants", {}) if (n := split(key).get("part"))]
+    rest = {**REST, "part": str(min(parts, default=0))}
     if "multipart" in data:
         return [(s, s, len(picks(join(id, split(s))))) for s in want or [""]]
     for key, v in data["variants"].items():
         p, all_ = split(key), v if isinstance(v, list) else [v]
         fit = next((w for w in want or () if split(w).items() <= p.items()), None)
-        if p.get("half") in ("upper", "top") or any(p.get(k, r) not in (r, split(fit or "").get(k)) for k, r in REST.items()): continue
+        if p.get("half") in ("upper", "top") or any(p.get(k, r) not in (r, split(fit or "").get(k)) for k, r in rest.items()): continue
         if want is not None:
             if fit and fit not in out: out[fit] = [p, p, all_]
         else:
@@ -319,7 +343,7 @@ def whole(id, state, size, along):
     if "part" in p:
         if id not in size: sys.exit(f'how big is {id}? Say it in "size" of tools/preview/openings.json')
         w, h, d = size[id]
-        out = [(join(id, {**p, "part": x + w * (y + h * z)}), x, y, z) for z in range(d) for y in range(h) for x in range(w)]
+        out = [(join(id, {**p, "part": n}), n % w, n // w % h, n // w // h) for n in cells(id, w, h, d)]
     elif p.get("half") == "lower":
         out = [(join(id, {**p, "half": h}), 0, y, 0) for y, h in enumerate(("lower", "upper"))]
     elif "row" in p:
@@ -440,7 +464,8 @@ def cards(page, known):
             words = ["×".join(map(str, size[id]))] if id in size else []
             if id in SAYS: words.append(f"写着：{SAYS[id]}")
             if (n := max(n for *_, n in got)) > 1: words.append(f"随机 {n} 种")
-            out[-1][1].append((id, words, seen))
+            row = 8 if len(seen) > 12 else len(seen)                # one of very many looks goes over several lines
+            out[-1][1].extend((id, words, seen[i:i + row]) for i in range(0, len(seen), row))
     return out
 
 
