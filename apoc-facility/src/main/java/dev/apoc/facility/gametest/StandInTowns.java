@@ -6,6 +6,7 @@ import dev.apoc.lib.service.TownQuery;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
+import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -20,6 +21,8 @@ import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
 final class StandInTowns implements TownQuery {
     private static ChunkGenerator in;
     private static Predicate<ChunkPos> land = c -> false, roads = c -> false;
+    /** Whose the land is, where a test says. */
+    private static @Nullable Town town;
 
     private StandInTowns() {}
 
@@ -37,6 +40,16 @@ final class StandInTowns implements TownQuery {
     /** By a town. */
     static void with(ChunkGenerator generator, Predicate<ChunkPos> town, Runnable test) {
         with(generator, town, c -> false, test);
+    }
+
+    /** By {@code of}, a town that is asked after. */
+    static void withTown(ChunkGenerator generator, Town of, Predicate<ChunkPos> land, Runnable test) {
+        town = of;
+        try {
+            with(generator, land, test);
+        } finally {
+            town = null;
+        }
     }
 
     /** By a highway. */
@@ -73,7 +86,7 @@ final class StandInTowns implements TownQuery {
 
     @Override
     public Optional<Town> town(ServerLevel level, ChunkPos chunk) {
-        return Optional.empty();
+        return isTown(level, chunk) ? Optional.ofNullable(town) : Optional.empty();
     }
 
     @Override
