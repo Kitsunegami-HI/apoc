@@ -4,11 +4,13 @@ import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.companion.rescue.Plight;
-import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.HolderLookup;
@@ -102,6 +104,29 @@ public final class Hires extends SavedData {
 
     private final Map<UUID, Hire> hires = new LinkedHashMap<>();
 
+    private final Map<UUID, Set<UUID>> byOwner = new LinkedHashMap<>();
+
+    private void index(Hire hire) {
+        byOwner.computeIfAbsent(hire.owner(), ignored -> new LinkedHashSet<>()).add(hire.companion());
+    }
+
+    private void unindex(Hire hire) {
+        Set<UUID> ids = byOwner.get(hire.owner());
+        ids.remove(hire.companion());
+        if (ids.isEmpty()) byOwner.remove(hire.owner());
+    }
+
+    // A chunk backup becomes authoritative only when parked. The generation lets us
+    // reject the older chunk copy even after a successful summon in a different dimension.
+    private record Body(CompoundTag tag, boolean parked) {}
+
+    private final Map<UUID, Body> bodies = new LinkedHashMap<>();
+    private final Map<UUID, Long> generations = new LinkedHashMap<>();
+
+    // Session-only work. Locate only a legacy body missing from the roster at login.
+    final Set<UUID> reconcile = new HashSet<>();
+    final Set<UUID> locate = new HashSet<>();
+
     private Hires() {}
 
     public static Hires of(MinecraftServer server) {
@@ -118,19 +143,43 @@ public final class Hires extends SavedData {
         Hire.CODEC.listOf().parse(NbtOps.INSTANCE, tag.get("hires"))
                 .resultOrPartial(e -> LOG.error("Some hired companions could not be read: {}", e))
                 .ifPresent(list -> list.forEach(h -> data.hires.put(h.companion(), h)));
+        data.hires.values().forEach(data::index);
+        CompoundTag saved = tag.getCompound("roster");
+        for (UUID id : data.hires.keySet()) {
+            CompoundTag entry = saved.getCompound(id.toString());
+            if (entry.contains("generation")) data.generations.put(id, entry.getLong("generation"));
+            if (entry.contains("body", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                data.bodies.put(id, new Body(entry.getCompound("body").copy(), entry.getBoolean("parked")));
+            }
+        }
         return data;
     }
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         Hire.CODEC.listOf().encodeStart(NbtOps.INSTANCE, List.copyOf(hires.values())).ifSuccess(t -> tag.put("hires", t));
+        CompoundTag saved = new CompoundTag();
+        for (UUID id : hires.keySet()) {
+            CompoundTag entry = new CompoundTag();
+            if (generations.containsKey(id)) entry.putLong("generation", generation(id));
+            Body body = bodies.get(id);
+            if (body != null) {
+                entry.put("body", body.tag().copy());
+                entry.putBoolean("parked", body.parked());
+            }
+            if (!entry.isEmpty()) saved.put(id.toString(), entry);
+        }
+        tag.put("roster", saved);
         return tag;
     }
 
     /** {@code companion}, who is {@code who}, is {@code owner}'s from now on, on duty and well. */
     public void note(UUID companion, UUID owner, String who) {
         Hire was = hires.get(companion);
-        hires.put(companion, new Hire(companion, owner, who, true, was != null ? was.seen() : Optional.empty()));
+        if (was != null) unindex(was);
+        Hire hire = new Hire(companion, owner, who, true, was != null ? was.seen() : Optional.empty());
+        hires.put(companion, hire);
+        index(hire);
         setDirty();
     }
 
@@ -149,7 +198,7 @@ public final class Hires extends SavedData {
      */
     public boolean onDuty(UUID companion) {
         Hire hire = hires.get(companion);
-        return hire == null || hire.active();
+        return hire == null || hire.active() && !parked(companion);
     }
 
     /** How {@code companion} is past her body; well for one nobody has taken on. */
@@ -166,6 +215,7 @@ public final class Hires extends SavedData {
         Hire hire = hires.get(companion);
         if (hire == null) return;
         hires.put(companion, hire.plight(plight, epoch, restUntil, aboard));
+        if (plight == Plight.FINE && hire.plight() != Plight.FINE) reconcile.add(companion);
         setDirty();
     }
 
@@ -198,7 +248,55 @@ public final class Hires extends SavedData {
 
     /** {@code companion} is nobody's any more. */
     public void forget(UUID companion) {
-        if (hires.remove(companion) != null) setDirty();
+        bodies.remove(companion);
+        generations.remove(companion);
+        reconcile.remove(companion);
+        locate.remove(companion);
+        Hire old = hires.remove(companion);
+        if (old != null) {
+            unindex(old);
+            setDirty();
+        }
+    }
+
+    public boolean parked(UUID id) {
+        Body body = bodies.get(id);
+        return body != null && body.parked();
+    }
+
+    long generation(UUID id) {
+        return generations.getOrDefault(id, 0L);
+    }
+
+    void remember(UUID id, CompoundTag tag, boolean park) {
+        bodies.put(id, new Body(tag, park));
+        setDirty();
+    }
+
+    public boolean canRecallBackup(UUID id) {
+        Body body = bodies.get(id);
+        return body != null && !body.parked() && body.tag().getBoolean("apoc_can_recall");
+    }
+
+    public boolean parkBackup(UUID id) {
+        Body body = bodies.get(id);
+        if (body == null) return false;
+        if (!body.parked()) remember(id, body.tag(), true);
+        return true;
+    }
+
+    Optional<CompoundTag> snapshot(UUID id) {
+        return Optional.ofNullable(bodies.get(id)).map(body -> body.tag().copy());
+    }
+
+    void arrived(UUID id, long generation) {
+        generations.put(id, generation);
+        bodies.remove(id);
+        setDirty();
+    }
+
+    void clearBackup(UUID id) {
+        if (!parked(id) && bodies.remove(id) != null) setDirty();
     }
 
     public Optional<Hire> of(UUID companion) {
@@ -207,9 +305,7 @@ public final class Hires extends SavedData {
 
     /** The companions {@code owner} has taken on. */
     public List<UUID> companionsOf(UUID owner) {
-        List<UUID> out = new ArrayList<>();
-        for (Hire h : hires.values()) if (h.owner().equals(owner)) out.add(h.companion());
-        return out;
+        return List.copyOf(byOwner.getOrDefault(owner, Set.of()));
     }
 
     /**
@@ -217,7 +313,7 @@ public final class Hires extends SavedData {
      * 2026-12-19), counted while she is well, waiting to be rescued, in the infirmary or resting.
      */
     public boolean has(UUID owner, String who) {
-        for (Hire h : hires.values()) if (h.owner().equals(owner) && h.who().equals(who)) return true;
+        for (UUID id : byOwner.getOrDefault(owner, Set.of())) if (hires.get(id).who().equals(who)) return true;
         return false;
     }
 

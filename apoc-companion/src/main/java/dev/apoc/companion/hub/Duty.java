@@ -3,6 +3,7 @@ package dev.apoc.companion.hub;
 import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.recruit.Hires;
+import dev.apoc.companion.recruit.Roster;
 import dev.apoc.companion.rescue.Plight;
 import dev.apoc.companion.rescue.Rescues;
 import dev.apoc.lib.service.CraftCabin;
@@ -19,7 +20,7 @@ import net.minecraft.server.level.ServerPlayer;
 /**
  * On duty or off (design doc: companions, the integrated screen; the lead: 组队可以选择解锁的并且能行动的同伴). On duty, as
  * she is when taken on, she takes a place in her owner's squad and goes with him. Off duty she takes none, does not
- * follow him, keeps where she is, and the ark leaves her when he travels (lib 1.25.0 {@code CompanionQuery#onDuty}). Only
+ * follow him, and waits in the roster with all her belongings (lib 1.25.0 {@code CompanionQuery#onDuty}). Only
  * her owner switches it, only while she can act (loaded, alive, up, not out cold, well), and on only if his squad has a
  * place for her (raid's cap counts players and companions on duty). Waiting to be rescued, in the infirmary and resting
  * she is off duty whatever the switch says, and may not be switched; resting, he is told how long she has left.
@@ -30,7 +31,7 @@ public final class Duty {
 
     /** Why the switch is refused: a translation key under {@code apoc_companion.duty.}. */
     public enum Refusal {
-        NOT_YOURS, AWAY, CANNOT_ACT, FULL, RESTING;
+        NOT_YOURS, AWAY, CANNOT_ACT, FULL, RESTING, NO_SPACE;
 
         public String key() {
             return "apoc_companion.duty." + name().toLowerCase(java.util.Locale.ROOT);
@@ -82,8 +83,8 @@ public final class Duty {
     }
 
     /**
-     * {@code owner} puts {@code companion} on duty, or off, if {@link #check} lets him: she is told to stop where she is
-     * when she goes off. Asking for what she already is does nothing and goes through.
+     * {@code owner} puts {@code companion} on duty, or off, if {@link #check} lets him: she leaves the world
+     * when recalled, keeping her state in the roster. Asking for what she already is does nothing and goes through.
      */
     public static SquadControl.Outcome set(ServerPlayer owner, UUID companion, boolean on) {
         Hires hires = Hires.of(owner.server);
@@ -91,15 +92,29 @@ public final class Duty {
         boolean his = hire != null && hire.owner().equals(owner.getUUID());
         CompanionEntity her = his ? Whereabouts.find(owner.server, companion) : null;
         Component name = her != null ? her.getDisplayName() : hire != null ? Who.name(hire.who()) : Component.translatable("apoc_companion.squad.companion");
-        if (his && hire.onDuty() == on) return SquadControl.Outcome.done(Component.translatable(on ? "apoc_companion.duty.on" : "apoc_companion.duty.off", name));
+        if (!his) return SquadControl.Outcome.no(Component.translatable(Refusal.NOT_YOURS.key()));
+        boolean parked = hires.parked(companion);
+        Component message = Component.translatable(on ? "apoc_companion.duty.on" : "apoc_companion.duty.off", name);
+        if (hire.onDuty() == on && (on ? her != null : parked)) return SquadControl.Outcome.done(message);
         // Resting after her revival she may not go out again until her time is over: how long is left.
-        if (his && hire.plight() == Plight.RESTING) {
+        if (hire.plight() == Plight.RESTING) {
             return SquadControl.Outcome.no(Component.translatable(Refusal.RESTING.key(), name, Rescues.clock(Rescues.restLeft(hire))));
         }
-        Refusal no = check(his, her != null, her != null && canAct(her), on, SquadView.get().room(owner));
+        if (!on && her == null && Roster.movable(hire) && hires.canRecallBackup(companion) && hires.parkBackup(companion)) {
+            dev.apoc.companion.squad.Squads.recalled(owner.server, hire.owner(), companion);
+            parked = true;
+        }
+        boolean ready = Roster.movable(hire) && (parked || her != null && owner.getUUID().equals(her.getOwnerUUID())
+                && free(her) && !her.isPassenger() && !her.isVehicle());
+        Refusal no = check(his, parked || her != null, ready, on, SquadView.get().room(owner));
         if (no != null) return SquadControl.Outcome.no(Component.translatable(no.key(), name));
+        if (on && parked && !Roster.summon(owner, hire)) {
+            return SquadControl.Outcome.no(Component.translatable(Refusal.NO_SPACE.key(), name));
+        }
+        if (!on && !parked && !Roster.park(hires, hire, her)) {
+            return SquadControl.Outcome.no(Component.translatable(Refusal.CANNOT_ACT.key(), name));
+        }
         hires.setOnDuty(companion, on);
-        if (!on) her.getNavigation().stop();
-        return SquadControl.Outcome.done(Component.translatable(on ? "apoc_companion.duty.on" : "apoc_companion.duty.off", name));
+        return SquadControl.Outcome.done(message);
     }
 }

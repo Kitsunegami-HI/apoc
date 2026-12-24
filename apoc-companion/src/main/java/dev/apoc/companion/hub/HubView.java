@@ -62,7 +62,14 @@ public record HubView(boolean squads, int room, boolean leads, List<Member> squa
         /** A companion who counted as dead, in the ark's infirmary until her revival fee is paid. */
         INFIRMARY,
         /** A companion resting in the infirmary, revived or her rescue given up, until she may go out again. */
-        RESTING
+        RESTING,
+        STORED,
+        RETURNING,
+        DISTANT;
+
+        public boolean inRoster() {
+            return this == STORED || this == RETURNING;
+        }
     }
 
     /**

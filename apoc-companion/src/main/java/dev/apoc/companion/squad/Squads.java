@@ -19,6 +19,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -388,6 +389,26 @@ public final class Squads {
                 selected == null ? Optional.empty() : Optional.of(her != null ? her.getDisplayName() : Component.translatable("apoc_companion.squad.companion")),
                 orders.downtime().relaxed());
         if (player.connection != null && player.connection.hasChannel(state)) PacketDistributor.sendToPlayer(player, state);
+    }
+
+    /** Recalled companions cannot be selected for orders targeting a world entity. */
+    public static void recalled(MinecraftServer server, UUID owner, UUID id) {
+        Orders orders = ORDERS.get(owner);
+        if (orders == null) return;
+        orders.downtime().cancel(id);
+        orders.supplies().cancel(id);
+        if (id.equals(orders.selected())) {
+            orders.select(null);
+            ServerPlayer player = server.getPlayerList().getPlayer(owner);
+            if (player != null) sendState(player);
+        }
+    }
+
+    /** A summon must not send her back to a hold point from the previous deployment. */
+    public static void returned(ServerPlayer owner, UUID id) {
+        Orders orders = orders(owner);
+        orders.give(new Order(OrderKind.FOLLOW, null, id, owner.level().getGameTime()));
+        sendState(owner);
     }
 
     // --- keeping the orders true

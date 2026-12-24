@@ -230,7 +230,9 @@ public final class Rescues {
     static void tick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
         if (server.getTickCount() % EVERY != 0) return;
-        for (Hires.Hire hire : Hires.of(server).all()) {
+        Hires hires = Hires.of(server);
+        for (Hires.Hire hire : hires.all()) {
+            if (hires.parked(hire.companion())) continue;
             CompanionEntity her = Whereabouts.find(server, hire.companion());
             if (her != null && her.onGround() && !hire.plight().limp()) GROUND.put(hire.companion(), GlobalPos.of(her.level().dimension(), her.blockPosition()));
             look(server, hire, her);

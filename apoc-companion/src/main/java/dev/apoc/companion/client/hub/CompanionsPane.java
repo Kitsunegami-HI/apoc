@@ -142,7 +142,8 @@ final class CompanionsPane {
         outfit.enabledUnless(cannot);
         if (cannot != null) screen.outfits().shut();
         duty.setMessage(Component.translatable(m.onDuty() ? "apoc_companion.hub.duty.off" : "apoc_companion.hub.duty.on"));
-        duty.enabledUnless(cannot != null ? cannot : !m.onDuty() && v.room() == 0 ? Component.translatable("apoc_companion.duty.full", m.name()) : null);
+        boolean recallable = m.state().inRoster() || m.state() == HubView.State.DISTANT;
+        duty.enabledUnless(cannot != null && !recallable ? cannot : !m.onDuty() && v.room() == 0 ? Component.translatable("apoc_companion.duty.full", m.name()) : null);
         equipment.enabledUnless(m.inReach() ? null : Component.translatable("apoc_companion.hub.equipment.far", m.name()));
     }
 
@@ -218,11 +219,16 @@ final class CompanionsPane {
             case RESTING -> out.add(new Line(Component.translatable("apoc_companion.hub.mate.rest", HubText.clock(m.restLeft())), body));
             default -> {}
         }
+        if (m.state().inRoster()) {
+            out.add(new Line(Component.translatable(m.onDuty() ? "apoc_companion.hub.duty.pending"
+                    : "apoc_companion.hub.duty.off_duty.desc"), body));
+            return out;
+        }
         // Waiting to be rescued, in the infirmary or resting she is off duty whatever the switch says.
         boolean paused = m.state() == HubView.State.AWAITING || m.state() == HubView.State.INFIRMARY || m.state() == HubView.State.RESTING;
         out.add(new Line(Component.translatable("apoc_companion.hub.mate.duty", Component.translatable(paused ? "apoc_companion.hub.duty.paused"
                 : m.onDuty() ? "apoc_companion.hub.duty.on_duty" : "apoc_companion.hub.duty.off_duty")), body));
-        if (m.state() != HubView.State.AWAY) {
+        if (m.state() != HubView.State.AWAY && m.state() != HubView.State.DISTANT) {
             Component held = m.held().isEmpty() ? Component.translatable("apoc_companion.hub.mate.nothing")
                     // A crossbow is its own kind: no need to say it twice.
                     : m.gunClass().isEmpty() || m.gunClass().equals("crossbow") ? m.held().getHoverName()
@@ -235,7 +241,7 @@ final class CompanionsPane {
         }
         out.add(new Line(Component.translatable("apoc_companion.hub.mate.where", HubText.where(m.spot(), false)), body));
         out.add(new Line(Component.translatable("apoc_companion.hub.mate.order", HubText.order(m.order())), body));
-        if (m.state() != HubView.State.AWAY) {
+        if (m.state() != HubView.State.AWAY && m.state() != HubView.State.DISTANT) {
             out.add(new Line(Component.translatable("apoc_companion.hub.mate.outfit", m.outfit().label(m.who())), body));
         }
         return out;
