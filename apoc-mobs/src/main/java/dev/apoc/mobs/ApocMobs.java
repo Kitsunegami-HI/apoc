@@ -1,9 +1,11 @@
 package dev.apoc.mobs;
 
+import com.mojang.logging.LogUtils;
 import dev.apoc.mobs.anatomy.Anatomies;
 import dev.apoc.mobs.bandit.Bandits;
 import dev.apoc.mobs.bandit.Throwing;
 import dev.apoc.mobs.compat.GunMods;
+import dev.apoc.mobs.crow.Crows;
 import dev.apoc.mobs.entity.InfectedTypes;
 import dev.apoc.mobs.threat.AbilityLadder;
 import net.minecraft.resources.ResourceLocation;
@@ -11,6 +13,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import org.slf4j.Logger;
 
 /**
  * apoc-mobs (working name). It needs nothing but NeoForge and the embedded apoc-lib, and reaches the other apoc mods only
@@ -19,11 +22,13 @@ import net.neoforged.fml.config.ModConfig;
 @Mod(ApocMobs.MODID)
 public final class ApocMobs {
     public static final String MODID = "apoc_mobs";
+    public static final Logger LOG = LogUtils.getLogger();
 
     public ApocMobs(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, MobsConfig.SPEC);
         InfectedTypes.register(modBus);
         Bandits.register(modBus);
+        Crows.register(modBus);
         modBus.addListener(Throwing::register);
         MobsSounds.register(modBus);
         Anatomies.register(modBus);

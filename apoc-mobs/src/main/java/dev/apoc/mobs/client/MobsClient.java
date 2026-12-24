@@ -3,6 +3,9 @@ package dev.apoc.mobs.client;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.bandit.Bandits;
 import dev.apoc.mobs.client.crow.CrowModel;
+import dev.apoc.mobs.client.crow.CrowRenderer;
+import dev.apoc.mobs.client.crow.FlockRenderer;
+import dev.apoc.mobs.crow.Crows;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
 import net.minecraft.world.entity.EntityType;
@@ -33,5 +36,7 @@ public final class MobsClient {
         event.registerEntityRenderer(InfectedTypes.RISEN.get(), RisenRenderer::new);
         event.registerEntityRenderer(Bandits.BANDIT.get(), BanditRenderer::new);
         event.registerEntityRenderer(Bandits.BOSS.get(), BanditRenderer::new);
+        event.registerEntityRenderer(Crows.CROW.get(), CrowRenderer::new);
+        event.registerEntityRenderer(Crows.FLOCK.get(), FlockRenderer.Nothing::new);
     }
 }
