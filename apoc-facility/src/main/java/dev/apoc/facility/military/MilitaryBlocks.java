@@ -252,9 +252,8 @@ public final class MilitaryBlocks {
     public static final DeferredBlock<HorizontalPropBlock> FOLDING_TABLE = reg("folding_table",
             () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.TABLE,
                     prop(MapColor.METAL, 1.0f, 2.0f, SoundType.METAL).noOcclusion()));
-    public static final DeferredBlock<HorizontalPropBlock> FOLDING_CHAIR = reg("folding_chair",
-            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.CHAIR,
-                    prop(MapColor.METAL, 0.8f, 2.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<FoldingChairBlock> FOLDING_CHAIR = reg("folding_chair",
+            () -> new FoldingChairBlock(prop(MapColor.METAL, 0.8f, 2.0f, SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<WeaponRackBlock> WEAPON_RACK = reg("weapon_rack",
             () -> new WeaponRackBlock(prop(MapColor.METAL, 2.0f, 4.0f, SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<IndustrialShelfBlock> INDUSTRIAL_SHELF = reg("industrial_shelf",

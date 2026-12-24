@@ -195,6 +195,10 @@
       "required": false
     },
     {
+      "id": "apoc_facility:gravestone",
+      "required": false
+    },
+    {
       "id": "apoc_facility:guardrail",
       "required": false
     },

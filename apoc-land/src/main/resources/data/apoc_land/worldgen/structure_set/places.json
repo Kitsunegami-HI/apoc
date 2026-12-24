@@ -6,6 +6,14 @@
   ],
   "structures": [
     {
+      "structure": "apoc_land:family_graves",
+      "weight": 1
+    },
+    {
+      "structure": "apoc_land:farewell_hill",
+      "weight": 1
+    },
+    {
       "structure": "apoc_land:fire_tower",
       "weight": 1
     },

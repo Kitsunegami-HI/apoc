@@ -1,24 +1,68 @@
 {
   "variants": {
-    "facing=north": [
+    "facing=north,mark=none": [
       {"model": "apoc_facility:block/folding_chair"},
       {"model": "apoc_facility:block/folding_chair_b"},
       {"model": "apoc_facility:block/folding_chair_c"}
     ],
-    "facing=east": [
+    "facing=east,mark=none": [
       {"model": "apoc_facility:block/folding_chair", "y": 90},
       {"model": "apoc_facility:block/folding_chair_b", "y": 90},
       {"model": "apoc_facility:block/folding_chair_c", "y": 90}
     ],
-    "facing=south": [
+    "facing=south,mark=none": [
       {"model": "apoc_facility:block/folding_chair", "y": 180},
       {"model": "apoc_facility:block/folding_chair_b", "y": 180},
       {"model": "apoc_facility:block/folding_chair_c", "y": 180}
     ],
-    "facing=west": [
+    "facing=west,mark=none": [
       {"model": "apoc_facility:block/folding_chair", "y": 270},
       {"model": "apoc_facility:block/folding_chair_b", "y": 270},
       {"model": "apoc_facility:block/folding_chair_c", "y": 270}
+    ],
+    "facing=north,mark=hall": [
+      {"model": "apoc_facility:block/folding_chair_hall"},
+      {"model": "apoc_facility:block/folding_chair_hall"},
+      {"model": "apoc_facility:block/folding_chair_hall"},
+      {"model": "apoc_facility:block/folding_chair_hall_b"},
+      {"model": "apoc_facility:block/folding_chair_hall_c"}
+    ],
+    "facing=east,mark=hall": [
+      {"model": "apoc_facility:block/folding_chair_hall", "y": 90},
+      {"model": "apoc_facility:block/folding_chair_hall", "y": 90},
+      {"model": "apoc_facility:block/folding_chair_hall", "y": 90},
+      {"model": "apoc_facility:block/folding_chair_hall_b", "y": 90},
+      {"model": "apoc_facility:block/folding_chair_hall_c", "y": 90}
+    ],
+    "facing=south,mark=hall": [
+      {"model": "apoc_facility:block/folding_chair_hall", "y": 180},
+      {"model": "apoc_facility:block/folding_chair_hall", "y": 180},
+      {"model": "apoc_facility:block/folding_chair_hall", "y": 180},
+      {"model": "apoc_facility:block/folding_chair_hall_b", "y": 180},
+      {"model": "apoc_facility:block/folding_chair_hall_c", "y": 180}
+    ],
+    "facing=west,mark=hall": [
+      {"model": "apoc_facility:block/folding_chair_hall", "y": 270},
+      {"model": "apoc_facility:block/folding_chair_hall", "y": 270},
+      {"model": "apoc_facility:block/folding_chair_hall", "y": 270},
+      {"model": "apoc_facility:block/folding_chair_hall_b", "y": 270},
+      {"model": "apoc_facility:block/folding_chair_hall_c", "y": 270}
+    ],
+    "facing=north,mark=grown": [
+      {"model": "apoc_facility:block/folding_chair_grown"},
+      {"model": "apoc_facility:block/folding_chair_grown_b"}
+    ],
+    "facing=east,mark=grown": [
+      {"model": "apoc_facility:block/folding_chair_grown", "y": 90},
+      {"model": "apoc_facility:block/folding_chair_grown_b", "y": 90}
+    ],
+    "facing=south,mark=grown": [
+      {"model": "apoc_facility:block/folding_chair_grown", "y": 180},
+      {"model": "apoc_facility:block/folding_chair_grown_b", "y": 180}
+    ],
+    "facing=west,mark=grown": [
+      {"model": "apoc_facility:block/folding_chair_grown", "y": 270},
+      {"model": "apoc_facility:block/folding_chair_grown_b", "y": 270}
     ]
   }
 }

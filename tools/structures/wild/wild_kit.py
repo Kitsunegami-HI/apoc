@@ -219,7 +219,7 @@ def is_ground(name: str, props: dict[str, str]) -> bool:
 STANDS = {F + b for b in (
     "fern", "leaf_litter", "twigs", "weeds", "shrub", "dry_bush", "dry_grass", "tall_dry_grass", "moss_carpet_patch", "scattered_papers", "left_behind", "offering_set", "choishi", "stone_lantern",
     "stone_lantern_fallen", "jizo", "ema_rack", "offering_box", "boulder", "stone_rubble", "tree_root", "great_log", "great_stump", "great_roots", "hokora", "torii", "futon", "tansu",
-    "cardboard_boxes", "oil_drum", "burnt_drum", "shipping_crate", "low_table", "floor_cushion", "crate_stack", "paper_box_stack")}
+    "gravestone", "grave_post", "spider_lily", "cardboard_boxes", "oil_drum", "burnt_drum", "shipping_crate", "low_table", "floor_cushion", "crate_stack", "paper_box_stack")}
 
 
 FLAT = {F + b for b in ("leaf_litter", "ash_scorch_decal", "moss_carpet_patch")}
@@ -1042,6 +1042,13 @@ def views(shots: dict) -> list[dict]:
     return [{"from": list(s["eye"]), "to": list(to), "wide": wide} for s in shots.values() for to, wide in [*([(s["look"], s["wide"])] if s.get("wide") else []), *s.get("fans", [])]]
 
 
+def lifted(scene, at) -> list[float]:
+    """A point of the plan of a place's one building, over the land that is found for it: in that building, if it stands higher than the land."""
+    parts = scene.PLACE["parts"]
+    up = parts[0].get("at", (0, 0, 0))[1] if len(parts) == 1 else 0
+    return [at[0], round(at[1] + up, 3), at[2]] if up and 0 <= at[0] <= scene.W and 0 <= at[2] <= scene.D else list(at)
+
+
 def templates(id: str, scene) -> list[tuple[dict, str, Wild, int]]:
     """Every template of a place, made and checked: its part's data, its path under ``<id>/``, itself, its number."""
     out = []
@@ -1073,7 +1080,7 @@ def data(id: str, scene, made=None) -> dict:
         part.setdefault("at", [0, 0, 0])
         part["ground"] = 1 - mine[0][1].low
     if views(scene.SHOTS):
-        place["views"] = views(scene.SHOTS)
+        place["views"] = [{**v, "from": lifted(scene, v["from"]), "to": lifted(scene, v["to"])} for v in views(scene.SHOTS)]
     return place
 
 

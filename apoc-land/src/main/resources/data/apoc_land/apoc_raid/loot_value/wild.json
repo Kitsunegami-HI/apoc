@@ -5,6 +5,14 @@
     }
   ],
   "structures": {
+    "apoc_land:family_graves": {
+      "value": 0.7,
+      "theme": "apoc_raid:civil"
+    },
+    "apoc_land:farewell_hill": {
+      "value": 0.7,
+      "theme": "apoc_raid:civil"
+    },
     "apoc_land:fire_tower": {
       "value": 0.9,
       "theme": "apoc_raid:civil"

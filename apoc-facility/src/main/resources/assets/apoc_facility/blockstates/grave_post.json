@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north,kind=tall": {"model": "apoc_facility:block/grave_post_tall"},
+    "facing=east,kind=tall": {"model": "apoc_facility:block/grave_post_tall", "y": 90},
+    "facing=south,kind=tall": {"model": "apoc_facility:block/grave_post_tall", "y": 180},
+    "facing=west,kind=tall": {"model": "apoc_facility:block/grave_post_tall", "y": 270},
+    "facing=north,kind=short": {"model": "apoc_facility:block/grave_post_short"},
+    "facing=east,kind=short": {"model": "apoc_facility:block/grave_post_short", "y": 90},
+    "facing=south,kind=short": {"model": "apoc_facility:block/grave_post_short", "y": 180},
+    "facing=west,kind=short": {"model": "apoc_facility:block/grave_post_short", "y": 270},
+    "facing=north,kind=blank": {"model": "apoc_facility:block/grave_post_blank"},
+    "facing=east,kind=blank": {"model": "apoc_facility:block/grave_post_blank", "y": 90},
+    "facing=south,kind=blank": {"model": "apoc_facility:block/grave_post_blank", "y": 180},
+    "facing=west,kind=blank": {"model": "apoc_facility:block/grave_post_blank", "y": 270}
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "structures": "apoc_land:family_graves",
+  "at": "middle",
+  "height": 22,
+  "radius": 16,
+  "count": 24,
+  "chance": 0.5
+}
