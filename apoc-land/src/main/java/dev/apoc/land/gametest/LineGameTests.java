@@ -8,6 +8,7 @@ import dev.apoc.land.look.Look;
 import dev.apoc.land.look.Trees;
 import dev.apoc.land.place.Ground;
 import dev.apoc.land.place.MastPart;
+import dev.apoc.land.place.Place;
 import dev.apoc.land.place.Plan;
 import dev.apoc.land.place.PowerLines;
 import dev.apoc.land.place.Rope;
@@ -46,6 +47,7 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.slf4j.Logger;
@@ -174,6 +176,15 @@ public final class LineGameTests {
             h.assertTrue(!over.isEmpty(), "no ropes to put a highway under");
             for (PowerLines.Mast m : over) if (!other.mast(m.slot()).equals(Optional.of(m))) wrong.add("a highway far enough off drives away " + m);
             else if (other.next(m).isPresent()) wrong.add("ropes from " + m.foot().toShortString() + " hang over a highway");
+            StandInTowns.in(level.getChunkSource().getGenerator(), c -> false, c -> false);
+
+            // Places one sees over far and wide: then some of those masts would stand in the picture.
+            Map<ResourceLocation, Place> seen = TestPlaces.all(level);
+            seen.replaceAll((id, p) -> new Place(p.size(), p.weights(), p.site(), p.parts(), p.trees(), p.lead(), p.heralds(), p.tracks(), List.of(new Place.View(new Vec3(p.wide() / 2.0, 1.6, p.deep()), new Vec3(p.wide() / 2.0, 1.6, 0), 40)), false, p.kin(), p.ropes(), p.air(), p.heard()));
+            Plan views = Plan.test(level, seen);
+            Predicate<PowerLines.Mast> in = m -> views.near(new BoundingBox(m.foot()).inflatedBy(3, 0, 3), 60).stream().anyMatch(p -> p.views().stream().anyMatch(v -> v.meets(new BoundingBox(m.foot()).inflatedBy(3, 0, 3), 60)));
+            h.assertTrue(masts.stream().anyMatch(in), "no mast would stand in a picture");
+            for (PowerLines.Mast m : PowerLines.of(level).near(landings, 0)) if (in.test(m)) wrong.add("a mast stands in a picture at " + m.foot().toShortString());
         } finally {
             StandInTowns.in(level.getChunkSource().getGenerator(), c -> false, c -> false);
             Plan.test(level, TestPlaces.all(level));
