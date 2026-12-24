@@ -23,7 +23,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.FileUtil;
 import net.minecraft.client.CloudStatus;
@@ -51,6 +50,7 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.LevelChunkSection;
@@ -74,7 +74,7 @@ import org.slf4j.Logger;
  * -PlandScenes=<seed>[,...]}; the pictures are {@code <seed>-<look>-<shot>.png} in {@code -PlandOut=<dir>}. The log has how
  * much of the land each look is, how long its chunks took to make, what grows on one and how far one sees between it, and
  * how fast each picture is drawn. {@code -PlandTime=<ticks>[,...]}: the time of day, 5000 if not said; each picture at each,
- * and its name then ends with it. {@code -PlandPlain}: the game's own land, looked at from the same places. {@code
+ * and its name then ends with it; one with a t behind it: by the light of two torches before one. {@code -PlandPlain}: the game's own land, looked at from the same places. {@code
  * -PlandPlace=<id>[,...]}: places of the wild instead, with their leads; {@code pylon}: a mast and its row. {@code
  * -PlandShots=<file>}: also from where that says, {@code {"<seed>": [{"name": "street", "eye": [x, y, z], "look": [x, y, z]}]}}.
  */
@@ -82,7 +82,7 @@ import org.slf4j.Logger;
 public final class LandScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final @Nullable String SEEDS = System.getProperty("apoc.land.scenes"), OUT = System.getProperty("apoc.land.out"), ONLY = System.getProperty("apoc.land.only"), WILD = System.getProperty("apoc.land.place"), SHOTS = System.getProperty("apoc.land.shots");
-    private static final long[] TIMES = Stream.of(System.getProperty("apoc.land.time", "5000").split(",")).mapToLong(t -> Long.parseLong(t.trim())).toArray();
+    private static final String[] TIMES = System.getProperty("apoc.land.time", "5000").split(",");
     private static final boolean PLAIN = System.getProperty("apoc.land.plain") != null;
     /** How far round the spawn the land is counted, how far a look is searched for, and how fine, in blocks. */
     private static final int COUNTED = 4096, STEP = 32;
@@ -256,7 +256,7 @@ public final class LandScenes {
         Place to = place;
         server.execute(() -> {
             ServerLevel level = server.overworld();
-            level.setDayTime(TIMES[0]);
+            level.setDayTime(hour());
             level.setWeatherParameters(12000, 0, false, false);
             ChunkPos at = new ChunkPos(to.x() >> 4, to.z() >> 4);
             long from = System.nanoTime();
@@ -510,6 +510,20 @@ public final class LandScenes {
                 seen.isEmpty() ? 0 : seen.get(seen.size() / 2), 100.0 * seen.stream().filter(s -> s > 40).count() / Math.max(1, seen.size()), 100.0 * by[0] / Math.max(1, seen.size()), 100.0 * by[1] / Math.max(1, seen.size()), 100.0 * by[2] / Math.max(1, seen.size())));
     }
 
+    private static long hour() {
+        return Long.parseLong(TIMES[time].replace("t", "").trim());
+    }
+
+    /** Two torches on the ground, three and eight blocks before one, a step aside. */
+    private static void torches(ServerLevel level, Shot shot) {
+        Vec3 on = shot.look().subtract(shot.eye()).multiply(1, 0, 1).normalize(), aside = new Vec3(-on.z, 0, on.x);
+        for (int far : new int[] {3, 8}) {
+            Vec3 at = shot.eye().add(on.scale(far)).add(aside.scale(far == 3 ? 1.6 : -2.2));
+            BlockPos foot = BlockPos.containing(at.x, ground(level, Mth.floor(at.x), Mth.floor(at.z)), at.z);
+            if (Math.abs(foot.getY() - shot.eye().y) < 6 && !level.getBlockState(foot).blocksMotion()) level.setBlock(foot, Blocks.TORCH.defaultBlockState(), Block.UPDATE_ALL);
+        }
+    }
+
     private static void next(Minecraft mc) {
         if (++index >= shots.size()) {
             if (++time >= TIMES.length) {
@@ -518,9 +532,13 @@ public final class LandScenes {
             }
             // All of them once more, at the next hour.
             MinecraftServer server = mc.getSingleplayerServer();
-            long hour = TIMES[time];
+            long hour = hour();
             server.execute(() -> server.overworld().setDayTime(hour));
             index = 0;
+        }
+        if (TIMES[time].endsWith("t")) {
+            Shot shot = shots.get(index);
+            mc.getSingleplayerServer().execute(() -> torches(mc.getSingleplayerServer().overworld(), shot));
         }
         ticks = 0;
         frames = 0;
