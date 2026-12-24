@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/torii_red", "all": "apoc_facility:block/torii_red"},
+  "quads": [
+    {"texture": "#all", "points": [[-8, 1, 2.6, 7.1876, 10.3762], [-8, 4.2, 1.7, 7.1876, 9.9607], [12, 4.9118, 1.7, 5.9375, 9.875], [12, 1.7118, 2.6, 5.9375, 10.2905]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[-8, 4.2, 1.7, 7.6882, 6.7332], [-8, 6.3, 8, 7.6882, 5.9031], [12, 7.0118, 8, 6.4375, 5.875], [12, 4.9118, 1.7, 6.4375, 6.7051]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[-8, 6.3, 8, 7.6882, 5.9031], [-8, 4.2, 14.3, 7.6882, 6.7332], [12, 4.9118, 14.3, 6.4375, 6.7051], [12, 7.0118, 8, 6.4375, 5.875]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[-8, 4.2, 14.3, 7.1876, 9.9607], [-8, 1, 13.4, 7.1876, 10.3762], [12, 1.7118, 13.4, 5.9375, 10.2905], [12, 4.9118, 14.3, 5.9375, 9.875]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[-8, 1, 13.4, 6.25, 14.25], [-8, 1, 11.8, 6.25, 14.45], [12, 1.7118, 11.8, 7.5008, 14.45], [12, 1.7118, 13.4, 7.5008, 14.25]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[-8, 1, 4.2, 7.5938, 14.25], [-8, 1, 2.6, 7.5938, 14.45], [12, 1.7118, 2.6, 8.8445, 14.45], [12, 1.7118, 4.2, 8.8445, 14.25]], "ambientocclusion": false}
+  ]
+}

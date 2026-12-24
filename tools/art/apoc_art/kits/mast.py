@@ -6,9 +6,12 @@ grey zinc gone brown.
 
 All masts stand on one sheet of paint: the fallen one is drawn by the same hands, leaning.
 
-Where the ropes go ({@code Rope} in apoc-land, a mast that faces north, its arms from west to east): they run along z, through the middle of the cells
-in line with the ends of the arms, on the floor of these ({@code steel_cable[rise=level]}): lower arms x 0 and 8, y 0 of the head; upper arms x 1 and 7, y 2; and over the peak, x 4, y 5
-(the first cell above the head). In the head's own cells (z 1) a piece of rope lies already.
+Where the ropes go ({@code Rope} in apoc-land, a mast that faces north, its arms from west to east; {@code RopeBlock} in Java says the same): they run along
+z, through the middle of the cells in line with the ends of the arms. In the middle row of the head, z 1, each lies at height 0 of its cell, that is with its
+underside on the floor: lower arms [0, 0, 1] and [8, 0, 1], upper arms [1, 2, 1] and [7, 2, 1], where the head has a piece of rope already; over the peak
+[4, 5, 1], the first cell above the head, where one lays {@code steel_cable[height=0,rise=0]}. So a rope begins at the borders of z 1, on either side alike,
+north into z 0 and south into z 2, and one that falls from there begins one cell lower, at its top: x 0 and 8 at y -1, x 1 and 7 at y 1, x 4 at y 4. The head
+leaves these cells free.
 """
 from __future__ import annotations
 
@@ -135,10 +138,10 @@ def plate(s: Solid, at, u, v, name: str = 'plate') -> None:
 
 
 def rope(s: Solid, a, b, name: str = 'rope') -> None:
-    """A piece of cable, square, its ends cut upright, so that one meets the next whatever each climbs."""
+    """A piece of cable, square, its ends cut upright, so that one meets the next whatever each climbs; or straight up."""
     a, b = np.array(a, float), np.array(b, float)
     across = np.array((1, 0, 0) if abs(b[2] - a[2]) > abs(b[0] - a[0]) else (0, 0, 1), float) * ROPE / 2
-    up = np.array((0, ROPE / 2, 0))
+    up = np.array((0, ROPE / 2, 0) if abs(b - a)[[0, 2]].max() > 0 else (ROPE / 2, 0, 0))
     ring_ = [across + up, across - up, -across - up, -across + up]
     for i in range(4):
         p, q = ring_[i], ring_[(i + 1) % 4]
@@ -500,6 +503,9 @@ def pylon(k):
     b, c, h, w = (Solid(n, ground=g, dirt=.5) for n, g in (('pylon_base', True), ('pylon_body', False), ('pylon_head', False), ('pylon_fallen', True)))
     base(b), body(c), fallen(w)
     for at in head(h): hung(h, at)
+    for pa in h.patches:                                                # what is of the arms is drawn in the middle row: beside it the ropes come down
+        q = pa.p + (pa.u + pa.v) / 2
+        if abs(q[0] - 72) > 24: pa.near = np.array((q[0], q[1], 24))
     f, g = halves(w)
     shared(c, b, h, f, g)
     legs = lambda y0, w0, y1, w1, x, z, n: [(round(x + i * (w0 + (w1 - w0) * (t + .5) / n) - (5 if i > 0 else 0)), round(y0 + (y1 - y0) * t / n), round(z + j * (w0 + (w1 - w0) * (t + .5) / n) - (5 if j > 0 else 0)),
@@ -514,15 +520,24 @@ def pylon(k):
 
 @makes('steel_cable')
 def steel_cable(k):
-    """A rope through its cell from back to front: level on its floor, or a half of a rise of one in two, or one in one."""
+    """A rope through its cell from the middle of its back to the middle of its front, by eighths of a block: from {@code height} at the back to {@code rise}
+    more at the front. 9: straight down at the front, from the top of the cell to {@code height}. All lengths show the beginning of one picture."""
     looks = {}
-    for name, a, z in (('level', 0, 0), ('low', 0, 8), ('high', 8, 16), ('full', 0, 16)):
-        s = Solid(f'steel_cable_{name}', ground=False, dirt=0)
-        rope(s, (8, a + ROPE / 2, 16), (8, z + ROPE / 2, 0), name)
-        looks[name] = s
-    shared(*looks.values())
-    for name, s in looks.items(): k.solid(f'steel_cable_{name}', s, 'steel_cable')
-    k.state('steel_cable', {f'rise={name}': f'steel_cable_{name}' for name in looks})
+    for h in range(8):
+        for rise in range(10):
+            s = looks[h, rise] = Solid(f'steel_cable_{h}_{rise}', ground=False, dirt=0)
+            if rise < 9: rope(s, (8, 2 * h + ROPE / 2, 16), (8, 2 * (h + rise) + ROPE / 2, 0))
+            else: rope(s, (8, 2 * h, 0), (8, 16, 0))
+    whole = looks[0, 8]                                                 # the longest
+    shared(whole)
+    of = {re.sub(r'@.*', '', pa.name): (pa.uv, float(np.linalg.norm(pa.v))) for pa in whole.patches}
+    for (h, rise), s in looks.items():
+        s.sheet, s.maps, s.clear = whole.sheet, whole.maps, whole.clear
+        for pa in s.patches:
+            (x0, y0, x1, y1), long = of[re.sub(r'@.*', '', pa.name)]
+            pa.uv = (x0, y0, x1, y0 + (y1 - y0) * min(1, float(np.linalg.norm(pa.v)) / long))
+        k.solid(f'steel_cable/{h}_{rise}', s, 'steel_cable')
+    k.state('steel_cable', {f'height={h},rise={rise}': f'steel_cable/{h}_{rise}' for h, rise in looks})
     k.shape('steel_cable', [])
     coil = Solid('steel_cable_item', ground=False, dirt=0)              # in a slot: a coil of it, tied
     for i, (r, y) in enumerate(((5.8, 0), (6.4, 1.4), (5.6, 2.8), (6.2, 4.2))):
@@ -531,4 +546,6 @@ def steel_cable(k):
     coil.bake(_mats)
     k._png('textures/block/steel_cable_item.png', coil)
     k.item('steel_cable', coil, None, 'steel_cable_item')
-    k.show('steel_cable', *[(f'steel_cable[facing=north,rise={r}]', 0, y, z) for r, y, z in (('level', 0, 0), ('low', 0, -1), ('high', 0, -2), ('full', 1, -3), ('level', 2, -4))])
+    line = [round(t * t * 8 / 9) for t in range(8)]                     # a curve, and where one tore
+    k.show('steel_cable', *[(f'steel_cable[facing=north,height={a % 8},rise={b - a}]', 0, a // 8, -z) for z, (a, b) in enumerate(zip(line, line[1:]))],
+           ('steel_cable[facing=north,height=0,rise=8]', 2, 2, 0), ('steel_cable[facing=north,height=0,rise=9]', 2, 1, 1), ('steel_cable[facing=north,height=3,rise=9]', 2, 0, 1))

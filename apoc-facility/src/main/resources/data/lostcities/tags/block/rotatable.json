@@ -430,6 +430,7 @@
     "apoc_facility:left_behind",
     "apoc_facility:white_strip",
     "apoc_facility:offering_set",
+    "apoc_facility:burnt_drum",
     "apoc_facility:pylon_base",
     "apoc_facility:pylon_body",
     "apoc_facility:pylon_head",

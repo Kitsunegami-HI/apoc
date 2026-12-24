@@ -1,0 +1,136 @@
+{
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "apoc_facility:block/rough_rock",
+    "side": "apoc_facility:block/rough_rock",
+    "up": "apoc_facility:block/rough_rock_up",
+    "fern": "apoc_facility:block/rough_rock_fern",
+    "lip": "apoc_facility:block/stone_lip",
+    "foot": "apoc_facility:block/stone_foot"
+  },
+  "sheets": {"side": [8, 8], "up": [8, 6], "lip": [8, 1], "foot": [8, 1]},
+  "elements": [
+    {"from": [0, 16, 0], "to": [16, 16, 16], "faces": {"up": {"texture": "#up", "cullface": "up"}}},
+    {"from": [0, 0, 0], "to": [16, 0, 16], "faces": {"down": {"texture": "#side", "cullface": "down"}}},
+    {"from": [0, 0, 0], "to": [16, 16, 0], "faces": {"north": {"texture": "#side", "cullface": "north"}}},
+    {"from": [0, 0, 16], "to": [16, 16, 16], "faces": {"south": {"texture": "#side", "cullface": "south"}}},
+    {"from": [0, 0, 0], "to": [0, 16, 16], "faces": {"west": {"texture": "#side", "cullface": "west"}}},
+    {"from": [16, 0, 0], "to": [16, 16, 16], "faces": {"east": {"texture": "#side", "cullface": "east"}}}
+  ],
+  "parts": [
+    {
+      "when": {"up": false, "north": false},
+      "elements": [
+        {"from": [0, 0, -0.1], "to": [16, 16, -0.1], "faces": {"north": {"texture": "#lip", "cullface": "north"}}}
+      ]
+    },
+    {
+      "when": {"up": false, "south": false},
+      "elements": [
+        {"from": [0, 0, 16.1], "to": [16, 16, 16.1], "faces": {"south": {"texture": "#lip", "cullface": "south"}}}
+      ]
+    },
+    {
+      "when": {"up": false, "west": false},
+      "elements": [
+        {"from": [-0.1, 0, 0], "to": [-0.1, 16, 16], "faces": {"west": {"texture": "#lip", "cullface": "west"}}}
+      ]
+    },
+    {
+      "when": {"up": false, "east": false},
+      "elements": [
+        {"from": [16.1, 0, 0], "to": [16.1, 16, 16], "faces": {"east": {"texture": "#lip", "cullface": "east"}}}
+      ]
+    },
+    {
+      "when": {"down": false, "north": false},
+      "elements": [
+        {"from": [0, 0, -0.2], "to": [16, 16, -0.2], "faces": {"north": {"texture": "#foot", "cullface": "north"}}}
+      ]
+    },
+    {
+      "when": {"down": false, "south": false},
+      "elements": [
+        {"from": [0, 0, 16.2], "to": [16, 16, 16.2], "faces": {"south": {"texture": "#foot", "cullface": "south"}}}
+      ]
+    },
+    {
+      "when": {"down": false, "west": false},
+      "elements": [
+        {"from": [-0.2, 0, 0], "to": [-0.2, 16, 16], "faces": {"west": {"texture": "#foot", "cullface": "west"}}}
+      ]
+    },
+    {
+      "when": {"down": false, "east": false},
+      "elements": [
+        {"from": [16.2, 0, 0], "to": [16.2, 16, 16], "faces": {"east": {"texture": "#foot", "cullface": "east"}}}
+      ]
+    },
+    {
+      "when": {"up": false, "north": false},
+      "every": ["x", 8, 6],
+      "quads": [
+        {"texture": "#fern", "points": [[17, 17.2, -1.6, 0, 0], [17, 3.2, -1.6, 0, 16], [2, 3.2, -1.6, 8, 16], [2, 17.2, -1.6, 8, 0]], "cullface": "north", "shade": false, "ambientocclusion": false},
+        {"texture": "#fern", "points": [[16.4951, 16.7, -3.1, 8, 0], [16.4951, 6.7, -3.1, 8, 16], [5.4951, 6.7, -3.1, 16, 16], [5.4951, 16.7, -3.1, 16, 0]], "cullface": "north", "shade": false, "ambientocclusion": false}
+      ]
+    },
+    {
+      "when": {"up": false, "north": false},
+      "every": ["x", 8, 2],
+      "quads": [
+        {"texture": "#fern", "points": [[13, 17.2, -1.6, 0, 0], [13, 3.2, -1.6, 0, 16], [-2, 3.2, -1.6, 8, 16], [-2, 17.2, -1.6, 8, 0]], "cullface": "north", "shade": false, "ambientocclusion": false},
+        {"texture": "#fern", "points": [[11.7858, 16.7, -3.1, 8, 0], [11.7858, 6.7, -3.1, 8, 16], [0.7858, 6.7, -3.1, 16, 16], [0.7858, 16.7, -3.1, 16, 0]], "cullface": "north", "shade": false, "ambientocclusion": false}
+      ]
+    },
+    {
+      "when": {"up": false, "south": false},
+      "every": ["x", 8, 3],
+      "quads": [
+        {"texture": "#fern", "points": [[-1, 17.2, 17.6, 0, 0], [-1, 3.2, 17.6, 0, 16], [14, 3.2, 17.6, 8, 16], [14, 17.2, 17.6, 8, 0]], "cullface": "south", "shade": false, "ambientocclusion": false},
+        {"texture": "#fern", "points": [[2.2533, 16.7, 19.1, 8, 0], [2.2533, 6.7, 19.1, 8, 16], [13.2533, 6.7, 19.1, 16, 16], [13.2533, 16.7, 19.1, 16, 0]], "cullface": "south", "shade": false, "ambientocclusion": false}
+      ]
+    },
+    {
+      "when": {"up": false, "south": false},
+      "every": ["x", 8, 7],
+      "quads": [
+        {"texture": "#fern", "points": [[3, 17.2, 17.6, 0, 0], [3, 3.2, 17.6, 0, 16], [18, 3.2, 17.6, 8, 16], [18, 17.2, 17.6, 8, 0]], "cullface": "south", "shade": false, "ambientocclusion": false},
+        {"texture": "#fern", "points": [[3.0992, 16.7, 19.1, 8, 0], [3.0992, 6.7, 19.1, 8, 16], [14.0992, 6.7, 19.1, 16, 16], [14.0992, 16.7, 19.1, 16, 0]], "cullface": "south", "shade": false, "ambientocclusion": false}
+      ]
+    },
+    {
+      "when": {"up": false, "west": false},
+      "every": ["z", 8, 5],
+      "quads": [
+        {"texture": "#fern", "points": [[-1.6, 17.2, -1, 0, 0], [-1.6, 3.2, -1, 0, 16], [-1.6, 3.2, 14, 8, 16], [-1.6, 17.2, 14, 8, 0]], "cullface": "west", "shade": false, "ambientocclusion": false},
+        {"texture": "#fern", "points": [[-3.1, 16.7, 2.3911, 8, 0], [-3.1, 6.7, 2.3911, 8, 16], [-3.1, 6.7, 13.3911, 16, 16], [-3.1, 16.7, 13.3911, 16, 0]], "cullface": "west", "shade": false, "ambientocclusion": false}
+      ]
+    },
+    {
+      "when": {"up": false, "west": false},
+      "every": ["z", 8, 1],
+      "quads": [
+        {"texture": "#fern", "points": [[-1.6, 17.2, 3, 0, 0], [-1.6, 3.2, 3, 0, 16], [-1.6, 3.2, 18, 8, 16], [-1.6, 17.2, 18, 8, 0]], "cullface": "west", "shade": false, "ambientocclusion": false},
+        {"texture": "#fern", "points": [[-3.1, 16.7, 5.9421, 8, 0], [-3.1, 6.7, 5.9421, 8, 16], [-3.1, 6.7, 16.9421, 16, 16], [-3.1, 16.7, 16.9421, 16, 0]], "cullface": "west", "shade": false, "ambientocclusion": false}
+      ]
+    },
+    {
+      "when": {"up": false, "east": false},
+      "every": ["z", 8, 0],
+      "quads": [
+        {"texture": "#fern", "points": [[17.6, 17.2, 17, 0, 0], [17.6, 3.2, 17, 0, 16], [17.6, 3.2, 2, 8, 16], [17.6, 17.2, 2, 8, 0]], "cullface": "east", "shade": false, "ambientocclusion": false},
+        {"texture": "#fern", "points": [[19.1, 16.7, 14.2547, 8, 0], [19.1, 6.7, 14.2547, 8, 16], [19.1, 6.7, 3.2547, 16, 16], [19.1, 16.7, 3.2547, 16, 0]], "cullface": "east", "shade": false, "ambientocclusion": false}
+      ]
+    },
+    {
+      "when": {"up": false, "east": false},
+      "every": ["z", 8, 4],
+      "quads": [
+        {"texture": "#fern", "points": [[17.6, 17.2, 13, 0, 0], [17.6, 3.2, 13, 0, 16], [17.6, 3.2, -2, 8, 16], [17.6, 17.2, -2, 8, 0]], "cullface": "east", "shade": false, "ambientocclusion": false},
+        {"texture": "#fern", "points": [[19.1, 16.7, 10.1838, 8, 0], [19.1, 6.7, 10.1838, 8, 16], [19.1, 6.7, -0.8162, 16, 16], [19.1, 16.7, -0.8162, 16, 0]], "cullface": "east", "shade": false, "ambientocclusion": false}
+      ]
+    }
+  ]
+}

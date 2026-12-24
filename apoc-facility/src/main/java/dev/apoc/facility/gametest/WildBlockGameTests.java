@@ -78,12 +78,12 @@ public final class WildBlockGameTests {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String EMPTY = "gametest/empty", ROOM = "gametest/empty_48", BATCH = "wild_blocks";
     /** How many there are of all, of the big ones and of those that are searched, batch by batch. */
-    private static final int ALL = 47, BIG = 18, SEARCHED = 2;
+    private static final int ALL = 48, BIG = 18, SEARCHED = 2;
     /**
      * Whether every one has its pictures. Until then {@link #eachIsDrawn} only says in the log which have not; set it once
      * they are in, and one without fails.
      */
-    private static final boolean ALL_DRAWN = false;
+    private static final boolean ALL_DRAWN = true;
 
     private static final BlockPos MIDDLE = new BlockPos(24, 2, 24);
 
@@ -359,6 +359,8 @@ public final class WildBlockGameTests {
             boolean tool = usual.is(BlockTags.MINEABLE_WITH_AXE) || usual.is(BlockTags.MINEABLE_WITH_PICKAXE) || usual.is(BlockTags.MINEABLE_WITH_SHOVEL) || usual.is(BlockTags.MINEABLE_WITH_HOE);
             if (!tool && usual.getDestroySpeed(h.getLevel(), BlockPos.ZERO) > 0.5f) wrong.add(id(block) + ": no tool");
         }
+        // Bars as thin as a paper screen's: the infected break them, and so does a blast.
+        if (!WildBlocks.LATTICE_PANEL.get().defaultBlockState().is(tag("apoc", "breakable"))) wrong.add("lattice_panel: apoc:breakable");
         h.assertTrue(wrong.isEmpty(), "not in their tags: " + wrong);
         h.succeed();
     }
@@ -378,6 +380,33 @@ public final class WildBlockGameTests {
         for (Block block : List.of(WildBlocks.LEFT_BEHIND.get(), WildBlocks.WHITE_STRIP.get(), WildBlocks.OFFERING_SET.get(), WildBlocks.STEEL_CABLE.get(), WildBlocks.FERN.get())) {
             h.setBlock(at, block);
             h.assertTrue(h.getBlockState(at).getCollisionShape(h.getLevel(), h.absolutePos(at)).isEmpty(), block + " is in one's way");
+        }
+        h.succeed();
+    }
+
+    /** A look may have a body of its own: the figures by the way are as high as a child, the stone from the brook reaches to one's knee, and over it there is nothing. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void theSeventhIsKneeHigh(GameTestHelper h) {
+        BigBlock jizo = WildBlocks.JIZO.get();
+        BlockPos at = new BlockPos(1, 2, 1);
+        for (Look.Figure figure : Look.Figure.values()) {
+            for (Direction facing : Direction.Plane.HORIZONTAL) {
+                BlockState foot = jizo.defaultBlockState().setValue(Look.FIGURE.property(), figure).setValue(BigBlock.FACING, facing).setValue(jizo.part(), 0);
+                VoxelShape low = foot.getCollisionShape(h.getLevel(), h.absolutePos(at)), high = foot.setValue(jizo.part(), 1).getCollisionShape(h.getLevel(), h.absolutePos(at.above()));
+                boolean stone = figure == Look.Figure.RIVER_STONE;
+                h.assertTrue(stone ? high.isEmpty() && low.max(Direction.Axis.Y) < 0.7 : !high.isEmpty() && low.max(Direction.Axis.Y) == 1, figure + " facing " + facing + " is as high as " + low + " and " + high);
+            }
+        }
+        h.succeed();
+    }
+
+    /** Where the ropes leave the head of a mast, and where they come down beside it, there is none of it: see {@link dev.apoc.facility.wild.RopeBlock}. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void theRopesHaveRoomBesideTheMast(GameTestHelper h) {
+        BigBlock head = WildBlocks.PYLON_HEAD.get();
+        for (int[] at : new int[][] {{0, 0}, {8, 0}, {1, 2}, {7, 2}}) h.assertTrue(head.has(at[0] + 9 * (at[1] + 5)), "no rope in the head at " + at[0] + " " + at[1]);
+        for (int[] at : new int[][] {{0, 0}, {8, 0}, {1, 2}, {7, 2}, {1, 1}, {7, 1}, {4, 4}}) {
+            for (int z : new int[] {0, 2}) h.assertTrue(!head.has(at[0] + 9 * (at[1] + 5 * z)), "the head is in the rope's way at " + at[0] + " " + at[1] + " " + z);
         }
         h.succeed();
     }

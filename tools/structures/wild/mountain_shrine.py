@@ -1,0 +1,509 @@
+"""山の神社, the shrine of the mountain god of three villages (SPEC 5.5). 28 x 44, rises 9; the plan's coordinates.
+
+Was: one festival a year, a priest who came on a moped. The notice said: go to a high place. For the villages this was the high
+place. They carried bedding up, slept in the hall, and each night lit four drums of oil on the terrace so that the ark would see
+them. It could not come down between the trees, so they felled the oldest cedar, the god's own: two days with a hand saw. On the
+third night the light went over them and on to the summit.
+
+Six pairs of shoes stand before the steps, toes outward, as one leaves them when one goes in. Inside, six beds, and nobody.
+Clean: a strip one wide from the foot of the upper steps to the hall, without leaves or moss.
+
+Dressings: 0 as the plan; 1 stump, trunk and rack of wishes on the east side, the storehouse on the west, the hall's inside in a mirror;
+2 as the plan with a corner of the hall's roof come down, other things lying about in it, and other trees. In all three the lower steps, the gate, the upper steps, the hall and the two
+great cedars stand where the image wants them.
+"""
+from __future__ import annotations
+
+from .wild_kit import *
+
+# Batch 2 brings these; what there is of each until then.
+MISSING = {
+    "karahafu": "left out: the slope of the roof goes on over the steps",
+    "eave_bracket": "left out; heavy_timber beams carry the eave",
+    "shrine_railing": "left out: the veranda is open",
+    "shimenawa": "left out",
+    "bell_rope": "left out",
+    "water_basin": "left out; its place is kept bare at (21, 12)",
+    "shrine_altar": "a chest of planks two wide with offering_set on it",
+    "boulder_large": "boulder",
+    "felled_log": "left out",
+    "shelf_fungus": "left out",
+    "beard_lichen": "left out",
+    "cedar_trunk": "town_trunk",
+    "hand_tools[kind=saw_axes]": "left out: the second cut has only its chips",
+}
+
+PLACE = {
+    "size": "middle",
+    "weights": {"#apoc_land:mist_wood": 4, "#apoc_land:cedar_hills": 3, "#apoc_land:dead_wood": 3},
+    "site": {"type": "slope", "rise": [8, 18], "side": 5, "dig": 4},
+    "parts": [{}],
+    "trees": "under",
+    "lead": [{"way": "apoc_land:flagstone", "from": [13, 43], "side": "south", "straight": 4, "turn": "east", "long": [32, 64], "beside": "apoc_land:choishi"}],
+    "heralds": [{"piece": "apoc_land:pieces/lantern_fallen", "side": "west", "off": [24, 40]}],
+    "quiet": True,
+    "air": {"atmosphere": "apoc_land:shrine", "full": 24, "none": 72},
+}
+# From the last bend of the way up: one stands there on ground about as high as the front edge, or one or two lower. Its fans: to the gate,
+# and on behind the ridge, so that the roof stands against the sky. The second: seven blocks on, gate and hall as large as in the picture (U4).
+SHOTS = {"gate": {"eye": (20, 1.6, 54), "look": (13, 14, 8), "wide": 24, "fans": [((11, 5, 40), 12), ((8, 31, -24), 18)], "fov": 70},
+         "near": {"eye": (18.4, 1.6, 47.5), "look": (12.5, 7, 32), "wide": 8, "fov": 70}}
+WAY_IN = [(13, 1, 43)]
+DRESSINGS = 3
+LOOK = "cedar_hills"
+# The way there, for the pictures (Track.lead makes it in the game), and what stands beside it.
+LEAD = [(13, 44), (13, 45), (13, 46), (13, 47), (14, 48), (14, 49), (15, 50), (16, 51), (17, 52), (18, 53), (19, 54), (19, 55), (20, 56), (21, 57), (22, 58), (23, 59), (24, 60), (25, 61), (26, 62)]
+OUTSIDE = [("choishi[facing=west,says=one]", 17, None, 50), ("fern[variant=1]", 18, None, 51), ("fern[variant=0]", 22, None, 52), ("fern[variant=2]", 15, None, 52), ("fern[variant=3]", 13, None, 50)]
+
+FLOOR = 11      # the hall's
+EAVES = 16      # where its roof begins
+MIDDLE = 13     # the line through gate, steps and hall
+
+
+def flight(z: int) -> float | None:
+    """How high the steps are at that row (one stands there), half a block a row; None where there are none."""
+    if 18 <= z <= 29:
+        return 4 + (30 - z) / 2
+    if 33 <= z <= 38:
+        return 1 + (39 - z) / 2
+    return None
+
+
+def slope(z: int) -> int:
+    """The y of the ground beside the steps. The terrace is held by a wall two high; under it the bank falls one in three."""
+    if z <= 17:
+        return 9
+    if z <= 32:
+        return max(3, 7 - (z - 19) // 3) if z > 19 else 7
+    return max(0, 3 - (z - 32) // 2)
+
+
+def ground_at(b: Wild, x: int, z: int) -> int:
+    h = slope(z)
+    # Towards both sides the wall runs out into the hill, so that the land can meet it.
+    edge = min(x, b.w - 1 - x)
+    if 18 <= z <= 22 and edge <= 2:
+        h = max(h, {18: 8, 19: 8, 20: 8 if edge < 1 else 7, 21: 7, 22: 7 if edge < 1 else 6}[z])
+    # Hummocks, a block at most, where nothing has to be level.
+    if 23 <= z <= 29 and (3 <= x <= 8 or 18 <= x <= 23) and waves(b.dice ^ 40, x, z, 5) > .74:
+        h += 1
+    return h
+
+
+# ---------------------------------------------------------------- what the parts are of
+
+def roof(b: Wild, x0: int, x1: int, z0: int, z1: int, y: int, courses: int, hipped: int, gone=()) -> None:
+    """A roof of bark over the box, eaves at y, its ridge from west to east: the lowest course, stairs upside down, climbs half as steeply
+    as the others, which makes the curve, and has the rafters under it. Slabs are its ridge and nothing else (kits/shrine.py). The first
+    ``hipped`` courses go round all four sides; above them the gables stand, a block back under the roof's edge. ``gone``: columns that fell in."""
+    def put(x, y, z, name, **props):
+        if (x, z) not in gone:
+            b.set(x, y, z, name, props)
+    mid = (z0 + z1) // 2
+    for k in range(courses):
+        a, c, w, e = z0 + k, z1 - k, x0 + min(k, hipped), x1 - min(k, hipped)
+        if a >= c:
+            break
+        for x in range(w, e + 1):
+            for z, way in ((a, "south"), (c, "north")):
+                put(x, y + k, z, "bark_roof_stairs", facing=way, half="bottom" if k else "top")
+        if k <= hipped:
+            for z in range(a + 1, c):
+                for x, way in ((w, "east"), (e, "west")):
+                    put(x, y + k, z, "bark_roof_stairs", facing=way, half="bottom" if k else "top")
+    for x in range(x0 + min(courses, hipped), x1 - min(courses, hipped) + 1):
+        put(x, y + courses, mid, "bark_roof_slab", type="bottom")
+
+
+def hall(b: Wild, broken: bool) -> None:
+    """Three rows of posts and boards under a roof half as high again as they are: eaves a block and more over the veranda, hipped below,
+    gabled above, a small gable over the steps."""
+    f, e = FLOOR, EAVES
+    # What it stands on: a course of dressed stone under the walls, posts under the veranda, dark between them.
+    b.fill(8, f - 1, 1, 18, f - 1, 10, AIR)
+    b.fill(9, f - 1, 2, 17, f - 1, 8, "shrine_stone")
+    for x in (8, 11, 15, 18):
+        for z in (1, 4, 7, 10):
+            if x in (8, 18) or z in (1, 10):
+                b.set(x, f - 1, z, "heavy_timber[axis=y]")
+    b.fill(8, f, 1, 18, f, 10, "pier_timber_planks")
+    b.fill(8, f + 1, 1, 18, e + 1, 10, AIR)
+    # Steps: a course on the ground, one before the veranda.
+    for x in (12, 13, 14):
+        b.set(x, f - 1, 10, "shrine_stone")
+        b.set(x, f - 1, 11, "shrine_stone_stairs", {"facing": "north", "half": "bottom"})
+        b.set(x, f, 10, "shrine_stone_stairs", {"facing": "north", "half": "bottom"})
+    # The box and the candles stand before two of them: one goes up on the left.
+    b.trim |= {(13, f - b.low, 10), (14, f - b.low, 10)}
+    b.set(11, f - 1, 11, "shrine_stone_slab[type=bottom]")
+    b.set(15, f - 1, 11, "shrine_stone_slab[type=bottom]")
+    # Walls: boards at the sides and behind, a front of posts and lattice.
+    for y in range(f + 1, e + 1):
+        for x in range(9, 18):
+            b.set(x, y, 2, "town_wood_siding")
+        for z in range(3, 9):
+            b.set(9, y, z, "town_wood_siding")
+            b.set(17, y, z, "town_wood_siding")
+        for x in range(10, 17):
+            if y >= e:
+                b.set(x, y, 8, "town_wood_siding")
+            elif x in (11, 15):
+                b.set(x, y, 8, "heavy_timber[axis=y]")
+            elif x in (10, 16) and y == f + 1:
+                b.set(x, y, 8, "town_wood_siding")
+            elif x in (10, 14, 16) or y == e - 1:   # the right leaf of the door is shut
+                b.set(x, y, 8, "lattice_panel", {"facing": "south", "condition": "broken" if (x, y) == (16, f + 2) else "whole"})
+    for y in (f + 2, f + 3):
+        for x, z, way in ((17, 5, "east"), (17, 6, "east"), (9, 7, "west")):
+            b.set(x, y, z, "lattice_panel", {"facing": way, "condition": "broken" if (x, y, z) == (9, f + 3, 7) else "whole"})
+    # The walls go on up behind the eaves to the slope, or one would see in between.
+    for x in range(9, 18):
+        for z in (2, 8) if x not in (9, 17) else range(2, 9):
+            b.set(x, e + 1, z, "town_wood_siding")
+    # What carries the eaves: a beam round it, and the porch's two posts.
+    for x in (8, 18):
+        for z in range(1, 11):
+            b.set(x, e, z, "heavy_timber[axis=z]")
+    for x in range(9, 18):
+        b.set(x, e, 10, "heavy_timber[axis=x]")
+    for x in (11, 15):
+        for y in range(f + 1, e):
+            b.set(x, y, 10, "heavy_timber[axis=y]")
+        b.set(x, e, 9, "heavy_timber[axis=z]")
+    # A ceiling of boards over the room.
+    b.fill(10, e, 3, 16, e, 7, "town_wood_slab[type=top]")
+    # Boards kicked in on the west side: the other way in. Three high, for right behind it one steps up on to bedding.
+    b.fill(9, f + 1, 5, 9, f + 3, 5, AIR)
+    b.set(8, f + 1, 6, "wood_debris[facing=west]")
+    # One corner came down, the one the picture shows; its beam still sticks out.
+    gone = {(x, z) for x in range(17, 21) for z in range(7, 12) if (x - 16) + (z - 6) >= 5} if broken else set()
+    roof(b, 6, 20, 0, 10, e, 5, 2, gone)
+    # Gables: boards, with a lattice in the middle, a block back under the edge.
+    for x, way in ((9, "west"), (17, "east")):
+        for y, zs in ((e + 2, range(3, 8)), (e + 3, range(4, 7))):
+            for z in zs:
+                if b.free(x, y, z):
+                    b.set(x, y, z, "town_wood_siding")
+        b.set(x, e + 3, 5, "lattice_panel", {"facing": way, "condition": "whole"})
+    # The small gable on the front slope, over the steps.
+    for z in (8, 7):
+        for x, y, way in ((11, e + 2, "east"), (12, e + 3, "east"), (14, e + 3, "west"), (15, e + 2, "west")):
+            if b.free(x, y, z) or z == 8:
+                b.set(x, y, z, "bark_roof_stairs", {"facing": way, "half": "bottom"})
+        b.set(MIDDLE, e + 4, z, "bark_roof_slab[type=bottom]")
+    b.set(MIDDLE, e + 3, 8, "lattice_panel[facing=south,condition=whole]")
+    for x in (12, 13, 14):
+        b.set(x, e + 2, 8, "town_wood_siding")
+    if broken:
+        for x, y, z, name in ((17, f + 1, 9, "roof_debris"), (18, f + 1, 10, "roof_debris"), (18, f + 1, 8, "wood_debris"), (19, 10, 10, "roof_debris"), (19, 10, 11, "wood_debris"), (18, 10, 11, "roof_debris")):
+            b.set(x, y, z, name, {"facing": HORIZONTAL[(x + z) % 4]})
+
+
+# What they had with them, where it lies in each dressing: (x, z, what, the side it faces).
+LEFT = [
+    [(11, 7, "bowl", "north"), (12, 6, "flask", "west"), (14, 6, "notebook", "south"), (16, 6, "doll", "west"), (10, 6, "blanket", "east"), (11, 3, "photograph", "south"), (15, 7, "lantern", "north"), (15, 3, "rucksack", "south")],
+    [(11, 7, "lantern", "east"), (12, 7, "bowl", "west"), (14, 7, "notebook", "north"), (10, 6, "doll", "north"), (16, 6, "blanket", "west"), (11, 3, "rucksack", "south"), (15, 3, "photograph", "south"), (15, 6, "flask", "east")],
+    [(12, 6, "bowl", "east"), (11, 6, "bowl", "south"), (14, 7, "flask", "south"), (15, 6, "photograph", "north"), (16, 6, "lantern", "west"), (10, 6, "notebook", "west"), (11, 3, "sun_hat", "south"), (15, 3, "bedding", "south")],
+]
+
+
+def inside(b: Wild, n: int) -> None:
+    """Bedding for six side by side, its pillows to the god; what they were given to eat; what they had with them. The second is the first in a mirror."""
+    y = FLOOR + 1
+    with b.flipped(MIDDLE if n == 1 else None):
+        for x in (10, 11, 12, 14, 15, 16):
+            b.thing("futon", x, y, 4, "south")
+        b.fill(12, y, 3, 13, y, 3, "pier_timber_planks")
+        for x, kind in ((12, "cup"), (13, "flowers")):
+            b.set(x, y + 1, 3, "offering_set", {"facing": "south", "kind": kind})
+        b.find(14, 3, y, "commercial_safe", "safe", 20, "south", "the shrine's own chest, beside the altar")
+        b.find(10, 3, y, "tansu", "locker", 20, "south")
+        b.find(16, 7, y, "loot_container[look=suitcase]", "suitcase", 20, "west")
+        b.find(10, 7, y, "cardboard_boxes", "junk", 20, "east", "food they were given")
+        for x, z, what, facing in LEFT[n]:
+            assert b.free(x, y, z), f"{what} at {(x, y, z)}: {b.get(x, y, z)[0]} is there"
+            b.set(x, y, z, "left_behind", {"facing": facing, "thing": what})
+    b.find(14, 9, y, "offering_box", "junk", 15, "south", "under the bell rope, the candles beside it")
+    b.candle(13, y, 9, 4, .25)
+    b.set(16, y, 9, "leaf_litter[facing=north]")
+    b.set(9, y, 9, "leaf_litter[facing=east]")
+
+
+def storehouse(b: Wild) -> None:
+    """Boards on a course of field stones: poles, drums and lanterns of the festival."""
+    b.fill(22, 9, 2, 26, 9, 6, "dry_stone_wall")
+    b.fill(23, 9, 3, 25, 9, 5, "pier_timber_planks")
+    for y in range(10, 13):
+        for x in range(22, 27):
+            for z in range(2, 7):
+                edge = x in (22, 26) or z in (2, 6)
+                corner = x in (22, 26) and z in (2, 6)
+                b.set(x, y, z, "town_wood_siding" if edge else AIR)
+    b.set(22, 10, 4, AIR)
+    b.set(22, 11, 4, AIR)
+    b.set(21, 10, 5, "fallen_door", {"facing": "west"}) if b.free(21, 10, 5) else None
+    b.set(24, 12, 6, "lattice_panel[facing=south,condition=whole]")
+    b.set(24, 12, 2, "lattice_panel[facing=north,condition=broken]")
+    # Its roof: the ridge from north to south.
+    for z in range(1, 8):
+        for x, y, way in ((21, 12, "east"), (22, 13, "east"), (23, 14, "east"), (25, 14, "west"), (26, 13, "west"), (27, 12, "west")):
+            b.set(x, y, z, "bark_roof_stairs", {"facing": way, "half": "top" if y == 12 else "bottom"})
+        b.set(24, 15, z, "bark_roof_slab[type=bottom]")
+    for z in (2, 6):
+        for x in (23, 24, 25):
+            b.set(x, 13, z, "town_wood_siding")
+        b.set(24, 14, z, "town_wood_siding")
+    b.find(25, 3, 10, "shipping_crate", "large_crate", 15, "west", "storehouse: poles, drums and lanterns of the festival")
+    b.find(25, 5, 10, "cardboard_boxes", "junk", 15, "west", "storehouse: paper lanterns")
+    b.set(23, 10, 3, "crate_stack")
+    b.set(24, 10, 3, "paper_box_stack[facing=south]")
+    b.set(23, 10, 5, "scattered_papers[facing=east]")
+
+
+def steps(b: Wild) -> None:
+    """Both flights, half a block a row: a whole block, then a slab on the next. Curbs at their sides stand half a block over them."""
+    def tread(x, z, t):
+        for y in range(b.low, int(t)):
+            b.set(x, y, z, "shrine_stone")
+        if t != int(t):
+            b.set(x, int(t), z, "shrine_stone_slab[type=bottom]")
+        for y in range(int(t) + (t != int(t)), b.top + 1):
+            if not b.free(x, y, z):
+                break
+            b.set(x, y, z, AIR)
+    for z in range(18, 39):
+        t = flight(z)
+        if t is None:
+            continue
+        for x in range(11, 16):
+            tread(x, z, t)
+        for x in (10, 16):
+            tread(x, z, t + .5)
+    # A root as thick as a leg has lifted three steps of the upper flight out of line.
+    for x in (12, 13, 14):
+        tread(x, 21, 9)
+    b.set(12, 9, 21, "tree_root[facing=east,run=tip]")
+    b.set(13, 9, 21, "tree_root[facing=east,run=straight]")
+    b.set(14, 9, 21, "tree_root[facing=west,run=tip]")
+    # One of the great cedar's has gone over the curb and down on to the lower ones.
+    for z, x1 in ((35, 13),):
+        tread(16, z, 3)
+        b.set(x1, 3, z, "tree_root[facing=east,run=tip]")
+        for x in range(x1 + 1, 20):
+            b.set(x, 3, z, "tree_root", {"facing": "east", "run": "fork" if x == 17 else "straight"})
+
+
+# The trunk, in two lengths: where each begins, how high it lies, its pieces. It broke where it went over the edge.
+TRUNK = ((16, 8, ("mossy", "roped", "mossy")), (28, 5, ("mossy", "mossy")))
+
+
+def felled(b: Wild) -> None:
+    """The god's own cedar: the stump on the terrace, the trunk through the gap it tore in the wall and down the bank, the rope still round it.
+    It lies level, on the earth where it came down, and its broken end hangs free over the slope; what broke off lies below, its butt in the earth."""
+    b.thing("great_stump", 3, 10, 11, "south")
+
+    def level(x: int, z: int, h: int) -> None:
+        for up in range(b.low, b.top + 1):
+            there = b.get(x, up, z)[0]
+            if up <= h and (there == AIR or up == h):
+                b.set(x, up, z, "town_soil" if up == h else UNDER)
+            elif up > h and there in (TOP, UNDER, DEEP, F + "town_soil", F + "moss_ground", F + "dry_stone_wall"):
+                b.set(x, up, z, AIR)
+    for z in (14, 15):                                              # where it lay before it slid
+        for x in (3, 4):
+            level(x, z, 8)
+    for x, z, h in ((2, 17, 8), (5, 17, 7), (5, 16, 8), (5, 18, 8), (2, 18, 8), (2, 19, 8), (5, 20, 7), (2, 28, 5), (5, 28, 5), (5, 29, 5)):     # the wall gave way; earth it pushed up
+        level(x, z, h)
+    for first, y, kinds in TRUNK:
+        for k, kind in enumerate(kinds):
+            for z in range(first + 4 * k, first + 4 * k + 4):
+                for x in (3, 4):
+                    level(x, z, min(y - 1, slope(z) if z > 17 else y - 1))
+            b.thing("great_log", 3, y, first + 4 * k, "north", over=True, hangs=k > 0, kind=kind)
+    for x, z, size in ((2, 20, "large"), (5, 19, "large"), (6, 18, "medium"), (5, 21, "small"), (1, 19, "medium"), (6, 21, "small")):     # stones of the wall
+        b.set(x, b.floor(x, z, 12) + 1, z, "stone_rubble", {"size": size, "facing": HORIZONTAL[(x + z) % 4]})
+
+
+def strips(b: Wild, other: float | None) -> None:
+    """White cloth at breast height: this way up. One where one comes in, one where the way behind the trees leaves the landing, two further up."""
+    for y in (1, 2, 3):
+        b.set(8, y, 42, "bare_trunk[axis=y]")
+    b.set(8, 2, 43, "white_strip[facing=south]")
+    with b.flipped(other):
+        for x, z in ((8, 27), (21, 28), (21, 21)):
+            b.set(x, b.floor(x, z, 12) + 2, z, "white_strip[facing=south]")
+
+
+def growth(b: Wild, n: int) -> None:
+    """Thirty years: moss on what is level, fern in the corners, leaves where nobody sweeps."""
+    clear = {(17, 37), (9, 31), (18, 30), (19, 30), (10, 15), (16, 15), (19, 41), (20, 42), (19, 43), (17, 42)}
+    # And beside the length of the trunk that has the rope: one is to see it from the steps.
+    clear |= {(27 - x if n == 1 else x, z) for x in (2, 5, 6) for z in (20, 21, 22, 23)}
+    stone = {F + "shrine_stone", F + "dry_stone_wall", F + "flagstone_path"}
+    for z in range(b.d):
+        for x in range(b.w):
+            try:
+                y = b.floor(x, z, 11 if z > 11 else 9)
+            except ValueError:
+                continue
+            under, luck = b.get(x, y, z)[0], b.roll(x, z)
+            if not b.free(x, y + 1, z) or bumps(*b.get(x, y, z)[:2]) != WHOLE:
+                continue
+            clean = x == MIDDLE and 11 <= z <= 30     # somebody sweeps
+            if clean or 8 <= x <= 18 and z <= 10 or (x, z) == (21, 12):
+                continue
+            beside = sum(1 for dx, _, dz in DIR_VEC.values() if b.inside(x + dx, z + dz) and collides(b, x + dx, y + 1, z + dz))
+            if under in stone:
+                # Thick on both sides of what is swept, thin elsewhere.
+                much = .8 if 11 <= x <= 15 and 12 <= z <= 30 else .3
+                if luck < much:
+                    b.strew("leaf_litter" if luck < .6 * much else "moss_carpet_patch", x, z)
+                continue
+            if any((x + dx, z + dz) in clear for dx in (-1, 0, 1) for dz in (-1, 0, 1)):
+                luck, beside = .2 + luck * .16, 0   # low things only round the lanterns
+            if beside and luck < .5 or luck < .13:
+                b.strew("fern", x, z, variant=int(4 * b.roll(x, z, 2)))
+            elif luck < .26:
+                b.strew("leaf_litter", x, z)
+            elif luck < .36:
+                b.strew("moss_carpet_patch", x, z)
+            elif luck < .40 and z > 17:
+                b.strew("shrub", x, z)
+            elif luck < .43:
+                b.strew("twigs", x, z)
+            elif luck < (.56 if z > 17 else .47):
+                b.strew("weeds", x, z, variant=int(4 * b.roll(x, z, 3)))
+
+
+def collides(b, x, y, z) -> bool:
+    return bool(bumps(*b.get(x, y, z)[:2]))
+
+
+def build(n: int) -> Wild:
+    b = Wild(28, 44, 32, -1, dice=1207 + 31 * n)
+    other = 13.5 if n == 1 else None      # stump and storehouse change sides
+
+    b.ground(lambda x, z: ground_at(b, x, z), top=lambda x, z, y: "moss_ground" if waves(b.dice ^ 7, x, z, 6) > (.46 if z < 18 else .5) else "town_soil")
+    # The terrace, and the wall that holds it.
+    for x in range(28):
+        for y in range(6, 10):
+            if y > ground_at(b, x, 18) - 2:
+                b.set(x, y, 17, "dry_stone_wall")
+    # The way: flagstones before and under the gate, on the landing, over the terrace.
+    for z in [*range(39, 44), 30, 31, 32]:
+        for x in range(9, 18):
+            if 10 <= x <= 16 or b.roll(x, z) < .55:
+                b.lay(x, z, "flagstone_path")
+    for z in range(12, 18):
+        for x in range(11, 16):
+            if 12 <= x <= 14 or b.roll(x, z) < .6 or z == 17:
+                b.lay(x, z, "flagstone_path")
+    for x in range(11, 16):
+        b.set(x, 9, 17, "shrine_stone")
+    steps(b)
+    with b.flipped(other):
+        felled(b)
+        # A path up behind the trees comes out beside the storehouse.
+        for z in range(18, 41):
+            x = 25 if z < 29 else 24 if z < 31 else 22 if z < 33 else 20 if z < 35 else 19
+            for k in range(3 if z in (29, 31, 33, 35) else 1):
+                b.lay(x + k, z, "town_soil")
+        for x in (17, 18, 19):
+            b.lay(x, 40, "town_soil")
+        for x in (25, 26):
+            b.set(x, 9, 17, AIR)
+            b.set(x, 8, 17, "town_soil")
+
+    hall(b, n == 2)
+    with b.flipped(other):
+        storehouse(b)
+    inside(b, n)
+
+    # Gate and stones
+    b.thing("torii", 10, 1, 40, "south", make="red")
+    for x, z, y, facing, whole in ((10, 15, 10, "south", True), (16, 15, 10, "south", n != 2), (17, 37, 2, "south", True), (9, 31, 4, "east", n != 1), (18, 29, slope(29) + 1, "south", False)):
+        y = b.floor(x, z, 12) + 1
+        b.thing("stone_lantern", x, y, z, facing, over=not b.free(x, y, z), condition="whole" if whole else "broken")
+    b.set(18, b.floor(18, 29, 12) + 1, 29, AIR), b.set(18, b.floor(18, 29, 12) + 2, 29, AIR)
+    with b.flipped(None):
+        b.thing("stone_lantern", 18, b.floor(18, 30, 12) + 1, 30, "south", over=True, condition="broken")
+        y = b.floor(20, 30, 12) + 1
+        b.thing("stone_lantern_fallen", 19, y, 30, "south", over=True)
+
+    # The two great cedars of the image
+    b.great(3, 1, 37, bodies=3, crown=9, own=1, facing="south")
+    b.great(22, 1, 37, bodies=3, crown=9, own=2, facing="east")
+
+    # In front, near the eye: a tree that fell since, and what the frost broke off the lowest curb
+    b.thing("great_log", 23, 1, 42, "east", over=True, kind="mossy")
+    b.thing("stone_lantern_fallen", 19, 1, 41, "west", over=True)
+    for x, z, size in ((8, 39, "large"), (7, 40, "medium"), (18, 40, "medium"), (8, 41, "small"), (17, 39, "small")):
+        b.set(x, 1, z, "stone_rubble", {"size": size, "facing": HORIZONTAL[(x + z) % 4]})
+    b.thing("boulder", 5, b.floor(6, 34, 12) + 1, 33, "south", over=True, make="mossy")
+
+    # Four drums in a square: every night a fire in each
+    with b.flipped(None):
+        for x, z in ((8, 15), (18, 15), (7, 12), (19, 12)):
+            if n == 1 and x == 19:
+                x = 20
+            b.lay(x, z, "burnt_soil", 12)
+            for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                # Not beside the stump, whose roots lie as flat as it does.
+                if b.roll(x + dx, z + dz) < .6 and b.get(x + dx, 9, z + dz)[0] in (F + "town_soil", F + "moss_ground") and not any("great_stump" in b.get(x + dx + i, 10, z + dz)[0] for i in (-1, 1)):
+                    b.lay(x + dx, z + dz, "burnt_soil", 12)
+            y = b.floor(x, z, 12) + 1
+            b.set(x, y, z, "burnt_drum", {"facing": HORIZONTAL[int(4 * b.roll(x, z, 1))]})
+            out = 1 if x > MIDDLE else -1
+            for name, dx, dz in (("ash_cover", out, 0), ("ash_scorch_decal", 0, 1), ("ash_scorch_decal", 0, -1)):
+                b.strew(name, x + dx, z + dz, 12)
+    with b.flipped(other):
+        b.thing("ema_rack", 3, 10, 7, "south")
+        b.thing("ema_rack", 5, 10, 7, "south")
+        b.marker(6, 9, 10, (1, 2), .2)
+        # Chips of the two days' work
+        for x, z in ((6, 12), (6, 14), (5, 14), (6, 11), (2, 12)):
+            b.strew("twigs", x, z, 12)
+
+    b.find(11, 42, 1, "trash_bags", "sack", 10, "south", "at the foot: too heavy to carry up")
+    # Six pairs, toes outward
+    for x, thing in ((9, "sandals"), (10, "work_boots"), (11, "trainers"), (15, "sandals"), (16, "trainers"), (17, "work_boots")):
+        b.set(x, 10, 13, "left_behind", {"facing": "south", "thing": thing})
+
+    # Trees two thick, then young ones
+    with b.flipped(other):
+        for k, (x, z, high) in enumerate(((7, 25, 17), (21, 26, 18), (20, 19, 16), (7, 19, 16))):
+            b.pillar(x, z, b.floor(x, z, 12) + 1, high, own=20 + k)
+        for k, (x, z) in enumerate(((3, 2), (23, 11), (25, 9), (21, 22), (8, 32), (23, 30), (6, 31))):
+            assert b.tree(x, b.floor(x, z, 12) + 1, z, "cedar", 9, 17, own=40 + k), f"no room for the tree at {(x, z)}"
+    strips(b, other)
+    b.banks(but={(x, z) for x in range(9, 18) for z in range(b.d)})
+    growth(b, n)
+
+    return b
+
+
+# More looks at it, for whoever builds (--look; not images of the place).
+MORE = {
+    "air": {"yaw": -35, "pitch": 32, "cut": [[-3, -3, -3], [31, 40, 47]]},
+    "front": {"eye": (13.5, 12.6, 24), "look": (13, 14, 6), "fov": 75},
+    "steps": {"eye": (13.5, 5.6, 34), "look": (13, 11, 14), "fov": 75},
+    "terrace": {"eye": (24, 12, 16), "look": (8, 11, 6), "fov": 80},
+    "west": {"eye": (1.5, 12, 8), "look": (12, 13, 5), "fov": 80},
+    "bank": {"eye": (9.5, 6.6, 32.5), "look": (4, 8, 18), "fov": 80},
+    "hall_door": {"eye": (13.5, 13.6, 8.6), "look": (12.5, 12, 3), "fov": 90},
+    "hall_corner": {"eye": (16.6, 14, 7.6), "look": (10, 12, 3), "fov": 95},
+    "gate_up": {"eye": (13.5, 2.6, 46), "look": (13, 8, 20), "fov": 75},
+    "eaves": {"eye": (5.5, 11.6, 12.5), "look": (9, 16, 7), "fov": 70},
+    "eaves_back": {"eye": (4, 11.6, 0.5), "look": (10, 16, 3), "fov": 70},
+    "trunk": {"eye": (8.4, 9.4, 23.2), "look": (3.4, 8.2, 18.6), "fov": 70},
+    "trunk_top": {"eye": (7.5, 11.6, 16.5), "look": (4, 8, 20), "fov": 75},
+    "trunk_west": {"eye": (0.6, 10, 26), "look": (4, 8, 19), "fov": 80},
+    "store": {"eye": (19.5, 12.6, 12), "look": (24, 13, 5), "fov": 70},
+    "front_near": {"eye": (15.5, 11.6, 16.5), "look": (12.5, 14, 8), "fov": 75},
+    "stump": {"eye": (8.5, 11.6, 9.5), "look": (3, 9.5, 14), "fov": 75},
+    "store_in": {"eye": (22.6, 11.7, 4.6), "look": (25.5, 10.8, 4), "fov": 95},
+    "path": {"eye": (19.5, 4.2, 39), "look": (23, 6, 26), "fov": 75},
+    "wall": {"eye": (20.5, 9, 24), "look": (22, 9, 16), "fov": 75},
+    "corner": {"eye": (21.5, 11.6, 14.5), "look": (17, 15, 8), "fov": 80},
+    "down": {"eye": (13.5, 11.6, 17), "look": (13, 3, 44), "fov": 80},
+}

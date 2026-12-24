@@ -63,8 +63,8 @@ public final class WildBlocks {
     /** {@code broken}: one climbs and shoots through it. */
     public static final DeferredBlock<PropBlock> LATTICE_PANEL = WILD.prop("lattice_panel", Stuff.WOOD, MapColor.TERRACOTTA_BROWN, Look.PANE);
     public static final DeferredBlock<AxisBlock> HEAVY_TIMBER = WILD.add("heavy_timber", () -> new AxisBlock("heavy_timber", BlockSet.thing(Stuff.TIMBER, MapColor.PODZOL)));
-    /** Searched at cell [1, 1, 0]: its doors. */
-    public static final DeferredBlock<BigContainerBlock> HOKORA = WILD.bigContainer("hokora", 3, 4, 3, 4, Stuff.WOOD, MapColor.WOOD);
+    /** Searched at cell [1, 1, 0]: its doors. {@code variant}: which corner of its roof has gone, facing it the left or the right. */
+    public static final DeferredBlock<BigContainerBlock> HOKORA = WILD.bigContainer("hokora", 3, 4, 3, 4, Stuff.WOOD, MapColor.WOOD, Look.VARIANT2);
 
     // --- forest: old trees and what grows about them (7) ---
     public static final DeferredBlock<BigBlock> GREAT_TRUNK = WILD.big("great_trunk", 3, 4, 3, Stuff.TIMBER, MapColor.PODZOL, Look.GIANT);
@@ -76,21 +76,20 @@ public final class WildBlocks {
     public static final DeferredBlock<PlantBlock> FERN = WILD.plant("fern", false, Look.VARIANT);
     public static final DeferredBlock<BigBlock> GREAT_STUMP = WILD.big("great_stump", 3, 1, 3, Stuff.TIMBER, MapColor.PODZOL);
 
-    // --- things: what people left (3), all walked through ---
+    // --- things: what people left (4), all but the drum walked through ---
     public static final DeferredBlock<PropBlock> LEFT_BEHIND = WILD.loose("left_behind", false, Stuff.CLOTH, MapColor.NONE, Look.THING);
     /** Knotted round a post or a branch: this way up. */
     public static final DeferredBlock<PropBlock> WHITE_STRIP = WILD.loose("white_strip", false, Stuff.CLOTH, MapColor.NONE);
     public static final DeferredBlock<PropBlock> OFFERING_SET = WILD.loose("offering_set", false, Stuff.CERAMIC, MapColor.NONE, Look.OFFERING);
+    /** An oil drum somebody had a fire in. */
+    public static final DeferredBlock<PropBlock> BURNT_DRUM = WILD.prop("burnt_drum", Stuff.TIN, MapColor.TERRACOTTA_BROWN);
 
     // --- mast: pylons and their ropes (6) ---
     public static final DeferredBlock<BigBlock> PYLON_BASE = WILD.big("pylon_base", 7, 8, 7, Stuff.STEEL, MapColor.COLOR_BROWN);
     public static final DeferredBlock<BigBlock> PYLON_BODY = WILD.big("pylon_body", 3, 4, 3, Stuff.STEEL, MapColor.COLOR_BROWN);
     public static final DeferredBlock<BigBlock> PYLON_HEAD = WILD.big("pylon_head", 9, 5, 3, Stuff.STEEL, MapColor.COLOR_BROWN);
-    /**
-     * It runs along its facing, and rises towards the side it faces: {@code level} lies on the floor of its cell, {@code low}
-     * goes from there to the middle, {@code high} from the middle to the top, {@code full} all the way.
-     */
-    public static final DeferredBlock<PropBlock> STEEL_CABLE = WILD.loose("steel_cable", false, Stuff.LIGHT, MapColor.NONE, Look.RISE);
+    /** It says itself how it goes and where on a mast it begins. */
+    public static final DeferredBlock<RopeBlock> STEEL_CABLE = WILD.add("steel_cable", () -> new RopeBlock(BlockSet.thing(Stuff.LIGHT, MapColor.NONE).noCollission()));
     /** The mast leans away from its feet, which are at the front; the head half goes on behind it, 12 back and 8 up. */
     public static final DeferredBlock<BigBlock> PYLON_FALLEN_FOOT = WILD.big("pylon_fallen_foot", 9, 8, 12, Stuff.STEEL, MapColor.COLOR_BROWN);
     public static final DeferredBlock<BigBlock> PYLON_FALLEN_HEAD = WILD.big("pylon_fallen_head", 9, 8, 12, Stuff.STEEL, MapColor.COLOR_BROWN);
@@ -103,7 +102,8 @@ public final class WildBlocks {
     public static final DeferredBlock<BankBlock> BURNT_BANK = WILD.add("burnt_bank", () -> new BankBlock(bank(MapColor.TERRACOTTA_BLACK, SoundType.GRAVEL)));
 
     // --- village (1) ---
-    public static final DeferredBlock<BigBlock> WOODEN_FOOTBRIDGE = WILD.big("wooden_footbridge", 3, 3, 7, Stuff.TIMBER, MapColor.WOOD);
+    /** {@code variant}: which boards are gone. Where one is, it is open to what falls or is shot; a gap is too narrow for anybody. */
+    public static final DeferredBlock<BigBlock> WOODEN_FOOTBRIDGE = WILD.big("wooden_footbridge", 3, 3, 7, Stuff.TIMBER, MapColor.WOOD, Look.VARIANT2);
 
     /** Earth, but no block's worth of it: whatever measures the land sees the ground under it. */
     private static BlockBehaviour.Properties bank(MapColor color, SoundType sound) {

@@ -92,7 +92,7 @@ public record Look<T extends Comparable<T>>(Property<T> property, T usual, boole
 
     /** The stone figures by the way: how each is dressed, or what became of it. */
     public enum Figure implements Named {
-        BIB, CAP, HEADLESS, MOSS, NEW_BIB, FIELD_GOD
+        BIB, CAP, HEADLESS, MOSS, NEW_BIB, FIELD_GOD, RIVER_STONE
     }
 
     /** How far it still is to the shrine. */
@@ -126,11 +126,6 @@ public record Look<T extends Comparable<T>>(Property<T> property, T usual, boole
         CUP, FLOWERS, TANGERINES, CUCUMBER, LUNCH
     }
 
-    /** How a rope goes through its block, towards the side it faces: along its floor, from there to its middle, from its middle to its top, from its floor to its top. */
-    public enum Rise implements Named {
-        LEVEL, LOW, HIGH, FULL
-    }
-
     public static final Look<Condition> WINDOW = condition(Condition.WHOLE, Condition.WHOLE, Condition.BROKEN, Condition.BOARDED);
     public static final Look<Condition> PANE = condition(Condition.WHOLE, Condition.WHOLE, Condition.BROKEN);
     public static final Look<Condition> SHELF = condition(Condition.STOCKED, Condition.EMPTY, Condition.STOCKED);
@@ -156,6 +151,8 @@ public record Look<T extends Comparable<T>>(Property<T> property, T usual, boole
     public static final Look<Integer> TEXT = new Look<>(IntegerProperty.create("text", 0, 2), 0, false);
 
     // In the open country (WildBlocks).
+    /** Two of a kind. */
+    public static final Look<Integer> VARIANT2 = new Look<>(IntegerProperty.create("variant", 0, 1), 0, true);
     public static final Look<Cover> COVER = kind("make", Cover.GREY);
     public static final Look<Gate> GATE = kind("make", Gate.RED);
     public static final Look<Figure> FIGURE = kind("figure", Figure.BIB);
@@ -167,7 +164,6 @@ public record Look<T extends Comparable<T>>(Property<T> property, T usual, boole
     public static final Look<RootRun> ROOT_RUN = kind("run", RootRun.STRAIGHT);
     public static final Look<Thing> THING = kind("thing", Thing.SANDALS);
     public static final Look<Offering> OFFERING = kind("kind", Offering.CUP);
-    public static final Look<Rise> RISE = kind("rise", Rise.LEVEL);
 
     /** One of all those there are of a sort, {@code usual} when it is put down. */
     private static <T extends Enum<T> & StringRepresentable> Look<T> kind(String property, T usual) {

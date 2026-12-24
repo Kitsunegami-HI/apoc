@@ -109,9 +109,10 @@ class Kit:
         self.show(full, *[(full, x, y, 0) for x in range(4 if 'x' in s.along else 1) for y in range(3 if 'y' in s.along else 1)])
 
     def big(self, id: str, size: tuple[int, int, int], s: Solid, model: Callable[[int], str] | None = None, states: dict[str, Solid] | None = None,
-            shape: list | None = None, hollow: bool = False, texture: str | None = None) -> None:
+            shape: list | dict | None = None, hollow: bool = False, texture: str | None = None) -> None:
         """A thing of several blocks (wide, high, deep), front to the north: a model a cell, {@code id/part_n} unless said,
         part = x + wide * (y + high * z). {@code states}: other looks by state, their models under id_value/.
+        {@code shape}: one body for all looks, but for those that have another by state, as in {@link #shape}.
         {@code hollow}: only the cells with a face or a box of the shape in them, each with its mirror image, are there; in the
         others stands what likes (a road under a gate). All looks have the same cells, and each keeps its number in the whole box.
         {@code texture}: the sheet's name, where it is not the id and all looks and other things are on one: bake them first
@@ -130,7 +131,7 @@ class Kit:
         if hollow:
             if shape is None:
                 raise ValueError(f'{id}: a hollow thing needs its shape')
-            has = {c for cells in made.values() for c in cells} | {c for b in shape for c in there if all(16 * c[i] < b[i + 3] and b[i] < 16 * c[i] + 16 for i in range(3))}
+            has = {c for cells in made.values() for c in cells} | {c for b in (sum(shape.values(), []) if isinstance(shape, dict) else shape) for c in there if all(16 * c[i] < b[i + 3] and b[i] < 16 * c[i] + 16 for i in range(3))}
             there = [c for c in there if c in has or (w - 1 - c[0], *c[1:]) in has]
         if shape is not None:
             self.shape(id, shape, *((size, [index(*c) for c in there]) if len(there) < w * h * d else ()))
