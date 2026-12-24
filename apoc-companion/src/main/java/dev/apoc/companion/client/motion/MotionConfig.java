@@ -14,6 +14,9 @@ public final class MotionConfig {
     private static final ModConfigSpec.BooleanValue CHEST = BUILDER
             .comment("Allow a small pitch of the chest panel when she has no chest armour or rig.")
             .define("chest", true);
+    private static final ModConfigSpec.BooleanValue WETNESS = BUILDER
+            .comment("Show wet colours, drops and retained water on companions.")
+            .define("wetness", true);
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private MotionConfig() {}
@@ -24,6 +27,10 @@ public final class MotionConfig {
 
     static double fade(double distance, int range) {
         return Math.clamp((range - distance) / (range * 0.4), 0, 1);
+    }
+
+    public static boolean wetness() {
+        return SPEC.isLoaded() && WETNESS.get();
     }
 
     public static boolean chest() {

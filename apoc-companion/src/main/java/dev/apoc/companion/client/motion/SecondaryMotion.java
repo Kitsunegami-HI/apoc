@@ -4,6 +4,7 @@ import dev.apoc.companion.client.motion.MotionProfile.Contact;
 import dev.apoc.companion.client.motion.MotionProfile.Joint;
 import dev.apoc.companion.client.motion.MotionProfile.Kind;
 import dev.apoc.companion.client.ragdoll.RigFrames;
+import dev.apoc.companion.client.wet.Wetness;
 import dev.apoc.companion.geo.cache.object.GeoBone;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -91,6 +92,11 @@ public final class SecondaryMotion {
     /** Call once the rig has been posed from scratch. Repeated draws at the same game time just replay the offset. */
     public void apply(MotionProfile next, double seconds, double x, double y, double z, float bodyYaw,
                       double weight, boolean water, boolean helmet, boolean chestGear) {
+        apply(next, seconds, x, y, z, bodyYaw, weight, water, helmet, chestGear, null);
+    }
+
+    public void apply(MotionProfile next, double seconds, double x, double y, double z, float bodyYaw,
+                      double weight, boolean water, boolean helmet, boolean chestGear, @javax.annotation.Nullable Wetness wet) {
         if (weight <= 0 || next == MotionProfile.OFF) {
             reset();
             return;
@@ -127,8 +133,17 @@ public final class SecondaryMotion {
                 if (s.other != null) s.other.ready = false;
                 continue;
             }
-            s.primary.advance(restart, elapsed, steps, remainder, water);
-            if (s.other != null) s.other.advance(restart, elapsed, steps, remainder, water);
+            double load = 0;
+            if (wet != null) {
+                int band = Wetness.band(f.bone.getPivotY() + (float) s.joint.y() / 2);
+                load = switch (s.joint.kind()) {
+                    case TAIL, HAIR, EAR -> wet.at(Wetness.Material.FUR, band);
+                    case CLOTH -> wet.at(Wetness.Material.FABRIC, band);
+                    default -> 0;
+                };
+            }
+            s.primary.advance(restart, elapsed, steps, remainder, water, load);
+            if (s.other != null) s.other.advance(restart, elapsed, steps, remainder, water, load);
             s.write(remainder / STEP, weight);
             f.corrected = true;
             f.sample(feet, yaw);
@@ -153,7 +168,7 @@ public final class SecondaryMotion {
             omega = 2 * Math.PI * joint.hz();
         }
 
-        void advance(boolean restart, double elapsed, int steps, double rest, boolean water) {
+        void advance(boolean restart, double elapsed, int steps, double rest, boolean water, double load) {
             frame.turn.transform(lever, target).add(frame.pivot);
             if (restart || !ready) {
                 lastTarget.set(target);
@@ -166,10 +181,10 @@ public final class SecondaryMotion {
                 return;
             }
             if (elapsed == 0) return;
-            double damping = 2 * omega * (joint.damping() + (water ? 0.45 : 0));
-            double inertia = joint.inertia() * (water ? 0.52 : 1);
+            double damping = 2 * omega * (joint.damping() + load * .28 + (water ? 0.45 : 0));
+            double inertia = joint.inertia() * (1 - load * .34) * (water ? 0.52 : 1);
             double k = omega * omega;
-            double trail = joint.trail() * lever.length() * (water ? .45 : 1);
+            double trail = joint.trail() * lever.length() * (1 - .58 * load) * (water ? .45 : 1);
             double drag = 1 / (1 + STEP * damping + STEP * STEP * k);
             for (int i = steps - 1; i >= 0; i--) {
                 // Resample the segment at fixed instants even if the render rate changes between draws.
@@ -183,7 +198,7 @@ public final class SecondaryMotion {
                 // A speed-dependent equilibrium keeps loose ends streaming at steady speed.
                 // Saturate at five blocks per second so fast turns cannot grow the force without bound.
                 if (trail > 0) velocity.fma(-STEP * k * trail / Math.max(5 * UNITS, speed.length()), speed);
-                velocity.y -= STEP * k * joint.sag() * (water ? 0.35 : 1);
+                velocity.y -= STEP * k * (joint.sag() + load * radius * .33) * (water ? 0.35 : 1);
                 velocity.mul(drag);
                 offset.fma(STEP, velocity);
                 if (radius > 0 && offset.lengthSquared() > radius * radius) {

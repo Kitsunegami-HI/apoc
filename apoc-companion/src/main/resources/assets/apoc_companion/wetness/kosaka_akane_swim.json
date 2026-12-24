@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "response": "fox",
+  "fur": "e2aa94",
+  "fabric": "d18b9b",
+  "shine": "ffe1ac",
+  "tailWidth": 0.8,
+  "skin": {"UpperBody": [0, 1, 2, 3, 4, 5, 6, 7, 8], "Arm": [0, 1], "RightArm": [0, 1, 2], "RightForeArm": [0, 1, 2, 3], "RightHand": [0, 1], "LeftArm": [0, 1, 2], "LeftForeArm": [0, 1, 2, 3], "LeftHand": [0, 1], "AllHead": [0], "DownBody": [0, 2, 4], "RightLeg": [0, 1, 2], "RightLowerLeg": [0, 1], "RightFoot": [0, 1, 2], "LeftLeg": [0, 1, 2], "LeftLowerLeg": [0, 1], "LeftFoot": [0, 1, 2], "ChestFront": [0]}
+}

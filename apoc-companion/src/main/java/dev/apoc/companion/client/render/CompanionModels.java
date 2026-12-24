@@ -9,6 +9,7 @@ import dev.apoc.companion.character.Persona;
 import dev.apoc.companion.client.anim.Clip;
 import dev.apoc.companion.client.motion.MotionProfile;
 import dev.apoc.companion.client.ragdoll.RagdollSetup;
+import dev.apoc.companion.client.wet.WetProfile;
 import dev.apoc.companion.geo.GeoJson;
 import dev.apoc.companion.ragdoll.RagdollConfig;
 import dev.apoc.companion.ragdoll.Skeleton;
@@ -35,7 +36,7 @@ public final class CompanionModels extends SimplePreparableReloadListener<Map<Re
     private static volatile Map<ResourceLocation, Loaded> loaded = Map.of();
 
     /** A model's rig, its clips by name, and its ragdoll (null if its data would not load: she lies as her clips have her). */
-    public record Loaded(Rig rig, Map<String, Clip> clips, @Nullable RagdollSetup ragdoll, MotionProfile motion) {}
+    public record Loaded(Rig rig, Map<String, Clip> clips, @Nullable RagdollSetup ragdoll, MotionProfile motion, @Nullable WetProfile wet) {}
 
     /** The model {@code model} ({@link Outfit#model(ResourceLocation)}), if it was read. */
     public static @Nullable Loaded of(ResourceLocation model) {
@@ -68,12 +69,22 @@ public final class CompanionModels extends SimplePreparableReloadListener<Map<Re
             try {
                 Rig rig = new Rig(GeoJson.bake(read(resources, file)));
                 Map<String, Clip> clips = resources.getResource(animations).isPresent() ? Clip.read(read(resources, animations)) : Map.of();
-                out.put(model, new Loaded(rig, clips, ragdoll(resources, model, rig), motion(resources, model, rig)));
+                out.put(model, new Loaded(rig, clips, ragdoll(resources, model, rig), motion(resources, model, rig), wet(resources, model, rig)));
             } catch (Exception e) {
                 LOGGER.error("Could not load the companion model {}", model, e);
             }
         }
         return out;
+    }
+
+    private static @Nullable WetProfile wet(ResourceManager resources, ResourceLocation model, Rig rig) {
+        ResourceLocation file = model.withPath("wetness/" + model.getPath() + ".json");
+        try {
+            if (resources.getResource(file).isPresent()) return WetProfile.read(rig, read(resources, file));
+        } catch (Exception e) {
+            LOGGER.warn("Ignoring invalid wetness profile {}", file, e);
+        }
+        return null;
     }
 
     private static MotionProfile motion(ResourceManager resources, ResourceLocation model, Rig rig) {

@@ -1,0 +1,95 @@
+package dev.apoc.companion.client.wet;
+
+import dev.apoc.companion.ApocCompanion;
+import dev.apoc.companion.CompanionEntity;
+import dev.apoc.companion.client.motion.MotionConfig;
+import java.util.Map;
+import java.util.WeakHashMap;
+import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.ParticleStatus;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.NeoForgeMod;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import org.joml.Vector3f;
+
+@EventBusSubscriber(modid = ApocCompanion.MODID, value = Dist.CLIENT)
+public final class WetWorld {
+    private static final Map<CompanionEntity, WetWorld> TRACKED = new WeakHashMap<>();
+    public final Wetness state = new Wetness();
+    private final Vector3f[] tips = new Vector3f[4];
+    private final int[] sampled = new int[4];
+    private boolean warm;
+
+    private WetWorld() {}
+
+    public static @Nullable WetWorld of(CompanionEntity her) {
+        return TRACKED.get(her);
+    }
+
+    /** Render samples give the next tick a world position relative to the feet. Never emit per render pass. */
+    public void tip(int i, int tick, Vector3f pos) {
+        tips[i] = pos;
+        sampled[i] = tick;
+    }
+
+    @SubscribeEvent
+    static void tick(EntityTickEvent.Post event) {
+        if (!(event.getEntity() instanceof CompanionEntity her) || !her.level().isClientSide()) return;
+        if (!MotionConfig.wetness() || her.isRemoved()) {
+            TRACKED.remove(her);
+            return;
+        }
+        var level = her.level();
+        boolean rain = level.isRainingAt(BlockPos.containing(her.getEyePosition()));
+        double water = her.getFluidTypeHeight(NeoForgeMod.WATER_TYPE.value());
+        if (her.isUnderWater() || her.isInWater() && !her.onGround() && water >= .72) water = 2;
+        WetWorld w = TRACKED.get(her);
+        if (w == null) {
+            if (!rain && water <= 0) return;
+            w = new WetWorld();
+            TRACKED.put(her, w);
+        }
+        if (her.tickCount % 20 == 0) w.warm = nearFire(her);
+        w.state.tick(water, rain, w.warm);
+        if (!w.state.active()) TRACKED.remove(her);
+        else if (water < .3 && !her.isInvisible() && her.distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) < 24 * 24)
+            w.drip(her);
+    }
+
+    private static boolean nearFire(CompanionEntity her) {
+        var feet = her.blockPosition();
+        for (var p : BlockPos.betweenClosed(feet.offset(-3, -1, -3), feet.offset(3, 1, 3))) {
+            if (CampfireBlock.isLitCampfire(her.level().getBlockState(p))) return true;
+        }
+        return false;
+    }
+
+    private void drip(CompanionEntity her) {
+        int shore = state.shoreTicks();
+        boolean shake = shore >= 6 && shore <= 24 && !her.downed() && !her.limp();
+        Minecraft mc = Minecraft.getInstance();
+        ParticleStatus particles = mc.options.particles().get();
+        if (particles == ParticleStatus.MINIMAL) return;
+        int interval = (shake ? 2 : shore < 100 ? 4 : 15) * (particles == ParticleStatus.DECREASED ? 2 : 1);
+        if ((her.tickCount + her.getId()) % interval != 0) return;
+        int i = Math.floorMod((her.tickCount + her.getId()) / interval, tips.length);
+        Vector3f tip = tips[i];
+        if (tip == null || Math.abs(her.tickCount - sampled[i]) > 2 || state.beads(Wetness.band(tip.y * 32)) < .16F) return;
+        var random = her.level().random;
+        boolean spray = shake && i != 2;
+        var droplet = mc.particleEngine.createParticle(spray ? ParticleTypes.SPLASH : ParticleTypes.FALLING_WATER,
+                her.getX() + tip.x, her.getY() + tip.y, her.getZ() + tip.z,
+                0, 0, 0);
+        if (droplet != null) {
+            droplet.scale(.38F);
+            droplet.setColor(.66F, .87F, 1);
+            if (spray) droplet.setParticleSpeed((random.nextFloat() - .5) * .17, .08, (random.nextFloat() - .5) * .17);
+        }
+    }
+}
