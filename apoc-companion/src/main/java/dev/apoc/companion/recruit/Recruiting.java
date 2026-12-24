@@ -30,21 +30,8 @@ import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 
 /**
- * Taking a companion on, in the way her data says ({@link Recruitment}; design doc: companions, 入队). Asked ({@link #enlist};
- * the lead, 2026-12-20): one waiting aboard the ark ({@link Candidates}) joins the player who talks to her and asks, as the
- * checks below let him, with nothing to pay. Hired, as 千两:
- *
- * <p>Taking 千两 on (design doc: the trader, and companions; the lead, 2026-12-18): a player at her stall pays her price
- * ({@code [recruit] price} of the server config, 30,000 by default) and she joins him. The server checks, in order: she keeps shop and is
- * nobody's; he has no 千两 of his own yet ({@link Hires}: one each; the one he has counts whether she is well, waiting to be
- * rescued, in the infirmary or resting); he is near her; his squad has a place for her (raid's cap counts players and
- * their companions); he can pay. Then the lib's {@link PlayerActionEvent} (others may refuse it), and the wallet. Refused,
- * nothing is taken and he is told why.
- *
- * <p>Taken on ({@link #join}), she is his: she leaves her shop (and the stall's mark, so it leaves her when it moves),
- * changes into her field clothes, takes her apron's lining off, keeps the gun in her hands as it is, and carries a small
- * kit in a daypack: two magazines' worth of rounds for that gun and the basic medicine she kept shop with. The stall goes
- * on as ever (the lead, 2026-12-19: 千两屋照常刷新): wherever it moves it brings a 千两 keeping shop, for whoever has none.
+ * Recruitment is scoped to a player and a character. The public representative (including
+ * the trader) stays available for other players. Only a new hire receives the starter kit.
  */
 public final class Recruiting {
     private static final Logger LOG = LogUtils.getLogger();
@@ -57,7 +44,7 @@ public final class Recruiting {
 
     /** How it went: a translation key under {@code apoc_companion.recruit.}; {@link #HIRED} alone went through. */
     public enum Outcome {
-        HIRED, NOT_FOR_HIRE, HAS_ONE, FAR, SQUAD_FULL, POOR, REFUSED;
+        HIRED, NOT_FOR_HIRE, HAS_ONE, FAR, SQUAD_FULL, POOR, REFUSED, NO_SPACE;
 
         public String key() {
             return "apoc_companion.recruit." + name().toLowerCase(java.util.Locale.ROOT);
@@ -139,36 +126,61 @@ public final class Recruiting {
      * nobody refuses ({@link PlayerActionEvent}), she joins him, glad of it.
      */
     public static Outcome enlist(ServerPlayer player, CompanionEntity her) {
-        Outcome no = checkAsk(player, her);
+        return recruit(player, her, false);
+    }
+
+    public static Outcome hire(ServerPlayer player, CompanionEntity her) {
+        return recruit(player, her, true);
+    }
+
+    private static Outcome recruit(ServerPlayer player, CompanionEntity post, boolean paid) {
+        Outcome no = paid ? check(player, post) : checkAsk(player, post);
         if (no != null) return no;
         PlayerActionEvent action = PlayerActionEvent.check(player, ACTION);
         if (action.isCanceled()) {
             if (action.reason() != null) player.displayClientMessage(action.reason(), true);
             return Outcome.REFUSED;
         }
-        join(her, player.getUUID());
-        her.act("act_greet", 30);
-        her.say(dev.apoc.companion.Lines.RECRUITED);
-        LOG.info("{} asked {} ({}, {}) along", player.getGameProfile().getName(), her.getDisplayName().getString(), who(her), her.getUUID());
+        no = paid ? check(player, post) : checkAsk(player, post);
+        if (no != null) return no;
+        return createFollower(player, post, paid ? price() : 0);
+    }
+
+    /** Operator grant: bypass price and proximity, but never steal an owned entity or consume a public post. */
+    public static Outcome grant(ServerPlayer player, CompanionEntity source) {
+        if (!source.isAlive() || source.getOwnerUUID() != null || source.downed()) return Outcome.NOT_FOR_HIRE;
+        if (Hires.of(player.server).has(player.getUUID(), who(source))) return Outcome.HAS_ONE;
+        if (source.candidate() || source.keepsShop()) return createFollower(player, source, 0);
+        join(source, player.getUUID());
         return Outcome.HIRED;
     }
 
-    /** {@code player} takes {@code her} on for her price, if {@link #check} lets him, nobody refuses, and the wallet pays. */
-    public static Outcome hire(ServerPlayer player, CompanionEntity her) {
-        Outcome no = check(player, her);
-        if (no != null) return no;
-        PlayerActionEvent action = PlayerActionEvent.check(player, ACTION);
-        if (action.isCanceled()) {
-            if (action.reason() != null) player.displayClientMessage(action.reason(), true);
-            return Outcome.REFUSED;
+    private static Outcome createFollower(ServerPlayer player, CompanionEntity post, long fee) {
+        CompanionEntity her = ApocCompanion.COMPANION.get().create(player.serverLevel());
+        if (her == null || !Arrival.place(player, her)) return Outcome.NO_SPACE;
+        her.setCharacter(post.character());
+        her.setCustomName(post.getCustomName());
+        her.setItemSlot(EquipmentSlot.MAINHAND, ShopGear.gun());
+        Firearm gun = her.firearm();
+        if (gun != null) gun.load(her);
+        UUID owner = player.getUUID();
+        prepare(her, owner);
+        if (!player.serverLevel().addFreshEntity(her)) return Outcome.REFUSED;
+        // Never charge for a rejected spawn. A failed payment discards the kit without drops.
+        Hires hires = Hires.of(player.server);
+        if (hires.has(owner, who(her))) {
+            her.discard();
+            return Outcome.HAS_ONE;
         }
-        long price = price();
-        if (price > 0 && !Wallet.get().withdraw(player.getUUID(), price, ACTION)) return Outcome.POOR;
-        join(her, player.getUUID());
-        // The money in her hand: 见钱眼开 (coins in her eyes), then glad to be along.
-        her.act("act_greedy", 35);
-        her.say(dev.apoc.companion.Lines.RECRUITED);
-        LOG.info("{} took on {} ({}) for {}", player.getGameProfile().getName(), her.getDisplayName().getString(), her.getUUID(), price);
+        if (fee > 0 && !Wallet.get().withdraw(owner, fee, ACTION)) {
+            her.discard();
+            return Outcome.POOR;
+        }
+        Roster.markNew(her);
+        hires.note(her.getUUID(), owner, who(her));
+        her.act(post.keepsShop() ? "act_greedy" : "act_greet", post.keepsShop() ? 35 : 30);
+        her.say(Lines.RECRUITED);
+        LOG.info("{} recruited {} ({}) for {}", player.getGameProfile().getName(), who(her), her.getUUID(), fee);
         return Outcome.HIRED;
     }
 
@@ -178,6 +190,15 @@ public final class Recruiting {
      * taken on, as who she is.
      */
     public static void join(CompanionEntity her, UUID owner) {
+        prepare(her, owner);
+        MinecraftServer server = her.getServer();
+        if (server != null) {
+            Roster.markNew(her);
+            Hires.of(server).note(her.getUUID(), owner, who(her));
+        }
+    }
+
+    private static void prepare(CompanionEntity her, UUID owner) {
         her.setOwnerUUID(owner);
         her.leaveShop();
         her.setCandidate(false);
@@ -185,8 +206,6 @@ public final class Recruiting {
         if (her.getItemBySlot(EquipmentSlot.CHEST).is(ApocCompanion.SHOP_LINING.get())) her.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
         her.getNavigation().stop();
         kit(her);
-        MinecraftServer server = her.getServer();
-        if (server != null) Hires.of(server).note(her.getUUID(), owner, who(her));
     }
 
     /**

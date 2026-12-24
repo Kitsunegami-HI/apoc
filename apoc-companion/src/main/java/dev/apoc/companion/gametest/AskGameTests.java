@@ -24,7 +24,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The characters who join when asked ({@link Recruitment#ASK}; design doc: companions, 入队; the lead, 2026-12-20): each
- * stands, once, a few blocks from where players come aboard while nobody has her ({@link Candidates}); a player who talks
+ * stands, once, a few blocks from where players come aboard for everyone ({@link Candidates}); a player who talks
  * to her has her screen, and asked, she joins him with nothing to pay, as the checks every way of taking one on makes let
  * her ({@link Recruiting#enlist}). In mobs' arena (17 × 4 × 17 of air), its middle standing in for the ark's arrivals;
  * apoc-raid's squads stood in for ({@link TestSquads}). Who has taken whom on is the world's, kept from run to run: each
@@ -63,10 +63,14 @@ public final class AskGameTests {
             h.assertTrue(screen.ask() && screen.stillValid(player), "her screen does not ask her along");
             Recruiting.Outcome asked = Recruiting.enlist(player, her);
             h.assertTrue(asked == Recruiting.Outcome.HIRED, "asked, she did not join: " + asked);
+            CompanionEntity post = her;
+            her = RecruitGameTests.follower(player);
+            h.assertTrue(her != post && post.candidate() && post.getOwnerUUID() == null, "the shared post was consumed");
             h.assertTrue(player.getUUID().equals(her.getOwnerUUID()) && !her.candidate() && !her.hasRestriction(), "she is not his, free to follow");
             h.assertTrue(her.outfit() == Outfit.FIELD, "she joined in her everyday clothes");
             h.assertTrue(Hires.of(h.getLevel().getServer()).has(player.getUUID(), "kotoba"), "the world does not have her as his kotoba");
-            h.assertTrue(!screen.stillValid(player), "her screen stays open once she is his");
+            h.assertTrue(screen.stillValid(player) && Recruiting.enlist(player, post) == Recruiting.Outcome.HAS_ONE,
+                    "a stale click could grant another copy");
             h.assertTrue(Recruiting.enlist(player, her) == Recruiting.Outcome.NOT_FOR_HIRE, "she was asked again once his");
             CompanionEntity another = candidate(h, "kotoba", 5.5, 8.5);
             h.assertTrue(Recruiting.checkAsk(player, another) == Recruiting.Outcome.HAS_ONE, "a second kotoba may join him");
@@ -103,11 +107,10 @@ public final class AskGameTests {
 
     /**
      * About the arrivals point, each who joins when asked stands once: none on it, nor close to another, nor in the way
-     * through a door; all in their everyday clothes; looked over again, nobody more. Taken on, no other stands in her place; gone for good (the world
-     * forgets her), she stands again.
+     * through a door; all in their everyday clothes; looked over again, nobody more. Only a missing representative is replaced.
      */
     @GameTest(template = ARENA, batch = "ask_stand")
-    public static void eachStandsOnceWhileNobodyHasHer(GameTestHelper h) {
+    public static void eachStandsOnceForEveryone(GameTestHelper h) {
         RecruitGameTests.noHires(h);
         BlockPos at = h.absolutePos(new BlockPos(8, 1, 8));
         // A door 3 blocks west of the point, where one would stand first were it not there.
@@ -137,7 +140,10 @@ public final class AskGameTests {
             CompanionEntity kotoba = stood.stream().filter(c -> c.character().getPath().equals("kotoba")).findFirst().orElseThrow();
             h.assertTrue(Recruiting.enlist(player, kotoba) == Recruiting.Outcome.HIRED, "kotoba did not join");
             h.assertTrue(Candidates.stand(h.getLevel(), at).isEmpty(), "another stood in kotoba's place while she is his");
-            Hires.of(h.getLevel().getServer()).forget(kotoba.getUUID());
+            h.assertTrue(kotoba.isAlive() && kotoba.getOwnerUUID() == null, "recruitment removed the public candidate");
+            CompanionEntity duplicate = candidate(h, "kotoba", 9.5, 9.5);
+            h.assertTrue(Candidates.stand(h.getLevel(), at).isEmpty() && (duplicate.isRemoved() != kotoba.isRemoved()), "duplicate public posts");
+            if (!duplicate.isRemoved()) duplicate.discard();
             kotoba.discard();
             List<CompanionEntity> again = Candidates.stand(h.getLevel(), at);
             h.assertTrue(again.size() == 1 && again.get(0).character().getPath().equals("kotoba"), "kotoba did not stand again: " + again.size());

@@ -22,7 +22,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * <ul>
  *   <li>{@code /apoc_companion shopkeeper}: 千两 opens shop where the one who runs it stands;</li>
  *   <li>{@code /apoc_companion recruit <companion> <player>}: she becomes that player's companion as if he had paid her
- *   price, wherever either is, whatever his squad and money (and someone else's she is no longer);</li>
+ *   price, without taking a public post or another player's companion;</li>
  *   <li>{@code /apoc_companion hires}: who has taken on whom, and how each is (well, waiting to be rescued, in the infirmary, resting).</li>
  * </ul>
  */
@@ -53,8 +53,11 @@ public final class CompanionCommands {
                                 c.getSource().sendFailure(Component.translatable("commands.apoc_companion.recruit.not_companion", target.getDisplayName()));
                                 return 0;
                             }
-                            if (her.getOwnerUUID() != null) Hires.of(player.server).forget(her.getUUID());
-                            Recruiting.join(her, player.getUUID());
+                            Recruiting.Outcome result = Recruiting.grant(player, her);
+                            if (!result.ok()) {
+                                c.getSource().sendFailure(Recruiting.told(result, player));
+                                return 0;
+                            }
                             c.getSource().sendSuccess(() -> Component.translatable("commands.apoc_companion.recruit", her.getDisplayName(), player.getDisplayName()), true);
                             return 1;
                         }))))

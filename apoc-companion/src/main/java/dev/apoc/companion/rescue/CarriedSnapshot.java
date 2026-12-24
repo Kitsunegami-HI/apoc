@@ -87,13 +87,16 @@ public final class CarriedSnapshot {
         data.remove(KEY);
         if (!copy.hasUUID("companion")) return null;
         UUID id = copy.getUUID("companion");
-        if (Hires.of(player.server).of(id).isEmpty() || Whereabouts.find(player.server, id) != null) return null;
+        Hires hires = Hires.of(player.server);
+        Hires.Hire hire = hires.of(id).orElse(null);
+        if (hire == null || hires.parked(id) || Whereabouts.find(player.server, id) != null) return null;
         ServerLevel level = player.serverLevel();
         Entity made = EntityType.loadEntityRecursive(copy.getCompound("entity"), level, e -> {
             e.moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), 0);
             return e;
         });
-        if (!(made instanceof CompanionEntity her) || !level.addFreshEntity(her)) return null;
+        if (!(made instanceof CompanionEntity her) || !id.equals(her.getUUID()) || !hire.owner().equals(her.getOwnerUUID())
+                || !level.addFreshEntity(her)) return null;
         return her;
     }
 }

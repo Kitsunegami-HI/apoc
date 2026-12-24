@@ -59,8 +59,8 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 
 /**
- * The companion. 千两 keeps shop at her stall ({@link #openShop}) until a player takes her on ({@link Recruiting}); from
- * then on she is his ({@link OwnableEntity}), one of his squad: its brain gives her a job ({@link SquadBrains}) and her
+ * The companion. The trader keeps shop at her stall ({@link #openShop}). A recruited companion
+ * ({@link Recruiting}) belongs to one player ({@link OwnableEntity}), one of his squad: its brain gives her a job ({@link SquadBrains}) and her
  * body does it ({@link Body}): her place as they follow him, his orders, someone to help up. She fires as his rule of
  * engagement lets her ({@link FireControl}), reflexes first ({@link ReflexGoal}), and treats herself, all from what she
  * carries ({@link Carried}). Who she is, her character, is data ({@link Persona}); what she says shows as subtitles to
@@ -870,6 +870,11 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         }
         super.tick();
         if (!level().isClientSide()) {
+            if (candidate && getOwnerUUID() == null && hasRestriction()
+                    && !blockPosition().closerThan(getRestrictCenter(), dev.apoc.companion.recruit.Candidates.REACH + 1)) {
+                dev.apoc.companion.recruit.Candidates.returnToPost(this);
+                if (isRemoved()) return;
+            }
             meals.tick();
             entityData.set(OUT_COLD, ApocServices.get(MedicalApi.KEY).isOut(this));
             if (talking() && level().getGameTime() >= talkingUntil) entityData.set(TALKING, false);
@@ -1016,7 +1021,10 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         UUID owner = getOwnerUUID();
         if (owner != null) tag.putUUID("owner", owner);
         tag.putString("character", character.toString());
-        if (candidate) tag.putBoolean("candidate", true);
+        if (candidate) {
+            tag.putBoolean("candidate", true);
+            if (hasRestriction()) tag.putLong("candidate_at", getRestrictCenter().asLong());
+        }
         net.minecraft.nbt.ListTag carried = new net.minecraft.nbt.ListTag();
         for (ItemStack s : supplies) if (!s.isEmpty()) carried.add(s.save(registryAccess()));
         tag.put("supplies", carried);
@@ -1038,7 +1046,10 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         net.minecraft.resources.ResourceLocation who = tag.contains("character") ? net.minecraft.resources.ResourceLocation.tryParse(tag.getString("character")) : null;
         setCharacter(who != null ? who : Persona.SENRYOU);
         candidate = tag.getBoolean("candidate");
-        if (candidate) restrictTo(blockPosition(), dev.apoc.companion.recruit.Candidates.REACH);
+        if (candidate) {
+            net.minecraft.core.BlockPos home = tag.contains("candidate_at") ? net.minecraft.core.BlockPos.of(tag.getLong("candidate_at")) : blockPosition();
+            restrictTo(home, dev.apoc.companion.recruit.Candidates.REACH);
+        }
         supplies.clear();
         for (net.minecraft.nbt.Tag t : tag.getList("supplies", net.minecraft.nbt.Tag.TAG_COMPOUND)) ItemStack.parse(registryAccess(), t).ifPresent(supplies::add);
         openShopHere = tag.getBoolean("open_shop");

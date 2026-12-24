@@ -33,13 +33,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
- * The characters who join when asked ({@link Recruitment#ASK}), standing aboard the ark until a captain asks them along
- * (design doc: companions, 入队; the lead, 2026-12-20, for now, as a test). Each, while nobody has her ({@link Hires}),
- * stands a few blocks from where players come aboard (lib's {@link ArkQuery} arrivals point), not in a doorway, in her everyday clothes,
- * her gun in her hand, waiting ({@link CompanionEntity#candidate()}). Talked to, she shows her screen ({@link
- * Recruiting#open}); asked, she joins ({@link Recruiting#enlist}), and no other stands in her place while she is
- * somebody's. Without an ark nobody stands anywhere; an operator may stand them by himself ({@code /apoc_companion
- * candidates}).
+ * Shared public posts at the ark. Each character has one unowned representative here,
+ * regardless of how many players have already recruited their own companion.
  */
 @EventBusSubscriber(modid = ApocCompanion.MODID)
 public final class Candidates {
@@ -82,15 +77,18 @@ public final class Candidates {
      */
     public static List<CompanionEntity> stand(ServerLevel level, BlockPos at) {
         if (!loaded(level, at)) return List.of();
-        Set<String> taken = new HashSet<>();
-        for (Hires.Hire hire : Hires.of(level.getServer()).all()) taken.add(hire.who());
+        Set<ResourceLocation> present = new HashSet<>();
         List<CompanionEntity> standing = level.getEntitiesOfClass(CompanionEntity.class, new AABB(at).inflate(LOOK),
                 c -> c.candidate() && c.getOwnerUUID() == null);
         List<Vec3> used = new ArrayList<>();
-        for (CompanionEntity c : standing) used.add(c.position());
+        for (CompanionEntity c : standing) {
+            if (!c.isAlive()) continue;
+            if (present.add(c.character())) used.add(c.position());
+            else c.discard();
+        }
         List<CompanionEntity> stood = new ArrayList<>();
         for (ResourceLocation who : characters()) {
-            if (taken.contains(who.getPath()) || standing.stream().anyMatch(c -> c.character().equals(who))) continue;
+            if (present.contains(who)) continue;
             BlockPos spot = spot(level, at, used);
             if (spot == null) return stood;
             CompanionEntity her = ApocCompanion.COMPANION.get().create(level);
@@ -101,7 +99,7 @@ public final class Candidates {
             her.setYHeadRot(yaw);
             her.setYBodyRot(yaw);
             dress(her, who);
-            level.addFreshEntity(her);
+            if (!level.addFreshEntity(her)) continue;
             used.add(feet);
             stood.add(her);
         }
@@ -155,6 +153,22 @@ public final class Candidates {
             if (standable(level, p)) return p;
         }
         return null;
+    }
+
+    /** A push or a ride must not turn a public post into a wandering copy. */
+    public static void returnToPost(CompanionEntity her) {
+        if (!(her.level() instanceof ServerLevel level) || !her.candidate() || her.getOwnerUUID() != null) return;
+        BlockPos home = her.getRestrictCenter();
+        if (her.isPassenger()) her.stopRiding();
+        her.getNavigation().stop();
+        if (!level.isLoaded(home) || !level.noCollision(her.getType().getDimensions().makeBoundingBox(home.getBottomCenter()))) {
+            // The normal arrivals pass can replace an obstructed post on safe ground.
+            her.discard();
+            return;
+        }
+        her.setDeltaMovement(Vec3.ZERO);
+        her.moveTo(home.getBottomCenter());
+        her.fallDistance = 0;
     }
 
     private static boolean standable(ServerLevel level, BlockPos p) {

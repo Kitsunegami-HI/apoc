@@ -218,6 +218,12 @@ public final class HubGameTests {
         try {
             h.assertTrue(CompanionQuery.get().onDuty(id) && SquadView.get().room(owner) == TestSquads.CAP - 2, "taken on, she is not on duty, or takes no place");
             h.assertFalse(HubActions.act(stranger, HubActions.Kind.DUTY_OFF, she).done() || !CompanionQuery.get().onDuty(id), "a stranger put her off duty");
+            TestMedical.DOWN.add(her);
+            h.assertFalse(HubActions.act(owner, HubActions.Kind.DUTY_OFF, she).done() || !CompanionQuery.get().onDuty(id), "recalled while down");
+            TestMedical.DOWN.clear();
+            TestMedical.OUT.add(her);
+            h.assertFalse(HubActions.act(owner, HubActions.Kind.DUTY_OFF, she).done() || !CompanionQuery.get().onDuty(id), "recalled while out cold");
+            TestMedical.OUT.clear();
             h.assertTrue(HubActions.act(owner, HubActions.Kind.DUTY_OFF, she).done(), "her owner could not put her off duty");
             h.assertTrue(!CompanionQuery.get().onDuty(id) && !Hires.of(h.getLevel().getServer()).onDuty(id) && CompanionQuery.get().onDutyOf(owner.getUUID()).isEmpty(),
                     "off duty, she is on duty still");
@@ -226,18 +232,13 @@ public final class HubGameTests {
             h.assertTrue(SquadView.get().room(owner) == 0, "four players leave room " + SquadView.get().room(owner));
             h.assertFalse(HubActions.act(owner, HubActions.Kind.DUTY_ON, she).done() || CompanionQuery.get().onDuty(id), "on duty in a full squad");
             TestSquadControl.reset();
-            TestMedical.DOWN.add(her);
-            h.assertFalse(HubActions.act(owner, HubActions.Kind.DUTY_ON, she).done() || CompanionQuery.get().onDuty(id), "on duty while down");
-            TestMedical.DOWN.clear();
-            TestMedical.OUT.add(her);
-            h.assertFalse(HubActions.act(owner, HubActions.Kind.DUTY_ON, she).done() || CompanionQuery.get().onDuty(id), "on duty while out cold");
-            TestMedical.OUT.clear();
             owner.addTag(SquadTestEvents.REFUSE);
             h.assertFalse(HubActions.act(owner, HubActions.Kind.DUTY_ON, she).done() || CompanionQuery.get().onDuty(id), "on duty for a refused player");
             owner.removeTag(SquadTestEvents.REFUSE);
             h.assertTrue(HubActions.act(owner, HubActions.Kind.DUTY_ON, she).done() && CompanionQuery.get().onDuty(id), "her owner could not put her on duty");
             h.assertTrue(SquadView.get().room(owner) == TestSquads.CAP - 2, "on duty again, she takes no place");
-            her.discard();
+            h.assertTrue(her.isRemoved(), "former entity survived recall");
+            RecruitGameTests.follower(owner).discard();
             h.assertFalse(HubActions.act(owner, HubActions.Kind.DUTY_OFF, she).done() || !CompanionQuery.get().onDuty(id), "off duty while nowhere loaded");
         } finally {
             owner.removeTag(SquadTestEvents.REFUSE);
@@ -249,21 +250,22 @@ public final class HubGameTests {
         h.succeed();
     }
 
-    /** Off duty she does not follow her owner: she keeps where she is; back on duty, she comes to him. */
+    /** A recall leaves no entity behind, and the same hire returns beside the owner. */
     @GameTest(template = ARENA, batch = "hub_follow", timeoutTicks = 600)
-    public static void offDutySheKeepsWhereSheIs(GameTestHelper h) {
+    public static void recallRemovesHerAndSummonRestoresHerNearHerOwner(GameTestHelper h) {
         clean(h);
         ServerPlayer owner = RecruitGameTests.player(h, 14.5, 14.5);
         CompanionEntity her = hired(h, 2.5, 2.5, owner.getUUID());
-        Vec3 start = her.position();
+        UUID id = her.getUUID();
         h.assertTrue(HubActions.act(owner, HubActions.Kind.DUTY_OFF, Optional.of(her.getUUID())).done(), "could not put her off duty");
         h.startSequence()
                 .thenIdle(100)
                 .thenExecute(() -> {
-                    h.assertTrue(her.position().distanceTo(start) < 1.5, "off duty she went " + her.position().distanceTo(start) + " blocks");
+                    h.assertTrue(her.isRemoved() && Whereabouts.find(owner.server, id) == null, "recalled companion still in world");
+                    h.assertTrue(HubViews.build(owner).mates().getFirst().state() == HubView.State.STORED, "cannot summon from roster");
                     h.assertTrue(HubActions.act(owner, HubActions.Kind.DUTY_ON, Optional.of(her.getUUID())).done(), "could not put her on duty");
                 })
-                .thenWaitUntil(() -> h.assertTrue(her.distanceTo(owner) <= 6.5, "on duty she is " + her.distanceTo(owner) + " blocks from him"))
+                .thenWaitUntil(() -> h.assertTrue(RecruitGameTests.follower(owner).distanceTo(owner) <= 6.5, "summon too far away"))
                 .thenExecute(() -> {
                     clean(h);
                     RecruitGameTests.leave(owner);
