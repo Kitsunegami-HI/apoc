@@ -25,7 +25,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * A set of the kit's blocks: registers each with its item, in the order they are to stand in their creative mode tab. None
- * drops anything but the ground, and nothing spawns on what is not a whole block of a building.
+ * drops anything but the ground and what is left of trees, and nothing spawns on what is not a whole block of a building.
  */
 public final class BlockSet {
     private final DeferredRegister.Blocks blocks = DeferredRegister.createBlocks(ApocFacility.MODID);
@@ -83,7 +83,12 @@ public final class BlockSet {
     }
 
     public DeferredBlock<PropBlock> prop(String id, Stuff stuff, MapColor color, @Nullable Look<?> look) {
-        return add(id, () -> new PropBlock(id, false, look, thing(stuff, color)));
+        return prop(id, stuff, color, look, false);
+    }
+
+    /** {@code yields}: it is good for something, and has a loot table that says what for. */
+    public DeferredBlock<PropBlock> prop(String id, Stuff stuff, MapColor color, @Nullable Look<?> look, boolean yields) {
+        return add(id, () -> new PropBlock(id, false, look, yields ? yielding(stuff, color) : thing(stuff, color)));
     }
 
     /** One that is put on a wall. */
@@ -134,7 +139,12 @@ public final class BlockSet {
     }
 
     public DeferredBlock<BigBlock> big(String id, int width, int height, int depth, Stuff stuff, MapColor color, @Nullable Look<?> look) {
-        return add(id, () -> new BigBlock(id, width, height, depth, look, big(stuff, color)));
+        return big(id, width, height, depth, stuff, color, look, false);
+    }
+
+    /** {@code yields}: as {@link #prop}. Whichever cell is broken, that one's loot table says what all of it leaves; the others go without. */
+    public DeferredBlock<BigBlock> big(String id, int width, int height, int depth, Stuff stuff, MapColor color, @Nullable Look<?> look, boolean yields) {
+        return add(id, () -> new BigBlock(id, width, height, depth, look, big(yields ? yielding(stuff, color) : thing(stuff, color))));
     }
 
     /** One that is searched, as one: {@code main} is the cell its loot is in, by its number in the whole box, x + width * (y + height * z). */
@@ -143,7 +153,7 @@ public final class BlockSet {
     }
 
     public DeferredBlock<BigContainerBlock> bigContainer(String id, int width, int height, int depth, int main, Stuff stuff, MapColor color, @Nullable Look<?> look) {
-        return add(id, () -> new BigContainerBlock(id, width, height, depth, main, look, big(stuff, color)));
+        return add(id, () -> new BigContainerBlock(id, width, height, depth, main, look, big(thing(stuff, color))));
     }
 
     // --- What grows, and marks ---
@@ -173,8 +183,8 @@ public final class BlockSet {
     }
 
     /** Solid to water wherever it is hollow, or that would wash a cell away and the rest with it; and nothing pushes one cell of it. */
-    private static BlockBehaviour.Properties big(Stuff stuff, MapColor color) {
-        return thing(stuff, color).forceSolidOn().pushReaction(PushReaction.BLOCK);
+    private static BlockBehaviour.Properties big(BlockBehaviour.Properties of) {
+        return of.forceSolidOn().pushReaction(PushReaction.BLOCK);
     }
 
     /** On a map of the dull green they have, not of the bright one of the game's plants. */

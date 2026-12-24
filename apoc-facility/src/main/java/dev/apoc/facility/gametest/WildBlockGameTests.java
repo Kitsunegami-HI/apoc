@@ -3,6 +3,7 @@ package dev.apoc.facility.gametest;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mojang.authlib.GameProfile;
 import com.mojang.logging.LogUtils;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.kit.BigBlock;
@@ -24,7 +25,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.UUID;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
@@ -34,6 +37,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
@@ -41,11 +45,13 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
@@ -60,8 +66,10 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.registries.DeferredBlock;
 import org.slf4j.Logger;
 
 /** The blocks of the open country's places ({@link WildBlocks}): what holds for all of a kind, hollow things among them. */
@@ -119,7 +127,7 @@ public final class WildBlockGameTests {
 
     /**
      * Whichever way it faces, a big thing goes up whole by its item, its lowest cell where one aims, and with any one of its
-     * cells all of it goes; nothing drops.
+     * cells all of it goes; nothing drops but the wood of trees.
      */
     @GameTest(template = ROOM, batch = BATCH)
     public static void bigThingsGoUpAndComeDownWhole(GameTestHelper h) {
@@ -141,7 +149,78 @@ public final class WildBlockGameTests {
                 for (int part : parts) h.assertTrue(h.getBlockState(block.cell(corner, facing, part)).isAir(), "cell " + part + " of " + block + " toward " + facing + " is left");
             }
         }
-        h.assertTrue(level.getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(MIDDLE)).inflate(16)).isEmpty(), "something dropped");
+        Set<Item> wood = Set.of(Items.SPRUCE_LOG, Items.OAK_LOG, Items.CHARCOAL);
+        h.assertTrue(dropped(h).stream().allMatch(stack -> wood.contains(stack.getItem())), "something dropped");
+        h.succeed();
+    }
+
+    /** What lies about there; it is taken up. */
+    private static List<ItemStack> dropped(GameTestHelper h) {
+        List<ItemEntity> there = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(MIDDLE)).inflate(16));
+        there.forEach(ItemEntity::discard);
+        return there.stream().map(ItemEntity::getItem).toList();
+    }
+
+    /** The wood of the great trees: how many logs of a live one; as many of another wood of a dead one, half as much charcoal of a burnt one. */
+    private static final Map<DeferredBlock<BigBlock>, Integer> LOGS = Map.of(WildBlocks.GREAT_TRUNK, 8, WildBlocks.GREAT_TRUNK_TOP, 4, WildBlocks.GREAT_ROOTS, 6, WildBlocks.GREAT_LOG, 6, WildBlocks.GREAT_STUMP, 3);
+
+    private static ItemStack wood(BlockState state) {
+        if (state.is(WildBlocks.TREE_ROOT)) return new ItemStack(Items.STICK);
+        int logs = LOGS.entrySet().stream().filter(e -> state.is(e.getKey())).findFirst().orElseThrow().getValue();
+        String kind = state.getProperties().stream().filter(p -> p.getName().equals("kind")).findFirst().map(p -> state.getValue(p).toString()).orElse("CEDAR");
+        return switch (kind) {
+            case "DEAD", "GREY" -> new ItemStack(Items.OAK_LOG, logs);
+            case "BURNT" -> new ItemStack(Items.CHARCOAL, Math.max(1, logs / 2));
+            default -> new ItemStack(Items.SPRUCE_LOG, logs);
+        };
+    }
+
+    /** Every piece of a great tree gives its wood, whatever its kind, its cell and what it is cut with; so does a root. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void eachPieceOfAGreatTreeGivesItsWood(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.SURVIVAL);
+        for (Block block : Stream.concat(LOGS.keySet().stream(), Stream.of(WildBlocks.TREE_ROOT)).<Block>map(DeferredBlock::get).toList()) {
+            h.assertTrue(block.defaultBlockState().is(BlockTags.MINEABLE_WITH_AXE) && !block.defaultBlockState().requiresCorrectToolForDrops(), block + " is not cut with an axe, or with nothing else");
+            for (BlockState state : block.getStateDefinition().getPossibleStates()) {
+                for (ItemStack tool : List.of(ItemStack.EMPTY, new ItemStack(Items.IRON_AXE))) {
+                    List<ItemStack> got = Block.getDrops(state, h.getLevel(), h.absolutePos(BlockPos.ZERO), null, player, tool);
+                    h.assertTrue(got.size() == 1 && ItemStack.matches(got.getFirst(), wood(state)), state + " cut with " + tool + " gives " + got);
+                }
+            }
+        }
+        h.succeed();
+    }
+
+    /** The whole of it once: by hand, with an axe or in a blast, whichever of its cells is hit, and no other cell gives any more. */
+    @GameTest(template = ROOM, batch = BATCH)
+    public static void aGreatTreeGivesItsWoodOnce(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer player = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "[Woodcutter]"));
+        player.setGameMode(GameType.SURVIVAL);
+        player.moveTo(Vec3.atCenterOf(h.absolutePos(MIDDLE)));
+        for (BigBlock block : LOGS.keySet().stream().map(DeferredBlock::get).toList()) {
+            List<BlockState> kinds = block.getStateDefinition().getPossibleStates().stream()
+                    .filter(s -> s.getValue(block.part()) == block.foot() && s.getValue(BigBlock.FACING) == Direction.NORTH && !s.getValue(BigBlock.WATERLOGGED)).toList();
+            List<Integer> parts = parts(block);
+            BlockPos corner = corner(block, MIDDLE, Direction.NORTH);
+            for (int i = 0; i < Math.max(parts.size(), 3 * kinds.size()); i++) {
+                BlockState state = kinds.get(i % kinds.size());
+                int part = parts.get(i % parts.size()), how = (i / kinds.size() + i) % 3;
+                h.setBlock(MIDDLE, state);
+                block.setPlacedBy(level, h.absolutePos(MIDDLE), state, null, ItemStack.EMPTY);
+                h.assertTrue(block.isWhole(level, h.absolutePos(MIDDLE), state), state + " is not all there");
+                BlockPos cell = h.absolutePos(block.cell(corner, Direction.NORTH, part));
+                if (how == 2) {
+                    level.explode(null, cell.getX() + 0.5, cell.getY() + 0.5, cell.getZ() + 0.5, 4, Level.ExplosionInteraction.TNT);
+                } else {
+                    player.setItemInHand(InteractionHand.MAIN_HAND, how == 0 ? ItemStack.EMPTY : new ItemStack(Items.IRON_AXE));
+                    h.assertTrue(player.gameMode.destroyBlock(cell), state + " was not broken at its cell " + part);
+                }
+                for (int p : parts) h.assertTrue(h.getBlockState(block.cell(corner, Direction.NORTH, p)).isAir(), "cell " + p + " of " + state + " is left");
+                List<ItemStack> got = dropped(h);
+                h.assertTrue(got.size() == 1 && ItemStack.matches(got.getFirst(), wood(state)), state + " broken at its cell " + part + (how == 0 ? " by hand" : how == 1 ? " with an axe" : " by a blast") + " gave " + got);
+            }
+        }
         h.succeed();
     }
 
@@ -319,15 +398,16 @@ public final class WildBlockGameTests {
 
     // --- The rest ---
 
-    /** Each has a name in both languages. None drops anything but the ground, which is itself; and nothing grows on that by itself. */
+    /** Each has a name in both languages. None drops anything but trees ({@link #eachPieceOfAGreatTreeGivesItsWood}) and the ground, which is itself; and nothing grows on that by itself. */
     @GameTest(template = EMPTY, batch = BATCH)
-    public static void eachHasItsNameAndOnlyTheGroundDrops(GameTestHelper h) throws IOException {
+    public static void eachHasItsNameAndOnlyTreesAndTheGroundDrop(GameTestHelper h) throws IOException {
         JsonObject english = file("lang/en_us.json"), chinese = file("lang/zh_cn.json");
         Player player = h.makeMockPlayer(GameType.SURVIVAL);
         h.assertValueEqual(all().size(), ALL, "blocks");
         for (Block block : all()) {
             BlockState state = block.defaultBlockState();
             h.assertTrue(english.has(block.getDescriptionId()) && chinese.has(block.getDescriptionId()), block + " has no name");
+            if (block == WildBlocks.TREE_ROOT.get() || LOGS.keySet().stream().anyMatch(state::is)) continue;
             List<ItemStack> got = Block.getDrops(state, h.getLevel(), h.absolutePos(BlockPos.ZERO), null, player, new ItemStack(Items.NETHERITE_PICKAXE));
             boolean ground = block instanceof TownGroundBlock;
             h.assertTrue(ground ? got.size() == 1 && got.getFirst().is(block.asItem()) && got.getFirst().getCount() == 1 : got.isEmpty(), block + " drops " + got);
