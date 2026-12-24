@@ -550,7 +550,8 @@ public final class PlaceGameTests {
         Rims rims = placed.rims();
         for (int i = 0; i < placed.site().seats().length; i++) {
             BoundingBox box = pieces.get(i);
-            if (box.minY() != placed.site().seats()[i] - placed.place().parts().get(i).ground() + 1) wrong.add(id + " has a part at " + box + ", not at " + placed.site().seats()[i]);
+            int seat = placed.site().seats()[i] + placed.place().parts().get(i).at().getY();
+            if (box.minY() != seat - placed.place().parts().get(i).ground() + 1) wrong.add(id + " has a part at " + box + ", not at " + seat);
             // Whoever built it left nothing of a steep slope there but what he brought himself.
             StructureTemplate its = level.getStructureManager().getOrCreate(placed.place().parts().get(i).templates().get(placed.drawn()[i]).id());
             Set<Block> steep = TestLand.steep(level);
