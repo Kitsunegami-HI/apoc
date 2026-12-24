@@ -101,6 +101,36 @@
       {"name": "apoc_facility:safehouse/repel", "attenuation_distance": 40}
     ]
   },
+  "crossing.bell": {
+    "subtitle": "subtitles.apoc_facility.crossing.bell",
+    "sounds": [
+      {"name": "apoc_facility:crossing/bell", "attenuation_distance": 72}
+    ]
+  },
+  "crossing.stroke": {
+    "subtitle": "subtitles.apoc_facility.crossing.bell",
+    "sounds": [
+      {"name": "apoc_facility:crossing/stroke", "attenuation_distance": 72}
+    ]
+  },
+  "crossing.relay": {
+    "subtitle": "subtitles.apoc_facility.crossing.relay",
+    "sounds": [
+      {"name": "apoc_facility:crossing/relay", "attenuation_distance": 16}
+    ]
+  },
+  "crossing.rails": {
+    "subtitle": "subtitles.apoc_facility.crossing.rails",
+    "sounds": [
+      {"name": "apoc_facility:crossing/rails", "attenuation_distance": 96, "stream": true}
+    ]
+  },
+  "crossing.gust": {
+    "subtitle": "subtitles.apoc_facility.crossing.gust",
+    "sounds": [
+      {"name": "apoc_facility:crossing/gust", "attenuation_distance": 64}
+    ]
+  },
   "rail_motor.shutoff": {
     "subtitle": "subtitles.apoc_facility.rail_motor.shutoff",
     "sounds": [

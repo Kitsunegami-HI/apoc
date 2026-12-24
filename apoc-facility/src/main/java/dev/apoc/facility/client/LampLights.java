@@ -47,6 +47,11 @@ public final class LampLights {
             lamp(InteriorBlocks.HIGH_BAY_LAMP.get(), 0xFFF0D0, 0.20f, 0.20f);
             lamp(InteriorBlocks.PACHINKO_MACHINE.get(), 0xFFC890, 0.42f, 0.28f, upper);
             lamp(TownBlocks.BARBER_POLE.get(), 0xFFEFDC, 0.20f, 0.30f);
+            // One of its two lamps is lit all the while it rings: the light on the ground stays, they blink over it (CrossingLamps).
+            LocalLights.register(TownBlocks.LEVEL_CROSSING_SIGNAL.get(), state -> {
+                int reach = state.getLightEmission();
+                return reach == 0 ? null : new LocalLight(0xFF2C1A, 0.78f, reach, Flicker.STEADY, 0.3f);
+            });
             LocalLights.register(MilitaryBlocks.RAIL_MOTOR.get(), state -> {
                 int reach = state.getLightEmission();
                 return reach == 0 ? null : new LocalLight(0x40FF78, 0.50f, reach, Flicker.STEADY, 0.30f);

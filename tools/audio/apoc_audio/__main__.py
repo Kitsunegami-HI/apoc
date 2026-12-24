@@ -5,6 +5,7 @@
     uv run --project tools/audio apoc-audio safehouse   # a safehouse's machines (safehouse.py) -> apoc-facility's sounds/safehouse
     uv run --project tools/audio apoc-audio geiger      # the Geiger counter's clicks (geiger.py) -> apoc-medical's sounds/geiger
     uv run --project tools/audio apoc-audio land        # the wind over each land (land.py) -> apoc-land's sounds
+    uv run --project tools/audio apoc-audio crossing    # a level crossing that rings (crossing.py) -> apoc-facility's sounds/crossing
 
 For each character in tools/audio/voices/<id>.toml (or the one named), reads its recordings (MP3 or WAV, as delivered)
 from the folder given and writes, in apoc-companion's resources:
@@ -31,7 +32,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from . import geiger, land, safehouse, supply
+from . import crossing, geiger, land, safehouse, supply
 
 ROOT = Path(__file__).resolve().parents[3]
 TABLES = Path(__file__).resolve().parents[1] / "voices"
@@ -72,7 +73,12 @@ def main() -> None:
     sub.add_parser("safehouse", help="make the sounds of a safehouse's machines in apoc-facility")
     sub.add_parser("geiger", help="make the Geiger counter's clicks in apoc-medical")
     sub.add_parser("land", help="make the wind over each land and the small sounds in it in apoc-land")
+    sub.add_parser("crossing", help="make the sounds of a level crossing that rings in apoc-facility")
     args = parser.parse_args()
+    if args.command == "crossing":
+        for path in crossing.write(ROOT / "apoc-facility/src/main/resources", lambda *sound: write(*sound, crossing.QUALITY)):
+            print(path.relative_to(ROOT).as_posix())
+        return
     if args.command == "land":
         for path in land.write(ROOT / "apoc-land/src/main/resources", lambda *sound: write(*sound, land.QUALITY)):
             print(path.relative_to(ROOT).as_posix())

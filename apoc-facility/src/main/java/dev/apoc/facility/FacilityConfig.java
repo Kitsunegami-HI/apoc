@@ -355,6 +355,31 @@ public final class FacilityConfig {
         BUILDER.pop();
     }
 
+    static {
+        BUILDER.comment("Level crossings that ring by themselves, as if a train came: wherever a level crossing signal stands.").push("crossing");
+    }
+
+    public static final ModConfigSpec.BooleanValue CROSSING_RINGS = BUILDER
+            .comment("Whether they do.")
+            .define("rings", true);
+
+    public static final ModConfigSpec.DoubleValue CROSSING_CHANCE = BUILDER
+            .comment("How likely one rings when somebody comes within 40 blocks of it: some seconds later, or as they walk away.",
+                    "By daylight it is about two thirds of this, from dusk to dawn nearly half as much again.")
+            .defineInRange("chance", 0.33, 0.0, 1.0);
+
+    public static final ModConfigSpec.IntValue CROSSING_LEAST_REST = BUILDER
+            .comment("Once it has rung it does not again for so many minutes at least,")
+            .defineInRange("leastRestMinutes", 10, 0, 1440);
+
+    public static final ModConfigSpec.IntValue CROSSING_MOST_REST = BUILDER
+            .comment("and for so many at most.")
+            .defineInRange("mostRestMinutes", 20, 0, 1440);
+
+    static {
+        BUILDER.pop();
+    }
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private FacilityConfig() {}
@@ -637,6 +662,22 @@ public final class FacilityConfig {
 
     public static float recoillessNoise() {
         return (float) (SPEC.isLoaded() ? RECOILLESS_NOISE.get() : 110.0);
+    }
+
+    public static boolean crossingRings() {
+        return !SPEC.isLoaded() || CROSSING_RINGS.get();
+    }
+
+    public static double crossingChance() {
+        return SPEC.isLoaded() ? CROSSING_CHANCE.get() : 0.33;
+    }
+
+    public static int crossingLeastRest() {
+        return SPEC.isLoaded() ? CROSSING_LEAST_REST.get() : 10;
+    }
+
+    public static int crossingMostRest() {
+        return SPEC.isLoaded() ? CROSSING_MOST_REST.get() : 20;
     }
 
     public static float fenceDamage() {

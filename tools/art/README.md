@@ -17,7 +17,7 @@
 | `arkkit.py` | apoc-ark 的泊位台、仓库柜、送货机，和这一家的材质（铆钉铜、白铜框、藏青漆带、黄铜、魔力光） |
 | `kits/`、`solid.py`、`surface.py`、`materials.py`、`marks.py` | apoc-facility 的建筑方块全在这里画，一个文件一类，说明见 [KIT.md](KIT.md)；不走 `export`，单独跑。画成什么样算好见[场景美术规范](../../docs/scene-content.md) |
 | `belongs.py` | 查一个颜色、一张画完的方块贴图合不合这套灰绿的样子；规范里的色板也是它画的。用法见 [KIT.md](KIT.md) 的“颜色” |
-| `facility.py`、`live_wire.py` | apoc-facility 的钥匙、门禁卡、港口证件、地上的血迹；铁丝网通电时那两根发亮的线 |
+| `facility.py`、`live_wire.py`、`crossing_lamp.py` | apoc-facility 的钥匙、门禁卡、港口证件、地上的血迹；铁丝网通电时那两根发亮的线；道口信号机响的时候亮着的灯 |
 | `pad.py`、`emplacements.py`、`surgery.py`、`bench.py` | apoc-raid 的呼叫台、apoc-facility 的重机枪和其他架设武器、高杆灯、apoc-medical 的手术床和折叠手术床、apoc-guns 的复装台 |
 | `rounds.py`、`mags.py` | apoc-guns 的子弹和弹匣：复装台界面里的剖面、拉杆，特种弹的记号；弹匣的图标 |
 | `icons.py`、`trade.py` | apoc-medical 医疗物品、apoc-trade 界面图标（16×16）的样张；`icons.py` 里还有画图标的共用件：把十六行字母变成图、描边、连物品模型一起写 |

@@ -1,6 +1,7 @@
 package dev.apoc.facility.town;
 
 import dev.apoc.facility.commercial.DirectionalFullBlock;
+import dev.apoc.facility.crossing.CrossingSignalBlock;
 import dev.apoc.facility.kit.AxisBlock;
 import dev.apoc.facility.kit.BigBlock;
 import dev.apoc.facility.kit.BigContainerBlock;
@@ -204,7 +205,8 @@ public final class TownBlocks {
     public static final DeferredBlock<PropBlock> PLANTER = TOWN.prop("planter", Stuff.CERAMIC, MapColor.STONE);
     public static final DeferredBlock<PropBlock> BUS_SHELTER_SEAT = TOWN.prop("bus_shelter_seat", Stuff.LIGHT, MapColor.COLOR_BLUE);
     public static final DeferredBlock<BigBlock> BICYCLE = TOWN.big("bicycle", 2, 1, 1, Stuff.LIGHT, MapColor.METAL);
-    public static final DeferredBlock<BigBlock> LEVEL_CROSSING_SIGNAL = TOWN.big("level_crossing_signal", 3, 3, 1, Stuff.LIGHT, MapColor.COLOR_YELLOW);
+    /** Dead, but that it rings now and then ({@link dev.apoc.facility.crossing.Crossings}). */
+    public static final DeferredBlock<CrossingSignalBlock> LEVEL_CROSSING_SIGNAL = TOWN.big("level_crossing_signal", 3, 3, 1, CrossingSignalBlock::new, Stuff.LIGHT, MapColor.COLOR_YELLOW);
     public static final DeferredBlock<BigBlock> RAIL_TRACK = TOWN.big("rail_track", 3, 1, 1, Stuff.STEEL, MapColor.METAL);
     public static final DeferredBlock<BigBlock> GREENHOUSE_HOOP = TOWN.big("greenhouse_hoop", 5, 3, 1, Stuff.LIGHT, MapColor.NONE);
 

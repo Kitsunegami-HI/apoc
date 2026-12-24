@@ -665,6 +665,10 @@
   "subtitles.apoc_facility.safehouse.gate_close": "闸门落下",
   "subtitles.apoc_facility.safehouse.shock": "电网噼啪放电",
   "subtitles.apoc_facility.safehouse.repel": "驱赶机发出脉冲",
+  "subtitles.apoc_facility.crossing.bell": "道口警铃作响",
+  "subtitles.apoc_facility.crossing.relay": "继电器咔嗒",
+  "subtitles.apoc_facility.crossing.rails": "铁轨嗡嗡作响",
+  "subtitles.apoc_facility.crossing.gust": "风顺着铁轨刮过",
   "subtitles.apoc_facility.rail_motor.shutoff": "滑轨驱动电机：拉闸断电",
   "subtitles.apoc_facility.rail_motor.break": "滑轨驱动电机：损毁",
   "subtitles.apoc_facility.ceiling_rail.break": "顶挂助行滑轨：炸断"

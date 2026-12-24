@@ -665,6 +665,10 @@
   "subtitles.apoc_facility.safehouse.gate_close": "Gate comes down",
   "subtitles.apoc_facility.safehouse.shock": "Live fence crackles",
   "subtitles.apoc_facility.safehouse.repel": "Repeller pulses",
+  "subtitles.apoc_facility.crossing.bell": "Level crossing rings",
+  "subtitles.apoc_facility.crossing.relay": "Relay clicks",
+  "subtitles.apoc_facility.crossing.rails": "Rails hum",
+  "subtitles.apoc_facility.crossing.gust": "Wind rushes along the rails",
   "subtitles.apoc_facility.rail_motor.shutoff": "Rail motor shut off",
   "subtitles.apoc_facility.rail_motor.break": "Rail motor destroyed",
   "subtitles.apoc_facility.ceiling_rail.break": "Ceiling rail blown apart"
