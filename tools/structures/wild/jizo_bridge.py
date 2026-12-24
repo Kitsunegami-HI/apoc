@@ -4,13 +4,14 @@ Was: they look after who travels and after children; a god's house stands over t
 fetched first, without their parents. Before the walk down to the bus each family tied something of the child's round one of the
 stones, so that it would be looked after. The mothers came back every evening. Later one of them still came, for all.
 
-From the west: bib, cap, headless, bib, new_bib, moss; a cap, a glove, a doll at their feet. A seventh stands apart, beside the
-god's house: no figure, but a stone from the brook with a doll's bib round it, that nobody was told of. Somebody sat before them
-and sewed. Clean: the fifth bib. Who sews it is not told.
+From the west: bib, cap, headless, bib, new_bib, moss; a child's cap (or its doll) at their feet, one thing and no more, or they would
+be a flea market. A seventh stands apart, beside the god's house: no figure, but a stone from the brook with a doll's bib round it, that
+nobody was told of. Somebody sat before the fifth and sewed. Clean: its bib. Who sews it is not told.
 Thirty years: moss has closed over the seat and the flask, and the great cedar has lifted the edge of the path.
 
 The brook is the game's own water, written as it stands once it has settled ({@link flow}): it comes out of the rock between two
-boulders, falls a block at z 2, runs south two under the path, falls again at z 9, goes under the bridge and under the log.
+boulders, falls a block at z 2, runs south one under the path and as wide as its bed, falls again at z 9, goes under the bridge and under
+the log. Its banks come down to it in steps before the row and across from it.
 
 Dressings: 0 as the plan; 1 another order of dress, the lantern by the steps broken; 2 another again, the lantern by the god's house
 broken, more of the path under moss. The bridge lacks other boards in 1 and 2, the god's house the other corner of its roof in 1.
@@ -23,6 +24,7 @@ from .wild_kit import *
 MISSING = {
     "a low stool with moss on its seat": "floor_cushion; the only stool there is, bar_stool, has a clean red seat, which would be the loudest thing here",
     "beard_lichen": "left out (batch 2)",
+    "travel_bags": "raid's suitcase for the child's bag",
 }
 
 PLACE = {
@@ -35,12 +37,14 @@ PLACE = {
              {"way": "apoc_land:flagstone", "from": [19, 11], "side": "east", "straight": 4, "turn": "north", "long": [16, 16]}],
     "quiet": True,
 }
-# One stands on the middle of the bridge, which rises a block.
-SHOTS = {"bridge": {"eye": (9.5, 3.6, 11.2), "look": (15, 1.9, 7), "wide": 8, "fov": 70}}
+# From the path in the east, where it comes in: the bridge on the left, six faces, over them the god's house. And from the middle of the bridge,
+# which rises a block.
+SHOTS = {"row": {"eye": (16.5, 2.6, 13.5), "look": (13, 1.7, 7), "wide": 14, "fans": [((6, 8, 4), 10), ((15, 9, 0), 10)], "fov": 75},
+         "bridge": {"eye": (9.5, 3.6, 11.2), "look": (15, 1.9, 7), "wide": 8, "fov": 70}}
 WAY_IN = [(0, 1, 11), (19, 1, 11)]
 DRESSINGS = 3
 LOOK = "mist_wood"
-LEAD = [(x, z) for z in (10, 11, 12) for x in (*range(-18, 0, 2), *range(20, 36, 2))]
+LEAD = [[(x, 11) for x in range(-1, -30, -1)], [(x, 11) for x in range(20, 48)]]
 
 LOW, TOP_ = -5, 32
 BROOK = range(8, 11)
@@ -106,7 +110,7 @@ def flow(b, source: tuple[int, int, int]) -> dict[tuple[int, int, int], int]:
 class Brook(Wild):
     """Water that runs has air before it where it falls: the kit's rule for ponds would not have it. Its own rule: what is written
     is what the game makes of the one source, and none of it reaches the outermost columns."""
-    source = (9, -1, 1)
+    source = (9, 0, 1)
 
     def check(self, way_in=(), walls=(), water=False, pits=(), name="", piece=False):
         there = {(self.x(x), y + self.low, z): int(props.get("level", 0)) for (x, y, z), (block, props, _) in self.cells.items() if block == WATER}
@@ -120,26 +124,31 @@ class Brook(Wild):
 STEPS = {9: 1, 7: 2, 5: 3, 3: 4}        # rows of the flight in the west, and the y its stairs stand at; between them a landing each
 
 
-def west(z: int) -> int:
-    return 4 if z <= 3 else 3 if z <= 5 else 2 if z <= 7 else 1 if z == 8 else 0
+# The hillside on both sides of the brook, a row for z 0 to 8; before that all is level. Ledges of different depth beside the flight in the west, where a drop of
+# two is rock, and in the east the terrace of the god's house, which people cut into the hill.
+WEST = "4444444 4444444 4444444 3444444 3333343 2333333 2122222 1122211 1111111".split()                              # x 0 to 6
+EAST = "33333333 22222223 22222223 22222222 22222222 11111111 11111111 00000000 00000000".split()                      # x 12 to 19
 
 
 def east(x: int, z: int) -> int:
     if z >= 13:
-        return {11: -3, 12: -2, 13: -1}.get(x, 0) if z <= 15 else 0
-    return 0 if z >= 7 else 1 if z >= 5 else 2 if z >= 1 else 3
+        return {11: -2, 12: -1, 13: -1}.get(x, 0) if z <= 15 else 0
+    return int(EAST[z][max(x, 12) - 12]) if z < 9 else 0
 
 
-# Ledges and stones that stand in the brook, so that it is no ditch.
-SHELVES = {(8, 5): -2, (8, 6): -2, (10, 8): -2, (10, 9): -2, (8, 13): -3, (8, 14): -3, (10, 3): -1}
+# Two stones that stand in the brook, so that it is no ditch; and where its banks have come down to it.
+SHELVES = {(8, 6): -1, (10, 9): -2}
+SLID = {(11, 7): -1, (11, 8): -1, (11, 9): -1, (7, 8): -1, (8, 7): -1, (7, 13): -1, (7, 14): -1, (8, 3): -1}
 
 
 def height(x: int, z: int) -> int:
     """The topmost ground of that column; the brook's bed under its water."""
+    if (x, z) in SLID:
+        return SLID[(x, z)]
     if z == 0 and 7 <= x <= 12:
         return 3
     if x <= 6:
-        return 1 if x >= 5 and z == 7 else west(z)      # both rows of the cedar there stand level
+        return int(WEST[z][x]) if z < 9 else 0      # both rows of the cedar there stand level
     if x == 7:
         return {1: 0, 2: 0, 3: 2, 4: 2, 5: 1, 6: 1}.get(z, 0) if z > 0 else 3
     if x >= 11:
@@ -149,12 +158,12 @@ def height(x: int, z: int) -> int:
     if x == 10 and z >= 15:
         return 0                        # it narrows before it goes under the log
     if z <= 1:
-        return -2 if (x, z) == (9, 1) else 0
+        return -1 if (x, z) == (9, 1) else 0
     if (x, z) in ((8, 2), (10, 2)):
-        return -1
+        return 0
     if (x, z) in SHELVES:
         return SHELVES[(x, z)]
-    return -3 if z <= 8 else -4
+    return -2 if z <= 8 else -3
 
 
 ROCK, WALL = "rough_rock", "dry_stone_wall"
@@ -164,6 +173,8 @@ def ground(b: Wild) -> None:
     moss = lambda x, z: waves(b.dice ^ 7, x, z, 5)
 
     def top(x, z, y):
+        if (x, z) in SLID:
+            return "moss_ground" if z > 5 else ROCK
         if x == 7 or x == 11 and z < 13 or 7 <= x <= 12 and z == 0 or x in BROOK and (z <= 2 or z >= 16 or x == 10 and z >= 15):
             return ROCK if z <= 5 or z == 17 else WALL
         if x in BROOK:
@@ -174,6 +185,8 @@ def ground(b: Wild) -> None:
             return ROCK
         # Where one sees it from the side it is moss that holds it.
         edge = any(0 <= x + dx < 20 and 0 <= z + dz < 18 and height(x + dx, z + dz) < y for dx, _, dz in DIR_VEC.values())
+        if edge and x < 6 and waves(b.dice ^ 33, x, z, 4) > .74:
+            return ROCK                     # or a stone comes out
         return "moss_ground" if edge or x > 11 and z < 10 or moss(x, z) > .5 else "town_soil" if moss(x, z) < .28 else TOP
 
     b.ground(lambda x, z: height(x, z), top=top, under=3)
@@ -182,9 +195,10 @@ def ground(b: Wild) -> None:
         for x in range(6, 13):
             h = height(x, z)
             for y in range(LOW, h):
-                face = ROCK if z <= 5 or z == 17 or y < -2 else WALL
+                face = ROCK if z <= 5 or z == 17 or y < -1 else WALL
                 if x in (7, 11) and not (x == 11 and 13 <= z <= 15) or x in BROOK or z == 0 or x in (6, 12) and y > LOW + 1 and (z <= 4 or y < 0) and not (x == 12 and z >= 13):
                     b.set(x, y, z, face)
+    b.crags([(x, z) for x in (*range(0, 7), *range(12, 20)) for z in range(0, 9)], 4)
 
 
 def paths(b: Wild, n: int) -> None:
@@ -205,13 +219,13 @@ def paths(b: Wild, n: int) -> None:
     for z in (0, 1):
         for x in (2, 3, 4):
             b.lay(x, z, "flagstone_path")
-    # Behind the figures a wall one high, over it a strip of moss, then the terrace.
+    # Behind the figures the slope as it was cut, a block of bare earth under moss: grey stone stands out before it. Over it the terrace.
     for x in range(12, 20):
         if x != 18:
-            b.set(x, 1, 6, WALL)
+            b.set(x, 1, 6, WALL if x == 19 else "slip_earth")
         b.set(x, 2, 4, WALL) if not 14 <= x <= 16 else None
-    b.set(18, 0, 7, "shrine_stone")
-    b.set(18, 1, 7, "shrine_stone_stairs", {"facing": "north", "half": "bottom"})
+    b.set(18, 0, 7, WALL)
+    b.set(18, 1, 7, "dry_stone_wall_stairs", {"facing": "north", "half": "bottom"})
     b.lay(18, 6, "flagstone_path")
     for x in (14, 15, 16):
         b.set(x, 1, 5, "shrine_stone")
@@ -222,27 +236,26 @@ def paths(b: Wild, n: int) -> None:
         b.lay(x, 6, "flagstone_path") if x != 14 else None
     for x in range(12, 18):
         b.set(x, 0, 7, "shrine_stone")
+    b.smooth((0, 1, 11), (19, 1, 11))
+    b.smooth((3, 1, 10), (3, 5, 0), [(x, z) for x in (2, 3, 4) for z in range(11)])
 
 
 # ---------------------------------------------------------------- the rest
 
 DRESS = {0: ("bib", "cap", "headless", "bib", "new_bib", "moss"), 1: ("moss", "bib", "bib", "cap", "new_bib", "headless"), 2: ("cap", "headless", "bib", "moss", "new_bib", "bib")}
-FEET = {0: {13: "yellow_cap", 15: "glove", 17: "doll"}, 1: {12: "doll", 14: "yellow_cap", 17: "glove"}, 2: {12: "glove", 13: "doll", 17: "yellow_cap"}}
+FEET = ("yellow_cap", "yellow_cap", "doll")
 
 
 def figures(b: Wild, n: int) -> None:
     for k, figure in enumerate(DRESS[n]):
         b.thing("jizo", 12 + k, 1, 7, "south", figure=figure)
-    for x, thing in FEET[n].items():
-        b.set(x, 1, 8, "left_behind", {"facing": "south", "thing": thing})
-    b.set(16, 1, 8, "offering_set[facing=south,kind=cup]")
-    b.set((14, 13, 15)[n], 1, 8, "offering_set[facing=south,kind=flowers]")
+    b.set(13, 1, 8, "left_behind", {"facing": "south", "thing": FEET[n]})
     b.thing("jizo", 18, 3, 4, "south", figure="river_stone")
-    # Who sat here
-    b.set(16, 1, 9, "floor_cushion[facing=north]")
-    b.set(17, 1, 9, "left_behind[facing=west,thing=sewing_box]")
-    b.set(15, 1, 9, "left_behind[facing=north,thing=flask]")
-    b.candle(18, 1, 9, 1, .25)
+    # Who sat here: right before the fifth, all within reach
+    b.set(16, 1, 8, "floor_cushion[facing=north]")
+    b.set(17, 1, 8, "left_behind[facing=west,thing=sewing_box]")
+    b.set(17, 1, 9, "left_behind[facing=north,thing=flask]")
+    b.candle(15, 1, 8, 1, .25)
 
 
 def growth(b: Wild, n: int) -> None:
@@ -292,7 +305,7 @@ def build(n: int) -> Wild:
     b.thing("great_log", 7, 1, 15, "east", kind="mossy")
     b.find(15, 4, 4, f"hokora[main][variant={(0, 1, 0)[n]}]", "junk", 20, "south", "the god's house: candles, cloth, rice")
     b.thing("stone_lantern", 13, 3, 3, "south", condition="broken" if n == 2 else "whole")
-    b.thing("stone_lantern_fallen", 12, 2, 5, "west", over=True)
+    b.thing("stone_lantern_fallen", 15, 1, 15, "west", over=True)       # not behind the figures: grey stones there would be more heads
     b.thing("stone_lantern", 1, b.floor(1, 9) + 1, 9, "south", condition="broken" if n == 1 else "whole")
     figures(b, n)
 
@@ -300,26 +313,28 @@ def build(n: int) -> Wild:
     b.great(3, 1, 14, bodies=3, crown=9, own=1, facing="south")
     for x, z, run, facing in ((4, 12, "straight", "south"), (4, 11, "fork", "south"), (3, 11, "tip", "east"), (5, 11, "bend", "west"), (5, 10, "tip", "south")):
         b.set(x, 1, z, "tree_root", {"facing": facing, "run": run})
+    for x, y, z in ((6, 1, 9), (17, 3, 3)):         # of two others, over the edge they stand on
+        b.set(x, y, z, "tree_root", {"facing": "north", "run": "tip"})
     for k, (x, z, high) in enumerate(((5, 7, 19), (17, 14, 20), (17, 1, 18))):
         b.pillar(x, z, b.floor(x, z) + 1, high, own=20 + k)
 
-    # This way up; the other strip is on the far side, where the path goes on
-    for x, z, sx, way in ((6, 2, 5, "west"), (14, 13, 13, "west")):
-        y = b.floor(x, z, 4)
-        for up in range(1, 5):
-            b.set(x, y + up, z, "town_trunk[axis=y]" if up < 4 else "town_branch")
-        for at in ((x + 1, y + 3, z), (x + 2, y + 3, z), (x + 2, y + 4, z), (x, y + 5, z), (x, y + 5, z - 1), (x, y + 2, z + 1)):
-            if b.inside(at[0], at[2]) and b.free(*at):
-                b.set(*at, "town_branch")
-        join(b, [(x + dx, y + up, z + dz) for dx in range(-1, 3) for up in range(1, 7) for dz in (-1, 0, 1)])
-        b.set(sx, y + 2, z, "white_strip", {"facing": way})
+    # This way up: round a dead tree beside the steps; the other strip round the cedar where the path goes on in the east
+    y = b.floor(6, 2, 4)
+    b.dead(6, y + 1, 2, 4, ((1, 2, 0), (0, 5, 0), (-1, 5, 0)))
+    b.set(5, y + 2, 2, "white_strip[facing=west]")
+    b.set(17, 2, 13, "white_strip[facing=north]")
 
-    b.find(13, 14, 0, "loot_container[look=suitcase]", "suitcase", 20, "west", "a child's bag among the ferns, seen from the bridge only")
-    b.set(13, 0, 15, "left_behind[facing=west,thing=satchel]")
-    b.find(19, 9, 1, "loot_container[look=sack]", "sack", 10, "south", "what the mothers brought")
+    # A child's bags among the ferns where the bank comes down, the smaller in front
+    b.find(13, 15, 0, "loot_container[look=suitcase]", "suitcase", 20, "west", "a child's bag among the ferns, seen from the bridge only")
+    b.set(12, 0, 14, "left_behind[facing=west,thing=satchel]")
+    for k, (x, z) in enumerate(((13, 13), (12, 13), (14, 15))):
+        b.strew("fern", x, z, 4, variant=k)
+    # And where it has come down to the water: stones that came with it
+    for x, z, size in ((11, 9, "medium"), (7, 14, "medium"), (8, 6, "medium"), (10, 9, "small"), (11, 13, "small"), (7, 8, "small")):
+        b.set(x, b.floor(x, z, 0) + 1, z, "stone_rubble", {"size": size, "facing": HORIZONTAL[(x + z) % 4]})
+    b.find(19, 8, 1, "offering_box", "junk", 10, "south", "what the mothers brought")
     b.marker(1, 13, 1, (1, 1), .1)
 
-    b.banks(but={(x, z) for x in range(6, 13) for z in range(18)} | {(x, z) for x in range(20) for z in range(7, 13)} | {(x, z) for x in (2, 3, 4) for z in range(18)} | {(x, z) for x in range(12, 20) for z in range(1, 7)})
     growth(b, n)
     for at, level in flow(b, Brook.source).items():
         b.set(*at, WATER, {"level": level})
@@ -332,12 +347,12 @@ MORE = {
     "plan": {"yaw": 0, "pitch": 90, "cut": [[-4, -6, -4], [23, 8, 21]]},
     "path": {"eye": (-3.5, 2.6, 11.5), "look": (9, 2, 9), "fov": 75},
     "east": {"eye": (20.5, 2.6, 12.5), "look": (9, 1.6, 8.5), "fov": 75},
-    "row": {"eye": (14.5, 2.6, 11.5), "look": (15, 2.2, 5), "fov": 75},
+    "faces": {"eye": (14.5, 2.6, 11.5), "look": (15, 2.2, 5), "fov": 75},
     "steps": {"eye": (4.5, 2.6, 12.5), "look": (3.4, 4, 3), "fov": 75},
     "spring": {"eye": (9.5, 3.6, 10.4), "look": (9.3, 0, 1), "fov": 75},
     "under": {"eye": (12.5, .6, 15.5), "look": (8, 0, 8), "fov": 80},
     "above": {"eye": (12.6, 4.6, 1.2), "look": (12, 1, 9), "fov": 80},
-    "bag": {"eye": (10.5, 3.4, 12.3), "look": (13.5, 0, 15), "fov": 75},
+    "bag": {"eye": (10.4, 3.6, 12.2), "look": (13, 0, 14.8), "fov": 60},
     "log": {"eye": (11.5, 3, 21), "look": (9.5, 1, 14), "fov": 75},
     "second": {"eye": (9.5, 3.6, 11.2), "look": (17.5, 3, 5), "fov": 30},
 }

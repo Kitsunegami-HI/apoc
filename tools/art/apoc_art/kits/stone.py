@@ -339,15 +339,38 @@ def dressed(p: Paint, rows, t: float = .56, key: str = 'dressed', moss: float = 
     return edge, v, who
 
 
+def grown(p: Paint, edge, key: str, much: float = 1) -> None:
+    """What thirty years without a broom leave on dressed stone: a dark skin of algae that comes out of the joints, and crusts of lichen, small and round."""
+    dark = p.cloud(15, 'algae', key, octaves=4)
+    p.lay(Tone('#373b2f', '#4d5240', of='stone'), np.clip(step(dark, .44, .7) * .55 + step(edge, 6, 0) * .55 * p.cloud(9, 'creep', key, octaves=3), 0, .8) * much, np.clip(.5 + (p.cloud(3, 'skin', key, octaves=2) - .5) * .9, 0, 1))
+    p.lift((step(p.cloud(4.4, 'pits', key, octaves=3), .62, .7) * -.05 + step(p.cloud(5.2, 'bare', key, octaves=3), .66, .74) * .045) * (edge > 1.5))
+    p.lay(LICHEN, p.patches(.06, 4, 'lichen', key, edge=.06) * (edge > 1.6) * .6, np.clip(.36 + (p.cloud(2.2, 'l', key, octaves=2) - .5) * .8, 0, 1))
+
+
+def broken_edges(p: Paint, who, u, n: int, row: int, key: str, share: float = .34) -> None:
+    """Front edges that frost took a piece out of, of one stone in three: the hole is dark towards the tread and pale below, where the break looks up. {@code row}: where the
+    front of that step begins, in texels."""
+    r = p.rng('broken', key, row)
+    for k in range(n):
+        here = who == k
+        if not here[int((row - 4) * SS)].any() or r.random() > share: continue
+        at, wide, deep = r.choice((r.uniform(.0, .1), r.uniform(.9, 1), r.uniform(.25, .75))), r.uniform(7, 15), r.uniform(2.4, 4.4)
+        x = np.abs(u - at) * (here.sum() / here.any(1).sum() / SS) / wide        # how far to the side of it, of its own breadth
+        to = np.clip(1 - x, 0, 1) ** .6 * (.35 + 1.3 * p.cloud(5, 'rag', key, k, octaves=3)[:1]) * (x < 1)      # how deep it is there
+        up, down = step(row - p.y, to * deep + .3, to * deep - .3) * here * (p.y < row) * (to > .15), step(p.y - row, to * deep * .7 + .3, to * deep * .7 - .3) * here * (p.y >= row) * (to > .15)
+        p.lift(-up * .12 + down * .05).raise_(-(up + down) * 1.4)
+        p.lift(-np.clip(p.shift(down, 0, 1.1) - down, 0, 1) * .09 + np.clip(p.shift(up, 0, -1.1) - up, 0, 1) * .05)
+
+
 def shrine_side(p: Paint) -> None:
     """A plinth of it: courses half a block high, long stones, each course set off from the one below; damp under every joint, moss low down."""
     r = p.rng('courses')
-    dressed(p, [(y, y + 16, ends(r, p.w)) for y in range(0, p.h, 16)], .5, moss=.5)
-    wet(p, 'side', 6, .3, (24, 80), (4, 14))
+    grown(p, dressed(p, [(y, y + 16, ends(r, p.w)) for y in range(0, p.h, 16)], .54, moss=.8)[0], 'side', .8)
+    wet(p, 'side', 10, .4, (24, 80), (4, 14))
 
 
 def shrine_top(p: Paint) -> None:
-    """What the feet of three hundred years went over: broad slabs, hollow in the middle, light; moss in all the joints, needles in the corners."""
+    """What the feet of three hundred years went over, and nobody's for thirty: broad slabs, hollow in the middle, gone dark; moss in all the joints, needles in the corners."""
     r = p.rng('floor')
     rows, y = [], 0
     while y < p.h:
@@ -355,7 +378,10 @@ def shrine_top(p: Paint) -> None:
         if p.h - y - h < 18: h = p.h - y
         rows.append((y, y + h, ends(r, p.w, 34, 56)))
         y += h
-    edge, v, who = dressed(p, rows, .62, 'floor', moss=.66, gap=.7)
+    edge, v, who = dressed(p, rows, .55, 'floor', moss=.5, gap=.7)
+    grown(p, edge, 'floor', .5)
+    out = p.cloud(17, 'wide', octaves=3)                                # out of the joints it comes over the stones, here a finger's breadth, there a hand's
+    mossy(p, step(edge, 5 * step(out, .4, .75) + .2, 0) * 1.1, 'joints', CUSHION, .48, cell=5)
     needles(p, 'floor', 230, where=np.clip(step(edge, 7, 1) + p.patches(.18, 26, 'drift', edge=.2), 0, 1))
 
 
@@ -660,10 +686,11 @@ def edging(stones: list, row: int, top: float, when: dict, whole: bool = False) 
                               quad('#edge', (g(x1, h1, -deep), g(x1, top - .1, -deep), g(x0, top - .1, -deep), g(x0, h0, -deep)), ((u(x1), v(18)), (u(x1), v(19)), (u(x0), v(19)), (u(x0), v(18))), None, ambientocclusion=False)]
                     for x, h, o, to in ((x0, h0, o0, left), (x1, h1, o1, right)):
                         low = top if x < .01 or x > 15.99 else top - .1   # there the block's own side begins
-                        for q in ((g(x, h, -deep), g(x, low, -deep), g(x, low, o - c), g(x, h, o - c)), (g(x, h - c if c else top - .1, -.1), g(x, y, -.1), g(x, y, o), g(x, h - c if c else top - .1, o)),
-                                  *([(g(x, h, o - c), g(x, top, o - c), g(x, h - c, o), g(x, h - c / 2, o - c / 2))] if c else [])):
+                        for k_, q in enumerate(((g(x, h, -deep), g(x, low, -deep), g(x, low, o - c), g(x, h, o - c)), (g(x, h - c if c else top - .1, -.1), g(x, y, -.1), g(x, y, o), g(x, h - c if c else top - .1, o)),
+                                  *([(g(x, h, o - c), g(x, min(top, h - c), o - c), g(x, h - c, o), g(x, h - c / 2, o - c / 2))] if c else []))):
                             q = quad('#edge', q if to == left else q[::-1], ((u(x), v(17)), (u(x), v(31)), (u(x) + .02, v(31)), (u(x) + .02, v(17))), None, ambientocclusion=False)
-                            (ends_[to] if x < .01 or x > 15.99 else quads).append(q)
+                            # What stands up over a slab is closed at each end: round an inner corner the next one has no edge there, and one would see in.
+                            (ends_[to] if (x < .01 or x > 15.99) and not (c and k_ != 1) else quads).append(q)
             parts.append({'when': {**when, side: False}, 'every': every(side, i, n), 'quads': quads})
             for to, q in ends_.items():
                 if q: parts.append({'when': {**when, side: False, to: False}, 'every': every(side, i, n), 'quads': q})
@@ -707,7 +734,8 @@ def stone_block(k, id: str, sheets: dict[str, Paint | str], sizes: dict[str, tup
         low = solid_kit(k, plain, sizes, half((0, 0, 0), (16, 8, 16)))
         if edge:
             low['textures']['edge'] = f'{k.ns}:block/{edge[0]}'
-            low['parts'], low['render_type'] = edging(edge[1], 0, 8, {}), 'minecraft:solid'
+            low['parts'], low['render_type'] = edging(edge[1], 0, 8, {}) + cornered(0), 'minecraft:cutout_mipped'
+            low['textures']['corner'] = f'{k.ns}:block/{id}_corner'
             k.json(f'models/block/{sid}_b.json', {**low, 'textures': {**low['textures'], 'edge': f'{k.ns}:block/{edge[0]}_b'}})
         k.json(f'models/block/{sid}.json', low)
         k.json(f'models/block/{sid}_top.json', solid_kit(k, plain, sizes, half((0, 8, 0), (16, 16, 16))))
@@ -780,12 +808,15 @@ def rough_rock(k):
 def risers_and_treads(p: Paint, low: list, high: list, look: int) -> None:
     """The steps' stones unrolled: of the lower step the tread, its back at the top, then the front; then the same of the upper one. Each 16 texels.
     {@code look}: the stones are the same in all, what has grown on them is not."""
-    edge, _, _ = dressed(p, [(0, 32, [a * 2 for a, *_ in low]), (32, 64, [a * 2 for a, *_ in high])], .6, 'steps', moss=.8, gap=.3)
+    rows = [(0, 32, [a * 2 for a, *_ in low]), (32, 64, [a * 2 for a, *_ in high])]
+    edge, _, who = dressed(p, rows, .58, 'steps', moss=1.05, gap=.3)
     v = p.y % 32
-    p.lift((v > 16.5) * -.06, flat=True)                                # the front looks at the ground
-    p.lift(step(np.abs(v - 15.6), 2.2, .4) * .07 * (.4 + p.cloud(11, 'nose', octaves=2)), flat=True)        # feet have worn the edge pale
-    wet(p, 'steps', 9, .34, (12, 26), (4, 12))
-    p.lay(LICHEN, p.patches(.07, 7, 'lichen', edge=.05) * (edge > 2) * .5, np.clip(.4 + (p.cloud(2.2, 'l', octaves=2) - .5) * .8, 0, 1))
+    p.lift((v > 16.5) * -.05, flat=True)                                # the front looks at the ground
+    p.lift(step(np.abs(v - 15.6), 2.2, .4) * .06 * (.2 + p.cloud(11, 'nose', octaves=2)), flat=True)        # feet have worn the edge pale
+    wet(p, 'steps', 12, .42, (12, 26), (4, 12))
+    grown(p, edge, 'steps', .8)
+    u, n = slabs(p, rows)[1], int(who.max()) + 1
+    for row in (15.6, 47.6): broken_edges(p, who, u, n, row, 'steps')
     some = p.cloud(19, 'corner', octaves=3)
     mossy(p, np.maximum(step(v, 11 * some + 1, 0), step(v, 31.5 - 9 * some, 32)) * step(some, .2, .42), 'corners', CUSHION, .5, cell=5)
     within = step(np.minimum(p.x % 32, 32 - p.x % 32), .6, 3)            # the block beside may have the other look
@@ -810,7 +841,7 @@ def _steps(k, id: str, low: list, high: list, sheets: dict, tex: dict, overs: li
         right = {'south': 'east', 'north': 'west', 'west': 'south', 'east': 'north'}[front]
         left = {'north': 'south', 'south': 'north', 'west': 'east', 'east': 'west'}[right]
         g = lambda a, y, d: side_at(front, a, y, -d)
-        parts = []
+        parts = cornered(0, 5, (front,))
         for i in range(N):
             quads, sides, under = [], {left: [], right: []}, {}
             for n, (stones, y0, d0, d1) in enumerate(((low, 0, 0, 9), (high, 8, 8, 16))):
@@ -833,7 +864,10 @@ def _steps(k, id: str, low: list, high: list, sheets: dict, tex: dict, overs: li
                             y1, d2 = (foot_, d1) if not edge else (0 if n == 0 else under[side], 16)
                             q = (g(x, y + h, d2), g(x, y1, d2), g(x, y1, d0 - o), g(x, y + h, d0 - o))
                             q = q if side == left else q[::-1]
-                            if edge: sides[side].append(quad('#side', q, ((0, 0), (0, 16), (16, 16), (16, 0)), side))
+                            if edge:                                    # worn off as the edge is, or a tip of it would stand out before that
+                                nose = d0 - o + CH
+                                for four in ((g(x, y + h, d2), g(x, y1, d2), g(x, y1, nose), g(x, y + h, nose)), (g(x, y + h, nose), g(x, y1, nose), g(x, y1, d0 - o), g(x, y + h - CH, d0 - o))):
+                                    sides[side].append(quad('#side', four if side == left else four[::-1], ((0, 0), (0, 16), (16, 16), (16, 0)), side))
                             else: quads.append(quad('#steps', q, ((u(x), v(0)), (u(x), v(30)), (u(x) + .02, v(30)), (u(x) + .02, v(0)))))
                     x = (b - i * 16) % wide                             # what one sees between it and the next
                     if .3 < x < 15.7:
@@ -855,12 +889,58 @@ def _steps(k, id: str, low: list, high: list, sheets: dict, tex: dict, overs: li
             if over_:
                 for n, (y, d0, d1) in enumerate(((8.62, .8, 8), (16.62, 8.8, 16))):
                     more.append(quad('#over', (g(0, y, d1), g(0, y, d0), g(16, y, d0), g(16, y, d1)), ((0, 8 * n), (0, 8 * n + 8), (16, 8 * n + 8), (16, 8 * n)), None, shade=False, ambientocclusion=False))
-            save_kit(k, name, {'particle': tex['side'], 'side': tex['side'], 'steps': f'{id}_b' if j % 2 else id, **({'over': over_} if over_ else {})}, {'side': list(sheets['side'])}, more, parts, shell)
+            save_kit(k, name, {'particle': tex['side'], 'side': tex['side'], 'corner': f'{tex["side"]}_corner', 'steps': f'{id}_b' if j % 2 else id, **({'over': over_} if over_ else {})}, {'side': list(sheets['side'])}, more, parts, shell)
             names[facing].append(name)
     states = k._stairs(id)
     for facing, looks in names.items():
         states[f'facing={facing},half=bottom,shape=straight'] = [{'model': f'{k.ns}:block/{looks[j]}', **({'weight': w} if w > 1 else {})} for j, w in ((0, 2), (1, 2), (2, 1), (3, 1))]
     k.raw_state(id, {'variants': states})
+
+
+def corner(p: Paint) -> None:
+    """What sits where a riser stands on a tread, unrolled: above, six texels of it go up the riser, below, ten out over the tread. Cushions of moss, and between them needles and
+    leaves the wind has swept together."""
+    p.cut(1)
+    y, r = p.y - 6, p.rng('corner')
+    long, rag = p.cloud(30, 'long', octaves=3)[:1], p.cloud(4, 'rag', octaves=3) - .5
+    high = 5.4 * step(long, .14, .56)
+    out = 8.6 * step(long, .1, .74) + 1.6 * p.cloud(9, 'out', octaves=2)[:1]
+    m = step(np.where(y < 0, -y, y) + rag * 3.4, np.where(y < 0, high, out) + .4, np.where(y < 0, high, out) - .4) * (long > .2)
+    h = p.cloud(4.6, 'cushion', octaves=2)
+    keep = m.copy()
+    # Mould under the needles, where no moss is.
+    mould = step(y + rag * 4, 4.6 * p.cloud(14, 'mould', octaves=3)[:1] + 1.2, .4) * (y >= 0)
+    p.lay(EARTH, mould, np.clip(.35 + (p.cloud(2, 'crumbs', octaves=2) - .5) * .5, 0, 1))
+    p.lay(CUSHION, m, np.clip(.47 + (h - p.shift(h, .8, 1.4)) * 1.4 + (h - .5) * .4 - .2 * step(np.abs(y), 1.6, 0) + (p.cloud(1.7, 'pile', octaves=2) - .5) * .24, 0, 1), up=.4)
+    keep = np.maximum(keep, mould)
+    for band in range(3):
+        some = [(r.uniform(0, p.w), 6 + abs(r.normal(0, 3.2)), r.normal(0, .8), r.uniform(1.4, 2.8)) for _ in range(150)]
+        q = p.draw(lambda d, to: [d.line([to(x - math.cos(a) * z, y_ - math.sin(a) * z), to(x + math.cos(a) * z, y_ + math.sin(a) * z)], fill=255, width=round(SS * .7)) for x, y_, a, z in some]) * (y > .2)
+        p.lay(BROWN, q * .95, (.3, .5, .72)[band])
+        keep = np.maximum(keep, q)
+    for tn_, t_, many in ((BROWN, .5, 34), (RED, .55, 16), (STRAW, .3, 14)):
+        some = [(r.uniform(0, p.w), 7 + abs(r.normal(0, 3.4)), r.random() * 6.283, r.uniform(1.1, 1.9)) for _ in range(many)]
+        q = p.draw(lambda d, to: [d.polygon([to(x + math.cos(a) * z * 1.3, y_ + math.sin(a) * z * 1.3), to(x - math.sin(a) * z * .6, y_ + math.cos(a) * z * .6), to(x - math.cos(a) * z * 1.2, y_ - math.sin(a) * z * 1.2), to(x + math.sin(a) * z * .6, y_ - math.cos(a) * z * .6)], fill=255) for x, y_, a, z in some]) * (y > .2)
+        p.lift(-np.clip(p.shift(q, .4, .7) - q, 0, 1) * .1)
+        p.lay(tn_, q, t_)
+        keep = np.maximum(keep, q)
+    p.alpha = keep
+
+
+def cornered(y: float, on: int = 0, sides=SIDES) -> list[dict]:
+    """{@link corner} laid where a riser of ours stands on a tread at the height {@code y} of this block: one sheet up against the riser and one on the tread, square to each other,
+    for the game lights what is at a slant from inside the block. {@code on}: how many blocks further the sheet goes on, so that no two steps one over the other are alike."""
+    n, parts = 8, []
+    for s_, side in enumerate(SIDES):
+        if side not in sides: continue
+        g = lambda a, h, d: side_at(side, a, h, d)
+        for i in range(n):
+            u0, u1 = num(((i + on) % n) * 2), num(((i + on) % n) * 2 + 2)
+            up, flat_ = num(.72 + .06 * (s_ > 1)), num(y + .66 + .08 * (s_ > 1))      # before and over the stones, which stand out .6; where two sides meet one lies over the other
+            parts.append({'when': {side: False}, 'every': every(side, i, n), 'quads': [
+                quad('#corner', (g(0, y + 3, up), g(0, y, up), g(16, y, up), g(16, y + 3, up)), ((u0, 0), (u0, 6), (u1, 6), (u1, 0)), side),
+                quad('#corner', (g(0, flat_, up - .1), g(0, flat_, 5.4), g(16, flat_, 5.4), g(16, flat_, up - .1)), ((u0, 6), (u0, 16), (u1, 16), (u1, 6)), side, shade=False, ambientocclusion=False)]})
+    return parts
 
 
 def drift(k, id: str, n: int) -> str:
@@ -900,7 +980,12 @@ def shrine_stone(k):
         p = Paint(8, 2, id)
         risers_and_treads(p, low, high, look)
         k.picture(f'textures/block/{name}.png', p)
-    stone_block(k, 'shrine_stone', {'side': side, 'up': up, 'foot': 'stone_foot', 'edge': id}, sizes, laid_on('#foot', .2, {'down': False}) + edging(high, 1, 16, {'up': False}, True), True, True,
+    p = Paint(8, .5, 'shrine_stone', 'corner')
+    corner(p)
+    p.unless_said('moss')
+    k.picture('textures/block/shrine_stone_corner.png', p)
+    stone_block(k, 'shrine_stone', {'side': side, 'up': up, 'foot': 'stone_foot', 'edge': id, 'corner': 'shrine_stone_corner'}, sizes,
+                laid_on('#foot', .2, {'down': False}) + edging(high, 1, 16, {'up': False}, True) + cornered(8, 3), True, True,
                 (spread, _litter(.24, 1), spread, _litter(.1, 0)), (0, 0, 1, 0, 2, 0, 3, 4, 0), edge=(id, low))
     _steps(k, id, low, high, sizes, {'side': 'shrine_stone', 'up': 'shrine_stone_up'}, [drift(k, id, n) for n in range(3)])
 

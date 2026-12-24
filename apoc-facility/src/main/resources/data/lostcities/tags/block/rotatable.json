@@ -437,11 +437,6 @@
     "apoc_facility:steel_cable",
     "apoc_facility:pylon_fallen_foot",
     "apoc_facility:pylon_fallen_head",
-    "apoc_facility:turf_bank",
-    "apoc_facility:soil_bank",
-    "apoc_facility:mud_bank",
-    "apoc_facility:ash_bank",
-    "apoc_facility:burnt_bank",
     "apoc_facility:wooden_footbridge"
   ]
 }

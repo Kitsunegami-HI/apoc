@@ -105,9 +105,12 @@ public record Look<T extends Comparable<T>>(Property<T> property, T usual, boole
         CEDAR, ROPED, DEAD, BURNT
     }
 
-    /** What a great tree is that fell. */
+    /**
+     * What a great tree is that fell, and how it ends where no other lies against it: broken at both ends, but for the one that
+     * was a god's, which is sawn off at its front, wide as at its foot; under moss again, sawn off at both ends, or at its front alone.
+     */
     public enum Log implements Named {
-        MOSSY, ROPED, GREY, BURNT
+        MOSSY, ROPED, GREY, BURNT, SAWN, BUTT
     }
 
     /** How a root runs through its block: from its front to its back, to its right, to both, or no further than its middle. */
@@ -117,8 +120,8 @@ public record Look<T extends Comparable<T>>(Property<T> property, T usual, boole
 
     /** What people set down and did not come back for. */
     public enum Thing implements Named {
-        SANDALS, TRAINERS, WORK_BOOTS, INDOOR_SHOES, SATCHEL, TRAVEL_BAG, RUCKSACK, BEDDING, UMBRELLA, SUN_HAT, YELLOW_CAP, FLASK, PAPER_CUP, BOWL,
-        LUNCH_BOX, SEWING_BOX, DOLL, PHOTOGRAPH, GLOVE, BLANKET, NOTEBOOK, LANTERN
+        SANDALS, TRAINERS, SMALL_TRAINERS, WORK_BOOTS, INDOOR_SHOES, SATCHEL, TRAVEL_BAG, RUCKSACK, BEDDING, UMBRELLA, SUN_HAT, YELLOW_CAP, FLASK, PAPER_CUP,
+        BOWL, LUNCH_BOX, SEWING_BOX, DOLL, PHOTOGRAPH, GLOVE, BLANKET, NOTEBOOK, LANTERN
     }
 
     /** What is set down before a stone. */

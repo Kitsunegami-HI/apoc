@@ -11,7 +11,6 @@ import dev.apoc.facility.kit.Look;
 import dev.apoc.facility.kit.Shapes;
 import dev.apoc.facility.military.ContainerShellBlockEntity;
 import dev.apoc.facility.town.TownGroundBlock;
-import dev.apoc.facility.wild.BankBlock;
 import dev.apoc.facility.wild.WildBlocks;
 import java.io.IOException;
 import java.io.InputStream;
@@ -40,10 +39,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -52,15 +48,12 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
-import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -78,7 +71,7 @@ public final class WildBlockGameTests {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String EMPTY = "gametest/empty", ROOM = "gametest/empty_48", BATCH = "wild_blocks";
     /** How many there are of all, of the big ones and of those that are searched, batch by batch. */
-    private static final int ALL = 48, BIG = 18, SEARCHED = 2;
+    private static final int ALL = 43, BIG = 18, SEARCHED = 2;
     /**
      * Whether every one has its pictures. Until then {@link #eachIsDrawn} only says in the log which have not; set it once
      * they are in, and one without fails.
@@ -407,126 +400,6 @@ public final class WildBlockGameTests {
         for (int[] at : new int[][] {{0, 0}, {8, 0}, {1, 2}, {7, 2}}) h.assertTrue(head.has(at[0] + 9 * (at[1] + 5)), "no rope in the head at " + at[0] + " " + at[1]);
         for (int[] at : new int[][] {{0, 0}, {8, 0}, {1, 2}, {7, 2}, {1, 1}, {7, 1}, {4, 4}}) {
             for (int z : new int[] {0, 2}) h.assertTrue(!head.has(at[0] + 9 * (at[1] + 5 * z)), "the head is in the rope's way at " + at[0] + " " + at[1] + " " + z);
-        }
-        h.succeed();
-    }
-
-    // --- Banks ---
-
-    /** How high one stands in a quarter of a bank's block, x and z 0 or 1. */
-    private static double height(VoxelShape body, int x, int z) {
-        double px = 0.25 + 0.5 * x, pz = 0.25 + 0.5 * z;
-        return body.toAabbs().stream().filter(box -> box.minX < px && px < box.maxX && box.minZ < pz && pz < box.maxZ).mapToDouble(box -> box.maxY).max().orElse(0);
-    }
-
-    /** From its foot to the step it leans on nobody rises more than he does without a jump, on every way up a bank there is. */
-    @GameTest(template = EMPTY, batch = BATCH)
-    public static void oneWalksUpABank(GameTestHelper h) {
-        List<Block> banks = all().stream().filter(BankBlock.class::isInstance).toList();
-        h.assertValueEqual(banks.size(), 5, "banks");
-        BlockPos at = new BlockPos(1, 2, 1);
-        for (Block bank : banks) {
-            for (BlockState state : bank.getStateDefinition().getPossibleStates()) {
-                h.setBlock(at.below(), Blocks.STONE);
-                h.setBlock(at, state);
-                VoxelShape body = state.getCollisionShape(h.getLevel(), h.absolutePos(at));
-                h.assertTrue(state.isPathfindable(PathComputationType.LAND), state + " is no way for a mob");
-                Direction behind = state.getValue(HorizontalDirectionalBlock.FACING).getOpposite(), beside = state.getValue(HorizontalDirectionalBlock.FACING).getClockWise();
-                for (int x = 0; x < 2; x++) for (int z = 0; z < 2; z++) {
-                    double here = height(body, x, z);
-                    for (Direction to : Direction.Plane.HORIZONTAL) {
-                        int nx = x + to.getStepX(), nz = z + to.getStepZ();
-                        // Out of the block: on to the step where it leans on one, or the foot of the next bank there, else on to the ground.
-                        boolean leans = switch (state.getValue(BankBlock.SHAPE)) {
-                            case STRAIGHT -> to == behind;
-                            case INNER -> to == behind || to == beside;
-                            case OUTER -> false;
-                        };
-                        double there = nx >= 0 && nx < 2 && nz >= 0 && nz < 2 ? height(body, nx, nz) : leans ? 1.25 : here;
-                        h.assertTrue(there - here <= 0.6, state + ": one steps " + (there - here) + " to the " + to + " from " + x + ", " + z);
-                    }
-                }
-                // Its highest quarter is where its corner is.
-                Vec3i high = behind.getNormal().offset(beside.getNormal());
-                h.assertValueEqual(height(body, high.getX() > 0 ? 1 : 0, high.getZ() > 0 ? 1 : 0), 12 / 16.0, "how high " + state + " is in its corner");
-                h.assertTrue(state.getValue(BankBlock.SHAPE) != BankBlock.Shape.OUTER || height(body, high.getX() > 0 ? 0 : 1, high.getZ() > 0 ? 0 : 1) == 0, state + " is not low where it ends");
-            }
-        }
-        h.succeed();
-    }
-
-    /** Two steps of one up to the east, one right after the other, a bank before each. */
-    private static void slope(GameTestHelper h) {
-        for (int x = 9; x <= 20; x++) {
-            int floor = x < 13 ? 1 : x < 14 ? 2 : 3;
-            for (int z = 9; z <= 13; z++) {
-                h.setBlock(new BlockPos(x, floor, z), Blocks.STONE);
-                if (x == 12 || x == 13) h.setBlock(new BlockPos(x, floor + 1, z), WildBlocks.TURF_BANK.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.WEST));
-            }
-        }
-    }
-
-    /** Whoever only ever goes ahead comes up over a slope of banks, and where there is none stops at the step. */
-    @GameTest(template = ROOM, batch = BATCH)
-    public static void oneGoesUpBanksWithoutAJump(GameTestHelper h) {
-        slope(h);
-        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(10, 2, 11));
-        zombie.setNoAi(true);
-        for (boolean banks : new boolean[] {true, false}) {
-            if (!banks) for (int z = 9; z <= 13; z++) h.setBlock(new BlockPos(12, 2, z), Blocks.AIR);
-            Vec3 foot = h.absoluteVec(new Vec3(10.5, 2, 11.5));
-            zombie.setPos(foot);
-            zombie.setOnGround(true);
-            for (int i = 0; i < 80; i++) zombie.move(MoverType.SELF, new Vec3(0.1, -0.1, 0));
-            h.assertValueEqual(h.relativeVec(zombie.position()).y, banks ? 4.0 : 2.0, "how high one comes " + (banks ? "over" : "without") + " the banks");
-        }
-        h.succeed();
-    }
-
-    /** The infected find their way up a slope of banks (with a hop, as up stairs). */
-    @GameTest(template = ROOM, batch = BATCH, timeoutTicks = 200)
-    public static void theInfectedComeUpBanks(GameTestHelper h) {
-        slope(h);
-        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(10, 2, 11));
-        BlockPos top = h.absolutePos(new BlockPos(19, 4, 11));
-        h.onEachTick(() -> {
-            if (zombie.onGround() && zombie.getNavigation().isDone()) zombie.getNavigation().moveTo(top.getX() + 0.5, top.getY(), top.getZ() + 0.5, 1);
-        });
-        h.succeedWhen(() -> h.assertTrue(zombie.blockPosition().distManhattan(top) <= 1, "it is only at " + h.relativeVec(zombie.position())));
-    }
-
-    /** In a mirror and turned, a bank leans on what its step has become. */
-    @GameTest(template = EMPTY, batch = BATCH)
-    public static void aBankTurnsWithItsStep(GameTestHelper h) {
-        for (BlockState state : WildBlocks.TURF_BANK.get().getStateDefinition().getPossibleStates()) {
-            for (Mirror mirror : Mirror.values()) {
-                for (Rotation rotation : Rotation.values()) {
-                    BlockState turned = state.mirror(mirror).rotate(h.getLevel(), BlockPos.ZERO, rotation);
-                    h.assertTrue(turned.getValue(BankBlock.SHAPE) == state.getValue(BankBlock.SHAPE), state + " became " + turned);
-                    VoxelShape from = state.getCollisionShape(h.getLevel(), BlockPos.ZERO), to = turned.getCollisionShape(h.getLevel(), BlockPos.ZERO);
-                    for (int x = 0; x < 2; x++) for (int z = 0; z < 2; z++) {
-                        BlockPos q = StructureTemplate.transform(new BlockPos(2 * x - 1, 0, 2 * z - 1), mirror, rotation, BlockPos.ZERO);
-                        h.assertValueEqual(height(to, q.getX() > 0 ? 1 : 0, q.getZ() > 0 ? 1 : 0), height(from, x, z), state + ", " + mirror + ", " + rotation + ", at " + x + ", " + z);
-                    }
-                }
-            }
-        }
-        h.succeed();
-    }
-
-    /** What measures the land sees the ground under a bank; and it goes with that. */
-    @GameTest(template = EMPTY, batch = BATCH)
-    public static void aBankIsNoGround(GameTestHelper h) {
-        BlockPos floor = new BlockPos(1, 1, 1);
-        for (Block bank : all().stream().filter(BankBlock.class::isInstance).toList()) {
-            h.setBlock(floor, Blocks.STONE);
-            h.setBlock(floor.above(), bank);
-            for (Heightmap.Types map : List.of(Heightmap.Types.MOTION_BLOCKING, Heightmap.Types.OCEAN_FLOOR)) {
-                h.assertTrue(!map.isOpaque().test(h.getBlockState(floor.above())), map + " takes " + bank + " for ground");
-            }
-            h.assertBlockPresent(bank, floor.above());
-            h.setBlock(floor, Blocks.AIR);
-            h.assertTrue(h.getBlockState(floor.above()).isAir(), bank + " floats");
         }
         h.succeed();
     }
