@@ -43,6 +43,7 @@ public final class SquadClient {
     private static final Map<UUID, Shown> MARKS = new LinkedHashMap<>();
     private static final List<Note> NOTES = new ArrayList<>();
     private static Engagement engagement = Engagement.DEFAULT;
+    private static boolean downtime;
     private static int selected = -1;
     private static @Nullable Component selectedName;
     /** When the player's rule or selection last changed (milliseconds). */
@@ -77,8 +78,9 @@ public final class SquadClient {
     }
 
     public static void state(SquadPayloads.StatePayload p) {
-        if (p.engagement() != engagement || p.selected() != selected) changed = Util.getMillis();
+        if (p.downtime() != downtime || p.engagement() != engagement || p.selected() != selected) changed = Util.getMillis();
         if (p.selected() != selected) sound(p.selected() >= 0 ? 1.8f : 1.0f, 0.3f);
+        downtime = p.downtime();
         engagement = p.engagement();
         selected = p.selected();
         selectedName = p.selectedName().orElse(null);
@@ -125,6 +127,8 @@ public final class SquadClient {
     }
 
     /** The network id of the companion the player has selected; -1 for none. */
+    static boolean downtime() { return downtime; }
+
     static int selected() {
         return selected;
     }
@@ -141,6 +145,7 @@ public final class SquadClient {
     static void clear() {
         MARKS.clear();
         NOTES.clear();
+        downtime = false;
         engagement = Engagement.DEFAULT;
         selected = -1;
         selectedName = null;

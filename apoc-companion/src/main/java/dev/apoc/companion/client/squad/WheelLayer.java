@@ -113,7 +113,8 @@ final class WheelLayer {
 
     /** Whom an entry's order goes to: her, for the ones about one's own companion; the selected one; or all (null). */
     private static @Nullable Component recipient(@Nullable WheelEntry entry, @Nullable Entity on) {
-        if ((entry == WheelEntry.HER_FOLLOW || entry == WheelEntry.HER_HOLD || entry == WheelEntry.SELECT) && on != null) return on.getDisplayName();
+        if (entry == WheelEntry.DOWNTIME) return null;
+        if ((entry == WheelEntry.OFFER_FOOD || entry == WheelEntry.HER_FOLLOW || entry == WheelEntry.HER_HOLD || entry == WheelEntry.SELECT) && on != null) return on.getDisplayName();
         return SquadClient.selected() >= 0 ? SquadClient.selectedName() : null;
     }
 

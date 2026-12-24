@@ -174,6 +174,7 @@ public final class Body {
 
     public void stop() {
         her.getNavigation().stop();
+        her.meals().interrupt();
         care.cancel();
         mending.cancel();
         unjamming.cancel();
@@ -272,7 +273,8 @@ public final class Body {
             return;
         }
         boolean resting = j.kind() == Job.Kind.FORMATION && j.halt() == Halt.REST && a != null && a.rest() != SquadBrain.Rest.WATCH;
-        if (!resting && (lying || her.stance() == Doing.Stance.SIT)) getUp();
+        if (j.kind() == Job.Kind.SOCIAL && lying) getUp();
+        if (!resting && j.kind() != Job.Kind.SOCIAL && (lying || her.stance() == Doing.Stance.SIT)) getUp();
 
         if (j.kind() == Job.Kind.FORMATION && brain != null && now >= nextRejoin
                 && her.getOwner() instanceof ServerPlayer owner && her.distanceToSqr(owner) >= CatchUp.REJOIN_SQR) {
@@ -382,6 +384,7 @@ public final class Body {
                 };
                 view = j.halt() == Halt.WATCH || j.halt() != Halt.MOVING && high;
             }
+            case SOCIAL -> radius = 1.1;
             case STACK -> radius = 0.5;
             case ENTER -> radius = 0.6;
             case DOOR -> {
@@ -544,6 +547,20 @@ public final class Body {
                     case REST -> rest(j, a == null ? SquadBrain.Rest.WATCH : a.rest(), now, sweep);
                 }
             }
+            case SOCIAL -> {
+                if (!(her.getOwner() instanceof ServerPlayer owner)) return;
+                var meal = Squads.orders(owner).downtime().place(owner, her.getUUID(), now);
+                Vec3 centre = meal == null ? owner.position() : meal.centre();
+                var mark = Squads.orders(owner).ping(now);
+                boolean notice = mark != null && mark.order() == null && now - mark.givenAt() < 80;
+                Vec3 lookAt = notice ? mark.target().pos() : centre;
+                face(Formation.yaw(lookAt.subtract(her.position())));
+                if (notice) her.getLookControl().setLookAt(lookAt.x, lookAt.y, lookAt.z, 24, 20);
+                else if (meal == null) her.getLookControl().setLookAt(owner, 18, 12);
+                boolean settled = there >= (meal == null ? 58 : 8) && her.distanceToSqr(centre) <= 4.5 * 4.5;
+                her.setStance(settled ? Doing.Stance.SIT : Doing.Stance.STAND);
+                if (settled) her.meals().atRest(meal);
+            }
             case HOLD, RETREAT, DOOR, COVER, ENTER -> {
                 her.setStance(there > 20 || sneaking ? Doing.Stance.CROUCH : Doing.Stance.STAND);
                 face(j.yaw() + (there > 40 ? sweep * 0.6F : 0));
@@ -582,6 +599,7 @@ public final class Body {
             }
             case SIT -> {
                 her.setStance(Doing.Stance.SIT);
+                her.meals().atRest(null);
                 face(j.yaw());
             }
             case LIE -> {

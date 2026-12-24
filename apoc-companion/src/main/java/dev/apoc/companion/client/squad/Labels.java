@@ -25,11 +25,13 @@ final class Labels {
 
     /** An entry's name on the wheel; selecting reads "let her go" when she is selected already. */
     static Component entry(WheelEntry entry, boolean selectedAlready) {
+        if (entry == WheelEntry.DOWNTIME && SquadClient.downtime()) return Component.translatable("apoc_companion.wheel.downtime.off");
         return Component.translatable("apoc_companion.wheel." + entry.key() + (entry == WheelEntry.SELECT && selectedAlready ? ".off" : ""));
     }
 
     /** What an entry does, under the wheel. */
     static Component description(WheelEntry entry, boolean selectedAlready) {
+        if (entry == WheelEntry.DOWNTIME && SquadClient.downtime()) return Component.translatable("apoc_companion.wheel.downtime.off.desc");
         return Component.translatable("apoc_companion.wheel." + entry.key() + (entry == WheelEntry.SELECT && selectedAlready ? ".off" : "") + ".desc");
     }
 

@@ -227,7 +227,9 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         // In the air only going up or down: a client's onGround is not to be trusted for a mob standing still (no move packets).
         double dy = companion.getY() - companion.yo;
         boolean airborne = !companion.onGround() && Math.abs(dy) > 0.01 && !swimming && !climbing && !companion.isPassenger();
-        String kind = dev.apoc.companion.GunKinds.of(companion.getMainHandItem());
+        boolean relaxing = companion.relaxed() && !downed && !riding && !swimming && !climbing && !airborne;
+        boolean eating = !companion.meal().isEmpty() && !downed && !riding && !swimming && !climbing && !airborne;
+        String kind = relaxing || eating ? null : dev.apoc.companion.GunKinds.of(companion.getMainHandItem());
         if (companion.reloads() != seen.reloads) {
             seen.reloads = companion.reloads();
             seen.reloadStart = now;
@@ -243,6 +245,13 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         if (seen.airborne && !airborne && !downed && Moves.resolve("land", has) != null) seen.landing = now + clips.get(Moves.resolve("land", has)).length();
         seen.airborne = airborne;
         String base = now < seen.landing && "idle".equals(Moves.resolve(choice.base(), has)) ? Moves.resolve("land", has) : Moves.resolve(choice.base(), has);
+        // Vehicle benches retain the authored seat height. At a picnic both heels and hips rest on the ground.
+        if (relaxing && "sit".equals(base) && !seated(companion)) {
+            GeoBone hip = loaded.rig().bone("RightLeg");
+            String pose = hip != null && hip.getPivotY() > 22 ? "sit_ground_tall"
+                    : companion.character().getPath().equals("kotoba") ? "sit_ground_long_tail" : "sit_ground";
+            if (clips.containsKey(pose)) base = pose;
+        }
         if (base != null) {
             animator.play(BASE, clips.get(base), STANCE_FADE, now);
             animator.speed(BASE, choice.baseSpeed(), now);
@@ -278,7 +287,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
             }
         }
         if (now >= seen.upperBusy) {
-            String upper = Moves.resolve(choice.upper(), has);
+            String upper = eating && clips.containsKey("act_meal") ? "act_meal" : Moves.resolve(choice.upper(), has);
             if (upper == null) {
                 animator.stop(UPPER, GUN_FADE, now);
             } else if (upper.startsWith("apoc:unarmed:")) {
@@ -316,7 +325,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         boolean world = RenderSystem.getVertexSorting() != VertexSorting.ORTHOGRAPHIC_Z;
         WetWorld wet = world ? WetWorld.of(companion) : null;
         var shore = loaded.shore();
-        boolean busy = animator.playing(ACTION) != null || now < seen.upperBusy || reloading || downed || companion.talking()
+        boolean busy = eating || animator.playing(ACTION) != null || now < seen.upperBusy || reloading || downed || companion.talking()
                 || airborne || climbing || swimming || riding || carried || bed || hurt || Ragdolls.limp(companion) || Ragdolls.tailOnly(companion);
         if (wet != null && wet.playback.playing(shore) && busy) wet.playback.cancel();
         boolean performing = wet != null && shore != null && wet.playback.playing(shore);
@@ -526,9 +535,12 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
     private void held(CompanionEntity companion, Rig rig, Map<String, Integer> index, PoseStack.Pose[] poses, PoseStack pose,
                       MultiBufferSource buffers, int light) {
         if (index == null || Carrying.carrier(companion) != null || Carrying.inBed(companion)) return;
+        boolean dining = !companion.meal().isEmpty() && !companion.downed() && !companion.limp();
+        if (companion.relaxed() && !dining) return;
         for (HumanoidArm arm : HumanoidArm.values()) {
             boolean right = arm == HumanoidArm.RIGHT;
-            ItemStack stack = right == (companion.getMainArm() == HumanoidArm.RIGHT) ? companion.getMainHandItem() : companion.getOffhandItem();
+            ItemStack stack = dining ? (right ? companion.meal() : ItemStack.EMPTY)
+                    : right == (companion.getMainArm() == HumanoidArm.RIGHT) ? companion.getMainHandItem() : companion.getOffhandItem();
             if (stack.isEmpty()) continue;
             String name = right ? "RightHandLocator" : "LeftHandLocator";
             GeoBone locator = rig.bone(name);
@@ -538,7 +550,8 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
             pose.last().pose().set(poses[i].pose());
             pose.last().normal().set(poses[i].normal());
             pose.translate(locator.getPivotX() / 16F, locator.getPivotY() / 16F, locator.getPivotZ() / 16F);
-            pose.scale(HELD / SCALE, HELD / SCALE, HELD / SCALE);
+            float size = HELD / SCALE * (dining ? .54F : 1);
+            pose.scale(size, size, size);
             // Her bones are y up; vanilla's arm, which third-person items are made for, is y down and turned round.
             pose.mulPose(Axis.ZP.rotationDegrees(180));
             pose.mulPose(Axis.XP.rotationDegrees(-90));

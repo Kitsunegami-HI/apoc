@@ -590,6 +590,15 @@ public final class SquadBrain {
 
     // --- the jobs
 
+    /** Downtime is a preference. An actual contact, recent fire or a player aiming always takes precedence. */
+    public boolean quietFor(CompanionEntity c, long now) {
+        Leader leader = leaders.get(c.getOwnerUUID());
+        return leader != null && !leader.aiming && now - leader.firedAt >= FIGHT_OVER
+                && !board.anyKnown() && now - board.hitAt >= FIGHT_OVER && now - board.seenAt >= FIGHT_OVER
+                && board.fightSince == Long.MIN_VALUE / 2 && c.hurtTime == 0
+                && !c.body().fight().pinned() && c.body().fight().sinceShot(now) >= FIGHT_OVER;
+    }
+
     private void plan(long now) {
         heldNow.clear();
         kitsFor.clear();
@@ -617,6 +626,8 @@ public final class SquadBrain {
             }
             Map<Order, List<CompanionEntity>> groups = new LinkedHashMap<>();
             for (CompanionEntity c : his) groups.computeIfAbsent(orders.standing(c.getUUID()), o -> new ArrayList<>()).add(c);
+            if (board.anyKnown() || l.aiming || now - board.hitAt < FIGHT_OVER || now - l.firedAt < FIGHT_OVER)
+                orders.downtime().cancel(null);
             Halt halt = Halt.of(l.still(now), board.anyKnown());
             halts.put(p.getUUID(), halt);
             for (Map.Entry<Order, List<CompanionEntity>> g : groups.entrySet()) standing(specs, p, l, g.getKey(), g.getValue(), halt, now);
@@ -1630,6 +1641,23 @@ public final class SquadBrain {
         Halt halt = halts.getOrDefault(p.getUUID(), Halt.MOVING);
         float travel = Formation.yaw(l.travel);
         Formation.Slot placed = Formation.place(spec.slot(), c.weapon());
+        // Only adapt a normal follow assignment after urgent jobs have been allocated.
+        var orders = Squads.orders(p);
+        var leisure = orders.downtime();
+        var meal = leisure.place(p, c.getUUID(), now);
+        if (!job.urgent() && (meal != null || leisure.relaxed() && l.still(now) >= 16)
+                && orders.standing(c.getUUID()).kind() == OrderKind.FOLLOW && quietFor(c, now)) {
+            Vec3 centre = meal != null ? meal.centre() : p.position();
+            Vec3 seat;
+            if (meal != null) seat = meal.seat();
+            else {
+                List<UUID> following = members.stream().filter(m -> p.getUUID().equals(m.getOwnerUUID()) && Duty.free(m)
+                        && orders.standing(m.getUUID()).kind() == OrderKind.FOLLOW).map(CompanionEntity::getUUID).sorted().toList();
+                seat = dev.apoc.companion.squad.Downtime.seat(centre, travel, following.indexOf(c.getUUID()), following.size());
+            }
+            String key = (meal == null ? "relax|" : "table|" + meal.invited() + "|") + c.getUUID();
+            return new Job(Job.Kind.SOCIAL, key, p.getUUID(), seat, yawOf(seat, centre), null, null, false, Halt.REST, false);
+        }
         if (halt == Halt.MOVING) {
             return new Job(job.kind(), job.key(), job.leader(), Formation.at(p.position(), l.travel, placed), Mth.wrapDegrees(travel + placed.sector()), null,
                     job.slot(), placed.high(), halt, job.urgent());
@@ -1695,6 +1723,18 @@ public final class SquadBrain {
             for (CompanionEntity c : able) {
                 Assignment a = assigned.get(c.getUUID());
                 if (e.getKey().equals(c.getOwnerUUID()) && a != null && a.job.kind() == Job.Kind.FORMATION) his.add(c);
+            }
+            if (Squads.orders(e.getKey()).downtime().relaxed() && l.still(now) > 180 && now >= l.chatAt
+                    && Squads.orders(e.getKey()).engagement() != Engagement.HOLD_FIRE) {
+                var companions = able.stream().filter(c -> e.getKey().equals(c.getOwnerUUID()) && c.relaxed()
+                        && c.stance() == dev.apoc.companion.Doing.Stance.SIT && c.meal().isEmpty()
+                        && quietFor(c, now)).toList();
+                if (!companions.isEmpty()) {
+                    var speaker = companions.get(level.getRandom().nextInt(companions.size()));
+                    if (!Speech.busy(speaker) && Speech.say(speaker, Lines.AT_EASE, Map.of()))
+                        l.chatAt = now + (long) ((CHAT_LEAST + level.getRandom().nextInt(CHAT_MORE)) * speaker.persona().chatter());
+                    else l.chatAt = now + 100;
+                }
             }
             if (his.isEmpty()) continue;
             his.sort(Comparator.comparing(CompanionEntity::getUUID));
@@ -1832,7 +1872,7 @@ public final class SquadBrain {
                 event = switch (order.kind()) {
                     case FOLLOW -> Lines.ACK_FOLLOW;
                     case HOLD, HOLD_DOOR -> Lines.ACK_HOLD;
-                    case MOVE_TO, RESUPPLY -> Lines.ACK_MOVE;
+                    case MOVE_TO, RESUPPLY, MEAL -> Lines.ACK_MOVE;
                     case REGROUP -> Lines.ACK_REGROUP;
                     case RETREAT -> Lines.ACK_RETREAT;
                     case STACK, OPEN_GO, FLASH_GO, CHARGE_GO, WALL_CHARGE, GO -> Lines.ACK_STACK;
