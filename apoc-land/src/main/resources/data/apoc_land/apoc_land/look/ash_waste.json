@@ -257,7 +257,55 @@
       "wide": 48,
       "lowest": 5,
       "highest": 9
+    },
+    {
+      "shape": "snag",
+      "trunk": {
+        "Name": "apoc_facility:charred_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:charred_branch"
+      },
+      "leaves": [],
+      "every": 136,
+      "chance": 0.75,
+      "rest": 0.75,
+      "wide": 48,
+      "lowest": 14,
+      "highest": 20,
+      "bare": 0.5,
+      "room": 5,
+      "parts": {
+        "roots": "apoc_land:pieces/old_roots_burnt",
+        "trunk": "apoc_land:pieces/old_trunk_burnt",
+        "top": "apoc_land:pieces/old_top_burnt"
+      }
     }
   ],
-  "air": "apoc_land:ash_waste"
+  "air": "apoc_land:ash_waste",
+  "pieces": [
+    {
+      "templates": [
+        "apoc_land:pieces/stones_grey_0",
+        "apoc_land:pieces/stones_grey_1",
+        "apoc_land:pieces/stones_grey_2"
+      ],
+      "every": 144,
+      "chance": 0.75,
+      "rest": 0.75,
+      "slope": 2,
+      "room": 2
+    },
+    {
+      "templates": [
+        "apoc_land:pieces/lying_burnt_0",
+        "apoc_land:pieces/lying_burnt_1"
+      ],
+      "every": 168,
+      "chance": 0.75,
+      "rest": 0.75,
+      "slope": 2,
+      "room": 2
+    }
+  ]
 }

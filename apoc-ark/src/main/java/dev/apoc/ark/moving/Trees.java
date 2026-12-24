@@ -24,8 +24,8 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /** The trees where a structure that changes place is to stand. Public for GameTests. */
 public final class Trees {
-    /** How far from where it stands a tree reaches, and how many blocks of trunk are followed: what is joined on past those is left. */
-    private static final int REACH = 12, MOST = 400;
+    /** How far from where it stands a tree reaches, and how many blocks of trunk are followed: what is joined on past those is left. One of the land's old trees is of 350. */
+    private static final int REACH = 12, MOST = 1000;
 
     /** Branches that are blocks of their own (apoc-facility's); none without it. */
     private static final TagKey<Block> BRANCHES = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("apoc_facility", "branches"));

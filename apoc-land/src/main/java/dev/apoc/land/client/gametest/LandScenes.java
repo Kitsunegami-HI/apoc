@@ -35,6 +35,7 @@ import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -77,7 +78,8 @@ import org.slf4j.Logger;
  * how fast each picture is drawn. {@code -PlandTime=<ticks>[,...]}: the time of day, 5000 if not said; each picture at each,
  * and its name then ends with it; one with a t behind it: by the light of two torches before one; with an r: while the level crossing there rings. {@code -PlandPlain}: the game's own land, looked at from the same places. {@code
  * -PlandPlace=<id>[,...]}: places of the wild instead, with their leads; {@code <id>@<n>}: the nearest that has its template n;
- * {@code pylon}: a mast and its row. {@code -PlandShots=<file>}: also from where that says, {@code {"<seed>": [{"name": "street",
+ * {@code pylon}: a mast and its row. {@code -PlandCount=<look>[,...]}: before the pictures, how many single things one sees at a
+ * time in those ({@link LandCount}). {@code -PlandShots=<file>}: also from where that says, {@code {"<seed>": [{"name": "street",
  * "eye": [x, y, z], "look": [x, y, z]}]}}; under a place's id the same in its own plan's coordinates ({@code python -m
  * tools.structures.wild --shots}).
  */
@@ -86,6 +88,7 @@ public final class LandScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final @Nullable String SEEDS = System.getProperty("apoc.land.scenes"), OUT = System.getProperty("apoc.land.out"), ONLY = System.getProperty("apoc.land.only"), WILD = System.getProperty("apoc.land.place"), SHOTS = System.getProperty("apoc.land.shots");
     private static final String[] TIMES = System.getProperty("apoc.land.time", "5000").split(",");
+    private static final @Nullable String COUNT = System.getProperty("apoc.land.count");
     private static final boolean PLAIN = System.getProperty("apoc.land.plain") != null;
     /** How far round the spawn the land is counted, how far a look is searched for, and how fine, in blocks. */
     private static final int COUNTED = 4096, STEP = 32;
@@ -99,12 +102,15 @@ public final class LandScenes {
     /** @param wild a place of the wild; null for a look of the land, a mast, and where {@link #SHOTS} looks from */
     private record Place(String look, int x, int z, @Nullable Plan.Placed wild, @Nullable PowerLines.Mast mast, @Nullable Shot shot) {}
 
-    private enum Stage { TITLE, LOADING, MAKING, SHOOTING, DONE }
+    private enum Stage { TITLE, LOADING, COUNTING, MAKING, SHOOTING, DONE }
 
     private static Stage stage = Stage.TITLE;
     private static final Deque<Long> seeds = new ArrayDeque<>();
     private static long seed, timing;
     private static final Deque<Place> places = new ArrayDeque<>();
+    /** Those to be counted in: where of each there is the most. */
+    private static final Deque<Place> counted = new ArrayDeque<>();
+    private static volatile boolean busy;
     private static Place place;
     private static volatile List<Shot> shots;
     private static int ticks, frames, index, time;
@@ -122,21 +128,23 @@ public final class LandScenes {
         if (SEEDS == null) return;
         ServerLevel level = event.getServer().overworld();
         Map<String, Look> looks = new TreeMap<>();
-        level.registryAccess().registryOrThrow(Look.KEY).entrySet().forEach(e -> looks.put(e.getKey().location().getPath(), e.getValue()));
+        Registry<Look> all = level.registryAccess().registryOrThrow(Look.KEY);
+        all.entrySet().forEach(e -> looks.put(e.getKey().location().getPath(), e.getValue()));
         int n = 2 * COUNTED / STEP, sx = level.getSharedSpawnPos().getX() - COUNTED, sz = level.getSharedSpawnPos().getZ() - COUNTED, dry = 0;
         String[][] of = new String[n][n];
         Map<String, Integer> count = new TreeMap<>();
         for (int i = 0; i < n; i++) for (int k = 0; k < n; k++) {
             Holder<Biome> biome = level.getNoiseBiome(sx + i * STEP >> 2, 20, sz + k * STEP >> 2);
-            of[i][k] = looks.entrySet().stream().filter(l -> l.getValue().biomes().contains(biome)).map(Map.Entry::getKey).findFirst().orElse("-" + biome.unwrapKey().orElseThrow().location().getPath());
+            int x = sx + i * STEP, z = sz + k * STEP;
+            of[i][k] = looks.values().stream().filter(l -> l.biomes().contains(biome)).map(l -> all.getKey(l.in(all, seed, x, z)).getPath()).findFirst().orElse("-" + biome.unwrapKey().orElseThrow().location().getPath());
             if (biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_RIVER)) continue;
             dry++;
             count.merge(of[i][k], 1, Integer::sum);
         }
-        StringBuilder all = new StringBuilder();
+        StringBuilder shares = new StringBuilder();
         int land = dry;
-        count.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).forEach(e -> all.append(String.format(Locale.ROOT, " %s %.1f%%", e.getKey(), 100.0 * e.getValue() / land)));
-        LOG.info("Land scenes {}: of the dry land within {} blocks:{}", seed, COUNTED, all);
+        count.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).forEach(e -> shares.append(String.format(Locale.ROOT, " %s %.1f%%", e.getKey(), 100.0 * e.getValue() / land)));
+        LOG.info("Land scenes {}: of the dry land within {} blocks:{}", seed, COUNTED, shares);
         places.clear();
         if (SHOTS != null) from(Path.of(SHOTS));
         if (WILD != null) for (String id : WILD.split(",")) if (id.equals("pylon")) mast(level); else nearest(level, id).ifPresentOrElse(p -> {
@@ -144,19 +152,21 @@ public final class LandScenes {
             places.add(new Place(id.replace('@', '-'), p.box().getCenter().getX(), p.box().getCenter().getZ(), p, null, null));
         }, () -> LOG.warn("Land scenes {}: no {}", seed, id));
         for (String look : looks.keySet()) {
-            if (ONLY != null ? !List.of(ONLY.split(",")).contains(look) : WILD != null || SHOTS != null) continue;
+            boolean seen = COUNT != null && List.of(COUNT.split(",")).contains(look);
+            if (!seen) if (ONLY != null ? !List.of(ONLY.split(",")).contains(look) : WILD != null || SHOTS != null || COUNT != null) continue;
             Place best = null;
             double least = Double.MAX_VALUE;
             for (int i = 2; i < n - 2; i++) for (int k = 2; k < n - 2; k++) {
                 int same = 0;
                 for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) if (of[i + a][k + b].equals(look)) same++;
                 double away = Math.hypot(i - n / 2.0, k - n / 2.0) + (25 - same) * 6;
-                if (of[i][k].equals(look) && away < least) {
+                if (of[i][k].equals(look) && away < least && (looks.get(look).biomes().size() > 0 || dry(level, sx + i * STEP, sz + k * STEP))) {
                     least = away;
                     best = new Place(look, sx + i * STEP, sz + k * STEP, null, null, null);
                 }
             }
             if (best == null) LOG.info("Land scenes {}: no {} there", seed, look);
+            else if (seen) counted.add(best);
             else places.add(best);
         }
     }
@@ -175,6 +185,13 @@ public final class LandScenes {
             if (its != null && (best == null || its.box().getCenter().distSqr(spawn) < best.box().getCenter().distSqr(spawn))) best = its;
         }
         return Optional.ofNullable(best);
+    }
+
+    /** Whether there is no water near there: a small look, as a grove, may be all shore. */
+    private static boolean dry(ServerLevel level, int x, int z) {
+        for (int dx = -STEP; dx <= STEP; dx += STEP) for (int dz = -STEP; dz <= STEP; dz += STEP)
+            if (level.getChunkSource().getGenerator().getBaseHeight(x + dx, z + dz, Heightmap.Types.OCEAN_FLOOR_WG, level, level.getChunkSource().randomState()) <= level.getSeaLevel()) return false;
+        return true;
     }
 
     /** The pictures a file asks for of this seed: each where nobody else looks from. */
@@ -249,7 +266,19 @@ public final class LandScenes {
                 mc.getTutorial().setStep(TutorialSteps.NONE);
                 mc.options.pauseOnLostFocus = false;
                 mc.options.hideGui = true;
-                go(mc);
+                stage = Stage.COUNTING;
+            }
+            case COUNTING -> {
+                if (busy) return;
+                if (counted.isEmpty()) {
+                    go(mc);
+                    return;
+                }
+                Place in = counted.remove();
+                busy = true;
+                MinecraftServer server = mc.getSingleplayerServer();
+                server.execute(() -> LandCount.count(server.overworld(), seed, in.look(), new BlockPos(in.x(), 0, in.z()),
+                        (name, eye, look) -> places.add(new Place("thing", Mth.floor(eye.x), Mth.floor(eye.z), null, null, new Shot(name, eye, look))), () -> busy = false));
             }
             case MAKING -> {
                 if (shots == null) return;
@@ -392,7 +421,7 @@ public final class LandScenes {
     }
 
     /** The first block over the ground of a column, whatever tree stands on it. */
-    private static int ground(ServerLevel level, int x, int z) {
+    static int ground(ServerLevel level, int x, int z) {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
         while (at.getY() > level.getMinBuildHeight() && (level.getBlockState(at).is(TREES) || !level.getBlockState(at).blocksMotion())) at.move(0, -1, 0);
         return at.getY() + 1;

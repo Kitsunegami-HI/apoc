@@ -25,11 +25,15 @@ final class Relief {
     /** The highest block of the ground in the chunk and a column round it. */
     private final int[][] tops = new int[18][18];
 
-    Relief(WorldGenLevel level, ChunkPos chunk, Built built) {
+    /** @param strewn whose ground is its own: nothing keeps to the steps it makes */
+    Relief(WorldGenLevel level, ChunkPos chunk, Built built, Strewn strewn) {
         this.level = level;
         this.chunk = chunk;
         this.built = built;
-        for (int i = 0; i < 18; i++) for (int k = 0; k < 18; k++) tops[i][k] = top(chunk.getMinBlockX() - 1 + i, chunk.getMinBlockZ() - 1 + k);
+        for (int i = 0; i < 18; i++) for (int k = 0; k < 18; k++) {
+            int x = chunk.getMinBlockX() - 1 + i, z = chunk.getMinBlockZ() - 1 + k;
+            tops[i][k] = strewn.takes(x, z) ? NONE : top(x, z);
+        }
     }
 
     /** Whether a column of the chunk lies so on the steps of the land. */
@@ -50,10 +54,15 @@ final class Relief {
             BlockState top = level.getBlockState(at.set(x, y, z));
             return top.is(Built.NATURAL) && top.isCollisionShapeFullBlock(level, at) || built.stair(x, z) ? dry(x, y, z) : NONE;
         }
+        return told(level, built, x, z);
+    }
+
+    /** The highest block of the land there by what is known of it beforehand: the same whatever has been made. */
+    static int told(WorldGenLevel level, Built built, int x, int z) {
         ChunkPos its = new ChunkPos(x >> 4, z >> 4);
         if (built.town(its) || built.road(its)) return NONE;
         int y = GroundFeature.height(level, x, z) - 1;
-        if (built.shaped(x, y, z) || dry(x, y, z) == NONE) return NONE;
+        if (built.shaped(x, y, z) || !level.getFluidState(new BlockPos(x, y + 1, z)).isEmpty()) return NONE;
         for (Contour place : built.places()) if (y != NONE) y = place.top(x, z, y);
         return y;
     }

@@ -258,7 +258,43 @@
       "wide": 48,
       "lowest": 1,
       "highest": 3
+    },
+    {
+      "shape": "snag",
+      "trunk": {
+        "Name": "apoc_facility:bare_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:bare_branch"
+      },
+      "leaves": [],
+      "every": 128,
+      "chance": 0.8,
+      "rest": 0.8,
+      "wide": 48,
+      "lowest": 14,
+      "highest": 20,
+      "bare": 0.45,
+      "room": 4,
+      "parts": {
+        "roots": "apoc_land:pieces/old_roots_dead",
+        "trunk": "apoc_land:pieces/old_trunk_dead",
+        "top": "apoc_land:pieces/old_top_dead"
+      }
     }
   ],
-  "air": "apoc_land:dead_wood"
+  "air": "apoc_land:dead_wood",
+  "pieces": [
+    {
+      "templates": [
+        "apoc_land:pieces/lying_grey_0",
+        "apoc_land:pieces/lying_grey_1"
+      ],
+      "every": 140,
+      "chance": 0.75,
+      "rest": 0.75,
+      "slope": 2,
+      "room": 2
+    }
+  ]
 }

@@ -239,5 +239,17 @@
       "highest": 9
     }
   ],
-  "air": "apoc_land:wild_grass"
+  "air": "apoc_land:wild_grass",
+  "pieces": [
+    {
+      "templates": [
+        "apoc_land:pieces/phone_in_the_field"
+      ],
+      "every": 224,
+      "chance": 0.35,
+      "rest": 0.35,
+      "slope": 2,
+      "room": 2
+    }
+  ]
 }

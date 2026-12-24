@@ -37,7 +37,7 @@ def patch(block, patch, chance, where=None):
     return {"block": state(block), "patch": patch, "chance": chance, **({"where": where} if where else {})}
 
 
-def paths(block, apart, wide): return {"block": state(block), "apart": apart, "wide": wide}
+def paths(block, apart, wide, step=None, worn=0.0): return {"block": state(block), "apart": apart, "wide": wide, **({"step": state(step)} if step else {}), **({"worn": worn} if worn else {})}
 
 
 def cover(things, patch=8, chance=0.0, fill=.8, rest=0.0, on=(), near=None, at=None):
@@ -53,6 +53,20 @@ def stand(shape, every, chance, lowest, highest, leaves=(), rest=0.0, wide=48, t
 def fallen(every, chance, lowest, highest, trunk):
     """What lies in a wood: every other one a mere log, the rest whole trees that came down."""
     return [stand("log", every, chance / 2, lowest, highest, trunk=trunk), stand("fallen", every, chance / 2, 5, 9, trunk=trunk)]
+
+
+def old(shape, kind, every, chance, lowest, highest, leaves=(), trunk=TRUNK, bare=.55, room=2, first=None, before=None):
+    """An old tree, wider than a block: "great" a conifer, "elder" a broad one, "snag" one that is dead and broken off. {@code kind}: of which parts it is put together
+    (tools/structures/wild/old_woods.py), {@code first} the lowest length of its trunk, if that is another; none: four trunks in a square. No other tree stands within {@code room}
+    of its ground. {@code before}: what lies before it."""
+    part = lambda what, k: f"apoc_land:pieces/old_{what}_{k}"
+    return {**stand(shape, every, chance, lowest, highest, leaves, chance, trunk=trunk), "bare": bare, "room": room, **({"before": before} if before else {}),
+            **({"parts": {"roots": part("roots", kind), **({"first": part("trunk", first)} if first else {}), "trunk": part("trunk", kind), **({"top": part("top", kind)} if shape != "elder" else {})}} if kind else {})}
+
+
+def strewn(names, every, chance, slope=2, room=2):
+    """Single things of several blocks. They are to be come upon: a look has three kinds at most, and from four places of five one sees one or none (LandScenes counts it)."""
+    return {"templates": ["apoc_land:pieces/" + n for n in names.split()], "every": every, "chance": chance, "rest": chance, "slope": slope, "room": room}
 
 
 GREY = {"sky": "#a3b0b4", "fog": "#b7bfbc", "water": "#5b6d64", "water_fog": "#27312c", "grass": "#7f8a68", "foliage": "#74805f"}
@@ -115,7 +129,8 @@ LOOKS = {
         ground=dict(top="town_turf", patches=[patch("rough_rock", 5, .22, "steep"), patch("town_soil", 13, .16)], paths=paths("town_soil", 46, 2.6), under="town_soil", depth=2),
         # Fields as high as a man, and between them grass to the knee.
         cover=[cover(TALL, 48, .95, 1.0, .02, ["town_turf"]), cover(TALL, 27, .75, .95, 0, ["town_turf"]), cover(WEEDS, 7, .5, .5, .06, at="foot"), cover(DRY, 8, .5, .5, .1, at="edge"), cover(SILVER, 19, .2, .5), cover(DRY, 12, .8, .75, .3, ["town_turf"]), cover(WEEDS, 7, .4, .4, .03), cover([SHRUB, BUSH], 18, .2, .2), cover(DRY, 6, .3, .25, .02)],
-        trees=[stand("broadleaf", 16, .12, 4, 6, [LEAVES, LEAVES, WITHERED], .02, 96), stand("dead", 16, .09, 5, 9, trunk=BARE)]),
+        trees=[stand("broadleaf", 16, .12, 4, 6, [LEAVES, LEAVES, WITHERED], .02, 96), stand("dead", 16, .09, 5, 9, trunk=BARE)],
+        pieces=[strewn("phone_in_the_field", 224, .35, 2)]),
     "mist_wood": dict(
         name=("Misty wood", "雾林"),
         biomes="forest cherry_grove",
@@ -123,7 +138,9 @@ LOOKS = {
         ground=dict(top="town_turf", patches=[patch("rough_rock", 5, .3, "steep"), patch("moss_ground", 8, .7, "steep"), patch("town_soil", 9, .5)], under="town_soil", depth=2),
         cover=[cover([FERN, WEEDS], 8, .7, .6, .08, at="foot"), cover(LITTER, 6, .5, .6, .12, at="foot"), cover([MOSS, MOSS, WEEDS], 7, .5, .55, .08, at="edge"),
                cover(LITTER, 7, .6, .6), cover(TWIGS, 9, .5, .2, .02), cover(SHRUB, 8, .45, .45, .01), cover(WEEDS, 5, .5, .6, .07), cover(MOSS, 9, .3, .7)],
-        trees=[stand("broadleaf", 6, .9, 5, 9, [LEAVES] * 6 + [WITHERED], .35, 40), stand("dead", 11, .3, 5, 10, [WITHERED], trunk=BARE), *fallen(13, .4, 3, 6, BARE)]),
+        trees=[stand("broadleaf", 6, .9, 5, 9, [LEAVES] * 6 + [WITHERED], .35, 40), stand("dead", 11, .3, 5, 10, [WITHERED], trunk=BARE), *fallen(13, .4, 3, 6, BARE),
+               old("elder", "cedar", 100, .75, 14, 17, [LEAVES], room=5)],
+        pieces=[strewn("stones_mossy_0 stones_mossy_1 stones_mossy_2", 104, .75), strewn("lying_mossy_0 lying_mossy_1 lying_mossy_2", 126, .75), strewn("wayside_jizo", 176, .6, 1)]),
     "cedar_hills": dict(
         name=("Cedar hills", "雾杉岭"),
         biomes="birch_forest taiga old_growth_pine_taiga old_growth_spruce_taiga windswept_forest",
@@ -132,7 +149,18 @@ LOOKS = {
         cover=[cover(FERN, 9, .8, .6, .13, at="foot"), cover([LITTER, LITTER, TWIGS], 6, .5, .5, .1, at="foot"), cover([MOSS, MOSS, WEEDS], 7, .7, .65, .18, at="edge"),
                cover(MOSS, 8, .5, .8), cover(TWIGS, 7, .6, .3, .04), cover(LITTER, 9, .5, .45), cover([SHRUB, WEEDS], 9, .3, .3, .02)],
         # Pillars: one sees far between them.
-        trees=[stand("cedar", 5, .86, 15, 24, [PINE], .4, 44), stand("stump", 12, .3, 1, 2, trunk=BARE), *fallen(13, .5, 4, 7, BARE)]),
+        trees=[stand("cedar", 5, .86, 15, 24, [PINE], .4, 44), stand("stump", 12, .3, 1, 2, trunk=BARE), *fallen(13, .5, 4, 7, BARE),
+               old("great", "cedar", 92, .75, 25, 33, [PINE], room=4)],
+        pieces=[strewn("stones_mossy_0 stones_mossy_1 stones_mossy_2", 104, .75), strewn("lying_mossy_0 lying_mossy_1 lying_mossy_2", 126, .75), strewn("wayside_jizo", 176, .6, 1)],
+        within=[{"look": "apoc_land:cedar_grove", "wide": 72, "over": .66}]),
+    # Within them, a quarter of them: an old grove nobody has ever cut in. Its trees stand apart and are bare far up, thin ones between them, hardly a young one;
+    # moss and fern; and here and there an old path of flagstones. In every other grove or third the god's own tree, and before it a cup that is full.
+    "cedar_grove": dict(
+        ground=dict(top="moss_ground", patches=[patch("rough_rock", 5, .3, "steep"), patch("town_soil", 7, .45)], paths=paths("flagstone_path", 128, 3.0, "shrine_stone_stairs", .3), under="town_soil", depth=2),
+        cover=[cover(FERN, 9, .9, .7, .2, at="foot"), cover([MOSS, MOSS, FERN], 7, .7, .6, .15, at="edge"), cover(FERN, 7, .7, .6, .04, ["moss_ground"]), cover(LITTER, 8, .5, .4, .04), cover(TWIGS, 9, .4, .2, .02)],
+        trees=[old("great", "cedar", 112, .6, 30, 34, [PINE], room=5, first="roped", before=grow("offering_set", kind="cup")), old("great", "cedar", 16, .85, 25, 34, [PINE], bare=.58),
+               old("great", None, 12, .75, 23, 29, [PINE], bare=.6, room=1), stand("cedar", 6, .66, 17, 25, [PINE], .5, 40), stand("log", 16, .3, 3, 6, rest=.1, trunk=BARE)],
+        pieces=[strewn("lying_mossy_0 lying_mossy_2", 104, .5)]),
     "dead_wood": dict(
         name=("Dead wood", "枯林"),
         biomes="dark_forest old_growth_birch_forest flower_forest jungle sparse_jungle bamboo_jungle",
@@ -140,7 +168,9 @@ LOOKS = {
         ground=dict(top="town_soil", patches=[patch("rough_rock", 5, .3, "steep"), patch("moss_ground", 9, .45, "steep"), patch("town_turf", 14, .3)], under="town_soil", depth=2),
         cover=[cover([LITTER, LITTER, TWIGS], 6, .6, .6, .15, at="foot"), cover(DRY, 8, .6, .6, .14, at="foot"), cover([DRY, MOSS], 7, .6, .6, .12, at="edge"),
                cover(LITTER, 8, .6, .6, .05), cover(TWIGS, 6, .7, .45, .08), cover(DRY, 11, .55, .7, .03), cover(BUSH, 12, .35, .22, .012), cover(WEEDS, 9, .15, .3)],
-        trees=[stand("spar", 11, .4, 11, 18, trunk=BARE), stand("leaning", 16, .3, 7, 11, trunk=BARE), stand("dead", 6, .8, 5, 13, [WITHERED], .35, 44, BARE), *fallen(9, .45, 3, 6, BARE), stand("stump", 8, .35, 1, 3, trunk=BARE)]),
+        trees=[stand("spar", 11, .4, 11, 18, trunk=BARE), stand("leaning", 16, .3, 7, 11, trunk=BARE), stand("dead", 6, .8, 5, 13, [WITHERED], .35, 44, BARE), *fallen(9, .45, 3, 6, BARE), stand("stump", 8, .35, 1, 3, trunk=BARE),
+               old("snag", "dead", 128, .8, 14, 20, trunk=BARE, bare=.45, room=4)],
+        pieces=[strewn("lying_grey_0 lying_grey_1", 140, .75)]),
     "cracked_flats": dict(
         name=("Cracked flats", "龟裂滩"),
         biomes="swamp mangrove_swamp",
@@ -159,7 +189,9 @@ LOOKS = {
                cover(ASH, 7, .7, .8, .1, ["burnt_soil"]), cover(DRY, 9, .5, .5, .02), cover(BUSH, 16, .3, .06, .003), cover(TWIGS, 11, .3, .15, .004)],
         # A burnt wood: its conifers stand yet, one in eight of them leans.
         trees=[stand("leaning", 16, .36, 7, 12, rest=.02, wide=80, trunk=CHARRED), stand("spar", 7, .55, 11, 20, rest=.03, wide=80, trunk=CHARRED), stand("dead", 16, .4, 3, 10, rest=.06, wide=64, trunk=CHARRED),
-               stand("stump", 7, .3, 1, 2, trunk=CHARRED), *fallen(12, .5, 2, 5, CHARRED)]),
+               stand("stump", 7, .3, 1, 2, trunk=CHARRED), *fallen(12, .5, 2, 5, CHARRED),
+               old("snag", "burnt", 136, .75, 14, 20, trunk=CHARRED, bare=.5, room=5)],
+        pieces=[strewn("stones_grey_0 stones_grey_1 stones_grey_2", 144, .75), strewn("lying_burnt_0 lying_burnt_1", 168, .75)]),
 }
 
 # What the game strews on those lands and is not to come any more: its bright trees, flowers and grass, its wells and mossy rocks.
@@ -179,8 +211,8 @@ TOPS = "grass_block podzol mycelium sand red_sand".split()
 # One sees nothing behind them, though they are one block high.
 BUSHES = ["shrub", "dry_bush"]
 TREES = ["#minecraft:logs", "#minecraft:leaves"] + [F + b for b in ("town_branch", "bare_branch", "charred_branch")]
-# Rocks and great trees that a place brings with it are no buildings.
-NATURAL = ["#minecraft:overworld_carver_replaceables", "#apoc_land:trees", "#apoc_land:ground"] + [F + b for b in "boulder great_roots great_trunk great_trunk_top great_stump great_log".split()] + ["minecraft:" + b for b in "ice blue_ice snow_block moss_block clay lava magma_block obsidian mossy_cobblestone cactus melon pumpkin bamboo brown_mushroom_block red_mushroom_block mushroom_stem".split()]
+# Rocks and great trees that a place brings with it are no buildings, nor are the steps of an old path in a grove.
+NATURAL = ["#minecraft:overworld_carver_replaceables", "#apoc_land:trees", "#apoc_land:ground"] + [F + b for b in "boulder great_roots great_trunk great_trunk_top great_stump great_log shrine_stone_stairs".split()] + ["minecraft:" + b for b in "ice blue_ice snow_block moss_block clay lava magma_block obsidian mossy_cobblestone cactus melon pumpkin bamboo brown_mushroom_block red_mushroom_block mushroom_stem".split()]
 
 
 # What the ways are of that bring to a place (apoc-land's Way), and what may stand beside one: "beside" of a lead in a scene's PLACE.
@@ -189,7 +221,7 @@ def along(things, off, every, chance, lands, side="high", first=1):
     return {"things": things, "off": off, "side": side, "first": first, "every": every, "chance": chance, "land": ["apoc_land:" + l for l in lands]}
 
 
-WOODS = ["mist_wood", "cedar_hills", "dead_wood"]
+WOODS = ["mist_wood", "cedar_hills", "cedar_grove", "dead_wood"]
 WAYS = {
     "flagstone": {"across": [{"block": state("flagstone_path"), "half": 1}], "steps": state("shrine_stone_stairs"), "worn": .45,
                   "beside": [along([MOSS, MOSS, WEEDS], 2.5, 1, .6, WOODS), along([FERN], 1.5, 3, .45, WOODS, first=3),
@@ -213,10 +245,11 @@ def main():
     for id, air in AIR.items(): n += write(f"assets/apoc_land/apoc_fx/atmosphere/{id}.json", air)
     names = {"en_us": {}, "zh_cn": {}}
     for id, l in LOOKS.items():
-        biomes = ["minecraft:" + b for b in l["biomes"].split()]
-        n += write(f"{D}tags/worldgen/biome/{id}.json", {"values": biomes})
-        g = l["ground"]
-        n += write(f"{D}apoc_land/look/{id}.json", {"biomes": f"#apoc_land:{id}", "ground": {"top": state(g["top"]), "patches": g["patches"], **({"paths": g["paths"]} if "paths" in g else {}), "under": state(g["under"]), "depth": g["depth"]}, "cover": l["cover"], "trees": l["trees"], "air": f"apoc_land:{id}"})
+        g, own = l["ground"], "biomes" in l         # one that lies within another has none, and that one's weather
+        biomes = ["minecraft:" + b for b in l["biomes"].split()] if own else []
+        if own: n += write(f"{D}tags/worldgen/biome/{id}.json", {"values": biomes})
+        n += write(f"{D}apoc_land/look/{id}.json", {"biomes": f"#apoc_land:{id}" if own else [], "ground": {"top": state(g["top"]), "patches": g["patches"], **({"paths": g["paths"]} if "paths" in g else {}), "under": state(g["under"]), "depth": g["depth"]}, "cover": l["cover"], "trees": l["trees"], "air": f"apoc_land:{id}", **{k: l[k] for k in ("within", "pieces") if k in l}})
+        if not own: continue
         rain, warm, wet = l["climate"]
         n += write(f"{D}neoforge/biome_modifier/{id}.json", {
             "type": "apoc_land:land", "biomes": f"#apoc_land:{id}", "climate": {"rain": rain, "temperature": warm, "downfall": wet}, "colours": l["colours"],
@@ -238,11 +271,11 @@ def main():
         n += write(f"{D}worldgen/configured_feature/{f}.json", {"type": f"apoc_land:{f}", "config": {}})
         n += write(f"{D}worldgen/placed_feature/{f}.json", {"feature": f"apoc_land:{f}", "placement": []})
     # Added by one rule for all: the game wants all features in one order in every biome, and other mods' rules may come between two of ours.
-    n += write(f"{D}tags/worldgen/biome/land.json", {"values": [f"#apoc_land:{id}" for id in LOOKS]})
+    n += write(f"{D}tags/worldgen/biome/land.json", {"values": [f"#apoc_land:{id}" for id, l in LOOKS.items() if "biomes" in l]})
     n += write(f"{D}neoforge/biome_modifier/land.json", {"type": "apoc_land:land", "biomes": "#apoc_land:land", "add": {"local_modifications": "apoc_land:ground", "vegetal_decoration": "apoc_land:cover"}})
     loud = lambda name, volume, **more: {"name": f"apoc_land:{name}", "volume": volume, **more}
     n += write("assets/apoc_land/sounds.json", {
-        **{f"air.{id}": {"sounds": [loud(f"air/{id}", .8, stream=True)]} for id in LOOKS},
+        **{f"air.{id}": {"sounds": [loud(f"air/{id}", .8, stream=True)]} for id, l in LOOKS.items() if "biomes" in l},
         "drip": {"sounds": [loud(f"drop{i}", .35) for i in range(1, 6)]},
         "wood": {"sounds": [loud(f"creak{i}", .3) for i in range(1, 6)] + [loud(f"snap{i}", .35) for i in range(1, 5)]}})
     for lang, of in names.items(): n += write(f"assets/minecraft/lang/{lang}.json", of)

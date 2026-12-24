@@ -35,7 +35,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(ApocLand.MODID)
 @PrefixGameTestTemplate(false)
 public final class TreeGameTests {
-    private static final int EACH = 24, WIDE = 12, HIGH = 26;
+    private static final int EACH = 24, WIDE = 12, HIGH = 35;
     /** How high over the test's floor they grow: a slope goes down from there as well. */
     private static final BlockPos FOOT = new BlockPos(24, 12, 24);
     private static final TagKey<Block> TREES = TagKey.create(Registries.BLOCK, ApocLand.id("trees"));
@@ -84,6 +84,34 @@ public final class TreeGameTests {
         return stands;
     }
 
+    /** Whether it is thicker than a block. */
+    private static boolean old(Look.Stand stand) {
+        return Set.of(Look.Shape.GREAT, Look.Shape.ELDER, Look.Shape.SNAG).contains(stand.shape());
+    }
+
+    /**
+     * Old trees: a cedar has no leaf on its lower half and stands over all others, no limb of a dead one is low enough to be in anybody's way, under an old
+     * broad tree one walks upright, and its crown is twice as wide as another's; one with a rope has it once.
+     */
+    @GameTest(template = "gametest/empty_48", timeoutTicks = 400)
+    public static void oldTreesAreHighAndBareBelow(GameTestHelper h) {
+        Set<Look.Stand> stands = stands(h, s -> s == Look.Shape.GREAT || s == Look.Shape.ELDER || s == Look.Shape.SNAG);
+        h.assertTrue(stands.size() >= 7, "only " + stands.size() + " sorts of old trees");
+        for (Look.Stand stand : stands) for (int dice = 1; dice <= EACH; dice++) {
+            Map<BlockPos, BlockState> tree = grown(h, stand, dice(dice));
+            String which = stand.shape() + " of " + stand.parts() + ", dice " + dice;
+            int high = tree.keySet().stream().mapToInt(BlockPos::getY).max().orElse(0), wide = tree.keySet().stream().filter(at -> tree.get(at).is(BlockTags.LEAVES)).mapToInt(TreeGameTests::aside).max().orElse(0);
+            int limb = tree.keySet().stream().filter(at -> !tree.get(at).is(BlockTags.LOGS)).mapToInt(BlockPos::getY).min().orElse(HIGH);
+            if (stand.shape() == Look.Shape.GREAT) h.assertTrue(high >= stand.lowest() - 1 && high <= stand.highest() + 1 && limb * 2 >= stand.lowest(), which + " is " + high + " high, its lowest limb " + limb);
+            else h.assertTrue(limb >= 4 && high >= 10, which + " is " + high + " high, its lowest limb " + limb);
+            if (stand.shape() == Look.Shape.ELDER) h.assertTrue(wide >= 6, which + " has a crown of " + wide + " blocks each way");
+            if (stand.shape() == Look.Shape.SNAG) h.assertTrue(wide == 0, which + " has leaves");
+            long rope = tree.values().stream().filter(s -> s.toString().contains("kind=roped")).count();
+            h.assertTrue(rope == (stand.parts().flatMap(Look.Parts::first).isPresent() ? 36 : 0), which + " has a rope round " + rope + " blocks");
+        }
+        h.succeed();
+    }
+
     private static long dice(int n) {
         return n * 0x9E3779B97F4A7C15L;
     }
@@ -107,10 +135,12 @@ public final class TreeGameTests {
             Set<BlockPos> wood = new HashSet<>();
             Block branch = stand.branch().orElse(stand.trunk()).getBlock();
             tree.forEach((at, state) -> {
-                if (state.is(stand.trunk().getBlock()) || state.is(branch)) wood.add(at);
+                if (state.is(stand.trunk().getBlock()) || state.is(branch) || state.is(BlockTags.LOGS)) wood.add(at);
             });
-            h.assertTrue(wood.contains(BlockPos.ZERO), which + " has no foot");
-            Set<BlockPos> held = new HashSet<>(Set.of(BlockPos.ZERO));
+            // Between the roots of an old one it is hollow.
+            BlockPos first = stand.parts().isPresent() ? BlockPos.ZERO.above(3) : BlockPos.ZERO;
+            h.assertTrue(wood.contains(first), which + " has no foot");
+            Set<BlockPos> held = new HashSet<>(Set.of(first));
             Deque<BlockPos> open = new ArrayDeque<>(held);
             while (!open.isEmpty()) {
                 BlockPos at = open.remove();
@@ -144,7 +174,8 @@ public final class TreeGameTests {
         int[] pairs = new int[1];
         h.getLevel().registryAccess().registryOrThrow(Look.KEY).entrySet().forEach(look -> {
             List<Look.Stand> trees = look.getValue().trees();
-            for (int i = 0; i < trees.size(); i++) for (int k = i; k < trees.size(); k++) for (int dice = 1; dice < 16; dice++) {
+            // Two old ones never do: they keep off each other (Strewn).
+            for (int i = 0; i < trees.size(); i++) for (int k = i; k < trees.size(); k++) if (!old(trees.get(i)) || !old(trees.get(k))) for (int dice = 1; dice < 16; dice++) {
                 List<Map<BlockPos, BlockState>> ways = new ArrayList<>();
                 for (boolean other : new boolean[] {false, true}) {
                     bare(h, (x, z) -> 0);

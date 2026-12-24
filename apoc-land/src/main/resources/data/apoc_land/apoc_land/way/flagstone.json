@@ -36,6 +36,7 @@
       "land": [
         "apoc_land:mist_wood",
         "apoc_land:cedar_hills",
+        "apoc_land:cedar_grove",
         "apoc_land:dead_wood"
       ]
     },
@@ -56,6 +57,7 @@
       "land": [
         "apoc_land:mist_wood",
         "apoc_land:cedar_hills",
+        "apoc_land:cedar_grove",
         "apoc_land:dead_wood"
       ]
     },
