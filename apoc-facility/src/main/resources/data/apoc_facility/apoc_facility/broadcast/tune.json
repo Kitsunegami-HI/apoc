@@ -1,0 +1,11 @@
+{
+  "daily": 11000,
+  "weight": 2,
+  "takes": [
+    {"sound": "apoc_facility:loudspeaker.tune_1", "ticks": 407},
+    {"sound": "apoc_facility:loudspeaker.tune_2", "ticks": 357},
+    {"sound": "apoc_facility:loudspeaker.tune_3", "ticks": 414},
+    {"sound": "apoc_facility:loudspeaker.tune_4", "ticks": 542},
+    {"sound": "apoc_facility:loudspeaker.tune_5", "ticks": 439}
+  ]
+}

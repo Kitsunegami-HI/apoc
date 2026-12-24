@@ -353,11 +353,34 @@ public final class FacilityConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.comment("The loudspeakers of the towns.").push("loudspeakers");
+    }
+
+    public static final ModConfigSpec.BooleanValue LOUDSPEAKERS = BUILDER
+            .comment("Whether anything comes out of them: the tune at five each day, and now and then something nobody asked for.",
+                    "What and at what hour is in the data packs: data/<namespace>/apoc_facility/broadcast.")
+            .define("enabled", true);
+
+    public static final ModConfigSpec.DoubleValue LOUDSPEAKER_DAYS = BUILDER
+            .comment("In how many days of the game a town has one that nobody asked for, on average. Two are never less than half a day",
+                    "apart, and there is none where no player is in the town or near it.")
+            .defineInRange("daysBetween", 2.0, 1.0, 100.0);
+
+    static {
+        BUILDER.pop();
     }
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private FacilityConfig() {}
+
+    public static boolean loudspeakers() {
+        return SPEC.isLoaded() ? LOUDSPEAKERS.get() : true;
+    }
+
+    public static double loudspeakerDays() {
+        return SPEC.isLoaded() ? LOUDSPEAKER_DAYS.get() : 2.0;
+    }
 
     public static int defaultAutoCloseSeconds() {
         return SPEC.isLoaded() ? DEFAULT_AUTO_CLOSE_SECONDS.get() : 0;

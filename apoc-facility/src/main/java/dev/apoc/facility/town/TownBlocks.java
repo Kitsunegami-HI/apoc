@@ -176,7 +176,7 @@ public final class TownBlocks {
     /** One storey high: it hangs from its middle, and reaches a block up and down and half a one to each side. */
     public static final DeferredBlock<DecalBlock> WALL_NUMBER = TOWN.decal("wall_number", Look.NUMBER);
 
-    // --- 5. Along the street (30) ---
+    // --- 5. Along the street (31) ---
     public static final DeferredBlock<PropBlock> UTILITY_POLE = TOWN.prop("utility_pole", Stuff.CONCRETE, MapColor.STONE, Look.SHEET);
     public static final DeferredBlock<PropBlock> UTILITY_POLE_BASE = TOWN.prop("utility_pole_base", Stuff.CONCRETE, MapColor.STONE, Look.BAND);
     public static final DeferredBlock<PropBlock> UTILITY_POLE_ARMS = TOWN.prop("utility_pole_arms", Stuff.CONCRETE, MapColor.STONE);
@@ -184,6 +184,8 @@ public final class TownBlocks {
     public static final DeferredBlock<PropBlock> OVERHEAD_WIRES = TOWN.loose("overhead_wires", false, Stuff.LIGHT, MapColor.NONE);
     public static final DeferredBlock<PropBlock> SERVICE_DROP = TOWN.loose("service_drop", false, Stuff.LIGHT, MapColor.NONE);
     public static final DeferredBlock<PropBlock> STREET_LAMP_HEAD = TOWN.prop("street_lamp_head", Stuff.LIGHT, MapColor.METAL);
+    /** The horns of the municipal radio, on top of a pole of {@link #UTILITY_POLE}: what comes out of them is {@code broadcast.Broadcasts}'. */
+    public static final DeferredBlock<BigBlock> VILLAGE_SPEAKER = TOWN.big("village_speaker", 1, 2, 1, Stuff.LIGHT, MapColor.METAL);
     public static final DeferredBlock<PropBlock> SIGNAL_ARM = TOWN.prop("signal_arm", Stuff.STEEL, MapColor.METAL);
     public static final DeferredBlock<PropBlock> TRAFFIC_LIGHT = TOWN.prop("traffic_light", Stuff.LIGHT, MapColor.COLOR_BLACK, Look.SIGNAL);
     public static final DeferredBlock<PropBlock> GUARDRAIL = TOWN.prop("guardrail", Stuff.STEEL, MapColor.METAL);
