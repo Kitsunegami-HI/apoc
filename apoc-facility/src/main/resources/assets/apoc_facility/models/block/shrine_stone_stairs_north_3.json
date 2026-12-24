@@ -5,6 +5,7 @@
   "textures": {
     "particle": "apoc_facility:block/shrine_stone",
     "side": "apoc_facility:block/shrine_stone",
+    "corner": "apoc_facility:block/shrine_stone_corner",
     "steps": "apoc_facility:block/shrine_stone_stairs_b",
     "over": "apoc_facility:block/shrine_stone_stairs_over_2"
   },
@@ -18,6 +19,70 @@
     {"texture": "#over", "points": [[0, 16.62, 0, 0, 8], [0, 16.62, 7.2, 0, 16], [16, 16.62, 7.2, 16, 16], [16, 16.62, 0, 16, 8]], "shade": false, "ambientocclusion": false}
   ],
   "parts": [
+    {
+      "when": {"south": false},
+      "every": ["x", 8, 0],
+      "quads": [
+        {"texture": "#corner", "points": [[0, 3, 16.72, 10, 0], [0, 0, 16.72, 10, 6], [16, 0, 16.72, 12, 6], [16, 3, 16.72, 12, 0]], "cullface": "south"},
+        {"texture": "#corner", "points": [[0, 0.66, 16.62, 10, 6], [0, 0.66, 21.4, 10, 16], [16, 0.66, 21.4, 12, 16], [16, 0.66, 16.62, 12, 6]], "cullface": "south", "shade": false, "ambientocclusion": false}
+      ]
+    },
+    {
+      "when": {"south": false},
+      "every": ["x", 8, 1],
+      "quads": [
+        {"texture": "#corner", "points": [[0, 3, 16.72, 12, 0], [0, 0, 16.72, 12, 6], [16, 0, 16.72, 14, 6], [16, 3, 16.72, 14, 0]], "cullface": "south"},
+        {"texture": "#corner", "points": [[0, 0.66, 16.62, 12, 6], [0, 0.66, 21.4, 12, 16], [16, 0.66, 21.4, 14, 16], [16, 0.66, 16.62, 14, 6]], "cullface": "south", "shade": false, "ambientocclusion": false}
+      ]
+    },
+    {
+      "when": {"south": false},
+      "every": ["x", 8, 2],
+      "quads": [
+        {"texture": "#corner", "points": [[0, 3, 16.72, 14, 0], [0, 0, 16.72, 14, 6], [16, 0, 16.72, 16, 6], [16, 3, 16.72, 16, 0]], "cullface": "south"},
+        {"texture": "#corner", "points": [[0, 0.66, 16.62, 14, 6], [0, 0.66, 21.4, 14, 16], [16, 0.66, 21.4, 16, 16], [16, 0.66, 16.62, 16, 6]], "cullface": "south", "shade": false, "ambientocclusion": false}
+      ]
+    },
+    {
+      "when": {"south": false},
+      "every": ["x", 8, 3],
+      "quads": [
+        {"texture": "#corner", "points": [[0, 3, 16.72, 0, 0], [0, 0, 16.72, 0, 6], [16, 0, 16.72, 2, 6], [16, 3, 16.72, 2, 0]], "cullface": "south"},
+        {"texture": "#corner", "points": [[0, 0.66, 16.62, 0, 6], [0, 0.66, 21.4, 0, 16], [16, 0.66, 21.4, 2, 16], [16, 0.66, 16.62, 2, 6]], "cullface": "south", "shade": false, "ambientocclusion": false}
+      ]
+    },
+    {
+      "when": {"south": false},
+      "every": ["x", 8, 4],
+      "quads": [
+        {"texture": "#corner", "points": [[0, 3, 16.72, 2, 0], [0, 0, 16.72, 2, 6], [16, 0, 16.72, 4, 6], [16, 3, 16.72, 4, 0]], "cullface": "south"},
+        {"texture": "#corner", "points": [[0, 0.66, 16.62, 2, 6], [0, 0.66, 21.4, 2, 16], [16, 0.66, 21.4, 4, 16], [16, 0.66, 16.62, 4, 6]], "cullface": "south", "shade": false, "ambientocclusion": false}
+      ]
+    },
+    {
+      "when": {"south": false},
+      "every": ["x", 8, 5],
+      "quads": [
+        {"texture": "#corner", "points": [[0, 3, 16.72, 4, 0], [0, 0, 16.72, 4, 6], [16, 0, 16.72, 6, 6], [16, 3, 16.72, 6, 0]], "cullface": "south"},
+        {"texture": "#corner", "points": [[0, 0.66, 16.62, 4, 6], [0, 0.66, 21.4, 4, 16], [16, 0.66, 21.4, 6, 16], [16, 0.66, 16.62, 6, 6]], "cullface": "south", "shade": false, "ambientocclusion": false}
+      ]
+    },
+    {
+      "when": {"south": false},
+      "every": ["x", 8, 6],
+      "quads": [
+        {"texture": "#corner", "points": [[0, 3, 16.72, 6, 0], [0, 0, 16.72, 6, 6], [16, 0, 16.72, 8, 6], [16, 3, 16.72, 8, 0]], "cullface": "south"},
+        {"texture": "#corner", "points": [[0, 0.66, 16.62, 6, 6], [0, 0.66, 21.4, 6, 16], [16, 0.66, 21.4, 8, 16], [16, 0.66, 16.62, 8, 6]], "cullface": "south", "shade": false, "ambientocclusion": false}
+      ]
+    },
+    {
+      "when": {"south": false},
+      "every": ["x", 8, 7],
+      "quads": [
+        {"texture": "#corner", "points": [[0, 3, 16.72, 8, 0], [0, 0, 16.72, 8, 6], [16, 0, 16.72, 10, 6], [16, 3, 16.72, 10, 0]], "cullface": "south"},
+        {"texture": "#corner", "points": [[0, 0.66, 16.62, 8, 6], [0, 0.66, 21.4, 8, 16], [16, 0.66, 21.4, 10, 16], [16, 0.66, 16.62, 10, 6]], "cullface": "south", "shade": false, "ambientocclusion": false}
+      ]
+    },
     {
       "every": ["x", 8, 0],
       "quads": [
