@@ -38,6 +38,7 @@ public final class GroundFeature extends Feature<NoneFeatureConfiguration> {
         ChunkPos chunk = new ChunkPos(context.origin());
         if (TownQuery.get().isTown(level.getLevel(), chunk)) return false;
         Look.Here here = new Look.Here(level);
+        Built built = new Built(level, chunk);
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         boolean any = false;
         for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
@@ -48,7 +49,9 @@ public final class GroundFeature extends Feature<NoneFeatureConfiguration> {
             Look look = here.at(x, top, z);
             if (look == null) continue;
             Look.Ground ground = look.ground();
-            lay(level, ground, at, x, top, z, Math.min(top - ground.depth(), Math.min(Math.min(top(level, x + 1, z), top(level, x - 1, z)), Math.min(top(level, x, z + 1), top(level, x, z - 1)))));
+            lay(level, ground, at, x, top, z, Math.min(top - ground.depth(), Math.min(Math.min(top(level, x + 1, z), top(level, x - 1, z)), Math.min(top(level, x, z + 1), top(level, x, z - 1)))),
+                    // Where a building will stand nothing of a steep slope: it keeps in its yard what it finds.
+                    !built.holds(at.set(x, top, z)), false);
             any = true;
         }
         return any;

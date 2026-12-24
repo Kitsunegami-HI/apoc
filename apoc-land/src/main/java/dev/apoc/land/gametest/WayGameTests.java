@@ -28,6 +28,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -167,7 +168,8 @@ public final class WayGameTests {
                     continue;
                 }
                 BlockState over = level.getBlockState(p.move(Direction.UP));
-                if (over.isAir() || over.is(Trees.TREES)) continue;
+                // Not the game's: a cave cut under it and flooded, which nobody knows of before, and mushrooms, which are strewn last.
+                if (over.isAir() || over.is(Trees.TREES) || !over.getFluidState().isEmpty() || over.is(Blocks.BROWN_MUSHROOM) || over.is(Blocks.RED_MUSHROOM)) continue;
                 if (contour.near(column.x, column.z, 0)) wrong.add(over + " grows on the way at " + p.toShortString());
                 if (!Stream.of("shrub", "dry_bush", "tall_dry_grass", "silver_grass", "dead_reeds").anyMatch(name -> is(over, name))) continue;
                 tall.add(p.immutable());

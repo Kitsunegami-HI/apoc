@@ -447,8 +447,8 @@ public final class Track {
                     for (int aside : new int[] {first, -first}) {
                         double ox = aside * ax, oz = aside * az;
                         int x = Mth.floor(at.x + its.off() * ox), z = Mth.floor(at.z + its.off() * oz);
-                        // Where a bend of the way itself lies there, or water, it stands on the other side.
-                        if (rims.holds(x, z) || bare.near(x, z, 0) || ground.wet(x, z)) continue;
+                        // Where a bend of the way itself lies there, or water, or something that goes before it (moss where a stone is to stand), it stands on the other side.
+                        if (rims.holds(x, z) || bare.near(x, z, 0) || ground.wet(x, z) || stops.stream().anyMatch(o -> o.x() == x && o.z() == z)) continue;
                         stops.add(new Stop(x, z, s, its, n, Direction.getNearest(-ox, 0, -oz)));
                         if (its.side() != Way.Side.BOTH) break;
                     }
