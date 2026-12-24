@@ -68,6 +68,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -80,6 +81,7 @@ import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -527,7 +529,7 @@ public final class PlaceGameTests {
 
     /**
      * Whether a place is there whole: all its parts stand where the plan has them, on ground without a gap, none of the game's
-     * grass or dirt is in them, under a roof neither, and the land outside comes to their edges.
+     * grass or dirt is in them, under a roof neither, nor what our land shows where it is steep, and the land outside comes to their edges.
      */
     private static void built(ServerLevel level, Plan.Placed placed, List<String> wrong) {
         ResourceLocation id = placed.id();
@@ -549,10 +551,15 @@ public final class PlaceGameTests {
         for (int i = 0; i < placed.site().seats().length; i++) {
             BoundingBox box = pieces.get(i);
             if (box.minY() != placed.site().seats()[i] - placed.place().parts().get(i).ground() + 1) wrong.add(id + " has a part at " + box + ", not at " + placed.site().seats()[i]);
+            // Whoever built it left nothing of a steep slope there but what he brought himself.
+            StructureTemplate its = level.getStructureManager().getOrCreate(placed.place().parts().get(i).templates().get(placed.drawn()[i]).id());
+            Set<Block> steep = TestLand.steep(level);
+            steep.removeIf(b -> !its.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), b).isEmpty());
             for (BlockPos p : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
                 BlockState state = level.getBlockState(p);
                 // Lumps of dirt the game puts into any rock, later: where nobody sees them they may be.
                 if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT) && Direction.stream().anyMatch(d -> !level.getBlockState(p.relative(d)).isSolidRender(level, p.relative(d)))) wrong.add(id + " shows the game's " + state.getBlock() + " at " + p.toShortString());
+                if (steep.contains(state.getBlock())) wrong.add(id + " has " + state.getBlock() + " of a slope in it at " + p.toShortString());
             }
             for (int x = box.minX(); x <= box.maxX(); x++) for (int z = box.minZ(); z <= box.maxZ(); z++) {
                 int land = was.floor(x, z);

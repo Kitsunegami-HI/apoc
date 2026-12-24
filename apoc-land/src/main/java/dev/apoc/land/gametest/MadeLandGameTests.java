@@ -60,6 +60,8 @@ public final class MadeLandGameTests {
     private static final String EMPTY = "gametest/empty";
     /** Half the side, in chunks, of what is looked at; one more is made all round, for what reaches over. */
     private static final int LOOK = 2;
+    /** So many blocks of the land may be others where another chunk was first. */
+    private static final int OTHERWISE = 16;
     /** How far a look may go over into the next, in blocks. */
     private static final int BLEND = 12;
     /** What trees are of but for their leaves. */
@@ -188,7 +190,8 @@ public final class MadeLandGameTests {
 
     /**
      * A wood made from one end and from the other is the same wood, over the edges of its chunks too: no block of a tree is
-     * another one. Of what lies and grows below them a few are, where the game has put its mushrooms, its lumps of dirt and its lakes of lava.
+     * another one. Of what lies and grows below them hardly any is, but where the game has put its mushrooms, its lumps of dirt and ore or
+     * its lakes of lava, and what would grow on that: those it strews over the border of a chunk, before or after the next one's land is laid.
      */
     @GameTest(template = EMPTY, timeoutTicks = 6000)
     public static void theSameLandWhicheverChunkIsFirst(GameTestHelper h) {
@@ -200,7 +203,7 @@ public final class MadeLandGameTests {
             List<ChunkPos> chunks = ChunkPos.rangeClosed(middle, LOOK + 1).toList();
             chunks.forEach(c -> one.getChunk(c.x, c.z));
             chunks.reversed().forEach(c -> other.getChunk(c.x, c.z));
-            int same = 0;
+            int same = 0, strewn = 0;
             Map<String, Integer> not = new TreeMap<>();
             List<BlockPos> where = new ArrayList<>(), trees = new ArrayList<>();
             for (BlockPos p : BlockPos.betweenClosed(new ChunkPos(middle.x - LOOK, middle.z - LOOK).getBlockAt(0, 0, 0), new ChunkPos(middle.x + LOOK, middle.z + LOOK).getBlockAt(15, 0, 15))) {
@@ -208,20 +211,32 @@ public final class MadeLandGameTests {
                 for (int y = low; y < low + 60; y++) {
                     BlockState a = one.getBlockState(p.atY(y)), b = other.getBlockState(p.atY(y));
                     if (!our(a) && !our(b)) continue;
+                    boolean tree = Stream.of(a, b).anyMatch(s -> wood(s) || LEAVES.contains(s.getBlock()));
                     if (a == b) same++;
+                    else if (!tree && strewn(one, other, p.atY(y))) strewn++;
                     else {
                         not.merge(BuiltInRegistries.BLOCK.getKey(a.getBlock()).getPath() + "/" + BuiltInRegistries.BLOCK.getKey(b.getBlock()).getPath(), 1, Integer::sum);
                         where.add(p.atY(y));
-                        if (Stream.of(a, b).anyMatch(s -> wood(s) || LEAVES.contains(s.getBlock()))) trees.add(p.atY(y));
+                        if (tree) trees.add(p.atY(y));
                     }
                 }
             }
-            LOG.info("{} made both ways round: {} of our blocks alike, {} not: {}, at {}", name, same, where.size(), not, few(where));
-            if (same < 5000 || where.size() * 400 > same) wrong.add(name + ": " + where.size() + " of " + same + " blocks are not the same the other way round: " + not + " at " + few(where));
+            LOG.info("{} made both ways round: {} of our blocks alike, {} not where the game has strewn something, {} besides: {}, at {}", name, same, strewn, where.size(), not, few(where));
+            if (same < 5000 || where.size() > OTHERWISE) wrong.add(name + ": " + where.size() + " of " + same + " blocks are not the same the other way round: " + not + " at " + few(where));
             if (!trees.isEmpty()) wrong.add(name + ": its trees are not the same the other way round: " + not + " at " + few(trees));
         }
         h.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         h.succeed();
+    }
+
+    /** Whether there or right below, in one of the two, is something of the game's own that is no water. */
+    private static boolean strewn(ServerLevel one, ServerLevel other, BlockPos at) {
+        for (int down = 0; down <= 2; down++) {
+            BlockState a = one.getBlockState(at.below(down)), b = other.getBlockState(at.below(down));
+            if (a != b && Stream.of(a, b).anyMatch(s -> !our(s) && !s.isAir() && !s.getFluidState().is(FluidTags.WATER))) return true;
+            if (a.blocksMotion() && b.blocksMotion()) return false;
+        }
+        return false;
     }
 
     private static boolean our(BlockState state) {
@@ -373,8 +388,8 @@ public final class MadeLandGameTests {
     }
 
     /**
-     * Buildings of apoc-facility in our land: no tree in them or their yards, nothing grown on what was laid there, no ground of
-     * the game's to be seen in or round them, and right beside them it is as overgrown as further off.
+     * Buildings of apoc-facility in our land: no tree in them or their yards, nothing grown on what was laid there, no rock or moss
+     * of a steep slope in them, no ground of the game's to be seen in or round them, and right beside them it is as overgrown as further off.
      */
     @GameTest(template = EMPTY, timeoutTicks = 6000)
     public static void buildingsStandInTheLand(GameTestHelper h) {
@@ -393,11 +408,12 @@ public final class MadeLandGameTests {
             });
         }
         List<String> wrong = new ArrayList<>();
+        Set<Block> slopes = TestLand.steep(level);
         found.forEach((id, start) -> {
             BoundingBox box = pieces(start), round = box.inflatedBy(40);
             for (int x = round.minX() >> 4; x <= round.maxX() >> 4; x++) for (int z = round.minZ() >> 4; z <= round.maxZ() >> 4; z++) level.getChunk(x, z);
             int[] by = new int[2], far = new int[2];
-            List<BlockPos> games = new ArrayList<>(), wood = new ArrayList<>(), plants = new ArrayList<>();
+            List<BlockPos> games = new ArrayList<>(), wood = new ArrayList<>(), plants = new ArrayList<>(), steep = new ArrayList<>();
             for (int x = round.minX(); x <= round.maxX(); x++) for (int z = round.minZ(); z <= round.maxZ(); z++) {
                 int fx = x, fz = z;
                 Look look = looks.stream().filter(l -> within(level, l, fx, fz)).findFirst().orElse(null);
@@ -415,6 +431,7 @@ public final class MadeLandGameTests {
                 }
                 if (!state.getFluidState().isEmpty()) continue;
                 if (GAMES.contains(state.getBlock()) && !(out == 0 && !state.is(Blocks.GRASS_BLOCK) && !state.is(Blocks.SAND))) games.add(at.immutable());
+                if (slopes.contains(state.getBlock()) && start.getPieces().stream().anyMatch(p -> p.getBoundingBox().isInside(at))) steep.add(at.immutable());
                 if (!state.is(GROUND)) continue;
                 if (out > 0 && out <= 8) count(by, planted);
                 if (out > 16) count(far, planted);
@@ -423,6 +440,7 @@ public final class MadeLandGameTests {
                     100 * by[1] / Math.max(1, by[0]), 100 * far[1] / Math.max(1, far[0]));
             if (!wood.isEmpty()) wrong.add(id + " has trees in it at " + few(wood));
             if (!plants.isEmpty()) wrong.add(id + " has plants on what was laid at " + few(plants));
+            if (!steep.isEmpty()) wrong.add(id + " has in its yard what the land has on a steep slope at " + few(steep));
             if (!games.isEmpty()) wrong.add(id + " shows ground of the game's at " + few(games) + ", the first " + level.getBlockState(games.getFirst()) + " under " + level.getBlockState(games.getFirst().above()) + " in " + level.getBiome(games.getFirst()).unwrapKey().orElseThrow().location());
             if (by[0] > 200 && far[0] > 1000 && by[1] / (double) by[0] < 0.4 * far[1] / far[0]) wrong.add(id + " stands in a bare square: " + by[1] + " of " + by[0] + " columns beside it are overgrown, further off " + far[1] + " of " + far[0]);
         });

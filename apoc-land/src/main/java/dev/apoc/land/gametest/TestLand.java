@@ -4,10 +4,12 @@ import dev.apoc.land.ApocLand;
 import dev.apoc.land.look.Look;
 import java.lang.reflect.Field;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -26,6 +28,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterLists;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
@@ -72,6 +75,18 @@ final class TestLand {
     /** What the biome near the surface there is, from the noise alone. */
     static Holder<Biome> biome(ServerLevel level, int x, int z) {
         return BIOMES.computeIfAbsent(new ChunkPos(QuartPos.fromBlock(x), QuartPos.fromBlock(z)), q -> level.getUncachedNoiseBiome(q.x, QuartPos.fromBlock(level.getMaxBuildHeight() - 17), q.z));
+    }
+
+    /** What our land is of on the edges of its steps where it is steep, and nowhere else. */
+    static Set<Block> steep(ServerLevel level) {
+        Set<Block> steep = new HashSet<>(), other = new HashSet<>();
+        for (Look look : level.registryAccess().registryOrThrow(Look.KEY)) {
+            other.add(look.ground().top().getBlock());
+            other.add(look.ground().under().getBlock());
+            for (Look.Patch p : look.ground().patches()) (p.where() == Look.Lie.STEEP ? steep : other).add(p.block().getBlock());
+        }
+        steep.removeAll(other);
+        return steep;
     }
 
     static Look look(ServerLevel level, String name) {
