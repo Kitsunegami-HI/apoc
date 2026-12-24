@@ -1732,7 +1732,7 @@ public final class SquadBrain {
                         && quietFor(c, now)).toList();
                 if (!companions.isEmpty()) {
                     var speaker = companions.get(level.getRandom().nextInt(companions.size()));
-                    if (!Speech.busy(speaker) && Speech.say(speaker, Lines.AT_EASE, Map.of()))
+                    if (!Speech.busy(speaker) && (speaker.rapport().chat(now) || Speech.say(speaker, Lines.AT_EASE, Map.of())))
                         l.chatAt = now + (long) ((CHAT_LEAST + level.getRandom().nextInt(CHAT_MORE)) * speaker.persona().chatter());
                     else l.chatAt = now + 100;
                 }

@@ -85,6 +85,7 @@ public final class ApocCompanion {
 
     private static void reloads(net.neoforged.neoforge.event.AddReloadListenerEvent event) {
         event.addListener(dev.apoc.companion.character.Personas.LOADER);
+        event.addListener(dev.apoc.companion.bond.Disposition.LOADER);
         event.addListener(dev.apoc.companion.brain.Scopes.LOADER);
         event.addListener(dev.apoc.companion.speech.VoiceTable.LOADER);
     }
