@@ -114,6 +114,7 @@ NON_COLLIDING_PASSABLE = {
     "apoc_facility:weeds",
     "apoc_facility:shrub",
     "apoc_facility:silver_grass",
+    "apoc_facility:tall_dry_grass",
     "apoc_facility:stencil_decal",
     "apoc_facility:rust_stain_decal",
     "apoc_facility:overhead_wires",

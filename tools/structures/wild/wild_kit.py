@@ -219,7 +219,7 @@ def is_ground(name: str, props: dict[str, str]) -> bool:
 STANDS = {F + b for b in (
     "fern", "leaf_litter", "twigs", "weeds", "shrub", "dry_bush", "dry_grass", "tall_dry_grass", "moss_carpet_patch", "scattered_papers", "left_behind", "offering_set", "choishi", "stone_lantern",
     "stone_lantern_fallen", "jizo", "ema_rack", "offering_box", "boulder", "stone_rubble", "tree_root", "great_log", "great_stump", "great_roots", "hokora", "torii", "futon", "tansu",
-    "cardboard_boxes", "oil_drum", "burnt_drum", "shipping_crate", "low_table", "floor_cushion", "crate_stack", "paper_box_stack")}
+    "gravestone", "grave_post", "spider_lily", "cardboard_boxes", "oil_drum", "burnt_drum", "shipping_crate", "low_table", "floor_cushion", "crate_stack", "paper_box_stack")}
 
 
 FLAT = {F + b for b in ("leaf_litter", "ash_scorch_decal", "moss_carpet_patch")}
@@ -548,7 +548,7 @@ class Wild(StructureBuilder):
                 behind = self.cells.get((x + dx, y, z + dz), (AIR, {}, None))
                 if not bumps(*behind[:2]):
                     errors.append(f"white_strip at {at} is knotted round nothing: {behind[0]} behind it")
-            if block in STANDS and (block not in BIG_SPECS or int(props.get("part", 0)) // BIG_SPECS[block][0] % BIG_SPECS[block][1] == 0):
+            if block in STANDS and props.get("half") != "upper" and (block not in BIG_SPECS or int(props.get("part", 0)) // BIG_SPECS[block][0] % BIG_SPECS[block][1] == 0):
                 under = self.cells.get((x, y - 1, z), (VOID, {}, None))
                 if piece and y == 1 and under[0] == VOID:
                     continue

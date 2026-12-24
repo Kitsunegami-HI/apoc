@@ -1,6 +1,14 @@
 {
   "values": [
     {
+      "id": "apoc_land:family_graves",
+      "required": false
+    },
+    {
+      "id": "apoc_land:farewell_hill",
+      "required": false
+    },
+    {
       "id": "apoc_land:jizo_bridge",
       "required": false
     },
