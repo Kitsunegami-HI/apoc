@@ -50,7 +50,7 @@
     "gust_period": 260
   },
   "clouds": {
-    "dark": "#b0a481",
+    "dark": "#9c916e",
     "light": "#eddfb4",
     "cover": 0.5,
     "amount": 0.9,

@@ -3,7 +3,7 @@
     "saturation": 0.85,
     "wash": "#8b8894",
     "wash_amount": 0.06,
-    "exposure": -0.2
+    "exposure": -0.1
   },
   "haze": {
     "color": "#a8a6ad",

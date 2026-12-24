@@ -85,10 +85,10 @@ AIR = {
                        wind={"direction": 290, "speed": 1.1, "gust": .5, "gust_period": 220}, clouds=clouds("#a0acb1", "#e2e8e8", .55, shade=1), mist=mist("#dbe2de", .12, .7, 46, .35, .4, pool="dawn")),
     "mist_wood": haze("#b8c3be", 220, 44, .94, particles=[MOTES, SPARKS | {"day": 0}], clouds=clouds("#a5b2b4", "#eaefee", .5), mist=mist("#d6dfdb", .14, .8, 34, .5, .8, pool="always")),
     "cedar_hills": haze("#b1bdb9", 230, 50, .93, particles=[MOTES], clouds=clouds("#a1aeb1", "#e8eeed", .5), mist=mist("#d2dcd8", .12, .9, 40, .5, .9, pool="always")),
-    "dead_wood": haze("#a8a6ad", 250, 40, .93, grade={"saturation": .85, "wash": "#8b8894", "wash_amount": .06, "exposure": -.2}, clouds=clouds("#6b707d", "#ccd1db", .6, night="#21242b"), mist=mist("#e0d9f0", .4, .7, 26, .45, 1)),
+    "dead_wood": haze("#a8a6ad", 250, 40, .93, grade={"saturation": .85, "wash": "#8b8894", "wash_amount": .06, "exposure": -.1}, clouds=clouds("#6b707d", "#ccd1db", .6, night="#21242b"), mist=mist("#e0d9f0", .4, .7, 26, .45, 1)),
     "cracked_flats": haze("#c8cdc7", 260, 16, .92, clouds=clouds("#59656d", "#b4bfc3", .62, .95, shade=.5), mist=mist("#e4e8e4", .45, .8, 22, .38, .9)),
     "ash_waste": haze("#d8cfa8", 210, 90, .95, night="#383838", grade=ASHES, particles=[flakes("#57524c", .8, [.03, .06], 900, 16, .35, wind=1, flutter=.6), flakes("#8a847b", .35, [.08, .2], 60, 14, .25, wind=.9, flutter=1)],
-                      wind={"direction": 250, "speed": .8, "gust": .4, "gust_period": 260}, clouds=clouds("#b0a481", "#eddfb4", .5, night="#383838", shade=.5), mist=mist("#e8dfbd", .12, .8, 60, .35, 1, .6, drift=1.6)),
+                      wind={"direction": 250, "speed": .8, "gust": .4, "gust_period": 260}, clouds=clouds("#9c916e", "#eddfb4", .5, night="#383838", shade=.5), mist=mist("#e8dfbd", .12, .8, 60, .35, 1, .6, drift=1.6)),
 }
 # Looks within a look, which come with their own ground: the grove of old cedars, the fen that glows. {@code hush}: the wind goes.
 AIR["cedar_grove"] = AIR["cedar_hills"] | haze("#a9bab0", 240, 50, .93, grade={"tint": "#f1f8f2", "saturation": 1.05, "exposure": -.2}, particles=[MOTES, SPARKS], mist=mist("#c2d3ca", .12, .9, 40, .65, .9, pool="always"), hush=.8)
